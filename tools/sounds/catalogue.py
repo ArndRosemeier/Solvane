@@ -292,7 +292,7 @@ ELEMENTS = {
     "disease": ("a plague spell gathering, a buzzing swarm of flies with a low sick moaning drone",
                 "a plague spell striking, a wet rotten thump and a buzzing swarm that fades"),
     "spirit": ("spirits being called, a breathy ghostly whisper rising with a hollow drum-like pulse",
-               "a spirit bolt striking, a hollow howling rush and a ghostly thump"),
+               "a spirit bolt striking, a hollow howling rush and a ghostly thump")
 }
 for el, (cast, impact) in ELEMENTS.items():
     S("spell/cast_" + el, cast, 3, cap=1.7, level=-21)
@@ -404,7 +404,14 @@ S("ambience/geyser", "a geyser erupting, a deep rumble and then a great roaring 
 S("ambience/cold_breath", "a sudden gust of icy mountain wind blowing out of a deep cave with one huge slow breath behind it and fine snow hissing over stone, swelling and dying away", 2, cap=7.5, level=-22, tail_db=-50.0)
 LOOP("ambience/palace_works", "the works of a huge old tower clock heard from inside its quiet hall, large brass wheels ticking slowly and softly, one deep mellow tick each second, gentle and drowsy, no bell", 1, level=-29, stereo=False)
 S("ambience/palace_swing", "a very large heavy clock pendulum sweeping slowly past once, one long soft low rush of air rising and falling, a faint creak of brass at the end", 2, cap=3.5, level=-27, tail_db=-50.0)
-S("ambience/palace_hand", "the long iron hand of a tower clock slipping back, a short ratcheting rattle and then one mellow metal clang with a soft bronze ring dying away, heard from a distance", 2, cap=4.5, level=-25, end=TONE, tail_db=-50.0)
+S("ambience/palace_hand", "the long iron hand of a tower clock slipping back, a short ratcheting rattle and then one mellow metal clang with a soft bronze ring dying away, heard from a distance", 2, cap=4.5, level=-25, end=TONE, tail_db=-50.0),
+# The Palace of the Thirteenth Hour: walking pots, flying books, snapping roses.
+S("ambience/palace_pot_earth", "dry potting soil crumbling and small roots pushing through earth in a clay flower pot, very close and soft", 3, cap=2.2, level=-27)
+S("ambience/palace_pot_scrape", "a heavy glazed ceramic flower pot set down on a marble floor with a short dull scrape", 3, cap=1.2, level=-26)
+S("ambience/palace_book_wings", "a heavy old leather book fluttering its pages like the wings of a pigeon taking off, five soft papery flaps", 3, cap=2.4, level=-26)
+S("ambience/palace_rose_snap", "a crisp fresh flower bud snapping shut once, a tiny soft leafy snap", 3, cap=0.5, level=-26)
+S("ambience/palace_sulk_thunder", "a very small sulky rumble of thunder far away behind a door, low and soft, dying away", 3, cap=4.0, level=-28, tail_db=-50.0)
+S("ambience/palace_linen_fold", "a large linen bed sheet shaken out once and laid down softly, one soft whoosh of cloth", 3, cap=1.4, level=-28)
 S("ambience/well", "a wooden well winch cranked and a bucket splashing into water below", 2, cap=3.0, level=-23)
 S("ambience/mugs", "two pewter mugs knocked together in a toast, a single dull clink", 3, cap=0.7, level=-24)
 S("ambience/saw", "a hand saw cutting through a plank, three strokes", 2, cap=2.4, level=-24)
