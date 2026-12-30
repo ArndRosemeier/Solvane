@@ -1,4 +1,4 @@
-//! Draw the current contact after the other markers. Keep the person's post
+//! Draw the current goal or contact after the other markers. Keep the person's post
 //! and the distance readable even when the dial cannot separate neighbours.
 use super::*;
 use solvane_base::flat;
@@ -37,7 +37,32 @@ fn on_dial(delta: Vec2, metres: f32) -> (Vec2, Option<f32>) {
     }
 }
 
-fn pin(ui: &SkinUi, p: Pos2, me: Pos2, m: &MapPerson) {
+/// What the maps point out: the followed quest's goal, else its contact.
+struct Shown<'a> {
+    at: [f32; 2],
+    name: &'a str,
+    line: String,
+    person: Option<&'a MapPerson<'a>>,
+}
+
+impl<'a> Shown<'a> {
+    fn of(v: &'a MapView, at: impl Fn(&MapGoal) -> [f32; 2]) -> Option<Self> {
+        if let Some(goal) = &v.goal {
+            return Some(Shown { at: at(goal), name: &goal.name, line: goal.how.clone(), person: None });
+        }
+        let m = v.people.iter().find(|m| m.destination.is_some())?;
+        Some(Shown { at: m.at, name: m.name, line: label(m, v.me), person: Some(m) })
+    }
+
+    fn symbol(&self, ui: &SkinUi, p: Pos2) {
+        match self.person {
+            Some(m) => m.symbol(ui, p),
+            None => ui.map_pin(p, MapPin::Quest, 1.),
+        }
+    }
+}
+
+fn pin(ui: &SkinUi, p: Pos2, me: Pos2, m: &Shown) {
     // At arm's length don't cover the player's heading arrow.
     if p.distance(me) >= 18. {
         ui.glass_panel(Rect::from_center_size(p, Vec2::splat(22.)), [11.; 4]);
@@ -53,9 +78,7 @@ pub(super) fn dial(
     plaque: Rect,
     tip: &mut Option<(Pos2, String)>,
 ) {
-    let Some(m) = v.people.iter().find(|m| m.destination.is_some()) else {
-        return;
-    };
+    let Some(m) = Shown::of(v, |g| g.spot) else { return };
     let delta = vec2(m.at[0] - v.me[0], m.at[1] - v.me[1]);
     let (offset, pointer) = on_dial(delta, metres);
     if let Some(angle) = pointer {
@@ -63,9 +86,8 @@ pub(super) fn dial(
         ui.map_pin(at, MapPin::Pointer(angle), 1.);
     }
     let p = c + offset;
-    pin(ui, p, c, m);
-    let line = label(m, v.me);
-    let width = (ui.text_width(m.name, "tip") + 26.).max(ui.text_width(&line, "small"));
+    pin(ui, p, c, &m);
+    let width = (ui.text_width(m.name, "tip") + 26.).max(ui.text_width(&m.line, "small"));
     let panel = location_plaque(pos2(c.x, plaque.bottom() + 26.), ui.size().x, width);
     ui.glass_panel(panel, [6.; 4]);
     let at = panel.center() - vec2(0., 9.);
@@ -74,7 +96,7 @@ pub(super) fn dial(
     ui.label(
         panel.center() + vec2(0., 10.),
         Align2::CENTER_CENTER,
-        &line,
+        &m.line,
         "small",
     );
     if ui
@@ -92,16 +114,14 @@ pub(super) fn page(
     to_ui: &dyn Fn([f32; 2]) -> Pos2,
     tip: &mut Option<(Pos2, String)>,
 ) {
-    let Some(m) = v.people.iter().find(|m| m.destination.is_some()) else {
-        return;
-    };
+    let Some(m) = Shown::of(v, |g| g.mark) else { return };
     let p = to_ui(m.at);
     if !vp.shrink(2.).contains(p) {
         return;
     }
     let me = to_ui(v.me);
-    pin(ui, p, me, m);
-    let text = format!("{} · {}", m.name, label(m, v.me));
+    pin(ui, p, me, &m);
+    let text = format!("{} · {}", m.name, m.line);
     let width = ui.text_width(&text, "small") + 40.;
     let y = if p.y < vp.top() + 45. || (me.y < p.y && p.y - me.y < 48. && p.y < vp.bottom() - 45.) {
         p.y + 29.

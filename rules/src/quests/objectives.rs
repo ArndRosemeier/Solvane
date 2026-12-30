@@ -79,37 +79,56 @@ impl Active {
     }
 }
 
-/// A single, fixed next stop. A hunt, a drop or competing required goals
-/// do not identify a destination, even when only one creature is nearby.
+/// The next stop of a quest: where the line of the journal sends the player.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Destination<'a> {
     Person(&'a str),
     Place(&'a str),
     Fixture(&'a str),
+    /// The ground where the hunted live. It names no single creature: which
+    /// of them the player fights is the player's choice.
+    Hunt(Prey<'a>),
+}
+
+/// Whose deaths count, by the creatures' ids or by the family whose trophy is wanted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Prey<'a> {
+    pub targets: &'a [String],
+    pub trophy: Option<&'a str>,
+    /// The map place about which the journal sends the hunter.
+    pub near: Option<&'a str>,
 }
 
 impl QuestBook {
+    /// Follows [`QuestBook::journal_line`]: the story's step first, then what
+    /// is still wanted beside it, in the order the journal names it.
     pub fn destination(&self, log: &QuestLog, id: &str) -> Option<Destination<'_>> {
         let q = self.quest(id)?;
         let a = log.active.get(id)?;
-        let mut parallel = q.objectives.iter()
-            .filter(|(key, obj)| obj.bonus_xp.is_none() && !a.met(key, obj));
-        if let Some((_, obj)) = parallel.next() {
-            if a.step < q.steps.len() || parallel.next().is_some() {
-                return None;
-            }
-            return match &obj.goal {
-                Goal::Explore { place } => Some(Destination::Place(place)),
-                Goal::Discover { fixture } => Some(Destination::Fixture(fixture)),
-                Goal::Kill { .. } => None,
-            };
-        }
         if let Some(person) = self.current_contact(log, id) {
             return Some(Destination::Person(person));
         }
-        let step = q.steps.get(a.step)?;
+        let Some(step) = q.steps.get(a.step) else {
+            let (_, open) = (q.objectives.iter())
+                .find(|(key, obj)| obj.bonus_xp.is_none() && !a.met(key, obj))?;
+            return Some(match &open.goal {
+                Goal::Explore { place } => Destination::Place(place),
+                Goal::Discover { fixture } => Destination::Fixture(fixture),
+                Goal::Kill { target, .. } => {
+                    Destination::Hunt(Prey { targets: std::slice::from_ref(target), trophy: None, near: None })
+                }
+            });
+        };
+        let place = step.place.as_deref().map(Destination::Place);
         match step.kind {
-            StepKind::Explore | StepKind::Kill | StepKind::Seal => step.place.as_deref().map(Destination::Place),
+            StepKind::Explore | StepKind::Seal => place,
+            StepKind::Kill | StepKind::Collect => {
+                place.or(Some(Destination::Hunt(Prey {
+                    targets: &step.targets,
+                    trophy: step.trophy.as_deref(),
+                    near: step.near.as_deref(),
+                })))
+            }
             StepKind::Discover => step.fixture.as_deref().map(Destination::Fixture),
             _ => None,
         }
@@ -118,6 +137,10 @@ impl QuestBook {
     pub(super) fn check_objectives(&mut self, rules: &Rules) -> Result<(), LoadError> {
         for q in &self.file.quests {
             let err = |why: &str| LoadError(format!("{}: {why}", q.id));
+            let hunt = |s: &Step| s.place.is_none() && matches!(s.kind, StepKind::Kill | StepKind::Collect);
+            if q.steps.iter().any(|s| s.near.is_some() && !hunt(s)) {
+                return Err(err("only a hunt without a place of its own is `near` one"));
+            }
             let r = &q.requires;
             if r.class
                 .as_ref()

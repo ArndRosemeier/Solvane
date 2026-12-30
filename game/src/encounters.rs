@@ -396,7 +396,7 @@ impl EncountersFile {
             .unwrap_or_default()
     }
 
-    pub(crate) fn recipes_only(&self) -> Self {
+    pub fn recipes_only(&self) -> Self {
         Self {
             note: String::new(),
             maps: BTreeMap::new(),

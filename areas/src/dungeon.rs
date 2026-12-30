@@ -36,6 +36,7 @@ mod town;
 pub use town::TownEntry;
 mod mouths;
 pub use mouths::{Entrance, Mouth};
+pub mod ways;
 mod cyclic;
 mod delves;
 mod doors;
