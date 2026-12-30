@@ -3,7 +3,10 @@
 //! who only walks about or stands for show), no ambient town bands; every
 //! person a town shows has a function in play and simply stands at their
 //! post with a plain idle. That holds until there is an utterly robust NPC
-//! behaviour pass.
+//! behaviour pass. One place is excepted by his word: the ghosts of the
+//! Palace of the Thirteenth Hour go on with the work they died at. That is
+//! data, a giver's `gesture` in `data/townsfolk.json` (`gesture.rs`,
+//! `laps.rs` for the one who swims); whoever has none stands as ever.
 //!
 //! Today the functions the game has are the quests' named people
 //! (`data/world/<world>/quests.json`: givers of quests, hails, keywords).

@@ -141,7 +141,8 @@ impl GiverLook {
     }
 
     pub(super) fn sits(&self, spec: &FolkSpec) -> bool {
-        self.clips(spec).any(|c| SEATED.contains(&c.as_str()))
+        // (A made clip sits as the one it is made on.)
+        self.clips(spec).any(|c| SEATED.contains(&spec.made.get(&c).map_or(c.as_str(), |m| m.body.as_str())))
     }
 
     pub(super) fn things(&self) -> impl Iterator<Item = &str> {
@@ -189,6 +190,7 @@ pub(super) fn bake(model: &mut AnimatedModel, assets: &Path, spec: &FolkSpec, wa
     for name in SWIMS.iter().filter(|c| wanted.contains(**c)) {
         // (Nobody swims at a surface here: the hips are the middle of it all.)
         lay_in_water(model, name, InWater::Dives, 0.0)?;
+        model.smooth_clip(name, true).map_err(|e| e.to_string())?;
     }
     for (name, made) in made {
         crate::clipbake::gesture::gesture(model, name, made)?;
@@ -262,7 +264,6 @@ impl Work {
         later: bool,
         with: (&BuiltGiver, &BTreeMap<String, PreparedMesh>, &BTreeMap<String, Made>),
         see: &Onlooker,
-        blend: f32,
     ) -> EngineResult<Self> {
         let (built, meshes, made) = with;
         let bad = |e: String| EngineError::InvalidValue(format!("{}: {e}", post.id));
@@ -298,7 +299,6 @@ impl Work {
             }
         }
         let swims = gesture.swims.as_ref().map(|laps| Swimmer::new(Way::new(laps, frame), see.now_s));
-        world.set_animation_blend(body, blend)?;
         world.play_animation(body, swims.as_ref().map_or(gesture.clip.as_str(), |s| s.clip))?;
         world.set_animation_blend(body, TURNS_S)?;
         world.set_place(body, placed(place))?;
@@ -434,8 +434,8 @@ impl Workers {
                 }
                 let built = dressed.get(&g.town).and_then(|all| all.iter().find(|b| b.id == g.id));
                 let (Some(built), Some(meshes)) = (built, things.get(&g.town)) else { continue };
-                let blend = if fresh { 0.0 } else { TURNS_S };
-                let work = Work::begin(world, g, body, gesture, after.is_some(), (built, meshes, &spec.made), see, blend)?;
+                world.set_animation_blend(body, if fresh { 0.0 } else { TURNS_S })?;
+                let work = Work::begin(world, g, body, gesture, after.is_some(), (built, meshes, &spec.made), see)?;
                 self.at_work.insert(g.id.clone(), work);
             }
             if let Some(work) = self.at_work.get_mut(&g.id) {
@@ -467,7 +467,7 @@ mod tests {
     use std::sync::Arc;
 
     fn book() -> QuestBook {
-        QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &solvane_rules::test_rules()).unwrap()
+        QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), solvane_rules::test_rules()).unwrap()
     }
 
     /// Somebody visits each of them, talks to them for a while and leaves.

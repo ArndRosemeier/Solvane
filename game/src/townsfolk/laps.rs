@@ -154,7 +154,8 @@ pub(super) struct Swimmer {
     tilt: Tilt,
     bank: Heading,
     pub clip: &'static str,
-    /// How fast the clip goes.
+    /// How fast the clip goes: never faster than it was filmed, or the kick
+    /// of the feet is a jerk.
     pub pace: f32,
 }
 
@@ -201,7 +202,7 @@ impl Swimmer {
         self.tilt.follow(self.velocity, true, dt);
         let steep = self.tilt.pitch_deg().abs() > if self.clip == DIVES { 12.0 } else { 22.0 };
         self.clip = if !goes { TREADS } else if steep { DIVES } else { STROKES };
-        self.pace = if goes { (mps / 1.1).clamp(0.75, 1.25) } else { 0.85 };
+        self.pace = if goes { (mps / 1.1).clamp(0.75, 1.0) } else { 0.85 };
     }
 }
 

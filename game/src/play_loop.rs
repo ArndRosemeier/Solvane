@@ -6,6 +6,7 @@ use super::*;
 use solvane_base::flat;
 use solvane_game::element_body::Summons;
 use solvane_game::element_mobs::{self, WildElement};
+use solvane_game::townsfolk::gesture::Onlooker;
 
 /// A companion this far under the land's surface walks in a cave dug under
 /// it, m: the land's solids above make no map for it.
@@ -458,6 +459,12 @@ pub(super) struct LootAndTradeOut {
     service_near: Option<String>,
     banker_near: Option<String>,
     exchange: Option<item_view::ExchangeView>,
+}
+
+/// The player here, for the people at their posts.
+fn onlooker<'a>(host: &'a Host, who: PlayerId, talk: &'a QuestUi, now_s: f64, dt: f32, feet: Vec3) -> Onlooker<'a> {
+    let quests = host.player(who).map(|p| &p.kit.quests);
+    Onlooker { dt, now_s, feet: Some(feet), talks_to: talk.talking_to(), quests }
 }
 
 impl PlayLoop {
@@ -2230,13 +2237,8 @@ impl PlayLoop {
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;
-            folk.perform(world, &solvane_game::townsfolk::gesture::Onlooker {
-                dt: if frozen { 0. } else { frame.dt },
-                now_s: clock_s,
-                feet: Some(feet),
-                talks_to: self.quest_ui.talking_to(),
-                quests: host.player(who).map(|p| &p.kit.quests),
-            })?;
+            let dt = if frozen { 0. } else { frame.dt };
+            folk.perform(world, &onlooker(host, who, &self.quest_ui, clock_s, dt, feet))?;
             // A drawn town's watch: its guards join the host's world once
             // (a guest's host has them already) and sleep while nobody is near.
             for w in folk.take_watches() {
