@@ -110,7 +110,7 @@ mod tests {
         h.set_haven(HAVEN, 0.0);
         let unit = h.player(me).unwrap().unit;
         let foe = h.spawn_mob("redjaw_scout", 9, [4.0, 60.0, 9.0], 0.0, 0, 0).unwrap();
-        h.fight_mut_for_test().harm_from(Some(foe), unit, 1.0, solvane_rules::fight::Cause::Swing);
+        h.fight_mut_for_test().engage();
         assert!(h.fight().unit(unit).engaged());
         h.apply_intent(me, Intent::Unstick);
         assert_eq!(refused(&mut h), Some(Refused::Fighting));
