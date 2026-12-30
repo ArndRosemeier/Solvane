@@ -1640,7 +1640,7 @@ mod forge_rewards {
         let book = h.quests().unwrap().clone();
         let warrens: Vec<_> = Warren::load_all(&data.join("dungeons")).unwrap().into_iter().map(Arc::new).collect();
         let marks: std::collections::BTreeSet<_> =
-            warrens.iter().flat_map(|w| w.fittings.fixtures.iter().map(|f| f.id.clone())).collect();
+            warrens.iter().flat_map(|w| w.fixtures().map(|f| f.id.clone())).collect();
         DelveRules::from_warrens(&warrens).install(&mut h).unwrap();
         let mut read = 0;
         for q in &book.file.quests {
@@ -1650,7 +1650,7 @@ mod forge_rewards {
                     continue;
                 };
                 let mut at = h.quest_fixture(id).unwrap_or_else(|| panic!("{}: nothing to find for `{id}`", q.id));
-                let doors = warrens.iter().flat_map(|w| &w.fittings.fixtures);
+                let doors = warrens.iter().flat_map(|w| w.fixtures());
                 if let Some(door) = doors.into_iter().find(|f| &f.id == id && matches!(f.kind, solvane_areas::dungeon::FixtureKind::ProgressDoor(_))) {
                     at = flat::ahead(at, door.yaw_deg, 1.4);
                 }

@@ -183,9 +183,8 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
         if !only.wants(w.id()) {
             continue;
         }
-        let of_delve = w.delve().into_iter().flat_map(|d| &d.fixtures);
         let mut fixed: Vec<(&str, Block)> = vec![];
-        for fx in w.fittings.fixtures.iter().chain(of_delve) {
+        for fx in w.fixtures() {
             let half = match fx.kind {
                 FixtureKind::KeySource { lever: None, .. } | FixtureKind::Reliquary { .. } => Vec3::new(0.75, 0.6, 0.4),
                 FixtureKind::Chest { look, .. } => super::delves::chest_half(look, &fx.id)?,

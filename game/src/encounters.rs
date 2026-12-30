@@ -86,7 +86,7 @@ impl MapEncounters {
     }
 }
 
-#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Camp {
     pub id: String,
@@ -118,7 +118,7 @@ pub struct Camp {
     /// When a planned camp is out (its habitat's `active`: day, night,
     /// dawn, dusk, always); empty: at all hours. Out of its hours it stays
     /// asleep, and an awake one goes when nobody is close.
-    #[serde(skip)]
+    #[serde(default)]
     pub active: Vec<String>,
     /// Named rares (host_named.rs): `[named, placeholder]` indexes into
     /// `mobs`. Only one of the two is up at a time; each time the
@@ -289,7 +289,7 @@ pub struct TownWatch {
 /// The way a patrol walks. Its mobs' `at` is their place in the file:
 /// metres to the right of and behind the one in front ([1.5, 2] walks
 /// on the right, two steps back).
-#[derive(Deserialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Patrol {
     /// The points it walks through, relative to the camp's `at`, from the
@@ -319,7 +319,7 @@ fn default_shelters() -> usize {
 }
 
 /// What stands at a camp (Engine's `settlement::camp` or Solvane's stage plans).
-#[derive(Deserialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields, tag = "kind", rename_all = "snake_case")]
 pub enum CampSite {
     /// An open camp round a cook fire: hide lean-tos (two beds each), logs
@@ -399,7 +399,7 @@ pub enum CampSite {
     },
 }
 
-#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct CampMob {
     /// `bestiary.json` creature id, or a boss id (`bosses`; its level is

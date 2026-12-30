@@ -127,6 +127,8 @@ impl Site {
             lining: None,
             build: Default::default(),
             terraces: None,
+            hollow: None,
+            delve: None,
             raises: vec![],
             pit: None,
             open_air: None,

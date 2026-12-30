@@ -1,5 +1,6 @@
 //! Select the live dungeon sources from the terrain being carved. Offline
 //! tools can still survey individual files without baking a whole continent.
+use super::own::{check_own, load_own};
 use super::{Warren, WarrenError};
 use crate::continent::Continent;
 use std::path::{Path, PathBuf};
@@ -58,6 +59,13 @@ impl Warren {
             Some(dir) => Self::load_all(dir)?,
             None => Vec::new(),
         };
+        // The caves that have a file of their own came with the authored ones.
+        if let Some(path) = &files.hollows {
+            check_own(&Self::own_hollows(path)?, &sites)?;
+        }
+        if let Some(path) = &files.delves {
+            check_own(&Self::own_delves(path)?, &sites)?;
+        }
         sites.extend(files.starters(land)?);
         if let Some(path) = &files.delves {
             sites.extend(Self::delves(path, land)?);
@@ -68,7 +76,12 @@ impl Warren {
     /// The wildlife survey compares the same terrain with and without the
     /// starter hollows. It must use the same source as the full game.
     pub fn starter_hollows(data: &Path, land: &Continent) -> Result<Vec<Self>, WarrenError> {
-        DungeonFiles::select(data, &land.map.id, Path::try_exists)?.starters(land)
+        let files = DungeonFiles::select(data, &land.map.id, Path::try_exists)?;
+        let mut sites = files.starters(land)?;
+        if let Some(path) = &files.hollows {
+            sites.extend(load_own(path, &Self::own_hollows(path)?)?);
+        }
+        Ok(sites)
     }
 }
 
