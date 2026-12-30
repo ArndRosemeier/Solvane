@@ -196,3 +196,26 @@ fn blows_on_a_bar_are_heard() {
     h.apply_intent(who, Intent::Interact(DOOR.into()));
     assert!(h.alarm_up(h.camp_ids["crew"]) && h.fight().unit(mine).engaged());
 }
+
+#[test]
+fn a_crew_bars_its_door_under_an_alarm_and_lifts_the_bar_after_it() {
+    let mut h = with(&spec(by_hand(), false));
+    let mine = camp(&mut h, "crew_pair", &[[0., -3.]])[0];
+    let part = crate::encounters::crew::CrewPart { crew: "crew".into(), pair: None, from: vec![], posts: vec![] };
+    let c = h.camp_ids["crew_pair"];
+    h.camps[c].crew = Some(part);
+    assert!(h.may_pass(mine, [0., 0., -1.], [0., 0., 1.]), "the crew's id stands for its groups");
+    h.crew_bars_doors("crew", true);
+    assert_eq!(h.door_stand(DOOR), Some(DoorStand::Barred));
+    // Its own people still get out, and the next look bars it behind them only if somebody is inside.
+    walk(&mut h, mine, [0., 0., 2.], 4.);
+    assert!(z(&h, mine) > 1.);
+    h.crew_bars_doors("crew", true);
+    assert_ne!(h.door_stand(DOOR), Some(DoorStand::Barred), "nobody is inside to lay it");
+    h.mobs.get_mut(&mine).unwrap().speed_mps = 0.;
+    camp(&mut h, "crew", &[[0., -4.]]);
+    h.crew_bars_doors("crew", true);
+    assert_eq!(h.door_stand(DOOR), Some(DoorStand::Barred));
+    h.crew_bars_doors("crew", false);
+    assert_eq!(h.door_stand(DOOR), Some(DoorStand::Shut));
+}

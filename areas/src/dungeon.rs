@@ -1049,6 +1049,13 @@ impl Warren {
         self.floor_below_by(&self.drawn(), p, reach)
     }
 
+    /// [`Self::floor_below`] for many places close together (a place, and how
+    /// far down to look): each voxel is worked out once.
+    pub fn floor_reader(&self) -> impl Fn([f32; 3], f32) -> Option<f32> + '_ {
+        let drawn = self.drawn();
+        move |p, reach| self.floor_below_by(&drawn, p, reach)
+    }
+
     /// [`Self::floor_below`] with a reader that is asked for places near by too.
     pub(crate) fn floor_below_by(&self, drawn: &Drawn, p: [f32; 3], reach: f32) -> Option<f32> {
         if self.open(p) <= 0.0 {

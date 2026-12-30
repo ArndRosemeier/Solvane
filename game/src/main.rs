@@ -2277,6 +2277,7 @@ fn dials_to_prefs(t: &mut Title, prefs: &mut Prefs) {
 /// Mutate only via WorldSites::install.
 #[derive(Clone)]
 struct WorldSites {
+    cave_ways: Arc<solvane_game::nav::CaveStore>,
     house: Arc<solvane_game::towns::MapTowns>,
     underways: Option<Arc<solvane_areas::dungeon::Warren>>,
     entries: Vec<solvane_areas::dungeon::TownEntry>,
@@ -2298,6 +2299,7 @@ struct WorldSites {
 
 impl WorldSites {
     fn install(&self, host: &mut Host) -> Result<(), String> {
+        host.share_cave_ways(self.cave_ways.clone());
         self.keep.install(host)?;
         self.abbey.install(host)?;
         self.estate.install(host)?;
@@ -2669,6 +2671,8 @@ struct BuiltSites {
     camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
     delve_plan: solvane_game::dungeon::delves::DelveSetPlan,
     dungeon_looks: Vec<solvane_game::dungeon::DungeonLooks>,
+    /// The ways through the dungeons, as they are made.
+    cave_ways: Arc<solvane_game::nav::CaveStore>,
 }
 
 /// The four built sites that need nothing but the finished continent.
@@ -2810,7 +2814,7 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
             }
         }
     }
-    let built = BuiltSites { keep_plan: made.keep_plan, camp_plans: made.camp_plans, delve_plan: made.delve_plan, dungeon_looks };
+    let built = BuiltSites { keep_plan: made.keep_plan, camp_plans: made.camp_plans, delve_plan: made.delve_plan, dungeon_looks, cave_ways: Arc::new(solvane_game::nav::CaveStore::new(continent.dungeons.len())) };
     Ok(Land {
         built, continent, map_id, area,
         veyn_rules: made.veyn_plan.rules(),
@@ -3076,7 +3080,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
     )
     .with_continent(area.map.continent.clone())
     .with_world_map(world_map.clone());
-    let BuiltSites { keep_plan, camp_plans, delve_plan, dungeon_looks } = built;
+    let BuiltSites { keep_plan, camp_plans, delve_plan, dungeon_looks, cave_ways } = built;
     let keep_rules = keep_plan.rules();
     let keep_plan = Some(keep_plan);
     let delve_rules = delve_plan.rules();
@@ -3084,6 +3088,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
     let portal_looks =
         PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
     let world_sites = WorldSites {
+        cave_ways,
         underways: continent.dungeons.iter().find(|w| w.id() == solvane_game::dungeon::underways::ID).cloned(),
         entries: continent.dungeons.iter().flat_map(|w| w.town_entries().iter().cloned()).collect(),
         stations: Arc::new(solvane_game::embassies::stations(continent)),

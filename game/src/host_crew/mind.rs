@@ -2,7 +2,6 @@
 use super::{Alarm, Band, Body, CrewWord, Task, THINKS};
 use crate::host::{Event, Host, Pos, UnitId};
 use solvane_base::flat;
-use solvane_rules::save::DoorStand;
 use solvane_rules::Side;
 use std::collections::BTreeSet;
 
@@ -73,8 +72,9 @@ impl Host {
         self.crew_says(finder, CrewWord::FindsBody);
     }
 
-    /// The alarm lasts while they see a visitor, and a while longer. Meanwhile their door is barred.
+    /// The alarm lasts while they see a visitor, and a while longer. Meanwhile their doors are barred.
     fn crew_alarm_goes_on(&mut self, band: &mut Band, now: f32) {
+        self.crew_bars_doors(&band.crew.id, band.alarm.is_some());
         let Some(mut alarm) = band.alarm else { return };
         let all: Vec<UnitId> = band.parts().flat_map(|p| self.crew_units(band, p)).collect();
         let foes = all.iter().filter_map(|u| self.fight.unit(*u).target().filter(|_| self.fight.unit(*u).engaged()));
@@ -82,15 +82,6 @@ impl Host {
             alarm = Alarm { until: now + self.rules.ai.crew.calm_s, seen: self.fight.unit(foe).pos(), ..alarm };
         }
         band.alarm = (now < alarm.until).then_some(alarm);
-        let stand = if band.alarm.is_some() { DoorStand::Barred } else { DoorStand::Shut };
-        // Whoever goes in or out opens it for that moment (host_door_users.rs).
-        if let Some(by) = self.crew_units(band, None).first().copied() {
-            for door in &band.crew.home.doors {
-                if self.door_stand(door).is_some_and(|s| s != stand) {
-                    self.swing_door(door, stand, Some(by));
-                }
-            }
-        }
         if band.alarm.is_none() {
             band.uneasy_until = now + self.rules.ai.crew.uneasy_s;
             for u in &all {
@@ -130,6 +121,24 @@ impl Host {
         walk.close = if band.uneasy(now) { ai.uneasy_close } else { 1.0 };
         walk.set_out(way, hurry, pause_s);
         band.walks[i] = super::Walk { task, until: now, due: now + takes * ai.overdue };
+    }
+
+    /// Sends the pair whose camp is `camp` to where `to` is, as near as its crew's ways lead, for
+    /// a look round, and then home. `false` if it is no pair of a crew, or has other things on
+    /// its mind: a fight, an alarm, another pair that is missing.
+    pub fn send_crew_pair(&mut self, camp: usize, to: Pos) -> bool {
+        let part = self.camps.get(camp).and_then(|c| c.crew.as_ref());
+        let Some((id, i)) = part.and_then(|p| p.pair.map(|i| (p.crew.clone(), i))) else { return false };
+        let Some(mut band) = self.crews.by_id.remove(&id) else { return false };
+        let units = self.crew_units(&band, Some(i));
+        let calm = band.alarm.is_none() && band.leaving.is_none() && matches!(band.walks[i].task, Task::Rest | Task::Round);
+        let free = calm && !units.is_empty() && !units.iter().any(|u| self.fight.unit(*u).engaged());
+        if free {
+            let to = band.net.nearest(to);
+            self.send_pair(&mut band, i, Task::Errand, to, vec![]);
+        }
+        self.crews.by_id.insert(id, band);
+        free
     }
 
     fn pair_decides(&mut self, band: &mut Band, i: usize, now: f32) {
@@ -189,7 +198,11 @@ impl Host {
                     self.send_pair(band, i, Task::Round, home, round);
                 }
             }
-            Task::Hunt | Task::Leave => self.send_pair(band, i, Task::Home, home, vec![]),
+            Task::Errand if walk.until <= walk.due => {
+                band.walks[i] = super::Walk { until: now + self.rules.ai.crew.hunt_look_s, due: 0.0, ..walk };
+            }
+            Task::Errand if now < walk.until => {}
+            Task::Errand | Task::Hunt | Task::Leave => self.send_pair(band, i, Task::Home, home, vec![]),
             Task::Search(lost) => {
                 // Nobody came back with them: whoever is missing is lost.
                 if self.crew_units(band, Some(lost)).is_empty() && band.known.insert(lost) {

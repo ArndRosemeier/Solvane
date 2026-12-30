@@ -47,7 +47,7 @@ In code, `Host::door_stand` says how such a door stands (`Open`, `Shut`, `Barred
 
 ### Doors that somebody uses
 
-`"used_by": ["den_watch", "den_pair_1"]` names the camps whose people go through a door with `close`, in peace and in a fight. They stop at it for 0.7 s, open it, and shut it behind them once nobody of theirs is on the way there. They leave it open while they fight. Every other enemy is held by it as by any shut door.
+`"used_by": ["den_watch", "den_pair_1"]` names the camps (or the [crew](crews.md), which stands for all its groups) whose people go through a door with `close`, in peace and in a fight. They stop at it for 0.7 s, open it, and shut it behind them once nobody of theirs is on the way there. They leave it open while they fight. Every other enemy is held by it as by any shut door.
 
 If the bar lies across it, only whoever stands on its side opens it, or somebody in there who hears the knock (12 m). When all of them are out or dead, it holds for them too. The bar goes back if it was `down` when the world began and one of them is there to lay it.
 

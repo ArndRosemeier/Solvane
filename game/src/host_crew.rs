@@ -61,6 +61,8 @@ enum Task {
     /// After another pair, which is overdue.
     Search(usize),
     Hunt,
+    /// Sent somewhere by others ([`Host::send_crew_pair`]).
+    Errand,
     Home,
     Leave,
 }

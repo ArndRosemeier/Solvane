@@ -2,7 +2,8 @@
 //! goes straight at its foe or to its owner's side, as ever, but it never steps off the floor it
 //! is on into a drop that leads nowhere (off a bridge into the sea). There it takes the way the
 //! walkers' maps know, down a stair and along a gallery, and where they know none it comes
-//! across after a while, as mobs do ([`super::snag`]). A shut door stops it too: it comes back
+//! across after a while, as mobs do ([`super::snag`]). In a carved place it goes round the rock
+//! as well, room by room (`nav/caves.rs`). A shut door stops it too: it comes back
 //! from a foe behind one ([`super::shut`]).
 
 use super::pet_ladder::walks;
@@ -146,7 +147,7 @@ impl Host {
                 self.pet_tries.content(id);
                 continue;
             }
-            if lost || self.routes.active(id) {
+            if lost || self.routes.active(id) || self.routes.caves.bends(from, goal) {
                 let underground = self.mobs.get(&foe).is_some_and(|m| m.underground);
                 let at = self.pet_routed(id, from, goal, step, underground);
                 self.fight.set_pos(id, at);
@@ -230,7 +231,8 @@ impl Host {
         let to = walks(from, [place[0], place[2]], step);
         // A charmed mob's own body finds its way (`Host::mob_order`).
         let walks_itself = self.mobs.contains_key(&id);
-        if !walks_itself && (self.routes.active(id) || self.pet_floor(from, to, place).is_none() || self.into_gate(from, to)) {
+        let led = self.routes.active(id) || self.pet_floor(from, to, place).is_none() || self.into_gate(from, to);
+        if !walks_itself && (led || self.routes.caves.bends(from, place)) {
             let at = self.pet_routed(id, from, place, step, false);
             self.fight.set_pos(id, at);
             if self.pet_tries.since(id, at, self.time_s()) > TO_OWNER_S {

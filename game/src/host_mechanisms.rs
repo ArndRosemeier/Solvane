@@ -1582,11 +1582,6 @@ impl Host {
         self.mechanism_open(pin)
     }
 
-    /// Where the fixture `id` stands.
-    pub(super) fn fixture_at(&self, id: &str) -> Option<Pos> {
-        self.mechanisms.by_id.get(id).map(|m| m.at.into())
-    }
-
     pub fn mechanism_open(&self, id: &str) -> bool {
         match self.mechanisms.stands.get(id) {
             Some(stand) => *stand == solvane_rules::save::DoorStand::Open,
@@ -1684,6 +1679,7 @@ impl Host {
             })
             .collect();
         self.routes.set_built(maps);
+        self.routes.caves.set_shut(shut.iter().map(crate::nav::caves::leaf).collect());
         self.mechanisms.closed = TownCover::new(shut);
         self.mechanisms.space.opaque = Arc::new(TownCover::new(opaque));
         self.fight.set_space(self.mechanisms.space());

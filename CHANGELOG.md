@@ -11,6 +11,12 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   down, leave, or carry off their goods. The monster density you chose decides how many pairs there are, never how many fight
   you at once. No dungeon has a crew yet.
 
+## 1.112 (2026-12-30)
+
+- Enemies, pets and companions find their way through the carved dungeons: from room to room, over ramps and stairs and
+  round what stands there, instead of running straight at the rock. They jump down a ledge but never up one, a shut door
+  stops them, and they come on when it opens.
+
 ## 1.111 (2026-12-30)
 
 - Nothing changes in the game. The test of a door's bar measures it without building it, so that it is quick.

@@ -31,9 +31,6 @@ pub struct Home {
     /// The middle of the room, `[x, y, z]`: every round begins in sight of it.
     pub at: [f32; 3],
     pub mobs: Vec<Member>,
-    /// Doors (fittings with a `bar`) that they bar under an alarm.
-    #[serde(default)]
-    pub doors: Vec<String>,
 }
 
 #[derive(Deserialize, Clone, Debug)]

@@ -117,6 +117,8 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
         looks, continent_id, encounters, pockets_plan, .. } =
         prepare_land(rules)?;
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
+    // Nothing is furnished here, so nobody else maps the ways through the dungeons.
+    built.cave_ways.survey(continent.clone()).map_err(|e| bad(format!("cave ways thread: {e}")))?;
     let WorldHost { mut host, camp_plans, .. } = world_host(&map_towns, &continent, built, &area, rules, &veyn_rules, &thornwall_rules)?;
     world_books(&mut host, &continent, rules, &root().join("../data/world").join(&continent_id), &FolkSpec::load(&root()).map_err(bad)?)?;
     host.set_world(format!("{}@{SERVER_WORLD}", front::WORLD));

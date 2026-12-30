@@ -128,6 +128,19 @@ fn each_density_has_its_pairs_and_they_take_turns_outside() {
 }
 
 #[test]
+fn a_pair_that_is_sent_somewhere_looks_round_there_and_goes_home() {
+    let mut d = den(Population::Low, &made_up());
+    let camp = d.h.crew_camp(d.band(), Some(EAST)).unwrap();
+    let far = *d.band().net.points.iter().max_by(|a, b| flat::dist(**a, [0.; 3]).total_cmp(&flat::dist(**b, [0.; 3]))).unwrap();
+    assert!(d.h.send_crew_pair(camp, far) && !d.h.send_crew_pair(camp, far));
+    d.until(120.0, |d| flat::dist(d.head(EAST), far) < 0.1);
+    d.run(5.0);
+    assert_eq!(d.tasks(), [Task::Errand]);
+    d.until(20.0, |d| d.tasks() == [Task::Home]);
+    d.until(120.0, |d| d.tasks() == [Task::Rest]);
+}
+
+#[test]
 fn at_supper_everybody_is_at_home() {
     let mut d = den(Population::High, &made_up());
     d.h.set_hour(20.0);

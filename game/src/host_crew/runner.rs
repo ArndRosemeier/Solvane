@@ -94,11 +94,9 @@ impl Host {
         }
         let doors: Vec<(String, UnitId)> = (self.crews.by_id.values())
             .filter_map(|b| b.runner.as_ref().map(|r| (b, r.unit)))
-            .flat_map(|(b, unit)| b.crew.home.doors.iter().map(move |d| (d.clone(), unit)))
-            .filter(|(d, unit)| {
-                let door = self.fixture_at(d);
-                door.is_some_and(|at| flat::dist(at, self.fight.unit(*unit).pos()) < DOOR_M)
-            })
+            .flat_map(|(b, unit)| self.crew_doors(&b.crew.id).into_iter().map(move |(door, at)| (door, at, unit)))
+            .filter(|(_, at, unit)| flat::dist(*at, self.fight.unit(*unit).pos()) < DOOR_M)
+            .map(|(door, _, unit)| (door, unit))
             .collect();
         for (door, unit) in doors {
             self.swing_door(&door, solvane_rules::save::DoorStand::Open, Some(unit));

@@ -453,21 +453,11 @@ impl EncountersFile {
                 name: w.file().name.clone(),
                 at: [x, z],
                 y: Some(y),
-                site: None,
                 patrol,
                 mobs,
                 sleeps: true,
-                front: None,
-                side: None,
-                crew: None,
                 active,
-                named: vec![],
-                watch: None,
-                starter: false,
-                window: None,
-                poses_as: None,
-                perches: vec![],
-                roam: Vec::new(),
+                ..Camp::empty()
             };
             check_camp(&camp, rules, looks)?;
             camps.push(camp);
