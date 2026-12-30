@@ -13,7 +13,7 @@ const SOFT: f32 = 2.2;
 const FLY_M: f32 = 2.35;
 /// To the right of the lane's middle: the rail is at 2.65.
 const FLY_SIDE: f32 = 1.55;
-const MARCH_SIDE: f32 = 1.85;
+const MARCH_SIDE: f32 = 1.8;
 
 pub(super) struct Route {
     line: Vec<Vec3>,
