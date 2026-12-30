@@ -44,6 +44,14 @@ def LOOP(id, prompt, n=2, level=-27.0, stereo=True, end=FX):
                       mode="loop", n_takes=n, want=n, cap=0.0, level_db=level, stereo=stereo))
 
 
+def NOTES(id, prompt, hz, cap=3.2, level=-22.0):
+    """One take of a struck or blown note, played at every pitch of `hz` (name: pitch): a set
+    `<id>_<name>` each, so the game plays the tune and can break off at any note."""
+    for name, pitch in hz.items():
+        _sets.append(dict(id="%s_%s" % (id, name), take_id=id, prompt="The sound of " + prompt + ", no voices, no melody", mode="one", n_takes=1,
+                          want=1, cap=cap, level_db=level, tail_db=-52.0, hz=pitch))
+
+
 # ------------------------------------------------------------------ combat
 # Swings: the weapon through the air, before anything is hit.
 S("combat/swing_blade_light", "a thin light blade whipping very fast through the air, a single quick high swish", 4, cap=0.6, level=-22)
@@ -429,6 +437,23 @@ LOOP("ambience/lava", "molten lava creeping close by, thick slow glugging and th
 LOOP("ambience/volcano", "the deep steady rumble and roaring breath of an open volcano crater", 2, level=-27.0)
 S("event/herd_passes", "many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort", 3, cap=7.0, level=-26, tail_db=-52.0)
 
+# ------------------------------------------------------------------ the kitchen of the Thirteenth Hour, its flying china, Ada's piano
+SPLIT("cook/chop", "a kitchen knife chopping a carrot on a thick wooden board, separate crisp little chops, one chop every second", 5, takes=2, cap=0.5, level=-27)
+S("cook/stir", "a wooden spoon drawn slowly once round the inside of a big copper pot of thick soup, soft scrape and slosh", 3, cap=1.8, level=-31)
+SPLIT("cook/tap", "a wooden spoon tapped on the rim of a copper pot, separate light taps, one tap every second", 3, takes=2, cap=0.6, level=-27)
+S("cook/lid", "a copper pot lid lifted by steam and settling back on its pot, a short light metal clatter and a puff", 3, cap=1.2, level=-28, tail_db=-48.0)
+S("cook/roll", "a wooden rolling pin rolled once over soft dough on a wooden table, a low short wooden rumble", 3, cap=1.3, level=-31)
+SPLIT("cook/plop", "small pieces of carrot dropped into a pot of soup, separate little plops, one plop every second", 4, takes=2, cap=0.5, level=-29)
+S("cook/pancake", "a pancake landing flat in a hot buttered pan, one soft slap and a short sizzle", 3, cap=1.6, level=-27, tail_db=-48.0)
+S("cook/sigh", "a big risen bread dough sinking in on itself, one long soft sigh of air", 2, cap=2.4, level=-31, tail_db=-48.0)
+SPLIT("cook/knock", "a small fist knocking from inside a closed wooden cupboard, separate single muffled knocks, one knock every second", 5, takes=2, cap=0.5, level=-24)
+SPLIT("cook/answer", "knuckles knocking on a wooden door close by, separate single clear knocks, one knock every second", 4, takes=2, cap=0.5, level=-26)
+S("cook/hatch", "a small wooden cupboard door on a brass hinge opening a crack with a short squeak", 2, cap=1.0, level=-29)
+SPLIT("cook/clink", "two fine china teacups touching very lightly, separate tiny clinks, one clink every two seconds", 5, takes=2, cap=0.9, level=-32)
+S("cook/page", "one page of an old thick book turned slowly by hand", 2, cap=1.6, level=-32)
+NOTES("cook/piano_low", "a single piano key pressed once in the low middle of an old upright piano, one soft tone ringing until it fades", {"f3": 174.61, "a3": 220.0, "c4": 261.63, "f4": 349.23, "g4": 392.0})
+NOTES("cook/piano_high", "one single soft C note one octave above middle C struck once on an old felted upright piano and left ringing until it fades", {"a4": 440.0, "bb4": 466.16, "c5": 523.25, "d5": 587.33, "e5": 659.26, "f5": 698.46})
+
 # ------------------------------------------------------------------ portals
 S("portal/open_ley", "a magical gateway tearing open in the air, a rising crystalline shimmer, a deep resonant hum swelling and a soft whoosh of air", 2, cap=3.5, level=-20, end=TONE)
 S("portal/open_grove", "a druid's living portal opening, wooden roots creaking and growing, leaves rustling, then gentle silvery chimes and a deep calm hum", 2, cap=4.0, level=-20, end=TONE)
@@ -459,7 +484,7 @@ def sets():
     out = []
     for s in _sets:
         s = dict(s)
-        s["takes"] = [dict(id="%s.t%d" % (s["id"], k), prompt=s["prompt"]) for k in range(1, s["n_takes"] + 1)]
+        s["takes"] = [dict(id="%s.t%d" % (s.get("take_id", s["id"]), k), prompt=s["prompt"]) for k in range(1, s["n_takes"] + 1)]
         s["gap_s"] = 0.12 if s["id"].startswith(TIGHT) else 0.35
         s["whole"] = s["id"] in WHOLE
         out.append(s)
@@ -467,4 +492,5 @@ def sets():
 
 
 def takes():
-    return [t for s in sets() for t in s["takes"]]
+    # Notes of one instrument share their take.
+    return list({t["id"]: t for s in sets() for t in s["takes"]}.values())
