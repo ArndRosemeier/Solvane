@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- No shield-bearers in the war on the Hurdle Field (levels 2 to 4): their new wall kept that front almost still. They stand in the Cliff Bandits' camps and the later fronts as before.
+
 ## 1.060 (2026-12-30)
 
 - The helpers in enemy bands (drummer, shield-bearer, chanter, spell-breaker, cleanser, hexer) do much more for their side, so a group does well to kill them first. The beat stops with the drummer, and the spell-breaker now silences everyone near the one it fights, with a cast you can interrupt.
