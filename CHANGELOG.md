@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Two groups that fight each other in a dungeon stop once one of them has lost two of its people to the other. Then both keep
+  the peace until everybody has been out of the place for five minutes, so enough foes are left for you. A place may set
+  its own number.
+
 ## 1.112 (2026-12-30)
 
 - Enemies, pets and companions find their way through the carved dungeons: from room to room, over ramps and stairs and

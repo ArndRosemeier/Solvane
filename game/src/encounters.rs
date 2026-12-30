@@ -52,6 +52,10 @@ pub struct PlaceSide {
     /// alive. Bosses and whoever carries a key keep out of it by themselves.
     #[serde(default)]
     pub apart: Vec<String>,
+    /// How many of them the other side may kill on one visit, before both
+    /// keep the peace. Left out: `ai.json` → `factions.sides.may_lose`.
+    #[serde(default)]
+    pub may_lose: Option<u32>,
 }
 
 impl MapEncounters {
@@ -61,6 +65,7 @@ impl MapEncounters {
             return Ok(self);
         };
         let names = sides.each_ref().map(|s| s.name.clone());
+        let may_lose = sides.each_ref().map(|s| s.may_lose);
         for (side, of) in sides.iter().enumerate() {
             if of.name.is_empty() || of.camps.is_empty() {
                 return Err("each of the two `sides` has a name and camps".into());
@@ -71,7 +76,7 @@ impl MapEncounters {
             for id in &of.camps {
                 let camp = (self.camps.iter_mut().find(|c| c.id == *id))
                     .ok_or_else(|| format!("side {}: no camp {id} here", of.name))?;
-                let post = crate::host::sides::SidePost { place: place.into(), names: names.clone(), side, apart: of.apart.contains(id) };
+                let post = crate::host::sides::SidePost { place: place.into(), names: names.clone(), may_lose, side, apart: of.apart.contains(id) };
                 if camp.side.replace(post).is_some() {
                     return Err(format!("camp {id} is named twice in `sides`"));
                 }
