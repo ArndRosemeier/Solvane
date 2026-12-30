@@ -103,11 +103,19 @@ cargo run --release -p solvane_sim -- --class cleric --level 8 --foes 2 --trade 
 cargo run --release -p solvane_sim -- --trades --level 8                         # every class against each trade beside a plain fighter
 ```
 
-`--creature ID` (repeatable) brings creatures of the bestiary, with their trades. A group meets 14 m apart in a room of 40 m (`data/simulation.json`); `--room 0` is open ground.
+`--creature ID` (repeatable) brings creatures of the bestiary, with their trades. A group meets 14 m apart in a square room with sides of 40 m (`data/simulation.json`); `--room 0` is open ground.
 
-**Who plays.** A person (`rules/src/fight/person.rs`), not the bare rotation: they act on something new only after `reaction_s`, leave `pause_s` between casts and sometimes turn to the wrong enemy (`wrong_target`). `--hands perfect|steady|clumsy`; `steady` is the ordinary player. They know what everybody knows: put a second enemy to sleep or root it, do not wake it, step back from a blow that can be dodged, heal a friend, strike together. `--focus helpers` kills healers first. All of this follows from what an ability does, never from its id.
+**A whole dungeon.** `combat-sim --dungeon <id>` fights every group of a place against every class alone and names the failures. The id is a file of `data/encounters/`, or a small cave of `hollows.json` or `delves.json`. The player has the level of the strongest enemy of the group, `--level` sets another. One enemy or a pair is an ordinary fight, and every class should win 8 of 10 (`check.wins`); three or more are listed apart, as exceptions to be justified. Bosses are named and not judged. It takes seconds for a small place and about two minutes for the Underways, and ends with an error as long as an ordinary fight fails.
 
-**Not modelled**, so a real player can do better: walls and corners (nothing to hide behind, so a dodgeable shot from afar always lands), pulling one enemy away from the others, potions, and any order of keys that the class's rotation does not know. The Ranger's rotation needs room: in 40 m it loses even fights that it wins in the open.
+```text
+cargo run --release -p solvane_sim -- --dungeon cinderwick_under_vaults
+```
+
+**Running away.** `--run 0.4` lets the player run once their health is below 40%, with whatever helps them on the way, back where they came from. An enemy gives up as in the game (`ai.json` `leash`). With `--matrix` each cell says how often they ran, how often that saved them, and after how many metres.
+
+**Who plays.** A person (`rules/src/fight/person.rs`), not the bare rotation: they act on something new only after `reaction_s`, leave `pause_s` between casts and sometimes turn to the wrong enemy (`wrong_target`). `--hands perfect|steady|clumsy`; `steady` is the ordinary player. They know what everybody knows: put a second enemy to sleep or root it, do not wake it, slow every chaser and walk round them when they fight from afar, step back from a blow that can be dodged, heal a friend, strike together. `--focus helpers` kills healers first. All of this follows from what an ability does, never from its id.
+
+**Not modelled**, so a real player can do better: walls and corners (nothing to hide behind, so a dodgeable shot from afar always lands), pulling one enemy away from the others, potions, and any order of keys that the class's rotation does not know. Fights near the edge swing: a class may do better with `steady` than with `perfect` hands, because whoever waits a moment keeps more mana.
 
 ## Calibration (first pass)
 
