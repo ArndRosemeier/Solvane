@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.077 (2026-12-30)
+
+- **Stuck, in the game menu (Escape).** Whoever cannot move any more is put down in the market of Cinderwick, where every
+  journey begins. It needs no step and no firm ground, so it also works out of Ada's room in the palace, and for a guest in
+  a friend's game. The menu asks once before it does it. Companions beside you and your pet come along. In a fight it has
+  to wait until the fight is over.
+- The game menu has two columns.
+
 ## 1.076 (2026-12-30)
 
 - **Cinderwick runs lighter under the Palace of the Thirteenth Hour.** The whole palace used to be drawn down to its
