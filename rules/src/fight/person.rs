@@ -85,6 +85,9 @@ impl Person {
     }
 }
 
+/// An ability somebody would use now, and on whom.
+pub(super) type Wish = (String, Option<UnitId>);
+
 /// Keeps `since` as long as `so` holds.
 fn keep(since: &mut Option<f32>, so: bool, now: f32) {
     *since = so.then(|| since.unwrap_or(now));
@@ -201,12 +204,14 @@ impl Fight<'_> {
         })
     }
 
-    /// One moment of somebody at the keys.
-    pub(super) fn person_acts(&mut self, id: UnitId) {
-        let Some(mut p) = self.people.remove(&id) else { return };
+    /// One moment of somebody at the keys: what they would use now and on
+    /// whom, best first. [`Fight::decide`] uses the first that works.
+    pub(super) fn person_wishes(&mut self, id: UnitId) -> Vec<Wish> {
+        let Some(mut p) = self.people.remove(&id) else { return Vec::new() };
         self.look_round(id, &mut p);
-        self.press(id, &mut p);
+        let wishes = self.wishes(id, &mut p);
         self.people.insert(id, p);
+        wishes
     }
 
     fn look_round(&self, id: UnitId, p: &mut Person) {
@@ -224,47 +229,48 @@ impl Fight<'_> {
         keep(&mut p.friend_hurt, self.people.keys().any(hurt), now);
     }
 
-    fn press(&mut self, id: UnitId, p: &mut Person) {
+    fn wishes(&mut self, id: UnitId, p: &mut Person) -> Vec<Wish> {
         if !p.running && p.noticed(p.danger, self.t) {
             p.running = true;
             self.stop_cast(id);
         }
         if self.units[id].cast.is_some() {
             p.was_casting = true;
-            return;
+            return Vec::new();
         }
         if std::mem::take(&mut p.was_casting) {
             p.next_at = self.t + p.hands.pause_s;
         }
         if self.disabled(id) || self.t < p.next_at {
-            return;
+            return Vec::new();
         }
         if p.running {
-            self.press_running(id);
-            return;
+            return self.ways_to_run(id);
         }
         self.send_pet(id);
         if self.steps_back(id, p) {
-            return;
+            return Vec::new();
         }
-        if p.noticed(p.friend_hurt, self.t) && self.press_heal(id)
-            || p.noticed(p.crowd, self.t) && self.press_park(id)
-        {
-            return;
+        let mut wishes = Vec::new();
+        if p.noticed(p.friend_hurt, self.t) {
+            self.ways_to_heal(id, &mut wishes);
         }
-        let steps = self.units[id].sheet.rotation.clone();
-        let target = self.units[id].target;
+        if p.noticed(p.crowd, self.t) {
+            self.ways_to_park(id, &mut wishes);
+        }
         // A blow at a sleeper wakes it: only somebody's mistake, or the last one left.
-        let asleep = |f: &Self| f.attackers(id).iter().any(|&o| f.has_cc(o, Cc::Mez));
-        for (step, since) in steps.iter().zip(&p.seen) {
-            if !p.noticed(*since, self.t) || !self.rotation_allows(id, step) {
-                continue;
-            }
-            let wakes = self.units[id].ability(&step.ability).is_some_and(|a| a.aoe.as_ref().is_some_and(|a| a.hits_mezzed));
-            if !(wakes && asleep(self)) && self.use_ability(id, &step.ability, target).is_ok() {
-                return;
+        let asleep = self.attackers(id).iter().any(|&o| self.has_cc(o, Cc::Mez));
+        for (step, since) in self.units[id].sheet.rotation.iter().zip(&p.seen) {
+            let wakes = asleep
+                && (self.units[id].ability(&step.ability))
+                    .is_some_and(|a| a.aoe.as_ref().is_some_and(|a| a.hits_mezzed));
+            if p.noticed(*since, self.t) && !wakes {
+                if let Some((ability, on)) = self.step_wish(id, step) {
+                    wishes.push((ability.to_string(), on));
+                }
             }
         }
+        wishes
     }
 
     /// The pet goes for whoever its owner fights.
@@ -275,51 +281,45 @@ impl Fight<'_> {
         }
     }
 
-    /// Puts an enemy they do not fight now to sleep, or roots it out of reach.
-    fn press_park(&mut self, id: UnitId) -> bool {
-        let own = self.units[id].target;
-        let others: Vec<_> = self.attackers(id).into_iter().filter(|&f| Some(f) != own && !self.parked(f)).collect();
-        let ways: Vec<_> = self.units[id].sheet.abilities.iter().filter(|a| a.parks().is_some()).cloned().collect();
+    /// An enemy they do not fight now put to sleep, or rooted out of reach.
+    fn ways_to_park(&self, id: UnitId, wishes: &mut Vec<Wish>) {
+        let u = &self.units[id];
+        let others = self.attackers(id).into_iter().filter(|&f| Some(f) != u.target && !self.parked(f));
         for f in others {
-            for a in &ways {
-                let hold = a.parks().expect("only these were kept");
-                // A root holds nobody who strikes from there.
-                let far = self.gap(f, self.units[f].target.unwrap_or(id)) > self.units[f].sheet.reach + 1.5;
-                let use_it = !self.units[f].sheet.immune_to(hold) && (hold.cc == Some(Cc::Mez) || far);
-                if use_it && self.use_ability(id, &a.id, Some(f)).is_ok() {
-                    return true;
+            let foe = &self.units[f];
+            // A root holds nobody who strikes from there.
+            let far = self.gap(f, foe.target.unwrap_or(id)) > foe.sheet.reach + 1.5;
+            for a in &u.sheet.abilities {
+                let holds = a.parks().is_some_and(|s| !foe.sheet.immune_to(s) && (s.cc == Some(Cc::Mez) || far));
+                if holds {
+                    wishes.push((a.id.clone(), Some(f)));
                 }
             }
         }
-        false
     }
 
-    /// Heals the friend who is worst off, with what they have for that.
-    fn press_heal(&mut self, id: UnitId) -> bool {
+    /// A heal for the friend who is worst off, with what they have for that.
+    fn ways_to_heal(&self, id: UnitId, wishes: &mut Vec<Wish>) {
         let share = |o: UnitId| self.units[o].hp / self.max_hp(o);
         let worst = (self.people.keys().copied())
             .filter(|&o| self.units[o].alive)
             .min_by(|&a, &b| share(a).total_cmp(&share(b)));
-        let Some(friend) = worst.filter(|&o| o != id) else { return false };
-        let heals: Vec<_> = (self.units[id].sheet.abilities.iter())
-            .filter(|a| a.target == TargetKind::Ally && a.effects.heal.is_some())
-            .map(|a| a.id.clone())
-            .collect();
-        heals.iter().any(|a| self.use_ability(id, a, Some(friend)).is_ok())
+        let Some(friend) = worst.filter(|&o| o != id) else { return };
+        let heals = |a: &&std::sync::Arc<Ability>| a.target == TargetKind::Ally && a.effects.heal.is_some();
+        wishes.extend(self.units[id].sheet.abilities.iter().filter(heals).map(|a| (a.id.clone(), Some(friend))));
     }
 
     /// On the run they use what gets them away and nothing else.
-    fn press_running(&mut self, id: UnitId) {
+    fn ways_to_run(&self, id: UnitId) -> Vec<Wish> {
         let near = self.attackers(id).into_iter().min_by(|&a, &b| self.distance(id, a).total_cmp(&self.distance(id, b)));
-        let ways: Vec<_> = self.units[id].sheet.abilities.iter().filter(|a| a.helps_running()).cloned().collect();
-        for a in ways {
-            let on = if a.target == TargetKind::Enemy { near } else { Some(id) };
-            let Some(on) = on else { continue };
-            let already = a.effects.statuses.iter().any(|s| self.status_remaining(on, &s.id).is_some());
-            if !already && self.use_ability(id, &a.id, Some(on)).is_ok() {
-                return;
+        let mut wishes = Vec::new();
+        for a in self.units[id].sheet.abilities.iter().filter(|a| a.helps_running()) {
+            let Some(on) = (if a.target == TargetKind::Enemy { near } else { Some(id) }) else { continue };
+            if !a.effects.statuses.iter().any(|s| self.status_remaining(on, &s.id).is_some()) {
+                wishes.push((a.id.clone(), Some(on)));
             }
         }
+        wishes
     }
 
     /// Who winds up a blow at `id` that it can still get out of reach of. Out
