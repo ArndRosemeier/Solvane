@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.065 (2026-12-30)
+
+- For those who work on Solvane: `AGENTS.md`, which every agent reads whole at its start, went from 127 KB to 21 KB. Of the
+  canonical spine (which function to use for what, and what guards it) only the 14 rows that matter for almost every
+  change stay there. The other 279 stand word for word in `docs/SPINE.md`, in 15 sections by subject, and a new row
+  goes there. Every rule stays in `AGENTS.md`. The check refuses an `AGENTS.md` over 24 KB. To take it back: move the
+  rows from `docs/SPINE.md` into the table again and drop `too_long` from `tools/check.py`.
+
 ## 1.064 (2026-12-30)
 
 - With any window open, the Talk key no longer opens a door or pulls a lever behind it. Four places in the code each kept
