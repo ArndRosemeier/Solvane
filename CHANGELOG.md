@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.088 (2026-12-30)
+
+- Engine 0.653: no more white bushes in the distance that vanish as one comes near. They were the flat stand-ins for
+  far plants, white because they did not take the colour of a plant's picture. They wear it now, as the far hills do,
+  start farther off and grow in slowly.
+
 ## 1.087 (2026-12-30)
 
 - Bushes and trees no longer shine white while they fade in or out (Engine 0.652). That came with 1.086.
