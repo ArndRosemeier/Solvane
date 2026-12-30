@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.089 (2026-12-30)
+
+- Nothing changes in the game. For the agents that will rework the dungeons there is now a guide,
+  `docs/dungeons/PRINCIPLES.md`, and a worked example, the smuggler den below Cinderwick.
+
 ## 1.088 (2026-12-30)
 
 - Engine 0.653: no more white bushes in the distance that vanish as one comes near. They were the flat stand-ins for
