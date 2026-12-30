@@ -1,5 +1,5 @@
 {
- "note": "The queue of dungeons to rework, lowest level first (Arnd, 2026-12-30). An agent takes the next free one with tools/dungeon_queue.py; how: docs/dungeons/QUEUE.md. The state (free, taken, done) is not here but in the GitHub issue. The first task is the test piece. situation: who lives there, to be seen in the first room. sides: two peoples there that fight each other (and you). neutral: somebody who fights nobody. danger: how one gets into trouble. first: what to know before starting. All of them are proposals: improve them.",
+ "note": "The queue of dungeons to rework, lowest level first (Arnd, 2026-12-30). An agent takes the next free one with tools/dungeon_queue.py; how: docs/dungeons/QUEUE.md. The state (free, taken, done) is not here but in the GitHub issue. The first task is the worked example. situation: who lives there, to be seen in the first room. sides: two peoples there that fight each other (and you). neutral: somebody who fights nobody. danger: how one gets into trouble. first: what to know before starting. All of them are proposals: improve them.",
  "issue": 1233,
  "tasks": [
   {
@@ -9,7 +9,7 @@
    "levels": [4, 7],
    "situation": "A gang of ale thieves lives behind the casks.",
    "danger": "Pairs on their rounds. One who gets away brings the rest.",
-   "first": "The test piece: build docs/dungeons/smuggler-den-example.md. Everything after it waits until Arnd has played it."
+   "first": "The worked example: build docs/dungeons/smuggler-den-example.md. The other parts of the Underways wait for it. Say in the thread \"Discuss our dungeons in general\" when it can be played."
   },
   {
    "id": "silk_salt",
