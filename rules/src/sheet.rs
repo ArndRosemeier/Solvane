@@ -452,11 +452,6 @@ impl Rules {
         }
     }
 
-    /// True for an ability of the GM pool.
-    pub fn is_gm_power(&self, id: &str) -> bool {
-        self.gm.abilities.iter().any(|a| a.id == id)
-    }
-
     pub fn player_sheet(
         &self,
         class: &str,

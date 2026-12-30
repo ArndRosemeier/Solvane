@@ -43,18 +43,6 @@ struct Talk {
     since: f32,
 }
 
-/// One quest in the journal.
-#[derive(Clone, Debug)]
-pub struct JournalEntry {
-    pub id: String,
-    pub title: String,
-    pub giver: String,
-    pub town: String,
-    pub summary: String,
-    pub line: String,
-    pub emblem: String,
-}
-
 /// Where quest notes stand (design units, centre of the first) and how far apart: up to three,
 /// below the target's frame and above the arrival banner (`combat_hud::BANNER_Y`).
 pub const NOTE_TOP: f32 = 252.0;

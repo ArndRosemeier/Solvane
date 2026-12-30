@@ -219,15 +219,6 @@ impl XpView {
             (self.xp / self.need).clamp(0.0, 1.0)
         }
     }
-
-    /// Debt as a share of the level, 0..1.
-    pub fn debt_share(&self) -> f32 {
-        if self.need <= 0.0 {
-            0.0
-        } else {
-            (self.debt / self.need).clamp(0.0, 1.0)
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

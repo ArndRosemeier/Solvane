@@ -456,16 +456,6 @@ impl WorldFile {
         day as f64 * c.day_s
     }
 
-    /// The calendar date of world day `day`.
-    pub fn date(&self, day: u64) -> Date {
-        let c = &self.clock;
-        let from_start = (c.start.day as u64 - 1) + day;
-        Date {
-            year: c.start.year + (from_start / c.year_days as u64) as u32,
-            day: (from_start % c.year_days as u64) as u32 + 1,
-        }
-    }
-
     /// The night after world day `day` is a Crown-Tide night.
     pub fn is_crown_tide(&self, day: u64) -> bool {
         let ct = &self.clock.crown_tide;

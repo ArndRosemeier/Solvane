@@ -143,11 +143,6 @@ impl FarLife {
         self.shown.len()
     }
 
-    /// Whether slot `(camp, variant)` shows as a far body now.
-    pub fn shows_slot(&self, camp: usize, variant: usize) -> bool {
-        self.shown.contains_key(&(camp, variant))
-    }
-
     /// Variants of `camp` currently shown as far bodies.
     pub fn camp_slots(&self, camp: usize) -> Vec<usize> {
         self.shown
