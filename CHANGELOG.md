@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.100 (2026-12-30)
+
+- Nothing changes in the game. The plan for dungeons with two warring groups: a group that you have killed one of stays
+  hostile, so whoever kills indiscriminately has both groups after them.
+
 ## 1.099 (2026-12-30)
 
 - Nothing changes in the game. The plan for dungeons with two warring groups: both attack on sight, until one of them is
