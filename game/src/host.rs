@@ -2846,6 +2846,7 @@ impl Host {
         let pets = self.pet_feet();
         self.fight.step();
         self.keep_behind_gates();
+        self.door_users_tick();
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();
@@ -3026,11 +3027,7 @@ impl Host {
                 continue;
             }
             if let Some(t) = m.dead_since {
-                let fade = if self.corpses.contains_key(&m.unit) {
-                    CORPSE_LOOT_S
-                } else {
-                    CORPSE_S
-                };
+                let fade = self.corpses.get(&m.unit).map_or(CORPSE_S, |piles| items::lies_s(piles));
                 let fades = !m.gone() && now - t >= fade;
                 if fades {
                     self.corpses.remove(&m.unit);

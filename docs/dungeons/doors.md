@@ -38,11 +38,39 @@ With `close` (the prompt for shutting it) a door of kind `hand` or `key` can be 
 ```
 
 - `side` is where the bar is laid. Whoever shuts the door from there bars it, and only from there it is lifted. From there a lock turns without a key, so nobody is locked in.
-- `outside` is the prompt on the other side. Every blow takes over a second and is heard. The last one breaks the bar, and that door is never barred again. So no bar shuts anybody out for ever, and a saved game never ends behind one.
-- `down`: it is barred when the world begins.
-- `says` is read once, the first time it opens.
+- `outside` is the prompt on the other side. Every blow takes over a second and raises the alarm of the nearest camp in earshot (`Host::raise_alarm`). The last one breaks the bar, and that door is never barred again. So no bar shuts anybody out for ever, and a saved game never ends behind one.
+- `down`: it is barred when the world begins, and those who live there lay it again whenever they can.
+- `says` is read once, the first time a player opens it.
+- A `hand` door that shuts and has `from` or a `handle` opens from one side only. Put that side where a player can be caught, or somebody shuts them in.
 
 In code, `Host::door_stand` says how such a door stands (`Open`, `Shut`, `Barred`), and `Host::swing_door(id, to, by)` moves it for an enemy. It answers `false` while somebody stands in the doorway: try again on a later tick. Code: `game/src/host_door_stands.rs`.
+
+### Doors that somebody uses
+
+`"used_by": ["den_watch", "den_pair_1"]` names the camps whose people go through a door with `close`, in peace and in a fight. They stop at it for 0.7 s, open it, and shut it behind them once nobody of theirs is on the way there. They leave it open while they fight. Every other enemy is held by it as by any shut door.
+
+If the bar lies across it, only whoever stands on its side opens it, or somebody in there who hears the knock (12 m). When all of them are out or dead, it holds for them too. The bar goes back if it was `down` when the world began and one of them is there to lay it.
+
+`Host::may_pass(unit, a, b)` tells whoever plans a way whether that enemy gets through. Code: `game/src/host_door_users.rs`.
+
+### A key on a belt
+
+```json
+{"kind": "door", "id": "den_store", "opens": "key", "key": "den_store_key", "name": "tarred key",
+ "carried_by": [{"camp": "den_cook", "mob": 0}], "shut": "Locked. The cook comes here", "at": [12, 4, 80], "yaw": 90}
+```
+
+An ordinary enemy has the key, by its place in the camp's list. It lies with the body for everybody who had a hand in the fight, and for 15 minutes. Whoever takes it has it for the whole party: it goes into no bag. Until then the next one in that place of the camp has it too, so the door never loses its key. Let `shut` hint at who has it. Pick Locks works on such a door.
+
+### A winch beside its gate
+
+```json
+{"kind": "door", "id": "den_gate", "opens": "hand", "look": "portcullis", "open": "Wind the gate up", "close": "Let the gate down",
+ "shut": "The winch stands on the other side of the bars",
+ "handle": {"at": [14, 4, 82], "yaw": 90, "pull": "wheel"}, "at": [12, 4, 80], "yaw": 90, "name": "Den gate"}
+```
+
+`handle` is a lever, wheel or rope on a post at most 5 m from the gate, and with `close` it works both ways. The gate opens only from there. A lever far away from its door is something nobody builds: no new ones (`no_lever_is_out_of_sight_of_its_door`, whose list of old ones only gets shorter).
 
 ### The wall round a door
 

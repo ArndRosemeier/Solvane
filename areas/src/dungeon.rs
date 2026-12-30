@@ -40,7 +40,7 @@ pub mod ways;
 mod cyclic;
 mod delves;
 mod doors;
-pub use doors::{blow_mark, bar_mark, slain_mark, DoorLook, DoorOpens, DoorSide, DoorBar, DoorSpec, DoorWords};
+pub use doors::{blow_mark, bar_mark, slain_mark, DoorLook, DoorOpens, DoorSide, DoorBar, DoorHandle, DoorSpec, KeyCarrier, DoorWords};
 mod excavation;
 mod flood;
 pub mod melt;

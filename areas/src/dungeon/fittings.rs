@@ -2,7 +2,7 @@
 //! generated delve so server rules, click targets and solid jambs agree.
 use super::delves::at_height;
 use super::*;
-use solvane_base::flat::Frame;
+use solvane_base::flat::{self, Frame};
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Fitting {
@@ -69,6 +69,15 @@ pub enum Fitting {
         /// The bar that can lie across it. Only with `close`.
         #[serde(default)]
         bar: Option<DoorBar>,
+        /// The camps whose people go through it and shut it behind them. Only with `close`.
+        #[serde(default)]
+        used_by: Vec<String>,
+        /// Who has its `key` on them.
+        #[serde(default)]
+        carried_by: Vec<KeyCarrier>,
+        /// The winch, lever or rope beside it. Only with `opens: hand`.
+        #[serde(default)]
+        handle: Option<DoorHandle>,
     },
     Vent {
         id: String,
@@ -208,7 +217,7 @@ impl Fittings {
     /// What door `f` asks for, with the key its boss drops. `None` for a door that says
     /// too little (its own words are not optional) or too much (blows on a lever's door).
     fn door<'a>(&mut self, file: &WarrenFile, f: &'a Fitting, ids: &mut std::collections::BTreeSet<&'a String>) -> Option<DoorSpec> {
-        let Fitting::Door { id, name, opens, key, boss, from, blows, open, shut, says, look, rouses, close, bar, .. } = f else {
+        let Fitting::Door { id, at, name, opens, key, boss, from, blows, open, shut, says, look, rouses, close, bar, used_by, carried_by, handle, .. } = f else {
             return None;
         };
         let by_hand = matches!(opens, Way::Hand | Way::Mimic);
@@ -219,9 +228,15 @@ impl Fittings {
             (from.is_some(), by_hand, false),
             (blows.is_some(), *opens == Way::Hand, false),
             (!open.is_empty(), true, by_hand),
-            (!shut.is_empty(), true, !by_hand || from.is_some()),
+            (!shut.is_empty(), true, !by_hand || from.is_some() || handle.is_some()),
+            (!carried_by.is_empty(), *opens == Way::Key && boss.is_none(), false),
+            (!used_by.is_empty(), !close.is_empty(), false),
+            (handle.is_some(), *opens == Way::Hand && blows.is_none() && from.is_none() && bar.is_none(), false),
         ];
         if wants.iter().any(|&(given, may, must)| given && !may || must && !given) || blows.is_some_and(|n| !(2..=5).contains(&n)) {
+            return None;
+        }
+        if handle.as_ref().is_some_and(|h| flat::dist(h.at, *at) > DoorHandle::NEAR_M) {
             return None;
         }
         // Broken boards and a mimic's teeth do not shut again.
@@ -238,6 +253,10 @@ impl Fittings {
                         return None;
                     }
                     self.drops.push((b.clone(), source.clone(), name.clone()));
+                } else if !carried_by.is_empty() {
+                    if !ids.insert(source) {
+                        return None;
+                    }
                 } else if !file.fittings.iter().any(|q| matches!(q, Fitting::Mark { id, .. } if id == source)) {
                     return None;
                 }
@@ -252,7 +271,19 @@ impl Fittings {
             (Way::Key, None) => return None,
         };
         let open = if open.is_empty() { "Unlock door".into() } else { open.clone() };
-        Some(DoorSpec { opens, open, shut: shut.clone(), says: says.clone(), look: *look, rouses: rouses.clone(), close: close.clone(), bar: bar.clone() })
+        Some(DoorSpec {
+            opens,
+            open,
+            shut: shut.clone(),
+            says: says.clone(),
+            look: *look,
+            rouses: rouses.clone(),
+            close: close.clone(),
+            bar: bar.clone(),
+            used_by: used_by.clone(),
+            carried_by: carried_by.clone(),
+            handle: handle.clone(),
+        })
     }
 
     /// Stand the authored fittings on the carved floor under them: chests,
@@ -261,14 +292,20 @@ impl Fittings {
     /// post. A fitting with no floor under it is a mistake in the file.
     pub(super) fn mounted(mut self, warren: &Warren) -> Result<Self, WarrenError> {
         for fx in &mut self.fixtures {
-            if let FixtureKind::KeySource { .. } | FixtureKind::Chest { .. } = fx.kind {
-                let [x, y, z] = fx.at;
-                fx.at[1] = warren.dry_floor_below([x, y + 1.5, z], 4.).ok_or_else(|| {
+            let id = &fx.id;
+            let foot = match &mut fx.kind {
+                FixtureKind::KeySource { .. } | FixtureKind::Chest { .. } => Some(&mut fx.at),
+                FixtureKind::ProgressDoor(spec) => spec.handle.as_mut().map(|h| &mut h.at),
+                _ => None,
+            };
+            if let Some(foot) = foot {
+                let [x, y, z] = *foot;
+                foot[1] = warren.dry_floor_below([x, y + 1.5, z], 4.).ok_or_else(|| {
                     WarrenError(format!(
                         "{}: no dry floor under {} at {:?}",
                         warren.id(),
-                        fx.id,
-                        fx.at
+                        id,
+                        [x, y, z]
                     ))
                 })?;
             }
