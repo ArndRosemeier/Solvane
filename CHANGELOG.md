@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing changes in the game yet. Seven work orders for the shared parts of the new dungeons are written down in
-  `docs/dungeons/GROUNDWORK.md`: finding the way, crews, Cunning, secrets, trades, a group simulator and one file per place.
-
 ## 1.089 (2026-12-30)
 
 - Nothing changes in the game. For the agents that will rework the dungeons there is now a guide,
