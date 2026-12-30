@@ -444,7 +444,7 @@ pub fn relax(
                 }
             }
             let (p, q, clear) = keep_out;
-            let (t, d) = seg(p, q, at[a]);
+            let (d, t) = flat::to_line(at[a], p, q);
             let want = reach[a] + clear;
             if d < want {
                 let c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
@@ -461,14 +461,6 @@ pub fn relax(
             }
         }
     }
-}
-
-/// Where along p..q (0..1) the point x is nearest, and how far it is.
-pub fn seg(p: [f32; 2], q: [f32; 2], x: [f32; 2]) -> (f32, f32) {
-    let (dx, dz) = (q[0] - p[0], q[1] - p[1]);
-    let len2 = (dx * dx + dz * dz).max(1e-6);
-    let t = (((x[0] - p[0]) * dx + (x[1] - p[1]) * dz) / len2).clamp(0.0, 1.0);
-    (t, (x[0] - p[0] - dx * t).hypot(x[1] - p[1] - dz * t))
 }
 
 /// Why a layout leaves too little rock somewhere, or `None`: every route

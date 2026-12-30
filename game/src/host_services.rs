@@ -7,7 +7,8 @@
 //! service does to the gravestone goes through the death seam
 //! (`Host::recover_stone`, host_death.rs).
 
-use super::{Event, Host, Refused, TRADE_M};
+use super::trade::Before;
+use super::{Event, Host, Refused};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_base::flat;
@@ -153,15 +154,7 @@ impl Host {
             .as_deref()
             .ok_or(format!("{} offers no services", np.name))?;
         let kind = self.rules.service(kind_id).map_err(|e| e.0)?;
-        let p = self.player(who).ok_or(Refused::UnknownPlayer.message())?;
-        if p.dead_since.is_some() {
-            return Err(Refused::Dead.message().into());
-        }
-        let at = self.quest_person(person).ok_or(Refused::NoOne.message())?;
-        if super::interaction_distance(p.feet, at) > TRADE_M {
-            return Err(format!("You are too far from {}", np.name));
-        }
-        let standing = np.faction.as_deref().map(|f| self.standing_of(who, f));
+        let Before { p, at, standing } = self.before(who, np)?;
         let m = (self.rules.trade_mod(standing, &p.kit.race))
             .ok_or(format!("{} will not serve you", np.name))?;
         let stone = p.kit.gravestone.as_ref();

@@ -11,6 +11,7 @@
 
 use solvane_areas::continent::Continent;
 use solvane_areas::data::PartShape;
+use solvane_areas::world::inside;
 use solvane_areas::{noise, Area};
 use solvane_base::flat;
 use solvane_game::atlas::{
@@ -835,14 +836,14 @@ impl Bake<'_> {
                     let (a, b) = (q[k], q[(k + 1) % q.len()]);
                     let (ex, ey) = (b[0] - a[0], b[1] - a[1]);
                     if concave {
-                        sd = sd.min(segment_distance(p, a, b));
+                        sd = sd.min(flat::to_line(p, a, b).0);
                         continue;
                     }
                     let len = (ex * ex + ey * ey).sqrt().max(1e-6);
                     let d = sign * (ex * (p[1] - a[1]) - ey * (p[0] - a[0])) / len;
                     sd = sd.min(d);
                 }
-                if concave && !point_in(q, p[0], p[1]) {
+                if concave && !inside(q, p) {
                     sd = -sd;
                 }
                 let cov = (sd + 0.5).clamp(0.0, 1.0) * alpha;
@@ -1027,7 +1028,7 @@ impl Bake<'_> {
         );
         for y in y0..=y1 {
             for x in x0..=x1 {
-                let d = segment_distance([x as f32, y as f32], a, b);
+                let d = flat::to_line([x as f32, y as f32], a, b).0;
                 let c = (width * 0.5 - d + 0.5).clamp(0.0, 1.0) * alpha;
                 if c > 0.0 {
                     let k = y * self.w + x;
@@ -1152,7 +1153,7 @@ impl Bake<'_> {
                     .is_some_and(|r| self.know.rivers.contains(&self.c.rivers[r.river].id));
                 let lake = known_lakes
                     .iter()
-                    .any(|&k| point_in(&self.c.lakes[k].outline, x, z));
+                    .any(|&k| inside(&self.c.lakes[k].outline, [x, z]));
                 *out = (river || lake) as u8;
             }
         });
@@ -1386,27 +1387,6 @@ fn erase_tri(
             }
         }
     }
-}
-
-fn segment_distance(p: [f32; 2], a: [f32; 2], b: [f32; 2]) -> f32 {
-    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let (px, py) = (p[0] - a[0], p[1] - a[1]);
-    let t = ((px * dx + py * dy) / (dx * dx + dy * dy).max(1e-6)).clamp(0., 1.);
-    ((px - dx * t).powi(2) + (py - dy * t).powi(2)).sqrt()
-}
-
-fn point_in(poly: &[[f32; 2]], x: f32, z: f32) -> bool {
-    let mut inside = false;
-    let n = poly.len();
-    let mut j = n.wrapping_sub(1);
-    for i in 0..n {
-        let (a, b) = (poly[i], poly[j]);
-        if (a[1] > z) != (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0] {
-            inside = !inside;
-        }
-        j = i;
-    }
-    inside
 }
 
 /// A polyline moved sideways by `d` metres (left of its direction for d > 0).

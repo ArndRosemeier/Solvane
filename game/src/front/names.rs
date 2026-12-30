@@ -47,13 +47,6 @@ impl Names {
     }
 }
 
-/// Puts the capital on a name as it is typed; the rest stays the player's.
-pub(super) fn capitalise(name: &mut String) {
-    let Some(first) = name.chars().next().filter(|c| c.is_lowercase()) else { return };
-    let upper: String = first.to_uppercase().collect();
-    name.replace_range(..first.len_utf8(), &upper);
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -70,15 +63,6 @@ mod tests {
                 assert!(next != now && names.of(people, Body::F).contains(&next));
                 now = next;
             }
-        }
-    }
-
-    #[test]
-    fn a_typed_name_gets_its_capital_and_keeps_the_rest() {
-        for (typed, want) in [("ysolde", "Ysolde"), ("élan", "Élan"), ("O'Neil", "O'Neil"), ("", ""), ("7", "7")] {
-            let mut name = typed.to_owned();
-            capitalise(&mut name);
-            assert_eq!(name, want);
         }
     }
 }

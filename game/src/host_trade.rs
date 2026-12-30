@@ -14,10 +14,11 @@
 //! Things sold stay on the player's buy-back list (the last
 //! [`BUYBACK_KEPT`]), to be bought back at what the vendor paid.
 
-use super::{Event, Host, Refused};
+use super::{Avatar, Event, Host, Refused};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_rules::inventory::{ItemOp, Loc, Thing};
+use solvane_rules::quests::Person;
 use solvane_rules::trade::{Market, SoldOff, Ware};
 use std::collections::BTreeMap;
 
@@ -29,6 +30,15 @@ pub const BUYBACK_KEPT: usize = 12;
 /// How far from a vendor a player may trade, metres (a little more than
 /// talking, so a step back does not shut the window).
 pub const TRADE_M: f32 = super::TALK_M + 1.5;
+
+/// A player before somebody who sells, serves or keeps a vault.
+pub(super) struct Before<'a> {
+    pub p: &'a Avatar,
+    /// Where the person stands.
+    pub at: [f32; 3],
+    /// How the player stands with the person's faction, if they have one.
+    pub standing: Option<f32>,
+}
 
 /// What a player asks of a vendor (a quests.json person id).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -170,21 +180,28 @@ impl Host {
         }
     }
 
+    /// `who` before `person`, alive and near enough to deal with them; the
+    /// line for the player if not.
+    pub(super) fn before(&self, who: PlayerId, person: &Person) -> Result<Before<'_>, String> {
+        let p = self.player(who).ok_or(Refused::UnknownPlayer.message())?;
+        if p.dead_since.is_some() {
+            return Err(Refused::Dead.message().into());
+        }
+        let at = self.quest_person(&person.id).ok_or(Refused::NoOne.message())?;
+        if super::interaction_distance(p.feet, at) > TRADE_M {
+            return Err(format!("You are too far from {}", person.name));
+        }
+        let standing = person.faction.as_deref().map(|f| self.standing_of(who, f));
+        Ok(Before { p, at, standing })
+    }
+
     /// Whether `who` may trade with `vendor` now, and at what price; the
     /// line for the player if not.
     pub fn counter(&self, who: PlayerId, vendor: &str) -> Result<Counter, String> {
         let book = self.quests().ok_or("There is no one to trade with")?;
         let person = book.person(vendor).ok_or(Refused::NoOne.message())?;
         let trade = (person.trade.clone()).ok_or(format!("{} does not trade", person.name))?;
-        let p = self.player(who).ok_or(Refused::UnknownPlayer.message())?;
-        if p.dead_since.is_some() {
-            return Err(Refused::Dead.message().into());
-        }
-        let at = self.quest_person(vendor).ok_or(Refused::NoOne.message())?;
-        if super::interaction_distance(p.feet, at) > TRADE_M {
-            return Err(format!("You are too far from {}", person.name));
-        }
-        let standing = person.faction.as_deref().map(|f| self.standing_of(who, f));
+        let Before { p, standing, .. } = self.before(who, person)?;
         let m = self.rules.trade_mod(standing, &p.kit.race).ok_or_else(|| {
             let mut line = format!("{} will not trade with you", person.name);
             if let Some(dealer) = book.people_of(&person.town).find(|p| p.independent_merchant()) {

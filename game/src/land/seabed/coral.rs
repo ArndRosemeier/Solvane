@@ -5,7 +5,7 @@
 //! living rock hide the steps of the terraces. The pictures it follows are
 //! in `calibration/seabed/concept/views`.
 
-use super::floor::{lattice, CRAWLERS, HEAD, WHIPS};
+use super::floor::{round_about, stand_on, strew, CRAWLERS, HEAD, WHIPS};
 use super::*;
 use crate::land::strand::{self, SHELLS, SHINGLE};
 use solvane_areas::noise::fbm2;
@@ -100,10 +100,7 @@ pub(in crate::land) fn near(c: &Continent, x: f32, z: f32) -> bool {
 /// Does the reef come within `reach` of a spot? A formation of rock stands
 /// up to eight metres round its middle.
 pub(super) fn within(c: &Continent, x: f32, z: f32, reach: f32) -> bool {
-    (0..8).any(|i| {
-        let (sin, cos) = (i as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
-        c.coral(x + sin * reach, z + cos * reach).is_some()
-    })
+    round_about(x, z, reach, |x, z| c.coral(x, z).is_some())
 }
 
 /// Is a spot the reef's own, so that the open floor's dressing keeps off?
@@ -376,38 +373,33 @@ fn shade(rng: &mut Rng) -> Color {
 /// Grow the reef between `min` and `max`, on the world's own lattice.
 pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'static str, u64, Place)) {
     let g = Growth { c, seed: c.map.seed };
-    for (side, salt) in [(BIG, 1u64), (SMALL, 2), (CLING, 3), (STREWN, 4), (SHELF, 5), (WALL, 6)] {
-        let (a, b) = lattice(min, max, side);
-        for i in a.x - 1..=b.x {
-            for j in a.y - 1..=b.y {
-                let mut rng = Rng::new(hash3(g.seed ^ SALT ^ (salt << 40), i, j));
-                let p = Vec2::new(i as f32 + rng.range([0.1, 0.9]), j as f32 + rng.range([0.1, 0.9])) * side;
-                if p.x < min.x || p.x >= max.x || p.y < min.y || p.y >= max.y || c.coral(p.x, p.y).is_none() {
-                    continue;
-                }
-                if side == SHELF {
-                    let mut tints = Rng::new(rng.next_u64());
-                    g.shelf(p, &mut rng, &mut |kind, place| {
-                        let own = if place.tint == Color::WHITE { tint(kind, &mut tints) } else { place.tint };
-                        put(kind, tints.next_u64(), place.with_tint(own));
-                    });
-                    continue;
-                }
-                let place = if side == CLING {
-                    g.clings(p, &mut rng)
-                } else if side == WALL {
-                    g.on_the_wall(p, &mut rng)
-                } else if side == STREWN {
-                    g.strewn(p, &mut rng)
-                } else {
-                    let some = if side == BIG { g.big(p, &mut rng) } else { g.small(p, &mut rng) };
-                    some.map(|some| g.stood(p, some, &mut rng))
-                };
-                let Some((kind, place)) = place else { continue };
-                let place = place.with_tint(tint(kind, &mut rng));
-                put(kind, rng.next_u64(), place);
+    for (side, salt) in [(BIG, 1), (SMALL, 2), (CLING, 3), (STREWN, 4), (SHELF, 5), (WALL, 6)] {
+        strew([min, max], (side, salt), [0.1, 0.9], g.seed ^ SALT, |p, rng| {
+            if c.coral(p.x, p.y).is_none() {
+                return;
             }
-        }
+            if side == SHELF {
+                let mut tints = Rng::new(rng.next_u64());
+                g.shelf(p, rng, &mut |kind, place| {
+                    let own = if place.tint == Color::WHITE { tint(kind, &mut tints) } else { place.tint };
+                    put(kind, tints.next_u64(), place.with_tint(own));
+                });
+                return;
+            }
+            let place = if side == CLING {
+                g.clings(p, rng)
+            } else if side == WALL {
+                g.on_the_wall(p, rng)
+            } else if side == STREWN {
+                g.strewn(p, rng)
+            } else {
+                let some = if side == BIG { g.big(p, rng) } else { g.small(p, rng) };
+                some.map(|some| g.stood(p, some, rng))
+            };
+            let Some((kind, place)) = place else { return };
+            let place = place.with_tint(tint(kind, rng));
+            put(kind, rng.next_u64(), place);
+        });
     }
 }
 
@@ -469,10 +461,7 @@ pub(crate) fn over_the_deep(c: &Continent, i: i64, j: i64) -> Option<Deep> {
 }
 
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
-    grow(c, tile.min(), tile.max(), &mut |kind, key, at| {
-        let Some(model) = land.models.by_kind(kind, key) else { return };
-        land.stand(tile, model, at);
-    });
+    grow(c, tile.min(), tile.max(), &mut stand_on(land, tile));
 }
 
 #[cfg(test)]

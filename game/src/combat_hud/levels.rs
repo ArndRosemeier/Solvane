@@ -130,7 +130,7 @@ fn training(host: &Host, who: PlayerId) -> Option<Vec<String>> {
         format!("{} · {price} with {}", lesson.name, np.name),
         format!(
             "{} · {}",
-            post.replace('_', " "),
+            solvane_base::words::spaced(&post),
             directions(p.feet, lead.feet)
         ),
     ];

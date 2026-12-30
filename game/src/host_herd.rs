@@ -368,15 +368,7 @@ fn off_pockets(c: &Continent, p: [f32; 2]) -> f32 {
 pub(super) fn off_span(map: &WorldMap, p: [f32; 2]) -> f32 {
     let end = |id| map.places.iter().find(|p| p.id == id).map(|p| p.at);
     let span = end("concord_abutment").zip(end("solkara_landing"));
-    span.map_or(f32::INFINITY, |(a, b)| from_line(a, b, p))
-}
-
-/// How far `p` is from the line between `a` and `b`.
-fn from_line(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> f32 {
-    let own = Frame::new(a, flat::yaw_to(a, b));
-    let [side, ahead] = own.to_own(p);
-    let over = (ahead - flat::dist(a, b)).max(-ahead).max(0.0);
-    side.hypot(over)
+    span.map_or(f32::INFINITY, |(a, b)| flat::to_line(p, a, b).0)
 }
 
 /// The line with its corners cut, twice.

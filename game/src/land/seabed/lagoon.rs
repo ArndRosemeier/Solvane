@@ -5,7 +5,7 @@
 //! follows is `calibration/seabed/concept/views/coral-gardens-lagoon.webp`.
 
 use super::coral::{self, ANTLER, BRAIN, FAN, LAGOON_LUMP, LAGOON_TABLE, SPONGES, STAGHORN, TABLE};
-use super::floor::{lattice, CRAWLERS, HEAD, MEADOW};
+use super::floor::{round_about, stand_on, strew, CRAWLERS, HEAD, MEADOW};
 use super::*;
 use crate::land::strand::{self, SHELLS, SHINGLE};
 use solvane_areas::continent::lagoon::Isle;
@@ -22,10 +22,7 @@ pub(super) fn holds(c: &Continent, x: f32, z: f32) -> bool {
 
 /// Does a lagoon come within `reach` of a spot?
 pub(super) fn within(c: &Continent, x: f32, z: f32, reach: f32) -> bool {
-    (0..8).any(|i| {
-        let to = Vec2::from_angle(i as f32 * std::f32::consts::FRAC_PI_4) * reach;
-        c.shoal(x + to.x, z + to.y).is_some()
-    })
+    round_about(x, z, reach, |x, z| c.shoal(x, z).is_some())
 }
 
 /// What stands where on a head, from its crown to its foot: how far out it
@@ -164,32 +161,21 @@ pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'st
             put(kind, dye.next_u64(), place.with_tint(tint));
         });
     }
-    for (side, salt) in [(GRASS_M, 1u64), (SMALL_M, 2)] {
-        let (a, b) = lattice(min, max, side);
-        for i in a.x - 1..=b.x {
-            for j in a.y - 1..=b.y {
-                let mut rng = Rng::new(hash3(c.map.seed ^ SALT ^ (salt << 40), i, j));
-                let p = Vec2::new(i as f32 + rng.range([0.05, 0.95]), j as f32 + rng.range([0.05, 0.95])) * side;
-                if p.x < min.x || p.x >= max.x || p.y < min.y || p.y >= max.y {
-                    continue;
-                }
-                let some = if side == GRASS_M { meadow(c, p, &mut rng) } else { small(c, p, &mut rng) };
-                // Clear of the breakers and of the dry sand.
-                let Some((kind, place)) = some.filter(|_| water(c, p.x, p.y).is_some_and(|w| w.depth() > 1.5)) else {
-                    continue;
-                };
-                let tint = coral::tint(kind, &mut rng);
-                put(kind, rng.next_u64(), place.with_tint(tint));
-            }
-        }
+    for (side, salt) in [(GRASS_M, 1), (SMALL_M, 2)] {
+        strew([min, max], (side, salt), [0.05, 0.95], c.map.seed ^ SALT, |p, rng| {
+            let some = if side == GRASS_M { meadow(c, p, rng) } else { small(c, p, rng) };
+            // Clear of the breakers and of the dry sand.
+            let Some((kind, place)) = some.filter(|_| water(c, p.x, p.y).is_some_and(|w| w.depth() > 1.5)) else {
+                return;
+            };
+            let tint = coral::tint(kind, rng);
+            put(kind, rng.next_u64(), place.with_tint(tint));
+        });
     }
 }
 
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
-    grow(c, tile.min(), tile.max(), &mut |kind, key, at| {
-        let Some(model) = land.models.by_kind(kind, key) else { return };
-        land.stand(tile, model, at);
-    });
+    grow(c, tile.min(), tile.max(), &mut stand_on(land, tile));
 }
 
 /// Where small bright fish circle over the heads: round a corner of the

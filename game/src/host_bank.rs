@@ -9,6 +9,7 @@
 //! `Loc::Heirloom`): moving things in and out is the ordinary `ItemOp`;
 //! this file only says when an op that touches them is allowed.
 
+use super::trade::Before;
 use super::{Host, TRADE_M};
 use crate::intent::PlayerId;
 use solvane_rules::inventory::{ItemOp, Loc, Stack};
@@ -60,19 +61,7 @@ impl Host {
         if np.serves.as_deref() != Some("banker") {
             return Err(format!("{} keeps no vaults", np.name));
         }
-        let p = self
-            .player(who)
-            .ok_or(super::Refused::UnknownPlayer.message())?;
-        if p.dead_since.is_some() {
-            return Err(super::Refused::Dead.message().into());
-        }
-        let at = self
-            .quest_person(banker)
-            .ok_or(super::Refused::NoOne.message())?;
-        if super::interaction_distance(p.feet, at) > TRADE_M {
-            return Err(format!("You are too far from {}", np.name));
-        }
-        let standing = np.faction.as_deref().map(|f| self.standing_of(who, f));
+        let Before { p, standing, .. } = self.before(who, np)?;
         if self.rules.trade_mod(standing, &p.kit.race).is_none() {
             return Err(format!("{} will not open the vaults to you", np.name));
         }

@@ -13,7 +13,14 @@ use solvane_rules::inventory::{coin_text, Goods, Inventory, ItemId, Loc, Stack, 
 use solvane_rules::items::{ItemStat, Slot};
 use solvane_rules::loot::Item;
 use solvane_rules::quests::Wanted;
+use solvane_base::words::capital;
 use solvane_rules::Rules;
+
+/// [`rarity_rgb`] for the painter.
+pub(crate) fn rarity_ink(r: Rarity) -> engine::egui::Color32 {
+    let [r, g, b] = rarity_rgb(r);
+    engine::egui::Color32::from_rgb(r, g, b)
+}
 
 /// Chapter 06 nameplate colours (sRGB) by rarity.
 pub fn rarity_rgb(r: Rarity) -> [u8; 3] {
@@ -473,14 +480,6 @@ fn worth_parts(rules: &Rules, class: &str, level: u32, attr: Attr, points: f32) 
         })
         .filter(|t| !t.starts_with("+0 ") && !t.starts_with("+0.0%"))
         .collect()
-}
-
-fn capital(s: &str) -> String {
-    let mut c = s.chars();
-    match c.next() {
-        Some(f) => f.to_uppercase().chain(c).collect(),
-        None => String::new(),
-    }
 }
 
 const RUNE_ICON: &str = "augment:";
@@ -946,7 +945,7 @@ pub fn loot(host: &Host, who: PlayerId, from: &LootFrom) -> Option<LootView> {
             let things = (host.cache_pile(id)?.into_iter())
                 .map(|(i, t)| (i as u64, t, 1))
                 .collect();
-            (capitalised(noun), things)
+            (capital(noun), things)
         }
     };
     let cards = things
@@ -969,12 +968,6 @@ pub fn loot(host: &Host, who: PlayerId, from: &LootFrom) -> Option<LootView> {
         things: cards,
         places: things.iter().map(|(place, _, _)| *place).collect(),
     })
-}
-
-fn capitalised(word: &str) -> String {
-    let mut c = word.chars();
-    c.next()
-        .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
 }
 
 /// One row of a vendor's table or of the buy-back list.

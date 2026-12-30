@@ -2,9 +2,8 @@
 //! meadow, close over the grass, by the clock alone: it swims a stretch,
 //! then grazes with its head down and hardly moves, then swims on.
 use crate::land::seabed::lagoon::Pasture;
-use engine::parallel::Job;
+use super::swimmers::Swimmers;
 use engine::prelude::*;
-use std::sync::Arc;
 
 /// How far it goes in one round of swimming and grazing, m, and how long
 /// that takes, s. It grazes for this share of it.
@@ -16,10 +15,8 @@ const HIGH_M: [f32; 2] = [1.15, 0.42];
 
 #[derive(Default)]
 pub(super) struct Turtles {
-    loading: Option<Job<EngineResult<AnimatedModel>>>,
-    model: Option<Arc<AnimatedModel>>,
     homes: Vec<Pasture>,
-    bodies: Vec<(EntityId, bool)>,
+    bodies: Swimmers,
 }
 
 /// Where a turtle is, and whether it grazes.
@@ -53,37 +50,13 @@ impl Turtles {
     /// The turtles of the water round the swimmer: the others go.
     pub(super) fn settle(&mut self, world: &mut World, homes: Vec<Pasture>) -> EngineResult<()> {
         self.homes = homes;
-        for (body, _) in self.bodies.drain(self.homes.len().min(self.bodies.len())..) {
-            world.despawn(body);
-        }
-        if self.model.is_none() && self.loading.is_none() && !self.homes.is_empty() {
-            let dir = crate::game_root().join("assets/creatures");
-            let load = move || crate::character::load_model(dir.join("creature_sea_turtle.glb"), &dir);
-            self.loading = Some(Job::start("sea turtle", load)?);
-        }
-        Ok(())
+        self.bodies.keep(world, self.homes.len(), "creature_sea_turtle.glb")
     }
 
     pub(super) fn update(&mut self, world: &mut World, time: f32) -> EngineResult<()> {
-        if let Some(model) = self.loading.as_ref().and_then(Job::poll) {
-            self.loading = None;
-            self.model = Some(Arc::new(model.map_err(EngineError::InvalidValue)??));
-        }
-        let Some(model) = &self.model else { return Ok(()) };
         for (i, home) in self.homes.iter().enumerate() {
             let (at, grazes) = place(home, time);
-            let clip = if grazes { "Graze" } else { "Swim" };
-            if let Some((body, was)) = self.bodies.get_mut(i) {
-                world.set_place(*body, at)?;
-                if *was != grazes {
-                    *was = grazes;
-                    world.play_animation(*body, clip)?;
-                }
-            } else {
-                let body = world.spawn_animated_shared(model.clone(), at)?;
-                world.play_animation(body, clip)?;
-                self.bodies.push((body, grazes));
-            }
+            self.bodies.show(world, i, at, if grazes { "Graze" } else { "Swim" }, 1.)?;
         }
         Ok(())
     }

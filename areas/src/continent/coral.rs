@@ -128,18 +128,8 @@ pub(super) struct Reef {
 impl Reef {
     fn new(spec: ReefSpec, seed: u64) -> Self {
         let r = spec.half_m * (1.0 + WANDER) + if spec.drop.is_some() { DEEP_M } else { 0.0 };
-        let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-        for [x, z] in &spec.line {
-            b = [b[0].min(x - r), b[1].min(z - r), b[2].max(x + r), b[3].max(z + r)];
-        }
-        let [x, z] = spec.line[0];
-        let seed = seed ^ 0xC0_7A1 ^ ((x as i64 as u64) << 20) ^ z as i64 as u64;
-        Self { spec, seed, bbox: b }
-    }
-
-    /// Metres from the reef's own line.
-    fn from_line(&self, x: f32, z: f32) -> f32 {
-        self.spec.line.windows(2).map(|w| seg([x, z], w[0], w[1]).0).fold(f32::MAX, f32::min)
+        let (seed, bbox) = (super::seed_at(seed, 0xC0_7A1, spec.line[0]), super::bbox(&spec.line, r));
+        Self { spec, seed, bbox }
     }
 
     fn at(&self, x: f32, z: f32) -> Option<Coral> {
@@ -170,7 +160,7 @@ impl Reef {
 
     fn out(&self, x: f32, z: f32) -> f32 {
         let wander = fbm2(self.seed, x / 38.0, z / 38.0, 3) * 2.0 * WANDER;
-        (self.from_line(x, z) / self.spec.half_m + wander).max(0.0)
+        (super::off_line(&self.spec.line, x, z) / self.spec.half_m + wander).max(0.0)
     }
 
     fn drop(&self, x: f32, z: f32, out: f32) -> Option<Drop> {
@@ -294,7 +284,7 @@ impl Continent {
     pub(super) fn reef_water(&self, x: f32, z: f32) -> Option<(&'static str, f32)> {
         let off = |r: &Reef| {
             let deep = r.drop(x, z, 1.0).map_or(0.0, |d| d.share);
-            r.from_line(x, z) - r.spec.half_m - 0.7 * DEEP_M * deep
+            super::off_line(&r.spec.line, x, z) - r.spec.half_m - 0.7 * DEEP_M * deep
         };
         let share = 1.0 - smoothstep(0.0, CLEAR_M, self.reefs.iter().map(off).fold(f32::MAX, f32::min));
         (share > 0.01).then_some((REEF_WATER, share))

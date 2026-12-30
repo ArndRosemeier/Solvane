@@ -344,10 +344,21 @@ impl Refusal {
     }
 }
 
+/// Gold, silver and copper of an amount of copper (100 copper a silver, 100 silver a gold).
+pub fn coins(copper: u64) -> [u64; 3] {
+    [copper / 10_000, copper / 100 % 100, copper % 100]
+}
+
+/// Copper from gold, silver and copper; `None` past what a purse can hold.
+pub fn from_coins([gold, silver, copper]: [u64; 3]) -> Option<u64> {
+    let silver = gold.checked_mul(100)?.checked_add(silver)?;
+    silver.checked_mul(100)?.checked_add(copper)
+}
+
 /// Copper as "3 gold · 41 silver · 12 copper" (`economy.json` → `currency`: 100 copper a
 /// silver, 100 silver a gold).
 pub fn coin_text(copper: u64) -> String {
-    let (g, s, c) = (copper / 10_000, copper / 100 % 100, copper % 100);
+    let [g, s, c] = coins(copper);
     let mut parts = vec![];
     if g > 0 {
         parts.push(format!("{g} gold"));

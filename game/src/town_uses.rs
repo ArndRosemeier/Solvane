@@ -68,9 +68,7 @@ pub fn uses_of(town: &str, plan: &TownPlan) -> Vec<TownUse> {
         .filter(|b| b.kind == BuildingKind::Workshop && !b.trade.is_empty() && in_town(b.cx, b.cz))
     {
         let mut trade = b.trade.clone();
-        if let Some(f) = trade.get_mut(0..1) {
-            f.make_ascii_uppercase();
-        }
+        solvane_base::words::capitalise(&mut trade);
         // A smith's trade names a person; a warehouse names the house.
         let name = if trade.ends_with("house") {
             trade

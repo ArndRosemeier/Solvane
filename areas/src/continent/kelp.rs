@@ -4,7 +4,7 @@
 //! game plants the kelp (`solvane_game::land::seabed::forest`). The picture it
 //! follows is `calibration/seabed/concept/views/kelp-cathedral.webp`.
 
-use super::{bedrock, seg, Continent};
+use super::{bedrock, Continent};
 use crate::noise::fbm2;
 use crate::world::P2;
 use crate::AreaError;
@@ -75,18 +75,8 @@ pub(super) struct Forest {
 impl Forest {
     fn new(spec: ForestSpec, seed: u64) -> Self {
         let r = spec.half_m + 2.0 * WANDER_M;
-        let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-        for [x, z] in &spec.line {
-            b = [b[0].min(x - r), b[1].min(z - r), b[2].max(x + r), b[3].max(z + r)];
-        }
-        let [x, z] = spec.line[0];
-        let seed = seed ^ 0x6E_1B ^ ((x as i64 as u64) << 20) ^ z as i64 as u64;
-        Self { spec, seed, bbox: b }
-    }
-
-    /// Metres from the forest's line as the spec has it.
-    fn from_line(&self, x: f32, z: f32) -> f32 {
-        self.spec.line.windows(2).map(|w| seg([x, z], w[0], w[1]).0).fold(f32::MAX, f32::min)
+        let (seed, bbox) = (super::seed_at(seed, 0x6E_1B, spec.line[0]), super::bbox(&spec.line, r));
+        Self { spec, seed, bbox }
     }
 
     fn at(&self, x: f32, z: f32) -> Option<Kelp> {
@@ -95,7 +85,7 @@ impl Forest {
         }
         // The whole forest is bent by slow noise, so its aisle winds.
         let bend = |salt: u64| 2.0 * WANDER_M * fbm2(self.seed ^ salt, x / 41.0, z / 41.0, 2);
-        let off = self.from_line(x + bend(1), z + bend(2));
+        let off = super::off_line(&self.spec.line, x + bend(1), z + bend(2));
         let ragged = 0.3 * fbm2(self.seed ^ 3, x / 17.0, z / 17.0, 2);
         let share = 1.0 - smoothstep(0.78, 1.0, off / self.spec.half_m + ragged);
         let half = self.spec.aisle_m;
@@ -124,7 +114,7 @@ const GREEN_M: f32 = 60.0;
 impl Continent {
     /// The green water of a kelp forest, by its share.
     fn kelp_water(&self, x: f32, z: f32) -> Option<(&'static str, f32)> {
-        let off = |f: &Forest| f.from_line(x, z) - f.spec.half_m;
+        let off = |f: &Forest| super::off_line(&f.spec.line, x, z) - f.spec.half_m;
         let share = 1.0 - smoothstep(0.0, GREEN_M, self.forests.iter().map(off).fold(f32::MAX, f32::min));
         (share > 0.01).then_some((KELP_WATER, share))
     }

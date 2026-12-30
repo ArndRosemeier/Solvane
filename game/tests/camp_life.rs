@@ -598,7 +598,7 @@ fn the_games_patrols_walk_their_round_on_open_ground() {
         for (site, plan) in camps.iter().filter(|s| s.site.is_some()).zip(&plans) {
             for w in p.route.windows(2) {
                 let (a, b) = ([w[0][0], w[0][2]], [w[1][0], w[1][2]]);
-                let d = seg_dist(a, b, [plan.centre[0] as f32, plan.centre[1] as f32]);
+                let d = flat::to_line([plan.centre[0] as f32, plan.centre[1] as f32], a, b).0;
                 assert!(
                     d >= plan.radius as f32 + 3.0,
                     "{} walks {d:.1} m from the middle of {} (its ground: {:.1} m)",
@@ -610,12 +610,6 @@ fn the_games_patrols_walk_their_round_on_open_ground() {
         }
     }
     assert!(patrols > 0, "the Downs have a patrol");
-}
-
-fn seg_dist(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> f32 {
-    let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
-    let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz)).clamp(0.0, 1.0);
-    flat::dist([a[0] + dx * t, a[1] + dz * t], p)
 }
 
 #[test]
