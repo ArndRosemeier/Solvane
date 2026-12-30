@@ -32,7 +32,7 @@ struct Thing {
     yaw: f32,
     #[serde(default = "one")]
     size: f32,
-    /// Metres above what it stands on.
+    /// How far above the foot of what it stands with, in the metres of that.
     #[serde(default)]
     lift: f32,
     /// Leaning back, then to the side (degrees).
@@ -102,8 +102,11 @@ pub(super) fn build(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
 impl Shop<'_> {
     /// `thing` on a foot at `p` that is turned by `turn`, and all that is with it.
     fn put(&mut self, made: &mut Made, thing: &Thing, p: Vec3, turn: Quat, size: f32, grounded: bool) -> EngineResult<()> {
+        // As the table shrinks, so does the way up to its top.
+        let p = p + turn * Vec3::Y * thing.lift * size;
         let size = size * thing.size;
-        let p = p + turn * Vec3::Y * thing.lift;
+        #[cfg(test)]
+        made.named.push((thing.what.clone(), at(p).with_rotation(turn).with_scale(size)));
         let leant = turn
             * Quat::from_rotation_x(-thing.lean[0].to_radians())
             * Quat::from_rotation_z(thing.lean[1].to_radians());

@@ -76,6 +76,19 @@ pub(super) struct Heap {
     pictured: BTreeMap<u64, [Mesh; 2]>,
 }
 
+#[cfg(test)]
+impl Read {
+    /// Where faces of the model itself lie in one plane, also inside it.
+    pub fn own_clashes(&self) -> Vec<Vec3> {
+        use engine::zfight::{Options, ZFightCheck};
+        let mut check = ZFightCheck::new().options(Options { buried: true, ..Default::default() });
+        for part in &self.parts {
+            check.add_built("part", &part.mesh, Mat4::IDENTITY);
+        }
+        check.run().fighting().map(|c| c.at.as_vec3()).collect()
+    }
+}
+
 impl Heap {
     pub fn model(&mut self, files: Files<'_>, name: &str) -> EngineResult<Read> {
         let path = files.assets.join(format!("{name}.glb"));

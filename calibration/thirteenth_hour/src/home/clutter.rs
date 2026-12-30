@@ -60,14 +60,14 @@ pub(super) fn screen(kit: &mut Kit, files: Files<'_>) -> EngineResult<Vec<Mesh>>
         let way = turn * Vec3::X;
         let mid = hinge + way * 0.37;
         for (y, h) in [(0.12, 0.1), (1.88, 0.1), (0.62, 0.05)] {
-            block(&mut kit.wood, mid + Vec3::Y * y, v(0.7, h, 0.035), turn, cherry())?;
+            block(&mut kit.wood, mid + Vec3::Y * y, v(0.7, h, 0.031), turn, cherry())?;
         }
         for s in [-1f32, 1.] {
             block(&mut kit.wood, mid + way * s * 0.345 + Vec3::Y * 0.97, v(0.045, 1.94, 0.04), turn, walnut())?;
             knob(&mut kit.gilt, mid + way * s * 0.345 + Vec3::Y * 1.97, 0.026)?;
         }
         block(&mut kit.cloth, mid + Vec3::Y * 0.98, v(0.66, 1.76, 0.012), turn, rgb(196, 168, 120))?;
-        let q = |x: f32, y: f32| mid + way * x + Vec3::Y * y + turn * v(0., 0., 0.008);
+        let q = |x: f32, y: f32| mid + way * x + Vec3::Y * y + turn * v(0., 0., 0.0105);
         let u = k as f32 / 3.;
         let mut m = picture([q(-0.32, 1.83), q(0.32, 1.83), q(0.32, 0.65), q(-0.32, 0.65)], [u, 0., u + 0.333, 1.], rgb(236, 214, 178))?;
         paint(&mut m, files, "paint_garden.jpg")?;
@@ -87,9 +87,11 @@ pub(super) fn pile(kit: &mut Kit, seed: u32) -> EngineResult<()> {
         let turn = Quat::from_rotation_y((chance(k + 7) - 0.5) * 1.1);
         let mid = v((chance(k + 9) - 0.5) * 0.05, y + size.y * 0.5, (chance(k + 11) - 0.5) * 0.05);
         let hue = shade(hues[(chance(k + 13) * 5.99) as usize], k, 0.3);
-        brick(&mut kit.fine, mid + turn * v(0.006, 0., 0.), size * v(0.98, 0.72, 0.96), turn, rgb(224, 206, 170))?;
+        // Boards thick enough that the leaves under them do not flicker through.
+        const BOARD: f32 = 0.006;
+        brick(&mut kit.fine, mid + turn * v(0.006, 0., 0.), size * v(0.98, 1., 0.96) - Vec3::Y * BOARD * 2., turn, rgb(224, 206, 170))?;
         for s in [-1f32, 1.] {
-            brick(&mut kit.fine, mid + Vec3::Y * s * size.y * 0.43, size * v(1., 0.14, 1.), turn, hue)?;
+            brick(&mut kit.fine, mid + Vec3::Y * s * (size.y - BOARD) * 0.5, size.with_y(BOARD), turn, hue)?;
         }
         brick(&mut kit.fine, mid - turn * Vec3::X * size.x * 0.49, size * v(0.03, 0.99, 0.995), turn, hue)?;
         y += size.y + 0.001;
@@ -102,15 +104,20 @@ pub(super) fn pile(kit: &mut Kit, seed: u32) -> EngineResult<()> {
 
 /// Sheets of paper that slid down and were not picked up.
 pub(super) fn sheets(kit: &mut Kit, seed: u32) -> EngineResult<()> {
+    let mut lie: Vec<Vec3> = vec![];
     for i in 0..9u32 {
         let k = seed * 53 + i;
         let (a, r) = (chance(k) * TAU, chance(k + 2).sqrt() * 0.85);
-        let mid = v(a.cos() * r, 0.004 + i as f32 * 0.0022, a.sin() * r);
+        // One that fell on another lies clear of it and of its ink.
+        let flat = v(a.cos() * r, 0., a.sin() * r);
+        let under = lie.iter().filter(|p| p.with_y(0.).distance(flat) < 0.36);
+        let mid = flat.with_y(under.fold(0.0045, |y, low| f32::max(y, low.y + 0.0092)));
+        lie.push(mid);
         let turn = Quat::from_rotation_y(chance(k + 5) * TAU);
         slab_turned(kit, mid, v(0.21, 0.0016, 0.29), turn, shade((232, 216, 182), k, 0.14))?;
         for line in 0..5 {
             let long = 0.15 - chance(k + line) * 0.06;
-            slab_turned(kit, mid + turn * v((long - 0.15) * 0.5, 0.0013, -0.1 + 0.04 * line as f32), v(long, 0.0008, 0.006), turn, rgb(76, 62, 70))?;
+            slab_turned(kit, mid + turn * v((long - 0.15) * 0.5, 0.0026, -0.1 + 0.04 * line as f32), v(long, 0.005, 0.006), turn, rgb(76, 62, 70))?;
         }
     }
     Ok(())

@@ -78,6 +78,9 @@ pub(crate) struct Made {
     pub fires: Vec<(Vec3, Vec3)>,
     /// Lit panes for those too far off to see the room behind them.
     pub afar: Mesh,
+    /// What stands where, for a test to name.
+    #[cfg(test)]
+    pub named: Vec<(String, Place)>,
 }
 
 impl Made {
@@ -317,6 +320,39 @@ mod tests {
     use super::*;
     use crate::room;
     use crate::tour::{tests::Walk, Tour};
+    use engine::zfight::ZFightCheck;
+
+    /// No two faces lie in one plane, but for those of the palace's own models.
+    fn nothing_flickers(made: &Made, files: Files<'_>) -> EngineResult<()> {
+        let mut faults = vec![];
+        let mut models = std::collections::BTreeMap::new();
+        for (what, at) in &made.named {
+            let Some(name) = what.strip_prefix("prop:") else { continue };
+            if !models.contains_key(name) {
+                let own = heap::Heap::default().model(files, name)?.own_clashes();
+                if !own.is_empty() {
+                    println!("{name} itself: {} clashes", own.len());
+                }
+                models.insert(name, own);
+            }
+            faults.extend(models[name].iter().map(|&p| at.to_matrix().transform_point3(p)));
+        }
+        let mut check = ZFightCheck::new();
+        for (i, piece) in made.pieces.iter().enumerate() {
+            check.add_built(format!("piece {i}"), piece.mesh.built(), piece.at.to_matrix());
+        }
+        let report = check.run();
+        let spots: Vec<_> = report.spots(0.3).into_iter().filter(|c| !c.same_look && faults.iter().all(|f| f.distance(c.at.as_vec3()) > 0.3)).collect();
+        for c in &spots {
+            let p = c.at.as_vec3();
+            let from = |at: &Place| at.to_matrix().inverse().transform_point3(p);
+            let near = made.named.iter().min_by(|a, b| a.1.position.distance(p).total_cmp(&b.1.position.distance(p)));
+            let near = near.map(|(name, at)| format!("{name} at {:.2} up {:.2}", from(at), at.to_matrix().inverse().transform_vector3(c.normal.as_vec3()).normalize()));
+            println!("{:.4} m2 {p:.1} gap {:.4} {} {} {:?} of {}", c.area, c.gap, report.source_name(c.sources[0]), report.source_name(c.sources[1]), c.colors, near.unwrap_or_default());
+        }
+        assert!(spots.is_empty(), "{} spots", spots.len());
+        Ok(())
+    }
 
     /// With all of it in the way one still gets round, nothing she made is
     /// inside out, and it all stands in the room.
@@ -324,11 +360,10 @@ mod tests {
     #[ignore = "slow: loads every model and picture of the room"]
     fn a_walk_past_all_she_owns() -> EngineResult<()> {
         let repo = solvane_base::repo::root();
-        let made = made(Files {
-            assets: &repo.join("game/assets"),
-            textures: &repo.join("calibration/assets/textures"),
-            list: &repo.join("data/looks/ada_room.json"),
-        })?;
+        let (assets, textures) = (repo.join("game/assets"), repo.join("calibration/assets/textures"));
+        let list = repo.join("data/looks/ada_room.json");
+        let files = Files { assets: &assets, textures: &textures, list: &list };
+        let made = made(files)?;
         let mut points = 0;
         for (i, piece) in made.pieces.iter().enumerate() {
             points += piece.mesh.vertex_count();
@@ -337,6 +372,7 @@ mod tests {
             assert!(piece.make != Make::Plain || wrong.is_empty(), "piece {i} at {:?}: {} from {one:?}", piece.at, wrong.len());
         }
         println!("{} pieces, {points} points, {} lights", made.pieces.len(), made.lights.len());
+        nothing_flickers(&made, files)?;
         let mut walk = Walk::new()?;
         let middle = walk.site.room();
         for (mut at, half) in made.solids {

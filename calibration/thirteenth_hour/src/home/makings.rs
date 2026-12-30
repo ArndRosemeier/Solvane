@@ -68,7 +68,7 @@ pub(super) fn hearth(kit: &mut Kit) -> EngineResult<()> {
             slab(&mut kit.stone, v(x, y, -0.16 + chance(i) * 0.02), v(0.29, 0.19, 0.62), shade((206, 180, 146), i, 0.36))?;
         }
     }
-    slab(&mut kit.wood, v(0., 0.62, -0.36), v(1.36, 1.04, 0.2), rgb(60, 48, 44))?;
+    slab(&mut kit.wood, v(0., 0.62, -0.335), v(1.36, 1.04, 0.2), rgb(60, 48, 44))?;
     // Pilasters, turned, and the mantel over them.
     for s in [-1., 1.] {
         slab(&mut kit.stone, v(1.08 * s, 0.24, 0.24), v(0.36, 0.28, 0.32), marble(5))?;
@@ -225,7 +225,7 @@ fn row_of_books(kit: &mut Kit, from: Vec3, long: f32, room: f32, seed: u32) -> E
         let d = 0.17 + chance(i + 5) * 0.05;
         let lean = if chance(i * 7 - 7) < 0.06 { 0.13 } else { 0. };
         let hue = hues[(chance(i + 11) * 7.99) as usize];
-        let mid = from + v(x + w * 0.5 + lean * h * 0.3, h * 0.5, d * 0.5 - 0.02);
+        let mid = from + v(x + (w - lean * h) * 0.5, h * 0.5, d * 0.5 - 0.02);
         let turn = Quat::from_rotation_z(lean);
         brick(&mut kit.fine, mid, v(w - 0.003, h, d), turn, shade(hue, i, 0.35))?;
         if !i.is_multiple_of(3) {
@@ -244,7 +244,7 @@ pub(super) fn bookcase(kit: &mut Kit, wide: f32, high: f32, seed: u32) -> Engine
         slab(&mut kit.wood, v(s * (wide * 0.5 - 0.03), high * 0.5, 0.), v(0.06, high, deep), w)?;
         turned(&mut kit.wood, v(s * (wide * 0.5 - 0.03), 0.16, deep * 0.5 + 0.012), &[(0., 0.03), (0.06, 0.036), (0.1, 0.022), (high - 0.42, 0.024), (high - 0.36, 0.036), (high - 0.3, 0.03)], 8, cherry())?;
     }
-    slab(&mut kit.wood, v(0., high * 0.5, 0.02 - deep * 0.5), v(wide - 0.12, high, 0.03), rgb(190, 150, 128))?;
+    slab(&mut kit.wood, v(0., high * 0.5 + 0.02, 0.02 - deep * 0.5), v(wide - 0.12, high - 0.04, 0.03), rgb(190, 150, 128))?;
     slab(&mut kit.wood, v(0., 0.08, 0.02), v(wide + 0.06, 0.16, deep + 0.06), w)?;
     slab(&mut kit.wood, v(0., high + 0.02, 0.02), v(wide + 0.08, 0.05, deep + 0.08), w)?;
     slab(&mut kit.wood, v(0., high + 0.06, 0.03), v(wide + 0.16, 0.035, deep + 0.14), cherry())?;
@@ -303,8 +303,8 @@ pub(super) fn desk(kit: &mut Kit) -> EngineResult<()> {
     }
     // Sheets she has not finished, an inkwell and a pen in it.
     for i in 0..7u32 {
-        let at = v(-0.36 + chance(i * 3) * 0.6, 0.801 + i as f32 * 0.0022, -0.12 + chance(i * 5) * 0.16);
-        block(&mut kit.fine, at, v(0.21, 0.002, 0.29), Quat::from_rotation_y(chance(i + 2) * 0.9 - 0.45), shade((238, 226, 200), i, 0.1))?;
+        let at = v(-0.36 + chance(i * 3) * 0.6, 0.8003 + i as f32 * 0.0045, -0.12 + chance(i * 5) * 0.16);
+        block(&mut kit.fine, at, v(0.21, 0.0045, 0.29), Quat::from_rotation_y(chance(i + 2) * 0.9 - 0.45), shade((238, 226, 200), i, 0.1))?;
     }
     turned(&mut kit.fine, v(0.5, 0.798, -0.14), &[(0., 0.045), (0.05, 0.05), (0.06, 0.025), (0.075, 0.03)], 10, rgb(34, 44, 74))?;
     wire(&mut kit.fine, &[v(0.5, 0.84, -0.14), v(0.55, 1.0, -0.1), v(0.62, 1.1, -0.08)], 0.008, rgb(230, 224, 214))

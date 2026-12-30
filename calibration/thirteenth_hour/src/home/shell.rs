@@ -258,12 +258,13 @@ pub(super) fn strip(stations: &[(Vec3, Vec3, Vec3)], half: f32, tile: f32) -> En
     let mut m = Mesh::new();
     let mut last: Option<[_; 2]> = None;
     let mut run = 0.;
+    // It lies on the gold in the floor, not level with it.
     for (i, &(p, up, across)) in stations.iter().enumerate() {
         if i > 0 {
             run += p.distance(stations[i - 1].0);
         }
         let mut edge = |s: f32| -> EngineResult<_> {
-            let id = m.add_point(p + across * half * s + up * 0.011)?;
+            let id = m.add_point(p + across * half * s + up * 0.017)?;
             m.set_point_normal(id, up)?;
             m.set_point_uv(id, [0.5 + s * 0.5, run / tile])?;
             m.set_point_color(id, rgb(255, 255, 255))?;
@@ -383,7 +384,7 @@ fn passage(kit: &mut Kit, parquet: &mut Mesh, enamel: &mut Mesh, clear: &mut Mes
     for (i, &station) in way.iter().enumerate() {
         let bowed = i % 4 == 0 && i < outside || i == outside - 1;
         if bowed {
-            let line: Vec<_> = bow.iter().map(|&s| spot(station, s * Vec2::new(1.02, 1.01))).collect();
+            let line: Vec<_> = bow.iter().map(|&s| spot(station, s * Vec2::new(1.01, 1.005))).collect();
             wire(&mut kit.gilt, &line, 0.055, brass())?;
             let jewel = spot(station, Vec2::new(0., 3.86));
             kit.glow.append_translated(&Shape::ball(jewel, 0.09, rgb(255, 208, 140))?, Vec3::ZERO)?;

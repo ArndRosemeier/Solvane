@@ -42,9 +42,9 @@
    {"what": "prop:props/palace/palace_armchair", "at": [-5.0, -5.7], "yaw": -30, "tint": "#7c3246"},
    {"what": "make:pouf_plum", "at": [-3.9, -5.0]},
    {"what": "make:pile_2", "at": [-5.9, -5.2], "yaw": 70},
-   {"what": "make:bookcase_4", "at": [6.0, -4.9], "yaw": 90, "with": [{"what": "prop:props/palace/palace_vase", "at": [0.2, 0]}, {"what": "make:pile_1", "at": [-0.25, 0]}]},
+   {"what": "make:bookcase_4", "at": [6.0, -4.9], "yaw": 90, "with": [{"what": "prop:props/palace/palace_vase", "at": [0.2, 0], "lift": 1.38}, {"what": "make:pile_1", "at": [-0.25, 0], "lift": 1.38}]},
    {"what": "make:standard_lamp", "at": [4.9, -4.6], "light": [1.66, 7.0, 6.5]},
-   {"what": "make:tea_table", "at": [3.0, -5.7], "size": 0.9, "with": [{"what": "make:candles", "at": [0, 0]}, {"what": "prop:props/palace/palace_cup", "at": [0.2, 0.1]}]},
+   {"what": "make:tea_table", "at": [3.0, -5.7], "size": 0.9, "with": [{"what": "make:candles", "at": [0, 0], "lift": 0.525}, {"what": "prop:props/palace/palace_cup", "at": [0.2, 0.1], "lift": 0.525}]},
    {"what": "prop:props/palace/palace_chair", "at": [3.9, -5.9], "yaw": 60, "tint": "#2c6148"}
   ],
   "west": [
@@ -86,7 +86,7 @@
    {"what": "lay:carpet", "at": [0.9, -3.9], "yaw": 90, "half": [1.35, 0.9], "tint": "#d8b8b0"},
    {"what": "lay:carpet", "at": [-5.17, 0.8], "half": [1.3, 0.87], "tint": "#c8a890"},
    {"what": "make:sofa_plum", "at": [-0.4, 4.9], "yaw": 180},
-   {"what": "make:tea_table", "at": [-0.4, 6.3], "size": 0.8, "with": [{"what": "make:pile_2", "at": [0, 0]}]},
+   {"what": "make:tea_table", "at": [-0.4, 6.3], "size": 0.8, "with": [{"what": "make:pile_2", "at": [0, 0], "lift": 0.522}]},
    {"what": "make:picture_garden", "at": [3.9, -6.4], "yaw": -12, "size": 0.8}
   ],
   "east": [
@@ -125,7 +125,7 @@
    {"what": "lay:carpet", "at": [1.1, 5.3], "yaw": 80, "half": [1.3, 0.87], "tint": "#d0a8a0"},
    {"what": "lay:carpet", "at": [-2.0, -3.9], "yaw": 90, "half": [1.2, 0.8], "tint": "#d8b8b0"},
    {"what": "make:sofa_plum", "at": [5.6, -4.9], "yaw": 140},
-   {"what": "make:tea_table", "at": [5.0, -6.2], "size": 0.85, "with": [{"what": "make:candles", "at": [0, 0]}, {"what": "prop:props/palace/palace_book", "at": [0.15, 0.1]}]},
+   {"what": "make:tea_table", "at": [5.0, -6.2], "size": 0.85, "with": [{"what": "make:candles", "at": [0, 0], "lift": 0.525}, {"what": "prop:props/palace/palace_book", "at": [0.15, 0.1], "lift": 0.525}]},
    {"what": "lay:carpet_garden", "at": [5.6, -5.5], "yaw": 50, "half": [1.3, 0.87], "tint": "#c8a890"},
    {"what": "make:sheets_2", "at": [-3.0, 2.9]}
   ],
@@ -164,7 +164,7 @@
    {"what": "lay:carpet", "at": [0.6, -5.6], "yaw": 90, "half": [1.5, 1.0], "tint": "#d0a8a0"},
    {"what": "make:sofa_plum", "at": [-2.6, -5.9]},
    {"what": "make:picture_supper", "at": [3.8, -6.2], "yaw": -20},
-   {"what": "prop:props/palace/palace_trunk", "at": [5.9, -1.9], "yaw": 80, "with": [{"what": "prop:props/palace/palace_linen", "at": [0, 0]}]}
+   {"what": "prop:props/palace/palace_trunk", "at": [5.9, -1.9], "yaw": 80, "with": [{"what": "prop:props/palace/palace_linen", "at": [0, 0], "lift": 0.53}]}
   ],
   "south": [
    {"what": "lay:carpet", "at": [-2.7, 1.0], "yaw": 20, "half": [2.9, 1.93]},
@@ -247,7 +247,7 @@
    {"what": "make:cage", "at": [-4.0, -6.4], "yaw": 20},
    {"what": "lay:carpet_garden", "at": [-5.2, -4.7], "yaw": 30, "half": [1.35, 0.9], "tint": "#c8a890"},
    {"what": "make:pile_1", "at": [-6.0, -3.9], "yaw": 10},
-   {"what": "make:sheets_1", "at": [-4.6, -5.6]},
+   {"what": "make:sheets_1", "at": [-4.6, -5.6], "yaw": 50},
    {"what": "make:pot", "at": [3.6, 5.6], "size": 0.9},
    {"what": "plant:lavender", "at": [3.6, 5.6], "size": 0.6, "lift": 0.27},
    {"what": "make:pot", "at": [6.4, 2.0], "size": 1.2},

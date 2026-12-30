@@ -73,7 +73,7 @@ fn trellis(kit: &mut Kit, x: f32) -> EngineResult<()> {
     let inside = |h: f32, z: f32| (0. ..=PORCH).contains(&h) && z >= LEVEL && z <= back(h);
     for lean in [-1f32, 1.] {
         // Two layers, a bar's width apart, so that no two lie in one plane.
-        let x = x + lean * 0.012;
+        let x = x + lean * 0.016;
         let from = ((-PORCH - deep) / MESH_M) as i32;
         for k in from..=-from {
             let off = k as f32 * MESH_M * std::f32::consts::SQRT_2;

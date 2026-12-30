@@ -147,7 +147,7 @@ fn canvas(kit: &mut Kit, files: Files<'_>, name: &str, size: [f32; 2], foot: Vec
     let [wide, high] = size;
     let turn = Quat::from_rotation_x(-lean);
     let p = |x: f32, y: f32, z: f32| foot + turn * v(x, y, z);
-    slab_at(kit, p(0., high * 0.5, -0.012), v(wide, high, 0.022), turn)?;
+    slab_at(kit, p(0., high * 0.5, -0.01), v(wide, high, 0.018), turn)?;
     if framed {
         for (y, s) in [(0., v(wide + 0.12, 0.09, 0.06)), (high, v(wide + 0.12, 0.09, 0.06))] {
             block(&mut kit.gilt, p(0., y, 0.004), s, turn, gilding())?;
@@ -160,7 +160,7 @@ fn canvas(kit: &mut Kit, files: Files<'_>, name: &str, size: [f32; 2], foot: Vec
         }
     }
     let h = wide * 0.5;
-    let q = [p(-h, high, 0.002), p(h, high, 0.002), p(h, 0., 0.002), p(-h, 0., 0.002)];
+    let q = [p(-h, high, 0.005), p(h, high, 0.005), p(h, 0., 0.005), p(-h, 0., 0.005)];
     let mut m = picture(q, [0., 0., 1., 1.], rgb(255, 255, 255))?;
     paint(&mut m, files, name)?;
     Ok(m)
