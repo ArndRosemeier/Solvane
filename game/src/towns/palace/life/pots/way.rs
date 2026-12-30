@@ -50,15 +50,16 @@ struct Haunt {
 
 impl Haunt {
     /// The rank of still planters along the glass, and the sun before it.
-    fn garden(c: Vec3) -> Self {
-        let ray = |a: f32, r: f32| c + vec(a.sin() * r, 0., a.cos() * r);
-        let nodes: Vec<_> = (0..26).map(|i| ray(TAU * i as f32 / 26., 10.1)).collect();
+    /// `half` 0 is the side of the doors, 1 the other: one pot each, so that
+    /// none has to pass where another stands.
+    fn garden(c: Vec3, half: usize) -> Self {
+        let turn = |i: usize| TAU * (13 * half + i) as f32 / 26.;
+        let ray = |i: usize, r: f32| c + vec(turn(i).sin() * r, 0., turn(i).cos() * r);
+        let nodes: Vec<_> = (0..13).map(|i| ray(i, 10.1)).collect();
         let mut stands = vec![];
-        for i in 0..13 {
-            let node = 2 * i + 1;
-            let a = TAU * node as f32 / 26.;
+        for node in 1..12 {
             for (kind, r) in [(0, 12.2), (1, 9.6)] {
-                let at = ray(a, r);
+                let at = ray(node, r);
                 let q = at - c;
                 // Off both doors and the frame of the gardener's scales.
                 let free = (q.z.abs() > 4. || q.x < 0.) && (q.x.abs() > 4. || q.z < 0.);
@@ -67,7 +68,7 @@ impl Haunt {
                 }
             }
         }
-        Self { nodes, round: true, stands, middle: c, wide: vec(11., 0., 11.) }
+        Self { nodes, round: false, stands, middle: c, wide: vec(11., 0., 11.) }
     }
 
     /// Eight places between four doors, in the corners of the hall.
@@ -288,17 +289,18 @@ impl Rounds {
                 .expect("the palace has bridges")
         };
         let haunts = vec![
-            Haunt::garden(deck("garden")),
+            Haunt::garden(deck("garden"), 0),
             Haunt::rotunda(deck("rotunda")),
             Haunt::terrace(deck("hedge"), 3.65, None),
             // The porter stands in the fourth corner.
             Haunt::terrace(deck("landing"), 4.5, Some(vec(3., 0., -3.))),
             Haunt::bridge(level("garden", "rotunda")),
+            Haunt::garden(deck("garden"), 1),
         ];
         let day_s = clock.clock.day_s;
         let beat_s = day_s / BEATS as f64;
         // Haunt, and how far (degrees) beside the sun this pot likes it.
-        let homes = [(0, 34.), (0, -42.), (1, 50.), (1, -65.), (2, 0.), (3, 0.), (4, 0.)];
+        let homes = [(0, 34.), (5, -42.), (1, 50.), (1, -65.), (2, 0.), (3, 0.), (4, 0.)];
         let pots = homes
             .into_iter()
             .enumerate()

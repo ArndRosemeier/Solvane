@@ -313,7 +313,7 @@ mod tests {
     #[ignore = "slow: the whole continent and the built palace"]
     fn no_pot_walks_through_the_house_or_another_pot() {
         let root = solvane_base::repo::data();
-        let land = crate::land::game_continent(&root, crate::land::game_area().unwrap(), 8.).unwrap();
+        let land = crate::land::game_continent(root, crate::land::game_area().unwrap(), 8.).unwrap();
         let house = Palace::survey(&land).unwrap();
         let clock: WorldFile = solvane_base::files::read_json(&root.join("world.json")).unwrap();
         let rounds = way::Rounds::plan(&house, &clock);
