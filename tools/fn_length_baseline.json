@@ -1,9 +1,9 @@
 {
  "note": "Functions longer than tools/fn_length.py's LIMIT that were there before the guard (2026-12-16). Each may shrink, never grow; split, don't add.",
  "functions": {
-  "areas/src/dungeon/delves.rs::build_basalt_sump": 428,
-  "areas/src/dungeon/delves.rs::build_cistern": 307,
-  "areas/src/dungeon/delves.rs::build_gallery_vault": 531,
+  "areas/src/dungeon/delves.rs::build_basalt_sump": 314,
+  "areas/src/dungeon/delves.rs::build_cistern": 219,
+  "areas/src/dungeon/delves.rs::build_gallery_vault": 403,
   "areas/src/dungeon/delves/ship.rs::build": 199,
   "areas/src/dungeon/validate.rs::validate_geometry": 493,
   "areas/src/dungeon/validate.rs::validate_graph": 164,
@@ -52,7 +52,7 @@
   "game/src/pockets.rs::spawn_wildfire_scar": 251,
   "game/src/portals.rs::rim_lines": 185,
   "game/src/portals.rs::way_spire": 151,
-  "game/src/rifts.rs::Rifts::build": 186,
+  "game/src/rifts.rs::Rifts::build": 181,
   "game/src/scrying.rs::Chamber::build": 359,
   "game/src/service_ui.rs::ServiceUi::draw": 194,
   "game/src/services_check.rs::ServicesCheck::step": 184,

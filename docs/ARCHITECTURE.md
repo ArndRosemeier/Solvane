@@ -2,8 +2,8 @@
 
 See [Building beyond Veridia](EXPANSION.md) for map data, public gates and proposed first hours.
 
-Which function to use for which task, and what guards it, is in the canonical spine table of
-[AGENTS.md](../AGENTS.md#canonical-spine). This page describes how the larger parts work.
+Which function to use for which task, and what guards it, is in the canonical spine:
+[SPINE.md](SPINE.md). This page describes how the larger parts work.
 
 ## Generated terrain at several levels
 

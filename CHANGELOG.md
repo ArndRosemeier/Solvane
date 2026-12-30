@@ -3,6 +3,58 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **Starting the game is much quicker from the second time on.** The folder that keeps what the last start made was full,
+  so guards and townspeople never fitted and were dressed anew at every start (27 of 34 seconds in Arnd's log). It now
+  keeps a picture that many things share only once, and everything near the start fits.
+- **No more freeze of a second and a half when the world appears**: the stones behind the spell rifts are broken in the
+  background while the title shows.
+- **No more freeze in the title screen** while the world loads behind it: the masonry, ivy and field walls round Oakhaven
+  are made in the background and go in one by one.
+
+## 1.067 (2026-12-30)
+
+- **For those who work on Solvane**, nothing changes in the game: how panels, gems and doorways fade in stands in one place
+  (`bar_ui::ease_out`), and a new list of the windows that may be open stops the build and names `frame.ui.page_open()`.
+
+## 1.066 (2026-12-30)
+
+- Engine 0.643: bodies of characters nobody wears any more and health bars of foes long gone leave the memory, and there
+  is no jolt when a doorway comes into range.
+
+## 1.065 (2026-12-30)
+
+- For those who work on Solvane: `AGENTS.md`, which every agent reads whole at its start, went from 127 KB to 21 KB. Of the
+  canonical spine (which function to use for what, and what guards it) only the 14 rows that matter for almost every
+  change stay there. The other 279 stand word for word in `docs/SPINE.md`, in 15 sections by subject, and a new row
+  goes there. Every rule stays in `AGENTS.md`. The check refuses an `AGENTS.md` over 24 KB. To take it back: move the
+  rows from `docs/SPINE.md` into the table again and drop `too_long` from `tools/check.py`.
+
+## 1.064 (2026-12-30)
+
+- With any window open, the Talk key no longer opens a door or pulls a lever behind it. Four places in the code each kept
+  their own list of windows, and new ones (augments, wonders, action bars, settings) were missing from some of them;
+  now they all ask the screen itself.
+- For those who work on Solvane: the builder of the six small dungeons writes each room and passage down once instead of
+  twice, 300 lines less. The dungeons are the same to the last number.
+
+## 1.063 (2026-12-30)
+
+- No shield-bearers in the war on the Hurdle Field (levels 2 to 4): their new wall kept that front almost still. They stand in the Cliff Bandits' camps and the later fronts as before.
+
+## 1.062 (2026-12-30)
+
+- **A long evening no longer fills the memory.** The game kept a list of every single input of every player, for replays
+  nobody made: about 50 MB an hour on a server with four players, and the same on every host. It is kept now only
+  when a test asks for it. Two hours of server play grew by 98 MB before, three hours grow by 4 MB now.
+- Every fallen star and every night of moonflowers added a material that stayed until the game was left, and at 512 the
+  game would have stopped. They share them now.
+- An open server kept every stray packet the internet sent to its port, for as long as it ran. It drops them now, and
+  closes a connection that announces a message without end.
+- `solvane --soak <hours>` plays the server's world for hours in a few minutes and prints whether its memory levels off.
+  `SOLVANE_HEAP_SITES=<file>` lists which parts of the code hold the memory (docs/TESTING.md, "Hunting a memory leak").
+
 ## 1.061 (2026-12-30)
 
 - **For those who work on Solvane**, nothing changes in the game: words and money for the player (17 copies of the same few

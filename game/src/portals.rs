@@ -762,7 +762,7 @@ impl Portals {
                 continue;
             }
             // Ease out on opening (a fast start that settles), in on closing.
-            let g = 1.0 - (1.0 - grow).powi(3);
+            let g = crate::bar_ui::ease_out(grow);
             let scale = (g * shrink * shrink).max(0.02);
             if grow >= 1.0 && s.closing.is_none() {
                 world.set_portal_teleport(s.portal, true)?;

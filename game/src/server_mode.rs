@@ -82,13 +82,37 @@ pub(super) fn run(rules: &'static Rules, args: &[String]) -> EngineResult<()> {
     };
     println!("Solvane server {}: building the world (this takes a while)...", version());
     let started = std::time::Instant::now();
-    let looped = build(rules, &args)?;
+    let mut looped = build(rules, &args)?.looped;
+    looped.server = open(rules, &args, &mut looped.host)?;
     println!("The world is ready ({:.0} s).", started.elapsed().as_secs_f32());
     looped.run(args.quit_with_console).map_err(bad)
 }
 
-/// The world, its server open to players, and the loop that runs it.
-fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
+/// A server's world and the loop that runs it, open to nobody yet.
+pub(super) struct Built {
+    pub looped: ServerLoop,
+    /// Every place of the map.
+    pub places: Vec<[f32; 2]>,
+    towns: Arc<solvane_game::towns::MapTowns>,
+}
+
+impl Built {
+    /// Where someone stands at `at`.
+    pub fn floor(&self, at: [f32; 2]) -> EngineResult<[f32; 3]> {
+        let y = self.towns.camp_floor(at[0], at[1], None).map_err(bad)?;
+        Ok(self.towns.safe_arrival([at[0], y + 0.05, at[1]]))
+    }
+}
+
+/// The world of a server that nobody can join (`soak.rs`), kept in `saves`.
+pub(super) fn world_of_its_own(rules: &'static Rules, saves: std::path::PathBuf) -> EngineResult<Built> {
+    let mut args = ServerArgs::parse(&[]).map_err(bad)?.ok_or_else(|| bad("no arguments are the defaults"))?;
+    args.saves = Some(saves);
+    build(rules, &args)
+}
+
+/// The server's world, its rules set as `args` say.
+fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
     let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, overland_guidelines,
         looks, continent_id, encounters, pockets_plan, .. } =
         prepare_land(rules)?;
@@ -119,7 +143,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
         return Err(bad("the difficulty could not be set: the world started in a fight"));
     }
     println!("Difficulty {} (--difficulty), monsters {} (--monsters), everyone levels at ×{} (--xp).", args.difficulty.key(), args.monsters.key(), args.xp.times());
-    let server = open(rules, args, &mut host)?;
+    let max = rules.session.party.max_players as usize;
     let ground = {
         let towns = map_towns.clone();
         move |mob: &solvane_game::host::Mob, at| towns.mob_depths(mob, at, solvane_game::standalone::TALL_M)
@@ -128,16 +152,18 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
         let towns = map_towns.clone();
         move |_: &Host, _: PlayerId, c: &CharacterSave| arrival(c, &map_id, &towns, &homes)
     };
-    Ok(ServerLoop {
+    let places = continent.map.places.iter().map(|p| p.at).collect();
+    let looped = ServerLoop {
         host,
-        server,
+        server: solvane_game::game_server::GameServer::new(version(), max).standalone(),
         overland: Some(overland),
         ground: Box::new(ground),
         arrive: Box::new(arrive),
         clock_s,
         sky_speed: SkyClock::speed_from(None).map_err(bad)?,
         keep: Some(keep),
-    })
+    };
+    Ok(Built { looped, places, towns: map_towns })
 }
 
 /// Resolve the same new-character arrivals as the client once per server.

@@ -623,6 +623,17 @@ impl Rifts {
         Ok(())
     }
 
+    /// The stones, once all are made; starts on them if nobody has.
+    fn pieces_made(&mut self) -> EngineResult<Option<PlanePieces>> {
+        let Some(job) = &self.pieces else {
+            self.make_pieces()?;
+            return Ok(None);
+        };
+        let Some(made) = job.poll() else { return Ok(None) };
+        self.pieces = None;
+        made.map_err(EngineError::InvalidValue)?.map(Some)
+    }
+
     /// Builds every pocket world, the openings and the portals, once, behind
     /// the loading screen. `false`: their stones are still being made (see
     /// [`Self::make_pieces`]), so call again in the next frame.
@@ -630,15 +641,7 @@ impl Rifts {
         if self.built {
             return Ok(true);
         }
-        let Some(job) = &self.pieces else {
-            self.make_pieces()?;
-            return Ok(false);
-        };
-        let Some(made) = job.poll() else {
-            return Ok(false);
-        };
-        self.pieces = None;
-        let made = made.map_err(EngineError::InvalidValue)??;
+        let Some(made) = self.pieces_made()? else { return Ok(false) };
         self.built = true;
         let [dome_mat, dark, pale, river, beam, rim_mat] = materials();
         let dome_mat = world.add_material(dome_mat)?;

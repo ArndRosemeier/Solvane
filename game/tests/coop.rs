@@ -422,6 +422,8 @@ fn party_chat_reaches_the_companion_and_its_reply_returns_through_the_host() {
         bram.side.poll(&mut bram.copy, make);
     }
     let me = bram.side.me().unwrap();
+    t.host.keep_log();
+    bram.copy.keep_log();
     assert!(t.host.in_party() && bram.world().in_party());
     bram.copy
         .apply_intent(PlayerId(0), Intent::PartyChat("Bram, follow me".into()));
@@ -448,6 +450,7 @@ fn party_chat_reaches_the_companion_and_its_reply_returns_through_the_host() {
         );
         assert!(!h
             .log()
+            .unwrap()
             .iter()
             .any(|e| matches!(e.intent, Intent::PartyChat(_))));
     }

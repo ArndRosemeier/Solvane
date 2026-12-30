@@ -109,6 +109,9 @@ pub struct EventShow {
     /// The craters the streamed land was made with or has been told of.
     told: Vec<Crater>,
     shown: Vec<Shown>,
+    /// Glows of craters that were taken down, for the next ones: a material
+    /// stays in the world once it is added, and there is room for 512.
+    spent: Vec<CustomMaterialId>,
     falling: Option<Falling>,
     /// The boom on its way to the ear: when it is heard, and from where.
     boom: Option<(f64, Vec3)>,
@@ -127,6 +130,7 @@ impl EventShow {
             continent,
             told,
             shown: vec![],
+            spent: vec![],
             falling: None,
             boom: None,
             tides: Tides::default(),
@@ -235,10 +239,10 @@ impl EventShow {
         let mut kept = vec![];
         for mut s in std::mem::take(&mut self.shown) {
             if far(&s.crater) > FAR_M || !host.events().craters.contains(&s.crater) {
-                s.take_down(world)?;
+                self.spent.extend(s.take_down(world)?);
                 continue;
             }
-            s.finish(world, burns == Some(s.crater))?;
+            s.finish(world, burns == Some(s.crater), &mut self.spent)?;
             s.burn(world, burns == Some(s.crater), dt)?;
             kept.push(s);
         }
@@ -249,14 +253,19 @@ impl EventShow {
 
 impl Shown {
     /// Put up what the worker has built.
-    fn finish(&mut self, world: &mut World, burns: bool) -> EngineResult<()> {
+    fn finish(&mut self, world: &mut World, burns: bool, spent: &mut Vec<CustomMaterialId>) -> EngineResult<()> {
         let Some(made) = self.building.as_ref().and_then(Job::poll) else {
             return Ok(());
         };
         self.building = None;
         let made = made.map_err(EngineError::InvalidValue)??;
-        let look = VeinLook { glow: 0.0, pulse_speed: 0.5, pulse_every_m: 6.0, ..Default::default() };
-        let glow = world.add_material(vein_material(&look))?;
+        let glow = match spent.pop() {
+            Some(glow) => glow,
+            None => {
+                let look = VeinLook { glow: 0.0, pulse_speed: 0.5, pulse_every_m: 6.0, ..Default::default() };
+                world.add_material(vein_material(&look))?
+            }
+        };
         self.foot = made.foot;
         let place = Place::new(made.foot.x, made.foot.y, made.foot.z);
         for (mesh, solid, glows) in made.parts {
@@ -309,11 +318,42 @@ impl Shown {
         Ok(())
     }
 
-    fn take_down(mut self, world: &mut World) -> EngineResult<()> {
+    /// Out of the world. Gives back its glow, for another crater.
+    fn take_down(mut self, world: &mut World) -> EngineResult<Option<CustomMaterialId>> {
         self.put_out(world)?;
         for id in self.entities.drain(..) {
             world.despawn(id);
         }
-        Ok(())
+        Ok(self.glow)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn craters_that_come_and_go_share_one_glow() {
+        let mut world = World::new();
+        let mut spent = vec![];
+        for n in 0..5u32 {
+            let made = || Ok(crater::Made { foot: Vec3::ZERO, parts: vec![] });
+            let mut shown = Shown {
+                crater: Crater { at: [n as f32, 0.0], radius_m: 5.0, depth_m: 1.0, seed: n },
+                building: Some(Job::start("crater", made).unwrap()),
+                foot: Vec3::ZERO,
+                entities: vec![],
+                glow: None,
+                lamp: None,
+                air: vec![],
+                lit: 0.0,
+            };
+            while shown.glow.is_none() {
+                shown.finish(&mut world, true, &mut spent).unwrap();
+            }
+            shown.burn(&mut world, true, 0.1).unwrap();
+            spent.extend(shown.take_down(&mut world).unwrap());
+        }
+        assert_eq!((world.custom_material_count(), spent.len()), (1, 1));
     }
 }

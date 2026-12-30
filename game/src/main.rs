@@ -28,6 +28,7 @@ mod load_bench;
 mod swim_look_tests;
 mod checkpoint;
 mod server_mode;
+mod soak;
 mod companions;
 mod memory_log;
 mod pets;
@@ -1347,6 +1348,10 @@ fn windowless(rules: &'static Rules) -> Option<EngineResult<()>> {
         let args: Vec<String> = std::env::args().skip(2).collect();
         return Some(server_mode::run(rules, &args));
     }
+    if first.as_deref() == Some(std::ffi::OsStr::new("--soak")) {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        return Some(soak::run(rules, &args));
+    }
     if let Err(e) = solvane_game::options::install_bindings(rules).map_err(bad).and_then(|()| check_assets()) {
         return Some(Err(e));
     }
@@ -1517,6 +1522,19 @@ fn game() -> EngineResult<()> {
     })
 }
 
+/// SOLVANE_DEMO=menu: what the world, the card and the heap hold at `moment`,
+/// for the report and the console. From the second title room on, everything
+/// that is made once is there, so what the heap gains after it is a leak.
+fn tell_census(world: &mut World, moment: &str) {
+    let census = world.resource_census().to_string();
+    println!("census {moment}: heap {:.0} MiB; {census}", solvane_game::memory_watch::heap() as f64 / 1048576.0);
+    world.report(format!("census_{moment}"), census);
+    if moment == "menu1" {
+        solvane_game::memory_watch::sites::compare_from_next();
+    }
+    solvane_game::memory_watch::sites::write(moment);
+}
+
 /// While the title room shows: the SOLVANE_DEMO=menu census, and the passage in its wall drawn under the loading screen.
 fn title_room_reports(world: &mut World, frame: &Frame, play: &Option<Play>, title: &Option<Title>, reveal: &Option<u32>, menu_told_io: &mut bool, menu_since: f32, demo: &Option<String>, front: &Option<Front>, way_ms_io: &mut f32) -> EngineResult<()> {
     let mut menu_told = *menu_told_io;
@@ -1532,7 +1550,7 @@ fn title_room_reports(world: &mut World, frame: &Frame, play: &Option<Play>, tit
     {
         menu_told = true;
         let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
-        world.report(format!("census_menu{trips}"), world.resource_census().to_string());
+        tell_census(world, &format!("menu{trips}"));
     }
     if play.is_none() {
         if let (Some(t), Some(f)) = (title.as_ref(), front.as_ref()) {
@@ -2392,9 +2410,8 @@ fn prepare_play(
         levels_gained, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at,
         patrol_walk_frames, patrol_walk_stalls, player_died, player_kills,
         shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left,
-        was_airborne, enter_text, } =
+        was_airborne, enter_text, objects, } =
         start_run_state(&start, &character)?;
-    let objects = planted_objects()?;
     let finish = Box::new(move |prefs: Rc<RefCell<Prefs>>, travel: Option<TravelSong>, to_menu: ToMenu, mut backstage: Backstage| -> EngineResult<Play> {
     host.set_xp_rate(world_xp_rate(&prefs.borrow()));
     // The link to the hub lives on the main thread (its transport is not Send).
@@ -4547,6 +4564,8 @@ fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rule
 
 /// What `start_run_state` hands on to the rest of the setup.
 struct RunState {
+    /// What abilities plant (read here, off the main thread).
+    objects: solvane_game::objects::Objects,
     arrival: solvane_game::arrival::Arrival,
     arrived: u32,
     art_ready: bool,
@@ -4671,7 +4690,7 @@ fn start_run_state(start: &solvane_areas::data::Start, character: &Option<Charac
     let towns_left = 0u32;
     let entry = None;
     let enter_text = enter_text(character.as_ref().map_or("Lorenzo", |c| c.name.as_str()));
-    Ok(RunState { arrival, arrived, art_ready, camp_acts_seen, casting, clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started, first, flinch_n, ground_waits, hits_seen, hud_warm, kills, last_feet, last_fight, levels_gained, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, player_died, player_kills, shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left, was_airborne, enter_text })
+    Ok(RunState { arrival, arrived, art_ready, camp_acts_seen, casting, clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started, first, flinch_n, ground_waits, hits_seen, hud_warm, kills, last_feet, last_fight, levels_gained, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, player_died, player_kills, shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left, was_airborne, enter_text, objects: planted_objects()? })
 }
 
 /// Where a portal goes: a glass panel with one button per place, and

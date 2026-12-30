@@ -80,6 +80,9 @@ struct Parts {
 #[derive(Default)]
 pub struct Moonflowers {
     parts: Option<Parts>,
+    /// What the petals glow with, for every night: a material stays in the
+    /// world once it is added.
+    glow: Option<CustomMaterialId>,
     meshes: Option<Job<EngineResult<[PreparedMesh; 3]>>>,
     planting: Option<Job<Planted>>,
     planted: Option<Planted>,
@@ -152,7 +155,13 @@ impl Moonflowers {
         };
         self.meshes = None;
         let [stem, petal, heart] = made.map_err(EngineError::InvalidValue)??;
-        let glow = world.add_material(CustomMaterial::new("moonflower", PETAL_WGSL).param(0, [0.0; 4]))?;
+        let glow = match self.glow {
+            Some(glow) => glow,
+            None => {
+                let petal = CustomMaterial::new("moonflower", PETAL_WGSL).param(0, [0.0; 4]);
+                *self.glow.insert(world.add_material(petal)?)
+            }
+        };
         let stems = world.spawn_lod_prepared(vec![(stem, SEEN_M * 0.6)])?;
         let [petals, hearts] = [(petal, SEEN_M), (heart, SEEN_M * 0.5)].map(|(mesh, far)| {
             let set = world.spawn_lod_prepared(vec![(mesh, far)])?;

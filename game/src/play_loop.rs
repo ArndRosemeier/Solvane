@@ -1732,9 +1732,7 @@ impl PlayLoop {
             let talk_pressed = talk_clicked || talk_key;
             let recruit = talk_near.as_deref().and_then(|id| roster.at(id));
             if let Some(i) = recruit {
-                if talk_pressed
-                    && !inv_ui.open && !map_ui.open && !quest_ui.open()
-                    && trade_ui.open().is_none() && service_ui.open().is_none()
+                if talk_pressed && !frame.ui.page_open()
                     && (matches!(session, Session::Solo) || companion)
                 {
                     roster.show(i);
@@ -1774,10 +1772,7 @@ impl PlayLoop {
             // A fixed mechanism takes priority over a player trade or pocket inscription.
             let nearby_door = talk_near.is_none().then(|| hinges.request(world, me, me_xz, None)).flatten();
             let fixture = talk_near.is_none() && (nearby_door.is_some() || host.near_mechanism(who).is_some());
-            let use_fixture = talk_near.is_none() && !inv_ui.open && !map_ui.open && !quest_ui.open()
-                && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
-                && service_ui.open().is_none() && host.exchange(who).is_none()
-                && talk_key;
+            let use_fixture = talk_key && talk_near.is_none() && !frame.ui.page_open() && host.exchange(who).is_none();
             if use_fixture && fixture {
                 if let Some(intent) = nearby_door.or_else(|| host.near_mechanism(who).map(|id| Intent::Interact(id.into()))) {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
@@ -4246,9 +4241,7 @@ impl PlayLoop {
             .then(|| view::combat(&host, who)).flatten()
         {
             let mut walk = view::hud(&host, who);
-            if !paused && !ability_dialog.is_open() && !self.quest_ui.open()
-                && !self.aug_ui.open && self.service_ui.open().is_none()
-            {
+            if !paused && !frame.ui.page_open() {
                 if let Some(w) = &mut walk {
                     combat_hud.levels.show(host, who, w, &self.aug_ui.key, frame.dt);
                 }
@@ -5500,10 +5493,10 @@ impl PlayLoop {
         floor: Option<&solvane_game::world_map::Floor>,
     ) -> EngineResult<()> {
         let PlayLoop { ref mut aug_ui, ref mut bar_ui, ref mut belt_lantern, ref mut character,
-            ref mut cheat_ui, companion, ref mut field_guide, ref mut gate_spells, ref mut host,
-            in_process, ref mut inv_ui, ref mut loot_click, ref mut map_ui, ref mut menu_skin,
-            paused, ref mut portal_menu, ref mut portal_spells, ref mut prefs, ref mut quest_book,
-            ref mut quest_ui, ref mut roster, rules, ref mut service_ui, ref mut slot_ids,
+            companion, ref mut field_guide, ref mut gate_spells, ref mut host,
+            in_process, ref mut loot_click, ref mut map_ui, ref mut menu_skin,
+            paused, ref mut portal_spells, ref mut prefs, ref mut quest_book,
+            ref mut quest_ui, ref mut roster, rules, ref mut slot_ids,
             ref mut talk_near, ref mut trade_ui, who, ref mut wonders_ui, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { party, chatting, .. } = *intents_out;
@@ -5554,10 +5547,8 @@ impl PlayLoop {
             guide.quests = !p.kit.quests.active.is_empty() || !p.kit.quests.done.is_empty();
             guide.train = !p.kit.untrained.is_empty();
             guide.discovered = !p.kit.discovered.is_empty();
-            guide.blocked = self.ability_dialog.is_open() || paused || chatting || inv_ui.open || guide.loot_open || guide.map
-                || guide.bars || guide.augments || guide.wonders || guide.trading || guide.banking
-                || quest_ui.open() || cheat_ui.open || exchange.is_some() || service_ui.open().is_some()
-                || portal_menu.is_some() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
+            guide.blocked = self.ability_dialog.is_open() || paused || chatting || exchange.is_some()
+                || frame.ui.page_open() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
             field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
             // Ordinary HUD for every playing character, independent of tip preferences.
             if !guide.blocked && !guide.dead && !field_guide.reviewing() {
@@ -6206,7 +6197,7 @@ impl PlayLoop {
                 .collect::<Vec<_>>()
                 .join(" "),
         );
-        world.report("intents", host.log().len());
+        world.report("intents", host.intents_taken());
         world.report(
             "site",
             host.player(who)
@@ -6285,18 +6276,18 @@ impl PlayLoop {
                 save_now = true;
                 front_check = 1;
             }
-            // SOLVANE_DEMO=menu: then Save and quit to menu, once.
+            // SOLVANE_DEMO=menu: then Save and quit to menu, once (`SOLVANE_MENU_TRIPS` times).
             // Both plays report what the world and the GPU hold 25 s after
             // entering (the second must not hold more: nothing of the first
-            // is left), and the first leaves for the menu at 30 s.
+            // is left), and each but the last leaves for the menu at 30 s.
             if front_demo && setting("SOLVANE_DEMO").as_deref() == Some("menu") {
                 let since = now - *entered_at.get_or_insert(now);
                 let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
                 if since > 25.0 && front_check == 2 {
-                    world.report(format!("census_play{}", trips + 1), world.resource_census().to_string());
+                    crate::tell_census(world, &format!("play{}", trips + 1));
                     front_check = 3;
                 }
-                if since > 30.0 && front_check == 3 && trips == 0 {
+                if since > 30.0 && front_check == 3 && trips < engine::env::number("SOLVANE_MENU_TRIPS").unwrap_or(1) {
                     front_check = 4;
                     save_now = true;
                     leave = Some(true);
