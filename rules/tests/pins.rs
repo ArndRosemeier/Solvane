@@ -512,7 +512,11 @@ fn pin_world_rules_keep_their_promises() {
         player_lit: true,
         ..base.clone()
     };
-    assert!(r.aggro_radius(&lit_night) > even);
+    // A light in the dark gives one away at least as far as the day does (as far, until the
+    // dungeons are laid out for more: `lit_mult`), and going without one helps.
+    assert!(r.aggro_radius(&lit_night) >= even);
+    let unlit_night = AggroInput { player_lit: false, ..lit_night.clone() };
+    assert!(r.aggro_radius(&unlit_night) < even);
 }
 
 // ---------------------------------------------------------------------------

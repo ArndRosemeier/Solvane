@@ -185,6 +185,7 @@ fn signs_follow_the_local_log_and_clear_on_hide_or_stream_out() {
         feet: Vec3::Z * 3.,
         seen: Vec3::Z * 3.,
         yaw_deg: 0.,
+        in_dungeon: false,
     };
     let mut draw = |ui: &mut QuestUi, giver, hidden| {
         ui.world_signs(

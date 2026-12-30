@@ -1439,7 +1439,7 @@ impl Host {
         map: std::sync::Arc<crate::nav::WalkMap>,
         towns: Option<std::sync::Arc<crate::towns::MapTowns>>,
     ) {
-        self.routes = crate::nav::Routes::new(map, towns);
+        self.routes = std::mem::take(&mut self.routes).above(map, towns);
         self.refresh_mechanisms();
     }
 

@@ -152,6 +152,17 @@ impl Space for Line {
     }
 }
 
+/// An open floor: a step aside counts as much as one back. For the
+/// simulator's groups ([`crate::skirmish`]).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Floor;
+
+impl Space for Floor {
+    fn distance(&self, a: Pos, b: Pos) -> f32 {
+        solvane_base::flat::dist(a, b)
+    }
+}
+
 /// Why a unit moved other than walking (for animation and the log).
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MoveKind {
@@ -4892,6 +4903,9 @@ impl<'r> Fight<'r> {
     /// A kiter does not start a cast its chaser would interrupt by arriving:
     /// it keeps running and uses instants instead.
     fn kiting_forbids_cast(&self, id: UnitId, ability: &str) -> bool {
+        if self.people.contains_key(&id) {
+            return self.person_must_move(id, ability);
+        }
         let u = &self.units[id];
         let Some(t) = u.target else {
             return false;

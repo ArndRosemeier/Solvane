@@ -32,8 +32,8 @@ impl Crossbar {
     pub const SECONDS: f32 = 0.7;
 
     pub fn make(bar: &DoorBar, open_w: f32) -> EngineResult<Self> {
-        let side = if bar.side == DoorSide::Front { 1. } else { -1. };
-        let half = open_w * 0.5 + SOCKET_M;
+        let side = out(bar.side);
+        let half = half_m(open_w);
         let (iron, oak) = (rgb(IRON[0], IRON[1], IRON[2]), rgb(128, 92, 58));
 
         let mut wood = Mesh::new();
@@ -55,15 +55,28 @@ impl Crossbar {
             hooks.add_box([x, under + 0.1, side * (OFF_LEAF_M + THICK_M * 0.5 + 0.045)], [0.09, 0.2, 0.05], iron)?;
         }
         weather::metal().apply_scaled(&mut hooks, 1.6)?;
-
-        let across = Place::new(0., HIGH_M, side * OFF_LEAF_M);
-        // On its end, its foot out from the wall and its head on it.
-        let lean = LEANS_DEG.to_radians();
-        let beside = Place::new(open_w * 0.5 + ASIDE_M, half * lean.cos(), side * (FOOT_M - half * lean.sin()))
-            .with_roll_deg(90.)
-            .with_pitch_deg(-side * LEANS_DEG);
-        Ok(Self { beam: wood.prepare(), hooks: hooks.prepare(), off: Motion::Slide([across, beside]) })
+        Ok(Self { beam: wood.prepare(), hooks: hooks.prepare(), off: lifted(bar.side, open_w) })
     }
+}
+
+fn out(side: DoorSide) -> f32 {
+    if side == DoorSide::Front { 1. } else { -1. }
+}
+
+fn half_m(open_w: f32) -> f32 {
+    open_w * 0.5 + SOCKET_M
+}
+
+/// The way of the beam from across the door to the wall beside it.
+fn lifted(side: DoorSide, open_w: f32) -> Motion {
+    let (side, half) = (out(side), half_m(open_w));
+    let across = Place::new(0., HIGH_M, side * OFF_LEAF_M);
+    // On its end, its foot out from the wall and its head on it.
+    let lean = LEANS_DEG.to_radians();
+    let beside = Place::new(open_w * 0.5 + ASIDE_M, half * lean.cos(), side * (FOOT_M - half * lean.sin()))
+        .with_roll_deg(90.)
+        .with_pitch_deg(-side * LEANS_DEG);
+    Motion::Slide([across, beside])
 }
 
 #[cfg(test)]
@@ -74,10 +87,8 @@ mod tests {
     #[test]
     fn a_lifted_bar_leans_on_the_wall_of_its_own_side() {
         for (side, sign) in [(DoorSide::Front, 1.), (DoorSide::Behind, -1.)] {
-            let bar = DoorBar { side, outside: "x".into(), down: true, blows: 3 };
-            let made = Crossbar::make(&bar, 2.7).unwrap();
-            let half = 2.7 * 0.5 + SOCKET_M;
-            let ends = [-half, half].map(|x| made.off.at(1.).to_matrix().transform_point3(Vec3::X * x));
+            let (off, half) = (lifted(side, 2.7), half_m(2.7));
+            let ends = [-half, half].map(|x| off.at(1.).to_matrix().transform_point3(Vec3::X * x));
             let (foot, head) = if ends[0].y < ends[1].y { (ends[0], ends[1]) } else { (ends[1], ends[0]) };
             assert!(foot.y.abs() < 0.02 && head.y > 2.8, "{foot} {head}");
             assert!((foot.z * sign - FOOT_M).abs() < 0.05, "its foot stands out: {foot}");

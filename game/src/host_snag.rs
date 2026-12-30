@@ -92,6 +92,18 @@ impl Snag {
 }
 
 impl Host {
+    /// The maps of the carved places, shared with whoever makes them (`nav/caves.rs`).
+    pub fn share_cave_ways(&mut self, ways: std::sync::Arc<crate::nav::CaveStore>) {
+        self.routes.caves.share(ways);
+    }
+
+    /// Whether one walks from `a` to `b` through a carved place, over all its rooms and storeys
+    /// and with its doors as they are now, and how far that is. To send a mob there, give it the
+    /// place as its goal: [`Self::way`] leads it.
+    pub fn way_between(&mut self, a: Pos, b: Pos) -> crate::nav::WayBetween {
+        self.routes.caves.between(a, b)
+    }
+
     /// The next point on the way of `unit` to `want` (and in the end to `goal`), and where it
     /// slips to through whatever is solid when it was stuck.
     pub(super) fn way(&mut self, unit: UnitId, want: Pos, goal: Pos) -> (Pos, Option<Pos>) {

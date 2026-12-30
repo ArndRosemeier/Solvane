@@ -32,6 +32,8 @@ mod realm;
 pub use realm::{Pan, Realm, RingEnd};
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
+mod people;
+pub use people::DungeonPost;
 mod town;
 pub use town::TownEntry;
 mod mouths;
@@ -159,6 +161,9 @@ pub struct WarrenFile {
     /// Ground of its own beyond the Veil, for a dungeon that is a realm.
     #[serde(default)]
     pub realm: Option<Realm>,
+    /// Named people with a post in here ([`DungeonPost`]).
+    #[serde(default)]
+    pub people: Vec<DungeonPost>,
 }
 
 /// A rope bridge of planks over a drop (the ravine in front of a mouth):
@@ -723,6 +728,7 @@ impl Warren {
             lava,
         };
         warren.check_landings()?;
+        warren.check_people()?;
         warren.fittings = fittings.mounted(&warren)?;
         Ok(warren)
     }
@@ -1041,6 +1047,13 @@ impl Warren {
     /// lies where it is drawn and walked on: see [`Self::drawn_floor`].
     pub fn floor_below(&self, p: [f32; 3], reach: f32) -> Option<f32> {
         self.floor_below_by(&self.drawn(), p, reach)
+    }
+
+    /// [`Self::floor_below`] for many places close together (a place, and how
+    /// far down to look): each voxel is worked out once.
+    pub fn floor_reader(&self) -> impl Fn([f32; 3], f32) -> Option<f32> + '_ {
+        let drawn = self.drawn();
+        move |p, reach| self.floor_below_by(&drawn, p, reach)
     }
 
     /// [`Self::floor_below`] with a reader that is asked for places near by too.

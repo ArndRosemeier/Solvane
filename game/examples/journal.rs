@@ -77,6 +77,7 @@ fn row_of_givers(world: &mut World, book: &QuestBook, host: &Host, who: PlayerId
         world.set_place(body, Place::new(feet.x, feet.y, feet.z))?;
         givers.push(Giver {
             id: p.id.clone(), entity: Some(body), name: p.name.clone(), town: p.town.clone(), feet, seen: feet, yaw_deg: 0.,
+            in_dungeon: false,
         });
     }
     Ok(givers)

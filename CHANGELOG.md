@@ -3,6 +3,32 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.112 (2026-12-30)
+
+- Enemies, pets and companions find their way through the carved dungeons: from room to room, over ramps and stairs and
+  round what stands there, instead of running straight at the rock. They jump down a ledge but never up one, a shut door
+  stops them, and they come on when it opens.
+
+## 1.111 (2026-12-30)
+
+- Nothing changes in the game. The test of a door's bar measures it without building it, so that it is quick.
+
+## 1.110 (2026-12-30)
+
+- Somebody can live in a dungeon and take no side: a trader in a side gallery whom everybody leaves alone. They talk,
+  trade and give quests as people in towns do. No foe attacks them, no fight pulls them in, and the map shows them only
+  when you are within 40 m, so finding one is a surprise. Nobody lives in a dungeon this way yet.
+
+## 1.109 (2026-12-30)
+
+- Nothing changes in the game. The fight simulator now checks a whole dungeon: every group of it against every class
+  alone, with the failures named (`combat-sim --dungeon <id>`). It also tells whether running away works, and its players
+  walk round slower enemies in a room instead of standing at the wall.
+
+## 1.108 (2026-12-30)
+
+- Nothing changes in the game. The rules' own check knows that a lit lantern in the dark counts like daylight for now.
+
 ## 1.107 (2026-12-30)
 
 - Nothing changes in the dungeons yet. What the coming ones can have: enemies who go through their own door and shut it
