@@ -57,8 +57,9 @@ fn a_sleeper_is_left_asleep() {
         let asleep = foes.map(|o| f.has_cc(o, Cc::Mez));
         for (i, o) in foes.into_iter().enumerate() {
             slept += asleep[i] as u32;
-            // With both asleep somebody has to be woken.
-            struck += (asleep[i] && !asleep[1 - i] && f.units[me].target == Some(o)) as u32;
+            // Only the last one who is awake keeps a sleeper safe.
+            let awake = f.units[foes[1 - i]].alive && !asleep[1 - i];
+            struck += (asleep[i] && awake && f.units[me].target == Some(o)) as u32;
         }
     }
     assert!(slept > 60, "asleep for {slept} steps of 300");
