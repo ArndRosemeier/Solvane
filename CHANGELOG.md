@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.115 (2026-12-30)
+
+- Groundwork for the new dungeons: a den can have a crew that acts together. Pairs walk their rounds and come home to rest, and
+  everybody is at home for supper. A pair that does not come back is looked for. One who is nearly beaten runs home, slower than
+  you, and if nobody stops them the den bars its door and sends one pair after another to hunt you. After a while they calm
+  down, leave, or carry off their goods. The monster density you chose decides how many pairs there are, never how many fight
+  you at once. No dungeon has a crew yet.
+
 ## 1.114 (2026-12-30)
 
 - Nothing changes in the game. The twelve starter caves and the six delves came out of a generator, so nobody could move one
