@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The rogue's "Pick Locks & Disarm Trap" is called **Pick Locks**: it opens doors and never disarmed a trap.
+
 ## 1.073 (2026-12-30)
 
 - **Pick Locks opens real doors.** A rogue's Pick Locks (level 16) only knew an old kind of lock that no dungeon has,
