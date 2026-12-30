@@ -26,8 +26,16 @@ fn rooms(w: &Warren) -> impl Iterator<Item = Room<'_>> {
     })
 }
 
-/// Walks by the maps alone, a quarter of a metre a time: whether it comes to `goal`.
-fn walks(caves: &mut Caves, map: &CaveMap, from: [f32; 3], goal: [f32; 3], most_m: f32) -> Result<(), String> {
+/// Where the feet of one at `p` come to rest: a floor, down a ledge too, or swimming.
+fn rests(w: &Warren, land: &dyn Fn(f32, f32) -> f32, [x, y, z]: [f32; 3]) -> [f32; 3] {
+    let open = || Some(land(x, z)).filter(|l| (l - y).abs() < 1.);
+    let floor = w.floor_below([x, y + 0.9, z], 7.).or_else(open).unwrap_or(y);
+    let afloat = w.water_level(x, z).map(|l| l - 1.3).filter(|f| *f < y + 1.5);
+    [x, afloat.map_or(floor, |f| f.max(floor)), z]
+}
+
+/// Walks by the maps, a quarter of a metre a time: whether it comes to `goal`.
+fn walks(caves: &mut Caves, rests: &dyn Fn([f32; 3]) -> [f32; 3], from: [f32; 3], goal: [f32; 3], most_m: f32) -> Result<(), String> {
     let (mut at, mut far) = (from, 0.);
     caves.clear(1);
     while far < most_m {
@@ -37,9 +45,7 @@ fn walks(caves: &mut Caves, map: &CaveMap, from: [f32; 3], goal: [f32; 3], most_
             return if flat::dist(at, goal) < 1. { Ok(()) } else { Err(format!("stands still at {at:.1?}")) };
         }
         let s = (0.25 / d).min(1.);
-        let next = [at[0] + (to[0] - at[0]) * s, at[1], at[2] + (to[2] - at[2]) * s];
-        let floor = map.near(next, 3).ok_or_else(|| format!("no floor at {next:.1?}"))?;
-        at = [next[0], map.place(floor)[1], next[2]];
+        at = rests([at[0] + (to[0] - at[0]) * s, at[1], at[2] + (to[2] - at[2]) * s]);
         far += d * s;
     }
     Err(format!("still under way at {at:.1?} after {most_m} m"))
@@ -96,7 +102,7 @@ fn a_mob_gets_from_every_room_to_every_other() {
                 // Every room is walked out of and into, not every pair.
                 if (i + 1) % stands.len() == j || (j + 1) % stands.len() == i {
                     walked += 1;
-                    if let Err(why) = walks(&mut caves, &map, map.place(a), map.place(b), way.m * 1.3 + 5.) {
+                    if let Err(why) = walks(&mut caves, &|p| rests(w, &|x, z| land.drawn_height(x, z), p), map.place(a), map.place(b), way.m * 1.3 + 5.) {
                         wrong.push(format!("{}: from {from} to {to} ({:.0} m) it {why}", w.id(), way.m));
                     }
                 }
