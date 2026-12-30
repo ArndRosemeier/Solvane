@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.059 (2026-12-30)
+
+- The slow test of Rissa's quest book finds "Wear it now" wherever her closing words leave it. The button itself was fine.
+
 ## 1.058 (2026-12-30)
 
 - Tidied up, nothing changes in the game: functions nobody called any more are gone, so is a sign distance in Veridia's
