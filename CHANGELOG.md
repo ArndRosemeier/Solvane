@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- No shield-bearers in the war on the Hurdle Field (levels 2 to 4): their new wall kept that front almost still. They stand in the Cliff Bandits' camps and the later fronts as before.
-
 ## 1.061 (2026-12-30)
 
 - **For those who work on Solvane**, nothing changes in the game: words and money for the player (17 copies of the same few
