@@ -30,8 +30,13 @@ impl Host {
                 let was = p.kit.level;
                 let before = self.fight.max_hp(unit);
                 p.set_progress(solvane_rules::Progress::at(level));
+                // A change under way was checked against the old level.
+                let broken_off = p.respec.take().is_some();
                 let class = p.kit.class.clone();
                 super::host_augments::fit_to_level(self.rules, &mut p.kit, level);
+                if broken_off {
+                    self.emit(Event::AugmentRefused { who, why: "Broken off: your level was set.".into() });
+                }
                 self.refit(who);
                 self.fight.refill(unit);
                 // Abilities that come with the levels gained, as at level-ups.

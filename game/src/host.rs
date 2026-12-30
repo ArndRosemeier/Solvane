@@ -4150,6 +4150,26 @@ mod tests {
         assert_eq!(h.player(me).unwrap().kit.bars.slots, want.slots);
     }
 
+    /// The picks were checked against the old level: finished at a lower one they made a sheet
+    /// that no guest could build, and the guest's game ended.
+    #[test]
+    fn setting_the_level_breaks_off_a_change_of_augments() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        h.apply_intent(me, Intent::Cheat(Cheat::Rune("searing".into())));
+        let rune = rules().graded_rune("searing", 10, solvane_rules::data::Rarity::Uncommon).unwrap();
+        let (ability, picks) = ("sun_lance_smite".to_string(), vec![rune.id]);
+        h.apply_intent(me, Intent::Augment { ability, picks });
+        assert!(h.player(me).unwrap().respec.is_some());
+        h.apply_intent(me, Intent::Cheat(Cheat::SetLevel(1)));
+        for _ in 0..((rules().augments.respec.apply_s + 0.2) * TICK_HZ) as usize {
+            h.tick();
+        }
+        let p = h.player(me).unwrap();
+        assert!(p.kit.augments.is_empty());
+        assert!(sheet_for(rules(), &p.inventory, &p.kit, &p.name, false).is_ok());
+    }
+
     #[test]
     fn augments_change_after_their_time_out_of_a_fight_and_a_fight_breaks_it_off() {
         let mut h = host();
