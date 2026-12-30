@@ -15,7 +15,7 @@ use solvane_game::host::{Event, Host, Kit, TICK_HZ};
 use solvane_game::intent::{Cheat, Intent, PlayerId};
 use solvane_game::space::LandSpace;
 use solvane_game::standalone::move_mobs;
-use solvane_rules::fight::FightEvent;
+use solvane_rules::fight::{Depths, FightEvent};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -139,10 +139,8 @@ impl Bout {
         let warren = self.warren.clone();
         move_mobs(&mut self.host, dt, &|m, [x, _, z]| {
             let y = m.feet[1];
-            [0.0, -0.5, 0.5, -1.0, 1.0, -2.0, 2.0]
-                .iter()
-                .find_map(|d| warren.drawn_floor(x, y + d, z))
-                .unwrap_or(y)
+            let floor = [0.0, -0.5, 0.5, -1.0, 1.0, -2.0, 2.0].iter().find_map(|d| warren.drawn_floor(x, y + d, z));
+            Depths::dry(floor.unwrap_or(y))
         });
         self.show_blows(world, beast, hero)?;
         let m = self.host.mob(self.beast).expect("one camp, one beast");

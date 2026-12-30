@@ -256,11 +256,6 @@ impl Weaver {
         self.frames as f64 / self.sample_rate as f64
     }
 
-    /// Seconds until the next bar line (the next song pulse).
-    pub fn seconds_to_pulse(&self) -> f64 {
-        (BAR - self.beat.rem_euclid(BAR)) * 60.0 / self.music.bpm as f64
-    }
-
     // ------------------------------------------------------------ controls
 
     /// Starts or stops a style's song. It enters or leaves at the next bar line (the next pulse).

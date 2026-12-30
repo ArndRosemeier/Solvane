@@ -585,12 +585,6 @@ pub fn one_allegiance(factions: impl Iterator<Item = Option<String>>) -> Option<
     own.all(|f| f == first).then_some(first)
 }
 
-/// A planned camp as the game keeps camps.
-pub fn camp_of(p: PlannedCamp) -> Camp {
-    let yaw = ((p.seed % 360) as f32).rem_euclid(360.0);
-    camp_of_oriented(p, yaw)
-}
-
 fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
     let site = p.site.map(|kit| match p.stage {
         CampStage::Bivouac => CampSite::Bivouac {

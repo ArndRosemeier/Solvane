@@ -18,12 +18,13 @@
 
 use crate::host::TradeOp;
 use crate::intent::Intent;
-use crate::item_view::{rarity_rgb, Card, TradeView, WareRow};
+use crate::item_view::{rarity_ink, Card, TradeView, WareRow};
 use crate::item_icons::ItemIcons;
 use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
+use solvane_rules::inventory::{coin_text, coins as coins_of};
 use std::path::{Path, PathBuf};
 
 /// Rows on one page of the table.
@@ -36,10 +37,6 @@ pub(crate) mod exchange_ui;
 #[path = "bank_ui.rs"]
 mod bank_ui;
 pub use exchange_ui::exchange_line;
-
-fn rgb32(c: [u8; 3]) -> Color32 {
-    Color32::from_rgb(c[0], c[1], c[2])
-}
 
 /// Which page of the table shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -148,12 +145,12 @@ impl TradeUi {
             Event::Traded { who, what, coin, .. } if *who == me => {
                 let line = match (*coin).cmp(&0) {
                     std::cmp::Ordering::Less if what.is_empty() => {
-                        format!("Mended for {}", coin_words(coin.unsigned_abs()))
+                        format!("Mended for {}", coin_text(coin.unsigned_abs()))
                     }
                     std::cmp::Ordering::Less => {
-                        format!("Bought {what} for {}", coin_words(coin.unsigned_abs()))
+                        format!("Bought {what} for {}", coin_text(coin.unsigned_abs()))
                     }
-                    _ => format!("Sold {what} for {}", coin_words(*coin as u64)),
+                    _ => format!("Sold {what} for {}", coin_text(*coin as u64)),
                 };
                 self.note(line, "good", now);
             }
@@ -274,7 +271,7 @@ impl TradeUi {
                 at,
                 &Tooltip {
                     title: &c.name,
-                    title_color: c.rarity.map(|r| rgb32(rarity_rgb(r))),
+                    title_color: c.rarity.map(|r| rarity_ink(r)),
                     lines: &lines,
                     width: 290.0,
                 },
@@ -436,7 +433,7 @@ impl TradeUi {
                     image: icons.get(i).and_then(|x| x.as_deref()),
                     label: "",
                     count: w.card.count,
-                    rarity: w.card.rarity.map(|r| rgb32(rarity_rgb(r))),
+                    rarity: w.card.rarity.map(|r| rarity_ink(r)),
                     accepts: false,
                 },
             );
@@ -444,7 +441,7 @@ impl TradeUi {
             let colour = w
                 .card
                 .rarity
-                .map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rgb32(rarity_rgb(r)));
+                .map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rarity_ink(r));
             ui.label_colored(
                 pos2(cell.max.x + 14.0, rect.min.y + 9.0),
                 Align2::LEFT_TOP,
@@ -560,7 +557,7 @@ impl TradeUi {
                     rarity: if picked {
                         Some(Color32::from_rgb(0xF2, 0xD9, 0x8A))
                     } else {
-                        c.card.as_ref().and_then(|c| c.rarity).map(|r| rgb32(rarity_rgb(r)))
+                        c.card.as_ref().and_then(|c| c.rarity).map(|r| rarity_ink(r))
                     },
                     accepts: false,
                 },
@@ -581,7 +578,7 @@ impl TradeUi {
                 let mut extra = vec![];
                 match c.pays {
                     Some(p) => {
-                        extra.push((format!("{} pays {}", first_name(&v.name), coin_words(p)), "gold"));
+                        extra.push((format!("{} pays {}", first_name(&v.name), coin_text(p)), "gold"));
                         extra.push(("Double-click to sell".into(), "quiet"));
                     }
                     None => extra.push(("No vendor buys this".into(), "quiet")),
@@ -731,19 +728,10 @@ fn sell(v: &TradeView, at: solvane_rules::inventory::Loc, count: u32) -> Intent 
     })
 }
 
-/// "2 gold 40 silver" in words (tooltips).
-pub fn coin_words(copper: u64) -> String {
-    solvane_rules::inventory::coin_text(copper)
-}
-
 /// Gold, silver and copper of `copper`, the zero ones left out (all copper when 0).
 fn coin_parts(copper: u64) -> Vec<(u64, &'static str)> {
-    let parts = [
-        (copper / 10_000, "gold"),
-        (copper / 100 % 100, "silver"),
-        (copper % 100, "copper"),
-    ];
-    let mut v: Vec<(u64, &'static str)> = parts.into_iter().filter(|p| p.0 > 0).collect();
+    let parts = coins_of(copper).into_iter().zip(["gold", "silver", "copper"]);
+    let mut v: Vec<(u64, &'static str)> = parts.filter(|p| p.0 > 0).collect();
     if v.is_empty() {
         v.push((0, "copper"));
     }

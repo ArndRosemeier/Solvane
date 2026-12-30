@@ -726,11 +726,6 @@ impl DelvePlan {
     pub fn fixture(&self, id: &str) -> Option<&DelveFixture> {
         self.fixtures.iter().find(|f| f.id == id)
     }
-
-    /// Goal chamber piece ID (for Wonder and climax encounter placement).
-    pub fn goal_piece_id(&self) -> &str {
-        &self.rooms[self.graph.goal].piece_id
-    }
 }
 
 impl DelveBook {

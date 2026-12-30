@@ -5,6 +5,7 @@
 //! shows exactly what the fight does: the slow-when-low curve, sitting,
 //! combat, difficulty, songs and heals over time, and song upkeep.
 
+use solvane_base::words::{capital, spaced};
 use solvane_rules::data::Resource;
 use solvane_rules::fight::{Fight, Gauge, RecoverySource, Unit};
 use solvane_rules::UnitId;
@@ -91,26 +92,7 @@ fn status_name(holder: &Unit, id: &str) -> String {
         .iter()
         .find(|a| a.id == id || a.effects.statuses.iter().any(|s| s.id == id))
         .map(|a| a.name.clone())
-        .unwrap_or_else(|| words(id))
-}
-
-fn words(id: &str) -> String {
-    let mut out = String::new();
-    for (i, w) in id.split('_').enumerate() {
-        if i > 0 {
-            out.push(' ');
-        }
-        let mut c = w.chars();
-        if let Some(first) = c.next() {
-            if i == 0 {
-                out.extend(first.to_uppercase());
-            } else {
-                out.push(first);
-            }
-            out.push_str(c.as_str());
-        }
-    }
-    out
+        .unwrap_or_else(|| capital(&spaced(id)))
 }
 
 fn pool_word(r: Resource) -> String {
@@ -301,10 +283,5 @@ mod tests {
             drain.lines.last().unwrap().0,
             "It will not fill while this drains it."
         );
-    }
-
-    #[test]
-    fn status_ids_read_as_words() {
-        assert_eq!(words("hymn_of_restoration"), "Hymn of restoration");
     }
 }

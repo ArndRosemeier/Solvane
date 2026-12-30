@@ -5,7 +5,7 @@
 //! (`solvane_game::land::seabed::lagoon`). The picture it follows is
 //! `calibration/seabed/concept/views/coral-gardens-lagoon.webp`.
 
-use super::{bedrock, seg, Continent};
+use super::{bedrock, Continent};
 use crate::noise::{fbm2, hash3, unit};
 use crate::recipes;
 use crate::world::P2;
@@ -117,17 +117,8 @@ pub(super) struct Lagoon {
 impl Lagoon {
     fn new(spec: LagoonSpec, seed: u64) -> Self {
         let r = 1.25 * spec.half_m;
-        let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-        for [x, z] in &spec.line {
-            b = [b[0].min(x - r), b[1].min(z - r), b[2].max(x + r), b[3].max(z + r)];
-        }
-        let [x, z] = spec.line[0];
-        let seed = seed ^ 0x1A_60 ^ ((x as i64 as u64) << 20) ^ z as i64 as u64;
-        Self { spec, seed, bbox: b }
-    }
-
-    fn from_line(&self, x: f32, z: f32) -> f32 {
-        self.spec.line.windows(2).map(|w| seg([x, z], w[0], w[1]).0).fold(f32::MAX, f32::min)
+        let (seed, bbox) = (super::seed_at(seed, 0x1A_60, spec.line[0]), super::bbox(&spec.line, r));
+        Self { spec, seed, bbox }
     }
 
     /// The share of the lagoon at a point, without what stands in it.
@@ -136,7 +127,7 @@ impl Lagoon {
             return 0.0;
         }
         let ragged = 0.24 * fbm2(self.seed ^ 1, x / 37.0, z / 37.0, 2);
-        1.0 - smoothstep(0.72, 1.0, self.from_line(x, z) / self.spec.half_m + ragged)
+        1.0 - smoothstep(0.72, 1.0, super::off_line(&self.spec.line, x, z) / self.spec.half_m + ragged)
     }
 
     /// The coral head of a cell of the lattice, if it has one.
@@ -220,7 +211,7 @@ const SHORE_UP_M: [f32; 2] = [20.0, 38.0];
 
 impl Continent {
     pub(super) fn lagoon_water(&self, x: f32, z: f32) -> Option<(&'static str, f32)> {
-        let off = |l: &Lagoon| l.from_line(x, z) - l.spec.half_m;
+        let off = |l: &Lagoon| super::off_line(&l.spec.line, x, z) - l.spec.half_m;
         let share = 1.0 - smoothstep(0.0, TURQUOISE_M, self.lagoons.iter().map(off).fold(f32::MAX, f32::min));
         (share > 0.01).then_some((LAGOON_WATER, share))
     }
@@ -250,7 +241,7 @@ impl Continent {
             let r = (SHORE[1] - 1.25) * l.spec.half_m;
             let [x0, z0, x1, z1] = l.bbox;
             let inside = super::in_box(&[x0 - r, z0 - r, x1 + r, z1 + r], x, z);
-            if inside { 1.0 - smoothstep(SHORE[0], SHORE[1], l.from_line(x, z) / l.spec.half_m) } else { 0.0 }
+            if inside { 1.0 - smoothstep(SHORE[0], SHORE[1], super::off_line(&l.spec.line, x, z) / l.spec.half_m) } else { 0.0 }
         };
         self.lagoons.iter().map(near).fold(0.0, f32::max)
     }

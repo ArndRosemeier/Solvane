@@ -99,19 +99,11 @@ pub struct Fall {
     pub high_m: f32,
 }
 
-/// How far (x, z) lies from the way from `a` to `b`.
-fn off_way([x, z]: P2, a: P2, b: P2) -> f32 {
-    let (run, to) = ([b[0] - a[0], b[1] - a[1]], [x - a[0], z - a[1]]);
-    let long = run[0] * run[0] + run[1] * run[1];
-    let t = ((to[0] * run[0] + to[1] * run[1]) / long.max(1e-6)).clamp(0., 1.);
-    flat::dist([x, z], [a[0] + run[0] * t, a[1] + run[1] * t])
-}
-
 impl Pan {
     /// Metres outside its shore, which wanders; negative over the lava.
     pub fn out(&self, seed: u64, x: f32, z: f32) -> f32 {
         let first = self.line.first().map_or(f32::MAX, |a| flat::dist([x, z], *a));
-        let near = self.line.windows(2).fold(first, |d, w| d.min(off_way([x, z], w[0], w[1])));
+        let near = self.line.windows(2).fold(first, |d, w| d.min(flat::to_line([x, z], w[0], w[1]).0));
         if near > self.half_m + 60. {
             return near - self.half_m;
         }
@@ -134,7 +126,7 @@ impl Pan {
 impl Fall {
     /// Metres outside the strip it runs in.
     pub fn out(&self, x: f32, z: f32) -> f32 {
-        off_way([x, z], self.low, self.high) - self.half_m
+        flat::to_line([x, z], self.low, self.high).0 - self.half_m
     }
 
     /// The land under it: no rim stands in its way at either end.
@@ -255,7 +247,7 @@ impl Warren {
             p[1] < floors.clone().fold(f32::MAX, f32::min) - reach_m || p[1] > floors.fold(f32::MIN, f32::max) + high_m + reach_m
         };
         let along = |points: &[[f32; 3]], wide_m: f32| {
-            points.windows(2).any(|w| off_way([p[0], p[2]], [w[0][0], w[0][2]], [w[1][0], w[1][2]]) < wide_m * 0.5 + reach_m)
+            points.windows(2).any(|w| flat::to_line(p, w[0], w[1]).0 < wide_m * 0.5 + reach_m)
         };
         if !self.realm().is_some_and(|r| r.holds(p[0], p[2])) {
             return true;

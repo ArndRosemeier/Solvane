@@ -5,7 +5,7 @@
 //! `calibration/seabed/concept/views/sea-arch.webp`.
 
 use super::coral::{self, ANTLER, BOULDER, BRAIN, FAN, PINNACLE, SPONGES, STAGHORN, TABLE};
-use super::floor::{lattice, CRAWLERS, HEAD, MEADOW, WHIPS};
+use super::floor::{round_about, stand_on, strew, CRAWLERS, HEAD, MEADOW, WHIPS};
 use super::*;
 use crate::land::fracture::{Slab, Span, Wash};
 use crate::land::strand::{self, SHELLS, SHINGLE};
@@ -370,10 +370,7 @@ pub(super) fn holds(c: &Continent, x: f32, z: f32) -> bool {
 
 /// Does a valley come within `reach` of a spot?
 pub(super) fn within(c: &Continent, x: f32, z: f32, reach: f32) -> bool {
-    (0..8).any(|i| {
-        let to = Vec2::from_angle(i as f32 * std::f32::consts::FRAC_PI_4) * reach;
-        c.vale(x + to.x, z + to.y).is_some()
-    })
+    round_about(x, z, reach, |x, z| c.vale(x, z).is_some())
 }
 
 /// The lattices of the big things beside the way and of the small ones, m.
@@ -443,31 +440,20 @@ fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'static str, u
     if c.map.arches().is_empty() {
         return;
     }
-    for (side, salt) in [(BIG, 1u64), (SMALL, 2)] {
-        let (a, b) = lattice(min, max, side);
-        for i in a.x - 1..=b.x {
-            for j in a.y - 1..=b.y {
-                let mut rng = Rng::new(hash3(c.map.seed ^ SALT ^ (salt << 40), i, j));
-                let p = Vec2::new(i as f32 + rng.range([0.08, 0.92]), j as f32 + rng.range([0.08, 0.92])) * side;
-                if p.x < min.x || p.x >= max.x || p.y < min.y || p.y >= max.y {
-                    continue;
-                }
-                let some = if side == BIG { big(c, p, &mut rng) } else { small(c, p, &mut rng) };
-                if let Some((kind, place)) = some {
-                    let tint = colour(kind, &mut rng);
-                    put(kind, rng.next_u64(), place.with_tint(tint));
-                }
+    for (side, salt) in [(BIG, 1), (SMALL, 2)] {
+        strew([min, max], (side, salt), [0.08, 0.92], c.map.seed ^ SALT, |p, rng| {
+            let some = if side == BIG { big(c, p, rng) } else { small(c, p, rng) };
+            if let Some((kind, place)) = some {
+                let tint = colour(kind, rng);
+                put(kind, rng.next_u64(), place.with_tint(tint));
             }
-        }
+        });
     }
 }
 
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
     let (min, max) = (tile.min(), tile.max());
-    grow(c, min, max, &mut |kind, key, at| {
-        let Some(model) = land.models.by_kind(kind, key) else { return };
-        land.stand(tile, model, at);
-    });
+    grow(c, min, max, &mut stand_on(land, tile));
     for (form, at) in stands(c) {
         // (Nothing of a form lies farther from its middle than this.)
         let near = Vec2::new(at.position.x, at.position.z);

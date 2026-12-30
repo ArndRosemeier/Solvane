@@ -21,6 +21,7 @@ mod preview;
 mod demonstration;
 use solvane_base::rng::Rng;
 use solvane_base::srgb::Srgb;
+use solvane_base::words;
 use crate::character::{self, Base, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
@@ -312,7 +313,6 @@ pub enum Step {
     People(String),
     Preview(String, Option<[f32; 5]>),
     Persona(String, solvane_rules::save::Disposition, Option<crate::face::Expression>),
-    Body(Body),
     Class(String),
     Name(String),
     RandomFace,
@@ -386,12 +386,7 @@ fn groom_name(id: &str) -> String {
 }
 
 fn title_case(id: &str) -> String {
-    let mut s = id.replace(['_', '.'], " ");
-    if let Some(f) = s.get(0..1) {
-        let up = f.to_uppercase();
-        s.replace_range(0..1, &up);
-    }
-    s
+    words::capital(&words::spaced(&id.replace('.', " ")))
 }
 
 /// Hair colours to offer: the base's own palette (tints made for its
@@ -536,11 +531,6 @@ impl Front {
         // The title held its view until every material (the chamber's too)
         // had compiled.
         self.st.show.ready_frames = 2;
-    }
-
-    /// Where the saves are.
-    pub fn save_dir(&self) -> &SaveDir {
-        &self.st.saves
     }
 
     /// A scripted front end (verify runs): at each time, one step.
@@ -755,10 +745,6 @@ impl State {
                 }
                 Step::People(p) => {
                     let b = self.draft.look.body;
-                    self.set_people(&p, b);
-                }
-                Step::Body(b) => {
-                    let p = self.draft.people.clone();
                     self.set_people(&p, b);
                 }
                 Step::Class(c) => self.set_class(&c),
@@ -1427,7 +1413,7 @@ impl State {
             "Name your hero",
             16,
         );
-        names::capitalise(&mut self.draft.name);
+        words::capitalise(&mut self.draft.name);
         self.name_die(ui, pos2(cx - 234.0, yb + 22.0));
         let ok = check_name(self.draft.name.trim()).is_ok();
         let begin = ui.button(

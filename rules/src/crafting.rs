@@ -200,11 +200,6 @@ impl CraftingFile {
         let s = &self.success;
         (s.base + s.per_point * (skill - difficulty)).clamp(s.min, s.max)
     }
-
-    /// Gathering tier of a node in a zone of `level` (1-based).
-    pub fn node_tier(&self, level: u32) -> u32 {
-        level.div_ceil(self.gathering.tier_per_levels).max(1)
-    }
 }
 
 impl Rules {

@@ -5,7 +5,7 @@ use std::f32::consts::{PI, TAU};
 
 #[derive(Clone, Copy)]
 pub(super) struct Beat {
-    pub mark: QuestMark,
+    pub mark: Sign,
     pub phase: f32,
     pub time: f32,
     pub approach: f32,
@@ -45,13 +45,13 @@ impl Beat {
         let age = cycle.fract() * period;
         let turn = cycle.floor() as i32;
         let side = if turn % 2 == 0 { 1. } else { -1. };
-        let playful = mark != QuestMark::Locked;
+        let playful = mark.playful();
         let gesture = if !playful || approach < 1. || farewell < 1. {
             -2.
         } else {
             age
         };
-        let hop = if mark == QuestMark::Offer && turn % 3 != 1 {
+        let hop = if matches!(mark, Offer(_)) && turn % 3 != 1 {
             gesture
         } else {
             -2.
@@ -63,7 +63,7 @@ impl Beat {
         };
         let theta = time * (1.65 + phase * 0.52) + TAU * phase;
         let greet = if playful { wave(approach, 0.8) } else { 0. };
-        let nod = if mark == QuestMark::Talk {
+        let nod = if mark == Talk {
             wave(gesture - 0.25, 0.55) + wave(approach - 0.10, 0.5)
         } else {
             0.
@@ -102,7 +102,7 @@ impl Beat {
             put(Part::Stem(mark), base);
             put(Part::Gem(mark), gem);
         }
-        let light = if mark == QuestMark::Talk {
+        let light = if mark == Talk {
             rgb(135, 239, 255)
         } else {
             rgb(255, 235, 142)
@@ -153,7 +153,7 @@ impl Beat {
                         5. * (t - 0.8),
                     );
                 }
-                if mark == QuestMark::Return {
+                if mark == Return {
                     at += world.transform_vector3(Vec3::X * (i * 2.4).sin() * i * 0.013);
                 }
                 spark(

@@ -3,10 +3,9 @@
 //! the clock alone. The pod that passes the coasts is an event of its own
 //! (`crate::events::whales`).
 use crate::land::seabed::valley::Round;
-use engine::parallel::Job;
+use super::swimmers::Swimmers;
 use engine::prelude::*;
 use std::f32::consts::PI;
-use std::sync::Arc;
 
 /// How fast they swim, m/s, and how far under the surface their middle is.
 const SWIMS: f32 = 1.5;
@@ -32,10 +31,8 @@ const FAMILY: [Own; 2] = [
 
 #[derive(Default)]
 pub(super) struct Whales {
-    loading: Option<Job<EngineResult<AnimatedModel>>>,
-    model: Option<Arc<AnimatedModel>>,
     rounds: Vec<Round>,
-    bodies: Vec<EntityId>,
+    bodies: Swimmers,
 }
 
 /// Where the round is `along` metres from its start: to the side and ahead,
@@ -80,36 +77,15 @@ impl Whales {
     /// Those that can be seen from where the swimmer is: the others go.
     pub(super) fn settle(&mut self, world: &mut World, rounds: Vec<Round>) -> EngineResult<()> {
         self.rounds = rounds;
-        let kept = self.rounds.len() * FAMILY.len();
-        for body in self.bodies.drain(kept.min(self.bodies.len())..) {
-            world.despawn(body);
-        }
-        if self.model.is_none() && self.loading.is_none() && kept > 0 {
-            let dir = crate::game_root().join("assets/creatures");
-            let load = move || crate::character::load_model(dir.join("creature_great_whale.glb"), &dir);
-            self.loading = Some(Job::start("whale and calf", load)?);
-        }
-        Ok(())
+        self.bodies.keep(world, self.rounds.len() * FAMILY.len(), "creature_great_whale.glb")
     }
 
     pub(super) fn update(&mut self, world: &mut World, time: f32) -> EngineResult<()> {
-        if let Some(model) = self.loading.as_ref().and_then(Job::poll) {
-            self.loading = None;
-            self.model = Some(Arc::new(model.map_err(EngineError::InvalidValue)??));
-        }
-        let Some(model) = &self.model else { return Ok(()) };
         let all = self.rounds.iter().flat_map(|r| FAMILY.iter().map(move |own| (r, own)));
         for (i, (round, own)) in all.enumerate() {
-            let at = place(round, own, time);
-            if let Some(body) = self.bodies.get(i) {
-                world.set_place(*body, at)?;
-            } else {
-                let body = world.spawn_animated_shared(model.clone(), at)?;
-                world.play_animation(body, "Swim")?;
-                // The greater the slower.
-                world.set_animation_speed(body, (MODEL_LONG_M / own.long_m).sqrt())?;
-                self.bodies.push(body);
-            }
+            // The greater the slower.
+            let speed = (MODEL_LONG_M / own.long_m).sqrt();
+            self.bodies.show(world, i, place(round, own, time), "Swim", speed)?;
         }
         Ok(())
     }

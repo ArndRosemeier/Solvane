@@ -3,6 +3,64 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.061 (2026-12-30)
+
+- **For those who work on Solvane**, nothing changes in the game: words and money for the player (17 copies of the same few
+  lines), the distance to a line on the map (12 copies), the strewing of the sea floor (7) and the bodies of rays, turtles
+  and whales (3) have one home each, and a new copy of the first three stops the build and names what to use. Engine 0.639.
+
+## 1.060 (2026-12-30)
+
+- The helpers in enemy bands (drummer, shield-bearer, chanter, spell-breaker, cleanser, hexer) do much more for their side, so a group does well to kill them first. The beat stops with the drummer, and the spell-breaker now silences everyone near the one it fights, with a cast you can interrupt.
+- Charmed, they do exactly what they did before.
+
+## 1.059 (2026-12-30)
+
+- The slow test of Rissa's quest book finds "Wear it now" wherever her closing words leave it. The button itself was fine.
+
+## 1.058 (2026-12-30)
+
+- Tidied up, nothing changes in the game: functions nobody called any more are gone, so is a sign distance in Veridia's
+  data that nothing read, and the table of which function to use for what stands in one place (`AGENTS.md`) instead of
+  two that had drifted apart. The Gnollcrag fight scene compiles again (broken since 1.006).
+
+## 1.057 (2026-12-30)
+
+- War-drummers hold their drum by its strap. It used to float beside the hand.
+
+## 1.056 (2026-12-30)
+
+- The tooltip of a buff or debuff says what it does, with the numbers it has right now: how much it changes each stat
+  (stacks counted), what a tick really costs or heals and how much is still to come, what a shield still absorbs, what it
+  sets off, what a song costs, and which of your abilities it helps. The same for the debuffs under the target.
+- It also names who put it on you, and a buff from another class shows that ability's name and icon.
+
+## 1.055 (2026-12-30)
+
+- The way into the crown of the Palace of the Thirteenth Hour is really free now: a gold drop left floating where a pane
+  had been barred its middle.
+
+## 1.054 (2026-12-29)
+
+- The spell-breaker and the chanter of the watch-camp at Hanging-Tree Crossroads have their places in the camp: without
+  one the camps of the world did not load (since 1.052).
+
+## 1.053 (2026-12-29)
+
+- The ! over a quest giver has the colour a creature of the quest's level would have: grey is far below you, white is
+  your level, yellow to red is above it. The quest closest to your level is the one that counts, so old jobs nobody took
+  no longer look like news. The same colours are on the minimap and the map, where grey ones lie under the others and a
+  shop with nothing but old errands shows as a shop again. Hover over a giver to read the level.
+- A giver's list starts with the quest closest to your level, and its levels have the same colours.
+- The sign for locked quests (a setting) is dark iron now, for grey means something else.
+
+## 1.052 (2026-12-29)
+
+- Six new kinds of fighters serve their whole band: drummers make it attack faster, shield-bearers put a ward on
+  everyone, chanters give mana back and drain yours, spell-breakers interrupt casts, cleansers take off curses and
+  poisons, and hexers make their target take more damage. Nine new creatures and four older ones between level 2 and 60
+  are of these kinds, in existing bands, camps and wars. Charmed, they do the same for you and your friends.
+
 ## 1.051 (2026-12-29)
 
 - **The Palace of the Thirteenth Hour is furnished.** All 17 rooms now look like what they are: a kitchen with ranges,

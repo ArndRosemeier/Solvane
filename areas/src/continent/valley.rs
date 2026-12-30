@@ -206,7 +206,7 @@ impl Valley {
     fn new(spec: ValleySpec, seed: u64) -> Self {
         let r = spec.ahead_m.max(spec.back_m) + spec.half_m;
         let [x, z] = spec.at;
-        let seed = seed ^ 0x7A_11 ^ ((x as i64 as u64) << 20) ^ z as i64 as u64;
+        let seed = super::seed_at(seed, 0x7A_11, spec.at);
         Self { bbox: [x - r, z - r, x + r, z + r], spec, seed }
     }
 

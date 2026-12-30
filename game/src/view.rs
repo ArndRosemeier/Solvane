@@ -11,6 +11,7 @@ use crate::host::{hiding, Event, Hiding, Host, TICK_HZ};
 use crate::intent::PlayerId;
 use solvane_areas::SiteKind;
 use solvane_base::flat;
+use solvane_base::words::{capital, spaced, title};
 
 impl crate::host::Mob {
     /// The bestiary family shown in the HUD and used to select the mob's voice.
@@ -219,15 +220,6 @@ impl XpView {
             (self.xp / self.need).clamp(0.0, 1.0)
         }
     }
-
-    /// Debt as a share of the level, 0..1.
-    pub fn debt_share(&self) -> f32 {
-        if self.need <= 0.0 {
-            0.0
-        } else {
-            (self.debt / self.need).clamp(0.0, 1.0)
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -252,8 +244,10 @@ pub struct BuffView {
     pub status: String,
     /// What the player reads: the ability's name, else the status's.
     pub name: String,
-    /// The ability that puts it on (for its icon), if one of the player's.
-    pub ability: Option<String>,
+    /// `(class, ability)` of the class ability that puts it on: its icon.
+    pub ability: Option<(String, String)>,
+    /// Who put it on, when it was somebody else.
+    pub from: Option<String>,
     pub left: Option<f32>,
     pub total: f32,
     /// From a friend or oneself, not a foe.
@@ -328,25 +322,13 @@ pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<Target
         .filter(|(def, ..)| !def.tags.iter().any(|t| t == PASSIVE_TAG))
         .filter(|(.., src)| f.unit(*src).side() != u.side())
         .map(|(def, left, stacks, src)| {
-            let caster = f.unit(src).sheet();
-            let ability = caster
-                .abilities
-                .iter()
-                .find(|a| a.effects.statuses.iter().any(|s| s.id == def.id));
-            let class = ability.and_then(|a| {
-                rules
-                    .classes
-                    .values()
-                    .find(|c| c.abilities.iter().any(|b| b.id == a.id))
-            });
+            let (name, ability) = given_by(host, src, &def.id);
             TargetStatus {
                 status: def.id.clone(),
-                ability: class
-                    .zip(ability)
-                    .map(|(c, a)| (c.id.clone(), a.id.clone())),
+                ability,
                 status_icon: cfg.icon_for(&def.tags).to_string(),
-                name: ability.map_or_else(|| status_name(&def.id), |a| a.name.clone()),
-                caster: caster.name.clone(),
+                name,
+                caster: f.unit(src).sheet().name.clone(),
                 mine: src == viewer || Some(src) == pet,
                 dot: matches!(def.periodic, Some(Periodic::Damage { .. })),
                 stacks,
@@ -361,13 +343,29 @@ pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<Target
     out
 }
 
-/// "ash_choke" -> "Ash choke".
-fn status_name(id: &str) -> String {
-    let s = id.replace('_', " ");
-    let mut c = s.chars();
-    c.next()
-        .map(|f| f.to_uppercase().chain(c).collect())
-        .unwrap_or_default()
+/// What the player reads for status `id` from `src` (the ability that puts it on, else the
+/// status) and the `(class, ability)` whose icon it has.
+fn given_by(host: &Host, src: UnitId, id: &str) -> (String, Option<(String, String)>) {
+    let f = host.fight();
+    let Some(a) = f.unit(src).sheet().abilities.iter().find(|a| puts_on(&a.effects, id)) else {
+        return (capital(&spaced(id)), None);
+    };
+    // Several classes share an ability's id: the giver's own class first.
+    let rules = host.rules();
+    let own = host.player_of(src).and_then(|w| host.player(w)).map(|p| p.kit.class.as_str());
+    let class = own.into_iter().chain(rules.classes.keys().map(String::as_str))
+        .find(|c| rules.class_spells(c).any(|b| b.id == a.id));
+    (a.name.clone(), class.map(|c| (c.to_string(), a.id.clone())))
+}
+
+/// `fx` puts status `id` on somebody: at once, by the pulses of a song or when something sets it off.
+fn puts_on(fx: &solvane_rules::data::Effects, id: &str) -> bool {
+    use solvane_rules::data::Periodic;
+    fx.statuses.iter().any(|s| {
+        s.id == id
+            || matches!(&s.periodic, Some(Periodic::Pulse { effects, .. }) if puts_on(effects, id))
+            || s.procs.iter().flat_map(|p| &p.effects).any(|e| puts_on(e, id))
+    })
 }
 
 /// Another player of the group, for the party frames.
@@ -455,14 +453,12 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         .statuses(now)
         .filter(|(def, ..)| !def.tags.iter().any(|t| t == PASSIVE_TAG))
         .map(|(def, left, _, src)| {
-            let ability = sheet
-                .abilities
-                .iter()
-                .find(|a| a.effects.statuses.iter().any(|s| s.id == def.id));
+            let (name, ability) = given_by(host, src, &def.id);
             BuffView {
                 status: def.id.clone(),
-                name: ability.map_or_else(|| status_name(&def.id), |a| a.name.clone()),
-                ability: ability.map(|a| a.id.clone()),
+                name,
+                ability,
+                from: (src != p.unit).then(|| f.unit(src).sheet().name.clone()),
                 left: left.is_finite().then_some(left.max(0.0)),
                 total: def.duration,
                 good: f.unit(src).side() == me.side(),
@@ -1354,16 +1350,7 @@ pub fn ability_or_status_name(host: &Host, id: &str) -> String {
             return a.name.clone();
         }
     }
-    let words: Vec<String> = id
-        .split('_')
-        .map(|w| {
-            let mut c = w.chars();
-            c.next().map_or(String::new(), |f| {
-                f.to_uppercase().collect::<String>() + c.as_str()
-            })
-        })
-        .collect();
-    words.join(" ")
+    title(id)
 }
 
 /// A travel node's name (its id if the map has none).

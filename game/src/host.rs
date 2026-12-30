@@ -1497,6 +1497,12 @@ impl Host {
             .expect("the default kit is in the rules")
     }
 
+    /// The lowest number no player has.
+    fn free_id(&self) -> PlayerId {
+        let taken = |i: &u8| self.players.contains_key(&PlayerId(*i));
+        PlayerId((0..=u8::MAX).find(|i| !taken(i)).unwrap_or(u8::MAX))
+    }
+
     /// A new player of `kit` at `feet`, facing `yaw_deg`.
     pub fn join_as(
         &mut self,
@@ -1505,11 +1511,7 @@ impl Host {
         feet: [f32; 3],
         yaw_deg: f32,
     ) -> Result<PlayerId, String> {
-        let who = PlayerId(
-            (0..=u8::MAX)
-                .find(|i| !self.players.contains_key(&PlayerId(*i)))
-                .unwrap_or(u8::MAX),
-        );
+        let who = self.free_id();
         let inventory = starting_inventory(
             self.rules,
             &kit.class,
@@ -2533,7 +2535,7 @@ impl Host {
         let forced = p.forced.is_some();
         if let Some(to) = p.forced {
             let xz = |[x, _, z]: [f32; 3]| [x, z];
-            if solvane_areas::world::seg_dist(xz(to), xz(p.feet), xz(m.feet)).0 <= FORCED_ARRIVAL_M {
+            if flat::to_line(xz(to), xz(p.feet), xz(m.feet)).0 <= FORCED_ARRIVAL_M {
                 p.forced = None;
             }
         }

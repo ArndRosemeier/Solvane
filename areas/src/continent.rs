@@ -415,15 +415,11 @@ fn past_end(p: P2, a: P2, b: P2) -> f32 {
     (-at).max(at - long).max(0.0)
 }
 
-/// Distance from p to segment ab and the parameter along it.
+/// [`flat::to_line`] with a square root for its length: the land asks it at every
+/// point, and its last bit is part of how the land comes out.
 fn seg(p: P2, a: P2, b: P2) -> (f32, f32) {
     let (vx, vz) = (b[0] - a[0], b[1] - a[1]);
-    let l2 = vx * vx + vz * vz;
-    let t = if l2 > 0.0 {
-        (((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / l2).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let t = flat::along_line(p, a, b);
     let (dx, dz) = (p[0] - a[0] - vx * t, p[1] - a[1] - vz * t);
     ((dx * dx + dz * dz).sqrt(), t)
 }
@@ -457,6 +453,16 @@ fn bbox(pts: &[P2], margin: f32) -> [f32; 4] {
         ];
     }
     [b[0] - margin, b[1] - margin, b[2] + margin, b[3] + margin]
+}
+
+/// How far (x, z) lies from the line of something laid along one (a reef, a lagoon).
+fn off_line(line: &[P2], x: f32, z: f32) -> f32 {
+    line.windows(2).map(|w| seg([x, z], w[0], w[1]).0).fold(f32::MAX, f32::min)
+}
+
+/// The seed of one thing of the sea floor, by its kind and where it lies.
+fn seed_at(seed: u64, kind: u64, [x, z]: P2) -> u64 {
+    seed ^ kind ^ ((x as i64 as u64) << 20) ^ z as i64 as u64
 }
 
 fn in_box(b: &[f32; 4], x: f32, z: f32) -> bool {

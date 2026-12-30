@@ -228,19 +228,6 @@ impl std::fmt::Display for ClipError {
 
 impl std::error::Error for ClipError {}
 
-/// The key a weapon style has in the book.
-pub fn style_key(style: WeaponStyle) -> &'static str {
-    match style {
-        WeaponStyle::OneHand => "one_hand",
-        WeaponStyle::OneHandShield => "one_hand_shield",
-        WeaponStyle::TwoHand => "two_hand",
-        WeaponStyle::DualWield => "dual_wield",
-        WeaponStyle::Ranged => "ranged",
-        WeaponStyle::Staff => "staff",
-        WeaponStyle::Unarmed => "unarmed",
-    }
-}
-
 fn effects_present(a: &Ability) -> Vec<&'static str> {
     let e = &a.effects;
     let mut v = Vec::new();
@@ -351,7 +338,7 @@ impl ClipBook {
     pub fn way(&self, own: WeaponStyle, kind: Option<&str>) -> Vec<String> {
         kind.and_then(|k| self.in_hand.get(k))
             .cloned()
-            .unwrap_or_else(|| vec![style_key(own).to_string()])
+            .unwrap_or_else(|| vec![own.key().to_string()])
     }
 
     /// [`ClipBook::slot`] for the styles of a [`ClipBook::way`].
@@ -401,7 +388,7 @@ impl ClipBook {
     /// The clips of a slot for a weapon style: the style's own, else the shared ones.
     pub fn slot(&self, style: WeaponStyle, slot: &str) -> Option<&Clips> {
         self.styles
-            .get(style_key(style))
+            .get(style.key())
             .and_then(|s| s.get(slot))
             .or_else(|| self.shared.get(slot))
     }
@@ -490,7 +477,7 @@ mod tests {
             let close = class.weapon.close.as_ref().map(|c| c.style);
             for slot in &book.required {
                 if book.slot(style, slot).is_none() {
-                    missing.push(format!("{} ({}): slot {slot}", class.id, style_key(style)));
+                    missing.push(format!("{} ({}): slot {slot}", class.id, style.key()));
                 }
             }
             // A bow class's blades swing with their own style's clips.
@@ -505,7 +492,7 @@ mod tests {
                     Some(s) if book.slot(style, s).is_none() => missing.push(format!(
                         "{} ({}): ability {} plays {s}, which has no clip",
                         class.id,
-                        style_key(style),
+                        style.key(),
                         a.id
                     )),
                     _ => {}

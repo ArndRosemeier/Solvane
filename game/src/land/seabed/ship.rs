@@ -7,7 +7,7 @@
 mod hull;
 
 use super::coral::{self, ANTLER, BOULDER, BRAIN, FAN, SPONGES, STAGHORN, TABLE};
-use super::floor::{lattice, CRAWLERS, HEAD, MEADOW, WHIPS};
+use super::floor::{stand_on, strew, CRAWLERS, HEAD, MEADOW, WHIPS};
 use super::*;
 use crate::dungeon::delves::treasure::{Cache, CacheLook, Fixed};
 use crate::land::strand::finds::{blade, weed_cloth};
@@ -395,21 +395,13 @@ fn grow(c: &Continent, min: Vec2, max: Vec2, put: Put) {
     }
     let inside = |p: Vec3| p.x >= min.x && p.x < max.x && p.z >= min.y && p.z < max.y;
     type Kind = fn(&Continent, Vec2, &mut Rng) -> Option<(&'static str, Place)>;
-    for (side, salt, kind) in [(BIG, 1u64, big as Kind), (SMALL, 2, small), (BLADES, 3, blades)] {
-        let (a, b) = lattice(min, max, side);
-        for i in a.x - 1..=b.x {
-            for j in a.y - 1..=b.y {
-                let mut rng = Rng::new(hash3(c.map.seed ^ SALT ^ (salt << 40), i, j));
-                let p = Vec2::new(i as f32 + rng.range([0.05, 0.95]), j as f32 + rng.range([0.05, 0.95])) * side;
-                if !inside(Vec3::new(p.x, 0., p.y)) {
-                    continue;
-                }
-                if let Some((kind, place)) = kind(c, p, &mut rng) {
-                    let tint = colour(kind, &mut rng);
-                    put(kind, rng.next_u64(), place.with_tint(tint));
-                }
+    for (side, salt, kind) in [(BIG, 1, big as Kind), (SMALL, 2, small), (BLADES, 3, blades)] {
+        strew([min, max], (side, salt), [0.05, 0.95], c.map.seed ^ SALT, |p, rng| {
+            if let Some((kind, place)) = kind(c, p, rng) {
+                let tint = colour(kind, rng);
+                put(kind, rng.next_u64(), place.with_tint(tint));
             }
-        }
+        });
     }
     for (n, v) in ships(c) {
         wreck(c, n, v, &inside, put);
@@ -417,11 +409,7 @@ fn grow(c: &Continent, min: Vec2, max: Vec2, put: Put) {
 }
 
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
-    grow(c, tile.min(), tile.max(), &mut |kind, key, at| {
-        if let Some(model) = land.models.by_kind(kind, key) {
-            land.stand(tile, model, at);
-        }
-    });
+    grow(c, tile.min(), tile.max(), &mut stand_on(land, tile));
 }
 
 /// The silver fish that pour through the hull near a corner of the shoals'

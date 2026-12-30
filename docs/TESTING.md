@@ -130,7 +130,7 @@ At level 1 talk to Rissa Brass by the market scales. Compare the first two quest
 
 Run `cargo test --locked -p solvane_game --lib -- quest_ui::signs world_map::destination --include-ignored` for the headless world, motion and map checks. Set `SOLVANE_SIGN_STUDIO` to an output file to export the prepared meshes and 240 frames of transforms used in the [studio previews](../calibration/townsfolk/concept/quest-marks.md).
 
-On a GPU, walk toward Rissa, pause, then accept the badge. Watch for one greeting, a spin into sparks when the book closes and a gold ! again if she has more work. Compare Boro’s blue ? and Rissa’s gold ? after the conversation on the dial, atlas and over their heads. Check the lettering stays clear at street distance and close up, including a seated keeper. Walk behind a wall, hide the HUD, try both Interface settings and revisit the market at night. Check `hitch.log` for quest signs during arrival.
+On a GPU, walk toward Rissa, pause, then accept the badge. Watch for one greeting, a spin into sparks when the book closes and a ! again if she has more work, in the colour of its level. Compare Boro’s blue ? and Rissa’s gold ? after the conversation on the dial, atlas and over their heads. Check the lettering stays clear at street distance and close up, including a seated keeper. Walk behind a wall, hide the HUD, try both Interface settings and revisit the market at night. Check `hitch.log` for quest signs during arrival.
 
 ## Following a quest in 0.761
 

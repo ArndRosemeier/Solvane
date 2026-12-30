@@ -34,7 +34,7 @@ use super::Continent;
 use crate::noise::{hash3, noise2, smoothstep, unit};
 use crate::recipes::{DistrictSpec, LandformSample};
 use crate::spread;
-use crate::world::{inside, seg_dist, P2};
+use crate::world::{inside, P2};
 
 /// Raster cell, metres.
 const CELL_M: f32 = 4.0;
@@ -672,7 +672,7 @@ impl District {
                 for i in i0..i1 {
                     let k = j * r.nx + i;
                     let p = r.at(k);
-                    let d = seg_dist(p, e.p0, e.p1).0;
+                    let d = flat::to_line(p, e.p0, e.p1).0;
                     let reach = if within[k] { d - e.gap } else { d + e.gap };
                     if reach < best[k] {
                         best[k] = reach;
@@ -1215,7 +1215,7 @@ impl<'a> Blocked<'a> {
             return true;
         }
         for (a, b, half, ri, along) in &self.roads {
-            let (d, t) = seg_dist(p, *a, *b);
+            let (d, t) = flat::to_line(p, *a, *b);
             if self.tight {
                 if d < half + FLOOR_M {
                     return true;
@@ -1971,7 +1971,7 @@ mod tests {
         for w in &made {
             let (a, b) = (w.line[0], w.line[w.line.len() - 1]);
             for (k, p) in w.line.iter().enumerate() {
-                let off = crate::world::seg_dist(*p, a, b).0;
+                let off = flat::to_line(*p, a, b).0;
                 assert!(off < 0.05, "a made passage bends {off:.2} m off its line");
                 assert_eq!(w.wide_m[k], w.wide_m[0]);
                 assert_eq!(w.high_m[k], w.high_m[0]);
@@ -1987,7 +1987,7 @@ mod tests {
             assert!(wide > 1.8 * narrow, "a natural passage {narrow:.1} to {wide:.1} m wide");
             // A walker gets through the tightest squeeze.
             assert!(narrow >= 3.0 && w.high_m.iter().all(|h| *h >= 3.0));
-            let bend = w.line.iter().map(|p| crate::world::seg_dist(*p, a, b).0).fold(0.0, f32::max);
+            let bend = w.line.iter().map(|p| flat::to_line(*p, a, b).0).fold(0.0, f32::max);
             assert!(bend > 4.0, "a natural passage as straight as a made one");
             for (neck, room, r) in &w.rooms {
                 rooms += 1;

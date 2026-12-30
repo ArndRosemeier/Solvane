@@ -20,7 +20,7 @@
       "creature": "red_briar_highwayman",
       "count": [
         1,
-        2
+        1
       ],
       "role": "folk"
     },
@@ -39,6 +39,14 @@
         1
       ],
       "role": "shaman"
+    },
+    {
+      "creature": "red_briar_balladeer",
+      "count": [
+        0,
+        1
+      ],
+      "role": "folk"
     },
     {
       "creature": "red_briar_captain",
