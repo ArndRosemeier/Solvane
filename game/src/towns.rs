@@ -2058,33 +2058,7 @@ impl NearTowns {
             }
             Stage::Arriving(mut built, mut here) => {
                 let t = std::time::Instant::now();
-                let done = if let Some(h) = built.art.as_mut() {
-                    let mut all = h.spawn_some(world, &mut here, &mut self.materials, slice.solids)?;
-                    // (Nobody looks: a frame may be long.)
-                    while self.hurried && !all && t.elapsed().as_secs_f32() < 0.25 {
-                        all = h.spawn_some(world, &mut here, &mut self.materials, slice.solids)?;
-                    }
-                    if all {
-                        built.art = None;
-                    }
-                    world.spend_spare(t);
-                    false
-                } else if let Some(mut life) = built.life.take() {
-                    let mut all = life.enter(world)?;
-                    while self.hurried && !all && t.elapsed().as_secs_f32() < 0.25 {
-                        all = life.enter(world)?;
-                    }
-                    if all {
-                        here.voices.extend(life.voices());
-                        here.life = Some(life);
-                    } else {
-                        built.life = Some(life);
-                    }
-                    world.spend_spare(t);
-                    false
-                } else {
-                    built.town.spawn_some(world, &mut here.spawned, slice)?
-                };
+                let done = self.arrive_some(world, &mut built, &mut here, slice)?;
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 self.arrivals.frames += 1;
                 self.arrivals.worst_slice_ms = self.arrivals.worst_slice_ms.max(ms);
@@ -2132,6 +2106,45 @@ impl NearTowns {
             other => self.stage[k] = other,
         }
         Ok(None)
+    }
+
+    /// A slice of a town's arrival: its landmark, what lives there, then the
+    /// town itself; true once all of it is in.
+    fn arrive_some(
+        &mut self,
+        world: &mut World,
+        built: &mut Built,
+        here: &mut Here,
+        slice: HandOver,
+    ) -> EngineResult<bool> {
+        let t = std::time::Instant::now();
+        // (Nobody looks: a frame may be long.)
+        let hurried = self.hurried;
+        let more = || hurried && t.elapsed().as_secs_f32() < 0.25;
+        if let Some(art) = built.art.as_mut() {
+            let mut all = art.spawn_some(world, here, &mut self.materials, slice.solids)?;
+            while !all && more() {
+                all = art.spawn_some(world, here, &mut self.materials, slice.solids)?;
+            }
+            if all {
+                built.art = None;
+            }
+        } else if let Some(mut life) = built.life.take() {
+            let mut all = life.enter(world)?;
+            while !all && more() {
+                all = life.enter(world)?;
+            }
+            if all {
+                here.voices.extend(life.voices());
+                here.life = Some(life);
+            } else {
+                built.life = Some(life);
+            }
+        } else {
+            return built.town.spawn_some(world, &mut here.spawned, slice);
+        }
+        world.spend_spare(t);
+        Ok(false)
     }
 
     /// Takes towns out of the world that everyone of `near` is past

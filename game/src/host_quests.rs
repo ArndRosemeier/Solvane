@@ -1069,7 +1069,7 @@ mod tests {
         use crate::townsfolk::Giver;
         let h = host();
         let stands = |id: &str, feet: [f32; 3]| Giver {
-            id: id.into(), name: id.into(), entity: None, feet: feet.into(), yaw_deg: 0., town: "somewhere".into(),
+            id: id.into(), name: id.into(), entity: None, feet: feet.into(), seen: feet.into(), yaw_deg: 0., town: "somewhere".into(),
         };
         let all = [stands("darra_coil", [5., 0., 0.]), stands("th_accountant", [9., 74., 3.])];
         let near = |givers| Compass { host: &h, floor: None, givers, feet: [0.; 3], yaw: 0. };

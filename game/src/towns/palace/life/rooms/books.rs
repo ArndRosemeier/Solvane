@@ -10,6 +10,11 @@ use engine::glam::Mat3;
 const WIDE: f32 = 0.40;
 const HIGH: f32 = 0.54;
 const THICK: f32 = 0.06;
+/// Between the boards of a case there is room for one of this size.
+const SIZE: f32 = 0.76;
+/// How deep it goes into the shelf, and from one place there to the next (m).
+const DEEP: f32 = WIDE * SIZE;
+const PLACE_M: f32 = 0.36;
 const BOARD: f32 = 0.011;
 /// One flight in every beat (s), and how long it takes.
 const BEAT_S: f64 = 31.;
@@ -184,17 +189,17 @@ impl Books {
     pub fn prepare(house: &Palace, room: &str, many: usize) -> EngineResult<Self> {
         let deck = &house.decks[room];
         let mut slots = vec![];
-        // The tall stacks of `glass/household.rs`, their upper shelves.
+        // The cases along both sides (`glass/rooms.rs`, `bookcase`), their upper boards.
         for side in [-1., 1.] {
             for sign in [-1., 1.] {
-                for row in 3..7 {
+                for row in 4..8 {
                     for j in 1..15 {
                         slots.push(Slot {
                             spine: deck.center
                                 + vec(
-                                    side * (deck.half.x - 1.84),
-                                    0.2 + 0.655 * row as f32 + HIGH * 0.5,
-                                    sign * 6.96 + (j as f32 - 7.5) * 0.369,
+                                    side * (deck.half.x - 1.56),
+                                    0.192 + 0.49 * row as f32 + HIGH * SIZE * 0.5,
+                                    sign * 6.96 + (j as f32 - 7.5) * PLACE_M,
                                 ),
                             into: X * side,
                         });
@@ -290,7 +295,7 @@ impl Books {
     /// Shut and upright in the shelf, `out` in front of its place.
     fn shelved(slot: Slot, out: f32) -> Pose {
         let q = Quat::from_mat3(&Mat3::from_cols(slot.into.cross(-Y), slot.into, -Y));
-        Pose { p: slot.spine - slot.into * out, q, open: 90., seen: out > 0.02 - WIDE }
+        Pose { p: slot.spine - slot.into * out, q, open: 90., seen: out > 0.02 - DEEP }
     }
 
     /// On the wing at `p`, its head the way it flies.
@@ -318,7 +323,7 @@ impl Books {
         let (from, to) = (self.slots[self.home(k, n - 1)], self.slots[self.home(k, n)]);
         let errs = self.errs(k, n);
         // The wrong place is two along; there it goes in half way.
-        let wrong = Slot { spine: to.spine + Z * 0.369 * 3., ..to };
+        let wrong = Slot { spine: to.spine + Z * PLACE_M * 3., ..to };
         let aim = if errs { wrong } else { to };
         let fly = |t: f32| self.way(k, n, from, aim, ease((t / FLY_S).clamp(0., 1.)) * 0.35 + (t / FLY_S).clamp(0., 1.) * 0.65);
         let wing = |t: f32| {
@@ -332,10 +337,10 @@ impl Books {
         };
         let t = t - 1.;
         if t < 0. {
-            return Self::shelved(from, -WIDE);
+            return Self::shelved(from, -DEEP);
         }
         if t < OUT_S {
-            let mut pose = Self::shelved(from, 0.75 * ease(t / OUT_S) - WIDE * (1. - ease(t / OUT_S)));
+            let mut pose = Self::shelved(from, 0.75 * ease(t / OUT_S) - DEEP * (1. - ease(t / OUT_S)));
             blend(&mut pose, wing(0.), smoothstep(OUT_S * 0.62, OUT_S, t));
             return pose;
         }
@@ -347,7 +352,7 @@ impl Books {
             let mut pose = wing(FLY_S);
             pose.p = slot.spine - slot.into * 0.75;
             blend(&mut pose, Self::shelved(slot, 0.75), smoothstep(0., 0.7, t));
-            let slid = Self::shelved(slot, 0.75 - (0.75 + WIDE * deep) * smoothstep(0.7, 1.5, t));
+            let slid = Self::shelved(slot, 0.75 - (0.75 + DEEP * deep) * smoothstep(0.7, 1.5, t));
             if t > 0.7 { slid } else { pose }
         };
         let t = t - FLY_S;
@@ -358,7 +363,7 @@ impl Books {
             // In, a pause, a shudder of the wrong neighbours, out again.
             let mut pose = home(wrong, t, 0.35);
             pose.p += wrong.into * 0.02 * (t * 34.).sin() * smoothstep(1.7, 1.8, t) * (1. - smoothstep(2.1, 2.2, t));
-            pose.p -= wrong.into * (0.75 + WIDE * 0.35) * smoothstep(2.2, 2.7, t);
+            pose.p -= wrong.into * (0.75 + DEEP * 0.35) * smoothstep(2.2, 2.7, t);
             return pose;
         }
         let over = smoothstep(ERR_S - 1.6, ERR_S - 0.7, t);
@@ -454,14 +459,14 @@ impl Part for Books {
                 continue;
             }
             // The boards stand apart by the pages between them.
-            let apart = (THICK + BOARD) * pose.open.to_radians().sin().max(0.);
+            let apart = (THICK + BOARD) * SIZE * pose.open.to_radians().sin().max(0.);
             for (i, side) in [1., -1.].into_iter().enumerate() {
                 let q = pose.q * Quat::from_rotation_z((side * pose.open).to_radians());
                 let hinge = self.origin + pose.p + pose.q * (X * side * apart);
-                self.cast.put(world, 3 * k + i, at(hinge).with_rotation(q))?;
+                self.cast.put(world, 3 * k + i, at(hinge).with_rotation(q).with_scale(SIZE))?;
             }
             let back = at(self.origin + pose.p).with_rotation(pose.q);
-            self.cast.put(world, 3 * k + 2, back.with_stretch(vec(0.012 + apart, 1., 1.)))?;
+            self.cast.put(world, 3 * k + 2, back.with_stretch(vec(0.012 + apart, SIZE, SIZE)))?;
         }
         Ok(())
     }

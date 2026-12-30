@@ -18,8 +18,8 @@ impl Candle {
     /// Sets the model `name` at `foot`, lit.
     pub fn new(cast: &mut Cast, name: &str, foot: Vec3, scale: f32) -> EngineResult<Self> {
         let at = |p: Vec3| Place::new(p.x, p.y, p.z).with_scale(scale);
-        cast.add(prop(name)?.prepare(), at(foot));
-        let wicks: &[Vec3] = if name == "palace_candelabrum" { &BRANCHES } else { &STICK };
+        cast.add(prop(name)?, at(foot));
+        let wicks: &[Vec3] = if name == "candelabrum" { &BRANCHES } else { &STICK };
         for wick in wicks {
             cast.add(flame()?, at(foot + *wick * scale));
         }

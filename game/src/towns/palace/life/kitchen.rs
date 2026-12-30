@@ -138,12 +138,12 @@ impl Kitchen {
     pub fn prepare(house: &Palace) -> EngineResult<Self> {
         let at = house.origin + house.decks["kitchen"].center;
         let mut cast = Cast::default();
-        let mut still = |mesh: PreparedMesh, p: Place| {
-            cast.add(mesh, Place { position: at + p.position, ..p });
+        let mut still = |thing: Thing, p: Place| {
+            cast.add(thing, Place { position: at + p.position, ..p });
         };
         furniture(&mut still)?;
         let things = Things::prepare(&mut cast, at)?;
-        let candle = Candle::new(&mut cast, "palace_candelabrum", at + Vec3::new(5.62, 0.92, 2.42), 1.1)?;
+        let candle = Candle::new(&mut cast, "candelabrum", at + Vec3::new(5.62, 0.92, 2.42), 1.1)?;
         let solid = |c: Vec3, size: Vec3| engine::solids::Solid::cuboid(at + c + Y * size.y * 0.5, size * 0.5, 0.);
         let mut boxes = vec![solid(TABLE, TABLE_SIZE), solid(BASKET, Vec3::new(0.75, 0.6, 0.7))];
         boxes.extend(RANGES.map(|p| solid(p, Vec3::new(2.03, 1.2, 0.74) * RANGE)));
@@ -279,33 +279,33 @@ impl Kitchen {
 }
 
 /// What stands there and does nothing.
-fn furniture(still: &mut impl FnMut(PreparedMesh, Place)) -> EngineResult<()> {
-    still(make::table(TABLE_SIZE)?, place(TABLE));
-    let range = prop("palace_range")?.prepare();
+fn furniture(still: &mut impl FnMut(Thing, Place)) -> EngineResult<()> {
+    still(make::table(TABLE_SIZE)?.into(), place(TABLE));
+    let range = prop("range")?;
     for p in RANGES {
         still(range.clone(), place(p).with_yaw_deg(180.).with_scale(RANGE));
     }
-    still(make::rack(5.9, RACK_HIGH)?, place(Vec3::new(5.92, 0., RACK_Z)));
-    still(make::pot(STEW_SIZE.0, STEW_SIZE.1)?, place(STEW));
-    still(make::soup(STEW_SIZE.0 - 0.02)?, place(STEW + Y * 0.41));
-    still(make::pot(LIDDED_SIZE.0, LIDDED_SIZE.1)?, place(LIDDED));
-    let board = prop("palace_board")?.prepare();
+    still(make::rack(5.9, RACK_HIGH)?.into(), place(Vec3::new(5.92, 0., RACK_Z)));
+    still(make::pot(STEW_SIZE.0, STEW_SIZE.1)?.into(), place(STEW));
+    still(make::soup(STEW_SIZE.0 - 0.02)?.into(), place(STEW + Y * 0.41));
+    still(make::pot(LIDDED_SIZE.0, LIDDED_SIZE.1)?.into(), place(LIDDED));
+    let board = prop("board")?;
     still(board.clone(), place(BOARD).with_scale(2.2).with_yaw_deg(180.));
     still(board, place(LOAF).with_scale(1.6).with_yaw_deg(180.).with_stretch(Vec3::new(1., 1.36, 1.)));
-    still(make::matt(make::spill(Vec2::new(0.62, 0.52), 5)?, 0.95), place(DOUGH - Y * 0.0015));
-    still(prop("palace_basket")?.prepare(), place(BASKET).with_scale(1.45).with_yaw_deg(35.));
-    let jug = prop("palace_jug")?.prepare();
+    still(make::matt(make::spill(Vec2::new(0.62, 0.52), 5)?, 0.95).into(), place(DOUGH - Y * 0.0015));
+    still(prop("basket")?, place(BASKET).with_scale(1.45).with_yaw_deg(35.));
+    let jug = prop("jug")?;
     still(jug.clone(), place(Vec3::new(8.1, HOB, 6.75)).with_scale(1.5).with_yaw_deg(60.));
     still(jug, place(Vec3::new(5.45, 0.92, 1.58)).with_scale(1.1).with_yaw_deg(-120.));
-    let canister = prop("palace_canister")?.prepare();
+    let canister = prop("canister")?;
     for (x, z, s) in [(7.02, 1.52, 1.25), (7.22, 1.6, 1.05)] {
         still(canister.clone(), place(Vec3::new(x, 0.92, z)).with_scale(s).with_yaw_deg(x * 90.));
     }
-    still(prop("palace_onions")?.prepare(), place(Vec3::new(3.72, 0.92, 1.62)).with_scale(1.1));
-    still(prop("palace_bread")?.prepare(), place(Vec3::new(8.3, 0.92, 1.62)).with_yaw_deg(18.));
+    still(prop("onions")?, place(Vec3::new(3.72, 0.92, 1.62)).with_scale(1.1));
+    still(prop("bread")?, place(Vec3::new(8.3, 0.92, 1.62)).with_yaw_deg(18.));
     // More carrots wait in the basket.
     for (i, (x, z, lean)) in [(-0.16, 0.05, -14f32), (0.0, 0.2, 9.), (-0.05, -0.17, 17.)].into_iter().enumerate() {
-        let whole = make::carrot(0.07, 0.03, 0.5, true)?;
+        let whole = make::carrot(0.07, 0.03, 0.5, true)?.into();
         still(whole, place(BASKET + Vec3::new(x, 0.45, z)).with_roll_deg(-90. + lean).with_yaw_deg(40. * i as f32));
     }
     Ok(())
@@ -313,12 +313,12 @@ fn furniture(still: &mut impl FnMut(PreparedMesh, Place)) -> EngineResult<()> {
 
 impl Things {
     fn prepare(cast: &mut Cast, at: Vec3) -> EngineResult<Self> {
-        let mut add = |mesh: PreparedMesh| cast.add(mesh, place(at));
+        let mut add = |thing: Thing| cast.add(thing, place(at));
         let (blade, grip) = make::knife()?;
-        let pans = ["palace_frying_pan", "palace_saucepan", "palace_sauteuse"].map(prop);
+        let pans = ["frying_pan", "saucepan", "sauteuse"].map(prop);
         let [frying, sauce, saute] = pans;
-        let pans = [frying?.prepare(), sauce?.prepare(), saute?.prepare()];
-        let herbs = [prop("palace_herbs_sage")?.prepare(), prop("palace_herbs_lavender")?.prepare()];
+        let pans = [frying?, sauce?, saute?];
+        let herbs = [prop("herbs_sage")?, prop("herbs_lavender")?];
         let row = [&pans[1], &pans[0], &herbs[0], &pans[2], &pans[1], &herbs[1], &pans[2], &pans[0], &pans[1]];
         let hung = row
             .into_iter()
@@ -329,18 +329,18 @@ impl Things {
             })
             .collect();
         Ok(Self {
-            spoon: add(prop("palace_spoon")?.prepare()),
-            lid: add(make::lid(LIDDED_SIZE.0)?),
-            knife: [add(blade), add(grip)],
+            spoon: add(prop("spoon")?),
+            lid: add(make::lid(LIDDED_SIZE.0)?.into()),
+            knife: [add(blade.into()), add(grip.into())],
             slices: (0..SLICES)
-                .map(|k| Ok(add(make::carrot(thick(k + 1), thick(k), SLICE - 0.002, k + 1 == SLICES)?)))
+                .map(|k| Ok(add(make::carrot(thick(k + 1), thick(k), SLICE - 0.002, k + 1 == SLICES)?.into())))
                 .collect::<EngineResult<_>>()?,
-            pin: add(make::pin(1.15, 0.06)?),
-            dough: add(make::dough(3, false)?),
-            loaf: add(make::dough(8, true)?),
+            pin: add(make::pin(1.15, 0.06)?.into()),
+            dough: add(make::dough(3, false)?.into()),
+            loaf: add(make::dough(8, true)?.into()),
             pan: add(pans[0].clone()),
-            pancake: add(make::pancake(0.29)?),
-            salt: add(prop("palace_canister")?.prepare()),
+            pancake: add(make::pancake(0.29)?.into()),
+            salt: add(prop("canister")?),
             hung,
         })
     }

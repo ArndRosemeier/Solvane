@@ -11,7 +11,7 @@ use canopy::carving::{self, bend, shard, tapered};
 use engine::solids::Solid;
 use std::f32::consts::TAU;
 mod household;
-mod props;
+pub(super) mod props;
 mod rooms;
 mod silhouette;
 use silhouette::glaze;
@@ -818,6 +818,44 @@ impl Cut {
     }
 }
 
+#[cfg(test)]
+impl Build {
+    /// All of it at once, where a search for faults can read it.
+    pub(super) fn show(self, world: &mut World) -> EngineResult<()> {
+        for (kind, meshes) in [("cut", self.opaque), ("pane", self.glass)] {
+            for (mesh, place) in meshes {
+                let id = world.place_prepared(mesh, place)?;
+                world.set_name(id, kind);
+            }
+        }
+        for (mesh, place, seen) in self.arch {
+            let id = world.place_prepared(mesh, place)?;
+            world.set_name(id, "arch");
+            world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+            world.set_unseen(id, !seen)?;
+        }
+        for set in self.props {
+            set.show(world)?;
+        }
+        for (place, half) in self.boxes {
+            world.add_collider_box(place, half)?;
+        }
+        Ok(())
+    }
+}
+
+/// Whether a place in the world lies in the glass of the house's floors: they
+/// are the ground of what stands on them.
+#[cfg(test)]
+pub(super) fn in_a_floor(house: &Palace) -> impl Fn(Vec3) -> bool + Sync + '_ {
+    move |p| {
+        let p = p - house.origin;
+        let on = |y: f32| (y - 0.3..y).contains(&p.y);
+        let deck = |d: &Deck| on(d.center.y) && d.supports(p.with_y(d.center.y));
+        house.decks.values().any(deck) || house.walks.iter().any(|w| w.floor(p).is_some_and(on))
+    }
+}
+
 /// The palace by itself: nothing on its floors hangs, no two faces fight over
 /// one place, nothing is inside out and nothing solid is walked through.
 #[cfg(test)]
@@ -829,30 +867,8 @@ fn no_face_of_the_palace_flickers_and_nothing_hangs() -> EngineResult<()> {
     let house = Palace::survey(&land).expect("Veridia has the palace");
     let build = Build::prepare(&house)?;
     let mut world = World::new();
-    for (kind, meshes) in [("cut", build.opaque), ("pane", build.glass)] {
-        for (mesh, place) in meshes {
-            let id = world.place_prepared(mesh, place)?;
-            world.set_name(id, kind);
-        }
-    }
-    if let Some((mesh, place)) = build.arch {
-        let id = world.place_prepared(mesh, place)?;
-        world.set_name(id, "arch");
-        world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
-    }
-    for set in build.props {
-        set.show(&mut world)?;
-    }
-    for (place, half) in build.boxes {
-        world.add_collider_box(place, half)?;
-    }
-    // Its floors are the ground of what stands on them.
-    let floor = |p: Vec3| {
-        let p = p - house.origin;
-        let on = |y: f32| (y - 0.3..y).contains(&p.y);
-        let deck = |d: &Deck| on(d.center.y) && d.supports(p.with_y(d.center.y));
-        house.decks.values().any(deck) || house.walks.iter().any(|w| w.floor(p).is_some_and(on))
-    };
+    build.show(&mut world)?;
+    let floor = in_a_floor(&house);
     let scan = engine::world::WorldScan {
         max_triangles: 60_000_000,
         ..Default::default()

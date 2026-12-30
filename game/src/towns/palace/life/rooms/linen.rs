@@ -213,6 +213,8 @@ impl Ways {
             let front = self.shelf - X * 0.95 + rise;
             p = p.lerp(front, across) + Y * 0.5 * lift * (1. - across);
             p = p.lerp(self.shelf + rise, into);
+            // Behind the cornice it is put away for good.
+            p.y -= 0.4 * smoothstep(HOME_S - 0.35, HOME_S, t);
         }
         Some((p, at_stage, flat))
     }
@@ -227,8 +229,8 @@ pub(super) struct Linen {
     heard: (i64, usize),
 }
 
-/// The folding table: a thick top with a moulded edge, turned feet under it.
-fn table() -> EngineResult<Mesh> {
+/// The top of the folding table: thick, with a moulded edge.
+fn table_top() -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let (wood, dark) = (rgb(126, 82, 50), rgb(92, 58, 38));
     m.add_box(Y * (TOP - 0.022), vec(3.5, 0.044, 1.84), wood)?;
@@ -240,10 +242,6 @@ fn table() -> EngineResult<Mesh> {
         m.add_box(vec(0., TOP + 0.001, z), vec(3.44, 0.008, 0.293), wood.lerp(rgb(158, 110, 70), tint))?;
     }
     m.set_surface_material(SurfaceMaterial { roughness: 0.55, ..Default::default() });
-    let foot = prop("palace_table_foot")?;
-    for x in [-1.15, 1.15] {
-        m.append_translated(&foot, vec(x, 0., 0.))?;
-    }
     Ok(m)
 }
 
@@ -251,11 +249,15 @@ impl Linen {
     pub fn prepare(house: &Palace) -> EngineResult<Self> {
         let room = &house.decks["linen"];
         let c = house.origin + room.center;
-        let foot = c + vec(7.2, 0., 6.6);
+        let foot = c + vec(10.6, 0., 8.6);
         let basket = foot + vec(-2.5, 0., 0.35);
         let mut cast = Cast::default();
-        cast.add(table()?.prepare(), at(foot));
-        cast.add(prop("palace_basket")?.prepare(), at(basket).with_yaw_deg(12.).with_scale(1.25));
+        cast.add(table_top()?.prepare(), at(foot));
+        let leg = prop("table_foot")?;
+        for x in [-1.15, 1.15] {
+            cast.add(leg.clone(), at(foot + X * x));
+        }
+        cast.add(prop("basket")?, at(basket).with_yaw_deg(12.).with_scale(1.25));
         let sheet = sheet();
         let mut sheets = Puppets::default();
         for _ in 0..PILE {
@@ -266,8 +268,8 @@ impl Linen {
             table: foot + vec(-0.62, TOP + 0.006, 0.),
             // The folded sheet lies to one side of its own middle.
             pile: foot + vec(1.95, TOP + 0.006, 0.375),
-            // The free place over the third board of the shelf beside it.
-            shelf: c + vec(room.half.x - 0.62, 0.2 + 0.655 * 2., 7.0),
+            // The top of the case beside it, over the cornice.
+            shelf: c + vec(room.half.x - 1.32, 5.1 + 0.25, 7.8),
         };
         let solids = vec![Solid::cuboid(foot + Y * TOP * 0.5, vec(1.75, TOP * 0.5, 0.92), 0.), Solid::post(basket, 0.36, 0.5)];
         Ok(Self { cast, sheets, ways, solids, solid: None, heard: (i64::MIN, 0) })

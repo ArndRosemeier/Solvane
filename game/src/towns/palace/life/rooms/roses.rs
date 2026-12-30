@@ -7,7 +7,7 @@ use std::sync::Arc;
 use supple::{along, lean, Hang, Puppets, Skin, Supple};
 
 /// Pots of them, from the middle of the room, and how they stand turned.
-const BEDS: [(f32, f32, f32); 5] = [(13.2, -4.6, 0.), (13.2, 4.6, 180.), (3.2, -13.2, 90.), (-5.4, 13.4, 270.), (-13.6, 0.8, 30.)];
+const BEDS: [(f32, f32, f32); 5] = [(13.2, -4.6, 0.), (13.2, 4.6, 180.), (8.3, -13., 90.), (-8.3, 13., 270.), (-13.6, 0.8, 30.)];
 const EACH: usize = 5;
 /// It notices somebody this near, and snaps at who is this near (m).
 const SEES_M: f32 = 4.2;
@@ -260,13 +260,13 @@ impl Roses {
     pub fn prepare(house: &Palace) -> EngineResult<Self> {
         let middle = house.origin + house.decks["roses"].center;
         let (stem, blooms) = (stem(), [bloom(1), bloom(2)]);
-        let pot = prop("palace_planter")?;
+        let pot = prop("planter")?;
         let (mut cast, mut stems, mut heads) = (Cast::default(), Puppets::default(), Puppets::default());
         let (mut roses, mut posts) = (vec![], vec![]);
         let mut rng = Rng::new(0xb1e);
         for (x, z, turn) in BEDS {
             let foot = middle + vec(x, 0., z);
-            cast.add(pot.clone().prepare(), at(foot).with_yaw_deg(turn));
+            cast.add(pot.clone(), at(foot).with_yaw_deg(turn));
             posts.push(Solid::post(foot, 0.7, 0.9));
             for i in 0..EACH {
                 let out = Quat::from_rotation_y(TAU * (i as f32 + rng.range(-0.2, 0.2)) / EACH as f32) * X;

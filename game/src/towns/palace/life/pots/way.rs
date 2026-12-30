@@ -49,37 +49,44 @@ struct Haunt {
 }
 
 impl Haunt {
-    /// The rank of still planters along the glass, and the sun before it.
+    /// Before the round of still planters, and in the gaps they leave.
     /// `half` 0 is the side of the doors, 1 the other: one pot each, so that
     /// none has to pass where another stands.
     fn garden(c: Vec3, half: usize) -> Self {
         let turn = |i: usize| TAU * (13 * half + i) as f32 / 26.;
         let ray = |i: usize, r: f32| c + vec(turn(i).sin() * r, 0., turn(i).cos() * r);
-        let nodes: Vec<_> = (0..13).map(|i| ray(i, 10.1)).collect();
-        let mut stands = vec![];
+        // Inside of the giants' fork, outside of the florist.
+        let nodes: Vec<_> = (0..13).map(|i| ray(i, if half == 1 && i > 6 { 8. } else { 8.6 })).collect();
+        // Where a pot gets through between two of them (`glass/rooms.rs`, `conservatory`).
+        let gaps: &[usize] = [&[3, 9][..], &[4, 6, 7, 10]][half];
+        let mut stands: Vec<_> = gaps.iter().map(|&node| Stand { at: ray(node, 12.4), node, kind: 0 }).collect();
         for node in 1..12 {
-            for (kind, r) in [(0, 12.2), (1, 9.6)] {
-                let at = ray(node, r);
-                let q = at - c;
-                // Off both doors and the frame of the gardener's scales.
-                let free = (q.z.abs() > 4. || q.x < 0.) && (q.x.abs() > 4. || q.z < 0.);
-                if free && q.distance(vec(-7., 0., 6.)) > 1.5 {
-                    stands.push(Stand { at, node, kind });
-                }
+            let at = ray(node, 7.6);
+            let q = at - c;
+            // Off both doors, the giants' fork, the gardener and the florist.
+            let free = (q.z.abs() > 4. || q.x < 0.) && (q.x.abs() > 4. || q.z < 0.);
+            let taken = [vec(-7., 0., 6.), vec(3., 0., 6.), vec(-6., 0., -4.)];
+            if free && taken.iter().all(|t| q.distance(*t) > 1.6) {
+                stands.push(Stand { at, node, kind: 1 });
             }
         }
         Self { nodes, round: false, stands, middle: c, wide: vec(11., 0., 11.) }
     }
 
-    /// Eight places between four doors, in the corners of the hall.
+    /// Eight places between four doors, in the corners of the hall. The way
+    /// from one to the next goes in front of the table in each corner.
     fn rotunda(c: Vec3) -> Self {
         let (mut nodes, mut stands) = (vec![], vec![]);
         for i in 0..8 {
             let q = Quat::from_rotation_y(TAU * (i / 2) as f32 / 4.);
-            let (near, far) = [(vec(6., 0., 12.4), vec(6.4, 0., 14.6)), (vec(12.4, 0., 6.), vec(14.6, 0., 6.4))][i % 2];
+            let (near, far) = [(vec(6., 0., 12.4), vec(7.6, 0., 14.4)), (vec(12.4, 0., 6.), vec(14.4, 0., 7.6))][i % 2];
+            if i % 2 == 1 {
+                nodes.push(c + q * vec(6.9, 0., 6.9));
+            }
+            let node = nodes.len();
             nodes.push(c + q * near);
             for (kind, p) in [far, near].into_iter().enumerate() {
-                stands.push(Stand { at: c + q * p, node: i, kind });
+                stands.push(Stand { at: c + q * p, node, kind });
             }
         }
         Self { nodes, round: true, stands, middle: c, wide: vec(13., 0., 13.) }

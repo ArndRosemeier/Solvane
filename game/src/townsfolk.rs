@@ -1861,9 +1861,9 @@ mod tests {
         spec.check_givers(&book).unwrap();
         let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let towns = game_towns();
-        // (Who comes with a world event has no town.)
+        // (Who comes with a world event or holds a realm's door has no town.)
         let names: BTreeSet<String> =
-            book.all_people().filter(|p| p.event().is_none()).map(|p| p.town.clone()).collect();
+            book.all_people().filter(|p| p.event().or(p.realm()).is_none()).map(|p| p.town.clone()).collect();
         for town in names {
             let place = map
                 .places
@@ -1877,7 +1877,7 @@ mod tests {
             assert!(spec.peoples.contains_key(&culture), "{town}: {culture}");
             let planned = towns.plan_of(&town).expect("the game plans the town");
             let sites = PostSites::new(&planned.plan);
-            let mut stood: Vec<(&str, [f64; 3])> = vec![];
+            let mut stood: Vec<(&str, &StandingPost)> = vec![];
             let posts = sites.people(&book, &town, &map).unwrap();
             for (p, at) in &posts {
                 let s = at.spot;
@@ -1895,11 +1895,20 @@ mod tests {
                         p.id
                     );
                 }
-                for (o, t) in &stood {
+                for (o, other) in &stood {
+                    // (In a palace of many floors one stands right over another.)
+                    let over = match (at.deck, other.deck) {
+                        (Some(RaisedPost::Platform { rise: a, .. }), Some(RaisedPost::Platform { rise: b, .. })) => (a - b).abs() > 3.,
+                        _ => false,
+                    };
+                    if over {
+                        continue;
+                    }
+                    let t = other.spot;
                     let d = flat::dist([s[0], s[1]], [t[0], t[1]]);
                     assert!(d >= 1.5, "{} stands {d:.1} m from {o} in {town}", p.id);
                 }
-                stood.push((p.id.as_str(), s));
+                stood.push((p.id.as_str(), at));
             }
         }
     }

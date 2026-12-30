@@ -203,7 +203,7 @@ impl Pantry {
         let heads = [cast.add(head(3)?, place(at + Y)), cast.add(head(14)?, place(at + Y))];
         // Sacks and a spill, so that it is seen to be the flour's.
         cast.add(make::matt(make::spill(Vec2::new(0.9, 0.42), 21)?, 0.95), place(at + Vec3::new(-0.35, 0.001, -DEEP * 0.5 - 0.3)));
-        let basket = prop("palace_basket")?.prepare();
+        let basket = prop("basket")?;
         cast.add(basket, place(at + Vec3::new(1.65, 0., 0.02)).with_yaw_deg(24.).with_scale(1.25));
         Ok(Self { cast, at, leaves, heads, body, talk: Talk::new(), shake: (0., 0.), peep: 0., last: None, solids: None })
     }
@@ -294,7 +294,7 @@ fn carcase() -> EngineResult<PreparedMesh> {
         turned(&mut m, Vec3::new(s * (w - 0.075), 0.1, -d - 0.012), &[(0., 0.), (0.07, 0.), (0.07, 0.1), (0.045, 0.16), (0.045, HIGH - 0.6), (0.07, HIGH - 0.52), (0.07, HIGH - 0.42), (0., HIGH - 0.42)], 14, walnut())?;
     }
     m.add_box(Vec3::new(0., 0.1, 0.), Vec3::new(WIDE + 0.08, 0.2, DEEP + 0.1), walnut())?;
-    m.add_box(Vec3::new(0., 0.215, 0.), Vec3::new(WIDE - 0.31, 0.05, DEEP - 0.02), rgb(156, 108, 72))?;
+    m.add_box(Vec3::new(0., 0.215, 0.), Vec3::new(WIDE - 0.31, 0.05, DEEP - 0.05), rgb(156, 108, 72))?;
     m.add_box(Vec3::new(0., HIGH * 0.5, d - 0.04), Vec3::new(WIDE - 0.29, HIGH - 0.12, 0.06), dark)?;
     m.add_box(Vec3::new(0., SILL + LEAF.y + 0.16, 0.), Vec3::new(WIDE - 0.02, 0.3, DEEP + 0.06), walnut())?;
     for (y, out, high) in [(HIGH + 0.0, 0.1, 0.08), (HIGH + 0.075, 0.2, 0.075), (HIGH + 0.14, 0.12, 0.06)] {

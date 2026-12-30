@@ -30,7 +30,7 @@ const STAY_S: f32 = 13.;
 const FADE_S: f32 = 5.;
 
 /// The table for two in the library, in the library's own metres.
-const NOOK: Vec3 = Vec3::new(6.9, 0., -6.4);
+const NOOK: Vec3 = Vec3::new(7.4, 0., 8.4);
 const TABLE_HIGH: f32 = 0.78;
 const PAGE_S: f64 = 16.;
 
@@ -136,7 +136,7 @@ impl Traces {
         let nook = house.origin + house.decks["library"].center + NOOK;
         let prints = footprints(&mut cast, flour)?;
         let (chair, leaf) = nook_for_two(&mut cast, nook)?;
-        let candle = Candle::new(&mut cast, "palace_candlestick", nook + Vec3::new(-0.1, TABLE_HIGH, 0.32), 1.)?;
+        let candle = Candle::new(&mut cast, "candlestick", nook + Vec3::new(-0.1, TABLE_HIGH, 0.32), 1.)?;
         let solid = |c: Vec3, size: Vec3| engine::solids::Solid::cuboid(c + Y * size.y * 0.5, size * 0.5, 0.);
         Ok(Self {
             boxes: vec![
@@ -232,9 +232,9 @@ fn footprints(cast: &mut Cast, flour: Vec3) -> EngineResult<Vec<Print>> {
     cast.add(make::matt(spill, 0.97), place(flour + SPILL));
     cast.add(make::matt(make::spill(Vec2::new(0.42, 0.3), 12)?, 0.97), place(flour + Vec3::new(1.6, 0.004, -2.2)));
     // What it was spilled from.
-    let jar = prop("palace_canister")?.prepare();
+    let jar = prop("canister")?;
     cast.add(jar.clone(), place(flour + Vec3::new(-2.75, 0.13, -2.45)).with_yaw_deg(-35.).with_roll_deg(-93.).with_scale(1.8));
-    let basket = prop("palace_basket")?.prepare();
+    let basket = prop("basket")?;
     cast.add(basket, place(flour + Vec3::new(-3.55, 0., -2.75)).with_yaw_deg(20.).with_scale(1.2));
     let whole: f32 = WALK.windows(2).map(|w| w[0].distance(w[1])).sum();
     // Bare floor shows where the flour is trodden through; past it, flour from her soles.
@@ -267,12 +267,12 @@ fn nook_for_two(cast: &mut Cast, nook: Vec3) -> EngineResult<(usize, usize)> {
     let edge = [(0., -0.045), (0.43, -0.045), (0.46, -0.03), (0.5, -0.026), (0.51, -0.012), (0.5, 0.), (0., 0.)];
     turned(&mut top, Vec3::ZERO, &edge, 40, rgb(150, 98, 62))?;
     cast.add(wood(top)?, place(nook + Y * TABLE_HIGH));
-    let foot = prop("palace_table_foot")?.prepare();
+    let foot = prop("table_foot")?;
     cast.add(foot, place(nook));
-    let chair = prop("palace_armchair")?.prepare();
+    let chair = prop("armchair")?;
     cast.add(chair.clone(), place(nook - X * 1.02).with_yaw_deg(90.));
     let hers = cast.add(chair, place(nook + X * 1.02).with_yaw_deg(-90.));
-    let cup = prop("palace_cup")?.prepare();
+    let cup = prop("cup")?;
     cast.add(cup.clone(), place(nook + Vec3::new(0.27, TABLE_HIGH, 0.24)).with_yaw_deg(50.).with_scale(1.25));
     cast.add(cup, place(nook + Vec3::new(-0.3, TABLE_HIGH, -0.2)).with_yaw_deg(-140.).with_scale(1.25));
     let (book, leaf) = open_book()?;

@@ -3,6 +3,27 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The Palace of the Thirteenth Hour lives.** Its great clock runs: hands, rings, wheels and the sun in the stair go by
+  the world's time. Small lights travel along the railings, and when an errand leads into the palace some of them run
+  ahead and show the way, waiting for who dawdles.
+- **The kitchen cooks by itself.** Knives chop, spoons stir, dough rises, and the china flies in single file
+  up to the supper and comes back empty. Something in the cupboard before the pantry knocks, and answers who knocks back.
+- **Rooms with a temper.** Books fly round the lamp in the library and now and then go home to the wrong place, linen
+  folds itself, dress forms turn round behind your back, blue roses snap, a small storm sulks and winter leaks out of its door.
+- **Potted plants pull up their roots and walk after the sun.** Each morning one is missing and turns up somewhere silly.
+- **The residents do something**, each at their post: Pella stirs, Orrin waters, Pip Tally swims through the air. After the
+  supper some of them do something else, and two more hold a cup.
+- **Flat people of light walk in some of the glass walls.** Ada goes along with you behind the glass and lays her hand on it.
+  Elsewhere she was there a moment ago: bare feet in spilled flour, a cup that still steams, a piano that breaks off as you
+  come in. After Theodric's supper she has no more to wait for.
+- **Ada's room, at the end of the inverted pantry arch**, is lived in on all six sides. Floor, walls and ceiling run into
+  each other in round curves, so you just walk on and the room turns with you. Friends and pets stand on it the right way.
+- Nothing of this speaks. The thirteenth hour itself is kept for later.
+- For those who work on Solvane: what moves is a `Part` in `game/src/towns/palace/life/`, see the spine. The test that every
+  quest person has a post of their own no longer takes two people on floors 72 m apart for neighbours.
+
 ## 1.069 (2026-12-30)
 
 - **Starting the game is much quicker from the second time on.** The folder that keeps what the last start made was full,

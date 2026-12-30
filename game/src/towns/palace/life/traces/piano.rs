@@ -4,8 +4,8 @@ use super::super::kitchen::make::{bar, gilt, metal, walnut};
 use super::*;
 
 /// In the suite's own metres, against its south windows; it looks north.
-const AT: Vec3 = Vec3::new(-4.6, 0., 12.3);
-const STOOL: Vec3 = Vec3::new(-4.45, 0., 11.15);
+const AT: Vec3 = Vec3::new(0.3, 0., 12.3);
+const STOOL: Vec3 = Vec3::new(0.45, 0., 11.15);
 const WIDE: f32 = 1.5;
 const DEEP: f32 = 0.6;
 const HIGH: f32 = 1.34;
@@ -68,9 +68,9 @@ impl Piano {
         cast.add(still_keys()?, round(Vec3::ZERO));
         cast.add(sheet()?, round(Vec3::ZERO));
         let shelf = Y * HIGH;
-        let candles = [-0.6, 0.6].map(|x| Candle::new(&mut cast, "palace_candlestick", at + shelf + X * x, 1.));
+        let candles = [-0.6, 0.6].map(|x| Candle::new(&mut cast, "candlestick", at + shelf + X * x, 1.));
         let candles = candles.into_iter().collect::<EngineResult<_>>()?;
-        let vase = prop("palace_vase")?.prepare();
+        let vase = prop("vase")?;
         cast.add(vase, place(at + shelf + X * 0.22 + Z * 0.05).with_scale(1.3));
         let keys = NOTES
             .iter()

@@ -223,9 +223,10 @@ impl Window {
 
     /// What the window is from afar at any hour: warm light in a round of glass.
     pub fn lit(&self, m: &mut Mesh) -> EngineResult<()> {
+        // Inside of the panes and well clear of them, or the two would flicker.
         const N: usize = 14;
         let mut put = |(p, up): (Vec3, Vec3), color: Color| -> EngineResult<_> {
-            let id = m.add_point(p - up * 0.004)?;
+            let id = m.add_point(p + up * 0.02)?;
             m.set_point_normal(id, -up)?;
             m.set_point_color(id, color)?;
             Ok(id)

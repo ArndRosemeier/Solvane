@@ -67,14 +67,14 @@ impl Forms {
     pub fn prepare(house: &Palace) -> EngineResult<Self> {
         let room = &house.decks["dressing"];
         let middle = house.origin + room.center;
-        let mesh = prop("palace_dress_form")?;
+        let mesh = prop("dress_form")?;
         let mut cast = Cast::default();
         let mut forms = vec![];
         for (x, z) in STANDS {
             let inward = if z.abs() > x.abs() { Z * -z.signum() } else { X * -x.signum() };
             let mut form = Form { home: middle + vec(x, 0., z), inward, ..Form::default() };
             form.retire();
-            cast.add(mesh.clone().prepare(), at(form.home).with_yaw_deg(form.yaw).with_scale(SIZE));
+            cast.add(mesh.clone(), at(form.home).with_yaw_deg(form.yaw).with_scale(SIZE));
             forms.push(form);
         }
         Ok(Self { cast, middle, half: room.half, forms })

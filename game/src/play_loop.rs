@@ -468,6 +468,14 @@ fn onlooker<'a>(host: &'a Host, who: PlayerId, talk: &'a QuestUi, now_s: f64, dt
     Onlooker { dt, now_s, feet: Some(feet), talks_to: talk.talking_to(), quests }
 }
 
+/// Where the errand on the player's list leads next, if it leads to one spot.
+fn followed_lead(host: &Host, who: PlayerId, talk: &QuestUi, book: &QuestBook, givers: &[solvane_game::townsfolk::Giver]) -> Option<Vec3> {
+    let p = host.player(who)?;
+    let compass = solvane_game::quest_ui::Compass { host, floor: None, givers, feet: p.feet, yaw: 0. };
+    let at = talk.followed(book, &p.kit.quests, p.kit.quest_access(host.trade_day()), &compass)?;
+    Some(Vec3::from_array(at))
+}
+
 impl PlayLoop {
     /// One frame of play: each step in its own method below, in order.
     pub(super) fn frame(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
@@ -2347,10 +2355,7 @@ impl PlayLoop {
         }
         let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
         let daylight = solvane_game::town_cats::daylight(hour);
-        towns.lead = host.player(who).and_then(|p| {
-            let compass = solvane_game::quest_ui::Compass { host, floor: None, givers: folk.givers(), feet: p.feet, yaw: 0. };
-            quest_ui.followed(quest_book, &p.kit.quests, p.kit.quest_access(host.trade_day()), &compass)
-        }).map(Vec3::from_array);
+        towns.lead = followed_lead(host, who, quest_ui, quest_book, folk.givers());
         towns.tick_landmarks(
             world,
             if frozen { 0. } else { frame.dt },

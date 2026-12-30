@@ -40,15 +40,15 @@ const fn bearer(model: &'static str, scale: f32, behind: f32, side: f32, high: f
 
 /// Larger than on a table: the halls are wide, and it is seen against bright glass.
 const SUPPER: [Bearer; 9] = [
-    bearer("palace_candelabrum", 1.7, 0., 0., -0.1),
-    bearer("palace_tureen", 2.1, 1.5, 0.05, 0.),
-    bearer("palace_tray", 1.8, 3.2, -0.05, -0.05),
-    bearer("palace_cloche", 2., 3.2, -0.05, 0.0),
-    bearer("palace_plates", 2., 4.65, 0.08, 0.),
-    bearer("palace_teapot", 2.3, 5.7, 0.08, 0.1),
-    bearer("palace_cup", 2.5, 6.7, -0.2, 0.22),
-    bearer("palace_cup", 2.5, 7.5, 0.22, 0.02),
-    Bearer { dawdles: true, ..bearer("palace_cup", 2.5, 8.4, -0.05, 0.16) },
+    bearer("candelabrum", 1.7, 0., 0., -0.1),
+    bearer("tureen", 2.1, 1.5, 0.05, 0.),
+    bearer("tray", 1.8, 3.2, -0.05, -0.05),
+    bearer("cloche", 2., 3.2, -0.05, 0.0),
+    bearer("plates", 2., 4.65, 0.08, 0.),
+    bearer("teapot", 2.3, 5.7, 0.08, 0.1),
+    bearer("cup", 2.5, 6.7, -0.2, 0.22),
+    bearer("cup", 2.5, 7.5, 0.22, 0.02),
+    Bearer { dawdles: true, ..bearer("cup", 2.5, 8.4, -0.05, 0.16) },
 ];
 /// The cloche rides on the tray.
 const TRAY: usize = 2;
@@ -105,7 +105,7 @@ impl Bearer {
         // Going home the cups are light: they lie over and swing round.
         let tipsy = if empty { 16. + 14. * (t * 1.3 + own).sin() } else { 3. * sway };
         let mut turn = Quat::from_rotation_y(flat::yaw_along_x(step.dir).to_radians());
-        if empty && self.model == "palace_cup" {
+        if empty && self.model == "cup" {
             turn *= Quat::from_rotation_y(t * 0.9 + own);
         }
         turn *= Quat::from_rotation_x((step.bank * 26. + tipsy * 0.6).to_radians());
@@ -179,14 +179,14 @@ impl Crockery {
         let mut cast = Cast::default();
         let origin = house.origin;
         let foot = Place::new(origin.x, origin.y, origin.z);
-        let mut group = |models: &[PreparedMesh]| -> Vec<Piece> {
+        let mut group = |models: &[Thing]| -> Vec<Piece> {
             models
                 .iter()
                 .map(|m| Piece { entity: cast.add(m.clone(), foot), aside: Vec3::ZERO, rock: 0., seen: true })
                 .collect()
         };
-        let china = SUPPER.iter().map(|b| Ok(prop(b.model)?.prepare())).collect::<EngineResult<Vec<_>>>()?;
-        let spoon = prop("palace_spoon")?.prepare();
+        let china = SUPPER.iter().map(|b| prop(b.model)).collect::<EngineResult<Vec<_>>>()?;
+        let spoon = prop("spoon")?;
         let spoons = vec![spoon; SPOONS.len()];
         Ok(Self {
             supper: Route::supper(house),

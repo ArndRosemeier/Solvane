@@ -13,7 +13,7 @@ const SOFT: f32 = 2.2;
 const FLY_M: f32 = 2.35;
 /// To the right of the lane's middle: the rail is at 2.65.
 const FLY_SIDE: f32 = 1.55;
-const MARCH_SIDE: f32 = 1.95;
+const MARCH_SIDE: f32 = 1.85;
 
 pub(super) struct Route {
     line: Vec<Vec3>,
@@ -133,7 +133,7 @@ impl Route {
         let mut s = Survey { house, line: vec![], side: FLY_SIDE };
         let cook = s.deck("kitchen");
         // In from the landing, round over the cook's table, and out again.
-        let round = [(0., -17., 0.), (-0.4, -9., 0.), (0.6, -1., 0.), (2.6, 3.6, 0.), (6., 4.6, 0.1), (9.2, 3.2, 0.), (9.6, -0.6, 0.), (6., -3.4, -0.2), (2., -6.5, 0.), (0., -11., 0.), (0., -17., 0.)];
+        let round = [(0., -17., 0.), (-0.4, -9., 0.), (0.6, -1., 0.), (2.6, 3.4, 0.), (5.4, 3.7, 0.1), (8., 2.2, 0.), (9.2, -0.8, 0.), (6., -3.4, -0.2), (2., -6.5, 0.), (0., -11., 0.), (0., -17., 0.)];
         for (x, z, y) in round {
             s.to(cook + Vec3::new(x, y, z));
         }
@@ -171,7 +171,7 @@ impl Route {
         let stand = bowl + Vec3::new(1., 0., 2.);
         for k in 0..=8 {
             let a = TAU * (k as f32 / 8.);
-            s.to(stand + Vec3::new(a.sin() * -0.6, 0., -a.cos() * 0.6));
+            s.to(stand + Vec3::new(-a.sin(), 0., -a.cos()));
         }
         s.walk(&["bowl", "spoons", "platter", "basin", "merge", "laboratory", "east_bridge", "gallery", "west_bridge"]);
         let line = s.finish(0.02);

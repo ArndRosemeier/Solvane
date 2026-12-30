@@ -5,7 +5,7 @@ use solvane_base::{ease::ease, flat};
 use std::f32::consts::PI;
 
 pub(super) struct Kind {
-    pub model: &'static str,
+    model: &'static str,
     teeth: usize,
     /// From its axle to the end of a tooth, and to the foot of one (m).
     tip: f32,
@@ -15,10 +15,20 @@ pub(super) struct Kind {
 /// The three wheels of `palace/palace_gear_*.glb`: axle at the origin, along Z.
 /// One size of tooth, and with every one of them a gap lies on its own X.
 pub(super) const KINDS: [Kind; 3] = [
-    Kind { model: "palace_gear_large", teeth: 52, tip: 1.1, root: 1.02 },
-    Kind { model: "palace_gear_middle", teeth: 30, tip: 0.64, root: 0.57 },
-    Kind { model: "palace_gear_small", teeth: 16, tip: 0.34, root: 0.29 },
+    Kind { model: "gear_large", teeth: 52, tip: 1.1, root: 1.02 },
+    Kind { model: "gear_middle", teeth: 30, tip: 0.64, root: 0.57 },
+    Kind { model: "gear_small", teeth: 16, tip: 0.34, root: 0.29 },
 ];
+
+/// Its mesh, one for all of its places: gilt and steel wear one surface.
+pub(super) fn wheel(kind: &Kind) -> EngineResult<Mesh> {
+    let mut parts = glass::props::dressed(kind.model)?;
+    match (parts.pop(), parts.is_empty()) {
+        (Some(whole), true) => Ok(whole),
+        _ => Err(EngineError::InvalidValue(format!("{} has more than one surface", kind.model))),
+    }
+}
+
 const L: usize = 0;
 const M: usize = 1;
 const S: usize = 2;
@@ -54,6 +64,7 @@ impl Drive {
 struct Wheel {
     kind: usize,
     /// The wheel that drives it.
+    #[cfg_attr(not(test), expect(dead_code, reason = "a test looks at the teeth of both"))]
     by: Option<usize>,
     /// In the plane of the train, metres.
     p: Vec2,

@@ -89,10 +89,10 @@ impl Pots {
         let clock: WorldFile = solvane_base::files::read_json(&file).map_err(EngineError::InvalidValue)?;
         let skirt = roots::Skirt::grow()?;
         let (mut cast, mut roots) = (Cast::default(), Puppets::default());
-        let pot = prop("palace_planter")?;
+        let pot = prop("planter")?;
         let hidden = at(house.origin - Y * 150.);
         for (plant, variant, _, _) in PLANTS {
-            cast.add(pot.clone().prepare(), hidden);
+            cast.add(pot.clone(), hidden);
             cast.add(wild_plant_model(plant, variant)?.near.prepare(), hidden);
             roots.add(&skirt.model, hidden);
         }

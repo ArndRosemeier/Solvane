@@ -89,7 +89,7 @@ impl Clockwork {
         let pendulum = heavens::pendulum(&mut cast, house.origin)?;
         let decks = |key: &str| (house.origin + house.decks[key].center, house.decks[key].half);
         let works = Works::set(house.origin, &decks, &mut cast)?;
-        let wheels = KINDS.iter().map(|k| prop(k.model)).collect::<EngineResult<_>>()?;
+        let wheels = KINDS.iter().map(gears::wheel).collect::<EngineResult<_>>()?;
         Ok(Self {
             origin: house.origin,
             cast,
