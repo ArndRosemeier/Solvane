@@ -456,7 +456,7 @@
     "thane_war_drummer": {
       "style": "one_hand",
       "main": "club",
-      "off": "drum",
+      "off": "hand_drum",
       "wear": [
         ["briefs", "tailored/gambeson", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
       ]
@@ -628,7 +628,7 @@
     "iron_tusk_war_drummer": {
       "style": "one_hand",
       "main": "club",
-      "off": "drum",
+      "off": "hand_drum",
       "wear": [
         ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"],
         ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
