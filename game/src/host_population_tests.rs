@@ -26,7 +26,7 @@ fn setup(camps: Vec<Camp>) -> (Host, FixedPopulation, Arc<AtomicUsize>) {
         }
     });
     let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
-    let book = serde_json::from_str::<EncountersFile>(r#"{"maps":{}}"#).unwrap();
+    let book = serde_json::from_str::<EncountersFile>("{}").unwrap();
     let stream = FixedPopulation::new(&mut host, Arc::new(worker), camps, &book);
     (host, stream, probes)
 }
