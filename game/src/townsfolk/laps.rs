@@ -323,7 +323,7 @@ mod tests {
         assert!(body.at.distance(met) < 0.3, "he went from {met} to {}", body.at);
 
         // The game measures to the body, and the host lets them talk there.
-        let giver = super::super::Giver { id: "th_accountant".into(), name: String::new(), entity: None, feet: Vec3::ZERO, seen: body.at, yaw_deg: 0.0, town: String::new() };
+        let giver = super::super::Giver { id: "th_accountant".into(), name: String::new(), entity: None, feet: Vec3::ZERO, seen: body.at, yaw_deg: 0.0, town: String::new(), in_dungeon: false };
         assert!(giver.off(feet) <= crate::host::TALK_M && flat::dist(feet, giver.feet) > 10.0);
         assert!(flat::dist(met, Vec3::ZERO) <= laps.roams_m() + 1.0);
         swim(&mut body, None, false, 60.0);

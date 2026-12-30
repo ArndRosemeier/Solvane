@@ -241,7 +241,8 @@ impl Host {
                 let events = &self.rules.events;
                 events.ship.market(self.events().now.as_ref().filter(|n| p.event() == Some(n.kind.id()))?)
             } else {
-                *self.trading.markets.get(&p.town)?
+                // Each of a dungeon's people has levels of their own.
+                *self.trading.markets.get(if p.dungeon().is_some() { &p.id } else { &p.town })?
             };
             match self.rules.vendor_stock(trade, vendor, market, day) {
                 Ok(mut wares) => {

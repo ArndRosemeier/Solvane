@@ -40,6 +40,7 @@ pub(crate) mod fittings;
 pub mod gloom;
 pub mod keep;
 mod linen;
+pub mod people;
 pub(crate) mod sluice;
 mod stops;
 #[cfg(test)]

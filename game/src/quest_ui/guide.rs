@@ -428,6 +428,7 @@ mod tests {
         let giver = crate::townsfolk::Giver {
             id: "tiz_flux".into(), name: "Tiz Flux".into(), entity: None,
             feet: [-1600., 8., 3490.].into(), seen: [-1600., 8., 3490.].into(), yaw_deg: 0., town: "cinderwick".into(),
+            in_dungeon: false,
         };
         let compass = Compass { host: &host, floor: None, givers: &[giver], feet, yaw: 0. };
         ui.lead_on(&book, &log, 10.into(), &compass, now + 1.).unwrap();

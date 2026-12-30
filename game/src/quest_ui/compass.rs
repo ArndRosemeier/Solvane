@@ -38,7 +38,7 @@ impl Compass<'_> {
             Destination::Person(id) => {
                 let giver = self.givers.iter().find(|g| g.id == id)?;
                 let at = giver.feet.to_array();
-                let shown = self.floor.map_or(!giver.in_underways(), |f| f.shows(at));
+                let shown = self.floor.map_or(!giver.underground(), |f| f.shows(at));
                 Found { at, reach: TALK_M, shown, exact: true }
             }
             Destination::Place(id) => {
