@@ -96,6 +96,8 @@ pub struct WorldNet {
     pub clock_s: i64,
     pub doorways: Vec<Doorway>,
     pub opened_fixtures: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub door_stands: BTreeMap<String, solvane_rules::save::DoorStand>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) fronts: Vec<super::front::FrontNet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -244,6 +246,7 @@ impl HostWorld<'_> {
             | Event::ProgressKeyFound { .. }
             | Event::DoorStruck { .. }
             | Event::DoorGave { .. }
+            | Event::DoorSwung { .. }
             | Event::MobSpawned { .. }
             | Event::MobGone { .. }
             | Event::LootEmpty { .. }
@@ -463,6 +466,7 @@ impl Simulation for HostWorld<'_> {
             clock_s: self.clock_s.floor() as i64,
             doorways: host.doorways().to_vec(),
             opened_fixtures: host.opened_fixtures().to_vec(),
+            door_stands: host.door_stands().clone(),
             fronts: host.fronts_net(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),

@@ -899,6 +899,7 @@ impl DelveSetPlan {
             synced.push(SyncedFixture {
                 id: fx.id,
                 travel: Travel::new(open),
+                open,
                 seconds,
                 parts,
                 stand,
@@ -910,6 +911,7 @@ impl DelveSetPlan {
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(DelveSet {
             seen: host.opened_fixtures().len(),
+            turns: host.door_turns(),
             moving: Vec::new(),
             synced,
             hazards,
@@ -935,7 +937,7 @@ fn spawn_door(
             let last = n == door.blows;
             let id = if last { id.to_string() } else { blow_mark(id, n) };
             let done = open || host.mechanism_open(&id);
-            SyncedFixture { id, travel: Travel::new(done), seconds, parts: vec![], stand: None }
+            SyncedFixture { id, travel: Travel::new(done), open: done, seconds, parts: vec![], stand: None }
         })
         .collect();
     let last = lots.len() - 1;
@@ -1003,6 +1005,8 @@ fn stand_note(world: &mut World, on: &notes::Stand, foot: Place) -> EngineResult
 struct SyncedFixture {
     id: String,
     travel: Travel,
+    /// Where it is on its way to.
+    open: bool,
     seconds: f32,
     parts: Vec<(EntityId, Motion)>,
     /// The centre and reach of the plain collider box it stands on (a
@@ -1064,6 +1068,8 @@ fn grille(base: Place, width: f32, height: f32) -> Place {
 pub struct DelveSet {
     synced: Vec<SyncedFixture>,
     seen: usize,
+    /// `Host::door_turns` at the last look.
+    turns: usize,
     moving: Vec<usize>,
     hazards: Vec<fissure::LiveFissure>,
     /// Only makes fires leap.
@@ -1090,20 +1096,34 @@ impl DelveSet {
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, id)| id)
     }
-    pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
-        // A world latch opens only once. Late joins already have the final
-        // pose. Never poll every chest against every claimed id per frame.
-        let opened = host.opened_fixtures();
-        for id in &opened[self.seen..] {
-            if let Ok(index) = self.synced.binary_search_by(|fx| fx.id.cmp(id)) {
+    /// Sets the fixture `id` on its way.
+    fn send(&mut self, id: &str, open: bool) {
+        let Ok(index) = self.synced.binary_search_by(|fx| fx.id.as_str().cmp(id)) else { return };
+        if self.synced[index].open != open {
+            self.synced[index].open = open;
+            if !self.moving.contains(&index) {
                 self.moving.push(index);
             }
         }
+    }
+    pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
+        // Late joins already have the final pose. Never poll every chest
+        // against every claimed id per frame.
+        let opened = host.opened_fixtures();
+        for id in &opened[self.seen..] {
+            self.send(id, host.mechanism_open(id));
+        }
         self.seen = opened.len();
+        if self.turns != host.door_turns() {
+            self.turns = host.door_turns();
+            for id in host.door_stands().keys() {
+                self.send(id, host.mechanism_open(id));
+            }
+        }
         if dt > 0. {
             for i in (0..self.moving.len()).rev() {
                 let fx = &mut self.synced[self.moving[i]];
-                let Some(t) = fx.travel.step(true, dt, fx.seconds) else {
+                let Some(t) = fx.travel.step(fx.open, dt, fx.seconds) else {
                     self.moving.swap_remove(i);
                     continue;
                 };
