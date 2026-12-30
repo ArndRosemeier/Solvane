@@ -9,6 +9,13 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   round what stands there, instead of running straight at the rock. They jump down a ledge but never up one, a shut door
   stops them, and they come on when it opens.
 
+## 1.107 (2026-12-30)
+
+- Nothing changes in the dungeons yet. What the coming ones can have: enemies who go through their own door and shut it
+  behind them, with the bar across it if somebody is inside to lay it; a key on the belt of an ordinary enemy, found on the
+  body; a winch right beside its gate that works both ways. A bar can be seen lying across its door, and every blow on it
+  raises the alarm.
+
 ## 1.106 (2026-12-30)
 
 - Nothing changes in the game. The list of dungeons opens as a whole once the shared groundwork is there, for ten agents.
