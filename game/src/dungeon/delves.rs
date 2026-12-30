@@ -180,7 +180,9 @@ impl DelveRules {
         let mut sites = Vec::new();
         for w in warrens {
             if let Some(plan) = w.delve() {
-                sites.push(SiteRules::from_plan(plan));
+                let mut site = SiteRules::from_plan(plan);
+                site.drops = w.fittings.drops.clone();
+                sites.push(site);
             }
             let f = &w.fittings;
             if !f.fixtures.is_empty() || !f.hazards.is_empty() {
@@ -1294,10 +1296,9 @@ mod tests {
     }
 
     fn single_delve(id: &str) -> Arc<Warren> {
-        let spec = delve_sites()
-            .into_iter()
-            .find(|s| s.id == id)
-            .unwrap_or_else(|| panic!("missing delve {id}"));
+        let Some(spec) = delve_sites().into_iter().find(|s| s.id == id) else {
+            return Arc::new(Warren::load(&solvane_base::repo::data().join("dungeons"), id).unwrap());
+        };
         Arc::new(solvane_areas::dungeon::build_single_attempt(&spec, 55.0, spec.seed, 0).unwrap())
     }
 
@@ -2019,7 +2020,11 @@ mod tests {
         // Check every distinct shipped theme here. The real map survey also
         // places every group against its own carved walls, lights and fixtures.
         let themes: std::collections::BTreeSet<_> =
-            delve_sites().into_iter().map(|s| s.theme).collect();
+            Warren::delves_flat(&solvane_base::repo::data().join("world/veridia/delves.json"), 55.)
+                .unwrap()
+                .iter()
+                .filter_map(|w| Some(w.delve()?.theme.clone()))
+                .collect();
         assert!(!themes.is_empty());
         for theme in themes {
             verify_delve_dressing_props(&theme);
@@ -2083,16 +2088,10 @@ mod tests {
         let data = solvane_base::repo::data();
         let area = crate::land::game_area().unwrap();
         let land = crate::land::game_continent(&data, area, 8.0).unwrap();
-        let sites = delve_sites();
-        assert!(!sites.is_empty());
-        for site in sites {
-            let id = site.id.as_str();
-            let w = land
-                .dungeons
-                .iter()
-                .find(|w| w.id() == id)
-                .unwrap_or_else(|| panic!("{id} missing on Veridia"));
-            let plan = w.delve().expect("delve plan");
+        let delves: Vec<_> = land.dungeons.iter().filter_map(|w| Some((w, w.delve()?))).collect();
+        assert!(!delves.is_empty());
+        for (w, plan) in delves {
+            let id = w.id();
             crate::dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), w)
                 .unwrap_or_else(|e| panic!("{id} dressing: {e}"));
             let errs = solvane_areas::dungeon::validate_geometry(w, plan, |x, z| {

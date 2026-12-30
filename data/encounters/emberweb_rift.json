@@ -1,0 +1,40 @@
+{
+ "camps": [
+  {
+   "id": "emberweb_rift_room_0",
+   "name": "Emberweb Rift",
+   "at": [3384.4028, -2500.7256],
+   "y": 148.3497,
+   "mobs": [
+    {"creature": "tunnel_weaver", "level": 5, "at": [0.19971418, 1.1325256], "yaw_deg": 100.00095, "role": "folk"},
+    {"creature": "web_spinner", "level": 5, "at": [-0.19971418, -1.1325256], "yaw_deg": 100.00095, "role": "folk"}
+   ]
+  },
+  {
+   "id": "emberweb_rift_room_1",
+   "name": "Emberweb Rift",
+   "at": [3370.4272, -2528.0164],
+   "y": 146.8511,
+   "patrol": {
+    "route": [[0.0, 0.0], [2.2426758, 4.3791504], [4.3242188, 7.096924], [6.1870117, 9.926514], [7.831543, 12.86792], [9.040283, 15.457764]],
+    "pause_s": [2.0, 6.0],
+    "floors": [146.82944, 146.8133, 147.03499, 147.4103, 147.87134, 148.19963]
+   },
+   "mobs": [
+    {"creature": "web_spinner", "level": 5, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
+    {"creature": "web_spinner", "level": 5, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
+   ]
+  },
+  {
+   "id": "emberweb_rift_guardian",
+   "name": "Emberweb Rift",
+   "at": [3331.2415, -2488.1892],
+   "y": 142.3497,
+   "mobs": [
+    {"creature": "deep_web", "level": 5, "at": [0.0, 0.0], "yaw_deg": 103.26839, "role": "folk"},
+    {"creature": "red_whorl", "level": 6, "at": [0.0, 0.0], "yaw_deg": 103.26839, "role": "folk"}
+   ],
+   "named": [[1, 0]]
+  }
+ ]
+}

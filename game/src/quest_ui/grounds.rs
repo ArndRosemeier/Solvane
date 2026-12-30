@@ -64,7 +64,7 @@ impl Grounds {
         land: impl Fn(f32, f32) -> f32,
     ) -> Result<Grounds, String> {
         let mut all = Grounds::default();
-        for w in dungeons.iter().filter(|w| w.hollow().is_some() || w.delve().is_some()) {
+        for w in dungeons.iter().filter(|w| w.rolled()) {
             for camp in encounters.dungeon_camps(w, rules, looks).map_err(|e| e.to_string())? {
                 all.add(&camp, dungeons, &land);
             }

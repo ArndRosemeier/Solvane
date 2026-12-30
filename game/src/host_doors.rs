@@ -244,7 +244,7 @@ mod tests {
         let warrens: Vec<_> = Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap().into_iter().map(std::sync::Arc::new).collect();
         let mut doors = vec![];
         for (i, w) in warrens.iter().enumerate() {
-            for f in &w.fittings.fixtures {
+            for f in w.fixtures() {
                 if let FixtureKind::ProgressDoor(spec) = &f.kind {
                     doors.push((i, f.clone(), spec.clone()));
                 }
@@ -272,8 +272,9 @@ mod tests {
                 assert_eq!(said.insert(words.into(), d["id"].to_string()), None, "{} says what another door says: {words}", d["id"]);
             }
         }
-        // No one way, and no one look, may take over.
-        let share = |count: usize| count * 5 <= doors.len() * 2;
+        // No one way, and no one look, may take over. The delves have their generator's.
+        let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none()).collect();
+        let share = |count: usize| count * 5 <= placed.len() * 2;
         let ways: [fn(&DoorOpens) -> bool; 4] = [
             |o| matches!(o, DoorOpens::Key { .. }),
             |o| matches!(o, DoorOpens::Hand { blows: 1, .. }),
@@ -281,11 +282,11 @@ mod tests {
             |o| matches!(o, DoorOpens::Boss | DoorOpens::Mimic { .. }),
         ];
         for (i, way) in ways.iter().enumerate() {
-            assert!(share(doors.iter().filter(|d| way(&d.2.opens)).count()), "way {i} has too many doors");
+            assert!(share(placed.iter().filter(|d| way(&d.2.opens)).count()), "way {i} has too many doors");
         }
-        let looks: std::collections::BTreeSet<_> = doors.iter().map(|d| d.2.look).collect();
+        let looks: std::collections::BTreeSet<_> = placed.iter().map(|d| d.2.look).collect();
         for look in looks {
-            assert!(share(doors.iter().filter(|d| d.2.look == look).count()), "{look:?} has too many doors");
+            assert!(share(placed.iter().filter(|d| d.2.look == look).count()), "{look:?} has too many doors");
         }
 
         let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Doors", vec![]);
@@ -312,10 +313,15 @@ mod tests {
                 }
                 DoorOpens::Key { source, .. } => {
                     assert!(!knock(1.4) && !knock(-1.4), "{} was never locked", f.id);
-                    let lever = warrens[*i].fittings.fixtures.iter().find(|x| &x.id == source);
+                    let lever = warrens[*i].fixtures().find(|x| &x.id == source);
                     if let Some(lever) = lever {
                         h.put_player(who, [lever.at[0], lever.at[1], lever.at[2] + 1.], 0.);
                         h.apply_intent(who, Intent::Interact(source.clone()));
+                        if !h.mechanism_open(&f.id) {
+                            // Not a lever but a key, which has to be carried to its door.
+                            h.put_player(who, beside(1.4), f.yaw_deg);
+                            h.apply_intent(who, Intent::Interact(f.id.clone()));
+                        }
                         assert!(h.mechanism_open(&f.id), "{source} does not open {}", f.id);
                     } else {
                         assert!(warrens[*i].fittings.drops.iter().any(|(_, key, _)| key == source), "nobody drops {source}");

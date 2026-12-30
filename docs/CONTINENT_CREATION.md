@@ -221,7 +221,7 @@ and midnight. Let density and difficulty vary elsewhere. A quiet overlook
 makes a crowded nest easier to read.
 
 Use [starts](../data/world/veridia/starts.json), [quests and posts](../data/world/veridia/quests.json),
-[hollows](../data/world/veridia/hollows.json) and [delves](../data/world/veridia/delves.json)
+and the small caves in [data/dungeons](../data/dungeons/) ([how one is begun](HOLLOWS.md))
 as the worked data. Trace each clue from the giver to the named fork, actual
 target and turn-in. The quest's suggested level and the minimum level to
 accept it can differ. Count mutually exclusive choices once when estimating

@@ -1,0 +1,42 @@
+{
+ "camps": [
+  {
+   "id": "briarjaw_hollow_room_1",
+   "name": "Briarjaw Hollow",
+   "at": [194.27048, -1152.2622],
+   "y": 24.177069,
+   "mobs": [{"creature": "pine_lynx", "level": 3, "at": [0.0, 0.0], "yaw_deg": -168.13792, "role": "folk"}]
+  },
+  {
+   "id": "briarjaw_hollow_room_2",
+   "name": "Briarjaw Hollow",
+   "at": [196.50702, -1120.4169],
+   "y": 23.98195,
+   "patrol": {
+    "route": [
+     [0.0, 0.0],
+     [-0.33032227, -4.703369],
+     [0.24386597, -7.988159],
+     [0.49768066, -11.250366],
+     [0.43112183, -14.490112],
+     [0.044174194, -17.707397],
+     [-0.24487305, -19.01294]
+    ],
+    "pause_s": [2.0, 6.0],
+    "floors": [23.926943, 23.920855, 23.91764, 24.00519, 24.101442, 24.139957, 24.089338]
+   },
+   "mobs": [{"creature": "pine_lynx", "level": 3, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
+  },
+  {
+   "id": "briarjaw_hollow_guardian",
+   "name": "Briarjaw Hollow",
+   "at": [156.77313, -1121.9609],
+   "y": 21.475307,
+   "mobs": [
+    {"creature": "deep_den", "level": 3, "at": [0.0, 0.0], "yaw_deg": 87.774376, "role": "folk"},
+    {"creature": "grey_latch", "level": 4, "at": [0.0, 0.0], "yaw_deg": 87.774376, "role": "folk"}
+   ],
+   "named": [[1, 0]]
+  }
+ ]
+}

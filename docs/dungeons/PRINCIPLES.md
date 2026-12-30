@@ -149,7 +149,7 @@ Paths are in the Solvane repository, as of version 1.088.
 
 | What | Where |
 | --- | --- |
-| Rooms, passages, pools, doors, chests, marks | `data/dungeons/<id>.json`; small ones also `data/world/veridia/delves.json` and `hollows.json` |
+| Rooms, passages, pools, doors, chests, marks | `data/dungeons/<id>.json`, the small caves among them ([what hangs together in those](../HOLLOWS.md#rework-a-small-cave)) |
 | How rooms and passages are shaped | `docs/dungeons/forms.md`, `excavation.md`, `verticality.md` |
 | Doors, notes, chests | `docs/dungeons/doors.md` |
 | Who stands where, patrols | `data/encounters/<place>.json` |

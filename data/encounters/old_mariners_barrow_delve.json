@@ -1,0 +1,30 @@
+{
+ "camps": [
+  {
+   "id": "old_mariners_barrow_delve_keel_watch",
+   "name": "Old Mariner's Barrow",
+   "at": [488.58316, 892.8517],
+   "y": 43.059845,
+   "patrol": {"route": [[2.480073, -0.7805368], [-2.480073, 0.7805368]], "pause_s": [1.0, 3.0], "floors": [43.059845, 43.059845]},
+   "mobs": [
+    {"creature": "ivory_skeleton", "level": 7, "at": [-1.15, 0.0], "yaw_deg": 0.0, "role": "folk"},
+    {"creature": "ivory_skeleton", "level": 7, "at": [1.15, 0.0], "yaw_deg": 0.0, "role": "folk"}
+   ]
+  },
+  {
+   "id": "old_mariners_barrow_delve_guardian",
+   "name": "Old Mariner's Barrow",
+   "at": [503.5046, 852.2635],
+   "y": 43.059845,
+   "mobs": [{"creature": "bosun_haldrick", "level": 9, "at": [0.0, 0.0], "yaw_deg": 17.47, "role": "folk"}]
+  },
+  {
+   "id": "old_mariners_barrow_delve_tide_chapel",
+   "name": "Old Mariner's Barrow",
+   "at": [449.5147, 873.31976],
+   "y": 44.859844,
+   "mobs": [{"creature": "grave_wisp", "level": 8, "at": [0.0, 0.0], "yaw_deg": 61.832, "role": "folk"}],
+   "active": ["night"]
+  }
+ ]
+}
