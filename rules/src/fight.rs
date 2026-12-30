@@ -2305,6 +2305,8 @@ impl<'r> Fight<'r> {
             Condition::HasAggro => target.is_some_and(|t| self.units[t].target == Some(user)),
             Condition::InCombat => u.engaged,
             Condition::OutOfCombat => !u.engaged,
+            Condition::Charmed => u.charmed(),
+            Condition::Uncharmed => !u.charmed(),
             Condition::Any { of } => of.iter().any(|c| self.check(user, target, c)),
             Condition::All { of } => of.iter().all(|c| self.check(user, target, c)),
         }

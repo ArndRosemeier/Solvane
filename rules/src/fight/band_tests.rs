@@ -59,11 +59,13 @@ fn charmed(family: &str) -> (Fight<'static>, UnitId, UnitId, UnitId, UnitId) {
 #[test]
 fn a_drummer_hurries_the_band_and_a_charmed_one_its_owner_and_friends() {
     let (mut f, me, helper, mate) = pack("humanoid_drummer");
-    runs_until(&mut f, 5., "the beat", |f| f.has_tag(mate, "war_beat") && f.has_tag(helper, "war_beat"));
-    assert!(f.haste(mate, Stat::MeleeHaste) > 0.2 && !f.has_tag(me, "war_beat"));
+    runs_until(&mut f, 5., "the beat", |f| f.has_tag(mate, "war_beat_band") && f.has_tag(helper, "war_beat"));
+    assert!(f.haste(mate, Stat::MeleeHaste) > 1.5 * f.haste(helper, Stat::MeleeHaste));
+    assert!(!f.has_tag(me, "war_beat_band") && !f.has_tag(me, "war_beat"));
     let (mut f, me, friend, _, foe) = charmed("humanoid_drummer");
     runs_until(&mut f, 6., "the beat", |f| f.has_tag(me, "war_beat") && f.has_tag(friend, "war_beat"));
     assert!(f.haste(friend, Stat::SpellHaste) > 0.1 && !f.has_tag(foe, "war_beat"));
+    assert!(!f.has_tag(friend, "war_beat_band"));
 }
 
 #[test]
@@ -100,17 +102,15 @@ fn a_chanter_takes_a_foes_mana_and_a_charmed_one_gives_it_to_its_owner_and_frien
 }
 
 #[test]
-fn a_spell_breaker_stops_a_cast_and_only_a_cast() {
-    let (mut f, me, helper, _) = pack("humanoid_spell_breaker");
-    f.enable_events();
+fn a_spell_breaker_silences_a_party_and_a_charmed_one_stops_its_foes_casts() {
+    let (mut f, _, _, _) = pack("humanoid_spell_breaker");
+    let friend = f.add_unit(player("wizard", 20), Side::Players, -4.);
+    f.set_controlled(friend, true);
+    // The shout reaches the caster behind the one it fights.
+    runs_until(&mut f, 25., "the shout", |f| f.has_cc(friend, Cc::Silence));
     let stopped = |f: &mut Fight, by: UnitId| {
         (f.take_events().iter()).any(|e| matches!(e, FightEvent::Interrupted { by: who, .. } if *who == by))
     };
-    for _ in 0..200 {
-        f.step();
-    }
-    assert!(!stopped(&mut f, helper) && !f.units[helper].ready_at.contains_key("broken_word"));
-    assert!(f.unit(me).alive());
     let (mut f, _, _, pet, _) = charmed("humanoid_spell_breaker");
     f.enable_events();
     for _ in 0..400 {
@@ -131,9 +131,10 @@ fn a_cleanser_takes_curses_and_poisons_off_its_side() {
     let left = |f: &Fight, u: UnitId| ["test_poison", "test_curse"].iter().filter(|t| f.has_tag(u, t)).count();
     let (mut f, _, _, mate) = pack("humanoid_cleanser");
     ill.iter().for_each(|s| put(&mut f, mate, s));
-    // One at a time: whoever curses faster than it washes still gets somewhere.
-    runs_until(&mut f, 4., "one", |f| left(f, mate) == 1);
-    runs_until(&mut f, 12., "both", |f| left(f, mate) == 0);
+    let half = 0.5 * f.max_hp(mate);
+    f.units[mate].hp = half;
+    runs_until(&mut f, 4., "both", |f| left(f, mate) == 0);
+    assert!(f.unit(mate).hp() > half);
     let (mut f, me, friend, _, foe) = charmed("humanoid_cleanser");
     for u in [me, friend, foe] {
         put(&mut f, u, ill[0]);
@@ -146,8 +147,19 @@ fn a_cleanser_takes_curses_and_poisons_off_its_side() {
 fn a_hex_makes_its_bearer_take_more_from_everyone() {
     let (mut f, me, _, mate) = pack("humanoid_hexer");
     runs_until(&mut f, 30., "the hex", |f| f.has_tag(me, "brittle"));
-    assert!(!f.has_tag(mate, "brittle"));
+    assert!(!f.has_tag(mate, "brittle") && f.stat(me, Stat::DamageTakenPct) > 0.3);
     let (mut f, me, _, _, foe) = charmed("humanoid_hexer");
     runs_until(&mut f, 30., "the hex", |f| f.has_tag(foe, "brittle"));
     assert!((f.stat(foe, Stat::DamageTakenPct) - 0.15).abs() < 1e-6 && !f.has_tag(me, "brittle"));
+}
+
+/// What a helper does for its band it does weaker for whoever charms it.
+#[test]
+fn every_helper_has_one_power_for_its_band_and_one_for_its_charmer() {
+    let rules = crate::test_rules();
+    for id in ["drummer", "shield_bearer", "chanter", "spell_breaker", "cleanser", "hexer"] {
+        let f = rules.mobs.families.iter().find(|f| f.id == format!("humanoid_{id}")).unwrap();
+        let with = |c: Condition| f.abilities.iter().filter(|a| a.requires.contains(&c)).count();
+        assert_eq!((with(Condition::Uncharmed), with(Condition::Charmed)), (1, 1), "{id}");
+    }
 }

@@ -121,7 +121,7 @@ pub fn order(ab: &Ability) -> u8 {
 pub fn can_arrange(c: &Condition) -> bool {
     !matches!(
         c,
-        Condition::Recent { .. } | Condition::TargetLooksAway | Condition::HasAggro
+        Condition::Recent { .. } | Condition::TargetLooksAway | Condition::HasAggro | Condition::Charmed
     )
 }
 
