@@ -13,6 +13,12 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Some attacks only work on your back, others only when you look at the enemy. Turning round in time is an answer.
 - The shield-bearer, the brawler and the other trades of 1.092 are weaker, measured in fights of one player against two.
 
+## 1.113 (2026-12-30)
+
+- Two groups that fight each other in a dungeon stop once one of them has lost two of its people to the other. Then both keep
+  the peace until everybody has been out of the place for five minutes, so enough foes are left for you. A place may set
+  its own number.
+
 ## 1.112 (2026-12-30)
 
 - Enemies, pets and companions find their way through the carved dungeons: from room to room, over ramps and stairs and

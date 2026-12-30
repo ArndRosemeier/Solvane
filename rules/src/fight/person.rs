@@ -380,7 +380,7 @@ impl Fight<'_> {
         let ahead = |f: UnitId| {
             let way = (self.gap(id, f) - self.units[f].sheet.reach).max(0.0);
             // One that is held now comes at a slow walk later.
-            way / self.speed(f).clamp(2.0, self.speed(id))
+            way / self.speed(f).clamp(2.0, self.speed(id).max(2.0))
         };
         let walks = !chasers.is_empty() && chasers.iter().all(|&f| self.slower(id, f)) && chasers.iter().any(|&f| self.kites(id, f));
         walks.then(|| chasers.into_iter().map(ahead).fold(f32::INFINITY, f32::min))
@@ -477,13 +477,11 @@ impl Fight<'_> {
         let dir = if p.running {
             // Back the way they came, which is where nobody waits.
             [-1.0, 0.0, 0.0]
-        } else if !self.steps_back(id, p) {
-            return false;
-        } else if let Some(patch) = self.bad_ground(id) {
+        } else if let Some(patch) = self.bad_ground(id).filter(|_| self.steps_back(id, p)) {
             // Off it by the shortest way.
             let off = self.units[id].pos[0] - patch.at[0];
             [if off > 0.0 { 1.0 } else { -1.0 }, 0.0, 0.0]
-        } else if let Some(from) = self.steps_back_from(id) {
+        } else if let Some(from) = self.steps_back_from(id).filter(|_| self.steps_back(id, p)) {
             let d = self.toward(id, from);
             [-d[0], 0.0, -d[2]]
         } else if let Some(way) = self.way_round(id, p) {
