@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing changes in the game yet. All 62 parts of the dungeon overhaul now stand in one queue, lowest level first, each with
-  a proposal for what is going on there. `tools/dungeon_queue.py` gives an agent the next free one.
-
 ## 1.090 (2026-12-30)
 
 - Nothing changes in the game yet. Seven work orders for the shared parts of the new dungeons are written down in
