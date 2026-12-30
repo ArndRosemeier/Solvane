@@ -6,7 +6,7 @@
 //! y up. The origin is the centre of the Suncoast patch, so its own map file
 //! keeps its coordinates.
 
-use solvane_base::srgb::Srgb;
+use solvane_base::{flat, srgb::Srgb};
 use serde::Deserialize;
 use std::path::Path;
 
@@ -829,27 +829,14 @@ pub fn inside(ring: &[P2], p: P2) -> bool {
     c
 }
 
-/// Distance from `p` to the segment `ab`, and the parameter (0..1) of the
-/// nearest point along it.
-pub fn seg_dist(p: P2, a: P2, b: P2) -> (f32, f32) {
-    let (vx, vz) = (b[0] - a[0], b[1] - a[1]);
-    let l2 = vx * vx + vz * vz;
-    let t = if l2 > 0.0 {
-        (((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / l2).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    (dist(p, [a[0] + vx * t, a[1] + vz * t]), t)
-}
-
 /// Distance from a point to a line (or to a closed ring's edge).
 pub fn polyline_distance(line: &[P2], p: P2, closed: bool) -> f32 {
     let mut d = f32::MAX;
     for w in line.windows(2) {
-        d = d.min(seg_dist(p, w[0], w[1]).0);
+        d = d.min(flat::to_line(p, w[0], w[1]).0);
     }
     if closed && line.len() > 2 {
-        d = d.min(seg_dist(p, line[line.len() - 1], line[0]).0);
+        d = d.min(flat::to_line(p, line[line.len() - 1], line[0]).0);
     }
     d
 }

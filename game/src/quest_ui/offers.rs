@@ -83,7 +83,7 @@ fn prerequisite(q: &QuestDef, access: Access<'_>) -> String {
 }
 
 fn standing_reason(gate: &solvane_rules::quests::StandingGate) -> String {
-    let faction = gate.faction.replace('_', " ");
+    let faction = solvane_base::words::spaced(&gate.faction);
     match (&gate.tier, &gate.under) {
         (Some(tier), _) => format!("Requires {tier} with the {faction}"),
         (None, Some(_)) => format!("Not for friends of the {faction}"),

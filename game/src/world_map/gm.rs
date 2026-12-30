@@ -264,7 +264,7 @@ fn gm_camp(c: &Camp, ranks: &HashMap<&str, Rank>) -> GmCamp {
         levels = [0, 0];
     }
     let more = names.len().saturating_sub(3);
-    let mut creatures = names[..names.len().min(3)].join(", ").replace('_', " ");
+    let mut creatures = solvane_base::words::spaced(&names[..names.len().min(3)].join(", "));
     if more > 0 {
         creatures.push_str(&format!(" and {more} more"));
     }

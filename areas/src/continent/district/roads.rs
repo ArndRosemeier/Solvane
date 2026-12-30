@@ -1,7 +1,8 @@
 //! Historic roads are surveyed after the modern network has reserved its
 //! clearances. Reserving them first would erase the cliffs they go through.
-use super::{seg_dist, Continent, District, Ground, Passage, P2};
+use super::{Continent, District, Ground, Passage, P2};
 use crate::noise::{noise2, smoothstep};
+use solvane_base::flat;
 use crate::recipes::RoadUse;
 use crate::world::{dist as distance, inside, polyline_distance, Place, Road};
 
@@ -89,7 +90,7 @@ impl Survey<'_> {
         for road in self.roads {
             for pair in road.line.windows(2) {
                 let (a, b) = (pair[0], pair[1]);
-                let (dist, t) = seg_dist(place.at, a, b);
+                let (dist, t) = flat::to_line(place.at, a, b);
                 if dist > 2200. {
                     continue;
                 }
@@ -219,7 +220,7 @@ impl Continent {
                     {
                         continue;
                     }
-                    let (distance, _) = seg_dist([x, z], a, b);
+                    let (distance, _) = flat::to_line([x, z], a, b);
                     if distance < best {
                         best = distance;
                         closest = Some((distance, road.state));

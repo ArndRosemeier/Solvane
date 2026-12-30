@@ -886,7 +886,7 @@ impl Rules {
         // Armour, block, light, weapon.
         let mut armor = 0.0;
         if let Some(w) = b.armor_weight {
-            let mit = self.combat.armor_weights[armor_key(w)];
+            let mit = self.combat.armor_weights[w.key()];
             armor = self.armor_for(mit, spec.ilvl as f32) * sd.armor * (1.0 + tier.bonus.armor_pct);
         }
         let mut block = 0.0;
@@ -1151,16 +1151,6 @@ impl Rules {
             finds += (1.0 - n_items.min(1.0) * (1.0 - common)) * find_value(Rarity::Uncommon);
         }
         coin + (trophy + finds) * self.economy.sell_ratio as f64
-    }
-}
-
-fn armor_key(w: crate::data::ArmorWeight) -> &'static str {
-    use crate::data::ArmorWeight::*;
-    match w {
-        Cloth => "cloth",
-        Leather => "leather",
-        Chain => "chain",
-        Plate => "plate",
     }
 }
 

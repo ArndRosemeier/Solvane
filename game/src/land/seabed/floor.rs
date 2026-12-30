@@ -182,6 +182,47 @@ pub(super) fn lattice(min: Vec2, max: Vec2, m: f32) -> (engine::glam::I64Vec2, e
     ((min / m).floor().as_i64vec2(), (max / m).ceil().as_i64vec2())
 }
 
+/// One spot in every cell of the world's own lattice of `side` metres that lies
+/// between `min` and `max`, with dice of its own: whoever asks for a piece of
+/// it gets the same spots. `within` is the part of a cell its spot may fall in
+/// (0 to 1), `salt` tells the lattices of one place apart.
+pub(super) fn strew(
+    [min, max]: [Vec2; 2],
+    (side, salt): (f32, u64),
+    within: [f32; 2],
+    seed: u64,
+    mut lay: impl FnMut(Vec2, &mut Rng),
+) {
+    let (a, b) = lattice(min, max, side);
+    for i in a.x - 1..=b.x {
+        for j in a.y - 1..=b.y {
+            let mut rng = Rng::new(hash3(seed ^ (salt << 40), i, j));
+            let p = Vec2::new(i as f32 + rng.range(within), j as f32 + rng.range(within)) * side;
+            if p.x >= min.x && p.x < max.x && p.y >= min.y && p.y < max.y {
+                lay(p, &mut rng);
+            }
+        }
+    }
+}
+
+/// Is there `any` of something in one of eight directions, `reach` metres from
+/// a spot?
+pub(super) fn round_about(x: f32, z: f32, reach: f32, any: impl Fn(f32, f32) -> bool) -> bool {
+    (0..8).any(|i| {
+        let to = Vec2::from_angle(i as f32 * std::f32::consts::FRAC_PI_4) * reach;
+        any(x + to.x, z + to.y)
+    })
+}
+
+/// Stands what a place grows on its tile, each with its body.
+pub(super) fn stand_on<'a>(land: &'a Land, tile: &'a mut Tile) -> impl FnMut(&'static str, u64, Place) + 'a {
+    move |kind, key, at| {
+        if let Some(model) = land.models.by_kind(kind, key) {
+            land.stand(tile, model, at);
+        }
+    }
+}
+
 /// Strew the floor between `min` and `max`. `free` says where nothing else
 /// stands. Everything hangs on the world's own lattice: whoever asks for a
 /// piece of it gets the same floor.

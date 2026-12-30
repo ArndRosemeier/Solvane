@@ -10,6 +10,7 @@ use crate::data::{Rank, Rarity};
 use crate::rng::{name_hash, Rng};
 use crate::sheet::Sheet;
 use crate::{LoadError, Rules};
+use solvane_base::words::capital;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -103,14 +104,6 @@ fn slots(form: &str) -> Vec<&str> {
         rest = &rest[open + close + 1..];
     }
     out
-}
-
-pub(crate) fn capital(word: &str) -> String {
-    let mut c = word.chars();
-    match c.next() {
-        Some(f) => f.to_uppercase().chain(c).collect(),
-        None => String::new(),
-    }
 }
 
 /// `owner` with an `'s` (`'` after a final s).

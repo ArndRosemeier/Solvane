@@ -4,7 +4,8 @@
 use super::{Item, ItemSpec};
 use crate::load::{LoadError, Rules};
 use crate::rng::Rng;
-use crate::veterans::{capital, possessive};
+use crate::veterans::possessive;
+use solvane_base::words::capital;
 
 impl Rules {
     /// The keepsake a veteran of `family` called `owner` leaves for a

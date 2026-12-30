@@ -1,9 +1,8 @@
 //! Manta rays in the open water beside a drop-off. Each glides round and
 //! round out there, tilted into its turn, by the clock alone.
 use crate::land::seabed::coral::Deep;
-use engine::parallel::Job;
+use super::swimmers::Swimmers;
 use engine::prelude::*;
-use std::sync::Arc;
 
 /// How fast one glides, m/s, and how wide its round is, m.
 const GLIDES: f32 = 1.7;
@@ -16,10 +15,8 @@ const LEAN_DEG: f32 = 14.;
 
 #[derive(Default)]
 pub(super) struct Rays {
-    loading: Option<Job<EngineResult<AnimatedModel>>>,
-    model: Option<Arc<AnimatedModel>>,
     homes: Vec<Deep>,
-    bodies: Vec<EntityId>,
+    bodies: Swimmers,
 }
 
 /// Where a ray is on its round.
@@ -35,32 +32,12 @@ impl Rays {
     /// The rays of the water round the swimmer: the others go.
     pub(super) fn settle(&mut self, world: &mut World, homes: Vec<Deep>) -> EngineResult<()> {
         self.homes = homes;
-        for body in self.bodies.drain(self.homes.len().min(self.bodies.len())..) {
-            world.despawn(body);
-        }
-        if self.model.is_none() && self.loading.is_none() && !self.homes.is_empty() {
-            let dir = crate::game_root().join("assets/creatures");
-            let load = move || crate::character::load_model(dir.join("creature_manta_ray.glb"), &dir);
-            self.loading = Some(Job::start("manta ray", load)?);
-        }
-        Ok(())
+        self.bodies.keep(world, self.homes.len(), "creature_manta_ray.glb")
     }
 
     pub(super) fn update(&mut self, world: &mut World, time: f32) -> EngineResult<()> {
-        if let Some(model) = self.loading.as_ref().and_then(Job::poll) {
-            self.loading = None;
-            self.model = Some(Arc::new(model.map_err(EngineError::InvalidValue)??));
-        }
-        let Some(model) = &self.model else { return Ok(()) };
         for (i, home) in self.homes.iter().enumerate() {
-            let at = place(home, time);
-            if let Some(body) = self.bodies.get(i) {
-                world.set_place(*body, at)?;
-            } else {
-                let body = world.spawn_animated_shared(model.clone(), at)?;
-                world.play_animation(body, "Swim")?;
-                self.bodies.push(body);
-            }
+            self.bodies.show(world, i, place(home, time), "Swim", 1.)?;
         }
         Ok(())
     }

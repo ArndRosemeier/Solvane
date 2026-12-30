@@ -12,6 +12,7 @@
 
 use crate::augment_ui::resource_name;
 use crate::host::{hiding, Hiding};
+use solvane_base::words::{capital, spaced};
 use solvane_rules::data::{
     Ability, Amount, Attr, Cc, Condition, Cost, DamageType, Effects, Event, Periodic, Proc,
     ResistChannel, Stat, StatMod, StatusDef, TargetKind, Trigger, Who,
@@ -140,17 +141,6 @@ fn channel(c: ResistChannel) -> String {
     format!("{c:?}").to_lowercase()
 }
 
-fn words(id: &str) -> String {
-    id.replace('_', " ")
-}
-
-fn capital(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map_or(String::new(), |f| {
-        f.to_uppercase().collect::<String>() + c.as_str()
-    })
-}
-
 fn lower_first(s: &str) -> String {
     let mut c = s.chars();
     c.next().map_or(String::new(), |f| {
@@ -163,7 +153,7 @@ impl Ctx<'_> {
         self.names
             .get(id)
             .cloned()
-            .unwrap_or_else(|| capital(&words(id)))
+            .unwrap_or_else(|| capital(&spaced(id)))
     }
 
     fn level(&self) -> Option<u32> {
@@ -231,7 +221,7 @@ impl Ctx<'_> {
             "fear" => "feared".into(),
             "silence" => "silenced".into(),
             "stealth" => "hidden".into(),
-            t => words(t),
+            t => spaced(t),
         }
     }
 
@@ -758,7 +748,7 @@ impl Ctx<'_> {
         }
         if let Some(c) = &e.cleanse {
             let n = c.limit.map_or("all".to_string(), |n| n.to_string());
-            let tags: Vec<String> = c.tags.iter().map(|t| words(t)).collect();
+            let tags: Vec<String> = c.tags.iter().map(|t| spaced(t)).collect();
             out.push(format!(
                 "Removes {n} {} effects from {}",
                 tags.join(" / "),
@@ -769,7 +759,7 @@ impl Ctx<'_> {
             let name = self
                 .rules
                 .pet(p)
-                .map_or(capital(&words(p)), |d| d.name.clone());
+                .map_or(capital(&spaced(p)), |d| d.name.clone());
             out.push(format!("Summons your {name} to fight at your side"));
         }
         for c in &e.cooldowns {

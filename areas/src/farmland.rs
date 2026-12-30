@@ -8,7 +8,7 @@
 //! by its seed and the land at its middle), so any tile can ask; the answer
 //! per cell is kept, since every sample of the ground asks.
 
-use solvane_base::flat::Turn;
+use solvane_base::flat::{self, Turn};
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -611,16 +611,7 @@ fn segments_apart(a: [f32; 2], b: [f32; 2], c: [f32; 2], d: [f32; 2]) -> f32 {
     if d1 * d2 < 0.0 && d3 * d4 < 0.0 {
         return 0.0;
     }
-    let to_seg = |p: [f32; 2], s: [f32; 2], e: [f32; 2]| {
-        let (dx, dz) = (e[0] - s[0], e[1] - s[1]);
-        let l2 = dx * dx + dz * dz;
-        let t = if l2 > 0.0 {
-            (((p[0] - s[0]) * dx + (p[1] - s[1]) * dz) / l2).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        (p[0] - s[0] - dx * t).hypot(p[1] - s[1] - dz * t)
-    };
+    let to_seg = |p, s, e| flat::to_line(p, s, e).0;
     to_seg(a, c, d)
         .min(to_seg(b, c, d))
         .min(to_seg(c, a, b))

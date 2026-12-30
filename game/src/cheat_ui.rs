@@ -491,7 +491,7 @@ impl CheatUi {
                 vec2(132.0, 34.0),
             );
             let id = kind.id();
-            if ui.button(id, r, &id.replace('_', " "), ButtonKind::Normal, v.owns_world).clicked {
+            if ui.button(id, r, &solvane_base::words::spaced(id), ButtonKind::Normal, v.owns_world).clicked {
                 *pick = Some(CheatPick::Event(kind));
             }
         }

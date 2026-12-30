@@ -18,7 +18,7 @@
 use crate::intent::{Intent, PlayerId};
 use crate::host::{rest_text, Host};
 use crate::item_view::{
-    rarity_rgb, slot_label, BagNews, Card, DungeonometerView, HomeStoneView, InventoryView, LootView, DUNGEONOMETER_ICON, HOME_STONE_ICON, LOOM_KEY_ICON,
+    rarity_ink, slot_label, BagNews, Card, DungeonometerView, HomeStoneView, InventoryView, LootView, DUNGEONOMETER_ICON, HOME_STONE_ICON, LOOM_KEY_ICON,
 };
 use crate::item_icons::ItemIcons;
 use crate::items_look::ItemLooks;
@@ -195,10 +195,6 @@ const LOOM_KEY_KEY: u64 = 87;
 /// A cell of the bag row, where the bags' slots and the [kept](kept_slots)
 /// ones stand side by side, 10 apart, in the 568 the satchel is wide.
 const BAG_ROW_CELL: f32 = 72.0;
-
-fn rgb32(c: [u8; 3]) -> Color32 {
-    Color32::from_rgb(c[0], c[1], c[2])
-}
 
 /// What the screen keeps between frames.
 pub struct InventoryUi {
@@ -406,7 +402,7 @@ impl InventoryUi {
                     image: worn_icons[i].as_deref(),
                     label: slot_label(i),
                     count: 0,
-                    rarity: c.and_then(|c| c.rarity).map(|r| rgb32(rarity_rgb(r))),
+                    rarity: c.and_then(|c| c.rarity).map(|r| rarity_ink(r)),
                     accepts: dragged.is_some_and(|d| d.wear.contains(&(i as u8))),
                 },
             );
@@ -516,7 +512,7 @@ impl InventoryUi {
                     image: bag_icons[b].as_deref(),
                     label: "Bag",
                     count: 0,
-                    rarity: c.and_then(|c| c.rarity).map(|r| rgb32(rarity_rgb(r))),
+                    rarity: c.and_then(|c| c.rarity).map(|r| rarity_ink(r)),
                     accepts: dragged.is_some(),
                 },
             );
@@ -636,7 +632,7 @@ impl InventoryUi {
                 &c.name,
                 "body",
                 c.rarity
-                    .map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rgb32(rarity_rgb(r))),
+                    .map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rarity_ink(r)),
             );
             for (k, n) in bag.cells.clone().enumerate() {
                 let rect = Rect::from_min_size(
@@ -770,7 +766,7 @@ impl InventoryUi {
                     image: icons[i].as_deref(),
                     label: "",
                     count: c.count,
-                    rarity: c.rarity.map(|r| rgb32(rarity_rgb(r))),
+                    rarity: c.rarity.map(|r| rarity_ink(r)),
                     accepts: false,
                 },
             );
@@ -1011,7 +1007,7 @@ pub(crate) fn item_tip(ui: &SkinUi, id: impl std::hash::Hash, at: Pos2, c: &Card
         at,
         &Tooltip {
             title: &c.name,
-            title_color: c.rarity.map(|r| rgb32(rarity_rgb(r))),
+            title_color: c.rarity.map(|r| rarity_ink(r)),
             lines: &lines,
             width,
         },
@@ -1021,7 +1017,7 @@ pub(crate) fn item_tip(ui: &SkinUi, id: impl std::hash::Hash, at: Pos2, c: &Card
 /// The same upgrade marker in a bag, a loot window and a vendor row.
 /// The colour an item's name is written in: its rarity's.
 pub(crate) fn card_colour(c: &Card) -> Color32 {
-    c.rarity.map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rgb32(rarity_rgb(r)))
+    c.rarity.map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rarity_ink(r))
 }
 
 pub(crate) fn upgrade_mark(ui: &SkinUi, rect: Rect, card: &Card) {
@@ -1058,7 +1054,7 @@ fn carry_cell<'v>(
             rarity: c
                 .as_ref()
                 .and_then(|c| c.rarity)
-                .map(|r| rgb32(rarity_rgb(r))),
+                .map(|r| rarity_ink(r)),
             accepts: dragged.is_some(),
         },
     );

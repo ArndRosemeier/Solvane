@@ -2,6 +2,7 @@
 //! a clear lane in the room. Combat still owns targets, control and damage.
 use super::{Cause, Fight, Pos, UnitId};
 use crate::load::LoadError;
+use solvane_base::flat;
 
 #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -100,16 +101,10 @@ impl Fight<'_> {
             return;
         }
         let spec = &self.rules.ai.lunge;
-        let dx = to[0] - from[0];
-        let dz = to[2] - from[2];
-        let len_sq = (dx * dx + dz * dz).max(f32::EPSILON);
         for i in 0..self.player_units.len() {
             let id = self.player_units[i];
             let p = self.unit(id).pos();
-            let x = p[0] - from[0];
-            let z = p[2] - from[2];
-            let t = ((x * dx + z * dz) / len_sq).clamp(0., 1.);
-            if (x - t * dx).hypot(z - t * dz) <= spec.radius_m
+            if flat::to_line(p, from, to).0 <= spec.radius_m
                 && super::same_floor(p, from)
                 && !struck.contains(&id)
                 && self.can_target_foe(source, id)

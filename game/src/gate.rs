@@ -329,7 +329,7 @@ impl Land {
             Ok(Some(site)) => self.before(site.to_array(), None, herd.back_m, herd.yaw_deg),
             Ok(None) => Err(format!(
                 "no {} within {HERD_REACH_M:.0} m",
-                herd.kind.replace('_', " ")
+                solvane_base::words::spaced(&herd.kind)
             )),
             Err(e) => Err(e.to_string()),
         }

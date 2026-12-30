@@ -954,7 +954,7 @@ impl Warren {
         let mut out = h;
         // The gorge: a floor along from..to, walls rising off its sides.
         let (a, b) = ([g.from[0], g.from[2]], [g.to[0], g.to[2]]);
-        let (t, d) = seg_t(a, b, [x, z]);
+        let (d, t) = flat::to_line([x, z], a, b);
         if d < 160.0 {
             let floor = g.from[1] + (g.to[1] - g.from[1]) * t;
             let half = 0.5 * (g.width_m[0] + (g.width_m[1] - g.width_m[0]) * t);
@@ -1016,7 +1016,7 @@ impl Warren {
             return 0.0;
         }
         let g = &s.gorge;
-        let (t, d) = seg_t([g.from[0], g.from[2]], [g.to[0], g.to[2]], [x, z]);
+        let (d, t) = flat::to_line([x, z], g.from, g.to);
         let half = 0.5 * (g.width_m[0] + (g.width_m[1] - g.width_m[0]) * t);
         let wander = fbm2(self.file.seed ^ 0x6a, x * 0.04, z * 0.04, 3) * half * 0.35;
         let gorge = (1.0 - smoothstep(half + wander - 1.0, half + wander + 4.0, d))
@@ -1724,15 +1724,6 @@ fn lerp3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     ]
 }
 
-/// Where along a..b (0..1) the point is nearest, and how far it is.
-fn seg_t(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> (f32, f32) {
-    let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
-    let len2 = (dx * dx + dz * dz).max(1e-6);
-    let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / len2).clamp(0.0, 1.0);
-    let (qx, qz) = (a[0] + dx * t, a[1] + dz * t);
-    (t, (p[0] - qx).hypot(p[1] - qz))
-}
-
 /// The form a room is built to: its own as it says, or the place's as far as
 /// its size takes it.
 fn form_of(d: &PieceDef, build: &Build) -> RoomForm {
@@ -2002,7 +1993,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let (mut best, mut walked) = ((f32::MAX, 0.0f32, 0.0f32, 0.0f32), 0.0f32);
             let mut at = (0usize, 0.0f32);
             for (i, w) in points.windows(2).enumerate() {
-                let (t, d) = seg_t([w[0][0], w[0][2]], [w[1][0], w[1][2]], [p[0], p[2]]);
+                let (d, t) = flat::to_line(p, w[0], w[1]);
                 let (dx, dz) = (w[1][0] - w[0][0], w[1][2] - w[0][2]);
                 let len = dx.hypot(dz);
                 if d < best.0 {
@@ -2118,7 +2109,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
         PieceKind::Cut { points, width_m } => {
             let mut best = (f32::MAX, 0.0f32);
             for w in points.windows(2) {
-                let (t, d) = seg_t([w[0][0], w[0][2]], [w[1][0], w[1][2]], [p[0], p[2]]);
+                let (d, t) = flat::to_line(p, w[0], w[1]);
                 if d < best.0 {
                     best = (d, w[0][1] + (w[1][1] - w[0][1]) * t);
                 }
@@ -2306,7 +2297,7 @@ fn dig_for(
                     let c = [at[0] + dx, at[1], at[2] + dz];
                     // Well clear of the walk from every way in to the middle.
                     let off_ways = way_ends.iter().all(|e| {
-                        seg_t([e[0], e[2]], [at[0], at[2]], [c[0], c[2]]).1
+                        flat::to_line(c, e, at).0
                             > radius * 1.5 + LANE_HALF_M + 1.0
                     });
                     if !off_ways {

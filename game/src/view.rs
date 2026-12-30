@@ -11,6 +11,7 @@ use crate::host::{hiding, Event, Hiding, Host, TICK_HZ};
 use crate::intent::PlayerId;
 use solvane_areas::SiteKind;
 use solvane_base::flat;
+use solvane_base::words::{capital, spaced, title};
 
 impl crate::host::Mob {
     /// The bestiary family shown in the HUD and used to select the mob's voice.
@@ -347,7 +348,7 @@ pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<Target
 fn given_by(host: &Host, src: UnitId, id: &str) -> (String, Option<(String, String)>) {
     let f = host.fight();
     let Some(a) = f.unit(src).sheet().abilities.iter().find(|a| puts_on(&a.effects, id)) else {
-        return (status_name(id), None);
+        return (capital(&spaced(id)), None);
     };
     // Several classes share an ability's id: the giver's own class first.
     let rules = host.rules();
@@ -365,15 +366,6 @@ fn puts_on(fx: &solvane_rules::data::Effects, id: &str) -> bool {
             || matches!(&s.periodic, Some(Periodic::Pulse { effects, .. }) if puts_on(effects, id))
             || s.procs.iter().flat_map(|p| &p.effects).any(|e| puts_on(e, id))
     })
-}
-
-/// "ash_choke" -> "Ash choke".
-fn status_name(id: &str) -> String {
-    let s = id.replace('_', " ");
-    let mut c = s.chars();
-    c.next()
-        .map(|f| f.to_uppercase().chain(c).collect())
-        .unwrap_or_default()
 }
 
 /// Another player of the group, for the party frames.
@@ -1358,16 +1350,7 @@ pub fn ability_or_status_name(host: &Host, id: &str) -> String {
             return a.name.clone();
         }
     }
-    let words: Vec<String> = id
-        .split('_')
-        .map(|w| {
-            let mut c = w.chars();
-            c.next().map_or(String::new(), |f| {
-                f.to_uppercase().collect::<String>() + c.as_str()
-            })
-        })
-        .collect();
-    words.join(" ")
+    title(id)
 }
 
 /// A travel node's name (its id if the map has none).
