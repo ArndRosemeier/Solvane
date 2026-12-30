@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.091 (2026-12-30)
+
+- Nothing changes in the game. The enemies of every place now have a file of their own, `data/encounters/<place>.json`,
+  so that agents who work on different dungeons never meet in one file. All 681 camps are the same as before.
+
 ## 1.090 (2026-12-30)
 
 - Nothing changes in the game yet. Seven work orders for the shared parts of the new dungeons are written down in
