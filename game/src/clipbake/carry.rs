@@ -122,7 +122,7 @@ impl Arm {
 }
 
 /// Adds `q` to `keys`, on the last one's side of the sphere.
-fn push(keys: &mut Vec<Quat>, q: Quat) {
+pub(super) fn push(keys: &mut Vec<Quat>, q: Quat) {
     let near = keys.last().is_none_or(|last| last.dot(q) >= 0.0);
     keys.push(if near { q } else { -q });
 }

@@ -6,7 +6,8 @@ use super::*;
 use solvane_base::flat;
 use solvane_game::element_body::Summons;
 use solvane_game::element_mobs::{self, WildElement};
-use solvane_game::rifts::Rifts;
+use solvane_game::rifts::Rifts;,
+use solvane_game::townsfolk::gesture::Onlooker;
 
 /// A companion this far under the land's surface walks in a cave dug under
 /// it, m: the land's solids above make no map for it.
@@ -346,7 +347,7 @@ pub(super) struct PlayLoop {
     pub(super) wonders: Option<solvane_game::wonders::Wonders>,
     pub(super) wonders_ui: solvane_game::wonders_ui::WondersUi,
     pub(super) world_save: WorldSave,
-    pub(super) writer: checkpoint::Writer,
+    pub(super) writer: checkpoint::Writer
 }
 
 /// A frame's own values every step reads: the player's body, the time and
@@ -354,7 +355,7 @@ pub(super) struct PlayLoop {
 pub(super) struct Tick {
     me: EntityId,
     now: f32,
-    parts: Parts,
+    parts: Parts
 }
 
 /// What the `intents` step of a frame hands to the later steps.
@@ -365,21 +366,21 @@ pub(super) struct IntentsOut {
     esc: bool,
     session_played_s: f64,
     frozen: bool,
-    show_chat: bool,
+    show_chat: bool
 }
 
 /// What the `levels` step of a frame hands to the later steps.
 pub(super) struct LevelsOut {
     keys: Keys,
     look_speed: f32,
-    invert_y: bool,
+    invert_y: bool
 }
 
 /// What the `ability_bar` step of a frame hands to the later steps.
 pub(super) struct AbilityBarOut {
     click_at: Option<Vec2>,
     held: Vec<bool>,
-    bar_ids: Vec<Option<String>>,
+    bar_ids: Vec<Option<String>>
 }
 
 /// What the `move_player` step of a frame hands to the later steps.
@@ -387,23 +388,23 @@ pub(super) struct MovePlayerOut {
     ladder: Option<solvane_game::dungeon::ladder::OnLadder>,
     feet: Vec3,
     carved_at: Option<usize>,
-    order: solvane_game::host::MoveOrder,
+    order: solvane_game::host::MoveOrder
 }
 
 /// What the `towns` step of a frame hands to the later steps.
 pub(super) struct TownsOut {
-    near_towns: Vec<Vec3>,
+    near_towns: Vec<Vec3>
 }
 
 /// What the `townsfolk` step of a frame hands to the later steps.
 pub(super) struct TownsfolkOut {
-    hour: f32,
+    hour: f32
 }
 
 /// What the `mobs` step of a frame hands to the later steps.
 pub(super) struct MobsOut {
     mobs_held: u32,
-    viewer_level: u32,
+    viewer_level: u32
 }
 
 /// What the `report_motion` step of a frame hands to the later steps.
@@ -415,7 +416,7 @@ pub(super) struct ReportMotionOut {
     back: bool,
     in_fight: bool,
     dead: bool,
-    me_meditating: bool,
+    me_meditating: bool
 }
 
 /// What the first half of a frame (`move_world`) hands to the second.
@@ -425,30 +426,30 @@ pub(super) struct Moved {
     ability_bar_out: AbilityBarOut,
     move_player_out: MovePlayerOut,
     mobs_out: MobsOut,
-    report_motion_out: ReportMotionOut,
+    report_motion_out: ReportMotionOut
 }
 
 /// What the `events` step of a frame hands to the later steps.
 pub(super) struct EventsOut {
     events: Vec<solvane_game::host::Stamped>,
     guide: solvane_game::field_guide::Context,
-    guiding: bool,
+    guiding: bool
 }
 
 /// What the `bodies` step of a frame hands to the later steps.
 pub(super) struct BodiesOut {
-    bodies: Bodies,
+    bodies: Bodies
 }
 
 /// What the `clicks` step of a frame hands to the later steps.
 pub(super) struct ClicksOut {
     heard_at: BTreeMap<usize, Vec3>,
-    clicked_corpse: Option<usize>,
+    clicked_corpse: Option<usize>
 }
 
 /// What the `marks_numbers_chart` step of a frame hands to the later steps.
 pub(super) struct MarksNumbersChartOut {
-    peril_enabled: bool,
+    peril_enabled: bool
 }
 
 /// What the `loot_and_trade` step of a frame hands to the later steps.
@@ -458,7 +459,13 @@ pub(super) struct LootAndTradeOut {
     exchanging: bool,
     service_near: Option<String>,
     banker_near: Option<String>,
-    exchange: Option<item_view::ExchangeView>,
+    exchange: Option<item_view::ExchangeView>
+}
+
+/// The player here, for the people at their posts.
+fn onlooker<'a>(host: &'a Host, who: PlayerId, talk: &'a QuestUi, now_s: f64, dt: f32, feet: Vec3) -> Onlooker<'a> {
+    let quests = host.player(who).map(|p| &p.kit.quests);
+    Onlooker { dt, now_s, feet: Some(feet), talks_to: talk.talking_to(), quests }
 }
 
 impl PlayLoop {
@@ -593,7 +600,7 @@ impl PlayLoop {
             ability_bar_out,
             move_player_out,
             mobs_out,
-            report_motion_out,
+            report_motion_out
         })
     }
 
@@ -606,7 +613,7 @@ impl PlayLoop {
             ref mut ability_bar_out,
             ref mut move_player_out,
             ref mut mobs_out,
-            ref mut report_motion_out,
+            ref mut report_motion_out
         } = *moved;
         let mut events_out = self.events(world, t, report_motion_out)?;
         let mut bodies_out = self.bodies(t, report_motion_out, &mut events_out)?;
@@ -1463,9 +1470,9 @@ impl PlayLoop {
                     let name = game_server.listed_name().unwrap_or_default();
                     format!("Hosting {name}   {n} of {max} friends here{chat_hint}")
                 }
-                None => "Opening your game...".to_string(),
+                None => "Opening your game...".to_string()
             }),
-            Session::Solo => None,
+            Session::Solo => None
         };
         if let Some(line) = coop_line {
             frame
@@ -1530,7 +1537,7 @@ impl PlayLoop {
         let back = || solvane_game::realm::Outside {
             sky: Some(PhysicalSky::at_hour(12.)),
             atmosphere: air_follow.as_ref().map(|a| atmosphere(a.shown())),
-            clouds: clouds_of(light),
+            clouds: clouds_of(light)
         };
         if !realms.follow(world, continent, eye, back)? {
             return Ok(false);
@@ -1674,7 +1681,7 @@ impl PlayLoop {
             numbers.on = match setting("SOLVANE_NUMBERS").as_deref() {
                 Some("off") => false,
                 Some("on") => true,
-                _ => p.opts.interface.combat_numbers,
+                _ => p.opts.interface.combat_numbers
             };
             (c.keys(), c.look_speed, c.invert_y, p.opts.sound.clone())
         };
@@ -1896,7 +1903,7 @@ impl PlayLoop {
                     Intent::UseAbility(id) if illusion_spells.contains(&id) => {
                         *illusion_menu = Some(id)
                     }
-                    i => session.act(host, who, i),
+                    i => session.act(host, who, i)
                 }
             }
             // The wheel zooms only when no list, map or window is under the pointer.
@@ -2082,7 +2089,7 @@ impl PlayLoop {
             None if solvane_game::towns::hold_light(&self.continent, feet).is_some() => {
                 Some(solvane_game::towns::hold_light(&self.continent, feet))
             }
-            None => (self.continent.height(feet.x, feet.z) - feet.y > 6.0).then_some(None),
+            None => (self.continent.height(feet.x, feet.z) - feet.y > 6.0).then_some(None)
         };
         if let Some(gloom) = gloom.filter(|g| *g != world.under_land_light()) {
             world.set_under_land_light(gloom)?;
@@ -2127,7 +2134,7 @@ impl PlayLoop {
         memory_log.sample(world, now, feet, || memory_log::TownMemory {
             pressure: towns.vram_pressure(),
             posts: folk.givers().len(),
-            actors: folk.givers().iter().filter(|g| g.entity.is_some()).count(),
+            actors: folk.givers().iter().filter(|g| g.entity.is_some()).count()
         });
         parts.mark(world, "memory sample");
         // Live cave views and active spell casts can request a second town.
@@ -2228,6 +2235,8 @@ impl PlayLoop {
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;
+            let dt = if frozen { 0. } else { frame.dt };
+            folk.perform(world, &onlooker(host, who, &self.quest_ui, clock_s, dt, feet))?;
             // A drawn town's watch: its guards join the host's world once
             // (a guest's host has them already) and sleep while nobody is near.
             for w in folk.take_watches() {
@@ -2237,7 +2246,7 @@ impl PlayLoop {
                 if let Some(stream)=overland.as_mut() {
                     match watch_camp(rules, &w) {
                         Ok(camp) => stream.add_watch(camp),
-                        Err(e) => solvane_game::gnote!("population: skipped watch of {}: {e}", w.town),
+                        Err(e) => solvane_game::gnote!("population: skipped watch of {}: {e}", w.town)
                     }
                 }
             }
@@ -2483,7 +2492,7 @@ impl PlayLoop {
                 roofed,
                 town: town || self.map_towns.district_at(feet.to_array()).is_some(),
                 room: room.filter(|_| roofed),
-                land,
+                land
             };
             sounds.update(world, feet, &place, frame.dt)?;
             if sounds.calls_due(frame.dt) {
@@ -2767,7 +2776,7 @@ impl PlayLoop {
             let (mut f, held) = match o.teleport {
                 Some(t) => (Vec3::from_array(t) + step, false),
                 None if host.is_mirror() => (mb.feet + step, false),
-                None => land::ordered_step(world, mb.feet, &o, frame.dt, |p| map_towns.ground_under(p.to_array())),
+                None => land::ordered_step(world, mb.feet, &o, frame.dt, |p| map_towns.ground_under(p.to_array()))
             };
             mobs_held += held as u32;
             // A charmed one comes along on ladders.
@@ -2905,7 +2914,7 @@ impl PlayLoop {
                 held,
                 coming: bearer.coming,
                 fx: Default::default(),
-                element,
+                element
             });
             world.spend_spare(began);
         }
@@ -3169,7 +3178,7 @@ impl PlayLoop {
             dead,
             bodies::Afloat {
                 swimming: state.swimming,
-                under: state.head_under,
+                under: state.head_under
             },
             bodies::OnWall::of(&state).stepping(step),
             if self.doorways.travelling() { Default::default() } else { bodies::aloft::Aloft::of(&state) },
@@ -3334,7 +3343,7 @@ impl PlayLoop {
             Body {
                 entity: me,
                 alive: !dead,
-                height_m: height_m + rig.saddle_lift(self.drawn_scale),
+                height_m: height_m + rig.saddle_lift(self.drawn_scale)
             },
         );
         for (u, e, h) in others.units() {
@@ -3343,7 +3352,7 @@ impl PlayLoop {
                 Body {
                     entity: e,
                     alive: host.fight().unit(u).alive(),
-                    height_m: h,
+                    height_m: h
                 },
             );
         }
@@ -3354,7 +3363,7 @@ impl PlayLoop {
                 Body {
                     entity: b.entity,
                     alive,
-                    height_m: creature_models.models[&b.model].height_m,
+                    height_m: creature_models.models[&b.model].height_m
                 },
             );
         }
@@ -3366,7 +3375,7 @@ impl PlayLoop {
                 fx: &spell_fx,
                 rifts: &rifts,
                 bodies: &bodies,
-                swing: swing_times,
+                swing: swing_times
             },
         );
 
@@ -3666,7 +3675,7 @@ impl PlayLoop {
                 unit: p.unit,
                 inventory: &p.inventory,
                 body: bodies.get(p.unit).map(|b| b.entity),
-                own: id == who,
+                own: id == who
             })
             .collect();
         bard_music.update(world, host.fight(), &heard, frame.dt);
@@ -3689,7 +3698,7 @@ impl PlayLoop {
                 live_music: f32::max(
                     if bard_music.weaves() > 0 { 1.0 } else { 0.0 },
                     travel.as_ref().map_or(0.0, TravelSong::heard),
-                ),
+                )
             };
             soundtrack.update(world, &now, frame.dt)?;
             world.report("music", soundtrack.playing().map_or("silence", |t| &t.id));
@@ -3719,7 +3728,7 @@ impl PlayLoop {
                     use solvane_game::sounds::Cast;
                     let cast = solvane_game::sounds::HostCast {
                         host: &host,
-                        book: sounds.book(),
+                        book: sounds.book()
                     };
                     cast.voice(my_unit).map_or("none".to_string(), |v| v.armour)
                 };
@@ -4287,7 +4296,7 @@ impl PlayLoop {
                     name: c.name.clone(),
                     subtitle: format!("{} {}", rules.class(&c.class).map_or(c.class.as_str(), |k| k.name.as_str()), c.level),
                     people: c.people.clone(),
-                    returns_in_s: left,
+                    returns_in_s: left
                 })
                 .collect();
             if companion_ui.open().is_some_and(|u| !party.iter().any(|m| m.companion && m.unit == u)) {
@@ -4316,7 +4325,7 @@ impl PlayLoop {
                     walk_key: keys.get(Action::Walk).as_str(),
                     target_model,
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
-                    aura: &|unit, status| solvane_game::spell_text::aura_lines(rules, host.fight(), unit, status, unit == v.unit),
+                    aura: &|unit, status| solvane_game::spell_text::aura_lines(rules, host.fight(), unit, status, unit == v.unit)
                 },
             );
             guide.tracker = out.left_column.filter(|_| guiding && !chatting && !self.quest_ui.open()
@@ -4408,7 +4417,7 @@ impl PlayLoop {
             let ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
             let order = match &peer {
                 Some(Peer::Guests(group)) => group.iter().find(|bg| bg.name == m.name).map(|bg| bg.order()),
-                _ => None,
+                _ => None
             };
             let falls = roster
                 .falls(&m.name, rules.session.party.companion_return_s)
@@ -4426,7 +4435,7 @@ impl PlayLoop {
                 subtitle: &m.subtitle,
                 order,
                 falls: [&falls[0], &falls[1]],
-                part_blocked: blocked,
+                part_blocked: blocked
             };
             match companion_ui.draw(&ui, row, &card) {
                 Some(solvane_game::companion_ui::CompanionPick::Order(o)) => {
@@ -4463,7 +4472,7 @@ impl PlayLoop {
                 said.into_iter().for_each(|piece| g.say(piece));
                 g.take_voices()
             }
-            _ => vec![],
+            _ => vec![]
         };
         for (unit, piece) in heard {
             // (Of nobody we know yet: they are only just coming in.)
@@ -4568,7 +4577,7 @@ impl PlayLoop {
                 true => (host.mobs().filter(|m| !m.gone() && m.dead_since.is_none()))
                     .map(|m| ([m.feet[0], m.feet[2]], m.level))
                     .collect(),
-                false => Vec::new(),
+                false => Vec::new()
             };
             let mv = MapView {
                 grave: solvane_game::gravestone::Gravestones::location(host, who),
@@ -4585,7 +4594,7 @@ impl PlayLoop {
                     .or_else(|| player.and_then(|p| p.site.as_deref())),
                 hour,
                 day: day as u32 + 1,
-                event: solvane_game::events::mark(host),
+                event: solvane_game::events::mark(host)
             };
             if map_ui.open {
                 map_ui.screen(frame, &charting, &mv);
@@ -4693,7 +4702,7 @@ impl PlayLoop {
                             who,
                             Intent::Portal {
                                 ability: ab,
-                                to: choices[i].0.clone(),
+                                to: choices[i].0.clone()
                             },
                         );
                         *portal_menu = None;
@@ -4743,14 +4752,14 @@ impl PlayLoop {
             gate: &self.gate,
             missing,
             feet,
-            me,
+            me
         };
         let mut stage = solvane_game::film::Stage {
             clock_s: &mut self.clock_s,
             sky_speed: &mut self.sky_speed,
             hide_hud: &mut self.hide_hud,
             weather: &mut self.weather_sys,
-            overland: self.overland.as_mut(),
+            overland: self.overland.as_mut()
         };
         film.frame(world, frame, &mut self.host, self.who, &here, &mut stage)?;
         Ok(())
@@ -4847,7 +4856,7 @@ impl PlayLoop {
                     who,
                     Intent::Move {
                         forward: 1.0,
-                        right: 0.0,
+                        right: 0.0
                     },
                 );
                 inn_step = 1;
@@ -4857,7 +4866,7 @@ impl PlayLoop {
                     who,
                     Intent::Move {
                         forward: 0.0,
-                        right: 0.0,
+                        right: 0.0
                     },
                 );
                 inn_step = 2;
@@ -4959,7 +4968,7 @@ impl PlayLoop {
                     return Err(bad(why));
                 }
                 session.act(host, who, Intent::Service(solvane_game::host::ServiceOp {
-                    person: person.to_owned(), offer, ability: None,
+                    person: person.to_owned(), offer, ability: None
                 }));
                 *portal_step = 1;
             }
@@ -4970,7 +4979,7 @@ impl PlayLoop {
                 who,
                 Intent::Portal {
                     ability: demo_spell.into(),
-                    to: demo_to.clone(),
+                    to: demo_to.clone()
                 },
             );
             *portal_step = 1;
@@ -5002,7 +5011,7 @@ impl PlayLoop {
                     host,
                     who,
                     Intent::Face {
-                        yaw_deg: flat::yaw_of(d),
+                        yaw_deg: flat::yaw_of(d)
                     },
                 );
             }
@@ -5019,7 +5028,7 @@ impl PlayLoop {
                 who,
                 Intent::Move {
                     forward: 1.0,
-                    right: 0.0,
+                    right: 0.0
                 },
             );
             *portal_step = if portal_from_behind { 10 } else { 2 };
@@ -5030,7 +5039,7 @@ impl PlayLoop {
                 who,
                 Intent::Move {
                     forward: 0.0,
-                    right: 0.0,
+                    right: 0.0
                 },
             );
             *portal_step = 3;
@@ -5113,7 +5122,7 @@ impl PlayLoop {
                 .zip(gate.ready())
                 .filter_map(|(d, r)| match r {
                     solvane_game::gate::Ready::No(why) => Some(format!("{}: {why}", d.id)),
-                    _ => None,
+                    _ => None
                 })
                 .collect();
             if now > 20.0 {
@@ -5253,7 +5262,7 @@ impl PlayLoop {
                     trade_ui.close_bank();
                     combat_hud.say(why, view::Tone::Quiet);
                 }
-                (Ok(_), None) => trade_ui.close_bank(),
+                (Ok(_), None) => trade_ui.close_bank()
             }
         } else if let (Some(b), false, None) = (banker_near.as_deref(), inv_ui.open, &exchange) {
             if let Some(p) = quest_book.person(b) {
@@ -5390,7 +5399,7 @@ impl PlayLoop {
             let pick = (host.inventory(who).and_then(|inv| inv.get(at)))
                 .and_then(|s| match &s.thing {
                     solvane_rules::inventory::Thing::Goods(g) => rules.rune_pick(g),
-                    _ => None,
+                    _ => None
                 });
             if let Some(pick) = pick {
                 inv_ui.open = false;
@@ -5408,7 +5417,7 @@ impl PlayLoop {
                 runes: &runes,
                 busy: (p.respec.as_ref())
                     .map(|r| (r.ability.as_str(), (r.done_at - t).max(0.0), r.seconds)),
-                fighting: host.fight().unit(p.unit).engaged(),
+                fighting: host.fight().unit(p.unit).engaged()
             };
             let mut intents = aug_ui.draw(frame, &v);
             if !aug_ui.open {
@@ -5425,7 +5434,7 @@ impl PlayLoop {
                     bars: &p.kit.bars,
                     fighting: v.fighting,
                     key: keys.get(Action::ActionBars).as_str(),
-                    slot_keys: &slot_keys,
+                    slot_keys: &slot_keys
                 };
                 if bars_demo {
                     let from = *bars_demo_from.get_or_insert(now);
@@ -5557,7 +5566,7 @@ impl PlayLoop {
             // Ordinary HUD for every playing character, independent of tip preferences.
             if !guide.blocked && !guide.dead && !field_guide.reviewing() {
                 let compass = solvane_game::quest_ui::Compass {
-                    host, floor, givers: self.folk.givers(), feet: p.feet, yaw: self.cam.yaw,
+                    host, floor, givers: self.folk.givers(), feet: p.feet, yaw: self.cam.yaw
                 };
                 let access = p.kit.quest_access(host.trade_day());
                 quest_ui.draw_tracker(frame, quest_book, &p.kit.quests, access, &compass, guide.tracker);
@@ -5596,7 +5605,7 @@ impl PlayLoop {
                 details: solvane_game::spell_text::ability_details(rules, ab, Some(sheet)),
                 icon: combat_hud.icon(class, id),
                 level,
-                class: class.clone(),
+                class: class.clone()
             })
         });
         let Some(id) = ability_dialog.showing().map(str::to_string) else {
@@ -5619,7 +5628,7 @@ impl PlayLoop {
                 dressed: wardrobe.as_ref().and_then(|w| w.dressed()).unwrap_or_else(|| rig.model.clone()),
                 scale: drawn_scale,
                 face: face_weights.clone(),
-                height_m,
+                height_m
             })
         };
         let (marks, status) = dojo.demonstrate(
@@ -5708,7 +5717,7 @@ impl PlayLoop {
                 (Window::Wonders, wonders_ui.open),
                 (Window::Map, map_ui.open),
                 (Window::Augments, aug_ui.open),
-                (Window::ActionBars, bar_ui.open),
+                (Window::ActionBars, bar_ui.open)
             ];
             if character.is_some() {
                 shown.push((Window::Settings, paused && settings_open));
@@ -5753,7 +5762,7 @@ impl PlayLoop {
                             prefs.borrow_mut().ui.show();
                         }
                         Window::Gate => *portal_menu = gate_id,
-                        Window::Menu => paused = true,
+                        Window::Menu => paused = true
                     }
                 }
             }
@@ -5820,7 +5829,7 @@ impl PlayLoop {
                 stats: &cheat_stats.1,
                 library: &library,
                 gate_key: &gate_key,
-                owns_world: !session.guest(),
+                owns_world: !session.guest()
             };
             let pick = cheat_ui.draw(frame, &menu_skin, now, &v);
             let gm_on = v.gm;
@@ -6325,7 +6334,7 @@ impl PlayLoop {
                             hero: new,
                             world: (!guest).then(|| host.world_save(world_save.clone(), clock_s, now_s(), version())),
                             chest: if guest { None } else { host.heirloom_of(who) },
-                            party: roster.snapshot(&host, &map_id, played_s),
+                            party: roster.snapshot(&host, &map_id, played_s)
                         };
                         job.hero.chart = charting.chart.clone();
                         since_save = 0.0;
@@ -6377,7 +6386,7 @@ impl PlayLoop {
                 Some(true) => match (switch, character.as_ref()) {
                     // Join game, Leave game: on in another world with the character just saved.
                     (Some((how, text)), Some(c)) => to_menu.switch(c.clone(), how, text),
-                    _ => to_menu.ask(None),
+                    _ => to_menu.ask(None)
                 },
                 Some(false) => world.request_exit(),
                 None => {}
@@ -6562,7 +6571,7 @@ struct GameMenu {
     save_now: bool,
     leave: Option<bool>,
     /// Join game, Leave game: the world to play on in, and the loading screen's line.
-    switch: Option<(Coop, String)>,
+    switch: Option<(Coop, String)>
 }
 
 /// A pick in a co-op window, as the game menu's.
@@ -6570,7 +6579,7 @@ fn coop_pick(p: solvane_game::coop_menu::CoopPick) -> MenuPick {
     use solvane_game::coop_menu::CoopPick;
     match p {
         CoopPick::Host(name) => MenuPick::Hosted(name),
-        CoopPick::Join { code, name, direct } => MenuPick::Joined { code, name, direct },
+        CoopPick::Join { code, name, direct } => MenuPick::Joined { code, name, direct }
     }
 }
 
@@ -6592,10 +6601,10 @@ fn coop_choice(p: &MenuPick, coop_menu: &mut solvane_game::coop_menu::CoopMenu, 
                             *session = Session::Serving;
                             combat_hud.say(format!("Opening {name} to others..."), view::Tone::Notice);
                         }
-                        Err(e) => combat_hud.say(format!("Could not open your game: {e}"), view::Tone::Trouble),
+                        Err(e) => combat_hud.say(format!("Could not open your game: {e}"), view::Tone::Trouble)
                     }
                 }
-                Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), view::Tone::Trouble),
+                Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), view::Tone::Trouble)
             }
             *paused = false;
         }
@@ -6613,7 +6622,7 @@ struct Ground<'a> {
     area: &'a solvane_areas::Area,
     cam: &'a Cam,
     continent: &'a Continent,
-    towns: &'a solvane_game::towns::NearTowns,
+    towns: &'a solvane_game::towns::NearTowns
 }
 
 impl Ground<'_> {
@@ -6627,7 +6636,7 @@ impl Ground<'_> {
                 .is_some_and(|(d, w, _)| d < w * 0.5),
             None => continent
                 .road_at(feet.x, feet.z)
-                .is_some_and(|r| r.distance < r.width_m * 0.5),
+                .is_some_and(|r| r.distance < r.width_m * 0.5)
         };
         use engine::critters::Habitat;
         let paint = towns.map().paint(feet.x, feet.z);
@@ -6652,7 +6661,7 @@ impl Ground<'_> {
                 Habitat::Wood => "leaves",
                 Habitat::Bare => "dirt",
                 _ if continent.coast_distance(feet.x, feet.z).abs() < 12.0 => "sand",
-                _ => "grass",
+                _ => "grass"
             }
         }
     }
@@ -6760,7 +6769,7 @@ struct ClickFixtures<'a> {
     hinges: &'a solvane_game::doors::Doors,
     cloister: &'a Option<solvane_game::dungeon::veyn::Yard>,
     gatehouse: &'a Option<solvane_game::dungeon::keep::Gatehouse>,
-    delve_set: &'a Option<solvane_game::dungeon::delves::DelveSet>,
+    delve_set: &'a Option<solvane_game::dungeon::delves::DelveSet>
 }
 
 impl ClickFixtures<'_> {

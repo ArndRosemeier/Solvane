@@ -421,8 +421,8 @@ fn click_targets(
 fn person_targets(world: &World, folk: &solvane_game::townsfolk::Folk) -> Vec<Pickable> {
     (folk.givers().iter().enumerate())
         .filter_map(|(i, g)| {
-            let feet = world.world_transform(g.entity?).ok()?.w_axis.truncate();
-            Some(Pickable { unit: i, feet, height_m: 1.8, radius_m: 0.45, alive: true })
+            world.world_transform(g.entity?).ok()?;
+            Some(Pickable { unit: i, feet: g.seen, height_m: 1.8, radius_m: 0.45, alive: true })
         })
         .collect()
 }

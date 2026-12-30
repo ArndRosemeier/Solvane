@@ -1,5 +1,5 @@
 {
-  "note": "The people who stand in towns. Arnd's rule (2026-12-11): no simulated daily life and no fluff people, no ambient town bands; every person a town shows has a function in play (the named people of data/world/<world>/quests.json: quest givers, and vendors, who name a trade) and simply stands at their post with a plain idle. It holds until there is an utterly robust NPC behaviour pass. game/src/townsfolk.rs dresses them. `peoples`: the map cultures and their usual peoples for asset checks and timing reports. Each resident wears their own people's base from quests.json. `colours`: a dye per garment where a look names none. `poses`: stances a person may hold, each one still idle clip (Mixamo library, assets/mixamo/clips.pack, or the RBStudio pack); `idle` is the base body's own. `givers`: the named people of quests.json, how they are dressed and stand. `watch`: each town's guards (a bestiary creature of the town's faction) and their posts: `gates` puts them just inside every gate of the wall, facing out, any other post is one the named people use (`market`, `inn`, `hall`, `well`...); `n` 2 stands them either side of it. Guards meet players by their standing with the faction (factions.json tiers `guards`: aid, ignore, watch, warn, attack) and fight every monster and enemy that comes into the town (host_factions.rs `watch_notice`).",
+  "note": "The people who stand in towns. Arnd's rule (2026-12-11): no simulated daily life and no fluff people, no ambient town bands; every person a town shows has a function in play (the named people of data/world/<world>/quests.json: quest givers, and vendors, who name a trade) and simply stands at their post with a plain idle. It holds until there is an utterly robust NPC behaviour pass. The one exception (Arnd, 2026-12-29) are the ghosts of the Palace of the Thirteenth Hour, who died at their work and go on with it: `gesture` of a giver, with `made` for the pieces of work no library clip shows (calibration/townsfolk/README.md says how both are written and looked at). game/src/townsfolk.rs dresses them. `peoples`: the map cultures and their usual peoples for asset checks and timing reports. Each resident wears their own people's base from quests.json. `colours`: a dye per garment where a look names none. `poses`: stances a person may hold, each one still idle clip (Mixamo library, assets/mixamo/clips.pack, or the RBStudio pack); `idle` is the base body's own. `givers`: the named people of quests.json, how they are dressed and stand. `watch`: each town's guards (a bestiary creature of the town's faction) and their posts: `gates` puts them just inside every gate of the wall, facing out, any other post is one the named people use (`market`, `inn`, `hall`, `well`...); `n` 2 stands them either side of it. Guards meet players by their standing with the faction (factions.json tiers `guards`: aid, ignore, watch, warn, attack) and fight every monster and enemy that comes into the town (host_factions.rs `watch_notice`).",
   "peoples": {
     "drakeborn": "drakeborn",
     "goblin": "goblin",
@@ -56,20 +56,277 @@
     "guard": "adventure idle",
     "reader": "bench sit"
   },
+  "made": {
+    "show the ways": {
+      "body": "stand idle",
+      "seconds": 10.0,
+      "right": [[0, -0.09, 1.08, 0.25, 0.4, 0.8, 0.2], [0.9, -0.17, 1.42, 0.6, 0.1, 1, -0.2], [1.4, -0.17, 1.36, 0.52, 0.1, 1, -0.2], [1.8, -0.17, 1.43, 0.61, 0.1, 1, -0.2], [2.5, -0.17, 1.43, 0.61, 0.1, 1, -0.2], [3.4, -0.1, 1.08, 0.25, 0.4, 0.8, 0.2], [4.3, -0.72, 1.42, 0.12, 0, 1, 0.2], [4.8, -0.68, 1.36, 0.14, 0, 1, 0.2], [5.2, -0.73, 1.43, 0.12, 0, 1, 0.2], [5.9, -0.73, 1.43, 0.12, 0, 1, 0.2], [6.8, -0.09, 1.08, 0.25, 0.4, 0.8, 0.2]],
+      "left": [[0, 0.09, 1.06, 0.25, -0.4, 0.8, 0.2], [0.9, 0.17, 1.42, 0.6, -0.1, 1, -0.2], [1.4, 0.17, 1.36, 0.52, -0.1, 1, -0.2], [1.8, 0.17, 1.43, 0.61, -0.1, 1, -0.2], [2.5, 0.17, 1.43, 0.61, -0.1, 1, -0.2], [3.4, 0.09, 1.06, 0.25, -0.4, 0.8, 0.2], [6.5, 0.09, 1.06, 0.25, -0.4, 0.8, 0.2], [7.3, 0.72, 1.42, 0.12, 0, 1, 0.2], [7.8, 0.68, 1.36, 0.14, 0, 1, 0.2], [8.2, 0.73, 1.43, 0.12, 0, 1, 0.2], [8.9, 0.73, 1.43, 0.12, 0, 1, 0.2]],
+      "back": [[0, 0, 0], [1.2, 3, 0], [2.6, 3, 0], [4.4, 0, -8], [5.9, 0, -8], [7.4, 0, 8], [8.9, 0, 8]],
+      "head": [[0, 0, 0], [1, -4, 0], [2.6, -4, 0], [4.3, 0, -48], [5.2, 0, -48], [5.8, 0, 0], [7.0, 0, 0], [7.4, 0, 48], [8.2, 0, 48], [8.8, 0, 0]]
+    },
+    "offer a tray": {
+      "body": "stand idle",
+      "seconds": 10.0,
+      "right": [[0, -0.4, 1.07, 0.4, -0.35, 0.8, 0.35], [1.6, -0.4, 1.07, 0.4, -0.35, 0.8, 0.35], [2.6, -0.4, 1.02, 0.54, -0.35, 0.8, 0.35], [4.4, -0.4, 1.02, 0.54, -0.35, 0.8, 0.35], [5.4, -0.4, 1.07, 0.4, -0.35, 0.8, 0.35], [7.0, -0.4, 1.07, 0.4, -0.35, 0.8, 0.35], [7.8, -0.4, 1.09, 0.4, -0.35, 0.8, 0.35], [8.6, -0.4, 1.07, 0.4, -0.35, 0.8, 0.35]],
+      "left": [[0, 0.4, 1.07, 0.4, 0.35, 0.8, 0.35], [1.6, 0.4, 1.07, 0.4, 0.35, 0.8, 0.35], [2.6, 0.4, 1.02, 0.54, 0.35, 0.8, 0.35], [4.4, 0.4, 1.02, 0.54, 0.35, 0.8, 0.35], [5.4, 0.4, 1.07, 0.4, 0.35, 0.8, 0.35], [7.0, 0.4, 1.07, 0.4, 0.35, 0.8, 0.35], [7.8, 0.4, 1.09, 0.4, 0.35, 0.8, 0.35], [8.6, 0.4, 1.07, 0.4, 0.35, 0.8, 0.35]],
+      "back": [[0, 0, 0], [1.6, 0, 0], [2.6, 13, 0], [4.4, 13, 0], [5.4, 0, 0], [7, -2, 0], [8.6, 0, 0]],
+      "head": [[0, 0, 0], [1.6, 2, 0], [2.6, -8, 0], [4.4, -8, 0], [5.4, 0, 0], [6.6, 4, 22], [7.6, 4, -22], [8.8, 0, 0]],
+      "right_fist": "1h block idle",
+      "left_fist": "dagger knife idle"
+    },
+    "knead": {
+      "body": "stand idle",
+      "seconds": 3.2,
+      "right": [[0, -0.06, 0.6, 0.2, 1, 0.1, 0.2], [0.5, -0.06, 0.535, 0.24, 1, 0.1, 0.2], [1.1, -0.06, 0.52, 0.34, 1, 0.1, 0.2], [1.6, -0.05, 0.6, 0.32, 1, 0.2, 0.1], [2.1, -0.05, 0.53, 0.27, 1, 0.1, 0.2], [2.7, -0.08, 0.53, 0.32, 1, 0.1, 0.2]],
+      "left": [[0, 0.06, 0.6, 0.2, -1, 0.1, 0.2], [0.5, 0.06, 0.535, 0.24, -1, 0.1, 0.2], [1.1, 0.06, 0.52, 0.34, -1, 0.1, 0.2], [1.6, 0.09, 0.6, 0.3, -1, 0.2, 0.1], [2.1, 0.05, 0.535, 0.25, -1, 0.1, 0.2], [2.7, 0.05, 0.53, 0.31, -1, 0.1, 0.2]],
+      "back": [[0, 10, 0], [1.1, 24, 0], [1.6, 14, 0], [2.1, 18, 3], [2.7, 22, -3]],
+      "head": [[0, 8, 0], [1.1, 4, 0], [2.1, 12, 0]]
+    },
+    "the blue ones bite": {
+      "body": "stand idle",
+      "seconds": 9.0,
+      "right": [[0, -0.2, 0.97, 0.26, 0.7, 0.6, 0.2], [1.0, -0.18, 1.02, 0.27, 0.7, 0.6, 0.2], [2.4, -0.06, 1.17, 0.33, 0.5, 0.8, 0], [2.75, -0.05, 1.17, 0.345, 0.5, 0.8, 0], [2.95, -0.24, 1.3, 0.16, 0.3, 0.9, 0.2], [3.3, -0.27, 1.27, 0.18, 0.3, 0.9, 0.2], [3.5, -0.24, 1.31, 0.18, 0.3, 0.9, 0.2], [3.7, -0.28, 1.27, 0.18, 0.3, 0.9, 0.2], [3.9, -0.24, 1.31, 0.18, 0.3, 0.9, 0.2], [4.8, -0.18, 1.24, 0.24, 0.2, 1, -0.2], [5.2, -0.22, 1.25, 0.25, 0.2, 1, -0.2], [5.5, -0.14, 1.25, 0.25, 0.2, 1, -0.2], [5.8, -0.22, 1.25, 0.25, 0.2, 1, -0.2], [6.1, -0.14, 1.25, 0.25, 0.2, 1, -0.2], [7.4, -0.2, 0.97, 0.26, 0.7, 0.6, 0.2]],
+      "left": [[0, 0.22, 0.97, 0.24, -0.7, 0.6, 0.2], [2.75, 0.22, 0.97, 0.24, -0.7, 0.6, 0.2], [3.0, 0.2, 1.02, 0.2, -0.7, 0.6, 0.2], [4.5, 0.22, 0.97, 0.24, -0.7, 0.6, 0.2]],
+      "back": [[0, 4, 0], [2.7, 12, 0], [2.95, -8, -4], [3.9, -5, -4], [4.8, 2, 0], [6.1, 3, 0], [7.4, 4, 0]],
+      "head": [[0, 8, 0], [2.7, 12, 0], [2.95, -4, -12], [3.4, 14, -22], [4.0, 14, -22], [4.8, 6, 0], [6.1, 6, 0], [7.4, 8, 0]]
+    },
+    "who is there": {
+      "body": "stand idle",
+      "seconds": 12.0,
+      "right": [[0, -0.62, 1.75, 0.35, 0.3, 0.3, 1], [1.5, -0.62, 1.75, 0.35, 0.3, 0.3, 1], [3.2, -0.62, 2.55, 0.75, 0.6, 0.2, 0.6], [5.0, -0.85, 2.55, 0.55, 0.6, 0.2, 0.6], [6.8, -0.15, 2.55, 0.88, 0.6, 0.2, 0.6], [8.2, -0.5, 2.5, 0.8, 0.6, 0.2, 0.6], [10, -0.62, 1.75, 0.35, 0.3, 0.3, 1]],
+      "back": [[0, 0, 0], [3.2, 5, -4], [5, 5, -12], [6.8, 5, 12], [8.2, 4, 0], [10, 0, 0]],
+      "head": [[0, 0, 0], [3.2, 4, -5], [5, 4, -22], [6.8, 4, 24], [8.2, 2, 0], [10, 0, 0]],
+      "right_fist": "1h block idle"
+    },
+    "fold a towel": {
+      "body": "stand idle",
+      "seconds": 10.0,
+      "right": [[0, -0.16, 1.02, 0.32, 0.9, 0.4, 0.2], [1.0, -0.17, 0.97, 0.6, 0.9, 0.3, 0.2], [1.3, -0.17, 0.96, 0.6, 0.9, 0.3, 0.2], [2.1, -0.17, 1.13, 0.44, 0.9, 0.3, 0.2], [2.9, -0.17, 0.985, 0.26, 0.9, 0.3, 0.2], [3.6, -0.05, 0.975, 0.33, 0.9, 0.2, 0.2], [4.4, -0.22, 0.975, 0.33, 0.9, 0.2, 0.2], [5.2, -0.15, 1.03, 0.3, 0.9, 0.4, 0.2], [5.5, -0.15, 0.98, 0.33, 0.9, 0.4, 0.2], [5.8, -0.15, 1.03, 0.3, 0.9, 0.4, 0.2], [6.8, -0.12, 1.02, 0.2, 0.4, 0.8, 0.2], [9, -0.12, 1.02, 0.2, 0.4, 0.8, 0.2]],
+      "left": [[0, 0.16, 1.02, 0.32, -0.9, 0.4, 0.2], [1.0, 0.17, 0.97, 0.6, -0.9, 0.3, 0.2], [1.3, 0.17, 0.96, 0.6, -0.9, 0.3, 0.2], [2.1, 0.17, 1.13, 0.44, -0.9, 0.3, 0.2], [2.9, 0.17, 0.985, 0.26, -0.9, 0.3, 0.2], [3.6, 0.05, 0.975, 0.33, -0.9, 0.2, 0.2], [4.4, 0.22, 0.975, 0.33, -0.9, 0.2, 0.2], [5.2, 0.15, 1.03, 0.3, -0.9, 0.4, 0.2], [5.5, 0.15, 0.98, 0.33, -0.9, 0.4, 0.2], [5.8, 0.15, 1.03, 0.3, -0.9, 0.4, 0.2], [6.8, 0.1, 1.0, 0.2, -0.4, 0.8, 0.2], [9, 0.1, 1.0, 0.2, -0.4, 0.8, 0.2]],
+      "back": [[0, 8, 0], [1.2, 20, 0], [2.9, 10, 0], [4.4, 12, 0], [5.5, 12, 0], [6.8, 0, 0], [8.4, -2, 0], [9, 3, 0]],
+      "head": [[0, 12, 0], [1.2, 8, 0], [4.4, 14, 0], [5.8, 12, 0], [6.8, -4, 10], [7.4, -4, 10], [8.0, 20, 0], [8.5, 18, -9], [8.9, 18, 9], [9.4, 16, 0]]
+    },
+    "leave a towel folded": {
+      "body": "stand idle",
+      "seconds": 9.0,
+      "right": [[0, -0.09, 1.05, 0.24, 0.4, 0.8, 0.2], [2.5, -0.09, 1.05, 0.24, 0.4, 0.8, 0.2], [4.0, -0.06, 1.02, 0.36, 0.9, 0.3, 0.2], [4.6, -0.06, 1.01, 0.37, 0.9, 0.3, 0.2], [5.2, -0.1, 1.1, 0.26, 0.6, 0.7, 0.2], [6.5, -0.09, 1.05, 0.24, 0.4, 0.8, 0.2]],
+      "left": [[0, 0.09, 1.03, 0.24, -0.4, 0.8, 0.2]],
+      "back": [[0, 2, 0], [2.5, 2, 0], [4.2, 10, 0], [4.7, 10, 0], [5.4, 0, 0], [7, 2, 0]],
+      "head": [[0, 16, 0], [2.5, 18, 0], [4.4, 14, 0], [5.6, 14, -8], [7.2, 14, 8]]
+    },
+    "bow them through": {
+      "body": "stand idle",
+      "seconds": 8.0,
+      "right": [[0, -0.09, 1.05, 0.24, 0.4, 0.8, 0.2], [1, -0.09, 1.05, 0.24, 0.4, 0.8, 0.2], [2.2, 0.05, 1.0, 0.36, 0.2, 0.9, 0.1], [4.4, 0.05, 1.0, 0.36, 0.2, 0.9, 0.1], [5.6, -0.09, 1.05, 0.24, 0.4, 0.8, 0.2]],
+      "left": [[0, 0.09, 1.03, 0.24, -0.4, 0.8, 0.2], [1, 0.09, 1.03, 0.24, -0.4, 0.8, 0.2], [1.7, 0.25, 1.15, 0.45, 0.2, 0.8, -0.4], [2.6, 0.62, 1.0, 0.36, 0.5, 0.4, -0.6], [4.2, 0.68, 1.0, 0.25, 0.5, 0.4, -0.6], [5.6, 0.09, 1.03, 0.24, -0.4, 0.8, 0.2]],
+      "back": [[0, 0, 0], [1, -2, 0], [2.4, 32, 6], [4.2, 32, 8], [5.6, -2, 0], [6.5, 0, 0]],
+      "head": [[0, 0, 0], [1, 0, 0], [2.4, 2, 6], [3.2, -8, 34], [4.2, -8, 34], [5.6, 0, 0]]
+    },
+    "turn pages": {
+      "body": "stand idle",
+      "seconds": 7.0,
+      "right": [[0, -0.19, 1.08, 0.33, 0.8, 0.5, 0.1], [1.6, -0.19, 1.08, 0.33, 0.8, 0.5, 0.1], [2.35, -0.17, 1.12, 0.42, 0.6, 0.8, 0], [3.1, 0, 1.31, 0.38, 0.6, 0.8, 0], [3.8, 0.16, 1.14, 0.38, 0.7, 0.7, 0], [4.3, 0.15, 1.13, 0.37, 0.7, 0.7, 0], [5.4, -0.19, 1.08, 0.33, 0.8, 0.5, 0.1]],
+      "left": [[0, 0.2, 1.08, 0.31, -0.8, 0.5, 0.1]],
+      "back": [[0, 8, 0], [3, 10, 2], [5, 8, 0]],
+      "head": [[0, 16, -9], [1.6, 18, -4], [3.1, 16, 2], [3.8, 16, 9], [5.2, 18, 4], [6, 16, -9]]
+    },
+    "drink a cup": {
+      "body": "stand idle",
+      "seconds": 9.0,
+      "right": [[0, -0.13, 1.16, 0.34, 0.15, 1, 0.0], [2.5, -0.13, 1.16, 0.34, 0.15, 1, 0.0], [3.9, -0.05, 1.55, 0.23, 0.15, 1, -0.53], [5.2, -0.045, 1.565, 0.225, 0.15, 1, -0.77], [6.6, -0.13, 1.16, 0.34, 0.15, 1, 0.0]],
+      "back": [[0, 0, 0], [2.5, 0, 0], [4.4, -3, 0], [6.6, 0, 0]],
+      "head": [[0, 6, 10], [2.5, 8, 0], [3.9, -4, 0], [5.2, -12, 0], [6.6, 4, -12], [7.8, 4, -12]],
+      "right_fist": "1h block idle"
+    },
+    "drink sitting": {
+      "body": "bench sit",
+      "seconds": 10.0,
+      "right": [[0, 0.17, 0.7, -0.42, -0.15, 1, 0.0], [3.0, 0.17, 0.7, -0.42, -0.15, 1, 0.0], [4.4, 0.07, 0.98, -0.33, -0.15, 1, 0.5], [5.6, 0.065, 0.99, -0.325, -0.15, 1, 0.73], [7.0, 0.17, 0.7, -0.42, -0.15, 1, 0.0]],
+      "elbow": [-0.5, -0.7, 0.5],
+      "back": [[0, 12, 0], [3, 12, 0], [5, 16, 0], [7, 12, 0]],
+      "head": [[0, 6, 0], [3, 4, 0], [5.4, 12, 0], [7, 10, 14], [8.4, 10, -10]],
+      "right_fist": "1h block idle"
+    },
+    "sit at the table": {
+      "body": "bench sit",
+      "seconds": 14.0,
+      "elbow": [-0.5, -0.7, 0.5],
+      "right": [[0, 0.21, 0.8, -0.47, -1, 0.35, -0.1], [5, 0.21, 0.8, -0.47, -1, 0.35, -0.1], [6.2, 0.17, 0.82, -0.5, -1, 0.35, -0.2], [7.4, 0.21, 0.8, -0.47, -1, 0.35, -0.1]],
+      "left": [[0, -0.21, 0.8, -0.46, 1, 0.35, -0.1]],
+      "back": [[0, 20, 0], [5, 20, 0], [6.5, 17, 0], [8, 20, 0]],
+      "head": [[0, 2, 0], [3.5, 16, 0], [8, 18, 0], [9.5, 16, 16], [11, 16, 16], [12.5, 4, 0]]
+    }
+  },
   "givers": {
     "pella_butterwick": {"wear": ["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/robe": "#ddc59a", "tailored/mantle": "#37523a"}, "hair": "#563c2d", "pose": "idle"},
-    "theodric_vellorian": {"wear": ["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/robe": "#233356", "tailored/mantle": "#393058", "tailored/belt": "#c79a5b"}, "hair": "#e6e2d9", "pose": "idle"},
-    "th_steward": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#cdbb98", "tailored/mantle": "#233d59"}, "hair": "#673a25", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_footman": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#b79e77", "tailored/mantle": "#493547"}, "hair": "#715447", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_gardener": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#aa7f55", "tailored/mantle": "#3b3e50"}, "hair": "#794128", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_baker": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#cdbb98", "tailored/mantle": "#703738"}, "hair": "#372826", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_florist": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#edd4ae", "tailored/mantle": "#704232"}, "hair": "#432625", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_porter": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#9ba6ab", "tailored/mantle": "#465155"}, "hair": "#735540", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_housekeeper": {"wear": ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/gambeson": "#8c7a58", "tailored/mantle": "#efb727"}, "hair": "#4a3020", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_accountant": {"wear": ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/gambeson": "#72442d", "tailored/mantle": "#b37236"}, "hair": "#983a27", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_usher": {"wear": ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/gambeson": "#75242a", "tailored/mantle": "#deaa38"}, "hair": "#4a3020", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_archivist": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#a7a5b4", "tailored/mantle": "#352346"}, "hair": "#eee3dc", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
-    "th_guest": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#cdbb98", "tailored/mantle": "#233d59"}, "hair": "#673a25", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}},
+    "theodric_vellorian": {"wear": ["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/robe": "#233356", "tailored/mantle": "#393058", "tailored/belt": "#c79a5b"}, "hair": "#e6e2d9", "pose": "idle", "gesture": {
+      "after": {
+        "quest": "th_supper",
+        "gesture": {
+          "clip": "sit at the table",
+          "listens": "sit at the table",
+          "seated": true,
+          "at": [0.174, 0.08, 1.1, 189]
+        }
+      }
+    }},
+    "th_steward": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#cdbb98", "tailored/mantle": "#233d59"}, "hair": "#673a25", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "show the ways",
+      "at": [0, 0, 0, -55]
+    }},
+    "th_footman": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#b79e77", "tailored/mantle": "#493547"}, "hair": "#715447", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "offer a tray",
+      "listens": "offer a tray",
+      "things": [
+        {"model": "palace/palace_tray", "at": [0, 1.05, 0.4], "size": [0.86, 0.9, 0.86], "carried": true, "moves": [[0, 0, 1.05, 0.4, 0, 0, 0], [1.6, 0, 1.05, 0.4, 0, 0, 0], [2.6, 0, 1.0, 0.54, 0, 0, 0], [4.4, 0, 1.0, 0.54, 0, 0, 0], [5.4, 0, 1.05, 0.4, 0, 0, 0], [7.0, 0, 1.05, 0.4, 0, 0, 0], [7.8, 0, 1.07, 0.4, 0, 0, 0], [8.6, 0, 1.05, 0.4, 0, 0, 0]]},
+        {"model": "palace/palace_teapot", "at": [0.02, 1.075, 0.4], "carried": true, "moves": [[0, 0.02, 1.075, 0.4, 0, 0, 0], [1.6, 0.02, 1.075, 0.4, 0, 0, 0], [2.6, 0.02, 1.025, 0.54, 0, 0, 0], [4.4, 0.02, 1.025, 0.54, 0, 0, 0], [5.4, 0.02, 1.075, 0.4, 0, 0, 0], [7.0, 0.02, 1.075, 0.4, 0, 0, 0], [7.8, 0.02, 1.095, 0.4, 0, 0, 0], [8.6, 0.02, 1.075, 0.4, 0, 0, 0]]},
+        {"model": "palace/palace_cup", "at": [-0.24, 1.075, 0.44], "carried": true, "moves": [[0, -0.24, 1.075, 0.44, 0, 0, 0], [1.6, -0.24, 1.075, 0.44, 0, 0, 0], [2.6, -0.24, 1.025, 0.58, 0, 0, 0], [4.4, -0.24, 1.025, 0.58, 0, 0, 0], [5.4, -0.24, 1.075, 0.44, 0, 0, 0], [7.0, -0.24, 1.075, 0.44, 0, 0, 0], [7.8, -0.24, 1.095, 0.44, 0, 0, 0], [8.6, -0.24, 1.075, 0.44, 0, 0, 0]]},
+        {"model": "palace/palace_cup", "at": [0.25, 1.075, 0.36], "carried": true, "moves": [[0, 0.25, 1.075, 0.36, 0, 0, 0], [1.6, 0.25, 1.075, 0.36, 0, 0, 0], [2.6, 0.25, 1.025, 0.5, 0, 0, 0], [4.4, 0.25, 1.025, 0.5, 0, 0, 0], [5.4, 0.25, 1.075, 0.36, 0, 0, 0], [7.0, 0.25, 1.075, 0.36, 0, 0, 0], [7.8, 0.25, 1.095, 0.36, 0, 0, 0], [8.6, 0.25, 1.075, 0.36, 0, 0, 0]]}
+      ],
+      "after": {
+        "quest": "th_supper",
+        "gesture": {
+          "clip": "drink a cup",
+          "things": [
+            {"model": "palace/palace_console", "at": [0.95, 0, 0.1], "turn": [0, 90, 0], "size": [0.62, 0.95, 0.9], "solid": true},
+            {"model": "palace/palace_tray", "at": [0.95, 0.817, 0.1], "turn": [0, 90, 0], "size": [0.86, 0.9, 0.86]},
+            {"model": "palace/palace_teapot", "at": [0.95, 0.842, 0.1]},
+            {"model": "palace/palace_goblet", "at": [-0.13, 1.16, 0.34], "pivot": [0, 0.1, 0], "moves": [[0, -0.13, 1.16, 0.34, 0, 0, 0], [2.5, -0.13, 1.16, 0.34, 0, 0, 0], [3.9, -0.05, 1.55, 0.23, -32, 0, 0], [5.2, -0.045, 1.565, 0.225, -46, 0, 0], [6.6, -0.13, 1.16, 0.34, 0, 0, 0]], "carried": true}
+          ]
+        }
+      }
+    }},
+    "th_gardener": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#aa7f55", "tailored/mantle": "#3b3e50"}, "hair": "#794128", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "plant seedlings",
+      "things": [
+        {"model": "palace/palace_herbs_sage", "at": [-0.42, 0, 0.6], "turn": [0, -168.0, 180], "size": [0.5, 0.5, 0.5]},
+        {"model": "palace/palace_herbs_sage", "at": [-0.22, 0, 0.66], "turn": [0, -88.0, 180], "size": [0.42, 0.42, 0.42]},
+        {"model": "palace/palace_herbs_lavender", "at": [0.24, 0, 0.64], "turn": [0, 96.0, 180], "size": [0.46, 0.46, 0.46]},
+        {"model": "palace/palace_herbs_sage", "at": [0.46, 0, 0.58], "turn": [0, 184.0, 180], "size": [0.5, 0.5, 0.5]},
+        {"model": "palace/palace_tray", "at": [0.55, 0, 0.12], "turn": [0, 80, 0], "size": [0.8, 1, 0.8]},
+        {"model": "palace/palace_herbs_sage", "at": [0.5, 0.02, 0.0], "turn": [0, 200.0, 180], "size": [0.34, 0.34, 0.34]},
+        {"model": "palace/palace_herbs_lavender", "at": [0.58, 0.02, 0.14], "turn": [0, 231.99999999999997, 180], "size": [0.32, 0.32, 0.32]},
+        {"model": "palace/palace_herbs_sage", "at": [0.52, 0.02, 0.28], "turn": [0, 208.0, 180], "size": [0.34, 0.34, 0.34]}
+      ]
+    }},
+    "th_baker": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#cdbb98", "tailored/mantle": "#703738"}, "hair": "#372826", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "knead",
+      "things": [
+        {"model": "palace/palace_console", "at": [0, 0, 0.38], "size": [0.62, 0.5, 0.8], "solid": true},
+        {"model": "palace/palace_dough", "at": [0, 0.43, 0.3], "gives": [[0, 0.95, 1.15, 0.9], [0.5, 1, 1, 1], [1.1, 1.12, 0.72, 1.22], [1.6, 1, 1.1, 1], [2.1, 1.1, 0.8, 0.95], [2.7, 1.05, 0.85, 1.15]]},
+        {"model": "palace/palace_bread", "at": [0.33, 0.43, 0.4], "turn": [0, 70, 0], "size": [0.7, 0.7, 0.7]},
+        {"model": "palace/palace_canister", "at": [-0.36, 0.43, 0.42], "size": [0.6, 0.6, 0.6]}
+      ]
+    }},
+    "th_florist": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#edd4ae", "tailored/mantle": "#704232"}, "hair": "#432625", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "the blue ones bite",
+      "things": [
+        {"model": "palace/palace_console", "at": [0, 0, 0.46], "size": [0.55, 0.93, 0.7], "solid": true},
+        {"model": "palace/palace_vase", "at": [0, 0.8, 0.46], "size": [1.1, 1, 1.1]},
+        {"model": "palace/palace_hydrangea_blue", "at": [0, 1.0, 0.45], "size": [1.15, 1.15, 1.15], "moves": [[0, 0, 1.0, 0.45, 0, 0, 0], [2.55, 0, 1.0, 0.45, -6, 0, 0], [2.78, -0.02, 1.03, 0.41, -48, 0, 0], [3.1, 0, 1.0, 0.45, 10, 0, 0], [3.5, 0, 1.0, 0.45, 0, 0, 0]]},
+        {"model": "palace/palace_rose_cream", "at": [0.05, 1.0, 0.5], "turn": [25, 60, -18], "size": [1.4, 1.4, 1.4]},
+        {"model": "palace/palace_rose_plum", "at": [-0.06, 1.0, 0.5], "turn": [25, -30, 18], "size": [1.4, 1.4, 1.4]},
+        {"model": "palace/palace_rose_cream", "at": [0.24, 0.8, 0.36], "turn": [80, 40, 0], "size": [1.4, 1.4, 1.4]},
+        {"model": "palace/palace_rose_plum", "at": [0.3, 0.8, 0.42], "turn": [80, -20, 0], "size": [1.4, 1.4, 1.4]}
+      ]
+    }},
+    "th_porter": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#9ba6ab", "tailored/mantle": "#465155"}, "hair": "#735540", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "who is there",
+      "listens": "who is there",
+      "things": [
+        {"model": "palace/palace_lantern", "at": [-0.62, 1.7, 0.35], "size": [1.1, 1.1, 1.1], "carried": true, "moves": [[0, -0.62, 1.7, 0.35, 0, 0, 0], [1.5, -0.62, 1.7, 0.35, 0, 0, 0], [3.2, -0.62, 2.5, 0.75, -6, 0, 4], [5.0, -0.85, 2.5, 0.55, 4, 0, -7], [6.8, -0.15, 2.5, 0.88, -3, 0, 8], [8.2, -0.5, 2.45, 0.8, 2, 0, -4], [10, -0.62, 1.7, 0.35, 5, 0, 3]]},
+        {"model": "palace/palace_trunk", "at": [0.95, 0, 0.1], "turn": [0, 80, 0], "size": [1.2, 1.2, 1.2], "solid": true},
+        {"model": "palace/palace_hatboxes", "at": [0.95, 0.62, 0.1]}
+      ]
+    }},
+    "th_housekeeper": {"wear": ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/gambeson": "#8c7a58", "tailored/mantle": "#efb727"}, "hair": "#4a3020", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "fold a towel",
+      "things": [
+        {"model": "palace/palace_console", "at": [0, 0, 0.46], "size": [0.9, 1.06, 1.05], "solid": true},
+        {"model": "palace/palace_cloth", "at": [0, 0.917, 0.43], "turn": [0, 90, 0]},
+        {"model": "palace/palace_cloth", "at": [0, 0.924, 0.43], "turn": [0, -90, 0], "moves": [[0, 0, 0.924, 0.43, 0, -90, 0], [1.3, 0, 0.924, 0.43, 0, -90, 0], [2.1, 0, 0.924, 0.43, 0, -90, 85], [2.9, 0, 0.928, 0.43, 0, -90, 179], [7.3, 0, 0.928, 0.43, 0, -90, 179], [7.9, 0, 0.924, 0.43, 0, -90, 5], [8.2, 0, 0.924, 0.43, 0, -90, 16], [8.5, 0, 0.924, 0.43, 0, -90, 0]]},
+        {"model": "palace/palace_linen", "at": [0.48, 0.91, 0.46]},
+        {"model": "palace/palace_linen", "at": [-0.5, 0.91, 0.46], "turn": [0, 90, 0], "size": [0.8, 0.8, 0.8]}
+      ],
+      "after": {
+        "quest": "th_supper",
+        "gesture": {
+          "clip": "leave a towel folded",
+          "things": [
+            {"model": "palace/palace_console", "at": [0, 0, 0.46], "size": [0.9, 1.06, 1.05], "solid": true},
+            {"model": "palace/palace_cloth", "at": [0, 0.917, 0.43], "turn": [0, 90, 0]},
+            {"model": "palace/palace_cloth", "at": [0, 0.928, 0.43], "turn": [0, -90, 179]},
+            {"model": "palace/palace_linen", "at": [0.48, 0.91, 0.46]},
+            {"model": "palace/palace_linen", "at": [-0.5, 0.91, 0.46], "turn": [0, 90, 0], "size": [0.8, 0.8, 0.8]}
+          ]
+        }
+      }
+    }},
+    "th_accountant": {"wear": ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/gambeson": "#72442d", "tailored/mantle": "#b37236"}, "hair": "#983a27", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "swim tread water",
+      "listens": "swim tread water",
+      "things": [
+        {"model": "palace/palace_cabinet", "at": [0, 0, -0.72], "solid": true},
+        {"model": "palace/palace_book", "at": [-0.25, 0.82, -0.66], "turn": [0, 170, 0]},
+        {"model": "palace/palace_books_1", "at": [0.3, 0.82, -0.78], "size": [0.7, 0.8, 0.8]}
+      ],
+      "swims": {
+        "way": [[0, 1.5, 0.35, 9], [3.5, 1.7, 0.6, 0], [7, 2.0, 4, 0], [6.5, 2.4, 9.5, 0], [1.5, 2.3, 13, 0], [-4.5, 1.9, 11.5, 0], [-7.2, 1.7, 6.5, 0], [-5, 1.7, 1.5, 0], [-1.6, 1.2, 0.7, 0], [-0.3, 0.72, 0.35, 4]],
+        "mps": 0.9,
+        "looks": [0, 0.8, -0.72],
+        "talks_m": 1.35,
+        "near_m": 4.0
+      }
+    }},
+    "th_usher": {"wear": ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/gambeson": "#75242a", "tailored/mantle": "#deaa38"}, "hair": "#4a3020", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "bow them through",
+      "listens": "idle",
+      "after": {
+        "quest": "th_supper",
+        "gesture": {
+          "clip": "bench sit",
+          "listens": "bench sit",
+          "seated": true,
+          "at": [0, 0, 0, 180],
+          "things": [
+            {"model": "palace/palace_chair", "at": [0, 0, 0], "turn": [0, 180, 0], "size": [1, 0.92, 1], "solid": true}
+          ]
+        }
+      }
+    }},
+    "th_archivist": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#a7a5b4", "tailored/mantle": "#352346"}, "hair": "#eee3dc", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "turn pages",
+      "things": [
+        {"model": "palace/palace_lectern", "at": [0, 0, 0.47], "turn": [0, 180, 0], "size": [0.94, 0.98, 0.94], "solid": true},
+        {"model": "palace/palace_page", "at": [0, 0, 0], "on": [0, 1.076, 0.437, -33, 0, 0], "moves": [[0, 0, 0, 0, 0, 0, 178], [2.3, 0, 0, 0, 0, 0, 178], [3.1, 0, 0, 0, 0, 0, 92], [3.9, 0, 0, 0, 0, 0, 2], [5.9, 0, 0, 0, 0, 0, 2], [6.3, 0, 0, 0, 0, 0, 178]], "gives": [[0, 1, 1, 1], [5.2, 1, 1, 1], [5.8, 0.02, 1, 1], [6.4, 0.02, 1, 1], [6.9, 1, 1, 1]]},
+        {"model": "palace/palace_books_2", "at": [0.62, 0, 0.35], "turn": [0, 30, 0]}
+      ]
+    }},
+    "th_guest": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#cdbb98", "tailored/mantle": "#233d59"}, "hair": "#673a25", "pose": "idle", "ghost": {"color": [158, 225, 249], "density": 0.55, "glow": 0.16, "fray_m": 0.24}, "gesture": {
+      "clip": "bench sit",
+      "listens": "bench sit",
+      "seated": true,
+      "at": [0, 0, 0, 180],
+      "things": [
+        {"model": "palace/palace_trunk", "at": [0, 0, 0], "size": [1, 0.82, 0.8], "solid": true},
+        {"model": "palace/palace_hatboxes", "at": [0.8, 0, 0.1]}
+      ],
+      "after": {
+        "quest": "th_supper",
+        "gesture": {
+          "clip": "drink sitting",
+          "listens": "drink sitting",
+          "seated": true,
+          "at": [0, 0, 0, 180],
+          "things": [
+            {"model": "palace/palace_trunk", "at": [0, 0, 0], "size": [1, 0.82, 0.8], "solid": true},
+            {"model": "palace/palace_hatboxes", "at": [0.8, 0, 0.1]},
+            {"model": "palace/palace_goblet", "at": [0.17, 0.7, -0.42], "pivot": [0, 0.1, 0], "moves": [[0, 0.17, 0.7, -0.42, 0, 0, 0], [3.0, 0.17, 0.7, -0.42, 0, 0, 0], [4.4, 0.07, 0.98, -0.33, 30, 0, 0], [5.6, 0.065, 0.99, -0.325, 44, 0, 0], [7.0, 0.17, 0.7, -0.42, 0, 0, 0]], "carried": true}
+          ]
+        }
+      }
+    }},
     "ilse_quill": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#e2dccb", "tailored/mantle": "#4076ad", "tailored/hose": "#2a464b"}, "hair": "#6e3b22", "pose": "idle"},
     "bram_ledger": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/jerkin"], "colours": {"tailored/tunic": "#d8c8a4", "tailored/jerkin": "#3c5a78"}, "hair": "#54432f", "pose": "idle"},
     "odile_marrow": {"wear": ["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/robe": "#5b6270", "tailored/mantle": "#4076ad"}, "hair": "#a9a49a", "pose": "idle"},

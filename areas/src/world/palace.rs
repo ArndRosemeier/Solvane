@@ -15,7 +15,7 @@ pub struct PalaceSurvey {
     pub ways: Vec<Vec<String>>,
     pub wells: Vec<(String, Option<String>, String)>,
     pub rooms: BTreeMap<String, String>,
-    residents: Vec<(String, String, f32, f32, f32)>,
+    pub residents: Vec<(String, String, f32, f32, f32)>,
     pub encounters: Vec<(String, f32, f32, String, u32)>,
     pub clues: Vec<(String, String, f32, f32, String, String)>,
 }
