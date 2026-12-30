@@ -356,6 +356,8 @@ pub enum Refused {
     OutOfRange,
     CantSee,
     NotReady,
+    /// Somebody stands where the door would fall shut.
+    DoorwayBlocked,
     Casting,
     NoPower,
     CantNow,
@@ -425,6 +427,7 @@ impl Refused {
             Refused::OutOfRange => "Your target is out of range",
             Refused::CantSee => "You cannot see your target",
             Refused::NotReady => "That is not ready yet",
+            Refused::DoorwayBlocked => "Somebody stands in the doorway",
             Refused::Casting => "You are already casting",
             Refused::NoPower => "Not enough power",
             Refused::CantNow => "You cannot do that now",
@@ -592,6 +595,14 @@ pub enum Event {
         look: solvane_areas::dungeon::DoorLook,
         words: String,
         bites: bool,
+    },
+    /// A door that can be shut again moved, by the hand of the unit `by`. `barred`: with its bar.
+    DoorSwung {
+        by: Option<UnitId>,
+        id: String,
+        look: solvane_areas::dungeon::DoorLook,
+        open: bool,
+        barred: bool,
     },
     /// Clear warning telegraph emitted before a timed delve hazard flares active.
     HazardWarning {

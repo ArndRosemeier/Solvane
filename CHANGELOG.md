@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Groundwork for the new dungeons: a door can now be shut again, and barred from one side. From the other side a barred
+  door can be broken in, which takes a while and spoils the bar. No door of the game uses it yet.
+
 ## 1.090 (2026-12-30)
 
 - Nothing changes in the game yet. Seven work orders for the shared parts of the new dungeons are written down in
