@@ -1,7 +1,7 @@
 //! A gatehouse owns its opening, the host owns the crossing. A normal motion
 //! report supplies a short step through the sill, never a choice of exit.
 
-use super::perception::Quarry;
+use crate::host::perception::Quarry;
 use super::{upward, DoorEnd, DoorLook, Doorway, Event, Host, PlayerId, Refused};
 use crate::embassies::{watch_faction, Station, HUB};
 use crate::host::{interaction_distance, Motion, Stance};

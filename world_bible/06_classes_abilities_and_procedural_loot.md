@@ -62,7 +62,7 @@ Every character uses **three primary attributes** (Arnd, 2026-12-07; until Solva
 | Attribute | Code | What one point above the baseline gives |
 | :--- | :---: | :--- |
 | **Strength** | `STR` | Health, and attack power with every weapon (melee and archery). |
-| **Cunning** | `CUN` | Dodge, parry, critical chance (weapons and spells), attack power with a bow, two weapons or bare fists, a little attack and cast speed, and longer Mez and Charm. |
+| **Cunning** | `CUN` | Dodge, parry, critical chance (weapons and spells), attack power with a bow, two weapons or bare fists, a little attack and cast speed, longer Mez and Charm, and **perception**: enemies and secrets become apparent from farther away. |
 | **Resonance** | `RES` | Mana, spell power (damage and healing), and magic avoidance: resistance on all six channels and against Mez, Fear, Charm and Silence. |
 
 **Every attribute is worth something to every class.** Each class follows a profile that re-weights what the points give, toward what the class actually uses:

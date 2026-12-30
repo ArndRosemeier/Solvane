@@ -331,7 +331,7 @@ mod tests {
                 r.aggro_radius(&a)
             };
             let (day, unlit, lit, sneak) = (of(false, false, 0.0), of(true, false, 0.0), of(true, true, 0.0), of(true, false, 1.0));
-            assert!(sneak < unlit && unlit < day && day < lit, "{rank:?}");
+            assert!(sneak < unlit && unlit < day && day <= lit, "{rank:?}");
             for daylight in [false, true] {
                 let notices_unlit_m = if daylight { day } else { unlit };
                 let body = Body { creature: "", family: "ooze", height_m: 0.3, still: true, daylight, notices_unlit_m };

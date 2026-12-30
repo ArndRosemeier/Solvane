@@ -248,7 +248,7 @@ mod tests {
         let dark = r(&h);
         h.apply_intent(who, Intent::Walk(true));
         let quiet = r(&h);
-        assert!(lit > 2.0 * dark && quiet < 0.6 * dark, "{lit} {dark} {quiet}");
+        assert!(lit > 1.5 * dark && quiet < 0.6 * dark, "{lit} {dark} {quiet}");
         h.apply_intent(who, Intent::Lantern(true));
         assert_eq!(r(&h), lit, "nobody sneaks with a light");
         // By day outdoors a lantern shows nothing.
@@ -256,7 +256,7 @@ mod tests {
         h.apply_intent(who, Intent::Walk(false));
         let day = r(&h);
         h.apply_intent(who, Intent::Lantern(false));
-        assert!(r(&h) == day && day < lit && day > dark);
+        assert!(r(&h) == day && day <= lit && day > dark);
     }
 
     #[test]

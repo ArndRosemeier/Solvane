@@ -51,8 +51,9 @@ From that threshold onward the following rules apply.
 ## AI, aggro and spawns (AI-01..07)
 
 - **Aggro radius** (AI-01): Minion 9 m, Standard 12, Veteran 14, Boss 18, Sovereign 22, scaled by `aggro.per_level` in `data/ai.json` and bounded by `min_mult` and `max_mult`. Gray-con mobs ignore you unless they are undead, constructs or outsiders.
-- **Light and darkness**: in the dark a lit light makes you noticed at ×1.5; unlit, mobs without darkvision notice you at ×0.6.
-- **Stealth** (AI-05): sneaking halves the radius; stealth rating above the mob's detection shrinks it further (`× 100 / (100 + edge)`), never below 15% of normal; a lit light cancels sneaking. Sylvan Forest-Meld ×0.7, Shadow-Panther at night ×0.8.
+- **Light and darkness**: at night and underground, mobs without darkvision notice you at ×0.6 when your lantern is out. With a light you are noticed as by day (`lit_mult`, 1.0 until the dungeons are laid out for more). `aggro.senses_strength` turns all of it down.
+- **What you notice** (`data/perception.json`): every enemy becomes apparent at one distance, by its size and kind; Cunning stretches it (×0.5 to ×2). Only what was noticed is on the minimap and has a name over it. Behind a wall it is a question mark at half the distance. A few creatures lie in wait and are noticed only from close by.
+- **Stealth** (AI-05): sneaking (a quiet walk, for a class with the skill) halves the radius at full skill; stealth rating above the mob's detection shrinks it further (`× 100 / (100 + edge)`), never below 15% of normal; a lit light cancels sneaking. Sylvan Forest-Meld ×0.7, Shadow-Panther at night ×0.8.
 - **Seeing in the dark**: players can see and tab-target unlit things up to 8 m (normal vision), 20 m (low-light), 40 m (infravision, warm targets only beyond 8 m; ultravision). 04's "vanish past 8 m" is a gameplay rule, not only a look.
 - **Social pulls** (AI-02): pulling one mob pulls its whole camp and same-family, same-faction mobs within 9 m; humanoids at half health call for help within 15 m.
 - **Leash and reset** (AI-03): a mob gives up 80 m from its spawn anchor outdoors (50 m in a dungeon) once it has taken no damage for 6 s, or 6 s after you cross a Sanctuary Threshold (towns, waystations, dungeon entrances); it walks home immune and recovers gradually at the normal out-of-combat rate. Arriving home does not refill HP.

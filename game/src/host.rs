@@ -21,7 +21,6 @@ use solvane_base::flat;
 #[cfg(test)]
 use solvane_rules::data::TargetKind;
 use solvane_rules::data::Rank;
-use solvane_rules::data::Stat;
 use solvane_rules::fight::{FightEvent, Pos, Space};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
 use solvane_rules::world_rules::LifeAct;

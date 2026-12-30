@@ -42,14 +42,14 @@
     "note": "Radius × (1 + 0.004 × (mob level − player level)), clamped to [0.95, 1.05]. Gray-con mobs ignore the player unless they carry an always-aggro tag. Faction mobs aggro by standing (`factions` below)."
   },
   "light": {
-    "lit_mult": 1.5,
+    "lit_mult": 1.0,
     "dark_unlit_mult": 0.6,
     "darkvision_tags": [
       "undead",
       "construct",
       "outsider"
     ],
-    "note": "In darkness (at night and underground): a lit light source (the belt lantern, a Light spell) makes radius × 1.5; an unlit player is noticed at × 0.6 by mobs without darkvision. Mobs with darkvision (`darkvision_tags`) ignore darkness, but a light shows them the player from farther off too."
+    "note": "In darkness (at night and underground): a lit light source (the belt lantern, a Light spell) makes radius × `lit_mult`. It is 1.0 so that dungeons laid out for the old 12 m play as before: at 1.5 (12 m becomes 18 m), 189 of the 681 camps underground would have another camp within reach instead of 96 (counted without walls). Raise it once the dungeons are reworked; an unlit player is noticed at × 0.6 by mobs without darkvision. Mobs with darkvision (`darkvision_tags`) ignore darkness, but a light shows them the player from farther off too."
   },
   "stealth": {
     "sneak_mult": 0.5,
