@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Engine 0.651, a first attempt against the hang on an AMD Radeon RX 9060 XT while the world opens. The card stops on
-  the leaves of bushes and trees; they are now shaded in another order, with the same picture. Not confirmed on that
-  card yet. The glow round lamps, which 1.085 named as the likely cause, was not it.
-- With `ENGINE_STOP_ON_HANG=1` the game closes at the first hang on an AMD card and writes the drawing step to `gpu-hang.txt`.
-
 ## 1.085 (2026-12-30)
 
 - Engine 0.649. The glow round lamps can no longer keep a graphics card busy without end. This is the likely cause of the crash on an AMD Radeon RX 9060 XT while the world opens; it isn't confirmed there yet.
