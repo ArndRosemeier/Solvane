@@ -48,6 +48,9 @@ pub enum Intent {
     SwimAim(f32),
     /// Walk instead of run while on.
     Walk(bool),
+    /// The belt lantern burns, or was put out by hand in the dark: enemies
+    /// notice who carries a light from farther off (host_perception.rs).
+    Lantern(bool),
     /// Keep running forward without holding a key, until a forward move
     /// or `AutoRun(false)`.
     AutoRun(bool),

@@ -240,7 +240,8 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
             Foothold { y, swims: false }
         };
         let (feet, down) = (on.y, if on.swims { down.max(BANK_M) } else { down });
-        let fits = [1.0, 1.7].iter().all(|h| self.room([x, feet + h, z]));
+        // (A swimmer lies against the bank it climbs: only the head needs room.)
+        let fits = [1.0, 1.7].iter().skip(usize::from(on.swims)).all(|h| self.room([x, feet + h, z]));
         let ok = feet < y + up && feet > y - down && fits;
         (ok && self.warren.lava_level([x, feet, z]).is_none() && !self.stops.block([x, feet, z])).then_some(on)
     }
