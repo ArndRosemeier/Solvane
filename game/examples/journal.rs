@@ -9,7 +9,8 @@
 //! `JOURNAL_DONE=<id>,...` are quests done, with none under way unless
 //! `JOURNAL_QUEST` names one; `JOURNAL_LEVEL=<n>` is the character's level.
 //! `JOURNAL_VIEW=list` shows the list on the HUD, seen from Cinderwick, with
-//! `JOURNAL_TRACK=<id>` tracked. `JOURNAL_VIEW=signs` stands one quest giver for each colour
+//! `JOURNAL_TRACK=<id>` tracked; `JOURNAL_AT=<x>,<y>,<z>` sees it from there, with
+//! the ways through the Underways led. `JOURNAL_VIEW=signs` stands one quest giver for each colour
 //! of work in a row under their signs (`JOURNAL_LEVEL=12` has them all).
 //!
 //! ```text
@@ -22,9 +23,11 @@ use solvane_game::{
     host::{Books, Host, Kit, OpenGround},
     bodies::Con,
     intent::{Intent, PlayerId},
-    quest_ui::{Compass, QuestUi},
+    encounters::EncountersFile,
+    quest_ui::{Compass, Grounds, Guides, QuestUi},
     townsfolk::Giver,
 };
+use solvane_areas::dungeon::Warren;
 use solvane_rules::quests::{Active, QuestBook, QuestLog, QuestMark};
 use std::collections::BTreeMap;
 
@@ -108,6 +111,15 @@ fn main() -> EngineResult<()> {
         }
     }
 
+    let feet = ids("JOURNAL_AT").iter().map(|n| n.parse().map_err(bad)).collect::<EngineResult<Vec<f32>>>()?;
+    let feet = <[f32; 3]>::try_from(feet).ok();
+    if feet.is_some() {
+        let dungeons = vec![std::sync::Arc::new(Warren::load(&data.join("dungeons"), "underways").map_err(bad)?)];
+        let camps = EncountersFile::load(&data.join("encounters.json")).map_err(bad)?.sources("underways");
+        ui = ui.with_guides(Guides::new(dungeons.clone(), Grounds::of(&camps, &dungeons, |_, _| 8.), None));
+    }
+    let feet = feet.unwrap_or([-1503.7, 5., 3474.6]);
+
     let signs = engine::env::text("JOURNAL_VIEW").as_deref() == Some("signs");
     let mut givers = vec![];
     let listed = engine::env::text("JOURNAL_VIEW").as_deref() == Some("list");
@@ -136,8 +148,8 @@ fn main() -> EngineResult<()> {
             host.apply_intent(who, intent);
         }
         if let Some(p) = host.player(who).filter(|_| listed) {
-            let (feet, yaw) = ([-1503.7, 5., 3474.6], 180.);
-            let compass = Compass { host: &host, floor: None, givers: &[], feet, yaw };
+            let compass = Compass { host: &host, floor: None, givers: &[], feet, yaw: 180. };
+            ui.lead_on(&book, &p.kit.quests, p.kit.quest_access(1), &compass, frame.time).map_err(bad)?;
             let area = egui::Rect::from_min_max(egui::pos2(24., 280.), egui::pos2(348., 640.));
             ui.draw_tracker(frame, &book, &p.kit.quests, p.kit.quest_access(1), &compass, Some(area));
         }

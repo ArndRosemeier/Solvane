@@ -293,7 +293,8 @@ pub enum StepKind {
 #[serde(deny_unknown_fields)]
 pub struct Step {
     pub kind: StepKind,
-    /// The journal's line: what to do and where (directions in words, no markers).
+    /// The journal's line: what to do and where, in names the player can see
+    /// in the game (an arrow and a mark on the map lead there too).
     pub text: String,
     #[serde(default)]
     pub targets: Vec<String>,
@@ -315,6 +316,10 @@ pub struct Step {
     /// continent's map).
     #[serde(default)]
     pub place: Option<String>,
+    /// The map place about which `text` sends the hunter, where the hunted
+    /// live elsewhere too. It guides only: every kill counts wherever it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub near: Option<String>,
     /// Stable key-source identifier in the shared world.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fixture: Option<String>,
@@ -732,7 +737,7 @@ mod underways;
 mod histories;
 pub use histories::{Histories, History};
 mod objectives;
-pub use objectives::{Access, Destination, Goal, Objective, StandingGate};
+pub use objectives::{Prey, Access, Destination, Goal, Objective, StandingGate};
 
 #[cfg(test)]
 fn catalogue() -> (&'static Rules, &'static QuestBook) {
@@ -1211,7 +1216,7 @@ impl QuestBook {
     /// Every place an explore step names (the game checks them against its map).
     pub fn places(&self) -> BTreeSet<String> {
         (self.file.quests.iter())
-            .flat_map(|q| q.steps.iter().filter_map(|s| s.place.clone())
+            .flat_map(|q| q.steps.iter().flat_map(|s| [s.place.clone(), s.near.clone()]).flatten()
                 .chain(q.objectives.values().filter_map(|o| match &o.goal {
                     Goal::Explore { place } => Some(place.clone()),
                     _ => None,

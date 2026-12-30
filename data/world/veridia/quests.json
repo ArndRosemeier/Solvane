@@ -6724,6 +6724,7 @@
           "kind": "kill",
           "targets": ["stone_gargoyle"],
           "count": 1,
+          "near": "duskhollow_keep",
           "text": "Enter by the ruined stables west of the gate. Defeat the waking stone gargoyle in the east of the courtyard."
         }
       ],
@@ -8665,6 +8666,7 @@
             "penny_steam"
           ],
           "count": 1,
+          "near": "penny_springs",
           "text": "West past the Way-Spire, take Runner's Cut northwest. Just short of Contraband Cove, turn northeast on Brine Run. Disperse one Penny steam near the pools."
         },
         {
@@ -8727,6 +8729,7 @@
             "shift_clinker"
           ],
           "count": 1,
+          "near": "last_shift",
           "text": "Follow Brine Run east from Penny Springs to Last Shift Works, north of Cinderwick. Defeat a Shift clinker outside the works."
         }
       ],
@@ -10124,7 +10127,7 @@
           "targets": [
             "escaped_apprentice"
           ],
-          "text": "From the market grate take the southeast high walk at the fork. Go southwest from the cooper’s loft into the salt run. Dodge the slime stripe, lure the apprentice across salt and strike his flank."
+          "text": "Climb down the market grate in Cinderwick. Take the high walk to the cooper’s loft in the Crooked Drains, then the passage southwest. The apprentice is a slime. Dodge the slime stripe, lure him across the salt on the floor and strike his flank."
         }
       ],
       "back": "Report to Tiz Flux at the workshop in Cinderwick.",
@@ -10148,7 +10151,7 @@
           "targets": [
             "uw_spore_hopper"
           ],
-          "text": "Climb down the Cinderwick market grate. Take the southwest channel at the fork, then west from the sluices and north to the moth nest. Defeat a Lanterncap hopper."
+          "text": "Climb down the market grate in Cinderwick and go on west through the Crooked Drains to Lanterncap Wood, the cave of glowing mushrooms. Defeat a Lanterncap hopper there."
         }
       ],
       "back": "Return to Cora Cork at the Cinderwick market.",
@@ -10174,7 +10177,7 @@
           "targets": [
             "uw_gillmother"
           ],
-          "text": "From the blue grove follow the westward drift, then south round the rim. Defeat Gillmother in the western chamber."
+          "text": "Defeat Gillmother in Lanterncap Wood, the cave of glowing mushrooms under Cinderwick. She lives in its lowest hall, on the west side. Climb down at the Broken aqueduct west of town, or by the market grate."
         }
       ],
       "back": "Return to Tiz Flux at the Cinderwick workshop.",
@@ -10198,7 +10201,7 @@
         {
           "kind": "discover",
           "fixture": "underways/freight",
-          "text": "Take the east ramp from the drive up to the chain loft. Pull the lever east of the freight grille or inspect the open return to the cellars."
+          "text": "Go to the Rustworks in the Underways and climb the east ramp to the chain loft. Pull the lever east of the freight grille or inspect the open return to the cellars."
         }
       ],
       "back": "Report to Pax Bell at the Cinderwick inn.",
@@ -10208,7 +10211,7 @@
       "equipment": true,
       "objectives": {
         "belt_mite": {
-          "text": "Optional. Break a clockwork belt mite in the belt room west of the drive.",
+          "text": "Optional. Break a clockwork belt mite in the Rustworks.",
           "goal": {
             "kind": "kill",
             "target": "uw_belt_mite",
@@ -10233,7 +10236,7 @@
         {
           "kind": "discover",
           "fixture": "underways/bloom",
-          "text": "Take the southwest stairs through the reed gate. Follow the reeds west to the dry rim, then east and north into Lanterncap Wood. Examine the bloom just south of the central vent."
+          "text": "Leave Below Market by the southwest stairs and climb through Lanterncap Wood, the cave of glowing mushrooms. Examine the white bloom beside the vent in its large middle cave."
         }
       ],
       "back": "Return to Nettle at the Below Market inn.",
@@ -10257,7 +10260,7 @@
           "targets": [
             "uw_rivetjaw"
           ],
-          "text": "Take the southeast passage from Below Market to the brass flume. Follow the east branch into the smelter. Defeat Rivetjaw."
+          "text": "Leave Below Market by the southeast passage and go up into the Rustworks. Defeat Rivetjaw in the smelter."
         }
       ],
       "back": "Return to Pip Tallow at Below Market.",
@@ -10336,7 +10339,7 @@
           "targets": [
             "uw_rent_collector"
           ],
-          "text": "Defeat the Rent Collector at the debtors' gate east of the lantern bridge."
+          "text": "Defeat the Rent Collector. He waits at a gate in Below Market, across the lantern bridge to the east."
         }
       ],
       "back": "Return to Nettle Wick at the Below Market inn.",
@@ -10346,7 +10349,7 @@
       "equipment": true,
       "objectives": {
         "claim_jumper": {
-          "text": "Optional. Defeat Vetch, the Claim Jumper, at the tally house south of the brass flume.",
+          "text": "Optional. Defeat Vetch, the Claim Jumper, at the tally house in the south of Below Market.",
           "goal": {
             "kind": "kill",
             "target": "uw_claim_jumper",
@@ -10371,7 +10374,7 @@
         {
           "kind": "discover",
           "fixture": "underways/ferry",
-          "text": "Go west from Below Market to the float house. Follow the dry towpath west, then north. Examine the ferry mark on the south edge of the net pier."
+          "text": "Go west from Below Market down to Blackwater, the lake under the town. Follow the dry path along the shore. Examine the ferry mark on the south edge of the net pier."
         }
       ],
       "back": "Bring the ferry note to Tess Reed at Below Market.",
@@ -10380,7 +10383,7 @@
       "equipment": true,
       "objectives": {
         "lamp_crab": {
-          "text": "Optional. Hunt a lamp crab at the eel pens north of the float house.",
+          "text": "Optional. Hunt a lamp crab on the shore of Blackwater.",
           "goal": {
             "kind": "kill",
             "target": "uw_lamp_crab",
@@ -10407,7 +10410,7 @@
           "targets": [
             "uw_netbreaker"
           ],
-          "text": "From the net pier, follow the bank north to the fisher gate. Take the west branch to Salt Hook. Defeat Netbreaker. Retreat east if pressed."
+          "text": "Defeat Netbreaker in the northwest of Blackwater, the lake under the town. From the net pier follow the shore north and keep left at the gate. Retreat east if pressed."
         }
       ],
       "back": "Report to Tess Reed at Below Market.",
@@ -10432,7 +10435,7 @@
           "targets": [
             "uw_toll_runner"
           ],
-          "text": "Follow the dry bank north past the fisher gate, down the ferry stairs and east to the toll. Defeat Knuckles, the Bone Toll Runner, for the letter."
+          "text": "Follow the shore of Blackwater north past the net pier, down the ferry stairs and east. Defeat Knuckles, the Bone Toll Runner, for the letter."
         },
         {
           "kind": "talk",
@@ -10462,7 +10465,7 @@
         {
           "kind": "discover",
           "fixture": "underways/tower",
-          "text": "Climb the east ramp from the anchors to the roof. Follow the outer chain northwest, then south to the high chain. Pull the lever east of the grille or inspect the open stair."
+          "text": "In the Inverted Towers climb the east ramp to the roof. Follow the outer chain northwest, then south to the high chain. Pull the lever east of the grille or inspect the open stair."
         }
       ],
       "back": "Follow the stair west and return south over the lantern bridge to Pip Tallow.",
@@ -10471,7 +10474,7 @@
       "equipment": true,
       "objectives": {
         "roof_sentry": {
-          "text": "Optional. Break an inverted sentry on the gargoyle roof north of the anchors.",
+          "text": "Optional. Break an inverted sentry in the Inverted Towers.",
           "goal": {
             "kind": "kill",
             "target": "uw_roof_sentry",
@@ -10498,7 +10501,7 @@
           "targets": [
             "uw_chainwarden"
           ],
-          "text": "From the high chain go north into the court, or take the northwest causeway from the anchors. Defeat the Warden of Chains."
+          "text": "Defeat the Warden of Chains in the north of the Inverted Towers, in the court where the great chains meet."
         }
       ],
       "back": "Return to Pip Tallow at Below Market.",
@@ -10523,7 +10526,7 @@
           "targets": [
             "uw_last_toll"
           ],
-          "text": "From the middle of the marble boulevard, follow the procession north to the tax vault. Defeat the Last Toll."
+          "text": "Defeat the Last Toll in the tax vault of the Buried City, north of the marble street."
         }
       ],
       "back": "Return to Keeper Orr across the bridge south of the marble street.",
@@ -10596,7 +10599,7 @@
           "bonus_xp": "normal"
         },
         "relief_valve": {
-          "text": "Optional. Destroy a walking relief valve in the piston hall.",
+          "text": "Optional. Destroy a walking relief valve in the Heart of the Machine.",
           "goal": {
             "kind": "kill",
             "target": "uw_relief_valve",
@@ -10841,6 +10844,7 @@
           ],
           "count": 1,
           "item": "Greasy Wick",
+          "near": "contraband_cove",
           "text": "Loot a Greasy Wick from a Cliff-Bandit cutthroat or bowman just east of the cove. They travel in groups."
         }
       ],
@@ -10872,6 +10876,7 @@
             "cliff_bandit_shield_bearer"
           ],
           "count": 2,
+          "near": "contraband_cove",
           "text": "Take Runner’s Cut northwest from Salvage Road. Defeat two Cliff-Bandit cutthroats or bowmen just east of Contraband Cove. Rangers, Rogues and Enchanters can instead ask Bim about the excuse.",
           "witnesses": [
             {
@@ -11089,6 +11094,7 @@
           ],
           "count": 1,
           "item": "Frayed Ankle Strap",
+          "near": "contraband_cove",
           "text": "Follow Runner’s Cut northwest. Search the ledges east of Contraband Cove for Canyon-drake hatchlings by day. Loot a Frayed Ankle Strap from one."
         }
       ],
@@ -11198,7 +11204,7 @@
           ],
           "count": 1,
           "item": "Lamp Street Cutting",
-          "text": "Descend the market grate, take the southwest channel, then west from the sluices and north to the moth nest. Loot a Lamp Street Cutting from a Lanterncap hopper."
+          "text": "Climb down the market grate in Cinderwick and go on west through the Crooked Drains to Lanterncap Wood, the cave of glowing mushrooms. Loot a Lamp Street Cutting from a Lanterncap hopper."
         },
         {
           "kind": "talk",
@@ -11331,6 +11337,7 @@
             "penny_steam"
           ],
           "count": 1,
+          "near": "penny_springs",
           "text": "Disperse a Penny steam by the pools at Penny Springs on Brine Run. Druids, Wizards and Magicians can instead ask Slip at the hall about the boundary.",
           "witnesses": [
             {
@@ -11449,6 +11456,7 @@
           ],
           "count": 1,
           "item": "Slow Gear",
+          "near": "last_shift",
           "text": "Loot a Slow Gear from a Shift clinker east or west of Last Shift Works. Look out for the Unpaid Hour, a much stronger clinker."
         }
       ],
@@ -14536,6 +14544,7 @@
           "count": 4,
           "chance": 0.6,
           "item": "Brass Listening Ear",
+          "near": "halter_camp",
           "text": "Loot four Brass Listening Ears from Cliff-Bandits. The nearest come from the Halter Camp, 200 m south-east of the muster, and fight at the Broken Wheel between the two."
         }
       ],
@@ -14577,6 +14586,7 @@
           "count": 1,
           "chance": 0.35,
           "item": "Order Without a Name",
+          "near": "thornwall_estate",
           "text": "Take the order from a Red-Briar highwayman, bowman or captain. They watch the gate of Thornwall Estate, 535 m west and 370 m south of Wayfarer's Rest, and lie in wait along the Riverlands’ roads."
         }
       ],
@@ -14617,6 +14627,7 @@
           "count": 1,
           "chance": 0.25,
           "item": "Listener’s Tally",
+          "near": "bloodsteppe_way_spire",
           "text": "Take the Listener’s Tally from one of the Blood-Fang exiles. Their war parties cross the steppe round the spire. Their Thorn Camp lies 480 m west of it and their war camp 730 m north-west."
         }
       ],

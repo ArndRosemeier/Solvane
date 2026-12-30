@@ -1583,6 +1583,16 @@ impl Host {
         self.routes.steer(unit, from, to, to, underground)
     }
 
+    /// Whether a door that is shut now stands between two spots.
+    pub(crate) fn shut_between(&self, a: Pos, b: Pos) -> bool {
+        self.mechanisms.closed.blocks(a.into(), b.into())
+    }
+
+    /// Changes whenever a door does: the latch log only grows.
+    pub(crate) fn doors_open(&self) -> usize {
+        self.mechanisms.opened.len()
+    }
+
     /// Append-only latch log for world saves, guest deltas and visual changes.
     pub(crate) fn opened_fixtures(&self) -> &[String] {
         &self.mechanisms.opened

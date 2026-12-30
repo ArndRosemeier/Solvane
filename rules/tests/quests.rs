@@ -46,9 +46,15 @@ fn keywords_are_found_in_order_and_lower_case() {
 }
 
 #[test]
-fn the_current_stop_never_points_to_a_hunt_or_an_arbitrary_choice() {
-    use solvane_rules::quests::Destination::*;
+fn the_next_stop_is_where_the_journal_sends_the_player() {
+    use solvane_rules::quests::{Destination, Destination::*};
     let b = book();
+    fn prey(d: Option<Destination<'_>>) -> &[String] {
+        match d {
+            Some(Hunt(p)) => p.targets,
+            other => panic!("not a hunt: {other:?}"),
+        }
+    }
     let mut log = QuestLog::default();
     let crabs = "teeth_of_the_comb";
     let badge = "one_badge_two_owners";
@@ -56,20 +62,26 @@ fn the_current_stop_never_points_to_a_hunt_or_an_arbitrary_choice() {
                "great_cheese_robbery", "a_runners_boots", "the_empty_skin"] {
         log.active.insert(id.into(), Default::default());
     }
-    assert_eq!(b.destination(&log, crabs), None);
+    assert_eq!(prey(b.destination(&log, crabs)), ["shore_crab"]);
     b.on_kill(&mut log, "shore_crab");
-    assert_eq!(b.destination(&log, crabs), None);
+    assert_eq!(prey(b.destination(&log, crabs)), ["shore_crab"]);
     b.on_kill(&mut log, "shore_crab");
     assert_eq!(b.destination(&log, crabs), Some(Person("boro_rivet")));
     assert_eq!(b.destination(&log, badge), Some(Person("boro_rivet")));
     log.active.get_mut(badge).unwrap().step = 1;
     assert_eq!(b.destination(&log, badge), Some(Person("rissa_brass")));
-    assert_eq!(b.destination(&log, "brass_in_the_bilge"), None);
+    assert!(prey(b.destination(&log, "brass_in_the_bilge")).contains(&"wharf_rat".to_owned()));
     assert_eq!(b.destination(&log, "soundings_at_salvage_beach"), Some(Place("salvage_beach")));
     assert_eq!(b.destination(&log, "great_cheese_robbery"), Some(Fixture("underways/wheel")));
     log.active.get_mut("a_runners_boots").unwrap().step = 1;
     assert!(matches!(b.destination(&log, "a_runners_boots"), Some(Place(_))));
-    assert_eq!(b.destination(&log, "the_empty_skin"), None);
+    // The story's step comes first, then what is wanted beside it.
+    assert_eq!(prey(b.destination(&log, "the_empty_skin")), ["azzaroth"]);
+    log.active.get_mut("the_empty_skin").unwrap().step = 1;
+    let beside = prey(b.destination(&log, "the_empty_skin"));
+    let line = b.journal_line(&log, "the_empty_skin").unwrap();
+    let shown = b.quest("the_empty_skin").unwrap().objectives.values().find(|o| o.text == line).unwrap();
+    assert!(matches!(&shown.goal, solvane_rules::quests::Goal::Kill { target, .. } if [target.clone()] == *beside));
 }
 
 #[test]

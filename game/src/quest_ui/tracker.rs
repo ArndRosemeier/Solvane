@@ -173,6 +173,9 @@ impl QuestUi {
                 None => objective(q, &log.active[id], &line),
             };
             let stop = compass::next_stop(book, log, lead, id);
+            let guide = self.guides.get(id);
+            let led = guide.map(|g| format!("{}\n{brief}", g.line()));
+            let brief = led.as_deref().unwrap_or(brief);
             let width = area.width() - 28.;
             let limit = detail_limit(area.bottom() - at.y, rows - i, focused);
             let text = (ui.paragraph_height(width, "…", "tip") <= limit)
@@ -190,7 +193,11 @@ impl QuestUi {
                 ui.pips(pin, 1, usize::from(hit.hovered));
             }
             let mut room = area.width() - 54. - ui.text_width(&status, color);
-            if let Some(deg) = stop.and_then(|stop| compass.bearing(stop)) {
+            let toward = match guide {
+                Some(g) => g.bearing(compass.feet, compass.yaw),
+                None => stop.and_then(|stop| compass.bearing(stop)),
+            };
+            if let Some(deg) = toward {
                 room -= 28.;
                 ui.map_pin(pin + vec2(room + 30., 0.), MapPin::Pointer(deg), 1.);
             }

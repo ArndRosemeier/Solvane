@@ -478,6 +478,18 @@ fn followed_lead(host: &Host, who: PlayerId, talk: &QuestUi, book: &QuestBook, g
     Some(Vec3::from_array(at))
 }
 
+/// Leads on with every quest on the list, and gives the followed one's goal to the maps.
+fn lead_quests(
+    host: &Host, who: PlayerId, talk: &mut QuestUi, book: &QuestBook, givers: &[solvane_game::townsfolk::Giver],
+    floor: Option<&solvane_game::world_map::Floor>, now: f32,
+) -> EngineResult<Option<solvane_game::world_map::MapGoal>> {
+    let Some(p) = host.player(who) else { return Ok(None) };
+    let compass = solvane_game::quest_ui::Compass { host, floor, givers, feet: p.feet, yaw: 0. };
+    let access = p.kit.quest_access(host.trade_day());
+    talk.lead_on(book, &p.kit.quests, access, &compass, now).map_err(bad)?;
+    Ok(talk.map_goal(book, &p.kit.quests, access))
+}
+
 impl PlayLoop {
     /// One frame of play: each step in its own method below, in order.
     pub(super) fn frame(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
@@ -4576,7 +4588,10 @@ impl PlayLoop {
                 .map(|m| [m.feet[0], m.feet[2]])
                 .collect();
             let day = host.trade_day();
-            let contact = host.player(who).and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests, p.kit.quest_access(day)));
+            let goal = lead_quests(host, who, &mut self.quest_ui, quest_book, folk.givers(), floor.as_ref(), now)?;
+            // A person the goal already stands for keeps an ordinary pin.
+            let contact = host.player(who).filter(|_| goal.is_none())
+                .and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests, p.kit.quest_access(day)));
             let locked = prefs.borrow().opts.interface.locked_quests;
             let mut people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| flat::dist(g.feet, feet) < 520.0 || contact == Some(g.id.as_str()))
@@ -4615,6 +4630,7 @@ impl PlayLoop {
                 grave: solvane_game::gravestone::Gravestones::location(host, who),
                 gm,
                 gm_mobs: &gm_mobs,
+                goal,
                 people: &people,
                 fronts: &solvane_game::front_ui::marks(host, who),
                 me: [feet.x, feet.z],

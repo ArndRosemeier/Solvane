@@ -587,6 +587,8 @@ pub struct MapView<'a> {
     pub day: u32,
     /// The world event to be found out there.
     pub event: Option<crate::events::EventMark<'a>>,
+    /// Where the followed quest goes on, if that is a hunt or takes a dungeon's ways.
+    pub goal: Option<MapGoal>,
     /// Named townsfolk standing near: where, who and what they do.
     pub people: &'a [MapPerson<'a>],
     /// The war fronts, as they stand.
@@ -595,6 +597,17 @@ pub struct MapView<'a> {
     pub gm: bool,
     /// With it, every living mob (filled only while the map is open).
     pub gm_mobs: &'a [GmMob],
+}
+
+/// The next stop of the followed quest that no person stands for.
+pub struct MapGoal {
+    pub name: String,
+    /// How far, and by which entrance.
+    pub how: String,
+    /// Where to go now: the next bend, the door, or the place itself.
+    pub spot: [f32; 2],
+    /// What the world map marks.
+    pub mark: [f32; 2],
 }
 
 /// A named person on the map and minimap.
