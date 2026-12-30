@@ -1232,6 +1232,16 @@ impl Host {
         }
     }
 
+    /// How the wars and the places with two sides stand, when that changed.
+    fn sync_quarrels(&mut self, t: &NetTick) {
+        if let Some(fronts) = &t.fronts {
+            self.sync_fronts(fronts);
+        }
+        if let Some(sides) = &t.sides {
+            self.sync_sides(sides);
+        }
+    }
+
     /// One tick of the host's world on this copy. `me`: the guest's own
     /// player, whose movement stays the guest's.
     pub fn apply_tick(&mut self, t: &NetTick, me: PlayerId) -> Result<(), String> {
@@ -1244,12 +1254,7 @@ impl Host {
         self.fight.set_difficulty(t.difficulty);
         self.sync_clock(t.tick, t.hoist_runs.as_ref());
         self.hunt.lane = t.lane;
-        if let Some(fronts) = &t.fronts {
-            self.sync_fronts(fronts);
-        }
-        if let Some(sides) = &t.sides {
-            self.sync_sides(sides);
-        }
+        self.sync_quarrels(t);
         if let Some(sluice) = t.sluice {
             self.sync_sluice(sluice);
         }
