@@ -487,6 +487,7 @@ mod tests {
             seen: Vec3::ZERO,
             yaw_deg: 32.,
             town: "valenport".into(),
+            in_dungeon: false,
         }
     }
 

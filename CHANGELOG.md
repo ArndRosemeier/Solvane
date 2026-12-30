@@ -11,6 +11,33 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   down, leave, or carry off their goods. The monster density you chose decides how many pairs there are, never how many fight
   you at once. No dungeon has a crew yet.
 
+## 1.111 (2026-12-30)
+
+- Nothing changes in the game. The test of a door's bar measures it without building it, so that it is quick.
+
+## 1.110 (2026-12-30)
+
+- Somebody can live in a dungeon and take no side: a trader in a side gallery whom everybody leaves alone. They talk,
+  trade and give quests as people in towns do. No foe attacks them, no fight pulls them in, and the map shows them only
+  when you are within 40 m, so finding one is a surprise. Nobody lives in a dungeon this way yet.
+
+## 1.109 (2026-12-30)
+
+- Nothing changes in the game. The fight simulator now checks a whole dungeon: every group of it against every class
+  alone, with the failures named (`combat-sim --dungeon <id>`). It also tells whether running away works, and its players
+  walk round slower enemies in a room instead of standing at the wall.
+
+## 1.108 (2026-12-30)
+
+- Nothing changes in the game. The rules' own check knows that a lit lantern in the dark counts like daylight for now.
+
+## 1.107 (2026-12-30)
+
+- Nothing changes in the dungeons yet. What the coming ones can have: enemies who go through their own door and shut it
+  behind them, with the bar across it if somebody is inside to lay it; a key on the belt of an ordinary enemy, found on the
+  body; a winch right beside its gate that works both ways. A bar can be seen lying across its door, and every blow on it
+  raises the alarm.
+
 ## 1.106 (2026-12-30)
 
 - Nothing changes in the game. The list of dungeons opens as a whole once the shared groundwork is there, for ten agents.

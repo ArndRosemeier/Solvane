@@ -1,6 +1,7 @@
 use super::super::{Host, Kit, Motion, OpenGround, PlayerId, TICK_HZ};
 use crate::encounters::MapEncounters;
 use crate::host::{Event, Publisher, Stance};
+use solvane_rules::quests::QuestBook;
 use solvane_rules::{save::WorldSave, test_rules as rules, UnitId};
 
 /// A made-up place: two groups at home 16 m apart, a second camp of the first
@@ -211,4 +212,20 @@ fn a_file_with_muddled_sides_is_refused() {
     assert!(read(r#"[{"name": "x", "camps": ["a"]}, {"name": "y", "camps": ["b"]}]"#).contains("no camp b"));
     assert!(read(r#"[{"name": "x", "camps": ["a"]}, {"name": "y", "camps": ["a"]}]"#).contains("twice"));
     assert!(read(r#"[{"name": "x", "camps": ["a"], "apart": ["c"]}, {"name": "y", "camps": ["a"]}]"#).contains("none of theirs"));
+}
+
+#[test]
+fn a_trader_between_two_sides_comes_through_and_still_sells() {
+    let at = [8.0, 0.0, 3.0];
+    let (mut h, me) = host_at([8.0, 0.0, 38.0]);
+    let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), rules()).unwrap();
+    let trader = book.all_people().find(|p| p.independent_merchant()).unwrap().id.clone();
+    h.set_quests(std::sync::Arc::new(book));
+    h.set_quest_person(&trader, at);
+    step(&mut h, me, [8.0, 0.0, 38.0], 200);
+    assert!(h.fight.unit(of(&h, "thieves")).threats().next().is_some(), "they fight around the trader");
+    assert_eq!(h.quest_person(&trader), Some(at));
+    // One goes there in the middle of it.
+    h.put_player(me, at, 0.0);
+    assert!(h.counter(me, &trader).is_ok());
 }

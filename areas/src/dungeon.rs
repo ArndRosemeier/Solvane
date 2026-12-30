@@ -32,6 +32,8 @@ mod realm;
 pub use realm::{Pan, Realm, RingEnd};
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
+mod people;
+pub use people::DungeonPost;
 mod town;
 pub use town::TownEntry;
 mod mouths;
@@ -40,7 +42,7 @@ pub mod ways;
 mod cyclic;
 mod delves;
 mod doors;
-pub use doors::{blow_mark, bar_mark, slain_mark, DoorLook, DoorOpens, DoorSide, DoorBar, DoorSpec, DoorWords};
+pub use doors::{blow_mark, bar_mark, fallen_key, fallen_mark, slain_mark, DoorLook, DoorOpens, DoorSide, DoorBar, DoorHandle, DoorSpec, KeyCarrier, DoorWords};
 mod excavation;
 mod flood;
 pub mod melt;
@@ -159,6 +161,9 @@ pub struct WarrenFile {
     /// Ground of its own beyond the Veil, for a dungeon that is a realm.
     #[serde(default)]
     pub realm: Option<Realm>,
+    /// Named people with a post in here ([`DungeonPost`]).
+    #[serde(default)]
+    pub people: Vec<DungeonPost>,
 }
 
 /// A rope bridge of planks over a drop (the ravine in front of a mouth):
@@ -723,6 +728,7 @@ impl Warren {
             lava,
         };
         warren.check_landings()?;
+        warren.check_people()?;
         warren.fittings = fittings.mounted(&warren)?;
         Ok(warren)
     }

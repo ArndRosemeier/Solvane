@@ -300,6 +300,7 @@ impl Host {
         self.sync_door_stands(&w.doors);
         self.restore_sides(&w.sides);
         self.restore_fixtures(&w.opened_fixtures);
+        self.pocket_fallen_keys();
         self.restore_events(&w.events);
         let t = self.time_s();
         let mut n = 0;

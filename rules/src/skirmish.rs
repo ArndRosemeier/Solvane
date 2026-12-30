@@ -4,11 +4,12 @@
 
 use crate::data::Rank;
 use crate::duel::{hero_sheet, new_fight, warm_up, Hero};
-use crate::fight::person::{Focus, Hands, Person};
-use crate::fight::{Fight, Line, Metrics, Side, UnitId};
+use crate::fight::person::{within, Focus, Hands, Person};
+use crate::fight::{Fight, Floor, Metrics, Pos, Side, UnitId};
 use crate::load::{LoadError, Rules};
 use crate::sheet::Sheet;
 use serde::Deserialize;
+use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -102,7 +103,7 @@ pub struct Skirmish {
     pub runs_below: Option<f32>,
     /// Metres between the two sides when the fight starts.
     pub gap_m: f32,
-    /// The length of the room; `None` is open ground. Whoever runs leaves it.
+    /// The sides of the room, a square; `None` is open ground. Whoever runs leaves it.
     pub room_m: Option<f32>,
     pub seed: u64,
     pub log: bool,
@@ -156,7 +157,7 @@ struct Chaser {
     /// Where it stood when somebody turned to run: that far from its place it
     /// gives up, as the host's do (`ai.json` `leash`). Until then nobody left
     /// the place: who steps back all the time goes round in it.
-    home: f32,
+    home: Pos,
     hp: f32,
     hurt_at: f32,
     gone: bool,
@@ -164,7 +165,7 @@ struct Chaser {
 
 struct Runner {
     unit: UnitId,
-    turned: Option<(f32, f32)>,
+    turned: Option<(Pos, f32)>,
 }
 
 /// Fights it out. The same seed gives the same fight.
@@ -185,7 +186,7 @@ pub fn skirmish(rules: &Rules, spec: &Skirmish) -> Result<SkirmishResult, LoadEr
     waiting.sort_by(|a, b| b.0.total_cmp(&a.0));
 
     let mut f = new_fight(rules, spec.seed, &spec.difficulty, spec.log);
-    f.set_space(Line);
+    f.set_space(Floor);
     let mut runners = Vec::new();
     for hero in &spec.party {
         let gear = rules.model_gear(&hero.class, hero.level, hero.gear)?;
@@ -194,12 +195,12 @@ pub fn skirmish(rules: &Rules, spec: &Skirmish) -> Result<SkirmishResult, LoadEr
     }
     let heroes: Vec<UnitId> = runners.iter().map(|r| r.unit).collect();
     warm_up(&mut f, &heroes);
+    let room = spec.room_m.map(|m| {
+        let spare = (m - spec.gap_m) / 2.0;
+        [[-spare, -m / 2.0], [spec.gap_m + spare, m / 2.0]]
+    });
     for &h in &heroes {
-        f.play(h, Person::new(spec.hands, spec.focus, spec.runs_below));
-    }
-    if let Some(room) = spec.room_m {
-        let spare = (room - spec.gap_m) / 2.0;
-        f.set_bounds(-spare, spec.gap_m + spare);
+        f.play(h, Person::new(spec.hands, spec.focus, spec.runs_below, room));
     }
 
     let start = f.time();
@@ -224,10 +225,13 @@ pub fn skirmish(rules: &Rules, spec: &Skirmish) -> Result<SkirmishResult, LoadEr
         }
         f.step();
         // Nobody comes after somebody who is on the way out.
-        if follow_runners(&mut f, &mut runners) {
+        if follow_runners(&f, &mut runners) {
             waiting.clear();
         } else {
-            chasers.iter_mut().for_each(|c| c.home = f.unit(c.unit).pos()[0]);
+            chasers.iter_mut().for_each(|c| c.home = f.unit(c.unit).pos());
+            if let Some(room) = room {
+                stay_in(&mut f, room);
+            }
         }
         give_up(rules, &mut f, &mut chasers);
     };
@@ -245,21 +249,33 @@ pub fn skirmish(rules: &Rules, spec: &Skirmish) -> Result<SkirmishResult, LoadEr
 fn join(f: &mut Fight, heroes: &[UnitId], sheet: Sheet, gap_m: f32, chasers: &mut Vec<Chaser>) {
     let Some(&lead) = heroes.iter().find(|&&h| f.unit(h).alive()) else { return };
     // Side by side, not in one another.
-    let home = f.unit(lead).pos()[0] + gap_m + 0.8 * (chasers.len() % 3) as f32;
-    let unit = f.add_unit(sheet, Side::Mobs, home);
+    let side = [0.0, 2.0, -2.0][chasers.len() % 3];
+    let at = f.unit(lead).pos();
+    let home = [at[0] + gap_m, at[1], at[2] + side];
+    let unit = f.add_unit(sheet, Side::Mobs, home[0]);
+    f.set_pos(unit, home);
     f.aggro(unit, lead);
     chasers.push(Chaser { unit, home, hp: f.unit(unit).hp(), hurt_at: f.time(), gone: false });
 }
 
-/// Marks where somebody turned to run, and lets them out of the room.
-fn follow_runners(f: &mut Fight, runners: &mut [Runner]) -> bool {
+/// Nobody goes through a wall, whatever pushed or carried them.
+fn stay_in(f: &mut Fight, room: [[f32; 2]; 2]) {
+    for id in 0..f.units().len() {
+        let at = f.unit(id).pos();
+        if within(room, at) != at {
+            f.set_pos(id, within(room, at));
+        }
+    }
+}
+
+/// Marks where somebody turned to run.
+fn follow_runners(f: &Fight, runners: &mut [Runner]) -> bool {
     let mut any = false;
     for r in runners {
         if f.runs(r.unit) {
             any = true;
             if r.turned.is_none() {
-                r.turned = Some((f.unit(r.unit).pos()[0], f.time()));
-                f.set_bounds(f32::NEG_INFINITY, f32::INFINITY);
+                r.turned = Some((f.unit(r.unit).pos(), f.time()));
             }
         }
     }
@@ -280,7 +296,7 @@ fn give_up(rules: &Rules, f: &mut Fight, chasers: &mut [Chaser]) {
             c.hurt_at = now;
         }
         c.hp = u.hp();
-        let far = (u.pos()[0] - c.home).abs() > leash.outdoor && now - c.hurt_at > leash.no_damage_for;
+        let far = flat::dist(u.pos(), c.home) > leash.outdoor && now - c.hurt_at > leash.no_damage_for;
         if far || !f.has_opponent(c.unit) {
             f.reset(c.unit);
             c.gone = true;
@@ -290,7 +306,7 @@ fn give_up(rules: &Rules, f: &mut Fight, chasers: &mut [Chaser]) {
 
 fn fighter(f: &Fight, r: &Runner, end: f32) -> Fighter {
     let u = f.unit(r.unit);
-    let (ran_m, ran_s) = r.turned.map_or((0.0, 0.0), |(x, t)| ((u.pos()[0] - x).abs(), end - t));
+    let (ran_m, ran_s) = r.turned.map_or((0.0, 0.0), |(x, t)| (flat::dist(u.pos(), x), end - t));
     Fighter {
         alive: u.alive(),
         health: if u.alive() { u.hp() / f.max_hp(r.unit) } else { 0.0 },

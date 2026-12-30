@@ -3536,8 +3536,9 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
     let quest_ui = QuestUi::new(
         &root().join("ui"),
         rules,
-        (continent.map.places.iter())
-            .map(|p| (p.id.clone(), p.name.clone()))
+        // (A place of the map keeps its name where a dungeon has the same id.)
+        (continent.dungeons.iter().map(|w| (w.id().to_owned(), w.file().name.clone())))
+            .chain(continent.map.places.iter().map(|p| (p.id.clone(), p.name.clone())))
             .collect(),
     )?;
     // Death: the fallen player's panel and the gravestones in the world
@@ -3586,7 +3587,8 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path, folk: &FolkSpec) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     let books = Books::of(&continent.map, quest_book, |x, z| continent.height(x, z)).map_err(bad)?;
-    let books = books.with_realms(&continent.dungeons).with_roams(folk).with_fronts(continent_fronts(continent, rules, world_dir)?);
+    let books = books.with_realms(&continent.dungeons).with_dungeons(&continent.dungeons).map_err(bad)?;
+    let books = books.with_roams(folk).with_fronts(continent_fronts(continent, rules, world_dir)?);
     host.set_books(&books);
     host.validate_keepers().map_err(bad)?;
     Ok(books)

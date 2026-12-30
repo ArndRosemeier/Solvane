@@ -240,6 +240,8 @@ pub struct StandingPost {
 enum RaisedPost {
     Pineward(usize),
     Underways(f32),
+    /// A post in a dungeon: the height of its floor.
+    Dungeon(f32),
     Platform { ground_at: [f32; 2], rise: f32 },
 }
 
@@ -283,13 +285,14 @@ impl StandingPost {
             feet: Vec3::new(x as f32, y, z as f32),
             seen: Vec3::new(x as f32, y, z as f32),
             yaw_deg: plan_yaw_deg(yaw),
+            in_dungeon: matches!(self.deck, Some(RaisedPost::Dungeon(_))),
         })
     }
 
     /// The floor under the post. A camp has no `plan`: its people stand on the land.
     pub(crate) fn height(&self, plan: Option<&TownPlan>, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<f32> {
         match self.deck {
-            Some(RaisedPost::Underways(y)) => Ok(y),
+            Some(RaisedPost::Underways(y) | RaisedPost::Dungeon(y)) => Ok(y),
             Some(RaisedPost::Pineward(n)) => {
                 plan.and_then(|plan| crate::pineward::keeper_height(plan, n, ground)).ok_or_else(|| {
                     EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
@@ -740,6 +743,8 @@ pub struct Giver {
     pub seen: Vec3,
     pub yaw_deg: f32,
     pub town: String,
+    /// Their post is in a dungeon, not in a town.
+    pub in_dungeon: bool,
 }
 
 impl Giver {
@@ -759,14 +764,26 @@ impl Giver {
         }
     }
 
-    pub fn in_underways(&self) -> bool {
+    /// Below the land: on no map of the land above.
+    pub fn underground(&self) -> bool {
+        self.in_dungeon || self.in_underways()
+    }
+
+    /// Whether a map shows them to somebody at `feet` on their floor.
+    pub fn found_by(&self, feet: Vec3) -> bool {
+        !self.in_dungeon || self.feet.distance(feet) < crate::dungeon::people::SHOWN_M
+    }
+
+    fn in_underways(&self) -> bool {
         self.town == "cinderwick" && below_market::POSTS.iter().any(|(id, _, _)| *id == self.id)
     }
 
     /// Arrival and model streaming must agree. A surface visitor cannot
     /// see the market below, even directly over a keeper's post.
     fn viewer_distance(&self, views: &[Vec3]) -> f32 {
-        if self.in_underways() {
+        if self.in_dungeon {
+            views.iter().map(|eye| eye.distance(self.feet)).fold(f32::INFINITY, f32::min)
+        } else if self.in_underways() {
             views.iter().filter(|eye| eye.y < 0.).map(|eye| eye.distance(self.feet))
                 .fold(f32::INFINITY, f32::min)
         } else {
@@ -1293,6 +1310,33 @@ impl Folk {
         Ok(())
     }
 
+    /// Whoever has a post in a dungeon is there while somebody is near.
+    pub fn dungeons_near(&mut self, world: &mut World, dungeons: &[Arc<Warren>], views: &[Vec3]) -> Result<(), String> {
+        let book = self.book.clone();
+        for w in dungeons.iter().filter(|w| !w.people().is_empty()) {
+            let away = (w.people().iter())
+                .flat_map(|p| views.iter().map(|v| v.distance(Vec3::from_array(p.at))))
+                .fold(f32::MAX, f32::min);
+            let here = self.camped.contains(w.id());
+            if !here && away < CAMP_IN_M {
+                let posts: Vec<_> = crate::dungeon::people::keepers(std::slice::from_ref(w), &book)
+                    .map(|(person, _, post)| {
+                        let [x, y, z] = post.at;
+                        let spot = [x.into(), z.into(), f64::from(90.0 - post.yaw_deg).to_radians()];
+                        (person.clone(), StandingPost { spot, deck: Some(RaisedPost::Dungeon(y)) })
+                    })
+                    .collect();
+                let people = posts[0].0.people.clone();
+                self.camped.insert(w.id().to_owned());
+                self.arrive(w.id(), &people, posts, None)?;
+            } else if here && away > CAMP_OUT_M {
+                self.camped.remove(w.id());
+                self.town_gone(world, w.id());
+            }
+        }
+        Ok(())
+    }
+
     /// Has the people of a town dressed that is about to be drawn: behind
     /// the loading screen, as soon as its plan is there.
     pub fn dress_ahead(&mut self, place: &str, planned: &Planned, map: &WorldMap,
@@ -1724,6 +1768,7 @@ mod tests {
                 feet: centre + Vec3::X * i as f32,
                 seen: centre + Vec3::X * i as f32,
                 yaw_deg: 0.,
+                in_dungeon: false,
             });
         }
         let count = folk.givers().len();
@@ -1889,7 +1934,7 @@ mod tests {
         let towns = game_towns();
         // (Who comes with a world event or holds a realm's door has no town.)
         let names: BTreeSet<String> =
-            book.all_people().filter(|p| p.event().or(p.realm()).is_none()).map(|p| p.town.clone()).collect();
+            book.all_people().filter(|p| p.event().or(p.realm()).or(p.dungeon()).is_none()).map(|p| p.town.clone()).collect();
         for town in names {
             let place = map
                 .places

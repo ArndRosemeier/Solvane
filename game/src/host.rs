@@ -2875,6 +2875,7 @@ impl Host {
         let pets = self.pet_feet();
         self.fight.step();
         self.keep_behind_gates();
+        self.door_users_tick();
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();
@@ -3028,6 +3029,7 @@ impl Host {
         let mut faded = vec![];
         let mut lazy_faded = vec![];
         let mut gone_now = vec![];
+        let mut pocketed = vec![];
         let bitten = self.slain_mimics();
         let unfound = self.unfound_bodies(now);
         for m in self.mobs.values_mut() {
@@ -3036,14 +3038,10 @@ impl Host {
                 continue;
             }
             if let Some(t) = m.dead_since {
-                let fade = if self.corpses.contains_key(&m.unit) {
-                    CORPSE_LOOT_S
-                } else {
-                    CORPSE_S
-                };
+                let fade = self.corpses.get(&m.unit).map_or(CORPSE_S, |piles| items::lies_s(piles));
                 let fades = !m.gone() && now - t >= fade && !unfound.contains(&m.unit);
                 if fades {
-                    self.corpses.remove(&m.unit);
+                    pocketed.extend(self.corpses.remove(&m.unit).and_then(|piles| items::key_on(&piles)));
                     gone_now.push(m.unit);
                     let base = m.respawn_wait(r, self.camps.get(m.camp));
                     // Wild animals never come back where they fell: the
@@ -3067,6 +3065,9 @@ impl Host {
                     back.push(m.unit);
                 }
             }
+        }
+        for (who, key) in pocketed {
+            self.key_taken(who, key);
         }
         for unit in gone_now {
             // The guests hear of a unit that is gone once more, not again.

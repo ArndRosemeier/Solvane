@@ -2300,6 +2300,7 @@ impl PlayLoop {
             folk.camps_near(world, &continent.map, &near_towns).map_err(bad)?;
             folk.captain_near(world, host, &near_towns).map_err(bad)?;
             folk.realms_near(world, &continent.dungeons, &near_towns).map_err(bad)?;
+            folk.dungeons_near(world, &continent.dungeons, &near_towns).map_err(bad)?;
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;
@@ -4617,11 +4618,11 @@ impl PlayLoop {
                 .and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests, p.kit.quest_access(day)));
             let locked = prefs.borrow().opts.interface.locked_quests;
             let mut people: Vec<MapPerson> = (folk.givers().iter())
-                .filter(|g| flat::dist(g.feet, feet) < 520.0 || contact == Some(g.id.as_str()))
+                .filter(|g| (flat::dist(g.feet, feet) < 520.0 && g.found_by(feet)) || contact == Some(g.id.as_str()))
                 .filter(|g| {
                     floor
                         .as_ref()
-                        .map_or(!g.in_underways(), |f| f.shows(g.feet.to_array()))
+                        .map_or(!g.underground(), |f| f.shows(g.feet.to_array()))
                 })
                 .filter_map(|g| {
                     MapPerson::live(

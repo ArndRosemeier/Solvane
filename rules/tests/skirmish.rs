@@ -82,8 +82,8 @@ fn whoever_runs_from_one_enemy_can_get_away() {
             r.outcome == Outcome::Escaped && r.party[0].ran_m > 60.
         }).count()
     };
-    // Who runs at the first scratch has time and a root to spare.
-    assert!(gets_away("druid") > 0);
+    // Who runs at the first scratch has health to spare.
+    assert!(gets_away("cleric") > 0);
 }
 
 #[test]
