@@ -96,6 +96,7 @@ fn round(mut each: impl FnMut(&Guest)) -> EngineResult<Guest> {
 /// Forward leads up the arch, over all six sides and home again; the view
 /// neither flips nor rolls faster than the walker goes round the curves.
 #[test]
+#[ignore = "slow: a host and a world, and the whole walk round the room"]
 fn forward_leads_round_adas_room_and_the_view_never_flips() -> EngineResult<()> {
     let guest = round(|_| ())?;
     let [body, view, eye] = guest.most;

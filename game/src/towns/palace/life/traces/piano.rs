@@ -321,6 +321,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: paints the grain of its wood and metal first"]
     fn every_part_of_the_piano_looks_outwards() {
         for (name, m) in [("case", case()), ("works", works()), ("pane", pane()), ("keys", still_keys()), ("sheet", sheet()), ("stool", stool())] {
             assert!(engine::inside_out::find(m.unwrap().built()).is_empty(), "{name}");

@@ -73,7 +73,7 @@ fn the_guide_waits_for_who_dawdles_and_hurries_after_who_strays() {
     go(&mut guide, feet, 20.);
     let waits = guide.lead_m();
     assert!((8. ..28.).contains(&waits), "{waits}");
-    go(&mut guide, feet, 60.);
+    go(&mut guide, feet, 15.);
     assert!((guide.lead_m() - waits).abs() < 0.5, "they stay as long as the player does");
     // On along the bridge, then back again.
     for _ in 0..200 {

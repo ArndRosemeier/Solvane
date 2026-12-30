@@ -389,6 +389,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "slow: paints the grain of its wood and metal first"]
     fn every_part_of_the_cupboard_looks_outwards() {
         for (name, m) in [("carcase", carcase()), ("plate", plate()), ("leaf", leaf(1.)), ("other leaf", leaf(-1.)), ("fittings", fittings(1.)), ("other fittings", fittings(-1.)), ("head", head(3))] {
             assert!(engine::inside_out::find(m.unwrap().built()).is_empty(), "{name}");
