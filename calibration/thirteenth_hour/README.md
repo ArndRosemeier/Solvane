@@ -88,11 +88,12 @@ The file is written by the game's test:
 How one walks there:
 
 - **Which way is ahead is carried along**, never worked out from the up alone: any such
-  rule has a direction in which it spins. `walking_frame` gives a plain frame for each up,
-  and `carried` is what the heading must be turned by when the up changes.
-- `room::Side` gives a place, its up and a heading on each of the six sides. `tour.rs`
-  walks: right round, over corners where three curves meet, back out of a curve, strafing,
-  and jumps from every side and in the middle.
+  rule has a direction in which it spins. Engine's `walking_frame` gives a plain frame for
+  each up, and `carried` is what the heading must be turned by when the up changes.
+- `room::ROOM` is Engine's `RoundedRoom`: a place, its up and a heading on each of the six
+  sides. `ArchSite` adds the arch and the passage and is the `WalkSurface` the game gives to
+  the world. `tour.rs` walks: right round, over corners where three curves meet, back out of
+  a curve, strafing, and jumps from every side and in the middle.
 - What one walks on has no edges. Carpets, gold bands and window leads lie within a
   centimetre of the floor and have no bodies, and what stands about is met by boxes.
 - `cargo test -p thirteenth_hour -- --ignored a_walk_past_all_she_owns` (5 s) loads every
@@ -103,8 +104,8 @@ The pictures it was built against are in [`reference`](reference/README.md).
 ## In Veridia
 
 The branch leaves the bowl landing to the west. The gallery and the two stair
-routes remain open. The in-game walk uses `ArchSite` and `Visit::update` with
-the game's own character and checks for an existing gravity field before mounting.
+routes remain open. The game gives `ArchSite` to the
+world once (`World::add_walk_surface`), and every character in it walks there.
 The window is open there and leads into Ada's room (`game/src/towns/palace/ada_room.rs`).
 The calibration’s spoon game stays here. In the palace, turning over the bowl
 earns personal credit for the optional objective in The Short Way Round.

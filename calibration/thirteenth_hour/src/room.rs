@@ -2,7 +2,8 @@
 //! sides, and the glass passage that leads to it from the arch's window. The
 //! one description gives the pull, the ground underfoot and what is built.
 //! Places here are metres from the middle of the room, along the world's axes.
-use engine::{flat::yaw_of, glam::Mat3, prelude::*};
+use engine::{flat::yaw_of, prelude::*};
+pub use engine::walk_surface::RoomSide as Side;
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
 
 /// From the middle to each floor (m).
@@ -23,99 +24,42 @@ pub(crate) const WINDOW: Vec2 = Vec2::new(-21., HALF + 1. + BEND);
 /// Degrees of a curve to one facet of the ground.
 const FACETS: usize = 16;
 
-/// One of the six floors: its up, and two ways along it, as somebody
-/// standing there with `ahead` before them has it.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Side {
-    pub up: Vec3,
-    pub right: Vec3,
-    pub ahead: Vec3,
-}
+/// The room without its passage, about its own middle.
+pub const ROOM: RoundedRoom = RoundedRoom {
+    middle: Vec3::ZERO,
+    half: Vec3::splat(HALF),
+    round: ROUND,
+};
 
-impl Side {
-    const fn new(up: Vec3, ahead: Vec3) -> Self {
-        let right = Vec3::new(
-            ahead.y * up.z - ahead.z * up.y,
-            ahead.z * up.x - ahead.x * up.z,
-            ahead.x * up.y - ahead.y * up.x,
-        );
-        Self { up, right, ahead }
-    }
+/// Where one comes in, hanging from the world's ceiling. The world's own
+/// floor is overhead then, the north side straight ahead, the south side
+/// behind, round the porch.
+pub const ENTRANCE: Side = Side::CEILING;
 
-    /// Where one comes in, hanging from the world's ceiling.
-    pub const ENTRANCE: Self = Self::new(Vec3::NEG_Y, Vec3::NEG_Z);
-    /// Overhead on the way in: the world's own floor.
-    pub const FLOOR: Self = Self::new(Vec3::Y, Vec3::NEG_Z);
-    /// Straight ahead on the way in.
-    pub const NORTH: Self = Self::new(Vec3::Z, Vec3::Y);
-    /// Behind, round the porch.
-    pub const SOUTH: Self = Self::new(Vec3::NEG_Z, Vec3::Y);
-    pub const WEST: Self = Self::new(Vec3::X, Vec3::Y);
-    pub const EAST: Self = Self::new(Vec3::NEG_X, Vec3::Y);
-    pub const ALL: [Self; 6] = [
-        Self::ENTRANCE,
-        Self::FLOOR,
-        Self::NORTH,
-        Self::SOUTH,
-        Self::WEST,
-        Self::EAST,
-    ];
+/// The six sides by their names in the data files.
+pub const SIDES: [(&str, Side); 6] = [
+    ("entrance", ENTRANCE),
+    ("floor", Side::FLOOR),
+    ("north", Side::NORTH),
+    ("south", Side::SOUTH),
+    ("west", Side::WEST),
+    ("east", Side::EAST),
+];
 
-    /// By its name in the data files.
-    pub fn named(name: &str) -> Option<Self> {
-        let names = ["entrance", "floor", "north", "south", "west", "east"];
-        let k = names.iter().position(|n| *n == name)?;
-        Some(Self::ALL[k])
-    }
-
-    /// The ground `right` and `ahead` of the floor's middle, measured along
-    /// it over the curves, and the up there.
-    pub fn at(self, right: f32, ahead: f32) -> (Vec3, Vec3) {
-        let bent = |v: f32| {
-            let level = v.clamp(-LEVEL, LEVEL);
-            (level, ((v - level) / ROUND).tan())
-        };
-        let ((u, a), (v, b)) = (bent(right), bent(ahead));
-        let out = (self.right * a + self.ahead * b - self.up).normalize();
-        let core = self.right * u + self.ahead * v - self.up * LEVEL;
-        (core + out * ROUND, -out)
-    }
-
-    /// How a thing stands there: its top along the up, its front (+Z) turned
-    /// `yaw_deg` from `ahead` toward the left.
-    pub fn stand(self, right: f32, ahead: f32, yaw_deg: f32) -> (Vec3, Quat) {
-        let (at, up) = self.at(right, ahead);
-        let level = Quat::from_mat3(&Mat3::from_cols(-self.right, self.up, self.ahead));
-        let tilt = Quat::from_rotation_arc(self.up, up);
-        (
-            at,
-            tilt * level * Quat::from_rotation_y(yaw_deg.to_radians()),
-        )
-    }
+pub fn side_named(name: &str) -> Option<Side> {
+    SIDES.into_iter().find(|(n, _)| *n == name).map(|(_, side)| side)
 }
 
 /// The up at `p`, and how high it is over the ground. `None` outside the
 /// room and its passage.
-pub fn surface(p: Vec3) -> Option<(Vec3, f32)> {
-    let far = p.abs().max_element();
+pub fn underfoot(p: Vec3) -> Option<Underfoot> {
     if in_passage(p, 0.3) {
-        return Some((Vec3::NEG_Y, HALF - p.y));
+        return Some(Underfoot {
+            up: Vec3::NEG_Y,
+            high: HALF - p.y,
+        });
     }
-    if far > HALF + 0.5 {
-        return None;
-    }
-    let core = p.clamp(Vec3::splat(-LEVEL), Vec3::splat(LEVEL));
-    let out = p - core;
-    if let Some(dir) = out.try_normalize() {
-        let deep = out.length();
-        return (deep < ROUND + 0.5).then_some((-dir, ROUND - deep));
-    }
-    // Among the furniture's tops and in the air: the nearest floor.
-    let side = Side::ALL
-        .into_iter()
-        .max_by(|a, b| (-p.dot(a.up)).total_cmp(&(-p.dot(b.up))))
-        .expect("six sides");
-    Some((side.up, HALF + p.dot(side.up)))
+    ROOM.underfoot(p)
 }
 
 /// In the passage or under its porch, up to `more` beyond its glass.
@@ -177,13 +121,13 @@ pub fn cut_by_porch(at: Vec3) -> bool {
 pub fn ground() -> EngineResult<Mesh> {
     let mut mesh = Mesh::new();
     let lines = lines();
-    for side in Side::ALL {
+    for (_, side) in SIDES {
         let rows: Vec<Vec<_>> = lines
             .iter()
             .map(|&v| {
                 (lines.iter())
                     .map(|&u| {
-                        let (p, up) = side.at(u, v);
+                        let (p, up) = ROOM.at(side, u, v);
                         let id = mesh.add_point(p)?;
                         mesh.set_point_normal(id, up)?;
                         Ok(id)
@@ -194,7 +138,7 @@ pub fn ground() -> EngineResult<Mesh> {
         for j in 1..lines.len() {
             for i in 1..lines.len() {
                 let mid = |k: usize| (lines[k - 1] + lines[k]) * 0.5;
-                if cut_by_porch(side.at(mid(i), mid(j)).0) {
+                if cut_by_porch(ROOM.at(side, mid(i), mid(j)).0) {
                     continue;
                 }
                 mesh.add_quad(
@@ -274,27 +218,21 @@ pub fn stops() -> Vec<(Vec3, Vec3, f32)> {
 mod tests {
     use super::*;
 
+    /// (The sides themselves and how they join: Engine's tests.)
     #[test]
     fn the_ground_lies_where_the_pull_says_and_looks_inward() -> EngineResult<()> {
-        for side in Side::ALL {
-            assert!(
-                (side.up.cross(side.right) - side.ahead).length() < 1e-6,
-                "{side:?}"
-            );
+        for (name, side) in SIDES {
             for i in -20..=20 {
                 for j in -20..=20 {
-                    let (p, up) = side.at(REACH * i as f32 / 20., REACH * j as f32 / 20.);
+                    let (p, up) = ROOM.at(side, REACH * i as f32 / 20., REACH * j as f32 / 20.);
                     if in_passage(p, 0.3) {
                         continue;
                     }
-                    let (n, high) = surface(p + up * 0.9).expect("inside");
+                    let here = underfoot(p + up * 0.9).expect("inside");
                     assert!(
-                        n.dot(up) > 0.9999 && (high - 0.9).abs() < 0.001,
-                        "{side:?} {i} {j}"
+                        here.up.dot(up) > 0.9999 && (here.high - 0.9).abs() < 0.001,
+                        "{name} {i} {j}"
                     );
-                    let (at, turn) =
-                        side.stand(REACH * i as f32 / 20., REACH * j as f32 / 20., 70.);
-                    assert!(at == p && (turn * Vec3::Y).dot(up) > 0.9999);
                 }
             }
         }
@@ -303,25 +241,5 @@ mod tests {
             assert!(engine::inside_out::find(&mesh).is_empty());
         }
         Ok(())
-    }
-
-    /// Neighbouring floors meet in the middle of their curve, point by point.
-    #[test]
-    fn six_floors_join_without_an_edge() {
-        let near = |p: Vec3, side: Side| {
-            (0..=60).any(|i| {
-                let t = REACH * (i as f32 / 30. - 1.);
-                [(REACH, t), (-REACH, t), (t, REACH), (t, -REACH)]
-                    .into_iter()
-                    .any(|(u, v)| side.at(u, v).0.distance(p) < 0.4)
-            })
-        };
-        for side in Side::ALL {
-            for t in [-REACH, -5., 0., 3., REACH] {
-                let p = side.at(REACH, t).0;
-                let others = Side::ALL.into_iter().filter(|s| *s != side);
-                assert!(others.into_iter().any(|s| near(p, s)), "{side:?} {t}");
-            }
-        }
     }
 }

@@ -10,6 +10,7 @@
 //! eye to eye and low to low, so a beast under a stair stays in the fight.
 //! Other scenery and moving objects are outside this test.
 
+use engine::walk_surface::WalkSurface;
 use crate::towns::MapTowns;
 use engine::glam::{IVec2, Mat3, Vec2, Vec3};
 use engine::prelude::Place;

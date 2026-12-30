@@ -12,7 +12,7 @@
 use engine::prelude::*;
 use engine::{env, glam::Vec3Swizzles};
 use thirteenth_hour::home::{Files, Home};
-use thirteenth_hour::room::{self, Side};
+use thirteenth_hour::room::{self, ROOM};
 use thirteenth_hour::tour::{self, Hands};
 use thirteenth_hour::{ArchSite, Walker};
 
@@ -35,13 +35,13 @@ fn place(raw: &str) -> EngineResult<Vec3> {
     let (side, rest) = match raw.split_once(':') {
         None => (None, raw),
         Some((name, rest)) => {
-            (Some(Side::named(name).ok_or_else(|| bad(format!("no side {name:?}")))?), rest)
+            (Some(room::side_named(name).ok_or_else(|| bad(format!("no side {name:?}")))?), rest)
         }
     };
     let n = numbers(rest)?;
     let [a, b, c] = n[..] else { return Err(bad(format!("{raw:?}: three numbers"))) };
     Ok(side.map_or(Vec3::new(a, b, c), |side| {
-        let (p, up) = side.at(a, b);
+        let (p, up) = ROOM.at(side, a, b);
         p + up * c
     }))
 }
@@ -68,7 +68,7 @@ fn views() -> EngineResult<Vec<View>> {
         .map(|v| {
             let (eye, to) = v.split_once('>').ok_or_else(|| bad(format!("{v:?}: use eye>target")))?;
             let (eye, to) = (place(eye)?, place(to)?);
-            let up = room::surface(eye).map_or(Vec3::Y, |s| s.0);
+            let up = room::underfoot(eye).map_or(Vec3::Y, |s| s.up);
             Ok(View { eye, way: (to - eye).normalize(), up, body: None })
         })
         .collect()
@@ -123,7 +123,7 @@ pub fn run() -> EngineResult<()> {
             world.set_pointer_lock(looking);
             let (dx, dy) = if looking { input.look_delta(0.12) } else { (0., 0.) };
             let hands = Hands { walk: input.move_xz(), turn: dx, look: dy, jump: input.pressed(Key::Space) };
-            walker.step(world, site, hands, frame.dt)?;
+            walker.step(world, hands, frame.dt)?;
         } else {
             let view = &views[(n / hold.max(1)).min(views.len() - 1)];
             let eye = site.room() + view.eye;

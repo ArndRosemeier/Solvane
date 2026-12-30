@@ -23,7 +23,7 @@ fn palace_consumers_share_one_survey_and_never_switch_gravity_themselves() {
         );
         assert!(
             !source.contains(".set_gravity_field("),
-            "mount through Visit::update"
+            "the palace's ground is a walk surface"
         );
     }
 }
@@ -210,6 +210,7 @@ fn thirteenth_hour_quay_and_storeys() -> EngineResult<()> {
     }
     world.remove_character(me);
     let site = towns.inverted_arch().unwrap();
+    world.add_walk_surface(site);
     // Up the arch, out of its window, round all six sides of Ada's room
     // between her furniture, and home the way one came.
     let mut me = Walker::enter(&mut world, site)?;
@@ -222,11 +223,11 @@ fn thirteenth_hour_quay_and_storeys() -> EngineResult<()> {
         let now = world.character(me.id).unwrap();
         let Some(hands) = tour.hands(me.stands(), now.feet) else { break };
         assert!(frame < 9000, "stuck on the way to stop {}: {now:?}", tour.next);
-        me.step(&mut world, site, hands, 1. / 60.)?;
+        me.step(&mut world, hands, 1. / 60.)?;
         world.tick_physics(1. / 60.);
         // Friends see the same: their picture goes by the place alone.
         let now = world.character(me.id).unwrap();
-        if let Some((up, high)) = site.surface(now.feet) {
+        if let Some(Underfoot { up, high }) = site.underfoot(now.feet) {
             assert!(high.abs() < 0.1 && up.dot(now.up) > 0.98, "stop {}: a friend sees {up}: {now:?}", tour.next);
             // Whoever comes back in there starts at the foot of the arch.
             assert_eq!(towns.safe_arrival(now.feet.to_array()), site.threshold().to_array());
@@ -234,6 +235,5 @@ fn thirteenth_hour_quay_and_storeys() -> EngineResult<()> {
     }
     let end = world.character(me.id).unwrap();
     assert!(end.grounded && end.up.y > 0.9999, "{end:?}");
-    assert!(!world.has_gravity_field());
     Ok(())
 }

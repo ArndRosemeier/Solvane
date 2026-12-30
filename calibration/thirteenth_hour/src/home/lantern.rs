@@ -5,7 +5,7 @@ use super::kit::{gilding, knob, shade, wire, Kit};
 use super::shell::{quad, vines};
 use super::windows::{ground_by, hull, Window, THICK};
 use super::{at, brass, Made, Make};
-use crate::room::{Side, HALF, LEVEL, PASSAGE};
+use crate::room::{Side, ROOM, HALF, LEVEL, PASSAGE};
 use engine::prelude::*;
 use std::f32::consts::TAU;
 
@@ -21,11 +21,11 @@ fn lancets(panes: &mut Mesh, kit: &mut Kit, windows: &[Window]) -> EngineResult<
                 let mid = column as f32 * 1.6;
                 let half = |h: f32| if h <= high { WIDE } else { (4. * WIDE * WIDE - (h - high).powi(2)).max(0.).sqrt() - WIDE };
                 let spot = |x: f32, h: f32, off: f32| {
-                    let (p, out) = hull(side.at(mid + x, foot + h).0);
+                    let (p, out) = hull(ROOM.at(side, mid + x, foot + h).0);
                     (p + out * off, out)
                 };
                 let tip = high + point;
-                let free = [0., 0.5, 1.].into_iter().flat_map(|t| [-WIDE, WIDE].map(|x| side.at(mid + x, foot + tip * t).0)).all(|p| {
+                let free = [0., 0.5, 1.].into_iter().flat_map(|t| [-WIDE, WIDE].map(|x| ROOM.at(side, mid + x, foot + tip * t).0)).all(|p| {
                     let passage = p.z > 0. && p.x.abs() < PASSAGE + 0.6 && p.y > HALF - 5.2;
                     !passage && windows.iter().all(|w| w.mid.distance(p) > w.r + 0.35)
                 });

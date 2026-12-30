@@ -5,7 +5,7 @@
 use super::heap::{Heap, Read, Stood};
 use super::kit::{self, whole, Kit, Sets};
 use super::{at, clutter, instruments, makings, Files, Light, Made};
-use crate::room::{Side, REACH};
+use crate::room::{side_named, Side, REACH, ROOM};
 use engine::prelude::*;
 use engine::vegetation::{fern_model, shrub_model, tree_model, wild_plant_model, TreeModel, TreeSpecies, WildPlant};
 use serde::Deserialize;
@@ -81,13 +81,14 @@ pub(super) fn build(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
     let sets = Sets::load(files)?;
     let mut shop = Shop { files, models: BTreeMap::new(), heap: Heap::default(), plants: BTreeMap::new() };
     for (name, things) in &list.sides {
-        let side = Side::named(name).ok_or_else(|| bad(format!("no side {name:?}")))?;
+        let side = side_named(name).ok_or_else(|| bad(format!("no side {name:?}")))?;
         for thing in things {
             if let Some(picture) = thing.what.strip_prefix("lay:") {
                 shop.carpet(made, side, thing, picture)?;
                 continue;
             }
-            let (foot, turn) = side.stand(thing.at[0], thing.at[1], thing.yaw);
+            let foot = ROOM.place(side, thing.at[0], thing.at[1], thing.yaw);
+            let (foot, turn) = (foot.position, Quat::from_mat4(&foot.to_matrix()));
             shop.put(made, thing, foot, turn, 1., true)?;
         }
         shop.heap.finish(&sets, made)?;
@@ -239,7 +240,7 @@ impl Shop<'_> {
                 if spot.abs().max_element() > REACH {
                     return Err(bad(format!("the carpet {name} at {:?} leaves its side", thing.at)));
                 }
-                let (p, up) = side.at(spot.x, spot.y);
+                let (p, up) = ROOM.at(side, spot.x, spot.y);
                 // The edges lie flat, the middle has a wave or two in it.
                 let rise = 0.014 + 0.006 * (kit::chance((i * 31 + j) as u32) - 0.5);
                 let edge = i % N == 0 || j % N == 0;

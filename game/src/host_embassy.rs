@@ -10,7 +10,7 @@ use engine::portal::{segment_crosses_opening, PortalPlane};
 use solvane_base::flat::{self, Turn};
 use solvane_rules::society::Guards;
 use std::collections::BTreeMap;
-use thirteenth_hour::standing;
+use engine::walk_surface::standing;
 
 const EXIT_M: f32 = 2.;
 const MAX_STEP_M: f32 = 3.;

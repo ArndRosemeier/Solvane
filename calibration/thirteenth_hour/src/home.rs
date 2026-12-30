@@ -376,7 +376,7 @@ mod tests {
         let mut walk = Walk::new()?;
         let middle = walk.site.room();
         for (mut at, half) in made.solids {
-            assert!(room::surface(at.position).is_some_and(|(_, high)| high > -0.1), "{at:?}");
+            assert!(room::underfoot(at.position).is_some_and(|here| here.high > -0.1), "{at:?}");
             at.position += middle;
             walk.world.add_collider_box(at, half)?;
         }
@@ -408,7 +408,7 @@ mod tests {
             for (_, what) in &found {
                 println!("{seed}: {what}");
             }
-            hung += found.len() + walk.me.put_back;
+            hung += found.len();
         }
         assert_eq!(hung, 0);
         Ok(())
