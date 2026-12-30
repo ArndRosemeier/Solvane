@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Whoever you defeat in a dungeon stays down for as long as somebody of your party is in there, and for five minutes after the
+  last one has left. Until now they came back after their 18 to 24 minutes even behind your back. Bosses keep their two hours.
+
 ## 1.097 (2026-12-30)
 
 - Nothing changes in the game yet. For the dungeons to come there is one way to raise the alarm of a den
