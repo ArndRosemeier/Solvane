@@ -743,10 +743,11 @@ fn a_patrol_waits_for_its_fight_and_goes_on_after() {
 #[test]
 fn a_patrol_with_a_site_or_no_way_is_refused() {
     let file = |patrol: &str, extra: &str| -> String {
-        let f: EncountersFile = serde_json::from_str(&format!(
-            r#"{{ "note": "", "maps": {{ "m": {{ "camps": [ {{ "id": "p", "name": "P", "at": [0.0, 0.0], {extra}
+        let mut f: EncountersFile = serde_json::from_str("{}").unwrap();
+        f.maps = serde_json::from_str(&format!(
+            r#"{{ "m": {{ "camps": [ {{ "id": "p", "name": "P", "at": [0.0, 0.0], {extra}
                  "patrol": {patrol},
-                 "mobs": [ {{ "creature": "redjaw_scout", "level": 9 }} ] }} ] }} }} }}"#
+                 "mobs": [ {{ "creature": "redjaw_scout", "level": 9 }} ] }} ] }} }}"#
         ))
         .unwrap();
         f.camps("m", rules(), &looks()).unwrap_err().0

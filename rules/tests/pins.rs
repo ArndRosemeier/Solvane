@@ -51,13 +51,15 @@ fn win_rate(r: &Rules, s: &DuelSpec, runs: u64) -> (f64, f64) {
 fn scratch_copy(name: &str, class: &str) -> PathBuf {
     let dst = std::env::temp_dir().join(format!("solvane_pin_{name}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dst);
-    std::fs::create_dir_all(dst.join("classes")).unwrap();
+    for folder in ["bestiary", "classes"] {
+        std::fs::create_dir_all(dst.join(folder)).unwrap();
+    }
     // Only the JSON bytes matter. Copying file metadata for every small
     // file on Windows can spend the entire test budget before Rules::load.
-    for subdir in ["", "classes"] {
+    for subdir in ["", "bestiary", "classes"] {
         for entry in std::fs::read_dir(solvane_base::repo::data().join(subdir)).unwrap() {
             let path = entry.unwrap().path();
-            if path.extension().is_some_and(|x| x == "json") && (subdir.is_empty() || path.file_stem().is_some_and(|c| c == class)) {
+            if path.extension().is_some_and(|x| x == "json") && (subdir != "classes" || path.file_stem().is_some_and(|c| c == class)) {
                 let bytes = std::fs::read(&path).unwrap();
                 std::fs::write(dst.join(subdir).join(path.file_name().unwrap()), bytes).unwrap();
             }
