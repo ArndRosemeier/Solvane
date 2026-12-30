@@ -3,14 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **Knock at the cupboard and it answers.** "Please knock", says the sign before the palace's pantry. Whoever does finds
-  the doors flung open on a party of dough, with light, flour and a tune, another dance each time; and a warm bun flies
-  to whoever stands before it and leaves them Well-Fed. Everybody in the party sees the same one.
-- **The little lights that run along the palace's railings glow.** Each has a soft halo, and the nearest light the rail,
-  the glass and the floor just round them.
-
 ## 1.080 (2026-12-30)
 
 - **Nobody gets stuck in Ada's room any more.** Whoever walked over the glass porch on the wall was set back out of its
