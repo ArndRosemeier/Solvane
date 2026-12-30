@@ -229,6 +229,7 @@ impl Rules {
         rules.validate_items()?;
         rules.validate_dungeonometer()?;
         rules.validate_world()?;
+        rules.check_perception()?;
         rules.events.validate(&rules.world, |id| rules.creature(id).is_ok())?;
         rules.validate_pass3()?;
         rules.validate_services()?;
@@ -1056,7 +1057,6 @@ impl Rules {
                 return err(format!("ai.json: aggro.radius has no {rank:?}"));
             }
         }
-        self.check_perception()?;
         for f in self.ai.flee.families.keys() {
             if self.mobs.families.iter().all(|m| &m.id != f) {
                 return err(format!("ai.json: flee names unknown mob family `{f}`"));
