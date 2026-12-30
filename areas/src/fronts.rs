@@ -642,6 +642,7 @@ mod tests {
         #[derive(Deserialize)]
         struct Sites {
             sites: Vec<Site>,
+            own: Vec<Site>,
         }
         #[derive(Deserialize)]
         struct Site {
@@ -651,9 +652,10 @@ mod tests {
         let (_, fronts) = veridia();
         let world = solvane_base::repo::data().join("world/veridia");
         for file in ["delves.json", "hollows.json"] {
-            let doors: Sites = solvane_base::files::read_json(&world.join(file)).unwrap();
-            assert!(!doors.sites.is_empty(), "{file}");
-            for (f, door) in fronts.iter().flat_map(|f| doors.sites.iter().map(move |d| (f, d))) {
+            let Sites { sites, own } = solvane_base::files::read_json(&world.join(file)).unwrap();
+            let doors: Vec<_> = sites.into_iter().chain(own).collect();
+            assert!(!doors.is_empty(), "{file}");
+            for (f, door) in fronts.iter().flat_map(|f| doors.iter().map(move |d| (f, d))) {
                 let strip = crate::world::polyline_distance(&f.at, door.at, false);
                 assert!(strip > 100.0, "{} is {strip:.0} m from the door of {}", f.id, door.id);
                 for w in &f.works {

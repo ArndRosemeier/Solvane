@@ -386,7 +386,7 @@ pub enum CampStage {
 }
 
 /// Equipment lashed to a bivouac's front posts, with its local dye.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, engine_shelf::Keep)]
+#[derive(Clone, Copy, Debug, Deserialize, serde::Serialize, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum ShelterMark {
     Streamers([u8; 3]),

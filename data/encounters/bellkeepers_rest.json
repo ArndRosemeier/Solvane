@@ -1,0 +1,47 @@
+{
+ "camps": [
+  {
+   "id": "bellkeepers_rest_room_1",
+   "name": "Bellkeeper's Rest",
+   "at": [-2270.6748, 119.185974],
+   "y": 3.1302385,
+   "mobs": [
+    {"creature": "burial_guard", "level": 7, "at": [-2.3957355, -1.0514042], "yaw_deg": 130.22966, "role": "folk"},
+    {"creature": "shaft_rat", "level": 6, "at": [-0.63977337, -2.5368662], "yaw_deg": 130.22966, "role": "folk"}
+   ]
+  },
+  {
+   "id": "bellkeepers_rest_room_2",
+   "name": "Bellkeeper's Rest",
+   "at": [-2226.6013, 62.74098],
+   "y": 2.88807,
+   "patrol": {
+    "route": [
+     [0.0, 0.0],
+     [-3.2419434, 6.6298256],
+     [-4.411865, 9.46262],
+     [-5.6394043, 12.267094],
+     [-6.925293, 15.043232],
+     [-8.268555, 17.791042],
+     [-9.67041, 20.510532],
+     [-11.129883, 23.201694],
+     [-12.1521, 24.99567]
+    ],
+    "pause_s": [2.0, 6.0],
+    "floors": [2.8943436, 2.878356, 2.9200883, 2.8966832, 3.682106, 4.589087, 5.2868366, 5.809222, 5.8570123]
+   },
+   "mobs": [{"creature": "meltwater_shade", "level": 6, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
+  },
+  {
+   "id": "bellkeepers_rest_guardian",
+   "name": "Bellkeeper's Rest",
+   "at": [-2174.7253, 39.856586],
+   "y": -0.14808273,
+   "mobs": [
+    {"creature": "deep_barrow", "level": 6, "at": [0.0, 0.0], "yaw_deg": -66.195885, "role": "folk"},
+    {"creature": "lady_morren", "level": 7, "at": [0.0, 0.0], "yaw_deg": -66.195885, "role": "folk"}
+   ],
+   "named": [[1, 0]]
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "camps": [
+  {
+   "id": "the_copper_lode_room_1",
+   "name": "The Copper Lode",
+   "at": [942.3331, -1849.2067],
+   "y": 28.603817,
+   "mobs": [
+    {"creature": "goblin_scavenger", "level": 6, "at": [-0.110526085, -2.6139593], "yaw_deg": -61.50345, "role": "folk"},
+    {"creature": "shaft_rat", "level": 5, "at": [-2.1318715, -1.5166159], "yaw_deg": -61.50345, "role": "folk"}
+   ]
+  },
+  {
+   "id": "the_copper_lode_room_2",
+   "name": "The Copper Lode",
+   "at": [882.0561, -1758.5038],
+   "y": 29.015163,
+   "mobs": [{"creature": "oreheart", "level": 5, "at": [0.0, 0.0], "yaw_deg": 170.83514, "role": "folk"}]
+  },
+  {
+   "id": "the_copper_lode_room_3",
+   "name": "The Copper Lode",
+   "at": [945.4295, -1771.6486],
+   "y": 29.714104,
+   "patrol": {
+    "route": [
+     [0.0, 0.0],
+     [-0.7932129, -19.86914],
+     [-1.6456909, -23.214966],
+     [-2.3877563, -26.565063],
+     [-3.0193481, -29.9198],
+     [-3.5405273, -33.278687],
+     [-3.951294, -36.642212],
+     [-4.251587, -40.01013],
+     [-4.4415894, -43.382202],
+     [-4.521118, -46.75891],
+     [-4.4901733, -50.140015],
+     [-4.348816, -53.525513],
+     [-3.9962769, -57.860596]
+    ],
+    "pause_s": [2.0, 6.0],
+    "floors": [29.700289, 29.692871, 29.683826, 29.66113, 29.515518, 29.462751, 29.361681, 29.18341, 29.11568, 28.953932, 28.783175, 28.66326, 28.510874]
+   },
+   "mobs": [
+    {"creature": "goblin_scavenger", "level": 5, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
+    {"creature": "shaft_rat", "level": 5, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
+   ]
+  },
+  {
+   "id": "the_copper_lode_guardian",
+   "name": "The Copper Lode",
+   "at": [997.1743, -1833.4747],
+   "y": 28.603817,
+   "mobs": [
+    {"creature": "deep_mine", "level": 5, "at": [0.0, 0.0], "yaw_deg": -39.927177, "role": "folk"},
+    {"creature": "keel_nine_nails", "level": 6, "at": [0.0, 0.0], "yaw_deg": -39.927177, "role": "folk"}
+   ],
+   "named": [[1, 0]]
+  }
+ ]
+}

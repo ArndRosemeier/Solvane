@@ -1,0 +1,52 @@
+{
+ "camps": [
+  {
+   "id": "drowned_dynamo_room_2",
+   "name": "The Drowned Dynamo",
+   "at": [-1370.0, 2910.0],
+   "y": 13.0636215,
+   "patrol": {
+    "route": [[0.0, 0.0], [-12.496094, 0.4716797], [-15.488037, 0.01586914], [-18.465576, -0.061523438], [-20.434082, 0.13867188]],
+    "pause_s": [2.0, 6.0],
+    "floors": [13.116695, 13.143511, 13.071813, 13.032362, 13.031947]
+   },
+   "mobs": [
+    {"creature": "cavern_rat", "level": 10, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
+    {"creature": "lumen_slime", "level": 10, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
+   ]
+  },
+  {
+   "id": "drowned_dynamo_room_3",
+   "name": "The Drowned Dynamo",
+   "at": [-1400.4978, 2945.0],
+   "y": 17.263622,
+   "mobs": [{"creature": "vat_slime", "level": 14, "at": [0.0, 0.0], "yaw_deg": 90.0, "role": "folk"}]
+  },
+  {
+   "id": "drowned_dynamo_room_4",
+   "name": "The Drowned Dynamo",
+   "at": [-1403.1868, 2911.2527],
+   "y": 13.0636215,
+   "patrol": {
+    "route": [[0.0, 0.0], [8.808716, -0.33251953], [11.7578125, -1.0126953], [14.721191, -1.314209], [17.563477, -1.2402344]],
+    "pause_s": [2.0, 6.0],
+    "floors": [13.089321, 13.115356, 13.058991, 13.032362, 13.067048]
+   },
+   "mobs": [{"creature": "dust_devil", "level": 12, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
+  },
+  {
+   "id": "drowned_dynamo_room_5",
+   "name": "The Drowned Dynamo",
+   "at": [-1403.5629, 2879.0],
+   "y": 10.963621,
+   "mobs": [{"creature": "vat_slime", "level": 14, "at": [0.0, 0.0], "yaw_deg": 26.954624, "role": "folk"}]
+  },
+  {
+   "id": "drowned_dynamo_guardian",
+   "name": "The Drowned Dynamo",
+   "at": [-1367.6726, 2871.6694],
+   "y": 13.0636215,
+   "mobs": [{"creature": "old_overtime", "level": 15, "at": [0.0, 0.0], "yaw_deg": -1.8178644, "role": "folk"}]
+  }
+ ]
+}

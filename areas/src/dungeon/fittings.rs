@@ -90,7 +90,7 @@ pub enum Fitting {
 }
 
 /// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, engine_shelf::Keep)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, serde::Serialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum ChestLook {
     /// The iron-bound box with a round lid.
