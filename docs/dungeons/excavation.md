@@ -50,7 +50,7 @@ way around a patrol. Check both the view from the entrance and the way home.
 - Fittings in the [look file](../../data/looks/dungeons/hollow_sun.json)
   take `at` in fractions of the core half extents. A value beyond one can
   reach into a spur. Check the floor and sightline there. Camps and patrols
-  in `data/encounters.json` still need explicit positions and floor heights.
+  in `data/encounters/<place>.json` still need explicit positions and floor heights.
 
 ## Reuse and checks
 

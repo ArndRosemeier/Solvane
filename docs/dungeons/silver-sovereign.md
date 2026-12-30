@@ -17,7 +17,7 @@ The ways form two loops: hull or baths down to the stern, and back up through th
 | --- | --- |
 | Rooms, doors, caches | `data/dungeons/wreck_of_the_silver_sovereign.json` |
 | Light, props, castings | `data/looks/dungeons/wreck_of_the_silver_sovereign.json`, `game/src/dungeon/landmarks/ship.rs` |
-| Monsters and drops | `data/bestiary.json`, `data/encounters.json`, `data/loot.json` |
+| Monsters and drops | `data/bestiary.json`, `data/encounters/<place>.json`, `data/loot.json` |
 | Props | `game/assets/props/sovereign/`, AssetGenerator `tools/props/wreck.py` |
 | Wonders | The Star-Ash Shallows, The Second Sky |
 | Pictures | [calibration](../../calibration/silver_sovereign/) |

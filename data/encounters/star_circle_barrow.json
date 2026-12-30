@@ -1,0 +1,9 @@
+{
+  "camps": [
+    {"id": "barrow_threshold", "name": "The Threshold", "at": [3850, 620], "y": 47, "mobs": [{"creature": "hill_keeper", "level": 28, "at": [0, 0], "yaw_deg": 0}, {"creature": "hill_keeper", "level": 28, "at": [3, -1], "yaw_deg": -10}]},
+    {"id": "barrow_bones", "name": "The Bone Cell", "at": [3893, 557], "y": 45, "mobs": [{"creature": "rotted_warden", "level": 29, "at": [0, 0], "yaw_deg": -20}]},
+    {"id": "barrow_song", "name": "The Song Cell", "at": [3849, 509], "y": 44, "mobs": [{"creature": "hill_keeper", "level": 30, "at": [0, 0], "yaw_deg": 90}, {"creature": "hill_keeper", "level": 29, "at": [-2, -3], "yaw_deg": 80}, {"creature": "hill_keeper", "level": 30, "at": [-3, 3], "yaw_deg": 100}]},
+    {"id": "barrow_heart", "name": "The Heart", "at": [3842, 554], "y": 41, "mobs": [{"creature": "rotted_warden", "level": 30, "at": [0, 0], "yaw_deg": 150}, {"creature": "hill_keeper", "level": 30, "at": [2, 8], "yaw_deg": 160}]},
+    {"id": "barrow_ansgar", "name": "Ansgar Hollow-Heart", "at": [3850, 565.5], "y": 41, "mobs": [{"creature": "ansgar_hollow_heart", "level": 32, "at": [0, 0], "yaw_deg": 180}, {"creature": "rotted_warden", "level": 31, "at": [5, -3], "yaw_deg": -150}]}
+  ]
+}
