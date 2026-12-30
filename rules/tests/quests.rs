@@ -595,8 +595,8 @@ fn veridias_objectives_have_real_places_and_encounters() {
         assert!(places.iter().any(|p| p["id"] == id), "missing {id}");
     }
     let encounters = world_data("encounters.json");
-    let places = solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("encounters")).unwrap();
-    let camps = places
+    let peopled = solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("encounters")).unwrap();
+    let camps = peopled
         .values()
         .flat_map(|area| area["camps"].as_array().unwrap());
     let creatures: std::collections::BTreeSet<_> = camps
