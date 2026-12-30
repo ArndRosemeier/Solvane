@@ -1177,7 +1177,11 @@ pub struct Host {
     journal: journal::Journal,
     /// At most one message per seat per tick. Mutate only via Host::apply_intent.
     last_chat: BTreeMap<PlayerId, u64>,
-    log: Vec<Logged>,
+    /// Every intent since [`Host::keep_log`], for a replay. A whole session's
+    /// would fill the memory, so nothing is kept unless it is asked for.
+    log: Option<Vec<Logged>>,
+    /// How many intents were taken so far.
+    intents: u64,
     seed: u64,
     /// What loot rolls start from (the game seed unless a demo sets it).
     loot_seed: u64,
@@ -1316,7 +1320,8 @@ impl Host {
             tick: 0,
             journal: Default::default(),
             last_chat: BTreeMap::new(),
-            log: vec![],
+            log: None,
+            intents: 0,
             seed: 0x0501_7A4E,
             loot_seed: 0x0501_7A4E,
             fallen: BTreeMap::new(),
@@ -1961,11 +1966,14 @@ impl Host {
                 return false;
             }
         } else {
-            self.log.push(Logged {
-                tick: self.tick,
-                who,
-                intent: intent.clone(),
-            });
+            self.intents += 1;
+            if let Some(log) = &mut self.log {
+                log.push(Logged {
+                    tick: self.tick,
+                    who,
+                    intent: intent.clone(),
+                });
+            }
         }
         true
     }
@@ -3268,9 +3276,20 @@ impl Host {
         self.journal.recent()
     }
 
-    /// Every intent applied so far, for replays.
-    pub fn log(&self) -> &[Logged] {
-        &self.log
+    /// Keep every intent from now on, for a replay. It grows with every step
+    /// of every player: for tests and short runs only.
+    pub fn keep_log(&mut self) {
+        self.log.get_or_insert_default();
+    }
+
+    /// Every intent since [`Host::keep_log`]; `None` when it was never called.
+    pub fn log(&self) -> Option<&[Logged]> {
+        self.log.as_deref()
+    }
+
+    /// How many intents were taken so far.
+    pub fn intents_taken(&self) -> u64 {
+        self.intents
     }
 
     /// The seed the fight rolls with.
@@ -4522,6 +4541,7 @@ mod tests {
     #[test]
     fn replaying_the_log_gives_the_same_orders() {
         let mut a = host();
+        a.keep_log();
         let me = a.join("Ava", [0.0, 0.0, 0.0], 0.0);
         let intents = [
             Intent::Move {
@@ -4544,7 +4564,7 @@ mod tests {
         let mut b = host();
         b.join("Ava", [0.0, 0.0, 0.0], 0.0);
         let mut orders_b = vec![];
-        for l in a.log().to_vec() {
+        for l in a.log().unwrap().to_vec() {
             while b.tick_count() < l.tick {
                 b.tick();
             }
@@ -4553,6 +4573,20 @@ mod tests {
             orders_b.push(b.move_order(me));
         }
         assert_eq!(orders_a, orders_b);
+    }
+
+    #[test]
+    fn a_host_keeps_no_intent_unless_asked_to() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        for i in 0..100 {
+            h.apply_intent(me, Intent::Face { yaw_deg: i as f32 });
+        }
+        assert!(h.log().is_none());
+        assert_eq!(h.intents_taken(), 100);
+        h.keep_log();
+        h.apply_intent(me, Intent::AutoRun(true));
+        assert_eq!(h.log().map(<[_]>::len), Some(1));
     }
 
     /// Engine stand-in: mobs go where their orders say.
