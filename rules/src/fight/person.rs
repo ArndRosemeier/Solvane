@@ -1,7 +1,7 @@
 //! Somebody plays this unit: not the rotation, which sees everything at once
 //! and never errs, but a person with a rotation in their hands. They take
 //! things in a moment late, choose the wrong enemy now and then, keep a second
-//! enemy busy, heal a friend and run when it goes badly.
+//! enemy busy, step back from a heavy blow, heal a friend and run when it goes badly.
 //!
 //! The simulator's groups ([`crate::skirmish`]) are played by people. The game
 //! and the duels never make one.
@@ -52,6 +52,8 @@ pub struct Person {
     crowd: Option<f32>,
     danger: Option<f32>,
     friend_hurt: Option<f32>,
+    /// Since when a blow is on its way that a few steps back would let miss.
+    swung_at: Option<f32>,
     /// When they noticed that they need somebody else to fight.
     turning: Option<f32>,
     was_casting: bool,
@@ -69,6 +71,7 @@ impl Person {
             crowd: None,
             danger: None,
             friend_hurt: None,
+            swung_at: None,
             turning: None,
             was_casting: false,
             next_at: 0.0,
@@ -217,6 +220,7 @@ impl Fight<'_> {
         keep(&mut p.crowd, u.engaged && self.attackers(id).iter().filter(|&&f| !self.parked(f)).count() > 1, now);
         keep(&mut p.danger, p.runs_below.is_some_and(|b| share(id) < b), now);
         let hurt = |o: &UnitId| *o != id && self.units[*o].alive && share(*o) < 0.7;
+        keep(&mut p.swung_at, self.steps_back_from(id).is_some(), now);
         keep(&mut p.friend_hurt, self.people.keys().any(hurt), now);
     }
 
@@ -240,6 +244,9 @@ impl Fight<'_> {
             return;
         }
         self.send_pet(id);
+        if self.steps_back(id, p) {
+            return;
+        }
         if p.noticed(p.friend_hurt, self.t) && self.press_heal(id)
             || p.noticed(p.crowd, self.t) && self.press_park(id)
         {
@@ -315,14 +322,36 @@ impl Fight<'_> {
         }
     }
 
-    /// Away from the nearest enemy, as fast as they can. `false`: not running.
-    pub(super) fn person_runs(&mut self, id: UnitId) -> bool {
-        if !self.runs(id) {
+    /// Who winds up a blow at `id` that it can still get out of reach of. Out
+    /// of sight would do as well, but there is nothing here to stand behind.
+    fn steps_back_from(&self, id: UnitId) -> Option<UnitId> {
+        (0..self.units.len()).find(|&o| {
+            self.units[o].cast.as_ref().is_some_and(|c| {
+                let missing = self.cast_range(o, &c.ability) + 1.0 - self.gap(o, id);
+                c.target == id && c.ability.dodgeable && missing < self.speed(id) * (c.ends - self.t)
+            })
+        })
+    }
+
+    fn steps_back(&self, id: UnitId, p: &Person) -> bool {
+        p.noticed(p.swung_at, self.t) && self.units[id].cast.is_none() && self.can_follow(id)
+    }
+
+    /// Where somebody goes by their own will: away for good, or out of the way
+    /// of a blow. `false`: they go for their enemy as a rotation does.
+    pub(super) fn person_moves(&mut self, id: UnitId) -> bool {
+        let Some(p) = self.people.get(&id) else { return false };
+        let dir = if p.running {
+            // Back the way they came, which is where nobody waits.
+            [-1.0, 0.0, 0.0]
+        } else if let Some(from) = self.steps_back_from(id).filter(|_| self.steps_back(id, p)) {
+            let d = self.toward(id, from);
+            [-d[0], 0.0, -d[2]]
+        } else {
             return false;
-        }
-        // Back the way they came, which is where nobody waits.
+        };
         if self.can_follow(id) {
-            self.shift(id, [-1.0, 0.0, 0.0], self.speed(id) * self.dt);
+            self.shift(id, dir, self.speed(id) * self.dt);
         }
         true
     }

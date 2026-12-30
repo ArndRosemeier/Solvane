@@ -59,8 +59,8 @@ impl Simulation {
 /// What an enemy is.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FoeKind {
-    /// A family of `mobs.json` at a rank.
-    Family(String, Rank),
+    /// A family of `mobs.json` at a rank, with a trade of `mob_trades.json` or without one.
+    Family { family: String, trade: Option<String>, rank: Rank },
     /// A creature or a boss of `bestiary.json`.
     Creature(String),
 }
@@ -77,13 +77,13 @@ pub struct Foe {
 impl Foe {
     pub fn sheet(&self, rules: &Rules, difficulty: &str) -> Result<Sheet, LoadError> {
         match &self.kind {
-            FoeKind::Family(family, rank) => rules.mob_sheet(family, *rank, self.level, difficulty),
+            FoeKind::Family { family, trade, rank } => {
+                rules.trade_sheet(family, trade.as_deref(), *rank, self.level, difficulty)
+            }
             FoeKind::Creature(id) if rules.boss(id).is_ok() => rules.boss_sheet(id, difficulty),
             FoeKind::Creature(id) => {
                 let def = rules.creature(id)?;
-                let mut s = rules.mob_sheet(&def.family, def.rank, self.level, difficulty)?;
-                s.name = format!("{} L{}", def.name, self.level);
-                Ok(s)
+                rules.creature_sheet(def, def.rank, self.level, difficulty)
             }
         }
     }

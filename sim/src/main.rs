@@ -24,11 +24,13 @@
 //! combat-sim --class rogue --level 8 --foes 2           # one against two at once
 //! combat-sim --matrix --level 8 --foes 1..4             # every class against one to four
 //! combat-sim --class warrior --with cleric,wizard --foes 5 --every 6
+//! combat-sim --trades --level 8                         # every class against each trade beside a plain fighter
 //! ```
 //!
 //! --foes N or A..B, --every SECONDS (they come one after another), --with CLASS[,CLASS]
 //! (friends of the same level), --hands perfect|steady|clumsy, --focus weakest|nearest|helpers|strongest,
-//! --creature ID (repeatable: these creatures of bestiary.json instead of a family), --run SHARE (they run below it).
+//! --creature ID (repeatable: these creatures of bestiary.json instead of a family),
+//! --trade ID[,ID] (the first enemies have these trades of mob_trades.json, the others none), --run SHARE (they run below it).
 //! Groups meet in the room of `simulation.json`; `--room 0` is open ground.
 
 mod groups;
@@ -118,6 +120,7 @@ fn parse() -> Result<Args, String> {
             "--boss" => spec.boss = Some(val()?),
             "--add" => spec.add_after = Some(num(val()?)? as f32),
             "--matrix" => matrix = true,
+            "--trades" => group.ask_each_trade(),
             "--sheet" => sheet = true,
             "--json" => json = true,
             "--deltas" => {

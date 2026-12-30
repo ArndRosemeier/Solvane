@@ -83,6 +83,8 @@ mod band_tests;
 #[cfg(test)]
 mod trade_tests;
 #[cfg(test)]
+mod person_tests;
+#[cfg(test)]
 mod pet_tests;
 #[cfg(test)]
 mod world_only_tests;
@@ -4870,7 +4872,7 @@ impl<'r> Fight<'r> {
             self.shift(id, v, self.dt);
             return;
         }
-        if self.person_runs(id) || !self.can_follow(id) {
+        if self.person_moves(id) || !self.can_follow(id) {
             return;
         }
         let speed = self.speed(id) * self.dt;

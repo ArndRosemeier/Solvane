@@ -13,10 +13,14 @@ pub struct Options {
     hands: Option<String>,
     focus: Focus,
     creatures: Vec<String>,
+    /// The first enemies have these trades, the others none.
+    trades: Vec<String>,
+    /// The table of all trades.
+    each_trade: bool,
     run: Option<f32>,
 }
 
-const NAMES: [&str; 7] = ["--foes", "--every", "--with", "--hands", "--focus", "--creature", "--run"];
+const NAMES: [&str; 8] = ["--foes", "--every", "--with", "--hands", "--focus", "--creature", "--trade", "--run"];
 
 impl Options {
     pub fn takes(&self, name: &str) -> bool {
@@ -25,7 +29,11 @@ impl Options {
 
     /// Whether the command line asked for a group.
     pub fn asked(&self) -> bool {
-        self.foes.is_some() || !self.creatures.is_empty()
+        self.foes.is_some() || !self.creatures.is_empty() || !self.trades.is_empty() || self.each_trade
+    }
+
+    pub fn ask_each_trade(&mut self) {
+        self.each_trade = true;
     }
 
     pub fn set(&mut self, name: &str, v: &str) -> Result<(), String> {
@@ -49,6 +57,7 @@ impl Options {
                 }
             }
             "--creature" => self.creatures.push(v.into()),
+            "--trade" => self.trades = v.split(',').map(str::to_string).collect(),
             "--run" => self.run = Some(v.parse().ok().filter(|s| (0.0..=1.0).contains(s)).ok_or_else(|| bad("a share from 0 to 1"))?),
             _ => unreachable!("`takes` knows the names"),
         }
@@ -113,13 +122,16 @@ fn spec(args: &Args, sim: &Simulation, class: &str, count: u32) -> Result<Skirmi
     let hero = |class: &str| Hero { class: class.into(), ..args.spec.hero() };
     let mut party = vec![hero(class)];
     party.extend(o.with.iter().map(|c| Hero { mastery: None, augments: Default::default(), aspects: vec![], ..hero(c) }));
-    let kinds: Vec<FoeKind> = if o.creatures.is_empty() {
-        vec![FoeKind::Family(args.spec.family.clone(), args.spec.rank)]
-    } else {
-        o.creatures.iter().cloned().map(FoeKind::Creature).collect()
+    let kind = |i: usize| {
+        if o.creatures.is_empty() {
+            let (family, rank) = (args.spec.family.clone(), args.spec.rank);
+            FoeKind::Family { family, trade: o.trades.get(i).cloned(), rank }
+        } else {
+            FoeKind::Creature(o.creatures[i % o.creatures.len()].clone())
+        }
     };
-    let foes = (kinds.iter().cycle().take(count as usize).enumerate())
-        .map(|(i, kind)| Foe { kind: kind.clone(), level: args.spec.mob_level, after_s: o.every * i as f32 })
+    let foes = (0..count as usize)
+        .map(|i| Foe { kind: kind(i), level: args.spec.mob_level, after_s: o.every * i as f32 })
         .collect();
     let hands = o.hands.as_ref().unwrap_or(&sim.check.hands);
     Ok(Skirmish {
@@ -138,7 +150,10 @@ fn spec(args: &Args, sim: &Simulation, class: &str, count: u32) -> Result<Skirmi
 
 pub fn run(rules: &Rules, args: &Args, started: Instant) -> Result<(), String> {
     let sim = Simulation::load(&args.data).map_err(|e| e.to_string())?;
-    let n = args.group.creatures.len().max(1) as u32;
+    if args.group.each_trade {
+        return trades(rules, args, &sim, started);
+    }
+    let n = args.group.creatures.len().max(args.group.trades.len()).max(1) as u32;
     let (lo, hi) = args.group.foes.unwrap_or((n, n));
     if args.matrix {
         return matrix(rules, args, &sim, (lo, hi), started);
@@ -173,14 +188,45 @@ pub fn run(rules: &Rules, args: &Args, started: Instant) -> Result<(), String> {
 
 /// Every class against each number of enemies.
 fn matrix(rules: &Rules, args: &Args, sim: &Simulation, (lo, hi): (u32, u32), started: Instant) -> Result<(), String> {
+    let columns: Vec<String> = (lo..=hi).map(|n| n.to_string()).collect();
+    table(rules, args, "enemies", &columns, started, |class| {
+        (lo..=hi).map(|n| spec(args, sim, class, n)).collect()
+    })
+}
+
+/// Every class against a plain pair, and against each trade beside a plain
+/// fighter (`--foes`: beside more of them).
+fn trades(rules: &Rules, args: &Args, sim: &Simulation, started: Instant) -> Result<(), String> {
+    let (_, count) = args.group.foes.unwrap_or((2, 2));
+    let ids = rules.mob_trades.trades.iter().map(|t| t.id.clone());
+    let columns: Vec<String> = std::iter::once("plain".to_string()).chain(ids).collect();
+    table(rules, args, &format!("{count} enemies"), &columns, started, |class| {
+        let plain = spec(args, sim, class, count)?;
+        Ok(columns.iter().enumerate().map(|(i, id)| {
+            let mut s = plain.clone();
+            if let FoeKind::Family { trade, .. } = &mut s.foes[0].kind {
+                *trade = (i > 0).then(|| id.clone());
+            }
+            s
+        }).collect())
+    })
+}
+
+/// A row for every class with the fights `of` it, one to a column.
+fn table(
+    rules: &Rules,
+    args: &Args,
+    corner: &str,
+    columns: &[String],
+    started: Instant,
+    of: impl Fn(&str) -> Result<Vec<Skirmish>, String> + Sync,
+) -> Result<(), String> {
     let classes: Vec<&String> = rules.classes.keys().collect();
     let rows = each(&classes, |class| {
-        (lo..=hi).map(|n| tally(rules, &spec(args, sim, class, n)?, args.runs)).collect::<Result<Vec<_>, String>>()
+        of(class)?.iter().map(|s| tally(rules, s, args.runs)).collect::<Result<Vec<_>, String>>()
     });
-    print!("{:14}", "enemies");
-    for n in lo..=hi {
-        print!("{n:>20}");
-    }
+    print!("{corner:14}");
+    columns.iter().for_each(|c| print!("{c:>20}"));
     println!();
     for (class, row) in classes.iter().zip(rows) {
         print!("{class:14}");

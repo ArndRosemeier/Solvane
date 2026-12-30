@@ -1,0 +1,66 @@
+//! What somebody at the keys does that a rotation does not ([`super::person`]).
+use super::person::{Focus, Hands, Person};
+use super::world_only_tests::{mob, player, world};
+use super::*;
+
+fn trade(id: &str) -> Sheet {
+    crate::test_rules().trade_sheet("humanoid", Some(id), Rank::Standard, 8, "normal").unwrap()
+}
+
+fn played(class: &str, hands: Hands, foes: [Sheet; 2]) -> (Fight<'static>, UnitId, [UnitId; 2]) {
+    let mut f = world();
+    f.enable_events();
+    let me = f.add_unit(player(class, 8), Side::Players, 0.);
+    f.play(me, Person::new(hands, Focus::Weakest, None));
+    f.engage();
+    let foes = foes.map(|s| {
+        let o = f.add_unit(s, Side::Mobs, 14.);
+        f.aggro(o, me);
+        o
+    });
+    (f, me, foes)
+}
+
+/// How many heavy blows a brawler lands and misses in 40 s.
+fn heavy_blows(hands: Hands) -> (usize, usize) {
+    let (mut f, me, foes) = played("warrior", hands, [trade("brawler"), trade("brawler")]);
+    f.set_unhurt(me, true);
+    foes.iter().for_each(|&o| f.set_unhurt(o, true));
+    let (mut landed, mut missed) = (0, 0);
+    for _ in 0..800 {
+        f.step();
+        for e in f.take_events() {
+            match e {
+                FightEvent::Used { ability, .. } if ability.as_str() == "mighty_swing" => landed += 1,
+                FightEvent::CastStopped { reason: CastStop::OutOfRange, .. } => missed += 1,
+                _ => {}
+            }
+        }
+    }
+    (landed, missed)
+}
+
+#[test]
+fn somebody_steps_back_from_a_heavy_blow() {
+    let (_, quick) = heavy_blows(Hands::PERFECT);
+    let (hit, slow) = heavy_blows(Hands { reaction_s: 1.6, ..Hands::PERFECT });
+    assert!(quick > 0, "nobody steps back");
+    assert!(slow == 0 && hit > 0, "too late to step back: {hit} landed, {slow} missed");
+}
+
+#[test]
+fn a_sleeper_is_left_asleep() {
+    let (mut f, me, foes) = played("enchanter", Hands::PERFECT, [mob("humanoid", 8), mob("humanoid", 8)]);
+    let (mut slept, mut struck) = (0, 0);
+    for _ in 0..300 {
+        f.step();
+        let asleep = foes.map(|o| f.has_cc(o, Cc::Mez));
+        for (i, o) in foes.into_iter().enumerate() {
+            slept += asleep[i] as u32;
+            // With both asleep somebody has to be woken.
+            struck += (asleep[i] && !asleep[1 - i] && f.units[me].target == Some(o)) as u32;
+        }
+    }
+    assert!(slept > 60, "asleep for {slept} steps of 300");
+    assert_eq!(struck, 0);
+}
