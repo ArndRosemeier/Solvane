@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing changes in the game yet. Enemies can now have a trade, like a small character class with four to six abilities
-  that belong together: the first five are shield-bearer, brawler, archer, field healer and pack master. They see when a
-  friend is hurt or has died and when they stand alone. The new dungeons will hand them out.
-
 ## 1.090 (2026-12-30)
 
 - Nothing changes in the game yet. Seven work orders for the shared parts of the new dungeons are written down in
