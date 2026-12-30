@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.071 (2026-12-30)
+
+- **All of a town's people come from the disk on the next start.** After 1.069 five of Cinderwick's twenty kinds of
+  townspeople still found no room in the 2 GB and were dressed anew every time. A picture that several houses, people
+  or towns share now lies there once for all of them, so everything fits in 1.5 GB: a start with the whole town dressed
+  takes 13 seconds instead of 47 in the cloud bench. The first start after this update makes everything anew once.
+  Engine 0.645.
+- The pictures of a stone or wood are read once in a run, not again for each thing made of it (546 times before, 176
+  now, which saves 26 seconds of the processor's time on the first start after an update).
+- The quest list and the minimap no longer copy the whole look of the interface in every frame.
+
 ## 1.070 (2026-12-30)
 
 - **The Palace of the Thirteenth Hour lives.** Its great clock runs: hands, rings, wheels and the sun in the stair go by
