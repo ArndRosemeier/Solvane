@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Bushes and trees no longer shine white while they fade in or out (Engine 0.652). That came with 1.086.
+- The hang on the Radeon RX 9060 XT is gone since 1.086: more than an hour of play together on that card.
+
 ## 1.086 (2026-12-30)
 
 - Engine 0.651, a first attempt against the hang on an AMD Radeon RX 9060 XT while the world opens. The card stops on
