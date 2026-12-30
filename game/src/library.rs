@@ -7,6 +7,7 @@
 //! up to date by hand. Engine-free (the window is `cheat_ui.rs`).
 
 use crate::item_view::{rarity_name, slot_kind, stat_line};
+use solvane_rules::bestiary::CreatureDef;
 use solvane_rules::data::{Ability, Amount, Effects, Periodic, Rank, TargetKind, Who};
 use solvane_rules::Rules;
 
@@ -155,11 +156,11 @@ pub fn mobs(rules: &Rules) -> Table {
         ("Where", 400.0),
     ]);
     let sheet =
-        |family: &str, rank: Rank, level: u32| rules.mob_sheet(family, rank, level, "normal").ok();
+        |c: &CreatureDef, level: u32| rules.creature_sheet(c, c.rank, level, "normal").ok();
     for c in &rules.bestiary.creatures {
         let (lo, hi) = (
-            sheet(&c.family, c.rank, c.levels[0]),
-            sheet(&c.family, c.rank, c.levels[1]),
+            sheet(c, c.levels[0]),
+            sheet(c, c.levels[1]),
         );
         let range = |f: &dyn Fn(&solvane_rules::sheet::Sheet) -> f32| match (&lo, &hi) {
             (Some(a), Some(b)) if c.levels[0] != c.levels[1] => {
@@ -318,6 +319,11 @@ pub fn abilities(rules: &Rules) -> Table {
     for f in &rules.mobs.families {
         for a in &f.abilities {
             add(&format!("{} (mob)", f.name), a);
+        }
+    }
+    for t in &rules.mob_trades.trades {
+        for a in t.abilities.iter().filter(|a| !t.borrows.contains(&a.id)) {
+            add(&format!("{} (mob trade)", t.name), a);
         }
     }
     for b in &rules.bestiary.bosses {

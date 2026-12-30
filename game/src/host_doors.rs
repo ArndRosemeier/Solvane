@@ -333,11 +333,11 @@ mod tests {
 
     #[test]
     fn whoever_waits_behind_a_door_or_poses_as_one_is_there() {
-        let file: serde_json::Value = serde_json::from_slice(&std::fs::read(solvane_base::repo::data().join("encounters.json")).unwrap()).unwrap();
+        let file = solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("encounters")).unwrap();
         for entry in std::fs::read_dir(solvane_base::repo::data().join("dungeons")).unwrap() {
             let d: serde_json::Value = serde_json::from_slice(&std::fs::read(entry.unwrap().path()).unwrap()).unwrap();
             let site = d["id"].as_str().unwrap_or_default();
-            let camps = || file["maps"][site]["camps"].as_array().into_iter().flatten();
+            let camps = || file[site]["camps"].as_array().unwrap().iter();
             let doors: Vec<_> = d["fittings"].as_array().into_iter().flatten().filter(|f| f["kind"] == "door").collect();
             for door in &doors {
                 if let Some(camp) = door.get("rouses") {

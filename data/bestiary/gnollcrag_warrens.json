@@ -1,0 +1,280 @@
+{
+  "dungeon": {
+    "id": "gnollcrag_warrens",
+    "name": "Gnollcrag Warrens",
+    "levels": [
+      8,
+      16
+    ],
+    "region": "veridia",
+    "lineage": null,
+    "wings": [
+      {
+        "name": "The Timber Palisade & Rope-Bridge",
+        "levels": [
+          8,
+          10
+        ]
+      },
+      {
+        "name": "The Spiral Watch-Shaft",
+        "levels": [
+          10,
+          12
+        ]
+      },
+      {
+        "name": "The Flooded Cistern & Brewer's Pit",
+        "levels": [
+          11,
+          14
+        ]
+      },
+      {
+        "name": "The Deep Kennel & War-Chief's Hall",
+        "levels": [
+          13,
+          16
+        ]
+      }
+    ],
+    "zone": "oakhaven_the_pineward_march"
+  },
+  "creatures": [
+    {
+      "id": "redjaw_guard",
+      "name": "Redjaw elite guard",
+      "family": "gnoll",
+      "levels": [
+        11,
+        16
+      ],
+      "rank": "veteran",
+      "where": [
+        "gnollcrag_warrens"
+      ],
+      "faction": "redjaw_gnolls"
+    }
+  ],
+  "bosses": [
+    {
+      "id": "fang_caller_grizzak",
+      "name": "Fang-Caller Grizzak",
+      "dungeon": "gnollcrag_warrens",
+      "place": "Watch-Shaft Shrine",
+      "level": 13,
+      "rank": "veteran",
+      "family": "humanoid_caster",
+      "faction": "redjaw_gnolls",
+      "relic_templates": [
+        "Grizzak's Bone-Totem Staff"
+      ],
+      "abilities": [
+        {
+          "id": "crippling_howl",
+          "name": "Crippling Howl",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 14,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "howl_slow",
+                "duration": 12,
+                "tags": [
+                  "slow"
+                ],
+                "mods": [
+                  {
+                    "stat": "melee_haste",
+                    "value": -0.25
+                  }
+                ],
+                "group": "slow",
+                "resist": "arcane"
+              }
+            ]
+          }
+        },
+        {
+          "id": "binding_roots",
+          "name": "Binding Roots",
+          "level": 1,
+          "cooldown": 20,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "grizzak_roots",
+                "duration": 6,
+                "tags": [
+                  "root"
+                ],
+                "cc": "root",
+                "break_chance_on_hit": 0.15,
+                "resist": "poison"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "crippling_howl"
+        },
+        {
+          "ability": "binding_roots"
+        }
+      ],
+      "unsupported": [
+        "Two war-hyenas (his hound-guards) fight beside him; adds need more than one unit."
+      ],
+      "note": "Gnoll spirit-shaman: slows tanks, roots fleeing pullers (03 §3.1).",
+      "region": "veridia"
+    },
+    {
+      "id": "master_brewer_snarltooth",
+      "name": "Master Brewer Snarltooth",
+      "dungeon": "gnollcrag_warrens",
+      "place": "Cistern Vats",
+      "level": 14,
+      "rank": "veteran",
+      "family": "gnoll",
+      "faction": "redjaw_gnolls",
+      "relic_templates": [
+        "Stained Leather Brewer's Apron"
+      ],
+      "abilities": [
+        {
+          "id": "mash_keg",
+          "name": "Blinding Mash-Keg",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 16,
+          "range": 20,
+          "aoe": {
+            "radius": 5
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.2
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "mash_blind",
+                "duration": 6,
+                "tags": [
+                  "blind"
+                ],
+                "mods": [
+                  {
+                    "stat": "damage_done_pct",
+                    "value": -0.3
+                  }
+                ],
+                "resist": "poison"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "mash_keg"
+        }
+      ],
+      "unsupported": [
+        "Summons vat-slimes (ooze adds)."
+      ],
+      "note": "Hurls blinding kegs: −30% damage for 6 s (03 §3.1).",
+      "region": "veridia"
+    },
+    {
+      "id": "war_chief_ironmaw",
+      "name": "War-Chief Ironmaw",
+      "dungeon": "gnollcrag_warrens",
+      "place": "Deep Hall Throne",
+      "level": 16,
+      "rank": "boss",
+      "family": "gnoll",
+      "faction": "redjaw_gnolls",
+      "relic_templates": [
+        "Ironmaw's Jagged Greatsword",
+        "Redjaw War-Collar"
+      ],
+      "abilities": [
+        {
+          "id": "concord_cleave",
+          "name": "Concord Cleave",
+          "level": 1,
+          "cast": 1.75,
+          "cooldown": 12,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 2.0
+              },
+              "type": "slash"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "concord_cleave"
+        }
+      ],
+      "passives": [
+        {
+          "id": "pack_fury",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.3,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "pack_fury_rage",
+                    "duration": 600,
+                    "on": "self",
+                    "tags": [
+                      "enrage"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.25
+                      },
+                      {
+                        "stat": "melee_haste",
+                        "value": 0.15
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "unsupported": [
+        "Pack-howl adds if the pull is not clean."
+      ],
+      "note": "Scarred alpha with a stolen Silver Concord greatsword; below 30% health +25% damage, +15% attack speed. Chapter 04 called him Krag-Jaw: Ironmaw is canon (NAM-01).",
+      "region": "veridia"
+    }
+  ]
+}

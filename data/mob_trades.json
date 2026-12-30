@@ -1,0 +1,363 @@
+{
+  "note": "What enemies do for a living (docs/dungeons/PRINCIPLES.md, 6): small character classes for mobs, four to six abilities each. A bestiary creature or boss names one with `trade`: its family still says what it is (resistances, sounds, loot), the trade how it fights, so a trade fits any people and any level. An ability whose `level` is above the creature's is left out. `borrows` takes abilities over from the families of mobs.json (one home for each). `rotation`: the first step that is ready and whose conditions hold is used; `aim: hurt_friend` aims it at the friend who is worst off. `answers`: what a player does about each ability, and every class has a way to each: interrupt (a cast of 1.2 s or more), step_aside (a dodgeable cast: out of reach or out of sight before it lands), kill_first, close_in, keep_facing, wait_it_out. `arms`: the weapon in hand and in the loot, unless loot.json arms names the creature. Amounts: `weapon` 1 is one of its ordinary blows, `spell` 1 as well.",
+  "trades": [
+    {
+      "id": "shield_bearer",
+      "name": "Shield-bearer",
+      "hp": 1.05,
+      "damage": 0.8,
+      "damage_type": "blunt",
+      "arms": "mace_1h",
+      "borrows": ["shield_wall_band", "shield_wall"],
+      "abilities": [
+        {
+          "id": "stand_before",
+          "name": "Stand Before",
+          "level": 1,
+          "cooldown": 14,
+          "range": 12,
+          "target": "ally",
+          "effects": {"statuses": [{"id": "stood_before", "duration": 5, "tags": ["buff"], "mods": [{"stat": "damage_taken_pct", "value": -0.5}]}]}
+        },
+        {
+          "id": "shield_shove",
+          "name": "Shield Shove",
+          "level": 3,
+          "cast": 1.3,
+          "cooldown": 12,
+          "range": 3.5,
+          "dodgeable": true,
+          "effects": {
+            "damage": {"amount": {"weapon": 0.7}, "type": "blunt"},
+            "statuses": [{"id": "shield_shove", "duration": 1, "tags": ["stun"], "cc": "stun"}],
+            "movement": {"knockback": 4}
+          }
+        },
+        {
+          "id": "behind_the_shield",
+          "name": "Behind the Shield",
+          "level": 5,
+          "cooldown": 26,
+          "target": "self",
+          "effects": {
+            "statuses": [
+              {
+                "id": "behind_the_shield",
+                "on": "self",
+                "duration": 4,
+                "tags": ["buff"],
+                "mods": [{"stat": "damage_taken_pct", "value": -0.6}, {"stat": "melee_haste", "value": -0.5}]
+              }
+            ]
+          }
+        },
+        {
+          "id": "shield_rush",
+          "name": "Shield Rush",
+          "level": 10,
+          "cast": 1.3,
+          "cooldown": 18,
+          "range": 16,
+          "dodgeable": true,
+          "effects": {
+            "movement": {"self_move": 16},
+            "damage": {"amount": {"weapon": 0.8}, "type": "blunt"},
+            "statuses": [{"id": "shield_rush", "duration": 1.5, "tags": ["stun"], "cc": "stun"}]
+          }
+        }
+      ],
+      "rotation": [
+        {"ability": "stand_before", "aim": "hurt_friend", "when": [{"if": "friend_hurt", "pct": 0.6}]},
+        {"ability": "behind_the_shield", "when": [{"if": "self_hp_below", "pct": 0.45}]},
+        {"ability": "shield_wall_band", "when": [{"if": "in_combat"}]},
+        {"ability": "shield_wall", "when": [{"if": "self_lacks", "tag": "shield_wall"}]},
+        {"ability": "shield_rush", "when": [{"if": "distance_above", "m": 6}]},
+        {"ability": "shield_shove"}
+      ],
+      "answers": {
+        "shield_wall_band": "kill_first",
+        "shield_wall": "wait_it_out",
+        "stand_before": "kill_first",
+        "shield_shove": "step_aside",
+        "behind_the_shield": "wait_it_out",
+        "shield_rush": "step_aside"
+      },
+      "note": "Keeps the others alive: a wall of shields over the band, and half of what a hurt friend would take for 5 s. Left for last, the fight goes on and on; hit first, only its own shield helps it."
+    },
+    {
+      "id": "brawler",
+      "name": "Brawler",
+      "hp": 1.1,
+      "damage": 0.95,
+      "arms": "club",
+      "abilities": [
+        {
+          "id": "mighty_swing",
+          "name": "Mighty Swing",
+          "level": 1,
+          "cast": 1.6,
+          "cooldown": 10,
+          "range": 3.5,
+          "dodgeable": true,
+          "effects": {"damage": {"amount": {"weapon": 2.4}, "type": "blunt"}}
+        },
+        {
+          "id": "headbutt",
+          "name": "Headbutt",
+          "level": 3,
+          "cooldown": 14,
+          "requires": [{"if": "target_casting"}],
+          "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "blunt"}, "interrupt": true}
+        },
+        {
+          "id": "grudge",
+          "name": "Grudge",
+          "level": 1,
+          "cooldown": 20,
+          "target": "self",
+          "effects": {
+            "statuses": [{"id": "grudge", "on": "self", "duration": 8, "tags": ["buff"], "mods": [{"stat": "melee_haste", "value": 0.35}], "group": "haste_song"}]
+          }
+        },
+        {
+          "id": "hauling_hook",
+          "name": "Hauling Hook",
+          "level": 6,
+          "cast": 1.4,
+          "cooldown": 18,
+          "range": 18,
+          "dodgeable": true,
+          "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "pierce"}, "movement": {"pull_target": true}}
+        },
+        {
+          "id": "nothing_to_lose",
+          "name": "Nothing to Lose",
+          "level": 8,
+          "cooldown": 40,
+          "target": "self",
+          "effects": {
+            "statuses": [
+              {
+                "id": "nothing_to_lose",
+                "on": "self",
+                "duration": 6,
+                "tags": ["buff"],
+                "mods": [{"stat": "damage_done_pct", "value": 0.3}, {"stat": "damage_taken_pct", "value": 0.2}]
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {"ability": "headbutt", "when": [{"if": "target_casting"}]},
+        {"ability": "grudge", "when": [{"if": "recent", "event": "friend_died", "within": 6}]},
+        {"ability": "nothing_to_lose", "when": [{"if": "alone"}, {"if": "self_hp_below", "pct": 0.4}]},
+        {"ability": "hauling_hook", "when": [{"if": "distance_above", "m": 7}]},
+        {"ability": "mighty_swing"}
+      ],
+      "answers": {
+        "mighty_swing": "step_aside",
+        "headbutt": "wait_it_out",
+        "grudge": "wait_it_out",
+        "hauling_hook": "step_aside",
+        "nothing_to_lose": "wait_it_out"
+      },
+      "note": "Big slow blows one can walk away from, a hook for those who stay away, a headbutt for those who cast. A friend's death makes it faster for 8 s."
+    },
+    {
+      "id": "archer",
+      "name": "Archer",
+      "hp": 0.85,
+      "damage": 0.85,
+      "damage_type": "pierce",
+      "ranged": true,
+      "arms": "recurve",
+      "behaviour": {"preferred_range": 18},
+      "borrows": ["aimed_shot"],
+      "abilities": [
+        {
+          "id": "spring_back",
+          "name": "Spring Back",
+          "level": 2,
+          "cooldown": 16,
+          "range": 4,
+          "effects": {"damage": {"amount": {"weapon": 0.3}, "type": "pierce"}, "movement": {"self_move": -8}}
+        },
+        {
+          "id": "pinning_shot",
+          "name": "Pinning Shot",
+          "level": 4,
+          "cast": 1.6,
+          "cooldown": 20,
+          "range": 30,
+          "min_range": 5,
+          "dodgeable": true,
+          "effects": {
+            "damage": {"amount": {"weapon": 0.6}, "type": "pierce"},
+            "statuses": [{"id": "pinning_shot", "duration": 3, "tags": ["root"], "cc": "root", "break_chance_on_hit": 0.2}]
+          }
+        },
+        {
+          "id": "covering_shots",
+          "name": "Covering Shots",
+          "level": 8,
+          "cast": 1.8,
+          "cooldown": 16,
+          "range": 30,
+          "dodgeable": true,
+          "effects": {
+            "damage": {"amount": {"weapon": 1.0}, "type": "pierce"},
+            "statuses": [
+              {
+                "id": "covering_shots",
+                "duration": 5,
+                "tags": ["snare", "slow"],
+                "mods": [{"stat": "move_speed_pct", "value": -0.3}, {"stat": "melee_haste", "value": -0.2}]
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {"ability": "spring_back", "when": [{"if": "distance_below", "m": 3.5}]},
+        {"ability": "covering_shots", "when": [{"if": "friend_hurt", "pct": 0.5}]},
+        {"ability": "pinning_shot", "when": [{"if": "distance_above", "m": 7}]},
+        {"ability": "aimed_shot"}
+      ],
+      "answers": {"aimed_shot": "interrupt", "spring_back": "close_in", "pinning_shot": "step_aside", "covering_shots": "step_aside"},
+      "note": "Shoots from 18 m and pins whoever comes. Out of its sight it can do nothing, and at arm's length it jumps away once in 16 s."
+    },
+    {
+      "id": "field_healer",
+      "name": "Field healer",
+      "hp": 0.8,
+      "damage": 0.7,
+      "damage_type": "blunt",
+      "arms": "quarterstaff",
+      "behaviour": {"preferred_range": 12},
+      "borrows": ["wash_the_wounds_band", "wash_the_wounds", "mend_self"],
+      "abilities": [
+        {
+          "id": "bind_wounds",
+          "name": "Bind Wounds",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 9,
+          "range": 25,
+          "target": "ally",
+          "spell": true,
+          "effects": {"heal": {"amount": {"spell": 2.2}, "on": "target"}, "school": "nature"}
+        },
+        {
+          "id": "staff_sweep",
+          "name": "Staff Sweep",
+          "level": 3,
+          "cooldown": 18,
+          "range": 3.5,
+          "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "blunt"}, "movement": {"knockback": 5}}
+        }
+      ],
+      "rotation": [
+        {"ability": "mend_self", "when": [{"if": "self_hp_below", "pct": 0.4}]},
+        {"ability": "bind_wounds", "aim": "hurt_friend", "when": [{"if": "friend_hurt", "pct": 0.75}]},
+        {"ability": "wash_the_wounds_band"},
+        {"ability": "wash_the_wounds"},
+        {"ability": "staff_sweep", "when": [{"if": "distance_below", "m": 3.5}]}
+      ],
+      "answers": {
+        "wash_the_wounds_band": "interrupt",
+        "wash_the_wounds": "interrupt",
+        "mend_self": "interrupt",
+        "bind_wounds": "interrupt",
+        "staff_sweep": "close_in"
+      },
+      "note": "Every one of its spells can be broken. It hardly fights itself: kill it first, or keep it busy."
+    },
+    {
+      "id": "pack_master",
+      "name": "Pack master",
+      "hp": 0.95,
+      "damage": 0.85,
+      "arms": "spear",
+      "abilities": [
+        {
+          "id": "set_upon",
+          "name": "Set Upon",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 16,
+          "range": 25,
+          "effects": {
+            "school": "slash",
+            "statuses": [{"id": "set_upon", "duration": 8, "tags": ["marked"], "mods": [{"stat": "damage_taken_pct", "value": 0.2}]}]
+          }
+        },
+        {
+          "id": "drive_on",
+          "name": "Drive On",
+          "level": 3,
+          "cast": 1.5,
+          "cooldown": 16,
+          "target": "self",
+          "effects": {
+            "statuses": [
+              {
+                "id": "drive_on",
+                "on": "allies",
+                "duration": 8,
+                "tags": ["buff"],
+                "mods": [{"stat": "melee_haste", "value": 0.35}, {"stat": "move_speed_pct", "value": 0.2}],
+                "group": "haste_song"
+              }
+            ]
+          }
+        },
+        {
+          "id": "thrown_bolas",
+          "name": "Thrown Bolas",
+          "level": 5,
+          "cast": 1.3,
+          "cooldown": 18,
+          "range": 20,
+          "min_range": 4,
+          "dodgeable": true,
+          "effects": {
+            "damage": {"amount": {"weapon": 0.3}, "type": "blunt"},
+            "statuses": [{"id": "thrown_bolas", "duration": 6, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.5}]}]
+          }
+        },
+        {
+          "id": "call_to_heel",
+          "name": "Call to Heel",
+          "level": 8,
+          "cast": 1.5,
+          "cooldown": 22,
+          "range": 25,
+          "target": "ally",
+          "effects": {
+            "school": "nature",
+            "heal": {"amount": {"spell": 1.0}, "on": "target"},
+            "statuses": [{"id": "call_to_heel", "duration": 5, "tags": ["buff"], "mods": [{"stat": "damage_taken_pct", "value": -0.3}]}]
+          }
+        },
+        {
+          "id": "for_the_pack",
+          "name": "For the Pack",
+          "level": 1,
+          "cooldown": 20,
+          "target": "self",
+          "effects": {"statuses": [{"id": "for_the_pack", "on": "self", "duration": 8, "tags": ["buff"], "mods": [{"stat": "damage_done_pct", "value": 0.35}]}]}
+        }
+      ],
+      "rotation": [
+        {"ability": "for_the_pack", "when": [{"if": "recent", "event": "friend_died", "within": 6}]},
+        {"ability": "call_to_heel", "aim": "hurt_friend", "when": [{"if": "friend_hurt", "pct": 0.35}]},
+        {"ability": "thrown_bolas", "when": [{"if": "distance_above", "m": 6}]},
+        {"ability": "set_upon", "when": [{"if": "target_lacks", "tag": "marked"}]},
+        {"ability": "drive_on", "when": [{"if": "not_alone"}]}
+      ],
+      "answers": {"set_upon": "interrupt", "drive_on": "interrupt", "thrown_bolas": "step_aside", "call_to_heel": "interrupt", "for_the_pack": "wait_it_out"},
+      "note": "Hunters with hounds, slavers, gnoll whips: whoever fights beside it is worse. It marks one foe for the pack and drives the pack on. Angry when a beast of its own dies."
+    }
+  ]
+}

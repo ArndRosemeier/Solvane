@@ -595,9 +595,8 @@ fn veridias_objectives_have_real_places_and_encounters() {
         assert!(places.iter().any(|p| p["id"] == id), "missing {id}");
     }
     let encounters = world_data("encounters.json");
-    let camps = encounters["maps"]
-        .as_object()
-        .unwrap()
+    let peopled = solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("encounters")).unwrap();
+    let camps = peopled
         .values()
         .flat_map(|area| area["camps"].as_array().unwrap());
     let creatures: std::collections::BTreeSet<_> = camps
@@ -1080,8 +1079,8 @@ fn the_scout_report_leads_through_the_three_real_bosses_and_back_to_supper() {
     assert_eq!(offer.offer.as_deref(), Some(last));
     b.accept(&mut log, last, 12).unwrap();
     assert!(b.on_kill(&mut log, "war_chief_ironmaw").is_empty());
-    let encounters = world_data("encounters.json");
-    let camps = encounters["maps"]["gnollcrag_warrens"]["camps"]
+    let encounters = world_data("encounters/gnollcrag_warrens.json");
+    let camps = encounters["camps"]
         .as_array()
         .unwrap();
     for (index, (camp, level)) in [

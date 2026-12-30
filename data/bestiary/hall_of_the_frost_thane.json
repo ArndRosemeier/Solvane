@@ -1,0 +1,606 @@
+{
+  "dungeon": {
+    "id": "hall_of_the_frost_thane",
+    "name": "Hall of the Frost-Thane",
+    "levels": [
+      48,
+      58
+    ],
+    "region": "frozen_crown",
+    "lineage": null,
+    "wings": [
+      {
+        "name": "The Brazier Ramparts & Gate of Skulls",
+        "levels": [
+          48,
+          52
+        ]
+      },
+      {
+        "name": "The Great Mead-Hall of the Jotun",
+        "levels": [
+          50,
+          56
+        ]
+      },
+      {
+        "name": "The Rune-Anvil Barracks & Foundry",
+        "levels": [
+          52,
+          56
+        ]
+      },
+      {
+        "name": "The Throne of the Frost-Thane",
+        "levels": [
+          55,
+          58
+        ]
+      }
+    ],
+    "zone": "the_sundered_fjord"
+  },
+  "creatures": [
+    {
+      "id": "obsidian_berserker",
+      "name": "Obsidian berserker",
+      "family": "giant",
+      "levels": [
+        50,
+        58
+      ],
+      "rank": "veteran",
+      "where": [
+        "hall_of_the_frost_thane"
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "glacier_golem",
+      "name": "Runic glacier-golem",
+      "family": "construct",
+      "levels": [
+        50,
+        58
+      ],
+      "rank": "standard",
+      "where": [
+        "hall_of_the_frost_thane"
+      ]
+    },
+    {
+      "id": "blizzard_elemental",
+      "name": "Chained blizzard-elemental",
+      "family": "elemental_frost",
+      "levels": [
+        50,
+        58
+      ],
+      "rank": "standard",
+      "where": [
+        "hall_of_the_frost_thane"
+      ]
+    }
+  ],
+  "bosses": [
+    {
+      "id": "war_smith_hrungnir",
+      "name": "War-Smith Hrungnir",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Rune-Anvil Barracks",
+      "level": 54,
+      "rank": "veteran",
+      "family": "giant",
+      "faction": "stoneborn_thanes",
+      "relic_templates": [
+        "Hrungnir's Runic Cleaver"
+      ],
+      "abilities": [
+        {
+          "id": "superheated_anvil",
+          "name": "Superheated Floor",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 20,
+          "aoe": {
+            "radius": 10
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "anvil_floor",
+                "duration": 10,
+                "tags": [
+                  "dot",
+                  "fire"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "weapon": 1.6
+                  },
+                  "type": "fire"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "superheated_anvil"
+        },
+        {
+          "ability": "ground_slam"
+        }
+      ],
+      "unsupported": [
+        "Awakens rune-golems (adds)."
+      ],
+      "note": "8 m Obsidian Giant smith (03 §3.9).",
+      "region": "frozen_crown",
+      "damage": 0.95
+    },
+    {
+      "id": "ice_maw_alpha",
+      "name": "Ice-Maw Alpha",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "The Bear Pits",
+      "level": 51,
+      "rank": "veteran",
+      "family": "ursine",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Collar of the Bear Pits"
+      ],
+      "abilities": [
+        {
+          "id": "ice_maw_alpha_strike",
+          "name": "Pin Down",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "ice_maw_alpha_grip",
+                "duration": 6,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "ice_maw_alpha_strike"
+        }
+      ]
+    },
+    {
+      "id": "hearth_tender_ulf",
+      "name": "Hearth-Tender Ulf",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Great Mead-Hall",
+      "level": 53,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Ladle of the Long Hearth"
+      ],
+      "abilities": [
+        {
+          "id": "hearth_tender_ulf_strike",
+          "name": "Hot Broth",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "hearth_tender_ulf_strike"
+        }
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "cinder_tongs",
+      "name": "Cinder-Tongs",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Rune-Anvil",
+      "level": 54,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Quenching Gauntlets"
+      ],
+      "abilities": [
+        {
+          "id": "cinder_tongs_strike",
+          "name": "Flying Slag",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "cinder_tongs_strike"
+        }
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "oath_breaker_grim",
+      "name": "Oath-Breaker Grim",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Barracks",
+      "level": 55,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "The Struck-Out Name"
+      ],
+      "abilities": [
+        {
+          "id": "oath_breaker_grim_strike",
+          "name": "Broken Oath",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.7
+              },
+              "type": "blunt"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "oath_breaker_grim_strike"
+        }
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "rime_sentinel",
+      "name": "Rime-Sentinel",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Oath Table",
+      "level": 56,
+      "rank": "veteran",
+      "family": "construct",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Witness-Stone"
+      ],
+      "abilities": [
+        {
+          "id": "rime_sentinel_strike",
+          "name": "Falling Rime",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.7
+              },
+              "type": "cold"
+            },
+            "statuses": [
+              {
+                "id": "rime_sentinel_grip",
+                "duration": 6,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "rime_sentinel_strike"
+        }
+      ]
+    },
+    {
+      "id": "spear_bender_halvor",
+      "name": "Spear-Bender Halvor",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "The Petitioners’ Ring",
+      "level": 57,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "The Unbent Spearhead"
+      ],
+      "abilities": [
+        {
+          "id": "spear_bender_halvor_strike",
+          "name": "Bend the Spear",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.8
+              },
+              "type": "pierce"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "spear_bender_halvor_strike"
+        }
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "jarlkona_skadi",
+      "name": "Jarlkona Skadi the Glacier-Breaker",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Great Mead-Hall",
+      "level": 56,
+      "rank": "boss",
+      "family": "giant",
+      "faction": "stoneborn_thanes",
+      "relic_templates": [
+        "Mantle of the Eternal Winter"
+      ],
+      "abilities": [
+        {
+          "id": "chain_blizzard",
+          "name": "Chain-Blizzard",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 16,
+          "range": 30,
+          "spell": true,
+          "aoe": {
+            "radius": 12
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.0
+              },
+              "type": "cold"
+            },
+            "statuses": [
+              {
+                "id": "blizzard_chill",
+                "duration": 8,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "chain_blizzard"
+        },
+        {
+          "ability": "ground_slam"
+        }
+      ],
+      "unsupported": [
+        "Twin dire polar war-bears (adds)."
+      ],
+      "note": "Frost Giant storm-shaman (03 §3.9).",
+      "region": "frozen_crown"
+    },
+    {
+      "id": "king_torvald",
+      "name": "King Torvald, The Frost-Thane",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Throne Cavern",
+      "level": 58,
+      "rank": "sovereign",
+      "family": "giant",
+      "faction": "stoneborn_thanes",
+      "relic_templates": [
+        "Crown of the Frost-Thane",
+        "Titan-Forged Breastplate"
+      ],
+      "abilities": [
+        {
+          "id": "glacial_sweep",
+          "name": "Glacial Sweep",
+          "level": 1,
+          "cooldown": 12,
+          "aoe": {
+            "radius": 6
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 2.2
+              },
+              "type": "cold"
+            }
+          }
+        },
+        {
+          "id": "avalanche_stomp",
+          "name": "Avalanche Stomp",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 24,
+          "aoe": {
+            "radius": 12
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 2.0
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "avalanche_daze",
+                "duration": 2,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "avalanche_stomp"
+        },
+        {
+          "ability": "glacial_sweep"
+        },
+        {
+          "ability": "ground_slam"
+        }
+      ],
+      "passives": [
+        {
+          "id": "thanes_wrath",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.25,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "thanes_wrath_rage",
+                    "duration": 600,
+                    "on": "self",
+                    "tags": [
+                      "enrage"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.3
+                      },
+                      {
+                        "stat": "melee_haste",
+                        "value": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "note": "12 m runic monarch; Sovereign: tuned for 2–4 at level or a solo hero at 60 with Heroic Over-Power (03 §3.9).",
+      "region": "frozen_crown"
+    }
+  ]
+}
