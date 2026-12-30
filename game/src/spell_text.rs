@@ -283,6 +283,8 @@ impl Ctx<'_> {
             HasAggro => "your target is attacking you".into(),
             InCombat => "in combat".into(),
             OutOfCombat => "out of combat".into(),
+            Charmed => "while charmed".into(),
+            Uncharmed => "while nobody holds it charmed".into(),
             Any { of } => of
                 .iter()
                 .map(|c| self.condition(c))

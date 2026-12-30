@@ -364,6 +364,10 @@ pub enum Condition {
     HasAggro,
     InCombat,
     OutOfCombat,
+    /// A mob that fights for the player who charmed it.
+    Charmed,
+    /// Nobody holds this mob charmed: it fights for its own side.
+    Uncharmed,
     Any {
         of: Vec<Condition>,
     },
