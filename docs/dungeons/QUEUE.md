@@ -13,8 +13,10 @@ first. An agent takes the next free task, finishes it, and takes the next one.
 1. `git fetch origin main`, and start your branch from it.
 2. `python3 tools/dungeon_queue.py claim --by "<name of your thread>"`. It prints your task. Never pick one by hand.
    When it says that there is nothing to take, stop and say so.
-3. Follow "How to rework a dungeon" in the principles. The situation in the task is a proposal: make it better, but keep it
-   unlike every other one in the list. If you change it, change `queue.json` in the same merge.
+3. Follow "How to rework a dungeon" in the principles. The task says who lives there (`situation`), what makes it dangerous
+   (`danger`), and in some places which two groups fight each other (`sides`) or who is neutral (`neutral`). These are
+   proposals: make them better, but keep them simple and unlike the others in the list. If you change them, change
+   `queue.json` in the same merge.
 4. Once a day at least, and after each big step: `python3 tools/dungeon_queue.py news <id> "<one line>"`. A claim without
    news for 24 hours may be taken over by the next agent.
 5. Merge in steps with `tools/merge.py`. The place must be playable after each of them.

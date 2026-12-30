@@ -3,6 +3,26 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.098 (2026-12-30)
+
+- Nothing changes in the game yet. The rules now know from how far a character notices something: one distance for
+  each enemy and secret, halved by low Cunning and doubled by high, and never less than arm's reach (`data/perception.json`).
+
+## 1.097 (2026-12-30)
+
+- Nothing changes in the game yet. For the dungeons to come there is one way to raise the alarm of a den
+  (`Host::raise_alarm`): a call brings the whole camp of whoever calls, a noise the nearest camp that hears it.
+
+## 1.096 (2026-12-30)
+
+- Nothing changes in the game. The plan for the dungeons is simpler: each stays a classical dungeon full of foes that one
+  understands in the first room. In nine of them two groups fight each other, and in five somebody neutral trades.
+
+## 1.095 (2026-12-30)
+
+- Groundwork for the new dungeons: a door can now be shut again, and barred from one side. From the other side a barred
+  door can be broken in, which takes a while and spoils the bar. No door of the game uses it yet.
+
 ## 1.094 (2026-12-30)
 
 - Nothing changes in the game. A dungeon, its bosses and the creatures that live only there now stand in a file of their

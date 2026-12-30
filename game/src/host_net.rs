@@ -207,6 +207,8 @@ pub struct WorldSnap {
     pub doorways: Vec<Doorway>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub opened_fixtures: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub door_stands: BTreeMap<String, solvane_rules::save::DoorStand>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fronts: Vec<super::front::FrontNet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -273,9 +275,12 @@ pub struct NetTick {
     pub in_air: Vec<(PlayerId, bool)>,
     #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
     pub corpses: Vec<(UnitId, Option<Vec<Corpse>>)>,
-    /// Opening a fixture is monotonic. Live peers never close one on an occupant.
+    /// The list only grows. A door that was shut again says so in `door_stands`.
     #[serde(rename = "o", default, skip_serializing_if = "Vec::is_empty")]
     pub opened_fixtures: Vec<String>,
+    /// How the doors that can be shut again stand, all of them, when one of them moved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub door_stands: Option<BTreeMap<String, solvane_rules::save::DoorStand>>,
     /// A changed checkpoint, including the final tick of a release.
     #[serde(rename = "w", default, skip_serializing_if = "Option::is_none")]
     pub sluice: Option<Cycle>,
@@ -412,6 +417,8 @@ pub struct Publisher {
     clock_sent: Option<u64>,
     /// Mutate only via Publisher::tick after the first snapshot sets the baseline.
     fixtures_sent: Option<(usize, Cycle)>,
+    /// `Host::door_turns` when the doors were last sent.
+    doors_sent: Option<usize>,
     events_sent: Option<EventsState>,
     pyres_sent: BTreeMap<String, u64>,
     last_door_sent: Option<DoorSignal>,
@@ -481,6 +488,7 @@ impl Publisher {
             corpses: host.corpses.iter().map(|(u, c)| (*u, c.clone())).collect(),
             doorways: host.doorways().to_vec(),
             opened_fixtures: host.opened_fixtures().to_vec(),
+            door_stands: host.door_stands().clone(),
             fronts: host.fronts_net(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
@@ -501,6 +509,7 @@ impl Publisher {
         self.events_sent.get_or_insert_with(|| snap.events_state.clone());
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
+        self.doors_sent.get_or_insert(host.door_turns());
         snap
     }
 
@@ -519,6 +528,11 @@ impl Publisher {
         if self.fronts_sent.as_ref() != Some(&fronts) {
             self.fronts_sent = Some(fronts.clone());
             t.fronts = Some(fronts);
+        }
+        let turns = host.door_turns();
+        if self.doors_sent.replace(turns).unwrap_or_default() != turns {
+            t.door_stands = Some(host.door_stands().clone());
+            self.count("door_stands", &t.door_stands);
         }
         let opened = host.opened_fixtures();
         let sluice = host.sluice();
@@ -913,6 +927,7 @@ impl Host {
         h.restore_sluice(snap.sluice);
         h.sync_pyres(&snap.pyre_deadlines);
         h.sync_doors(&snap.door_signals);
+        h.sync_door_stands(&snap.door_stands);
         h.restore_fixtures(&snap.opened_fixtures);
         h.set_clock(snap.clock_s);
         h.mirror_sold_off(&snap.sold_off);
@@ -1228,6 +1243,9 @@ impl Host {
         }
         self.sync_pyres(&t.pyre_deadlines);
         self.sync_doors(&t.door_signals);
+        if let Some(stands) = &t.door_stands {
+            self.sync_door_stands(stands);
+        }
         self.restore_fixtures(&t.opened_fixtures);
         if let Some(events) = &t.events_state {
             self.restore_events(events);
