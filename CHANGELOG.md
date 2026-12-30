@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing changes in the game yet. For the dungeons to come there is one way to raise the alarm of a den
-  (`Host::raise_alarm`): a call brings the whole camp of whoever calls, a noise the nearest camp that hears it.
 ## 1.092 (2026-12-30)
 
 - Nothing changes in the game yet. Enemies can now have a trade, like a small character class with four to six abilities
