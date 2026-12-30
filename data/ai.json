@@ -37,24 +37,31 @@
       "construct",
       "outsider"
     ],
+    "senses_strength": 1.0,
+    "senses_note": "How much darkness, a light and sneaking change the radius: 1 = by the numbers in `light` and `stealth` below, 0 = not at all (as it was until 2026-12-30), 0.5 = half. One number turns the whole change down.",
     "note": "Radius × (1 + 0.004 × (mob level − player level)), clamped to [0.95, 1.05]. Gray-con mobs ignore the player unless they carry an always-aggro tag. Faction mobs aggro by standing (`factions` below)."
   },
   "light": {
     "lit_mult": 1.5,
     "dark_unlit_mult": 0.6,
-    "note": "In darkness (night under cloud, canopy, underground): a lit light source makes radius × 1.5; an unlit player is noticed at × 0.6 by mobs without darkvision. Mobs with darkvision ignore darkness."
+    "darkvision_tags": [
+      "undead",
+      "construct",
+      "outsider"
+    ],
+    "note": "In darkness (at night and underground): a lit light source (the belt lantern, a Light spell) makes radius × 1.5; an unlit player is noticed at × 0.6 by mobs without darkvision. Mobs with darkvision (`darkvision_tags`) ignore darkness, but a light shows them the player from farther off too."
   },
   "stealth": {
     "sneak_mult": 0.5,
     "rating_scale": 100,
     "min_mult": 0.15,
     "light_breaks": true,
-    "detect_rule": "radius × (sneak_mult while sneaking, else 1) × scale / (scale + max(0, stealth − detection))",
+    "detect_rule": "radius × (1 − (1 − sneak_mult) × sneak skill while sneaking, else 1) × scale / (scale + max(0, stealth − detection))",
     "perks": {
       "sylvan_forest_meld": 0.7,
       "shadow_panther_night": 0.8
     },
-    "note": "Sneaking (Rogue, Ranger, Monk, Umbral and the like) halves the radius, stealth rating from worn gear and buffs shrinks it, sneaking or not, never below 0.15. A lit light cancels sneaking and stealth."
+    "note": "Sneaking (walking, for whoever has the skill `sneak`: Rogue, Monk, Ranger, Bard) halves the radius at full skill, stealth rating from worn gear and buffs shrinks it, sneaking or not, never below 0.15. A lit light cancels sneaking and stealth."
   },
   "vision": {
     "normal": 8,

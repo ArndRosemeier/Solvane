@@ -500,7 +500,7 @@ fn pin_world_rules_keep_their_promises() {
     };
     assert!(r.aggro_radius(&gray_undead) > 0.0);
     let sneak = AggroInput {
-        sneaking: true,
+        sneaking: 1.0,
         stealth: 50.0,
         ..base.clone()
     };

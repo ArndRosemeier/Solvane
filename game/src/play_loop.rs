@@ -26,6 +26,26 @@ impl MobBody {
             && self.identity.3 == mob.veteran
             && self.identity.4 == mob.arms
     }
+
+    /// Its name over it, once the player has noticed it (`noticing.rs`).
+    fn show_name(
+        &mut self,
+        world: &mut World,
+        rules: &Rules,
+        m: &solvane_game::host::Mob,
+        named: Option<Con>,
+        height_m: f32,
+    ) -> EngineResult<()> {
+        if self.named == named {
+            return Ok(());
+        }
+        match named {
+            Some(con) => world.set_label(self.entity, crate::bodies::mob_label(rules, m, con, height_m))?,
+            None => world.remove_label(self.entity),
+        }
+        self.named = named;
+        Ok(())
+    }
 }
 
 pub(super) struct PlayLoop {
@@ -209,6 +229,7 @@ pub(super) struct PlayLoop {
     pub(super) mob_bodies: BTreeMap<UnitId, MobBody>,
     pub(super) mob_gap_told: bool,
     pub(super) mob_states_seen: BTreeSet<String>,
+    pub(super) noticing: solvane_game::noticing::Noticing,
     pub(super) mob_units: Vec<UnitId>,
     pub(super) moons: Vec<solvane_game::look::MoonLook>,
     pub(super) most_looking: usize,
@@ -2742,7 +2763,7 @@ impl PlayLoop {
         let PlayLoop { ref mut camp_acts_seen, ref mut camp_fires, ref mut camp_plans,
             ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids, ref mut mob_arms,
             ref mut keep_walk, ref mut kit, ref mut map_towns, ref mut mob_bodies,
-            ref mut mob_states_seen, ref mut mob_units, mut patrol_walk_frames,
+            ref mut mob_states_seen, ref mut mob_units, ref mut noticing, mut patrol_walk_frames,
             mut patrol_walk_stalls, ref pets, rules, ref mut stage, who, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
@@ -2750,6 +2771,8 @@ impl PlayLoop {
         let mut mobs_held = 0u32;
         let mut new_bodies = solvane_game::bodies::NewBodies::for_frame(engine::env::verify_run());
         let viewer_level = host.player(who).map_or(kit.level, |p| p.kit.level);
+        noticing.look(host, who, frame.time);
+        let target = host.player(who).and_then(|p| host.fight().unit(p.unit).target());
         // Keep only ids across the mutable movement step. Wildlife has its own renderer.
         // Iterate awake mobs plus any existing body whose mob just went gone.
         mob_units.clear();
@@ -2796,10 +2819,11 @@ impl PlayLoop {
             let body = mob_bodies.get_mut(&u).expect("spawned above");
             mob_arms.hang(world, body.entity, &mut body.coming, &mut body.held)?;
             let (con, grow) = (Con::seen(host, who, viewer_level, u), m.body_scale(rules));
+            let height_m = creature_models.models[&body.model].height_m * grow;
+            let named = noticing.named(u) || !host.is_foe_of(m, who) || target == Some(u);
+            body.show_name(world, rules, m, named.then_some(con), height_m)?;
+            noticing.measured(u, height_m);
             if body.con != Some(con) {
-                let height_m = creature_models.models[&body.model].height_m * grow;
-                let label = crate::bodies::mob_label(rules, m, con, height_m);
-                world.set_label(body.entity, label)?;
                 body.con = Some(con);
                 host.set_girth(u, creature_models.models[&body.model].girth_m * grow);
             }
@@ -2948,6 +2972,7 @@ impl PlayLoop {
             let element = WildElement::of(world, &creature_models.looks.models[&model], e)?;
             slot.insert(MobBody {
                 con: None,
+                named: None,
                 entity: e,
                 model,
                 identity: (m.camp, m.variant, m.creature.clone(), m.veteran, m.arms),
@@ -3823,7 +3848,7 @@ impl PlayLoop {
             ref mut face_weights, ref mut host, ref mut illusion_body, ref mut in_hand,
             ref mut inv_ui, ref mut items_check, mut lens_on, ref mut lights_ab,
             ref mut outfit_looks, paused, ref mut persona, pet_demo, ref mut quest_check,
-            quest_demo, ref mut quest_ui, ref mut rig, rules, shot_view, ref mut spells,
+            quest_demo, ref mut quest_ui, ref mut rig, rules, ref mut session, shot_view, ref mut spells,
             ref mut summoning, ref mut trade_check, trade_demo,
             ref mut wardrobe, who, .. } = *self;
         let Tick { me, .. } = *t;
@@ -3887,6 +3912,11 @@ impl PlayLoop {
                 belt_lantern.update(world, me, under_rock, hour, toggle, frame.dt)?;
             }
             world.report("belt_lantern", belt_lantern.lit());
+            // Enemies see a light in the dark: the host hears of it when it changes.
+            let burns = belt_lantern.lit();
+            if belt_lantern.dark() && host.player(who).is_some_and(|p| p.lantern != burns) {
+                session.act(host, who, Intent::Lantern(burns));
+            }
         }
         if let (Some(h), Some(player)) = (in_hand.as_mut(), host.player(who)) {
             rig.take_up(world, me, solvane_game::held::base_in_hand(&host, player))?;
@@ -4550,7 +4580,7 @@ impl PlayLoop {
         let PlayLoop { ref mut cam, ref mut charting, clock_s, ref mut continent, drawn_yaw,
             ref mut dungeon_looks, ref mut folk, hide_hud, ref mut host, ref mut inv_ui,
             ref mut map_shot, ref mut map_ui, ref mut menu_skin, my_hall, ref mut party_ui,
-            paused, ref mut prefs, ref mut quest_book, rules, ref mut session, ref mut sounds,
+            paused, ref mut noticing, ref mut prefs, ref mut quest_book, rules, ref mut session, ref mut sounds,
             ref mut veyn_rules, who, .. } = *self;
         let Tick { now, ref mut parts, .. } = *t;
         let IntentsOut { party, show_chat, .. } = *intents_out;
@@ -4582,13 +4612,10 @@ impl PlayLoop {
                 .filter(|(p, a)| *p != who && floor.as_ref().is_none_or(|f| f.shows(a.feet)))
                 .map(|(_, a)| [a.feet[0], a.feet[2]])
                 .collect();
-            let foes: Vec<[f32; 2]> = host
-                .mobs()
-                .filter(|m| !m.gone() && m.dead_since.is_none())
-                .filter(|m| flat::dist(m.feet, feet) < 520.0)
-                .filter(|m| floor.as_ref().map_or(!m.underground, |f| f.shows(m.feet)))
-                .map(|m| [m.feet[0], m.feet[2]])
-                .collect();
+            let foes = noticing.marks(host, frame.time, |m| {
+                floor.as_ref().map_or(!m.underground, |f| f.shows(m.feet))
+            });
+            world.report("foes_on_minimap", foes.len());
             let day = host.trade_day();
             let goal = lead_quests(host, who, &mut self.quest_ui, quest_book, folk.givers(), floor.as_ref(), now)?;
             // A person the goal already stands for keeps an ordinary pin.

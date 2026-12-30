@@ -153,7 +153,7 @@ page("people",1,"Peoples & origins","Peoples & origins","veridia","Compare sense
   <p><strong>Homeland</strong> · ${r.homelands.map(html).join(" and ")}</p>
   ${stats([["Starting town",r.start],["Arrival",title(r.spot)],["Vision",title(r.vision)],["Size",title(r.size)]])}
   <p class="caption">Attribute adjustments</p>
-  ${stats(Object.entries(r.attributes).map(([k,v])=>[k.toUpperCase(),v>0?"+"+v:String(v)]))}</div>
+  ${stats(Object.entries(r.attributes).map(([k,v])=>[{str:"Strength",dex:"Cunning",res:"Resonance"}[k]??k,v>0?"+"+v:String(v)]))}</div>
   <p>The numbers above are adjustments to the class profile. The character screen shows the combined result. Choose a calling below to see its equipment, teachers and abilities.</p>
   ${chipClasses(r.classes)}`],
   ["faith","Faith & appearance",()=>`<p>Choose a deity from those available to your people and calling. Select <strong>Arrival &amp; factions</strong> to see how each watch will react to your choice. After you arrive, check the journal for your current standing.</p>
@@ -184,7 +184,7 @@ page("combat",1,"Combat & bars","Combat & action bars","crags","Control the star
   ["casting","Why an ability fails",()=>`<p>Check the target first. An attack needs an enemy, a rescue may need a fallen ally and a pet command needs a living pet. Next check range, line of sight and available resources. For a timed cast, stop moving until it finishes unless the ability allows movement.</p>
     <p>You can try to mesmerize or charm an enemy of any level. Stronger foes may break free every ${D.control.interval} seconds. Damage also wakes a sleeping enemy. Veterans, Bosses and Sovereigns are immune to Charm, including undead binding.</p>
     ${stats(D.control.examples.map(b=>["Enemy +"+b.delta+" levels",pct(b.charm_break)+" Charm · "+pct(b.mez_break)+" Mez"]))}
-    <p>These are base break chances per check. DEX and certain masteries help you hold a Charm. Charm is permanent on creatures up to ${D.control.permanent}% of your level. A permanent bond lasts until dismissal, death or logout.</p>
+    <p>These are base break chances per check. Cunning and certain masteries help you hold a Charm. Charm is permanent on creatures up to ${D.control.permanent}% of your level. A permanent bond lasts until dismissal, death or logout.</p>
     <p>A charmed creature keeps its level. When it breaks free or you dismiss it, it turns on you with the threat of ${D.control.hits} average weapon hits. Enemies it fought remember you too. As an Enchanter, use Mirror Shackles to hold it in place while you back away.</p>
     <p>Base costs and effects appear in the ${link("classes","ability book")}. Inspect the in-game tooltip for your current price after augments and level scaling.</p>`]
 ]);

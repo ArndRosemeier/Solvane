@@ -78,6 +78,11 @@ impl BeltLantern {
         self.shown.is_some()
     }
 
+    /// Whether it is dark enough for it to burn by itself.
+    pub fn dark(&self) -> bool {
+        self.dark
+    }
+
     /// Every frame: `toggle` when its key was pressed, `under_rock` when
     /// the player is in a dungeon under the land or under a tunnel's roof,
     /// `hour` the sky's (0..24).

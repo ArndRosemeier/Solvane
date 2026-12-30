@@ -159,7 +159,7 @@ fn style_name(s: WeaponStyle) -> &'static str {
 fn attr_name(a: Attr) -> &'static str {
     match a {
         Attr::Str => "Strength",
-        Attr::Dex => "Dexterity",
+        Attr::Dex => "Cunning",
         Attr::Res => "Resonance",
     }
 }
