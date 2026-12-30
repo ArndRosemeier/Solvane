@@ -156,6 +156,19 @@ impl Fight<'_> {
         })
     }
 
+    /// Which way `id` has to look so that a cast now aimed at it comes to nothing.
+    pub(super) fn wants_turned(&self, id: UnitId) -> Option<f32> {
+        self.alive_units.iter().find_map(|&o| {
+            let c = self.units[o].cast.as_ref().filter(|c| c.target == id && c.ability.dodgeable)?;
+            let to = solvane_base::flat::yaw_to(self.units[id].pos, self.units[o].pos);
+            c.ability.requires.iter().find_map(|r| match r {
+                Condition::TargetFaces => Some(to + 180.0),
+                Condition::TargetTurnsBack => Some(to),
+                _ => None,
+            })
+        })
+    }
+
     /// The nearest friend of `id` that fell in this fight and can be raised.
     pub(super) fn fallen_friend(&self, id: UnitId, range: f32) -> Option<UnitId> {
         (self.fallen.iter().copied())

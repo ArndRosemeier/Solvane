@@ -54,6 +54,10 @@ pub struct Person {
     friend_hurt: Option<f32>,
     /// Since when a blow is on its way that a few steps back would let miss.
     swung_at: Option<f32>,
+    /// Since when they stand on ground that hurts them, or will in a moment.
+    burnt: Option<f32>,
+    /// Since when a cast at them needs their eyes, or their back.
+    eyed: Option<f32>,
     /// When they noticed that they need somebody else to fight.
     turning: Option<f32>,
     was_casting: bool,
@@ -72,6 +76,8 @@ impl Person {
             danger: None,
             friend_hurt: None,
             swung_at: None,
+            burnt: None,
+            eyed: None,
             turning: None,
             was_casting: false,
             next_at: 0.0,
@@ -164,6 +170,7 @@ impl Fight<'_> {
     /// Whom somebody fights now, chosen a moment after the last one fell.
     pub(super) fn person_turns(&mut self, id: UnitId) {
         let Some(mut p) = self.people.remove(&id) else { return };
+        self.turns_round(id, &mut p);
         let foes = self.attackers(id);
         let awake: Vec<_> = foes.iter().copied().filter(|&f| !self.parked(f)).collect();
         let left = if awake.is_empty() { &foes } else { &awake };
@@ -182,6 +189,15 @@ impl Fight<'_> {
             p.turning = None;
         }
         self.people.insert(id, p);
+    }
+
+    /// Turns their back on a stare, or their face to whoever comes from
+    /// behind, while it lasts. Otherwise they look at whom they fight.
+    fn turns_round(&mut self, id: UnitId, p: &mut Person) {
+        let turn = self.wants_turned(id);
+        keep(&mut p.eyed, turn.is_some(), self.t);
+        let yaw = turn.filter(|_| p.noticed(p.eyed, self.t));
+        self.set_yaw(id, yaw);
     }
 
     /// Whom somebody with a clear head takes on first. A party strikes
@@ -226,6 +242,7 @@ impl Fight<'_> {
         keep(&mut p.danger, p.runs_below.is_some_and(|b| share(id) < b), now);
         let hurt = |o: &UnitId| *o != id && self.units[*o].alive && share(*o) < 0.7;
         keep(&mut p.swung_at, self.steps_back_from(id).is_some(), now);
+        keep(&mut p.burnt, self.bad_ground(id).is_some(), now);
         keep(&mut p.friend_hurt, self.people.keys().any(hurt), now);
     }
 
@@ -334,7 +351,8 @@ impl Fight<'_> {
     }
 
     fn steps_back(&self, id: UnitId, p: &Person) -> bool {
-        p.noticed(p.swung_at, self.t) && self.units[id].cast.is_none() && self.can_follow(id)
+        let away = p.noticed(p.swung_at, self.t) || p.noticed(p.burnt, self.t);
+        away && self.units[id].cast.is_none() && self.can_follow(id)
     }
 
     /// Where somebody goes by their own will: away for good, or out of the way
@@ -344,7 +362,13 @@ impl Fight<'_> {
         let dir = if p.running {
             // Back the way they came, which is where nobody waits.
             [-1.0, 0.0, 0.0]
-        } else if let Some(from) = self.steps_back_from(id).filter(|_| self.steps_back(id, p)) {
+        } else if !self.steps_back(id, p) {
+            return false;
+        } else if let Some(patch) = self.bad_ground(id) {
+            // Off it by the shortest way.
+            let off = self.units[id].pos[0] - patch.at[0];
+            [if off > 0.0 { 1.0 } else { -1.0 }, 0.0, 0.0]
+        } else if let Some(from) = self.steps_back_from(id) {
             let d = self.toward(id, from);
             [-d[0], 0.0, -d[2]]
         } else {
