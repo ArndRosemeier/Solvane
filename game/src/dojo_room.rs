@@ -495,7 +495,7 @@ fn dojo_dir(root: &Path) -> PathBuf {
 }
 
 /// A picture file as RGBA bytes (width, height, bytes).
-fn image_rgba(path: &Path) -> EngineResult<(u32, u32, Vec<u8>)> {
+pub(crate) fn image_rgba(path: &Path) -> EngineResult<(u32, u32, Vec<u8>)> {
     let img = image::open(path)
         .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?
         .to_rgba8();

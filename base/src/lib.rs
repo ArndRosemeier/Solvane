@@ -8,5 +8,6 @@ pub mod repo;
 pub mod rng;
 pub mod standing;
 pub mod tide;
+pub mod words;
 
 pub use engine_procgen::{angle, ease, flat, srgb};

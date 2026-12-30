@@ -74,7 +74,7 @@ Compare the layered roofs with the spaces between chimney groups. Look for dark 
 | The quay still looks clean | Terrain paint stops under the quay. Engine’s `settlement/harbour/flags.rs` lays the working lane and drain on the original deck. Follow the measured waterfront around bends. Keep the same stone courses, wear and joints at the boundary between levels of detail. See `paving_covers_a_bend_once_and_keeps_the_same_seams_at_both_distances`. In [street.rs](../game/src/towns/landmarks/valenport/street.rs), fit groups to the quay floor, keep pier approaches clear and place chips at cargo feet. | Check all rotated corners, poles, fixtures and stack heights. Reuse the same pose for drawing and collision. See `freight_matches_the_solid_and_stays_below_the_lamps`. |
 | The scene hitches as it comes into view | Prepare on the owning worker. Batch by material, reuse existing shaders and submit in small steps. Towns use [Art::spawn_some](../game/src/towns/landmarks.rs). Keep ownership through unload. | Review `hitch.log`, draw batches and memory before and after a round trip. A camera tour diagnoses composition. Use a normal walk for gameplay timing. |
 
-For another environment, find its equivalent owner in the [canonical spine](../AGENTS.md#canonical-spine). Keep placement decisions there. Write a small boundary test for the case where a detail must be omitted. Test real anchors and clearances on the map in the focused slow suite.
+For another environment, find its equivalent owner in the [canonical spine](SPINE.md). Keep placement decisions there. Write a small boundary test for the case where a detail must be omitted. Test real anchors and clearances on the map in the focused slow suite.
 
 ### Reproduce the Cinderwick comparison
 

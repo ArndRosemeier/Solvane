@@ -3,6 +3,167 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.069 (2026-12-30)
+
+- **Starting the game is much quicker from the second time on.** The folder that keeps what the last start made was full,
+  so guards and townspeople never fitted and were dressed anew at every start (27 of 34 seconds in Arnd's log). It now
+  keeps a picture that many things share only once, and everything near the start fits.
+- **No more freeze of a second and a half when the world appears**: the stones behind the spell rifts are broken in the
+  background while the title shows.
+- **No more freeze in the title screen** while the world loads behind it: the masonry, ivy and field walls round Oakhaven
+  are made in the background and go in one by one.
+
+## 1.068 (2026-12-30)
+
+- Setting the level in the cheat menu breaks off a change of augments under way. Finished at a lower level it left a
+  character no friend's game could build, and that friend was thrown out.
+- The random party's test empties the host's own news as the server does, so its memory can be measured.
+
+## 1.067 (2026-12-30)
+
+- **For those who work on Solvane**, nothing changes in the game: how panels, gems and doorways fade in stands in one place
+  (`bar_ui::ease_out`), and a new list of the windows that may be open stops the build and names `frame.ui.page_open()`.
+
+## 1.066 (2026-12-30)
+
+- Engine 0.643: bodies of characters nobody wears any more and health bars of foes long gone leave the memory, and there
+  is no jolt when a doorway comes into range.
+
+## 1.065 (2026-12-30)
+
+- For those who work on Solvane: `AGENTS.md`, which every agent reads whole at its start, went from 127 KB to 21 KB. Of the
+  canonical spine (which function to use for what, and what guards it) only the 14 rows that matter for almost every
+  change stay there. The other 279 stand word for word in `docs/SPINE.md`, in 15 sections by subject, and a new row
+  goes there. Every rule stays in `AGENTS.md`. The check refuses an `AGENTS.md` over 24 KB. To take it back: move the
+  rows from `docs/SPINE.md` into the table again and drop `too_long` from `tools/check.py`.
+
+## 1.064 (2026-12-30)
+
+- With any window open, the Talk key no longer opens a door or pulls a lever behind it. Four places in the code each kept
+  their own list of windows, and new ones (augments, wonders, action bars, settings) were missing from some of them;
+  now they all ask the screen itself.
+- For those who work on Solvane: the builder of the six small dungeons writes each room and passage down once instead of
+  twice, 300 lines less. The dungeons are the same to the last number.
+
+## 1.063 (2026-12-30)
+
+- No shield-bearers in the war on the Hurdle Field (levels 2 to 4): their new wall kept that front almost still. They stand in the Cliff Bandits' camps and the later fronts as before.
+
+## 1.062 (2026-12-30)
+
+- **A long evening no longer fills the memory.** The game kept a list of every single input of every player, for replays
+  nobody made: about 50 MB an hour on a server with four players, and the same on every host. It is kept now only
+  when a test asks for it. Two hours of server play grew by 98 MB before, three hours grow by 4 MB now.
+- Every fallen star and every night of moonflowers added a material that stayed until the game was left, and at 512 the
+  game would have stopped. They share them now.
+- An open server kept every stray packet the internet sent to its port, for as long as it ran. It drops them now, and
+  closes a connection that announces a message without end.
+- `solvane --soak <hours>` plays the server's world for hours in a few minutes and prints whether its memory levels off.
+  `SOLVANE_HEAP_SITES=<file>` lists which parts of the code hold the memory (docs/TESTING.md, "Hunting a memory leak").
+
+## 1.061 (2026-12-30)
+
+- **For those who work on Solvane**, nothing changes in the game: words and money for the player (17 copies of the same few
+  lines), the distance to a line on the map (12 copies), the strewing of the sea floor (7) and the bodies of rays, turtles
+  and whales (3) have one home each, and a new copy of the first three stops the build and names what to use. Engine 0.639.
+
+## 1.060 (2026-12-30)
+
+- The helpers in enemy bands (drummer, shield-bearer, chanter, spell-breaker, cleanser, hexer) do much more for their side, so a group does well to kill them first. The beat stops with the drummer, and the spell-breaker now silences everyone near the one it fights, with a cast you can interrupt.
+- Charmed, they do exactly what they did before.
+
+## 1.059 (2026-12-30)
+
+- The slow test of Rissa's quest book finds "Wear it now" wherever her closing words leave it. The button itself was fine.
+
+## 1.058 (2026-12-30)
+
+- Tidied up, nothing changes in the game: functions nobody called any more are gone, so is a sign distance in Veridia's
+  data that nothing read, and the table of which function to use for what stands in one place (`AGENTS.md`) instead of
+  two that had drifted apart. The Gnollcrag fight scene compiles again (broken since 1.006).
+
+## 1.057 (2026-12-30)
+
+- War-drummers hold their drum by its strap. It used to float beside the hand.
+
+## 1.056 (2026-12-30)
+
+- The tooltip of a buff or debuff says what it does, with the numbers it has right now: how much it changes each stat
+  (stacks counted), what a tick really costs or heals and how much is still to come, what a shield still absorbs, what it
+  sets off, what a song costs, and which of your abilities it helps. The same for the debuffs under the target.
+- It also names who put it on you, and a buff from another class shows that ability's name and icon.
+
+## 1.055 (2026-12-30)
+
+- The way into the crown of the Palace of the Thirteenth Hour is really free now: a gold drop left floating where a pane
+  had been barred its middle.
+
+## 1.054 (2026-12-29)
+
+- The spell-breaker and the chanter of the watch-camp at Hanging-Tree Crossroads have their places in the camp: without
+  one the camps of the world did not load (since 1.052).
+
+## 1.053 (2026-12-29)
+
+- The ! over a quest giver has the colour a creature of the quest's level would have: grey is far below you, white is
+  your level, yellow to red is above it. The quest closest to your level is the one that counts, so old jobs nobody took
+  no longer look like news. The same colours are on the minimap and the map, where grey ones lie under the others and a
+  shop with nothing but old errands shows as a shop again. Hover over a giver to read the level.
+- A giver's list starts with the quest closest to your level, and its levels have the same colours.
+- The sign for locked quests (a setting) is dark iron now, for grey means something else.
+
+## 1.052 (2026-12-29)
+
+- Six new kinds of fighters serve their whole band: drummers make it attack faster, shield-bearers put a ward on
+  everyone, chanters give mana back and drain yours, spell-breakers interrupt casts, cleansers take off curses and
+  poisons, and hexers make their target take more damage. Nine new creatures and four older ones between level 2 and 60
+  are of these kinds, in existing bands, camps and wars. Charmed, they do the same for you and your friends.
+
+## 1.051 (2026-12-29)
+
+- **The Palace of the Thirteenth Hour is furnished.** All 17 rooms now look like what they are: a kitchen with ranges,
+  dressers and copper pans, a stocked pantry, shelves of books in the library and the index, washing on the lines of the
+  Linen Cupboard, planted pots and beds in the garden, paintings in the gallery, weather in glass globes. Tableware,
+  chairs, pots and lamps are round and patterned instead of angular.
+- Its columns are fluted, its floors are laid in two tones of glass with gold between them, and glass, wood, cloth and
+  gold have surfaces of their own.
+- The way up to the crown is free: two giant golden rings lay across the stair, and one walked through a pane at its top.
+- Railings, posts, racks and furniture in the palace stop you now. Many of them let you walk through before.
+
+## 1.050 (2026-12-29)
+
+- A soup spoon has fallen on the curio stall in Cinderwick's market. *Soup from a Clear Sky* (level 4) sends you up to the
+  glass palace with it, where Pella has work for you.
+
+## 1.049 (2026-12-29)
+
+- Tivik, the historian in the Grand Athenaeum, has a chapter on the mad wizard: who Theodric Vellorian was before the
+  Palace of the Thirteenth Hour, whom he built it for and why the harbour calls him mad. Ask him about Cinderwick or the
+  Far Shores and follow the words. He has something new to say about him once *A Table Set for Two* is done.
+
+## 1.048 (2026-12-29)
+
+- A charm is permanent on creatures up to 80% of your level: up to 8 at level 10, 24 at 30 and 48 at 60. It used to be
+  any creature 4 levels below, which at high levels was almost as strong as one of your own level and left summoned pets
+  far behind. Creatures between that and 3 levels below you are held for 5 minutes, with the same small risk.
+
+## 1.047 (2026-12-29)
+
+- Summoned pets have more health the higher their owner's level: a tenth more at level 10, half as much again at 20,
+  twice as much at 30 and three and a half times as much at 60, on one smooth curve. Mobs' damage grows much faster than
+  pets' health did, so a level 60 Mirror-Thrall fell after 2 seconds. It now lasts 15 against an ordinary mob.
+- The pet window's Strength line compares the pet with a real foe of your level, in health and in damage.
+
+## 1.046 (2026-12-29)
+
+- The checker on the server says so when it cannot read its GitHub token, instead of stopping over and over.
+  Its guide says why the token file stays readable. Nothing changes in the game.
+
+## 1.045 (2026-12-29)
+
+- The check of a new version takes a few minutes less: the start of the game rebuilds only what
+  changed and dresses one guard instead of everybody in Cinderwick. Nothing changes in the game.
+
 ## 1.044 (2026-12-29)
 
 - **The Palace of the Thirteenth Hour** asks the level each quest needs (up to 3 levels below it). *A Gentleman in the

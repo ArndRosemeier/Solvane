@@ -30,6 +30,7 @@ use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
+use solvane_rules::inventory::coin_text;
 use solvane_rules::quests::{Access, News, QuestBook, QuestLog, QuestRefusal, Reply};
 use solvane_rules::Rules;
 use std::path::Path;
@@ -41,18 +42,6 @@ struct Talk {
     reply: Reply,
     /// When the words came (ink writes in from here).
     since: f32,
-}
-
-/// One quest in the journal.
-#[derive(Clone, Debug)]
-pub struct JournalEntry {
-    pub id: String,
-    pub title: String,
-    pub giver: String,
-    pub town: String,
-    pub summary: String,
-    pub line: String,
-    pub emblem: String,
 }
 
 /// Where quest notes stand (design units, centre of the first) and how far apart: up to three,
@@ -647,9 +636,4 @@ impl QuestUi {
             Err(e) => format!("Reward: {e}"),
         }
     }
-}
-
-/// Copper as gold, silver and copper.
-fn coin_text(c: u64) -> String {
-    solvane_rules::inventory::coin_text(c)
 }

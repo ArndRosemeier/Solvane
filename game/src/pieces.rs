@@ -53,6 +53,11 @@ impl<T, K> Pieces<T, K> {
         self.left.push_back((vertices, Box::new(put)));
     }
 
+    /// How many pieces are not in yet.
+    pub fn waiting(&self) -> usize {
+        self.left.len()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.left.is_empty()
     }

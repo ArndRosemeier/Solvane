@@ -9,6 +9,7 @@
 
 mod mastery;
 
+use crate::bar_ui::ease_out;
 use crate::host::{Event, MasteryChoice};
 use crate::intent::{Intent, PlayerId};
 use crate::item_view::{rarity_name, rarity_rgb, rune_effect, rune_level_line, rune_price};
@@ -340,11 +341,6 @@ impl Layout {
         let a = (-90.0 + i as f32 * 360.0 / n.max(1) as f32 + t * 6.0).to_radians();
         self.center + vec2(a.cos(), a.sin()) * self.orbit
     }
-}
-
-fn ease_out(k: f32) -> f32 {
-    let k = k.clamp(0.0, 1.0);
-    1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k)
 }
 
 /// "Cast 0.3 s" / "Instant".

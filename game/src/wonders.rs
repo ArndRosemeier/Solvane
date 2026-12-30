@@ -1998,12 +1998,6 @@ fn concord_mural_rgba() -> Vec<u8> {
         (-0.52, -0.50, 0.025),
     ];
     let edges: [(usize, usize); 7] = [(1, 7), (7, 8), (8, 2), (2, 6), (6, 4), (4, 3), (3, 5)];
-    let seg_dist = |px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32| -> f32 {
-        let (dx, dy) = (bx - ax, by - ay);
-        let l2 = (dx * dx + dy * dy).max(1e-6);
-        let t = (((px - ax) * dx + (py - ay) * dy) / l2).clamp(0.0, 1.0);
-        (px - (ax + t * dx)).hypot(py - (ay + t * dy))
-    };
 
     for y in 0..s {
         for x in 0..s {
@@ -2039,7 +2033,7 @@ fn concord_mural_rgba() -> Vec<u8> {
             for &(i, j) in &edges {
                 let (ax, ay, _) = stars[i];
                 let (bx, by, _) = stars[j];
-                let d = seg_dist(u, v, ax, ay, bx, by);
+                let d = flat::to_line([u, v], [ax, ay], [bx, by]).0;
                 a = a.max((1.0 - d / 0.011).clamp(0.0, 1.0) * 0.72);
             }
             // Bright star nodes.

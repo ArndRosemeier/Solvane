@@ -60,9 +60,7 @@ impl Ways {
         !self.0.iter().any(|(points, half, h)| {
             points.windows(2).any(|s| {
                 let (a, d) = (s[0], s[1] - s[0]);
-                let run = (d.x * d.x + d.z * d.z).max(1e-4);
-                let t = (((p.x - a.x) * d.x + (p.z - a.z) * d.z) / run).clamp(0., 1.);
-                let q = a + d * t;
+                let q = a + d * flat::along_line(p, a, s[1]);
                 flat::dist(p, q) < half + margin && p.y > q.y - 1.5 && p.y < q.y + h
             })
         })

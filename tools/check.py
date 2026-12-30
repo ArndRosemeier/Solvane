@@ -9,7 +9,7 @@ start.bat plays the last version that passed. It runs on a branch just as well.
     python3 tools/check.py --compiles  # what a merge waits for: the quick checks, and does it compile
     python3 tools/check.py --opt1      # the fast tests at the local dev opt-levels
 
-The quick checks take seconds: no file git doesn't know, version, function length, player manual,
+The quick checks take seconds: no file git doesn't know, version, length of AGENTS.md, function length, player manual,
 histories, the server's window. Every fast test finishes in 100 ms, all of them in 2 minutes
 (tools/fast_tests.py; a test a little over its limit is named, not failed). Slow tests
 (#[ignore = "slow: ..."]) and verify runs are not part of it: they run only when Arnd starts or
@@ -17,6 +17,7 @@ approves them ("Run workflow" on the ci workflow, which now runs only by hand, o
 --ignored`), or when an agent runs them in its own cloud within 30 minutes (AGENTS.md).
 """
 
+import os
 import subprocess
 import sys
 import time
@@ -29,6 +30,19 @@ def forgotten() -> list[str]:
     module among them builds here and nowhere else (Engine 0.532 went to main without one)."""
     out = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], capture_output=True, text=True, check=True)
     return out.stdout.splitlines()
+
+
+# AGENTS.md is read whole into every agent's session: it holds what matters for every change.
+AGENTS_BYTES = 24 * 1024
+
+
+def too_long() -> str | None:
+    """AGENTS.md had grown to 127 KB, most of it rows of the canonical spine (2026-12-30)."""
+    size = os.path.getsize("AGENTS.md")
+    if size > AGENTS_BYTES:
+        return (f"AGENTS.md has {size} bytes, more than {AGENTS_BYTES}: a row of the canonical spine goes into its "
+                "section of docs/SPINE.md, detail into the doc of its subject")
+    return None
 
 
 STEPS = [
@@ -47,7 +61,7 @@ def main() -> int:
     if new := forgotten():
         print("check: FAILED, git doesn't know these files (add, ignore or remove them): " + ", ".join(new), file=sys.stderr)
         return 1
-    if fault := bump_version.fault():
+    if fault := bump_version.fault() or too_long():
         print(f"check: FAILED, {fault}", file=sys.stderr)
         return 1
     for name, cmd in STEPS:

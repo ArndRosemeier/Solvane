@@ -20,7 +20,7 @@ use solvane_game::{
     intent::Intent,
     options_ui::Prefs,
     party_ui::PartyUi,
-    view, voice_ui,
+    spell_text, view, voice_ui,
 };
 
 fn bad(what: impl std::fmt::Display) -> EngineError {
@@ -95,6 +95,7 @@ fn main() -> EngineResult<()> {
                 combat: &v, cue: None, walk: walk.as_ref(), party: &party, away: &[], companion_open: None, class_id: "paladin",
                 held: &[], bar: &[], keys: &[], bar_no: 0, switch_key: "Z", sit_key: "X", walk_key: "Shift", auto_key: "`",
                 target_model: None, target_people: None,
+                aura: &|unit, status| spell_text::aura_lines(host.rules(), host.fight(), unit, status, unit == v.unit),
             };
             hud.draw(frame, &input);
         }

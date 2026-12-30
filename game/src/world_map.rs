@@ -22,6 +22,7 @@ use engine::ui_skin::{Glyph, Window};
 use solvane_areas::world::WorldMap;
 use solvane_base::flat;
 use solvane_rules::chart::Chart;
+use crate::bodies::Con;
 use solvane_rules::quests::{Person, QuestBook, QuestMark};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -605,6 +606,8 @@ pub struct MapPerson<'a> {
     /// Where they live, for a contact too far off to stand in the world.
     town: Option<&'a str>,
     sign: Option<QuestMark>,
+    /// The colour of their work for this player, as a creature of its level has.
+    con: Con,
     role: Role,
     my_trainer: bool,
     independent: bool,
@@ -629,6 +632,7 @@ impl<'a> MapPerson<'a> {
             destination: None,
             town: None,
             sign: None,
+            con: Con::White,
             role,
             independent: person.independent_merchant(),
             // Only trainers have halls. Keep the highlight even if a master gives quests.
@@ -655,21 +659,27 @@ impl<'a> MapPerson<'a> {
         let role = match sign {
             None => Role::service(rules, person)?,
             Some(QuestMark::Locked) => Role::service(rules, person).unwrap_or(Role::Quest),
+            // A shop is a shop again once its errands are far below the player.
+            Some(_) if work_con(rules, sign, kit.level) == Con::Grey && contact != Some(id) => {
+                Role::service(rules, person).unwrap_or(Role::Quest)
+            }
             Some(_) => Role::Quest,
         };
         let mut pin = Self::at_post(person, at, hall, role);
         if role == Role::Quest {
             pin.sign = sign;
+            pin.con = work_con(rules, sign, kit.level);
         }
         pin.destination = (contact == Some(id)).then_some(person.post.as_str());
         Some(pin)
     }
 
     /// The contact at their home on the map, while they are too far off to stand in the world.
-    pub fn afar(book: &'a QuestBook, home: &'a crate::host::QuestHome, kit: &crate::host::Kit, day: u64) -> Option<Self> {
+    pub fn afar(rules: &solvane_rules::Rules, book: &'a QuestBook, home: &'a crate::host::QuestHome, kit: &crate::host::Kit, day: u64) -> Option<Self> {
         let person = book.person(&home.person)?;
         let mut pin = Self::at_post(person, home.at, None, Role::Quest);
         pin.sign = book.quest_mark(&kit.quests, kit.quest_access(day), &person.id, true);
+        pin.con = work_con(rules, pin.sign, kit.level);
         pin.destination = Some(person.post.as_str());
         pin.town = Some(&home.place);
         Some(pin)
@@ -680,7 +690,12 @@ impl<'a> MapPerson<'a> {
             Some(QuestMark::Talk) => ("?", "quest_talk"),
             Some(QuestMark::Return) => ("?", "quest_return"),
             Some(QuestMark::Locked) => ("!", "quest_locked"),
-            _ => return ui.map_pin(p, MapPin::Quest, 1.),
+            Some(QuestMark::Offer(_)) => {
+                let [r, g, b] = self.con.srgb();
+                ui.label_colored(p, Align2::CENTER_CENTER, "!", "quest_offer", egui::Color32::from_rgb(r, g, b));
+                return;
+            }
+            None => return ui.map_pin(p, MapPin::Quest, 1.),
         };
         ui.label(p, Align2::CENTER_CENTER, glyph, style);
     }
@@ -705,6 +720,14 @@ impl<'a> MapPerson<'a> {
             (h - p).length() < (size * 0.5).max(9.0)
                 || (self.my_trainer && (h - crown).length() < 7.0)
         })
+    }
+}
+
+/// The colour of an offer for a player of `level`; of any other sign, white.
+fn work_con(rules: &solvane_rules::Rules, sign: Option<QuestMark>, level: u32) -> Con {
+    match sign {
+        Some(QuestMark::Offer(quest)) => Con::between(rules, level, quest),
+        _ => Con::White,
     }
 }
 
@@ -920,10 +943,11 @@ impl Charting {
 }
 
 /// The named destination is drawn separately after every other marker.
-/// Give quests priority over ordinary services, then keep the trainer visible.
+/// Give quests priority over ordinary services and over quests far below the
+/// player, then keep the trainer visible.
 fn sorted_people<'a>(people: &'a [MapPerson<'a>]) -> Vec<&'a MapPerson<'a>> {
     let mut list: Vec<&MapPerson> = people.iter().filter(|m| m.destination.is_none()).collect();
-    list.sort_by_key(|m| (m.my_trainer, m.role == Role::Quest, m.independent));
+    list.sort_by_key(|m| (m.my_trainer, m.role == Role::Quest && m.con != Con::Grey, m.independent));
     list
 }
 
@@ -937,6 +961,9 @@ fn person_tip(m: &MapPerson) -> String {
         (_, Role::Merchant) if m.independent => "merchant, trades with everyone",
         _ => m.role.noun(),
     };
+    if let Some(QuestMark::Offer(level)) = m.sign {
+        return format!("{} ({noun}, level {level})", m.name);
+    }
     format!("{} ({noun})", m.name)
 }
 

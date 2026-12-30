@@ -78,6 +78,12 @@
     "humanoid_caster": {"style": "people"},
     "humanoid_archer": {"style": "people"},
     "humanoid_healer": {"style": "people"},
+    "humanoid_drummer": {"style": "people"},
+    "humanoid_shield_bearer": {"style": "people"},
+    "humanoid_chanter": {"style": "people"},
+    "humanoid_spell_breaker": {"style": "people"},
+    "humanoid_cleanser": {"style": "people"},
+    "humanoid_hexer": {"style": "people"},
     "ritualist": {"style": "people"},
     "purifier": {"style": "people"},
     "gnoll": {"style": "people", "lists": {

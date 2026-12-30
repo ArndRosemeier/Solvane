@@ -1,8 +1,10 @@
 //! One live list per speaker. Topic names stay inside the conversation
 //! protocol, including for a witness or a choice that needs a second visit.
 use super::*;
+use crate::bodies::Con;
+use engine::egui::Color32;
 use engine::ui_skin::Book;
-use solvane_rules::quests::{Access, Person, QuestDef, StepKind};
+use solvane_rules::quests::{off_level, Access, Person, QuestDef, StepKind};
 
 const ROWS: usize = 7;
 /// Locked jobs are listed up to this many levels above the player.
@@ -18,6 +20,8 @@ enum State<'a> {
 
 pub(super) struct Row<'a> {
     quest: &'a QuestDef,
+    /// The reader's level.
+    own: u32,
     state: State<'a>,
 }
 
@@ -46,14 +50,19 @@ impl Row<'_> {
         }
     }
 
-    fn order(&self) -> (u8, u32) {
+    /// Open work nearest to the reader's level first, the rest by level.
+    fn order(&self) -> (u8, (u32, bool)) {
         let rank = match self.state {
             State::Continue(..) => 0,
             State::Offer(_) => 1,
             State::Active => 2,
             State::Locked(_) => 3,
         };
-        (rank, self.quest.level)
+        let by = match self.state {
+            State::Offer(_) => off_level(self.quest.level, self.own),
+            _ => (self.quest.level, false),
+        };
+        (rank, by)
     }
 }
 
@@ -74,7 +83,7 @@ fn prerequisite(q: &QuestDef, access: Access<'_>) -> String {
 }
 
 fn standing_reason(gate: &solvane_rules::quests::StandingGate) -> String {
-    let faction = gate.faction.replace('_', " ");
+    let faction = solvane_base::words::spaced(&gate.faction);
     match (&gate.tier, &gate.under) {
         (Some(tier), _) => format!("Requires {tier} with the {faction}"),
         (None, Some(_)) => format!("Not for friends of the {faction}"),
@@ -106,7 +115,7 @@ pub(super) fn rows<'a>(
             } else {
                 continue;
             };
-            list.push(Row { quest: q, state });
+            list.push(Row { quest: q, own: access.level, state });
         } else if q.giver == person.id && q.for_calling(access.class) && book.unlocked(log, q) {
             let state = match book.can_take(log, &q.id, access) {
                 Ok(()) => {
@@ -123,7 +132,7 @@ pub(super) fn rows<'a>(
                 Err(QuestRefusal::NotYet) => State::Locked(prerequisite(q, access)),
                 Err(why) => State::Locked(why.message()),
             };
-            list.push(Row { quest: q, state });
+            list.push(Row { quest: q, own: access.level, state });
         }
     }
     // Preserve authored order among peers (Rissa's badge before the dive).
@@ -237,15 +246,11 @@ impl QuestUi {
             let hit = ui.hit_rect(("speaker-quest", &t.person, &q.id), rect);
             let focus = selected || (hit.hovered && enabled);
             let level = format!("Lv {}", q.level);
-            ui.ink_label(
-                page,
-                pos + vec2(0., 23.),
-                Align2::LEFT_TOP,
-                &level,
-                if focus { "ink_place" } else { "ink_label" },
-                0.,
-                0.,
-            );
+            let [r, g, b] = Con::between(&self.rules, row.own, q.level).srgb();
+            let ink = 255. * (page.age * 2.).min(1.);
+            let color = Color32::from_rgba_unmultiplied(r, g, b, ink as u8);
+            let size = if focus { "quest_level_lit" } else { "quest_level" };
+            ui.label_colored(pos + vec2(0., 23.), Align2::LEFT_TOP, &level, size, color);
             let title = if ui.text_width(&q.title, "ink_label") <= w - 76. {
                 "ink_label"
             } else {

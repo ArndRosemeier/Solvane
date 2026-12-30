@@ -5,12 +5,14 @@
 //! [`ability_details`] says what one ability does, with real numbers when a
 //! caster's sheet is given (the player's level and gear, before buffs);
 //! [`pet_details`] says everything about a summon at its owner's level.
+//! [`aura_lines`] says what a buff or debuff does to whoever has it now.
 //! Engine-free: `spell_card.rs` draws them (augment book, trainer list).
 //! Arnd 2026-12-12: "a detailed spell description ... if the spell summons a
 //! pet, an (i) info button that opens a modal that details the pet".
 
 use crate::augment_ui::resource_name;
 use crate::host::{hiding, Hiding};
+use solvane_base::words::{capital, spaced};
 use solvane_rules::data::{
     Ability, Amount, Attr, Cc, Condition, Cost, DamageType, Effects, Event, Periodic, Proc,
     ResistChannel, Stat, StatMod, StatusDef, TargetKind, Trigger, Who,
@@ -18,6 +20,9 @@ use solvane_rules::data::{
 use solvane_rules::sheet::Sheet;
 use solvane_rules::Rules;
 use std::collections::BTreeMap;
+
+mod auras;
+pub use auras::aura_lines;
 
 /// What one ability does, in words.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -70,6 +75,8 @@ struct Ctx<'a> {
     /// The level costs and upkeeps are priced at (the caster's, or the
     /// ability's own without one).
     cost_level: u32,
+    /// Numbers alone, without what they are made of (tooltips).
+    brief: bool,
 }
 
 /// Display names of everything a status id may refer to (abilities share
@@ -100,6 +107,12 @@ fn pct(v: f32) -> String {
     format!("{}%", num(v * 100.0))
 }
 
+/// "+12", "−30%": how much a stat moves.
+fn signed(v: f32, flat: bool) -> String {
+    let sign = if v >= 0.0 { "+" } else { "−" };
+    format!("{sign}{}", if flat { num(v.abs()) } else { pct(v.abs()) })
+}
+
 fn secs(v: f32) -> String {
     if v >= 120.0 && (v % 60.0).abs() < 0.01 {
         format!("{} min", num(v / 60.0))
@@ -128,17 +141,6 @@ fn channel(c: ResistChannel) -> String {
     format!("{c:?}").to_lowercase()
 }
 
-fn words(id: &str) -> String {
-    id.replace('_', " ")
-}
-
-fn capital(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map_or(String::new(), |f| {
-        f.to_uppercase().collect::<String>() + c.as_str()
-    })
-}
-
 fn lower_first(s: &str) -> String {
     let mut c = s.chars();
     c.next().map_or(String::new(), |f| {
@@ -151,7 +153,7 @@ impl Ctx<'_> {
         self.names
             .get(id)
             .cloned()
-            .unwrap_or_else(|| capital(&words(id)))
+            .unwrap_or_else(|| capital(&spaced(id)))
     }
 
     fn level(&self) -> Option<u32> {
@@ -179,7 +181,9 @@ impl Ctx<'_> {
             // A share of the receiver's health has no number before a target.
             Some(s) if a.weapon != 0.0 || a.spell != 0.0 => {
                 let v = self.rules.amount_for(s, a, heal, 0.0);
-                if noun.is_empty() {
+                if self.brief {
+                    format!("{} {noun}", v.round()).trim_end().to_string()
+                } else if noun.is_empty() {
                     format!("{} ({scaling})", v.round())
                 } else {
                     format!("{} {noun} ({scaling})", v.round())
@@ -217,7 +221,7 @@ impl Ctx<'_> {
             "fear" => "feared".into(),
             "silence" => "silenced".into(),
             "stealth" => "hidden".into(),
-            t => words(t),
+            t => spaced(t),
         }
     }
 
@@ -279,6 +283,8 @@ impl Ctx<'_> {
             HasAggro => "your target is attacking you".into(),
             InCombat => "in combat".into(),
             OutOfCombat => "out of combat".into(),
+            Charmed => "while charmed".into(),
+            Uncharmed => "while nobody holds it charmed".into(),
             Any { of } => of
                 .iter()
                 .map(|c| self.condition(c))
@@ -347,13 +353,7 @@ impl Ctx<'_> {
 
     fn stat_mod(&self, m: &StatMod) -> String {
         let (name, flat) = self.stat_name(m.stat);
-        let fmt = |v: f32| {
-            if flat {
-                format!("{}{}", if v >= 0.0 { "+" } else { "−" }, num(v.abs()))
-            } else {
-                format!("{}{}", if v >= 0.0 { "+" } else { "−" }, pct(v.abs()))
-            }
-        };
+        let fmt = |v: f32| signed(v, flat);
         let v = m.value + m.per_level * (self.level().unwrap_or(1).max(1) - 1) as f32;
         let mut s = format!("{name} {}", fmt(v));
         if m.per_level != 0.0 {
@@ -387,7 +387,7 @@ impl Ctx<'_> {
 
     fn triggered(&self, p: &Proc) -> String {
         let trig = match p.trigger {
-            Trigger::OnHit => "Each time it hits".to_string(),
+            Trigger::OnHit => "On each hit".to_string(),
             Trigger::OnCrit => "On a critical hit".to_string(),
             Trigger::OnStruck => "When struck in melee".to_string(),
             Trigger::OnParry => "On a parry".to_string(),
@@ -443,9 +443,12 @@ impl Ctx<'_> {
             "Up to {} at your level. DEX reduces the risk of a break.",
             secs(cc.control_at(0).charm_seconds)
         ));
+        let now = self.level().map_or(String::new(), |l| {
+            format!(" (now level {})", cc.permanent_charm_level(l))
+        });
         out.push(format!(
-            "Permanent at {} or more levels below you. Ends on dismissal, death or logout.",
-            cc.permanent_charm_gap()
+            "Permanent on creatures up to {}% of your level{now}. Ends on dismissal, death or logout.",
+            cc.permanent_charm_pct
         ));
         out.push(format!(
             "On release, the creature turns on you with the threat of {} average weapon hits.",
@@ -745,7 +748,7 @@ impl Ctx<'_> {
         }
         if let Some(c) = &e.cleanse {
             let n = c.limit.map_or("all".to_string(), |n| n.to_string());
-            let tags: Vec<String> = c.tags.iter().map(|t| words(t)).collect();
+            let tags: Vec<String> = c.tags.iter().map(|t| spaced(t)).collect();
             out.push(format!(
                 "Removes {n} {} effects from {}",
                 tags.join(" / "),
@@ -756,7 +759,7 @@ impl Ctx<'_> {
             let name = self
                 .rules
                 .pet(p)
-                .map_or(capital(&words(p)), |d| d.name.clone());
+                .map_or(capital(&spaced(p)), |d| d.name.clone());
             out.push(format!("Summons your {name} to fight at your side"));
         }
         for c in &e.cooldowns {
@@ -852,6 +855,7 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
         caster,
         names: names(rules),
         cost_level: caster.map_or(ab.level, |s| s.level.max(ab.level)),
+        brief: false,
     };
     let mut facts: Vec<(String, String)> = vec![];
     let cast = if ab.cast > 0.0 {
@@ -959,7 +963,7 @@ pub fn pet_details(
     let def = rules.pet(pet).ok()?;
     let sheet = rules.pet_sheet(pet, level.max(1)).ok()?;
     let (caster, names, cost_level) = (Some(&sheet), names(rules), sheet.level);
-    let cx = Ctx { rules, caster, names, cost_level };
+    let cx = Ctx { rules, caster, names, cost_level, brief: false };
     let cv = &rules.mobs.curves;
     let hit = rules.avg_weapon_hit(&sheet);
     let mut stats = vec![
@@ -992,8 +996,8 @@ pub fn pet_details(
             "Strength".to_string(),
             format!(
                 "{} of a standard foe of your level in health, {} in damage",
-                pct(def.power * def.hp),
-                pct(def.power * def.damage)
+                pct(sheet.max_hp / cv.hp.at(sheet.level as f32)),
+                pct(sheet.weapon_dps / cv.dps.at(sheet.level as f32))
             ),
         ),
     ];
@@ -1134,6 +1138,7 @@ fn cx_owner(rules: &Rules, a: &Ability, out: &mut Vec<String>) {
         caster: None,
         names: names(rules),
         cost_level: a.level,
+        brief: false,
     };
     let mut v = vec![];
     cx.effects(&a.effects, &mut v);
@@ -1205,7 +1210,7 @@ mod tests {
                 .find(|a| a.effects.statuses.iter().any(|s| s.cc == Some(Cc::Charm))).unwrap();
             let card = ability_details(r, charm, None);
             assert!(card.lines.iter().any(|l| l.contains("Veteran, Boss, Sovereign")));
-            assert!(card.lines.iter().any(|l| l.contains("Permanent at 4")));
+            assert!(card.lines.iter().any(|l| l.contains("Permanent on creatures up to 80% of your level")));
             assert!(card.lines.iter().any(|l| l.contains("60 s at your level")));
         }
     }

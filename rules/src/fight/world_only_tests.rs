@@ -4,7 +4,7 @@ use super::*;
 
 use crate::test_rules as rules;
 
-fn player(class: &str, level: u32) -> Sheet {
+pub(super) fn player(class: &str, level: u32) -> Sheet {
     let gear = crate::GearSpec {
         ilvl: level,
         rarity: Rarity::Uncommon,
@@ -14,13 +14,13 @@ fn player(class: &str, level: u32) -> Sheet {
         .unwrap()
 }
 
-fn mob(family: &str, level: u32) -> Sheet {
+pub(super) fn mob(family: &str, level: u32) -> Sheet {
     rules()
         .mob_sheet(family, Rank::Standard, level, "normal")
         .unwrap()
 }
 
-fn world() -> Fight<'static> {
+pub(super) fn world() -> Fight<'static> {
     let mut f = Fight::new(rules(), 11, 0.05);
     f.set_space(Line);
     f
@@ -159,8 +159,7 @@ fn charm_timing_uses_the_level_gap_at_landing() {
     for (level, seconds, chance) in [
         (60, 50., 0.99), (13, 50., 0.60), (12, 52., 0.45), (11, 54., 0.30),
         (10, 56., 0.20), (9, 58., 0.10), (8, 60., 0.06),
-        (7, 120., 0.025), (6, 210., 0.012), (5, 300., 0.005),
-        (4, f32::INFINITY, 0.0),
+        (7, 120., 0.025), (6, f32::INFINITY, 0.0),
         (1, f32::INFINITY, 0.0),
     ] {
         let mut f = world();
@@ -179,7 +178,20 @@ fn charm_timing_uses_the_level_gap_at_landing() {
             assert!(!f.unit(pet).charmed());
         }
     }
-    assert_eq!(rules().combat.cc.permanent_charm_gap(), 4);
+}
+
+#[test]
+fn a_charm_is_permanent_up_to_four_fifths_of_the_charmers_level() {
+    let cc = &rules().combat.cc;
+    for (by, most) in [(5, 4), (10, 8), (30, 24), (60, 48)] {
+        assert_eq!(cc.permanent_charm_level(by), most);
+        assert_eq!(cc.charm_at(by, most).charm_seconds, f32::INFINITY);
+        assert_eq!(cc.charm_at(by, most).charm_break, 0.);
+        assert!(cc.charm_at(by, most + 1).charm_seconds.is_finite());
+    }
+    // Between there and three levels below, a creature is held as one three below is.
+    assert_eq!(cc.charm_at(60, 49), cc.control_at(-3));
+    assert_eq!(cc.charm_at(60, 57), cc.control_at(-3));
 }
 
 #[test]

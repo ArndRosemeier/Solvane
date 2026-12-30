@@ -3,7 +3,7 @@
 //! sand. It follows `calibration/seabed/concept/views/whale-valley.webp`. The
 //! whales that pass over it are `crate::shallows::whales`.
 use super::coral::{self, ANTLER, BOULDER, BRAIN, FAN, PINNACLE, SPONGES, STAGHORN, TABLE};
-use super::floor::{lattice, CRAWLERS, HEAD, MEADOW, WHIPS};
+use super::floor::{round_about, stand_on, strew, CRAWLERS, HEAD, MEADOW, WHIPS};
 use super::*;
 use crate::land::strand::{self, SHELLS, SHINGLE};
 use solvane_areas::continent::valley::{Life, Trough, ValleySpec};
@@ -22,10 +22,7 @@ pub(super) fn holds(c: &Continent, x: f32, z: f32) -> bool {
 
 /// Does a valley come within `reach` of a spot?
 pub(super) fn within(c: &Continent, x: f32, z: f32, reach: f32) -> bool {
-    (0..8).any(|i| {
-        let to = Vec2::from_angle(i as f32 * std::f32::consts::FRAC_PI_4) * reach;
-        c.trough(x + to.x, z + to.y).is_some()
-    })
+    round_about(x, z, reach, |x, z| c.trough(x, z).is_some())
 }
 
 /// The valley of the whales at a spot.
@@ -146,29 +143,18 @@ fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'static str, u
         return;
     }
     type Kind = fn(&Continent, Vec2, &mut Rng) -> Option<(&'static str, Place)>;
-    for (side, salt, kind) in [(BIG, 1u64, big as Kind), (SMALL, 2, small), (BLADES, 3, blades)] {
-        let (a, b) = lattice(min, max, side);
-        for i in a.x - 1..=b.x {
-            for j in a.y - 1..=b.y {
-                let mut rng = Rng::new(hash3(c.map.seed ^ SALT ^ (salt << 40), i, j));
-                let p = Vec2::new(i as f32 + rng.range([0.05, 0.95]), j as f32 + rng.range([0.05, 0.95])) * side;
-                if p.x < min.x || p.x >= max.x || p.y < min.y || p.y >= max.y {
-                    continue;
-                }
-                if let Some((kind, place)) = kind(c, p, &mut rng) {
-                    let tint = colour(kind, &mut rng);
-                    put(kind, rng.next_u64(), place.with_tint(tint));
-                }
+    for (side, salt, kind) in [(BIG, 1, big as Kind), (SMALL, 2, small), (BLADES, 3, blades)] {
+        strew([min, max], (side, salt), [0.05, 0.95], c.map.seed ^ SALT, |p, rng| {
+            if let Some((kind, place)) = kind(c, p, rng) {
+                let tint = colour(kind, rng);
+                put(kind, rng.next_u64(), place.with_tint(tint));
             }
-        }
+        });
     }
 }
 
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
-    grow(c, tile.min(), tile.max(), &mut |kind, key, at| {
-        let Some(model) = land.models.by_kind(kind, key) else { return };
-        land.stand(tile, model, at);
-    });
+    grow(c, tile.min(), tile.max(), &mut stand_on(land, tile));
 }
 
 /// The small reefs whose fish live round a corner of the shoals' lattice.

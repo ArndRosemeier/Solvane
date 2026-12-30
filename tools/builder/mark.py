@@ -48,13 +48,17 @@ def tell(token: str, repo: str, found: dict) -> None:
 
 def main() -> None:
     told: dict[str, tuple] = {}
-    silent = False
+    said = ""
     while True:
         # Read anew each time: the token may come, or be replaced, while this runs.
-        token = Path(os.environ["GITHUB_TOKEN_FILE"]).read_text().strip()
-        if not token and not silent:
-            print("no token yet: README.md says where it goes", flush=True)
-        silent = not token
+        try:
+            token = Path(os.environ["GITHUB_TOKEN_FILE"]).read_text().strip()
+            why = "" if token else "no token yet: README.md says where it goes"
+        except OSError as fault:
+            token, why = "", f"the token cannot be read, so GitHub hears nothing (chmod 644 github_token, see README.md): {fault}"
+        if why and why != said:
+            print(why, flush=True)
+        said = why
         for file in RESULTS.glob("*.json") if token else []:
             try:
                 found = json.loads(file.read_text())

@@ -128,27 +128,6 @@ pub fn parse_rank(s: &str) -> Result<Rank, LoadError> {
     })
 }
 
-fn armor_key(w: ArmorWeight) -> &'static str {
-    match w {
-        ArmorWeight::Cloth => "cloth",
-        ArmorWeight::Leather => "leather",
-        ArmorWeight::Chain => "chain",
-        ArmorWeight::Plate => "plate",
-    }
-}
-
-fn hand_key(s: WeaponStyle) -> &'static str {
-    match s {
-        WeaponStyle::OneHand => "one_hand",
-        WeaponStyle::OneHandShield => "one_hand_shield",
-        WeaponStyle::TwoHand => "two_hand",
-        WeaponStyle::DualWield => "dual_wield",
-        WeaponStyle::Ranged => "ranged",
-        WeaponStyle::Staff => "staff",
-        WeaponStyle::Unarmed => "unarmed",
-    }
-}
-
 /// A unit's starting numbers. Statuses change them during a fight.
 #[derive(Debug, Clone)]
 pub struct Sheet {
@@ -388,8 +367,8 @@ impl Rules {
         let it = &self.items;
         let hand = it
             .hand
-            .get(hand_key(style))
-            .ok_or_else(|| LoadError(format!("items.json: hand has no `{}`", hand_key(style))))?;
+            .get(style.key())
+            .ok_or_else(|| LoadError(format!("items.json: hand has no `{}`", style.key())))?;
         Ok(it.weapon_dps.at(ilvl as f32) * it.rarities[&rarity].weapon * hand)
     }
 
@@ -450,11 +429,6 @@ impl Rules {
                 sheet.abilities.push(Arc::new(a.clone()));
             }
         }
-    }
-
-    /// True for an ability of the GM pool.
-    pub fn is_gm_power(&self, id: &str) -> bool {
-        self.gm.abilities.iter().any(|a| a.id == id)
     }
 
     pub fn player_sheet(
@@ -563,7 +537,7 @@ impl Rules {
                 gear_points * cl.gear_weights.get(&a).copied().unwrap_or(0.0),
             );
         }
-        let mit = c.armor_weights[armor_key(cl.armor)];
+        let mit = c.armor_weights[cl.armor.key()];
         Ok(GearSum {
             attrs,
             armor: self.armor_for(mit, lv),
@@ -993,7 +967,7 @@ impl Rules {
                 t
             },
             attrs: BTreeMap::new(),
-            max_hp: cv.hp.at(lv) * p.power * p.hp,
+            max_hp: cv.pet_hp.at(lv) * p.power * p.hp,
             armor: self.armor_for(cv.mitigation, lv),
             resist: BTreeMap::new(),
             usual_resist: 0.0,

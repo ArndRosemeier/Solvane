@@ -339,7 +339,7 @@ fn realize(
     }
     // The ramp from the mouth keeps clear of every room but the first.
     for (c, shape) in shapes.iter().enumerate() {
-        let (_, d) = layout::seg([0., -10.], [0., MOUTH_LIMIT_M], at[c]);
+        let (d, _) = flat::to_line(at[c], [0., -10.], [0., MOUTH_LIMIT_M]);
         if c != order[0] && d < shape.reach_m() + 10. {
             return Err(format!("room {c} by the ramp ({d:.1} m)"));
         }

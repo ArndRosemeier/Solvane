@@ -43,7 +43,7 @@
             ["cliff_bandit_cutthroat", 0.4],
             ["cliff_bandit_cutthroat", 0.7],
             ["cliff_bandit_cutthroat", 0],
-            ["cliff_bandit_cutthroat", 0.4]
+            ["cliff_bandit_shield_bearer", 0.4]
           ],
           "second": [["cliff_bandit_bowman", 0], ["cliff_bandit_bowman", 0.4]],
           "guards": [["cliff_bandit_cutthroat", 0.7], ["cliff_bandit_bowman", 0.7]],
@@ -57,7 +57,7 @@
           "levels": [2, 4],
           "camps": ["hurdle_muster", "cartwreck_camp"],
           "field": "pasture",
-          "instead": {"cliff_bandit_cutthroat": "cliff_bandit_footpad"},
+          "instead": {"cliff_bandit_cutthroat": "cliff_bandit_footpad", "cliff_bandit_shield_bearer": "cliff_bandit_footpad"},
           "works": [
             {"kind": "clash", "at": [-995, 154], "yaw": 90},
             {"kind": "picket", "side": 0, "at": [-1100, 94], "yaw": 115},
@@ -133,7 +133,7 @@
             ["blood_fang_raider", 0.33],
             ["blood_fang_raider", 0],
             ["blood_fang_raider", 0.67],
-            ["blood_fang_raider", 0.33]
+            ["blood_fang_jawbreaker", 0.33]
           ],
           "second": [["blood_fang_bowman", 0], ["blood_fang_bonecaller", 0.33]],
           "guards": [["blood_fang_raider", 0.67], ["blood_fang_bowman", 0.67]],
@@ -146,7 +146,7 @@
             ["iron_tusk_outrider", 0.33],
             ["iron_tusk_outrider", 0.67],
             ["iron_tusk_outrider", 0],
-            ["iron_tusk_outrider", 0.33]
+            ["iron_tusk_war_drummer", 0.33]
           ],
           "second": [["iron_tusk_bowman", 0], ["iron_tusk_war_shaman", 0.33]],
           "guards": [["iron_tusk_outrider", 0.67], ["iron_tusk_bowman", 0.67]],
@@ -258,7 +258,7 @@
         {
           "faction": "dawnwarden_inquisitors",
           "takes": {"faction": "dawnwarden_inquisitors", "tier": "apprehensively"},
-          "first": [["dawnwarden_inquisitor", 0.33], ["dawnwarden_inquisitor", 0.67], ["dawnwarden_inquisitor", 0], ["dawnwarden_inquisitor", 0.33]],
+          "first": [["dawnwarden_inquisitor", 0.33], ["dawnwarden_inquisitor", 0.67], ["dawnwarden_inquisitor", 0], ["dawnwarden_spell_breaker", 0.33]],
           "second": [["dawnwarden_witch_hunter", 0], ["dawnwarden_sun_priest", 0.33]],
           "guards": [["dawnwarden_inquisitor", 0.67], ["dawnwarden_witch_hunter", 0.67]],
           "champion": ["dawnwarden_captain", 1]
@@ -344,7 +344,7 @@
         {
           "faction": "vanguard_of_solkara",
           "takes": {"faction": "vanguard_of_solkara", "tier": "dubiously"},
-          "first": [["vanguard_shieldbearer", 0.33], ["vanguard_shieldbearer", 0.67], ["vanguard_shieldbearer", 0], ["vanguard_shieldbearer", 0.33]],
+          "first": [["vanguard_shieldbearer", 0.33], ["vanguard_shieldbearer", 0.67], ["vanguard_shieldbearer", 0], ["vanguard_ash_washer", 0.33]],
           "second": [["vanguard_lancer", 0], ["vanguard_sun_caller", 0.33]],
           "guards": [["vanguard_shieldbearer", 0.67], ["vanguard_lancer", 0.67]],
           "champion": ["vanguard_captain", 1]
@@ -421,7 +421,7 @@
         {
           "faction": "stoneborn_thanes",
           "takes": {"faction": "scalebound_broods", "under": "indifferently"},
-          "first": [["kraghold_exile", 0.33], ["frost_giant", 0], ["kraghold_exile", 0.67], ["kraghold_exile", 0]],
+          "first": [["kraghold_exile", 0.33], ["frost_giant", 0], ["kraghold_exile", 0.67], ["thane_war_drummer", 0]],
           "second": [["frost_giant", 0.33], ["thane_horn_singer", 0.33]],
           "guards": [["kraghold_exile", 0.67], ["frost_giant", 0.67]],
           "champion": ["war_thane", 1]

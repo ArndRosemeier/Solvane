@@ -107,7 +107,7 @@ impl Pit {
         let mut best: Option<(f32, f32)> = None;
         for road in &self.roads {
             for w in road.points.windows(2) {
-                let (t, d) = super::seg_t([w[0][0], w[0][2]], [w[1][0], w[1][2]], [x, z]);
+                let (d, t) = flat::to_line([x, z], w[0], w[1]);
                 let over = d - road.width_m * 0.5;
                 if over < SHOULDER_M && best.is_none_or(|b| over < b.0) {
                     best = Some((over, w[0][1] + (w[1][1] - w[0][1]) * t));

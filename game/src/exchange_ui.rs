@@ -11,14 +11,15 @@
 //!
 //! Draws from [`ExchangeView`]; answers with intents, never edits anything.
 
-use super::{coins_left, first_name, rgb32, TradeUi, CELL_KEY};
+use super::{coins_left, first_name, TradeUi, CELL_KEY};
 use crate::host::{Event, ExchangeOp};
 use crate::intent::{Intent, PlayerId};
-use crate::item_view::{rarity_rgb, Card, ExchangeView, OfferView};
+use crate::item_view::{rarity_ink, Card, ExchangeView, OfferView};
 use crate::view::Tone;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
+use solvane_rules::inventory::{coins, from_coins};
 
 /// Things on one side of the table (host_exchange.rs `OFFER_MAX`).
 const SLOTS: usize = crate::host::exchange::OFFER_MAX;
@@ -29,23 +30,18 @@ fn x(op: ExchangeOp) -> Intent {
 
 /// Copper from the three coin fields; `None` while one does not read as a number.
 fn coin_of(text: &[String; 3]) -> Option<u64> {
-    let mut total = 0u64;
-    for (t, k) in text.iter().zip([10_000u64, 100, 1]) {
+    let mut coins = [0u64; 3];
+    for (n, t) in coins.iter_mut().zip(text) {
         let t = t.trim();
         if !t.is_empty() {
-            total = total.checked_add(t.parse::<u64>().ok()?.checked_mul(k)?)?;
+            *n = t.parse().ok()?;
         }
     }
-    Some(total)
+    from_coins(coins)
 }
 
 fn coin_text(copper: u64) -> [String; 3] {
-    let show = |n: u64| if n == 0 { String::new() } else { n.to_string() };
-    [
-        show(copper / 10_000),
-        show(copper / 100 % 100),
-        show(copper % 100),
-    ]
+    coins(copper).map(|n| if n == 0 { String::new() } else { n.to_string() })
 }
 
 /// A line for the game log about an exchange, for `me` (`name` gives a
@@ -264,7 +260,7 @@ impl TradeUi {
                 at,
                 &Tooltip {
                     title: &c.name,
-                    title_color: c.rarity.map(|r| rgb32(rarity_rgb(r))),
+                    title_color: c.rarity.map(|r| rarity_ink(r)),
                     lines: &lines,
                     width: 290.0,
                 },
@@ -398,12 +394,12 @@ impl TradeUi {
                     image: icons.get(i).and_then(|x| x.as_deref()),
                     label: "",
                     count: c.count,
-                    rarity: c.rarity.map(|r| rgb32(rarity_rgb(r))),
+                    rarity: c.rarity.map(|r| rarity_ink(r)),
                     accepts: false,
                 },
             );
             let colour = c.rarity.map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| {
-                rgb32(rarity_rgb(r))
+                rarity_ink(r)
             });
             ui.label_colored(
                 pos2(cell.max.x + 12.0, rect.min.y + 6.0),
@@ -600,7 +596,7 @@ impl TradeUi {
                         c.card
                             .as_ref()
                             .and_then(|c| c.rarity)
-                            .map(|r| rgb32(rarity_rgb(r)))
+                            .map(|r| rarity_ink(r))
                     },
                     accepts: false,
                 },

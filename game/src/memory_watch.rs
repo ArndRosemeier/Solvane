@@ -20,7 +20,9 @@
 //! The allocator also counts what the Rust heap holds ([`heap`]), so a log
 //! tells the game's own memory from the GPU driver's, and with
 //! `SOLVANE_BIG_ALLOC_MIB=<n>` prints the call stack of every request of
-//! n MiB or more.
+//! n MiB or more. Who holds it all, and who holds more and more: [`sites`].
+
+pub mod sites;
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::fmt::Write as _;
@@ -218,6 +220,7 @@ unsafe impl GlobalAlloc for Guarded {
             refused(layout.size());
         } else {
             granted(layout.size());
+            sites::taken(p, layout.size());
         }
         p
     }
@@ -229,17 +232,20 @@ unsafe impl GlobalAlloc for Guarded {
             refused(layout.size());
         } else {
             granted(layout.size());
+            sites::taken(p, layout.size());
         }
         p
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        sites::given_back(ptr);
         // SAFETY: as above.
         unsafe { System.dealloc(ptr, layout) }
         share().fetch_sub(layout.size() as u64, Ordering::Relaxed);
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        sites::given_back(ptr);
         // SAFETY: as above.
         let p = unsafe { System.realloc(ptr, layout, new_size) };
         if p.is_null() {
@@ -247,6 +253,7 @@ unsafe impl GlobalAlloc for Guarded {
         } else {
             share().fetch_sub(layout.size() as u64, Ordering::Relaxed);
             granted(new_size);
+            sites::taken(p, new_size);
         }
         p
     }
@@ -315,6 +322,9 @@ pub fn watch() {
                 let mut l = String::new();
                 let _ = s.write(&mut l);
                 crate::gnote!("solvane: memory: {l}");
+            }
+            if u64::from(ticks) % (sites::EVERY_S / 2) == 0 {
+                sites::write(&format!("after {} s", os::uptime_s()));
             }
             ticks = ticks.wrapping_add(1);
             std::thread::sleep(Duration::from_secs(2));
@@ -613,6 +623,7 @@ fn start_clock() {
     let _ = os::uptime_s();
     let mib: u64 = engine::env::number("SOLVANE_BIG_ALLOC_MIB").unwrap_or(0);
     BIG.store(mib << 20, Ordering::Relaxed);
+    sites::start();
 }
 
 #[cfg(test)]

@@ -788,7 +788,7 @@ impl LevelField {
     /// Include the entire outer hunting band even for unusually large towns.
     pub fn crosses_starter(&self, a: P2, b: P2, margin: f32, band_m: f32) -> bool {
         self.rings.iter().any(|r| {
-            crate::world::seg_dist(r.at, a, b).0 < r.to_m.max(r.from_m + band_m) + margin
+            flat::to_line(r.at, a, b).0 < r.to_m.max(r.from_m + band_m) + margin
         })
     }
 
@@ -2211,7 +2211,7 @@ fn road_walk(continent: &Continent, at: P2, want: f32, forward: bool, own: &dyn 
     // The vertex after the nearest point, walking one way or the other.
     let (mut seg, mut best) = (0usize, f32::MAX);
     for (i, w) in line.windows(2).enumerate() {
-        let d = seg_distance(at, w[0], w[1]);
+        let d = flat::to_line(at, w[0], w[1]).0;
         if d < best {
             (seg, best) = (i, d);
         }
@@ -2269,17 +2269,6 @@ fn road_walk(continent: &Continent, at: P2, want: f32, forward: bool, own: &dyn 
     let back: Vec<P2> = pts[1..pts.len() - 1].iter().rev().copied().collect();
     pts.extend(back);
     Some(pts)
-}
-
-fn seg_distance(p: P2, a: P2, b: P2) -> f32 {
-    let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
-    let l2 = dx * dx + dz * dz;
-    let t = if l2 > 0.0 {
-        (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    dist(p, [a[0] + dx * t, a[1] + dz * t])
 }
 
 /// Rival camps can be on the same side of the road. If they share a
@@ -2455,7 +2444,7 @@ fn clashes(camps: &[PlannedCamp], enemies: &dyn Fn(&str, &str) -> bool) -> Vec<C
             let mut best: Option<(f32, P2)> = None;
             for pa in wa {
                 for sb in wb.windows(2) {
-                    let d = seg_distance(*pa, sb[0], sb[1]);
+                    let d = flat::to_line(*pa, sb[0], sb[1]).0;
                     if best.is_none_or(|(bd, _)| d < bd) {
                         best = Some((d, *pa));
                     }

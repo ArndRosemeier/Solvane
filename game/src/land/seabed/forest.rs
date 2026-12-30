@@ -7,7 +7,7 @@
 mod giant;
 
 use super::coral::{self, BOULDER, SPONGES};
-use super::floor::{lattice, CRAWLERS, HEAD};
+use super::floor::{round_about, stand_on, strew, CRAWLERS, HEAD};
 use super::*;
 use crate::land::strand::{self, SHELLS, SHINGLE};
 
@@ -43,10 +43,7 @@ pub(super) fn holds(c: &Continent, x: f32, z: f32) -> bool {
 
 /// Does a forest come within `reach` of a spot?
 pub(super) fn within(c: &Continent, x: f32, z: f32, reach: f32) -> bool {
-    (0..8).any(|i| {
-        let to = Vec2::from_angle(i as f32 * std::f32::consts::FRAC_PI_4) * reach;
-        c.kelp(x + to.x, z + to.y).is_some()
-    })
+    round_about(x, z, reach, |x, z| c.kelp(x, z).is_some())
 }
 
 /// A pillar of kelp at `p`: stretched so that its crown floats just under
@@ -158,44 +155,35 @@ pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'st
     if c.map.kelp().is_empty() {
         return;
     }
-    let holds = |p: Vec2| p.x >= min.x && p.x < max.x && p.y >= min.y && p.y < max.y;
-    for (side, salt) in [(PILLAR, 1u64), (ROCKS, 2), (SMALL, 3)] {
-        let (a, b) = lattice(min, max, side);
-        for i in a.x - 1..=b.x {
-            for j in a.y - 1..=b.y {
-                let mut rng = Rng::new(hash3(c.map.seed ^ SALT ^ (salt << 40), i, j));
-                let p = Vec2::new(i as f32 + rng.range([0.08, 0.92]), j as f32 + rng.range([0.08, 0.92])) * side;
-                if !holds(p) || c.kelp(p.x, p.y).is_none() {
-                    continue;
-                }
-                let mut dye = Rng::new(rng.next_u64());
-                let mut lay = |kind, place: Place| {
-                    let own = if place.tint == Color::WHITE { coral::tint(kind, &mut dye) } else { place.tint };
-                    put(kind, dye.next_u64(), place.with_tint(own));
-                };
-                match side {
-                    ROCKS => rocks(c, p, &mut rng, &mut lay),
-                    PILLAR => {
-                        if let Some((kind, place)) = pillar(c, p, &mut rng) {
-                            lay(kind, place);
-                        }
+    for (side, salt) in [(PILLAR, 1), (ROCKS, 2), (SMALL, 3)] {
+        strew([min, max], (side, salt), [0.08, 0.92], c.map.seed ^ SALT, |p, rng| {
+            if c.kelp(p.x, p.y).is_none() {
+                return;
+            }
+            let mut dye = Rng::new(rng.next_u64());
+            let mut lay = |kind, place: Place| {
+                let own = if place.tint == Color::WHITE { coral::tint(kind, &mut dye) } else { place.tint };
+                put(kind, dye.next_u64(), place.with_tint(own));
+            };
+            match side {
+                ROCKS => rocks(c, p, rng, &mut lay),
+                PILLAR => {
+                    if let Some((kind, place)) = pillar(c, p, rng) {
+                        lay(kind, place);
                     }
-                    _ => {
-                        if let Some((kind, place)) = small(c, p, &mut rng) {
-                            lay(kind, place);
-                        }
+                }
+                _ => {
+                    if let Some((kind, place)) = small(c, p, rng) {
+                        lay(kind, place);
                     }
                 }
             }
-        }
+        });
     }
 }
 
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
-    grow(c, tile.min(), tile.max(), &mut |kind, key, at| {
-        let Some(model) = land.models.by_kind(kind, key) else { return };
-        land.stand(tile, model, at);
-    });
+    grow(c, tile.min(), tile.max(), &mut stand_on(land, tile));
 }
 
 /// Where files of fish wind between the pillars, one round a corner of the

@@ -134,7 +134,7 @@ impl PalaceSurvey {
                 name: format!(
                     "Thirteenth Hour · {} · {}",
                     self.rooms.get(key).map_or("Landing", String::as_str),
-                    id.trim_start_matches("th_").replace('_', " ")
+                    solvane_base::words::spaced(id.trim_start_matches("th_"))
                 ),
                 kind: if key == "kitchen" {
                     VenueKind::Bakery

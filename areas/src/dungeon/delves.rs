@@ -5,7 +5,7 @@
 //! Offline site anchors live in `data/world/<continent>/delves.json` so a biome or
 //! survey tweak can never move an occupied delve.
 
-use super::cyclic::{Beat, CyclicGraph, GraphBuilder, LinkKind, RoomSize};
+use super::cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, RoomNode, RoomSize};
 use super::doors::DoorSpec;
 use super::validate::{validate_geometry, validate_graph, SeedFailure};
 use super::{
@@ -726,11 +726,6 @@ impl DelvePlan {
     pub fn fixture(&self, id: &str) -> Option<&DelveFixture> {
         self.fixtures.iter().find(|f| f.id == id)
     }
-
-    /// Goal chamber piece ID (for Wonder and climax encounter placement).
-    pub fn goal_piece_id(&self) -> &str {
-        &self.rooms[self.graph.goal].piece_id
-    }
 }
 
 impl DelveBook {
@@ -1049,6 +1044,20 @@ fn carved_warren(
     })
 }
 
+impl CyclicGraph {
+    /// Room `id` of the graph, given its place in the world.
+    fn placed(&self, id: usize, center: [f32; 3], half: [f32; 3], yaw_deg: f32) -> DelveRoom {
+        let RoomNode { piece_id, beat, size, .. } = &self.rooms[id];
+        DelveRoom { id, piece_id: piece_id.clone(), beat: *beat, size: *size, center, half, yaw_deg }
+    }
+
+    /// Link `id` of the graph, given its way through the rock.
+    fn way(&self, id: usize, points: Vec<[f32; 3]>, width_m: f32, height_m: f32) -> DelvePassage {
+        let LinkEdge { a, b, kind, .. } = &self.links[id];
+        DelvePassage { link_id: id, a: *a, b: *b, kind: *kind, points, width_m, height_m }
+    }
+}
+
 mod ship;
 mod vary;
 
@@ -1101,51 +1110,11 @@ fn build_cistern(
         cistern_route(&mut rng, side, &world, GALLERY_DROP_M);
 
     let rooms = vec![
-        DelveRoom {
-            id: r0,
-            piece_id: "room_0".into(),
-            beat: Beat::Entrance,
-            size: RoomSize::Medium,
-            center: c0,
-            half: r0_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r1,
-            piece_id: "room_1".into(),
-            beat: Beat::Build,
-            size: RoomSize::Medium,
-            center: c1,
-            half: r1_half,
-            yaw_deg: spec.yaw_deg + j(&mut rng, 20.0),
-        },
-        DelveRoom {
-            id: r2,
-            piece_id: "room_2".into(),
-            beat: Beat::Build,
-            size: RoomSize::Medium,
-            center: c2,
-            half: r2_half,
-            yaw_deg: spec.yaw_deg + j(&mut rng, 20.0),
-        },
-        DelveRoom {
-            id: r3,
-            piece_id: "room_3".into(),
-            beat: Beat::Side,
-            size: RoomSize::Small,
-            center: c3,
-            half: r3_half,
-            yaw_deg: spec.yaw_deg + j(&mut rng, 15.0),
-        },
-        DelveRoom {
-            id: r4,
-            piece_id: "room_4".into(),
-            beat: Beat::Climax,
-            size: RoomSize::Large,
-            center: c4,
-            half: r4_half,
-            yaw_deg: spec.yaw_deg,
-        },
+        graph.placed(r0, c0, r0_half, spec.yaw_deg),
+        graph.placed(r1, c1, r1_half, spec.yaw_deg + j(&mut rng, 20.0)),
+        graph.placed(r2, c2, r2_half, spec.yaw_deg + j(&mut rng, 20.0)),
+        graph.placed(r3, c3, r3_half, spec.yaw_deg + j(&mut rng, 15.0)),
+        graph.placed(r4, c4, r4_half, spec.yaw_deg),
     ];
 
     // 3. Realize connecting passages. Doorway tunnels stay straight and 4.4 m
@@ -1190,60 +1159,12 @@ fn build_cistern(
     };
 
     let mut passages = vec![
-        DelvePassage {
-            link_id: l_grate,
-            a: r0,
-            b: r4,
-            kind: LinkKind::Grate,
-            points: grate_pts,
-            width_m: door_w,
-            height_m: door_h,
-        },
-        DelvePassage {
-            link_id: l_01,
-            a: r0,
-            b: r1,
-            kind: LinkKind::Open,
-            points: vec![c0, mid_jitter(&mut rng, c0, c1), c1],
-            width_m: 5.4,
-            height_m: 5.5,
-        },
-        DelvePassage {
-            link_id: l_12,
-            a: r1,
-            b: r2,
-            kind: LinkKind::Open,
-            points: vec![c1, mid_jitter(&mut rng, c1, c2), c2],
-            width_m: 5.4,
-            height_m: 5.5,
-        },
-        DelvePassage {
-            link_id: l_23,
-            a: r2,
-            b: r3,
-            kind: LinkKind::Open,
-            points: vec![c2, mid_jitter(&mut rng, c2, c3), c3],
-            width_m: 5.2,
-            height_m: 5.4,
-        },
-        DelvePassage {
-            link_id: l_lock,
-            a: r2,
-            b: r4,
-            kind: LinkKind::Locked { key_room: r3 },
-            points: lock_pts,
-            width_m: door_w,
-            height_m: door_h,
-        },
-        DelvePassage {
-            link_id: l_return,
-            a: r4,
-            b: r0,
-            kind: LinkKind::OneWay,
-            points: ret_pts,
-            width_m: door_w,
-            height_m: door_h,
-        },
+        graph.way(l_grate, grate_pts, door_w, door_h),
+        graph.way(l_01, vec![c0, mid_jitter(&mut rng, c0, c1), c1], 5.4, 5.5),
+        graph.way(l_12, vec![c1, mid_jitter(&mut rng, c1, c2), c2], 5.4, 5.5),
+        graph.way(l_23, vec![c2, mid_jitter(&mut rng, c2, c3), c3], 5.2, 5.4),
+        graph.way(l_lock, lock_pts, door_w, door_h),
+        graph.way(l_return, ret_pts, door_w, door_h),
     ];
 
     // 4. Build stable fixtures with fitted 2.5 m portcullis / doorway jamb infill.
@@ -1501,60 +1422,12 @@ fn build_basalt_sump(
     let r5_half = [10.2, rng.range([11.2, 11.7]), 11.2];
 
     let rooms = vec![
-        DelveRoom {
-            id: r0,
-            piece_id: "room_0".into(),
-            beat: Beat::Entrance,
-            size: RoomSize::Medium,
-            center: c0,
-            half: r0_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r1,
-            piece_id: "room_1".into(),
-            beat: Beat::Foreshadow,
-            size: RoomSize::Small,
-            center: c1,
-            half: r1_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r2,
-            piece_id: "room_2".into(),
-            beat: Beat::Build,
-            size: RoomSize::Large,
-            center: c2,
-            half: r2_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r3,
-            piece_id: "room_3".into(),
-            beat: Beat::Side,
-            size: RoomSize::Medium,
-            center: c3,
-            half: r3_half,
-            yaw_deg: spec.yaw_deg + j(&mut rng, 15.0),
-        },
-        DelveRoom {
-            id: r4,
-            piece_id: "room_4".into(),
-            beat: Beat::Climax,
-            size: RoomSize::Large,
-            center: c4,
-            half: r4_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r5,
-            piece_id: "room_5".into(),
-            beat: Beat::Build,
-            size: RoomSize::Large,
-            center: c5,
-            half: r5_half,
-            yaw_deg: spec.yaw_deg,
-        },
+        graph.placed(r0, c0, r0_half, spec.yaw_deg),
+        graph.placed(r1, c1, r1_half, spec.yaw_deg),
+        graph.placed(r2, c2, r2_half, spec.yaw_deg),
+        graph.placed(r3, c3, r3_half, spec.yaw_deg + j(&mut rng, 15.0)),
+        graph.placed(r4, c4, r4_half, spec.yaw_deg),
+        graph.placed(r5, c5, r5_half, spec.yaw_deg),
     ];
 
     // 3. Connecting passages, gallery window, drop balcony, and stair return.
@@ -1594,80 +1467,14 @@ fn build_basalt_sump(
     };
 
     let mut passages = vec![
-        DelvePassage {
-            link_id: l_01,
-            a: r0,
-            b: r1,
-            kind: LinkKind::Open,
-            points: vec![c0, c1],
-            width_m: 5.6,
-            height_m: 5.2,
-        },
-        DelvePassage {
-            link_id: l_gallery,
-            a: r1,
-            b: r2,
-            kind: LinkKind::Grate,
-            points: gallery_pts,
-            width_m: 4.6,
-            height_m: 5.0,
-        },
-        DelvePassage {
-            link_id: l_drop,
-            a: r1,
-            b: r2,
-            kind: LinkKind::Drop {
-                height_m: STOREY_DELTA_M,
-            },
-            points: drop_pts,
-            width_m: 4.8,
-            height_m: 5.0,
-        },
-        DelvePassage {
-            link_id: l_24,
-            a: r2,
-            b: r4,
-            kind: LinkKind::Open,
-            points: vec![c2, world(u4 * 0.5, LOWER_DROP_M, (95.0 + v4) * 0.5), c4],
-            width_m: 5.6,
-            height_m: 5.6,
-        },
-        DelvePassage {
-            link_id: l_23,
-            a: r2,
-            b: r3,
-            kind: LinkKind::Open,
-            points: vec![c2, mid_lower(&mut rng, c2, c3), c3],
-            width_m: 5.2,
-            height_m: 5.4,
-        },
-        DelvePassage {
-            link_id: l_34,
-            a: r3,
-            b: r4,
-            kind: LinkKind::Open,
-            points: vec![c3, mid_lower(&mut rng, c3, c4), c4],
-            width_m: 5.2,
-            height_m: 5.4,
-        },
-        DelvePassage {
-            link_id: l_45,
-            a: r4,
-            b: r5,
-            kind: LinkKind::Open,
-            points: vec![c4, mid_lower(&mut rng, c4, c5), c5],
-            width_m: 5.4,
-            height_m: 5.6,
-        },
-        DelvePassage {
-            link_id: l_return,
-            a: r5,
-            b: r0,
-            kind: LinkKind::OneWay,
-            points: ret_pts,
-            width_m: door_w,
-            height_m: door_h,
-        },
+        graph.way(l_01, vec![c0, c1], 5.6, 5.2),
+        graph.way(l_gallery, gallery_pts, 4.6, 5.0),
+        graph.way(l_drop, drop_pts, 4.8, 5.0),
+        graph.way(l_24, vec![c2, world(u4 * 0.5, LOWER_DROP_M, (95.0 + v4) * 0.5), c4], 5.6, 5.6),
+        graph.way(l_23, vec![c2, mid_lower(&mut rng, c2, c3), c3], 5.2, 5.4),
+        graph.way(l_34, vec![c3, mid_lower(&mut rng, c3, c4), c4], 5.2, 5.4),
+        graph.way(l_45, vec![c4, mid_lower(&mut rng, c4, c5), c5], 5.4, 5.6),
+        graph.way(l_return, ret_pts, door_w, door_h),
     ];
 
     // 4. Cantilevered DropLip (overhang = 2.5 m >= 1.4 m) over clear dry pad.
@@ -1960,69 +1767,13 @@ fn build_gallery_vault(
     let r6_half = [rng.range([9.5, 12.0]), rng.range([7.6, 8.1]), rng.range([9.0, 12.0])];
 
     let rooms = vec![
-        DelveRoom {
-            id: r0,
-            piece_id: "room_0".into(),
-            beat: Beat::Entrance,
-            size: RoomSize::Medium,
-            center: c0,
-            half: r0_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r1,
-            piece_id: "room_1".into(),
-            beat: Beat::Foreshadow,
-            size: RoomSize::Small,
-            center: c1,
-            half: r1_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r2,
-            piece_id: "room_2".into(),
-            beat: Beat::Build,
-            size: RoomSize::Large,
-            center: c2,
-            half: r2_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r3,
-            piece_id: "room_3".into(),
-            beat: Beat::Side,
-            size: RoomSize::Small,
-            center: c3,
-            half: r3_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r4,
-            piece_id: "room_4".into(),
-            beat: Beat::Build,
-            size: RoomSize::Medium,
-            center: c4,
-            half: r4_half,
-            yaw_deg: spec.yaw_deg + j(&mut rng, 15.0),
-        },
-        DelveRoom {
-            id: r5,
-            piece_id: "room_5".into(),
-            beat: Beat::Side,
-            size: RoomSize::Medium,
-            center: c5,
-            half: r5_half,
-            yaw_deg: spec.yaw_deg,
-        },
-        DelveRoom {
-            id: r6,
-            piece_id: "room_6".into(),
-            beat: Beat::Climax,
-            size: RoomSize::Large,
-            center: c6,
-            half: r6_half,
-            yaw_deg: spec.yaw_deg,
-        },
+        graph.placed(r0, c0, r0_half, spec.yaw_deg),
+        graph.placed(r1, c1, r1_half, spec.yaw_deg),
+        graph.placed(r2, c2, r2_half, spec.yaw_deg),
+        graph.placed(r3, c3, r3_half, spec.yaw_deg),
+        graph.placed(r4, c4, r4_half, spec.yaw_deg + j(&mut rng, 15.0)),
+        graph.placed(r5, c5, r5_half, spec.yaw_deg),
+        graph.placed(r6, c6, r6_half, spec.yaw_deg),
     ];
 
     // 3. Passages.
@@ -2075,87 +1826,15 @@ fn build_gallery_vault(
     let ret_pts = vec![c6, ret_p0, ret_p1, ret_mid, ret_p2, ret_turn, c0];
 
     let mut passages = vec![
-        DelvePassage {
-            link_id: l_seen_key,
-            a: r0,
-            b: r3,
-            kind: LinkKind::Grate,
-            points: grate_pts,
-            width_m: door_w,
-            height_m: door_h,
-        },
-        DelvePassage {
-            link_id: l_01,
-            a: r0,
-            b: r1,
-            kind: LinkKind::Open,
-            points: vec![c0, c1],
-            width_m: 5.6,
-            height_m: 5.2,
-        },
-        DelvePassage {
-            link_id: l_gallery,
-            a: r1,
-            b: r2,
-            kind: LinkKind::Grate,
-            points: gallery_pts,
-            width_m: 4.6,
-            height_m: 5.0,
-        },
-        DelvePassage {
-            link_id: l_stair,
-            a: r1,
-            b: r2,
-            kind: LinkKind::Open,
-            points: stair_head_pts,
-            width_m: 4.8,
-            height_m: 5.0,
-        },
-        DelvePassage {
-            link_id: l_24,
-            a: r2,
-            b: r4,
-            kind: LinkKind::Open,
-            points: vec![c2, c4],
-            width_m: 5.4,
-            height_m: 5.6,
-        },
-        DelvePassage {
-            link_id: l_43,
-            a: r4,
-            b: r3,
-            kind: LinkKind::Open,
-            points: vec![c4, c3],
-            width_m: 5.2,
-            height_m: 5.4,
-        },
-        DelvePassage {
-            link_id: l_45,
-            a: r4,
-            b: r5,
-            kind: LinkKind::Open,
-            points: sump_ramp_pts,
-            width_m: 5.2,
-            height_m: 5.4,
-        },
-        DelvePassage {
-            link_id: l_lock,
-            a: r2,
-            b: r6,
-            kind: LinkKind::Locked { key_room: r3 },
-            points: lock_pts,
-            width_m: door_w,
-            height_m: door_h,
-        },
-        DelvePassage {
-            link_id: l_return,
-            a: r6,
-            b: r0,
-            kind: LinkKind::OneWay,
-            points: ret_pts,
-            width_m: door_w,
-            height_m: door_h,
-        },
+        graph.way(l_seen_key, grate_pts, door_w, door_h),
+        graph.way(l_01, vec![c0, c1], 5.6, 5.2),
+        graph.way(l_gallery, gallery_pts, 4.6, 5.0),
+        graph.way(l_stair, stair_head_pts, 4.8, 5.0),
+        graph.way(l_24, vec![c2, c4], 5.4, 5.6),
+        graph.way(l_43, vec![c4, c3], 5.2, 5.4),
+        graph.way(l_45, sump_ramp_pts, 5.2, 5.4),
+        graph.way(l_lock, lock_pts, door_w, door_h),
+        graph.way(l_return, ret_pts, door_w, door_h),
     ];
 
     // 4. Stable fixtures.

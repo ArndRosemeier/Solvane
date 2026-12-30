@@ -99,9 +99,9 @@ fn a_new_sheet_takes_hold_during_a_covered_journey() {
 #[test]
 fn a_charmer_can_gain_a_level_while_the_charm_holds() {
     let mut f = world();
-    let ench = f.add_unit(player("enchanter", 30), Side::Players, 0.);
+    let ench = f.add_unit(player("enchanter", 29), Side::Players, 0.);
     // The wolf crosses the permanent Charm threshold on level-up. Only a fresh cast would be permanent.
-    let pet = f.add_unit(wolf(27), Side::Mobs, 5.);
+    let pet = f.add_unit(wolf(24), Side::Mobs, 5.);
     super::world_only_tests::cast_until(&mut f, ench, "dire_charm", Some(pet), |f| {
         f.unit(pet).charmed()
     });
@@ -109,7 +109,7 @@ fn a_charmer_can_gain_a_level_while_the_charm_holds() {
     assert_eq!(time, Some(rules().combat.cc.control_at(-3).charm_seconds));
     assert!(time.unwrap().is_finite());
     let hp = f.max_hp(pet);
-    f.set_sheet(ench, player("enchanter", 31));
+    f.set_sheet(ench, player("enchanter", 30));
     assert_eq!(f.pet_of(ench), Some(pet));
     assert_eq!(f.max_hp(pet), hp, "a charmed mob keeps its own sheet");
     assert_eq!(f.charm_remaining(pet), time, "a level-up never rewrites the bond");

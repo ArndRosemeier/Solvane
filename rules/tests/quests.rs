@@ -133,6 +133,25 @@ fn the_palace_asks_the_levels_its_quests_need_and_sends_nobody_on_a_plain_errand
     assert_eq!(seen, 9);
 }
 
+/// Cinderwick's market sends a newcomer up to the glass palace, and whoever
+/// brings the spoon back finds the next job there at once.
+#[test]
+fn a_spoon_from_the_sky_leads_up_to_pellas_kitchen() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    let (seller, cook) = ("tally_needle", "pella_butterwick");
+    let early = b.say(r, &mut log, seller, "spoon", &me(3)).unwrap();
+    assert_eq!(early.offer, None);
+    let offer = b.say(r, &mut log, seller, "spoon", &me(4)).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some("a_warm_spoon"));
+    b.accept(&mut log, "a_warm_spoon", 4).unwrap();
+    assert_eq!(b.current_contact(&log, "a_warm_spoon"), Some(cook));
+    b.hail(r, &mut log, cook, &me(4)).unwrap();
+    assert!(log.done.contains("a_warm_spoon"));
+    let next = b.say(r, &mut log, cook, "breakfast", &me(4)).unwrap();
+    assert_eq!(next.offer.as_deref(), Some("th_breakfast"));
+}
+
 #[test]
 fn pellas_breakfast_and_both_endings_survive_a_return_to_the_house() {
     let (r, b) = (rules(), book());
@@ -1288,6 +1307,25 @@ fn both_testimonies_lead_to_different_walks_and_only_the_chosen_one() {
         assert!(log.done.contains(open));
         assert!(b.can_take(&log, locked, 6).is_err());
     }
+}
+
+#[test]
+fn the_offer_nearest_to_the_characters_level_is_the_one_that_counts() {
+    use solvane_rules::quests::{off_level, QuestMark};
+    let b = book();
+    let log = QuestLog::default();
+    let tilda = b.person("tilda_tin").unwrap();
+    for level in 2..=20 {
+        let open: Vec<u32> = (tilda.topics.values().filter_map(|t| t.offer.as_deref()))
+            .filter(|id| b.can_take(&log, id, level).is_ok())
+            .map(|id| b.quest(id).unwrap().level)
+            .collect();
+        let nearest = open.into_iter().min_by_key(|l| off_level(*l, level)).unwrap();
+        assert_eq!(b.quest_mark(&log, level.into(), "tilda_tin", false), Some(QuestMark::Offer(nearest)));
+    }
+    // Old work never hides what fits, and of two equally far the harder one counts.
+    assert_eq!(b.quest_mark(&log, 12.into(), "tilda_tin", false), Some(QuestMark::Offer(12)));
+    assert!(off_level(11, 10) < off_level(9, 10));
 }
 
 #[test]

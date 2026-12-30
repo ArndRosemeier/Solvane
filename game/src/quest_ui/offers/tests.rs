@@ -289,7 +289,27 @@ fn click_a_quest_in_rissas_book_without_using_a_word() {
     let piece = panel.earned.1[0].clone();
     let wears = |host: &Host| host.inventory(me).unwrap().worn_iter().any(|w| w.item.name == piece);
     assert!(!wears(&host));
-    click(&mut panel, &mut host, Some(pos2(1100., 412.)));
-    click(&mut panel, &mut host, None);
-    assert!(wears(&host));
+    // "Wear it now" stands under her closing words, however many lines they take:
+    // up the empty page from below, the first thing a click meets.
+    let mut y = 560.;
+    while !wears(&host) && y > 380. {
+        click(&mut panel, &mut host, Some(pos2(1100., y)));
+        click(&mut panel, &mut host, None);
+        y -= 30.;
+    }
+    assert!(wears(&host), "no click under her words puts {piece} on");
+}
+
+#[test]
+fn the_work_nearest_to_the_readers_level_comes_first() {
+    let b = book();
+    let p = b.person("tilda_tin").unwrap();
+    for (level, first) in [(3, 3), (6, 6), (12, 12), (40, 12)] {
+        let list = rows(&b, &QuestLog::default(), level.into(), p);
+        let offers: Vec<u32> = (list.iter().filter(|r| matches!(r.state, State::Offer(_))))
+            .map(|r| r.quest.level)
+            .collect();
+        assert_eq!(offers[0], first);
+        assert!(offers.is_sorted_by_key(|l| off_level(*l, level)));
+    }
 }

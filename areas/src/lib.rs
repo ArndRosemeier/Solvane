@@ -36,6 +36,7 @@ pub mod world;
 use data::*;
 use noise::{fbm2, hash3, smoothstep, unit, Rng};
 use solvane_base::flat::{self, Frame};
+use solvane_base::words::title;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
@@ -129,7 +130,7 @@ pub struct Area {
     sights: Vec<[f32; 2]>,
 }
 
-use world::{dist2, seg_dist};
+use world::dist2;
 
 /// How much more of the downs goes wild, and how much fuller its patches
 /// grow, out of every home's reach than beside one.
@@ -287,7 +288,7 @@ impl Area {
         for spot in &self.map.hand_spots {
             let Some(aq) = &spot.aqueduct else { continue };
             let Some(v) = &aq.valley else { continue };
-            let (d, t) = seg_dist([x, z], aq.from, aq.to);
+            let (d, t) = flat::to_line([x, z], aq.from, aq.to);
             if d < v.half_width_m {
                 // Deepest under the middle of the aqueduct, rounded across.
                 let along = (std::f32::consts::PI * t).sin().max(0.0).powf(0.7);
@@ -304,7 +305,7 @@ impl Area {
         let mut best: Option<(f32, f32, [f32; 2])> = None;
         for r in &self.map.roads {
             for w in r.points.windows(2) {
-                let (d, t) = seg_dist([x, z], w[0], w[1]);
+                let (d, t) = flat::to_line([x, z], w[0], w[1]);
                 if best.is_none_or(|b| d < b.0) {
                     let q = [
                         w[0][0] + (w[1][0] - w[0][0]) * t,
@@ -488,7 +489,7 @@ impl Area {
         let mut best: f32 = 0.0;
         for spot in &self.map.hand_spots {
             let Some(aq) = &spot.aqueduct else { continue };
-            let (d, t) = seg_dist([x, z], aq.from, aq.to);
+            let (d, t) = flat::to_line([x, z], aq.from, aq.to);
             if d > 6.0 || aq.spans < 1 {
                 continue;
             }
@@ -803,7 +804,7 @@ impl Area {
             }
         }
         for (a, b, clear) in &self.hand_lines {
-            if seg_dist([x, z], *a, *b).0 < clear + margin {
+            if flat::to_line([x, z], *a, *b).0 < clear + margin {
                 return true;
             }
         }
@@ -1432,14 +1433,14 @@ impl Area {
         self.biome
             .name
             .clone()
-            .unwrap_or_else(|| title_case(&self.biome.id))
+            .unwrap_or_else(|| title(&self.biome.id))
     }
 
     /// Every named place of the map (landmarks, hand spots, POIs): where it
     /// stands and how near counts as being there.
     pub fn sites(&self) -> Vec<Site> {
         let mut out = vec![];
-        let name = |n: &Option<String>, id: &str| n.clone().unwrap_or_else(|| title_case(id));
+        let name = |n: &Option<String>, id: &str| n.clone().unwrap_or_else(|| title(id));
         for l in &self.map.landmarks {
             out.push(Site {
                 name: name(&l.name, &l.id),
@@ -1544,18 +1545,4 @@ pub enum SiteKind {
     Poi,
     /// A settlement of the continent's map (a town, a village, a camp).
     Town,
-}
-
-/// `beacon_hill` to `Beacon Hill`.
-pub fn title_case(id: &str) -> String {
-    id.split('_')
-        .filter(|w| !w.is_empty())
-        .map(|w| {
-            let mut c = w.chars();
-            c.next()
-                .map(|f| f.to_uppercase().chain(c).collect::<String>())
-                .unwrap_or_default()
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
 }

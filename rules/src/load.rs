@@ -1611,7 +1611,7 @@ pub(crate) fn check_effects(
 /// of misses a kind keeps, a fraction.
 fn check_cc_fractions(cc: &crate::data::CcRules) -> Result<(), LoadError> {
     if !cc.valid_control_bands() || cc.duration_kinds.contains(&Cc::Charm) {
-        return err("combat.json: control_bands must span zero without gaps, with non-increasing timers and non-decreasing break chances below 100%");
+        return err("combat.json: control_bands must span zero without gaps, with non-increasing timers and non-decreasing break chances below 100%, and permanent_charm_pct must lie between 1 and 99");
     }
     if !cc.charm_threat_hits.is_finite() || cc.charm_threat_hits <= 0.0 {
         return err("combat.json: charm_threat_hits must be positive");
