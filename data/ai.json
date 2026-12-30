@@ -324,6 +324,7 @@
     "warn_s": 6.0,
     "feud_radius": 25.0,
     "aid_radius": 20.0,
-    "note": "A faction mob meets a player by the player's standing tier (factions.json `guards`): attack on sight within the aggro radius; warn within aggro radius × warn_mult, then attack one who stays warn_s seconds; watch, ignore and aid never start a fight (aid joins the player's fight against the faction's foes within aid_radius). Mobs of factions that are enemies (either lists the other) fight when within feud_radius and in sight. Mobs without a faction attack as before."
+    "sides": {"hear_m": 45.0, "least_share": 0.3},
+    "note": "A faction mob meets a player by the player's standing tier (factions.json `guards`): attack on sight within the aggro radius; warn within aggro radius × warn_mult, then attack one who stays warn_s seconds; watch, ignore and aid never start a fight (aid joins the player's fight against the faction's foes within aid_radius). Mobs of factions that are enemies (either lists the other) fight when within feud_radius and in sight. Mobs without a faction attack as before. `sides`: the two sides of one place (encounters/<place>.json `sides`) attack every player and begin a fight with each other only when a player is within hear_m; a kill counts for players when they did least_share of the harm."
   }
 }

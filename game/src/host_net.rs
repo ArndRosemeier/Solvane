@@ -133,6 +133,9 @@ pub struct MobNet {
     pub perched: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub watch: bool,
+    /// The side it fights for in a place with two (host_sides.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub side: Option<usize>,
 }
 
 /// How a unit came into the world, so a guest makes the same one (in unit
@@ -347,6 +350,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         underground: m.underground,
         perched: m.perched,
         watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
+        side: host.side_of(m.unit),
     }
 }
 
@@ -374,6 +378,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         underground: false,
         perched: false,
         watch: false,
+        side: None,
     }
 }
 
@@ -1026,12 +1031,9 @@ impl Host {
                             mob.camp,
                             mob.variant,
                         )?;
-                        if mob.watch {
-                            if let Some(f) = self.mobs.get(&id).and_then(|m| m.faction.clone()) {
-                                let team = self.watch_team(&f);
-                                self.fight.set_team(id, team);
-                            }
-                        }
+                        let faction = self.mobs.get(&id).and_then(|m| m.faction.clone());
+                        let team = self.team_for(faction.as_deref(), mob.watch, mob.side);
+                        self.fight.set_team(id, team);
                         if let Some(m) = self.mobs.get_mut(&id) {
                             m.underground = mob.underground;
                             m.perched = mob.perched;
@@ -1102,14 +1104,7 @@ impl Host {
         let u = m.unit;
         let (sheet, name, rank, faction, boss, seabed) = self.build_mob_sheet(&m.creature, m.level)?;
         let level = sheet.level;
-        let team = if m.watch {
-            faction
-                .as_deref()
-                .map(|f| self.watch_team(f))
-                .unwrap_or(0)
-        } else {
-            self.team_of(faction.as_deref())
-        };
+        let team = self.team_for(faction.as_deref(), m.watch, m.side);
         self.parked_slots.remove(&u);
         self.fight.recycle_unit(u, sheet, Side::Mobs, m.home);
         self.fight.set_team(u, team);

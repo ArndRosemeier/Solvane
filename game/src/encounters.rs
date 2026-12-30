@@ -34,7 +34,50 @@ pub struct EncountersFile {
 #[derive(Deserialize, Clone, Debug, Default)]
 #[serde(deny_unknown_fields)]
 pub struct MapEncounters {
+    /// Two groups who live here and fight each other. Both attack players.
+    #[serde(default)]
+    pub sides: Option<[PlaceSide; 2]>,
     pub camps: Vec<Camp>,
+}
+
+/// One of the two sides of a place (host_sides.rs).
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct PlaceSide {
+    /// Who they are, in a word or two ("giant rats").
+    pub name: String,
+    /// The ids of its camps in this file.
+    pub camps: Vec<String>,
+    /// Those of them that never fight the other side: whoever a quest needs
+    /// alive. Bosses and whoever carries a key keep out of it by themselves.
+    #[serde(default)]
+    pub apart: Vec<String>,
+}
+
+impl MapEncounters {
+    /// Tells every camp its side.
+    pub(crate) fn take_sides(mut self) -> Result<Self, String> {
+        let Some(sides) = &self.sides else {
+            return Ok(self);
+        };
+        for (side, of) in sides.iter().enumerate() {
+            if of.name.is_empty() || of.camps.is_empty() {
+                return Err("each of the two `sides` has a name and camps".into());
+            }
+            if let Some(id) = of.apart.iter().find(|id| !of.camps.contains(id)) {
+                return Err(format!("{id} keeps apart from the fights of {}, but is none of theirs", of.name));
+            }
+            for id in &of.camps {
+                let camp = (self.camps.iter_mut().find(|c| c.id == *id))
+                    .ok_or_else(|| format!("side {}: no camp {id} here", of.name))?;
+                let post = crate::host::sides::SidePost { side, apart: of.apart.contains(id) };
+                if camp.side.replace(post).is_some() {
+                    return Err(format!("camp {id} is named twice in `sides`"));
+                }
+            }
+        }
+        Ok(self)
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
@@ -101,6 +144,10 @@ pub struct Camp {
     /// The war front this camp fights on (host_front.rs).
     #[serde(skip)]
     pub front: Option<crate::host::front::FrontPost>,
+    /// The side of its place it belongs to (host_sides.rs), out of the
+    /// file's `sides`.
+    #[serde(skip)]
+    pub side: Option<crate::host::sides::SidePost>,
 }
 
 impl Camp {
@@ -183,6 +230,7 @@ impl Camp {
             perches: Vec::new(),
             roam: Vec::new(),
             front: None,
+            side: None,
         }
     }
 
@@ -390,13 +438,19 @@ impl EncountersFile {
     /// the folder of the same name beside it.
     pub fn load(path: &Path) -> Result<Self, EncounterError> {
         let mut file: Self = read(path)?;
-        file.maps = solvane_base::files::read_folder(&path.with_extension("")).map_err(EncounterError)?;
+        let maps: BTreeMap<String, MapEncounters> =
+            solvane_base::files::read_folder(&path.with_extension("")).map_err(EncounterError)?;
+        for (place, map) in maps {
+            let map = map.take_sides().map_err(|e| EncounterError(format!("encounters/{place}.json: {e}")))?;
+            file.maps.insert(place, map);
+        }
         Ok(file)
     }
 
     /// The camps of one place alone, out of `data`: no other file is read.
     pub fn place(data: &Path, map: &str) -> Result<Vec<Camp>, EncounterError> {
-        read::<MapEncounters>(&data.join(format!("encounters/{map}.json"))).map(|m| m.camps)
+        let file: MapEncounters = read(&data.join(format!("encounters/{map}.json")))?;
+        file.take_sides().map(|m| m.camps).map_err(|e| EncounterError(format!("encounters/{map}.json: {e}")))
     }
 
     /// Static sources for streaming. Full validation runs when the worker

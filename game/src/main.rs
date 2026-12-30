@@ -1283,6 +1283,7 @@ fn watch_camp(
         patrol: None,
         sleeps: true,
         front: None,
+        side: None,
         active: Vec::new(),
         named: Vec::new(),
         starter: false,

@@ -69,6 +69,8 @@ mod books;
 mod host_bars;
 #[path = "host_front.rs"]
 pub mod front;
+#[path = "host_sides.rs"]
+pub mod sides;
 #[path = "host_items.rs"]
 mod items;
 #[path = "host_ground.rs"]
@@ -1636,13 +1638,12 @@ impl Host {
                     None => floor(x, z, near).map_err(|e| camp.floor_error(i, e))?,
                 };
                 let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
-                if camp.watch.is_some() {
-                    let faction = self.mobs[&unit].faction.clone().ok_or_else(|| {
-                        format!("camp {}: the watch's {} has no faction", camp.id, m.creature)
-                    })?;
-                    let team = self.watch_team(&faction);
-                    self.fight.set_team(unit, team);
+                let faction = self.mobs[&unit].faction.clone();
+                if camp.watch.is_some() && faction.is_none() {
+                    return Err(format!("camp {}: the watch's {} has no faction", camp.id, m.creature));
                 }
+                let team = self.team_for(faction.as_deref(), camp.watch.is_some(), camp.side.map(|s| s.side));
+                self.fight.set_team(unit, team);
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
                 mob.perched = m.perch_y.is_some();
@@ -2973,6 +2974,7 @@ impl Host {
                     || o.training()
                     // Two bands at blows in one camp don't call each other.
                     || self.fight.foes(mob, other)
+                    || self.not_its_fight(o, who)
                 {
                     continue;
                 }
