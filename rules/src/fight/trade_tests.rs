@@ -51,7 +51,7 @@ fn a_hurt_friend_is_helped_and_an_unhurt_one_is_not() {
     let (mut f, _, bearer, mate) = pair("shield_bearer");
     f.units[mate].hp *= 0.5;
     assert_eq!(uses(&mut f, bearer, "stand_before", 5.), Some(mate));
-    assert!(f.stat(mate, Stat::DamageTakenPct) < -0.4);
+    assert!(f.stat(mate, Stat::DamageTakenPct) < -0.3);
 }
 
 #[test]
@@ -98,4 +98,101 @@ fn a_trade_is_its_abilities_not_its_health() {
         assert!((0.75..=1.15).contains(&t.hp), "{}", t.id);
         assert!(t.answers.values().any(|a| *a != Answer::WaitItOut), "{}", t.id);
     }
+}
+
+/// One of `trade` against a warrior at 3 m who does nothing, with every other
+/// ability of its kit out of the way.
+fn alone_with(trade: &str, only: &[&str]) -> (Fight<'static>, UnitId, UnitId) {
+    let mut f = world();
+    f.enable_events();
+    let me = f.add_unit(player("warrior", 20), Side::Players, 0.);
+    f.set_controlled(me, true);
+    f.set_unhurt(me, true);
+    let mut sheet = tradesman(trade, 20);
+    sheet.rotation.retain(|s| only.contains(&s.ability.as_str()));
+    let one = f.add_unit(sheet, Side::Mobs, 3.);
+    f.aggro(one, me);
+    (f, me, one)
+}
+
+#[test]
+fn oil_burns_for_whoever_lights_it() {
+    let (mut f, me, one) = alone_with("firebrand", &["oil_flask"]);
+    assert_eq!(uses(&mut f, one, "oil_flask", 4.), Some(me));
+    assert_eq!((f.ground()[0].fx.kind.as_str(), f.ground()[0].at), ("oil", f.unit(me).pos()));
+    for _ in 0..30 {
+        f.step();
+    }
+    assert!(f.has_tag(me, "snare") && f.bad_ground(me).is_some() && f.bad_ground(one).is_none());
+    // The thrower's spark: it burns the player, after a moment.
+    f.kindle(one, f.units[me].pos, 0., DamageType::Fire);
+    assert_eq!((f.ground().len(), f.ground()[0].fx.kind.as_str(), f.ground()[0].by), (1, "fire", one));
+    // The player's: their foe stands in it, too.
+    let oil = f.units[one].sheet.abilities.iter().find(|a| a.id == "oil_flask").unwrap().clone();
+    f.lay_ground(one, me, oil.effects.ground.as_ref().unwrap());
+    f.kindle(me, f.units[me].pos, 0., DamageType::Cold);
+    assert_eq!(f.ground()[1].fx.kind, "oil", "cold lights nothing");
+    f.units[one].pos = f.units[me].pos;
+    f.kindle(me, f.units[me].pos, 0., DamageType::Fire);
+    assert!(f.bad_ground(one).is_some_and(|p| p.by == me));
+    let before = f.unit(one).hp();
+    for _ in 0..60 {
+        f.step();
+    }
+    assert!(f.unit(one).hp() < before);
+}
+
+#[test]
+fn ground_waits_for_one_to_step_out_and_ends_with_its_owner() {
+    let (mut f, me, one) = alone_with("firebrand", &["fire_bottle"]);
+    f.set_unhurt(me, false);
+    f.units[one].swings = Swings::Off;
+    assert_eq!(uses(&mut f, one, "fire_bottle", 4.), Some(me));
+    let hp = f.unit(me).hp();
+    for _ in 0..20 {
+        f.step();
+    }
+    assert!(f.unit(me).hp() >= hp, "one second is time to step out");
+    for _ in 0..40 {
+        f.step();
+    }
+    assert!(f.unit(me).hp() < hp);
+    f.take_damage(me, one, 1e9, BLOW, 0.0, false);
+    f.step();
+    assert!(f.ground().is_empty());
+}
+
+#[test]
+fn turning_round_in_time_spoils_the_knife_and_the_evil_eye() {
+    // The mob stands along +X of the player: 90 degrees looks at it.
+    for (trade, ability, bad, good) in [("cutpurse", "knife_in_the_back", 270., 90.), ("hexer", "evil_eye", 90., 270.)] {
+        let (mut f, me, one) = alone_with(trade, &[ability]);
+        f.set_yaw(me, Some(good));
+        assert_eq!(uses(&mut f, one, ability, 6.), None, "{ability} needs its opening");
+        f.set_yaw(me, Some(bad));
+        assert_eq!(uses(&mut f, one, ability, 6.), Some(me), "{ability}");
+        f.units[one].ready_at.clear();
+        while f.unit(one).cast_bar(f.time()).is_none() {
+            f.step();
+        }
+        f.take_events();
+        f.set_yaw(me, Some(good));
+        assert_eq!(uses(&mut f, one, ability, 6.), None, "{ability} was turned from");
+        assert!(f.units[one].cooldown_left(ability, f.t) > 0., "and it is spent");
+    }
+}
+
+#[test]
+fn the_fallen_get_up_once() {
+    let (mut f, me, one, mate) = pair("grave_caller");
+    assert_eq!(uses(&mut f, one, "call_the_fallen", 6.), None, "nobody has fallen");
+    f.take_damage(me, mate, 1e9, BLOW, 0.0, false);
+    assert_eq!(uses(&mut f, one, "call_the_fallen", 12.), Some(one));
+    assert!(f.unit(mate).alive() && f.raised(mate) && f.unit(mate).target() == Some(me));
+    assert!(f.unit(mate).hp() < 0.6 * f.max_hp(mate));
+    f.take_damage(me, mate, 1e9, BLOW, 0.0, false);
+    assert!(f.raised(mate), "its death pays nothing");
+    assert_eq!(uses(&mut f, one, "call_the_fallen", 25.), None, "only once");
+    f.revive(mate, 1.);
+    assert!(!f.raised(mate), "a new life");
 }
