@@ -6,7 +6,7 @@ use engine::rng::SplitMix64;
 use std::f32::consts::TAU;
 
 pub(in super::super) fn walnut() -> Color {
-    rgb(132, 86, 56)
+    rgb(148, 88, 58)
 }
 pub(in super::super) fn gilt() -> Color {
     rgb(226, 180, 96)
@@ -56,7 +56,7 @@ pub(in super::super) fn bar(m: &mut Mesh, a: Vec3, b: Vec3, r: f32, color: Color
 pub(in super::super) fn wood(mut m: Mesh) -> EngineResult<PreparedMesh> {
     m.smooth_normals(40.);
     m.set_surface_material(SurfaceMaterial { roughness: 0.75, ..Default::default() });
-    finish::oak()?.apply_triplanar(&mut m)?;
+    crate::dungeon::landmarks::hewn::stone_of("sawn_pine", 1.3, &mut m)?;
     Ok(m.prepare())
 }
 
@@ -181,7 +181,7 @@ pub(in super::super) fn lay(m: &mut Mesh, part: &Mesh, q: Quat, by: Vec3) -> Eng
             Ok(id)
         })
         .collect::<EngineResult<Vec<_>>>()?;
-    for t in built.indices.chunks_exact(3) {
+    for t in built.indices.as_chunks::<3>().0 {
         m.add_triangle(ids[t[0] as usize], ids[t[1] as usize], ids[t[2] as usize])?;
     }
     Ok(())
@@ -307,25 +307,39 @@ pub(in super::super) fn heaped(share: f32) -> f32 {
 }
 const HEAP: [(f32, f32); 5] = [(0., 0.012), (0.35, 0.013), (0.7, 0.009), (0.93, 0.005), (1., 0.0005)];
 
-/// Flour spilled over a board or a floor, `r` wide: thin, with ragged edges.
+/// Flour spilled over a board or a floor, `r` wide: thin, in drifts, with
+/// ragged edges and crumbs of it round about.
 pub(in super::super) fn spill(r: Vec2, seed: u64) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let mut rng = SplitMix64::new(seed);
-    let waves: Vec<(f32, f32)> = (0..7).map(|i| (rng.unit() * TAU, 0.1 / (1. + i as f32 * 0.5))).collect();
-    const SIDES: usize = 72;
+    let waves: Vec<(f32, f32)> = (0..15).map(|i| (rng.unit() * TAU, 0.085 / (1. + i as f32 * 0.8))).collect();
+    const SIDES: usize = 96;
+    const RINGS: usize = 14;
+    let edge = |a: f32| 1. + waves.iter().enumerate().map(|(i, (at, by))| ((i * 2 + 2) as f32 * a + at).sin() * by).sum::<f32>();
     let ring = |k: usize, share: f32| {
         let a = TAU * k as f32 / SIDES as f32;
-        let ragged = 1. + waves.iter().enumerate().map(|(i, (at, by))| ((i * 2 + 2) as f32 * a + at).sin() * by).sum::<f32>();
-        Vec3::new(a.cos() * r.x, 0., a.sin() * r.y) * ragged * share
+        // Ragged at the rim, a round heap in the middle.
+        Vec3::new(a.cos() * r.x, 0., a.sin() * r.y) * share * (1. + (edge(a) - 1.) * share)
+    };
+    // Where it lies thinner the floor greys it.
+    let tone = |p: Vec3, share: f32| {
+        let q = p * 5.3;
+        let drift = (q.x + 1.7 * (q.z * 0.7).sin()).sin() * (q.z * 1.3 - 0.9 * (q.x * 0.6).sin()).cos();
+        let grain = ((p.x * 71. + p.z * 23.).sin() * (p.z * 67. - p.x * 31.).cos()) * 0.03;
+        let k = 0.93 + 0.055 * drift + grain - 0.13 * share.powi(5);
+        (drift, Color { r: flour().r * k, g: flour().g * k, b: flour().b * (k + 0.01), a: 1. })
     };
     let mid = m.add_point(Y * HEAP[0].1)?;
     m.set_point_color(mid, flour())?;
     let mut last: Vec<PointId> = vec![];
-    for (share, high) in HEAP.into_iter().skip(1) {
+    for j in 1..=RINGS {
+        let share = j as f32 / RINGS as f32;
         let mut now = vec![];
         for k in 0..SIDES {
-            let id = m.add_point(ring(k, share) + Y * high)?;
-            m.set_point_color(id, flour())?;
+            let p = ring(k, share);
+            let (drift, tone) = tone(p, share);
+            let id = m.add_point(p + Y * (heaped(share) + 0.0016 * drift * (1. - share)))?;
+            m.set_point_color(id, tone)?;
             now.push(id);
         }
         for k in 0..SIDES {
@@ -337,6 +351,13 @@ pub(in super::super) fn spill(r: Vec2, seed: u64) -> EngineResult<Mesh> {
             }
         }
         last = now;
+    }
+    for i in 0..70 {
+        let a = rng.unit() * TAU;
+        let far = edge(a) * (1.02 + 0.22 * rng.unit() * rng.unit());
+        let size = (0.004 + 0.012 * rng.unit() * rng.unit()) * (r.x + r.y).sqrt().min(1.6);
+        let at = Vec3::new(a.cos() * r.x, 0.0006, a.sin() * r.y) * Vec3::new(far, 1., far);
+        turned(&mut m, at, &[(size, 0.), (size * 0.6, size * 0.25), (0., size * 0.3)], 5 + i % 3, tone(at, 0.8).1)?;
     }
     Ok(m)
 }

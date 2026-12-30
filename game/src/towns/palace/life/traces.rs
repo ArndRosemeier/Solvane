@@ -4,7 +4,7 @@
 //! sat down to his supper she has no more to wait for: the feet and the steam
 //! stay away, and the piano plays its tune to the end.
 use super::kitchen::make::{self, turned, wood};
-use super::kitchen::{steam, Plume};
+use super::kitchen::{candle::Candle, steam, Plume};
 use super::*;
 use solvane_base::ease::ease;
 use std::f32::consts::TAU;
@@ -55,6 +55,7 @@ pub(super) struct Traces {
     prints: Vec<Print>,
     walked: Option<f64>,
     nook: Vec3,
+    candle: Candle,
     chair: usize,
     leaf: usize,
     /// How far the page is over, and whether it is on its way.
@@ -135,6 +136,7 @@ impl Traces {
         let nook = house.origin + house.decks["library"].center + NOOK;
         let prints = footprints(&mut cast, flour)?;
         let (chair, leaf) = nook_for_two(&mut cast, nook)?;
+        let candle = Candle::new(&mut cast, "palace_candlestick", nook + Vec3::new(-0.1, TABLE_HIGH, 0.32), 1.)?;
         let solid = |c: Vec3, size: Vec3| engine::solids::Solid::cuboid(c + Y * size.y * 0.5, size * 0.5, 0.);
         Ok(Self {
             boxes: vec![
@@ -144,13 +146,14 @@ impl Traces {
                 solid(flour + Vec3::new(-3.55, 0., -2.75), Vec3::new(0.7, 0.5, 0.65)),
             ],
             solids: None,
-            steam: Plume::new(steam(nook + Vec3::new(0.27, TABLE_HIGH + 0.1, 0.24), 0.09).with_rate(3.5)),
+            steam: Plume::new(steam(nook + Vec3::new(0.27, TABLE_HIGH + 0.1, 0.24), 0.05).with_rate(11.).with_lifetime(1.5)),
             piano: piano::Piano::prepare(house)?,
             cast,
             flour,
             prints,
             walked: None,
             nook,
+            candle,
             chair,
             leaf,
             turned: 0.,
@@ -192,6 +195,7 @@ impl Traces {
     fn read(&mut self, world: &mut World, see: &mut Seen<'_>) -> EngineResult<()> {
         let away = see.eye.distance(self.nook);
         let at_peace = see.who.done(FINALE);
+        self.candle.step(world, see)?;
         self.steam.show(world, away < REACH_M && !at_peace)?;
         if away > REACH_M {
             self.paged = None;
@@ -271,8 +275,6 @@ fn nook_for_two(cast: &mut Cast, nook: Vec3) -> EngineResult<(usize, usize)> {
     let cup = prop("palace_cup")?.prepare();
     cast.add(cup.clone(), place(nook + Vec3::new(0.27, TABLE_HIGH, 0.24)).with_yaw_deg(50.).with_scale(1.25));
     cast.add(cup, place(nook + Vec3::new(-0.3, TABLE_HIGH, -0.2)).with_yaw_deg(-140.).with_scale(1.25));
-    let candle = prop("palace_candlestick")?.prepare();
-    cast.add(candle, place(nook + Vec3::new(-0.1, TABLE_HIGH, 0.32)));
     let (book, leaf) = open_book()?;
     cast.add(book, place(nook + BOOK).with_yaw_deg(BOOK_YAW));
     let leaf = cast.add(leaf, place(nook + BOOK + Y * 0.052).with_yaw_deg(BOOK_YAW));
@@ -366,6 +368,7 @@ impl Part for Traces {
     fn leave(&mut self, world: &mut World) {
         self.piano.leave(world);
         self.steam.leave(world);
+        self.candle.leave(world);
         self.cast.leave(world);
         if let Some(id) = self.solids.take() {
             world.remove_solids(id);
@@ -398,7 +401,7 @@ mod tests {
     fn a_print_lies_face_up_with_five_toes() {
         for (s, tiptoe) in [(1., false), (-1., false), (1., true)] {
             let m = sole(s, tiptoe, make::flour()).unwrap().build();
-            for t in m.indices.chunks_exact(3) {
+            for t in m.indices.as_chunks::<3>().0 {
                 let [a, b, c] = [t[0], t[1], t[2]].map(|i| m.positions[i as usize]);
                 assert!((b - a).cross(c - a).y > 0., "side {s}, tiptoe {tiptoe}");
             }

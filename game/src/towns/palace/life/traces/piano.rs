@@ -47,6 +47,7 @@ pub(super) struct Piano {
     spin: (f32, f32),
     last: Option<f64>,
     solids: Option<engine::solids::SolidsId>,
+    candles: Vec<Candle>,
 }
 
 /// What is struck between `from` and `to`, seconds into a round.
@@ -66,11 +67,9 @@ impl Piano {
         cast.add(pane()?, round(Vec3::ZERO));
         cast.add(still_keys()?, round(Vec3::ZERO));
         cast.add(sheet()?, round(Vec3::ZERO));
-        let candle = prop("palace_candlestick")?.prepare();
         let shelf = Y * HIGH;
-        for x in [-0.6, 0.6] {
-            cast.add(candle.clone(), place(at + shelf + X * x));
-        }
+        let candles = [-0.6, 0.6].map(|x| Candle::new(&mut cast, "palace_candlestick", at + shelf + X * x, 1.));
+        let candles = candles.into_iter().collect::<EngineResult<_>>()?;
         let vase = prop("palace_vase")?.prepare();
         cast.add(vase, place(at + shelf + X * 0.22 + Z * 0.05).with_scale(1.3));
         let keys = NOTES
@@ -92,6 +91,7 @@ impl Piano {
             spin: (20., 0.),
             last: None,
             solids: None,
+            candles,
         })
     }
 
@@ -107,12 +107,14 @@ impl Piano {
 
     pub fn leave(&mut self, world: &mut World) {
         self.cast.leave(world);
+        self.candles.iter_mut().for_each(|c| c.leave(world));
         if let Some(id) = self.solids.take() {
             world.remove_solids(id);
         }
     }
 
     pub fn step(&mut self, world: &mut World, see: &mut Seen<'_>) -> EngineResult<()> {
+        self.candles.iter_mut().try_for_each(|c| c.step(world, see))?;
         if see.eye.distance_squared(self.at) > HEARD_M * HEARD_M {
             self.last = None;
             return Ok(());
@@ -163,10 +165,10 @@ impl Piano {
     }
 }
 
-/// Where the middle of a key is, from the piano's own middle; its bass is at -X
-/// for who sits before it, which is +X of the piano itself.
+/// Where the middle of a key is, from the piano's own middle. Whoever sits
+/// before it looks along its -Z and has its +X to the right: the high notes.
 fn key_x(i: usize, black: bool) -> f32 {
-    -((i as f32 - (WHITES - 1) as f32 * 0.5) + if black { 0.5 } else { 0. }) * KEY
+    ((i as f32 - (WHITES - 1) as f32 * 0.5) + if black { 0.5 } else { 0. }) * KEY
 }
 
 /// A key whose back end lies in the origin, pointing along +Z.
@@ -332,8 +334,9 @@ mod tests {
         for (name, ..) in NOTES {
             assert!(book.contains(&format!("\"{name}\": \"cook/piano")), "{name}");
         }
-        // Seen from the stool, the piano's +X is on the left: low notes there.
-        assert!(key_x(0, false) > key_x(28, false));
-        assert!(key_x(12, true) < key_x(12, false) && key_x(12, true) > key_x(13, false));
+        // Its middle is before the keys: right of who looks along -Z is +X.
+        let right = Vec3::NEG_Z.cross(Y).x;
+        assert!(key_x(28, false) * right > 0. && key_x(0, false) * right < 0.);
+        assert!(key_x(12, true) > key_x(12, false) && key_x(12, true) < key_x(13, false));
     }
 }

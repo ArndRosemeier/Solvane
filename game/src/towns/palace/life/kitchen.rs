@@ -5,9 +5,11 @@ use super::*;
 use engine::glam::FloatExt;
 use solvane_base::ease::ease;
 
+pub(super) mod candle;
 pub(super) mod make;
 mod pantry;
 mod score;
+use candle::Candle;
 use score::{Hand, BEATS, BEAT_S};
 
 /// In the kitchen's own metres (its middle, the floor): clear of the lanes to
@@ -61,6 +63,7 @@ pub(super) struct Kitchen {
     /// The middle of its floor in the world.
     at: Vec3,
     things: Things,
+    candle: Candle,
     boxes: Vec<engine::solids::Solid>,
     solids: Option<engine::solids::SolidsId>,
     steam: Vec<Plume>,
@@ -114,7 +117,7 @@ pub(super) fn steam(at: Vec3, size: f32) -> ParticleEmitter {
         .with_secondary_color(rgba(226, 228, 236, 20))
         .with_lifetime(2.6)
         .with_lighting(0.5)
-        .with_emissive_intensity(1.2)
+        .with_emissive_intensity(0.6)
 }
 
 fn place(p: Vec3) -> Place {
@@ -140,18 +143,20 @@ impl Kitchen {
         };
         furniture(&mut still)?;
         let things = Things::prepare(&mut cast, at)?;
+        let candle = Candle::new(&mut cast, "palace_candelabrum", at + Vec3::new(5.62, 0.92, 2.42), 1.1)?;
         let solid = |c: Vec3, size: Vec3| engine::solids::Solid::cuboid(at + c + Y * size.y * 0.5, size * 0.5, 0.);
         let mut boxes = vec![solid(TABLE, TABLE_SIZE), solid(BASKET, Vec3::new(0.75, 0.6, 0.7))];
         boxes.extend(RANGES.map(|p| solid(p, Vec3::new(2.03, 1.2, 0.74) * RANGE)));
         boxes.extend([-1., 1.].map(|s| solid(Vec3::new(5.92 + s * 2.95, 0., RACK_Z), Vec3::new(0.2, RACK_HIGH, 0.2))));
         Ok(Self {
             steam: vec![
-                Plume::new(steam(at + STEW + Y * 0.45, 0.42).with_rate(5.)),
-                Plume::new(steam(at + LIDDED + Y * 0.4 + X * 0.2, 0.16).with_rate(2.5)),
+                Plume::new(steam(at + STEW + Y * 0.45, 0.36).with_rate(7.)),
+                Plume::new(steam(at + LIDDED + Y * 0.4 + X * 0.2, 0.1).with_rate(7.).with_lifetime(1.7)),
             ],
             cast,
             at,
             things,
+            candle,
             boxes,
             solids: None,
             last: None,
@@ -188,7 +193,7 @@ impl Kitchen {
 
         let rise = score::rise(beat);
         let sag = score::Hand::over(beat, 54.5, 57.).bump();
-        put(world, t.loaf, at(LOAF + Y * 0.052).with_stretch(Vec3::new(0.62 + 0.1 * rise + 0.07 * sag, 0.13 + 0.3 * rise, 0.5 + 0.09 * rise + 0.05 * sag)))?;
+        put(world, t.loaf, at(LOAF + Y * 0.052).with_stretch(Vec3::new(0.54 + 0.06 * rise + 0.07 * sag, 0.12 + 0.2 * rise, 0.44 + 0.06 * rise + 0.05 * sag)))?;
 
         let pan = score::pan(beat);
         let tip = Quat::from_rotation_x((-90. + pan.tip).to_radians());
@@ -239,7 +244,7 @@ impl Kitchen {
                 // The next carrot comes over the table out of the basket.
                 let in_basket = BASKET + Vec3::new(0.05 + (5.5 - k as f32) * SLICE * 0.3, 0.52 + (5.5 - k as f32) * SLICE, 0.);
                 let s = ease(slice.brought);
-                (arc(in_basket, whole, 0.75, s), 90. * (1. - s))
+                (arc(in_basket, whole, 1.3, s), 90. * (1. - s))
             } else {
                 (lain, -fall)
             };
@@ -298,7 +303,6 @@ fn furniture(still: &mut impl FnMut(PreparedMesh, Place)) -> EngineResult<()> {
     }
     still(prop("palace_onions")?.prepare(), place(Vec3::new(3.72, 0.92, 1.62)).with_scale(1.1));
     still(prop("palace_bread")?.prepare(), place(Vec3::new(8.3, 0.92, 1.62)).with_yaw_deg(18.));
-    still(prop("palace_candelabrum")?.prepare(), place(Vec3::new(5.62, 0.92, 2.42)).with_scale(1.1));
     // More carrots wait in the basket.
     for (i, (x, z, lean)) in [(-0.16, 0.05, -14f32), (0.0, 0.2, 9.), (-0.05, -0.17, 17.)].into_iter().enumerate() {
         let whole = make::carrot(0.07, 0.03, 0.5, true)?;
@@ -352,6 +356,7 @@ impl Part for Kitchen {
 
     fn step(&mut self, world: &mut World, see: &mut Seen<'_>) -> EngineResult<()> {
         self.pantry.step(world, see)?;
+        self.candle.step(world, see)?;
         let near = see.eye.distance_squared(self.at + TABLE) < REACH_M * REACH_M;
         for plume in &mut self.steam {
             plume.show(world, near)?;
@@ -370,6 +375,7 @@ impl Part for Kitchen {
 
     fn leave(&mut self, world: &mut World) {
         self.pantry.leave(world);
+        self.candle.leave(world);
         self.cast.leave(world);
         self.steam.iter_mut().for_each(|p| p.leave(world));
         if let Some(id) = self.solids.take() {

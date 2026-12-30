@@ -38,16 +38,17 @@ const fn bearer(model: &'static str, scale: f32, behind: f32, side: f32, high: f
     Bearer { model, scale, behind, side, high, dawdles: false }
 }
 
+/// Larger than on a table: the halls are wide, and it is seen against bright glass.
 const SUPPER: [Bearer; 9] = [
-    bearer("palace_candelabrum", 1.25, 0., 0., -0.1),
-    bearer("palace_tureen", 1.6, 1.25, 0.05, 0.),
-    bearer("palace_tray", 1.5, 2.5, -0.05, -0.05),
-    bearer("palace_cloche", 1.5, 2.5, -0.05, 0.0),
-    bearer("palace_plates", 1.5, 3.55, 0.08, 0.),
-    bearer("palace_teapot", 1.7, 4.5, 0.1, 0.1),
-    bearer("palace_cup", 1.9, 5.3, -0.2, 0.22),
-    bearer("palace_cup", 1.9, 5.9, 0.22, 0.02),
-    Bearer { dawdles: true, ..bearer("palace_cup", 1.9, 6.6, -0.05, 0.16) },
+    bearer("palace_candelabrum", 1.7, 0., 0., -0.1),
+    bearer("palace_tureen", 2.1, 1.5, 0.05, 0.),
+    bearer("palace_tray", 1.8, 3.2, -0.05, -0.05),
+    bearer("palace_cloche", 2., 3.2, -0.05, 0.0),
+    bearer("palace_plates", 2., 4.65, 0.08, 0.),
+    bearer("palace_teapot", 2.3, 5.7, 0.08, 0.1),
+    bearer("palace_cup", 2.5, 6.7, -0.2, 0.22),
+    bearer("palace_cup", 2.5, 7.5, 0.22, 0.02),
+    Bearer { dawdles: true, ..bearer("palace_cup", 2.5, 8.4, -0.05, 0.16) },
 ];
 /// The cloche rides on the tray.
 const TRAY: usize = 2;
@@ -215,7 +216,7 @@ impl Crockery {
                 let mut pose = bearer.pose(&self.supper, s, t + 40. * g as f32, if k == CLOCHE { TRAY } else { k }, empty);
                 pose.at += self.origin;
                 if k == CLOCHE {
-                    pose.at += pose.turn * Y * 0.03;
+                    pose.at += pose.turn * Y * 0.035;
                 }
                 let near = piece.mind(pose.at, see);
                 if near && see.now.seconds - self.clinked > 0.7 {
@@ -229,7 +230,7 @@ impl Crockery {
                 }
                 piece.put(&self.cast, world, &pose, bearer.scale, t)?;
                 if k == TUREEN && !empty && hot.is_none_or(|(d, _)| far < d) {
-                    hot = Some((far, pose.at + piece.aside + pose.turn * Y * 0.62));
+                    hot = Some((far, pose.at + piece.aside + pose.turn * Y * 0.8));
                 }
             }
             // The cup that comes running touches the one before it.

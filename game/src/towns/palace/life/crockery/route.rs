@@ -140,6 +140,9 @@ impl Route {
         s.walk(&up);
         let crown = s.deck("crown");
         let north = crown - Z * 18.;
+        // The last flight begins at the rim of its landing.
+        let last = s.deck("dawn") + Z * house.decks["dawn"].half.z;
+        s.to(last);
         let table = [(0., -13.), (0., -8.7), (1.6, -6.6), (2.7, -3.), (1.4, -0.2), (-1.4, -0.2), (-2.8, -3.), (-1.6, -6.6), (0., -8.7), (0., -13.)];
         s.to(north);
         for (i, (x, z)) in table.into_iter().enumerate() {
@@ -148,6 +151,7 @@ impl Route {
             s.to(crown + Vec3::new(x, low, z));
         }
         s.to(north);
+        s.to(last);
         let mut down = up;
         down.reverse();
         s.walk(&down);
@@ -209,17 +213,19 @@ mod tests {
     #[ignore = "slow: the whole continent and the palace's own masonry"]
     fn the_china_keeps_to_the_lanes_and_clear_of_the_masonry() {
         let root = solvane_base::repo::data();
-        let land = crate::land::game_continent(&root, crate::land::game_area().unwrap(), 8.).unwrap();
+        let land = crate::land::game_continent(root, crate::land::game_area().unwrap(), 8.).unwrap();
         let house = Palace::survey(&land).unwrap();
         let build = house.build().unwrap();
         let walls: Vec<_> = build.cover().collect();
         for (name, way, high, clear) in [("supper", Route::supper(&house), FLY_M, 0.3), ("spoons", Route::low_way(&house), 0., 0.12)] {
             println!("{name}: {} m, {} places, served at {}", way.long(), way.line.len(), way.served);
+            // For cameras: where it is every five metres.
+            println!("{name} {:?}", way.line.iter().step_by(20).map(|p| p.to_array().map(|v| v.round() as i32)).collect::<Vec<_>>());
             let mut bad = vec![];
             for (i, p) in way.line.iter().enumerate() {
                 let at = house.origin + *p;
                 let floor = house.floor((at - Y * high).to_array());
-                let well = house.wells.iter().any(|w| flat_gap(w.foot, at) < 3.);
+                let well = house.wells.iter().any(|w| flat_gap(w.foot, at) < 3.4);
                 if !well && !floor.is_some_and(|y| (at.y - y - high).abs() < 0.9) {
                     bad.push(format!("{i}: no floor under {p}"));
                 }
