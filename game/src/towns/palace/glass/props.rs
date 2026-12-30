@@ -28,6 +28,20 @@ pub(super) struct Set {
 }
 
 impl Set {
+    /// The sum of what `share` says each of its places draws.
+    #[cfg(test)]
+    pub fn drawn_with(&self, share: impl Fn(&[(PreparedMesh, f32)], Vec3) -> usize) -> usize {
+        self.places.iter().map(|p| share(&self.levels, p.position)).sum()
+    }
+    /// Nobody outside sees it: every level holds as before, up to where the
+    /// rooms are no longer drawn.
+    fn only_close(&mut self) {
+        let mut from = 0.;
+        self.levels.retain(|(_, end)| std::mem::replace(&mut from, *end) < form::CLOSE_M);
+        if let Some((_, end)) = self.levels.last_mut() {
+            *end = end.min(form::CLOSE_M);
+        }
+    }
     pub fn spawn(self, world: &mut World) -> EngineResult<LodId> {
         let id = self.show(world)?;
         world.set_lod_detail_unload(id, true)?;
@@ -53,16 +67,19 @@ impl Set {
 
 #[derive(Default)]
 pub(super) struct Props {
-    all: Vec<(Model, Vec<Place>)>,
+    all: Vec<(Model, bool, Vec<Place>)>,
+    /// What comes now stands indoors, and is gone from outside.
+    pub indoors: bool,
     /// Those that stop a walker, by the box round the model.
-    bodies: Vec<(&'static str, Place)>,
+    bodies: Vec<(&'static str, bool, Place)>,
 }
 
 impl Props {
     fn add(&mut self, model: Model, place: Place) {
-        match self.all.iter_mut().find(|(m, _)| *m == model) {
-            Some((_, places)) => places.push(place),
-            None => self.all.push((model, vec![place])),
+        let indoors = self.indoors;
+        match (self.all.iter_mut()).find(|(m, inside, _)| *m == model && *inside == indoors) {
+            Some((_, _, places)) => places.push(place),
+            None => self.all.push((model, indoors, vec![place])),
         }
     }
     /// `id` at `p`, its front turned to `yaw`.
@@ -77,7 +94,7 @@ impl Props {
         self.stand_at(id, at(p).with_yaw_deg(yaw));
     }
     pub fn stand_at(&mut self, id: &'static str, place: Place) {
-        self.bodies.push((id, place));
+        self.bodies.push((id, self.indoors, place));
         self.add(Model::Made(id), place);
     }
     pub fn plant(&mut self, kind: WildPlant, variant: u32, place: Place) {
@@ -94,19 +111,24 @@ impl Props {
     /// palace's own metres, as the places were given).
     pub fn finish(self, origin: Vec3) -> EngineResult<(Vec<Set>, Vec<(Place, Vec3)>)> {
         let bodies = self.bodies;
-        let made: Vec<_> = build_all(&self.all, |(model, places)| {
+        let made: Vec<_> = build_all(&self.all, |(model, indoors, places)| {
             let mut places = places.clone();
             for p in &mut places {
                 p.position += origin;
             }
-            sets(*model, places)
+            let (model, bounds, mut sets) = sets(*model, places)?;
+            if *indoors {
+                sets.iter_mut().for_each(Set::only_close);
+            }
+            Ok((model, bounds, *indoors, sets))
         })?;
         let mut out = Vec::new();
         let mut boxes = Vec::new();
         for one in made {
-            let (model, bounds, sets) = one;
+            let (model, bounds, inside, sets) = one;
             out.extend(sets);
-            for (_, place) in bodies.iter().filter(|(id, _)| Model::Made(id) == model) {
+            let its = |id, indoors| Model::Made(id) == model && indoors == inside;
+            for (_, _, place) in bodies.iter().filter(|(id, indoors, _)| its(*id, *indoors)) {
                 let (lo, hi) = bounds;
                 let stretch = place.stretch * place.scale;
                 let mut body = *place;

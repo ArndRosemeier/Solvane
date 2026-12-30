@@ -71,6 +71,10 @@ impl Part for Rooms {
         Ok(())
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.moods.iter().filter_map(|m| m.part.indoors()).flatten().collect())
+    }
+
     fn leave(&mut self, world: &mut World) {
         for mood in &mut self.moods {
             mood.part.leave(world);

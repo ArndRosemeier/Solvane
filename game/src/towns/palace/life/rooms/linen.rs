@@ -308,6 +308,10 @@ impl Part for Linen {
         Ok(())
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.cast.all().chain(self.sheets.all()).collect())
+    }
+
     fn leave(&mut self, world: &mut World) {
         if let Some(id) = self.solid.take() {
             world.remove_solids(id);

@@ -58,6 +58,10 @@ pub(in crate::towns) trait Part: Send {
     fn step(&mut self, world: &mut World, see: &mut Seen<'_>) -> EngineResult<()>;
     /// Takes all of it out again, whatever has come in so far.
     fn leave(&mut self, world: &mut World);
+    /// What of it is only seen from inside. It sleeps with the house: no step
+    /// and nothing drawn while the player is well outside. `None`: this part
+    /// is seen from afar, or sees to its own rest.
+    fn indoors(&self) -> Option<Vec<EntityId>>;
     /// What sounds all the time: kinds of `ambience.emitters` in data/sounds.json.
     fn voices(&self) -> Vec<(&'static str, Vec3)> {
         vec![]
@@ -68,7 +72,25 @@ pub(in crate::towns) struct Life {
     parts: Vec<Box<dyn Part>>,
     /// How many of `parts` are in the world.
     there: usize,
+    /// The house from corner to corner, in the world.
+    walls: [Vec3; 2],
+    asleep: Option<Asleep>,
 }
+
+/// The house while nobody is near.
+struct Asleep {
+    /// What was drawn before.
+    hid: Vec<EntityId>,
+    /// Which of the parts rest.
+    rests: Vec<bool>,
+}
+
+/// The house wakes for whoever comes this near (m) to its walls or floors,
+/// and sleeps again once nobody is this near. The streets lie 70 m below.
+const WAKE_M: f32 = 48.;
+const SLEEP_M: f32 = 60.;
+/// Fires, lamps and snow indoors are out by then.
+pub(super) const DARK_M: f32 = 58.;
 
 impl Life {
     /// On the town's worker.
@@ -86,6 +108,11 @@ impl Life {
                 Box::new(ada_room::AdaRoom::prepare(house)?),
             ],
             there: 0,
+            walls: house.decks.values().fold([Vec3::INFINITY, Vec3::NEG_INFINITY], |[lo, hi], d| {
+                let c = house.origin + d.center;
+                [lo.min(c - d.half), hi.max(c + d.half + Y * 8.)]
+            }),
+            asleep: None,
         })
     }
 
@@ -102,7 +129,29 @@ impl Life {
     }
 
     pub(in crate::towns) fn step(&mut self, world: &mut World, see: &mut Seen<'_>) -> EngineResult<()> {
-        self.parts.iter_mut().try_for_each(|part| part.step(world, see))
+        let off = see.eye.distance(see.eye.clamp(self.walls[0], self.walls[1]));
+        if off < WAKE_M {
+            for id in self.asleep.take().into_iter().flat_map(|a| a.hid) {
+                world.set_unseen(id, false)?;
+            }
+        }
+        for (i, part) in self.parts.iter_mut().enumerate() {
+            if !self.asleep.as_ref().is_some_and(|a| a.rests[i]) {
+                part.step(world, see)?;
+            }
+        }
+        // (After a step from out here, in which fires and steam went out.)
+        if off > SLEEP_M && self.asleep.is_none() {
+            let indoors: Vec<_> = self.parts.iter().map(|part| part.indoors()).collect();
+            let rests = indoors.iter().map(Option::is_some).collect();
+            let mut hid: Vec<_> = indoors.into_iter().flatten().flatten().collect();
+            hid.retain(|id| !world.is_unseen(*id));
+            for id in &hid {
+                world.set_unseen(*id, true)?;
+            }
+            self.asleep = Some(Asleep { hid, rests });
+        }
+        Ok(())
     }
 
     /// One part a call; true once all are out.
@@ -159,6 +208,10 @@ impl Cast {
     /// The first mesh of it.
     pub fn id(&self, k: usize) -> EntityId {
         self.ids[k][0]
+    }
+
+    pub fn all(&self) -> impl Iterator<Item = EntityId> + '_ {
+        self.ids.iter().flatten().copied()
     }
 
     pub fn put(&self, world: &mut World, k: usize, at: Place) -> EngineResult<()> {

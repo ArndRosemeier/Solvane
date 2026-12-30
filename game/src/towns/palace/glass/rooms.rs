@@ -273,12 +273,13 @@ impl Cut {
     /// A carpet with its middle at `p`, `size` wide and deep.
     fn carpet(&mut self, p: Vec3, yaw: f32, [w, d]: [f32; 2]) -> EngineResult<()> {
         let q = Quat::from_rotation_y(yaw.to_radians());
-        let m = self.pictures.entry("carpet").or_default();
+        let m = self.pictures.entry("carpet").or_insert_with(Form::inside);
         let c = |x: f32, y: f32, z: f32| p + q * vec(x * w * 0.5, y, z * d * 0.5);
         let white = rgb(255, 255, 255);
         let (lo, hi) = (0.004, 0.028);
-        sheet(
+        leaf(
             m,
+            p,
             [
                 c(-1., hi, 1.),
                 c(1., hi, 1.),
@@ -291,8 +292,9 @@ impl Cut {
         let rim = [(-1., 1.), (1., 1.), (1., -1.), (-1., -1.)];
         for i in 0..4 {
             let (a, b) = (rim[i], rim[(i + 1) % 4]);
-            sheet(
+            leaf(
                 m,
+                p,
                 [
                     c(a.0, lo, a.1),
                     c(b.0, lo, b.1),
@@ -400,8 +402,9 @@ impl Cut {
     fn painting(&mut self, p: Vec3, q: Quat, wide: f32, name: &'static str) -> EngineResult<()> {
         let (w, h) = (wide * 0.5, wide * 0.5 * 512. / 383.);
         let c = |x: f32, y: f32| p + q * vec(x * w, y * h, 0.03);
-        sheet(
-            self.pictures.entry(name).or_default(),
+        leaf(
+            self.pictures.entry(name).or_insert_with(Form::inside),
+            p,
             [c(-1., -1.), c(1., -1.), c(1., 1.), c(-1., 1.)],
             [[0., 1.], [1., 1.], [1., 0.], [0., 0.]],
             rgb(255, 255, 255),
@@ -611,7 +614,7 @@ impl Cut {
                     (pair[1], pair[0])
                 };
                 let low = |p: Vec3| p.with_y(panel.y + spring);
-                sheet(&mut self.amber, [low(l), low(r), r, l], [[0.; 2]; 4], amber)?;
+                leaf(&mut self.amber, low(l), [low(l), low(r), r, l], [[0.; 2]; 4], amber)?;
             }
         }
         let bar = panel + vec(0., spring - 0.05, -0.06);
@@ -1132,7 +1135,7 @@ impl Cut {
             }
         }
         form.smooth_normals(60.);
-        self.cloth.append_translated(&form, Vec3::ZERO)
+        self.cloth.fine(p, &form)
     }
 
     /// A great pot with a plant of the warm lands in it.

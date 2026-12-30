@@ -3,7 +3,7 @@ use super::*;
 use canopy::carving::{moulding, round};
 
 // A turned profile in (height, radius), bottom to top.
-fn turn(m: &mut Mesh, c: Vec3, profile: &[(f32, f32)], color: Color) -> EngineResult<()> {
+fn turn(m: &mut Form, c: Vec3, profile: &[(f32, f32)], color: Color) -> EngineResult<()> {
     let base = profile.iter().map(|v| v.1).fold(f32::INFINITY, f32::min);
     let path: Vec<_> = profile
         .iter()
@@ -13,11 +13,11 @@ fn turn(m: &mut Mesh, c: Vec3, profile: &[(f32, f32)], color: Color) -> EngineRe
     let mut form = Mesh::new();
     moulding(&mut form, c, &round(base, 32), &path, color)?;
     form.smooth_normals(40.);
-    m.append_translated(&form, Vec3::ZERO)
+    m.fine(c, &form)
 }
 
 /// A fluted shaft from `lo` to `hi` above `c`, a little fuller below.
-fn shaft(m: &mut Mesh, c: Vec3, [lo, hi]: [f32; 2], color: Color) -> EngineResult<()> {
+fn shaft(m: &mut Form, c: Vec3, [lo, hi]: [f32; 2], color: Color) -> EngineResult<()> {
     const FLUTES: usize = 16;
     let plan = |r: f32| -> Vec<Vec2> {
         (0..FLUTES * 4)
@@ -44,7 +44,9 @@ fn shaft(m: &mut Mesh, c: Vec3, [lo, hi]: [f32; 2], color: Color) -> EngineResul
         }
     }
     form.smooth_normals(26.);
-    m.append_translated(&form, Vec3::ZERO)
+    let ends = rings.map(|(y, r)| (c + Y * y, r));
+    m.fine(ends[1].0, &form)?;
+    m.rods(ends[1].0, &ends, color)
 }
 
 impl Cut {
@@ -86,7 +88,6 @@ impl Cut {
         self.supper(crown - Z * 3.)?;
         self.supper(h.decks["suite"].center - Z * 5.)?;
         self.saloon(crown)?;
-        self.stair_hall(h)?;
         self.furniture(h)?;
         Ok(())
     }
@@ -206,7 +207,7 @@ impl Cut {
             line(&mut self.metal, a[2], b[2], 0.008, gold())?;
         }
         skirt.smooth_normals(60.);
-        self.cloth.append_translated(&skirt, Vec3::ZERO)?;
+        self.cloth.fine(p, &skirt)?;
         let top = p + Y * 0.834;
         self.props.put("candelabrum", top - Z * 0.2, 20.);
         self.bouquet(top + Z * 0.27, 7)?;
@@ -290,6 +291,10 @@ impl Cut {
                 )?;
             }
         }
+        Ok(())
+    }
+    /// The rings that lean round the crown, outside.
+    pub(super) fn great_rings(&mut self, c: Vec3) -> EngineResult<()> {
         let pivot = c - Y * 1.5;
         for tilt in [0.53, -0.79] {
             // (Leaned back, they pass over the roof of the stair from the dawn.)
@@ -312,9 +317,10 @@ impl Cut {
     }
     // The high and low ways share an open light well. Leave its west,
     // east and south faces open so the other landings stay legible.
-    fn stair_hall(&mut self, h: &Palace) -> EngineResult<()> {
+    pub(super) fn stair_hall(&mut self, h: &Palace) -> EngineResult<()> {
         let deck = |k: &str| h.decks[k].center;
         let north = deck("platter") - Z * 10.;
+        self.heart = deck("platter");
         let lo = north.with_x(deck("first_sun").x - 5.) - Y * 6.;
         let hi = north.with_x(deck("basin").x + 5.) - Y * 6.;
         let top = deck("highest").y + 11.;

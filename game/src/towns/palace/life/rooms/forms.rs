@@ -122,6 +122,10 @@ impl Part for Forms {
         Ok(())
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.cast.all().collect())
+    }
+
     fn leave(&mut self, world: &mut World) {
         for form in &mut self.forms {
             if let Some(id) = form.solid.take() {

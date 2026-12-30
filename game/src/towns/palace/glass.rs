@@ -7,13 +7,15 @@ use crate::towns::{
     landmarks::{Art, TownMaterials},
     Here,
 };
-use canopy::carving::{self, bend, shard, tapered};
+use canopy::carving::{self, bend, tapered};
 use engine::solids::Solid;
 use std::f32::consts::TAU;
+mod form;
 mod household;
 pub(super) mod props;
 mod rooms;
 mod silhouette;
+use form::{block, hoop, jewel, leaf, line, rib, shard, sheet, Form};
 use silhouette::glaze;
 
 fn gold() -> Color {
@@ -34,91 +36,76 @@ fn vec(x: f32, y: f32, z: f32) -> Vec3 {
 fn at(p: Vec3) -> Place {
     Place::new(p.x, p.y, p.z)
 }
-fn line(m: &mut Mesh, a: Vec3, b: Vec3, r: f32, c: Color) -> EngineResult<()> {
-    let d = b - a;
-    m.append_translated(
-        &Mesh::cylinder((a + b) * 0.5, d.normalize(), r, d.length(), 8, c)?,
-        Vec3::ZERO,
-    )
-}
-/// A round bar along `path`: its few sides do not show.
-fn rib(m: &mut Mesh, path: &[(Vec3, f32)], c: Color) -> EngineResult<()> {
-    let mut bar = Mesh::new();
-    carving::rib(&mut bar, path, c)?;
-    bar.smooth_normals(80.);
-    m.append_translated(&bar, Vec3::ZERO)
-}
-fn hoop(m: &mut Mesh, c: Vec3, r: f32, gauge: f32, tilt: Quat, color: Color) -> EngineResult<()> {
-    let n = (r * 26.).clamp(18., 64.) as usize;
-    let path: Vec<_> = (0..=n)
-        .map(|i| {
-            let (s, cos) = (TAU * i as f32 / n as f32).sin_cos();
-            (c + tilt * vec(s * r, 0., cos * r), gauge)
-        })
-        .collect();
-    rib(m, &path, color)
-}
-/// A box turned by `q`.
-fn block(m: &mut Mesh, c: Vec3, q: Quat, size: Vec3, color: Color) -> EngineResult<()> {
-    let h = size * 0.5;
-    let mut ids = Vec::with_capacity(8);
-    for z in [-h.z, h.z] {
-        for (x, y) in [(-h.x, -h.y), (h.x, -h.y), (h.x, h.y), (-h.x, h.y)] {
-            let id = m.add_point(c + q * vec(x, y, z))?;
-            m.set_point_color(id, color)?;
-            ids.push(id);
-        }
-    }
-    for f in [
-        [0, 3, 2, 1],
-        [4, 5, 6, 7],
-        [0, 1, 5, 4],
-        [3, 7, 6, 2],
-        [0, 4, 7, 3],
-        [1, 2, 6, 5],
-    ] {
-        m.add_face(&f.map(|i: usize| ids[i]))?;
-    }
-    Ok(())
-}
-/// Four corners in ring order (counter-clockwise from the front), with the
-/// picture coordinates of each.
-fn sheet(m: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], c: Color) -> EngineResult<()> {
-    let mut ids = Vec::with_capacity(4);
-    for (p, uv) in corners.into_iter().zip(uv) {
-        let id = m.add_point(p)?;
-        m.set_point_color(id, c)?;
-        m.set_point_uv(id, uv)?;
-        ids.push(id);
-    }
-    m.add_face(&ids)
-}
-fn jewel(m: &mut Mesh, p: Vec3, r: f32, c: Color) -> EngineResult<()> {
-    m.append_translated(&Mesh::ball(p, r, c)?, Vec3::ZERO)
-}
-
 /// Everything still being cut, sorted by the surface it will wear.
 #[derive(Default)]
 struct Cut {
     /// Milk glass, engraved.
-    stone: Mesh,
+    stone: Form,
     /// The floors' tiles.
-    floor: Mesh,
-    wood: Mesh,
-    cloth: Mesh,
+    floor: Form,
+    wood: Form,
+    cloth: Form,
     /// Etched panels with a fire behind them.
-    amber: Mesh,
-    metal: Mesh,
-    panes: Mesh,
-    glow: Mesh,
+    amber: Form,
+    metal: Form,
+    panes: Form,
+    glow: Form,
+    /// The crowns of light round the wells, and the light in them.
+    crowns: Mesh,
     veils: Mesh,
     signs: Vec<(Mesh, Place)>,
     /// Carpets and paintings by their picture.
-    pictures: BTreeMap<&'static str, Mesh>,
+    pictures: BTreeMap<&'static str, Form>,
     props: props::Props,
     /// Where a lamp shines, how strongly and how far.
     lamps: Vec<(Vec3, f32, f32)>,
     boxes: Vec<(Place, Vec3)>,
+    /// The middle of what is being glazed: the outside is away from it.
+    heart: Vec3,
+}
+
+/// One surface of a part of the house at its distances (`form`).
+#[derive(engine_shelf::Keep)]
+struct Cell {
+    levels: Vec<(PreparedMesh, f32)>,
+    place: Place,
+    /// Thick enough for its shadow to reach the town.
+    shades: bool,
+}
+
+impl Cell {
+    /// `cells` ready to draw, off the owner's thread.
+    fn ready(
+        origin: Vec3,
+        cells: Vec<(Vec3, Vec<(Mesh, f32)>)>,
+        shades: bool,
+    ) -> EngineResult<Vec<Self>> {
+        build_all(&cells, |(middle, levels)| {
+            Ok(Self {
+                levels: (levels.iter())
+                    .map(|(m, end)| (m.clone().prepare(), *end))
+                    .collect(),
+                place: at(origin + *middle),
+                shades,
+            })
+        })
+    }
+
+    fn spawn(self, world: &mut World, glass: Option<CustomMaterialId>) -> EngineResult<LodId> {
+        let id = world.spawn_lod_prepared(self.levels)?;
+        world.set_lod_places(id, &[self.place])?;
+        world.set_lod_detail_unload(id, true)?;
+        for (i, level) in world.lod_levels(id)?.into_iter().enumerate() {
+            world.set_exterior(level, true)?;
+            if let Some(look) = glass {
+                world.set_custom_material(level, look)?;
+            }
+            if glass.is_some() || (i > 0 && !self.shades) {
+                world.set_casts_shadow(level, false)?;
+            }
+        }
+        Ok(id)
+    }
 }
 
 /// Mutate only via Build::prepare and Build::spawn_some.
@@ -126,8 +113,10 @@ struct Cut {
 pub(in crate::towns) struct Build {
     origin: Place,
     boxes: Vec<(Place, Vec3)>,
+    shell: Vec<Cell>,
+    /// Signs, the arch's frame and the crowns of the wells.
     opaque: Vec<(PreparedMesh, Place)>,
-    glass: Vec<(PreparedMesh, Place)>,
+    glass: Vec<Cell>,
     veils: Option<PreparedMesh>,
     /// What carries a walker up the arch and round Ada's room, and whether
     /// it is seen: her own floors lie on it (`ada_room`).
@@ -138,7 +127,11 @@ pub(in crate::towns) struct Build {
 
 impl Build {
     pub(in crate::towns) fn prepare(h: &Palace) -> EngineResult<Self> {
-        let mut cut = Cut::default();
+        let mut cut = Cut {
+            // Each part of the glass is sorted by itself.
+            panes: Form::split(Vec3::splat(22.)),
+            ..Cut::default()
+        };
         for (&key, d) in &h.decks {
             cut.deck(d, h.source.rooms.get(key).map(String::as_str), key)?;
         }
@@ -146,49 +139,60 @@ impl Build {
             cut.stair(f)?;
         }
         for w in &h.wells {
-            canopy::wells::column(w, h.origin, &mut cut.glow, &mut cut.veils)?;
+            canopy::wells::column(w, h.origin, &mut cut.crowns, &mut cut.veils)?;
         }
+        cut.great_rings(h.decks["crown"].center)?;
+        cut.stair_hall(h)?;
+        cut.indoors();
         cut.furnish(h)?;
         cut.household(h)?;
-        let split = |m: Mesh, size| {
-            m.spatial_parts(size, 0.)
-                .into_iter()
-                .map(|(p, part, _)| (part.prepare(), at(h.origin + p)))
-                .collect::<Vec<_>>()
-        };
-        let mut opaque = Vec::new();
-        let lights = cut.lights();
-        for mesh in cut.surfaced()? {
-            opaque.extend(split(mesh, 48.));
-        }
-        opaque.extend(cut.signs.into_iter().map(|(m, mut place)| {
-            place.position += h.origin;
-            (m.prepare(), place)
-        }));
+        let shell = cut.surfaced(h.origin)?;
+        let glow = std::mem::take(&mut cut.glow).finish(&form::ENDS, shine)?;
+        let glow = Cell::ready(h.origin, glow, false)?;
+        let mut opaque: Vec<_> = (cut.signs.into_iter())
+            .map(|(m, mut place)| {
+                place.position += h.origin;
+                (m.prepare(), place)
+            })
+            .collect();
         let (props, bodies) = cut.props.finish(h.origin)?;
         cut.boxes.extend(bodies);
         for (p, _) in &mut cut.boxes {
             p.position += h.origin;
         }
-        let mut glass = split(cut.panes, 22.);
+        let panes = cut.panes.finish(&form::GLASS_ENDS, |_| Ok(()))?;
+        let mut glass = Cell::ready(h.origin, panes, false)?;
         let span = h.arch();
-        let (shell, frame, panes) = span.parts()?;
+        let (deck, frame, panes) = span.parts()?;
         let place = span.place();
         opaque.extend(frame.into_iter().map(|m| (m, place)));
-        glass.extend(panes.into_iter().map(|m| (m, place)));
+        glass.extend(panes.into_iter().map(|m| Cell {
+            levels: vec![(m, f32::INFINITY)],
+            place,
+            shades: false,
+        }));
         cut.boxes.extend(span.barriers());
-        let trim = h.close_gaps(&opaque, &cut.boxes)?;
-        cut.boxes.extend(trim);
         // (Light stops nobody: a well wears a crown of it.)
-        opaque.extend(split(lights, 48.));
+        let drawn: Vec<_> = (opaque.iter().map(|(m, place)| (m, *place)))
+            .chain(shell.iter().map(|c| (&c.levels[0].0, c.place)))
+            .collect();
+        let trim = h.close_gaps(&drawn, &cut.boxes)?;
+        cut.boxes.extend(trim);
+        shine(&mut cut.crowns)?;
+        opaque.extend(
+            (cut.crowns.spatial_parts(48., 0.).into_iter())
+                .map(|(p, part, _)| (part.prepare(), at(h.origin + p))),
+        );
+        let shell = shell.into_iter().chain(glow).collect();
         Ok(Self {
             lamps: cut.lamps,
             origin: at(h.origin),
+            shell,
             opaque,
             boxes: cut.boxes,
             glass,
             veils: Some(cut.veils.prepare()),
-            arch: vec![(shell, place, true), (span.ground()?, at(span.room()), false)],
+            arch: vec![(deck, place, true), (span.ground()?, at(span.room()), false)],
             props,
         })
     }
@@ -241,9 +245,11 @@ impl Build {
                 let id = world.place_prepared(m, p)?;
                 world.set_exterior(id, true)?;
                 here.spawned.panes.push(id);
-            } else if let Some((m, p)) = self.glass.pop() {
+            } else if let Some(cell) = self.shell.pop() {
+                here.spawned.sets.push(cell.spawn(world, None)?);
+            } else if let Some(cell) = self.glass.pop() {
                 let material = materials.glass(world)?;
-                here.shine(world, m, p, material)?;
+                here.spawned.sets.push(cell.spawn(world, Some(material))?);
             } else if let Some(m) = self.veils.take() {
                 let id = materials.well_light(world)?;
                 here.shine(world, m, self.origin, id)?;
@@ -277,7 +283,7 @@ impl Palace {
     /// leave open, read off what is drawn, where someone can come to them.
     fn close_gaps(
         &self,
-        drawn: &[(PreparedMesh, Place)],
+        drawn: &[(&PreparedMesh, Place)],
         laid: &[(Place, Vec3)],
     ) -> EngineResult<Vec<(Place, Vec3)>> {
         use engine::solids::{fit::fit, gaps::Gaps};
@@ -310,53 +316,78 @@ fn tile(d: f32) -> i32 {
     (d / TILE).floor() as i32
 }
 
+/// What shines by itself.
+fn shine(m: &mut Mesh) -> EngineResult<()> {
+    m.set_surface_material(SurfaceMaterial {
+        emission: 1.24,
+        ..Default::default()
+    });
+    Ok(())
+}
+
 impl Cut {
+    /// From here on everything is cut for whoever is inside.
+    fn indoors(&mut self) {
+        for form in [
+            &mut self.stone,
+            &mut self.floor,
+            &mut self.wood,
+            &mut self.cloth,
+            &mut self.amber,
+            &mut self.metal,
+            &mut self.glow,
+        ] {
+            form.indoors = true;
+        }
+        self.props.indoors = true;
+    }
+
     /// The meshes in their surfaces.
-    fn surfaced(&mut self) -> EngineResult<Vec<Mesh>> {
+    fn surfaced(&mut self, origin: Vec3) -> EngineResult<Vec<Cell>> {
         let of = |metallic, roughness| SurfaceMaterial {
             metallic,
             roughness,
             ..Default::default()
         };
         let mut out = Vec::new();
-        for (mesh, surface, layer) in [
-            (&mut self.stone, of(0.16, 0.5), finish::etched_glass()?),
-            (&mut self.floor, of(0.1, 0.44), finish::midnight_glass()?),
-            (&mut self.wood, of(0., 0.7), finish::walnut()?),
-            (&mut self.cloth, of(0., 1.), finish::damask()?),
-            (&mut self.metal, of(0.72, 0.5), finish::gold_leaf()?),
+        for (form, surface, layer, shades) in [
+            (&mut self.stone, of(0.16, 0.5), finish::etched_glass()?, true),
+            (&mut self.floor, of(0.1, 0.44), finish::midnight_glass()?, true),
+            (&mut self.wood, of(0., 0.7), finish::walnut()?, true),
+            (&mut self.cloth, of(0., 1.), finish::damask()?, true),
+            (&mut self.metal, of(0.72, 0.5), finish::gold_leaf()?, false),
         ] {
-            let mut mesh = std::mem::take(mesh);
-            mesh.set_surface_material(surface);
-            layer.apply_triplanar(&mut mesh)?;
-            out.push(mesh);
+            let cells = std::mem::take(form).finish(&form::ENDS, |m| {
+                m.set_surface_material(surface);
+                layer.apply_triplanar(m)
+            })?;
+            out.extend(Cell::ready(origin, cells, shades)?);
         }
-        let mut amber = std::mem::take(&mut self.amber);
-        amber.set_surface_material(SurfaceMaterial {
-            emission: 0.5,
-            ..of(0., 0.4)
-        });
-        crate::material_assets::layer(crate::land::textures_dir().join("palace_amber_glass"), 1.7)?
-            .apply_triplanar(&mut amber)?;
-        out.push(amber);
-        for (name, mut mesh) in std::mem::take(&mut self.pictures) {
+        let layer = crate::material_assets::layer(
+            crate::land::textures_dir().join("palace_amber_glass"),
+            1.7,
+        )?;
+        let amber = std::mem::take(&mut self.amber).finish(&form::ENDS, |m| {
+            m.set_surface_material(SurfaceMaterial {
+                emission: 0.5,
+                ..of(0., 0.4)
+            });
+            layer.apply_triplanar(m)
+        })?;
+        out.extend(Cell::ready(origin, amber, false)?);
+        for (name, form) in std::mem::take(&mut self.pictures) {
             let path = crate::pockets::props_dir().join(format!("palace/pictures/{name}.jpg"));
             let (w, h, rgba) = crate::dojo_room::image_rgba(&path)?;
-            mesh.set_surface_material(of(0., 0.9));
-            mesh.set_albedo_rgba(w, h, rgba)?;
-            out.push(mesh);
+            let mut hung = Mesh::new();
+            hung.set_albedo_rgba(w, h, rgba)?;
+            let map = hung.albedo().cloned();
+            let cells = form.finish(&form::ENDS, |m| {
+                m.set_surface_material(of(0., 0.9));
+                map.iter().try_for_each(|map| m.set_albedo_map(map.clone()))
+            })?;
+            out.extend(Cell::ready(origin, cells, false)?);
         }
-        out.retain(|m| m.face_count() > 0);
         Ok(out)
-    }
-    /// What shines by itself.
-    fn lights(&mut self) -> Mesh {
-        let mut glow = std::mem::take(&mut self.glow);
-        glow.set_surface_material(SurfaceMaterial {
-            emission: 1.24,
-            ..Default::default()
-        });
-        glow
     }
     fn solid(&mut self, p: Vec3, size: Vec3) {
         self.boxes.push((at(p), size * 0.5));
@@ -372,94 +403,78 @@ impl Cut {
         let (lo, hi) = (p - half, p + half);
         let (i0, i1) = (tile(lo.x - middle.x), tile(hi.x - middle.x));
         let (k0, k1) = (tile(lo.z - middle.z), tile(hi.z - middle.z));
-        for i in i0..=i1 {
-            for k in k0..=k1 {
-                let a = (middle + vec(i as f32, 0., k as f32) * TILE)
-                    .max(lo)
-                    .with_y(p.y);
-                let b = (middle + vec(i as f32 + 1., 0., k as f32 + 1.) * TILE)
-                    .min(hi)
-                    .with_y(p.y);
-                if b.x - a.x < 0.001 || b.z - a.z < 0.001 {
-                    continue;
+        // The corners of `n` tiles by `n` from (i, k) on.
+        let field = |i: i32, k: i32, n: i32| {
+            let corner = |i: i32, k: i32| middle + vec(i as f32, 0., k as f32) * TILE;
+            let a = corner(i, k).max(lo).with_y(p.y);
+            let b = corner(i + n, k + n).min(hi).with_y(p.y);
+            (b.x - a.x >= 0.001 && b.z - a.z >= 0.001).then_some([a, a.with_z(b.z), b, b.with_z(a.z)])
+        };
+        // A patch of tiles is one sheet from afar, in the tone between.
+        const PATCH: i32 = 8;
+        let patch = |i: i32| i.div_euclid(PATCH);
+        let [one, two] = tones;
+        let mean = Color { r: (one.r + two.r) * 0.5, g: (one.g + two.g) * 0.5, b: (one.b + two.b) * 0.5, a: 1. };
+        for i in patch(i0)..=patch(i1) {
+            for k in patch(k0)..=patch(k1) {
+                let Some(whole) = field(i * PATCH, k * PATCH, PATCH) else { continue };
+                let home = (whole[0] + whole[2]) * 0.5;
+                let mut far = Mesh::new();
+                sheet(&mut far, whole, [[0.; 2]; 4], mean)?;
+                self.floor.rough(home, &far)?;
+                for (i, k) in (0..PATCH * PATCH).map(|n| (i * PATCH + n / PATCH, k * PATCH + n % PATCH)) {
+                    if let Some(four) = field(i, k, 1) {
+                        let tone = tones[(i + k).rem_euclid(2) as usize];
+                        leaf(&mut self.floor, home, four, [[0.; 2]; 4], tone)?;
+                    }
                 }
-                let tone = tones[(i + k).rem_euclid(2) as usize];
-                sheet(
-                    &mut self.floor,
-                    [a, a.with_z(b.z), b, b.with_z(a.z)],
-                    [[0.; 2]; 4],
-                    tone,
-                )?;
             }
         }
-        let mut inlay = |a: Vec3, b: Vec3| {
-            sheet(
-                &mut self.metal,
-                [a, a.with_z(b.z), b, b.with_z(a.z)],
-                [[0.; 2]; 4],
-                gold(),
-            )
+        self.inlays(lo, hi, middle)
+    }
+
+    /// Gold let into the joints of a floor from `lo` to `hi`.
+    fn inlays(&mut self, lo: Vec3, hi: Vec3, middle: Vec3) -> EngineResult<()> {
+        let mut inlay = |four: [Vec3; 4]| {
+            let home = (four[0] + four[2]) * 0.5;
+            leaf(&mut self.metal, home, four, [[0.; 2]; 4], gold())
         };
-        for i in i0 + 1..=i1 {
-            let x = middle.x + i as f32 * TILE;
-            inlay(
-                vec(x - 0.014, p.y + 0.007, lo.z),
-                vec(x + 0.014, p.y + 0.007, hi.z),
-            )?;
+        let strip = |a: Vec3, b: Vec3| [a, a.with_z(b.z), b, b.with_z(a.z)];
+        let y = middle.y;
+        let joint = |i: i32, k: i32| middle + vec(i as f32, 0., k as f32) * TILE;
+        let across = tile(lo.x - middle.x) + 1..=tile(hi.x - middle.x);
+        let along = tile(lo.z - middle.z) + 1..=tile(hi.z - middle.z);
+        for x in across.clone().map(|i| joint(i, 0).x) {
+            inlay(strip(
+                vec(x - 0.014, y + 0.007, lo.z),
+                vec(x + 0.014, y + 0.007, hi.z),
+            ))?;
         }
-        for k in k0 + 1..=k1 {
-            let z = middle.z + k as f32 * TILE;
-            inlay(
-                vec(lo.x, p.y + 0.0075, z - 0.014),
-                vec(hi.x, p.y + 0.0075, z + 0.014),
-            )?;
+        for z in along.clone().map(|k| joint(0, k).z) {
+            inlay(strip(
+                vec(lo.x, y + 0.0075, z - 0.014),
+                vec(hi.x, y + 0.0075, z + 0.014),
+            ))?;
         }
-        for i in i0 + 1..=i1 {
-            for k in k0 + 1..=k1 {
-                let c = vec(
-                    middle.x + i as f32 * TILE,
-                    p.y + 0.015,
-                    middle.z + k as f32 * TILE,
-                );
+        for i in across {
+            for c in along.clone().map(|k| joint(i, k) + Y * 0.015) {
                 let near = (c - lo).min(hi - c);
                 if near.x > 0.2 && near.z > 0.2 {
                     let r = 0.15;
-                    sheet(
-                        &mut self.metal,
-                        [c - X * r, c + Z * r, c + X * r, c - Z * r],
-                        [[0.; 2]; 4],
-                        gold(),
-                    )?;
+                    inlay([c - X * r, c + Z * r, c + X * r, c - Z * r])?;
                 }
             }
         }
         Ok(())
     }
-    // Crown glass distinguishes flat sheets (u=2..3) from cut gems.
-    // Keep an edge glint on the leading, never across a whole window.
     fn pane(&mut self, points: [Vec3; 4], c: Color) -> EngineResult<()> {
-        let normal = (points[1] - points[0])
-            .cross(points[3] - points[0])
-            .normalize();
-        let mut ids = Vec::new();
-        for (p, uv) in points
-            .into_iter()
-            .zip([[2., 0.], [3., 0.], [3., 1.], [2., 1.]])
-        {
-            let id = self.panes.add_point(p)?;
-            self.panes.set_point_normal(id, normal)?;
-            self.panes.set_point_color(id, c)?;
-            self.panes.set_point_uv(id, uv)?;
-            ids.push(id);
-        }
-        self.panes.add_face(&ids)?;
-        ids.reverse();
-        self.panes.add_face(&ids)
+        form::pane(&mut self.panes, points, self.heart, c)
     }
 
     fn deck(&mut self, d: &Deck, room: Option<&str>, key: &str) -> EngineResult<()> {
         let p = d.center;
         let half = d.half;
+        self.heart = p + Y * 4.;
         let tint = glaze(key);
         for &(top, span) in &d.slabs {
             let tones = match key {
@@ -652,9 +667,23 @@ impl Cut {
             .with_pitch_deg(pitch.to_degrees());
         self.boxes
             .push((body, vec(HALF, 0.24, f.start.distance(f.end) * 0.5 + 0.015)));
+        self.heart = mid;
         for i in 0..f.count {
             let top = (f.start + f.dir * step * (i as f32 + 0.5)).with_y(f.top(i));
-            self.stone.add_box(
+            // From afar a few steps together are one ramp.
+            const RAMP: usize = 8;
+            let first = i / RAMP * RAMP;
+            let share = |i: usize| f.start.lerp(f.end, i.min(f.count) as f32 / f.count as f32);
+            let (a, b) = (share(first), share(first + RAMP));
+            let home = (a + b) * 0.5 - up * 0.24;
+            if i == first {
+                let turn = engine::glam::Mat3::from_cols(up.cross(b - a).normalize(), up, (b - a).normalize());
+                let size = vec(HALF * 2. - 0.02, 0.48, a.distance(b));
+                let ramp = form::turned_box(home, Quat::from_mat3(&turn), size, tint)?;
+                self.stone.rough(home, &ramp)?;
+            }
+            self.stone.fine_box(
+                home,
                 top - Y * 0.24,
                 // (A finger inside the pane of its railing.)
                 f.dir.abs() * (step - 0.004) + side.abs() * (HALF * 2. - 0.02) + Y * 0.48,
@@ -662,7 +691,8 @@ impl Cut {
             )?;
             if f.count > 1 {
                 let nose = top - f.dir * rise.signum() * (step * 0.5 - 0.017);
-                self.metal.add_box(
+                self.metal.fine_box(
+                    home,
                     nose - Y * 0.018,
                     side.abs() * 5.29 + f.dir.abs() * 0.045 + Y * 0.062,
                     gold(),
@@ -822,7 +852,10 @@ impl Cut {
 impl Build {
     /// All of it at once, where a search for faults can read it.
     pub(super) fn show(self, world: &mut World) -> EngineResult<()> {
-        for (kind, meshes) in [("cut", self.opaque), ("pane", self.glass)] {
+        let close = |c: Cell| (c.levels.into_iter().next().unwrap().0, c.place);
+        let cut = self.opaque.into_iter().chain(self.shell.into_iter().map(close));
+        let glass = self.glass.into_iter().map(close);
+        for (kind, meshes) in [("cut", cut.collect::<Vec<_>>()), ("pane", glass.collect())] {
             for (mesh, place) in meshes {
                 let id = world.place_prepared(mesh, place)?;
                 world.set_name(id, kind);
@@ -878,5 +911,40 @@ fn no_face_of_the_palace_flickers_and_nothing_hangs() -> EngineResult<()> {
     let faults = crate::faults::count_round("palace", &world, &floor, scan.clone())
         + crate::faults::walk_through(("palace", "palace"), &mut world, &shut, scan);
     assert_eq!(faults, 0, "faults printed above");
+    Ok(())
+}
+
+#[cfg(test)]
+impl Build {
+    /// How many corners of the shell and the glass, and of what stands in
+    /// the rooms, are drawn for an eye there.
+    fn drawn_from(&self, eye: Vec3) -> [usize; 2] {
+        let share = |levels: &[(PreparedMesh, f32)], p: Vec3| {
+            let off = p.distance(eye);
+            (levels.iter().find(|l| off < l.1)).map_or(0, |l| l.0.vertex_count())
+        };
+        let cells = self.shell.iter().chain(&self.glass);
+        let shell = cells.map(|c| share(&c.levels, c.place.position)).sum();
+        [shell, self.props.iter().map(|set| set.drawn_with(share)).sum()]
+    }
+}
+
+/// Cinderwick lies under the house and its people look up at it all day: they
+/// see its outline, and nothing of its rooms.
+#[cfg(test)]
+#[test]
+#[ignore = "slow: furnishes the whole palace"]
+fn the_streets_below_draw_the_outline_alone() -> EngineResult<()> {
+    let data = solvane_base::repo::data();
+    let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
+    let house = Palace::survey(&land).expect("Veridia has the palace");
+    let build = Build::prepare(&house)?;
+    let whole = build.drawn_from(house.origin)[0];
+    for (x, z) in [(164., -42.), (0., 0.), (120., 60.), (-60., 90.), (200., -140.)] {
+        let [shell, rooms] = build.drawn_from(house.origin + vec(x, -84., z));
+        eprintln!("from ({x}, {z}): shell {shell}, rooms {rooms}; in the hall {whole}");
+        assert!(shell < 500_000, "{shell} corners of the shell from ({x}, {z})");
+        assert!(rooms < 100_000, "{rooms} corners of the rooms from ({x}, {z})");
+    }
     Ok(())
 }
