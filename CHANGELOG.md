@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.080 (2026-12-30)
+
+- **Nobody gets stuck in Ada's room any more.** Whoever walked over the glass porch on the wall was set back out of its
+  glass every frame and hung there; whoever jumped down between two things close together was wedged for good; and
+  whoever the game had put down anew stood on a wall as an ordinary body, without weight. All three are gone, and
+  should somebody still hang in the air for a second and a half, they are put back on the way.
+- **A gate opens upright on whatever you stand on**, walls and ceilings of the palace too, and one walks through it
+  from there and back. It stood tilted and half in the floor.
+- Engine 0.646.
+
 ## 1.079 (2026-12-30)
 
 - The marching spoons in the Palace of the Thirteenth Hour keep a little farther from the rail.
