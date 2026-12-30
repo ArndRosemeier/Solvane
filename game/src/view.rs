@@ -855,6 +855,16 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         }
         // (A fight between factions far off is none of the player's.)
         Event::MobLeashed { unit } if !near_me(host, who, *unit) => return None,
+        Event::AlarmRaised { by, .. } => {
+            let mine = host.player(who).is_some_and(|p| p.unit == *by);
+            return match host.mob(*by) {
+                Some(_) if near_me(host, who, *by) => {
+                    Some((format!("{} calls the others", host.unit_name(*by)), Tone::Taken))
+                }
+                None if mine => Some(("Somebody has heard that".into(), Tone::Taken)),
+                _ => None,
+            };
+        }
         Event::MobLeashed { unit } => {
             return Some((
                 format!("{} gives up the chase", host.unit_name(*unit)),

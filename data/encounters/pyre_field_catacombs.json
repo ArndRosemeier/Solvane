@@ -1,0 +1,10 @@
+{
+  "camps": [
+    {"id": "pyre_lych", "name": "The Lych Hall", "at": [3000, 1623], "y": 39, "mobs": [{"creature": "soot_hound", "level": 26, "at": [0, 0], "yaw_deg": 180}, {"creature": "soot_hound", "level": 26, "at": [3, 2], "yaw_deg": 190}]},
+    {"id": "pyre_shelves", "name": "The Shelves", "at": [3000, 1675], "y": 37, "mobs": [{"creature": "shelf_sleeper", "level": 27, "at": [0, 0], "yaw_deg": 180}, {"creature": "shelf_sleeper", "level": 27, "at": [-2, 5], "yaw_deg": 170}]},
+    {"id": "pyre_lamps", "name": "The Lamp-Bearers", "at": [2957, 1668], "y": 37.5, "mobs": [{"creature": "shelf_sleeper", "level": 27, "at": [0, 0], "yaw_deg": 90}, {"creature": "shelf_sleeper", "level": 28, "at": [3, -5], "yaw_deg": 60}]},
+    {"id": "pyre_washing", "name": "The Washing Room", "at": [3044, 1680], "y": 36.5, "mobs": [{"creature": "birchbury_hulk", "level": 28, "at": [0, 0], "yaw_deg": -90}]},
+    {"id": "pyre_nave", "name": "The Burned Nave", "at": [3000, 1727], "y": 34, "mobs": [{"creature": "soot_hound", "level": 28, "at": [-2, 0], "yaw_deg": 180}, {"creature": "soot_hound", "level": 29, "at": [3, 1], "yaw_deg": 180}]},
+    {"id": "pyre_grieve", "name": "Sexton Grieve", "at": [3000, 1736], "y": 34, "mobs": [{"creature": "sexton_grieve", "level": 30, "at": [0, 0], "yaw_deg": 180}, {"creature": "shelf_sleeper", "level": 29, "at": [-6, 3], "yaw_deg": 160}]}
+  ]
+}

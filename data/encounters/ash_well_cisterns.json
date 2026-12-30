@@ -1,0 +1,15 @@
+{"camps": [
+    {"id": "aw_stair", "name": "What the wind blew in", "at": [4142, -2151], "y": 150.4, "mobs": [{"creature": "ash_scorpion", "level": 5, "at": [0, 0], "yaw_deg": 60}]},
+    {"id": "aw_ring", "name": "On the ring", "at": [4126, -2181], "y": 146, "mobs": [{"creature": "ash_scorpion", "level": 5, "at": [-10.2, 1], "yaw_deg": 90}, {"creature": "ash_scorpion", "level": 6, "at": [10.2, -1], "yaw_deg": -90}]},
+    {"id": "aw_strainers", "name": "Still straining", "at": [4126, -2230], "y": 141, "mobs": [{"creature": "dry_cleaner", "level": 6, "at": [0, -3], "yaw_deg": 0}, {"creature": "ash_scorpion", "level": 5, "at": [-0.5, 2], "yaw_deg": 20}]},
+    {"id": "aw_cistern_north", "name": "The second shift", "at": [4080, -2198], "y": 132, "mobs": [{"creature": "dry_cleaner", "level": 6, "at": [-1.5, 0], "yaw_deg": 0}, {"creature": "dry_cleaner", "level": 6, "at": [2, -1.5], "yaw_deg": 0}]},
+    {"id": "aw_cistern_west", "name": "Scrubbing the spout", "at": [4070, -2184], "y": 132, "mobs": [{"creature": "dry_cleaner", "level": 7, "at": [0, 0], "yaw_deg": 90}]},
+    {"id": "aw_floor", "name": "The bottom of the well", "at": [4126, -2181], "y": 133, "mobs": [{"creature": "ash_scorpion", "level": 6, "at": [-3, 2.5], "yaw_deg": 100}, {"creature": "ash_scorpion", "level": 7, "at": [3, -2.5], "yaw_deg": -60}, {"creature": "ash_scorpion", "level": 6, "at": [1, 4], "yaw_deg": 180}]},
+    {"id": "aw_little", "name": "Down after the bucket", "at": [4058, -2146], "y": 133, "mobs": [{"creature": "dry_cleaner", "level": 7, "at": [1, 1], "yaw_deg": 150}]},
+    {"id": "aw_horses", "name": "Nobody looks here", "at": [4092, -2131], "y": 130, "mobs": [{"creature": "ash_well_oathbreaker", "level": 7, "at": [-4, 0], "yaw_deg": 180}, {"creature": "ash_well_oathbreaker", "level": 7, "at": [3, 3], "yaw_deg": 200}]},
+    {"id": "aw_urzag", "name": "Urzag Twice-Sworn", "at": [4097, -2135], "y": 130, "mobs": [{"creature": "urzag_twice_sworn", "level": 8, "at": [0, 0], "yaw_deg": -90}]},
+    {"id": "aw_dry_gate", "name": "Under the pale tail", "at": [4128, -2110], "y": 126, "mobs": [{"creature": "ash_scorpion", "level": 8, "at": [0, 0], "yaw_deg": 200}, {"creature": "ash_scorpion", "level": 8, "at": [3, 3], "yaw_deg": 190}]},
+    {"id": "aw_dry_far", "name": "What it has not eaten yet", "at": [4152, -2134], "y": 126, "mobs": [{"creature": "ash_well_oathbreaker", "level": 8, "at": [0.35, -0.35], "yaw_deg": -40}]},
+    {"id": "aw_dry_tail", "name": "Old Dry-Tail", "at": [4141, -2121], "y": 126, "mobs": [{"creature": "old_dry_tail", "level": 9, "at": [0, 0], "yaw_deg": -100}]},
+    {"id": "aw_climb", "name": "The cleaners’ climb", "at": [4160, -2132], "y": 126, "mobs": [{"creature": "ash_well_oathbreaker", "level": 8, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [3.6, -10], [5.6, -16]], "floors": [126, 127.4, 128.4], "pause_s": [4, 10]}}
+]}

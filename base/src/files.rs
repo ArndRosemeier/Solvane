@@ -1,6 +1,7 @@
 //! Reading the data files and writing what the player keeps.
 
 use serde::de::DeserializeOwned;
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -9,6 +10,26 @@ pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("{}: cannot read: {e}", path.display()))?;
     serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Every `<name>.json` of the folder `dir`, by its name: for data that many
+/// people change at once, where each thing has a file of its own.
+pub fn read_folder<T: DeserializeOwned>(dir: &Path) -> Result<BTreeMap<String, T>, String> {
+    let fail = |e: std::io::Error| format!("{}: cannot list: {e}", dir.display());
+    let mut all = BTreeMap::new();
+    for entry in std::fs::read_dir(dir).map_err(fail)? {
+        let path = entry.map_err(fail)?.path();
+        if path.extension().is_none_or(|x| x != "json") {
+            continue;
+        }
+        let name = path.file_stem().and_then(|s| s.to_str());
+        let name = name.ok_or_else(|| format!("{}: a name that is no text", path.display()))?;
+        all.insert(name.to_owned(), read_json(&path)?);
+    }
+    if all.is_empty() {
+        return Err(format!("{}: no .json file in it", dir.display()));
+    }
+    Ok(all)
 }
 
 /// Writes `text` as the whole of `path` and keeps the last `backups`

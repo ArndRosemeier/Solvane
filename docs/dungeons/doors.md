@@ -18,13 +18,31 @@ A door is a fitting of kind `door` in `data/dungeons/<id>.json`:
 | `key` (or left out) | the mark `key` was found or pulled; with `boss` as well, that boss carries the key. A lever, wheel or rope opens its door by itself | `key`, `shut` |
 | `hand` | nothing: it opens. With `from` (`front` or `behind`) only from that side; with `blows` (2 to 5) it has to be broken down | `open`, and `shut` with `from` |
 | `boss` | it opens by itself when `boss` falls | `boss`, `shut` |
-| `mimic` | it is no door. The camp in `data/encounters.json` whose `poses_as` names it wakes on whoever tries it | `open` |
+| `mimic` | it is no door. The camp in `data/encounters/<place>.json` whose `poses_as` names it wakes on whoever tries it | `open` |
 
 - `open` is the prompt, `shut` what it says to whoever cannot open it, `says` what the party reads as it gives way.
 - A rogue's Pick Locks opens a door whose key lies somewhere in the dungeon (`Host::has_a_lock`), and none that a lever, a puzzle or a boss opens.
 - `rouses` names a camp that comes out at whoever opened it.
 - `look`: `iron`, `planks`, `boards`, `stone`, `roots`, `web`, `net`, `portcullis`, `withies`. Boards, stone and withies go piece by piece under the blows. A door's sounds follow from its look (`doors` in `data/sounds.json`).
 - `yaw` is the way its front faces, along the passage. A door has to stand **across** its passage: the masonry is made to fit the passage as carved, and one that stands along it or in the open hall stops the game from loading, with its name. Seven doors stood like that before and closed nothing.
+
+### Doors that are shut again
+
+With `close` (the prompt for shutting it) a door of kind `hand` or `key` can be shut again, by a player or by whoever lives there. It never falls shut on anybody who stands in the doorway. A `bar` can lie across such a door:
+
+```json
+{"kind": "door", "id": "den_door", "at": [12, 4, 80], "yaw": 90, "name": "Den door", "look": "planks",
+ "opens": "hand", "open": "Push the door open", "says": "The hinges have been oiled.",
+ "close": "Pull the door shut",
+ "bar": {"side": "behind", "outside": "Throw yourself against the barred door", "down": true, "blows": 8}}
+```
+
+- `side` is where the bar is laid. Whoever shuts the door from there bars it, and only from there it is lifted. From there a lock turns without a key, so nobody is locked in.
+- `outside` is the prompt on the other side. Every blow takes over a second and is heard. The last one breaks the bar, and that door is never barred again. So no bar shuts anybody out for ever, and a saved game never ends behind one.
+- `down`: it is barred when the world begins.
+- `says` is read once, the first time it opens.
+
+In code, `Host::door_stand` says how such a door stands (`Open`, `Shut`, `Barred`), and `Host::swing_door(id, to, by)` moves it for an enemy. It answers `false` while somebody stands in the doorway: try again on a later tick. Code: `game/src/host_door_stands.rs`.
 
 ### The wall round a door
 

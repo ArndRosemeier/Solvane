@@ -12,7 +12,7 @@ are independent. Anyone can explore. The host saves the repair and each
 quest holder can inspect it at the court. The window sketch belongs to
 the character who saw it.
 
-The [encounters](../../data/encounters.json) include three pulls on the
+The [encounters](../../data/encounters/underways.json) include three pulls on the
 lower channel. The fourth is down a side passage from the loft. Violet
 drops lead to the [salt cellar](../../calibration/underways/concept/salt-cellar.md).
 The apprentice can charge up to 8 m. Both ends of the charge stay within

@@ -93,6 +93,10 @@ pub mod server;
 pub mod view;
 #[path = "host_patrol.rs"]
 mod patrol;
+#[path = "host_pull.rs"]
+mod pull;
+#[path = "host_alarm.rs"]
+mod alarm;
 #[path = "host_portal.rs"]
 mod portal;
 #[path = "host_quests.rs"]
@@ -139,6 +143,8 @@ mod death;
 mod stuck;
 #[path = "host_depth.rs"]
 mod depth;
+#[path = "host_perception.rs"]
+pub mod perception;
 #[path = "host_spells.rs"]
 mod spells;
 pub use spells::{hiding, utility_works, Hiding};
@@ -358,6 +364,8 @@ pub enum Refused {
     OutOfRange,
     CantSee,
     NotReady,
+    /// Somebody stands where the door would fall shut.
+    DoorwayBlocked,
     Casting,
     NoPower,
     CantNow,
@@ -427,6 +435,7 @@ impl Refused {
             Refused::OutOfRange => "Your target is out of range",
             Refused::CantSee => "You cannot see your target",
             Refused::NotReady => "That is not ready yet",
+            Refused::DoorwayBlocked => "Somebody stands in the doorway",
             Refused::Casting => "You are already casting",
             Refused::NoPower => "Not enough power",
             Refused::CantNow => "You cannot do that now",
@@ -529,6 +538,12 @@ pub enum Event {
     MobLeashed {
         unit: UnitId,
     },
+    /// Somebody's shout, whistle or noise told a den that it has visitors (host_alarm.rs).
+    /// `by`: who made it, a mob of the den or the visitor.
+    AlarmRaised {
+        by: UnitId,
+        at: [f32; 3],
+    },
     /// A player changed target.
     Targeted {
         who: PlayerId,
@@ -594,6 +609,14 @@ pub enum Event {
         look: solvane_areas::dungeon::DoorLook,
         words: String,
         bites: bool,
+    },
+    /// A door that can be shut again moved, by the hand of the unit `by`. `barred`: with its bar.
+    DoorSwung {
+        by: Option<UnitId>,
+        id: String,
+        look: solvane_areas::dungeon::DoorLook,
+        open: bool,
+        barred: bool,
     },
     /// Clear warning telegraph emitted before a timed delve hazard flares active.
     HazardWarning {
@@ -1180,6 +1203,8 @@ pub struct Host {
     clock_s: f64,
     /// The camps that walk a route, by camp index (host_patrol.rs).
     patrols: BTreeMap<usize, PatrolWalk>,
+    /// The camps whose alarm is up, and until when (host_alarm.rs).
+    alarms: BTreeMap<usize, f32>,
     /// Mutate only via Routes::steer and Routes::clear.
     routes: crate::nav::Routes,
     pet_tries: pet_way::Tries,
@@ -1328,6 +1353,7 @@ impl Host {
             camps: vec![],
             camp_spots: vec![],
             patrols: BTreeMap::new(),
+            alarms: BTreeMap::new(),
             hour: 12.0,
             clock_s: 0.0,
             routes: Default::default(),
@@ -2842,6 +2868,7 @@ impl Host {
         self.expire_drops(now);
         self.life_tick(now);
         self.patrol_tick(now);
+        self.alarm_tick(now);
         self.roam_tick(now);
         self.portal_tick(now);
         self.augment_tick(now);
@@ -2928,68 +2955,7 @@ impl Host {
                 pulls.push((mob, pu));
             }
         }
-        // Mutate social aggro only via Host::notice. A single underground
-        // camp may span a sealed vault and the guards outside its door.
-        for &unit in self.mobs.awake() {
-            let m = &self.mobs[&unit];
-            let u = self.fight.unit(m.unit);
-            if u.alive() && u.engaged() && !m.returning && !u.charmed() && !m.training() {
-                if let Some(t) = u.target() {
-                    pulls.push((m.unit, t));
-                }
-            }
-        }
-        let link = self.rules.ai.social.link_radius;
-        let calm = link * self.rules.ai.social.pacified_link;
-        let pacified = |u: UnitId| self.fight.has_tag(u, "pacified");
-        let mut out = vec![];
-        for (mob, who) in pulls {
-            if !self.fight.unit(mob).engaged() {
-                out.push((mob, who));
-            }
-            let me = &self.mobs[&mob];
-            if me.wild.is_some() {
-                // A wild animal fights alone: its kind runs (the game sees to it).
-                continue;
-            }
-            for &other in self.mobs.awake() {
-                let o = &self.mobs[&other];
-                let ou = self.fight.unit(o.unit);
-                if o.unit == mob
-                    || !ou.alive()
-                    || ou.engaged()
-                    || o.returning
-                    || o.gone()
-                    || o.wild.is_some()
-                    || ou.charmed()
-                    || o.training()
-                    // Two bands at blows in one camp don't call each other.
-                    || self.fight.foes(mob, other)
-                {
-                    continue;
-                }
-                // A veteran fights alone: no camp-wide pull either way.
-                let loner = self.roaming(mob) || self.roaming(o.unit);
-                let camp = o.camp == me.camp && !loner;
-                if !camp && o.creature != me.creature && !(loner && o.camp == me.camp) {
-                    continue;
-                }
-                let linked = if pacified(mob) || pacified(o.unit) {
-                    // Calmed (Pacify, Harmony): only a close neighbour joins in.
-                    self.fight.distance(mob, o.unit) <= calm && self.fight.sees(mob, o.unit)
-                } else if me.underground || o.underground || me.seabed || o.seabed || self.at_front(me) {
-                    self.fight.distance(mob, o.unit) <= link && self.fight.sees(mob, o.unit)
-                } else {
-                    camp || flat::dist(o.feet, me.feet) <= link
-                };
-                if linked && !self.gate_between(me.feet, o.feet) {
-                    out.push((o.unit, who));
-                }
-            }
-        }
-        for (mob, who) in out {
-            self.fight.aggro(mob, who);
-        }
+        self.pull_along(pulls);
     }
 
     /// Mobs far from home that took no damage for a while give up (ai.json leash).

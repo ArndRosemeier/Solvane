@@ -72,7 +72,7 @@ class Queue(unittest.TestCase):
         self.assertEqual(levels, sorted(levels))
         data = q.ROOT / "data"
         read = lambda f: json.loads((data / f).read_text(encoding="utf-8"))
-        known = {d["id"] for d in read("bestiary.json")["dungeons"]} | {f.stem for f in (data / "dungeons").glob("*.json")}
+        known = {read(f"bestiary/{f.name}")["dungeon"]["id"] for f in (data / "bestiary").glob("*.json")} | {f.stem for f in (data / "dungeons").glob("*.json")}
         known |= {s["id"] for f in ("hollows", "delves") for s in read(f"world/veridia/{f}.json")["sites"]}
         known = {{"thornwall_estate": "thornwall", "thornwall_undercroft": "thornwall"}.get(i, i) for i in known}
         self.assertEqual(known, {t["place"] for t in tasks})

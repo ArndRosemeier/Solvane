@@ -1133,6 +1133,10 @@ impl SoundBook {
         let at_player = |who: PlayerId, set: &str| cast.unit_of(who).map(|u| Cue::at(set, u));
         match e {
             Event::Fight(fe) => self.fight_cues(fe, cast, own, &mut out),
+            Event::AlarmRaised { by, .. } => {
+                let voice = cast.voice(*by).filter(|v| !v.player);
+                out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));
+            }
             Event::Jumped { who } => out.extend(at_player(*who, &self.steps.jump)),
             Event::Water { who, change } => {
                 use crate::host::WaterChange as W;
@@ -1166,6 +1170,12 @@ impl SoundBook {
             // One that opened by itself is heard by nobody in particular.
             Event::DoorGave { who: Some(who), look, bites: false, .. } => {
                 out.extend(at_player(*who, &self.doors[look].gives));
+            }
+            Event::DoorSwung { by: Some(by), look, barred, .. } => {
+                let of = &self.doors[look];
+                out.push(Cue::at(&of.gives, *by).gain(0.8));
+                // The bar drops into its brackets.
+                out.extend(barred.then(|| Cue::at(&of.struck, *by).after(0.6)));
             }
             Event::ItemRefused { who, .. } | Event::QuestRefused { who, .. } if *who == own => {
                 out.push(ui("error"));

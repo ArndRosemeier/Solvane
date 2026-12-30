@@ -6,7 +6,7 @@ Systems pass 3 (0.024). Fills CMB-22, AI-08, AI-10, AI-11 and AI-12 from [`GAPS.
 | --- | --- |
 | `data/mobs.json` | The families: health and damage factors, damage type, immunities, resists and weaknesses, abilities with cast times and cooldowns, rotation, passives, and what the rules cannot model yet (`unsupported`). Also the pets and `pet_rules`. |
 | `data/mob_trades.json` | What enemies do for a living: small character classes for mobs, see [Trades](#trades). |
-| `data/bestiary.json` | The 30 zones with continent and level band, the 10 dungeons with their wings, 71 creatures (family, levels, rank, where, faction, night-only) and 34 named bosses. |
+| `data/bestiary.json`, `data/bestiary/<dungeon>.json` | One file per dungeon for the dungeon, its bosses and whoever lives only there; the rest in the first. The 30 zones with continent and level band, the 10 dungeons with their wings, 71 creatures (family, levels, rank, where, faction, night-only) and 34 named bosses. |
 
 `Rules::boss_sheet` is the only place a boss's numbers are made (its family at its rank and level, plus its own abilities, rotation and phases, then its `hp` and `damage` factors). `Rules::drop_context` is the only place a bestiary kill becomes a loot roll (level, rank, family, the dungeon's region and lineage, and the boss's seeded items from `loot.json`). `combat-sim --boss <id>` fights a named boss; with `--matrix` column *d* puts the player *d* levels below it.
 

@@ -20,9 +20,14 @@ Three things are kept, whatever else changes:
 
 ## The principles
 
-### 1. One situation for each place
+### 1. A classical dungeon with foes, and simple to grasp
 
-Say in one sentence what is going on here right now, before you touch a room. “Thieves who will save the goods before they save each other.” “A crypt whose dead get up when somebody makes noise.” No two dungeons share a situation. Everything else follows from the sentence, and what does not fit it goes.
+Every dungeon is a place full of foes that one fights through, down to somebody worth beating. Say in one plain sentence who lives here: “A gang of ale thieves lives behind the casks.” A new player understands it in the first room, by looking.
+
+- **Nobody has to understand the place before they can play it.** Whoever just goes in and fights has a good dungeon. Whoever watches first has an easier one.
+- **One twist for each place, not a set of rules.** It shows itself the first time it happens: the dead lie in rows, a bell rings, a row gets up.
+- **Foes attack on sight.** No dungeon asks the visitor to behave, pay, wait, creep or answer correctly.
+- No two dungeons have the same foes with the same twist.
 
 ### 2. Nothing exists only because this is a game
 
@@ -31,7 +36,7 @@ Ask of every thing: who made it, and what for?
 - A door opens the way its owner opens it: a key on somebody’s belt, a bar on the inside, a winch right beside the gate, a knock.
 - A lever, wheel or rope that opens something out of sight goes. So do riddles, sequences and buttons.
 - Machinery may stay where a worker would stand to use it and can see what it does.
-- Dungeons are not puzzle places. Understanding who lives here is the only riddle.
+- Dungeons are not puzzle places.
 
 ### 3. The place notices you
 
@@ -64,6 +69,21 @@ The main way never needs a secret or high cunning. Beside it there is always mor
 
 Rooms, doors, ways in, fights and secrets differ from those of the neighbouring dungeons. If your plan could be moved to another dungeon by changing the names, it is not finished.
 
+### 10. Some places have two groups that fight each other
+
+About one dungeon in seven. The queue names them under `sides`.
+
+- **Two sides, never three.** One sees at a glance who belongs to which: people against spiders, the living against the drowned.
+- **Each has its own part of the place,** with its own boss. Between them lies ground where they meet, and there they fight now and then.
+- **The visitor gets to see it.** A battle starts when somebody is near enough to hear it, not in an empty hall.
+- **Both sides attack the visitor on sight, until the visitor kills one of them.** Then the other side lets the visitor be, and the names of its people stop being red. Bad outweighs good: a side that has lost one of its own to the visitor stays hostile, so whoever kills indiscriminately has both after them. It counts for the whole party until they leave the dungeon, and changes no standing outside. (Arnd, 2026-12-31.)
+- **Nobody has to know that.** Whoever fights everybody has a good dungeon too. Both bosses can be fought, also that of the calm side.
+- **It stays fair for one player.** At a clash there are at most three a side, and those who win are hurt. Foes who fall to each other give no experience and no loot of their own.
+
+### 11. A few places have somebody who is simply neutral
+
+A merchant in a side gallery, who sells to everybody and whom everybody leaves alone. One in ten or fewer, so that it stays a surprise. They have a trade that makes sense there, look different from every foe at a distance, never fight and can't be fought. They need no quest and explain nothing one has to know. The queue names them under `neutral`.
+
 ## Danger by kind of inhabitant
 
 | Who lives here | How they are dangerous | What density changes | What the rooms need |
@@ -74,7 +94,7 @@ Rooms, doors, ways in, fights and secrets differ from those of the neighbouring 
 | Slimes, spiders and crawlers | They wait on ceilings and in water, and nests hatch until destroyed | Nests | High roofs, wet corners, a nest deep inside with a way to reach it |
 | Guardians and machines | They keep a rule: a line not to cross, a round that never changes | Guardians awake | A visible line or track, something worth guarding, a way to see the round first |
 
-Mix kinds only when the situation explains how they live beside each other.
+Mix kinds only when one sees at once how they live beside each other, or that they are at war.
 
 ## Secret areas and other finds
 
@@ -104,7 +124,7 @@ Smaller finds need no new room: a loose flagstone, a false bottom in a chest, an
 ## How to rework a dungeon
 
 1. **Walk it as a player.** Read its data, its document and its history. Write down the way a visitor takes, who they meet, and every place where a principle is broken.
-2. **Write the situation** in one sentence and check it against the other dungeons. [The queue](QUEUE.md) has a proposal for each place.
+2. **Say who lives here** in one plain sentence, and add one twist. Check both against the other dungeons. [The queue](QUEUE.md) has a proposal for each place.
 3. **Give the inhabitants a day.** Where do they sleep, eat, work and keep watch? Which way do they walk, and who would miss whom?
 4. **Now judge the shape.** Draw the place from above and from the side. Ask whether the rooms serve that day:
    - Is there a home worth finding and a spot from which to watch it?
@@ -132,8 +152,8 @@ Paths are in the Solvane repository, as of version 1.088.
 | Rooms, passages, pools, doors, chests, marks | `data/dungeons/<id>.json`; small ones also `data/world/veridia/delves.json` and `hollows.json` |
 | How rooms and passages are shaped | `docs/dungeons/forms.md`, `excavation.md`, `verticality.md` |
 | Doors, notes, chests | `docs/dungeons/doors.md` |
-| Who stands where, patrols | `data/encounters.json` |
-| What they are and can do | `data/bestiary.json`, `data/mobs.json` |
+| Who stands where, patrols | `data/encounters/<place>.json` |
+| What they are and can do | `data/bestiary/<place>.json` (the place, its wings, its bosses, whoever lives nowhere else), `data/bestiary.json` (everybody else), `data/mobs.json` (families) |
 | How enemies notice, flee and call | `data/ai.json` |
 | Furniture, light, litter, set pieces | `data/looks/dungeons/`, `game/src/dungeon/landmarks/` |
 | Everything else, with its guards | `docs/SPINE.md`, section Dungeons |
@@ -156,7 +176,9 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 
 ## When it is done
 
-- [ ] The situation fits in one sentence, and no other dungeon has it.
+- [ ] One plain sentence says who lives here, and the first room shows it. No other dungeon has the same foes with the same twist.
+- [ ] Somebody who reads nothing, watches nothing and only fights gets through and has a good time.
+- [ ] Where two sides fight each other, a visitor sees it happen on an ordinary visit.
 - [ ] Every door, lever and machine has an owner and a purpose, and nothing opens out of sight.
 - [ ] The inhabitants react when somebody is missing, when they hear a fight and when one of them gets away.
 - [ ] Every deadly danger can be noticed beforehand, and running away works from every room.
