@@ -8,6 +8,8 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - With any window open, the Talk key no longer opens a door or pulls a lever behind it. Four places in the code each kept
   their own list of windows, and new ones (augments, wonders, action bars, settings) were missing from some of them;
   now they all ask the screen itself.
+- For those who work on Solvane: the builder of the six small dungeons writes each room and passage down once instead of
+  twice, 300 lines less. The dungeons are the same to the last number.
 
 ## 1.063 (2026-12-30)
 
