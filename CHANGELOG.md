@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.111 (2026-12-30)
+
+- Nothing changes in the game. The test of a door's bar measures it without building it, so that it is quick.
+
 ## 1.110 (2026-12-30)
 
 - Somebody can live in a dungeon and take no side: a trader in a side gallery whom everybody leaves alone. They talk,
