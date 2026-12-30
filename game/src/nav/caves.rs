@@ -148,7 +148,7 @@ impl Stops {
         Self { solids, squares }
     }
 
-    fn block(&self, [x, y, z]: [f32; 3]) -> bool {
+    fn stands_at(&self, [x, y, z]: [f32; 3]) -> bool {
         let square = [x, z].map(|v| (v / Self::SQUARE_M).floor() as i32);
         let near = self.squares.get(&square).into_iter().flatten().map(|i| &self.solids[*i as usize]);
         stopped(near, [x, y, z])
@@ -243,7 +243,7 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
         // (A swimmer lies against the bank it climbs: only the head needs room.)
         let fits = [1.0, 1.7].iter().skip(usize::from(on.swims)).all(|h| self.room([x, feet + h, z]));
         let ok = feet < y + up && feet > y - down && fits;
-        (ok && self.warren.lava_level([x, feet, z]).is_none() && !self.stops.block([x, feet, z])).then_some(on)
+        (ok && self.warren.lava_level([x, feet, z]).is_none() && !self.stops.stands_at([x, feet, z])).then_some(on)
     }
 
     fn surface(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
@@ -252,7 +252,7 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
     }
 
     fn air(&self, p: [f32; 3]) -> bool {
-        self.room(p) && !self.stops.block([p[0], p[1] - 1.0, p[2]])
+        self.room(p) && !self.stops.stands_at([p[0], p[1] - 1.0, p[2]])
     }
 }
 
