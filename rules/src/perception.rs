@@ -7,11 +7,13 @@
 //! [`Rules::apparent_m`] applies them. No dice and no other formula anywhere.
 //!
 //! The other way round, how far an enemy notices the player, is
-//! [`Rules::aggro_radius`].
+//! [`Rules::aggro_radius`]. An ordinary enemy is always noticed before that,
+//! even by the dullest eyes; only the lurkers of the data may surprise.
 
 use crate::data::{Attr, Curve};
 use crate::load::{LoadError, Rules};
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -42,6 +44,62 @@ pub struct Perception {
     /// Metres Sense Traps adds for a trap.
     pub sense_traps_m: f32,
     pub sense_traps_note: String,
+    pub bodies: Bodies,
+    /// By the id of the utility or ability that gives it.
+    pub senses: BTreeMap<String, Sense>,
+    pub senses_note: String,
+}
+
+/// From how far enemies are noticed.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Bodies {
+    /// Height, m, and the distance at which ordinary eyes notice it, m.
+    pub by_height: Vec<[f32; 2]>,
+    /// Under the open sky by day everything carries this much farther.
+    pub daylight: f32,
+    /// Quiet and loud kinds, by `mobs.json` family.
+    pub families: BTreeMap<String, f32>,
+    /// Creatures that hide while they stand still, and from how far they are noticed, m.
+    pub lurkers: BTreeMap<String, f32>,
+    /// An ordinary enemy is noticed at this many times the distance from
+    /// which it would notice an unlit player, at the least.
+    pub before_it_notices: f32,
+    /// Heard behind a wall: this share of the distance.
+    pub behind_wall: f32,
+    /// How long the mark of what slipped away fades, s.
+    pub fades_s: f32,
+    /// How near a friend's eyes count for everyone, m.
+    pub group_m: f32,
+    pub note: String,
+}
+
+/// A class gift that feels some creatures through walls and hills.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Sense {
+    /// Mob tags it feels (`mobs.json`).
+    pub tags: Vec<String>,
+    pub metres: f32,
+    /// The class skill that multiplies `metres`.
+    #[serde(default)]
+    pub skill: Option<String>,
+    /// Whether it works underground.
+    pub underground: bool,
+}
+
+/// An enemy as far as noticing it goes.
+#[derive(Clone, Copy, Debug)]
+pub struct Body<'a> {
+    pub creature: &'a str,
+    pub family: &'a str,
+    pub height_m: f32,
+    /// Standing still and in no fight: the only time a lurker hides.
+    pub still: bool,
+    /// Under the open sky by day.
+    pub daylight: bool,
+    /// From how far it would notice an unlit player ([`Rules::aggro_radius`]).
+    pub notices_unlit_m: f32,
 }
 
 /// How well somebody notices things.
@@ -89,6 +147,18 @@ pub enum Apparent {
     Trap,
 }
 
+impl Bodies {
+    fn by_size(&self, height_m: f32) -> f32 {
+        let t = &self.by_height;
+        let i = t.partition_point(|p| p[0] < height_m);
+        match (i.checked_sub(1).map(|i| t[i]), t.get(i)) {
+            (Some([h0, m0]), Some([h1, m1])) => m0 + (m1 - m0) * (height_m - h0) / (h1 - h0),
+            (Some([_, m]), None) => m,
+            (None, first) => first.map_or(0.0, |p| p[1]),
+        }
+    }
+}
+
 impl Rules {
     /// The eyes of a `class` and `race` at `level` whose cunning is `cunning`
     /// in all (class, people, gear, buffs), with Sense Traps up or not.
@@ -122,7 +192,55 @@ impl Rules {
         (base_m * eyes.sharp + gift).max(self.perception.reach_m)
     }
 
+    /// Whether `b` is in hiding now.
+    pub fn lurks(&self, b: &Body) -> bool {
+        b.still && self.perception.bodies.lurkers.contains_key(b.creature)
+    }
+
+    /// From how far `eyes` notice an enemy in plain sight, m.
+    pub fn body_apparent_m(&self, b: &Body, eyes: &Eyes) -> f32 {
+        let k = &self.perception.bodies;
+        if let Some(m) = k.lurkers.get(b.creature).filter(|_| b.still) {
+            return self.apparent_m(*m, Apparent::Hiding, eyes);
+        }
+        let kind = k.families.get(b.family).copied().unwrap_or(1.0);
+        let light = if b.daylight { k.daylight } else { 1.0 };
+        let seen = self.apparent_m(k.by_size(b.height_m) * kind * light, Apparent::Open, eyes);
+        seen.max(b.notices_unlit_m * k.before_it_notices)
+    }
+
+    /// From how far a mob with `tags` is felt by the gifts of `class` at
+    /// `level`, m; 0 when none of them feels it.
+    pub fn felt_m(&self, class: &str, race: &str, level: u32, tags: &[String], underground: bool) -> f32 {
+        let Ok(cl) = self.class(class) else { return 0.0 };
+        let has = |id: &str| {
+            cl.utilities.iter().any(|u| u.id == id && u.level <= level)
+                || cl.abilities.iter().any(|a| a.id == id && a.level <= level)
+        };
+        (self.perception.senses.iter())
+            .filter(|(id, s)| {
+                (s.underground || !underground) && s.tags.iter().any(|t| tags.contains(t)) && has(id)
+            })
+            .map(|(_, s)| {
+                let skill = s.skill.as_ref().map_or(Ok(1.0), |k| self.skill(class, race, k));
+                s.metres * skill.unwrap_or(0.0)
+            })
+            .fold(0.0, f32::max)
+    }
+
     pub(crate) fn check_perception(&self) -> Result<(), LoadError> {
+        let b = &self.perception.bodies;
+        let family = |f: &String| self.mobs.families.iter().any(|m| &m.id == f);
+        let creature = |c: &String| self.creature(c).is_ok() || self.boss(c).is_ok();
+        if let Some(f) = b.families.keys().find(|f| !family(f)) {
+            return Err(LoadError(format!("perception.json: unknown mob family `{f}`")));
+        }
+        if let Some(c) = b.lurkers.keys().find(|c| !creature(c)) {
+            return Err(LoadError(format!("perception.json: unknown creature `{c}` among the lurkers")));
+        }
+        if b.by_height.is_empty() || b.by_height.windows(2).any(|w| w[0][0] >= w[1][0]) {
+            return Err(LoadError("perception.json: bodies.by_height must rise".into()));
+        }
         let (p, cap) = (&self.perception, self.progression.level_cap as f32);
         let c = &p.cunning;
         let ok = c.ordinary.at(1.0) > 0.0
@@ -195,5 +313,53 @@ mod tests {
         let sharp_eyed = r.races.values().find(|x| x.perks.iter().any(|p| p.id == "keen_eye")).unwrap();
         assert!(gain(&of(&sharp_eyed.id, false), Apparent::Hiding) > 3.9);
         assert!(gain(&of("human", true), Apparent::Trap) > 5.9);
+    }
+
+    /// How far each rank notices the player, and from how far the dullest and
+    /// the sharpest eyes notice it first (`--nocapture` prints the table).
+    #[test]
+    fn an_ordinary_enemy_is_noticed_before_it_notices_an_unlit_player() {
+        use crate::data::Rank;
+        use crate::world_rules::AggroInput;
+        let r = test_rules();
+        let c = &r.perception.cunning;
+        let eyes = |sharp| Eyes { sharp, ..Eyes::default() };
+        println!("rank       before | day  | dark unlit | dark lit | dark sneaking | noticed from low / high");
+        for rank in [Rank::Minion, Rank::Standard, Rank::Veteran, Rank::Boss, Rank::Sovereign] {
+            let of = |dark, player_lit, sneaking| {
+                let a = AggroInput { rank: Some(rank), mob_level: 10, player_level: 10, dark, player_lit, sneaking, ..Default::default() };
+                r.aggro_radius(&a)
+            };
+            let (day, unlit, lit, sneak) = (of(false, false, 0.0), of(true, false, 0.0), of(true, true, 0.0), of(true, false, 1.0));
+            assert!(sneak < unlit && unlit < day && day <= lit, "{rank:?}");
+            for daylight in [false, true] {
+                let notices_unlit_m = if daylight { day } else { unlit };
+                let body = Body { creature: "", family: "ooze", height_m: 0.3, still: true, daylight, notices_unlit_m };
+                let [low, high] = [c.low, c.high].map(|s| r.body_apparent_m(&body, &eyes(s)));
+                assert!(low > notices_unlit_m && high >= low, "{rank:?}");
+                println!("{rank:<10?} {day:5.1}  | {day:4.1} | {unlit:10.1} | {lit:8.1} | {sneak:13.1} | {low:.1} / {high:.1} (daylight {daylight})");
+            }
+        }
+        // One that lies in wait may surprise, until it moves.
+        let lurker = |still| Body { creature: "willow_lurker", family: "crawler", height_m: 1.0, still, daylight: false, notices_unlit_m: 7.2 };
+        assert!(r.body_apparent_m(&lurker(true), &eyes(c.low)) < 7.2);
+        assert!(r.body_apparent_m(&lurker(false), &eyes(c.low)) > 7.2);
+    }
+
+    #[test]
+    fn the_dead_are_felt_by_those_who_have_the_gift_and_only_from_its_level() {
+        let r = test_rules();
+        let dead = ["undead".to_string()];
+        let felt = |class: &str, level, tags: &[String], underground| r.felt_m(class, "human", level, tags, underground);
+        assert!(felt("shadowknight", 8, &dead, true) > 0.0);
+        assert_eq!(felt("shadowknight", 7, &dead, true), 0.0);
+        assert_eq!(felt("warrior", 60, &dead, true), 0.0);
+        let beast = ["animal".to_string()];
+        assert!(felt("druid", 10, &beast, false) > 0.0 && felt("druid", 10, &beast, true) == 0.0);
+        assert!(felt("ranger", 12, &beast, false) > felt("druid", 12, &beast, false));
+        // Every gift belongs to some class.
+        for id in r.perception.senses.keys() {
+            assert!(r.classes.values().any(|c| c.utilities.iter().any(|u| &u.id == id) || c.abilities.iter().any(|a| &a.id == id)), "{id}");
+        }
     }
 }

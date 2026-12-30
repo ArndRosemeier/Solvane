@@ -101,6 +101,8 @@ pub const LOOT_RANGE_M: f32 = 5.0;
 
 /// A corpse that still holds loot stays this long before it fades, seconds.
 pub const CORPSE_LOOT_S: f32 = 120.0;
+/// Seconds one with a door's key on it stays: long enough to come back for it from the door.
+pub const CORPSE_KEY_S: f32 = 900.0;
 
 /// What a kill left on its corpse for one player.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -109,6 +111,16 @@ pub struct Corpse {
     pub owner: PlayerId,
     /// Things and how many of each.
     pub things: Vec<(Thing, u32)>,
+}
+
+/// How long a body with these piles on it stays (s).
+pub(super) fn lies_s(piles: &[Corpse]) -> f32 {
+    if key_on(piles).is_some() { CORPSE_KEY_S } else { CORPSE_LOOT_S }
+}
+
+/// The door's key among these piles, and whose pile it is in first.
+pub(super) fn key_on(piles: &[Corpse]) -> Option<(PlayerId, solvane_rules::inventory::Goods)> {
+    piles.iter().find_map(|c| c.things.iter().find_map(|(t, _)| Some((c.owner, super::mechanisms::door_key(t)?.clone()))))
 }
 
 /// Ops a player may send: moving what they have. Loot, coin, buying and
@@ -275,7 +287,7 @@ impl Host {
     }
 
     /// The players `unit` was angry at, for what they or their pets did.
-    fn fought(&self, unit: UnitId) -> BTreeSet<PlayerId> {
+    pub(super) fn fought(&self, unit: UnitId) -> BTreeSet<PlayerId> {
         (self.fight.unit(unit).threats())
             .filter(|(_, threat)| *threat > 0.0)
             .filter_map(|(by, _)| self.player_of(self.fight.unit(by).owner().unwrap_or(by)))
@@ -284,7 +296,7 @@ impl Host {
 
     /// Resolve player involvement and XP range once for all kill credit.
     pub(super) fn reward_kill(&mut self, unit: UnitId, killer: UnitId) {
-        let pay = self.front_fall(unit);
+        let pay = self.front_fall(unit).min(self.side_fall(unit, killer));
         if pay <= 0.0 {
             return;
         }
@@ -317,6 +329,7 @@ impl Host {
         };
         self.drop_progress_key(unit, owner);
         self.roll_loot(&credit);
+        self.lay_belt_key(&credit);
         self.kill_xp(&credit);
         self.kill_standing(&credit);
         self.quest_kill(&credit);
@@ -507,11 +520,16 @@ impl Host {
         let mut taken: Vec<String> = vec![];
         let mut left: Vec<(Thing, u32)> = vec![];
         let mut refusal = None;
+        let mut keys = vec![];
         let things = c.things.clone();
         let p = self.players.get_mut(&who).expect("checked");
         for (i, (thing, n)) in things.into_iter().enumerate() {
             if !picks.contains(&i) {
                 left.push((thing, n));
+                continue;
+            }
+            if let Some(key) = super::mechanisms::door_key(&thing) {
+                keys.push(key.clone());
                 continue;
             }
             let name = thing.name().to_string();
@@ -551,6 +569,9 @@ impl Host {
             }
         } else if let Some(c) = piles.iter_mut().find(|c| c.owner == who) {
             c.things = left;
+        }
+        for key in keys {
+            self.key_taken(who, key);
         }
         self.quest_items(who);
     }

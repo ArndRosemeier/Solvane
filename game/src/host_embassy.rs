@@ -1,6 +1,7 @@
 //! A gatehouse owns its opening, the host owns the crossing. A normal motion
 //! report supplies a short step through the sill, never a choice of exit.
 
+use crate::host::perception::Quarry;
 use super::{upward, DoorEnd, DoorLook, Doorway, Event, Host, PlayerId, Refused};
 use crate::embassies::{watch_faction, Station, HUB};
 use crate::host::{interaction_distance, Motion, Stance};
@@ -315,8 +316,8 @@ impl Host {
                 d.is_finite()
                     && self.fight.unit(*id).alive()
                     && matches!(self.stance(*id, who), Stance::Hostile | Stance::Wary)
-                    // Safety counts any player: no stealth.
-                    && d <= self.notice_radius(mob, p.kit.level, 0.0)
+                    // Safety counts any player: with a light and no stealth.
+                    && d <= self.notice_radius(mob, &Quarry { level: p.kit.level, lit: true, sneaking: 0.0, stealth: 0.0 })
             }) {
                 return Err(Refused::EmbassyUnsafe);
             }

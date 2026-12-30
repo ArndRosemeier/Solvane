@@ -89,38 +89,11 @@ at each density, and also with a guest and across a save.
 **Yours:** `host_patrol.rs`, `host_population*`, respawning, `data/ai.json`, and in `Host::notice` the part where one enemy
 pulls others along (move it into a file of its own first).
 
-## C. Perception and Cunning
+## C. Perception and Cunning (built)
 
-**Today** the minimap shows every living enemy within 520 m, through walls (`foes` in `game/src/play_loop.rs`).
-`Rules::aggro_radius` knows darkness, a lit player and sneaking, but `Host::notice_radius` passes them as false. The belt
-lantern (`game/src/lantern.rs`) has a key already.
-
-**Agreed with Arnd**
-- **Dexterity is called Cunning** for the player, everywhere: windows, items, manual, world bible. The key `dex` in data and
-  saves stays.
-- Every enemy has **one distance at which it becomes apparent** to ordinary cunning for that level. Its size gives the first
-  guess and its kind changes it. Low cunning halves the distance, high cunning doubles it, and within arm's reach (1.5 m)
-  everybody notices everything.
-- Cunning works on the minimap first. On the body in view it works **less**: only somebody in hiding is hard to see. An
-  ordinary enemy never pops into view. Its name may appear later.
-
-**Proposals, change them if they play badly**
-- The minimap shows only what was noticed. Behind a wall one hears it: half the distance and a vague mark. What slips away
-  leaves a mark that fades.
-- Cunning is measured against the level. Gear counts, but less than class and level.
-- In a group the best eyes count for everyone.
-- An ordinary enemy always becomes apparent before it notices an unlit player, even with low cunning. Only lurkers surprise.
-- Dark, lantern and sneaking count from now on for how early an enemy notices the player, underground and at night. A test
-  shows the distances before and after, by rank.
-- Skills and racial gifts that already speak of senses (tracking, Keen Eye, Stone-Sense, Sense the Dead, Sense Traps) get a
-  real part in this.
-
-This changes every fight in the world, outdoors too. Put the strength of the change into data so that it can be turned down.
-
-**First slice:** the pure function for the distance in the `rules` crate, with its numbers in data.
-
-**Yours:** `notice_radius` and who sights whom in `Host::notice`, `Rules::aggro_radius`, the minimap's enemies, names over
-heads, and every shown "Dexterity".
+- **There is** one distance for everything that can be noticed, stretched by Cunning, a minimap and names that show only what was noticed, creatures that lie in wait, and enemies that notice later without a light or when one sneaks.
+- **Use** `data/perception.json` (`bodies.families` for quiet or loud kinds, `bodies.lurkers` for those that lie in wait) and `Host::notices_m(who, base_m, Apparent::Secret)` for a hidden thing; [the spine](../SPINE.md#fights-and-abilities) has the rows. A lit lantern costs nothing yet (`light.lit_mult` in `data/ai.json` is 1.0), because the old dungeons stand too close for more.
+- **Nobody has played** any of it: whether the distances feel right, whether names appear too late, and whether walking without a light is worth it.
 
 ## D. Doors with owners, and secrets
 
@@ -231,5 +204,5 @@ and across a save, and a merchant who comes through it unharmed and still sells.
 
 ## When all of them are done
 
-One agent builds [the smuggler den](smuggler-den-example.md) with them, and Arnd plays it. It tests the pieces and the
-guide. Only then do many agents take one dungeon each, from [the queue](QUEUE.md).
+Ten agents take one place each from [the queue](QUEUE.md) (Arnd, 2026-12-31). The first task is
+[the smuggler den](smuggler-den-example.md), which uses nearly all of the pieces.

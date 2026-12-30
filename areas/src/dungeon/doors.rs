@@ -90,6 +90,46 @@ pub struct DoorSpec {
     pub close: String,
     /// The bar that can lie across it. Only where it can be shut again.
     pub bar: Option<DoorBar>,
+    /// The camps whose people go through it and shut it behind them. Only where it can be shut.
+    pub used_by: Vec<String>,
+    /// Who has its key on them, instead of a boss or a place where it lies.
+    pub carried_by: Vec<KeyCarrier>,
+    /// What it is worked by, where that is not the door itself.
+    pub handle: Option<DoorHandle>,
+}
+
+/// One ordinary enemy with a key on the belt. It lies with the body, for each who had a hand in
+/// the fight, until somebody takes it. Whoever leaves it lying until the body is gone, or closes the
+/// game over it, has pocketed it.
+#[derive(Clone, Debug, PartialEq, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct KeyCarrier {
+    pub camp: String,
+    /// Its place in the camp's list of mobs, from 0.
+    #[serde(default)]
+    pub mob: usize,
+}
+
+/// A winch, lever or rope on a post right beside the gate it works.
+#[derive(Clone, Debug, PartialEq, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct DoorHandle {
+    /// On the floor. Whoever stands there reaches it, so its side of the gate is the one from
+    /// which it opens.
+    pub at: [f32; 3],
+    /// The way it faces.
+    pub yaw: f32,
+    #[serde(default)]
+    pub pull: super::Pull,
+}
+
+impl DoorHandle {
+    /// Nobody builds it farther from its gate (m): from there one sees what it does.
+    pub const NEAR_M: f32 = 5.;
+
+    pub fn mount(&self) -> super::LeverMount {
+        super::LeverMount { yaw_deg: self.yaw, gap_m: 0., stand: true, pull: self.pull }
+    }
 }
 
 /// A bar across a door. It is lifted and laid from one side only. From the other the door has
@@ -145,6 +185,9 @@ impl DoorSpec {
             rouses: None,
             close: String::new(),
             bar: None,
+            used_by: vec![],
+            carried_by: vec![],
+            handle: None,
         }
     }
 
@@ -171,6 +214,18 @@ pub fn blow_mark(id: &str, n: u8) -> String {
 /// broken, and its [`blow_mark`]s before that.
 pub fn bar_mark(id: &str) -> String {
     format!("{id}#bar")
+}
+
+/// The mark that the key `id` lies on the body of whoever had it.
+pub fn fallen_mark(id: &str) -> String {
+    format!("{id}{FALLEN}")
+}
+
+const FALLEN: &str = "#fallen";
+
+/// The key that such a mark is of.
+pub fn fallen_key(mark: &str) -> Option<&str> {
+    mark.strip_suffix(FALLEN)
 }
 
 /// The mark of a mimic that was killed: it never poses as that door again.
