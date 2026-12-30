@@ -4,6 +4,12 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
 <<<<<<< HEAD
+## 1.095 (2026-12-30)
+
+- Nothing changes in the game yet. The rules now know from how far a character notices something: one distance for
+  each enemy and secret, halved by low Cunning and doubled by high, and never less than arm's reach (`data/perception.json`).
+=======
+
 ## 1.094 (2026-12-30)
 
 - Nothing changes in the game. A dungeon, its bosses and the creatures that live only there now stand in a file of their
