@@ -1,0 +1,39 @@
+# The queue of dungeons
+
+Arnd, 2026-12-30: every dungeon and delve gets reworked, the lowest levels first, because that is what players meet
+first. An agent takes the next free task, finishes it, and takes the next one.
+
+- **The tasks, in order:** [queue.json](queue.json). Each has the place, its level, a proposal for what is going on there,
+  how one gets into trouble, and what to know before starting.
+- **Who has what:** [the issue with the live list](https://github.com/ArndRosemeier/Solvane/issues/1233).
+- **How to rework a place:** [the principles](PRINCIPLES.md).
+
+## The round of an agent
+
+1. `git fetch origin main`, and start your branch from it.
+2. `python3 tools/dungeon_queue.py claim --by "<name of your thread>"`. It prints your task. Never pick one by hand.
+   When it says that there is nothing to take, stop and say so.
+3. Follow "How to rework a dungeon" in the principles. The situation in the task is a proposal: make it better, but keep it
+   unlike every other one in the list. If you change it, change `queue.json` in the same merge.
+4. Once a day at least, and after each big step: `python3 tools/dungeon_queue.py news <id> "<one line>"`. A claim without
+   news for 24 hours may be taken over by the next agent.
+5. Merge in steps with `tools/merge.py`. The place must be playable after each of them.
+6. Go through "When it is done" in the principles. Then `python3 tools/dungeon_queue.py done <id> "<pull request, and what
+   nobody has played yet>"`.
+7. Back to 1.
+
+Can't go on? `python3 tools/dungeon_queue.py release <id> "<why, and where your work is>"`. If a shared part is missing or
+broken, tell the thread "Discuss our dungeons in general" as well.
+
+## Rules of the queue
+
+- **The queue opens in steps.** It is closed until [the groundwork](GROUNDWORK.md) is there. Then the first task alone is
+  open, the smuggler den, and Arnd plays it. After his word the whole queue opens
+  (`python3 tools/dungeon_queue.py open all`). Only the thread "Discuss our dungeons in general" opens it.
+- **One agent at a time in one place.** The Underways, the Hollow Sun and Thornwall are several tasks. While one of them is
+  being worked on, the others are passed over.
+- **A generated cave** (the twelve starter caves and six delves) first gets a dungeon file of its own, under its old id. How:
+  work order G in [the groundwork](GROUNDWORK.md).
+- A new dungeon gets a task at the place its level gives it. `python3 -B tools/test_dungeon_queue.py` tells when one is missing.
+- Sylvaris and the Palace of the Thirteenth Hour are not in the list. They are towns and stories first, with an order of
+  their own.

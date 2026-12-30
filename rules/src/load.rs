@@ -41,6 +41,8 @@ pub struct Rules {
     pub classes: BTreeMap<String, ClassDef>,
     pub races: BTreeMap<String, RaceDef>,
     pub mobs: MobsFile,
+    /// What enemies do for a living (`mob_trades.json`, see `crate::mob_trades`).
+    pub mob_trades: crate::mob_trades::MobTradesFile,
     pub items: ItemsFile,
     pub loot: LootFile,
     pub economy: Economy,
@@ -97,6 +99,8 @@ impl Rules {
         let progression: Progression = read_json(&dir.join("progression.json"))?;
         let race_list: Vec<RaceDef> = read_json(&dir.join("races.json"))?;
         let mobs: MobsFile = read_json(&dir.join("mobs.json"))?;
+        let mut mob_trades: crate::mob_trades::MobTradesFile = read_json(&dir.join("mob_trades.json"))?;
+        mob_trades.borrow(&mobs.families)?;
         let items: ItemsFile = read_json(&dir.join("items.json"))?;
         let loot: LootFile = read_json(&dir.join("loot.json"))?;
         let economy: Economy = read_json(&dir.join("economy.json"))?;
@@ -189,6 +193,7 @@ impl Rules {
             classes,
             races,
             mobs,
+            mob_trades,
             items,
             loot,
             economy,
@@ -226,6 +231,7 @@ impl Rules {
         rules.validate_society()?;
         rules.validate_crafting()?;
         rules.validate_world_file()?;
+        rules.validate_mob_trades()?;
         rules.validate_bestiary()?;
         rules.validate_endgame_ui()?;
         rules.validate_training_dummy()?;
@@ -292,6 +298,9 @@ impl Rules {
                 walk_status(p, &mut v);
             }
             sources.push((what, v));
+        }
+        for t in &self.mob_trades.trades {
+            sources.push(kit(format!("mob_trades.json `{}`", t.id), &t.abilities));
         }
         for b in &self.bestiary.bosses {
             let (what, mut v) = kit(format!("bestiary.json boss `{}`", b.id), &b.abilities);
@@ -1434,6 +1443,9 @@ pub(crate) fn check_kit(
                 step.ability
             ));
         };
+        if step.aim != Aim::Foe && a.target != TargetKind::Ally {
+            return err(format!("{what}: rotation aims `{}` at a friend, but it is not for friends", step.ability));
+        }
         // Else the step's condition stays true and it is cast without end.
         let for_pet = |c: &Condition| matches!(c, Condition::PetLacks { .. } | Condition::PetHpBelow { .. });
         if step.when.iter().any(for_pet) && a.target == TargetKind::Ally && !a.pet_first {

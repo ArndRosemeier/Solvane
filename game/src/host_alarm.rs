@@ -18,11 +18,45 @@ impl Host {
             return false;
         };
         let called: Vec<UnitId> = self.called(foe).filter(|m| m.camp == camp).map(|m| m.unit).collect();
+        self.alarms.insert(camp, self.time_s() + self.rules.ai.social.alarm_s);
+        self.tell_camp(camp, true);
         for unit in &called {
             self.fight.aggro(*unit, foe);
         }
         self.emit(Event::AlarmRaised { by, at });
         !called.is_empty()
+    }
+
+    /// Whether the alarm of camp `camp` is up.
+    pub fn alarm_up(&self, camp: usize) -> bool {
+        self.alarms.contains_key(&camp)
+    }
+
+    /// An alarm dies down after a while, but not over a fight.
+    pub(super) fn alarm_tick(&mut self, now: f32) {
+        if self.alarms.is_empty() {
+            return;
+        }
+        let over: Vec<usize> = (self.alarms.iter())
+            .filter(|(camp, until)| now >= **until && !self.camp_fights(**camp))
+            .map(|(camp, _)| *camp)
+            .collect();
+        for camp in over {
+            self.alarms.remove(&camp);
+            self.tell_camp(camp, false);
+        }
+    }
+
+    fn camp_fights(&self, camp: usize) -> bool {
+        self.camp_mobs.get(&camp).is_some_and(|units| units.iter().any(|u| self.fight.unit(*u).engaged()))
+    }
+
+    /// The fight lets a rotation ask whether the alarm is up. One who comes into the world
+    /// under an alarm is told by `materialize_slot`.
+    fn tell_camp(&mut self, camp: usize, up: bool) {
+        for unit in self.camp_mobs.get(&camp).into_iter().flatten() {
+            self.fight.set_alarmed(*unit, up);
+        }
     }
 
     /// Everybody who would come for `foe` when called.
@@ -84,5 +118,13 @@ mod tests {
         assert!(!h.raise_alarm([0., 0., 100.], foe), "nobody hears it");
         assert!(h.raise_alarm([0., 0., 26.], foe));
         assert_eq!(up(&h, &units), [false, false, false, true]);
+        let told = |h: &Host| units.iter().map(|u| h.fight().alarmed(*u)).collect::<Vec<_>>();
+        assert_eq!(told(&h), [false, false, false, true]);
+        let late = h.time_s() + h.rules.ai.social.alarm_s + 1.;
+        h.alarm_tick(late);
+        assert!(h.alarm_up(1), "not while they fight");
+        h.fight.reset(units[3]);
+        h.alarm_tick(late);
+        assert!(!h.alarm_up(1) && !h.fight().alarmed(units[3]));
     }
 }

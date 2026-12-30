@@ -1188,6 +1188,8 @@ pub struct Host {
     clock_s: f64,
     /// The camps that walk a route, by camp index (host_patrol.rs).
     patrols: BTreeMap<usize, PatrolWalk>,
+    /// The camps whose alarm is up, and until when (host_alarm.rs).
+    alarms: BTreeMap<usize, f32>,
     /// Mutate only via Routes::steer and Routes::clear.
     routes: crate::nav::Routes,
     pet_tries: pet_way::Tries,
@@ -1336,6 +1338,7 @@ impl Host {
             camps: vec![],
             camp_spots: vec![],
             patrols: BTreeMap::new(),
+            alarms: BTreeMap::new(),
             hour: 12.0,
             clock_s: 0.0,
             routes: Default::default(),
@@ -1678,11 +1681,10 @@ impl Host {
             (sheet, b.name.clone(), b.rank, b.faction.clone(), true, b.seabed)
         } else {
             let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
-            let mut sheet = self
+            let sheet = self
                 .rules
-                .mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
+                .creature_sheet(def, def.rank, level, self.fight.difficulty().key())
                 .map_err(|e| e.to_string())?;
-            sheet.name = def.name.clone();
             (
                 sheet,
                 def.name.clone(),
@@ -1790,11 +1792,10 @@ impl Host {
         way: WildWay,
     ) -> Result<UnitId, String> {
         let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
-        let mut sheet = self
+        let sheet = self
             .rules
-            .mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
+            .creature_sheet(def, def.rank, level, self.fight.difficulty().key())
             .map_err(|e| e.to_string())?;
-        sheet.name = def.name.clone();
         let unit = match reuse {
             Some(u) => {
                 self.fight.set_sheet(u, sheet);
@@ -2851,6 +2852,7 @@ impl Host {
         self.expire_drops(now);
         self.life_tick(now);
         self.patrol_tick(now);
+        self.alarm_tick(now);
         self.roam_tick(now);
         self.portal_tick(now);
         self.augment_tick(now);

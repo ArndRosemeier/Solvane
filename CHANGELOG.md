@@ -7,6 +7,16 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - Nothing changes in the game yet. For the dungeons to come there is one way to raise the alarm of a den
   (`Host::raise_alarm`): a call brings the whole camp of whoever calls, a noise the nearest camp that hears it.
+## 1.092 (2026-12-30)
+
+- Nothing changes in the game yet. Enemies can now have a trade, like a small character class with four to six abilities
+  that belong together: the first five are shield-bearer, brawler, archer, field healer and pack master. They see when a
+  friend is hurt or has died and when they stand alone. The new dungeons will hand them out.
+
+## 1.091 (2026-12-30)
+
+- Nothing changes in the game yet. All 62 parts of the dungeon overhaul now stand in one queue, lowest level first, each with
+  a proposal for what is going on there. `tools/dungeon_queue.py` gives an agent the next free one.
 
 ## 1.090 (2026-12-30)
 
