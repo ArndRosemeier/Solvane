@@ -35,6 +35,9 @@ pub struct EncountersFile {
 #[derive(Deserialize, Clone, Debug, Default)]
 #[serde(deny_unknown_fields)]
 pub struct MapEncounters {
+    /// Two groups who live here and fight each other (host_sides.rs).
+    #[serde(default)]
+    pub sides: Option<[PlaceSide; 2]>,
     pub camps: Vec<Camp>,
     /// The crews of its dens. Their camps are among `camps` once the file is read.
     #[serde(default)]
@@ -43,11 +46,58 @@ pub struct MapEncounters {
 
 impl MapEncounters {
     /// Puts the camps of its crews among the others.
-    fn settle_crews(&mut self) -> Result<(), EncounterError> {
+    fn settle_crews(&mut self) -> Result<(), String> {
         for crew in &self.crews {
-            self.camps.extend(crew.camps()?);
+            self.camps.extend(crew.camps().map_err(|e| e.0)?);
         }
         Ok(())
+    }
+}
+
+/// One of the two sides of a place (host_sides.rs).
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct PlaceSide {
+    /// Who they are, in a word or two ("giant rats").
+    pub name: String,
+    /// The ids of its camps in this file; a crew's id stands for all of its groups.
+    pub camps: Vec<String>,
+    /// Those of them that never fight the other side: whoever a quest needs
+    /// alive. Bosses and whoever carries a key keep out of it by themselves.
+    #[serde(default)]
+    pub apart: Vec<String>,
+}
+
+impl MapEncounters {
+    /// Makes the camps of its crews and tells every camp its side.
+    pub(crate) fn take_sides(mut self, place: &str) -> Result<Self, String> {
+        self.settle_crews()?;
+        let Some(sides) = &self.sides else {
+            return Ok(self);
+        };
+        let names = sides.each_ref().map(|s| s.name.clone());
+        for (side, of) in sides.iter().enumerate() {
+            if of.name.is_empty() || of.camps.is_empty() {
+                return Err("each of the two `sides` has a name and camps".into());
+            }
+            if let Some(id) = of.apart.iter().find(|id| !of.camps.contains(id)) {
+                return Err(format!("{id} keeps apart from the fights of {}, but is none of theirs", of.name));
+            }
+            for id in &of.camps {
+                let post = crate::host::sides::SidePost { place: place.into(), names: names.clone(), side, apart: of.apart.contains(id) };
+                let mut found = false;
+                for camp in self.camps.iter_mut().filter(|c| c.id == *id || c.crew.as_ref().is_some_and(|p| p.crew == *id)) {
+                    found = true;
+                    if camp.side.replace(post.clone()).is_some() {
+                        return Err(format!("camp {id} is named twice in `sides`"));
+                    }
+                }
+                if !found {
+                    return Err(format!("side {}: no camp {id} here", of.name));
+                }
+            }
+        }
+        Ok(self)
     }
 }
 
@@ -115,6 +165,10 @@ pub struct Camp {
     /// The war front this camp fights on (host_front.rs).
     #[serde(skip)]
     pub front: Option<crate::host::front::FrontPost>,
+    /// The side of its place it belongs to (host_sides.rs), out of the
+    /// file's `sides`.
+    #[serde(skip)]
+    pub side: Option<crate::host::sides::SidePost>,
     /// The crew this camp belongs to (`crew.rs`, host_crew.rs).
     #[serde(skip)]
     pub crew: Option<crew::CrewPart>,
@@ -200,6 +254,7 @@ impl Camp {
             perches: Vec::new(),
             roam: Vec::new(),
             front: None,
+            side: None,
             crew: None,
         }
     }
@@ -408,18 +463,19 @@ impl EncountersFile {
     /// the folder of the same name beside it.
     pub fn load(path: &Path) -> Result<Self, EncounterError> {
         let mut file: Self = read(path)?;
-        file.maps = solvane_base::files::read_folder(&path.with_extension("")).map_err(EncounterError)?;
-        for m in file.maps.values_mut() {
-            m.settle_crews()?;
+        let maps: BTreeMap<String, MapEncounters> =
+            solvane_base::files::read_folder(&path.with_extension("")).map_err(EncounterError)?;
+        for (place, map) in maps {
+            let map = map.take_sides(&place).map_err(|e| EncounterError(format!("encounters/{place}.json: {e}")))?;
+            file.maps.insert(place, map);
         }
         Ok(file)
     }
 
     /// The camps of one place alone, out of `data`: no other file is read.
     pub fn place(data: &Path, map: &str) -> Result<Vec<Camp>, EncounterError> {
-        let mut m = read::<MapEncounters>(&data.join(format!("encounters/{map}.json")))?;
-        m.settle_crews()?;
-        Ok(m.camps)
+        let file: MapEncounters = read(&data.join(format!("encounters/{map}.json")))?;
+        file.take_sides(map).map(|m| m.camps).map_err(|e| EncounterError(format!("encounters/{map}.json: {e}")))
     }
 
     /// Static sources for streaming. Full validation runs when the worker

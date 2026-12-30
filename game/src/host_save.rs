@@ -278,6 +278,7 @@ impl Host {
         base.events = self.events().clone();
         base.opened_fixtures = self.fixtures_to_keep();
         base.doors.clone_from(self.door_stands());
+        base.sides = self.sides_to_keep();
         base.sluice = self.sluice();
         base.crews = self.saved_crews();
         base.pyre_ticks = self.saved_pyres();
@@ -297,6 +298,7 @@ impl Host {
         self.restore_crews(&w.crews);
         self.restore_pyres(&w.pyre_ticks);
         self.sync_door_stands(&w.doors);
+        self.restore_sides(&w.sides);
         self.restore_fixtures(&w.opened_fixtures);
         self.restore_events(&w.events);
         let t = self.time_s();
@@ -440,6 +442,7 @@ mod tests {
             patrol: None,
             sleeps: false,
             front: None,
+            side: None,
             crew: None,
             active: Vec::new(),
             named: Vec::new(),

@@ -61,7 +61,7 @@ const WATCH_SIGHT: f32 = 1.6;
 const FLOOR_M: f32 = 8.0;
 
 /// Whether two feet stand on the same floor (see `FLOOR_M`).
-fn same_floor(a: [f32; 3], b: [f32; 3]) -> bool {
+pub(super) fn same_floor(a: [f32; 3], b: [f32; 3]) -> bool {
     (a[1] - b[1]).abs() <= FLOOR_M
 }
 
@@ -132,7 +132,11 @@ impl Host {
     /// How mob `m` meets player `who`: by the player's standing with its
     /// faction; a mob without one attacks.
     pub fn guards_toward(&self, m: &Mob, who: PlayerId) -> Guards {
-        self.guards_of(m.faction.as_deref(), m.feet, who)
+        match self.side_calm(m.unit) {
+            Some(false) => Guards::Attack,
+            Some(true) => Guards::Ignore,
+            None => self.guards_of(m.faction.as_deref(), m.feet, who),
+        }
     }
 
     fn guards_of(&self, faction: Option<&str>, feet: [f32; 3], who: PlayerId) -> Guards {
@@ -191,6 +195,9 @@ impl Host {
         r: f32,
     ) -> bool {
         let feet = self.mobs.get(&mob).map_or([f32::MAX; 3], |m| m.feet);
+        if let Some(calm) = self.side_calm(mob) {
+            return !calm;
+        }
         match self.guards_of(faction, feet, who) {
             Guards::Attack => true,
             Guards::Warn => {
@@ -257,6 +264,7 @@ impl Host {
         for e in foes {
             self.fight.set_feud(t, e, true);
         }
+        super::sides::watched_by(&mut self.fight, t, self.quarrels.len());
         self.watch_teams.insert(faction.to_string(), t);
         t
     }
@@ -337,8 +345,9 @@ impl Host {
         }
     }
 
-    /// Mobs of enemy factions that see each other within `feud_radius`
-    /// fight; a faction's people with `aid` standing join a nearby
+    /// Mobs of enemy factions, or of the two sides of a place, that see each
+    /// other within `feud_radius` fight (the two sides only where a player
+    /// hears it); a faction's people with `aid` standing join a nearby
     /// player's fight against the faction's foes.
     pub(super) fn feud_notice(&mut self) {
         let fa = &self.rules.ai.factions;
@@ -348,7 +357,8 @@ impl Host {
             .iter()
             .filter_map(|u| self.mobs.get(u))
             .filter(|m| {
-                m.faction.is_some()
+                self.fight.unit(m.unit).team() != 0
+                    && !self.keeps_apart(m)
                     && m.wild.is_none()
                     && !m.returning
                     && !m.gone()
@@ -375,6 +385,7 @@ impl Host {
                     || !self.fight.foes(a.0, b.0)
                     || !self.fight.sees(a.0, b.0)
                     || self.gate_between(a.2, b.2)
+                    || (self.side_of(a.0).is_some() && !self.heard(a.2))
                 {
                     continue;
                 }
@@ -436,9 +447,11 @@ impl Host {
         let zone = self.world_map.as_ref().map_or(self.region(), |map| {
             map.region_at([m.home[0], m.home[2]]).id.as_str()
         });
+        // Nobody's standing hangs on the two sides of a place.
+        let faction = m.faction.as_deref().filter(|_| self.side_of(m.unit).is_none());
         let changes = match self
             .rules
-            .kill_standing(m.faction.as_deref(), m.rank, &m.creature, zone)
+            .kill_standing(faction, m.rank, &m.creature, zone)
         {
             Ok(changes) => changes,
             Err(e) => {
@@ -736,6 +749,7 @@ mod tests {
             patrol: None,
             sleeps: false,
             front: None,
+            side: None,
             crew: None,
             active: vec![],
             named: vec![],

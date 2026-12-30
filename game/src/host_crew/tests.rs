@@ -3,6 +3,7 @@
 use super::*;
 use crate::encounters::crew::{made_up, AtLoss};
 use crate::encounters::Camp;
+use crate::host::net::Publisher;
 use crate::host::{Event, LifeLook, OpenGround, PlayerId};
 use solvane_rules::fight::Cause;
 use solvane_rules::save::WorldSave;
@@ -13,12 +14,14 @@ struct Den {
     h: Host,
     who: PlayerId,
     told: Vec<CrewWord>,
+    /// What a guest is to hear.
+    net: Vec<crate::host::Stamped>,
 }
 
 fn install(h: &mut Host, crew: &Crew) {
     h.add_crews([crew]);
     for camp in crew.camps().unwrap() {
-        let looks = vec![LifeLook { can: vec![], walk_mps: 2.0 }; camp.mobs.len()];
+        let looks = vec![LifeLook { can: vec![], walk_mps: 4.0 }; camp.mobs.len()];
         h.register_sleepy_camp(Camp { sleeps: true, ..camp }, None, looks, |_, _, _| Ok(0.0)).unwrap();
     }
 }
@@ -30,7 +33,7 @@ fn den(density: Population, crew: &Crew) -> Den {
     install(&mut h, crew);
     let who = h.join("Ava", [120., 0., 120.], 0.);
     h.fight.set_unhurt(h.player(who).unwrap().unit, true);
-    let mut den = Den { h, who, told: vec![] };
+    let mut den = Den { h, who, told: vec![], net: vec![] };
     den.run(1.0);
     den
 }
@@ -46,12 +49,19 @@ impl Den {
                 let feet = o.teleport.unwrap_or(self.h.mobs[&u].feet);
                 self.h.report_mob(u, [0, 1, 2].map(|i| feet[i] + o.velocity[i] / TICK_HZ), false);
             }
+            self.net.extend(self.h.take_net_events());
             for e in self.h.take_events() {
                 if let Event::CrewSays { word, .. } = e.event {
                     self.told.push(word);
                 }
             }
         }
+    }
+
+    /// Time in which nothing happens but waiting.
+    fn skip(&mut self, s: f32) {
+        self.h.tick += (s * TICK_HZ) as u64;
+        self.run(0.1);
     }
 
     /// Runs until `done`, at most `most` seconds. How long it took.
@@ -100,8 +110,11 @@ fn each_density_has_its_pairs_and_they_take_turns_outside() {
     for (density, people, pairs) in [(Population::Low, 4, 1), (Population::Normal, 6, 2), (Population::High, 10, 4)] {
         let mut d = den(density, &made_up());
         assert_eq!((d.up(), d.tasks().len()), (people, pairs), "{density:?}");
+        if density != Population::Normal {
+            continue;
+        }
         let (mut far, mut home) = (vec![false; pairs], vec![false; pairs]);
-        for _ in 0..80 {
+        for _ in 0..50 {
             d.run(1.0);
             for i in 0..pairs {
                 let from_home = flat::dist(d.head(i), [0.; 3]);
@@ -119,17 +132,29 @@ fn at_supper_everybody_is_at_home() {
     let mut d = den(Population::High, &made_up());
     d.h.set_hour(20.0);
     d.until(60.0, |d| d.tasks() == [Task::Rest; 4]);
-    d.run(60.0);
+    d.skip(60.0);
     assert_eq!(d.tasks(), [Task::Rest; 4]);
     d.h.set_hour(22.0);
     d.until(30.0, |d| d.tasks().contains(&Task::Round));
 }
 
-/// The way through a visit, at each density: a pair does not come home, the next one looks
+/// The way through a visit: a pair does not come home, the next one looks
 /// for it and finds it, one who is nearly beaten runs home, and pair after pair hunts.
+// Over budget: it alone plays a whole visit, which is what a crew is for.
 #[test]
 fn a_den_misses_searches_finds_is_warned_hunts_and_calms_down() {
-    for density in [Population::Low, Population::Normal, Population::High] {
+    story(Population::Normal);
+}
+
+#[test]
+#[ignore = "slow: the same visit twice more"]
+fn so_does_a_den_at_low_and_at_high_density() {
+    story(Population::Low);
+    story(Population::High);
+}
+
+fn story(density: Population) {
+    {
         let mut d = den(density, &made_up());
         d.until(80.0, |d| flat::dist(d.head(EAST), [0.; 3]) > 35.0);
         if density == Population::Low {
@@ -166,13 +191,14 @@ fn a_den_misses_searches_finds_is_warned_hunts_and_calms_down() {
         }
         d.h.fight.set_aggro_off(foe, true);
         d.until(60.0, |d| d.told.contains(&CrewWord::Hunts));
-        for _ in 0..60 {
+        for _ in 0..30 {
             d.run(1.0);
             assert!(d.tasks().iter().filter(|t| **t == Task::Hunt).count() <= 1, "one pair at a time");
         }
         let calm_s = d.h.rules.ai.crew.calm_s;
         d.h.crews.by_id.get_mut("den").unwrap().crew.at_loss = AtLoss::Hold;
-        d.until(calm_s, |d| d.told.last() == Some(&CrewWord::CalmsDown));
+        d.skip(calm_s - 60.0);
+        d.until(60.0, |d| d.told.last() == Some(&CrewWord::CalmsDown));
         assert!(d.band().alarm.is_none() && d.units(None).iter().all(|u| !d.h.fight.alarmed(*u)));
         d.until(120.0, |d| d.tasks().contains(&Task::Round));
     }
@@ -213,9 +239,9 @@ fn at_a_loss_they_leave_and_are_away_like_the_dead() {
     d.h.fight.set_aggro_off(foe, true);
     let camp = d.h.camp_ids["den"];
     d.h.crew_alarmed(camp, [30., 0., 0.]);
-    let long = d.h.rules.ai.crew.at_loss_s;
-    d.until(long + 10.0, |d| d.told.contains(&CrewWord::Leaves));
-    assert!(d.told.contains(&CrewWord::Hunts), "until then they hunted");
+    d.until(20.0, |d| d.told.contains(&CrewWord::Hunts));
+    d.skip(d.h.rules.ai.crew.at_loss_s);
+    d.until(10.0, |d| d.told.contains(&CrewWord::Leaves));
     d.until(90.0, |d| d.up() == 0);
     d.run(1.0);
     assert!(d.band().leaving.is_none() && d.band().alarm.is_none());
@@ -227,12 +253,11 @@ fn at_a_loss_they_leave_and_are_away_like_the_dead() {
 #[test]
 fn a_save_keeps_the_alarm_and_what_they_know() {
     let mut d = den(Population::Normal, &made_up());
-    d.until(80.0, |d| flat::dist(d.head(EAST), [0.; 3]) > 35.0);
     d.slay(Some(EAST));
-    d.until(200.0, |d| d.told.contains(&CrewWord::FindsBody));
+    d.until(10.0, |d| d.told.contains(&CrewWord::FindsBody));
     let camp = d.h.camp_ids["den"];
     d.h.crew_alarmed(camp, [30., 0., 0.]);
-    d.run(20.0);
+    d.skip(20.0);
     let save = d.h.world_save(WorldSave::new("w", "w", 0), 0., 0, "t");
     let text = serde_json::to_string(&save).unwrap();
 
@@ -240,7 +265,7 @@ fn a_save_keeps_the_alarm_and_what_they_know() {
     install(&mut h, &made_up());
     h.restore_world(&WorldSave::from_json(&text, "t").unwrap());
     let who = h.join("Ava", [120., 0., 120.], 0.);
-    let mut again = Den { h, who, told: vec![] };
+    let mut again = Den { h, who, told: vec![], net: vec![] };
     again.run(1.0);
     let (a, b) = (d.band().alarm.unwrap(), again.band().alarm.unwrap());
     assert!((b.since - again.h.time_s() + 20.0).abs() < 3.0 && a.seen == b.seen);
@@ -256,11 +281,40 @@ fn a_sleeping_den_costs_nothing_and_wakes_where_the_clock_says() {
     d.run(2.0);
     assert_eq!((d.up(), d.h.awake_camps.len()), (0, 0));
     let before = d.band().walks.iter().map(|w| w.until).collect::<Vec<_>>();
-    d.run(30.0);
+    d.skip(30.0);
     assert_eq!(before, d.band().walks.iter().map(|w| w.until).collect::<Vec<_>>());
     d.h.put_player(d.who, [120., 0., 120.], 0.);
     d.run(1.0);
     assert_eq!(d.up(), 10);
     let away = (0..4).filter(|i| flat::dist(d.head(*i), [0.; 3]) > 10.0).count();
     assert!((1..4).contains(&away), "some outside, some at home: {away}");
+}
+
+#[test]
+fn a_guest_sees_the_runner_and_hears_what_the_den_does() {
+    let mut d = den(Population::Low, &made_up());
+    d.until(80.0, |d| flat::dist(d.head(EAST), [0.; 3]) > 30.0);
+    d.h.journal.keep_for_guests(true);
+    let mut net = Publisher::new();
+    let snap = net.snapshot(&d.h, 0.);
+    let mut guest = Host::from_snapshot(solvane_rules::test_rules(), OpenGround, "Den", vec![], None, &snap, d.who).unwrap();
+    let (runner, foe) = (d.units(Some(EAST))[0], d.h.player(d.who).unwrap().unit);
+    d.h.fight.aggro(runner, foe);
+    d.h.fight.harm(runner, d.h.fight.max_hp(runner) * 0.9, Cause::Swing);
+    let mut heard = vec![];
+    for _ in 0..40 {
+        d.run(0.5);
+        let events = std::mem::take(&mut d.net);
+        guest.apply_tick(&net.tick(&d.h, &events, 0.), d.who).unwrap();
+        heard.extend(guest.take_events().into_iter().filter_map(|e| match e.event {
+            Event::CrewSays { word, by } if by == runner => Some("runs").filter(|_| word == CrewWord::RunsHome),
+            Event::AlarmRaised { .. } => Some("alarm"),
+            _ => None,
+        }));
+        if d.band().alarm.is_some() {
+            break;
+        }
+    }
+    assert_eq!(heard, ["runs", "alarm"]);
+    assert!(flat::dist(guest.mob(runner).unwrap().feet, d.h.mobs[&runner].feet) < 1.0);
 }

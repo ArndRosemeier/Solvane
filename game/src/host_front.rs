@@ -402,16 +402,8 @@ impl Host {
         let Some(front) = self.fronts.get(n).cloned() else {
             return 1.0;
         };
-        let (mut all, mut ours, mut helped) = (0.0, 0.0, false);
-        for (by, threat) in self.fight.unit(unit).threats() {
-            all += threat;
-            if self.fight.unit(by).side() == solvane_rules::Side::Players {
-                ours += threat;
-                let by = self.fight.unit(by).owner().unwrap_or(by);
-                helped |= threat > 0.0 && self.player_of(by).is_some_and(|who| self.front_takes(n, 1 - side, who));
-            }
-        }
-        let earned = ours > 0.0 && ours >= all * front.ways.least_share;
+        let earned = self.players_share(unit, front.ways.least_share);
+        let helped = self.fought(unit).into_iter().any(|who| self.front_takes(n, 1 - side, who));
         if earned && helped {
             self.front_push(&front, n, side, if champion { front.ways.champion_pushes } else { 1.0 });
         }

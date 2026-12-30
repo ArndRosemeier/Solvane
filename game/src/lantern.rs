@@ -4,6 +4,8 @@
 //! a dungeon or a tunnel, or at night) and goes out again in daylight; its key turns it
 //! on or off by hand, which holds until the dark next comes or goes.
 
+use crate::host::Host;
+use crate::intent::{Intent, PlayerId};
 use engine::prelude::*;
 
 /// From the hook to the middle of the glass, m.
@@ -76,6 +78,13 @@ impl BeltLantern {
     /// Whether it is lit.
     pub fn lit(&self) -> bool {
         self.shown.is_some()
+    }
+
+    /// What the host must hear of it: in the dark enemies see whether it burns.
+    pub fn tells(&self, host: &Host, who: PlayerId) -> Option<Intent> {
+        let burns = self.lit();
+        let news = self.dark && host.player(who).is_some_and(|p| p.lantern != burns);
+        news.then_some(Intent::Lantern(burns))
     }
 
     /// Every frame: `toggle` when its key was pressed, `under_rock` when

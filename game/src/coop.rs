@@ -158,6 +158,7 @@ pub fn steers(intent: &Intent) -> bool {
             | Intent::Face { .. }
             | Intent::Shelter(_)
             | Intent::Walk(_)
+            | Intent::Lantern(_)
             | Intent::AutoRun(_)
             | Intent::Jump
             | Intent::Rise(_)

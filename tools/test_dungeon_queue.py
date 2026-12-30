@@ -68,7 +68,7 @@ class Queue(unittest.TestCase):
         tasks = q.load()["tasks"]
         self.assertEqual(len({t["id"] for t in tasks}), len(tasks))
         self.assertEqual(len({t["situation"] for t in tasks}), len(tasks))
-        levels = [t["levels"] for t in tasks[1:]]  # the first is the test piece
+        levels = [t["levels"] for t in tasks[1:]]  # the first is the worked example
         self.assertEqual(levels, sorted(levels))
         data = q.ROOT / "data"
         read = lambda f: json.loads((data / f).read_text(encoding="utf-8"))

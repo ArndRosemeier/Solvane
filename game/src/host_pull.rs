@@ -46,6 +46,7 @@ impl Host {
                     || o.training()
                     // Two bands at blows in one camp don't call each other.
                     || self.fight.foes(mob, other)
+                    || self.not_its_fight(o, who)
                 {
                     continue;
                 }
