@@ -364,6 +364,50 @@
       }
     }
   },
+  "trades_note": "What a trade of mob_trades.json looks like: weapon and clothes, so that one sees who is who. `in_trade` puts a creature into its trade's clothes, in the colours and with the peoples of its faction; give a creature an entry of its own under `creatures` instead when it needs one.",
+  "trades": {
+    "shield_bearer": {"style": "one_hand_shield", "main": "mace_1h", "off": "kite_shield", "wear": [
+      ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"],
+      ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/helm"]
+    ]},
+    "brawler": {"style": "one_hand", "main": "club", "wear": [
+      ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"],
+      ["briefs", "tailored/tunic", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/gl_leather"]
+    ]},
+    "cutpurse": {"style": "one_hand", "main": "dagger", "wear": [
+      ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle", "tailored/cap"],
+      ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/gl_leather"]
+    ]},
+    "archer": {"style": "ranged", "off": "recurve", "wear": [
+      ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"],
+      ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/boots"]
+    ]},
+    "lookout": {"style": "ranged", "off": "recurve", "wear": [
+      ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"],
+      ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe", "tailored/mantle", "tailored/cap"]
+    ]},
+    "firebrand": {"style": "one_hand", "main": "club", "off": "hand_torch", "wear": [
+      ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/gl_leather"],
+      ["briefs", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/gl_leather", "tailored/cap"]
+    ]},
+    "field_healer": {"style": "staff", "main": "quarterstaff", "wear": [
+      ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/cap"],
+      ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
+    ]},
+    "pack_master": {"style": "two_hand", "main": "spear", "wear": [
+      ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
+      ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/gl_leather", "tailored/mantle"]
+    ]},
+    "grave_caller": {"style": "staff", "main": "staff", "wear": [
+      ["briefs", "tailored/robe", "tailored/boots", "tailored/mantle"],
+      ["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"]
+    ]},
+    "hexer": {"style": "staff", "main": "staff", "wear": [
+      ["briefs", "tailored/robe", "tailored/belt", "tailored/shoe", "tailored/cap"],
+      ["briefs", "tailored/robe", "tailored/shoe"]
+    ]}
+  },
+  "in_trade": {},
   "creatures": {
     
     "ash_well_oathbreaker": {"style": "one_hand_shield", "main": "axe_1h", "off": "buckler", "wear": [["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"], ["briefs", "tailored/tunic", "tailored/br_leather", "tailored/hose", "tailored/boots", "tailored/mantle"]]},
