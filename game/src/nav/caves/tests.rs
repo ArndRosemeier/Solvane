@@ -181,8 +181,7 @@ pub(crate) fn rim(map: &CaveMap, from: Cell) -> (usize, Option<f32>) {
                 continue;
             }
             for k in 1..=3 {
-                let [x, z] = centre([c[0] + i * k, c[1] + j * k]);
-                for g in map.near([x, floor.on.y + 2., z], 1) {
+                for g in map.floors_at([c[0] + i * k, c[1] + j * k]) {
                     let more = map.floors[g as usize].on.y - floor.on.y;
                     if more > 0. {
                         up = up.min(more);

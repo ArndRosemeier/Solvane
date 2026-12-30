@@ -64,6 +64,11 @@ trait Ground {
     /// Where the feet are of one who comes to `p` (x, the height come from, z), going up no more
     /// than `up` and down no more than `down` (into the water, a bank). `None`: nobody stands there.
     fn stand(&self, p: [f32; 3], up: f32, down: f32) -> Option<Foothold>;
+    /// How high the feet of one swim who is under water at `p`.
+    fn surface(&self, _p: [f32; 3]) -> Option<f32> {
+        None
+    }
+
     /// Whether a body passes through `p` in a jump.
     fn air(&self, p: [f32; 3]) -> bool;
 }
@@ -190,7 +195,7 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Rock<'_, F> {
     /// benches of a quarry, the terraces, the islands of a realm. Never the country round it.
     fn yard(&self, x: f32, z: f32) -> Option<f32> {
         /// How near its walks the ground of a realm counts (m).
-        const REALM_M: f32 = 4.0;
+        const REALM_M: f32 = 10.0;
         *self.yards.borrow_mut().entry(cell_of(x, z)).or_insert_with(|| {
             let w = self.warren;
             if let Some(realm) = w.realm() {
@@ -221,17 +226,28 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Rock<'_, F> {
 
 impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
     fn stand(&self, [x, y, z]: [f32; 3], up: f32, down: f32) -> Option<Foothold> {
-        // (From a little higher than a step: the ground there may be rock.)
-        let from = up + 0.18;
-        let water = self.warren.water_level(x, z).filter(|l| *l > y - down && *l < y + 4.0);
-        let reach = from + if water.is_some() { down.max(4.4) } else { down };
-        let floor = (self.below)([x, y + from, z], reach).or_else(|| self.yard(x, z).filter(|l| *l < y + up)).or_else(|| self.deck([x, y, z]))?;
-        let floats = water.map(|l| l - AFLOAT_M).filter(|f| *f > floor && self.warren.open([x, f + AFLOAT_M - 0.2, z]) > 0.0);
-        let on = Foothold { y: floats.unwrap_or(floor), swims: floats.is_some() };
+        // Where the water is too deep to stand in one swims at its top, however deep it is.
+        let afloat = self.warren.water_level(x, z).map(|l| l - AFLOAT_M).filter(|f| {
+            let top = [x, f + AFLOAT_M - 0.1, z];
+            *f < y + up && *f > y - down.max(BANK_M) && self.warren.open(top) > 0.0 && (self.below)(top, AFLOAT_M - 0.1).is_none()
+        });
+        let on = if let Some(y) = afloat {
+            Foothold { y, swims: true }
+        } else {
+            // (From a little higher than a step: the ground there may be rock.)
+            let from = up + 0.18;
+            let y = (self.below)([x, y + from, z], from + down).or_else(|| self.yard(x, z).filter(|l| *l < y + up)).or_else(|| self.deck([x, y, z]))?;
+            Foothold { y, swims: false }
+        };
         let (feet, down) = (on.y, if on.swims { down.max(BANK_M) } else { down });
         let fits = [1.0, 1.7].iter().all(|h| self.room([x, feet + h, z]));
         let ok = feet < y + up && feet > y - down && fits;
         (ok && self.warren.lava_level([x, feet, z]).is_none() && !self.stops.block([x, feet, z])).then_some(on)
+    }
+
+    fn surface(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
+        let top = self.warren.water_level(x, z)? - AFLOAT_M;
+        (top > y).then_some(top)
     }
 
     fn air(&self, p: [f32; 3]) -> bool {
@@ -282,6 +298,7 @@ impl Growing {
     }
 
     fn seed(&mut self, ground: &impl Ground, [x, y, z]: [f32; 3]) {
+        let y = ground.surface([x, y, z]).unwrap_or(y);
         for c in round(cell_of(x, z), 4) {
             let [cx, cz] = centre(c);
             if let Some(floor) = ground.stand([cx, y + 0.5, cz], STEP_M, SEED_M) {
