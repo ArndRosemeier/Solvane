@@ -399,6 +399,10 @@ pub struct Social {
     pub pacified_link: f32,
     pub link_by: Vec<String>,
     pub help_call: HelpCall,
+    /// How far (m) a noise carries to a den that nobody of its own warns.
+    pub earshot: f32,
+    /// How long (s) an alarm stays up after it was last raised, and until nobody fights.
+    pub alarm_s: f32,
     pub note: String,
 }
 
@@ -701,6 +705,11 @@ pub struct SidesAi {
     pub hear_m: f32,
     /// The share of the harm players must have done for a kill to be theirs.
     pub least_share: f32,
+    /// A player this near one of their camps (m) is in the place.
+    pub place_m: f32,
+    /// Once everybody has been away this long (s), they forget whom the
+    /// players killed.
+    pub forget_s: f32,
 }
 
 // ---------------------------------------------------------------------------

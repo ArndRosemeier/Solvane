@@ -854,6 +854,16 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         }
         // (A fight between factions far off is none of the player's.)
         Event::MobLeashed { unit } if !near_me(host, who, *unit) => return None,
+        Event::AlarmRaised { by, .. } => {
+            let mine = host.player(who).is_some_and(|p| p.unit == *by);
+            return match host.mob(*by) {
+                Some(_) if near_me(host, who, *by) => {
+                    Some((format!("{} calls the others", host.unit_name(*by)), Tone::Taken))
+                }
+                None if mine => Some(("Somebody has heard that".into(), Tone::Taken)),
+                _ => None,
+            };
+        }
         Event::MobLeashed { unit } => {
             return Some((
                 format!("{} gives up the chase", host.unit_name(*unit)),
@@ -1249,6 +1259,13 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
                 FrontNews::Forgotten => (format!("{name} have stopped looking for you"), Tone::Notice),
                 FrontNews::Broken => (format!("The champion of {name} has fallen. Their line breaks!"), Tone::Reward),
                 FrontNews::Rallied => (format!("{name} have a new champion and march again"), Tone::Notice),
+            });
+        }
+        Event::Sides { who: w, news } if *w == who => {
+            use crate::host::sides::SideNews;
+            return Some(match news {
+                SideNews::Calm(name) => (format!("{} let you be, now that you fight their enemies", capital(name)), Tone::Notice),
+                SideNews::Hated([a, b]) => (format!("You have killed on both sides. {} and {b} hate you alike", capital(a)), Tone::Notice),
             });
         }
         Event::Warned { unit, who: w } if *w == who => {

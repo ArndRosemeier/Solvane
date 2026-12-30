@@ -105,7 +105,7 @@ def table(queue: dict, limit: int, state: dict) -> str:
         f"**{count['done']} done, {count['taken']} being worked on, {count['free']} waiting.** "
         + ("The queue is closed." if not limit else f"Open down to number {limit}."),
         "",
-        "| | Place | Level | State | What is going on there |",
+        "| | Place | Level | State | Who lives there |",
         "| --- | --- | --- | --- | --- |",
     ]
     for n, t in enumerate(queue["tasks"], 1):
@@ -115,7 +115,8 @@ def table(queue: dict, limit: int, state: dict) -> str:
             word += f": {s['news']}"
         if s["is"] == "taken" and not held(s, now):
             word += " (no news for a day, may be taken over)"
-        lines.append(f"| {n} | {t['name']} | {a if a == b else f'{a} to {b}'} | {word.strip()} | {t['situation']} |")
+        about = t["situation"] + (f" Neutral: {t['neutral']}" if "neutral" in t else "")
+        lines.append(f"| {n} | {t['name']} | {a if a == b else f'{a} to {b}'} | {word.strip()} | {about} |")
     return "\n".join(lines) + FOOT
 
 

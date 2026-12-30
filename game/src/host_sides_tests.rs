@@ -1,7 +1,7 @@
 use super::super::{Host, Kit, Motion, OpenGround, PlayerId, TICK_HZ};
 use crate::encounters::MapEncounters;
-use crate::host::{Publisher, Stance};
-use solvane_rules::{test_rules as rules, UnitId};
+use crate::host::{Event, Publisher, Stance};
+use solvane_rules::{save::WorldSave, test_rules as rules, UnitId};
 
 /// A made-up place: two groups at home 16 m apart, a second camp of the first
 /// side beside it, the second side's boss, and its hunters kept apart. The
@@ -25,7 +25,7 @@ const PLACE: &str = r#"{
 fn place() -> MapEncounters {
     let boss = rules().bestiary.bosses.first().unwrap();
     let text = PLACE.replace("BOSS", &boss.id).replace(r#""level": 0"#, &format!(r#""level": {}"#, boss.level));
-    serde_json::from_str::<MapEncounters>(&text).unwrap().take_sides().unwrap()
+    serde_json::from_str::<MapEncounters>(&text).unwrap().take_sides("mill").unwrap()
 }
 
 fn host_at(feet: [f32; 3]) -> (Host, PlayerId) {
@@ -103,31 +103,110 @@ fn a_foe_the_other_side_felled_pays_nothing() {
     step(&mut h, me, at, 2);
     let (thief, yeoman, mine) = (of(&h, "thieves"), of(&h, "yeomen"), h.players[&me].unit);
     h.fight.aggro(thief, yeoman);
-    assert_eq!(h.side_fall(thief), 0.0);
+    assert_eq!(h.side_fall(thief, yeoman), 0.0);
+    assert_eq!(h.stance(yeoman, me), Stance::Hostile, "nobody thanks the player for it");
     h.fight.aggro(thief, mine);
-    assert_eq!(h.side_fall(thief), 1.0, "half of it was the player's");
-    assert_eq!(h.side_fall(of(&h, "strangers")), 1.0, "nothing changes for the others");
+    assert_eq!(h.side_fall(thief, yeoman), 1.0, "half of it was the player's");
+    let stranger = of(&h, "strangers");
+    assert_eq!(h.side_fall(stranger, yeoman), 1.0, "nothing changes for the others");
+}
+
+fn slay(h: &mut Host, me: PlayerId, unit: UnitId) {
+    let mine = h.players[&me].unit;
+    h.fight.aggro(unit, mine);
+    h.reward_kill(unit, mine);
+}
+
+fn stances(h: &Host, me: PlayerId) -> [Stance; 2] {
+    ["more_thieves", "yeomen"].map(|camp| h.stance(of(h, camp), me))
 }
 
 #[test]
-fn a_guests_copy_knows_the_sides() {
+fn one_kill_calms_the_other_side_and_killing_on_both_makes_both_hate_you() {
+    use Stance::{Calm, Hostile};
     let at = [8.0, 0.0, 60.0];
     let (mut h, me) = host_at(at);
     step(&mut h, me, at, 2);
-    let snap = Publisher::new().snapshot(&h, 0.0);
-    let guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+    assert_eq!(stances(&h, me), [Hostile, Hostile]);
+    let (thief, hunter) = (of(&h, "thieves"), of(&h, "hunters"));
+    slay(&mut h, me, thief);
+    assert_eq!(stances(&h, me), [Hostile, Calm]);
+    assert_eq!(h.stance(of(&h, "chief"), me), Calm, "their chief too");
+    // It lets the player stand beside it.
+    h.fight.lay_dead(thief);
+    let beside = [16.0, 0.0, 7.0];
+    step(&mut h, me, beside, 60);
+    assert!(!h.fight.unit(hunter).engaged(), "a calm one does not attack");
+    let told: Vec<_> = h.take_events().into_iter().filter(|e| matches!(e.event, Event::Sides { .. })).collect();
+    assert_eq!(told.len(), 1);
+    slay(&mut h, me, hunter);
+    assert_eq!(stances(&h, me), [Hostile, Hostile]);
+    let another = of(&h, "more_thieves");
+    slay(&mut h, me, another);
+    assert_eq!(stances(&h, me), [Hostile, Hostile], "bad outweighs good");
+}
+
+#[test]
+fn a_place_forgets_once_everybody_has_been_away_for_a_while() {
+    let at = [8.0, 0.0, 60.0];
+    let (mut h, me) = host_at(at);
+    step(&mut h, me, at, 2);
+    let thief = of(&h, "thieves");
+    slay(&mut h, me, thief);
+    let calm = |h: &Host| h.quarrels[0].lost == [true, false];
+    let second = |h: &mut Host, now: f32| {
+        h.tick = h.tick.next_multiple_of(TICK_HZ as u64);
+        h.side_tick(now);
+    };
+    let forget = rules().ai.factions.sides.forget_s;
+    let start = h.time_s();
+    second(&mut h, start + forget * 3.0);
+    assert!(calm(&h), "not while somebody is there");
+    h.put_player(me, [900.0, 0.0, 0.0], 0.0);
+    second(&mut h, start + forget * 3.5);
+    assert!(calm(&h), "one may die and walk back");
+    second(&mut h, start + forget * 4.5);
+    assert!(!calm(&h));
+}
+
+#[test]
+fn guests_and_saves_know_the_sides_and_what_they_think() {
+    let at = [8.0, 0.0, 60.0];
+    let (mut h, me) = host_at(at);
+    step(&mut h, me, at, 2);
+    let mut net = Publisher::new();
+    let snap = net.snapshot(&h, 0.0);
+    let mut guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, me).unwrap();
     for (camp, side) in [("thieves", Some(0)), ("yeomen", Some(1)), ("strangers", None)] {
         let unit = of(&h, camp);
         assert_eq!((h.side_of(unit), guest.side_of(unit)), (side, side), "{camp}");
     }
-    assert_eq!(guest.stance(of(&h, "yeomen"), me), Stance::Hostile);
+    let yeoman = of(&h, "yeomen");
+    assert_eq!(guest.stance(yeoman, me), Stance::Hostile);
+    let thief = of(&h, "thieves");
+    slay(&mut h, me, thief);
+    guest.apply_tick(&net.tick(&h, &[], 0.0), me).unwrap();
+    assert_eq!(guest.stance(yeoman, me), Stance::Calm);
+    let late = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &Publisher::new().snapshot(&h, 0.0), me).unwrap();
+    assert_eq!(late.stance(yeoman, me), Stance::Calm);
+
+    let save = h.world_save(WorldSave::new("w", "test", 0), 0.0, 1, "test");
+    let save = WorldSave::from_json(&save.to_json(), "test").unwrap();
+    let (mut again, me) = host_at(at);
+    again.restore_world(&save);
+    step(&mut again, me, at, 2);
+    assert_eq!(stances(&again, me), [Stance::Hostile, Stance::Calm]);
+    // The world is loaded before its camps are.
+    let mut early = Host::new(rules(), OpenGround, "Downs", vec![]);
+    early.restore_world(&save);
+    assert_eq!(early.sides_to_keep(), save.sides);
 }
 
 #[test]
 fn a_file_with_muddled_sides_is_refused() {
     let read = |sides: &str| {
         let text = format!(r#"{{"sides": {sides}, "camps": [{{"id": "a", "name": "a", "at": [0, 0], "mobs": []}}]}}"#);
-        serde_json::from_str::<MapEncounters>(&text).unwrap().take_sides().map(|_| ()).unwrap_err()
+        serde_json::from_str::<MapEncounters>(&text).unwrap().take_sides("mill").map(|_| ()).unwrap_err()
     };
     assert!(read(r#"[{"name": "x", "camps": ["a"]}, {"name": "y", "camps": ["b"]}]"#).contains("no camp b"));
     assert!(read(r#"[{"name": "x", "camps": ["a"]}, {"name": "y", "camps": ["a"]}]"#).contains("twice"));

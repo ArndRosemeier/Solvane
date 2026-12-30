@@ -284,7 +284,7 @@ impl Host {
 
     /// Resolve player involvement and XP range once for all kill credit.
     pub(super) fn reward_kill(&mut self, unit: UnitId, killer: UnitId) {
-        let pay = self.front_fall(unit).min(self.side_fall(unit));
+        let pay = self.front_fall(unit).min(self.side_fall(unit, killer));
         if pay <= 0.0 {
             return;
         }

@@ -88,7 +88,6 @@ pub(super) fn teams(rules: &Rules, fight: &mut Fight) -> BTreeMap<String, u16> {
             fight.set_feud(teams[&f.id], teams[e], true);
         }
     }
-    super::sides::feud(fight);
     teams
 }
 
@@ -133,8 +132,9 @@ impl Host {
     /// How mob `m` meets player `who`: by the player's standing with its
     /// faction; a mob without one attacks.
     pub fn guards_toward(&self, m: &Mob, who: PlayerId) -> Guards {
-        match self.side_of(m.unit) {
-            Some(_) => Guards::Attack,
+        match self.side_calm(m.unit) {
+            Some(false) => Guards::Attack,
+            Some(true) => Guards::Ignore,
             None => self.guards_of(m.faction.as_deref(), m.feet, who),
         }
     }
@@ -195,8 +195,8 @@ impl Host {
         r: f32,
     ) -> bool {
         let feet = self.mobs.get(&mob).map_or([f32::MAX; 3], |m| m.feet);
-        if self.side_of(mob).is_some() {
-            return true;
+        if let Some(calm) = self.side_calm(mob) {
+            return !calm;
         }
         match self.guards_of(faction, feet, who) {
             Guards::Attack => true,
@@ -264,7 +264,7 @@ impl Host {
         for e in foes {
             self.fight.set_feud(t, e, true);
         }
-        super::sides::watched_by(&mut self.fight, t);
+        super::sides::watched_by(&mut self.fight, t, self.quarrels.len());
         self.watch_teams.insert(faction.to_string(), t);
         t
     }

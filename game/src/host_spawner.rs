@@ -407,6 +407,7 @@ impl Host {
         self.sleepy.remove(&c);
         self.awake_camps.remove(&c);
         self.patrols.remove(&c);
+        self.alarms.remove(&c);
         if c < self.camp_spots.len() {
             self.camp_spots[c].clear();
         }
@@ -629,7 +630,9 @@ impl Host {
             return None;
         }
         let cm = self.camps.get(c)?.mobs.get(variant)?.clone();
-        let (is_watch, side) = (self.camps[c].watch.is_some(), self.camps[c].side.map(|s| s.side));
+        let is_watch = self.camps[c].watch.is_some();
+        let post = self.camps[c].side.clone();
+        let side = self.side_at(post.as_ref());
         let underground = self.camps[c].y.is_some();
         let spec = self.camp_specs.get(&c)?;
         let (mut home, mut home_yaw) = (spec.homes[variant], spec.yaws[variant]);
@@ -697,6 +700,7 @@ impl Host {
             snag: Default::default(),
         });
         self.camp_mobs.entry(c).or_default().push(unit);
+        self.fight.set_alarmed(unit, self.alarm_up(c));
         self.bind_fixture_actor(&cm.creature, unit);
 
         if let Some((at, yaw)) = self.patrol_bind_unit(c, variant, unit) {

@@ -77,7 +77,9 @@
       "hp_pct": 0.5,
       "radius": 15
     },
-    "note": "Pulling one mob pulls every mob of the same camp, and same-family same-faction mobs within 9 m. Humanoids at 50% HP call for help within 15 m."
+    "earshot": 40,
+    "alarm_s": 120,
+    "note": "Pulling one mob pulls every mob of the same camp, and same-family same-faction mobs within 9 m. Humanoids at 50% HP call for help within 15 m. A noise (a tripwire, a fallen barrel) wakes the nearest camp whose people are within `earshot` metres of it. An alarm stays up for `alarm_s` seconds after it was last raised."
   },
   "leash": {
     "outdoor": 80,
@@ -324,7 +326,7 @@
     "warn_s": 6.0,
     "feud_radius": 25.0,
     "aid_radius": 20.0,
-    "sides": {"hear_m": 45.0, "least_share": 0.3},
-    "note": "A faction mob meets a player by the player's standing tier (factions.json `guards`): attack on sight within the aggro radius; warn within aggro radius × warn_mult, then attack one who stays warn_s seconds; watch, ignore and aid never start a fight (aid joins the player's fight against the faction's foes within aid_radius). Mobs of factions that are enemies (either lists the other) fight when within feud_radius and in sight. Mobs without a faction attack as before. `sides`: the two sides of one place (encounters/<place>.json `sides`) attack every player and begin a fight with each other only when a player is within hear_m; a kill counts for players when they did least_share of the harm."
+    "sides": {"hear_m": 45.0, "least_share": 0.3, "place_m": 120.0, "forget_s": 300.0},
+    "note": "A faction mob meets a player by the player's standing tier (factions.json `guards`): attack on sight within the aggro radius; warn within aggro radius × warn_mult, then attack one who stays warn_s seconds; watch, ignore and aid never start a fight (aid joins the player's fight against the faction's foes within aid_radius). Mobs of factions that are enemies (either lists the other) fight when within feud_radius and in sight. Mobs without a faction attack as before. `sides`: the two sides of one place (encounters/<place>.json `sides`) begin a fight with each other only when a player is within hear_m. Both attack every player, but once players killed one of a side the other side lets them be; whoever killed on both sides is hated by both. They forget it when no player was within place_m of any of their camps for forget_s. A kill counts for players when they did least_share of the harm."
   }
 }
