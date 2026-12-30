@@ -285,6 +285,93 @@ impl Glasshouse {
         }
         Ok(())
     }
+
+    /// The spoon's window over the bowl, both its leaves swung out into the
+    /// passage beyond, a clear way between them.
+    fn open_window(&mut self) -> EngineResult<()> {
+        let section = Section::at(TOP + LENGTH);
+        let p = |x: f32, h: f32| section.point(x, h);
+        for side in [-1., 1.] {
+            pipe(
+                &mut self.ribs,
+                &[
+                    p(1.51 * side, 0.),
+                    p(1.51 * side, 1.95),
+                    p(1.29 * side, 2.72),
+                    p(0., 3.94),
+                ],
+                0.076,
+                ice(),
+            )?;
+            for z in [1.86, 2.26, 2.66] {
+                let top = p(z * side, 3.52 - (z - 1.86) * 0.43);
+                pipe(&mut self.ribs, &[p(z * side, 0.), top], 0.035, amber())?;
+            }
+            self.leaf(section, side)?;
+        }
+        // The spoon hangs over the way out.
+        let bowl: Vec<_> = (0..=32)
+            .map(|i| {
+                let a = TAU * i as f32 / 32.;
+                p(a.cos() * 0.13, 3.28 + a.sin() * 0.19)
+            })
+            .collect();
+        pipe(&mut self.glow, &bowl, 0.03, rgb(255, 223, 151))?;
+        pipe(
+            &mut self.glow,
+            &[p(0., 3.09), p(0., 2.72)],
+            0.032,
+            rgb(255, 223, 151),
+        )
+    }
+
+    /// Half of the round window on its hinge at the jamb.
+    fn leaf(&mut self, section: Section, side: f32) -> EngineResult<()> {
+        let (s, c) = 100f32.to_radians().sin_cos();
+        let at =
+            |t: f32, h: f32| section.point((1.44 - t * c) * side, h) + Vec3::NEG_X * (t * s + 0.06);
+        let rim = |r: f32, i: usize| {
+            let a = (i as f32 / 20. - 0.5) * TAU * 0.5;
+            at(1.3 - r * a.cos(), 1.86 + r * a.sin())
+        };
+        let mut glass = Mesh::new();
+        for i in 0..20 {
+            let mut face = vec![];
+            for v in [at(1.3, 1.86), rim(1.2, i), rim(1.2, i + 1)] {
+                face.push(glass.add_point(v)?);
+            }
+            glass.add_face(&face)?;
+        }
+        glass.paint_all(rgb(122, 104, 224));
+        self.panes.push(glass);
+        for r in [0.72, 1.05, 1.23] {
+            let arc: Vec<_> = (0..=20).map(|i| rim(r, i)).collect();
+            pipe(&mut self.ribs, &arc, 0.034, amber())?;
+        }
+        pipe(
+            &mut self.ribs,
+            &[at(1.3, 0.63), at(1.3, 3.09)],
+            0.04,
+            amber(),
+        )?;
+        for h in [1.2, 2.5] {
+            pipe(
+                &mut self.ribs,
+                &[section.point(1.51 * side, h), at(0.24, h)],
+                0.03,
+                ice(),
+            )?;
+        }
+        Ok(())
+    }
+}
+
+/// The calibration's arch is a room of its own. In the palace one walks in
+/// from the bowl's landing and out of the window into Ada's passage.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Ends {
+    Closed,
+    Open,
 }
 
 /// Static meshes are prepared before the first interactive frame.
@@ -297,16 +384,19 @@ pub struct Gallery {
 
 impl Gallery {
     pub fn prepare() -> EngineResult<Self> {
-        Self::built(true)
+        Self::built(Ends::Closed)
     }
 
-    pub(super) fn built(closed: bool) -> EngineResult<Self> {
+    pub(super) fn built(ends: Ends) -> EngineResult<Self> {
         let mut house = Glasshouse::default();
         house.gallery()?;
-        if closed {
-            house.window(false)?;
+        match ends {
+            Ends::Closed => {
+                house.window(false)?;
+                house.window(true)?;
+            }
+            Ends::Open => house.open_window()?,
         }
-        house.window(true)?;
         house.ribs.set_surface_material(SurfaceMaterial {
             metallic: 0.34,
             roughness: 0.24,

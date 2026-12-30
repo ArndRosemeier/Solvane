@@ -11,6 +11,7 @@ use solvane_base::flat::{self, Frame};
 use solvane_rules::fight::{PetCommand, Pos};
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
+use thirteenth_hour::ArchSite;
 
 /// A step down deeper than this leaves the floor (m).
 const LEDGE_M: f32 = 1.5;
@@ -55,16 +56,18 @@ impl Tries {
 }
 
 impl Host {
-    /// Where a pet stands beside `p`: on the floor they are on, never past the edge of it.
+    /// Where a pet stands beside `p`: on the floor they are on, never past the edge of it. When
+    /// they walk up a wall it waits at the foot of it, whichever way they turn up there.
     pub(super) fn pet_side(&self, p: &Avatar) -> Pos {
         let floor = |at: Pos| self.fight.pet_water(at).float;
-        let own = floor(p.feet);
-        let frame = Frame::new(p.feet, p.yaw_deg);
+        let (feet, yaw_deg) = self.fight.foot_of_the_walls(p.feet).map_or((p.feet, p.yaw_deg), |foot| (foot, ArchSite::WAY_IN_DEG));
+        let own = floor(feet);
+        let frame = Frame::new(feet, yaw_deg);
         let sides = SIDES.map(|side| {
             let [x, z] = frame.to_world(side);
-            [x, p.feet[1], z]
+            [x, feet[1], z]
         });
-        sides.into_iter().find(|at| (floor(*at) - own).abs() < BESIDE_M && !self.into_gate(p.feet, *at)).unwrap_or(p.feet)
+        sides.into_iter().find(|at| (floor(*at) - own).abs() < BESIDE_M && !self.into_gate(feet, *at)).unwrap_or(feet)
     }
 
     /// The place beside its charmer for a charmed mob that fights nobody.

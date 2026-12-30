@@ -65,5 +65,10 @@
   ["thirteenth_hour/bowl","bowl",1,2,"Turn the cold bowl over","For staff use. If you can read this, you have taken the long way."],
   ["thirteenth_hour/invitation","clock",6,-3,"Unfold the invitation","My dearest Ada, supper at the thirteenth stroke. Come as you are. I shall wait. T."],
   ["thirteenth_hour/notice","laboratory",6,-6,"Read the singed notice","Cancel winter immediately. T. Vellorian. Cancel the cancellation. T. Vellorian."]
+ ],
+ "ada":[
+  ["thirteenth_hour/ada_list","west",0.84,-3.6,0.8,"Read Ada's list","Water the tree. It has found the lamp and is insufferable. Tell T. supper is laid. He says my table hangs from the ceiling. It is he who hangs. Nothing else. There is plenty of time."],
+  ["thirteenth_hour/ada_ladder","entrance",-1.6,0.7,0.8,"Read the card on the ladder","Theodric, you may put the ladder away. One simply walks. A."],
+  ["thirteenth_hour/ada_pot","north",-0.95,5.0,0.5,"Read the label on the pot","This one has stopped wandering. Please do not congratulate it. A."]
  ]
 }

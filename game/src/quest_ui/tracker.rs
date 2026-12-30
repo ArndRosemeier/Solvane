@@ -4,7 +4,7 @@ use super::*;
 use crate::field_guide::BADGE_QUEST;
 use engine::ui_skin::Glyph;
 use pages::Pages;
-use solvane_rules::quests::{Active, Destination, Lead, QuestDef};
+use solvane_rules::quests::{Active, Lead, QuestDef};
 
 const PER_PAGE: usize = 3;
 const HEADER: f32 = 40.;
@@ -172,10 +172,7 @@ impl QuestUi {
                 Some(l) => (line.as_str(), leads::due(l), "value"),
                 None => objective(q, &log.active[id], &line),
             };
-            let stop = match lead {
-                Some(l) => Some(Destination::Person(&l.quest.giver)),
-                None => book.destination(log, id),
-            };
+            let stop = compass::next_stop(book, log, lead, id);
             let width = area.width() - 28.;
             let limit = detail_limit(area.bottom() - at.y, rows - i, focused);
             let text = (ui.paragraph_height(width, "…", "tip") <= limit)

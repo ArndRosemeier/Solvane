@@ -87,6 +87,9 @@ struct Other {
     held: Held,
     feet: Vec3,
     heading: crate::bodies::heading::Heading,
+    /// Against what the heading is read: its up in the palace's arch and in
+    /// Ada's room, and up as everywhere outside.
+    up: Vec3,
     tilt: crate::bodies::tilt::Tilt,
     rise: crate::bodies::aloft::Seen,
     swing_n: usize,
@@ -94,6 +97,27 @@ struct Other {
 }
 
 impl Other {
+    /// On the palace's walls: straight on to where they were seen, over the
+    /// curves, at the pace of [`crate::host::follow`], and turned as the
+    /// surface turns. False on ordinary ground, where the caller moves them.
+    fn over_walls(&mut self, arch: Option<ArchSite>, seen: Vec3, yaw: f32, speed: f32, dt: f32) -> bool {
+        let stands = |p: Vec3| arch.and_then(|a| a.up_at(p));
+        let off = seen - self.feet;
+        let far = off.length();
+        let sent = stands(seen).filter(|_| far < crate::host::FOLLOW_JUMP_M && dt > 0.0);
+        let Some(sent) = sent else {
+            self.up = Vec3::Y;
+            return false;
+        };
+        let pace = (far / 0.075).max(speed).min(far / dt);
+        self.feet += off.normalize_or_zero() * pace * dt;
+        let up = stands(self.feet).unwrap_or(Vec3::Y);
+        self.heading.carry(thirteenth_hour::carried(self.up, up));
+        self.heading.turn(yaw + thirteenth_hour::carried(sent, up), dt);
+        self.up = up;
+        true
+    }
+
     /// What the hands do this frame: the ability being shown (a bow's
     /// draw held or loosed) and what they hold.
     fn hands(&mut self, world: &mut World, host: &Host, p: &crate::host::Avatar, stowed: bool) -> EngineResult<()> {
@@ -354,17 +378,21 @@ impl Others {
                 continue;
             };
             let order = crate::host::follow(o.feet.to_array(), feet, yaw, speed, dt);
-            let mut f = order.teleport.map_or(o.feet, Vec3::from_array);
-            f.x += order.velocity[0] * dt;
-            f.z += order.velocity[2] * dt;
-            // Height: towards where it was seen (the owner's own ground).
-            f.y += (feet[1] - f.y) * (1.0 - (-dt * 12.0).exp());
-            if order.teleport.is_some() {
-                f.y = feet[1];
+            let from = o.feet;
+            if !o.over_walls(self.arch, feet.into(), yaw, speed, dt) {
+                let mut f = order.teleport.map_or(o.feet, Vec3::from_array);
+                f.x += order.velocity[0] * dt;
+                f.z += order.velocity[2] * dt;
+                // Height: towards where it was seen (the owner's own ground).
+                f.y += (feet[1] - f.y) * (1.0 - (-dt * 12.0).exp());
+                if order.teleport.is_some() {
+                    f.y = feet[1];
+                }
+                o.feet = f;
+                o.heading.turn(yaw, dt);
             }
-            let rose_mps = (f.y - o.feet.y) / dt.max(1e-3);
-            o.feet = f;
-            o.heading.turn(yaw, dt);
+            let (f, up) = (o.feet, o.up);
+            let rose_mps = (f - from).dot(up) / dt.max(1e-3);
             let u = host.fight().unit(p.unit);
             // Afloat as Engine floats a swimmer of this size (its Swim).
             let swim = engine::physics::Swim::for_height(1.8 * o.scale);
@@ -377,7 +405,6 @@ impl Others {
             let way = Vec3::new(order.velocity[0], rose_mps, order.velocity[2]);
             o.tilt.follow(way, water.under && u.alive() && order.teleport.is_none(), dt);
             let speed = if water.under { o.tilt.mps() } else { speed };
-            let up = self.arch.and_then(|a| a.up_at(f)).unwrap_or(Vec3::Y);
             let mut place = Place::new(f.x, f.y, f.z)
                 .with_yaw_deg(o.heading.deg())
                 .with_pitch_deg(o.tilt.pitch_deg())
@@ -386,6 +413,7 @@ impl Others {
                 place = place.with_rotation(thirteenth_hour::standing(up, o.heading.deg()));
             }
             world.set_place(o.entity, place)?;
+            o.rig.stand_on(world, o.entity, up)?;
             o.rig.ride(world, o.entity, p.ride, speed)?;
             o.sync_label(world, &p.name, up)?;
             let wall = crate::bodies::OnWall {
@@ -502,6 +530,7 @@ impl Others {
                 held: Held::new(&self.root, self.looks.clone()),
                 feet: at,
                 heading: crate::bodies::heading::Heading::new(yaw),
+                up: Vec3::Y,
                 tilt: Default::default(),
                 rise: Default::default(),
                 swing_n: 0,

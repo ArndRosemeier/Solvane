@@ -11,6 +11,9 @@ workspace = true
 [dependencies]
 engine = { workspace = true }
 engine_canopy = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["jpeg", "webp"] }
+serde = { version = "1", features = ["derive"] }
+solvane_base = { workspace = true }
 
 [build-dependencies]
 engine_seams = { workspace = true }

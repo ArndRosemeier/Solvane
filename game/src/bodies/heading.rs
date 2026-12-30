@@ -37,6 +37,12 @@ impl Heading {
         (self.deg, self.turning) = (deg, 0.0);
     }
 
+    /// The surface underfoot turned the frame it is read against, not the
+    /// body (`thirteenth_hour::carried`).
+    pub fn carry(&mut self, by_deg: f32) {
+        self.deg += by_deg;
+    }
+
     pub fn deg(self) -> f32 {
         self.deg
     }

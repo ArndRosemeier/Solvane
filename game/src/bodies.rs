@@ -95,6 +95,8 @@ pub const RUN_STEP: &str = "run_step";
 /// How a player body animates: the graph, and which triggers exist.
 pub struct PlayerRig {
     saddle: riding::Saddle,
+    /// On a wall or a ceiling ([`PlayerRig::stand_on`]).
+    on_wall: bool,
     fit: Option<crate::physique::Fit>,
     /// Whose body it is, for the clothes kept on disk (None: nobody's own).
     of: Option<engine_shelf::Print>,
@@ -277,6 +279,7 @@ pub fn player_rig_as(
         .collect::<EngineResult<Vec<_>>>()?;
     Ok(PlayerRig {
         saddle,
+        on_wall: false,
         fit,
         of: character.map(|(_, look)| engine_shelf::Print::default().and(format!("{look:?} {:?} {strains:?}", arms.style).as_bytes())),
         model: Arc::new(model),

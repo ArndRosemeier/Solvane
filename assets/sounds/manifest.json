@@ -462,6 +462,30 @@
    "take": "ambience/geyser.t2",
    "mode": "one"
   },
+  "ambience/glass_rim_1.ogg": {
+   "seconds": 4.5,
+   "peak_db": -26.1,
+   "rms_db": -36.6,
+   "prompt": "The sound of one single long pure high note of a glass harmonica, a wet finger on a crystal rim, swelling very softly out of silence and slowly fading away, no other notes, no noise, no voices, no melody, no music",
+   "take": "ambience/glass_rim.t1",
+   "mode": "one"
+  },
+  "ambience/glass_rim_2.ogg": {
+   "seconds": 4.5,
+   "peak_db": -24.7,
+   "rms_db": -37.8,
+   "prompt": "The sound of one single long pure high note of a glass harmonica, a wet finger on a crystal rim, swelling very softly out of silence and slowly fading away, no other notes, no noise, no voices, no melody, no music",
+   "take": "ambience/glass_rim.t2",
+   "mode": "one"
+  },
+  "ambience/glass_rim_3.ogg": {
+   "seconds": 4.5,
+   "peak_db": -24.7,
+   "rms_db": -35.1,
+   "prompt": "The sound of one single long pure high note of a glass harmonica, a wet finger on a crystal rim, swelling very softly out of silence and slowly fading away, no other notes, no noise, no voices, no melody, no music",
+   "take": "ambience/glass_rim.t3",
+   "mode": "one"
+  },
   "ambience/lava_1.ogg": {
    "seconds": 28.0,
    "peak_db": -1.0,
@@ -484,6 +508,190 @@
    "rms_db": -25.0,
    "prompt": "The sound of a row of heavy wooden ore stamps pounding rock one after another in a steady slow rhythm inside a great stone hall, timber creaking, a steady continuous ambience, no voices, no music",
    "take": "ambience/ore_mine.t1",
+   "mode": "loop"
+  },
+  "ambience/palace_book_wings_1.ogg": {
+   "seconds": 0.214,
+   "peak_db": -6.5,
+   "rms_db": -26.1,
+   "prompt": "The sound of a heavy old leather book fluttering its pages like the wings of a pigeon taking off, five soft papery flaps, no voices, no music",
+   "take": "ambience/palace_book_wings.t1",
+   "mode": "one"
+  },
+  "ambience/palace_book_wings_2.ogg": {
+   "seconds": 1.81,
+   "peak_db": -8.1,
+   "rms_db": -33.4,
+   "prompt": "The sound of a heavy old leather book fluttering its pages like the wings of a pigeon taking off, five soft papery flaps, no voices, no music",
+   "take": "ambience/palace_book_wings.t2",
+   "mode": "one"
+  },
+  "ambience/palace_book_wings_3.ogg": {
+   "seconds": 1.037,
+   "peak_db": -11.3,
+   "rms_db": -31.4,
+   "prompt": "The sound of a heavy old leather book fluttering its pages like the wings of a pigeon taking off, five soft papery flaps, no voices, no music",
+   "take": "ambience/palace_book_wings.t3",
+   "mode": "one"
+  },
+  "ambience/palace_hand_1.ogg": {
+   "seconds": 4.239,
+   "peak_db": -10.3,
+   "rms_db": -32.6,
+   "prompt": "The sound of the long iron hand of a tower clock slipping back, a short ratcheting rattle and then one mellow metal clang with a soft bronze ring dying away, heard from a distance, no voices, no melody, no music",
+   "take": "ambience/palace_hand.t1",
+   "mode": "one"
+  },
+  "ambience/palace_hand_2.ogg": {
+   "seconds": 4.5,
+   "peak_db": -7.9,
+   "rms_db": -33.7,
+   "prompt": "The sound of the long iron hand of a tower clock slipping back, a short ratcheting rattle and then one mellow metal clang with a soft bronze ring dying away, heard from a distance, no voices, no melody, no music",
+   "take": "ambience/palace_hand.t2",
+   "mode": "one"
+  },
+  "ambience/palace_linen_fold_1.ogg": {
+   "seconds": 1.4,
+   "peak_db": -18.6,
+   "rms_db": -34.3,
+   "prompt": "The sound of a large linen bed sheet shaken out once and laid down softly, one soft whoosh of cloth, no voices, no music",
+   "take": "ambience/palace_linen_fold.t1",
+   "mode": "one"
+  },
+  "ambience/palace_linen_fold_2.ogg": {
+   "seconds": 1.4,
+   "peak_db": -14.9,
+   "rms_db": -33.6,
+   "prompt": "The sound of a large linen bed sheet shaken out once and laid down softly, one soft whoosh of cloth, no voices, no music",
+   "take": "ambience/palace_linen_fold.t2",
+   "mode": "one"
+  },
+  "ambience/palace_linen_fold_3.ogg": {
+   "seconds": 1.4,
+   "peak_db": -16.7,
+   "rms_db": -34.0,
+   "prompt": "The sound of a large linen bed sheet shaken out once and laid down softly, one soft whoosh of cloth, no voices, no music",
+   "take": "ambience/palace_linen_fold.t3",
+   "mode": "one"
+  },
+  "ambience/palace_pot_earth_1.ogg": {
+   "seconds": 2.2,
+   "peak_db": -6.2,
+   "rms_db": -33.8,
+   "prompt": "The sound of dry potting soil crumbling and small roots pushing through earth in a clay flower pot, very close and soft, no voices, no music",
+   "take": "ambience/palace_pot_earth.t1",
+   "mode": "one"
+  },
+  "ambience/palace_pot_earth_2.ogg": {
+   "seconds": 2.2,
+   "peak_db": -6.0,
+   "rms_db": -34.1,
+   "prompt": "The sound of dry potting soil crumbling and small roots pushing through earth in a clay flower pot, very close and soft, no voices, no music",
+   "take": "ambience/palace_pot_earth.t2",
+   "mode": "one"
+  },
+  "ambience/palace_pot_earth_3.ogg": {
+   "seconds": 2.2,
+   "peak_db": -6.9,
+   "rms_db": -33.7,
+   "prompt": "The sound of dry potting soil crumbling and small roots pushing through earth in a clay flower pot, very close and soft, no voices, no music",
+   "take": "ambience/palace_pot_earth.t3",
+   "mode": "one"
+  },
+  "ambience/palace_pot_scrape_1.ogg": {
+   "seconds": 0.573,
+   "peak_db": -11.9,
+   "rms_db": -28.7,
+   "prompt": "The sound of a heavy glazed ceramic flower pot set down on a marble floor with a short dull scrape, no voices, no music",
+   "take": "ambience/palace_pot_scrape.t1",
+   "mode": "one"
+  },
+  "ambience/palace_pot_scrape_2.ogg": {
+   "seconds": 0.847,
+   "peak_db": -10.9,
+   "rms_db": -30.2,
+   "prompt": "The sound of a heavy glazed ceramic flower pot set down on a marble floor with a short dull scrape, no voices, no music",
+   "take": "ambience/palace_pot_scrape.t2",
+   "mode": "one"
+  },
+  "ambience/palace_pot_scrape_3.ogg": {
+   "seconds": 1.087,
+   "peak_db": -13.1,
+   "rms_db": -31.1,
+   "prompt": "The sound of a heavy glazed ceramic flower pot set down on a marble floor with a short dull scrape, no voices, no music",
+   "take": "ambience/palace_pot_scrape.t3",
+   "mode": "one"
+  },
+  "ambience/palace_rose_snap_1.ogg": {
+   "seconds": 0.5,
+   "peak_db": -7.8,
+   "rms_db": -28.1,
+   "prompt": "The sound of a crisp fresh flower bud snapping shut once, a tiny soft leafy snap, no voices, no music",
+   "take": "ambience/palace_rose_snap.t1",
+   "mode": "one"
+  },
+  "ambience/palace_rose_snap_2.ogg": {
+   "seconds": 0.5,
+   "peak_db": -6.2,
+   "rms_db": -28.0,
+   "prompt": "The sound of a crisp fresh flower bud snapping shut once, a tiny soft leafy snap, no voices, no music",
+   "take": "ambience/palace_rose_snap.t2",
+   "mode": "one"
+  },
+  "ambience/palace_rose_snap_3.ogg": {
+   "seconds": 0.233,
+   "peak_db": -2.1,
+   "rms_db": -26.1,
+   "prompt": "The sound of a crisp fresh flower bud snapping shut once, a tiny soft leafy snap, no voices, no music",
+   "take": "ambience/palace_rose_snap.t3",
+   "mode": "one"
+  },
+  "ambience/palace_sulk_thunder_1.ogg": {
+   "seconds": 1.945,
+   "peak_db": -13.2,
+   "rms_db": -35.3,
+   "prompt": "The sound of a very small sulky rumble of thunder far away behind a door, low and soft, dying away, no voices, no music",
+   "take": "ambience/palace_sulk_thunder.t1",
+   "mode": "one"
+  },
+  "ambience/palace_sulk_thunder_2.ogg": {
+   "seconds": 4.0,
+   "peak_db": -20.4,
+   "rms_db": -35.6,
+   "prompt": "The sound of a very small sulky rumble of thunder far away behind a door, low and soft, dying away, no voices, no music",
+   "take": "ambience/palace_sulk_thunder.t2",
+   "mode": "one"
+  },
+  "ambience/palace_sulk_thunder_3.ogg": {
+   "seconds": 3.062,
+   "peak_db": -18.0,
+   "rms_db": -35.5,
+   "prompt": "The sound of a very small sulky rumble of thunder far away behind a door, low and soft, dying away, no voices, no music",
+   "take": "ambience/palace_sulk_thunder.t3",
+   "mode": "one"
+  },
+  "ambience/palace_swing_1.ogg": {
+   "seconds": 3.5,
+   "peak_db": -19.9,
+   "rms_db": -33.0,
+   "prompt": "The sound of a very large heavy clock pendulum sweeping slowly past once, one long soft low rush of air rising and falling, a faint creak of brass at the end, no voices, no music",
+   "take": "ambience/palace_swing.t1",
+   "mode": "one"
+  },
+  "ambience/palace_swing_2.ogg": {
+   "seconds": 3.5,
+   "peak_db": -19.5,
+   "rms_db": -32.2,
+   "prompt": "The sound of a very large heavy clock pendulum sweeping slowly past once, one long soft low rush of air rising and falling, a faint creak of brass at the end, no voices, no music",
+   "take": "ambience/palace_swing.t2",
+   "mode": "one"
+  },
+  "ambience/palace_works_1.ogg": {
+   "seconds": 28.0,
+   "peak_db": -2.0,
+   "rms_db": -29.0,
+   "prompt": "The sound of the works of a huge old tower clock heard from inside its quiet hall, large brass wheels ticking slowly and softly, one deep mellow tick each second, gentle and drowsy, no bell, a steady continuous ambience, no voices, no music",
+   "take": "ambience/palace_works.t1",
    "mode": "loop"
   },
   "ambience/pick_1.ogg": {
@@ -2933,6 +3141,446 @@
    "prompt": "The sound of a long wooden staff swung fast through the air, a single hollow whoosh, no voices, no music",
    "take": "combat/swing_staff.t3",
    "mode": "one"
+  },
+  "cook/answer_1.ogg": {
+   "seconds": 0.119,
+   "peak_db": -9.5,
+   "rms_db": -26.1,
+   "prompt": "The sound of knuckles knocking on a wooden door close by, separate single clear knocks, one knock every second, no voices, no music",
+   "take": "cook/answer.t1",
+   "mode": "split"
+  },
+  "cook/answer_2.ogg": {
+   "seconds": 0.134,
+   "peak_db": -7.6,
+   "rms_db": -26.1,
+   "prompt": "The sound of knuckles knocking on a wooden door close by, separate single clear knocks, one knock every second, no voices, no music",
+   "take": "cook/answer.t2",
+   "mode": "split"
+  },
+  "cook/answer_3.ogg": {
+   "seconds": 0.129,
+   "peak_db": -8.3,
+   "rms_db": -26.1,
+   "prompt": "The sound of knuckles knocking on a wooden door close by, separate single clear knocks, one knock every second, no voices, no music",
+   "take": "cook/answer.t1",
+   "mode": "split"
+  },
+  "cook/answer_4.ogg": {
+   "seconds": 0.154,
+   "peak_db": -7.0,
+   "rms_db": -26.1,
+   "prompt": "The sound of knuckles knocking on a wooden door close by, separate single clear knocks, one knock every second, no voices, no music",
+   "take": "cook/answer.t2",
+   "mode": "split"
+  },
+  "cook/chop_1.ogg": {
+   "seconds": 0.209,
+   "peak_db": -8.2,
+   "rms_db": -27.1,
+   "prompt": "The sound of a kitchen knife chopping a carrot on a thick wooden board, separate crisp little chops, one chop every second, no voices, no music",
+   "take": "cook/chop.t1",
+   "mode": "split"
+  },
+  "cook/chop_2.ogg": {
+   "seconds": 0.124,
+   "peak_db": -6.2,
+   "rms_db": -27.1,
+   "prompt": "The sound of a kitchen knife chopping a carrot on a thick wooden board, separate crisp little chops, one chop every second, no voices, no music",
+   "take": "cook/chop.t2",
+   "mode": "split"
+  },
+  "cook/chop_3.ogg": {
+   "seconds": 0.238,
+   "peak_db": -7.6,
+   "rms_db": -27.1,
+   "prompt": "The sound of a kitchen knife chopping a carrot on a thick wooden board, separate crisp little chops, one chop every second, no voices, no music",
+   "take": "cook/chop.t1",
+   "mode": "split"
+  },
+  "cook/chop_4.ogg": {
+   "seconds": 0.134,
+   "peak_db": -6.5,
+   "rms_db": -27.1,
+   "prompt": "The sound of a kitchen knife chopping a carrot on a thick wooden board, separate crisp little chops, one chop every second, no voices, no music",
+   "take": "cook/chop.t2",
+   "mode": "split"
+  },
+  "cook/chop_5.ogg": {
+   "seconds": 0.199,
+   "peak_db": -7.4,
+   "rms_db": -27.1,
+   "prompt": "The sound of a kitchen knife chopping a carrot on a thick wooden board, separate crisp little chops, one chop every second, no voices, no music",
+   "take": "cook/chop.t1",
+   "mode": "split"
+  },
+  "cook/clink_1.ogg": {
+   "seconds": 0.204,
+   "peak_db": -3.0,
+   "rms_db": -32.1,
+   "prompt": "The sound of two fine china teacups touching very lightly, separate tiny clinks, one clink every two seconds, no voices, no music",
+   "take": "cook/clink.t1",
+   "mode": "split"
+  },
+  "cook/clink_2.ogg": {
+   "seconds": 0.233,
+   "peak_db": -8.7,
+   "rms_db": -32.1,
+   "prompt": "The sound of two fine china teacups touching very lightly, separate tiny clinks, one clink every two seconds, no voices, no music",
+   "take": "cook/clink.t2",
+   "mode": "split"
+  },
+  "cook/clink_3.ogg": {
+   "seconds": 0.179,
+   "peak_db": -6.1,
+   "rms_db": -32.1,
+   "prompt": "The sound of two fine china teacups touching very lightly, separate tiny clinks, one clink every two seconds, no voices, no music",
+   "take": "cook/clink.t1",
+   "mode": "split"
+  },
+  "cook/clink_4.ogg": {
+   "seconds": 0.124,
+   "peak_db": -7.3,
+   "rms_db": -32.1,
+   "prompt": "The sound of two fine china teacups touching very lightly, separate tiny clinks, one clink every two seconds, no voices, no music",
+   "take": "cook/clink.t2",
+   "mode": "split"
+  },
+  "cook/clink_5.ogg": {
+   "seconds": 0.418,
+   "peak_db": -7.8,
+   "rms_db": -33.4,
+   "prompt": "The sound of two fine china teacups touching very lightly, separate tiny clinks, one clink every two seconds, no voices, no music",
+   "take": "cook/clink.t1",
+   "mode": "split"
+  },
+  "cook/hatch_1.ogg": {
+   "seconds": 0.523,
+   "peak_db": -8.8,
+   "rms_db": -31.4,
+   "prompt": "The sound of a small wooden cupboard door on a brass hinge opening a crack with a short squeak, no voices, no music",
+   "take": "cook/hatch.t1",
+   "mode": "one"
+  },
+  "cook/hatch_2.ogg": {
+   "seconds": 1.0,
+   "peak_db": -12.1,
+   "rms_db": -33.9,
+   "prompt": "The sound of a small wooden cupboard door on a brass hinge opening a crack with a short squeak, no voices, no music",
+   "take": "cook/hatch.t2",
+   "mode": "one"
+  },
+  "cook/knock_1.ogg": {
+   "seconds": 0.253,
+   "peak_db": -7.5,
+   "rms_db": -24.1,
+   "prompt": "The sound of a small fist knocking from inside a closed wooden cupboard, separate single muffled knocks, one knock every second, no voices, no music",
+   "take": "cook/knock.t1",
+   "mode": "split"
+  },
+  "cook/knock_2.ogg": {
+   "seconds": 0.283,
+   "peak_db": -6.2,
+   "rms_db": -24.1,
+   "prompt": "The sound of a small fist knocking from inside a closed wooden cupboard, separate single muffled knocks, one knock every second, no voices, no music",
+   "take": "cook/knock.t2",
+   "mode": "split"
+  },
+  "cook/knock_3.ogg": {
+   "seconds": 0.209,
+   "peak_db": -5.8,
+   "rms_db": -24.1,
+   "prompt": "The sound of a small fist knocking from inside a closed wooden cupboard, separate single muffled knocks, one knock every second, no voices, no music",
+   "take": "cook/knock.t1",
+   "mode": "split"
+  },
+  "cook/knock_4.ogg": {
+   "seconds": 0.283,
+   "peak_db": -7.2,
+   "rms_db": -24.1,
+   "prompt": "The sound of a small fist knocking from inside a closed wooden cupboard, separate single muffled knocks, one knock every second, no voices, no music",
+   "take": "cook/knock.t2",
+   "mode": "split"
+  },
+  "cook/knock_5.ogg": {
+   "seconds": 0.343,
+   "peak_db": -7.3,
+   "rms_db": -24.6,
+   "prompt": "The sound of a small fist knocking from inside a closed wooden cupboard, separate single muffled knocks, one knock every second, no voices, no music",
+   "take": "cook/knock.t1",
+   "mode": "split"
+  },
+  "cook/lid_1.ogg": {
+   "seconds": 1.2,
+   "peak_db": -13.5,
+   "rms_db": -32.8,
+   "prompt": "The sound of a copper pot lid lifted by steam and settling back on its pot, a short light metal clatter and a puff, no voices, no music",
+   "take": "cook/lid.t1",
+   "mode": "one"
+  },
+  "cook/lid_2.ogg": {
+   "seconds": 1.2,
+   "peak_db": -15.1,
+   "rms_db": -30.9,
+   "prompt": "The sound of a copper pot lid lifted by steam and settling back on its pot, a short light metal clatter and a puff, no voices, no music",
+   "take": "cook/lid.t2",
+   "mode": "one"
+  },
+  "cook/lid_3.ogg": {
+   "seconds": 1.2,
+   "peak_db": -15.0,
+   "rms_db": -32.2,
+   "prompt": "The sound of a copper pot lid lifted by steam and settling back on its pot, a short light metal clatter and a puff, no voices, no music",
+   "take": "cook/lid.t3",
+   "mode": "one"
+  },
+  "cook/page_1.ogg": {
+   "seconds": 1.6,
+   "peak_db": -21.2,
+   "rms_db": -38.7,
+   "prompt": "The sound of one page of an old thick book turned slowly by hand, no voices, no music",
+   "take": "cook/page.t1",
+   "mode": "one"
+  },
+  "cook/page_2.ogg": {
+   "seconds": 1.097,
+   "peak_db": -13.3,
+   "rms_db": -37.4,
+   "prompt": "The sound of one page of an old thick book turned slowly by hand, no voices, no music",
+   "take": "cook/page.t2",
+   "mode": "one"
+  },
+  "cook/pancake_1.ogg": {
+   "seconds": 0.568,
+   "peak_db": -4.7,
+   "rms_db": -29.8,
+   "prompt": "The sound of a pancake landing flat in a hot buttered pan, one soft slap and a short sizzle, no voices, no music",
+   "take": "cook/pancake.t1",
+   "mode": "one"
+  },
+  "cook/pancake_2.ogg": {
+   "seconds": 0.792,
+   "peak_db": -5.3,
+   "rms_db": -31.2,
+   "prompt": "The sound of a pancake landing flat in a hot buttered pan, one soft slap and a short sizzle, no voices, no music",
+   "take": "cook/pancake.t2",
+   "mode": "one"
+  },
+  "cook/pancake_3.ogg": {
+   "seconds": 1.58,
+   "peak_db": -4.1,
+   "rms_db": -34.1,
+   "prompt": "The sound of a pancake landing flat in a hot buttered pan, one soft slap and a short sizzle, no voices, no music",
+   "take": "cook/pancake.t3",
+   "mode": "one"
+  },
+  "cook/piano_high_a4_1.ogg": {
+   "seconds": 1.372,
+   "peak_db": -14.5,
+   "rms_db": -27.8,
+   "prompt": "The sound of one single soft C note one octave above middle C struck once on an old felted upright piano and left ringing until it fades, no voices, no melody",
+   "take": "cook/piano_high.t1",
+   "mode": "one"
+  },
+  "cook/piano_high_bb4_1.ogg": {
+   "seconds": 1.295,
+   "peak_db": -14.3,
+   "rms_db": -27.7,
+   "prompt": "The sound of one single soft C note one octave above middle C struck once on an old felted upright piano and left ringing until it fades, no voices, no melody",
+   "take": "cook/piano_high.t1",
+   "mode": "one"
+  },
+  "cook/piano_high_c5_1.ogg": {
+   "seconds": 1.154,
+   "peak_db": -14.0,
+   "rms_db": -27.3,
+   "prompt": "The sound of one single soft C note one octave above middle C struck once on an old felted upright piano and left ringing until it fades, no voices, no melody",
+   "take": "cook/piano_high.t1",
+   "mode": "one"
+  },
+  "cook/piano_high_d5_1.ogg": {
+   "seconds": 1.028,
+   "peak_db": -13.6,
+   "rms_db": -27.0,
+   "prompt": "The sound of one single soft C note one octave above middle C struck once on an old felted upright piano and left ringing until it fades, no voices, no melody",
+   "take": "cook/piano_high.t1",
+   "mode": "one"
+  },
+  "cook/piano_high_e5_1.ogg": {
+   "seconds": 0.916,
+   "peak_db": -13.2,
+   "rms_db": -26.6,
+   "prompt": "The sound of one single soft C note one octave above middle C struck once on an old felted upright piano and left ringing until it fades, no voices, no melody",
+   "take": "cook/piano_high.t1",
+   "mode": "one"
+  },
+  "cook/piano_high_f5_1.ogg": {
+   "seconds": 0.864,
+   "peak_db": -13.0,
+   "rms_db": -26.3,
+   "prompt": "The sound of one single soft C note one octave above middle C struck once on an old felted upright piano and left ringing until it fades, no voices, no melody",
+   "take": "cook/piano_high.t1",
+   "mode": "one"
+  },
+  "cook/piano_low_a3_1.ogg": {
+   "seconds": 2.938,
+   "peak_db": -12.8,
+   "rms_db": -28.6,
+   "prompt": "The sound of a single piano key pressed once in the low middle of an old upright piano, one soft tone ringing until it fades, no voices, no melody",
+   "take": "cook/piano_low.t1",
+   "mode": "one"
+  },
+  "cook/piano_low_c4_1.ogg": {
+   "seconds": 2.471,
+   "peak_db": -12.6,
+   "rms_db": -28.4,
+   "prompt": "The sound of a single piano key pressed once in the low middle of an old upright piano, one soft tone ringing until it fades, no voices, no melody",
+   "take": "cook/piano_low.t1",
+   "mode": "one"
+  },
+  "cook/piano_low_f3_1.ogg": {
+   "seconds": 3.702,
+   "peak_db": -13.1,
+   "rms_db": -29.0,
+   "prompt": "The sound of a single piano key pressed once in the low middle of an old upright piano, one soft tone ringing until it fades, no voices, no melody",
+   "take": "cook/piano_low.t1",
+   "mode": "one"
+  },
+  "cook/piano_low_f4_1.ogg": {
+   "seconds": 1.851,
+   "peak_db": -12.1,
+   "rms_db": -28.0,
+   "prompt": "The sound of a single piano key pressed once in the low middle of an old upright piano, one soft tone ringing until it fades, no voices, no melody",
+   "take": "cook/piano_low.t1",
+   "mode": "one"
+  },
+  "cook/piano_low_g4_1.ogg": {
+   "seconds": 1.649,
+   "peak_db": -11.9,
+   "rms_db": -27.8,
+   "prompt": "The sound of a single piano key pressed once in the low middle of an old upright piano, one soft tone ringing until it fades, no voices, no melody",
+   "take": "cook/piano_low.t1",
+   "mode": "one"
+  },
+  "cook/plop_1.ogg": {
+   "seconds": 0.273,
+   "peak_db": -6.4,
+   "rms_db": -29.1,
+   "prompt": "The sound of small pieces of carrot dropped into a pot of soup, separate little plops, one plop every second, no voices, no music",
+   "take": "cook/plop.t1",
+   "mode": "split"
+  },
+  "cook/plop_2.ogg": {
+   "seconds": 0.398,
+   "peak_db": -9.5,
+   "rms_db": -30.2,
+   "prompt": "The sound of small pieces of carrot dropped into a pot of soup, separate little plops, one plop every second, no voices, no music",
+   "take": "cook/plop.t2",
+   "mode": "split"
+  },
+  "cook/plop_3.ogg": {
+   "seconds": 0.278,
+   "peak_db": -4.8,
+   "rms_db": -29.1,
+   "prompt": "The sound of small pieces of carrot dropped into a pot of soup, separate little plops, one plop every second, no voices, no music",
+   "take": "cook/plop.t1",
+   "mode": "split"
+  },
+  "cook/plop_4.ogg": {
+   "seconds": 0.418,
+   "peak_db": -9.5,
+   "rms_db": -30.4,
+   "prompt": "The sound of small pieces of carrot dropped into a pot of soup, separate little plops, one plop every second, no voices, no music",
+   "take": "cook/plop.t2",
+   "mode": "split"
+  },
+  "cook/roll_1.ogg": {
+   "seconds": 1.3,
+   "peak_db": -19.1,
+   "rms_db": -37.1,
+   "prompt": "The sound of a wooden rolling pin rolled once over soft dough on a wooden table, a low short wooden rumble, no voices, no music",
+   "take": "cook/roll.t1",
+   "mode": "one"
+  },
+  "cook/roll_2.ogg": {
+   "seconds": 1.3,
+   "peak_db": -15.5,
+   "rms_db": -36.6,
+   "prompt": "The sound of a wooden rolling pin rolled once over soft dough on a wooden table, a low short wooden rumble, no voices, no music",
+   "take": "cook/roll.t2",
+   "mode": "one"
+  },
+  "cook/roll_3.ogg": {
+   "seconds": 1.3,
+   "peak_db": -18.2,
+   "rms_db": -37.1,
+   "prompt": "The sound of a wooden rolling pin rolled once over soft dough on a wooden table, a low short wooden rumble, no voices, no music",
+   "take": "cook/roll.t3",
+   "mode": "one"
+  },
+  "cook/sigh_1.ogg": {
+   "seconds": 2.4,
+   "peak_db": -11.9,
+   "rms_db": -36.1,
+   "prompt": "The sound of a big risen bread dough sinking in on itself, one long soft sigh of air, no voices, no music",
+   "take": "cook/sigh.t1",
+   "mode": "one"
+  },
+  "cook/sigh_2.ogg": {
+   "seconds": 2.4,
+   "peak_db": -22.7,
+   "rms_db": -36.9,
+   "prompt": "The sound of a big risen bread dough sinking in on itself, one long soft sigh of air, no voices, no music",
+   "take": "cook/sigh.t2",
+   "mode": "one"
+  },
+  "cook/stir_1.ogg": {
+   "seconds": 1.8,
+   "peak_db": -18.6,
+   "rms_db": -36.7,
+   "prompt": "The sound of a wooden spoon drawn slowly once round the inside of a big copper pot of thick soup, soft scrape and slosh, no voices, no music",
+   "take": "cook/stir.t1",
+   "mode": "one"
+  },
+  "cook/stir_2.ogg": {
+   "seconds": 1.8,
+   "peak_db": -21.2,
+   "rms_db": -36.4,
+   "prompt": "The sound of a wooden spoon drawn slowly once round the inside of a big copper pot of thick soup, soft scrape and slosh, no voices, no music",
+   "take": "cook/stir.t2",
+   "mode": "one"
+  },
+  "cook/stir_3.ogg": {
+   "seconds": 1.8,
+   "peak_db": -23.8,
+   "rms_db": -37.3,
+   "prompt": "The sound of a wooden spoon drawn slowly once round the inside of a big copper pot of thick soup, soft scrape and slosh, no voices, no music",
+   "take": "cook/stir.t3",
+   "mode": "one"
+  },
+  "cook/tap_1.ogg": {
+   "seconds": 0.169,
+   "peak_db": -7.8,
+   "rms_db": -27.1,
+   "prompt": "The sound of a wooden spoon tapped on the rim of a copper pot, separate light taps, one tap every second, no voices, no music",
+   "take": "cook/tap.t1",
+   "mode": "split"
+  },
+  "cook/tap_2.ogg": {
+   "seconds": 0.278,
+   "peak_db": -7.0,
+   "rms_db": -27.1,
+   "prompt": "The sound of a wooden spoon tapped on the rim of a copper pot, separate light taps, one tap every second, no voices, no music",
+   "take": "cook/tap.t2",
+   "mode": "split"
+  },
+  "cook/tap_3.ogg": {
+   "seconds": 0.189,
+   "peak_db": -12.7,
+   "rms_db": -27.1,
+   "prompt": "The sound of a wooden spoon tapped on the rim of a copper pot, separate light taps, one tap every second, no voices, no music",
+   "take": "cook/tap.t1",
+   "mode": "split"
   },
   "door/gives_iron_1.ogg": {
    "seconds": 2.8,

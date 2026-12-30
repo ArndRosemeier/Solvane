@@ -15,9 +15,12 @@ pub struct PalaceSurvey {
     pub ways: Vec<Vec<String>>,
     pub wells: Vec<(String, Option<String>, String)>,
     pub rooms: BTreeMap<String, String>,
-    residents: Vec<(String, String, f32, f32, f32)>,
+    pub residents: Vec<(String, String, f32, f32, f32)>,
     pub encounters: Vec<(String, f32, f32, String, u32)>,
     pub clues: Vec<(String, String, f32, f32, String, String)>,
+    /// What can be read in Ada's room: id, side of the room, metres to the
+    /// right and ahead of its middle, how high, title, text.
+    pub ada: Vec<(String, String, f32, f32, f32, String, String)>,
 }
 
 impl PalaceSurvey {
