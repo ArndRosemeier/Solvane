@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.060 (2026-12-30)
+
+- The helpers in enemy bands (drummer, shield-bearer, chanter, spell-breaker, cleanser, hexer) do much more for their side, so a group does well to kill them first. The beat stops with the drummer, and the spell-breaker now silences everyone near the one it fights, with a cast you can interrupt.
+- Charmed, they do exactly what they did before.
+
 ## 1.059 (2026-12-30)
 
 - The slow test of Rissa's quest book finds "Wear it now" wherever her closing words leave it. The button itself was fine.

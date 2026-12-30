@@ -267,6 +267,63 @@
       "damage_type": "blunt",
       "abilities": [
         {
+          "id": "war_beat_band",
+          "name": "War Beat",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 5,
+          "target": "self",
+          "spell": true,
+          "requires": [
+            {
+              "if": "uncharmed"
+            }
+          ],
+          "effects": {
+            "school": "spirit",
+            "statuses": [
+              {
+                "id": "war_beat",
+                "on": "self",
+                "duration": 10,
+                "tags": [
+                  "buff"
+                ],
+                "mods": [
+                  {
+                    "stat": "melee_haste",
+                    "value": 0.4
+                  },
+                  {
+                    "stat": "spell_haste",
+                    "value": 0.2
+                  }
+                ],
+                "group": "haste_song"
+              },
+              {
+                "id": "war_beat_band",
+                "on": "allies",
+                "duration": 7,
+                "tags": [
+                  "buff"
+                ],
+                "mods": [
+                  {
+                    "stat": "melee_haste",
+                    "value": 0.85
+                  },
+                  {
+                    "stat": "spell_haste",
+                    "value": 0.5
+                  }
+                ],
+                "group": "haste_song"
+              }
+            ]
+          }
+        },
+        {
           "id": "war_beat",
           "name": "War Beat",
           "level": 1,
@@ -274,6 +331,11 @@
           "cooldown": 14,
           "target": "self",
           "spell": true,
+          "requires": [
+            {
+              "if": "charmed"
+            }
+          ],
           "effects": {
             "school": "spirit",
             "statuses": [
@@ -302,6 +364,9 @@
       ],
       "rotation": [
         {
+          "ability": "war_beat_band"
+        },
+        {
           "ability": "war_beat",
           "when": [
             {
@@ -311,7 +376,7 @@
           ]
         }
       ],
-      "note": "War drummers: everyone of their band within song range strikes and casts faster for 10 s of every 14. Killing them stops the beat."
+      "note": "War drummers: everyone else of their band within song range strikes 85% and casts 50% faster for as long as the beat goes on (every 5 s, themselves 40% and 20%). Killing them stops the beat: kill them first. Charmed, they give their owner and friends 40% and 20% for 10 s of every 14."
     },
     {
       "id": "humanoid_shield_bearer",
@@ -325,11 +390,48 @@
       "damage_type": "blunt",
       "abilities": [
         {
+          "id": "shield_wall_band",
+          "name": "Shield Wall",
+          "level": 1,
+          "cooldown": 8,
+          "target": "self",
+          "requires": [
+            {
+              "if": "uncharmed"
+            }
+          ],
+          "effects": {
+            "statuses": [
+              {
+                "id": "shield_wall",
+                "on": "self",
+                "duration": 8,
+                "absorb": {
+                  "max_hp_pct": 0.05
+                }
+              },
+              {
+                "id": "shield_wall_band",
+                "on": "allies",
+                "duration": 8,
+                "absorb": {
+                  "max_hp_pct": 0.13
+                }
+              }
+            ]
+          }
+        },
+        {
           "id": "shield_wall",
           "name": "Shield Wall",
           "level": 1,
           "cooldown": 18,
           "target": "self",
+          "requires": [
+            {
+              "if": "charmed"
+            }
+          ],
           "effects": {
             "statuses": [
               {
@@ -346,6 +448,9 @@
       ],
       "rotation": [
         {
+          "ability": "shield_wall_band"
+        },
+        {
           "ability": "shield_wall",
           "when": [
             {
@@ -355,7 +460,7 @@
           ]
         }
       ],
-      "note": "Raise a wall of shields over their band: a ward for 10 s that soaks up 12% of each one's health. Several bearers take turns."
+      "note": "Raise a wall of shields over their band every 8 s: a ward that soaks up 13% of each one's health (their own 5%), so whoever leaves them for last fights the wall again and again. Charmed, they ward their owner and friends with 12% every 18 s."
     },
     {
       "id": "humanoid_chanter",
@@ -369,6 +474,44 @@
       "damage_type": "blunt",
       "abilities": [
         {
+          "id": "borrowed_breath_band",
+          "name": "Borrowed Breath",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 8,
+          "range": 22,
+          "spell": true,
+          "requires": [
+            {
+              "if": "uncharmed"
+            }
+          ],
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.2
+              },
+              "type": "psychic"
+            },
+            "resources": [
+              {
+                "resource": "mana",
+                "pct_of_max": -0.12
+              },
+              {
+                "resource": "endurance",
+                "pct_of_max": -0.12
+              }
+            ],
+            "heal": {
+              "amount": {
+                "spell": 1.4
+              },
+              "on": "allies"
+            }
+          }
+        },
+        {
           "id": "borrowed_breath",
           "name": "Borrowed Breath",
           "level": 1,
@@ -376,6 +519,11 @@
           "cooldown": 10,
           "range": 22,
           "spell": true,
+          "requires": [
+            {
+              "if": "charmed"
+            }
+          ],
           "effects": {
             "damage": {
               "amount": {
@@ -404,13 +552,16 @@
       ],
       "rotation": [
         {
+          "ability": "borrowed_breath_band"
+        },
+        {
           "ability": "borrowed_breath"
         }
       ],
       "behaviour": {
         "preferred_range": 15
       },
-      "note": "Sing the breath out of a foe and into their own side: the foe loses mana, everyone of theirs with mana or endurance gets some back. Ordinary mobs have neither, so among mobs it is the drain that counts."
+      "note": "Sing the breath out of a foe and into their own side every 8 s: the foe loses 12% of mana and endurance, and everyone else of the band is healed: kill them first. Charmed, they drain 8% mana and give their owner and friends mana and endurance."
     },
     {
       "id": "humanoid_spell_breaker",
@@ -424,6 +575,41 @@
       "damage_type": "blunt",
       "abilities": [
         {
+          "id": "broken_word_band",
+          "name": "Broken Word",
+          "level": 1,
+          "cooldown": 8,
+          "range": 12,
+          "cast": 1.5,
+          "spell": true,
+          "aoe": {
+            "radius": 15,
+            "caster_pulse": true
+          },
+          "dodgeable": true,
+          "requires": [
+            {
+              "if": "uncharmed"
+            }
+          ],
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.4
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "broken_word",
+                "duration": 3,
+                "cc": "silence"
+              }
+            ],
+            "interrupt": true
+          }
+        },
+        {
           "id": "broken_word",
           "name": "Broken Word",
           "level": 1,
@@ -432,6 +618,9 @@
           "requires": [
             {
               "if": "target_casting"
+            },
+            {
+              "if": "charmed"
             }
           ],
           "effects": {
@@ -447,10 +636,13 @@
       ],
       "rotation": [
         {
+          "ability": "broken_word_band"
+        },
+        {
           "ability": "broken_word"
         }
       ],
-      "note": "Hunt spellcasters: a blow that breaks the cast of whoever they fight, once every 10 s."
+      "note": "Hunt spellcasters: in a band they shout every 8 s (a 1.5 s cast that can be interrupted), which stops the casts of all foes within 15 m that stand in the open and silences them for 3 s. Charmed, they strike the cast out of whoever they fight, once every 10 s."
     },
     {
       "id": "humanoid_cleanser",
@@ -464,6 +656,43 @@
       "damage_type": "blunt",
       "abilities": [
         {
+          "id": "wash_the_wounds_band",
+          "name": "Wash the Wounds",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 8,
+          "target": "self",
+          "spell": true,
+          "requires": [
+            {
+              "if": "uncharmed"
+            }
+          ],
+          "effects": {
+            "school": "nature",
+            "cleanse": {
+              "on": "party",
+              "tags": [
+                "poison",
+                "disease",
+                "curse",
+                "venom",
+                "bleed",
+                "dot",
+                "slow",
+                "snare",
+                "root"
+              ]
+            },
+            "heal": {
+              "amount": {
+                "spell": 1.4
+              },
+              "on": "allies"
+            }
+          }
+        },
+        {
           "id": "wash_the_wounds",
           "name": "Wash the Wounds",
           "level": 1,
@@ -471,6 +700,11 @@
           "cooldown": 10,
           "target": "self",
           "spell": true,
+          "requires": [
+            {
+              "if": "charmed"
+            }
+          ],
           "effects": {
             "school": "nature",
             "cleanse": {
@@ -493,10 +727,13 @@
       ],
       "rotation": [
         {
+          "ability": "wash_the_wounds_band"
+        },
+        {
           "ability": "wash_the_wounds"
         }
       ],
-      "note": "Field surgeons: every 10 s they take one poison, disease, curse, wound, slow or snare off everyone of their band."
+      "note": "Field surgeons: every 8 s they heal everyone else of their band and take all poisons, diseases, curses, wounds, slows and holds off them: kill them first. Charmed, they take one such effect off their owner and friends every 10 s."
     },
     {
       "id": "humanoid_hexer",
@@ -510,6 +747,40 @@
       "damage_type": "blunt",
       "abilities": [
         {
+          "id": "brittle_hex_band",
+          "name": "Brittle Hex",
+          "level": 1,
+          "cast": 1.8,
+          "cooldown": 12,
+          "range": 25,
+          "spell": true,
+          "requires": [
+            {
+              "if": "uncharmed"
+            }
+          ],
+          "effects": {
+            "school": "shadow",
+            "statuses": [
+              {
+                "id": "brittle_hex",
+                "duration": 12,
+                "tags": [
+                  "curse",
+                  "brittle"
+                ],
+                "resist": "shadow",
+                "mods": [
+                  {
+                    "stat": "damage_taken_pct",
+                    "value": 0.35
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
           "id": "brittle_hex",
           "name": "Brittle Hex",
           "level": 1,
@@ -517,6 +788,11 @@
           "cooldown": 12,
           "range": 25,
           "spell": true,
+          "requires": [
+            {
+              "if": "charmed"
+            }
+          ],
           "effects": {
             "school": "shadow",
             "statuses": [
@@ -558,6 +834,15 @@
       ],
       "rotation": [
         {
+          "ability": "brittle_hex_band",
+          "when": [
+            {
+              "if": "target_lacks",
+              "tag": "brittle"
+            }
+          ]
+        },
+        {
           "ability": "brittle_hex",
           "when": [
             {
@@ -573,7 +858,7 @@
       "behaviour": {
         "preferred_range": 18
       },
-      "note": "Curse whoever they fight to take 15% more from everyone, then throw darts from range."
+      "note": "Curse whoever they fight, then throw darts from range. In a band the cursed one takes 35% more from everyone; a charmed one's curse adds 15%."
     },
     {
       "id": "beast",
