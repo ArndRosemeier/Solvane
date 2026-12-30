@@ -39,12 +39,12 @@ impl Sulk {
     fn puffs(&self, t: f32, flash: f32) -> [FxVolume; 4] {
         let c = self.cloud(t);
         let grey = rgb(84, 90, 118).lerp(rgb(190, 204, 255), 0.75 * flash);
-        [(vec(0., 0.1, 0.), 1.75), (vec(2.2, 0.05, 0.5), 1.3), (vec(-2.1, -0.1, -0.4), 1.4), (vec(0.5, 0.45, -1.4), 1.25)]
+        [(vec(0., 0.1, 0.), 2.1), (vec(1.55, -0.05, 0.4), 1.7), (vec(-1.5, -0.1, -0.35), 1.8), (vec(0.35, 0.55, -0.9), 1.6)]
             .into_iter()
             .enumerate()
             .map(|(i, (by, r))| {
                 let swell = 1. + 0.07 * (t * 0.8 + i as f32 * 1.7).sin();
-                FxVolume::smoke(c + by, r * swell, grey).density(1.5).detail(1.4).turbulence(0.5).flow(vec(0.12, 0.05, 0.1)).seed(40 + i as u32)
+                FxVolume::smoke(c + by, r * swell, grey).density(1.5).detail(1.6).erosion(0.38).turbulence(0.5).flow(vec(0.12, 0.05, 0.1)).seed(40 + i as u32)
             })
             .collect::<Vec<_>>()
             .try_into()

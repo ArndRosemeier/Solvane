@@ -303,3 +303,53 @@ impl Part for Pots {
         self.roots.leave(world);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A whole day of all of them, against the house as it is built.
+    #[test]
+    #[ignore = "slow: the whole continent and the built palace"]
+    fn no_pot_walks_through_the_house_or_another_pot() {
+        let root = solvane_base::repo::data();
+        let land = crate::land::game_continent(&root, crate::land::game_area().unwrap(), 8.).unwrap();
+        let house = Palace::survey(&land).unwrap();
+        let clock: WorldFile = solvane_base::files::read_json(&root.join("world.json")).unwrap();
+        let rounds = way::Rounds::plan(&house, &clock);
+        let boxes: Vec<_> = house.build().unwrap().cover().collect();
+        let blocked = |p: Vec3| {
+            boxes.iter().find(|b| {
+                let [cx, cy, cz] = b.center.map(|v| v as f32);
+                let [hx, hy, hz] = b.half.map(|v| v as f32);
+                let d = Quat::from_rotation_y(-(b.yaw_deg as f32).to_radians()) * (p - vec(cx, cy, cz));
+                // The floor itself is no hindrance.
+                let beside = d.y + 0.15 < hy && d.y + 1.2 > -hy;
+                beside && d.x.abs() < hx + 0.5 && d.z.abs() < hz + 0.5
+            })
+        };
+        let mut wrong = std::collections::BTreeSet::new();
+        for s in 0..(rounds.day_s as usize / 2) {
+            let seconds = 2. * s as f64;
+            let feet: Vec<Vec3> = (0..way::POTS)
+                .map(|k| {
+                    let (beat, t) = rounds.beat(k, seconds);
+                    house.origin + rounds.walk(k, beat).act(t).at
+                })
+                .collect();
+            for (k, foot) in feet.iter().enumerate() {
+                let local = (*foot - house.origin).round();
+                if house.floor(foot.to_array()).is_none_or(|y| (y - foot.y).abs() > 0.03) {
+                    wrong.insert(format!("pot {k} has no floor at {local}"));
+                }
+                if let Some(b) = blocked(*foot) {
+                    wrong.insert(format!("pot {k} at {local} is in a box of {:?}", b.half));
+                }
+                if feet[..k].iter().any(|other| other.distance(*foot) < 1.25) {
+                    wrong.insert(format!("pot {k} walks into another at {local}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+}

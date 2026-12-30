@@ -16,6 +16,8 @@ const DARES_S: f32 = 0.45;
 const STEP_M: f32 = 0.42;
 const STEPS: f32 = 5.;
 const SHY_M: f32 = 2.6;
+/// As tall as whoever wears what is on them.
+const SIZE: f32 = 1.1;
 
 #[derive(Default)]
 struct Form {
@@ -72,7 +74,7 @@ impl Forms {
             let inward = if z.abs() > x.abs() { Z * -z.signum() } else { X * -x.signum() };
             let mut form = Form { home: middle + vec(x, 0., z), inward, ..Form::default() };
             form.retire();
-            cast.add(mesh.clone().prepare(), at(form.home).with_yaw_deg(form.yaw));
+            cast.add(mesh.clone().prepare(), at(form.home).with_yaw_deg(form.yaw).with_scale(SIZE));
             forms.push(form);
         }
         Ok(Self { cast, middle, half: room.half, forms })
@@ -109,7 +111,7 @@ impl Part for Forms {
                 }
             }
             let foot = form.foot();
-            self.cast.put(world, k, at(foot).with_yaw_deg(form.yaw))?;
+            self.cast.put(world, k, at(foot).with_yaw_deg(form.yaw).with_scale(SIZE))?;
             if form.solid.is_none() || foot != before {
                 if let Some(old) = form.solid.take() {
                     world.remove_solids(old);
