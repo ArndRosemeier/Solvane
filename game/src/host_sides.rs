@@ -13,9 +13,14 @@
 //! outweighs good: whoever killed on both sides is hated by both. It counts
 //! for everybody in the world, until they have been out of the place for a
 //! while. The numbers: `ai.json` → `factions.sides`.
+//!
+//! They must not empty the place for the player: once one side lost as many to
+//! the other as it may (`may_lose`), both keep the peace until the place
+//! forgets.
 
 use super::{Event, Host, Mob, PlayerId};
 use solvane_base::flat;
+use solvane_rules::save::SidesSave;
 use solvane_rules::{Fight, Side, UnitId};
 use std::collections::BTreeMap;
 
@@ -29,6 +34,8 @@ pub struct SidePost {
     pub place: String,
     /// What both sides are called.
     pub names: [String; 2],
+    /// How many each may lose to the other on one visit, where the file says so.
+    pub may_lose: [Option<u32>; 2],
     /// 0 or 1: the place in the file's `sides`.
     pub side: usize,
     /// It belongs to the side but never fights the other one.
@@ -46,6 +53,9 @@ pub(super) struct Quarrel {
     names: [String; 2],
     /// Which of them players killed one of on this visit.
     lost: [bool; 2],
+    /// How many of each the other side killed on this visit, and how many it may.
+    fallen: [u32; 2],
+    may_lose: [u32; 2],
     /// When a player was last in the place.
     visited: f32,
 }
@@ -54,6 +64,15 @@ impl Quarrel {
     /// Whether `side` lets players be.
     fn calm(&self, side: usize) -> bool {
         self.lost[1 - side] && !self.lost[side]
+    }
+
+    /// Whether they are done with each other for this visit.
+    fn peace(&self) -> bool {
+        (0..2).any(|side| self.fallen[side] >= self.may_lose[side])
+    }
+
+    fn untouched(&self) -> bool {
+        self.lost == [false; 2] && self.fallen == [0; 2]
     }
 }
 
@@ -91,7 +110,11 @@ impl Host {
     pub(super) fn side_at(&mut self, post: Option<&SidePost>) -> Option<SideId> {
         let post = post?;
         let n = self.place_no(&post.place);
-        self.quarrels[n].names.clone_from(&post.names);
+        let usual = self.rules.ai.factions.sides.may_lose;
+        let q = &mut self.quarrels[n];
+        q.names.clone_from(&post.names);
+        q.may_lose = post.may_lose.map(|most| most.unwrap_or(usual));
+        self.settle(n);
         Some((n * 2 + post.side) as SideId)
     }
 
@@ -109,13 +132,20 @@ impl Host {
     fn know_places(&mut self, count: usize) {
         while self.quarrels.len() < count {
             let first = TEAMS_FROM + self.quarrels.len() as u16 * 2;
-            self.fight.set_feud(first, first + 1, true);
             for watch in self.watch_teams.values() {
                 self.fight.set_feud(*watch, first, true);
                 self.fight.set_feud(*watch, first + 1, true);
             }
-            self.quarrels.push(Quarrel::default());
+            self.quarrels.push(Quarrel { may_lose: [self.rules.ai.factions.sides.may_lose; 2], ..Quarrel::default() });
+            self.settle(self.quarrels.len() - 1);
         }
+    }
+
+    /// The two sides of place number `n` are at war or keep the peace. Whoever
+    /// is in the middle of a fight lets go of it and walks home.
+    fn settle(&mut self, n: usize) {
+        let first = TEAMS_FROM + n as u16 * 2;
+        self.fight.set_feud(first, first + 1, !self.quarrels[n].peace());
     }
 
     /// The side `unit` fights for, in a place with two.
@@ -175,8 +205,19 @@ impl Host {
         let earned = self.players_share(unit, self.rules.ai.factions.sides.least_share);
         if earned || self.fight.unit(killer).side() == Side::Players {
             self.side_lost(id as usize / 2, id as usize % 2);
+        } else {
+            self.side_bled(id as usize / 2, id as usize % 2);
         }
         if earned { 1.0 } else { 0.0 }
+    }
+
+    /// The other side killed one of `side` of place number `n`.
+    fn side_bled(&mut self, n: usize, side: usize) {
+        let now = self.time_s();
+        let q = &mut self.quarrels[n];
+        q.visited = now;
+        q.fallen[side] += 1;
+        self.settle(n);
     }
 
     /// Players killed one of `side` of place number `n`.
@@ -232,13 +273,14 @@ impl Host {
             return;
         }
         for n in 0..self.quarrels.len() {
-            if self.quarrels[n].lost == [false; 2] {
+            if self.quarrels[n].untouched() {
                 continue;
             }
             if !self.inside(n).is_empty() {
                 self.quarrels[n].visited = now;
             } else if now - self.quarrels[n].visited >= self.rules.ai.respawn.dungeon_absent {
-                self.quarrels[n].lost = [false; 2];
+                (self.quarrels[n].lost, self.quarrels[n].fallen) = ([false; 2], [0; 2]);
+                self.settle(n);
             }
             // For who joined since, too.
             self.side_truces(n);
@@ -258,16 +300,18 @@ impl Host {
         }
     }
 
-    pub(super) fn sides_to_keep(&self) -> BTreeMap<String, [bool; 2]> {
-        let angry = self.quarrels.iter().filter(|q| q.lost != [false; 2]);
-        angry.map(|q| (q.place.clone(), q.lost)).collect()
+    pub(super) fn sides_to_keep(&self) -> BTreeMap<String, SidesSave> {
+        let stirred = self.quarrels.iter().filter(|q| !q.untouched());
+        stirred.map(|q| (q.place.clone(), SidesSave { killed: q.lost, fallen: q.fallen })).collect()
     }
 
-    pub(super) fn restore_sides(&mut self, saved: &BTreeMap<String, [bool; 2]>) {
+    pub(super) fn restore_sides(&mut self, saved: &BTreeMap<String, SidesSave>) {
         let now = self.time_s();
-        for (place, lost) in saved {
+        for (place, was) in saved {
             let n = self.place_no(place);
-            (self.quarrels[n].lost, self.quarrels[n].visited) = (*lost, now);
+            let q = &mut self.quarrels[n];
+            (q.lost, q.fallen, q.visited) = (was.killed, was.fallen, now);
+            self.settle(n);
         }
     }
 }
