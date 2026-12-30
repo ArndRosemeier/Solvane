@@ -52,6 +52,10 @@ fn the_way_from_the_rotunda_to_the_supper_goes_up_both_wells() {
     let near = net.route(Vec3::new(0., 0., 90.), Vec3::new(-100., -12., 116.)).unwrap();
     assert!(near.middle.len() < 160., "{}", near.middle.len());
     assert_eq!(net.locate(Vec3::new(0., 60., 90.)), None);
+    // Whoever jumps on a stair has the lights on its rails all the same.
+    let jump = net.route(Vec3::new(-14., 49.5, -119.), Vec3::new(-72., 36., -84.)).unwrap();
+    let rails = net.route(Vec3::new(-14., 47.36, -119.), Vec3::new(-72., 36., -84.)).unwrap();
+    assert!((jump.sides[0].at(0.).y - rails.sides[0].at(0.).y).abs() < 0.2);
     assert!(matches!(net.locate(Vec3::new(-34., 0., 0.)), Some(Where::Link(_))));
 }
 

@@ -362,7 +362,12 @@ impl<'a> Lay<'a> {
         let ahead = self.net.out(k, e);
         let hand = |p: Vec3, side: f32| p + right(ahead) * side * (HALF - IN_M) + Y * RAIL_M;
         let end = l.edges[1 - e];
-        let start = self.middle;
+        let mut start = self.middle;
+        if on_it {
+            // On its floor, also for who is just jumping.
+            let [a, b] = l.edges;
+            start.y = a.lerp(b, (start - a).dot(l.dir) / (b - a).dot(l.dir)).y;
+        }
         // Whoever stands on it has the rails at both hands.
         let sides = std::array::from_fn(|n| vec![if on_it { hand(start, SIDES[n]) } else { self.hands[n] }, hand(end, SIDES[n])]);
         self.leg(&[start, end], sides);
