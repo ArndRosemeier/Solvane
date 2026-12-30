@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.073 (2026-12-30)
+
+- **Pick Locks opens real doors.** A rogue's Pick Locks (level 16) only knew an old kind of lock that no dungeon has,
+  so it always said there was no locked door. Now it opens every door whose key lies somewhere to be found: in
+  Duskhollow Keep, Saint Veyn, the Ash Censer Reliquary and Sylvaris. Doors that a lever, a puzzle or a boss opens
+  have no lock to pick. The key stays where it is for whoever wants it.
+- The old kind of lock is gone from the code.
+
 ## 1.072 (2026-12-30)
 
 - For those who work on Solvane, nothing changes in the game: four tests of the palace that take longer than a fast test may
