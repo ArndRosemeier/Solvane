@@ -844,16 +844,7 @@ impl DelveSetPlan {
                 }
                 PreparedFixtureKind::Door { leaves: door, bar, handle } => {
                     let shared = if door.look == DoorLook::Portcullis { &self.portcullis } else { &self.cell_door };
-                    let mut lots = spawn_door(world, host, &fx.id, base, door, shared)?;
-                    if let (Some(h), Some(last)) = (handle, lots.last_mut()) {
-                        let (path, _) = pulls::motion(h.mount.pull, h.at, h.mount.yaw_deg);
-                        let hold = world.place_prepared(self.pulls.mesh(h.mount.pull).clone(), path.at(if open { 1. } else { 0. }))?;
-                        last.parts.push((hold, path));
-                    }
-                    synced.extend(lots);
-                    if let Some(bar) = bar {
-                        synced.push(hang_bar(world, host, &fx.id, base, bar)?);
-                    }
+                    synced.extend(hang_door(world, host, &fx.id, base, (door, shared), bar, handle.map(|h| (h, &self.pulls)))?);
                     continue;
                 }
                 PreparedFixtureKind::Shutter { open_w, open_h } => {
@@ -943,6 +934,28 @@ impl DelveSetPlan {
             clock_s: 0.,
         })
     }
+}
+
+/// Hangs a door with its bar and with what it is worked by.
+fn hang_door(
+    world: &mut World,
+    host: &Host,
+    id: &str,
+    base: Place,
+    (door, shared): (leaves::Leaves, &PreparedMesh),
+    bar: Option<crossbar::Crossbar>,
+    handle: Option<(LeverAt, &pulls::Pulls)>,
+) -> EngineResult<Vec<SyncedFixture>> {
+    let mut lots = spawn_door(world, host, id, base, door, shared)?;
+    if let (Some((h, pulls)), Some(last)) = (handle, lots.last_mut()) {
+        let (path, _) = pulls::motion(h.mount.pull, h.at, h.mount.yaw_deg);
+        let open = if host.mechanism_open(id) { 1. } else { 0. };
+        last.parts.push((world.place_prepared(pulls.mesh(h.mount.pull).clone(), path.at(open))?, path));
+    }
+    if let Some(bar) = bar {
+        lots.push(hang_bar(world, host, id, base, bar)?);
+    }
+    Ok(lots)
 }
 
 /// Hangs a door. Each blow that it takes moves pieces of its own, by the mark the
