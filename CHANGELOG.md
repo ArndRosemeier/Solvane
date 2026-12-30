@@ -11,6 +11,12 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   sees is the outline: a simpler shell from 70 m and a simpler one still from 170 m, its glass drawn from outside only.
   Close by and inside nothing looks different.
 
+## 1.075 (2026-12-30)
+
+- **Pip Tally can be talked to while he swims.** The palace's weather accountant was only in reach at his desk, so in
+  the middle of his laps he was always "too far away". Now he counts as near wherever he is seen. He also stops and
+  treads the air when you come close, stays while you talk, and swims on afterwards.
+
 ## 1.074 (2026-12-30)
 
 - The rogue's "Pick Locks & Disarm Trap" is called **Pick Locks**: it opens doors and never disarmed a trap.
