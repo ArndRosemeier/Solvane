@@ -102,7 +102,9 @@ fn main() -> EngineResult<()> {
                     .power(power)
                     .cast_time(SHOW_S - 0.6),
             );
-            rifts.build(world)?;
+            while !rifts.build(world)? {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
         }
         let now = frame.time;
         let i = ((now / SHOW_S) as usize) % planes.len();

@@ -59,6 +59,10 @@ mod scarps;
 mod lagoon_shore;
 mod sea_stacks;
 mod stems;
+mod stonework;
+pub use stonework::WallSet;
+pub(crate) use stonework::masonry_ledge;
+use stonework::Stonework;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
 mod understory;
@@ -271,6 +275,7 @@ impl Wares {
 struct Prepared {
     looks: Arc<Looks>,
     models: PreparedModels,
+    stonework: stonework::Coming,
     bridges: Vec<BridgeParts>,
     monuments: Vec<crate::monuments::BuiltMonument>,
     figures: hill_figure::Sheets,
@@ -279,7 +284,7 @@ struct Prepared {
     habitat_models: Option<crate::habitat_pockets::PreparedHabitatModels>,
 }
 
-fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>, wares: Gathering) -> EngineResult<Prepared> {
+fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>, solid: bool, wares: Gathering) -> EngineResult<Prepared> {
     // Independent of the wares, the bridges and the monuments. Only this
     // worker waits for them, never the game's loading callback.
     let ground_layers = {
@@ -333,12 +338,17 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>, wares: Gathering)
         })?,
         None => vec![],
     };
+    step.next("land pieces: stonework");
+    let farms = |c: &Arc<Continent>| c.recipes.recipes.iter().flatten().any(|r| r.farmland.is_some());
+    let field_walls = continent.as_ref().filter(|c| farms(c)).map(|_| FIELD_WALLS);
+    let stonework = Stonework::make(&area, &looks, field_walls, solid)?;
     step.next("land pieces: figures, signposts, ground pictures");
     let signposts = Wares::made(signposts)?;
     let (pocket_assets, habitat_models) = props.unzip();
     Ok(Prepared {
         looks,
         models,
+        stonework,
         bridges,
         monuments,
         figures: Wares::made(figures)?,
@@ -370,7 +380,9 @@ pub struct LandLoader {
     models: Option<Models>,
     /// The trees' and rocks' models that are not in the world yet.
     incoming: Option<Incoming>,
-    pieces: Option<PieceSpawner>,
+    stonework: Option<stonework::Coming>,
+    /// How many pieces of it there were.
+    stones: usize,
 }
 
 impl LandLoader {
@@ -395,7 +407,7 @@ impl LandLoader {
             content_distance: None,
             solid,
             thread: Some(
-                engine::parallel::spawn_background("land prepare", move || prepare(a, c, wares))
+                engine::parallel::spawn_background("land prepare", move || prepare(a, c, solid, wares))
                     .expect("start the land prepare thread"),
             ),
             prepared: None,
@@ -404,7 +416,8 @@ impl LandLoader {
             camp_props: None,
             models: None,
             incoming: None,
-            pieces: None,
+            stonework: None,
+            stones: 0,
         }
     }
 
@@ -518,8 +531,8 @@ impl LandLoader {
 
     /// How far along it is, 0 to 1.
     pub fn progress(&self) -> f32 {
-        match (&self.prepared, &self.pieces) {
-            (Some(_), Some(p)) => 0.3 + 0.7 * p.progress(),
+        match (&self.prepared, &self.stonework) {
+            (Some(_), Some(s)) => 1.0 - 0.7 * s.waiting() as f32 / self.stones.max(1) as f32,
             (Some(_), None) => 0.3,
             _ => 0.0,
         }
@@ -564,7 +577,8 @@ impl LandLoader {
                 set.into_iter().map(move |(levels, footing)| (name.clone(), tree, levels, footing))
             });
             self.incoming = Some(Box::new(one_by_one));
-            self.pieces = Some(PieceSpawner::new(&self.area));
+            self.stones = p.stonework.waiting();
+            self.stonework = Some(p.stonework);
             self.pocket_assets = p.pocket_assets;
             if let Some(prep_hab) = p.habitat_models {
                 self.camp_props = Some(prep_hab.clone_props());
@@ -585,35 +599,18 @@ impl LandLoader {
         if !self.register_models(world, start, budget)? {
             return Ok(false);
         }
-        let (looks, ..) = self.prepared.as_ref().expect("prepared");
-        let models = self.models.as_ref().expect("models");
-        let pieces = self.pieces.as_mut().expect("pieces");
-        while !pieces.done() {
-            pieces.step(world, &self.area, models, looks, self.solid)?;
-            if start.elapsed() >= budget {
-                return Ok(false);
-            }
-        }
-        Ok(true)
+        let models = self.models.as_mut().expect("models");
+        let stonework = self.stonework.as_mut().expect("stonework");
+        let time = budget.saturating_sub(start.elapsed());
+        let share = if covered { Share::covered(time) } else { Share { time, ..share } };
+        stonework.some(world, models, share)
     }
 
     /// The land, once all it is laid out with is there.
     fn land_in(&mut self, world: &mut World) -> EngineResult<LandStats> {
-        let (looks, ..) = self.prepared.as_ref().expect("prepared");
-        let pieces = self.pieces.as_mut().expect("pieces");
-        let field_walls = match self.continent.as_ref() {
-            Some(c)
-                if c.recipes
-                    .recipes
-                    .iter()
-                    .flatten()
-                    .any(|r| r.farmland.is_some()) =>
-            {
-                pieces.wall_set(world, &self.area, looks, "drystone_wall")?
-            }
-            _ => None,
-        };
-        let piece_meshes = pieces.finish(world)?;
+        let stonework = self.stonework.take().expect("stonework").made;
+        let field_walls = stonework.wall_set(&self.area, FIELD_WALLS);
+        let piece_meshes = stonework.finish(world)?;
         let (looks, bridges, monuments, figures, ground_layers) = self.prepared.take().expect("prepared");
         if ground_layers.is_none() {
             spawn_road(world, &self.area, &looks)?;
@@ -704,6 +701,9 @@ impl LandLoader {
         Ok(true)
     }
 }
+
+/// The part the fields' dry-stone walls are laid of.
+const FIELD_WALLS: &str = "drystone_wall";
 
 /// The grass on the streamed ground; past its distance a crop shows as its colour.
 const GRASS: Grass = Grass {
@@ -5285,526 +5285,6 @@ fn sloped_block(
         m.add_quad(ids[f[0]], ids[f[1]], ids[f[2]], ids[f[3]])?;
     }
     Ok(())
-}
-
-/// Puts the area's pieces into the world one group at a time (a landmark, a
-/// hand-placed set, a POI, or the field walls of one 128 m square): merged
-/// meshes per material (so each texture is held once per group), masonry,
-/// walls, and the trees and rocks placed as LOD instances at the end.
-pub struct PieceSpawner {
-    /// The pieces of each group (a landmark, a hand spot, a POI, a square of field walls).
-    groups: Vec<Vec<Piece>>,
-    next: usize,
-    model_places: BTreeMap<LodId, Vec<Place>>,
-    walls: BTreeMap<String, WallSet>,
-    meshes: usize,
-    /// What stops walkers at the placed trees and rocks.
-    solids: Vec<Solid>,
-    hulls: Vec<(Solid, SolidHull, Place)>,
-}
-
-impl PieceSpawner {
-    pub fn new(area: &Area) -> PieceSpawner {
-        let mut groups: Vec<Vec<Piece>> = vec![];
-        for p in area
-            .landmark_pieces
-            .values()
-            .chain(area.hand_pieces.values())
-        {
-            groups.push(p.clone());
-        }
-        for p in &area.pois {
-            groups.push(p.pieces.clone());
-        }
-        // Field walls and hedgerows: one group per 128 m square, so each merged
-        // mesh stays small enough to cull.
-        let mut tiles: BTreeMap<(i32, i32), Vec<Piece>> = BTreeMap::new();
-        for p in &area.bounds {
-            tiles
-                .entry((
-                    (p.pos[0] / 128.0).floor() as i32,
-                    (p.pos[2] / 128.0).floor() as i32,
-                ))
-                .or_default()
-                .push(p.clone());
-        }
-        groups.extend(tiles.into_values());
-        PieceSpawner {
-            groups,
-            next: 0,
-            model_places: BTreeMap::new(),
-            walls: BTreeMap::new(),
-            meshes: 0,
-            solids: Vec::new(),
-            hulls: Vec::new(),
-        }
-    }
-
-    pub fn done(&self) -> bool {
-        self.next >= self.groups.len()
-    }
-
-    pub fn progress(&self) -> f32 {
-        if self.groups.is_empty() {
-            1.0
-        } else {
-            self.next as f32 / self.groups.len() as f32
-        }
-    }
-
-    /// The next group.
-    pub fn step(
-        &mut self,
-        world: &mut World,
-        area: &Area,
-        models: &Models,
-        looks: &Looks,
-        solid: bool,
-    ) -> EngineResult<()> {
-        let gi = self.next;
-        self.next += 1;
-        let pieces = &self.groups[gi];
-        let Some(first) = pieces.first() else {
-            return Ok(());
-        };
-        let origin = Vec3::from(first.pos);
-        let mut by_material: BTreeMap<String, Mesh> = BTreeMap::new();
-        for (k, p) in pieces.iter().enumerate() {
-            let def = &area.parts.parts[&p.part];
-            let size = Vec3::from(def.size);
-            if matches!(def.shape, PartShape::Tree | PartShape::Rock) {
-                if let Some(model) = models.pick(area, &p.part, (gi * 31 + k) as u64) {
-                    let size = if def.shape == PartShape::Tree {
-                        Vec3::ONE
-                    } else {
-                        size
-                    };
-                    let place = model_place(p, size);
-                    self.model_places.entry(model).or_default().push(place);
-                    if solid {
-                        let solids = models.solids(model, &place);
-                        match models.footing.get(&model) {
-                            Some(Footing::Rock { hull, .. }) => {
-                                self.hulls.extend(solids.into_iter().map(|s| (s, hull.clone(), place)));
-                            }
-                            _ => self.solids.extend(solids),
-                        }
-                    }
-                }
-                continue;
-            }
-            let material = def.material.clone().unwrap_or_else(|| "limestone".into());
-            if def.shape == PartShape::Wall {
-                if !self.walls.contains_key(&p.part) {
-                    self.walls.insert(
-                        p.part.clone(),
-                        WallSet::build(world, area, looks, def, &material)?,
-                    );
-                }
-                let (model, place) = self.walls[&p.part].place(p, size, (gi * 31 + k) as u64);
-                self.model_places.entry(model).or_default().push(place);
-                if solid {
-                    let s = Vec3::from(p.scale) * size;
-                    let mid = Vec3::from(p.pos) + Vec3::Y * s.y * 0.5;
-                    world.add_collider_box(
-                        Place::new(mid.x, mid.y, mid.z).with_yaw_deg(p.yaw_deg),
-                        s * Vec3::new(0.5, 0.5, 0.42),
-                    )?;
-                }
-                continue;
-            }
-            if let Some(look) = def.masonry.as_deref().filter(|_| p.roll_deg.abs() <= 45.0) {
-                spawn_masonry(
-                    world,
-                    area,
-                    looks,
-                    p,
-                    def,
-                    look,
-                    &material,
-                    (gi * 131 + k) as u32,
-                    solid,
-                )?;
-                self.meshes += 1;
-                continue;
-            }
-            let mesh = by_material.entry(material).or_default();
-            let color = rgb(235, 232, 226);
-            match def.shape {
-                PartShape::Box => {
-                    let (m, s) = piece_matrix(p, size, origin);
-                    add_box(mesh, &m, s, color)?;
-                }
-                PartShape::Cylinder => {
-                    let (m, s) = piece_matrix(p, size, origin);
-                    add_cylinder(mesh, &m, s, color)?;
-                }
-                PartShape::Arch => {
-                    let (m, s) = piece_matrix(p, size, origin);
-                    add_arch(mesh, &m, s, color)?;
-                }
-                PartShape::Tree | PartShape::Rock | PartShape::Wall => {}
-            }
-        }
-        for (material, mesh) in by_material {
-            if mesh.face_count() == 0 {
-                continue;
-            }
-            let mut mesh = looks.finish(mesh, &material)?;
-            if let Some(&[moss, lichen, stains]) = area.parts.age.get(&material) {
-                mesh.set_growth(Growth {
-                    moss,
-                    lichen,
-                    stains,
-                })?;
-            }
-            let id = world.spawn(mesh);
-            world.set_place(id, Place::new(origin.x, origin.y, origin.z))?;
-            if solid {
-                world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
-            }
-            self.meshes += 1;
-        }
-        Ok(())
-    }
-
-    /// Places the trees, rocks and wall stretches; returns the merged meshes made.
-    /// The wall sections of `part` (built now if no piece used them yet),
-    /// with the part's size; `None` if the part is not a wall.
-    pub fn wall_set(
-        &mut self,
-        world: &mut World,
-        area: &Area,
-        looks: &Looks,
-        part: &str,
-    ) -> EngineResult<Option<(WallSet, Vec3)>> {
-        let Some(def) = area.parts.parts.get(part) else {
-            return Ok(None);
-        };
-        if def.shape != PartShape::Wall {
-            return Ok(None);
-        }
-        if !self.walls.contains_key(part) {
-            let material = def.material.clone().unwrap_or_else(|| "limestone".into());
-            self.walls.insert(
-                part.into(),
-                WallSet::build(world, area, looks, def, &material)?,
-            );
-        }
-        Ok(Some((self.walls[part].clone(), Vec3::from(def.size))))
-    }
-
-    pub fn finish(&mut self, world: &mut World) -> EngineResult<usize> {
-        for (model, places) in std::mem::take(&mut self.model_places) {
-            world.set_lod_places(model, &places)?;
-        }
-        // The placed trees and rocks stop walkers, like the scattered ones.
-        let solids = std::mem::take(&mut self.solids);
-        if !solids.is_empty() {
-            world.add_solids(solids)?;
-        }
-        let hulls = std::mem::take(&mut self.hulls);
-        if !hulls.is_empty() {
-            world.add_hulls(hulls)?;
-        }
-        Ok(self.meshes)
-    }
-}
-
-/// Distance (m) out to which masonry is drawn block by block.
-const MASONRY_NEAR_M: f32 = 140.0;
-
-/// A piece built of cut blocks near by (Engine masonry) and as its plain
-/// textured shape from afar, as one LOD entity at the piece's foot.
-#[allow(clippy::too_many_arguments)]
-fn spawn_masonry(
-    world: &mut World,
-    area: &Area,
-    looks: &Looks,
-    p: &Piece,
-    def: &PartDef,
-    look: &str,
-    material: &str,
-    seed: u32,
-    solid: bool,
-) -> EngineResult<()> {
-    let s = Vec3::from(p.scale) * Vec3::from(def.size);
-    // Few holes: from afar a missing block reads as a dark window.
-    let spec = Masonry {
-        missing: 0.004,
-        ruin: def.ruin.unwrap_or(0.0).clamp(0.0, 1.0),
-        ..Masonry::default()
-    };
-    let near = match def.shape {
-        PartShape::Arch => masonry_arch(s, &spec, seed)?,
-        _ => masonry_box(s, &spec, seed)?,
-    };
-    let mut far = Mesh::new();
-    let color = rgb(235, 232, 226);
-    match def.shape {
-        PartShape::Arch => add_arch(&mut far, &Mat4::IDENTITY, s, color)?,
-        _ => add_box(&mut far, &Mat4::IDENTITY, s, color)?,
-    }
-    let age = area
-        .parts
-        .age
-        .get(material)
-        .map(|&[moss, lichen, stains]| Growth {
-            moss,
-            lichen,
-            stains,
-        });
-    let ledge = match (def.shape, def.ledge) {
-        (PartShape::Box, Some(cover)) if cover > 0.0 => {
-            masonry_ledge(&near, s, cover, def.ledge_depth, seed)
-        }
-        _ => None,
-    };
-    let mut near = looks.finish(near, look)?;
-    let mut far = looks.finish(far, material)?;
-    if let Some(g) = age {
-        near.set_growth(g)?;
-        far.set_growth(g)?;
-    }
-    let mut place = Place::new(p.pos[0], p.pos[1], p.pos[2])
-        .with_yaw_deg(p.yaw_deg)
-        .with_pitch_deg(p.pitch_deg)
-        .with_roll_deg(p.roll_deg);
-    if let Some([r, g, b]) = def.tint {
-        place = place.with_tint(rgb(r, g, b));
-    }
-    world.spawn_lod_at(
-        vec![
-            LodLevel::new(near, MASONRY_NEAR_M),
-            LodLevel::new(far, 5000.0),
-        ],
-        &[place],
-    )?;
-    if let Some([climb, hang]) = def.ivy {
-        if let Some(ivy) = masonry_ivy(def.shape, s, climb, hang, seed) {
-            let bare = Place::new(p.pos[0], p.pos[1], p.pos[2])
-                .with_yaw_deg(p.yaw_deg)
-                .with_pitch_deg(p.pitch_deg)
-                .with_roll_deg(p.roll_deg);
-            world.spawn_lod_at(ivy.lod_levels(), &[bare])?;
-        }
-    }
-    if let Some(ledge) = ledge {
-        world.spawn_lod_at(ledge.lod_levels(), &[bare_place(p)])?;
-    }
-    if solid && def.shape == PartShape::Box {
-        let mid = Mat4::from_rotation_y(p.yaw_deg.to_radians())
-            * Mat4::from_rotation_x(p.pitch_deg.to_radians());
-        let up = mid.transform_vector3(Vec3::Y * s.y * 0.5);
-        let at = Vec3::from(p.pos) + up;
-        world.add_collider_box(
-            Place::new(at.x, at.y, at.z)
-                .with_yaw_deg(p.yaw_deg)
-                .with_pitch_deg(p.pitch_deg)
-                .with_roll_deg(p.roll_deg),
-            s * 0.5,
-        )?;
-    }
-    Ok(())
-}
-
-fn bare_place(p: &Piece) -> Place {
-    Place::new(p.pos[0], p.pos[1], p.pos[2])
-        .with_yaw_deg(p.yaw_deg)
-        .with_pitch_deg(p.pitch_deg)
-        .with_roll_deg(p.roll_deg)
-}
-
-/// Moss over the lips and grass along the top edges of a masonry box of
-/// size `s` (its own frame: foot at y = 0, centred), rooted on its stone
-/// `near` so nothing stands over a fallen block. `depth`: how far the top
-/// runs back from each lip (an impost ledge round its pier); none: the
-/// whole top is open and only the two long edges grow.
-pub(crate) fn masonry_ledge(
-    near: &Mesh,
-    s: Vec3,
-    cover: f32,
-    depth: Option<f32>,
-    seed: u32,
-) -> Option<LedgeModel> {
-    let (hw, hd, y) = (s.x * 0.5, s.z * 0.5, s.y);
-    // A narrow ledge holds short grass; an open top holds weeds.
-    let (tuft_height, tufts_per_m) = if depth.is_some() {
-        (0.3, 3.5)
-    } else {
-        (0.9, 6.0)
-    };
-    let mut g = LedgeGrowth::new(
-        Ledge {
-            cover: cover.min(1.0),
-            tuft_height,
-            tufts_per_m,
-            ..Ledge::default()
-        },
-        seed ^ 0x1ED6E,
-    );
-    let long = [
-        ([Vec3::new(-hw, y, hd), Vec3::new(hw, y, hd)], Vec3::Z, s.z),
-        (
-            [Vec3::new(hw, y, -hd), Vec3::new(-hw, y, -hd)],
-            -Vec3::Z,
-            s.z,
-        ),
-    ];
-    let short = [
-        ([Vec3::new(hw, y, hd), Vec3::new(hw, y, -hd)], Vec3::X, s.x),
-        (
-            [Vec3::new(-hw, y, -hd), Vec3::new(-hw, y, hd)],
-            -Vec3::X,
-            s.x,
-        ),
-    ];
-    match depth {
-        Some(d) => {
-            for (edge, out, _) in long.iter().chain(short.iter()) {
-                g.edge(edge, *out, d);
-            }
-        }
-        None => {
-            // Each long edge grows half the open top.
-            for (edge, out, across) in long.iter() {
-                g.edge(edge, *out, across * 0.5);
-            }
-        }
-    }
-    g.settle_on(near);
-    g.build().ok()
-}
-
-/// Ivy on a masonry piece of size `s` (its own frame: foot at y = 0,
-/// centred): each standing face climbed with chance `climb`, each long top
-/// edge or arch ring hung with chance `hang`. None when nothing grows.
-fn masonry_ivy(shape: PartShape, s: Vec3, climb: f32, hang: f32, seed: u32) -> Option<IvyModel> {
-    let roll = |k: u32| (noise::hash3(seed as u64 ^ 0x1A7, k as i64, 0) % 10_000) as f32 / 10_000.0;
-    let mut ivy = IvyGrowth::new(Ivy::default(), seed);
-    let mut grown = false;
-    let (hw, hd) = (s.x * 0.5, s.z * 0.5);
-    let lift = 0.02;
-    if shape == PartShape::Box {
-        for (k, (foot, along, out, width)) in [
-            (Vec3::new(0.0, 0.0, hd + lift), Vec3::X, Vec3::Z, s.x),
-            (Vec3::new(0.0, 0.0, -hd - lift), -Vec3::X, -Vec3::Z, s.x),
-            (Vec3::new(hw + lift, 0.0, 0.0), -Vec3::Z, Vec3::X, s.z),
-            (Vec3::new(-hw - lift, 0.0, 0.0), Vec3::Z, -Vec3::X, s.z),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            if roll(k as u32) < climb {
-                ivy.climb(foot, along, out, width, s.y);
-                grown = true;
-            }
-            // Strands over the long top edges (a deck's parapets).
-            if out.z != 0.0 && roll(10 + k as u32) < hang {
-                let z = out.z * (hd + lift);
-                ivy.hang(&[Vec3::new(-hw, s.y, z), Vec3::new(hw, s.y, z)], out);
-                grown = true;
-            }
-        }
-    } else if shape == PartShape::Arch {
-        // From the ring near the crown, on either face.
-        for (k, out) in [Vec3::Z, -Vec3::Z].into_iter().enumerate() {
-            if roll(20 + k as u32) < hang {
-                let z = out.z * (hd - 0.15);
-                let ring: Vec<Vec3> = (0..=6)
-                    .map(|i| {
-                        let a = std::f32::consts::PI * (0.3 + 0.4 * i as f32 / 6.0);
-                        Vec3::new(a.cos() * hw, a.sin() * hw, z)
-                    })
-                    .collect();
-                ivy.hang(&ring, out);
-                grown = true;
-            }
-        }
-    }
-    grown.then(|| ivy.build().ok()).flatten()
-}
-
-/// Dry-stone wall sections for one wall part: a few seeds at each of a few
-/// heights, so a stretch on a slope (sunk at its low end) is stretched by
-/// little. Built once, placed as LOD instances.
-#[derive(Clone)]
-pub struct WallSet {
-    /// (height to the coping top, models of that height).
-    classes: Vec<(f32, Vec<LodId>)>,
-    length: f32,
-}
-
-impl WallSet {
-    const HEIGHTS: [f32; 5] = [1.05, 1.35, 1.75, 2.3, 3.0];
-    const SEEDS: u32 = 3;
-
-    pub fn build(
-        world: &mut World,
-        area: &Area,
-        looks: &Looks,
-        def: &PartDef,
-        material: &str,
-    ) -> EngineResult<Self> {
-        let length = 2.5;
-        let size = def.size;
-        let tint = def.tint.map_or(Color::WHITE, |[r, g, b]| rgb(r, g, b));
-        let specs: Vec<(WallSpec, u32)> = Self::HEIGHTS
-            .iter()
-            .enumerate()
-            .flat_map(|(hi, &h)| {
-                (0..Self::SEEDS).map(move |k| {
-                    let spec = WallSpec {
-                        base_width: size[2] * 1.1,
-                        top_width: size[2] * 0.72,
-                        tint,
-                        ..WallSpec::default()
-                    };
-                    (spec.height(h).length(length), hi as u32 * 10 + k)
-                })
-            })
-            .collect();
-        let models = build_all(&specs, |(spec, seed)| drystone_wall_with(spec, *seed, None))?;
-        let mut classes: Vec<(f32, Vec<LodId>)> =
-            Self::HEIGHTS.iter().map(|&h| (h, vec![])).collect();
-        for ((spec, _), mut m) in specs.iter().zip(models) {
-            for level in m.levels_mut() {
-                let mesh = std::mem::take(level);
-                *level = looks.finish(mesh, material)?;
-                if let Some(&[moss, lichen, stains]) = area.parts.age.get(material) {
-                    level.set_growth(Growth {
-                        moss,
-                        lichen,
-                        stains,
-                    })?;
-                }
-            }
-            let id = world.spawn_lod(m.lod_levels())?;
-            if let Some(c) = classes.iter_mut().find(|c| c.0 == spec.height) {
-                c.1.push(id);
-            }
-        }
-        Ok(Self { classes, length })
-    }
-
-    /// The section and place for a wall piece: the lowest height class that
-    /// needs no more than a little stretch, then stretched to fit exactly.
-    pub fn place(&self, p: &Piece, size: Vec3, k: u64) -> (LodId, Place) {
-        let s = Vec3::from(p.scale) * size;
-        let (h, ids) = self
-            .classes
-            .iter()
-            .find(|c| c.0 * 1.12 >= s.y)
-            .unwrap_or_else(|| self.classes.last().expect("classes"));
-        let id = ids[(k % ids.len() as u64) as usize];
-        let stretch = Vec3::new(s.x / self.length, s.y / h, p.scale[2]);
-        (
-            id,
-            Place::new(p.pos[0], p.pos[1], p.pos[2])
-                .with_yaw_deg(p.yaw_deg)
-                .with_stretch(stretch),
-        )
-    }
 }
 
 /// The road: a ribbon of flagstones laid on the ground, in 100 m pieces.

@@ -21,7 +21,10 @@ pub fn check() -> EngineResult<()> {
         crate::dungeon::burning(),
         crate::dungeon::drowned_conclave(),
         crate::dungeon::beating_briar(),
-    ] {
+    ]
+    .into_iter()
+    .chain(crate::rifts::materials())
+    {
         material.check()?;
     }
     Ok(())
@@ -30,7 +33,7 @@ pub fn check() -> EngineResult<()> {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "slow: compiles eight shaders"]
+    #[ignore = "slow: compiles fourteen shaders"]
     fn every_material_of_play_is_right() {
         super::check().unwrap();
     }

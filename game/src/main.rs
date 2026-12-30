@@ -80,7 +80,6 @@ use solvane_game::pick::{self, Pickable, Picked, Plate};
 use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::quest_ui::QuestUi;
 use solvane_game::remote::Others;
-use solvane_game::rifts::Rifts;
 use solvane_game::sky_clock::{moon_spec, SkyClock};
 use solvane_game::sounds::Sounds;
 use solvane_game::soundtrack::{self, Soundtrack, Spot, TravelSong};
@@ -2343,7 +2342,7 @@ fn prepare_play(
     population: Population,
     cue: ahead::Cue,
 ) -> EngineResult<PlayPrep> {
-    let ahead::Cue { land, map_towns, wonders_file, creatures } = cue;
+    let ahead::Cue { land, map_towns, wonders_file, rifts, creatures } = cue;
     let (character, joining) = who_enters(rules, character, &coop)?;
     let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, humanoid_spec, life_field, overland_guidelines,
         guest_demo, looks, passage_demo, forest_start, continent_id, encounters, planned_clashes, pockets_plan, coop_demo,
@@ -2402,7 +2401,7 @@ fn prepare_play(
     let PartyAndHud { my_name, local_friend, continuing, bard_music, body, cam, code_file,
         companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless,
         hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over,
-        party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx,
+        party_ui, pet_ui, roster, session_start_played_s, shot_view, sounds, spell_fx,
         spells, stage, tour, ui_open, options, pets, soundtrack, ability_dialog, dojo, } =
         prepare_party_and_hud(&character, rules, in_process, demo, front_demo, &saves, &quest_book, &mut folk, &world_dir, coop_demo, &mut host, who, book, items, spell_demo, &continent, start_pitch, &start, played_s, &stand_in)?;
     let RunState { arrival, arrived, art_ready, camp_acts_seen, casting, 
@@ -2411,7 +2410,7 @@ fn prepare_play(
         levels_gained, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at,
         patrol_walk_frames, patrol_walk_stalls, player_died, player_kills,
         shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left,
-        was_airborne, enter_text, } =
+        was_airborne, enter_text, objects, } =
         start_run_state(&start, &character)?;
     let finish = Box::new(move |prefs: Rc<RefCell<Prefs>>, travel: Option<TravelSong>, to_menu: ToMenu, mut backstage: Backstage| -> EngineResult<Play> {
     host.set_xp_rate(world_xp_rate(&prefs.borrow()));
@@ -2484,7 +2483,7 @@ fn prepare_play(
         character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
-        coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
+        coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
         dungeons, camp_fires: vec![], ground_kept: false, pocket_world: None, wonders: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw, dive_tilt: Default::default(),
         dungeon_looks, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
@@ -4443,7 +4442,6 @@ struct PartyAndHud {
     over: Option<String>,
     party_ui: solvane_game::party_ui::PartyUi,
     pet_ui: solvane_game::pet_ui::PetUi,
-    rifts: Rifts,
     roster: companions::Roster,
     session_start_played_s: f64,
     shot_view: Option<(f32, f32)>,
@@ -4458,7 +4456,7 @@ struct PartyAndHud {
     soundtrack: Soundtrack,
 }
 
-/// The party (roster, companions, a local friend), the HUD's parts, other players' bodies, spell rifts, bards' songs and comparison cameras.
+/// The party (roster, companions, a local friend), the HUD's parts, other players' bodies, bards' songs and comparison cameras.
 fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rules, in_process: bool, demo: bool, front_demo: bool, saves: &SaveDir, quest_book: &Arc<QuestBook>, folk: &mut Folk, world_dir: &std::path::PathBuf, coop_demo: bool, host: &mut Host, who: PlayerId, book: ClipBook, items: solvane_game::items_look::ItemLooks, spell_demo: bool, continent: &Arc<Continent>, start_pitch: f32, start: &solvane_areas::data::Start, played_s: f64, stand_in: &Box<dyn Fn() -> Host + Send>) -> EngineResult<PartyAndHud> {
     let _timed = solvane_game::loading::timeline::span("party, sounds and HUD");
     let my_name = character
@@ -4515,8 +4513,6 @@ fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rule
     let spells = spell_demo
         .then(|| spell_check::Review::load(&mut *host, who, &continent, &spell_fx))
         .transpose()?;
-    // While a spell is cast, a rift at the caster shows its plane (data/planes.json).
-    let rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
     // Every sound that is not music (systems/SOUNDS.md): the fight, steps, the HUD,
     // animals and the air of a place, from data/sounds.json. A book that names a
     // set, a family or a weapon it has no sound for stops the game here.
@@ -4563,11 +4559,13 @@ fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rule
                 .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
         ),
     };
-    Ok(PartyAndHud { ability_dialog: Default::default(), dojo, my_name, local_friend, continuing, bard_music, body, cam, code_file, companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless, hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over, party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx, spells, stage, tour, ui_open, options, pets, soundtrack })
+    Ok(PartyAndHud { ability_dialog: Default::default(), dojo, my_name, local_friend, continuing, bard_music, body, cam, code_file, companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless, hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over, party_ui, pet_ui, roster, session_start_played_s, shot_view, sounds, spell_fx, spells, stage, tour, ui_open, options, pets, soundtrack })
 }
 
 /// What `start_run_state` hands on to the rest of the setup.
 struct RunState {
+    /// What abilities plant (read here, off the main thread).
+    objects: solvane_game::objects::Objects,
     arrival: solvane_game::arrival::Arrival,
     arrived: u32,
     art_ready: bool,
@@ -4692,7 +4690,7 @@ fn start_run_state(start: &solvane_areas::data::Start, character: &Option<Charac
     let towns_left = 0u32;
     let entry = None;
     let enter_text = enter_text(character.as_ref().map_or("Lorenzo", |c| c.name.as_str()));
-    Ok(RunState { arrival, arrived, art_ready, camp_acts_seen, casting, clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started, first, flinch_n, ground_waits, hits_seen, hud_warm, kills, last_feet, last_fight, levels_gained, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, player_died, player_kills, shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left, was_airborne, enter_text })
+    Ok(RunState { arrival, arrived, art_ready, camp_acts_seen, casting, clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started, first, flinch_n, ground_waits, hits_seen, hud_warm, kills, last_feet, last_fight, levels_gained, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, player_died, player_kills, shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left, was_airborne, enter_text, objects: planted_objects()? })
 }
 
 /// Where a portal goes: a glass panel with one button per place, and

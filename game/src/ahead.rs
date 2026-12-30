@@ -15,6 +15,7 @@ use solvane_game::bodies::CreatureModels;
 use solvane_game::camps::PreparedCamps;
 use solvane_game::dungeon::furnish::Dungeons;
 use solvane_game::land::{Gathering, LandLoader, Wares};
+use solvane_game::rifts::Rifts;
 use solvane_game::towns::MapTowns;
 use solvane_game::front;
 use solvane_game::wonders::{self, Wonders, WondersFile};
@@ -82,6 +83,7 @@ struct Script {
     /// comes near).
     map_towns: Arc<MapTowns>,
     wonders_file: WondersFile,
+    rifts: Rifts,
 }
 
 /// All that `prepare_play` takes over.
@@ -89,6 +91,8 @@ pub(super) struct Cue {
     pub(super) land: Land,
     pub(super) map_towns: Arc<MapTowns>,
     pub(super) wonders_file: WondersFile,
+    /// The rifts of the spells; the stones behind them may still be made.
+    pub(super) rifts: Rifts,
     /// May still be loading.
     pub(super) creatures: Creatures,
 }
@@ -148,8 +152,8 @@ impl Ahead {
             (None, None) => return Err(bad("the world ahead was lost")),
         };
         self.materials.wait().map_err(bad)??;
-        let Script { land, map_towns, wonders_file } = set.script;
-        Ok((Cue { land, map_towns, wonders_file, creatures: self.creatures }, set.backstage))
+        let Script { land, map_towns, wonders_file, rifts } = set.script;
+        Ok((Cue { land, map_towns, wonders_file, rifts, creatures: self.creatures }, set.backstage))
     }
 }
 
@@ -168,6 +172,9 @@ impl Stage {
             wares,
         )
         .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&land.built.camp_plans)));
+        // While a spell is cast, a rift at the caster shows its plane.
+        let mut rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
+        rifts.make_pieces()?;
         let whereabouts = Whereabouts::of(&land, &map_towns, &likely)?;
         let mut towns = backstage::near_towns(&map_towns, continent)?;
         // The town there is built from now on, a new character's exact
@@ -213,7 +220,7 @@ impl Stage {
             wonders_job,
             whereabouts,
         })?;
-        Ok(Stage { script: Script { land, map_towns, wonders_file }, backstage })
+        Ok(Stage { script: Script { land, map_towns, wonders_file, rifts }, backstage })
     }
 }
 
