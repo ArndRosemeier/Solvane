@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing changes in the game. The plan for dungeons with two warring groups: both attack on sight, until one of them is
-  killed. Then the other group lets the visitor be.
-
 ## 1.098 (2026-12-30)
 
 - Nothing changes in the game yet. The rules now know from how far a character notices something: one distance for
