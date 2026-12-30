@@ -2395,6 +2395,7 @@ fn prepare_play(
         shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left,
         was_airborne, enter_text, } =
         start_run_state(&start, &character)?;
+    let objects = planted_objects()?;
     let finish = Box::new(move |prefs: Rc<RefCell<Prefs>>, travel: Option<TravelSong>, to_menu: ToMenu, mut backstage: Backstage| -> EngineResult<Play> {
     host.set_xp_rate(world_xp_rate(&prefs.borrow()));
     // The link to the hub lives on the main thread (its transport is not Send).
@@ -2466,7 +2467,7 @@ fn prepare_play(
         character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
-        coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
+        coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
         dungeons, camp_fires: vec![], ground_kept: false, pocket_world: None, wonders: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw, dive_tilt: Default::default(),
         dungeon_looks, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
@@ -4498,7 +4499,8 @@ fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rule
         .then(|| spell_check::Review::load(&mut *host, who, &continent, &spell_fx))
         .transpose()?;
     // While a spell is cast, a rift at the caster shows its plane (data/planes.json).
-    let rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
+    let mut rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
+    rifts.make_pieces()?;
     // Every sound that is not music (systems/SOUNDS.md): the fight, steps, the HUD,
     // animals and the air of a place, from data/sounds.json. A book that names a
     // set, a family or a weapon it has no sound for stops the game here.

@@ -1095,9 +1095,13 @@ impl PlayLoop {
     /// What needs the host: the travel stones and the built sites (Keep,
     /// Thornwall, Saint Veyn, delves).
     fn raise_sites(&mut self, world: &mut World, parts: &mut Parts) -> EngineResult<()> {
+        // The planes' pocket worlds and the rifts onto them, behind the loading screen.
+        if !self.rifts.build(world)? {
+            return Ok(());
+        }
         let PlayLoop { ref mut cloister, ref continent, ref mut delve_plan, ref mut delve_set,
             ref doorways, ref mut gatehouse, ref host, ref mut keep_plan, ref portal_stone,
-            ref mut rifts, ref mut sounds, ref mut thornwall_plan, ref mut veyn_plan, .. } = *self;
+            ref mut sounds, ref mut thornwall_plan, ref mut veyn_plan, .. } = *self;
         let built = portals::spawn_monuments(
             world,
             doorways.looks(),
@@ -1106,8 +1110,6 @@ impl PlayLoop {
             |x, z| continent.height(x, z),
         )?;
         world.report("travel_nodes", built);
-        // The planes' pocket worlds and the rifts onto them, behind the loading screen.
-        rifts.build(world)?;
         for node in host.travel_nodes() {
             let (x, z) = (node.at[0], node.at[1]);
             sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));

@@ -16,6 +16,7 @@
 //! in sight, and grows with the spell's power.
 
 use crate::fx::{damage_key, delivery, Delivery};
+use engine::parallel::Job;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_base::flat;
@@ -553,7 +554,31 @@ pub struct Rifts {
     pub opened: u32,
     /// Frames a rift stood open in view.
     pub open_frames: u32,
+    /// The floating pieces of every plane, on their way ([`Rifts::make_pieces`]).
+    pieces: Option<Job<EngineResult<PlanePieces>>>,
     built: bool,
+}
+
+/// The floating pieces of every plane, in the order of the table and of
+/// `set_pieces`.
+type PlanePieces = Vec<Vec<PreparedMesh>>;
+
+/// Breaks the stones of all planes (slow: a second and more).
+fn make_pieces(planes: &[(PieceKind, Color)]) -> EngineResult<PlanePieces> {
+    let mut all = Vec::new();
+    for (n, (kind, veins)) in planes.iter().enumerate() {
+        for (i, (_, size)) in set_pieces(n as u32 + 1).into_iter().enumerate() {
+            all.push((n, *kind, size, i as u32 + n as u32 * 50, i == 0, *veins));
+        }
+    }
+    let made = build_all(&all, |&(_, kind, size, seed, focal, veins)| {
+        Ok(piece(kind, size, seed, focal, veins)?.prepare())
+    })?;
+    let mut out: PlanePieces = vec![Vec::new(); planes.len()];
+    for (mesh, (n, ..)) in made.into_iter().zip(&all) {
+        out[*n].push(mesh);
+    }
+    Ok(out)
 }
 
 impl Rifts {
@@ -566,16 +591,40 @@ impl Rifts {
             next: 0,
             opened: 0,
             open_frames: 0,
+            pieces: None,
             built: false,
         })
     }
 
-    /// Builds every pocket world, the openings and the portals. Call once,
-    /// behind the loading screen.
-    pub fn build(&mut self, world: &mut World) -> EngineResult<()> {
+    /// Starts breaking the stones of the pocket worlds in the background.
+    pub fn make_pieces(&mut self) -> EngineResult<()> {
+        let planes: Vec<_> = (self.table.planes.values())
+            .map(|look| (look.pieces, colour(look.veins)))
+            .collect();
+        let job = Job::start("rift pieces", move || {
+            let _timed = crate::loading::timeline::span("rift pieces");
+            make_pieces(&planes)
+        });
+        self.pieces = Some(job.map_err(|e| EngineError::InvalidValue(format!("rift pieces: {e}")))?);
+        Ok(())
+    }
+
+    /// Builds every pocket world, the openings and the portals, once, behind
+    /// the loading screen. `false`: their stones are still being made (see
+    /// [`Self::make_pieces`]), so call again in the next frame.
+    pub fn build(&mut self, world: &mut World) -> EngineResult<bool> {
         if self.built {
-            return Ok(());
+            return Ok(true);
         }
+        let Some(job) = &self.pieces else {
+            self.make_pieces()?;
+            return Ok(false);
+        };
+        let Some(made) = job.poll() else {
+            return Ok(false);
+        };
+        self.pieces = None;
+        let made = made.map_err(EngineError::InvalidValue)??;
         self.built = true;
         let dome_mat = world.add_material(CustomMaterial::new("plane_dome", DOME))?;
         let dark = world.add_material(
@@ -588,7 +637,7 @@ impl Rifts {
         let beam = world.add_material(CustomMaterial::new("plane_beam", BEAM))?;
         let rim_mat = world.add_material(CustomMaterial::new("rift_rim", RIM))?;
 
-        for (n, (id, look)) in self.table.planes.iter().enumerate() {
+        for (n, ((id, look), stones)) in self.table.planes.iter().zip(made).enumerate() {
             let space = world.space(format!("plane_{id}"))?;
             let d = world.place_in(
                 space,
@@ -609,13 +658,12 @@ impl Rifts {
                 StoneKind::Dark => dark,
                 StoneKind::Pale => pale,
             };
-            let veins = colour(look.veins);
             let mut drifters = Vec::new();
             let mut anchors = Vec::new();
-            for (i, (at, size)) in set_pieces(n as u32 + 1).into_iter().enumerate() {
+            for (i, ((at, _), mesh)) in set_pieces(n as u32 + 1).into_iter().zip(stones).enumerate() {
                 let i = i as u32;
-                let mesh = piece(look.pieces, size, i + n as u32 * 50, i == 0, veins)?;
-                let e = world.place_in(space, mesh, Place::new(at.x, at.y, at.z))?;
+                let e = world.place_prepared(mesh, Place::new(at.x, at.y, at.z))?;
+                world.set_space(e, space)?;
                 world.set_custom_material(e, stone)?;
                 drifters.push((
                     e,
@@ -756,7 +804,7 @@ impl Rifts {
                 shown: None,
             });
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Instant casts have no CastStarted. Both the stage and the flash
