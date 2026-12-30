@@ -147,7 +147,7 @@ Save persistent unlocks and checkpoint time with the [world](../../rules/src/sav
 
 ## 4 · Turn the circuit into the Sunken Forge
 
-Keep `sunken_forge_of_bel_khaz` as the discovery target. Use [the bestiary](../../data/bestiary.json) for the four wings and three bosses. Check existing assets and abilities before adding missing variants through the shared pipelines. Resolve the [quest](../../data/quests.json) and [endgame](../../data/endgame.json) references in tests. No new quest ID for a different entrance.
+Keep `sunken_forge_of_bel_khaz` as the discovery target. Use [the bestiary](../../data/bestiary/sunken_forge_of_bel_khaz.json) for the four wings and three bosses. Check existing assets and abilities before adding missing variants through the shared pipelines. Resolve the [quest](../../data/quests.json) and [endgame](../../data/endgame.json) references in tests. No new quest ID for a different entrance.
 
 | Playable increment | What a player can read in the space | Progression and proof |
 | --- | --- | --- |

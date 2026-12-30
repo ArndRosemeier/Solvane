@@ -1,0 +1,10 @@
+{
+  "dungeon": {"id": "redstingers_hollows", "name": "Redstinger’s Hollows", "levels": [7, 10], "region": "veridia", "lineage": null, "wings": [{"name": "The Runs", "levels": [7, 9]}, {"name": "The Mica Well", "levels": [8, 10]}], "zone": "grom_vash_the_red_crags"},
+  "creatures": [
+    {"id": "barbling", "name": "Barbling", "family": "scorpion", "levels": [7, 9], "rank": "standard", "where": ["redstingers_hollows"]},
+    {"id": "mica_stinger", "name": "Mica stinger", "family": "scorpion", "levels": [7, 10], "rank": "standard", "where": ["redstingers_hollows"]}
+  ],
+  "bosses": [
+    {"id": "old_mother_barb", "name": "Old Mother Barb", "dungeon": "redstingers_hollows", "region": "veridia", "guarantee_gear": true, "place": "Barb Hall", "level": 10, "rank": "veteran", "family": "scorpion", "relic_templates": ["The Drover’s Last Lamp", "Mother Barb’s Sting"], "abilities": [{"id": "barb_drag", "name": "Come Here, Little One", "level": 1, "cooldown": 20, "cast": 2.0, "range": 16, "spell": false, "dodgeable": true, "effects": {"movement": {"pull_target": true}, "statuses": [{"id": "barb_drag", "duration": 4, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.4}], "group": "snare"}]}}, {"id": "barb_sting", "name": "A Mother’s Sting", "level": 1, "cooldown": 14, "cast": 2.2, "range": 6, "spell": false, "dodgeable": true, "effects": {"damage": {"amount": {"weapon": 1.2}, "type": "pierce"}, "statuses": [{"id": "barb_sting", "duration": 8, "tags": ["dot", "poison"], "periodic": {"kind": "damage", "total": {"weapon": 1.0}, "type": "poison", "tick": 2}, "resist": "poison"}]}}], "rotation": [{"ability": "barb_drag"}, {"ability": "barb_sting"}], "note": "She laid Redstinger, among several hundred others. She does not remember which one he was."}
+  ]
+}

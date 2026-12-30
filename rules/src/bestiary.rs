@@ -1,6 +1,8 @@
-//! The bestiary (`data/bestiary.json`): where every creature lives, at what
-//! level and rank, whom killing it angers, and the named bosses with their
-//! own abilities and phases (GAPS CMB-22, AI-08, AI-11, AI-12).
+//! The bestiary: where every creature lives, at what level and rank, whom
+//! killing it angers, and the named bosses with their own abilities and
+//! phases (GAPS CMB-22, AI-08, AI-11, AI-12). A dungeon, its bosses and the
+//! creatures that live nowhere else stand in `data/bestiary/<dungeon>.json`;
+//! everybody else in `data/bestiary.json`.
 //!
 //! A creature is a family (`mobs.json`) at a level and rank; a boss adds its
 //! own abilities, rotation and phase passives on top of its family (or its trade).
@@ -12,7 +14,9 @@ use crate::load::{LoadError, Rules};
 use crate::loot::{BaseWeights, DropContext};
 use crate::sheet::Sheet;
 use serde::Deserialize;
+use solvane_base::files::{read_folder, read_json};
 use std::collections::BTreeSet;
+use std::path::Path;
 use std::sync::Arc;
 
 fn one() -> f32 {
@@ -143,14 +147,50 @@ pub struct BossDef {
     pub note: String,
 }
 
+/// The whole bestiary: `bestiary.json` and every dungeon's own file.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct BestiaryFile {
     pub note: String,
     pub zones: Vec<ZoneDef>,
+    /// From the dungeons' own files, in the order of their ids.
+    #[serde(skip)]
     pub dungeons: Vec<DungeonDef>,
     pub creatures: Vec<CreatureDef>,
     pub bosses: Vec<BossDef>,
+}
+
+/// `bestiary/<dungeon>.json`: a dungeon and who lives there and nowhere else.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DungeonFile {
+    dungeon: DungeonDef,
+    creatures: Vec<CreatureDef>,
+    bosses: Vec<BossDef>,
+}
+
+impl BestiaryFile {
+    /// Reads `bestiary.json` and the folder `bestiary` out of `data`.
+    pub(crate) fn load(data: &Path) -> Result<Self, LoadError> {
+        let mut all: Self = read_json(&data.join("bestiary.json")).map_err(LoadError)?;
+        let places = read_folder::<DungeonFile>(&data.join("bestiary")).map_err(LoadError)?;
+        for (id, place) in places {
+            let e = |m: String| Err(LoadError(format!("bestiary/{id}.json: {m}")));
+            if place.dungeon.id != id {
+                return e(format!("holds the dungeon `{}`", place.dungeon.id));
+            }
+            if let Some(c) = place.creatures.iter().find(|c| !c.r#where.contains(&id)) {
+                return e(format!("`{}` does not live there", c.id));
+            }
+            if let Some(b) = place.bosses.iter().find(|b| b.dungeon.as_ref() != Some(&id)) {
+                return e(format!("`{}` does not live there", b.id));
+            }
+            all.dungeons.push(place.dungeon);
+            all.creatures.extend(place.creatures);
+            all.bosses.extend(place.bosses);
+        }
+        Ok(all)
+    }
 }
 
 impl Rules {

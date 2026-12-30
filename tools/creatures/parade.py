@@ -17,7 +17,8 @@ SPOTS = [[-158.0, 6.0], [-120.0, 34.0], [-92.0, 62.0], [-150.0, -5.0]]
 
 
 def main(kinds: list[str]) -> None:
-    best = {c["id"]: c for c in json.loads((ROOT / "data/bestiary.json").read_text(encoding="utf-8"))["creatures"]}
+    files = [ROOT / "data/bestiary.json", *sorted((ROOT / "data/bestiary").glob("*.json"))]
+    best = {c["id"]: c for f in files for c in json.loads(f.read_text(encoding="utf-8"))["creatures"]}
     unknown = [k for k in kinds if k not in best]
     if unknown or not 0 < len(kinds) <= 28:
         raise SystemExit(f"give 1..28 bestiary creatures; unknown: {unknown}")
