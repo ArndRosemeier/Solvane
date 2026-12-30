@@ -41,7 +41,9 @@ impl Sets {
 fn polished(metal: &mut TextureLayer) {
     let texels = metal.albedo.texels();
     let bright: Vec<u8> = texels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .flat_map(|t| [(t[0], 1.5), (t[1], 1.42), (t[2], 1.2), (t[3], 1.)])
         .map(|(v, k)| (f32::from(v) * k).min(255.) as u8)
         .collect();
@@ -326,7 +328,7 @@ pub(super) fn silk_lamp(kit: &mut Kit, high: f32, r: f32) -> EngineResult<()> {
     let rows = [(0f32, 1f32, (150, 66, 24)), (0.3, 0.86, (206, 112, 44)), (0.75, 0.64, (178, 84, 32)), (1.12, 0.46, (112, 46, 18))];
     let spot = |j: usize, i: usize| {
         let a = TAU * i as f32 / N as f32;
-        let pleat = if i % 2 == 0 { 1. } else { 0.95 };
+        let pleat = if i.is_multiple_of(2) { 1. } else { 0.95 };
         Vec3::new(a.sin() * rows[j].1 * r * pleat, high + rows[j].0 * r, a.cos() * rows[j].1 * r * pleat)
     };
     for inner in [false, true] {

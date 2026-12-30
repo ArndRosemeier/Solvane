@@ -179,7 +179,7 @@ fn set_down(into: &mut Mesh, from: &BuiltMesh, place: Stood, tint: Option<Color>
         into.set_point_color(id, color)?;
         ids.push(id);
     }
-    for t in from.indices.chunks_exact(3) {
+    for t in from.indices.as_chunks::<3>().0 {
         into.add_triangle(ids[t[0] as usize], ids[t[1] as usize], ids[t[2] as usize])?;
     }
     Ok(())

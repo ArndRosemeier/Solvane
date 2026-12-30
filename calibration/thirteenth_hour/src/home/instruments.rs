@@ -143,7 +143,8 @@ pub(super) fn harp(kit: &mut Kit) -> EngineResult<()> {
 
 /// A canvas on its stretcher, or framed, `wide` by `high`, its foot at y 0,
 /// leaning back by `lean`.
-fn canvas(kit: &mut Kit, files: Files<'_>, name: &str, wide: f32, high: f32, foot: Vec3, lean: f32, framed: bool) -> EngineResult<Mesh> {
+fn canvas(kit: &mut Kit, files: Files<'_>, name: &str, size: [f32; 2], foot: Vec3, lean: f32, framed: bool) -> EngineResult<Mesh> {
+    let [wide, high] = size;
     let turn = Quat::from_rotation_x(-lean);
     let p = |x: f32, y: f32, z: f32| foot + turn * v(x, y, z);
     slab_at(kit, p(0., high * 0.5, -0.012), v(wide, high, 0.022), turn)?;
@@ -183,12 +184,12 @@ pub(super) fn easel(kit: &mut Kit, files: Files<'_>) -> EngineResult<Vec<Mesh>> 
         let hue = [(196, 60, 52), (60, 110, 160), (230, 180, 70), (70, 130, 90)][i as usize % 4];
         turned(&mut kit.fine, v(-0.42 + 0.1 * i as f32, 0.742, 0.165), &[(0., 0.02 + chance(i) * 0.015), (0.004, 0.01)], 7, shade(hue, i, 0.2))?;
     }
-    Ok(vec![canvas(kit, files, "paint_easel.jpg", 0.9, 1.2, v(0., 0.75, 0.13), 0.12, false)?])
+    Ok(vec![canvas(kit, files, "paint_easel.jpg", [0.9, 1.2], v(0., 0.75, 0.13), 0.12, false)?])
 }
 
 /// Canvases that lean against each other, one of them framed.
 pub(super) fn canvases(kit: &mut Kit, files: Files<'_>) -> EngineResult<Vec<Mesh>> {
-    let front = canvas(kit, files, "paint_supper.jpg", 0.72, 0.96, v(0., 0.05, 0.3), 0.24, true)?;
+    let front = canvas(kit, files, "paint_supper.jpg", [0.72, 0.96], v(0., 0.05, 0.3), 0.24, true)?;
     // Behind it two that only show an edge, and one with its face away.
     for (x, z, w, h) in [(0.28, 0.12, 0.9, 1.15), (-0.2, 0.02, 0.62, 1.32)] {
         let turn = Quat::from_rotation_x(-0.2);
@@ -203,7 +204,7 @@ pub(super) fn canvases(kit: &mut Kit, files: Files<'_>) -> EngineResult<Vec<Mesh
 
 /// A framed picture that lies with its back on whatever it is put on.
 pub(super) fn framed(kit: &mut Kit, files: Files<'_>, name: &str, wide: f32, high: f32) -> EngineResult<Vec<Mesh>> {
-    Ok(vec![canvas(kit, files, name, wide, high, v(0., 0.05, 0.), 0.2, true)?])
+    Ok(vec![canvas(kit, files, name, [wide, high], v(0., 0.05, 0.), 0.2, true)?])
 }
 
 /// A table of paints: pots, brushes in a jar, a palette, rags, and what missed.

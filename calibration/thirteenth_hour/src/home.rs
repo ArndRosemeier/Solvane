@@ -56,6 +56,9 @@ pub(crate) struct Piece {
     pub indoors: bool,
 }
 
+/// A plant's levels of detail, each to the distance it is drawn to.
+pub(crate) type Levels = Vec<(PreparedMesh, f32)>;
+
 /// A flame or a lamp: where, how bright at 1 m and how far it reaches.
 #[derive(Clone, Copy)]
 pub(crate) struct Light {
@@ -71,7 +74,7 @@ pub(crate) struct Made {
     pub solids: Vec<(Place, Vec3)>,
     pub lights: Vec<Light>,
     /// Plants by their levels of detail, each with its places.
-    pub plants: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
+    pub plants: Vec<(Levels, Vec<Place>)>,
     pub fires: Vec<(Vec3, Vec3)>,
     /// Lit panes for those too far off to see the room behind them.
     pub afar: Mesh,
@@ -90,7 +93,7 @@ impl Made {
 pub struct Home {
     middle: Vec3,
     ready: VecDeque<Piece>,
-    plants: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
+    plants: Vec<(Levels, Vec<Place>)>,
     solids: Vec<(Place, Vec3)>,
     lights: Vec<Light>,
     fires: Vec<(Vec3, Vec3)>,
