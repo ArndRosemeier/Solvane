@@ -40,14 +40,16 @@
       "count": [
         1,
         1
-      ]
+      ],
+      "role": "guard"
     },
     {
       "creature": "dawnwarden_chanter",
       "count": [
         1,
         1
-      ]
+      ],
+      "role": "folk"
     }
   ]
 }
