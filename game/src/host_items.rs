@@ -115,8 +115,12 @@ pub struct Corpse {
 
 /// How long a body with these piles on it stays (s).
 pub(super) fn lies_s(piles: &[Corpse]) -> f32 {
-    let key = piles.iter().flat_map(|c| &c.things).any(|(t, _)| super::mechanisms::door_key(t).is_some());
-    if key { CORPSE_KEY_S } else { CORPSE_LOOT_S }
+    if key_on(piles).is_some() { CORPSE_KEY_S } else { CORPSE_LOOT_S }
+}
+
+/// The door's key among these piles, and whose pile it is in first.
+pub(super) fn key_on(piles: &[Corpse]) -> Option<(PlayerId, solvane_rules::inventory::Goods)> {
+    piles.iter().find_map(|c| c.things.iter().find_map(|(t, _)| Some((c.owner, super::mechanisms::door_key(t)?.clone()))))
 }
 
 /// Ops a player may send: moving what they have. Loot, coin, buying and
@@ -325,12 +329,7 @@ impl Host {
         };
         self.drop_progress_key(unit, owner);
         self.roll_loot(&credit);
-        if let Some(key) = self.belt_key(unit) {
-            let others = credit.sharers().iter().copied().filter(|&w| w != owner);
-            for who in std::iter::once(owner).chain(others).collect::<Vec<_>>() {
-                self.put_loot(unit, who, vec![(key.clone(), 1)]);
-            }
-        }
+        self.lay_belt_key(&credit);
         self.kill_xp(&credit);
         self.kill_standing(&credit);
         self.quest_kill(&credit);

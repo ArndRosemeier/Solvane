@@ -144,6 +144,11 @@ fn a_key_on_a_belt_is_found_on_the_body() {
     assert_eq!(keys(&h), 2, "one for each of the two who were there");
     assert!(crate::host::items::lies_s(&h.corpses[&crew[1]]) > crate::host::CORPSE_LOOT_S);
 
+    let save = h.world_save(solvane_rules::save::WorldSave::new("w", "test", 0), 0., 0, "test");
+    let mut again = with(&spec(by_hand(), false));
+    again.restore_world(&save);
+    assert!(again.mechanism_open("den_key"), "a world closed over the body never loses it");
+    assert!(!h.mechanism_open("den_key"));
     h.enable_net_events();
     let mut net = Publisher::new();
     let mut guest = Host::from_snapshot(solvane_rules::test_rules(), OpenGround, "Den", vec![], None, &net.snapshot(&h, 0.), friend).unwrap();

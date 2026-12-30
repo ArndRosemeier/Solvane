@@ -99,8 +99,8 @@ pub struct DoorSpec {
 }
 
 /// One ordinary enemy with a key on the belt. It lies with the body, for each who had a hand in
-/// the fight, until somebody takes it. As long as nobody has it, whoever takes that place in the
-/// camp next has it too.
+/// the fight, until somebody takes it. Whoever leaves it lying until the body is gone, or closes the
+/// game over it, has pocketed it.
 #[derive(Clone, Debug, PartialEq, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct KeyCarrier {
@@ -214,6 +214,18 @@ pub fn blow_mark(id: &str, n: u8) -> String {
 /// broken, and its [`blow_mark`]s before that.
 pub fn bar_mark(id: &str) -> String {
     format!("{id}#bar")
+}
+
+/// The mark that the key `id` lies on the body of whoever had it.
+pub fn fallen_mark(id: &str) -> String {
+    format!("{id}{FALLEN}")
+}
+
+const FALLEN: &str = "#fallen";
+
+/// The key that such a mark is of.
+pub fn fallen_key(mark: &str) -> Option<&str> {
+    mark.strip_suffix(FALLEN)
 }
 
 /// The mark of a mimic that was killed: it never poses as that door again.

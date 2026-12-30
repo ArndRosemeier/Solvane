@@ -60,7 +60,7 @@ If the bar lies across it, only whoever stands on its side opens it, or somebody
  "carried_by": [{"camp": "den_cook", "mob": 0}], "shut": "Locked. The cook comes here", "at": [12, 4, 80], "yaw": 90}
 ```
 
-An ordinary enemy has the key, by its place in the camp's list. It lies with the body for everybody who had a hand in the fight, and for 15 minutes. Whoever takes it has it for the whole party: it goes into no bag. Until then the next one in that place of the camp has it too, so the door never loses its key. Let `shut` hint at who has it. Pick Locks works on such a door.
+An ordinary enemy has the key, by its place in the camp's list. It lies with the body for everybody who had a hand in the fight, and for 15 minutes. Whoever takes it has it for the whole party: it goes into no bag. Left lying until the body is gone, or until the game is closed, it counts as pocketed, so no door ever loses its key. Let `shut` hint at who has it. Pick Locks works on such a door.
 
 ### A winch beside its gate
 

@@ -4,6 +4,7 @@
 use super::*;
 use crate::host::shut::steps_into;
 use crate::host::Mob;
+use solvane_areas::dungeon::{fallen_key, fallen_mark};
 use solvane_rules::inventory::Goods;
 use solvane_rules::save::DoorStand;
 use solvane_rules::UnitId;
@@ -179,6 +180,24 @@ impl Host {
                 Thing::Goods(Goods { id: source.clone(), name: name.clone(), kind: DOOR_KEY.into(), value: 0, weight: 0. })
             })
         })
+    }
+
+    /// The one who fell had a door's key: it lies there for everybody who had a hand in it.
+    pub(in crate::host) fn lay_belt_key(&mut self, credit: &crate::host::items::KillCredit) {
+        let Some(Thing::Goods(key)) = self.belt_key(credit.unit()) else { return };
+        let owner = credit.owner();
+        let others = credit.sharers().iter().copied().filter(|&w| w != owner);
+        for who in std::iter::once(owner).chain(others).collect::<Vec<_>>() {
+            self.put_loot(credit.unit(), who, vec![(Thing::Goods(key.clone()), 1)]);
+        }
+        let mark = fallen_mark(&key.id);
+        self.restore_fixtures(&[mark]);
+    }
+
+    /// The bodies of a world that was closed are gone. The keys that lay on them were pocketed.
+    pub(in crate::host) fn pocket_fallen_keys(&mut self) {
+        let keys: Vec<String> = self.mechanisms.opened.iter().filter_map(|m| fallen_key(m)).map(str::to_owned).collect();
+        self.restore_fixtures(&keys);
     }
 
     /// `who` takes a door's key off a body: from now on the whole party has it, and it lies nowhere

@@ -3025,6 +3025,7 @@ impl Host {
         let mut faded = vec![];
         let mut lazy_faded = vec![];
         let mut gone_now = vec![];
+        let mut pocketed = vec![];
         let bitten = self.slain_mimics();
         for m in self.mobs.values_mut() {
             // A fallen training dummy lies until the bench sets it up again.
@@ -3035,7 +3036,7 @@ impl Host {
                 let fade = self.corpses.get(&m.unit).map_or(CORPSE_S, |piles| items::lies_s(piles));
                 let fades = !m.gone() && now - t >= fade;
                 if fades {
-                    self.corpses.remove(&m.unit);
+                    pocketed.extend(self.corpses.remove(&m.unit).and_then(|piles| items::key_on(&piles)));
                     gone_now.push(m.unit);
                     let base = m.respawn_wait(r, self.camps.get(m.camp));
                     // Wild animals never come back where they fell: the
@@ -3059,6 +3060,9 @@ impl Host {
                     back.push(m.unit);
                 }
             }
+        }
+        for (who, key) in pocketed {
+            self.key_taken(who, key);
         }
         for unit in gone_now {
             // The guests hear of a unit that is gone once more, not again.

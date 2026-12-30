@@ -10,6 +10,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   body; a winch right beside its gate that works both ways. A bar can be seen lying across its door, and every blow on it
   raises the alarm.
 
+## 1.103 (2026-12-30)
+
+- Nothing changes in the game. The fast tests pass again after the enemies got a file for each place: nine of them still
+  made their own data in the old form. The dungeon principles now count a pair as the ordinary fight for one player.
+
 ## 1.102 (2026-12-30)
 
 - Nothing changes in the game. The fight simulator now plays one player or a party against a group, at once or one after
