@@ -859,11 +859,6 @@ impl Director {
     pub fn in_battle(&self) -> bool {
         matches!(self.battle, Battle::Playing(_))
     }
-
-    /// How many different pieces have begun.
-    pub fn pieces_heard(&self) -> usize {
-        self.heard.iter().flatten().count()
-    }
 }
 
 // ---------------------------------------------------------------------------

@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.058 (2026-12-30)
+
+- Tidied up, nothing changes in the game: functions nobody called any more are gone, so is a sign distance in Veridia's
+  data that nothing read, and the table of which function to use for what stands in one place (`AGENTS.md`) instead of
+  two that had drifted apart. The Gnollcrag fight scene compiles again (broken since 1.006).
+
 ## 1.057 (2026-12-30)
 
 - War-drummers hold their drum by its strap. It used to float beside the hand.

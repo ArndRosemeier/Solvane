@@ -4,7 +4,7 @@
 //!
 //! Engine-free: a co-op guest builds the same view from snapshots.
 
-use crate::host::{Host, Kit, LOOT_RANGE_M};
+use crate::host::{Host, Kit};
 use crate::intent::PlayerId;
 use crate::loot_click::LootFrom;
 use solvane_rules::augments::{AugmentDef, RuneMake};
@@ -976,9 +976,6 @@ fn capitalised(word: &str) -> String {
     c.next()
         .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
 }
-
-/// Loot can be opened within this distance.
-pub const LOOT_WINDOW_M: f32 = LOOT_RANGE_M;
 
 /// One row of a vendor's table or of the buy-back list.
 #[derive(Clone, Debug, PartialEq)]

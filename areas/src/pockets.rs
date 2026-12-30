@@ -51,8 +51,6 @@ pub struct WayfindingSpec {
     pub milestone_spacing_m: f32,
     #[serde(default = "default_verge_offset")]
     pub verge_offset_m: f32,
-    #[serde(default = "default_signpost_verge")]
-    pub signpost_verge_m: f32,
     #[serde(default = "default_settlement_clear")]
     pub settlement_clear_m: f32,
     #[serde(default = "default_river_clear")]
@@ -64,7 +62,6 @@ impl Default for WayfindingSpec {
         Self {
             milestone_spacing_m: default_milestone_spacing(),
             verge_offset_m: default_verge_offset(),
-            signpost_verge_m: default_signpost_verge(),
             settlement_clear_m: default_settlement_clear(),
             river_clear_m: default_river_clear(),
         }
@@ -76,9 +73,6 @@ fn default_milestone_spacing() -> f32 {
 }
 fn default_verge_offset() -> f32 {
     2.2
-}
-fn default_signpost_verge() -> f32 {
-    2.4
 }
 fn default_settlement_clear() -> f32 {
     14.0
