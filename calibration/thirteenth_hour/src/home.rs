@@ -18,8 +18,12 @@ mod porch;
 mod shell;
 mod windows;
 
-/// Whoever is farther off than this sees the body of the room, not its inside.
-const INDOORS_M: f32 = 70.;
+/// Whoever is farther off than this sees the body of the room and light in its
+/// windows, not its inside: two million corners, which much of the palace's
+/// crown would draw all the time. The passage to it begins 30 m from its middle.
+const INDOORS_M: f32 = 38.;
+/// Whoever was that near and steps back still sees it for this much longer.
+const LINGER_M: f32 = 3.;
 /// Its many small lamps burn only for those in it or at its windows.
 const LAMPS_M: f32 = 34.;
 /// How bright the small sun in its middle is.
@@ -218,7 +222,7 @@ impl Home {
     /// A frame: the small sun turns, and nothing burns or shows for nobody.
     pub fn step(&mut self, world: &mut World, seconds: f64, eye: Vec3) -> EngineResult<()> {
         let far = eye.distance(self.middle);
-        let seen = far < INDOORS_M;
+        let seen = far < INDOORS_M + if self.seen { LINGER_M } else { 0. };
         if seen != self.seen {
             self.seen = seen;
             for &id in self.indoors.iter().chain(&self.turning) {
