@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.072 (2026-12-30)
+
+- For those who work on Solvane, nothing changes in the game: four tests of the palace that take longer than a fast test may
+  (Ada's walk, and the cupboard, the piano and the cook's things looked at from all sides) are slow ones now.
+
 ## 1.071 (2026-12-30)
 
 - **All of a town's people come from the disk on the next start.** After 1.069 five of Cinderwick's twenty kinds of
