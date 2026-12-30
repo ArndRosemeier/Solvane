@@ -3,16 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **Starting the game is much quicker from the second time on.** The folder that keeps what the last start made was full,
-  so guards and townspeople never fitted and were dressed anew at every start (27 of 34 seconds in Arnd's log). It now
-  keeps a picture that many things share only once, and everything near the start fits.
-- **No more freeze of a second and a half when the world appears**: the stones behind the spell rifts are broken in the
-  background while the title shows.
-- **No more freeze in the title screen** while the world loads behind it: the masonry, ivy and field walls round Oakhaven
-  are made in the background and go in one by one.
-
 ## 1.067 (2026-12-30)
 
 - **For those who work on Solvane**, nothing changes in the game: how panels, gems and doorways fade in stands in one place
