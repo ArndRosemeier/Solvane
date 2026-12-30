@@ -18,6 +18,10 @@
 //! the other as it may (`may_lose`), both keep the peace until the place
 //! forgets.
 
+#[path = "host_clash.rs"]
+mod clash;
+pub use clash::Clash;
+
 use super::{Event, Host, Mob, PlayerId};
 use solvane_base::flat;
 use solvane_rules::save::SidesSave;
@@ -29,13 +33,15 @@ use std::collections::BTreeMap;
 const TEAMS_FROM: u16 = 1 << 15;
 
 /// Which side of its place a camp belongs to.
-#[derive(Clone, Debug, PartialEq, Eq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct SidePost {
     pub place: String,
     /// What both sides are called.
     pub names: [String; 2],
     /// How many each may lose to the other on one visit, where the file says so.
     pub may_lose: [Option<u32>; 2],
+    /// Where they meet.
+    pub clashes: Vec<Clash>,
     /// 0 or 1: the place in the file's `sides`.
     pub side: usize,
     /// It belongs to the side but never fights the other one.
@@ -56,6 +62,10 @@ pub(super) struct Quarrel {
     /// How many of each the other side killed on this visit, and how many it may.
     fallen: [u32; 2],
     may_lose: [u32; 2],
+    /// Where they meet, who is at it now, and when they may meet again.
+    clashes: Vec<Clash>,
+    meeting: Option<clash::Meeting>,
+    next_clash: f32,
     /// When a player was last in the place.
     visited: f32,
 }
@@ -113,6 +123,7 @@ impl Host {
         let usual = self.rules.ai.factions.sides.may_lose;
         let q = &mut self.quarrels[n];
         q.names.clone_from(&post.names);
+        q.clashes.clone_from(&post.clashes);
         q.may_lose = post.may_lose.map(|most| most.unwrap_or(usual));
         self.settle(n);
         Some((n * 2 + post.side) as SideId)
@@ -169,10 +180,10 @@ impl Host {
                 || self.camps.get(m.camp).and_then(|c| c.side.as_ref()).is_some_and(|s| s.apart))
     }
 
-    /// Whether `m` lets its neighbour's fight with `foe` be: it keeps apart,
-    /// and the foe is of the other side.
+    /// Whether `m` lets its neighbour's fight with `foe` be: the foe is of the
+    /// other side, and `m` keeps apart or others were sent to fight.
     pub(super) fn not_its_fight(&self, m: &Mob, foe: UnitId) -> bool {
-        self.fight.unit(foe).side() == Side::Mobs && self.keeps_apart(m)
+        self.fight.unit(foe).side() == Side::Mobs && (self.keeps_apart(m) || self.stays_out(m.unit))
     }
 
     /// Whether a player could hear a fight at `at`. A fight of two sides
@@ -266,13 +277,14 @@ impl Host {
         }
     }
 
-    /// Once a second: a place that everybody has left forgets what they did
+    /// Once a second: who meets at a clash. And a place that everybody has left forgets what they did
     /// there when its dead may come back.
     pub(super) fn side_tick(&mut self, now: f32) {
         if !self.tick.is_multiple_of(super::TICK_HZ as u64) {
             return;
         }
         for n in 0..self.quarrels.len() {
+            self.clash_tick(n, now);
             if self.quarrels[n].untouched() {
                 continue;
             }
