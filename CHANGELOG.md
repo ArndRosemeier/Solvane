@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing changes in the game. The fast tests pass again after the enemies got a file for each place: nine of them still
-  made their own data in the old form. The dungeon principles now count a pair as the ordinary fight for one player.
-
 ## 1.102 (2026-12-30)
 
 - Nothing changes in the game. The fight simulator now plays one player or a party against a group, at once or one after
