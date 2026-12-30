@@ -3,16 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Five more trades for enemies, ten in all: the cutpurse who wants your back, the lookout whose whistle calls the whole den
-  unless you break it, the firebrand with oil and fire, the grave-caller who raises the fallen once, and the hexer whose eye
-  you must not meet. Nobody in the game has one yet: they come with the rework of each dungeon.
-- Ground can burn, hold or blind whoever stands on it. Oil burns for whoever lights it, so a fire spell of yours on enemies
-  standing in it burns them.
-- Some attacks only work on your back, others only when you look at the enemy. Turning round in time is an answer.
-- The shield-bearer, the brawler and the other trades of 1.092 are weaker, measured in fights of one player against two.
-
 ## 1.113 (2026-12-30)
 
 - Two groups that fight each other in a dungeon stop once one of them has lost two of its people to the other. Then both keep
