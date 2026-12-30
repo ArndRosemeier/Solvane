@@ -13,9 +13,7 @@ fn wood() -> Color {
     rgb(154, 138, 139)
 }
 pub(in crate::dungeon) fn bark() -> EngineResult<TextureLayer> {
-    let mut layer = TextureLayer::load(crate::land::textures_dir().join("bark"), 2.45)?;
-    layer.limit_texture_size(512);
-    Ok(layer)
+    crate::material_assets::layer(crate::land::textures_dir().join("bark"), 2.45)
 }
 
 pub(super) fn crossing(

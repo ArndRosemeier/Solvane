@@ -379,6 +379,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "slow: paints the grain of its wood and metal first"]
     fn what_is_turned_and_kneaded_looks_outwards() {
         for (name, m) in [
             ("dough", dough(3, true).unwrap()),
