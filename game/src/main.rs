@@ -2394,7 +2394,7 @@ fn prepare_play(
     let Places { shafts, world_sites, camp_plans, dungeon_looks, mut host, starts,
         world_map, sites, delve_plan, delve_set, doorways, gatehouse, keep_plan, } =
         prepare_places(&map_towns, &continent, built, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
-    let Life { camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
+    let Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient,
         far_life, mut overland, portal_stone, } =
         prepare_life(&encounters, &continent, camp_plans, camps, &life_field, &overland_guidelines, rules, &coop, guest_demo, &map_towns, joining, &mut host, looks, creatures, &area)?;
@@ -2519,7 +2519,7 @@ fn prepare_play(
     };
     let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
     let backstage::Stock { towns, dungeons } = backstage.take_stock()?;
-    let mut play = play_loop::PlayLoop { put_back: 0, pause_menu: PauseMenu::default(), haven: solvane_game::gate::Haven::seek(spots, opening_starts(&continent.map.id)?)?, quest_ui: quest_ui.with_looks(&root().join("ui"), outfit_looks.clone()),
+    let mut play = play_loop::PlayLoop { put_back: 0, pause_menu: PauseMenu::default(), haven: solvane_game::gate::Haven::seek(spots, opening_starts(&continent.map.id)?)?, quest_ui: quest_ui.with_looks(&root().join("ui"), outfit_looks.clone()).with_guides(guides),
         add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
         aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
         bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,
@@ -3138,6 +3138,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
 
 /// What `prepare_life` hands on to the rest of the setup.
 struct Life {
+    guides: solvane_game::quest_ui::Guides,
     camp_floors: Vec<(String, [f32; 2], Option<f32>)>,
     camp_sites: Vec<(String, [f32; 2])>,
     wildlife: Wildlife,
@@ -3167,6 +3168,7 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
     );
     // The GM map layers' sources (the land is only sampled when a GM looks).
     let gm_source = solvane_game::world_map::GmSource::new(continent, area, life_field, &camps, rules);
+    let guides = quest_guides(encounters, continent, &camps, &looks, rules)?;
     let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
     // The in-process host of the guest demo gets the same camps.
     // (With SOLVANE_COOP the demos use the real server and another process.)
@@ -3217,7 +3219,20 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
         Wildlife::WORLD_SEED,
     )?;
     wildlife.check_rules(rules)?;
-    Ok(Life { camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, portal_stone })
+    Ok(Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, portal_stone })
+}
+
+/// Where every creature lives, for the arrows of the hunts. The caves whose
+/// people are rolled are looked through on a thread of their own.
+fn quest_guides(encounters: &EncountersFile, continent: &Arc<Continent>, camps: &[solvane_game::encounters::Camp], looks: &CreatureLooks, rules: &'static Rules) -> EngineResult<solvane_game::quest_ui::Guides> {
+    use solvane_game::quest_ui::{Grounds, Guides};
+    let dungeons = continent.dungeons.clone();
+    let rolled = {
+        let (encounters, dungeons, looks, land) = (encounters.recipes_only(), dungeons.clone(), looks.clone(), continent.clone());
+        engine::parallel::Job::start("grounds of the hunts", move || Grounds::rolled(&encounters, &dungeons, rules, &looks, |x, z| land.height(x, z)))?
+    };
+    let grounds = Grounds::of(camps, &dungeons, |x, z| continent.height(x, z));
+    Ok(Guides::new(dungeons, grounds, Some(rolled)))
 }
 
 /// What `demo_flags` hands on to the rest of the setup.
@@ -4932,6 +4947,40 @@ fn every_perched_mob_stands_on_the_top_of_its_rock() {
     }
     eprintln!("{checked} perched mobs stand on their rocks");
     assert!(checked > 0);
+}
+
+/// Every hunt and collection of the quest book has ground its arrow can point to.
+/// Kinds that come only with the land about the player need `near` in their step.
+#[test]
+#[ignore = "slow: builds the world and rolls every cave"]
+fn every_hunt_has_ground_to_point_to() {
+    use solvane_rules::quests::{Active, Destination, QuestLog};
+    let rules = test_rules();
+    let Land { continent, camps, encounters, looks, .. } = prepare_land(rules).unwrap();
+    let guides = quest_guides(&encounters, &continent, &camps, &looks, rules).unwrap().with_all_grounds().unwrap();
+    let host = Host::new(rules, solvane_game::host::OpenGround, "Hunts", vec![]);
+    let book = QuestBook::load(root().join("../data/world/veridia/quests.json"), rules).unwrap();
+    let (mut found, mut none) = (0, vec![]);
+    for q in &book.file.quests {
+        let town = &book.person(&q.giver).unwrap().town;
+        let Some(home) = continent.map.places.iter().find(|p| p.id == *town) else { continue };
+        for step in 0..q.steps.len() + 1 {
+            let mut log = QuestLog::default();
+            log.active.insert(q.id.clone(), Active { step, ..Active::default() });
+            let Some(Destination::Hunt(prey)) = book.destination(&log, &q.id) else { continue };
+            let near = prey.near.map(|id| continent.map.places.iter().find(|p| p.id == id).unwrap().at);
+            match guides.ground(rules, prey, &host, home.at, near) {
+                Some((kind, at)) => {
+                    found += 1;
+                    println!("{} {step}: {kind} at {at:.0?}, {:.0} m from {town}", q.id, solvane_base::flat::dist(at, home.at));
+                }
+                None if near.is_some() => found += 1,
+                None => none.push(format!("{} {step}", q.id)),
+            }
+        }
+    }
+    println!("without ground: {none:#?}");
+    assert!(found > 100 && none.is_empty(), "{found} hunts have ground, these have none: {none:?}");
 }
 
 /// Catch a bad authored patrol or generator offline, even if the calibration

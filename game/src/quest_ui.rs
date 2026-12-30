@@ -18,7 +18,11 @@ mod loom_key;
 mod leads;
 mod tracker;
 mod compass;
+mod grounds;
+mod guide;
 pub use compass::Compass;
+pub use grounds::Grounds;
+pub use guide::{Guide, Guides, Way};
 mod progress;
 mod offers;
 mod signs;
@@ -61,6 +65,7 @@ pub struct QuestUi {
     places: std::collections::BTreeMap<String, String>,
     /// The talk page's height, from what it held last frame.
     signs: signs::Signs,
+    guides: Guides,
     talk_h: f32,
     talk: Option<Talk>,
     pub journal: bool,
@@ -105,6 +110,7 @@ impl QuestUi {
             places,
             rules,
             signs: Default::default(),
+            guides: Default::default(),
             talk_h: 360.0,
             skin: std::sync::Arc::new(UiSkin::load(ui_dir.join("skin.json"))?),
             talk: None,

@@ -9,6 +9,22 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   place; the player, friends, gates, falls and getting unstuck all follow from that, the same way as in any other game
   made with Engine. In the palace nothing should feel different.
 
+## 1.083 (2026-12-30)
+
+- **Every hunt shows where to go.** Quests that ask you to defeat or collect something had no arrow. Now they have one
+  like all others, with the distance in the quest list and a mark on both maps. It points to the ground where the
+  creatures live; which of them you fight is still up to you.
+- **Quests lead you through dungeons.** From outside, the arrow points to the best way in and names it. Inside, it points
+  from bend to bend along the passages, round doors that are still shut, and out again when the quest goes on outside.
+- **Clearer directions in the Underways.** The quests there used names you never see in the game. They now name the
+  entrances and the areas as your map does, and say where Gillmother lives.
+
+## 1.082 (2026-12-30)
+
+- **The Palace of the Thirteenth Hour runs faster from inside.** The heavy inside of Ada's room is drawn only for those in
+  it or close to its windows; from farther off its windows show light. What moves in the palace's other rooms rests, and is
+  not drawn, while one is far from that room.
+
 ## 1.081 (2026-12-30)
 
 - **Knock at the cupboard and it answers.** "Please knock", says the sign before the palace's pantry. Whoever does finds

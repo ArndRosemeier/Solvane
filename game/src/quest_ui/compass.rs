@@ -1,5 +1,6 @@
 //! The list points relative to the camera. It shares the minimap's floor
-//! and the host's exact arrival areas. Bearings are not route instructions.
+//! and the host's exact arrival areas. Bearings are not route instructions:
+//! hunts and whatever lies in a dungeon have a [`super::guide::Guide`].
 use crate::host::{Host, TALK_M};
 use crate::townsfolk::Giver;
 use crate::world_map::Floor;
@@ -16,18 +17,18 @@ pub struct Compass<'a> {
 }
 
 /// Where a stop is.
-struct Found {
-    at: [f32; 3],
+pub(super) struct Found {
+    pub at: [f32; 3],
     /// Whoever is this near is there.
-    reach: f32,
+    pub reach: f32,
     /// On the floor the player's map shows.
     shown: bool,
     /// The very spot, not only the town or the land round it.
-    exact: bool,
+    pub exact: bool,
 }
 
 impl Compass<'_> {
-    fn find(&self, stop: Destination<'_>) -> Option<Found> {
+    pub(super) fn find(&self, stop: Destination<'_>) -> Option<Found> {
         Some(match stop {
             // Too far off to stand in the world: the way to their town.
             Destination::Person(id) if self.floor.is_none() && self.givers.iter().all(|g| g.id != id) => {
@@ -55,7 +56,17 @@ impl Compass<'_> {
                 );
                 Found { at, reach: 1., shown, exact: true }
             }
+            Destination::Hunt(_) => return None,
         })
+    }
+
+    /// What to call a stop. `places`: the map's names.
+    pub(super) fn name(&self, stop: Destination<'_>, places: &std::collections::BTreeMap<String, String>) -> Option<String> {
+        match stop {
+            Destination::Person(id) => Some(self.givers.iter().find(|g| g.id == id)?.name.clone()),
+            Destination::Place(id) => places.get(id).cloned(),
+            Destination::Fixture(_) | Destination::Hunt(_) => None,
+        }
     }
 
     pub(crate) fn bearing(&self, stop: Destination<'_>) -> Option<f32> {
@@ -87,6 +98,6 @@ impl QuestUi {
         let leads = self.hud_leads(book, log, access);
         let id = self.pages.preferred(log, &leads)?;
         let lead = leads.iter().find(|l| l.quest.id == id);
-        compass.spot(next_stop(book, log, lead, id)?)
+        compass.spot(next_stop(book, log, lead, id)?).or_else(|| self.guides.aloft(id))
     }
 }
