@@ -101,6 +101,8 @@ mod alarm;
 mod portal;
 #[path = "host_quests.rs"]
 mod quests;
+#[path = "host_return.rs"]
+mod comeback;
 #[path = "host_room.rs"]
 pub mod host_room;
 #[path = "host_save.rs"]
@@ -1175,6 +1177,7 @@ pub struct Host {
     /// Mutate only in host_events.rs.
     events: solvane_rules::happenings::EventsState,
     rooms: std::sync::Arc<population::rooms::Rooms>,
+    dungeons: comeback::Dungeons,
     pub(crate) landings: std::collections::BTreeMap<PlayerId, [f32; 3]>,
     pub(crate) hoists: Vec<(engine::prelude::Vec3, crate::dungeon::hoist::Drive)>,
     pub(crate) hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
@@ -1341,6 +1344,7 @@ impl Host {
             sites,
             world_map: None,
             rooms: Default::default(),
+            dungeons: Default::default(),
             landings: Default::default(),
             hoists: vec![],
             hoist_runs: vec![],
@@ -2864,6 +2868,7 @@ impl Host {
         self.leash(now);
         self.fight.calm();
         self.drain_fight();
+        self.put_off_returns(now);
         self.corpses_and_respawns(now);
         self.expire_drops(now);
         self.life_tick(now);

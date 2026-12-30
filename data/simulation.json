@@ -1,0 +1,17 @@
+{
+  "note": "The fight simulator (`combat-sim`, systems/COMBAT.md). Nothing here reaches the game.",
+  "hands": {
+    "perfect": { "reaction_s": 0.0, "pause_s": 0.0, "wrong_target": 0.0 },
+    "steady": { "reaction_s": 0.7, "pause_s": 0.2, "wrong_target": 0.15 },
+    "clumsy": { "reaction_s": 1.5, "pause_s": 0.6, "wrong_target": 0.35 }
+  },
+  "hands_note": "How well the simulated player plays. reaction_s: seconds until they act on something new (a cast to interrupt, their own health running low, a target that died). pause_s: seconds between two casts. wrong_target: how often they pick an enemy without thinking when they turn to a new one. `steady` is the ordinary player every check uses.",
+  "check": {
+    "hands": "steady",
+    "wins": 0.8,
+    "fights": 60,
+    "gap_m": 14,
+    "room_m": 40
+  },
+  "check_note": "What `combat-sim --dungeon` asks: this share of `fights` won, against every ordinary group of the place, by every class alone. The fight opens gap_m apart in a room of room_m, so kiting has an end."
+}
