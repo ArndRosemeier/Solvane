@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.055 (2026-12-30)
+
+- The way into the crown of the Palace of the Thirteenth Hour is really free now: a gold drop left floating where a pane
+  had been barred its middle.
+
 ## 1.054 (2026-12-29)
 
 - The spell-breaker and the chanter of the watch-camp at Hanging-Tree Crossroads have their places in the camp: without
