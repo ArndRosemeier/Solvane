@@ -133,6 +133,9 @@ pub struct MobNet {
     pub perched: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub watch: bool,
+    /// The side it fights for in a place with two (host_sides.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub side: Option<super::sides::SideId>,
 }
 
 /// How a unit came into the world, so a guest makes the same one (in unit
@@ -211,6 +214,9 @@ pub struct WorldSnap {
     pub door_stands: BTreeMap<String, solvane_rules::save::DoorStand>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fronts: Vec<super::front::FrontNet>,
+    /// Which sides of a place lost somebody to the players (host_sides.rs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sides: Vec<[bool; 2]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     /// Full pulse checkpoint for a new guest, including an already drained site.
@@ -239,6 +245,8 @@ pub struct NetTick {
     /// The war fronts, when one of them changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) fronts: Option<Vec<super::front::FrontNet>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) sides: Option<Vec<[bool; 2]>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hoist_runs: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     #[serde(
@@ -347,6 +355,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         underground: m.underground,
         perched: m.perched,
         watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
+        side: host.side_of(m.unit),
     }
 }
 
@@ -374,6 +383,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         underground: false,
         perched: false,
         watch: false,
+        side: None,
     }
 }
 
@@ -402,6 +412,7 @@ const FAR_EVERY: u64 = 5;
 pub struct Publisher {
     hoists_sent: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     fronts_sent: Option<Vec<super::front::FrontNet>>,
+    sides_sent: Option<Vec<[bool; 2]>>,
     born: usize,
     units: Vec<Option<UnitMirror>>,
     seen: BTreeMap<UnitId, Seen>,
@@ -490,6 +501,7 @@ impl Publisher {
             opened_fixtures: host.opened_fixtures().to_vec(),
             door_stands: host.door_stands().clone(),
             fronts: host.fronts_net(),
+            sides: host.sides_net(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),
@@ -506,6 +518,7 @@ impl Publisher {
         }
         self.hoists_sent.get_or_insert_with(|| snap.hoist_runs.clone());
         self.fronts_sent.get_or_insert_with(|| snap.fronts.clone());
+        self.sides_sent.get_or_insert_with(|| snap.sides.clone());
         self.events_sent.get_or_insert_with(|| snap.events_state.clone());
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
@@ -528,6 +541,11 @@ impl Publisher {
         if self.fronts_sent.as_ref() != Some(&fronts) {
             self.fronts_sent = Some(fronts.clone());
             t.fronts = Some(fronts);
+        }
+        let sides = host.sides_net();
+        if self.sides_sent.as_ref() != Some(&sides) {
+            self.sides_sent = Some(sides.clone());
+            t.sides = Some(sides);
         }
         let turns = host.door_turns();
         if self.doors_sent.replace(turns).unwrap_or_default() != turns {
@@ -924,6 +942,7 @@ impl Host {
         h.corpses = snap.corpses.iter().cloned().collect();
         h.hunt.lane = snap.lane;
         h.sync_fronts(&snap.fronts);
+        h.sync_sides(&snap.sides);
         h.restore_sluice(snap.sluice);
         h.sync_pyres(&snap.pyre_deadlines);
         h.sync_doors(&snap.door_signals);
@@ -1026,12 +1045,9 @@ impl Host {
                             mob.camp,
                             mob.variant,
                         )?;
-                        if mob.watch {
-                            if let Some(f) = self.mobs.get(&id).and_then(|m| m.faction.clone()) {
-                                let team = self.watch_team(&f);
-                                self.fight.set_team(id, team);
-                            }
-                        }
+                        let faction = self.mobs.get(&id).and_then(|m| m.faction.clone());
+                        let team = self.team_for(faction.as_deref(), mob.watch, mob.side);
+                        self.fight.set_team(id, team);
                         if let Some(m) = self.mobs.get_mut(&id) {
                             m.underground = mob.underground;
                             m.perched = mob.perched;
@@ -1102,14 +1118,7 @@ impl Host {
         let u = m.unit;
         let (sheet, name, rank, faction, boss, seabed) = self.build_mob_sheet(&m.creature, m.level)?;
         let level = sheet.level;
-        let team = if m.watch {
-            faction
-                .as_deref()
-                .map(|f| self.watch_team(f))
-                .unwrap_or(0)
-        } else {
-            self.team_of(faction.as_deref())
-        };
+        let team = self.team_for(faction.as_deref(), m.watch, m.side);
         self.parked_slots.remove(&u);
         self.fight.recycle_unit(u, sheet, Side::Mobs, m.home);
         self.fight.set_team(u, team);
@@ -1223,6 +1232,16 @@ impl Host {
         }
     }
 
+    /// How the wars and the places with two sides stand, when that changed.
+    fn sync_quarrels(&mut self, t: &NetTick) {
+        if let Some(fronts) = &t.fronts {
+            self.sync_fronts(fronts);
+        }
+        if let Some(sides) = &t.sides {
+            self.sync_sides(sides);
+        }
+    }
+
     /// One tick of the host's world on this copy. `me`: the guest's own
     /// player, whose movement stays the guest's.
     pub fn apply_tick(&mut self, t: &NetTick, me: PlayerId) -> Result<(), String> {
@@ -1235,9 +1254,7 @@ impl Host {
         self.fight.set_difficulty(t.difficulty);
         self.sync_clock(t.tick, t.hoist_runs.as_ref());
         self.hunt.lane = t.lane;
-        if let Some(fronts) = &t.fronts {
-            self.sync_fronts(fronts);
-        }
+        self.sync_quarrels(t);
         if let Some(sluice) = t.sluice {
             self.sync_sluice(sluice);
         }
@@ -1451,6 +1468,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         forward: a.forward,
         right: 0.0,
         walk: false,
+        lantern: true,
         auto_run: false,
         jump: Default::default(),
         feet,

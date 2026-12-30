@@ -311,7 +311,7 @@ impl Ctx<'_> {
             Attr(a) => (
                 match a {
                     self::Attr::Str => "Strength",
-                    self::Attr::Dex => "Dexterity",
+                    self::Attr::Dex => "Cunning",
                     self::Attr::Res => "Resonance",
                 }
                 .to_string(),
@@ -446,7 +446,7 @@ impl Ctx<'_> {
     fn charm_rules(&self, out: &mut Vec<String>) {
         let cc = &self.rules.combat.cc;
         out.push(format!(
-            "Up to {} at your level. DEX reduces the risk of a break.",
+            "Up to {} at your level. Cunning reduces the risk of a break.",
             secs(cc.control_at(0).charm_seconds)
         ));
         let now = self.level().map_or(String::new(), |l| {
@@ -1155,7 +1155,7 @@ fn cx_owner(rules: &Rules, a: &Ability, out: &mut Vec<String>) {
 pub fn attribute_lines(s: &Sheet) -> Vec<(String, String)> {
     [
         (Attr::Str, "Strength"),
-        (Attr::Dex, "Dexterity"),
+        (Attr::Dex, "Cunning"),
         (Attr::Res, "Resonance"),
     ]
     .into_iter()

@@ -1460,15 +1460,23 @@ impl Host {
         Ok(())
     }
 
+    /// Whether `m` carries the key of a door.
+    pub(super) fn carries_key(&self, m: &super::Mob) -> bool {
+        self.key_on(m).is_some()
+    }
+
+    fn key_on(&self, m: &super::Mob) -> Option<&(String, String)> {
+        self.mechanisms.boss_keys.get(&m.creature).or_else(|| {
+            let camp = self.camps.get(m.camp)?;
+            self.mechanisms.camp_keys.get(camp.id.as_str())
+        })
+    }
+
     pub(super) fn drop_progress_key(&mut self, unit: solvane_rules::UnitId, who: PlayerId) {
         let Some(m) = self.mobs.get(&unit) else {
             return;
         };
-        let key = self.mechanisms.boss_keys.get(&m.creature).or_else(|| {
-            let camp = self.camps.get(m.camp)?;
-            self.mechanisms.camp_keys.get(camp.id.as_str())
-        });
-        let key = key.cloned();
+        let key = self.key_on(m).cloned();
         self.mimic_slain(unit);
         let Some((id, key_name)) = key else {
             return;

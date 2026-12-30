@@ -153,7 +153,7 @@ page("people",1,"Peoples & origins","Peoples & origins","veridia","Compare sense
   <p><strong>Homeland</strong> · ${r.homelands.map(html).join(" and ")}</p>
   ${stats([["Starting town",r.start],["Arrival",title(r.spot)],["Vision",title(r.vision)],["Size",title(r.size)]])}
   <p class="caption">Attribute adjustments</p>
-  ${stats(Object.entries(r.attributes).map(([k,v])=>[k.toUpperCase(),v>0?"+"+v:String(v)]))}</div>
+  ${stats(Object.entries(r.attributes).map(([k,v])=>[{str:"Strength",dex:"Cunning",res:"Resonance"}[k]??k,v>0?"+"+v:String(v)]))}</div>
   <p>The numbers above are adjustments to the class profile. The character screen shows the combined result. Choose a calling below to see its equipment, teachers and abilities.</p>
   ${chipClasses(r.classes)}`],
   ["faith","Faith & appearance",()=>`<p>Choose a deity from those available to your people and calling. Select <strong>Arrival &amp; factions</strong> to see how each watch will react to your choice. After you arrive, check the journal for your current standing.</p>
@@ -184,7 +184,7 @@ page("combat",1,"Combat & bars","Combat & action bars","crags","Control the star
   ["casting","Why an ability fails",()=>`<p>Check the target first. An attack needs an enemy, a rescue may need a fallen ally and a pet command needs a living pet. Next check range, line of sight and available resources. For a timed cast, stop moving until it finishes unless the ability allows movement.</p>
     <p>You can try to mesmerize or charm an enemy of any level. Stronger foes may break free every ${D.control.interval} seconds. Damage also wakes a sleeping enemy. Veterans, Bosses and Sovereigns are immune to Charm, including undead binding.</p>
     ${stats(D.control.examples.map(b=>["Enemy +"+b.delta+" levels",pct(b.charm_break)+" Charm · "+pct(b.mez_break)+" Mez"]))}
-    <p>These are base break chances per check. DEX and certain masteries help you hold a Charm. Charm is permanent on creatures up to ${D.control.permanent}% of your level. A permanent bond lasts until dismissal, death or logout.</p>
+    <p>These are base break chances per check. Cunning and certain masteries help you hold a Charm. Charm is permanent on creatures up to ${D.control.permanent}% of your level. A permanent bond lasts until dismissal, death or logout.</p>
     <p>A charmed creature keeps its level. When it breaks free or you dismiss it, it turns on you with the threat of ${D.control.hits} average weapon hits. Enemies it fought remember you too. As an Enchanter, use Mirror Shackles to hold it in place while you back away.</p>
     <p>Base costs and effects appear in the ${link("classes","ability book")}. Inspect the in-game tooltip for your current price after augments and level scaling.</p>`]
 ]);
@@ -210,6 +210,8 @@ page("party",2,"Companions & co-op","Travelling together","delve","Find a recrui
 ]);
 page("travel",2,"Maps & exploration","Beyond the gates","veridia","Read the map, find a nearby hollow and learn when to turn back.",[
   ["map","Read your map",()=>`<p>Open ${key("map")} or click the minimap. Ink marks public knowledge. Walking reveals terrain within ${D.sight} m. Uncharted land can hide entire camps.</p>
+    <p>Enemies appear on the minimap once you notice them. <strong>Cunning</strong> decides from how far: a sharp-eyed character sees them from much farther than a dull one, and the best eyes in your group count for everyone. A red diamond is an enemy in sight. A red ? is something you only hear behind a wall. A fading mark shows where an enemy was last. A few creatures lie in wait and have no name until you notice them.</p>
+    <p>Enemies notice you later in the dark when your lantern is out (${key("lantern")}). Some callings can sneak: walk quietly without a light.</p>
     <p><strong>Peril</strong> shows how tough the country is for your level, even before you visit. Look for blue for a promising hunt and deep wine for overwhelming odds. Hover over open ground to read the warning. A matching line below the minimap shows the peril where you stand.</p>
     <p>These are estimates for the surface. Patrols wander, and dungeons have dangers of their own. Click <strong>Peril</strong> in the legend to hide or restore the colours. Your choice carries across characters.</p>
     <p>Hover over town tokens for buildings. A ! means new work. It has the colour a creature of that level would: grey is far below you, white is your level and yellow to red is above it. The quest closest to your level counts. A blue ? marks someone to talk to and a gold ? means you can turn a quest in. Under Interface, you can hide overhead signs or show a dark ! for locked quests. Open ${key("wonders")} for discoveries. At night, toggle your belt lantern with ${key("lantern")}.</p>

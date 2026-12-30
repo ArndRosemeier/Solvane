@@ -62,6 +62,12 @@ impl Dungeons {
         self.places.push(place);
     }
 
+    /// Whether `feet` are in the dungeon that `camp` belongs to. `None`: the
+    /// camp belongs to none.
+    pub(super) fn holds(&self, camp: &str, feet: [f32; 3]) -> Option<bool> {
+        Some(self.places[*self.of.get(camp)?].holds(feet))
+    }
+
     fn visited(&self, visitors: &[[f32; 3]]) -> BTreeSet<usize> {
         (self.places.iter().enumerate())
             .filter(|(_, p)| visitors.iter().any(|v| p.holds(*v)))
