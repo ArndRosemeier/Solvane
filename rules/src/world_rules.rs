@@ -443,6 +443,9 @@ pub struct Named {
 pub struct Respawn {
     pub outdoor: BTreeMap<Rank, f32>,
     pub dungeon: BTreeMap<Rank, f32>,
+    /// Nobody of a dungeon comes back while a visitor is in it, nor sooner than
+    /// this (s) after the last one left.
+    pub dungeon_absent: f32,
     pub boss: f32,
     pub sovereign: f32,
     /// A start town's ring (`starter_rings.json`): every rank comes back
