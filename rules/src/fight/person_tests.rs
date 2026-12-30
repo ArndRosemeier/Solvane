@@ -11,7 +11,7 @@ fn played(class: &str, hands: Hands, foes: [Sheet; 2]) -> (Fight<'static>, UnitI
     let mut f = world();
     f.enable_events();
     let me = f.add_unit(player(class, 8), Side::Players, 0.);
-    f.play(me, Person::new(hands, Focus::Weakest, None));
+    f.play(me, Person::new(hands, Focus::Weakest, None, None));
     f.engage();
     let foes = foes.map(|s| {
         let o = f.add_unit(s, Side::Mobs, 14.);

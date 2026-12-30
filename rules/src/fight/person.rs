@@ -9,6 +9,7 @@ use super::{Fight, UnitId};
 use crate::data::{Ability, Cc, MovementFx, Periodic, Stat, StatusDef, TargetKind, Who};
 use crate::fight::pet_orders::PetCommand;
 use crate::fight::Side;
+use solvane_base::flat;
 
 /// How well somebody plays (`data/simulation.json` `hands`).
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
@@ -47,6 +48,10 @@ pub struct Person {
     pub focus: Focus,
     /// Runs once their health is below this share, and does not come back.
     pub runs_below: Option<f32>,
+    /// The room they fight in: its corners in x and z. Whoever runs leaves it.
+    pub room: Option<[[f32; 2]; 2]>,
+    /// Which way they walk round their enemies, and until when they keep to it.
+    heading: Option<([f32; 3], f32)>,
     /// Since when each step of the rotation was called for.
     seen: Vec<Option<f32>>,
     crowd: Option<f32>,
@@ -62,11 +67,13 @@ pub struct Person {
 }
 
 impl Person {
-    pub fn new(hands: Hands, focus: Focus, runs_below: Option<f32>) -> Self {
+    pub fn new(hands: Hands, focus: Focus, runs_below: Option<f32>, room: Option<[[f32; 2]; 2]>) -> Self {
         Person {
             hands,
             focus,
             runs_below,
+            room,
+            heading: None,
             seen: Vec::new(),
             crowd: None,
             danger: None,
@@ -88,6 +95,14 @@ impl Person {
 /// An ability somebody would use now, and on whom.
 pub(super) type Wish = (String, Option<UnitId>);
 
+/// How far ahead of their chasers somebody walks who fights from afar (s).
+const AHEAD_S: f32 = 3.0;
+
+/// The place in `room` nearest to `at`.
+pub(crate) fn within([min, max]: [[f32; 2]; 2], at: [f32; 3]) -> [f32; 3] {
+    [at[0].clamp(min[0], max[0]), at[1], at[2].clamp(min[1], max[1])]
+}
+
 /// Keeps `since` as long as `so` holds.
 fn keep(since: &mut Option<f32>, so: bool, now: f32) {
     *since = so.then(|| since.unwrap_or(now));
@@ -99,6 +114,15 @@ impl Ability {
     pub fn parks(&self) -> Option<&StatusDef> {
         let holds = |s: &&StatusDef| s.on == Who::Target && matches!(s.cc, Some(Cc::Root | Cc::Mez));
         self.effects.statuses.iter().find(holds)
+    }
+
+    /// What makes an enemy too slow to follow: a root or a snare.
+    fn slows(&self) -> Option<&StatusDef> {
+        let slow = |s: &&StatusDef| {
+            s.on == Who::Target
+                && (s.cc == Some(Cc::Root) || s.mods.iter().any(|m| m.stat == Stat::MoveSpeedPct && m.value <= -0.25))
+        };
+        self.effects.statuses.iter().find(slow)
     }
 
     /// Serves others of its side, so that whoever has it is worth killing first.
@@ -207,7 +231,7 @@ impl Fight<'_> {
     /// One moment of somebody at the keys: what they would use now and on
     /// whom, best first. [`Fight::decide`] uses the first that works.
     pub(super) fn person_wishes(&mut self, id: UnitId) -> Vec<Wish> {
-        let Some(mut p) = self.people.remove(&id) else { return Vec::new() };
+        let Some(mut p) = self.people.get(&id).cloned() else { return Vec::new() };
         self.look_round(id, &mut p);
         let wishes = self.wishes(id, &mut p);
         self.people.insert(id, p);
@@ -257,6 +281,7 @@ impl Fight<'_> {
         }
         if p.noticed(p.crowd, self.t) {
             self.ways_to_park(id, &mut wishes);
+            self.ways_to_slow(id, &mut wishes);
         }
         // A blow at a sleeper wakes it: only somebody's mistake, or the last one left.
         let asleep = self.attackers(id).iter().any(|&o| self.has_cc(o, Cc::Mez));
@@ -287,8 +312,8 @@ impl Fight<'_> {
         let others = self.attackers(id).into_iter().filter(|&f| Some(f) != u.target && !self.parked(f));
         for f in others {
             let foe = &self.units[f];
-            // A root holds nobody who strikes from there.
-            let far = self.gap(f, foe.target.unwrap_or(id)) > foe.sheet.reach + 1.5;
+            // A root holds nobody who strikes from there, unless they then walk off.
+            let far = self.kites(id, f) || self.gap(f, foe.target.unwrap_or(id)) > foe.sheet.reach + 1.5;
             for a in &u.sheet.abilities {
                 let holds = a.parks().is_some_and(|s| !foe.sheet.immune_to(s) && (s.cc == Some(Cc::Mez) || far));
                 if holds {
@@ -296,6 +321,77 @@ impl Fight<'_> {
                 }
             }
         }
+    }
+
+    /// Whoever fights by keeping away needs every chaser slower than they are.
+    fn ways_to_slow(&self, id: UnitId, wishes: &mut Vec<Wish>) {
+        for f in self.chasers(id).into_iter().filter(|&f| self.kites(id, f) && !self.slower(id, f)) {
+            let slows = |a: &&std::sync::Arc<Ability>| a.target == TargetKind::Enemy && a.slows().is_some_and(|s| !self.units[f].sheet.immune_to(s));
+            wishes.extend(self.units[id].sheet.abilities.iter().filter(slows).map(|a| (a.id.clone(), Some(f))));
+        }
+    }
+
+    /// Awake enemies that are after `id`.
+    fn chasers(&self, id: UnitId) -> Vec<UnitId> {
+        (self.attackers(id).into_iter())
+            .filter(|&f| self.units[f].target == Some(id) && !self.has_cc(f, Cc::Mez) && !self.has_cc(f, Cc::Fear))
+            .collect()
+    }
+
+    /// `id` can get away from `f` on foot.
+    fn slower(&self, id: UnitId, f: UnitId) -> bool {
+        !self.can_move(f) || self.disabled(f) || self.speed(f) < 0.8 * self.speed(id)
+    }
+
+    /// All who are after `id` are slower, and it fights by keeping away: seconds
+    /// until the first of them can strike.
+    fn time_ahead(&self, id: UnitId) -> Option<f32> {
+        let chasers = self.chasers(id);
+        let ahead = |f: UnitId| {
+            let way = (self.gap(id, f) - self.units[f].sheet.reach).max(0.0);
+            // One that is held now comes at a slow walk later.
+            way / self.speed(f).clamp(2.0, self.speed(id))
+        };
+        let walks = !chasers.is_empty() && chasers.iter().all(|&f| self.slower(id, f)) && chasers.iter().any(|&f| self.kites(id, f));
+        walks.then(|| chasers.into_iter().map(ahead).fold(f32::INFINITY, f32::min))
+    }
+
+    /// No time for this cast: whoever comes would arrive before it is done.
+    pub(super) fn person_must_move(&self, id: UnitId, ability: &str) -> bool {
+        let Some(a) = self.units[id].ability(ability).filter(|a| a.cast > 0.0 && !a.cast_while_moving) else { return false };
+        let cast = a.cast / (1.0 + self.haste(id, Stat::SpellHaste));
+        // Once on the way they go on until a few casts are won, not one.
+        let walks = self.people.get(&id).is_some_and(|p| p.heading.is_some_and(|(_, until)| self.t <= until + 0.1));
+        self.can_follow(id) && self.time_ahead(id).is_some_and(|t| t < if walks { AHEAD_S } else { cast + 0.3 })
+    }
+
+    /// The best way on for somebody who keeps ahead of slower enemies: past
+    /// them along the wall rather than into the corner.
+    fn way_round(&self, id: UnitId, p: &Person) -> Option<[f32; 3]> {
+        self.time_ahead(id).filter(|t| *t < AHEAD_S)?;
+        if let Some((way, _)) = p.heading.filter(|(_, until)| self.t < *until) {
+            return Some(way);
+        }
+        let from = self.units[id].pos;
+        let chasers = self.chasers(id);
+        let nearest = |at: [f32; 3]| {
+            let far = |&f: &UnitId| flat::dist(at, self.units[f].pos) - self.units[f].sheet.reach;
+            chasers.iter().map(far).fold(f32::INFINITY, f32::min)
+        };
+        let far = self.speed(id) * 2.5;
+        let worth = |way: [f32; 3]| {
+            let at = |share: f32| {
+                let to = [from[0] + way[0] * far * share, from[1], from[2] + way[2] * far * share];
+                p.room.map_or(to, |r| within(r, to))
+            };
+            // What is passed closely on the way strikes.
+            let passed = nearest(at(0.2)).min(nearest(at(0.4))).min(nearest(at(0.6)));
+            nearest(at(1.0)) + 4.0 * (passed - 1.0).min(0.0)
+        };
+        (0..16)
+            .map(|i| flat::Turn::deg(i as f32 * 22.5).to_world([0.0, 1.0]))
+            .map(|[x, z]| [x, 0.0, z])
+            .max_by(|&a, &b| worth(a).total_cmp(&worth(b)))
     }
 
     /// A heal for the friend who is worst off, with what they have for that.
@@ -337,22 +433,36 @@ impl Fight<'_> {
         p.noticed(p.swung_at, self.t) && self.units[id].cast.is_none() && self.can_follow(id)
     }
 
-    /// Where somebody goes by their own will: away for good, or out of the way
-    /// of a blow. `false`: they go for their enemy as a rotation does.
+    /// Where somebody goes by their own will: away for good, out of the way of
+    /// a blow, or round enemies who are slower. `false`: they go for their
+    /// enemy as a rotation does.
     pub(super) fn person_moves(&mut self, id: UnitId) -> bool {
         let Some(p) = self.people.get(&id) else { return false };
+        if !self.can_follow(id) {
+            return true;
+        }
+        let mut round = None;
         let dir = if p.running {
             // Back the way they came, which is where nobody waits.
             [-1.0, 0.0, 0.0]
         } else if let Some(from) = self.steps_back_from(id).filter(|_| self.steps_back(id, p)) {
             let d = self.toward(id, from);
             [-d[0], 0.0, -d[2]]
+        } else if let Some(way) = self.way_round(id, p) {
+            round = Some(way);
+            way
         } else {
             return false;
         };
-        if self.can_follow(id) {
-            self.shift(id, dir, self.speed(id) * self.dt);
+        let now = self.t;
+        if let Some(p) = self.people.get_mut(&id) {
+            if round.is_none() {
+                p.heading = None;
+            } else if p.heading.is_none_or(|(_, until)| now >= until) {
+                p.heading = round.map(|way| (way, now + 0.5));
+            }
         }
+        self.shift(id, dir, self.speed(id) * self.dt);
         true
     }
 }
