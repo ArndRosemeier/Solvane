@@ -238,9 +238,7 @@ fn no_gate_leads_behind_a_shut_door_and_none_is_charged_for() {
         shut: String::new(),
         says: "It swings in".into(),
         look: DoorLook::Withies,
-        rouses: None,
-        close: String::new(),
-        bar: None,
+        ..DoorSpec::keyed(String::new(), String::new())
     };
     let at = [GRAVE[0], 0.0, 5.0];
     let door = crate::host::Mechanism::door("door", at, 0.0, [2.8, 3.2], &spec, false);
