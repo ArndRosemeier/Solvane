@@ -16,7 +16,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 - **Player manual:** after editing game data run `python3 -B tools/build_manual.py` and include
   any changed `website/manual-data.js`. `tools/check.py` checks it. See `website/README.md` for packaging.
 - **Engine:** Solvane is pinned to a rev of [ArndRosemeier/Engine](https://github.com/ArndRosemeier/Engine)
-  (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core`/`gpu-alloc` patches, bumped together).
+  (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core`/`wgpu-hal`/`gpu-alloc` patches, bumped together).
   When Engine lacks something, add it to Engine as a general feature, not a Solvane workaround.
 
 Before extending loot, equipment magic, gear appearance or treasure placement, read
