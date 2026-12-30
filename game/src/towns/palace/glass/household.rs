@@ -373,43 +373,7 @@ impl Cut {
                 )?;
             }
         }
-        // The shaft of the pendulum occupies the void in the sun stair.
-        let c = deck("fork").lerp(deck("second_sun"), 0.5);
-        let head = c.with_y(top);
-        let pivot = head.with_z(north.z);
-        let foot = c.with_y(lo.y);
-        for s in [-1., 1.] {
-            let u = X * s * 1.52;
-            rib(
-                &mut self.stone,
-                &tapered(
-                    &bend(pivot + u - Y * 18., pivot + u, head + u, 13),
-                    0.71,
-                    0.33,
-                ),
-                deep(),
-            )?;
-            line(&mut self.metal, head + u, head, 0.36, gold())?;
-        }
-        self.pendulum(head, foot + Y * 17.)
-    }
-
-    /// The rod and the shining bob, hung from `head`. Apart from the rest
-    /// of the hall so that it can swing.
-    fn pendulum(&mut self, head: Vec3, bob: Vec3) -> EngineResult<()> {
-        line(&mut self.metal, head, bob, 0.23, gold())?;
-        for i in 0..4 {
-            let q = Quat::from_rotation_y(TAU * i as f32 / 8.) * Quat::from_rotation_x(1.5707964);
-            hoop(&mut self.metal, bob, 6.4, 0.163, q, gold())?;
-        }
-        shard(
-            &mut self.panes,
-            bob + Y * 5.,
-            bob - Y * 7.9,
-            3.8,
-            13,
-            rgba(63, 164, 203, 177),
-        )?;
-        jewel(&mut self.glow, bob, 1.81, light())
+        // (The sun that swings in the void of the stair: life/clockwork/heavens.rs.)
+        Ok(())
     }
 }

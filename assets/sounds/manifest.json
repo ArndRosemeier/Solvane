@@ -486,6 +486,46 @@
    "take": "ambience/ore_mine.t1",
    "mode": "loop"
   },
+  "ambience/palace_hand_1.ogg": {
+   "seconds": 4.239,
+   "peak_db": -10.3,
+   "rms_db": -32.6,
+   "prompt": "The sound of the long iron hand of a tower clock slipping back, a short ratcheting rattle and then one mellow metal clang with a soft bronze ring dying away, heard from a distance, no voices, no melody, no music",
+   "take": "ambience/palace_hand.t1",
+   "mode": "one"
+  },
+  "ambience/palace_hand_2.ogg": {
+   "seconds": 4.5,
+   "peak_db": -7.9,
+   "rms_db": -33.7,
+   "prompt": "The sound of the long iron hand of a tower clock slipping back, a short ratcheting rattle and then one mellow metal clang with a soft bronze ring dying away, heard from a distance, no voices, no melody, no music",
+   "take": "ambience/palace_hand.t2",
+   "mode": "one"
+  },
+  "ambience/palace_swing_1.ogg": {
+   "seconds": 3.5,
+   "peak_db": -19.9,
+   "rms_db": -33.0,
+   "prompt": "The sound of a very large heavy clock pendulum sweeping slowly past once, one long soft low rush of air rising and falling, a faint creak of brass at the end, no voices, no music",
+   "take": "ambience/palace_swing.t1",
+   "mode": "one"
+  },
+  "ambience/palace_swing_2.ogg": {
+   "seconds": 3.5,
+   "peak_db": -19.5,
+   "rms_db": -32.2,
+   "prompt": "The sound of a very large heavy clock pendulum sweeping slowly past once, one long soft low rush of air rising and falling, a faint creak of brass at the end, no voices, no music",
+   "take": "ambience/palace_swing.t2",
+   "mode": "one"
+  },
+  "ambience/palace_works_1.ogg": {
+   "seconds": 28.0,
+   "peak_db": -2.0,
+   "rms_db": -29.0,
+   "prompt": "The sound of the works of a huge old tower clock heard from inside its quiet hall, large brass wheels ticking slowly and softly, one deep mellow tick each second, gentle and drowsy, no bell, a steady continuous ambience, no voices, no music",
+   "take": "ambience/palace_works.t1",
+   "mode": "loop"
+  },
   "ambience/pick_1.ogg": {
    "seconds": 0.832,
    "peak_db": -4.7,

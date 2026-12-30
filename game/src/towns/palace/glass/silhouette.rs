@@ -440,7 +440,7 @@ impl Cut {
                 for s in SIDES {
                     self.needle(spring + (s + s.cross(Y)) * h, 14., 1.85, glass)?;
                 }
-                self.orrery(spring + Y * 25., 15.4)?;
+                // (The rings that turn over it: life/clockwork/heavens.rs.)
             }
             "garden" | "laboratory" | "roses" | "kitchen" | "winter" => {
                 let r = h.x.min(h.z);
@@ -806,81 +806,8 @@ impl Cut {
                 )?;
             }
         }
-        self.hands(c, dir, r)?;
         line(&mut self.metal, c, c + dir * 1.48, 0.61, gold())?;
         jewel(&mut self.glow, c + dir * 1.7, 0.84, light())
-    }
-
-    /// The two hands of the face at `c`, apart from it so that they can turn.
-    fn hands(&mut self, c: Vec3, dir: Vec3, r: f32) -> EngineResult<()> {
-        let x = Y.cross(dir);
-        let mark = |t: f32| {
-            let a = t * TAU / 13.;
-            Y * a.cos() + x * a.sin()
-        };
-        for (t, len, z) in [(11., 0.55, 0.66), (2., 0.91, 1.41)] {
-            let a = mark(t);
-            let foot = c + dir * z;
-            rib(
-                &mut self.metal,
-                &[
-                    (foot - a * 3.1, 0.38),
-                    (foot, 0.28),
-                    (foot + a * r * len * 0.72, 0.7),
-                    (foot + a * r * len, 0.035),
-                ],
-                gold(),
-            )?;
-        }
-        Ok(())
-    }
-
-    fn orrery(&mut self, c: Vec3, r: f32) -> EngineResult<()> {
-        for (j, (tilt, yaw)) in [
-            (0., 0.),
-            (1.57, 0.),
-            (1.57, 1.57),
-            (0.73, 0.45),
-            (-0.49, -0.36),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let q = Quat::from_rotation_y(yaw) * Quat::from_rotation_z(tilt);
-            let radius = r * (1.12 - j as f32 * 0.067);
-            for s in [-1., 1.] {
-                hoop(&mut self.metal, c, radius + s * 0.31, 0.214, q, gold())?;
-            }
-            for i in 0..13 {
-                let v = q * ray(i, 13);
-                line(
-                    &mut self.metal,
-                    c + v * (radius - 0.47),
-                    c + v * (radius + 0.47),
-                    0.135,
-                    gold(),
-                )?;
-            }
-            let at = c + q * ray(j + 2, 7) * radius;
-            jewel(&mut self.glow, at, 0.78, light())?;
-            hoop(&mut self.metal, at, 1.41, 0.13, q, gold())?;
-        }
-        line(
-            &mut self.metal,
-            c - Y * (r + 2.),
-            c + Y * (r + 6.),
-            0.35,
-            gold(),
-        )?;
-        jewel(&mut self.glow, c, 2.38, light())?;
-        shard(
-            &mut self.panes,
-            c + Y * (r + 7.),
-            c + Y * r,
-            1.4,
-            8,
-            rgba(212, 141, 52, 157),
-        )
     }
 
     fn spindle(&mut self, p: Vec3, r: f32, height: f32, tint: Color) -> EngineResult<()> {

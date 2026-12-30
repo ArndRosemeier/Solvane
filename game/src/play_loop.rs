@@ -2209,7 +2209,7 @@ impl PlayLoop {
     ) -> EngineResult<TownsfolkOut> {
         let PlayLoop { ref mut overland, clock_s, companion, ref mut continent,
             faction_demo, ref mut folk, forest_start, ref mut host,
-            played_s, ref mut roster, rules, ref mut session, ref mut sounds, ref mut talk_click, ref mut talk_near, ref mut towns,
+            played_s, ref quest_book, ref quest_ui, ref mut roster, rules, ref mut session, ref mut sounds, ref mut talk_click, ref mut talk_near, ref mut towns,
             watch_demo, mut watch_stood, who, .. } = *self;
         let Tick { now, ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
@@ -2322,6 +2322,10 @@ impl PlayLoop {
         }
         let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
         let daylight = solvane_game::town_cats::daylight(hour);
+        towns.lead = host.player(who).and_then(|p| {
+            let compass = solvane_game::quest_ui::Compass { host, floor: None, givers: folk.givers(), feet: p.feet, yaw: 0. };
+            quest_ui.followed(quest_book, &p.kit.quests, p.kit.quest_access(host.trade_day()), &compass)
+        }).map(Vec3::from_array);
         towns.tick_landmarks(
             world,
             if frozen { 0. } else { frame.dt },

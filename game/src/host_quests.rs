@@ -1064,6 +1064,31 @@ mod tests {
     }
 
     #[test]
+    fn what_leads_the_way_knows_the_very_spot_of_the_followed_errand() {
+        use crate::quest_ui::{Compass, QuestUi};
+        use crate::townsfolk::Giver;
+        let h = host();
+        let stands = |id: &str, feet: [f32; 3]| Giver {
+            id: id.into(), name: id.into(), entity: None, feet: feet.into(), yaw_deg: 0., town: "somewhere".into(),
+        };
+        let all = [stands("darra_coil", [5., 0., 0.]), stands("th_accountant", [9., 74., 3.])];
+        let near = |givers| Compass { host: &h, floor: None, givers, feet: [0.; 3], yaw: 0. };
+        let book = h.quests().unwrap();
+        let mut ui = QuestUi::new(&solvane_base::repo::game().join("ui"), rules(), Default::default()).unwrap();
+        let mut log = solvane_rules::quests::QuestLog::default();
+        // Not taken yet: to whoever gives it.
+        log.done.insert("the_drawer_that_hums".into());
+        ui.track("an_ear_on_the_line");
+        assert_eq!(ui.followed(book, &log, 5.into(), &near(&all)), Some([5., 0., 0.]));
+        // Taken: to its next stop, floors up.
+        book.accept(&mut log, "th_short_way", 5).unwrap();
+        ui.track("th_short_way");
+        assert_eq!(ui.followed(book, &log, 5.into(), &near(&all)), Some([9., 74., 3.]));
+        // Only the town is known of somebody who does not stand there yet.
+        assert_eq!(ui.followed(book, &log, 5.into(), &near(&all[..1])), None);
+    }
+
+    #[test]
     fn both_shore_crabs_report_progress_before_looting() {
         let mut h = host();
         let me = h.join("Ava", [0.; 3], 0.);
