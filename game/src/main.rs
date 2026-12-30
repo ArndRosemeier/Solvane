@@ -55,6 +55,7 @@ use solvane_areas::destinations::{Destinations, Starts};
 use solvane_base::flat;
 use backstage::Backstage;
 use solvane_game::bard_music::{BardMusic, Heard};
+use solvane_game::game_menu::{CoopLine, MenuPick, PauseMenu};
 use solvane_game::bodies::{self, Con, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
 use solvane_game::character::Base;
@@ -2512,7 +2513,7 @@ fn prepare_play(
     };
     let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
     let backstage::Stock { towns, dungeons } = backstage.take_stock()?;
-    let mut play = play_loop::PlayLoop { arch_visit: Default::default(), quest_ui: quest_ui.with_looks(&root().join("ui"), outfit_looks.clone()),
+    let mut play = play_loop::PlayLoop { arch_visit: Default::default(), pause_menu: PauseMenu::default(), haven: solvane_game::gate::Haven::seek(spots, opening_starts(&continent.map.id)?)?, quest_ui: quest_ui.with_looks(&root().join("ui"), outfit_looks.clone()),
         add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
         aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
         bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,
@@ -4820,30 +4821,6 @@ fn place_menu(
     pick
 }
 
-/// What the game menu's buttons say.
-enum MenuPick {
-    Difficulty(solvane_rules::data::Challenge),
-    Recruit,
-    /// Part ways with one companion (its orders panel on the HUD).
-    Part(String),
-    /// Host a game: name the world and list it (opens its window).
-    HostGame,
-    /// Join game: the list of open games (opens its window).
-    JoinGame,
-    /// Leave the friend's game and play on at home.
-    LeaveGame,
-    /// Host under this name (picked in Host a game).
-    Hosted(String),
-    /// Join the game with this code (picked in Join game).
-    Joined { code: String, name: String, direct: Vec<String> },
-    Resume,
-    Manual,
-    Settings,
-    Save,
-    ToMenu,
-    Quit,
-}
-
 /// Automatic saves use the same path as the menu. A fight anywhere in the
 /// world must never suppress a checkpoint. Close wins if both are due.
 fn automatic_save(close: bool, elapsed: f32, interval: f32) -> Option<MenuPick> {
@@ -4869,38 +4846,6 @@ fn closing_always_requests_save_and_quit_even_between_checkpoints() {
             Some(MenuPick::Quit)
         ));
     }
-}
-
-/// What the game menu offers for playing together.
-enum CoopLine {
-    /// Playing alone: Host a game and Join game.
-    Free,
-    /// Hosting (or travelling with companions): a line or two about it.
-    Busy(Vec<String>),
-    /// A guest in a friend's game: a line, and Leave game.
-    Guest(String),
-}
-
-/// The game menu's co-op rows (`first`, `second`): Host a game and Join game
-/// when alone, otherwise a line about the session (and Leave game for a guest).
-/// `calm`: out of combat (joining and leaving a game wait for it, as saving does).
-fn coop_rows(ui: &SkinUi, coop: &CoopLine, calm: bool, first: engine::egui::Rect, second: engine::egui::Rect) -> Option<MenuPick> {
-    use engine::egui::Align2;
-    let (lines, button): (&[String], _) = match coop {
-        CoopLine::Free => (&[], vec![("gm_host", first, "Host a game", MenuPick::HostGame, true), ("gm_join", second, "Join game", MenuPick::JoinGame, calm)]),
-        CoopLine::Busy(lines) => (lines, vec![]),
-        CoopLine::Guest(line) => (std::slice::from_ref(line), vec![("gm_leave", second, "Leave game", MenuPick::LeaveGame, calm)]),
-    };
-    for (line, at) in lines.iter().zip([first, second]) {
-        ui.label(at.center(), Align2::CENTER_CENTER, line, "body");
-    }
-    let mut pick = None;
-    for (id, at, text, choice, enabled) in button {
-        if ui.button(id, at, text, ButtonKind::Normal, enabled).clicked {
-            pick = Some(choice);
-        }
-    }
-    pick
 }
 
 /// What the game menu says about playing together this moment.
@@ -4931,112 +4876,6 @@ fn coop_line(session: &Session, companion: bool, host: &Host, game_server: &solv
 /// The most players a world takes, host included.
 fn rules_max(host: &Host) -> u32 {
     host.rules().session.party.max_players
-}
-
-/// The game menu (Escape): a narrow glass panel over the dimmed world.
-/// `coop`: Host a game and Join game, or what the session is.
-fn game_menu(
-    frame: &Frame,
-    skin: &UiSkin,
-    now: f32,
-    calm: bool,
-    saved_at: Option<f32>,
-    coop: &CoopLine,
-    rules: &Rules,
-    host: &Host,
-) -> Option<MenuPick> {
-    use engine::egui::{pos2, vec2, Align2, Rect};
-    let ui = frame.ui.skin(skin, now).design_height(900.0);
-    let s = ui.size();
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 780.0));
-    // Escape or the close button resume, like the Resume button.
-    let closed = ui
-        .window(engine::ui_skin::Window::titled("game_menu", panel, "Paused (Esc)").modal())
-        .closed;
-    let b = |k: f32| {
-        Rect::from_min_size(
-            pos2(panel.min.x + 40.0, panel.min.y + 80.0 + k * 66.0),
-            vec2(260.0, 50.0),
-        )
-    };
-    let mut pick = None;
-    if closed
-        || ui
-            .button("gm_resume", b(0.0), "Resume", ButtonKind::Primary, true)
-            .clicked
-    {
-        pick = Some(MenuPick::Resume);
-    }
-    if ui
-        .button("gm_settings", b(1.0), "Settings", ButtonKind::Normal, true)
-        .clicked
-    {
-        pick = Some(MenuPick::Settings);
-    }
-    if ui
-        .button("gm_manual", b(2.0), "Player manual", ButtonKind::Normal, true)
-        .clicked
-    {
-        pick = Some(MenuPick::Manual);
-    }
-    if ui
-        .button("gm_save", b(3.0), "Save", ButtonKind::Normal, calm)
-        .clicked
-    {
-        pick = Some(MenuPick::Save);
-    }
-    if ui
-        .button(
-            "gm_menu",
-            b(4.0),
-            "Save and quit to menu",
-            ButtonKind::Normal,
-            true,
-        )
-        .clicked
-    {
-        pick = Some(MenuPick::ToMenu);
-    }
-    if ui
-        .button(
-            "gm_quit",
-            b(5.0),
-            "Save and quit game",
-            ButtonKind::Danger,
-            true,
-        )
-        .clicked
-    {
-        pick = Some(MenuPick::Quit);
-    }
-    if let Some(p) = coop_rows(&ui, coop, calm, b(6.0), b(7.0)) {
-        pick = Some(p);
-    }
-    let lock = if host.is_mirror() {
-        Some("The host chooses difficulty")
-    } else if !calm {
-        Some("Finish combat to change difficulty")
-    } else {
-        None
-    };
-    let current = host.fight().difficulty();
-    let mode = front::difficulty_choice(
-        &ui, rules, pos2(panel.center().x, panel.max.y - 105.), current, lock,
-    );
-    if mode != current { pick = Some(MenuPick::Difficulty(mode)); }
-    let when = match saved_at {
-        Some(t) if now - t < 60.0 => "Saved just now".to_string(),
-        Some(t) => format!("Saved {} min ago", ((now - t) / 60.0).round() as i64),
-        None if calm => "Not saved yet this session".to_string(),
-        None => "Can't save in a fight".to_string(),
-    };
-    ui.label(
-        pos2(panel.center().x, panel.max.y - 30.0),
-        Align2::CENTER_CENTER,
-        &when,
-        "caption",
-    );
-    pick
 }
 
 /// The nearest other living player within trading reach of `who`.

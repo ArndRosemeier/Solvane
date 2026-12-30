@@ -989,6 +989,9 @@ fn death_and_magic_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String
             }
             return Some((line, Tone::Notice));
         }
+        Event::Unstuck { who: w } if *w == who => {
+            return Some(("You are free, in the market of Cinderwick.".into(), Tone::Notice));
+        }
         Event::Raised { who: w, by } if *w == who => {
             let name = host
                 .player(*by)

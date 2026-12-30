@@ -109,6 +109,56 @@ fn forward_leads_round_adas_room_and_the_view_never_flips() -> EngineResult<()> 
     Ok(())
 }
 
+/// Arnd (2026-12-30): "completely stuck, cant move an inch. jumping tells me i
+/// am in the air, but not falling." From any side of the room, with no floor
+/// underfoot and without a step, Stuck puts the player on firm ground.
+#[test]
+#[ignore = "slow: a host and a world, and the walk up to the room's ceiling"]
+fn stuck_gets_out_of_adas_room_from_the_air() -> EngineResult<()> {
+    let mut guest = Guest::new()?;
+    let market = guest.site.threshold() + Vec3::new(300.0, 0.0, 0.0);
+    guest.world.add_collider_box(Place::new(market.x, market.y - 1.0, market.z), Vec3::new(20.0, 1.0, 20.0))?;
+    guest.host.set_haven(market.to_array(), 90.0);
+    let mut tour = Tour::new([Tour::way_in(guest.site), Tour::all_sides(guest.site)].concat());
+    // Until a side that is not the ground's holds the walker.
+    for frame in 0.. {
+        assert!(frame < 9000, "never came to another side");
+        let feet = guest.world.character(guest.me).unwrap().feet;
+        let hands = tour.hands(guest.stands(), feet).expect("the tour goes over all sides");
+        guest.step(hands)?;
+        if guest.site.contains(feet) && guest.cam.upright.up().y < 0.1 && tour.next > 10 {
+            break;
+        }
+    }
+    // Off its floor, in the middle of the room.
+    let room = guest.site.room();
+    guest.world.set_place(guest.me, Place::new(room.x, room.y, room.z))?;
+    guest.world.remove_character(guest.me);
+    guest.world.add_character(guest.me, walker(1.0).up(CharacterUp::field()))?;
+    assert!(guest.world.has_gravity_field());
+
+    guest.host.apply_intent(guest.who, Intent::Unstick);
+    let order = guest.host.move_order(guest.who).unwrap();
+    let to = order.teleport.expect("the host puts the player down");
+    guest.cam.carry(None, Vec3::from_array(to), DT);
+    let mut arrival = Default::default();
+    let waits = play_loop::put_down(&mut guest.world, guest.me, &mut arrival, &mut guest.visit, to, order.yaw_deg, 1.0, 1.0)?;
+    assert!(!waits && !guest.world.has_gravity_field(), "the room's pull went on");
+    guest.drawn_yaw = order.yaw_deg;
+    for _ in 0..60 {
+        guest.step(tour::Hands::default())?;
+    }
+    let stood = guest.world.character(guest.me).unwrap();
+    assert!(stood.grounded && stood.feet.distance(market) < 0.5, "{stood:?}");
+    assert!(stood.up.dot(Vec3::Y) > 0.999 && guest.cam.upright.up().dot(Vec3::Y) > 0.999);
+    for _ in 0..60 {
+        guest.step(tour::Hands { walk: Vec2::Y, ..Default::default() })?;
+    }
+    let walked = guest.world.character(guest.me).unwrap();
+    assert!(walked.feet.distance(stood.feet) > 2.0, "they walk again: {walked:?}");
+    Ok(())
+}
+
 /// Writes that walk down, camera and body, for the calibration scene to show
 /// (`HOUR_FILM`).
 #[test]

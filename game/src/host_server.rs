@@ -310,6 +310,7 @@ impl HostWorld<'_> {
             | Event::Cheated { who, .. }
             | Event::Fell { who, .. }
             | Event::Released { who }
+            | Event::Unstuck { who }
             | Event::Recovered { who, .. }
             | Event::PutAt { who, .. }
             | Event::LockPicked { who }

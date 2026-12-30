@@ -198,7 +198,7 @@ impl ArchSite {
     }
 }
 
-/// Mutate only via Visit::update. Change the character spec on the flat
+/// Mutate only via Visit::update and Visit::leave. Change the character spec on the flat
 /// threshold. Automatic climbing and swimming resume when leaving it.
 #[derive(Default)]
 pub struct Visit(bool);
@@ -233,6 +233,15 @@ impl Visit {
         world.add_character(me, spec)?;
         self.0 = here.is_some();
         Ok(())
+    }
+
+    /// The walker is about to be put down elsewhere at once: the room's pull
+    /// ends before that, whatever state it was in, and [`Visit::update`]
+    /// starts anew where they land.
+    pub fn leave(&mut self, world: &mut World) {
+        if std::mem::take(&mut self.0) {
+            world.set_gravity_field(None);
+        }
     }
 }
 
