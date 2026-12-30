@@ -1,0 +1,12 @@
+{"camps": [
+    {"id": "gs_hall", "name": "Halfrope’s doormen", "at": [-1308, -2928], "y": 394.5, "mobs": [{"creature": "feather_thief", "level": 11, "at": [-3, 0], "yaw_deg": 30}, {"creature": "feather_bowman", "level": 11, "at": [3, -3], "yaw_deg": 20}]},
+    {"id": "gs_shelf", "name": "First jump", "at": [-1318, -2962], "y": 400, "mobs": [{"creature": "shelf_griffin", "level": 11, "at": [-2, 1], "yaw_deg": 60}, {"creature": "shelf_griffin", "level": 12, "at": [3, -2], "yaw_deg": 20}]},
+    {"id": "gs_way", "name": "Leaning on the wind", "at": [-1300, -2986], "y": 402.6, "mobs": [{"creature": "shelf_gale", "level": 12, "at": [0, 0], "yaw_deg": -40}]},
+    {"id": "gs_school", "name": "Second jump", "at": [-1276, -2998], "y": 406, "mobs": [{"creature": "shelf_griffin", "level": 12, "at": [-3, 1], "yaw_deg": -90}, {"creature": "shelf_griffin", "level": 12, "at": [2, -2], "yaw_deg": -60}]},
+    {"id": "gs_school_far", "name": "Somebody else’s nest", "at": [-1266, -3000], "y": 406, "mobs": [{"creature": "feather_thief", "level": 12, "at": [2, 1], "yaw_deg": 0}, {"creature": "feather_bowman", "level": 12, "at": [-0.5, 2.5], "yaw_deg": -40}]},
+    {"id": "gs_cave", "name": "Plucking", "at": [-1243, -2960], "y": 400.4, "mobs": [{"creature": "feather_thief", "level": 13, "at": [0, 0], "yaw_deg": 200}, {"creature": "feather_bowman", "level": 13, "at": [3, 3], "yaw_deg": 200}]},
+    {"id": "gs_halfrope", "name": "Corin Halfrope", "at": [-1240, -2968], "y": 400.4, "mobs": [{"creature": "halfrope", "level": 13, "at": [0, 0], "yaw_deg": 180}]},
+    {"id": "gs_crown_way", "name": "What the ladder is for", "at": [-1276, -2944], "y": 419, "mobs": [{"creature": "shelf_gale", "level": 13, "at": [0, 0], "yaw_deg": 90}]},
+    {"id": "gs_crown", "name": "Third jump", "at": [-1284, -2967], "y": 425, "mobs": [{"creature": "shelf_griffin", "level": 13, "at": [0, 0], "yaw_deg": 30}]},
+    {"id": "gs_not_again", "name": "Not Again", "at": [-1291, -2974], "y": 425, "mobs": [{"creature": "not_again", "level": 14, "at": [0, 0], "yaw_deg": 30}]}
+]}

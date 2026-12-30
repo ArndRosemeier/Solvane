@@ -502,7 +502,7 @@ mod tests {
     #[test]
     fn the_gate_stands_where_the_collector_does() {
         let bell = solvane_rules::quests::dives::finds().iter().find(|f| f.kind == "bell").unwrap().at;
-        let text = std::fs::read_to_string(solvane_base::repo::data().join("encounters.json")).unwrap();
+        let text = std::fs::read_to_string(solvane_base::repo::data().join("encounters/suncoast_patch.json")).unwrap();
         let [x, z] = at(bell);
         assert!(text.contains(&format!("\"name\": \"Drowned Quarter · the toll line\", \"at\": [{x}, {z}]")));
     }

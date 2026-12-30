@@ -18,7 +18,7 @@ A door is a fitting of kind `door` in `data/dungeons/<id>.json`:
 | `key` (or left out) | the mark `key` was found or pulled; with `boss` as well, that boss carries the key. A lever, wheel or rope opens its door by itself | `key`, `shut` |
 | `hand` | nothing: it opens. With `from` (`front` or `behind`) only from that side; with `blows` (2 to 5) it has to be broken down | `open`, and `shut` with `from` |
 | `boss` | it opens by itself when `boss` falls | `boss`, `shut` |
-| `mimic` | it is no door. The camp in `data/encounters.json` whose `poses_as` names it wakes on whoever tries it | `open` |
+| `mimic` | it is no door. The camp in `data/encounters/<place>.json` whose `poses_as` names it wakes on whoever tries it | `open` |
 
 - `open` is the prompt, `shut` what it says to whoever cannot open it, `says` what the party reads as it gives way.
 - A rogue's Pick Locks opens a door whose key lies somewhere in the dungeon (`Host::has_a_lock`), and none that a lever, a puzzle or a boss opens.

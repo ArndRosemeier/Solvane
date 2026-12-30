@@ -1,5 +1,5 @@
 //! `GNOLL_MOBS=<camp>,<camp>...`: the creatures of these camps (ids of
-//! `data/encounters.json`, or the start of ids: `hall_`) stand in their rooms, so
+//! `data/encounters/<place>.json`, or the start of ids: `hall_`) stand in their rooms, so
 //! that a boss can be judged against its hall without the whole game.
 //! `GNOLL_ACT=cast` or `aloft` shows them casting or in the air.
 use super::{bad, root, setting};

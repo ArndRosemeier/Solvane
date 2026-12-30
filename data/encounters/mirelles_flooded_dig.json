@@ -1,0 +1,9 @@
+{
+  "camps": [
+    {"id": "dig_trench", "name": "The Long Trench", "at": [-1700, 1624], "y": 53, "mobs": [{"creature": "hired_digger", "level": 42, "at": [0, 0], "yaw_deg": 180}, {"creature": "hired_digger", "level": 42, "at": [-2, 8], "yaw_deg": 170}]},
+    {"id": "dig_shed", "name": "The Finds Shed", "at": [-1666, 1642], "y": 51, "mobs": [{"creature": "drowned_scholar", "level": 43, "at": [0, 0], "yaw_deg": -60}, {"creature": "drowned_scholar", "level": 43, "at": [2, 4], "yaw_deg": -80}]},
+    {"id": "dig_columns", "name": "The Fallen Hall", "at": [-1700, 1687], "y": 44, "mobs": [{"creature": "hired_digger", "level": 43, "at": [0, 0], "yaw_deg": 180}, {"creature": "drowned_scholar", "level": 44, "at": [5, 6], "yaw_deg": -160}, {"creature": "hired_digger", "level": 44, "at": [-6, 6], "yaw_deg": 150}]},
+    {"id": "dig_breach", "name": "The Breach", "at": [-1743, 1669], "y": 42, "mobs": [{"creature": "drowned_scholar", "level": 44, "at": [0, 0], "yaw_deg": 70}, {"creature": "drowned_scholar", "level": 44, "at": [-3, -3], "yaw_deg": 60}]},
+    {"id": "dig_foreman", "name": "Foreman Two Hundred and Eleven", "at": [-1648, 1719], "y": 43, "mobs": [{"creature": "foreman_211", "level": 46, "at": [0, 0], "yaw_deg": -120}, {"creature": "hired_digger", "level": 45, "at": [6, -5], "yaw_deg": -130}]}
+  ]
+}

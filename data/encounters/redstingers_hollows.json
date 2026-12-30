@@ -1,0 +1,11 @@
+{
+  "camps": [
+    {"id": "redstinger_porch", "name": "Sand Porch", "at": [4437, -1743], "y": 115.5, "mobs": [{"creature": "mica_stinger", "level": 7, "at": [0, 0], "yaw_deg": 20}, {"creature": "barbling", "level": 7, "at": [4, 1], "yaw_deg": 0}]},
+    {"id": "redstinger_moult", "name": "Shed Skins", "at": [4405, -1767], "y": 112.5, "mobs": [{"creature": "mica_stinger", "level": 8, "at": [0, 0], "yaw_deg": 60}, {"creature": "mica_stinger", "level": 8, "at": [2, 4], "yaw_deg": 40}]},
+    {"id": "redstinger_nursery", "name": "The Nursery", "at": [4476, -1772], "y": 112.5, "mobs": [{"creature": "barbling", "level": 7, "at": [0, 0], "yaw_deg": -60}, {"creature": "barbling", "level": 7, "at": [3, 2], "yaw_deg": -90}, {"creature": "barbling", "level": 8, "at": [-3, -2], "yaw_deg": -20}, {"creature": "giant_scorpion", "level": 8, "at": [5, -2], "yaw_deg": -60}]},
+    {"id": "redstinger_caravan", "name": "The Buried Caravan", "at": [4403, -1811], "y": 107.5, "mobs": [{"creature": "giant_scorpion", "level": 9, "at": [0, 0], "yaw_deg": 0}, {"creature": "barbling", "level": 8, "at": [-3, 3], "yaw_deg": 20}]},
+    {"id": "redstinger_well_west", "name": "Under the Well", "at": [4434, -1814], "y": 105.5, "mobs": [{"creature": "mica_stinger", "level": 9, "at": [0, 0], "yaw_deg": 60}, {"creature": "mica_stinger", "level": 9, "at": [-2, -5], "yaw_deg": 60}]},
+    {"id": "redstinger_well_east", "name": "The Well’s Edge", "at": [4451, -1819], "y": 105.5, "mobs": [{"creature": "giant_scorpion", "level": 9, "at": [0, 0], "yaw_deg": -90}]},
+    {"id": "redstinger_mother", "name": "Old Mother Barb", "at": [4491, -1849], "y": 101.5, "mobs": [{"creature": "old_mother_barb", "level": 10, "at": [0, 0], "yaw_deg": -45}, {"creature": "barbling", "level": 9, "at": [-5, -3], "yaw_deg": -20}, {"creature": "barbling", "level": 9, "at": [4, 6], "yaw_deg": -80}]}
+  ]
+}
