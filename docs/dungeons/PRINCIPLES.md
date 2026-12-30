@@ -48,7 +48,7 @@ The place can kill a careless visitor. Before it does, they could see it, hear i
 
 ### 5. One player alone can finish it
 
-- One fight is one to three ordinary enemies.
+- One fight is one enemy or a pair. Three are an exception: two or more levels below the visitor, or placed so that they can be taken one by one. (Simulated fights of 1.102: alone against three of the same level, ten of the 14 classes mostly lose.)
 - A bigger band does not stand around as a bigger fight. It sends out pairs that can be caught one by one until the rest is manageable.
 - The monster density setting changes how many pairs, nests or graves there are, not how many fight at once. Bosses and quest enemies stay the same.
 - Nobody is replaced while a player is inside.
@@ -182,7 +182,7 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 - [ ] Every door, lever and machine has an owner and a purpose, and nothing opens out of sight.
 - [ ] The inhabitants react when somebody is missing, when they hear a fight and when one of them gets away.
 - [ ] Every deadly danger can be noticed beforehand, and running away works from every room.
-- [ ] Each of the 14 classes, alone and at the dungeon’s level, beats an ordinary group in at least 8 of 10 simulated fights, at every density.
+- [ ] Each of the 14 classes, alone and at the dungeon’s level, beats the ordinary fights of the place in at least 8 of 10 simulations, at every density. A group of three has a reason why it is fair.
 - [ ] A character with the lowest cunning can finish it without finding a secret.
 - [ ] There is at least one newly carved secret area, and at least one that changes how the place can be played.
 - [ ] Quests, signs, map, Athenaeum picture and history match the new shape.
