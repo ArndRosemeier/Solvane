@@ -195,6 +195,10 @@ impl Part for Rails {
         self.draw(world, eye)
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        None // It leaves by itself.
+    }
+
     fn leave(&mut self, world: &mut World) {
         if let Some(id) = self.beads.take() {
             world.despawn(id);

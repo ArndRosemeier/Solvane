@@ -40,7 +40,7 @@ fn ray(i: usize, n: usize) -> Vec3 {
     X * a + Z * b
 }
 fn curved(
-    m: &mut Mesh,
+    m: &mut Form,
     a: Vec3,
     b: Vec3,
     c: Vec3,
@@ -811,6 +811,7 @@ impl Cut {
     }
 
     fn spindle(&mut self, p: Vec3, r: f32, height: f32, tint: Color) -> EngineResult<()> {
+        let was = std::mem::replace(&mut self.heart, p + Y * height * 0.5);
         let n = if r > 8. { 26 } else { 10 };
         for i in 0..n {
             let a = p + ray(i, n) * r;
@@ -830,10 +831,12 @@ impl Cut {
                 line(&mut self.metal, p - u * r, p + u * r, 0.12, gold())?;
             }
         }
+        self.heart = was;
         Ok(())
     }
 
     fn dome(&mut self, p: Vec3, r: f32, height: f32, tint: Color) -> EngineResult<()> {
+        let was = std::mem::replace(&mut self.heart, p);
         let n = if r < 6. { 12 } else { 26 };
         let at = |i: usize, j: usize| {
             let t = j as f32 * 1.46 / 6.;
@@ -867,10 +870,12 @@ impl Cut {
         for u in [X, Z] {
             line(&mut self.metal, top - u * eye, top + u * eye, 0.12, gold())?;
         }
+        self.heart = was;
         self.needle(p + Y * height, if r < 6. { 3.4 } else { 5.8 }, 0.62, tint)
     }
 
     pub(super) fn needle(&mut self, c: Vec3, h: f32, r: f32, tint: Color) -> EngineResult<()> {
+        let was = std::mem::replace(&mut self.heart, c);
         let point = c + Y * h;
         let n = if r > 5. { 16 } else { 8 };
         for i in 0..n {
@@ -880,6 +885,7 @@ impl Cut {
             self.pane([a, b, b.lerp(point, 0.97), m], tint)?;
             line(&mut self.metal, a, point, 0.103, gold())?;
         }
+        self.heart = was;
         hoop(&mut self.metal, c, r, 0.138, Quat::IDENTITY, gold())?;
         // A wide one overhangs what bears it: it sits there on spokes.
         if (2. ..5.).contains(&r) {
@@ -898,6 +904,7 @@ impl Cut {
     }
 
     fn gable(&mut self, c: Vec3, h: Vec3, height: f32, tint: Color) -> EngineResult<()> {
+        let was = std::mem::replace(&mut self.heart, c + Y * height * 0.4);
         for side in [-1., 1.] {
             let base = c + Z * h.z * side;
             let peak = base + Y * height;
@@ -922,6 +929,7 @@ impl Cut {
                 }
             }
         }
+        self.heart = was;
         let top = c + Y * height;
         line(&mut self.metal, top - Z * h.z, top + Z * h.z, 0.24, gold())
     }

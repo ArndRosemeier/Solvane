@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.076 (2026-12-30)
+
+- **Cinderwick runs lighter under the Palace of the Thirteenth Hour.** The whole palace used to be drawn down to its
+  last teacup for everybody in the streets below. Now its rooms are only drawn for whoever is near them: the furniture,
+  the books, the kitchen, the wandering pots and the people of the house are gone from about 70 m off. What the town
+  sees is the outline: a simpler shell from 70 m and a simpler one still from 170 m, its glass drawn from outside only.
+  Close by and inside nothing looks different.
+
 ## 1.075 (2026-12-30)
 
 - **Pip Tally can be talked to while he swims.** The palace's weather accountant was only in reach at his desk, so in

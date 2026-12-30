@@ -347,6 +347,10 @@ impl Part for Panes {
         self.others(world, see)
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.cast.all().collect())
+    }
+
     fn leave(&mut self, world: &mut World) {
         self.cast.leave(world);
     }

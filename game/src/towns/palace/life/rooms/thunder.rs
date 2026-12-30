@@ -3,7 +3,7 @@
 //! its flashes are soft and short, so nothing on the floor is hidden.
 use super::*;
 
-const NEAR_M: f32 = 75.;
+const NEAR_M: f32 = super::super::DARK_M;
 /// It thinks of a flash this often (s), and has one two times in three.
 const BEAT_S: f64 = 6.3;
 /// Seconds the sound is behind the light.
@@ -127,6 +127,10 @@ impl Part for Sulk {
             self.heard = n;
         }
         Ok(())
+    }
+
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(vec![])
     }
 
     fn leave(&mut self, world: &mut World) {
