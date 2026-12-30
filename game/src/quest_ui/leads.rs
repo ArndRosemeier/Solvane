@@ -53,7 +53,7 @@ impl QuestUi {
         if person.underways().is_some() {
             return format!("in the Underways below {town}");
         }
-        if person.camp().is_some() {
+        if person.camp().or(person.dungeon()).is_some() {
             return format!("at {town}");
         }
         match post_kind(&person.post) {
