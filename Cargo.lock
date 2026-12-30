@@ -3471,6 +3471,7 @@ name = "solvane_sim"
 version = "0.1.0"
 dependencies = [
  "engine_seams",
+ "serde",
  "serde_json",
  "solvane_base",
  "solvane_rules",
