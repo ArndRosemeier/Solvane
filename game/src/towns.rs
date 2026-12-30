@@ -17,6 +17,7 @@
 
 pub(crate) mod landmarks;
 pub(crate) mod palace;
+pub use palace::Onlooker;
 pub use landmarks::athenaeum::{cellar_light, under_dome};
 pub use landmarks::holds::hold_light;
 pub(crate) use landmarks::athenaeum::archive_seat;
@@ -340,7 +341,11 @@ impl Sight {
             EngineError::InvalidValue("The Thirteenth Hour needs Cinderwick".into()))?;
         let mut art = landmarks::Art::default();
         art.palace = Some(Box::new(house.build()?));
-        Ok((Self::of(world, art)?, house.origin))
+        let mut sight = Self::of(world, art)?;
+        let mut life = palace::Life::prepare(&house)?;
+        while !life.enter(world)? {}
+        sight.0.life = Some(life);
+        Ok((sight, house.origin))
     }
 
     /// What stands round Solkara's great stair, on the land it is built for.
@@ -358,6 +363,21 @@ impl Sight {
         }
         while !art.spawn_some(world, &mut here, &mut materials, 64)? {}
         Ok(Self(here))
+    }
+
+    /// [`Self::tick`] for a landmark that answers to who looks at it. Returns the sounds that begin.
+    pub fn tick_for(
+        &mut self,
+        world: &mut World,
+        dt: f32,
+        daylight: f32,
+        now: Moment,
+        who: palace::Onlooker<'_>,
+    ) -> EngineResult<Vec<(&'static str, Vec3)>> {
+        let mut heard = vec![];
+        self.tick(world, dt, daylight, now)?;
+        self.0.live(world, dt, daylight, now, who, &mut heard)?;
+        Ok(heard)
     }
 
     pub fn tick(&mut self, world: &mut World, dt: f32, daylight: f32, now: Moment) -> EngineResult<()> {
@@ -956,6 +976,13 @@ impl MapTowns {
         Ok((town, art, lights))
     }
 
+    /// What moves in the palace over the town `k`, if there is one: never
+    /// from the shelf, so its parts may hold what only a worker can make.
+    fn prepare_life(&self, k: usize) -> EngineResult<Option<palace::Life>> {
+        let over = self.land.map.places[self.towns[k].place].id == "cinderwick";
+        self.palace.as_ref().filter(|_| over).map(palace::Life::prepare).transpose()
+    }
+
     /// All of [`Self::prepare`], anew.
     fn build(
         &self,
@@ -1291,6 +1318,8 @@ struct Built {
     lights: InsideLights,
     /// Its farm animals, read and made ready on the thread too.
     herds: Option<crate::livestock::Planting>,
+    /// What moves in the palace over it.
+    life: Option<palace::Life>,
 }
 
 /// Herds put down a frame while a town comes in (each is a few animals
@@ -1354,9 +1383,26 @@ struct Here {
     cats: Option<CatTownId>,
     // Pools and basins: Engine still water, taken out with the lamps.
     still: Vec<engine::water::StillWaterId>,
+    // What moves in the palace over Cinderwick.
+    life: Option<palace::Life>,
 }
 
 impl Here {
+    /// A frame of the palace's own life.
+    fn live(
+        &mut self,
+        world: &mut World,
+        dt: f32,
+        daylight: f32,
+        now: Moment,
+        who: palace::Onlooker<'_>,
+        heard: &mut Vec<(&'static str, Vec3)>,
+    ) -> EngineResult<()> {
+        let Some(life) = &mut self.life else { return Ok(()) };
+        let eye = world.camera().eye();
+        life.step(world, &mut palace::life::Seen { dt, now, daylight, eye, who, heard })
+    }
+
     /// Something that glows in a shader of its own and throws no shadow.
     fn shine(&mut self, world: &mut World, mesh: PreparedMesh, at: engine::Place, look: CustomMaterialId) -> EngineResult<()> {
         let id = world.place_prepared(mesh, at)?;
@@ -1402,6 +1448,14 @@ impl Here {
         }
         for fall in self.falls.drain(..) {
             fall.remove(world);
+        }
+        while let Some(life) = &mut self.life {
+            if life.leave(world) {
+                self.life = None;
+            }
+            if spent() {
+                return false;
+            }
         }
         self.effects.remove(world);
         for (_, room) in std::mem::take(&mut self.spawned.rooms) {
@@ -1462,6 +1516,8 @@ pub struct NearTowns {
     fires: std::collections::HashMap<usize, Vec<Vec3>>,
     /// What landmarks struck since [`NearTowns::take_struck`].
     struck: Vec<(&'static str, Vec3)>,
+    /// Where the errand the local player follows leads next, if it is one spot.
+    pub lead: Option<Vec3>,
     /// Towns taken out of the world since [`NearTowns::take_gone`] (place ids).
     gone: Vec<String>,
     materials: landmarks::TownMaterials,
@@ -1483,6 +1539,7 @@ impl NearTowns {
             cats: None,
             fires: Default::default(),
             struck: Vec::new(),
+            lead: None,
             gone: Vec::new(),
             materials: Default::default(),
             hurried: false,
@@ -1529,6 +1586,12 @@ impl NearTowns {
             for wheel in &mut here.wheels {
                 wheel.advance(world, running, tide, now)?;
             }
+            let who = palace::Onlooker {
+                feet: observer.map(|p| Vec3::from_array(p.feet)),
+                lead: self.lead,
+                quests: observer.map(|p| &p.kit.quests),
+            };
+            here.live(world, running, daylight, now, who, &mut self.struck)?;
         }
         Ok(())
     }
@@ -1746,6 +1809,7 @@ impl NearTowns {
                 .map(|s| s.prepare(&planned.plan))
                 .transpose()?;
             Ok(Some(Built {
+                life: towns.prepare_life(k)?,
                 planned,
                 town,
                 art,
@@ -1849,6 +1913,11 @@ impl NearTowns {
         let (mut town, art, lights) = towns.prepare(k, &planned, self.look())?;
         if let Some(mut h) = art {
             while !h.spawn_some(world, &mut here, &mut self.materials, all.solids)? {}
+        }
+        if let Some(mut life) = towns.prepare_life(k)? {
+            while !life.enter(world)? {}
+            here.voices.extend(life.voices());
+            here.life = Some(life);
         }
         while !town.spawn_some(world, &mut here.spawned, all)? {}
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
@@ -1989,20 +2058,7 @@ impl NearTowns {
             }
             Stage::Arriving(mut built, mut here) => {
                 let t = std::time::Instant::now();
-                let done = if let Some(h) = built.art.as_mut() {
-                    let mut all = h.spawn_some(world, &mut here, &mut self.materials, slice.solids)?;
-                    // (Nobody looks: a frame may be long.)
-                    while self.hurried && !all && t.elapsed().as_secs_f32() < 0.25 {
-                        all = h.spawn_some(world, &mut here, &mut self.materials, slice.solids)?;
-                    }
-                    if all {
-                        built.art = None;
-                    }
-                    world.spend_spare(t);
-                    false
-                } else {
-                    built.town.spawn_some(world, &mut here.spawned, slice)?
-                };
+                let done = self.arrive_some(world, &mut built, &mut here, slice)?;
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 self.arrivals.frames += 1;
                 self.arrivals.worst_slice_ms = self.arrivals.worst_slice_ms.max(ms);
@@ -2050,6 +2106,45 @@ impl NearTowns {
             other => self.stage[k] = other,
         }
         Ok(None)
+    }
+
+    /// A slice of a town's arrival: its landmark, what lives there, then the
+    /// town itself; true once all of it is in.
+    fn arrive_some(
+        &mut self,
+        world: &mut World,
+        built: &mut Built,
+        here: &mut Here,
+        slice: HandOver,
+    ) -> EngineResult<bool> {
+        let t = std::time::Instant::now();
+        // (Nobody looks: a frame may be long.)
+        let hurried = self.hurried;
+        let more = || hurried && t.elapsed().as_secs_f32() < 0.25;
+        if let Some(art) = built.art.as_mut() {
+            let mut all = art.spawn_some(world, here, &mut self.materials, slice.solids)?;
+            while !all && more() {
+                all = art.spawn_some(world, here, &mut self.materials, slice.solids)?;
+            }
+            if all {
+                built.art = None;
+            }
+        } else if let Some(mut life) = built.life.take() {
+            let mut all = life.enter(world)?;
+            while !all && more() {
+                all = life.enter(world)?;
+            }
+            if all {
+                here.voices.extend(life.voices());
+                here.life = Some(life);
+            } else {
+                built.life = Some(life);
+            }
+        } else {
+            return built.town.spawn_some(world, &mut here.spawned, slice);
+        }
+        world.spend_spare(t);
+        Ok(false)
     }
 
     /// Takes towns out of the world that everyone of `near` is past

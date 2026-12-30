@@ -295,6 +295,7 @@ impl PlayerRig {
     pub fn copy(&self) -> PlayerRig {
         PlayerRig {
             saddle: self.saddle.on_foot(),
+            on_wall: false,
             fit: self.fit,
             of: self.of,
             model: self.model.clone(),
@@ -318,6 +319,18 @@ impl PlayerRig {
         if let Some(id) = self.saddle.entity.take() {
             world.despawn(id);
         }
+    }
+
+    /// Engine's feet look for the ground below them, down the world's own
+    /// axis. On a wall or overhead they keep to what the clip has them do.
+    pub fn stand_on(&mut self, world: &mut World, body: EntityId, up: Vec3) -> EngineResult<()> {
+        let on_wall = up.y < 0.999;
+        if on_wall != self.on_wall {
+            self.on_wall = on_wall;
+            let looks = !on_wall && !self.saddle.active;
+            world.set_foot_ik(body, looks.then(FootIk::default))?;
+        }
+        Ok(())
     }
 
     /// The local and remote bodies both use this after their movement

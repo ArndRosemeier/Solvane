@@ -3,7 +3,10 @@
 //! who only walks about or stands for show), no ambient town bands; every
 //! person a town shows has a function in play and simply stands at their
 //! post with a plain idle. That holds until there is an utterly robust NPC
-//! behaviour pass.
+//! behaviour pass. One place is excepted by his word: the ghosts of the
+//! Palace of the Thirteenth Hour go on with the work they died at. That is
+//! data, a giver's `gesture` in `data/townsfolk.json` (`gesture.rs`,
+//! `laps.rs` for the one who swims); whoever has none stands as ever.
 //!
 //! Today the functions the game has are the quests' named people
 //! (`data/world/<world>/quests.json`: givers of quests, hails, keywords).
@@ -25,6 +28,8 @@ use crate::clipbake;
 use crate::cliplib;
 use solvane_base::flat;
 pub(crate) mod below_market;
+pub mod gesture;
+mod laps;
 // Full animated shopkeepers. Keep a hysteresis band even under pressure.
 const WAKE_M: f32 = 120.;
 const SLEEP_M: f32 = 155.;
@@ -68,6 +73,10 @@ pub struct GiverLook {
     pub hair: Srgb,
     /// A stance (`data/townsfolk.json` poses) or "idle" (the body's own).
     pub pose: String,
+    /// What they do there instead of standing still. Only the ghosts of the
+    /// Palace of the Thirteenth Hour may (Arnd, 2026-12-29).
+    #[serde(default)]
+    pub gesture: Option<gesture::Gesture>,
 }
 
 /// Where a town's guards stand (`data/townsfolk.json` watch).
@@ -103,6 +112,9 @@ pub struct FolkSpec {
     pub colours: BTreeMap<String, Vec<Srgb>>,
     /// Stances: name -> the clip it plays (one still idle each).
     pub poses: BTreeMap<String, String>,
+    /// Clips put together here from a standing one, for `gesture`.
+    #[serde(default)]
+    pub made: BTreeMap<String, clipbake::gesture::Made>,
     pub givers: BTreeMap<String, GiverLook>,
     /// Town guards per map place id: they meet players by standing with
     /// their faction and fight the foes that come into the town.
@@ -130,6 +142,7 @@ impl FolkSpec {
                 return Err(format!("giver {id}: wears nothing"));
             }
         }
+        self.check_gestures()?;
         for (town, w) in &self.watch {
             for p in &w.posts {
                 if !(1..=2).contains(&p.n) {
@@ -249,6 +262,7 @@ impl StandingPost {
             entity: None,
             town: person.town,
             feet: Vec3::new(x as f32, y, z as f32),
+            seen: Vec3::new(x as f32, y, z as f32),
             yaw_deg: plan_yaw_deg(yaw),
         })
     }
@@ -687,6 +701,8 @@ impl BuiltGiver {
 
 /// What the dressing thread sends.
 enum News {
+    /// What the people of the town handle, before anybody comes.
+    Things(BTreeMap<String, PreparedMesh>),
     Dressed(BuiltGiver),
     /// Everybody of the town is dressed, after so many seconds.
     All(f32),
@@ -699,7 +715,10 @@ pub struct Giver {
     pub name: String,
     /// Absent while the post is distant. Only the visual needs an entity.
     pub entity: Option<EntityId>,
+    /// The post: where one goes to talk to them.
     pub feet: Vec3,
+    /// The feet of the body as it is drawn, for whoever moves about.
+    pub seen: Vec3,
     pub yaw_deg: f32,
     pub town: String,
 }
@@ -929,9 +948,6 @@ fn dress_all(
     Ok(())
 }
 
-/// The clip of whoever sits on a chair.
-const SEATED: &str = "bench sit";
-
 /// Dresses people of one base. (About half a gigabyte while it is there.)
 struct Tailor<'a> {
     spec: &'a FolkSpec,
@@ -944,13 +960,14 @@ struct Tailor<'a> {
 
 impl<'a> Tailor<'a> {
     fn new(root: &Path, spec: &'a FolkSpec, race: &str, body: Body, whom: &[&Person]) -> Result<Self, String> {
-        let mut poses: BTreeSet<String> = (whom.iter())
-            .map(|p| spec.clip_of(&spec.givers[&p.id].pose))
+        let wanted: BTreeSet<String> = (whom.iter())
+            .flat_map(|p| spec.givers[&p.id].clips(spec))
             .collect();
-        poses.remove("idle");
         let base = Base::find(root, race, body).map_err(|e| e.to_string())?;
         let mut model = base.crowd_model().map_err(|e| e.to_string())?;
-        bake_poses(&mut model, &crate::bodies::assets(root), &poses)?;
+        let own = model.clips.len();
+        gesture::bake(&mut model, &crate::bodies::assets(root), spec, &wanted)?;
+        let poses = model.clips[own..].iter().map(|c| c.name.clone()).collect();
         let wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
         Ok(Self { spec, base, body, wardrobe, poses })
     }
@@ -964,7 +981,7 @@ impl<'a> Tailor<'a> {
         let seed = name_hash(0, &p.id);
         let mut look = rolled_look(&self.base, self.body, seed, Some(g.hair));
         character::roll_build(&self.base, &mut look, &g.wear, &mut Rng::raw(seed ^ 0xb111d));
-        if self.spec.clip_of(&g.pose) == SEATED {
+        if g.sits(self.spec) {
             // (Their chair is made for the base.)
             look.height_m = self.base.height_m();
         }
@@ -976,11 +993,11 @@ impl<'a> Tailor<'a> {
         let g = &self.spec.givers[&p.id];
         let seed = name_hash(0, &p.id);
         let wear = wear_of(self.spec, &g.wear, &mut Rng::raw(seed), &g.colours);
-        let own = self.spec.clip_of(&g.pose);
+        let own: BTreeSet<String> = g.clips(self.spec).collect();
         self.wardrobe.build_as(look).map_err(|e| e.to_string())?;
         let mut m = self.wardrobe.dress(&wear).map_err(|e| e.to_string())?;
         // (The others' poses are not theirs.)
-        m.clips.retain(|c| c.name == own || !self.poses.contains(&c.name));
+        m.clips.retain(|c| own.contains(&c.name) || !self.poses.contains(&c.name));
         character::dress(&mut m, &self.base, look).map_err(|e| e.to_string())?;
         Ok(BuiltGiver {
             id: p.id.clone(),
@@ -1009,6 +1026,8 @@ pub fn missing_files(root: &Path, spec: &FolkSpec) -> Vec<PathBuf> {
     let mut need: Vec<PathBuf> = (tailored.into_iter())
         .flat_map(|g| tailored::files(&mh, g))
         .collect();
+    let things: BTreeSet<&str> = spec.givers.values().flat_map(GiverLook::things).collect();
+    need.extend(things.into_iter().map(gesture::model_file));
     let peoples: BTreeSet<&String> = spec.peoples.values().collect();
     for p in peoples {
         for b in ["f", "m"] {
@@ -1040,6 +1059,9 @@ pub struct Folk {
     /// Dressed models of the people with a function, per town drawn: those
     /// dressed so far while the town is in `building`.
     giver_models: BTreeMap<String, Vec<BuiltGiver>>,
+    /// What they handle, per town drawn.
+    things: BTreeMap<String, BTreeMap<String, PreparedMesh>>,
+    workers: gesture::Workers,
     // Mutate only via FxBody::show_ghost and FxBody::remove with the resident.
     spirits: BTreeMap<String, crate::fx_bodies::FxBody>,
     /// Towns whose people are being dressed (on a thread).
@@ -1072,6 +1094,8 @@ impl Folk {
             recruits: BTreeMap::new(),
             absent: BTreeSet::new(),
             giver_models: BTreeMap::new(),
+            things: BTreeMap::new(),
+            workers: gesture::Workers::default(),
             spirits: BTreeMap::new(),
             building: BTreeMap::new(),
             to_dress: VecDeque::new(),
@@ -1331,7 +1355,11 @@ impl Folk {
             let _timed = crate::loading::timeline::span(format!("townsfolk {}", next.place));
             let began = std::time::Instant::now();
             let mut send = |g| tx.send(Ok(News::Dressed(g))).is_ok();
-            let done = dress_all(&root, &spec, &next, &mut send);
+            let handled = next.givers.iter().flat_map(|p| spec.givers[&p.id].things());
+            let done = gesture::load_things(handled).and_then(|things| {
+                let _ = tx.send(Ok(News::Things(things)));
+                dress_all(&root, &spec, &next, &mut send)
+            });
             let _ = tx.send(done.map(|()| News::All(began.elapsed().as_secs_f32())));
         })
         .map_err(|e| e.to_string())?;
@@ -1348,6 +1376,7 @@ impl Folk {
     fn take_dressed(&mut self, place: &str) -> Result<(), String> {
         while let Some(town) = self.building.get(place) {
             match town.news.try_recv() {
+                Ok(Ok(News::Things(things))) => drop(self.things.insert(place.to_string(), things)),
                 Ok(Ok(News::Dressed(one))) => self.giver_models.entry(place.to_string()).or_default().push(one),
                 Ok(Ok(News::All(seconds))) => {
                     self.dressed_s.insert(town.people.clone(), seconds);
@@ -1476,6 +1505,26 @@ impl Folk {
         self.givers.retain(|g| g.town != place);
         // Their dressed models go too; the town dresses them again when it comes back.
         self.giver_models.remove(place);
+        self.things.remove(place);
+    }
+
+    /// Whoever has a gesture goes on with it, or listens to who talks to them.
+    pub fn perform(&mut self, world: &mut World, see: &gesture::Onlooker) -> EngineResult<()> {
+        let Self { workers, spec, givers, giver_models, things, .. } = self;
+        workers.step(world, spec, givers, giver_models, things, see)
+    }
+
+    /// Stands people of the quest book on a floor of one's own at once, without
+    /// a town (the example `folk`): who, where their feet are, which way they look.
+    pub fn stand(&mut self, place: &str, who: &[(String, Vec3, f32)]) -> Result<(), String> {
+        let posts = who.iter().map(|(id, at, yaw)| {
+            let mut person = self.book.person(id).cloned().ok_or_else(|| format!("nobody is called {id}"))?;
+            person.town = place.into();
+            let spot = [at.x.into(), at.z.into(), f64::from(90.0 - yaw).to_radians()];
+            Ok((person, StandingPost { spot, deck: Some(RaisedPost::Underways(at.y)) }))
+        });
+        let posts = posts.collect::<Result<Vec<_>, String>>()?;
+        self.arrive(place, "human", posts, None)
     }
 
     /// Town watches whose posts were found since the last call: the host
@@ -1647,6 +1696,7 @@ mod tests {
                 entity: None,
                 town: town.into(),
                 feet: centre + Vec3::X * i as f32,
+                seen: centre + Vec3::X * i as f32,
                 yaw_deg: 0.,
             });
         }
@@ -1811,9 +1861,9 @@ mod tests {
         spec.check_givers(&book).unwrap();
         let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let towns = game_towns();
-        // (Who comes with a world event has no town.)
+        // (Who comes with a world event or holds a realm's door has no town.)
         let names: BTreeSet<String> =
-            book.all_people().filter(|p| p.event().is_none()).map(|p| p.town.clone()).collect();
+            book.all_people().filter(|p| p.event().or(p.realm()).is_none()).map(|p| p.town.clone()).collect();
         for town in names {
             let place = map
                 .places
@@ -1827,7 +1877,7 @@ mod tests {
             assert!(spec.peoples.contains_key(&culture), "{town}: {culture}");
             let planned = towns.plan_of(&town).expect("the game plans the town");
             let sites = PostSites::new(&planned.plan);
-            let mut stood: Vec<(&str, [f64; 3])> = vec![];
+            let mut stood: Vec<(&str, &StandingPost)> = vec![];
             let posts = sites.people(&book, &town, &map).unwrap();
             for (p, at) in &posts {
                 let s = at.spot;
@@ -1845,11 +1895,20 @@ mod tests {
                         p.id
                     );
                 }
-                for (o, t) in &stood {
+                for (o, other) in &stood {
+                    // (In a palace of many floors one stands right over another.)
+                    let over = match (at.deck, other.deck) {
+                        (Some(RaisedPost::Platform { rise: a, .. }), Some(RaisedPost::Platform { rise: b, .. })) => (a - b).abs() > 3.,
+                        _ => false,
+                    };
+                    if over {
+                        continue;
+                    }
+                    let t = other.spot;
                     let d = flat::dist([s[0], s[1]], [t[0], t[1]]);
                     assert!(d >= 1.5, "{} stands {d:.1} m from {o} in {town}", p.id);
                 }
-                stood.push((p.id.as_str(), s));
+                stood.push((p.id.as_str(), at));
             }
         }
     }

@@ -82,21 +82,18 @@ impl ItemsCheck {
     /// The camera while the inventory is open: in front of the player,
     /// looking back at them, turned so they stand in the orrery on the
     /// left of the screen.
-    pub fn doll_cam(&mut self, world: &mut World, me: EntityId, feet: Vec3, yaw: f32) {
+    pub fn doll_cam(&mut self, world: &mut World, me: EntityId, feet: Vec3, stands: Quat) {
         // Horizontal half-view at 50 degrees vertical on a 16:9 screen is
         // about 40 degrees; the orrery's middle sits at 29 % of the width,
         // about 19 degrees left of the view's middle.
         const DIST: f32 = DOLL_CAM_M;
         const LEFT_DEG: f32 = 19.0;
-        let [sin, cos] = flat::toward(yaw);
-        let ahead = Vec3::new(sin, 0.0, cos);
-        let eye = crate::camera::eye(world, me, feet + Vec3::Y * 1.15, ahead * DIST);
-        let chest = feet + Vec3::Y * 0.95;
-        let to = chest - eye;
-        let look_yaw = flat::yaw_of(to);
-        let pitch = (to.y / to.length().max(0.01)).asin().to_degrees();
-        // Turning right lowers yaw and moves what is ahead to the left.
-        world.look_first_person(eye, look_yaw - LEFT_DEG, pitch);
+        let (up, ahead) = (stands * Vec3::Y, stands * Vec3::Z);
+        let eye = crate::camera::eye(world, me, feet + up * 1.15, ahead * DIST, up);
+        let to = feet + up * 0.95 - eye;
+        // Turned to the right, what is ahead moves to the left.
+        let aside = Quat::from_axis_angle(up, -LEFT_DEG.to_radians());
+        world.look_first_person_up(eye, aside * to, up);
     }
 
     /// A close-up of the player's face for painting portraits

@@ -90,6 +90,13 @@
       "body": "m",
       "town": "cinderwick",
       "post": "venue:th_steward",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "Kitchen south, [roses] west, linen east. The master asked me the way to breakfast this morning. I pointed."
+        }
+      ],
       "hail": "Kitchen south, [roses] west, linen east. Take the north light for the library and the laboratories. The master dines two wells up.",
       "topics": {
         "roses": {
@@ -105,6 +112,13 @@
       "body": "m",
       "town": "cinderwick",
       "post": "venue:th_footman",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "One cup this morning. I had carried up two, so I drank the other myself. It went straight through me. The [spoons] are all back in their drawer."
+        }
+      ],
       "hail": "The sun takes the high stair. The [spoons] go below. If you see a bowl you have missed your turning. I generally take the bridge.",
       "topics": {
         "spoons": {
@@ -120,6 +134,13 @@
       "body": "m",
       "town": "cinderwick",
       "post": "venue:th_gardener",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "The [fork] has stopped growing. I have had to start digging."
+        }
+      ],
       "hail": "That [fork] grew another inch in the night. I marked the handle in chalk.",
       "topics": {
         "fork": {
@@ -135,6 +156,13 @@
       "body": "f",
       "town": "cinderwick",
       "post": "venue:th_baker",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "It knocked this morning and I said come in. It was him, with his sleeves rolled up. He wants to know how [Pella] does the crust."
+        }
+      ],
       "hail": "When it knocks, knock back. If it says come in, get [Pella].",
       "topics": {
         "pella": {
@@ -150,6 +178,13 @@
       "body": "f",
       "town": "cinderwick",
       "post": "venue:th_florist",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "The master came for something white for the [table] and put it in water himself. A blue one bit him. He apologised to it."
+        }
+      ],
       "hail": "The white roses are for the [table]. The blue ones bite.",
       "topics": {
         "table": {
@@ -165,6 +200,13 @@
       "body": "m",
       "town": "cinderwick",
       "post": "venue:th_porter",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "No arrivals this morning. One gentleman out, for a walk. He carried his own coat. [Pella] is straight south, and humming."
+        }
+      ],
       "hail": "Welcome to the Thirteenth Hour. Straight south for [Pella]. The two blue lights go back to Cinderwick. Release Jump to descend.",
       "topics": {
         "pella": {
@@ -180,6 +222,13 @@
       "body": "f",
       "town": "cinderwick",
       "post": "venue:th_housekeeper",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "One of the [towels] stayed folded last night. I have not touched it since."
+        }
+      ],
       "hail": "A double room behind the [towels]. I live in fear of opening the blanket chest.",
       "topics": {
         "towels": {
@@ -195,7 +244,14 @@
       "body": "m",
       "town": "cinderwick",
       "post": "venue:th_accountant",
-      "hail": "I have balanced the lightning against the thunder. There are still three [flashes] unaccounted for.",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "Much drier since Wednesday. I shall have to see about walking. All three [flashes] have turned up. They had been at supper."
+        }
+      ],
+      "hail": "It has been very humid since Tuesday. I have balanced the lightning against the thunder. There are still three [flashes] unaccounted for.",
       "topics": {
         "flashes": {
           "say": "I have put them down as candles. Please keep this between us."
@@ -210,6 +266,13 @@
       "body": "f",
       "town": "cinderwick",
       "post": "venue:th_usher",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "West for the table. North for the [clockwork]. It does not need me this morning, so I sat down. Nobody has said anything."
+        }
+      ],
       "hail": "West for the table. North for the [clockwork]. Whatever you do, do not wind it.",
       "topics": {
         "clockwork": {
@@ -225,6 +288,13 @@
       "body": "f",
       "town": "cinderwick",
       "post": "venue:th_archivist",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "The day has changed in our [ledger]. I checked it against the window. He has renewed the book again, of course."
+        }
+      ],
       "hail": "The year changes in our [ledger]. The day does not.",
       "topics": {
         "ledger": {
@@ -240,6 +310,13 @@
       "body": "m",
       "town": "cinderwick",
       "post": "venue:th_guest",
+      "greetings": [
+        {
+          "after": "th_supper",
+          "alone": true,
+          "say": "One [night]. That is what we agreed, and I have slept straight through it. I shall want to see somebody about breakfast."
+        }
+      ],
       "hail": "One [night]. That is what we agreed. I have witnesses.",
       "topics": {
         "night": {

@@ -9,6 +9,7 @@
 //! the animation thread; the weapon grips will sit next to it).
 
 mod carry;
+pub mod gesture;
 mod top_out;
 
 pub use carry::{build_of, under_hand_m};

@@ -8,6 +8,13 @@
 //! `SIGHT_STEP` the seconds from frame to frame (1/60), `SIGHT_SECONDS` how
 //! long the world has run (what the geyser and the merry-go-round go by).
 //! `SIGHT_GONG=1` strikes the war gong as the run begins.
+//! `SIGHT_DONE=th_supper,...` are quests the onlooker has done, `SIGHT_LEAD=x,y,z`
+//! is where the errand they follow leads; they stand under the camera
+//! (`SIGHT=thirteenth_hour`).
+//! `SIGHT_WALK=1` moves the camera evenly from each view to the next over
+//! `SIGHT_HOLD` frames instead of cutting. `SIGHT_ONLOOKER=x,y,z;...`
+//! says for each view where the onlooker's feet are, when they are not under
+//! the camera (they walk along with it).
 //! `SIGHT_PLAN=<town>` prints that town's plan as JSON instead: its market,
 //! streets, houses, fixtures and where its people stand.
 //! `SIGHT_GROUND=x,z,reach,step` prints the height of the drawn ground round a
@@ -27,7 +34,7 @@ use solvane_game::fx::SpellFx;
 use solvane_game::host::TravelNode;
 use solvane_game::portals::{spawn_monuments, PortalLooks, Stone};
 use solvane_areas::continent::Continent;
-use solvane_game::towns::{MapTowns, Moment, Sight};
+use solvane_game::towns::{MapTowns, Moment, Onlooker, Sight};
 use solvane_rules::data::TravelNetwork;
 use solvane_rules::Rules;
 use std::sync::Arc;
@@ -177,6 +184,23 @@ fn main() -> EngineResult<()> {
         None => p,
     };
     let views: Vec<_> = views.into_iter().map(|(eye, at)| (over(eye), over(at))).collect();
+    let mut log = solvane_rules::quests::QuestLog::default();
+    log.done.extend(setting("SIGHT_DONE").iter().flat_map(|ids| ids.split(',')).map(String::from));
+    let lead = setting("SIGHT_LEAD").map(|raw| point(&raw)).transpose()?;
+    let walk = setting("SIGHT_WALK").is_some();
+    let onlooker = setting("SIGHT_ONLOOKER").map(|raw| raw.split(';').map(point).collect::<EngineResult<Vec<_>>>()).transpose()?;
+    if onlooker.as_ref().is_some_and(|feet| feet.len() != views.len()) {
+        return Err(bad("SIGHT_ONLOOKER: one x,y,z for each view"));
+    }
+    // The camera and the onlooker's feet in frame `n`.
+    let stands = move |n: usize| {
+        let last = views.len() - 1;
+        let k = (n / hold.max(1)).min(last);
+        let on = if walk && k < last { (n % hold.max(1)) as f32 / hold.max(1) as f32 } else { 0. };
+        let of = |k: usize| (views[k].0, views[k].1, onlooker.as_ref().map_or(views[k].0 - Vec3::Y * 1.7, |feet| feet[k]));
+        let (a, b) = (of(k), of((k + 1).min(last)));
+        (a.0.lerp(b.0, on), a.1.lerp(b.1, on), a.2.lerp(b.2, on))
+    };
     let mut sight = None;
     let mut origin = Vec3::ZERO;
     let mut spire = None;
@@ -222,9 +246,12 @@ fn main() -> EngineResult<()> {
         }
         let daylight = solvane_game::town_cats::daylight(now.hours as f32);
         if let Some(sight) = &mut sight {
-            sight.tick(world, frame.dt, daylight, now)?;
+            let who = Onlooker { feet: Some(origin + stands(n).2), lead: lead.map(|p| origin + p), quests: Some(&log) };
+            for (name, at) in sight.tick_for(world, frame.dt, daylight, now, who)? {
+                println!("{:8.2} s: {name} at {:.1}", now.seconds, at - origin);
+            }
         }
-        let (eye, at) = views[(n / hold.max(1)).min(views.len() - 1)];
+        let (eye, at, _) = stands(n);
         world.look_at_up(origin + eye, origin + at, Vec3::Y);
         n += 1;
         Ok(())

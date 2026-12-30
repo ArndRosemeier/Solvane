@@ -805,7 +805,7 @@ mod tests {
             let pivot = s.point(u, 1.55, v);
             for h in [0.1, 1.45] {
                 let arm = -forward * 3.5 + Vec3::Y * h;
-                let eye = crate::camera::eye(&world, me, pivot, arm);
+                let eye = crate::camera::eye(&world, me, pivot, arm, Vec3::Y);
                 assert!(eye.distance(pivot + arm) < 0.05, "camera {u} {v} {eye:?}");
             }
         }

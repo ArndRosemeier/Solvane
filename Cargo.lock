@@ -3781,6 +3781,9 @@ dependencies = [
  "engine",
  "engine_canopy",
  "engine_seams",
+ "image",
+ "serde",
+ "solvane_base",
 ]
 
 [[package]]

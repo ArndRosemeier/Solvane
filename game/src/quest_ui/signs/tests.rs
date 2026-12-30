@@ -183,6 +183,7 @@ fn signs_follow_the_local_log_and_clear_on_hide_or_stream_out() {
         name: "Rissa Brass".into(),
         town: "cinderwick".into(),
         feet: Vec3::Z * 3.,
+        seen: Vec3::Z * 3.,
         yaw_deg: 0.,
     };
     let mut draw = |ui: &mut QuestUi, giver, hidden| {
