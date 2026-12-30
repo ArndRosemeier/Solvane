@@ -23,12 +23,13 @@ use crate::encounters::EncountersFile;
 use crate::host::{gate_node_id, DoorEnd, Host, TravelNode};
 use crate::towns::{way_in, MapTowns};
 use crate::wildlife::Wildlife;
+use engine::parallel::Job;
 use engine::prelude::*;
 use engine::settlement::geom2::point_in_poly;
 use engine::settlement::town::{dist_to_poly, BuildingKind, StreetKind, TownPlan};
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
-use solvane_areas::destinations::{Destinations, Spot};
+use solvane_areas::destinations::{Destinations, Spot, Starts};
 use solvane_base::flat;
 use solvane_rules::bestiary::BossDef;
 use solvane_rules::data::TravelNetwork;
@@ -477,6 +478,23 @@ impl Land {
             Stand::At(end) => Ok(end),
             Stand::Herd(_) => Err("a start cannot be a herd".into()),
         }
+    }
+
+    /// Feet and facing of whoever arrives at `spot`, on its floor and clear
+    /// of hatches and hulls.
+    pub fn arrive(&self, spot: &Spot) -> Result<([f32; 3], f32), String> {
+        let end = self.start(spot)?;
+        let [x, y, z] = end.at;
+        let raised = spot.spot.as_deref().is_some_and(Spot::raised);
+        let y = if raised { y } else { self.continent.height(x, z) };
+        Ok((self.towns.safe_arrival([x, y + 0.05, z]), end.yaw_deg))
+    }
+
+    /// Where a stuck player is put down (`Host::set_haven`): the start all
+    /// peoples share. It plans the town: on a worker.
+    pub fn haven(&self, starts: &Starts) -> Result<([f32; 3], f32), String> {
+        let spot = starts.shared().map_err(|e| e.0)?;
+        self.arrive(spot.ok_or("starts.json: no start that all peoples share")?)
     }
 }
 
@@ -964,6 +982,32 @@ impl Gate {
             pick = Some(GatePick::Cancel);
         }
         pick
+    }
+}
+
+/// The place a stuck player is put down, found on a worker: its town may not
+/// be planned yet. The host is told once it is known.
+pub struct Haven(Option<Job<Result<([f32; 3], f32), String>>>);
+
+impl Haven {
+    pub fn seek(land: Arc<Land>, starts: Starts) -> EngineResult<Haven> {
+        Job::start("haven", move || land.haven(&starts))
+            .map(|job| Haven(Some(job)))
+            .map_err(|e| EngineError::InvalidValue(format!("haven thread: {e}")))
+    }
+
+    /// Once a frame. A start that no longer resolves stops the game, as it
+    /// does for a new character.
+    pub fn tell(&mut self, host: &mut Host) -> EngineResult<()> {
+        let Some(found) = self.0.as_ref().and_then(Job::poll) else {
+            return Ok(());
+        };
+        self.0 = None;
+        let (feet, yaw_deg) = found.and_then(|at| at).map_err(|e| {
+            EngineError::InvalidValue(format!("starts.json: where a stuck player is put down: {e}"))
+        })?;
+        host.set_haven(feet, yaw_deg);
+        Ok(())
     }
 }
 

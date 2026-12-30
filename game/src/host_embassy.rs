@@ -245,7 +245,7 @@ impl Host {
     }
 
     /// `who` and, for the host's own player, the companions near `at`.
-    pub(super) fn party_near(&self, who: PlayerId, at: [f32; 3]) -> Vec<PlayerId> {
+    pub(in crate::host) fn party_near(&self, who: PlayerId, at: [f32; 3]) -> Vec<PlayerId> {
         let mut party = vec![who];
         if who == PlayerId(0) {
             party.extend(self.companions.iter().copied().filter(|id| {
@@ -259,7 +259,7 @@ impl Host {
 
     /// Puts them down at `to` under a covered flight, protected until each
     /// has landed.
-    pub(super) fn send_party(&mut self, party: Vec<PlayerId>, to: [f32; 3], yaw_deg: f32) {
+    pub(in crate::host) fn send_party(&mut self, party: Vec<PlayerId>, to: [f32; 3], yaw_deg: f32) {
         let until = self.time_s() + 1.;
         for id in party {
             self.put_player(id, to, yaw_deg);

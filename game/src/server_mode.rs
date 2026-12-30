@@ -135,7 +135,11 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
         Arc::new(solvane_game::ambient::CritterLand { area: area.clone(), continent: continent.clone() }),
         looks, rules, floor,
     ).with_encounters(&mut host, camps, &encounters);
-    let homes = homes(rules, &continent, &map_towns, &encounters, &opening_starts(&continent.map.id)?)?;
+    let starts = opening_starts(&continent.map.id)?;
+    let homes = homes(rules, &continent, &map_towns, &encounters, &starts)?;
+    let spots = solvane_game::gate::Land::new(continent.clone(), map_towns.clone(), &encounters);
+    let (feet, yaw_deg) = spots.haven(&starts).map_err(bad)?;
+    host.set_haven(feet, yaw_deg);
     host.set_xp_rate(args.xp.times());
     overland.set_population(args.monsters);
     let (keep, clock_s) = keep(rules, args, &mut host, &area, &continent)?;
@@ -173,12 +177,9 @@ pub(super) fn homes(rules: &'static Rules, continent: &Arc<Continent>, map_towns
     let mut out = BTreeMap::new();
     for people in rules.races.keys() {
         let home = starts.of(people).map_err(bad)?;
-        let end = spots
-            .start(home)
+        let end = spots.arrive(home)
             .map_err(|e| bad(format!("starts.json: the start of the people {people}: {e}")))?;
-        let raised = home.spot.as_deref().is_some_and(solvane_areas::destinations::Spot::raised);
-        let y = if raised { end.at[1] } else { continent.height(end.at[0], end.at[2]) };
-        out.insert(people.clone(), (map_towns.safe_arrival([end.at[0], y + 0.05, end.at[2]]), end.yaw_deg));
+        out.insert(people.clone(), end);
     }
     Ok(out)
 }

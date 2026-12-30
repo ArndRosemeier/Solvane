@@ -132,6 +132,8 @@ pub mod riding;
 pub mod exchange;
 #[path = "host_death.rs"]
 mod death;
+#[path = "host_stuck.rs"]
+mod stuck;
 #[path = "host_depth.rs"]
 mod depth;
 #[path = "host_spells.rs"]
@@ -389,6 +391,8 @@ pub enum Refused {
     TooClose,
     EmbassyBusy,
     EmbassyUnsafe,
+    /// Only out of a fight (Stuck, host_stuck.rs).
+    Fighting,
 }
 
 impl Refused {
@@ -396,6 +400,7 @@ impl Refused {
         match self {
             Refused::EmbassyBusy => "Finish fighting or casting before crossing with your companions",
             Refused::EmbassyUnsafe => "The far gate is under threat",
+            Refused::Fighting => "Finish the fight first",
             Refused::NoHorse => "Buy a riding horse from a provisioner when you reach riding level",
             Refused::RideOutside => "Call your horse on dry ground outdoors",
             Refused::RidingBusy => "Stand up and finish fighting or casting before riding",
@@ -802,6 +807,10 @@ pub enum Event {
     Released {
         who: PlayerId,
     },
+    /// `who` was stuck and is put down where journeys begin (host_stuck.rs).
+    Unstuck {
+        who: PlayerId,
+    },
     /// `who` was raised where they lay (by `by`, a resurrection).
     Raised {
         who: PlayerId,
@@ -1205,6 +1214,8 @@ pub struct Host {
     illusion_aims: BTreeMap<PlayerId, String>,
     quest_places: Vec<quests::QuestPlace>,
     quest_homes: Vec<quests::QuestHome>,
+    /// Where a stuck player is put down: feet and facing (host_stuck.rs).
+    haven: Option<([f32; 3], f32)>,
     /// Vendors' tables, the towns' markets and buy-back lists (host_trade.rs).
     trading: trade::Trading,
     /// Camps that sleep while no player is near, and whether they sleep
@@ -1335,6 +1346,7 @@ impl Host {
             trading: trade::Trading::default(),
             quest_places: vec![],
             quest_homes: vec![],
+            haven: None,
             sleepy: BTreeMap::new(),
             awake_camps: Default::default(),
             camp_specs: BTreeMap::new(),
@@ -2074,22 +2086,7 @@ impl Host {
                 }
                 self.emit(Event::Targeted { who, target: t });
             }
-            Intent::TabTarget => {
-                let next = self.next_tab_target(who);
-                match next {
-                    Some(t) => {
-                        self.fight.set_target(unit, t);
-                        self.emit(Event::Targeted {
-                            who,
-                            target: Some(t),
-                        });
-                    }
-                    None => self.emit(Event::Refused {
-                        who,
-                        why: Refused::NoTarget,
-                    }),
-                }
-            }
+            Intent::TabTarget => self.tab_target(who, unit),
             Intent::UseAbility(id) => self.use_player_ability(who, id, abilities::Aim::default()),
             Intent::Portal { ability, to } => {
                 self.use_player_ability(who, ability, abilities::Aim { node: Some(to), ..Default::default() })
@@ -2122,6 +2119,7 @@ impl Host {
                 }
             }
             Intent::Release => self.release(who),
+            Intent::Unstick => self.unstick(who),
             Intent::Loot { corpse, index } => self.loot(who, corpse as UnitId, index.map(|i| i as usize)),
             Intent::Converse { person, keyword, choices } => self.talk(who, &person, keyword.as_deref(), Some(&choices)),
             Intent::Hail { person } => self.talk(who, &person, None, None),
@@ -2141,6 +2139,15 @@ impl Host {
         if let Some(seen) = watch {
             self.shown_by_interaction(who, unit, seen);
         }
+    }
+
+    /// The next foe in front as target.
+    fn tab_target(&mut self, who: PlayerId, unit: UnitId) {
+        let Some(t) = self.next_tab_target(who) else {
+            return self.emit(Event::Refused { who, why: Refused::NoTarget });
+        };
+        self.fight.set_target(unit, t);
+        self.emit(Event::Targeted { who, target: Some(t) });
     }
 
     /// Auto-attack on or off; on needs a foe as target.

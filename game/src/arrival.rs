@@ -200,6 +200,11 @@ impl Arrival {
         let at = place.position;
         if ground_loaded(world, at) {
             self.waiting = None;
+            // A new body: whatever held the old one (a wall in its grip, a
+            // jump, a floor it hung over) stays behind.
+            if world.is_character(me) {
+                world.remove_character(me);
+            }
             stand(world, me, place, 0.05)?;
             return attach(world, me, character);
         }

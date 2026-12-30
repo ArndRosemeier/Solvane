@@ -170,7 +170,8 @@ impl Starts {
         Ok(starts)
     }
 
-    fn shared(&self) -> Result<Option<&Spot>, AreaError> {
+    /// The start all peoples share, if there is one (Cinderwick's market).
+    pub fn shared(&self) -> Result<Option<&Spot>, AreaError> {
         self.default_from
             .as_ref()
             .map(|id| {

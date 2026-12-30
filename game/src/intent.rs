@@ -80,6 +80,9 @@ pub enum Intent {
     CancelBuff(String),
     /// Fallen: stop waiting at the body and get up at the bind point.
     Release,
+    /// Stuck (the Esc menu): be put down in the market of Cinderwick
+    /// (`host_stuck.rs`).
+    Unstick,
     /// Take loot from a corpse (the mob's unit id): one thing, or all of it.
     Loot { corpse: u32, index: Option<u32> },
     /// Speak to a named person (a quests.json id) standing near.

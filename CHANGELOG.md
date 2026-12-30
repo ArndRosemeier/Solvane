@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **Stuck, in the game menu (Escape).** Whoever cannot move any more is put down in the market of Cinderwick, where every
+  journey begins. It needs no step and no firm ground, so it also works out of Ada's room in the palace, and for a guest in
+  a friend's game. The menu asks once before it does it. Companions beside you and your pet come along. In a fight it has
+  to wait until the fight is over.
+- The game menu has two columns.
+
 ## 1.074 (2026-12-30)
 
 - The rogue's "Pick Locks & Disarm Trap" is called **Pick Locks**: it opens doors and never disarmed a trap.
