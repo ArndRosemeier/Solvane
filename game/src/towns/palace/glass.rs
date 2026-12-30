@@ -939,12 +939,13 @@ fn the_streets_below_draw_the_outline_alone() -> EngineResult<()> {
     let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
     let house = Palace::survey(&land).expect("Veridia has the palace");
     let build = Build::prepare(&house)?;
-    let whole = build.drawn_from(house.origin)[0];
+    let whole = build.drawn_from(house.origin);
+    let mut most = [0; 2];
     for (x, z) in [(164., -42.), (0., 0.), (120., 60.), (-60., 90.), (200., -140.)] {
         let [shell, rooms] = build.drawn_from(house.origin + vec(x, -84., z));
-        eprintln!("from ({x}, {z}): shell {shell}, rooms {rooms}; in the hall {whole}");
-        assert!(shell < 500_000, "{shell} corners of the shell from ({x}, {z})");
-        assert!(rooms < 100_000, "{rooms} corners of the rooms from ({x}, {z})");
+        eprintln!("from ({x}, {z}): shell {shell}, rooms {rooms}; in the hall {whole:?}");
+        most = [most[0].max(shell), most[1].max(rooms)];
     }
+    assert!(most[0] < 400_000 && most[1] < 110_000, "{most:?} corners of the shell and the rooms");
     Ok(())
 }

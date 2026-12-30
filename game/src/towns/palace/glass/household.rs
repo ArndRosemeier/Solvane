@@ -44,9 +44,10 @@ fn shaft(m: &mut Form, c: Vec3, [lo, hi]: [f32; 2], color: Color) -> EngineResul
         }
     }
     form.smooth_normals(26.);
-    let ends = rings.map(|(y, r)| (c + Y * y, r));
-    m.fine(ends[1].0, &form)?;
-    m.rods(ends[1].0, &ends, color)
+    let home = c + Y * rings[1].0;
+    m.fine(home, &form)?;
+    // From afar it stands without its plinth and its capital.
+    m.rods(home, &[(c, 0.385), (c + Y * (hi + 0.6), 0.318)], color)
 }
 
 impl Cut {

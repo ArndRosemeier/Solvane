@@ -5,6 +5,9 @@
 use super::*;
 use engine::architecture::{sweep, Section};
 
+/// Plinths, capitals and lanterns outside end here, where their columns alone
+/// still show.
+pub(super) const TRIM_M: f32 = 90.;
 /// To here (m, from the middle of its cell) the house is as it was cut and
 /// what furnishes it is drawn. Cinderwick's streets lie farther below.
 pub(super) const CLOSE_M: f32 = 70.;
@@ -159,23 +162,58 @@ impl Form {
     }
 }
 
+/// A bar of a few sides along `path`, round to the eye by its normals. Its
+/// ends stay open: they lie in what it is fixed to.
 fn rod(path: &[(Vec3, f32)], sides: usize, c: Color) -> EngineResult<Mesh> {
-    let shape: Vec<_> = (0..sides)
-        .map(|i| Vec2::from_angle(TAU * (i as f32 + 0.5) / sides as f32))
-        .collect();
+    if sides > 4 {
+        return disc(path, sides, c);
+    }
     // Fewer sides cover less of the view than a round bar does. Made up for,
     // a lattice of them stays as dense as it was.
     let round = TAU * 0.5 / (sides as f32 * (TAU * 0.5 / sides as f32).sin());
+    let mut m = Mesh::new();
+    let mut across = Vec3::ZERO;
+    let mut before: Vec<PointId> = vec![];
+    for (i, &(p, r)) in path.iter().enumerate() {
+        let (a, b) = (path[i.saturating_sub(1)].0, path[(i + 1).min(path.len() - 1)].0);
+        let along = (b - a).normalize();
+        // Each ring is turned as little as it can be from the last.
+        across = across
+            .reject_from(along)
+            .try_normalize()
+            .unwrap_or_else(|| along.any_orthonormal_vector());
+        let up = along.cross(across);
+        let mut ring = Vec::with_capacity(sides);
+        for k in 0..sides {
+            let (s, cos) = (TAU * (k as f32 + 0.5) / sides as f32).sin_cos();
+            let out = across * cos + up * s;
+            let id = m.add_point(p + out * r * round)?;
+            m.set_point_color(id, c)?;
+            m.set_point_normal(id, out)?;
+            ring.push(id);
+        }
+        for k in 0..before.len() {
+            let n = (k + 1) % sides;
+            m.add_face(&[before[k], before[n], ring[n], ring[k]])?;
+        }
+        before = ring;
+    }
+    Ok(m)
+}
+/// A bar so thick that its ends are seen: the face of the clock is one.
+fn disc(path: &[(Vec3, f32)], sides: usize, c: Color) -> EngineResult<Mesh> {
+    let shape: Vec<_> = (0..sides)
+        .map(|i| Vec2::from_angle(TAU * (i as f32 + 0.5) / sides as f32))
+        .collect();
     let path: Vec<_> = path
         .iter()
         .map(|&(center, r)| Section {
             center,
-            scale: Vec2::splat(r * round),
+            scale: Vec2::splat(r),
         })
         .collect();
     let mut bar = sweep(&shape, &path, Y, c)?;
-    // Round to the eye, however few its sides.
-    bar.smooth_normals(if sides > 4 { 80. } else { 130. });
+    bar.smooth_normals(80.);
     Ok(bar)
 }
 

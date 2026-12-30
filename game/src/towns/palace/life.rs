@@ -306,6 +306,25 @@ mod tests {
             };
             life.step(&mut world, &mut see).unwrap();
         }
+        // Down in the street it sleeps, and is whole again for whoever comes back.
+        let mut look = |eye: Vec3, life: &mut Life, world: &mut World| {
+            let mut see = Seen {
+                dt: 1. / 60.,
+                now: Moment { hours: 12., seconds: 3000., ..Moment::default() },
+                daylight: 1.,
+                eye,
+                who: Onlooker::default(),
+                heard: &mut heard,
+            };
+            life.step(world, &mut see).unwrap();
+        };
+        look(house.origin - Y * 84., &mut life, &mut world);
+        let hid = life.asleep.as_ref().expect("nobody is near").hid.clone();
+        assert!(hid.len() > 100 && hid.iter().all(|id| world.is_unseen(*id)), "{} asleep", hid.len());
+        look(rooms[0] + Y * 1.7, &mut life, &mut world);
+        assert!(life.asleep.is_none());
+        let still = hid.iter().filter(|id| world.is_unseen(**id)).count();
+        assert!(still < hid.len() / 4, "{still} of {} did not wake", hid.len());
         while !life.leave(&mut world) {}
         assert_eq!(world.entity_count(), before);
     }

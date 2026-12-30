@@ -33,13 +33,12 @@ impl Set {
     pub fn drawn_with(&self, share: impl Fn(&[(PreparedMesh, f32)], Vec3) -> usize) -> usize {
         self.places.iter().map(|p| share(&self.levels, p.position)).sum()
     }
-    /// Nobody outside sees it: every level holds as before, up to where the
-    /// rooms are no longer drawn.
-    fn only_close(&mut self) {
+    /// Every level holds as before, up to where nobody sees it any more.
+    fn only_to(&mut self, last: f32) {
         let mut from = 0.;
-        self.levels.retain(|(_, end)| std::mem::replace(&mut from, *end) < form::CLOSE_M);
+        self.levels.retain(|(_, end)| std::mem::replace(&mut from, *end) < last);
         if let Some((_, end)) = self.levels.last_mut() {
-            *end = end.min(form::CLOSE_M);
+            *end = end.min(last);
         }
     }
     pub fn spawn(self, world: &mut World) -> EngineResult<LodId> {
@@ -117,9 +116,9 @@ impl Props {
                 p.position += origin;
             }
             let (model, bounds, mut sets) = sets(*model, places)?;
-            if *indoors {
-                sets.iter_mut().for_each(Set::only_close);
-            }
+            // (The last level of each holds to there.)
+            let end = if *indoors { form::CLOSE_M } else { form::TRIM_M };
+            sets.iter_mut().for_each(|set| set.only_to(end));
             Ok((model, bounds, *indoors, sets))
         })?;
         let mut out = Vec::new();
