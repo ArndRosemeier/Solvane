@@ -218,8 +218,9 @@ other. People who talk and trade (`quests.json` `people`) can stand in the Under
 - **Sides of a place** as data in its own enemy file: two names, and which camps and crews belong to each. They feud with each
   other. No public faction and no standing. It uses the same teams and feuds as everybody else.
 - **A hair trigger** (Arnd, 2026-12-31): both sides attack players on sight, but killing just one of a side stops the other side
-  from doing so. The last kill decides, so killing one of the calm side turns it round. It counts for the whole party (pets and
-  companions included) until they have left the dungeon, reaches guests and saves, and shows in the sign on a target. A fight
+  from doing so. Bad outweighs good: a side that the party has killed one of stays hostile, so a side is calm only while the
+  party has killed somebody of the other and nobody of its own. It counts for the whole party (pets and companions included)
+  until they have left the dungeon, reaches guests and saves, and shows in the sign on a target. A fight
   that is under way goes on. A blow against a calm one wakes that one and its pair; only a kill turns the side. The calm side
   does not come to help.
 - **A clash:** a named piece of ground between the two homes. Now and then a pair of each side meets there and they fight. It
