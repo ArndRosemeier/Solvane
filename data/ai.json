@@ -77,7 +77,8 @@
       "hp_pct": 0.5,
       "radius": 15
     },
-    "note": "Pulling one mob pulls every mob of the same camp, and same-family same-faction mobs within 9 m. Humanoids at 50% HP call for help within 15 m."
+    "earshot": 40,
+    "note": "Pulling one mob pulls every mob of the same camp, and same-family same-faction mobs within 9 m. Humanoids at 50% HP call for help within 15 m. A noise (a tripwire, a fallen barrel) wakes the nearest camp whose people are within `earshot` metres of it."
   },
   "leash": {
     "outdoor": 80,

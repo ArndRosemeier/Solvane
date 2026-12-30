@@ -1133,6 +1133,10 @@ impl SoundBook {
         let at_player = |who: PlayerId, set: &str| cast.unit_of(who).map(|u| Cue::at(set, u));
         match e {
             Event::Fight(fe) => self.fight_cues(fe, cast, own, &mut out),
+            Event::AlarmRaised { by, .. } => {
+                let voice = cast.voice(*by).filter(|v| !v.player);
+                out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));
+            }
             Event::Jumped { who } => out.extend(at_player(*who, &self.steps.jump)),
             Event::Water { who, change } => {
                 use crate::host::WaterChange as W;

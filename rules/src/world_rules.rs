@@ -399,6 +399,8 @@ pub struct Social {
     pub pacified_link: f32,
     pub link_by: Vec<String>,
     pub help_call: HelpCall,
+    /// How far (m) a noise carries to a den that nobody of its own warns.
+    pub earshot: f32,
     pub note: String,
 }
 
