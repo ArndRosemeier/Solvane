@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Setting the level in the cheat menu breaks off a change of augments under way. Finished at a lower level it left a
-  character no friend's game could build, and that friend was thrown out.
-- The random party's test empties the host's own news as the server does, so its memory can be measured.
-
 ## 1.067 (2026-12-30)
 
 - **For those who work on Solvane**, nothing changes in the game: how panels, gems and doorways fade in stands in one place
