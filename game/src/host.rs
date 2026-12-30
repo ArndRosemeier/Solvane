@@ -1668,11 +1668,10 @@ impl Host {
             (sheet, b.name.clone(), b.rank, b.faction.clone(), true, b.seabed)
         } else {
             let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
-            let mut sheet = self
+            let sheet = self
                 .rules
-                .mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
+                .creature_sheet(def, def.rank, level, self.fight.difficulty().key())
                 .map_err(|e| e.to_string())?;
-            sheet.name = def.name.clone();
             (
                 sheet,
                 def.name.clone(),
@@ -1780,11 +1779,10 @@ impl Host {
         way: WildWay,
     ) -> Result<UnitId, String> {
         let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
-        let mut sheet = self
+        let sheet = self
             .rules
-            .mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
+            .creature_sheet(def, def.rank, level, self.fight.difficulty().key())
             .map_err(|e| e.to_string())?;
-        sheet.name = def.name.clone();
         let unit = match reuse {
             Some(u) => {
                 self.fight.set_sheet(u, sheet);

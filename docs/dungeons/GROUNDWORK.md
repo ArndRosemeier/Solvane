@@ -17,7 +17,7 @@ place, its shape, its secret areas, its doors, its own trades and its fairness c
 | D | Doors with owners, and secrets | C for the distance | B: doors that can be shut and barred again |
 | E | Trades for enemies | B for the alarm | content for every dungeon |
 | F | Fight simulator for groups | nothing | E: is it fair alone? |
-| G | One enemy file per dungeon, and the list of situations | nothing | everybody: fewer merge conflicts |
+| G | One enemy file per dungeon, and generated caves set free | nothing | everybody: fewer merge conflicts |
 
 All seven can start at once. Whoever is needed by others merges **a small first slice early** (named below), so that nobody
 waits for a finished system.
@@ -185,7 +185,7 @@ once it is there), and none of them feels like a plain fighter with more health.
 
 **Yours:** `sim/`, and the tests in `rules/tests/` that play fights.
 
-## G. One enemy file per dungeon, and the list of situations
+## G. One enemy file per dungeon, and generated caves set free
 
 **Do the split first, and merge it at once**, because the others touch the same data.
 - `data/encounters.json` holds the enemies of all dungeons. Give every place a file of its own, for example
@@ -193,14 +193,17 @@ once it is there), and none of them feels like a plain fighter with more health.
 - Look for the same trouble in other shared files that a dungeon's agent must touch (`bestiary.json`, `quests.json`,
   `delves.json`, `hollows.json`), and split only where it pays.
 
-**Then write `docs/dungeons/SITUATIONS.md`:** every dungeon of the game with its level, who lives there today, and **one
-sentence** that says what is going on there right now. No two alike, also not in the kind of danger. Take it from the place's
-own history. Mark which twelve have a remote lever, and propose an order that begins with the first levels. Arnd reads this
-list before the second swarm starts, so keep it to a line or two per place.
+**Then give generated caves a way out of the generator.** The twelve starter caves (`hollows.json`) and six delves
+(`delves.json`) are made from recipes, so they can't be reworked one by one. Make it possible to turn one into a dungeon file
+of its own under its old id. Camps, wonders, quests, maps and old saves go on working. Prove it with one of each kind, and
+write down how it is done in [HOLLOWS.md](../HOLLOWS.md). The place plays as before afterwards.
+
+The list of situations that this order once asked for exists already: [the queue](QUEUE.md). Correct it where the data say
+otherwise.
 
 **Yours:** the loader (`game/src/encounters.rs`) and the lists of places.
 
 ## When all seven are done
 
 One agent builds [the smuggler den](smuggler-den-example.md) with them, and Arnd plays it. It tests the pieces and the
-guide. Only then do many agents take one dungeon each.
+guide. Only then do many agents take one dungeon each, from [the queue](QUEUE.md).

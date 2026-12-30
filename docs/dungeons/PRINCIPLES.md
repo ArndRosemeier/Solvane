@@ -104,7 +104,7 @@ Smaller finds need no new room: a loose flagstone, a false bottom in a chest, an
 ## How to rework a dungeon
 
 1. **Walk it as a player.** Read its data, its document and its history. Write down the way a visitor takes, who they meet, and every place where a principle is broken.
-2. **Write the situation** in one sentence and check it against the other dungeons.
+2. **Write the situation** in one sentence and check it against the other dungeons. [The queue](QUEUE.md) has a proposal for each place.
 3. **Give the inhabitants a day.** Where do they sleep, eat, work and keep watch? Which way do they walk, and who would miss whom?
 4. **Now judge the shape.** Draw the place from above and from the side. Ask whether the rooms serve that day:
    - Is there a home worth finding and a spot from which to watch it?

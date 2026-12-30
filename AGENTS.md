@@ -23,6 +23,7 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 [the treasure plan](systems/TREASURE_PLAN.md). It distinguishes planned work from current behaviour.
 
 Before changing a dungeon, read [the principles of dungeon construction](docs/dungeons/PRINCIPLES.md).
+Which dungeon is reworked next, and by whom: [the queue](docs/dungeons/QUEUE.md).
 
 ## Canonical spine
 
