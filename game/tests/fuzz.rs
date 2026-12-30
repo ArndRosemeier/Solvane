@@ -699,6 +699,9 @@ fn direct(seed: u64, ticks: u64) {
             server_tick: server.tick_count() + 1,
         };
         server.tick(&mut world);
+        // As `ServerLoop::tick`: nobody at a screen reads the host's own news.
+        p.host.take_events();
+        p.host.take_fallen_companions();
         for f in &mut friends {
             f.frame(t);
             if let (Some(c), Some(me), true) = (&f.copy, f.me, t % 5 == 0) {
