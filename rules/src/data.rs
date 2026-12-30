@@ -285,6 +285,8 @@ pub enum Event {
     Kill,
     /// This unit stunned or interrupted its target.
     Stunned,
+    /// Somebody of this unit's side died near it.
+    FriendDied,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -368,6 +370,18 @@ pub enum Condition {
     Charmed,
     /// Nobody holds this mob charmed: it fights for its own side.
     Uncharmed,
+    /// A living friend within `songs.range` (never the user, no pets) has less
+    /// than this share of their health.
+    FriendHurt {
+        pct: f32,
+    },
+    /// No living friend is within `songs.range`; a pet is no company.
+    Alone,
+    /// At least one is.
+    NotAlone,
+    /// The alarm of this unit's den is up (`Fight::set_alarmed`), or not.
+    AlarmUp,
+    AlarmDown,
     Any {
         of: Vec<Condition>,
     },
@@ -1048,6 +1062,21 @@ pub struct RotationStep {
     pub ability: String,
     #[serde(default)]
     pub when: Vec<Condition>,
+    /// Whom it is aimed at. The conditions still speak of the foe.
+    #[serde(default)]
+    pub aim: Aim,
+}
+
+/// Whom a mob aims a step of its rotation at. A class's rotation always aims
+/// at the foe: whom a player's spell goes to is the player's selection, and a
+/// companion's care for its friends is the game's (`coop_tactics`).
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Aim {
+    #[default]
+    Foe,
+    /// The friend near who has lost the largest share of their health.
+    HurtFriend,
 }
 
 // ---------------------------------------------------------------------------

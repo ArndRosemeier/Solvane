@@ -3,7 +3,7 @@
 //! own abilities and phases (GAPS CMB-22, AI-08, AI-11, AI-12).
 //!
 //! A creature is a family (`mobs.json`) at a level and rank; a boss adds its
-//! own abilities, rotation and phase passives on top of its family.
+//! own abilities, rotation and phase passives on top of its family (or its trade).
 //! `Rules::boss_sheet` is the only place a boss's numbers are made, and
 //! `Rules::drop_context` the only place a bestiary kill becomes a loot roll.
 
@@ -63,6 +63,9 @@ pub struct CreatureDef {
     pub name: String,
     /// `mobs.json` family.
     pub family: String,
+    /// How it fights, if not as its family does (`mob_trades.json`).
+    #[serde(default)]
+    pub trade: Option<String>,
     pub levels: [u32; 2],
     pub rank: Rank,
     /// Zone or dungeon ids.
@@ -107,6 +110,9 @@ pub struct BossDef {
     pub level: u32,
     pub rank: Rank,
     pub family: String,
+    /// Its trade's abilities come in place of the family's (`mob_trades.json`).
+    #[serde(default)]
+    pub trade: Option<String>,
     /// Health and damage on top of family and rank (tuning a named mob).
     #[serde(default = "one")]
     pub hp: f32,
@@ -168,7 +174,7 @@ impl Rules {
     /// rotation and phases.
     pub fn boss_sheet(&self, id: &str, difficulty: &str) -> Result<Sheet, LoadError> {
         let b = self.boss(id)?;
-        let mut s = self.mob_sheet(&b.family, b.rank, b.level, difficulty)?;
+        let mut s = self.trade_sheet(&b.family, b.trade.as_deref(), b.rank, b.level, difficulty)?;
         s.name = format!("{} ({:?}) L{}", b.name, b.rank, b.level);
         s.max_hp *= b.hp;
         s.weapon_dps *= b.damage;
@@ -397,7 +403,7 @@ impl Rules {
                     return e(format!("{what}: unknown faction `{f}`"));
                 }
             }
-            let mut kit: Vec<Ability> = fam.abilities.clone();
+            let mut kit = self.own_kit(fam, b.trade.as_deref())?;
             kit.extend(b.abilities.iter().cloned());
             crate::load::check_kit(&format!("bestiary.json {what}"), &kit, &b.rotation, &pets)?;
             for p in &b.passives {

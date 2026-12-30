@@ -38,7 +38,7 @@ impl Rules {
     pub fn arms_of(&self, creature: &str) -> Vec<&str> {
         let arms = &self.loot.arms;
         match arms.creatures.get(creature) {
-            None => vec![],
+            None => self.trade_of(creature).map(|t| t.arms.as_str()).into_iter().collect(),
             Some(id) => match arms.kins.get(id) {
                 Some(kin) => kin.bases.keys().map(String::as_str).collect(),
                 None => vec![id],
@@ -54,7 +54,8 @@ impl Rules {
         seed: u64,
     ) -> Result<Option<Item>, LoadError> {
         let arms = &self.loot.arms;
-        let Some(id) = arms.creatures.get(creature) else {
+        let of_trade = || self.trade_of(creature).map(|t| &t.arms);
+        let Some(id) = arms.creatures.get(creature).or_else(of_trade) else {
             return Ok(None);
         };
         let mut rng = Rng::new(crate::rng::mix64(seed ^ 0x4152_4D53));
