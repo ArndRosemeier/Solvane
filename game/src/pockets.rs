@@ -1330,18 +1330,7 @@ pub fn signpost_inspectable(sp: &Signpost, made: &str) -> Inspectable {
 /// Format an inspectable clue for a Silver Concord stone milestone.
 pub fn milestone_inspectable(ms: &Milestone) -> Inspectable {
     let roman = roman_numeral(ms.index);
-    let road_name = ms
-        .road_id
-        .split('_')
-        .map(|w| {
-            let mut c = w.chars();
-            match c.next() {
-                Some(first) => format!("{}{}", first.to_uppercase(), c.as_str()),
-                None => String::new(),
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ");
+    let road_name = solvane_base::words::title(&ms.road_id);
     Inspectable {
         id: ms.id.clone(),
         at: ms.at,

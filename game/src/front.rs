@@ -21,6 +21,7 @@ mod preview;
 mod demonstration;
 use solvane_base::rng::Rng;
 use solvane_base::srgb::Srgb;
+use solvane_base::words;
 use crate::character::{self, Base, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
@@ -385,12 +386,7 @@ fn groom_name(id: &str) -> String {
 }
 
 fn title_case(id: &str) -> String {
-    let mut s = id.replace(['_', '.'], " ");
-    if let Some(f) = s.get(0..1) {
-        let up = f.to_uppercase();
-        s.replace_range(0..1, &up);
-    }
-    s
+    words::capital(&words::spaced(&id.replace('.', " ")))
 }
 
 /// Hair colours to offer: the base's own palette (tints made for its
@@ -1417,7 +1413,7 @@ impl State {
             "Name your hero",
             16,
         );
-        names::capitalise(&mut self.draft.name);
+        words::capitalise(&mut self.draft.name);
         self.name_die(ui, pos2(cx - 234.0, yb + 22.0));
         let ok = check_name(self.draft.name.trim()).is_ok();
         let begin = ui.button(

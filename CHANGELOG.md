@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **For those who work on Solvane**, nothing changes in the game: words and money for the player (17 copies of the same few
+  lines), the distance to a line on the map (12 copies), the strewing of the sea floor (7) and the bodies of rays, turtles
+  and whales (3) have one home each, and a new copy of the first three stops the build and names what to use. Engine 0.639.
+
 ## 1.059 (2026-12-30)
 
 - The slow test of Rissa's quest book finds "Wear it now" wherever her closing words leave it. The button itself was fine.

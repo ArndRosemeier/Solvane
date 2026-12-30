@@ -9,7 +9,6 @@ use solvane_areas::continent::{
     canopy::{Grove, Plan, Style},
     Continent,
 };
-use solvane_areas::world::seg_dist;
 use solvane_base::flat;
 use std::sync::OnceLock;
 mod abutments;
@@ -52,7 +51,7 @@ pub(crate) fn crowded(site: &Grove, plan: Option<&Plan>, at: [f32; 2]) -> bool {
         Some(tree) => [ox + tree.0, oz + tree.2],
         None => [ox + city::HEART.x, oz + city::HEART.z],
     };
-    let street = |a, b| seg_dist(at, a, b).0 < STREET_M;
+    let street = |a, b| flat::to_line(at, a, b).0 < STREET_M;
     (0..plan.trees.len()).any(|i| flat::dist(post(i), at) < TREE_M)
         || plan.streets.iter().any(|&(a, b)| street(post(a), post(b)))
         || street([site.entry[0], site.entry[2]], post(0))

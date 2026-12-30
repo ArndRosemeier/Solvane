@@ -3,7 +3,8 @@
 //! to their floors, so weather, sight, sound and wanderers need nothing of
 //! their own there. A sibling of [`Terraces`](super::Terraces), for places
 //! that follow their mountain and not a square plan.
-use super::{fbm2, seg_t, smoothstep, tunnel_profile, PieceDef, PieceKind, WarrenError, WarrenFile};
+use solvane_base::flat;
+use super::{fbm2, smoothstep, tunnel_profile, PieceDef, PieceKind, WarrenError, WarrenFile};
 use serde::Deserialize;
 
 /// How far from a ledge its walls and drops still shape the land (metres).
@@ -179,7 +180,7 @@ fn footprint(kind: &PieceKind, x: f32, z: f32) -> Option<(f32, f32)> {
         PieceKind::Tunnel { points, width_m, widths, .. } => {
             let mut best = (f32::MAX, 0.);
             for (i, w) in points.windows(2).enumerate() {
-                let (t, d) = seg_t([w[0][0], w[0][2]], [w[1][0], w[1][2]], [x, z]);
+                let (d, t) = flat::to_line([x, z], w[0], w[1]);
                 let out = d - tunnel_profile(widths, *width_m, i, t) * 0.5;
                 if out < best.0 {
                     best = (out, w[0][1] + (w[1][1] - w[0][1]) * t);

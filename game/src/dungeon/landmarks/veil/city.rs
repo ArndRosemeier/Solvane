@@ -152,8 +152,7 @@ pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut 
         });
         kept && rooms && w.file().crossings.iter().all(|c| {
             let [a, b] = [c.from, c.to].map(|p| Vec2::new(p[0] - realm.at[0], p[2] - realm.at[1]));
-            let t = ((at - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.);
-            at.distance(a + (b - a) * t) > r + c.width_m * 0.5
+            flat::to_line(at, a, b).0 > r + c.width_m * 0.5
         })
     };
     let mut houses = plan(realm, seed, clear);

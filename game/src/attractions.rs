@@ -157,7 +157,7 @@ mod tests {
     fn place(id: &str, kind: &str, at: [f32; 2]) -> MapPlace {
         MapPlace {
             id: id.into(),
-            name: id.replace('_', " "),
+            name: solvane_base::words::spaced(id),
             kind: kind.into(),
             size: None,
             at,

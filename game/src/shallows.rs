@@ -18,6 +18,7 @@ pub(crate) mod skin;
 mod rays;
 mod shoal;
 mod tide;
+mod swimmers;
 mod turtles;
 mod waters;
 mod whales;
