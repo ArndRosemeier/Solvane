@@ -6891,8 +6891,6 @@ fn click_person(
     Some((p.distance, g.off(feet), p.unit))
 }
 
-/// A fixture worked by key or click: a chest or reliquary opens its loot
-/// window to pick from; anything else goes to the host.
 /// Enemies see a light in the dark: the host hears of it when it changes.
 fn tell_of_light(lantern: &solvane_game::lantern::BeltLantern, session: &mut Session, host: &mut Host, who: PlayerId) {
     if let Some(told) = lantern.tells(host, who) {
@@ -6900,6 +6898,8 @@ fn tell_of_light(lantern: &solvane_game::lantern::BeltLantern, session: &mut Ses
     }
 }
 
+/// A fixture worked by key or click: a chest or reliquary opens its loot
+/// window to pick from; anything else goes to the host.
 fn work_fixture(loot_click: &mut LootClick, combat_hud: &mut CombatHud, host: &mut Host, session: &mut Session, who: PlayerId, intent: Intent) {
     match loot_click.fixture(host, who, intent) {
         solvane_game::loot_click::Fixture::Send(i) => session.act(host, who, i),
