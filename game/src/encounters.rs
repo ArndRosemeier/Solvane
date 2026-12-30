@@ -5,6 +5,7 @@
 //! Engine-free: the host spawns from [`Encounters`], the Engine side loads
 //! the models [`CreatureLooks`] names.
 
+pub mod crew;
 mod hollows;
 mod underways;
 
@@ -35,6 +36,19 @@ pub struct EncountersFile {
 #[serde(deny_unknown_fields)]
 pub struct MapEncounters {
     pub camps: Vec<Camp>,
+    /// The crews of its dens. Their camps are among `camps` once the file is read.
+    #[serde(default)]
+    pub crews: Vec<crew::Crew>,
+}
+
+impl MapEncounters {
+    /// Puts the camps of its crews among the others.
+    fn settle_crews(&mut self) -> Result<(), EncounterError> {
+        for crew in &self.crews {
+            self.camps.extend(crew.camps()?);
+        }
+        Ok(())
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
@@ -101,6 +115,9 @@ pub struct Camp {
     /// The war front this camp fights on (host_front.rs).
     #[serde(skip)]
     pub front: Option<crate::host::front::FrontPost>,
+    /// The crew this camp belongs to (`crew.rs`, host_crew.rs).
+    #[serde(skip)]
+    pub crew: Option<crew::CrewPart>,
 }
 
 impl Camp {
@@ -183,6 +200,7 @@ impl Camp {
             perches: Vec::new(),
             roam: Vec::new(),
             front: None,
+            crew: None,
         }
     }
 
@@ -391,12 +409,17 @@ impl EncountersFile {
     pub fn load(path: &Path) -> Result<Self, EncounterError> {
         let mut file: Self = read(path)?;
         file.maps = solvane_base::files::read_folder(&path.with_extension("")).map_err(EncounterError)?;
+        for m in file.maps.values_mut() {
+            m.settle_crews()?;
+        }
         Ok(file)
     }
 
     /// The camps of one place alone, out of `data`: no other file is read.
     pub fn place(data: &Path, map: &str) -> Result<Vec<Camp>, EncounterError> {
-        read::<MapEncounters>(&data.join(format!("encounters/{map}.json"))).map(|m| m.camps)
+        let mut m = read::<MapEncounters>(&data.join(format!("encounters/{map}.json")))?;
+        m.settle_crews()?;
+        Ok(m.camps)
     }
 
     /// Static sources for streaming. Full validation runs when the worker

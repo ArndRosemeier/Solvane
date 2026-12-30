@@ -1133,7 +1133,8 @@ impl SoundBook {
         let at_player = |who: PlayerId, set: &str| cast.unit_of(who).map(|u| Cue::at(set, u));
         match e {
             Event::Fight(fe) => self.fight_cues(fe, cast, own, &mut out),
-            Event::AlarmRaised { by, .. } => {
+            Event::AlarmRaised { by, .. }
+            | Event::CrewSays { by, word: crate::host::crew::CrewWord::RunsHome | crate::host::crew::CrewWord::FindsBody } => {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));
             }

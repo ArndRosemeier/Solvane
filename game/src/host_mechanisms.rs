@@ -1568,6 +1568,11 @@ impl Host {
         self.mechanism_open(pin)
     }
 
+    /// Where the fixture `id` stands.
+    pub(super) fn fixture_at(&self, id: &str) -> Option<Pos> {
+        self.mechanisms.by_id.get(id).map(|m| m.at.into())
+    }
+
     pub fn mechanism_open(&self, id: &str) -> bool {
         match self.mechanisms.stands.get(id) {
             Some(stand) => *stand == solvane_rules::save::DoorStand::Open,

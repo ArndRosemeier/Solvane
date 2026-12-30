@@ -279,6 +279,7 @@ impl Host {
         base.opened_fixtures = self.fixtures_to_keep();
         base.doors.clone_from(self.door_stands());
         base.sluice = self.sluice();
+        base.crews = self.saved_crews();
         base.pyre_ticks = self.saved_pyres();
         base.clock_s = clock_s;
         base.saved_at = now;
@@ -293,6 +294,7 @@ impl Host {
         self.set_clock(w.clock_s);
         self.restore_sold_off(&w.sold_off);
         self.restore_sluice(w.sluice);
+        self.restore_crews(&w.crews);
         self.restore_pyres(&w.pyre_ticks);
         self.sync_door_stands(&w.doors);
         self.restore_fixtures(&w.opened_fixtures);
@@ -438,6 +440,7 @@ mod tests {
             patrol: None,
             sleeps: false,
             front: None,
+            crew: None,
             active: Vec::new(),
             named: Vec::new(),
             watch: None,

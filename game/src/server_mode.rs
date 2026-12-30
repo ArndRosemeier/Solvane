@@ -141,7 +141,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
     let (feet, yaw_deg) = spots.haven(&starts).map_err(bad)?;
     host.set_haven(feet, yaw_deg);
     host.set_xp_rate(args.xp.times());
-    overland.set_population(args.monsters);
+    overland.set_population(&mut host, args.monsters);
     let (keep, clock_s) = keep(rules, args, &mut host, &area, &continent)?;
     if !host.choose_difficulty(args.difficulty) {
         return Err(bad("the difficulty could not be set: the world started in a fight"));

@@ -99,6 +99,8 @@ mod alarm;
 mod portal;
 #[path = "host_quests.rs"]
 mod quests;
+#[path = "host_crew.rs"]
+pub mod crew;
 #[path = "host_return.rs"]
 mod comeback;
 #[path = "host_room.rs"]
@@ -543,6 +545,11 @@ pub enum Event {
     AlarmRaised {
         by: UnitId,
         at: [f32; 3],
+    },
+    /// The crew of a den does something that whoever is near can tell (host_crew.rs).
+    CrewSays {
+        by: UnitId,
+        word: crew::CrewWord,
     },
     /// A player changed target.
     Targeted {
@@ -1176,6 +1183,7 @@ pub struct Host {
     events: solvane_rules::happenings::EventsState,
     rooms: std::sync::Arc<population::rooms::Rooms>,
     dungeons: comeback::Dungeons,
+    crews: crew::Crews,
     pub(crate) landings: std::collections::BTreeMap<PlayerId, [f32; 3]>,
     pub(crate) hoists: Vec<(engine::prelude::Vec3, crate::dungeon::hoist::Drive)>,
     pub(crate) hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
@@ -1343,6 +1351,7 @@ impl Host {
             world_map: None,
             rooms: Default::default(),
             dungeons: Default::default(),
+            crews: Default::default(),
             landings: Default::default(),
             hoists: vec![],
             hoist_runs: vec![],
@@ -2779,7 +2788,9 @@ impl Host {
         let want = aside.from(want);
         // Around walls: when the straight way is blocked, follow a path to
         // where it is going (the target when chasing).
+        let running = self.crews.runs_home(unit);
         let goal = match u.target() {
+            _ if running => want,
             Some(t) if u.engaged() && !m.returning && self.fight.can_follow(unit) => {
                 self.fight.unit(t).pos()
             }
@@ -2790,7 +2801,7 @@ impl Host {
         let (m, u) = (self.mobs.get(&unit)?, self.fight.unit(unit));
         let d = flat::dist(m.feet, want);
         let face = |m: &Mob| match u.target() {
-            _ if self.routes.active(unit) && d > 0.1 => flat::yaw_to(m.feet, want),
+            _ if (running || self.routes.active(unit)) && d > 0.1 => flat::yaw_to(m.feet, want),
             Some(t) if u.engaged() => flat::yaw_to(m.feet, self.fight.unit(t).pos()),
             _ if d > 0.2 => flat::yaw_to(m.feet, want),
             _ if !u.engaged() && !m.returning && !u.charmed() => m.home_yaw,
@@ -2871,6 +2882,7 @@ impl Host {
         self.life_tick(now);
         self.patrol_tick(now);
         self.alarm_tick(now);
+        self.crew_tick(now);
         self.roam_tick(now);
         self.portal_tick(now);
         self.augment_tick(now);
@@ -2899,7 +2911,7 @@ impl Host {
             perks: vec![],
         };
         // What it is doing in its camp: a sleeper notices late.
-        self.rules.aggro_radius(&input) * self.life_aggro_mult(m)
+        self.rules.aggro_radius(&input) * self.life_aggro_mult(m) * self.crew_notice_mult(m)
     }
 
     /// Mobs notice players within their aggro radius (ai.json), and pull
@@ -2981,7 +2993,7 @@ impl Host {
                 }
             }
             // A training dummy stays in the encounter until practice ends.
-            if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.training() {
+            if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.training() || self.crews.runs_home(m.unit) {
                 return;
             }
             let distance = flat::dist(m.feet, m.home);
@@ -3025,6 +3037,7 @@ impl Host {
         let mut lazy_faded = vec![];
         let mut gone_now = vec![];
         let bitten = self.slain_mimics();
+        let unfound = self.unfound_bodies(now);
         for m in self.mobs.values_mut() {
             // A fallen training dummy lies until the bench sets it up again.
             if m.training() {
@@ -3036,7 +3049,7 @@ impl Host {
                 } else {
                     CORPSE_S
                 };
-                let fades = !m.gone() && now - t >= fade;
+                let fades = !m.gone() && now - t >= fade && !unfound.contains(&m.unit);
                 if fades {
                     self.corpses.remove(&m.unit);
                     gone_now.push(m.unit);

@@ -736,6 +736,7 @@ mod tests {
             patrol: None,
             sleeps: false,
             front: None,
+            crew: None,
             active: vec![],
             named: vec![],
             starter: false,

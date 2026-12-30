@@ -379,6 +379,9 @@ pub struct WorldSave {
     /// Unspent host ticks per burning pyre. No clock runs while the world is closed.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub pyre_ticks: BTreeMap<String, u64>,
+    /// The crews of dens that are uneasy, under alarm or know of a loss.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub crews: BTreeMap<String, crate::crew::SavedCrew>,
     /// What was taken off vendors' tables on the day it was saved (`trade.rs`).
     #[serde(default)]
     pub sold_off: Vec<crate::trade::SoldOff>,
@@ -778,6 +781,7 @@ impl WorldSave {
             doors: BTreeMap::new(),
             sluice: crate::sluice::Cycle::default(),
             pyre_ticks: BTreeMap::new(),
+            crews: BTreeMap::new(),
             sold_off: vec![],
             events: Default::default(),
         }
