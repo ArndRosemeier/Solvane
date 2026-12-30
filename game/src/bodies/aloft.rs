@@ -44,7 +44,7 @@ impl Aloft {
     /// From Engine's character state: its own fall and jump, not the rise of
     /// a slope it runs up.
     pub fn of(s: &engine::physics::CharacterState) -> Aloft {
-        Aloft { off_ground: !s.grounded, rise_mps: s.fall.y }
+        Aloft { off_ground: !s.grounded, rise_mps: s.fall.dot(s.up) }
     }
 }
 

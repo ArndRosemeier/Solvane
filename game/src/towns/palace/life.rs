@@ -10,6 +10,8 @@ use crate::towns::Moment;
 use solvane_rules::quests::QuestLog;
 use std::collections::VecDeque;
 
+#[path = "ada_room.rs"]
+mod ada_room;
 mod clockwork;
 mod crockery;
 mod kitchen;
@@ -83,6 +85,7 @@ impl Life {
                 Box::new(pots::Pots::prepare(house)?),
                 Box::new(panes::Panes::prepare(house)?),
                 Box::new(traces::Traces::prepare(house)?),
+                Box::new(ada_room::AdaRoom::prepare(house)?),
             ],
             there: 0,
         })

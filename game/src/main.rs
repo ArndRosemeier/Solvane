@@ -25,6 +25,8 @@ mod ahead;
 mod backstage;
 mod load_bench;
 #[cfg(test)]
+mod ada_walk_tests;
+#[cfg(test)]
 mod swim_look_tests;
 mod checkpoint;
 mod server_mode;
@@ -701,6 +703,13 @@ struct Cam {
     dived: bool,
     /// Come up for air: the look levels out, until the mouse moves it.
     levelling: bool,
+    /// Which way is up for the player and the view, on the palace's walls.
+    upright: thirteenth_hour::Upright,
+    /// The arch and Ada's room, while the player is in there.
+    walls: Option<thirteenth_hour::ArchSite>,
+    /// 0 on ordinary ground, 1 in there (eased): the view looks up a little,
+    /// at the ground that rises ahead.
+    rises: f32,
 }
 
 /// How far behind the player the camera stays under a roof, m.
@@ -709,6 +718,10 @@ const INDOOR_CAM_M: f32 = 3.2;
 const SWIM_CAM_M: f32 = 4.0;
 /// The swimmer's pivot above the water, m (the head is at the surface).
 const SWIM_PIVOT_M: f32 = 0.6;
+/// Where the ground rises ahead into a wall the view looks up so much (degrees).
+const RISING_LOOK_DEG: f32 = 13.0;
+/// And its eye stays so far off the ground that rises behind the player, m.
+const RISING_CLEAR_M: f32 = 0.95;
 /// How far behind a climber the camera stays, m.
 const CLIMB_CAM_M: f32 = 4.4;
 /// The eye keeps this far off the surface on either side, so the waterline
@@ -742,7 +755,34 @@ impl Cam {
             afloat: false,
             dived: false,
             levelling: false,
+            upright: Default::default(),
+            walls: None,
+            rises: 0.0,
         }
+    }
+
+    /// Follows the surface under `feet` on the palace's walls. How far every
+    /// heading turns with it (degrees): the view's own has turned already.
+    fn carry(&mut self, site: Option<thirteenth_hour::ArchSite>, feet: Vec3, dt: f32) -> f32 {
+        let up = site.and_then(|s| s.up_at(feet));
+        let turned = self.upright.follow(up, dt);
+        self.yaw += turned;
+        self.walls = site.filter(|_| up.is_some());
+        let rises = f32::from(u8::from(self.walls.is_some()));
+        self.rises += (rises - self.rises) * (1.0 - (-dt * 3.0).exp());
+        turned
+    }
+
+    /// The compass heading of someone who walks at `yaw` here. On a wall it is
+    /// the way they would go if it were tipped flat under them.
+    fn bearing(&self, yaw: f32) -> f32 {
+        if self.walls.is_none() {
+            return yaw;
+        }
+        let up = self.upright.up();
+        let [x, z] = flat::toward(yaw);
+        let ahead = thirteenth_hour::walking_frame(up) * Vec3::new(x, 0., z);
+        flat::yaw_of(ahead - up * ahead.y)
     }
 
     /// The mouse looks up or down by `dy` degrees.
@@ -819,22 +859,14 @@ impl Cam {
     }
 
     fn place(&mut self, world: &mut World, me: EntityId, feet: Vec3, dt: f32) {
-        if let Some(s) = world.character(me).filter(|s| s.up.y < 0.99999) {
-            let frame = thirteenth_hour::walking_frame(s.up);
-            let facing = frame * Camera::facing_xz(self.yaw);
-            let pitch = (self.pitch + 13.).clamp(-68., 68.).to_radians();
-            let forward = facing*pitch.cos()+s.up*pitch.sin();
-            let pivot = feet + s.up*1.52;
-            let eye = solvane_game::camera::eye(world, me, pivot, -forward*self.distance.min(2.4));
-            world.look_first_person_up(eye, forward, s.up);
-            return;
-        }
+        let up = self.upright.up();
         // Swimming the view goes where the swimmer looks, from flat over the
         // water, or from a little down on the diver; on a wall up the wall.
         let mut pitch = self.pitch + (self.swim_pitch() - self.pitch) * self.swim;
-        pitch += (6.0 - pitch) * self.wall;
+        pitch += (6.0 - pitch) * self.wall + RISING_LOOK_DEG * self.rises;
         let (y, p) = (self.yaw.to_radians(), pitch.to_radians());
-        let forward = Vec3::new(y.sin() * p.cos(), p.sin(), y.cos() * p.cos());
+        let forward = thirteenth_hour::walking_frame(up)
+            * Vec3::new(y.sin() * p.cos(), p.sin(), y.cos() * p.cos());
         // The pivot sits above the head, so the player stands low in the frame.
         // A swimmer's head is at the surface: the pivot comes down to just over
         // it, and under it to the diver's back; a climber's to the shoulders.
@@ -844,19 +876,19 @@ impl Cam {
             lift += (1.2 - lift) * self.under;
         }
         lift += (1.6 - lift) * self.wall;
-        let pivot = feet + Vec3::Y * lift;
-        // A roof overhead (a ceiling, a cave): come close.
-        self.near_roof = world.cast_ray_ignoring(pivot, Vec3::Y, 9.0, me).is_some();
+        let pivot = feet + up * lift;
+        // A roof overhead (a ceiling, a cave), walls all round: come close.
+        self.near_roof = self.walls.is_some() || world.cast_ray_ignoring(pivot, up, 9.0, me).is_some();
         self.indoors = solvane_game::camera::ease_cover(self.indoors, self.near_roof, dt);
         // A low lintel can force the camera right against the head.
         // Frame at shoulder height indoors. Keep the roof probe above
         // the head so the change in framing cannot toggle the probe.
-        let pivot = pivot - Vec3::Y * (0.68 * self.indoors * (1. - self.swim) * (1. - self.wall));
+        let pivot = pivot - up * (0.68 * self.indoors * (1. - self.swim) * (1. - self.wall));
         let mut want =
             self.distance + (self.distance.min(INDOOR_CAM_M) - self.distance) * self.indoors;
         want += (want.min(SWIM_CAM_M) - want) * self.swim.max(self.under);
         want += (want.min(CLIMB_CAM_M) - want) * self.wall;
-        let mut eye = solvane_game::camera::eye(world, me, pivot, -forward * want);
+        let mut eye = solvane_game::camera::eye(world, me, pivot, -forward * want, up);
         if let Some(s) = self.surface {
             let y = self.eye_by_water(eye.y, s);
             if y < eye.y {
@@ -867,7 +899,12 @@ impl Cam {
             }
             eye.y = y;
         }
-        world.look_first_person(eye, self.yaw, pitch);
+        if let Some(site) = self.walls {
+            let eye = site.clear_of_the_ground(eye, RISING_CLEAR_M * self.rises);
+            world.look_first_person_up(eye, forward, up);
+        } else {
+            world.look_first_person(eye, self.yaw, pitch);
+        }
     }
 }
 

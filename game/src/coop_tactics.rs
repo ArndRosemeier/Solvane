@@ -383,19 +383,23 @@ impl Plan {
             2 => 1.0,
             _ => 0.0,
         };
-        let [sin, cos] = flat::toward(leader.yaw_deg);
+        // Up a wall nobody follows the leader: the party waits at its foot.
+        let (lead, facing) = f
+            .foot_of_the_walls(leader.feet)
+            .map_or((leader.feet, leader.yaw_deg), |foot| (foot, thirteenth_hour::ArchSite::WAY_IN_DEG));
+        let [sin, cos] = flat::toward(facing);
         let back = if seat.0 >= 3 { 4.2 } else { 2.5 };
         let formation = [
-            leader.feet[0] - sin * back + cos * side * 2.0,
-            leader.feet[1],
-            leader.feet[2] - cos * back - sin * side * 2.0,
+            lead[0] - sin * back + cos * side * 2.0,
+            lead[1],
+            lead[2] - cos * back - sin * side * 2.0,
         ];
         match self {
             Self::Follow if travel.following() => {
-                if h.clear_offset(leader.feet, formation) {
+                if h.clear_offset(lead, formation) {
                     (formation, 1.0)
                 } else {
-                    (leader.feet, 1.2)
+                    (lead, 1.2)
                 }
             }
             Self::Attack(t) => {

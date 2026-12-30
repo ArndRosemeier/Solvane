@@ -1,3 +1,4 @@
+mod ada;
 use engine::prelude::*;
 use thirteenth_hour::{Arch, Controls, Gallery, Stage};
 
@@ -21,6 +22,9 @@ fn walk(stage: Stage, pause: &mut u32, frame: u32) -> Controls {
 }
 
 fn main() -> EngineResult<()> {
+    if engine::env::flag("HOUR_ROOM", false) {
+        return ada::run();
+    }
     let mut prepared = Some(Gallery::prepare()?);
     let mut room = None;
     let (mut frames, mut pause) = (0, 0);
