@@ -631,6 +631,8 @@ impl Host {
         }
         let cm = self.camps.get(c)?.mobs.get(variant)?.clone();
         let is_watch = self.camps[c].watch.is_some();
+        let post = self.camps[c].side.clone();
+        let side = self.side_at(post.as_ref());
         let underground = self.camps[c].y.is_some();
         let spec = self.camp_specs.get(&c)?;
         let (mut home, mut home_yaw) = (spec.homes[variant], spec.yaws[variant]);
@@ -653,11 +655,7 @@ impl Host {
                 }
             };
         let level = sheet.level;
-        let team = if is_watch {
-            self.watch_team(faction.as_deref()?)
-        } else {
-            self.team_of(faction.as_deref())
-        };
+        let team = self.team_for(faction.as_deref(), is_watch, side);
         let unit = if let Some(u) = self.free_units.pop() {
             self.parked_slots.remove(&u);
             self.fight.recycle_unit(u, sheet, Side::Mobs, home);

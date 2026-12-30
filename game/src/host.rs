@@ -68,6 +68,8 @@ mod books;
 mod host_bars;
 #[path = "host_front.rs"]
 pub mod front;
+#[path = "host_sides.rs"]
+pub mod sides;
 #[path = "host_items.rs"]
 mod items;
 #[path = "host_ground.rs"]
@@ -525,6 +527,11 @@ pub enum Event {
     /// A corpse fades.
     MobGone {
         unit: UnitId,
+    },
+    /// What the two sides of a place think of `who` now (host_sides.rs).
+    Sides {
+        who: PlayerId,
+        news: sides::SideNews,
     },
     /// News of a war front for `who` (host_front.rs).
     Front {
@@ -1304,6 +1311,8 @@ pub struct Host {
     teams: BTreeMap<String, u16>,
     /// The team of each faction's town watch (host_factions.rs).
     watch_teams: BTreeMap<String, u16>,
+    /// The places with two sides. Mutate only via host_sides.rs.
+    quarrels: Vec<sides::Quarrel>,
     /// The war fronts and how each stands. Mutate only via host_front.rs.
     fronts: std::sync::Arc<Vec<solvane_areas::fronts::Front>>,
     front_states: Vec<front::State>,
@@ -1408,6 +1417,7 @@ impl Host {
             watch_teams: BTreeMap::new(),
             fronts: Default::default(),
             front_states: vec![],
+            quarrels: vec![],
             warned: BTreeMap::new(),
         }
     }
@@ -1657,13 +1667,13 @@ impl Host {
                     None => floor(x, z, near).map_err(|e| camp.floor_error(i, e))?,
                 };
                 let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
-                if camp.watch.is_some() {
-                    let faction = self.mobs[&unit].faction.clone().ok_or_else(|| {
-                        format!("camp {}: the watch's {} has no faction", camp.id, m.creature)
-                    })?;
-                    let team = self.watch_team(&faction);
-                    self.fight.set_team(unit, team);
+                let faction = self.mobs[&unit].faction.clone();
+                if camp.watch.is_some() && faction.is_none() {
+                    return Err(format!("camp {}: the watch's {} has no faction", camp.id, m.creature));
                 }
+                let side = self.side_at(camp.side.as_ref());
+                let team = self.team_for(faction.as_deref(), camp.watch.is_some(), side);
+                self.fight.set_team(unit, team);
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
                 mob.perched = m.perch_y.is_some();
@@ -2844,6 +2854,7 @@ impl Host {
         let now = self.time_s();
         self.sleep_tick();
         self.front_tick(now);
+        self.side_tick(now);
         self.notice();
         self.feud_notice();
         self.watch_notice();

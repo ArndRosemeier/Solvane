@@ -275,7 +275,7 @@ impl Host {
     }
 
     /// The players `unit` was angry at, for what they or their pets did.
-    fn fought(&self, unit: UnitId) -> BTreeSet<PlayerId> {
+    pub(super) fn fought(&self, unit: UnitId) -> BTreeSet<PlayerId> {
         (self.fight.unit(unit).threats())
             .filter(|(_, threat)| *threat > 0.0)
             .filter_map(|(by, _)| self.player_of(self.fight.unit(by).owner().unwrap_or(by)))
@@ -284,7 +284,7 @@ impl Host {
 
     /// Resolve player involvement and XP range once for all kill credit.
     pub(super) fn reward_kill(&mut self, unit: UnitId, killer: UnitId) {
-        let pay = self.front_fall(unit);
+        let pay = self.front_fall(unit).min(self.side_fall(unit, killer));
         if pay <= 0.0 {
             return;
         }

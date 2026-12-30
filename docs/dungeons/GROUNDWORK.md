@@ -214,5 +214,5 @@ and across a save, and a merchant who comes through it unharmed and still sells.
 
 ## When all of them are done
 
-One agent builds [the smuggler den](smuggler-den-example.md) with them, and Arnd plays it. It tests the pieces and the
-guide. Only then do many agents take one dungeon each, from [the queue](QUEUE.md).
+Ten agents take one place each from [the queue](QUEUE.md) (Arnd, 2026-12-31). The first task is
+[the smuggler den](smuggler-den-example.md), which uses nearly all of the pieces.
