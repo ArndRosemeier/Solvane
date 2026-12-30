@@ -3,7 +3,7 @@
 use super::kit::{chance, gilding, shade, wire, Kit, Sets};
 use super::windows::{self, ground_by, hull, Window, THICK};
 use super::{at, brass, Files, Made, Make};
-use crate::room::{self, Side, HALF, LEVEL, PASSAGE, PORCH, REACH, ROUND};
+use crate::room::{self, Side, HALF, LEVEL, PASSAGE, PORCH, REACH, ROOM, ROUND};
 use engine::prelude::*;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
@@ -99,9 +99,9 @@ struct Skins {
 fn skins(windows: &[Window]) -> EngineResult<Skins> {
     let mut skins = Skins { parquet: Mesh::new(), tiles: Mesh::new(), enamel: Mesh::new() };
     let lines = lines();
-    for (k, side) in Side::ALL.into_iter().enumerate() {
+    for (k, (_, side)) in room::SIDES.into_iter().enumerate() {
         let spot = |i: usize, j: usize| {
-            let (p, up) = side.at(lines[i], lines[j]);
+            let (p, up) = ROOM.at(side, lines[i], lines[j]);
             Spot { p, up, uv: Vec2::new(lines[i], lines[j]) }
         };
         // Each side was laid by itself: a shade of its own.
@@ -109,7 +109,7 @@ fn skins(windows: &[Window]) -> EngineResult<Skins> {
         for j in 1..lines.len() {
             for i in 1..lines.len() {
                 let mid = Vec2::new(lines[i - 1] + lines[i], lines[j - 1] + lines[j]) * 0.5;
-                if room::cut_by_porch(side.at(mid.x, mid.y).0) {
+                if room::cut_by_porch(ROOM.at(side, mid.x, mid.y).0) {
                     continue;
                 }
                 let mut patch = vec![spot(i - 1, j - 1), spot(i, j - 1), spot(i, j), spot(i - 1, j)];
@@ -288,7 +288,7 @@ fn runner(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
     let mut way = vec![];
     // Up the west side, over the floor, down the east side and home.
     let sides = [
-        (Side::ENTRANCE, 0),
+        (room::ENTRANCE, 0),
         (Side::WEST, 1),
         (Side::FLOOR, 0),
         (Side::EAST, 2),
@@ -297,9 +297,9 @@ fn runner(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
         for i in 0..64 {
             let t = REACH * (i as f32 / 32. - 1.);
             let (p, up) = match kind {
-                0 => side.at(t, -RUNNER_AHEAD),
-                1 => side.at(-RUNNER_AHEAD, -t),
-                _ => side.at(RUNNER_AHEAD, t),
+                0 => ROOM.at(side, t, -RUNNER_AHEAD),
+                1 => ROOM.at(side, -RUNNER_AHEAD, -t),
+                _ => ROOM.at(side, RUNNER_AHEAD, t),
             };
             way.push((p, up, Vec3::Z));
         }

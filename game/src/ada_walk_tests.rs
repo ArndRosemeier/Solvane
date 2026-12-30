@@ -2,7 +2,7 @@
 use super::*;
 use solvane_game::host::{DoorEnd, DoorLook, Doorway, Event, Motion, OpenGround};
 use solvane_game::portals::Portals;
-use thirteenth_hour::{standing, tour, ArchSite, Tour, Visit};
+use thirteenth_hour::{tour, ArchSite, Tour};
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -12,7 +12,6 @@ struct Guest {
     who: PlayerId,
     me: EntityId,
     site: ArchSite,
-    visit: Visit,
     cam: Cam,
     drawn_yaw: f32,
     seen: Option<(Quat, Quat, Vec3)>,
@@ -31,8 +30,8 @@ impl Guest {
         world.add_character(me, walker(1.0))?;
         let mut host = Host::new(crate::test_rules(), OpenGround, "Palace", vec![]);
         let who = host.join("guest", at.to_array(), ArchSite::WAY_IN_DEG);
-        let (visit, cam) = (Visit::default(), Cam::new(-10.0, ArchSite::WAY_IN_DEG));
-        Ok(Guest { world, host, who, me, site, visit, cam, drawn_yaw: ArchSite::WAY_IN_DEG, seen: None, most: [0.0; 3] })
+        let cam = Cam::new(-10.0, ArchSite::WAY_IN_DEG);
+        Ok(Guest { world, host, who, me, site, cam, drawn_yaw: ArchSite::WAY_IN_DEG, seen: None, most: [0.0; 3] })
     }
 
     fn stands(&self) -> Quat {
@@ -43,16 +42,14 @@ impl Guest {
     fn step(&mut self, hands: tour::Hands) -> EngineResult<()> {
         let who = self.who;
         let feet = self.world.world_transform(self.me)?.w_axis.truncate();
-        let turned = self.cam.carry(Some(self.site), feet, DT);
+        let turned = self.cam.carry(self.world.walk_up_at(feet), DT);
         self.drawn_yaw += turned;
         let yaw_deg = self.host.player(who).unwrap().yaw_deg + turned - hands.turn;
         self.host.apply_intent(who, Intent::Face { yaw_deg });
         self.host.apply_intent(who, Intent::Move { forward: hands.walk.y, right: hands.walk.x });
         let order = self.host.move_order(who).unwrap();
-        let put_back = self.visit.update(&mut self.world, self.me, walker(1.0), Some(self.site), DT)?;
-        assert!(!put_back, "hung in the air");
         let up = self.cam.upright.up();
-        self.world.walk(self.me, thirteenth_hour::walking_frame(up) * Vec3::from_array(order.velocity))?;
+        self.world.walk(self.me, walking_frame(up) * Vec3::from_array(order.velocity))?;
         self.drawn_yaw += angle_diff(order.yaw_deg, self.drawn_yaw).clamp(-720.0 * DT, 720.0 * DT);
         self.cam.follow(self.drawn_yaw, DT, hands.walk != Vec2::ZERO);
         let state = self.world.character(self.me).unwrap();
@@ -68,6 +65,7 @@ impl Guest {
         }
         self.world.tick_physics(DT);
         let state = self.world.character(self.me).unwrap();
+        assert_eq!(state.put_back, 0, "hung in the air");
         self.host.report_motion(
             who,
             Motion { feet: state.feet.to_array(), grounded: state.grounded, velocity: state.velocity.to_array(), ..Motion::default() },
@@ -118,22 +116,22 @@ fn forward_leads_round_adas_room_and_the_view_never_flips() -> EngineResult<()> 
 #[test]
 #[ignore = "slow: loads the gate's sounds and builds a world for each side"]
 fn a_gate_opens_upright_on_every_side_and_leads_out_and_back() -> EngineResult<()> {
-    use thirteenth_hour::{room::Side, walking_frame};
+    use thirteenth_hour::room::{ROOM, SIDES};
     let game = solvane_base::repo::game();
     let looks = solvane_game::portals::PortalLooks::load(&game.join("../data/looks/portals.json")).map_err(bad)?;
     let site = Guest::new()?.site;
     let spots = [(0.6, 1.0, 20.0), (-2.0, 4.6, 100.0), (4.8, -3.0, 250.0)];
-    for (side, (u, v, yaw)) in Side::ALL.into_iter().flat_map(|s| spots.map(|at| (s, at))) {
+    for ((name, side), (u, v, yaw)) in SIDES.into_iter().flat_map(|s| spots.map(|at| (s, at))) {
         let mut world = World::new();
         tour::build(&mut world, site)?;
         let away = world.spawn(Shape::box_at((0.0, -0.5, 0.0), (40.0, 1.0, 40.0), rgb(90, 90, 90))?);
         world.set_place(away, Place::new(300.0, 20.0, 0.0))?;
         world.add_body(away, engine::prelude::Body::fixed())?;
-        let (at, _) = side.at(u, v);
+        let (at, _) = ROOM.at(side, u, v);
         let feet = site.on_the_ground(site.room() + at).unwrap();
         let up = site.up_at(feet).unwrap();
         let (door_at, door_up, on) = site.along(feet, yaw, solvane_game::host::DOOR_AHEAD_M).unwrap();
-        assert!(site.surface(door_at).unwrap().1.abs() < 0.02, "the sill lies on the ground");
+        assert!(site.underfoot(door_at).unwrap().high.abs() < 0.02, "the sill lies on the ground");
         let near = DoorEnd { at: door_at.to_array(), yaw_deg: on + 180.0 };
         let far = DoorEnd { at: [300.0, 20.0, 0.0], yaw_deg: 70.0 };
         let door = Doorway {
@@ -143,26 +141,24 @@ fn a_gate_opens_upright_on_every_side_and_leads_out_and_back() -> EngineResult<(
         let mut gates = Portals::load(looks.clone(), &game.join("assets/fx"))?;
         gates.on_event(&mut world, &Event::DoorOpened(door.clone()), PlayerId(0), 0.0)?;
         gates.update(&mut world, 5.0)?;
-        let what = format!("{side:?} {u} {v}");
+        let what = format!("{name} {u} {v}");
         let ahead = |up: Vec3, yaw: f32| standing(up, yaw) * Vec3::Z;
         assert!(ahead(door_up, near.yaw_deg).dot((feet - door_at).normalize()) > 0.75, "{what}: it faces them");
 
         // Out: straight on along the ground, as they stand.
         let me = world.spawn_pivot(Place::new(feet.x, feet.y, feet.z));
         world.add_character(me, walker(1.0))?;
-        let mut visit = Visit::default();
-        let mut walk = |world: &mut World, mut up: Vec3, mut yaw: f32, gates: &mut Portals| -> EngineResult<(Vec3, Vec3, f32)> {
+        let walk = |world: &mut World, mut up: Vec3, mut yaw: f32, gates: &mut Portals| -> EngineResult<(Vec3, Vec3, f32)> {
             for frame in 0..200 {
-                visit.update(world, me, walker(1.0), Some(site), DT)?;
                 let feet = world.world_transform(me)?.w_axis.truncate();
-                let now = site.up_at(feet).unwrap_or(Vec3::Y);
-                yaw += thirteenth_hour::carried(up, now);
+                let now = world.walk_up_at(feet).unwrap_or(Vec3::Y);
+                yaw += carried(up, now);
                 up = now;
                 world.walk(me, ahead(up, yaw) * 3.0)?;
                 let mut chest = feet + up;
-                if let Some(out) = gates.travel(world, &mut chest, &mut yaw, frame == 0)? {
-                    let step = play_loop::exit_step(chest, Vec3::ZERO, yaw, 0.0, out);
-                    return Ok((step, out, yaw));
+                if gates.travel(world, &mut chest, &mut up, &mut yaw, frame == 0)? {
+                    let step = play_loop::exit_step(chest, Vec3::ZERO, yaw, 0.0, up);
+                    return Ok((step, up, yaw));
                 }
                 world.tick_physics(DT);
             }
@@ -181,16 +177,13 @@ fn a_gate_opens_upright_on_every_side_and_leads_out_and_back() -> EngineResult<(
         world.set_place(me, Place::new(from.x, from.y, from.z))?;
         let (back, back_up, yaw) = walk(&mut world, Vec3::Y, 250.0, &mut gates)?;
         assert!((back_up - door_up).length() < 0.01, "{what}");
-        let (_, high) = site.surface(back).expect("in the room");
+        let high = site.underfoot(back).expect("in the room").high;
         assert!(high.abs() < 0.3 && back.distance(door_at) < 1.5, "{what}: back at {back}, {high} m up");
         assert!((ahead(back_up, yaw).dot(walking_frame(door_up) * Quat::from_rotation_y(near.yaw_deg.to_radians()) * Vec3::Z)) > 0.9, "{what}");
         // They stand there and walk on.
         let on = site.on_the_ground(back).unwrap();
         world.set_place(me, Place::new(on.x, on.y, on.z))?;
-        let mut visit = Visit::default();
-        world.set_gravity_field(None);
         for _ in 0..40 {
-            visit.update(&mut world, me, walker(1.0), Some(site), DT)?;
             world.walk(me, ahead(back_up, yaw) * 2.0)?;
             world.tick_physics(DT);
         }
@@ -206,10 +199,9 @@ fn a_gate_opens_upright_on_every_side_and_leads_out_and_back() -> EngineResult<(
 #[ignore = "slow: builds the room's ground and glass"]
 fn nobody_is_set_back_over_the_porch() -> EngineResult<()> {
     let guest = Guest::new()?;
-    let (at, up) = thirteenth_hour::room::Side::SOUTH.at(0.2, 7.2);
+    let (at, up) = thirteenth_hour::room::ROOM.at(RoomSide::SOUTH, 0.2, 7.2);
     let feet = guest.site.room() + at + up * 0.02;
-    assert!(guest.world.solid_blocks(feet, 0.05), "the glass is there");
-    assert_eq!(play_loop::out_of_a_solid(&guest.world, Some(guest.site), feet), None);
+    assert!(!guest.world.solid_blocks(feet, 0.05), "set back out of the glass");
     Ok(())
 }
 
@@ -237,17 +229,14 @@ fn stuck_gets_out_of_adas_room_from_the_air() -> EngineResult<()> {
     // Off its floor, in the middle of the room.
     let room = guest.site.room();
     guest.world.set_place(guest.me, Place::new(room.x, room.y, room.z))?;
-    guest.world.remove_character(guest.me);
-    guest.world.add_character(guest.me, walker(1.0).up(CharacterUp::field()))?;
-    assert!(guest.world.has_gravity_field());
 
     guest.host.apply_intent(guest.who, Intent::Unstick);
     let order = guest.host.move_order(guest.who).unwrap();
     let to = order.teleport.expect("the host puts the player down");
-    guest.cam.carry(None, Vec3::from_array(to), DT);
+    let _ = guest.cam.carry(None, DT);
     let mut arrival = Default::default();
-    let waits = play_loop::put_down(&mut guest.world, guest.me, &mut arrival, &mut guest.visit, to, order.yaw_deg, 1.0, 1.0, Some(guest.site))?;
-    assert!(!waits && !guest.world.has_gravity_field(), "the room's pull went on");
+    let waits = play_loop::put_down(&mut guest.world, guest.me, &mut arrival, to, order.yaw_deg, 1.0, 1.0)?;
+    assert!(!waits);
     guest.drawn_yaw = order.yaw_deg;
     for _ in 0..60 {
         guest.step(tour::Hands::default())?;

@@ -409,33 +409,41 @@ impl Portals {
         Ok(())
     }
 
+    /// Takes whoever stands along `up` with this heading through an open
+    /// doorway, on a floor or out of a wall. Whether it did: `chest`, `up` and
+    /// `yaw` are then as they come out.
     pub fn travel(
         &mut self,
         world: &mut World,
         chest: &mut Vec3,
+        up: &mut Vec3,
         yaw: &mut f32,
         reset: bool,
-    ) -> EngineResult<Option<Vec3>> {
-        let (from, facing) = (*chest, *yaw);
+    ) -> EngineResult<bool> {
+        // Engine asks this far over the feet it is given: here at the chest,
+        // so that no sill catches anybody.
+        const OVER_FEET_M: f32 = 0.25;
+        let from = *chest;
+        let mut low = from - *up * OVER_FEET_M;
         self.spell_links(world, !reset)?;
-        let crossed = world.travel(chest, yaw).is_some();
+        let crossed = world.travel_upright(&mut low, up, yaw).is_some();
         self.spell_links(world, false)?;
-        if !crossed || reset {
-            return Ok(None);
+        if !crossed {
+            return Ok(false);
+        }
+        if up.y > 0.9999 {
+            *up = Vec3::Y;
+        }
+        *chest = low + *up * OVER_FEET_M;
+        if reset {
+            return Ok(false);
         }
         if let Some((door, returning)) = self.shown.iter().find_map(|s| {
             let returning = s.door.spell_step(from.to_array(), chest.to_array())?;
             Some((s.door.clone(), returning))
         }) {
             self.board(world, &door, returning);
-            let up = Vec3::from_array(door.near_up);
-            if up != Vec3::Y {
-                // Each end's yaw is read against its own ground.
-                let (a, b) = if returning { (door.far, door.near) } else { (door.near, door.far) };
-                *yaw = (facing - a.yaw_deg + 180. + b.yaw_deg).rem_euclid(360.);
-                return Ok(Some(if returning { up } else { Vec3::Y }));
-            }
         }
-        Ok(Some(Vec3::Y))
+        Ok(true)
     }
 }

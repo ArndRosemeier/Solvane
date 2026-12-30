@@ -11,7 +11,7 @@ use engine::prelude::*;
 use solvane_areas::{continent::Continent, world::PalaceSurvey};
 use solvane_rules::passage::Passages;
 use std::collections::BTreeMap;
-use thirteenth_hour::room::Side;
+use thirteenth_hour::room::{side_named, ROOM};
 mod glass;
 pub(super) mod life;
 pub(super) use glass::Build;
@@ -229,7 +229,7 @@ impl Palace {
             return None;
         }
         // On a wall or overhead the floor is where the feet are.
-        if let Some((up, high)) = self.arch().surface(feet.into()) {
+        if let Some(Underfoot { up, high }) = self.arch().underfoot(feet.into()) {
             return Some(if up.y > 0.999 { feet[1] - high } else { feet[1] });
         }
         self.decks
@@ -271,8 +271,8 @@ impl Palace {
     fn ada_notes(&self) -> impl Iterator<Item = Mechanism> + '_ {
         let room = self.arch().room();
         self.source.ada.iter().map(move |(key, side, right, ahead, high, title, read)| {
-            let side = Side::named(side).unwrap_or_else(|| panic!("{key}: Ada's room has no side {side:?}"));
-            let (p, up) = side.at(*right, *ahead);
+            let side = side_named(side).unwrap_or_else(|| panic!("{key}: Ada's room has no side {side:?}"));
+            let (p, up) = ROOM.at(side, *right, *ahead);
             Mechanism::reading(key, (room + p + up * *high).to_array(), title, read)
         })
     }

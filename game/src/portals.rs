@@ -1484,16 +1484,14 @@ mod tests {
             gates.update(&mut world, 2.).unwrap();
             assert_eq!(gates.far_eyes().count(), usize::from(cave));
             let mut chest = Vec3::new(0., 1., 0.15 * direction);
-            let mut yaw = 0.;
-            assert!(gates
-                .travel(&mut world, &mut chest, &mut yaw, false)
-                .unwrap()
-                .is_none());
+            let (mut up, mut yaw) = (Vec3::Y, 0.);
+            assert!(!gates
+                .travel(&mut world, &mut chest, &mut up, &mut yaw, false)
+                .unwrap());
             chest.z *= -1.;
             assert!(gates
-                .travel(&mut world, &mut chest, &mut yaw, false)
-                .unwrap()
-                .is_some());
+                .travel(&mut world, &mut chest, &mut up, &mut yaw, false)
+                .unwrap());
             assert!((chest.x - 500.).abs() < 0.1);
             assert!(world.portals().iter().all(|p| p.is_enabled() == cave));
             assert_eq!(gates.travelling(), !cave);

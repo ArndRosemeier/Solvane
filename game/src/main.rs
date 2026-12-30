@@ -705,9 +705,9 @@ struct Cam {
     /// Come up for air: the look levels out, until the mouse moves it.
     levelling: bool,
     /// Which way is up for the player and the view, on the palace's walls.
-    upright: thirteenth_hour::Upright,
-    /// The arch and Ada's room, while the player is in there.
-    walls: Option<thirteenth_hour::ArchSite>,
+    upright: Upright,
+    /// Whether the player is where the ground goes up the walls.
+    walls: bool,
     /// 0 on ordinary ground, 1 in there (eased): the view looks up a little,
     /// at the ground that rises ahead.
     rises: f32,
@@ -757,19 +757,19 @@ impl Cam {
             dived: false,
             levelling: false,
             upright: Default::default(),
-            walls: None,
+            walls: false,
             rises: 0.0,
         }
     }
 
-    /// Follows the surface under `feet` on the palace's walls. How far every
-    /// heading turns with it (degrees): the view's own has turned already.
-    fn carry(&mut self, site: Option<thirteenth_hour::ArchSite>, feet: Vec3, dt: f32) -> f32 {
-        let up = site.and_then(|s| s.up_at(feet));
+    /// Follows the ground under `feet` on the palace's walls (`up`: Engine's
+    /// `World::walk_up_at`). How far every heading turns with it (degrees):
+    /// the view's own has turned already.
+    fn carry(&mut self, up: Option<Vec3>, dt: f32) -> f32 {
         let turned = self.upright.follow(up, dt);
         self.yaw += turned;
-        self.walls = site.filter(|_| up.is_some());
-        let rises = f32::from(u8::from(self.walls.is_some()));
+        self.walls = up.is_some();
+        let rises = f32::from(u8::from(self.walls));
         self.rises += (rises - self.rises) * (1.0 - (-dt * 3.0).exp());
         turned
     }
@@ -783,12 +783,12 @@ impl Cam {
     /// The compass heading of someone who walks at `yaw` here. On a wall it is
     /// the way they would go if it were tipped flat under them.
     fn bearing(&self, yaw: f32) -> f32 {
-        if self.walls.is_none() {
+        if !self.walls {
             return yaw;
         }
         let up = self.upright.up();
         let [x, z] = flat::toward(yaw);
-        let ahead = thirteenth_hour::walking_frame(up) * Vec3::new(x, 0., z);
+        let ahead = walking_frame(up) * Vec3::new(x, 0., z);
         flat::yaw_of(ahead - up * ahead.y)
     }
 
@@ -872,7 +872,7 @@ impl Cam {
         let mut pitch = self.pitch + (self.swim_pitch() - self.pitch) * self.swim;
         pitch += (6.0 - pitch) * self.wall + RISING_LOOK_DEG * self.rises;
         let (y, p) = (self.yaw.to_radians(), pitch.to_radians());
-        let forward = thirteenth_hour::walking_frame(up)
+        let forward = walking_frame(up)
             * Vec3::new(y.sin() * p.cos(), p.sin(), y.cos() * p.cos());
         // The pivot sits above the head, so the player stands low in the frame.
         // A swimmer's head is at the surface: the pivot comes down to just over
@@ -885,7 +885,7 @@ impl Cam {
         lift += (1.6 - lift) * self.wall;
         let pivot = feet + up * lift;
         // A roof overhead (a ceiling, a cave), walls all round: come close.
-        self.near_roof = self.walls.is_some() || world.cast_ray_ignoring(pivot, up, 9.0, me).is_some();
+        self.near_roof = self.walls || world.cast_ray_ignoring(pivot, up, 9.0, me).is_some();
         self.indoors = solvane_game::camera::ease_cover(self.indoors, self.near_roof, dt);
         // A low lintel can force the camera right against the head.
         // Frame at shoulder height indoors. Keep the roof probe above
@@ -906,8 +906,8 @@ impl Cam {
             }
             eye.y = y;
         }
-        if let Some(site) = self.walls {
-            let eye = site.clear_of_the_ground(eye, RISING_CLEAR_M * self.rises);
+        if self.walls {
+            let eye = thirteenth_hour::clear_of_the_ground(world, eye, RISING_CLEAR_M * self.rises);
             world.look_first_person_up(eye, forward, up);
         } else {
             world.look_first_person(eye, self.yaw, pitch);
@@ -2519,7 +2519,7 @@ fn prepare_play(
     };
     let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
     let backstage::Stock { towns, dungeons } = backstage.take_stock()?;
-    let mut play = play_loop::PlayLoop { arch_visit: Default::default(), pause_menu: PauseMenu::default(), haven: solvane_game::gate::Haven::seek(spots, opening_starts(&continent.map.id)?)?, quest_ui: quest_ui.with_looks(&root().join("ui"), outfit_looks.clone()).with_guides(guides),
+    let mut play = play_loop::PlayLoop { put_back: 0, pause_menu: PauseMenu::default(), haven: solvane_game::gate::Haven::seek(spots, opening_starts(&continent.map.id)?)?, quest_ui: quest_ui.with_looks(&root().join("ui"), outfit_looks.clone()).with_guides(guides),
         add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
         aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
         bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,

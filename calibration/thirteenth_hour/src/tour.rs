@@ -1,6 +1,9 @@
 //! Somebody on foot in the arch and in Ada's room, with the game's own rules
 //! for heading, body and camera, and a walk that leads them over every side.
-use super::{room::Side, standing, ArchSite, Upright, Visit};
+use super::{
+    room::{Side, ENTRANCE, ROOM},
+    ArchSite,
+};
 use engine::prelude::*;
 
 /// As fast as the game's people run.
@@ -9,12 +12,9 @@ pub const RUN_MPS: f32 = 5.5;
 /// A walker with the follow camera. Mutate only via Walker::step.
 pub struct Walker {
     pub id: EntityId,
-    visit: Visit,
     upright: Upright,
     pub yaw_deg: f32,
     pitch_deg: f32,
-    /// How often it hung and was put back on the way.
-    pub put_back: usize,
 }
 
 /// One frame of the player's hands.
@@ -35,11 +35,9 @@ impl Walker {
         world.add_character(id, Character::default().swims().climbs())?;
         Ok(Self {
             id,
-            visit: Visit::default(),
             upright: Upright::default(),
             yaw_deg: -90.,
             pitch_deg: -4.,
-            put_back: 0,
         })
     }
 
@@ -55,16 +53,11 @@ impl Walker {
     pub fn step(
         &mut self,
         world: &mut World,
-        site: ArchSite,
         hands: Hands,
         dt: f32,
     ) -> EngineResult<()> {
-        let ordinary = Character::default().swims().climbs();
-        if self.visit.update(world, self.id, ordinary, Some(site), dt)? {
-            self.put_back += 1;
-        }
         let feet = world.world_transform(self.id)?.w_axis.truncate();
-        self.yaw_deg += self.upright.follow(site.up_at(feet), dt) - hands.turn;
+        self.yaw_deg += self.upright.follow(world.walk_up_at(feet), dt) - hands.turn;
         self.pitch_deg = (self.pitch_deg + hands.look).clamp(-60., 35.);
         let up = self.up();
         let ahead = self.stands() * Vec3::Z;
@@ -81,7 +74,7 @@ impl Walker {
         let room = world
             .cast_sphere_ignoring(pivot, -forward, 0.25, far, self.id)
             .map_or(far, |hit| (hit.distance - 0.1).max(0.6).min(far));
-        let eye = site.clear_of_the_ground(pivot - forward * room, 0.95);
+        let eye = super::clear_of_the_ground(world, pivot - forward * room, 0.95);
         world.look_first_person_up(eye, forward, up);
         Ok(())
     }
@@ -121,7 +114,7 @@ impl Tour {
     /// two walls and twice across a corner.
     pub fn all_sides(site: ArchSite) -> Vec<Vec3> {
         let stops: [(Side, &[(f32, f32)]); 9] = [
-            (Side::ENTRANCE, &[(0., 4.)]),
+            (ENTRANCE, &[(0., 4.)]),
             (Side::NORTH, &[(0.4, 5.4), (0., 0.), (0., -6.)]),
             (Side::FLOOR, &[(0.6, 5.2), (2.2, 3.4), (1.9, 0.4), (1.6, -2.4), (0.75, -5.)]),
             (Side::SOUTH, &[(-0.75, -5.6), (1.4, -4.), (1.6, -2.2), (2.1, 1.6), (4.2, 3.4), (6., 3.6)]),
@@ -130,10 +123,10 @@ impl Tour {
             (Side::FLOOR, &[(-8.2, 8.2), (-3., 6.), (0., 4.8), (2.2, 3.4), (3.9, 0.), (6., -1.)]),
             (Side::EAST, &[(1.2, -5.), (2., 0.), (2., 3.), (-0.6, 3.4), (-4.6, 3.9), (-8.7, 8.7)]),
             (Side::NORTH, &[(4.4, 6.4), (3.2, 4.4), (0.3, 5.)]),
-            (Side::ENTRANCE, &[(0., 4.), (0., 0.)]),
+            (ENTRANCE, &[(0., 4.), (0., 0.)]),
         ];
         (stops.into_iter())
-            .flat_map(|(side, at)| at.iter().map(move |&(u, v)| side.at(u, v).0))
+            .flat_map(|(side, at)| at.iter().map(move |&(u, v)| ROOM.at(side, u, v).0))
             .map(|p| site.room() + p)
             .collect()
     }
@@ -160,7 +153,8 @@ impl Tour {
     }
 }
 
-/// The ground of the whole way with its glass, for tests and for the scene.
+/// The ground of the whole way with its glass and its up, for tests and for
+/// the scene.
 pub fn build(world: &mut World, site: ArchSite) -> EngineResult<()> {
     let settings = world.physics_settings();
     world.set_physics_settings(PhysicsSettings {
@@ -182,12 +176,14 @@ pub fn build(world: &mut World, site: ArchSite) -> EngineResult<()> {
     for (place, half) in site.barriers() {
         world.add_collider_box(place, half)?;
     }
+    world.add_walk_surface(site);
     Ok(())
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::room::SIDES;
 
     const DT: f32 = 1. / 60.;
 
@@ -218,7 +214,7 @@ pub(crate) mod tests {
         }
 
         fn step(&mut self, hands: Hands) -> EngineResult<CharacterState> {
-            self.me.step(&mut self.world, self.site, hands, DT)?;
+            self.me.step(&mut self.world, hands, DT)?;
             let cam = self.world.camera();
             let view = Quat::from_mat4(&cam.view_matrix());
             let now = (self.me.stands(), view);
@@ -238,7 +234,7 @@ pub(crate) mod tests {
             let mut dice = engine::rng::SplitMix64::new(seed);
             let mut roll = move || (dice.next_u64() >> 40) as f32 / (1u64 << 24) as f32;
             let (mut hands, mut left, mut air, mut found) = (Hands::default(), 0, 0., vec![]);
-            let mut was = Vec3::ZERO;
+            let (mut was, mut back) = (Vec3::ZERO, 0);
             for _ in 0..frames {
                 if left == 0 {
                     left = 5 + (roll() * 80.) as usize;
@@ -252,13 +248,17 @@ pub(crate) mod tests {
                     self.world.add_character(self.me.id, Character::default().swims().climbs())?;
                 }
                 let dt = if roll() < 0.05 { 0.1 } else { 0.005 + roll() * 0.02 };
-                self.me.step(&mut self.world, self.site, hands, dt)?;
+                self.me.step(&mut self.world, hands, dt)?;
                 self.world.tick_physics(dt);
                 let now = self.world.character(self.me.id).unwrap();
                 let moved = now.feet.distance(was);
                 was = now.feet;
                 air = if now.grounded || moved > 0.02 { 0. } else { air + dt };
                 let at = now.feet - self.site.room();
+                if now.put_back > back {
+                    found.push((at, format!("put back {now:?}")));
+                }
+                back = now.put_back;
                 if air > 1. {
                     found.push((at, format!("{at:.2} {now:?}")));
                     air = 0.;
@@ -266,7 +266,7 @@ pub(crate) mod tests {
                 // Out of the window and through the arch's glass end, which
                 // the palace closes and this world does not.
                 if !self.site.contains(now.feet) {
-                    let (back, up) = Side::ENTRANCE.at(0., 4.);
+                    let (back, up) = ROOM.at(ENTRANCE, 0., 4.);
                     let back = self.site.room() + back + up * 0.05;
                     self.world.set_place(self.me.id, Place::new(back.x, back.y, back.z))?;
                 }
@@ -284,7 +284,7 @@ pub(crate) mod tests {
                     return Ok(frame);
                 };
                 let now = self.step(hands)?;
-                if let Some((up, high)) = self.site.surface(now.feet) {
+                if let Some(Underfoot { up, high }) = self.world.underfoot(now.feet) {
                     assert!(
                         high.abs() < 0.1,
                         "{high} m over the ground at stop {}: {now:?}",
@@ -319,7 +319,7 @@ pub(crate) mod tests {
         walk.follow(home)?;
         let end = walk.world.character(walk.me.id).unwrap();
         assert!(
-            end.up.y > 0.9999 && !walk.world.has_gravity_field(),
+            end.up.y > 0.9999 && walk.world.underfoot(end.feet).is_none(),
             "{end:?}"
         );
         // A run over a curve of 5 m turns body and view by 1.05 degrees a frame.
@@ -333,7 +333,7 @@ pub(crate) mod tests {
     fn a_stop_and_a_turn_on_a_curve() -> EngineResult<()> {
         let mut walk = Walk::new()?;
         walk.follow(Tour::way_in(walk.site))?;
-        walk.follow(vec![walk.site.room() + Side::ENTRANCE.at(0., 9.8).0])?;
+        walk.follow(vec![walk.site.room() + ROOM.at(ENTRANCE, 0., 9.8).0])?;
         let feet = |w: &Walk| w.world.character(w.me.id).unwrap().feet;
         let hands = |walk: Vec2, turn: f32| Hands {
             walk,
@@ -361,7 +361,7 @@ pub(crate) mod tests {
         // Backwards down to the level again.
         let back = go(60, hands(Vec2::NEG_Y, 0.))?;
         assert!(
-            back.y > walk.site.room().y + super::super::room::HALF - 0.1,
+            back.y > walk.site.room().y + crate::room::HALF - 0.1,
             "{back}"
         );
         assert!(walk.most[0] < 1.6 && walk.most[1] < 1.6, "{:?}", walk.most);
@@ -375,9 +375,9 @@ pub(crate) mod tests {
         let mut walk = Walk::new()?;
         walk.follow(Tour::way_in(walk.site))?;
         let room = walk.site.room();
-        for side in Side::ALL {
+        for (name, side) in SIDES {
             for (v, run) in [(0., 0.), (-3., 1.), (-6.5, 1.)] {
-                let (at, up) = side.at(5., v);
+                let (at, up) = ROOM.at(side, 5., v);
                 // Room to turn over in, from the side before.
                 let at = room + at + up * 2.5;
                 walk.world
@@ -397,7 +397,7 @@ pub(crate) mod tests {
                 let now = walk.world.character(walk.me.id).unwrap();
                 assert!(
                     now.grounded && (30..90).contains(&air),
-                    "{side:?} {v}: {air}, {now:?}"
+                    "{name} {v}: {air}, {now:?}"
                 );
             }
         }

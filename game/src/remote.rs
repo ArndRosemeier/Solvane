@@ -24,7 +24,6 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
-use thirteenth_hour::ArchSite;
 
 /// Compare both pending and visible bodies without copying character data each frame.
 struct Appearance {
@@ -100,8 +99,8 @@ impl Other {
     /// On the palace's walls: straight on to where they were seen, over the
     /// curves, at the pace of [`crate::host::follow`], and turned as the
     /// surface turns. False on ordinary ground, where the caller moves them.
-    fn over_walls(&mut self, arch: Option<ArchSite>, seen: Vec3, yaw: f32, speed: f32, dt: f32) -> bool {
-        let stands = |p: Vec3| arch.and_then(|a| a.up_at(p));
+    fn over_walls(&mut self, world: &World, seen: Vec3, yaw: f32, speed: f32, dt: f32) -> bool {
+        let stands = |p: Vec3| world.walk_up_at(p);
         let off = seen - self.feet;
         let far = off.length();
         let sent = stands(seen).filter(|_| far < crate::host::FOLLOW_JUMP_M && dt > 0.0);
@@ -112,8 +111,8 @@ impl Other {
         let pace = (far / 0.075).max(speed).min(far / dt);
         self.feet += off.normalize_or_zero() * pace * dt;
         let up = stands(self.feet).unwrap_or(Vec3::Y);
-        self.heading.carry(thirteenth_hour::carried(self.up, up));
-        self.heading.turn(yaw + thirteenth_hour::carried(sent, up), dt);
+        self.heading.carry(carried(self.up, up));
+        self.heading.turn(yaw + carried(sent, up), dt);
         self.up = up;
         true
     }
@@ -169,9 +168,6 @@ pub struct Others {
     copies: BTreeMap<PlayerId, Built>,
     /// Bodies made so far (for reports).
     pub made: u32,
-    /// The palace's inverted arch, where a friend may stand on the wall or
-    /// overhead ([`Others::update`]).
-    arch: Option<ArchSite>,
 }
 
 impl Others {
@@ -184,7 +180,6 @@ impl Others {
             building: BTreeMap::new(),
             copies: BTreeMap::new(),
             made: 0,
-            arch: None,
         }
     }
 
@@ -318,10 +313,8 @@ impl Others {
         rules: &'static Rules,
         host: &Host,
         me: PlayerId,
-        arch: Option<ArchSite>,
         dt: f32,
     ) -> EngineResult<()> {
-        self.arch = arch;
         self.update_shown(world, rules, host, &|w| w != me, dt)
     }
 
@@ -379,7 +372,7 @@ impl Others {
             };
             let order = crate::host::follow(o.feet.to_array(), feet, yaw, speed, dt);
             let from = o.feet;
-            if !o.over_walls(self.arch, feet.into(), yaw, speed, dt) {
+            if !o.over_walls(world, feet.into(), yaw, speed, dt) {
                 let mut f = order.teleport.map_or(o.feet, Vec3::from_array);
                 f.x += order.velocity[0] * dt;
                 f.z += order.velocity[2] * dt;
@@ -410,7 +403,7 @@ impl Others {
                 .with_pitch_deg(o.tilt.pitch_deg())
                 .with_scale(o.scale * crate::forms::costume_scale(host.fight(), p.unit));
             if up != Vec3::Y {
-                place = place.with_rotation(thirteenth_hour::standing(up, o.heading.deg()));
+                place = place.with_rotation(standing(up, o.heading.deg()));
             }
             world.set_place(o.entity, place)?;
             o.rig.stand_on(world, o.entity, up)?;

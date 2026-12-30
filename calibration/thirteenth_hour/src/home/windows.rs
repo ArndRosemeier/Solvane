@@ -3,7 +3,7 @@
 //! leading hardly stands out of it.
 use super::kit::{chance, Kit};
 use super::{brass, Made, Make};
-use crate::room::{Side, HALF, LEVEL, ROUND};
+use crate::room::{Side, HALF, LEVEL, ROOM, ROUND};
 use engine::prelude::*;
 use engine::rng::smoothstep;
 use std::f32::consts::TAU;
@@ -268,7 +268,7 @@ impl Window {
 /// Where they all are: the rose, one in every corner, one in every curve but
 /// the porch's.
 pub(super) fn all() -> Vec<Window> {
-    let mut out = vec![Window::new(Side::NORTH.at(0., 0.).0, 4.4, 16)];
+    let mut out = vec![Window::new(ROOM.at(Side::NORTH, 0., 0.).0, 4.4, 16)];
     for x in [-1., 1.] {
         for y in [-1., 1.] {
             for z in [-1., 1.] {
