@@ -26,6 +26,24 @@ A door is a fitting of kind `door` in `data/dungeons/<id>.json`:
 - `look`: `iron`, `planks`, `boards`, `stone`, `roots`, `web`, `net`, `portcullis`, `withies`. Boards, stone and withies go piece by piece under the blows. A door's sounds follow from its look (`doors` in `data/sounds.json`).
 - `yaw` is the way its front faces, along the passage. A door has to stand **across** its passage: the masonry is made to fit the passage as carved, and one that stands along it or in the open hall stops the game from loading, with its name. Seven doors stood like that before and closed nothing.
 
+### Doors that are shut again
+
+With `close` (the prompt for shutting it) a door of kind `hand` or `key` can be shut again, by a player or by whoever lives there. It never falls shut on anybody who stands in the doorway. A `bar` can lie across such a door:
+
+```json
+{"kind": "door", "id": "den_door", "at": [12, 4, 80], "yaw": 90, "name": "Den door", "look": "planks",
+ "opens": "hand", "open": "Push the door open", "says": "The hinges have been oiled.",
+ "close": "Pull the door shut",
+ "bar": {"side": "behind", "outside": "Throw yourself against the barred door", "down": true, "blows": 8}}
+```
+
+- `side` is where the bar is laid. Whoever shuts the door from there bars it, and only from there it is lifted. From there a lock turns without a key, so nobody is locked in.
+- `outside` is the prompt on the other side. Every blow takes over a second and is heard. The last one breaks the bar, and that door is never barred again. So no bar shuts anybody out for ever, and a saved game never ends behind one.
+- `down`: it is barred when the world begins.
+- `says` is read once, the first time it opens.
+
+In code, `Host::door_stand` says how such a door stands (`Open`, `Shut`, `Barred`), and `Host::swing_door(id, to, by)` moves it for an enemy. It answers `false` while somebody stands in the doorway: try again on a later tick. Code: `game/src/host_door_stands.rs`.
+
 ### The wall round a door
 
 It is built by the lining of the place the door stands in: `data/looks/dungeons/surrounds.json`, one line for every lining, no two alike (`every_lining_has_a_way_to_build_round_a_door`). Until 2026-12-28 one brown block wall stood round all of them.

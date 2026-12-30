@@ -277,6 +277,7 @@ impl Host {
         base.sold_off = self.sold_off();
         base.events = self.events().clone();
         base.opened_fixtures = self.fixtures_to_keep();
+        base.doors.clone_from(self.door_stands());
         base.sluice = self.sluice();
         base.pyre_ticks = self.saved_pyres();
         base.clock_s = clock_s;
@@ -293,6 +294,7 @@ impl Host {
         self.restore_sold_off(&w.sold_off);
         self.restore_sluice(w.sluice);
         self.restore_pyres(&w.pyre_ticks);
+        self.sync_door_stands(&w.doors);
         self.restore_fixtures(&w.opened_fixtures);
         self.restore_events(&w.events);
         let t = self.time_s();
