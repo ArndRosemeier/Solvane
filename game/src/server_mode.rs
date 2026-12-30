@@ -118,7 +118,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
         prepare_land(rules)?;
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
     let WorldHost { mut host, camp_plans, .. } = world_host(&map_towns, &continent, built, &area, rules, &veyn_rules, &thornwall_rules)?;
-    world_books(&mut host, &continent, rules, &root().join("../data/world").join(&continent_id))?;
+    world_books(&mut host, &continent, rules, &root().join("../data/world").join(&continent_id), &FolkSpec::load(&root()).map_err(bad)?)?;
     host.set_world(format!("{}@{SERVER_WORLD}", front::WORLD));
     // Mobs find their way round the field walls, camps and pockets (as in the game).
     let mut walk = WalkMap::from_area(&area, area.map.bounds, 0.5);

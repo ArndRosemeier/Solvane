@@ -373,6 +373,10 @@ impl Part for Kitchen {
         Ok(())
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.cast.all().chain(self.pantry.all()).collect())
+    }
+
     fn leave(&mut self, world: &mut World) {
         self.pantry.leave(world);
         self.candle.leave(world);

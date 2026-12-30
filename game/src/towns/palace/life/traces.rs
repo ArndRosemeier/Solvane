@@ -365,6 +365,10 @@ impl Part for Traces {
         self.piano.step(world, see)
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.cast.all().chain(self.piano.all()).collect())
+    }
+
     fn leave(&mut self, world: &mut World) {
         self.piano.leave(world);
         self.steam.leave(world);

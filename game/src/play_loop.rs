@@ -2288,7 +2288,7 @@ impl PlayLoop {
             let alive = host.player(who).is_some_and(|p| p.dead_since.is_none());
             *talk_near = talk_click.near_before_inspection(folk.givers().iter()
                 .filter(|g| alive && (g.entity.is_some() || roster.at(&g.id).is_none()))
-                .map(|g| (solvane_game::host::interaction_distance(g.feet.to_array(), feet.to_array()), g.id.as_str()))
+                .map(|g| (g.off(feet), g.id.as_str()))
                 .filter(|(d, _)| *d <= solvane_game::host::TALK_M), || {
                     if self.quest_ui.talking_to().is_some() || self.service_ui.open().is_some()
                         || self.trade_ui.open().is_some() || self.trade_ui.bank_open().is_some() {
@@ -6833,7 +6833,7 @@ fn click_person(
     let p = click_pick(world, view_px, ppp, at, &people, |i| givers.get(i)?.entity, me)?;
     let feet = world.world_transform(me).ok()?.w_axis.truncate();
     let g = givers.get(p.unit)?;
-    Some((p.distance, solvane_game::host::interaction_distance(g.feet.to_array(), feet.to_array()), p.unit))
+    Some((p.distance, g.off(feet), p.unit))
 }
 
 /// A fixture worked by key or click: a chest or reliquary opens its loot

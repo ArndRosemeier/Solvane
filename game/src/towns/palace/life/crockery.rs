@@ -281,6 +281,10 @@ impl Part for Crockery {
         self.spoons(world, see)
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.cast.all().collect())
+    }
+
     fn leave(&mut self, world: &mut World) {
         self.steam.leave(world);
         self.cast.leave(world);

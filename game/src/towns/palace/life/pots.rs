@@ -295,6 +295,10 @@ impl Part for Pots {
         Ok(())
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.cast.all().chain(self.roots.all()).collect())
+    }
+
     fn leave(&mut self, world: &mut World) {
         for pot in &mut self.pots {
             Self::clear(world, pot);

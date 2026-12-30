@@ -20,6 +20,8 @@ use std::sync::Arc;
 #[derive(Default)]
 pub(super) struct Posts {
     feet: std::collections::BTreeMap<String, [f32; 3]>,
+    /// Who moves about, and how far from their post.
+    roams: std::collections::BTreeMap<String, f32>,
     prepared: std::collections::BTreeSet<String>,
     pending: Option<std::thread::JoinHandle<Result<Vec<(String, [f32; 3])>, String>>>,
     next_check: u64,
@@ -140,6 +142,12 @@ impl Host {
         self.quest_people.feet.insert(id.to_string(), feet);
     }
 
+    /// Who moves about, and how far from their post (`FolkSpec::roams`). Each screen
+    /// knows where it draws them. The host only knows that they are no farther off.
+    pub(super) fn set_quest_roams(&mut self, roams: std::collections::BTreeMap<String, f32>) {
+        self.quest_people.roams = roams;
+    }
+
     /// They are not to be found anywhere just now.
     pub(super) fn quest_person_gone(&mut self, id: &str) {
         self.quest_people.feet.remove(id);
@@ -219,9 +227,10 @@ impl Host {
             });
             return false;
         };
+        let roams_m = self.quest_people.roams.get(person).copied().unwrap_or(0.0);
         let why = if p.dead_since.is_some() {
             Some(Refused::Dead)
-        } else if interaction_distance(p.feet, *at) > TALK_M {
+        } else if interaction_distance(p.feet, *at) > TALK_M + roams_m {
             Some(Refused::TooFar)
         } else {
             None
@@ -890,6 +899,20 @@ mod tests {
         h.apply_intent(me, turn_in);
         assert_eq!(h.inventory(me).unwrap(), &paid);
         assert!(!events(&mut h).iter().any(|e| matches!(e, Event::Xp { .. })));
+    }
+
+    #[test]
+    fn who_moves_about_is_talked_to_wherever_they_are_and_nobody_else() {
+        let mut h = host();
+        let folk = crate::townsfolk::FolkSpec::load(solvane_base::repo::game()).unwrap();
+        let books = crate::host::Books::people_only(h.quest_book.clone().unwrap()).with_roams(&folk);
+        h.set_books(&books);
+        let me = h.join("Ava", [0.0, 0.0, 12.0], 0.0);
+        for (person, answers) in [("th_accountant", true), ("maren_holt", false)] {
+            h.set_quest_person(person, [0.0; 3]);
+            h.apply_intent(me, Intent::Hail { person: person.into() });
+            assert_eq!(events(&mut h).iter().any(|e| matches!(e, Event::Said { .. })), answers, "{person}");
+        }
     }
 
     #[test]

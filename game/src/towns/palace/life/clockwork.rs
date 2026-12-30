@@ -168,6 +168,10 @@ impl Part for Clockwork {
         Ok(())
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        None // The dials and the great rings tell the town the hour.
+    }
+
     fn leave(&mut self, world: &mut World) {
         self.cast.leave(world);
         for id in self.sets.drain(..) {

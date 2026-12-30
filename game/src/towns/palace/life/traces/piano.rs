@@ -56,6 +56,10 @@ fn struck(from: f32, to: f32, home: bool) -> impl Iterator<Item = usize> {
 }
 
 impl Piano {
+    pub fn all(&self) -> impl Iterator<Item = EntityId> + '_ {
+        self.cast.all()
+    }
+
     pub fn prepare(house: &Palace) -> EngineResult<Self> {
         let deck = &house.decks["suite"];
         let suite = house.origin + deck.center;
