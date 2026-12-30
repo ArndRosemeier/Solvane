@@ -25,63 +25,53 @@ fn dice(a: i64, b: u64) -> f32 {
     unit_of_u64(mix64((a as u64).wrapping_mul(0x9e37_79b9).wrapping_add(b << 40)))
 }
 
-/// A mood, the middle of its room, and from how far off it can be seen.
+/// A part of one room, from how far off its middle it can be seen moving.
 struct Mood {
     part: Box<dyn Part>,
     at: Vec3,
     reach_m: f32,
 }
 
-pub(super) struct Rooms {
-    moods: Vec<Mood>,
-    there: usize,
+/// Each of them, with the rooms it plays in.
+pub(super) fn prepare(house: &Palace) -> EngineResult<Vec<(&'static [&'static str], Box<dyn Part>)>> {
+    let mut moods = vec![];
+    let mut add = |rooms: &'static [&'static str], reach_m: f32, part: Box<dyn Part>| {
+        let at = house.origin + house.decks[rooms[0]].center;
+        let mood: Box<dyn Part> = Box::new(Mood { part, at, reach_m });
+        moods.push((rooms, mood));
+    };
+    add(&["library"], 60., Box::new(books::Books::prepare(house, "library", 10)?));
+    add(&["index"], 55., Box::new(books::Books::prepare(house, "index", 3)?));
+    let winter = Box::new(winter::Winter::prepare(house)?);
+    add(&["winter", "lightning", "laboratory"], 80., winter);
+    add(&["storm"], 95., Box::new(thunder::Sulk::prepare(house)?));
+    add(&["roses"], 60., Box::new(roses::Roses::prepare(house)?));
+    add(&["linen"], 55., Box::new(linen::Linen::prepare(house)?));
+    add(&["dressing"], 55., Box::new(forms::Forms::prepare(house)?));
+    Ok(moods)
 }
 
-impl Rooms {
-    pub fn prepare(house: &Palace) -> EngineResult<Self> {
-        let mut moods = vec![];
-        let mut add = |room: &str, reach_m: f32, part: Box<dyn Part>| {
-            moods.push(Mood { part, at: house.origin + house.decks[room].center, reach_m });
-        };
-        add("library", 60., Box::new(books::Books::prepare(house, "library", 10)?));
-        add("index", 55., Box::new(books::Books::prepare(house, "index", 3)?));
-        add("winter", 80., Box::new(winter::Winter::prepare(house)?));
-        add("storm", 95., Box::new(thunder::Sulk::prepare(house)?));
-        add("roses", 60., Box::new(roses::Roses::prepare(house)?));
-        add("linen", 55., Box::new(linen::Linen::prepare(house)?));
-        add("dressing", 55., Box::new(forms::Forms::prepare(house)?));
-        Ok(Self { moods, there: 0 })
-    }
-}
-
-impl Part for Rooms {
+impl Part for Mood {
     fn enter(&mut self, world: &mut World) -> EngineResult<bool> {
-        if let Some(mood) = self.moods.get_mut(self.there) {
-            self.there += usize::from(mood.part.enter(world)?);
-        }
-        Ok(self.there == self.moods.len())
+        self.part.enter(world)
     }
 
     fn step(&mut self, world: &mut World, see: &mut Seen<'_>) -> EngineResult<()> {
-        for mood in &mut self.moods {
-            if mood.at.distance(see.eye) < mood.reach_m {
-                mood.part.step(world, see)?;
-            }
+        if self.at.distance(see.eye) < self.reach_m {
+            self.part.step(world, see)?;
         }
         Ok(())
     }
 
     fn indoors(&self) -> Option<Vec<EntityId>> {
-        Some(self.moods.iter().filter_map(|m| m.part.indoors()).flatten().collect())
+        self.part.indoors()
     }
 
     fn leave(&mut self, world: &mut World) {
-        for mood in &mut self.moods {
-            mood.part.leave(world);
-        }
+        self.part.leave(world);
     }
 
     fn voices(&self) -> Vec<(&'static str, Vec3)> {
-        self.moods.iter().flat_map(|m| m.part.voices()).collect()
+        self.part.voices()
     }
 }

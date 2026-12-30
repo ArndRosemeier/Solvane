@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The Palace of the Thirteenth Hour runs faster from inside.** The heavy inside of Ada's room is drawn only for those in
+  it or close to its windows; from farther off its windows show light. What moves in the palace's other rooms rests, and is
+  not drawn, while one is far from that room.
+
 ## 1.081 (2026-12-30)
 
 - **Knock at the cupboard and it answers.** "Please knock", says the sign before the palace's pantry. Whoever does finds
