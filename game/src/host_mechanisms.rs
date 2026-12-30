@@ -22,6 +22,9 @@ mod door_stands;
 mod cache;
 #[path = "host_doors.rs"]
 mod doors;
+#[path = "host_door_users.rs"]
+mod door_users;
+pub(super) use door_users::door_key;
 #[path = "host_underways.rs"]
 mod underways;
 
@@ -375,7 +378,7 @@ impl Mechanism {
         }
         Self {
             id: id.into(),
-            at,
+            at: spec.handle.as_ref().map_or(at, |h| h.at),
             action: Action::ProgressDoor {
                 leaf: Leaf {
                     at,
@@ -529,7 +532,7 @@ impl Mechanism {
 
     fn handle(&self, feet: Pos) -> Pos {
         match &self.action {
-            Action::ProgressDoor { leaf: l, .. } => {
+            Action::ProgressDoor { leaf: l, spec, .. } if spec.handle.is_none() => {
                 // Reach the handle on this side of the solid door, never its centre.
                 let d = (Self::HALF_DEPTH + 0.05).copysign(l.side(feet));
                 flat::ahead(l.at, l.yaw, d)
@@ -752,6 +755,8 @@ pub(super) struct Mechanisms {
     turns: usize,
     /// The tick from which a bar can be struck again.
     bar_struck: BTreeMap<String, u64>,
+    /// Who of those who live here is at which door. Mutate only in `host_door_users.rs`.
+    hands: door_users::Hands,
     sluice: Cycle,
     /// Mutate only via Host::interact, restore_pyres and sync_pyres.
     pyre_deadlines: BTreeMap<String, u64>,
@@ -786,6 +791,7 @@ impl Mechanisms {
             stands: BTreeMap::new(),
             turns: 0,
             bar_struck: BTreeMap::new(),
+            hands: Default::default(),
             sluice: Cycle::default(),
             pyre_deadlines: BTreeMap::new(),
             closed: TownCover::default(),
@@ -1859,9 +1865,10 @@ impl Host {
     /// Whether `m` has a lock to pick: a door whose key lies somewhere in the
     /// dungeon. What a lever, a puzzle or a boss opens has none.
     fn has_a_lock(&self, m: &Mechanism) -> bool {
-        m.waits_for()
-            .and_then(|key| self.mechanisms.by_id.get(key))
-            .is_some_and(|key| matches!(key.action, Action::KeySource { lever: false, .. }))
+        m.is_key_carried()
+            || m.waits_for()
+                .and_then(|key| self.mechanisms.by_id.get(key))
+                .is_some_and(|key| matches!(key.action, Action::KeySource { lever: false, .. }))
     }
 
     /// The nearest lock `who` can reach that is still shut (Pick Locks).
@@ -1945,7 +1952,7 @@ impl Host {
 
     pub fn mechanism_hint(&self, who: PlayerId) -> Option<&str> {
         let Some(id) = self.near_mechanism(who) else {
-            return self.barred_outside(who).then_some(BARRED_OUTSIDE);
+            return self.barred_outside(who).then_some(BARRED_OUTSIDE).or_else(|| self.worked_beside(who));
         };
         let m = &self.mechanisms.by_id[id];
         if let Some(words) = self.shutting_prompt(who, m) {
@@ -1984,7 +1991,8 @@ impl Host {
         }
         let on = |side: DoorSide| self.players.get(&who).is_some_and(|p| side.holds(leaf.side(p.feet)));
         match &spec.opens {
-            DoorOpens::Key { source, .. } => self.mechanism_open(source) || (*from_behind && on(DoorSide::Behind)),
+            // A door that shuts by itself or by others never locks anybody in.
+            DoorOpens::Key { source, .. } => self.mechanism_open(source) || ((*from_behind || spec.shuts()) && on(DoorSide::Behind)),
             DoorOpens::Hand { from, .. } | DoorOpens::Mimic { from } => from.is_none_or(on),
             DoorOpens::Boss => false,
         }

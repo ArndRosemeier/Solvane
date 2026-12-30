@@ -7,7 +7,7 @@
 use super::mechanisms::Mechanisms;
 use super::snag::STUCK_S;
 use super::{Host, Mob, MobOrder, Pos};
-use crate::space::eye;
+use crate::space::{eye, TownCover};
 use engine::glam::Vec3;
 use solvane_base::flat;
 use solvane_rules::UnitId;
@@ -26,15 +26,20 @@ impl Mechanisms {
 
     /// Does a step from `a` to `b` lead into one? (A rail counts. Who stands in one may leave.)
     fn into_gate(&self, a: Pos, b: Pos) -> bool {
-        let left = flat::dist(a, b);
-        if left < 1e-4 {
-            return false;
-        }
-        let from = Vec3::from_array(a);
-        let to = from + (Vec3::from_array(b) - from) * (1.0 + STOPS_M / left);
-        let blocks = |p: Vec3, q: Vec3| self.shut().blocks(p, q) && !self.shut().blocks(p, p);
-        blocks(eye(a), eye(to.to_array())) || blocks(from + Vec3::Y * LOW_M, to + Vec3::Y * LOW_M)
+        steps_into(self.shut(), a, b)
     }
+}
+
+/// Does a step from `a` to `b` lead into one of `boxes`?
+pub(super) fn steps_into(boxes: &TownCover, a: Pos, b: Pos) -> bool {
+    let left = flat::dist(a, b);
+    if left < 1e-4 {
+        return false;
+    }
+    let from = Vec3::from_array(a);
+    let to = from + (Vec3::from_array(b) - from) * (1.0 + STOPS_M / left);
+    let blocks = |p: Vec3, q: Vec3| boxes.blocks(p, q) && !boxes.blocks(p, p);
+    blocks(eye(a), eye(to.to_array())) || blocks(from + Vec3::Y * LOW_M, to + Vec3::Y * LOW_M)
 }
 
 impl Host {
@@ -54,6 +59,9 @@ impl Host {
         let [vx, vy, vz] = order.velocity;
         let slips = order.slip.is_some_and(|to| self.into_gate(feet, to));
         let walks = self.into_gate(feet, [feet[0] + vx * dt, feet[1] + vy * dt, feet[2] + vz * dt]);
+        if walks {
+            self.knock(unit, feet, order.velocity);
+        }
         let Some(m) = self.mobs.get_mut(&unit).filter(|_| slips || walks) else {
             return order;
         };

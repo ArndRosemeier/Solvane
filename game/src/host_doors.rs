@@ -128,9 +128,7 @@ mod tests {
             shut: "It will not move".into(),
             says: "It moves".into(),
             look: DoorLook::Planks,
-            rouses: None,
-            close: String::new(),
-            bar: None,
+            ..DoorSpec::keyed(String::new(), String::new())
         }
     }
 
@@ -331,6 +329,34 @@ mod tests {
         }
     }
 
+    /// Arnd, 2026-12-30: a lever here that opens a door there is something nobody would build
+    /// outside a game. These are left from before. Take one out when its dungeon is reworked and
+    /// never add one.
+    const FAR_LEVERS: [&str; 12] = [
+        "bowl_net", "crown_way", "dry_gate", "khaz_lock0", "khaz_lock1", "landing_gate", "ossuary_seal", "root_gate",
+        "stair_gate", "strung_way", "tail_gate", "tide_clutch",
+    ];
+
+    #[test]
+    fn no_lever_is_out_of_sight_of_its_door() {
+        const IN_SIGHT_M: f64 = 12.;
+        let mut far = vec![];
+        for entry in std::fs::read_dir(solvane_base::repo::data().join("dungeons")).unwrap() {
+            let d: serde_json::Value = serde_json::from_slice(&std::fs::read(entry.unwrap().path()).unwrap()).unwrap();
+            let fittings = || d["fittings"].as_array().into_iter().flatten();
+            let at = |f: &serde_json::Value| [0, 1, 2].map(|i| f["at"][i].as_f64().unwrap());
+            for door in fittings().filter(|f| f["kind"] == "door" && f.get("key").is_some()) {
+                let Some(lever) = fittings().find(|f| f["id"] == door["key"] && f.get("lever").is_some()) else { continue };
+                let (a, b) = (at(door), at(lever));
+                if (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt() > IN_SIGHT_M {
+                    far.push(door["id"].as_str().unwrap().to_owned());
+                }
+            }
+        }
+        far.sort();
+        assert_eq!(far, FAR_LEVERS, "a lever stands beside its door; see docs/dungeons/doors.md");
+    }
+
     #[test]
     fn whoever_waits_behind_a_door_or_poses_as_one_is_there() {
         let file = solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("encounters")).unwrap();
@@ -342,6 +368,14 @@ mod tests {
             for door in &doors {
                 if let Some(camp) = door.get("rouses") {
                     assert!(camps().any(|c| &c["id"] == camp), "{site}: nobody called {camp} waits behind {}", door["id"]);
+                }
+                for camp in door["used_by"].as_array().into_iter().flatten() {
+                    assert!(camps().any(|c| &c["id"] == camp), "{site}: nobody called {camp} uses {}", door["id"]);
+                }
+                for by in door["carried_by"].as_array().into_iter().flatten() {
+                    let slot = by["mob"].as_u64().unwrap_or(0) as usize;
+                    let there = camps().any(|c| c["id"] == by["camp"] && c["mobs"].as_array().is_some_and(|m| slot < m.len()));
+                    assert!(there, "{site}: nobody is there to carry the key of {}: {by}", door["id"]);
                 }
                 let posing = camps().filter(|c| c["poses_as"] == door["id"]).count();
                 assert_eq!(posing, usize::from(door["opens"] == "mimic"), "{site}: {posing} mimics pose as {}", door["id"]);
