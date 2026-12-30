@@ -1047,7 +1047,7 @@ fn pin_no_single_ability_wins_a_boss_by_itself() {
             let kit = &r.classes[class].abilities;
             for a in kit.iter().filter(|a| a.level <= level && a.sim_unsupported.is_none()) {
                 let mut mashing = r.clone();
-                let first = RotationStep { ability: a.id.clone(), when: vec![Condition::InCombat] };
+                let first = RotationStep { ability: a.id.clone(), when: vec![Condition::InCombat], aim: Default::default() };
                 mashing.classes.get_mut(class).unwrap().rotation.insert(0, first);
                 let (with, _) = win_rate(&mashing, &boss, 20);
                 if without < 0.2 && with >= 0.9 {

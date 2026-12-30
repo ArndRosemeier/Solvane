@@ -1,0 +1,626 @@
+{
+  "dungeon": {
+    "id": "sky_roost_of_vaelryx",
+    "name": "Sky-Roost of Vaelryx",
+    "levels": [
+      52,
+      60
+    ],
+    "region": "frozen_crown",
+    "lineage": null,
+    "wings": [
+      {
+        "name": "The Wind-Bridge Ascent & Wyvern Aerie",
+        "levels": [
+          52,
+          56
+        ]
+      },
+      {
+        "name": "The Gallery of Fallen Titans",
+        "levels": [
+          54,
+          58
+        ]
+      },
+      {
+        "name": "The Hoard-Caverns of Frozen Gold",
+        "levels": [
+          56,
+          59
+        ]
+      },
+      {
+        "name": "The Crown-Rim Perch of Vaelryx",
+        "levels": [
+          58,
+          60
+        ]
+      }
+    ],
+    "zone": "the_aurora_peaks_crown_rim"
+  },
+  "creatures": [
+    {
+      "id": "honor_guard",
+      "name": "Drakeborn Honor-Guard",
+      "family": "humanoid",
+      "levels": [
+        52,
+        58
+      ],
+      "rank": "veteran",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "star_ash_phoenix",
+      "name": "Star-ash phoenix",
+      "family": "elemental_fire",
+      "levels": [
+        54,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ]
+    },
+    {
+      "id": "veil_herald",
+      "name": "Veil-herald",
+      "family": "elemental_storm",
+      "levels": [
+        56,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ]
+    }
+  ],
+  "bosses": [
+    {
+      "id": "wind_shear_wyvern",
+      "name": "Wind-Shear Wyvern",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Aerie",
+      "level": 54,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Wind-Shear Hood"
+      ],
+      "abilities": [
+        {
+          "id": "wind_shear_wyvern_strike",
+          "name": "Shearing Gust",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.6
+              },
+              "type": "cold"
+            },
+            "statuses": [
+              {
+                "id": "wind_shear_wyvern_grip",
+                "duration": 6,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "wind_shear_wyvern_strike"
+        }
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "honor_captain_vael",
+      "name": "Honor-Captain Vael",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Second Crag",
+      "level": 55,
+      "rank": "veteran",
+      "family": "humanoid",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Guest-Right Pennant"
+      ],
+      "abilities": [
+        {
+          "id": "honor_captain_vael_strike",
+          "name": "Measured Thrust",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.7
+              },
+              "type": "pierce"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "honor_captain_vael_strike"
+        }
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "gilded_maw",
+      "name": "Gilded-Maw",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Frozen Gold",
+      "level": 57,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Coin-Tooth Necklace"
+      ],
+      "abilities": [
+        {
+          "id": "gilded_maw_strike",
+          "name": "Molten Spit",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.7
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "gilded_maw_strike"
+        }
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "cinder_plume",
+      "name": "Cinder-Plume",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Frozen Gold",
+      "level": 58,
+      "rank": "veteran",
+      "family": "elemental_fire",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Quill of the Second Flight"
+      ],
+      "abilities": [
+        {
+          "id": "cinder_plume_strike",
+          "name": "Falling Embers",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.8
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "cinder_plume_strike"
+        }
+      ]
+    },
+    {
+      "id": "frost_bane",
+      "name": "The Frost-Bane",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Fallen Titans",
+      "level": 58,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Titan-Killer’s Spur"
+      ],
+      "abilities": [
+        {
+          "id": "frost_bane_strike",
+          "name": "Shattering Bite",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.8
+              },
+              "type": "cold"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "frost_bane_strike"
+        }
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "rift_speaker",
+      "name": "Rift-Speaker",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Winter Eye",
+      "level": 59,
+      "rank": "veteran",
+      "family": "elemental_storm",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Voice Behind the Lens"
+      ],
+      "abilities": [
+        {
+          "id": "rift_speaker_strike",
+          "name": "Word of the Rift",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.8
+              },
+              "type": "arcane"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "rift_speaker_strike"
+        }
+      ]
+    },
+    {
+      "id": "aurelion_cinder_wing",
+      "name": "Aurelion the Cinder-Wing",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Hoard-Caverns",
+      "level": 57,
+      "rank": "boss",
+      "family": "dragonkin",
+      "faction": "scalebound_broods",
+      "relic_templates": [
+        "Aurelion's Scorched Scale Shield",
+        "Ring of the Molten Hoard"
+      ],
+      "abilities": [
+        {
+          "id": "gold_flame_breath",
+          "name": "Gold-Flame Breath",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 20,
+          "range": 20,
+          "spell": true,
+          "aoe": {
+            "radius": 15
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 3.0
+              },
+              "type": "fire"
+            }
+          }
+        },
+        {
+          "id": "cave_in",
+          "name": "Cave-In Tremor",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 30,
+          "aoe": {
+            "radius": 20
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.4
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "tremor_stun",
+                "duration": 1.5,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dragon_fear"
+        },
+        {
+          "ability": "gold_flame_breath"
+        },
+        {
+          "ability": "cave_in"
+        }
+      ],
+      "note": "Molten elder on its hoard (03 §3.10).",
+      "region": "frozen_crown"
+    },
+    {
+      "id": "kaelithra",
+      "relic_templates": ["The Stormward"],
+      "name": "Kaelithra, Warden of the Veil-Gate",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Gallery of Fallen Titans",
+      "level": 58,
+      "rank": "boss",
+      "family": "dragonkin",
+      "faction": "scalebound_broods",
+      "abilities": [
+        {
+          "id": "chain_arc",
+          "name": "Chain-Lightning Arc",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 12,
+          "range": 30,
+          "spell": true,
+          "aoe": {
+            "radius": 10,
+            "targets": 4
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.0
+              },
+              "type": "lightning"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dragon_fear"
+        },
+        {
+          "ability": "chain_arc"
+        },
+        {
+          "ability": "fire_breath"
+        }
+      ],
+      "unsupported": [
+        "Summons planar elemental adds."
+      ],
+      "note": "Storm dragon; yields the Veil-Touched Dragon-Tear (a Veil-Seal step, endgame.json) (03 §3.10).",
+      "region": "frozen_crown",
+      "damage": 0.7
+    },
+    {
+      "id": "vaelryx",
+      "name": "Vaelryx the Pale-Crowned",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Crown-Rim Perch",
+      "level": 60,
+      "rank": "sovereign",
+      "family": "dragonkin",
+      "faction": "scalebound_broods",
+      "relic_templates": [
+        "Fang of Vaelryx",
+        "Pale-Crowned Dragonscale Cloak",
+        "Vaelryx's Pale-Crowned Longbow"
+      ],
+      "abilities": [
+        {
+          "id": "tempest_breath",
+          "name": "Tempest Breath",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 20,
+          "range": 20,
+          "spell": true,
+          "aoe": {
+            "radius": 15
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 3.2
+              },
+              "type": "cold"
+            }
+          }
+        },
+        {
+          "id": "tail_swipe",
+          "name": "Tail Swipe",
+          "level": 1,
+          "cooldown": 16,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "blunt"
+            },
+            "movement": {
+              "knockback": 6
+            },
+            "statuses": [
+              {
+                "id": "tail_stun",
+                "duration": 1.5,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "wing_buffet",
+          "name": "Wing Buffet",
+          "level": 1,
+          "cooldown": 22,
+          "aoe": {
+            "radius": 10
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.0
+              },
+              "type": "blunt"
+            },
+            "movement": {
+              "knockback": 8
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dragon_fear"
+        },
+        {
+          "ability": "tempest_breath"
+        },
+        {
+          "ability": "tail_swipe"
+        },
+        {
+          "ability": "wing_buffet"
+        }
+      ],
+      "passives": [
+        {
+          "id": "takes_to_the_air",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.5,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "wind_mantle",
+                    "duration": 15,
+                    "on": "self",
+                    "tags": [
+                      "phase",
+                      "takes_wing"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_taken_pct",
+                        "value": -0.5
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "unsupported": [
+        "Positional breath (front) and tail (rear) need facing; the simulator uses both at the target.",
+        "At half health she flies to another place of the rim and lands there (ai.json flight); the simulator has no room to fly in and keeps only the wind mantle: half damage for 15 s. Wyvern and wyrm-guard adds."
+      ],
+      "note": "The pinnacle (03 §3.10, 04 §4.5).",
+      "region": "frozen_crown",
+      "damage": 0.55,
+      "hp": 0.65
+    }
+  ]
+}

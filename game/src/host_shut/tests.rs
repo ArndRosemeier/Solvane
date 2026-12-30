@@ -68,6 +68,8 @@ fn wicker(blows: u8) -> Mechanism {
         says: "It swings in".into(),
         look: DoorLook::Withies,
         rouses: None,
+        close: String::new(),
+        bar: None,
     };
     Mechanism::door(DOOR, [0.0; 3], 0.0, [2.8, 3.2], &spec, false)
 }

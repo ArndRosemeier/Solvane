@@ -242,7 +242,7 @@ impl Host {
         let (creature, level, faction) = (m.creature.clone(), m.level, m.faction.clone());
         let made = self.rules.creature(&creature).and_then(|def| {
             let key = self.fight.difficulty().key();
-            Ok((def, (self.rules).mob_sheet(&def.family, def.rank, level, key)?))
+            Ok((def, (self.rules).creature_sheet(def, def.rank, level, key)?))
         });
         let (def, mut sheet) = match made {
             Ok(made) => made,
@@ -251,7 +251,6 @@ impl Host {
                 return;
             }
         };
-        sheet.name = def.name.clone();
         if let Some(f) = &faction {
             sheet.tags.push(format!("faction_{f}"));
         }

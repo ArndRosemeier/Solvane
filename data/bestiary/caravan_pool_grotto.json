@@ -1,0 +1,9 @@
+{
+  "dungeon": {"id": "caravan_pool_grotto", "name": "Caravan Pool Grotto", "levels": [17, 21], "region": "veridia", "lineage": null, "wings": [{"name": "The Water Sellers", "levels": [17, 19]}, {"name": "The Blue Spring", "levels": [18, 20]}, {"name": "The Pride’s Den", "levels": [19, 21]}], "zone": "the_eastern_bloodsteppe"},
+  "creatures": [
+    {"id": "grotto_drinker", "name": "Thirst of the steppe", "family": "elemental_frost", "levels": [18, 21], "rank": "standard", "where": ["caravan_pool_grotto"]}
+  ],
+  "bosses": [
+    {"id": "urgha_seventh_cup", "name": "Urgha Seventh-Cup", "dungeon": "caravan_pool_grotto", "region": "veridia", "guarantee_gear": true, "place": "Pride’s Den", "level": 21, "rank": "veteran", "family": "humanoid", "faction": "blood_fang_exiles", "relic_templates": ["The Seventh Cup", "Water Seller’s Toll"], "abilities": [{"id": "urgha_toll", "name": "Pay the Toll", "level": 1, "cooldown": 12, "cast": 2.0, "range": 5, "spell": false, "dodgeable": true, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "slash"}}}, {"id": "urgha_dry", "name": "Nobody Drinks", "level": 1, "cooldown": 22, "cast": 2.4, "range": 14, "spell": true, "dodgeable": true, "aoe": {"radius": 6}, "effects": {"damage": {"amount": {"spell": 0.7}, "type": "nature"}, "statuses": [{"id": "urgha_dry", "duration": 6, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.4}], "group": "snare"}]}}], "rotation": [{"ability": "urgha_dry"}, {"ability": "urgha_toll"}], "note": "She drank the cup that is set aside for whoever is still riding, and then she started charging for the water."}
+  ]
+}

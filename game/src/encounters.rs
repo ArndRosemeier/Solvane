@@ -1,5 +1,6 @@
-//! Where the mobs stand and what they look like: `data/encounters.json`
-//! (camps per map) and `data/looks/creatures.json` (models and clips).
+//! Where the mobs stand and what they look like: `data/encounters/<map>.json`
+//! (the camps of one dungeon, site or piece of land), `data/encounters.json`
+//! (the recipes of the small caves) and `data/looks/creatures.json` (models and clips).
 //!
 //! Engine-free: the host spawns from [`Encounters`], the Engine side loads
 //! the models [`CreatureLooks`] names.
@@ -21,6 +22,8 @@ use std::path::Path;
 pub struct EncountersFile {
     #[serde(default)]
     pub note: String,
+    /// The camps of each place, from its own file (`encounters/<map>.json`).
+    #[serde(skip)]
     pub maps: BTreeMap<String, MapEncounters>,
     #[serde(default)]
     hollows: BTreeMap<String, hollows::Recipe>,
@@ -383,8 +386,17 @@ fn read<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, EncounterError> 
 }
 
 impl EncountersFile {
+    /// Reads `path` (`data/encounters.json`) and every place's own file in
+    /// the folder of the same name beside it.
     pub fn load(path: &Path) -> Result<Self, EncounterError> {
-        read(path)
+        let mut file: Self = read(path)?;
+        file.maps = solvane_base::files::read_folder(&path.with_extension("")).map_err(EncounterError)?;
+        Ok(file)
+    }
+
+    /// The camps of one place alone, out of `data`: no other file is read.
+    pub fn place(data: &Path, map: &str) -> Result<Vec<Camp>, EncounterError> {
+        read::<MapEncounters>(&data.join(format!("encounters/{map}.json"))).map(|m| m.camps)
     }
 
     /// Static sources for streaming. Full validation runs when the worker
@@ -1226,6 +1238,27 @@ mod tests {
         for (m, look) in &looks.models {
             let file = look.path(m, &assets, &licensed);
             assert!(file.exists(), "{} is missing", file.display());
+        }
+    }
+    /// A file under any other name would be read and its camps never stand anywhere.
+    #[test]
+    fn every_file_of_camps_is_named_after_a_place_and_no_camp_stands_in_two() {
+        let data = solvane_base::repo::data();
+        let file = EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let sites = [
+            "suncoast_patch",
+            crate::dungeon::keep::SITE,
+            solvane_areas::continent::veyn::SITE,
+            solvane_areas::continent::thornwall::SITE,
+        ];
+        let mut seen = BTreeMap::new();
+        for (place, map) in &file.maps {
+            let carved = data.join(format!("dungeons/{place}.json")).is_file();
+            assert!(carved || sites.contains(&place.as_str()), "encounters/{place}.json: no such place");
+            for camp in &map.camps {
+                let other = seen.insert(camp.id.clone(), place);
+                assert!(other.is_none(), "{} stands in {place} and in {other:?}", camp.id);
+            }
         }
     }
 }

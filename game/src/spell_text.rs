@@ -269,6 +269,7 @@ impl Ctx<'_> {
                     Event::Crit => "a critical hit",
                     Event::Kill => "a kill",
                     Event::Stunned => "stunning or interrupting your target",
+                    Event::FriendDied => "a friend's death",
                 };
                 format!("within {} of {e}", secs(*within))
             }
@@ -285,6 +286,11 @@ impl Ctx<'_> {
             OutOfCombat => "out of combat".into(),
             Charmed => "while charmed".into(),
             Uncharmed => "while nobody holds it charmed".into(),
+            FriendHurt { pct: p } => format!("a friend nearby is below {} health", pct(*p)),
+            Alone => "no friend is near".into(),
+            NotAlone => "a friend is near".into(),
+            AlarmUp => "the alarm is up".into(),
+            AlarmDown => "the alarm is not up".into(),
             Any { of } => of
                 .iter()
                 .map(|c| self.condition(c))

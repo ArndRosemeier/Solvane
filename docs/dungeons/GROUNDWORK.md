@@ -1,8 +1,8 @@
 # The shared groundwork for the dungeons
 
 Arnd, 2026-12-30: a first swarm of agents builds what every dungeon needs, before the first dungeon is reworked.
-Seven work orders, one agent each. Read [the principles](PRINCIPLES.md) and [the example den](smuggler-den-example.md)
-first, then your own order, then "Rules for all seven". Facts about the code are as of 1.089 and come from reading it,
+Seven work orders, one agent each, and an eighth (H) added the same evening. Read [the principles](PRINCIPLES.md) and [the example den](smuggler-den-example.md)
+first, then your own order, then "Rules for all". Facts about the code are as of 1.089 and come from reading it,
 not from running it: check them before you build on them.
 
 **Shared or per dungeon?** If a second dungeon would need the same thing, it is shared and belongs here. Who lives in a
@@ -17,12 +17,13 @@ place, its shape, its secret areas, its doors, its own trades and its fairness c
 | D | Doors with owners, and secrets | C for the distance | B: doors that can be shut and barred again |
 | E | Trades for enemies | B for the alarm | content for every dungeon |
 | F | Fight simulator for groups | nothing | E: is it fair alone? |
-| G | One enemy file per dungeon, and the list of situations | nothing | everybody: fewer merge conflicts |
+| G | One enemy file per dungeon, and generated caves set free | nothing | everybody: fewer merge conflicts |
+| H | Two groups that fight each other, and neutral people | B for pairs on their rounds | content for the places with `sides` or `neutral` in the queue |
 
-All seven can start at once. Whoever is needed by others merges **a small first slice early** (named below), so that nobody
+A to G can start at once, H when B's pairs walk. Whoever is needed by others merges **a small first slice early** (named below), so that nobody
 waits for a finished system.
 
-## Rules for all seven
+## Rules for all
 
 - **First look, then build.** `docs/SPINE.md` names the seams. Extend one that exists. A new seam gets its row there.
 - **`game/src/host.rs` is a hotspot.** Put new code into a child file of its own (`host_<topic>.rs`) and leave one call
@@ -185,7 +186,7 @@ once it is there), and none of them feels like a plain fighter with more health.
 
 **Yours:** `sim/`, and the tests in `rules/tests/` that play fights.
 
-## G. One enemy file per dungeon, and the list of situations
+## G. One enemy file per dungeon, and generated caves set free
 
 **Do the split first, and merge it at once**, because the others touch the same data.
 - `data/encounters.json` holds the enemies of all dungeons. Give every place a file of its own, for example
@@ -193,14 +194,46 @@ once it is there), and none of them feels like a plain fighter with more health.
 - Look for the same trouble in other shared files that a dungeon's agent must touch (`bestiary.json`, `quests.json`,
   `delves.json`, `hollows.json`), and split only where it pays.
 
-**Then write `docs/dungeons/SITUATIONS.md`:** every dungeon of the game with its level, who lives there today, and **one
-sentence** that says what is going on there right now. No two alike, also not in the kind of danger. Take it from the place's
-own history. Mark which twelve have a remote lever, and propose an order that begins with the first levels. Arnd reads this
-list before the second swarm starts, so keep it to a line or two per place.
+**Then give generated caves a way out of the generator.** The twelve starter caves (`hollows.json`) and six delves
+(`delves.json`) are made from recipes, so they can't be reworked one by one. Make it possible to turn one into a dungeon file
+of its own under its old id. Camps, wonders, quests, maps and old saves go on working. Prove it with one of each kind, and
+write down how it is done in [HOLLOWS.md](../HOLLOWS.md). The place plays as before afterwards.
+
+The list of situations that this order once asked for exists already: [the queue](QUEUE.md). Correct it where the data say
+otherwise.
 
 **Yours:** the loader (`game/src/encounters.rs`) and the lists of places.
 
-## When all seven are done
+## H. Two groups that fight each other, and neutral people
+
+Arnd, 2026-12-30: dungeons stay classical and simple to grasp, but some host more than one group, with occasional battles, and
+some have a surprise such as a merchant who is completely neutral. "Battlegrounds do this already."
+
+**Today** two camps fight when their factions are enemies (`Host::feud_notice`, underground too). The war fronts build on that:
+at a `clash` two bands meet, fall and come back in waves (`areas/src/fronts.rs`, `host_front.rs`). But a front needs open land
+and two public factions, with standing and an oath. Nearly all dungeon creatures have no faction, so they never fight each
+other. People who talk and trade (`quests.json` `people`) can stand in the Underways and in the realms, not in other dungeons.
+
+**Build**
+- **Sides of a place** as data in its own enemy file: two names, and which camps and crews belong to each. They feud with each
+  other. No public faction, no standing, no oath; both attack players. It uses the same teams and feuds as everybody else.
+- **A clash:** a named piece of ground between the two homes. Now and then a pair of each side meets there and they fight. It
+  begins when a player is near enough to hear it, so that somebody sees it. Reuse what the fronts have; do not write it twice.
+- **It must not empty the place.** Nobody comes back while a player is inside, so say in data how many each side may lose to the
+  other during one visit. After that they threaten each other and keep apart. Bosses and quest enemies never join in.
+- **Fair alone:** at most three a side at a clash. The winners keep their wounds long enough to matter. Foes who fall to each
+  other give nothing; a foe the player had a hand in counts as it does on a front.
+- **Neutral people** at a post in any dungeon: they talk and trade with the windows that exist. Nothing attacks them, they
+  attack nobody, and no fight pulls them in. On the map and by their look they are no foe.
+
+**First slice:** the sides in the data, with a test in which two camps of one place fight and two of the same side do not.
+
+**Done when** a made-up place in a test has a clash that a player hears, sees and survives at every density, also with a guest
+and across a save, and a merchant who comes through it unharmed and still sells.
+
+**Yours:** `feud_notice` in `host_factions.rs`, and what of `host_front.rs` both need (move it into a file of its own first).
+
+## When all of them are done
 
 One agent builds [the smuggler den](smuggler-den-example.md) with them, and Arnd plays it. It tests the pieces and the
-guide. Only then do many agents take one dungeon each.
+guide. Only then do many agents take one dungeon each, from [the queue](QUEUE.md).

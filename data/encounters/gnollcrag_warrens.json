@@ -1,0 +1,207 @@
+{
+  "camps": [
+    {
+      "id": "gnollcrag_gorge_watch",
+      "name": "Gorge watch",
+      "at": [505.0, -2978.0],
+      "y": 265.1,
+      "mobs": [
+        { "creature": "redjaw_scout", "level": 8, "at": [0.0, 0.0], "yaw_deg": 230.0 },
+        { "creature": "redjaw_pup", "level": 8, "at": [2.0, 1.5], "yaw_deg": 250.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_yard_fire",
+      "name": "Redjaw yard fire",
+      "at": [552.0, -3020.0],
+      "y": 275.6,
+      "mobs": [
+        { "creature": "redjaw_scout", "level": 9, "at": [-2.0, 1.0], "yaw_deg": 300.0 },
+        { "creature": "redjaw_scout", "level": 10, "at": [2.0, -1.5], "yaw_deg": 320.0 },
+        { "creature": "war_hyena", "level": 9, "at": [0.5, 2.5], "yaw_deg": 280.0 },
+        { "creature": "redjaw_bone_cackler", "level": 10, "at": [-1.0, -2.5], "yaw_deg": 311.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_mouth_guard",
+      "name": "Mouth guard",
+      "at": [579.5, -3036.5],
+      "y": 275.6,
+      "mobs": [
+        { "creature": "redjaw_scout", "level": 10, "at": [-1.2, 0.8], "yaw_deg": 311.0 },
+        { "creature": "redjaw_scout", "level": 10, "at": [1.2, -0.8], "yaw_deg": 311.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_gate_burrow",
+      "name": "Gate burrow",
+      "at": [625.0, -3077.0],
+      "y": 394.0,
+      "mobs": [
+        { "creature": "redjaw_scout", "level": 11, "at": [-1.5, 0.5], "yaw_deg": 311.0 },
+        { "creature": "redjaw_pup", "level": 10, "at": [1.5, -0.5], "yaw_deg": 311.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_east_burrow",
+      "name": "East burrow",
+      "at": [658.1, -3105.7],
+      "y": 386.4,
+      "mobs": [
+        { "creature": "redjaw_scout", "level": 11, "at": [0.0, 0.0], "yaw_deg": 0.0 },
+        { "creature": "grey_wolf", "level": 10, "at": [2.0, 1.0], "yaw_deg": 20.0 },
+        { "creature": "redjaw_pup", "level": 10, "at": [-2.0, 1.0], "yaw_deg": 340.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_watch_shrine",
+      "name": "Watch-Shaft Shrine",
+      "at": [619.6, -3072.3],
+      "y": 378.8,
+      "mobs": [
+        { "creature": "fang_caller_grizzak", "level": 13, "at": [0.0, 0.0], "yaw_deg": 131.0 },
+        { "creature": "war_hyena", "level": 12, "at": [-2.5, 1.0], "yaw_deg": 131.0 },
+        { "creature": "war_hyena", "level": 12, "at": [2.5, -1.0], "yaw_deg": 131.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_rat_burrow",
+      "name": "Rat burrow",
+      "at": [657.4, -3105.1],
+      "y": 371.2,
+      "mobs": [
+        { "creature": "cavern_rat", "level": 10, "at": [0.0, 0.0], "yaw_deg": 0.0 },
+        { "creature": "cavern_rat", "level": 10, "at": [1.5, 1.5], "yaw_deg": 40.0 },
+        { "creature": "cavern_rat", "level": 11, "at": [-1.5, 1.0], "yaw_deg": 300.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_bone_alcove",
+      "name": "Bone alcove",
+      "at": [623.4, -3075.6],
+      "y": 363.6,
+      "mobs": [
+        { "creature": "redjaw_bone_cackler", "level": 11, "at": [0.0, 0.0], "yaw_deg": 131.0 },
+        { "creature": "redjaw_scout", "level": 11, "at": [2.0, 0.5], "yaw_deg": 131.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_shaft_bottom",
+      "name": "Shaft bottom",
+      "at": [651.3, -3096.0],
+      "y": 356.0,
+      "mobs": [
+        { "creature": "redjaw_guard", "level": 12, "at": [0.0, 0.0], "yaw_deg": 131.0 },
+        { "creature": "redjaw_scout", "level": 12, "at": [2.0, -1.0], "yaw_deg": 131.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_cistern",
+      "name": "Flooded cistern",
+      "at": [676.2, -3121.5],
+      "y": 354.0,
+      "mobs": [
+        { "creature": "cistern_ooze", "level": 12, "at": [-3.0, 2.0], "yaw_deg": 0.0 },
+        { "creature": "cistern_ooze", "level": 12, "at": [3.0, -2.0], "yaw_deg": 180.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_ooze_grotto",
+      "name": "Ooze grotto",
+      "at": [660.5, -3139.6],
+      "y": 353.0,
+      "mobs": [
+        { "creature": "cistern_ooze", "level": 13, "at": [0.0, 0.0], "yaw_deg": 0.0 },
+        { "creature": "cistern_ooze", "level": 13, "at": [2.0, 2.0], "yaw_deg": 90.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_vats",
+      "name": "Cistern Vats",
+      "at": [697.4, -3139.9],
+      "y": 354.0,
+      "mobs": [
+        { "creature": "master_brewer_snarltooth", "level": 14, "at": [0.0, 0.0], "yaw_deg": 311.0 },
+        { "creature": "redjaw_guard", "level": 13, "at": [-2.5, 1.5], "yaw_deg": 311.0 },
+        { "creature": "redjaw_scout", "level": 13, "at": [2.5, -1.5], "yaw_deg": 311.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_kennel",
+      "name": "Deep kennel",
+      "at": [715.7, -3181.0],
+      "y": 345.2,
+      "mobs": [
+        { "creature": "redjaw_guard", "level": 14, "at": [0.0, 0.0], "yaw_deg": 330.0 },
+        { "creature": "war_hyena", "level": 13, "at": [2.5, 1.0], "yaw_deg": 300.0 },
+        { "creature": "grey_wolf", "level": 12, "at": [-2.5, 1.0], "yaw_deg": 0.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_hall_door",
+      "name": "Hall door",
+      "at": [740.0, -3192.0],
+      "y": 341.0,
+      "mobs": [
+        { "creature": "redjaw_guard", "level": 15, "at": [-1.5, 0.0], "yaw_deg": 300.0 },
+        { "creature": "redjaw_guard", "level": 15, "at": [1.5, 0.0], "yaw_deg": 300.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_war_hall",
+      "name": "War-Chief's Hall",
+      "at": [755.2, -3200.3],
+      "y": 341.0,
+      "mobs": [
+        { "creature": "war_chief_ironmaw", "level": 16, "at": [0.0, 0.0], "yaw_deg": 300.0 },
+        { "creature": "redjaw_bone_cackler", "level": 15, "at": [-3.0, 2.0], "yaw_deg": 300.0 },
+        { "creature": "redjaw_guard", "level": 15, "at": [3.0, -2.0], "yaw_deg": 300.0 }
+      ]
+    },
+    {
+      "id": "gnollcrag_gorge_runners",
+      "name": "Gorge runners",
+      "at": [505.0, -2978.0],
+      "y": 265.1,
+      "patrol": {
+        "route": [[0.0, 0.0], [16.0, -12.0], [33.0, -24.0], [45.0, -34.0]],
+        "floors": [265.1, 267.4, 269.9, 272.9],
+        "pause_s": [6.0, 16.0]
+      },
+      "mobs": [
+        { "creature": "redjaw_scout", "level": 9 },
+        { "creature": "war_hyena", "level": 9, "at": [1.3, 2.0] }
+      ]
+    },
+    {
+      "id": "gnollcrag_cistern_rounds",
+      "name": "Cistern rounds",
+      "at": [648.3, -3097.2],
+      "y": 356.0,
+      "patrol": {
+        "route": [[3.0, -1.3], [5.3, -4.6], [10.4, -8.6], [12.3, -12.2], [10.9, -19.2], [21.3, -31.8]],
+        "floors": [356.0, 355.0, 354.0, 354.0, 354.0, 354.0],
+        "pause_s": [5.0, 12.0]
+      },
+      "mobs": [
+        { "creature": "redjaw_scout", "level": 12 },
+        { "creature": "redjaw_pup", "level": 11, "at": [0.0, 1.5] }
+      ]
+    },
+    {
+      "id": "gnollcrag_kennel_handlers",
+      "name": "Kennel handlers",
+      "at": [705.9, -3159.1],
+      "y": 350.2,
+      "patrol": {
+        "route": [[0.0, 0.0], [5.7, -12.8], [12.1, -23.9], [18.8, -26.3], [27.8, -30.7]],
+        "floors": [350.2, 345.2, 345.2, 345.0, 343.0],
+        "pause_s": [6.0, 14.0]
+      },
+      "mobs": [
+        { "creature": "redjaw_guard", "level": 14 },
+        { "creature": "war_hyena", "level": 14, "at": [1.4, 1.8] }
+      ]
+    }
+  ]
+}

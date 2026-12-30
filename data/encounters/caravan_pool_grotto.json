@@ -1,0 +1,11 @@
+{
+  "camps": [
+    {"id": "grotto_gate", "name": "Water Tolls", "at": [3990, -19], "y": 102, "mobs": [{"creature": "blood_fang_raider", "level": 18, "at": [0, 0], "yaw_deg": 180}, {"creature": "blood_fang_bowman", "level": 18, "at": [1, 5], "yaw_deg": 190}]},
+    {"id": "grotto_store", "name": "Waterskin Store", "at": [3956, 12], "y": 100, "mobs": [{"creature": "blood_fang_raider", "level": 18, "at": [0, 0], "yaw_deg": 130}, {"creature": "blood_fang_raider", "level": 18, "at": [-3, 3], "yaw_deg": 140}]},
+    {"id": "grotto_camp", "name": "Raiders’ Camp", "at": [4021, 13], "y": 100, "mobs": [{"creature": "blood_fang_raider", "level": 19, "at": [-3, 1], "yaw_deg": 200}, {"creature": "blood_fang_bonecaller", "level": 19, "at": [2, -4], "yaw_deg": 210}, {"creature": "blood_fang_bowman", "level": 19, "at": [-2, -6], "yaw_deg": 215}]},
+    {"id": "grotto_spring_west", "name": "Spring’s West Bank", "at": [3973, 65], "y": 96, "mobs": [{"creature": "steppe_lioness", "level": 19, "at": [0, 0], "yaw_deg": 60}, {"creature": "steppe_lioness", "level": 19, "at": [2, -4], "yaw_deg": 30}]},
+    {"id": "grotto_spring_east", "name": "Spring’s East Bank", "at": [4008, 74], "y": 96, "mobs": [{"creature": "grotto_drinker", "level": 19, "at": [-0.8, 0.8], "yaw_deg": -90}, {"creature": "grotto_drinker", "level": 19, "at": [-1, 5], "yaw_deg": -110}]},
+    {"id": "grotto_shrine", "name": "Painted Shrine", "at": [3939, 63], "y": 96, "mobs": [{"creature": "grotto_drinker", "level": 19, "at": [0, 0], "yaw_deg": 90}]},
+    {"id": "grotto_urgha", "name": "Urgha Seventh-Cup", "at": [4050, 110], "y": 93.5, "mobs": [{"creature": "urgha_seventh_cup", "level": 21, "at": [0, 0], "yaw_deg": -130}, {"creature": "steppe_lioness", "level": 20, "at": [-5, 4], "yaw_deg": -150}, {"creature": "steppe_lioness", "level": 20, "at": [5, -4], "yaw_deg": -110}]}
+  ]
+}

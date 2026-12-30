@@ -1,0 +1,296 @@
+{
+  "dungeon": {
+    "id": "ziggurat_of_the_shattered_fang",
+    "name": "Ziggurat of the Shattered Fang",
+    "levels": [
+      35,
+      48
+    ],
+    "region": "ashen_archipelago",
+    "lineage": null,
+    "wings": [
+      {
+        "name": "The Waterfall Forecourt & Serpent Steps",
+        "levels": [
+          35,
+          40
+        ]
+      },
+      {
+        "name": "The Drowned Sluice-Temples",
+        "levels": [
+          38,
+          45
+        ]
+      },
+      {
+        "name": "The Hall of Shed Scales",
+        "levels": [
+          41,
+          46
+        ]
+      },
+      {
+        "name": "The Open-Air Rift-Altar Summit",
+        "levels": [
+          45,
+          48
+        ]
+      }
+    ],
+    "zone": "the_veil_scarred_basin"
+  },
+  "creatures": [
+    {
+      "id": "naga_priestess",
+      "name": "Naga priestess",
+      "family": "naga",
+      "levels": [
+        38,
+        48
+      ],
+      "rank": "veteran",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ],
+      "faction": "shattered_fang_cult"
+    },
+    {
+      "id": "emerald_basilisk",
+      "name": "Emerald basilisk",
+      "family": "basilisk",
+      "levels": [
+        35,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ]
+    },
+    {
+      "id": "temple_cobra",
+      "name": "Giant temple cobra",
+      "family": "reptile",
+      "levels": [
+        38,
+        46
+      ],
+      "rank": "standard",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ]
+    },
+    {
+      "id": "jade_serpent_construct",
+      "name": "Jade serpent-construct",
+      "family": "construct",
+      "levels": [
+        38,
+        43
+      ],
+      "rank": "standard",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ]
+    }
+  ],
+  "bosses": [
+    {
+      "id": "high_hierophant_ssketh",
+      "name": "High Hierophant Ssketh",
+      "dungeon": "ziggurat_of_the_shattered_fang",
+      "place": "Hall of Shed Scales",
+      "level": 43,
+      "rank": "veteran",
+      "family": "naga",
+      "faction": "shattered_fang_cult",
+      "relic_templates": [
+        "Serpent-Fang Ritual Dagger"
+      ],
+      "abilities": [
+        {
+          "id": "venom_pool",
+          "name": "Venom Pool",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 12,
+          "spell": true,
+          "aoe": {
+            "radius": 8
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "ssketh_venom",
+                "duration": 15,
+                "tags": [
+                  "dot",
+                  "poison"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 1.2
+                  },
+                  "type": "poison"
+                },
+                "max_stacks": 4
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "venom_pool"
+        },
+        {
+          "ability": "tail_sweep"
+        },
+        {
+          "ability": "venom_bolt"
+        }
+      ],
+      "unsupported": [
+        "Giant temple cobras guard him."
+      ],
+      "note": "Stacks area poisons (four stacks): cures or antidotes (03 §3.7).",
+      "region": "ashen_archipelago"
+    },
+    {
+      "id": "kaelor_rift_scarred",
+      "name": "Kaelor the Rift-Scarred",
+      "dungeon": "ziggurat_of_the_shattered_fang",
+      "place": "Drowned Sluice Vault",
+      "level": 45,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "faction": "shattered_fang_cult",
+      "relic_templates": [
+        "Rift-Scarred Greaves",
+        "Ember-Scale Cloak"
+      ],
+      "abilities": [
+        {
+          "id": "veil_lightning",
+          "name": "Veil-Lightning",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 15,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.6
+              },
+              "type": "lightning"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dragon_fear"
+        },
+        {
+          "ability": "veil_lightning"
+        },
+        {
+          "ability": "fire_breath"
+        }
+      ],
+      "passives": [
+        {
+          "id": "rift_surge",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.35,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "rift_surge_rage",
+                    "duration": 600,
+                    "on": "self",
+                    "tags": [
+                      "enrage"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.3
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "note": "Drakeborn warlord: interrupt the 2.5 s Veil-Lightning; +30% damage below 35% (03 §3.7).",
+      "region": "ashen_archipelago",
+      "damage": 0.55,
+      "hp": 0.95
+    },
+    {
+      "id": "azzaroth",
+      "name": "Azzaroth, Echo of the Shattered Fang",
+      "dungeon": "ziggurat_of_the_shattered_fang",
+      "place": "Rift-Altar Summit",
+      "level": 48,
+      "rank": "boss",
+      "family": "outsider",
+      "faction": "shattered_fang_cult",
+      "relic_templates": [
+        "Heart of the Shattered Fang",
+        "Crown of Emerald Fire"
+      ],
+      "abilities": [
+        {
+          "id": "emerald_storm",
+          "name": "Emerald Storm",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 18,
+          "range": 30,
+          "spell": true,
+          "aoe": {
+            "radius": 15
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.4
+              },
+              "type": "lightning"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "veil_unravel"
+        },
+        {
+          "ability": "emerald_storm"
+        },
+        {
+          "ability": "mind_rend"
+        }
+      ],
+      "note": "A planar draconic manifestation (03 §3.7).",
+      "region": "ashen_archipelago",
+      "damage": 0.65
+    }
+  ]
+}
