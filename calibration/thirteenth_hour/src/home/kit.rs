@@ -12,6 +12,7 @@ pub(super) struct Sets {
     pub tiles: TextureLayer,
     wood: TextureLayer,
     metal: TextureLayer,
+    stone: TextureLayer,
     cloth: TextureLayer,
 }
 
@@ -22,19 +23,37 @@ impl Sets {
             layer.limit_texture_size(side);
             Ok(layer)
         };
+        let mut metal = set("aged_brass", 512)?;
+        polished(&mut metal);
         Ok(Self {
             parquet: set("ada_parquet", 1024)?,
             tiles: set("alabaster_flags", 1024)?,
             wood: set("library_oak", 512)?,
-            metal: set("aged_brass", 512)?,
+            metal,
+            stone: set("limestone", 512)?,
             cloth: set("relic_cloth", 512)?,
         })
     }
 }
 
+/// The brass of the old tables, rubbed up: on thin bars its dents and its
+/// brown would look like bark.
+fn polished(metal: &mut TextureLayer) {
+    let texels = metal.albedo.texels();
+    let bright: Vec<u8> = texels
+        .chunks_exact(4)
+        .flat_map(|t| [(t[0], 1.5), (t[1], 1.42), (t[2], 1.2), (t[3], 1.)])
+        .map(|(v, k)| (f32::from(v) * k).min(255.) as u8)
+        .collect();
+    metal.albedo = bright.into();
+    metal.normal_scale = 0.35;
+}
+
 #[derive(Default)]
 pub(super) struct Kit {
     pub wood: Mesh,
+    /// Rough limestone, for the hearth.
+    pub stone: Mesh,
     /// Lacquer, stone, porcelain, paper: smooth, in its own colour.
     pub fine: Mesh,
     pub gilt: Mesh,
@@ -44,12 +63,12 @@ pub(super) struct Kit {
 }
 
 impl Kit {
-    pub fn parts(&self) -> [&Mesh; 6] {
-        [&self.wood, &self.fine, &self.gilt, &self.cloth, &self.glow, &self.glass]
+    pub fn parts(&self) -> [&Mesh; 7] {
+        [&self.wood, &self.stone, &self.fine, &self.gilt, &self.cloth, &self.glow, &self.glass]
     }
 
-    pub fn parts_mut(&mut self) -> [&mut Mesh; 6] {
-        [&mut self.wood, &mut self.fine, &mut self.gilt, &mut self.cloth, &mut self.glow, &mut self.glass]
+    pub fn parts_mut(&mut self) -> [&mut Mesh; 7] {
+        [&mut self.wood, &mut self.stone, &mut self.fine, &mut self.gilt, &mut self.cloth, &mut self.glow, &mut self.glass]
     }
 
     /// Its meshes with their surfaces on.
@@ -61,12 +80,14 @@ impl Kit {
             ..Default::default()
         };
         self.wood.set_surface_material(rough(0.75, 0., 0.));
+        self.stone.set_surface_material(rough(0.9, 0., 0.));
         self.fine.set_surface_material(rough(0.32, 0., 0.));
-        self.gilt.set_surface_material(rough(0.45, 0.35, 0.));
+        self.gilt.set_surface_material(rough(0.4, 0.2, 0.));
         self.cloth.set_surface_material(rough(0.95, 0., 0.));
         self.glow.set_surface_material(rough(0.6, 0., 1.5));
         for (mesh, set, tile) in [
             (&mut self.wood, &sets.wood, 1.3),
+            (&mut self.stone, &sets.stone, 1.1),
             (&mut self.gilt, &sets.metal, 1.1),
             (&mut self.cloth, &sets.cloth, 0.45),
         ] {
@@ -76,6 +97,7 @@ impl Kit {
         }
         Ok([
             (self.wood, Make::Plain),
+            (self.stone, Make::Plain),
             (self.fine, Make::Plain),
             (self.gilt, Make::Plain),
             (self.cloth, Make::Plain),
@@ -283,7 +305,7 @@ pub(super) fn flame(m: &mut Mesh, foot: Vec3, high: f32) -> EngineResult<()> {
         foot,
         &[(0., r * 0.4), (high * 0.25, r), (high * 0.55, r * 0.7), (high, r * 0.05)],
         6,
-        rgb(255, 196, 104),
+        rgb(255, 146, 48),
     )
 }
 
@@ -301,7 +323,7 @@ pub(super) fn silk_lamp(kit: &mut Kit, high: f32, r: f32) -> EngineResult<()> {
     )?;
     const N: usize = 40;
     // (up, out, how it glows): brightest where the flame is, dark at the rim.
-    let rows = [(0f32, 1f32, (190, 84, 30)), (0.3, 0.86, (242, 142, 58)), (0.75, 0.64, (222, 112, 42)), (1.12, 0.46, (150, 62, 24))];
+    let rows = [(0f32, 1f32, (150, 66, 24)), (0.3, 0.86, (206, 112, 44)), (0.75, 0.64, (178, 84, 32)), (1.12, 0.46, (112, 46, 18))];
     let spot = |j: usize, i: usize| {
         let a = TAU * i as f32 / N as f32;
         let pleat = if i % 2 == 0 { 1. } else { 0.95 };
@@ -338,6 +360,30 @@ pub(super) fn silk_lamp(kit: &mut Kit, high: f32, r: f32) -> EngineResult<()> {
         turned(&mut kit.gilt, p - Vec3::Y * 0.045, &[(0., 0.003), (0.012, 0.008), (0.026, 0.004), (0.045, 0.002)], 4, g)?;
     }
     turned(&mut kit.gilt, Vec3::Y * (high + r * 1.1), &[(0., k * 0.2), (0.02, k * 0.12), (0.05, k * 0.2), (0.09, 0.006)], 8, g)
+}
+
+/// An ivy leaf seen from both sides, its stalk at `p`, its tip toward `way`.
+pub(super) fn ivy_leaf(m: &mut Mesh, p: Vec3, way: Vec3, face: Vec3, long: f32, color: Color) -> EngineResult<()> {
+    let across = way.cross(face).normalize_or(Vec3::X);
+    let rim = [(0., 0.), (0.12, 0.42), (0.42, 0.34), (0.52, 0.5), (1., 0.), (0.52, -0.5), (0.42, -0.34), (0.12, -0.42)];
+    for up in [face, -face] {
+        let mut ids = vec![];
+        for (l, w) in rim {
+            // Folded a little along its rib.
+            let id = m.add_point(p + (way * l + across * w - face * w.abs() * 0.3) * long)?;
+            m.set_point_normal(id, up)?;
+            m.set_point_color(id, color)?;
+            ids.push(id);
+        }
+        for i in 1..rim.len() - 1 {
+            if up == face {
+                m.add_triangle(ids[0], ids[i + 1], ids[i])?;
+            } else {
+                m.add_triangle(ids[0], ids[i], ids[i + 1])?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// A brass ball where bars meet.

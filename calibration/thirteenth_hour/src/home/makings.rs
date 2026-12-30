@@ -8,7 +8,7 @@ fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
 }
 fn marble(i: u32) -> Color {
-    shade((226, 214, 200), i, 0.08)
+    shade((248, 220, 180), i, 0.1)
 }
 
 /// The small sun in the middle of the room: a glowing ball in a cage of
@@ -56,7 +56,7 @@ pub(super) fn sun() -> EngineResult<[PreparedMesh; 2]> {
 
 /// A hearth that stands free, with a brass flue and a cowl on it.
 pub(super) fn hearth(kit: &mut Kit) -> EngineResult<()> {
-    slab(&mut kit.fine, v(0., 0.05, 0.12), v(2.7, 0.1, 1.5), marble(1))?;
+    slab(&mut kit.stone, v(0., 0.05, 0.12), v(2.7, 0.1, 1.5), marble(1))?;
     // The back and the cheeks, of small stones round a black mouth.
     for row in 0..6 {
         for k in 0..8 {
@@ -65,18 +65,18 @@ pub(super) fn hearth(kit: &mut Kit) -> EngineResult<()> {
                 continue;
             }
             let i = (row * 8 + k) as u32;
-            slab(&mut kit.fine, v(x, y, -0.16 + chance(i) * 0.02), v(0.29, 0.19, 0.62), shade((150, 142, 136), i, 0.3))?;
+            slab(&mut kit.stone, v(x, y, -0.16 + chance(i) * 0.02), v(0.29, 0.19, 0.62), shade((206, 180, 146), i, 0.36))?;
         }
     }
     slab(&mut kit.wood, v(0., 0.62, -0.36), v(1.36, 1.04, 0.2), rgb(60, 48, 44))?;
     // Pilasters, turned, and the mantel over them.
     for s in [-1., 1.] {
-        slab(&mut kit.fine, v(1.08 * s, 0.24, 0.24), v(0.36, 0.28, 0.32), marble(5))?;
-        turned(&mut kit.fine, v(1.08 * s, 0.36, 0.24), &[(0., 0.13), (0.05, 0.13), (0.09, 0.09), (0.5, 0.105), (0.82, 0.08), (0.86, 0.12), (0.92, 0.13)], 14, marble(6))?;
+        slab(&mut kit.stone, v(1.08 * s, 0.24, 0.24), v(0.36, 0.28, 0.32), marble(5))?;
+        turned(&mut kit.stone, v(1.08 * s, 0.36, 0.24), &[(0., 0.13), (0.05, 0.13), (0.09, 0.09), (0.5, 0.105), (0.82, 0.08), (0.86, 0.12), (0.92, 0.13)], 14, marble(6))?;
         knob(&mut kit.gilt, v(1.08 * s, 0.24, 0.41), 0.035)?;
     }
-    slab(&mut kit.fine, v(0., 1.36, 0.04), v(2.56, 0.16, 0.86), marble(8))?;
-    slab(&mut kit.fine, v(0., 1.47, 0.05), v(2.76, 0.07, 0.98), marble(9))?;
+    slab(&mut kit.stone, v(0., 1.36, 0.04), v(2.56, 0.16, 0.86), marble(8))?;
+    slab(&mut kit.stone, v(0., 1.47, 0.05), v(2.76, 0.07, 0.98), marble(9))?;
     // Swags of brass under it.
     for k in 0..4 {
         let x0 = -0.96 + 0.48 * k as f32;
@@ -313,15 +313,32 @@ pub(super) fn desk(kit: &mut Kit) -> EngineResult<()> {
 /// The brass tub the tree grows in, on lion's feet, earth to the brim.
 pub(super) fn tub(kit: &mut Kit, r: f32) -> EngineResult<()> {
     let g = gilding();
-    turned(&mut kit.gilt, Vec3::ZERO, &[(0.1, r * 0.72), (0.14, r * 0.8), (0.2, r * 0.76), (0.46, r * 0.95), (0.62, r), (0.66, r * 1.06), (0.7, r * 1.06)], 28, g)?;
+    turned(&mut kit.wood, Vec3::ZERO, &[(0.1, r * 0.72), (0.14, r * 0.8), (0.2, r * 0.76), (0.46, r * 0.95), (0.62, r), (0.66, r * 1.03)], 28, rgb(255, 196, 140))?;
     turned(&mut kit.wood, v(0., 0.705, 0.), &[(0., r * 0.99), (0.02, r * 0.9), (0.05, r * 0.4)], 20, rgb(120, 92, 80))?;
     for i in 0..5 {
         let turn = Quat::from_rotation_y(TAU * i as f32 / 5.);
         bar(&mut kit.gilt, &[(turn * v(r * 0.84, 0.0, 0.), 0.07), (turn * v(r * 0.8, 0.06, 0.), 0.055), (turn * v(r * 0.72, 0.18, 0.), 0.07)], 8, g)?;
     }
-    for i in 0..24 {
+    // Withies: uprights, and rings that go in and out between them.
+    for i in 0..24u32 {
         let turn = Quat::from_rotation_y(TAU * i as f32 / 24.);
-        wire(&mut kit.gilt, &[turn * v(r * 0.79, 0.21, 0.), turn * v(r * 0.97, 0.47, 0.), turn * v(r * 1.01, 0.61, 0.)], 0.014, g)?;
+        wire(&mut kit.wood, &[turn * v(r * 0.79, 0.21, 0.), turn * v(r * 0.97, 0.47, 0.), turn * v(r * 1.01, 0.61, 0.)], 0.02, shade((255, 214, 160), i, 0.3))?;
+    }
+    for k in 0..7u32 {
+        let h = 0.235 + 0.062 * k as f32;
+        let wide = if h < 0.46 { 0.76 + (h - 0.2) / 0.26 * 0.19 } else { 0.95 + (h - 0.46) / 0.16 * 0.05 };
+        let ring: Vec<_> = (0..=24)
+            .map(|i| {
+                let a = TAU * i as f32 / 24.;
+                let weave = if (i + k as i32) % 2 == 0 { 0.026 } else { 0.004 };
+                (Quat::from_rotation_y(a) * v(r * wide + weave, h, 0.), 0.021)
+            })
+            .collect();
+        bar(&mut kit.wood, &ring, 4, shade((255, 206, 150), k + 60, 0.3))?;
+    }
+    for (h, gauge) in [(0.18, 0.022), (0.68, 0.034)] {
+        let ring: Vec<_> = (0..=32).map(|i| Quat::from_rotation_y(TAU * i as f32 / 32.) * v(r * if h > 0.5 { 1.03 } else { 0.78 }, h, 0.)).collect();
+        wire(&mut kit.gilt, &ring, gauge, g)?;
     }
     for i in 0..18u32 {
         let (a, far) = (chance(i) * TAU, 0.3 + chance(i + 40) * 0.55);

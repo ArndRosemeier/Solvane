@@ -5,7 +5,12 @@ use super::kit::{chance, Kit};
 use super::{brass, Made, Make};
 use crate::room::{Side, HALF, LEVEL, ROUND};
 use engine::prelude::*;
+use engine::rng::smoothstep;
 use std::f32::consts::TAU;
+
+/// How thick the walls are at their thinnest, and how much more in the middle.
+pub(super) const THICK: f32 = 0.45;
+const SWELL: f32 = 2.3;
 
 pub(super) struct Window {
     /// Where its middle lies on the ground, and the up there.
@@ -22,6 +27,43 @@ pub(super) fn ground_by(p: Vec3) -> (Vec3, Vec3) {
     let core = p.clamp(Vec3::splat(-LEVEL), Vec3::splat(LEVEL));
     let out = (p - core).normalize_or(p.normalize());
     (core + out * ROUND, -out)
+}
+
+/// How far the enamel stands off the ground at `p`. The sides swell between
+/// their edges: from outside the room is a lantern and no box. Toward the
+/// passage and round the rose it draws in again.
+pub(super) fn thick(p: Vec3) -> f32 {
+    let a = p.abs();
+    if a.y >= a.x.max(a.z) {
+        return THICK;
+    }
+    let along = (a.x.min(a.z) / HALF).powi(2);
+    let swell = (1. - 0.8 * along) * (1. - (p.y / 10.4).powi(2)).max(0.);
+    // A bridge passes close by to the west, and a landing before the passage.
+    let kept = if a.x > a.z {
+        if p.x > 0. { 1. } else { 0.3 }
+    } else if p.z > 0. {
+        0.35 - 0.35 * smoothstep(1., 7., p.y) * (1. - smoothstep(4., 8., a.x))
+    } else {
+        0.3 + 0.7 * smoothstep(4.5, 9., Vec2::new(p.x, p.y).length())
+    };
+    // The two sides of an edge must agree along it.
+    let edge = smoothstep(0.7, 0.9, a.x.min(a.z) / a.x.max(a.z));
+    THICK + SWELL * swell * (kept + (0.35 - kept) * edge)
+}
+
+/// Where the enamel is over a spot of ground, and the way it looks.
+pub(super) fn hull(p: Vec3) -> (Vec3, Vec3) {
+    let on = |p: Vec3| {
+        let (p, up) = ground_by(p);
+        p - up * thick(p)
+    };
+    let (mid, up) = ground_by(p);
+    let a = up.any_orthonormal_vector();
+    let b = up.cross(a);
+    let e = 0.05;
+    let (da, db) = (on(mid + a * e) - on(mid - a * e), on(mid + b * e) - on(mid - b * e));
+    (on(mid), -da.cross(db).normalize_or(up))
 }
 
 impl Window {
@@ -92,6 +134,30 @@ impl Window {
         super::kit::bar(m, &path, 5, brass())
     }
 
+    /// A round of coloured glass inside a small lead (its first and last
+    /// points are one), a little over the pane it lies on.
+    fn jewel(&self, m: &mut Mesh, rim: &[(f32, f32)], color: Color) -> EngineResult<()> {
+        let spots: Vec<_> = rim[1..].iter().map(|&(t, far)| self.point(t, far)).collect();
+        for back in [false, true] {
+            let mut ids = vec![];
+            for &(p, up) in &spots {
+                let id = m.add_point(p - up * 0.007)?;
+                m.set_point_normal(id, if back { -up } else { up })?;
+                m.set_point_color(id, color)?;
+                m.set_point_uv(id, [2.5, 0.5])?;
+                ids.push(id);
+            }
+            for i in 1..ids.len() - 1 {
+                if back {
+                    m.add_triangle(ids[0], ids[i], ids[i + 1])?;
+                } else {
+                    m.add_triangle(ids[0], ids[i + 1], ids[i])?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// The whole window: a clear eye to look out of, a ring of tracery, and
     /// colour only along the rim.
     fn build(&self, k: usize, kit: &mut Kit, clear: &mut Mesh, stained: &mut Mesh) -> EngineResult<()> {
@@ -108,8 +174,8 @@ impl Window {
         for i in 0..n {
             let turns = [step * i as f32, step * (i as f32 + 1.)];
             let seed = (k * 97 + i) as u32;
-            self.cell(clear, turns, [0., eye], rgba(150, 176, 204, 12))?;
-            self.cell(clear, turns, [eye, ring], rgba(120, 150, 190, 46))?;
+            self.cell(clear, turns, [0., eye], rgba(110, 138, 176, 8))?;
+            self.cell(clear, turns, [eye, ring], rgba(58, 84, 128, 84))?;
             for half in 0..2 {
                 let hue = hues[(i * 2 + half + k) % hues.len()];
                 let deep = 0.8 + chance(seed + half as u32 * 13) * 0.4;
@@ -138,6 +204,8 @@ impl Window {
                 })
                 .collect();
             self.lead(&mut kit.gilt, &small, 0.014)?;
+            let hue = hues[(i * 3 + k + 1) % hues.len()];
+            self.jewel(stained, &small, rgba(hue.0 as u8, hue.1 as u8, hue.2 as u8, 150))?;
             self.lead(&mut kit.gilt, &[(turns[0] + step * 0.5, ring), (turns[0] + step * 0.5, r)], 0.014)?;
         }
         for (far, gauge) in [(eye, 0.034), (ring, 0.028), (0.95 * r, 0.026)] {
@@ -173,12 +241,12 @@ impl Window {
         Ok(())
     }
 
-    /// The wall's thickness round it, `deep` metres outward.
-    pub fn reveal(&self, m: &mut Mesh, deep: f32, color: Color) -> EngineResult<()> {
+    /// The wall's thickness round it, out to the enamel.
+    pub fn reveal(&self, m: &mut Mesh, color: Color) -> EngineResult<()> {
         let n = (self.r * 14.) as usize;
         let spot = |i: usize| {
-            let (p, up) = self.point(TAU * (i % n) as f32 / n as f32, self.r);
-            [p, p - up * deep]
+            let (p, _) = self.point(TAU * (i % n) as f32 / n as f32, self.r);
+            [p, hull(p).0]
         };
         for i in 0..n {
             let ([a, b], [c, d]) = (spot(i), spot(i + 1));

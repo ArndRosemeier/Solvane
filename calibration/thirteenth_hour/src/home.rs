@@ -12,7 +12,9 @@ mod furnish;
 mod heap;
 mod instruments;
 mod kit;
+mod lantern;
 mod makings;
+mod porch;
 mod shell;
 mod windows;
 
@@ -24,7 +26,7 @@ const LAMPS_M: f32 = 34.;
 const SUN: f32 = 40.;
 
 pub(crate) fn brass() -> Color {
-    rgb(222, 172, 92)
+    rgb(255, 222, 150)
 }
 
 /// Where the files of the room lie.
@@ -255,7 +257,11 @@ impl Home {
             self.lamps.push(world.add_lamp(lamp)?);
         }
         for &(at, up) in &self.fires {
+            // Her lamps are low, so the picture is bright: a fire as strong as
+            // out of doors would be white.
             let fire = ParticleEmitter::flames(at, 0.42)
+                .with_color(rgba(255, 120, 34, 120))
+                .with_emissive_intensity(1.1)
                 .with_velocity(up * 0.75)
                 .with_acceleration(up * 0.5);
             self.burning.push(world.particles_mut().start(fire)?);
@@ -326,11 +332,6 @@ mod tests {
             let wrong = engine::inside_out::find(piece.mesh.built());
             let one = wrong.first().map(|s| s.centre());
             assert!(piece.make != Make::Plain || wrong.is_empty(), "piece {i} at {:?}: {} from {one:?}", piece.at, wrong.len());
-        }
-        // TMP
-        for p in made.pieces.iter().filter(|p| p.mesh.vertex_count() > 15000) {
-            let b = p.mesh.built(); let (lo, hi) = b.positions.iter().fold((Vec3::MAX, Vec3::MIN), |(a, c), p| (a.min(*p), c.max(*p)));
-            println!("{} {:?} {:?} e{:.1} m{:.1} {:?} {:?}", p.mesh.vertex_count(), p.make, p.indoors, b.surface.emission, b.surface.metallic, lo, hi);
         }
         println!("{} pieces, {points} points, {} lights", made.pieces.len(), made.lights.len());
         let mut walk = Walk::new()?;

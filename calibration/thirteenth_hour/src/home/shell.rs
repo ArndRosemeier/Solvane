@@ -1,14 +1,12 @@
 //! The body of the room: parquet over every side, brass where two of them
 //! meet, the enamel and gilding seen from outside, and the glass passage.
-use super::kit::{chance, gilding, knob, shade, wire, Kit, Sets};
-use super::windows::{self, ground_by, Window};
+use super::kit::{chance, gilding, shade, wire, Kit, Sets};
+use super::windows::{self, ground_by, hull, Window, THICK};
 use super::{at, brass, Files, Made, Make};
 use crate::room::{self, Side, HALF, LEVEL, PASSAGE, PORCH, REACH, ROUND};
 use engine::prelude::*;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
-/// How thick the walls are.
-const THICK: f32 = 0.45;
 /// The dark border along the joint of two floors.
 const BORDER: f32 = 0.42;
 
@@ -63,22 +61,23 @@ fn lines() -> Vec<f32> {
     out
 }
 
-/// Puts a patch down, looking along `sign` times its up, `down` below the ground.
-fn lay(m: &mut Mesh, patch: &[Spot], sign: f32, down: f32, color: Color) -> EngineResult<()> {
+/// Puts a patch of floor down, or the enamel over it on the outside.
+fn lay(m: &mut Mesh, patch: &[Spot], outside: bool, color: Color) -> EngineResult<()> {
     if patch.len() < 3 {
         return Ok(());
     }
     let mut ids = patch
         .iter()
         .map(|s| {
-            let id = m.add_point(s.p - s.up * down)?;
-            m.set_point_normal(id, s.up * sign)?;
+            let (p, face) = if outside { hull(s.p) } else { (s.p, s.up) };
+            let id = m.add_point(p)?;
+            m.set_point_normal(id, face)?;
             m.set_point_uv(id, s.uv.to_array())?;
             m.set_point_color(id, color)?;
             Ok(id)
         })
         .collect::<EngineResult<Vec<_>>>()?;
-    if sign < 0. {
+    if outside {
         ids.reverse();
     }
     // A clipped corner may leave two points in one place.
@@ -131,13 +130,13 @@ fn skins(windows: &[Window]) -> EngineResult<Skins> {
                 };
                 if side == Side::NORTH && !border {
                     // Clay, for wet feet and spilt water.
-                    lay(&mut skins.tiles, &patch, 1., 0., shade((206, 172, 132), (i * 31 + j) as u32, 0.12))?;
+                    lay(&mut skins.tiles, &patch, false, shade((206, 172, 132), (i * 31 + j) as u32, 0.12))?;
                 } else {
-                    lay(&mut skins.parquet, &patch, 1., 0., color)?;
+                    lay(&mut skins.parquet, &patch, false, color)?;
                 }
                 // The outside: midnight enamel, a little uneven like all enamel.
                 let seed = (k * 4096 + j * 64 + i) as u32;
-                lay(&mut skins.enamel, &patch, -1., THICK, shade((44, 66, 108), seed, 0.16))?;
+                lay(&mut skins.enamel, &patch, true, shade((64, 94, 142), seed, 0.16))?;
             }
         }
     }
@@ -147,10 +146,15 @@ fn skins(windows: &[Window]) -> EngineResult<Skins> {
     Ok(skins)
 }
 
+/// Before the porch and beside it: the runner crosses the border there.
+fn by_porch(p: Vec3, more: f32) -> bool {
+    more > 0.2 && p.x.abs() < PASSAGE + 0.35 && p.z > LEVEL - 2.6 && p.y > HALF - PORCH - 2.6
+}
+
 /// Brass let into the joint of two floors, and vines in the curves beside it.
 fn joints(kit: &mut Kit, windows: &[Window]) -> EngineResult<()> {
     let free = |p: Vec3, more: f32| {
-        !room::cut_by_porch(p) && windows.iter().all(|w| w.mid.distance(p) > w.r + more)
+        !room::cut_by_porch(p) && !by_porch(p, more) && windows.iter().all(|w| w.mid.distance(p) > w.r + more)
     };
     let axes = [Vec3::X, Vec3::Y, Vec3::Z];
     for k in 0..3 {
@@ -182,9 +186,9 @@ fn joints(kit: &mut Kit, windows: &[Window]) -> EngineResult<()> {
 
 /// Gold leaf let into a curve to both sides of its joint: a vine that winds
 /// between two lines, curled into every bend, as far as no window is.
-fn vines(kit: &mut Kit, along: Vec3, out: Vec3, outside: bool, free: &dyn Fn(Vec3, f32) -> bool) -> EngineResult<()> {
+pub(super) fn vines(kit: &mut Kit, along: Vec3, out: Vec3, outside: bool, free: &dyn Fn(Vec3, f32) -> bool) -> EngineResult<()> {
     const BEND: f32 = 0.86;
-    let gold = rgb(214, 150, 62);
+    let gold = if outside { gilding() } else { rgb(214, 150, 62) };
     let broad = if outside { 2.6 } else { 1.7 };
     // `y` runs over the curve: turn the way out about the edge.
     let on = |x: f32, y: f32| ground_by(along * x + Quat::from_axis_angle(along, y / ROUND) * out);
@@ -198,7 +202,7 @@ fn vines(kit: &mut Kit, along: Vec3, out: Vec3, outside: bool, free: &dyn Fn(Vec
                 let open = free(p, 0.24);
                 if open {
                     // Outside it lies on the enamel and looks the other way.
-                    let (p, up) = if outside { (p - up * THICK, -up) } else { (p, up) };
+                    let (p, up) = if outside { hull(p) } else { (p, up) };
                     run.push((p, up, half(i as f32 / n) * broad));
                 }
                 if !open || i + 1 == spots.len() {
@@ -319,7 +323,7 @@ fn runner(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
 }
 
 /// Four corners in ring order as one looks at them.
-fn quad(m: &mut Mesh, q: [Vec3; 4], color: Color, both: bool) -> EngineResult<()> {
+pub(super) fn quad(m: &mut Mesh, q: [Vec3; 4], color: Color, both: bool) -> EngineResult<()> {
     let ids = q
         .iter()
         .zip([[2.5, 0.], [2.5, 0.], [2.5, 1.], [2.5, 1.]])
@@ -408,7 +412,7 @@ fn passage(kit: &mut Kit, parquet: &mut Mesh, enamel: &mut Mesh, clear: &mut Mes
             wire(&mut kit.gilt, &line, r, brass())?;
         }
     }
-    porch(kit, clear, made)
+    super::porch::build(kit, made)
 }
 
 /// One length of the passage's floor: boards above, enamel below and beside.
@@ -427,161 +431,10 @@ fn floor_piece(parquet: &mut Mesh, enamel: &mut Mesh, p: [Vec3; 2], way: [Vec2; 
     parquet.add_face(&ids)?;
     if outside {
         let up = Vec3::Y * 0.3;
-        let blue = rgb(44, 66, 108);
+        let blue = rgb(64, 94, 142);
         quad(enamel, [edge(0, 1.) + up, edge(1, 1.) + up, edge(1, -1.) + up, edge(0, -1.) + up], blue, false)?;
         quad(enamel, [edge(0, -1.) + up, edge(1, -1.) + up, edge(1, -1.), edge(0, -1.)], blue, false)?;
         quad(enamel, [edge(1, 1.) + up, edge(0, 1.) + up, edge(0, 1.), edge(1, 1.)], blue, false)?;
-    }
-    Ok(())
-}
-
-/// The dormer the passage ends in: two glass cheeks, a barrel roof and a
-/// brass front, open toward the room.
-fn porch(kit: &mut Kit, clear: &mut Mesh, made: &mut Made) -> EngineResult<()> {
-    // Where the ground's curve stands so high over the floor of the porch.
-    let back = |h: f32| LEVEL + (ROUND * ROUND - (ROUND - h) * (ROUND - h)).max(0.).sqrt();
-    let v = |x: f32, h: f32, z: f32| Vec3::new(x, HALF - h, z);
-    let green = rgba(150, 196, 200, 22);
-    for s in [-1f32, 1.] {
-        let x = s * PASSAGE;
-        for i in 0..8 {
-            let (a, b) = (PORCH * i as f32 / 8., PORCH * (i as f32 + 1.) / 8.);
-            quad(clear, [v(x, a, LEVEL), v(x, a, back(a)), v(x, b, back(b)), v(x, b, LEVEL)], green, true)?;
-        }
-        let foot: Vec<_> = (0..=10).map(|i| {
-            let h = PORCH * i as f32 / 10.;
-            v(x, h, back(h))
-        }).collect();
-        wire(&mut kit.gilt, &foot, 0.05, brass())?;
-        // The posts of its front, turned, each with a lamp.
-        super::kit::bar(&mut kit.gilt, &[
-            (v(x, 0., LEVEL), 0.13), (v(x, 0.12, LEVEL), 0.12), (v(x, 0.2, LEVEL), 0.06),
-            (v(x, 1.5, LEVEL), 0.05), (v(x, 1.56, LEVEL), 0.09), (v(x, 1.62, LEVEL), 0.05),
-            (v(x, PORCH - 0.12, LEVEL), 0.06), (v(x, PORCH, LEVEL), 0.12),
-        ], 10, brass())?;
-        let lamp = v(x, PORCH + 0.24, LEVEL);
-        kit.glow.append_translated(&Shape::ball(lamp, 0.17, rgb(255, 206, 140))?, Vec3::ZERO)?;
-        made.lights.push(super::Light { at: lamp + Vec3::new(0., -0.3, -0.3), bright: 7., reach: 6., color: rgb(255, 206, 140) });
-        wire(&mut kit.gilt, &[v(x, PORCH, LEVEL), v(x, PORCH, back(PORCH))], 0.05, brass())?;
-        for t in [0.33, 0.66] {
-            let z = LEVEL + (back(PORCH) - LEVEL) * t;
-            let low = PORCH.min(ROUND - (ROUND * ROUND - (z - LEVEL) * (z - LEVEL)).max(0.).sqrt());
-            wire(&mut kit.gilt, &[v(x, low, z), v(x, PORCH, z)], 0.03, brass())?;
-        }
-    }
-    let arch = |t: f32| {
-        let (s, c) = (std::f32::consts::PI * t).sin_cos();
-        Vec2::new(PASSAGE * c, PORCH + 0.9 * s)
-    };
-    for i in 0..12 {
-        let (a, b) = (arch(i as f32 / 12.), arch((i as f32 + 1.) / 12.));
-        quad(clear, [v(a.x, a.y, LEVEL), v(a.x, a.y, back(a.y)), v(b.x, b.y, back(b.y)), v(b.x, b.y, LEVEL)], green, true)?;
-        if i % 3 == 0 && i > 0 {
-            wire(&mut kit.gilt, &[v(a.x, a.y, LEVEL), v(a.x, a.y, back(a.y))], 0.026, brass())?;
-        }
-    }
-    let front: Vec<_> = (0..=24).map(|i| arch(i as f32 / 24.)).map(|p| v(p.x, p.y, LEVEL)).collect();
-    wire(&mut kit.gilt, &front, 0.055, brass())?;
-    Ok(())
-}
-
-/// The wall's thickness round the porch's opening.
-fn jambs(m: &mut Mesh) -> EngineResult<()> {
-    let spot = |x: f32, h: f32| {
-        let z = LEVEL + (ROUND * ROUND - (ROUND - h) * (ROUND - h)).max(0.).sqrt();
-        let (p, up) = ground_by(Vec3::new(x, HALF - h, z));
-        [p, p - up * THICK]
-    };
-    let wood = rgb(150, 104, 78);
-    for i in 0..10 {
-        let (a, b) = (PORCH * i as f32 / 10., PORCH * (i as f32 + 1.) / 10.);
-        for s in [-1f32, 1.] {
-            let ([p, q], [r, t]) = (spot(s * PASSAGE, a), spot(s * PASSAGE, b));
-            let face = if s > 0. { [p, r, t, q] } else { [p, q, t, r] };
-            quad(m, face, wood, false)?;
-        }
-    }
-    for i in 0..4 {
-        let x = |i: usize| PASSAGE * (i as f32 / 2. - 1.);
-        let ([p, q], [r, t]) = (spot(x(i), PORCH), spot(x(i + 1), PORCH));
-        quad(m, [p, r, t, q], wood, false)?;
-    }
-    Ok(())
-}
-
-/// A bell of enamel with gilded ribs over the body and a drop of the same
-/// under it, so that it hangs in the air like a lantern.
-fn crowns(enamel: &mut Mesh, kit: &mut Kit) -> EngineResult<()> {
-    const N: usize = 48;
-    // Half its width, how high, and how square it still is.
-    let bell = [
-        (7.3f32, 0f32, 6f32), (7.36, 0.3, 6.), (6.9, 0.55, 5.5), (6.5, 1.0, 5.), (5.6, 2.1, 4.), (4.3, 3.2, 3.2),
-        (3.0, 4.1, 2.6), (2.0, 5.1, 2.2), (1.3, 6.5, 2.), (0.85, 8.2, 2.), (0.5, 10.2, 2.), (0.16, 12.4, 2.),
-    ];
-    for (sign, tall) in [(1f32, 1f32), (-1., 1.2)] {
-        let spot = |k: usize, i: usize, out: f32| {
-            let (half, high, square) = bell[k];
-            let (s, c) = (TAU * i as f32 / N as f32).sin_cos();
-            let r = (half + out) / (c.abs().powf(square) + s.abs().powf(square)).powf(1. / square);
-            Vec3::new(c * r, sign * (HALF + THICK - 0.04 + high * tall), s * r)
-        };
-        for k in 1..bell.len() {
-            for i in 0..N {
-                let q = [spot(k - 1, i + 1, 0.), spot(k - 1, i, 0.), spot(k, i, 0.), spot(k, i + 1, 0.)];
-                let q = if sign > 0. { q } else { [q[1], q[0], q[3], q[2]] };
-                quad(enamel, q, shade(if k < 3 { (196, 150, 84) } else { (40, 60, 104) }, (k * N + i / 3) as u32, 0.18), false)?;
-            }
-        }
-        for i in (0..N).step_by(3) {
-            let rib: Vec<_> = (3..bell.len()).map(|k| (spot(k, i, 0.02), if i % 6 == 0 { 0.09 } else { 0.05 })).collect();
-            super::kit::bar(&mut kit.gilt, &rib, 6, brass())?;
-        }
-        for k in [3, 6, 8, 10] {
-            let ring: Vec<_> = (0..=N).map(|i| spot(k, i, 0.05)).collect();
-            wire(&mut kit.gilt, &ring, if k == 3 { 0.12 } else { 0.08 }, brass())?;
-        }
-        let tip = Vec3::Y * sign * (HALF + THICK + 12.3 * tall);
-        for (up, r) in [(0.1, 0.42), (0.8, 0.26), (1.3, 0.16)] {
-            knob(&mut kit.gilt, tip + Vec3::Y * sign * up, r)?;
-        }
-        super::kit::bar(&mut kit.gilt, &[(tip, 0.1), (tip + Vec3::Y * sign * 3.4, 0.015)], 8, brass())?;
-        // Lamps under the eaves: it can be seen at night.
-        for i in (0..N).step_by(6) {
-            let p = spot(1, i, 0.16);
-            kit.glow.append_translated(&Shape::ball(p, 0.16, rgb(255, 208, 140))?, Vec3::ZERO)?;
-        }
-    }
-    Ok(())
-}
-
-/// Gilded bands about the body and vines of gold leaf over its rounded
-/// edges, between its windows.
-fn bands(kit: &mut Kit, windows: &[Window]) -> EngineResult<()> {
-    let clear = |p: Vec3| {
-        let porch = p.x.abs() < PASSAGE + 0.5 && p.z > LEVEL && p.y > HALF - 4.7;
-        !porch && windows.iter().all(|w| w.mid.distance(p) > w.r + 0.3)
-    };
-    for (axis, a, b) in [(Vec3::X, Vec3::Y, Vec3::Z), (Vec3::Z, Vec3::X, Vec3::Y), (Vec3::Y, Vec3::Z, Vec3::X)] {
-        for (s, t) in [(1., 1.), (1., -1.), (-1., 1.), (-1., -1.)] {
-            vines(kit, axis, (a * s + b * t) * HALF, true, &|p, more| clear(p) && windows.iter().all(|w| w.mid.distance(p) > w.r + 0.3 + more))?;
-        }
-        for off in [-5.1f32, 5.1] {
-            let mut run: Vec<Vec3> = vec![];
-            for i in 0..=240 {
-                let (s, c) = (TAU * i as f32 / 240.).sin_cos();
-                let (p, up) = ground_by((a * c + b * s) * 40. / c.abs().max(s.abs()).max(0.1) * 0.3 + axis * off);
-                let open = clear(p);
-                if open {
-                    run.push(p - up * (THICK + 0.02));
-                }
-                if !open || i == 240 {
-                    if run.len() > 2 {
-                        wire(&mut kit.gilt, &run, 0.13, gilding())?;
-                    }
-                    run.clear();
-                }
-            }
-        }
     }
     Ok(())
 }
@@ -597,14 +450,13 @@ pub(super) fn build(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
     windows::build(&all, &mut outside, made)?;
     let mut wood = Mesh::new();
     for window in &all {
-        window.reveal(&mut wood, THICK, gilding())?;
+        window.reveal(&mut wood, gilding())?;
     }
     sets.parquet.apply_scaled(&mut wood, 2.)?;
     made.add(wood, Place::default(), Make::Plain, false);
     passage(&mut outside, &mut skins.parquet, &mut skins.enamel, &mut clear, made)?;
-    jambs(&mut skins.enamel)?;
-    crowns(&mut skins.enamel, &mut outside)?;
-    bands(&mut outside, &all)?;
+    super::porch::jambs(&mut skins.enamel)?;
+    super::lantern::build(&mut skins.enamel, &mut outside, &all, made)?;
     runner(files, made)?;
     skins.parquet.map_uvs(|[u, v]| [u / 2.4, v / 2.4]);
     sets.parquet.apply_uv(&mut skins.parquet)?;

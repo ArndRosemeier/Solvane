@@ -61,11 +61,51 @@ takes the spoon, pauses, turns around and returns. Check all three results in
 `report.json`. Look at 180 and 415 for the bends, 615 for the upper window, 820
 for the reverse bend, 1290 for the return and 1340 for the side view.
 
+## Ada's room
+
+The far window stands open in the palace: behind it is the room where Ada lives on all six
+sides. `room.rs` is its ground (24 m across, floors joined by curves of 5 m, down is always
+the nearest wall), `home/` what one sees of it, and
+[`data/looks/ada_room.json`](../../data/looks/ada_room.json) where each of her things stands,
+one to a line. A place on a side is `[to the right, ahead]` in metres from its middle, as
+somebody sees it who stands there.
+
+Look at it alone. With `HOUR_ROOM=1` one walks it (WASD, right mouse button, Space), and
+
+```bash
+HOUR_ROOM=1 HOUR_SKY=18.4 HOUR_HOLD=5 \
+HOUR_VIEWS="entrance:0,-10.6,1.75>entrance:0,2,4;floor:-4.5,-5,2.1>floor:1,2.5,0.7;-34,16,-22>0,2,1" \
+ENGINE_VERIFY=/tmp/ada ENGINE_VERIFY_FRAMES=15 ENGINE_VERIFY_SHOTS=4,9,14 \
+xvfb-run -a cargo run --locked -p thirteenth_hour
+```
+
+shoots it from any place: `<side>:<right>,<ahead>,<high>` stands on a side (`entrance`, `floor`,
+`north`, `south`, `west`, `east`), three bare numbers are metres from the room's middle.
+`HOUR_FILM=<file>` plays the game's own camera instead, a line a frame from `HOUR_FROM` on.
+The file is written by the game's test:
+`HOUR_FILM_TO=<file> cargo test -p solvane_game -- --ignored film_the_walk_round_adas_room`.
+
+How one walks there:
+
+- **Which way is ahead is carried along**, never worked out from the up alone: any such
+  rule has a direction in which it spins. `walking_frame` gives a plain frame for each up,
+  and `carried` is what the heading must be turned by when the up changes.
+- `room::Side` gives a place, its up and a heading on each of the six sides. `tour.rs`
+  walks: right round, over corners where three curves meet, back out of a curve, strafing,
+  and jumps from every side and in the middle.
+- What one walks on has no edges. Carpets, gold bands and window leads lie within a
+  centimetre of the floor and have no bodies, and what stands about is met by boxes.
+- `cargo test -p thirteenth_hour -- --ignored a_walk_past_all_she_owns` (5 s) loads every
+  model, looks for faces that look the wrong way and walks the whole round among her things.
+
+The pictures it was built against are in [`reference`](reference/README.md).
+
 ## In Veridia
 
 The branch leaves the bowl landing to the west. The gallery and the two stair
 routes remain open. The in-game walk uses `ArchSite` and `Visit::update` with
 the game's own character and checks for an existing gravity field before mounting.
+The window is open there and leads into Ada's room (`game/src/towns/palace/ada_room.rs`).
 The calibration’s spoon game stays here. In the palace, turning over the bowl
 earns personal credit for the optional objective in The Short Way Round.
 

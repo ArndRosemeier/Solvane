@@ -32,3 +32,19 @@ The first three plates used this shared opening followed by the corresponding sc
 ### crown.png
 
 > Original fantasy RPG production concept painting, cinematic very wide horizontal 16:9. The private supper chamber at the very top of an airborne Victorian Gothic glass clock palace, late twilight. A tiny round table in the lower centre laid for TWO, two empty chairs across from one another, a solitary white rose and lit candle. An elderly silver haired human wizard, fully dressed in understated deep navy embroidered robes, seen from behind and to the side, stands just left of the table, his right hand resting on the back of an empty chair. A delicate filigree ring on his hand. A slightly blurred blue-amber glass floor with an inset double gold ring surrounds this very small domestic scene. Tall near-clear blue tinted arched windows and thick beveled etched glass columns frame a sunset above clouds and the far away ocean, huge open golden armillary rings can be glimpsed encircling the glass windows outside. A sense of solitude and poignant stillness. Beautiful composition and scale, restrained adult naturalistic painterly detail, cool blue shadow, warm honey lamplight, understated. Readable, constructible architecture. No energy blasts, no letters, no text, no watermark, no UI.
+
+## `ada_room.webp`: a room that is lived in on every side
+
+`meta/muse-image-2`, text only, 2026-12-29. Arnd saw this one and liked it. Prompt: the shared
+opening of the palace's pictures, then "Interior seen from third-person game camera height,
+standing on the floor and looking down the length of one large long room, about 24 metres
+across, whose cross-section is a softly rounded square like the inside of a big pill: floor,
+both side walls and ceiling flow into each other through very wide smooth curves, no corners,
+no edges, no ridges anywhere. ALL FOUR surfaces are used as floors by the people living there"
+(a sitting room, a bedroom, a table laid for two, a library and a small garden, one round lamp
+in the middle, a runner that climbs the wall).
+
+What it teaches: things stand with their feet on their own side and their heads toward the lamp
+that all of them share; one floor of wood goes round without a break; gold inlay follows the
+curves and makes them readable; a carpet that runs up the wall says at once that one may walk
+there; the evening is seen through round windows only.
