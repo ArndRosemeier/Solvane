@@ -93,6 +93,30 @@ pub(crate) fn alabaster() -> EngineResult<Arc<TextureLayer>> {
     kept(&KEPT, "alabaster_flags", 4.2)
 }
 
+/// The Palace of the Thirteenth Hour: milk glass engraved with thistles, its
+/// midnight floors and the damask of its chairs.
+pub(crate) fn etched_glass() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "palace_etched_glass", 1.1)
+}
+pub(crate) fn midnight_glass() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "palace_midnight_glass", 2.6)
+}
+pub(crate) fn damask() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "palace_ivory_damask", 0.8)
+}
+/// Polished walnut and old gold leaf, for what one stands close to.
+pub(crate) fn walnut() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "palace_walnut", 1.3)
+}
+pub(crate) fn gold_leaf() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "palace_gilt", 0.9)
+}
+
 /// Engraved silver, black in the grooves: the academy's ribs and frames.
 pub(super) fn silver() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();

@@ -77,6 +77,8 @@ pub use pet_orders::{PetCommand, PetStance};
 #[cfg(test)]
 mod pet_measure;
 #[cfg(test)]
+mod band_tests;
+#[cfg(test)]
 mod pet_tests;
 #[cfg(test)]
 mod world_only_tests;
