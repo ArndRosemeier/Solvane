@@ -3497,11 +3497,12 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
     let weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
-    let books = world_books(host, continent, rules, &world_dir)?;
+    let spec = FolkSpec::load(&root()).map_err(bad)?;
+    let books = world_books(host, continent, rules, &world_dir, &spec)?;
     let quest_book = books.quests.clone();
     let folk = Folk::new(
         &root(),
-        FolkSpec::load(&root()).map_err(bad)?,
+        spec,
         quest_book.clone(),
     )
     .map_err(bad)?;
@@ -3555,10 +3556,10 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 
 /// The world's named people's quests, the public keepers and the towns' markets,
 /// on the host (the game and the standalone server alike).
-fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Books> {
+fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path, folk: &FolkSpec) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     let books = Books::of(&continent.map, quest_book, |x, z| continent.height(x, z)).map_err(bad)?;
-    let books = books.with_realms(&continent.dungeons).with_fronts(continent_fronts(continent, rules, world_dir)?);
+    let books = books.with_realms(&continent.dungeons).with_roams(folk).with_fronts(continent_fronts(continent, rules, world_dir)?);
     host.set_books(&books);
     host.validate_keepers().map_err(bad)?;
     Ok(books)
@@ -5206,7 +5207,7 @@ fn underways_host_installs_six_distinct_arrivals() -> EngineResult<()> {
         &towns, &land.continent, land.built,
         &land.area, rules, &land.veyn_rules, &land.thornwall_rules,
     )?;
-    world_books(&mut world.host, &land.continent, rules, &root().join("../data/world/veridia"))?;
+    world_books(&mut world.host, &land.continent, rules, &root().join("../data/world/veridia"), &FolkSpec::load(&root()).map_err(bad)?)?;
     let book = world.host.quests().expect("installed quest book");
     assert!(book.quest("great_cheese_robbery").is_some());
     assert!(book.quest("escaped_apprentice").is_some());

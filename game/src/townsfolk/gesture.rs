@@ -151,6 +151,21 @@ impl GiverLook {
 }
 
 impl FolkSpec {
+    /// How far from their post somebody's gesture can take them (m), for those
+    /// it does: the host lets one talk to them there.
+    pub fn roams(&self) -> BTreeMap<String, f32> {
+        // (They glide on a little, and the big ones reach farther.)
+        const SPARE_M: f32 = 1.0;
+        let far = |g: &Gesture| g.swims.as_ref().map_or(g.at[0].hypot(g.at[2]), Laps::roams_m);
+        (self.givers.iter())
+            .filter_map(|(id, look)| {
+                let first = look.gesture.as_ref()?;
+                let m = first.after.as_ref().map_or(0.0, |a| far(&a.gesture)).max(far(first));
+                (m > 0.0).then(|| (id.clone(), m + SPARE_M))
+            })
+            .collect()
+    }
+
     pub(super) fn check_gestures(&self) -> Result<(), String> {
         for (name, made) in &self.made {
             made.check().map_err(|e| format!("made {name}: {e}"))?;
@@ -330,7 +345,7 @@ impl Work {
         let head = see.feet.map(|f| f + Vec3::Y * 1.6);
         if let Some(s) = &mut self.swims {
             let clip = s.clip;
-            let place = s.swim(see.now_s, see.dt, see.feet);
+            let place = s.swim(see.now_s, see.dt, see.feet, listens);
             if s.clip != clip {
                 world.play_animation(self.body, s.clip)?;
             }
