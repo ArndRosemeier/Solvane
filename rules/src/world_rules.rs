@@ -700,7 +700,22 @@ pub struct FactionAi {
     /// Metres within which a faction's people (tier `aid`) join a player's
     /// fight against the faction's foes.
     pub aid_radius: f32,
+    /// Two sides that fight each other in one place.
+    pub sides: SidesAi,
     pub note: String,
+}
+
+/// How the two sides of a place fight each other (`ai.json` → `factions.sides`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SidesAi {
+    /// They begin a fight only with a player this near (m), who hears it.
+    pub hear_m: f32,
+    /// The share of the harm players must have done for a kill to be theirs.
+    pub least_share: f32,
+    /// A player this near one of their camps (m) is in the place, where it is
+    /// no dungeon.
+    pub place_m: f32,
 }
 
 // ---------------------------------------------------------------------------

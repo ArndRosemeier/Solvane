@@ -373,6 +373,10 @@ pub struct WorldSave {
     /// The doors that somebody shut again, or barred, or opened after that.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub doors: BTreeMap<String, DoorStand>,
+    /// The places with two sides at war, and of which side the party killed
+    /// somebody on the visit that goes on (`game/src/host_sides.rs`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub sides: BTreeMap<String, [bool; 2]>,
     /// The Ossuary clock survives a visit. Water cells are disposable.
     #[serde(default)]
     pub sluice: crate::sluice::Cycle,
@@ -776,6 +780,7 @@ impl WorldSave {
             bosses_killed: vec![],
             opened_fixtures: vec![],
             doors: BTreeMap::new(),
+            sides: BTreeMap::new(),
             sluice: crate::sluice::Cycle::default(),
             pyre_ticks: BTreeMap::new(),
             sold_off: vec![],
