@@ -284,6 +284,11 @@ pub(super) fn prepare_litter(
 }
 
 impl Plan {
+    /// The boxes of it that stop a walker.
+    pub(super) fn blocks(&self) -> &[(Place, Vec3)] {
+        &self.blocks
+    }
+
     /// Batch by batch, each on its own.
     pub(super) fn parts(self) -> (Vec<Batch>, New, Vec<(Place, Vec3)>) {
         (self.batches, self.models, self.blocks)

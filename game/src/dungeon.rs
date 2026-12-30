@@ -45,6 +45,8 @@ pub(crate) mod sluice;
 mod stops;
 #[cfg(test)]
 mod survey;
+#[cfg(test)]
+mod ways_tests;
 pub mod thornwall;
 pub mod veyn;
 mod webs;

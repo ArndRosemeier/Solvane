@@ -1,5 +1,6 @@
 use super::*;
 use crate::host::{Mechanism, OpenGround};
+use crate::nav::WayBetween;
 use crate::land::{BODY_RADIUS_M, land_walk_map, ordered_step};
 use engine::prelude::{Vec3, World};
 use engine::solids::Solid;
@@ -197,4 +198,42 @@ fn a_foe_in_reach_but_out_of_sight_is_not_waited_for() {
     let (mob, foe) = (s.mob, s.h.fight.unit(s.mob).target().unwrap());
     assert!(!s.h.fight.sees(mob, foe) && s.h.fight.gap(mob, foe) < 2.);
     assert!(s.run(5.), "it stands and waits at {:?}", s.feet());
+}
+
+/// Whom it chases stands two rooms on. Seconds until it is there, on the den's floors all the way.
+fn runs_through_the_den(s: &mut Scene, most_s: f32) -> Option<f32> {
+    for i in 0..(most_s * 60.) as u32 {
+        s.step();
+        assert!(crate::nav::caves::tests::in_den(s.feet()), "in the rock at {:?}", s.feet());
+        if s.h.has_its_foe(s.mob) {
+            return Some(i as f32 / 60.);
+        }
+    }
+    None
+}
+
+fn in_the_den() -> Scene {
+    let mut s = Scene::chase(vec![], [2., 0., 14.], [62., 0., 2.]);
+    s.h.share_cave_ways(crate::nav::caves::tests::den());
+    s
+}
+
+#[test]
+fn a_chaser_crosses_a_den_room_by_room() {
+    let mut s = in_the_den();
+    let WayBetween::Metres(m) = s.h.way_between(s.feet(), [62., 0., 2.]) else { panic!("there is a way") };
+    assert!((75.0..90.0).contains(&m), "{m}");
+    let took = runs_through_the_den(&mut s, 40.).unwrap_or_else(|| panic!("it got only to {:?}", s.feet()));
+    let run = s.h.fight.speed(s.mob);
+    assert!(took < m / run * 1.25 + 1., "{took} s for {m} m at {run} m/s");
+}
+
+#[test]
+fn a_door_in_a_den_stops_a_chaser_until_it_opens() {
+    let mut s = in_the_den();
+    let door = Mechanism::grate("bars", [44., 0., 14.5], 90., 3., 3.);
+    s.h.install_mechanism(door).unwrap();
+    assert_eq!(s.h.way_between(s.feet(), [62., 0., 2.]), WayBetween::Shut);
+    assert_eq!(runs_through_the_den(&mut s, 6.), None);
+    assert!(s.feet()[0] < 44., "through the bars: {:?}", s.feet());
 }
