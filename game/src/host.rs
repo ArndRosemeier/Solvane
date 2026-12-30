@@ -405,7 +405,7 @@ impl Refused {
             Refused::NeedsKey => "You need the key",
             Refused::NoAlly => "Target a party member to call",
             Refused::NoRemains => "There is no gravestone within reach of the spell",
-            Refused::NoLock => "There is no locked door within reach",
+            Refused::NoLock => "There is no lock to pick within reach",
             Refused::ChooseLook => "Choose a people to look like",
             Refused::UnknownPeople => "There is no such people",
             Refused::BagsFull => "Their bags have no room for it",

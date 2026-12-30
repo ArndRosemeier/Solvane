@@ -32,7 +32,16 @@ impl Host {
         let Some(Action::ProgressDoor { spec, .. }) = self.mechanisms.by_id.get(id).map(|m| &m.action) else {
             return;
         };
-        let (words, look, rouses) = (spec.says.clone(), spec.look, spec.rouses.clone());
+        let words = spec.says.clone();
+        self.door_gives(id, who, words);
+    }
+
+    /// The door `id` opens for good, and the party reads `words` (none if empty).
+    pub(super) fn door_gives(&mut self, id: &str, who: Option<PlayerId>, words: String) {
+        let Some(Action::ProgressDoor { spec, .. }) = self.mechanisms.by_id.get(id).map(|m| &m.action) else {
+            return;
+        };
+        let (look, rouses) = (spec.look, spec.rouses.clone());
         let bites = matches!(spec.opens, DoorOpens::Mimic { .. });
         self.restore_fixtures(&[id.to_owned()]);
         self.emit(Event::DoorGave { who, id: id.into(), look, words, bites });

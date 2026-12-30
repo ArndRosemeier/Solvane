@@ -12,7 +12,7 @@ use crate::{
 use engine::{glam::Vec3, settlement::solids::SolidBox};
 use solvane_areas::dungeon::{DoorOpens, DoorSide, DoorSpec, HazardKind, HazardPhase, HazardZone, TownEntry};
 use solvane_base::flat::{self, Frame};
-use solvane_rules::inventory::{Inventory, ItemOp, Loc, Thing};
+use solvane_rules::inventory::Thing;
 use solvane_rules::sluice::Cycle;
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -140,7 +140,6 @@ enum Action {
     /// A remote lever, reachable only on the inside (+Z after yaw).
     Raise(Leaf, &'static str),
     Hatch(Leaf),
-    Unlock(Leaf, String),
     /// Permanent iron grate: admits sight, blocks crossing and reaching, never opens.
     Grate(Leaf),
     /// A consequence at another site, readable but never directly actuated.
@@ -397,26 +396,6 @@ impl Mechanism {
         Self::door(id, at, yaw_deg, [width, height], &spec, false)
     }
 
-    /// The keyhole may face either side. Use the same coordinates for the handle
-    /// and prompt. Key IDs are ordinary goods, spent from carried stacks only.
-    pub fn keyed(id: &str, at: Pos, yaw_deg: f32, width: f32, height: f32, key: &str) -> Self {
-        Self {
-            id: id.into(),
-            at,
-            action: Action::Unlock(
-                Leaf {
-                    at,
-                    yaw: yaw_deg,
-                    width,
-                    half_depth: Self::HALF_DEPTH,
-                    height,
-                    passage: None,
-                },
-                key.into(),
-            ),
-        }
-    }
-
     pub fn chest(id: &str, at: Pos, reward: Thing) -> Self {
         Self {
             id: id.into(),
@@ -459,7 +438,6 @@ impl Mechanism {
         match &self.action {
             Action::Raise(l, _)
             | Action::Hatch(l)
-            | Action::Unlock(l, _)
             | Action::Grate(l)
             | Action::ProgressDoor { leaf: l, .. } => Some(l),
             Action::KeySource { .. }
@@ -503,7 +481,6 @@ impl Mechanism {
                 Action::Raise(l, hint) => {
                     !hint.trim().is_empty() && l.side(self.at) > Self::HALF_DEPTH
                 }
-                Action::Unlock(_, key) => !key.trim().is_empty(),
                 Action::Grate(_) | Action::Hatch(_) | Action::Evidence | Action::Find { .. } => true,
                 Action::KeySource {
                     label, key_name, display, ..
@@ -525,7 +502,7 @@ impl Mechanism {
     fn click_distance(&self, point: Pos, feet: Pos) -> f32 {
         let handle = Vec3::from_array(self.handle(feet)).distance(Vec3::from_array(point));
         match &self.action {
-            Action::Hatch(l) | Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => handle.min(l.distance(point)),
+            Action::Hatch(l) | Action::ProgressDoor { leaf: l, .. } => handle.min(l.distance(point)),
             Action::KeySource { display, .. } => {
                 handle.min(Vec3::from_array(*display).distance(Vec3::from_array(point)))
             }
@@ -535,7 +512,7 @@ impl Mechanism {
 
     fn handle(&self, feet: Pos) -> Pos {
         match &self.action {
-            Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => {
+            Action::ProgressDoor { leaf: l, .. } => {
                 // Reach the handle on this side of the solid door, never its centre.
                 let d = (Self::HALF_DEPTH + 0.05).copysign(l.side(feet));
                 flat::ahead(l.at, l.yaw, d)
@@ -807,12 +784,6 @@ impl Mechanisms {
     pub(super) fn space(&self) -> Interior {
         self.space.clone()
     }
-}
-
-fn carried_key(inv: &Inventory, key: &str) -> Option<Loc> {
-    inv.cells().into_iter().find_map(|(loc, slot)| {
-        matches!(&slot?.thing,Thing::Goods(g) if g.id == key).then_some(loc)
-    })
 }
 
 impl Host {
@@ -1602,7 +1573,7 @@ impl Host {
             if let Some(l) = m.leaf() {
                 closed.push(l.bounds());
                 shut.push(l.shuts());
-                if matches!(m.action, Action::Hatch(_) | Action::Unlock(..) | Action::ProgressDoor { .. }) {
+                if matches!(m.action, Action::Hatch(_) | Action::ProgressDoor { .. }) {
                     opaque.push(l.bounds());
                 }
             }
@@ -1812,11 +1783,19 @@ impl Host {
         Ok(d)
     }
 
-    /// The nearest keyed lock `who` can reach that is still shut (Pick Locks).
+    /// Whether `m` has a lock to pick: a door whose key lies somewhere in the
+    /// dungeon. What a lever, a puzzle or a boss opens has none.
+    fn has_a_lock(&self, m: &Mechanism) -> bool {
+        m.waits_for()
+            .and_then(|key| self.mechanisms.by_id.get(key))
+            .is_some_and(|key| matches!(key.action, Action::KeySource { lever: false, .. }))
+    }
+
+    /// The nearest lock `who` can reach that is still shut (Pick Locks).
     pub(super) fn lock_near(&self, who: PlayerId) -> Option<String> {
         self.mechanisms
             .leaves()
-            .filter(|m| matches!(m.action, Action::Unlock(..)))
+            .filter(|m| self.has_a_lock(m))
             .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m.id.clone())))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, id)| id)
@@ -1824,8 +1803,10 @@ impl Host {
 
     /// Opens lock `id` without its key (Pick Locks; reach checked by the caller).
     pub(super) fn pick_lock(&mut self, who: PlayerId, id: String) {
-        self.restore_fixtures(&[id]);
         self.emit(Event::LockPicked { who });
+        // The door's own words tell of its key.
+        self.door_gives(&id, Some(who), String::new());
+        self.quest_items(who);
     }
 
     pub fn near_mechanism(&self, who: PlayerId) -> Option<&str> {
@@ -1901,10 +1882,6 @@ impl Host {
             Action::Ring { keyed: true } if !self.players[&who].inventory.has_loom_key() => RING_SHUT,
             Action::Ring { keyed: true } => "Turn the Loom-Key",
             Action::Ring { keyed: false } => "Open the ring from this side",
-            Action::Unlock(_, key) if carried_key(&self.players[&who].inventory, key).is_none() => {
-                Refused::NeedsKey.message()
-            }
-            Action::Unlock(..) => "Unlock door",
             Action::KeySource { .. } => self.key_action(m).unwrap_or_else(|hint| hint),
             Action::ProgressDoor { spec, .. } if self.progress_door_usable(who, m) => &spec.open,
             Action::ProgressDoor { spec, .. } => &spec.shut,
@@ -2039,20 +2016,6 @@ impl Host {
                 }
                 return self.work_door(who, id);
             }
-            Action::Unlock(_, key) => {
-                let Some(from) = carried_key(&p.inventory, key) else {
-                    return self.emit(Event::Refused {
-                        who,
-                        why: Refused::NeedsKey,
-                    });
-                };
-                if let Err(why) = p
-                    .inventory
-                    .apply(self.rules, ItemOp::Give { from, count: 1 })
-                {
-                    return self.emit(Event::ItemRefused { who, why });
-                }
-            }
             // Taken by loot_cache before the reach checks.
             Action::Cache { .. } => return,
         }
@@ -2085,8 +2048,10 @@ mod tests {
         host::{OpenGround, Publisher},
         intent::Intent,
     };
-    use solvane_rules::{inventory::Goods, save::WorldSave};
-    
+    use solvane_rules::{
+        inventory::{Goods, Inventory, ItemOp, Loc},
+        save::WorldSave,
+    };
 
     fn host() -> Host {
         let r = solvane_rules::test_rules();
@@ -2113,6 +2078,12 @@ mod tests {
         assert!(!cover.air_at(Vec3::new(100., 1.5, 2.), 0.35));
     }
 
+    fn carried_key(inv: &Inventory, key: &str) -> Option<Loc> {
+        inv.cells().into_iter().find_map(|(loc, slot)| {
+            matches!(&slot?.thing, Thing::Goods(g) if g.id == key).then_some(loc)
+        })
+    }
+
     fn goods(id: &str) -> Thing {
         Thing::Goods(Goods {
             id: id.into(),
@@ -2128,7 +2099,7 @@ mod tests {
         let mut h = host();
         let who = h.join("Ada", [0., 0., 2.], 0.);
         h.install_mechanism(barred()).unwrap();
-        h.install_mechanism(Mechanism::keyed("keep/door", [6., 0., 0.], 0., 2., 3., "iron_key")).unwrap();
+        h.install_mechanism(Mechanism::progress_door("keep/door", [6., 0., 0.], 0., 2., 3., "keep/key", "iron key")).unwrap();
         h.install_mechanism(Mechanism::grate("keep/grate", [-6., 0., 0.], 0., 2., 3.)).unwrap();
         // The lever, from inside: named and in reach.
         assert_eq!(h.mechanism_at(who, [0.3, 0.6, 1.2]), Some((BAR, true)));
@@ -3029,19 +3000,19 @@ mod tests {
         let mut h = host();
         let me = h.join("Ava", [1., 0., 0.], 0.);
         let other = h.join("Bea", [-1., 0., 0.], 0.);
-        let keyed = || Mechanism::keyed("vault", [0.; 3], 90., 3., 3., "brass");
+        let keyed = || Mechanism::progress_door("vault", [0.; 3], 90., 3., 3., "box", "brass key");
         h.install_mechanism(keyed()).unwrap();
         let p = h.players[&me].unit;
         let q = h.players[&other].unit;
         assert!(!h.fight.sees(p, q), "solid door");
         h.apply_intent(me, Intent::Interact("vault".into()));
         assert!(!h.mechanism_open("vault"));
-        h.install_mechanism(Mechanism::chest("box", [1., 0., 1.], goods("brass")))
+        h.install_mechanism(Mechanism::key_source("box", [1., 0., 1.], "Take brass key", "brass key"))
             .unwrap();
         h.install_mechanism(Mechanism::reliquary("urn", [1., 0., 2.], goods("pearl")))
             .unwrap();
         h.apply_intent(other, Intent::Interact("box".into()));
-        assert!(!h.mechanism_open("box"), "no loot through a door");
+        assert!(!h.mechanism_open("box"), "no key through a door");
         let mut net = Publisher::new();
         let snap = net.snapshot(&h, 0.);
         let mut mirror =
@@ -3057,10 +3028,6 @@ mod tests {
         }
         assert!(h.fight.sees(p, q));
         assert_eq!(h.opened_fixtures(), &["box", "vault", "urn"]);
-        assert!(
-            carried_key(&h.players[&me].inventory, "brass").is_none(),
-            "key taken only once"
-        );
         assert!(carried_key(&h.players[&me].inventory, "pearl").is_some());
         assert!(carried_key(&h.players[&other].inventory, "pearl").is_none());
         let tick = net.tick(&h, &[], 0.);
