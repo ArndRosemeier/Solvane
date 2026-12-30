@@ -1,15 +1,16 @@
 //! A gatehouse owns its opening, the host owns the crossing. A normal motion
 //! report supplies a short step through the sill, never a choice of exit.
 
-use super::{DoorEnd, DoorLook, Doorway, Event, Host, PlayerId, Refused};
+use super::{upward, DoorEnd, DoorLook, Doorway, Event, Host, PlayerId, Refused};
 use crate::embassies::{watch_faction, Station, HUB};
 use crate::host::{interaction_distance, Motion, Stance};
 use crate::townsfolk::FolkSpec;
-use engine::glam::{Mat4, Vec3};
+use engine::glam::{Mat4, Quat, Vec3};
 use engine::portal::{segment_crosses_opening, PortalPlane};
 use solvane_base::flat::{self, Turn};
 use solvane_rules::society::Guards;
 use std::collections::BTreeMap;
+use thirteenth_hour::standing;
 
 const EXIT_M: f32 = 2.;
 const MAX_STEP_M: f32 = 3.;
@@ -79,6 +80,12 @@ impl Doorway {
             })
     }
 
+    /// How the near and the far end stand: +Y up out of the sill, +Z out of
+    /// the front.
+    pub fn stands(&self) -> [Quat; 2] {
+        [(self.near_up.into(), self.near), (Vec3::Y, self.far)].map(|(up, end)| standing(up, end.yaw_deg))
+    }
+
     fn directions(&self) -> [(DoorEnd, DoorEnd); 2] {
         [(self.near, self.far), (self.far, self.near)]
     }
@@ -121,6 +128,7 @@ impl Host {
         for (city, [near, far]) in pairs {
             self.register_door(Doorway {
                 id: 0,
+                near_up: upward(),
                 look: DoorLook::Embassy,
                 near: near.unwrap(),
                 far: far.unwrap(),

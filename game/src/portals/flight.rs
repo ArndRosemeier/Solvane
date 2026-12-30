@@ -45,8 +45,8 @@ pub(super) struct Entry {
 }
 
 impl Entry {
-    pub(super) fn new(camera: &Camera, centre: Vec3, yaw: f32, width: f32) -> Self {
-        let rotate = Mat4::from_rotation_y(-yaw.to_radians());
+    pub(super) fn new(camera: &Camera, centre: Vec3, turn: Quat, width: f32) -> Self {
+        let rotate = Mat4::from_quat(turn.inverse());
         let eye = rotate.transform_vector3(camera.eye() - centre) * (2. / width);
         let side = if eye.z > 0. { -1. } else { 1. };
         let local = |v| rotate.transform_vector3(v) * Vec3::new(1., 1., side);
@@ -135,7 +135,7 @@ fn first_flight_rays_match_the_doorway_from_either_face() {
     for side in [-1., 1.] {
         let eye = centre + turn.transform_vector3(Vec3::new(0.65, 0.42, side * 3.));
         let camera = Camera::look_at(eye, centre);
-        let entry = Entry::new(&camera, centre, yaw, 2.5);
+        let entry = Entry::new(&camera, centre, Quat::from_mat4(&turn), 2.5);
         assert!(entry.eye.z < 0.);
         assert!(entry.right.x * side > 0.);
         for (u, v) in [(0., 0.), (0.2, 0.1), (-0.2, 0.3)] {

@@ -412,9 +412,9 @@ struct EndShown {
     rim: Option<EntityId>,
     lines: Vec<FxLineId>,
     fx: Option<FxHandle>,
-    /// The opening's middle and yaw.
+    /// The opening's middle, and how it stands ([`Doorway::stands`]).
     mid: Vec3,
-    yaw: f32,
+    turn: Quat,
 }
 
 struct Shown {
@@ -638,7 +638,8 @@ impl Portals {
             }
         };
         let mut ends = vec![];
-        for end in [&d.near, &d.far] {
+        for (end, turn) in [&d.near, &d.far].into_iter().zip(d.stands()) {
+            let up = turn * Vec3::Y;
             // A dungeon's gate sits in rock cut to its outline at the
             // dungeon's sink (solvane_areas::dungeon::GATE_SUNK_M).
             let sunk = if d.look == DoorLook::Cave {
@@ -646,10 +647,8 @@ impl Portals {
             } else {
                 size.sunk_m
             };
-            let mid = Vec3::from_array(end.at) + Vec3::Y * (h * 0.5 - sunk);
-            let place = Place::new(mid.x, mid.y, mid.z)
-                .with_yaw_deg(end.yaw_deg)
-                .with_scale(if embassy { 1. } else { 0.02 });
+            let mid = Vec3::from_array(end.at) + up * (h * 0.5 - sunk);
+            let place = stood(mid, turn, if embassy { 1. } else { 0.02 });
             let opening = if embassy {
                 world.place_prepared(self.embassy.clone(), place)?
             } else {
@@ -660,7 +659,7 @@ impl Portals {
             let back = match d.look {
                 DoorLook::Ley | DoorLook::Grove => Some(world.place(
                     opening_mesh(w, h, &far)?,
-                    place.with_yaw_deg(end.yaw_deg + 180.0),
+                    place.with_rotation(turn * Quat::from_rotation_y(PI)),
                 )?),
                 DoorLook::Cave | DoorLook::Embassy => None,
             };
@@ -672,7 +671,7 @@ impl Portals {
             };
             // The effect's light and sound, its motes at the sill (a cave
             // mouth has none).
-            let at = Vec3::from_array(end.at) + Vec3::Y * 1.08;
+            let at = Vec3::from_array(end.at) + up * 1.08;
             let fx = self
                 .fx
                 .get(d.look.key())
@@ -695,7 +694,7 @@ impl Portals {
                 lines: vec![],
                 fx,
                 mid,
-                yaw: end.yaw_deg,
+                turn,
             });
         }
         let ends: [EndShown; 2] = ends
@@ -771,9 +770,7 @@ impl Portals {
                 }
             }
             for end in &mut s.ends {
-                let place = Place::new(end.mid.x, end.mid.y, end.mid.z)
-                    .with_yaw_deg(end.yaw)
-                    .with_scale(scale);
+                let place = stood(end.mid, end.turn, scale);
                 world.set_place(end.opening, place)?;
                 if let Some(id) = end.surface {
                     if !end.obscured {
@@ -781,7 +778,7 @@ impl Portals {
                     }
                 }
                 if let Some(b) = end.back {
-                    world.set_place(b, place.with_yaw_deg(end.yaw + 180.0))?;
+                    world.set_place(b, place.with_rotation(end.turn * Quat::from_rotation_y(PI)))?;
                 }
                 if let Some(r) = end.rim {
                     world.set_place(r, place)?;
@@ -789,8 +786,7 @@ impl Portals {
             }
             let lines = rim_lines(&self.looks, s.door.look, now - s.born, scale, s.seed);
             for end in &mut s.ends {
-                let frame =
-                    Mat4::from_translation(end.mid) * Mat4::from_rotation_y(end.yaw.to_radians());
+                let frame = Mat4::from_rotation_translation(end.turn, end.mid);
                 let world_lines: Vec<FxLine> = lines
                     .iter()
                     .map(|l| {
@@ -866,15 +862,11 @@ impl Portals {
         for s in &mut self.shown {
             if s.door.look != DoorLook::Cave {
                 for end in &mut s.ends {
-                    let blocked = view_through(end.mid, end.yaw, s.size, eye, chest).is_some();
+                    let blocked = view_through(end.mid, end.turn, s.size, eye, chest).is_some();
                     if blocked != end.obscured {
                         if let Some(id) = end.surface {
-                            let mut place =
-                                Place::new(end.mid.x, end.mid.y, end.mid.z).with_yaw_deg(end.yaw);
-                            if blocked {
-                                place = place.with_scale(0.0001);
-                            }
-                            world.set_place(id, place)?;
+                            let scale = if blocked { 0.0001 } else { 1. };
+                            world.set_place(id, stood(end.mid, end.turn, scale))?;
                         }
                         end.obscured = blocked;
                     }
@@ -884,7 +876,7 @@ impl Portals {
             // The side of the doorway the eye is on, when the player is
             // seen through it.
             let eye_in_front =
-                (s.ends.iter()).find_map(|end| view_through(end.mid, end.yaw, s.size, eye, chest));
+                (s.ends.iter()).find_map(|end| view_through(end.mid, end.turn, s.size, eye, chest));
             let portals = [(Some(s.portal), true), (s.back, false)];
             for (k, (portal, front)) in portals.into_iter().enumerate() {
                 let Some(portal) = portal else { continue };
@@ -899,14 +891,19 @@ impl Portals {
     }
 }
 
+/// A place with its rotation and scale.
+fn stood(at: Vec3, turn: Quat, scale: f32) -> Place {
+    Place::new(at.x, at.y, at.z).with_rotation(turn).with_scale(scale)
+}
+
 /// Whether the line from `eye` to `target` goes through a doorway (its
-/// middle `mid`, facing `yaw_deg`, `size` wide and high, with room for a
+/// middle `mid`, standing as `turn` has it, `size` wide and high, with room for a
 /// body round the line): `Some(true)` when the eye is on the doorway's
 /// front side, `Some(false)` behind it. `None` when both are on one side or
 /// the line passes beside it.
 fn view_through(
     mid: Vec3,
-    yaw_deg: f32,
+    turn: Quat,
     size: (f32, f32),
     eye: Vec3,
     target: Vec3,
@@ -914,15 +911,13 @@ fn view_through(
     /// Half a body beside the line, and a body's length above and below.
     const BESIDE_M: f32 = 0.6;
     const ABOVE_M: f32 = 1.1;
-    let [sin, cos] = flat::toward(yaw_deg);
-    let out = Vec3::new(sin, 0.0, cos);
-    let right = Vec3::new(cos, 0.0, -sin);
+    let (out, right, up) = (turn * Vec3::Z, turn * Vec3::X, turn * Vec3::Y);
     let (a, b) = ((eye - mid).dot(out), (target - mid).dot(out));
     if (a > 0.0) == (b > 0.0) {
         return None;
     }
     let hit = eye + (target - eye) * (a / (a - b)) - mid;
-    (hit.dot(right).abs() <= size.0 * 0.5 + BESIDE_M && hit.y.abs() <= size.1 * 0.5 + ABOVE_M)
+    (hit.dot(right).abs() <= size.0 * 0.5 + BESIDE_M && hit.dot(up).abs() <= size.1 * 0.5 + ABOVE_M)
         .then_some(a > 0.0)
 }
 
@@ -1450,6 +1445,7 @@ fn star_circle(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::upward;
 
     fn end(x: f32) -> DoorEnd {
         DoorEnd {
@@ -1473,6 +1469,7 @@ mod tests {
             let mut gates = Portals::load(looks.clone(), &game.join("assets/fx")).unwrap();
             let door = Doorway {
                 id: 1,
+                near_up: upward(),
                 near: end(0.),
                 far: end(500.),
                 by: None,
@@ -1488,13 +1485,15 @@ mod tests {
             assert_eq!(gates.far_eyes().count(), usize::from(cave));
             let mut chest = Vec3::new(0., 1., 0.15 * direction);
             let mut yaw = 0.;
-            assert!(!gates
+            assert!(gates
                 .travel(&mut world, &mut chest, &mut yaw, false)
-                .unwrap());
+                .unwrap()
+                .is_none());
             chest.z *= -1.;
             assert!(gates
                 .travel(&mut world, &mut chest, &mut yaw, false)
-                .unwrap());
+                .unwrap()
+                .is_some());
             assert!((chest.x - 500.).abs() < 0.1);
             assert!(world.portals().iter().all(|p| p.is_enabled() == cave));
             assert_eq!(gates.travelling(), !cave);
@@ -1590,20 +1589,20 @@ mod tests {
         let front = mid + Vec3::Z * 3.0;
         let behind = mid - Vec3::Z * 0.5;
         // The doorway faces +Z (yaw 0).
-        assert_eq!(view_through(mid, 0.0, size, front, behind), Some(true));
-        assert_eq!(view_through(mid, 0.0, size, behind, front), Some(false));
+        assert_eq!(view_through(mid, Quat::IDENTITY, size, front, behind), Some(true));
+        assert_eq!(view_through(mid, Quat::IDENTITY, size, behind, front), Some(false));
         // Both on one side, or the line passes beside the doorway.
-        assert_eq!(view_through(mid, 0.0, size, front, front + Vec3::X), None);
+        assert_eq!(view_through(mid, Quat::IDENTITY, size, front, front + Vec3::X), None);
         let beside = Vec3::X * 4.0;
         assert_eq!(
-            view_through(mid, 0.0, size, front + beside, behind + beside),
+            view_through(mid, Quat::IDENTITY, size, front + beside, behind + beside),
             None
         );
         // Turned a quarter: it faces +X.
         let (east, west) = (mid + Vec3::X * 2.0, mid - Vec3::X * 2.0);
-        assert_eq!(view_through(mid, 90.0, size, east, west), Some(true));
+        assert_eq!(view_through(mid, Quat::from_rotation_y(PI * 0.5), size, east, west), Some(true));
         assert_eq!(
-            view_through(mid, 90.0, size, front + Vec3::X, behind + Vec3::X),
+            view_through(mid, Quat::from_rotation_y(PI * 0.5), size, front + Vec3::X, behind + Vec3::X),
             None
         );
     }

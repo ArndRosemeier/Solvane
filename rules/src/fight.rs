@@ -122,6 +122,12 @@ pub trait Space: Send + Sync {
     fn foot_of_the_walls(&self, _feet: Pos) -> Option<Pos> {
         None
     }
+    /// So many metres on from `feet` along the heading there, over the
+    /// curves: the place, its up, and the heading that leads on. `None` on
+    /// every ordinary ground.
+    fn along_the_walls(&self, _feet: Pos, _yaw_deg: f32, _metres: f32) -> Option<(Pos, Pos, f32)> {
+        None
+    }
     /// Someone whose feet are here stands in lava.
     fn in_lava(&self, _feet: Pos) -> bool {
         false
@@ -2047,6 +2053,11 @@ impl<'r> Fight<'r> {
     /// ([`Space::foot_of_the_walls`]).
     pub fn foot_of_the_walls(&self, feet: Pos) -> Option<Pos> {
         self.space.as_ref()?.foot_of_the_walls(feet)
+    }
+
+    /// [`Space::along_the_walls`].
+    pub fn along_the_walls(&self, feet: Pos, yaw_deg: f32, metres: f32) -> Option<(Pos, Pos, f32)> {
+        self.space.as_ref()?.along_the_walls(feet, yaw_deg, metres)
     }
 
     /// Whether a unit stands in lava.

@@ -40,16 +40,17 @@ impl Portals {
                 continue;
             }
             for (i, end) in s.ends.iter().enumerate() {
-                let offset = feet + Vec3::Y - end.mid;
+                let up = end.turn * Vec3::Y;
+                let offset = feet + up - end.mid;
                 if end.obscured || offset.length_squared() > s.size.0 * s.size.0 {
                     continue;
                 }
-                let normal = Vec3::new(end.yaw.to_radians().sin(), 0., end.yaw.to_radians().cos());
+                let normal = end.turn * Vec3::Z;
                 let d = normal.dot(offset);
                 if d.abs() >= STRIDE_M
                     || (s.door.look == DoorLook::Embassy && d < 0.)
-                    || offset.dot(Vec3::Y.cross(normal)).abs() >= 0.45 * s.size.0
-                    || offset.y.abs() >= 0.5 * s.size.1
+                    || offset.dot(up.cross(normal)).abs() >= 0.45 * s.size.0
+                    || offset.dot(up).abs() >= 0.5 * s.size.1
                 {
                     continue;
                 }
@@ -60,7 +61,7 @@ impl Portals {
                 let amount = self.approach.advance(d.abs(), facing && inward, frame.dt);
                 if amount > 0. {
                     if let Some(p) = self.looks.journeys.passage(&s.door, i == 1) {
-                        let entry = flight::Entry::new(camera, end.mid, end.yaw, size.width_m);
+                        let entry = flight::Entry::new(camera, end.mid, end.turn, size.width_m);
                         flight::View::new(&self.flight_shader, entry, size, p)
                             .paint(&frame.ui, frame.time, 0., 0., amount);
                     }

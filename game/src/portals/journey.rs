@@ -83,7 +83,7 @@ impl PortalLooks {
         let coverage = approach::coverage(t);
         if coverage > 0. {
             let centre = Vec3::new(0., self.doorway.height_m * 0.5, 4.);
-            let entry = flight::Entry::new(world.camera(), centre, 180., self.doorway.width_m);
+            let entry = flight::Entry::new(world.camera(), centre, Quat::from_rotation_y(PI), self.doorway.width_m);
             flight::View::new(shader, entry, &self.doorway, Passage { start, end: start }).paint(
                 &frame.ui,
                 frame.time,
@@ -285,6 +285,7 @@ mod tests {
         };
         let mut door = Doorway {
             id: 1,
+            near_up: crate::host::upward(),
             near: end,
             far: end,
             by: None,
@@ -355,9 +356,10 @@ impl Portals {
         if let Some(p) = self.looks.journeys.passage(door, returning) {
             let size = &self.looks.doorway;
             let source = if returning { door.far } else { door.near };
-            let centre =
-                Vec3::from_array(source.at) + Vec3::Y * (0.5 * size.height_m - size.sunk_m);
-            let entry = flight::Entry::new(world.camera(), centre, source.yaw_deg, size.width_m);
+            let turn = door.stands()[usize::from(returning)];
+            let centre = Vec3::from_array(source.at)
+                + turn * Vec3::Y * (0.5 * size.height_m - size.sunk_m);
+            let entry = flight::Entry::new(world.camera(), centre, turn, size.width_m);
             self.flight.start(
                 world,
                 flight::View::new(&self.flight_shader, entry, size, p).screen(),
@@ -377,7 +379,7 @@ impl Portals {
         let centre = camera.target();
         let back = camera.eye() - centre;
         let size = &self.looks.doorway;
-        let entry = flight::Entry::new(camera, centre, flat::yaw_of(back), size.width_m);
+        let entry = flight::Entry::new(camera, centre, Quat::from_rotation_y(flat::yaw_of(back).to_radians()), size.width_m);
         let spirit = self.looks.journeys.styles[RELEASE];
         let passage = Passage {
             start: spirit,
@@ -413,20 +415,27 @@ impl Portals {
         chest: &mut Vec3,
         yaw: &mut f32,
         reset: bool,
-    ) -> EngineResult<bool> {
-        let from = *chest;
+    ) -> EngineResult<Option<Vec3>> {
+        let (from, facing) = (*chest, *yaw);
         self.spell_links(world, !reset)?;
         let crossed = world.travel(chest, yaw).is_some();
         self.spell_links(world, false)?;
         if !crossed || reset {
-            return Ok(false);
+            return Ok(None);
         }
         if let Some((door, returning)) = self.shown.iter().find_map(|s| {
             let returning = s.door.spell_step(from.to_array(), chest.to_array())?;
             Some((s.door.clone(), returning))
         }) {
             self.board(world, &door, returning);
+            let up = Vec3::from_array(door.near_up);
+            if up != Vec3::Y {
+                // Each end's yaw is read against its own ground.
+                let (a, b) = if returning { (door.far, door.near) } else { (door.near, door.far) };
+                *yaw = (facing - a.yaw_deg + 180. + b.yaw_deg).rem_euclid(360.);
+                return Ok(Some(if returning { up } else { Vec3::Y }));
+            }
         }
-        Ok(true)
+        Ok(Some(Vec3::Y))
     }
 }

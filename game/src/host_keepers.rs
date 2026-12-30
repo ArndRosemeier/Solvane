@@ -5,7 +5,7 @@
 //! Every wizard keeps a tab of their own (`Kit::gate_debts`): who owes one gets no second gate
 //! there until it is paid, but may still ask another.
 
-use super::{ahead, node_end, Access, DoorEnd, DoorLook, Doorway, TravelNode, DOOR_AHEAD_M};
+use super::{ahead, upward, node_end, Access, DoorEnd, DoorLook, Doorway, TravelNode, DOOR_AHEAD_M};
 use crate::host::{interaction_distance, Desk, DeskOffer, Event, Host, Refused};
 use crate::intent::PlayerId;
 use solvane_base::flat;
@@ -289,7 +289,7 @@ impl Host {
         }
         if let (Some((far, look, to)), Some(near)) = (door, near) {
             let until = Some(self.time_s() + gate.open_s);
-            self.register_door(Doorway { id: 0, look, near, far, by: Some(who), to: Some(to), until, size: None });
+            self.register_door(Doorway { id: 0, near_up: upward(), look, near, far, by: Some(who), to: Some(to), until, size: None });
         }
         let (paid, owed) = if o.on_credit { (0, o.price) } else { (o.price, 0) };
         let person = desk.person.clone();

@@ -1966,7 +1966,7 @@ impl PlayLoop {
                 cam.yaw = yaw_deg;
                 session.act(host, who, Intent::Face { yaw_deg });
             }
-            if put_down(world, me, arrival, to, order.yaw_deg, drawn_scale, scale)? {
+            if put_down(world, me, arrival, to, order.yaw_deg, drawn_scale, scale, map_towns.inverted_arch())? {
                 ground_waits += 1;
             }
         }
@@ -1999,7 +1999,7 @@ impl PlayLoop {
         } else if !arrival.waiting() && self.doorways.travelling() {
             world.walk(me, Vec3::ZERO)?;
         } else if !arrival.waiting() {
-            self.arch_visit.update(world, me, walker(scale), map_towns.inverted_arch())?;
+            walk_on_walls(&mut self.arch_visit, world, me, scale, map_towns.inverted_arch(), frame.dt)?;
             world.walk(me, thirteenth_hour::walking_frame(cam.upright.up()) * Vec3::from_array(order.velocity))?;
             if let Some(ride) = order.ride {
                 ride.apply(world, me)?;
@@ -2016,35 +2016,38 @@ impl PlayLoop {
         }
         // Never inside a trunk, a rock or a fence (one that streamed in
         // round the player): out beside it.
-        if world.solid_blocks(feet, 0.05) {
-            feet = world.free_place(feet, land::BODY_RADIUS_M);
+        let arch = map_towns.inverted_arch().filter(|arch| arch.contains(feet));
+        if let Some(beside) = out_of_a_solid(world, arch, feet) {
+            feet = beside;
             stepped_out += 1;
         }
         world.report("stepped out of solids", stepped_out);
         // Through an open doorway: Engine moves the walker (chest high, so the
         // sill does not catch the feet) and turns it as the far end faces.
-        let mut chest = feet + Vec3::Y;
+        let mut chest = feet + arch.and_then(|a| a.up_at(feet)).unwrap_or(Vec3::Y);
         let mut turned = drawn_yaw;
         // Refresh Engine's previous position on a host jump, too. Never
         // treat the long jump itself as a step through another opening.
-        let travel = (!arrival.waiting() || order.teleport.is_some())
-            && self.doorways.travel(
+        let travel = if arrival.waiting() && order.teleport.is_none() {
+            None
+        } else {
+            self.doorways.travel(
                 world,
                 &mut chest,
                 &mut turned,
                 order.teleport.is_some() || self.doorways.travelling(),
-            )?;
-        if travel {
+            )?
+        };
+        if let Some(up) = travel {
             let turn = angle_diff(turned, drawn_yaw);
             let moving = Quat::from_rotation_y(turn.to_radians()) * Vec3::from_array(order.velocity);
-            feet = exit_step(chest, moving, turned, gate_sink);
+            cam.arrive(up);
+            feet = exit_step(chest, moving, turned, gate_sink, up);
             // An uphill exit can put the feet inside the hillside (Beacon Hill).
-            feet = solvane_game::arrival::out_of_the_ground(
-                world,
-                me,
-                feet,
-                map_towns.ground_under(feet.to_array()),
-            );
+            if up == Vec3::Y {
+                let land_y = map_towns.ground_under(feet.to_array());
+                feet = solvane_game::arrival::out_of_the_ground(world, me, feet, land_y);
+            }
             if self.doorways.travelling() {
                 if put_down(
                     world,
@@ -2054,18 +2057,19 @@ impl PlayLoop {
                     turned,
                     drawn_scale,
                     scale,
+                    map_towns.inverted_arch(),
                 )? {
                     ground_waits += 1;
                 }
                 feet = world.world_transform(me)?.w_axis.truncate();
             } else {
-                world.walk(me, moving)?;
+                world.walk(me, thirteenth_hour::walking_frame(up) * moving)?;
             }
             drawn_yaw = turned;
             cam.yaw += turn;
             session.act(host, who, Intent::Face { yaw_deg: order.yaw_deg + turn });
         }
-        if travel || embassy.is_some() {
+        if travel.is_some() || embassy.is_some() {
             last_feet = None;
             crossed += 1;
             crossed_at = Some(now);
@@ -6716,12 +6720,29 @@ fn well_hint(
 
 /// Leave a spell or cave doorway a step clear of its plane, still moving
 /// as before, turned with the door. Engine sets no step back in one space.
-fn exit_step(chest: Vec3, moving: Vec3, yaw: f32, sink: f32) -> Vec3 {
+/// In the palace's arch and in Ada's room the player's character follows the
+/// ground's own up; whoever hung in the air there is put back.
+fn walk_on_walls(visit: &mut thirteenth_hour::Visit, world: &mut World, me: EntityId, scale: f32, arch: Option<thirteenth_hour::ArchSite>, dt: f32) -> EngineResult<()> {
+    if visit.update(world, me, walker(scale), arch, dt)? {
+        solvane_game::glog!("solvane: hung in the air in Ada's room: put back on the way");
+    }
+    Ok(())
+}
+
+/// Feet inside a trunk, a rock or a fence belong beside it. Not where one
+/// walks on walls: solids stand upright in the world, so the glass beside the
+/// porch lies under the feet there, and whoever crossed it was set back every
+/// frame and hung in the air (Arnd, 2026-12-30: "cant move an inch").
+pub(super) fn out_of_a_solid(world: &World, arch: Option<thirteenth_hour::ArchSite>, feet: Vec3) -> Option<Vec3> {
+    (arch.is_none() && world.solid_blocks(feet, 0.05)).then(|| world.free_place(feet, land::BODY_RADIUS_M))
+}
+
+pub(super) fn exit_step(chest: Vec3, moving: Vec3, yaw: f32, sink: f32, up: Vec3) -> Vec3 {
     let [sin, cos] = flat::toward(yaw);
     let away = Vec3::new(moving.x, 0., moving.z)
         .try_normalize()
         .unwrap_or(Vec3::new(sin, 0., cos));
-    chest - Vec3::Y * (1. + sink) + away * 0.5
+    chest - up * (1. + sink) + thirteenth_hour::walking_frame(up) * away * 0.5
 }
 
 /// A body put down at once at `to` (got up at home after dying, the cheat
@@ -6738,9 +6759,13 @@ fn put_down(
     yaw_deg: f32,
     drawn_scale: f32,
     scale: f32,
+    arch: Option<thirteenth_hour::ArchSite>,
 ) -> EngineResult<bool> {
-    let to = world.free_place(Vec3::from_array(to), land::BODY_RADIUS_M);
-    let place = Place::new(to.x, to.y + 0.05, to.z)
+    let to = Vec3::from_array(to);
+    let feet = arch
+        .and_then(|a| a.on_the_ground(to))
+        .unwrap_or_else(|| world.free_place(to, land::BODY_RADIUS_M) + Vec3::Y * 0.05);
+    let place = Place::new(feet.x, feet.y, feet.z)
         .with_yaw_deg(yaw_deg)
         .with_scale(drawn_scale);
     world.set_place(me, place)?;

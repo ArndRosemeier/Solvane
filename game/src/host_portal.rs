@@ -114,6 +114,10 @@ pub struct Doorway {
     /// The near end (in front of the caster) and the far end.
     pub near: DoorEnd,
     pub far: DoorEnd,
+    /// The up of the ground the near end stands on: a wall's or a ceiling's
+    /// in the palace, where its yaw is read against that surface.
+    #[serde(default = "upward")]
+    pub near_up: [f32; 3],
     /// The caster or the player a keeper opened it for.
     pub by: Option<PlayerId>,
     /// Destination node for a spell, city key for an embassy pair, or [`TO_GRAVE`].
@@ -124,6 +128,11 @@ pub struct Doorway {
     /// `looks/portals.json` (a dungeon mouth's).
     #[serde(default)]
     pub size: Option<[f32; 2]>,
+}
+
+/// The up of ordinary ground ([`Doorway::near_up`]).
+pub fn upward() -> [f32; 3] {
+    [0., 1., 0.]
 }
 
 /// Where a player asked a portal to go, until the cast ends.
@@ -225,6 +234,7 @@ impl Host {
             look: DoorLook::Cave,
             near,
             far,
+            near_up: upward(),
             by: None,
             to: None,
             until: None,
@@ -232,12 +242,13 @@ impl Host {
         })
     }
 
-    fn open_timed(&mut self, who: PlayerId, near: DoorEnd, node: &TravelNode, seconds: f32) {
+    fn open_timed(&mut self, who: PlayerId, (near, near_up): (DoorEnd, [f32; 3]), node: &TravelNode, seconds: f32) {
         self.register_door(Doorway {
             id: 0,
             look: DoorLook::of(node.network),
             near,
             far: node_end(node),
+            near_up,
             by: Some(who),
             to: Some(node.id.clone()),
             until: Some(self.time_s() + seconds),
@@ -345,7 +356,7 @@ impl Host {
                     .ability(&aim.ability)
                     .and_then(|a| a.effects.portal.clone())
                     .expect("aimed at a portal ability");
-                let near = ahead(p.feet, p.yaw_deg);
+                let near = self.gate_before(p.feet, p.yaw_deg);
                 self.players.get_mut(&who).expect("found above").portal = None;
                 self.open_timed(who, near, &node, fx.open_s);
             }
@@ -458,9 +469,12 @@ impl Host {
             return Err("You are already at your bind point".into());
         }
         let (feet, yaw, home) = (p.feet, p.yaw_deg, p.home);
-        let mut near = ahead(feet, yaw);
-        near.at[1] = self.fixture_floor(near.at);
-        if !solvane_rules::fight::same_floor(feet, near.at) || !self.fixture_clear(feet, near.at) {
+        let (mut near, near_up) = self.gate_before(feet, yaw);
+        let level = near_up == upward();
+        if level {
+            near.at[1] = self.fixture_floor(near.at);
+        }
+        if level && (!solvane_rules::fight::same_floor(feet, near.at) || !self.fixture_clear(feet, near.at)) {
             return Err("There is no room for a doorway here".into());
         }
         let far = self.home_end(home, yaw);
@@ -469,6 +483,7 @@ impl Host {
             look: DoorLook::Ley,
             near,
             far,
+            near_up,
             by: Some(who),
             to: None,
             until: Some(self.time_s() + stone.open_s),
@@ -481,6 +496,15 @@ impl Host {
             .kit
             .home_stone_ready_s = ready;
         Ok(())
+    }
+
+    /// A doorway's near end in front of somebody, on whatever they stand on:
+    /// on a wall of the palace it stands out of that wall. With its up.
+    fn gate_before(&self, feet: [f32; 3], yaw: f32) -> (DoorEnd, [f32; 3]) {
+        match self.fight.along_the_walls(feet, yaw, DOOR_AHEAD_M) {
+            Some((at, up, on)) => (DoorEnd { at, yaw_deg: (on + 180.).rem_euclid(360.) }, up),
+            None => (ahead(feet, yaw), upward()),
+        }
     }
 
     /// The far end at the bind point: the doorway stands on it and lets its
