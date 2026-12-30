@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.101 (2026-12-30)
-
-- Nothing changes in the game. The fight simulator now plays one player or a party against a group, at once or one after
-  another, with enemies that have trades. The simulated player reacts a moment late and sometimes picks the wrong enemy.
-
 ## 1.100 (2026-12-30)
 
 - Nothing changes in the game. The plan for dungeons with two warring groups: a group that you have killed one of stays
