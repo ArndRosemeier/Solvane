@@ -88,7 +88,8 @@ pub struct Person {
     pub town: String,
     /// One of [`POSTS`], `venue:<id>`, `camp:<spot>` at an outpost,
     /// `event:<kind>` for who comes with a world event (their town too), or
-    /// `station:<travel node>` for a public keeper.
+    /// `station:<travel node>` for a public keeper, or `dungeon:<id>` for who
+    /// has a post in that dungeon (their town too).
     pub post: String,
     /// The faction they belong to (`factions.json`), if any. A vendor's
     /// prices follow the player's standing with it.
@@ -146,6 +147,11 @@ impl Person {
         self.named_post("realm:")
     }
 
+    /// Who has a post in a dungeon, whose file says where (`people`).
+    pub fn dungeon(&self) -> Option<&str> {
+        self.named_post("dungeon:")
+    }
+
     fn named_post(&self, prefix: &str) -> Option<&str> {
         self.post.strip_prefix(prefix).filter(|id| {
             !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
@@ -177,7 +183,7 @@ impl Person {
             if self.event().is_some_and(|e| e == self.town && rules.events.ship.captain == self.id) {
                 return Ok(());
             }
-            if self.realm().is_some_and(|r| r == self.town) {
+            if self.realm().or(self.dungeon()).is_some_and(|r| r == self.town) {
                 return Ok(());
             }
             if self.venue().is_some() || self.camp().is_some() || post_kind(&self.post).is_some() {
