@@ -70,6 +70,7 @@ pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as Recover
 mod auras;
 pub use auras::{Aura, Tick, TickKind};
 mod pet_orders;
+pub mod person;
 mod threat;
 use threat::ThreatChange;
 pub use pet_orders::{PetCommand, PetStance};
@@ -901,6 +902,9 @@ pub struct Fight<'r> {
     alive_units: std::collections::BTreeSet<UnitId>,
     /// Player-side unit slots (players and player pets), kept small for `calm`.
     player_units: Vec<UnitId>,
+    /// Units somebody plays, with their hands ([`person`]): the simulator's
+    /// only. Mutate only via `Fight::play` and what they do.
+    people: BTreeMap<UnitId, person::Person>,
     /// How often each slot was given to a new unit ([`Fight::life`]); missing
     /// entries are 0. Mutate only via `recycle_unit`.
     lives: Vec<u32>,
@@ -961,6 +965,7 @@ impl<'r> Fight<'r> {
             alive_units: Default::default(),
             lives: Vec::new(),
             player_units: Vec::new(),
+            people: Default::default(),
         }
     }
 
@@ -4595,6 +4600,10 @@ impl<'r> Fight<'r> {
                 self.choose_pet_target(o, id);
                 return;
             }
+            if self.people.contains_key(&id) {
+                self.person_turns(id);
+                return;
+            }
             // A player whose target died turns to the nearest living foe (an add);
             // a real player picks their own.
             if !u.controlled && u.target.is_some_and(|t| !self.units[t].alive) {
@@ -4723,6 +4732,10 @@ impl<'r> Fight<'r> {
     }
 
     fn decide(&mut self, id: UnitId) {
+        if self.people.contains_key(&id) {
+            self.person_acts(id);
+            return;
+        }
         if self.units[id].cast.is_some() || self.disabled(id) || self.units[id].controlled {
             return;
         }
@@ -4837,7 +4850,7 @@ impl<'r> Fight<'r> {
             self.shift(id, v, self.dt);
             return;
         }
-        if !self.can_follow(id) {
+        if self.person_runs(id) || !self.can_follow(id) {
             return;
         }
         let speed = self.speed(id) * self.dt;
@@ -4902,7 +4915,7 @@ impl<'r> Fight<'r> {
         {
             return;
         }
-        if !u.engaged || !u.auto_attacking() || u.cast.is_some() || self.disabled(id) {
+        if !u.engaged || !u.auto_attacking() || u.cast.is_some() || self.disabled(id) || self.runs(id) {
             return;
         }
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
