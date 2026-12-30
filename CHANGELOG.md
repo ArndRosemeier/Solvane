@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.105 (2026-12-30)
+
+- Two groups can live in one dungeon and fight each other, as the armies on a battleground do. They start when somebody
+  is near enough to hear it. Both attack every visitor on sight, until the visitor kills one of them: then the other
+  group lets the visitor be, and the names of its people stop being red. Whoever kills on both sides is hated by both.
+  It counts for the whole party and is forgotten once everybody has been out of the place for five minutes.
+- A foe that the other group killed gives nothing. One that the players had a fair share in gives everything.
+- No dungeon has two such groups yet: they come with the rework of each place.
+
 ## 1.104 (2026-12-30)
 
 - Dexterity is now called Cunning. It decides from how far your character notices things; the character sheet shows it as
