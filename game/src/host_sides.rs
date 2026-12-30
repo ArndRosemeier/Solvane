@@ -198,18 +198,20 @@ impl Host {
         }
     }
 
-    /// The players in place number `n`: near one of the camps of its sides.
+    /// The players in place number `n`: in the dungeon its camps belong to,
+    /// or near one of them where it is none.
     fn inside(&self, n: usize) -> Vec<PlayerId> {
         let near = self.rules.ai.factions.sides.place_m;
         let place = &self.quarrels[n].place;
-        let homes: Vec<[f32; 2]> = (self.camps.iter())
+        let camps: Vec<_> = (self.camps.iter())
             .filter(|c| c.side.as_ref().is_some_and(|s| s.place == *place))
-            .map(|c| c.at)
+            .map(|c| (c.id.as_str(), c.at))
             .collect();
-        (self.players.iter())
-            .filter(|(_, p)| homes.iter().any(|at| flat::dist(p.feet, *at) <= near))
-            .map(|(who, _)| *who)
-            .collect()
+        let is_in = |feet: [f32; 3]| {
+            (camps.first().and_then(|(id, _)| self.dungeons.holds(id, feet)))
+                .unwrap_or_else(|| camps.iter().any(|(_, at)| flat::dist(feet, *at) <= near))
+        };
+        self.players.iter().filter(|(_, p)| is_in(p.feet)).map(|(who, _)| *who).collect()
     }
 
     /// The players' blasts pass over a side that lets them be.
@@ -223,8 +225,8 @@ impl Host {
         }
     }
 
-    /// Once a second: a place that everybody has left for a while forgets
-    /// what they did there.
+    /// Once a second: a place that everybody has left forgets what they did
+    /// there when its dead may come back.
     pub(super) fn side_tick(&mut self, now: f32) {
         if !self.tick.is_multiple_of(super::TICK_HZ as u64) {
             return;
@@ -235,7 +237,7 @@ impl Host {
             }
             if !self.inside(n).is_empty() {
                 self.quarrels[n].visited = now;
-            } else if now - self.quarrels[n].visited >= self.rules.ai.factions.sides.forget_s {
+            } else if now - self.quarrels[n].visited >= self.rules.ai.respawn.dungeon_absent {
                 self.quarrels[n].lost = [false; 2];
             }
             // For who joined since, too.

@@ -443,6 +443,9 @@ pub struct Named {
 pub struct Respawn {
     pub outdoor: BTreeMap<Rank, f32>,
     pub dungeon: BTreeMap<Rank, f32>,
+    /// Nobody of a dungeon comes back while a visitor is in it, nor sooner than
+    /// this (s) after the last one left.
+    pub dungeon_absent: f32,
     pub boss: f32,
     pub sovereign: f32,
     /// A start town's ring (`starter_rings.json`): every rank comes back
@@ -705,11 +708,9 @@ pub struct SidesAi {
     pub hear_m: f32,
     /// The share of the harm players must have done for a kill to be theirs.
     pub least_share: f32,
-    /// A player this near one of their camps (m) is in the place.
+    /// A player this near one of their camps (m) is in the place, where it is
+    /// no dungeon.
     pub place_m: f32,
-    /// Once everybody has been away this long (s), they forget whom the
-    /// players killed.
-    pub forget_s: f32,
 }
 
 // ---------------------------------------------------------------------------

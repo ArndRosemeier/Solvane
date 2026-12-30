@@ -12,6 +12,21 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - A foe that the other group killed gives nothing. One that the players had a fair share in gives everything.
 - No dungeon has two such groups yet: they come with the rework of each place.
 
+## 1.103 (2026-12-30)
+
+- Nothing changes in the game. The fast tests pass again after the enemies got a file for each place: nine of them still
+  made their own data in the old form. The dungeon principles now count a pair as the ordinary fight for one player.
+
+## 1.102 (2026-12-30)
+
+- Nothing changes in the game. The fight simulator now plays one player or a party against a group, at once or one after
+  another, with enemies that have trades. The simulated player reacts a moment late and sometimes picks the wrong enemy.
+
+## 1.101 (2026-12-30)
+
+- Whoever you defeat in a dungeon stays down for as long as somebody of your party is in there, and for five minutes after the
+  last one has left. Until now they came back after their 18 to 24 minutes even behind your back. Bosses keep their two hours.
+
 ## 1.100 (2026-12-30)
 
 - Nothing changes in the game. The plan for dungeons with two warring groups: a group that you have killed one of stays

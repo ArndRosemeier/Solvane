@@ -158,7 +158,7 @@ fn a_place_forgets_once_everybody_has_been_away_for_a_while() {
         h.tick = h.tick.next_multiple_of(TICK_HZ as u64);
         h.side_tick(now);
     };
-    let forget = rules().ai.factions.sides.forget_s;
+    let forget = rules().ai.respawn.dungeon_absent;
     let start = h.time_s();
     second(&mut h, start + forget * 3.0);
     assert!(calm(&h), "not while somebody is there");

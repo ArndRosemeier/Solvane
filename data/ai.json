@@ -136,6 +136,7 @@
       "standard": 1080,
       "veteran": 1440
     },
+    "dungeon_absent": 300,
     "boss": 7200,
     "sovereign": 21600,
     "spread": 0.2,
@@ -144,7 +145,7 @@
       "dungeon_chance": 0.30
     },
     "clock": "world",
-    "note": "Seconds of world time (time the world's host plays). Named spawns sit on a placeholder's spot: each placeholder has a 10% chance outdoors and a 30% chance underground to be the named instead. Bosses come back after 2 h, Sovereigns after 6 h. Night-only spawns appear only between dusk and dawn. Groups of a start town's ring (starter_rings.json) come back after `starter` seconds whatever their rank, so a party of four does not empty it.",
+    "note": "Seconds of world time (time the world's host plays). Named spawns sit on a placeholder's spot: each placeholder has a 10% chance outdoors and a 30% chance underground to be the named instead. Bosses come back after 2 h, Sovereigns after 6 h. Night-only spawns appear only between dusk and dawn. Groups of a start town's ring (starter_rings.json) come back after `starter` seconds whatever their rank, so a party of four does not empty it. Whatever its time, nobody of a dungeon comes back while a player is inside, nor sooner than `dungeon_absent` seconds after the last one left.",
     "starter": 150
   },
   "day_night": {
@@ -326,7 +327,7 @@
     "warn_s": 6.0,
     "feud_radius": 25.0,
     "aid_radius": 20.0,
-    "sides": {"hear_m": 45.0, "least_share": 0.3, "place_m": 120.0, "forget_s": 300.0},
-    "note": "A faction mob meets a player by the player's standing tier (factions.json `guards`): attack on sight within the aggro radius; warn within aggro radius × warn_mult, then attack one who stays warn_s seconds; watch, ignore and aid never start a fight (aid joins the player's fight against the faction's foes within aid_radius). Mobs of factions that are enemies (either lists the other) fight when within feud_radius and in sight. Mobs without a faction attack as before. `sides`: the two sides of one place (encounters/<place>.json `sides`) begin a fight with each other only when a player is within hear_m. Both attack every player, but once players killed one of a side the other side lets them be; whoever killed on both sides is hated by both. They forget it when no player was within place_m of any of their camps for forget_s. A kill counts for players when they did least_share of the harm."
+    "sides": {"hear_m": 45.0, "least_share": 0.3, "place_m": 120.0},
+    "note": "A faction mob meets a player by the player's standing tier (factions.json `guards`): attack on sight within the aggro radius; warn within aggro radius × warn_mult, then attack one who stays warn_s seconds; watch, ignore and aid never start a fight (aid joins the player's fight against the faction's foes within aid_radius). Mobs of factions that are enemies (either lists the other) fight when within feud_radius and in sight. Mobs without a faction attack as before. `sides`: the two sides of one place (encounters/<place>.json `sides`) begin a fight with each other only when a player is within hear_m. Both attack every player, but once players killed one of a side the other side lets them be; whoever killed on both sides is hated by both. They forget it once nobody was in the dungeon for as long as its dead stay away (respawn.dungeon_absent); where the place is no dungeon, whoever is within place_m of one of their camps is in it. A kill counts for players when they did least_share of the harm."
   }
 }
