@@ -79,9 +79,10 @@ pub struct QuestHome {
 }
 
 /// The home of every named person who has a place on the map (who comes with a world event
-/// or holds a realm's door has none).
+/// or holds a realm's door has none, and who lives in a dungeon gets theirs by
+/// [`Books::with_dungeons`](super::Books::with_dungeons)).
 pub(super) fn quest_homes(map: &solvane_areas::world::WorldMap, book: &QuestBook) -> Result<Vec<QuestHome>, String> {
-    (book.all_people().filter(|p| p.event().is_none() && p.realm().is_none()))
+    (book.all_people().filter(|p| p.event().or(p.realm()).or(p.dungeon()).is_none()))
         .map(|person| {
             let id = person.station().unwrap_or(&person.town);
             let p = (map.places.iter().find(|p| p.id == id))
@@ -1066,6 +1067,7 @@ mod tests {
         let givers = [Giver {
             id: "boro_rivet".into(), name: "Boro Rivet".into(), entity: None,
             feet: [-160., 0., 0.].into(), seen: [-160., 0., 0.].into(), yaw_deg: 0., town: "cinderwick".into(),
+            in_dungeon: false,
         }];
         let mut view = Compass {
             host: &h, floor: None, givers: &givers, feet: [0.; 3], yaw: 0.,
@@ -1093,6 +1095,7 @@ mod tests {
         let h = host();
         let stands = |id: &str, feet: [f32; 3]| Giver {
             id: id.into(), name: id.into(), entity: None, feet: feet.into(), seen: feet.into(), yaw_deg: 0., town: "somewhere".into(),
+            in_dungeon: false,
         };
         let all = [stands("darra_coil", [5., 0., 0.]), stands("th_accountant", [9., 74., 3.])];
         let near = |givers| Compass { host: &h, floor: None, givers, feet: [0.; 3], yaw: 0. };

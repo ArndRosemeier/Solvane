@@ -740,6 +740,7 @@ impl SiteSpec {
             pit: None,
             open_air: None,
             realm: None,
+            people: vec![],
             crossings: vec![],
             lookouts: None,
             fittings: vec![],
