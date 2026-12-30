@@ -292,6 +292,7 @@ impl HostWorld<'_> {
             | Event::AugmentRefused { who, .. }
             | Event::Traded { who, .. }
             | Event::Served { who, .. }
+            | Event::WarmBun { who }
             | Event::ServiceRefused { who, .. }
             | Event::TradeRefused { who, .. }
             | Event::ItemRefused { who, .. }

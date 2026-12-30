@@ -88,10 +88,15 @@ fn the_guide_waits_for_who_dawdles_and_hurries_after_who_strays() {
     assert!(guide.hurry > 0.5);
     // There: all of them go round what one was sent to.
     go(&mut guide, goal + X * 6., 8.);
-    assert!(guide.waiting().iter().all(|p| p.distance(goal) < 2.5));
+    assert!(guide.groups().step_by(8).all(|l| l.tail[0].distance(goal) < 2.5));
     // The errand is done.
     for _ in 0..60 {
         guide.step(&net, Some(feet), None, 1. / 30.);
     }
     assert_eq!(guide.glow, 0.);
+}
+
+#[test]
+fn the_shader_of_their_soft_light_is_valid() {
+    super::halo_look().check().unwrap();
 }

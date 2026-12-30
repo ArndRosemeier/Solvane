@@ -1117,6 +1117,9 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             };
             return Some((format!("{what}{paid}"), Tone::Reward));
         }
+        Event::WarmBun { who: w } if *w == who => {
+            return Some(("A bun, still warm from the cupboard: you are Well-Fed".into(), Tone::Reward));
+        }
         Event::ServiceRefused { who: w, why } if *w == who => {
             return Some((why.clone(), Tone::Quiet));
         }

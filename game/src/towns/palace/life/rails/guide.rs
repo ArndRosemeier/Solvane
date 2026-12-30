@@ -75,9 +75,12 @@ impl Guide {
         self.pack - self.me
     }
 
-    /// The middle of the waiting ones, left and right.
-    pub fn waiting(&self) -> [Vec3; 2] {
-        [0, SIDE].map(|n| self.lights[n..n + WAIT].iter().map(|l| l.tail[0]).sum::<Vec3>() / WAIT as f32)
+    /// The middle light of every group of them, the waiting ones of a side first.
+    pub fn groups(&self) -> impl Iterator<Item = &Light> {
+        self.lights.chunks(SIDE).flat_map(|side| {
+            let (wait, run) = side.split_at(WAIT);
+            [&wait[WAIT / 2]].into_iter().chain(run.chunks(RUN).map(|g| &g[RUN / 2]))
+        })
     }
 
     pub fn step(&mut self, net: &Net, feet: Option<Vec3>, goal: Option<Vec3>, dt: f32) {

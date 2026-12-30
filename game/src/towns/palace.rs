@@ -329,7 +329,7 @@ impl MapTowns {
                 let decks = house.fixtures().map(|(p, key, title, read)| {
                     Mechanism::reading(key, (house.origin + p + Y).to_array(), title, read)
                 });
-                decks.chain(house.ada_notes())
+                decks.chain(house.ada_notes()).chain([Mechanism::cupboard(life::cupboard(house).to_array())])
             })
             .collect()
     }

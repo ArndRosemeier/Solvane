@@ -2371,7 +2371,7 @@ impl PlayLoop {
             host.mechanism_open(solvane_game::towns::TIDE_DIAL),
             daylight,
             host.player(who),
-            solvane_game::towns::Moment { gong: host.gong_rings(), seep: host.picture_stirs(), ..solvane_game::towns::Moment::of(&rules.world, clock_s) },
+            solvane_game::towns::Moment { gong: host.gong_rings(), seep: host.picture_stirs(), cupboard: host.cupboard_party(), ..solvane_game::towns::Moment::of(&rules.world, clock_s) },
         )?;
         for (name, at) in towns.take_struck() {
             sounds.landmark(world, name, at)?;
@@ -6719,8 +6719,6 @@ fn well_hint(
     None
 }
 
-/// Leave a spell or cave doorway a step clear of its plane, still moving
-/// as before, turned with the door. Engine sets no step back in one space.
 /// In the palace's arch and in Ada's room the player's character follows the
 /// ground's own up; whoever hung in the air there is put back.
 fn walk_on_walls(visit: &mut thirteenth_hour::Visit, world: &mut World, me: EntityId, scale: f32, arch: Option<thirteenth_hour::ArchSite>, dt: f32) -> EngineResult<()> {
@@ -6738,6 +6736,8 @@ pub(super) fn out_of_a_solid(world: &World, arch: Option<thirteenth_hour::ArchSi
     (arch.is_none() && world.solid_blocks(feet, 0.05)).then(|| world.free_place(feet, land::BODY_RADIUS_M))
 }
 
+/// Leave a spell or cave doorway a step clear of its plane, still moving
+/// as before, turned with the door. Engine sets no step back in one space.
 pub(super) fn exit_step(chest: Vec3, moving: Vec3, yaw: f32, sink: f32, up: Vec3) -> Vec3 {
     let [sin, cos] = flat::toward(yaw);
     let away = Vec3::new(moving.x, 0., moving.z)

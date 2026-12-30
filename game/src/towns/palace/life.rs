@@ -49,6 +49,11 @@ pub(in crate::towns) struct Seen<'a> {
     pub heard: &'a mut Vec<(&'static str, Vec3)>,
 }
 
+/// Where one knocks at the proving cupboard.
+pub(super) fn cupboard(house: &Palace) -> Vec3 {
+    kitchen::pantry::knocks_at(house)
+}
+
 /// One thing the house does by itself. Made whole on the worker by its
 /// `prepare(&Palace)`; the calls here are the owner's and stay small.
 pub(in crate::towns) trait Part: Send {
