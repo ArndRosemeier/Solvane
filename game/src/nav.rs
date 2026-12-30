@@ -9,7 +9,9 @@
 //! stream in with their tiles): they are Engine solids, and a body slides
 //! round them step by step (`land::walk_body`).
 
+pub(crate) mod caves;
 pub(crate) mod streets;
+pub use caves::{CaveStore, WayBetween};
 use engine::prelude::Vec3;
 use solvane_areas::data::PartShape;
 use solvane_areas::{Area, Piece};
@@ -545,6 +547,8 @@ pub(crate) struct Routes {
     land: Vec<(f32, Arc<WalkMap>)>,
     detours: BTreeMap<UnitId, Detour>,
     journeys: BTreeMap<UnitId, streets::Journey>,
+    /// Carved places, over all their rooms and storeys.
+    pub(crate) caves: caves::Caves,
 }
 
 const REPLAN_M: f32 = 1.5;
@@ -569,6 +573,11 @@ impl Routes {
         }
     }
 
+    /// Another field and other towns. The caves stay.
+    pub(crate) fn above(self, field: Arc<WalkMap>, towns: Option<Arc<crate::towns::MapTowns>>) -> Self {
+        Self { caves: self.caves, ..Self::new(field, towns) }
+    }
+
     pub(crate) fn set_built(&mut self, maps: Vec<(f32, Arc<WalkMap>)>) {
         self.detours
             .retain(|_, r| !self.built.iter().any(|(_, m)| Arc::ptr_eq(m, &r.map)));
@@ -578,6 +587,7 @@ impl Routes {
     pub(crate) fn clear(&mut self, unit: UnitId) {
         self.journeys.remove(&unit);
         self.detours.remove(&unit);
+        self.caves.clear(unit);
     }
 
     /// Does a body held at `feet` (out on the land) want a land map made
@@ -601,20 +611,22 @@ impl Routes {
     }
 
     pub(crate) fn active(&self, unit: UnitId) -> bool {
-        self.detours.contains_key(&unit) || self.journeys.contains_key(&unit)
+        self.detours.contains_key(&unit) || self.journeys.contains_key(&unit) || self.caves.active(unit)
     }
 
     /// Searching across frames is normal. Only give up on the same goal
     /// after exhausting the search, never while a corner remains to walk.
     pub(crate) fn stranded(&self, unit: UnitId, target: [f32; 3]) -> bool {
-        self.detours
-            .get(&unit)
-            .is_some_and(|r| r.exhausted && flat::dist(r.goal, target) <= REPLAN_M)
+        self.caves.stranded(unit, target)
+            || (self.detours.get(&unit)).is_some_and(|r| r.exhausted && flat::dist(r.goal, target) <= REPLAN_M)
     }
 
     /// The body of `unit` stands still because its map knows no way (or none
     /// nearer than where it stands), and what sort of map that is.
     pub(crate) fn shut_in(&self, unit: UnitId) -> Option<Shut> {
+        if self.caves.shut_in(unit) {
+            return Some(Shut { outdoors: false, level: false });
+        }
         let r = self.detours.get(&unit).filter(|r| r.search.is_none() && r.corners.is_empty())?;
         let outdoors = self.land.iter().map(|(_, m)| m).chain(&self.field).any(|m| Arc::ptr_eq(m, &r.map));
         Some(Shut { outdoors, level: r.map.surface.is_none() })
@@ -674,6 +686,11 @@ impl Routes {
         goal: [f32; 3],
         underground: bool,
     ) -> [f32; 3] {
+        if let Some(next) = self.caves.steer(unit, feet, want, goal) {
+            self.journeys.remove(&unit);
+            self.detours.remove(&unit);
+            return next;
+        }
         let mut want = want;
         let mut goal = goal;
         if let Some(towns) = self.towns.as_ref().filter(|_| !underground) {

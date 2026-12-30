@@ -119,6 +119,19 @@ fn floor_points(kind: &PieceKind) -> (Vec<[f32; 3]>, bool) {
     }
 }
 
+impl Warren {
+    /// Points on every floor there is, a few metres apart along the passages, in the
+    /// order of the file's pieces (their index beside each), then the crossings and
+    /// bridges (no index).
+    pub fn walked_points(&self) -> impl Iterator<Item = (Option<usize>, [f32; 3])> + '_ {
+        let file = self.file();
+        let pieces = file.pieces.iter().enumerate().flat_map(|(i, p)| floor_points(&p.kind).0.into_iter().map(move |at| (Some(i), at)));
+        let crossings = file.crossings.iter().flat_map(|c| fine(&[c.from, c.to]));
+        let bridges = file.bridges.iter().flat_map(|b| [b.from, b.deck(0.5), b.to]);
+        pieces.chain(crossings.chain(bridges).map(|at| (None, at)))
+    }
+}
+
 impl Ways {
     pub fn of(w: &Warren) -> Ways {
         let file = w.file();
