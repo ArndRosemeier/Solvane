@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.057 (2026-12-30)
+
+- War-drummers hold their drum by its strap. It used to float beside the hand.
+
 ## 1.056 (2026-12-30)
 
 - The tooltip of a buff or debuff says what it does, with the numbers it has right now: how much it changes each stat
