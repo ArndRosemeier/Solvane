@@ -76,7 +76,8 @@ About one dungeon in seven. The queue names them under `sides`.
 - **Two sides, never three.** One sees at a glance who belongs to which: people against spiders, the living against the drowned.
 - **Each has its own part of the place,** with its own boss. Between them lies ground where they meet, and there they fight now and then.
 - **The visitor gets to see it.** A battle starts when somebody is near enough to hear it, not in an empty hall.
-- **Both sides attack the visitor.** There is no side to join, no standing to earn and nothing to learn first. One can walk in, wait for the winner, or slip past.
+- **Both sides attack the visitor on sight, until the visitor kills one of them.** Then the other side lets the visitor be, and the names of its people stop being red. The last kill decides: whoever then kills one of the calm side has that side after them again, and calms its enemies. It counts for the whole party until they leave the dungeon, and changes no standing outside. (Arnd, 2026-12-31.)
+- **Nobody has to know that.** Whoever fights everybody has a good dungeon too. Both bosses can be fought, also that of the calm side.
 - **It stays fair for one player.** At a clash there are at most three a side, and those who win are hurt. Foes who fall to each other give no experience and no loot of their own.
 
 ### 11. A few places have somebody who is simply neutral
