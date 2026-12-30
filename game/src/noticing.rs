@@ -120,6 +120,13 @@ impl Noticing {
         self.known.get(&unit).is_some_and(|k| k.notice == Notice::Clear && k.lost_s.is_none())
     }
 
+    /// Whether the name over `m` shows on `who`'s screen: a foe's once it is
+    /// noticed or targeted, anybody else's always.
+    pub fn shows_name(&self, host: &Host, who: PlayerId, m: &Mob) -> bool {
+        let target = host.player(who).and_then(|p| host.fight().unit(p.unit).target());
+        self.named(m.unit) || !host.is_foe_of(m, who) || target == Some(m.unit)
+    }
+
     /// The foes for the minimap, those `shows` lets through (the floor one is on).
     pub fn marks(&self, host: &Host, now: f32, shows: impl Fn(&Mob) -> bool) -> Vec<FoeMark> {
         let fades = host.rules().perception.bodies.fades_s;

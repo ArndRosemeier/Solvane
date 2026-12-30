@@ -2772,7 +2772,6 @@ impl PlayLoop {
         let mut new_bodies = solvane_game::bodies::NewBodies::for_frame(engine::env::verify_run());
         let viewer_level = host.player(who).map_or(kit.level, |p| p.kit.level);
         noticing.look(host, who, frame.time);
-        let target = host.player(who).and_then(|p| host.fight().unit(p.unit).target());
         // Keep only ids across the mutable movement step. Wildlife has its own renderer.
         // Iterate awake mobs plus any existing body whose mob just went gone.
         mob_units.clear();
@@ -2820,9 +2819,8 @@ impl PlayLoop {
             mob_arms.hang(world, body.entity, &mut body.coming, &mut body.held)?;
             let (con, grow) = (Con::seen(host, who, viewer_level, u), m.body_scale(rules));
             let height_m = creature_models.models[&body.model].height_m * grow;
-            let named = noticing.named(u) || !host.is_foe_of(m, who) || target == Some(u);
-            body.show_name(world, rules, m, named.then_some(con), height_m)?;
             noticing.measured(u, height_m);
+            body.show_name(world, rules, m, noticing.shows_name(host, who, m).then_some(con), height_m)?;
             if body.con != Some(con) {
                 body.con = Some(con);
                 host.set_girth(u, creature_models.models[&body.model].girth_m * grow);
@@ -3912,11 +3910,7 @@ impl PlayLoop {
                 belt_lantern.update(world, me, under_rock, hour, toggle, frame.dt)?;
             }
             world.report("belt_lantern", belt_lantern.lit());
-            // Enemies see a light in the dark: the host hears of it when it changes.
-            let burns = belt_lantern.lit();
-            if belt_lantern.dark() && host.player(who).is_some_and(|p| p.lantern != burns) {
-                session.act(host, who, Intent::Lantern(burns));
-            }
+            tell_of_light(belt_lantern, session, host, who);
         }
         if let (Some(h), Some(player)) = (in_hand.as_mut(), host.player(who)) {
             rig.take_up(world, me, solvane_game::held::base_in_hand(&host, player))?;
@@ -6899,6 +6893,13 @@ fn click_person(
 
 /// A fixture worked by key or click: a chest or reliquary opens its loot
 /// window to pick from; anything else goes to the host.
+/// Enemies see a light in the dark: the host hears of it when it changes.
+fn tell_of_light(lantern: &solvane_game::lantern::BeltLantern, session: &mut Session, host: &mut Host, who: PlayerId) {
+    if let Some(told) = lantern.tells(host, who) {
+        session.act(host, who, told);
+    }
+}
+
 fn work_fixture(loot_click: &mut LootClick, combat_hud: &mut CombatHud, host: &mut Host, session: &mut Session, who: PlayerId, intent: Intent) {
     match loot_click.fixture(host, who, intent) {
         solvane_game::loot_click::Fixture::Send(i) => session.act(host, who, i),

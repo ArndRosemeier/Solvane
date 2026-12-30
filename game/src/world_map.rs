@@ -1119,6 +1119,18 @@ fn single_spots(ui: &SkinUi<'_>, grave: Option<Pos2>, event: Option<Pos2>) {
 /// How wide the plaque of an event's name is.
 const EVENT_WIDE: f32 = 104.;
 
+impl crate::noticing::FoeMark {
+    fn draw(&self, ui: &engine::ui_skin::SkinUi, p: Pos2) {
+        if self.vague {
+            // Only heard or felt: something is about there.
+            let red = egui::Color32::from_rgb(214, 74, 52).gamma_multiply(self.strength);
+            ui.label_colored(p, Align2::CENTER_CENTER, "?", "quest_offer", red);
+        } else {
+            ui.map_pin(p, MapPin::Foe, 0.9 * self.strength);
+        }
+    }
+}
+
 impl MapUi {
     pub fn new(
         assets: &Path,
@@ -1591,13 +1603,7 @@ impl MapUi {
             }
         }
         for (f, p) in v.foes.iter().filter_map(|f| Some((f, to(f.at)?))) {
-            if f.vague {
-                // Only heard or felt: something is about there.
-                let red = egui::Color32::from_rgb(214, 74, 52).gamma_multiply(f.strength);
-                ui.label_colored(p, Align2::CENTER_CENTER, "?", "quest_offer", red);
-            } else {
-                ui.map_pin(p, MapPin::Foe, 0.9 * f.strength);
-            }
+            f.draw(&ui, p);
         }
         if floor.is_none() {
             crate::front_ui::on_minimap(&ui, v.fronts, &to, sym * 1.2, hover, &mut tip);

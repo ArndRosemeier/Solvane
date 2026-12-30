@@ -89,7 +89,25 @@ Each fight: a preparation phase (buffs, pets, stances; then the player rests to 
 
 Item aspects (procs on gear) are modelled since 0.009: `--aspect <id>` (repeatable) puts an aspect from `loot.json` on the player, and the output counts how often each proc fired. Procs may now carry a condition (`when`) and fire on a finished spell (`on_cast`) or an interrupt (`on_interrupt`); `on_block` procs never fired before 0.009 and now do.
 
-Not modelled: terrain and line of sight, more than one mob, party members, positioning beyond "facing", the secondary stats on items, consumables, masteries.
+Not modelled in a duel: terrain and line of sight, more than one mob, party members, positioning beyond "facing", the secondary stats on items, consumables, masteries.
+
+### Groups
+
+One player or a party against 1 to 20 enemies, at once or one after another (`rules/src/skirmish.rs`, `sim/src/groups.rs`):
+
+```text
+cargo run --release -p solvane_sim -- --matrix --level 8 --foes 1..3             # every class alone against one, two and three
+cargo run --release -p solvane_sim -- --class rogue --level 8 --foes 3 --every 8 # they come 8 s apart
+cargo run --release -p solvane_sim -- --class warrior --with cleric,wizard --level 8 --foes 5
+cargo run --release -p solvane_sim -- --class cleric --level 8 --foes 2 --trade archer --log
+cargo run --release -p solvane_sim -- --trades --level 8                         # every class against each trade beside a plain fighter
+```
+
+`--creature ID` (repeatable) brings creatures of the bestiary, with their trades. A group meets 14 m apart in a room of 40 m (`data/simulation.json`); `--room 0` is open ground.
+
+**Who plays.** A person (`rules/src/fight/person.rs`), not the bare rotation: they act on something new only after `reaction_s`, leave `pause_s` between casts and sometimes turn to the wrong enemy (`wrong_target`). `--hands perfect|steady|clumsy`; `steady` is the ordinary player. They know what everybody knows: put a second enemy to sleep or root it, do not wake it, step back from a blow that can be dodged, heal a friend, strike together. `--focus helpers` kills healers first. All of this follows from what an ability does, never from its id.
+
+**Not modelled**, so a real player can do better: walls and corners (nothing to hide behind, so a dodgeable shot from afar always lands), pulling one enemy away from the others, potions, and any order of keys that the class's rotation does not know. The Ranger's rotation needs room: in 40 m it loses even fights that it wins in the open.
 
 ## Calibration (first pass)
 
