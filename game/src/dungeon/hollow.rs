@@ -72,7 +72,9 @@ impl DungeonLooks {
     }
 
     fn dressed(dir: &Path, w: &Warren) -> EngineResult<Self> {
-        if let Some(h) = w.hollow() {
+        // A cave with a file of its own keeps its theme's look until it has one.
+        let of_theme = w.rolled() || !dir.join(format!("{}.json", w.id())).exists();
+        if let Some(h) = w.hollow().filter(|_| of_theme) {
             let mut themes: BTreeMap<String, Recipe> =
                 solvane_base::files::read_json(&dir.join("hollows.json")).map_err(bad)?;
             let recipe = themes
@@ -80,7 +82,7 @@ impl DungeonLooks {
                 .ok_or_else(|| bad(format!("{}: no dressing for {}", w.id(), h.theme)))?;
             return recipe.with_own_light(dir, w.id())?.arrange(w, h.yaw_deg);
         }
-        if let Some(d) = w.delve() {
+        if let Some(d) = w.delve().filter(|_| of_theme) {
             return Recipe::delve(dir, &d.theme)?.arrange(w, d.yaw_deg);
         }
         let mut looks = Self::load(dir, w.id())?;

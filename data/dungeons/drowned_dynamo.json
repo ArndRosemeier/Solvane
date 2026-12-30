@@ -1,0 +1,514 @@
+{
+ "id": "drowned_dynamo",
+ "lining": "boiler_iron",
+ "name": "The Drowned Dynamo",
+ "place": "cinderwick",
+ "seed": 1015,
+ "note": "Cyclic multi-storey delve",
+ "build": {
+  "room": {"plan": "box", "roof": "barrel", "spring": 0.35, "steps": 3, "ribs": 0},
+  "way": {"section": "round"},
+  "rock": {"kind": "dressed", "bed_m": 3.0, "joint_m": 3.5, "jut": 1.0, "wear": 0.0}
+ },
+ "site": {
+  "gorge": {"from": [-1370.0, 35.763622, 3029.0], "to": [-1370.0, 30.763622, 3005.0], "width_m": [7.0, 9.0], "wall_steep": 2.5},
+  "yard": {"at": [-1370.0, 30.763622, 3005.0], "radius_m": 5.0, "wall_steep": 2.5}
+ },
+ "pools": [{"id": "drowned_dynamo/sump_pool_0", "at": [-1403.5629, 2879.0], "radius_m": 5.4, "level": 12.713621}],
+ "pieces": [
+  {"id": "room_0", "kind": "chamber", "at": [-1370.0, 17.263622, 2945.0], "size": [8.493197, 6.5112796, 8.462691], "yaw_deg": 180.0, "pillars": []},
+  {"id": "room_1", "kind": "chamber", "at": [-1370.0, 17.263622, 2928.5], "size": [10.4, 5.8, 4.4], "yaw_deg": 180.0, "pillars": []},
+  {"id": "room_2", "kind": "chamber", "at": [-1370.0, 13.0636215, 2910.0], "size": [15.0, 11.694516, 14.2], "yaw_deg": 180.0, "pillars": []},
+  {"id": "room_3", "kind": "chamber", "at": [-1400.4978, 17.263622, 2945.0], "size": [8.666109, 6.0365863, 7.908695], "yaw_deg": 180.0, "pillars": []},
+  {
+   "id": "room_4",
+   "kind": "chamber",
+   "at": [-1403.1868, 13.0636215, 2911.2527],
+   "size": [10.402393, 6.869264, 10.414663],
+   "yaw_deg": 168.07265,
+   "pillars": []
+  },
+  {"id": "room_5", "kind": "chamber", "at": [-1403.5629, 10.963621, 2879.0], "size": [8.8, 7.4, 8.8], "yaw_deg": 180.0, "pillars": []},
+  {
+   "id": "room_6",
+   "kind": "chamber",
+   "at": [-1367.6726, 13.0636215, 2871.6694],
+   "size": [10.606578, 7.8170786, 10.534212],
+   "yaw_deg": 180.0,
+   "pillars": []
+  },
+  {
+   "id": "mouth",
+   "kind": "tunnel",
+   "points": [[-1370.0, 30.763622, 3002.0], [-1370.0, 30.763622, 2997.0], [-1370.0, 17.263622, 2957.0], [-1370.0, 17.263622, 2945.0]],
+   "width_m": 8.5,
+   "height_m": 5.2,
+   "daylight": true
+  },
+  {
+   "id": "link_0",
+   "kind": "tunnel",
+   "points": [[-1370.0, 17.263622, 2945.0], [-1385.2489, 17.263622, 2945.0], [-1400.4978, 17.263622, 2945.0]],
+   "width_m": 4.4,
+   "height_m": 4.8
+  },
+  {"id": "link_1", "kind": "tunnel", "points": [[-1370.0, 17.263622, 2945.0], [-1370.0, 17.263622, 2928.5]], "width_m": 5.6, "height_m": 5.2},
+  {
+   "id": "link_2",
+   "kind": "tunnel",
+   "points": [[-1370.0, 17.263622, 2928.5], [-1370.0, 17.263622, 2926.0], [-1370.0, 15.674433, 2919.0]],
+   "width_m": 4.6,
+   "height_m": 5.0
+  },
+  {
+   "id": "link_3",
+   "kind": "tunnel",
+   "points": [[-1362.4, 17.263622, 2928.5], [-1362.4, 17.263622, 2926.0], [-1362.4, 15.363623, 2919.8]],
+   "width_m": 4.8,
+   "height_m": 5.0
+  },
+  {
+   "id": "link_4",
+   "kind": "tunnel",
+   "points": [
+    [-1370.0, 13.0636215, 2910.0],
+    [-1382.4961, 13.0636215, 2910.4717],
+    [-1385.488, 13.0636215, 2910.0159],
+    [-1388.4656, 13.0636215, 2909.9385],
+    [-1391.429, 13.0636215, 2910.24],
+    [-1394.378, 13.0636215, 2910.9202],
+    [-1403.1868, 13.0636215, 2911.2527]
+   ],
+   "width_m": 5.1216784,
+   "height_m": 10.377286,
+   "widths": [5.04601, 5.04601, 4.7498364, 4.4546566, 5.1216784, 4.578847, 4.578847],
+   "heights": [10.22397, 10.22397, 9.6238785, 9.0258, 10.377286, 9.277429, 9.277429]
+  },
+  {
+   "id": "link_5",
+   "kind": "tunnel",
+   "points": [[-1403.1868, 13.0636215, 2911.2527], [-1400.4978, 17.263622, 2945.0]],
+   "width_m": 5.2,
+   "height_m": 5.4
+  },
+  {
+   "id": "link_6",
+   "kind": "tunnel",
+   "points": [[-1403.1868, 13.0636215, 2911.2527], [-1403.5629, 13.0636215, 2890.5], [-1403.5629, 10.963621, 2879.0]],
+   "width_m": 5.2,
+   "height_m": 5.4
+  },
+  {
+   "id": "link_7",
+   "kind": "tunnel",
+   "points": [[-1370.0, 13.0636215, 2910.0], [-1368.8363, 13.0636215, 2890.8347], [-1367.6726, 13.0636215, 2871.6694]],
+   "width_m": 4.4,
+   "height_m": 4.8
+  },
+  {
+   "id": "link_8",
+   "kind": "tunnel",
+   "points": [
+    [-1367.6726, 13.0636215, 2871.6694],
+    [-1348.0, 13.0636215, 2881.0],
+    [-1348.0, 17.263622, 2921.0],
+    [-1348.0, 17.263622, 2930.0],
+    [-1348.0, 17.263622, 2939.0],
+    [-1348.0, 17.263622, 2945.0],
+    [-1370.0, 17.263622, 2945.0]
+   ],
+   "width_m": 4.4,
+   "height_m": 4.8
+  },
+  {
+   "id": "sump_shelf",
+   "kind": "tunnel",
+   "points": [[-1403.5629, 10.963621, 2879.0], [-1403.5629, 13.0636215, 2867.0]],
+   "width_m": 5.0,
+   "height_m": 5.2
+  },
+  {"id": "stair_bay", "kind": "tunnel", "points": [[-1362.4, 13.0636215, 2912.0], [-1362.4, 13.0636215, 2922.6]], "width_m": 5.6, "height_m": 9.0}
+ ],
+ "delve": {
+  "id": "drowned_dynamo",
+  "name": "The Drowned Dynamo",
+  "region": "cinderwick_the_brass_quays",
+  "town": "cinderwick",
+  "theme": "dynamo",
+  "archetype": "dynamo",
+  "levels": [10, 15],
+  "seed": 1015,
+  "attempt": 0,
+  "yaw_deg": 180.0,
+  "floor_y": 13.0636215,
+  "graph": {
+   "rooms": [
+    {
+     "id": 0,
+     "piece_id": "room_0",
+     "beat": "entrance",
+     "size": "medium",
+     "storey": 1,
+     "height_storeys": 1,
+     "tags": ["entrance", "narthex", "seen-key-viewer"]
+    },
+    {
+     "id": 1,
+     "piece_id": "room_1",
+     "beat": "foreshadow",
+     "size": "small",
+     "storey": 1,
+     "height_storeys": 1,
+     "tags": ["gallery", "upper", "gallery-overlook"]
+    },
+    {"id": 2, "piece_id": "room_2", "beat": "build", "size": "large", "storey": 0, "height_storeys": 2, "tags": ["nave", "sentries", "gallery-hall"]},
+    {"id": 3, "piece_id": "room_3", "beat": "side", "size": "small", "storey": 1, "height_storeys": 1, "tags": ["chancel", "key", "seen-key-target"]},
+    {"id": 4, "piece_id": "room_4", "beat": "build", "size": "medium", "storey": 0, "height_storeys": 1, "tags": ["transept", "pack"]},
+    {"id": 5, "piece_id": "room_5", "beat": "side", "size": "medium", "storey": 0, "height_storeys": 1, "tags": ["hazard", "flooded-sump"]},
+    {"id": 6, "piece_id": "room_6", "beat": "climax", "size": "large", "storey": 0, "height_storeys": 1, "tags": ["goal", "flywheel"]}
+   ],
+   "links": [
+    {"id": 0, "a": 0, "b": 3, "kind": {"kind": "grate"}, "tags": ["seen-key"]},
+    {"id": 1, "a": 0, "b": 1, "kind": {"kind": "open"}, "tags": ["upper-approach"]},
+    {"id": 2, "a": 1, "b": 2, "kind": {"kind": "grate"}, "tags": ["gallery"]},
+    {"id": 3, "a": 1, "b": 2, "kind": {"kind": "open"}, "tags": ["double-flight-stair"]},
+    {"id": 4, "a": 2, "b": 4, "kind": {"kind": "open"}, "tags": ["long-route"]},
+    {"id": 5, "a": 4, "b": 3, "kind": {"kind": "open"}, "tags": ["key-ascent"]},
+    {"id": 6, "a": 4, "b": 5, "kind": {"kind": "open"}, "tags": ["sump-branch"]},
+    {"id": 7, "a": 2, "b": 6, "kind": {"kind": "locked", "key_room": 3}, "tags": ["lock-key"]},
+    {"id": 8, "a": 6, "b": 0, "kind": {"kind": "one_way"}, "tags": ["barred-return"]}
+   ],
+   "entrance": 0,
+   "goal": 6,
+   "patterns": ["seen-goal", "gallery", "lock-key", "barred-return"]
+  },
+  "rooms": [
+   {
+    "id": 0,
+    "piece_id": "room_0",
+    "beat": "entrance",
+    "size": "medium",
+    "center": [-1370.0, 17.263622, 2945.0],
+    "half": [8.493197, 6.5112796, 8.462691],
+    "yaw_deg": 180.0
+   },
+   {
+    "id": 1,
+    "piece_id": "room_1",
+    "beat": "foreshadow",
+    "size": "small",
+    "center": [-1370.0, 17.263622, 2928.5],
+    "half": [10.4, 5.8, 4.4],
+    "yaw_deg": 180.0
+   },
+   {
+    "id": 2,
+    "piece_id": "room_2",
+    "beat": "build",
+    "size": "large",
+    "center": [-1370.0, 13.0636215, 2910.0],
+    "half": [15.0, 11.694516, 14.2],
+    "yaw_deg": 180.0
+   },
+   {
+    "id": 3,
+    "piece_id": "room_3",
+    "beat": "side",
+    "size": "small",
+    "center": [-1400.4978, 17.263622, 2945.0],
+    "half": [8.666109, 6.0365863, 7.908695],
+    "yaw_deg": 180.0
+   },
+   {
+    "id": 4,
+    "piece_id": "room_4",
+    "beat": "build",
+    "size": "medium",
+    "center": [-1403.1868, 13.0636215, 2911.2527],
+    "half": [10.402393, 6.869264, 10.414663],
+    "yaw_deg": 168.07265
+   },
+   {
+    "id": 5,
+    "piece_id": "room_5",
+    "beat": "side",
+    "size": "medium",
+    "center": [-1403.5629, 10.963621, 2879.0],
+    "half": [8.8, 7.4, 8.8],
+    "yaw_deg": 180.0
+   },
+   {
+    "id": 6,
+    "piece_id": "room_6",
+    "beat": "climax",
+    "size": "large",
+    "center": [-1367.6726, 13.0636215, 2871.6694],
+    "half": [10.606578, 7.8170786, 10.534212],
+    "yaw_deg": 180.0
+   }
+  ],
+  "passages": [
+   {
+    "link_id": 0,
+    "a": 0,
+    "b": 3,
+    "kind": {"kind": "grate"},
+    "points": [[-1370.0, 17.263622, 2945.0], [-1385.2489, 17.263622, 2945.0], [-1400.4978, 17.263622, 2945.0]],
+    "width_m": 4.4,
+    "height_m": 4.8
+   },
+   {
+    "link_id": 1,
+    "a": 0,
+    "b": 1,
+    "kind": {"kind": "open"},
+    "points": [[-1370.0, 17.263622, 2945.0], [-1370.0, 17.263622, 2928.5]],
+    "width_m": 5.6,
+    "height_m": 5.2
+   },
+   {
+    "link_id": 2,
+    "a": 1,
+    "b": 2,
+    "kind": {"kind": "grate"},
+    "points": [[-1370.0, 17.263622, 2928.5], [-1370.0, 17.263622, 2926.0], [-1370.0, 15.674433, 2919.0]],
+    "width_m": 4.6,
+    "height_m": 5.0
+   },
+   {
+    "link_id": 3,
+    "a": 1,
+    "b": 2,
+    "kind": {"kind": "open"},
+    "points": [[-1362.4, 17.263622, 2928.5], [-1362.4, 17.263622, 2926.0], [-1362.4, 15.363623, 2919.8]],
+    "width_m": 4.8,
+    "height_m": 5.0
+   },
+   {
+    "link_id": 4,
+    "a": 2,
+    "b": 4,
+    "kind": {"kind": "open"},
+    "points": [
+     [-1370.0, 13.0636215, 2910.0],
+     [-1382.4961, 13.0636215, 2910.4717],
+     [-1385.488, 13.0636215, 2910.0159],
+     [-1388.4656, 13.0636215, 2909.9385],
+     [-1391.429, 13.0636215, 2910.24],
+     [-1394.378, 13.0636215, 2910.9202],
+     [-1403.1868, 13.0636215, 2911.2527]
+    ],
+    "width_m": 5.1216784,
+    "height_m": 10.377286
+   },
+   {
+    "link_id": 5,
+    "a": 4,
+    "b": 3,
+    "kind": {"kind": "open"},
+    "points": [[-1403.1868, 13.0636215, 2911.2527], [-1400.4978, 17.263622, 2945.0]],
+    "width_m": 5.2,
+    "height_m": 5.4
+   },
+   {
+    "link_id": 6,
+    "a": 4,
+    "b": 5,
+    "kind": {"kind": "open"},
+    "points": [[-1403.1868, 13.0636215, 2911.2527], [-1403.5629, 13.0636215, 2890.5], [-1403.5629, 10.963621, 2879.0]],
+    "width_m": 5.2,
+    "height_m": 5.4
+   },
+   {
+    "link_id": 7,
+    "a": 2,
+    "b": 6,
+    "kind": {"kind": "locked", "key_room": 3},
+    "points": [[-1370.0, 13.0636215, 2910.0], [-1368.8363, 13.0636215, 2890.8347], [-1367.6726, 13.0636215, 2871.6694]],
+    "width_m": 4.4,
+    "height_m": 4.8
+   },
+   {
+    "link_id": 8,
+    "a": 6,
+    "b": 0,
+    "kind": {"kind": "one_way"},
+    "points": [
+     [-1367.6726, 13.0636215, 2871.6694],
+     [-1348.0, 13.0636215, 2881.0],
+     [-1348.0, 17.263622, 2921.0],
+     [-1348.0, 17.263622, 2930.0],
+     [-1348.0, 17.263622, 2939.0],
+     [-1348.0, 17.263622, 2945.0],
+     [-1370.0, 17.263622, 2945.0]
+    ],
+    "width_m": 4.4,
+    "height_m": 4.8
+   }
+  ],
+  "fixtures": [
+   {
+    "id": "drowned_dynamo/grate_0",
+    "room": 0,
+    "link_id": 0,
+    "at": [-1385.2489, 17.263622, 2945.0],
+    "yaw_deg": 270.0,
+    "kind": {"grate": {"viewer_room": 0, "target_room": 3}},
+    "frame": {
+     "opening_width_m": 2.5,
+     "opening_height_m": 3.0,
+     "carved_width_m": 4.4,
+     "carved_height_m": 4.8,
+     "thickness_m": 1.2,
+     "infill": [
+      {"center": [-1385.2489, 20.463623, 2942.0], "half": [1.75, 3.8, 0.6], "yaw_deg": 270.0},
+      {"center": [-1385.2489, 20.463623, 2948.0], "half": [1.75, 3.8, 0.6], "yaw_deg": 270.0},
+      {"center": [-1385.2489, 22.248623, 2945.0], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 270.0}
+     ]
+    }
+   },
+   {
+    "id": "drowned_dynamo/gallery_rail_0",
+    "room": 1,
+    "link_id": 2,
+    "at": [-1370.0, 17.263622, 2926.0],
+    "yaw_deg": 180.0,
+    "kind": {"grate": {"viewer_room": 1, "target_room": 2, "rail_height_m": 1.1}},
+    "frame": {
+     "opening_width_m": 2.8,
+     "opening_height_m": 1.1,
+     "carved_width_m": 4.6,
+     "carved_height_m": 5.0,
+     "thickness_m": 1.2,
+     "infill": [
+      {"center": [-1366.85, 20.463623, 2926.0], "half": [1.75, 3.8, 0.6], "yaw_deg": 180.0},
+      {"center": [-1373.15, 20.463623, 2926.0], "half": [1.75, 3.8, 0.6], "yaw_deg": 180.0},
+      {"center": [-1370.0, 22.548622, 2926.0], "half": [1.8499999, 1.685, 0.63], "yaw_deg": 180.0}
+     ]
+    }
+   },
+   {
+    "id": "drowned_dynamo/key_source_0",
+    "room": 3,
+    "at": [-1408.6978, 17.220627, 2945.0],
+    "yaw_deg": 90.0,
+    "kind": {"key_source": {"label": "Pull the trip lever", "key_name": "trip lever", "lever": {"yaw_deg": 90.0, "gap_m": 0.5000019, "pull": "lever"}}}
+   },
+   {
+    "id": "drowned_dynamo/keyed_door_0",
+    "room": 2,
+    "link_id": 7,
+    "at": [-1368.8363, 13.0636215, 2890.8347],
+    "yaw_deg": 180.0,
+    "kind": {
+     "progress_door": {
+      "opens": {"key": {"source": "drowned_dynamo/key_source_0", "name": "trip lever"}},
+      "open": "Unlock door",
+      "shut": "A lamp over the door burns red: tripped",
+      "says": "The lamp goes green, and the shutter rattles up by itself.",
+      "look": "portcullis"
+     }
+    },
+    "frame": {
+     "opening_width_m": 2.5,
+     "opening_height_m": 3.0,
+     "carved_width_m": 4.4,
+     "carved_height_m": 4.8,
+     "thickness_m": 1.2,
+     "infill": [
+      {"center": [-1365.8363, 16.263622, 2890.8347], "half": [1.75, 3.8, 0.6], "yaw_deg": 180.0},
+      {"center": [-1371.8363, 16.263622, 2890.8347], "half": [1.75, 3.8, 0.6], "yaw_deg": 180.0},
+      {"center": [-1368.8363, 18.048622, 2890.8347], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 180.0}
+     ]
+    }
+   },
+   {
+    "id": "drowned_dynamo/sump_chest_0",
+    "room": 5,
+    "at": [-1403.5629, 12.697115, 2868.5],
+    "yaw_deg": 0.0,
+    "kind": {"chest": {"look": "strongbox", "reward_id": "dynamo_wage_box", "reward_name": "Sealed Night-Shift Paybox"}}
+   },
+   {
+    "id": "drowned_dynamo/barred_return_0",
+    "room": 6,
+    "link_id": 8,
+    "at": [-1348.0, 17.263622, 2930.0],
+    "yaw_deg": 180.0,
+    "kind": {"barred_return": {"lever": [-1346.4, 17.228077, 2927.6], "mount": {"yaw_deg": -90.0, "gap_m": 0.49999952, "pull": "lever"}}},
+    "frame": {
+     "opening_width_m": 2.5,
+     "opening_height_m": 3.0,
+     "carved_width_m": 4.4,
+     "carved_height_m": 4.8,
+     "thickness_m": 1.2,
+     "infill": [
+      {"center": [-1345.0, 20.463623, 2930.0], "half": [1.75, 3.8, 0.6], "yaw_deg": 180.0},
+      {"center": [-1351.0, 20.463623, 2930.0], "half": [1.75, 3.8, 0.6], "yaw_deg": 180.0},
+      {"center": [-1348.0, 22.248623, 2930.0], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 180.0}
+     ]
+    }
+   },
+   {
+    "id": "drowned_dynamo/climax_reliquary",
+    "room": 6,
+    "at": [-1367.6726, 13.034869, 2867.1694],
+    "yaw_deg": 0.0,
+    "kind": {"reliquary": {"reward_id": "dynamo_punch_clock", "reward_name": "Last Shift's Punch Clock"}}
+   }
+  ],
+  "stairs": [
+   {
+    "id": "drowned_dynamo/stair_lower",
+    "from_room": 2,
+    "to_room": 1,
+    "bottom_at": [-1362.4, 13.044226, 2915.1],
+    "top_at": [-1362.4, 15.123543, 2918.95],
+    "yaw_deg": 0.0,
+    "width_m": 3.2,
+    "rise_m": 2.079317,
+    "run_m": 3.85,
+    "steps": 11
+   },
+   {
+    "id": "drowned_dynamo/stair_upper",
+    "from_room": 2,
+    "to_room": 1,
+    "bottom_at": [-1362.4, 15.123543, 2922.15],
+    "top_at": [-1362.4, 17.20286, 2926.0],
+    "yaw_deg": 0.0,
+    "width_m": 3.2,
+    "rise_m": 2.079317,
+    "run_m": 3.85,
+    "steps": 11
+   }
+  ],
+  "landing_slabs": [{"center": [-1362.4, 13.883884, 2920.55], "half": [1.8, 1.2396584, 1.65], "yaw_deg": 0.0}],
+  "hazards": [
+   {
+    "id": "drowned_dynamo/manifold",
+    "site": "drowned_dynamo",
+    "kind": "thermal_fissure",
+    "room": 5,
+    "center": [-1403.5629, 13.0636215, 2894.0],
+    "radius_m": 1.65,
+    "height_m": 3.2,
+    "period_s": 12.0,
+    "warn_frac": 0.25,
+    "active_frac": 0.25,
+    "damage_per_tick": 10.0,
+    "escape_at": [-1403.5629, 13.0636215, 2897.5]
+   }
+  ],
+  "sumps": [
+   {
+    "id": "drowned_dynamo/sump_pool_0",
+    "room": 5,
+    "center": [-1403.5629, 10.963621, 2879.0],
+    "radius_m": 5.4,
+    "water_level": 12.713621,
+    "escape_at": [-1403.5629, 13.0636215, 2890.5]
+   }
+  ]
+ }
+}

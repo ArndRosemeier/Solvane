@@ -1,0 +1,35 @@
+{
+ "camps": [
+  {
+   "id": "silkroot_grotto_room_0",
+   "name": "Silkroot Grotto",
+   "at": [-6.498023, -2654.1074],
+   "y": 214.7049,
+   "mobs": [
+    {"creature": "web_spinner", "level": 3, "at": [-1.1108153, 0.29763955], "yaw_deg": 14.999879, "role": "folk"},
+    {"creature": "web_spinner", "level": 3, "at": [1.1108153, -0.29763955], "yaw_deg": 14.999879, "role": "folk"}
+   ]
+  },
+  {
+   "id": "silkroot_grotto_room_1",
+   "name": "Silkroot Grotto",
+   "at": [-9.924276, -2687.5151],
+   "y": 214.61414,
+   "mobs": [
+    {"creature": "tunnel_weaver", "level": 4, "at": [-2.4550638, -0.90424573], "yaw_deg": 5.855666, "role": "folk"},
+    {"creature": "web_spinner", "level": 3, "at": [-2.2204113, 1.383753], "yaw_deg": 5.855666, "role": "folk"}
+   ]
+  },
+  {
+   "id": "silkroot_grotto_guardian",
+   "name": "Silkroot Grotto",
+   "at": [-27.832567, -2726.517],
+   "y": 212.49326,
+   "mobs": [
+    {"creature": "deep_web", "level": 3, "at": [0.0, 0.0], "yaw_deg": 24.66296, "role": "folk"},
+    {"creature": "bellspindle", "level": 4, "at": [0.0, 0.0], "yaw_deg": 24.66296, "role": "folk"}
+   ],
+   "named": [[1, 0]]
+  }
+ ]
+}
