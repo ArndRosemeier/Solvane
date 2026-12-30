@@ -1,5 +1,9 @@
 # Dungeons beyond the starter hollows
 
+**Before you change a dungeon, read [the principles of dungeon construction](PRINCIPLES.md)** (Arnd, 2026-12-30), with
+[the smuggler den](smuggler-den-example.md) as the worked example. Where an older page here says otherwise, for example
+that patrols turn before they reach another group, the principles are the aim and the older page is how it works today.
+
 [Playable work and open questions](https://github.com/ArndRosemeier/Solvane/issues/372) · [Claude's proposals](missing-dungeons-ideas-claude-opus-5.5.md) · [Neon's proposals](../dungeon_ideas_neon_gemini.md)
 
 The two proposals are snapshots. Check the world and encounter data before adopting names, levels, locations or drops. In particular, the starter routes changed in [0.383](https://github.com/ArndRosemeier/Solvane/pull/436).

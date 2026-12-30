@@ -22,6 +22,8 @@ shaders with looks as data. This file adds what is particular to Solvane.
 Before extending loot, equipment magic, gear appearance or treasure placement, read
 [the treasure plan](systems/TREASURE_PLAN.md). It distinguishes planned work from current behaviour.
 
+Before changing a dungeon, read [the principles of dungeon construction](docs/dungeons/PRINCIPLES.md).
+
 ## Canonical spine
 
 Which function to use for which task, and what guards it. The table below holds what matters for
