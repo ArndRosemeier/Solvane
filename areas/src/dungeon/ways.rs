@@ -461,15 +461,14 @@ mod tests {
     #[ignore = "slow: builds the net of every dungeon"]
     fn every_dungeon_camp_can_be_reached_from_a_way_in() {
         let data = solvane_base::repo::data();
-        let file: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(data.join("encounters.json")).unwrap()).unwrap();
+        let file = solvane_base::files::read_folder::<serde_json::Value>(&data.join("encounters")).unwrap();
         let num = |v: &serde_json::Value| v.as_f64().unwrap() as f32;
         let mut lost = vec![];
         for w in Warren::load_all(&data.join("dungeons")).unwrap() {
             let began = std::time::Instant::now();
             let ways = Ways::of(&w);
             println!("{}: {} points, {} ways in, {:?}", w.id(), ways.points.len(), ways.ways_in.len(), began.elapsed());
-            for camp in file["maps"][w.id()]["camps"].as_array().into_iter().flatten() {
+            for camp in file[w.id()]["camps"].as_array().unwrap() {
                 let (Some(y), [x, z]) = (camp["y"].as_f64(), [num(&camp["at"][0]), num(&camp["at"][1])]) else { continue };
                 let at = [x, y as f32, z];
                 if !Ways::holds(&w, at) {

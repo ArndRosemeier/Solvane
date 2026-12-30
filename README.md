@@ -41,7 +41,7 @@ Start with the **[Master World Bible Index & Canonical Spine](./world_bible/READ
 
 **Game systems:** what the bible does not yet define well enough to build (combat math, progression, loot numbers, economy, quests, AI, co-op, save), prioritized, is in [`systems/GAPS.md`](./systems/GAPS.md).
 
-**Combat as data:** the combat rules, all 14 class kits, races, mobs and XP are JSON in [`data/`](./data/), read by the `rules` crate; `combat-sim` (crate `sim`) fights one character against one mob thousands of times a second. Decisions, formulas and the current balance are in [`systems/COMBAT.md`](./systems/COMBAT.md).
+**Combat as data:** the combat rules, all 14 class kits, races, mobs and XP are JSON in [`data/`](./data/), read by the `rules` crate; `combat-sim` (crate `sim`) fights one character against one mob, or a party against a group, thousands of times a second. Decisions, formulas and the current balance are in [`systems/COMBAT.md`](./systems/COMBAT.md).
 
 **Loot and world rules as data:** items, drops, affixes and aspects (`items.json`, `loot.json`), economy, death, AI, quests, co-op and saves (`economy.json`, `death.json`, `ai.json`, `quests.json`, `session.json`) load with the same strict rules; `loot-sim` rolls drops and items. See [`systems/LOOT.md`](./systems/LOOT.md) and [`systems/WORLD.md`](./systems/WORLD.md).
 

@@ -1,0 +1,578 @@
+{
+ "note": "The queue of dungeons to rework, lowest level first (Arnd, 2026-12-30). An agent takes the next free one with tools/dungeon_queue.py; how: docs/dungeons/QUEUE.md. The state (free, taken, done) is not here but in the GitHub issue. The first task is the test piece. situation: who lives there, to be seen in the first room. sides: two peoples there that fight each other (and you). neutral: somebody who fights nobody. danger: how one gets into trouble. first: what to know before starting. All of them are proposals: improve them.",
+ "issue": 1233,
+ "tasks": [
+  {
+   "id": "underways_cellars",
+   "place": "underways",
+   "name": "Underways: the Forgotten Cellars",
+   "levels": [4, 7],
+   "situation": "A gang of ale thieves lives behind the casks.",
+   "danger": "Pairs on their rounds. One who gets away brings the rest.",
+   "first": "The test piece: build docs/dungeons/smuggler-den-example.md. Everything after it waits until Arnd has played it."
+  },
+  {
+   "id": "silk_salt",
+   "place": "silk_salt",
+   "name": "The Salt Loom",
+   "levels": [3, 3],
+   "situation": "Salt spiders have spun a whole cave shut.",
+   "danger": "They sit on the ceiling and drop. Threads that glitter show where.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "boiler_sink",
+   "place": "boiler_sink",
+   "name": "Boiler Sink",
+   "levels": [3, 3],
+   "situation": "Vermin has moved in around an old boiler, because it is warm there.",
+   "danger": "The boiler blows off steam. It hisses first, and it burns them as well as you.",
+   "first": "A generated cave: give it a file of its own first. Boro’s errand and the Second Stroke stay."
+  },
+  {
+   "id": "saltwick_cut",
+   "place": "saltwick_cut",
+   "name": "Saltwick Cut",
+   "levels": [3, 3],
+   "situation": "Wreckers have made a flooded salt mine their hideout.",
+   "danger": "They come in pairs out of the side galleries, and one runs for help.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "briarjaw_hollow",
+   "place": "briarjaw_hollow",
+   "name": "Briarjaw Hollow",
+   "levels": [3, 3],
+   "situation": "A wolf pack dens under the briars.",
+   "danger": "The pack comes home in pairs while you are inside. One hears them howl.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "silkroot_grotto",
+   "place": "silkroot_grotto",
+   "name": "Silkroot Grotto",
+   "levels": [3, 3],
+   "situation": "Spiders nest among the roots of the forest.",
+   "danger": "Egg sacs burst when somebody comes close. Destroyed from a distance they stay empty.",
+   "first": "A generated cave: give it a file of its own first. The only one of the twelve without a patrol."
+  },
+  {
+   "id": "the_ash_vault",
+   "place": "the_ash_vault",
+   "name": "The Ash Vault",
+   "levels": [3, 3],
+   "situation": "The dead guard a broken star clock.",
+   "danger": "They lie in the ash and get up as one comes near. Their outlines can be seen.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "underways_drains",
+   "place": "underways",
+   "name": "Underways: the Crooked Drains",
+   "levels": [3, 5],
+   "situation": "The rats below the market have a king.",
+   "danger": "A squeak brings the next rats. The king keeps the best of what fell through the grate.",
+   "first": "The four quiet ways for beginners stay quiet, and the cheese errand stays safe for level 3."
+  },
+  {
+   "id": "low_shift",
+   "place": "low_shift",
+   "name": "The Low Shift",
+   "levels": [3, 5],
+   "situation": "Scavengers and rats are stripping a mine that is still being worked.",
+   "danger": "A scavenger who gets away fetches the others from the next gallery.",
+   "neutral": "An old miner who sells lamps, rope and food in a side gallery. Rats and scavengers leave the miner alone, because everybody buys there.",
+   "first": "Only five enemies today. The lamps, the seventh pay packet and the hidden payroll stay."
+  },
+  {
+   "id": "the_copper_lode",
+   "place": "the_copper_lode",
+   "name": "The Copper Lode",
+   "levels": [5, 5],
+   "situation": "The miners dug into something that eats metal, and it has young.",
+   "danger": "It breaks through the walls. Dust trickles and stones rattle first.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "emberweb_rift",
+   "place": "emberweb_rift",
+   "name": "Emberweb Rift",
+   "levels": [5, 5],
+   "situation": "Fire spiders hatch along a hot cleft.",
+   "danger": "Eggs go on hatching until they are destroyed. One hears them crack.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "the_mill_race",
+   "place": "the_mill_race",
+   "name": "The Mill-Race",
+   "levels": [5, 8],
+   "situation": "Goblin flour thieves and giant rats fight over a mill full of flour.",
+   "danger": "Both attack you. Whoever waits for the end of a fight meets a weakened winner.",
+   "sides": ["goblin flour thieves", "giant rats"],
+   "first": "One door opens by a lever far away."
+  },
+  {
+   "id": "ash_well_cisterns",
+   "place": "ash_well_cisterns",
+   "name": "The Ash-Well Cisterns",
+   "levels": [5, 9],
+   "situation": "Orc deserters hide in old cisterns, and scorpions have the lower half.",
+   "danger": "A beaten deserter runs, sometimes straight into the scorpions.",
+   "first": "One door opens by a lever far away."
+  },
+  {
+   "id": "undercroft_cisterns",
+   "place": "undercroft_cisterns",
+   "name": "The Undercroft Cisterns",
+   "levels": [5, 13],
+   "situation": "Smugglers want their way through a drowned town back, and its dead won’t give it up.",
+   "danger": "They clash at the bridges. The noise tells where, long before one sees it.",
+   "sides": ["smugglers", "the drowned dead"],
+   "first": "60 enemies in 33 groups. One door opens by a lever far away."
+  },
+  {
+   "id": "hollow_sun_upper",
+   "place": "hollow_sun",
+   "name": "The Hollow Sun: the arcade and the court",
+   "levels": [5, 13],
+   "situation": "Scavengers are breaking the brass out of a sun temple, and its guards have woken up.",
+   "danger": "Glass and stone guards that look like statues until somebody comes near.",
+   "first": "Upper two parts only. The Pickers’ Gate and the Watch Gate stay."
+  },
+  {
+   "id": "the_blind_mint",
+   "place": "the_blind_mint",
+   "name": "The Blind Mint",
+   "levels": [6, 6],
+   "situation": "Forgers strike false coins in a cave without a light.",
+   "danger": "They fight from the dark. The glow of the furnace gives them away.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "the_lost_assay",
+   "place": "the_lost_assay",
+   "name": "The Lost Assay",
+   "levels": [6, 6],
+   "situation": "Miners who were buried sixty years ago still walk their galleries.",
+   "danger": "They dig themselves out of the walls. Loose earth shows where.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "bellkeepers_rest",
+   "place": "bellkeepers_rest",
+   "name": "Bellkeeper’s Rest",
+   "levels": [6, 6],
+   "situation": "The bell-keeper’s dead lie in rows and get up when a bell rings.",
+   "danger": "Their keeper rings for more until somebody stops him.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "greybough_deep",
+   "place": "greybough_deep",
+   "name": "Greybough Deep",
+   "levels": [6, 6],
+   "situation": "An old bear and its kin live under a dead tree.",
+   "danger": "The young ones flee to the old one. It is a hard fight, and one sees the size of its tracks first.",
+   "first": "A generated cave: give it a file of its own first."
+  },
+  {
+   "id": "old_mariners_barrow_delve",
+   "place": "old_mariners_barrow_delve",
+   "name": "Old Mariner’s Barrow",
+   "levels": [6, 9],
+   "situation": "Drowned captains haunt a barrow above the sea.",
+   "danger": "Each captain has a crew that rises with him. Whoever beats the captain first has less to do.",
+   "first": "Generated: give it a file of its own first. The ship’s cat stays undisturbed."
+  },
+  {
+   "id": "barrow_hill",
+   "place": "barrow_hill",
+   "name": "Barrow-Hill",
+   "levels": [6, 9],
+   "situation": "Two old houses of the dead lie in one hill, each round its own lord.",
+   "danger": "Graves open behind a visitor who hurries. The lids move first.",
+   "first": "Both doors open by hand already."
+  },
+  {
+   "id": "underways_lanterncap",
+   "place": "underways",
+   "name": "Underways: Lanterncap Wood",
+   "levels": [6, 10],
+   "situation": "A wood of glowing mushrooms is full of things that hop, crawl and spit.",
+   "danger": "Some of the caps burst into blinding dust, for friend and foe. They swell first.",
+   "first": "One of two parts of the Underways that newcomers see early. Its named creatures stay."
+  },
+  {
+   "id": "redstingers_hollows",
+   "place": "redstingers_hollows",
+   "name": "Redstinger’s Hollows",
+   "levels": [7, 10],
+   "situation": "Scorpions have dug through a whole hill, down to their mother.",
+   "danger": "They come up out of the sand. It trembles first.",
+   "first": "The Mica Well is the great sight and stays."
+  },
+  {
+   "id": "sea_cliff_roosts",
+   "place": "sea_cliff_roosts",
+   "name": "The Sea-Cliff Roosts",
+   "levels": [7, 10],
+   "situation": "Harpies nest in the sea cliff.",
+   "danger": "Narrow ledges, and a scream that brings the next pair. Nest robbers on ropes fight you as well.",
+   "first": "One door opens by a lever far away."
+  },
+  {
+   "id": "underways_rustworks",
+   "place": "underways",
+   "name": "Underways: the Rustworks",
+   "levels": [8, 12],
+   "situation": "The machines of an old works attack everybody who does not belong there.",
+   "danger": "They walk fixed rounds. An alarm bell wakes the next hall, unless somebody breaks it.",
+   "first": "A worker’s switch may stay where it stands beside its own machine."
+  },
+  {
+   "id": "gnollcrag_warrens",
+   "place": "gnollcrag_warrens",
+   "name": "Gnollcrag Warrens",
+   "levels": [8, 16],
+   "situation": "A gnoll clan is arming for a great raid.",
+   "danger": "Horns call the next hall, and hyenas follow a scent. A horn blower can be stopped.",
+   "first": "44 enemies, no doors at all. The red scraps of cloth that mark the way stay."
+  },
+  {
+   "id": "split_tooth_ravine",
+   "place": "split_tooth_ravine",
+   "name": "Split-Tooth Ravine",
+   "levels": [9, 12],
+   "situation": "Bears and spiders fight over one cleft.",
+   "danger": "Each side has its own end and its own boss. In the middle they meet.",
+   "sides": ["bears", "spiders"],
+   "first": "One door opens by a lever far away."
+  },
+  {
+   "id": "amber_weir_cistern",
+   "place": "amber_weir_cistern",
+   "name": "Weir-Sluice Cistern",
+   "levels": [9, 12],
+   "situation": "Gnolls have taken the old weir and are breaking it up.",
+   "danger": "Diggers, guards, and pairs that carry the stone away and come back.",
+   "first": "Generated: give it a file of its own first."
+  },
+  {
+   "id": "the_sunken_lens",
+   "place": "the_sunken_lens",
+   "name": "The Sunken Lens",
+   "levels": [9, 12],
+   "situation": "A drake hunts among the lamps of a sunken lighthouse.",
+   "danger": "It comes back several times before the last fight. One hears its wings, and the lamps flicker.",
+   "first": "Generated: give it a file of its own first. Saar the Lamplighter stays."
+  },
+  {
+   "id": "underways_below_market",
+   "place": "underways",
+   "name": "Underways: the Below Market",
+   "levels": [10, 14],
+   "situation": "A gang of toll collectors rules a street under the city.",
+   "danger": "A whistle calls the next collectors. A whistler can be stopped.",
+   "neutral": "Dilly Hoop from the first task, with a stall, after her deal.",
+   "first": "The gang and its dues stay. Dilly Hoop comes here only after her deal."
+  },
+  {
+   "id": "drowned_dynamo",
+   "place": "drowned_dynamo",
+   "name": "The Drowned Dynamo",
+   "levels": [10, 15],
+   "situation": "A dead night shift still works at an engine that stands under water.",
+   "danger": "Current runs through the water from time to time. Sparks come first, and it hits the dead as well.",
+   "first": "Generated: give it a file of its own first. Old Overtime stays."
+  },
+  {
+   "id": "griffin_shelf",
+   "place": "griffin_shelf",
+   "name": "The Griffin Shelf",
+   "levels": [11, 14],
+   "situation": "Feather thieves and griffins fight over the same ledges.",
+   "danger": "Gusts of wind that one sees coming in the grass.",
+   "sides": ["feather thieves", "griffins"],
+   "first": "One door opens by a lever far away. Not Again and her plank stay."
+  },
+  {
+   "id": "underways_blackwater",
+   "place": "underways",
+   "name": "Underways: Blackwater",
+   "levels": [12, 16],
+   "situation": "Something large lives in a black lake, and its brood sits on every shore.",
+   "danger": "It snatches from the water’s edge. The water swells first.",
+   "first": "The ferry and its toll stay."
+  },
+  {
+   "id": "thornwall_estate",
+   "place": "thornwall",
+   "name": "Thornwall Estate",
+   "levels": [12, 20],
+   "situation": "Bandits hold the stables, the dead hold the house, and they fight over the yard between.",
+   "danger": "The dead come out at night, and the bandits by day.",
+   "sides": ["bandits", "the dead"],
+   "first": "The last evening, played again each night, is the great sight and stays."
+  },
+  {
+   "id": "mist_ferry_cellars",
+   "place": "mist_ferry_cellars",
+   "name": "The Mist Ferry Cellars",
+   "levels": [13, 16],
+   "situation": "The dead who missed the ferry crowd its cellars, and their ferryman sends them out.",
+   "danger": "They come out of the mist, one or two at a time. Their lights show first.",
+   "first": "One door opens by a lever far away. The rates painted on the first hull stay."
+  },
+  {
+   "id": "hollow_sun_lower",
+   "place": "hollow_sun",
+   "name": "The Hollow Sun: from the water clock down",
+   "levels": [13, 25],
+   "situation": "Below the sun temple everything is awake, down to the one who darkened the sun.",
+   "danger": "From time to time the light turns red, and the guards are stronger until it is over.",
+   "first": "The lower three parts. Meret, Ved and Solenne stay."
+  },
+  {
+   "id": "korrath_basalt_sump",
+   "place": "korrath_basalt_sump",
+   "name": "Shattered Sump of Korrath",
+   "levels": [14, 17],
+   "situation": "The beasts of the steppe have taken over a cool hole under the basalt.",
+   "danger": "Blood draws the next beast. It comes alone, and one hears it.",
+   "first": "Generated: give it a file of its own first."
+  },
+  {
+   "id": "crocodile_bend_sinkhole",
+   "place": "crocodile_bend_sinkhole",
+   "name": "The Crocodile Bend Sinkhole",
+   "levels": [14, 18],
+   "situation": "Crocodiles lie in a drowned sinkhole, around the oldest of them.",
+   "danger": "Some of the logs are not logs. They have eyes.",
+   "first": "One door opens by a lever far away."
+  },
+  {
+   "id": "underways_inverted_towers",
+   "place": "underways",
+   "name": "Underways: the Inverted Towers",
+   "levels": [15, 19],
+   "situation": "Stone watchmen guard towers that hang upside down on chains.",
+   "danger": "They push and throw. Whoever falls lands in water, one storey further down.",
+   "first": "A way back up from every place one can fall to."
+  },
+  {
+   "id": "thornwall_undercroft",
+   "place": "thornwall",
+   "name": "Under Thornwall",
+   "levels": [15, 20],
+   "situation": "The dead of Thornwall guard the cells under the house, and their turnkey has the keys.",
+   "danger": "He walks his round with a lantern and calls the others when he sees somebody.",
+   "first": "The rooms are part of Thornwall’s file."
+  },
+  {
+   "id": "duskhollow_keep",
+   "place": "duskhollow_keep",
+   "name": "Duskhollow Keep",
+   "levels": [15, 26],
+   "situation": "A vampire and his dead household hold an old keep.",
+   "danger": "Servants come out of doors in the walls. One hears them behind the panels.",
+   "first": "Only 15 enemies: the rooms carry it."
+  },
+  {
+   "id": "caravan_pool_grotto",
+   "place": "caravan_pool_grotto",
+   "name": "Caravan Pool Grotto",
+   "levels": [17, 21],
+   "situation": "Orc raiders and their lionesses have seized the only water for miles.",
+   "danger": "The lionesses hunt in pairs. Their keeper calls them back when he is attacked.",
+   "neutral": "A water seller who was here before the raiders and now sells to them too.",
+   "first": "A quest should lead here: today none names the place."
+  },
+  {
+   "id": "sunken_vanes_crossing",
+   "place": "sunken_vanes_crossing",
+   "name": "Sunken Vane’s Crossing",
+   "levels": [18, 22],
+   "situation": "A drowned village has got up again, bailiff and all.",
+   "danger": "Neighbours come out of their houses when somebody fights in the street. A shut door stays shut.",
+   "first": "No quest leads here today."
+  },
+  {
+   "id": "underways_buried_city",
+   "place": "underways",
+   "name": "Underways: the Buried City",
+   "levels": [18, 23],
+   "situation": "The dead clerks and soldiers of a buried port still hold its bridges.",
+   "danger": "Each bridge has a post that calls the next one by lamp. The lamp can be put out.",
+   "first": "The lit window and Keeper Orr stay."
+  },
+  {
+   "id": "quarry_of_ur_korrath",
+   "place": "quarry_of_ur_korrath",
+   "name": "The Quarry of Ur-Korrath",
+   "levels": [18, 24],
+   "situation": "Slavers have giants’ stone broken by prisoners.",
+   "danger": "Drivers on the high benches see far and call. Freed prisoners run for the gate.",
+   "first": "One door opens by a lever far away."
+  },
+  {
+   "id": "sunken_forge_of_bel_khaz",
+   "place": "sunken_forge_of_bel_khaz",
+   "name": "The Sunken Forge of Bel-Khaz",
+   "levels": [18, 30],
+   "situation": "Goblins loot a dwarven forge, and the dead smiths fight them for every hall.",
+   "danger": "Fire creatures break out of the slag and attack everybody.",
+   "sides": ["goblins", "dead smiths"],
+   "first": "Two doors open by levers far away. The hoist stays."
+  },
+  {
+   "id": "the_drowning_sink",
+   "place": "the_drowning_sink",
+   "name": "The Drowning Sink",
+   "levels": [20, 24],
+   "situation": "A troll woman lives in a drowned hole among oozes and false lights.",
+   "danger": "Her lights lead into deep mud. Firm ground has reeds on it.",
+   "first": "No quest leads here today. The Sleeper stays where he is."
+  },
+  {
+   "id": "ash_censer_reliquary",
+   "place": "ash_censer_reliquary",
+   "name": "Ash-Censer Reliquary",
+   "levels": [20, 24],
+   "situation": "Mad wardens and the dead they raise hold a crypt below the abbey.",
+   "danger": "The dead near a burning censer are stronger. A censer can be knocked over.",
+   "first": "Generated: give it a file of its own first. It leads to the abbey."
+  },
+  {
+   "id": "underways_heart",
+   "place": "underways",
+   "name": "Underways: the Heart of the Machine",
+   "levels": [22, 26],
+   "situation": "The great machine under Cinderwick defends itself, with its regent at the centre.",
+   "danger": "Pipes shake before they blow. Repairers patch its guards up unless they are stopped.",
+   "first": "The great lever decides something for all of the Underways and is seen to do so: it stays."
+  },
+  {
+   "id": "blighted_abbey_of_saint_veyn",
+   "place": "blighted_abbey_of_saint_veyn",
+   "name": "The Blighted Abbey of Saint Veyn",
+   "levels": [22, 34],
+   "situation": "Monks and patients of an abbey have been changed by the blight.",
+   "danger": "Clouds of blight in some rooms, which one sees and walks round. Bells call the monks.",
+   "first": "Only 7 enemies. Its three bosses and the register stay."
+  },
+  {
+   "id": "root_maw_abyss",
+   "place": "root_maw_abyss",
+   "name": "The Root-Maw Abyss",
+   "levels": [25, 38],
+   "situation": "House Drath poisons the great roots, and the things that live in the roots fight back.",
+   "danger": "The assassins of the house hunt in pairs, also for you. A shimmer gives them away.",
+   "sides": ["House Drath", "creatures of the roots"],
+   "neutral": "A mushroom dealer whom neither side touches, because both need the wares.",
+   "first": "Briarsong’s songs stay."
+  },
+  {
+   "id": "pyre_field_catacombs",
+   "place": "pyre_field_catacombs",
+   "name": "Pyre-Field Catacombs",
+   "levels": [26, 30],
+   "situation": "The burnt dead rise from their shelves, and a mad sexton wakes more.",
+   "danger": "What falls near him gets up once more. Beat him, or fight away from him.",
+   "first": "No quest leads here today."
+  },
+  {
+   "id": "star_circle_barrow",
+   "place": "star_circle_barrow",
+   "name": "Star-Circle Barrow",
+   "levels": [28, 32],
+   "situation": "Rotting tree wardens and old hill dead guard a wound in the earth.",
+   "danger": "Rot spreads over the floor of the last rooms. It is easy to see and slow.",
+   "first": "No quest leads here today."
+  },
+  {
+   "id": "cinderwick_under_vaults",
+   "place": "cinderwick_under_vaults",
+   "name": "Cinderwick Under-Vaults",
+   "levels": [28, 40],
+   "situation": "Corsairs hold a harbour under the harbour, and its drowned crew wants it back.",
+   "danger": "The drowned come up out of the water. It foams first.",
+   "sides": ["corsairs", "the drowned crew"],
+   "neutral": "A fence who buys from the corsairs and from the drowned, and from you.",
+   "first": "One door opens by a lever far away."
+  },
+  {
+   "id": "wreck_of_the_silver_sovereign",
+   "place": "wreck_of_the_silver_sovereign",
+   "name": "Wreck of the Silver Sovereign",
+   "levels": [34, 40],
+   "situation": "The drowned crew of a warship still defends every deck.",
+   "danger": "The ship’s bell calls the next watch, and sirens draw one towards the water.",
+   "first": "The second sky is the great sight and stays."
+  },
+  {
+   "id": "ziggurat_of_the_shattered_fang",
+   "place": "ziggurat_of_the_shattered_fang",
+   "name": "Ziggurat of the Shattered Fang",
+   "levels": [35, 48],
+   "situation": "Serpent priests are calling a god into their temple.",
+   "danger": "Priests who are left alone finish a rite and bring something through. One sees the light of it from afar.",
+   "first": "23 enemies for a great temple. The skins in the waterfall stay."
+  },
+  {
+   "id": "the_sheared_spire",
+   "place": "the_sheared_spire",
+   "name": "The Sheared Spire",
+   "levels": [38, 44],
+   "situation": "The keepers of a tower that was cut in half still guard it, along with what came in through the cut.",
+   "danger": "Stones fly past the open side in a steady beat. Some floors end in the air.",
+   "first": "No quest leads here today. 48 enemies."
+  },
+  {
+   "id": "mirelles_flooded_dig",
+   "place": "mirelles_flooded_dig",
+   "name": "Mirelle’s Flooded Dig",
+   "levels": [42, 46],
+   "situation": "Drowned scholars and the diggers they hired attack whoever comes near their find.",
+   "danger": "Diggers break through walls. One hears the picks.",
+   "first": "No quest leads here today."
+  },
+  {
+   "id": "vault_of_the_pale_conclave",
+   "place": "vault_of_the_pale_conclave",
+   "name": "Vault of the Pale Conclave",
+   "levels": [42, 52],
+   "situation": "Mad archmages have shut themselves in with their mirrors.",
+   "danger": "Wraiths step out of mirrors. A broken mirror lets nobody through.",
+   "first": "The moment of the catastrophe, held still, is the great sight and stays."
+  },
+  {
+   "id": "hall_of_the_frost_thane",
+   "place": "hall_of_the_frost_thane",
+   "name": "Hall of the Frost-Thane",
+   "levels": [48, 58],
+   "situation": "Frost giants and berserkers fight over an empty throne.",
+   "danger": "Giants, one at a time. Their steps are heard two rooms away.",
+   "sides": ["frost giants", "berserkers"],
+   "first": "Its two doors already fit: a bar on the giants’ side, and a key on their smith."
+  },
+  {
+   "id": "sky_roost_of_vaelryx",
+   "place": "sky_roost_of_vaelryx",
+   "name": "Sky-Roost of Vaelryx",
+   "levels": [52, 60],
+   "situation": "Dragons and their honour guard live on a mountain top, one above the other.",
+   "danger": "Drakes swoop on the open bridges. Their shadow comes first.",
+   "first": "The bosses stand one above the other."
+  },
+  {
+   "id": "veil_of_flame",
+   "place": "veil_of_flame",
+   "name": "The Veil of Flame",
+   "levels": [60, 60],
+   "situation": "Smiths of fire guard the chain that holds the Veil shut.",
+   "danger": "Hammer blows on the great anvil call the next smiths. Whoever holds the anvil stops the call.",
+   "first": "The gold that falls upwards is the great sight and stays."
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+  "dungeon": {"id": "star_circle_barrow", "name": "Star-Circle Barrow", "levels": [28, 32], "region": "veridia", "lineage": null, "wings": [{"name": "The Ring", "levels": [28, 30]}, {"name": "The Heart", "levels": [30, 32]}], "zone": "the_ashen_marches"},
+  "creatures": [
+    {"id": "hill_keeper", "name": "Hill-keeper", "family": "spectral", "levels": [28, 31], "rank": "standard", "where": ["star_circle_barrow"]},
+    {"id": "rotted_warden", "name": "Rotted warden", "family": "treant", "levels": [29, 32], "rank": "veteran", "where": ["star_circle_barrow"]}
+  ],
+  "bosses": [
+    {"id": "ansgar_hollow_heart", "name": "Ansgar Hollow-Heart", "dungeon": "star_circle_barrow", "region": "veridia", "guarantee_gear": true, "place": "The Heart", "level": 32, "rank": "veteran", "family": "treant", "relic_templates": ["The Tenth Line", "Ansgar’s Heartwood"], "abilities": [{"id": "ansgar_roots", "name": "Hold Still", "level": 1, "cooldown": 20, "cast": 2.4, "range": 22, "spell": true, "dodgeable": true, "effects": {"statuses": [{"id": "ansgar_roots", "duration": 7, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.55}], "group": "snare"}, {"id": "ansgar_roots_rot", "duration": 12, "tags": ["dot", "nature"], "periodic": {"kind": "damage", "total": {"spell": 1.2}, "type": "nature", "tick": 2}, "resist": "disease"}]}}, {"id": "ansgar_bough", "name": "Dead Bough", "level": 1, "cooldown": 12, "cast": 2.0, "range": 7, "spell": false, "dodgeable": true, "effects": {"damage": {"amount": {"weapon": 1.5}, "type": "blunt"}}}, {"id": "ansgar_spores", "name": "The Side That Lost", "level": 1, "cooldown": 26, "cast": 2.8, "range": 24, "spell": true, "dodgeable": true, "aoe": {"radius": 7}, "effects": {"damage": {"amount": {"spell": 1.4}, "type": "nature"}}}], "rotation": [{"ability": "ansgar_roots"}, {"ability": "ansgar_bough"}, {"ability": "ansgar_spores"}], "note": "The druids’ first warden. They grew him round the wound in 594 AS to hold it shut. He is still holding it. Which side of the wound he is on has become a matter of opinion."}
+  ]
+}

@@ -85,10 +85,9 @@ impl DungeonLooks {
         }
         let mut looks = Self::load(dir, w.id())?;
         if !looks.dressing.clusters.is_empty() {
-            let file = dir.join("../../encounters.json");
-            let camps =
-                crate::encounters::EncountersFile::load(&file).map_err(|e| bad(e.to_string()))?;
-            along_walls(w, &mut looks, &camps.sources(w.id()))?;
+            let camps = crate::encounters::EncountersFile::place(&dir.join("../.."), w.id())
+                .map_err(|e| bad(e.to_string()))?;
+            along_walls(w, &mut looks, &camps)?;
         }
         if w.id() == super::underways::ID {
             super::underways::deep::dress(w, &mut looks.dressing);

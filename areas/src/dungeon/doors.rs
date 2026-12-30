@@ -86,6 +86,34 @@ pub struct DoorSpec {
     pub look: DoorLook,
     /// The camp that opening it lets loose on whoever did.
     pub rouses: Option<String>,
+    /// The prompt for shutting it again. Empty: once open, it stays open.
+    pub close: String,
+    /// The bar that can lie across it. Only where it can be shut again.
+    pub bar: Option<DoorBar>,
+}
+
+/// A bar across a door. It is lifted and laid from one side only. From the other the door has
+/// to be broken in, which spoils the bar for good, so no bar ever shuts anybody out for ever.
+#[derive(Clone, Debug, PartialEq, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct DoorBar {
+    pub side: DoorSide,
+    /// The prompt for whoever stands on the other side while it is barred: they can throw
+    /// themselves against it.
+    pub outside: String,
+    /// Whether it lies across the door when the world begins.
+    #[serde(default)]
+    pub down: bool,
+    /// How many blows it stands.
+    #[serde(default = "DoorBar::stands")]
+    pub blows: u8,
+}
+
+impl DoorBar {
+    /// About ten seconds of noise.
+    fn stands() -> u8 {
+        8
+    }
 }
 
 /// The words and the look of a delve's locked door (`data/world/<world>/delves.json`).
@@ -115,7 +143,14 @@ impl DoorSpec {
             says: String::new(),
             look: DoorLook::Iron,
             rouses: None,
+            close: String::new(),
+            bar: None,
         }
+    }
+
+    /// Whether it can be shut again.
+    pub fn shuts(&self) -> bool {
+        !self.close.is_empty()
     }
 
     /// How many blows it takes, 1 for a door that just opens.
@@ -130,6 +165,12 @@ impl DoorSpec {
 /// The mark that blow `n` (from 1) leaves in the list of opened fixtures.
 pub fn blow_mark(id: &str, n: u8) -> String {
     format!("{id}#{n}")
+}
+
+/// What the bar of the door `id` leaves in the list of opened fixtures: this mark once it is
+/// broken, and its [`blow_mark`]s before that.
+pub fn bar_mark(id: &str) -> String {
+    format!("{id}#bar")
 }
 
 /// The mark of a mimic that was killed: it never poses as that door again.

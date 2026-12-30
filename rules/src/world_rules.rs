@@ -399,6 +399,10 @@ pub struct Social {
     pub pacified_link: f32,
     pub link_by: Vec<String>,
     pub help_call: HelpCall,
+    /// How far (m) a noise carries to a den that nobody of its own warns.
+    pub earshot: f32,
+    /// How long (s) an alarm stays up after it was last raised, and until nobody fights.
+    pub alarm_s: f32,
     pub note: String,
 }
 
@@ -439,6 +443,9 @@ pub struct Named {
 pub struct Respawn {
     pub outdoor: BTreeMap<Rank, f32>,
     pub dungeon: BTreeMap<Rank, f32>,
+    /// Nobody of a dungeon comes back while a visitor is in it, nor sooner than
+    /// this (s) after the last one left.
+    pub dungeon_absent: f32,
     pub boss: f32,
     pub sovereign: f32,
     /// A start town's ring (`starter_rings.json`): every rank comes back

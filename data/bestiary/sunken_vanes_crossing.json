@@ -1,0 +1,9 @@
+{
+  "dungeon": {"id": "sunken_vanes_crossing", "name": "Sunken Vane’s Crossing", "levels": [18, 22], "region": "veridia", "lineage": null, "wings": [{"name": "The Lanes", "levels": [18, 20]}, {"name": "The Chapel of Aurelia", "levels": [20, 22]}], "zone": "duskhollow_fen"},
+  "creatures": [
+    {"id": "vane_bailiff", "name": "Vane bailiff", "family": "skeleton", "levels": [19, 22], "rank": "standard", "where": ["sunken_vanes_crossing"]}
+  ],
+  "bosses": [
+    {"id": "reeve_hollis", "name": "Reeve Hollis", "dungeon": "sunken_vanes_crossing", "region": "veridia", "guarantee_gear": true, "place": "Reeve’s Court", "level": 22, "rank": "veteran", "family": "spectral", "relic_templates": ["The Reeve’s Roll", "Hollis’s Bell-Rope"], "abilities": [{"id": "reeve_call", "name": "Your Name, Please", "level": 1, "cooldown": 18, "cast": 2.0, "range": 20, "spell": true, "dodgeable": true, "effects": {"movement": {"pull_target": true}, "damage": {"amount": {"spell": 0.7}, "type": "shadow"}}}, {"id": "reeve_absent", "name": "Marked Absent", "level": 1, "cooldown": 20, "cast": 2.4, "range": 24, "spell": true, "dodgeable": true, "effects": {"statuses": [{"id": "reeve_absent", "duration": 6, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.45}], "group": "snare"}, {"id": "reeve_absent_cold", "duration": 10, "tags": ["dot", "frost"], "periodic": {"kind": "damage", "total": {"spell": 1.1}, "type": "cold", "tick": 2}, "resist": "cold"}]}}, {"id": "reeve_toll", "name": "The Bell Again", "level": 1, "cooldown": 26, "cast": 2.8, "range": 30, "spell": true, "dodgeable": true, "aoe": {"radius": 6}, "effects": {"damage": {"amount": {"spell": 1.4}, "type": "cold"}}}], "rotation": [{"ability": "reeve_call"}, {"ability": "reeve_absent"}, {"ability": "reeve_toll"}], "note": "He calls the roll every night. Everybody answers. He has never understood why one line stays blank."}
+  ]
+}

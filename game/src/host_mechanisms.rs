@@ -16,6 +16,8 @@ use solvane_rules::inventory::Thing;
 use solvane_rules::sluice::Cycle;
 use std::{collections::BTreeMap, sync::Arc};
 
+#[path = "host_door_stands.rs"]
+mod door_stands;
 #[path = "host_cache.rs"]
 mod cache;
 #[path = "host_doors.rs"]
@@ -744,6 +746,12 @@ pub(super) struct Mechanisms {
     camp_keys: BTreeMap<&'static str, (String, String)>,
     handles: cache::HandleIndex,
     opened: Vec<String>,
+    /// How the doors stand that somebody shut again. Mutate only in `host_door_stands.rs`.
+    stands: BTreeMap<String, solvane_rules::save::DoorStand>,
+    /// How often one of them moved.
+    turns: usize,
+    /// The tick from which a bar can be struck again.
+    bar_struck: BTreeMap<String, u64>,
     sluice: Cycle,
     /// Mutate only via Host::interact, restore_pyres and sync_pyres.
     pyre_deadlines: BTreeMap<String, u64>,
@@ -775,6 +783,9 @@ impl Mechanisms {
             camp_keys: BTreeMap::new(),
             handles: cache::HandleIndex::default(),
             opened: vec![],
+            stands: BTreeMap::new(),
+            turns: 0,
+            bar_struck: BTreeMap::new(),
             sluice: Cycle::default(),
             pyre_deadlines: BTreeMap::new(),
             closed: TownCover::default(),
@@ -1558,7 +1569,10 @@ impl Host {
     }
 
     pub fn mechanism_open(&self, id: &str) -> bool {
-        self.opened_fixtures().iter().any(|s| s == id)
+        match self.mechanisms.stands.get(id) {
+            Some(stand) => *stand == solvane_rules::save::DoorStand::Open,
+            None => self.was_opened(id),
+        }
     }
 
     /// A formation slot across a railing or door is not next to the leader.
@@ -1588,9 +1602,9 @@ impl Host {
         self.mechanisms.closed.blocks(a.into(), b.into())
     }
 
-    /// Changes whenever a door does: the latch log only grows.
+    /// Changes whenever a door does: the latch log only grows, and so does the count of turns.
     pub(crate) fn doors_open(&self) -> usize {
-        self.mechanisms.opened.len()
+        self.mechanisms.opened.len() + self.mechanisms.turns
     }
 
     /// Append-only latch log for world saves, guest deltas and visual changes.
@@ -1601,7 +1615,7 @@ impl Host {
     pub(super) fn restore_fixtures(&mut self, ids: &[String]) {
         let mut changed = false;
         for id in ids {
-            if !self.mechanism_open(id) {
+            if !self.was_opened(id) {
                 self.mechanisms.opened.push(id.clone());
                 // Caches and other non-door fixtures cannot alter any route.
                 changed |= self.mechanisms.by_id.get(id).is_some_and(|m| m.leaf().is_some());
@@ -1824,7 +1838,7 @@ impl Host {
             } => self.sluice().revealed(),
             _ => true,
         };
-        if !ready || self.mechanism_open(&m.id) {
+        if !ready || self.mechanism_open(&m.id) && !m.can_shut() {
             return Err(Refused::NotReady);
         }
         if matches!(&m.action, Action::Raise(l, _) if l.side(feet) <= 0.)
@@ -1847,7 +1861,7 @@ impl Host {
     pub(super) fn lock_near(&self, who: PlayerId) -> Option<String> {
         self.mechanisms
             .leaves()
-            .filter(|m| self.has_a_lock(m))
+            .filter(|m| self.has_a_lock(m) && self.door_stand(&m.id).is_none_or(|s| s == solvane_rules::save::DoorStand::Shut))
             .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m.id.clone())))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, id)| id)
@@ -1880,7 +1894,11 @@ impl Host {
         // A door handle lies just to one side of the leaf's centre.
         self.mechanisms.near(feet, super::LOOT_RANGE_M + Mechanism::HALF_DEPTH + 0.05)
             .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m)))
-            .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)))
+            // An open door that could be shut comes after whatever else is in reach.
+            .min_by(|a, b| {
+                let idle = |m: &Mechanism| m.can_shut() && self.mechanism_open(&m.id);
+                idle(a.1).cmp(&idle(b.1)).then(a.0.total_cmp(&b.0)).then_with(|| a.1.id.cmp(&b.1.id))
+            })
     }
 
     /// The fixture a click on the world at `point` lands on: the nearest whose
@@ -1896,7 +1914,7 @@ impl Host {
         // Wide enough for the far edge of a broad door leaf.
         (self.mechanisms.near(point, CLICK_SLACK_M + 3.))
             .filter(|m| !self.inactive_handle(m))
-            .filter(|m| matches!(m.action, Action::Cache { .. }) || !self.mechanism_open(&m.id))
+            .filter(|m| matches!(m.action, Action::Cache { .. }) || m.can_shut() || !self.mechanism_open(&m.id))
             .map(|m| (m.click_distance(point, feet), m))
             .filter(|(d, _)| *d <= CLICK_SLACK_M)
             .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)))
@@ -1923,6 +1941,9 @@ impl Host {
             return self.barred_outside(who).then_some(BARRED_OUTSIDE);
         };
         let m = &self.mechanisms.by_id[id];
+        if let Some(words) = self.shutting_prompt(who, m) {
+            return Some(words);
+        }
         Some(match &m.action {
             Action::Grate(_) | Action::Evidence => return None,
             Action::Find { label, .. } => label,
@@ -1949,6 +1970,11 @@ impl Host {
         let Action::ProgressDoor { leaf, spec, from_behind, .. } = &m.action else {
             return true;
         };
+        // Shutting it, lifting its bar and throwing oneself against that ask for no key, and
+        // the lock turns freely where the bar is laid.
+        if self.shutting_prompt(who, m).is_some() || self.players.get(&who).is_some_and(|p| m.beside_bar(p.feet)) {
+            return true;
+        }
         let on = |side: DoorSide| self.players.get(&who).is_some_and(|p| side.holds(leaf.side(p.feet)));
         match &spec.opens {
             DoorOpens::Key { source, .. } => self.mechanism_open(source) || (*from_behind && on(DoorSide::Behind)),

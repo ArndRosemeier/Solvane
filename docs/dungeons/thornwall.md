@@ -25,7 +25,7 @@ A walled garden estate gone to ruin on the terrace between the King's Causeway a
   - The specs and sources are in AssetGenerator (`tools/props/thornwall.py`, plus `assets/sources/prop_thornwall_*` for the fountain and orangery).
   - The yard's carts, crates, barrels and firewood are shared camp props.
   - All of these are placed by `ornaments.rs`.
-- **Camps** are in `data/encounters.json` under `maps.thornwall_estate`, in estate-local coordinates. `Camp::place_in_site` rotates each formation, facing, shelter and patrol with the lane.
+- **Camps** are in `data/encounters/thornwall_estate.json`, in estate-local coordinates. `Camp::place_in_site` rotates each formation, facing, shelter and patrol with the lane.
   - The Red-Briar highwaymen hold the lower terrace. Captain Rook, the last Thornwall heir, holds the coach house.
   - River mist-wraiths, ivory skeletons and a weeping banshee haunt the upper terrace.
   - The manor is haunted on every floor: ivory skeletons in the great hall and under the fallen roof, a tome-bound spectre by the gallery's shelves, a weeping banshee in the chambers. A camp in a building gives `y`, the height of its floor over the gate (hall 2.0, gallery 6.2, chambers 10.4); `every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor` checks them.
@@ -42,7 +42,7 @@ The underground is a warren of its own, `data/dungeons/thornwall_undercroft.json
 - **The Crypt Below the Chapel** (18–20): the family crypt with Maribel's own open tomb, the ossuary, the mourners' stair, and the heart of the briar under the orangery.
 - **Stone.** `thornwall_cellars` (old brick over flags) and `briar_crypt` (pale ashlar) are used nowhere else.
 - **Art** is in `game/src/dungeon/landmarks/briar/`, one file per room. `Room::arch` lays single stones along the rock as it was carved, `Room::recess` builds the cells, tomb niches and bays, `Room::briar` grows a stem with thorns and, where it lives, a thread of red light that beats after the heart (`briar.wgsl`).
-- **Camps** are in `data/encounters.json` under `maps.thornwall_undercroft`, one or two creatures each. Lady Maribel waits before the heart, the Gardener stands in the orangery (`thornwall_orangery`, in the estate's camps).
+- **Camps** are in `data/encounters/thornwall_undercroft.json`, one or two creatures each. Lady Maribel waits before the heart, the Gardener stands in the orangery (`thornwall_orangery`, in the estate's camps).
 - **Quests** come from Hester Fenn at Wayfarer's Rest: *Tam, Who Is Nine*, *Out of Season* and *Nobody Cut the Year*.
 - **The servants' range** on the upper terrace is burnt out but furnished (`game/src/dungeon/thornwall/stone/range.rs`): the hall with the table laid for the last dinner, its hearth and the house bells, and the room where the servants slept.
 - **Stairs must end on their room's own floor.** A passage that is still climbing where it meets a room leaves a ledge there. `DUNGEON=thornwall_undercroft` with the slow `walk_authored_wings` finds it.
