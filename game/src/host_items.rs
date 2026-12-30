@@ -1197,6 +1197,7 @@ mod tests {
         let r = rules();
         let world = || Host::new(r, OpenGround, "Warrens", vec![]);
         let mut h = world();
+        h.keep_log();
         let hero = h.join("Ava", [0.0; 3], 0.0);
         let relay = Relay::new();
         let mut side = HostSide::open(
@@ -1242,7 +1243,7 @@ mod tests {
         assert!(sword(&h, me, body).is_some(), "wait for the host");
         advance(&mut h, &mut side);
         bot.step(0.05, |_, _| 0.0, make);
-        assert!(h.log().iter().any(|i| i.who == me
+        assert!(h.log().unwrap().iter().any(|i| i.who == me
             && matches!(
                 i.intent, Intent::Loot { corpse, index: None } if corpse == body as u32
             )));

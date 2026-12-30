@@ -57,7 +57,7 @@
           "levels": [2, 4],
           "camps": ["hurdle_muster", "cartwreck_camp"],
           "field": "pasture",
-          "instead": {"cliff_bandit_cutthroat": "cliff_bandit_footpad"},
+          "instead": {"cliff_bandit_cutthroat": "cliff_bandit_footpad", "cliff_bandit_shield_bearer": "cliff_bandit_footpad"},
           "works": [
             {"kind": "clash", "at": [-995, 154], "yaw": 90},
             {"kind": "picket", "side": 0, "at": [-1100, 94], "yaw": 115},

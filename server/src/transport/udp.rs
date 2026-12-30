@@ -32,6 +32,9 @@ pub const PUNCH: u8 = 8;
 
 /// The largest piece of the reliable stream in one packet, bytes.
 pub const CHUNK: usize = 1100;
+/// The longest message of the reliable stream, bytes: many times a whole
+/// world for a new guest. Who announces a longer one is no game of ours.
+const MAX_MESSAGE: u64 = 64 << 20;
 /// The port a game server listens on unless told otherwise.
 pub const GAME_PORT: u16 = 8492;
 /// Keep a full flight below a 64 KiB receive queue, leaving space for
@@ -166,6 +169,12 @@ impl Conn {
         loop {
             let mut r = Reader::new(&self.inbox[at..]);
             let Ok(len) = r.varint() else { break };
+            if len > MAX_MESSAGE {
+                // Not one of ours: waiting for the rest would fill the memory.
+                self.failed = true;
+                self.inbox = Vec::new();
+                return out;
+            }
             let start = at + r.read();
             let Some(end) = start
                 .checked_add(len as usize)
@@ -311,8 +320,6 @@ pub struct UdpServer {
     peers: HashMap<SocketAddr, Peer>,
     by_id: HashMap<ClientId, SocketAddr>,
     next_id: u32,
-    /// Packets on the socket that are neither ours nor the introducer's.
-    pub foreign: Vec<(Vec<u8>, SocketAddr)>,
     listed: Option<Listed>,
     buf: Vec<u8>,
 }
@@ -327,7 +334,6 @@ impl UdpServer {
             peers: HashMap::new(),
             by_id: HashMap::new(),
             next_id: 1,
-            foreign: vec![],
             listed: None,
             buf: vec![0; 65536],
         })
@@ -458,7 +464,8 @@ impl Transport for UdpServer {
                     Some(said) if self.listed.as_ref().is_some_and(|l| l.via == from) => {
                         self.heard_introducer(said, now)
                     }
-                    _ => self.foreign.push((bytes, from)),
+                    // Anybody can send to an open port: what is not ours is dropped.
+                    _ => {}
                 }
                 continue;
             };
@@ -801,6 +808,25 @@ impl Link for UdpLink {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_message_without_end_closes_the_connection() {
+        let now = Instant::now();
+        let data = |seq: u64, len: u64| {
+            let mut w = Writer::new();
+            w.varint(seq);
+            w.varint(len);
+            w.raw(&[0; 100]);
+            w.into_bytes()
+        };
+        let mut conn = Conn::new(now);
+        conn.hear(DATA, &data(0, 100), now);
+        assert_eq!(conn.messages(), [vec![0; 100]]);
+        assert!(!conn.dead(now));
+        conn.hear(DATA, &data(1, MAX_MESSAGE + 1), now);
+        assert!(conn.messages().is_empty() && conn.dead(now));
+        assert_eq!(conn.inbox.capacity(), 0);
+    }
 
     /// Two ends joined by a lossy wire that a test steps by hand.
     fn exchange(lose_every: usize, msgs: &[Vec<u8>]) -> Vec<Vec<u8>> {
