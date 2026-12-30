@@ -7,7 +7,8 @@
 //! held for `SIGHT_HOLD` frames (12). `SIGHT_HOUR` sets the clock (10.15),
 //! `SIGHT_STEP` the seconds from frame to frame (1/60), `SIGHT_SECONDS` how
 //! long the world has run (what the geyser and the merry-go-round go by).
-//! `SIGHT_GONG=1` strikes the war gong as the run begins.
+//! `SIGHT_GONG=1` strikes the war gong as the run begins, `SIGHT_KNOCK=<dance 0 to 2>`
+//! knocks at the palace's cupboard.
 //! `SIGHT_DONE=th_supper,...` are quests the onlooker has done, `SIGHT_LEAD=x,y,z`
 //! is where the errand they follow leads; they stand under the camera
 //! (`SIGHT=thirteenth_hour`).
@@ -169,6 +170,7 @@ fn main() -> EngineResult<()> {
     let mut clock_s = start_s;
     let from: Option<f64> = setting("SIGHT_SECONDS").map(|v| v.parse().map_err(bad)).transpose()?;
     let gong = setting("SIGHT_GONG").is_some();
+    let knock: Option<u32> = setting("SIGHT_KNOCK").map(|v| v.parse().map_err(bad)).transpose()?;
     let step: f32 = setting("SIGHT_STEP").map_or(Ok(1. / 60.), |v| v.parse().map_err(bad))?;
     let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).fixed_dt(step);
     let palace = name == "thirteenth_hour";
@@ -244,6 +246,7 @@ fn main() -> EngineResult<()> {
         if gong {
             now.gong = Some((clock_s - start_s) as f32);
         }
+        now.cupboard = knock.map(|which| ((clock_s - start_s) as f32, which));
         let daylight = solvane_game::town_cats::daylight(now.hours as f32);
         if let Some(sight) = &mut sight {
             let who = Onlooker { feet: Some(origin + stands(n).2), lead: lead.map(|p| origin + p), quests: Some(&log) };

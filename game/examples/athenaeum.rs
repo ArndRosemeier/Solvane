@@ -107,7 +107,7 @@ fn main() -> EngineResult<()> {
             _ => (pos(1.6, 1.6, 30.), pos(0., 7.4, 10.)),
         };
         let seep = (i + first >= 113).then(|| (frame_no - (113 - first) * hold) as f32 / 60.);
-        towns.tick_landmarks(world, 0.12, false, 0.6, None, Moment { hours: 14., seconds: 3. + frame_no as f64 * 0.1, gong: None, seep })?;
+        towns.tick_landmarks(world, 0.12, false, 0.6, None, Moment { hours: 14., seconds: 3. + frame_no as f64 * 0.1, gong: None, cupboard: None, seep })?;
         let (eye, target) = if wake {
             // Along the walk, then straight at the canvas; the eye behind.
             let s = engine::ease::smoothstep(0., 1., frame.time / walk_s);

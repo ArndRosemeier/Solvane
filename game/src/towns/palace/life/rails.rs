@@ -21,9 +21,20 @@ const WANDER: usize = 60;
 const WANDER_MPS: f64 = 1.25;
 /// They come up within this of the eye.
 const NEAR_M: f32 = 75.;
+/// How far the soft light round one of them reaches, in sizes of its bead.
+const HALO: f32 = 5.5;
+/// Only the nearest light what is round them, one lamp to a group and with a
+/// small reach, so that a pixel seldom has more than one of them to reckon.
+const LAMPS: usize = 12;
+const LAMPS_M: f32 = 26.;
+const LAMP_REACH_M: f32 = 2.2;
 
 fn warm() -> Color {
     rgb(255, 190, 92)
+}
+
+fn halo_look() -> CustomMaterial {
+    CustomMaterial::new("Palace rail light", include_str!("rails/halo.wgsl")).see_through()
 }
 
 pub(super) struct Rails {
@@ -32,15 +43,16 @@ pub(super) struct Rails {
     loops: Vec<Track>,
     guide: Guide,
     bead: Option<Mesh>,
-    beads: Option<EntityId>,
-    /// A broad faint and a narrow bright line for every light.
-    tails: Vec<[FxLineId; 2]>,
-    /// One on each side of the way, only while there is a way to show.
-    lamps: Option<[LampId; 2]>,
+    /// The beads, and the halo round each.
+    beads: Option<[EntityId; 2]>,
+    tails: Vec<FxLineId>,
+    lamps: Vec<LampId>,
+    /// What wants a lamp: how far off, where, how bright.
+    lit: Vec<(f32, Vec3, f32)>,
     wander: Vec<Light>,
     /// Groups in sight: how far off, on which rail, where on it, its salt.
     groups: Vec<(f32, usize, f32, f32)>,
-    places: Vec<Place>,
+    places: [Vec<Place>; 2],
     dark: bool,
 }
 
@@ -57,10 +69,11 @@ impl Rails {
             bead: Some(bead),
             beads: None,
             tails: vec![],
-            lamps: None,
+            lamps: vec![],
+            lit: vec![],
             wander: vec![],
             groups: vec![],
-            places: vec![],
+            places: Default::default(),
             dark: true,
         })
     }
@@ -105,7 +118,7 @@ impl Rails {
     fn draw(&mut self, world: &mut World, eye: Vec3) -> EngineResult<()> {
         let nobody = Light::default();
         let all = self.guide.lights.iter().chain(&self.wander).chain(std::iter::repeat(&nobody));
-        self.places.clear();
+        self.places.iter_mut().for_each(Vec::clear);
         for (n, (light, tail)) in all.zip(&self.tails).enumerate() {
             let guiding = n < LIGHTS;
             // From afar a little larger than they are, or they were lost.
@@ -113,39 +126,43 @@ impl Rails {
             // Never quite nothing: the number of beads stays the same.
             let r = if guiding { 0.05 } else { 0.034 } * far * light.glow.max(0.001);
             let p = self.origin + light.tail[0];
-            self.places.push(Place::new(p.x, p.y, p.z).with_scale(r));
-            // The broad line ends sooner, so that the tail runs out to a point.
-            for (id, (width, glow, long)) in tail.iter().zip([(3.6, 0.22, 0.45), (1.3, 0.9, 1.)]) {
-                let line = world.fx_lines_mut().get_mut(*id).ok_or(EngineError::UnknownEntity)?;
-                line.opacity = light.glow;
-                line.width = r * width;
-                line.glow = glow;
-                for (k, p) in line.points.iter_mut().enumerate() {
-                    let at = k as f32 * long;
-                    let (a, b) = (light.tail[at as usize], light.tail[(at as usize + 1).min(TAIL - 1)]);
-                    *p = self.origin + a.lerp(b, at.fract());
-                }
+            let at = Place::new(p.x, p.y, p.z);
+            self.places[0].push(at.with_scale(r));
+            self.places[1].push(at.with_scale(r * HALO / far.sqrt()));
+            let line = world.fx_lines_mut().get_mut(*tail).ok_or(EngineError::UnknownEntity)?;
+            line.opacity = light.glow;
+            line.width = r * 1.3;
+            line.glow = 0.9;
+            for (p, at) in line.points.iter_mut().zip(light.tail) {
+                *p = self.origin + at;
             }
         }
-        world.set_instances(self.beads.expect("entered"), &self.places)?;
-        self.shine(world)
+        let [beads, halos] = self.beads.expect("entered");
+        world.set_instances(beads, &self.places[0])?;
+        world.set_instances(halos, &self.places[1])?;
+        self.shine(world, eye)
     }
 
-    fn shine(&mut self, world: &mut World) -> EngineResult<()> {
-        let glow = self.guide.glow;
-        if glow == 0. {
-            for id in self.lamps.take().into_iter().flatten() {
-                world.remove_lamp(id);
+    /// The rail, the glass and the floor beside the nearest of them.
+    fn shine(&mut self, world: &mut World, eye: Vec3) -> EngineResult<()> {
+        let groups = (self.guide.groups().map(|l| (l, 0.9))).chain(self.wander.chunks(GROUP).map(|g| (&g[GROUP / 2], 0.55)));
+        self.lit.clear();
+        self.lit.extend(groups.filter(|(l, _)| l.glow > 0.02).map(|(l, bright)| (l.tail[0].distance(eye), l.tail[0], bright * l.glow)));
+        self.lit.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // They fade towards the first that gets none, as the lights do.
+        let limit = self.lit.get(LAMPS).map_or(LAMPS_M, |l| l.0.min(LAMPS_M));
+        self.lit.truncate(LAMPS);
+        self.lit.retain(|l| l.0 < limit);
+        for (k, &(far, p, bright)) in self.lit.iter().enumerate() {
+            let bright = bright * (1. - smoothstep(limit * 0.6, limit, far));
+            let lamp = Lamp::point(self.origin + p + Y * 0.12, warm(), bright, LAMP_REACH_M);
+            match self.lamps.get(k) {
+                Some(id) => world.set_lamp(*id, lamp)?,
+                None => self.lamps.push(world.add_lamp(lamp)?),
             }
-            return Ok(());
         }
-        let lamp = |p: Vec3| Lamp::point(self.origin + p + Y * 0.3, warm(), 1.6 * glow, 6.);
-        let [a, b] = self.guide.waiting().map(lamp);
-        if let Some([left, right]) = self.lamps {
-            world.set_lamp(left, a)?;
-            world.set_lamp(right, b)?;
-        } else {
-            self.lamps = Some([world.add_lamp(a)?, world.add_lamp(b)?]);
+        for id in self.lamps.drain(self.lit.len()..) {
+            world.remove_lamp(id);
         }
         Ok(())
     }
@@ -157,7 +174,9 @@ impl Rails {
             self.wander.clear();
             self.guide = Guide::default();
             self.draw(world, Vec3::ZERO)?;
-            world.set_instances(self.beads.expect("entered"), &[])?;
+            for id in self.beads.expect("entered") {
+                world.set_instances(id, &[])?;
+            }
         }
         Ok(())
     }
@@ -166,19 +185,24 @@ impl Rails {
 impl Part for Rails {
     fn enter(&mut self, world: &mut World) -> EngineResult<bool> {
         if let Some(bead) = self.bead.take() {
-            let id = world.spawn_instanced(bead);
-            world.set_casts_shadow(id, false)?;
-            world.set_exterior(id, true)?;
-            world.set_passable(id, true)?;
-            self.beads = Some(id);
+            let mut halo = bead.clone();
+            halo.set_surface_material(SurfaceMaterial::default());
+            let ids = [bead, halo].map(|m| world.spawn_instanced(m));
+            for id in ids {
+                world.set_casts_shadow(id, false)?;
+                world.set_exterior(id, true)?;
+                world.set_passable(id, true)?;
+            }
+            let look = world.add_material(halo_look())?;
+            world.set_custom_material(ids[1], look)?;
+            self.beads = Some(ids);
         }
         for _ in 0..24 {
             if self.tails.len() == LIGHTS + WANDER {
                 return Ok(true);
             }
-            let line = || FxLine::open(vec![self.origin; TAIL], warm()).opacity(0.);
             let lines = world.fx_lines_mut();
-            self.tails.push([lines.spawn(line())?, lines.spawn(line())?]);
+            self.tails.push(lines.spawn(FxLine::open(vec![self.origin; TAIL], warm()).opacity(0.))?);
         }
         Ok(false)
     }
@@ -200,13 +224,13 @@ impl Part for Rails {
     }
 
     fn leave(&mut self, world: &mut World) {
-        if let Some(id) = self.beads.take() {
+        for id in self.beads.take().into_iter().flatten() {
             world.despawn(id);
         }
-        for id in self.tails.drain(..).flatten() {
+        for id in self.tails.drain(..) {
             world.fx_lines_mut().remove(id);
         }
-        for id in self.lamps.take().into_iter().flatten() {
+        for id in self.lamps.drain(..) {
             world.remove_lamp(id);
         }
     }

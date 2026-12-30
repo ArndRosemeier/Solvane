@@ -7,7 +7,7 @@ use solvane_base::ease::ease;
 
 pub(super) mod candle;
 pub(super) mod make;
-mod pantry;
+pub(super) mod pantry;
 mod score;
 use candle::Candle;
 use score::{Hand, BEATS, BEAT_S};

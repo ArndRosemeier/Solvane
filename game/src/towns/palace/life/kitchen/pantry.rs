@@ -1,11 +1,14 @@
 //! The proving cupboard on the landing before the pantry. Something in it
-//! knocks. Whoever stands before it and waits, or jumps, knocks back, and a
-//! small conversation begins: shave and a haircut, two bits.
+//! knocks: shave and a haircut, and looks out for whoever will answer. The
+//! player's knock (`Host::cupboard_party`) throws it open ([`party`]).
 use super::super::*;
 use super::make::{bar, flour, gilt, metal, turned, walnut, wood};
 use super::{make, place};
+use engine::lamps::LampId;
 use solvane_base::ease::ease;
 use std::f32::consts::TAU;
+
+mod party;
 
 /// In the landing's own metres, against its south rail: straight ahead of
 /// who comes from the flour, and clear of the way west into the pantry.
@@ -17,6 +20,10 @@ const HIGH: f32 = 2.45;
 const SILL: f32 = 0.24;
 const LEAF: Vec3 = Vec3::new(0.97, 1.82, 0.06);
 const PANE: (f32, f32) = (1.02, 1.5);
+/// The tops of the two shelves in it, and how high the dough on the lower stands.
+const SHELF: f32 = 0.798;
+const LOFT: f32 = 1.64;
+const TALL: f32 = 0.46;
 
 /// This near they know that somebody is there; farther off they lose heart.
 const NEAR_M: f32 = 3.4;
@@ -28,20 +35,8 @@ const CALL: [f32; 3] = [0., 0.42, 0.84];
 /// A beat of the tune.
 const BEAT_S: f32 = 0.4;
 
-/// What they knock, in beats, and how many knocks they want for it.
-struct Phrase {
-    asks: &'static [f32],
-    wants: &'static [f32],
-}
-
-/// The haircut first: everybody knows what comes next. Then they try one of
-/// their own, and the last time they do the answer themselves, too.
-const TALK: [Phrase; 4] = [
-    Phrase { asks: &[0., 1., 1.5, 2., 3.], wants: &[0., 1.] },
-    Phrase { asks: &[0., 0.5, 1.], wants: &[0., 0.5, 1.] },
-    Phrase { asks: &[0., 1., 1.5, 2., 3.], wants: &[0., 1.] },
-    Phrase { asks: &[0., 0.5, 1., 1.5, 2.5], wants: &[0., 0.5] },
-];
+/// What they knock, in beats. The haircut first: everybody knows what comes next.
+const TALK: [&[f32]; 3] = [&[0., 1., 1.5, 2., 3.], &[0., 0.5, 1.], &[0., 0.5, 1., 1.5, 2.5]];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Mood {
@@ -49,126 +44,73 @@ enum Mood {
     Alone,
     /// They knock their phrase; so long into it.
     Asks(f32),
-    /// They listen; so long, and how many knocks came.
-    Listens(f32, usize),
-    /// The player's hand knocks by itself; so long into it.
-    Answers(f32),
-    /// They are beside themselves, and one looks out.
-    Glad(f32),
+    /// They look out and listen, so long.
+    Listens(f32),
+    /// The doors are open.
+    Party,
     /// A breath before the next phrase.
     Rests(f32),
 }
 
-/// The conversation with the player of this seat. Pure: it is told how things
-/// stand and says who knocks.
+/// What they make of the player of this seat. Pure: it is told how things
+/// stand and says how many knocks come from within.
 struct Talk {
     mood: Mood,
     round: usize,
-    still_s: f32,
-    aloft: bool,
-    last: Option<Vec3>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Knock {
-    Inside,
-    Outside,
-    Hatch,
 }
 
 impl Talk {
     fn new() -> Self {
-        Self { mood: Mood::Alone, round: 0, still_s: 0., aloft: false, last: None }
+        Self { mood: Mood::Alone, round: 0 }
     }
 
     /// `feet` from the middle of the cupboard's front, on its floor.
-    fn step(&mut self, dt: f32, feet: Option<Vec3>, knocks: &mut Vec<Knock>) {
-        let away = feet.map_or(f32::INFINITY, |p| if p.y.abs() < 3. { p.with_y(0.).length() } else { f32::INFINITY });
-        let landed = self.watch(dt, feet);
-        if away > GONE_M && self.mood != Mood::Alone {
-            // One more, very small, after whoever turned away.
-            if !matches!(self.mood, Mood::Rests(_)) {
-                knocks.push(Knock::Inside);
-            }
-            self.mood = Mood::Alone;
-            return;
-        }
-        let phrase = &TALK[self.round % TALK.len()];
-        let passed = |beats: &[f32], from: f32, to: f32| beats.iter().filter(|b| (from..to).contains(&(*b * BEAT_S))).count();
-        let end = |beats: &[f32]| beats[beats.len() - 1] * BEAT_S;
+    fn step(&mut self, dt: f32, feet: Option<Vec3>, party: bool) -> usize {
+        let away = feet.filter(|p| p.y.abs() < 3.).map_or(f32::INFINITY, |p| p.with_y(0.).length());
+        let phrase = TALK[self.round % TALK.len()];
+        let mut knocks = 0;
         self.mood = match self.mood {
+            _ if party => Mood::Party,
+            Mood::Party => {
+                self.round += 1;
+                Mood::Rests(6.)
+            }
             Mood::Alone if away < NEAR_M => Mood::Rests(1.4),
             Mood::Alone => Mood::Alone,
+            mood if away > GONE_M => {
+                // One more, very small, after whoever turned away.
+                knocks = usize::from(!matches!(mood, Mood::Rests(_)));
+                Mood::Alone
+            }
             Mood::Rests(left) if left > dt => Mood::Rests(left - dt),
             Mood::Rests(_) => Mood::Asks(0.),
             Mood::Asks(t) => {
-                knocks.extend(vec![Knock::Inside; passed(phrase.asks, t, t + dt)]);
-                if t > end(phrase.asks) + 0.25 { Mood::Listens(0., 0) } else { Mood::Asks(t + dt) }
+                knocks = phrase.iter().filter(|b| (t..t + dt).contains(&(*b * BEAT_S))).count();
+                if t > phrase[phrase.len() - 1] * BEAT_S + 0.25 { Mood::Listens(0.) } else { Mood::Asks(t + dt) }
             }
-            Mood::Listens(t, n) => {
-                let n = n + usize::from(landed);
-                if landed {
-                    knocks.push(Knock::Outside);
-                }
-                if n >= phrase.wants.len() {
-                    Mood::Glad(0.)
-                } else if n == 0 && self.still_s > 1.2 && t > 0.7 && away < 2.6 {
-                    Mood::Answers(0.)
-                } else if t > 7. {
-                    // Nothing. They ask again, a little later.
-                    Mood::Rests(2.5)
-                } else {
-                    Mood::Listens(t + dt, n)
-                }
-            }
-            Mood::Answers(t) => {
-                knocks.extend(vec![Knock::Outside; passed(phrase.wants, t, t + dt)]);
-                if t > end(phrase.wants) + 0.3 { Mood::Glad(0.) } else { Mood::Answers(t + dt) }
-            }
-            Mood::Glad(t) => {
-                // A drumming of small fists, then the leaf goes open a hand's breadth.
-                knocks.extend(vec![Knock::Inside; passed(&[1., 1.35, 1.7, 2., 2.3, 2.6], t, t + dt)]);
-                knocks.extend(vec![Knock::Hatch; passed(&[4.], t, t + dt)]);
-                knocks.extend(vec![Knock::Inside; passed(&[14.6], t, t + dt)]);
-                if t > 6.4 {
-                    self.round += 1;
-                    Mood::Rests(4.5)
-                } else {
-                    Mood::Glad(t + dt)
-                }
-            }
+            // Nothing. They ask again, a little later.
+            Mood::Listens(t) if t > 7. => Mood::Rests(2.5),
+            Mood::Listens(t) => Mood::Listens(t + dt),
         };
-    }
-
-    /// True when a jump ends. Keeps how long the feet have stood still.
-    fn watch(&mut self, dt: f32, feet: Option<Vec3>) -> bool {
-        let Some(p) = feet else {
-            (self.still_s, self.aloft, self.last) = (0., false, None);
-            return false;
-        };
-        let moved = self.last.replace(p).is_none_or(|was| was.distance(p) > 0.25 * dt.max(1e-3));
-        self.still_s = if moved { 0. } else { self.still_s + dt };
-        let landed = self.aloft && p.y < 0.12;
-        self.aloft = p.y > 0.35 || (self.aloft && !landed);
-        landed
-    }
-
-    /// How far the right leaf stands open, 0 to 1.
-    fn open(&self) -> f32 {
-        let Mood::Glad(t) = self.mood else { return 0. };
-        let shut = 14.6 * BEAT_S;
-        ease(((t - 4. * BEAT_S) / 0.35).clamp(0., 1.)) * (1. - ((t - shut + 0.12) / 0.12).clamp(0., 1.))
+        knocks
     }
 
     /// Somebody looks out through the windows: up when they wait for a word.
     fn peeps(&self) -> f32 {
         match self.mood {
-            Mood::Listens(t, _) => ease(((t - 0.3) / 0.5).clamp(0., 1.)),
-            Mood::Answers(_) | Mood::Glad(_) => 1.,
+            Mood::Listens(t) => ease(((t - 0.3) / 0.5).clamp(0., 1.)),
+            Mood::Party => 1.,
             Mood::Asks(t) => 1. - ease((t / 0.25).min(1.)),
             Mood::Rests(_) | Mood::Alone => 0.,
         }
     }
+}
+
+/// How the party goes: which dance it is, and how many seconds since the knock.
+#[derive(Clone, Copy)]
+struct Party {
+    which: u32,
+    t: f32,
 }
 
 pub(super) struct Pantry {
@@ -176,14 +118,28 @@ pub(super) struct Pantry {
     /// The middle of the cupboard's foot in the world; it looks along -Z.
     at: Vec3,
     leaves: [usize; 2],
-    heads: [usize; 2],
+    /// All of them, the two at the windows first.
+    dough: [usize; party::HOMES.len()],
+    bun: usize,
     body: usize,
     talk: Talk,
     /// How far the leaves are knocked out (or in), and how fast they go.
     shake: (f32, f32),
     peep: f32,
+    party: Option<Party>,
+    lamp: Option<LampId>,
+    steam: super::Plume,
     last: Option<f64>,
     solids: Option<engine::solids::SolidsId>,
+}
+
+fn foot(house: &Palace) -> Vec3 {
+    house.origin + house.decks["pantry_door"].center + AT
+}
+
+/// A hand's breadth before the middle of its doors.
+pub(in super::super) fn knocks_at(house: &Palace) -> Vec3 {
+    foot(house) + Vec3::new(0., 1.2, -DEEP * 0.5 - 0.15)
 }
 
 impl Pantry {
@@ -192,7 +148,7 @@ impl Pantry {
     }
 
     pub fn prepare(house: &Palace) -> EngineResult<Self> {
-        let at = house.origin + house.decks["pantry_door"].center + AT;
+        let at = foot(house);
         let mut cast = Cast::default();
         let body = cast.add(carcase()?, place(at));
         cast.add(plate()?, place(at + Vec3::new(0., HIGH - 0.115, -DEEP * 0.5 - 0.075)).with_yaw_deg(180.));
@@ -204,12 +160,16 @@ impl Pantry {
             cast.add(brass, place(at));
             k
         });
-        let heads = [cast.add(head(3)?, place(at + Y)), cast.add(head(14)?, place(at + Y))];
+        let faces = [head(3)?, head(14)?];
+        let dough = std::array::from_fn(|i| cast.add(faces[i % 2].clone(), place(at + party::HOMES[i].0)));
+        let bun = cast.add(bun()?, place(at + Y * SHELF));
+        cast.add(garland()?, place(at + Vec3::new(0., SILL + LEAF.y - 0.06, -0.24)));
         // Sacks and a spill, so that it is seen to be the flour's.
         cast.add(make::matt(make::spill(Vec2::new(0.9, 0.42), 21)?, 0.95), place(at + Vec3::new(-0.35, 0.001, -DEEP * 0.5 - 0.3)));
         let basket = prop("basket")?;
         cast.add(basket, place(at + Vec3::new(1.65, 0., 0.02)).with_yaw_deg(24.).with_scale(1.25));
-        Ok(Self { cast, at, leaves, heads, body, talk: Talk::new(), shake: (0., 0.), peep: 0., last: None, solids: None })
+        let steam = super::Plume::new(super::steam(at, 0.1).with_rate(16.).with_lifetime(0.9));
+        Ok(Self { cast, at, leaves, dough, bun, body, talk: Talk::new(), shake: (0., 0.), peep: 0., party: None, lamp: None, steam, last: None, solids: None })
     }
 
     pub fn enter(&mut self, world: &mut World) -> EngineResult<bool> {
@@ -223,6 +183,10 @@ impl Pantry {
 
     pub fn leave(&mut self, world: &mut World) {
         self.cast.leave(world);
+        self.steam.leave(world);
+        if let Some(id) = self.lamp.take() {
+            world.remove_lamp(id);
+        }
         if let Some(id) = self.solids.take() {
             world.remove_solids(id);
         }
@@ -230,32 +194,28 @@ impl Pantry {
 
     pub fn step(&mut self, world: &mut World, see: &mut Seen<'_>) -> EngineResult<()> {
         if see.eye.distance_squared(self.at) > REACH_M * REACH_M {
+            if self.party.take().is_some() {
+                self.pose(world, 0., None)?;
+            }
             self.last = None;
             return Ok(());
         }
         let front = self.at - Z * DEEP * 0.5;
-        let mut knocks = vec![];
-        self.talk.step(see.dt, see.who.feet.map(|p| p - front), &mut knocks);
+        let feet = see.who.feet.map(|p| p - self.at);
+        self.celebrate(world, see, front, feet)?;
+        let mut knocks = self.talk.step(see.dt, see.who.feet.map(|p| p - front), self.party.is_some());
         let now = see.now.seconds;
         if let Some(last) = self.last.replace(now) {
             let into = |s: f64| s.rem_euclid(CALL_S) as f32;
             if self.talk.mood == Mood::Alone && now - last < 1. && into(now) >= into(last) {
-                knocks.extend(CALL.iter().filter(|t| (into(last)..into(now)).contains(t)).map(|_| Knock::Inside));
+                knocks += CALL.iter().filter(|t| (into(last)..into(now)).contains(t)).count();
             }
         }
-        for knock in knocks {
-            let (sound, push) = match knock {
-                Knock::Inside => ("pantry_knock", 74.),
-                Knock::Outside => ("pantry_answer", -48.),
-                Knock::Hatch => ("pantry_hatch", 0.),
-            };
-            see.heard.push((sound, front + Y * 1.2));
-            self.shake.1 += push;
-            if knock == Knock::Inside {
-                // Every blow drives flour out under the doors.
-                let puff = ParticleEmitter::dust(front + Vec3::new(0., SILL, -0.08), 0.3, flour()).with_burst_count(5).with_velocity(Vec3::new(0., 0.12, -0.5)).with_lifetime(1.6);
-                world.particles_mut().burst(puff)?;
-            }
+        for _ in 0..knocks {
+            see.heard.push(("pantry_knock", front + Y * 1.2));
+            self.shake.1 += 74.;
+            // Every blow drives flour out under the doors.
+            puff(world, front + Vec3::new(0., SILL, -0.08), 0.3, 5)?;
         }
         // A stiff hinge: out with the blow, back at once.
         let dt = see.dt.min(0.05);
@@ -266,23 +226,92 @@ impl Pantry {
             self.shake.0 = (self.shake.0 + self.shake.1 * h).clamp(-2., 9.);
         }
         self.peep += (self.talk.peeps() - self.peep) * (1. - (-9. * dt).exp());
-        self.pose(world, now as f32 % 600.)
+        self.pose(world, now as f32 % 600., feet)
     }
 
-    fn pose(&self, world: &mut World, t: f32) -> EngineResult<()> {
-        let open = self.talk.open();
+    /// Follows the party by the host's clock: what is heard, the flour, the light.
+    fn celebrate(&mut self, world: &mut World, see: &mut Seen<'_>, front: Vec3, feet: Option<Vec3>) -> EngineResult<()> {
+        let Some((since, which)) = see.now.cupboard else {
+            self.party = None;
+            return self.shine(world, 0.);
+        };
+        // The host's clock goes in steps: this one runs smoothly beside it.
+        let was = match self.party {
+            Some(p) if p.which == which && (p.t - since).abs() < 0.3 => p.t,
+            // Somebody who comes later has missed what was before.
+            _ if since > 0.6 => since,
+            _ => -1e-3,
+        };
+        let t = (was + see.dt).max(0.);
+        self.party = Some(Party { which, t });
+        let now = |s: f32| (was..t).contains(&s) || (was < 0. && s == 0.);
+        for (_, sound, push, at) in party::CUES.into_iter().filter(|c| now(c.0)) {
+            see.heard.push((sound, if at.z < 0. { self.at + at } else { front + at }));
+            self.shake.1 += push;
+        }
+        for (_, many) in party::CLOUDS.into_iter().filter(|c| now(c.0)) {
+            puff(world, front + Vec3::new(0., 0.9, -0.1), 0.5, many)?;
+        }
+        let hands = party::hands(feet);
+        if let Some(hands) = hands.filter(|_| now(crate::host::CUPBOARD_BUN_S)) {
+            see.heard.push(("kitchen_plop", self.at + hands));
+            puff(world, self.at + hands, 0.12, 6)?;
+        }
+        let bun = party::bun(t, hands);
+        self.cast.show(world, self.bun, bun.is_some())?;
+        let warm = bun.filter(|_| t > crate::host::CUPBOARD_BUN_S - 1.4 && hands.is_some());
+        self.steam.show(world, warm.is_some())?;
+        if let Some((at, _)) = warm {
+            self.steam.follow(world, self.at + at + Y * 0.1)?;
+        }
+        self.shine(world, party::light(t))
+    }
+
+    /// The light within, while there is somebody to see it.
+    fn shine(&mut self, world: &mut World, bright: f32) -> EngineResult<()> {
+        if bright <= 0. {
+            if let Some(id) = self.lamp.take() {
+                world.remove_lamp(id);
+            }
+            return Ok(());
+        }
+        let lamp = Lamp::point(self.at + Vec3::new(0., 1.42, -0.3), rgb(255, 190, 112), 1.5 * bright, 4.5);
+        match self.lamp {
+            Some(id) => world.set_lamp(id, lamp),
+            None => {
+                self.lamp = Some(world.add_lamp(lamp)?);
+                Ok(())
+            }
+        }
+    }
+
+    fn pose(&self, world: &mut World, t: f32, feet: Option<Vec3>) -> EngineResult<()> {
+        let party = self.party.unwrap_or(Party { which: 0, t: 0. });
         for (i, s) in [-1., 1.].into_iter().enumerate() {
-            // The right one of the two is the one that goes open.
-            let deg = self.shake.0 + if i == 1 { 34. * open } else { 0. };
+            let deg = self.shake.0 + party::open(party.t, i);
             let hinge = self.at + Vec3::new(s * LEAF.x, SILL, -DEEP * 0.5 - 0.012);
             for k in [self.leaves[i], self.leaves[i] + 1] {
                 self.cast.put(world, k, place(hinge).with_yaw_deg(s * deg))?;
             }
+        }
+        let dances = party::dances(party.t);
+        for (i, k) in self.dough.into_iter().enumerate() {
+            let mut p = party::pose(party.which, i, party.t);
             let bob = (t * 5.3 + 2. * i as f32).sin();
-            let low = Vec3::new(s * 0.46, 0.62, 0.02);
-            let up = Vec3::new(s * 0.46 - 0.12 * open * s, 1.12 + 0.02 * bob, -0.14 - if i == 1 { 0.3 * open } else { 0. });
-            let head = place(self.at + low.lerp(up, self.peep)).with_yaw_deg(180. + 9. * (t * 0.9 + i as f32).sin()).with_roll_deg(5. * bob);
-            self.cast.put(world, self.heads[i], head.with_stretch(Vec3::new(0.6 - 0.02 * bob, 0.46 + 0.03 * bob, 0.5)))?;
+            let look = 9. * (t * 0.9 + i as f32).sin();
+            let mut size = Vec3::new(0.6, TALL, 0.5) * if i < 2 { 1. } else { party::HOMES[i].1 };
+            if i < 2 {
+                // At the window until the doors are open.
+                let low = Vec3::new(p.at.x * 0.92, 0.62, 0.02);
+                let up = Vec3::new(p.at.x * 0.92, 1.12 + 0.02 * bob, -0.14);
+                p.at = low.lerp(up, self.peep).lerp(p.at, dances);
+            }
+            size *= Vec3::new(1. - 0.02 * bob - 0.45 * p.tall, 1. + 0.05 * bob + p.tall, 1. - 0.45 * p.tall);
+            let place = place(self.at + p.at).with_yaw_deg(180. + look + p.turn).with_roll_deg(p.lean + 5. * bob * (1. - dances));
+            self.cast.put(world, k, place.with_stretch(size))?;
+        }
+        if let Some((at, turn)) = party::bun(party.t, party::hands(feet)) {
+            self.cast.put(world, self.bun, place(self.at + at).with_yaw_deg(turn * 0.3).with_pitch_deg(turn))?;
         }
         // The whole of it gives a little.
         self.cast.put(world, self.body, place(self.at).with_pitch_deg(-0.05 * self.shake.0))
@@ -304,8 +333,9 @@ fn carcase() -> EngineResult<PreparedMesh> {
     for (y, out, high) in [(HIGH + 0.0, 0.1, 0.08), (HIGH + 0.075, 0.2, 0.075), (HIGH + 0.14, 0.12, 0.06)] {
         m.add_box(Vec3::new(0., y, 0.), Vec3::new(WIDE + out, high, DEEP + out), walnut())?;
     }
-    // A shelf with loaves behind the windows' lower edge.
-    m.add_box(Vec3::new(0., 0.78, 0.1), Vec3::new(WIDE - 0.3, 0.035, DEEP - 0.3), rgb(156, 108, 72))?;
+    // The shelves they live on: behind the windows' lower edge, and above them.
+    m.add_box(Vec3::new(0., SHELF - 0.018, 0.1), Vec3::new(WIDE - 0.3, 0.035, DEEP - 0.3), rgb(156, 108, 72))?;
+    m.add_box(Vec3::new(0., LOFT - 0.015, 0.2), Vec3::new(WIDE - 0.3, 0.028, DEEP - 0.5), rgb(156, 108, 72))?;
     wood(m)
 }
 
@@ -388,6 +418,43 @@ fn head(seed: u64) -> EngineResult<PreparedMesh> {
     Ok(make::matt(m, 0.7))
 }
 
+/// Flour in the air.
+fn puff(world: &mut World, at: Vec3, size: f32, many: u32) -> EngineResult<()> {
+    let puff = ParticleEmitter::dust(at, size, flour()).with_burst_count(many).with_velocity(Vec3::new(0., 0.12, -0.5)).with_lifetime(1.6);
+    world.particles_mut().burst(puff)
+}
+
+/// A bun fresh out of the oven, cut crosswise on top.
+fn bun() -> EngineResult<PreparedMesh> {
+    let mut m = Mesh::new();
+    let line = [(0., 0.), (0.062, 0.), (0.086, 0.016), (0.09, 0.038), (0.078, 0.064), (0.05, 0.084), (0.02, 0.092), (0., 0.093)];
+    turned(&mut m, Vec3::ZERO, &line, 24, rgb(208, 138, 66))?;
+    for turn in [45f32, 135.] {
+        let (s, c) = turn.to_radians().sin_cos();
+        let dir = Vec3::new(c, 0., s);
+        bar(&mut m, dir * -0.046 + Y * 0.083, dir * 0.046 + Y * 0.083, 0.0075, rgb(250, 226, 176))?;
+    }
+    Ok(make::matt(m, 0.45))
+}
+
+/// Small lights on a string along the top, for when the doors are open.
+fn garland() -> EngineResult<PreparedMesh> {
+    let mut m = Mesh::new();
+    let at = |x: f32| Vec3::new(x, -0.1 * (1. - (x * 3.2).cos().abs()), 0.);
+    let half = WIDE * 0.5 - 0.17;
+    for i in 0..15 {
+        let x = half * (i as f32 / 7. - 1.);
+        let glow = [rgb(255, 206, 120), rgb(255, 150, 96), rgb(150, 224, 214)][i % 3];
+        m.append_translated(&Mesh::ball(at(x) - Y * 0.012, 0.017, glow)?, Vec3::ZERO)?;
+        if i > 0 {
+            bar(&mut m, at(x - half / 7.), at(x), 0.0025, rgb(120, 82, 50))?;
+        }
+    }
+    m.smooth_normals(50.);
+    m.set_surface_material(SurfaceMaterial { roughness: 0.6, emission: 2.6, ..Default::default() });
+    Ok(m.prepare())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -395,40 +462,22 @@ mod tests {
     #[test]
     #[ignore = "slow: paints the grain of its wood and metal first"]
     fn every_part_of_the_cupboard_looks_outwards() {
-        for (name, m) in [("carcase", carcase()), ("plate", plate()), ("leaf", leaf(1.)), ("other leaf", leaf(-1.)), ("fittings", fittings(1.)), ("other fittings", fittings(-1.)), ("head", head(3))] {
+        for (name, m) in [("carcase", carcase()), ("plate", plate()), ("leaf", leaf(1.)), ("other leaf", leaf(-1.)), ("fittings", fittings(1.)), ("other fittings", fittings(-1.)), ("head", head(3)), ("bun", bun()), ("garland", garland())] {
             assert!(engine::inside_out::find(m.unwrap().built()).is_empty(), "{name}");
         }
     }
 
-    fn run(talk: &mut Talk, seconds: f32, feet: impl Fn(f32) -> Vec3) -> Vec<Knock> {
-        let mut heard = vec![];
-        for i in 0..(seconds * 60.) as usize {
-            talk.step(1. / 60., Some(feet(i as f32 / 60.)), &mut heard);
-        }
-        heard
-    }
-    const BEFORE: Vec3 = Vec3::new(0.2, 0., -1.5);
-
     #[test]
-    fn who_waits_before_the_door_knocks_back_and_makes_them_glad() {
+    fn they_ask_whoever_comes_and_look_out_for_an_answer() {
         let mut talk = Talk::new();
-        // Rest, five knocks, a wait, two bits, a drumming.
-        let heard = run(&mut talk, 6.5, |_| BEFORE);
-        assert_eq!(&heard[..5], [Knock::Inside; 5]);
-        assert_eq!(&heard[5..7], [Knock::Outside; 2]);
-        assert!(heard.contains(&Knock::Hatch), "{heard:?}");
-    }
-
-    #[test]
-    fn jumps_are_knocks_and_who_goes_is_let_go() {
-        let mut talk = Talk::new();
-        run(&mut talk, 3.1, |t| BEFORE + X * t * 0.4);
-        assert!(matches!(talk.mood, Mood::Listens(..)), "{:?}", talk.mood);
-        let hops = |t: f32| BEFORE + X * (1.2 - t * 0.4) + Y * (0.9 * (t * 4.).sin()).max(0.);
-        let heard = run(&mut talk, 2.6, hops);
-        assert_eq!(heard.iter().filter(|k| **k == Knock::Outside).count(), 2);
-        assert!(matches!(talk.mood, Mood::Glad(_)), "{:?}", talk.mood);
-        run(&mut talk, 0.1, |_| BEFORE - Z * 9.);
+        let run = |talk: &mut Talk, seconds: f32, feet: Vec3, party: bool| (0..(seconds * 60.) as usize).map(|_| talk.step(1. / 60., Some(feet), party)).sum::<usize>();
+        let before = Vec3::new(0.2, 0., -1.5);
+        assert_eq!(run(&mut talk, 3.4, before, false), 5, "shave and a haircut");
+        assert!(run(&mut talk, 1.5, before, false) == 0 && talk.peeps() == 1.);
+        run(&mut talk, 1., before, true);
+        assert_eq!(talk.mood, Mood::Party);
+        assert_eq!(run(&mut talk, 9., before, false), TALK[1].len(), "they ask for more");
+        assert_eq!(run(&mut talk, 1., before - Z * 9., false), 1, "a last one after who goes");
         assert_eq!(talk.mood, Mood::Alone);
     }
 }

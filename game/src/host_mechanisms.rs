@@ -180,6 +180,8 @@ enum Action {
     Pyre,
     /// Rings for a while, then anyone may strike it again.
     Gong,
+    /// The palace's proving cupboard: who knocks is asked to a party.
+    Cupboard,
     /// A ring of ice before a realm beyond the Veil (`host_realm.rs`).
     Ring { keyed: bool },
     Cache {
@@ -192,6 +194,13 @@ enum Action {
 const WAR_GONG: &str = "grom_vash/war_gong";
 /// How long the gong rings before it can be struck again, seconds.
 pub(crate) const GONG_RINGS_S: f32 = 12.;
+
+const CUPBOARD: &str = "thirteenth_hour/cupboard";
+/// How long what comes of a knock at the cupboard lasts, and when in it a warm
+/// bun reaches the hands of everybody this near, seconds and metres.
+pub(crate) const CUPBOARD_PARTY_S: f32 = 18.;
+pub(crate) const CUPBOARD_BUN_S: f32 = 5.9;
+const CUPBOARD_FEEDS_M: f32 = 6.;
 
 /// A click on the world names a fixture this near its handle or leaf, metres.
 pub const CLICK_SLACK_M: f32 = 1.2;
@@ -422,6 +431,11 @@ impl Mechanism {
 
     /// What a world event leaves (a fallen star's shell, a chest on the
     /// sea's bed), for whoever does what `label` says.
+    /// The proving cupboard of the Thirteenth Hour, `at` where one knocks.
+    pub(crate) fn cupboard(at: Pos) -> Self {
+        Self { id: CUPBOARD.into(), at, action: Action::Cupboard }
+    }
+
     pub(crate) fn find(id: &str, at: Pos, label: &'static str, rewards: Vec<Thing>) -> Self {
         Self {
             id: id.into(),
@@ -447,6 +461,7 @@ impl Mechanism {
             | Action::Sluice { .. }
             | Action::Pyre
             | Action::Ring { .. }
+            | Action::Cupboard
             | Action::Gong => None,
         }
     }
@@ -493,7 +508,7 @@ impl Mechanism {
                     let free = matches!(spec.opens, DoorOpens::Hand { from: None, .. } | DoorOpens::Mimic { from: None });
                     source && !spec.open.trim().is_empty() && (free || !spec.shut.trim().is_empty())
                 }
-                Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre | Action::Ring { .. } | Action::Gong => true,
+                Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre | Action::Ring { .. } | Action::Gong | Action::Cupboard => true,
             }
     }
 
@@ -1144,6 +1159,32 @@ impl Host {
         self.since_begun(WAR_GONG, GONG_RINGS_S)
     }
 
+    /// Seconds since somebody knocked at the palace's cupboard, while the
+    /// party in it lasts, and a number that says which of their dances it is.
+    pub fn cupboard_party(&self) -> Option<(f32, u32)> {
+        let since = self.since_begun(CUPBOARD, CUPBOARD_PARTY_S)?;
+        let end = self.mechanisms.pyre_deadlines.get(CUPBOARD)?;
+        Some((since, (end / super::TICK_HZ as u64 % 3) as u32))
+    }
+
+    /// The bun is caught: whoever stands near has eaten as well as at an inn.
+    pub(super) fn cupboard_tick(&mut self) {
+        let left = ((CUPBOARD_PARTY_S - CUPBOARD_BUN_S) * super::TICK_HZ) as u64;
+        if self.mechanisms.pyre_deadlines.get(CUPBOARD) != Some(&(self.tick + left)) {
+            return;
+        }
+        let Some(at) = self.mechanisms.by_id.get(CUPBOARD).map(|m| m.at) else { return };
+        let near = |p: &super::Avatar| interaction_distance(p.feet, at) < CUPBOARD_FEEDS_M;
+        let fed: Vec<_> = self.players.iter().filter(|(_, p)| near(p)).map(|(who, p)| (*who, p.unit)).collect();
+        let meal = self.rules.services.meal.status.clone();
+        for (who, unit) in fed {
+            if self.fight.unit(unit).alive() {
+                self.fight.give_status(unit, &meal);
+                self.emit(Event::WarmBun { who });
+            }
+        }
+    }
+
     /// Something the whole party sees begins and lasts `lasts_s` seconds.
     pub(super) fn begin(&mut self, id: &str, lasts_s: f32) {
         let end = self.tick.saturating_add((lasts_s * super::TICK_HZ) as u64);
@@ -1765,7 +1806,7 @@ impl Host {
             Action::Hatch(_) => (feet[1] - at[1]).abs() <= 0.85
                 && self.town_entries().iter().any(|e| e.pin == m.id && e.contains(feet[0], feet[2])),
             Action::Sluice { .. } => self.sluice().can_pull(),
-            Action::Pyre | Action::Gong => self.pyre_remaining(&m.id) == 0.0,
+            Action::Pyre | Action::Gong | Action::Cupboard => self.pyre_remaining(&m.id) == 0.0,
             Action::Ring { .. } => !self.ring_open(&m.id),
             Action::Cache {
                 after_drain: true, ..
@@ -1879,6 +1920,7 @@ impl Host {
             Action::Sluice { .. } => "Release the sluice",
             Action::Pyre => "Light the pyre",
             Action::Gong => "Strike the war gong",
+            Action::Cupboard => "Knock",
             Action::Ring { keyed: true } if !self.players[&who].inventory.has_loom_key() => RING_SHUT,
             Action::Ring { keyed: true } => "Turn the Loom-Key",
             Action::Ring { keyed: false } => "Open the ring from this side",
@@ -1990,6 +2032,9 @@ impl Host {
             }
             Action::Gong => {
                 return self.begin(id, GONG_RINGS_S);
+            }
+            Action::Cupboard => {
+                return self.begin(id, CUPBOARD_PARTY_S);
             }
             Action::Ring { keyed } => {
                 if *keyed && !p.inventory.has_loom_key() {
@@ -2779,6 +2824,36 @@ mod tests {
         assert_eq!(h.gong_rings(), None);
         h.apply_intent(ada, strike);
         assert_eq!(h.gong_rings(), Some(0.));
+    }
+
+    #[test]
+    fn a_knock_at_the_cupboard_feeds_everybody_who_stands_there() {
+        const FRONT: Pos = [0., 1.2, 0.];
+        let mut h = host();
+        h.install_mechanism(Mechanism::cupboard(FRONT)).unwrap();
+        let ada = h.join("Ada", [0., 0., -1.5], 0.);
+        let friend = h.join("Rowan", [1., 0., -3.], 0.);
+        let far = h.join("Pip", [30., 0., 0.], 0.);
+        assert_eq!(h.mechanism_hint(ada), Some("Knock"));
+        h.apply_intent(ada, Intent::Interact(CUPBOARD.into()));
+        let (since, which) = h.cupboard_party().unwrap();
+        assert_eq!(since, 0.);
+        let fed = |h: &Host, who| h.fight().has_tag(h.player(who).unwrap().unit, "well_fed");
+        let ticks = |s: f32| (s * super::super::TICK_HZ) as u64;
+        for _ in 0..ticks(CUPBOARD_BUN_S) - 2 {
+            h.tick();
+        }
+        assert!(!fed(&h, ada), "the bun is still in the air");
+        for _ in 0..4 {
+            h.tick();
+        }
+        assert!(fed(&h, ada) && fed(&h, friend) && !fed(&h, far));
+        assert_eq!(h.cupboard_party().unwrap().1, which, "one dance to the end");
+        assert_eq!(h.mechanism_hint(ada), None, "not while they dance");
+        for _ in 0..ticks(CUPBOARD_PARTY_S) {
+            h.tick();
+        }
+        assert_eq!((h.cupboard_party(), h.mechanism_hint(ada)), (None, Some("Knock")));
     }
 
     #[test]

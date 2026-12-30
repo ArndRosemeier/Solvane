@@ -41,7 +41,8 @@ mod cheat;
 mod mechanisms;
 pub use mechanisms::{BuiltCover, Mechanism};
 #[cfg(test)]
-pub(crate) use mechanisms::GONG_RINGS_S;
+pub(crate) use mechanisms::{CUPBOARD_PARTY_S, GONG_RINGS_S};
+pub(crate) use mechanisms::CUPBOARD_BUN_S;
 #[path = "host_climb.rs"]
 mod climb;
 #[path = "host_pet_ladder.rs"]
@@ -557,6 +558,10 @@ pub enum Event {
         name: String,
         #[serde(default)]
         fixture: String,
+    },
+    /// `who` has caught a bun from the palace's cupboard, and eaten it.
+    WarmBun {
+        who: PlayerId,
     },
     /// A player found a shared world-progress delve key (shown to the whole party).
     ProgressKeyFound {
@@ -2825,6 +2830,7 @@ impl Host {
         self.lava_tick(1.0 / TICK_HZ);
         self.hazard_tick(now, 1.0 / TICK_HZ);
         self.sluice_tick();
+        self.cupboard_tick();
         // A newly freed pet may be far from home. Count its engagement
         // (and this tick's hits) before deciding who has been idle too long.
         self.drain_fight();

@@ -17,11 +17,14 @@ pub struct Moment {
     /// Seconds since the needles stirred the last picture under the Grand
     /// Athenaeum, while it blows.
     pub seep: Option<f32>,
+    /// Seconds since somebody knocked at the palace's cupboard, while what
+    /// comes of it lasts, and which of their dances it is.
+    pub cupboard: Option<(f32, u32)>,
 }
 
 impl Moment {
     pub fn of(world: &WorldFile, seconds: f64) -> Self {
-        Self { hours: world.hour_of(seconds), seconds, gong: None, seep: None }
+        Self { hours: world.hour_of(seconds), seconds, gong: None, seep: None, cupboard: None }
     }
 
     /// How far a hand has gone round that turns once in `every` hours (a whole

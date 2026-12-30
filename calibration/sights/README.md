@@ -42,7 +42,7 @@ JSON (market, streets, houses, fixtures, posts), to find a free place for the ne
 | `fallen_sand`, `fallen_chalk` | Everywhere below sandstone and chalk walls (`SIGHT_VIEWS="0,5,10>0,0.5,-3"`) | `land/scarps.rs` |
 
 The balloon waits 38 seconds, climbs for 36, looks round for 40 and comes down (`SIGHT_SECONDS`
-picks the moment, of every 150). `SIGHT_GONG=1` strikes the gong as the run begins; the ram meets
+picks the moment, of every 150). `SIGHT_GONG=1` strikes the gong as the run begins; `SIGHT_KNOCK=<0..2>` knocks at the palace's cupboard and picks the dance; the ram meets
 the disc after 1.55 seconds.
 
 The White Griffin on the Suncoast Downs is land, not a building: `data/world/veridia/figures.json`,
