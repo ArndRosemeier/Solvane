@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **Walking on walls and ceilings is Engine's now** (0.647). Ada's room and the arch only say which way is up at a
-  place; the player, friends, gates, falls and getting unstuck all follow from that, the same way as in any other game
-  made with Engine. In the palace nothing should feel different.
-
 ## 1.083 (2026-12-30)
 
 - **Every hunt shows where to go.** Quests that ask you to defeat or collect something had no arrow. Now they have one
