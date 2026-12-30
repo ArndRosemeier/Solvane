@@ -100,8 +100,8 @@ fn one_walks_over_rooms_and_ramps_to_the_storey_that_was_meant() {
     let (at, far) = walk(&mut caves, &map, LOW, HIGH);
     assert!(Vec3::from(at).distance(HIGH.into()) < 0.5, "{at:?}");
     assert!(far < m + 1.0, "{far} m for a way of {m} m");
-    assert!(matches!(caves.between(LOW, HIGH), WayBetween::Metres(_)));
-    assert_eq!(caves.between(LOW, [500., 0., 0.]), WayBetween::Unknown);
+    assert!(matches!(caves.between(None, LOW, HIGH), WayBetween::Metres(_)));
+    assert_eq!(caves.between(None, LOW, [500., 0., 0.]), WayBetween::Unknown);
 }
 
 #[test]
@@ -111,18 +111,18 @@ fn a_shut_door_shuts_the_way_until_it_opens() {
     store.put(0, map.clone());
     let mut caves = Caves::default();
     caves.share(store);
-    let open = caves.between(LOW, HIGH);
+    let open = caves.between(None, LOW, HIGH);
     let door = Solid::cuboid([32., 5., 9.5], [0.1, 1.5, 1.6], 0.);
     caves.set_shut(vec![door]);
-    assert_eq!(caves.between(LOW, HIGH), WayBetween::Shut);
+    assert_eq!(caves.between(None, LOW, HIGH), WayBetween::Shut);
     let (at, _) = walk(&mut caves, &map, LOW, HIGH);
     assert_eq!(at, LOW, "it waits where it is");
     assert!(caves.stranded(1, HIGH) && caves.shut_in(1));
     // This side of the door nothing changed.
-    assert!(matches!(caves.between(LOW, [28., 2.7, 9.5]), WayBetween::Metres(_)));
+    assert!(matches!(caves.between(None, LOW, [28., 2.7, 9.5]), WayBetween::Metres(_)));
     caves.set_shut(vec![]);
     assert!(!caves.active(1), "it looks again");
-    assert_eq!(caves.between(LOW, HIGH), open);
+    assert_eq!(caves.between(None, LOW, HIGH), open);
     assert!(Vec3::from(walk(&mut caves, &map, LOW, HIGH).0).distance(HIGH.into()) < 0.5);
 }
 

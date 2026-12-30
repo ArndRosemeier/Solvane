@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Nothing changes in the dungeons yet. Enemies who have a door of their own plan their way through it, shut or not; for
+  everybody else it stays closed.
+
 ## 1.112 (2026-12-30)
 
 - Enemies, pets and companions find their way through the carved dungeons: from room to room, over ramps and stairs and

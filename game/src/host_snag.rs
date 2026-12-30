@@ -101,7 +101,13 @@ impl Host {
     /// and with its doors as they are now, and how far that is. To send a mob there, give it the
     /// place as its goal: [`Self::way`] leads it.
     pub fn way_between(&mut self, a: Pos, b: Pos) -> crate::nav::WayBetween {
-        self.routes.caves.between(a, b)
+        self.routes.caves.between(None, a, b)
+    }
+
+    /// [`Self::way_between`] for `unit`, which opens the doors on its way that are its own.
+    pub fn way_for(&mut self, unit: UnitId, a: Pos, b: Pos) -> crate::nav::WayBetween {
+        self.show_own_doors(unit);
+        self.routes.caves.between(Some(unit), a, b)
     }
 
     /// The next point on the way of `unit` to `want` (and in the end to `goal`), and where it
@@ -121,7 +127,11 @@ impl Host {
         }
         let mut want = match snag.slip {
             Some(s) if s.straight => goal,
-            _ => self.routes.steer(unit, feet, want, goal, m.underground),
+            _ => {
+                let underground = m.underground;
+                self.show_own_doors(unit);
+                self.routes.steer(unit, feet, want, goal, underground)
+            }
         };
         let shut = self.routes.shut_in(unit);
         // (The fight's place, which a chaser follows, can be where a held body already is.)

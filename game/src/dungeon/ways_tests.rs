@@ -14,6 +14,9 @@ use std::time::Instant;
 /// that is not here fails, and so does one that is here and can be reached.
 const APART: &str = include_str!("apart.json");
 
+/// How tall the walker is, as the standalone server has it (m).
+const TALL_M: f32 = crate::standalone::TALL_M;
+
 struct Room<'a> {
     id: &'a str,
     at: [f32; 3],
@@ -24,14 +27,6 @@ fn rooms(w: &Warren) -> impl Iterator<Item = Room<'_>> {
         PieceKind::Chamber { at, .. } => Some(Room { id: &p.id, at: *at }),
         _ => None,
     })
-}
-
-/// Where the feet of one at `p` come to rest: a floor, down a ledge too, or swimming.
-fn rests(w: &Warren, land: &dyn Fn(f32, f32) -> f32, [x, y, z]: [f32; 3]) -> [f32; 3] {
-    let open = || Some(land(x, z)).filter(|l| (l - y).abs() < 1.);
-    let floor = w.floor_below([x, y + 0.9, z], 7.).or_else(open).unwrap_or(y);
-    let afloat = w.water_level(x, z).map(|l| l - 1.3).filter(|f| *f < y + 1.5);
-    [x, afloat.map_or(floor, |f| f.max(floor)), z]
 }
 
 /// Walks by the maps, a quarter of a metre a time: whether it comes to `goal`.
@@ -102,7 +97,7 @@ fn a_mob_gets_from_every_room_to_every_other() {
                 // Every room is walked out of and into, not every pair.
                 if (i + 1) % stands.len() == j || (j + 1) % stands.len() == i {
                     walked += 1;
-                    if let Err(why) = walks(&mut caves, &|p| rests(w, &|x, z| land.drawn_height(x, z), p), map.place(a), map.place(b), way.m * 1.3 + 5.) {
+                    if let Err(why) = walks(&mut caves, &|[x, y, z]| [x, super::body_y(&land, x, z, y, TALL_M), z], map.place(a), map.place(b), way.m * 1.3 + 5.) {
                         wrong.push(format!("{}: from {from} to {to} ({:.0} m) it {why}", w.id(), way.m));
                     }
                 }

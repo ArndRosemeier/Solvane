@@ -34,6 +34,8 @@ pub(super) struct Hands {
     latch: BTreeMap<UnitId, (String, u64, u64)>,
     /// The open doors one of them went through, and since when nobody is on the way there.
     behind: BTreeMap<String, u64>,
+    /// The shut doors somebody lives behind, with their place among all that is shut.
+    owned: Vec<(usize, String)>,
 }
 
 impl Mechanism {
@@ -90,6 +92,21 @@ impl Host {
     /// between, or only what it opens on its way. For whoever plans ways.
     pub fn may_pass(&self, unit: UnitId, a: Pos, b: Pos) -> bool {
         !self.into_gate(a, b) || self.doors_in_way(a, b).all(|m| self.opens_for(unit, m))
+    }
+
+    /// Notes which of the shut doors, in the order of `refresh_mechanisms`, have users.
+    pub(super) fn list_owned_doors(&mut self) {
+        let shut = self.mechanisms.leaves().filter(|m| matches!(m.action, Action::Grate(_)) || !self.mechanism_open(&m.id)).filter(|m| m.leaf().is_some());
+        let owned = shut.enumerate().filter(|(_, m)| m.spec().is_some_and(|s| !s.used_by.is_empty()));
+        self.mechanisms.hands.owned = owned.map(|(i, m)| (i, m.id.clone())).collect();
+    }
+
+    /// Tells the maps of the caves which shut doors `unit` opens on its way.
+    pub(in crate::host) fn show_own_doors(&mut self, unit: UnitId) {
+        let hands = &self.mechanisms.hands.owned;
+        let opens = |id: &str| self.mechanisms.leaves().find(|m| m.id == id).is_some_and(|m| self.opens_for(unit, m));
+        let own = hands.iter().filter(|(_, id)| opens(id)).map(|(i, _)| *i).collect();
+        self.routes.caves.set_own(unit, own);
     }
 
     /// A shut door is in the way of `unit`, which walks at `velocity`. If it is one of its own, it
