@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.108 (2026-12-30)
+
+- Nothing changes in the game. The rules' own check knows that a lit lantern in the dark counts like daylight for now.
+
 ## 1.107 (2026-12-30)
 
 - Nothing changes in the dungeons yet. What the coming ones can have: enemies who go through their own door and shut it
