@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- War-drummers hold their drum by its strap. It used to float beside the hand.
+
 ## 1.053 (2026-12-29)
 
 - The ! over a quest giver has the colour a creature of the quest's level would have: grey is far below you, white is
