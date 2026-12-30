@@ -407,6 +407,7 @@ impl Host {
         self.sleepy.remove(&c);
         self.awake_camps.remove(&c);
         self.patrols.remove(&c);
+        self.alarms.remove(&c);
         if c < self.camp_spots.len() {
             self.camp_spots[c].clear();
         }
@@ -701,6 +702,7 @@ impl Host {
             snag: Default::default(),
         });
         self.camp_mobs.entry(c).or_default().push(unit);
+        self.fight.set_alarmed(unit, self.alarm_up(c));
         self.bind_fixture_actor(&cm.creature, unit);
 
         if let Some((at, yaw)) = self.patrol_bind_unit(c, variant, unit) {
