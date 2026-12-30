@@ -2,7 +2,7 @@
 
 Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude.ai/artifact/8LFAA4FgCW1DgVtFpnrTHg).
 
-The shared systems it counts on (perception by cunning, crews with rounds and alarm, density underground, enemy trades, secrets) do not exist yet in 1.089. [The groundwork](GROUNDWORK.md) says who builds them. Remove this line when they are there.
+Perception by cunning is there. The other shared systems it counts on (crews with rounds and alarm, density underground, enemy trades, secrets) do not exist yet in 1.089. [The groundwork](GROUNDWORK.md) says who builds them. Remove this line when they are there.
 
 A dungeon is a place where somebody lives, works or lies buried, and where a visitor is in danger. This guide is for an agent that changes an existing dungeon of Solvane until that is true. The worked example is [the smuggler den below Cinderwick](smuggler-den-example.md).
 
@@ -59,7 +59,7 @@ People and other clever enemies have a trade, like a small character class: four
 
 ### 7. Cunning decides from how far you notice
 
-Each enemy and each secret becomes apparent at a certain distance. Cunning stretches or shortens it. Within arm’s reach everybody notices everything.
+Each enemy and each secret becomes apparent at a certain distance. Cunning stretches or shortens it. Within arm’s reach everybody notices everything. The numbers are in `data/perception.json`.
 
 ### 8. Secrets are extra, and there are plenty
 
@@ -141,7 +141,7 @@ Smaller finds need no new room: a loose flagstone, a false bottom in a chest, an
 
 New or reshaped rooms need reference pictures before they are judged, as everywhere in Solvane.
 
-Perception, crews with rounds and alarm, density underground, enemy trades and secrets are shared systems. Use the shared one. If it does not exist yet, report that and stop with that part. Never build a private version for one dungeon.
+Perception (built), crews with rounds and alarm, density underground, enemy trades and secrets are shared systems. Use the shared one. If it does not exist yet, report that and stop with that part. Never build a private version for one dungeon.
 
 ## Where things live, and what hangs on the shape
 
@@ -155,6 +155,7 @@ Paths are in the Solvane repository, as of version 1.088.
 | Who stands where, patrols | `data/encounters/<place>.json` |
 | What they are and can do | `data/bestiary/<place>.json` (the place, its wings, its bosses, whoever lives nowhere else), `data/bestiary.json` (everybody else), `data/mobs.json` (families) |
 | How enemies notice, flee and call | `data/ai.json` |
+| From how far players notice enemies and secrets, and who lies in wait | `data/perception.json` |
 | Furniture, light, litter, set pieces | `data/looks/dungeons/`, `game/src/dungeon/landmarks/` |
 | Everything else, with its guards | `docs/SPINE.md`, section Dungeons |
 

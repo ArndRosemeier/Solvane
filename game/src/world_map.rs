@@ -576,8 +576,8 @@ pub struct MapView<'a> {
     pub yaw_deg: f32,
     /// The party's other members (x, z).
     pub party: &'a [[f32; 2]],
-    /// Hostile creatures near (x, z).
-    pub foes: &'a [[f32; 2]],
+    /// The foes the player has noticed (`noticing.rs`).
+    pub foes: &'a [crate::noticing::FoeMark],
     /// The region and named place the player is in.
     pub region: &'a str,
     pub site: Option<&'a str>,
@@ -1119,6 +1119,18 @@ fn single_spots(ui: &SkinUi<'_>, grave: Option<Pos2>, event: Option<Pos2>) {
 /// How wide the plaque of an event's name is.
 const EVENT_WIDE: f32 = 104.;
 
+impl crate::noticing::FoeMark {
+    fn draw(&self, ui: &engine::ui_skin::SkinUi, p: Pos2) {
+        if self.vague {
+            // Only heard or felt: something is about there.
+            let red = egui::Color32::from_rgb(214, 74, 52).gamma_multiply(self.strength);
+            ui.label_colored(p, Align2::CENTER_CENTER, "?", "quest_offer", red);
+        } else {
+            ui.map_pin(p, MapPin::Foe, 0.9 * self.strength);
+        }
+    }
+}
+
 impl MapUi {
     pub fn new(
         assets: &Path,
@@ -1590,8 +1602,8 @@ impl MapUi {
                 tip = Some((p, n.tip()));
             }
         }
-        for p in v.foes.iter().filter_map(|f| to(*f)) {
-            ui.map_pin(p, MapPin::Foe, 0.9);
+        for (f, p) in v.foes.iter().filter_map(|f| Some((f, to(f.at)?))) {
+            f.draw(&ui, p);
         }
         if floor.is_none() {
             crate::front_ui::on_minimap(&ui, v.fronts, &to, sym * 1.2, hover, &mut tip);

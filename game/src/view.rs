@@ -1262,6 +1262,13 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
                 FrontNews::Rallied => (format!("{name} have a new champion and march again"), Tone::Notice),
             });
         }
+        Event::Sides { who: w, news } if *w == who => {
+            use crate::host::sides::SideNews;
+            return Some(match news {
+                SideNews::Calm(name) => (format!("{} let you be, now that you fight their enemies", capital(name)), Tone::Notice),
+                SideNews::Hated([a, b]) => (format!("You have killed on both sides. {} and {b} hate you alike", capital(a)), Tone::Notice),
+            });
+        }
         Event::Warned { unit, who: w } if *w == who => {
             return Some((
                 format!("{} warns you off: come no closer", host.unit_name(*unit)),

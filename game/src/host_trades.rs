@@ -65,7 +65,7 @@ mod tests {
         h.fight.set_unhurt(hero, true);
         let caller = h.spawn_mob("redjaw_scout", 12, [0., 0., 9.], 180., usize::MAX, 0).unwrap();
         let sheet = rules().trade_sheet("humanoid", Some("grave_caller"), Rank::Standard, 12, "normal").unwrap();
-        h.fight.set_sheet(caller, sheet);
+        h.fight.set_sheet(caller, sheet.clone());
         let mate = h.spawn_mob("redjaw_scout", 12, [0., 0., 6.], 180., usize::MAX, 0).unwrap();
         for u in [caller, mate] {
             h.fight.aggro(u, hero);
@@ -73,6 +73,7 @@ mod tests {
         let mut publisher = Publisher::new();
         let snap = publisher.snapshot(&h, 0.);
         let mut guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        guest.fight.set_sheet(caller, sheet);
         let slay = |h: &mut Host| {
             h.fight.harm_from(Some(hero), mate, 1e9, solvane_rules::Cause::Status("test".into()));
             h.tick();
@@ -105,6 +106,9 @@ mod tests {
             let hero = h.player(me).unwrap().unit;
             h.fight.set_unhurt(hero, true);
             let [lookout, far] = [0., 40.].map(|z| h.spawn_mob("redjaw_scout", 5, [0., 0., z], 180., 0, 0).unwrap());
+            for u in [lookout, far] {
+                h.mobs.get_mut(&u).unwrap().underground = true;
+            }
             let sheet = rules().trade_sheet("humanoid", Some("lookout"), Rank::Standard, 5, "normal").unwrap();
             h.fight.set_sheet(lookout, sheet);
             h.fight.aggro(lookout, hero);

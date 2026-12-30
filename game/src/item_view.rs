@@ -125,7 +125,7 @@ pub struct InventoryView {
     /// The bag slots, in order.
     pub bags: Vec<BagView>,
     pub coin: String,
-    /// Strength, Dexterity and Resonance, shown large over the sheet.
+    /// Strength, Cunning and Resonance, shown large over the sheet.
     pub attributes: Vec<AttrView>,
     /// The character sheet: (name, value) pairs, in order.
     pub stats: Vec<(String, String)>,
@@ -794,7 +794,12 @@ fn sheet_stats(host: &Host, who: PlayerId) -> Vec<(String, String)> {
     };
     let f = host.fight();
     let s = f.unit(p.unit).sheet();
-    crate::spell_text::sheet_lines(host.rules(), s, f.max_hp(p.unit))
+    let mut lines = crate::spell_text::sheet_lines(host.rules(), s, f.max_hp(p.unit));
+    // How far they notice things, against ordinary cunning for their level.
+    if let Some(eyes) = host.eyes(who) {
+        lines.push(("Perception".into(), format!("{:.0}%", eyes.sharp * 100.0)));
+    }
+    lines
 }
 
 /// The three attributes of `who`'s fight sheet, with what gear adds and
@@ -809,7 +814,7 @@ fn attributes(host: &Host, who: PlayerId) -> Vec<AttrView> {
     let natural = rules.natural_attrs(class, race, level).unwrap_or_default();
     [
         (Attr::Str, "Strength"),
-        (Attr::Dex, "Dexterity"),
+        (Attr::Dex, "Cunning"),
         (Attr::Res, "Resonance"),
     ]
     .into_iter()

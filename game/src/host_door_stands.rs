@@ -14,7 +14,7 @@ const BLOW_EVERY_S: f32 = 1.2;
 
 impl Mechanism {
     /// What this door asks, if it can be shut again.
-    fn shutting(&self) -> Option<&DoorSpec> {
+    pub(super) fn shutting(&self) -> Option<&DoorSpec> {
         match &self.action {
             Action::ProgressDoor { spec, .. } if spec.shuts() => Some(spec),
             _ => None,
@@ -55,8 +55,14 @@ impl Host {
         spec.is_some_and(|s| s.bar.is_some()) && !self.was_opened(&bar_mark(id))
     }
 
+    /// Whether the bar lies across the door `id` now.
+    pub fn bar_lies(&self, id: &str) -> bool {
+        self.door_stand(id) == Some(DoorStand::Barred)
+    }
+
     /// Opens, shuts or bars the door `id` by the hand of the unit `by`, without asking whether
     /// they have a key or stand on the right side. Without a bar left, barring it only shuts it.
+    /// Its words wait for the first player who opens it.
     /// `false` where it is no such door, or somebody stands in the doorway.
     pub(in crate::host) fn swing_door(&mut self, id: &str, to: DoorStand, by: Option<UnitId>) -> bool {
         let Some(from) = self.door_stand(id) else { return false };
@@ -66,9 +72,6 @@ impl Host {
         }
         if from == DoorStand::Open && !self.doorway_clear(id) {
             return false;
-        }
-        if to == DoorStand::Open && !self.was_opened(id) {
-            self.mechanisms.opened.push(id.to_owned());
         }
         self.mechanisms.stands.insert(id.to_owned(), to);
         self.mechanisms.turns += 1;
@@ -149,13 +152,17 @@ impl Host {
         let bar = bar_mark(id);
         let struck = self.bar_blows(id) + 1;
         self.emit(Event::DoorStruck { who, id: id.into(), look });
+        // Everybody in earshot knows what that is.
+        let unit = self.players.get(&who).map(|p| p.unit);
+        if let (Some(at), Some(unit)) = (self.mechanisms.by_id[id].leaf().map(|l| l.at), unit) {
+            self.raise_alarm(at, unit);
+        }
         let stands = self.mechanisms.by_id[id].shutting().and_then(|s| s.bar.as_ref()).map_or(1, |b| b.blows);
         if struck < stands {
             return self.restore_fixtures(&[blow_mark(&bar, struck)]);
         }
         self.restore_fixtures(&[bar]);
         if self.was_opened(id) {
-            let unit = self.players.get(&who).map(|p| p.unit);
             self.swing_door(id, DoorStand::Open, unit);
         } else {
             self.door_opens(id, Some(who));

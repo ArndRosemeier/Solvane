@@ -101,6 +101,8 @@ pub struct WorldNet {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) fronts: Vec<super::front::FrontNet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) sides: Vec<[bool; 2]>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     pub sluice: Cycle,
     pub pyre_deadlines: BTreeMap<String, u64>,
@@ -273,6 +275,7 @@ impl HostWorld<'_> {
             // A player's own business.
             Event::EnteredRegion { who, .. }
             | Event::Front { who, .. }
+            | Event::Sides { who, .. }
             | Event::Arrived { who, .. }
             | Event::Left { who, .. }
             | Event::Refused { who, .. }
@@ -472,6 +475,7 @@ impl Simulation for HostWorld<'_> {
             opened_fixtures: host.opened_fixtures().to_vec(),
             door_stands: host.door_stands().clone(),
             fronts: host.fronts_net(),
+            sides: host.sides_net(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),

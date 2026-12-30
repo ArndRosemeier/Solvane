@@ -11,7 +11,7 @@ use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use solvane_areas::dungeon::{
-    blow_mark, DelvePlan, DoorLook, DoorOpens, DoorSpec, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, LeverMount,
+    bar_mark, blow_mark, DelvePlan, DoorLook, DoorOpens, DoorSpec, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, LeverMount,
     Pull, StairFlight, Warren,
 };
 use solvane_rules::inventory::{Goods, Thing};
@@ -19,6 +19,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 mod chests;
+mod crossbar;
 mod dynamo;
 pub mod fissure;
 mod leaves;
@@ -497,7 +498,7 @@ enum PreparedFixtureKind {
         written: Option<notes::Stand>,
         reads: bool,
     },
-    Door(leaves::Leaves),
+    Door { leaves: leaves::Leaves, bar: Option<crossbar::Crossbar>, handle: Option<LeverAt> },
     /// Two iron leaves, with leaves of crystal (Sylvaris).
     Shutter {
         open_w: f32,
@@ -544,6 +545,13 @@ pub struct DelveSetPlan {
     rules: DelveRules,
 }
 
+/// Something to take hold of, on its post.
+#[derive(engine_shelf::Keep)]
+struct LeverAt {
+    at: Vec3,
+    mount: solvane_areas::dungeon::LeverMount,
+}
+
 /// The cell door's leaf as it is modelled (m), and how much thicker it is drawn.
 const CELL_DOOR: Vec3 = Vec3::new(1.041, 2., 1.35);
 
@@ -578,7 +586,15 @@ impl PreparedFixture {
             }
             FixtureKind::ProgressDoor(spec) => {
                 let opening = fx.frame.as_ref().map_or([2.5, 3.0], |d| [d.opening_width_m, d.opening_height_m]);
-                PreparedFixtureKind::Door(leaves::Leaves::make(spec, opening, solvane_base::rng::name_hash(0, &fx.id))?)
+                let handle = spec.handle.as_ref().map(|h| LeverAt { at: Vec3::from_array(h.at), mount: h.mount() });
+                if let Some(h) = &handle {
+                    scenery.push(pulls::bracket(h.at, &h.mount)?);
+                }
+                PreparedFixtureKind::Door {
+                    leaves: leaves::Leaves::make(spec, opening, solvane_base::rng::name_hash(0, &fx.id))?,
+                    bar: spec.bar.as_ref().map(|b| crossbar::Crossbar::make(b, opening[0])).transpose()?,
+                    handle,
+                }
             }
             FixtureKind::BarredReturn { lever, mount } => {
                 let (leaf_w, leaf_h) = fx
@@ -826,9 +842,9 @@ impl DelveSetPlan {
                     }
                     0.28
                 }
-                PreparedFixtureKind::Door(door) => {
+                PreparedFixtureKind::Door { leaves: door, bar, handle } => {
                     let shared = if door.look == DoorLook::Portcullis { &self.portcullis } else { &self.cell_door };
-                    synced.extend(spawn_door(world, host, &fx.id, base, door, shared)?);
+                    synced.extend(hang_door(world, host, &fx.id, base, (door, shared), bar, handle.map(|h| (h, &self.pulls)))?);
                     continue;
                 }
                 PreparedFixtureKind::Shutter { open_w, open_h } => {
@@ -920,6 +936,28 @@ impl DelveSetPlan {
     }
 }
 
+/// Hangs a door with its bar and with what it is worked by.
+fn hang_door(
+    world: &mut World,
+    host: &Host,
+    id: &str,
+    base: Place,
+    (door, shared): (leaves::Leaves, &PreparedMesh),
+    bar: Option<crossbar::Crossbar>,
+    handle: Option<(LeverAt, &pulls::Pulls)>,
+) -> EngineResult<Vec<SyncedFixture>> {
+    let mut lots = spawn_door(world, host, id, base, door, shared)?;
+    if let (Some((h, pulls)), Some(last)) = (handle, lots.last_mut()) {
+        let (path, _) = pulls::motion(h.mount.pull, h.at, h.mount.yaw_deg);
+        let open = if host.mechanism_open(id) { 1. } else { 0. };
+        last.parts.push((world.place_prepared(pulls.mesh(h.mount.pull).clone(), path.at(open))?, path));
+    }
+    if let Some(bar) = bar {
+        lots.push(hang_bar(world, host, id, base, bar)?);
+    }
+    Ok(lots)
+}
+
 /// Hangs a door. Each blow that it takes moves pieces of its own, by the mark the
 /// host leaves for it; the last ones go with the door's own id.
 fn spawn_door(
@@ -974,6 +1012,24 @@ fn spawn_door(
         }
     }
     Ok(lots)
+}
+
+/// Lays the bar of the door `id` across it or beside it, as the host has it.
+fn hang_bar(world: &mut World, host: &Host, id: &str, base: Place, bar: crossbar::Crossbar) -> EngineResult<SyncedFixture> {
+    let hooks = world.place_prepared(bar.hooks, base)?;
+    world.set_passable(hooks, true)?;
+    let off = !host.bar_lies(id);
+    let path = leaves::hung(base, bar.off);
+    let beam = world.place_prepared(bar.beam, path.at(if off { 1. } else { 0. }))?;
+    world.add_body(beam, Body::kinematic().shape(BodyShape::BoundingBox))?;
+    Ok(SyncedFixture {
+        id: bar_mark(id),
+        travel: Travel::new(off),
+        open: off,
+        seconds: crossbar::Crossbar::SECONDS,
+        parts: vec![(beam, path)],
+        stand: None,
+    })
 }
 
 /// Sets a thing down on its foot, with a box of these half sizes round it.
@@ -1106,18 +1162,23 @@ impl DelveSet {
             }
         }
     }
+    /// Sets the door, chest or lever `id` on its way as the host has it, and the bar of a door.
+    fn follow(&mut self, host: &Host, id: &str) {
+        self.send(id, host.mechanism_open(id));
+        self.send(&bar_mark(id), !host.bar_lies(id));
+    }
     pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         // Late joins already have the final pose. Never poll every chest
         // against every claimed id per frame.
         let opened = host.opened_fixtures();
         for id in &opened[self.seen..] {
-            self.send(id, host.mechanism_open(id));
+            self.follow(host, id);
         }
         self.seen = opened.len();
         if self.turns != host.door_turns() {
             self.turns = host.door_turns();
             for id in host.door_stands().keys() {
-                self.send(id, host.mechanism_open(id));
+                self.follow(host, id);
             }
         }
         if dt > 0. {

@@ -21,10 +21,9 @@ use solvane_base::flat;
 #[cfg(test)]
 use solvane_rules::data::TargetKind;
 use solvane_rules::data::Rank;
-use solvane_rules::data::Stat;
 use solvane_rules::fight::{FightEvent, Pos, Space};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
-use solvane_rules::world_rules::{AggroInput, LifeAct};
+use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Fight, Rules, Side, UnitId};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -71,6 +70,8 @@ mod books;
 mod host_bars;
 #[path = "host_front.rs"]
 pub mod front;
+#[path = "host_sides.rs"]
+pub mod sides;
 #[path = "host_items.rs"]
 mod items;
 #[path = "host_ground.rs"]
@@ -529,6 +530,11 @@ pub enum Event {
     MobGone {
         unit: UnitId,
     },
+    /// What the two sides of a place think of `who` now (host_sides.rs).
+    Sides {
+        who: PlayerId,
+        news: sides::SideNews,
+    },
     /// News of a war front for `who` (host_front.rs).
     Front {
         who: PlayerId,
@@ -959,6 +965,8 @@ pub struct Avatar {
     pub ride: riding::Ride,
     pub sheltered: bool,
     pub walk: bool,
+    /// Their lantern burns when it is dark (host_perception.rs).
+    pub lantern: bool,
     pub auto_run: bool,
     jump: jump::JumpState,
     /// Where Engine last reported the feet, whether they stand on
@@ -1305,6 +1313,8 @@ pub struct Host {
     teams: BTreeMap<String, u16>,
     /// The team of each faction's town watch (host_factions.rs).
     watch_teams: BTreeMap<String, u16>,
+    /// The places with two sides. Mutate only via host_sides.rs.
+    quarrels: Vec<sides::Quarrel>,
     /// The war fronts and how each stands. Mutate only via host_front.rs.
     fronts: std::sync::Arc<Vec<solvane_areas::fronts::Front>>,
     front_states: Vec<front::State>,
@@ -1409,6 +1419,7 @@ impl Host {
             watch_teams: BTreeMap::new(),
             fronts: Default::default(),
             front_states: vec![],
+            quarrels: vec![],
             warned: BTreeMap::new(),
         }
     }
@@ -1605,6 +1616,7 @@ impl Host {
                 ride: Default::default(),
                 sheltered: false,
                 walk: false,
+                lantern: true,
                 auto_run: false,
                 jump: Default::default(),
                 feet,
@@ -1657,13 +1669,13 @@ impl Host {
                     None => floor(x, z, near).map_err(|e| camp.floor_error(i, e))?,
                 };
                 let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
-                if camp.watch.is_some() {
-                    let faction = self.mobs[&unit].faction.clone().ok_or_else(|| {
-                        format!("camp {}: the watch's {} has no faction", camp.id, m.creature)
-                    })?;
-                    let team = self.watch_team(&faction);
-                    self.fight.set_team(unit, team);
+                let faction = self.mobs[&unit].faction.clone();
+                if camp.watch.is_some() && faction.is_none() {
+                    return Err(format!("camp {}: the watch's {} has no faction", camp.id, m.creature));
                 }
+                let side = self.side_at(camp.side.as_ref());
+                let team = self.team_for(faction.as_deref(), camp.watch.is_some(), side);
+                self.fight.set_team(unit, team);
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
                 mob.perched = m.perch_y.is_some();
@@ -2105,6 +2117,7 @@ impl Host {
             Intent::Rise(up) => p.swim.up = clean(up),
             Intent::SwimAim(deg) => p.swim.aim_deg = within(deg, AIM_MOST_DEG),
             Intent::Walk(on) => p.walk = on,
+            Intent::Lantern(lit) => p.lantern = lit,
             Intent::AutoRun(on) => p.auto_run = on,
             Intent::Jump => {
                 if let Err(why) = p.request_jump(&self.fight) {
@@ -2246,7 +2259,7 @@ impl Host {
             .filter(|m| self.fight.unit(m.unit).alive() && !m.returning)
             .filter_map(|m| {
                 let d = self.fight.distance(p.unit, m.unit);
-                (d <= TAB_RANGE_M && self.fight.sees(p.unit, m.unit)).then(|| {
+                (d <= TAB_RANGE_M && self.fight.sees(p.unit, m.unit) && !self.waits_unnoticed(who, m)).then(|| {
                     let rel = crate::bot::angle_diff(flat::yaw_to(p.feet, m.feet), p.yaw_deg).abs();
                     let foe = m.wild.is_none() || self.fight.unit(m.unit).engaged();
                     (m.unit, foe, rel <= 75.0, d)
@@ -2843,6 +2856,7 @@ impl Host {
         let now = self.time_s();
         self.sleep_tick();
         self.front_tick(now);
+        self.side_tick(now);
         self.notice();
         self.feud_notice();
         self.watch_notice();
@@ -2853,6 +2867,7 @@ impl Host {
         self.look_ways();
         self.fight.step();
         self.keep_behind_gates();
+        self.door_users_tick();
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();
@@ -2884,38 +2899,17 @@ impl Host {
         self.forget_far_targets();
     }
 
-    /// How near a player with `stealth` (worn gear and buffs, `Stat::Stealth`) may come
-    /// before `m` notices.
-    fn notice_radius(&self, m: &Mob, level: u32, stealth: f32) -> f32 {
-        let u = self.fight.unit(m.unit);
-        let input = AggroInput {
-            rank: Some(m.rank),
-            mob_level: m.level,
-            player_level: level,
-            mob_tags: u.sheet().tags.clone(),
-            mob_darkvision: false,
-            dark: false,
-            player_lit: false,
-            sneaking: false,
-            stealth,
-            detection: 0.0,
-            perks: vec![],
-        };
-        // What it is doing in its camp: a sleeper notices late.
-        self.rules.aggro_radius(&input) * self.life_aggro_mult(m)
-    }
-
     /// Mobs notice players within their aggro radius (ai.json), and pull
     /// their camp and kin along.
     fn notice(&mut self) {
-        let players: Vec<(PlayerId, UnitId, u32)> = self
+        let players: Vec<(PlayerId, UnitId, perception::Quarry)> = self
             .players
             .iter()
             .filter(|(_, p)| p.dead_since.is_none())
             // A player with Aggro Off (GM) walks past unnoticed, and so
             // does a hidden one, below (Hide, Invisibility: host_spells.rs).
             .filter(|(_, p)| !self.fight.unnoticed(p.unit))
-            .map(|(w, p)| (*w, p.unit, p.kit.level))
+            .filter_map(|(w, p)| Some((*w, p.unit, self.quarry(*w)?)))
             .collect();
         let mut pulls = vec![];
         // Who might notice whom, then the faction's word on it (which may
@@ -2936,13 +2930,12 @@ impl Host {
             {
                 continue;
             }
-            for (who, pu, level) in &players {
+            for (who, pu, quarry) in &players {
                 let hidden_by_water = m.seabed && !self.players[who].swim.under && ebb.by([m.home[0], m.home[2]]) < 1.0;
                 if hidden_by_water || self.hidden_from(*pu, m.unit) {
                     continue;
                 }
-                let stealth = self.fight.status_stat(*pu, Stat::Stealth);
-                let r = self.notice_radius(m, *level, stealth);
+                let r = self.notice_radius(m, quarry);
                 if r > 0.0
                     && self.fight.distance(m.unit, *pu) <= r
                     && self.fight.sees(m.unit, *pu)
@@ -3027,6 +3020,7 @@ impl Host {
         let mut faded = vec![];
         let mut lazy_faded = vec![];
         let mut gone_now = vec![];
+        let mut pocketed = vec![];
         let bitten = self.slain_mimics();
         for m in self.mobs.values_mut() {
             // A fallen training dummy lies until the bench sets it up again.
@@ -3034,14 +3028,10 @@ impl Host {
                 continue;
             }
             if let Some(t) = m.dead_since {
-                let fade = if self.corpses.contains_key(&m.unit) {
-                    CORPSE_LOOT_S
-                } else {
-                    CORPSE_S
-                };
+                let fade = self.corpses.get(&m.unit).map_or(CORPSE_S, |piles| items::lies_s(piles));
                 let fades = !m.gone() && now - t >= fade;
                 if fades {
-                    self.corpses.remove(&m.unit);
+                    pocketed.extend(self.corpses.remove(&m.unit).and_then(|piles| items::key_on(&piles)));
                     gone_now.push(m.unit);
                     let base = m.respawn_wait(r, self.camps.get(m.camp));
                     // Wild animals never come back where they fell: the
@@ -3065,6 +3055,9 @@ impl Host {
                     back.push(m.unit);
                 }
             }
+        }
+        for (who, key) in pocketed {
+            self.key_taken(who, key);
         }
         for unit in gone_now {
             // The guests hear of a unit that is gone once more, not again.
