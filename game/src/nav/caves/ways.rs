@@ -171,6 +171,7 @@ impl Net {
         Self { steps, apart, out }
     }
 
+    #[cfg(test)]
     pub(super) fn bytes(&self) -> usize {
         size_of::<Self>() + self.steps.len() * 4 + self.apart.len() * 4 + self.out.len() * size_of::<(u16, Cell, f32)>()
     }

@@ -538,6 +538,7 @@ impl CaveMap {
     }
 
     /// How many places to stand it knows, and what it takes in memory (bytes).
+    #[cfg(test)]
     pub(crate) fn size(&self) -> (usize, usize) {
         let own = self.floors.len() * size_of::<Floor>() + self.tiles.len() * size_of::<Tile>() + self.grid.len() * 4 + self.leaps.len() * 8;
         (self.floors.len(), own + self.nets.iter().map(ways::Net::bytes).sum::<usize>())
