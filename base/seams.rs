@@ -52,4 +52,21 @@ const SOLVANE: &[engine_seams::Seam] = &[
         code: &["(salt << 40), i, j)"],
         home: &["land/seabed/floor.rs"],
     },
+    engine_seams::Seam {
+        what: "easing out (a fast start that settles)",
+        instead: "bar_ui::ease_out",
+        code: &["fn ease_out("],
+        home: &["bar_ui.rs"],
+    },
+    engine_seams::Seam {
+        what: "a list of the windows that may be open",
+        instead: "frame.ui.page_open() (Engine knows every window drawn)",
+        code: &[
+            ".is_open() || _.is_open()",
+            ".is_open() || self._.is_open()",
+            "!_.is_open() && !_.is_open()",
+            "!self._.is_open() && !self._.is_open()",
+        ],
+        home: &[],
+    },
 ];

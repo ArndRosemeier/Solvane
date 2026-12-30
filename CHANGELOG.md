@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **For those who work on Solvane**, nothing changes in the game: how panels, gems and doorways fade in stands in one place
+  (`bar_ui::ease_out`), and a new list of the windows that may be open stops the build and names `frame.ui.page_open()`.
+
 ## 1.066 (2026-12-30)
 
 - Engine 0.643: bodies of characters nobody wears any more and health bars of foes long gone leave the memory, and there
