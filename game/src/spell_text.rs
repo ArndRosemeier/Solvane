@@ -5,6 +5,7 @@
 //! [`ability_details`] says what one ability does, with real numbers when a
 //! caster's sheet is given (the player's level and gear, before buffs);
 //! [`pet_details`] says everything about a summon at its owner's level.
+//! [`aura_lines`] says what a buff or debuff does to whoever has it now.
 //! Engine-free: `spell_card.rs` draws them (augment book, trainer list).
 //! Arnd 2026-12-12: "a detailed spell description ... if the spell summons a
 //! pet, an (i) info button that opens a modal that details the pet".
@@ -18,6 +19,9 @@ use solvane_rules::data::{
 use solvane_rules::sheet::Sheet;
 use solvane_rules::Rules;
 use std::collections::BTreeMap;
+
+mod auras;
+pub use auras::aura_lines;
 
 /// What one ability does, in words.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -70,6 +74,8 @@ struct Ctx<'a> {
     /// The level costs and upkeeps are priced at (the caster's, or the
     /// ability's own without one).
     cost_level: u32,
+    /// Numbers alone, without what they are made of (tooltips).
+    brief: bool,
 }
 
 /// Display names of everything a status id may refer to (abilities share
@@ -98,6 +104,12 @@ pub fn num(v: f32) -> String {
 
 fn pct(v: f32) -> String {
     format!("{}%", num(v * 100.0))
+}
+
+/// "+12", "−30%": how much a stat moves.
+fn signed(v: f32, flat: bool) -> String {
+    let sign = if v >= 0.0 { "+" } else { "−" };
+    format!("{sign}{}", if flat { num(v.abs()) } else { pct(v.abs()) })
 }
 
 fn secs(v: f32) -> String {
@@ -179,7 +191,9 @@ impl Ctx<'_> {
             // A share of the receiver's health has no number before a target.
             Some(s) if a.weapon != 0.0 || a.spell != 0.0 => {
                 let v = self.rules.amount_for(s, a, heal, 0.0);
-                if noun.is_empty() {
+                if self.brief {
+                    format!("{} {noun}", v.round()).trim_end().to_string()
+                } else if noun.is_empty() {
                     format!("{} ({scaling})", v.round())
                 } else {
                     format!("{} {noun} ({scaling})", v.round())
@@ -347,13 +361,7 @@ impl Ctx<'_> {
 
     fn stat_mod(&self, m: &StatMod) -> String {
         let (name, flat) = self.stat_name(m.stat);
-        let fmt = |v: f32| {
-            if flat {
-                format!("{}{}", if v >= 0.0 { "+" } else { "−" }, num(v.abs()))
-            } else {
-                format!("{}{}", if v >= 0.0 { "+" } else { "−" }, pct(v.abs()))
-            }
-        };
+        let fmt = |v: f32| signed(v, flat);
         let v = m.value + m.per_level * (self.level().unwrap_or(1).max(1) - 1) as f32;
         let mut s = format!("{name} {}", fmt(v));
         if m.per_level != 0.0 {
@@ -387,7 +395,7 @@ impl Ctx<'_> {
 
     fn triggered(&self, p: &Proc) -> String {
         let trig = match p.trigger {
-            Trigger::OnHit => "Each time it hits".to_string(),
+            Trigger::OnHit => "On each hit".to_string(),
             Trigger::OnCrit => "On a critical hit".to_string(),
             Trigger::OnStruck => "When struck in melee".to_string(),
             Trigger::OnParry => "On a parry".to_string(),
@@ -855,6 +863,7 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
         caster,
         names: names(rules),
         cost_level: caster.map_or(ab.level, |s| s.level.max(ab.level)),
+        brief: false,
     };
     let mut facts: Vec<(String, String)> = vec![];
     let cast = if ab.cast > 0.0 {
@@ -962,7 +971,7 @@ pub fn pet_details(
     let def = rules.pet(pet).ok()?;
     let sheet = rules.pet_sheet(pet, level.max(1)).ok()?;
     let (caster, names, cost_level) = (Some(&sheet), names(rules), sheet.level);
-    let cx = Ctx { rules, caster, names, cost_level };
+    let cx = Ctx { rules, caster, names, cost_level, brief: false };
     let cv = &rules.mobs.curves;
     let hit = rules.avg_weapon_hit(&sheet);
     let mut stats = vec![
@@ -1137,6 +1146,7 @@ fn cx_owner(rules: &Rules, a: &Ability, out: &mut Vec<String>) {
         caster: None,
         names: names(rules),
         cost_level: a.level,
+        brief: false,
     };
     let mut v = vec![];
     cx.effects(&a.effects, &mut v);
