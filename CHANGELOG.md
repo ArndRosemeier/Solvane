@@ -3,6 +3,18 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.062 (2026-12-30)
+
+- **A long evening no longer fills the memory.** The game kept a list of every single input of every player, for replays
+  nobody made: about 50 MB an hour on a server with four players, and the same on every host. It is kept now only
+  when a test asks for it. Two hours of server play grew by 98 MB before, three hours grow by 4 MB now.
+- Every fallen star and every night of moonflowers added a material that stayed until the game was left, and at 512 the
+  game would have stopped. They share them now.
+- An open server kept every stray packet the internet sent to its port, for as long as it ran. It drops them now, and
+  closes a connection that announces a message without end.
+- `solvane --soak <hours>` plays the server's world for hours in a few minutes and prints whether its memory levels off.
+  `SOLVANE_HEAP_SITES=<file>` lists which parts of the code hold the memory (docs/TESTING.md, "Hunting a memory leak").
+
 ## 1.061 (2026-12-30)
 
 - **For those who work on Solvane**, nothing changes in the game: words and money for the player (17 copies of the same few

@@ -6203,7 +6203,7 @@ impl PlayLoop {
                 .collect::<Vec<_>>()
                 .join(" "),
         );
-        world.report("intents", host.log().len());
+        world.report("intents", host.intents_taken());
         world.report(
             "site",
             host.player(who)
@@ -6282,18 +6282,18 @@ impl PlayLoop {
                 save_now = true;
                 front_check = 1;
             }
-            // SOLVANE_DEMO=menu: then Save and quit to menu, once.
+            // SOLVANE_DEMO=menu: then Save and quit to menu, once (`SOLVANE_MENU_TRIPS` times).
             // Both plays report what the world and the GPU hold 25 s after
             // entering (the second must not hold more: nothing of the first
-            // is left), and the first leaves for the menu at 30 s.
+            // is left), and each but the last leaves for the menu at 30 s.
             if front_demo && setting("SOLVANE_DEMO").as_deref() == Some("menu") {
                 let since = now - *entered_at.get_or_insert(now);
                 let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
                 if since > 25.0 && front_check == 2 {
-                    world.report(format!("census_play{}", trips + 1), world.resource_census().to_string());
+                    crate::tell_census(world, &format!("play{}", trips + 1));
                     front_check = 3;
                 }
-                if since > 30.0 && front_check == 3 && trips == 0 {
+                if since > 30.0 && front_check == 3 && trips < engine::env::number("SOLVANE_MENU_TRIPS").unwrap_or(1) {
                     front_check = 4;
                     save_now = true;
                     leave = Some(true);
