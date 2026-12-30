@@ -17,6 +17,23 @@
 //! bestiary.json; with --matrix column d puts the player d levels below it),
 //! --add SECONDS (a Standard of the same family and level joins this long after the pull),
 //! --matrix, --deltas a..b, --json.
+//!
+//! Groups (played by somebody who reacts late and errs, `data/simulation.json`):
+//!
+//! ```text
+//! combat-sim --class rogue --level 8 --foes 2           # one against two at once
+//! combat-sim --matrix --level 8 --foes 1..4             # every class against one to four
+//! combat-sim --class warrior --with cleric,wizard --foes 5 --every 6
+//! combat-sim --trades --level 8                         # every class against each trade beside a plain fighter
+//! ```
+//!
+//! --foes N or A..B, --every SECONDS (they come one after another), --with CLASS[,CLASS]
+//! (friends of the same level), --hands perfect|steady|clumsy, --focus weakest|nearest|helpers|strongest,
+//! --creature ID (repeatable: these creatures of bestiary.json instead of a family),
+//! --trade ID[,ID] (the first enemies have these trades of mob_trades.json, the others none), --run SHARE (they run below it).
+//! Groups meet in the room of `simulation.json`; `--room 0` is open ground.
+
+mod groups;
 
 use solvane_rules::sheet::{parse_rank, parse_rarity};
 use solvane_rules::{duel, DuelResult, DuelSpec, GearSpec, Rules};
@@ -29,11 +46,14 @@ struct Args {
     data: PathBuf,
     spec: DuelSpec,
     ilvl: Option<u32>,
+    /// `spec.distance`, when the command line gives one.
+    distance: Option<f32>,
     runs: u32,
     matrix: bool,
     deltas: (i32, i32),
     json: bool,
     sheet: bool,
+    group: groups::Options,
 }
 
 fn parse() -> Result<Args, String> {
@@ -62,6 +82,8 @@ fn parse() -> Result<Args, String> {
     };
     let (mut ilvl, mut runs, mut matrix, mut deltas, mut json, mut sheet) =
         (None, 200, false, (-2, 5), false, false);
+    let mut group = groups::Options::default();
+    let mut distance = None;
     let mut it = std::env::args().skip(1);
     while let Some(a) = it.next() {
         let mut val = || it.next().ok_or_else(|| format!("{a} needs a value"));
@@ -79,7 +101,7 @@ fn parse() -> Result<Args, String> {
             "--mob" => spec.family = val()?,
             "--rank" => spec.rank = parse_rank(&val()?).map_err(|e| e.to_string())?,
             "--mob-level" => spec.mob_level = num(val()?)? as u32,
-            "--distance" => spec.distance = num(val()?)? as f32,
+            "--distance" => distance = Some(num(val()?)? as f32),
             "--difficulty" => spec.difficulty = val()?,
             "--room" => spec.room = Some(num(val()?)? as f32),
             "--runs" => runs = num(val()?)? as u32,
@@ -98,6 +120,7 @@ fn parse() -> Result<Args, String> {
             "--boss" => spec.boss = Some(val()?),
             "--add" => spec.add_after = Some(num(val()?)? as f32),
             "--matrix" => matrix = true,
+            "--trades" => group.ask_each_trade(),
             "--sheet" => sheet = true,
             "--json" => json = true,
             "--deltas" => {
@@ -113,10 +136,12 @@ fn parse() -> Result<Args, String> {
             "-h" | "--help" => {
                 return Err(include_str!("main.rs")
                     .lines()
-                    .take(15)
+                    .take_while(|l| l.starts_with("//!"))
+                    .map(|l| l.trim_start_matches("//!"))
                     .collect::<Vec<_>>()
                     .join("\n"))
             }
+            other if group.takes(other) => group.set(other, &val()?)?,
             other => return Err(format!("unknown option `{other}` (try --help)")),
         }
     }
@@ -126,6 +151,7 @@ fn parse() -> Result<Args, String> {
     if spec.mob_level == 0 {
         spec.mob_level = spec.level;
     }
+    spec.distance = distance.unwrap_or(spec.distance);
     if spec.log {
         runs = 1;
     }
@@ -133,11 +159,13 @@ fn parse() -> Result<Args, String> {
         data,
         spec,
         ilvl,
+        distance,
         runs,
         matrix,
         deltas,
         json,
         sheet,
+        group,
     })
 }
 
@@ -234,6 +262,9 @@ fn real_main() -> Result<(), String> {
 
     if args.sheet {
         return print_sheets(&rules, &args.spec);
+    }
+    if args.group.asked() {
+        return groups::run(&rules, &args, started);
     }
     if args.matrix {
         return matrix(&rules, &args, started);

@@ -182,6 +182,7 @@ impl FixedPopulation {
         encounters: &EncountersFile,
     ) -> Self {
         host.rooms = Arc::new(rooms::Rooms::build(&worker.continent.dungeons, encounters));
+        host.dungeons = super::comeback::Dungeons::of(&worker.continent.dungeons, encounters);
         let mut sources: Vec<_> = camps
             .into_iter()
             .map(|c| Source::Fixed(Box::new(c)))

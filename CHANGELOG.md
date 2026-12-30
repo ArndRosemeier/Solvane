@@ -10,6 +10,26 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   body; a winch right beside its gate that works both ways. A bar can be seen lying across its door, and every blow on it
   raises the alarm.
 
+## 1.102 (2026-12-30)
+
+- Nothing changes in the game. The fight simulator now plays one player or a party against a group, at once or one after
+  another, with enemies that have trades. The simulated player reacts a moment late and sometimes picks the wrong enemy.
+
+## 1.101 (2026-12-30)
+
+- Whoever you defeat in a dungeon stays down for as long as somebody of your party is in there, and for five minutes after the
+  last one has left. Until now they came back after their 18 to 24 minutes even behind your back. Bosses keep their two hours.
+
+## 1.100 (2026-12-30)
+
+- Nothing changes in the game. The plan for dungeons with two warring groups: a group that you have killed one of stays
+  hostile, so whoever kills indiscriminately has both groups after them.
+
+## 1.099 (2026-12-30)
+
+- Nothing changes in the game. The plan for dungeons with two warring groups: both attack on sight, until one of them is
+  killed. Then the other group lets the visitor be.
+
 ## 1.098 (2026-12-30)
 
 - Nothing changes in the game yet. The rules now know from how far a character notices something: one distance for

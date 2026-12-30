@@ -136,6 +136,7 @@
       "standard": 1080,
       "veteran": 1440
     },
+    "dungeon_absent": 300,
     "boss": 7200,
     "sovereign": 21600,
     "spread": 0.2,
@@ -144,7 +145,7 @@
       "dungeon_chance": 0.30
     },
     "clock": "world",
-    "note": "Seconds of world time (time the world's host plays). Named spawns sit on a placeholder's spot: each placeholder has a 10% chance outdoors and a 30% chance underground to be the named instead. Bosses come back after 2 h, Sovereigns after 6 h. Night-only spawns appear only between dusk and dawn. Groups of a start town's ring (starter_rings.json) come back after `starter` seconds whatever their rank, so a party of four does not empty it.",
+    "note": "Seconds of world time (time the world's host plays). Named spawns sit on a placeholder's spot: each placeholder has a 10% chance outdoors and a 30% chance underground to be the named instead. Bosses come back after 2 h, Sovereigns after 6 h. Night-only spawns appear only between dusk and dawn. Groups of a start town's ring (starter_rings.json) come back after `starter` seconds whatever their rank, so a party of four does not empty it. Whatever its time, nobody of a dungeon comes back while a player is inside, nor sooner than `dungeon_absent` seconds after the last one left.",
     "starter": 150
   },
   "day_night": {
