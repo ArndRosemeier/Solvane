@@ -33,12 +33,11 @@ fn folded(u: f32, v: f32, done: usize, turn: f32) -> Vec3 {
     // Creases and small billows go out of it with every fold.
     p.y += (0.012 + 0.012 * (u * 9.).sin() * (v * 7. + 2. * u).sin()) / (1. + 2. * done as f32);
     // Across, along, across: each time the right part comes over the left.
-    let (mut high, mut hinge) = (2. * PLY + 0.02, [0., 0., -LONG * 0.25]);
-    hinge[1] = 0.;
-    for fold in 0..=done.min(2) {
+    let mut high = 2. * PLY + 0.02;
+    for (fold, hinge) in [0., 0., -LONG * 0.25].into_iter().enumerate().take(done + 1) {
         let by = if fold < done { 1. } else { turn };
         let along = |p: Vec3| if fold == 1 { p.z } else { p.x };
-        let far = along(p) - hinge[fold];
+        let far = along(p) - hinge;
         let axis = high * 0.5;
         if far > 0. && by > 0. {
             // The cloth hangs through while it is carried over.
@@ -46,7 +45,7 @@ fn folded(u: f32, v: f32, done: usize, turn: f32) -> Vec3 {
             let sag = 0.10 * (a.sin()) * (far * 5.).sin().abs() * far;
             let (up, out) = (p.y - axis, far);
             let y = axis + up * a.cos() + out * a.sin() - sag;
-            let across = hinge[fold] + out * a.cos() - up * a.sin();
+            let across = hinge + out * a.cos() - up * a.sin();
             p.y = y;
             if fold == 1 {
                 p.z = across;

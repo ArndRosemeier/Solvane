@@ -224,7 +224,7 @@ impl Rose {
         let goal = match face {
             Some(p) if self.snap <= 0.45 && self.snap > 0. => (p - head).normalize_or(idle).lerp(self.aim, 0.5),
             // Up and away over the shoulder: who, me?
-            Some(p) if innocent => (Y * 1.1 + (p - head).cross(Y).normalize_or(X) * if k % 2 == 0 { 0.9 } else { -0.9 }).normalize(),
+            Some(p) if innocent => (Y * 1.1 + (p - head).cross(Y).normalize_or(X) * if k.is_multiple_of(2) { 0.9 } else { -0.9 }).normalize(),
             Some(p) => idle.lerp((p - head).normalize_or(idle), ease(self.wakes)),
             None => idle,
         };
@@ -342,16 +342,16 @@ mod tests {
     #[test]
     fn a_rose_snaps_a_hands_breadth_and_then_looks_away() {
         let mut rose = Rose { foot: Vec3::ZERO, head: Y, out: X, size: 1., look: X, wakes: 0., snap: 60., rests: 0., aim: X };
-        let face = Some(vec(1.2, 1.3, 0.));
+        let face = vec(1.2, 1.3, 0.);
         let (mut snaps, mut reach, mut away) = (0, 0f32, f32::MAX);
         for i in 0..60 * 12 {
             let clock = i as f32 / 60.;
-            snaps += usize::from(rose.live(1. / 60., face, clock, 0));
+            snaps += usize::from(rose.live(1. / 60., Some(face), clock, 0));
             let (hang, shut) = rose.pose(clock, 0);
             reach = reach.max(hang[3].x);
             assert!((-0.4..=1.01).contains(&shut));
             if (1.4..2.4).contains(&rose.snap) {
-                away = away.min(rose.look.dot((face.unwrap() - rose.head).normalize()));
+                away = away.min(rose.look.dot((face - rose.head).normalize()));
             }
         }
         assert!((2..5).contains(&snaps), "{snaps} snaps in twelve seconds");

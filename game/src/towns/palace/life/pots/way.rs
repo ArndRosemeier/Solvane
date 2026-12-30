@@ -247,7 +247,7 @@ impl Walk {
             let (d, high) = self.foot(i, go);
             let late = 0.14 * ((i * 4) % LEGS) as f32;
             let grown = smoothstep(ROOTS + late, UP + 0.2 + late * 0.5, t)
-                * (1. - smoothstep(sit + DOWN * 0.7 + late, end - 0.8 + late, t));
+                * (1. - smoothstep(sit + DOWN * 0.7 + late, end - 0.9 + late, t));
             (self.at(d) + out * REACH + Y * high, grown)
         });
         Act {

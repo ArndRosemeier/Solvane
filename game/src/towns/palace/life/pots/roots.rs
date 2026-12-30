@@ -80,19 +80,19 @@ fn leg(m: &mut Supple, hang: &Hang, rng: &mut Rng) {
     let lobes = rng.range(0., TAU);
     let girth = rng.range(0.9, 1.12);
     let radius = |t: f32, a: f32| {
-        let trunk = girth * (0.078 * (1. - t).powf(0.85) + 0.017);
+        let trunk = girth * (0.098 * (1. - t).powf(0.85) + 0.019);
         let knot: f32 = knots
             .iter()
             .map(|(at, big, to)| big * (-((t - at) / 0.035).powi(2)).exp() * (0.6 + 0.4 * (a - to).cos()))
             .sum();
         trunk * (1. + 0.13 * (3. * a + lobes + 5. * t).cos() + 0.05 * (5. * a - 9. * t).cos() + knot)
     };
-    let bark = |t: f32| rgb(148, 112, 82).lerp(rgb(214, 186, 146), t * t).lerp(rgb(70, 48, 36), (1. - 5. * t).max(0.));
+    let bark = |t: f32| rgb(222, 180, 138).lerp(rgb(250, 226, 186), t * t).lerp(rgb(70, 48, 36), (1. - 5. * t).max(0.));
     m.tube(hang, handles, &Skin { sides: 12, rings: 34, radius: &radius, color: &bark });
     let tip = supple::along(hang, 1.);
     let ahead = (tip - supple::along(hang, 0.9)).with_y(0.).normalize();
     let across = ahead.cross(Y);
-    let pale = |_: f32| rgb(206, 178, 140);
+    let pale = |_: f32| rgb(246, 220, 180);
     for k in -1..=1 {
         let to = (ahead + across * 0.8 * k as f32).normalize();
         let long = 0.13 - 0.02 * (k as f32).abs() + rng.range(-0.02, 0.02);
@@ -102,14 +102,14 @@ fn leg(m: &mut Supple, hang: &Hang, rng: &mut Rng) {
         let thin = |t: f32, _: f32| 0.017 * (1. - t).powf(0.7) + 0.002;
         m.twig(&points, 1., handles, &Skin { sides: 6, rings: 4, radius: &thin, color: &pale });
     }
-    for k in 0..6 {
-        let t = 0.3 + 0.11 * k as f32 + rng.range(-0.03, 0.03);
+    for k in 0..9 {
+        let t = 0.22 + 0.08 * k as f32 + rng.range(-0.03, 0.03);
         let from = supple::along(hang, t);
         let way = (supple::along(hang, t + 0.02) - from).normalize();
         let a = rng.range(0., TAU);
         let side = way.any_orthonormal_vector();
         let off = side * a.cos() + way.cross(side) * a.sin();
-        let long = rng.range(0.07, 0.17);
+        let long = rng.range(0.08, 0.2);
         let bend = way * 0.6 - Y * rng.range(0.2, 0.7);
         let points = [0., 0.2, 0.4, 0.6, 0.8, 1.].map(|u: f32| from + (off * u + bend * u * u) * long);
         let thin = |t: f32, _: f32| 0.011 * (1. - t) + 0.0015;

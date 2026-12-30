@@ -65,6 +65,19 @@ fn leathers() -> [Color; 5] {
     [rgb(126, 30, 38), rgb(28, 62, 112), rgb(30, 88, 62), rgb(150, 98, 48), rgb(92, 46, 104)]
 }
 
+/// A patch of a page; `side` says which way round it looks up.
+fn quad(m: &mut Mesh, side: f32, c: [Vec3; 4], color: Color) -> EngineResult<()> {
+    let ids: Vec<_> = c.into_iter().map(|p| m.add_point(p)).collect::<EngineResult<_>>()?;
+    for id in &ids {
+        m.set_point_color(*id, color)?;
+    }
+    if side > 0. {
+        m.add_quad(ids[0], ids[1], ids[2], ids[3])
+    } else {
+        m.add_quad(ids[3], ids[2], ids[1], ids[0])
+    }
+}
+
 /// Half a book: its board below, a swell of pages on it, print on the pages.
 /// `side` 1 opens to +X from the spine, -1 to -X.
 fn half(side: f32, leather: Color, rng: &mut Rng) -> EngineResult<Mesh> {
@@ -86,45 +99,34 @@ fn half(side: f32, leather: Color, rng: &mut Rng) -> EngineResult<Mesh> {
     // The pages swell from the spine and run down to the fore edge.
     let (long, high) = (WIDE - 0.022, HIGH * 0.5 - 0.016);
     let swell = |u: f32| board + THICK * (0.36 + 0.64 * (u * PI).sin().max(0.).powf(0.6)) * (1. - 0.45 * u);
-    let mut quad = |m: &mut Mesh, c: [Vec3; 4], color: Color| -> EngineResult<()> {
-        let ids: Vec<_> = c.into_iter().map(|p| m.add_point(p)).collect::<EngineResult<_>>()?;
-        for id in &ids {
-            m.set_point_color(*id, color)?;
-        }
-        if side > 0. {
-            m.add_quad(ids[0], ids[1], ids[2], ids[3])
-        } else {
-            m.add_quad(ids[3], ids[2], ids[1], ids[0])
-        }
-    };
     let steps = 9;
     let paper = |k: f32| rgb(240, 228, 200).lerp(rgb(206, 186, 146), k);
     for i in 0..steps {
         let (a, b) = (i as f32 / steps as f32, (i + 1) as f32 / steps as f32);
         let point = |u: f32, y: f32, z: f32| vec(side * u * long, y, z);
-        quad(&mut m, [point(a, swell(a), high), point(b, swell(b), high), point(b, swell(b), -high), point(a, swell(a), -high)], paper(0.35 * (1. - b).powi(4)))?;
+        quad(&mut m, side, [point(a, swell(a), high), point(b, swell(b), high), point(b, swell(b), -high), point(a, swell(a), -high)], paper(0.35 * (1. - b).powi(4)))?;
         // Head and tail, a sheaf of edges.
         for k in 0..5 {
             let y = |u: f32, k: usize| board + (swell(u) - board) * k as f32 / 5.;
             let edge = paper([0.2, 0.9, 0.35, 1., 0.5][(k + i) % 5]);
-            quad(&mut m, [point(a, y(a, k), high), point(b, y(b, k), high), point(b, y(b, k + 1), high), point(a, y(a, k + 1), high)], edge)?;
-            quad(&mut m, [point(b, y(b, k), -high), point(a, y(a, k), -high), point(a, y(a, k + 1), -high), point(b, y(b, k + 1), -high)], edge)?;
+            quad(&mut m, side, [point(a, y(a, k), high), point(b, y(b, k), high), point(b, y(b, k + 1), high), point(a, y(a, k + 1), high)], edge)?;
+            quad(&mut m, side, [point(b, y(b, k), -high), point(a, y(a, k), -high), point(a, y(a, k + 1), -high), point(b, y(b, k + 1), -high)], edge)?;
         }
     }
     let fore = side * long;
     for k in 0..5 {
         let y = |k: usize| board + (swell(1.) - board) * k as f32 / 5.;
-        quad(&mut m, [vec(fore, y(k), high), vec(fore, y(k), -high), vec(fore, y(k + 1), -high), vec(fore, y(k + 1), high)], paper(0.2 + 0.18 * k as f32))?;
+        quad(&mut m, side, [vec(fore, y(k), high), vec(fore, y(k), -high), vec(fore, y(k + 1), -high), vec(fore, y(k + 1), high)], paper(0.2 + 0.18 * k as f32))?;
     }
     // Print: lines that follow the swell, a red initial, now and then a plate.
-    let line = |m: &mut Mesh, quad: &mut dyn FnMut(&mut Mesh, [Vec3; 4], Color) -> EngineResult<()>, u: [f32; 2], z: f32, thick: f32, ink: Color| -> EngineResult<()> {
+    let line = |m: &mut Mesh, u: [f32; 2], z: f32, thick: f32, ink: Color| -> EngineResult<()> {
         let parts = 5;
         for i in 0..parts {
             let t = |i: usize| u[0] + (u[1] - u[0]) * i as f32 / parts as f32;
             let (a, b) = (t(i), t(i + 1));
             // Over the page by more than its facets sag.
             let p = |u: f32, z: f32| vec(side * u * long, swell(u) + 0.0016, z);
-            quad(m, [p(a, z + thick), p(b, z + thick), p(b, z), p(a, z)], ink)?;
+            quad(m, side, [p(a, z + thick), p(b, z + thick), p(b, z), p(a, z)], ink)?;
         }
         Ok(())
     };
@@ -136,12 +138,12 @@ fn half(side: f32, leather: Color, rng: &mut Rng) -> EngineResult<Mesh> {
             continue;
         }
         let end = if row % 5 == 4 { rng.range(0.4, 0.7) } else { rng.range(0.84, 0.88) };
-        line(&mut m, &mut quad, [if row == 0 { 0.3 } else { 0.16 }, end], z, 0.009, ink)?;
+        line(&mut m, [if row == 0 { 0.3 } else { 0.16 }, end], z, 0.009, ink)?;
     }
     if plate {
-        line(&mut m, &mut quad, [0.2, 0.86], -high + 0.036, 0.145, rgb(74, 118, 132))?;
+        line(&mut m, [0.2, 0.86], -high + 0.036, 0.145, rgb(74, 118, 132))?;
     } else {
-        line(&mut m, &mut quad, [0.16, 0.27], -high + 0.026, 0.03, rgb(158, 40, 34))?;
+        line(&mut m, [0.16, 0.27], -high + 0.026, 0.03, rgb(158, 40, 34))?;
     }
     m.set_surface_material(SurfaceMaterial { roughness: 0.62, ..Default::default() });
     Ok(m)
@@ -255,18 +257,24 @@ impl Books {
         let gate = |s: Slot| s.spine - s.into * 0.75;
         let (a, b) = (gate(from), gate(to));
         let r = |i: u64| dice(n, 77 + 8 * k as u64 + i) - 0.5;
-        let ring = |p: Vec3, by: f32, y: f32| {
-            let out = Quat::from_rotation_y(by) * (p - self.hall).with_y(0.).normalize();
-            self.hall + out * self.round + Y * (self.high + y)
-        };
         let spin = if r(0) > 0. { 1. } else { -1. };
+        let out = |p: Vec3| (p - self.hall).with_y(0.).normalize();
+        // Round the lamp from the one to the other, always the same way
+        // about, and once more round if that is too short to be a flight.
+        let turn = (out(a).cross(out(b)).y * spin).atan2(out(a).dot(out(b))).rem_euclid(TAU);
+        let turn = if turn < 2.4 { turn + TAU } else { turn };
+        let ring = |share: f32, y: f32| {
+            let by = 0.35 + (turn - 0.65) * share;
+            self.hall + Quat::from_rotation_y(by * spin) * out(a) * self.round + Y * (self.high + y)
+        };
         let points = [
             a + from.into * 0.6,
             a,
-            ring(a, 0.35 * spin, 0.5 + r(1)),
-            ring(a, 1.35 * spin, 1.1 + r(2)),
-            ring(b, -1.25 * spin, 0.4 + 1.2 * r(3)),
-            ring(b, -0.3 * spin, 0.6 + r(4)),
+            ring(0., 0.5 + r(1)),
+            ring(0.25, 0.9 + r(2)),
+            ring(0.5, 0.7 + 1.2 * r(3)),
+            ring(0.75, 0.6 + r(4)),
+            ring(1., 0.5 + 0.6 * r(5)),
             b,
             b + to.into * 0.6,
         ];
@@ -314,10 +322,13 @@ impl Books {
         let aim = if errs { wrong } else { to };
         let fly = |t: f32| self.way(k, n, from, aim, ease((t / FLY_S).clamp(0., 1.)) * 0.35 + (t / FLY_S).clamp(0., 1.) * 0.65);
         let wing = |t: f32| {
-            let step = 0.12;
+            // A longer look back and ahead than one beat, so that it swings
+            // round a bend and does not twitch.
+            let step = 0.45;
             let (a, b, c) = (fly(t - step), fly(t), fly(t + step));
-            let turn = ((c - b).cross(b - a)).y * 26.;
-            Self::flying(b, if t < FLY_S - step { c - b } else { b - a }, turn, t, k)
+            let bank = (c - b).normalize_or_zero().cross((b - a).normalize_or_zero()).y;
+            let ends = smoothstep(0., 2., t) * (1. - smoothstep(FLY_S - 2., FLY_S, t));
+            Self::flying(b, c - a, bank * 1.1 * ends, t, k)
         };
         let t = t - 1.;
         if t < 0. {
@@ -368,11 +379,10 @@ impl Books {
         let Some(feet) = see.who.feet else { return };
         let here = pose.p + self.origin;
         let near = feet.distance(self.origin + self.hall) < 16.;
-        if friend.along.is_none() && friend.rests == 0. && busy < 2 && aloft && near {
-            if walk.length() > 1. && here.distance(feet) < 7.5 {
-                friend.along = Some(0.);
-                friend.p = here;
-            }
+        let free = friend.along.is_none() && friend.rests == 0. && busy < 2 && aloft;
+        if free && near && walk.length() > 1. && here.distance(feet) < 7.5 {
+            friend.along = Some(0.);
+            friend.p = here;
         }
         if let Some(gone) = &mut friend.along {
             *gone += see.dt;
@@ -390,7 +400,7 @@ impl Books {
         }
         // Beside the shoulder, and a little behind like somebody shy.
         let ahead = walk.normalize_or_zero();
-        let side = if k % 2 == 0 { 1. } else { -1. };
+        let side = if k.is_multiple_of(2) { 1. } else { -1. };
         let bob = (see.now.seconds as f32 * 2.3 + k as f32).sin() * 0.12;
         let goal = feet + Y * (2.05 + bob) + Y.cross(ahead).normalize_or(X) * side * 1.15 - ahead * 0.35;
         let before = friend.p;
