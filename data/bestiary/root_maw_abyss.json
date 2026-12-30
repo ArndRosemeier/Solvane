@@ -1,0 +1,290 @@
+{
+  "dungeon": {
+    "id": "root_maw_abyss",
+    "name": "The Root-Maw Abyss",
+    "levels": [
+      25,
+      38
+    ],
+    "region": "under_roots",
+    "lineage": null,
+    "wings": [
+      {
+        "name": "The Hanging Root-Bridges",
+        "levels": [
+          25,
+          29
+        ]
+      },
+      {
+        "name": "The Sap-Weeping Gallery",
+        "levels": [
+          28,
+          33
+        ]
+      },
+      {
+        "name": "The Spore-Choked Throat",
+        "levels": [
+          31,
+          36
+        ]
+      },
+      {
+        "name": "The Abyssal Maw Floor",
+        "levels": [
+          34,
+          38
+        ]
+      }
+    ],
+    "zone": "the_chasm_of_falling_roots"
+  },
+  "creatures": [
+    {
+      "id": "bark_warden",
+      "name": "Corrupted bark-warden",
+      "family": "treant",
+      "levels": [
+        25,
+        33
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ]
+    },
+    {
+      "id": "drath_shadow_binder",
+      "name": "House Drath shadow-binder",
+      "family": "humanoid_hexer",
+      "levels": [
+        28,
+        36
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ],
+      "faction": "house_drath"
+    },
+    {
+      "id": "drath_assassin",
+      "name": "House Drath assassin",
+      "family": "humanoid",
+      "levels": [
+        28,
+        36
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ],
+      "faction": "house_drath"
+    },
+    {
+      "id": "mind_leech",
+      "name": "Mind-leech",
+      "family": "outsider",
+      "levels": [
+        30,
+        38
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ]
+    }
+  ],
+  "bosses": [
+    {
+      "id": "thorn_warden_briarsong",
+      "name": "Thorn-Warden Briarsong",
+      "dungeon": "root_maw_abyss",
+      "place": "Sap-Weeping Gallery",
+      "level": 31,
+      "rank": "veteran",
+      "family": "treant",
+      "relic_templates": [
+        "Heartwood Bow of the Weeping Bough"
+      ],
+      "abilities": [
+        {
+          "id": "living_roots",
+          "name": "Living Roots",
+          "level": 1,
+          "cooldown": 16,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "briar_roots",
+                "duration": 6,
+                "tags": [
+                  "root"
+                ],
+                "cc": "root",
+                "break_chance_on_hit": 0.15,
+                "resist": "poison"
+              }
+            ],
+            "damage": {
+              "amount": {
+                "spell": 0.8
+              },
+              "type": "nature"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "living_roots"
+        }
+      ],
+      "note": "A Sylvan druid driven mad by shadow-sap: roots with thorns (03 §3.5).",
+      "region": "under_roots"
+    },
+    {
+      "id": "arch_weaver_vexis",
+      "name": "Arch-Weaver Vexis of House Drath",
+      "dungeon": "root_maw_abyss",
+      "place": "Obsidian Balcony",
+      "level": 35,
+      "rank": "veteran",
+      "family": "humanoid_caster",
+      "faction": "house_drath",
+      "relic_templates": [
+        "Shadow-Vein Silk Robes",
+        "Drath Signet Ring"
+      ],
+      "abilities": [
+        {
+          "id": "drath_dominion",
+          "name": "Drath Dominion",
+          "level": 1,
+          "cast": 3.0,
+          "cooldown": 30,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "drath_mind_lock",
+                "duration": 6,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "resist": "arcane"
+              }
+            ]
+          }
+        },
+        {
+          "id": "shadow_vein_bolt",
+          "name": "Shadow-Vein Bolt",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 6,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.6
+              },
+              "type": "shadow"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "mend_self",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.5
+            }
+          ]
+        },
+        {
+          "ability": "drath_dominion"
+        },
+        {
+          "ability": "shadow_vein_bolt"
+        }
+      ],
+      "unsupported": [
+        "In a party she charms a member if not interrupted; alone, the 3 s Dominion holds you 6 s instead."
+      ],
+      "note": "Umbral enchanter-necromancer (03 §3.5).",
+      "region": "under_roots"
+    },
+    {
+      "id": "mycelial_leviathan",
+      "relic_templates": ["Mantle of the Last Cord"],
+      "name": "The Mycelial Leviathan",
+      "dungeon": "root_maw_abyss",
+      "place": "Abyssal Maw Floor",
+      "level": 38,
+      "rank": "boss",
+      "family": "fungal",
+      "abilities": [
+        {
+          "id": "spore_cloud",
+          "name": "Spore Cloud",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 18,
+          "aoe": {
+            "radius": 12
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "leviathan_spores",
+                "duration": 12,
+                "tags": [
+                  "dot",
+                  "poison"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 1.8
+                  },
+                  "type": "poison"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "fungal_ring",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.4
+            }
+          ]
+        },
+        {
+          "ability": "spore_cloud"
+        },
+        {
+          "ability": "confusion_spores"
+        }
+      ],
+      "unsupported": [
+        "Summons tendrils (adds)."
+      ],
+      "note": "Yields Tears of the Deep Root (Druid/Sylvan relic reagent) (03 §3.5).",
+      "region": "under_roots"
+    }
+  ]
+}

@@ -104,7 +104,7 @@ Smaller finds need no new room: a loose flagstone, a false bottom in a chest, an
 ## How to rework a dungeon
 
 1. **Walk it as a player.** Read its data, its document and its history. Write down the way a visitor takes, who they meet, and every place where a principle is broken.
-2. **Write the situation** in one sentence and check it against the other dungeons.
+2. **Write the situation** in one sentence and check it against the other dungeons. [The queue](QUEUE.md) has a proposal for each place.
 3. **Give the inhabitants a day.** Where do they sleep, eat, work and keep watch? Which way do they walk, and who would miss whom?
 4. **Now judge the shape.** Draw the place from above and from the side. Ask whether the rooms serve that day:
    - Is there a home worth finding and a spot from which to watch it?
@@ -132,8 +132,8 @@ Paths are in the Solvane repository, as of version 1.088.
 | Rooms, passages, pools, doors, chests, marks | `data/dungeons/<id>.json`; small ones also `data/world/veridia/delves.json` and `hollows.json` |
 | How rooms and passages are shaped | `docs/dungeons/forms.md`, `excavation.md`, `verticality.md` |
 | Doors, notes, chests | `docs/dungeons/doors.md` |
-| Who stands where, patrols | `data/encounters.json` |
-| What they are and can do | `data/bestiary.json`, `data/mobs.json` |
+| Who stands where, patrols | `data/encounters/<place>.json` |
+| What they are and can do | `data/bestiary/<place>.json` (the place, its wings, its bosses, whoever lives nowhere else), `data/bestiary.json` (everybody else), `data/mobs.json` (families) |
 | How enemies notice, flee and call | `data/ai.json` |
 | Furniture, light, litter, set pieces | `data/looks/dungeons/`, `game/src/dungeon/landmarks/` |
 | Everything else, with its guards | `docs/SPINE.md`, section Dungeons |

@@ -1,0 +1,13 @@
+{"camps": [
+    {"id": "sc_landing", "name": "Counting visitors", "at": [-505, 1749], "y": 32, "mobs": [{"creature": "chalk_harpy", "level": 7, "at": [0, 0], "yaw_deg": -140}]},
+    {"id": "sc_windows", "name": "On the sills", "at": [-524, 1774], "y": 29, "mobs": [{"creature": "chalk_harpy", "level": 7, "at": [1, -1], "yaw_deg": 200}, {"creature": "chalk_harpy", "level": 8, "at": [-3.5, 4], "yaw_deg": 220}]},
+    {"id": "sc_roost_way", "name": "The last man down", "at": [-556, 1767], "y": 20.6, "mobs": [{"creature": "roped_gatherer", "level": 8, "at": [0, 0], "yaw_deg": 90}]},
+    {"id": "sc_roost", "name": "The lower shelf", "at": [-572, 1783], "y": 19, "mobs": [{"creature": "chalk_harpy", "level": 8, "at": [-6, -3], "yaw_deg": 90}, {"creature": "chalk_harpy", "level": 8, "at": [6, -2], "yaw_deg": -90}]},
+    {"id": "sc_roost_sea", "name": "Watching for sails", "at": [-572, 1796], "y": 19, "mobs": [{"creature": "chalk_harpy", "level": 9, "at": [-4, 0], "yaw_deg": 20}, {"creature": "roped_gatherer", "level": 8, "at": [2.5, -4], "yaw_deg": -20}]},
+    {"id": "sc_surf", "name": "Where the stair gets wet", "at": [-584, 1818], "y": 8, "mobs": [{"creature": "tide_crab", "level": 8, "at": [0, 0], "yaw_deg": 90}]},
+    {"id": "sc_tide", "name": "In with the tide", "at": [-543, 1810], "y": 2.4, "mobs": [{"creature": "tide_crab", "level": 7, "at": [1, -0.5], "yaw_deg": 200}, {"creature": "tide_crab", "level": 8, "at": [5.5, -2], "yaw_deg": 230}]},
+    {"id": "sc_pincher", "name": "Old Pincher", "at": [-541, 1803], "y": 2.4, "mobs": [{"creature": "old_pincher", "level": 9, "at": [0, 0], "yaw_deg": 160}]},
+    {"id": "sc_bowl_gate", "name": "Both of her sisters", "at": [-608, 1791], "y": 31, "mobs": [{"creature": "chalk_harpy", "level": 9, "at": [-3, 0], "yaw_deg": 20}, {"creature": "chalk_harpy", "level": 9, "at": [3.5, 1], "yaw_deg": 10}]},
+    {"id": "sc_skerry", "name": "Mother Skerry", "at": [-612, 1803], "y": 31, "mobs": [{"creature": "mother_skerry", "level": 10, "at": [0, 0], "yaw_deg": 40}]},
+    {"id": "sc_walk", "name": "Walking it off", "at": [-614, 1750], "y": 31.4, "mobs": [{"creature": "roped_gatherer", "level": 9, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [24, -16], [50, -17]], "floors": [31.4, 32, 32], "pause_s": [4, 10]}}
+]}
