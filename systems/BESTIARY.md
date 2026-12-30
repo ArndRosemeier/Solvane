@@ -5,9 +5,24 @@ Systems pass 3 (0.024). Fills CMB-22, AI-08, AI-10, AI-11 and AI-12 from [`GAPS.
 | File | Holds |
 | --- | --- |
 | `data/mobs.json` | The families: health and damage factors, damage type, immunities, resists and weaknesses, abilities with cast times and cooldowns, rotation, passives, and what the rules cannot model yet (`unsupported`). Also the pets and `pet_rules`. |
+| `data/mob_trades.json` | What enemies do for a living: small character classes for mobs, see [Trades](#trades). |
 | `data/bestiary.json` | The 30 zones with continent and level band, the 10 dungeons with their wings, 71 creatures (family, levels, rank, where, faction, night-only) and 34 named bosses. |
 
 `Rules::boss_sheet` is the only place a boss's numbers are made (its family at its rank and level, plus its own abilities, rotation and phases, then its `hp` and `damage` factors). `Rules::drop_context` is the only place a bestiary kill becomes a loot roll (level, rank, family, the dungeon's region and lineage, and the boss's seeded items from `loot.json`). `combat-sim --boss <id>` fights a named boss; with `--matrix` column *d* puts the player *d* levels below it.
+
+## Trades
+
+People and other clever enemies can have a trade, like a small character class (`data/mob_trades.json`, `rules/src/mob_trades.rs`). A creature or a boss names it: `"trade": "archer"`. Its family still says what it is (resistances, sounds, loot), the trade how it fights: the trade's abilities and rotation take the place of the family's, and its `hp` and `damage` multiply the family's. So a new gang needs names and faces only, and one trade serves goblins at level 3 and the dead at level 40. Abilities above the creature's level are left out.
+
+| Trade | What it does | What one does about it |
+| --- | --- | --- |
+| `shield_bearer` | wards its band, steps before a hurt friend, shoves and rushes | hit it first; step out of the rush |
+| `brawler` | slow heavy swings, a hook, breaks casts with its head; faster when a friend dies, wilder when alone | step out of the swing |
+| `archer` | shoots from 18 m, pins whoever comes, jumps away | break its line of sight, step aside, stay close |
+| `field_healer` | mends the friend who is worst off, washes ills away | break its casts, kill it first |
+| `pack_master` | marks a foe for the others and drives them on; bolas | break the call, step aside |
+
+Every ability needs an entry in `answers`, and loading checks that the numbers allow it (a cast of 1.2 s to break; `dodgeable` as well to step aside). `arms` is the weapon in its loot, unless `loot.json` `arms` names the creature.
 
 ## Families (AI-08, AI-10)
 
