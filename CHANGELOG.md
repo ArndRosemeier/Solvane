@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.085 (2026-12-30)
+
+- Engine 0.649. The glow round lamps can no longer keep a graphics card busy without end. This is the likely cause of the crash on an AMD Radeon RX 9060 XT while the world opens; it isn't confirmed there yet.
+- When the graphics driver resets the card, the game stops with a crash report instead of standing still. On AMD cards the report names the drawing step that hung, as it already did on NVIDIA cards.
+
 ## 1.084 (2026-12-30)
 
 - **Walking on walls and ceilings is Engine's now** (0.647). Ada's room and the arch only say which way is up at a
