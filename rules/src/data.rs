@@ -382,6 +382,15 @@ pub enum Condition {
     /// The alarm of this unit's den is up (`Fight::set_alarmed`), or not.
     AlarmUp,
     AlarmDown,
+    /// A friend lies within `m` metres who could get up again (`raise_fallen`).
+    FriendFallen {
+        m: f32,
+    },
+    /// The target looks toward the user, or has its back to them. A
+    /// `dodgeable` cast asks once more as it lands, so turning round in time
+    /// spoils it.
+    TargetFaces,
+    TargetTurnsBack,
     Any {
         of: Vec<Condition>,
     },
@@ -775,6 +784,54 @@ pub struct Effects {
     /// a totem (`looks/objects.json` names its model). It is a sight only;
     /// what it does is in the ability's other effects.
     pub object: Option<ObjectFx>,
+    /// Leaves something on the ground that goes on working on whoever stands
+    /// in it: spilt oil, a fire, hands out of the earth.
+    pub ground: Option<Box<GroundFx>>,
+    /// The nearest of the user's fallen friends gets up again and fights on.
+    pub raise_fallen: Option<RaiseFallenFx>,
+}
+
+/// A patch of ground that works on the user's foes who stand in it, once a
+/// second (`fight/ground.rs`). It ends with whoever laid it.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GroundFx {
+    /// How it looks (`fx.json` `ground`).
+    pub kind: String,
+    /// Where it lies: at the target's feet unless it says `user`.
+    #[serde(default = "at_target")]
+    pub at: ObjectAt,
+    /// Metres.
+    pub radius: f32,
+    /// Seconds one sees it before it does anything: the time to step out.
+    #[serde(default)]
+    pub delay: f32,
+    /// Seconds it works after that.
+    pub duration: f32,
+    /// What it does each second to a foe inside.
+    #[serde(default)]
+    pub inside: Effects,
+    /// An ability of this kind of damage that lands on somebody inside, or
+    /// ground that does this kind of damage beside it, turns it into `lit`.
+    /// It then works for whoever lit it, so the players can do it too.
+    #[serde(default)]
+    pub lit_by: Option<DamageType>,
+    #[serde(default)]
+    pub lit: Option<Box<GroundFx>>,
+}
+
+fn at_target() -> ObjectAt {
+    ObjectAt::Target
+}
+
+/// A fallen friend within `range` metres (one that fell in this fight, no
+/// boss, and only once) gets up where it lies.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RaiseFallenFx {
+    pub range: f32,
+    /// Share of its health it gets up with.
+    pub health: f32,
 }
 
 /// A thing an ability plants in the world for a while.

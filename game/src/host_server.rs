@@ -340,7 +340,11 @@ fn fight_unit(e: &FightEvent) -> Option<UnitId> {
         | F::Interrupted { unit, .. }
         | F::Moved { unit, .. }
         | F::Died { unit, .. }
+        | F::Raised { unit, .. }
         | F::Revived { unit, .. } => *unit,
+        F::GroundLaid { by, .. } => *by,
+        // Everybody may drop a patch they never saw.
+        F::GroundGone { .. } => return None,
         F::Hit { target, .. } | F::Missed { target, .. } | F::Healed { target, .. } => *target,
     })
 }

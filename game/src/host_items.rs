@@ -215,10 +215,12 @@ impl Host {
         self.players.get(&who).map(|p| &p.inventory)
     }
 
-    /// One entry per personal pile. A single body can hold several.
+    /// One entry per personal pile. A single body can hold several. One that
+    /// was raised keeps its things until it lies there again.
     pub fn corpses(&self) -> impl Iterator<Item = (UnitId, &Corpse)> {
         self.corpses
             .iter()
+            .filter(|(u, _)| !self.walks_again(**u))
             .flat_map(|(u, piles)| piles.iter().map(move |c| (*u, c)))
     }
 
@@ -284,6 +286,10 @@ impl Host {
 
     /// Resolve player involvement and XP range once for all kill credit.
     pub(super) fn reward_kill(&mut self, unit: UnitId, killer: UnitId) {
+        // One that was raised has been paid for.
+        if self.fight.raised(unit) {
+            return;
+        }
         let pay = self.front_fall(unit);
         if pay <= 0.0 {
             return;
@@ -478,7 +484,7 @@ impl Host {
 
     /// `who` takes loot from `corpse`: one thing, or everything that fits.
     pub(super) fn loot(&mut self, who: PlayerId, corpse: UnitId, index: Option<usize>) {
-        let Some(piles) = self.corpses.get(&corpse) else {
+        let Some(piles) = self.corpses.get(&corpse).filter(|_| !self.walks_again(corpse)) else {
             return self.emit(Event::Refused {
                 who,
                 why: Refused::NothingToLoot,

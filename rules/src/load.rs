@@ -1530,6 +1530,11 @@ pub(crate) fn bind_class_pools(
 }
 
 fn walk_statuses<'a>(fx: &'a Effects, out: &mut Vec<&'a StatusDef>) {
+    let mut ground = fx.ground.as_deref();
+    while let Some(g) = ground {
+        walk_statuses(&g.inside, out);
+        ground = g.lit.as_deref();
+    }
     for s in &fx.statuses {
         walk_status(s, out);
     }
@@ -1553,6 +1558,20 @@ pub(crate) fn check_effects(
     fx: &Effects,
     pets: &BTreeSet<&str>,
 ) -> Result<(), LoadError> {
+    let mut ground = fx.ground.as_deref();
+    while let Some(g) = ground {
+        if g.radius <= 0.0 || g.duration <= 0.0 || g.delay < 0.0 || g.lit.is_some() != g.lit_by.is_some() {
+            return err(format!("{what}: `{id}` ground `{}`: needs a radius, a duration, and `lit` with `lit_by`", g.kind));
+        }
+        if g.inside.ground.is_some() {
+            return err(format!("{what}: `{id}` ground `{}`: ground lays no ground", g.kind));
+        }
+        check_effects(what, id, &g.inside, pets)?;
+        ground = g.lit.as_deref();
+    }
+    if fx.raise_fallen.is_some_and(|r| r.range <= 0.0 || !(0.0..=1.0).contains(&r.health)) {
+        return err(format!("{what}: `{id}` raise_fallen: needs a range and a share of health"));
+    }
     if let Some(p) = &fx.summon {
         if !pets.contains(p.as_str()) {
             return err(format!("{what}: ability `{id}` summons unknown pet `{p}`"));

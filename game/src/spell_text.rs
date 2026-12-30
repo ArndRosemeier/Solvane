@@ -289,6 +289,9 @@ impl Ctx<'_> {
             FriendHurt { pct: p } => format!("a friend nearby is below {} health", pct(*p)),
             Alone => "no friend is near".into(),
             NotAlone => "a friend is near".into(),
+            FriendFallen { m } => format!("a fallen friend lies within {} m", num(*m)),
+            TargetFaces => "the target is looking at you".into(),
+            TargetTurnsBack => "you are behind the target".into(),
             AlarmUp => "the alarm is up".into(),
             AlarmDown => "the alarm is not up".into(),
             Any { of } => of
@@ -635,6 +638,23 @@ impl Ctx<'_> {
         }
     }
 
+    /// What lies on the ground, what it does and what it turns into.
+    fn ground(&self, g: &solvane_rules::data::GroundFx, out: &mut Vec<String>) {
+        let mut inside = vec![];
+        self.effects(&g.inside, &mut inside);
+        let wait = if g.delay > 0.0 { format!(" after {}", secs(g.delay)) } else { String::new() };
+        out.push(format!(
+            "Lies on the ground, {} m wide, for {}{wait}. Each second, to every foe who stands in it: {}",
+            num(g.radius * 2.0),
+            secs(g.duration),
+            if inside.is_empty() { "nothing".into() } else { inside.join("; ") }
+        ));
+        if let (Some(by), Some(lit)) = (g.lit_by, &g.lit) {
+            out.push(format!("{} damage sets it alight, for whoever lights it", capital(&damage_name(by))));
+            self.ground(lit, out);
+        }
+    }
+
     fn effects(&self, e: &Effects, out: &mut Vec<String>) {
         if let Some(d) = &e.damage {
             let ty = if d.use_pet_damage_type {
@@ -793,6 +813,12 @@ impl Ctx<'_> {
                 "Opens a doorway to {net} for {}: whoever walks through comes out there",
                 secs(p.open_s)
             ));
+        }
+        if let Some(g) = &e.ground {
+            self.ground(g, out);
+        }
+        if let Some(r) = &e.raise_fallen {
+            out.push(format!("The nearest fallen friend within {} m gets up again with {} health, once", num(r.range), pct(r.health)));
         }
         if let Some(r) = &e.resurrect {
             out.push(format!(
