@@ -63,6 +63,12 @@ pub enum Fitting {
         /// The camp behind it that comes out at whoever opens it.
         #[serde(default)]
         rouses: Option<String>,
+        /// The prompt for shutting it again. Left out: once open, it stays open.
+        #[serde(default)]
+        close: String,
+        /// The bar that can lie across it. Only with `close`.
+        #[serde(default)]
+        bar: Option<DoorBar>,
     },
     Vent {
         id: String,
@@ -202,7 +208,7 @@ impl Fittings {
     /// What door `f` asks for, with the key its boss drops. `None` for a door that says
     /// too little (its own words are not optional) or too much (blows on a lever's door).
     fn door<'a>(&mut self, file: &WarrenFile, f: &'a Fitting, ids: &mut std::collections::BTreeSet<&'a String>) -> Option<DoorSpec> {
-        let Fitting::Door { id, name, opens, key, boss, from, blows, open, shut, says, look, rouses, .. } = f else {
+        let Fitting::Door { id, name, opens, key, boss, from, blows, open, shut, says, look, rouses, close, bar, .. } = f else {
             return None;
         };
         let by_hand = matches!(opens, Way::Hand | Way::Mimic);
@@ -216,6 +222,13 @@ impl Fittings {
             (!shut.is_empty(), true, !by_hand || from.is_some()),
         ];
         if wants.iter().any(|&(given, may, must)| given && !may || must && !given) || blows.is_some_and(|n| !(2..=5).contains(&n)) {
+            return None;
+        }
+        // Broken boards and a mimic's teeth do not shut again.
+        let shuts = !close.is_empty();
+        if shuts && (blows.is_some() || matches!(opens, Way::Boss | Way::Mimic))
+            || bar.as_ref().is_some_and(|b| !shuts || b.outside.trim().is_empty() || !(2..=20).contains(&b.blows))
+        {
             return None;
         }
         let opens = match (opens, key) {
@@ -239,7 +252,7 @@ impl Fittings {
             (Way::Key, None) => return None,
         };
         let open = if open.is_empty() { "Unlock door".into() } else { open.clone() };
-        Some(DoorSpec { opens, open, shut: shut.clone(), says: says.clone(), look: *look, rouses: rouses.clone() })
+        Some(DoorSpec { opens, open, shut: shut.clone(), says: says.clone(), look: *look, rouses: rouses.clone(), close: close.clone(), bar: bar.clone() })
     }
 
     /// Stand the authored fittings on the carved floor under them: chests,

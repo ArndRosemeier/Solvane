@@ -362,7 +362,7 @@ impl Land {
         }
         if let Some(id) = &spot.camp {
             let (at, y) =
-                (self.camps.get(id)).ok_or_else(|| format!("no camp `{id}` in encounters.json"))?;
+                (self.camps.get(id)).ok_or_else(|| format!("no camp `{id}` in data/encounters/"))?;
             let back = spot.back_m.unwrap_or(30.0);
             // A camp on the sea bed is met on the sea bed.
             let bed = y.is_none() && self.dry(*at).is_err();

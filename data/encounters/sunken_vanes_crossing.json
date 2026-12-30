@@ -1,0 +1,12 @@
+{
+  "camps": [
+    {"id": "vane_mimic", "name": "The Eel-wives’ gate", "at": [1250.3, 1420.5], "y": -15, "mobs": [{"creature": "door_mimic", "level": 20, "at": [0, 0], "yaw_deg": 90}], "poses_as": "vane_back_gate"},
+    {"id": "vane_ferry", "name": "Ferry Row", "at": [1237, 1419], "y": -15, "mobs": [{"creature": "drowned_villager", "level": 18, "at": [0, 0], "yaw_deg": 0}, {"creature": "drowned_villager", "level": 18, "at": [3, -3], "yaw_deg": 30}]},
+    {"id": "vane_street", "name": "The Drowned Street", "at": [1235, 1384], "y": -15.5, "mobs": [{"creature": "lantern_neighbour", "level": 19, "at": [0, 0], "yaw_deg": 0}, {"creature": "drowned_villager", "level": 18, "at": [3, -3], "yaw_deg": 10}]},
+    {"id": "vane_street_low", "name": "The Lane’s End", "at": [1236, 1366], "y": -15.5, "mobs": [{"creature": "lantern_neighbour", "level": 19, "at": [0, 0], "yaw_deg": 0}, {"creature": "vane_bailiff", "level": 20, "at": [3, 2], "yaw_deg": 20}]},
+    {"id": "vane_tavern", "name": "The Eel and Anchor", "at": [1193, 1370], "y": -15.5, "mobs": [{"creature": "drowned_villager", "level": 19, "at": [0, 0], "yaw_deg": 90}, {"creature": "drowned_villager", "level": 19, "at": [-3, 3], "yaw_deg": 100}, {"creature": "lantern_neighbour", "level": 19, "at": [-3, -4], "yaw_deg": 80}]},
+    {"id": "vane_mill", "name": "The Mill", "at": [1279, 1396], "y": -15.5, "mobs": [{"creature": "drowned_villager", "level": 19, "at": [0, 0], "yaw_deg": -90}, {"creature": "vane_bailiff", "level": 20, "at": [3, 4], "yaw_deg": -110}]},
+    {"id": "vane_chapel", "name": "Chapel Yard", "at": [1217, 1322], "y": -18, "mobs": [{"creature": "lantern_neighbour", "level": 21, "at": [0, 0], "yaw_deg": 70}, {"creature": "vane_bailiff", "level": 21, "at": [2, -5], "yaw_deg": 60}]},
+    {"id": "vane_reeve", "name": "Reeve Hollis", "at": [1294, 1318], "y": -17, "mobs": [{"creature": "reeve_hollis", "level": 22, "at": [0, 0], "yaw_deg": -90}, {"creature": "vane_bailiff", "level": 21, "at": [-1, -5], "yaw_deg": -90}]}
+  ]
+}

@@ -112,7 +112,7 @@ impl Rules {
         let character: CharacterFile = read_json(&dir.join("character.json"))?;
         let crafting: CraftingFile = read_json(&dir.join("crafting.json"))?;
         let world: WorldFile = read_json(&dir.join("world.json"))?;
-        let bestiary: BestiaryFile = read_json(&dir.join("bestiary.json"))?;
+        let bestiary = BestiaryFile::load(dir)?;
         let endgame: EndgameFile = read_json(&dir.join("endgame.json"))?;
         let ui: UiFile = read_json(&dir.join("ui.json"))?;
         let gm: GmFile = read_json(&dir.join("gm.json"))?;

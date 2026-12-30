@@ -1,0 +1,13 @@
+{"camps": [
+    {"id": "st_first", "name": "A loose end", "at": [-1186, -2440], "y": 230, "mobs": [{"creature": "larder_spider", "level": 9, "at": [0, 1.5], "yaw_deg": -90}, {"creature": "thread_hatchling", "level": 9, "at": [3, -2], "yaw_deg": -90}]},
+    {"id": "st_den_way", "name": "Asleep on the way", "at": [-1194, -2466], "y": 227.6, "mobs": [{"creature": "den_bear", "level": 9, "at": [0, 0], "yaw_deg": 0}]},
+    {"id": "st_honeycomb", "name": "Old Honeycomb", "at": [-1197, -2486], "y": 226.4, "mobs": [{"creature": "old_honeycomb", "level": 10, "at": [0, 0], "yaw_deg": 20}]},
+    {"id": "st_larder", "name": "Taking stock", "at": [-1144, -2464], "y": 231, "mobs": [{"creature": "larder_spider", "level": 10, "at": [-4, 0], "yaw_deg": -90}, {"creature": "larder_spider", "level": 10, "at": [4, 3], "yaw_deg": -60}]},
+    {"id": "st_larder_far", "name": "This week’s delivery", "at": [-1139, -2472], "y": 231, "mobs": [{"creature": "thread_hatchling", "level": 10, "at": [0, 0], "yaw_deg": 0}, {"creature": "thread_hatchling", "level": 10, "at": [2, 1.4], "yaw_deg": 0}, {"creature": "thread_hatchling", "level": 9, "at": [-2, 1], "yaw_deg": 0}]},
+    {"id": "st_cellar", "name": "The nursery", "at": [-1105, -2439], "y": 225, "mobs": [{"creature": "thread_hatchling", "level": 10, "at": [-3, 0], "yaw_deg": -90}, {"creature": "thread_hatchling", "level": 10, "at": [1, -3], "yaw_deg": -60}, {"creature": "larder_spider", "level": 11, "at": [2.5, 2], "yaw_deg": -120}]},
+    {"id": "st_way", "name": "On the strung way", "at": [-1122, -2494], "y": 232.6, "mobs": [{"creature": "larder_spider", "level": 11, "at": [0, 0], "yaw_deg": 0}]},
+    {"id": "st_court_l", "name": "The Dowager’s left hand", "at": [-1108, -2528], "y": 235, "mobs": [{"creature": "larder_spider", "level": 11, "at": [-2, 0], "yaw_deg": 30}]},
+    {"id": "st_court_r", "name": "The Dowager’s right hand", "at": [-1092, -2528], "y": 235, "mobs": [{"creature": "larder_spider", "level": 11, "at": [1, 0], "yaw_deg": -30}]},
+    {"id": "st_dowager", "name": "The Dowager Nettlecoil", "at": [-1100, -2540], "y": 235, "mobs": [{"creature": "dowager_nettlecoil", "level": 12, "at": [0, 0], "yaw_deg": 0}]},
+    {"id": "st_crack", "name": "Going round the back", "at": [-1168, -2530], "y": 232, "mobs": [{"creature": "den_bear", "level": 10, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [-38, 22], [-61, 58]], "floors": [232, 229, 229], "pause_s": [4, 10]}}
+]}

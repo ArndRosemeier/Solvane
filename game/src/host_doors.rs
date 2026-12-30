@@ -12,6 +12,9 @@ impl Host {
 
     /// `who` works the door `id`, which lets them.
     pub(super) fn work_door(&mut self, who: PlayerId, id: &str) {
+        if self.work_shutting(who, id) {
+            return;
+        }
         let Some(Action::ProgressDoor { spec, .. }) = self.mechanisms.by_id.get(id).map(|m| &m.action) else {
             return;
         };
@@ -43,6 +46,12 @@ impl Host {
         };
         let (look, rouses) = (spec.look, spec.rouses.clone());
         let bites = matches!(spec.opens, DoorOpens::Mimic { .. });
+        if self.was_opened(id) {
+            let unit = who.and_then(|w| self.players.get(&w)).map(|p| p.unit);
+            self.swing_door(id, solvane_rules::save::DoorStand::Open, unit);
+            return;
+        }
+        self.bar_lifted(id);
         self.restore_fixtures(&[id.to_owned()]);
         self.emit(Event::DoorGave { who, id: id.into(), look, words, bites });
         let Some(who) = who else { return };
@@ -120,6 +129,8 @@ mod tests {
             says: "It moves".into(),
             look: DoorLook::Planks,
             rouses: None,
+            close: String::new(),
+            bar: None,
         }
     }
 
@@ -322,11 +333,11 @@ mod tests {
 
     #[test]
     fn whoever_waits_behind_a_door_or_poses_as_one_is_there() {
-        let file: serde_json::Value = serde_json::from_slice(&std::fs::read(solvane_base::repo::data().join("encounters.json")).unwrap()).unwrap();
+        let file = solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("encounters")).unwrap();
         for entry in std::fs::read_dir(solvane_base::repo::data().join("dungeons")).unwrap() {
             let d: serde_json::Value = serde_json::from_slice(&std::fs::read(entry.unwrap().path()).unwrap()).unwrap();
             let site = d["id"].as_str().unwrap_or_default();
-            let camps = || file["maps"][site]["camps"].as_array().into_iter().flatten();
+            let camps = || file[site]["camps"].as_array().unwrap().iter();
             let doors: Vec<_> = d["fittings"].as_array().into_iter().flatten().filter(|f| f["kind"] == "door").collect();
             for door in &doors {
                 if let Some(camp) = door.get("rouses") {

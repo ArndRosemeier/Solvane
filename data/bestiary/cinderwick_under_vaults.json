@@ -1,0 +1,300 @@
+{
+  "dungeon": {
+    "id": "cinderwick_under_vaults",
+    "name": "Cinderwick Under-Vaults",
+    "levels": [
+      28,
+      40
+    ],
+    "region": "ashen_archipelago",
+    "lineage": null,
+    "wings": [
+      {
+        "name": "The Soot-Choked Bilge Sewers",
+        "levels": [
+          28,
+          32
+        ]
+      },
+      {
+        "name": "The Spinning Gear-Works",
+        "levels": [
+          31,
+          36
+        ]
+      },
+      {
+        "name": "The Smugglers' Drydock Cove",
+        "levels": [
+          33,
+          38
+        ]
+      },
+      {
+        "name": "The Governor's Drowned Treasury",
+        "levels": [
+          36,
+          40
+        ]
+      }
+    ],
+    "zone": "cinderwick_the_brass_quays"
+  },
+  "creatures": [
+    {
+      "id": "red_sail_cutthroat",
+      "name": "Red-Sail cutthroat",
+      "family": "humanoid",
+      "levels": [
+        28,
+        36
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_under_vaults"
+      ],
+      "faction": "red_sail_corsairs"
+    },
+    {
+      "id": "clockwork_arachnid",
+      "name": "Clockwork arachnid",
+      "family": "construct",
+      "levels": [
+        28,
+        34
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_under_vaults"
+      ]
+    },
+    {
+      "id": "tidal_elemental",
+      "name": "Tidal elemental",
+      "family": "elemental_frost",
+      "levels": [
+        32,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_under_vaults"
+      ]
+    },
+    {
+      "id": "drowned_pirate",
+      "name": "Barnacled pirate dead",
+      "family": "skeleton",
+      "levels": [
+        34,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_under_vaults"
+      ],
+      "faction": "red_sail_corsairs"
+    }
+  ],
+  "bosses": [
+    {
+      "id": "bilge_baron_skrixx",
+      "name": "Bilge-Baron Skrixx",
+      "dungeon": "cinderwick_under_vaults",
+      "place": "Smugglers' Drydock Deck",
+      "level": 34,
+      "rank": "veteran",
+      "family": "humanoid_caster",
+      "faction": "red_sail_corsairs",
+      "relic_templates": [
+        "Skrixx's Repeating Crossbow",
+        "Tinker's Goggles"
+      ],
+      "abilities": [
+        {
+          "id": "swivel_cannon",
+          "name": "Swivel-Cannon",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 10,
+          "range": 30,
+          "aoe": {
+            "radius": 5
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.8
+              },
+              "type": "fire"
+            },
+            "movement": {
+              "knockback": 4
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "mend_self",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.5
+            }
+          ]
+        },
+        {
+          "ability": "swivel_cannon"
+        },
+        {
+          "ability": "fire_bolt"
+        }
+      ],
+      "note": "Goblin boss atop a steam-fired swivel-cannon (03 §3.6).",
+      "region": "ashen_archipelago",
+      "damage": 0.8
+    },
+    {
+      "id": "tide_clock_automaton",
+      "name": "The Tide-Clock Automaton",
+      "dungeon": "cinderwick_under_vaults",
+      "place": "Spinning Gear-Works Core",
+      "level": 37,
+      "rank": "veteran",
+      "family": "construct",
+      "relic_templates": [
+        "Bronze Ley-Core Buckler"
+      ],
+      "abilities": [
+        {
+          "id": "gear_shift_ward",
+          "name": "Gear-Shift Ward",
+          "level": 1,
+          "cooldown": 20,
+          "target": "self",
+          "effects": {
+            "statuses": [
+              {
+                "id": "gear_shift_ward",
+                "duration": 6,
+                "on": "self",
+                "tags": [
+                  "ward"
+                ],
+                "mods": [
+                  {
+                    "stat": {
+                      "resist": "arcane"
+                    },
+                    "value": 200
+                  },
+                  {
+                    "stat": {
+                      "resist": "fire"
+                    },
+                    "value": 200
+                  },
+                  {
+                    "stat": {
+                      "resist": "cold"
+                    },
+                    "value": 200
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "piston_strike",
+          "name": "Piston Strike",
+          "level": 1,
+          "cooldown": 10,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.7
+              },
+              "type": "blunt"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "gear_shift_ward"
+        },
+        {
+          "ability": "piston_strike"
+        }
+      ],
+      "unsupported": [
+        "The ward reflects spells in the bible; reflection is not a stat yet, so it is a 6 s +200 resist window (hold your nukes)."
+      ],
+      "note": "4 m ley-bronze guardian (03 §3.6). The Spell-Reflection Ward cycle (AI-11): every 20 s for 6 s.",
+      "region": "ashen_archipelago"
+    },
+    {
+      "id": "captain_marlowe",
+      "name": "Captain Marlowe the Drowned",
+      "dungeon": "cinderwick_under_vaults",
+      "place": "Drowned Treasury",
+      "level": 40,
+      "rank": "boss",
+      "family": "skeleton",
+      "faction": "red_sail_corsairs",
+      "relic_templates": [
+        "Marlowe's Brass Sextant",
+        "Cutlass of the Sundered Tide"
+      ],
+      "abilities": [
+        {
+          "id": "twin_cutlass",
+          "name": "Twin Cutlass Flurry",
+          "level": 1,
+          "cooldown": 12,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.9
+              },
+              "type": "slash",
+              "hits": 2
+            }
+          }
+        },
+        {
+          "id": "ghost_broadside",
+          "name": "Ghostly Broadside",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 25,
+          "range": 30,
+          "spell": true,
+          "aoe": {
+            "radius": 10
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.6
+              },
+              "type": "cold"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "twin_cutlass"
+        },
+        {
+          "ability": "ghost_broadside"
+        }
+      ],
+      "note": "Undead pirate lord (03 §3.6).",
+      "region": "ashen_archipelago"
+    }
+  ]
+}

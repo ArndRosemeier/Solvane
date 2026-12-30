@@ -1,0 +1,10 @@
+{
+  "dungeon": {"id": "mirelles_flooded_dig", "name": "Mirelle’s Flooded Dig", "levels": [42, 46], "region": "veridia", "lineage": null, "wings": [{"name": "The Trenches", "levels": [42, 44]}, {"name": "The Sea Gate", "levels": [44, 46]}], "zone": "the_sundered_coast_shattered_shoals"},
+  "creatures": [
+    {"id": "hired_digger", "name": "Hired digger", "family": "construct", "levels": [42, 45], "rank": "standard", "where": ["mirelles_flooded_dig"]},
+    {"id": "drowned_scholar", "name": "Drowned scholar", "family": "spectral", "levels": [42, 45], "rank": "standard", "where": ["mirelles_flooded_dig"]}
+  ],
+  "bosses": [
+    {"id": "foreman_211", "name": "Foreman Two Hundred and Eleven", "dungeon": "mirelles_flooded_dig", "region": "veridia", "guarantee_gear": true, "place": "The Sea Gate", "level": 46, "rank": "veteran", "family": "construct", "relic_templates": ["Foreman’s Day Rate", "The Last Shovelful"], "abilities": [{"id": "foreman_spoil", "name": "Mind the Spoil", "level": 1, "cooldown": 14, "cast": 2.2, "range": 9, "spell": false, "dodgeable": true, "aoe": {"radius": 5}, "effects": {"damage": {"amount": {"weapon": 1.5}, "type": "blunt"}}}, {"id": "foreman_shift", "name": "Double Shift", "level": 1, "cooldown": 24, "cast": 2.0, "range": 24, "spell": true, "dodgeable": true, "effects": {"statuses": [{"id": "foreman_shift", "duration": 6, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.5}], "group": "snare"}], "damage": {"amount": {"spell": 0.8}, "type": "arcane"}}}, {"id": "foreman_flood", "name": "Day Two Hundred and Twelve", "level": 1, "cooldown": 28, "cast": 2.8, "range": 26, "spell": true, "dodgeable": true, "aoe": {"radius": 7}, "effects": {"damage": {"amount": {"spell": 1.5}, "type": "cold"}}}], "rotation": [{"ability": "foreman_spoil"}, {"ability": "foreman_shift"}, {"ability": "foreman_flood"}], "note": "A digging machine of star-ash and brass-bound clay. It was told to stop on day 213. It wrote down that it had been told."}
+  ]
+}

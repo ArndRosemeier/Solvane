@@ -1,0 +1,13 @@
+{"camps": [
+    {"id": "mf_slip", "name": "First in the queue", "at": [1745, -1500], "y": -0.4, "mobs": [{"creature": "ferry_passenger", "level": 13, "at": [0, 0], "yaw_deg": -90}]},
+    {"id": "mf_fares", "name": "Exact change", "at": [1770, -1500], "y": -4, "mobs": [{"creature": "ferry_passenger", "level": 13, "at": [-2, 2], "yaw_deg": -90}, {"creature": "ferry_passenger", "level": 14, "at": [3, -1.5], "yaw_deg": -90}]},
+    {"id": "mf_hulls", "name": "Mending", "at": [1803, -1511], "y": -8, "mobs": [{"creature": "ferry_hand", "level": 14, "at": [-2, 1], "yaw_deg": -90}, {"creature": "ferry_hand", "level": 14, "at": [4, -2], "yaw_deg": -60}]},
+    {"id": "mf_hulls_far", "name": "Two lights", "at": [1811, -1517], "y": -8, "mobs": [{"creature": "ferry_light", "level": 14, "at": [0, 0], "yaw_deg": -60}, {"creature": "ferry_light", "level": 14, "at": [-2.0, 2.0], "yaw_deg": -60}]},
+    {"id": "mf_ropes", "name": "Coiling", "at": [1840, -1500], "y": -12, "mobs": [{"creature": "ferry_hand", "level": 15, "at": [0, 0], "yaw_deg": 0}]},
+    {"id": "mf_ropes_far", "name": "Uncoiling", "at": [1843, -1482], "y": -12, "mobs": [{"creature": "ferry_hand", "level": 15, "at": [0, 0], "yaw_deg": 0}, {"creature": "ferry_light", "level": 15, "at": [1.8, -2], "yaw_deg": 0}]},
+    {"id": "mf_osk", "name": "Osk the Ringer", "at": [1812, -1549], "y": -9, "mobs": [{"creature": "bell_ringer_osk", "level": 15, "at": [-2.5, -1.5], "yaw_deg": 20}]},
+    {"id": "mf_landing_l", "name": "Boarding shortly", "at": [1814, -1472], "y": -16, "mobs": [{"creature": "ferry_passenger", "level": 15, "at": [0, 0], "yaw_deg": 40}, {"creature": "ferry_passenger", "level": 15, "at": [-3, -1], "yaw_deg": 60}]},
+    {"id": "mf_landing_r", "name": "Been told it won’t be long", "at": [1819, -1460], "y": -16, "mobs": [{"creature": "ferry_passenger", "level": 16, "at": [0, 0], "yaw_deg": 40}, {"creature": "ferry_light", "level": 15, "at": [-1, 3], "yaw_deg": 40}]},
+    {"id": "mf_ferryman", "name": "The Last Ferryman", "at": [1812, -1465], "y": -16, "mobs": [{"creature": "the_last_ferryman", "level": 16, "at": [0, 2.5], "yaw_deg": 50}]},
+    {"id": "mf_bilge", "name": "Looking for the gentlemen’s", "at": [1783, -1470], "y": -16, "mobs": [{"creature": "ferry_passenger", "level": 15, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [-23, 6], [-31, -12]], "floors": [-16, -10, -5.5], "pause_s": [4, 10]}}
+]}

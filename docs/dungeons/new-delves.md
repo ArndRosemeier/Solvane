@@ -17,7 +17,7 @@ Eight small dungeons from [the list of missing dungeons](missing-dungeons-ideas-
 
 - Rooms, passages, fittings and pools: `data/dungeons/<id>.json` ([forms](forms.md)). Lamps, clutter and camera views: `data/looks/dungeons/<id>.json`.
 - Set pieces: `game/src/dungeon/landmarks/{ash_well,mill_race,barrow_hill,sea_cliff,split_tooth,griffin_shelf,ferry,croc}.rs`, on the shared builder `works.rs` (nests, webs, fallen trunks, feathers: `wild.rs`), switched on by `entrance_style` in the looks.
-- Creatures and bosses in `data/bestiary.json`, camps in `data/encounters.json`, finds in `data/loot.json`, errands in Veridia's `quests.json`, histories in [chapter 07](../../world_bible/07_histories_of_places.md).
+- Creatures and bosses in `data/bestiary/<place>.json`, camps in `data/encounters/<place>.json`, finds in `data/loot.json`, errands in Veridia's `quests.json`, histories in [chapter 07](../../world_bible/07_histories_of_places.md).
 - Concept pictures: `calibration/<ash_well, mill_race, barrow_hill, sea_cliff, split_tooth, griffin_shelf, mist_ferry, crocodile_bend>/concept`; paint-overs of our own frames in `reference` beside them.
 
 ## Checking a layout without Engine

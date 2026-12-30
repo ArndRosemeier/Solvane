@@ -1171,6 +1171,12 @@ impl SoundBook {
             Event::DoorGave { who: Some(who), look, bites: false, .. } => {
                 out.extend(at_player(*who, &self.doors[look].gives));
             }
+            Event::DoorSwung { by: Some(by), look, barred, .. } => {
+                let of = &self.doors[look];
+                out.push(Cue::at(&of.gives, *by).gain(0.8));
+                // The bar drops into its brackets.
+                out.extend(barred.then(|| Cue::at(&of.struck, *by).after(0.6)));
+            }
             Event::ItemRefused { who, .. } | Event::QuestRefused { who, .. } if *who == own => {
                 out.push(ui("error"));
             }

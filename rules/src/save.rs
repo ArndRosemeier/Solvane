@@ -342,6 +342,16 @@ pub struct DeadMob {
     pub respawn_in_s: f32,
 }
 
+/// How a door that can be shut again stands.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum DoorStand {
+    Open,
+    Shut,
+    /// Shut, with the bar across it.
+    Barred,
+}
+
 /// A host's world: what is alive, the clock (`session.json`
 /// ownership.world_keeps).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -360,6 +370,9 @@ pub struct WorldSave {
     /// Permanently unlatched gates and claimed caches in this world.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub opened_fixtures: Vec<String>,
+    /// The doors that somebody shut again, or barred, or opened after that.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub doors: BTreeMap<String, DoorStand>,
     /// The Ossuary clock survives a visit. Water cells are disposable.
     #[serde(default)]
     pub sluice: crate::sluice::Cycle,
@@ -762,6 +775,7 @@ impl WorldSave {
             dead: vec![],
             bosses_killed: vec![],
             opened_fixtures: vec![],
+            doors: BTreeMap::new(),
             sluice: crate::sluice::Cycle::default(),
             pyre_ticks: BTreeMap::new(),
             sold_off: vec![],
