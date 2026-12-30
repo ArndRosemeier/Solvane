@@ -123,7 +123,7 @@
         "name": "Climbing",
         "kind": "utility",
         "kinds": [],
-        "note": "Sure grip on walls and cliffs: the class value, a little DEX and Climbing % on gear add up to the climbing skill, and the higher it is, the rarer a slip (world.json movement.climb)."
+        "note": "Sure grip on walls and cliffs: the class value, a little Cunning and Climbing % on gear add up to the climbing skill, and the higher it is, the rarer a slip (world.json movement.climb)."
       },
       {
         "id": "pick_locks",

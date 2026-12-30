@@ -1451,6 +1451,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         forward: a.forward,
         right: 0.0,
         walk: false,
+        lantern: true,
         auto_run: false,
         jump: Default::default(),
         feet,

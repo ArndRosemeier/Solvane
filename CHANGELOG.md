@@ -3,6 +3,19 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.104 (2026-12-30)
+
+- Dexterity is now called Cunning. It decides from how far your character notices things; the character sheet shows it as
+  Perception. In a group the best eyes count for everyone.
+- The minimap no longer shows every enemy. It shows those you have noticed. Something behind a wall is a red question mark,
+  and what slips out of sight leaves a mark that fades. Names over enemies appear when you notice them.
+- A few creatures lie in wait, such as crocodiles, scorpions and willow lurkers. While they keep still they have no name and
+  cannot be targeted with Tab until you notice them.
+- In the dark enemies notice you later when your lantern is out, and later still when a Rogue, Monk, Ranger or Bard walks
+  quietly. With the lantern lit everything is as before.
+- Tracking, Master Tracking and Sense the Dead now show their creatures on the minimap through walls and hills. Keen Eye helps
+  against creatures that lie in wait.
+
 ## 1.103 (2026-12-30)
 
 - Nothing changes in the game. The fast tests pass again after the enemies got a file for each place: nine of them still

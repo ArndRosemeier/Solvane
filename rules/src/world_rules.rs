@@ -349,6 +349,9 @@ pub struct Aggro {
     pub max_mult: f32,
     pub gray_ignores: bool,
     pub always_aggro_tags: Vec<String>,
+    /// How much darkness, a light and sneaking count: 1 as written, 0 not at all.
+    pub senses_strength: f32,
+    pub senses_note: String,
     pub note: String,
 }
 
@@ -357,6 +360,8 @@ pub struct Aggro {
 pub struct AiLight {
     pub lit_mult: f32,
     pub dark_unlit_mult: f32,
+    /// Mobs with one of these tags see as well in the dark.
+    pub darkvision_tags: Vec<String>,
     pub note: String,
 }
 
@@ -958,10 +963,10 @@ pub struct AggroInput {
     pub mob_level: u32,
     pub player_level: u32,
     pub mob_tags: Vec<String>,
-    pub mob_darkvision: bool,
     pub dark: bool,
     pub player_lit: bool,
-    pub sneaking: bool,
+    /// The player's skill at sneaking while they do it, 0 while they don't.
+    pub sneaking: f32,
     pub stealth: f32,
     pub detection: f32,
     /// `ai.json` → `stealth.perks` keys that apply right now.
@@ -1055,22 +1060,21 @@ impl Rules {
         let rank = a.rank.unwrap_or(Rank::Standard);
         let mut r = ai.aggro.radius[&rank]
             * (1.0 + ai.aggro.per_level * delta as f32).clamp(ai.aggro.min_mult, ai.aggro.max_mult);
-        if a.dark && !a.mob_darkvision {
-            r *= if a.player_lit {
-                ai.light.lit_mult
-            } else {
-                ai.light.dark_unlit_mult
-            };
-        } else if a.dark && a.player_lit {
-            r *= ai.light.lit_mult;
+        // Darkness, a light and sneaking, as strongly as the data has them count.
+        let felt = |mult: f32| 1.0 + (mult - 1.0) * ai.aggro.senses_strength;
+        let darkvision = a.mob_tags.iter().any(|t| ai.light.darkvision_tags.contains(t));
+        if a.dark && a.player_lit {
+            r *= felt(ai.light.lit_mult);
+        } else if a.dark && !darkvision {
+            r *= felt(ai.light.dark_unlit_mult);
         }
         // A lit light gives the player away: no sneaking, and no stealth rating.
         let unlit = !(a.player_lit && ai.stealth.light_breaks);
-        let sneaking = a.sneaking && unlit;
+        let sneaking = if unlit { a.sneaking.clamp(0.0, 1.0) } else { 0.0 };
         let edge = if unlit { (a.stealth - a.detection).max(0.0) } else { 0.0 };
-        if sneaking || edge > 0.0 {
+        if sneaking > 0.0 || edge > 0.0 {
             let s = &ai.stealth;
-            let sneak = if sneaking { s.sneak_mult } else { 1.0 };
+            let sneak = 1.0 + (felt(s.sneak_mult) - 1.0) * sneaking;
             r *= (sneak * s.rating_scale / (s.rating_scale + edge)).max(s.min_mult);
         }
         for p in &a.perks {
