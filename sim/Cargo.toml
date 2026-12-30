@@ -3,7 +3,7 @@ name = "solvane_sim"
 version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
-description = "Fast terrain-free 1v1 combat simulator and loot roller on top of solvane_rules"
+description = "Fast terrain-free combat simulator (duels, groups, dungeons) and loot roller on top of solvane_rules"
 default-run = "combat-sim"
 
 [lints]
@@ -24,6 +24,7 @@ path = "src/loot_rules.rs"
 [dependencies]
 solvane_base = { workspace = true }
 solvane_rules = { path = "../rules" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [build-dependencies]

@@ -18,9 +18,10 @@ pub struct Options {
     /// The table of all trades.
     each_trade: bool,
     run: Option<f32>,
+    dungeon: Option<String>,
 }
 
-const NAMES: [&str; 8] = ["--foes", "--every", "--with", "--hands", "--focus", "--creature", "--trade", "--run"];
+const NAMES: [&str; 9] = ["--foes", "--every", "--with", "--hands", "--focus", "--creature", "--trade", "--run", "--dungeon"];
 
 impl Options {
     pub fn takes(&self, name: &str) -> bool {
@@ -29,7 +30,7 @@ impl Options {
 
     /// Whether the command line asked for a group.
     pub fn asked(&self) -> bool {
-        self.foes.is_some() || !self.creatures.is_empty() || !self.trades.is_empty() || self.each_trade
+        self.foes.is_some() || !self.creatures.is_empty() || !self.trades.is_empty() || self.each_trade || self.dungeon.is_some()
     }
 
     pub fn ask_each_trade(&mut self) {
@@ -58,6 +59,7 @@ impl Options {
             }
             "--creature" => self.creatures.push(v.into()),
             "--trade" => self.trades = v.split(',').map(str::to_string).collect(),
+            "--dungeon" => self.dungeon = Some(v.into()),
             "--run" => self.run = Some(v.parse().ok().filter(|s| (0.0..=1.0).contains(s)).ok_or_else(|| bad("a share from 0 to 1"))?),
             _ => unreachable!("`takes` knows the names"),
         }
@@ -77,7 +79,12 @@ pub struct Tally {
     pub health: f64,
     pub killed: f64,
     pub friends_lost: f64,
+    /// Fights in which the first of the party turned to run, and of those the
+    /// ones it got away from, with metres and seconds until it was safe.
+    pub ran: u32,
+    pub got_away: u32,
     pub ran_m: f64,
+    pub ran_s: f64,
 }
 
 impl Tally {
@@ -89,13 +96,38 @@ impl Tally {
         self.seconds += r.seconds as f64;
         self.killed += r.killed as f64;
         self.friends_lost += r.party.iter().filter(|f| !f.alive).count() as f64;
-        self.ran_m += r.party[0].ran_m as f64;
+        let first = &r.party[0];
+        self.ran += (first.ran_s > 0.0) as u32;
+        if first.ran_s > 0.0 && first.alive {
+            self.got_away += 1;
+            self.ran_m += first.ran_m as f64;
+            self.ran_s += first.ran_s as f64;
+        }
         if r.won() {
             self.health += r.health() as f64;
         }
     }
     fn per_fight(&self, v: f64) -> f64 {
         v / self.fights.max(1) as f64
+    }
+    /// How often somebody turned to run, how often that worked, and how far it was.
+    fn running(&self) -> String {
+        let away = self.got_away.max(1) as f64;
+        format!(
+            "ran {:.0}%  got away {:.0}% of those, after {:.0} m and {:.0} s",
+            self.per_fight(self.ran as f64) * 100.0,
+            self.got_away as f64 / self.ran.max(1) as f64 * 100.0,
+            self.ran_m / away,
+            self.ran_s / away
+        )
+    }
+    /// One cell of a table: the fights won, or how running went.
+    fn cell(&self, runs: bool) -> String {
+        if runs {
+            let (ran, away) = (self.per_fight(self.ran as f64), self.got_away as f64 / self.ran.max(1) as f64);
+            return format!("{:3.0}% {:3.0}% {:3.0}m", ran * 100.0, away * 100.0, self.ran_m / self.got_away.max(1) as f64);
+        }
+        format!("{:3.0}% {:4.0}s {:3.0}%hp", self.wins() * 100.0, self.per_fight(self.seconds), self.health_left() * 100.0)
     }
     pub fn wins(&self) -> f64 {
         self.won as f64 / self.fights.max(1) as f64
@@ -119,9 +151,6 @@ pub fn tally(rules: &Rules, spec: &Skirmish, fights: u32) -> Result<Tally, Strin
 /// The fight the command line describes, for `class` against `count` enemies.
 fn spec(args: &Args, sim: &Simulation, class: &str, count: u32) -> Result<Skirmish, String> {
     let o = &args.group;
-    let hero = |class: &str| Hero { class: class.into(), ..args.spec.hero() };
-    let mut party = vec![hero(class)];
-    party.extend(o.with.iter().map(|c| Hero { mastery: None, augments: Default::default(), aspects: vec![], ..hero(c) }));
     let kind = |i: usize| {
         if o.creatures.is_empty() {
             let (family, rank) = (args.spec.family.clone(), args.spec.rank);
@@ -133,12 +162,24 @@ fn spec(args: &Args, sim: &Simulation, class: &str, count: u32) -> Result<Skirmi
     let foes = (0..count as usize)
         .map(|i| Foe { kind: kind(i), level: args.spec.mob_level, after_s: o.every * i as f32 })
         .collect();
-    let hands = o.hands.as_ref().unwrap_or(&sim.check.hands);
+    party(args, sim, class, args.spec.level, foes)
+}
+
+/// `class` at `level`, and the friends of the command line, against `foes`.
+pub fn party(args: &Args, sim: &Simulation, class: &str, level: u32, foes: Vec<Foe>) -> Result<Skirmish, String> {
+    let o = &args.group;
+    let hero = |class: &str| {
+        let mut h = Hero { class: class.into(), level, ..args.spec.hero() };
+        h.gear.ilvl = args.ilvl.unwrap_or(level);
+        h
+    };
+    let mut party = vec![hero(class)];
+    party.extend(o.with.iter().map(|c| Hero { mastery: None, augments: Default::default(), aspects: vec![], ..hero(c) }));
     Ok(Skirmish {
         party,
         foes,
         difficulty: args.spec.difficulty.clone(),
-        hands: sim.hands(hands).map_err(|e| e.to_string())?,
+        hands: sim.hands(args.hands(sim)).map_err(|e| e.to_string())?,
         focus: o.focus,
         runs_below: o.run,
         gap_m: args.distance.unwrap_or(sim.check.gap_m),
@@ -148,7 +189,18 @@ fn spec(args: &Args, sim: &Simulation, class: &str, count: u32) -> Result<Skirmi
     })
 }
 
-pub fn run(rules: &Rules, args: &Args, started: Instant) -> Result<(), String> {
+impl Args {
+    /// Who plays, by name.
+    pub fn hands<'a>(&'a self, sim: &'a Simulation) -> &'a str {
+        self.group.hands.as_ref().unwrap_or(&sim.check.hands)
+    }
+}
+
+/// `level`: of the player, when the command line gives one.
+pub fn run(rules: &Rules, args: &Args, level: Option<u32>, started: Instant) -> Result<(), String> {
+    if let Some(id) = &args.group.dungeon {
+        return crate::dungeon::check(rules, args, id, level, started);
+    }
     let sim = Simulation::load(&args.data).map_err(|e| e.to_string())?;
     if args.group.each_trade {
         return trades(rules, args, &sim, started);
@@ -181,6 +233,9 @@ pub fn run(rules: &Rules, args: &Args, started: Instant) -> Result<(), String> {
             t.per_fight(t.killed),
             t.per_fight(t.friends_lost)
         );
+        if args.group.run.is_some() {
+            println!("  {}", t.running());
+        }
     }
     println!("({:.2} s)", started.elapsed().as_secs_f64());
     Ok(())
@@ -225,17 +280,23 @@ fn table(
     let rows = each(&classes, |class| {
         of(class)?.iter().map(|s| tally(rules, s, args.runs)).collect::<Result<Vec<_>, String>>()
     });
+    let runs = args.group.run.is_some();
     print!("{corner:14}");
     columns.iter().for_each(|c| print!("{c:>20}"));
     println!();
     for (class, row) in classes.iter().zip(rows) {
         print!("{class:14}");
         for t in row? {
-            print!("{:>20}", format!("{:3.0}% {:4.0}s {:3.0}%hp", t.wins() * 100.0, t.per_fight(t.seconds), t.health_left() * 100.0));
+            print!("{:>20}", t.cell(runs));
         }
         println!();
     }
-    println!("(fights won, how long one took, health left of those won; {} fights each, {:.2} s)", args.runs, started.elapsed().as_secs_f64());
+    let what = if runs {
+        "how often they ran, how often that saved them, how far it was"
+    } else {
+        "fights won, how long one took, health left of those won"
+    };
+    println!("({what}; {} fights each, {:.2} s)", args.runs, started.elapsed().as_secs_f64());
     Ok(())
 }
 

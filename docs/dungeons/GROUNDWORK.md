@@ -145,19 +145,9 @@ once it is there), and none of them feels like a plain fighter with more health.
 
 ## F. A fight simulator for groups
 
-**Today** `cargo run --release -p solvane_sim` plays one player against one enemy on a line.
-
-**Build**
-- one player, or a small group, against two to ten enemies, which can also arrive one after another
-- all 14 classes at a chosen level, with ordinary gear, and the share of fights won, the time, and the health left
-- a player who is not perfect: a delay before they react, and sometimes the wrong target. Without that the numbers flatter us
-- running away: does it work, at which distance, for whom?
-- a check that a dungeon's agent can run by the dungeon's id: every ordinary group of the place against every class alone, in
-  minutes, with the failures named
-
-**First slice:** one player against two enemies.
-
-**Yours:** `sim/`, and the tests in `rules/tests/` that play fights.
+**Exists** since 1.102: `combat-sim` fights one player or a party against a group, played by somebody who reacts late and errs, with trades, arrivals and running away.
+**Use:** `cargo run --release -p solvane_sim -- --dungeon <id>` names every ordinary group of a place that some class loses alone; `--trades`, `--foes 1..3` and `--run 0.4` for the rest ([COMBAT.md](../../systems/COMBAT.md#groups)).
+**Not played by anybody yet:** the numbers come from the simulator alone. It has no walls to hide behind, no potions and no pulling one enemy away, so a real player does better.
 
 ## G. One enemy file per dungeon, and generated caves set free
 
