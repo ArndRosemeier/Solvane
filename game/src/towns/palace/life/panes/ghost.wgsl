@@ -298,7 +298,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     let sheet = m.uv / size;
     let day = m.params[2].z;
     let glass = smoothstep(-0.004, 0.004, m.uv.x - m.params[2].x) * smoothstep(-0.004, 0.004, m.params[2].y - m.uv.x);
-    let there = m.params[1].w * glass;
+    let there = mix(m.params[1].w, sqrt(m.params[1].w), day) * glass;
     if there <= 0.0 { discard; }
     var a: Ink;
     var tip = 0.0;
@@ -332,17 +332,19 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     let rim = a.body * pow(1.0 - a.deep, 2.0);
     // Light wanders through the lines.
     let wander = cloudy(vec2<f32>(sheet.x * 2.5, sheet.y * 2.5 - m.time * 0.55));
-    let warm = smoothstep(0.62, 0.95, cloudy(sheet * 1.7 + vec2<f32>(m.time * 0.11, 3.0))) * 0.75;
-    let line = max(a.line, stir);
+    let warm = smoothstep(0.62, 0.95, cloudy(sheet * 1.7 + vec2<f32>(m.time * 0.11, 3.0))) * mix(0.75, 0.2, day);
+    // (By day only the strongest are white; many side by side would be mist.)
+    let line = max(pow(a.line, mix(1.0, 1.5, day)), stir);
     let tint = mix(mix(BLUE, PALE, line), GOLD, warm * (1.0 - 0.4 * line));
-    let gain = mix(0.72, 2.6, day) * (0.72 + 0.56 * wander + tip + edge_on);
-    // By day the body is a breath of dark frost that the lines stand on.
+    let gain = mix(0.72, 1.9, day) * (0.72 + 0.56 * wander + tip + edge_on);
+    // By day there is white mist behind the glass, where light alone is not
+    // seen: the body is blue glass then, for the lines to stand on.
     let skin = a.body * max(-a.arm, 0.0);
-    let veil = a.body * mix(0.20, 0.42, day) + skin * 0.16 + rim * mix(0.22, 0.12, day);
+    let veil = a.body * mix(0.20, 0.72, day) + skin * mix(0.16, 0.0, day) + rim * mix(0.22, 0.12, day);
     let cover = clamp(max(line, veil), 0.0, 1.0);
     let ink_share = line / max(line + veil * (1.0 - line), 1e-4);
-    let depth = mix(vec3<f32>(0.035, 0.075, 0.15), vec3<f32>(0.10, 0.20, 0.34), day) + BLUE * rim * mix(0.32, 0.5, day)
-        + PALE * skin * mix(0.30, 0.55, day);
+    let depth = mix(vec3<f32>(0.035, 0.075, 0.15), vec3<f32>(0.03, 0.13, 0.36), day) + BLUE * rim * mix(0.32, 0.04, day)
+        + PALE * skin * mix(0.30, 0.34, day);
     o.color = vec4<f32>(0.0, 0.0, 0.0, clamp(cover * there, 0.0, 0.97));
     o.emission = mix(depth, tint * gain, ink_share);
     o.roughness = 1.0;

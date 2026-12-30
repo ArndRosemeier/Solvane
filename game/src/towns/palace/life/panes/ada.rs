@@ -133,7 +133,7 @@ impl Ada {
             let post = if way > 0. { here.ceil() } else { here.floor() };
             self.door = Some(Door { at: run.post(post.max(0.) as usize), way, out: false });
         }
-        self.walk(goal, &who, dt);
+        self.walk(goal, run.len, &who, dt);
         self.pose(&who, dt);
         if let Some(d) = self.door {
             if (self.s - d.at) * d.way > WIDE {
@@ -204,7 +204,7 @@ impl Ada {
         self.trust >= 0.6 && self.door.is_none() && inward && who.off < 2.0 && (self.s - who.t).abs() < 1.9 && who.pace.abs() < 0.4
     }
 
-    fn walk(&mut self, goal: f32, who: &Walker, dt: f32) {
+    fn walk(&mut self, goal: f32, len: f32, who: &Walker, dt: f32) {
         let far = goal - self.s;
         let want = match self.door {
             Some(d) => d.way * who.pace.abs().max(1.5) * if d.out { 1. } else { 1.2 },
@@ -217,6 +217,12 @@ impl Ada {
         self.speed += (want.clamp(-FASTEST, FASTEST) - self.speed).clamp(-more, more);
         if want == 0. && self.speed.abs() < 0.12 {
             self.speed = 0.;
+        }
+        if self.door.is_none() {
+            // (She stops in time for the end of the glass, however she runs.)
+            let room = if self.speed > 0. { len - self.s } else { self.s } - 0.5;
+            let fastest = (20. * room.max(0.)).sqrt();
+            self.speed = self.speed.clamp(-fastest, fastest);
         }
         self.s += self.speed * dt;
         let stride = if self.to == Pose::Hurry { STRIDE_RUN } else { STRIDE_WALK };
