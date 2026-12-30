@@ -107,6 +107,10 @@ impl PauseMenu {
         let &Shown { host, who, rules, coop, saved_at, now } = shown;
         let calm = host.calm();
         let ui = frame.ui.skin(skin, now).design_height(900.0);
+        // In the menu's place: glass over its buttons is hard to read.
+        if self.asks {
+            return self.question(&ui, host, who);
+        }
         let panel = Rect::from_center_size((ui.size() * 0.5).to_pos2(), PANEL.into());
         // Escape or the close button resume, like the Resume button.
         let closed = ui.window(Window::titled("game_menu", panel, "Paused (Esc)").modal()).closed;
@@ -145,7 +149,7 @@ impl PauseMenu {
             None => "Can't save in a fight".to_string(),
         };
         ui.label(pos2(panel.center().x, panel.max.y - 24.0), Align2::CENTER_CENTER, &when, "caption");
-        self.question(&ui, host, who).or(pick)
+        pick
     }
 
     /// Stuck, with what it does (or why it cannot) under the pointer.
@@ -153,7 +157,7 @@ impl PauseMenu {
         let may = host.may_unstick(who);
         let hit = ui.button("gm_stuck", at, "Stuck", ButtonKind::Normal, may.is_ok());
         self.asks |= hit.clicked;
-        if hit.hovered && !self.asks {
+        if hit.hovered {
             let why = may.err().map(|why| why.message());
             let line = why.unwrap_or("Can't move? This takes you to the market of Cinderwick.");
             let tip = Tooltip { title: "Stuck", title_color: None, lines: &[(line, "quiet")], width: BUTTON[0] };
@@ -163,20 +167,17 @@ impl PauseMenu {
 
     /// A slip of the hand must not cost a long walk back: Stuck asks once.
     fn question(&mut self, ui: &SkinUi, host: &Host, who: PlayerId) -> Option<MenuPick> {
-        if !self.asks {
-            return None;
-        }
         let line = "You leave this place at once and stand in the market of Cinderwick. The way back is yours to walk.";
-        let height = 160. + ui.paragraph_height(420., line, "body");
-        let panel = Rect::from_center_size((ui.size() * 0.5).to_pos2(), vec2(476., height));
-        let win = ui.window(Window::titled("stuck", panel, "Stuck?").modal().over_page());
-        ui.paragraph(panel.min + vec2(28., 72.), 420., line, "body");
-        let button = |dx| Rect::from_min_size(panel.left_bottom() + vec2(dx, -62.), vec2(200., 40.));
+        let height = 160. + ui.paragraph_height(480., line, "body");
+        let panel = Rect::from_center_size((ui.size() * 0.5).to_pos2(), vec2(536., height));
+        let win = ui.window(Window::titled("stuck", panel, "Stuck?").modal());
+        ui.paragraph(panel.min + vec2(28., 72.), 480., line, "body");
+        let button = |dx| Rect::from_min_size(panel.left_bottom() + vec2(dx, -66.), vec2(230., 44.));
         if win.closed || ui.button("stuck_stay", button(28.), "Stay here", ButtonKind::Normal, true).clicked {
             self.asks = false;
         }
         let may = host.may_unstick(who).is_ok();
-        if ui.button("stuck_go", button(248.), "To Cinderwick", ButtonKind::Primary, may).clicked {
+        if ui.button("stuck_go", button(278.), "To Cinderwick", ButtonKind::Primary, may).clicked {
             self.asks = false;
             return Some(MenuPick::Unstick);
         }
