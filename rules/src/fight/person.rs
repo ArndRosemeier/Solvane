@@ -62,6 +62,9 @@ pub struct Person {
     /// When they noticed that they need somebody else to fight.
     turning: Option<f32>,
     was_casting: bool,
+    /// The enemies' health when last looked at, and when it last changed.
+    foes_hp: f32,
+    hurt_at: f32,
     next_at: f32,
     running: bool,
 }
@@ -81,6 +84,8 @@ impl Person {
             swung_at: None,
             turning: None,
             was_casting: false,
+            foes_hp: f32::INFINITY,
+            hurt_at: 0.0,
             next_at: 0.0,
             running: false,
         }
@@ -97,6 +102,10 @@ pub(super) type Wish = (String, Option<UnitId>);
 
 /// How far ahead of their chasers somebody walks who fights from afar (s).
 const AHEAD_S: f32 = 3.0;
+
+/// When nobody was hurt for so long, somebody in good health stops walking
+/// round and finishes it by hand (s).
+const SPENT_S: f32 = 6.0;
 
 /// The place in `room` nearest to `at`.
 pub(crate) fn within([min, max]: [[f32; 2]; 2], at: [f32; 3]) -> [f32; 3] {
@@ -246,6 +255,10 @@ impl Fight<'_> {
             keep(since, step.when.iter().all(|c| self.check(id, u.target, c)), now);
         }
         let share = |o: UnitId| self.units[o].hp / self.max_hp(o);
+        let foes_hp = self.attackers(id).iter().map(|&f| self.units[f].hp).sum();
+        if foes_hp != p.foes_hp || share(id) < 0.5 {
+            (p.foes_hp, p.hurt_at) = (foes_hp, now);
+        }
         keep(&mut p.crowd, u.engaged && self.attackers(id).iter().filter(|&&f| !self.parked(f)).count() > 1, now);
         keep(&mut p.danger, p.runs_below.is_some_and(|b| share(id) < b), now);
         let hurt = |o: &UnitId| *o != id && self.units[*o].alive && share(*o) < 0.7;
@@ -360,14 +373,15 @@ impl Fight<'_> {
     pub(super) fn person_must_move(&self, id: UnitId, ability: &str) -> bool {
         let Some(a) = self.units[id].ability(ability).filter(|a| a.cast > 0.0 && !a.cast_while_moving) else { return false };
         let cast = a.cast / (1.0 + self.haste(id, Stat::SpellHaste));
-        // Once on the way they go on until a few casts are won, not one.
-        let walks = self.people.get(&id).is_some_and(|p| p.heading.is_some_and(|(_, until)| self.t <= until + 0.1));
-        self.can_follow(id) && self.time_ahead(id).is_some_and(|t| t < if walks { AHEAD_S } else { cast + 0.3 })
+        self.can_follow(id) && self.time_ahead(id).is_some_and(|t| t < cast + 0.3)
     }
 
     /// The best way on for somebody who keeps ahead of slower enemies: past
     /// them along the wall rather than into the corner.
     fn way_round(&self, id: UnitId, p: &Person) -> Option<[f32; 3]> {
+        if self.t - p.hurt_at > SPENT_S {
+            return None;
+        }
         self.time_ahead(id).filter(|t| *t < AHEAD_S)?;
         if let Some((way, _)) = p.heading.filter(|(_, until)| self.t < *until) {
             return Some(way);
@@ -462,7 +476,11 @@ impl Fight<'_> {
                 p.heading = round.map(|way| (way, now + 0.5));
             }
         }
+        let room = self.people.get(&id).filter(|p| !p.running).and_then(|p| p.room);
         self.shift(id, dir, self.speed(id) * self.dt);
+        if let Some(room) = room {
+            self.units[id].pos = within(room, self.units[id].pos);
+        }
         true
     }
 }

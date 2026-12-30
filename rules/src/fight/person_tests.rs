@@ -65,3 +65,24 @@ fn a_sleeper_is_left_asleep() {
     assert!(slept > 60, "asleep for {slept} steps of 300");
     assert_eq!(struck, 0);
 }
+
+#[test]
+fn somebody_with_a_bow_walks_round_the_room_and_not_into_its_corner() {
+    let foes = [mob("humanoid", 8), mob("humanoid", 8)];
+    let (mut f, me, _) = played("ranger", Hands::PERFECT, foes);
+    let room = [[-10., -15.], [20., 15.]];
+    f.play(me, Person::new(Hands::PERFECT, Focus::Weakest, None, Some(room)));
+    let (mut cornered, mut walked) = (0, 0.);
+    let mut last = f.unit(me).pos();
+    for _ in 0..600 {
+        f.step();
+        // The walls, as a skirmish keeps them.
+        let at = super::person::within(room, f.unit(me).pos());
+        f.set_pos(me, at);
+        walked += solvane_base::flat::dist(at, last);
+        last = at;
+        let edge = |v: f32, lo: f32, hi: f32| v - lo < 0.5 || hi - v < 0.5;
+        cornered += (edge(at[0], room[0][0], room[1][0]) && edge(at[2], room[0][1], room[1][1])) as u32;
+    }
+    assert!(walked > 30. && cornered < 200, "walked {walked} m, {cornered} of 600 steps in a corner");
+}
