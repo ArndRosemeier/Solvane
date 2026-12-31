@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.318 (2026-12-31)
+
+- For makers: the walk through a region (`tools/region_walk.py`) counts robbers in ambush, pits, snares and steam vents, and names the region's trails and who has the cunning for them.
+
 ## 1.317 (2026-12-31)
 
 - The world map shows the hills round Vael-Root as they are since 1.312: lower, and one can walk over them.
