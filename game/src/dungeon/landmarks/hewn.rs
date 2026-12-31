@@ -422,33 +422,48 @@ pub(in crate::dungeon) fn caught((file, root): (&Path, &Path), clip: &str, at_s:
     let model = AnimatedModel::load_with(file, root, &EngineLimits::default())?;
     let n = (model.clip_names().position(|n| n == clip)).ok_or_else(|| bad(format!("{} has no clip {clip:?}", file.display())))?;
     let [part] = &model.meshes[..] else { return Err(bad(format!("{} is not one mesh", file.display()))) };
-    in_its_skin(part, &sample_joint_matrices(&model, n, at_s), scale)
+    in_its_skin(part, &sample_joint_matrices(&model, n, at_s), scale, Vec3::ZERO)
 }
 
-/// A dead animal as it lies at the end of its clip, in its own skin: all its parts.
-pub fn remains_of(of: &solvane_rules::prey::Remains) -> EngineResult<Vec<Mesh>> {
+/// The file of a dead animal's model, and the folder its pictures lie under.
+pub(crate) fn file_of(of: &solvane_rules::prey::Remains) -> (std::path::PathBuf, std::path::PathBuf) {
     let root = crate::game_root();
-    let (file, root) = if of.model.contains('/') {
+    if of.model.contains('/') {
         let assets = root.join("../assets");
         (assets.join(&of.model), assets)
     } else {
         (root.join("assets/creatures").join(&of.model), root)
-    };
+    }
+}
+
+/// A dead body presses this deep into the grass (m).
+const LIES_IN_M: f32 = 0.05;
+
+/// A dead animal as it lies at the end of its clip, in its own skin: all its parts, over the middle of its place.
+pub fn remains_of(of: &solvane_rules::prey::Remains) -> EngineResult<Vec<Mesh>> {
+    let (file, root) = file_of(of);
     let mut model = AnimatedModel::load_with(&file, &root, &EngineLimits::default())?;
     if of.clip.starts_with("falls ") {
         let rig = engine::LifeRig::of(&model);
-        crate::bodies::falls(&mut model, &rig, "Idle")?;
+        let stands = model.clip_names().find(|n| n.eq_ignore_ascii_case("idle")).map(str::to_owned);
+        let stands = stands.ok_or_else(|| bad(format!("{} has no idle clip to fall from", file.display())))?;
+        crate::bodies::falls(&mut model, &rig, &stands)?;
     }
     let n = (model.clip_names().position(|n| n == of.clip)).ok_or_else(|| bad(format!("{} has no clip {:?}", file.display(), of.clip)))?;
     let pose = sample_joint_matrices(&model, n, (model.clips[n].duration - 0.02).max(0.0));
-    model.meshes.iter().map(|part| in_its_skin(part, &pose, 1.0)).collect()
+    // The clip leaves it beside its place and a little over the ground: put it down.
+    let points = model.meshes.iter().flat_map(|part| (0..part.positions.len()).map(|i| bent(part, &pose, i).0));
+    let (lo, hi) = points.fold((Vec3::INFINITY, Vec3::NEG_INFINITY), |(lo, hi), p| (lo.min(p), hi.max(p)));
+    let mid = (lo + hi) * 0.5;
+    let down = Vec3::new(-mid.x, -lo.y - LIES_IN_M, -mid.z);
+    model.meshes.iter().map(|part| in_its_skin(part, &pose, 1.0, down)).collect()
 }
 
-fn in_its_skin(part: &engine::anim::SkinMesh, pose: &[Mat4], scale: f32) -> EngineResult<Mesh> {
+fn in_its_skin(part: &engine::anim::SkinMesh, pose: &[Mat4], scale: f32, by: Vec3) -> EngineResult<Mesh> {
     let (mut out, mut ids) = (Mesh::new(), Vec::with_capacity(part.positions.len()));
     for i in 0..part.positions.len() {
         let (at, normal) = bent(part, pose, i);
-        let id = out.add_point(at * scale)?;
+        let id = out.add_point(at * scale + by)?;
         out.set_point_normal(id, normal)?;
         out.set_point_uv(id, part.uvs[i])?;
         ids.push(id);

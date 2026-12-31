@@ -1,0 +1,29 @@
+{
+  "note": "Timber wolves that learned to follow the ore carts for what falls off. One or two, along the slopes over the road.",
+  "id": "cart_wolves",
+  "name": "Cart wolves",
+  "patrol": {
+    "legs": [
+      3,
+      4
+    ],
+    "leg_m": [
+      60,
+      120
+    ],
+    "pause_s": [
+      10,
+      24
+    ],
+    "file_m": 3.6
+  },
+  "mobs": [
+    {
+      "creature": "grey_timber_wolf",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

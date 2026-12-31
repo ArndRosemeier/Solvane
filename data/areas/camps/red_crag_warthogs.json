@@ -1,0 +1,29 @@
+{
+  "note": "A warthog alone, on the way between shade and water.",
+  "id": "red_crag_warthogs",
+  "name": "Warthogs of the crags",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ],
+    "file_m": 3.0
+  },
+  "mobs": [
+    {
+      "creature": "crag_warthog",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

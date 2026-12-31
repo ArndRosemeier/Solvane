@@ -1,0 +1,29 @@
+{
+  "note": "A crag warthog on its own among the boulders. Never two: at level 8 a pair is too much for most who travel alone.",
+  "id": "hill_warthogs",
+  "name": "Crag warthog",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ],
+    "file_m": 3.0
+  },
+  "mobs": [
+    {
+      "creature": "crag_warthog",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

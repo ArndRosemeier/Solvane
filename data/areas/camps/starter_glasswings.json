@@ -1,0 +1,29 @@
+{
+  "note": "A young glasswing that glides from one warm rock to the next near a start town, by day (starter_rings.json).",
+  "id": "starter_glasswings",
+  "name": "Glasswing",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 2.0
+  },
+  "mobs": [
+    {
+      "creature": "glasswing",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

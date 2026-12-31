@@ -1,5 +1,5 @@
 {
-  "note": "Follow the lynx trail north of Sylvaris. Poachers guard the old post road in three separate watches.",
+  "note": "The white wood: everybody in it hunts the same white hinds. Lynx lie on the fallen giants, spiders web the gaps under them, poachers go from snare to snare by day and with a lamp at night. A light on the road is the council's, a light among the trees is a poacher's. How it plays and why: docs/overland/sylvaris_the_alabaster_spires.md.",
   "levels": {
     "anchors": [
       {
@@ -56,16 +56,28 @@
   },
   "life": [
     {
-      "recipe": "lynx_hunting",
-      "per_km2": 6
+      "recipe": "white_wood_lynx",
+      "per_km2": 2
     },
     {
-      "recipe": "forest_spider_lair",
-      "per_km2": 8
+      "recipe": "deadfall_spiders",
+      "per_km2": 1
     },
     {
-      "recipe": "boar_sounder",
-      "per_km2": 6
+      "recipe": "birch_boars",
+      "per_km2": 3
+    },
+    {
+      "recipe": "poacher_round",
+      "per_km2": 1.5
+    },
+    {
+      "recipe": "poacher_lamps",
+      "per_km2": 1.5
+    },
+    {
+      "recipe": "skirmish_white_wood",
+      "per_km2": 1
     }
   ],
   "at_places": [
@@ -92,6 +104,232 @@
         12,
         -53
       ]
+    }
+  ],
+  "holders": [
+    {
+      "note": "Fallen giants: a lynx on top, spiders underneath once it is dark, poachers with their hides by day. Now and then nobody.",
+      "kind": "fallen_giant",
+      "most": 6,
+      "who": [
+        {
+          "recipe": "white_wood_lynx",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "deadfall_spiders",
+          "weight": 3,
+          "active": [
+            "night",
+            "dusk",
+            "fog"
+          ],
+          "sign": "spiders"
+        },
+        {
+          "recipe": "poacher_hide",
+          "weight": 2,
+          "active": [
+            "day"
+          ],
+          "sign": "robbers"
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "great": {
+    "note": "The oldest hart of the wood, as high as a house, in the half light or in fog; or the mother of all the deadfall spiders, at night. Most days have nothing.",
+    "often": 0.25,
+    "may": [
+      {
+        "id": "old_candelabra",
+        "what": "crosses",
+        "who": [
+          "old_candelabra"
+        ],
+        "weight": 2,
+        "times": [
+          "dawn",
+          "dusk",
+          "fog"
+        ]
+      },
+      {
+        "id": "grandmother_vellum",
+        "what": "crosses",
+        "who": [
+          "grandmother_vellum"
+        ],
+        "weight": 1,
+        "times": [
+          "night"
+        ]
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "snare",
+      "owner": "poacher_hide",
+      "per_km2": 0.9
+    }
+  ],
+  "trails": [
+    {
+      "id": "poachers_larder",
+      "note": "Two poachers dragged a white hind off and buried what they could not carry.",
+      "maker": "people",
+      "who": "poachers",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          6560,
+          300
+        ],
+        [
+          7120,
+          330
+        ],
+        [
+          7350,
+          480
+        ]
+      ],
+      "leads": {
+        "buried": "Poachers' larder"
+      }
+    },
+    {
+      "id": "boar_road",
+      "note": "The sounder's own road to where it lies up.",
+      "maker": "razorback_boar",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "dung",
+        "hair"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          7230,
+          1130
+        ],
+        [
+          7330,
+          640
+        ],
+        [
+          7150,
+          1250
+        ]
+      ],
+      "leads": {
+        "lair": "birch_boars"
+      }
+    },
+    {
+      "id": "opened_letters",
+      "note": "The Letter Opener carries its kill to a fallen giant.",
+      "maker": "letter_opener",
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "hair",
+        "blood"
+      ],
+      "cunning": "sharp",
+      "length_m": 450,
+      "to": [
+        [
+          7430,
+          1100
+        ],
+        [
+          7250,
+          1600
+        ]
+      ],
+      "leads": {
+        "named": "letter_opener"
+      }
+    },
+    {
+      "id": "silk_and_scratches",
+      "note": "Eight feet leave little: a scratch in the bark, a thread.",
+      "maker": "vellum_widow",
+      "prints": [
+        "claw"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "rare",
+      "length_m": 350,
+      "to": [
+        [
+          7180,
+          1330
+        ],
+        [
+          7380,
+          980
+        ]
+      ],
+      "leads": {
+        "named": "vellum_widow"
+      }
+    },
+    {
+      "id": "last_postrunner",
+      "note": "One runner, very light on the feet, who left the road with a full bag and never came to the harbour.",
+      "maker": "people",
+      "who": "a postrunner",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "rare",
+      "length_m": 600,
+      "to": [
+        [
+          7330,
+          1250
+        ],
+        [
+          6400,
+          520
+        ],
+        [
+          7480,
+          900
+        ]
+      ],
+      "leads": {
+        "buried": "Undelivered post bag"
+      }
     }
   ]
 }

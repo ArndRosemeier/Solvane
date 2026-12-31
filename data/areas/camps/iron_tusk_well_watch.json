@@ -1,0 +1,23 @@
+{
+  "note": "Two Iron Tusk at a well their clan holds today (a region's `holders`). Never more than two.",
+  "id": "iron_tusk_well_watch",
+  "name": "Iron Tusk well watch",
+  "faction": "iron_tusk_clans",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "iron_tusk_outrider",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "iron_tusk_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

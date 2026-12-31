@@ -158,6 +158,8 @@ pub struct Round {
 const STEP_M: f32 = 5.0;
 /// Sides a trail may come from before the land counts as too narrow for it.
 const SIDES: u64 = 24;
+/// How often it goes round all of them where the land is steep.
+const TRIES: u64 = 12;
 
 impl Trail {
     fn seed(&self, seed: u64, round: u64) -> u64 {
@@ -197,9 +199,17 @@ impl Trail {
         let long = self.length_m.unwrap_or(rules.length_m);
         let first = Rng::new(own).f32() * 360.0;
         let mut best: Vec<P2> = vec![];
-        for side in 0..SIDES {
+        let lasts = |way: &[P2]| {
+            let far = way.last().map_or(0.0, |p| dist(*p, self.to[end]));
+            way.len() as f32 * STEP_M >= rules.least_m && far >= rules.least_m * 0.6
+        };
+        for side in 0..SIDES * TRIES {
+            // Once round is enough where it is open; in steep land it bends otherwise and tries again.
+            if side >= SIDES && lasts(&best) {
+                break;
+            }
             // Every other side in turn, so a blocked one is left behind at once.
-            let yaw = first + side as f32 * 360.0 * 7.0 / SIDES as f32;
+            let yaw = first + side as f32 * 360.0 * 7.0 / SIDES as f32 + (side / SIDES) as f32 * 4.0;
             let way = back_from(self.to[end], yaw, long, rules, own ^ side, ok);
             if way.len() > best.len() {
                 best = way;
@@ -208,9 +218,9 @@ impl Trail {
                 break;
             }
         }
-        let far = best.last().map_or(0.0, |p| dist(*p, self.to[end]));
+        let found = lasts(&best);
         best.reverse();
-        (best.len() as f32 * STEP_M >= rules.least_m && far >= rules.least_m * 0.6).then_some(best)
+        found.then_some(best)
     }
 
     fn faults(&self, region: &Region, map: &WorldMap, starters: &StarterRings) -> Vec<String> {

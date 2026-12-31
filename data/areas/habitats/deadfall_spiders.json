@@ -1,0 +1,28 @@
+{
+  "note": "They web the gaps round fallen giants. A hind that walks into the silk is theirs.",
+  "homes": {
+    "cave": 1.0,
+    "fallen_giant": 1.0,
+    "glade": 0.5,
+    "wood": 0.45
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 120,
+  "way": "ambush",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "white_hind",
+    "razorback_boar",
+    "wild_rabbit"
+  ]
+}

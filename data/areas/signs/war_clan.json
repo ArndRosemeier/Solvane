@@ -1,0 +1,12 @@
+{
+  "note": "An orc clan that has a place today: its banner over it, spears stuck in the ground, shields, a drum, and a cook fire whose smoke stands over the flats. The ashes stay.",
+  "things": [
+    {"prop": "cold_fire_ring", "count": [1, 1], "ring": [0.5, 3], "stays": true},
+    {"prop": "war_banner", "count": [1, 1], "ring": [5, 8], "upright": true},
+    {"prop": "spear_litter", "count": [1, 2], "ring": [4, 7], "upright": true},
+    {"prop": "shield_litter", "count": [1, 2], "ring": [3.5, 6.5]},
+    {"prop": "war_drum", "count": [1, 1], "ring": [3, 5], "upright": true},
+    {"prop": "bone_pile", "count": [1, 1], "ring": [4, 7], "scale": [0.5, 0.8], "stays": true}
+  ],
+  "fire": {"burns": "warm", "on": "cold_fire_ring", "up_m": 0.1, "flames": 1, "smoke": 1, "light": 3.5, "range_m": 12}
+}

@@ -1,0 +1,29 @@
+{
+  "note": "One war hyena or a pair, out from the gulch. They come to every carcass, so a fight in the open does not stay alone for long.",
+  "id": "red_crag_hyenas",
+  "name": "Hyenas of the crags",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      50,
+      110
+    ],
+    "pause_s": [
+      10,
+      26
+    ],
+    "file_m": 3.6
+  },
+  "mobs": [
+    {
+      "creature": "war_hyena",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}
