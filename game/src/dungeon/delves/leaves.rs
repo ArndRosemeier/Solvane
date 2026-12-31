@@ -65,12 +65,13 @@ impl Leaves {
             DoorLook::Portcullis => 0.92,
             DoorLook::Web | DoorLook::Net => 1.3,
             DoorLook::Stone | DoorLook::Roots => 1.8,
+            DoorLook::Wall => 2.2,
         }
     }
 
     /// Whether a plain box stands in for its body until it opens.
     pub fn boxed(&self) -> bool {
-        !matches!(self.look, DoorLook::Iron | DoorLook::Planks | DoorLook::Portcullis)
+        !matches!(self.look, DoorLook::Iron | DoorLook::Planks | DoorLook::Portcullis | DoorLook::Wall)
     }
 
     pub fn make(spec: &DoorSpec, [open_w, open_h]: [f32; 2], seed: u64) -> EngineResult<Self> {
@@ -86,8 +87,17 @@ impl Leaves {
             DoorLook::Web => hang.web()?,
             DoorLook::Net => hang.net()?,
             DoorLook::Withies => hang.withies()?,
+            DoorLook::Wall => return Err(EngineError::InvalidValue("a false wall is made with the wall round it".into())),
         }
         Ok(Self { look: spec.look, open_w, open_h, blows: spec.blows(), bites, pieces: hang.pieces })
+    }
+
+    /// The part of a false wall that turns.
+    pub fn of_wall(wall: super::false_wall::FalseWall) -> Self {
+        let [half, open_h] = wall.skin.open;
+        let turns = super::false_wall::FalseWall::turns(&wall.skin);
+        let leaf = Piece { mesh: wall.leaf.prepare(), motion: turns, blow: 1, solid: true };
+        Self { look: DoorLook::Wall, open_w: half * 2., open_h, blows: 1, bites: false, pieces: vec![leaf] }
     }
 
     /// The poses of the shared models, for the looks that use them.

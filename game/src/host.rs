@@ -2892,6 +2892,7 @@ impl Host {
         self.fight.step();
         self.keep_behind_gates();
         self.door_users_tick();
+        self.secrets_tick();
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();

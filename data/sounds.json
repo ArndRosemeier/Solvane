@@ -641,7 +641,8 @@
     "web": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
     "net": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
     "portcullis": {"gives": "door/gives_iron", "struck": "combat/hit_stone"},
-    "withies": {"gives": "door/gives_soft", "struck": "combat/hit_wood"}
+    "withies": {"gives": "door/gives_soft", "struck": "combat/hit_wood"},
+    "wall": {"gives": "door/gives_stone", "struck": "combat/hit_stone"}
   },
   "events": {"star_falls": "event/star_falls", "star_lands": "event/star_lands",
     "tide_leaves": "event/tide_leaves", "tide_returns": "event/tide_returns",
