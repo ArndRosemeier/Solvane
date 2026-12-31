@@ -120,6 +120,9 @@ fn every_hunter_has_prey_in_a_region_of_its_own() {
     let rings = file("world/veridia/starter_rings.json");
     for (id, region) in folder("world/veridia/regions") {
         let mut here = names(&region, "life", "recipe");
+        // Who holds a place for a day hunts round it too (an `own` holder names no recipe).
+        let holders = region["holders"].as_array().into_iter().flatten().flat_map(|h| h["who"].as_array().into_iter().flatten());
+        here.extend(holders.filter_map(|w| Some(w["recipe"].as_str()?.to_string())));
         let ring = rings["towns"].as_object().unwrap().iter().find(|(town, _)| id.starts_with(*town));
         here.extend(ring.map(|(_, r)| names(r, "groups", "recipe")).unwrap_or_default());
         groups.insert(id, here);

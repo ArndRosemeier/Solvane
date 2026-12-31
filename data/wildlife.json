@@ -59,6 +59,18 @@
    "flee_m": 20,
    "run_m": 60
   },
+  "crag_goats": {
+   "regions": ["khaz_durn_the_ironspine_gate"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 4.0,
+   "members": [
+    {"creature": "crag_goat", "animal": "crag-goat", "count": [3, 6]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 30,
+   "flee_m": 16,
+   "run_m": 45
+  },
   "terrace_goats": {
    "regions": ["solkara_the_ember_terraces"],
    "habitat": ["meadow", "wood_edge"],
@@ -213,6 +225,22 @@
    },
    "hit": "Hit_Stand_R01",
    "death": "Death_Stand_L01"
+  },
+  "crag-goat": {
+   "herd": {
+    "file": "goat.glb",
+    "idle": "idle",
+    "walk": "walk",
+    "graze": ["idle2"],
+    "rest": {"lying": "sleep", "down": "laydown", "up": "wake up"},
+    "run": "trot",
+    "space_m": 1.5,
+    "coats": [{"file": "goat-white.glb", "share": 0.3}],
+    "flocking": 0.8,
+    "grazing": 0.65
+   },
+   "shared_moves": true,
+   "death": "falls back"
   },
   "rabbit": {
    "herd": {

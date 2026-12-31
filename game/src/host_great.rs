@@ -38,6 +38,11 @@ use std::sync::Arc;
 #[path = "host_great/meets.rs"]
 mod meets;
 
+/// Its camp's id begins so; then come the region and the day.
+pub(super) const CAMP_PREFIX: &str = "great/";
+/// The id of the other side in a fight ends so.
+const FOES: &str = "/foes";
+
 /// The draw of a world. (A world has no seed of its own yet: the land is the same for all.)
 const SEED: u64 = 0x64EA_7BEA;
 /// How long to wait before looking again when no way was found (world clock).
@@ -107,6 +112,11 @@ impl Host {
         let last = p.to + 1 == p.route.len() && p.pause_until.is_infinite();
         let fallen = !p.file.is_empty() && p.file.iter().all(|(u, _)| !self.fight.unit(*u).alive());
         last || fallen
+    }
+
+    /// Whether somebody of camp `id`, or of whom it fights, lies dead.
+    fn has_dead(&self, id: &str) -> bool {
+        self.dead_timers.keys().chain(self.cold_dead.keys()).any(|(camp, _)| camp.strip_prefix(id).is_some_and(|rest| rest.is_empty() || rest == FOES))
     }
 
     /// Its time is over: it goes as soon as nobody is close.
@@ -290,7 +300,9 @@ impl Planner {
         let Drawn { sight, hour, .. } = great.of_day(SEED, id, day)?;
         let from = host.rules.world.world_s_at(day, f64::from(hour));
         let now = host.clock_s() >= from && out_at(&sight.times, host.hour(), host.sky_at(at));
-        (now && self.comes_to(sight, at) && self.had.get(&region) != Some(&day)).then_some(sight)
+        // Somebody of it fell before the world was loaded.
+        let fell = host.has_dead(&camp_id(id, day));
+        (now && !fell && self.comes_to(sight, at) && self.had.get(&region) != Some(&day)).then_some(sight)
     }
 
     fn near(&self, round: &Round, at: Pos) -> bool {
@@ -307,7 +319,7 @@ impl Planner {
         let mut rng = Rng::new(seed ^ host.clock_s().to_bits());
         let sun = PhysicalSky::at_hour(host.hour()).sun();
         let mut work = move || {
-            let id = format!("great/{}/{}", worker.continent.map.regions[asked.region].id, asked.day);
+            let id = camp_id(&worker.continent.map.regions[asked.region].id, asked.day);
             let camp = |id: String, who: &[String], way: Vec<[f32; 2]>| {
                 let level = guide.field().at(&worker.continent, way[0]).round().max(1.0) as u32;
                 party(worker.rules, id, (who, sight.apart_m), way, level, &mut Rng::new(seed))
@@ -323,7 +335,7 @@ impl Planner {
                 What::Fights => {
                     let there = meets::even(&way, &theirs);
                     let back = there.iter().rev().copied().collect();
-                    let (mut one, mut other) = (camp(id.clone(), &sight.who, there)?, camp(format!("{id}/foes"), &sight.foes, back)?);
+                    let (mut one, mut other) = (camp(id.clone(), &sight.who, there)?, camp(format!("{id}{FOES}"), &sight.foes, back)?);
                     meets::against(&mut one, &mut other);
                     [one, other].into_iter().map(|c| worker.prepare(c)).collect()
                 }
@@ -339,6 +351,10 @@ impl Planner {
         self.job = Some((asked, job.map_err(|e| e.to_string())?));
         Ok(())
     }
+}
+
+fn camp_id(region: &str, day: u64) -> String {
+    format!("{CAMP_PREFIX}{region}/{day}")
 }
 
 /// Whether camp `c` is still about. Its time is over at the end of its way, and then it goes as soon

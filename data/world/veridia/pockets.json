@@ -4030,6 +4030,226 @@
       ]
     },
     {
+      "id": "lamp_tree",
+      "name": "The Lamp Tree",
+      "kind": "composed",
+      "at": [8784, -1072],
+      "radius_m": 14,
+      "yaw_deg": 0,
+      "seed": 61440,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "trodden", "paint_strength": 0.8, "clear_trees_m": 20, "suppress_grass": 0.6, "suppress_wild": 0.7, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [2.4, 2.6],
+      "lore": {
+        "anchor_label": "Hanging lamps",
+        "title": "The Lamp Tree",
+        "body": "A dead pine, and every branch of it carries a lamp from the Silver Bark Road. Each has a number punched into the brass, and beside each number somebody has scratched a goblin's face. They feed the lamps before they feed themselves. It is dark up here, and they are afraid of it.",
+        "discovery_xp": 45
+      },
+      "dress": [
+        {"what": "prop:lamp_tree", "at": [0, 0], "yaw_deg": 0, "lamp": {"color": [255, 184, 96], "intensity": 2.6, "range_m": 18, "height_m": 4.6}},
+        {"what": "prop:crypt_lantern", "at": [-2.74, 0.4], "yaw_deg": 0, "scale": [1.75, 1.75], "sink_m": -3.11, "lamp": {"color": [255, 190, 104], "intensity": 1.4, "range_m": 8, "height_m": 0.5}},
+        {"what": "prop:crypt_lantern", "at": [-1.65, 0.36], "yaw_deg": 47, "scale": [1.75, 1.75], "sink_m": -3.113},
+        {"what": "prop:crypt_lantern", "at": [2.42, 0.28], "yaw_deg": 4, "scale": [1.75, 1.75], "sink_m": -3.566, "lamp": {"color": [255, 190, 104], "intensity": 1.4, "range_m": 8, "height_m": 0.5}},
+        {"what": "prop:crypt_lantern", "at": [1.74, 0.25], "yaw_deg": 51, "scale": [1.75, 1.75], "sink_m": -2.21},
+        {"what": "prop:crypt_lantern", "at": [2.52, 0.26], "yaw_deg": 8, "scale": [1.75, 1.75], "sink_m": -2.216, "lamp": {"color": [255, 190, 104], "intensity": 1.4, "range_m": 8, "height_m": 0.5}},
+        {"what": "prop:crypt_lantern", "at": [-2.98, 0.34], "yaw_deg": 55, "scale": [1.75, 1.75], "sink_m": -1.439},
+        {"what": "prop:crypt_lantern", "at": [-1.84, 0.31], "yaw_deg": 12, "scale": [1.75, 1.75], "sink_m": -1.598},
+        {"what": "prop:crypt_lantern", "at": [2.17, 0.34], "yaw_deg": 59, "scale": [1.75, 1.75], "sink_m": -0.989},
+        {"what": "prop:crypt_lantern", "at": [3.14, 0.33], "yaw_deg": 16, "scale": [1.75, 1.75], "sink_m": -0.987, "lamp": {"color": [255, 190, 104], "intensity": 1.4, "range_m": 8, "height_m": 0.5}},
+        {"what": "prop:goblin_scrap_pile", "at": [-4.2, 2.4], "yaw_deg": 60, "scale": [1.3, 1.3]},
+        {"what": "prop:crypt_lantern", "at": [2.2, 1.4], "yaw_deg": 20, "lamp": {"color": [255, 194, 110], "intensity": 1.0, "range_m": 5, "height_m": 0.45}},
+        {"what": "prop:crypt_lantern", "at": [-1.6, -2.3], "yaw_deg": 130, "lamp": {"color": [255, 180, 92], "intensity": 0.9, "range_m": 5, "height_m": 0.45}},
+        {"what": "prop:barrel", "at": [3.6, -2.2]},
+        {"what": "prop:barrel", "at": [4.3, -1.5], "tilt_deg": 70, "yaw_deg": 40},
+        {"what": "prop:crate_prop", "at": [0, 0], "ring": [4, 7], "count": 4, "scale": [0.7, 1.0], "tilt_deg": 14},
+        {"what": "prop:rag_stake", "at": [0, 0], "ring": [8, 10], "count": 4},
+        {"what": "lod:pine_log", "at": [0, 0], "ring": [3, 11], "count": 12, "scale": [0.12, 0.26], "stretch": [1.0, 0.28, 0.28], "tilt_deg": 5, "sink_m": 0.02, "tint": [176, 168, 150]},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [2, 12], "count": 26, "scale": [0.05, 0.16], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 192, 184]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [6, 12], "count": 6, "scale": [0.14, 0.34], "sink_m": 0.1, "tint": [196, 192, 184]}
+      ]
+    },
+    {
+      "id": "cold_beacon",
+      "name": "The Cold Beacon",
+      "kind": "composed",
+      "at": [8376, -1200],
+      "radius_m": 15,
+      "yaw_deg": 90,
+      "seed": 61441,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "gravel", "paint_strength": 0.6, "clear_trees_m": 22, "suppress_grass": 0.4, "suppress_wild": 0.6, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [3.4, 0],
+      "lore": {
+        "anchor_label": "Empty fire basket",
+        "title": "The Cold Beacon",
+        "body": "Khaz-Dûrn built this beacon to call for help, and lit it four times in nine hundred years. The coals are dry and laid. What is missing is the brass lamp to light them with. Somebody unscrewed it and left the screws in a neat row on the top step.",
+        "discovery_xp": 45
+      },
+      "dress": [
+        {"what": "prop:dwarf_beacon", "at": [0, 0]},
+        {"what": "prop:stone_cairn", "at": [5.2, 3.1], "scale": [0.9, 0.9]},
+        {"what": "prop:cordwood_rank", "at": [-4.6, -3.2], "yaw_deg": 24},
+        {"what": "prop:barrel", "at": [-4.4, 2.6]},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [5.5, 8], "count": 7, "scale": [0.4, 0.8], "tilt_deg": 12, "sink_m": 0.2, "tint": [196, 192, 184]},
+        {"what": "lod:granite_slab", "at": [0, 0], "ring": [5, 11], "count": 10, "scale": [0.18, 0.45], "sink_m": 0.08, "tint": [196, 192, 184]},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [3.5, 13], "count": 34, "scale": [0.05, 0.16], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 192, 184]}
+      ]
+    },
+    {
+      "id": "lost_load",
+      "name": "The Lost Load",
+      "kind": "composed",
+      "at": [8944, -768],
+      "radius_m": 12,
+      "yaw_deg": 35,
+      "seed": 61442,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "trodden", "paint_strength": 0.6, "clear_trees_m": 12, "suppress_grass": 0.4, "suppress_wild": 0.5, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [2.0, 2.0],
+      "lore": {
+        "anchor_label": "Broken axle",
+        "title": "The Lost Load",
+        "body": "An ore cart came down here in one night and has never gone up again. The brakes were good. The lamp that should have shown the driver the bend is not on its hook.",
+        "discovery_xp": 30
+      },
+      "dress": [
+        {"what": "prop:cart", "at": [0, 0], "tilt_deg": 18},
+        {"what": "prop:crate_prop", "at": [0, 0], "ring": [2.5, 5], "count": 4, "scale": [0.7, 1.0], "tilt_deg": 30},
+        {"what": "prop:barrel", "at": [-2.6, 2.1], "tilt_deg": 80, "yaw_deg": 30},
+        {"what": "prop:bone_pile", "at": [3.4, -2.2], "scale": [0.6, 0.6]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [1.5, 4.5], "count": 16, "scale": [0.1, 0.2], "tint": [150, 120, 96]},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [3, 10], "count": 24, "scale": [0.05, 0.16], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 192, 184]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [5, 11], "count": 5, "scale": [0.14, 0.32], "sink_m": 0.1, "tint": [196, 192, 184]}
+      ]
+    },
+    {
+      "id": "billys_stone",
+      "name": "Billy's Stone",
+      "kind": "composed",
+      "at": [8880, -1256],
+      "radius_m": 14,
+      "yaw_deg": 0,
+      "seed": 61443,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "gravel", "paint_strength": 0.6, "clear_trees_m": 12, "suppress_grass": 0.4, "suppress_wild": 0.5, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [8, 3],
+      "lore": {
+        "anchor_label": "Rubbed rock",
+        "title": "Billy's Stone",
+        "body": "The north side of this rock is polished as smooth as a banister, at the height of a goat. It must have taken them a few hundred years.",
+        "discovery_xp": 30
+      },
+      "parts": [{"kind": "tor", "at": [0, 0], "radius_m": 12.0}],
+      "dress": [
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [6, 12], "count": 24, "scale": [0.05, 0.16], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 192, 184]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [8, 13], "count": 5, "scale": [0.14, 0.32], "sink_m": 0.1, "tint": [196, 192, 184]}
+      ]
+    },
+    {
+      "id": "goatherds_fold",
+      "name": "The Goatherd's Fold",
+      "kind": "composed",
+      "at": [9120, -904],
+      "radius_m": 13,
+      "yaw_deg": 20,
+      "seed": 61444,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "trodden", "paint_strength": 0.6, "clear_trees_m": 12, "suppress_grass": 0.4, "suppress_wild": 0.5, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [2.0, 2.0],
+      "lore": {
+        "anchor_label": "Gate post",
+        "title": "The Goatherd's Fold",
+        "body": "Khaz-Dûrn kept goats here until the goats were better at it. The wall still stands on three sides. On the gate post a list of names is cut, and all of them are goats.",
+        "discovery_xp": 30
+      },
+      "dress": [
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [7.2, 8.0], "arc_deg": [-140, 140], "count": 22, "scale": [0.42, 0.6], "face": "in", "tilt_deg": 7, "sink_m": 0.18, "tint": [196, 192, 184]},
+        {"what": "prop:water_trough", "at": [-2.4, 1.2], "yaw_deg": 70},
+        {"what": "prop:stone_cairn", "at": [4.2, -5.4], "scale": [0.8, 0.8]},
+        {"what": "prop:rag_stake", "at": [1.6, -7.2]},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [2, 9], "count": 24, "scale": [0.05, 0.16], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 192, 184]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [4, 10], "count": 5, "scale": [0.14, 0.32], "sink_m": 0.1, "tint": [196, 192, 184]}
+      ]
+    },
+    {
+      "id": "windfall",
+      "name": "The Windfall",
+      "kind": "composed",
+      "at": [9256, -824],
+      "radius_m": 13,
+      "yaw_deg": 60,
+      "seed": 61445,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "trodden", "paint_strength": 0.6, "clear_trees_m": 12, "suppress_grass": 0.4, "suppress_wild": 0.5, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [6, 4],
+      "lore": {
+        "anchor_label": "Torn roots",
+        "title": "The Windfall",
+        "body": "One storm took it, on the night the first lamp went missing. The hollow under the roots is dry, and somebody always has it.",
+        "discovery_xp": 30
+      },
+      "parts": [{"kind": "fallen_giant", "at": [0, 0], "radius_m": 12.0}],
+      "dress": [
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [5, 11], "count": 24, "scale": [0.05, 0.16], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 192, 184]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [7, 12], "count": 5, "scale": [0.14, 0.32], "sink_m": 0.1, "tint": [196, 192, 184]}
+      ]
+    },
+    {
+      "id": "toll_wall",
+      "name": "The Toll Wall",
+      "kind": "composed",
+      "at": [8704, -632],
+      "radius_m": 13,
+      "yaw_deg": 15,
+      "seed": 61446,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "gravel", "paint_strength": 0.6, "clear_trees_m": 12, "suppress_grass": 0.4, "suppress_wild": 0.5, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [6, 3],
+      "lore": {
+        "anchor_label": "Toll slab",
+        "title": "The Toll Wall",
+        "body": "This is where the High Thanes took a copper a wheel. The slab with the prices is still legible. Under it a smaller hand has scratched: ONE LAMP.",
+        "discovery_xp": 30
+      },
+      "parts": [{"kind": "wall_stub", "at": [0, 0], "radius_m": 11.0}],
+      "dress": [
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [5, 11], "count": 24, "scale": [0.05, 0.16], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 192, 184]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [7, 12], "count": 5, "scale": [0.14, 0.32], "sink_m": 0.1, "tint": [196, 192, 184]}
+      ]
+    },
+    {
+      "id": "rattle_rocks",
+      "name": "The Rattle Rocks",
+      "kind": "composed",
+      "at": [9416, -784],
+      "radius_m": 14,
+      "yaw_deg": 0,
+      "seed": 61447,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "gravel", "paint_strength": 0.6, "clear_trees_m": 12, "suppress_grass": 0.4, "suppress_wild": 0.5, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [9, 2],
+      "lore": {
+        "anchor_label": "Loose rocks",
+        "title": "The Rattle Rocks",
+        "body": "They came down from the ridge before there was a road, and a few come after them every spring. One hears whoever walks here from far off.",
+        "discovery_xp": 30
+      },
+      "parts": [{"kind": "boulder_field", "at": [0, 0], "radius_m": 13.0}],
+      "dress": [
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [6, 12], "count": 24, "scale": [0.05, 0.16], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 192, 184]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [8, 13], "count": 5, "scale": [0.14, 0.32], "sink_m": 0.1, "tint": [196, 192, 184]}
+      ]
+    },
+    {
       "id": "eleventh_cup",
       "name": "The Eleventh Cup",
       "kind": "composed",

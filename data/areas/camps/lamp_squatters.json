@@ -1,0 +1,23 @@
+{
+  "note": "Two goblins who have moved in for now. By night their lamp says so from far off.",
+  "id": "lamp_squatters",
+  "name": "Lamp goblins",
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "lamp_runner",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "goblin_scavenger",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 4.0
+}
