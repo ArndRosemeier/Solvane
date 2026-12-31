@@ -55,24 +55,17 @@ Rain washes prints away. `where_a_trail_may_end` lists the places of a region th
 Two examples lie near Cinderwick: `cove_crate` and `sailcloth`. Nobody has played either yet: whether one notices a trail in time while riding,
 and whether an hour with half a dozen of them in a region is too much, is open.
 
-## B. Pits, snares and ambushes
+## B. Pits, snares, ambushes and smugglers: built
 
-- **A pit** belongs to a camp of people. It lies on the way to that camp, 40 to 150 m out, never on a road, a bridge or near water, and never
-  where the fall leads into rock or a house. Covered with branches and leaves: an `Apparent` distance like any secret, never
-  below 1.5 m, and its cover looks a little wrong to anybody who looks.
-- **Falling in:** about 15% of one's health, never deadly for somebody healthy, then a few seconds to climb out. A rider is
-  thrown. The noise calls the nearest pair of the camp (`Host::raise_alarm`), nobody else. An open pit stays open until nobody is near.
-- **Enemies fall in too**, when they chase somebody across it. A player who sees a pit can use it. Its owners walk round it.
-- **A snare** is the small one: a loop at a tree that holds the foot for a moment. For poachers.
-- **An ambush** is staged: something lies in the way beside a road or a path (a felled tree, a dead horse, a chest in the open), and two
-  lurkers wait beside it. Both are given away by something true: a boot under the bush, birds that don't sing. Whoever notices them first gets
-  the first blow. `red_briar_ambush` today is two or three robbers in plain sight: make it the first real one.
-- **The broken cart** is one of these stages, very rare: a real trader or robbers, and the wheel tells which.
-- **Smugglers by night:** two or three with a lantern carry loads (`hauls`) from a landing to a store that is buried or hidden at a place
-  order A can dig out. Whoever follows quietly learns where.
-- **How often:** all hidden threats of a region together about one per km of path in the wild, never two within 300 m. The planner keeps
-  this limit, not the agent of the region.
-- One player alone: at most two attack at once.
+[How to write them and what the player meets](traps.md). In a region's file: `traps` (a pit or a snare near a camp of people), `ambushes`
+(two behind the bushes beside a felled tree, a dead horse, a chest or a broken cart; `honest` carts are a trader's) and `smugglers` (two with
+a lantern who carry by night to what one can dig up). For your region:
+
+1. Take one or two lines that suit its people, 0.3 to 0.4 per km² each. The planner keeps them 300 m apart and off the newcomers' land.
+2. Run `HIDDEN=1 cargo test -p solvane_game --test world_life -- --ignored --nocapture hidden_threats`: it prints every one, and why a line got
+   fewer than it asked for.
+
+Nobody has played any of it yet.
 
 ## C. Roads with owners: built
 

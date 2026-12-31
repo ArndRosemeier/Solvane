@@ -3,14 +3,26 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-<<<<<<< HEAD
 ## next
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
 
-## 1.322 (2026-12-31)
-=======
+## 1.336 (2026-12-31)
+
+- The game starts again: the glow of camp fires, one for every fire of the world, was more than Engine can hold. It comes back for the fires near you.
+
+## 1.335 (2026-12-31)
+
+- By night smugglers carry crates from Contraband Cove inland, two of them with a lantern, and bury them at one of three places. Follow them without being seen
+  and you know where to dig.
+- What you dug up there is buried again after three days, with something else in it.
+- For makers: `smugglers` in a region's file and `fills_h` on a trail ([docs/overland/traps.md](docs/overland/traps.md)).
+
+## 1.334 (2026-12-31)
+
+- For makers: the queue of regions names the quick tests that read a region's data.
+
 ## 1.333 (2026-12-31)
 
 - The hills round Khaz-Dûrn are wild now. Goblins steal the lamps off the Silver Bark Road and carry them up the hill, still lit, because they are afraid of the dark: by night one sees them climb. On some nights nine of them go in a line.
@@ -57,7 +69,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - For makers: a region's own version of a hunter may keep the whole list of what it eats; the test asks that one kind of it lives there, so main passes its check again.
 - The Cliff-Bandits and Valenport's guards are enemies, so their skirmish on the road is really fought.
->>>>>>> origin/main
 
 ## 1.326 (2026-12-31)
 
