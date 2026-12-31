@@ -121,8 +121,9 @@ def conch(p, body):
         quad(p, "shell_lip", "hand_l", ring(k, 0.08, 1.8), ring(k + 1, 0.08, 1.8), ring(k + 1, 0.0, 0.8), ring(k, 0.0, 0.8))
         p.flat("throat", "hand_l", c, ring(k, 0.0, 0.8), ring(k + 1, 0.0, 0.8))
     p.rod("bronze", "hand_l", hand + [0.03, -0.02, 0] - axis * 0.24, hand + [0.03, -0.02, 0] - axis * 0.18, 0.018, 0.012, 9)
-    # A pennon that one sees over everybody's heads.
-    foot, top = np.array([0.13, 1.2, -0.27]), np.array([0.2, 2.42, -0.4])
+    # A pennon that one sees over everybody's heads. It ends below the point of the spear (2.3 m): Engine
+    # knows feet from shins by the height of the whole model, and a higher one sank to its shins.
+    foot, top = np.array([0.13, 1.2, -0.27]), np.array([0.2, 2.25, -0.4])
     p.rod("haft", "chest", foot, top, 0.016, 0.013, 7)
     p.dome("bronze", "chest", top, 0.03, 1.4)
     p.rod("hide", "chest", foot + [0, 0.1, 0.02], [0.14, 1.5, 0.1], 0.013, 0.013, 5)

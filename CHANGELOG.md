@@ -7,6 +7,23 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The Undercroft: the lamps round the great cistern stand by the wall, not in the middle of the walk.
 
+## 1.284 (2026-12-31)
+
+- The Gate leads to the Inverted Towers under Cinderwick: the landing, the lake, the Warden of Chains and the masons' hidden room. Its line for Captain Rook at Thornwall works again.
+
+## 1.283 (2026-12-31)
+
+The Inverted Towers, after their first pictures.
+
+- The towers wear their marble: courses of cut stone, windows that stand on their points, cornices, slate roofs that hang down to the lake, and the great chains that carry it all. They were built before, and stopped whoever walked into them, but nobody could see them.
+- The mouths of the towers have frames of cut stone, and the rooms marble floors. Cold light from the roof and mist over the lake set the lit windows off.
+- The worn cleats of the haul way in the Weir-Sluice Cistern can be seen now, too: the same mistake.
+- A set piece that would never be drawn stops the game from loading now, so that this cannot happen unseen again.
+
+## 1.282 (2026-12-31)
+
+- The conch-blowers of the Shattered Fang stand on the ground instead of sinking into it with one foot. Their pennon is a little shorter.
+
 ## 1.281 (2026-12-31)
 
 A second look at the places of level 5 to 12, walked from the way in to the boss.
