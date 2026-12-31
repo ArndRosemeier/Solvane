@@ -280,6 +280,9 @@ pub struct StarterRing {
     /// Stronger beasts that walk the whole ring now and then.
     #[serde(default)]
     pub roamers: Vec<RingRoamer>,
+    /// How far apart its groups are, where a town has the room for more than `gap_m`.
+    #[serde(default)]
+    pub gap_m: Option<f32>,
 }
 
 /// A boss (bestiary `bosses`) that walks a circuit of a start town's ring:
@@ -1647,7 +1650,7 @@ fn plant_starter_rings(
     // meet a ring before it waits for that one's groups.
     let planted = spread::map(&rings, |r| {
         let alone = rings[..r.ti].iter().all(|o| {
-            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + st.gap_m
+            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + r.gap_m()
         });
         alone.then(|| r.plant(continent, life, levels, seed, &others))
     });
@@ -1754,7 +1757,7 @@ impl StartRing<'_> {
                 let r2 = inner * inner + (outer * outer - inner * inner) * rng.f32();
                 let r = r2.sqrt();
                 let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
-                if !self.open(continent, &reach, p, others, out.iter().map(|c| c.at)) {
+                if !self.open(continent, &reach, p, self.gap_m(), others, out.iter().map(|c| c.at)) {
                     continue;
                 }
                 let lvl = Self::level_at(band, [inner, outer], r);

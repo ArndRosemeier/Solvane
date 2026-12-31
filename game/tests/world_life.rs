@@ -2,6 +2,7 @@
 //! regions fit their region's creatures and the level field, keep away from
 //! towns and from each other, and sleep while no player is near.
 
+use solvane_areas::times::Sky;
 use solvane_base::flat;
 use solvane_game::ambient::CritterLand;
 use solvane_game::camps;
@@ -1442,8 +1443,12 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
         let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));
         let mut came = vec![0; p.who.len()];
         for half in 0..400 {
-            if let Some(i) = p.holder(life_camps::SEED, half / 2, if half % 2 == 0 { 12.0 } else { 0.0 }, Default::default()) {
-                came[i] += 1;
+            let hour = if half % 2 == 0 { 12.0 } else { 0.0 };
+            // A clear day and a foggy one: some only come with the fog.
+            for fog in [false, true] {
+                if let Some(i) = p.holder(life_camps::SEED, half / 2, hour, Sky { fog, ..Default::default() }) {
+                    came[i] += 1;
+                }
             }
         }
         println!("{} ({}) at {:?}:", p.id, p.region, p.at);
@@ -1452,7 +1457,7 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
         for (h, n) in p.who.iter().zip(&came) {
             let who: Vec<String> = h.camps.iter().map(camp)
                 .map(|c| format!("{} {:?}", c.name, c.mobs.iter().map(|m| m.level).collect::<Vec<_>>())).collect();
-            println!("  {n} of 400 half days, {:?}: {}", h.active, who.join(", "));
+            println!("  {n} of 800 half days, clear and foggy, {:?}: {}", h.active, who.join(", "));
             assert!(h.camps.iter().all(|id| camp(id).named.is_empty()), "a named one never moves out");
         }
         assert!(came.iter().all(|n| *n > 10), "{}: {came:?}", p.id);

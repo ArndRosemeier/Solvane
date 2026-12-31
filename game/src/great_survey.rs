@@ -1,19 +1,24 @@
 //! What crosses the wild (`great` in the region files) finds its way on the real
 //! land, with every camp and place there, through the host's own planner.
 use super::{prepare_land, Land};
+use solvane_areas::life::open_walk;
 use solvane_base::flat;
 use solvane_game::ambient::CritterLand;
 use solvane_game::host::{great::Shut, overland::OverlandStreamer, Host, OpenGround};
+use solvane_game::intent::{Cheat, Intent};
 use solvane_rules::{rng::Rng, test_rules};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const SPOTS: usize = 12;
+/// The game looks again every 20 s while somebody is there: so many looks count here.
+const LOOKS: usize = 3;
 /// The map of a region has a sign for every so many metres.
 const MAP_M: f32 = 30.0;
 
 /// Whoever is out in the wild of a region that has any meets one of its great
-/// things from most places. Prints every region and place (`SOLVANE_AT`).
+/// things from most places where one can walk. Prints every region and place
+/// (`GREAT_REGION`: only the regions whose id has this in it).
 #[test]
 #[ignore = "slow: builds the world and its camps"]
 fn great_things_find_their_way_from_most_places() {
@@ -22,7 +27,8 @@ fn great_things_find_their_way_from_most_places() {
     let land = Arc::new(CritterLand { area, continent: continent.clone() });
     let by_place = |at| continent.map.places.iter().any(|p| flat::dist(p.at, at) < p.footprint_m.unwrap_or(0.0) + 60.0);
     let mut poor = vec![];
-    let with: Vec<String> = (overland_guidelines.life().regions.iter()).filter(|(_, r)| r.great.is_some()).map(|(id, _)| id.clone()).collect();
+    let only = engine::env::text("GREAT_REGION").unwrap_or_default();
+    let with: Vec<String> = (overland_guidelines.life().regions.iter()).filter(|(id, r)| r.great.is_some() && id.contains(&only)).map(|(id, _)| id.clone()).collect();
     assert!(!with.is_empty());
     let mut rng = Rng::new(3);
     let mut host = Host::new(rules, OpenGround, "Great survey", vec![]);
@@ -31,6 +37,8 @@ fn great_things_find_their_way_from_most_places() {
         .with_encounters(&mut host, camps, &encounters);
     host.set_clock(1000.0);
     let who = host.join("Ava", [0.0; 3], 0.0);
+    // Nobody hears of a great thing once the wild has killed them.
+    host.apply_intent(who, Intent::Cheat(Cheat::God(true)));
     for id in &with {
         let region = continent.map.regions.iter().position(|r| &r.id == id).unwrap();
         let ends = |axis: usize| {
@@ -58,16 +66,20 @@ fn great_things_find_their_way_from_most_places() {
             };
             println!("{}", (0..=((wide[1] - wide[0]) / MAP_M) as i32).map(sign).collect::<String>());
         }
-        let (mut found, mut spots, mut wild) = (0, 0, vec![]);
+        let (mut found, mut spots, mut wild, mut last) = (0, 0, vec![], None);
         while spots < SPOTS {
             let [x, z] = [rng.range(wide), rng.range(long)];
-            if continent.region_index(x, z) != region || continent.coast_distance(x, z) < 60.0 || by_place([x, z]) {
+            if continent.region_index(x, z) != region || continent.coast_distance(x, z) < 60.0 || by_place([x, z]) || !open_walk(&continent, [x, z], None)
+                || last.is_some_and(|at| flat::dist(at, [x, z]) < 500.0)
+            {
                 continue;
             }
             spots += 1;
             host.put_player(who, [x, continent.height(x, z), z], 0.0);
             let since = Instant::now();
-            assert!(stream.call_great(&host, None).is_some());
+            let called = stream.call_great(&mut host, None);
+            assert!(called.is_some());
+            let mut looks = 1;
             let sets_out = loop {
                 stream.sync(&mut host, usize::MAX).unwrap();
                 host.tick();
@@ -76,18 +88,22 @@ fn great_things_find_their_way_from_most_places() {
                     break Some((c.name.clone(), c.at));
                 }
                 if nowhere {
-                    break None;
+                    looks += 1;
+                    if looks > LOOKS {
+                        break None;
+                    }
+                    stream.call_great(&mut host, called.as_deref());
                 }
                 assert!(since.elapsed() < Duration::from_secs(60), "{id}: looked for too long");
                 std::thread::sleep(Duration::from_millis(1));
             };
             found += usize::from(sets_out.is_some());
-            match sets_out {
-                Some((name, at)) => println!("{id} {x:.0},{z:.0}: {name} sets out {:.0} m away ({:.1?})", flat::dist([x, z], at), since.elapsed()),
+            match &sets_out {
+                Some((name, at)) => println!("{id} {x:.0},{z:.0}: {name} sets out {:.0} m away ({:.1?})", flat::dist([x, z], *at), since.elapsed()),
                 None => println!("{id} {x:.0},{z:.0}: no way ({:.1?})", since.elapsed()),
             }
-            // The next stands elsewhere, and what was sent goes at once.
-            stream.end_great(&mut host);
+            // The next stands far from this one, and calling another sends it away.
+            last = sets_out.map(|(_, at)| at);
             wild.push([x, z]);
         }
         // Each of its things by itself: what comes only round a place from all sides of it, the
@@ -101,14 +117,18 @@ fn great_things_find_their_way_from_most_places() {
                     [x, z]
                 });
                 host.put_player(who, [x, continent.height(x, z), z], 0.0);
-                assert_eq!(stream.call_great(&host, Some(&sight.id)).as_ref(), Some(&sight.id));
+                assert_eq!(stream.call_great(&mut host, Some(&sight.id)).as_ref(), Some(&sight.id));
                 let since = Instant::now();
+                let mut looks = 1;
                 let way = loop {
                     stream.sync(&mut host, usize::MAX).unwrap();
                     // What comes up knocks for a while first.
                     host.tick();
                     let (under_way, nowhere) = stream.great_under_way();
-                    if nowhere || !under_way.is_empty() {
+                    if nowhere && looks < LOOKS {
+                        looks += 1;
+                        stream.call_great(&mut host, Some(&sight.id));
+                    } else if nowhere || !under_way.is_empty() {
                         break under_way.first().map(|&c| host.camps()[c].clone());
                     }
                     assert!(since.elapsed() < Duration::from_secs(60), "{id}: looked for too long");
