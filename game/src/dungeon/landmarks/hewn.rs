@@ -514,6 +514,7 @@ mod tests {
                 "briarjaw_hollow",
                 "crocodile_bend_sinkhole",
                 "emberweb_rift",
+                "greybough_deep",
                 "griffin_shelf",
                 "low_shift",
                 "mist_ferry_cellars",

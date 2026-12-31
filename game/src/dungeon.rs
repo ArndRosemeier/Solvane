@@ -119,11 +119,11 @@ impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
         use landmarks::EntranceStyle::{
-            AshVault, AshWell, Barrow, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+            AshVault, AshWell, Barrow, BearDen, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
             WolfDen, Wreckers,
         };
         let own = matches!(self.entrance_style, AshVault | AshWell | Barrow | Mill | Quarry | Undercroft | Wreckers);
-        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | GriffinShelf | FerrySlip | MudSlide);
+        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | BearDen | GriffinShelf | FerrySlip | MudSlide);
         own || wild || !self.landmarks.is_empty()
     }
 }

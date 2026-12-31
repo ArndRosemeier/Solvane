@@ -210,6 +210,22 @@ fn who_lies_there_gets_up_in_its_place_and_lies_down_again_when_nobody_is_left()
     assert_eq!(up(&h), [] as [usize; 0]);
 }
 
+#[test]
+fn a_blow_from_afar_wakes_a_sleeper_and_its_wound_stays() {
+    let lies = serde_json::json!({"source": "heather_mound", "gets_up": true, "broods": [[{"creature": "redjaw_scout", "level": 5}]]});
+    let (mut h, who) = cave(Population::Low, &nest(lies));
+    let (mound, foe) = (unit(&h, 0), h.player(who).unwrap().unit);
+    h.fight.aggro(mound, foe);
+    h.cheat_wound(mound, 0.95);
+    h.take_events();
+    run(&mut h, 1.0);
+    assert!(words(&mut h).contains(&CrewWord::Stirs) && up(&h) == [0]);
+    warned(&mut h);
+    assert_eq!(up(&h), [1], "fifteen metres off, and it is up");
+    let (up, whole) = (h.fight.unit(unit(&h, 1)), h.fight.max_hp(unit(&h, 1)));
+    assert!(up.target() == Some(foe) && up.hp() < whole && up.hp() > whole * 0.5, "{} of {whole}", up.hp());
+}
+
 fn words(h: &mut Host) -> Vec<CrewWord> {
     h.take_events().iter().filter_map(|e| match e.event { Event::CrewSays { word, .. } => Some(word), _ => None }).collect()
 }

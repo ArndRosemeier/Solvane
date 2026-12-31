@@ -1,0 +1,448 @@
+{
+ "note": "One warm light from the sky on her, honey light in the cleft, and glowcaps where nobody would carry a torch.",
+ "entrance_style": "bear_den",
+ "views": {
+  "mouth": {
+   "eye": [
+    -500.5,
+    155.5,
+    -1843
+   ],
+   "look": [
+    -511,
+    157,
+    -1815
+   ]
+  },
+  "mouth_near": {
+   "eye": [
+    -505.5,
+    153.6,
+    -1832.5
+   ],
+   "look": [
+    -510.5,
+    152.6,
+    -1819
+   ]
+  },
+  "scratching": {
+   "eye": [
+    -522.5,
+    141,
+    -1785.5
+   ],
+   "look": [
+    -530,
+    140.3,
+    -1771
+   ]
+  },
+  "den": {
+   "eye": [
+    -552,
+    137.6,
+    -1771
+   ],
+   "look": [
+    -577,
+    135.5,
+    -1763
+   ]
+  },
+  "den_near": {
+   "eye": [
+    -569.5,
+    136,
+    -1768.5
+   ],
+   "look": [
+    -577.5,
+    135.3,
+    -1763
+   ]
+  },
+  "den_back": {
+   "eye": [
+    -586,
+    136.2,
+    -1756
+   ],
+   "look": [
+    -568,
+    137,
+    -1767
+   ]
+  },
+  "beds": {
+   "eye": [
+    -560,
+    138,
+    -1803
+   ],
+   "look": [
+    -573,
+    136.6,
+    -1810
+   ]
+  },
+  "honey": {
+   "eye": [
+    -608,
+    140,
+    -1783
+   ],
+   "look": [
+    -613,
+    142,
+    -1769
+   ]
+  },
+  "vault": {
+   "eye": [
+    -561,
+    138,
+    -1727
+   ],
+   "look": [
+    -548,
+    138,
+    -1718
+   ]
+  },
+  "seat": {
+   "eye": [
+    -575.5,
+    139.2,
+    -1704.5
+   ],
+   "look": [
+    -583,
+    138,
+    -1700.5
+   ]
+  },
+  "camp": {
+   "eye": [
+    -629.5,
+    143.6,
+    -1791.5
+   ],
+   "look": [
+    -633.5,
+    142.2,
+    -1797.5
+   ]
+  },
+  "thief_wall": {
+   "eye": [
+    -612.5,
+    140,
+    -1780
+   ],
+   "look": [
+    -620,
+    139.5,
+    -1784
+   ]
+  },
+  "crawl": {
+   "eye": [
+    -652,
+    150.5,
+    -1768
+   ],
+   "look": [
+    -640,
+    149,
+    -1771
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    178,
+    206,
+    150
+   ],
+   "strength": 1.5,
+   "reach_m": 9
+  },
+  "brazier": {
+   "color": [
+    236,
+    206,
+    150
+   ],
+   "strength": 2.1,
+   "reach_m": 11
+  },
+  "fire": {
+   "color": [
+    255,
+    178,
+    114
+   ],
+   "strength": 3.0,
+   "reach_m": 10
+  }
+ },
+ "eye_brighter_stops": 1.3,
+ "eye_compensation_stops": -0.1,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   196,
+   196,
+   170
+  ],
+  "strength": 0.055,
+  "mist": [
+   112,
+   112,
+   88
+  ],
+  "mist_strength": 0.024,
+  "mist_per_m": 0.012
+ },
+ "dressing": {
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 120,
+  "props": {
+   "torch": {
+    "file": "lights/prop_light_glowcap_cluster.glb",
+    "scale": 1.1,
+    "glow_m": 1.2,
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "brazier": {
+    "file": "lights/prop_light_glowcap_cluster.glb",
+    "scale": 1.1,
+    "glow_m": 1.2,
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "rootplate": {
+    "file": "pockets/prop_root_plate.glb",
+    "scale": 1.0,
+    "solid": [
+     1.4,
+     1.4,
+     0.8
+    ]
+   },
+   "fungi": {
+    "file": "pockets/prop_shelf_fungi.glb",
+    "scale": 1.0
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb"
+   },
+   "crate": {
+    "file": "pockets/prop_crate.glb",
+    "solid": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   },
+   "jars": {
+    "file": "marches/prop_marches_jars.glb"
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "solid": [
+     0.4,
+     0.5,
+     0.4
+    ]
+   },
+   "lantern": {
+    "file": "pockets/prop_waypost_lantern.glb"
+   },
+   "fire_ring": {
+    "file": "pockets/prop_cold_fire_ring.glb"
+   },
+   "stump": {
+    "file": "pockets/prop_chopping_block.glb"
+   },
+   "cart": {
+    "file": "pockets/prop_forester_cart.glb"
+   }
+  },
+  "places": [
+   {
+    "prop": "bones",
+    "in": "room_0",
+    "at": [
+     -0.5,
+     0.45
+    ],
+    "yaw_deg": 40,
+    "scale": 1.3
+   },
+   {
+    "prop": "bones",
+    "in": "room_1",
+    "at": [
+     0.45,
+     0.5
+    ],
+    "yaw_deg": 140,
+    "scale": 1.4
+   },
+   {
+    "prop": "bones",
+    "in": "room_3",
+    "at": [
+     0.35,
+     -0.75
+    ],
+    "yaw_deg": 20,
+    "scale": 1.8
+   },
+   {
+    "prop": "bones",
+    "in": "room_3",
+    "at": [
+     -0.05,
+     0.55
+    ],
+    "yaw_deg": 110,
+    "scale": 1.4
+   },
+   {
+    "prop": "rootplate",
+    "in": "room_3",
+    "at": [
+     0.8,
+     0.2
+    ],
+    "yaw_deg": 260,
+    "scale": 1.1
+   },
+   {
+    "prop": "fungi",
+    "in": "room_1",
+    "at": [
+     -0.2,
+     0.65
+    ],
+    "yaw_deg": 200,
+    "scale": 1.4
+   },
+   {
+    "prop": "bedroll",
+    "in": "thiefs_camp",
+    "at": [
+     0.45,
+     0.1
+    ],
+    "yaw_deg": 10
+   },
+   {
+    "prop": "crate",
+    "in": "thiefs_camp",
+    "at": [
+     -0.55,
+     -0.45
+    ],
+    "yaw_deg": 25
+   },
+   {
+    "prop": "jars",
+    "in": "thiefs_camp",
+    "at": [
+     -0.65,
+     0.2
+    ],
+    "yaw_deg": 95
+   },
+   {
+    "prop": "jars",
+    "in": "thiefs_camp",
+    "at": [
+     -0.5,
+     0.5
+    ],
+    "yaw_deg": 140
+   },
+   {
+    "prop": "barrel",
+    "in": "thiefs_camp",
+    "at": [
+     0.62,
+     -0.4
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "fire_ring",
+    "in": "thiefs_camp",
+    "at": [
+     0,
+     -0.15
+    ],
+    "yaw_deg": 0,
+    "scale": 0.8
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "bones",
+     "at": [
+      -0.4,
+      0.1
+     ],
+     "yaw_deg": 10,
+     "scale": 1.0
+    },
+    {
+     "prop": "fungi",
+     "at": [
+      0.7,
+      -0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.3
+    }
+   ],
+   [
+    {
+     "prop": "fungi",
+     "at": [
+      -0.3,
+      -0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.6
+    }
+   ]
+  ],
+  "bare": [
+   "room_2",
+   "winter_seat",
+   "thiefs_camp",
+   "honey_cleft"
+  ],
+  "unlit": [
+   "winter_seat",
+   "winter_seat_to_room_2",
+   "thiefs_camp_to_honey_cleft"
+  ]
+ }
+}

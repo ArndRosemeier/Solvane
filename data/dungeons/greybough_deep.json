@@ -4,129 +4,534 @@
  "name": "Greybough Deep",
  "place": "oakhaven",
  "seed": 742,
- "hollow": {"theme": "den", "level": 6, "yaw_deg": 338.0},
+ "hollow": {
+  "theme": "den",
+  "level": 6,
+  "yaw_deg": 338.0
+ },
  "build": {
-  "room": {"plan": "cave", "roof": "dome", "spring": 0.5, "steps": 3, "ribs": 0},
-  "way": {"section": "cleft"},
-  "rock": {"kind": "bedded", "bed_m": 2.6, "joint_m": 5.5, "jut": 1.2, "wear": 0.04}
+  "room": {
+   "plan": "cave",
+   "roof": "dome",
+   "spring": 0.4
+  },
+  "way": {
+   "section": "round"
+  },
+  "rock": {
+   "kind": "earth",
+   "bed_m": 2.2,
+   "joint_m": 4.6,
+   "jut": 1.1,
+   "wear": 0.04
+  }
  },
  "site": {
-  "gorge": {"from": [-498.00943, 156.6276, -1849.2524], "to": [-507.0, 151.6276, -1827.0], "width_m": [7.0, 9.0], "wall_steep": 2.5},
-  "yard": {"at": [-507.0, 151.6276, -1827.0], "radius_m": 5.0, "wall_steep": 2.5}
+  "gorge": {
+   "from": [
+    -498.00943,
+    156.6276,
+    -1849.2524
+   ],
+   "to": [
+    -507.0,
+    151.6276,
+    -1827.0
+   ],
+   "width_m": [
+    7.0,
+    9.0
+   ],
+   "wall_steep": 2.5
+  },
+  "yard": {
+   "at": [
+    -507.0,
+    151.6276,
+    -1827.0
+   ],
+   "radius_m": 5.0,
+   "wall_steep": 2.5
+  }
  },
- "pieces": [
+ "pieces": {
+  "rooms": [
+   {
+    "id": "room_0",
+    "at": [
+     -527,
+     139.1276,
+     -1778
+    ],
+    "size": [
+     9.2,
+     6.8,
+     9.6
+    ],
+    "yaw_deg": 120,
+    "spurs": [
+     {
+      "end": [
+       -2,
+       -12
+      ],
+      "bend_m": 1.5,
+      "radius_m": 3.8,
+      "height_m": 5
+     }
+    ]
+   },
+   {
+    "id": "room_1",
+    "at": [
+     -566,
+     136,
+     -1808
+    ],
+    "size": [
+     10.5,
+     6.6,
+     8.4
+    ],
+    "yaw_deg": 8,
+    "spurs": [
+     {
+      "end": [
+       12.5,
+       6
+      ],
+      "bend_m": 1.5,
+      "radius_m": 3.6,
+      "height_m": 4.8
+     }
+    ]
+   },
+   {
+    "id": "room_2",
+    "at": [
+     -553,
+     136,
+     -1722
+    ],
+    "size": [
+     11,
+     8.6,
+     9.5
+    ],
+    "yaw_deg": 20
+   },
+   {
+    "id": "room_3",
+    "at": [
+     -572,
+     134.3,
+     -1764
+    ],
+    "size": [
+     20,
+     16.5,
+     18
+    ],
+    "yaw_deg": 0,
+    "form": {
+     "plan": "oval",
+     "roof": "dome",
+     "spring": 0.34
+    }
+   },
+   {
+    "id": "honey_cleft",
+    "at": [
+     -612,
+     138,
+     -1776
+    ],
+    "size": [
+     7,
+     14,
+     10.5
+    ],
+    "yaw_deg": 15,
+    "form": {
+     "plan": "lens",
+     "roof": "cleft",
+     "spring": 0.4
+    }
+   },
+   {
+    "id": "thiefs_camp",
+    "at": [
+     -632,
+     141.8,
+     -1795
+    ],
+    "size": [
+     4.8,
+     4.8,
+     4.4
+    ],
+    "yaw_deg": 10
+   },
+   {
+    "id": "winter_seat",
+    "at": [
+     -580,
+     137,
+     -1702
+    ],
+    "size": [
+     6.6,
+     7,
+     6.6
+    ],
+    "yaw_deg": 38,
+    "form": {
+     "plan": "octagon",
+     "roof": "dome",
+     "spring": 0.45,
+     "ribs": 8
+    },
+    "rock": {
+     "kind": "dressed",
+     "bed_m": 1.2,
+     "joint_m": 2.2,
+     "wear": 0.1
+    }
+   }
+  ],
+  "links": [
+   {
+    "from": "room_0",
+    "to": "room_3",
+    "bore": [
+     6.5,
+     6.2
+    ],
+    "via": [
+     [
+      -541,
+      -1774
+     ]
+    ]
+   },
+   {
+    "from": "room_0",
+    "to": "room_1",
+    "bore": [
+     5,
+     5.2
+    ],
+    "via": [
+     [
+      -533,
+      -1795,
+      5.2,
+      5.4
+     ],
+     [
+      -545,
+      -1806,
+      6.4,
+      6
+     ]
+    ]
+   },
+   {
+    "from": "room_1",
+    "to": "room_3",
+    "bore": [
+     6.4,
+     6
+    ]
+   },
+   {
+    "from": "room_1",
+    "to": "honey_cleft",
+    "bore": [
+     4.8,
+     5.2
+    ],
+    "via": [
+     [
+      -588,
+      -1811,
+      5.4,
+      5.6
+     ],
+     [
+      -604,
+      -1799
+     ]
+    ]
+   },
+   {
+    "from": "honey_cleft",
+    "to": "room_3",
+    "bore": [
+     5.4,
+     6
+    ]
+   },
+   {
+    "from": "honey_cleft",
+    "to": "room_2",
+    "bore": [
+     5,
+     5.2
+    ],
+    "via": [
+     [
+      -608,
+      -1752
+     ],
+     [
+      -596,
+      -1736,
+      6.2,
+      6
+     ],
+     [
+      -575,
+      -1727
+     ]
+    ]
+   },
+   {
+    "from": "room_2",
+    "to": "room_3",
+    "bore": [
+     6,
+     6
+    ]
+   },
+   {
+    "from": "room_2",
+    "to": "room_0",
+    "bore": [
+     5.2,
+     5.4
+    ],
+    "via": [
+     [
+      -534,
+      -1737,
+      6.4,
+      6.2
+     ],
+     [
+      -526,
+      -1756
+     ]
+    ]
+   },
+   {
+    "from": "thiefs_camp",
+    "to": "honey_cleft",
+    "bore": [
+     4,
+     4.5
+    ]
+   },
+   {
+    "from": "winter_seat",
+    "to": "room_2",
+    "bore": [
+     4,
+     4.6
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "id": "mouth",
+    "kind": "tunnel",
+    "points": [
+     [
+      -508.1238,
+      151.6276,
+      -1824.2185
+     ],
+     [
+      -510.0162,
+      151.6276,
+      -1819.5344
+     ],
+     [
+      -523.5,
+      139.1276,
+      -1786.2
+     ],
+     [
+      -527,
+      139.1276,
+      -1778
+     ]
+    ],
+    "width_m": 8.5,
+    "height_m": 6.0,
+    "daylight": true
+   },
+   {
+    "id": "thiefs_crawl",
+    "kind": "tunnel",
+    "points": [
+     [
+      -643,
+      148,
+      -1770
+     ],
+     [
+      -637.4,
+      148,
+      -1771
+     ],
+     [
+      -633.4,
+      146.2,
+      -1776.5
+     ],
+     [
+      -632,
+      143.2,
+      -1786
+     ],
+     [
+      -632,
+      141.8,
+      -1795
+     ]
+    ],
+    "width_m": 4.4,
+    "height_m": 4.6,
+    "daylight": true
+   }
+  ]
+ },
+ "note": "A bear so old that heather grows on her back sleeps in the middle of the place, and four ways lead past her. Two ways in: the roots, and a honey thief's crawl from the road in the west.",
+ "entrances": [
   {
-   "id": "room_0",
-   "kind": "chamber",
-   "at": [-526.8294, 139.1276, -1777.9205],
-   "size": [7.4419427, 6.3875704, 8.422161],
-   "yaw_deg": 121.50954,
-   "pillars": [],
-   "lobes": [{"at": [-0.7226344, -6.9562464], "size": [4.0439568, 4.927746, 3.3140712]}]
+   "tunnel": "mouth",
+   "name": "Greybough Deep"
   },
   {
-   "id": "room_1",
-   "kind": "chamber",
-   "at": [-569.4039, 137.88957, -1803.5952],
-   "size": [8.046688, 6.113537, 7.7272167],
-   "yaw_deg": 127.48134,
-   "pillars": [],
-   "lobes": [{"at": [-4.2179484, -6.345584], "size": [4.493855, 5.5536075, 3.9826815]}]
-  },
+   "tunnel": "thiefs_crawl",
+   "name": "Greybough Deep · The Honey Thief's Crawl",
+   "pin": "greybough_thiefs_crawl"
+  }
+ ],
+ "fittings": [
   {
-   "id": "room_2",
-   "kind": "chamber",
-   "at": [-541.01227, 138.61969, -1744.698],
-   "size": [8.536369, 6.7631893, 8.3354435],
-   "yaw_deg": 20.77433,
-   "pillars": [],
-   "lobes": [{"at": [3.123655, 6.4705977], "size": [4.2181807, 5.5334606, 4.907023]}]
-  },
-  {
-   "id": "room_3",
-   "kind": "chamber",
-   "at": [-586.67126, 136.72, -1759.235],
-   "size": [15.111312, 10.090806, 15.1743145],
-   "yaw_deg": 334.87143,
-   "pillars": [[-0.33134812, 0.27351108, 2.0917032], [0.44110027, 0.039026696, 2.067691], [-0.09929991, -0.4018707, 2.0904336]],
-   "lobes": [
-    {"at": [-12.966076, 5.0140643], "size": [7.619527, 6.06456, 7.51792]},
-    {"at": [6.9697886, 11.6110115], "size": [9.069584, 6.992113, 8.267159]},
-    {"at": [11.14847, -0.2679723], "size": [10.480616, 5.5846925, 9.606578]},
-    {"at": [1.2137899, -13.563834], "size": [7.809575, 6.0983562, 6.938306]}
-   ]
-  },
-  {
-   "id": "mouth",
-   "kind": "tunnel",
-   "points": [[-508.1238, 151.6276, -1824.2185], [-509.20877, 151.6276, -1821.5331], [-522.32, 139.1276, -1789.0817], [-526.8294, 139.1276, -1777.9205]],
-   "width_m": 8.5,
-   "height_m": 6.0,
-   "daylight": true
-  },
-  {
-   "id": "link_0",
-   "kind": "tunnel",
-   "points": [
-    [-526.8294, 139.1276, -1777.9205],
-    [-532.2714, 139.1276, -1781.2024],
-    [-535.3972, 139.1276, -1782.4614],
-    [-538.4677, 139.07864, -1783.8125],
-    [-541.4828, 138.91098, -1785.2554],
-    [-544.4425, 138.7433, -1786.7899],
-    [-547.34686, 138.57564, -1788.416],
-    [-550.1959, 138.40797, -1790.1343],
-    [-552.9896, 138.24031, -1791.9442],
-    [-555.7279, 138.07263, -1793.846],
-    [-558.4109, 137.90497, -1795.8394],
-    [-561.0385, 137.88957, -1797.9247],
-    [-563.6108, 137.88957, -1800.1017],
-    [-569.4039, 137.88957, -1803.5952]
+   "kind": "mark",
+   "id": "greybough_board",
+   "at": [
+    -510.6,
+    151.6276,
+    -1826.6
    ],
-   "width_m": 5.459554,
-   "height_m": 6.516439,
-   "widths": [4.8324637, 4.8324637, 5.1478586, 5.412778, 5.459554, 5.2585826, 4.9370584, 4.6984744, 4.693831, 4.9260664, 5.2481995, 5.456351, 5.4187818, 5.4187818],
-   "heights": [5.767954, 5.767954, 6.144404, 6.4606075, 6.516439, 6.2765627, 5.8927965, 5.6080265, 5.6024837, 5.879677, 6.264169, 6.5126157, 6.467774, 6.467774]
+   "yaw": 60,
+   "name": "A forester's board · THE SMALL ONES ARE BLACK. Hit one and it runs home to her. DO NOT LET IT GET HOME. We thought it was a hill, Tam sat on it to eat his bread. — Pineward foresters, second felling",
+   "label": "Read the foresters' board",
+   "on": "board"
   },
   {
-   "id": "link_1",
-   "kind": "tunnel",
-   "points": [
-    [-569.4039, 137.88957, -1803.5952],
-    [-572.89886, 137.88957, -1794.6165],
-    [-573.56177, 137.88957, -1791.5996],
-    [-574.3726, 137.6073, -1788.6404],
-    [-575.33154, 137.27916, -1785.7386],
-    [-576.43854, 136.95102, -1782.8949],
-    [-577.6936, 136.72, -1780.1086],
-    [-579.0968, 136.72, -1777.3799],
-    [-580.64795, 136.72, -1774.709],
-    [-586.67126, 136.72, -1759.235]
+   "kind": "cache",
+   "look": "sack",
+   "id": "greybough_tams_sack",
+   "at": [
+    -560.5,
+    136,
+    -1814.2
    ],
-   "width_m": 4.9196734,
-   "height_m": 11.007599,
-   "widths": [4.3592963, 4.3592963, 4.798337, 4.9196734, 4.5488815, 4.2189846, 4.4042187, 4.8383045, 4.8972316, 4.8972316],
-   "heights": [9.838028, 9.838028, 9.838028, 10.1203, 10.448441, 10.763283, 11.007599, 11.007599, 11.007599, 11.007599]
+   "name": "Tam's Bread Sack",
+   "yaw": 200
   },
   {
-   "id": "link_2",
-   "kind": "tunnel",
-   "points": [
-    [-526.8294, 139.1276, -1777.9205],
-    [-529.48553, 139.1276, -1771.6987],
-    [-530.0473, 139.1276, -1768.461],
-    [-530.84033, 139.07567, -1765.322],
-    [-531.8647, 138.9279, -1762.2815],
-    [-533.1204, 138.78014, -1759.3402],
-    [-534.60754, 138.63237, -1756.4974],
-    [-536.3259, 138.61969, -1753.7535],
-    [-538.2757, 138.61969, -1751.1083],
-    [-541.01227, 138.61969, -1744.698]
+   "kind": "secret",
+   "is": "wall",
+   "id": "greybough_thief_wall",
+   "at": [
+    -620.2,
+    139,
+    -1783.8
    ],
-   "width_m": 8.047614,
-   "height_m": 6.7334557,
-   "widths": [5.366865, 5.366865, 5.889769, 6.2035694, 5.9681544, 8.047614, 7.6500955, 6.013922, 6.1961617, 6.1961617],
-   "heights": [5.5082393, 5.5082393, 6.0449176, 6.3669133, 6.0680356, 6.7334557, 6.6020327, 6.140163, 6.359355, 6.359355]
+   "yaw": 46,
+   "clues": [
+    "footprints",
+    "draught"
+   ],
+   "distance_m": 7,
+   "open": "Push where the sticky hands were",
+   "says": "Wax and wattle, painted with mud. It swings without a sound.",
+   "close": "Pull the wax wall to"
+  },
+  {
+   "kind": "mark",
+   "id": "greybough_thief_book",
+   "at": [
+    -634.6,
+    141.8,
+    -1797
+   ],
+   "yaw": 40,
+   "name": "A honey thief's book · Eleven summers, forty jars a year. The fat one licks the wall and never looks round. The big one breathes four times in a minute; I count, and when it is five I go home. — Later: She wears a ring round her neck. Bronze, worked, and nobody could have closed it who was not standing between her paws.",
+   "label": "Read the honey thief's book",
+   "on": "crate"
+  },
+  {
+   "kind": "cache",
+   "look": "tin",
+   "id": "greybough_thief_tin",
+   "at": [
+    -629.4,
+    141.8,
+    -1797.4
+   ],
+   "name": "The Honey Thief's Tin",
+   "yaw": -20
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "greybough_seat_wall",
+   "at": [
+    -563.4,
+    136.2,
+    -1714.3
+   ],
+   "yaw": 127,
+   "clues": [
+    "clean_joint",
+    "scratches"
+   ],
+   "distance_m": 7,
+   "open": "Lean on the fitted stone",
+   "says": "Cut stone behind the roots, and claws have pushed it open often enough to wear it round.",
+   "close": "Let the fitted stone fall back"
+  },
+  {
+   "kind": "mark",
+   "id": "greybough_seat_stone",
+   "at": [
+    -583.4,
+    137,
+    -1699.2
+   ],
+   "yaw": 127,
+   "name": "Cut round the wall · WE CROWN THE WINTER, SO THAT IT KNOWS US. Seven names under seven skulls, each a bear's, each with the years of its reign. Under the eighth stand no years yet, only: HEATHERBACK, WHO WAS SMALL.",
+   "label": "Read what is cut round the wall",
+   "on": "altar"
+  },
+  {
+   "kind": "cache",
+   "look": "coffer",
+   "id": "greybough_eighth_seat",
+   "at": [
+    -584.6,
+    137,
+    -1705.4
+   ],
+   "name": "Under the Eighth Seat",
+   "yaw": 60
   }
  ]
 }

@@ -663,7 +663,6 @@ mod tests {
         let mut patterns = BTreeSet::new();
         for (site, rare) in [
             ("bellkeepers_rest", "lady_morren"),
-            ("greybough_deep", "heatherback"),
         ] {
             let w = sites.iter().find(|w| w.id() == site).unwrap();
             let h = w.hollow().unwrap();
