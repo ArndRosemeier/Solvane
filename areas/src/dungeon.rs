@@ -34,6 +34,8 @@ mod crossing;
 pub use crossing::{Crossing, SpanKind};
 mod dark_hour;
 pub use dark_hour::DarkHour;
+mod high_water;
+pub use high_water::HighWater;
 mod people;
 pub use people::DungeonPost;
 mod town;
@@ -183,6 +185,9 @@ pub struct WarrenFile {
     /// Its light turns from time to time, and its enemies are stronger while it does ([`DarkHour`]).
     #[serde(default)]
     pub dark_hour: Option<DarkHour>,
+    /// Some of its pools rise over their banks from time to time ([`HighWater`]).
+    #[serde(default)]
+    pub high_water: Option<HighWater>,
     /// Named people with a post in here ([`DungeonPost`]).
     #[serde(default)]
     pub people: Vec<DungeonPost>,
@@ -564,6 +569,7 @@ pub struct Warren {
     /// Where each pool's water stands, in the order of the file's pools:
     /// each filled on the first question that needs it.
     floods: Vec<flood::Water>,
+    risen: high_water::Risen,
     lava: Vec<melt::Lava>,
     /// The boxes of [`Warren::linings`], worked out on the first question.
     linings: std::sync::OnceLock<Vec<(String, [f32; 3], [f32; 3])>>,
@@ -688,6 +694,9 @@ impl Warren {
         if let Some(d) = &file.dark_hour {
             d.check(&file)?;
         }
+        if let Some(h) = &file.high_water {
+            h.check(&file)?;
+        }
         for span in &file.crossings {
             span.validate()?;
         }
@@ -745,6 +754,7 @@ impl Warren {
             }
         }
         let floods = file.pools.iter().map(|_| Default::default()).collect();
+        let risen = high_water::Risen::of(&file);
         let mut warren = Self {
             fittings: Fittings::default(),
             approaches: mouths::survey(&file)?,
@@ -757,6 +767,7 @@ impl Warren {
             min,
             max,
             floods,
+            risen,
             lava,
             linings: Default::default(),
         };
@@ -955,10 +966,16 @@ impl Warren {
         if self.file.pools.iter().all(|p| p.level <= f - 0.05) {
             return Some(f);
         }
-        match self.water_level(q[0], q[2]) {
-            Some(w) if w > f - 0.05 => None,
-            _ => Some(f),
-        }
+        (!self.wet_floor([q[0], f, q[2]])).then_some(f)
+    }
+
+    /// Whether a pool stands on this floor. A pool of a storey above does not: its own bed lies
+    /// between them.
+    pub fn wet_floor(&self, [x, f, z]: [f32; 3]) -> bool {
+        const STOREY_M: f32 = 3.0;
+        (self.file.pools.iter().zip(&self.floods))
+            .filter(|(pool, water)| pool.level > f - 0.05 && water.wet_at(self, pool, x, z))
+            .any(|(pool, _)| pool.level < f + STOREY_M || self.floor_below([x, pool.level - 0.05, z], pool.level - f - 1.0).is_none())
     }
 
     /// The water's surface at (x, z) inside the warren's pools: wherever
@@ -977,7 +994,8 @@ impl Warren {
     /// Pools whose water finds no hollow at their middle, or runs on out of
     /// an open one.
     fn pool_problems(&self) -> Vec<String> {
-        let pools = self.file.pools.iter().zip(self.floods());
+        let risen = self.high_floods().map(|(i, flood)| (&self.file.pools[i], flood));
+        let pools = self.file.pools.iter().zip(self.floods()).chain(risen);
         pools
             .filter_map(|(pool, flood)| {
                 if flood.is_empty() {
@@ -1155,9 +1173,9 @@ impl Warren {
     /// Here, and a step away on each side.
     const NEXT: [[f32; 2]; 5] = [[0.0, 0.0], [0.6, 0.0], [-0.6, 0.0], [0.0, 0.6], [0.0, -0.6]];
 
-    /// How high the water stands here, or less than a step away: its edge is known by the metre only.
+    /// How high the water stands here at this moment, or less than a step away: its edge is known by the metre only.
     pub fn water_beside(&self, x: f32, z: f32) -> Option<f32> {
-        Self::NEXT.iter().find_map(|[i, j]| self.water_level(x + i, z + j))
+        Self::NEXT.iter().find_map(|[i, j]| self.water_now(x + i, z + j))
     }
 
     /// [`Self::tread_below`] for many places close together (a place, and how

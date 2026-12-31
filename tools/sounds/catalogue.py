@@ -413,6 +413,8 @@ LOOP("ambience/ore_mine", "a row of heavy wooden ore stamps pounding rock one af
 LOOP("ambience/merry_go_round", "an old wooden merry-go-round turning steadily, wooden cogs creaking in a slow rhythm and tiny brass bells jingling, continuous for twenty seconds", 1, level=-27, stereo=False)
 SPLIT("ambience/pick", "a miner's iron pick striking hard rock in a tunnel, separate blows, one blow every two seconds, small stones falling", 5, takes=3, per_take=3, cap=1.1, level=-22)
 S("ambience/war_gong", "a huge bronze war gong struck once with a heavy padded beater, a deep swelling shimmering roar that slowly dies away", 2, cap=7.0, level=-19, end=TONE, tail_db=-50.0)
+S("ui/water_rises", "a stone canal in a huge vaulted hall filling fast, deep water welling up and lapping over a long stone kerb, slow heavy surge, low rumble and echo, no voices, no music", 1, cap=6.5, level=-21, end=TONE, tail_db=-50.0)
+S("ui/water_falls", "a flooded stone quay in a huge vaulted hall draining, water running back over a kerb in thin streams into a deep canal, dripping and echo, no voices, no music", 1, cap=6.0, level=-23, end=TONE, tail_db=-50.0)
 S("ui/light_turns", "a huge old iron wheel far below the floor grinding slowly into place, then one very deep bronze stroke that swells and hums, dark and heavy, no music", 1, cap=5.5, level=-21, end=TONE, tail_db=-50.0)
 S("ui/light_returns", "a huge old iron wheel far below the floor rolling back with a long sigh and settling with one soft low clank, relief, quiet, no music", 1, cap=4.0, level=-26, end=TONE, tail_db=-50.0)
 S("ambience/steam_hiss", "a thin sharp hiss of steam starting to leak from an old iron valve, the valve rattling faster and faster, rising for two seconds", 2, cap=2.4, level=-24, end=TONE, tail_db=-46.0)

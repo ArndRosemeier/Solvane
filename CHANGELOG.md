@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+The Buried City under Cinderwick has its water back. Every two and a half minutes two strokes sound, three canals rise over their quays, and the drowned
+watch that lies there gets up and wades. The streets and bridges stay dry, but the dead hold them. At low water one can slip past
+under the bridges. New are the three canal halls with their house fronts, Justice Flint's bench, soldiers and clerks with trades of
+their own, and three secret ways with chests: one round the first bridge, one that the watermen used, and one that the Last Toll kept for himself.
+
 ## 1.249 (2026-12-31)
 
 The Sheared Spire: the Keepers' star charts lie on the floors they were set into instead of sinking into them, and the

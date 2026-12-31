@@ -1331,6 +1331,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         Event::LightTurns { who: w, says, dark } if *w == who => {
             return Some((says.clone(), if *dark { Tone::Notice } else { Tone::Quiet }));
         }
+        Event::WaterTurns { who: w, says, rises } if *w == who => {
+            return Some((says.clone(), if *rises { Tone::Notice } else { Tone::Quiet }));
+        }
         Event::Sides { who: w, news } if *w == who => {
             use crate::host::sides::SideNews;
             return Some(match news {
