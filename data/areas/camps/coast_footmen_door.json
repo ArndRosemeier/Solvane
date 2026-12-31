@@ -1,0 +1,24 @@
+{
+  "note": "Two gilded footmen where there was a door once. They still have the list (Sundered Coast, places that change hands).",
+  "id": "coast_footmen_door",
+  "name": "Gilded footmen at a door",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "gilded_footman",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "gilded_footman",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

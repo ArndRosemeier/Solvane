@@ -14,6 +14,25 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - **Pits under snow**: where snow lies, a pit hides under a crust of snow, a little sunken and blue in its cracks. In every snowy region.
 - A kind of small place that finds no room for those who should change there no longer stops the game; `solvane --starts` and `--region-walk` still name it.
 
+## 1.397 (2026-12-31)
+
+- A few shards behind the door of the Half House hung a hand's breadth over the floor. They lie on it now.
+
+## 1.396 (2026-12-31)
+
+- The Sundered Coast is wild, and everything there comes up over the edge. Scale-kin climb the rockfalls with ropes to get round the war, one or two at a time, griffins hunt white goats along the cliff, and Red-Sail wreckers hang a lamp where no harbour is.
+- By night, and in fog, gilded footmen go up and down with a lamp and look for guests. The houses they served lie in the sea. In rain and storm pieces of the storm walk about on land.
+- Two new places on the cliffs: **the Half House**, a villa whose back fell into the sea, with the table still laid, and **the Ox Larder**, where the griffins
+  built their nest of a ship.
+- Three rings of long grass lie along the edge. When the grass lies down, a gust is coming.
+- On some days the Ox-Thief flies round, a griffin as big as a barn, or a whole spear band comes up at once. Five trails, one of them to Grand Cru, the last bull of the wine terraces, who has found the cellar.
+- Both places, outcrops and a cairn belong to somebody else from day to day, and there is treasure to find now.
+
+## 1.395 (2026-12-31)
+
+- The Soot-Glass Caldera is black now: flows of real glass that shine, without the orange haze that hid them. By night whatever burns is mirrored in the ground. The Glass Company are black glass too, and no longer tin.
+- For makers: the picture tool `continent` stands on the game's own land in every view, so it shows the camps the game has.
+
 ## 1.394 (2026-12-31)
 
 - Not from Here, the wave that Lost Property of the Veil-Scarred Basin sends out, can be seen coming: it is shadow now and has a look.

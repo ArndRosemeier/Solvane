@@ -44,6 +44,18 @@
    "flee_m": 26,
    "run_m": 80
   },
+  "vine_goats": {
+   "regions": ["the_sundered_coast_shattered_shoals"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 7.0,
+   "members": [
+    {"creature": "vine_goat", "animal": "goat-white", "count": [3, 5]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 38,
+   "flee_m": 22,
+   "run_m": 65
+  },
   "still_deer": {
    "regions": ["the_chasm_of_falling_roots"],
    "habitat": ["meadow", "wood_edge", "wood"],
@@ -395,6 +407,21 @@
    },
    "hit": "Hit_Stand_R01",
    "death": "Death_Stand_L01"
+  },
+  "goat-white": {
+   "herd": {
+    "file": "goat-white.glb",
+    "idle": "idle",
+    "walk": "walk",
+    "graze": ["idle2"],
+    "rest": {"lying": "sleep", "down": "laydown", "up": "wake up"},
+    "run": "trot",
+    "space_m": 1.5,
+    "flocking": 0.8,
+    "grazing": 0.65
+   },
+   "shared_moves": true,
+   "death": "falls back"
   },
   "goat-black": {
    "herd": {
