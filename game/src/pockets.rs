@@ -227,9 +227,9 @@ struct Glaze {
 }
 
 /// The ferns of the Glass-Dew Clearing, clear as ice, with a little of the splinter's light in them.
-const GLASS: Glaze = Glaze { dark: [58., 92., 112.], light: [226., 244., 250.], roughness: 20, glow: 0.16 };
+const GLASS: Glaze = Glaze { dark: [58., 92., 112.], light: [226., 244., 250.], roughness: 20, glow: 0.7 };
 /// The old path's moss, by which one finds the way at night.
-const GLOW_MOSS: Glaze = Glaze { dark: [26., 62., 34.], light: [150., 236., 150.], roughness: 200, glow: 0.42 };
+const GLOW_MOSS: Glaze = Glaze { dark: [26., 62., 34.], light: [150., 236., 150.], roughness: 200, glow: 1.6 };
 
 fn glazed(mut models: Vec<TreeModel>, look: &Glaze) -> EngineResult<Vec<TreeModel>> {
     let orm = AlbedoMap { width: 2, height: 2, rgba: [255u8, look.roughness, 0, 255].repeat(4).into() };
@@ -242,11 +242,15 @@ fn glazed(mut models: Vec<TreeModel>, look: &Glaze) -> EngineResult<Vec<TreeMode
             [mix(0), mix(1), mix(2), px[3]]
         };
         let rgba: Vec<u8> = src.rgba.chunks_exact(4).flat_map(turn).collect();
-        let picture = AlbedoMap { width: src.width, height: src.height, rgba: rgba.into() };
-        m.set_albedo_map(picture.clone())?;
+        // Light gathers at the bright ribs and tips; the rest stays dark, or the leaf looks flat.
+        let deepened = |px: &[u8]| [0, 1, 2, 3].map(|k| if k == 3 { px[3] } else { (px[k] as u32 * px[1] as u32 * px[1] as u32 / 65025) as u8 });
+        let shine: Vec<u8> = rgba.chunks_exact(4).flat_map(deepened).collect();
+        let picture = |rgba: Vec<u8>| AlbedoMap { width: src.width, height: src.height, rgba: rgba.into() };
+        let (picture, shine) = (picture(rgba), picture(shine));
+        m.set_albedo_map(picture)?;
         let mut maps = m.material_maps().cloned().unwrap_or_default();
         maps.orm = Some(orm.clone());
-        maps.emissive = Some(picture);
+        maps.emissive = Some(shine);
         maps.emissive_factor = [look.glow; 3];
         m.set_material_maps(maps)?;
     }
