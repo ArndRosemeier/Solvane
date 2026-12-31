@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.289 (2026-12-31)
+
+- For makers: every habitat has a file of its own (`data/areas/habitats/<recipe>.json`), so agents of different regions no longer meet in one file. Nothing changes in the game.
+
 ## 1.288 (2026-12-31)
 
 - For makers: the open land gets its own principles, eight work orders for what all regions share, and a list of 27 regions that agents
