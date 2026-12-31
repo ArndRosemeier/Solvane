@@ -12,7 +12,7 @@ Every road of the map belongs to somebody, by stretches, or to nobody (principle
 
 ## How it plays
 
-- **Pairs.** A road is cut where nobody can walk it (towns, bridges, lava, a dungeon's mouth), and each part of 350 m or more has a pair for about
+- **Pairs.** A road is cut where nobody can walk it (towns, bridges, lava, a dungeon's mouth, the Circle of Nations), and each part of 350 m or more has a pair for about
   every 1.5 km. They walk it out and back. Where they are follows from the world's clock, whether anybody is near or not. At low
   density every second pair is missing; at high density long parts have two.
 - **What they fight.** Every monster and outlaw within 25 m of the road, and enemies of their faction. Then they go back to it.
