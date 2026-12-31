@@ -1,0 +1,37 @@
+{
+  "note": "The drowned of Duskhollow Fen get up when the fog lies on the water and walk about where their lanes were; when it lifts they lie down again.",
+  "id": "fen_drowned",
+  "name": "The drowned",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 4.0
+  },
+  "mobs": [
+    {
+      "creature": "drowned_villager",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "drowned_villager",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

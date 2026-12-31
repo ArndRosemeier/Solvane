@@ -113,6 +113,15 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("stone_cliff_stairs", "pockets/prop_stone_cliff_stairs.glb"),
     ("broken_ferry_punt", "pockets/prop_broken_ferry_punt.glb"),
     ("ferry_pier_ruin", "pockets/prop_ferry_pier_ruin.glb"),
+    // Duskhollow Fen: a sunken ferry in two parts made in one place, its landing and bell; and the long table of House Vane, in halves.
+    ("fen_ferry_hull", "pockets/prop_fen_ferry_hull.glb"),
+    ("fen_ferry_deck", "pockets/prop_fen_ferry_deck.glb"),
+    ("fen_jetty", "pockets/prop_fen_jetty.glb"),
+    ("fen_bell_post", "pockets/prop_fen_bell_post.glb"),
+    ("fen_table_head", "pockets/prop_fen_table_head.glb"),
+    ("fen_table_foot", "pockets/prop_fen_table_foot.glb"),
+    ("fen_chair", "pockets/prop_fen_chair.glb"),
+    ("fen_canopy", "pockets/prop_fen_canopy.glb"),
     ("goblin_scrap_pile", "pockets/prop_goblin_scrap_pile.glb"),
     ("highland_shrine_altar", "pockets/prop_highland_shrine_altar.glb"),
     ("contested_pillar", "pockets/prop_contested_pillar.glb"),
@@ -244,10 +253,15 @@ pub fn missing_files(game_root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The lantern people and goblins carry, burning, as a prop to hang up (`prop:burning_lantern`).
+/// The lantern people and goblins carry, burning, as a prop to hang up: `prop:burning_lantern`, and
+/// with the cold flame of the dead or the green light of the drowned `cold_lantern`, `green_lantern`.
 /// It hangs from its spot (0.26 m long at scale 1), so `sink_m` is minus the height of the hook.
 /// Built here, not read from a file. Its light is the dressing's own `lamp`.
-const BURNING_LANTERN: &str = "burning_lantern";
+const LANTERNS: [(&str, (u8, u8, u8)); 3] = [
+    ("burning_lantern", crate::lantern::WARM_GLASS),
+    ("cold_lantern", crate::lantern::COLD_GLASS),
+    ("green_lantern", crate::lantern::GREEN_GLASS),
+];
 
 /// The compass directions in which a glass tree's branches are looked for.
 const GRIP_WAYS: usize = 8;
@@ -423,7 +437,9 @@ pub(crate) fn load_scene_props(
 /// The props of the small places: those read from files, and the lantern built here.
 fn pocket_props(props_root: &Path) -> EngineResult<BTreeMap<&'static str, Vec<PreparedMesh>>> {
     let mut props = load_scene_props(POCKET_PROP_FILES, props_root)?;
-    props.insert(BURNING_LANTERN, vec![crate::lantern::lantern_mesh()?.prepare()]);
+    for (name, glass) in LANTERNS {
+        props.insert(name, vec![crate::lantern::lantern_mesh(glass)?.prepare()]);
+    }
     Ok(props)
 }
 
@@ -1979,8 +1995,8 @@ pub const LOD_FAMILIES: &[&str] = &[
 /// names the instance batch keys by. `None` for an unknown name.
 pub fn dress_target(what: &str) -> Option<(bool, &'static str)> {
     if let Some(k) = what.strip_prefix("prop:") {
-        if k == BURNING_LANTERN {
-            return Some((true, BURNING_LANTERN));
+        if let Some((name, _)) = LANTERNS.iter().find(|(name, _)| *name == k) {
+            return Some((true, *name));
         }
         POCKET_PROP_FILES
             .iter()

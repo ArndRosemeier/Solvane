@@ -22,6 +22,18 @@
    "flee_m": 32,
    "run_m": 90
   },
+  "fen_deer": {
+   "regions": ["duskhollow_fen"],
+   "habitat": ["meadow", "wood_edge", "wood"],
+   "per_km2": 7.0,
+   "members": [
+    {"creature": "fen_deer", "animal": "red-deer-hind", "count": [2, 5]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 45,
+   "flee_m": 26,
+   "run_m": 80
+  },
   "white_deer": {
    "regions": ["sylvaris_the_alabaster_spires"],
    "habitat": ["wood_edge", "meadow", "wood"],

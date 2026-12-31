@@ -190,7 +190,7 @@
     "oakhaven_the_pineward_march": { "climate": "highland", "phase_offset_hours": 0.4, "rain_bias": 1.0, "mist_bias": 1.12, "wind_bias": 0.95, "fog_bank": 0.55 },
     "brambleford_vale": { "climate": "highland", "phase_offset_hours": 1.1, "rain_bias": 0.92, "mist_bias": 1.08, "wind_bias": 0.86 },
     "the_amber_riverlands": { "climate": "highland", "phase_offset_hours": 1.6, "rain_bias": 0.96, "mist_bias": 1.18, "wind_bias": 0.90 },
-    "duskhollow_fen": { "climate": "fen", "phase_offset_hours": 2.2, "rain_bias": 1.15, "mist_bias": 1.32, "wind_bias": 0.85 },
+    "duskhollow_fen": { "climate": "fen", "phase_offset_hours": 2.2, "rain_bias": 1.15, "mist_bias": 1.32, "wind_bias": 0.85, "fog_bank": 0.55 },
     "grom_vash_the_red_crags": { "climate": "arid", "phase_offset_hours": 0.7, "rain_bias": 0.90, "mist_bias": 0.82, "wind_bias": 1.10 },
     "the_eastern_bloodsteppe": { "climate": "arid", "phase_offset_hours": 1.4, "rain_bias": 0.85, "mist_bias": 0.76, "wind_bias": 1.15 },
     "the_ashen_marches": { "climate": "arid", "phase_offset_hours": 2.0, "rain_bias": 0.95, "mist_bias": 1.05, "wind_bias": 1.05 }

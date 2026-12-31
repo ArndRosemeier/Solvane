@@ -2998,7 +2998,7 @@ impl PlayLoop {
     fn guards_lanterns(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
         let (host, night) = (&self.host, solvane_game::lantern::night(self.host.hour()));
         let burns = |u: UnitId| night && host.fight().unit(u).alive() && host.mob(u).is_some_and(|m| m.lantern);
-        let bearers: Vec<_> = self.mob_bodies.iter().filter(|(&u, _)| burns(u)).map(|(&u, b)| (u, b.entity)).collect();
+        let bearers: Vec<_> = self.mob_bodies.iter().filter(|(&u, _)| burns(u)).map(|(&u, b)| (u, b.entity, host.fight().has_tag(u, "undead"))).collect();
         self.road_lanterns.update(world, &bearers, dt)?;
         world.report("road_lanterns", self.road_lanterns.burning());
         Ok(())

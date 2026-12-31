@@ -22,6 +22,7 @@ fn trail(maker: &str, leads: Lead) -> Trail {
         to: HERE.map(|[x, _, z]| [x, z]).to_vec(),
         length_m: None,
         fills_h: None,
+        light: None,
         leads,
     }
 }
