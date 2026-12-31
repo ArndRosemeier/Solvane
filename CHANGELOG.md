@@ -11,6 +11,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   spinners walks between the rooms, a web closes the larder, and two places are hidden: one that people from Oakhaven dug, and one
   that is much older.
 - For whoever builds dungeons: the picture tool `gnollcrag` compiles again.
+
 ## 1.133 (2026-12-31)
 
 - Enemies, pets and companions find their way through every dungeon, from any room to any other. They keep off the rim of a
