@@ -25,6 +25,8 @@ mod doors;
 #[path = "host_door_users.rs"]
 mod door_users;
 pub(super) use door_users::door_key;
+#[path = "host_secrets.rs"]
+mod secrets;
 #[path = "host_underways.rs"]
 mod underways;
 
@@ -757,6 +759,8 @@ pub(super) struct Mechanisms {
     bar_struck: BTreeMap<String, u64>,
     /// Who of those who live here is at which door. Mutate only in `host_door_users.rs`.
     hands: door_users::Hands,
+    /// What the dungeons hide. Mutate only in `host_secrets.rs`.
+    hidden: secrets::Hidden,
     sluice: Cycle,
     /// Mutate only via Host::interact, restore_pyres and sync_pyres.
     pyre_deadlines: BTreeMap<String, u64>,
@@ -792,6 +796,7 @@ impl Mechanisms {
             turns: 0,
             bar_struck: BTreeMap::new(),
             hands: Default::default(),
+            hidden: Default::default(),
             sluice: Cycle::default(),
             pyre_deadlines: BTreeMap::new(),
             closed: TownCover::default(),
@@ -1907,6 +1912,7 @@ impl Host {
         let feet = self.players.get(&who)?.feet;
         // A door handle lies just to one side of the leaf's centre.
         self.mechanisms.near(feet, super::LOOT_RANGE_M + Mechanism::HALF_DEPTH + 0.05)
+            .filter(|m| !self.hides(who, &m.id))
             .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m)))
             // An open door that could be shut comes after whatever else is in reach.
             .min_by(|a, b| {

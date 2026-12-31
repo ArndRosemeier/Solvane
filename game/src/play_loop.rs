@@ -1547,7 +1547,7 @@ impl PlayLoop {
             site.sync(world, &host, frame.dt)?;
         }
         if let Some(ref mut delves) = delve_set {
-            delves.sync(world, &host, frame.dt)?;
+            delves.sync(world, &host, self.who, frame.dt)?;
         }
         if let Some(player) = world.character(t.me) {
             let feet = player.feet;
@@ -3475,6 +3475,8 @@ impl PlayLoop {
         let ppp = frame.ui.ctx().pixels_per_point();
         let mut clicked_corpse: Option<UnitId> = None;
         let fixtures = ClickFixtures { hinges, cloister, gatehouse, delve_set };
+        // (The hand would give away what the eyes have not found.)
+        let hidden = |i: &Intent| matches!(i, Intent::Interact(id) if host.hides(who, id));
         // Over something a click works (a person or a fixture in reach), the
         // pointer becomes a hand.
         let hover = (!demo && !paused && click_at.is_none() && !frame.ui.pointer_over_ui()
@@ -3484,10 +3486,10 @@ impl PlayLoop {
             let (eye, ray) = world.camera().ray_through(at.x, at.y, view_px.x, view_px.y);
             let hit = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me);
             let usable = hit.as_ref().is_some_and(|hit| {
-                fixtures.hit(world, me, feet, hit).is_some() && hit.point.distance(feet) <= HOVER_REACH_M
+                fixtures.hit(world, me, feet, hit).is_some_and(|i| !hidden(&i)) && hit.point.distance(feet) <= HOVER_REACH_M
             }) || click_person(world, view_px, ppp, at, folk, me)
                 .is_some_and(|(_, d, _)| d <= solvane_game::host::TALK_M)
-                || hit.is_some_and(|hit| host.mechanism_at(who, hit.point.to_array()).is_some_and(|(_, ok)| ok));
+                || hit.is_some_and(|hit| host.mechanism_at(who, hit.point.to_array()).is_some_and(|(id, ok)| ok && !host.hides(who, id)));
             if usable {
                 frame.ui.ctx().set_cursor_icon(engine::egui::CursorIcon::PointingHand);
             }
@@ -3574,7 +3576,7 @@ impl PlayLoop {
             }
         }
         let looking =
-            solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, headless);
+            solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, headless, |unit| host.glance(unit).map(Vec3::from_array));
         most_looking = most_looking.max(looking);
         // Where each unit's body is, for the sounds of this frame's events.
         let heard_at: BTreeMap<UnitId, Vec3> = (bodies.units.iter())
@@ -5630,7 +5632,7 @@ impl PlayLoop {
             guide.grave = p.kit.gravestone.is_some();
             guide.quests = !p.kit.quests.active.is_empty() || !p.kit.quests.done.is_empty();
             guide.train = !p.kit.untrained.is_empty();
-            guide.discovered = !p.kit.discovered.is_empty();
+            guide.discovered = p.kit.discovered.iter().any(|d| !solvane_areas::dungeon::Secret::is_mark(d));
             guide.blocked = self.ability_dialog.is_open() || paused || chatting || exchange.is_some()
                 || frame.ui.page_open() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
             field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
