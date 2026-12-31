@@ -1,40 +1,20 @@
 {
  "camps": [
-  {
-   "id": "emberweb_rift_room_0",
-   "name": "Emberweb Rift",
-   "at": [3384.4028, -2500.7256],
-   "y": 148.3497,
-   "mobs": [
-    {"creature": "tunnel_weaver", "level": 5, "at": [0.19971418, 1.1325256], "yaw_deg": 100.00095, "role": "folk"},
-    {"creature": "web_spinner", "level": 5, "at": [-0.19971418, -1.1325256], "yaw_deg": 100.00095, "role": "folk"}
-   ]
-  },
-  {
-   "id": "emberweb_rift_room_1",
-   "name": "Emberweb Rift",
-   "at": [3370.4272, -2528.0164],
-   "y": 146.8511,
-   "patrol": {
-    "route": [[0.0, 0.0], [2.2426758, 4.3791504], [4.3242188, 7.096924], [6.1870117, 9.926514], [7.831543, 12.86792], [9.040283, 15.457764]],
-    "pause_s": [2.0, 6.0],
-    "floors": [146.82944, 146.8133, 147.03499, 147.4103, 147.87134, 148.19963]
-   },
-   "mobs": [
-    {"creature": "web_spinner", "level": 5, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
-    {"creature": "web_spinner", "level": 5, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
-   ]
-  },
-  {
-   "id": "emberweb_rift_guardian",
-   "name": "Emberweb Rift",
-   "at": [3331.2415, -2488.1892],
-   "y": 142.3497,
-   "mobs": [
-    {"creature": "deep_web", "level": 5, "at": [0.0, 0.0], "yaw_deg": 103.26839, "role": "folk"},
-    {"creature": "red_whorl", "level": 6, "at": [0.0, 0.0], "yaw_deg": 103.26839, "role": "folk"}
-   ],
-   "named": [[1, 0]]
-  }
+  {"id": "emberweb_rift_room_0", "name": "Tending the first eggs", "at": [3383.4, -2501.7], "y": 148.35, "mobs": [{"creature": "cinder_weaver", "level": 5, "at": [0, 0], "yaw_deg": 100}, {"creature": "ember_spiderling", "level": 4, "at": [-2.4, 2.2], "yaw_deg": 100}]},
+  {"id": "emberweb_rift_room_1", "name": "Carrying warmth along the ledge", "at": [3370.4, -2528], "y": 146.85, "patrol": {"route": [[0.0, 0], [-10.4, 1], [-25.4, 9], [-35.4, 17]], "pause_s": [3, 8], "floors": [146.85, 147, 148.35, 148.35]}, "mobs": [{"creature": "cinder_weaver", "level": 5, "at": [0, 0], "yaw_deg": 0}, {"creature": "ember_spiderling", "level": 5, "at": [0, 2.2], "yaw_deg": 0}]},
+  {"id": "emberweb_rift_loom", "name": "Over the loom", "at": [3372.9, -2523.5], "y": 146.85, "mobs": [{"creature": "ember_spiderling", "level": 4, "at": [0, 0], "yaw_deg": 20, "hangs": 7}]},
+  {"id": "emberweb_rift_far_end", "name": "At the red veil", "at": [3301.05, -2478.23], "y": 142.35, "mobs": [{"creature": "cinder_weaver", "level": 5, "at": [0, 0], "yaw_deg": 110}, {"creature": "ember_spiderling", "level": 5, "at": [2.2, -0.6], "yaw_deg": 110}]},
+  {"id": "emberweb_rift_larder", "name": "What the gatherers became", "at": [3344.5, -2459.5], "y": 142.35, "mobs": [{"creature": "cinder_matron", "level": 4, "at": [0, 0], "yaw_deg": -140}, {"creature": "ember_spiderling", "level": 4, "at": [-0.8, 1.6], "yaw_deg": -140, "hangs": 5, "from": "high"}]},
+  {"id": "emberweb_rift_behind_the_veil", "name": "Behind the red veil", "at": [3285.45, -2471.38], "y": 141.3, "mobs": [{"creature": "cinder_weaver", "level": 5, "at": [0, 0], "yaw_deg": 110, "hangs": 6}]},
+  {"id": "emberweb_rift_guardian", "name": "Red Whorl", "at": [3266.0, -2464.0], "y": 139.85, "mobs": [{"creature": "red_whorl", "level": 6, "at": [0, 0], "yaw_deg": 100}]}
+ ],
+ "nests": [
+  {"id": "emberweb_rift_eggs_porch", "name": "Fire spiders", "source": "ember_sac", "level": 4, "at": [3379.6, 148.35, -2496.8], "yaw_deg": 140, "wakes_m": 5, "broods": [[{"creature": "ember_spiderling", "level": 4, "at": [0.5, -1.7]}], [{"creature": "ember_spiderling", "level": 4, "at": [1.8, -0.2]}], [{"creature": "ember_spiderling", "level": 4, "at": [0.5, -1.7]}]]},
+  {"id": "emberweb_rift_eggs_1", "name": "Fire spiders", "source": "ember_sac", "level": 5, "at": [3335.52, 142.35, -2485.88], "yaw_deg": 200, "wakes_m": 6, "broods": [[{"creature": "ember_spiderling", "level": 5, "at": [-1.5, -1.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [0.4, -1.8]}], [{"creature": "ember_spiderling", "level": 5, "at": [-1.5, -1.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [0.4, -1.8]}], [{"creature": "ember_spiderling", "level": 5, "at": [-1.5, -1.1]}]]},
+  {"id": "emberweb_rift_eggs_2", "name": "Fire spiders", "source": "ember_sac", "level": 5, "at": [3321.4, 142.35, -2489.57], "yaw_deg": 20, "from": "normal", "wakes_m": 6, "broods": [[{"creature": "ember_spiderling", "level": 5, "at": [1.5, 1.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [-0.4, 1.8]}], [{"creature": "ember_spiderling", "level": 5, "at": [1.5, 1.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [-0.4, 1.8]}], [{"creature": "ember_spiderling", "level": 5, "at": [1.5, 1.1]}]]},
+  {"id": "emberweb_rift_eggs_3", "name": "Fire spiders", "source": "ember_sac", "level": 5, "at": [3313.7, 142.35, -2478.57], "yaw_deg": 200, "wakes_m": 6, "broods": [[{"creature": "ember_spiderling", "level": 5, "at": [-1.5, -1.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [0.4, -1.8]}], [{"creature": "ember_spiderling", "level": 5, "at": [-1.5, -1.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [0.4, -1.8]}], [{"creature": "ember_spiderling", "level": 5, "at": [-1.5, -1.1]}]]},
+  {"id": "emberweb_rift_eggs_4", "name": "Fire spiders", "source": "ember_sac", "level": 5, "at": [3303.12, 142.35, -2481.32], "yaw_deg": 20, "from": "high", "wakes_m": 6, "broods": [[{"creature": "ember_spiderling", "level": 5, "at": [1.5, 1.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [-0.4, 1.8]}], [{"creature": "ember_spiderling", "level": 5, "at": [1.5, 1.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [-0.4, 1.8]}], [{"creature": "ember_spiderling", "level": 5, "at": [1.5, 1.1]}]]},
+  {"id": "emberweb_rift_eggs_kiln_1", "name": "Fire spiders", "source": "ember_sac", "level": 5, "at": [3270.0, 139.85, -2454.5], "yaw_deg": 180, "from": "normal", "wakes_m": 5, "broods": [[{"creature": "ember_spiderling", "level": 5, "at": [-1.3, -1.3]}], [{"creature": "ember_spiderling", "level": 5, "at": [0.7, -1.7]}], [{"creature": "ember_spiderling", "level": 5, "at": [-1.3, -1.3]}], [{"creature": "ember_spiderling", "level": 5, "at": [0.7, -1.7]}]]},
+  {"id": "emberweb_rift_eggs_kiln_2", "name": "Fire spiders", "source": "ember_sac", "level": 5, "at": [3259.0, 139.85, -2470.0], "yaw_deg": 60, "from": "high", "wakes_m": 5, "broods": [[{"creature": "ember_spiderling", "level": 5, "at": [1.8, -0.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [0.8, 1.6]}], [{"creature": "ember_spiderling", "level": 5, "at": [1.8, -0.1]}], [{"creature": "ember_spiderling", "level": 5, "at": [0.8, 1.6]}]]}
  ]
 }

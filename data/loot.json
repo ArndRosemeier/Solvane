@@ -241,6 +241,12 @@
       "trophy_chance": 0.9,
       "carry": "keepsake"
     },
+    "ember_spider": {
+      "trophy": "Red Silk",
+      "coin": false,
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
+    },
     "spider": {
       "trophy": "Spider Silk",
       "coin": false,
