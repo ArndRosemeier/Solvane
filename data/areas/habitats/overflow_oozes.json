@@ -1,0 +1,23 @@
+{
+  "note": "Out in the open grass while it rains, wherever water runs together.",
+  "homes": {
+    "meadow": 0.5,
+    "gully": 1.0,
+    "spring": 0.8,
+    "pond": 0.8
+  },
+  "avoids": {
+    "camp": 50,
+    "town": 60
+  },
+  "slope": [
+    0,
+    0.3
+  ],
+  "territory_m": 60,
+  "way": "haunt",
+  "active": [
+    "rain",
+    "storm"
+  ]
+}

@@ -84,13 +84,13 @@
     {
       "named": "king_gnawbone",
       "region": "valenport_the_harbor_wards",
-      "recipe": "rat_pack",
+      "recipe": "midden_rats",
       "stands_in_for": "wharf_rat"
     },
     {
       "named": "old_mange",
       "region": "valenport_the_harbor_wards",
-      "recipe": "feral_dog_pack",
+      "recipe": "alley_dogs",
       "stands_in_for": "feral_dog"
     }
   ]
