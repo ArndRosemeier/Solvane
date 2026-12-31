@@ -1751,7 +1751,7 @@ impl StartRing<'_> {
                 let r2 = inner * inner + (outer * outer - inner * inner) * rng.f32();
                 let r = r2.sqrt();
                 let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
-                if !self.open(continent, &reach, p, others, out.iter().map(|c| c.at)) {
+                if !self.open(continent, &reach, p, self.gap_m(), others, out.iter().map(|c| c.at)) {
                     continue;
                 }
                 let lvl = Self::level_at(band, [inner, outer], r);

@@ -8,7 +8,7 @@ by night the smugglers, and whoever finds a place empty takes it.
 | When | What one meets |
 | --- | --- |
 | By day | Hatchlings on warm rock, harpies on the tors, crabs on the shore, robbers behind walls, rats |
-| By night | The bleached dead at the cairns, smugglers in their store |
+| By night | The bleached dead at the cairns, smugglers in their store, and two more with a lantern who carry a crate from the cove to one of three places (`smugglers`) |
 | In the fog | Drowned deckhands (levels 3 to 12, one or two together), slow like all the dead. They come and go with the fog |
 | On some days | Old Bellows on foot, the crabs' march, a drake high over the Slag Tooth, a great borer, or five of the drowned in file through the fog (`great`) |
 
@@ -35,7 +35,7 @@ belong to nobody, on purpose. The guards and the cliff bandits fight on sight, s
 
 | Trail | Cunning | Ends at |
 | --- | --- | --- |
-| `cove_crate` | easy | a smugglers' crate, buried |
+| `cove_crate` | easy | a smugglers' crate, buried, and another one three days later |
 | `copper_wire` | easy | Spooltail |
 | `drowned_walk` | easy | the Fog Bell |
 | `sailcloth` | sharp | Sailcloth |
