@@ -1361,7 +1361,7 @@ fn plan_camps_scoped(
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
     let held_spots = holders::spots(continent, life, keep);
-    let mut moving = plant_starter_rings(continent, life, field, levels, seed, &held_spots, &mut out, &mut taken)?;
+    let moving = plant_starter_rings(continent, life, field, levels, seed, &held_spots, &mut out, &mut taken)?;
     let before = out.len();
     place_region_life(
         continent,
@@ -1387,7 +1387,6 @@ fn plan_camps_scoped(
     // The packs keep clear of them, in the game as in a survey.
     let mut held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
     held.extend(smugglers::plan(continent, life, field, levels, seed, &mut out)?);
-    ring_moves::make_way(&mut moving, &held, life.starters.gap_m, &mut out);
     held.extend(moving);
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));

@@ -2,7 +2,8 @@
 //! its band and changes between the two every few days (`stays_days` of a band
 //! in `starter_rings.json`). It is a [`HeldPlace`] like any other, with one of
 //! two camps out at a time, so as many are there as before and of the same
-//! kinds. The groups right outside the gate have no second home.
+//! kinds. Where the land is too full for that, two groups of different kinds
+//! change homes with each other. Those right outside the gate stay.
 
 use super::*;
 use crate::life::holders::HeldBy;
@@ -45,32 +46,30 @@ impl StartRing<'_> {
             let between = [inner, self.from() + band.to_m];
             inner = between[1];
             let Some(stays) = band.stays_days else { continue };
+            let mut stuck = vec![];
             for first in 0..out.len() {
                 let far = dist(out[first].at, self.place.at);
                 if out[first].window.is_some() || !(between[0]..between[1]).contains(&far) {
                     continue;
                 }
                 let Some(second) = self.second_home(continent, life, levels, seed, reach, others, out, first, (band, between)) else {
+                    stuck.push(first);
                     continue;
                 };
-                let by = |c: &PlannedCamp, own| HeldBy {
-                    camps: vec![c.id.clone()],
-                    own,
-                    creatures: c.mobs.iter().map(|m| m.creature.clone()).collect(),
-                    weight: 1.0,
-                    active: c.active.clone(),
-                    stands: vec![c.at],
-                    sign: None,
-                };
-                places.push(HeldPlace {
-                    id: out[first].id.clone(),
-                    region: out[first].region.clone(),
-                    at: out[first].at,
-                    who: vec![by(&out[first], true), by(&second, false)],
-                    empty: 0.0,
-                    stays_days: Some(stays),
-                });
+                places.push(two_homes(&[&out[first]], &[&second], stays));
                 out.push(second);
+            }
+            while let Some(a) = stuck.pop() {
+                let swap = (0..stuck.len()).rev().find_map(|k| {
+                    let b = stuck[k];
+                    let [to_b, to_a] = [(a, b), (b, a)].map(|(who, to)| self.in_place_of(continent, life, levels, seed, reach, out, who, to));
+                    Some((k, to_b?, to_a?))
+                });
+                if let Some((k, to_b, to_a)) = swap {
+                    let b = stuck.remove(k);
+                    places.push(two_homes(&[&out[a], &out[b]], &[&to_b, &to_a], stays));
+                    out.extend([to_b, to_a]);
+                }
             }
         }
         places
@@ -92,8 +91,6 @@ impl StartRing<'_> {
     ) -> Option<PlannedCamp> {
         const TRIES: usize = 500;
         let old = &out[first];
-        let town = self.town;
-        let keep = Some((self.place.at, self.from()));
         let ri = continent.region_index(old.at[0], old.at[1]);
         // Who is out by day may have a home where somebody else has the night.
         let half = |c: &PlannedCamp| ["day", "night"].into_iter().position(|h| c.active == [h]);
@@ -112,22 +109,62 @@ impl StartRing<'_> {
             {
                 return None;
             }
-            let recipe = &life.recipes[&old.recipe];
-            let region = &continent.map.regions[ri];
-            let mut c = make(continent, self.field, recipe, region, ri, first, p, old.level, hash3(seed, first as i64, (r * 100.0) as i64), levels, Some(town), keep)?;
-            if self.strays(&c, reach) || c.mobs.len() < old.mobs.len() {
-                return None;
-            }
-            c.mobs.truncate(old.mobs.len());
-            for (m, was) in c.mobs.iter_mut().zip(&old.mobs) {
-                m.creature.clone_from(&was.creature);
-                m.level = old.level;
-            }
-            c.id = format!("{}_b", old.id);
-            c.starter = true;
-            c.active.clone_from(&old.active);
-            Some(c)
+            self.moved(continent, life, levels, hash3(seed, first as i64, (r * 100.0) as i64), reach, old, first, p)
         })
+    }
+
+    /// The group `who` where the group `to` lives: another kind, of the same
+    /// level and hours, and far enough off that one notices.
+    #[allow(clippy::too_many_arguments)]
+    fn in_place_of(
+        &self,
+        continent: &Continent,
+        life: &LifeData,
+        levels: LevelsOf,
+        seed: u64,
+        reach: &Reach,
+        out: &[PlannedCamp],
+        who: usize,
+        to: usize,
+    ) -> Option<PlannedCamp> {
+        const FAR_M: f32 = 120.0;
+        const ROUNDS: i64 = 8;
+        let (old, there) = (&out[who], &out[to]);
+        let suits = old.recipe != there.recipe && old.level == there.level && old.active == there.active && dist(old.at, there.at) >= FAR_M;
+        let round = |n| self.moved(continent, life, levels, hash3(seed, who as i64, 0x5A00 + n), reach, old, who, there.at);
+        suits.then(|| (0..ROUNDS).find_map(round)).flatten()
+    }
+
+    /// The same group `old`, the `n`th of the ring, with its home at `p`.
+    #[allow(clippy::too_many_arguments)]
+    fn moved(
+        &self,
+        continent: &Continent,
+        life: &LifeData,
+        levels: LevelsOf,
+        seed: u64,
+        reach: &Reach,
+        old: &PlannedCamp,
+        n: usize,
+        p: P2,
+    ) -> Option<PlannedCamp> {
+        let keep = Some((self.place.at, self.from()));
+        let ri = continent.region_index(p[0], p[1]);
+        let region = &continent.map.regions[ri];
+        let recipe = &life.recipes[&old.recipe];
+        let mut c = make(continent, self.field, recipe, region, ri, n, p, old.level, seed, levels, Some(self.town), keep)?;
+        if self.strays(&c, reach) || c.mobs.len() < old.mobs.len() {
+            return None;
+        }
+        c.mobs.truncate(old.mobs.len());
+        for (m, was) in c.mobs.iter_mut().zip(&old.mobs) {
+            m.creature.clone_from(&was.creature);
+            m.level = old.level;
+        }
+        c.id = format!("{}_b", old.id);
+        c.starter = true;
+        c.active.clone_from(&old.active);
+        Some(c)
     }
 
     /// Whether a group may live at `p`: open ground the gate reaches, clear of all others.
@@ -139,16 +176,23 @@ impl StartRing<'_> {
     }
 }
 
-/// Gives up each second home that lies where somebody `held` has a place of the
-/// map: a place's own people come first, and that group stays where it is.
-pub(super) fn make_way(moving: &mut Vec<HeldPlace>, held: &[HeldPlace], gap_m: f32, out: &mut Vec<PlannedCamp>) {
-    let theirs: Vec<P2> = held.iter().flat_map(|p| &p.who).flat_map(|h| &h.stands).copied().collect();
-    moving.retain(|p| {
-        let second = &p.who[1];
-        let clear = second.stands.iter().all(|at| theirs.iter().all(|t| dist(*at, *t) >= gap_m));
-        if !clear {
-            out.retain(|c| !second.camps.contains(&c.id));
-        }
-        clear
-    });
+/// The groups `first` and the same ones at their other homes, in turn.
+fn two_homes(first: &[&PlannedCamp], other: &[&PlannedCamp], stays: u64) -> HeldPlace {
+    let by = |camps: &[&PlannedCamp], own| HeldBy {
+        camps: camps.iter().map(|c| c.id.clone()).collect(),
+        own,
+        creatures: camps.iter().flat_map(|c| &c.mobs).map(|m| m.creature.clone()).collect(),
+        weight: 1.0,
+        active: camps[0].active.clone(),
+        stands: camps.iter().map(|c| c.at).collect(),
+        sign: None,
+    };
+    HeldPlace {
+        id: first[0].id.clone(),
+        region: first[0].region.clone(),
+        at: first[0].at,
+        who: vec![by(first, true), by(other, false)],
+        empty: 0.0,
+        stays_days: Some(stays),
+    }
 }
