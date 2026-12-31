@@ -270,7 +270,8 @@ impl<'a> House<'a> {
     /// A lantern that hangs from the ceiling on its cord, over `a`, `b`.
     pub fn lamp(&mut self, a: f32, b: f32, color: Color, power: f32) -> EngineResult<()> {
         let p = self.on.at(a, 2.75, b);
-        cord(&mut self.m.enamel, p + Y * 0.34, self.on.at(a, PEAT_M, b), [0., 0.014], rgb(120, 104, 80))?;
+        let roof = super::works::roof_over(&self.room, p.x, p.z).max(PEAT_M);
+        cord(&mut self.m.enamel, p + Y * 0.34, p.with_y(roof + 0.1), [0., 0.014], rgb(120, 104, 80))?;
         for (y, r, h) in [(-0.2, 0.12, 0.05), (0.17, 0.12, 0.05)] {
             turned(&mut self.m.bronze, p + Y * y, [(0., r, 0.), (h, r, 0.), (h + 0.1, 0.02, 0.)], 6, iron())?;
         }

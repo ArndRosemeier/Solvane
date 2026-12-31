@@ -13,6 +13,36 @@ The Hall of the Frost-Thane (level 48 to 58) made anew: giants and berserkers fi
 - **A second way in:** a cleft on the shore of the fjord, below the window.
 - **Four hidden walls,** each with a sign that gives it away, and what was put behind them.
 
+## 1.251 (2026-12-31)
+
+- The crier and the Rent Collector of the Below Market can hold their lamp and their spike now. The game stopped where they came into view.
+- In the Below Market a lamp of the counting house hangs from the roof, and the bills are pasted on the rock instead of before it.
+
+## 1.250 (2026-12-31)
+
+- The Vault of the Pale Conclave after its first pictures: the dry garden grows lavender, foxgloves and poppies, and the shut door fills its ring.
+- Its lectors now weaken and stare instead of flinging spells, its masters call lightning that one can break, and its sphinxes are no veterans any more: every class can
+  win nearly every ordinary fight there alone.
+- The door to the proctors' lodge stands free (a statue and its niche stood in the way), and the hounds of the Pyre-Fields no longer lie in the edge of their bed of ash.
+
+## 1.249 (2026-12-31)
+
+The Sheared Spire: the Keepers' star charts lie on the floors they were set into instead of sinking into them, and the
+stones that circle the light leave a wake that fades instead of a bar. On normal density its echoes and sparks mostly stand alone now,
+so that every class can get past them by itself. High density brings the second one back.
+
+## 1.248 (2026-12-31)
+
+- The Star-Circle Barrow after its pictures: the spilled sap in the druids' store is a dull amber pool and no longer glares.
+
+## 1.247 (2026-12-31)
+
+For the agents: several of them may rework parts of the Underways side by side. Nothing changes in the game.
+
+## 1.246 (2026-12-31)
+
+The Wreck of the Silver Sovereign, fairer once more: the drowned stars and the gunners stand by themselves now, so that every class gets past them alone, druids and bards too. No fight aboard her has become longer, there are three more small ones.
+
 ## 1.245 (2026-12-31)
 
 - The check of the ship's bell passes again.

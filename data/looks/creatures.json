@@ -960,6 +960,7 @@
     "naga_priestess": {"models": ["relic-naga-priestess"]},
     "veil_spawn": {"models": ["relic-veil-spawn"]},
     "conclave_ritualist": {"models": ["conclave-lector"]},
+    "conclave_lector": {"models": ["conclave-lector"]},
     "mirror_wraith": {"models": ["relic-mirror-wraith"]},
     "conclave_archmage": {"models": ["conclave-fellow"]},
     "astral_sphinx": {"models": ["creature_astral_sphinx"]},
