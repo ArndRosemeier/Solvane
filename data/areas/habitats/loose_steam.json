@@ -1,0 +1,26 @@
+{
+  "note": "Steam that came out of the ground and stayed. In the fog and in the cold hours it goes about.",
+  "homes": {
+    "spring": 1.0,
+    "meadow": 0.8,
+    "pond": 0.6,
+    "glade": 0.4
+  },
+  "avoids": {
+    "town": 180,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 190,
+  "way": "loner",
+  "active": [
+    "dawn",
+    "dusk",
+    "fog"
+  ],
+  "resident_chance": 0.85
+}
