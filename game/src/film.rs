@@ -476,8 +476,11 @@ impl Film {
         if scene.great.is_some() {
             self.beast = beast(host, stage.overland.as_deref_mut());
         }
-        if let Some(feet) = scene.whom.as_ref().and_then(|word| nearest_of(host, word, self.at)) {
-            self.at = feet;
+        // (Not while the land comes in: a camera that walks would wait for it for ever.)
+        if !matches!(self.step, Step::Go | Step::Load(..)) {
+            if let Some(feet) = scene.whom.as_ref().and_then(|word| nearest_of(host, word, self.at)) {
+                self.at = feet;
+            }
         }
         if scene.front {
             self.follow_fight(host, here.continent, frame.dt);

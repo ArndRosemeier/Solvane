@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The wilted grass over a pit in a meadow is greener and frays out into the grass round it: seen on the real land it was still one round yellow spot.
+- The film demo can follow somebody: `whom` with a part of a camp's id (`smugglers_`).
+
 ## 1.392 (2026-12-31)
 
 - The game no longer stops when a smuggler near Cinderwick takes up his crate by night (since 1.335). He carries it on his back now.

@@ -29,6 +29,8 @@ const LAPS_M: f32 = 0.75;
 const SAGS_M: f32 = 0.08;
 /// Its edge dips under the ground so far (m): the land's voxels fall away a little beside a hole.
 const DIPS_M: f32 = 0.26;
+/// So far past the mat's edge a few stalks lie about (m).
+const STREWN_M: f32 = 0.6;
 /// From how much green on (`Continent::look_at`) a pit is hidden under grass.
 const MEADOW: f32 = 0.35;
 
@@ -56,7 +58,7 @@ impl Cover {
 
     fn stalk(self, rng: &mut Rng) -> Color {
         let of = match self {
-            Self::Grass => [rgb(150, 156, 66), rgb(132, 146, 58), rgb(166, 164, 84), rgb(178, 168, 100)],
+            Self::Grass => [rgb(128, 158, 62), rgb(110, 146, 54), rgb(150, 162, 76), rgb(172, 166, 96)],
             Self::Litter => [rgb(176, 156, 96); 4],
         };
         dimmed(of[rng.range([0., 3.99]) as usize], rng.range([0.6, 1.]))
@@ -64,7 +66,7 @@ impl Cover {
 
     fn ground(self, rng: &mut Rng) -> Color {
         match self {
-            Self::Grass => dimmed(rgb(108, 116, 50), rng.range([0.7, 1.])),
+            Self::Grass => dimmed(rgb(94, 114, 46), rng.range([0.7, 1.])),
             Self::Litter => dimmed(rgb(92, 68, 46), rng.range([0.6, 1.])),
         }
     }
@@ -98,7 +100,7 @@ fn mat(cover: Cover, rng: &mut Rng) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     const SIDES: usize = 28;
     let far = RADIUS_M + LAPS_M;
-    let ragged: Vec<f32> = (0..SIDES).map(|_| rng.range([0.86, 1.06])).collect();
+    let ragged: Vec<f32> = (0..SIDES).map(|_| rng.range([0.8, 1.1])).collect();
     let mut under: Vec<engine::mesh::PointId> = vec![];
     let mid = m.add_point(Vec3::Y * (mat_up(0.) - 0.02))?;
     m.set_point_color(mid, cover.ground(rng))?;
@@ -123,11 +125,17 @@ fn mat(cover: Cover, rng: &mut Rng) -> EngineResult<Mesh> {
     }
     let mut strew = |n: usize, size: [[f32; 2]; 2], straw: bool, rng: &mut Rng| -> EngineResult<()> {
         for _ in 0..n {
-            let r = far * 1.04 * rng.range([0., 1.]).sqrt();
+            // Some lie past its edge, thinner and thinner, so that no line shows where it ends.
+            let r = if straw && rng.range([0., 1.]) < 0.2 {
+                far + STREWN_M * rng.range([0., 1.]).powi(2)
+            } else {
+                far * 1.04 * rng.range([0., 1.]).sqrt()
+            };
             let (round, turn) = (rng.range([0., TAU]), rng.range([0., TAU]));
-            let p = polar(round, r, mat_up(r) + rng.range([0., 0.035]));
+            let up = if r > far { rng.range([0.02, 0.07]) } else { mat_up(r) + rng.range([0., 0.035]) };
+            let p = polar(round, r, up);
             // It lies along the mat, or the falling rim would swallow it.
-            let falls = (mat_up(r + 0.05) - mat_up(r - 0.05)) / 0.1 * (turn - round).cos();
+            let falls = if r > far { 0. } else { (mat_up(r + 0.05) - mat_up(r - 0.05)) / 0.1 * (turn - round).cos() };
             let way = polar(turn, 1., falls + rng.range([-0.08, if straw { 0.22 } else { 0.4 }])).normalize();
             let c = if straw { cover.stalk(rng) } else { dead_leaf(rng) };
             leaf(&mut m, p, way, [rng.range(size[0]), rng.range(size[1])], c)?;
