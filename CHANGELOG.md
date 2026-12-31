@@ -10,6 +10,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   always at home, and calls the others when he is losing. There are two ways round to him, a back door on the hill, and two
   places that somebody hid well.
 
+## 1.130 (2026-12-31)
+
+- Fight check for dungeons (`combat-sim --dungeon`): it now counts the gangs that send out patrols and the nests, not only the
+  fixed groups.
+
 ## 1.129 (2026-12-31)
 
 - Groundwork for the new dungeons: a pack can call out on its way home. Wolves howl and gnolls whoop from where they really
