@@ -93,7 +93,8 @@ impl Claim {
         let d = dist(self.at, b.at);
         d < rules::GROUP_GAP_M
             || (self.recipe == b.recipe && d < self.territory)
-            || (d < self.gap.max(b.gap)
+            // (The nearer of the two gaps: each side looks only as far as its own.)
+            || (d < self.gap.min(b.gap)
                 && matches!((&self.faction,&b.faction),(Some(x),Some(y)) if enemies(x,y)||enemies(y,x)))
     }
 }
