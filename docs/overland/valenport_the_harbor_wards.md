@@ -20,9 +20,19 @@ Level 1 to 5 outside the walls; the ring round the start town (600 m) is as mild
 **The roads** belong to the Valenport guard: King's Causeway east to the ditch of the Yeomanry, the Coastal Spur south to where the
 beat ends ([roads.md](roads.md)). Past that nobody keeps it.
 
-**Places that change hands:** a broken wall and a thicket so far ([holders.md](holders.md)).
+**Places that change hands:** eight ([holders.md](holders.md)): the three sights below, three broken walls and two thickets.
 
 **Hidden:** a chest somebody threw away, with those who threw it, on about one place in three square kilometres.
+
+## Three sights
+
+| Place | Where | Who is there |
+| --- | --- | --- |
+| **The Tip** (`valenport_tip`) | -1580, -268, south of King's Causeway | midden rats by day and night, dogs or cutpurses after dark |
+| **Give-Back Strand** (`give_back_strand`) | -2588, 262, the beach south of the harbour | shore crabs by day, cutpurses or dogs after dark |
+| **The Drovers' Pound** (`drovers_pound`) | -2367, 341, west of the Coastal Spur | dogs, cutpurses or rats; the gap in the fence is Breakgate's |
+
+Pictures, painted targets and prompts: `calibration/valenport_wards/`.
 
 ## What comes by
 
@@ -46,4 +56,5 @@ beat ends ([roads.md](roads.md)). Past that nobody keeps it.
 
 `data/world/veridia/regions/valenport_the_harbor_wards.json`, the recipes `midden_rats`, `alley_dogs`, `wall_cutpurses`, `overflow_oozes`,
 `drain_blacktails`, `strand_crabs`, `thrown_away_chest` and `skirmish_rag_pickers` in `data/areas/`, and the two named ones in
-`data/bestiary.json`. The bull is AssetGenerator's `creature_drovers_bull`; its concept is in `calibration/valenport_wards/concept/`.
+`data/bestiary.json`. The sights are in `data/world/veridia/pockets.json`. The bull is AssetGenerator's `creature_drovers_bull`, the heaps
+are its `prop_refuse_heap`; the concepts are in `calibration/valenport_wards/concept/`.
