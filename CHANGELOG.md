@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.168 (2026-12-31)
+
+- Redstinger's Hollows near Grom-Vash (level 7 to 10) are reworked. The scorpions lie under the sand now: a ring of dry scrub, two claws and a tail show where. It trembles, and then one digs itself out. Go round the rings, or strike first.
+- New there: a hall of deep sand, a shelf high above the Mica Well, and three hidden places, one of them the way by which two people of the caravan got out.
+- The drowned of the Undercroft Cisterns look drowned: cold, blue-grey skin. The hidden rooms there are better furnished.
+- For other places: beasts can dig themselves out of the ground (`gets_up` of a nest).
+
 ## 1.167 (2026-12-31)
 
 - The Lost Assay (level 6 to 7, Assay Lane east of Cinderwick) is a new place: a silver mine that never held silver, whose buried

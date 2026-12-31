@@ -561,9 +561,9 @@ The well is still a place of oaths, though. The words are cut in the wall at the
 ### Redstinger's Hollows {#redstingers_hollows places=redstingers_hollows}
 *Burrows under Red-Scrub Flats, south-east of Grom-Vash · found the hard way in 623 AS*
 
-The flats look like good ground for a caravan, being level and dry. They are level because the sand has filled them, and what it has filled is a scorpion warren that may be older than Grom-Vash. The Iron-Tusk riders have a rule about it which they teach to children first: if the scrub grows in a ring, ride round the ring.
+The flats look like good ground for a caravan, being level and dry. They are level because the sand has filled them, and what it has filled is a scorpion warren that may be older than Grom-Vash. The Iron-Tusk riders have a rule about it which they teach to children first: if the scrub grows in a ring, ride round the ring. A scorpion lies under it, and it feels you coming before you see its claws.
 
-In the spring of 623 AS a drover out of Cinderwick, with nine carts and thirty-one people, did not know the rule. The lead carts went through the roof of the largest chamber. The rest were lowered after them on ropes, on purpose, because there was a sandstorm coming and it was out of the wind down there. That decision was sound for about a day. Two people came back up, and the tally they had kept is still where they left it.
+In the spring of 623 AS a drover out of Cinderwick, with nine carts and thirty-one people, did not know the rule. The lead carts went through the roof of the largest chamber. The rest were lowered after them on ropes, on purpose, because there was a sandstorm coming and it was out of the wind down there. That decision was sound for about a day. Two people came back up. They had dug their own way, by hand, and stood boards up behind them. The tally they had kept is still where they left it.
 
 The hole never closed. The desert has been running down through it for eleven years, a thread at a time, and because the sand of the flats is half mica the thread shines when the sun stands over it. The riders call it the Mica Well and will tell you it is the most beautiful thing in the Crags. They will also tell you how many people have seen it, which is not many.
 
