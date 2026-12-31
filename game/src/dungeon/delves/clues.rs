@@ -36,7 +36,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 /// The materials of all clues of the world. Engine holds 512 of them and there are more clues than
 /// that, so whoever stands out has one of its own only as long as it does.
 #[derive(Default)]
-pub(super) struct Looks {
+struct Looks {
     /// Of all that nobody has noticed: the light of its own, and the material.
     resting: Vec<(f32, CustomMaterialId)>,
     /// Those that nobody wears at the moment.
@@ -142,12 +142,6 @@ impl Clues {
         Ok(signs)
     }
 
-    pub fn spawn_all(all: Vec<Self>, world: &mut World, host: &Host) -> EngineResult<(Vec<LiveClues>, Looks)> {
-        let mut looks = Looks::default();
-        let live = all.into_iter().map(|c| c.spawn(world, host, &mut looks)).collect::<EngineResult<_>>()?;
-        Ok((live, looks))
-    }
-
     fn spawn(self, world: &mut World, host: &Host, looks: &mut Looks) -> EngineResult<LiveClues> {
         let mut signs = vec![];
         let to_world = |p: Vec3| self.base.to_matrix().transform_point3(p);
@@ -188,7 +182,26 @@ struct LiveSign {
     own: Option<CustomMaterialId>,
 }
 
-pub(super) struct LiveClues {
+/// The clues of all dungeons, in the world.
+pub(super) struct Shown {
+    all: Vec<LiveClues>,
+    looks: Looks,
+}
+
+impl Shown {
+    pub fn spawn(all: Vec<Clues>, world: &mut World, host: &Host) -> EngineResult<Self> {
+        let mut looks = Looks::default();
+        let all = all.into_iter().map(|c| c.spawn(world, host, &mut looks)).collect::<EngineResult<_>>()?;
+        Ok(Self { all, looks })
+    }
+
+    /// `who` looks on.
+    pub fn sync(&mut self, world: &mut World, host: &Host, who: PlayerId, clock_s: f32, dt: f32) -> EngineResult<()> {
+        self.all.iter_mut().try_for_each(|c| c.sync(world, &mut self.looks, host, who, clock_s, dt))
+    }
+}
+
+struct LiveClues {
     id: String,
     foot: Vec3,
     signs: Vec<LiveSign>,
@@ -200,7 +213,7 @@ pub(super) struct LiveClues {
 }
 
 impl LiveClues {
-    pub fn sync(&mut self, world: &mut World, looks: &mut Looks, host: &Host, who: PlayerId, clock_s: f32, dt: f32) -> EngineResult<()> {
+    fn sync(&mut self, world: &mut World, looks: &mut Looks, host: &Host, who: PlayerId, clock_s: f32, dt: f32) -> EngineResult<()> {
         let near = host.player(who).is_some_and(|p| Vec3::from_array(p.feet).distance(self.foot) < TENDED_M);
         if !near {
             self.out = 0.;

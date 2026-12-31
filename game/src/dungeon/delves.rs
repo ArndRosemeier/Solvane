@@ -1084,11 +1084,10 @@ impl DelveSetPlan {
 
         let hazards = Vent::place_all(self.hazards, world)?;
 
-        let (clues, looks) = clues::Clues::spawn_all(self.clues, world, host)?;
+        let clues = clues::Shown::spawn(self.clues, world, host)?;
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(DelveSet {
             clues,
-            looks,
             seen: host.opened_fixtures().len(),
             turns: host.door_turns(),
             moving: Vec::new(),
@@ -1380,8 +1379,7 @@ pub struct DelveSet {
     /// `Host::door_turns` at the last look.
     turns: usize,
     moving: Vec<usize>,
-    clues: Vec<clues::LiveClues>,
-    looks: clues::Looks,
+    clues: clues::Shown,
     hazards: Vec<LiveVent>,
     /// What of it was heard since it was last asked, and where.
     heard: Vec<(&'static str, Vec3)>,
@@ -1452,9 +1450,7 @@ impl DelveSet {
             }
         }
         self.clock_s = (self.clock_s + dt) % 3600.;
-        for c in &mut self.clues {
-            c.sync(world, &mut self.looks, host, who, self.clock_s, dt)?;
-        }
+        self.clues.sync(world, host, who, self.clock_s, dt)?;
         for f in &mut self.hazards {
             let phase = host.hazard_phase(f.id()).unwrap_or(HazardPhase::Dormant);
             // The host's own time: a stone or a lurker is drawn where it strikes.
