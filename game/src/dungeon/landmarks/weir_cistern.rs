@@ -376,7 +376,7 @@ fn spit(m: &mut Casting, c: Vec3) -> EngineResult<()> {
 /// A hide thrown down to sleep on: it follows the floor.
 fn hide(m: &mut Mesh, room: &Room, at: Vec3, yaw_deg: f32, k: &mut Works) -> EngineResult<()> {
     let [x, _, z] = axes(yaw_deg);
-    let tint = dimmed([rgb(112, 84, 58), rgb(148, 118, 84), rgb(92, 82, 74)][(k.rng.f32() * 2.99) as usize], 1.);
+    let tint = dimmed([rgb(186, 142, 96), rgb(208, 172, 124), rgb(164, 140, 112)][(k.rng.f32() * 2.99) as usize], 1.);
     let edge = |a: f32| 1. + 0.16 * (a * 3.).sin() + 0.1 * (a * 7. + yaw_deg).sin();
     let mut rings = vec![];
     for r in 0..5 {
@@ -388,7 +388,7 @@ fn hide(m: &mut Mesh, room: &Room, at: Vec3, yaw_deg: f32, k: &mut Works) -> Eng
             let Some(q) = room.floor(p) else { return Ok(()) };
             let lift = 0.075 * (1. - share.powi(4)) + 0.012 + 0.018 * (a * 5. + share * 9.).sin().abs() * (1. - share);
             let id = m.add_point(q + Y * lift)?;
-            m.set_point_color(id, dimmed(tint, 0.82 + 0.2 * (a * 4. + share * 6.).sin().abs()))?;
+            m.set_point_color(id, dimmed(tint, (0.55 + 0.5 * share) * (0.8 + 0.25 * (a * 9. + share * 11.).sin().abs())))?;
             ring.push(id);
         }
         rings.push(ring);
@@ -429,7 +429,7 @@ fn canal(k: &mut Works) -> EngineResult<()> {
     sluice(&mut m, &mut posts, &room, k)?;
     winch(&mut m, &mut posts, &room, Vec3::new(-4.2, 0., long - 5.4))?;
     // Silt in the corners, and what the river had taken.
-    let mud = [rgb(96, 78, 54), rgb(122, 100, 70)];
+    let mud = [rgb(158, 130, 90), rgb(184, 154, 110)];
     for (x, z, a, b, h) in [(4.6, 15.5, 1.7, 2.8, 0.42), (-4.8, 6., 1.4, 3.2, 0.38), (4.9, -7., 1.3, 3.4, 0.36), (-4.7, -17., 1.6, 2.6, 0.4), (4.4, -18., 1.8, 2.4, 0.45)] {
         if let Some(p) = room.floor(Vec3::new(x, 0., z)) {
             super::works::drift(&mut m.stone, p, [a, b], h, 40 + (z.abs() * 3.) as u64, mud)?;
