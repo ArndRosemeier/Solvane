@@ -3,14 +3,11 @@
 //! sits: her funnel hangs from the kiln's roof down to what it was wound on.
 use super::super::delves::fissure;
 use super::hewn::{axes, column};
-use super::wild::{across, cocoon, egg, silk, web};
+use super::wild::{across, cocoon, egg, red_silk, silk, web};
 use super::works::{roof_over, Works};
 use super::*;
 use solvane_areas::noise::Rng;
 
-fn red_silk() -> Color {
-    rgb(206, 62, 40)
-}
 fn basalt() -> [Color; 2] {
     [rgb(236, 214, 204), rgb(196, 172, 164)]
 }
@@ -134,7 +131,8 @@ fn thread<const N: usize>(m: &mut Mesh, path: [Vec3; N], r: f32, color: Color) -
 /// Old silk slung between two walls: threads side by side from `a` to `b`
 /// (each the two ends of an edge), hanging `slack` low, tied to each other and
 /// torn, with shreds that trail from it.
-fn hammock(m: &mut Mesh, a: [Vec3; 2], b: [Vec3; 2], slack: f32, color: Color, rng: &mut Rng) -> EngineResult<()> {
+/// Gives back a spot of its middle thread, for what hangs from it.
+fn hammock(m: &mut Mesh, a: [Vec3; 2], b: [Vec3; 2], slack: f32, color: Color, rng: &mut Rng) -> EngineResult<Vec3> {
     const THREADS: usize = 27;
     const TIES: usize = 11;
     let mut spots = [[Vec3::ZERO; TIES]; THREADS];
@@ -157,7 +155,7 @@ fn hammock(m: &mut Mesh, a: [Vec3; 2], b: [Vec3; 2], slack: f32, color: Color, r
             if rng.chance(0.3) {
                 continue;
             }
-            let (p, q) = (spots[i - 1][j], spots[i][j].lerp(spots[i][(j + 1).min(TIES - 1)], rng.range([0., 0.6])));
+            let (p, q) = (spots[i - 1][j], spots[i][j + rng.chance(0.3) as usize]);
             thread(m, [p, p.lerp(q, 0.5) - Y * 0.05, q], 0.006, color)?;
         }
         if i % 3 == 1 {
@@ -167,7 +165,7 @@ fn hammock(m: &mut Mesh, a: [Vec3; 2], b: [Vec3; 2], slack: f32, color: Color, r
             thread(m, [p, p - Y * long * 0.5 + drift * 0.4, p - Y * long + drift], 0.008, color)?;
         }
     }
-    Ok(())
+    Ok(spots[THREADS / 2][rng.count([4, 6]) as usize])
 }
 
 /// The silk over the cleft: hammocks one above the other from wall to wall,
@@ -181,16 +179,24 @@ fn cleft_silk(k: &mut Works) -> EngineResult<()> {
         let wide = k.rng.range([1.8, 3.4]);
         let (Some([a0, b0]), Some([a1, b1])) = (edge(along - wide, up), edge(along + wide, up + k.rng.range([-0.9, 0.9]))) else { continue };
         let slack = a0.distance(b0) * k.rng.range([0.13, 0.24]);
-        hammock(&mut part, [a0, a1], [b0, b1], slack, silk(), &mut k.rng)?;
+        let hook = hammock(&mut part, [a0, a1], [b0, b1], slack, silk(), &mut k.rng)?;
         if i % 2 == 1 {
             let c = a0.lerp(b0, 0.5) + Y * 3.4;
             let size = (a0.distance(b0) * 0.36).min(3.2);
-            web(&mut part, c, [X * size, (Y + Z * 0.2).normalize() * size * 0.85], 1.4, 0.2, &mut k.rng)?;
+            web(&mut part, c, [X * size, (Y + Z * 0.2).normalize() * size * 0.85], 1.2, 0.2, &mut k.rng)?;
+            // Its own lines on to the walls, wherever they are.
+            for (x, y) in [(1f32, 0.4), (1., -0.25), (-1., 0.45), (-1., -0.2), (0.25, 1.), (-0.3, 1.)] {
+                let look = Vec3::new(x, y, 0.).normalize();
+                if let Some(hit) = room.wall(c, look, 22.) {
+                    thread(&mut part, [c, c.lerp(hit, 0.5) - Y * 0.1, hit + look * 0.4], 0.016, silk())?;
+                }
+            }
         } else {
-            let from = a0.lerp(b0, k.rng.range([0.35, 0.65])) - Y * slack;
+            let from = hook;
             let long = k.rng.range([1.3, 2.1]);
             // Over the heads of those on the floor.
-            cocoon(&mut part, from, from.y - long - 1.6, long, long * 0.25, &mut k.rng)?;
+            thread(&mut part, [from, from - Y * 0.5, from - Y * 1.2], 0.03, silk())?;
+            cocoon(&mut part, from - Y, from.y - long - 1.6, long, long * 0.25, &mut k.rng)?;
         }
     }
     // Grey rags down the ledge's lip, where it is climbed.
@@ -263,9 +269,10 @@ fn funnel(k: &mut Works) -> EngineResult<()> {
         let free = room.wall(c, look, r + 1.).map_or(r, |hit| (hit - c).dot(look) - 0.12);
         c + look * r.min(free).max(0.2)
     };
+    let stretch: Vec<f32> = (0..SPOKES).map(|_| k.rng.range([0.93, 1.07])).collect();
+    let knot = |i: usize, ring: usize| spot(i, ring as f32 / RINGS as f32, stretch[i % SPOKES]);
     for i in 0..SPOKES {
-        let stretch = k.rng.range([0.94, 1.06]);
-        let path: [Vec3; 9] = std::array::from_fn(|j| spot(i, j as f32 / 8., stretch));
+        let path: [Vec3; RINGS + 1] = std::array::from_fn(|j| knot(i, j));
         thread(&mut part, path, if i % 5 == 0 { 0.028 } else { 0.014 }, red_silk())?;
         // Made fast to the rock over its rim.
         let look = (path[0] - middle(0.)).with_y(0.).normalize_or(X) + Y * k.rng.range([0.25, 0.9]);
@@ -274,25 +281,27 @@ fn funnel(k: &mut Works) -> EngineResult<()> {
             thread(&mut part, [path[0], path[0].lerp(end, 0.5) - Y * 0.15, end], 0.022, red_silk())?;
         }
     }
+    // Round and round from spoke to spoke, tied where they cross.
     for ring in 0..RINGS {
-        let t = (ring as f32 + 0.3) / RINGS as f32;
         for i in 0..SPOKES {
-            if k.rng.chance(0.16) {
+            if k.rng.chance(0.14) {
                 continue;
             }
-            let (p, q) = (spot(i, t, 1.), spot(i + 1, t + k.rng.range([-0.02, 0.05]), 1.));
-            let sag = (middle(t) - p).with_y(0.) * 0.03;
+            let (p, q) = (knot(i, ring), knot(i + 1, ring + k.rng.chance(0.25) as usize));
+            let sag = (middle(ring as f32 / RINGS as f32) - p).with_y(0.) * 0.03;
             thread(&mut part, [p, p.lerp(q, 0.5) + sag - Y * 0.05, q], 0.011, red_silk())?;
         }
     }
     // Red lines from the funnel across to the other walls.
     for deg in [70f32, 98., 128., 20., 160.] {
         let look = Vec3::new(deg.to_radians().sin(), -0.12, deg.to_radians().cos()).normalize();
-        let from = middle(0.12) + look.with_y(0.) * radius(0.12);
+        let near = |i: &usize| (turns[*i].sin() * look.x + turns[*i].cos() * look.z) as f64;
+        let Some(spoke) = (0..SPOKES).max_by(|a, b| near(a).total_cmp(&near(b))) else { continue };
+        let from = knot(spoke, 2);
         if let Some(hit) = room.wall(from, look, 30.) {
             for s in [-0.35, 0., 0.4] {
                 let end = hit + Y * s * 2. + look * 0.3;
-                thread(&mut part, [from + Y * s, from.lerp(end, 0.35) - Y * 0.8, from.lerp(end, 0.7) - Y * 0.7, end], 0.02, red_silk())?;
+                thread(&mut part, [from, from.lerp(end, 0.35) - Y * 0.8, from.lerp(end, 0.7) - Y * 0.7, end], 0.02, red_silk())?;
             }
         }
     }

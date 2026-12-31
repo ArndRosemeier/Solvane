@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Emberweb Rift near Grom-Vash is a new place (level 5). A tall cleft of black basalt with a crack of melt down its middle,
+  silk slung from wall to wall and a ledge high above the floor. Fire spiders of their own live there: they bite, and the bite
+  smoulders. Their eggs go on hatching until somebody breaks them, and an arrow will do. Red Whorl sits behind a veil of red
+  silk. When she swells and glows, step back. Two rooms are hidden behind false walls, and one of them opens a second way in.
+- For whoever builds dungeons: `warren_plan` prints the floor of a dungeon as it is carved, a crack of melt can run along any
+  line without burning anybody, a door can be of red silk, and the picture scene for dungeons builds again.
+
 ## 1.132 (2026-12-31)
 
 - A loose stone in a dungeon's wall gives itself away by ragged remains of pale mortar round it and crumbs of

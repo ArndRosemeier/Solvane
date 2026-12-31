@@ -1540,11 +1540,11 @@
       "name": "Fire spider",
       "tags": ["beast", "insect", "spider"],
       "hp": 0.85,
-      "damage_type": "fire",
+      "damage_type": "pierce",
       "resist": { "fire": 60 },
       "weakness": { "cold": 1.25 },
       "abilities": [
-        { "id": "ember_bite", "name": "Ember Bite", "level": 1, "cooldown": 8, "effects": { "damage": { "amount": { "weapon": 0.6 }, "type": "fire" }, "statuses": [{ "id": "smouldering_bite", "duration": 9, "tags": ["dot", "fire"], "periodic": { "kind": "damage", "total": { "weapon": 0.9 }, "type": "fire" }, "max_stacks": 2 }] } },
+        { "id": "ember_bite", "name": "Ember Bite", "level": 1, "cooldown": 8, "effects": { "damage": { "amount": { "weapon": 0.6 }, "type": "pierce" }, "statuses": [{ "id": "smouldering_bite", "duration": 9, "tags": ["dot", "fire"], "periodic": { "kind": "damage", "total": { "weapon": 0.9 }, "type": "fire" }, "max_stacks": 2 }] } },
         { "id": "cinder_thread", "name": "Cinder Thread", "level": 1, "cooldown": 25, "range": 15, "spell": true, "effects": { "statuses": [{ "id": "cinder_threaded", "duration": 4, "tags": ["root"], "cc": "root", "break_chance_on_hit": 0.2, "resist": "fire" }] } }
       ],
       "rotation": [{ "ability": "cinder_thread" }, { "ability": "ember_bite" }],

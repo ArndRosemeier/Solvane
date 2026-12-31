@@ -424,6 +424,7 @@ mod tests {
                 "ash_well_cisterns",
                 "barrow_hill",
                 "crocodile_bend_sinkhole",
+                "emberweb_rift",
                 "griffin_shelf",
                 "mist_ferry_cellars",
                 "quarry_of_ur_korrath",
@@ -448,6 +449,9 @@ mod tests {
                     }
                 }
             };
+            for nest in &file.maps[w.id()].nests {
+                clear(nest.id.clone(), nest.at, 0.9);
+            }
             for camp in &file.maps[w.id()].camps {
                 for i in 0..camp.mobs.len() {
                     let ([x, z], y) = camp.home(i);

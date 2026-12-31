@@ -641,6 +641,7 @@
     "stone": {"gives": "door/gives_stone", "struck": "combat/hit_stone"},
     "roots": {"gives": "door/gives_soft", "struck": "combat/hit_wood"},
     "web": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
+    "red_web": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
     "net": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
     "portcullis": {"gives": "door/gives_iron", "struck": "combat/hit_stone"},
     "withies": {"gives": "door/gives_soft", "struck": "combat/hit_wood"},
