@@ -355,6 +355,10 @@ fn bell(k: &mut Works) -> EngineResult<()> {
     for x in BOTH {
         beam(&mut m.bronze, Vec3::new(x * 0.22, hang - 0.35, 0.), Vec3::new(x * 0.22, hang + 0.8, 0.), 0.1, iron())?;
     }
+    // Two lanterns on the lower beam, so that the bronze is seen from the walk.
+    for x in BOTH {
+        lantern(&mut m, Vec3::new(x * 2.7, hang + 0.25, 0.), 1.2)?;
+    }
     let lip = hang - 3.05;
     turned(
         &mut m.bronze,

@@ -73,6 +73,14 @@ impl Lancet {
     }
 }
 
+/// The front edge of the servants' lobby, its height and the middle of its front.
+const LOBBY: Vec3 = Vec3::new(-8.2, 4.62, 33.2);
+/// Half the width of the panel in it.
+const LOBBY_HALF: f32 = 2.24;
+
+fn dark_oak() -> Color {
+    rgb(66, 40, 27)
+}
 pub(super) fn oak() -> Color {
     rgb(87, 53, 35)
 }
@@ -132,7 +140,43 @@ impl Builder {
         self.gallery(&mut d)?;
         self.trusses(&mut d)?;
         self.feast(&mut d)?;
+        self.servants_lobby(&mut d)?;
         d.finish(&mut self.banquet_detail, TOAST)
+    }
+
+    /// An oak lobby against the west wall, over the door the servants came in
+    /// by. Its front is the panel `dv_panel_hall` of the Keep's encounters:
+    /// somebody still waits inside to clear the plates.
+    fn servants_lobby(&mut self, d: &mut Dress) -> EngineResult<()> {
+        let mid = Vec3::new((LOBBY.x + WEST + 0.5) * 0.5, 0., LOBBY.z);
+        let deep = LOBBY.x - WEST - 0.5;
+        for s in [-1., 1.] {
+            let side = mid + Vec3::Z * (s * (LOBBY_HALF + 0.09));
+            self.timber(d, Place::new(side.x, LOBBY.y * 0.5, side.z), Vec3::new(deep, LOBBY.y, 0.18), oak())?;
+            // Rails and a stile break the broad side as they do on the front.
+            for y in [0.12, 1.55, 2.95, LOBBY.y - 0.16] {
+                d.wood.add_box(side + Vec3::new(0., y, s * 0.11), [deep, 0.2, 0.05], dark_oak())?;
+            }
+            for dx in [-0.44, 0.44] {
+                d.wood.add_box(side + Vec3::new(dx * deep, LOBBY.y * 0.5, s * 0.105), [0.18, LOBBY.y, 0.05], dark_oak())?;
+            }
+        }
+        let wide = LOBBY_HALF * 2. + 0.36;
+        self.timber(d, Place::new(mid.x, LOBBY.y + 0.09, mid.z), Vec3::new(deep, 0.18, wide), oak())?;
+        for (y, out, high) in [(0.02, 0.05, 0.14), (0.2, 0.13, 0.12), (0.34, 0.08, 0.1)] {
+            d.wood.add_box(
+                [mid.x + out * 0.5, LOBBY.y + y + high * 0.5, mid.z],
+                [deep + out, high, wide + out * 2.],
+                dark_oak(),
+            )?;
+        }
+        // The V of the house, on the cornice over the panel.
+        for s in [-1., 1.] {
+            let foot = Vec3::new(LOBBY.x + 0.16, LOBBY.y + 0.42, LOBBY.z);
+            let top = foot + Vec3::new(0., 0.52, s * 0.24);
+            beam(&mut d.metal, foot, top, 0.07, brass())?;
+        }
+        Ok(())
     }
 
     /// Keep a solid and its visible extent together for the host and character.

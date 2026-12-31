@@ -616,6 +616,10 @@ What the diggers found under the mesa they mostly kept to themselves. The spring
 
 In 633 AS the Blood-Fang cut the rope. Their water-seller, Urgha Seventh-Cup, sits at the pool with her lionesses and a price board, and takes a silver for what the oasis has given away for as long as anyone remembers. The camp has not decided yet whether going in to stop her would count as fighting at the water. The outriders say that if somebody from outside did it, nobody would have to decide.
 
+One person never left. Saffa Cupkeeper touches up the seven riders each spring, as her aunt did, and sells jars and skins beside them. The raiders buy from her too, since she knows which of the pools under the mesa one drinks from and which one one washes the beasts in. She will say, if asked, that the lionesses come to a horn, and that the man who blows it sleeps in a hollow of his own between the water and the den.
+
+The diggers of 594 AS closed their culvert behind them with square stones. They told the camp that it had fallen in. Three of them signed the wall inside before they left.
+
 Lions come down to the waterhole at dusk. The outriders keep watch from further back then. Travellers who have not been told this learn it in one evening.
 
 > I asked an outrider why the seventh cup is set aside. "For the one still riding," she said. "And if nobody comes?" "Then someone always is." It is the best answer to a historian's question I have ever had.
@@ -713,7 +717,7 @@ Baron Aldric Vane was not a wicked man until the night he was asked to choose. B
 
 What he did next comes to us from one witness, a kitchen-boy named Wat Hollin, who climbed out of a scullery window, swam to the Riverlands and lived to be eighty. Wat said the baron went down into the crypt with a candle and the old book from the locked shelf of his library, and came up an hour later with his face grey. The water stopped at the gate. In the morning every soul in the keep, the baron's wife, his children, his steward, his household and his six riders, was dead at the places where they had been standing, and by the next night they were walking again. Morvath, the Hollow King, had preserved the keep above the fen at the price of every life inside it.
 
-For six centuries the keep has kept its bargain. Rain pours on the slate roofs; the steward Malrik lays the feast every evening for guests who never eat; Lady Isolde, the baron's sister, tolls the bell in the weeping tower for the drowned; and the baron sits in the ossuary beneath, a lich in blackened plate with a violet soul-heart burning in his ribs, still keeping the roll of his dead in fresh ink. Every name he adds is a soul the Hollow King has been promised.
+For six centuries the keep has kept its bargain. Rain pours on the slate roofs; the steward Malrik lays the feast every evening for guests who never eat; footmen and maids carry the dishes up from the kitchen through ways behind the panels, as they were taught to, so that no guest need see a servant; the cook, who was Wat's mother, has the ranges lit and eels in the pot; Lady Isolde, the baron's sister, tolls the bell in the weeping tower for the drowned; and the baron sits in the ossuary beneath, a lich in blackened plate with a violet soul-heart burning in his ribs, still keeping the roll of his dead in fresh ink. His wife Maud is not on it. She had a room made for herself behind the wine cellar, without a door, and the baron has looked for her ever since. I have this from the fourth Dawnwarden expedition, and they would not say how they knew. Every name he adds is a soul the Hollow King has been promised.
 
 The Dawnwarden have tried to break the keep four times, in 214, 377, 466 and 590 AS. The gargoyles on the gatehouse are the reason the first three failed. The Dawnwarden do not discuss the fourth.
 
