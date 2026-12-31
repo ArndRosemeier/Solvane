@@ -1,0 +1,28 @@
+{
+  "note": "A griffin that has come down to eat.",
+  "id": "fjord_griffin",
+  "name": "Crag griffin",
+  "patrol": {
+    "legs": [
+      2,
+      2
+    ],
+    "leg_m": [
+      30,
+      60
+    ],
+    "pause_s": [
+      25,
+      60
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "crag_griffin",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

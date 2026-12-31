@@ -207,7 +207,8 @@ pub struct Flat {
     /// Level this far to either side of the line.
     pub half_m: f32,
     pub fade_m: f32,
-    /// How high it lies at the line's first and last point.
+    /// How high the strip lies at the two ends of its line, over the sea: a
+    /// strand under a cliff, a way down to it. Left out: the land's own mean.
     #[serde(default)]
     pub levels_m: Option<[f32; 2]>,
 }

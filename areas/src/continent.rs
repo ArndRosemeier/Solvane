@@ -682,7 +682,7 @@ pub struct Continent {
     river_index: Buckets,
     brook_index: Buckets,
     road_index: Buckets,
-    /// The level of each of the map's `flats` at its two ends.
+    /// How high each of the map's `flats` lies at the ends of its line.
     flats: Vec<[f32; 2]>,
     /// The pads under settlements and camps ([`Pad`]), once the rivers are cut.
     pads: Vec<Pad>,
@@ -1455,26 +1455,32 @@ impl Continent {
     }
 
     /// The map's level strips ([`crate::world::Flat`]), with a ragged edge
-    /// and a seventh of the land's own rise and fall left in them (a twentieth in a way). Where two
-    /// meet, the land goes from one into the other: the nearer line has more say.
+    /// and a seventh of the land's own rise and fall left in them. One with
+    /// levels of its own cuts through whatever stood there, a sea cliff too:
+    /// it keeps none of that, only the small unevenness of trodden ground.
+    /// Where several meet, the land goes from one into the other: the nearer
+    /// line has more say.
     fn flattened(&self, x: f32, z: f32, h: f32) -> f32 {
         // `flats` holds the levels, empty while they are worked out.
         let (mut most, mut sum, mut level) = (0.0f32, 0.0f32, 0.0f32);
-        for (f, [first, last]) in self.map.flats.iter().zip(&self.flats) {
+        for (f, &[from, to]) in self.map.flats.iter().zip(&self.flats) {
             let d = polyline_distance(&f.line, [x, z], false);
             if d > f.half_m + f.fade_m * 1.3 {
                 continue;
             }
             let edge = d + f.fade_m * 0.3 * fbm2(self.map.seed ^ 0xF1A7, x / 34.0, z / 34.0, 3);
             let share = 1.0 - smoothstep(f.half_m, f.half_m + f.fade_m, edge);
-            let [a, b] = f.line;
-            let along = [b[0] - a[0], b[1] - a[1]];
-            let t = ((x - a[0]) * along[0] + (z - a[1]) * along[1]) / (along[0] * along[0] + along[1] * along[1]).max(1.0);
             let say = share * share / (d + 8.0);
-            // A strip with levels of its own is a way: less of the steep land is left in it.
-            most = most.max(share * if f.levels_m.is_some() { 0.95 } else { 0.86 });
             sum += say;
-            level += say * (first + (last - first) * t.clamp(0.0, 1.0));
+            if f.levels_m.is_none() {
+                most = most.max(0.86 * share);
+                level += say * from;
+                continue;
+            }
+            let along = flat::along_line([x, z], f.line[0], f.line[1]);
+            let uneven = 0.9 * fbm2(self.map.seed ^ 0x57A2, x / 21.0, z / 21.0, 3);
+            most = most.max(share);
+            level += say * (from + (to - from) * along + uneven);
         }
         if sum > 0.0 {
             h + (level / sum - h) * most
@@ -1488,9 +1494,9 @@ impl Continent {
             let [a, b] = f.line;
             let along = |k: i32| k as f32 / 12.0;
             let at = |t: f32| self.laked(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
-            f.levels_m.unwrap_or([(0..=12).map(|k| at(along(k))).sum::<f32>() / 13.0; 2])
+            (0..=12).map(|k| at(along(k))).sum::<f32>() / 13.0
         };
-        self.map.flats.iter().map(mean).collect()
+        self.map.flats.iter().map(|f| f.levels_m.unwrap_or_else(|| [mean(f); 2])).collect()
     }
 
     /// Layer 5: pads under settlements and camps.
@@ -5246,6 +5252,35 @@ mod tests {
         let source = include_str!("continent.rs").split("mod tests {").next().unwrap();
         assert!(source.contains("map.land_mask(") && source.contains("self.shorelines()"));
         assert!(!source.contains("map.coast") && !source.contains("map.islands"));
+    }
+
+    #[test]
+    fn a_strip_with_levels_of_its_own_leads_down_through_a_cliff() {
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "test", "seed": 11, "bounds": [-300,-240,300,240],
+            "frame": {"x":"east","z":"south","sea_level_m":0},
+            "land": {"blend_m":100,"relief_scale_m":200,"relief_octaves":2,
+                     "shore_m":40,"cliff_shore_m":20},
+            "coast": [[-260,-200],[200,-200],[200,200],[-260,200]], "islands": [],
+            "regions": [{"id":"r","name":"R","levels":[1,5],"biome":"r",
+                "outline":[[[-300,-240],[300,-240],[300,240],[-300,240]]],
+                "base_m":70,"relief_m":0,"cliffs":true,"colour":"#888888","alpha":true}],
+            "flats": [{"id":"way","line":[[-60,0],[170,0]],"half_m":15,"fade_m":25,"levels_m":[60,2]}],
+            "ridges":[], "lakes":[], "roads":[], "maps":[], "rivers":[], "places":[]
+            }"##,
+        )
+        .unwrap();
+        let c = Continent::new(map, None, 10.);
+        assert!(c.height(60., 90.) > 50., "the plateau beside it stays: {}", c.height(60., 90.));
+        let mut last = c.height(-60., 0.);
+        assert!((55.0..65.0).contains(&last), "{last}");
+        for x in (-50..=170).step_by(10) {
+            let h = c.height(x as f32, 0.);
+            assert!((h - last).abs() < 4.5 && h > 0., "a step of {} m at {x}", h - last);
+            last = h;
+        }
+        assert!(last < 4., "{last}");
     }
 
     #[test]

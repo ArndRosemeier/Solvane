@@ -1,0 +1,25 @@
+{
+  "note": "They have put the load down and are eating some of it.",
+  "id": "fjord_tribute_fire",
+  "name": "Tribute carriers at their fire",
+  "spread_m": 4,
+  "faction": "stoneborn_thanes",
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "kraghold_exile",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "kraghold_exile",
+      "count": [
+        0,
+        1
+      ],
+      "level": -4
+    }
+  ]
+}

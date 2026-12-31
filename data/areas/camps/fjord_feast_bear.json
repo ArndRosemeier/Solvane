@@ -1,0 +1,14 @@
+{
+  "note": "A bear that has the whale to itself.",
+  "id": "fjord_feast_bear",
+  "name": "A bear at the whale",
+  "mobs": [
+    {
+      "creature": "polar_war_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
