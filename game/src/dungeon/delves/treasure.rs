@@ -444,6 +444,7 @@ impl DelveSetPlan {
         }
         self.rules.sites.push(SiteRules {
             drops: vec![],
+            secrets: vec![],
             levels: Default::default(),
             id: "sylvaris".into(),
             treasure_level: 36,

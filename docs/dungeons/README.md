@@ -30,7 +30,7 @@ The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_li
 
 ## Doors, levers and notes
 
-Neighbouring doors differ in how they open or what they are made of, and none says what another says: [how to write one](doors.md).
+Neighbouring doors differ in how they open or what they are made of, and none says what another says: [how to write one](doors.md). A room behind a false wall: [secrets](secrets.md).
 
 ## Checks after moving things
 

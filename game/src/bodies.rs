@@ -1931,7 +1931,7 @@ impl Con {
 /// Who looks at whom: every living fighter with a living target turns its
 /// head (and a little of its upper spine) toward the target's face, within
 /// what a neck can turn (Engine look-at, after clips, layers and foot IK);
-/// without one the gaze eases back to the clip. Bodies whose skeleton has
+/// without one toward what caught its eye (`glance`), or the gaze eases back to the clip. Bodies whose skeleton has
 /// no head joint are remembered in `headless` and left alone after the
 /// first try. Returns how many are looking at someone.
 pub fn look_at_targets(
@@ -1939,6 +1939,7 @@ pub fn look_at_targets(
     fight: &solvane_rules::fight::Fight,
     bodies: &crate::fx::Bodies,
     headless: &mut std::collections::BTreeSet<EntityId>,
+    glance: impl Fn(solvane_rules::UnitId) -> Option<Vec3>,
 ) -> usize {
     let mut looking = 0;
     for (u, b) in &bodies.units {
@@ -1953,7 +1954,8 @@ pub fn look_at_targets(
             .and_then(|t| {
                 let feet = world.world_transform(t.entity).ok()?.w_axis.truncate();
                 Some(feet + Vec3::Y * t.height_m * 0.9)
-            });
+            })
+            .or_else(|| glance(*u).filter(|_| b.alive));
         let look = face.map(|p| LookAt::at(p).response(5.0));
         if world.set_look_at(b.entity, look).is_err() {
             headless.insert(b.entity);

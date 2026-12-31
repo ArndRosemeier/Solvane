@@ -8,6 +8,22 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - When two dens with crews meet on the ground between them, only their pairs go there: somebody always stays at home, and a
   den that hunts you sends nobody. A clash is the same at every monster density.
 
+## 1.123 (2026-12-31)
+
+- Nothing changes in the game. The guide for dungeons names the shared systems that are there now, and the list opens.
+
+## 1.122 (2026-12-31)
+
+- A dungeon can hide a room behind a false wall. It looks like the wall round it, and something in the world gives it away:
+  footprints that end at it, scrapes on the floor, clean joints, light through a crack, a cobweb that stirs. Lean on it and it
+  turns. A character with Cunning turns their head to it from farther off and sees the clue a little brighter; without, it opens
+  just the same. No dungeon has one yet ([how to add one](docs/dungeons/secrets.md)).
+
+## 1.121 (2026-12-31)
+
+- For whoever builds dungeons: the check of a whole dungeon lists its veterans apart from its ordinary fights, and says which
+  enemies only magic weapons, spells and pets can hurt.
+
 ## 1.120 (2026-12-31)
 
 - The trades of enemies are fairer: the healer no longer outlasts a class that keeps its distance, the brawler's hook reaches

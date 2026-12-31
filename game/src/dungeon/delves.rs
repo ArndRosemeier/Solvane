@@ -19,8 +19,10 @@ use std::path::Path;
 use std::sync::Arc;
 
 mod chests;
+mod clues;
 mod crossbar;
 mod dynamo;
+mod false_wall;
 pub mod fissure;
 mod leaves;
 mod notes;
@@ -32,6 +34,7 @@ pub mod treasure;
 #[cfg(test)]
 pub(super) use chests::half_of as chest_half;
 pub(crate) use chests::show as show_chests;
+pub(crate) use clues::show as show_secrets;
 pub(crate) use surround::show as show_walls;
 
 /// Keep floor dressing out of constructed decks, including the tapered ends.
@@ -59,6 +62,7 @@ const HAZARD_SITE_MARGIN_M: f32 = 48.0;
 struct SiteRules {
     id: String,
     drops: Vec<(String, String, String)>,
+    secrets: Vec<solvane_areas::dungeon::Secret>,
     levels: std::collections::BTreeMap<String, u32>,
     treasure_level: u32,
     covers: Vec<BuiltCover>,
@@ -201,6 +205,7 @@ impl DelveRules {
                     .collect();
                 let mut site = SiteRules::new(w.id(), 1, covers, &f.fixtures, &f.hazards);
                 site.drops = f.drops.clone();
+                site.secrets = f.secrets.clone();
                 for fx in &f.fixtures {
                     let [x, y, z] = fx.at;
                     let level = w.wing_index([x, y + 1., z]).map_or(1, |i| {
@@ -234,6 +239,9 @@ impl DelveRules {
                     .copied()
                     .unwrap_or(site.treasure_level);
                 host.install_delve_fixture(m, level)?;
+            }
+            for secret in &site.secrets {
+                host.install_secret(secret.clone());
             }
             for (boss, id, name) in &site.drops {
                 host.install_key_drop(boss, id, name)?;
@@ -392,6 +400,7 @@ impl SiteRules {
         Self {
             id: id.into(),
             drops: vec![],
+            secrets: vec![],
             levels: Default::default(),
             treasure_level,
             covers,
@@ -529,6 +538,7 @@ pub struct DelveSetPlan {
     scenery_lamps: Vec<Lamp>,
     solids: Vec<(Place, Vec3)>,
     fixtures: Vec<PreparedFixture>,
+    clues: Vec<clues::Clues>,
     hazards: Vec<(fissure::Fissure, Color)>,
     portcullis: PreparedMesh,
     cell_door: PreparedMesh,
@@ -560,6 +570,7 @@ const CELL_DOOR: Vec3 = Vec3::new(1.041, 2., 1.35);
 impl PreparedFixture {
     fn make(
         fx: &solvane_areas::dungeon::DelveFixture,
+        wall: Option<false_wall::FalseWall>,
         scenery: &mut Vec<(PreparedMesh, Place)>,
     ) -> EngineResult<Self> {
         let kind = match &fx.kind {
@@ -593,7 +604,10 @@ impl PreparedFixture {
                     scenery.push(pulls::bracket(h.at, &h.mount)?);
                 }
                 PreparedFixtureKind::Door {
-                    leaves: leaves::Leaves::make(spec, opening, solvane_base::rng::name_hash(0, &fx.id))?,
+                    leaves: match wall {
+                        Some(wall) => leaves::Leaves::of_wall(wall),
+                        None => leaves::Leaves::make(spec, opening, solvane_base::rng::name_hash(0, &fx.id))?,
+                    },
                     bar: spec.bar.as_ref().map(|b| crossbar::Crossbar::make(b, opening[0])).transpose()?,
                     handle,
                 }
@@ -641,6 +655,8 @@ impl DelveSetPlan {
         let stone = cut_stone()?;
         let cut = delve_masonry_cut();
         let surrounds = surround::Surrounds::load(&crate::game_root().join("../data"))?;
+        let paints = false_wall::Paints::load(&crate::game_root().join("../data"))?;
+        let mut clues = Vec::new();
 
         let mut scenery = Vec::new();
         let mut scenery_lamps = Vec::new();
@@ -719,12 +735,20 @@ impl DelveSetPlan {
                 )
             };
             for fx in parts {
+                let secret = w.fittings.secrets.iter().find(|s| s.id == fx.id);
+                if let (Some(secret), Some(frame)) = (secret, &fx.frame) {
+                    let (wall, told) = hidden_wall(w, secret, frame, paints.at(w, fx.at)?, &mut scenery)?;
+                    solids.extend(frame.infill.iter().map(collider));
+                    clues.push(told);
+                    fixtures.push(PreparedFixture::make(fx, Some(wall), &mut scenery)?);
+                    continue;
+                }
                 if let Some(frame) = &fx.frame {
                     let (meshes, stands) = surround::build(frame, surrounds.at(w, fx.at)?, &fx.id)?;
                     scenery.extend(meshes.into_iter().map(|m| (m.prepare(), stands)));
                     solids.extend(frame.infill.iter().map(collider));
                 }
-                fixtures.push(PreparedFixture::make(fx, &mut scenery)?);
+                fixtures.push(PreparedFixture::make(fx, None, &mut scenery)?);
             }
             for h in zones {
                 let c = Vec3::from_array(h.center);
@@ -752,6 +776,7 @@ impl DelveSetPlan {
             scenery_lamps,
             solids,
             fixtures,
+            clues,
             hazards,
             portcullis,
             cell_door,
@@ -926,8 +951,10 @@ impl DelveSetPlan {
 
         let hazards = self.hazards.into_iter().map(|(f, tint)| f.place(world, tint)).collect::<EngineResult<_>>()?;
 
+        let clues = self.clues.into_iter().map(|c| c.spawn(world, host)).collect::<EngineResult<_>>()?;
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(DelveSet {
+            clues,
             seen: host.opened_fixtures().len(),
             turns: host.door_turns(),
             moving: Vec::new(),
@@ -936,6 +963,30 @@ impl DelveSetPlan {
             clock_s: 0.,
         })
     }
+}
+
+/// The false wall of `secret` and what gives it away. What of it never moves joins the scenery.
+fn hidden_wall(
+    w: &Warren,
+    secret: &solvane_areas::dungeon::Secret,
+    frame: &DoorwayFrame,
+    paint: &false_wall::Paint,
+    scenery: &mut Vec<(PreparedMesh, Place)>,
+) -> EngineResult<(false_wall::FalseWall, clues::Clues)> {
+    let mut wall = false_wall::FalseWall::build(frame, paint, &secret.id)?;
+    let [x, y, z] = secret.at;
+    let base = Place::new(x, y, z).with_yaw_deg(secret.yaw_deg);
+    let own = solvane_base::flat::Frame::new(secret.at, secret.yaw_deg);
+    let floor = |ox: f32, oz: f32| {
+        let [px, pz] = own.to_world([ox, oz]);
+        // Where the drawn rock has no floor near, the thing lies in it and is not seen.
+        w.drawn_floor(px, y, pz).map_or(-0.3, |f| f - y)
+    };
+    let told = clues::Clues::make(secret, &wall.skin, &floor)?;
+    let mut stands = base;
+    stands.position.y -= wall.skin.down;
+    scenery.push((std::mem::take(&mut wall.stands).prepare(), stands));
+    Ok((wall, told))
 }
 
 /// Hangs a door with its bar and with what it is worked by.
@@ -1129,6 +1180,7 @@ pub struct DelveSet {
     /// `Host::door_turns` at the last look.
     turns: usize,
     moving: Vec<usize>,
+    clues: Vec<clues::LiveClues>,
     hazards: Vec<fissure::LiveFissure>,
     /// Only makes fires leap.
     clock_s: f32,
@@ -1169,7 +1221,8 @@ impl DelveSet {
         self.send(id, host.mechanism_open(id));
         self.send(&bar_mark(id), !host.bar_lies(id));
     }
-    pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
+    /// `who` looks on: what they have noticed stands out.
+    pub fn sync(&mut self, world: &mut World, host: &Host, who: crate::intent::PlayerId, dt: f32) -> EngineResult<()> {
         // Late joins already have the final pose. Never poll every chest
         // against every claimed id per frame.
         let opened = host.opened_fixtures();
@@ -1196,6 +1249,9 @@ impl DelveSet {
             }
         }
         self.clock_s = (self.clock_s + dt) % 3600.;
+        for c in &mut self.clues {
+            c.sync(world, host, who, self.clock_s, dt)?;
+        }
         for f in &mut self.hazards {
             let phase = host.hazard_phase(&f.id).unwrap_or(HazardPhase::Dormant);
             f.sync(world, phase, self.clock_s)?;
