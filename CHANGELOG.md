@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- For makers: five hunters of the Pineward March and the deep woods no longer name prey that does not live there, so main passes its check again.
+
 ## 1.321 (2026-12-31)
 
 - The land round Valenport is wild now, and its own. Rats, alley dogs, crabs and oozes go alone or in pairs, not five at a time. Cutpurses
