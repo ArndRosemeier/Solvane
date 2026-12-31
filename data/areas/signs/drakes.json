@@ -1,0 +1,9 @@
+{
+  "note": "A drake's nest with shells and bones, and wood it has burnt. The nest stays.",
+  "things": [
+    {"prop": "drake_nest", "count": [1, 1], "ring": [0, 1], "stays": true},
+    {"prop": "egg_shell", "count": [1, 3], "ring": [2, 5]},
+    {"prop": "bone_pile", "count": [1, 3], "ring": [3, 7], "scale": [0.6, 1], "stays": true},
+    {"prop": "charred_log_split", "count": [1, 2], "ring": [4, 8], "stays": true}
+  ]
+}

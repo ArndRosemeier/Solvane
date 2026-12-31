@@ -49,6 +49,7 @@ impl Find {
             }
             Hides::Writing => writing(paint, words, &mut rng),
             Hides::Tripwire => wire(secret.wide_m, floor, &mut rng),
+            Hides::Pit | Hides::Snare => super::traps::make(secret.is, 0),
         }
     }
 
@@ -59,6 +60,8 @@ impl Find {
             Hides::Bottom => (0.2, 0.3),
             Hides::Writing => (WRITING_UP_M, 0.8),
             Hides::Tripwire => (WIRE_UP_M, 0.4),
+            Hides::Pit => (0.1, 1.6),
+            Hides::Snare => (0.1, 0.6),
         }
     }
 }
