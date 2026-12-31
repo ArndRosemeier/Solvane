@@ -88,7 +88,7 @@ impl HeldSigns {
                     Some(i) => (Some(i), false),
                     None => (host.last_holder(place), true),
                 };
-                Shown { home, plan: Arc::new(plan(host, place, whose, left)), things: Things::Away, fire: None }
+                Shown { home, plan: Arc::new(plan(place, whose, left)), things: Things::Away, fire: None }
             });
             shown.burn(world, &self.land, home.is_some() && lives)?;
             shown.lay(world, &self.land, far)?;
@@ -98,7 +98,7 @@ impl HeldSigns {
 }
 
 /// What lies at `place` when `whose` people are there, or have `left`.
-fn plan(host: &Host, place: &solvane_areas::life::HeldPlace, whose: Option<usize>, left: bool) -> Plan {
+fn plan(place: &solvane_areas::life::HeldPlace, whose: Option<usize>, left: bool) -> Plan {
     let who = whose.and_then(|i| place.who.get(i));
     let sign = who.and_then(|h| h.sign.clone());
     let laid = who.zip(sign.as_ref()).map_or(vec![], |(h, s)| {

@@ -100,10 +100,12 @@ Built: [holders](holders.md) says how to write it. `holders` in a region's file 
 pocket two to four groups by weight, hours and weather, and how often nobody is there. Each has a `sign` that one sees from outside, and what
 they leave behind lies in the empty place. A place's own people stay while a quest hunts them, and named ones never live in one.
 
+- The ordinary groups of the wild move on by themselves, a third of the land each morning ([holders](holders.md#the-ordinary-groups-of-the-wild)). Nothing to write
+  into a region's file; `wild_stays_days` in `ai.json` says how long they stay.
 - Which places of a region could use it, and who could live there: `python3 tools/held_places.py <region id>`.
 - Only Cinderwick has one so far: a broken wall south of the town.
 - Not built: a camp with tents of its own that is not on the map (`own` works for one that is), a banner, birds over a place.
-- Nobody has played it yet.
+- Pictures of every sign without the game: `game/examples/held_signs.rs`. Nobody has played it yet.
 
 ## E. Weather, night and vents
 

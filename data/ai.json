@@ -339,7 +339,8 @@
   },
   "holders": {
     "change_m": 400.0,
-    "note": "Places of the open land that several groups hold in turn (a region's file, `holders`). At dusk and dawn others may move in, but only while no player is within change_m and everyone there sleeps (camps sleep past 300 m), so nobody sees it happen. The dead stay dead for their own time. A place's `own` people stay for as long as a player's quest hunts them."
+    "wild_stays_days": 3,
+    "note": "Places of the open land that several groups hold in turn (a region's file, `holders`). At dusk and dawn others may move in, but only while no player is within change_m and everyone there sleeps (camps sleep past 300 m), so nobody sees it happen. The dead stay dead for their own time. A place's `own` people stay for as long as a player's quest hunts them. The ordinary groups of the open land (no story, no quest place, no start town ring) move on after wild_stays_days days, each part of the land on its own day, so with 3 a third of them is new every morning. Under the same conditions. 0: they stay for ever."
   },
   "day_night": {
     "swap": "out_of_sight",

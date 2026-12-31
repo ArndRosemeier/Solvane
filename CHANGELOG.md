@@ -5,6 +5,9 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## next
 
+- The wild groups of the open land no longer stand in the same spot for ever. Every morning about a third of the land has others, or
+  the same kind somewhere else. How many there are stays the same, nobody moves within 400 m of a player, and quest places, camps, road guards and the
+  land round the start towns stay as they are.
 - One sees from afar who holds a place that changes hands. Robbers have a fire with its smoke, bedrolls and a barrel; the dead a cold
   light over bones and an old cross. The fire goes out when the last of them is dead, and where nobody is at home lies what the last ones left.
 - For makers: `sign` on a holder, one file for each kind of holder in `data/areas/signs/` ([docs/overland/holders.md](docs/overland/holders.md)).

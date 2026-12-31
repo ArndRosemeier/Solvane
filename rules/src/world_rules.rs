@@ -699,6 +699,8 @@ pub struct HoldersAi {
     pub note: String,
     /// Others move in only while no player is this near (m).
     pub change_m: f32,
+    /// How many days the ordinary groups of the open land stay where they are, before others come.
+    pub wild_stays_days: u64,
 }
 
 impl Ai {

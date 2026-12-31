@@ -41,6 +41,17 @@ A sign is some `things` on rings round the middle (any prop of the camps and sma
 - All of it is gone before others may move in, so nobody sees one set turn into another.
 - A new kind of holder is a new file, no code: `game/src/camps/held.rs` shows it, `areas/src/life/signs.rs` lays it out.
 
+## The ordinary groups of the wild
+
+Whoever a region's `life` puts into the open land (recipes without a site and without a road) moves on by the same clock, with nothing
+to write for it. The land is planned in cells of 128 m. Each keeps its groups for `wild_stays_days` days (`ai.json` `holders`,
+3), then it is planned anew by the same rules: other spots, other kinds that suit them, as many as before. A lair stays where it is and
+gets somebody else. Each cell has its own morning, so a third of the land is new every day.
+
+- A cell changes only when no player is within 400 m and everybody in it sleeps. The dead stay dead for their own time while their group is there.
+- What stays: camps and places with a story, quest places, named ones, road guards, held places, the rings round the start towns.
+- `areas/src/overland_cells/moves.rs` counts the days, `game/src/host_overland_moves.rs` changes a loaded cell.
+
 ## What it is in the game
 
 Each holder is an ordinary camp called `<region>_held_<place>_<n>`, so its levels, loot and tactics are those of any camp. Hunting arrows lead only to a
