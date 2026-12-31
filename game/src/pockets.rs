@@ -133,6 +133,7 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("fallen_column_drum", "pockets/prop_fallen_column_drum.glb"),
     ("broken_capital", "pockets/prop_broken_capital.glb"),
     ("clan_well", "pockets/prop_clan_well.glb"),
+    ("dew_net", "pockets/prop_dew_net.glb"),
     ("shaft_lid", "pockets/prop_shaft_lid.glb"),
     ("shaft_open", "pockets/prop_shaft_open.glb"),
     ("stake_palisade", "camps/prop_stake_palisade.glb"),

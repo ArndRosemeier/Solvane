@@ -44,7 +44,7 @@
     },
     {
       "recipe": "red_crag_hyenas",
-      "per_km2": 8.0
+      "per_km2": 6.0
     },
     {
       "recipe": "redjaw_hyena_handlers",
@@ -56,7 +56,7 @@
     },
     {
       "recipe": "giant_scorpion",
-      "per_km2": 1.5
+      "per_km2": 0.6
     },
     {
       "recipe": "red_crag_hatchling",
@@ -231,6 +231,29 @@
         }
       ],
       "empty": 2
+    },
+    {
+      "note": "The nets behind the city that drink the fog: the exiles' own, when they dare to come.",
+      "place": "dew_nets",
+      "offset_m": [
+        1,
+        1
+      ],
+      "who": [
+        {
+          "recipe": "blood_fang_well_thieves",
+          "weight": 4,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "warthogs_at_the_water",
+          "weight": 1,
+          "active": [
+            "day"
+          ]
+        }
+      ],
+      "empty": 3
     },
     {
       "note": "Open water without a name.",
@@ -475,6 +498,35 @@
       }
     },
     {
+      "id": "jar_carriers",
+      "note": "Somebody carries full jars away from the sea, where there is no well.",
+      "maker": "blood_fang_raider",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          3820,
+          -2890
+        ],
+        [
+          3800,
+          -2880
+        ]
+      ],
+      "leads": {
+        "place": "nets that drink the fog"
+      }
+    },
+    {
       "id": "torn_lip",
       "note": "An old hyena without a pack, which drinks at every well when the others sleep.",
       "maker": "torn_lip",
@@ -567,11 +619,11 @@
       "cunning": "rare",
       "to": [
         [
-          4600,
-          -2230
+          4390,
+          -2250
         ],
         [
-          4390,
+          4300,
           -2250
         ]
       ],
