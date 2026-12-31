@@ -1,47 +1,26 @@
 {
  "camps": [
-  {
-   "id": "bellkeepers_rest_room_1",
-   "name": "Bellkeeper's Rest",
-   "at": [-2270.6748, 119.185974],
-   "y": 3.1302385,
-   "mobs": [
-    {"creature": "burial_guard", "level": 7, "at": [-2.3957355, -1.0514042], "yaw_deg": 130.22966, "role": "folk"},
-    {"creature": "shaft_rat", "level": 6, "at": [-0.63977337, -2.5368662], "yaw_deg": 130.22966, "role": "folk"}
-   ]
-  },
-  {
-   "id": "bellkeepers_rest_room_2",
-   "name": "Bellkeeper's Rest",
-   "at": [-2226.6013, 62.74098],
-   "y": 2.88807,
-   "patrol": {
-    "route": [
-     [0.0, 0.0],
-     [-3.2419434, 6.6298256],
-     [-4.411865, 9.46262],
-     [-5.6394043, 12.267094],
-     [-6.925293, 15.043232],
-     [-8.268555, 17.791042],
-     [-9.67041, 20.510532],
-     [-11.129883, 23.201694],
-     [-12.1521, 24.99567]
-    ],
-    "pause_s": [2.0, 6.0],
-    "floors": [2.8943436, 2.878356, 2.9200883, 2.8966832, 3.682106, 4.589087, 5.2868366, 5.809222, 5.8570123]
-   },
-   "mobs": [{"creature": "meltwater_shade", "level": 6, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
-  },
-  {
-   "id": "bellkeepers_rest_guardian",
-   "name": "Bellkeeper's Rest",
-   "at": [-2174.7253, 39.856586],
-   "y": -0.14808273,
-   "mobs": [
-    {"creature": "deep_barrow", "level": 6, "at": [0.0, 0.0], "yaw_deg": -66.195885, "role": "folk"},
-    {"creature": "lady_morren", "level": 7, "at": [0.0, 0.0], "yaw_deg": -66.195885, "role": "folk"}
-   ],
-   "named": [[1, 0]]
-  }
+  {"id": "bellkeepers_rest_room_0", "name": "Bellkeeper’s Rest", "at": [-2239.0, 98.0], "y": 5.85, "mobs": [{"creature": "laid_dead", "level": 6, "at": [0, 0], "yaw_deg": 200, "role": "folk"}]},
+  {"id": "bellkeepers_rest_room_1", "name": "Bellkeeper’s Rest", "at": [-2270.6748, 119.185974], "y": 3.1302385, "mobs": [{"creature": "laid_dead", "level": 7, "at": [-2.3957355, -1.0514042], "yaw_deg": 130.2, "role": "folk"}, {"creature": "laid_dead", "level": 6, "at": [-0.63977337, -2.5368662], "yaw_deg": 130.2, "role": "folk"}]},
+  {"id": "bellkeepers_rest_room_2", "name": "The Under-Ringer", "at": [-2198, 104], "y": 2.35, "patrol": {"route": [[0, 0], [13.5, 0], [0, 0], [-13.5, 0]], "pause_s": [2, 5], "floors": [2.35, 2.35, 2.35, 2.35]}, "mobs": [{"creature": "the_under_ringer", "level": 6, "at": [0, 0], "role": "folk"}]},
+  {"id": "bellkeepers_rest_guardian", "name": "Osric Knell", "at": [-2139.4, 104], "y": -1.25, "mobs": [{"creature": "osric_knell", "level": 7, "at": [0, 0], "role": "folk"}]}
+ ],
+ "nests": [
+  {"id": "bellkeepers_rest_shroud_lych", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2239.0, 5.85, 91.2], "yaw_deg": -46.5, "from": "low", "wakes_m": 3, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [-0.62, 0.59], "yaw_deg": -46.5}]]},
+  {"id": "bellkeepers_rest_shroud_north_1", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2214.45, 2.35, 97.2], "yaw_deg": 0.0, "from": "low", "wakes_m": 4, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, 0.85], "yaw_deg": 0.0}]]},
+  {"id": "bellkeepers_rest_shroud_north_2", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2207.85, 2.35, 97.2], "yaw_deg": 0.0, "from": "normal", "wakes_m": 4, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, 0.85], "yaw_deg": 0.0}]]},
+  {"id": "bellkeepers_rest_shroud_north_3", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2201.25, 2.35, 97.2], "yaw_deg": 0.0, "from": "low", "wakes_m": 4, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, 0.85], "yaw_deg": 0.0}]]},
+  {"id": "bellkeepers_rest_shroud_north_4", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2194.6, 2.35, 97.2], "yaw_deg": 0.0, "from": "high", "wakes_m": 4, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, 0.85], "yaw_deg": 0.0}]]},
+  {"id": "bellkeepers_rest_shroud_north_5", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2188.05, 2.35, 97.2], "yaw_deg": 0.0, "from": "normal", "wakes_m": 4, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, 0.85], "yaw_deg": 0.0}]]},
+  {"id": "bellkeepers_rest_shroud_south_1", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2214.45, 2.35, 110.8], "yaw_deg": 180.0, "from": "high", "wakes_m": 4, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, -0.85], "yaw_deg": 180.0}]]},
+  {"id": "bellkeepers_rest_shroud_south_2", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2207.85, 2.35, 110.8], "yaw_deg": 180.0, "from": "low", "wakes_m": 4, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, -0.85], "yaw_deg": 180.0}]]},
+  {"id": "bellkeepers_rest_shroud_south_3", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2201.25, 2.35, 110.8], "yaw_deg": 180.0, "from": "normal", "wakes_m": 4, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, -0.85], "yaw_deg": 180.0}]]},
+  {"id": "bellkeepers_rest_shroud_south_5", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2188.05, 2.35, 110.8], "yaw_deg": 180.0, "from": "low", "wakes_m": 4, "gets_up": true, "called_by": "bellkeepers_rest_room_2", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, -0.85], "yaw_deg": 180.0}]]},
+  {"id": "bellkeepers_rest_shroud_bell_1", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2141.7, -1.25, 111.45], "yaw_deg": -150.0, "from": "low", "wakes_m": 2, "gets_up": true, "called_by": "bellkeepers_rest_guardian", "broods": [[{"creature": "laid_dead", "level": 6, "at": [-0.42, -0.74], "yaw_deg": -150.0}]]},
+  {"id": "bellkeepers_rest_shroud_bell_2", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2137.4, -1.25, 104.0], "yaw_deg": -90.0, "from": "normal", "wakes_m": 2, "gets_up": true, "called_by": "bellkeepers_rest_guardian", "broods": [[{"creature": "laid_dead", "level": 6, "at": [-0.85, 0.0], "yaw_deg": -90.0}]]},
+  {"id": "bellkeepers_rest_shroud_bell_3", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2141.7, -1.25, 96.55], "yaw_deg": -30.0, "from": "low", "wakes_m": 2, "gets_up": true, "called_by": "bellkeepers_rest_guardian", "broods": [[{"creature": "laid_dead", "level": 6, "at": [-0.42, 0.74], "yaw_deg": -30.0}]]},
+  {"id": "bellkeepers_rest_shroud_bell_4", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2150.3, -1.25, 96.55], "yaw_deg": 30.0, "from": "normal", "wakes_m": 2, "gets_up": true, "called_by": "bellkeepers_rest_guardian", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.42, 0.74], "yaw_deg": 30.0}]]},
+  {"id": "bellkeepers_rest_shroud_bell_5", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2150.3, -1.25, 111.45], "yaw_deg": 150.0, "from": "low", "wakes_m": 2, "gets_up": true, "called_by": "bellkeepers_rest_guardian", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.42, -0.74], "yaw_deg": 150.0}]]},
+  {"id": "bellkeepers_rest_shroud_bell_6", "name": "Bellkeeper’s Rest", "source": "shrouded", "level": 6, "at": [-2146.0, -1.25, 95.4], "yaw_deg": 0.0, "from": "high", "wakes_m": 2, "gets_up": true, "called_by": "bellkeepers_rest_guardian", "broods": [[{"creature": "laid_dead", "level": 6, "at": [0.0, 0.85], "yaw_deg": 0.0}]]}
  ]
 }
