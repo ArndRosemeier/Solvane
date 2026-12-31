@@ -45,6 +45,25 @@ pub enum CrewWord {
     CarriesOff,
     /// Not of a crew: this nest or grave opens (host_nests.rs).
     Hatches,
+    /// A pair turns for home and calls out, heard from afar (a crew that `calls`).
+    Calls,
+}
+
+impl CrewWord {
+    /// Its name in `ai.json` `crew.says`.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::RunsHome => "runs_home",
+            Self::FindsBody => "finds_body",
+            Self::Searches => "searches",
+            Self::Hunts => "hunts",
+            Self::CalmsDown => "calms_down",
+            Self::Leaves => "leaves",
+            Self::CarriesOff => "carries_off",
+            Self::Hatches => "hatches",
+            Self::Calls => "calls",
+        }
+    }
 }
 
 /// Every crew of the world, by id.
@@ -106,6 +125,10 @@ struct Band {
     runner: Option<runner::Runner>,
     /// The pair that hunted last.
     hunted: usize,
+    /// When one of them called last from afar.
+    called: f32,
+    /// Per pair, how many points of its way were before it when the crew last thought.
+    ahead: Vec<Option<usize>>,
     leaving: Option<leaving::Leaving>,
 }
 
@@ -121,6 +144,8 @@ impl Band {
             bodies: BTreeMap::new(),
             runner: None,
             hunted: 0,
+            called: f32::NEG_INFINITY,
+            ahead: vec![None; crew.pairs.len()],
             leaving: None,
         }
     }
@@ -343,6 +368,11 @@ impl PatrolWalk {
         self.at = at;
         self.set_out(vec![at], 1.0, [0.0; 2]);
         self.pause_until = f32::INFINITY;
+    }
+
+    /// How many points of its way are still before it.
+    fn ahead(&self) -> usize {
+        self.route.len() - self.to
     }
 
     /// At the end of the way it was sent.
