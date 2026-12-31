@@ -295,7 +295,8 @@ fn walk_authored_wings() {
     for w in c
         .dungeons
         .iter()
-        .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
+        // (A small cave has no wings. It is walked when `DUNGEON` names it.)
+        .filter(|w| w.is_walk_in() && (!w.file().wings.is_empty() || engine::env::text("DUNGEON").is_some()))
         .filter(|w| only.wants(w.id()))
     {
         println!("surveying {}", w.id());
