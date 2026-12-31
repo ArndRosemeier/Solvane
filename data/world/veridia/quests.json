@@ -1607,7 +1607,7 @@
           "say": "Tivik has written about [chairs]. He underlined it twice."
         }
       ],
-      "hail": "Mind the brass, {name}, it has just settled. I’m the youngest volunteer, so I’m in charge. That is the rule, and nobody will say who made it. We watch a [second sky] from here. We have found out who hung it there, with an [astrolabe]. And nobody goes up to the [spire].",
+      "hail": "Mind the brass, {name}, it has just settled. I’m the youngest volunteer, so I’m in charge. That is the rule, and nobody will say who made it. We watch a [second sky] from here. We have found out who hung it there, with an [astrolabe]. And nobody goes up to the [spire]. If you hear somebody digging, those are our [diggers]. We have told them to stop.",
       "topics": {
         "second sky": {
           "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
@@ -1633,6 +1633,16 @@
           "say": "Malveron is still casting it. The same sentence, over and over, and he always stops at the same word. I think I know now why he stops there.",
           "offer": "the_unfinished_sentence",
           "after": "The word was her name, {name}. He was about to say her name, and she had gone."
+        },
+        "diggers": {
+          "say": "They are made of clay and they never stop. We hired them to dig out a hall of the Concord under the cliff. When the sea came in we told them to stop, and they wrote it down.",
+          "offer": "told_to_stop",
+          "after": "It is so quiet at night now that the cook complains. I have been reading about who was [in charge] back then."
+        },
+        "in charge": {
+          "say": "The head of camp is always the youngest who volunteers. Linnet Sayle began it. She was in charge of the dig when the water came, and she never came up.",
+          "offer": "the_youngest_volunteer",
+          "after": "I have put her letter up by the door, where the new ones hang their coats."
         },
         "spire": {
           "say": "The one on the headland that was cut in half. The light in it came back in 611, and it points straight at the drowned vault. The rule is that nobody touches the cut. If you were going there anyway, and I haven’t said that you should, then Perrin Vole sits inside the broken end and writes down who goes in. At the top turns the heart of the tower, in pieces. I would like it to [stop]."
@@ -4045,7 +4055,7 @@
           "after": "The roots have water. Tess gives you the growers' rate. Ask her for directions."
         },
         "rent": {
-          "say": "The Rent Collector has been dead for a century. His book says we owe him for every year of it. Follow the lantern bridge north, then turn east to the debtors' gate.",
+          "say": "The Rent Collector has been dead for a century. His book says we owe him for every year of it. Go north to the lantern bridge. Turn east at its foot for the debtors' gate. Two of the Dues walk the bridge, so don't stand about on it.",
           "offer": "arrears_in_bone",
           "after": "We're keeping the pillar."
         },
@@ -4067,6 +4077,36 @@
           "say": "Pip sent over a sack of flour. I'm drawing water for the dough. You can bind here."
         }
       ]
+    },
+    {
+      "id": "quill_threepenny",
+      "name": "Quill Threepenny",
+      "title": "Paid Until Tuesday",
+      "people": "goblin",
+      "body": "f",
+      "town": "underways",
+      "post": "dungeon:underways",
+      "hail": "Paid until Tuesday, me, so nobody bothers my stall. They'll bother you. That's the [Dues], {name}, and this is where Halfpenny Row begins. Oil, rope, candles? You'll want to hear about the [whistle] first.",
+      "trade": "provisioner",
+      "topics": {
+        "dues": {
+          "say": "It was a halfpenny to walk down the street. Then a halfpenny to stop walking. Now it's your chair, your boots and your grandmother's fiddle, and it all goes to [Vetch] at the scales. The family at [number four] had nothing left to weigh."
+        },
+        "whistle": {
+          "say": "Their crier walks the Row with a lamp. When he whistles, the next door opens and somebody comes out with a club. It takes him two good breaths. Knock the wind out of him before that and it stays one crier. A loud fight brings them out too, just slower. And every door has a [beam] beside it."
+        },
+        "beam": {
+          "say": "For shutting debtors in. It drops across from the street side, so it works just as well on whoever lives there now. Go round quietly and bar the doors before you start anything. I didn't tell you that. I'm paid until Tuesday."
+        },
+        "vetch": {
+          "say": "He weighs what people bring, and it's always a little short. I've seen what is under the left pan, and it isn't gold. Walk the Row to its east end and settle up with him, would you? Watch the big stamp. It lands where you stood.",
+          "offer": "what_the_street_owes",
+          "after": "The street's so quiet. Somebody hung out washing without a ticket on it. I cried a bit. Don't tell anybody."
+        },
+        "number four": {
+          "say": "Gone in one night, all five of them, and the crier stood outside the door the whole time. Nobody saw them pass. They had a very wide hearth for such a small house. I've always thought that."
+        }
+      }
     },
     {
       "id": "pip_tallow",
@@ -4096,7 +4136,7 @@
           "after": "I keep a freight price for anyone who signs for the wheel."
         },
         "chain": {
-          "say": "No handle on this side of the tower stair. Take the southeast passage to the brass flume, then go south to the tally house. Head east through the scales to the oil cellar. Take the cooling chute east to the anchors. Open the grille from there.",
+          "say": "No handle on this side of the tower stair. Take the southeast steps to Halfpenny Row and walk its whole length, through the scales to the oil cellar. Break the crier's whistle before the whole street comes out. Then take the cooling chute east to the anchors and open the grille from there.",
           "offer": "from_the_wrong_side",
           "after": "Go north past the lantern bridge. At the map stairs head north, then turn east for the towers."
         },
@@ -9913,6 +9953,72 @@
     },
     {"id": "the_pilot_was_sober", "title": "The Pilot Was Sober", "level": 40, "size": "boss", "giver": "ilse_quill", "requires": {"level": 38, "done": ["under_a_second_sky"]}, "summary": "Find the pilot’s own reckoning aboard the Silver Sovereign and defeat Captain Severin.", "offer": "The inquiry said the pilot was drunk. I’ve read Tam Oake’s charts, {name}. Drunk men don’t put in the depths. His position for that night isn’t among the papers, and nobody thought that was odd. If he wrote it down, it’s still aboard. So is the captain, who ought to be asked about it, in whatever way he still understands.", "steps": [{"kind": "discover", "fixture": "sovereign_pilots_reckoning", "text": "Go down through the Silver Sovereign to the chart room at her stern. One panel in its south wall was bolted from the outside. Lean on it and read the pilot’s reckoning."}, {"kind": "kill", "targets": ["captain_aurel_severin"], "count": 1, "text": "Defeat Captain Aurel Severin under the keel, at the bottom of the wreck."}], "back": "Return to Ilse Quill at the Scholars’ Cliff Camp, on the cliffs east of the Vault shallows.", "done": "“Sober, and I will swear to it.” He signed it, he dated it and he gave the depth. I’ll have it copied tonight. The Guild will want the original, and his daughter will want it more.", "emblem": "letter", "faction": "arcane_scholars_of_mirelle", "equipment": true},
     {
+      "id": "told_to_stop",
+      "title": "Told to Stop",
+      "level": 45,
+      "size": "boss",
+      "giver": "ilse_quill",
+      "requires": {
+        "level": 42
+      },
+      "summary": "Stop the diggers under the cliff, and the foreman who keeps them at it.",
+      "offer": "We hired diggers, {name}. Clay ones, by the day. They never asked for anything, which we thought was splendid. Then the trench broke through to the sea and we told them to stop. They wrote it down. It has been years and I can hear them from my bed. They come through walls now. You hear the pick first, so do listen. Please read the day book, and then tell their foreman once more. I don’t think he will mind the words. You will have to use something else.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "dig_day_book",
+          "text": "From the camp go 100 m west along the cliff to the head of the trench. Follow the planks down. Read the day book on a crate in the finds shed, east of the long trench."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "foreman_211"
+          ],
+          "count": 1,
+          "text": "From the long trench go on down to the hall of fallen columns and take the way south, where the spoil is carried out. Foreman Two Hundred and Eleven stands at the bottom of the pit, in front of the temple that lies on its side."
+        }
+      ],
+      "back": "Return to Ilse Quill at the Scholars’ Cliff Camp.",
+      "done": "Listen. No, listen. Nothing! I had forgotten the sea made a noise. We owe them for a great many days, I’m afraid. I have worked it out twice, and I shall say no more about it.",
+      "emblem": "skull",
+      "faction": "arcane_scholars_of_mirelle",
+      "equipment": true
+    },
+    {
+      "id": "the_youngest_volunteer",
+      "title": "The Youngest Volunteer",
+      "level": 45,
+      "size": "normal",
+      "giver": "ilse_quill",
+      "requires": {
+        "level": 43,
+        "done": [
+          "told_to_stop"
+        ]
+      },
+      "summary": "Find out what became of Linnet Sayle, who was head of the dig.",
+      "offer": "The head of camp is always the youngest who volunteers. I looked up who began it. Her name was Linnet Sayle and she was in charge of the dig. When the water came she stayed to tell the foreman to stop, and there is nothing after that. I think she is still telling him. Would you let her go home, {name}? And if she left a word anywhere, I would like to read it.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "linnet_sayle"
+          ],
+          "count": 1,
+          "text": "From the hall of fallen columns go east down to the sea gate. Linnet Sayle stands in the water before the mosaic."
+        },
+        {
+          "kind": "discover",
+          "fixture": "dig_sayle_letter",
+          "text": "The scholars slept somewhere the diggers never came. Look at the floor on the west side of the hall of fallen columns: many boots went to a wall there. Read the letter behind it."
+        }
+      ],
+      "back": "Return to Ilse Quill at the Scholars’ Cliff Camp.",
+      "done": "“Listen at the wall before you go out.” I say that. I say it to every new one, on the first evening, and I never knew where I had it from.",
+      "emblem": "letter",
+      "faction": "arcane_scholars_of_mirelle"
+    },
+    {
       "id": "under_the_blotter",
       "title": "Under the Blotter",
       "level": 5,
@@ -10719,6 +10825,42 @@
       "carries": "a freight water order"
     },
     {
+      "id": "what_the_street_owes",
+      "title": "What the Street Owes",
+      "level": 12,
+      "size": "boss",
+      "giver": "quill_threepenny",
+      "requires": {
+        "level": 10
+      },
+      "summary": "Defeat Vetch, Master of the Dues.",
+      "offer": "He weighs what people bring, and it's always a little short. Walk Halfpenny Row to its east end and settle up with Vetch at the scales. Go for the crier first. If he whistles, a door opens.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "uw_claim_jumper"
+          ],
+          "text": "Walk Halfpenny Row in Below Market to its east end. Defeat Vetch, Master of the Dues, in the hall of the great scales."
+        }
+      ],
+      "back": "Return to Quill Threepenny at the toll gate of Halfpenny Row.",
+      "done": "I looked under the pan. It's a horseshoe. Eleven years I've paid for a horseshoe. Take this, and don't you dare weigh it.",
+      "emblem": "skull",
+      "equipment": true,
+      "objectives": {
+        "crier": {
+          "text": "Optional. Silence the crier of Halfpenny Row.",
+          "goal": {
+            "kind": "kill",
+            "target": "uw_dues_crier",
+            "count": 1
+          },
+          "bonus_xp": "normal"
+        }
+      }
+    },
+    {
       "id": "arrears_in_bone",
       "title": "Arrears in Bone",
       "level": 14,
@@ -10728,14 +10870,14 @@
         "level": 11
       },
       "summary": "End the Rent Collector's rounds.",
-      "offer": "The Rent Collector has been dead for a century. His book says we owe him for every year of it. Follow the lantern bridge north, then turn east to the debtors' gate.",
+      "offer": "The Rent Collector has been dead for a century. His book says we owe him for every year of it. Go north to the lantern bridge. Turn east at its foot for the debtors' gate. Two of the Dues walk the bridge, so don't stand about on it.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
             "uw_rent_collector"
           ],
-          "text": "Defeat the Rent Collector. He waits at a gate in Below Market, across the lantern bridge to the east."
+          "text": "Defeat the Rent Collector. He waits at the debtors' gate. Cross the market north to the lantern bridge and turn east before it."
         }
       ],
       "back": "Return to Nettle Wick at the Below Market inn.",
@@ -10745,7 +10887,7 @@
       "equipment": true,
       "objectives": {
         "claim_jumper": {
-          "text": "Optional. Defeat Vetch, the Claim Jumper, at the tally house in the south of Below Market.",
+          "text": "Optional. Defeat Vetch, Master of the Dues, at the scales at the east end of Halfpenny Row.",
           "goal": {
             "kind": "kill",
             "target": "uw_claim_jumper",
@@ -10856,7 +10998,7 @@
         "level": 15
       },
       "summary": "Open the Inverted Towers stair back to Below Market.",
-      "offer": "No handle on this side of the tower stair. Take the southeast passage to the brass flume, then go south to the tally house. Head east through the scales to the oil cellar. Take the cooling chute east to the anchors. Open the grille from there.",
+      "offer": "No handle on this side of the tower stair. Take the southeast steps to Halfpenny Row and walk its whole length, through the scales to the oil cellar. Break the crier's whistle before the whole street comes out. Then take the cooling chute east to the anchors and open the grille from there.",
       "steps": [
         {
           "kind": "discover",

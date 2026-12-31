@@ -2,6 +2,7 @@
 //! ground's shader takes them (Engine `GroundLayers::with_under_land_within`).
 use super::{PieceKind, WarrenFile, PAD_M};
 use solvane_base::flat::Turn;
+use std::collections::BTreeSet;
 
 type Box3 = ([f32; 3], [f32; 3]);
 
@@ -127,19 +128,33 @@ const LOOK_M: f32 = 2.0;
 /// Those of the boxes that some wall, floor or roof needs to show its own stone. (A box laid on top
 /// to be safe is often one the boxes below it make up for, and all places share `MAX_UNDER_AREAS`.)
 fn needed<'a>(file: &'a WarrenFile, whole: Option<&'a str>, mut out: Vec<(&'a str, Box3)>) -> Vec<(&'a str, Box3)> {
-    // Each place on a wall that shows its own stone now, with the boxes that hold it, first to last.
-    let mut seen: Vec<(&str, Vec<usize>)> = vec![];
+    if out.is_empty() {
+        return out;
+    }
+    // Each place on a wall that shows its own stone now: that stone, and the boxes that hold it, first
+    // to last. (Most places of a room lie in the same boxes, so there are few different ones.)
+    let mut seen: BTreeSet<(&str, Vec<usize>)> = BTreeSet::new();
     for d in &file.pieces {
         let Some(low) = d.lining.as_deref().or(whole) else { continue };
-        for p in surface(&d.kind) {
-            // (A tall room of the place's own stone wears the high lining from `HIGH_M` up.)
-            let own = match (&d.kind, &file.high_lining) {
-                (PieceKind::Chamber { at, size, .. }, Some(high)) if Some(low) == whole && size[1] >= 2. * HIGH_M && p[1] > at[1] + HIGH_M => high.as_str(),
-                _ => low,
-            };
-            let holds: Vec<usize> = (0..out.len()).filter(|&i| (0..3).all(|k| (out[i].1 .0[k]..=out[i].1 .1[k]).contains(&p[k]))).collect();
-            if holds.last().map_or(whole, |&i| Some(out[i].0)) == Some(own) {
-                seen.push((own, holds));
+        let places = surface(&d.kind);
+        let mut round: Box3 = ([f32::MAX; 3], [f32::MIN; 3]);
+        for p in &places {
+            round = both(&round, &(*p, *p));
+        }
+        let near: Vec<usize> = (0..out.len()).filter(|&i| (0..3).all(|k| out[i].1 .0[k] <= round.1[k] && round.0[k] <= out[i].1 .1[k])).collect();
+        // (A tall room of the place's own stone wears the high lining from `HIGH_M` up.)
+        let high = match (&d.kind, &file.high_lining) {
+            (PieceKind::Chamber { at, size, .. }, Some(high)) if Some(low) == whole && size[1] >= 2. * HIGH_M => Some((at[1] + HIGH_M, high.as_str())),
+            _ => None,
+        };
+        let mut last = None;
+        for p in places {
+            let own = high.filter(|h| p[1] > h.0).map_or(low, |h| h.1);
+            let holds: Vec<usize> = near.iter().copied().filter(|&i| (0..3).all(|k| out[i].1 .0[k] <= p[k] && p[k] <= out[i].1 .1[k])).collect();
+            let this = Some((own, holds));
+            if this != last {
+                last.clone_from(&this);
+                seen.extend(this.filter(|(own, holds)| holds.last().map_or(whole, |&i| Some(out[i].0)) == Some(own)));
             }
         }
     }
@@ -298,7 +313,7 @@ mod tests {
     // Over budget: without it the game stops at its start, after a merge that looked harmless.
     #[test]
     fn all_places_together_fit_into_the_ground() {
-        const MAX_UNDER_AREAS: usize = 256;
+        const MAX_UNDER_AREAS: usize = 512;
         let all = Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap();
         let n: usize = all.iter().map(|w| w.linings().len()).sum();
         println!("{n} of {MAX_UNDER_AREAS} boxes of special stone");

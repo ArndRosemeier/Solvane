@@ -15,8 +15,10 @@ const NEAR_M: f32 = 90.;
 /// A stone is heard when it has come this near.
 const HEARD_M: f32 = 7.5;
 /// The wake: how much of the ring it takes (radians), and its points.
-const WAKE_RAD: f32 = 0.5;
+const WAKE_RAD: f32 = 0.55;
 const WAKE_POINTS: usize = 9;
+/// It is laid in sheets that all begin at the stone and end one after the other, so that it fades out.
+const SHEETS: usize = 6;
 
 /// One ring of stones, made off the frame thread.
 #[derive(engine_shelf::Keep)]
@@ -41,12 +43,13 @@ fn lump(rng: &mut Rng) -> EngineResult<Mesh> {
                 rng.range([-0.06, 0.06]),
                 rng.range([-0.06, 0.06]),
             );
-            let size = Vec3::new(long * 0.49, half * 0.29, half * rng.range([0.42, 0.72]));
+            let size = Vec3::new(long * 0.5, half * 0.315, half * rng.range([0.5, 0.74]));
             let c = rgb(214, 207, 196).lerp(rgb(150, 142, 138), rng.f32());
             add_turned_box(&mut m, Vec3::new(x, y, rng.range([-0.12, 0.12])), [turn * X, turn * Y, turn * Z], size, c)?;
         }
     }
     // The rubble core of the wall, with mortar on it.
+    add_turned_box(&mut m, Vec3::ZERO, [X, Y, Z], Vec3::new(half * 0.72, half * 0.8, half * 0.34), rgb(112, 104, 98))?;
     for _ in 0..7 {
         let at = Vec3::new(rng.range([-0.45, 0.45]), rng.range([-0.4, 0.4]), rng.range([-0.45, 0.45])) * half * 1.4;
         let turn = engine::glam::Quat::from_rotation_y(rng.range([0., 6.])) * engine::glam::Quat::from_rotation_x(rng.range([-1., 1.]));
@@ -75,7 +78,7 @@ impl Ring {
         for (k, mesh) in self.stones.into_iter().enumerate() {
             let [x, y, z] = self.spec.stone_at(k, 0.);
             let lamp = Lamp::point(Vec3::new(x, y, z), violet(), 3., 6.).shadows(false);
-            stones.push(Flying { body: world.place_prepared(mesh, Place::new(x, y, z))?, lamp: world.add_lamp(lamp)?, wake: None, close: false });
+            stones.push(Flying { body: world.place_prepared(mesh, Place::new(x, y, z))?, lamp: world.add_lamp(lamp)?, wake: vec![], close: false });
         }
         Ok(LiveRing { id: self.spec.id.clone(), spec: self.spec, stones })
     }
@@ -84,7 +87,7 @@ impl Ring {
 struct Flying {
     body: EntityId,
     lamp: LampId,
-    wake: Option<FxLineId>,
+    wake: Vec<FxLineId>,
     close: bool,
 }
 
@@ -103,7 +106,7 @@ impl LiveRing {
         let mut heard = None;
         for (k, stone) in self.stones.iter_mut().enumerate() {
             if !near {
-                if let Some(id) = stone.wake.take() {
+                for id in stone.wake.drain(..) {
                     world.fx_lines_mut().remove(id);
                 }
                 continue;
@@ -115,12 +118,15 @@ impl LiveRing {
             let place = Place::new(at.x, at.y + 0.08 * (time * 1.3 + k as f32 * 2.).sin(), at.z);
             world.set_place(stone.body, place.with_yaw_deg(a.to_degrees()).with_roll_deg(roll))?;
             world.set_lamp_position(stone.lamp, at)?;
-            let wake = wake(&self.spec, a, at.y);
-            match stone.wake.and_then(|id| world.fx_lines_mut().get_mut(id)) {
-                Some(line) => line.points = wake,
-                None => {
-                    let line = FxLine::open(wake, violet()).width(0.16).glow(2.6).opacity(0.5);
-                    stone.wake = Some(world.fx_lines_mut().spawn(line)?);
+            for sheet in 0..SHEETS {
+                let long = (sheet + 1) as f32 / SHEETS as f32;
+                let points = wake(&self.spec, a, at.y, long);
+                match stone.wake.get(sheet).and_then(|id| world.fx_lines_mut().get_mut(*id)) {
+                    Some(line) => line.points = points,
+                    None => {
+                        let line = FxLine::open(points, violet()).width(0.5 - 0.34 * long).glow(1.1).opacity(0.085);
+                        stone.wake.push(world.fx_lines_mut().spawn(line)?);
+                    }
                 }
             }
             let close = eye.distance(at) < HEARD_M;
@@ -133,12 +139,12 @@ impl LiveRing {
     }
 }
 
-/// The way that a stone at angle `a` has just come.
-fn wake(spec: &HazardZone, a: f32, y: f32) -> Vec<Vec3> {
+/// The way that a stone at angle `a` has just come, as far back as the share `long` of its wake.
+fn wake(spec: &HazardZone, a: f32, y: f32, long: f32) -> Vec<Vec3> {
     let c = Vec3::from_array(spec.center);
     (0..WAKE_POINTS)
         .map(|i| {
-            let (sin, cos) = (a - 0.05 - WAKE_RAD * i as f32 / (WAKE_POINTS - 1) as f32).sin_cos();
+            let (sin, cos) = (a - 0.02 - WAKE_RAD * long * i as f32 / (WAKE_POINTS - 1) as f32).sin_cos();
             Vec3::new(c.x + sin * spec.radius_m, y, c.z + cos * spec.radius_m)
         })
         .collect()

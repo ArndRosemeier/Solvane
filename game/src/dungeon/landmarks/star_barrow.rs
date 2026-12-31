@@ -250,7 +250,8 @@ fn clean_sap(k: &mut Works) -> EngineResult<()> {
         jar(&mut m.enamel, foot.at, high, broken, dimmed(rgb(196, 142, 92), k.rng.range([0.85, 1.1])))?;
         m.stops.push((foot.at + Y * high * 0.5, Vec3::new(high * 0.34, high * 0.5, high * 0.34)));
         if broken {
-            turned(&mut m.light, foot.at + foot.out * 0.7, [(-0.02, 0.62, 0.05), (0.02, 0.5, 0.05), (0.035, 0.02, 0.)], 18, sap())?;
+            // (What ran out has gone dull: a pool of light on the floor looks like a hole.)
+            turned(&mut m.enamel, foot.at + foot.out * 0.7, [(-0.02, 0.62, 0.05), (0.02, 0.5, 0.05), (0.035, 0.02, 0.)], 18, dimmed(sap(), 0.6))?;
         } else {
             // It glows round the wax of its lid.
             turned(&mut m.light, foot.at + Y * high * 0.95, [(0., high * 0.2, 0.), (0.03, high * 0.17, 0.), (0.04, 0.01, 0.)], 14, sap())?;
