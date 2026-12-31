@@ -456,6 +456,11 @@ impl Room<'_> {
             let tip = (a + Y * self.rng.range([-0.08, 0.25])).normalize();
             let c = dimmed(tint, self.rng.range([0.5, 1.1]));
             let size = [long[0] * self.rng.range([0.6, 1.2]), long[1]];
+            // (Over an edge or on a step it would hang in the air.)
+            let level = |q: Vec3| self.ground(q).is_some_and(|there| (there - y).abs() < 0.05);
+            if !level(q + a * size[0]) || !level(q - a * size[0]) {
+                continue;
+            }
             leaf(&mut self.m.cloth, v(q.x, y + 0.02, q.z), tip, size, c)?;
         }
         Ok(())

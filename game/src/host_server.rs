@@ -286,6 +286,7 @@ impl HostWorld<'_> {
             | Event::SealEarned { who, .. }
             | Event::CacheLooted { who, .. }
             | Event::HazardWarning { who, .. }
+            | Event::LightTurns { who, .. }
             | Event::ItemHandled { who, .. }
             | Event::Equipped { who }
             | Event::MasteryChosen { who, .. }

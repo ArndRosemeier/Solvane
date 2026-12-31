@@ -34,3 +34,7 @@ The keep above ground, its stair, the vigil and the Ossuary are masonry (`game/s
 ## Shared part made here
 
 **`wall_panel`** ([nests](nests.md#a-wall-panel)): a pair of oak leaves that anybody can put in the mouth of a passage.
+
+## What stands in the rooms
+
+The hearth, the bells, the laid table and the casks are one set piece, `game/src/dungeon/landmarks/household.rs` (`entrance_style: "household"`). The plates lie on the four trestle tables of the look file: move the tables and `ACROSS` and the four `z` there go with them.

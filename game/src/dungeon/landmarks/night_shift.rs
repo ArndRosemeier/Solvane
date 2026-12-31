@@ -780,6 +780,13 @@ fn switchboard(k: &mut Works) -> EngineResult<()> {
     wall_lamp(&mut m, 2.6, 12.)?;
     let feet = [[0.75, -0.66], [-0.8, -0.6], [0.72, 0.7]].map(|l| at_wall(&room, l, 0.3).map(|f| f.place(&room)));
     lay(k, m, feet.into_iter().collect::<EngineResult<Vec<_>>>()?)?;
+    let mut m = Casting::default();
+    for (x, z) in [(-5.2, 2.6), (5.2, 2.6), (-5.4, -4.2), (5.4, -4.2)] {
+        let top = roof_over(&room, x, z);
+        cord(&mut m.bronze, Vec3::new(x, top + 0.1, z), Vec3::new(x, 3.55, z), [0., 0.014], rubber())?;
+        caged(&mut m, Vec3::new(x, 3.6, z), 3.2, 13.)?;
+    }
+    lay(k, m, vec![room.place()])?;
     cells(k, &room, board.position)
 }
 
