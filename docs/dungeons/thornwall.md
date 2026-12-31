@@ -2,7 +2,7 @@
 
 A walled garden estate gone to ruin on the terrace between the King's Causeway and the Valen, west of the Wayfarer's Rest. It is a haunted major for levels 12 to 20 ([#481](https://github.com/ArndRosemeier/Solvane/issues/481), bible ch. 03 §11). Arnd approved the site, both Wonders, the levels and the overlap with the Keep on 2026-12-14.
 
-**Built for one party, often a single player.** Solvane is not an MMO. A camp holds one or two mobs and stands at least 20 m from the next. Patrols keep to their own lane, so a player pulling one camp is not caught by the next from behind.
+**Built for one party, often a single player.** Solvane is not an MMO. A group holds one or two enemies. Pairs walk their rounds through each other's ground, so whoever waits a moment meets one pair and not three.
 
 ## The plan
 
@@ -25,10 +25,14 @@ A walled garden estate gone to ruin on the terrace between the King's Causeway a
   - The specs and sources are in AssetGenerator (`tools/props/thornwall.py`, plus `assets/sources/prop_thornwall_*` for the fountain and orangery).
   - The yard's carts, crates, barrels and firewood are shared camp props.
   - All of these are placed by `ornaments.rs`.
-- **Camps** are in `data/encounters/thornwall_estate.json`, in estate-local coordinates. `Camp::place_in_site` rotates each formation, facing, shelter and patrol with the lane.
-  - The Red-Briar highwaymen hold the lower terrace. Captain Rook, the last Thornwall heir, holds the coach house.
-  - River mist-wraiths, ivory skeletons and a weeping banshee haunt the upper terrace.
-  - The manor is haunted on every floor: ivory skeletons in the great hall and under the fallen roof, a tome-bound spectre by the gallery's shelves, a weeping banshee in the chambers. A camp in a building gives `y`, the height of its floor over the gate (hall 2.0, gallery 6.2, chambers 10.4); `every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor` checks them.
+- **Who lives here:** the Red-Briars hold the yards, the dead hold the house, and they fight over the terrace stair between them. The hour decides who is out: bandits walk by day (6 to 20), the household by night.
+  - **Rook's company** (crew `thornwall_coach_house`): Captain Rook and his hedge-witch in front of the coach house, and pairs that walk the drive, the stable range, the kitchen garden and, up the stair, the fountain court. After dark they keep to the yard.
+  - **The servants' hall** (crew `thornwall_servants_hall`): a footman and a governess in the burnt range, and pairs that come down the stair at night to lock the gate. By day they stay in the range and in the west end of the great hall, so that the forecourt is quiet but the house is full. At night it is the other way round.
+  - The monster density adds pairs, never a bigger fight.
+  - **New foes with trades:** bruiser (brawler), lamplighter (firebrand) and lookout for the bandits; footman (shield-bearer), governess (hexer) and chaplain (grave-caller) for the house. All of the household's pairs have bodies, so any weapon hurts them; the wraiths, the spectre and the banshees keep to places of their own.
+  - **The two sides** meet on two pieces of ground, below and above the stair (`clashes`). The gate watch and the cabbage thief stay out of it because quests need them.
+  - **Coordinates.** Ordinary camps in `data/encounters/thornwall_estate.json` are in estate-local metres, and `Camp::place_in_site` turns formation, facing, shelter and patrol with the lane. What `crews` and `clashes` name is in world metres, as in every other place. `everybody_of_the_estate_can_walk_their_round` (slow, 1 minute) walks every leg.
+  - The manor is haunted on every floor. A camp in a building gives `y`, the height of its floor over the gate (hall 2.0, gallery 6.2, chambers 10.4); `every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor` checks them.
 - **Wonders** are `thornwall_singing_fountain` and `thornwall_orangery_at_dusk` in `data/wonders.json`, under `built_sites`. Both are placed through `wonders::BuiltFrame`.
 
 ## Under the house
