@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **Split-Tooth Ravine** west of Oakhaven is made anew (level 9 to 12). Bears and spiders are at war there and fight where their halves
+  meet. Harm only one side and the other leaves you in peace. The Dowager can be reached by two ways now: cut the line beside the
+  wall of silk, or go through the bears' winter den, where Old Honeycomb sleeps, and up the old crack. Spiders hang over the way,
+  egg sacs open when you come near, and Old Honeycomb lies down on people. Three places are hidden: a rangers' perch over the
+  first cleft, a hall full of wild honey, and nine wedding gifts that nobody ever opened.
+
 ## 1.178 (2026-12-31)
 
 - The Lost Assay: heaps of false silver with lamps by them light the three benches of the great stope, and the day falls down to
