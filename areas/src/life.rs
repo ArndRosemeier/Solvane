@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 
 mod holders;
 pub use holders::{held_camps, newcomers, HeldBy, HeldPlace, Holder, Holding};
+pub mod roads;
 pub mod trails;
 use trails::{Trail, TrailRules};
 
@@ -83,6 +84,9 @@ pub struct RegionLife {
     /// decides who lives there.
     #[serde(default)]
     pub pack_slope: Option<f32>,
+    /// What blows out of its ground on a beat: steam, melt, dust, a gust of wind.
+    #[serde(default)]
+    pub vents: Vec<crate::vents::OpenVent>,
     /// Trails that lead somewhere, for whoever has the eyes for them.
     #[serde(default)]
     pub trails: Vec<Trail>,
@@ -107,7 +111,7 @@ pub struct StoryLine {
     /// How likely it is there at all (the world's seed decides; 1: always).
     #[serde(default = "one")]
     pub chance: f32,
-    /// When it is out (`places::TIMES`); else its habitat's, else always.
+    /// When it is out (`places::TIMES`, `places::SKIES`); else its habitat's, else always.
     #[serde(default)]
     pub active: Option<Vec<String>>,
     /// How far from the pocket's middle it stands (m).
@@ -282,6 +286,9 @@ pub struct LifeLine {
     pub recipe: String,
     /// Groups per km² of the region's land (the clump field decides where).
     pub per_km2: f32,
+    /// When it is out here (`places::TIMES`, `places::SKIES`); else its habitat's times.
+    #[serde(default)]
+    pub active: Option<Vec<String>>,
 }
 
 /// How a region's level field is shaped beyond "low at the town, high at
@@ -318,6 +325,9 @@ pub struct AtPlace {
     /// East and south of the pin, to leave visitor paths and structures clear.
     #[serde(default)]
     pub offset_m: P2,
+    /// When it is out here; else its habitat's times.
+    #[serde(default)]
+    pub active: Option<Vec<String>>,
 }
 
 /// How a kind of camp is made: `data/areas/camps/<id>.json`.
@@ -487,6 +497,8 @@ pub struct LifeData {
     pub trails: TrailRules,
     /// The start towns' rings of low-level life.
     pub starters: StarterRings,
+    /// Who owns the roads, and who walks them.
+    pub roads: roads::Roads,
     /// Mutate only via LifeData::reserve_rare_home. One camp per named slot.
     rare_homes: BTreeMap<String, BTreeMap<String, usize>>,
 }
@@ -571,6 +583,7 @@ impl LifeData {
             story,
             trails: read(&data.join("world").join("trails.json"))?,
             starters,
+            roads: roads::Roads::load(data, map)?,
             rare_homes: BTreeMap::new(),
         };
         life.check(map)?;
@@ -587,7 +600,17 @@ impl LifeData {
                 why.push(format!("region {id}: the map has no place {}", a.place));
             }
         }
+        why.extend(crate::vents::faults(&r.vents, map).into_iter().map(|f| format!("region {id}: {f}")));
+        let times = r.life.iter().filter_map(|l| l.active.as_ref()).chain(r.at_places.iter().filter_map(|a| a.active.as_ref()));
+        why.extend(times.flat_map(|t| crate::places::time_faults(t)).map(|f| format!("region {id}: {f}")));
         why.extend(r.holders.iter().flat_map(|h| h.faults(id, self)));
+    }
+
+    /// When the camps of `recipe` are out in `region`: the region's own word, else their habitat's.
+    pub(crate) fn times(&self, region: &str, recipe: &str) -> &[String] {
+        let lines = self.regions.get(region).map_or(&[][..], |r| &r.life);
+        let own = lines.iter().find(|l| l.recipe == recipe).and_then(|l| l.active.as_ref());
+        own.unwrap_or(&self.habitats[recipe].active)
     }
 
     /// What does not fit together: recipes a table names but nobody wrote,
@@ -605,11 +628,8 @@ impl LifeData {
                 if !(l.chance > 0.0 && l.chance <= 1.0) {
                     story_why.push(format!("story pocket {pocket}: chance 0 < c <= 1"));
                 }
-                for t in l.active.iter().flatten() {
-                    if !crate::places::TIMES.contains(&t.as_str()) {
-                        story_why.push(format!("story pocket {pocket}: active {t}"));
-                    }
-                }
+                let times = crate::places::time_faults(l.active.as_deref().unwrap_or_default());
+                story_why.extend(times.into_iter().map(|f| format!("story pocket {pocket}: {f}")));
                 if !(l.off_m >= 0.0 && l.off_m < 200.0) {
                     story_why.push(format!("story pocket {pocket}: off_m 0..200"));
                 }
@@ -641,11 +661,8 @@ impl LifeData {
                         l.recipe
                     ));
                 }
-                for t in l.active.iter().flatten() {
-                    if !crate::places::TIMES.contains(&t.as_str()) {
-                        story_why.push(format!("starter_rings.json {town}: active {t}"));
-                    }
-                }
+                let times = crate::places::time_faults(l.active.as_deref().unwrap_or_default());
+                story_why.extend(times.into_iter().map(|f| format!("starter_rings.json {town}: {f}")));
             }
             for r in &ring.roamers {
                 if !(r.out_s > 0.0 && r.every_s >= r.out_s) {
@@ -983,6 +1000,8 @@ pub struct PlannedCamp {
     /// Out only part of the time: `[every_s, out_s, phase_s]` (a start
     /// town's roamer); `None`: whenever its `active` hours say.
     pub window: Option<[f32; 3]>,
+    /// The part of an owned road its guards keep.
+    pub beat: Option<roads::Beat>,
 }
 
 /// Everything the plan put on the land: the habitat pockets and the camps.
@@ -1273,6 +1292,8 @@ fn plan_camps_scoped(
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);
+    // Last: whoever owns a road, the wild has its homes where it had them.
+    out.extend(roads::plan(continent, &life.roads, field, levels, seed)?);
     Ok(LifePlan {
         pockets,
         camps: out,
@@ -1329,8 +1350,8 @@ fn place_at_places(
                 let [dx, dz] = ap.offset_m;
                 camp.id = format!("{}_at_{}_{}_{}_{}", region.id, place.id, recipe.id, dx, dz);
             }
-            if let Some(h) = life.habitats.get(&recipe.id) {
-                camp.active = h.active.clone();
+            if let Some(times) = ap.active.as_ref().or(life.habitats.get(&recipe.id).map(|h| &h.active)) {
+                camp.active = times.clone();
             }
             taken.entry(recipe.id.clone()).or_default().push(camp.at);
             out.push(camp);
@@ -1476,7 +1497,7 @@ fn place_region_life(
                     continue;
                 };
                 c.pocket = hs[i].pocket.map(|k| pockets[k].id.clone());
-                c.active = habitat.active.clone();
+                c.active = life.times(&region.id, &recipe.id).to_vec();
                 taken.entry(recipe.id.clone()).or_default().push(c.at);
                 out.push(c);
                 n += 1;
@@ -1774,6 +1795,7 @@ impl StartRing<'_> {
                 active: vec!["always".into()],
                 starter: true,
                 window: Some([r.every_s, r.out_s, phase]),
+                beat: None,
             });
         }
         Ok(())
@@ -2642,6 +2664,7 @@ pub(crate) fn make(
         active: vec!["always".into()],
         starter: false,
         window: None,
+        beat: None,
     })
 }
 
@@ -2714,6 +2737,7 @@ mod tests {
         let lines = ["boars", "scorpions", "moths"].map(|id| super::LifeLine {
             recipe: id.into(),
             per_km2: 2.,
+            active: None,
         });
         assert_eq!(
             life.turns("crags", &lines),

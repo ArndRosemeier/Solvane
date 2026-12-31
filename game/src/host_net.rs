@@ -235,6 +235,9 @@ pub struct WorldSnap {
     pub(super) door_signals: Vec<DoorSignal>,
     /// The world clock (seconds of world time), for the sky.
     pub clock_s: f64,
+    /// One weather everywhere, where the host's world has it so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forced_weather: Option<crate::weather::WeatherOverride>,
     /// What players bought off the vendors' tables today.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sold_off: Vec<solvane_rules::trade::SoldOff>,
@@ -309,6 +312,9 @@ pub struct NetTick {
     /// The world clock, about once a second.
     #[serde(rename = "k", default, skip_serializing_if = "Option::is_none")]
     pub clock_s: Option<f64>,
+    /// Beside the clock: one weather everywhere, or none forced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forced_weather: Option<crate::weather::WeatherOverride>,
     /// The world event under way and the craters, when they change.
     #[serde(rename = "e", default, skip_serializing_if = "Option::is_none")]
     pub events_state: Option<EventsState>,
@@ -363,7 +369,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         underground: m.underground,
         perched: m.perched,
         hangs: m.hangs,
-        watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
+        watch: host.camps.get(m.camp).is_some_and(|c| c.is_watch()),
         side: host.side_of(m.unit),
     }
 }
@@ -519,6 +525,7 @@ impl Publisher {
             pyre_deadlines: host.pyre_deadlines().clone(),
             door_signals: host.door_signals().to_vec(),
             clock_s,
+            forced_weather: host.forced_weather(),
             sold_off: host.sold_off(),
             events_state: host.events().clone(),
         };
@@ -807,6 +814,7 @@ impl Publisher {
         {
             self.clock_sent = Some(host.tick);
             t.clock_s = Some(clock_s);
+            t.forced_weather = host.forced_weather();
         }
         self.count("ev", &t.events);
         self.count("b", &t.born);
@@ -967,6 +975,7 @@ impl Host {
         h.sync_doors(&snap.door_signals);
         h.sync_door_stands(&snap.door_stands);
         h.restore_fixtures(&snap.opened_fixtures);
+        h.force_weather(snap.forced_weather);
         h.set_clock(snap.clock_s);
         h.mirror_sold_off(&snap.sold_off);
         h.restore_events(&snap.events_state);
@@ -1280,6 +1289,9 @@ impl Host {
         self.sync_clock(t.tick, t.hoist_runs.as_ref());
         self.hunt.lane = t.lane;
         self.sync_quarrels(t);
+        if t.clock_s.is_some() {
+            self.force_weather(t.forced_weather);
+        }
         if let Some(sluice) = t.sluice {
             self.sync_sluice(sluice);
         }

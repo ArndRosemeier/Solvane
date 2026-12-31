@@ -3,7 +3,7 @@
 //!
 //! All who may hold such a place are ordinary camps, installed and put to
 //! sleep like any other. This file only says which of them is there
-//! ([`Host::camp_out`]): the plan's own choice for this day or night, or the
+//! ([`Host::holds`], read by `Host::camp_out`): the plan's own choice for this day or night, or the
 //! place's own people while a player's quest hunts them. It changes only while
 //! nobody is near and everyone there sleeps, so no player sees it happen. The
 //! dead stay dead for their own time, whoever comes next.
@@ -13,6 +13,7 @@
 
 use super::Host;
 use solvane_areas::life::HeldPlace;
+use solvane_areas::times::{asks_the_sky, Sky};
 use solvane_base::flat;
 use solvane_rules::quests::Prey;
 use std::collections::HashMap;
@@ -54,14 +55,8 @@ impl Host {
         held.places.iter().enumerate().map(|(n, p)| (p, held.now.get(n).copied().flatten().map(usize::from)))
     }
 
-    /// Whether camp `c` is there now: inside its hours, and at home where
-    /// several hold a place in turn.
-    pub fn camp_out(&self, c: usize) -> bool {
-        self.camps.get(c).is_some_and(|camp| camp.out(self.hour, self.time_s()) && self.holds(&camp.id))
-            && self.mimic_out(c)
-    }
-
-    fn holds(&self, camp: &str) -> bool {
+    /// Whether `camp` is at home where several hold a place in turn; any other always is.
+    pub(super) fn holds(&self, camp: &str) -> bool {
         let held = &self.held_places;
         held.camps.get(camp).is_none_or(|&(n, who)| held.now.get(n) == Some(&Some(who)))
     }
@@ -78,7 +73,7 @@ impl Host {
         let mut now = std::mem::take(&mut self.held_places.now);
         now.resize(places.len(), None);
         for (n, place) in places.iter().enumerate() {
-            let next = self.hunted_holder(place).or_else(|| place.holder(crate::life_camps::SEED, day, self.hour));
+            let next = self.hunted_holder(place).or_else(|| place.holder(crate::life_camps::SEED, day, self.hour, self.sky_over(place)));
             let next = next.map(|i| i as u8);
             if next != now[n] && (fresh || self.unseen(n, place, far)) {
                 now[n] = next;
@@ -86,6 +81,12 @@ impl Host {
         }
         self.held_places.now = now;
         self.held_places.fresh = false;
+    }
+
+    /// The sky there, when one of its holders comes with the fog or the rain.
+    fn sky_over(&self, place: &HeldPlace) -> Sky {
+        let asks = place.who.iter().any(|h| asks_the_sky(&h.active));
+        if asks { self.sky_at([place.at[0], 0.0, place.at[1]]) } else { Sky::default() }
     }
 
     /// Whether nobody is within `far` of place number `n` and all its people sleep.

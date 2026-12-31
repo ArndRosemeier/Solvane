@@ -108,6 +108,8 @@ pub mod server;
 pub mod view;
 #[path = "host_patrol.rs"]
 mod patrol;
+#[path = "host_roads.rs"]
+mod roads;
 #[path = "host_pull.rs"]
 mod pull;
 #[path = "host_alarm.rs"]
@@ -168,6 +170,8 @@ mod death;
 mod stuck;
 #[path = "host_depth.rs"]
 mod depth;
+#[path = "host_weather.rs"]
+pub mod weather;
 #[path = "host_perception.rs"]
 pub mod perception;
 #[path = "host_spells.rs"]
@@ -1316,6 +1320,8 @@ pub struct Host {
     /// Camps that sleep while no player is near, and whether they sleep
     /// now (host_sleep.rs); the mobs put away with them.
     sleepy: BTreeMap<usize, bool>,
+    /// The world's weather, and who waits for it (host_weather.rs).
+    skies: weather::Skies,
     /// Sleepy camps currently awake. Mutate only via Host::set_camp_asleep / keep_awake.
     awake_camps: std::collections::BTreeSet<usize>,
     /// Grounded lazy camp recipes (`Camp::sleeps == true`). Mutate only via host_spawner.rs.
@@ -1456,6 +1462,7 @@ impl Host {
             quest_homes: vec![],
             haven: None,
             sleepy: BTreeMap::new(),
+            skies: weather::Skies::default(),
             awake_camps: Default::default(),
             camp_specs: BTreeMap::new(),
             camp_ids: BTreeMap::new(),
@@ -1732,11 +1739,11 @@ impl Host {
                 };
                 let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
                 let faction = self.mobs[&unit].faction.clone();
-                if camp.watch.is_some() && faction.is_none() {
+                if camp.is_watch() && faction.is_none() {
                     return Err(format!("camp {}: the watch's {} has no faction", camp.id, m.creature));
                 }
                 let side = self.side_at(camp.side.as_ref());
-                let team = self.team_for(faction.as_deref(), camp.watch.is_some(), side);
+                let team = self.team_for(faction.as_deref(), camp.is_watch(), side);
                 self.fight.set_team(unit, team);
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
@@ -2935,6 +2942,7 @@ impl Host {
         self.sync_doors(&[]);
         let now = self.time_s();
         self.holders_tick();
+        self.beat_tick();
         self.sleep_tick();
         self.front_tick(now);
         self.side_tick(now);

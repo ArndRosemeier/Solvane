@@ -639,6 +639,7 @@ pub fn one_allegiance(factions: impl Iterator<Item = Option<String>>) -> Option<
 }
 
 fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
+    let guards_from = p.beat.as_ref().map(|b| b.from);
     let site = p.site.map(|kit| match p.stage {
         CampStage::Bivouac => CampSite::Bivouac {
             seed: p.seed,
@@ -698,6 +699,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         active: p.active,
         named: Vec::new(),
         watch: None,
+        beat: p.beat,
         starter: p.starter,
         window: p.window,
         poses_as: None,
@@ -720,7 +722,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
                 perch_y: None,
                 hangs: None,
                 statue: None,
-                from: None,
+                from: guards_from,
             })
             .collect(),
     }

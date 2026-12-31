@@ -20,11 +20,11 @@ A ruin, a spring or a hollow that several groups hold in turn. Write it into the
 - **Where:** either `kind` (a pocket kind of this region) and how many of them at `most`, or `place` (a place of the map or a story
   pocket) with an `offset_m`. Pockets are chosen by the world's seed, 300 m apart at least, outside the start towns' rings, clear of
   other camps, and only where two of the holders fit the land's level, its slope and their own habits.
-- **Who:** two to four, each a camp recipe without a site and without a road. `active` says when it can be there (as for a camp), else its habitat
-  does. `weight` is how often it is them, `empty` how often nobody is.
+- **Who:** two to four, each a camp recipe without a site and without a road. `active` says when it can be there (hours and weather, as for a camp:
+  [WEATHER.md](WEATHER.md)), else its habitat does. `weight` is how often it is them, `empty` how often nobody is.
 - **`"own": true`** instead of a recipe: the people the place has anyway (`at_places`, `story_life.json`). While somebody in the
   group has a quest to hunt them, they are at home. Name them whenever a quest sends players there.
-- **When:** the choice holds for a whole day (6 to 20) or a whole night. It changes only while no player is within 400 m (`ai.json`
+- **When:** the choice holds for a whole day (6 to 20) or a whole night, unless one of them comes with the fog, the rain or the dawn. It changes only while no player is within 400 m (`ai.json`
   `holders`) and everybody there sleeps. The dead stay dead for their own time.
 - **Named ones** never live in such a place: the plan puts none there.
 

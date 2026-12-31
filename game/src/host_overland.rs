@@ -346,7 +346,7 @@ mod tests {
     use super::*;
     use crate::host::OpenGround;
     use solvane_areas::life::{
-        CampRecipe, LevelField, Levels, LifeData, LifeLine, MobRecipe, RegionLife,
+        CampRecipe, LevelField, LifeData, LifeLine, MobRecipe, RegionLife,
     };
     use solvane_areas::overland_cells::FixedCampMask;
     use solvane_areas::places::Clump;
@@ -420,12 +420,10 @@ mod tests {
         life.regions.insert(
             "downs".into(),
             RegionLife {
-                note: String::new(),
-                levels: Levels::default(),
-                pockets: BTreeMap::new(),
                 life: vec![LifeLine {
                     recipe: "wolf_pack".into(),
                     per_km2,
+                    active: None,
                 }],
                 clump: Clump {
                     wavelength_m: 450.0,

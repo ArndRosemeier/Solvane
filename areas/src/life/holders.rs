@@ -8,7 +8,8 @@
 //! The game changes them only out of sight (`game/src/host_holders.rs`).
 
 use super::*;
-use crate::places::{out_at, ResolvedHabitatPocket, TIMES};
+use crate::places::ResolvedHabitatPocket;
+use crate::times::{out_at, time_faults, Sky};
 use std::collections::BTreeSet;
 
 /// Two places of one region that change hands lie at least this far apart (m),
@@ -54,7 +55,7 @@ pub struct Holder {
     /// How often it is them, against the others who can be there.
     #[serde(default = "one")]
     pub weight: f32,
-    /// When they can be there (`places::TIMES`); else as their habitat says.
+    /// When they can be there (as for a camp, `times.rs`); else as their habitat says.
     #[serde(default)]
     pub active: Option<Vec<String>>,
 }
@@ -97,9 +98,7 @@ impl Holding {
                 _ if h.own && h.active.is_some() => wrong("its `own` people have their hours already".into()),
                 _ => {}
             }
-            for t in h.active.iter().flatten().filter(|t| !TIMES.contains(&t.as_str())) {
-                wrong(format!("active {t}"));
-            }
+            time_faults(h.active.as_deref().unwrap_or_default()).into_iter().for_each(&mut wrong);
         }
         why
     }
@@ -149,16 +148,16 @@ impl HeldPlace {
     /// Who is at home at `hour` of world day `day` (which begins at dawn, so
     /// a night belongs to one day from dusk to dawn): an index into `who`, or
     /// nobody. The same for a whole day or night, unless whoever it is only
-    /// comes at dawn or dusk.
-    pub fn holder(&self, seed: u64, day: u64, hour: f32) -> Option<usize> {
+    /// comes at dawn, at dusk or with some weather (`sky`: over the place now).
+    pub fn holder(&self, seed: u64, day: u64, hour: f32, sky: Sky) -> Option<usize> {
         let place = self.id.bytes().fold(seed, |h, b| hash3(h, b as i64, 0x401D));
-        let turn = day as i64 * 2 + i64::from(out_at(&["night".into()], hour));
+        let turn = day as i64 * 2 + i64::from(out_at(&["night".into()], hour, Sky::default()));
         // Each draws for itself, so one who cannot be there now changes
         // nothing between the others.
         let draw = |n: i64, weight: f32| Rng::new(hash3(place, turn, n)).f32().max(1e-9).ln() / weight;
         let nobody = (self.empty > 0.0).then(|| (None, draw(-1, self.empty)));
         (self.who.iter().enumerate())
-            .filter(|(_, h)| out_at(&h.active, hour))
+            .filter(|(_, h)| out_at(&h.active, hour, sky))
             .map(|(i, h)| (Some(i), draw(i as i64, h.weight)))
             .chain(nobody)
             .max_by(|a, b| a.1.total_cmp(&b.1))
@@ -243,10 +242,10 @@ impl Lots<'_> {
         let seed = hash3(self.seed, (at[0] * 8.0) as i64, (at[1] * 8.0) as i64 * 8 + n as i64);
         let mut c = make(self.continent, self.field, recipe, region, ri, n, at, lvl, seed, self.levels, home.on_map(), None)?;
         c.id = format!("{}_held_{id}_{n}", region.id);
-        c.active = match (&h.active, self.life.habitats.get(&recipe.id)) {
-            (Some(times), _) => times.clone(),
-            (None, Some(habitat)) => habitat.active.clone(),
-            (None, None) => vec!["always".into()],
+        c.active = match &h.active {
+            Some(times) => times.clone(),
+            None if self.life.habitats.contains_key(&recipe.id) => self.life.times(&region.id, &recipe.id).to_vec(),
+            None => vec!["always".into()],
         };
         Some(c)
     }
@@ -366,6 +365,8 @@ impl Lots<'_> {
 mod tests {
     use super::*;
 
+    const CLEAR: Sky = Sky { fog: false, rain: false, storm: false, snow: false };
+
     fn by(times: &[&str], weight: f32) -> HeldBy {
         HeldBy { camps: vec![], own: false, creatures: vec![], weight, active: times.iter().map(|t| t.to_string()).collect() }
     }
@@ -379,10 +380,10 @@ mod tests {
         let p = place(vec![by(&["always"], 3.0), by(&["night"], 1.0), by(&["day"], 1.0)], 1.0);
         let mut times = [0; 4];
         for day in 0..2000 {
-            let (noon, night) = (p.holder(7, day, 12.0), p.holder(7, day, 23.0));
-            assert_eq!(noon, p.holder(7, day, 6.0));
-            assert_eq!(noon, p.holder(7, day, 19.9));
-            assert_eq!(night, p.holder(7, day, 5.9), "after midnight it is the same night");
+            let (noon, night) = (p.holder(7, day, 12.0, CLEAR), p.holder(7, day, 23.0, CLEAR));
+            assert_eq!(noon, p.holder(7, day, 6.0, CLEAR));
+            assert_eq!(noon, p.holder(7, day, 19.9, CLEAR));
+            assert_eq!(night, p.holder(7, day, 5.9, CLEAR), "after midnight it is the same night");
             assert_ne!(noon, Some(1));
             assert_ne!(night, Some(2));
             times[noon.map_or(3, |i| i)] += 1;
@@ -397,9 +398,9 @@ mod tests {
     fn a_guest_of_the_dawn_leaves_the_others_as_they_were() {
         let p = place(vec![by(&["day"], 1.0), by(&["day"], 1.0), by(&["dawn"], 1.0)], 0.0);
         for day in 0..200 {
-            let (dawn, noon) = (p.holder(7, day, 7.0), p.holder(7, day, 12.0));
+            let (dawn, noon) = (p.holder(7, day, 7.0, CLEAR), p.holder(7, day, 12.0, CLEAR));
             assert!(dawn == noon || dawn == Some(2));
-            assert_eq!(p.holder(7, day, 23.0), None, "nobody comes by night");
+            assert_eq!(p.holder(7, day, 23.0, CLEAR), None, "nobody comes by night");
         }
     }
 
@@ -410,7 +411,7 @@ mod tests {
         let of = |json: &str| serde_json::from_str::<Holding>(json).unwrap().faults("r", &life).join("; ");
         assert!(of(r#"{"who": []}"#).contains("one of the two"));
         let why = of(r#"{"kind": "tor", "who": [{"own": true}, {"recipe": "x", "active": ["noon"]}, {}]}"#);
-        for part in ["no such pockets", "`most`", "`own` people, once", "no camp recipe x", "active noon", "each has a `recipe`"] {
+        for part in ["no such pockets", "`most`", "`own` people, once", "no camp recipe x", "active \"noon\"", "each has a `recipe`"] {
             assert!(why.contains(part), "{part}: {why}");
         }
     }

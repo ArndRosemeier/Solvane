@@ -441,8 +441,8 @@ impl CellPlanner {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::life::{CampRecipe, Levels, LifeLine, MobRecipe, RegionLife};
-    use crate::places::{spacing_spread, Clump};
+    use crate::life::{CampRecipe, LifeLine, MobRecipe, RegionLife};
+    use crate::places::spacing_spread;
     use crate::world::WorldMap;
 
     struct OpenMeadow;
@@ -500,14 +500,11 @@ mod tests {
         life.regions.insert(
             "downs".into(),
             RegionLife {
-                note: String::new(),
-                levels: Levels::default(),
-                pockets: BTreeMap::new(),
                 life: vec![LifeLine {
                     recipe: "wolf_pack".into(),
                     per_km2: 24.0,
+                    active: None,
                 }],
-                clump: Clump::default(),
                 ..RegionLife::default()
             },
         );

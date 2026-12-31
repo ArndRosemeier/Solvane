@@ -7,8 +7,24 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - Some places in the open land change hands. South of Cinderwick a broken wall belongs to robbers by day and to the bleached dead by night,
   and now and then to nobody. Nobody sees them change, and whom you killed stays dead for his usual time.
-- On a server that runs by itself the night has its own enemies again: for its camps it was always noon.
 - For makers: `holders` in a region's file ([docs/overland/holders.md](docs/overland/holders.md)).
+
+## 1.294 (2026-12-31)
+
+- Fog, rain and snow now count: in thick fog, a storm or heavy snowfall enemies notice you later, and you notice them later too. A storm drowns out noises.
+- Sea fog rolls in over the land round Cinderwick now and then, by day and by night, and the mist wraiths come with it. They leave when it lifts, never in front of your eyes.
+- Three steam vents hiss and blow beside Penny Springs. They scald you, and enemies in a fight as well.
+- At night under the open sky a lit lantern is noticed from farther off (x 1.35). In dungeons it stays as it was.
+- The cheat menu has fog among its weathers, and in a game together everybody has the weather that the host chose. The standalone server now knows the hour, so its night camps come out at night.
+- For makers: a region's file takes `vents`, and `active` takes `fog`, `rain`, `storm`, `clear` and `snow` beside the hours (`Host::weather_at`, `docs/overland/WEATHER.md`).
+
+## 1.293 (2026-12-31)
+
+- Two roads outside Cinderwick have guards: a pair from the Trade Cartels walks the Salvage Road down to the beach, another the
+  Brine Run past the Penny Springs. They cut down every monster and outlaw that comes near the road, let you be as long as the
+  cartels have nothing against you, and are really under way, so you meet them somewhere else each time.
+- For makers: every road of the world says who owns which part of it (`data/world/veridia/roads.json`). An owner gets guards on
+  all its roads by naming the two of a pair there.
 
 ## 1.292 (2026-12-31)
 

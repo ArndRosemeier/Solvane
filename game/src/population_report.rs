@@ -74,7 +74,7 @@ fn wilderness_census() {
             let normal = baseline.eval_cell(cx, cz, &c, &habitat, &levels, &enemies);
             settled.extend(normal.iter().filter(|h| h.patrol.is_none()).map(|h| Home {
                 at: h.at,
-                noon: solvane_areas::places::out_at(&h.active, 12.),
+                noon: solvane_areas::places::out_at(&h.active, 12., Default::default()),
                 creatures: h.mobs.iter().map(|m| m.creature.clone()).collect(),
             }));
             for h in planner.eval_cell(cx, cz, &c, &habitat, &levels, &enemies) {
@@ -115,8 +115,8 @@ fn wilderness_census() {
                         h.region,
                         h.recipe,
                         h.level,
-                        out_at(&h.active, 12.),
-                        out_at(&h.active, 0.)
+                        out_at(&h.active, 12., Default::default()),
+                        out_at(&h.active, 0., Default::default())
                     )
                     .unwrap();
                 }

@@ -764,6 +764,22 @@
         ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
       ]
     },
+    "cartel_road_guard": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
+      ]
+    },
+    "cartel_road_archer": {
+      "style": "ranged",
+      "off": "recurve",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
     "valenport_town_guard": {
       "style": "two_hand",
       "main": "spear",

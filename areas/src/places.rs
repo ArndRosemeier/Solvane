@@ -191,21 +191,7 @@ fn always() -> Vec<String> {
 pub const WAYS: [&str; 10] = [
     "loner", "pair", "herd", "pack", "perch", "ambush", "den", "camp", "patrol", "haunt",
 ];
-/// When a group may be out.
-pub const TIMES: [&str; 5] = ["always", "day", "night", "dawn", "dusk"];
-/// Whether a group with these `active` times (`TIMES`) is out at `hour`
-/// (0..24). Day 6 to 20, night 20 to 6, dawn 4 to 8, dusk 17 to 21.
-pub fn out_at(active: &[String], hour: f32) -> bool {
-    let h = hour.rem_euclid(24.0);
-    active.is_empty()
-        || active.iter().any(|t| match t.as_str() {
-            "day" => (6.0..20.0).contains(&h),
-            "night" => !(6.0..20.0).contains(&h),
-            "dawn" => (4.0..8.0).contains(&h),
-            "dusk" => (17.0..21.0).contains(&h),
-            _ => true,
-        })
-}
+pub use crate::times::{asks_the_sky, out_at, time_faults, Sky, SKIES, TIMES};
 
 /// What a habitat may keep away from.
 pub const AVOIDS: [&str; 3] = ["town", "road", "camp"];
@@ -323,11 +309,7 @@ pub fn load_habitats(
         if !WAYS.contains(&h.way.as_str()) {
             why.push(format!("habitat {id}: way {} (use {WAYS:?})", h.way));
         }
-        for t in &h.active {
-            if !TIMES.contains(&t.as_str()) {
-                why.push(format!("habitat {id}: active {t} (use {TIMES:?})"));
-            }
-        }
+        why.extend(time_faults(&h.active).into_iter().map(|f| format!("habitat {id}: {f}")));
         if h.territory_m < 0.0 || h.slope[0] > h.slope[1] {
             why.push(format!("habitat {id}: territory_m >= 0 and slope from..to"));
         }

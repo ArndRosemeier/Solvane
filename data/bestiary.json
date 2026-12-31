@@ -1729,6 +1729,36 @@
       "note": "Cartel watch at Cinderwick market and the inn."
     },
     {
+      "id": "cartel_road_guard",
+      "name": "Cartel road warden",
+      "family": "humanoid",
+      "levels": [
+        4,
+        24
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_the_brass_quays"
+      ],
+      "faction": "cinderwick_trade_cartels",
+      "note": "Walks the cartels' roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "cartel_road_archer",
+      "name": "Cartel road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        4,
+        24
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_the_brass_quays"
+      ],
+      "faction": "cinderwick_trade_cartels",
+      "note": "The other one of the pair."
+    },
+    {
       "id": "valenport_town_guard",
       "name": "Valenport guard",
       "family": "humanoid",
