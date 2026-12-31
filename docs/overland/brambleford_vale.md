@@ -50,6 +50,9 @@ Brindle's way, the way of Silent Moll, and coins somebody lost on the way to whe
 What the tool still names: three quiet minutes near the settlements, where nobody may camp; pairs in the first ring round Brambleford, which stays as
 it is on purpose, and so keeps the number of new groups low; and boars that come out of the dark at 14 m, which is what night does.
 
+With few monsters (`--density low`) the open fields are lonely, up to six minutes without anybody; with many (`high`) it is 16 to 34 groups on a walk and
+still at most 3 at once.
+
 A fourth kind of place that changes hands (the hedge islands) finds no room: the thickets and copses take it, and a kind without any
 place stops the game's start.
 
