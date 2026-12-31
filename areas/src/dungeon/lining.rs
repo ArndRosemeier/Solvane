@@ -118,7 +118,95 @@ pub(super) fn boxes(
         // Under every other room: a floor beside a tall hall keeps its own.
         out.splice(0..0, tall.collect::<Vec<_>>());
     }
-    out.into_iter().map(|(n, (lo, hi))| (n, lo, hi)).collect()
+    needed(file, whole, out).into_iter().map(|(n, (lo, hi))| (n, lo, hi)).collect()
+}
+
+/// How far apart the places on a room's walls are at which [`needed`] looks, m.
+const LOOK_M: f32 = 2.0;
+
+/// Those of the boxes that some wall, floor or roof needs to show its own stone. (A box laid on top
+/// to be safe is often one the boxes below it make up for, and all places share `MAX_UNDER_AREAS`.)
+fn needed<'a>(file: &'a WarrenFile, whole: Option<&'a str>, mut out: Vec<(&'a str, Box3)>) -> Vec<(&'a str, Box3)> {
+    // Each place on a wall that shows its own stone now, with the boxes that hold it, first to last.
+    let mut seen: Vec<(&str, Vec<usize>)> = vec![];
+    for d in &file.pieces {
+        let Some(low) = d.lining.as_deref().or(whole) else { continue };
+        for p in surface(&d.kind) {
+            // (A tall room of the place's own stone wears the high lining from `HIGH_M` up.)
+            let own = match (&d.kind, &file.high_lining) {
+                (PieceKind::Chamber { at, size, .. }, Some(high)) if Some(low) == whole && size[1] >= 2. * HIGH_M && p[1] > at[1] + HIGH_M => high.as_str(),
+                _ => low,
+            };
+            let holds: Vec<usize> = (0..out.len()).filter(|&i| (0..3).all(|k| (out[i].1 .0[k]..=out[i].1 .1[k]).contains(&p[k]))).collect();
+            if holds.last().map_or(whole, |&i| Some(out[i].0)) == Some(own) {
+                seen.push((own, holds));
+            }
+        }
+    }
+    // The small ones go first: what they held, a big one below may hold as well.
+    let size = |b: &Box3| (0..3).map(|k| b.1[k] - b.0[k]).product::<f32>();
+    let mut order: Vec<usize> = (0..out.len()).collect();
+    order.sort_by(|&a, &b| size(&out[a].1).total_cmp(&size(&out[b].1)));
+    let mut gone = vec![false; out.len()];
+    for i in order {
+        let spare = seen.iter().filter(|(_, holds)| holds.contains(&i)).all(|(own, holds)| {
+            let left = holds.iter().rev().find(|&&k| k != i && !gone[k]);
+            left.map_or(whole, |&k| Some(out[k].0)) == Some(own)
+        });
+        gone[i] = spare;
+    }
+    let mut keep = gone.into_iter().map(|g| !g);
+    out.retain(|_| keep.next() == Some(true));
+    out
+}
+
+/// Places on the walls, the floor and the roof of a piece, [`LOOK_M`] apart or less, and a little way into the stone.
+fn surface(kind: &PieceKind) -> Vec<[f32; 3]> {
+    let steps = |len: f32| (len / LOOK_M).ceil().max(1.) as i32;
+    let mut out = vec![];
+    let (points, width_m, height_m) = match kind {
+        PieceKind::Chamber { at, size, yaw_deg, lobes, .. } => {
+            let turn = Turn::deg(*yaw_deg);
+            for (mid, size) in std::iter::once(([0.; 2], size)).chain(lobes.iter().map(|l| (l.at, &l.size))) {
+                let (nx, ny, nz) = (steps(size[0] * 2.), steps(size[1]), steps(size[2] * 2.));
+                for i in 0..=nx {
+                    for k in 0..=nz {
+                        let (u, v) = (i as f32 / nx as f32 * 2. - 1., k as f32 / nz as f32 * 2. - 1.);
+                        let [x, z] = turn.to_world([mid[0] + u * (size[0] + 0.5), mid[1] + v * (size[2] + 0.5)]);
+                        let wall = i == 0 || k == 0 || i == nx || k == nz;
+                        out.extend((0..=ny).filter(|j| wall || *j == 0 || *j == ny).map(|j| [at[0] + x, at[1] + size[1] * j as f32 / ny as f32, at[2] + z]));
+                    }
+                }
+            }
+            return out;
+        }
+        PieceKind::Shaft { at, radius_m, ramp_from_y, .. } => {
+            let n = steps(ramp_from_y - at[1]);
+            for i in 0..=n {
+                let y = at[1] + (ramp_from_y - at[1]) * i as f32 / n as f32;
+                out.extend((0..24).map(|k| (k as f32 * std::f32::consts::TAU / 24.).sin_cos()).map(|(s, c)| [at[0] + s * radius_m, y, at[2] + c * radius_m]));
+            }
+            return out;
+        }
+        PieceKind::Tunnel { points, width_m, height_m, .. } => (points, *width_m, *height_m),
+        // (Open to the sky: the walls one sees from its floor.)
+        PieceKind::Cut { points, width_m } => (points, *width_m, 12.),
+    };
+    for (a, b) in points.iter().zip(points.iter().skip(1)) {
+        let along = [b[0] - a[0], b[2] - a[2]];
+        let len = along[0].hypot(along[1]).max(0.1);
+        let side = [along[1] / len * width_m * 0.5, -along[0] / len * width_m * 0.5];
+        let n = steps(len);
+        for i in 0..=n {
+            let t = i as f32 / n as f32;
+            for s in [-1., 0., 1.] {
+                for up in [0., 0.5, 1.] {
+                    out.push([a[0] + along[0] * t + side[0] * s, a[1] + (b[1] - a[1]) * t + height_m * up, a[2] + along[1] * t + side[1] * s]);
+                }
+            }
+        }
+    }
+    out
 }
 
 /// How many slices the box of a room that stands askew is cut into.
@@ -203,6 +291,18 @@ mod tests {
                 assert_eq!(shown, own, "{} at {p:?}", d.id);
             }
         }
+    }
+
+    /// Engine's ground holds so many boxes (`engine::ground_paint::MAX_UNDER_AREAS`) for all places
+    /// of the world together, and the game does not start with one more.
+    // Over budget: without it the game stops at its start, after a merge that looked harmless.
+    #[test]
+    fn all_places_together_fit_into_the_ground() {
+        const MAX_UNDER_AREAS: usize = 256;
+        let all = Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap();
+        let n: usize = all.iter().map(|w| w.linings().len()).sum();
+        println!("{n} of {MAX_UNDER_AREAS} boxes of special stone");
+        assert!(n <= MAX_UNDER_AREAS, "{n} boxes of special stone, {MAX_UNDER_AREAS} fit: {:?}", all.iter().map(|w| (w.id(), w.linings().len())).filter(|w| w.1 > 5).collect::<Vec<_>>());
     }
 
     /// The washhouse of Saint Veyn stands askew beside the long ward: its tiles

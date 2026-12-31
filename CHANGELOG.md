@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.234 (2026-12-31)
+
+- **The game starts again.** All dungeons together had come to 266 boxes of special stone, and Engine's ground holds 256. A box is now left out where the ones below it show the same stone anyway: 232 are left, and no wall changes its look. A fast test counts them from now on.
+
 ## 1.233 (2026-12-31)
 
 **The Ziggurat of the Shattered Fang made anew (level 35 to 48, 100 m east of the Third Fire Star-Circle in the Ashen Archipelago).** Its priests call a god, one song at a time. A priest who is left alone sings a column of green light out of a bowl, and after 45 seconds something steps out of it. Hit the priest or knock the bowl over, and it stops. On the terraces one sees the lights from afar.
