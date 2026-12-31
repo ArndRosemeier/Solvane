@@ -44,10 +44,16 @@ const ROOM_M: f32 = crate::land::BODY_RADIUS_M + 0.02;
 const ROCK_M: f32 = 0.3;
 /// How far a swimmer's feet hang under the surface (m).
 const AFLOAT_M: f32 = 1.3;
-/// A swimmer gets out onto a bank this high over its feet, and in from there (m).
-const BANK_M: f32 = 1.25;
+/// A swimmer gets out onto a bank this high over its feet, and in from there (m): a quay that
+/// stands little more than half a metre out of the water.
+const BANK_M: f32 = 1.9;
+/// Who has this much water over its feet is as good as swimming (m).
+const WADE_M: f32 = 0.7;
 /// Deeper than this no pool is (m).
 const BOTTOM_M: f32 = 14.0;
+/// Over a thing up to this high one climbs, where there is no way round (m); in the water, over
+/// one that stands so high over its feet.
+const LOW_M: f32 = 1.5;
 /// Jumps that lie closer together than this are one (m).
 const LEAPS_APART_M: f32 = 3.0;
 
@@ -80,6 +86,8 @@ trait Ground {
 struct Foothold {
     y: f32,
     swims: bool,
+    /// Something low stands there: rubble, a kerb, a crate.
+    over: bool,
 }
 
 impl Foothold {
@@ -150,6 +158,18 @@ impl Stops {
         Self { solids, squares }
     }
 
+    /// How high over the feet of a walker the highest thing ends that stops it there (0: none does).
+    fn height_at(&self, [x, y, z]: [f32; 3]) -> f32 {
+        let square = [x, z].map(|v| (v / Self::SQUARE_M).floor() as i32);
+        let near = self.squares.get(&square).into_iter().flatten().map(|i| &self.solids[*i as usize]);
+        let there = near.filter(|s| stopped(std::iter::once(*s), [x, y, z]));
+        let top = |s: &Solid| match s {
+            Solid::Post { foot, height, .. } => foot.y + height,
+            Solid::Box { center, half, .. } => center.y + half.y,
+        };
+        there.map(|s| top(s) - y).fold(0.0, f32::max)
+    }
+
     fn stands_at(&self, [x, y, z]: [f32; 3]) -> bool {
         let square = [x, z].map(|v| (v / Self::SQUARE_M).floor() as i32);
         let near = self.squares.get(&square).into_iter().flatten().map(|i| &self.solids[*i as usize]);
@@ -216,6 +236,31 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Rock<'_, F> {
         self.warren.open(p) > ROCK_M || self.yard(p[0], p[2]).is_some_and(|y| p[1] > y + 0.5)
     }
 
+    /// The open land there, or the floor laid on it that a body would step up to.
+    fn lawn(&self, x: f32, z: f32) -> Option<f32> {
+        const LAID_M: f32 = 1.5;
+        let land = self.yard(x, z)?;
+        Some((self.below)([x, land + LAID_M, z], LAID_M).map_or(land, |floor| floor.max(land)))
+    }
+
+    /// Whether whoever walks over the cell with its middle at `p` can slip off it, down to where
+    /// one step does not lead up again.
+    fn at_a_rim(&self, [x, y, z]: [f32; 3]) -> bool {
+        const HALF_M: f32 = CELL_M * 0.48;
+        const FROM_M: f32 = 0.9;
+        const SLIP_M: f32 = 1.25;
+        // Open land steeper than one walks up is a wall, not a path along it.
+        const STEEP_M: f32 = 0.6;
+        [[1.0, 1.0], [1.0, -1.0], [-1.0, 1.0], [-1.0, -1.0]].iter().any(|[i, j]| {
+            let [x, z] = [x + i * HALF_M, z + j * HALF_M];
+            let from = [x, y + FROM_M, z];
+            let ground = || (self.below)(from, FROM_M + SLIP_M).is_some() || self.yard(x, z).is_some_and(|l| l > y - STEEP_M && l < y + SLIP_M);
+            let water = || self.level(x, z).is_some_and(|l| l - AFLOAT_M > y - BANK_M);
+            let air = || self.warren.open(from) > 0.0 || self.yard(x, z).is_some_and(|l| l < y);
+            air() && !ground() && !water() && self.deck([x, y, z]).is_none()
+        })
+    }
+
     /// How high the water stands. Its edge is known by the metre only, so beside it counts too.
     fn level(&self, x: f32, z: f32) -> Option<f32> {
         let at = |[i, j]: [f32; 2]| self.warren.water_level(x + i, z + j);
@@ -239,22 +284,33 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
         let deep = self.level(x, z).map(|l| l - AFLOAT_M).filter(|f| self.warren.open(top(*f)) > 0.0 && (self.below)(top(*f), AFLOAT_M - 0.1).is_none());
         let afloat = deep.filter(|f| *f < y + up && *f > y - down.max(BANK_M));
         let on = if let Some(y) = afloat {
-            Foothold { y, swims: true }
+            Foothold { y, swims: true, over: false }
         } else {
             // (From a little higher than a step: the ground there may be rock.)
             let from = up + 0.18;
-            let y = (self.below)([x, y + from, z], from + down).or_else(|| self.yard(x, z).filter(|l| *l < y + up)).or_else(|| self.deck([x, y, z]))?;
+            let y = (self.below)([x, y + from, z], from + down).or_else(|| self.lawn(x, z).filter(|l| *l < y + up)).or_else(|| self.deck([x, y, z]))?;
             // Nobody walks on the bottom of deep water.
             if deep.is_some_and(|f| f > y && (self.below)(top(f), BOTTOM_M).is_some_and(|b| (b - y).abs() < STEP_M)) {
                 return None;
             }
-            Foothold { y, swims: false }
+            if self.at_a_rim([x, y, z]) {
+                return None;
+            }
+            Foothold { y, swims: self.level(x, z).is_some_and(|l| l - y > WADE_M), over: false }
         };
         let (feet, down) = (on.y, if on.swims { down.max(BANK_M) } else { down });
-        // (A swimmer lies against the bank it climbs: only the head needs room.)
-        let fits = [1.0, 1.7].iter().skip(usize::from(on.swims)).all(|h| self.room([x, feet + h, z]));
+        // (A swimmer lies against the bank it climbs: only the head needs room, and little.)
+        let fits = if on.swims {
+            self.warren.open([x, feet + 1.7, z]) > 0.0 || self.room([x, feet + 1.7, z])
+        } else {
+            [1.0, 1.7].iter().all(|h| self.room([x, feet + h, z]))
+        };
         let ok = feet < y + up && feet > y - down && fits;
-        (ok && self.warren.lava_level([x, feet, z]).is_none() && !self.stops.stands_at([x, feet, z])).then_some(on)
+        if !ok || self.warren.lava_level([x, feet, z]).is_some() {
+            return None;
+        }
+        let high = self.stops.height_at([x, feet, z]);
+        (high <= if on.swims { BANK_M } else { LOW_M }).then_some(Foothold { over: high > 0.0, ..on })
     }
 
     fn surface(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
@@ -411,6 +467,7 @@ impl Growing {
         map.leaps.sort_unstable();
         map.lay_grid();
         map.link();
+        map.drop_specks();
         map.nets = (0..map.tiles.len()).map(|t| ways::Net::of(&map, t, &[])).collect();
         map.mouths = mouths.filter_map(|at| Some((map.near(at, 24)?, at))).collect();
         map
@@ -475,6 +532,58 @@ impl CaveMap {
         }
     }
 
+    /// Forgets ground of a few cells that leads nowhere: whoever slides onto it, on a steep
+    /// slope, belongs to the way beside it.
+    fn drop_specks(&mut self) {
+        const FEW: usize = 8;
+        let n = self.floors.len();
+        let mut next: Vec<Vec<Cell>> = vec![vec![]; n];
+        for t in 0..self.tiles.len() {
+            for f in self.of_tile(t) {
+                let (c, floor) = (self.column(t, f), &self.floors[f as usize]);
+                for (_, o) in AROUND.iter().enumerate().filter(|(d, _)| floor.links & (1 << d) != 0) {
+                    if let Some(g) = self.beside(floor.on, [c[0] + o[0], c[1] + o[1]]) {
+                        next[f as usize].push(g);
+                        next[g as usize].push(f);
+                    }
+                }
+            }
+        }
+        let mut kept = vec![false; n];
+        for f in self.leaps.iter().flat_map(|(a, b)| [*a, *b]) {
+            kept[f as usize] = true;
+        }
+        let mut seen = vec![false; n];
+        for f in 0..n {
+            if std::mem::replace(&mut seen[f], true) {
+                continue;
+            }
+            let (mut all, mut k) = (vec![f], 0);
+            while k < all.len() {
+                for g in &next[all[k]] {
+                    if !std::mem::replace(&mut seen[*g as usize], true) {
+                        all.push(*g as usize);
+                    }
+                }
+                k += 1;
+            }
+            let stays = all.len() >= FEW || all.iter().any(|f| kept[*f]);
+            all.into_iter().for_each(|f| kept[f] = stays);
+        }
+        // How many stay before each: its new number.
+        let mut now = vec![0; n + 1];
+        for f in 0..n {
+            now[f + 1] = now[f] + u32::from(kept[f]);
+        }
+        self.tiles.iter_mut().for_each(|t| t.first = now[t.first as usize]);
+        self.leaps.iter_mut().for_each(|(a, b)| (*a, *b) = (now[*a as usize], now[*b as usize]));
+        let mut f = 0;
+        self.floors.retain(|_| {
+            f += 1;
+            kept[f - 1]
+        });
+    }
+
     fn of_tile(&self, t: usize) -> std::ops::Range<Cell> {
         let end = self.tiles.get(t + 1).map_or(self.floors.len() as u32, |n| n.first);
         self.tiles[t].first..end
@@ -530,9 +639,9 @@ impl CaveMap {
     pub(crate) fn near(&self, p: [f32; 3], cells: i32) -> Option<Cell> {
         // (A jump, a crate or a stair of boxes underfoot; a floor that lies a little higher.)
         const OVER_M: f32 = 2.2;
-        const UNDER_M: f32 = 1.2;
-        // The floor under the feet; without one, the lowest a little over them.
-        const SOLE_M: f32 = 0.35;
+        const UNDER_M: f32 = BANK_M;
+        // The floor under the feet, or a step up; without one, the lowest a little over them.
+        const SOLE_M: f32 = STEP_M;
         let y = |f: &Cell| self.floors[*f as usize].on.y;
         let on = |c: [i32; 2]| {
             let under = self.floors_at(c).rfind(|f| (p[1] - OVER_M..=p[1] + SOLE_M).contains(&y(f)));

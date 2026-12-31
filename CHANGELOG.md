@@ -3,6 +3,34 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.133 (2026-12-31)
+
+- Enemies, pets and companions find their way through every dungeon, from any room to any other. They keep off the rim of a
+  ledge, climb out of the water onto a quay, and take the built stairs of the small delves. Whoever chases you from outside
+  comes in by the cave's mouth instead of running against the rock. Where a low kerb, crate or table bars the
+  whole way they climb over it.
+- The floor at the foot of a cave wall is the same however one asks for it. Now and then it was taken for a metre lower, and
+  an enemy walking up out of the water there stood still.
+- Someone in a passage deep below a pool is no longer lifted up into its water, as happened under the great cistern of the
+  Undercroft.
+
+## 1.132 (2026-12-31)
+
+- A loose stone in a dungeon's wall gives itself away by ragged remains of pale mortar round it and crumbs of
+  it on the floor, no longer by a dashed line. The scratches in a false bottom are finer.
+
+## 1.131 (2026-12-31)
+
+- Nobody lies in wait right at a dungeon's door any more. The skeletons of Barrow-Hill and of the Old Mariner's Barrow
+  Field and the scorpion of the Red Scrub Flats keep to the far side of their places, and the turtle of the Mill-Pond Reeds
+  to the far bank of its pond.
+- More of the wild's lairs are lived in: 351 of 936 instead of 310. A lair on its own mound or bank counted as too steep
+  for anybody.
+- Two roads on the far shores, the Wooden Fish Road and the Silver-Bark Road, had a ledge up to half a metre high where they
+  cross a brook. It is gone: where a road fords a brook, the banks are gentle for a longer stretch.
+- The slow tests of the world's camps, animals and roads look at the world as the game makes it, no longer at a coarse
+  copy, and pass again.
+
 ## 1.130 (2026-12-31)
 
 - Fight check for dungeons (`combat-sim --dungeon`): it now counts the gangs that send out patrols and the nests, not only the

@@ -33,8 +33,8 @@ pub enum WayBetween {
 struct Corner {
     at: [f32; 3],
     cell: Cell,
-    /// It leaps down to it.
-    leap: bool,
+    /// It leaps down to it or climbs over something: from so far it goes there without seeing it (m).
+    blind_m: f32,
 }
 
 /// One walker's way. Mutate only via [`Caves::steer`].
@@ -58,6 +58,8 @@ pub(crate) struct Caves {
     /// Who has doors of its own among the shut ones, and which.
     owns: BTreeMap<UnitId, Vec<usize>>,
     treks: BTreeMap<UnitId, Trek>,
+    /// Who comes in from outside: after what, and by which mouth (`None`: none leads there).
+    coming: BTreeMap<UnitId, ([f32; 3], Option<[f32; 3]>)>,
 }
 
 impl Caves {
@@ -99,6 +101,24 @@ impl Caves {
 
     pub(crate) fn clear(&mut self, unit: UnitId) {
         self.treks.remove(&unit);
+        self.coming.remove(&unit);
+    }
+
+    /// The mouth by which `unit`, with its feet outside, gets to `goal` in a carved place the
+    /// soonest. `None`: `goal` is outside too, or no mouth leads to it.
+    pub(crate) fn way_in(&mut self, unit: UnitId, feet: [f32; 3], goal: [f32; 3]) -> Option<[f32; 3]> {
+        if let Some((_, mouth)) = self.coming.get(&unit).filter(|(old, _)| flat::dist(*old, goal) <= REPLAN_M) {
+            return *mouth;
+        }
+        let (k, to) = self.at(goal, self.own(Some(unit)))?;
+        let cave = &self.open[&k];
+        let ways = cave.map.mouths.iter().filter_map(|(cell, _)| {
+            let at = cave.map.place(*cell);
+            Some((flat::dist(feet, at) + cave.way(*cell, to)?.m, at))
+        });
+        let mouth = ways.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at);
+        self.coming.insert(unit, (goal, mouth));
+        mouth
     }
 
     pub(crate) fn active(&self, unit: UnitId) -> bool {
@@ -157,14 +177,15 @@ impl Caves {
             self.treks.remove(&unit);
             return None;
         };
+        self.coming.remove(&unit);
         if flat::dist(feet, want) < 0.01 && !self.active(unit) {
             return Some(want);
         }
         let cave = &self.open[&k];
         // Beside the map, at a wall or the edge of the water: back onto it first.
-        let leaps = |c: &Corner| c.leap && flat::dist(feet, c.at) <= LEAP_M;
-        let leaping = self.treks.get(&unit).and_then(|t| t.corners.front()).is_some_and(leaps);
-        if !leaping && !cave.map.is_on(from, feet) {
+        let goes = |c: &Corner| c.blind_m > 0.0 && flat::dist(feet, c.at) <= c.blind_m;
+        let blindly = self.treks.get(&unit).and_then(|t| t.corners.front()).is_some_and(goes);
+        if !blindly && !cave.map.is_on(from, feet) {
             let [x, _, z] = cave.map.place(from);
             return Some([x, want[1], z]);
         }
@@ -182,7 +203,7 @@ impl Caves {
         let moved = |t: &Trek| flat::dist(t.goal, goal).max((t.goal[1] - goal[1]).abs()) > REPLAN_M.max(t.m.unwrap_or(0.0) * 0.1);
         // Pushed round a corner it looks again.
         let sees = |c: &Corner| cave.clear(from, feet, c.at, c.cell);
-        let near = |c: &Corner| flat::dist(feet, c.at) <= if c.leap { LEAP_M } else { BESIDE_M };
+        let near = |c: &Corner| flat::dist(feet, c.at) <= c.blind_m.max(BESIDE_M);
         let strayed = |t: &Trek| t.corners.front().is_some_and(|c| !near(c) && !sees(c));
         if old.is_none_or(|t| moved(t) || strayed(t)) {
             self.treks.insert(unit, Trek::to(cave, k.0, (from, feet), goal, to));
@@ -217,7 +238,12 @@ impl Trek {
         }
         if left < LITTLE_M {
             let (corners, taken) = cave.corners(&self.rest, at, AHEAD_M);
-            self.corners.extend(corners.into_iter().map(|(cell, leap)| Corner { at: cave.map.place(cell), cell, leap }));
+            for (cell, blind) in corners {
+                let to = cave.map.place(cell);
+                let blind_m = if blind { LEAP_M.max(flat::dist(at, to) + 1.0) } else { 0.0 };
+                self.corners.push_back(Corner { at: to, cell, blind_m });
+                at = to;
+            }
             self.rest.drain(..taken);
         }
     }
