@@ -100,8 +100,10 @@ fn starter_hollows_are_accessible_on_the_live_land() {
                     let floor = w
                         .floor_below([a, b + 1.5, c], 6.)
                         .expect("support under passage");
-                    // A window high over a room is a drop one jumps down, and has no step.
-                    if b - floor > 2. {
+                    // A window high over a room is a drop one jumps down, and has no step. Nor has
+                    // the end of a slip under the water it runs into.
+                    let wet = w.file().pools.iter().any(|p| b < p.level && flat::dist([a, c], p.at) < p.radius_m + 20.);
+                    if b - floor > if wet { 0.4 } else { 2. } {
                         last_floor = None;
                         continue;
                     }

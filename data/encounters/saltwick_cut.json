@@ -1,6 +1,6 @@
 {"camps": [
   {"id": "saltwick_cut_watch", "name": "The watch by the stolen goods", "at": [-2000.56, -456.34], "y": 11.360489, "mobs": [{"creature": "saltwick_lookout", "level": 3, "at": [0, 0], "yaw_deg": 227}]},
-  {"id": "saltwick_cut_lamp", "name": "Who waits beside the lamp", "at": [-1972.26, -490.8], "y": 9.311644, "mobs": [{"creature": "saltwick_lamp_waiter", "level": 3, "at": [-10.77, 1.58], "yaw_deg": 20}, {"creature": "saltwick_breaker", "level": 3, "at": [10.69, 2.32], "yaw_deg": 210}]},
+  {"id": "saltwick_cut_lamp", "name": "Who waits beside the lamp", "at": [-1972.26, -490.8], "y": 9.311644, "mobs": [{"creature": "saltwick_lamp_waiter", "level": 3, "at": [-11.54, 1.82], "yaw_deg": 20}, {"creature": "saltwick_breaker", "level": 3, "at": [11.85, 2.98], "yaw_deg": 210}]},
   {"id": "saltwick_cut_guardian", "name": "Keziah Lanthorn’s light", "at": [-1929.02, -452.12], "y": 10.477929, "mobs": [{"creature": "saltwick_wrecker", "level": 3, "at": [1.77, 2.2], "yaw_deg": 280, "role": "folk"}, {"creature": "keziah_lanthorn", "level": 4, "at": [-0.61, -1.39], "yaw_deg": 300, "role": "folk"}], "named": [[1, 0]]}
  ],
  "crews": [{

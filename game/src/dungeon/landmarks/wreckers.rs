@@ -25,6 +25,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     name_board(&mut k)?;
     stage(&mut k)?;
     quay_lamps(&mut k)?;
+    bunk_posts(&mut k)?;
     bait(&mut k)?;
     false_light(&mut k)?;
     Ok(k.art)
@@ -146,6 +147,27 @@ fn quay_lamps(k: &mut Works) -> EngineResult<()> {
     for (x, z, drop) in [(3.2, 2.2, 6.4), (-4.4, 7.4, 6.9)] {
         let top = Vec3::new(x, roof_over(&room, x, z) + 0.1, z);
         lantern(&mut m, top, top - Y * drop, 1.15, [9., 14.])?;
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// The spars their hammocks are slung between. The hammocks are dressing (`quay` in the
+/// place's looks): two lengthwise by the back wall.
+fn bunk_posts(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("quay")?;
+    let mut m = Casting::default();
+    for (x, z) in [(0.02, 0.88), (0.66, 0.88)] {
+        let c = Vec3::new(room.size.x * x, 0., room.size.z * z);
+        for s in BOTH {
+            let foot = Vec3::new(c.x + s * 1.62, 0., c.z);
+            let lean = X * s * 0.12;
+            beam(&mut m.enamel, foot - Y * 0.4 + lean, foot + Y * 2.45 - lean, 0.15, oak())?;
+            rope(&mut m.cloth, foot + Y * 2.05 - lean, Vec3::new(c.x + s * 1.1, 1.8, c.z), 0.03, 0.028)?;
+            for j in 0..3 {
+                hoop(&mut m.cloth, foot + Y * (2.0 + 0.055 * j as f32) - lean, X, Z, 0.115, 0.045, dimmed(hemp(), 0.85))?;
+            }
+            m.stops.push((foot + Y * 1.1, Vec3::new(0.14, 1.2, 0.14)));
+        }
     }
     k.lay(m, vec![room.place()])
 }
