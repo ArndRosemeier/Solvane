@@ -24,6 +24,8 @@ Eight small dungeons from [the list of missing dungeons](missing-dungeons-ideas-
 
 A layout can be tried in seconds without building the game: `cargo run --release -p solvane_areas --example warren_check -- <id>` names everything that is wrong with a warren, and `warren_view -- <id> <eye> <look> <out.ppm>` draws its rock. `ground` prints how high the land lies, so there is enough rock over a roof.
 
+To look at a finished place the way a player walks it: `cargo run --release -p solvane_areas --example warren_walk -- <id> <step_m> <back_m> <name>=<x>,<y>,<z> ...` goes from the first way in over the carved floor to each named spot and prints an eye and a look every `step_m` metres and `back_m` metres before each spot. Give them to the `gnollcrag` scene as `GNOLL_EYE` and `GNOLL_LOOK` (separated by `;`) with one `here`, `here1`, `here2` ... each in `GNOLL_VIEW=tour:`.
+
 What the walk test taught, so the next layout passes sooner:
 
 - The land rises at 0.25 m per metre from 4 m outside a mouth, so a yard lies about 4 m under the ground 21 m further out.

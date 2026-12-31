@@ -153,6 +153,12 @@ pub(crate) fn bark() -> EngineResult<Arc<TextureLayer>> {
     kept(&KEPT, "bark", 1.5)
 }
 
+/// What is fine and soft and lies in heaps: meal, flour, lime.
+pub(super) fn meal() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "pocket_ash_soft", 2.1)
+}
+
 /// Honeycomb the wild bees built for themselves.
 pub(super) fn comb() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();

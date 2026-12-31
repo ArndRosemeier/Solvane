@@ -4,7 +4,7 @@
 //! Behind it lie the two places nobody was meant to find: a honey thief's camp,
 //! and the seat where somebody once crowned the winter.
 use super::briarjaw::{barked, bed, bent, hanging, pillar, soft, tuft};
-use super::forms::{dimmed, skinned};
+use super::forms::{dimmed, lathe, skinned};
 use super::room::Room;
 use super::works::{foot_along, roof_over, Works};
 use super::*;
@@ -98,19 +98,24 @@ fn scratching_post(k: &mut Works, m: &mut Casting, foot: Vec3, r: f32, high: f32
     Ok(())
 }
 
-/// A pad, five toes and five claws trodden into soft earth, `size` across.
-fn print(m: &mut Mesh, at: Vec3, ahead: Vec3, size: f32) -> EngineResult<()> {
-    let side = Y.cross(ahead);
-    let mut pad = |p: Vec3, r: f32, up: f32| turned(m, p, [(-0.03, r * 1.12, 0.), (up, r, 0.), (up + 0.003, r * 0.6, 0.)], 12, mud());
+/// A pad, five toes and five claws trodden into soft earth, `size` across, on
+/// ground that looks along `up`: level pads on a slope stood out of it like slabs.
+fn print(m: &mut Mesh, at: Vec3, [ahead, up]: [Vec3; 2], size: f32) -> EngineResult<()> {
+    let ahead = (ahead - up * ahead.dot(up)).normalize();
+    let side = up.cross(ahead);
+    let mut pad = |p: Vec3, r: f32, high: f32| {
+        let profile = [(-0.03, r * 1.12, 0.), (high, r, 0.), (high + 0.002, r * 0.6, 0.)];
+        lathe(m, p, [up, ahead], &profile, 12, |_| mud())
+    };
     for (i, off) in [-0.26f32, 0., 0.26].into_iter().enumerate() {
-        pad(at + side * off * size - ahead * off.abs() * 0.35 * size, size * 0.24, 0.014 + 0.003 * i as f32)?;
+        pad(at + side * off * size - ahead * off.abs() * 0.35 * size, size * 0.24, 0.004 + 0.002 * i as f32)?;
     }
     for i in 0..5 {
         let a = (i as f32 - 2.) * 0.42;
         let toe = at + (ahead * a.cos() + side * a.sin()) * size * 0.52;
-        pad(toe, size * 0.1, 0.024)?;
+        pad(toe, size * 0.1, 0.01)?;
         let claw = toe + ahead * size * 0.2;
-        pad(claw, size * 0.032, 0.022)?;
+        pad(claw, size * 0.032, 0.009)?;
     }
     Ok(())
 }
@@ -125,9 +130,12 @@ pub(super) fn tracks(m: &mut Mesh, [from, to]: [Vec3; 2], size: f32, ground: imp
         let left = if i % 2 == 0 { 1. } else { -1. };
         let p = from + ahead * stride * i as f32 + side * left * size * 0.55;
         let level = |d: Vec3| ground(p + d).map(|q| q.y);
-        let (Some(at), Some(a), Some(b)) = (ground(p), level(ahead * size * 0.5), level(-ahead * size * 0.5)) else { continue };
-        if (a - b).abs() < 0.07 {
-            print(m, at, (ahead + side * left * 0.12).normalize(), size)?;
+        let half = size * 0.5;
+        let (Some(at), Some(a), Some(b)) = (ground(p), level(ahead * half), level(-ahead * half)) else { continue };
+        let (Some(c), Some(d)) = (level(side * half), level(-side * half)) else { continue };
+        if (a - b).abs().max((c - d).abs()) < 0.12 {
+            let up = (Y * size - ahead * (a - b) - side * (c - d)).normalize();
+            print(m, at, [(ahead + side * left * 0.12).normalize(), up], size)?;
         }
     }
     Ok(())

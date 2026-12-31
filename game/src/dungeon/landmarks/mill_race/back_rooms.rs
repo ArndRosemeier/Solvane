@@ -18,7 +18,7 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
 
 /// The heap in the cellar: its middle on the floor, how wide and deep it is
 /// half across, and how high.
-const HEAP: (Vec3, [f32; 2], f32) = (Vec3::new(0.6, 0., -5.7), [4.3, 2.9], 4.5);
+const HEAP: (Vec3, [f32; 2], f32) = (Vec3::new(0.6, 0., -5.7), [4.8, 3.2], 3.5);
 
 /// A hill of meal that caked when the damp got at it, and the rats' doors in
 /// it. What still sifts down the old chute keeps it warm.
@@ -54,7 +54,8 @@ fn cellar(k: &mut Works) -> EngineResult<()> {
         hoop(&mut heap, here, across, up, r, r * 0.62, dimmed(meal()[1], 0.94))?;
         lathe(&mut mouths, here, [out, across], &[(-0.3, r * 1.02, 0.), (0.03, r * 0.98, 0.), (0.04, 0.01, 0.)], 14, |_| rgb(34, 26, 20))?;
     }
-    finish::carved()?.apply_scaled(&mut heap, 1.7)?;
+    heap.smooth_normals(50.);
+    finish::meal()?.apply_scaled(&mut heap, 1.)?;
     k.show(heap, vec![room.place()]);
     k.show(mouths, vec![room.place()]);
     let mut m = Casting::default();
@@ -178,7 +179,7 @@ fn laid_table(m: &mut Casting, posts: &mut Mesh, at: Vec3) -> EngineResult<()> {
 }
 
 /// A table lamp, lit.
-fn lantern(m: &mut Casting, foot: Vec3) -> EngineResult<()> {
+pub(super) fn lantern(m: &mut Casting, foot: Vec3) -> EngineResult<()> {
     let brass = rgb(214, 158, 84);
     turned(&mut m.lens, foot, [(0.003, 0.09, 0.), (0.05, 0.07, 0.), (0.08, 0.05, 0.)], 12, brass)?;
     turned(&mut m.light, foot, [(0.08, 0.04, 0.), (0.15, 0.06, 0.), (0.24, 0.035, 0.)], 10, rgb(255, 206, 136))?;
