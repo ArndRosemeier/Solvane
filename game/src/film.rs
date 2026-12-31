@@ -87,7 +87,10 @@ fn whole_png(path: &std::path::Path) -> bool {
 }
 
 /// A great beast is filmed from when it is this near, m.
-const BEAST_M: f32 = 130.0;
+const BEAST_M: f32 = 150.0;
+/// Until it is this near (m), the host goes so many steps more in a frame.
+const BEAST_FAR_M: f32 = 260.0;
+const BEAST_TICKS: usize = 20;
 
 /// Where the great beast is that crosses the land now.
 fn beast(host: &Host, overland: Option<&mut OverlandStreamer>) -> Option<Vec3> {
@@ -509,6 +512,12 @@ impl Film {
                     || scene.great.is_some() && self.beast.is_none_or(|b| b.with_y(0.0).distance(self.at.with_y(0.0)) > BEAST_M);
                 if waits {
                     self.event_wait_s += frame.dt;
+                    // Something big comes from far off, and nobody films the way there.
+                    let far = self.beast.is_none_or(|b| b.with_y(0.0).distance(self.at.with_y(0.0)) > BEAST_FAR_M);
+                    let comes = scene.great.is_some() && stage.overland.as_mut().is_some_and(|o| !o.great_under_way().0.is_empty());
+                    if far && comes {
+                        (0..BEAST_TICKS).for_each(|_| host.tick());
+                    }
                     if self.event_wait_s > EVENT_WAIT_S * if scene.great.is_some() { 4.0 } else { 1.0 } {
                         println!("film: {} never came: no place for its event", scene.name);
                         self.end(&scene);
