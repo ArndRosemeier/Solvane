@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- For makers: the walk through a region (`tools/region_walk.py`) counts robbers in ambush, pits, snares and steam vents, and names the region's trails and who has the cunning for them.
-
 ## 1.315 (2026-12-31)
 
 - The game no longer stops with a crash when a wild animal is near (a deer, a rabbit, a boar). That was in it since 1.250.
