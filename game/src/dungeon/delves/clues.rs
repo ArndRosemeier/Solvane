@@ -8,14 +8,13 @@ use crate::dungeon::landmarks::forms::{dimmed, root};
 use crate::dungeon::landmarks::web;
 use crate::host::Host;
 use crate::intent::PlayerId;
+use crate::prints::{Ground, OVER_M};
 use engine::rng::smoothstep;
 use engine::prelude::*;
 use solvane_areas::dungeon::{Clue, Hides, Secret, FALSE_WALL_M};
 use solvane_areas::noise::Rng;
 use solvane_base::rng::name_hash;
 
-/// How far a thing on the floor lies over it.
-const OVER_M: f32 = 0.006;
 /// How much of its own colour a noticed clue gives off, on top of the light it gets.
 const STANDS_OUT: f32 = 0.55;
 /// It takes so long to do so (s).
@@ -272,37 +271,7 @@ impl LiveClues {
 
 impl Maker<'_> {
     fn on_floor(&self, m: &mut Mesh, x: f32, z: f32, up: f32, c: Color) -> EngineResult<PointId> {
-        let p = m.add_point(Vec3::new(x, (self.floor)(x, z) + up, z))?;
-        m.set_point_color(p, c)?;
-        Ok(p)
-    }
-
-    /// Mud from somebody's soles: a dark wet patch and the paler rim it was pressed up to.
-    fn print(&self, m: &mut Mesh, c: Vec2, along: Vec2, size: f32, mud: Color) -> EngineResult<()> {
-        const SIDES: usize = 24;
-        let side = Vec2::new(-along.y, along.x);
-        // Half as wide as a sole is, from heel (-1) to toe (1): broad at the ball, narrow at the waist.
-        let sole = |t: f32| 0.034 + 0.026 * (-((t - 0.45) / 0.36).powi(2)).exp() + 0.012 * (-((t + 0.7) / 0.25).powi(2)).exp();
-        let ring = |m: &mut Mesh, k: f32, up: f32, c0: Color| -> EngineResult<Vec<PointId>> {
-            (0..SIDES)
-                .map(|i| {
-                    let a = std::f32::consts::TAU * i as f32 / SIDES as f32;
-                    // (This way round it looks up.)
-                    let p = c + (side * a.cos() * sole(a.sin()) + along * a.sin() * 0.165) * size * k;
-                    self.on_floor(m, p.x, p.y, up, c0)
-                })
-                .collect()
-        };
-        let mid = self.on_floor(m, c.x, c.y, OVER_M, dimmed(mud, 0.28))?;
-        let rings = [ring(m, 0.8, OVER_M, dimmed(mud, 0.32))?, ring(m, 1., OVER_M + 0.009, mud)?, ring(m, 1.16, -0.004, dimmed(mud, 0.6))?];
-        for i in 0..SIDES {
-            let j = (i + 1) % SIDES;
-            m.add_triangle(mid, rings[0][i], rings[0][j])?;
-            for r in 1..rings.len() {
-                m.add_quad(rings[r - 1][i], rings[r][i], rings[r][j], rings[r - 1][j])?;
-            }
-        }
-        Ok(())
+        Ground(self.floor).on(m, x, z, up, c)
     }
 
     /// Somebody walked up to the wall and did not come back. The last print is half under it.
@@ -322,7 +291,7 @@ impl Maker<'_> {
             let c = Vec2::new(x, z);
             // The mud wears off the sole towards the wall.
             let worn = 1.05 + 0.03 * i as f32;
-            self.print(&mut m, c, turn, worn, mud)?;
+            Ground(self.floor).sole(&mut m, c, turn, worn, mud)?;
         }
         m.smooth_normals(60.);
         Ok(m)
@@ -341,36 +310,10 @@ impl Maker<'_> {
             let left = if i % 2 == 0 { 1. } else { -1. };
             let c = Vec2::new(on(z) + left * 0.035, z);
             let dust = dimmed(rgb(118, 100, 78), self.rng.range([0.7, 1.]));
-            self.paw(&mut m, c, way, 1.5, dust)?;
+            Ground(self.floor).paw(&mut m, c, way, 1.5, dust)?;
         }
         m.smooth_normals(60.);
         Ok(m)
-    }
-
-    /// The pad and four toes before it.
-    fn paw(&self, m: &mut Mesh, c: Vec2, along: Vec2, size: f32, dust: Color) -> EngineResult<()> {
-        const SIDES: usize = 10;
-        let side = Vec2::new(-along.y, along.x);
-        let spots = [(0., -0.008, 0.019), (-0.024, 0.017, 0.0085), (-0.009, 0.027, 0.0095), (0.009, 0.027, 0.0095), (0.024, 0.017, 0.0085)];
-        for (x, z, r) in spots {
-            let at = c + (side * x + along * z) * size;
-            let ring = |m: &mut Mesh, k: f32, up: f32, c0: Color| -> EngineResult<Vec<PointId>> {
-                (0..SIDES)
-                    .map(|i| {
-                        let p = at + Vec2::from_angle(std::f32::consts::TAU * i as f32 / SIDES as f32) * Vec2::new(-1., 1.) * r * size * k;
-                        self.on_floor(m, p.x, p.y, up, c0)
-                    })
-                    .collect()
-            };
-            let mid = self.on_floor(m, at.x, at.y, OVER_M, dimmed(dust, 0.4))?;
-            let rings = [ring(m, 0.8, OVER_M, dimmed(dust, 0.5))?, ring(m, 1.15, -0.002, dust)?];
-            for i in 0..SIDES {
-                let j = (i + 1) % SIDES;
-                m.add_triangle(mid, rings[0][i], rings[0][j])?;
-                m.add_quad(rings[0][i], rings[1][i], rings[1][j], rings[0][j])?;
-            }
-        }
-        Ok(())
     }
 
     /// Where the short end of the leaf swings out it has scraped the floor, over and over,

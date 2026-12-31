@@ -1,0 +1,29 @@
+{
+  "note": "The young of the bough-weavers, down from the crowns on their first threads. Small game for a first walk out of Vael-Root.",
+  "id": "vael_silklings",
+  "name": "Silklings",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      20,
+      50
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 1.6
+  },
+  "mobs": [
+    {
+      "creature": "silkling",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

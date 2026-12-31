@@ -445,7 +445,7 @@ impl Mechanism {
         Self { id: CUPBOARD.into(), at, action: Action::Cupboard }
     }
 
-    pub(crate) fn find(id: &str, at: Pos, label: &'static str, rewards: Vec<Thing>) -> Self {
+    pub(crate) fn find(id: &str, at: Pos, label: impl Into<std::borrow::Cow<'static, str>>, rewards: Vec<Thing>) -> Self {
         Self {
             id: id.into(),
             at,
