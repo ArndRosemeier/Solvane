@@ -157,3 +157,34 @@ fn a_drake_in_the_sea_under_its_nest_gets_home() {
     let m = h.mob(drake).unwrap();
     assert!(home && (m.feet[1] - LOW).abs() < 0.1, "at {:?}, returning: {}", m.feet, m.returning);
 }
+
+/// Its owner is one room on, behind the rock: the way there is twice as long as the line.
+#[test]
+fn a_pet_and_a_companion_go_round_by_the_rooms_of_a_den() {
+    use crate::nav::caves::tests::{den, in_den};
+    let mut h = Host::new(test_rules(), OpenGround, "Warrens", vec![]);
+    h.share_cave_ways(den());
+    let there = [28.0, 0.0, 12.0];
+    let who = h.join_as("Ava", Kit::new("magician", "human", 10), there, 0.0).unwrap();
+    let me = h.player(who).unwrap().unit;
+    let pet = h.fight.restore_pet(me, "earth_elemental").unwrap();
+    h.fight.set_pos(pet, [12.0, 0.0, 12.0]);
+    let mut longest = 0.0f32;
+    for _ in 0..12 * 60 {
+        let before = h.fight.unit(pet).pos();
+        h.tick();
+        let at = h.fight.unit(pet).pos();
+        assert!(in_den(at), "the pet is in the rock at {at:?}");
+        longest = longest.max(flat::dist(before, at));
+    }
+    let left = flat::dist(h.fight.unit(pet).pos(), there);
+    assert!(left < 4.0 && longest < 1.0, "{left} m from its owner, {longest} m in one tick");
+    // (A companion asks for its next corner like this: `coop_tactics.rs`.)
+    let mut at = [12.0, 0.0, 12.0];
+    for _ in 0..400 {
+        let to = h.route_steer_below(me, at, there, false);
+        at = walks(at, [to[0], to[2]], 0.25);
+        assert!(in_den(at), "the companion is in the rock at {at:?}");
+    }
+    assert!(flat::dist(at, there) < 0.5, "{at:?}");
+}

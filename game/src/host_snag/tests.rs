@@ -237,3 +237,25 @@ fn a_door_in_a_den_stops_a_chaser_until_it_opens() {
     assert_eq!(runs_through_the_den(&mut s, 6.), None);
     assert!(s.feet()[0] < 44., "through the bars: {:?}", s.feet());
 }
+
+#[test]
+fn a_chaser_from_outside_comes_in_by_the_mouth() {
+    use crate::nav::caves::tests::{den, in_den, DEN_MOUTH};
+    let mut s = Scene::chase(vec![], [-12., 0., -8.], [30., 0., 14.]);
+    s.h.share_cave_ways(den());
+    let mut inside = false;
+    for _ in 0..40 * 60 {
+        s.step();
+        if !inside && in_den(s.feet()) {
+            inside = true;
+            // (These walls are as thin as paper: beside one it counts as in. Straight on it would
+            // cross one 9 m from the mouth.)
+            assert!(flat::dist(s.feet(), DEN_MOUTH) < 4., "through the rock at {:?}", s.feet());
+        }
+        assert!(!inside || in_den(s.feet()), "in the rock at {:?}", s.feet());
+        if s.h.has_its_foe(s.mob) {
+            return;
+        }
+    }
+    panic!("it got only to {:?}", s.feet());
+}

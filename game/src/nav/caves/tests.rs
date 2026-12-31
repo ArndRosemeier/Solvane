@@ -15,7 +15,7 @@ impl Drawn {
 impl Ground for Drawn {
     fn stand(&self, [x, y, z]: [f32; 3], up: f32, down: f32) -> Option<Foothold> {
         let y = self.floors(x, z).filter(|f| *f < y + up && *f > y - down).reduce(f32::max)?;
-        Some(Foothold { y, swims: false })
+        Some(Foothold { y, swims: false, over: false })
     }
     fn air(&self, [x, y, z]: [f32; 3]) -> bool {
         self.floors(x, z).any(|f| f < y)
@@ -38,7 +38,7 @@ fn place() -> Arc<CaveMap> {
 
 /// Three rooms in a row on one level, at x 0, 24 and 48, each 16 m square; the passages between
 /// them lie at the south and at the north end (z 1.5 and 14.5): nobody sees from the first into
-/// the last. For tests with a whole host.
+/// the last. One comes in from the open land by [`DEN_MOUTH`]. For tests with a whole host.
 pub(crate) fn den() -> Arc<CaveStore> {
     let rooms = Drawn(vec![
         ([0., 0., 16., 16.], |_| 0.),
@@ -48,9 +48,10 @@ pub(crate) fn den() -> Arc<CaveStore> {
         ([48., 0., 64., 16.], |_| 0.),
     ]);
     let store = Arc::new(CaveStore::new(1));
-    store.put(0, Arc::new(CaveMap::grown(&rooms, [[8., 0., 8.]].into_iter(), std::iter::empty())));
+    store.put(0, Arc::new(CaveMap::grown(&rooms, [[8., 0., 8.]].into_iter(), std::iter::once(DEN_MOUTH))));
     store
 }
+pub(crate) const DEN_MOUTH: [f32; 3] = [0.25, 0., 8.25];
 
 /// Whether a spot of [`den`] is on its floors, half a metre off counted in.
 pub(crate) fn in_den([x, _, z]: [f32; 3]) -> bool {
@@ -191,4 +192,44 @@ pub(crate) fn rim(map: &CaveMap, from: Cell) -> (usize, Option<f32>) {
         }
     }
     (seen.len(), Some(up).filter(|u| u.is_finite()))
+}
+
+/// A hall 30 m long with something across it at x 15, all but the last `gap` metres of it.
+struct Barred {
+    gap: f32,
+    tall: bool,
+}
+
+impl Ground for Barred {
+    fn stand(&self, [x, _, z]: [f32; 3], _: f32, _: f32) -> Option<Foothold> {
+        let inside = (0. ..30.).contains(&x) && (0. ..12.).contains(&z);
+        let over = (15. ..16.).contains(&x) && z < 12. - self.gap;
+        (inside && !(over && self.tall)).then_some(Foothold { y: 0., swims: false, over })
+    }
+    fn air(&self, _: [f32; 3]) -> bool {
+        false
+    }
+}
+
+#[test]
+fn a_low_thing_is_climbed_over_only_where_no_short_way_goes_round() {
+    let (from, to) = ([10., 0., 6.], [20., 0., 6.]);
+    let barred = |gap, tall| Arc::new(CaveMap::grown(&Barred { gap, tall }, [from, to].into_iter(), std::iter::empty()));
+    let far = |map: &Arc<CaveMap>| {
+        let store = Arc::new(CaveStore::new(1));
+        store.put(0, map.clone());
+        let mut caves = Caves::default();
+        caves.share(store);
+        let (at, far) = walk(&mut caves, map, from, to);
+        assert!(Vec3::from(at).distance(to.into()) < 0.5, "{at:?}");
+        far
+    };
+    // Right across all of the hall: over it, straight on.
+    let across = far(&barred(0., false));
+    assert!(across < 10.6, "{across}");
+    // A gap 4 m aside: round it.
+    let round = far(&barred(2., false));
+    assert!((12.0..15.0).contains(&round), "{round}");
+    // A tall one shuts the hall.
+    assert_eq!(metres(&Cave::new(barred(0., true)), from, to), None);
 }
