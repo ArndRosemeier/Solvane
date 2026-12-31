@@ -21,7 +21,8 @@ the bell stair from the Buried City.
 - **The walks** are slabs on chains, five metres wide, with half a kerb. Watchmen stand on them or walk their
   rounds, one at a time. Fight with your back to a tower, or lure them to one.
 - **The lake** hurts nobody. The ledge round it leads to two stairs: the drain stair at the south end, up to
-  the landing, and the bell stair in the northwest, up to the north landing, past the Copper Draft. Watchmen
+  the landing, and the bell stair in the northwest, up to the north landing. The Copper Draft keeps the northeast corner, off both ways, with what the last
+  lodger was carrying. Watchmen
   who fell stand on the shore. Two of them still work.
 - **The Warden of Chains** on top of the first tower has drawn eleven of the pins that hold the place up.
   *Final Notice* throws nine metres, inside a walled court. *Falling Arch* is a ring round it.
