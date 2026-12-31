@@ -975,6 +975,9 @@ pub struct ModelLook {
     /// A spirit: its model is drawn as a ghost, never solid.
     #[serde(default)]
     pub ghost: Option<crate::fx_bodies::GhostLook>,
+    /// Trees and bushes that took root on it while it slept.
+    #[serde(default)]
+    pub grows: Option<crate::bodies::growth::Growth>,
     /// A body made of its element instead of the model: its key in
     /// `data/looks/summons.json` (`crate::element_body`). The file then
     /// only lends its clip timings and is never drawn.

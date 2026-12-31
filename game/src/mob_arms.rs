@@ -68,6 +68,8 @@ pub struct MobArms {
     shelf: Shelf<Kind, Ready>,
     /// What they carry on their backs.
     pub hauls: crate::hauls::HaulsShown,
+    /// What has taken root on them.
+    pub growths: crate::bodies::growth::Growths,
 }
 
 impl MobArms {
@@ -77,6 +79,7 @@ impl MobArms {
             looks,
             shelf: Shelf::default(),
             hauls: crate::hauls::HaulsShown::new(root),
+            growths: Default::default(),
         }
     }
 

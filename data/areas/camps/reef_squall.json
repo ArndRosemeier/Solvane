@@ -1,0 +1,30 @@
+{
+  "note": "A wave that did not stop at the beach. It goes about in the rain.",
+  "id": "reef_squall",
+  "name": "Walking wave",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      35,
+      60
+    ],
+    "pause_s": [
+      6,
+      14
+    ],
+    "file_m": 2.8
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "walking_wave",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

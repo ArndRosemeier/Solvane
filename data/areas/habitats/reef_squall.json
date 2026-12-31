@@ -1,0 +1,23 @@
+{
+  "note": "Anywhere on the heath while it rains.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.7,
+    "wood": 0.4
+  },
+  "avoids": {
+    "town": 220,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 200,
+  "way": "haunt",
+  "active": [
+    "rain",
+    "storm"
+  ]
+}

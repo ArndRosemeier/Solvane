@@ -1,0 +1,38 @@
+{
+  "note": "One or two that pick over the rocks by day.",
+  "id": "reef_harpies",
+  "name": "Reef harpies",
+  "patrol": {
+    "legs": [
+      2,
+      2
+    ],
+    "leg_m": [
+      30,
+      50
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 2.8
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}
