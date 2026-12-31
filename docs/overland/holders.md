@@ -30,3 +30,7 @@ A ruin, a spring or a hollow that several groups hold in turn. Write it into the
 
 Each holder is an ordinary camp called `<region>_held_<place>_<n>`, so its levels, loot and tactics are those of any camp. Hunting arrows lead only to a
 place's `own` people. Nothing is saved, because the clock tells who is there. Guests get it from the host.
+
+Which places of a region could use it, and who could live there: `python3 tools/held_places.py <region id>` (without an id: every
+region in one line). What came of it, with the shares of each holder: `cargo test -p solvane_game --test world_life
+places_that_change -- --ignored --nocapture`.

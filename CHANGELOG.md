@@ -9,6 +9,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   now and then to rats or to nobody. Nobody sees them change, and whom you killed stays dead for his usual time.
 - On a server that runs by itself the night has its own enemies again: for its camps it was always noon.
 - For makers: `holders` in a region's file ([docs/overland/holders.md](docs/overland/holders.md)).
+
 ## 1.290 (2026-12-31)
 
 - For makers: in the open land something big comes by now and then, never the same and never on a fixed round, instead of one big beast per region.

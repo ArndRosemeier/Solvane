@@ -569,6 +569,19 @@ impl LifeData {
         Ok(life)
     }
 
+    /// What is wrong with who lives at region `id`'s places.
+    fn check_places(&self, id: &str, r: &RegionLife, map: &WorldMap, why: &mut Vec<String>) {
+        for a in &r.at_places {
+            if !self.recipes.contains_key(&a.recipe) {
+                why.push(format!("region {id}: no camp recipe {}", a.recipe));
+            }
+            if !map.places.iter().any(|p| p.id == a.place) {
+                why.push(format!("region {id}: the map has no place {}", a.place));
+            }
+        }
+        why.extend(r.holders.iter().flat_map(|h| h.faults(id, self)));
+    }
+
     /// What does not fit together: recipes a table names but nobody wrote,
     /// places that are not on the map, empty or odd ranges.
     fn check(&self, map: &WorldMap) -> Result<(), AreaError> {
@@ -674,15 +687,7 @@ impl LifeData {
                     "region {id}: clump wavelength_m >= 50, swing from..to"
                 ));
             }
-            for a in &r.at_places {
-                if !self.recipes.contains_key(&a.recipe) {
-                    why.push(format!("region {id}: no camp recipe {}", a.recipe));
-                }
-                if !map.places.iter().any(|p| p.id == a.place) {
-                    why.push(format!("region {id}: the map has no place {}", a.place));
-                }
-            }
-            why.extend(r.holders.iter().flat_map(|h| h.faults(id, self)));
+            self.check_places(id, r, map, &mut why);
             if let Some(t) = &r.levels.town {
                 if !map.places.iter().any(|p| &p.id == t) {
                     why.push(format!("region {id}: the map has no place {t}"));
