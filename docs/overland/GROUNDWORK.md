@@ -109,6 +109,9 @@ All can start at once.
 
 ## E. Weather, night and vents
 
+The first slice is there: [WEATHER.md](WEATHER.md) says what exists and how to use it. Still open: camp fires and guards' lights seen from
+afar, hot springs, gas and waves as vents, and nobody has played it yet.
+
 - The weather is worked out from the clock and the place alone (`evaluate_at` in `game/src/weather.rs`), but only the picture uses it. Give
   the host the same answer, `Host::weather_at(pos)`, the same for guests and with the cheat menu's override.
 - **Senses:** fog and heavy rain shorten the distance at which enemies notice somebody and at which players notice enemies (first proposal: thick fog

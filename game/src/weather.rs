@@ -297,6 +297,13 @@ pub struct RegionClimate {
     pub mist_bias: f32,
     #[serde(default = "one")]
     pub wind_bias: f32,
+    /// How thick the `mist` steps of its climate stand here (0..1): from 0.3 on it
+    /// shortens everybody's sight, from 0.5 on it is a bank that hides the land.
+    #[serde(default)]
+    pub fog_bank: f32,
+    /// What falls here falls as snow.
+    #[serde(default)]
+    pub snow: bool,
 }
 
 fn one() -> f32 {
@@ -304,9 +311,17 @@ fn one() -> f32 {
 }
 
 impl WeatherFile {
+    /// The weather of the world whose files lie in `world_dir`, with its spots on `map`.
+    pub fn of_world(world_dir: &Path, map: &solvane_areas::world::WorldMap) -> Result<Self, String> {
+        let mut file = Self::load(&world_dir.join("weather.json"))?;
+        file.resolve_places(map)?;
+        Ok(file)
+    }
+
     pub fn load(path: &Path) -> Result<Self, String> {
         let file: Self = solvane_base::files::read_json(path)?;
         file.validate()
+            .and_then(|()| file.validate_banks())
             .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(file)
     }
@@ -330,6 +345,13 @@ impl WeatherFile {
             }
         }
         Ok(())
+    }
+
+    fn validate_banks(&self) -> Result<(), String> {
+        match self.regions.iter().find(|(_, rc)| !(0.0..=1.0).contains(&rc.fog_bank)) {
+            Some((region, rc)) => Err(format!("region {region:?}: fog_bank {} is not within 0..1", rc.fog_bank)),
+            None => Ok(()),
+        }
     }
 
     pub fn validate(&self) -> Result<(), String> {
@@ -536,10 +558,12 @@ impl WeatherFile {
 // ------------------------------------------------------------------ overrides
 
 /// Explicit `SOLVANE_WEATHER` override for deterministic testing and calibration shots.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum WeatherOverride {
     Clear,
     Overcast,
+    Fog,
     Rain,
     Squall,
     Storm,
@@ -547,7 +571,7 @@ pub enum WeatherOverride {
 }
 
 impl WeatherOverride {
-    /// Parse `SOLVANE_WEATHER=clear|overcast|rain|squall|storm|star_ash`.
+    /// Parse `SOLVANE_WEATHER=clear|overcast|fog|rain|squall|storm|star_ash`.
     /// Empty or unset returns `Ok(None)`; any unknown token returns `Err`.
     pub fn from_setting(setting: Option<&str>) -> Result<Option<Self>, String> {
         let Some(raw) = setting.map(str::trim).filter(|s| !s.is_empty()) else {
@@ -556,12 +580,13 @@ impl WeatherOverride {
         match raw.to_ascii_lowercase().as_str() {
             "clear" => Ok(Some(Self::Clear)),
             "overcast" => Ok(Some(Self::Overcast)),
+            "fog" => Ok(Some(Self::Fog)),
             "rain" => Ok(Some(Self::Rain)),
             "squall" => Ok(Some(Self::Squall)),
             "storm" => Ok(Some(Self::Storm)),
             "star_ash" => Ok(Some(Self::StarAsh)),
             _ => Err(format!(
-                "SOLVANE_WEATHER={raw:?}: use clear, overcast, rain, squall, storm, or star_ash"
+                "SOLVANE_WEATHER={raw:?}: use clear, overcast, fog, rain, squall, storm, or star_ash"
             )),
         }
     }
@@ -575,6 +600,7 @@ impl WeatherOverride {
         match self {
             Self::Clear => "clear",
             Self::Overcast => "overcast",
+            Self::Fog => "fog",
             Self::Rain => "rain",
             Self::Squall => "squall",
             Self::Storm => "storm",
@@ -688,6 +714,15 @@ impl WeatherState {
             self.kind.as_str()
         }
     }
+}
+
+/// Whether solid rock is over `eye`: in a cave, a dungeon or a cellar.
+pub fn under_rock(continent: &Continent, eye: Vec3) -> bool {
+    continent.rock_above(eye.x, eye.y, eye.z)
+        || continent.dungeon_near(eye.to_array()).is_some_and(|w| {
+            w.open(eye.to_array()) > 0.0 && continent.height(eye.x, eye.z) - eye.y > 4.0
+        })
+        || continent.cellars().is_some_and(|c| c.holds(eye.to_array()))
 }
 
 /// Evaluate deterministic regional + localized spot weather for a continent at `(eye_x, eye_z)`.
@@ -906,6 +941,22 @@ impl Sample {
         }
     }
 
+    /// The same with a bank of fog over it, `thick` from 0 to 1: grey, still, and the sun a pale disc.
+    fn in_a_bank(self, thick: f32) -> Self {
+        let l = |from: f32, to: f32| lerp(from, to, thick);
+        Self {
+            kind: if thick >= 0.5 { WeatherKind::Mist } else { self.kind },
+            cover: l(self.cover, self.cover.max(0.8)),
+            dark: l(self.dark, self.dark.max(0.16)),
+            sun: l(self.sun, self.sun.min(0.3)),
+            fog: self.fog.max(thick),
+            wind: l(self.wind, self.wind.min(0.4)),
+            haze_mult: l(self.haze_mult, self.haze_mult.max(2.2)),
+            haze_height_mult: l(self.haze_height_mult, self.haze_height_mult.min(0.6)),
+            ..self
+        }
+    }
+
     fn add_scaled(&mut self, other: &Self, w: f32) {
         self.cover += other.cover * w;
         self.density += other.density * w;
@@ -987,6 +1038,12 @@ fn apply_spot_to_sample(
     out
 }
 
+/// Fog and rain of a forced weather, as `sky.fog` and `outdoor_rain` have them.
+pub fn forced_fog_and_rain(ov: WeatherOverride) -> [f32; 2] {
+    let s = override_sample(ov);
+    [s.fog, s.rain]
+}
+
 fn override_sample(ov: WeatherOverride) -> Sample {
     match ov {
         WeatherOverride::Clear => Sample {
@@ -1015,6 +1072,7 @@ fn override_sample(ov: WeatherOverride) -> Sample {
             distance_scale_mult: 1.10,
             haze_height_mult: 0.90,
         },
+        WeatherOverride::Fog => override_sample(WeatherOverride::Overcast).in_a_bank(1.0),
         WeatherOverride::Rain => Sample {
             kind: WeatherKind::Rain,
             cover: 0.92,
@@ -1075,6 +1133,8 @@ fn classify_kind(s: &Sample, fallback: WeatherKind) -> WeatherKind {
         WeatherKind::Squall
     } else if s.rain >= 0.15 {
         WeatherKind::Rain
+    } else if s.fog >= 0.5 {
+        WeatherKind::Mist
     } else if s.cover >= 0.72 {
         WeatherKind::Overcast
     } else if s.fog >= 0.10 || s.haze_mult >= 1.32 {
@@ -1134,6 +1194,12 @@ fn evaluate_region_sample(file: &WeatherFile, biome: &str, t_hours: f32, hour: f
         s.haze_height_mult = (s.haze_height_mult * (1.0 - m * 0.38)).clamp(0.55, 1.15);
     }
 
+    let bank = rc.map_or(0.0, |r| r.fog_bank);
+    let misty = |s: &Sample| if s.kind == WeatherKind::Mist { 1.0 } else { 0.0 };
+    let thick = bank * lerp(misty(&cur), misty(&next), blend);
+    if thick > 0.0 {
+        s = s.in_a_bank(thick);
+    }
     s.kind = classify_kind(&s, s.kind);
     s
 }
@@ -1582,11 +1648,7 @@ impl WeatherSystem {
         eye: Vec3,
         indoors: bool,
     ) -> WeatherState {
-        let under_rock = continent.rock_above(eye.x, eye.y, eye.z)
-            || continent.dungeon_near(eye.to_array()).is_some_and(|w| {
-                w.open(eye.to_array()) > 0.0 && continent.height(eye.x, eye.z) - eye.y > 4.0
-            })
-            || continent.cellars().is_some_and(|c| c.holds(eye.to_array()));
+        let under_rock = under_rock(continent, eye);
         let mut state = evaluate_at(
             &self.file,
             world_time_hours,

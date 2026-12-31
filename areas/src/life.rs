@@ -75,6 +75,9 @@ pub struct RegionLife {
     /// decides who lives there.
     #[serde(default)]
     pub pack_slope: Option<f32>,
+    /// What blows out of its ground on a beat: steam, melt, dust, a gust of wind.
+    #[serde(default)]
+    pub vents: Vec<crate::vents::OpenVent>,
 }
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
@@ -96,7 +99,7 @@ pub struct StoryLine {
     /// How likely it is there at all (the world's seed decides; 1: always).
     #[serde(default = "one")]
     pub chance: f32,
-    /// When it is out (`places::TIMES`); else its habitat's, else always.
+    /// When it is out (`places::TIMES`, `places::SKIES`); else its habitat's, else always.
     #[serde(default)]
     pub active: Option<Vec<String>>,
     /// How far from the pocket's middle it stands (m).
@@ -271,6 +274,9 @@ pub struct LifeLine {
     pub recipe: String,
     /// Groups per km² of the region's land (the clump field decides where).
     pub per_km2: f32,
+    /// When it is out here (`places::TIMES`, `places::SKIES`); else its habitat's times.
+    #[serde(default)]
+    pub active: Option<Vec<String>>,
 }
 
 /// How a region's level field is shaped beyond "low at the town, high at
@@ -307,6 +313,9 @@ pub struct AtPlace {
     /// East and south of the pin, to leave visitor paths and structures clear.
     #[serde(default)]
     pub offset_m: P2,
+    /// When it is out here; else its habitat's times.
+    #[serde(default)]
+    pub active: Option<Vec<String>>,
 }
 
 /// How a kind of camp is made: `data/areas/camps/<id>.json`.
@@ -563,6 +572,13 @@ impl LifeData {
         Ok(life)
     }
 
+    /// When the camps of `recipe` are out in `region`: the region's own word, else their habitat's.
+    pub(crate) fn times(&self, region: &str, recipe: &str) -> &[String] {
+        let lines = self.regions.get(region).map_or(&[][..], |r| &r.life);
+        let own = lines.iter().find(|l| l.recipe == recipe).and_then(|l| l.active.as_ref());
+        own.unwrap_or(&self.habitats[recipe].active)
+    }
+
     /// What does not fit together: recipes a table names but nobody wrote,
     /// places that are not on the map, empty or odd ranges.
     fn check(&self, map: &WorldMap) -> Result<(), AreaError> {
@@ -578,11 +594,8 @@ impl LifeData {
                 if !(l.chance > 0.0 && l.chance <= 1.0) {
                     story_why.push(format!("story pocket {pocket}: chance 0 < c <= 1"));
                 }
-                for t in l.active.iter().flatten() {
-                    if !crate::places::TIMES.contains(&t.as_str()) {
-                        story_why.push(format!("story pocket {pocket}: active {t}"));
-                    }
-                }
+                let times = crate::places::time_faults(l.active.as_deref().unwrap_or_default());
+                story_why.extend(times.into_iter().map(|f| format!("story pocket {pocket}: {f}")));
                 if !(l.off_m >= 0.0 && l.off_m < 200.0) {
                     story_why.push(format!("story pocket {pocket}: off_m 0..200"));
                 }
@@ -614,11 +627,8 @@ impl LifeData {
                         l.recipe
                     ));
                 }
-                for t in l.active.iter().flatten() {
-                    if !crate::places::TIMES.contains(&t.as_str()) {
-                        story_why.push(format!("starter_rings.json {town}: active {t}"));
-                    }
-                }
+                let times = crate::places::time_faults(l.active.as_deref().unwrap_or_default());
+                story_why.extend(times.into_iter().map(|f| format!("starter_rings.json {town}: {f}")));
             }
             for r in &ring.roamers {
                 if !(r.out_s > 0.0 && r.every_s >= r.out_s) {
@@ -668,6 +678,9 @@ impl LifeData {
                     "region {id}: clump wavelength_m >= 50, swing from..to"
                 ));
             }
+            why.extend(crate::vents::faults(&r.vents, map).into_iter().map(|f| format!("region {id}: {f}")));
+            let times = r.life.iter().filter_map(|l| l.active.as_ref()).chain(r.at_places.iter().filter_map(|a| a.active.as_ref()));
+            why.extend(times.flat_map(|t| crate::places::time_faults(t)).map(|f| format!("region {id}: {f}")));
             for a in &r.at_places {
                 if !self.recipes.contains_key(&a.recipe) {
                     why.push(format!("region {id}: no camp recipe {}", a.recipe));
@@ -1304,8 +1317,8 @@ fn place_at_places(
                 let [dx, dz] = ap.offset_m;
                 camp.id = format!("{}_at_{}_{}_{}_{}", region.id, place.id, recipe.id, dx, dz);
             }
-            if let Some(h) = life.habitats.get(&recipe.id) {
-                camp.active = h.active.clone();
+            if let Some(times) = ap.active.as_ref().or(life.habitats.get(&recipe.id).map(|h| &h.active)) {
+                camp.active = times.clone();
             }
             taken.entry(recipe.id.clone()).or_default().push(camp.at);
             out.push(camp);
@@ -1451,7 +1464,7 @@ fn place_region_life(
                     continue;
                 };
                 c.pocket = hs[i].pocket.map(|k| pockets[k].id.clone());
-                c.active = habitat.active.clone();
+                c.active = life.times(&region.id, &recipe.id).to_vec();
                 taken.entry(recipe.id.clone()).or_default().push(c.at);
                 out.push(c);
                 n += 1;
@@ -2687,6 +2700,7 @@ mod tests {
         let lines = ["boars", "scorpions", "moths"].map(|id| super::LifeLine {
             recipe: id.into(),
             per_km2: 2.,
+            active: None,
         });
         assert_eq!(
             life.turns("crags", &lines),

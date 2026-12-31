@@ -122,6 +122,7 @@ impl Host {
         }
         let players: Vec<_> = self.population_players().map(|(_, p)| p.feet).collect();
         let candidates = self.camps_in_bubble(&players, WAKE_M);
+        let mut waiting = self.waiting_camps(&candidates);
         let visible = self.rooms.visible(&players);
         let mut to_sleep = Vec::new();
         let mut to_watch = Vec::new();
@@ -160,7 +161,7 @@ impl Host {
                     })
                     .fold(f32::INFINITY, f32::min)
             };
-            let out = camp.out(self.hour, self.time_s()) && self.mimic_out(c);
+            let out = self.camp_out(c) && self.mimic_out(c);
             if camp.watch.is_some() && out {
                 // Keep one persistent camp and its save IDs. Each post can
                 // sleep independently, even with a player at another gate.
@@ -180,15 +181,17 @@ impl Host {
             } else {
                 (WAKE_M, SLEEP_M)
             };
-            if asleep && near < wake && out {
-                to_wake.push(c);
-            } else if !asleep
-                && (near > sleep || (!out && near > OFF_HOURS_M))
+            if asleep {
+                if near < wake && waiting.may_appear(c, out, near) {
+                    to_wake.push(c);
+                }
+            } else if (near > sleep || (!out && self.may_vanish(at, near)))
                 && self.camp_can_sleep(c, &players, sleep, near > sleep)
             {
                 to_sleep.push(c);
             }
         }
+        self.go_on_waiting(waiting);
         for c in to_sleep {
             self.put_camp_to_sleep(c);
         }

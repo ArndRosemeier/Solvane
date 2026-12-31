@@ -375,10 +375,15 @@ impl Camp {
         }
     }
 
-    /// Whether this camp is out at world hour `hour`, `now_s` seconds into
+    /// Whether this camp is out at world hour `hour` of a fair day, `now_s` seconds into
     /// the host's clock: inside its `active` hours and its `window`.
     pub fn out(&self, hour: f32, now_s: f32) -> bool {
-        solvane_areas::places::out_at(&self.active, hour)
+        self.out_under(hour, now_s, Default::default())
+    }
+
+    /// The same under the `sky` there (`Host::camp_out`).
+    pub fn out_under(&self, hour: f32, now_s: f32, sky: solvane_areas::times::Sky) -> bool {
+        solvane_areas::places::out_at(&self.active, hour, sky)
             && self
                 .window
                 .is_none_or(|[every, out, phase]| (now_s + phase).rem_euclid(every) < out)

@@ -29,6 +29,7 @@ pub mod save;
 pub mod services;
 pub mod sheet;
 pub mod skirmish;
+pub mod sky_sense;
 pub mod sluice;
 pub mod society;
 pub mod trade;
