@@ -275,7 +275,7 @@ mod tests {
             }
         }
         // No one way, and no one look, may take over. The delves have their generator's, and a
-        // wall that hides a way is a secret, not a door: every place may have some.
+        // hidden piece of wall is no door to whoever has not found it: any place may have several.
         let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none() && d.2.look != DoorLook::Wall).collect();
         let share = |count: usize| count * 5 <= placed.len() * 2;
         let ways: [fn(&DoorOpens) -> bool; 4] = [

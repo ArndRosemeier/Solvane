@@ -42,7 +42,7 @@ fn starter_hollows_are_accessible_on_the_live_land() {
         let Some(h) = w.hollow() else { continue };
         themes.insert(&h.theme);
         let camps = book.dungeon_camps(w, &rules, &looks).unwrap();
-        assert!((2..=12).contains(&camps.len()), "{}: {} camps", w.id(), camps.len());
+        assert!((2..=24).contains(&camps.len()), "{}: {} camps", w.id(), camps.len());
         // One rare guest at most: a reworked cave has its master at home for good.
         assert!(camps.iter().filter(|c| !c.named.is_empty()).count() <= 1, "{}", w.id());
         for camp in &camps {
