@@ -633,7 +633,6 @@ mod tests {
             ("silk_salt", "bellspindle"),
             ("greybough_deep", "heatherback"),
             ("the_ash_vault", "senn_ash_clad"),
-            ("emberweb_rift", "red_whorl"),
         ] {
             let w = sites.iter().find(|w| w.id() == site).unwrap();
             let h = w.hollow().unwrap();

@@ -15,6 +15,7 @@ use std::f32::consts::{PI, TAU};
 mod ash_well;
 mod barrow_hill;
 mod croc;
+mod ember;
 mod ferry;
 mod griffin_shelf;
 mod blocks;
@@ -283,6 +284,8 @@ pub enum EntranceStyle {
     FerrySlip,
     /// The fallen bank ([`croc`]).
     MudSlide,
+    /// The fire spiders' cleft ([`ember`]).
+    Ember,
     /// The estate's cellars are entered by its ladders.
     Briar,
     /// The Loom-Key opens it from afar ([`veil`]).
@@ -350,6 +353,7 @@ pub(super) fn built(
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
+        EntranceStyle::Ember => art = ember::prepare(works::Works::new(w, ember::STONE, 3., batches, lamps, solids))?,
         EntranceStyle::Processional
         | EntranceStyle::Root
         | EntranceStyle::Sluice
@@ -431,6 +435,7 @@ pub(super) fn prepare(
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide
+            | EntranceStyle::Ember
             | EntranceStyle::Veil
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,

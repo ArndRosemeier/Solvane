@@ -374,7 +374,7 @@
       "name": "The Cinder-Loom",
       "kind": "cinder_vent",
       "dungeon": "emberweb_rift",
-      "chamber": "room_1",
+      "chamber": "loom",
       "seed": 191,
       "about": "A cleft in the floor of Emberweb Rift draws breath every ten seconds, sending shimmering columns of heat and bright streaks of rising cinders up past low glowing magma seams while the draught sighs like a distant forge."
     },

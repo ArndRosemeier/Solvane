@@ -225,6 +225,26 @@ pub(crate) fn stone_of(set: &str, tile_m: f32, part: &mut Mesh) -> EngineResult<
     crate::material_assets::layer(crate::land::textures_dir().join(set), tile_m)?.apply_triplanar(part)
 }
 
+/// A six-sided column of basalt as it broke off: `r` from its middle to a
+/// face and `h` along `axes[1]` from `foot`, its top a slanting break.
+pub(super) fn column(m: &mut Mesh, foot: Vec3, axes: [Vec3; 3], [r, h]: [f32; 2], color: Color, rng: &mut Rng) -> EngineResult<()> {
+    let corner = r / (PI / 6.).cos();
+    #[cfg(test)]
+    crate::flicker::note(&[foot, foot + axes[1] * h], r);
+    let mut s = Cut::boxed(Vec3::new(r, h * 0.5, corner));
+    for (x, z) in [(0.5, 0.866), (0.5, -0.866), (-0.5, 0.866), (-0.5, -0.866)] {
+        s.cut(Vec3::new(x, 0., z), r * rng.range([0.94, 1.]));
+    }
+    // Broken across, and a splinter off the high side.
+    for (lean, share) in [(rng.range([0.1, 0.45]), 0.9), (rng.range([0.7, 1.4]), 0.75)] {
+        let way = Vec2::from_angle(rng.range([0., TAU]));
+        let n = Vec3::new(way.x * lean, 1., way.y * lean).normalize();
+        s.cut(n, n.y * h * 0.5 + r * lean * share * 0.5);
+    }
+    let shades: Vec<Color> = (0..s.faces.len()).map(|_| super::forms::dimmed(color, rng.range([0.82, 1.12]))).collect();
+    s.lay(m, foot + axes[1] * h * 0.5, axes, |k| shades[k])
+}
+
 /// A creature caught in the middle of `clip` and turned to stone.
 pub(super) fn petrified(
     creature: &str,
