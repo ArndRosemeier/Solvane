@@ -308,7 +308,9 @@ fn free_feet(k: &Works, room: &Room, n: usize, inset: f32, berth: f32, wide: f32
     let mut feet = k.feet(room, n, inset, berth);
     feet.retain(|f| {
         let p = to_world.transform_point3(f.at);
-        taken.iter().all(|(at, r)| flat::dist(p, *at) > r + wide)
+        // A look down a doorway meets the wall of the room behind it.
+        let at_home = f.at.x.abs() < room.size.x + 1. && f.at.z.abs() < room.size.z + 1.;
+        at_home && taken.iter().all(|(at, r)| flat::dist(p, *at) > r + wide)
     });
     feet
 }

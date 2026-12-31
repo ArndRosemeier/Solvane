@@ -10,7 +10,7 @@
     {"id": "bh_oak", "name": "The lamp goes round", "at": [-376, -1056], "y": 49, "mobs": [{"creature": "barrow_lamp_bearer", "level": 7, "at": [0, 0]}, {"creature": "barrow_sleeper", "level": 8, "at": [1.5, 1.5]}], "patrol": {"route": [[0, 0], [5, -4], [-3, -5], [-5, 3]], "floors": [49, 49, 49, 49], "pause_s": [4, 10]}},
     {"id": "bh_bog", "name": "Fetching water", "at": [-367, -1090], "y": 47, "mobs": [{"creature": "barrow_sleeper", "level": 8, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_sleeper", "level": 7, "at": [2.5, 1], "yaw_deg": 20}]},
     {"id": "bh_light", "name": "A lamp that got up", "at": [-371.8, -1093], "y": 47, "mobs": [{"creature": "barrow_light", "level": 8, "at": [0, 0], "yaw_deg": 40}]},
-    {"id": "bh_guard", "name": "Her two sons", "at": [-409, -1062], "y": 45, "mobs": [{"creature": "barrow_sleeper", "level": 8, "at": [0, -3], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 8, "at": [0, 2], "yaw_deg": 90}]},
+    {"id": "bh_guard", "name": "Her two sons", "at": [-409, -1062], "y": 45, "mobs": [{"creature": "barrow_sleeper", "level": 8, "at": [0, -2.2], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 8, "at": [0, 2], "yaw_deg": 90}]},
     {"id": "bh_ulwen", "name": "Ulwen Bog-Crowned", "at": [-429, -1064], "y": 45, "mobs": [{"creature": "ulwen_bog_crowned", "level": 9, "at": [0, 0], "yaw_deg": 90}]}
   ],
   "nests": [
