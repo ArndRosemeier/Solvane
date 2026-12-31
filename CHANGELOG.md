@@ -3,7 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-<<<<<<< HEAD
 ## next
 
 - The Emerald Reef has a tide now. Twice a day the sea goes out by two metres and comes back, and with it changes who is there: Red-Sail corsairs and crabs as big as carts while it is out, Scale-Kin raiders
@@ -14,7 +13,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Old walls and rocks belong to somebody else from tide to tide. Five trails, to a sea chest, a landing, a lost satchel and Plumstone, the orchard thief. Two more named ones: Old Low-Water and The Late Student.
 - The Red-Sail Corsairs attack on sight, as their history says. Only rogues are tolerated.
 - For makers: `low_water` and `high_water` in `active`, `sea_m` in a habitat, `tide.daily` in `events.json`, and `grows` for trees on a creature's back.
-=======
+
 ## 1.390 (2026-12-31)
 
 - The Veil-Scarred Basin is wild now. Stone figures stand about in it, and all of them look at the place where the basilisk lay that they met. Find a ring of them and you know whose stone it is, today or tomorrow.
@@ -64,7 +63,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three new sights in the Steam-Vent Valleys. In **the Mammoth Graveyard** the old ones lie on warm ground, whole skeletons and skulls with their tusks; some days a living one stands among them. Round the pools of **the Small Kettles**
   five holes blow, each to a beat of its own, and between them stands a cart full of brass that nobody could pull out. **The Still Hollow** is quiet: hinds and a fox lie in the yellow grass as if asleep, and in the middle stands a sledge, still packed.
 - For makers: the hero kinds of small places can be dressed as well (`dress` in pockets.json), and their rocks take the stone of their region.
->>>>>>> origin/main
 
 ## 1.383 (2026-12-31)
 
