@@ -267,7 +267,9 @@ The barrows were first robbed in about 150 AS, during the hungriest years of the
 
 The Yeomanry's advice, which I share, is to keep well clear after dusk. The Mariners' Guild's advice is the same, with an additional clause about salvage rights.
 
-> One captain was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats.
+A captain of the brotherhood lay under his own ship. She was drawn up from the bay, turned over and let into the chalk as his roof, and the hands who had no family were laid on the benches below. The brotherhood had a law for it, *down with the captain, down with the crew*, and it still holds: when one of them pipes, his crew gets up, and when he falls they lie down again. Bosun Haldrick, who never had a ship of his own, keeps the stair to the great one.
+
+> Captain Teague of the *Patience* was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats.
 
 ---
 

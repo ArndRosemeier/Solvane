@@ -75,7 +75,9 @@
           "hatches": "opens, and something comes out",
           "gets_up": "gets up from where it lay",
           "drops": "drops from the roof",
-          "calls": "calls from afar, and is on the way home"
+          "calls": "calls from afar, and is on the way home",
+          "pipes": "pipes the crew to their feet",
+          "slackens": "goes slack, and the bones are only bones"
         }
       }
     ]

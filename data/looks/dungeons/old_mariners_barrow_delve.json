@@ -1,0 +1,66 @@
+{
+ "entrance_style": "mariner",
+ "note": "Sea captains under their own ships, turned over into white chalk. Teal light from under the keels, candles where they lie.",
+ "views": {
+  "landing": {"eye": [527.3807, 46.5598, 918.134], "look": [514.4864, 48.0598, 913.8053]},
+  "grille": {"eye": [521.5872, 46.5598, 914.7156], "look": [517.9145, 46.8598, 898.0494]},
+  "fork": {"eye": [492.5037, 46.5598, 913.9095], "look": [497.0068, 47.2598, 928.2176]},
+  "fork_back": {"eye": [494.5253, 46.5598, 925.3293], "look": [492.2035, 47.8598, 912.9556]},
+  "keel": {"eye": [491.2912, 44.7598, 901.3963], "look": [485.4246, 45.9598, 885.4206]},
+  "keel_captain": {"eye": [492.2282, 44.7598, 892.7146], "look": [482.5025, 44.3598, 891.7917]},
+  "keel_back": {"eye": [485.5607, 44.7598, 884.8536], "look": [491.468, 45.6598, 900.2923]},
+  "shelf": {"eye": [457.5449, 46.5598, 895.7675], "look": [463.2754, 47.0598, 912.3102]},
+  "paws": {"eye": [458.8426, 46.5598, 903.2218], "look": [455.4648, 45.5598, 908.4783]},
+  "cat": {"eye": [450.3492, 46.4598, 909.8786], "look": [445.5798, 45.2598, 911.3796]},
+  "stern": {"eye": [486.2623, 44.7598, 860.1013], "look": [469.5695, 45.4598, 865.3549]},
+  "scrapes": {"eye": [480.7157, 44.7598, 860.7985], "look": [476.0529, 43.8598, 855.9759]},
+  "crawl": {"eye": [484.2499, 44.6598, 844.3802], "look": [492.0944, 44.4598, 844.3226]},
+  "crawl_out": {"eye": [495.6112, 44.6598, 845.8367], "look": [504.4585, 44.4598, 851.9633]},
+  "boarding": {"eye": [499.0354, 44.7598, 854.7184], "look": [503.9113, 45.4598, 846.8937]},
+  "boarding_front": {"eye": [506.0564, 44.7598, 860.3714], "look": [501.103, 45.6598, 844.6325]},
+  "chapel": {"eye": [451.4928, 46.5598, 879.5357], "look": [447.1398, 46.8598, 865.7045]},
+  "chapel_wall": {"eye": [452.7033, 46.5598, 873.3888], "look": [444.7721, 45.8598, 874.8365]},
+  "hoard": {"eye": [438.4765, 46.5598, 876.8179], "look": [433.2356, 45.8598, 878.1529]},
+  "ship": {"eye": [517.3141, 46.6598, 896.1417], "look": [512.811, 47.8598, 881.8336]},
+  "ship_back": {"eye": [508.2547, 46.7598, 870.6873], "look": [513.4114, 47.3598, 883.7413]}
+ },
+ "lights": {"torch": {"color": [130, 196, 209], "strength": 1.8, "reach_m": 9.5}, "brazier": {"color": [255, 190, 112], "strength": 1.65, "reach_m": 9.0}, "fire": {"color": [165, 201, 206], "strength": 1.9, "reach_m": 9}},
+ "eye_brighter_stops": 0.75,
+ "eye_compensation_stops": 0.0,
+ "gloom": {"fill": [190, 195, 190], "strength": 0.042, "mist": [120, 125, 120], "mist_strength": 0.022, "mist_per_m": 0.016},
+ "landmarks": [],
+ "dressing": {
+  "torch": "crypt_lantern",
+  "brazier": "brazier",
+  "frame": null,
+  "seen_m": 155,
+  "props": {
+   "crypt_lantern": {"scale": 1.7, "glow_m": 0.67},
+   "brazier": {"file": "lights/prop_light_barrow_candles.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.4, 0.3, 0.4]},
+   "barrel": {"scale": 1.08, "solid": [0.31, 0.45, 0.31]},
+   "crate_prop": {"scale": 1.1, "solid": [0.3, 0.27, 0.28]},
+   "stone_cairn": {"scale": 1.0},
+   "bone_pile": {"scale": 1.2},
+   "sea_chest": {"file": "camps/prop_supply_crates.glb", "scale": 0.9, "solid": [0.63, 0.45, 0.54]},
+   "shield": {"file": "camps/prop_war_shield.glb", "scale": 0.9},
+   "candles": {"file": "lights/prop_light_barrow_candles.glb", "scale": 0.9, "glow_m": 0.95, "solid": [0.36, 0.27, 0.36]}
+  },
+  "places": [
+   {"prop": "stone_cairn", "in": "landing", "at": [-0.6, 0.45], "yaw_deg": 20, "scale": 1.4},
+   {"prop": "stone_cairn", "in": "landing", "at": [0.45, -0.62], "yaw_deg": 80, "scale": 1.2},
+   {"prop": "bone_pile", "in": "landing", "at": [-0.55, -0.5], "yaw_deg": 40, "scale": 1.1},
+   {"prop": "barrel", "in": "tide_chapel", "at": [-0.62, -0.1], "yaw_deg": 10, "scale": 1.0},
+   {"prop": "crate_prop", "in": "tide_chapel", "at": [-0.6, 0.12], "yaw_deg": 35, "scale": 1.0},
+   {"prop": "bone_pile", "in": "tide_chapel", "at": [-0.4, 0.5], "yaw_deg": 70, "scale": 1.0},
+   {"prop": "crate_prop", "in": "robbers_hoard", "at": [-0.55, -0.3], "yaw_deg": 15, "scale": 1.0},
+   {"prop": "barrel", "in": "robbers_hoard", "at": [0.6, -0.45], "yaw_deg": 0, "scale": 1.0}
+  ],
+  "clusters": [
+   [{"prop": "stone_cairn", "at": [-0.5, -0.2], "yaw_deg": 14}, {"prop": "bone_pile", "at": [0.55, 0.3], "yaw_deg": 50}],
+   [{"prop": "barrel", "at": [0.2, -0.3], "yaw_deg": -16}, {"prop": "crate_prop", "at": [-0.72, 0.1], "yaw_deg": 15}],
+   [{"prop": "bone_pile", "at": [-0.2, -0.15], "yaw_deg": -60}, {"prop": "bone_pile", "at": [0.8, 0.1], "yaw_deg": 27, "scale": 0.65}]
+  ],
+  "bare": ["cats_berth", "robbers_hoard", "longship"],
+  "unlit": ["fork", "keel_watch", "chalk_shelf", "stern", "boarding", "cats_berth", "robbers_hoard"]
+ }
+}

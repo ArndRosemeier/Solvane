@@ -517,6 +517,7 @@ mod tests {
                 "griffin_shelf",
                 "low_shift",
                 "mist_ferry_cellars",
+                "old_mariners_barrow_delve",
                 "quarry_of_ur_korrath",
                 "saltwick_cut",
                 "sea_cliff_roosts",

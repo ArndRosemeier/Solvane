@@ -24,6 +24,7 @@ Draw the hidden room and its passage as ordinary `pieces`, then put this in the 
   | Clue | What one sees |
   | --- | --- |
   | `footprints` | muddy prints that walk up to the wall and end there, the last half under it |
+  | `paws` | a cat's prints in the dust that end at the wall |
   | `scratches` | pale curved scrapes on the floor where the wall has swung |
   | `clean_joint` | an outline whose joints are free of dirt |
   | `light` | a hair of firelight through a slit. Only with a light or fire behind it |

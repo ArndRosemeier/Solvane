@@ -62,7 +62,11 @@ impl MapEncounters {
         for nest in &self.nests {
             self.camps.push(nest.camp().map_err(|e| e.0)?);
         }
-        Ok(())
+        let stray = self.nests.iter().find(|n| n.captain.as_ref().is_some_and(|of| !self.camps.iter().any(|c| c.id == *of && c.nest.is_none())));
+        match stray {
+            Some(n) => Err(format!("nest {}: its captain's camp {:?} is not in this file", n.id, n.captain.as_deref().unwrap_or_default())),
+            None => Ok(()),
+        }
     }
 }
 
