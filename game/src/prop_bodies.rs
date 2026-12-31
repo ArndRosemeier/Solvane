@@ -45,9 +45,10 @@ const SOFT: [&str; 29] = [
 /// What is walked on or lived in: the one who puts it down gives it a body.
 const BY_HAND: [&str; 4] = ["prop_plank_footbridge", "prop_stone_cliff_stairs", "prop_crown_shard", "prop_boardwalk"];
 
-/// What is full, and up to where (m): the boxes along a model follow its skin
-/// and leave its middle open, so that one would sink into what fills it.
-const FULL: [(&str, f32); 1] = [("prop_sap_tub", 1.43)];
+/// What is full, up to where (m), and how much of its length and breadth: the boxes along a model follow its skin
+/// and leave its middle open, so that one would sink into what fills it, or
+/// into the middle of a very broad table (nobody fits under that one anyway).
+const FULL: [(&str, f32, f32); 2] = [("prop_sap_tub", 1.43, 0.6), ("prop_giants_supper", 1.55, 0.86)];
 
 /// About how long the boxes along a model are (m); big ones get coarser ones.
 const CELL_M: f32 = 0.3;
@@ -77,9 +78,9 @@ pub(crate) fn read(file: &str, parts: &[PreparedMesh]) -> Vec<Footing> {
         let cell = if (high - low).max_element() > BIG_M { CELL_M * 1.4 } else { CELL_M };
         made_body(mesh.built(), cell)
     };
-    let filling = FULL.iter().filter(|(file, _)| *file == name).map(|(_, top)| {
+    let filling = FULL.iter().filter(|(file, ..)| *file == name).map(|(_, top, share)| {
         let (low, high) = parts.iter().map(bounds).fold((Vec3::MAX, Vec3::MIN), |(a, b), (c, d)| (a.min(c), b.max(d)));
-        let across = (high - low) * 0.3;
+        let across = (high - low) * 0.5 * *share;
         let up = (top - low.y) * 0.5;
         let middle = (low + high) * 0.5;
         let half = Vec3::new(across.x, up, across.z);
