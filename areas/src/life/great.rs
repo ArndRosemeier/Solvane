@@ -33,6 +33,9 @@ pub struct Sight {
     pub what: What,
     /// Creatures or named enemies of the bestiary: one alone, or a band in its order.
     pub who: Vec<String>,
+    /// Whom they meet and fight (`fights`): the same kind of list.
+    #[serde(default)]
+    pub foes: Vec<String>,
     /// How often it is drawn, against the others.
     pub weight: f32,
     /// When it may set out: hours and skies (`times.rs`).
@@ -60,6 +63,12 @@ pub enum What {
     Crosses,
     /// It flies over, high up, one alone. Whoever stays in the open under it, it comes down on.
     FliesOver,
+    /// Two come from two sides of the land, `who` and their `foes`, meet and fight. Whoever is left
+    /// walks on.
+    Fights,
+    /// The ground shakes, and it breaks up through it not far from somebody. From there it walks
+    /// off across the land.
+    ComesUp,
 }
 
 fn apart() -> f32 {
@@ -136,6 +145,9 @@ impl Great {
             if s.who.is_empty() || s.who.len() > BAND {
                 bad("one to sixteen in who");
             }
+            if s.foes.is_empty() == (s.what == What::Fights) || s.foes.len() > BAND {
+                bad("what fights, and nothing else, has one to sixteen in foes");
+            }
             if s.what == What::FliesOver && s.who.len() != 1 {
                 bad("only one alone flies over");
             }
@@ -164,7 +176,7 @@ mod tests {
 
     #[test]
     fn some_days_have_something_and_never_the_same_twice_in_a_row() {
-        let one = |id: &str, weight| Sight { id: id.into(), what: What::Crosses, who: vec!["x".into()], weight, times: vec!["night".into()], apart_m: apart(), round: None };
+        let one = |id: &str, weight| Sight { id: id.into(), what: What::Crosses, who: vec!["x".into()], foes: vec![], weight, times: vec!["night".into()], apart_m: apart(), round: None };
         let great = Great { note: String::new(), often: 0.25, may: vec![one("a", 6.0), one("b", 1.0), one("c", 1.0)] };
         assert!(great.faults("here", &|_| true).is_empty());
         let drawn: Vec<_> = (0..400).filter_map(|d| great.of_day(7, "here", d)).collect();
@@ -180,5 +192,8 @@ mod tests {
         let lost = Sight { what: What::FliesOver, who: vec!["x".into(); 2], round: Some(Round { place: "nowhere".into(), m: 500.0 }), ..one("c", 1.0) };
         let lost = Great { may: vec![one("a", 1.0), lost], often: 0.2, note: String::new() };
         assert_eq!(lost.faults("here", &|_| false).len(), 2);
+        let (alone, met) = (Sight { what: What::Fights, ..one("b", 1.0) }, Sight { foes: vec!["y".into()], ..one("c", 1.0) });
+        let odd = Great { may: vec![alone, met], often: 0.2, note: String::new() };
+        assert_eq!(odd.faults("here", &|_| true).len(), 2);
     }
 }

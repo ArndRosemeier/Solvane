@@ -3362,7 +3362,7 @@ impl PlayLoop {
             ref mut host, ref mut loot_click, ref mut mob_bodies, my_unit, ref mut others,
             ref mut party_ui, ref mut pets, ref mut quest_book, ref mut quest_ui, ref mut rig,
             rules, ref mut picture_check, ref mut services_check, ref mut session, ref mut swim_check, mut swing_n,
-            ref mut sweep, ref mut trade_check, ref mut trade_ui, who, .. } = *self;
+            ref mut sounds, ref mut sweep, ref mut trade_check, ref mut trade_ui, who, .. } = *self;
         let Tick { me, now, .. } = *t;
         let ReportMotionOut { speed, .. } = *report_motion_out;
         // 4. Events: clips start now; the rest goes on stage and shows
@@ -3381,6 +3381,9 @@ impl PlayLoop {
             loot_click.on_event(e, who);
             loot_click.toast_event(&host, &e.event, who);
             party_ui.on_event(&e.event, now);
+            if let Event::GroundKnocks { at } = &e.event {
+                sounds.knocks(*at);
+            }
             if let Event::PartyChat { who: speaker, .. } = &e.event {
                 if *speaker == who {
                     face.speak();

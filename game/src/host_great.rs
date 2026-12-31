@@ -7,6 +7,8 @@
 //! What flies over goes a straight way high in the air instead (host_overflight.rs has what it
 //! does up there). Its way leads so that its shadow passes over somebody first.
 //!
+//! Two that fight, and what comes up out of the ground: host_great/meets.rs.
+//!
 //! It is an ordinary camp on the move, so guests, fights and loot need
 //! nothing of their own. Nothing is saved but its dead: a world that is loaded
 //! again on the same day looks for a way anew.
@@ -32,6 +34,9 @@ use solvane_rules::rng::Rng;
 use solvane_rules::Rules;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+
+#[path = "host_great/meets.rs"]
+mod meets;
 
 /// The draw of a world. (A world has no seed of its own yet: the land is the same for all.)
 const SEED: u64 = 0x64EA_7BEA;
@@ -112,9 +117,11 @@ pub(super) struct Planner {
     guide: Arc<OverlandGuidelines>,
     land: Arc<dyn LifeLand + Send + Sync>,
     worker: Arc<Worker>,
-    job: Option<(Asked, Job<Option<Prepared>>)>,
-    /// By region: the camp that is on its way there.
-    under_way: BTreeMap<usize, usize>,
+    job: Option<(Asked, Job<Vec<Prepared>>)>,
+    /// It is on its way up through the ground.
+    rising: Option<meets::Rising>,
+    /// By region: the camps that are on their way there.
+    under_way: BTreeMap<usize, Vec<usize>>,
     /// By region: the last day that has had its own.
     had: BTreeMap<usize, u64>,
     again_s: f64,
@@ -130,12 +137,13 @@ pub(super) struct Planner {
 struct Asked {
     region: usize,
     day: u64,
+    what: What,
 }
 
 impl Planner {
     pub fn new(guide: Arc<OverlandGuidelines>, land: Arc<dyn LifeLand + Send + Sync>, worker: Arc<Worker>) -> Self {
         let (under_way, had) = Default::default();
-        Self { guide, land, worker, job: None, under_way, had, again_s: 0.0, called: None, calls: 0, nowhere: false, cover_again_s: 0.0 }
+        Self { guide, land, worker, job: None, rising: None, under_way, had, again_s: 0.0, called: None, calls: 0, nowhere: false, cover_again_s: 0.0 }
     }
 
     /// Something of the region somebody is in, whatever the day has: `which`, or one after the
@@ -166,7 +174,7 @@ impl Planner {
 
     /// Who is on their way: camps.
     pub fn under_way(&self) -> impl Iterator<Item = usize> + '_ {
-        self.under_way.values().copied()
+        self.under_way.values().flatten().copied()
     }
 
     /// Whether something big could walk at `at`, for a map of a region's room.
@@ -182,31 +190,29 @@ impl Planner {
 
     /// Once a frame.
     pub fn sync(&mut self, host: &mut Host, players: &[Pos]) -> Result<(), String> {
-        self.under_way.retain(|_, &mut c| {
-            if host.has_crossed(c) {
-                host.never_again(c);
-            }
-            // One in the air was kept awake: now it may go like any other.
-            if host.camps[c].window.is_some() && !host.may_sleep(c) {
-                host.let_camps_sleep([c]);
-            }
-            host.camps[c].window.is_none() || !host.evict_sleepy_camp(c)
+        self.under_way.retain(|_, all| {
+            all.retain(|&c| on_its_way(host, c));
+            !all.is_empty()
         });
         if let Some((asked, found)) = self.job.as_ref().and_then(|(asked, job)| Some((*asked, job.poll()?))) {
             self.job = None;
             let found = found.map_err(|e| e.to_string())?;
-            self.nowhere = found.is_none();
-            if let Some(camp) = found {
-                let c = host.install_camp(camp);
-                host.sets_out(c);
-                self.under_way.insert(asked.region, c);
-                self.had.insert(asked.region, asked.day);
-                self.called = None;
+            self.nowhere = found.is_empty();
+            if asked.what == What::ComesUp {
+                let ground = |x: f32, z: f32| self.worker.continent.height(x, z);
+                self.rising = meets::Rising::new(asked, found, ground, host.time_s());
+            } else if !found.is_empty() {
+                self.arrive(host, asked, found);
+            }
+        }
+        if self.rising.as_mut().is_some_and(|r| r.is_up(host)) {
+            if let Some(meets::Rising { asked, camps, .. }) = self.rising.take() {
+                self.arrive(host, asked, camps).into_iter().for_each(|c| host.digs_out(c));
             }
         }
         self.over_heads(host);
         let clock = host.clock_s();
-        if self.job.is_some() || players.is_empty() || clock < self.again_s {
+        if self.job.is_some() || self.rising.is_some() || players.is_empty() || clock < self.again_s {
             return Ok(());
         }
         let regions: BTreeMap<usize, Pos> = players.iter().map(|&p| (self.region(p[0], p[2]), p)).collect();
@@ -215,10 +221,27 @@ impl Planner {
             let Some(sight) = self.due(host, region, at, day) else { continue };
             let sight = sight.clone();
             self.again_s = clock + RETRY_S;
-            self.look(host, Asked { region, day }, sight, players)?;
+            self.look(host, Asked { region, day, what: sight.what }, sight, players)?;
             break;
         }
         Ok(())
+    }
+
+    /// They set out: their camps.
+    fn arrive(&mut self, host: &mut Host, asked: Asked, found: Vec<Prepared>) -> Vec<usize> {
+        let all: Vec<usize> = found.into_iter().map(|camp| host.install_camp(camp)).collect();
+        all.iter().for_each(|&c| host.sets_out(c));
+        // At one pace, so that those who are to meet do so halfway.
+        let pace = all.iter().filter_map(|c| host.patrols.get(c)).map(|p| p.walk_mps).fold(f32::INFINITY, f32::min);
+        for c in &all {
+            if let Some(p) = host.patrols.get_mut(c) {
+                p.walk_mps = pace;
+            }
+        }
+        self.under_way.insert(asked.region, all.clone());
+        self.had.insert(asked.region, asked.day);
+        self.called = None;
+        all
     }
 
     /// Whatever flies is awake while it can be seen, and the host knows who is under cover from it.
@@ -281,29 +304,55 @@ impl Planner {
         let mut rng = Rng::new(seed ^ host.clock_s().to_bits());
         let sun = PhysicalSky::at_hour(host.hour()).sun();
         let mut work = move || {
-            let camp = |way: Vec<[f32; 2]>, flies: Vec<f32>| {
+            let id = format!("great/{}/{}", worker.continent.map.regions[asked.region].id, asked.day);
+            let camp = |id: String, who: &[String], way: Vec<[f32; 2]>| {
                 let level = guide.field().at(&worker.continent, way[0]).round().max(1.0) as u32;
-                let id = format!("great/{}/{}", worker.continent.map.regions[asked.region].id, asked.day);
-                let party = party(worker.rules, id, &sight, way, level, &mut Rng::new(seed))?;
-                worker.prepare(Camp { flies, ..party }).map(Some)
+                party(worker.rules, id, (who, sight.apart_m), way, level, &mut Rng::new(seed))
             };
             if sight.what == What::FliesOver {
                 let way = over(&worker.continent, guide.life(), &theirs, &players, sun, &mut rng);
-                return way.map_or(Ok(None), |(way, high)| camp(way, high));
+                let Some((way, flies)) = way else { return Ok(vec![]) };
+                return Ok(vec![worker.prepare(Camp { flies, ..camp(id, &sight.who, way)? })?]);
             }
             let country = Country { continent: &worker.continent, land: land.as_ref(), camps: &camps, events: &worker.rules.events };
-            let Some(way) = way(&country, guide.life(), asked.region, &theirs, &players, &mut rng) else { return Ok(None) };
-            camp(way, vec![])
+            let Some(way) = way(&country, guide.life(), asked.region, &theirs, &players, &mut rng) else { return Ok(vec![]) };
+            match sight.what {
+                What::Fights => {
+                    let there = meets::even(&way, &theirs);
+                    let back = there.iter().rev().copied().collect();
+                    let (mut one, mut other) = (camp(id.clone(), &sight.who, there)?, camp(format!("{id}/foes"), &sight.foes, back)?);
+                    meets::against(&mut one, &mut other);
+                    [one, other].into_iter().map(|c| worker.prepare(c)).collect()
+                }
+                What::ComesUp => {
+                    let below = meets::from_below(&way, &theirs, &players, &mut rng);
+                    below.into_iter().map(|way| worker.prepare(camp(id.clone(), &sight.who, way)?)).collect()
+                }
+                What::Crosses | What::FliesOver => Ok(vec![worker.prepare(camp(id, &sight.who, way)?)?]),
+            }
         };
         let job = Job::start("something big", move || {
             work().unwrap_or_else(|e: String| {
                 crate::gnote!("great: {e}");
-                None
+                vec![]
             })
         });
         self.job = Some((asked, job.map_err(|e| e.to_string())?));
         Ok(())
     }
+}
+
+/// Whether camp `c` is still about. Its time is over at the end of its way, and then it goes as soon
+/// as nobody is close.
+fn on_its_way(host: &mut Host, c: usize) -> bool {
+    if host.has_crossed(c) {
+        host.never_again(c);
+    }
+    // One in the air was kept awake: now it may go like any other.
+    if host.camps[c].window.is_some() && !host.may_sleep(c) {
+        host.let_camps_sleep([c]);
+    }
+    host.camps[c].window.is_none() || !host.evict_sleepy_camp(c)
 }
 
 /// Where somebody has a camp in the open.
@@ -419,19 +468,19 @@ pub enum Shut {
     Place,
 }
 
-/// Those who come: one alone, or a band two and two behind their first.
-fn party(rules: &Rules, id: String, sight: &Sight, way: Vec<[f32; 2]>, level: u32, rng: &mut Rng) -> Result<Camp, String> {
+/// Those who come: one alone, or a band two and two behind their first, so far apart (m).
+fn party(rules: &Rules, id: String, (who, apart_m): (&[String], f32), way: Vec<[f32; 2]>, level: u32, rng: &mut Rng) -> Result<Camp, String> {
     let at = way[0];
     let known = |who: &String| match rules.boss(who) {
         Ok(b) => Ok((b.name.clone(), b.level)),
         Err(_) => rules.creature(who).map(|c| (c.name.clone(), level.clamp(c.levels[0], c.levels[1]))).map_err(|e| e.to_string()),
     };
-    let (name, first) = known(&sight.who[0])?;
-    let mut camp = Camp::post(id, name, at, sight.who[0].clone(), first);
-    for (i, who) in sight.who.iter().enumerate().skip(1) {
+    let (name, first) = known(&who[0])?;
+    let mut camp = Camp::post(id, name, at, who[0].clone(), first);
+    for (i, who) in who.iter().enumerate().skip(1) {
         let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let behind = sight.apart_m * (i as f32 * 0.5 + rng.range([-0.2, 0.2]));
-        let at = [side * sight.apart_m * rng.range([0.4, 0.8]), behind];
+        let behind = apart_m * (i as f32 * 0.5 + rng.range([-0.2, 0.2]));
+        let at = [side * apart_m * rng.range([0.4, 0.8]), behind];
         camp.mobs.push(CampMob { creature: who.clone(), level: known(who)?.1, at, ..camp.mobs[0].clone() });
     }
     let route = way.iter().map(|p| [p[0] - at[0], p[1] - at[1]]).collect();

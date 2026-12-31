@@ -388,7 +388,7 @@ impl Host {
                     || !self.fight.foes(a.0, b.0)
                     || !self.fight.sees(a.0, b.0)
                     || self.gate_between(a.2, b.2)
-                    || (self.side_of(a.0).is_some() && !self.heard(a.2))
+                    || (self.side_of(a.0).is_some() && !self.heard(a.2) && !self.mobs.get(&a.0).is_some_and(|m| self.on_its_way(m.camp)))
                 {
                     continue;
                 }

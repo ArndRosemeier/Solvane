@@ -533,6 +533,10 @@ pub enum Event {
         who: PlayerId,
         site: String,
     },
+    /// Something large knocks from below: it is on its way up (host_great/meets.rs).
+    GroundKnocks {
+        at: [f32; 3],
+    },
     Jumped {
         who: PlayerId,
     },

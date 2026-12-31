@@ -35,6 +35,8 @@ pub struct Treads {
     walked: HashMap<UnitId, Walked>,
     /// Who comes down out of the air now.
     stooping: Vec<UnitId>,
+    /// Knocks from under the ground since the last time.
+    knocks: Vec<Vec3>,
 }
 
 struct Walked {
@@ -69,6 +71,10 @@ impl Treads {
     }
 }
 
+/// What knocks from below sounds like, how much deeper than a step, and how far off it is felt (m).
+const KNOCK: &str = "step/giant";
+const KNOCK_PITCH: f32 = 0.7;
+const KNOCK_SHAKES_M: f32 = 160.0;
 /// What a beast of the air cries as it comes down on somebody.
 const STOOP_CRY: &str = "ambience/swoop_cry";
 
@@ -87,9 +93,16 @@ impl Sounds {
         Ok(())
     }
 
+    /// Something knocks from under the ground `at`: heard and felt with the next steps.
+    pub fn knocks(&mut self, at: [f32; 3]) {
+        self.treads.knocks.push(Vec3::from_array(at));
+    }
+
     /// The heavy steps of all who walk within hearing of `ear`, and which of them the ground there feels.
     pub fn treads(&mut self, world: &mut World, host: &Host, ear: Vec3, dt: f32) -> EngineResult<Vec<Footfall>> {
-        let mut down = vec![];
+        let mut down: Vec<(String, Footfall, f32)> = (std::mem::take(&mut self.treads.knocks).into_iter())
+            .map(|at| (KNOCK.into(), Footfall { at, felt: felt(at.distance(ear), KNOCK_SHAKES_M) }, KNOCK_PITCH))
+            .collect();
         for m in host.mobs() {
             if m.gone() || m.aloft || !host.fight().unit(m.unit).alive() {
                 continue;

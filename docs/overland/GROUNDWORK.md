@@ -168,9 +168,11 @@ afar, hot springs, gas and waves as vents, and nobody has played it yet.
   (slow) prints a map of your region's room for them and whether they find a way.
   Near Cinderwick they do from 9 of 12 places.
 
-**Still to build:** two that meet and fight, what comes out of the ground or the water, and:
-
-- **Felt before seen:** built for the ground and the birds: `treads` in `data/sounds.json` (a creature's own step, `shakes_m`), one line per great beast. Small trees do not sway yet: Engine has one wind for all of them.
+- **Two that meet and fight:** `"what": "fights"` with `who` and their `foes` (the same kind of list). They come from the two ends of one way and meet beside a player. Both are the player's enemies too, but whoever
+  strikes one of them down is let be by the other. Whoever is left walks on, wounded.
+- **What comes up:** `"what": "comes_up"`. The ground knocks for seven seconds, faster and faster, then it breaks through 75 to 130 m from a player and walks off across the land. For creatures that
+  live in the ground (`great_borer`, level 10 to 24). Out of the water nothing comes yet.
+- **Felt before seen:** `treads` in `data/sounds.json` (a creature's own step, `shakes_m`), one line per great beast. Small trees do not sway: Engine has one wind for all of them.
 - **What flies over:** built: `"what": "flies_over"`, one alone, whose look has an `aloft` clip (`great_drake` for any land of level 14 and up). Its shadow passes over
   somebody first; it comes down, once, on whoever stays in the open for four seconds, and leaves alone whoever is in a wood, under a rock or a roof, or hidden. A single tree does not hide
   anybody yet. `"round": {"place": "slag_tooth_roost", "m": 900}` keeps it to people near a place. Call it from the cheat menu ("Great beast").

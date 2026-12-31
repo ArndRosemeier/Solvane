@@ -437,6 +437,7 @@
   "person_fall": "combat/body_fall",
   "treads": {
     "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
+    "great_borer": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 80},
     "great_drake": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 60}
   },
   "families": {
