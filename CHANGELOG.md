@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Below stairs at Duskhollow Keep the rooms look like what they were: the kitchen has its great hearth with copper pans and a cauldron on the
-  hook, nine bells hang in the servants' hall over a table that is still laid, and three great casks lie in the wine cellar. The door of the
-  cellar moved, because a pillar hung in the air above it.
-
 ## 1.204 (2026-12-31)
 
 - The Griffin Shelf, second step: the ledges are bare rock with heather, avens and gentians in the cracks, the grass that shows the wind is thick, and broken stones stand round the crown. Inside, pale limestone and the thieves' lanterns.
