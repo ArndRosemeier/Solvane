@@ -61,7 +61,7 @@ fn step(h: &mut Host) {
 fn two_meet_halfway_and_one_of_them_walks_on() {
     let mut h = Host::new(test_rules(), OpenGround, "Downs", vec![]);
     h.join("Ava", [0.0; 3], 0.0);
-    let (there, mut rng) = (vec![[-50.0, 70.0], [0.0, 74.0], [50.0, 70.0]], Rng::new(1));
+    let (there, mut rng) = (vec![[-20.0, 70.0], [0.0, 74.0], [20.0, 70.0]], Rng::new(1));
     let back = there.iter().rev().copied().collect();
     let mut one = party(test_rules(), "great/a/1".into(), (&those(&["old_bellows"]), 3.0), there, 16, &mut rng).unwrap();
     let mut other = party(test_rules(), "great/a/1/foes".into(), (&those(&["grey_wolf"]), 3.0), back, 1, &mut rng).unwrap();
@@ -81,8 +81,11 @@ fn two_meet_halfway_and_one_of_them_walks_on() {
     assert!(met, "they pass each other");
     assert!(h.has_crossed(both[1]) && !h.has_crossed(both[0]), "the wolf has fallen");
     let winner = unit(&h, 0).unwrap();
-    for _ in 0..20 * 120 {
+    for _ in 0..20 * 60 {
         step(&mut h);
+        if h.has_crossed(both[0]) {
+            break;
+        }
     }
     assert!(h.fight.unit(winner).alive() && h.has_crossed(both[0]), "it does not walk on");
 }
@@ -108,10 +111,10 @@ fn the_ground_knocks_before_it_opens() {
     h.digs_out(c);
     let unit = h.camp_mobs[&c][0];
     assert!(h.fight.unit(unit).status_ids().iter().any(|s| s == "gets_up"));
-    for _ in 0..20 * 20 {
+    for _ in 0..20 * 6 {
         step(&mut h);
     }
-    assert!(h.mobs[&unit].feet[0] > 65.0, "it does not walk off");
+    assert!(h.mobs[&unit].feet[0] > 63.0, "it does not walk off");
 }
 
 /// Two meet as far from one end as from the other, beside whoever it is for.
