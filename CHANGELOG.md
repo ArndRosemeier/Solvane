@@ -8,6 +8,15 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Camp fires glow in the night air again, so that you see them from far over the land.
 - For makers: flames, smoke and glow of the camps' fires run only within reach of the eye (`camps/burning.rs`), so the world may have as many fires as it likes.
 
+## 1.338 (2026-12-31)
+
+- The game starts again: the hills of Khaz-Dûrn had one word too many in the wild animals' file. The two billy goats have portraits, and the world map shows the new hills.
+- The lamps of the Lamp Tree hang from its branches instead of in the air under them, and the Cold Beacon stands in the open.
+
+## 1.337 (2026-12-31)
+
+- For makers: the walk through a region goes round the doors of the Circle of Nations; one near Cinderwick had stepped through and counted another land's enemies.
+
 ## 1.336 (2026-12-31)
 
 - The game starts again: the glow of camp fires, one for every fire of the world, was more than Engine can hold. It comes back for the fires near you.
