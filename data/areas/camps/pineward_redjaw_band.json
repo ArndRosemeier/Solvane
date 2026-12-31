@@ -1,0 +1,22 @@
+{
+  "note": "Two Redjaw who took a clearing from the militia and mean to keep it: a scout and a bone-cackler (`holders` of the Pineward March).",
+  "id": "pineward_redjaw_band",
+  "name": "Redjaw band",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "redjaw_scout",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "redjaw_bone_cackler",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

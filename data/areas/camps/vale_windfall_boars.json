@@ -1,0 +1,29 @@
+{
+  "note": "Brambleford Vale: from dusk to dawn the razorbacks trot through the orchards from tree to tree. Mostly alone, sometimes two.",
+  "id": "vale_windfall_boars",
+  "name": "Boars in the windfalls",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      12,
+      28
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

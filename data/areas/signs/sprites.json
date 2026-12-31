@@ -1,0 +1,7 @@
+{
+  "note": "Sprites were dancing here: flowers that opened overnight in a ring, and a small cold light over the middle. The flowers stay.",
+  "things": [
+    {"prop": "meadow_wildflowers", "count": [9, 12], "ring": [2.6, 3.4], "scale": [0.7, 1.1], "stays": true}
+  ],
+  "fire": {"burns": "cold", "up_m": 1.2, "flames": 0, "light": 1.2, "range_m": 8}
+}
