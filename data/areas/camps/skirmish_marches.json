@@ -1,0 +1,29 @@
+{
+  "note": "Two burners have caught two sleepers on their way home. They were at it before you came (Ashen Marches alone).",
+  "id": "skirmish_marches",
+  "name": "Burners and sleepers",
+  "spread_m": 9,
+  "mobs": [
+    {
+      "creature": "dawnwarden_inquisitor",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "dawnwarden_witch_hunter",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "linen_sleeper",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

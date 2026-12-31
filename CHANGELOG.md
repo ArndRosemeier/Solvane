@@ -11,6 +11,87 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The dead who carry a lantern carry a cold blue one everywhere, and ghosts and marsh-lights that shine are seen from afar at night.
 - For makers: `light` on a trail makes it a light that goes ahead (docs/overland/trails.md); `prop:cold_lantern` and `prop:green_lantern` for small places.
 
+## 1.372 (2026-12-31)
+
+- The Steam-Vent Valleys round Sulfur Basin are wild now. The ground itself is the first danger: outside the town, too, holes blow steam or gas, each to a beat of its own. Two small ones near the shelter teach one to count.
+- Woolly mammoths browse at the green edges and mind nobody who does not mind them. Goblin mud-dredgers scrape brass out of the hot mud, white wolves come off the snow when the light goes, and a snow leopard keeps
+  to the rocks. Turquoise oozes live in the pools, and in fog there is steam that does not go anywhere. They come alone or in pairs, and other ones stand there a few days later.
+- On some days something large comes through: Scaldback, an old mammoth bull scalded down one side, a whole herd, the wolves of the snowfield, or the drake that sleeps in the hills. It may even meet Scaldback.
+- Six tracks to follow: to buried brass, to a wage chest, to a wolves' den, to Scaldback, and two that only sharp eyes find. Two new named ones: Aunt Rivet and The Whistler.
+- Springs, warm rocks and boulders change hands from day to day. Goblins dig pits, and not every broken cart by the road is broken.
+
+## 1.371 (2026-12-31)
+
+- The game starts again: Tallow-Tooth of Kraghold was listed a second time among a pack that no longer lives there (since 1.368).
+
+## 1.370 (2026-12-31)
+
+- The Spilled Sledge and the Long Supper near Kraghold show what lies on them: fish, casks, bowls and spoons. The giants' table is as big as giants need it, and the ground round the sledge is soaked with oil.
+
+## 1.369 (2026-12-31)
+
+- The golden wood round Vael-Root shines at night: whatever feeds on the giants' amber carries its light, the goldleaf sprites, the bough-weavers and their young. You see them from
+  twice as far in the dark.
+- For makers: `glowing` in `data/perception.json` says from how far a creature that shines by itself is seen in the dark. `CONT_VIEW=folk` shows the lights and mists of a creature too.
+
+## 1.368 (2026-12-31)
+
+- The Ashen Marches are wild. By night the dead of the linen villages walk home with candles, in the blue they were buried in, across the meadows and on the Blight Road. In the morning the Dawnwarden come and burn whoever did not get there. By day thieves take the washing of the dead off the racks, and dig a pit before their hide.
+- Grey, swollen deer graze there and hounds hunt them, in ones and twos and no longer in threes. Stags the Blight has cracked open go alone. Mist-wraiths come in the amber fog only.
+- Ruined walls, old graves and fallen birches there change hands: thieves by day, the owners by night, or somebody with teeth.
+- Five trails to follow, and three named ones: Quarantine, the Unlisted and Gate-Shy, each with something of their own.
+- On some days something crosses the Marches: a whole village on its way home, two by two, or the Last White Stag, as high as a house.
+- No antler hangs in the air any more in the Hart's Shed near Sylvaris.
+- For makers: `SMALL_PLACE=<part of a name>` lets the slow test for things that hang in the air look at one small place alone, in under a minute.
+
+## 1.367 (2026-12-31)
+
+- The Amber Riverlands are wild. The Red-Briar take toll at broken walls and in small woods, and lose them again to the militia, to orc outriders and to bears. Crocodiles hold the ponds, and with the night the drowned come up.
+- Three places to find there: the Thursday Coach, sunk in the river west of Wayfarer's Rest; the Barefoot Line south of the town, where the Red-Briar hang up the boots of those they robbed; and the Orchard of Roots by the Steppe Highway.
+- On some days a giant called Windfall crosses the land. One feels the steps long before one sees who it is.
+- Six trails lead to these places, to buried money and to Gnarljaw, the oldest crocodile of the river.
+
+## 1.366 (2026-12-31)
+
+- `tools/merge.py` asks GitHub again when it answers with a page of HTML, a server error or nothing, where the wait for the server's check stopped with a Python error. A merge itself is never sent twice. Its tests run again (two still called `check` the old way).
+- The tests `hidden_threats` and `smugglers_carry` look at the land as the game plans it. Until now they looked at a plan with the packs of the open land in it, and printed several pits and snares where the game has none (the one near Cinderwick is at [-1924, 3991]). With `HIDDEN=1` they also print where a web's moths rest and from where one walks into it.
+
+## 1.365 (2026-12-31)
+
+- The great borer breaks out of the ground now: earth and dust fly each time the ground knocks, then it bursts up in a fountain of soil and climbs out. Before, it simply stood there and ducked for a moment.
+- Beasts in dungeons that dig themselves out of the ground or the ash begin under it. They stood on it first and then sank.
+
+## 1.364 (2026-12-31)
+
+- Round Kraghold everything follows its nose now. Fish oil drips from the sledges, and white rime wolves come after it, ice bears by day and in snowfall, and by night goblins that live on spilled oil. They come alone or in twos.
+- Thickets, rocks and fallen trees there belong to somebody else each day: Mammoth-Hunters, a pair of the Hearth-Clans, goblins on a stolen cask, wolves or a bear.
+- Three new sights off the Supper Road: the Spilled Sledge, the Hall Under the Boat on the shore, and the Long Supper, a giants' table nobody cleared away.
+- On some days Broken-Tusk, an old mammoth cow with one tusk, goes round the fjord. One feels her steps before one sees her. Four trails lead to buried oil, a wolves' lair, a bear that drinks casks empty, and something a giantkin left for the next guest.
+- What falls from the sky round Kraghold is snow.
+
+## 1.363 (2026-12-31)
+
+- Dungeon minimaps fill in as you explore. Rock, walls and closed doors hide rooms and their markers until you can see inside. Your character remembers the routes you have found across visits.
+
+## 1.362 (2026-12-31)
+
+- The drowned crew now covers the full range of the Brass Quays on its own. Mist-wraiths no longer put classes without magic at a disadvantage there.
+
+## 1.361 (2026-12-31)
+
+- The drowned of Cinderwick also walk round the Slag Tooth, where the land is most dangerous: up to level 15.
+
+## 1.360 (2026-12-31)
+
+- The golden wood round Vael-Root, second part. Some of its giants are tapped: rows of taps in the bark, amber running down from them in long shining threads. Under one of them lies a new
+  place, **The Bled Giant**, where the sap thieves boil what they took. They are nearly always there.
+- **The First to Fall**: the oldest giant lies hollow in the west of the wood, and one walks through it from its roots to its broken end. Who has it today shows from outside.
+- Bough-weavers wait on silk now, head down under the giants, with what they caught hanging beside them. The threads glint: whoever looks up sees them in time.
+- On some days something crosses the golden wood, once, and is gone: a hollow oak that walks on its roots, with Sennel's bees in it. A pair of bears that want its honey. A weaver with her whole
+  brood behind her. And by night the sprites in a long line, all to the same tree.
+- For makers: a mob of the open land can wait on silk (`silk`, [docs/dungeons/hangs.md](docs/dungeons/hangs.md#in-the-open)), a habitat can ask for a giant near it (`giant_m`), and
+  `CONT_VIEW=folk` of `calibration/continent` shows who lives in the open land from close by, without the game.
+
 ## 1.359 (2026-12-31)
 
 - Spiders can hang webs across a way in the open now, in threads so fine that one hardly sees them. A web holds whoever walks into it for three seconds, and two spiders come. A pale stump with white moths stands before each: when somebody comes near, the moths fly up, and their dust shows the web to everybody for a minute and a half. No region has one yet; the Whispering Deepwood gets the first.
@@ -90,7 +171,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## 1.346 (2026-12-31)
 
-- In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
+- In the Pineward March a sick wolf goes alone, and a web has one spider: three or four at once are rare out in the pines now, and mostly beside the Gnollcrag.
 
 ## 1.345 (2026-12-31)
 
@@ -112,8 +193,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
-
-
 
 ## 1.341 (2026-12-31)
 

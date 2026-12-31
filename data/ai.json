@@ -152,6 +152,7 @@
       "hours": 8,
       "of": [
         {"prey": "fen_deer", "model": "wildmesh3d/red-deer-hind.glb", "clip": "Death_Stand_R01"},
+        {"prey": "swollen_hind", "model": "wildmesh3d/ash-hind.glb", "clip": "Death_Stand_R01"},
         {"prey": "white_hind", "model": "wildmesh3d/white-hind.glb", "clip": "Death_Stand_R01"},
         {"prey": "red_deer_hind", "model": "wildmesh3d/red-deer-hind.glb", "clip": "Death_Stand_R01"},
         {"prey": "razorback_boar", "model": "wildmesh3d/wild-boar.glb", "clip": "falls to its left"},

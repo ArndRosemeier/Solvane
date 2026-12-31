@@ -1,0 +1,28 @@
+{
+  "note": "A white bear off the ice, alone, that comes ashore for fish and for the oil.",
+  "id": "rim_ice_bear",
+  "name": "Ice bear",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      70
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "rim_ice_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "note": "In the open woods and on the meadows. It keeps away from the hinds, or they from it.",
+  "homes": {
+    "wood_edge": 1,
+    "meadow": 0.8,
+    "wood": 0.8,
+    "glade": 0.9,
+    "copse": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 220,
+  "way": "loner",
+  "active": [
+    "always"
+  ]
+}

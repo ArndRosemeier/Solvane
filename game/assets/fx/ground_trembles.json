@@ -1,0 +1,89 @@
+{
+ "name": "The ground knocks",
+ "power_size": 0,
+ "layers": [
+  {
+   "phase": "impact",
+   "at": "target_feet",
+   "delay": 0,
+   "kind": "particles",
+   "silhouette": "puff",
+   "color": "#7d6c55",
+   "end_color": "#6d5e4a",
+   "lit": 0.85,
+   "turbulence": 0.5,
+   "size_over_life": "expand",
+   "offset": [
+    0,
+    0.2,
+    0
+   ],
+   "duration": 0.25,
+   "size": 0.5,
+   "lifetime": 1.6,
+   "rate": 12,
+   "burst": 8,
+   "alpha": [
+    0.3,
+    0
+   ],
+   "velocity": [
+    0,
+    0.5,
+    0
+   ],
+   "jitter": [
+    0.7,
+    0.3,
+    0.7
+   ],
+   "spread": [
+    1.8,
+    0.1,
+    1.8
+   ]
+  },
+  {
+   "phase": "impact",
+   "at": "target_feet",
+   "delay": 0,
+   "kind": "particles",
+   "silhouette": "chunk",
+   "color": "#5a4a36",
+   "end_color": "#33291d",
+   "lit": 0.85,
+   "spin": 6,
+   "acceleration": [
+    0,
+    -9.8,
+    0
+   ],
+   "size_variation": 0.7,
+   "offset": [
+    0,
+    0.1,
+    0
+   ],
+   "duration": 0.1,
+   "size": 0.1,
+   "lifetime": 0.8,
+   "rate": 20,
+   "burst": 26,
+   "velocity": [
+    0,
+    3.0,
+    0
+   ],
+   "jitter": [
+    0.8,
+    1.2,
+    0.8
+   ],
+   "spread": [
+    1.7,
+    0.05,
+    1.7
+   ]
+  }
+ ]
+}

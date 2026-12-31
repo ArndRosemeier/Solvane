@@ -4,8 +4,6 @@
     "copse": 0.8,
     "thicket": 0.8,
     "wood": 0.7,
-    "outcrop": 0.7,
-    "fallen_giant": 0.6,
     "wood_edge": 0.5
   },
   "avoids": {

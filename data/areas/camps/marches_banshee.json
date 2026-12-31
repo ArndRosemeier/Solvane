@@ -1,0 +1,14 @@
+{
+  "note": "One banshee among the white trunks. One hears her long before one sees her (Ashen Marches alone).",
+  "id": "marches_banshee",
+  "name": "Weeping banshee",
+  "mobs": [
+    {
+      "creature": "weeping_banshee",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

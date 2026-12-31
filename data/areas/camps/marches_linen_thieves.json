@@ -1,0 +1,24 @@
+{
+  "note": "Linen thieves behind their bundles. Nobody else in the Marches dares to take the washing in (Ashen Marches alone). They stay at home, as the owners of pits must.",
+  "id": "marches_linen_thieves",
+  "name": "Linen thieves",
+  "faction": "red_briar_highwaymen",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "linen_thief",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "linen_fence",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

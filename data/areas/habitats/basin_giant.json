@@ -1,0 +1,23 @@
+{
+  "note": "A hill giant who came down to look at the water, a torn-up spruce for a stick.",
+  "homes": {
+    "tor": 1.0,
+    "meadow": 0.6,
+    "boulder_field": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 300,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.8
+}

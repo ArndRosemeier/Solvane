@@ -330,6 +330,7 @@
     "Sitting_Idle_01": ""
    }
   },
+  "mammoth": {"texture": 1024, "clips": {"A - Mammoth-Idle": "", "Mammoth-Graze": "", "Mammoth-Move-Fwd": "", "Mammoth-Charge-Fwd": "", "Mammoth-Attack-Tusk-Sweep": "", "Mammoth-Hurt-Big-Rit": "", "Mammoth-Torpid-In": "", "Mammoth_new_Call": ""}},
   "brown-bear": {
    "stay": ["Walk", "Trot", "Run", "Attack_Run_01_AttackF"],
    "partTextures": { "1": "brown-bear-head.jpg", "2": "brown-bear-mouth.jpg" },
@@ -414,6 +415,18 @@
     "dead_trot": "",
     "idle_rest_grooming": "",
     "idle_smell_air": ""
+   }
+  },
+  "leopard": {
+   "clips": {
+    "Idle": "",
+    "Idle_2": "",
+    "Walk-IP": "Walk",
+    "Run-IP": "Run",
+    "Attack_Legs_02-IP": "Attack",
+    "Attack_Head_02-IP": "Bite",
+    "Death_Stand_Left-IP1": "Death",
+    "Lying_02-IP": "Lying"
    }
   },
   "black-bear": {

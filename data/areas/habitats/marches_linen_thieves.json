@@ -1,0 +1,27 @@
+{
+  "note": "In walls without a roof, copses and thickets, off the road.",
+  "homes": {
+    "wall_stub": 1,
+    "copse": 0.9,
+    "thicket": 0.9,
+    "glade": 0.6,
+    "fallen_giant": 0.7,
+    "outcrop": 0.6,
+    "wood": 0.3,
+    "wood_edge": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 45,
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 300,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

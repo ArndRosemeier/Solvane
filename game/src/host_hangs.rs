@@ -40,6 +40,9 @@ pub struct Hangs {
     /// It crouches behind cover in the open.
     #[serde(default)]
     pub lies: bool,
+    /// So high over the ground (m) on a thread of silk, in the open land.
+    #[serde(default)]
+    pub silk: Option<f32>,
 }
 
 impl Hangs {
@@ -52,7 +55,7 @@ impl Hangs {
 impl Hangs {
     pub(super) fn of(m: &CampMob) -> Option<Self> {
         let lets_go_m = m.hangs.as_ref().map(Hanging::near).or(m.statue).or(m.lies)?;
-        Some(Self { lets_go_m, up: true, statue: m.statue.is_some(), lies: m.lies.is_some() })
+        Some(Self { lets_go_m, up: true, statue: m.statue.is_some(), lies: m.lies.is_some(), silk: m.hangs.as_ref().and_then(Hanging::silk) })
     }
 }
 

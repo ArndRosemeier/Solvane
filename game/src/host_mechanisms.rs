@@ -817,7 +817,7 @@ pub(super) struct Mechanisms {
     space: Interior,
     /// Every shut gate, door and grate with the masonry round it. Reaching and
     /// walking through is forbidden even where sight is clear (`host_shut.rs`).
-    closed: TownCover,
+    closed: Arc<TownCover>,
     /// Timed delve hazards grouped by site bounding sphere (skipped entirely
     /// when no live player is within site radius).
     hazard_sites: Vec<HazardSite>,
@@ -851,7 +851,7 @@ impl Mechanisms {
             hidden: Default::default(),
             sluice: Cycle::default(),
             pyre_deadlines: BTreeMap::new(),
-            closed: TownCover::default(),
+            closed: Arc::default(),
             space: Interior {
                 base: Arc::new(base),
                 rooms: vec![],
@@ -1747,6 +1747,11 @@ impl Host {
         self.routes.steer(unit, from, to, to, underground)
     }
 
+    /// Immutable snapshot for the map worker, including the full width of false walls.
+    pub(crate) fn closed_doors(&self) -> Arc<TownCover> {
+        self.mechanisms.closed.clone()
+    }
+
     /// Whether a door that is shut now stands between two spots.
     pub(crate) fn shut_between(&self, a: Pos, b: Pos) -> bool {
         self.mechanisms.closed.blocks(a.into(), b.into())
@@ -1817,7 +1822,7 @@ impl Host {
         self.routes.set_built(maps);
         self.list_owned_doors();
         self.routes.caves.set_shut(shut.iter().map(crate::nav::caves::leaf).collect());
-        self.mechanisms.closed = TownCover::new(shut);
+        self.mechanisms.closed = Arc::new(TownCover::new(shut));
         self.mechanisms.space.opaque = Arc::new(TownCover::new(opaque));
         self.fight.set_space(self.mechanisms.space());
     }
@@ -2546,9 +2551,10 @@ mod tests {
         let mut h = reload(&start);
         let visitor = h.join("Ash", plan.rooms[plan.graph.entrance].center, gate.yaw_deg);
         let sailor = h.join("Bea", plan.rooms[plan.graph.goal].center, 0.);
-        let floor = crate::world_map::Floor::at(&h, outside, Some(&tomb), false).unwrap();
-        assert!(floor.shows(cache.at) && floor.shows(lever));
-        assert!(!floor.shows([cache.at[0], cache.at[1] + 14., cache.at[2]]));
+        let floor = crate::world_map::Floor::at(&h, outside, Some(&tomb), false, &Default::default()).unwrap();
+        assert!(floor.same_storey(cache.at) && floor.same_storey(lever));
+        assert!(!floor.shows(cache.at), "a new map must not disclose the cache");
+        assert!(!floor.same_storey([cache.at[0], cache.at[1] + 14., cache.at[2]]));
         let unit = h.players[&visitor].unit;
         assert!(h.fight.sees(unit, h.players[&sailor].unit));
         assert!(tomb.clear_line(

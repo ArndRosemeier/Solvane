@@ -11,7 +11,9 @@ game's sheep), `boar` (the game's swine), `chicken`, `rooster`, `goose`, `duck`,
 `rabbit`, `pheasant`, `crow`) and the beasts of the Gnollcrag Warrens (`hyena`,
 `grey-wolf` (WildMesh3D's Wolf 1)) and the wild animals of the open land (`brown-bear`,
 `lynx`, `warthog`, `lion`, `lioness` (WildMesh3D's Lioness 1), `puma`) and the dead knight's horse of the Suncoast Downs
-(`barrow-horse`) come from the
+(`barrow-horse`) and the `mammoth` (also as `mammoth-broken-tusk`, made by
+`tools/creatures/broken_tusk.py`) and the cats and wolves of the Steam-Vent Valleys (`leopard`,
+and in winter coats `snow-leopard` and `grey-wolf-white`) come from the
 **WildMesh3D** animal pack, bought by Arnd Rosemeier.
 
 Licence: royalty-free. They may be used, changed and used commercially in Arnd's own

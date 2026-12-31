@@ -11,6 +11,7 @@
 
 #[cfg(test)]
 mod faults;
+mod giant_hall;
 mod bodies;
 mod placement;
 mod stones;
@@ -65,7 +66,15 @@ pub fn props_dir() -> PathBuf {
 /// `game/assets/props`; reuses `gnoll/palisade.glb`, `gnoll/totem.glb` and four
 /// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
+    // Where sap thieves boil the giants' amber down.
+    ("sap_ladder", "palace/palace_ladder.glb"),
+    ("sap_kettle", "pockets/prop_sap_kettle.glb"),
+    ("sap_tub", "pockets/prop_sap_tub.glb"),
+    ("amber_sledge", "sovereign/prop_ship_smuggler_sledge.glb"),
     ("tally_pine", "pockets/prop_tally_pine.glb"),
+    ("oil_sledge", "pockets/prop_oil_sledge.glb"),
+    ("boat_hall", "pockets/prop_boat_hall.glb"),
+    ("giants_supper", "pockets/prop_giants_supper.glb"),
     ("burnt_watch", "pockets/prop_burnt_watch.glb"),
     ("rubbing_pine", "pockets/prop_rubbing_pine.glb"),
     ("concord_milestone", "pockets/prop_concord_milestone.glb"),
@@ -165,6 +174,10 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("scarecrow_listener", "pockets/prop_scarecrow_listener.glb"),
     ("great_tun", "pockets/prop_great_tun.glb"),
     ("tun_lid", "pockets/prop_tun_lid.glb"),
+    ("boot_line", "pockets/prop_boot_line.glb"),
+    ("boot_heap", "pockets/prop_boot_heap.glb"),
+    ("drowned_coach", "pockets/prop_drowned_coach.glb"),
+    ("upturned_tree", "pockets/prop_upturned_tree.glb"),
     ("clan_well", "pockets/prop_clan_well.glb"),
     ("dew_net", "pockets/prop_dew_net.glb"),
     ("shaft_lid", "pockets/prop_shaft_lid.glb"),
@@ -522,6 +535,8 @@ pub struct PocketAssets {
     old_oak: Vec<PreparedLod>,
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
+    giant_hall: Vec<PreparedLod>,
+    giant_hall_moss: Vec<PreparedLod>,
     star_glass_snag: Vec<PreparedLod>,
     /// Where crystals hold on to each of them.
     glass_grips: Vec<[[Vec3; GRIP_WAYS]; 2]>,
@@ -841,7 +856,7 @@ impl PocketAssets {
             old_oak: field_oaks()?,
             mossy_log,
             mossy_stump,
-            star_glass_snag,
+            giant_hall: giant_hall::lods()?, giant_hall_moss: giant_hall::moss()?, star_glass_snag,
             glass_grips,
             fern,
             reed,
@@ -883,6 +898,8 @@ impl PocketAssets {
             "old_oak" => &self.old_oak,
             "mossy_log" => &self.mossy_log,
             "mossy_stump" => &self.mossy_stump,
+            "giant_hall" => &self.giant_hall,
+            "giant_hall_moss" => &self.giant_hall_moss,
             "star_glass_snag" => &self.star_glass_snag,
             "fern" => &self.fern,
             "reed" => &self.reed,
@@ -1984,6 +2001,8 @@ pub const LOD_FAMILIES: &[&str] = &[
     "old_oak",
     "mossy_log",
     "mossy_stump",
+    "giant_hall",
+    "giant_hall_moss",
     "star_glass_snag",
     "fern",
     "reed",

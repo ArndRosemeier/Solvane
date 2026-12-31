@@ -1,0 +1,25 @@
+{
+  "note": "A young lava drake asleep on warm stone. By night it is somewhere warmer.",
+  "homes": {
+    "outcrop": 1.0,
+    "boulder_field": 0.8,
+    "meadow": 0.7,
+    "spring": 0.8
+  },
+  "avoids": {
+    "town": 180,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 240,
+  "way": "loner",
+  "active": [
+    "day",
+    "dusk"
+  ],
+  "resident_chance": 0.8
+}
