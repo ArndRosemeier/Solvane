@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Three sights off the road in the Pineward March: the Tally Pine, on which the militia and the Redjaw both hang their
+  trophies; the Burnt Watch by the Watch-Road, where somebody else sleeps every few nights; and Ironhide's Pine, clawed
+  higher than a man can reach.
+- Redjaw hunt the steep pines round the Gnollcrag two at a time, more bears and lynxes roam, fewer spiders, and the fog is thinner.
+
 ## 1.333 (2026-12-31)
 
 - The hills round Khaz-Dûrn are wild now. Goblins steal the lamps off the Silver Bark Road and carry them up the hill, still lit, because they are afraid of the dark: by night one sees them climb. On some nights nine of them go in a line.
