@@ -1378,6 +1378,29 @@ mod tests {
         assert!(looks.medium_of("grey_timber_wolf", "grey-wolf").volumes.is_empty());
     }
 
+    /// A lantern on a bone that is not there stops the game when night falls.
+    #[test]
+    fn whoever_carries_a_lantern_has_a_hip_to_hang_it_on() {
+        let (data, dir) = (solvane_base::repo::data(), solvane_base::repo::game().join("assets/creatures"));
+        let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let mut seen = 0;
+        for file in std::fs::read_dir(data.join("areas/camps")).unwrap() {
+            let camp: serde_json::Value = solvane_base::files::read_json(&file.unwrap().path()).unwrap();
+            if camp["lantern"] != true {
+                continue;
+            }
+            // (Those of the peoples have a person's bones and no model here.)
+            let bearer = camp["mobs"][0]["creature"].as_str().unwrap();
+            for model in looks.models_of(bearer).into_iter().flatten() {
+                let doc = glb_metadata(&looks.models[model].path(model, &dir, &dir)).unwrap();
+                let hip = |n: &serde_json::Value| crate::lantern::HIP_BONES.iter().any(|b| n["name"] == *b);
+                assert!(doc["nodes"].as_array().unwrap().iter().any(hip), "{bearer}: {model} has no hip");
+                seen += 1;
+            }
+        }
+        assert!(seen > 0, "a goblin carries one");
+    }
+
     fn glb_metadata(path: &Path) -> Option<serde_json::Value> {
         use std::io::Read;
         let mut f = std::fs::File::open(path).ok()?;

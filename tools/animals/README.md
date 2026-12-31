@@ -21,6 +21,7 @@ three and some have up to 676 joints. `convert.mjs` makes them plain:
 - keeps the joints that move skin and their parents, then folds the lightest leaves
   into their parents until at most 128 are left (the horse: 547 -> 128);
 - keeps only the clips listed (the others cost file size and memory);
+- plays single clips quicker than they were filmed (`faster`: the barrow horse rears in a second and a half);
 - writes textures as JPEG (PNG where the material cuts out with alpha), at most
   `texture` px (1024).
 

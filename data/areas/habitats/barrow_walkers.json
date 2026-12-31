@@ -1,0 +1,25 @@
+{
+  "note": "The barrow dead out walking: over the grass between barrows and broken walls, not on the roads, where the watch would meet them.",
+  "homes": {
+    "barrow": 1.0,
+    "wall_stub": 0.7,
+    "hedge_island": 0.5,
+    "copse": 0.3,
+    "meadow": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 150,
+  "way": "haunt",
+  "active": [
+    "dusk",
+    "night"
+  ]
+}
