@@ -97,14 +97,16 @@ impl Host {
         let day = self.trade_day();
         let far = self.rules.ai.holders.change_m;
         let mut now = std::mem::take(&mut self.held_places.now);
+        let prey = self.hunted_now();
         now.resize(places.len(), Home::default());
         for (n, place) in places.iter().enumerate() {
-            let next = self.hunted_holder(place).or_else(|| place.holder(crate::life_camps::SEED, day, self.hour, self.sky_over(place)));
+            let next = self.hunted_holder(place, &prey).or_else(|| place.holder(crate::life_camps::SEED, day, self.hour, self.sky_over(place)));
             let next = next.map(|i| i as u8);
             if next != now[n].who && (fresh || self.unseen(n, place, far)) {
                 now[n].who = next;
             }
-            now[n].lives = now[n].who.is_some_and(|who| self.holder_lives(place, who));
+            // Nothing shows it where a group only moves, so nobody is told.
+            now[n].lives = now[n].who.is_some_and(|who| place.stays_days.is_none() && self.holder_lives(place, who));
         }
         self.held_places.now = now;
         self.held_places.fresh = false;
@@ -116,27 +118,35 @@ impl Host {
         if asks { self.sky_at([place.at[0], 0.0, place.at[1]]) } else { Sky::default() }
     }
 
-    /// Whether nobody is within `far` of place number `n` and all its people sleep.
+    /// Whether nobody is within `far` of place number `n`, or of another home
+    /// of its people, and all of them sleep.
     fn unseen(&self, n: usize, place: &HeldPlace, far: f32) -> bool {
         let awake = |c: &usize| {
             let id = self.camps.get(*c).map(|c| c.id.as_str()).unwrap_or_default();
             self.held_places.camps.get(id).is_some_and(|(of, _)| *of == n)
         };
-        self.players().all(|(_, p)| flat::dist(p.feet, place.at) > far) && !self.awake_camps.iter().any(awake)
+        let homes = place.who.iter().filter_map(|h| h.stands.first()).chain([&place.at]);
+        homes.into_iter().all(|at| self.players().all(|(_, p)| flat::dist(p.feet, *at) > far)) && !self.awake_camps.iter().any(awake)
+    }
+
+    /// What the players' quests hunt, for who has its own people to keep at home.
+    fn hunted_now(&self) -> Vec<Prey<'_>> {
+        let book = self.quest_book.as_ref();
+        book.map_or(vec![], |book| self.players().flat_map(|(_, p)| book.hunts(&p.kit.quests)).collect())
     }
 
     /// The place's own people, while somebody has a quest to hunt them.
-    fn hunted_holder(&self, place: &HeldPlace) -> Option<usize> {
+    fn hunted_holder(&self, place: &HeldPlace, prey: &[Prey<'_>]) -> Option<usize> {
         let own = place.who.iter().position(|h| h.own)?;
-        let book = self.quest_book.as_ref()?;
         let is_prey = |prey: &Prey<'_>, id: &String| {
             prey.targets.contains(id)
                 || prey.trophy.is_some_and(|t| self.rules.creature(id).is_ok_and(|c| c.family == t))
         };
-        (self.players())
-            .flat_map(|(_, p)| book.hunts(&p.kit.quests))
-            .filter(|prey| prey.near.is_none_or(|at| at == place.id))
-            .any(|prey| place.who[own].creatures.iter().any(|id| is_prey(&prey, id)))
+        // A group of a start town's ring lives by that town.
+        let by = |at: &str| at == place.id || place.id.strip_prefix(at).is_some_and(|rest| rest.starts_with("_start_"));
+        (prey.iter())
+            .filter(|prey| prey.near.is_none_or(by))
+            .any(|prey| place.who[own].creatures.iter().any(|id| is_prey(prey, id)))
             .then_some(own)
     }
 

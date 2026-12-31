@@ -10,6 +10,18 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The first enemies round a start town keep clear of places that change hands: some stood among the thieves at the nets.
 - The crags are less crowded: warthogs, hyenas and scorpions come one at a time.
 
+## 1.343 (2026-12-31)
+
+- Camp fires glow in the night air again, so that you see them from far over the land.
+- For makers: flames, smoke and glow of the camps' fires run only within reach of the eye (`camps/burning.rs`), so the world may have as many fires as it likes.
+
+## 1.342 (2026-12-31)
+
+- The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
+  morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
+=======
+=======
+
 ## 1.341 (2026-12-31)
 
 - Two new sights in Brambleford Vale. In a field corner north of the village seven scarecrows sit round a table with a lit lantern, and one seat is free. In the east lies a

@@ -333,6 +333,7 @@ fn main() -> EngineResult<()> {
         .filter(|_| std::env::var("CONT_AIR").map_or(true, |v| v != "off"));
     let mut air_follow: Option<solvane_game::look::AirFollow> = None;
     let mut mist = solvane_game::look::MistFollow::default();
+    let mut burning = solvane_game::camps::burning::Burning::default();
     let mut vents = vents::Vents::load(&data, &life, &area, &c)?;
     let mut snow = solvane_game::look::SnowFollow::new(light.snow.clone());
     let mut glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
@@ -427,6 +428,7 @@ fn main() -> EngineResult<()> {
                 world.report("piece_meshes", meshes);
                 world.report("habitat_pockets", habitat_plan.pockets.len());
                 world.report("camp_fires", dressed.fires.len());
+                burning = dressed.burning;
                 world.report("route_m", length);
                 world.report(
                     "bridges",
@@ -665,6 +667,7 @@ fn main() -> EngineResult<()> {
             world.report("towns_drawn", towns_drawn);
             clock_s += f64::from(frame.dt);
             volcanoes.update(world, None, clock_s)?;
+            burning.follow(world, solvane_game::lantern::night(hour), frame.dt)?;
             if let Some(vents) = &mut vents {
                 vents.show(world, frame_no, frame.dt)?;
             }
