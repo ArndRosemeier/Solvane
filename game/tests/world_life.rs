@@ -148,12 +148,18 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         assert!(c.sleeps, "{} sleeps while nobody is near", c.id);
     }
     let (starter_gap, tougher) = ring_gaps();
+    let held = &plan().held;
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
             let d = flat::dist(a.at, b.at);
             // A start town's ring packs its groups closer (starter_rings.json gap_m).
             // A roamer walks the whole ring, past everything in it.
             if a.window.is_some() || b.window.is_some() {
+                continue;
+            }
+            // Those who hold one place in turn are never there together.
+            let in_turn = |c: &Camp| held.iter().position(|p| p.who.iter().any(|h| h.camps.contains(&c.id)));
+            if in_turn(a).is_some_and(|p| in_turn(b) == Some(p)) {
                 continue;
             }
             // The camps of Sylvaris stand on its spires and spans, floor over
