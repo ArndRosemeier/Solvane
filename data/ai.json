@@ -556,6 +556,16 @@
           "sleep": 4
         }
       },
+      "restless": {
+        "day": {
+          "stand": 8,
+          "chant": 1
+        },
+        "night": {
+          "stand": 8,
+          "chant": 1
+        }
+      },
       "young": {
         "day": {
           "sit": 4,
