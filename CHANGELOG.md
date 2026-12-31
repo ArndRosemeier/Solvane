@@ -11,6 +11,64 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three hidden places: a spring to rest at, the Glassweaver's larder, and the growers' loft with a way down behind the Gillmother's back.
 - For other dungeons: vents `of: dust` ([steam.md](docs/dungeons/steam.md)), the trades `spitter` and `cap_tender`, the thing `young_cap` that somebody gets up from, and mushroom props of every size (`tools/mushroom_props.py`).
 
+## 1.190 (2026-12-31)
+
+- **The Mist Ferry Cellars are made anew** (level 13 to 16, at the old slip north of Wayfarer's Rest). The rooms are the hulls of old ferries sunk
+  into the bank, and they stand full of mist: one sees the cold lanterns of the dead before one sees the dead. The bell hangs in the well through
+  which the boats were let down, its rope beside the gate that it opens. Under it lies the last ferry on black water. A hull that no visitor counts
+  is behind the planks, and leads to the far bank.
+- The passengers have bodies now and can be hurt by every weapon. A fare-taker among them calls the fallen back into the queue, once.
+- For makers: `mists` lays mist in one room of a dungeon, `shines` hangs a light on a person (docs/dungeons/mist_ferry_cellars.md).
+
+## 1.189 (2026-12-31)
+
+- The game stopped with an error near the Sunken Lens, over the false bottom of the keeper's chest. It holds now.
+- The Sunken Lens: the guards in the wick room and at the stair wake one at a time, so that every class can win there alone.
+
+## 1.188 (2026-12-31)
+
+- The Sunken Lens (level 9 to 12, south of Solkara's Ash Gate) is made anew. A drake hunts in a lighthouse that the desert swallowed, and he
+  puts out the lamps: where they burn low, he hangs under the roof. Hurt him and he breaks off, twice, and waits further in. The last
+  keeper's room is hidden behind the gallery, and it is a way to the great lens without the jump.
+- Any creature that hangs under a roof can have further roofs to fly to, and it keeps its wounds. Lamps burn low round a fire eater.
+- The Ash-Well Cisterns: the stone slab in the first dig stands on the floor.
+
+## 1.187 (2026-12-31)
+
+- The Hollow Sun: twelve beds lie in the floor of the False Dawn where the hours of the great dial were set, and one still holds its
+  hour. The eleven others shine in the room where they were hidden. The hidden rooms have their own light and less rubble.
+
+## 1.186 (2026-12-31)
+
+- Thornwall Estate (level 12 to 20, west of the Wayfarer's Rest) has two sides now. Captain Rook's bandits walk the grounds by day, in pairs, as far up as the fountain. At night they stay in the yard, and the dead servants of the house come down the terrace stair to lock the gate. The two fight each other over that stair.
+- Six new kinds of enemy there: a bruiser, a lamplighter who throws oil, a lookout who whistles for the others, a footman with a shield, a governess whose eye one must not meet, and a chaplain who raises the fallen.
+- Old Mariner's Barrow: the ship's name board over the way in hangs clear of the chalk.
+
+## 1.185 (2026-12-31)
+
+- **Split-Tooth Ravine** west of Oakhaven is made anew (level 9 to 12). Bears and spiders are at war there and fight where their halves
+  meet. Harm only one side and the other leaves you in peace. The Dowager can be reached by two ways now: cut the line beside the
+  wall of silk, or go through the bears' winter den, where Old Honeycomb sleeps, and up the old crack. Spiders hang over the way,
+  egg sacs open when you come near, and Old Honeycomb lies down on people. Three places are hidden: a rangers' perch over the
+  first cleft, a hall full of wild honey, and nine wedding gifts that nobody ever opened.
+
+## 1.184 (2026-12-31)
+
+- The Gnollcrag Warrens: more fires in the mustering hall, and the gnolls' timbers no longer stand in the stone passages that they never found. No dungeon sets timbers in passages of cut stone now.
+
+## 1.183 (2026-12-31)
+
+- **Greybough Deep is a new place** (level 5 to 7, in the Pineward March near Oakhaven, under a dead grey tree). A family of
+  bears lives there, and their mother is so old that heather grows on her back: she sleeps in the middle of the den like a small
+  hill, and four ways lead past her. A hurt young one runs home to her. Whoever strikes her asleep, comes too near or lets a
+  young one get home wakes her, and that is a hard fight. Her claw marks and her tracks at the way in say how large she is.
+- Two places are hidden there, and there is a second way in from the west, which somebody used for eleven summers.
+- A sleeper in a dungeon can now be woken by a blow from afar, and keeps the wound.
+
+## 1.182 (2026-12-31)
+
+- The double doors at the mouths of small caves no longer flicker: the ring's plate and the wooden brace lay half a millimetre from the iron straps.
+
 ## 1.181 (2026-12-31)
 
 - The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.

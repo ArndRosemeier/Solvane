@@ -5,6 +5,7 @@
 use super::cooper_den::lantern;
 use super::forms::{dimmed, hoop, lathe};
 use super::hewn::{axes, block, SAWN, SPLIT};
+use super::room::Room;
 use super::works::{decking, drift, foot_along, Foot, Works};
 use super::*;
 
@@ -12,6 +13,9 @@ pub(super) const ID: &str = "hollow_sun";
 
 fn brass() -> Color {
     rgb(214, 168, 88)
+}
+fn gold() -> Color {
+    rgb(226, 158, 62)
 }
 fn old_oak() -> Color {
     rgb(128, 98, 70)
@@ -39,13 +43,21 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     Ok(k.art)
 }
 
+/// What the pickers rub until it shines.
+fn polished(k: &mut Works, room: &Room, mut m: Mesh) -> EngineResult<()> {
+    super::finish::gilding()?.apply_triplanar(&mut m)?;
+    m.set_surface_material(engine::mesh::SurfaceMaterial { metallic: 0.72, roughness: 0.4, ..Default::default() });
+    k.show(m, vec![room.place()]);
+    Ok(())
+}
+
 /// An hour of the dial: a brass plate, its rim and as many bars on it as it counts. `out` is
 /// the way its face looks.
-fn hour(m: &mut Casting, c: Vec3, out: Vec3, up: Vec3, n: usize) -> EngineResult<()> {
+fn hour(m: &mut Mesh, c: Vec3, out: Vec3, up: Vec3, n: usize) -> EngineResult<()> {
     let r = HOUR_M;
-    let shade = dimmed(brass(), 0.72 + 0.05 * (n * 5 % 6) as f32);
+    let shade = dimmed(gold(), 0.8 + 0.04 * (n * 5 % 6) as f32);
     let rim = [(-0.06, r * 0.94, 0.), (-0.04, r, 0.), (0.05, r, 0.), (0.065, r * 0.95, 0.), (0.065, r * 0.84, 0.), (0.02, r * 0.8, 0.), (0.02, r * 0.16, 0.), (0.07, r * 0.13, 0.), (0.07, 0.01, 0.)];
-    lathe(&mut m.bronze, c, [out, up], &rim, 28, |_| shade)?;
+    lathe(m, c, [out, up], &rim, 28, |_| shade)?;
     let side = up.cross(out);
     let (rows, face) = (n.div_ceil(4), c + out * 0.035);
     for i in 0..n {
@@ -53,7 +65,7 @@ fn hour(m: &mut Casting, c: Vec3, out: Vec3, up: Vec3, n: usize) -> EngineResult
         let in_row = (n - row * 4).min(4) as f32;
         let p = face + side * ((col as f32 - (in_row - 1.) * 0.5) * 0.17) + up * (((rows - 1) as f32 * 0.5 - row as f32) * 0.36 + 0.0);
         let p = if p.distance(face) < 0.1 { p + up * 0.34 } else { p };
-        beam(&mut m.bronze, p - up * 0.13, p + up * 0.13, 0.055, dimmed(brass(), 1.12))?;
+        beam(m, p - up * 0.13, p + up * 0.13, 0.055, rgb(255, 220, 140))?;
     }
     Ok(())
 }
@@ -62,17 +74,19 @@ fn hour(m: &mut Casting, c: Vec3, out: Vec3, up: Vec3, n: usize) -> EngineResult
 fn dial_floor(k: &mut Works) -> EngineResult<()> {
     let room = k.room("false_dawn")?;
     let mut m = Casting::default();
+    let mut shining = Mesh::new();
     for i in 0..12 {
         let a = TAU * i as f32 / 12.;
         let out = Vec3::new(a.sin(), 0., a.cos());
         let p = out * DIAL_M;
-        if room.air(p + Y * 1.2) < 1.3 {
+        // Not where a column stands.
+        if room.air(p + Y * 2.) < 1. {
             continue;
         }
         let Some(p) = room.floor(p) else { continue };
         hoop(&mut m.stone, p - Y * 0.03, X, Z, HOUR_M + 0.16, 0.2, pale_stone()[i % 3])?;
         if i == LAST_HOUR {
-            hour(&mut m, p + Y * 0.03, Y, out, i + 1)?;
+            hour(&mut shining, p + Y * 0.03, Y, out, i + 1)?;
             // Two wedges under its rim, and the bar they left there.
             let side = out.cross(Y);
             beam(&mut m.bronze, p + side * 0.7 + Y * 0.06, p + side * 1.95 + Y * 0.62, 0.07, rgb(96, 88, 80))?;
@@ -86,6 +100,7 @@ fn dial_floor(k: &mut Works) -> EngineResult<()> {
             beam(&mut m.bronze, q - Y * 0.06, q + Vec3::new(k.rng.range([-0.03, 0.03]), 0.1, 0.02), 0.08, dimmed(brass(), 0.6))?;
         }
     }
+    polished(k, &room, shining)?;
     k.lay(m, vec![room.place()])
 }
 
@@ -111,23 +126,34 @@ fn candle(m: &mut Casting, p: Vec3, h: f32) -> EngineResult<()> {
     rib(&mut m.light, [(p + Y * (h + 0.01), 0.006), (p + Y * (h + 0.045), 0.015), (p + Y * (h + 0.1), 0.002)], amber())
 }
 
+/// `p` on the ground at a wall's foot, where the floor runs up into the wall.
+fn settled(room: &Room, p: Vec3) -> Vec3 {
+    let mut y = 1.;
+    while y > -0.3 && room.air(p.with_y(y)) > 0.02 {
+        y -= 0.03;
+    }
+    p.with_y(y)
+}
+
 /// Nix's own room behind the kiln: every hour of the dial but one, and all the small brass.
 fn hoard(k: &mut Works) -> EngineResult<()> {
     let room = k.room("hoard")?;
     let mut m = Casting::default();
+    let mut shining = Mesh::new();
     let numbers = (0..12).filter(|i| *i != LAST_HOUR).map(|i| i + 1).collect::<Vec<_>>();
     let mut left = numbers.into_iter();
     // They lean on the two walls that no way leads through.
     for (look, spots) in [(-X, [-3.4, -1.3, 0.9, 3.1]), (Z, [-3.5, -1.55, 1.55, 3.7])] {
         for s in spots {
             let from = look.cross(Y) * s * if look == Z { 1. } else { -1. } + Y * 0.7;
-            let Some(foot) = foot_along(&room, from, look, 0.42) else { continue };
+            let Some(mut foot) = foot_along(&room, from, look, 0.62) else { continue };
+            foot.at = settled(&room, foot.at + foot.out * 0.12) - foot.out * 0.12;
             let Some(n) = left.next() else { break };
             let lean = k.rng.range([0.2, 0.32]);
             let up = (Y - foot.out * lean).normalize();
             let face = (foot.out + Y * lean).normalize();
             let c = foot.at + up * (HOUR_M - 0.03);
-            hour(&mut m, c, face, up, n)?;
+            hour(&mut shining, c, face, up, n)?;
             m.stops.push((foot.at + Y * 0.85, Vec3::splat(0.3) + Vec3::new(foot.out.z.abs(), 0.6, foot.out.x.abs()) * 0.5));
         }
     }
@@ -135,7 +161,7 @@ fn hoard(k: &mut Works) -> EngineResult<()> {
     let pile = room.floor(Vec3::new(3.7, 0., -3.4)).unwrap_or(Vec3::new(3.7, 0., -3.4));
     for (i, n) in left.enumerate() {
         let off = Vec3::new([0., 0.12, -0.08][i % 3], 0.06 + 0.135 * i as f32, [0., -0.07, 0.1][i % 3]);
-        hour(&mut m, pile + off, Y, (X + Z * (0.4 * i as f32)).normalize(), n)?;
+        hour(&mut shining, pile + off, Y, (X + Z * (0.4 * i as f32)).normalize(), n)?;
     }
     m.stops.push((pile + Y * 0.22, Vec3::new(0.85, 0.22, 0.85)));
     // Teeth, pins and small wheels, swept into heaps.
@@ -164,6 +190,11 @@ fn hoard(k: &mut Works) -> EngineResult<()> {
     }
     m.lamps.push((at + Vec3::new(0.6, 1.35, 0.), amber(), 3.4, 9.));
     lantern(&mut m, &room, Vec3::new(-2.2, 0., 0.6), 2.7)?;
+    // Light along both walls, so that the hours shine out of the dark.
+    for p in [Vec3::new(-3.4, 1.5, -1.2), Vec3::new(-2.4, 1.6, 3.2), Vec3::new(2.7, 1.6, 3.2)] {
+        m.lamps.push((p, amber(), 2.2, 6.));
+    }
+    polished(k, &room, shining)?;
     k.lay(m, vec![room.place()])
 }
 
@@ -308,6 +339,7 @@ fn mason_yard(k: &mut Works) -> EngineResult<()> {
             scaffold(k, &mut m, foot)?;
         }
     }
+    m.lamps.push((Vec3::new(-0.8, 2.3, -2.6), amber(), 2.6, 8.));
     // The grinder's bench, with eyes for guards that were never cut.
     if let Some(foot) = foot_along(&room, Vec3::new(0.8, 1., 0.), Z, 0.75) {
         table(k, &mut m, foot.at, X, 2.6)?;

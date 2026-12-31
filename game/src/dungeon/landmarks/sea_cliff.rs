@@ -430,7 +430,7 @@ fn hideout(k: &mut Works) -> EngineResult<()> {
 }
 
 /// A bed of sailcloth slung between two points, `half` its width either way.
-fn hammock(m: &mut Mesh, [a, b]: [Vec3; 2], half: Vec3) -> EngineResult<()> {
+pub(super) fn hammock(m: &mut Mesh, [a, b]: [Vec3; 2], half: Vec3) -> EngineResult<()> {
     const LONG: usize = 16;
     const WIDE: usize = 6;
     let spot = |i: usize, j: usize| {

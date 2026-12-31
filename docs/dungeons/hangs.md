@@ -38,6 +38,31 @@ In `data/encounters/<place>.json`, on the mob:
 A mob whose creature or family `ai.json` `hangs.on_a_rope` names (now `skeleton`) hangs upright and still from a rope round its middle, and has
 no threads: the rope and the body show where it is. It falls feet first. The rest is the same. In use: the Sea-Cliff Roosts.
 
+## It comes back
+
+`hangs` can name further roofs. One that hangs there breaks off when it is hurt and flies on to the next:
+
+```json
+"hangs": { "near": 9.0, "then": [
+  { "at": [-1129.8, 5273.8], "y": 11.27, "near": 8.0, "yaw_deg": 100.0 },
+  { "at": [-1087.4, 5299.2], "y": 11.27, "near": 9.0, "yaw_deg": 330.0 } ] }
+```
+
+- `at` of a further roof is in the **world**, not from the camp's middle; `y` is the floor under it.
+- Its health is shared out over the places: with two further roofs it leaves the first at two thirds and the second at one third. The
+  wounds stay (`Fight::keep_wounds`). At the last one it fights to the end.
+- It is alone in its camp, and it needs a way it can walk from each place to the next, as for every mob that goes home.
+- Dead, it starts at the first place again.
+- The player is told in a line that it *breaks off, and is gone into the dark*. The next place should lie on the way on.
+
+In use: Saar in [the Sunken Lens](the_sunken_lens.md).
+
+## Where lamps burn low
+
+A creature with a tag that `ai.json` `hangs.fire_eaters` names (now `dragonkin`) hangs by its feet like a bat, cinders fall from it, and
+every lamp that flickers within `lamps_m` burns at `waits` of its strength, at `fights` while it is down (`bodies/lamps_low.rs`). So the
+dark says where it is. Give the lamps of such a place a flicker of 0.3 or more, and put them where the player comes in, not under the beast.
+
 ## Where it may hang
 
 The roof there is 4.2 to 16 m over the floor and does not fall more than a metre within the body's reach.

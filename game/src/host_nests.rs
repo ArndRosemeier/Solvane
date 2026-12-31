@@ -106,6 +106,7 @@ impl Host {
             let Some(thing) = self.nest_stands(camp) else { continue };
             let (unit, hurt_at) = (thing.unit, thing.hurt_at);
             self.nest_mends(unit, hurt_at, now);
+            self.nest_struck(camp, unit, now);
             let near = self.near_nest(camp);
             if let Some(foe) = near {
                 self.nest_rises(camp, foe, unit, now);
@@ -113,6 +114,17 @@ impl Host {
             self.nest_opens(camp, near, now);
         }
         self.nests_wall();
+    }
+
+    /// Whom a blow wakes stirs at once, for whoever struck.
+    fn nest_struck(&mut self, camp: usize, thing: UnitId, now: f32) {
+        if self.nests.awake(camp) || !self.source(thing).is_some_and(|s| s.wakes_struck) || self.nest_next(camp).is_none() {
+            return;
+        }
+        let worst = self.fight.unit(thing).threats().max_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((foe, _)) = worst {
+            self.nest_stirs(camp, thing, Some(foe), now);
+        }
     }
 
     /// Nobody has hurt it for a while: it is whole again.
@@ -233,6 +245,8 @@ impl Host {
         // Whoever lay there was the thing itself.
         let gets_up = self.camps[camp].nest.as_ref().is_some_and(|n| n.gets_up).then(|| self.rules.ai.nests.gets_up.clone());
         let breaks = self.source(thing).is_some_and(|s| s.breaks);
+        // What it was struck for in its sleep, it was struck for.
+        let wounds = (self.fight.max_hp(thing) - self.fight.unit(thing).hp()).max(0.);
         if gets_up.is_some() {
             self.dematerialize_unit(camp, thing, false);
         } else {
@@ -244,6 +258,10 @@ impl Host {
                 if let Some(moment) = &gets_up {
                     self.fight.give_status(unit, moment);
                     self.crew_says(unit, CrewWord::GetsUp);
+                    if wounds > 0. {
+                        let most = self.fight.unit(unit).hp() - 1.;
+                        self.fight.harm(unit, wounds.min(most), Cause::Status(moment.id.clone()));
+                    }
                 }
             }
         }
