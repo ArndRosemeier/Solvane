@@ -2622,7 +2622,11 @@ impl PlayLoop {
                 land
             };
             sounds.update(world, feet, &place, frame.dt)?;
-            sounds.treads(world, host, feet, frame.dt)?;
+            // Birds fly up where such a foot comes down, and the view trembles.
+            for foot in sounds.treads(world, host, feet, frame.dt)? {
+                ambient.startle(foot.at, STARTLED_M);
+                cam.tremble.foot(foot.felt);
+            }
             if sounds.calls_due(frame.dt) {
                 let callers = solvane_game::sounds::callers(
                     &host,
@@ -6928,6 +6932,8 @@ fn out_of_the_floor(
 
 /// A pointer over a fixture this near the player's feet becomes a hand, metres.
 const HOVER_REACH_M: f32 = 3.5;
+/// Birds fly up this near to where the foot of somebody very large comes down (m).
+const STARTLED_M: f32 = 45.0;
 /// Bodies this near the player are on the card before the loading screen opens.
 const BODIES_READY_M: f32 = 40.0;
 
