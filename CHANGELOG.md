@@ -3,9 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-**The Pyre-Field Catacombs after their first pictures (level 26 to 30, 300 m west and 310 m south of Ashbury).** Grieve's hall is dug over now: earth beside the aisle, long mounds in their rows, pale headstones, and the open grave banked up all round. The soot-hounds lie in ash they carried in, round a bed that still smoulders. The dyers' cellar is no longer lit as blue as its cloth.
-
 ## 1.227 (2026-12-31)
 
 - The Wreck of the Silver Sovereign made anew (levels 34 to 40). Her drowned crew still stands its watches: somebody on the gun deck strikes the ship's bell every three minutes, and only then does the next pair come on deck. Beat a pair and there is time until the next stroke; get to the bell and no watch comes any more. The sirens of the bath sing one across the water. Hands, gunners, marines, the quartermaster and the captain have bodies and clothes of their own.
