@@ -1,0 +1,26 @@
+{
+  "note": "Trolls walk when nobody can count the stones: at night and in falling snow.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.8,
+    "outcrop": 0.8,
+    "boulder_field": 0.8,
+    "tor": 0.6
+  },
+  "avoids": {
+    "town": 160,
+    "road": 35,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 240,
+  "way": "loner",
+  "active": [
+    "night",
+    "snow"
+  ],
+  "resident_chance": 0.6
+}

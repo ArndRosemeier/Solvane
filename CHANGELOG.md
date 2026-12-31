@@ -14,6 +14,13 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - **Pits under snow**: where snow lies, a pit hides under a crust of snow, a little sunken and blue in its cracks. In every snowy region.
 - A kind of small place that finds no room for those who should change there no longer stops the game; `solvane --starts` and `--region-walk` still name it.
 
+## 1.398 (2026-12-31)
+
+- The Sundered Fjord is wild, and some of its stones are trolls. A dead one has snow on its back. The living one is warm, has none, and breathes; it gets up when you come within eight metres. At night and in falling snow they go about, and sit down wherever they stop.
+- Two ways lead down from the plateau to the sea now. From the road the Boat Way goes down to a beach where a longboat stands upright in a piece of ice, and behind the war's eastern camp another goes down to the Whale's Strand, where a bear, the trolls or a frost drake eats, whoever is strongest that day.
+- New there as well: the ten Sitting Stones (now and then somebody counts eleven), cold lights at the height of a lantern, carriers with half the village's stores, five trails, and three named beasts. On some nights eleven dead mammoths cross the Furrows.
+- For whoever builds the open land: `statue` in a camp's recipe lets a creature wait like a stone, `levels_m` lays a beach under a cliff and a way down to it, and `tools/creatures/still_figure.py` makes a prop of any creature in any pose.
+
 ## 1.397 (2026-12-31)
 
 - A few shards behind the door of the Half House hung a hand's breadth over the floor. They lie on it now.

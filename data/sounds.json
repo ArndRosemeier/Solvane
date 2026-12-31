@@ -561,6 +561,7 @@
     "peat_boar": {"family": "boar", "pitch": 0.86},
     "terrace_goat": {"far": "animal/goat"},
     "red_fox": {"family": "fox"},
+    "rime_goat": {"family": "goat", "pitch": 0.96},
     "crag_goat": {"family": "goat", "pitch": 1.08},
     "crag_billy": {"family": "goat", "pitch": 0.88},
     "lantern_horn": {"family": "goat", "pitch": 0.62},

@@ -495,6 +495,7 @@ mod tests {
                     role: None,
                     level: 0,
                     silk: None,
+                    statue: None,
                 }],
                 faction: None,
                 spread_m: 5.0,

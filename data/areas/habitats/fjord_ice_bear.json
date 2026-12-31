@@ -1,0 +1,29 @@
+{
+  "note": "The bears hunt by day and dusk. At night the stones move, and even a bear prefers to know which is which.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.8,
+    "wood": 0.6,
+    "boulder_field": 0.5
+  },
+  "avoids": {
+    "town": 160,
+    "road": 35,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 260,
+  "way": "loner",
+  "active": [
+    "day",
+    "dusk",
+    "dawn"
+  ],
+  "resident_chance": 0.6,
+  "prey": [
+    "rime_goat"
+  ]
+}

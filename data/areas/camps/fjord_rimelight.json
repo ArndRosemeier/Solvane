@@ -1,0 +1,28 @@
+{
+  "note": "A cold light at the height of a lantern, that comes and goes in the snow.",
+  "id": "fjord_rimelight",
+  "name": "Rimelight",
+  "patrol": {
+    "legs": [
+      3,
+      4
+    ],
+    "leg_m": [
+      25,
+      45
+    ],
+    "pause_s": [
+      4,
+      12
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "rimelight",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

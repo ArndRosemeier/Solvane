@@ -1,5 +1,5 @@
 {
-  "note": "Polar war bears and frost troll bands on the snowy shoulders; griffins and the odd frost drake overhead.",
+  "note": "The Sundered Fjord (bible 03: Lv 45-56): some of the stones here are trolls. A stone has snow on its back; a troll is warm, has none, and breathes. By day they sit and hope; at night and in falling snow they go about, and the stones are somewhere else in the morning. Bears, griffins and drakes by day, and the last village counts its boats. docs/overland/the_sundered_fjord.md.",
   "levels": {
     "anchors": [
       {
@@ -9,28 +9,403 @@
         ],
         "level": 45,
         "radius_m": 320,
-        "note": "Refuge at the Last Fire"
+        "note": "The Last Fire"
+      },
+      {
+        "at": [
+          4080,
+          -6300
+        ],
+        "level": 46,
+        "radius_m": 240,
+        "note": "Where the road comes in and the boat way goes down"
+      },
+      {
+        "at": [
+          4210,
+          -6710
+        ],
+        "level": 49,
+        "radius_m": 260,
+        "note": "The sitting stones"
+      },
+      {
+        "at": [
+          4800,
+          -5930
+        ],
+        "level": 50,
+        "radius_m": 240,
+        "note": "The whale's strand"
+      },
+      {
+        "at": [
+          4960,
+          -6420
+        ],
+        "level": 52,
+        "radius_m": 260,
+        "note": "The east shoulder behind the Hall"
       }
     ]
   },
-  "pockets": {},
+  "pockets": {
+    "boulder_field": 5,
+    "outcrop": 5,
+    "tor": 3,
+    "thicket": 2
+  },
   "pack_slope": 0.42,
   "life": [
     {
-      "recipe": "frost_trolls",
-      "per_km2": 20
+      "recipe": "fjord_sitter",
+      "per_km2": 1.7
     },
     {
-      "recipe": "polar_bears",
-      "per_km2": 20
+      "recipe": "fjord_night_trolls",
+      "per_km2": 7.0
     },
     {
-      "recipe": "crag_griffins",
-      "per_km2": 12
+      "recipe": "fjord_ice_bear",
+      "per_km2": 7.0
     },
     {
-      "recipe": "frost_drakes",
-      "per_km2": 8
+      "recipe": "fjord_griffin",
+      "per_km2": 4.0
+    },
+    {
+      "recipe": "fjord_drake",
+      "per_km2": 2.4
+    },
+    {
+      "recipe": "fjord_rimelight",
+      "per_km2": 6.0
+    },
+    {
+      "recipe": "fjord_tribute",
+      "per_km2": 4.5
     }
-  ]
+  ],
+  "holders": [
+    {
+      "note": "The whale. Whoever is strongest today eats first.",
+      "place": "stranded_whale",
+      "offset_m": [
+        6,
+        12
+      ],
+      "who": [
+        {
+          "recipe": "fjord_feast_bear",
+          "weight": 3,
+          "sign": "beasts",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "fjord_feast_trolls",
+          "weight": 3,
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "fjord_feast_drake",
+          "weight": 2,
+          "sign": "drakes"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The sitting stones: on most days one of them is not a stone.",
+      "place": "sitting_stones",
+      "offset_m": [
+        2,
+        3
+      ],
+      "who": [
+        {
+          "recipe": "fjord_sitter",
+          "weight": 4
+        },
+        {
+          "recipe": "fjord_tribute_fire",
+          "weight": 1,
+          "sign": "giantkin",
+          "active": [
+            "day"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Boulders to sit among: a troll who hopes to be one, or people who take him for one.",
+      "kind": "boulder_field",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "fjord_sitter",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "fjord_tribute_fire",
+          "weight": 2,
+          "sign": "giantkin"
+        },
+        {
+          "recipe": "fjord_feast_bear",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Rocks out of the wind.",
+      "kind": "outcrop",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "fjord_feast_drake",
+          "weight": 2,
+          "sign": "drakes"
+        },
+        {
+          "recipe": "fjord_tribute_fire",
+          "weight": 2,
+          "sign": "giantkin"
+        },
+        {
+          "recipe": "fjord_feast_bear",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "traps": [],
+  "ambushes": [],
+  "trails": [
+    {
+      "id": "dragged_barrel",
+      "note": "One of the village's barrels, dragged up the hill until the carrier was tired, and buried for later.",
+      "maker": "people",
+      "who": "a carrier with a barrel",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          4280,
+          -6476
+        ],
+        [
+          4200,
+          -6446
+        ],
+        [
+          4350,
+          -6446
+        ]
+      ],
+      "leads": {
+        "buried": "Half the village's herring"
+      }
+    },
+    {
+      "id": "fat_paws",
+      "note": "A bear that has been at the whale: heavy, slow, and it smells.",
+      "maker": "polar_war_bear",
+      "count": [
+        1,
+        1
+      ],
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "hair",
+        "dung"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          4300,
+          -6100
+        ],
+        [
+          4900,
+          -6500
+        ],
+        [
+          4350,
+          -6146
+        ]
+      ],
+      "leads": {
+        "lair": "fjord_ice_bear"
+      }
+    },
+    {
+      "id": "where_he_sat",
+      "note": "One furrow, very broad, with a round place in it every hundred paces where somebody sat down.",
+      "maker": "sits_longest",
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "signs": [
+        "dung"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          4952,
+          -6536
+        ],
+        [
+          4896,
+          -6560
+        ],
+        [
+          5000,
+          -6496
+        ]
+      ],
+      "leads": {
+        "named": "sits_longest"
+      }
+    },
+    {
+      "id": "sledge_that_never_came",
+      "note": "The sledge with the plates for the hill turned off the road, and came back light.",
+      "maker": "people",
+      "who": "somebody with a sledge",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          4050,
+          -6596
+        ],
+        [
+          3900,
+          -6596
+        ],
+        [
+          4050,
+          -6746
+        ]
+      ],
+      "leads": {
+        "buried": "Three silver plates"
+      }
+    },
+    {
+      "id": "boots_from_the_sea",
+      "note": "Wet boots that came out of the water, went up to where one sees the fire, and stood there a long time. A bowl is still set for him.",
+      "maker": "people",
+      "who": "a fisherman, by the boots",
+      "prints": [
+        "boot"
+      ],
+      "signs": [],
+      "cunning": "rare",
+      "to": [
+        [
+          4380,
+          -6440
+        ],
+        [
+          4200,
+          -6446
+        ],
+        [
+          4350,
+          -6446
+        ]
+      ],
+      "leads": {
+        "buried": "The bowl he took back out"
+      }
+    }
+  ],
+  "great": {
+    "note": "On some days something big crosses, once.",
+    "often": 0.35,
+    "may": [
+      {
+        "id": "the_eleven",
+        "what": "crosses",
+        "who": [
+          "furrow_mammoth",
+          "furrow_mammoth",
+          "furrow_mammoth",
+          "furrow_mammoth",
+          "furrow_mammoth",
+          "furrow_mammoth",
+          "furrow_mammoth",
+          "furrow_mammoth",
+          "furrow_mammoth",
+          "furrow_mammoth",
+          "furrow_mammoth"
+        ],
+        "weight": 3,
+        "times": [
+          "night"
+        ],
+        "apart_m": 5.5
+      },
+      {
+        "id": "dinner_guest",
+        "what": "crosses",
+        "who": [
+          "dinner_guest"
+        ],
+        "weight": 2,
+        "times": [
+          "dusk",
+          "day"
+        ]
+      },
+      {
+        "id": "fjord_flight",
+        "what": "flies_over",
+        "who": [
+          "frost_drake"
+        ],
+        "weight": 2,
+        "times": [
+          "day",
+          "dawn"
+        ]
+      }
+    ]
+  }
 }

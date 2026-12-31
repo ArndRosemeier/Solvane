@@ -9,6 +9,8 @@
     {"named": "old_low_water", "region": "the_emerald_reef_sea_cliffs", "recipe": "reef_crabs", "stands_in_for": "shelf_crab"},
     {"named": "the_late_student", "region": "the_emerald_reef_sea_cliffs", "recipe": "reef_scholars", "stands_in_for": "tide_scholar"},
     {"named": "foreman_halfcord", "region": "the_whispering_deepwood", "recipe": "deep_vein_camp", "stands_in_for": "deep_vein_feller"},
+    {"named": "second_helping", "region": "the_sundered_fjord", "recipe": "fjord_ice_bear", "stands_in_for": "polar_war_bear"},
+    {"named": "gull_taker", "region": "the_sundered_fjord", "recipe": "fjord_griffin", "stands_in_for": "crag_griffin"},
     {"named": "quarantine", "region": "the_ashen_marches", "recipe": "marches_hounds", "stands_in_for": "ash_hound"},
     {"named": "two_ropes", "region": "the_sundered_coast_shattered_shoals", "recipe": "coast_climbers", "stands_in_for": "scale_kin_spear_guard"},
     {"named": "the_doorkeeper", "region": "the_sundered_coast_shattered_shoals", "recipe": "coast_footmen", "stands_in_for": "gilded_footman"},
