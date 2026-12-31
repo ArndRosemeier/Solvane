@@ -8,6 +8,14 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - For makers: five hunters of the Pineward March and the deep woods no longer name prey that does not live there, so main passes its check again.
 - The Cliff-Bandits and Valenport's guards are enemies, so their skirmish on the road is really fought.
 
+## 1.326 (2026-12-31)
+
+- The game starts again: Korr of the Lost Clutch now waits only at the end of its trail, and no longer in a pack of hatchlings too.
+
+## 1.325 (2026-12-31)
+
+- The amber haulers near Vael-Root no longer stop the game when they light their lantern at night, and the goldleaf sprites there walk their rounds as they should.
+
 ## 1.324 (2026-12-31)
 
 - The Red Crags round Grom-Vash are a land that fights over water. Four old wells stand out there with names of their own: the Eleventh Cup, the Drum Well, the Widow's Bucket and
