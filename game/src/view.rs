@@ -892,7 +892,7 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
             let tone = match word {
-                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn | ComesOut | HearsThem => Tone::Taken,
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn | ComesOut | HearsThem | Rings => Tone::Taken,
                 Searches | CalmsDown | Leaves | Feeds | Slackens | Stirs | Strains | Listens | Pounds | BreaksLoose => Tone::Quiet,
             };
             let rules = host.rules();

@@ -4,7 +4,7 @@
  "name": "Wreck of the Silver Sovereign",
  "place": "wreck_of_the_silver_sovereign",
  "seed": 602,
- "note": "The surge of 602 threw her stern first into the reef. Her figurehead still looks out to sea. Her stern lies keel up at the bottom.",
+ "note": "The surge of 602 threw her stern first into the reef. Her figurehead still looks out to sea. Her stern lies keel up at the bottom. When her bell strikes, the next watch comes on deck.",
  "site": {"yard": {"at": [-2427, 1, 1718], "radius_m": 6, "wall_steep": 2.5}, "gorge": {"from": [-2427, 3, 1700], "to": [-2427, 1, 1718], "width_m": [14, 12], "wall_steep": 2.5}},
  "entrances": [
   {"tunnel": "cave_mouth", "pin": "silver_sovereign_reef", "name": "Silver Sovereign · Broken Bow"}
@@ -21,10 +21,10 @@
   {"form": "crag", "at": [-2365, 2.4, 1677], "half_m": [7, 5.5], "yaw_deg": 141.1, "batter": 1.1}
  ],
  "wings": [
-  {"name": "The Reef & Broken Bow", "levels": [34, 36], "pieces": ["cave_mouth", "bow_cave", "tide_garden", "tide_channel", "torn_side", "forepeak", "surgeons_walk", "sick_bay"]},
-  {"name": "The Sirens’ Bath", "levels": [35, 37], "pieces": ["sirens_stair", "baths_door", "processional", "siren_bath", "warm_flue", "ash_drop", "furnace_floor", "flooded_drain"]},
-  {"name": "Midships & the Silver Hold", "levels": [36, 39], "pieces": ["companionway", "gun_deck", "hold_ladderway", "silver_hold", "bullion_door", "bullion_room", "sally_way"]},
-  {"name": "The Upturned Stern", "levels": [38, 40], "pieces": ["broken_keel", "upturned_cabin", "stern_gallery", "chart_room", "stern_fall", "bilge_run", "second_sky"]}
+  {"name": "The Reef & Broken Bow", "levels": [34, 36], "pieces": ["cave_mouth", "bow_cave", "tide_garden", "tide_channel", "torn_side", "forepeak", "surgeons_walk", "sick_bay", "boys_berth", "boys_way", "boys_crawl"]},
+  {"name": "The Sirens’ Bath", "levels": [35, 37], "pieces": ["sirens_stair", "baths_door", "processional", "siren_bath", "warm_flue", "ash_drop", "furnace_floor", "flooded_drain", "hot_room", "hot_way", "singers_stair"]},
+  {"name": "Midships & the Silver Hold", "levels": [36, 39], "pieces": ["companionway", "gun_deck", "hold_ladderway", "silver_hold", "bullion_door", "bullion_room", "sally_way", "pursers_venture", "venture_way", "sledge_way"]},
+  {"name": "The Upturned Stern", "levels": [38, 40], "pieces": ["broken_keel", "upturned_cabin", "stern_gallery", "chart_room", "stern_fall", "bilge_run", "second_sky", "pilots_cabin", "pilots_door", "pilots_way", "pilots_window"]}
  ],
  "pools": [
   {"id": "star_ash_shallows", "at": [-2383, 1784], "level": -3.62, "radius_m": 12},
@@ -63,7 +63,20 @@
   {"id": "broken_keel", "kind": "tunnel", "points": [[-2427, -7, 1866], [-2427, -7, 1893], [-2427, -12, 1909], [-2427, -12, 1926]], "width_m": 7, "height_m": 6.5, "way": {"section": "cleft"}},
   {"id": "stern_fall", "kind": "tunnel", "points": [[-2427, -12, 1926], [-2427, -12, 1943], [-2430, -22, 1977], [-2438, -22, 2004]], "width_m": 7, "height_m": 7, "way": {"section": "cleft"}},
   {"id": "bilge_run", "kind": "tunnel", "points": [[-2472, -18, 1872], [-2472, -17.1, 1893], [-2474, -18.5, 1915], [-2470, -21.5, 1950], [-2462, -22, 1984], [-2438, -22, 2004]], "width_m": 6, "height_m": 5.5, "way": {"section": "round"}},
-  {"id": "sally_way", "kind": "tunnel", "points": [[-2438, -22, 2004], [-2470, -22, 2002], [-2504, -20, 1984], [-2523, -15, 1920], [-2522, -9, 1860], [-2502, -3, 1800], [-2470, -1.5, 1774], [-2447, -1.5, 1769], [-2427, -1.5, 1768]], "width_m": 5, "height_m": 5.5, "way": {"section": "cleft"}}
+  {"id": "sally_way", "kind": "tunnel", "points": [[-2438, -22, 2004], [-2470, -22, 2002], [-2504, -20, 1984], [-2523, -15, 1920], [-2522, -9, 1860], [-2502, -3, 1800], [-2470, -1.5, 1774], [-2447, -1.5, 1769], [-2427, -1.5, 1768]], "width_m": 5, "height_m": 5.5, "way": {"section": "cleft"}},
+  {"id": "boys_berth", "kind": "chamber", "at": [-2402, -3.2, 1818], "size": [4.5, 4.8, 5.5], "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.55}},
+  {"id": "boys_way", "kind": "tunnel", "points": [[-2386, -4, 1784], [-2387.6, -4, 1790.5], [-2389, -3.4, 1796], [-2390, -3.2, 1800], [-2396, -3.2, 1809], [-2402, -3.2, 1818]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "trapeze"}},
+  {"id": "boys_crawl", "kind": "tunnel", "points": [[-2402, -3.2, 1818], [-2402.6, -3.3, 1825], [-2406, -6.6, 1841], [-2412, -7, 1847.5], [-2421, -7, 1849.5]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "trapeze"}},
+  {"id": "hot_room", "kind": "chamber", "at": [-2346, -7, 1825], "size": [5.5, 5.5, 5.5], "pillars": [], "form": {"plan": "octagon", "roof": "dome", "ribs": 8}, "lining": "siren_bath"},
+  {"id": "hot_way", "kind": "tunnel", "points": [[-2366, -7, 1822], [-2356, -7, 1823], [-2346, -7, 1825]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "barrel"}, "lining": "siren_bath"},
+  {"id": "singers_stair", "kind": "tunnel", "points": [[-2346, -7, 1825], [-2341.5, -6.6, 1833], [-2341.5, -5, 1844], [-2345.5, -5, 1850], [-2350.5, -5, 1853.5]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "lancet"}, "lining": "siren_bath"},
+  {"id": "pursers_venture", "kind": "chamber", "at": [-2497, -17.2, 1893], "size": [6, 5, 5.5], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "venture_way", "kind": "tunnel", "points": [[-2474, -18, 1887], [-2482, -17.2, 1889.2], [-2497, -17.2, 1893]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "square"}},
+  {"id": "sledge_way", "kind": "tunnel", "points": [[-2497, -17.2, 1893], [-2506, -16.9, 1899], [-2516, -15.8, 1908], [-2522.6, -14.2, 1912]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "cleft"}, "lining": "tidal_reef"},
+  {"id": "pilots_cabin", "kind": "chamber", "at": [-2393, -12, 1949.5], "size": [5, 4.8, 5], "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.55}},
+  {"id": "pilots_door", "kind": "tunnel", "points": [[-2393, -12, 1933], [-2393, -12, 1941], [-2393, -12, 1949.5]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "square"}},
+  {"id": "pilots_way", "kind": "tunnel", "points": [[-2393, -12, 1949.5], [-2394, -12, 1957], [-2401, -14.4, 1969], [-2409, -16, 1977.5], [-2412, -16, 1982]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "cleft"}, "lining": "tidal_reef"},
+  {"id": "pilots_window", "kind": "chamber", "at": [-2411.6, -16, 1981.6], "size": [4.2, 5, 4.2], "pillars": [], "form": {"plan": "cave", "roof": "dome"}, "lining": "tidal_reef"}
  ],
  "fittings": [
   {"kind": "door", "id": "sovereign_sally", "at": [-2459, -1.5, 1771.6], "yaw": 102, "name": "Sally port", "opens": "boss", "boss": "captain_aurel_severin", "look": "planks", "shut": "No leave is granted without the captain’s word", "says": "The captain’s word was the last thing holding it. The sally port swings open."},
@@ -77,6 +90,24 @@
   {"kind": "cache", "look": "tin", "id": "sovereign_stoker", "at": [-2346, -14, 1924], "name": "Stoker’s Locker", "yaw": 220},
   {"kind": "cache", "look": "cask", "id": "sovereign_powder", "at": [-2430, -7, 1848], "name": "Powder Monkey’s Bucket", "yaw": 60},
   {"kind": "cache", "look": "strongbox", "id": "sovereign_bullion", "at": [-2509.4, -18, 1876.5], "name": "Admiralty Bullion", "yaw": 130},
-  {"kind": "cache", "look": "casket", "id": "sovereign_cabin", "at": [-2433, -12, 1936], "name": "Severin’s Dispatch Box", "yaw": 140}
+  {"kind": "cache", "look": "casket", "id": "sovereign_cabin", "at": [-2433, -12, 1936], "name": "Severin’s Dispatch Box", "yaw": 140},
+  {"kind": "mark", "id": "sovereign_orders", "at": [-2418.5, -1.5, 1756], "yaw": -60, "name": "Standing orders · When the bell strikes, the next watch comes on deck. Nobody comes before it, nobody after. Whoever strikes the bell stands by it.", "label": "Read the standing orders", "on": "board"},
+  {"kind": "secret", "is": "wall", "id": "sovereign_boys_wall", "at": [-2389.1, -3.3, 1796.8], "yaw": 166, "clues": ["footprints", "scratches"], "open": "Push the rock", "says": "It is a hatch, tarred and rubbed with sand by somebody who had time.", "distance_m": 8},
+  {"kind": "secret", "is": "wall", "id": "sovereign_boys_planks", "at": [-2414.5, -7, 1848], "yaw": -76, "clues": ["light", "clean_joint"], "open": "Press the loose strake", "says": "Two planks swing in. The gun beside them never did."},
+  {"kind": "cache", "look": "tin", "id": "sovereign_boys_tin", "at": [-2404.6, -3.2, 1815.6], "name": "Callum’s Biscuit Tin", "yaw": 60},
+  {"kind": "mark", "id": "sovereign_boys_slate", "at": [-2399.6, -3.2, 1815.5], "yaw": -40, "name": "A slate · Day 9. They still change the watch. The quartermaster nodded to me at four bells. I nodded back. I don’t think he knows either.", "label": "Read the slate", "on": "crate"},
+  {"kind": "secret", "is": "writing", "id": "sovereign_boys_count", "at": [-2404.2, -3.2, 1821], "yaw": 70, "open": "Read the scratches", "name": "It is 180 breaths from bell to bell. Go on the first"},
+  {"kind": "secret", "is": "wall", "id": "sovereign_hot_wall", "at": [-2358.5, -7, 1822.7], "yaw": -85, "clues": ["draught", "clean_joint"], "open": "Lean on the singing face", "says": "The mosaic turns on a pin. Warm air comes out, six hundred years old."},
+  {"kind": "cache", "look": "crock", "id": "sovereign_oils", "at": [-2342.6, -7, 1822.4], "name": "The Temple’s Good Oil", "yaw": -60},
+  {"kind": "cache", "look": "casket", "id": "sovereign_ledge", "at": [-2343.6, -5, 1871], "name": "What the First Singer Took Off", "yaw": -90},
+  {"kind": "secret", "is": "stone", "id": "sovereign_niche", "at": [-2380, -7, 1816], "yaw": 50, "open": "Pull the tile out", "name": "A Bather’s Rings"},
+  {"kind": "secret", "is": "wall", "id": "sovereign_venture_wall", "at": [-2483.4, -17.2, 1889.6], "yaw": 103, "clues": ["scratches", "footprints"], "open": "Slide the bulkhead", "says": "The Admiralty paid for one wall here. The purser put in another."},
+  {"kind": "cache", "look": "crate", "id": "sovereign_venture", "at": [-2500.6, -17.2, 1889.4], "name": "The Purser’s Private Venture", "yaw": 40},
+  {"kind": "secret", "is": "bottom", "id": "sovereign_venture_bottom", "of": "sovereign_venture", "open": "Lift the straw", "name": "Two Sets of Books"},
+  {"kind": "mark", "id": "sovereign_ledger", "at": [-2493.6, -17.2, 1889.8], "yaw": -30, "name": "Purser’s ledger · Eleven crates by the sledge way, no duty paid. The captain looks at the stars, so nobody looks at me.", "label": "Read the ledger", "on": "barrel"},
+  {"kind": "secret", "is": "wall", "id": "sovereign_pilot_wall", "at": [-2393, -12, 1941], "yaw": 180, "clues": ["light", "scratches"], "open": "Lean on the panel", "says": "It was bolted from this side. The bolt has rusted through."},
+  {"kind": "mark", "id": "sovereign_pilots_reckoning", "at": [-2389.6, -12, 1947], "yaw": -60, "name": "The pilot’s reckoning · Sober, and I will swear to it. We are steering by the sky below. I told him. He has shut me in. My position is true and nobody will read it. Tam Oake, pilot", "label": "Read the reckoning", "on": "crate"},
+  {"kind": "cache", "look": "casket", "id": "sovereign_pilots_case", "at": [-2396.4, -12, 1951.4], "name": "The Pilot’s Instrument Case", "yaw": 110},
+  {"kind": "secret", "is": "writing", "id": "sovereign_pilots_wall", "at": [-2389.8, -12, 1952.4], "yaw": -110, "open": "Read the scratches", "name": "I can see it from here. God help us it is beautiful"}
  ]
 }

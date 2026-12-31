@@ -30,6 +30,7 @@ impl Host {
             } else {
                 self.crew_finds_bodies(&mut band, now);
             }
+            self.crew_watch(&mut band, now);
             self.crew_alarm_goes_on(&mut band, now);
             let warned = self.crew_runs(&mut band);
             self.crew_at_a_loss(&mut band, now);
@@ -189,7 +190,8 @@ impl Host {
                     band.walks[i] = super::Walk { until: now + self.rules.ai.crew.hunt_look_s, due: 0.0, ..walk };
                 }
                 Task::Hunt if now < walk.until => {}
-                _ if rests && self.hunts_next(band, i) && !self.at_a_loss(band, now) => {
+                _ if rests && band.crew.bell_s.is_some() && !self.takes_the_watch(band, i) => {}
+                _ if rests && (band.crew.bell_s.is_some() || self.hunts_next(band, i)) && !self.at_a_loss(band, now) => {
                     band.hunted = i;
                     self.send_pair(band, i, Task::Hunt, to, vec![]);
                     self.crew_says(units[0], CrewWord::Hunts);
@@ -208,6 +210,7 @@ impl Host {
         }
         match walk.task {
             Task::Rest if now < walk.until || band.at_home_by_the_clock(self.hour) || self.shut_in(band, i) => {}
+            Task::Rest if band.crew.bell_s.is_some() && !self.takes_the_watch(band, i) => {}
             Task::Rest => {
                 if let Some(lost) = self.overdue(band, now) {
                     let first = band.net.rounds[lost][0];
