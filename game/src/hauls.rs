@@ -129,7 +129,7 @@ fn firsts(host: &Host) -> impl Iterator<Item = (&Mob, &Haul)> {
     let mut firsts = BTreeMap::new();
     for m in host.mobs() {
         let camp = host.camps().get(m.camp);
-        if let Some(haul) = camp.and_then(|c| c.crew.as_ref()?.haul.as_ref()) {
+        if let Some(haul) = camp.and_then(|c| c.carried()) {
             firsts.entry(m.camp).or_insert((m, haul));
         }
     }
