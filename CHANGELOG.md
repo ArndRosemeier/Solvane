@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.138 (2026-12-31)
+
+- **The Low Shift is a new place** (level 3 to 5, under the great hall of the Ironspine Gate, follow the rails beside the ore
+  bucket). Goblins strip a mine that is still being worked, each with a stolen lamp on the belt. The side ways are dark, so a
+  lamp that moves is a goblin, and two lamps are a pair. Two gangs walk rounds; one who gets away brings the others.
+- New in it: the low face, where the seam of iron and gold stands three benches high, a chandler who sells lamps and rope, the
+  thieves' paymaster in the pay office, a locked lamp store, and three hidden things behind walls.
+- For builders: a creature can carry a light that shines on the rock around it, and passages of a dungeon can be left without
+  torches (`unlit`).
+
 ## 1.137 (2026-12-31)
 
 - Groundwork for the new dungeons: spiders can wait under the roof of a cave and drop on whoever comes near. Threads that
