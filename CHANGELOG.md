@@ -3,16 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Ashen Marches are wild. By night the dead of the linen villages walk home with candles, in the blue they were buried in, across the meadows and on the Blight Road. In the morning the Dawnwarden come and burn whoever did not get there. By day thieves take the washing of the dead off the racks, and dig a pit before their hide.
-- Grey, swollen deer graze there and hounds hunt them, in ones and twos and no longer in threes. Stags the Blight has cracked open go alone. Mist-wraiths come in the amber fog only.
-- Ruined walls, old graves and fallen birches there change hands: thieves by day, the owners by night, or somebody with teeth.
-- Five trails to follow, and three named ones: Quarantine, the Unlisted and Gate-Shy, each with something of their own.
-- On some days something crosses the Marches: a whole village on its way home, two by two, or the Last White Stag, as high as a house.
-- No antler hangs in the air any more in the Hart's Shed near Sylvaris.
-- For makers: `SMALL_PLACE=<part of a name>` lets the slow test for things that hang in the air look at one small place alone, in under a minute.
-
 ## 1.367 (2026-12-31)
 
 - The Amber Riverlands are wild. The Red-Briar take toll at broken walls and in small woods, and lose them again to the militia, to orc outriders and to bears. Crocodiles hold the ponds, and with the night the drowned come up.
