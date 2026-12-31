@@ -214,6 +214,7 @@
       "roamers": [{"boss": "high_noon", "every_s": 1800, "out_s": 600}]
     },
     "cinderwick": {
+      "gap_m": 36,
       "note": "Shore crabs pry badges off the beach combs. Kettleback walks the ring for ten minutes in every half hour.",
       "groups": [
         {

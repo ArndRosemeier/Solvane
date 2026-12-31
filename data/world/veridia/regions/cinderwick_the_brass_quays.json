@@ -1,128 +1,38 @@
 {
-  "note": "From the contraband runners on the west coast up to the hot springs, the abandoned pump works and the drake nurseries. Lone stragglers away from their groups allow a solo approach.",
+  "note": "When the sea fog comes in, the drowned walk up the beach out of it. By day the drakes and the harpies have the hills, by night the smugglers, and whoever finds a place empty takes it. docs/overland/cinderwick_the_brass_quays.md says what is where.",
   "pockets": {
     "outcrop": 8,
     "tor": 4,
     "wall_stub": 4,
     "thicket": 3,
-    "boulder_field": 3,
-    "cairn": 3,
+    "boulder_field": 4,
+    "cairn": 4,
     "spring": 2,
     "gully": 3
   },
   "life": [
-    {
-      "recipe": "shore_crabs",
-      "per_km2": 7.0
-    },
-    {
-      "recipe": "rat_pack",
-      "per_km2": 4.0
-    },
-    {
-      "recipe": "bilge_ooze",
-      "per_km2": 4.0
-    },
-    {
-      "recipe": "harpy_roost",
-      "per_km2": 4.0
-    },
-    {
-      "recipe": "bleached_skeletons",
-      "per_km2": 5.0
-    },
-    {
-      "recipe": "drake_hatchlings",
-      "per_km2": 4.0
-    },
-    {
-      "recipe": "cliff_bandit_lurkers",
-      "per_km2": 4.0
-    },
-    {
-      "recipe": "skirmish_quay_road",
-      "per_km2": 3.0
-    },
-    {
-      "recipe": "mist_wraiths",
-      "per_km2": 2.0,
-      "active": ["night", "fog"]
-    }
+    {"recipe": "shore_crabs", "per_km2": 5.0},
+    {"recipe": "quay_rats", "per_km2": 3.0},
+    {"recipe": "bilge_ooze", "per_km2": 3.0},
+    {"recipe": "bell_harpies", "per_km2": 2.5},
+    {"recipe": "bleached_skeletons", "per_km2": 2.5},
+    {"recipe": "brass_hatchlings", "per_km2": 2.5},
+    {"recipe": "cliff_bandit_lurkers", "per_km2": 2.5},
+    {"recipe": "skirmish_quay_road", "per_km2": 2.0},
+    {"recipe": "mist_wraiths", "per_km2": 1.5, "active": ["night", "fog"]},
+    {"recipe": "drowned_crew", "per_km2": 4.0}
   ],
   "levels": {
     "anchors": [
-      {
-        "at": [
-          -2170,
-          3380
-        ],
-        "level": 7,
-        "radius_m": 190
-      },
-      {
-        "at": [
-          -1800,
-          3110
-        ],
-        "level": 9,
-        "radius_m": 230
-      },
-      {
-        "at": [
-          -1570,
-          3090
-        ],
-        "level": 10,
-        "radius_m": 170
-      },
-      {
-        "at": [
-          -1370,
-          3070
-        ],
-        "level": 11,
-        "radius_m": 230
-      },
-      {
-        "at": [
-          -1160,
-          3170
-        ],
-        "level": 12,
-        "radius_m": 180
-      },
-      {
-        "at": [
-          -1000,
-          3210
-        ],
-        "level": 14,
-        "radius_m": 190
-      },
-      {
-        "at": [
-          -1044,
-          3155
-        ],
-        "level": 15,
-        "radius_m": 100
-      },
-      {
-        "at": [
-          -1995,
-          3220
-        ],
-        "level": 7,
-        "radius_m": 180
-      },
-      {
-        "at": [
-          -1658,
-          3178
-        ],
-        "level": 9,
-        "radius_m": 145
-      }
+      {"at": [-2170, 3380], "level": 7, "radius_m": 190},
+      {"at": [-1800, 3110], "level": 9, "radius_m": 230},
+      {"at": [-1570, 3090], "level": 10, "radius_m": 170},
+      {"at": [-1370, 3070], "level": 11, "radius_m": 230},
+      {"at": [-1160, 3170], "level": 12, "radius_m": 180},
+      {"at": [-1000, 3210], "level": 14, "radius_m": 190},
+      {"at": [-1044, 3155], "level": 15, "radius_m": 100},
+      {"at": [-1995, 3220], "level": 7, "radius_m": 180},
+      {"at": [-1658, 3178], "level": 9, "radius_m": 145}
     ]
   },
   "holders": [
@@ -131,26 +41,49 @@
       "kind": "wall_stub",
       "most": 3,
       "who": [
-        {
-          "recipe": "cliff_bandit_lurkers",
-          "sign": "robbers",
-          "weight": 3,
-          "active": [
-            "day"
-          ]
-        },
-        {
-          "recipe": "bleached_skeletons",
-          "sign": "the_dead",
-          "weight": 3
-        },
-        {
-          "recipe": "rat_pack",
-          "sign": "vermin",
-          "weight": 1
-        }
+        {"recipe": "cliff_bandit_lurkers", "weight": 3, "active": ["day"], "sign": "robbers"},
+        {"recipe": "bleached_skeletons", "weight": 3, "sign": "the_dead"},
+        {"recipe": "quay_rats", "weight": 1, "sign": "vermin"}
       ],
       "empty": 1
+    },
+    {
+      "note": "The Fog Bell on the western cliff: harpies sit on it by day because it rings, the drowned gather under it in the fog, and at night the old dead come to look who tolls.",
+      "place": "fog_bell",
+      "offset_m": [14, 6],
+      "who": [
+        {"recipe": "drowned_crew", "weight": 6, "active": ["fog"], "sign": "the_dead"},
+        {"recipe": "bell_harpies", "weight": 3, "active": ["day"]},
+        {"recipe": "bleached_skeletons", "weight": 2, "active": ["night"], "sign": "the_dead"}
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The smugglers' store above Contraband Cove: they are there by night, and by day only what likes the smell of tar or a warm crate.",
+      "place": "smugglers_store",
+      "offset_m": [9, 8],
+      "who": [
+        {"recipe": "cliff_bandit_lurkers", "weight": 4, "active": ["night"], "sign": "robbers"},
+        {"recipe": "bilge_ooze", "weight": 2, "active": ["day"], "sign": "vermin"},
+        {"recipe": "brass_hatchlings", "weight": 1, "active": ["day"], "sign": "drakes"}
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Where Old Bellows sleeps when he sleeps. The hatchlings warm themselves in it, and at night robbers come for the brass.",
+      "place": "bellows_bed",
+      "offset_m": [-13, 8],
+      "who": [
+        {"recipe": "brass_hatchlings", "weight": 4, "active": ["day"]},
+        {"recipe": "cliff_bandit_lurkers", "weight": 2, "active": ["night"], "sign": "robbers"}
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Contraband Cove is the smugglers' own, but not in the fog: then those they left in the water come for the cargo.",
+      "place": "contraband_cove",
+      "offset_m": [48, 8],
+      "who": [{"own": true, "weight": 2}, {"recipe": "drowned_crew", "weight": 5, "active": ["fog"], "sign": "the_dead"}]
     }
   ],
   "vents": [
@@ -176,241 +109,60 @@
       "damage": 7,
       "foes": 13
     },
-    {
-      "id": "penny_twin",
-      "place": "penny_springs",
-      "offset_m": [40, 32],
-      "of": "steam",
-      "radius": 2.0,
-      "period": 12,
-      "damage": 6,
-      "foes": 11
-    }
+    {"id": "penny_twin", "place": "penny_springs", "offset_m": [40, 32], "of": "steam", "radius": 2.0, "period": 12, "damage": 6, "foes": 11}
   ],
   "at_places": [
-    {
-      "place": "contraband_cove",
-      "recipe": "cliff_bandit_lurkers",
-      "offset_m": [
-        35,
-        -20
-      ]
-    },
-    {
-      "place": "penny_springs",
-      "recipe": "penny_steam_vent",
-      "offset_m": [
-        -42,
-        -10
-      ]
-    },
-    {
-      "place": "penny_springs",
-      "recipe": "penny_steam_vent",
-      "offset_m": [
-        22,
-        43
-      ]
-    },
-    {
-      "place": "penny_springs",
-      "recipe": "penny_steam_vent",
-      "offset_m": [
-        75,
-        -12
-      ]
-    },
-    {
-      "place": "last_shift",
-      "recipe": "shift_clinker_vent",
-      "offset_m": [
-        -63,
-        -3
-      ]
-    },
-    {
-      "place": "last_shift",
-      "recipe": "shift_pair",
-      "offset_m": [
-        -132,
-        43
-      ]
-    },
-    {
-      "place": "last_shift",
-      "recipe": "shift_clinker_vent",
-      "offset_m": [
-        48,
-        -5
-      ]
-    },
-    {
-      "place": "last_shift",
-      "recipe": "slag_crust_vent",
-      "offset_m": [
-        121,
-        7
-      ]
-    },
-    {
-      "place": "slag_tooth_roost",
-      "recipe": "slag_crust_vent",
-      "offset_m": [
-        -154,
-        -8
-      ]
-    },
-    {
-      "place": "slag_tooth_roost",
-      "recipe": "slag_wing_vent",
-      "offset_m": [
-        -91,
-        -13
-      ]
-    },
-    {
-      "place": "slag_tooth_roost",
-      "recipe": "slag_nest",
-      "offset_m": [
-        -63,
-        -46
-      ]
-    },
-    {
-      "place": "slag_tooth_roost",
-      "recipe": "slag_wing_vent",
-      "offset_m": [
-        -35,
-        3
-      ]
-    },
-    {
-      "place": "slag_tooth_roost",
-      "recipe": "slag_wing_vent",
-      "offset_m": [
-        -70,
-        59
-      ]
-    },
-    {
-      "place": "slag_tooth_roost",
-      "recipe": "slag_crust_vent",
-      "offset_m": [
-        28,
-        75
-      ]
-    },
-    {
-      "place": "contraband_cove",
-      "recipe": "cliff_bandit_lurkers",
-      "offset_m": [
-        62,
-        38
-      ]
-    },
-    {
-      "place": "contraband_cove",
-      "recipe": "drake_hatchlings",
-      "offset_m": [
-        145,
-        -50
-      ]
-    },
-    {
-      "place": "penny_springs",
-      "recipe": "cliff_bandit_lurkers",
-      "offset_m": [
-        -155,
-        95
-      ]
-    },
-    {
-      "place": "penny_springs",
-      "recipe": "penny_steam_vent",
-      "offset_m": [
-        -93,
-        22
-      ]
-    },
-    {
-      "place": "penny_springs",
-      "recipe": "penny_steam_vent",
-      "offset_m": [
-        154,
-        -12
-      ]
-    },
-    {
-      "place": "last_shift",
-      "recipe": "shift_clinker_vent",
-      "offset_m": [
-        -230,
-        15
-      ]
-    },
-    {
-      "place": "last_shift",
-      "recipe": "slag_crust_vent",
-      "offset_m": [
-        -161,
-        2
-      ]
-    },
-    {
-      "place": "last_shift",
-      "recipe": "shift_clinker_vent",
-      "offset_m": [
-        -67,
-        44
-      ]
-    },
-    {
-      "place": "last_shift",
-      "recipe": "shift_clinker_vent",
-      "offset_m": [
-        105,
-        77
-      ]
-    },
-    {
-      "place": "last_shift",
-      "recipe": "shift_pair",
-      "offset_m": [
-        157,
-        69
-      ]
-    },
-    {
-      "place": "slag_tooth_roost",
-      "recipe": "slag_wing_vent",
-      "offset_m": [
-        -121,
-        41
-      ]
-    }
+    {"place": "contraband_cove", "recipe": "cliff_bandit_lurkers", "offset_m": [35, -20]},
+    {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [-42, -10]},
+    {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [22, 43]},
+    {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [75, -12]},
+    {"place": "last_shift", "recipe": "shift_clinker_vent", "offset_m": [-63, -3]},
+    {"place": "last_shift", "recipe": "shift_pair", "offset_m": [-132, 43]},
+    {"place": "last_shift", "recipe": "shift_clinker_vent", "offset_m": [48, -5]},
+    {"place": "last_shift", "recipe": "slag_crust_vent", "offset_m": [121, 7]},
+    {"place": "slag_tooth_roost", "recipe": "slag_crust_vent", "offset_m": [-154, -8]},
+    {"place": "slag_tooth_roost", "recipe": "slag_wing_vent", "offset_m": [-91, -13]},
+    {"place": "slag_tooth_roost", "recipe": "slag_nest", "offset_m": [-63, -46]},
+    {"place": "slag_tooth_roost", "recipe": "slag_wing_vent", "offset_m": [-35, 3]},
+    {"place": "slag_tooth_roost", "recipe": "slag_wing_vent", "offset_m": [-70, 59]},
+    {"place": "slag_tooth_roost", "recipe": "slag_crust_vent", "offset_m": [28, 75]},
+    {"place": "contraband_cove", "recipe": "cliff_bandit_lurkers", "offset_m": [62, 38]},
+    {"place": "contraband_cove", "recipe": "brass_hatchlings", "offset_m": [145, -50]},
+    {"place": "penny_springs", "recipe": "cliff_bandit_lurkers", "offset_m": [-155, 95]},
+    {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [-93, 22]},
+    {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [154, -12]},
+    {"place": "last_shift", "recipe": "shift_clinker_vent", "offset_m": [-230, 15]},
+    {"place": "last_shift", "recipe": "slag_crust_vent", "offset_m": [-161, 2]},
+    {"place": "last_shift", "recipe": "shift_clinker_vent", "offset_m": [-67, 44]},
+    {"place": "last_shift", "recipe": "shift_clinker_vent", "offset_m": [105, 77]},
+    {"place": "last_shift", "recipe": "shift_pair", "offset_m": [157, 69]},
+    {"place": "slag_tooth_roost", "recipe": "slag_wing_vent", "offset_m": [-121, 41]}
   ],
   "great": {
-    "note": "On some days something crosses the wild, once, and is gone: the great slag-wing on foot, or the crabs' march from one shore to the other. Most days have nothing.",
+    "note": "On some days something crosses the wild, once, and is gone: the great slag-wing on foot, the crabs' march from one shore to the other, or a drowned crew in file on its way through the fog. Most days have nothing.",
     "often": 0.25,
     "may": [
-      { "id": "old_bellows", "what": "crosses", "who": ["old_bellows"], "weight": 2, "times": ["day", "dusk"] },
-      { "id": "crab_march", "what": "crosses", "who": ["shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab"], "weight": 1, "times": ["dawn", "night"], "apart_m": 2.0 }
+      {"id": "old_bellows", "what": "crosses", "who": ["old_bellows"], "weight": 2, "times": ["day", "dusk"]},
+      {
+        "id": "crab_march",
+        "what": "crosses",
+        "who": ["shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab"],
+        "weight": 1,
+        "times": ["dawn", "night"],
+        "apart_m": 3.0
+      },
+      {
+        "id": "drowned_muster",
+        "what": "crosses",
+        "who": ["drowned_deckhand", "drowned_deckhand", "drowned_deckhand", "drowned_deckhand", "drowned_deckhand"],
+        "weight": 3,
+        "times": ["fog"],
+        "apart_m": 4.0
+      }
     ]
   },
-  "traps": [
-    {
-      "kind": "pit",
-      "owner": "cliff_bandit_lurkers",
-      "per_km2": 0.4
-    }
-  ],
-  "ambushes": [
-    {
-      "stage": "felled_tree",
-      "recipe": "cliff_bandit_ambush",
-      "per_km2": 0.3
-    }
-  ],
+  "traps": [{"kind": "pit", "owner": "cliff_bandit_lurkers", "per_km2": 0.4}],
+  "ambushes": [{"stage": "felled_tree", "recipe": "cliff_bandit_ambush", "per_km2": 0.3}],
   "trails": [
     {
       "id": "cove_crate",
@@ -422,7 +174,7 @@
       "signs": ["twig"],
       "cunning": "easy",
       "to": [[-2000, 3300], [-2100, 3420], [-2050, 3500]],
-      "leads": { "buried": "Smugglers' crate" }
+      "leads": {"buried": "Smugglers' crate"}
     },
     {
       "id": "sailcloth",
@@ -432,7 +184,38 @@
       "signs": ["blood", "twig"],
       "cunning": "sharp",
       "to": [[-900, 4054], [-2100, 3904], [-1950, 4054]],
-      "leads": { "named": "sailcloth" }
+      "leads": {"named": "sailcloth"}
+    },
+    {
+      "id": "copper_wire",
+      "note": "A rat that drags a spool of copper wire. Shipwrights bet on what it takes next.",
+      "maker": "spooltail",
+      "prints": ["paw", "drag"],
+      "signs": ["dung"],
+      "cunning": "easy",
+      "to": [[-1960, 3640], [-1900, 3300], [-1080, 3300]],
+      "leads": {"named": "spooltail"}
+    },
+    {
+      "id": "drowned_walk",
+      "note": "Wet boots up from the beach. They all go to the bell.",
+      "maker": "drowned_deckhand",
+      "count": [2, 4],
+      "prints": ["boot", "drag"],
+      "cunning": "easy",
+      "to": [[-2212, 3776]],
+      "leads": {"place": "The Fog Bell"}
+    },
+    {
+      "id": "pay_chest",
+      "note": "Somebody took the pay of the Last Shift and did not get far with it.",
+      "maker": "people",
+      "who": "a thief with a heavy load",
+      "prints": ["boot", "drag"],
+      "signs": ["blood"],
+      "cunning": "rare",
+      "to": [[-1130, 3230], [-1620, 3110], [-900, 3330]],
+      "leads": {"buried": "Last Shift pay chest"}
     }
   ]
 }

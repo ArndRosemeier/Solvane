@@ -16,15 +16,9 @@
     {"named": "ninepence", "region": "cinderwick_the_brass_quays", "recipe": "penny_steam_vent", "stands_in_for": "penny_steam"},
     {"named": "unpaid_hour", "region": "cinderwick_the_brass_quays", "recipe": "shift_pair", "stands_in_for": "shift_clinker"},
     {
-      "named": "spooltail",
-      "region": "cinderwick_the_brass_quays",
-      "recipe": "rat_pack",
-      "stands_in_for": "wharf_rat"
-    },
-    {
       "named": "bell_thief",
       "region": "cinderwick_the_brass_quays",
-      "recipe": "harpy_roost",
+      "recipe": "bell_harpies",
       "stands_in_for": "cliff_harpy"
     },
     {

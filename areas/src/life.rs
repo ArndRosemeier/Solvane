@@ -271,6 +271,9 @@ pub struct StarterRing {
     /// Stronger beasts that walk the whole ring now and then.
     #[serde(default)]
     pub roamers: Vec<RingRoamer>,
+    /// How far apart its groups are, where a town has the room for more than `gap_m`.
+    #[serde(default)]
+    pub gap_m: Option<f32>,
 }
 
 /// A boss (bestiary `bosses`) that walks a circuit of a start town's ring:
@@ -1612,7 +1615,7 @@ fn plant_starter_rings(
     // meet a ring before it waits for that one's groups.
     let planted = spread::map(&rings, |r| {
         let alone = rings[..r.ti].iter().all(|o| {
-            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + st.gap_m
+            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + r.ring.gap_m.unwrap_or(st.gap_m)
         });
         alone.then(|| r.plant(continent, life, levels, seed, &others))
     });
@@ -1690,6 +1693,7 @@ impl StartRing<'_> {
         let map = &continent.map;
         let mut out: Vec<PlannedCamp> = vec![];
         let from = self.from();
+        let gap = ring.gap_m.unwrap_or(st.gap_m);
         let keep = Some((place.at, from));
         // Only ground a new character walks to from the gate: no starter
         // camp up on a mesa top or bench the cliffs cut off.
@@ -1715,8 +1719,8 @@ impl StartRing<'_> {
                 let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
                 if !ground_ok(continent, p, Some(town), rules::PACK_SLOPE)
                     || !reach.reached(p)
-                    || others.iter().any(|o| dist(o.at, p) < st.gap_m)
-                    || out.iter().any(|c| dist(c.at, p) < st.gap_m)
+                    || others.iter().any(|o| dist(o.at, p) < gap)
+                    || out.iter().any(|c| dist(c.at, p) < gap)
                 {
                     continue;
                 }

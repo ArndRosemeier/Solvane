@@ -1,0 +1,15 @@
+{
+  "note": "Young canyon drakes on the warm slag round Cinderwick, one alone or two.",
+  "id": "brass_hatchlings",
+  "name": "Canyon-drake hatchlings",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "canyon_drake_hatchling",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

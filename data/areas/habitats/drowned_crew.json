@@ -1,0 +1,25 @@
+{
+  "note": "They come out of the sea with the fog and keep near it.",
+  "homes": {
+    "meadow": 1.0,
+    "boulder_field": 0.6,
+    "wall_stub": 0.5,
+    "cairn": 0.4
+  },
+  "water_m": 150,
+  "avoids": {
+    "town": 200,
+    "road": 25,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 150,
+  "way": "haunt",
+  "active": [
+    "fog"
+  ],
+  "resident_chance": 0.9
+}
