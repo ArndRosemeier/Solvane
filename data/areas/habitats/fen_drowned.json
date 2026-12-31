@@ -1,0 +1,26 @@
+{
+  "note": "The drowned walk in the fog, by day too.",
+  "homes": {
+    "marsh_bank": 1.0,
+    "pond": 0.8,
+    "meadow": 0.6,
+    "wood_edge": 0.5,
+    "copse": 0.4,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 200,
+    "road": 25,
+    "camp": 100
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 110,
+  "way": "haunt",
+  "active": [
+    "fog"
+  ],
+  "resident_chance": 0.8
+}

@@ -648,6 +648,24 @@
       ]
     },
     {
+      "id": "peat_boar",
+      "name": "Peat boar",
+      "family": "boar",
+      "levels": [14, 26],
+      "rank": "standard",
+      "where": ["duskhollow_fen"],
+      "note": "Black and shaggy with peat to the eyes: the boars of Duskhollow Fen, bigger and worse tempered than those of the dry woods."
+    },
+    {
+      "id": "fen_deer",
+      "name": "Fen deer",
+      "family": "game",
+      "levels": [10, 26],
+      "rank": "minion",
+      "where": ["duskhollow_fen"],
+      "note": "Small dark deer that live between the pools of Duskhollow Fen (data/wildlife.json) and what the alligators wait for."
+    },
+    {
       "id": "razorback_boar",
       "name": "Razorback boar",
       "family": "boar",
@@ -788,7 +806,7 @@
       ],
       "rank": "standard",
       "where": [
-        "the_amber_riverlands"
+        "the_amber_riverlands", "duskhollow_fen"
       ],
       "faction": "red_briar_highwaymen"
     },
@@ -2495,7 +2513,7 @@
       ],
       "rank": "standard",
       "where": [
-        "the_amber_riverlands"
+        "the_amber_riverlands", "duskhollow_fen"
       ],
       "faction": "red_briar_highwaymen"
     },
@@ -3203,7 +3221,7 @@
       ],
       "note": "Peat-dark slime that lies in the fen's pools like a patch of mud."
     },
-    {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [14, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
+    {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
     {"id": "tun_rat", "name": "Cellar tun-rat", "family": "beast", "levels": [15, 17], "rank": "standard", "where": ["thornwall_estate", "underways"], "note": "Fat on forty years of spilled wine and what lay beside it."},
     {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen", "thornwall_estate", "underways"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
     {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
@@ -4303,6 +4321,23 @@
       "abilities": [],
       "rotation": [],
       "note": "A dead knight's horse that still carries his empty saddle from barrow to barrow (`great` in the region's file). It gallops, stands to listen, and gallops on. Whoever hurts it is ridden down."
+    },
+    {
+      "id": "the_barge",
+      "name": "The Barge",
+      "zone": "duskhollow_fen",
+      "place": "Overland, on some days, from one pond to another",
+      "level": 25,
+      "rank": "veteran",
+      "family": "reptile",
+      "pace": "heavy",
+      "hp": 2.6,
+      "damage": 1.3,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [{"ability": "death_roll"}],
+      "note": "Old Tolljaw's mother, the fishers say: an alligator as long as a river barge that changes ponds on some days (`great` in the region's file)."
     },
     {
       "id": "old_slough",

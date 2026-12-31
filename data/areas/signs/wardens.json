@@ -1,0 +1,81 @@
+{
+  "note": "Dawnwardens in the fen: their banner, a small fire that burns warm, bedrolls and a stack of cut stakes. In the fen a warm light is the only good one. They leave the ashes and the stakes.",
+  "things": [
+    {
+      "prop": "cold_fire_ring",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        0.5,
+        3
+      ],
+      "stays": true
+    },
+    {
+      "prop": "bedroll",
+      "count": [
+        2,
+        2
+      ],
+      "ring": [
+        2.4,
+        3.6
+      ],
+      "faces_in": true
+    },
+    {
+      "prop": "camp_banner",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        5,
+        7
+      ],
+      "upright": true
+    },
+    {
+      "prop": "supply_crates",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        4.5,
+        6
+      ],
+      "scale": [
+        0.7,
+        0.8
+      ]
+    },
+    {
+      "prop": "firewood_heap",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        3.2,
+        5
+      ],
+      "scale": [
+        0.8,
+        1
+      ],
+      "stays": true
+    }
+  ],
+  "fire": {
+    "burns": "warm",
+    "on": "cold_fire_ring",
+    "up_m": 0.1,
+    "flames": 0.8,
+    "smoke": 0.9,
+    "light": 3.4,
+    "range_m": 13
+  }
+}
