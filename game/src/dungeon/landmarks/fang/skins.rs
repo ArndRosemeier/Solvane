@@ -10,10 +10,10 @@ use super::super::{finish, Art};
 use super::*;
 use solvane_areas::noise::fbm2;
 
-const ACROSS: usize = 18;
-const DOWN: usize = 16;
 /// How far up the smallest skins of the gallery hang.
 const AT_EYES_M: f32 = 1.55;
+/// Where the torches of the gallery stand on the wall of the skins (`Warren::light_spots`).
+const GALLERY_LAMPS: [f32; 2] = [32.5, 10.5];
 /// Each skin of the gallery against the one before it.
 const SMALLER: f32 = 0.72;
 
@@ -23,10 +23,12 @@ const SMALLER: f32 = 0.72;
 fn skin(m: &mut Mesh, hook: Vec3, long: f32, [wide, flat]: [f32; 2], wall: Vec3, seed: u64) -> EngineResult<()> {
     #[cfg(test)]
     crate::flicker::note(&[hook, hook - Y * long], wide);
+    // Fine enough to fray; the small ones need less of it.
+    let (across, down) = if long > 1.8 { (34, 52) } else { (16, 24) };
     let side = wall.cross(Y);
     let lean = (seed % 7) as f32 - 3.;
     let spot = |i: usize, j: usize, inside: f32| {
-        let (u, v) = (i as f32 / ACROSS as f32 * TAU, j as f32 / DOWN as f32);
+        let (u, v) = (i as f32 / across as f32 * TAU, j as f32 / down as f32);
         // Gathered at the hook, a hood, a waist and the long tail.
         let r = wide * (0.1 + 0.9 * (v * 3.4).min(1.).powf(0.7)) * (1. - 0.84 * ((v - 0.24) / 0.76).max(0.).powf(0.85));
         let fold = 1. + 0.2 * (u * 5. + v * 3.).sin() * (0.35 + v) + 0.5 * fbm2(seed, u * 1.3, v * 6., 2);
@@ -34,32 +36,57 @@ fn skin(m: &mut Mesh, hook: Vec3, long: f32, [wide, flat]: [f32; 2], wall: Vec3,
         let bow = side * (wide * 0.16 * lean * (v * 2.6).sin() * v) + wall * (wide * 0.3 * v * v);
         hook - Y * long * v + bow + side * u.cos() * r + wall * u.sin() * r * flat
     };
+    // It hangs in strips at the end, and long rips run up into it.
+    let torn = |u: f32, v: f32| {
+        let along = fbm2(seed ^ 5, u * 2.6, v * 3.2, 3);
+        let end = 0.8 + 0.3 * fbm2(seed ^ 7, u * 3.4, 0.5, 2);
+        v > end || v > 0.16 && along > 0.27 - 0.1 * v
+    };
+    // Triangle by triangle, leaning to and fro: the edges come out frayed.
+    let mut left: Vec<[[usize; 2]; 3]> = vec![];
+    for (i, j) in (0..down).flat_map(|j| (0..across).map(move |i| (i, j))) {
+        let [a, b, c, d] = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+        let halves = if (i + j) % 2 == 0 {
+            [([a, b, c], [0.67, 0.33]), ([a, c, d], [0.33, 0.67])]
+        } else {
+            [([a, b, d], [0.33, 0.33]), ([b, c, d], [0.67, 0.67])]
+        };
+        let whole = |[dx, dy]: [f32; 2]| !torn((i as f32 + dx) / across as f32 * TAU, (j as f32 + dy) / down as f32);
+        left.extend(halves.into_iter().filter(|h| whole(h.1)).map(|h| h.0));
+    }
+    // What a rip has cut off from the hook has long fallen down.
+    let mut holds: Vec<bool> = (0..across * (down + 1)).map(|n| n < across).collect();
+    let at = |[i, j]: [usize; 2]| j * across + i % across;
+    loop {
+        let before = holds.iter().filter(|h| **h).count();
+        for t in left.iter().chain(left.iter().rev()) {
+            if t.iter().any(|p| holds[at(*p)]) {
+                t.iter().for_each(|p| holds[at(*p)] = true);
+            }
+        }
+        if holds.iter().filter(|h| **h).count() == before {
+            break;
+        }
+    }
+    left.retain(|t| holds[at(t[0])]);
     for back in [false, true] {
         let mut ids = vec![];
-        for j in 0..=DOWN {
-            for i in 0..=ACROSS {
+        for j in 0..=down {
+            for i in 0..=across {
                 let id = m.add_point(spot(i, j, if back { 0.012 } else { 0. }))?;
-                let v = j as f32 / DOWN as f32;
+                let v = j as f32 / down as f32;
                 // Dry and pale at the top; the damp has been at the tail.
-                let damp = (v * 0.55 + fbm2(seed ^ 9, i as f32 * 0.5, v * 5., 3) * 0.8).clamp(0., 1.);
+                let damp = (v * 0.55 + fbm2(seed ^ 9, i as f32 / across as f32 * 9., v * 5., 3) * 0.8).clamp(0., 1.);
                 m.set_point_color(id, rgb(238, 226, 188).lerp(rgb(132, 146, 98), damp))?;
                 ids.push(id);
             }
         }
-        for j in 0..DOWN {
-            for i in 0..ACROSS {
-                // Torn along the belly, where it crept out.
-                let torn = fbm2(seed ^ 5, (i % ACROSS) as f32 * 0.55, j as f32 * 0.6, 2) + if j + 3 > DOWN { 0.14 } else { 0. };
-                if j > 2 && torn > 0.2 {
-                    continue;
-                }
-                let at = |i: usize, j: usize| ids[j * (ACROSS + 1) + i];
-                let [a, b, c, d] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-                if back {
-                    m.add_quad(a, b, c, d)?;
-                } else {
-                    m.add_quad(d, c, b, a)?;
-                }
+        for t in &left {
+            let [p, q, r] = t.map(|[i, j]| ids[j * (across + 1) + i]);
+            if back {
+                m.add_triangle(p, q, r)?;
+            } else {
+                m.add_triangle(r, q, p)?;
             }
         }
     }
@@ -131,6 +158,11 @@ fn gallery(k: &mut Works) -> EngineResult<()> {
     let mut long = 3.5f32;
     let mut x = 35.5f32;
     for i in 0..10 {
+        // Never over a lamp of this wall.
+        let clear = long * 0.24 + 0.7;
+        if let Some(lamp) = GALLERY_LAMPS.into_iter().find(|l| (l - x).abs() < clear) {
+            x = lamp - clear;
+        }
         let y = (long + 0.62).max(AT_EYES_M);
         let from = Vec3::new(x, y, 0.);
         let wall = room.wall(from, Z, 9.).ok_or_else(|| bad(format!("no wall for skin {i} of the gallery")))?;
