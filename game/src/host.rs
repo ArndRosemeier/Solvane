@@ -3232,6 +3232,7 @@ impl Host {
         }
         for (unit, killer) in broken {
             self.censer_falls(unit, killer);
+            self.rite_spilt(unit, killer);
         }
         for who in fell {
             // Remove them before death_tick can release an entire wiped party.

@@ -114,6 +114,11 @@ pub struct NestAi {
     pub mends_s: f32,
     /// An alarm bell that hears a fight rings this often (s).
     pub rings_every_s: f32,
+    /// A rite that nobody disturbs is over after this long (s).
+    pub rite_s: f32,
+    /// What one sees of it on the bowl: one more of it with every part of the rite that is sung.
+    /// It outlasts one part a little, so that the light sinks when they stop.
+    pub rite: crate::data::StatusDef,
     /// Holds whoever gets up off the ground while it does.
     pub gets_up: crate::data::StatusDef,
     pub creeps: CreepAi,
@@ -159,12 +164,17 @@ impl NestAi {
         if !(c.step_m > 0. && c.warns_s >= 1. && c.every_s > c.warns_s) {
             return Err(LoadError("ai.nests.creeps needs a step and at least a second of warning, less than `every_s`".into()));
         }
-        let sizes = [self.every_s, self.stays_awake, self.rises_s, self.rises_health, self.mends_s, self.rings_every_s];
-        if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.rises_health <= 1. && self.at_once > 0 {
+        let sizes = [self.every_s, self.stays_awake, self.rises_s, self.rises_health, self.mends_s, self.rings_every_s, self.rite_s];
+        if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.rises_health <= 1. && self.at_once > 0 && self.rite.max_stacks > 1 && self.rite.duration > self.rite_part_s() {
             Ok(())
         } else {
-            Err(LoadError("ai.nests needs positive values and rises_health up to 1".into()))
+            Err(LoadError("ai.nests needs positive values, rises_health up to 1, and a rite in parts that last longer than one is sung".into()))
         }
+    }
+
+    /// So long (s) one part of a rite is sung.
+    pub fn rite_part_s(&self) -> f32 {
+        self.rite_s / self.rite.max_stacks as f32
     }
 }
 
