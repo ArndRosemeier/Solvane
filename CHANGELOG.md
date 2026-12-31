@@ -13,6 +13,14 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Wim Latch, a linen thief who has been buried twice, lives behind the shelves. He is alive, neutral, and buys and sells.
 - Two errands from Oren Vale at Ashbury market: "The Second Column" and "Buried Once".
 
+## 1.217 (2026-12-31)
+
+- **The Ash-Censer Reliquary is a new place** (level 20 to 24, in the Ashen Marches south of Ashbury). Twelve wardens promised to keep
+  the abbey's dead dry until somebody came for them, and nobody came. Bronze censers smoke in their halls. The dead near one hit
+  harder and get up once more. Knock it over: the smoke is gone, and its coals burn for you.
+- The Reliquary Warden breathes himself whole while he stands in the smoke. Tip his four censers, or draw him out.
+- Two places are hidden there, and what lies in the second leads to the abbey. Tessa Wynne in Ashbury has a new task about it.
+
 ## 1.216 (2026-12-31)
 
 - Under Thornwall (level 15 to 20, down the grate in the estate's kitchen garden): the Turnkey no longer stands in his cells. He walks through all the cellars with a lantern, and one hears his keys from far off. When he sees somebody he shakes the ring, and his watch comes.

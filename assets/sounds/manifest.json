@@ -4198,6 +4198,22 @@
    "take": "nest/opens_bones.t2",
    "mode": "one"
   },
+  "nest/opens_censer_1.ogg": {
+   "seconds": 2.6,
+   "peak_db": -6.8,
+   "rms_db": -22.9,
+   "prompt": "The sound of a heavy bronze censer on three legs knocked over on a stone floor, one deep metal clang, the lid rattling, hot coals scattering and hissing, no voices, no music",
+   "take": "nest/opens_censer.t1",
+   "mode": "one"
+  },
+  "nest/opens_censer_2.ogg": {
+   "seconds": 2.6,
+   "peak_db": -6.8,
+   "rms_db": -22.9,
+   "prompt": "The sound of a heavy bronze censer on three legs knocked over on a stone floor, one deep metal clang, the lid rattling, hot coals scattering and hissing, no voices, no music",
+   "take": "nest/opens_censer.t2",
+   "mode": "one"
+  },
   "nest/opens_nest_1.ogg": {
    "seconds": 1.6,
    "peak_db": -4.9,
