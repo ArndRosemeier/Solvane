@@ -28,9 +28,6 @@
   ],
   "resident_chance": 0.82,
   "prey": [
-    "razorback_boar",
-    "red_deer_hind",
-    "wild_rabbit",
-    "honey_badger"
+    "still_hind"
   ]
 }

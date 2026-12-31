@@ -11,6 +11,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - New there: rams with great horns, people who live off what falls, singers of the Fang over bowls that burn green, six trails, and three named beasts: Standing Ovation, Lost Property and Heavy Landing.
 - For makers: `storm_color` gives a region's storm its colour (docs/overland/WEATHER.md), `lean_deg` leans a thing in a small place by so much and not at random, and `tools/stone_figures.py` turns any creature to stone.
 
+## 1.386 (2026-12-31)
+
+- In the Chasm of Falling Roots live quiet deer now, so that the pumas, harpies and bears there have something to hunt. The hollow singers really cast
+  light, and the world map shows the land as it is.
+
 ## 1.385 (2026-12-31)
 
 - **The Chasm of Falling Roots is wild** (levels 22 to 36): the roots carry every sound, and everybody listens at them. House Drath's listeners and
