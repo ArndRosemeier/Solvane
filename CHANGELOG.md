@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.173 (2026-12-31)
+
+- **The rats under Cinderwick market have a king** (level 3 to 5). Take the market grate and go southwest at the fork, down to the
+  sluices: a gnawed hole leads to their larder, their nursery and the hall where His Majesty of the Spoons lies before
+  everything that ever fell through the grate. The rats go about in twos, and the squeaker of each pair calls the next one. Quiet it first.
+  Cora Cork at the market has a new errand for it, "The Drainage Tax". Two walls are not what they seem, and one of them is a way in
+  behind the king. The throne in the court stands empty now; the blue ring still buys the seal there, and the way to the inn is as quiet as before.
+- For other dungeons: the trade `squealer`, the first for animals. It calls the next pair of its crew.
+
 ## 1.172 (2026-12-31)
 
 - Bellkeeper's Rest, in the hill south of Valenport (level 6 to 7), is made anew. Every one of the dead there has a string to a bell. They lie on their slabs in two long rows, and when a bell rings the nearest gets up. The Under-Ringer walks the rows with a hand bell, and the keeper, Osric Knell, stands at the great one. Break the ringing, or strike down those who lie before you go for the keeper.
