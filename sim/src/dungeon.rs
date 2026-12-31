@@ -54,7 +54,12 @@ impl Place {
             out.push((c.id.clone(), ids(&c.home.mobs)));
             out.extend(c.pairs.iter().map(|p| (format!("{}_{}", c.id, p.id), ids(&p.mobs))));
         }
-        for n in &self.nests {
+        // A captain has one of his crew beside him at a time, the next once that one has fallen.
+        for (id, mobs) in &mut out {
+            let first = self.nests.iter().find(|n| n.captain.as_ref() == Some(id));
+            mobs.extend(first.and_then(|n| n.broods.first()).map(|b| ids(b)).unwrap_or_default());
+        }
+        for n in self.nests.iter().filter(|n| n.captain.is_none()) {
             out.extend(n.broods.iter().map(|b| (n.id.clone(), ids(b))));
         }
         out
@@ -87,6 +92,8 @@ struct Pair {
 struct Nest {
     id: String,
     broods: Vec<Vec<Mob>>,
+    #[serde(default)]
+    captain: Option<String>,
 }
 
 /// What this needs of a camp of `data/encounters/<place>.json`.
@@ -357,6 +364,14 @@ mod tests {
         let fights: Vec<(String, usize)> = place.fights().into_iter().map(|(id, mobs)| (id, mobs.len())).collect();
         let want = [("gang", 2), ("gang_road", 2), ("burrow", 1), ("burrow", 1)];
         assert_eq!(fights, want.map(|(id, n)| (id.to_string(), n)));
+    }
+
+    #[test]
+    fn a_captain_fights_beside_one_of_his_crew() {
+        let grave = |id: &str| format!(r#"{{"id": "{id}", "captain": "bosun", "broods": [[{{"creature": "hand", "level": 3}}]]}}"#);
+        let text = format!(r#"{{"camps": [{{"id": "bosun", "mobs": [{{"creature": "b", "level": 5}}]}}], "nests": [{}, {}]}}"#, grave("one"), grave("two"));
+        let place: Place = serde_json::from_str(&text).unwrap();
+        assert_eq!(place.fights(), [("bosun".to_string(), vec![("b".to_string(), 5), ("hand".to_string(), 3)])]);
     }
 
     #[test]

@@ -28,6 +28,17 @@ Destroyed before anything came out, it stays empty: that is what a ranged attack
 
 The dead return with everybody else's: not while a player is inside, and not until five minutes after the last one left. Whoever came out and lives goes back inside when nobody is near.
 
+## A captain and his crew
+
+`"captain": "<camp id>"` on a nest whose dead `gets_up` makes it a grave beside its captain, the first mob of that camp in the same file:
+
+- Nobody there wakes by themselves, by nearness or by a noise. While the captain fights, and is within `wakes_m` of the grave, he pipes one of them up. The next one follows when that one has fallen, so it is never more than the captain and one of his crew.
+- With `rises` whoever fell gets up once more, for as long as he stands.
+- When he falls, all of them fall with him, also those who still lie there. When he was beaten on an earlier visit, nothing lies there.
+- Whoever breaks the bones before he notices has less to do. So leave a way to get at them: a second entrance behind his back, or a corner he does not see.
+
+Give more graves a `from` of `normal` and `high`: density then changes how long he can go on, never how many fight at once. Lay the first captain in the first room with one of his crew, and everybody knows the rule for the rest of the place. The simulator counts him and one of them as a pair. Example: Old Mariner's Barrow. The code is `game/src/host_nests/captain.rs`.
+
 ## A loose wall
 
 Something digs behind the rock, breaks through and attacks. `"source": "loose_wall"` is a plug of broken stones 4.8 m wide and 4.7 m high.
