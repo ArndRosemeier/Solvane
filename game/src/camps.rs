@@ -27,6 +27,8 @@ use engine::settlement::camp::{
     plan_bivouac, BivouacSite, CampPlan as EngineCampPlan, CampSolid, CampSpot, CampSpotKind,
 };
 use engine::settlement::draw::{prepare_camp, spawn_camp_solids, PreparedCamp};
+use solvane_areas::dungeon::VentOf;
+use solvane_areas::life::LifeData;
 use solvane_areas::nearby::Nearby;
 use solvane_areas::noise;
 use solvane_areas::world::WorldMap;
@@ -66,6 +68,10 @@ pub struct CampFire {
     pub hue: Hue,
 }
 
+/// How bright one of the six orbs is that make a fire's glow, in linear light: a night's land has
+/// about 0.02, a day's about 1.
+const GLOW: f32 = 0.09;
+
 /// What colour a camp's fires burn in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
 pub enum Hue {
@@ -88,6 +94,32 @@ impl CampFire {
             Hue::Venom => fire.with_color(rgba(150, 255, 130, 165)).with_secondary_color(rgba(20, 130, 60, 90)),
             Hue::Rift => fire.with_color(rgba(196, 140, 255, 165)).with_secondary_color(rgba(84, 34, 190, 90)),
         }
+    }
+
+    /// The glow in the air round it. By day nobody sees it; at night it carries the fire over the
+    /// land, where the flames are a dot.
+    fn glow(&self) -> ParticleEmitter {
+        let color = match self.hue {
+            Hue::Warm => rgb(255, 122, 34),
+            Hue::Cold => rgb(112, 190, 255),
+            Hue::Venom => rgb(130, 255, 120),
+            Hue::Rift => rgb(178, 118, 255),
+        };
+        ParticleEmitter::new(self.pos + Vec3::Y * 0.9)
+            .with_silhouette(ParticleSilhouette::SoftOrb)
+            .with_blend(ParticleBlend::Additive)
+            .with_spread(Vec3::splat(0.15))
+            .with_velocity(Vec3::ZERO)
+            .with_velocity_jitter(Vec3::ZERO)
+            .with_acceleration(Vec3::ZERO)
+            .with_turbulence(0.0)
+            .with_rate(1.5)
+            .with_lifetime(4.0)
+            .with_size(2.6 + 2.0 * self.flame_scale.min(1.5))
+            .with_size_over_life(SizeOverLife::FadeInOut)
+            .with_color(color)
+            .with_secondary_color(color)
+            .with_emissive_intensity(GLOW)
     }
 
     fn lamp(&self) -> Lamp {
@@ -747,6 +779,10 @@ const BED_TO_M: f32 = 20.0;
 /// How far past a trodden circle its ragged edge may reach (m).
 const WEAR_EDGE_M: f32 = 2.0;
 
+/// Round a vent the ground is bare this far past what it scalds (m), and so wet.
+const SCALDED_M: f32 = 1.4;
+const SCALDED_MUD: f32 = 0.45;
+
 /// The ground of the camps, for the land: worn bare where it is trodden,
 /// no trees or rocks on it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -775,6 +811,22 @@ impl CampGrounds {
             g.own
                 .push([p.centre[0] as f32, p.centre[1] as f32, p.own_radius as f32]);
         }
+        g.indexed()
+    }
+
+    /// With the ground round the steam vents of the open land: scalded bare, wet, and
+    /// nothing grows out of a cone.
+    pub fn with_vents(mut self, life: &LifeData, map: &WorldMap) -> Self {
+        for v in life.regions.values().flat_map(|r| &r.vents).filter(|v| matches!(v.of, VentOf::Steam | VentOf::Melt | VentOf::Gas)) {
+            let [x, z] = v.at(map).expect("checked when the region's file was read");
+            self.trodden.push([x, z, v.radius + SCALDED_M, if v.of == VentOf::Steam { SCALDED_MUD } else { 0.0 }]);
+            self.own.push([x, z, v.radius]);
+        }
+        self.indexed()
+    }
+
+    fn indexed(self) -> Self {
+        let mut g = self;
         let reaching = |c: &[f32; 4], more: f32| [c[0], c[1], c[2] + more];
         g.near = [
             Nearby::new(g.trodden.iter().map(|c| reaching(c, WEAR_EDGE_M))),
@@ -1069,6 +1121,7 @@ impl PreparedCamps {
             coming.put(0, move |world, _, out| {
                 if f.flames {
                     world.particles_mut().start(f.flames())?;
+                    world.particles_mut().start(f.glow())?;
                     if f.smoke_scale > 0.01 {
                         world.particles_mut().start(smoke_over(&f))?;
                     }
@@ -1180,6 +1233,19 @@ pub fn dress(
 
 /// A small square of land with one village and no roads, built in a few
 /// milliseconds.
+/// An emitter that Engine refuses stops the game where such a camp comes near.
+#[test]
+fn every_camp_fire_can_burn() {
+    for hue in [Hue::Warm, Hue::Cold, Hue::Venom, Hue::Rift] {
+        for (flame_scale, smoke_scale) in [(0.3, 0.2), (1.0, 1.0), (3.0, 2.5)] {
+            let f = CampFire { pos: Vec3::ZERO, flames: true, flame_scale, smoke_scale, intensity: 3.0, range: 9.0, hue };
+            for e in [f.flames(), f.glow(), smoke_over(&f)] {
+                e.validate().unwrap();
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 fn roadless_land() -> solvane_areas::continent::Continent {
     let map: solvane_areas::world::WorldMap = serde_json::from_str(
