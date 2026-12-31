@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+The Sheared Spire (level 38 to 44) made anew: a tower cut in half, whose keepers have not noticed.
+
+- Marble porters carry the fallen half of the tower home, block by block. Walk behind one and it shows you the way.
+- Stones circle the light in the shaft on a steady beat. On the upper ledge one comes by every six seconds and throws off whoever stands in its way. Count first. On the top they hit the Core's helpers too.
+- Some of the stone watchers in the observatory are dead and some only sit still. In the refectory look up: whoever dines on the ceiling comes down.
+- Five hidden places, among them a back stair for the lamp-lighters, a tunnel under the whole fallen half and two people who were asked to think about it.
+- Perrin Vole, just inside the torn end, has two quests, and Ilse Quill at Scholars' Cliff Camp has the third.
+- The Root-Maw's crystal spiders have crystals of their own on their backs.
+
 ## 1.223 (2026-12-31)
 
 The Root-Maw Abyss (level 25 to 38) made anew: House Drath against the creatures of the roots.

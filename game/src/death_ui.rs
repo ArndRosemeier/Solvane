@@ -134,6 +134,10 @@ impl Recap {
                     "You breathed the blight out of a censer.".into(),
                     "Its lid rattles before the cloud comes. Step back, and let your foe stand in it.".into(),
                 ]),
+                Cause::Status(id) if id == "circling_stone" => Some(vec![
+                    "A flying stone struck you.".into(),
+                    "They come by on a steady beat. Keep to the wall, or run along between two of them.".into(),
+                ]),
                 Cause::Status(id) if matches!(id.as_str(), "thermal_fissure" | "choking_ash") => {
                     Some(vec![
                         format!(
