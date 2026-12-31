@@ -31,3 +31,10 @@ Dinner Guest (55) on some evenings.
 - `rugged.share` 0.35 and a longer foot of the crags (`crags_m`) opened the shoulders: a quarter of the region can be walked now, it
   was 18 percent. The rest is wall and water, on purpose.
 - Bands of three frost trolls became one or two trolls of the fjord's own. The war on the Furrows, the village and the Hall are as they were.
+
+## Measured
+
+Twenty walks (`tools/region_walk.py`, a level 45 to 48 cleric): 13 break no rule. A walk meets 4 to 11 groups in five minutes across the wild,
+never more than two at once, and half to all of them are others the next day. The one dull stretch (four minutes) is the war's ground,
+where nobody is an enemy at first. Every class wins alone, in four of five fights or better; only the wizard wins two or three of four
+against a griffin or a troll, and does better to keep them at a distance.
