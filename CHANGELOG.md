@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **Briarjaw Hollow** near Brambleford is the first of the small caves made anew. A wolf pack dens there now, under a giant
-  briar: its pairs go out hunting and come home while you are inside, and you hear them howl before they come. Grey Latch is
-  always at home, and calls the others when he is losing. There are two ways round to him, a back door on the hill, and two
-  places that somebody hid well.
-
 ## 1.137 (2026-12-31)
 
 - Groundwork for the new dungeons: spiders can wait under the roof of a cave and drop on whoever comes near. Threads that
