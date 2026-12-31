@@ -62,6 +62,7 @@ The place can kill a careless visitor. Before it does, they could see it, hear i
 ### 5. One player alone can finish it
 
 - One fight is one enemy or a pair. Three are an exception: two or more levels below the visitor, or placed so that they can be taken one by one. (Simulated fights of 1.102: alone against three of the same level, ten of the 14 classes mostly lose.)
+- Below level 15 nobody has to beat a spectral enemy: only magic weapons, spells and pets hurt one, and weapons are magic from item level 15 on, so six classes cannot win. Such a ghost guards no key and stands on no way that everybody takes. Where the place is about the dead, give them bodies (`undead`), or let the ghost be the dangerous thing one walks round. `--dungeon <id>` marks these fights as `needs magic`.
 - A bigger band does not stand around as a bigger fight. It sends out pairs that can be caught one by one until the rest is manageable.
 - The monster density setting changes how many pairs, nests or graves there are, not how many fight at once. Bosses and quest enemies stay the same.
 - Nobody is replaced while a player is inside.

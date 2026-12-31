@@ -119,8 +119,7 @@ cunning, and what it opens or gives.
 ## H. Two groups that fight each other, and neutral people (built)
 
 - **There is** a place with two `sides`: they fight where a player hears it, and on named ground (`clashes`) a few of each side meet now and then while the others stay home. Both attack every visitor until one of a side is killed: then the other side lets the whole party be, and kills on both sides make both hostile (Arnd, 2026-12-31). A side that lost `may_lose` people to the other keeps the peace: they come, stare and go home. And there are neutral people at a post, who talk, trade and give quests, and whom nothing can fight.
-- **Still open:** the people of a crew (order B) in a side; until then a side is made of camps.
-- **Use** `sides` and `clashes` in `data/encounters/<place>.json` and `people` in `data/dungeons/<id>.json`; [the spine](../SPINE.md#dungeons) has a row for each. Numbers for all places: `data/ai.json` → `factions.sides`. Let the clash ground lie where the visitor's way comes within 45 m of it, at least 30 m from both homes and at most 100 m.
+- **Use** `sides` and `clashes` in `data/encounters/<place>.json` and `people` in `data/dungeons/<id>.json`; [the spine](../SPINE.md#dungeons) has a row for each. Numbers for all places: `data/ai.json` → `factions.sides`. A crew's id in `camps` stands for all of its groups; only its pairs go to a clash, and none under an alarm. Let the clash ground lie where the visitor's way comes within 45 m of it, at least 30 m from both homes and at most 100 m.
 - **Nobody has played** any of it: whether one understands that the names of a side stopped being red, whether a clash every two or three minutes is too much, and how a trader looks in a cave.
 
 ## When all of them are done
