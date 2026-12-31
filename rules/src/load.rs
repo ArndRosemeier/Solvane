@@ -573,6 +573,11 @@ impl Rules {
         if !it.rarities.contains_key(&Rarity::Worn) {
             return err("items.json: rarities has no Worn");
         }
+        for (&rarity, def) in &it.rarities {
+            if (1..=it.ilvl_max).any(|l| !(0.0..=1.0).contains(&def.aspect_chance(l))) {
+                return err(format!("items.json: invalid enchantment chance for {rarity:?}"));
+            }
+        }
         for r in crate::loot::RARITIES {
             let Some(d) = it.rarities.get(&r) else {
                 return err(format!("items.json: rarities has no {r:?}"));
@@ -839,9 +844,9 @@ impl Rules {
             }
             self.validate_aspect(a)?;
             aspect_tags.extend(a.tags.iter().map(|t| t.as_str()));
-            if !a.status.toggle {
+            if !a.status.is_enchantment() {
                 return err(format!(
-                    "loot.json: aspect `{}` status must be a toggle",
+                    "loot.json: aspect `{}` status must be a toggle tagged aspect",
                     a.id
                 ));
             }

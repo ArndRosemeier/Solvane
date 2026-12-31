@@ -3,6 +3,39 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.358 (2026-12-31)
+
+- Mist-wraiths haunt the upper reaches of the Brass Quays again at night and in fog, filling the gap at level 15.
+
+## 1.357 (2026-12-31)
+
+- Round the start towns where the land is full, Cinderwick first of all, groups of different kinds change places with each other every few days. So another animal
+  waits where you met the last one.
+- For makers: the walk through a region (`tools/region_walk.py`) spends the time between two walks far off, as a player does who comes back the next day.
+
+## 1.356 (2026-12-31)
+
+- Two new sights in the white wood round Sylvaris. The Dead-Letter Tree is hollow and dead and hung with the elves' wooden letter fish, all of them addressed to somebody who never came for them. In the Hart's Shed lies a heap of antlers higher than you, and the poachers have put their rack beside it. Who is there changes from day to day and from day to night, and sometimes it is nobody.
+- The three poachers by the Glade of Fallen Leaves stand alone again, so that a new elf can take them one at a time.
+- For makers: a very large prop can keep its colours and take a texture set for its cracks and grain (`game/src/close_bark.rs`), so it stays sharp from close by.
+
+## 1.355 (2026-12-31)
+
+- The night round Solkara is a little calmer: crickets and scorpions keep closer to their holes there and by the other start towns, so that they come one or two
+  at a time and not five.
+- The loose scales round the wyrm's shed skin are dull horn and no longer shine orange.
+- Round Solkara, Cinderwick and Grom-Vash more of the outer groups move on from day to day.
+- For makers: a start town's ring that is short of ground looks four times as long for a place before the game refuses to start.
+
+## 1.354 (2026-12-31)
+
+- One can look into the Great Tun of Brambleford Vale, and by night lanterns light the table of the Scarecrow Moot.
+
+## 1.353 (2026-12-31)
+
+- Enchantments are rarer on early Rare and Exquisite gear and become more likely as item level rises. Existing gear keeps its magic, as do Mythic items, named rewards and hidden treasure.
+- Hover over Enchantments in the inventory to see which pieces are active. Inspect an item for its trigger and cooldown. The buff bar keeps timed effects and leaves permanent equipment bonuses on the character sheet.
+
 ## 1.352 (2026-12-31)
 
 - Three places to find round Valenport. The Tip lies south of King's Causeway: heaps of oyster shells, ash and broken jars, everything the city is done with. Give-Back Strand is
@@ -66,6 +99,8 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
+
+
 
 ## 1.341 (2026-12-31)
 

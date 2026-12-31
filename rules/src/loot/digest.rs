@@ -364,7 +364,7 @@ impl Rules {
             "A stat line's value = budget points × its share ÷ the stat's cost, then the tier's resist and crit bonus, capped and rounded.".to_string(),
             "Armour comes from the armour weight's mitigation at that item level × the slot's armour share × the tier bonus. Shields add block.".to_string(),
             format!("Weapon DPS = ({} + {}·iLvl) × rarity weapon factor × hands × tier bonus × quality; hits spread ±{} around DPS × delay.", d.a, d.b, pct(self.items.hit_spread)),
-            "Aspect (enchantment): the rarity's chance, from aspects that fit the base, weighted by the region's bias.".to_string(),
+            "Aspect (enchantment): chance by item level and rarity, from aspects that fit the base, weighted by the region's bias.".to_string(),
             "Magic tag: tiers that are magic, or any non-Common from item level 15.".to_string(),
             format!("Required level = item level {:+} (at most {}). Name: [Prefix] [Material] [Base] [of Suffix].", rl.offset, rl.max),
             format!("When worn, every base's own property adds {} of a Common's slot budget.", pct(self.items.property_share)),
@@ -381,7 +381,7 @@ impl Rules {
                         "rarity": rarity_name(*r), "budget": d.budget, "weapon": d.weapon,
                         "ilvl_offset": d.ilvl_offset, "implicit_share": d.implicit_share,
                         "affixes": d.affixes, "minor_chance": d.minor_chance,
-                        "aspect_chance": d.aspect_chance, "socket": d.socket,
+                        "aspect_chance": ([10, 30, 60].map(|l| pct(d.aspect_chance(l)))), "socket": d.socket,
                         "value": d.value, "tempering": d.tempering,
                     })
                 })
