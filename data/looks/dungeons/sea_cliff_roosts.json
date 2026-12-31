@@ -120,6 +120,174 @@
     54,
     1797
    ]
+  },
+  "ledge": {
+   "eye": [
+    -558,
+    28.2,
+    1789
+   ],
+   "look": [
+    -572,
+    25.5,
+    1774
+   ]
+  },
+  "ledge_back": {
+   "eye": [
+    -584,
+    28,
+    1778.5
+   ],
+   "look": [
+    -566,
+    25,
+    1776
+   ]
+  },
+  "ledge_down": {
+   "eye": [
+    -564,
+    28.2,
+    1776.5
+   ],
+   "look": [
+    -572,
+    20,
+    1792
+   ]
+  },
+  "net": {
+   "eye": [
+    -584.5,
+    28,
+    1779.5
+   ],
+   "look": [
+    -593,
+    28,
+    1772
+   ]
+  },
+  "counting": {
+   "eye": [
+    -543.5,
+    34.9,
+    1751.5
+   ],
+   "look": [
+    -538,
+    33.6,
+    1744
+   ]
+  },
+  "counting_sill": {
+   "eye": [
+    -544,
+    34.9,
+    1752
+   ],
+   "look": [
+    -540,
+    33.8,
+    1743
+   ]
+  },
+  "sill": {
+   "eye": [
+    -556,
+    34,
+    1769
+   ],
+   "look": [
+    -568,
+    24,
+    1790
+   ]
+  },
+  "hide": {
+   "eye": [
+    -634.6,
+    24.2,
+    1799.2
+   ],
+   "look": [
+    -638,
+    23,
+    1806
+   ]
+  },
+  "hide_back": {
+   "eye": [
+    -638.5,
+    24.2,
+    1804.5
+   ],
+   "look": [
+    -633,
+    23.0,
+    1799.5
+   ]
+  },
+  "landing_wall": {
+   "eye": [
+    -508,
+    34,
+    1746
+   ],
+   "look": [
+    -519,
+    33.4,
+    1751
+   ]
+  },
+  "ledge_mid": {
+   "eye": [
+    -576.5,
+    27.8,
+    1777
+   ],
+   "look": [
+    -565,
+    26.2,
+    1776.5
+   ]
+  },
+  "roped": {
+   "eye": [
+    -564,
+    20.8,
+    1776.5
+   ],
+   "look": [
+    -557,
+    23,
+    1770.5
+   ]
+  },
+  "sisters": {
+   "eye": [
+    -564,
+    20.8,
+    1781
+   ],
+   "look": [
+    -574,
+    20.5,
+    1785
+   ]
+  },
+  "ledge_harpy": {
+   "eye": [
+    -572,
+    27.8,
+    1775.6
+   ],
+   "look": [
+    -578,
+    26.9,
+    1776.4
+   ]
   }
  },
  "lights": {
@@ -320,6 +488,86 @@
     ],
     "yaw_deg": 200,
     "scale": 1.3
+   },
+   {
+    "prop": "crate",
+    "in": "counting_room",
+    "at": [
+     -0.2,
+     0.68
+    ],
+    "yaw_deg": 30,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "counting_room",
+    "at": [
+     -0.42,
+     0.6
+    ],
+    "yaw_deg": 0,
+    "scale": 0.9
+   },
+   {
+    "prop": "canvas",
+    "in": "counting_room",
+    "at": [
+     0.05,
+     -0.7
+    ],
+    "yaw_deg": 60,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "counting_room",
+    "at": [
+     0.3,
+     0.66
+    ],
+    "yaw_deg": 100,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "eleventh_hide",
+    "at": [
+     0.62,
+     0.1
+    ],
+    "yaw_deg": 0,
+    "scale": 0.9
+   },
+   {
+    "prop": "canvas",
+    "in": "eleventh_hide",
+    "at": [
+     -0.6,
+     -0.25
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "eleventh_hide",
+    "at": [
+     -0.1,
+     0.6
+    ],
+    "yaw_deg": 60,
+    "scale": 0.7
+   },
+   {
+    "prop": "fire",
+    "in": "eleventh_hide",
+    "at": [
+     0.1,
+     -0.45
+    ],
+    "yaw_deg": 0,
+    "scale": 0.9
    }
   ],
   "clusters": [
@@ -387,7 +635,9 @@
   "bare": [
    "tide_pool",
    "matriarchs_bowl",
-   "window_gallery"
+   "window_gallery",
+   "counting_room",
+   "eleventh_hide"
   ],
   "unlit": [
    "window_gallery",

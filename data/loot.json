@@ -325,6 +325,8 @@
       "trophy_chance": 0.9,
       "carry": "keepsake"
     },
+    "cliff_harpy": {"trophy": "Harpy Plume", "coin": false, "trophy_chance": 0.9, "carry": "keepsake"},
+    "harpy_crier": {"trophy": "Harpy Plume", "coin": false, "trophy_chance": 0.9, "carry": "keepsake"},
     "griffin": {
       "trophy": "Griffin Feather",
       "coin": false,

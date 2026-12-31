@@ -119,6 +119,8 @@
     "ember_spider": {"style": "creature", "lists": {"b": ["cinder", "fang", "leg", "ember", "weave", "eyes"]}},
     "spider": {"style": "creature", "lists": {"b": ["spinner", "fang", "leg", "silk", "weave", "eyes"]}},
     "harpy": {"style": "creature", "lists": {"b": ["wing", "talon", "feather", "shriek", "crest"]}},
+    "cliff_harpy": {"style": "creature", "lists": {"b": ["wing", "talon", "feather", "shriek", "crest"]}},
+    "harpy_crier": {"style": "creature", "lists": {"b": ["wing", "talon", "feather", "shriek", "crest"]}},
     "griffin": {"style": "creature", "lists": {"b": ["wing", "talon", "feather", "beak", "crest"]}},
     "megafauna": {"style": "creature", "lists": {"b": ["tusk", "horn", "hide", "back", "trunk", "hoof"]}},
     "ooze": {"style": "creature", "lists": {"b": ["drip", "slick", "gullet", "pool", "rind"]}},
