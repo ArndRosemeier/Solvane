@@ -58,12 +58,6 @@
       "stands_in_for": "forest_spider"
     },
     {
-      "named": "hollowfang",
-      "region": "oakhaven_the_pineward_march",
-      "recipe": "pineward_wolves",
-      "stands_in_for": "grey_timber_wolf"
-    },
-    {
       "named": "gnarljaw",
       "region": "the_amber_riverlands",
       "recipe": "crocodile_bank",

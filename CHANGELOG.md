@@ -11,6 +11,10 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - On some days something big crosses the pines, once: Old Ironhide, a grizzly three metres high at the shoulder, whose steps shake the ground, a Redjaw war band, or all the wolves of the march.
 - Fog banks roll through the pines, and the highland spirits come with them.
 - For makers: places that change hands may lie on steep ground now, like the packs of any small place, and when none fits the message says why for each. [What the region has](docs/overland/oakhaven_the_pineward_march.md).
+## 1.313 (2026-12-31)
+
+- Some broken carts by the road are what they look like: a trader's, with nobody behind the bush and a chest still among the load. Look at the wheel that lies there. Splintered spokes were an accident; spokes sawn through, all at the same length, were not.
+
 ## 1.312 (2026-12-31)
 
 - The golden wood round Vael-Root is wild now. The hills north of the town were steep rock nobody could walk on; they are a wood of giants one can cross, and their far end is
