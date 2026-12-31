@@ -198,7 +198,10 @@ impl Survey<'_> {
         if self.protected(p, p) || self.guide.fixed.within_any(p, rules::GROUP_GAP_M) {
             return None;
         }
-        if !underground && (c.on_passage(x, z, 5.) || !pack_ground_ok(c, p, rl.pack_slope())) {
+        // A lair's own mound or bank is steeper than the open land a pack
+        // picks: there anything one can walk will do.
+        let steepest = if feature.is_some() { rules::WALK_SLOPE } else { rl.pack_slope() };
+        if !underground && (c.on_passage(x, z, 5.) || !pack_ground_ok(c, p, steepest)) {
             return None;
         }
         let kind = match feature {

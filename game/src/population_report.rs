@@ -61,6 +61,9 @@ fn wilderness_census() {
     let (right, bottom) = overland_cell(r, b);
     let mut ids = BTreeSet::new();
     let mut homes = Vec::new();
+    let mut settled: Vec<Home> = land.camps.iter().filter(|c| !c.starter && c.patrol.is_none())
+        .map(|c| Home { at: c.at, noon: c.out(12., 0.), creatures: c.mobs.iter().map(|m| m.creature.clone()).collect() })
+        .collect();
     let mut regions = BTreeMap::new();
     let mut totals = [0usize; Population::ALL.len()];
     let mut baseline = CellPlanner::new(guide.clone(), &c);
@@ -69,6 +72,11 @@ fn wilderness_census() {
     for cz in top..=bottom {
         for cx in left..=right {
             let normal = baseline.eval_cell(cx, cz, &c, &habitat, &levels, &enemies);
+            settled.extend(normal.iter().filter(|h| h.patrol.is_none()).map(|h| Home {
+                at: h.at,
+                noon: solvane_areas::places::out_at(&h.active, 12.),
+                creatures: h.mobs.iter().map(|m| m.creature.clone()).collect(),
+            }));
             for h in planner.eval_cell(cx, cz, &c, &habitat, &levels, &enemies) {
                 assert_eq!(overland_cell(h.at[0], h.at[1]), (cx, cz));
                 assert!(ids.insert(h.id.clone()));
@@ -115,6 +123,7 @@ fn wilderness_census() {
             }
         }
     }
+    pockets_have_residents_and_quiet_spaces(&c, &settled);
     // Check the final population independently of the cell index. This
     // also catches omissions where two homes straddle a region boundary.
     for (i, &(at, recipe)) in homes.iter().enumerate() {
@@ -215,6 +224,61 @@ fn wilderness_treasure() {
         .any(|k| !matches!(*k, "camp" | "cave" | "tunnel")));
 }
 
+/// Somebody who stays where they live. A patrol passing through does not
+/// guarantee that travellers will meet a resident on a return visit.
+struct Home {
+    at: [f32; 2],
+    noon: bool,
+    creatures: Vec<String>,
+}
+
+/// Counts who lives in the habitat pockets, including sleepers, at the
+/// normal density: enough of them have somebody, and enough are quiet.
+fn pockets_have_residents_and_quiet_spaces(c: &solvane_areas::continent::Continent, homes: &[Home]) {
+    let pockets = &c.habitat_pockets.as_ref().unwrap().pockets;
+    let mut regions = BTreeMap::new();
+    let mut kinds = BTreeMap::new();
+    let mut residents = BTreeSet::new();
+    let mut occupied = 0;
+    let mut daylight = 0;
+    for p in pockets {
+        let home = homes.iter().find(|h| {
+            let (x, z) = p.to_local(h.at[0], h.at[1]);
+            if let Some(width) = p.width_m {
+                z.abs() < p.radius_m * 0.5 && (x - p.cut_centerline_x(z)).abs() < width * 0.5
+            } else {
+                x.hypot(z) <= p.radius_m
+            }
+        });
+        if let Some(h) = home {
+            residents.extend(&h.creatures);
+            occupied += 1;
+            daylight += usize::from(h.noon);
+        }
+        for tally in [
+            regions.entry(&p.region).or_insert((0, 0)),
+            kinds.entry(&p.kind).or_insert((0, 0)),
+        ] {
+            tally.0 += usize::from(home.is_some());
+            tally.1 += 1;
+        }
+    }
+    let count = pockets.len();
+    eprintln!(
+        "{occupied}/{count} pockets occupied ({daylight} at noon), {} resident kinds. By region {regions:?}, by kind {kinds:?}",
+        residents.len()
+    );
+    // Broad bounds allow the terrain and neighbouring story sites to evolve.
+    assert!(occupied * 3 >= count && occupied * 5 < count * 4);
+    assert!(daylight * 4 >= count && residents.len() >= 30);
+    assert!(kinds.values().filter(|(n, _)| *n > 0).count() >= 12);
+    for (region, (n, sites)) in regions {
+        if sites >= 20 {
+            assert!(n * 8 >= sites && n < sites, "{region}: {n} of {sites}");
+        }
+    }
+}
+
 /// Arnd (2026-12-20): no camp stands and no walk passes near the Circle
 /// of Nations, its embassies or the Athenaeum.
 fn no_camp_by_the_circle(
@@ -224,7 +288,9 @@ fn no_camp_by_the_circle(
     let near_circle = |p: [f32; 2]| c.embassy_clearance(p[0], p[1], EMBASSY_M - 1.);
     for camp in camps {
         // The Underways run beneath Cinderwick's streets, and the Circle with them.
-        if camp.y.is_some_and(|y| y < c.height(camp.at[0], camp.at[1]) - 6.) {
+        // The Palace of the Thirteenth Hour hangs far above both.
+        let ground = c.height(camp.at[0], camp.at[1]);
+        if camp.y.is_some_and(|y| y < ground - 6. || y > ground + 50.) {
             continue;
         }
         let route = camp.patrol.iter().flat_map(|p| &p.route);
