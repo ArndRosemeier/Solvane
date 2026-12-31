@@ -130,7 +130,7 @@
       "step_m": 1.0,
       "every_s": 7,
       "warns_s": 2.5,
-      "inside": {"damage": {"amount": {"max_hp_pct": 0.022}, "type": "nature"}},
+      "inside": {"damage": {"amount": {"max_hp_pct": 0.05}, "type": "nature"}},
       "mends": {"id": "rot_mends", "duration": 2, "tags": ["hot"], "periodic": {"kind": "heal", "total": {"max_hp_pct": 0.016}, "tick": 1}},
       "mends_tags": ["treant"]
     }
