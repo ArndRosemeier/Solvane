@@ -407,7 +407,9 @@
       ["briefs", "tailored/robe", "tailored/shoe"]
     ]}
   },
-  "in_trade": {"undercroft_smuggler": "brawler", "undercroft_lookout": "lookout", "undercroft_sawbones": "field_healer", "undercroft_powder_hand": "firebrand", 
+  "in_trade": {
+    "well_rim_watch": "lookout", "well_water_seller": "field_healer", "well_arena_runaway": "brawler",
+    "undercroft_smuggler": "brawler", "undercroft_lookout": "lookout", "undercroft_sawbones": "field_healer", "undercroft_powder_hand": "firebrand",
     "saltwick_breaker": "brawler", "saltwick_cutpurse": "cutpurse", "saltwick_lamp_waiter": "cutpurse", "saltwick_lookout": "lookout",
     "uw_den_lookout": "lookout", "uw_ale_cutpurse": "cutpurse", "uw_cellar_mixer": "firebrand"
   },

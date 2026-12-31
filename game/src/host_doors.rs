@@ -312,6 +312,16 @@ mod tests {
                     let barred = spec.bar.as_ref().filter(|b| b.down).map(|b| b.side);
                     let side = from.or(barred);
                     let good = if side == Some(DoorSide::Behind) { -1.4 } else { 1.4 };
+                    if let Some(winch) = &spec.handle {
+                        let [s, c] = solvane_base::flat::toward(f.yaw_deg);
+                        let over = (winch.at[0] - f.at[0]) * s + (winch.at[2] - f.at[2]) * c;
+                        assert!(!knock(-1.4 * over.signum()), "{} opens from the side without its winch", f.id);
+                        let [s, c] = solvane_base::flat::toward(winch.yaw);
+                        h.put_player(who, [winch.at[0] + s, winch.at[1], winch.at[2] + c], winch.yaw);
+                        h.apply_intent(who, Intent::Interact(f.id.clone()));
+                        assert!(h.mechanism_open(&f.id), "the winch of {} does nothing", f.id);
+                        continue;
+                    }
                     assert!(side.is_none() || !knock(-good), "{} opens from the wrong side", f.id);
                     for n in 1..=spec.blows() {
                         assert_eq!(knock(good), n == spec.blows(), "{} at blow {n}", f.id);
@@ -354,8 +364,8 @@ mod tests {
     /// Arnd, 2026-12-30: a lever here that opens a door there is something nobody would build
     /// outside a game. These are left from before. Take one out when its dungeon is reworked and
     /// never add one.
-    const FAR_LEVERS: [&str; 10] = [
-        "bowl_net", "crown_way", "dry_gate", "khaz_lock0", "khaz_lock1", "landing_gate", "root_gate",
+    const FAR_LEVERS: [&str; 9] = [
+        "bowl_net", "crown_way", "khaz_lock0", "khaz_lock1", "landing_gate", "root_gate",
         "stair_gate", "strung_way", "tide_clutch",
     ];
 
