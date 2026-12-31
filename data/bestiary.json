@@ -3477,6 +3477,23 @@
       "note": "The oldest crab on the quay warms its shell over a steam vent. The small crabs follow in its tracks."
     },
     {
+      "id": "aldrics_horse",
+      "name": "Sir Aldric's Horse",
+      "zone": "suncoast_downs",
+      "place": "Overland, on some nights, across the downs between the barrows",
+      "level": 9,
+      "rank": "veteran",
+      "family": "skeleton",
+      "pace": "swift",
+      "hp": 1.1,
+      "damage": 1.0,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [],
+      "note": "A dead knight's horse that still carries his empty saddle from barrow to barrow (`great` in the region's file). It gallops, stands to listen, and gallops on. Whoever hurts it is ridden down."
+    },
+    {
       "id": "old_bellows",
       "name": "Old Bellows",
       "zone": "cinderwick_the_brass_quays",
