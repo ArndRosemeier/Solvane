@@ -3,7 +3,7 @@
   "lining": "mill_race",
   "name": "The Mill-Race",
   "place": "the_mill_race",
-  "note": "What is left of Brambleford’s old mill: its wheel pit, its grinding floor and the race that carried the water away, all sunk in the hill below the pond. The mill burned; the wheel still turns.",
+  "note": "What is left of Brambleford’s old mill, sunk in the hill: its wheel pit, its grinding floor and the race that carried the water away. Goblins live in the flour loft above the stones, rats in the meal that fell through the floor for two thousand years. Two ways lead down to the pool: the tail-race gate, whose crank the goblins’ miller wears on his belt, and the rats’ own run.",
   "seed": 2501450,
   "lookouts": [],
   "build": {"room": {"plan": "box", "roof": "barrel", "spring": 0.55}, "way": {"section": "barrel"}, "rock": {"kind": "dressed", "bed_m": 0.8, "joint_m": 1.3, "wear": 0.08}},
@@ -22,6 +22,9 @@
       {"id": "burnt_gap", "at": [358.5, 50, -1434], "size": [4.5, 6, 4], "form": {"plan": "oval", "roof": "sky"}},
       {"id": "grinding_floor", "at": [350, 46, -1478], "size": [11, 8, 11], "form": {"plan": "octagon", "roof": "flat"}},
       {"id": "flour_loft", "at": [388, 48.5, -1490], "size": [7, 6.5, 8], "form": {"plan": "box", "roof": "flat"}},
+      {"id": "meal_cellar", "at": [304, 39, -1484], "size": [11, 8, 10], "form": {"plan": "oval", "roof": "bell"}},
+      {"id": "millers_snug", "at": [393, 48.5, -1513], "size": [5.5, 4.5, 5], "form": {"plan": "box", "roof": "barrel"}},
+      {"id": "haulers_shelf", "at": [413, 33.6, -1331], "size": [6, 5.5, 5.5], "form": {"plan": "oval", "roof": "bell"}},
       {"id": "eel_house", "at": [328, 37, -1378], "size": [6, 6, 8]},
       {"id": "pool_deep", "at": [393.5, 30.2, -1349], "size": [5.5, 7, 6], "form": {"plan": "oval", "roof": "flat"}},
       {"id": "mill_pool", "at": [386, 33, -1356], "size": [14, 10.3, 16], "form": {"plan": "apse", "roof": "dome", "spring": 0.35}}
@@ -35,7 +38,12 @@
       {"id": "leat", "kind": "tunnel", "points": [[271, 55.6, -1438], [277, 55.6, -1438], [308, 47, -1438], [318, 47, -1438]], "width_m": 6, "height_m": 5.5, "daylight": true},
       {"id": "tail_race", "kind": "tunnel", "points": [[346, 43, -1434], [344, 43, -1418], [346, 39, -1398], [356, 35, -1378], [370, 33, -1364], [386, 33, -1356]], "width_m": 7, "height_m": 6},
       {"id": "eel_door", "kind": "tunnel", "points": [[346, 39, -1398], [334, 37, -1385], [328, 37, -1378]], "width_m": 5, "height_m": 5},
-      {"id": "sluice_crawl", "kind": "tunnel", "points": [[328, 37, -1378], [312, 38, -1390], [304, 42, -1408], [309, 45.5, -1424], [318, 47, -1438]], "width_m": 4, "height_m": 4.5}
+      {"id": "sluice_crawl", "kind": "tunnel", "points": [[328, 37, -1378], [312, 38, -1390], [304, 42, -1408], [309, 45.5, -1424], [318, 47, -1438]], "width_m": 4, "height_m": 4.5},
+      {"id": "meal_chute", "kind": "tunnel", "points": [[350, 46, -1478], [340, 46, -1479], [327, 42.4, -1482], [315, 39, -1484], [304, 39, -1484]], "width_m": 4.6, "height_m": 4.8},
+      {"id": "rat_run", "kind": "tunnel", "points": [[304, 39, -1484], [296, 39, -1473], [290, 37.6, -1460], [288, 36.6, -1440], [290, 36.6, -1420], [294, 37, -1401], [303, 38, -1389], [312, 38, -1390]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "round"}},
+      {"id": "spillway", "kind": "tunnel", "points": [[318, 47, -1438], [318, 47, -1448.5], [313, 44, -1460], [306, 39.2, -1475.5], [304, 39, -1484]], "width_m": 4.2, "height_m": 4.5, "way": {"section": "round"}},
+      {"id": "snug_way", "kind": "tunnel", "points": [[388, 48.5, -1490], [391, 48.5, -1501], [393, 48.5, -1513]], "width_m": 4, "height_m": 4.5},
+      {"id": "dry_way", "kind": "tunnel", "points": [[397.6, 33.2, -1344.9], [401, 33.2, -1341.5], [413, 33.6, -1331]], "width_m": 4, "height_m": 4.5, "way": {"section": "round"}}
     ]
   },
   "pools": [
@@ -44,16 +52,27 @@
   ],
   "wings": [
     {"name": "The Wheel House", "levels": [5, 6], "pieces": ["leat", "trash_rack", "wheel_house", "wheel_pit", "burnt_gap", "trash_rack_to_wheel_house"]},
-    {"name": "The Grinding Floor", "levels": [6, 7], "pieces": ["grinding_floor", "flour_loft", "wheel_house_to_grinding_floor", "grinding_floor_to_flour_loft"]},
-    {"name": "The Tail Race", "levels": [7, 8], "pieces": ["tail_race", "eel_house", "eel_door", "sluice_crawl", "mill_pool", "pool_deep"]}
+    {"name": "The Grinding Floor", "levels": [6, 7], "pieces": ["grinding_floor", "flour_loft", "wheel_house_to_grinding_floor", "grinding_floor_to_flour_loft", "snug_way", "millers_snug"]},
+    {"name": "The Meal Cellar", "levels": [6, 7], "pieces": ["meal_chute", "meal_cellar", "rat_run", "spillway"]},
+    {"name": "The Tail Race", "levels": [7, 8], "pieces": ["tail_race", "eel_house", "eel_door", "sluice_crawl", "mill_pool", "pool_deep", "dry_way", "haulers_shelf"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "flour_hoist", "at": [394.4, 48.5, -1490], "name": "Tail-race gate", "label": "Haul the gate chain", "lever": 270, "pull": "rope"},
-    {"kind": "door", "id": "tail_gate", "at": [344.3, 42.4, -1415], "yaw": 0, "name": "Tail-race gate", "key": "flour_hoist", "look": "portcullis", "shut": "The tail-race gate is down. The millers worked it from the sack floor.", "says": "A chain rattles down in the wheel house."},
+    {"kind": "mark", "id": "flour_hoist", "at": [341.6, 43, -1422.6], "yaw": 150, "name": "Gate winch · The crank has been pulled off. Under it, in flour, a drawing of a hat.", "label": "Look at the gate winch", "on": "crate"},
+    {"kind": "door", "id": "tail_gate", "at": [344.3, 42.4, -1415], "yaw": 180, "name": "Miller’s gate crank", "opens": "key", "key": "tail_gate_crank", "look": "portcullis", "carried_by": [{"camp": "mr_thieves", "mob": 0}], "shut": "The tail-race gate is down, and the winch has no crank. Somebody upstairs who thinks they own the mill has it", "says": "The crank fits. Under the hill the water sounds suddenly much nearer."},
     {"kind": "door", "id": "eel_hatch", "at": [306.5, 43.7, -1416.5], "yaw": -17, "name": "Eel-catcher’s door", "opens": "hand", "from": "front", "look": "planks", "open": "Lift the latch", "shut": "Latched, like any decent front door"},
-    {"kind": "mark", "id": "mill_tally", "at": [341, 46, -1481], "yaw": 70, "name": "Chalked on the wall · 14 sacks. 13 sacks. 9 sacks. WHO", "label": "Read the tally", "on": "slab"},
+    {"kind": "secret", "is": "wall", "id": "mill_spill_wall", "at": [318, 47, -1447.6], "yaw": 0, "clues": ["footprints", "draught"], "distance_m": 8, "open": "Lean on the boarded spillway", "says": "The boards were only ever leaning here. Behind them it smells of warm bread and rats.", "close": "Lean the boards back", "used_by": ["mr_rats"]},
+    {"kind": "secret", "is": "wall", "id": "mill_snug_wall", "at": [390.6, 48.5, -1499.6], "yaw": -15, "clues": ["clean_joint", "scratches"], "distance_m": 6, "open": "Lean on the wall behind the sacks", "says": "The wall swings on oiled hinges. Somebody in there has laid the table.", "close": "Pull the miller’s wall to"},
+    {"kind": "secret", "is": "writing", "id": "mill_fifteen", "at": [344, 46, -1472.8], "yaw": 131, "open": "Read what the miller scratched", "name": "15 came in. 14 are on the books. My wall, my sack."},
+    {"kind": "secret", "is": "stone", "id": "mill_eel_stone", "at": [323.4, 37, -1378], "yaw": 90, "open": "Pull the smooth stone out", "name": "The Eel-Catcher’s Rainy Day"},
+    {"kind": "secret", "is": "tripwire", "id": "mill_wire", "at": [371.5, 47.3, -1484.8], "yaw": 108, "open": "Cut the flour-sack string"},
+    {"kind": "mark", "id": "mill_tally", "at": [341, 46, -1481], "yaw": 70, "name": "Chalked on the wall · 14 sacks. 13 sacks. 9 sacks. WHO. Below, in a different hand: RATS. Below that: NOT ONLY.", "label": "Read the tally", "on": "slab"},
+    {"kind": "mark", "id": "mill_breakfast", "at": [394.6, 48.5, -1514.6], "yaw": 320, "name": "Second breakfast, laid for one · A note under the plate: Back in five minutes. Do not let anybody light anything in the loft.", "label": "Look at the laid table", "on": "crate"},
     {"kind": "cache", "look": "strongbox", "id": "mill_loft", "at": [383, 48.5, -1496], "name": "Miller’s Strongbox", "yaw": 40},
+    {"kind": "cache", "look": "sack", "id": "mill_fifteenth", "at": [390.2, 48.5, -1515.6], "name": "The Fifteenth Sack", "yaw": 30},
+    {"kind": "cache", "look": "crate", "id": "mill_hoard", "at": [298.6, 39, -1489], "name": "Everything a Rat Ever Dragged Home", "yaw": 50},
+    {"kind": "secret", "is": "bottom", "id": "mill_hoard_bottom", "of": "mill_hoard", "open": "Lift the gnawed board", "name": "What Mother Middlings Sat On"},
     {"kind": "cache", "look": "tin", "id": "mill_eels", "at": [332, 37, -1373], "name": "Eel-catcher’s Tin", "yaw": 220},
-    {"kind": "cache", "look": "crock", "id": "mill_pool", "at": [379, 33, -1365], "name": "What the Pool Kept", "yaw": 240}
+    {"kind": "cache", "look": "crock", "id": "mill_pool", "at": [379, 33, -1365], "name": "What the Pool Kept", "yaw": 240},
+    {"kind": "cache", "look": "trunk", "id": "mill_haulers", "at": [416, 33.6, -1329.4], "name": "The Hauling Crew’s Beer Money", "yaw": 235}
   ]
 }
