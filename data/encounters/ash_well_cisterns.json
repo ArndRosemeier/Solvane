@@ -1,15 +1,808 @@
-{"camps": [
-    {"id": "aw_stair", "name": "What the wind blew in", "at": [4142, -2151], "y": 150.4, "mobs": [{"creature": "ash_scorpion", "level": 5, "at": [0, 0], "yaw_deg": 60}]},
-    {"id": "aw_ring", "name": "On the ring", "at": [4126, -2181], "y": 146, "mobs": [{"creature": "ash_scorpion", "level": 5, "at": [-10.2, 1], "yaw_deg": 90}, {"creature": "ash_scorpion", "level": 6, "at": [10.2, -1], "yaw_deg": -90}]},
-    {"id": "aw_strainers", "name": "Still straining", "at": [4126, -2230], "y": 141, "mobs": [{"creature": "dry_cleaner", "level": 6, "at": [0, -3], "yaw_deg": 0}, {"creature": "ash_scorpion", "level": 5, "at": [-0.5, 2], "yaw_deg": 20}]},
-    {"id": "aw_cistern_north", "name": "The second shift", "at": [4080, -2198], "y": 132, "mobs": [{"creature": "dry_cleaner", "level": 6, "at": [-1.5, 0], "yaw_deg": 0}, {"creature": "dry_cleaner", "level": 6, "at": [2, -1.5], "yaw_deg": 0}]},
-    {"id": "aw_cistern_west", "name": "Scrubbing the spout", "at": [4070, -2184], "y": 132, "mobs": [{"creature": "dry_cleaner", "level": 7, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "aw_floor", "name": "The bottom of the well", "at": [4126, -2181], "y": 133, "mobs": [{"creature": "ash_scorpion", "level": 6, "at": [-3, 2.5], "yaw_deg": 100}, {"creature": "ash_scorpion", "level": 7, "at": [3, -2.5], "yaw_deg": -60}, {"creature": "ash_scorpion", "level": 6, "at": [1, 4], "yaw_deg": 180}]},
-    {"id": "aw_little", "name": "Down after the bucket", "at": [4058, -2146], "y": 133, "mobs": [{"creature": "dry_cleaner", "level": 7, "at": [1, 1], "yaw_deg": 150}]},
-    {"id": "aw_horses", "name": "Nobody looks here", "at": [4092, -2131], "y": 130, "mobs": [{"creature": "ash_well_oathbreaker", "level": 7, "at": [-4, 0], "yaw_deg": 180}, {"creature": "ash_well_oathbreaker", "level": 7, "at": [3, 3], "yaw_deg": 200}]},
-    {"id": "aw_urzag", "name": "Urzag Twice-Sworn", "at": [4097, -2135], "y": 130, "mobs": [{"creature": "urzag_twice_sworn", "level": 8, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "aw_dry_gate", "name": "Under the pale tail", "at": [4128, -2110], "y": 126, "mobs": [{"creature": "ash_scorpion", "level": 8, "at": [0, 0], "yaw_deg": 200}, {"creature": "ash_scorpion", "level": 8, "at": [3, 3], "yaw_deg": 190}]},
-    {"id": "aw_dry_far", "name": "What it has not eaten yet", "at": [4152, -2134], "y": 126, "mobs": [{"creature": "ash_well_oathbreaker", "level": 8, "at": [0.35, -0.35], "yaw_deg": -40}]},
-    {"id": "aw_dry_tail", "name": "Old Dry-Tail", "at": [4141, -2121], "y": 126, "mobs": [{"creature": "old_dry_tail", "level": 9, "at": [0, 0], "yaw_deg": -100}]},
-    {"id": "aw_climb", "name": "The cleaners’ climb", "at": [4160, -2132], "y": 126, "mobs": [{"creature": "ash_well_oathbreaker", "level": 8, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [3.6, -10], [5.6, -16]], "floors": [126, 127.4, 128.4], "pause_s": [4, 10]}}
-]}
+{
+ "camps": [
+  {
+   "id": "aw_stair",
+   "name": "What the wind blew in",
+   "at": [
+    4142,
+    -2151
+   ],
+   "y": 150.4,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 5,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 60
+    }
+   ]
+  },
+  {
+   "id": "aw_ring",
+   "name": "On the ring",
+   "at": [
+    4126,
+    -2181
+   ],
+   "y": 146,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 5,
+     "at": [
+      10.2,
+      -1
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "aw_ring_watch",
+   "name": "Watching the rim",
+   "at": [
+    4126,
+    -2198
+   ],
+   "y": 146,
+   "mobs": [
+    {
+     "creature": "well_rim_watch",
+     "level": 5,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 0
+    }
+   ]
+  },
+  {
+   "id": "aw_strainers",
+   "name": "Washing a shirt",
+   "at": [
+    4126,
+    -2230
+   ],
+   "y": 141,
+   "mobs": [
+    {
+     "creature": "ash_well_oathbreaker",
+     "level": 6,
+     "at": [
+      0,
+      -2
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "creature": "well_water_seller",
+     "level": 5,
+     "at": [
+      2,
+      -3
+     ],
+     "yaw_deg": 10,
+     "from": "normal"
+    }
+   ]
+  },
+  {
+   "id": "aw_strainers_ash",
+   "name": "In the strained ash",
+   "at": [
+    4130,
+    -2219
+   ],
+   "y": 141,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 5,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 200
+    }
+   ]
+  },
+  {
+   "id": "aw_cistern_west",
+   "name": "Scrubbing the spout",
+   "at": [
+    4070,
+    -2184
+   ],
+   "y": 132,
+   "mobs": [
+    {
+     "creature": "dry_cleaner",
+     "level": 6,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ]
+  },
+  {
+   "id": "aw_floor",
+   "name": "The bottom of the well",
+   "at": [
+    4131,
+    -2176
+   ],
+   "y": 133,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 6,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 200
+    }
+   ]
+  },
+  {
+   "id": "aw_floor_south",
+   "name": "Under the ring",
+   "at": [
+    4129,
+    -2186
+   ],
+   "y": 133,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 6,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -20
+    }
+   ]
+  },
+  {
+   "id": "aw_ring_west",
+   "name": "In the lee of the ring",
+   "at": [
+    4115.8,
+    -2182
+   ],
+   "y": 146,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 5,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90,
+     "from": "high"
+    }
+   ]
+  },
+  {
+   "id": "aw_little",
+   "name": "Down after the bucket",
+   "at": [
+    4058,
+    -2146
+   ],
+   "y": 133,
+   "mobs": [
+    {
+     "creature": "well_arena_runaway",
+     "level": 7,
+     "at": [
+      1,
+      1
+     ],
+     "yaw_deg": 150
+    }
+   ]
+  },
+  {
+   "id": "aw_dry_gate",
+   "name": "Under the pale tail",
+   "at": [
+    4130,
+    -2107
+   ],
+   "y": 126,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 7,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 170
+    }
+   ]
+  },
+  {
+   "id": "aw_dry_tail",
+   "name": "Beside the crack",
+   "at": [
+    4147.5,
+    -2106.5
+   ],
+   "y": 126,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 8,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 200
+    }
+   ]
+  },
+  {
+   "id": "aw_dry_south",
+   "name": "Where the ash is deepest",
+   "at": [
+    4145.5,
+    -2138
+   ],
+   "y": 126,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 7,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 0
+    }
+   ]
+  },
+  {
+   "id": "aw_dry_west",
+   "name": "Behind the first pillar",
+   "at": [
+    4133,
+    -2138
+   ],
+   "y": 126,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 7,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 20,
+     "from": "high"
+    }
+   ]
+  },
+  {
+   "id": "aw_feature",
+   "name": "The feature",
+   "at": [
+    4192,
+    -2118
+   ],
+   "y": 116,
+   "mobs": [
+    {
+     "creature": "old_dry_tail",
+     "level": 9,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -120
+    }
+   ]
+  },
+  {
+   "id": "aw_run",
+   "name": "On its way up",
+   "at": [
+    4188.5,
+    -2143.6
+   ],
+   "y": 120.2,
+   "mobs": [
+    {
+     "creature": "ash_scorpion",
+     "level": 8,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -30
+    }
+   ]
+  }
+ ],
+ "crews": [
+  {
+   "id": "aw_oathbreakers",
+   "name": "The Twice-Sworn",
+   "home": {
+    "at": [
+     4092,
+     130,
+     -2130
+    ],
+    "mobs": [
+     {
+      "creature": "urzag_twice_sworn",
+      "level": 8,
+      "at": [
+       -1,
+       -3
+      ],
+      "yaw_deg": -90
+     },
+     {
+      "creature": "well_water_seller",
+      "level": 7,
+      "at": [
+       3.5,
+       1
+      ],
+      "yaw_deg": 200,
+      "from": "high"
+     }
+    ]
+   },
+   "pairs": [
+    {
+     "id": "water",
+     "round": [
+      [
+       4086,
+       130,
+       -2132.6
+      ],
+      [
+       4081,
+       130.3,
+       -2137.9
+      ],
+      [
+       4070,
+       131.6,
+       -2141.8
+      ],
+      [
+       4058,
+       133,
+       -2146
+      ],
+      [
+       4064,
+       132.6,
+       -2157
+      ],
+      [
+       4078.5,
+       132,
+       -2163
+      ],
+      [
+       4080,
+       132,
+       -2180
+      ],
+      [
+       4082,
+       132,
+       -2188
+      ],
+      [
+       4080,
+       132,
+       -2198
+      ]
+     ],
+     "pause_s": [
+      4,
+      9
+     ],
+     "rest_s": 85,
+     "mobs": [
+      {
+       "creature": "ash_well_oathbreaker",
+       "level": 7
+      },
+      {
+       "creature": "well_water_seller",
+       "level": 6,
+       "at": [
+        1.5,
+        1.6
+       ]
+      }
+     ]
+    },
+    {
+     "id": "line",
+     "round": [
+      [
+       4096,
+       130,
+       -2132
+      ],
+      [
+       4104,
+       129.6,
+       -2131
+      ],
+      [
+       4113,
+       127.8,
+       -2128.7
+      ],
+      [
+       4122,
+       126,
+       -2126.5
+      ],
+      [
+       4130,
+       126,
+       -2123.5
+      ],
+      [
+       4140,
+       126,
+       -2121.4
+      ],
+      [
+       4149,
+       126,
+       -2124.5
+      ],
+      [
+       4158,
+       126,
+       -2131
+      ],
+      [
+       4161.5,
+       127.2,
+       -2138
+      ],
+      [
+       4166,
+       129,
+       -2152
+      ],
+      [
+       4162.5,
+       131,
+       -2162
+      ],
+      [
+       4158,
+       133,
+       -2172
+      ],
+      [
+       4142,
+       133,
+       -2181
+      ],
+      [
+       4126,
+       133,
+       -2181.6
+      ],
+      [
+       4112,
+       133,
+       -2182.5
+      ],
+      [
+       4094,
+       132,
+       -2185
+      ],
+      [
+       4080,
+       132,
+       -2184
+      ],
+      [
+       4080,
+       132,
+       -2180
+      ],
+      [
+       4078.5,
+       132,
+       -2163
+      ],
+      [
+       4064,
+       132.6,
+       -2157
+      ],
+      [
+       4058,
+       133,
+       -2146
+      ],
+      [
+       4070,
+       131.6,
+       -2141.8
+      ],
+      [
+       4081,
+       130.3,
+       -2137.9
+      ]
+     ],
+     "pause_s": [
+      4,
+      9
+     ],
+     "rest_s": 85,
+     "mobs": [
+      {
+       "creature": "ash_well_oathbreaker",
+       "level": 7
+      },
+      {
+       "creature": "well_arena_runaway",
+       "level": 7,
+       "at": [
+        1.5,
+        1.6
+       ]
+      }
+     ],
+     "closed": true,
+     "from": "normal"
+    },
+    {
+     "id": "ring",
+     "round": [
+      [
+       4089,
+       130,
+       -2127.5
+      ],
+      [
+       4081,
+       130.3,
+       -2137.9
+      ],
+      [
+       4070,
+       131.6,
+       -2141.8
+      ],
+      [
+       4058,
+       133,
+       -2146
+      ],
+      [
+       4064,
+       132.6,
+       -2157
+      ],
+      [
+       4078.5,
+       132,
+       -2163
+      ],
+      [
+       4080,
+       132,
+       -2180
+      ],
+      [
+       4079.5,
+       132,
+       -2186
+      ],
+      [
+       4082.3,
+       132,
+       -2202
+      ],
+      [
+       4084,
+       134.2,
+       -2214
+      ],
+      [
+       4100,
+       137.9,
+       -2226
+      ],
+      [
+       4116,
+       141,
+       -2226
+      ]
+     ],
+     "pause_s": [
+      4,
+      9
+     ],
+     "rest_s": 85,
+     "mobs": [
+      {
+       "creature": "well_arena_runaway",
+       "level": 7
+      },
+      {
+       "creature": "well_rim_watch",
+       "level": 6,
+       "at": [
+        1.5,
+        1.6
+       ]
+      }
+     ],
+     "from": "high"
+    }
+   ],
+   "home_hours": [
+    [
+     20,
+     22.5
+    ]
+   ],
+   "at_loss": {
+    "do": "carry",
+    "way": [
+     [
+      4096,
+      130,
+      -2132
+     ],
+     [
+      4104,
+      129.6,
+      -2131
+     ],
+     [
+      4113,
+      127.8,
+      -2128.7
+     ],
+     [
+      4122,
+      126,
+      -2126.5
+     ],
+     [
+      4130,
+      126,
+      -2123.5
+     ],
+     [
+      4140,
+      126,
+      -2121.4
+     ],
+     [
+      4149,
+      126,
+      -2124.5
+     ],
+     [
+      4158,
+      126,
+      -2131
+     ],
+     [
+      4166,
+      129,
+      -2152
+     ]
+    ],
+    "goods": [
+     "ash_water_money"
+    ]
+   }
+  }
+ ],
+ "nests": [
+  {
+   "id": "aw_wall_climb",
+   "name": "Something behind the brick",
+   "source": "loose_wall",
+   "level": 7,
+   "at": [
+    4167.2,
+    127.5,
+    -2142
+   ],
+   "yaw_deg": 90,
+   "wakes_m": 7,
+   "broods": [
+    [
+     {
+      "creature": "ash_scorpion",
+      "level": 7,
+      "at": [
+       2.6,
+       0
+      ],
+      "yaw_deg": 270
+     }
+    ]
+   ]
+  },
+  {
+   "id": "aw_wall_drop",
+   "name": "Something behind the brick",
+   "source": "loose_wall",
+   "level": 6,
+   "at": [
+    4092,
+    136.5,
+    -2224.6
+   ],
+   "yaw_deg": 180,
+   "wakes_m": 7,
+   "broods": [
+    [
+     {
+      "creature": "ash_scorpion",
+      "level": 6,
+      "at": [
+       0,
+       -2.6
+      ],
+      "yaw_deg": 360
+     }
+    ]
+   ],
+   "from": "normal"
+  },
+  {
+   "id": "aw_wall_little",
+   "name": "Something behind the brick",
+   "source": "loose_wall",
+   "level": 7,
+   "at": [
+    4068.5,
+    131.6,
+    -2137.5
+   ],
+   "yaw_deg": 340.6,
+   "wakes_m": 7,
+   "broods": [
+    [
+     {
+      "creature": "ash_scorpion",
+      "level": 7,
+      "at": [
+       -0.87,
+       2.45
+      ],
+      "yaw_deg": 520.6
+     }
+    ]
+   ],
+   "from": "high"
+  }
+ ]
+}

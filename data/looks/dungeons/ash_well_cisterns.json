@@ -123,14 +123,14 @@
   },
   "dry": {
    "eye": [
-    4127,
-    128.4,
-    -2134
+    4123,
+    128.6,
+    -2127
    ],
    "look": [
-    4144,
-    129,
-    -2116
+    4146,
+    127.6,
+    -2114
    ]
   },
   "dry_tail": {
@@ -143,6 +143,186 @@
     4128,
     130.5,
     -2112
+   ]
+  },
+  "rags": {
+   "eye": [
+    4154,
+    128.6,
+    -2128.4
+   ],
+   "look": [
+    4128,
+    126.6,
+    -2120
+   ]
+  },
+  "crack": {
+   "eye": [
+    4146.5,
+    128.4,
+    -2103.6
+   ],
+   "look": [
+    4157,
+    128.6,
+    -2108
+   ]
+  },
+  "feature": {
+   "eye": [
+    4186,
+    118.4,
+    -2107.5
+   ],
+   "look": [
+    4195,
+    117.5,
+    -2122
+   ]
+  },
+  "feature_back": {
+   "eye": [
+    4197,
+    118.6,
+    -2124
+   ],
+   "look": [
+    4184,
+    118,
+    -2110
+   ]
+  },
+  "loft": {
+   "eye": [
+    4096.8,
+    137.4,
+    -2154.2
+   ],
+   "look": [
+    4087,
+    136.6,
+    -2149
+   ]
+  },
+  "window": {
+   "eye": [
+    4092,
+    137.4,
+    -2149.5
+   ],
+   "look": [
+    4092,
+    131.5,
+    -2132
+   ]
+  },
+  "camp": {
+   "eye": [
+    4099.5,
+    132.2,
+    -2127.6
+   ],
+   "look": [
+    4087,
+    132.5,
+    -2140
+   ]
+  },
+  "dig": {
+   "eye": [
+    4126.6,
+    134.2,
+    -2202.6
+   ],
+   "look": [
+    4127.8,
+    132.9,
+    -2210
+   ]
+  },
+  "dig_wall": {
+   "eye": [
+    4126,
+    135,
+    -2183
+   ],
+   "look": [
+    4126,
+    133.6,
+    -2191
+   ]
+  },
+  "masons_wall": {
+   "eye": [
+    4123,
+    143,
+    -2222
+   ],
+   "look": [
+    4117,
+    142.2,
+    -2217.5
+   ]
+  },
+  "wall_climb": {
+   "eye": [
+    4163,
+    129.4,
+    -2136
+   ],
+   "look": [
+    4168,
+    128.6,
+    -2143.5
+   ]
+  },
+  "run": {
+   "eye": [
+    4189.6,
+    119.6,
+    -2137
+   ],
+   "look": [
+    4183,
+    123.6,
+    -2151
+   ]
+  },
+  "chalk": {
+   "eye": [
+    4094,
+    137.2,
+    -2148
+   ],
+   "look": [
+    4096,
+    137,
+    -2156
+   ]
+  },
+  "picks": {
+   "eye": [
+    4129.8,
+    134.2,
+    -2208.2
+   ],
+   "look": [
+    4122.4,
+    132.8,
+    -2204
+   ]
+  },
+  "lair_in": {
+   "eye": [
+    4181,
+    120.8,
+    -2103
+   ],
+   "look": [
+    4193,
+    117,
+    -2119
    ]
   }
  },
@@ -381,26 +561,6 @@
     "scale": 1.0
    },
    {
-    "prop": "rags",
-    "in": "dry_cistern",
-    "at": [
-     -0.2,
-     -0.72
-    ],
-    "yaw_deg": 12,
-    "scale": 1.0
-   },
-   {
-    "prop": "rags",
-    "in": "dry_cistern",
-    "at": [
-     0.7,
-     -0.3
-    ],
-    "yaw_deg": 120,
-    "scale": 1.0
-   },
-   {
     "prop": "bones",
     "in": "dry_cistern",
     "at": [
@@ -478,6 +638,86 @@
      -0.3
     ],
     "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "horse_vault",
+    "at": [
+     -0.3,
+     0.82
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "horse_vault",
+    "at": [
+     -0.18,
+     0.86
+    ],
+    "yaw_deg": 60,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "horse_vault",
+    "at": [
+     0.18,
+     0.5
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "trough",
+    "in": "horse_vault",
+    "at": [
+     0.1,
+     0.86
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "the_feature",
+    "at": [
+     0.2,
+     -0.4
+    ],
+    "yaw_deg": 30,
+    "scale": 1.6
+   },
+   {
+    "prop": "bones",
+    "in": "the_feature",
+    "at": [
+     -0.4,
+     0.2
+    ],
+    "yaw_deg": 120,
+    "scale": 1.4
+   },
+   {
+    "prop": "rags",
+    "in": "dry_cistern",
+    "at": [
+     -0.88,
+     -0.36
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "horse_vault",
+    "at": [
+     -0.6,
+     0.3
+    ],
+    "yaw_deg": 100,
     "scale": 1.0
    }
   ],
@@ -598,12 +838,28 @@
    "first_cistern",
    "little_well",
    "horse_vault",
-   "horse_basin"
+   "horse_basin",
+   "masons_window",
+   "first_dig",
+   "the_feature",
+   "masons_loft"
   ],
   "unlit": [
    "ash_well",
    "little_well",
-   "horse_basin"
+   "horse_basin",
+   "the_feature",
+   "crack_down",
+   "scorpion_run",
+   "first_dig",
+   "dig_way",
+   "masons_walk",
+   "masons_loft",
+   "masons_window",
+   "burrow_climb",
+   "burrow_drop",
+   "burrow_little",
+   "dry_cistern"
   ]
  }
 }

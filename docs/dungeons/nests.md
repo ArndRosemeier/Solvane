@@ -13,13 +13,13 @@ For creatures without a mind: something that enemies come out of, and that one c
 }]
 ```
 
-- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash) or `loose_wall` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
+- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand) or `loose_wall` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
 - **`from`** is the lowest monster density at which it is there: `low` (the default), `normal` or `high`. So density changes how many there are, never what comes out of one.
 - **`wakes_m`**, 1.5 to 20: somebody this near wakes it, if nothing is in between. Whoever sneaks gets nearer. A noise in earshot (`Host::raise_alarm`, for example blows on a door) wakes it too.
 - **`broods`**: who comes out, those of one list together, one to three. The next list follows after 12 s while somebody is about, but never more than three are out at once.
 - **`rises`: true** for the dead: whoever of them falls gets up once more after 6 s with half its health, as long as the bones are whole. So one breaks the bones first, or fights twice.
 
-- **`gets_up`: true** for somebody who lies there: one brood of one. That one gets up in the place of the thing (its own fall, played backwards, 1.6 s in which it is held), and nothing is left behind. Lay the thing with its feet along `yaw_deg` and set the one who gets up about 0.85 m that way, where the feet are. Struck down where it lies, it never gets up. Example: `ash_sleeper` in the Ash Vault.
+- **`gets_up`: true** for somebody who lies there: one brood of one. That one gets up in the place of the thing (its own fall, played backwards, 1.6 s in which it is held), and nothing is left behind. Lay the thing with its feet along `yaw_deg` and set the one who gets up about 0.85 m that way, where the feet are. Struck down where it lies, it never gets up. Examples: `ash_sleeper` in the Ash Vault, `loose_earth` in the Lost Assay. A body on more than two legs, or on none, digs itself out of the ground instead (`bodies/gets_up.rs`, `digs_out`), so set it right on the thing (`at` 0, 0) with the same `yaw_deg`. Example: `sand_ring` in Redstinger's Hollows.
 
 **It warns.** Before anything comes out, the thing stirs for three to four seconds (`warns_s` of its source; two seconds for somebody under ash, who needs another to get up): it shakes, dust or drops come off it, one hears it, and the log says so (`stirs`). That is time to step back, to turn round, or to destroy it, and then they stay inside. If everybody leaves while it stirs, it calms down and begins anew the next time. All of this comes by itself; a place has nothing to add.
 

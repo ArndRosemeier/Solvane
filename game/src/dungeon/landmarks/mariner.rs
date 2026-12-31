@@ -276,8 +276,8 @@ fn bench(k: &mut Works, room: &Room, [x, z]: [f32; 2], half: f32) -> EngineResul
     oar(&mut m.enamel, Vec3::new(-inward * 0.1, 0.54, -half * 0.75), Vec3::new(inward * 0.62, 0.05, half * 1.05), dimmed(oak(), 1.05))?;
     // On a long bench two of them, head to foot.
     if half > 2. {
-        rower(&mut m.cloth, k, 0.24)?;
-        rower(&mut m.cloth, k, 0.2 - half)?;
+        rower(&mut m.cloth, k, half - 1.)?;
+        rower(&mut m.cloth, k, 0.85 - half)?;
     } else {
         rower(&mut m.cloth, k, -half * 0.2)?;
     }
