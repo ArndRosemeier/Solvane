@@ -636,7 +636,7 @@ impl Host {
     /// Materializes one slot `(c, variant)` of a lazy camp into a recycled
     /// (or newly allocated) `UnitId`.
     pub(super) fn materialize_slot(&mut self, c: usize, variant: usize) -> Option<UnitId> {
-        if !self.mimic_out(c) || !self.crew_slot_out(c, variant) || !self.nest_slot_out(c, variant) || self.captives_away(c) {
+        if !self.road_slot_out(c) || !self.mimic_out(c) || !self.crew_slot_out(c, variant) || !self.nest_slot_out(c, variant) || self.captives_away(c) {
             return None;
         }
         let cm = self.camps.get(c)?.mobs.get(variant)?.clone();
@@ -687,6 +687,7 @@ impl Host {
             seabed,
             underground,
             perched: cm.perch_y.is_some(),
+            lantern: self.camps[c].lights_the_way(variant),
             hangs: Hangs::of(&cm),
             unit,
             camp: c,
@@ -752,6 +753,7 @@ impl Host {
         self.take_up_arms(unit);
         self.respawned.push(unit);
         self.emit(Event::MobSpawned { unit });
+        self.lies_on_the_road(c, unit);
         Some(unit)
     }
 
@@ -771,7 +773,7 @@ impl Host {
     pub(super) fn dematerialize_unit(&mut self, c: usize, u: UnitId, record_timer: bool) {
         let now = self.time_s();
         let was_visible = if let Some(m) = self.mobs.get(&u) {
-            if record_timer {
+            if record_timer && !self.road_dead(c) {
                 if let Some(died) = m.dead_since {
                     let timer_slot = self
                         .lazy_named_placeholder(c, m.variant)

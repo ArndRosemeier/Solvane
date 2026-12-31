@@ -761,6 +761,8 @@ impl WorldMap {
 pub struct LevelField {
     regions: Vec<RegionField>,
     rings: Vec<RingField>,
+    /// Whose the roads are: what roams keeps off those with guards.
+    roads: roads::Roads,
 }
 
 /// A start town's ring on the level field.
@@ -845,7 +847,7 @@ impl LevelField {
                 curve: st.curve,
             })
             .collect();
-        LevelField { regions, rings }
+        LevelField { regions, rings, roads: life.roads.clone() }
     }
 
     /// The level of region `r`'s own field at a point.
@@ -884,11 +886,17 @@ impl LevelField {
     }
 
     /// The ground that whoever lives at `home` keeps to on a round: off every
-    /// war, and on land that [`takes`](Self::takes) them. (A den of the story
-    /// may stand far above its own land. Then only the wars bound it.)
-    pub fn rounds<'a>(&'a self, continent: &'a Continent, level: u32, home: P2) -> impl Fn(P2) -> bool + 'a {
+    /// war, off the roads whose guards are not of its `faction`
+    /// ([`roads::Roads::roams`]), and on land that [`takes`](Self::takes) them.
+    /// (A den of the story may stand far above its own land. Then the land's
+    /// level does not bound it.)
+    pub fn rounds<'a>(&'a self, continent: &'a Continent, level: u32, home: P2, faction: Option<&'a str>) -> impl Fn(P2) -> bool + 'a {
         let bound = self.takes(continent, level, home);
-        move |p| !continent.map.war_ground().near(p, 0.0) && (!bound || self.takes(continent, level, p))
+        move |p| {
+            !continent.map.war_ground().near(p, 0.0)
+                && (!bound || self.takes(continent, level, p))
+                && self.roads.roams(continent, faction, p)
+        }
     }
 
     /// Whether a work of `front` belongs at `p`: on land about as strong as
@@ -2589,7 +2597,8 @@ pub(crate) fn make(
             let walk = if p.road {
                 road_round(continent, at, p, &mut rng, &own)?
             } else {
-                round(continent, at, p, &mut rng, home, &|q| own(q) && keep.is_none_or(|(c, m)| dist(c, q) >= m))?
+                let off_roads = |q: P2| field.roads.roams(continent, recipe.faction.as_deref(), q);
+                round(continent, at, p, &mut rng, home, &|q| own(q) && off_roads(q) && keep.is_none_or(|(c, m)| dist(c, q) >= m))?
             };
             Some((walk, p.pause_s))
         }

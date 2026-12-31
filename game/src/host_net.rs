@@ -131,6 +131,8 @@ pub struct MobNet {
     pub underground: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub perched: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub lantern: bool,
     /// It waits under the roof, or came down from there (host_hangs.rs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hangs: Option<super::hangs::Hangs>,
@@ -357,6 +359,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         aloft: m.aloft,
         underground: m.underground,
         perched: m.perched,
+        lantern: m.lantern,
         hangs: m.hangs,
         watch: host.camps.get(m.camp).is_some_and(|c| c.is_watch()),
         side: host.side_of(m.unit),
@@ -386,6 +389,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         aloft: false,
         underground: false,
         perched: false,
+        lantern: false,
         hangs: None,
         watch: false,
         side: None,
@@ -404,6 +408,7 @@ fn mob_identity_changed(old: &MobNet, cur: &Mob) -> bool {
         || old.wild != cur.wild
         || old.underground != cur.underground
         || old.perched != cur.perched
+        || old.lantern != cur.lantern
 }
 
 /// `respawn_at` of a parked unit on the wire.
@@ -1056,6 +1061,7 @@ impl Host {
                         if let Some(m) = self.mobs.get_mut(&id) {
                             m.underground = mob.underground;
                             m.perched = mob.perched;
+                            m.lantern = mob.lantern;
                         }
                     }
                 }
@@ -1137,6 +1143,7 @@ impl Host {
             seabed,
             underground: m.underground,
             perched: m.perched,
+            lantern: m.lantern,
             hangs: m.hangs,
             unit: u,
             camp: m.camp,

@@ -301,7 +301,8 @@ fn camps_scoped(
                 .get(&p.recipe)
                 .is_some_and(|h| h.way == "perch");
             let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch);
-            let own = field.rounds(continent, p.level, p.at);
+            let faction = p.faction.clone();
+            let own = field.rounds(continent, p.level, p.at, faction.as_deref());
             let prey = eaten_by(&life, &p.recipe);
             let mut camp = camp_of_oriented(p, yaw);
             camp.prey = prey;
@@ -391,7 +392,8 @@ pub fn camp_from_planned(
     // A veteran ring sampled outdoors could take cave residents through rock.
     let sheltered = matches!(p.pocket.as_deref(), Some("cave" | "tunnel"));
     let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered);
-    let own = field.rounds(continent, p.level, p.at);
+    let faction = p.faction.clone();
+    let own = field.rounds(continent, p.level, p.at, faction.as_deref());
     let prey = eaten_by(life, &p.recipe);
     let mut camp = camp_of_oriented(p, yaw);
     camp.prey = prey;

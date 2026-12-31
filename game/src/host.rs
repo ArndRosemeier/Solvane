@@ -1112,6 +1112,8 @@ pub struct Mob {
     pub underground: bool,
     /// Its home is up on a rock (`CampMob::perch_y`), not on the ground there.
     pub perched: bool,
+    /// It has a lantern at its belt at night: one of each pair on the roads (`crate::lantern`).
+    pub lantern: bool,
     /// It waits under the roof over its home, or as a statue (`CampMob::hangs` and `statue`, host_hangs.rs).
     pub hangs: Option<hangs::Hangs>,
     pub unit: UnitId,
@@ -1738,6 +1740,7 @@ impl Host {
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
                 mob.perched = m.perch_y.is_some();
+                mob.lantern = camp.lights_the_way(i);
                 mob.hangs = hangs::Hangs::of(m);
             }
             let pairs = camp.named.clone();
@@ -1820,6 +1823,7 @@ impl Host {
             seabed,
             underground: false,
             perched: false,
+            lantern: false,
             hangs: None,
             unit,
             camp,
@@ -1915,6 +1919,7 @@ impl Host {
             seabed: def.seabed,
             underground: false,
             perched: false,
+            lantern: false,
             hangs: None,
             unit,
             camp: usize::MAX,
@@ -3114,6 +3119,7 @@ impl Host {
         let bitten = self.slain_mimics();
         let mut unfound = self.unfound_bodies(now);
         unfound.extend(self.carcasses());
+        unfound.extend(self.road_bodies());
         for m in self.mobs.values_mut() {
             // A fallen training dummy lies until the bench sets it up again.
             if m.training() {

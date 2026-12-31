@@ -9,6 +9,8 @@
 //! while `game/src/pockets.rs` draws the 3D props, pools, particles, lights,
 //! and sounds in Engine.
 
+pub mod borders;
+
 use solvane_base::flat::{self, Frame};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -622,6 +624,9 @@ pub struct Signpost {
     pub town: String,
     /// That settlement's `people`, when the map names one.
     pub people: Option<String>,
+    /// It stands where the owner of the road changes: its boards name the
+    /// owners, and how far the road is theirs.
+    pub border: bool,
 }
 
 /// A weathered Age II Silver Concord stone milestone beside a major road.
@@ -643,6 +648,7 @@ pub struct Milestone {
 pub struct WayfindingPlan {
     pub signposts: Vec<Signpost>,
     pub milestones: Vec<Milestone>,
+    pub flags: Vec<borders::RoadFlag>,
 }
 
 /// All planned micro-recipe pockets and wayfinding fixtures for a continent.
@@ -676,7 +682,10 @@ impl PocketPlan {
             return Ok(PocketPlan::default());
         }
         let file: PocketsFile = crate::read(&path)?;
-        Ok(Self::plan(file, c))
+        let spec = file.wayfinding.clone();
+        let mut plan = Self::plan(file, c);
+        plan.mark_owners(c, &crate::life::roads::Roads::load(data, &c.map)?, &spec)?;
+        Ok(plan)
     }
 
     /// Plan pockets and deterministic road wayfinding against `c`.
@@ -1177,6 +1186,7 @@ fn roadside_sign(
         arms,
         town,
         people,
+        border: false,
     })
 }
 
@@ -1329,6 +1339,7 @@ fn plan_wayfinding(
             arms,
             town,
             people,
+            border: false,
         });
     }
     // A story pocket's own signpost (`"what": "signpost"` in its dress)
@@ -1416,6 +1427,7 @@ fn plan_wayfinding(
     WayfindingPlan {
         signposts,
         milestones,
+        flags: vec![],
     }
 }
 
