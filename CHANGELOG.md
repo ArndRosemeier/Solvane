@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Hollow Sun: twelve beds lie in the floor of the False Dawn where the hours of the great dial were set, and one still holds its
-  hour. The eleven others shine in the room where they were hidden. The hidden rooms have their own light and less rubble.
-
 ## 1.186 (2026-12-31)
 
 - Thornwall Estate (level 12 to 20, west of the Wayfarer's Rest) has two sides now. Captain Rook's bandits walk the grounds by day, in pairs, as far up as the fountain. At night they stay in the yard, and the dead servants of the house come down the terrace stair to lock the gate. The two fight each other over that stair.
