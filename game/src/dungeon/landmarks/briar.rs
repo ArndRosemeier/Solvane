@@ -15,6 +15,7 @@ mod heart;
 mod landing;
 mod parts;
 mod rootwork;
+mod still;
 
 const fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
@@ -232,9 +233,10 @@ pub(in crate::dungeon) fn prepare(
     let heart = heart::beating(w)?;
     let mut live = vec![];
     type Build = fn(&mut Room) -> EngineResult<()>;
-    let rooms: [(&str, Build); 9] = [
+    let rooms: [(&str, Build); 10] = [
         ("wine_cellar", cellars::wine_cellar),
         ("bottle_store", cellars::bottle_store),
+        ("still_room", still::still_room),
         ("boat_cellar", landing::boat_cellar),
         ("cells", cells::cells),
         ("root_cellar", rootwork::root_cellar),

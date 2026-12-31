@@ -287,6 +287,7 @@
     "ambience/drip": {"n": 6, "volume": 0.5},
     "ambience/war_drum": {"n": 5, "volume": 0.75, "near_m": 25, "range_m": 420, "pitch": [0.97, 1.03]},
     "ambience/war_horn": {"n": 3, "volume": 0.7, "near_m": 40, "range_m": 600, "pitch": [0.97, 1.03]},
+    "ambience/keys": {"n": 3, "volume": 0.8, "near_m": 9, "range_m": 70, "pitch": [0.96, 1.04]},
     "event/star_falls": {"n": 2, "volume": 0.6, "near_m": 40, "range_m": 200, "pitch": [0.98, 1.02]},
     "event/star_lands": {"n": 2, "volume": 0.8, "near_m": 40, "range_m": 200, "pitch": [0.96, 1.0]},
     "event/stag_calls": {"n": 2, "volume": 0.6, "near_m": 45, "range_m": 260, "pitch": [0.97, 1.03]},
@@ -775,6 +776,7 @@
       "wild/pheasants": {"set": "voice/pheasant_call", "per_min": 0.3},
       "mob/gnoll": {"set": "voice/gnoll_idle", "per_min": 1.2},
       "creature/lady_isolde": {"set": "ambience/bell", "per_min": 3.0},
+      "creature/the_turnkey": {"set": "ambience/keys", "per_min": 9.0},
       "mob/gnoll/loud": {"set": "voice/gnoll_howl", "per_min": 0.08},
       "mob/beast": {"set": "voice/wolf_growl", "per_min": 0.5},
       "mob/ursine": {"set": "voice/bear_growl", "per_min": 0.4}
