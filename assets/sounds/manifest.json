@@ -822,6 +822,30 @@
    "take": "ambience/pick.t2",
    "mode": "split"
   },
+  "ambience/picks_1.ogg": {
+   "seconds": 5.0,
+   "peak_db": -14.8,
+   "rms_db": -30.3,
+   "prompt": "The sound of somebody digging steadily in a deep clay pit: a heavy iron pick bites into stiff wet clay three times, evenly, a clod breaks off and drops, dull echo in a large earthen cave, no voices, no music",
+   "take": "ambience/picks.t1",
+   "mode": "one"
+  },
+  "ambience/picks_2.ogg": {
+   "seconds": 5.0,
+   "peak_db": -14.9,
+   "rms_db": -30.8,
+   "prompt": "The sound of somebody digging steadily in a deep clay pit: a heavy iron pick bites into stiff wet clay three times, evenly, a clod breaks off and drops, dull echo in a large earthen cave, no voices, no music",
+   "take": "ambience/picks.t2",
+   "mode": "one"
+  },
+  "ambience/picks_3.ogg": {
+   "seconds": 4.903,
+   "peak_db": -12.9,
+   "rms_db": -30.9,
+   "prompt": "The sound of somebody digging steadily in a deep clay pit: a heavy iron pick bites into stiff wet clay three times, evenly, a clod breaks off and drops, dull echo in a large earthen cave, no voices, no music",
+   "take": "ambience/picks.t3",
+   "mode": "one"
+  },
   "ambience/puff_burst_1.ogg": {
    "seconds": 1.221,
    "peak_db": -7.1,
