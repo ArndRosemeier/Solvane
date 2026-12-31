@@ -99,7 +99,7 @@ for the player: resting is quick already (Arnd).
 ## How to make a region wild
 
 1. **Walk it** on the map and in its data: roads, places, ruins, camps, who lives where, at what level. Run
-   `region-walk <id>` (order H) and keep its page: that is your "before".
+   `python3 tools/region_walk.py <id>` ([how to read it](WALKS.md)) and keep its page: that is your "before".
 2. **Say in one sentence** what one tells others about this region. [The queue](QUEUE.md) has a proposal.
 3. **Roads first.** Whose is each road, where do the guards turn round, where does one owner's stretch end?
 4. **Places that change hands.** Name the empty and dull places: ruins, caves, wells, fallen giants. Give each two to four holders who
@@ -111,7 +111,7 @@ for the player: resting is quick already (Arnd).
 8. **Night, fog, storm.** What is out then that is not out by day?
 9. **Something new to see.** At least two new sights off the road that are worth a detour. New 3D scenes need reference pictures
    first, as everywhere.
-10. Walk it again: `region-walk <id>`, at low, normal and high density, by day and by night.
+10. Walk it again with `tools/region_walk.py`, at low, normal and high density.
 
 ## When it is done
 

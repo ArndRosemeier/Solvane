@@ -33,6 +33,7 @@ pub use holders::{held_camps, newcomers, HeldBy, HeldPlace, Holder, Holding};
 pub mod roads;
 pub mod signs;
 pub mod trails;
+pub mod traps;
 use trails::{Trail, TrailRules};
 
 /// The JSON files of a folder, in order; none when there is no such folder.
@@ -85,6 +86,12 @@ pub struct RegionLife {
     /// decides who lives there.
     #[serde(default)]
     pub pack_slope: Option<f32>,
+    /// Pits and snares on the way to its people's camps, and ambushes beside
+    /// its roads (docs/overland/traps.md).
+    #[serde(default)]
+    pub traps: Vec<traps::TrapLine>,
+    #[serde(default)]
+    pub ambushes: Vec<traps::AmbushLine>,
     /// What blows out of its ground on a beat: steam, melt, dust, a gust of wind.
     #[serde(default)]
     pub vents: Vec<crate::vents::OpenVent>,
@@ -608,6 +615,7 @@ impl LifeData {
         let times = r.life.iter().filter_map(|l| l.active.as_ref()).chain(r.at_places.iter().filter_map(|a| a.active.as_ref()));
         why.extend(times.flat_map(|t| crate::places::time_faults(t)).map(|f| format!("region {id}: {f}")));
         why.extend(r.holders.iter().flat_map(|h| h.faults(id, self)));
+        why.extend(r.trap_faults(id, self, map));
     }
 
     /// When the camps of `recipe` are out in `region`: the region's own word, else their habitat's.
@@ -826,6 +834,11 @@ struct RegionField {
 }
 
 impl LevelField {
+    /// Whether `p` lies less than `band_m` outside the edge of a start town.
+    fn by_a_start_town(&self, p: P2, band_m: f32) -> bool {
+        self.rings.iter().any(|r| dist(r.at, p) < r.from_m + band_m)
+    }
+
     /// Include the entire outer hunting band even for unusually large towns.
     pub fn crosses_starter(&self, a: P2, b: P2, margin: f32, band_m: f32) -> bool {
         self.rings.iter().any(|r| {
@@ -1015,6 +1028,10 @@ pub struct LifePlan {
     pub camps: Vec<PlannedCamp>,
     /// Where patrols of enemy factions pass each other: they fight there.
     pub clashes: Vec<Clash>,
+    /// Pits, snares and ambushes.
+    pub hidden: Vec<traps::Hidden>,
+    /// Traps and ambushes the region files ask for that found no spot, with the reasons.
+    pub hidden_short: Vec<String>,
     /// The places that change hands, with whose camps are whose.
     pub held: Vec<HeldPlace>,
 }
@@ -1291,6 +1308,7 @@ fn plan_camps_scoped(
         &mut out,
         &mut taken,
     );
+    let (hidden, hidden_short) = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
     // Last, so that no constant home moves (or loses its save key) for them.
     let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed }.plan(&mut out)?;
     send_to_meet(continent, field, &mut out, enemies, life);
@@ -1302,6 +1320,8 @@ fn plan_camps_scoped(
         pockets,
         camps: out,
         clashes,
+        hidden,
+        hidden_short,
         held,
     })
 }

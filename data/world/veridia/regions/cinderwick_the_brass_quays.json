@@ -385,6 +385,20 @@
       ]
     }
   ],
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "cliff_bandit_lurkers",
+      "per_km2": 0.4
+    }
+  ],
+  "ambushes": [
+    {
+      "stage": "felled_tree",
+      "recipe": "cliff_bandit_ambush",
+      "per_km2": 0.3
+    }
+  ],
   "trails": [
     {
       "id": "cove_crate",

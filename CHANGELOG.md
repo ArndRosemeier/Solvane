@@ -9,6 +9,16 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   light over bones and an old cross. The fire goes out when the last of them is dead, and where nobody is at home lies what the last ones left.
 - For makers: `sign` on a holder, one file for each kind of holder in `data/areas/signs/` ([docs/overland/holders.md](docs/overland/holders.md)).
 
+## 1.297 (2026-12-31)
+
+- For makers: `python3 tools/region_walk.py <region>` walks through a region of the open land, on its roads and across the wild, by day and by night, and says what one meets and what breaks the principles of the open land (`docs/overland/WALKS.md`); `all` gives one line for each region. `combat-sim --region <region>` lets every class fight the groups that live there.
+- Enemies that walk cost the main thread far less: each of them looked through the maps of all dungeons and all their doors every frame, also in the open land.
+
+## 1.296 (2026-12-31)
+
+- Two robbers now wait by the way from Cinderwick to the Contraband Cove. This is the first piece of a larger one: pits and ambushes in the open land. For now they still stand where everybody can see them.
+- For makers: a region's file can ask for `traps` (pits and snares with the camp that owns them) and `ambushes` (`docs/overland/traps.md`). The planner keeps them few, far apart, off the roads and away from newcomers.
+
 ## 1.295 (2026-12-31)
 
 - Some places in the open land change hands. South of Cinderwick a broken wall belongs to robbers by day and to the bleached dead by night,

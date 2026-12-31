@@ -21,7 +21,7 @@ const CLASSES: [&str; 4] = ["magician", "warrior", "necromancer", "druid"];
 pub(super) fn run(rules: &'static Rules, args: &[String]) -> EngineResult<()> {
     let hours: f32 = args.first().map_or(Ok(2.0), |h| h.parse()).map_err(|e| bad(format!("--soak <hours>: {e}")))?;
     let saves = std::env::temp_dir().join(format!("solvane-soak-{}", std::process::id()));
-    let mut server = server_mode::world_of_its_own(rules, saves.clone())?;
+    let mut server = server_mode::world_of_its_own(rules, saves.clone(), Population::Normal)?;
     let places: Vec<[f32; 2]> = server.places.iter().step_by((server.places.len() / PLACES).max(1)).copied().collect();
     let tours = (hours * 3600.0 / (STAY_S * places.len()) as f32).ceil() as usize;
     println!("{} places, {tours} tours of {:.0} minutes", places.len(), (STAY_S * places.len()) as f32 / 60.0);
@@ -77,6 +77,13 @@ fn hero(rules: &'static Rules, i: u8) -> EngineResult<CharacterSave> {
     let people = (rules.races.keys())
         .find(|p| rules.creation(p).is_ok_and(|c| c.classes.iter().any(|c| c == class)))
         .ok_or_else(|| bad(format!("no people has a {class}")))?;
+    let mut c = somebody(rules, &format!("Soaker{}", "abcd".split_at(i as usize).1), people, class)?;
+    c.level = 40;
+    Ok(c)
+}
+
+/// A new character nobody made at a screen, for a run without a window.
+pub(super) fn somebody(rules: &'static Rules, name: &str, people: &str, class: &str) -> EngineResult<CharacterSave> {
     let look = Look {
         body: Body::F, height_m: rules.creation(people).map_err(|e| bad(e.0))?.height_m[0], face_seed: 7,
         persona: Default::default(), face: Default::default(), skin_tone: 0.0, hair: String::new(),
@@ -85,12 +92,10 @@ fn hero(rules: &'static Rules, i: u8) -> EngineResult<CharacterSave> {
     };
     let deity = rules.deities_of(people, class).map_err(|e| bad(e.0))?.into_iter().next().flatten();
     let who = NewCharacter {
-        name: format!("Soaker{}", "abcd".split_at(i as usize).1), people: people.clone(), class: class.into(), deity,
-        look, world: front::WORLD.into(), seed: 7 + u64::from(i),
+        name: name.into(), people: people.into(), class: class.into(), deity,
+        look, world: front::WORLD.into(), seed: 7,
     };
-    let mut c = rules.new_character(&who, version(), 0).map_err(|e| bad(e.0))?;
-    c.level = 40;
-    Ok(c)
+    rules.new_character(&who, version(), 0).map_err(|e| bad(e.0))
 }
 
 /// Everyone does something now and then, and walks where the host puts them.
