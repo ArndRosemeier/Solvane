@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The road to the Gnollcrag Warrens goes up into the yard. It ended at a bank more than two metres high.
-
 ## 1.398 (2026-12-31)
 
 - The Sundered Fjord is wild, and some of its stones are trolls. A dead one has snow on its back. The living one is warm, has none, and breathes; it gets up when you come within eight metres. At night and in falling snow they go about, and sit down wherever they stop.
