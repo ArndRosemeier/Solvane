@@ -3,17 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-A second look at the places of level 5 to 12, walked from the way in to the boss.
-
-- The Mill-Race: the heap of flour looks like flour, and a lamp hangs over the first goblin, who stood in the dark.
-- Gnollcrag, the Blind Mint and the Undercroft: their ways are no longer close to black. Six lamps stand round the great cistern of the Undercroft.
-- Greybough Deep: the bears' tracks lie in the ground and no longer stand out of it like slabs.
-- Redstinger's Hollows: the sand heap under the well is no longer a ruler-straight cone.
-- Rubble doorways everywhere: the stones at their sides look like stones, not like slats.
-- For whoever builds dungeons: the tool `warren_walk` gives camera places along the way a player walks.
-
 ## 1.280 (2026-12-31)
 
 - **Notice boards of the Underways no longer stand before a hatch.** In the Heart of the Machine two old
