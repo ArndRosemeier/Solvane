@@ -14,6 +14,14 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - For builders: walks that hang on chains (`"kind": "hung"`), props on a room's ledge, and a tool that shows
   whose land overlaps (`--example bounds`).
 
+## 1.269 (2026-12-31)
+
+The check of the Underways' dry ways knows the three hidden rooms of the Heart of the Machine. Nothing changes in the game.
+
+## 1.268 (2026-12-31)
+
+- A test of the Underways knows ways that begin at the wall of a room, as the one to the overseer’s box does.
+
 ## 1.267 (2026-12-31)
 
 The Buried City, second step: its houses, kerbs and lamp feet are of pale stone like the rest of the city instead of dark brick, there are
