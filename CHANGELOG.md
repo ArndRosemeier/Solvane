@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.117 (2026-12-31)
-
-- Two groups that fight each other in a dungeon now have ground between their homes where they meet: every two or three
-  minutes, when you are near enough to hear it, two of each side come and fight there, and the others stay home. The winners
-  walk back wounded. Once a side has lost enough, they still come, stare at each other and go home again. No dungeon has such
-  ground yet: it comes with the rework of each place.
-
 ## 1.116 (2026-12-30)
 
 - Nothing changes in the game. The simulated player no longer wastes mana on holds that their enemies shrug off or that
