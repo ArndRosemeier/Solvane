@@ -137,10 +137,19 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("gnoll_totem", "gnoll/totem.glb"),
 ];
 
-/// Two of a bush of the dry country, seen as far as a ring of them has to be.
-fn dry_scrub(kind: WildPlant) -> EngineResult<Vec<PreparedLod>> {
-    let grown = build_all(&[0u32, 1], |&k| wild_plant_model(kind, k))?;
-    Ok(grown.into_iter().map(|t| prepare_tree_lod(t, 28.0, 80.0, 200.0)).collect())
+/// Two of each small plant the pockets are dressed with: fern, reed, sagebrush and spinifex.
+/// The dry bushes are seen as far as a ring of them has to be.
+fn low_greens() -> EngineResult<[Vec<PreparedLod>; 4]> {
+    let lods = |models: Vec<TreeModel>, [near, far, end]: [f32; 3]| -> Vec<PreparedLod> {
+        models.into_iter().map(|t| prepare_tree_lod(t, near, far, end)).collect()
+    };
+    let dry = |kind| EngineResult::Ok(lods(build_all(&[0u32, 1], |&k| wild_plant_model(kind, k))?, [28.0, 80.0, 200.0]));
+    Ok([
+        lods(build_all(&[20u32, 21], |&k| fern_model(k))?, [24.0, 65.0, 130.0]),
+        lods(build_all(&[20u32, 21], |&k| reed_model(k))?, [28.0, 75.0, 160.0]),
+        dry(WildPlant::Sagebrush)?,
+        dry(WildPlant::Spinifex)?,
+    ])
 }
 
 /// The shards of the Star-Glass Thicket.
@@ -709,17 +718,7 @@ impl PocketAssets {
         // snags (`Decay::dead()`, sun-bleached smoky-silver bark — ZERO puffballs!).
         let (star_glass_snag, glass_grips) = glass_trees()?;
 
-        let fern = build_all(&[20u32, 21], |&k| fern_model(k))?
-            .into_iter()
-            .map(|t| prepare_tree_lod(t, 24.0, 65.0, 130.0))
-            .collect();
-
-        let reed = build_all(&[20u32, 21], |&k| reed_model(k))?
-            .into_iter()
-            .map(|t| prepare_tree_lod(t, 28.0, 75.0, 160.0))
-            .collect();
-        let sagebrush = dry_scrub(WildPlant::Sagebrush)?;
-        let spinifex = dry_scrub(WildPlant::Spinifex)?;
+        let [fern, reed, sagebrush, spinifex] = low_greens()?;
 
         // 5. Textured Age II Silver Concord masonry for The Sheared Ring terrace
         //    (stepped individual stone seat blocks + raised stone court rings + real
