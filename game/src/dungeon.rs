@@ -1650,7 +1650,11 @@ mod tests {
         let frames = w.frame_spots();
         // A place with a way of building of its own (a cleft that widens at
         // its foot) may have no wall a post could stand against.
-        let few = if w.file().build == Default::default() { 8 } else { 0 };
+        // Neither do passages of cut stone want timbers.
+        use solvane_areas::dungeon::RockKind;
+        let cut = |p: &solvane_areas::dungeon::PieceDef| p.rock.as_ref().is_some_and(|r| r.kind == RockKind::Dressed);
+        let dug = w.file().build == Default::default() && !w.file().pieces.iter().any(cut);
+        let few = if dug { 8 } else { 0 };
         assert!(frames.len() >= few, "{}: {} frames", w.id(), frames.len());
         for f in frames {
             assert!(
