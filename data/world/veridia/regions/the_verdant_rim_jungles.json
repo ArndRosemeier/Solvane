@@ -68,7 +68,7 @@
   "life": [
     {
       "recipe": "puma_prowling",
-      "per_km2": 3.5
+      "per_km2": 2.0
     },
     {
       "recipe": "alligator_pond",
@@ -209,9 +209,33 @@
       "empty": 2
     },
     {
+      "note": "Clearings where the sun gets in. The basilisk likes them, and so do the hunters who like the basilisk.",
+      "kind": "glade",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "rim_basilisk_bask",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "rim_shamblers_rooted",
+          "weight": 2
+        },
+        {
+          "recipe": "rim_dart_hide",
+          "sign": "scale_kin",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    },
+    {
       "note": "A pond belongs to whoever is in it: an alligator by day, boars in the wallow, something green that drinks for a long time.",
       "kind": "pond",
-      "most": 3,
+      "most": 1,
       "who": [
         {
           "recipe": "alligator_pond",
@@ -234,8 +258,8 @@
     },
     {
       "note": "Rocks one can look down from.",
-      "kind": "outcrop",
-      "most": 2,
+      "kind": "tor",
+      "most": 1,
       "who": [
         {
           "recipe": "rim_puma_lair",
@@ -258,32 +282,9 @@
       "empty": 1
     },
     {
-      "note": "Gullies, just wide enough for a web.",
-      "kind": "gully",
-      "most": 2,
-      "who": [
-        {
-          "recipe": "rim_weaver_webs",
-          "sign": "spiders",
-          "weight": 3
-        },
-        {
-          "recipe": "rim_puma_lair",
-          "sign": "beasts",
-          "weight": 2
-        },
-        {
-          "recipe": "rim_dart_hide",
-          "sign": "scale_kin",
-          "weight": 1
-        }
-      ],
-      "empty": 1
-    },
-    {
       "note": "Under a fallen giant it is dry, and everybody knows it.",
       "kind": "fallen_giant",
-      "most": 3,
+      "most": 1,
       "who": [
         {
           "recipe": "rim_weaver_webs",
@@ -308,7 +309,7 @@
     {
       "kind": "web",
       "owner": "rim_weaver_webs",
-      "per_km2": 0.6
+      "per_km2": 0.35
     },
     {
       "kind": "snare",
@@ -460,16 +461,12 @@
       "cunning": "sharp",
       "to": [
         [
-          1650,
-          6300
-        ],
-        [
           600,
           6150
         ],
         [
-          1300,
-          6980
+          1560,
+          6470
         ]
       ],
       "leads": {
@@ -552,12 +549,8 @@
           6480
         ],
         [
-          1200,
-          6720
-        ],
-        [
-          1880,
-          6350
+          1700,
+          6620
         ]
       ],
       "leads": {

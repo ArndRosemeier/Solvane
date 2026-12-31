@@ -23,13 +23,14 @@ Now and then the Rim-Rangers fight the hunters (`skirmish_rim`); they were at it
 
 ## Places that change hands
 
-Ponds (alligator by day, boars in the wallow, a shambler that drinks), rocks (puma, basilisk, hunters), gullies (weaver, puma, hunters), fallen giants (weaver, hunters, boars) and both
-sights. The hunters have a sign of their own (`scale_kin`): hides on frames, spears in the ground, and a fire of wet wood whose smoke hangs low.
+A pond (alligator by day, boars in the wallow, a shambler that drinks), a fallen giant (weaver, hunters, boars), a tor (puma, basilisk, hunters), two clearings (basilisk by day, shambler, hunters) and
+both sights. The region is small: a place that changes hands lies at least 300 m from the next, so there is room for no more kinds, and one kind too many stops the game's start.
+The hunters have a sign of their own (`scale_kin`): hides on frames, spears in the ground, and a fire of wet wood whose smoke hangs low.
 
 ## Two sights
 
 - **The Grey Herd** (1760, 6480; pocket `grey_herd`): eleven boars and the puma behind them, all of grey stone, in the middle of a run. An easy trail of hooves ends under the hooves that made it.
-- **The Honest Sculptor** (1212, 6782, beside the Glass Road; pocket `sculptors_stall`): a stall with beasts "carved from life", with prices. The sculptor went back for the big one. He is part of the stock now.
+- **The Honest Sculptor** (1190, 6735, beside the Glass Road; pocket `sculptors_stall`): a stall with beasts "carved from life", with prices. The sculptor went back for the big one. He is part of the stock now.
 
 ## What crosses the jungle (`great`, on a third of the days)
 
