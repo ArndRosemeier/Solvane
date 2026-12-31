@@ -4129,7 +4129,7 @@
         {"what": "prop:cart", "at": [13.5, 14.5], "yaw_deg": 150, "scale": [1.7, 1.7], "tilt_deg": 9, "sink_m": 0.16},
         {"what": "prop:works_scrap", "at": [13.5, 14.3], "yaw_deg": 150, "scale": [0.78, 0.78], "sink_m": -1.15, "tint": [236, 206, 140]},
         {"what": "prop:works_scrap", "at": [10.6, 16.4], "yaw_deg": 40, "scale": [0.9, 0.9], "sink_m": 0.12, "tint": [236, 206, 140]},
-        {"what": "prop:strewn_gear", "at": [13.5, 14.5], "ring": [1.2, 4.5], "count": 16, "scale": [0.8, 2.0], "tilt_deg": 30, "sink_m": 0.03, "tint": [214, 176, 104]},
+        {"what": "prop:strewn_gear", "at": [13.5, 14.5], "ring": [1.6, 5.0], "count": 22, "scale": [1.0, 2.4], "tilt_deg": 30, "sink_m": 0.03, "tint": [214, 176, 104]},
         {"what": "prop:strewn_plank", "at": [13.5, 14.5], "ring": [1.5, 5], "count": 9, "scale": [0.9, 1.8], "tilt_deg": 14},
         {"what": "prop:rag_stake", "at": [-13, 15], "yaw_deg": 20, "scale": [1.2, 1.2], "tilt_deg": 6},
         {"what": "prop:rag_stake", "at": [-16, 9], "yaw_deg": 60, "scale": [1.1, 1.1], "tilt_deg": 6},
