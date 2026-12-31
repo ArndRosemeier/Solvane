@@ -72,14 +72,19 @@ fn tuft(m: &mut Mesh, at: Vec3, size: f32, k: &mut Works) -> EngineResult<()> {
     Ok(())
 }
 
-/// A fleece on the ground: locks that lie over each other, `r` metres about.
+/// A fleece on the ground, `r` metres about: a matted hide, and locks that
+/// curl up out of it.
 fn fleece(m: &mut Mesh, at: Vec3, r: f32, k: &mut Works) -> EngineResult<()> {
-    let grey = k.rng.range([0.5, 0.95]);
-    for i in 0..(r * 42.) as usize {
+    let tint = rgb(206, 190, 160).lerp(rgb(128, 110, 88), k.rng.f32());
+    drift(m, at + Y * 0.09, [r, r * 0.72], 0.1, k.rng.next_u64(), [tint, dimmed(tint, 0.7)])?;
+    for i in 0..(r * 60.) as usize {
         let a = i as f32 * 2.4;
-        let out = r * ((i as f32 + 0.5) / (r * 42.)).sqrt();
-        let p = at + Vec3::new(a.sin() * out, 0.09 * (1. - out / r) + k.rng.range([0.02, 0.06]), a.cos() * out);
-        boss(m, p, k.rng.range([0.07, 0.12]), dimmed(wool(), grey * k.rng.range([0.8, 1.08])))?;
+        let out = r * 0.95 * ((i as f32 + 0.5) / (r * 60.)).sqrt();
+        let p = at + Vec3::new(a.sin() * out, 0.08 * (1. - out / r), a.cos() * out * 0.72);
+        let turn = k.rng.f32() * TAU;
+        let d = Vec3::new(turn.sin(), 0., turn.cos()) * k.rng.range([0.07, 0.14]);
+        let up = Y * k.rng.range([0.07, 0.13]);
+        root(m, [(p, 0.04), (p + d * 0.5 + up, 0.036), (p + d + up * 0.7, 0.024), (p + d * 0.8 + up * 0.1, 0.01)], 0., dimmed(tint, k.rng.range([0.8, 1.15])))?;
     }
     Ok(())
 }

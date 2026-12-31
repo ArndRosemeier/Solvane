@@ -412,7 +412,9 @@
   ],
   "unlit": [
    "watchers_hide",
-   "root_cellar"
+   "root_cellar",
+   "room_2_to_watchers_hide",
+   "room_1_to_root_cellar"
   ]
  }
 }
