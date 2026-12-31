@@ -451,6 +451,7 @@ mod tests {
             active: Vec::new(),
             named: Vec::new(),
             watch: None,
+            beat: None,
             starter: false,
             window: None,
             poses_as: None,

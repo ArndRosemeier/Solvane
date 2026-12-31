@@ -214,6 +214,10 @@ pub struct Camp {
     /// their posts and fight every foe that comes into the town.
     #[serde(skip)]
     pub watch: Option<TownWatch>,
+    /// The part of an owned road these guards walk (`roads.json`,
+    /// host_roads.rs).
+    #[serde(skip)]
+    pub beat: Option<solvane_areas::life::roads::Beat>,
     /// Newcomer patrols, generated or placed by hand, share the shorter
     /// `ai.json` respawn.starter time.
     #[serde(default)]
@@ -278,6 +282,18 @@ impl Camp {
         (Patrol::file_place(head, yaw, m.at), near)
     }
 
+    /// Whether these are guards at work, of a town or of a road: foes of
+    /// every monster and outlaw, too.
+    pub fn is_watch(&self) -> bool {
+        self.watch.is_some() || self.beat.is_some()
+    }
+
+    /// Whether what stands at `p` is on the ground these guards keep.
+    pub(crate) fn keeps(&self, p: [f32; 3]) -> bool {
+        self.watch.is_some_and(|w| flat::dist(p, w.centre) <= w.radius)
+            || self.beat.as_ref().is_some_and(|b| b.covers([p[0], p[2]]))
+    }
+
     /// Why mob `i` found no floor at its [`Camp::home`], naming the camp,
     /// the mob and its place.
     pub fn floor_error(&self, i: usize, why: String) -> String {
@@ -332,6 +348,7 @@ impl Camp {
             active: Vec::new(),
             named: Vec::new(),
             watch: None,
+            beat: None,
             starter: false,
             window: None,
             poses_as: None,

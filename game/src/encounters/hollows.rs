@@ -321,6 +321,7 @@ impl EncountersFile {
                 active: vec![],
                 named: if finale { vec![[1, 0]] } else { vec![] },
                 watch: None,
+                beat: None,
                 starter: false,
                 window: None,
                 poses_as: None,

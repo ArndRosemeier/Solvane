@@ -1,0 +1,265 @@
+{
+  "note": "Who owns the roads of the world map (docs/overland/PRINCIPLES.md, 5) and who walks them. Every road of map.json is here. A road is cut into stretches, from the first point of its line to the last: `owner` is a faction (factions.json) or `nobody`, `to` the point where the stretch ends (the nearest point of the road counts), `ends_at` the mark one sees there (post, banner or bridge). The last stretch goes to the end of the road and has neither. Read and checked by areas/src/life/roads.rs; how it plays: game/src/host_roads.rs.",
+  "walk": {
+    "note": "pair_every_m: one pair for about this much road. shortest_m: a walk shorter than this gets nobody. reach_m: they fight what is hostile to them within this of the road. over: levels above the land beside their walk, at its strongest spot. pause_s: how long they stop at each end (from..to).",
+    "pair_every_m": 1500,
+    "shortest_m": 350,
+    "reach_m": 25,
+    "over": 3,
+    "pause_s": [8, 20]
+  },
+  "owners_note": "`guards`: the two of a pair (bestiary.json), of the owner's faction, at home in every region they walk. An owner without `guards` has nobody on the road yet.",
+  "owners": {
+    "valenport_guard": {},
+    "valenport_yeomanry": {},
+    "brambleford_shire_wardens": {},
+    "pineward_rangers": {},
+    "merchant_guild_of_veridia": {},
+    "iron_tusk_clans": {},
+    "dawnwarden_inquisitors": {},
+    "cinderwick_trade_cartels": {"guards": ["cartel_road_guard", "cartel_road_archer"]},
+    "ember_blood_houses": {},
+    "vanguard_of_solkara": {},
+    "hearth_clans_of_kraghold": {},
+    "kraghold_mammoth_hunters": {},
+    "stoneborn_thanes": {},
+    "high_council_of_sylvaris": {},
+    "wardens_of_the_reach": {},
+    "high_thanes_of_khaz_durn": {},
+    "singers_of_the_deep_root": {},
+    "ironspine_delvers": {},
+    "drakeborn_rim_rangers": {}
+  },
+  "roads": {
+    "kings_causeway": {
+      "stretches": [
+        {"owner": "valenport_guard", "to": [-1334, -322], "ends_at": "post"},
+        {"owner": "valenport_yeomanry", "to": [809, 30], "ends_at": "banner"},
+        {"owner": "merchant_guild_of_veridia"}
+      ]
+    },
+    "shire_road": {
+      "stretches": [
+        {"owner": "brambleford_shire_wardens", "to": [1163, -1069], "ends_at": "post"},
+        {"owner": "merchant_guild_of_veridia"}
+      ]
+    },
+    "pineward_track": {
+      "stretches": [
+        {"owner": "pineward_rangers", "to": [292, -2161], "ends_at": "post"},
+        {"owner": "brambleford_shire_wardens", "to": [1325, -1608], "ends_at": "post"},
+        {"owner": "merchant_guild_of_veridia"}
+      ]
+    },
+    "way_spire_causeway": {
+      "stretches": [
+        {"owner": "merchant_guild_of_veridia"}
+      ]
+    },
+    "watch_road": {
+      "stretches": [
+        {"owner": "valenport_yeomanry", "to": [-1009, -877], "ends_at": "post"},
+        {"owner": "pineward_rangers"}
+      ]
+    },
+    "steppe_highway": {
+      "stretches": [
+        {"owner": "merchant_guild_of_veridia", "to": [2960, -750], "ends_at": "banner"},
+        {"owner": "iron_tusk_clans"}
+      ]
+    },
+    "crag_road": {
+      "stretches": [
+        {"owner": "iron_tusk_clans"}
+      ]
+    },
+    "fen_road": {
+      "stretches": [
+        {"owner": "merchant_guild_of_veridia", "to": [2103, 552], "ends_at": "post"},
+        {"owner": "dawnwarden_inquisitors"}
+      ]
+    },
+    "blight_road": {
+      "note": "The Dawnwardens turn back where the dead begin.",
+      "stretches": [
+        {"owner": "dawnwarden_inquisitors", "to": [2530, 810], "ends_at": "banner"},
+        {"owner": "nobody"}
+      ]
+    },
+    "coastal_spur": {
+      "note": "South of the post the coast belongs to the corsairs.",
+      "stretches": [
+        {"owner": "valenport_guard", "to": [-2205, 521], "ends_at": "post"},
+        {"owner": "nobody"}
+      ]
+    },
+    "orchard_lane": {
+      "stretches": [
+        {"owner": "brambleford_shire_wardens"}
+      ]
+    },
+    "thornwall_lane": {
+      "note": "The estate's own lane.",
+      "stretches": [
+        {"owner": "nobody"}
+      ]
+    },
+    "shire_lane": {
+      "stretches": [
+        {"owner": "valenport_yeomanry", "to": [-259, -832], "ends_at": "post"},
+        {"owner": "brambleford_shire_wardens"}
+      ]
+    },
+    "brass_quays_road": {
+      "note": "The wrecks on the beach are worth a pair of guards.",
+      "stretches": [
+        {"owner": "cinderwick_trade_cartels"}
+      ]
+    },
+    "concord_rise": {
+      "stretches": [
+        {"owner": "cinderwick_trade_cartels"}
+      ]
+    },
+    "assay_lane": {
+      "stretches": [
+        {"owner": "cinderwick_trade_cartels"}
+      ]
+    },
+    "runners_cut": {
+      "note": "The Night-Market's own way to the Contraband Cove. No watch goes there, and that is what it is for.",
+      "stretches": [
+        {"owner": "nobody"}
+      ]
+    },
+    "brine_run": {
+      "note": "Past the Penny Springs to the Last Shift: the cartels want their brine carts home.",
+      "stretches": [
+        {"owner": "cinderwick_trade_cartels"}
+      ]
+    },
+    "shift_path": {
+      "stretches": [
+        {"owner": "cinderwick_trade_cartels"}
+      ]
+    },
+    "slag_road": {
+      "note": "Under the Slag-Tooth: the cartels pay nobody enough to walk it.",
+      "stretches": [
+        {"owner": "nobody"}
+      ]
+    },
+    "ember_stair": {
+      "stretches": [
+        {"owner": "ember_blood_houses"}
+      ]
+    },
+    "bath_walk": {
+      "stretches": [
+        {"owner": "ember_blood_houses"}
+      ]
+    },
+    "warm_spring_road": {
+      "stretches": [
+        {"owner": "ember_blood_houses"}
+      ]
+    },
+    "west_hollow_path": {
+      "note": "Hatchlings shed here, and nobody cleans up after them.",
+      "stretches": [
+        {"owner": "nobody"}
+      ]
+    },
+    "rim_causeway": {
+      "stretches": [
+        {"owner": "vanguard_of_solkara"}
+      ]
+    },
+    "east_hollow_path": {
+      "note": "A path to the clay pits, without a house of its own to pay for it.",
+      "stretches": [
+        {"owner": "nobody"}
+      ]
+    },
+    "ash_gate_road": {
+      "stretches": [
+        {"owner": "vanguard_of_solkara"}
+      ]
+    },
+    "supper_road": {
+      "stretches": [
+        {"owner": "hearth_clans_of_kraghold", "to": [2140, -5704], "ends_at": "post"},
+        {"owner": "kraghold_mammoth_hunters"}
+      ]
+    },
+    "sledge_road": {
+      "stretches": [
+        {"owner": "kraghold_mammoth_hunters"}
+      ]
+    },
+    "rune_road": {
+      "stretches": [
+        {"owner": "kraghold_mammoth_hunters", "to": [2860, -6240], "ends_at": "post"},
+        {"owner": "nobody", "to": [3990, -6300], "ends_at": "banner"},
+        {"owner": "stoneborn_thanes"}
+      ]
+    },
+    "last_board": {
+      "note": "The last boards of the world. Nobody claims them.",
+      "stretches": [
+        {"owner": "nobody"}
+      ]
+    },
+    "silver_bark_road": {
+      "stretches": [
+        {"owner": "high_council_of_sylvaris", "to": [7224, -87], "ends_at": "banner"},
+        {"owner": "wardens_of_the_reach", "to": [8510, -620], "ends_at": "banner"},
+        {"owner": "high_thanes_of_khaz_durn"}
+      ]
+    },
+    "golden_spiral": {
+      "stretches": [
+        {"owner": "singers_of_the_deep_root"}
+      ]
+    },
+    "ore_trace": {
+      "stretches": [
+        {"owner": "ironspine_delvers"}
+      ]
+    },
+    "root_descent": {
+      "stretches": [
+        {"owner": "singers_of_the_deep_root", "to": [8175, 696], "ends_at": "post"},
+        {"owner": "nobody", "to": [8889, 784], "ends_at": "post"},
+        {"owner": "ironspine_delvers", "to": [9480, -754], "ends_at": "banner"},
+        {"owner": "high_thanes_of_khaz_durn"}
+      ]
+    },
+    "fish_post": {
+      "note": "The council does not send its people into the chasm.",
+      "stretches": [
+        {"owner": "high_council_of_sylvaris", "to": [7580, 1450], "ends_at": "post"},
+        {"owner": "nobody"}
+      ]
+    },
+    "pilot_way": {
+      "stretches": [
+        {"owner": "drakeborn_rim_rangers", "to": [2005, 6682], "ends_at": "post"},
+        {"owner": "nobody"}
+      ]
+    },
+    "glass_road": {
+      "stretches": [
+        {"owner": "drakeborn_rim_rangers", "to": [1346, 7138], "ends_at": "banner"},
+        {"owner": "vanguard_of_solkara", "to": [2680, 7295], "ends_at": "post"},
+        {"owner": "nobody"}
+      ]
+    },
+    "third_fire": {
+      "note": "Whoever walks here has nobody but their own fire.",
+      "stretches": [
+        {"owner": "nobody"}
+      ]
+    }
+  }
+}

@@ -106,6 +106,8 @@ pub mod server;
 pub mod view;
 #[path = "host_patrol.rs"]
 mod patrol;
+#[path = "host_roads.rs"]
+mod roads;
 #[path = "host_pull.rs"]
 mod pull;
 #[path = "host_alarm.rs"]
@@ -1723,11 +1725,11 @@ impl Host {
                 };
                 let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
                 let faction = self.mobs[&unit].faction.clone();
-                if camp.watch.is_some() && faction.is_none() {
+                if camp.is_watch() && faction.is_none() {
                     return Err(format!("camp {}: the watch's {} has no faction", camp.id, m.creature));
                 }
                 let side = self.side_at(camp.side.as_ref());
-                let team = self.team_for(faction.as_deref(), camp.watch.is_some(), side);
+                let team = self.team_for(faction.as_deref(), camp.is_watch(), side);
                 self.fight.set_team(unit, team);
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
@@ -2923,6 +2925,7 @@ impl Host {
         crate::dungeon::hoist::clock::update(self);
         self.sync_doors(&[]);
         let now = self.time_s();
+        self.beat_tick();
         self.sleep_tick();
         self.front_tick(now);
         self.side_tick(now);
