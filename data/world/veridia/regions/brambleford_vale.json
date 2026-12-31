@@ -87,14 +87,17 @@
       "who": [
         {
           "recipe": "vale_goblin_pickers",
+          "sign": "scavengers",
           "weight": 3
         },
         {
           "recipe": "vale_cutpurses",
+          "sign": "robbers",
           "weight": 2
         },
         {
           "recipe": "bog_skeletons",
+          "sign": "the_dead",
           "weight": 3
         }
       ],
@@ -107,6 +110,7 @@
       "who": [
         {
           "recipe": "redjaw_prowl",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "day"
@@ -118,6 +122,7 @@
         },
         {
           "recipe": "vale_sprites",
+          "sign": "sprites",
           "weight": 4
         },
         {
@@ -146,6 +151,7 @@
         },
         {
           "recipe": "vale_sprites",
+          "sign": "sprites",
           "weight": 2
         }
       ],

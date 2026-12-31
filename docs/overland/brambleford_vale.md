@@ -17,7 +17,8 @@ Everybody comes alone or in twos.
 ## What changes
 
 - **Places that change hands** (`holders`): two broken walls (goblins, cutpurses, the dead), three copses (Redjaw, boars, sprites, a walking
-  hedge) and three thickets (boars, briar folk, a walking hedge, sprites). Now and then nobody is home.
+  hedge) and three thickets (boars, briar folk, a walking hedge, sprites). Now and then nobody is home. One sees from outside who it is: scrap and a small
+  fire of the goblins (sign `scavengers`), a ring of flowers with a light over it where sprites dance (`sprites`).
 - **Something big, now and then** (`great`): Old Wallop, a boar as big as a cart, by day; nine hedges walking in a row by night; a
   sow with eight piglets in the morning.
 
@@ -36,6 +37,6 @@ Brindle's way, the way of Silent Moll, and coins somebody lost on the way to whe
 
 What the tool still names: three to five quiet minutes round the star circle, by the river and near the settlements, where nobody may camp;
 two hidden dangers on a night walk, because it counts walking hedges as hidden though they hide only while they stand; and few new
-groups on the next day, until ordinary groups change with the day everywhere (work order D).
+groups on the next day; that was before ordinary groups moved on with the day (1.308).
 
 Nobody has played it yet.
