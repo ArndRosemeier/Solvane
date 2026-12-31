@@ -22,7 +22,7 @@
   "customer": {"eye": [9951.5, 40.8, 150], "look": [9961, 40.6, 152.4]},
   "names": {"eye": [9742.5, 105.8, -57], "look": [9737, 104.8, -51]},
   "assay": {"eye": [9925, 82.9, 57], "look": [9934, 81.8, 62]},
-  "crust": {"eye": [9801, 102.6, -69], "look": [9803.5, 102.6, -79]},
+  "crust": {"eye": [9801.5, 104.4, -70], "look": [9803.6, 103.2, -79]},
   "shift": {"eye": [9829, 98.9, -3], "look": [9839, 97.8, -11]}
  },
  "lights": {
@@ -70,9 +70,14 @@
    [{"prop": "goblin_scrap_pile", "at": [0, 0.5], "yaw_deg": 25, "scale": 0.95}, {"prop": "wheelbarrow", "at": [1.9, 0.7], "yaw_deg": 130, "scale": 1.15}],
    [{"prop": "barrel", "at": [-0.45, 0], "scale": 1.25}, {"prop": "barrel", "at": [0.4, 0.05], "yaw_deg": 60, "scale": 1.2}, {"prop": "barrel", "at": [0.0, 0.75], "yaw_deg": 110, "scale": 1.15}]
   ],
-  "places": [],
+  "places": [
+   {"prop": "brazier", "in": "refuge", "at": [0.62, 0.2], "yaw_deg": 0},
+   {"prop": "crate_prop", "in": "skim", "at": [-0.2, -0.62], "yaw_deg": 25, "scale": 1.4},
+   {"prop": "barrel", "in": "skim", "at": [-0.42, 0.55], "yaw_deg": 40, "scale": 1.2},
+   {"prop": "goblin_scrap_pile", "in": "skim", "at": [-0.68, -0.12], "yaw_deg": 60, "scale": 0.8}
+  ],
   "frame": null,
-  "unlit": ["lamp_room", "skim", "cooling_pool", "cooling_basin", "customers_room", "winders_room"],
+  "unlit": ["lamp_room", "skim", "cooling_pool", "cooling_basin", "customers_room", "winders_room", "refuge"],
   "bare": ["winders_room", "lamp_room", "customers_room", "cooling_pool", "cooling_basin", "skim"]
  },
  "hoist": {
