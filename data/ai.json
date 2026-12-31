@@ -65,7 +65,15 @@
       },
       {
         "tags": ["skeleton"],
-        "words": { "drops": "comes down off its rope" }
+        "words": {
+          "runs_home": "turns round and goes to fetch the others",
+          "finds_body": "stands still over the dead, and then goes on faster",
+          "searches": "goes to see who is missing",
+          "hunts": "has turned its head your way",
+          "calms_down": "goes back to what it was doing",
+          "leaves": "wanders off into the dark",
+          "drops": "comes down off its rope"
+        }
       },
       {
         "tags": [],

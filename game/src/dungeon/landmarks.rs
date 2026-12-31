@@ -43,6 +43,7 @@ mod boiler;
 mod low_shift;
 mod mill_race;
 mod mint;
+mod night_shift;
 mod quarry;
 mod relics;
 mod room;
@@ -61,6 +62,7 @@ mod sea_cliff;
 mod briarjaw;
 mod split_tooth;
 mod wild;
+mod timekeeper;
 mod works;
 mod false_silver;
 mod wreckers;
@@ -72,7 +74,7 @@ pub(in crate::dungeon) use forms::hoop;
 // What the doors are made of (`delves/leaves.rs`).
 pub(in crate::dungeon) use roots::bark;
 pub(in crate::dungeon) use wild::{red_silk, silk, web};
-pub(in crate::dungeon) use works::{rope, wooden};
+pub(in crate::dungeon) use works::{cord, rope, wooden};
 use forms::{beam, boss, root, shard, spike, toadstool, turned};
 
 #[derive(Clone, Debug, Deserialize)]
@@ -297,6 +299,8 @@ pub enum EntranceStyle {
     Boiler,
     /// The furnace that breathes, and the coiners' press ([`mint`]).
     Mint,
+    /// The engine that stands under water ([`night_shift`]).
+    Dynamo,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -380,6 +384,7 @@ pub(super) fn built(
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mint => art = mint::prepare(works::Works::new(w, "rubble", 3., batches, lamps, solids))?,
+        EntranceStyle::Dynamo => art = night_shift::prepare(works::Works::new(w, "mossy_flags", 3., batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
@@ -486,6 +491,7 @@ pub(super) fn prepare(
             | EntranceStyle::BellHouse
             | EntranceStyle::Boiler
             | EntranceStyle::Mint
+            | EntranceStyle::Dynamo
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine

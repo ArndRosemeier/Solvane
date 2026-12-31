@@ -109,6 +109,7 @@
     ["root", "aura_root"],
     ["charm", "aura_mez"],
     ["silence", "aura_silence"],
+    ["static", "aura_static"],
     ["snare", "aura_chill"],
     ["slow", "aura_chill"],
     ["dot", "aura_rot"],

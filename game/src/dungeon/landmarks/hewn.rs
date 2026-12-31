@@ -514,6 +514,7 @@ mod tests {
                 "boiler_sink",
                 "briarjaw_hollow",
                 "crocodile_bend_sinkhole",
+                "drowned_dynamo",
                 "emberweb_rift",
                 "griffin_shelf",
                 "hollow_sun",
