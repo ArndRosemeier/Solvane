@@ -443,6 +443,7 @@
     "reptile": {"swing": "combat/swing_claw", "surface": "leather", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/reptile_hiss", "hurt": "voice/reptile_hurt", "death": "voice/monster_death", "aggro": "voice/reptile_hiss"},
     "basilisk": {"swing": "combat/swing_claw", "surface": "leather", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/reptile_hiss", "hurt": "voice/reptile_hurt", "death": "voice/monster_death", "aggro": "voice/reptile_hiss", "pitch": 0.8},
     "naga": {"swing": "combat/swing_blade", "surface": "leather", "fall": "combat/body_fall", "attack": "voice/reptile_hiss", "hurt": "voice/reptile_hurt", "death": "voice/monster_death", "aggro": "voice/reptile_hiss", "pitch": 1.1},
+    "ember_spider": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/spider_attack", "hurt": "voice/spider_hurt", "death": "voice/spider_death", "aggro": "voice/spider_attack", "pitch": 0.9},
     "spider": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/spider_attack", "hurt": "voice/spider_hurt", "death": "voice/spider_death", "aggro": "voice/spider_attack"},
     "scorpion": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/spider_attack", "hurt": "voice/spider_hurt", "death": "voice/spider_death", "aggro": "voice/spider_attack"},
     "crawler": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/spider_attack", "hurt": "voice/spider_hurt", "death": "voice/spider_death", "aggro": "voice/spider_attack"},
@@ -644,6 +645,7 @@
     "stone": {"gives": "door/gives_stone", "struck": "combat/hit_stone"},
     "roots": {"gives": "door/gives_soft", "struck": "combat/hit_wood"},
     "web": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
+    "red_web": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
     "net": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
     "portcullis": {"gives": "door/gives_iron", "struck": "combat/hit_stone"},
     "withies": {"gives": "door/gives_soft", "struck": "combat/hit_wood"},
@@ -652,6 +654,7 @@
   "sources": {
     "nest": {"stirs": "nest/stirs_nest", "opens": "nest/opens_nest"},
     "egg_sac": {"stirs": "nest/stirs_sac", "opens": "nest/opens_sac"},
+    "ember_sac": {"stirs": "nest/stirs_sac", "opens": "nest/opens_sac"},
     "bone_heap": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "ash_sleeper": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"}

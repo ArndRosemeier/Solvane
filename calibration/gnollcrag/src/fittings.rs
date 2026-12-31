@@ -10,7 +10,7 @@ use solvane_base::flat;
 use solvane_game::intent::PlayerId;
 use solvane_game::dungeon::delves::{DelveSet, DelveSetPlan};
 use solvane_game::host::Host;
-use solvane_game::intent::Intent;
+use solvane_game::intent::{Intent, PlayerId};
 use solvane_game::space::LandSpace;
 use std::path::Path;
 use std::sync::Arc;
