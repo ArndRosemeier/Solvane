@@ -1311,7 +1311,8 @@ fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
         .len()
     );
     // Who may hold a place is fixed too, and only one of them is there at a time.
-    let settled = |camps: &[solvane_game::encounters::Camp]| camps.iter().filter(|c| !c.id.contains("_held_")).count();
+    // So is a start town's group with a second home (`_b`).
+    let settled = |camps: &[solvane_game::encounters::Camp]| camps.iter().filter(|c| !c.id.contains("_held_") && !(c.starter && c.id.ends_with("_b"))).count();
     let (fixed, full) = (settled(&fixed.camps), settled(&full.camps));
     assert!(fixed * 2 < full, "fixed_camps ({fixed}) must skip the majority of whole-continent overland packs ({full})");
 }
@@ -1436,7 +1437,7 @@ fn smugglers_carry_to_where_one_can_dig() {
 fn places_that_change_hands_see_all_their_holders_come_and_go() {
     let life = plan();
     assert!(life.held.iter().any(|p| p.region == "cinderwick_the_brass_quays"));
-    for p in &life.held {
+    for p in life.held.iter().filter(|p| p.stays_days.is_none()) {
         let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));
         let mut came = vec![0; p.who.len()];
         for half in 0..400 {
@@ -1454,6 +1455,34 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
             assert!(h.camps.iter().all(|id| camp(id).named.is_empty()), "a named one never moves out");
         }
         assert!(came.iter().all(|n| *n > 10), "{}: {came:?}", p.id);
+    }
+}
+
+/// Most groups of a start town's outer bands have a second home and change
+/// between the two, a third of them each day. Those by the gate stay.
+#[test]
+#[ignore = "slow: needs the shared world life plan; over the 100 ms fast-test limit"]
+fn the_outer_groups_of_a_start_town_move_on_from_day_to_day() {
+    let life = plan();
+    let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap();
+    for town in ["valenport", "brambleford", "oakhaven", "solkara", "cinderwick", "grom_vash"] {
+        let ring = format!("{town}_start_");
+        let moving: Vec<_> = life.held.iter().filter(|p| p.id.starts_with(&ring)).collect();
+        for p in &moving {
+            let [a, b] = [0, 1].map(|i| camp(&p.who[i].camps[0]));
+            assert!(a.starter && b.starter && a.named.is_empty() && solvane_base::flat::dist(a.at, b.at) >= 28.0, "{}", p.id);
+            let who = |c: &solvane_game::encounters::Camp| c.mobs.iter().map(|m| (m.creature.clone(), m.level)).collect::<Vec<_>>();
+            assert_eq!(who(a), who(b), "{}", p.id);
+        }
+        let at = |day| moving.iter().map(|p| p.holder(life_camps::SEED, day, 12.0, Default::default())).collect::<Vec<_>>();
+        let gone: Vec<f32> = (0..6)
+            .map(|day| at(day).iter().zip(at(day + 1)).filter(|(a, b)| **a != *b).count() as f32 / moving.len() as f32)
+            .collect();
+        let ring_size = life.camps.iter().filter(|c| c.id.starts_with(&ring) && !c.id.ends_with("_b")).count();
+        println!("{town}: {} of {ring_size} groups have two homes; moved from day to day: {gone:.2?}", moving.len());
+        // Round Solkara and Cinderwick the land is nearly full.
+        assert!(moving.len() >= 20, "{town}: {}", moving.len());
+        assert!(gone.iter().all(|g| (0.15..0.55).contains(g)), "{town}: {gone:?}");
     }
 }
 

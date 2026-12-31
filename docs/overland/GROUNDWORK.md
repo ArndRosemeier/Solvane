@@ -86,6 +86,7 @@ they leave behind lies in the empty place. A place's own people stay while a que
 
 - The ordinary groups of the wild move on by themselves, a third of the land each morning ([holders](holders.md#the-ordinary-groups-of-the-wild)). Nothing to write
   into a region's file; `wild_stays_days` in `ai.json` says how long they stay.
+- So do the groups of a start town's outer bands, between two homes each (`stays_days` of a band in `starter_rings.json`). Those by the gate stay.
 - Which places of a region could use it, and who could live there: `python3 tools/held_places.py <region id>`.
 - Only Cinderwick has one so far: a broken wall south of the town.
 - Not built: a camp with tents of its own that is not on the map (`own` works for one that is), a banner, birds over a place.
