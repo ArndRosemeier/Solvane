@@ -280,7 +280,7 @@
    184,
    186
   ],
-  "strength": 0.042,
+  "strength": 0.056,
   "mist": [
    74,
    96,
@@ -1352,6 +1352,66 @@
     ],
     "yaw_deg": 90,
     "scale": 0.9
+   },
+   {
+    "prop": "torch",
+    "in": "great_cistern",
+    "at": [
+     -0.95,
+     -0.33
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "great_cistern",
+    "at": [
+     -0.28,
+     -0.95
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "great_cistern",
+    "at": [
+     0.4,
+     -0.95
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "great_cistern",
+    "at": [
+     0.95,
+     0.25
+    ],
+    "yaw_deg": -90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "great_cistern",
+    "at": [
+     -0.47,
+     0.95
+    ],
+    "yaw_deg": 180,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "great_cistern",
+    "at": [
+     0.3,
+     0.95
+    ],
+    "yaw_deg": 180,
+    "scale": 1.0
    }
   ],
   "clusters": [
