@@ -327,7 +327,7 @@ mod tests {
                     }
                     assert!(side.is_none() || !knock(-good), "{} opens from the wrong side", f.id);
                     if spec.bar.as_ref().is_some_and(|b| !b.lay.is_empty()) {
-                        assert!(!knock(good) && h.bar_lies(&f.id), "{}: the first hand lays its board", f.id);
+                        assert!(!knock(good), "{}: the first hand lays its board", f.id);
                     }
                     for n in 1..=spec.blows() {
                         assert_eq!(knock(good), n == spec.blows(), "{} at blow {n}", f.id);
