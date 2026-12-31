@@ -250,8 +250,11 @@ mod tests {
             file.read_exact(&mut head).unwrap();
             let mut json = vec![0; u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize];
             file.read_exact(&mut json).unwrap();
-            let json: serde_json::Value = serde_json::from_slice(&json).unwrap();
-            let nodes = json["nodes"].as_array().unwrap();
+            // Only the bones: the lists of the clips behind them are a hundred times as long.
+            let json = std::str::from_utf8(&json).unwrap();
+            let bones = &json[json.find("\"nodes\":[{").unwrap_or_else(|| panic!("{id} has no bones")) + 8..];
+            let nodes = serde_json::Deserializer::from_str(bones).into_iter::<serde_json::Value>().next().unwrap().unwrap();
+            let nodes = nodes.as_array().unwrap();
             let name = |i: usize| nodes[i]["name"].as_str().unwrap_or_default();
             if !(0..nodes.len()).any(|i| name(i) == "thigh.L") {
                 continue;

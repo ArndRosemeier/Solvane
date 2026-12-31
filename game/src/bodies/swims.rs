@@ -153,8 +153,9 @@ mod tests {
         let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let (dir, licensed) = (solvane_base::repo::game().join("assets/creatures"), solvane_base::repo::assets());
         let mut files = BTreeMap::new();
-        // (A dummy goes nowhere.)
-        for (id, l) in looks.models.iter().filter(|(id, _)| *id != "training-dummy") {
+        // (A dummy goes nowhere, nor does a nest, a bell or a bed: they stand still to walk.)
+        let stays = |l: &crate::encounters::ModelLook| l.clips.as_ref().is_some_and(|c| c.walk == c.idle);
+        for (id, l) in looks.models.iter().filter(|(id, l)| *id != "training-dummy" && !stays(l)) {
             files.entry(l.path(id, &dir, &licensed)).or_insert(id.clone());
         }
         let ids: Vec<String> = files.into_values().collect();
