@@ -209,63 +209,9 @@
       "empty": 2
     },
     {
-      "note": "Under a fallen giant it is dry, and everybody knows it.",
-      "kind": "fallen_giant",
-      "most": 1,
-      "who": [
-        {
-          "recipe": "rim_weaver_webs",
-          "sign": "spiders",
-          "weight": 2
-        },
-        {
-          "recipe": "rim_dart_hide",
-          "sign": "scale_kin",
-          "weight": 2
-        },
-        {
-          "recipe": "rim_boar_bed",
-          "sign": "beasts",
-          "weight": 2
-        },
-        {
-          "recipe": "rim_shamblers_rooted",
-          "weight": 2
-        }
-      ],
-      "empty": 1
-    },
-    {
-      "note": "Rocks one can look down from.",
-      "kind": "tor",
-      "most": 1,
-      "who": [
-        {
-          "recipe": "rim_puma_lair",
-          "sign": "beasts",
-          "weight": 3
-        },
-        {
-          "recipe": "rim_shamblers_rooted",
-          "weight": 2
-        },
-        {
-          "recipe": "rim_weaver_webs",
-          "sign": "spiders",
-          "weight": 2
-        },
-        {
-          "recipe": "rim_dart_hide",
-          "sign": "scale_kin",
-          "weight": 2
-        }
-      ],
-      "empty": 1
-    },
-    {
       "note": "Clearings where the sun gets in. The basilisk likes them, and so do the hunters who like the basilisk.",
       "kind": "glade",
-      "most": 1,
+      "most": 2,
       "who": [
         {
           "recipe": "rim_basilisk_bask",
@@ -281,6 +227,30 @@
         {
           "recipe": "rim_dart_hide",
           "sign": "scale_kin",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "A pond belongs to whoever is in it: an alligator by day, boars in the wallow, something green that drinks for a long time.",
+      "kind": "pond",
+      "most": 1,
+      "who": [
+        {
+          "recipe": "alligator_pond",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "rim_boar_bed",
+          "sign": "beasts",
+          "weight": 2
+        },
+        {
+          "recipe": "rim_shamblers_rooted",
           "weight": 2
         }
       ],

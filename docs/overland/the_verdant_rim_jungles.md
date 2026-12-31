@@ -23,8 +23,9 @@ Now and then the Rim-Rangers fight the hunters (`skirmish_rim`); they were at it
 
 ## Places that change hands
 
-A pond (alligator by day, boars in the wallow, a shambler that drinks), a fallen giant (weaver, hunters, boars), a tor (puma, basilisk, hunters), two clearings (basilisk by day, shambler, hunters) and
-both sights. The region is small: a place that changes hands lies at least 300 m from the next, so there is room for no more kinds, and one kind too many stops the game's start.
+A pond (alligator by day, boars in the wallow, a shambler that drinks), two clearings (basilisk by day, shambler, hunters) and
+both sights. The region is small: a place that changes hands lies at least 300 m from the next, also across the border, so there is room for no more kinds, and one kind too many stops the game's start
+(tors and fallen giants lost their room when the Caldera next door got its own).
 The hunters have a sign of their own (`scale_kin`): hides on frames, spears in the ground, and a fire of wet wood whose smoke hangs low.
 
 ## Two sights
