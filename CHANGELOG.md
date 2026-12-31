@@ -3,13 +3,24 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.221 (2026-12-31)
+## next
 
 - The Cinderwick Under-Vaults made anew (levels 28 to 40). Red-Sail corsairs hold the harbour under the harbour, and its drowned crew wants it back.
   The drowned lie in knee-deep water: it foams first, then they get up. The two sides hate each other, and whoever hurts only one of them is left alone by
   the other. A crew keeps the winches, its lookouts call it, and a fence in the counting room buys from everybody.
 - Five hidden ways: one leads from the first rooms straight to the ship. The gate at the chain walk is wound up by a wheel beside it instead of a
   lever far away.
+
+## 1.221 (2026-12-31)
+
+- The Blighted Abbey of Saint Veyn has a new wing, the Sleepless Wards (28 to 32): an arch between the two stairs of the
+  ossuary leads down to rows of sheeted beds. A sheet that moves is a patient, who sits up when you come near and cries
+  for the sister; then the night staff comes, a sister who heals and a lay brother who hits. Mother Aldith, who rings the
+  night bell, is a new boss.
+- Standing censers let out clouds of blight there. The lid rattles first; the cloud harms friend and foe.
+- Two secrets below the abbey: the saint's first sickroom, and the road by which the dead were carried out, which is a
+  second way in once you have found it.
+- Five more enemies in the yard, the garden, the herb store, the nave and the ossuary of the abbey.
 
 ## 1.220 (2026-12-31)
 
