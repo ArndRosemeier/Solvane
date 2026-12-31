@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.353 (2026-12-31)
-
-- Round the start towns where the land is full, Cinderwick first of all, groups of different kinds change places with each other every few days. So another animal
-  waits where you met the last one.
-- For makers: the walk through a region (`tools/region_walk.py`) spends the time between two walks far off, as a player does who comes back the next day.
-
 ## 1.352 (2026-12-31)
 
 - Three places to find round Valenport. The Tip lies south of King's Causeway: heaps of oyster shells, ash and broken jars, everything the city is done with. Give-Back Strand is
