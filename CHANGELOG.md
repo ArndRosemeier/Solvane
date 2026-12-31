@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.125 (2026-12-31)
+
+- Nothing changes in the game yet. The guide for dungeons says that no key and no common way below level 15 is held by a ghost that ordinary weapons cannot hurt.
+
 ## 1.124 (2026-12-31)
 
 - When two dens with crews meet on the ground between them, only their pairs go there: somebody always stays at home, and a
