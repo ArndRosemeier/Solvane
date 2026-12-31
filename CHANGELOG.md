@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.172 (2026-12-31)
+
+- Bellkeeper's Rest, in the hill south of Valenport (level 6 to 7), is made anew. Every one of the dead there has a string to a bell. They lie on their slabs in two long rows, and when a bell rings the nearest gets up. The Under-Ringer walks the rows with a hand bell, and the keeper, Osric Knell, stands at the great one. Break the ringing, or strike down those who lie before you go for the keeper.
+- Strings lie across the ways: step over them or cut them. There is a gallery over the bell house, and two rooms nobody has marked.
+- For places: the dead and other nests can answer to somebody's bell or whistle, one for each call (`called_by`).
+- Room shapes: the ribs of a domed room begin over its highest gallery. They used to lie across the gallery's floor as ridges of rock.
+
 ## 1.171 (2026-12-31)
 
 - The Blind Mint, in the hills east of Solkara, is a new place (level 5 to 7). Goblins strike false coin there without a
