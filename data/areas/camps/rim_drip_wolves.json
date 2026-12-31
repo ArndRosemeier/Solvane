@@ -1,0 +1,29 @@
+{
+  "note": "White wolves of the South Rim that follow the drops of fish oil from the sledges, one or a pair, so that one traveller alone can win.",
+  "id": "rim_drip_wolves",
+  "name": "Rime wolves",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 3.6
+  },
+  "mobs": [
+    {
+      "creature": "rime_wolf",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

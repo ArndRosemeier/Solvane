@@ -4462,6 +4462,8 @@
       ]
     },
     {"id": "breakgate_ring", "name": "Breakgate's Nose Ring", "source": "breakgate", "base": "torc", "rarity": "rare", "ilvl": 9, "material": "Wrought iron, wide enough for a neck", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "broken_tusk_half", "name": "The Other Half", "source": "broken_tusk", "base": "torc", "rarity": "rare", "ilvl": 13, "material": "Mammoth ivory, one end splintered, the other worn smooth", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "short_measure_hoop", "name": "The Cooper's Hoop", "source": "short_measure", "base": "band", "rarity": "rare", "ilvl": 11, "material": "An iron cask hoop, bent small by a very large paw", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "old_wick_lantern", "name": "The Lamplighter's Lantern", "source": "old_wick", "base": "oil_lantern", "rarity": "rare", "ilvl": 6, "material": "Valenport brass, etched all over and still warm", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "redstinger_lamp", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "grace"]},
     {
       "id": "gnawbone_crown",
