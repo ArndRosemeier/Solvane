@@ -18,8 +18,13 @@ impl Host {
             return false;
         };
         let called: Vec<UnitId> = self.called(foe).filter(|m| m.camp == camp).map(|m| m.unit).collect();
-        self.alarms.insert(camp, self.time_s() + self.rules.ai.social.alarm_s);
-        self.tell_camp(camp, true);
+        if self.camps.get(camp).is_some_and(|c| c.crew.is_some()) {
+            // The whole den knows, and decides who goes after the visitor (host_crew.rs).
+            self.crew_alarmed(camp, self.fight.unit(foe).pos());
+        } else {
+            self.alarms.insert(camp, self.time_s() + self.rules.ai.social.alarm_s);
+            self.tell_camp(camp, true);
+        }
         for unit in &called {
             self.fight.aggro(*unit, foe);
         }
@@ -29,7 +34,7 @@ impl Host {
 
     /// Whether the alarm of camp `camp` is up.
     pub fn alarm_up(&self, camp: usize) -> bool {
-        self.alarms.contains_key(&camp)
+        self.alarms.contains_key(&camp) || self.crew_alarm_up(camp)
     }
 
     /// An alarm dies down after a while, but not over a fight.

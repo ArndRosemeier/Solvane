@@ -54,6 +54,11 @@ pub struct PatrolWalk {
     pub file: Vec<(UnitId, [f32; 2])>,
     /// Materialized units that can look round (a `watch` clip) while it stands.
     pub watchers: Vec<UnitId>,
+    /// The route is walked once, and at its end they stay (a crew's pair: host_crew.rs).
+    pub once: bool,
+    /// How many times its usual pace, and its usual distance from each other, it walks.
+    pub hurry: f32,
+    pub close: f32,
     pub rolls: u32,
     /// How fast each mob's place moved over the last rules step (m/s, map
     /// frame), by unit: its walkers follow this, so they walk at an even
@@ -64,7 +69,7 @@ pub struct PatrolWalk {
 impl PatrolWalk {
     /// Where a mob with place `slot` in the file stands now.
     pub fn place_of(&self, slot: [f32; 2]) -> [f32; 3] {
-        let [x, z] = Patrol::file_place([self.at[0], self.at[2]], self.yaw_deg, slot);
+        let [x, z] = Patrol::file_place([self.at[0], self.at[2]], self.yaw_deg, slot.map(|m| m * self.close));
         [x, self.at[1], z]
     }
 
@@ -136,6 +141,9 @@ impl Host {
             watcher_slots,
             file: Vec::new(),
             watchers: Vec::new(),
+            once: false,
+            hurry: 1.0,
+            close: 1.0,
             rolls: super::named::camp_seed(&camp.id) as u32,
             place_vel: BTreeMap::new(),
         };
@@ -214,6 +222,9 @@ impl Host {
             watcher_slots,
             file,
             watchers,
+            once: false,
+            hurry: 1.0,
+            close: 1.0,
             rolls: 0,
             place_vel: BTreeMap::new(),
         };
@@ -270,15 +281,23 @@ impl Host {
             if !held && !standing {
                 let goal = p.route[p.to];
                 let d = flat::dist(p.at, goal);
-                let step = p.walk_mps * dt;
+                let step = p.walk_mps * p.hurry * dt;
                 if d <= step {
                     p.at = goal;
                     // At a corner or an end: a look round, then on (back
                     // at either end). A road's bends are walked through.
                     let last = p.route.len() - 1;
-                    if p.to == 0 || p.to == last || corner_deg(&p.route, p.to) > CORNER_DEG {
+                    if (p.to == 0 && !p.once) || p.to == last || corner_deg(&p.route, p.to) > CORNER_DEG {
                         let roll = self.patrol_roll(&mut p);
                         p.pause_until = now + p.pause_s[0] + (p.pause_s[1] - p.pause_s[0]) * roll;
+                    }
+                    if p.once {
+                        if p.to == last {
+                            p.pause_until = f32::INFINITY;
+                        }
+                        p.to = (p.to + 1).min(last);
+                        self.patrols.insert(camp, p);
+                        continue;
                     }
                     if p.to == last {
                         p.back = true;
@@ -339,7 +358,7 @@ impl Host {
                     (place[2] - m.home[2]) * TICK_HZ,
                 ];
                 let pace = moved[0].hypot(moved[2]);
-                let vel = if pace <= p.walk_mps * 1.5 {
+                let vel = if pace <= p.walk_mps * p.hurry * 1.5 {
                     moved
                 } else {
                     [0.0; 3]

@@ -193,7 +193,7 @@ impl Host {
     }
 
     /// Brings a unit down to `share` of its health (0: dead), god mode or not.
-    fn cheat_wound(&mut self, id: super::UnitId, share: f32) {
+    pub(in crate::host) fn cheat_wound(&mut self, id: super::UnitId, share: f32) {
         let over = self.fight.unit(id).hp() - self.fight.max_hp(id) * share;
         let more = if share > 0.0 { 0.0 } else { 1.0 };
         let unhurt = self.fight.unhurt(id);

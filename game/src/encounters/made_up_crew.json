@@ -1,0 +1,22 @@
+{
+  "id": "den", "name": "A made-up den",
+  "home": {
+    "at": [0, 0, 0],
+    "mobs": [
+      { "creature": "redjaw_scout", "level": 5, "at": [-3, 3], "yaw_deg": 90 },
+      { "creature": "redjaw_scout", "level": 5, "at": [3, 3], "yaw_deg": 270 }
+    ]
+  },
+  "pairs": [
+    { "id": "east", "round": [[4, 0, 0], [40, 0, 0]], "pause_s": [2, 2], "rest_s": 20,
+      "mobs": [{ "creature": "redjaw_scout", "level": 5 }, { "creature": "redjaw_scout", "level": 5, "at": [1.5, 1.5] }] },
+    { "id": "west", "from": "normal", "round": [[-4, 0, 0], [-40, 0, 0]], "pause_s": [2, 2], "rest_s": 20,
+      "mobs": [{ "creature": "redjaw_scout", "level": 5 }, { "creature": "redjaw_scout", "level": 5, "at": [1.5, 1.5] }] },
+    { "id": "north", "from": "high", "round": [[0, 0, 5], [0, 0, 40]], "pause_s": [2, 2], "rest_s": 20,
+      "mobs": [{ "creature": "redjaw_scout", "level": 5 }, { "creature": "redjaw_scout", "level": 5, "at": [1.5, 1.5] }] },
+    { "id": "south", "from": "high", "round": [[0, 0, -5], [0, 0, -40]], "pause_s": [2, 2], "rest_s": 20,
+      "mobs": [{ "creature": "redjaw_scout", "level": 5 }, { "creature": "redjaw_scout", "level": 5, "at": [1.5, 1.5] }] }
+  ],
+  "home_hours": [[19, 21.5]],
+  "at_loss": { "do": "flee", "way": [[0, 0, 60]] }
+}

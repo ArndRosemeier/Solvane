@@ -1287,6 +1287,7 @@ fn watch_camp(
         sleeps: true,
         front: None,
         side: None,
+        crew: None,
         active: Vec::new(),
         named: Vec::new(),
         starter: false,
@@ -2404,7 +2405,7 @@ fn prepare_play(
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient,
         far_life, mut overland, portal_stone, } =
         prepare_life(&encounters, &continent, camp_plans, camps, &life_field, &overland_guidelines, rules, &coop, guest_demo, &map_towns, joining, &mut host, looks, creatures, &area)?;
-    overland.iter_mut().for_each(|stream| stream.set_population(population));
+    overland.iter_mut().for_each(|stream| stream.set_population(&mut host, population));
     let Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo,
         gate_demo, demo, approach, demo_spell, demo_to, faction_opened, gate_sink, hud_demo,
         inn_elapsed, inn_step, land_gap_told, portal_from_behind, quest_demo, walk_step, watch_demo,

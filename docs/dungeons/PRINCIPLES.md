@@ -141,7 +141,7 @@ Smaller finds need no new room: a loose flagstone, a false bottom in a chest, an
 
 New or reshaped rooms need reference pictures before they are judged, as everywhere in Solvane.
 
-Perception (built), crews with rounds and alarm, density underground, enemy trades and secrets are shared systems. Use the shared one. If it does not exist yet, report that and stop with that part. Never build a private version for one dungeon.
+Perception (built), enemy trades (built), crews with rounds and alarm, density underground and secrets are shared systems. Use the shared one. If it does not exist yet, report that and stop with that part. Never build a private version for one dungeon.
 
 ## Where things live, and what hangs on the shape
 

@@ -23,7 +23,7 @@ impl Host {
         let link = self.rules.ai.social.link_radius;
         let calm = link * self.rules.ai.social.pacified_link;
         let pacified = |u: UnitId| self.fight.has_tag(u, "pacified");
-        let mut out = vec![];
+        let (mut out, mut called) = (vec![], vec![]);
         for (mob, who) in pulls {
             if !self.fight.unit(mob).engaged() {
                 out.push((mob, who));
@@ -65,12 +65,17 @@ impl Host {
                     camp || flat::dist(o.feet, me.feet) <= link
                 };
                 if linked && !self.gate_between(me.feet, o.feet) {
-                    out.push((o.unit, who));
+                    called.push((o.unit, who, o.camp));
                 }
             }
         }
         for (mob, who) in out {
             self.fight.aggro(mob, who);
+        }
+        for (mob, who, camp) in called {
+            if !self.crew_has_enough(camp) {
+                self.fight.aggro(mob, who);
+            }
         }
     }
 }
