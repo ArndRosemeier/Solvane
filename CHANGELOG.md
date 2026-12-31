@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.190 (2026-12-31)
+
+- **The Mist Ferry Cellars are made anew** (level 13 to 16, at the old slip north of Wayfarer's Rest). The rooms are the hulls of old ferries sunk
+  into the bank, and they stand full of mist: one sees the cold lanterns of the dead before one sees the dead. The bell hangs in the well through
+  which the boats were let down, its rope beside the gate that it opens. Under it lies the last ferry on black water. A hull that no visitor counts
+  is behind the planks, and leads to the far bank.
+- The passengers have bodies now and can be hurt by every weapon. A fare-taker among them calls the fallen back into the queue, once.
+- For makers: `mists` lays mist in one room of a dungeon, `shines` hangs a light on a person (docs/dungeons/mist_ferry_cellars.md).
+
 ## 1.189 (2026-12-31)
 
 - The game stopped with an error near the Sunken Lens, over the false bottom of the keeper's chest. It holds now.
