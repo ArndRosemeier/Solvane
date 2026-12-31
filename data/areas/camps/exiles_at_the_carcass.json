@@ -1,0 +1,18 @@
+{
+  "note": "Two exiles who have a place today and dry the meat of what they killed.",
+  "id": "exiles_at_the_carcass",
+  "name": "Blood-Fang at the carcass",
+  "spread_m": 5,
+  "faction": "blood_fang_exiles",
+  "mobs": [
+    {
+      "creature": "blood_fang_raider",
+      "count": [1, 1]
+    },
+    {
+      "creature": "blood_fang_bowman",
+      "count": [1, 1],
+      "level": -3
+    }
+  ]
+}

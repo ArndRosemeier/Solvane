@@ -12,6 +12,13 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   inside, and the Charred Spur, the clan's saw pit. Three named foes, five trails, and on some days a beetle as large as a wagon.
 - For makers: `lod:glass_fern` and `lod:glow_moss` for any small place, `giants` of another kind (`deep_giant`).
 
+- The Eastern Bloodsteppe lives off its herds now. Wildebeest and antelopes cross the open grass, and lions, hyenas, exiles and Iron Tusk riders follow them, alone or in
+  pairs. Rhinoceroses go to the water by day. Packs of four and war parties of six no longer stand in the way.
+- Dust storms: twice in two days the steppe goes brown for some minutes, one sees hardly anything, and dust-devils spin in it until it is over.
+- Two new sights: the Last Water south of the oasis, a lake that is down to one pool among the bones, and the Thrown Wagon at the western end of the Steppe Highway. The cyclops put it up there.
+- Six trails, Old Ploughshare at the end of one of them. Waterholes, shade, high stones and cairns belong to somebody else from day to day. On some days something big crosses the steppe.
+- For makers: a dry region gets dust storms with `dust_storms` in `weather.json`; the cheat menu and `SOLVANE_WEATHER=dust` force one.
+
 ## 1.372 (2026-12-31)
 
 - The Steam-Vent Valleys round Sulfur Basin are wild now. The ground itself is the first danger: outside the town, too, holes blow steam or gas, each to a beat of its own. Two small ones near the shelter teach one to count.

@@ -1,0 +1,17 @@
+{
+  "note": "A lioness that has a place today, now and then with the male. They lie there and watch who comes.",
+  "id": "lions_in_the_shade",
+  "name": "Lions in the shade",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "steppe_lioness",
+      "count": [1, 1]
+    },
+    {
+      "creature": "steppe_lion",
+      "count": [0, 1],
+      "level": -3
+    }
+  ]
+}

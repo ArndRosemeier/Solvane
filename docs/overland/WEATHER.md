@@ -14,6 +14,10 @@ a weather forced from the cheat menu is sent. Under rock and under a dome it is 
   the last third of the step before to roll in.
   From 0.8 on one sees about 95 m into it; less gives a thinner mist (`game/src/weather/fog_bank.rs` draws it by the
   same numbers the rules use). Hills stand out of it, valleys fill.
+- **A dust storm**: `"dust_storms": 0.9` on a dry region (climate `arid`). The two steps of that climate marked
+  `"dust": true` then blow brown dust as thick as a bank of fog, with a strong wind in it: about nine minutes of
+  real time, twice in 48 hours of the world's clock. To the rules it is fog: it shortens sight, and whoever has
+  `fog` in `active` comes with it. `SOLVANE_WEATHER=dust`, or "Dust" in the cheat menu, forces one.
 - **Snow**: `"snow": true` on the region. What falls there is snow.
 - **What it does** (`data/ai.json` `weather`): thick fog leaves 0.6 of everybody's sight, a storm 0.75, heavy
   snowfall 0.8, the worse one counts. A storm leaves 0.6 of what one hears. Below ground nothing changes.
