@@ -116,7 +116,7 @@ const HOUSES: [(&str, &str, f32, bool); 6] = [
 const BLIND: [(f32, f32, f32); 5] = [(-1557.6, 1., 3.2), (-1518.4, 1., 2.9), (-1546.4, -1., 3.3), (-1517.7, -1., 2.6), (-1530.9, 1., 0.)];
 /// The middle of the street along z, and where washing hangs across it.
 const ROW_Z: f32 = 3580.;
-const LINES: [(f32, f32); 4] = [(-1549.6, 5.3), (-1533.2, 5.0), (-1520.6, 5.4), (-1505.4, 5.1)];
+const LINES: [(f32, f32); 4] = [(-1545.0, 5.3), (-1533.2, 5.0), (-1520.6, 5.4), (-1505.4, 5.1)];
 
 fn oak() -> Color {
     rgb(150, 120, 92)
@@ -582,5 +582,15 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// Whatever finds no wall to stand at stops the whole place from loading.
+    #[test]
+    #[ignore = "slow: makes every house front and all that stands in the street"]
+    fn the_below_market_can_be_built() {
+        let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap();
+        let (mut batches, mut lamps, mut solids) = Default::default();
+        furnish(&mut Works::new(&w, "rubble", 3., &mut batches, &mut lamps, &mut solids)).unwrap();
+        assert!(!lamps.is_empty());
     }
 }
