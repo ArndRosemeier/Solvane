@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.183 (2026-12-31)
+
+- **Greybough Deep is a new place** (level 5 to 7, in the Pineward March near Oakhaven, under a dead grey tree). A family of
+  bears lives there, and their mother is so old that heather grows on her back: she sleeps in the middle of the den like a small
+  hill, and four ways lead past her. A hurt young one runs home to her. Whoever strikes her asleep, comes too near or lets a
+  young one get home wakes her, and that is a hard fight. Her claw marks and her tracks at the way in say how large she is.
+- Two places are hidden there, and there is a second way in from the west, which somebody used for eleven summers.
+- A sleeper in a dungeon can now be woken by a blow from afar, and keeps the wound.
+
 ## 1.182 (2026-12-31)
 
 - The double doors at the mouths of small caves no longer flicker: the ring's plate and the wooden brace lay half a millimetre from the iron straps.
