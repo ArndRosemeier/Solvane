@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.239 (2026-12-31)
+
+- The checks of a new version run faster: which stone lies where in a dungeon is worked out in a fraction of the time.
+
 ## 1.238 (2026-12-31)
 
 - Alone against two enemies of one's own level, many classes used to lose from level 9 on (wizard, monk and rogue worst). Every class except the Cleric, who never had the trouble, now learns a trait at level 9 that wakes when two or more enemies fight you and lasts 15 seconds after: depending on the class you take less damage, deal more, and your Mana, Ki or Endurance comes back faster. Druid and Wizard also mend. Its picture stands in the row of buffs while it works. A single enemy, and so most bosses, is no easier for it.
