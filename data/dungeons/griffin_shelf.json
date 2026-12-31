@@ -3,7 +3,7 @@
   "lining": "lichen_limestone",
   "name": "The Griffin Shelf",
   "place": "griffin_shelf",
-  "note": "Ledges and nest caves in the lip of the highest sea cliff of the Pineward, four hundred metres over the water. Through the wind hall to the lower shelf, along the cliff to the flying school, and through the feather cave up to the crown, where the old hen nests.",
+  "note": "Ledges and nest caves in the lip of the highest sea cliff of the Pineward, four hundred metres over the water. Through the wind hall to the lower shelf and along the cliff to the flying school. From there two ways lead to the crown, where the old hen nests: the thieves’ through the feather cave, and the griffins’ round the outside, with the wind. Below the school is the ledge where whoever cannot fly comes down, and inside the rock run the rangers’ own ways. docs/dungeons/griffin_shelf.md.",
   "seed": 1296297,
   "lookouts": [],
   "build": {"room": {"plan": "cave", "roof": "dome"}, "way": {"section": "round"}, "rock": {"kind": "columns", "bed_m": 2.6, "joint_m": 2.2, "jut": 0.9}},
@@ -11,20 +11,30 @@
   "entrances": [
     {"tunnel": "rangers_crawl", "pin": "griffin_shelf_crawl", "name": "The Griffin Shelf · Rangers’ Crawl"}
   ],
-  "open_air": {"ledges": [{"piece": "lower_shelf", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "flying_school", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "crown_nest", "margin_m": 3, "wall": 3, "fall": 4, "rim_m": 0}, {"piece": "lower_shelf_to_flying_school", "margin_m": 0.8, "wall": 5, "fall": 6}], "exits": ["wind_hall_to_lower_shelf", "flying_school_to_feather_cave", "feather_cave_to_crown_nest"]},
+  "open_air": {"ledges": [{"piece": "lower_shelf", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "flying_school", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "crown_nest", "margin_m": 3, "wall": 3, "fall": 4, "rim_m": 0}, {"piece": "lower_shelf_to_flying_school", "margin_m": 0.8, "wall": 5, "fall": 6}, {"piece": "landing", "margin_m": 1.5, "wall": 6, "fall": 6}, {"piece": "old_nest", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "flying_school_to_old_nest", "margin_m": 0.8, "wall": 5, "fall": 6}, {"piece": "old_nest_to_crown_nest", "margin_m": 0.8, "wall": 5, "fall": 6}], "exits": ["wind_hall_to_lower_shelf", "flying_school_to_feather_cave", "feather_cave_to_crown_nest", "landing_to_lift_room", "flying_school_to_hide"]},
   "pieces": {
     "rooms": [
       {"id": "wind_hall", "at": [-1308, 394.5, -2926], "size": [9, 9, 12], "yaw_deg": -30},
       {"id": "lower_shelf", "at": [-1318, 400, -2962], "size": [8, 20, 9], "form": {"plan": "oval", "roof": "sky"}},
       {"id": "flying_school", "at": [-1272, 406, -2998], "size": [12, 20, 8], "form": {"plan": "oval", "roof": "sky"}},
       {"id": "feather_cave", "at": [-1240, 400.4, -2966], "size": [11, 8, 10]},
-      {"id": "crown_nest", "at": [-1290, 425, -2972], "size": [11, 20, 11], "form": {"plan": "oval", "roof": "sky"}}
+      {"id": "crown_nest", "at": [-1290, 425, -2972], "size": [11, 20, 11], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "old_nest", "at": [-1238.5, 411, -3011], "size": [8, 20, 7], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "landing", "at": [-1294, 396.5, -3007], "size": [6.5, 20, 6.5], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "lift_room", "at": [-1286, 394, -2968], "size": [5.5, 5.5, 6.5], "yaw_deg": 10, "form": {"plan": "cave", "roof": "dome"}},
+      {"id": "hide", "at": [-1246, 405, -2996], "size": [4.6, 4.5, 4.4], "yaw_deg": -20, "form": {"plan": "cave", "roof": "dome"}}
     ],
     "links": [
       {"from": "wind_hall", "to": "lower_shelf", "via": [], "bore": [5, 5.5]},
       {"from": "lower_shelf", "to": "flying_school", "via": [[-1300, -2986]], "bore": [4.5, 14]},
       {"from": "flying_school", "to": "feather_cave", "via": [], "bore": [5, 5.5]},
-      {"from": "feather_cave", "to": "crown_nest", "via": [[-1244, -2934], [-1276, -2944]], "bore": [5, 5.5]}
+      {"from": "feather_cave", "to": "crown_nest", "via": [[-1244, -2934], [-1276, -2944]], "bore": [5, 5.5]},
+      {"from": "flying_school", "to": "old_nest", "via": [[-1256, -3010]], "bore": [4.5, 14]},
+      {"from": "old_nest", "to": "crown_nest", "via": [[-1230, -2990], [-1238, -2979], [-1258, -2975]], "bore": [4.5, 14]},
+      {"from": "landing", "to": "lift_room", "via": [[-1289, -2990]], "bore": [4, 4.6]},
+      {"from": "lift_room", "to": "wind_hall", "via": [[-1292, -2944]], "bore": [4, 4.6]},
+      {"from": "lift_room", "to": "feather_cave", "via": [[-1264, -2958]], "bore": [4, 4.6]},
+      {"from": "flying_school", "to": "hide", "bore": [4, 4.6]}
     ],
     "fixed": [
       {"id": "rangers_crawl", "kind": "tunnel", "points": [[-1300, 372.8, -2866], [-1300, 372.8, -2873], [-1278, 384, -2900], [-1308, 394.5, -2926]], "width_m": 6.8, "height_m": 5, "daylight": true}
@@ -32,16 +42,31 @@
   },
   "pools": [],
   "wings": [
-    {"name": "The Rangers’ Crawl", "levels": [11, 12], "pieces": ["rangers_crawl", "wind_hall"]},
-    {"name": "The Flying School", "levels": [12, 13], "pieces": ["lower_shelf", "flying_school", "wind_hall_to_lower_shelf", "lower_shelf_to_flying_school"]},
-    {"name": "The Crown", "levels": [13, 14], "pieces": ["feather_cave", "crown_nest", "flying_school_to_feather_cave", "feather_cave_to_crown_nest"]}
+    {"name": "The Rangers’ Crawl", "levels": [11, 12], "pieces": ["rangers_crawl", "wind_hall", "lift_room_to_wind_hall"]},
+    {"name": "The Flying School", "levels": [12, 13], "pieces": ["lower_shelf", "flying_school", "wind_hall_to_lower_shelf", "lower_shelf_to_flying_school", "landing", "landing_to_lift_room", "lift_room", "lift_room_to_feather_cave"]},
+    {"name": "The Crown", "levels": [13, 14], "pieces": ["feather_cave", "crown_nest", "flying_school_to_feather_cave", "feather_cave_to_crown_nest", "flying_school_to_old_nest", "old_nest", "old_nest_to_crown_nest", "flying_school_to_hide", "hide"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "shelf_line", "at": [-1233, 400.4, -2972], "name": "The crown way", "label": "Let down the rope ladder", "lever": 300, "pull": "rope"},
-    {"kind": "door", "id": "crown_way", "at": [-1262, 413.6, -2939], "yaw": 70, "name": "The crown way", "key": "shelf_line", "look": "planks", "shut": "The rangers keep this one barred. The rope for the bar hangs down on the shelf.", "says": "High up, a bar lifts."},
+    {"kind": "mark", "id": "shelf_line", "at": [-1257.4, 412.4, -2935.4], "name": "The crown way", "label": "Haul the bar up", "lever": 160, "pull": "rope"},
+    {"kind": "door", "id": "crown_way", "at": [-1262, 413.6, -2939], "yaw": 70, "name": "The crown way", "key": "shelf_line", "look": "planks", "shut": "The rangers keep this one barred. The rope for the bar runs over the wheel beside it.", "says": "The bar goes up, and somebody big shifts her weight behind the door."},
     {"kind": "mark", "id": "names_log", "at": [-1303, 394.5, -2921], "yaw": -135, "name": "Burned into a plank · 607 Biscuit. 608 Lord Drop. 609 Not Again. 610 Not Again Again.", "label": "Read the rangers’ log", "on": "board"},
+    {"kind": "mark", "id": "shelf_lifts", "at": [-1282.6, 394, -2965.2], "yaw": -110, "name": "Lifts, 609 AS · Monday, one chick, 41 lb. Wednesday, the same chick. Thursday, ditto. Saturday: not again. She is heavier every time. She bit Bryn.", "label": "Read the lift book", "on": "board"},
     {"kind": "cache", "look": "tin", "id": "shelf_hall", "at": [-1314, 394.5, -2920], "name": "Rangers’ Dry Box", "yaw": 150},
     {"kind": "cache", "look": "sack", "id": "shelf_school", "at": [-1264, 406, -2993], "name": "Dropped Four Times", "yaw": 220},
-    {"kind": "cache", "look": "trunk", "id": "shelf_crown", "at": [-1283, 425, -2966], "name": "Lined with Gold Thread", "yaw": 215}
+    {"kind": "cache", "look": "trunk", "id": "shelf_crown", "at": [-1283, 425, -2966], "name": "Lined with Gold Thread", "yaw": 215},
+    {"kind": "cache", "look": "sack", "id": "shelf_old_nest", "at": [-1233, 411, -3012.8], "name": "What Nine Winters Leave in a Nest", "yaw": -70},
+    {"kind": "cache", "look": "sack", "id": "shelf_landing", "at": [-1298.4, 396.5, -3008.6], "name": "Whoever Had This Could Not Fly Either", "yaw": 60},
+    {"kind": "cache", "look": "crate", "id": "shelf_eggs", "at": [-1233.2, 400.4, -2961.2], "name": "Eggs, This Way Up", "yaw": -120},
+    {"kind": "cache", "look": "sea_chest", "id": "shelf_hide", "at": [-1243.2, 405, -2997.6], "name": "Four Rangers’ Winter Things", "yaw": -110},
+    {"kind": "secret", "is": "wall", "id": "shelf_hall_wall", "at": [-1300.6, 394.6, -2937.4], "yaw": -34, "clues": ["footprints", "draught"], "distance_m": 7, "open": "Lean on the pale stones", "says": "Four stones on one hinge. It smells of rope and wet wool behind them."},
+    {"kind": "secret", "is": "wall", "id": "shelf_cave_wall", "at": [-1253, 400.2, -2961.9], "yaw": 108, "clues": ["scratches", "clean_joint"], "distance_m": 7, "open": "Push the slab out", "says": "The slab turns without a sound. The rangers have oiled it. Halfrope has been sleeping against the other side."},
+    {"kind": "secret", "is": "wall", "id": "shelf_hide_wall", "at": [-1256.6, 405.7, -2996.8], "yaw": -90, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Shoulder the lichen aside", "says": "It is not lichen. It is a blanket somebody painted, over a hurdle, over a stair."},
+    {"kind": "secret", "is": "stone", "id": "shelf_hide_stone", "at": [-1246, 405.2, -2995.6], "yaw": 180, "open": "Wiggle the short stone out", "name": "Bryn’s Tobacco"},
+    {"kind": "secret", "is": "bottom", "id": "shelf_egg_bottom", "of": "shelf_eggs", "open": "Lift the straw and what is under it", "name": "What Valenport Paid So Far"},
+    {"kind": "secret", "is": "writing", "id": "shelf_landing_words", "at": [-1287, 394.4, -2969], "yaw": 90, "open": "Follow the letters with a finger", "name": "Fell off. Wind to blame. Going up again. Tam"},
+    {"kind": "secret", "is": "tripwire", "id": "shelf_bells", "at": [-1254, 402.6, -2980], "yaw": 45, "open": "Cut the string of egg bells"},
+    {"kind": "vent", "id": "shelf_gust_path", "of": "gust", "at": [-1300, 402.6, -2986], "radius": 4.5, "period": 15, "to": [-2.6, 2.4], "refuge": [-1307, 401.6, -2978]},
+    {"kind": "vent", "id": "shelf_gust_school", "of": "gust", "at": [-1278, 406, -3001], "radius": 6.5, "period": 13, "to": [-4.3, -1.5], "refuge": [-1266, 406, -2994]},
+    {"kind": "vent", "id": "shelf_gust_crest", "of": "gust", "at": [-1254, 409, -3010], "radius": 4.8, "period": 17, "to": [-3.6, 2.2], "refuge": [-1243, 411, -3007.4]}
   ]
 }

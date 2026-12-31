@@ -486,6 +486,38 @@
    "take": "ambience/glass_rim.t3",
    "mode": "one"
   },
+  "ambience/gust_blows_1.ogg": {
+   "seconds": 3.301,
+   "peak_db": -9.4,
+   "rms_db": -25.3,
+   "prompt": "The sound of one hard gust of wind tearing over a high cliff ledge, a loud rushing roar with dry grass lashing for three seconds, then it drops away, no voices, no music",
+   "take": "ambience/gust_blows.t1",
+   "mode": "one"
+  },
+  "ambience/gust_blows_2.ogg": {
+   "seconds": 3.032,
+   "peak_db": -10.2,
+   "rms_db": -24.9,
+   "prompt": "The sound of one hard gust of wind tearing over a high cliff ledge, a loud rushing roar with dry grass lashing for three seconds, then it drops away, no voices, no music",
+   "take": "ambience/gust_blows.t2",
+   "mode": "one"
+  },
+  "ambience/gust_rises_1.ogg": {
+   "seconds": 3.356,
+   "peak_db": -13.7,
+   "rms_db": -30.7,
+   "prompt": "The sound of wind rising on a bare mountain ledge, dry grass beginning to hiss and rattle and a low whistle in the rocks climbing for three seconds, no voices, no melody, no music",
+   "take": "ambience/gust_rises.t1",
+   "mode": "one"
+  },
+  "ambience/gust_rises_2.ogg": {
+   "seconds": 3.416,
+   "peak_db": -15.7,
+   "rms_db": -31.0,
+   "prompt": "The sound of wind rising on a bare mountain ledge, dry grass beginning to hiss and rattle and a low whistle in the rocks climbing for three seconds, no voices, no melody, no music",
+   "take": "ambience/gust_rises.t2",
+   "mode": "one"
+  },
   "ambience/lava_1.ogg": {
    "seconds": 28.0,
    "peak_db": -1.0,

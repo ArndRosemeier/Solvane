@@ -25,6 +25,7 @@ mod dynamo;
 mod false_wall;
 mod finds;
 pub mod fissure;
+pub mod gust;
 pub mod steam;
 mod leaves;
 mod notes;
@@ -577,6 +578,7 @@ pub struct DelveSetPlan {
 enum Vent {
     Melt(fissure::Fissure, Color),
     Steam(steam::Valve),
+    Gust(gust::Windy),
 }
 
 impl Vent {
@@ -585,6 +587,7 @@ impl Vent {
         let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
         Ok(match h.kind {
             HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
+            HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), &floor)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -593,6 +596,7 @@ impl Vent {
         Ok(match self {
             Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
             Vent::Steam(v) => LiveVent::Steam(v.place(world)?),
+            Vent::Gust(w) => LiveVent::Gust(w.place(world)?),
         })
     }
 }
@@ -600,6 +604,7 @@ impl Vent {
 enum LiveVent {
     Melt(fissure::LiveFissure),
     Steam(steam::LiveValve),
+    Gust(gust::LiveWind),
 }
 
 impl LiveVent {
@@ -607,6 +612,7 @@ impl LiveVent {
         match self {
             LiveVent::Melt(f) => &f.id,
             LiveVent::Steam(v) => &v.id,
+            LiveVent::Gust(w) => &w.id,
         }
     }
 
@@ -614,6 +620,7 @@ impl LiveVent {
         match self {
             LiveVent::Melt(f) => f.sync(world, phase, time).map(|()| None),
             LiveVent::Steam(v) => v.sync(world, phase, time),
+            LiveVent::Gust(w) => w.sync(world, phase, time),
         }
     }
 }
