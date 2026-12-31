@@ -419,8 +419,8 @@ mod tests {
         let g = Gallery::load(&solvane_base::repo::data(), "veridia").unwrap();
         let places =
             solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("bestiary")).unwrap();
-        // A realm beyond the Veil hangs nowhere: its door has a key.
-        for d in places.values().map(|p| &p["dungeon"]).filter(|d| d["realm"] != true) {
+        // A realm beyond the Veil hangs nowhere: its door has a key. Nor do the small places: the bays are full.
+        for d in places.values().map(|p| &p["dungeon"]).filter(|d| d["realm"] != true && d["small"] != true) {
             let id = d["id"].as_str().unwrap();
             assert!(g.pictures.iter().any(|p| p.dungeon == id), "{id} has no picture");
             let file = format!("props/athenaeum/cellars/{id}.jpg");
