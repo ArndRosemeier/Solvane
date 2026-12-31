@@ -45,7 +45,9 @@ const ROCK_M: f32 = 0.3;
 /// How far a swimmer's feet hang under the surface (m).
 const AFLOAT_M: f32 = 1.3;
 /// A swimmer gets out onto a bank this high over its feet, and in from there (m).
-const BANK_M: f32 = 1.45;
+const BANK_M: f32 = 1.25;
+/// Deeper than this no pool is (m).
+const BOTTOM_M: f32 = 14.0;
 /// Jumps that lie closer together than this are one (m).
 const LEAPS_APART_M: f32 = 3.0;
 
@@ -214,6 +216,12 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Rock<'_, F> {
         self.warren.open(p) > ROCK_M || self.yard(p[0], p[2]).is_some_and(|y| p[1] > y + 0.5)
     }
 
+    /// How high the water stands. Its edge is known by the metre only, so beside it counts too.
+    fn level(&self, x: f32, z: f32) -> Option<f32> {
+        let at = |[i, j]: [f32; 2]| self.warren.water_level(x + i, z + j);
+        at([0.0; 2]).or_else(|| [[CELL_M, 0.0], [-CELL_M, 0.0], [0.0, CELL_M], [0.0, -CELL_M]].into_iter().find_map(at))
+    }
+
     /// A rope bridge over a gulf: a body keeps its height there.
     fn deck(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
         self.warren.file().bridges.iter().find_map(|b| {
@@ -227,16 +235,19 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Rock<'_, F> {
 impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
     fn stand(&self, [x, y, z]: [f32; 3], up: f32, down: f32) -> Option<Foothold> {
         // Where the water is too deep to stand in one swims at its top, however deep it is.
-        let afloat = self.warren.water_level(x, z).map(|l| l - AFLOAT_M).filter(|f| {
-            let top = [x, f + AFLOAT_M - 0.1, z];
-            *f < y + up && *f > y - down.max(BANK_M) && self.warren.open(top) > 0.0 && (self.below)(top, AFLOAT_M - 0.1).is_none()
-        });
+        let top = |f: f32| [x, f + AFLOAT_M - 0.1, z];
+        let deep = self.level(x, z).map(|l| l - AFLOAT_M).filter(|f| self.warren.open(top(*f)) > 0.0 && (self.below)(top(*f), AFLOAT_M - 0.1).is_none());
+        let afloat = deep.filter(|f| *f < y + up && *f > y - down.max(BANK_M));
         let on = if let Some(y) = afloat {
             Foothold { y, swims: true }
         } else {
             // (From a little higher than a step: the ground there may be rock.)
             let from = up + 0.18;
             let y = (self.below)([x, y + from, z], from + down).or_else(|| self.yard(x, z).filter(|l| *l < y + up)).or_else(|| self.deck([x, y, z]))?;
+            // Nobody walks on the bottom of deep water.
+            if deep.is_some_and(|f| f > y && (self.below)(top(f), BOTTOM_M).is_some_and(|b| (b - y).abs() < STEP_M)) {
+                return None;
+            }
             Foothold { y, swims: false }
         };
         let (feet, down) = (on.y, if on.swims { down.max(BANK_M) } else { down });
@@ -247,7 +258,7 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
     }
 
     fn surface(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
-        let top = self.warren.water_level(x, z)? - AFLOAT_M;
+        let top = self.level(x, z)? - AFLOAT_M;
         (top > y).then_some(top)
     }
 
@@ -504,6 +515,11 @@ impl CaveMap {
         self.floors_at(c).filter(|f| from.joins(self.floors[*f as usize].on)).min_by(|a, b| off(*a).total_cmp(&off(*b)))
     }
 
+    /// Whether `p` lies on the ground of the cell `f`, not beside it.
+    fn is_on(&self, f: Cell, p: [f32; 3]) -> bool {
+        self.column(self.tile_of(f), f) == cell_of(p[0], p[2])
+    }
+
     /// Where the feet are on a cell.
     pub(crate) fn place(&self, f: Cell) -> [f32; 3] {
         let [x, z] = centre(self.column(self.tile_of(f), f));
@@ -515,26 +531,37 @@ impl CaveMap {
         // (A jump, a crate or a stair of boxes underfoot; a floor that lies a little higher.)
         const OVER_M: f32 = 2.2;
         const UNDER_M: f32 = 1.2;
-        let fits = |f: &Cell| (p[1] - OVER_M..=p[1] + UNDER_M).contains(&self.floors[*f as usize].on.y);
+        // The floor under the feet; without one, the lowest a little over them.
+        const SOLE_M: f32 = 0.35;
+        let y = |f: &Cell| self.floors[*f as usize].on.y;
+        let on = |c: [i32; 2]| {
+            let under = self.floors_at(c).rfind(|f| (p[1] - OVER_M..=p[1] + SOLE_M).contains(&y(f)));
+            under.or_else(|| self.floors_at(c).find(|f| (p[1]..=p[1] + UNDER_M).contains(&y(f))))
+        };
         let c = cell_of(p[0], p[2]);
-        let own = self.floors_at(c).rfind(|f| fits(f));
-        own.or_else(|| {
+        // Who climbs out of the water is still at its height where the map is on the bank already.
+        let bank = || {
+            let water = round(c, 2).find_map(|c| self.floors_at(c).find(|f| self.floors[*f as usize].on.swims && (p[1] - 0.5..p[1] + BANK_M).contains(&y(f))))?;
+            self.floors_at(c).find(|f| (0.0..BANK_M + STEP_M).contains(&(y(f) - y(&water))))
+        };
+        on(c).or_else(bank).or_else(|| {
             let tiles = [-cells, cells].map(|r| [c[0] + r, c[1] + r].map(|v| v.div_euclid(TILE)));
             let mut tiles = (tiles[0][0]..=tiles[1][0]).flat_map(|i| (tiles[0][1]..=tiles[1][1]).map(move |j| [i, j]));
             let any = tiles.any(|at| {
                 self.tile_at(at).is_some_and(|t| self.tiles[t].low <= p[1] + UNDER_M && self.tiles[t].high >= p[1] - OVER_M)
             });
-            any.then(|| round(c, cells).find_map(|c| self.floors_at(c).rfind(|f| fits(f)))).flatten()
+            any.then(|| round(c, cells).find_map(on)).flatten()
         })
     }
 
     /// Where one swims over a diver at `p`.
     pub(crate) fn over(&self, p: [f32; 3]) -> Option<Cell> {
         const DEEP_M: f32 = 12.0;
-        self.floors_at(cell_of(p[0], p[2])).find(|f| {
+        let above = |f: &Cell| {
             let on = self.floors[*f as usize].on;
             on.swims && (p[1]..p[1] + DEEP_M).contains(&on.y)
-        })
+        };
+        round(cell_of(p[0], p[2]), 3).find_map(|c| self.floors_at(c).find(above))
     }
 
     /// How many places to stand it knows, and what it takes in memory (bytes).

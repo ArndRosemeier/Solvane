@@ -36,6 +36,7 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
         sleeps: true,
         front: None,
         side: None,
+        crew: None,
         active: Vec::new(),
         named: Vec::new(),
         watch: None,

@@ -151,6 +151,9 @@ impl Host {
                                 .iter()
                                 .map(|m| flat::dist(*p, [at[0] + m.at[0], 0.0, at[2] + m.at[1]]))
                                 .fold(f32::INFINITY, f32::min)
+                        } else if let Some(part) = &camp.crew {
+                            // A crew is awake as a whole, wherever its pairs are.
+                            part.posts.iter().map(|at| camp_dist(*p, *at, true)).fold(f32::INFINITY, f32::min)
                         } else {
                             camp_dist(*p, at, has_y)
                         }
@@ -367,6 +370,7 @@ impl Host {
 
     pub(super) fn wake_camp(&mut self, c: usize) {
         if self.is_lazy_camp(c) {
+            self.crew_wakes(c);
             self.materialize_camp(c);
             self.set_camp_asleep(c, false);
             return;

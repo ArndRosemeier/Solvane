@@ -9,6 +9,27 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   12 m, so whoever stays farther off is safe from it, and those who cast from afar hit less hard. Still nobody in the game
   has a trade.
 
+## 1.119 (2026-12-31)
+
+- Groundwork for the new dungeons: a den can have a crew that acts together. Pairs walk their rounds and come home to rest, and
+  everybody is at home for supper. A pair that does not come back is looked for. One who is nearly beaten runs home, slower than
+  you, and if nobody stops them the den bars its door and sends one pair after another to hunt you. After a while they calm
+  down, leave, or carry off their goods. The monster density you chose decides how many pairs there are, never how many fight
+  you at once. No dungeon has a crew yet.
+
+## 1.118 (2026-12-31)
+
+- Two groups that fight each other in a dungeon now have ground between their homes where they meet: every two or three
+  minutes, when you are near enough to hear it, two of each side come and fight there, and the others stay home. The winners
+  walk back wounded. Once a side has lost enough, they still come, stare at each other and go home again. No dungeon has such
+  ground yet: it comes with the rework of each place.
+
+## 1.117 (2026-12-31)
+
+- Nothing changes in the dungeons yet. Enemies who have a door of their own plan their way through it, shut or not; for
+  everybody else it stays closed.
+- Whoever swims after you climbs out of the water where the bank is low, and no longer walks on the bottom of a deep pool.
+
 ## 1.116 (2026-12-30)
 
 - Nothing changes in the game. The simulated player no longer wastes mana on holds that their enemies shrug off or that

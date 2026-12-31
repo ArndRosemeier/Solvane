@@ -7,6 +7,7 @@ pub mod bars;
 pub mod bestiary;
 pub mod chart;
 pub mod crafting;
+pub mod crew;
 pub mod data;
 pub mod death;
 pub mod duel;

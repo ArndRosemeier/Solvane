@@ -865,6 +865,20 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
                 _ => None,
             };
         }
+        Event::CrewSays { by, .. } if !near_me(host, who, *by) => return None,
+        Event::CrewSays { by, word } => {
+            use crate::host::crew::CrewWord::*;
+            let (does, tone) = match word {
+                RunsHome => ("runs to warn the others", Tone::Taken),
+                FindsBody => ("has found a body and calls out", Tone::Taken),
+                Searches => ("goes to look for somebody who should be back", Tone::Quiet),
+                Hunts => ("comes looking for you", Tone::Taken),
+                CalmsDown => ("thinks that you are gone", Tone::Quiet),
+                Leaves => ("has had enough and leaves", Tone::Quiet),
+                CarriesOff => ("carries off the goods", Tone::Taken),
+            };
+            return Some((format!("{} {does}", host.unit_name(*by)), tone));
+        }
         Event::MobLeashed { unit } => {
             return Some((
                 format!("{} gives up the chase", host.unit_name(*unit)),

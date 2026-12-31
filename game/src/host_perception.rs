@@ -175,7 +175,7 @@ impl Host {
             perks: vec![],
         };
         // What it is doing in its camp: a sleeper notices late.
-        self.rules.aggro_radius(&input) * self.life_aggro_mult(m)
+        self.rules.aggro_radius(&input) * self.life_aggro_mult(m) * self.crew_notice_mult(m)
     }
 }
 

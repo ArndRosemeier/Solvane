@@ -139,40 +139,12 @@ cunning, and what it opens or gives.
 - **Use** them like those of any dungeon. What hangs together in a small cave stands in [HOLLOWS.md](../HOLLOWS.md#rework-a-small-cave); `python3 tools/own_cave.py <id>` turns over a cave that comes out of the generator later.
 - **Nobody has played** the eighteen since. Tests on the real land compare them with the generated ones, and find the same rooms, camps, doors and wonders.
 
-## H. Two groups that fight each other, and neutral people
+## H. Two groups that fight each other, and neutral people (built)
 
-Arnd, 2026-12-30: dungeons stay classical and simple to grasp, but some host more than one group, with occasional battles, and
-some have a surprise such as a merchant who is completely neutral. "Battlegrounds do this already."
-
-**Today** two camps fight when their factions are enemies (`Host::feud_notice`, underground too). The war fronts build on that:
-at a `clash` two bands meet, fall and come back in waves (`areas/src/fronts.rs`, `host_front.rs`). But a front needs open land
-and two public factions, with standing and an oath. Nearly all dungeon creatures have no faction, so they never fight each
-other. People who talk and trade (`quests.json` `people`) can stand in the Underways and in the realms, not in other dungeons.
-
-**Build**
-- **Sides of a place** as data in its own enemy file: two names, and which camps and crews belong to each. They feud with each
-  other. No public faction and no standing. It uses the same teams and feuds as everybody else.
-- **A hair trigger** (Arnd, 2026-12-31): both sides attack players on sight, but killing just one of a side stops the other side
-  from doing so. Bad outweighs good: a side that the party has killed one of stays hostile, so a side is calm only while the
-  party has killed somebody of the other and nobody of its own. It counts for the whole party (pets and companions included)
-  until they have left the dungeon, reaches guests and saves, and shows in the sign on a target. A fight
-  that is under way goes on. A blow against a calm one wakes that one and its pair; only a kill turns the side. The calm side
-  does not come to help.
-- **A clash:** a named piece of ground between the two homes. Now and then a pair of each side meets there and they fight. It
-  begins when a player is near enough to hear it, so that somebody sees it. Reuse what the fronts have; do not write it twice.
-- **It must not empty the place.** Nobody comes back while a player is inside, so say in data how many each side may lose to the
-  other during one visit. After that they threaten each other and keep apart. Bosses and quest enemies never join in.
-- **Fair alone:** at most three a side at a clash. The winners keep their wounds long enough to matter. Foes who fall to each
-  other give nothing; a foe the player had a hand in counts as it does on a front.
-- **Neutral people** at a post in any dungeon: they talk and trade with the windows that exist. Nothing attacks them, they
-  attack nobody, and no fight pulls them in. On the map and by their look they are no foe.
-
-**First slice:** the sides in the data, with a test in which two camps of one place fight and two of the same side do not.
-
-**Done when** a made-up place in a test has a clash that a player hears, sees and survives at every density, also with a guest
-and across a save, and a merchant who comes through it unharmed and still sells.
-
-**Yours:** `feud_notice` in `host_factions.rs`, and what of `host_front.rs` both need (move it into a file of its own first).
+- **There is** a place with two `sides`: they fight where a player hears it, and on named ground (`clashes`) a few of each side meet now and then while the others stay home. Both attack every visitor until one of a side is killed: then the other side lets the whole party be, and kills on both sides make both hostile (Arnd, 2026-12-31). A side that lost `may_lose` people to the other keeps the peace: they come, stare and go home. And there are neutral people at a post, who talk, trade and give quests, and whom nothing can fight.
+- **Still open:** the people of a crew (order B) in a side; until then a side is made of camps.
+- **Use** `sides` and `clashes` in `data/encounters/<place>.json` and `people` in `data/dungeons/<id>.json`; [the spine](../SPINE.md#dungeons) has a row for each. Numbers for all places: `data/ai.json` → `factions.sides`. Let the clash ground lie where the visitor's way comes within 45 m of it, at least 30 m from both homes and at most 100 m.
+- **Nobody has played** any of it: whether one understands that the names of a side stopped being red, whether a clash every two or three minutes is too much, and how a trader looks in a cave.
 
 ## When all of them are done
 
