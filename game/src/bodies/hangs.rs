@@ -3,7 +3,8 @@
 //! away to everybody who looks up. Who has no claws (`ai.json` `hangs.on_a_rope`) hangs from a rope
 //! round its waist, the right way up. A fire eater (`hangs.fire_eaters`) hangs by its feet like a
 //! bat, and cinders fall from its mouth; `lamps_low.rs` turns the lamps down round it. For some the
-//! roof is the floor (`hangs.upside_down`): nothing holds them there. Every seat
+//! roof is the floor (`hangs.upside_down`): nothing holds them there. In the open land one hangs
+//! head down on a thread that comes from a giant's crown, with what it has caught beside it. Every seat
 //! works all of this out for itself from one flag.
 use crate::fx::viewer_m;
 use engine::ease::smoothstep;
@@ -38,6 +39,8 @@ pub enum By {
     Rope,
     Feet,
     Nothing,
+    /// A thread from a crown, in the open land.
+    Silk,
 }
 
 impl By {
@@ -88,7 +91,7 @@ pub struct Threads {
 impl Threads {
     fn look(&mut self, world: &mut World, by: By) -> EngineResult<Option<CustomMaterialId>> {
         let (slot, name, code) = match by {
-            By::Claws => (&mut self.silk, "roof thread", LOOK),
+            By::Claws | By::Silk => (&mut self.silk, "roof thread", LOOK),
             By::Feet => (&mut self.cinders, "falling cinders", CINDERS),
             By::Rope | By::Nothing => return Ok(None),
         };
@@ -143,6 +146,7 @@ impl Hung {
                 By::Claws => silk(unit as u64, roof, at.y)?,
                 By::Feet => cinders(unit as u64, roof - tall * 0.9 - at.y, tall * 0.9)?,
                 By::Rope => rope(roof - feet_on_a_rope(at.y, roof, tall) - tall * 0.56)?,
+                By::Silk => larder(unit as u64, roof - at.y)?,
                 By::Nothing => return Err(EngineError::InvalidValue("nothing holds it".into())),
             };
             let hangs_at = Place::new(at.x, roof, at.z);
@@ -163,7 +167,12 @@ impl Hung {
             // The one that lets go sets them swinging.
             let swing = 1.2 + 9. * (down * (1. - down)) * 4.;
             // (A rope hangs still under its load.)
-            let swing = if by == By::Rope { swing - 1.2 } else { swing };
+            let swing = match by {
+                By::Rope => swing - 1.2,
+                // (So long a thread swings far at its end.)
+                By::Silk => swing * 0.05,
+                _ => swing,
+            };
             let (a, b) = ((self.clock * 0.9 + unit as f32).sin(), (self.clock * 1.3 + unit as f32 * 2.).sin());
             world.set_place(silk, hangs_at.with_pitch_deg(a * swing).with_roll_deg(b * swing * 0.7))?;
         }
@@ -193,6 +202,13 @@ pub fn between(by: By, floor: Place, roof: f32, tall: f32, down: f32) -> Place {
         let (feet, low) = (feet_on_a_rope(floor.position.y, roof, tall), floor.position.y);
         let mut p = floor;
         p.position.y = feet + (low - feet) * down * down;
+        return p;
+    }
+    if by == By::Silk {
+        // Head down, back outward; its hind feet hold the thread.
+        let turned = 1. - smoothstep(0.1, 0.8, down);
+        let mut p = floor.with_pitch_deg(82. * turned);
+        p.position.y += (roof - tall - floor.position.y) * (1. - down * down);
         return p;
     }
     let turned = 180. * (1. - smoothstep(0.08, 0.6, down));
@@ -253,6 +269,67 @@ fn silk(seed: u64, roof: f32, floor: f32) -> EngineResult<Mesh> {
         bead(&mut m, foot, DROP_M * 1.5, pale)?;
     }
     Ok(m)
+}
+
+/// How far up a crown's thread goes (m), and how thick one is that has to be seen from afar.
+const CROWN_M: f32 = 34.;
+const STOUT_M: f32 = 0.011;
+
+/// A thread from a crown down to one that hangs `high` over the ground, and beside it on threads of
+/// their own what it has caught, wrapped up. Its origin is where the body hangs.
+fn larder(seed: u64, high: f32) -> EngineResult<Mesh> {
+    let mut rng = SplitMix64::new(0x1A4D ^ seed);
+    let mut within = |lo: f32, hi: f32| rng.range(lo, hi);
+    let (pale, wrapped) = (rgb(226, 224, 206), rgb(196, 184, 150));
+    let mut m = Mesh::new();
+    let mut thread = |m: &mut Mesh, foot: Vec3, up: f32, half: f32| -> EngineResult<()> {
+        let head = Vec3::new(foot.x * 0.4, foot.y + up, foot.z * 0.4);
+        rod(m, head, foot, half, pale)?;
+        let mut at = within(0.4, 1.0);
+        while at < up * 0.6 {
+            bead(m, foot.lerp(head, at / up), DROP_M * within(1.0, 1.8), pale)?;
+            at += within(0.5, 1.6);
+        }
+        Ok(())
+    };
+    thread(&mut m, Vec3::ZERO, CROWN_M, STOUT_M)?;
+    let mut rng = SplitMix64::new(0x1A4E ^ seed);
+    let first = rng.range(0., std::f32::consts::TAU);
+    for i in 0..3 {
+        let round = first + i as f32 * 2.1 + rng.range(-0.3, 0.3);
+        let out = rng.range(1.4, 3.4);
+        let long = rng.range(0.32, 0.62);
+        // Over everybody's head, and none as low as the one that waits.
+        let foot = Vec3::new(round.sin() * out, rng.range(3.6, high.max(4.)) - high, round.cos() * out);
+        thread(&mut m, foot + Vec3::Y * long, CROWN_M - rng.range(2., 9.), THIN_M * 1.6)?;
+        cocoon(&mut m, foot, long, rng.range(0.13, 0.2), wrapped)?;
+    }
+    Ok(m)
+}
+
+/// Something wrapped in silk, `long` metres each way from its middle and `wide` at its widest.
+fn cocoon(m: &mut Mesh, middle: Vec3, long: f32, wide: f32, c: Color) -> EngineResult<()> {
+    const ROUND: usize = 9;
+    const RINGS: usize = 8;
+    let mut rings: Vec<Vec<PointId>> = Vec::new();
+    for r in 0..=RINGS {
+        let t = r as f32 / RINGS as f32;
+        // Fuller below, drawn in where the threads were wound tight.
+        let girth = (t * std::f32::consts::PI).sin().max(0.02).powf(0.7) * (1.15 - 0.35 * t) * if r % 2 == 1 { 0.93 } else { 1.0 };
+        let y = middle.y + long * (2. * t - 1.);
+        let ring = (0..ROUND).map(|i| {
+            let a = std::f32::consts::TAU * (i as f32 + 0.5 * (r % 2) as f32) / ROUND as f32;
+            dot(m, Vec3::new(middle.x + a.sin() * wide * girth, y, middle.z + a.cos() * wide * girth), c)
+        });
+        rings.push(ring.collect::<EngineResult<_>>()?);
+    }
+    for pair in rings.windows(2) {
+        for i in 0..ROUND {
+            let j = (i + 1) % ROUND;
+            m.add_quad(pair[0][i], pair[0][j], pair[1][j], pair[1][i])?;
+        }
+    }
+    Ok(())
 }
 
 /// Columns of beads from under a mouth `below` the roof down to the floor, `long` metres:
@@ -335,6 +412,19 @@ mod tests {
             assert!(up.position.y >= 12. && up.position.y + 1.8 + ROPE_M <= roof + 0.01, "{roof}: {up:?}");
         }
         assert_eq!(between(By::Rope, floor, 17., 1.8, 1.).position, floor.position);
+    }
+
+    #[test]
+    fn on_silk_it_hangs_head_down_in_the_open_and_its_larder_hangs_over_every_head() {
+        let floor = Place::new(4., 10., 1.);
+        let up = between(By::Silk, floor, 17., 1., 0.);
+        assert!(up.pitch_degrees > 60. && (up.position.y - 16.).abs() < 0.01, "{up:?}");
+        assert_eq!(between(By::Silk, floor, 17., 1., 1.).position, floor.position);
+        for seed in 0..20 {
+            let built = larder(seed, 6.).unwrap().build();
+            let (low, high) = built.positions.iter().fold((f32::MAX, f32::MIN), |(l, h), p| (l.min(p[1]), h.max(p[1])));
+            assert!(low + 6. > 2.6 && high > 30., "{seed}: {low} {high}");
+        }
     }
 
     #[test]

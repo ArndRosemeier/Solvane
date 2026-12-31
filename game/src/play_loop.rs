@@ -43,8 +43,9 @@ impl MobBody {
         let place = match hangs {
             Some(h) if !h.on_the_floor() => {
                 let ai = &rules.ai.hangs;
-                let by = bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag));
-                self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?
+                let by = h.silk.map_or_else(|| bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag)), |_| bodies::hangs::By::Silk);
+                let roof = || h.silk.map(|high| at[1] + high + size[0]).or_else(|| towns.drawn_roof(at, size[1] * 0.7));
+                self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, roof)?
             }
             _ => self.dives.pose(under, self.sweeps.pose(sweep, place, dt), dt),
         };

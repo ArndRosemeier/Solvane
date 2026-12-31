@@ -17,6 +17,7 @@ recipes `vael_*` in `data/areas/camps/` and `habitats/`.
 | Sap thieves (2 to 12) | day | Goblins with an auger, one or two, from tree to tree |
 | Amber haulers | night | A thief and a boiler with a lantern, always on the move |
 | Boiling places | always | A boiler and a thief who stay put. The snares nearby are theirs |
+| Bough-weavers on silk | always | One under a giant's crown, head down, its larder of cocoons beside it. The threads are its sign |
 
 No wolves: the neighbours have them. Everything comes alone or in twos.
 
@@ -28,7 +29,26 @@ so the levels stand at four points (`levels.anchors`): 1 at the town, 6 in the w
 
 ## Places that change hands
 
-Fallen giants (up to 6), rocks (up to 4) and ponds (up to 4). Thieves have the hollow trunks by day and sprites by night; a weaver, a bear or nobody has them else.
+Fallen giants (up to 5), rocks (up to 2) and ponds (up to 2). Thieves have the hollow trunks by day and sprites by night; a weaver, a bear or nobody has them else.
+
+## The tapped giants
+
+One giant in seven, 300 m and more from the town and every place of the map, has been tapped: taps in rows up to where a goblin with a ladder reaches, and amber running down from them (`land/giants/tapped.rs`).
+**The Bled Giant** (7391, -1689; pocket `bled_giant`) is where it is boiled: a kettle on its fire, tubs, a sledge, barrels, two beds, and the watch (`vael_sap_watch`).
+
+## The First to Fall
+
+(6980, -1210; pocket `first_to_fall`.) The oldest giant fell before there was a town and rotted hollow: a hall 32 m long, from its roots to its broken end, with light falling through the roof. It changes hands:
+thieves by day, sprites by night, a weaver or a bear at any hour, or nobody. Its model is `pockets/giant_hall.rs` (`lod:giant_hall`), grown from the same wood as the standing giants.
+
+## What crosses the wood (`great`, on a third of the days)
+
+| What | When | |
+| --- | --- | --- |
+| **The Hive That Walks** (14) | day, dusk | A hollow oak 7.5 m high that got up on its roots with Sennel's bees in it (the town's quest "The Hive That Walked" tells how it began). It trudges, so one can always leave it behind |
+| The hive and two black bears | day | They want its honey. Whoever is left walks on, wounded |
+| A weaver and her brood | dawn, day | Twelve silklings behind her in a line |
+| The sprites' line | night | Ten of them, all to the same tree |
 
 ## Trails
 
@@ -52,5 +72,4 @@ Fallen giants (up to 6), rocks (up to 4) and ponds (up to 4). Thieves have the h
 
 ## Open
 
-- Spiders on silk, the tapped giant, the hive that walked and the fallen giant as a hall are being built.
 - Nobody has played it.
