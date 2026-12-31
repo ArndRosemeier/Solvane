@@ -80,19 +80,16 @@ All can start at once.
   this limit, not the agent of the region.
 - One player alone: at most two attack at once.
 
-## C. Roads with owners
+## C. Roads with owners: built
 
-- **Every road** in `map.json` (39) gets an owner by stretches, or nobody. A stretch ends at a mark one can see: a post, a banner, a bridge. Owners are factions
-  (`data/factions.json`). First proposal by you, for all roads, from who lives there; region agents change it.
-- **Guards** walk in pairs, about one pair for 1.5 km, a few levels above the land beside the road, with a lantern at night. They fight whatever
-  hostile creature comes within about 25 m of the road, and go back to it.
-- **They judge by standing** (`tiers` in `factions.json`), as town guards do: friends are left alone and can lead an enemy to them, enemies are attacked.
-  An enemy of the owner can go beside the road out of their sight.
-- **Starting characters** must not be hunted off the only road out of Cinderwick or their home town. Print a table of all ten peoples against
-  all owners, and find where a new character has no way at all.
-- Five patrols walk roads already (`patrol.road`): make them part of this.
-- What roams the wild keeps off a guarded road (`avoids.road`), so that the road is really the quiet way.
-- Sometimes a pair is dead, or in a fight when one comes by. Rare, and seen from afar.
+All of it is in `data/world/veridia/roads.json` (its notes explain each field). [How it plays and how to change it](roads.md).
+Every road of the map has its owners by stretches, or nobody; each owner has two guards of its own, who walk in pairs. Lanterns
+at night, signposts and banners where the owner changes, and now and then a pair in a fight or dead. For your region:
+
+1. Read `roads` for the roads through it and change owners or the points where they change (`to`).
+2. Run `cargo test -p solvane_game --test world_life -- --ignored road_guards --nocapture`: it prints every pair with its road,
+   length and level and every signpost, and says what does not fit.
+3. After changing an owner: `cargo test -p solvane_game --lib nobody_is_hunted -- --nocapture` prints who is hunted by whom.
 
 ## D. Places that change hands
 
