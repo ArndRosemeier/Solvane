@@ -361,6 +361,8 @@ pub enum HazardKind {
     ThermalFissure,
     /// A valve that blows off: the same clock as a fissure's.
     Steam,
+    /// A puffball that bursts, on the same clock. Its dust blinds more than it hurts.
+    Dust,
     /// The host staggers these beds and suppresses them when their keeper falls.
     BlightMist,
     /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
@@ -428,7 +430,7 @@ pub struct HazardZone {
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust)
     }
 }
 
@@ -437,6 +439,7 @@ impl HazardZone {
         match self.kind {
             HazardKind::ThermalFissure
             | HazardKind::Steam
+            | HazardKind::Dust
             | HazardKind::BlightMist
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)

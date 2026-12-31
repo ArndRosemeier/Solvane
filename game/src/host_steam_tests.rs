@@ -75,3 +75,19 @@ fn an_enemy_that_dies_in_the_steam_is_the_players_kill() {
     assert!(h.player(who).unwrap().kit.xp > xp);
     assert!(h.corpses.values().flatten().any(|c| c.owner == who), "and its loot");
 }
+
+#[test]
+fn the_dust_of_a_puffball_blinds_friend_and_foe_alike() {
+    let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Wood", vec![]);
+    let who = h.join("Ava", [0.0, 0.0, 5.0], 0.0);
+    let ball = HazardZone { kind: HazardKind::Dust, damage_per_tick: 1.0, ..valve(Some(1.0)) };
+    h.install_hazard_site("wood", [0.0; 3], 40.0, vec![ball]).unwrap();
+    let rat = h.spawn_mob("shaft_rat", 1, [0.0, 0.0, 6.0], 180.0, 0, 0).unwrap();
+    let me = h.player(who).unwrap().unit;
+    h.fight.aggro(rat, me);
+    blow(&mut h);
+    for unit in [me, rat] {
+        assert!(h.fight.status_remaining(unit, "dust_in_the_eyes").is_some_and(|s| s > 3.0));
+        assert!(h.fight.status_stat(unit, solvane_rules::data::Stat::DamageDonePct) < -0.3);
+    }
+}

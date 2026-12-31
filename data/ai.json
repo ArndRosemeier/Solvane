@@ -109,6 +109,10 @@
     "climbs_s": 3.5,
     "at_once": 2
   },
+  "vents": {
+    "note": "What a vent of a dungeon does besides its harm (`of` in data/dungeons/<id>.json, docs/dungeons/steam.md). The dust of a puffball blinds players, pets and every enemy in a fight alike, so whoever steps out in time fights somebody who hits less.",
+    "dust": {"id": "dust_in_the_eyes", "duration": 6, "tags": ["blinded"], "mods": [{"stat": "damage_done_pct", "value": -0.4}, {"stat": "melee_haste", "value": -0.2}, {"stat": "spell_haste", "value": -0.2}], "unresistable": true}
+  },
   "aggro": {
     "radius": {
       "minion": 9,

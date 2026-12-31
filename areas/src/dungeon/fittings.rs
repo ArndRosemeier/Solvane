@@ -125,7 +125,7 @@ pub enum Fitting {
         /// To a player, a companion or a pet, every half second.
         damage: f32,
         refuge: [f32; 3],
-        /// What comes out of it: `melt` (the default) or `steam`.
+        /// What comes out of it: `melt` (the default), `steam` or `dust`.
         #[serde(default)]
         of: VentOf,
         /// To an enemy who is in a fight, every half second. Left out: it spares them.
@@ -142,6 +142,8 @@ pub enum VentOf {
     Melt,
     /// White steam out of an iron valve.
     Steam,
+    /// A puffball that swells, bursts and blinds whoever stands in its dust (`ai.json` `vents.dust`).
+    Dust,
 }
 
 /// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
@@ -284,6 +286,7 @@ impl Fittings {
                         kind: match of {
                             VentOf::Melt => HazardKind::ThermalFissure,
                             VentOf::Steam => HazardKind::Steam,
+                            VentOf::Dust => HazardKind::Dust,
                         },
                         room: 0,
                         center: at,

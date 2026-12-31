@@ -668,6 +668,7 @@ impl Keepers {
         let (owner, cause) = match kind {
             HazardKind::ThermalFissure => (None, "thermal_fissure"),
             HazardKind::Steam => (None, "steam"),
+            HazardKind::Dust => (None, "dust_in_the_eyes"),
             HazardKind::PyreAsh => (None, "choking_ash"),
             HazardKind::BlightMist => (Some(self.mist?), "glasshouse_mist"),
             HazardKind::FalseSanctuary { .. } => (Some(self.prayer?), "false_sanctuary"),
@@ -683,7 +684,7 @@ const HAZARD_DAMAGE_TICK_S: f32 = 0.5;
 /// Extra radius beyond a hazard within which nearby players receive
 /// the pre-flare warning cue.
 const HAZARD_WARN_MARGIN_M: f32 = 14.0;
-/// Steam is told only to whoever stands in it or nearly: everybody hears it hiss,
+/// Steam and dust are told only to whoever stands there or nearly: everybody hears them,
 /// and there are several of them in one place.
 const STEAM_WARN_MARGIN_M: f32 = 1.5;
 
@@ -1372,7 +1373,7 @@ impl Host {
                                 HazardKind::BlightMist => {
                                     zone.spec.radius_m + MIST.warning_margin_m
                                 }
-                                HazardKind::Steam => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
+                                HazardKind::Steam | HazardKind::Dust => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
                                 _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
                             };
                             for &(who, _, feet) in &live {
@@ -1416,7 +1417,11 @@ impl Host {
             });
         }
         if !hits.is_empty() {
+            let dust = self.rules.ai.vents.dust.clone();
             for (unit, dmg, source) in hits {
+                if source.cause == dust.id {
+                    self.fight.give_status(unit, &dust);
+                }
                 self.fight.harm_from(
                     source.owner,
                     unit,
