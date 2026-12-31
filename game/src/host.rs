@@ -132,6 +132,8 @@ pub mod host_room;
 mod save;
 #[path = "host_events.rs"]
 pub mod events;
+#[path = "host_trails.rs"]
+pub mod trails;
 #[path = "host_herd.rs"]
 mod herd_way;
 #[path = "host_ship_way.rs"]
@@ -1324,6 +1326,8 @@ pub struct Host {
     camp_ids: BTreeMap<String, usize>,
     // Mutated by host_population.rs. Save keys only. Unvisited encounters have no slot, unit or simulation.
     cold_ids: BTreeSet<String>,
+    /// The trails of the open land (host_trails.rs).
+    trails: std::sync::Arc<trails::TrailBook>,
     /// Generation per slot in `camps`, bumped on eviction/reuse so FarLife drops stale slots.
     /// Mutate only via host_spawner.rs and spawn_camps.
     camp_gens: Vec<u64>,
@@ -1458,6 +1462,7 @@ impl Host {
             camp_specs: BTreeMap::new(),
             camp_ids: BTreeMap::new(),
             cold_ids: BTreeSet::new(),
+            trails: Default::default(),
             camp_gens: Vec::new(),
             free_camps: Vec::new(),
             evicted_camps: Default::default(),

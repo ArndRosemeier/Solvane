@@ -51,6 +51,7 @@ pub struct OverlandStreamer {
     deferred: Vec<(Cell, Prepared)>,
     worker: Arc<Worker>,
     events: super::events::Planner,
+    trail_ends: super::trails::Ends,
     fixed: Option<FixedPopulation>,
     land: Arc<dyn LifeLand + Send + Sync>,
     /// Loaded overland cell -> camp indices currently registered on `Host`.
@@ -78,6 +79,7 @@ impl OverlandStreamer {
             planner: Some(planner),
             job: None,
             deferred: Vec::new(),
+            trail_ends: super::trails::Ends::new(guidelines.clone(), worker.clone()),
             events: super::events::Planner::new(guidelines, land.clone(), worker.clone()),
             worker,
             fixed: None,
@@ -139,6 +141,7 @@ impl OverlandStreamer {
             .map(|(_, p)| p.feet)
             .collect();
         self.events.sync(host, &players)?;
+        self.trail_ends.sync(host, &players)?;
         self.sync_with_players(host, &players, max_new_cells)
     }
 

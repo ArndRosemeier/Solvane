@@ -118,6 +118,8 @@ pub mod outfit;
 pub mod party_chat;
 pub mod party_ui;
 pub mod pet_bodies;
+mod prints;
+pub mod trails;
 pub mod pet_ui;
 pub mod physique;
 pub mod pick;

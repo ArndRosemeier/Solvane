@@ -2555,7 +2555,7 @@ fn prepare_play(
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined, last_evening,
         front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
-        event_check, events_show, volcanoes, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
+        event_check, events_show, volcanoes, trail_show: solvane_game::trails::TrailShow::new(continent.clone(), overland_guidelines.clone()), gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
         harbour_walk, headless, height_m, hide_hud, hits_seen, hollow_walk, host, hour,
         hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, mob_arms, illusion_body, illusion_menu,
         illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
@@ -3208,6 +3208,8 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
         let towns = map_towns.clone();
         move |x, z, y| towns.camp_floor(x, z, y)
     });
+    // Before a save or the host's state comes: what was dug up is told by its place in this book.
+    host.know_trails(solvane_game::host::trails::TrailBook::new(overland_guidelines, continent, rules).map_err(bad)?).map_err(bad)?;
     let overland = (!joining).then(|| {
         let life_land = Arc::new(solvane_game::ambient::CritterLand {
             area: area.clone(),

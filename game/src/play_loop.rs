@@ -198,6 +198,7 @@ pub(super) struct PlayLoop {
     pub(super) glade_fog: solvane_game::habitat_pockets::GladeFogFollow,
     pub(super) event_check: Option<solvane_game::events::check::EventCheck>,
     pub(super) events_show: solvane_game::events::EventShow,
+    pub(super) trail_show: solvane_game::trails::TrailShow,
     pub(super) volcanoes: solvane_game::volcano::VolcanoShow,
     pub(super) gravestones: solvane_game::gravestone::Gravestones,
     pub(super) ground_waits: u32,
@@ -5499,6 +5500,9 @@ impl PlayLoop {
         }
         self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
+        let bodies = &self.creature_models;
+        self.trail_show.update(world, host, who, &|maker| bodies.height_of(maker), frame.dt)?;
+        t.parts.mark(world, "trails");
         self.volcanoes.update(world, Some(&mut self.sounds), self.clock_s)?;
         t.parts.mark(world, "volcanoes");
         if let Some(i) = death_ui.draw(frame, &host, who) {
@@ -5533,6 +5537,9 @@ impl PlayLoop {
                     if let Some(text) = host.embassy_hint(who, self.folk.spec()) {
                         trade_ui.action_hint(frame, "Walk through to", &text);
                     }
+                }
+                if let Some(tracks) = self.trail_show.reads(host).filter(|_| !npc_near && inspect_near.is_none()) {
+                    trade_ui.told(frame, &tracks);
                 }
                 pocket_inspect.draw(frame, inspect_near, npc_near, keys.get(Action::Talk));
             }
