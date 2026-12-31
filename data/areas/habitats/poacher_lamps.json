@@ -1,0 +1,27 @@
+{
+  "note": "Out at night, slowly along the wood's edges and through the glades, with a lamp.",
+  "homes": {
+    "wood_edge": 1.0,
+    "glade": 1.0,
+    "meadow": 0.4,
+    "copse": 0.4,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 180,
+    "road": 60,
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 320,
+  "way": "patrol",
+  "active": [
+    "night"
+  ],
+  "prey": [
+    "white_hind"
+  ]
+}

@@ -1,1 +1,16 @@
-{"id": "glade_watch", "name": "Glade poacher", "spread_m": 3, "mobs": [{"creature": "glade_poacher", "count": [1, 1]}], "faction": "cliff_bandits"}
+{
+  "note": "One of the three who watch the Glade of Fallen Leaves, each on a short beat of its edge (the quest The Rubbed Address hunts them).",
+  "id": "glade_watch",
+  "name": "Glade poacher",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "glade_poacher",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "faction": "cliff_bandits"
+}

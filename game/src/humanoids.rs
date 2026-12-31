@@ -275,6 +275,7 @@ impl HumanoidSpec {
                         aloft: None,
                         clips: None,
                         own_blow: false,
+                        shares_blow: false,
                         file: None,
                         glb: None,
                         height_m: None,

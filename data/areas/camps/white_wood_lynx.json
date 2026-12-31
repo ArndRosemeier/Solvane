@@ -1,0 +1,28 @@
+{
+  "note": "A lynx of the white wood (Sylvaris alone): the hinds are its hunt.",
+  "id": "white_wood_lynx",
+  "name": "White-wood lynx",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      50,
+      110
+    ],
+    "pause_s": [
+      10,
+      25
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "pine_lynx",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

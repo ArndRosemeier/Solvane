@@ -9,13 +9,26 @@
  },
  "kinds": {
   "red_deer": {
-   "regions": ["suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands", "kraghold_the_south_rim_fjord", "the_steam_vent_valleys", "sylvaris_the_alabaster_spires", "vael_root_the_golden_canopy", "the_whispering_deepwood", "the_ironspine_highlands"],
+   "regions": ["suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands", "kraghold_the_south_rim_fjord", "the_steam_vent_valleys", "vael_root_the_golden_canopy", "the_whispering_deepwood", "the_ironspine_highlands"],
    "habitat": ["wood_edge", "meadow"],
    "per_km2": 3.0,
    "group": [3, 6],
    "members": [
     {"creature": "red_deer_stag", "animal": "red-deer-stag", "count": [0, 1]},
     {"creature": "red_deer_hind", "animal": "red-deer-hind", "count": [3, 5]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 55,
+   "flee_m": 32,
+   "run_m": 90
+  },
+  "white_deer": {
+   "regions": ["sylvaris_the_alabaster_spires"],
+   "habitat": ["wood_edge", "meadow", "wood"],
+   "per_km2": 7.0,
+   "group": [3, 6],
+   "members": [
+    {"creature": "white_hind", "animal": "white-hind", "count": [3, 6]}
    ],
    "behaviour": "flee",
    "alert_m": 55,
@@ -118,6 +131,21 @@
   "red-deer-hind": {
    "herd": {
     "file": "red-deer-hind.glb",
+    "idle": "Idle",
+    "walk": "WalkSlow",
+    "idles": ["Idle_Idle_02"],
+    "graze": ["Idle_Eating_01"],
+    "rest": {"lying": "Lying_Idle_01", "down": "Trans_Stand_to_Lying", "up": "Trans_Lying_to_Stand"},
+    "run": "Sprint",
+    "space_m": 3.0,
+    "grazing": 0.6
+   },
+   "hit": "Hit_Stand_L01",
+   "death": "Death_Stand_R01"
+  },
+  "white-hind": {
+   "herd": {
+    "file": "white-hind.glb",
     "idle": "Idle",
     "walk": "WalkSlow",
     "idles": ["Idle_Idle_02"],

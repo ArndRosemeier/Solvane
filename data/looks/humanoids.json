@@ -455,6 +455,8 @@
     "drath_assassin": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/mantle", "tailored/shoe"]]},
     "drath_shadow_binder": {"style": "staff", "main": "staff", "wear": [["briefs", "tailored/robe", "tailored/shoe", "tailored/mantle"]]},
     "arch_weaver_vexis": {"style": "staff", "main": "staff", "wear": [["briefs", "tailored/robe", "tailored/shoe", "tailored/mantle", "tailored/belt"]]},
+    "ash_poacher": {"style": "ranged", "off": "recurve", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]]},
+    "whitewood_snarer": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe", "tailored/cap"]]},
     "glade_poacher": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/mantle", "tailored/shoe"]]},
     "solkara_sun_guard": {
       "style": "one_hand",
