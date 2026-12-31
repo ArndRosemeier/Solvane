@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.359 (2026-12-31)
-
-- The drowned of Cinderwick also walk round the Slag Tooth, where the land is most dangerous: up to level 15.
-
 ## 1.358 (2026-12-31)
 
 - Mist-wraiths haunt the upper reaches of the Brass Quays again at night and in fog, filling the gap at level 15.
