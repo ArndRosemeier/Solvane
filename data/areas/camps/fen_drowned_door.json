@@ -1,0 +1,23 @@
+{
+  "note": "One or two of the drowned at a door that is no longer there (`holders` of Duskhollow Fen).",
+  "id": "fen_drowned_door",
+  "name": "The drowned",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "drowned_villager",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "drowned_villager",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

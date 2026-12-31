@@ -1,0 +1,37 @@
+{
+  "note": "One boar or two in the wet runs.",
+  "id": "deep_boars",
+  "name": "Razorback boars",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      60
+    ],
+    "pause_s": [
+      14,
+      36
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "razorback_boar",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

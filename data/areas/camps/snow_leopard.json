@@ -1,0 +1,29 @@
+{
+  "note": "A snow leopard among the rocks, at the edges of the day.",
+  "id": "snow_leopard",
+  "name": "Snow leopard",
+  "mobs": [
+    {
+      "creature": "snow_leopard",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      40
+    ],
+    "pause_s": [
+      20,
+      50
+    ],
+    "file_m": 2.0
+  }
+}

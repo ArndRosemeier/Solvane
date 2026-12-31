@@ -1,0 +1,30 @@
+{
+  "note": "Moth-weavers hang their webs at fallen giants, in thickets and between the trunks.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "glade": 0.6,
+    "wood": 0.6,
+    "copse": 0.5,
+    "thicket": 0.9,
+    "gully": 0.6
+  },
+  "avoids": {
+    "town": 200,
+    "road": 35,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 300,
+  "way": "ambush",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "wild_rabbit",
+    "pheasant",
+    "red_fox"
+  ]
+}

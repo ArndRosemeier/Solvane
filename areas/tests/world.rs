@@ -70,16 +70,13 @@ fn the_suncoast_patch_keeps_its_place() {
 }
 
 #[test]
-fn every_alpha_region_has_a_settlement() {
+fn every_alpha_region_has_a_settlement_or_a_road_through_it() {
     let m = veridia();
     for r in m.regions.iter().filter(|r| r.alpha) {
-        assert!(
-            m.places
-                .iter()
-                .any(|p| p.region == r.id && p.kind == "settlement"),
-            "{} has no settlement",
-            r.id
-        );
+        let settled = m.places.iter().any(|p| p.region == r.id && p.kind == "settlement");
+        // Nobody lives in the Whispering Deepwood, and people walk through it all the same.
+        let crossed = || m.roads.iter().flat_map(|road| &road.line).any(|p| m.region_at(*p).id == r.id);
+        assert!(settled || crossed(), "{} has neither a settlement nor a road", r.id);
     }
 }
 

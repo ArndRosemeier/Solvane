@@ -22,6 +22,18 @@
    "flee_m": 32,
    "run_m": 90
   },
+  "fen_deer": {
+   "regions": ["duskhollow_fen"],
+   "habitat": ["meadow", "wood_edge", "wood"],
+   "per_km2": 7.0,
+   "members": [
+    {"creature": "fen_deer", "animal": "red-deer-hind", "count": [2, 5]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 45,
+   "flee_m": 26,
+   "run_m": 80
+  },
   "grey_deer": {
    "regions": ["the_ashen_marches"],
    "habitat": ["wood_edge", "meadow", "wood"],
@@ -95,6 +107,32 @@
    "alert_m": 35,
    "flee_m": 20,
    "run_m": 60
+  },
+  "wildebeest": {
+   "regions": ["the_eastern_bloodsteppe"],
+   "habitat": ["meadow"],
+   "per_km2": 3.0,
+   "group": [5, 8],
+   "members": [
+    {"creature": "steppe_wildebeest", "animal": "wildebeest", "count": [5, 8]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 45,
+   "flee_m": 24,
+   "run_m": 110
+  },
+  "steppe_antelopes": {
+   "regions": ["the_eastern_bloodsteppe"],
+   "habitat": ["meadow"],
+   "per_km2": 2.5,
+   "group": [3, 5],
+   "members": [
+    {"creature": "steppe_antelope", "animal": "pronghorn", "count": [3, 5]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 75,
+   "flee_m": 48,
+   "run_m": 130
   },
   "rabbits": {
    "regions": ["valenport_the_harbor_wards", "suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands", "kraghold_the_south_rim_fjord", "sylvaris_the_alabaster_spires", "vael_root_the_golden_canopy", "khaz_durn_the_ironspine_gate", "cinderwick_the_brass_quays", "grom_vash_the_red_crags"],
@@ -178,6 +216,36 @@
    },
    "hit": "Hit_Stand_L01",
    "death": "Death_Stand_R01"
+  },
+  "wildebeest": {
+   "herd": {
+    "file": "wildebeest.glb",
+    "idle": "Idle",
+    "walk": "WalkMedium_F",
+    "idles": ["Idle_SecondaryMovesCalm_1"],
+    "graze": ["GrazingOnSpotA_1"],
+    "rest": {"lying": "Sitting_1", "down": "Idle2Sitting", "up": "Sitting2Idle"},
+    "run": "RunFast_F",
+    "space_m": 4.0,
+    "grazing": 0.7
+   },
+   "hit": "HitInRunHead_F",
+   "death": "WalkSlowWounded2Lying"
+  },
+  "pronghorn": {
+   "herd": {
+    "file": "pronghorn.glb",
+    "idle": "Idle_Breathing_01",
+    "walk": "WalkSlow",
+    "idles": [],
+    "graze": ["Idle"],
+    "rest": {"lying": "Lying_Idle_02", "down": "Idle_to_Lying", "up": "Lying_to_Idle"},
+    "run": "Sprint",
+    "space_m": 3.0,
+    "grazing": 0.5
+   },
+   "hit": "Hit_Idle_L01",
+   "death": "Death_Idle_R01"
   },
   "red-deer-hind": {
    "herd": {

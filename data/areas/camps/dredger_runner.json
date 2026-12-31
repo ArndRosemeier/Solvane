@@ -1,0 +1,30 @@
+{
+  "note": "A dredger on the way from one hole to the next, with a lamp after dark.",
+  "id": "dredger_runner",
+  "name": "Mud-dredger",
+  "mobs": [
+    {
+      "creature": "brass_dredger",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      55
+    ],
+    "pause_s": [
+      10,
+      20
+    ],
+    "file_m": 2.0
+  }
+}

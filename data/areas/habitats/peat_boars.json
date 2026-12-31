@@ -1,0 +1,27 @@
+{
+  "note": "Peat boars root between the pools by day.",
+  "homes": {
+    "thicket": 1.0,
+    "copse": 0.9,
+    "wood_edge": 0.7,
+    "meadow": 0.6,
+    "wood": 0.5,
+    "marsh_bank": 0.4,
+    "fallen_giant": 0.6
+  },
+  "avoids": {
+    "town": 150,
+    "road": 30,
+    "camp": 100
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 95,
+  "way": "herd",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.8
+}
