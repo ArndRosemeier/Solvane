@@ -218,7 +218,7 @@ fn the_bell_calls_the_next_watch_and_nobody_comes_without_it() {
     assert!(out(&d, Task::Hunt).is_empty() && d.told == [CrewWord::Rings], "nobody comes before the bell");
     d.until(15., |d| d.told == [CrewWord::Rings, CrewWord::Rings, CrewWord::Hunts]);
     assert_eq!(out(&d, Task::Hunt), [2]);
-    [None, Some(1), Some(2)].map(|pair| d.slay(pair));
+    [None, Some(1), Some(2)].into_iter().for_each(|pair| d.slay(pair));
     for _ in 0..3 {
         d.skip(50.);
         d.run(1.);
