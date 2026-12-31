@@ -94,6 +94,15 @@ impl Host {
         self.mechanisms.hidden.by_id.values().filter(move |s| interaction_distance(feet, s.at) <= far)
     }
 
+    /// The covered pits and snares within `far` m of `who`: id, what it is, where, and from how far `who` notices it.
+    pub fn traps_near(&self, who: PlayerId, far: f32) -> Vec<(&str, Hides, Pos, f32)> {
+        let Some(p) = self.players.get(&who) else { return vec![] };
+        self.secrets_near(p.feet, far)
+            .filter(|s| matches!(s.is, Hides::Pit | Hides::Snare) && !self.mechanism_open(&s.id))
+            .filter_map(|s| Some((s.id.as_str(), s.is, s.at, self.notices_m(who, s.distance_m, Apparent::Trap)?)))
+            .collect()
+    }
+
     /// Whether whoever stands at `feet` has the face of `secret` before them.
     fn faces(&self, feet: Pos, secret: &Secret) -> bool {
         self.mechanisms.space.sees(feet, secret.before(feet, 0.4))

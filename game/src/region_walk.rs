@@ -10,6 +10,7 @@
 
 mod page;
 mod routes;
+mod tracks;
 mod walker;
 
 use super::*;
@@ -152,6 +153,7 @@ pub(super) fn run(rules: &'static Rules, args: &[String]) -> EngineResult<()> {
             println!("{}", page::line(&region.name, region.levels, &numbers.wants, &walks));
         } else {
             println!("{}", page::page(&format!("{} (level {} to {})", region.name, region.levels[0], region.levels[1]), &who, &numbers, &walks));
+            page::tracks(&walks, &tracks::of_region(&world.looped.host, &region.id)).iter().for_each(|line| println!("{line}"));
         }
     }
     println!("(The world took {built_s:.0} s, the walks {:.0} s.)", began.elapsed().as_secs_f32() - built_s);
@@ -217,9 +219,10 @@ fn one(world: &mut server_mode::Built, numbers: &Numbers, heights: &Heights, way
     let tall = |creature: &str| heights.of(&world.looks, creature);
     let blank = Walk {
         route: way.name.clone(), road: way.road, line_from: way.line[0], turn, minutes: 0.0,
-        groups: Default::default(), troubles: vec![], alone_s: 0.0, fog: false,
+        groups: Default::default(), troubles: vec![], dangers: Default::default(), caught: 0, tracks: Default::default(), alone_s: 0.0, lost: None, fog: false,
     };
     let mut walker = Walker::new(host, &world.continent, &floor, &tall, numbers, way, blank)?;
+    walker.lines = tracks::near(walker.host, &world.continent, &world.guidelines, &way.line);
     let dt = 1.0 / TICK_HZ;
     let most = (numbers.minutes * 60.0 * TICK_HZ) as u64;
     for n in 0..most {

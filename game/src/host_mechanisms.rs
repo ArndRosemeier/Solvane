@@ -1363,6 +1363,12 @@ impl Host {
         zones.map(|z| &z.spec).find(|z| z.id == id).map(|z| z.kind)
     }
 
+    /// The places that blow, burn or hold one's feet with their rim within `far` m of `at`, on the same storey.
+    pub fn hazards_near(&self, at: Pos, far: f32) -> impl Iterator<Item = &HazardZone> {
+        let zones = self.mechanisms.hazard_sites.iter().flat_map(|s| &s.zones).map(|z| &z.spec);
+        zones.filter(move |z| (z.center[1] - at[1]).abs() < 6.0 && flat::dist(z.center, at) - z.radius_m < far)
+    }
+
     /// Total hazard zone evaluations performed across active sites (zero while
     /// all players remain outside every hazard site's bounding radius).
     pub fn hazard_ticks_processed(&self) -> u64 {
