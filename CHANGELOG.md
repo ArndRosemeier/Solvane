@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing changes in the game. The plan for the Below Market has a trader of its own.
-
 ## 1.163 (2026-12-31)
 
 - The ale thieves hang up two more lanterns: one at the hoist in the cooperage, one before their door. The light of their den shows
