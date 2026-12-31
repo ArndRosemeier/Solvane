@@ -200,7 +200,7 @@ impl Host {
         }
         let sight = if m.underground { 1.0 } else { of.sight };
         // What it is doing in its camp: a sleeper notices late.
-        far * sight * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m)
+        far * sight * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m) * self.bird_notice(m)
     }
 }
 

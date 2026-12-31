@@ -125,6 +125,11 @@ pub struct OverlandGuidelines {
 }
 
 impl OverlandGuidelines {
+    /// The regions whose birds are of a kind of their own.
+    pub fn birds(&self) -> BTreeMap<String, crate::life::SkyBird> {
+        self.life.regions.iter().filter_map(|(id, r)| Some((id.clone(), r.birds?))).collect()
+    }
+
     pub fn new(seed: u64, life: LifeData, field: LevelField, fixed: FixedCampMask) -> Self {
         let density = life
             .regions

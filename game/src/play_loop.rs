@@ -2524,7 +2524,9 @@ impl PlayLoop {
                 .chain(wildlife.movers())
                 .collect();
             let hour = SkyClock::sky_of(&rules.world, clock_s).0;
+            ambient.carrion(world, feet, hour, host.carrion())?;
             let small = ambient.update(world, feet, hour, &movers, frame.dt)?;
+            world.report("birds in the air", small.wheeling as u32);
             world.report("butterflies", small.butterflies as u32);
             world.report(
                 "songbirds",
@@ -3730,6 +3732,10 @@ impl PlayLoop {
             solvane_game::nests_shown::show(world, &e, &host, bodies, spell_fx)?;
             match &e {
                 Event::Arrived { .. } => arrived += 1,
+                Event::BirdsRise { at, threat, bird, count } => {
+                    sounds.landmark(world, "birds_burst", Vec3::from_array(*at) + Vec3::Y * 8.0)?;
+                    ambient.birds_rise(Vec3::from_array(*at), Vec3::from_array(*threat), *bird, *count)?;
+                }
                 Event::Cheated { who: w, said } if *w == who => cheat_ui.said = said.clone(),
                 Event::LevelUp { who: w, level, hp_gain, .. } if *w == who => {
                     levels_gained += 1;
