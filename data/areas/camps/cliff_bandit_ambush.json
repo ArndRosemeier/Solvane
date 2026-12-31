@@ -1,0 +1,23 @@
+{
+  "note": "Two Cliff-Bandits lying in wait beside something they left by the road (a region's `ambushes`). Never more than two: a lone traveller can win.",
+  "id": "cliff_bandit_ambush",
+  "name": "Cliff-Bandit ambush",
+  "faction": "cliff_bandits",
+  "mobs": [
+    {
+      "creature": "cliff_bandit_cutthroat",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "cliff_bandit_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 5.0
+}
