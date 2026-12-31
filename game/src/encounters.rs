@@ -484,9 +484,9 @@ pub struct CampMob {
     #[serde(skip)]
     pub perch_y: Option<f32>,
     /// It waits under the roof over its place and drops when a visitor comes this near (m)
-    /// (host_hangs.rs, docs/dungeons/hangs.md).
+    /// (host_hangs.rs, docs/dungeons/hangs.md). It may have further places to go on to.
     #[serde(default)]
-    pub hangs: Option<f32>,
+    pub hangs: Option<Hanging>,
     /// It stands there like a statue and wakes when a visitor comes this near (m)
     /// (host_hangs.rs, docs/dungeons/statues.md).
     #[serde(default)]
@@ -581,11 +581,46 @@ impl EncountersFile {
     }
 }
 
+/// How somebody waits under a roof: how near (m) a visitor makes it let go, and where it flies
+/// on to each time it has lost its share of blood (docs/dungeons/hangs.md, "It comes back").
+#[derive(Deserialize, serde::Serialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[serde(untagged)]
+pub enum Hanging {
+    Near(f32),
+    Returns { near: f32, then: Vec<Roost> },
+}
+
+/// A further place under a roof, in world metres; `y` is the floor below it.
+#[derive(Deserialize, serde::Serialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct Roost {
+    pub at: [f32; 2],
+    pub y: f32,
+    pub near: f32,
+    #[serde(default)]
+    pub yaw_deg: f32,
+}
+
+impl Hanging {
+    pub fn near(&self) -> f32 {
+        match self {
+            Self::Near(near) | Self::Returns { near, .. } => *near,
+        }
+    }
+    pub fn then(&self) -> &[Roost] {
+        match self {
+            Self::Near(_) => &[],
+            Self::Returns { then, .. } => then,
+        }
+    }
+}
+
 /// Who waits under a roof or as a statue: where, and how many of them come at one visitor.
 fn check_hangs(c: &Camp) -> Result<(), EncounterError> {
-    let hung: Vec<f32> = c.mobs.iter().filter_map(|m| m.hangs.or(m.statue)).collect();
+    let hung: Vec<f32> = c.mobs.iter().filter_map(|m| m.hangs.as_ref().map(Hanging::near).or(m.statue)).collect();
+    let roosts = || c.mobs.iter().flat_map(|m| m.hangs.iter().flat_map(Hanging::then));
     let mut why = vec![];
-    if hung.iter().any(|m| !(2.0..=12.0).contains(m)) {
+    if hung.iter().copied().chain(roosts().map(|r| r.near)).any(|m| !(2.0..=12.0).contains(&m)) {
         why.push("lets go at 2 to 12 m");
     }
     if hung.len() > 2 {
@@ -596,6 +631,9 @@ fn check_hangs(c: &Camp) -> Result<(), EncounterError> {
     }
     if c.mobs.iter().any(|m| m.hangs.is_some() && m.statue.is_some()) {
         why.push("has them under the roof or as statues, not both in one");
+    }
+    if roosts().count() > 0 && c.mobs.len() > 1 {
+        why.push("has nobody beside one that flies on");
     }
     match why.is_empty() {
         true => Ok(()),

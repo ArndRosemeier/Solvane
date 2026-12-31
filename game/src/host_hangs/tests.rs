@@ -142,3 +142,36 @@ fn a_statue_wakes_for_whoever_comes_near_and_is_stone_again_in_its_place() {
     let m = mob(&h, "hall");
     assert!(m.hangs_up() && flat::dist(m.feet, m.home) < HOME_M && (m.yaw_deg - 70.).abs() < 1., "{m:?}");
 }
+
+#[test]
+fn one_with_further_roofs_breaks_off_twice_with_its_wounds_and_fights_to_the_end_at_the_last() {
+    let then = serde_json::json!([{"at": [40, 0], "y": 0, "near": 5}, {"at": [80, 0], "y": 0, "near": 5}]);
+    let saar = serde_json::json!([{"creature": "saar_the_lamplighter", "level": 12, "hangs": {"near": 7, "then": then}}]);
+    let (mut h, who) = cave(Population::Low, vec![camp("lens", 0., saar)]);
+    let unit = mob(&h, "lens").unit;
+    let max = h.fight.max_hp(unit);
+    for (place, x) in [(1, 0.), (2, 40.)] {
+        h.put_player(who, [x + 3., 0., 0.], 0.);
+        run(&mut h, 3.);
+        assert!(h.fight.unit(unit).engaged() && !mob(&h, "lens").hangs_up());
+        let share = 1. - place as f32 / 3.;
+        h.fight.keep_wounds(unit, share + 0.02);
+        run(&mut h, 0.3);
+        assert!(h.fight.unit(unit).engaged(), "it has some blood to lose here yet");
+        h.fight.keep_wounds(unit, share - 0.01);
+        h.take_events();
+        run(&mut h, 0.2);
+        assert!(!h.fight.unit(unit).engaged() && mob(&h, "lens").returning, "it breaks off");
+        assert!(h.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { by, word: CrewWord::FliesOn } if by == unit)));
+        h.put_player(who, [x + 3., 0., 200.], 0.);
+        run(&mut h, 40.);
+        let m = mob(&h, "lens");
+        assert!(m.hangs_up() && flat::dist(m.feet, [x + 40., 0., 0.]) < 0.3, "it waits at the next: {:?}", m.feet);
+        assert!(h.fight.unit(unit).hp() <= max * share + 1., "with the wounds it has");
+    }
+    h.put_player(who, [83., 0., 0.], 0.);
+    run(&mut h, 3.);
+    h.fight.keep_wounds(unit, 0.01);
+    run(&mut h, 1.);
+    assert!(h.fight.unit(unit).engaged(), "there is nowhere left to go");
+}

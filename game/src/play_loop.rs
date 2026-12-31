@@ -257,6 +257,7 @@ pub(super) struct PlayLoop {
     pub(super) menu_skin: UiSkin,
     pub(super) mob_bodies: BTreeMap<UnitId, MobBody>,
     pub(super) roof_threads: bodies::hangs::Threads,
+    pub(super) lamps_low: bodies::lamps_low::LampsLow,
     pub(super) mob_gap_told: bool,
     pub(super) mob_states_seen: BTreeSet<String>,
     pub(super) noticing: solvane_game::noticing::Noticing,
@@ -2799,7 +2800,7 @@ impl PlayLoop {
             ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids, ref mut mob_arms,
             ref mut keep_walk, ref mut kit, ref mut map_towns, ref mut mob_bodies,
             ref mut mob_states_seen, ref mut mob_units, ref mut noticing, mut patrol_walk_frames,
-            mut patrol_walk_stalls, ref pets, ref mut roof_threads, rules, ref mut stage, who, .. } = *self;
+            mut patrol_walk_stalls, ref pets, ref mut roof_threads, ref mut lamps_low, rules, ref mut stage, who, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
         // ... and the mobs, on the land (they never fall through it).
@@ -2933,10 +2934,19 @@ impl PlayLoop {
             mb.rungs.show(world, mb.entity, &cm.climbs, scale)?;
         }
 
+        lamps_low.update(world, &rules.ai.hangs.fire_eaters, &Self::fire_eaters(host, mob_bodies, rules), frame.dt)?;
+
         parts.mark(world, "mobs");
         self.patrol_walk_frames = patrol_walk_frames;
         self.patrol_walk_stalls = patrol_walk_stalls;
         Ok(MobsOut { mobs_held, viewer_level })
+    }
+
+    /// Where the living ones are that drink the light of the lamps, and whether they wait.
+    fn fire_eaters(host: &Host, bodies: &BTreeMap<UnitId, MobBody>, rules: &Rules) -> Vec<(Vec3, bool)> {
+        let ai = &rules.ai.hangs.fire_eaters;
+        let eats = |u: UnitId| host.fight().unit(u).alive() && ai.tags.iter().any(|tag| host.fight().has_tag(u, tag));
+        bodies.iter().filter_map(|(&u, b)| host.mob(u)?.hangs.filter(|_| eats(u)).map(|h| (b.feet, h.up))).collect()
     }
 
     /// A verify run waits for the looks of a humanoid body it is about to make

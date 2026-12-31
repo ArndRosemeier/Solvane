@@ -1895,6 +1895,13 @@ impl<'r> Fight<'r> {
         max
     }
 
+    /// `id` heals no higher than `share` of its health, wherever it rests (whoever broke off a
+    /// fight comes back with its wounds).
+    pub fn keep_wounds(&mut self, id: UnitId, share: f32) {
+        let most = self.max_hp(id) * share;
+        self.units[id].hp = self.units[id].hp.min(most);
+    }
+
     fn pool_max(&self, id: UnitId, r: Resource) -> f32 {
         if r == Resource::Hp {
             return self.max_hp(id);
