@@ -1,0 +1,24 @@
+{
+  "note": "Two of the Oakhaven militia hold a clearing in the pines for the day: a sword and a bow, a lantern after dark (`holders` of the Pineward March).",
+  "id": "pineward_pickets",
+  "name": "Militia pickets",
+  "faction": "oakhaven_militia",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "oakhaven_militiaman",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "pineward_ranger",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
