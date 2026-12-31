@@ -3,17 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Emerald Reef has a tide now. Twice a day the sea goes out by two metres and comes back, and with it changes who is there: Red-Sail corsairs and crabs as big as carts while it is out, Scale-Kin raiders
-  when it stands high, and at night the drowned scholars of the College with their teal lamps. Harpies and a salt puma hunt goats on the cliffs. All of them come alone or in pairs.
-- On some days an island gets up and walks: Nobody's Island, a sea turtle with a small wood on her back. On others a whole raid crosses the hook, or a lecture walks home.
-- Two sights: the Tide Organ under the cliffs west of Auntie's Acre, eleven marble pipes that sing while the sea comes in, so that one hears in the town when the raiders are due;
-  and the Last Lecture on the bar in the north-west, a drowned lecture hall that low water lays bare, with twelve listeners still in their seats.
-- Old walls and rocks belong to somebody else from tide to tide. Five trails, to a sea chest, a landing, a lost satchel and Plumstone, the orchard thief. Two more named ones: Old Low-Water and The Late Student.
-- The Red-Sail Corsairs attack on sight, as their history says. Only rogues are tolerated.
-- For makers: `low_water` and `high_water` in `active`, `sea_m` in a habitat, `tide.daily` in `events.json`, and `grows` for trees on a creature's back.
-
 ## 1.392 (2026-12-31)
 
 - The game no longer stops when a smuggler near Cinderwick takes up his crate by night (since 1.335). He carries it on his back now.
