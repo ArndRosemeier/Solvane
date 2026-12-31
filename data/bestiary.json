@@ -2498,6 +2498,7 @@
       ],
       "rank": "standard",
       "where": [
+        "the_amber_riverlands",
         "grom_vash_the_red_crags",
         "the_eastern_bloodsteppe"
       ],
@@ -4134,6 +4135,27 @@
     },
     {"id": "old_candelabra", "name": "Old Candelabra", "zone": "sylvaris_the_alabaster_spires", "place": "Overland, on some days, through the birch wood round Sylvaris", "level": 14, "rank": "veteran", "family": "boar", "pace": "heavy", "hp": 2.4, "damage": 1.2, "region": "emerald_reach", "relic_templates": [], "abilities": [], "rotation": [{"ability": "tusk_gore"}], "note": "The hart that no poacher ever got: as tall as a house, grey with age, moss on its antlers. It crosses the wood on some days (`great` in the region's file) and goes for whoever stands in its way. Far above whoever hunts here, and slow enough to be left behind."},
     {"id": "grandmother_vellum", "name": "Grandmother Vellum", "zone": "sylvaris_the_alabaster_spires", "place": "Overland, on some nights, from deadfall to deadfall outside Sylvaris", "level": 13, "rank": "veteran", "family": "spider", "pace": "trudging", "hp": 2.2, "damage": 1.2, "region": "emerald_reach", "relic_templates": [], "abilities": [], "rotation": [{"ability": "web_snare"}, {"ability": "paralytic_bite"}], "note": "A spider as pale as paper and as large as a cart, on some nights only (`great` in the region's file). Every spider of the wood is a grandchild of hers."},
+    {
+      "id": "windfall",
+      "name": "Windfall",
+      "zone": "the_amber_riverlands",
+      "place": "Overland, on some days, from orchard to orchard",
+      "level": 21,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 2.8,
+      "damage": 1.3,
+      "region": "veridia",
+      "guarantee_gear": true,
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "ground_slam"
+        }
+      ],
+      "note": "A hill giant who pulls up orchards and puts the trees back with their roots in the air, because they look better to him. He crosses the river country on some days only (`great` in the region's file), a tree over his shoulder. Far above the land he walks on, and one hears him long before."
+    },
     {
       "id": "noontide",
       "name": "Noontide",
