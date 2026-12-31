@@ -3,17 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-The Root-Maw Abyss (level 25 to 38) made anew: House Drath against the creatures of the roots.
-
-- House Drath hunts in pairs that one sees only as a shimmer in the air, until they strike. The two sides fight each other, and whoever harms only one of them is left in peace by the other.
-- Myconids grow out of closed caps. Cut a cap down in time and nobody comes. Spiders hang under the roof of the sap gallery.
-- Five hidden places, among them the old stair of the singers, which leads from the great knot past everybody down to the weavers' store.
-- Isk Dimmet sells mushrooms beside the snares, and both sides leave the shop alone.
-- Three quests: the missing verses of a song (Nemi, Vael-Root), the loom of House Drath (Sireth, Morrow) and what drinks the root (Arel, Vael-Root).
-- The Mycelial Leviathan calls its young when it draws a deep breath. The breath can be broken.
-
 ## 1.222 (2026-12-31)
 
 - The Cinderwick Under-Vaults made anew (levels 28 to 40). Red-Sail corsairs hold the harbour under the harbour, and its drowned crew wants it back.
