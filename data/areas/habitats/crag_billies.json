@@ -1,0 +1,27 @@
+{
+  "note": "A billy keeps a rock of his own above the pasture and comes down to graze.",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 1.0,
+    "boulder_field": 1.0,
+    "meadow": 0.35,
+    "wall_stub": 0.4
+  },
+  "avoids": {
+    "town": 170,
+    "road": 40,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 90,
+  "way": "loner",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ],
+  "resident_chance": 0.9
+}

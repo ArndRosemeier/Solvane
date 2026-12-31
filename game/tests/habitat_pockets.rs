@@ -37,6 +37,7 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
         front: None,
         side: None,
         crew: None,
+        haul: None,
         nest: None,
         captive: None,
         prey: Vec::new(),

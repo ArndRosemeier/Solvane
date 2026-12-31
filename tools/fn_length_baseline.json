@@ -39,7 +39,7 @@
   "game/src/main.rs::prepare_play": 186,
   "game/src/options_ui.rs::OptionsUi::frame": 293,
   "game/src/pineward/cottage.rs::furnish": 159,
-  "game/src/pockets.rs::PocketAssets::prepare_with_looks": 293,
+  "game/src/pockets.rs::PocketAssets::prepare_with_looks": 286,
   "game/src/pockets.rs::build_sheared_ring_terrace": 201,
   "game/src/pockets.rs::spawn_crown_scar": 238,
   "game/src/pockets.rs::spawn_glass_orchard": 165,

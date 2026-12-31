@@ -1253,11 +1253,11 @@ fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
             for mob in &camp.mobs {
                 let p = at(mob.at);
                 assert!(polyline_distance(&arrival, p, false) > 40., "{} at {gate}", camp.id);
-                if mob.creature == foe {
-                    assert!(camp.patrol.is_none() && camp.mobs.len() == 1);
+                // The hunts at the site; the land around may have more of them.
+                if mob.creature == foe && (p[0] - x).hypot(p[1] - z) < 70. {
+                    assert!(camp.patrol.is_none() && camp.mobs.len() == 1, "{} at {:?} is no hunt for one", camp.id, camp.at);
                     assert!(mob.level.abs_diff(level) <= 1);
                     assert!(camp.out(12., 0.) && camp.out(0., 0.));
-                    assert!((p[0] - x).hypot(p[1] - z) < 70.);
                     assert!(c.water_level(p[0], p[1]).is_none_or(|h| h < c.height(p[0], p[1])));
                     singles += 1;
                 }
@@ -1310,12 +1310,10 @@ fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
         .overland_creatures(&land().continent.map)
         .len()
     );
-    assert!(
-        fixed.camps.len() * 2 < full.camps.len(),
-        "fixed_camps ({}) must skip the majority of whole-continent overland packs ({})",
-        fixed.camps.len(),
-        full.camps.len()
-    );
+    // Who may hold a place is fixed too, and only one of them is there at a time.
+    let settled = |camps: &[solvane_game::encounters::Camp]| camps.iter().filter(|c| !c.id.contains("_held_")).count();
+    let (fixed, full) = (settled(&fixed.camps), settled(&full.camps));
+    assert!(fixed * 2 < full, "fixed_camps ({fixed}) must skip the majority of whole-continent overland packs ({full})");
 }
 
 #[test]
@@ -1401,6 +1399,34 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
     }
     println!("{by_region:?}\n{}", life.hidden_short.join("\n"));
     assert!(by_region.contains_key("cinderwick_the_brass_quays"));
+}
+
+/// Smugglers walk by night from their landing to what is buried, over land one can walk on.
+/// With `--nocapture` it prints their ways.
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn smugglers_carry_to_where_one_can_dig() {
+    let (land, life) = native();
+    let c = &land.continent;
+    let mut seen = 0;
+    for camp in life.camps.iter().filter(|k| k.id.contains("_smugglers_")) {
+        seen += 1;
+        let (haul, patrol) = (camp.carried().unwrap(), camp.patrol.as_ref().unwrap());
+        let way: Vec<[f32; 2]> = patrol.route.iter().map(|q| [camp.at[0] + q[0], camp.at[1] + q[1]]).collect();
+        println!("{} (levels {:?}): {way:.0?}", camp.id, camp.mobs.iter().map(|m| m.level).collect::<Vec<_>>());
+        assert!(camp.lantern && camp.mobs.len() <= 2 && camp.active == ["night"]);
+        assert!(life.held.iter().any(|p| p.who.iter().any(|h| h.camps.contains(&camp.id))));
+        assert!(solvane_base::repo::game().join(&haul.load).is_file(), "{}", haul.load);
+        assert!(flat::dist(haul.to, *way.last().unwrap()) < 0.1 && flat::dist(haul.from, way[0]) < 0.1);
+        for w in way.windows(2) {
+            for i in 0..=20 {
+                let p = [0, 1].map(|k| w[0][k] + (w[1][k] - w[0][k]) * i as f32 / 20.);
+                assert!(c.slope(p[0], p[1]) < solvane_areas::life::rules::WALK_SLOPE + 0.05, "{} is steep at {p:?}", camp.id);
+                assert!(c.water_level(p[0], p[1]).is_none_or(|l| l < c.height(p[0], p[1]) + 0.7), "{} swims at {p:?}", camp.id);
+            }
+        }
+    }
+    assert!(seen >= 3, "Contraband Cove has a buried store with three places");
 }
 
 /// Prints where they are and who holds them on the first days

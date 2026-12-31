@@ -67,6 +67,11 @@ pub struct Holder {
 }
 
 impl Holding {
+    /// Its spot, from the middle of its place.
+    fn at(&self, middle: P2) -> P2 {
+        [middle[0] + self.offset_m[0], middle[1] + self.offset_m[1]]
+    }
+
     /// What does not fit together in region `id`'s entry.
     pub(super) fn faults(&self, id: &str, life: &LifeData) -> Vec<String> {
         let at = match (&self.place, &self.kind) {
@@ -214,6 +219,20 @@ impl<'a> Home<'a> {
     }
 }
 
+/// Where the places of the map and the story pockets that change hands have
+/// their middle. Their holders are planned last; what stands for good before
+/// them keeps clear by this.
+pub(super) fn spots(continent: &Continent, life: &LifeData, keep: &[KeepOut]) -> Vec<P2> {
+    let lots = life.regions.values().flat_map(|r| &r.holders);
+    lots.filter_map(|lot| Some(lot.at(middle(continent, keep, lot.place.as_deref()?)?))).collect()
+}
+
+/// Where a place of the map or a story pocket lies.
+fn middle(continent: &Continent, keep: &[KeepOut], id: &str) -> Option<P2> {
+    let on_map = continent.map.places.iter().find(|p| p.id == id).map(|p| p.at);
+    on_map.or_else(|| keep.iter().find(|k| k.id == id).map(|k| k.at))
+}
+
 /// What planning the held places reads.
 pub(super) struct Lots<'a> {
     pub continent: &'a Continent,
@@ -285,7 +304,10 @@ impl Lots<'_> {
         let level = if home != Home::Pocket { self.field.regions_at(self.continent, at) } else { self.field.at(self.continent, at) };
         let lvl = band_level(level, region);
         let seed = hash3(self.seed, (at[0] * 8.0) as i64, (at[1] * 8.0) as i64 * 8 + n as i64);
-        let mut c = make(self.continent, self.field, recipe, region, ri, n, at, lvl, seed, self.levels, home.on_map(), None)?;
+        let made = |r: &CampRecipe| make(self.continent, self.field, r, region, ri, n, at, lvl, seed, self.levels, home.on_map(), None);
+        // On steep land there is often no room for a round: then they stay at a named place.
+        let stays = || made(&CampRecipe { patrol: None, ..recipe.clone() });
+        let mut c = made(recipe).or_else(|| (home != Home::Pocket).then(stays).flatten())?;
         c.id = format!("{}_held_{id}_{n}", region.id);
         c.active = match &h.active {
             Some(times) => times.clone(),
@@ -306,10 +328,10 @@ impl Lots<'_> {
         let region = &map.regions[ri].id;
         let on_map = map.places.iter().find(|p| p.id == id).map(|p| p.at);
         let story = self.keep.iter().find(|k| k.id == id).map(|k| k.at);
-        let Some(middle) = on_map.or(story) else {
+        let Some(middle) = middle(self.continent, self.keep, id) else {
             return Err(format!("holders: neither the map nor pockets.json has a place {id}"));
         };
-        let at = [middle[0] + lot.offset_m[0], middle[1] + lot.offset_m[1]];
+        let at = lot.at(middle);
         if self.continent.region_index(at[0], at[1]) != ri {
             return Err(format!("holders: {id} lies in another region"));
         }

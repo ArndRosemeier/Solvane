@@ -9,6 +9,67 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Dew Nets: behind Grom-Vash, on a shelf high over the sea, somebody hangs nets into the fog and drinks what they catch. An easy trail of full jars leads there.
 - The crags are less crowded: warthogs, hyenas and scorpions come one at a time.
 
+## 1.341 (2026-12-31)
+
+- Two new sights in Brambleford Vale. In a field corner north of the village seven scarecrows sit round a table with a lit lantern, and one seat is free. In the east lies a
+  cider cask as big as a cottage that rolled away until an oak stopped it; you can walk in, and whoever sleeps there changes with the hour. Both have something to read.
+- A sixth trail in the vale: somebody who weighs next to nothing was dragged along. Follow the straw.
+- Pairs of hedges and of sprites in the vale are fairer for somebody alone: a walking hedge has at most a sapling beside it, and a sprite whispers to a smaller one. Every ordinary fight there is now won by every class alone.
+- There is room for the first enemies round Solkara again: a brook on the map had moved into their ground.
+
+## 1.340 (2026-12-31)
+
+- The game starts again: two brooks near Solkara run where they always did, and the land round the town has room for its animals.
+- The Lost Clutch above Solkara's eastern shore lies on a level shelf now, with a nest of its own: black rock and burnt branches, three cold eggs, two empty
+  hollows, and the gap where a sledge went through the rim.
+- The Slough, the wyrm's shed skin, looks like dry scaled horn, no longer glows and rests on the ground.
+- Drake hatchlings on the Ember Terraces bask alone, one to a ledge. Two at once were too much for most casters.
+
+## 1.339 (2026-12-31)
+
+- Three sights off the road in the Pineward March: the Tally Pine, on which the militia and the Redjaw both hang their
+  trophies; the Burnt Watch by the Watch-Road, where somebody else sleeps every few nights; and Ironhide's Pine, clawed
+  higher than a man can reach.
+- Redjaw hunt the steep pines round the Gnollcrag two at a time, more bears and lynxes roam, fewer spiders, and the fog is thinner.
+
+## 1.338 (2026-12-31)
+
+- The game starts again: the hills of Khaz-Dûrn had one word too many in the wild animals' file. The two billy goats have portraits, and the world map shows the new hills.
+- The lamps of the Lamp Tree hang from its branches instead of in the air under them, and the Cold Beacon stands in the open.
+
+## 1.337 (2026-12-31)
+
+- For makers: the walk through a region goes round the doors of the Circle of Nations; one near Cinderwick had stepped through and counted another land's enemies.
+
+## 1.336 (2026-12-31)
+
+- The game starts again: the glow of camp fires, one for every fire of the world, was more than Engine can hold. It comes back for the fires near you.
+
+## 1.335 (2026-12-31)
+
+- By night smugglers carry crates from Contraband Cove inland, two of them with a lantern, and bury them at one of three places. Follow them without being seen
+  and you know where to dig.
+- What you dug up there is buried again after three days, with something else in it.
+- For makers: `smugglers` in a region's file and `fills_h` on a trail ([docs/overland/traps.md](docs/overland/traps.md)).
+
+## 1.334 (2026-12-31)
+
+- For makers: the queue of regions names the quick tests that read a region's data.
+
+## 1.333 (2026-12-31)
+
+- The hills round Khaz-Dûrn are wild now. Goblins steal the lamps off the Silver Bark Road and carry them up the hill, still lit, because they are afraid of the dark: by night one sees them climb. On some nights nine of them go in a line.
+- The hills there were steep rock nobody could walk on. Twice as much of the land can be crossed now, and a pass leads through the mountains to a high valley for levels 8 to 10.
+- Billy goats guard rocks of their own and butt whoever comes near off them. Wild goats graze below, and wolves hunt them.
+- Two new sights: the Lamp Tree on its knoll north of the road, and the Cold Beacon on the western crest, where one finds somebody else each time. Six smaller places lie between them and the town, and they change hands too.
+- Seven-Lamp Snib, a goblin who wears every lamp he ever took, and Old Lantern-Horn, a billy as tall as a horse with a lit lamp on his horns, who crosses the hills on some evenings.
+- For makers: `moves` in `looks/creatures.json` lets a model strike with certain shared moves only, and gives a licensed animal without blows of its own the shared ones.
+
+## 1.332 (2026-12-31)
+
+- Whatever great beast you killed today stays dead when the game is loaded again.
+- (Internal) The test of two great beasts that meet takes a third of its time.
+
 ## 1.331 (2026-12-31)
 
 - Hunters of the open land hunt what really lives beside them: twenty kinds of prey stood on lists of regions where there are none.

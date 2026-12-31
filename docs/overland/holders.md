@@ -18,7 +18,7 @@ A ruin, a spring or a hollow that several groups hold in turn. Write it into the
 ```
 
 - **Where:** either `kind` (a pocket kind of this region) and how many of them at `most`, or `place` (a place of the map or a story
-  pocket) with an `offset_m`. Pockets are chosen by the world's seed, 300 m apart at least, outside the start towns' rings, clear of
+  pocket) with an `offset_m`. At a named place on land too steep for their round (`patrol`) a holder stays where it is. Pockets are chosen by the world's seed, 300 m apart at least, outside the start towns' rings, clear of
   other camps, and only where two of the holders fit the land's level, its slope and their own habits.
 - **Who:** two to four, each a camp recipe without a site and without a road. `active` says when it can be there (hours and weather, as for a camp:
   [WEATHER.md](WEATHER.md)), else its habitat does. `weight` is how often it is them, `empty` how often nobody is.
