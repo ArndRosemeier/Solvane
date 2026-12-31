@@ -144,10 +144,10 @@ impl Host {
         m.wild.is_some() || matches!(self.stance(m.unit, who), Stance::Hostile | Stance::Wary)
     }
 
-    /// Whether `m` would have a light in the dark: road guards carry one, a camp has its fire.
+    /// Whether `m` would have a light in the dark: it carries its group's lantern, or sits by its camp's fire.
     fn has_a_light(&self, m: &Mob) -> bool {
         let camp = &self.camps[m.camp];
-        camp.beat.is_some() || (camp.has_a_fire() && flat::dist(camp.at, m.feet) < BY_THE_FIRE_M)
+        m.lantern || (camp.has_a_fire() && flat::dist(camp.at, m.feet) < BY_THE_FIRE_M)
     }
 
     /// Whether it is dark where `m` is.
@@ -209,7 +209,7 @@ impl Host {
         }
         let sight = if m.underground { 1.0 } else { of.sight };
         // What it is doing in its camp: a sleeper notices late.
-        far * sight * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m)
+        far * sight * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m) * self.bird_notice(m)
     }
 }
 
@@ -304,6 +304,8 @@ mod tests {
         // Away from its fire it is as dark as anybody.
         h.mobs.get_mut(&orc).unwrap().feet[2] += 30.0;
         assert!(!h.has_a_light(&h.mobs[&orc]));
+        h.mobs.get_mut(&orc).unwrap().lantern = true;
+        assert!(h.has_a_light(&h.mobs[&orc]));
     }
 
     #[test]

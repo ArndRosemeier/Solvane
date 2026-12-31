@@ -15,7 +15,8 @@ impl Walk {
     fn name(&self) -> String {
         let how = if self.turn.mounted { "mounted, " } else { "" };
         let when = if self.turn.night { "night" } else { "day" };
-        format!("{} ({how}{when} {}, level {})", self.route, self.turn.day + 1, self.turn.level)
+        let fog = if self.fog { ", fog" } else { "" };
+        format!("{} ({how}{when} {}{fog}, level {})", self.route, self.turn.day + 1, self.turn.level)
     }
 
     /// The groups of enemies the walker saw or passed, by who they are and where they belong.
@@ -232,7 +233,7 @@ mod tests {
         };
         Walk {
             route: "Ash Road".into(), road, line_from: [0.0; 2], turn: Turn { day, night: false, mounted: false, level: 4 }, minutes: 10.0,
-            groups: groups.iter().map(one).collect(), troubles: vec![], alone_s: 0.0,
+            groups: groups.iter().map(one).collect(), troubles: vec![], alone_s: 0.0, fog: false,
         }
     }
 

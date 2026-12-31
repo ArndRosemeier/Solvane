@@ -3,7 +3,7 @@
 //! round what they see, and runs when something comes for them. Only when it
 //! does not let go do they stop and stand a fight.
 
-use super::routes::{open, Route};
+use super::routes::{open, Route, STEEPEST};
 use super::{Numbers, Turn};
 use solvane_areas::continent::Continent;
 use solvane_base::{angle, flat};
@@ -51,7 +51,7 @@ pub struct Trouble {
     pub foes: BTreeSet<UnitId>,
     /// The most enemies on the walker at one time.
     pub most: usize,
-    /// The first one was not noticed before it came.
+    /// The first one was not noticed before it came, in clear air.
     pub unseen: bool,
     pub blows: u32,
     /// How far the walker ran.
@@ -73,6 +73,8 @@ pub struct Walk {
     pub troubles: Vec<Trouble>,
     /// The longest time without an enemy in sight, s.
     pub alone_s: f32,
+    /// It led through thick fog.
+    pub fog: bool,
 }
 
 /// The walker on one route.
@@ -190,7 +192,7 @@ impl<'a> Walker<'a> {
             for m in [6.0, 14.0, 24.0, 36.0] {
                 let to = flat::toward(yaw);
                 let p = [here[0] + to[0] * m, here[1] + to[1] * m];
-                if m < 20.0 && !open(self.land, p) {
+                if m < 20.0 && !open(self.land, p, STEEPEST[1]) {
                     cost += 4.0;
                 }
                 for (at, r) in self.known.values() {
@@ -233,7 +235,8 @@ impl<'a> Walker<'a> {
             }
             let hostile = self.host.stance(u, ME) == Stance::Hostile;
             let (notice, _) = self.host.notices(ME, &eyes, u, (self.tall)(&m.creature)?);
-            if notice.is_none() && d > PASSED_M {
+            // Whoever's time is over is about to leave.
+            if notice.is_none() && (d > PASSED_M || !self.host.camp_out(m.camp)) {
                 continue;
             }
             let camp = &self.host.camps()[m.camp];
@@ -272,9 +275,12 @@ impl<'a> Walker<'a> {
         let foes: Vec<UnitId> = self.host.awake_mobs().iter().copied()
             .filter(|&u| fight.unit(u).alive() && fight.unit(u).engaged() && fight.unit(u).target() == Some(self.unit)).collect();
         let me = self.host.player(ME).map_or([0.0; 3], |p| p.feet);
+        let fog = self.host.sky_at(me).fog;
+        self.walk.fog |= fog;
         if !foes.is_empty() {
             let known = |u: &UnitId| self.known.contains_key(u);
-            let unseen = !foes.iter().any(known);
+            // Fog hides everybody (principle 6 makes an exception of it).
+            let unseen = !foes.iter().any(known) && !fog;
             let t = self.trouble.get_or_insert_with(|| Trouble { at: [me[0], me[2]], at_s: now - self.began_s, unseen, ..Default::default() });
             t.most = t.most.max(foes.len());
             t.blows += blows;
