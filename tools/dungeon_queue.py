@@ -42,7 +42,6 @@ def when(text: str) -> dt.datetime:
 def fold(tasks: list[dict], comments: list[dict]) -> tuple[int, dict[str, dict]]:
     """How many tasks from the top are open for taking, and what the comments make of each task."""
     state = {t["id"]: {"is": "free"} for t in tasks}
-    place = {t["id"]: t["place"] for t in tasks}
     limit = 0
     for c in sorted(comments, key=lambda c: c["id"]):
         m = LINE.match(c["body"].split("\n", 1)[0].strip())
@@ -55,7 +54,7 @@ def fold(tasks: list[dict], comments: list[dict]) -> tuple[int, dict[str, dict]]
         elif name not in state:
             continue
         elif what == "claim":
-            if free(name, state, place, at) and [t["id"] for t in tasks].index(name) < limit:
+            if free(name, state, at) and [t["id"] for t in tasks].index(name) < limit:
                 state[name] = {"is": "taken", "by": words, "news": "", "at": at, "comment": c["id"]}
         elif what == "news" and state[name]["is"] == "taken":
             state[name].update(news=words, at=at)
@@ -70,10 +69,9 @@ def held(s: dict, now: dt.datetime) -> bool:
     return s["is"] == "taken" and now - s["at"] < QUIET
 
 
-def free(name: str, state: dict, place: dict, now: dt.datetime) -> bool:
-    """Not done, not held, and nobody at work in another part of the same place."""
-    beside = any(held(s, now) for i, s in state.items() if i != name and place[i] == place[name])
-    return state[name]["is"] != "done" and not held(state[name], now) and not beside
+def free(name: str, state: dict, now: dt.datetime) -> bool:
+    """Not done and not held. Parts of one place (the Underways) may be worked on side by side."""
+    return state[name]["is"] != "done" and not held(state[name], now)
 
 
 def comments(issue: int) -> list[dict]:
@@ -129,11 +127,10 @@ def refresh(queue: dict) -> tuple[int, dict]:
 def claim(queue: dict, who: str) -> dict | None:
     """The next free task, now taken by `who`, or None."""
     issue, tasks = queue["issue"], queue["tasks"]
-    place = {t["id"]: t["place"] for t in tasks}
     for _ in range(len(tasks)):
         limit, state = fold(tasks, comments(issue))
         now = dt.datetime.now(dt.timezone.utc)
-        task = next((t for t in tasks[:limit] if free(t["id"], state, place, now)), None)
+        task = next((t for t in tasks[:limit] if free(t["id"], state, now)), None)
         if not task:
             return None
         mine = say(issue, f"queue: claim {task['id']} · {who}")

@@ -29,9 +29,9 @@ class Queue(unittest.TestCase):
         _, s = q.fold(TASKS, said("queue: open all", "queue: claim a · one", "queue: claim a · two"))
         self.assertEqual(s["a"]["by"], "one")
 
-    def test_one_agent_at_a_time_in_one_place(self):
-        self.assertEqual(states("queue: open all", "queue: claim a · one", "queue: claim b · two"), {"a": "taken", "b": "free", "c": "free"})
-        self.assertEqual(states("queue: open all", "queue: claim a · one", "queue: done a · PR 1", "queue: claim b · two")["b"], "taken")
+    def test_two_parts_of_one_place_can_be_taken_side_by_side(self):
+        self.assertEqual(states("queue: open all", "queue: claim a · one", "queue: claim b · two"), {"a": "taken", "b": "taken", "c": "free"})
+        self.assertEqual(states("queue: open all", "queue: claim a · one", "queue: done a · PR 1", "queue: claim a · two")["a"], "done")
 
     def test_a_quiet_claim_can_be_taken_over_and_news_keeps_it(self):
         _, s = q.fold(TASKS, said("queue: open 1", "queue: claim a · one", (25, "queue: claim a · two")))
@@ -61,7 +61,7 @@ class Queue(unittest.TestCase):
             return 201, log[-1]
 
         with patch.object(q, "api", api):
-            self.assertEqual(q.claim({"issue": 1, "tasks": TASKS}, "me")["id"], "c")
+            self.assertEqual(q.claim({"issue": 1, "tasks": TASKS}, "me")["id"], "b")
         self.assertEqual(len(log), 3)
 
     def test_the_list_is_in_order_and_names_every_dungeon(self):
@@ -74,7 +74,8 @@ class Queue(unittest.TestCase):
         read = lambda f: json.loads((data / f).read_text(encoding="utf-8"))
         known = {read(f"bestiary/{f.name}")["dungeon"]["id"] for f in (data / "bestiary").glob("*.json")} | {f.stem for f in (data / "dungeons").glob("*.json")}
         known |= {s["id"] for f in ("hollows", "delves") for s in read(f"world/veridia/{f}.json")["sites"]}
-        known = {{"thornwall_estate": "thornwall", "thornwall_undercroft": "thornwall"}.get(i, i) for i in known}
+        part_of = {"thornwall_estate": "thornwall", "thornwall_undercroft": "thornwall", "duskhollow_undercroft": "duskhollow_keep", "saint_veyn_wards": "blighted_abbey_of_saint_veyn"}
+        known = {part_of.get(i, i) for i in known}
         self.assertEqual(known, {t["place"] for t in tasks})
 
 
