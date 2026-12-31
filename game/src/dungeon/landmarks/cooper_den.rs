@@ -30,6 +30,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     back(&mut k)?;
     super::rat_king::furnish(&mut k)?;
     super::lanterncap::furnish(&mut k)?;
+    super::rustworks::furnish(&mut k)?;
     Ok(k.art)
 }
 

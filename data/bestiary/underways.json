@@ -25,9 +25,9 @@
     {"id": "uw_cellar_mixer", "name": "Cellar mixer", "family": "humanoid", "trade": "firebrand", "levels": [5, 5], "rank": "standard", "where": ["underways"], "faction": "cliff_bandits", "note": "Dilly’s crew. Lamp oil first, then the spark."},
     {"id": "uw_milkdrops", "name": "Milkdrop", "family": "ooze", "levels": [7, 7], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_cap_walker", "name": "Old Cap Walker", "family": "fungal", "levels": [8, 8], "rank": "veteran", "where": ["underways"]},
-    {"id": "uw_quencher", "name": "Hiss, the Quencher", "family": "elemental_frost", "levels": [9, 9], "rank": "veteran", "where": ["underways"]},
-    {"id": "uw_split_pin", "name": "Split Pin", "family": "elemental_fire", "levels": [9, 9], "rank": "veteran", "where": ["underways"]},
-    {"id": "uw_dent", "name": "Dent the Stubborn", "family": "construct", "levels": [11, 11], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_quencher", "name": "Hiss, the Quencher", "family": "construct", "trade": "stamper", "levels": [9, 9], "rank": "veteran", "where": ["underways"], "note": "It cooled castings for forty years. Nobody told it that a visitor is not a casting."},
+    {"id": "uw_split_pin", "name": "Split Pin", "family": "construct", "trade": "riveter", "levels": [9, 9], "rank": "veteran", "where": ["underways"], "note": "It has been missing one pin since the works closed, and suspects everybody."},
+    {"id": "uw_dent", "name": "Dent the Stubborn", "family": "construct", "trade": "stamper", "levels": [11, 11], "rank": "veteran", "where": ["underways"], "note": "A press that got up to see why nothing came down the belt any more."},
     {"id": "uw_lightweight", "name": "Lightfinger Pritt", "family": "humanoid", "levels": [11, 11], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_sinker", "name": "Sinker", "family": "ooze", "levels": [13, 13], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_hookbill", "name": "Hookbill", "family": "reptile", "levels": [14, 14], "rank": "veteran", "where": ["underways"]},
@@ -46,6 +46,8 @@
     {"id": "uw_cap_tender", "name": "Cap tender", "family": "fungal", "trade": "cap_tender", "levels": [7, 10], "rank": "standard", "where": ["underways"], "note": "Weeds, waters and turns the caps for the Gillmother, as the growers taught it. The growers are compost."},
     {"id": "uw_glass_spiderling", "name": "Glass spiderling", "family": "spider", "levels": [6, 9], "rank": "minion", "where": ["underways"], "note": "The Glassweaver’s young. One hears them before one sees them, like small change."},
     {"id": "uw_belt_mite", "name": "Clockwork belt mite", "family": "construct", "levels": [8, 12], "rank": "minion", "where": ["underways"]},
+    {"id": "uw_works_riveter", "name": "Riveter", "family": "construct", "trade": "riveter", "levels": [8, 12], "rank": "standard", "where": ["underways"], "note": "It mends what the boiler hands dent, and rivets shut whatever else moves."},
+    {"id": "uw_works_hand", "name": "Boiler hand", "family": "construct", "trade": "stamper", "levels": [8, 12], "rank": "standard", "where": ["underways"], "note": "Works hand of the Rustworks: a boiler on two legs with a hammer. Its orders are to keep out whoever has no tag, and nobody has had one for sixty years."},
     {"id": "uw_claim_hand", "name": "Claim jumper", "family": "humanoid", "levels": [10, 14], "rank": "standard", "where": ["underways"], "note": "Vetch’s crew. Each has a claim on the bit of passage you are standing in."},
     {"id": "uw_claim_jumper", "name": "Vetch, the Claim Jumper", "family": "humanoid", "levels": [10, 14], "rank": "standard", "where": ["underways"]},
     {"id": "uw_lamp_crab", "name": "Lamp crab", "family": "crawler", "levels": [12, 16], "rank": "minion", "where": ["underways"]},
@@ -156,9 +158,10 @@
       "guarantee_gear": true,
       "abilities": [
         {"id": "uw_cold_rivet", "name": "Cold Rivet", "level": 1, "cast": 2.4, "cooldown": 11, "dodgeable": true, "range": 5, "effects": {"damage": {"amount": {"weapon": 1.8}, "type": "blunt"}, "statuses": [{"id": "uw_dented", "duration": 6, "tags": ["sunder"], "mods": [{"stat": "armor_pct", "value": -0.18}]}]}},
-        {"id": "uw_throw_bolt", "name": "Throw Bolt", "level": 1, "cast": 1.7, "cooldown": 10, "dodgeable": true, "range": 14, "requires": [{"if": "distance_above", "m": 5}], "effects": {"damage": {"amount": {"weapon": 1.25}, "type": "pierce"}}}
+        {"id": "uw_throw_bolt", "name": "Throw Bolt", "level": 1, "cast": 1.7, "cooldown": 10, "dodgeable": true, "range": 14, "requires": [{"if": "distance_above", "m": 5}], "effects": {"damage": {"amount": {"weapon": 1.25}, "type": "pierce"}}},
+        {"id": "uw_open_all_valves", "name": "Open All Valves", "level": 1, "cast": 3.0, "cooldown": 26, "dodgeable": true, "spell": true, "aoe": {"radius": 6.5, "caster_pulse": true}, "requires": [{"if": "self_hp_below", "pct": 0.75}], "effects": {"damage": {"amount": {"spell": 1.5}, "type": "fire"}, "statuses": [{"id": "uw_out_of_steam", "on": "self", "duration": 7, "tags": ["debuff"], "mods": [{"stat": "melee_haste", "value": -0.35}, {"stat": "damage_taken_pct", "value": 0.25}]}]}}
       ],
-      "rotation": [{"ability": "uw_cold_rivet"}, {"ability": "uw_throw_bolt"}]
+      "rotation": [{"ability": "uw_open_all_valves"}, {"ability": "uw_cold_rivet"}, {"ability": "uw_throw_bolt"}]
     },
     {
       "id": "uw_rent_collector",

@@ -340,7 +340,10 @@ mod tests {
                     dark: true,
                     ..Default::default()
                 });
-                homes.push((camp.id.as_str(), [x, floor, z], radius));
+                // Nobody calls a guard that stands like a statue but its bell.
+                if mob.statue.is_none() {
+                    homes.push((camp.id.as_str(), [x, floor, z], radius));
+                }
             }
         }
         assert_eq!(
