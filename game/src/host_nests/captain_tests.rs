@@ -40,7 +40,7 @@ fn up(h: &Host, camp: &str) -> Vec<usize> {
 
 fn slay(h: &mut Host, camp: &str, slot: usize) {
     let unit = *h.camp_mobs[&h.camp_ids[camp]].iter().find(|u| h.mobs[*u].variant == slot).unwrap();
-    h.fight.harm(unit, 1.0e6, Cause::Status("test".into()));
+    h.cheat_wound(unit, 0.0);
     run(h, 0.6);
 }
 
