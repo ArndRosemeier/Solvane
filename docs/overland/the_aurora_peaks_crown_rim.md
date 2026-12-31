@@ -65,10 +65,12 @@ The Sky-Roost, the star-circle at the Last Table before its door, the war front 
 
 | | |
 | --- | --- |
-| Groups met on a walk of 5 to 6 minutes | 10 or 11 under a clear sky, 4 or 5 while it snows |
-| New ones on the same walk a day later | 67 to 80% |
+| Groups met on a walk of 5 to 6 minutes | 12 to 14 under a clear sky, 4 or 5 while it snows, 6 to 12 by night |
+| New ones on the same walk a day later | 50 to 100% |
 | At once, at most | 2 |
-| Walks that break no principle | 10 of 15; the others are alone for up to 226 s in the snow, or a bear came unseen |
+| Walks that break no principle | 8 of 15; on the others one is alone for up to 272 s in the snow, or a bear came unseen |
+
+In falling snow one sees somebody from 40 m, under a clear sky from 100 m. So a snowy walk feels empty with as many about.
 
 The Broods and the Thanes are at war, and so few places can be lived in that a gap of 300 m between them left one drake in the whole
 region. `faction_gap_m` 70 in the region's file lets them live as near as any two groups.

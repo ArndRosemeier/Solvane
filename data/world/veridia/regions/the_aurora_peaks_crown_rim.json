@@ -60,31 +60,31 @@
   "life": [
     {
       "recipe": "crown_drake",
-      "per_km2": 9
+      "per_km2": 6
     },
     {
       "recipe": "crown_wyrm",
-      "per_km2": 6
+      "per_km2": 3
     },
     {
       "recipe": "crown_troll",
-      "per_km2": 8
+      "per_km2": 10
     },
     {
       "recipe": "crown_giant_walk",
-      "per_km2": 11
+      "per_km2": 15
     },
     {
       "recipe": "crown_bear",
-      "per_km2": 6
+      "per_km2": 7
     },
     {
       "recipe": "crown_thane_pair",
-      "per_km2": 9
+      "per_km2": 14
     },
     {
       "recipe": "crown_brood_pair",
-      "per_km2": 6
+      "per_km2": 4
     }
   ],
   "holders": [
@@ -225,9 +225,44 @@
       "empty": 2
     },
     {
+      "note": "High rock, from which one sees weather come.",
+      "kind": "tor",
+      "most": 1,
+      "who": [
+        {
+          "recipe": "crown_drake_rest",
+          "weight": 3,
+          "sign": "drakes",
+          "active": [
+            "clear"
+          ]
+        },
+        {
+          "recipe": "crown_brood",
+          "weight": 2,
+          "sign": "broods",
+          "active": [
+            "clear"
+          ]
+        },
+        {
+          "recipe": "crown_giant",
+          "weight": 2,
+          "sign": "giants",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
       "note": "Bare rock: warm in the sun, and the only thing to sit behind when it blows.",
       "kind": "outcrop",
-      "most": 2,
+      "most": 1,
       "who": [
         {
           "recipe": "crown_drake_rest",
@@ -259,7 +294,7 @@
     {
       "note": "Boulders: a troll fits between two of them.",
       "kind": "boulder_field",
-      "most": 2,
+      "most": 1,
       "who": [
         {
           "recipe": "crown_trolls",
@@ -283,41 +318,6 @@
           "sign": "broods",
           "active": [
             "clear"
-          ]
-        }
-      ],
-      "empty": 2
-    },
-    {
-      "note": "High rock, from which one sees weather come.",
-      "kind": "tor",
-      "most": 1,
-      "who": [
-        {
-          "recipe": "crown_drake_rest",
-          "weight": 3,
-          "sign": "drakes",
-          "active": [
-            "clear"
-          ]
-        },
-        {
-          "recipe": "crown_brood",
-          "weight": 2,
-          "sign": "broods",
-          "active": [
-            "clear"
-          ]
-        },
-        {
-          "recipe": "crown_giant",
-          "weight": 2,
-          "sign": "giants",
-          "active": [
-            "snow",
-            "fog",
-            "rain",
-            "night"
           ]
         }
       ],
