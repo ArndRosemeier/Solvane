@@ -3,15 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **The rats under Cinderwick market have a king** (level 3 to 5). Take the market grate and go southwest at the fork, down to the
-  sluices: a gnawed hole leads to their larder, their nursery and the hall where His Majesty of the Spoons lies before
-  everything that ever fell through the grate. The rats go about in twos, and the squeaker of each pair calls the next one. Quiet it first.
-  Cora Cork at the market has a new errand for it, "The Drainage Tax". Two walls are not what they seem, and one of them is a way in
-  behind the king. The throne in the court stands empty now; the blue ring still buys the seal there, and the way to the inn is as quiet as before.
-- For other dungeons: the trade `squealer`, the first for animals. It calls the next pair of its crew.
-
 ## 1.170 (2026-12-31)
 
 - The Lost Assay: grey stones lie about there instead of the green ore of the copper mines, and its slate looks colder.
