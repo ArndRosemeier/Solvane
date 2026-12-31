@@ -10,7 +10,7 @@ How a region is made wild: [the principles](PRINCIPLES.md). All of it is data in
 
 | What | How |
 | --- | --- |
-| Clearings, fallen giants, tors and thickets that change hands | `holders`: `pineward_pickets` (a militiaman and a ranger, with a lantern at night), `pineward_redjaw_band` (a scout and a bone-cackler), wolves, bears, lynx, spiders by night, spirits by night and in fog |
+| Clearings, fallen giants and tors that change hands (about 15) | `holders`: `pineward_pickets` (a militiaman and a ranger, with a lantern at night), `pineward_redjaw_band` (a scout and a bone-cackler), two Red Briar cutpurses in the lower pines (`pineward_briar_pair`), wolves, bears, spiders by night, spirits by night and in fog. The signs `militia` and `redjaw` say from afar who is there |
 | Fewer who are always there | The lines of `life` are about half of what they were, so that the change is what one meets |
 | Packs of one or two | `pineward_wolves`, `pineward_sick_wolves`, `pineward_spiders`: copies of the recipes other regions share, where they are up to three |
 | Pits | `traps`, owned by the Redjaw lookouts (`redjaw_watch`) |
@@ -25,8 +25,13 @@ How a region is made wild: [the principles](PRINCIPLES.md). All of it is data in
 | `militia_pay`: Redjaw prints and something dragged | easy | the militia's buried pay chest |
 | `dragged_deer`: wolves, blood | easy | a lair of sick wolves |
 | `briar_loot`: boots, something dragged | easy | the cutpurses' buried sack |
-| `hollowfang_hunt`: one wolf, far too heavy | sharp | Hollowfang |
+| `hollowfang_hunt`: one wolf, far too heavy | sharp | Hollowfang, who is only there while his trail is |
 | `deserter`: one pair of boots | rare | the deserter's buried roll |
 
 A new end needs ground that is not too steep. North-east of the Gnollcrag and between x 600 and 1400 north of
 z -2500 most ends find no way: `cargo test -p solvane_areas --test continent every_trail -- --ignored --nocapture`.
+
+## Not played yet
+
+Nobody has played any of it. Still to come: three new sights off the road (the Tally Pine, the Burnt Watch, the
+pine Old Ironhide rubs himself on).
