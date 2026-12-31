@@ -1149,7 +1149,8 @@
       ],
       "enemies": [
         "valenport_yeomanry",
-        "high_council_of_sylvaris"
+        "high_council_of_sylvaris",
+        "valenport_guard"
       ],
       "start": "scowling"
     },

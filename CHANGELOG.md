@@ -3,7 +3,7 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.327 (2026-12-31)
+## next
 
 - The wood round Sylvaris has a life of its own: white hinds graze in its clearings, and everybody there hunts them. Lynx go alone, spiders sit under the fallen giants, poachers go
   from snare to snare by day and with a lamp at night. A light on the road is the council's guard, a light among the trees is a poacher.
@@ -13,6 +13,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The High Council of Sylvaris and the Cliff-Bandits are enemies now; one may come upon their guards and poachers in a fight.
 - Korr of the Lost Clutch is at the end of a trail only, no longer twice in Solkara (the game stopped at its start over it).
 - For makers: `shares_blow` in `data/looks/creatures.json` lets a model without an attack clip strike with the shared blows of its body.
+
+## 1.327 (2026-12-31)
+
+- For makers: a region's own version of a hunter may keep the whole list of what it eats; the test asks that one kind of it lives there, so main passes its check again.
+- The Cliff-Bandits and Valenport's guards are enemies, so their skirmish on the road is really fought.
 
 ## 1.326 (2026-12-31)
 
