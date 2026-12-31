@@ -1,0 +1,12 @@
+{
+  "note": "A stone basilisk that warms itself on a stone. From afar it is one.",
+  "id": "basilisk_in_the_sun",
+  "name": "Basilisk in the sun",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "stone_basilisk",
+      "count": [1, 1]
+    }
+  ]
+}

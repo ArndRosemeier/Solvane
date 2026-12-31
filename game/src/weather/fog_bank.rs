@@ -20,6 +20,9 @@ const THINS_M: f32 = 26.0;
 const SUN_SHARE: f32 = 0.2;
 /// How fast it follows the ground under the eye up and down, a second.
 const SETTLES: f32 = 0.35;
+/// What each of them does to the light in it (linear).
+const FOG: Vec3 = Vec3::new(0.70, 0.74, 0.79);
+const DUST: Vec3 = Vec3::new(0.62, 0.40, 0.21);
 
 #[derive(Default)]
 pub(super) struct FogBank {
@@ -29,8 +32,8 @@ pub(super) struct FogBank {
 }
 
 impl FogBank {
-    /// Once a frame: `fog` as the sky has it, `wind` in m/s.
-    pub fn follow(&mut self, world: &mut World, c: &Continent, eye: Vec3, fog: f32, wind: f32, dt: f32) -> EngineResult<()> {
+    /// Once a frame: `fog` as the sky has it and how much of it is dust, `wind` in m/s.
+    pub fn follow(&mut self, world: &mut World, c: &Continent, eye: Vec3, [fog, dust]: [f32; 2], wind: f32, dt: f32) -> EngineResult<()> {
         let thick = thickness(fog);
         if thick <= 0.01 {
             self.lift(world);
@@ -39,13 +42,13 @@ impl FogBank {
         let ground = c.water_level(eye.x, eye.z).unwrap_or(f32::MIN).max(c.height(eye.x, eye.z));
         let jumped = self.shown.is_none() || (ground - self.ground).abs() > DOWN_M;
         self.ground = if jumped { ground } else { self.ground + (ground - self.ground) * (SETTLES * dt).min(1.0) };
-        let fog = body(eye, self.ground, thick, wind);
+        let fog = body(eye, self.ground, thick, dust, wind);
         match self.shown {
             Some(id) => world.local_fog_mut().set(id, fog)?,
             None => self.shown = Some(world.local_fog_mut().spawn(fog)?),
         }
         let l = world.light().clone();
-        world.set_haze(Some(grey(l.color, l.ambient, self.ground, thick)));
+        world.set_haze(Some(grey(l.color, l.ambient, self.ground, thick, dust)));
         Ok(())
     }
 
@@ -60,8 +63,8 @@ impl FogBank {
 
 /// What the fog does to smoke, sparks and glows: they are drawn over the bank, and only the haze of
 /// the air greys them, so it has the light of the bank.
-fn grey(sun: Vec3, sky: f32, ground: f32, thick: f32) -> Haze {
-    let light = (sun * (1.0 - sky) * SUN_SHARE + Vec3::splat(sky * 0.85)) * Vec3::new(0.70, 0.74, 0.79);
+fn grey(sun: Vec3, sky: f32, ground: f32, thick: f32, dust: f32) -> Haze {
+    let light = (sun * (1.0 - sky) * SUN_SHARE + Vec3::splat(sky * 0.85)) * FOG.lerp(DUST, dust);
     let color = Color { r: light.x, g: light.y, b: light.z, a: 1.0 };
     Haze::new(color, SEEN_M * 0.85 / thick).thinning_above(ground, THINS_M)
 }
@@ -75,7 +78,14 @@ pub fn shows_through(world: &World, at: Vec3) -> f32 {
     (-lost).exp()
 }
 
-fn body(eye: Vec3, ground: f32, thick: f32, wind: f32) -> LocalFog {
+/// The colour of the bank: white fog, or the red earth of a steppe in the air.
+fn tint(dust: f32) -> Color {
+    let (fog, earth) = (rgb(218, 226, 234), rgb(205, 164, 116));
+    let mix = |a: f32, b: f32| a + (b - a) * dust;
+    Color { r: mix(fog.r, earth.r), g: mix(fog.g, earth.g), b: mix(fog.b, earth.b), a: 1.0 }
+}
+
+fn body(eye: Vec3, ground: f32, thick: f32, dust: f32, wind: f32) -> LocalFog {
     // As thick as said where one stands, not at the bottom far under one's feet.
     let at_feet = (-DOWN_M / THINS_M).exp();
     LocalFog::new((eye.x, ground - DOWN_M + HIGH_M * 0.5, eye.z), (WIDE_M, HIGH_M, WIDE_M))
@@ -86,7 +96,7 @@ fn body(eye: Vec3, ground: f32, thick: f32, wind: f32) -> LocalFog {
         .patch_size(46.0)
         .wind(Vec3::new(0.8, 0.0, 0.5) * (0.4 + 2.0 * wind))
         .forward(0.45)
-        .color(rgb(218, 226, 234))
+        .color(tint(dust))
         .seed(29)
 }
 
@@ -96,11 +106,11 @@ mod tests {
 
     #[test]
     fn the_fog_is_as_thick_at_ones_feet_as_it_says_and_never_ends_in_sight() {
-        let f = body(Vec3::new(10.0, 52.0, -4.0), 50.0, 1.0, 0.3);
+        let f = body(Vec3::new(10.0, 52.0, -4.0), 50.0, 1.0, 0.0, 0.3);
         f.validate().unwrap();
         let here = f.density * (-(50.0 - (f.center.y - f.half_size.y)) / f.falloff_m).exp();
         assert!((here * PATCHES_LEAVE * SEEN_M - 3.9).abs() < 0.1, "{here}");
         assert!(f.half_size.x - f.edge_m > 1.5 * SEEN_M);
-        assert!(body(Vec3::ZERO, 0.0, 0.2, 0.0).density < f.density * 0.21);
+        assert!(body(Vec3::ZERO, 0.0, 0.2, 0.0, 0.0).density < f.density * 0.21);
     }
 }

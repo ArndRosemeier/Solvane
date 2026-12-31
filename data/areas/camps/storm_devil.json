@@ -1,0 +1,17 @@
+{
+  "note": "One dust-devil that spins up when the storm comes over the steppe, and falls apart when it goes.",
+  "id": "storm_devil",
+  "name": "Dust-devil in the storm",
+  "patrol": {
+    "legs": [2, 3],
+    "leg_m": [30, 60],
+    "pause_s": [2, 6],
+    "file_m": 8.0
+  },
+  "mobs": [
+    {
+      "creature": "dust_devil",
+      "count": [1, 1]
+    }
+  ]
+}

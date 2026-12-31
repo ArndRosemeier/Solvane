@@ -1,0 +1,21 @@
+{
+  "note": "Exiles go along the washes, behind the herds and out of sight of the highway.",
+  "homes": {
+    "dry_wash": 1.0,
+    "gully": 0.8,
+    "boulder_field": 0.7,
+    "outcrop": 0.6,
+    "acacia_island": 0.5,
+    "meadow": 0.35
+  },
+  "avoids": {
+    "town": 250,
+    "road": 35
+  },
+  "slope": [0, 0.4],
+  "territory_m": 300,
+  "way": "patrol",
+  "active": [
+    "always"
+  ]
+}

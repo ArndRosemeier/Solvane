@@ -1,0 +1,24 @@
+{
+  "note": "Exiles who live off the herds: a raider, sometimes with a bowman. They carry a light at night, for there is more than orcs in the grass.",
+  "id": "steppe_exiles",
+  "name": "Blood-Fang herd thieves",
+  "patrol": {
+    "legs": [2, 3],
+    "leg_m": [30, 60],
+    "pause_s": [8, 20],
+    "file_m": 3.0
+  },
+  "faction": "blood_fang_exiles",
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "blood_fang_raider",
+      "count": [1, 1]
+    },
+    {
+      "creature": "blood_fang_bowman",
+      "count": [0, 1],
+      "level": -3
+    }
+  ]
+}
