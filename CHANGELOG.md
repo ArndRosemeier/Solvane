@@ -3,20 +3,7 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.323 (2026-12-31)
-
-- The Suncoast Downs change hands at sunset. By day wolves, boars and robbers have the grass and harpies sit on the tors; at dusk the harpies fly home to
-  their ledges over the sea, the barrows open, and the dead walk from one to the next until morning.
-- On some nights a horse without a rider gallops across the downs. On others its knight's whole company goes by, two by two, and now and then a great wolf pack
-  at dawn. They pass; whoever hurts them has them all.
-- Groups there are smaller: mostly one enemy or a pair, where it was three to five.
-- Seven trails on the downs, among them the highwaymen's strongbox, a fox's hoard and what a grave-robber left behind. Old Greymane, the white-muzzled wolf, is found
-  by his tracks alone now.
-- The Broken Aqueduct, broken walls, tors, copses, thickets, springs and barrows of the downs have others in them on other days. A pit and a felled tree with
-  robbers behind it are somewhere out there too.
-- For makers: whoever `great` in a region's file sends across the land must have a look that can fight, or the game says so at the start.
-
-## 1.322 (2026-12-31)
+## next
 
 - The Red Crags round Grom-Vash are a land that fights over water. Four old wells stand out there with names of their own: the Eleventh Cup, the Drum Well, the Widow's Bucket and
   Old Mudmouth. Each morning and each evening somebody else may hold them: the Iron Tusk, the Blood-Fang exiles, hyenas, warthogs, the thirsty dead, or nobody. A banner and smoke say from afar that a clan is there. Waterholes and the Canyon Cairns change hands too.
@@ -31,6 +18,19 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - On other days the ground near Cinderwick begins to knock, and a great borer breaks up through it. Or it meets Old Bellows and they fight. Both are your enemies, but if you strike one down the other leaves you alone, and whoever is left walks on with its wounds.
 - The cheat menu has "Great beast" beside the world events: the next great thing of the region you are in, now.
 - For makers: `flies_over`, `fights` and `comes_up` as kinds of `great`, `round` for one that comes only near a place, and `great` in a film's scene.
+
+## 1.323 (2026-12-31)
+
+- The Suncoast Downs change hands at sunset. By day wolves, boars and robbers have the grass and harpies sit on the tors; at dusk the harpies fly home to
+  their ledges over the sea, the barrows open, and the dead walk from one to the next until morning.
+- On some nights a horse without a rider gallops across the downs. On others its knight's whole company goes by, two by two, and now and then a great wolf pack
+  at dawn. They pass; whoever hurts them has them all.
+- Groups there are smaller: mostly one enemy or a pair, where it was three to five.
+- Seven trails on the downs, among them the highwaymen's strongbox, a fox's hoard and what a grave-robber left behind. Old Greymane, the white-muzzled wolf, is found
+  by his tracks alone now.
+- The Broken Aqueduct, broken walls, tors, copses, thickets, springs and barrows of the downs have others in them on other days. A pit and a felled tree with
+  robbers behind it are somewhere out there too.
+- For makers: whoever `great` in a region's file sends across the land must have a look that can fight, or the game says so at the start.
 
 ## 1.321 (2026-12-31)
 
