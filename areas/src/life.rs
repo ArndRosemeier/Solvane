@@ -1332,6 +1332,7 @@ fn plan_camps_scoped(
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
     plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
+    let before = out.len();
     place_region_life(
         continent,
         life,
@@ -1346,9 +1347,15 @@ fn plan_camps_scoped(
         &mut out,
         &mut taken,
     );
+    // The packs the game brings in near a player, after everything here.
+    let packs = (out[before..].iter())
+        .filter(|c| include_overland && life.recipes[&c.recipe].is_overland())
+        .map(|c| c.id.clone())
+        .collect();
     let (hidden, hidden_short) = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
     // Last, so that no constant home moves (or loses its save key) for them.
-    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed }.plan(&mut out)?;
+    // The packs keep clear of them, in the game as in a survey.
+    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);

@@ -156,8 +156,38 @@ fn sawn_spokes(rng: &mut Rng) -> EngineResult<Mesh> {
     Ok(m)
 }
 
+/// An honest wheel has gone over a stone: its spokes are whole but for four side by side, and those
+/// are torn to splinters, each at another length.
+fn split_spokes(rng: &mut Rng) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let mut torn = Mesh::new();
+    for i in 0..12 {
+        let a = TAU * i as f32 / 12.;
+        let way = Vec3::new(0., a.cos(), a.sin());
+        let aside = Vec3::new(0., -a.sin(), a.cos());
+        let old = dimmed(rgb(150, 122, 92), rng.range([0.85, 1.]));
+        if i >= 4 {
+            beam(&mut m, way * 0.12, way * 0.58, 0.055, old)?;
+            continue;
+        }
+        let gap = rng.range([0.2, 0.42]);
+        for (foot, end) in [(0.12, gap - 0.03), (0.58, gap + 0.06)] {
+            beam(&mut m, way * foot, way * end, 0.055, old)?;
+            for _ in 0..5 {
+                let off = aside * rng.range([-0.022, 0.022]) + Vec3::X * rng.range([-0.022, 0.022]);
+                let long = (end - foot).signum() * rng.range([0.03, 0.11]);
+                let tip = way * (end + long) + off * 1.6;
+                beam(&mut torn, way * (end - long * 0.3) + off, tip, 0.012, dimmed(rgb(224, 190, 142), rng.range([0.8, 1.])))?;
+            }
+        }
+    }
+    weather::wood().apply_scaled(&mut m, 0.5)?;
+    m.append_translated(&torn, Vec3::ZERO)?;
+    Ok(m)
+}
+
 /// A trader's cart down on one end of its axle, its wheel and some of its load before it.
-fn broken_cart(rng: &mut Rng) -> EngineResult<Vec<Part>> {
+fn broken_cart(honest: bool, rng: &mut Rng) -> EngineResult<Vec<Part>> {
     let props = crate::pockets::props_dir();
     let load = |file: &str| crate::pockets::scene_prop_meshes(&props.join(file), &props, file);
     let from_hub = |p: Vec3| Vec2::new(p.y - HUB.y, p.z - HUB.z).length();
@@ -176,7 +206,8 @@ fn broken_cart(rng: &mut Rng) -> EngineResult<Vec<Part>> {
         hung.append_translated(&rim_and_hub, -HUB)?;
         parts.push(Part::loose(hung, wheel_at));
     }
-    parts.push(Part::loose(sawn_spokes(rng)?, wheel_at));
+    let spokes = if honest { split_spokes(rng)? } else { sawn_spokes(rng)? };
+    parts.push(Part::loose(spokes, wheel_at));
     for m in load("camps/prop_supply_crates.glb")? {
         parts.push(Part::firm(m, Place::new(1.9, 0., -1.7).with_yaw_deg(rng.range([0., 90.])).with_scale(0.7), 0.4));
     }
@@ -194,12 +225,14 @@ fn trodden(rng: &mut Rng) -> EngineResult<Vec<Part>> {
     Ok(vec![Part::loose(m, Place::new(0., 0., 0.))])
 }
 
-fn stage(is: Stage, rng: &mut Rng) -> EngineResult<Vec<Part>> {
+/// `None`: the honest cart.
+fn stage(is: Option<Stage>, rng: &mut Rng) -> EngineResult<Vec<Part>> {
     match is {
-        Stage::FelledTree => felled_tree(rng),
-        Stage::DeadHorse => dead_horse(rng),
-        Stage::BrokenCart => broken_cart(rng),
-        Stage::Chest => trodden(rng),
+        None => broken_cart(true, rng),
+        Some(Stage::FelledTree) => felled_tree(rng),
+        Some(Stage::DeadHorse) => dead_horse(rng),
+        Some(Stage::BrokenCart) => broken_cart(false, rng),
+        Some(Stage::Chest) => trodden(rng),
     }
 }
 
@@ -209,13 +242,27 @@ fn bush(look: u32) -> EngineResult<(Mesh, f32)> {
     Ok((m.near, BUSH_TALL_M / m.height))
 }
 
+/// Where the chest of a stage stands, in the stage's frame: in the middle, or before an honest cart
+/// among the crates that slid off it.
+pub(super) fn chest_of(h: &Hidden) -> Option<Vec3> {
+    match h.is {
+        HiddenIs::Ambush(Stage::Chest) => Some(Vec3::ZERO),
+        HiddenIs::Cart => Some(Vec3::new(0.75, 0., -1.75)),
+        _ => None,
+    }
+}
+
 impl DelveSetPlan {
     /// What lies at every ambush, and the cover of those who wait there. (The chest itself is one
     /// of the land's fixed caches, [`super::treasure`].)
     pub fn add_ambushes(&mut self, c: &Continent, hidden: &[Hidden], camps: &[Camp]) -> EngineResult<()> {
         let bushes = (0..3).map(|k| bush(k).map(|(m, s)| (m.prepare(), s))).collect::<EngineResult<Vec<_>>>()?;
         for h in hidden {
-            let HiddenIs::Ambush(is) = h.is else { continue };
+            let is = match h.is {
+                HiddenIs::Ambush(is) => Some(is),
+                HiddenIs::Cart => None,
+                HiddenIs::Trap(_) => continue,
+            };
             let mut rng = Rng::new(u64::from(h.seed) ^ 0xA3B5);
             let base = Place::new(h.at[0], c.drawn_height(h.at[0], h.at[1]), h.at[1]).with_yaw_deg(h.yaw_deg);
             let slope = Slope::at(c, h.at, 2.5);
@@ -230,6 +277,9 @@ impl DelveSetPlan {
                 }
                 self.scenery.push((part.mesh.prepare(), at));
             }
+            if is.is_none() {
+                continue;
+            }
             let camp = camps.iter().find(|k| k.id == h.camp).ok_or_else(|| EngineError::InvalidValue(format!("{}: no camp {}", h.id, h.camp)))?;
             for (i, m) in camp.mobs.iter().enumerate() {
                 let feet = [camp.at[0] + m.at[0], camp.at[1] + m.at[1]];
@@ -242,15 +292,15 @@ impl DelveSetPlan {
     }
 }
 
-/// The four stages side by side, 9 m apart, with a bush behind each: `SIGHT=ambushes`.
+/// The four stages and the honest cart side by side, 9 m apart, with a bush behind each: `SIGHT=ambushes`.
 pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineResult<()> {
-    for (i, is) in [Stage::FelledTree, Stage::DeadHorse, Stage::Chest, Stage::BrokenCart].into_iter().enumerate() {
+    for (i, is) in [Some(Stage::FelledTree), Some(Stage::DeadHorse), Some(Stage::Chest), Some(Stage::BrokenCart), None].into_iter().enumerate() {
         // Seen from the road: those who wait are farther back.
         let base = Place { position: at.position + Vec3::X * 9. * i as f32, ..at }.with_yaw_deg(180.);
         for part in stage(is, &mut Rng::new(7 + i as u64))? {
             art.add(part.mesh, on_ground(base, part.at, Slope::default()));
         }
-        if is == Stage::Chest {
+        if is == Some(Stage::Chest) {
             super::chests::show_one(art, solvane_areas::dungeon::ChestLook::SeaChest, 7, base, false)?;
         }
         let (mesh, scale) = bush(i as u32)?;
