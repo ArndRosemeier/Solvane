@@ -11,6 +11,43 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Five hidden ways: one leads from the first rooms straight to the ship. The gate at the chain walk is wound up by a wheel beside it instead of a
   lever far away.
 
+## 1.219 (2026-12-31)
+
+**The Pyre-Field Catacombs made anew (level 26 to 30, 300 m west and 310 m south of Ashbury).** The dead of the burned chapel bury each other over and over, and Sexton Grieve keeps them at it. Whoever falls near a mourner in a blue hood gets up once more, so stop the prayer or kill the mourner first. The first room shows it. Grieve walks from his graves up to the nave and back, and does the same for everybody who fell near him.
+
+- New dead with bodies of their own: mourners with a candle staff, pall-bearers behind a coffin lid, lamplighters with a can of oil. Others lie sewn in linen, under ash or under the earth, and get up when you come close.
+- Soot-hounds have dug in from the fields and fight the dead over the bones. If you kill only one side, the other leaves you alone.
+- Six new places: the linen room, the ward of the Not Yet, the dyers' cellar, the hounds' den, the hall where Grieve digs his forty graves, and one more grave behind the last headstone. Four hidden ways lead past his people.
+- Wim Latch, a linen thief who has been buried twice, lives behind the shelves. He is alive, neutral, and buys and sells.
+- Two errands from Oren Vale at Ashbury market: "The Second Column" and "Buried Once".
+
+## 1.218 (2026-12-31)
+
+- The Drowning Sink after its first pictures: the reeds round the mud stand thick and pale, the mud is wet and shines, and mist lies on the floor of the shaft.
+
+## 1.217 (2026-12-31)
+
+- **The Ash-Censer Reliquary is a new place** (level 20 to 24, in the Ashen Marches south of Ashbury). Twelve wardens promised to keep
+  the abbey's dead dry until somebody came for them, and nobody came. Bronze censers smoke in their halls. The dead near one hit
+  harder and get up once more. Knock it over: the smoke is gone, and its coals burn for you.
+- The Reliquary Warden breathes himself whole while he stands in the smoke. Tip his four censers, or draw him out.
+- Two places are hidden there, and what lies in the second leads to the abbey. Tessa Wynne in Ashbury has a new task about it.
+
+## 1.216 (2026-12-31)
+
+- Under Thornwall (level 15 to 20, down the grate in the estate's kitchen garden): the Turnkey no longer stands in his cells. He walks through all the cellars with a lantern, and one hears his keys from far off. When he sees somebody he shakes the ring, and his watch comes.
+- The way down to the family crypt is locked, and the key is on his belt. There is another way past that gate, which nobody was meant to find.
+- Four new kinds of enemy there: an under-gaoler, a postilion with his horn, and two drowned boatmen, one with a bow and one with a boat-hook.
+- Behind the butler's bottles lies the room in which the Lady mixed the last toast.
+
+## 1.215 (2026-12-31)
+
+- **The Rustworks** in the Underways (level 8 to 12) are at work again. Boiler hands walk their rounds, others wait in iron stalls among dead ones,
+  and in every big hall hangs a bell that hears a fight and calls the next machine. Break the bell first, or take the fight elsewhere.
+  Drop hammers, a furnace, steam that hurts machines more than you, and Rivetjaw with a crew of its own. Three hidden rooms, one with a way past two halls.
+  Ways in: the abandoned factory in Cinderwick, or down through the cellars of the inn.
+- For makers: alarm bells (`rings`, docs/dungeons/nests.md), machines and works props made without any image-to-3D service.
+
 ## 1.214 (2026-12-31)
 
 - The lower Hollow Sun after its first pictures: the clock's stone weights hang on chains, pipes sweat on the walls, great wheels run half sunk in the

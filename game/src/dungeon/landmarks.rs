@@ -26,6 +26,7 @@ mod clock;
 mod cooper_den;
 mod rat_king;
 pub(crate) mod lanterncap;
+pub(crate) mod rustworks;
 pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
@@ -44,6 +45,7 @@ mod graves;
 mod lairs;
 pub(super) mod melt;
 mod bellkeeper;
+mod censer_house;
 mod weir_cistern;
 mod boiler;
 mod low_shift;
@@ -79,6 +81,7 @@ mod wild;
 mod timekeeper;
 mod works;
 mod false_silver;
+mod pyre_field;
 mod wreckers;
 
 #[cfg(test)]
@@ -282,6 +285,7 @@ pub enum EntranceStyle {
     Processional,
     /// The same, and the smiths' hidden rooms.
     BelKhaz,
+    PyreField,
     Root,
     Sluice,
     Serpent,
@@ -339,6 +343,8 @@ pub enum EntranceStyle {
     VaneStreet,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
+    /// The wardens who smoke the dead ([`censer_house`]).
+    CenserHouse,
     /// The hulls under the Mist Ferry ([`ferry`]).
     FerrySlip,
     /// Kitchen and cellars of a dead house; its stair is the keep's own ([`household`]).
@@ -437,10 +443,12 @@ pub(super) fn built(
         EntranceStyle::BasaltSump => art = korrath::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids), land)?,
         EntranceStyle::VaneStreet => art = vane::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
+        EntranceStyle::CenserHouse => art = censer_house::prepare(works::Works::new(w, "limestone", 3., batches, lamps, solids))?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Household => art = household::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
         EntranceStyle::BelKhaz => art = bel_khaz::prepare(works::Works::new(w, "forge_basalt", 4., batches, lamps, solids))?,
+        EntranceStyle::PyreField => art = pyre_field::prepare(works::Works::new(w, "scorched_plaster", 3., batches, lamps, solids))?,
         EntranceStyle::FalseSilver => art = false_silver::prepare(works::Works::new(w, "false_silver", 4., batches, lamps, solids))?,
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
@@ -550,6 +558,7 @@ pub(super) fn prepare(
             | EntranceStyle::BasaltSump
             | EntranceStyle::VaneStreet
             | EntranceStyle::GriffinShelf
+            | EntranceStyle::CenserHouse
             | EntranceStyle::FerrySlip
             | EntranceStyle::Household
             | EntranceStyle::MudSlide
@@ -560,6 +569,7 @@ pub(super) fn prepare(
             | EntranceStyle::Wreckers
             | EntranceStyle::FalseSilver
             | EntranceStyle::SaltLoom
+            | EntranceStyle::PyreField
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,

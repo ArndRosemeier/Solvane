@@ -24,7 +24,9 @@
     "slag_crust": {"stirs": "slag_sputters", "opens": "wall_bursts"},
     "wall_panel": {"stirs": "panel_dust", "opens": "panel_flies_open"},
     "floater": {"stirs": "water_foams", "opens": "water_opens"},
-    "barrow_boat": {"stirs": "lid_jolts", "opens": "lid_slides"}
+    "alarm_bell": {"stirs": "bell_winds", "opens": "bell_rings"},
+    "barrow_boat": {"stirs": "lid_jolts", "opens": "lid_slides"},
+    "censer": {"stirs": "heap_stirs", "opens": "censer_falls"}
   },
   "summons": {
     "earth_elemental": "call_earth",
