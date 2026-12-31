@@ -407,6 +407,7 @@ mod tests {
                 "griffin_shelf",
                 "mist_ferry_cellars",
                 "quarry_of_ur_korrath",
+                "saltwick_cut",
                 "sea_cliff_roosts",
                 "split_tooth_ravine",
                 "the_mill_race",

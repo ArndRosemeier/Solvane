@@ -1,25 +1,17 @@
-{
- "camps": [
-  {
-   "id": "saltwick_cut_room_0",
-   "name": "Saltwick Cut",
-   "at": [-2005.5479, -456.21033],
-   "y": 11.360489,
-   "mobs": [
-    {"creature": "goblin_scavenger", "level": 3, "at": [0.78429425, -0.8410603], "yaw_deg": -132.99974, "role": "folk"},
-    {"creature": "shaft_rat", "level": 3, "at": [-0.78429425, 0.8410603], "yaw_deg": -132.99974, "role": "folk"}
-   ]
-  },
-  {
-   "id": "saltwick_cut_guardian",
-   "name": "Saltwick Cut",
-   "at": [-1936.5542, -444.33325],
-   "y": 10.477929,
-   "mobs": [
-    {"creature": "deep_mine", "level": 3, "at": [0.0, 0.0], "yaw_deg": -142.47464, "role": "folk"},
-    {"creature": "pennywick", "level": 4, "at": [0.0, 0.0], "yaw_deg": -142.47464, "role": "folk"}
-   ],
-   "named": [[1, 0]]
-  }
- ]
+{"camps": [
+  {"id": "saltwick_cut_watch", "name": "The watch by the stolen goods", "at": [-2000.56, -456.34], "y": 11.360489, "mobs": [{"creature": "saltwick_lookout", "level": 3, "at": [0, 0], "yaw_deg": 227}]},
+  {"id": "saltwick_cut_lamp", "name": "Who waits beside the lamp", "at": [-1972.26, -490.8], "y": 9.311644, "mobs": [{"creature": "saltwick_lamp_waiter", "level": 3, "at": [-10.77, 1.58], "yaw_deg": 20}, {"creature": "saltwick_breaker", "level": 3, "at": [10.69, 2.32], "yaw_deg": 210}]},
+  {"id": "saltwick_cut_guardian", "name": "Keziah Lanthorn’s light", "at": [-1929.02, -452.12], "y": 10.477929, "mobs": [{"creature": "saltwick_wrecker", "level": 3, "at": [1.77, 2.2], "yaw_deg": 280, "role": "folk"}, {"creature": "keziah_lanthorn", "level": 4, "at": [-0.61, -1.39], "yaw_deg": 300, "role": "folk"}], "named": [[1, 0]]}
+ ],
+ "crews": [{
+  "id": "saltwick_cut", "name": "The wreckers of Saltwick",
+  "home": {"at": [-1968.89, 8.0, -420.66], "mobs": [{"creature": "saltwick_breaker", "level": 3, "at": [3.43, 1.01], "yaw_deg": 60}, {"creature": "saltwick_wrecker", "level": 3, "at": [0.85, 4.07], "yaw_deg": -20}, {"creature": "saltwick_lookout", "level": 3, "at": [2.47, 9.82], "yaw_deg": 0, "from": "high"}]},
+  "pairs": [
+   {"id": "room_0", "round": [[-1977.15, 8.0, -422.07], [-1984.73, 8.0, -428.6], [-1994.56, 10.2, -438.58], [-1999.77, 11.360489, -443.99], [-2004.53, 11.360489, -448.42], [-2003.73, 11.360489, -455.88], [-2001.2855, 11.360489, -460.6437], [-1998.8359, 11.360489, -462.81766], [-1994.0616, 10.832427, -467.28534]], "pause_s": [4, 9], "rest_s": 80, "mobs": [{"creature": "saltwick_breaker", "level": 3}, {"creature": "saltwick_wrecker", "level": 3, "at": [1.3, 1.4]}]},
+   {"id": "stores", "from": "normal", "closed": true, "round": [[-1979.14, 8.0, -418.46], [-1985.24, 8.0, -422.92], [-1992.02, 8.4, -424.45], [-2000.86, 9.6, -424.5], [-2007.2, 9.6, -423.57], [-2003.84, 9.6, -428.64], [-1999.8, 10.2, -434.44], [-1994.68, 10.2, -437.87], [-1989.12, 8.7, -432.69], [-1982.22, 8.0, -425.43]], "pause_s": [5, 10], "rest_s": 90, "mobs": [{"creature": "saltwick_cutpurse", "level": 3}, {"creature": "saltwick_wrecker", "level": 3, "at": [1.3, 1.4]}]},
+   {"id": "oil", "from": "high", "round": [[-1962.53, 8.0, -421.02], [-1957.58, 8.0, -421.05], [-1951.66, 8.6, -423.74], [-1943.7, 10.477929, -428.61], [-1939.88, 10.477929, -432.71]], "pause_s": [5, 10], "rest_s": 90, "mobs": [{"creature": "saltwick_cutpurse", "level": 3}, {"creature": "saltwick_breaker", "level": 3, "at": [1.3, 1.4]}]}
+  ],
+  "home_hours": [[19.5, 21.5]],
+  "at_loss": {"do": "carry", "way": [[-1964.21, 8.0, -420.4], [-1957.58, 8.0, -421.05], [-1951.66, 8.6, -423.74], [-1943.7, 10.477929, -428.61], [-1939.65, 10.477929, -434.42], [-1948.04, 10.477929, -441.55], [-1952.52, 10.477929, -438.21], [-1958.49, 11.2, -436.94], [-1963.88, 12.2, -439.23]], "goods": ["saltwick_share_box"]}
+ }]
 }

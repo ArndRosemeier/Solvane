@@ -407,7 +407,9 @@
       ["briefs", "tailored/robe", "tailored/shoe"]
     ]}
   },
-  "in_trade": {},
+  "in_trade": {
+    "saltwick_breaker": "brawler", "saltwick_cutpurse": "cutpurse", "saltwick_lamp_waiter": "cutpurse", "saltwick_lookout": "lookout"
+  },
   "creatures": {
     
     "ash_well_oathbreaker": {"style": "one_hand_shield", "main": "axe_1h", "off": "buckler", "wear": [["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"], ["briefs", "tailored/tunic", "tailored/br_leather", "tailored/hose", "tailored/boots", "tailored/mantle"]]},
@@ -426,6 +428,8 @@
     },
     "undercroft_lookout": {"style": "ranged", "off": "recurve", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe"]]},
     "quartermaster_mags": {"style": "two_hand", "main": "spear", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather", "tailored/cap"]]},
+    "saltwick_wrecker": {"style": "one_hand", "main": "axe_1h", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/boots", "tailored/mantle"]]},
+    "keziah_lanthorn": {"style": "one_hand", "main": "club", "off": "hand_torch", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather"]]},
     "quarry_driver": {"style": "one_hand_shield", "main": "axe_1h", "off": "buckler", "wear": [["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
     "quarry_slinger": {"style": "ranged", "off": "recurve", "wear": [["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/boots"]]},
     "quarry_hexer": {"style": "staff", "main": "quarterstaff", "wear": [["briefs", "tailored/robe", "tailored/boots"]]},
