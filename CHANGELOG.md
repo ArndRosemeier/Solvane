@@ -14,6 +14,66 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   own way behind the captain; and the yard where the guards were cut.
 - Lens wards look like these guards in the other places too.
 
+## 1.171 (2026-12-31)
+
+- The Blind Mint, in the hills east of Solkara, is a new place (level 5 to 7). Goblins strike false coin there without a
+  lamp. Their furnace stands round a crack that breathes every ten seconds: when it breathes out you see who is in the
+  hall and the pillars throw long shadows, and when it breathes in the soot-blacked ones are gone. Pairs carry the trays
+  through the cave, and the ladles in their hands glow. Obol, who went blind at the mint of Solkara, counts by ear behind
+  his pit boss's door. There are two walls that give way, a loose stone, a wire in the store, and a letter from the
+  engraver he walled in. The quest *The Blind Stamp* asks for Obol now.
+- A breathing vent can light a room as strongly as its place wants, with shadows that come and go.
+- Boiler Sink's firebox glows a deeper red.
+
+## 1.170 (2026-12-31)
+
+- The Lost Assay: grey stones lie about there instead of the green ore of the copper mines, and its slate looks colder.
+
+## 1.169 (2026-12-31)
+
+- Loose earth and loose walls could not be drawn: their pictures were of a kind the game does not read, and it stopped with an
+  error where one stood (the Lost Assay, the Copper Lode, the Ash-Well Cisterns). A quick test now looks at every creature's model.
+
+## 1.168 (2026-12-31)
+
+- Redstinger's Hollows near Grom-Vash (level 7 to 10) are reworked. The scorpions lie under the sand now: a ring of dry scrub, two claws and a tail show where. It trembles, and then one digs itself out. Go round the rings, or strike first.
+- New there: a hall of deep sand, a shelf high above the Mica Well, and three hidden places, one of them the way by which two people of the caravan got out.
+- The drowned of the Undercroft Cisterns look drowned: cold, blue-grey skin. The hidden rooms there are better furnished.
+- For other places: beasts can dig themselves out of the ground (`gets_up` of a nest).
+
+## 1.167 (2026-12-31)
+
+- The Lost Assay (level 6 to 7, Assay Lane east of Cinderwick) is a new place: a silver mine that never held silver, whose buried
+  shift still carries its baskets to the scales. A great stope of three benches over the sunlit pool, three ways to the weigh-house,
+  and two hidden places: where nineteen miners waited, and where somebody living signs for the dead.
+- Loose earth with a hand in it: somebody lies there and gets up when you come near. Strike first and he stays down.
+- New enemies: buried hewers, basket-haulers, the knocker, who wakes the fallen, and Weigh-Master Hask with his hollow pound.
+- “The Cold Seal” and “The Missing Verse” lead to Hask. Lady Morren lives in Bellkeeper's Rest only.
+- Saltwick Cut: Keziah Lanthorn is always at her light. Before, she was there only now and then, though a quest asks for her.
+
+## 1.166 (2026-12-31)
+
+- **The Ash-Well Cisterns** near Grom-Vash are made anew (level 5 to 9). Orcs who broke their oath hide in the old vaults, and
+  scorpions lie in the ash below. Red rags mark the one safe line across the Dry Cistern: stay between them. The deserters walk
+  their rounds in pairs and open their own doors, and when Urzag Twice-Sworn falls, one of them runs off with the water money. Old
+  Dry-Tail has a lair of its own now, under a crack the masons were embarrassed about. The gate's winch stands beside the gate. Two
+  places are hidden: one from which one looks down into the camp, and one that the histories of Grom-Vash leave out.
+
+## 1.165 (2026-12-31)
+
+- The Undercroft Cisterns under Valenport (level 5 to 13) are reworked. Quay Street has its canal back, with a stone bridge and a plank gantry over it. Two sides hold the old city, Mags's smugglers and the drowned townsfolk, and they fight where they meet. Kill only one side and the other lets you be, until you turn on it too.
+- The drowned are bodies now and no ghosts, so every weapon hurts them. The smugglers work as cutthroats, lookouts, powder hands and sawbones, and their two gangs send out pairs.
+- The ossuary opens with a key that one of the pilgrims before its door carries. Seven false walls hide four new places and two ways round.
+
+## 1.164 (2026-12-31)
+
+- Nothing changes in the game. The plan for the Below Market has a trader of its own.
+
+## 1.163 (2026-12-31)
+
+- The ale thieves hang up two more lanterns: one at the hoist in the cooperage, one before their door. The light of their den shows
+  in the hoist shaft.
+
 ## 1.162 (2026-12-31)
 
 - The Mill-Race near Brambleford (level 5 to 8) is made anew. Goblin flour thieves and giant rats fight over a mill full of flour, and both walk rounds through it. The rats have a cellar of their own with a hill of caked meal, and a boss, Mother Middlings, as long as a flour sack.

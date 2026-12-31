@@ -1,0 +1,15 @@
+{
+  "dungeon": {"id": "the_blind_mint", "name": "The Blind Mint", "zone": "solkara_the_ember_terraces", "levels": [5, 7], "region": "veridia", "small": true, "lineage": null, "wings": [{"name": "The Press Hall", "levels": [5, 6]}, {"name": "The Counting Floor", "levels": [6, 7]}]},
+  "creatures": [
+    {"id": "press_hand", "name": "Press hand", "family": "humanoid", "levels": [4, 7], "rank": "standard", "trade": "brawler", "where": ["the_blind_mint"], "note": "Pulls the arm of the press all night and hits as if you were the blank."},
+    {"id": "soot_face", "name": "Soot-face", "family": "humanoid", "levels": [4, 7], "rank": "standard", "trade": "cutpurse", "where": ["the_blind_mint"], "note": "Blacked with soot from ear to ear. In a cave without a lamp that is all the armour it needs, until it steps in front of the furnace."},
+    {"id": "ladle_hand", "name": "Ladle hand", "family": "humanoid", "levels": [4, 7], "rank": "standard", "trade": "firebrand", "where": ["the_blind_mint"], "note": "Carries the hot metal from the furnace to the moulds. The ladle glows, so this one you can count in the dark."}
+  ],
+  "bosses": [
+    {"id": "mint_master_obol", "name": "Obol, the Blind Mint-Master", "dungeon": "the_blind_mint", "place": "The Counting Floor", "level": 7, "rank": "veteran", "family": "humanoid", "hp": 0.88, "damage": 0.9, "region": "veridia", "guarantee_gear": true, "abilities": [
+      {"id": "obol_strikes_the_blank", "name": "Strikes the Blank", "level": 1, "cast": 1.9, "cooldown": 13, "dodgeable": true, "range": 5, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "blunt"}}},
+      {"id": "obol_hot_coin", "name": "A Handful of Hot Coin", "level": 1, "cast": 1.5, "cooldown": 18, "range": 22, "effects": {"school": "fire", "ground": {"kind": "fire", "radius": 2.5, "delay": 1.2, "duration": 6, "inside": {"damage": {"amount": {"spell": 0.45}, "type": "fire"}}}}},
+      {"id": "obol_quench", "name": "Quench", "level": 1, "cooldown": 35, "target": "self", "requires": [{"if": "in_combat"}], "effects": {"ground": {"kind": "smoke", "at": "user", "radius": 4.0, "duration": 7, "inside": {"statuses": [{"id": "quench_steam", "duration": 1.5, "tags": ["blinded"], "mods": [{"stat": "damage_done_pct", "value": -0.3}, {"stat": "spell_haste", "value": -0.2}]}]}}}}
+    ], "rotation": [{"ability": "obol_quench"}, {"ability": "obol_strikes_the_blank"}, {"ability": "obol_hot_coin"}], "note": "Forty years of white-hot metal took his eyes, and he found that a coin has a voice. He fights as he works, by ear, and the steam bothers only you. Step out of it."}
+  ]
+}

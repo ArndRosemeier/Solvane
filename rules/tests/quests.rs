@@ -1029,7 +1029,7 @@ fn only_an_enchanter_can_unmask_the_seneschals_seal_at_the_market() {
     let mut who = me(6);
     b.say(r, &mut log, giver, "wax", &who).unwrap();
     assert_eq!(log.active[quest].step, 0);
-    b.on_kill(&mut log, "deep_barrow");
+    b.on_kill(&mut log, "assay_weigh_master");
     b.hail(r, &mut log, giver, &who).unwrap();
     who.class = r.classes["enchanter"].name.clone();
     b.say(r, &mut mage, giver, "wax", &who).unwrap();

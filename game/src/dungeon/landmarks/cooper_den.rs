@@ -100,6 +100,11 @@ fn store(k: &mut Works) -> EngineResult<()> {
 pub(super) fn lantern(m: &mut Casting, room: &Room, foot: Vec3, y: f32) -> EngineResult<()> {
     let p = foot + Y * y;
     m.chain(foot + Y * (roof_over(room, foot.x, foot.z) + 0.1), p + Y * 0.4, 0.1, old_iron())?;
+    caged_flame(m, p)
+}
+
+/// A candle at `p` in a cage of iron, which hangs 0.42 m over it.
+fn caged_flame(m: &mut Casting, p: Vec3) -> EngineResult<()> {
     for dy in [-0.24, 0.18] {
         hoop(&mut m.bronze, p + Y * dy, X, Z, 0.15, 0.045, old_iron())?;
     }
@@ -130,7 +135,7 @@ fn hoist(k: &mut Works) -> EngineResult<()> {
             let h = KERB_M / 3.;
             let mid = c + d * r + Y * (h * (course as f32 + 0.5) - 0.04);
             let half = Vec3::new(long, h * 0.5 - 0.006, 0.15 + 0.008 * (course % 2) as f32);
-            add_turned_box(&mut m.enamel, mid, [side, Y, side.cross(Y)], half, dimmed(oak(), 0.55 + 0.12 * ((i * 2 + course) % 4) as f32))?;
+            add_turned_box(&mut m.enamel, mid, [side, Y, side.cross(Y)], half, dimmed(oak(), 0.85 + 0.12 * ((i * 2 + course) % 4) as f32))?;
         }
         let at = c + d * r + Y * (KERB_M * 0.5);
         m.turned.push((Place::new(at.x, at.y, at.z).with_yaw_deg(flat::yaw_of(d)), Vec3::new(r + 0.16, KERB_M * 0.5, 0.16)));
@@ -153,12 +158,19 @@ fn hoist(k: &mut Works) -> EngineResult<()> {
     rope(&mut m.cloth, wheel - X * 0.18, c - X * (r - 0.05) + Y * (KERB_M + 0.03), 0., 0.022)?;
     let hook = c + X * 0.18 + Y * drop;
     hoop(&mut m.bronze, hook - Y * 0.1, X, Y, 0.1, 0.04, old_iron())?;
+    // A lantern on the end of the beam, and the light of the den coming up the shaft.
+    let arm = c + Y * head - X * (r + 0.6) - Z * 0.02;
+    beam(&mut m.bronze, arm, arm - Y * 0.34, 0.03, old_iron())?;
+    caged_flame(&mut m, arm - Y * 0.74)?;
+    m.lamps.push((c - Y * 1.4, ember(), 4.2, 9.));
     // Two boards of the old lid, pushed aside.
     for i in 0..2 {
         let z = Z * (r - 0.34 - 0.33 * i as f32);
         let half = Vec3::new(r + 0.22 - 0.1 * i as f32, 0.028, 0.15);
         add_turned_box(&mut m.enamel, c + z + Y * (KERB_M + 0.025), [X, Y, Z], half, dimmed(oak(), 0.8 + 0.12 * i as f32))?;
     }
+    // One more before the thieves' door.
+    lantern(&mut m, &up, spot(&up, -1465.2, 3562.), 2.6)?;
     k.lay(m, vec![up.place()])
 }
 

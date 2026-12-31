@@ -45,6 +45,7 @@ fn main() {
             f.pieces = vec![p.clone()];
             f.open_air = None;
             f.entrances.clear();
+            f.town_entries.clear();
             f.wings.clear();
             f.fittings.clear();
             f.people.clear();
