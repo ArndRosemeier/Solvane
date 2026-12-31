@@ -76,6 +76,7 @@ mod wild;
 mod timekeeper;
 mod works;
 mod false_silver;
+mod pyre_field;
 mod wreckers;
 
 #[cfg(test)]
@@ -279,6 +280,7 @@ pub enum EntranceStyle {
     Processional,
     /// The same, and the smiths' hidden rooms.
     BelKhaz,
+    PyreField,
     Root,
     Sluice,
     Serpent,
@@ -435,6 +437,7 @@ pub(super) fn built(
         EntranceStyle::Household => art = household::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
         EntranceStyle::BelKhaz => art = bel_khaz::prepare(works::Works::new(w, "forge_basalt", 4., batches, lamps, solids))?,
+        EntranceStyle::PyreField => art = pyre_field::prepare(works::Works::new(w, "scorched_plaster", 3., batches, lamps, solids))?,
         EntranceStyle::FalseSilver => art = false_silver::prepare(works::Works::new(w, "false_silver", 4., batches, lamps, solids))?,
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
@@ -550,6 +553,7 @@ pub(super) fn prepare(
             | EntranceStyle::Wreckers
             | EntranceStyle::FalseSilver
             | EntranceStyle::SaltLoom
+            | EntranceStyle::PyreField
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,

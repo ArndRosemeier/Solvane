@@ -197,7 +197,7 @@ impl Casting {
     }
 
     /// Somebody wound in linen, lying along z with cords round them.
-    fn sleeper(&mut self, bed: Vec3, long: f32, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn sleeper(&mut self, bed: Vec3, long: f32, rng: &mut Rng) -> EngineResult<()> {
         const N: [usize; 2] = [26, 14];
         let head = if rng.f32() < 0.5 { 1. } else { -1. };
         let c = rgb(236, 226, 204).lerp(rgb(150, 134, 112), rng.f32() * 0.8);

@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+**The Pyre-Field Catacombs made anew (level 26 to 30, 300 m west and 310 m south of Ashbury).** The dead of the burned chapel bury each other over and over, and Sexton Grieve keeps them at it. Whoever falls near a mourner in a blue hood gets up once more, so stop the prayer or kill the mourner first. The first room shows it. Grieve walks from his graves up to the nave and back, and does the same for everybody who fell near him.
+
+- New dead with bodies of their own: mourners with a candle staff, pall-bearers behind a coffin lid, lamplighters with a can of oil. Others lie sewn in linen, under ash or under the earth, and get up when you come close.
+- Soot-hounds have dug in from the fields and fight the dead over the bones. If you kill only one side, the other leaves you alone.
+- Six new places: the linen room, the ward of the Not Yet, the dyers' cellar, the hounds' den, the hall where Grieve digs his forty graves, and one more grave behind the last headstone. Four hidden ways lead past his people.
+- Wim Latch, a linen thief who has been buried twice, lives behind the shelves. He is alive, neutral, and buys and sells.
+- Two errands from Oren Vale at Ashbury market: "The Second Column" and "Buried Once".
+
 ## 1.211 (2026-12-31)
 
 **The Sunken Forge of Bel-Khaz made anew (level 18 to 30, south of Khaz-Dûrn).** Goblins loot the forge and the dead smiths fight them for every hall. Both walk in pairs now, they meet and fight on the long gallery, and if you kill only one side the other leaves you alone. A goblin with a whistle calls the shift; stop the whistle first. An oath-keeper with a glowing coal in the hand gets fallen smiths up again. Old flues are closed by slag that still glows, and what lives in the fire breaks out of them.
