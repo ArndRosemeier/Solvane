@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.232 (2026-12-31)
+
+- The Star-Circle Barrow, under the druids' ring at the edge of the Ashen Marches (level 28 to 32), is made anew. From the first room you look through a stone window down on Ansgar Hollow-Heart, 6 m below. The way to him leads round a ring of great stones: on the east side sap still runs in them like honey, on the west side everything is black. The barrow's old singers walk the ring two by two, and among the dead trees along the walls stand some that are not dead.
+- On the black side rot creeps over the floor out of knots, a step at a time. It hurts you and mends the wardens. Break the knot, best with fire or a blade, and the rot goes.
+- Three hidden places: the bed of the tenth singer, the druids' last clean sap, and a badger's den that leads in past everybody.
+- For places: `creeps` on a nest lets rot spread out of it.
+
 ## 1.231 (2026-12-31)
 
 - The Cinderwick Under-Vaults after their first pictures: the corsairs' rooms have lanterns, racks of herrings and hand winches, the horn in the
