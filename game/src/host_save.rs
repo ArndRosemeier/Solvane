@@ -456,6 +456,7 @@ mod tests {
             beat: None,
             starter: false,
             window: None,
+            crosses: false,
             poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),

@@ -1173,6 +1173,7 @@ impl Host {
             gone: super::mobs::Gone::from_the_start(m.gone),
             respawn_at: m.respawn_at,
             hurt_at: -1e9,
+            fight_from: m.home,
             speed_mps: 0.0,
             wild: None,
             act: m.act,

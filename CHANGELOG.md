@@ -6,9 +6,35 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 ## next
 
 - At night a light gives its owner away: camps with a fire and road guards are noticed from about 90 m, by sharp eyes from farther off.
+- Sea fog is now really thick: you see about 95 m into it, hills stand out of it and valleys fill.
 - The steam vents at Penny Springs stand on knee-high cones of crusted stone, stained yellow and rust, on bare wet ground.
 - Foul yellow gas seeps out of a crack beside the Last Shift. It lies low over the ground and chokes whoever stands in it, enemies too.
 - For makers: vents of the open land can be `gas`, and the continent calibration shows vents (`CONT_VENTS`).
+
+## 1.300 (2026-12-31)
+
+- For makers: the continent picture tool compiles again, and an empty camp for pictures has one constructor (`Camp::stage`), so that a new field cannot break it.
+
+## 1.299 (2026-12-31)
+
+- For makers: the principles of the open land name the guide for each part, say how fog may surprise, and ask that ordinary wild groups change with the day.
+
+## 1.298 (2026-12-31)
+
+- Enemies no longer all run as fast as you. Slimes, treants, skeletons and giants are slow, people run a little slower than you, wolves and hyenas a little faster, and a big cat rushes for three seconds and is then out of breath.
+- You can get away. Outside, an enemy gives up once it has run a good way from where the fight began: a wolf after about 45 m, a slime after 70 m. A pack no longer fetches another pack on the way, and on its way home it leaves you alone.
+- On some days something big crosses the wild near Cinderwick, once, and is gone: Old Bellows, a slag-wing too heavy to fly, or the crabs' march. Most days have nothing.
+- For makers: `pace` per family or creature (`data/mobs.json` `paces`), and `great` in a region's file for what may cross its wild.
+
+## 1.297 (2026-12-31)
+
+- For makers: `python3 tools/region_walk.py <region>` walks through a region of the open land, on its roads and across the wild, by day and by night, and says what one meets and what breaks the principles of the open land (`docs/overland/WALKS.md`); `all` gives one line for each region. `combat-sim --region <region>` lets every class fight the groups that live there.
+- Enemies that walk cost the main thread far less: each of them looked through the maps of all dungeons and all their doors every frame, also in the open land.
+
+## 1.296 (2026-12-31)
+
+- Two robbers now wait by the way from Cinderwick to the Contraband Cove. This is the first piece of a larger one: pits and ambushes in the open land. For now they still stand where everybody can see them.
+- For makers: a region's file can ask for `traps` (pits and snares with the camp that owns them) and `ambushes` (`docs/overland/traps.md`). The planner keeps them few, far apart, off the roads and away from newcomers.
 
 ## 1.295 (2026-12-31)
 

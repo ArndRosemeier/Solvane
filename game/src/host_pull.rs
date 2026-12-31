@@ -2,8 +2,9 @@
 //! (`ai.json` social). Who notices a player first is [`Host::notice`]'s; a call that
 //! reaches a whole den is [`Host::raise_alarm`]'s.
 
-use super::{Host, UnitId};
+use super::{Host, Mob, UnitId};
 use solvane_base::flat;
+use solvane_rules::pace::Chase;
 
 impl Host {
     /// Each of `pulls` (mob, foe) turns on its foe, and so does everybody near who
@@ -64,7 +65,8 @@ impl Host {
                 } else if me.underground || o.underground || me.seabed || o.seabed || self.at_front(me) {
                     self.fight.distance(mob, o.unit) <= link && self.fight.sees(mob, o.unit)
                 } else {
-                    camp || flat::dist(o.feet, me.feet) <= link
+                    // Who runs after somebody fetches no other pack on the way.
+                    camp || (flat::dist(o.feet, me.feet) <= link && me.ran_m() <= link)
                 };
                 if linked && !self.gate_between(me.feet, o.feet) {
                     called.push((o.unit, who, o.camp));
@@ -81,3 +83,23 @@ impl Host {
         }
     }
 }
+
+impl Mob {
+    /// How far it has come from where its fight began (m).
+    pub(super) fn ran_m(&self) -> f32 {
+        flat::dist(self.feet, self.fight_from)
+    }
+
+    /// How far its chase has come, for the leash.
+    pub(super) fn chase(&self, now: f32) -> Chase {
+        Chase {
+            from_home: flat::dist(self.feet, self.home),
+            from_fight: (!self.underground).then(|| self.ran_m()),
+            unhurt_s: now - self.hurt_at,
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "host_pull/tests.rs"]
+mod tests;

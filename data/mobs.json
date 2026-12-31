@@ -26,8 +26,17 @@
       "b": 2
     },
     "delay": 2.5,
-    "move_speed": 5.0,
     "reach": 3.0
+  },
+  "paces": {
+    "note": "How each kind runs (rules/src/pace.rs). A player runs 5 m/s (combat.json run_speed), a horse twice that. mps: in a fight. gives_up_m: so far from where the fight began it turns back out in the open, once nobody has hurt it for leash.no_damage_for (ai.json); 80 m from its own place it always does. The fast let go soon, the slow later (Arnd, 2026-12-31: running far enough always works). Dungeons use the same speeds, and their own leash.",
+    "kinds": {
+      "trudging": {"mps": 3.6, "gives_up_m": 70},
+      "heavy": {"mps": 4.0, "gives_up_m": 65},
+      "steady": {"mps": 4.8, "gives_up_m": 60},
+      "swift": {"mps": 5.6, "gives_up_m": 45},
+      "pouncing": {"mps": 4.0, "gives_up_m": 45, "sprint": {"mps": 7.0, "for_s": 3, "rests_s": 10}}
+    }
   },
   "fledgling": {
     "note": "Mobs of the first levels are softer (Arnd, 2026-12-12): new characters start with only a weapon, and gear up to iLvl 6 is plain (items.json mundane). At level 1 a mob has hp and damage times the curves'; both rise evenly to 1 at level until. Tuned so a level 1 character with only its weapon wins most even fights (rules/tests/first_steps.rs).",
@@ -86,6 +95,7 @@
     {
       "id": "humanoid",
       "name": "Humanoid fighter",
+      "pace": "steady",
       "tags": [
         "humanoid"
       ],
@@ -116,6 +126,7 @@
     {
       "id": "humanoid_caster",
       "name": "Humanoid caster",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "caster"
@@ -180,6 +191,7 @@
     {
       "id": "humanoid_archer",
       "name": "Humanoid archer",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "archer"
@@ -219,6 +231,7 @@
     {
       "id": "humanoid_healer",
       "name": "Humanoid healer",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "healer"
@@ -258,6 +271,7 @@
     {
       "id": "humanoid_drummer",
       "name": "Humanoid drummer",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "drummer"
@@ -381,6 +395,7 @@
     {
       "id": "humanoid_shield_bearer",
       "name": "Humanoid shield-bearer",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "shield_bearer"
@@ -465,6 +480,7 @@
     {
       "id": "humanoid_chanter",
       "name": "Humanoid chanter",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "chanter"
@@ -566,6 +582,7 @@
     {
       "id": "humanoid_spell_breaker",
       "name": "Humanoid spell-breaker",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "spell_breaker"
@@ -647,6 +664,7 @@
     {
       "id": "humanoid_cleanser",
       "name": "Humanoid cleanser",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "cleanser"
@@ -738,6 +756,7 @@
     {
       "id": "humanoid_hexer",
       "name": "Humanoid hexer",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "caster"
@@ -863,6 +882,7 @@
     {
       "id": "beast",
       "name": "Beast",
+      "pace": "swift",
       "tags": [
         "beast",
         "animal"
@@ -914,6 +934,7 @@
     {
       "id": "skeleton",
       "name": "Skeletal undead",
+      "pace": "heavy",
       "tags": [
         "undead",
         "skeleton"
@@ -936,6 +957,7 @@
     {
       "id": "spectral",
       "name": "Spectral undead",
+      "pace": "steady",
       "tags": [
         "undead",
         "spectral"
@@ -994,6 +1016,7 @@
     {
       "id": "construct",
       "name": "Construct",
+      "pace": "heavy",
       "tags": [
         "construct",
         "golem"
@@ -1018,6 +1041,7 @@
     {
       "id": "dragonkin",
       "name": "Dragonkin",
+      "pace": "steady",
       "tags": [
         "dragon"
       ],
@@ -1079,6 +1103,7 @@
     {
       "id": "giant",
       "name": "Giant",
+      "pace": "heavy",
       "tags": [
         "giant"
       ],
@@ -1125,6 +1150,7 @@
     {
       "id": "gnoll",
       "name": "Gnoll",
+      "pace": "steady",
       "tags": [
         "gnoll",
         "humanoid",
@@ -1177,6 +1203,7 @@
     {
       "id": "ursine",
       "name": "Bear",
+      "pace": "steady",
       "tags": [
         "beast",
         "animal",
@@ -1226,6 +1253,7 @@
     {
       "id": "feline",
       "name": "Great cat",
+      "pace": "pouncing",
       "tags": [
         "beast",
         "animal",
@@ -1265,6 +1293,7 @@
     {
       "id": "reptile",
       "name": "Marsh reptile",
+      "pace": "heavy",
       "tags": [
         "beast",
         "animal",
@@ -1316,6 +1345,7 @@
     {
       "id": "basilisk",
       "name": "Basilisk",
+      "pace": "heavy",
       "tags": [
         "beast",
         "reptile",
@@ -1364,6 +1394,7 @@
     {
       "id": "boar",
       "name": "Boar",
+      "pace": "steady",
       "tags": [
         "beast",
         "animal",
@@ -1413,6 +1444,7 @@
     {
       "id": "scorpion",
       "name": "Giant scorpion",
+      "pace": "steady",
       "tags": [
         "beast",
         "arachnid",
@@ -1505,6 +1537,7 @@
     {
       "id": "borer",
       "name": "Metal-eating borer",
+      "pace": "heavy",
       "tags": ["beast", "vermin", "borer"],
       "hp": 0.95,
       "damage_type": "pierce",
@@ -1517,6 +1550,7 @@
     {
       "id": "crawler",
       "name": "Crab or crawling bug",
+      "pace": "heavy",
       "tags": [
         "beast",
         "vermin",
@@ -1550,6 +1584,7 @@
     {
       "id": "ember_spider",
       "name": "Fire spider",
+      "pace": "steady",
       "tags": ["beast", "insect", "spider"],
       "hp": 0.85,
       "damage_type": "pierce",
@@ -1565,6 +1600,7 @@
     {
       "id": "spider",
       "name": "Giant spider",
+      "pace": "steady",
       "tags": [
         "beast",
         "insect",
@@ -1654,6 +1690,7 @@
     {
       "id": "fungal",
       "name": "Myconid",
+      "pace": "trudging",
       "tags": [
         "plant",
         "fungal"
@@ -1732,6 +1769,7 @@
     {
       "id": "treant",
       "name": "Corrupted treant",
+      "pace": "trudging",
       "tags": [
         "plant",
         "treant"
@@ -1780,6 +1818,7 @@
     {
       "id": "ooze",
       "name": "Ooze",
+      "pace": "trudging",
       "tags": [
         "ooze"
       ],
@@ -1834,6 +1873,7 @@
     {
       "id": "blighted",
       "name": "Blight-twisted",
+      "pace": "heavy",
       "tags": [
         "blighted"
       ],
@@ -1925,6 +1965,7 @@
     {
       "id": "elemental_fire",
       "name": "Cinder-flame elemental",
+      "pace": "steady",
       "tags": [
         "elemental",
         "outsider",
@@ -1976,6 +2017,7 @@
     {
       "id": "elemental_frost",
       "name": "Glacial gale elemental",
+      "pace": "heavy",
       "tags": [
         "elemental",
         "outsider",
@@ -2040,6 +2082,7 @@
     {
       "id": "elemental_storm",
       "name": "Star-Ash tempest elemental",
+      "pace": "steady",
       "tags": [
         "elemental",
         "outsider",
@@ -2090,6 +2133,7 @@
     {
       "id": "lich",
       "name": "Lich",
+      "pace": "heavy",
       "tags": [
         "undead",
         "lich",
@@ -2177,6 +2221,7 @@
     {
       "id": "outsider",
       "name": "Veil outsider",
+      "pace": "steady",
       "tags": [
         "outsider",
         "planar"
@@ -2246,6 +2291,7 @@
     {
       "id": "naga",
       "name": "Naga",
+      "pace": "steady",
       "tags": [
         "naga",
         "serpent",
@@ -2327,6 +2373,7 @@
     {
       "id": "harpy",
       "name": "Harpy",
+      "pace": "swift",
       "tags": [
         "beast",
         "avian",
@@ -2382,11 +2429,12 @@
       ],
       "note": "Gorge harpies: a 2.5 s shriek (interrupt it, or a Bard counter-song) fears 4 s (04 §4.1 B)."
     },
-    {"id": "cliff_harpy", "name": "Cliff harpy", "tags": ["beast", "avian", "harpy"], "hp": 0.8, "damage_type": "slash", "abilities": [{"id": "wing_buffet", "name": "Wing Buffet", "level": 1, "cast": 1.4, "cooldown": 14, "range": 4, "dodgeable": true, "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "blunt"}, "movement": {"knockback": 6}}}, {"id": "stoop", "name": "Stoop", "level": 1, "cast": 1.3, "cooldown": 18, "range": 16, "dodgeable": true, "effects": {"movement": {"self_move": 16}, "damage": {"amount": {"weapon": 0.9}, "type": "slash"}}}, {"id": "ledge_rake", "name": "Ledge Rake", "level": 1, "cooldown": 10, "effects": {"damage": {"amount": {"weapon": 1.2}, "type": "slash"}}}], "rotation": [{"ability": "stoop", "when": [{"if": "distance_above", "m": 6}]}, {"ability": "wing_buffet"}, {"ability": "ledge_rake"}], "note": "Harpies of a sea cliff. A 1.4 s buffet throws whoever stays in front of it 6 m back: keep a wall behind you, or step aside."},
-    {"id": "harpy_crier", "name": "Harpy crier", "tags": ["beast", "avian", "harpy"], "hp": 0.68, "damage": 0.8, "damage_type": "slash", "abilities": [{"id": "cry_for_the_rest", "name": "Cry for the Rest", "level": 1, "cast": 2.4, "cooldown": 25, "target": "self", "requires": [{"if": "alarm_down"}, {"if": "in_combat"}], "effects": {"alarm": true}}, {"id": "harsh_note", "name": "A Harsh Note", "level": 1, "cast": 1.6, "cooldown": 14, "range": 18, "spell": true, "effects": {"damage": {"amount": {"spell": 0.8}, "type": "arcane"}, "statuses": [{"id": "harsh_note", "duration": 4, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.3}], "group": "snare", "resist": "arcane"}]}}], "rotation": [{"ability": "cry_for_the_rest"}, {"ability": "harsh_note"}], "note": "The voice of a roost. After 2.4 s of crying the next pair is on its way: interrupt it, or kill it first."},
+    {"id": "cliff_harpy", "name": "Cliff harpy", "pace": "swift", "tags": ["beast", "avian", "harpy"], "hp": 0.8, "damage_type": "slash", "abilities": [{"id": "wing_buffet", "name": "Wing Buffet", "level": 1, "cast": 1.4, "cooldown": 14, "range": 4, "dodgeable": true, "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "blunt"}, "movement": {"knockback": 6}}}, {"id": "stoop", "name": "Stoop", "level": 1, "cast": 1.3, "cooldown": 18, "range": 16, "dodgeable": true, "effects": {"movement": {"self_move": 16}, "damage": {"amount": {"weapon": 0.9}, "type": "slash"}}}, {"id": "ledge_rake", "name": "Ledge Rake", "level": 1, "cooldown": 10, "effects": {"damage": {"amount": {"weapon": 1.2}, "type": "slash"}}}], "rotation": [{"ability": "stoop", "when": [{"if": "distance_above", "m": 6}]}, {"ability": "wing_buffet"}, {"ability": "ledge_rake"}], "note": "Harpies of a sea cliff. A 1.4 s buffet throws whoever stays in front of it 6 m back: keep a wall behind you, or step aside."},
+    {"id": "harpy_crier", "name": "Harpy crier", "pace": "swift", "tags": ["beast", "avian", "harpy"], "hp": 0.68, "damage": 0.8, "damage_type": "slash", "abilities": [{"id": "cry_for_the_rest", "name": "Cry for the Rest", "level": 1, "cast": 2.4, "cooldown": 25, "target": "self", "requires": [{"if": "alarm_down"}, {"if": "in_combat"}], "effects": {"alarm": true}}, {"id": "harsh_note", "name": "A Harsh Note", "level": 1, "cast": 1.6, "cooldown": 14, "range": 18, "spell": true, "effects": {"damage": {"amount": {"spell": 0.8}, "type": "arcane"}, "statuses": [{"id": "harsh_note", "duration": 4, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.3}], "group": "snare", "resist": "arcane"}]}}], "rotation": [{"ability": "cry_for_the_rest"}, {"ability": "harsh_note"}], "note": "The voice of a roost. After 2.4 s of crying the next pair is on its way: interrupt it, or kill it first."},
     {
       "id": "griffin",
       "name": "Griffin",
+      "pace": "swift",
       "tags": [
         "beast",
         "avian",
@@ -2464,6 +2512,7 @@
     {
       "id": "megafauna",
       "name": "Megafauna",
+      "pace": "heavy",
       "tags": [
         "beast",
         "animal",
@@ -2514,6 +2563,7 @@
     {
       "id": "minotaur",
       "name": "Crag-minotaur",
+      "pace": "steady",
       "tags": [
         "beastman",
         "minotaur"
@@ -2552,6 +2602,7 @@
     {
       "id": "ritualist",
       "name": "Conclave ritualist",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "caster",
@@ -2620,6 +2671,7 @@
     {
       "id": "purifier",
       "name": "Cinder Purifier",
+      "pace": "steady",
       "tags": [
         "humanoid",
         "caster",
@@ -2715,6 +2767,7 @@
     {
       "id": "game",
       "name": "Wild game",
+      "pace": "steady",
       "tags": [
         "beast",
         "animal",
@@ -2728,6 +2781,7 @@
     {
       "id": "small_game",
       "name": "Small game",
+      "pace": "steady",
       "tags": [
         "beast",
         "animal",

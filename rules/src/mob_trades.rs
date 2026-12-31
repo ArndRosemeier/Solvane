@@ -176,6 +176,7 @@ impl Rules {
     ) -> Result<Sheet, LoadError> {
         let mut s = self.trade_sheet(&def.family, def.trade.as_deref(), rank, level, difficulty)?;
         s.name = def.name.clone();
+        self.own_pace(&mut s, def.pace.as_deref())?;
         if def.captive {
             s.tags.push(crate::fight::CAPTIVE_TAG.into());
         }

@@ -701,36 +701,6 @@ fn atmosphere(a: &solvane_game::look::Air) -> Atmosphere {
     air
 }
 
-/// A camp that only its tents and fires are looked at of: nobody lives there.
-fn showcase(id: &str, name: &str, at: [f32; 2], site: solvane_game::encounters::CampSite) -> solvane_game::encounters::Camp {
-    solvane_game::encounters::Camp {
-        id: id.into(),
-        name: name.into(),
-        at,
-        site: Some(site),
-        y: None,
-        poses_as: None,
-        patrol: None,
-        mobs: vec![],
-        sleeps: false,
-        active: vec![],
-        named: vec![],
-        watch: None,
-        beat: None,
-        starter: false,
-        window: None,
-        perches: vec![],
-        roam: vec![],
-        front: None,
-        side: None,
-        crew: None,
-        nest: None,
-        warns: None,
-        captive: None,
-        prey: vec![],
-    }
-}
-
 /// Hero (stop 0) and two player-eye-height everyday views (stops 1 & 2, 2.5 m above ground)
 /// for each Veridia micro-recipe pocket.
 fn pocket_camera(
@@ -824,7 +794,7 @@ fn add_showcase_camp_stages(
     pockets: &[solvane_areas::places::PlacedPocket],
     camps: &mut Vec<solvane_game::encounters::Camp>,
 ) {
-    use solvane_game::encounters::CampSite;
+    use solvane_game::encounters::{Camp, CampSite};
     let has_bandit = camps
         .iter()
         .any(|c| matches!(c.site, Some(CampSite::BanditHide { .. })));
@@ -833,12 +803,12 @@ fn add_showcase_camp_stages(
             .iter()
             .find(|p| p.kind == "copse" || p.kind == "thicket")
         {
-            camps.push(showcase("showcase_bandit_hide", "Bandit Hide", pk.at, CampSite::BanditHide {
-                seed: 7001,
-                shelters: 2,
-                yaw_deg: 20.0,
-                faction: Some("red_briar_highwaymen".into()),
-            }));
+            camps.push(Camp::stage("showcase_bandit_hide", "Bandit Hide", pk.at, CampSite::BanditHide {
+                    seed: 7001,
+                    shelters: 2,
+                    yaw_deg: 20.0,
+                    faction: Some("red_briar_highwaymen".into()),
+                }));
         }
     }
     let has_waycamp = camps
@@ -852,12 +822,12 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 24.0, pk.at[1] + 12.0];
             if c.map.on_land(at) {
-                camps.push(showcase("showcase_waycamp", "Patrol Waycamp", at, CampSite::Waycamp {
-                    seed: 7002,
-                    shelters: 2,
-                    yaw_deg: 35.0,
-                    faction: Some("valenport_yeomanry".into()),
-                }));
+                camps.push(Camp::stage("showcase_waycamp", "Patrol Waycamp", at, CampSite::Waycamp {
+                        seed: 7002,
+                        shelters: 2,
+                        yaw_deg: 35.0,
+                        faction: Some("valenport_yeomanry".into()),
+                    }));
             }
         }
     }
@@ -875,12 +845,12 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 42.0, pk.at[1] - 18.0];
             if c.map.on_land(at) {
-                camps.push(showcase("showcase_stone_watch", "Hill Watch Post", at, CampSite::WatchPost {
-                    seed: 7003,
-                    yaw_deg: 15.0,
-                    faction: Some("valenport_yeomanry".into()),
-                    region: Some("suncoast_downs".into()),
-                }));
+                camps.push(Camp::stage("showcase_stone_watch", "Hill Watch Post", at, CampSite::WatchPost {
+                        seed: 7003,
+                        yaw_deg: 15.0,
+                        faction: Some("valenport_yeomanry".into()),
+                        region: Some("suncoast_downs".into()),
+                    }));
             }
         }
     }

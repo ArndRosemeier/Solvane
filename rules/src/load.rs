@@ -237,6 +237,7 @@ impl Rules {
         rules.validate_crafting()?;
         rules.validate_world_file()?;
         rules.validate_mob_trades()?;
+        rules.validate_paces()?;
         rules.validate_bestiary()?;
         rules.validate_endgame_ui()?;
         rules.validate_training_dummy()?;

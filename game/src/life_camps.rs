@@ -14,6 +14,7 @@ use solvane_areas::continent::Continent;
 use solvane_areas::life::{
     along, held_camps, plan_camps, CampStage, Clash, HeldPlace, LevelField, LifeData, LifeLand, PlannedCamp,
 };
+use solvane_areas::life::traps::Hidden;
 use solvane_areas::places::{CampPad, KeepOut, PlacedPocket, PocketKinds};
 use solvane_areas::pockets::PocketsFile;
 use solvane_base::flat;
@@ -49,6 +50,10 @@ pub struct WorldLife {
     pub held: Vec<HeldPlace>,
     pub kinds: PocketKinds,
     pub field: LevelField,
+    /// Pits, snares and ambushes, each with the id of its people's camp.
+    pub hidden: Vec<Hidden>,
+    /// What of it found no spot, and why (for whoever writes a region).
+    pub hidden_short: Vec<String>,
 }
 
 /// What habitat pockets keep clear of: the story pockets
@@ -231,6 +236,7 @@ fn camps_scoped(
             life.reserve_rare_home(&rare.region, &rare.recipe);
         }
     }
+    great_ones_live_there(&life, rules)?;
     check_prey(&life, rules)?;
     check_trails(&life, rules)?;
     let field = LevelField::new(&continent.map, &life);
@@ -335,6 +341,8 @@ fn camps_scoped(
         camps,
         pockets: plan.pockets,
         clashes: plan.clashes,
+        hidden: plan.hidden,
+        hidden_short: plan.hidden_short,
         held: plan.held,
         kinds: life.kinds.clone(),
         field,
@@ -556,6 +564,22 @@ struct RaresFile {
     rares: Vec<Rare>,
 }
 
+/// Whoever may cross a region (`great` in its file) is of the bestiary, and of that region.
+fn great_ones_live_there(life: &LifeData, rules: &Rules) -> Result<(), String> {
+    for (region, great) in life.regions.iter().filter_map(|(id, r)| Some((id, r.great.as_ref()?))) {
+        for (sight, who) in great.may.iter().flat_map(|s| s.who.iter().map(move |w| (s, w))) {
+            let there = match rules.boss(who) {
+                Ok(b) => b.zone.as_ref() == Some(region),
+                Err(_) => rules.creature(who).map_err(|e| format!("great {}: {e}", sight.id))?.r#where.contains(region),
+            };
+            if !there {
+                return Err(format!("region {region}: great {}: the bestiary does not put {who} there", sight.id));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The named rares of map `map_id`.
 pub fn load_rares(data: &Path, map_id: &str) -> Result<Vec<Rare>, String> {
     let path = data.join("world").join(map_id).join("rares.json");
@@ -702,6 +726,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         beat: p.beat,
         starter: p.starter,
         window: p.window,
+        crosses: false,
         poses_as: None,
         perches: Vec::new(),
         roam: Vec::new(),
