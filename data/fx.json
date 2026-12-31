@@ -24,6 +24,7 @@
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"},
     "hot_slag": {"stirs": "slag_sputters", "opens": "wall_bursts"},
     "wall_panel": {"stirs": "panel_dust", "opens": "panel_flies_open"},
+    "living_glass": {"stirs": "glass_trembles", "opens": "glass_bursts"},
     "floater": {"stirs": "water_foams", "opens": "water_opens"},
     "alarm_bell": {"stirs": "bell_winds", "opens": "bell_rings"},
     "barrow_boat": {"stirs": "lid_jolts", "opens": "lid_slides"},

@@ -473,6 +473,8 @@ S("nest/stirs_panel", "in an old manor house somebody scratches and knocks behin
 S("nest/bell_winds", "a big clockwork spring in an iron box being wound up on its own, a fast ratchet clicking faster and faster, brass gears whirring, tension rising", 2, cap=4.0, level=-20, tail_db=-50.0)
 S("nest/bell_rings", "a heavy brass alarm bell on a factory wall struck hard and fast by a mechanical hammer, urgent clanging for three seconds in a big stone hall, then the echo", 2, cap=4.5, level=-14, tail_db=-48.0)
 S("nest/opens_panel", "two hidden oak doors in a panelled wall flung open at once, one hard wooden bang, old hinges shrieking, the leaves thudding against stone", 3, cap=2.4, level=-17, tail_db=-48.0)
+S("nest/stirs_glass", "a tall old mirror in a silent stone hall beginning to tremble in its metal frame, thin glass humming and ringing, fine cracks ticking across it, growing stronger", 2, cap=3.6, level=-22, tail_db=-50.0)
+S("nest/opens_glass", "a tall old mirror bursting outward all at once, one bright crash of thick glass, the splinters raining and skidding over a stone floor", 2, cap=2.6, level=-17, tail_db=-48.0)
 S("nest/stirs_water", "shallow water in a stone cellar beginning to bubble, froth and foam as something heavy turns over under the surface, wet gurgling growing stronger", 2, cap=3.4, level=-22, tail_db=-50.0)
 S("nest/opens_water", "somebody rising out of shallow water all at once, one big wet splash and water streaming off soaked clothes in a stone vault", 2, cap=2.2, level=-19)
 S("nest/opens_nest", "a big nest of dry twigs torn open from inside, one sharp crackling burst", 2, cap=1.6, level=-20)

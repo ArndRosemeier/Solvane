@@ -544,6 +544,7 @@ mod tests {
                 "the_sunken_lens",
                 "sunken_vanes_crossing",
                 "undercroft_cisterns",
+                "vault_of_the_pale_conclave",
             ].contains(&w.id()) {
                 continue;
             }
