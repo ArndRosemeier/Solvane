@@ -1,0 +1,28 @@
+{
+  "note": "Goldleaf sprites go from giant to giant between dusk and dawn, and sleep in glades and hollow trunks.",
+  "homes": {
+    "glade": 1.0,
+    "fallen_giant": 0.8,
+    "spring": 0.7,
+    "wood": 0.5,
+    "wood_edge": 0.4,
+    "copse": 0.5
+  },
+  "avoids": {
+    "town": 90,
+    "road": 15,
+    "camp": 100
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 120,
+  "way": "perch",
+  "active": [
+    "dusk",
+    "night",
+    "dawn"
+  ],
+  "resident_chance": 0.75
+}
