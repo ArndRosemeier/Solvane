@@ -1,0 +1,30 @@
+{
+  "note": "A griffin that quarters the ash slopes for rams.",
+  "id": "basin_griffin",
+  "name": "Crag griffin",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 5.0
+  },
+  "mobs": [
+    {
+      "creature": "crag_griffin",
+      "count": [
+        1,
+        1
+      ],
+      "level": -4
+    }
+  ]
+}

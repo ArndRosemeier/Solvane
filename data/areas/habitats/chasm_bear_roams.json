@@ -1,0 +1,33 @@
+{
+  "note": "A brown bear of the pale wood lies up under fallen trunks and wanders to water.",
+  "homes": {
+    "cave": 1.0,
+    "fallen_giant": 1.0,
+    "boulder_field": 0.8,
+    "glade": 0.6,
+    "thicket": 0.5,
+    "wood": 0.4,
+    "wood_edge": 0.3,
+    "pond": 0.65,
+    "meadow": 0.15
+  },
+  "water_m": 500,
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 270,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85,
+  "prey": [
+    "still_hind"
+  ]
+}

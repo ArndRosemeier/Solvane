@@ -1,0 +1,52 @@
+{
+  "note": "Something of stone sits here at night: it has scratched the ground bare, and pieces of what it sat on before lie about. The pieces stay.",
+  "things": [
+    {
+      "prop": "broken_capital",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        2.5,
+        6
+      ],
+      "scale": [
+        0.5,
+        0.8
+      ],
+      "stays": true
+    },
+    {
+      "prop": "stone_cairn",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        5,
+        8
+      ],
+      "scale": [
+        0.8,
+        1.0
+      ],
+      "stays": true
+    },
+    {
+      "prop": "bone_pile",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        3,
+        6
+      ],
+      "scale": [
+        0.4,
+        0.6
+      ]
+    }
+  ]
+}

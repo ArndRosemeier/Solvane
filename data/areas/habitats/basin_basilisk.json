@@ -1,0 +1,27 @@
+{
+  "note": "By day it goes from one warm stone to the next.",
+  "homes": {
+    "boulder_field": 1.0,
+    "outcrop": 0.8,
+    "meadow": 0.5,
+    "tor": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 280,
+  "way": "loner",
+  "active": [
+    "day",
+    "dusk"
+  ],
+  "prey": [
+    "ash_ram"
+  ]
+}

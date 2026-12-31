@@ -1,0 +1,24 @@
+{
+  "note": "Goblins who take the Delvers' old iron apart, with a lamp of the Delvers to see by (`holders` and `trails` of the Ironspine Highlands).",
+  "id": "pass_hoist_goblins",
+  "name": "Hoist goblins",
+  "spread_m": 4,
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "hoist_goblin",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "hoist_goblin",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

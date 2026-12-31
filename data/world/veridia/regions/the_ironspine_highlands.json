@@ -1,48 +1,242 @@
 {
-  "note": "Pumas, bears and gorge harpies on the passes; a cyclops, a manticore, a hill giant and stone basilisks roam the high ground.",
+  "note": "The Ironspine Highlands (bible 03: Lv 14-28): the passes belong to whoever is biggest today. The road runs up a long valley; to the east stands the Anvil Stair, with a pass at each end and the high shelf over the sea behind it, so there is always a second way round. At every pass somebody sits (`holders`), one alone or two, and the sign says who. The farther over the passes, the higher the level. Only what crosses on some days (`great`) is bigger.",
   "levels": {
     "anchors": [
-      {
-        "at": [
-          9370,
-          190
-        ],
-        "level": 20,
-        "radius_m": 320,
-        "note": "High pass across the Ironspine"
-      }
+      {"note": "The road from Khaz-Durn", "at": [9440, -600], "level": 15, "radius_m": 300},
+      {"note": "High pass across the Ironspine", "at": [9370, 190], "level": 18, "radius_m": 320},
+      {"note": "Below the western pass", "at": [8820, 190], "level": 16, "radius_m": 260},
+      {"note": "The northern pass", "at": [9740, -520], "level": 21, "radius_m": 170},
+      {"note": "The southern pass", "at": [9640, 250], "level": 21, "radius_m": 150},
+      {"note": "The shelf, north", "at": [10130, -780], "level": 27, "radius_m": 260},
+      {"note": "The ore hoist", "at": [10160, -60], "level": 26, "radius_m": 240},
+      {"note": "The shelf, south", "at": [10130, 420], "level": 25, "radius_m": 300}
     ]
   },
-  "pockets": {},
+  "pockets": {
+    "outcrop": 5,
+    "boulder_field": 4,
+    "tor": 3,
+    "gully": 2,
+    "fallen_giant": 2
+  },
   "pack_slope": 0.42,
   "life": [
+    {"recipe": "pass_giant_walk", "per_km2": 1.5},
+    {"recipe": "pass_cyclops_walk", "per_km2": 1.3},
+    {"recipe": "pass_harpy_flight", "per_km2": 2.4},
+    {"recipe": "pass_rams", "per_km2": 2.2},
+    {"recipe": "basilisk_wandering", "per_km2": 1.2},
+    {"recipe": "pass_manticore_hunt", "per_km2": 1.4},
+    {"recipe": "pass_puma_hunt", "per_km2": 3.2},
+    {"recipe": "pass_gargoyle_walk", "per_km2": 4.5},
+    {"recipe": "pass_goblin_round", "per_km2": 5.5},
+    {"recipe": "bear_roaming", "per_km2": 1.4}
+  ],
+  "holders": [
     {
-      "recipe": "gorge_harpies",
-      "per_km2": 12
+      "note": "The giants' scale: whoever is heavier than the last one has the place.",
+      "place": "giants_scale",
+      "offset_m": [6, 9],
+      "who": [
+        {"recipe": "pass_giant", "weight": 3, "sign": "giants"},
+        {"recipe": "pass_harpies", "weight": 3, "sign": "harpies", "active": ["day"]},
+        {"recipe": "pass_gargoyle", "weight": 2, "sign": "gargoyle", "active": ["night"]},
+        {"recipe": "pass_manticore", "weight": 2, "sign": "beasts", "active": ["night"]}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "basilisk_wandering",
-      "per_km2": 6
+      "note": "The toll at the northern pass.",
+      "place": "north_toll",
+      "offset_m": [7, 5],
+      "who": [
+        {"recipe": "pass_giant", "weight": 3, "sign": "giants"},
+        {"recipe": "pass_harpies", "weight": 3, "sign": "harpies", "active": ["day"]},
+        {"recipe": "pass_hoist_goblins", "weight": 3, "sign": "hoist_goblins", "active": ["night"]},
+        {"recipe": "pass_gargoyle", "weight": 2, "sign": "gargoyle", "active": ["night"]}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "puma_prowling",
-      "per_km2": 12
+      "note": "The toll at the western pass.",
+      "place": "west_toll",
+      "offset_m": [7, 5],
+      "who": [
+        {"recipe": "pass_giant", "weight": 3, "sign": "giants"},
+        {"recipe": "pass_cyclops", "weight": 2, "sign": "flock", "active": ["day"]},
+        {"recipe": "pass_manticore", "weight": 2, "sign": "beasts", "active": ["night"]},
+        {"recipe": "pass_hoist_goblins", "weight": 3, "sign": "hoist_goblins", "active": ["night"]}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "bear_roaming",
-      "per_km2": 10
+      "note": "The fold in the ring of rock: the shepherd's kind by day; by night whatever likes mutton.",
+      "place": "shepherds_fold",
+      "offset_m": [7, 7],
+      "who": [
+        {"recipe": "pass_cyclops", "weight": 4, "sign": "flock", "active": ["day"]},
+        {"recipe": "pass_puma", "weight": 2, "sign": "beasts", "active": ["night"]},
+        {"recipe": "pass_manticore", "weight": 2, "sign": "beasts", "active": ["night"]},
+        {"recipe": "pass_harpies", "weight": 1, "sign": "harpies", "active": ["day"]}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "hill_giant",
-      "per_km2": 6
+      "note": "The hoist at the brink: goblins strip it by night, and by day it is a good place to look down from.",
+      "place": "ore_hoist",
+      "offset_m": [-9, 6],
+      "who": [
+        {"recipe": "pass_hoist_goblins", "weight": 4, "sign": "hoist_goblins", "active": ["night"]},
+        {"recipe": "pass_harpies", "weight": 3, "sign": "harpies", "active": ["day"]},
+        {"recipe": "pass_giant", "weight": 2, "sign": "giants", "active": ["day"]}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "cyclops_wandering",
-      "per_km2": 6
+      "note": "Rocks to sit behind.",
+      "kind": "outcrop",
+      "most": 3,
+      "who": [
+        {"recipe": "pass_harpies", "weight": 3, "sign": "harpies", "active": ["day"]},
+        {"recipe": "pass_hoist_goblins", "weight": 3, "sign": "hoist_goblins", "active": ["night"]},
+        {"recipe": "pass_puma", "weight": 2, "sign": "beasts"}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "manticore_prowl",
-      "per_km2": 8
+      "note": "Fallen rock, dry underneath.",
+      "kind": "boulder_field",
+      "most": 3,
+      "who": [
+        {"recipe": "pass_gargoyle", "weight": 2, "sign": "gargoyle", "active": ["night"]},
+        {"recipe": "pass_puma", "weight": 2, "sign": "beasts"},
+        {"recipe": "pass_hoist_goblins", "weight": 3, "sign": "hoist_goblins", "active": ["night"]}
+      ],
+      "empty": 1
+    },
+    {
+      "note": "High stones with a view.",
+      "kind": "tor",
+      "most": 2,
+      "who": [
+        {"recipe": "pass_giant", "weight": 3, "sign": "giants"},
+        {"recipe": "pass_harpies", "weight": 3, "sign": "harpies", "active": ["day"]},
+        {"recipe": "pass_manticore", "weight": 2, "sign": "beasts", "active": ["night"]}
+      ],
+      "empty": 1
     }
-  ]
+  ],
+  "traps": [{"kind": "snare", "owner": "pass_snare_den", "per_km2": 0.8}],
+  "ambushes": [{"stage": "broken_cart", "recipe": "pass_cart_ambush", "per_km2": 0.3, "honest": 0.4}],
+  "vents": [
+    {
+      "id": "north_pass_wind",
+      "note": "The wind that comes through the northern pass in one piece.",
+      "place": "ironspine_spire",
+      "offset_m": [420, -735],
+      "of": "gust",
+      "radius": 5.5,
+      "period": 14,
+      "to": [-3.4, 0.9]
+    },
+    {
+      "id": "south_pass_wind",
+      "note": "The southern pass has a wind of its own.",
+      "place": "ironspine_spire",
+      "offset_m": [375, 45],
+      "of": "gust",
+      "radius": 5,
+      "period": 17,
+      "to": [3.2, 0.4]
+    },
+    {
+      "id": "brink_wind",
+      "note": "Up over the brink and inland: it throws one back from the edge.",
+      "place": "ironspine_spire",
+      "offset_m": [770, -330],
+      "of": "gust",
+      "radius": 5,
+      "period": 19,
+      "to": [-3.6, 0]
+    }
+  ],
+  "trails": [
+    {
+      "id": "wool_on_the_stones",
+      "note": "The rams went home, and left some of themselves on every rock.",
+      "maker": "fold_ram",
+      "count": [5, 9],
+      "prints": ["hoof"],
+      "signs": ["hair", "dung"],
+      "cunning": "easy",
+      "to": [[9000, 500], [9120, -200], [9450, 304]],
+      "leads": {"lair": "pass_cyclops"}
+    },
+    {
+      "id": "iron_on_a_string",
+      "note": "Hoist goblins who dragged away more than they could carry, and put it where nobody else would look.",
+      "maker": "hoist_goblin",
+      "count": [2, 3],
+      "prints": ["boot", "drag"],
+      "signs": ["twig"],
+      "cunning": "easy",
+      "to": [[10080, 250], [9900, -596], [10000, 600]],
+      "leads": {"buried": "Crate of Delver lamps"}
+    },
+    {
+      "id": "quills_on_the_ledge",
+      "note": "Something with paws that drags its tail, and does not mind blood.",
+      "maker": "manticore",
+      "prints": ["paw", "drag"],
+      "signs": ["blood", "hair"],
+      "cunning": "sharp",
+      "to": [[9560, -420], [9150, 4], [10060, 80]],
+      "leads": {"lair": "pass_manticore"}
+    },
+    {
+      "id": "heavier_than_the_stone",
+      "note": "One giant, so heavy that the prints of the others stand in his.",
+      "maker": "old_counterweight",
+      "prints": ["boot"],
+      "signs": ["twig", "dung"],
+      "cunning": "sharp",
+      "to": [[9300, 604], [9040, -100], [10040, 480]],
+      "leads": {"named": "old_counterweight"}
+    },
+    {
+      "id": "toll_paid_in_advance",
+      "note": "Somebody small paid the giants once and for all, and buried the receipt.",
+      "maker": "people",
+      "who": "a pedlar with one short leg",
+      "prints": ["boot"],
+      "signs": ["twig"],
+      "cunning": "rare",
+      "to": [[10050, -746], [8720, 140], [10120, 540]],
+      "leads": {"buried": "Toll paid in advance"}
+    }
+  ],
+  "great": {
+    "note": "On some days something big crosses the heights once: the shepherd with his rams, the rams alone, two who both want the same pass, or a drake that looks down on all of them.",
+    "often": 0.4,
+    "may": [
+      {
+        "id": "shepherd",
+        "what": "crosses",
+        "who": ["wool_gatherer", "fold_ram", "fold_ram", "fold_ram", "fold_ram", "fold_ram"],
+        "weight": 3,
+        "times": ["dawn", "day", "dusk"],
+        "apart_m": 3.4
+      },
+      {"id": "whose_pass", "what": "fights", "who": ["pass_giant"], "foes": ["cyclops_brute"], "weight": 3, "times": ["day"]},
+      {
+        "id": "rams_alone",
+        "what": "crosses",
+        "who": ["fold_ram", "fold_ram", "fold_ram", "fold_ram", "fold_ram", "fold_ram", "fold_ram", "fold_ram"],
+        "weight": 1,
+        "times": ["dawn", "dusk"],
+        "apart_m": 2.8
+      },
+      {"id": "drake", "what": "flies_over", "who": ["great_drake"], "weight": 1, "times": ["day"]}
+    ]
+  }
 }

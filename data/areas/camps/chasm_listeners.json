@@ -1,0 +1,25 @@
+{
+  "note": "Two of House Drath with an ear on a root (`holders` of the Chasm of Falling Roots).",
+  "id": "chasm_listeners",
+  "name": "House Drath listeners",
+  "faction": "house_drath",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "drath_listener",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "drath_runner",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

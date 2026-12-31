@@ -1,0 +1,52 @@
+{
+  "note": "The Fang sang here: a bronze bowl of green water that burns while they live, shed scales, and spears in the ground. The scales stay.",
+  "things": [
+    {
+      "prop": "serpent_bowl",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        0.8,
+        1.4
+      ],
+      "upright": true
+    },
+    {
+      "prop": "spear_litter",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        3.5,
+        6.5
+      ]
+    },
+    {
+      "prop": "wyrm_scales",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        2.5,
+        6
+      ],
+      "scale": [
+        0.5,
+        0.8
+      ],
+      "stays": true
+    }
+  ],
+  "fire": {
+    "burns": "rift",
+    "on": "serpent_bowl",
+    "up_m": 1.15,
+    "flames": 0.35,
+    "light": 2.2,
+    "range_m": 13
+  }
+}

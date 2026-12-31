@@ -1,0 +1,30 @@
+{
+  "note": "One that missed the storm's end and drifts about until morning, glowing.",
+  "id": "basin_lost_spawn",
+  "name": "Veil spawn that stayed",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      55
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 5.0
+  },
+  "mobs": [
+    {
+      "creature": "veil_spawn",
+      "count": [
+        1,
+        1
+      ],
+      "level": -1
+    }
+  ]
+}

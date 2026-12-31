@@ -1,0 +1,36 @@
+{
+  "note": "Solkara's Vanguard and the Shattered Fang, met by chance in the ash. For company, or for those who wait to see who is left.",
+  "id": "basin_skirmish",
+  "name": "Vanguard and Fang",
+  "spread_m": 9.0,
+  "mobs": [
+    {
+      "creature": "vanguard_shieldbearer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "vanguard_lancer",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "fang_coil_singer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "scale_kin_spear_guard",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

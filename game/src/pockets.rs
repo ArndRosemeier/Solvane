@@ -72,6 +72,10 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("sap_tub", "pockets/prop_sap_tub.glb"),
     ("amber_sledge", "sovereign/prop_ship_smuggler_sledge.glb"),
     ("tally_pine", "pockets/prop_tally_pine.glb"),
+    ("giants_scale", "pockets/prop_giants_scale.glb"),
+    ("toll_heap", "pockets/prop_toll_heap.glb"),
+    ("shepherds_seat", "pockets/prop_shepherds_seat.glb"),
+    ("ore_hoist", "pockets/prop_ore_hoist.glb"),
     ("oil_sledge", "pockets/prop_oil_sledge.glb"),
     ("glass_goblin_toast", "pockets/prop_glass_goblin_toast.glb"),
     ("glass_goblin_points", "pockets/prop_glass_goblin_points.glb"),
@@ -115,6 +119,22 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("shelf_fungi", "pockets/prop_shelf_fungi.glb"),
     ("cart", "pockets/prop_forester_cart.glb"),
     ("star_glass_cluster", "pockets/prop_star_glass_cluster.glb"),
+    // The Veil-Scarred Basin: who met a basilisk, and what fell out of the sky.
+    ("stone_goblin", "stone/stone_goblin.glb"),
+    ("stone_goblin_shouting", "stone/stone_goblin_shouting.glb"),
+    ("stone_gnoll", "stone/stone_gnoll.glb"),
+    ("stone_harpy", "stone/stone_harpy.glb"),
+    ("stone_griffin", "stone/stone_griffin.glb"),
+    ("stone_giant", "stone/stone_giant.glb"),
+    ("stone_spear_guard", "stone/stone_spear_guard.glb"),
+    ("stone_aurochs", "stone/stone_aurochs.glb"),
+    ("stone_ram", "stone/stone_ram.glb"),
+    ("stone_shield_bearer", "stone/prop_stone_shield.glb"),
+    ("stone_scholar", "stone/prop_stone_mirror.glb"),
+    ("stone_pedlar", "stone/prop_stone_pedlar.glb"),
+    ("golem_head", "stone/golem_head.glb"),
+    ("fallen_street", "stone/prop_fallen_street.glb"),
+    ("serpent_bowl", "lights/prop_light_serpent_bowl.glb"),
     ("crown_shard_prop", "pockets/prop_crown_shard.glb"),
     ("barrel", "pockets/prop_barrel.glb"),
     ("crate_prop", "pockets/prop_crate.glb"),
@@ -217,6 +237,10 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("boot_heap", "pockets/prop_boot_heap.glb"),
     ("drowned_coach", "pockets/prop_drowned_coach.glb"),
     ("upturned_tree", "pockets/prop_upturned_tree.glb"),
+    ("ear_horn", "pockets/prop_ear_horn.glb"),
+    ("organ_trunk", "pockets/prop_organ_trunk.glb"),
+    ("winch_crane", "pockets/prop_winch_crane.glb"),
+    ("lift_cage", "pockets/prop_lift_cage.glb"),
     ("clan_well", "pockets/prop_clan_well.glb"),
     ("dew_net", "pockets/prop_dew_net.glb"),
     ("shaft_lid", "pockets/prop_shaft_lid.glb"),
@@ -233,6 +257,11 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("supply_crates", "camps/prop_supply_crates.glb"),
     ("gnoll_palisade", "gnoll/palisade.glb"),
     ("gnoll_totem", "gnoll/totem.glb"),
+    ("mammoth_skull", "steam/prop_mammoth_skull.glb"),
+    ("mammoth_bones", "frost/prop_frost_bones.glb"),
+    ("mammoth_tusk", "frost/prop_frost_tusk.glb"),
+    ("fallen_hind", "steam/fallen_hind.glb"),
+    ("fallen_fox", "steam/fallen_fox.glb"),
     ("refuse_heap", "pockets/prop_refuse_heap.glb"),
     ("broken_fence", "camps/prop_broken_fence.glb"),
     ("floating_debris", "camps/prop_floating_debris.glb"),
@@ -2080,8 +2109,10 @@ fn spawn_pocket(
         }
         PocketKind::GlassOrchard => spawn_glass_orchard(world, p, assets, height, batch),
         PocketKind::WildfireScar => spawn_wildfire_scar(world, p, assets, height, batch),
-        PocketKind::Composed => spawn_composed(world, p, height, batch),
-    }
+        PocketKind::Composed => Ok(()),
+    }?;
+    // The hero kinds may be dressed as well: the same springs with a cart beside them.
+    spawn_dress(world, p, height, batch)
 }
 
 /// The pocket LOD families a `composed` pocket's `dress` may name (`lod:<family>`).
@@ -2134,9 +2165,9 @@ pub fn dress_target(what: &str) -> Option<(bool, &'static str)> {
     }
 }
 
-/// A composed story pocket: its `dress` rules, read from `pockets.json`. Its
+/// A story pocket's `dress` rules, read from `pockets.json`. A composed one's
 /// habitat-pocket `parts` are drawn by the habitat pockets on the land.
-fn spawn_composed(
+fn spawn_dress(
     world: &mut World,
     p: &PlannedPocket,
     height: &dyn Fn(f32, f32) -> f32,
@@ -2488,7 +2519,7 @@ fn spawn_steaming_terraces(
     // prop's baked PBR texture on wet outer faces — never tint orange!).
     let trav_chalk = rgb(255, 254, 250);
     let trav_cream = rgb(246, 243, 236);
-    let red_crag = rgb(176, 114, 82);
+    let crag = if p.rock == "red_sandstone" { rgb(176, 114, 82) } else { rgb(196, 198, 194) };
 
     // 1. Overlapping scalloped `prop_travertine_rim.glb` crescent lips (4.61 m wide,
     //    0.91 m tall, convex scalloped cascade lip facing local +Z) around every basin.
@@ -2593,7 +2624,7 @@ fn spawn_steaming_terraces(
             Place::new(pt[0], y - 0.58 * s, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_stretch(Vec3::new(s * 1.2, s * 0.85, s))
-                .with_tint(red_crag),
+                .with_tint(crag),
         );
     }
 
@@ -3815,12 +3846,12 @@ mod tests {
         let file: solvane_areas::pockets::PocketsFile = serde_json::from_str(&text).unwrap();
         let mut composed = 0;
         for p in &file.pockets {
-            if p.kind != PocketKind::Composed {
-                assert!(p.dress.is_empty() && p.parts.is_empty(), "{}: dress/parts need kind composed", p.id);
-                continue;
+            if p.kind == PocketKind::Composed {
+                composed += 1;
+                assert!(!p.dress.is_empty(), "{}: a composed pocket needs dress", p.id);
+            } else {
+                assert!(p.parts.is_empty(), "{}: parts need kind composed", p.id);
             }
-            composed += 1;
-            assert!(!p.dress.is_empty(), "{}: a composed pocket needs dress", p.id);
             for (i, d) in p.dress.iter().enumerate() {
                 assert!(
                     d.what == SIGNPOST_DRESS || dress_target(&d.what).is_some(),

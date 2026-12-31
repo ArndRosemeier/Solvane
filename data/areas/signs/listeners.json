@@ -1,0 +1,64 @@
+{
+  "note": "House Drath listening: a small bronze ear on the ground, two bedrolls, a bundle in violet cloth, and a cold little light, because a fire is heard. They leave the horn when they run.",
+  "things": [
+    {
+      "prop": "ear_horn",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        1.5,
+        3
+      ],
+      "scale": [
+        0.3,
+        0.36
+      ],
+      "upright": true,
+      "stays": true
+    },
+    {
+      "prop": "bedroll",
+      "count": [
+        2,
+        2
+      ],
+      "ring": [
+        2.6,
+        3.8
+      ],
+      "faces_in": true
+    },
+    {
+      "prop": "canvas_bundle",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        3.4,
+        5
+      ]
+    },
+    {
+      "prop": "rag_stake",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        6,
+        8
+      ],
+      "upright": true
+    }
+  ],
+  "fire": {
+    "burns": "cold",
+    "up_m": 0.5,
+    "flames": 0.3,
+    "light": 1.8,
+    "range_m": 10
+  }
+}

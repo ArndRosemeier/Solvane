@@ -1,0 +1,28 @@
+{
+  "note": "A brown bear of the pale wood, after bees and mushrooms, alone.",
+  "id": "chasm_bear_roams",
+  "name": "Brown bear",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "highland_brown_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
