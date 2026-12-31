@@ -68,10 +68,6 @@
       "per_km2": 3
     },
     {
-      "recipe": "poacher_hide",
-      "per_km2": 1
-    },
-    {
       "recipe": "poacher_round",
       "per_km2": 1.5
     },
@@ -177,7 +173,7 @@
     {
       "kind": "snare",
       "owner": "poacher_hide",
-      "per_km2": 0.5
+      "per_km2": 0.9
     }
   ],
   "trails": [
