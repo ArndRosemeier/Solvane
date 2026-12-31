@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.117 (2026-12-31)
+
+- Nothing changes in the dungeons yet. Enemies who have a door of their own plan their way through it, shut or not; for
+  everybody else it stays closed.
+- Whoever swims after you climbs out of the water where the bank is low, and no longer walks on the bottom of a deep pool.
+
 ## 1.116 (2026-12-30)
 
 - Nothing changes in the game. The simulated player no longer wastes mana on holds that their enemies shrug off or that
