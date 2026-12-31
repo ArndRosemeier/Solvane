@@ -10,7 +10,7 @@ use crate::host::Host;
 use crate::intent::PlayerId;
 use engine::rng::smoothstep;
 use engine::prelude::*;
-use solvane_areas::dungeon::{Clue, Secret, FALSE_WALL_M};
+use solvane_areas::dungeon::{Clue, Hides, Secret, FALSE_WALL_M};
 use solvane_areas::noise::Rng;
 use solvane_base::rng::name_hash;
 
@@ -41,7 +41,10 @@ struct Sign {
     mesh: PreparedMesh,
     /// In the secret's own frame.
     at: Place,
-    kind: Clue,
+    /// None: the thing gives itself away (`finds.rs`).
+    kind: Option<Clue>,
+    /// Whether it is still there when the secret is out.
+    stays: bool,
 }
 
 /// One secret's clues, made on the land worker.
@@ -61,8 +64,15 @@ struct Maker<'a> {
 impl Clues {
     pub fn make(secret: &Secret, skin: &Skin, floor: Floor) -> EngineResult<Self> {
         let [x, y, z] = secret.at;
-        let signs = Self::signs(secret, skin, floor)?.into_iter().map(|(mesh, at, kind)| Sign { mesh: mesh.prepare(), at, kind }).collect();
+        let signs = Self::signs(secret, skin, floor)?.into_iter().map(|(mesh, at, kind)| Sign { mesh: mesh.prepare(), at, kind: Some(kind), stays: matches!(kind, Clue::Footprints | Clue::Scratches) }).collect();
         Ok(Self { id: secret.id.clone(), base: Place::new(x, y, z).with_yaw_deg(secret.yaw_deg), signs })
+    }
+
+    /// Of something small, that is its own clue.
+    pub fn itself(secret: &Secret, sign: Mesh, stays: bool) -> Self {
+        let [x, y, z] = secret.at;
+        let sign = Sign { mesh: sign.prepare(), at: Place::new(0., 0., 0.), kind: None, stays };
+        Self { id: secret.id.clone(), base: Place::new(x, y, z).with_yaw_deg(secret.yaw_deg), signs: vec![sign] }
     }
 
     /// Each clue's mesh and where it is in the secret's own frame.
@@ -87,7 +97,7 @@ impl Clues {
         let mut looks = vec![];
         let to_world = |p: Vec3| self.base.to_matrix().transform_point3(p);
         for s in self.signs {
-            let glow = if s.kind == Clue::Light { 3.5 } else { 0. };
+            let glow = if s.kind == Some(Clue::Light) { 3.5 } else { 0. };
             let look = world.add_material(CustomMaterial::new("clue", LOOK).param(0, [0., glow, 0., 0.]))?;
             let mut at = s.at;
             at.position = to_world(s.at.position);
@@ -96,10 +106,10 @@ impl Clues {
             world.set_passable(entity, true)?;
             world.set_custom_material(entity, look)?;
             looks.push((look, glow));
-            let lamp = (s.kind == Clue::Light)
+            let lamp = (s.kind == Some(Clue::Light))
                 .then(|| world.add_lamp(Lamp::point(to_world(CRACK_LIGHT), rgb(FIRELIGHT[0], FIRELIGHT[1], FIRELIGHT[2]), 0.5, 2.6)))
                 .transpose()?;
-            signs.push(LiveSign { entity, at, kind: s.kind, lamp });
+            signs.push(LiveSign { entity, at, sways: s.kind == Some(Clue::Draught), stays: s.stays, lamp });
         }
         let mut live = LiveClues { id: self.id, foot: self.base.position, signs, looks, out: 0., told: 0., shown: true };
         if host.mechanism_open(&live.id) {
@@ -115,7 +125,8 @@ const CRACK_LIGHT: Vec3 = Vec3::new(1.28, 0.35, FALSE_WALL_M * 0.5 + 0.25);
 struct LiveSign {
     entity: EntityId,
     at: Place,
-    kind: Clue,
+    sways: bool,
+    stays: bool,
     lamp: Option<LampId>,
 }
 
@@ -151,7 +162,7 @@ impl LiveClues {
                 world.set_material_param(look, 0, [more, glow, 0., 0.])?;
             }
         }
-        for s in self.signs.iter().filter(|s| s.kind == Clue::Draught && self.shown) {
+        for s in self.signs.iter().filter(|s| s.sways && self.shown) {
             // It breathes: a long swell with a flutter on it.
             let blows = 0.55 + 0.45 * (clock_s * 0.9).sin();
             let sway = 5. + 11. * blows + 3.5 * blows * (clock_s * 7.3).sin();
@@ -160,10 +171,10 @@ impl LiveClues {
         Ok(())
     }
 
-    /// Puts what hangs on the wall there, or takes it away. Prints and scrapes stay.
+    /// Puts what hangs on the wall there, or takes it away. Prints, scrapes and words stay.
     fn show(&mut self, world: &mut World, shown: bool) -> EngineResult<()> {
         self.shown = shown;
-        for s in self.signs.iter_mut().filter(|s| !matches!(s.kind, Clue::Footprints | Clue::Scratches)) {
+        for s in self.signs.iter_mut().filter(|s| !s.stays) {
             world.set_unseen(s.entity, !shown)?;
             if let Some(id) = s.lamp {
                 let mut lamp = world.lamp(id).cloned().ok_or_else(|| EngineError::InvalidValue("the lamp of a crack is gone".into()))?;
@@ -345,8 +356,13 @@ impl Maker<'_> {
     }
 }
 
+fn a_wall(id: &str, at: [f32; 3], clues: Vec<Clue>) -> Secret {
+    Secret { id: id.into(), is: Hides::Wall, within: None, at, yaw_deg: 0., wide_m: 0., distance_m: 6., clues }
+}
+
 /// A false wall for each clue side by side, 7 m apart, on a level floor, and one that stands open:
-/// of the linings named in `SIGHT_OF` one after the other, or of a brick cellar.
+/// of the linings named in `SIGHT_OF` one after the other, or of a brick cellar. 14 m before them the
+/// small finds.
 pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineResult<()> {
     use super::false_wall::{FalseWall, Paints};
     use solvane_areas::dungeon::DoorwayFrame;
@@ -357,7 +373,7 @@ pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineR
     for i in 0..=all.len() {
         let foot = at.position + Vec3::X * 7. * i as f32;
         let id = format!("shown_{i}");
-        let secret = Secret { id: id.clone(), at: foot.to_array(), yaw_deg: 0., distance_m: 6., clues: all.get(i).copied().into_iter().collect() };
+        let secret = a_wall(&id, foot.to_array(), all.get(i).copied().into_iter().collect());
         let frame = DoorwayFrame::fitted(secret.at, 0., 2.7, 3., 4.4, 3.8).thin(FALSE_WALL_M);
         let wall = FalseWall::build(&frame, paints.of(linings[i % linings.len()])?, &id)?;
         let stands = Place::new(foot.x, foot.y - wall.skin.down, foot.z);
@@ -369,7 +385,7 @@ pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineR
             art.add(mesh, Place { position: foot + own.position, ..own });
         }
     }
-    Ok(())
+    super::finds::show(art, Place { position: at.position + Vec3::Z * 14., ..at }, paints.of(linings[0])?)
 }
 
 #[cfg(test)]
@@ -393,7 +409,7 @@ mod tests {
     fn every_clue_lies_on_the_floor_or_hangs_on_the_face() {
         let wall = wall("natural");
         let clues = vec![Clue::Footprints, Clue::Scratches, Clue::CleanJoint, Clue::Light, Clue::Draught];
-        let secret = Secret { id: "w".into(), at: [3., 7.3, -2.], yaw_deg: 0., distance_m: 6., clues };
+        let secret = a_wall("w", [3., 7.3, -2.], clues);
         for (mesh, at, kind) in Clues::signs(&secret, &wall.skin, &hilly).unwrap() {
             assert!(mesh.face_count() > 4, "{kind:?}");
             for p in &mesh.build().positions {
@@ -414,7 +430,7 @@ mod tests {
     fn no_clue_is_turned_away() {
         let wall = wall("thornwall_cellars");
         let clues = vec![Clue::Footprints, Clue::Scratches, Clue::CleanJoint, Clue::Light];
-        let secret = Secret { id: "w".into(), at: [3., 7.3, -2.], yaw_deg: 0., distance_m: 6., clues };
+        let secret = a_wall("w", [3., 7.3, -2.], clues);
         for (mesh, _, kind) in Clues::signs(&secret, &wall.skin, &|_, _| 0.).unwrap() {
             let out = if matches!(kind, Clue::Footprints | Clue::Scratches) { Vec3::Y } else { Vec3::Z };
             let built = mesh.build();

@@ -11,7 +11,7 @@ use super::fittings::Fittings;
 use super::own::{load_own, OwnSite};
 use super::validate::{validate_geometry, validate_graph, SeedFailure};
 use super::{
-    ChestLook, Gorge, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
+    ChestLook, Gorge, Hides, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
 };
 use crate::{continent::Continent, noise::Rng};
 use serde::{Deserialize, Serialize};
@@ -323,6 +323,12 @@ pub struct StairFlight {
 }
 
 impl StairFlight {
+    /// How high one stands on it at the x and z of `p`, if it is there.
+    fn step_at(&self, p: [f32; 3]) -> Option<f32> {
+        let (off, t) = flat::to_line(p, self.bottom_at, self.top_at);
+        (off < self.width_m * 0.5).then_some(self.bottom_at[1] + t * self.rise_m)
+    }
+
     pub(super) const MAX_RISER_M: f32 = 0.20;
 
     // The last few centimetres of rise depend on the rock at both landings.
@@ -489,6 +495,14 @@ pub enum FixtureKind {
         look: ChestLook,
         reward_id: String,
         reward_name: String,
+    },
+    /// A small thing somebody hid: see [`Hides`]. (A false wall is a door.)
+    Hidden {
+        is: Hides,
+        /// The prompt.
+        label: String,
+        /// What is in it, or what is written.
+        name: String,
     },
     /// Climax reward reliquary in the goal chamber.
     Reliquary {
@@ -815,6 +829,12 @@ impl Warren {
     /// Shared cyclic delve plan, if this warren is a generated delve.
     pub fn delve(&self) -> Option<&DelvePlan> {
         self.delve.as_ref()
+    }
+
+    /// The step of a built stair under `p`, no farther down than `reach`.
+    pub fn stair_below(&self, p: [f32; 3], reach: f32) -> Option<f32> {
+        let flights = self.delve().into_iter().flat_map(|plan| &plan.stairs);
+        flights.filter_map(|s| s.step_at(p)).filter(|y| (p[1] - reach..=p[1]).contains(y)).reduce(f32::max)
     }
 
     /// Load and build every delve against its own terrain.

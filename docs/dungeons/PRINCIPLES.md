@@ -7,15 +7,16 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | You want | Read |
 | --- | --- |
 | A crew with rounds, runners, alarm and density | [crews.md](crews.md) |
+| Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
 | Nests, egg sacs and graves that open, and that one can destroy | [nests.md](nests.md) |
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
-| False walls with a clue | [secrets.md](secrets.md) |
+| False walls with a clue, and small finds without a room: a loose stone, a false bottom, hidden writing, a tripwire | [secrets.md](secrets.md) |
 | Trades for enemies | [Trades](../../systems/BESTIARY.md#trades) |
 | What one notices from how far, lurkers, quiet and loud kinds | [the groundwork](GROUNDWORK.md), order C |
 | Two sides that fight, clashes, neutral people | [the spine](../SPINE.md#dungeons) |
 | Is it fair for one player? | `cargo run --release -p solvane_sim -- --dungeon <id>`, [Groups](../../systems/COMBAT.md) |
 
-They are new, and nobody has seen them at work in a real dungeon. Look closely at the first one you use. If something is broken or missing, say so in the thread "Discuss our dungeons in general" and go on with the rest. Nests, graves and small finds without a room of their own are being added.
+They are new, and nobody has seen them at work in a real dungeon. Look closely at the first one you use. If something is broken or missing, say so in the thread "Discuss our dungeons in general" and go on with the rest.
 
 A dungeon is a place where somebody lives, works or lies buried, and where a visitor is in danger. This guide is for an agent that changes an existing dungeon of Solvane until that is true. The worked example is [the smuggler den below Cinderwick](smuggler-den-example.md).
 
@@ -203,5 +204,5 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 - [ ] Quests, signs, map, Athenaeum picture and history match the new shape.
 - [ ] An old saved game inside this dungeon loads at a safe spot.
 - [ ] The set piece test `nobody_stands_inside_a_set_piece` names this place in its list, and passes.
-- [ ] The slow dungeon tests ran for this place with `DUNGEON=<id>`: `walk_authored_wings`, `dungeon_camps_stand_on_floors`, `no_face_of_a_dungeon_flickers`, `nothing_of_a_dungeon_hangs_in_the_air`, `nothing_solid_in_a_dungeon_is_walked_through`.
+- [ ] The slow dungeon tests ran for this place with `DUNGEON=<id>`: `a_mob_gets_from_every_room_to_every_other` (a quay a swimmer can climb stands no more than 0.9 m out of the water), `walk_authored_wings`, `dungeon_camps_stand_on_floors`, `no_face_of_a_dungeon_flickers`, `nothing_of_a_dungeon_hangs_in_the_air`, `nothing_solid_in_a_dungeon_is_walked_through`.
 - [ ] The report says what was changed in the shape and why, what was tested, and what nobody has played yet.

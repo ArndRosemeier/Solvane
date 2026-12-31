@@ -1095,6 +1095,19 @@
    ],
    "name": "The Tenth Bell",
    "yaw": 130
+  },
+  {
+   "kind": "secret",
+   "is": "writing",
+   "id": "silkroot_tolly_wrote",
+   "at": [
+    17.0,
+    201.5,
+    -2734.5
+   ],
+   "yaw": 180,
+   "open": "Rub the dirt off the letters",
+   "name": "Hask let the rope go. Tolly"
   }
  ]
 }

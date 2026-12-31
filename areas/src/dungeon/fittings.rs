@@ -1,7 +1,7 @@
 //! Optional machinery in hand-routed excavations. Compile the same parts as a
 //! generated delve so server rules, click targets and solid jambs agree.
 use super::delves::at_height;
-use super::secrets::{MOUTH_WITHIN_M, SET_BACK_M};
+use super::secrets::{MOUTH_WITHIN_M, SET_BACK_M, STONE_UP_M, WRITING_UP_M};
 use super::*;
 use solvane_base::flat::{self, Frame};
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
@@ -83,16 +83,27 @@ pub enum Fitting {
     /// Something this place hides: see [`Secret`].
     Secret {
         id: String,
-        /// For a wall: in the hidden passage, not far behind its mouth.
-        at: [f32; 3],
-        /// The way it faces: out of the hidden passage, into the room.
-        yaw: f32,
+        /// For a wall: in the hidden passage, not far behind its mouth. For a loose stone or a
+        /// writing: on the floor before the wall it is in. For a tripwire: under the middle of it.
+        #[serde(default)]
+        at: Option<[f32; 3]>,
+        /// The way it faces: out of the hidden passage or the wall, into the room; along the
+        /// passage for a tripwire.
+        #[serde(default)]
+        yaw: Option<f32>,
         is: Hides,
-        /// What gives it away. At least one thing.
+        /// The chest with the false bottom, instead of `at` and `yaw`.
+        #[serde(default)]
+        of: Option<String>,
+        /// What lies behind the stone or under the bottom, or what is written.
+        #[serde(default)]
+        name: String,
+        /// What gives a false wall away. At least one thing. The others are their own clue.
+        #[serde(default)]
         clues: Vec<Clue>,
         /// From how far ordinary cunning notices it (m).
-        #[serde(default = "Hides::notices_m")]
-        distance_m: f32,
+        #[serde(default)]
+        distance_m: Option<f32>,
         /// The prompt for whoever has noticed it.
         open: String,
         /// The line for the party when it opens.
@@ -154,16 +165,30 @@ pub enum Way {
 }
 
 /// What a secret is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, serde::Serialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Hides {
     /// A wall across a passage that gives way to whoever leans on it.
     Wall,
+    /// A stone in a wall that comes out, with something behind it.
+    Stone,
+    /// A board in a chest with something under it.
+    Bottom,
+    /// Words scratched into a wall.
+    Writing,
+    /// A wire at the height of the shins: whoever walks through it is heard.
+    Tripwire,
 }
 
 impl Hides {
-    fn notices_m() -> f32 {
-        7.
+    /// From how far ordinary cunning notices it (m), where its file does not say.
+    fn notices_m(self) -> f32 {
+        match self {
+            Self::Wall => 7.,
+            Self::Stone | Self::Tripwire => 5.,
+            Self::Writing => 6.,
+            Self::Bottom => 2.5,
+        }
     }
 }
 
@@ -184,8 +209,8 @@ impl Fittings {
                 Fitting::Cache { id, at, .. }
                 | Fitting::Mark { id, at, .. }
                 | Fitting::Door { id, at, .. }
-                | Fitting::Secret { id, at, .. }
                 | Fitting::Vent { id, at, .. } => (id, *at),
+                Fitting::Secret { id, .. } => (id, lies(file, f).map_or([f32::NAN; 3], |(at, _)| at)),
             };
             let invalid = || WarrenError(format!("{}: invalid fitting {id}", file.id));
             if id.is_empty() || !ids.insert(id) {
@@ -216,10 +241,12 @@ impl Fittings {
                     *yaw,
                     Some(DoorwayFrame::fitted(at, *yaw, 2.7, 3.2, 5., 5.)),
                 ),
-                Fitting::Secret { yaw, .. } => {
-                    let (kind, secret) = hidden(f).ok_or_else(invalid)?;
+                Fitting::Secret { is, .. } => {
+                    let (kind, secret) = hidden(file, f).ok_or_else(invalid)?;
+                    let yaw = secret.yaw_deg;
                     set.secrets.push(secret);
-                    (kind, *yaw, Some(DoorwayFrame::fitted(at, *yaw, 2.7, 3., 5., 5.).thin(FALSE_WALL_M)))
+                    let frame = (*is == Hides::Wall).then(|| DoorwayFrame::fitted(at, yaw, 2.7, 3., 5., 5.).thin(FALSE_WALL_M));
+                    (kind, yaw, frame)
                 }
                 Fitting::Vent {
                     radius,
@@ -357,12 +384,14 @@ impl Fittings {
                 })?;
             }
         }
+        // (The chests stand by now, and a false bottom lies in one.)
+        let stand: std::collections::BTreeMap<String, [f32; 3]> = self.fixtures.iter().map(|fx| (fx.id.clone(), fx.at)).collect();
         for secret in &mut self.secrets {
-            secret.at = at_mouth(warren, secret.at, secret.yaw_deg).ok_or_else(|| {
-                WarrenError(format!("{}: the wall {} closes no passage that opens within {MOUTH_WITHIN_M} m before it (at {:?}, yaw {})", warren.id(), secret.id, secret.at, secret.yaw_deg))
+            let at = settle(warren, secret, &stand).map_err(|why| {
+                WarrenError(format!("{}: the secret {} {why} (at {:?}, yaw {})", warren.id(), secret.id, secret.at, secret.yaw_deg))
             })?;
             let fx = self.fixtures.iter_mut().find(|fx| fx.id == secret.id).expect("made together");
-            fx.at = secret.at;
+            fx.at = at;
         }
         for fx in &mut self.fixtures {
             let FixtureKind::ProgressDoor(door) = &fx.kind else { continue };
@@ -379,29 +408,99 @@ impl Fittings {
     }
 }
 
-/// The fixture and the clues of a fitting of kind `secret`. `None` where it says too little.
-fn hidden(f: &Fitting) -> Option<(FixtureKind, Secret)> {
-    let Fitting::Secret { id, at, yaw, is: Hides::Wall, clues, distance_m, open, says, close, used_by } = f else {
+/// The longest writing (letters): it stands on one stone.
+const WRITTEN_MOST: usize = 60;
+/// The widest passage a wire is drawn across (m).
+const WIRE_MOST_M: f32 = 8.;
+
+/// Where a fitting of kind `secret` is, and the way it faces: a false bottom as its chest.
+fn lies(file: &WarrenFile, f: &Fitting) -> Option<([f32; 3], f32)> {
+    let Fitting::Secret { at, yaw, is, of, .. } = f else { return None };
+    let own = at.zip(*yaw);
+    let Some(chest) = of else { return own.filter(|_| *is != Hides::Bottom) };
+    if *is != Hides::Bottom || at.is_some() || yaw.is_some() {
+        return None;
+    }
+    file.fittings.iter().find_map(|f| match f {
+        // The boards of these are known, and they are deep enough.
+        Fitting::Cache { id, at, yaw, look: ChestLook::SeaChest | ChestLook::Crate | ChestLook::Coffer, .. } if id == chest => Some((*at, *yaw)),
+        _ => None,
+    })
+}
+
+/// The fixture and the clues of a fitting of kind `secret`. `None` where it says too little, or
+/// something its kind has no use for.
+fn hidden(file: &WarrenFile, f: &Fitting) -> Option<(FixtureKind, Secret)> {
+    let (at, yaw_deg) = lies(file, f)?;
+    let Fitting::Secret { id, is, of, name, clues, distance_m, open, says, close, used_by, .. } = f else {
         return None;
     };
+    let distance_m = distance_m.unwrap_or(is.notices_m());
     let mut kinds = clues.clone();
     kinds.sort_unstable();
     kinds.dedup();
-    let plain = !clues.is_empty() && kinds.len() == clues.len() && *distance_m > 0. && !open.trim().is_empty();
-    if !plain || close.is_empty() && !used_by.is_empty() {
+    let wall = *is == Hides::Wall;
+    let named = !name.trim().is_empty();
+    let fits = match is {
+        Hides::Wall => !clues.is_empty() && kinds.len() == clues.len() && !named && (used_by.is_empty() || !close.is_empty()),
+        Hides::Stone | Hides::Bottom => named,
+        Hides::Writing => named && name.chars().count() <= WRITTEN_MOST,
+        Hides::Tripwire => !named,
+    };
+    let door_only = says.is_empty() && close.is_empty() && used_by.is_empty() && clues.is_empty();
+    if !fits || distance_m <= 0. || open.trim().is_empty() || !wall && !door_only {
         return None;
     }
-    let door = DoorSpec {
-        opens: DoorOpens::Hand { from: None, blows: 1 },
-        open: open.clone(),
-        says: says.clone(),
-        look: DoorLook::Wall,
-        close: close.clone(),
-        used_by: used_by.clone(),
-        ..DoorSpec::keyed(String::new(), String::new())
+    let kind = if wall {
+        FixtureKind::ProgressDoor(DoorSpec {
+            opens: DoorOpens::Hand { from: None, blows: 1 },
+            open: open.clone(),
+            says: says.clone(),
+            look: DoorLook::Wall,
+            close: close.clone(),
+            used_by: used_by.clone(),
+            ..DoorSpec::keyed(String::new(), String::new())
+        })
+    } else {
+        FixtureKind::Hidden { is: *is, label: open.clone(), name: name.clone() }
     };
-    let secret = Secret { id: id.clone(), at: *at, yaw_deg: *yaw, distance_m: *distance_m, clues: clues.clone() };
-    Some((FixtureKind::ProgressDoor(door), secret))
+    let secret = Secret { id: id.clone(), is: *is, within: of.clone(), at, yaw_deg, wide_m: 0., distance_m, clues: clues.clone() };
+    Some((kind, secret))
+}
+
+/// Puts `secret` where it belongs in the carved rock, and says where one reaches it from.
+/// `stand`: where the fittings stand.
+fn settle(warren: &Warren, secret: &mut Secret, stand: &std::collections::BTreeMap<String, [f32; 3]>) -> Result<[f32; 3], String> {
+    /// So near to the rock is whatever is set into it (m), and so far off may it be.
+    const CLOSE_M: f32 = 0.12;
+    const WALL_WITHIN_M: f32 = 4.;
+    match secret.is {
+        Hides::Wall => {
+            secret.at = at_mouth(warren, secret.at, secret.yaw_deg).ok_or(format!("closes no passage that opens within {MOUTH_WITHIN_M} m before it"))?;
+        }
+        Hides::Bottom => {
+            let chest = secret.within.as_ref().expect("checked with the file");
+            secret.at = stand[chest];
+        }
+        Hides::Stone | Hides::Writing => {
+            let up = if secret.is == Hides::Stone { STONE_UP_M } else { WRITING_UP_M };
+            let [x, y, z] = secret.at;
+            let into = flat::ahead([0.; 3], secret.yaw_deg, -1.);
+            let m = warren.wall_mount([x, y, z], [into[0], into[2]], up, CLOSE_M, WALL_WITHIN_M).ok_or(format!("has no wall within {WALL_WITHIN_M} m behind it"))?;
+            secret.at = flat::ahead(m.at, m.yaw_deg, -m.gap);
+            return Ok(m.at);
+        }
+        Hides::Tripwire => {
+            let [x, y, z] = secret.at;
+            secret.at[1] = warren.dry_floor_below([x, y + 1.5, z], 4.).ok_or("has no dry floor under it")?;
+            let [wide, _] = across(warren, secret.at, secret.yaw_deg).ok_or("does not lie across a passage")?;
+            if wide > WIRE_MOST_M {
+                return Err(format!("lies across {wide} m, more than {WIRE_MOST_M}"));
+            }
+            secret.wide_m = wide;
+        }
+    }
+    Ok(secret.at)
 }
 
 /// Where the false wall of a passage stands so that its face ends with the walls of the room: from
@@ -451,6 +550,10 @@ mod tests {
 
     /// A hall with a passage off it that leads to a small chamber, and a false wall in the passage.
     fn place(secret: serde_json::Value) -> Result<Warren, WarrenError> {
+        with(vec![secret])
+    }
+
+    fn with(fittings: Vec<serde_json::Value>) -> Result<Warren, WarrenError> {
         let file: WarrenFile = serde_json::from_value(serde_json::json!({
             "id": "p", "name": "P", "place": "p", "seed": 7,
             "site": {
@@ -462,7 +565,7 @@ mod tests {
                 { "id": "way", "kind": "tunnel", "points": [[0, 0, 8], [0, 0, 26]], "width_m": 3.4, "height_m": 3.6 },
                 { "id": "store", "kind": "chamber", "at": [0, 0, 30], "size": [6, 5, 6], "pillars": [] }
             ],
-            "fittings": [secret]
+            "fittings": fittings
         }))
         .unwrap();
         Warren::new(file)
@@ -494,5 +597,53 @@ mod tests {
     fn a_false_wall_far_from_any_room_is_refused() {
         assert!(place(wall(19., 180.)).is_err());
         assert!(place(wall(0., 180.)).is_err());
+    }
+
+    fn small(is: &str, more: serde_json::Value) -> serde_json::Value {
+        let mut f = serde_json::json!({ "kind": "secret", "is": is, "id": format!("a_{is}"), "open": "Try it" });
+        f.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        f
+    }
+
+    #[test]
+    fn small_finds_settle_at_the_wall_in_the_chest_and_across_the_way() {
+        let w = with(vec![
+            serde_json::json!({ "kind": "cache", "id": "box", "at": [3, 0, 2], "yaw": 30, "name": "Rope", "look": "sea_chest" }),
+            small("stone", serde_json::json!({ "at": [9.5, 0, 0], "yaw": -90, "name": "A purse" })),
+            small("writing", serde_json::json!({ "at": [0, 0, -9.5], "yaw": 0, "name": "Nobody paid." })),
+            small("bottom", serde_json::json!({ "of": "box", "name": "A letter" })),
+            small("tripwire", serde_json::json!({ "at": [0, 0, 18], "yaw": 0 })),
+        ])
+        .unwrap();
+        let of = |is: Hides| w.fittings.secrets.iter().find(|s| s.is == is).unwrap();
+        let fx = |id: &str| w.fittings.fixtures.iter().find(|f| f.id == id).unwrap();
+        for (is, up) in [(Hides::Stone, STONE_UP_M), (Hides::Writing, WRITING_UP_M)] {
+            let s = of(is);
+            let at = |out: f32| {
+                let [x, y, z] = flat::ahead(s.at, s.yaw_deg, out);
+                w.open([x, y + up, z])
+            };
+            assert!(at(-0.15) < 0. && at(0.15) > 0., "{is:?} is at the wall: {:?}", s.at);
+            let gap = flat::dist(fx(&s.id).at, s.at);
+            assert!(gap < 0.8, "within reach: {gap}");
+        }
+        assert_eq!(of(Hides::Bottom).at, fx("box").at);
+        assert_eq!(of(Hides::Bottom).yaw_deg, 30.);
+        assert!((3. ..5.).contains(&of(Hides::Tripwire).wide_m), "{}", of(Hides::Tripwire).wide_m);
+    }
+
+    #[test]
+    fn a_small_find_that_says_too_much_or_too_little_is_refused() {
+        for bad in [
+            small("stone", serde_json::json!({ "at": [9.5, 0, 0], "yaw": -90 })),
+            small("stone", serde_json::json!({ "at": [0, 0, 0], "yaw": -90, "name": "Far from any wall" })),
+            small("stone", serde_json::json!({ "at": [9.5, 0, 0], "yaw": -90, "name": "A purse", "clues": ["light"] })),
+            small("writing", serde_json::json!({ "at": [0, 0, -9.5], "yaw": 0, "name": "x".repeat(WRITTEN_MOST + 1) })),
+            small("bottom", serde_json::json!({ "of": "no_such_chest", "name": "A letter" })),
+            small("tripwire", serde_json::json!({ "at": [0, 0, 0], "yaw": 0 })),
+        ] {
+            let said = bad.to_string();
+            assert!(place(bad).is_err(), "{said}");
+        }
     }
 }
