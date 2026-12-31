@@ -4,7 +4,7 @@
 //! that it goes, is the host's (`game/src/host_great.rs`).
 
 use crate::noise::{hash3, Rng};
-use crate::places::{out_at, TIMES};
+use crate::times::{out_at, time_faults, Sky};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -35,7 +35,7 @@ pub struct Sight {
     pub who: Vec<String>,
     /// How often it is drawn, against the others.
     pub weight: f32,
-    /// When it may set out (`places::TIMES`).
+    /// When it may set out: hours and skies (`times.rs`).
     pub times: Vec<String>,
     /// How far apart those of a band walk (m).
     #[serde(default = "apart")]
@@ -51,6 +51,13 @@ pub enum What {
 
 fn apart() -> f32 {
     3.0
+}
+
+/// Whether it may set out at `hour` under some sky. The host asks for the one there is.
+fn suits(times: &[String], hour: f32) -> bool {
+    let clear = Sky::default();
+    let skies = [clear, Sky { fog: true, ..clear }, Sky { rain: true, ..clear }, Sky { rain: true, storm: true, ..clear }, Sky { snow: true, ..clear }];
+    skies.into_iter().any(|sky| out_at(times, hour, sky))
 }
 
 /// What a day has.
@@ -89,7 +96,7 @@ impl Great {
             if d == day {
                 // The first hour that suits it, looking on from one picked by chance.
                 let from = rng.f32() * 24.0;
-                let hour = (0..48).map(|k| (from + k as f32 * 0.5) % 24.0).find(|h| out_at(&sight.times, *h))?;
+                let hour = (0..48).map(|k| (from + k as f32 * 0.5) % 24.0).find(|h| suits(&sight.times, *h))?;
                 return Some(Drawn { day, sight, hour });
             }
         }
@@ -116,9 +123,10 @@ impl Great {
             if s.who.is_empty() || s.who.len() > BAND {
                 bad("one to sixteen in who");
             }
-            if s.times.is_empty() || s.times.iter().any(|t| !TIMES.contains(&t.as_str())) {
-                bad(&format!("times out of {TIMES:?}"));
+            if s.times.is_empty() {
+                bad("it has no times");
             }
+            time_faults(&s.times).iter().for_each(|f| bad(f));
         }
         why
     }
@@ -142,7 +150,7 @@ mod tests {
         let drawn: Vec<_> = (0..400).filter_map(|d| great.of_day(7, "here", d)).collect();
         assert!((60..140).contains(&drawn.len()), "{} of 400 days", drawn.len());
         assert!(drawn.windows(2).all(|w| w[0].sight.id != w[1].sight.id));
-        assert!(drawn.iter().all(|d| out_at(&d.sight.times, d.hour)));
+        assert!(drawn.iter().all(|d| suits(&d.sight.times, d.hour)));
         for id in ["a", "b", "c"] {
             assert!(drawn.iter().any(|d| d.sight.id == id), "{id} never comes");
         }

@@ -18,5 +18,8 @@
   "way": "ambush",
   "active": [
     "always"
+  ],
+  "prey": [
+    "red_deer_hind"
   ]
 }

@@ -24,7 +24,7 @@ use solvane_base::rng::name_hash;
 use solvane_rules::happenings::Way;
 use solvane_rules::rng::Rng;
 use solvane_rules::Rules;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// The draw of a world. (A world has no seed of its own yet: the land is the same for all.)
@@ -155,10 +155,10 @@ impl Planner {
         if self.job.is_some() || players.is_empty() || clock < self.again_s {
             return Ok(());
         }
-        let regions: BTreeSet<usize> = players.iter().map(|&[x, _, z]| self.region(x, z)).collect();
+        let regions: BTreeMap<usize, Pos> = players.iter().map(|&p| (self.region(p[0], p[2]), p)).collect();
         let day = host.rules.world.time_of(clock).0;
-        for region in regions.into_iter().filter(|r| !self.under_way.contains_key(r)) {
-            let Some(sight) = self.due(host, region, day) else { continue };
+        for (region, at) in regions.into_iter().filter(|(r, _)| !self.under_way.contains_key(r)) {
+            let Some(sight) = self.due(host, region, at, day) else { continue };
             let sight = sight.clone();
             self.again_s = clock + RETRY_S;
             self.look(host, Asked { region, day }, sight, players)?;
@@ -167,8 +167,8 @@ impl Planner {
         Ok(())
     }
 
-    /// What is to come through a region now, if anything is.
-    fn due(&self, host: &Host, region: usize, day: u64) -> Option<&Sight> {
+    /// What is to come through a region now, if anything is: somebody is in it `at` this place.
+    fn due(&self, host: &Host, region: usize, at: Pos, day: u64) -> Option<&Sight> {
         let great = great_of(self.guide.life(), &self.worker, region)?;
         let id = &self.worker.continent.map.regions[region].id;
         if self.called {
@@ -176,7 +176,7 @@ impl Planner {
         }
         let Drawn { sight, hour, .. } = great.of_day(SEED, id, day)?;
         let from = host.rules.world.world_s_at(day, f64::from(hour));
-        let now = host.clock_s() >= from && out_at(&sight.times, host.hour());
+        let now = host.clock_s() >= from && out_at(&sight.times, host.hour(), host.sky_at(at));
         (now && self.had.get(&region) != Some(&day)).then_some(sight)
     }
 

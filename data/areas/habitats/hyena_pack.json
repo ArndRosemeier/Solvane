@@ -24,5 +24,10 @@
   "active": [
     "always"
   ],
-  "resident_chance": 0.85
+  "resident_chance": 0.85,
+  "prey": [
+    "crag_warthog",
+    "razorback_boar",
+    "honey_badger"
+  ]
 }

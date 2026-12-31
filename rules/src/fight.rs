@@ -70,6 +70,7 @@ struct Arms {
 pub mod mirror;
 mod depths;
 pub use depths::{Depths, PET_TALL_M};
+mod quarry;
 mod recovery;
 #[cfg(test)]
 mod recovery_tests;
@@ -967,6 +968,8 @@ pub struct Fight<'r> {
     bounds: Option<(f32, f32)>,
     /// Pairs of mob teams that fight each other (smaller team first).
     feuds: std::collections::BTreeSet<(u16, u16)>,
+    /// Mobs that hunt another one, few at a time. Mutate only in fight/quarry.rs.
+    quarries: Vec<quarry::Quarry>,
     /// Player units and the mob teams their blasts pass over.
     truces: std::collections::BTreeSet<(UnitId, u16)>,
     /// Units that may hold threat or a mob target; keeps `disengage`/`lay_dead`
@@ -1042,6 +1045,7 @@ impl<'r> Fight<'r> {
             cause: None,
             bounds: None,
             feuds: Default::default(),
+            quarries: Vec::new(),
             truces: Default::default(),
             combat_refs: Default::default(),
             passages: Default::default(),
@@ -1093,17 +1097,18 @@ impl<'r> Fight<'r> {
     }
 
     /// `a` and `b` may fight: players and mobs always, two mobs when their
-    /// teams feud.
+    /// teams feud or one hunts the other.
     pub fn foes(&self, a: UnitId, b: UnitId) -> bool {
         let (ua, ub) = (&self.units[a], &self.units[b]);
         if ua.side != ub.side {
             return !(ua.captive() || ub.captive());
         }
         ua.side == Side::Mobs
-            && ua.team != ub.team
-            && self
-                .feuds
-                .contains(&(ua.team.min(ub.team), ua.team.max(ub.team)))
+            && (self.hunts(a, b)
+                || ua.team != ub.team
+                    && self
+                        .feuds
+                        .contains(&(ua.team.min(ub.team), ua.team.max(ub.team))))
     }
 
     /// A prisoner of others (`captive` in the bestiary): nobody's foe.
@@ -1114,7 +1119,7 @@ impl<'r> Fight<'r> {
     /// `a` and `b` stand together: the same side, and for mobs the same team.
     pub fn friends(&self, a: UnitId, b: UnitId) -> bool {
         let (ua, ub) = (&self.units[a], &self.units[b]);
-        ua.side == ub.side && (ua.side == Side::Players || ua.team == ub.team)
+        ua.side == ub.side && (ua.side == Side::Players || ua.team == ub.team && !self.hunts(a, b))
     }
 
     /// Fight in `space` instead of on the simulator's line.
@@ -1275,6 +1280,7 @@ impl<'r> Fight<'r> {
     /// host's to say (it is sent once, when it changes).
     fn drop_out(&mut self, id: UnitId, foes_look_away: bool) {
         self.end_pet_encounter(id);
+        self.call_off(id);
         let u = &mut self.units[id];
         u.posture = None;
         let was = u.engaged;
@@ -1485,6 +1491,7 @@ impl<'r> Fight<'r> {
     // summon, on the other hand, must leave combat immediately.
     fn mark_dead(&mut self, id: UnitId) {
         self.leave_quarrels(id);
+        self.call_off(id);
         self.alive_units.remove(&id);
         self.fallen.remove(&id);
         if let Some(pet) = self.units[id].pet.take() {
@@ -4108,6 +4115,7 @@ impl<'r> Fight<'r> {
         if self.transit_blocks(user, target) {
             return;
         }
+        dmg *= self.bite(user, target);
         // Absorb shields first.
         let mut i = 0;
         while dmg > 0.0 && i < self.units[target].statuses.len() {

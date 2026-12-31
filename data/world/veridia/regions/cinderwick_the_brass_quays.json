@@ -41,7 +41,8 @@
     },
     {
       "recipe": "mist_wraiths",
-      "per_km2": 2.0
+      "per_km2": 2.0,
+      "active": ["night", "fog"]
     }
   ],
   "levels": {
@@ -120,6 +121,65 @@
       }
     ]
   },
+  "holders": [
+    {
+      "note": "Broken walls over the coast road: robbers keep watch there by day, the bleached dead come home by night, and rats have them when both are gone.",
+      "kind": "wall_stub",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "cliff_bandit_lurkers",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "bleached_skeletons",
+          "weight": 3
+        },
+        {
+          "recipe": "rat_pack",
+          "weight": 1
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "vents": [
+    {
+      "id": "penny_hiss",
+      "note": "The first one a traveller meets: beside the road, small and slow.",
+      "place": "penny_springs",
+      "offset_m": [-22, -9],
+      "of": "steam",
+      "radius": 1.8,
+      "period": 16,
+      "damage": 5,
+      "foes": 9
+    },
+    {
+      "id": "penny_kettle",
+      "note": "Between the springs and the steam folk on the eastern shelf.",
+      "place": "penny_springs",
+      "offset_m": [34, -12],
+      "of": "steam",
+      "radius": 2.4,
+      "period": 14,
+      "damage": 7,
+      "foes": 13
+    },
+    {
+      "id": "penny_twin",
+      "place": "penny_springs",
+      "offset_m": [40, 32],
+      "of": "steam",
+      "radius": 2.0,
+      "period": 12,
+      "damage": 6,
+      "foes": 11
+    }
+  ],
   "at_places": [
     {
       "place": "contraband_cove",
@@ -329,5 +389,19 @@
       { "id": "old_bellows", "what": "crosses", "who": ["old_bellows"], "weight": 2, "times": ["day", "dusk"] },
       { "id": "crab_march", "what": "crosses", "who": ["shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab"], "weight": 1, "times": ["dawn", "night"], "apart_m": 2.0 }
     ]
-  }
+  },
+  "trails": [
+    {
+      "id": "cove_crate",
+      "note": "The first trail of the open land: what came ashore at Contraband Cove by night was dragged inland and buried.",
+      "maker": "people",
+      "who": "smugglers",
+      "count": [2, 3],
+      "prints": ["boot", "drag"],
+      "signs": ["twig"],
+      "cunning": "easy",
+      "to": [[-2000, 3300], [-2100, 3420], [-2050, 3500]],
+      "leads": { "buried": "Smugglers' crate" }
+    }
+  ]
 }

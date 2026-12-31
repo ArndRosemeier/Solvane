@@ -19,5 +19,10 @@
   "way": "ambush",
   "active": [
     "always"
+  ],
+  "prey": [
+    "cave_cricket",
+    "wild_rabbit",
+    "razorback_boar"
   ]
 }

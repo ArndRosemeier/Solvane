@@ -1764,3 +1764,24 @@ fn giants_keep_their_distance_and_every_box_tells_the_same() {
         assert!(c.near_giant([x + 9., z], 10.) && !c.near_giant([x + 14., z], 10.));
     }
 }
+
+/// Every trail of every region has room on its land: to each of its ends, from
+/// several sides (`--nocapture` prints how long they came out).
+#[test]
+#[ignore = "slow: needs the shared Veridia continent, and walks every trail of the land"]
+fn every_trail_finds_its_way() {
+    let c = veridia();
+    let life = solvane_areas::life::LifeData::load(&solvane_base::repo::data(), &c.map).expect("the regions' life");
+    let may = life.trail_ground(&c.map);
+    let mut faults = vec![];
+    for (region, t) in life.all_trails() {
+        for (end, at) in t.to.iter().enumerate() {
+            let ways: Vec<_> = (0..4).map(|n| t.way(&life.trails, c, 7, n, end, &may)).collect();
+            println!("{region} {} to {at:?}: points {:?}", t.id, ways.iter().map(|w| w.as_ref().map_or(0, Vec::len)).collect::<Vec<_>>());
+            if ways.iter().any(Option::is_none) {
+                faults.push(format!("{region}: trail {} finds no way to {at:?}", t.id));
+            }
+        }
+    }
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}

@@ -94,6 +94,8 @@ pub struct WorldNet {
     pub xp_rate: f32,
     /// The world clock in whole seconds (the sky needs no more).
     pub clock_s: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forced_weather: Option<crate::weather::WeatherOverride>,
     pub doorways: Vec<Doorway>,
     pub opened_fixtures: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -102,6 +104,8 @@ pub struct WorldNet {
     pub(super) fronts: Vec<super::front::FrontNet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) sides: Vec<[bool; 2]>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) holders: Vec<Option<u8>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     pub sluice: Cycle,
@@ -473,11 +477,13 @@ impl Simulation for HostWorld<'_> {
             difficulty: host.fight.difficulty(),
             xp_rate: host.xp_rate,
             clock_s: self.clock_s.floor() as i64,
+            forced_weather: host.forced_weather(),
             doorways: host.doorways().to_vec(),
             opened_fixtures: host.opened_fixtures().to_vec(),
             door_stands: host.door_stands().clone(),
             fronts: host.fronts_net(),
             sides: host.sides_net(),
+            holders: host.holders_net(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),

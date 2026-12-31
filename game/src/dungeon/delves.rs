@@ -36,6 +36,7 @@ mod leaves;
 mod notes;
 mod pulls;
 mod offering;
+mod open_air;
 mod ship;
 mod surround;
 mod swoop;
@@ -597,16 +598,24 @@ impl Vent {
         let ledge = w.open_floor(c.x, c.z).is_some_and(|y| (y - c.y).abs() < 2.);
         let floor = |x: f32, z: f32| if ledge { w.open_floor(x, z) } else { w.drawn_floor(x, c.y, z) };
         Ok(match h.kind {
-            HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
-            HazardKind::Dust => Vent::Dust(puff::Puffball::prepare(&h.id, c, h.radius_m, &floor)?),
-            HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), &floor)?),
             HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
-            HazardKind::Censer => Vent::Censer(censer::Censer::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Mire => Vent::Mire(mire::Mud::prepare(w, h)?),
-            HazardKind::Swoop => Vent::Swoop(swoop::Swept::prepare(h, &floor)?),
+            _ => Self::on(&floor, h, steam::Mouth::Valve, stone, tint)?,
+        })
+    }
+
+    /// One that needs nothing but the ground it lies on: `floor` at (x, z).
+    fn on(floor: &dyn Fn(f32, f32) -> Option<f32>, h: &HazardZone, mouth: steam::Mouth, stone: &TextureLayer, tint: Color) -> EngineResult<Self> {
+        let c = Vec3::from_array(h.center);
+        Ok(match h.kind {
+            HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, mouth, floor)?),
+            HazardKind::Dust => Vent::Dust(puff::Puffball::prepare(&h.id, c, h.radius_m, floor)?),
+            HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), floor)?),
+            HazardKind::Censer => Vent::Censer(censer::Censer::prepare(&h.id, c, h.radius_m, floor)?),
+            HazardKind::Swoop => Vent::Swoop(swoop::Swept::prepare(h, floor)?),
             HazardKind::Orbit { .. } => Vent::Orbit(orbit::Ring::prepare(h)?),
             HazardKind::Lurker => Vent::Lurker(lurker::Lurker::prepare(h)?),
-            _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
+            _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, floor, stone)?, tint),
         })
     }
 

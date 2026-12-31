@@ -177,7 +177,7 @@ impl Peril {
             // walks the whole ring: like a rare, it is news, not the lay of
             // the land. Painting its circuit turned the starter ring red.
             if camp.y.is_some()
-                || camp.watch.is_some()
+                || camp.is_watch()
                 || camp.window.is_some()
                 || camp.mobs.is_empty()
             {

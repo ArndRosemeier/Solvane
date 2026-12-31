@@ -17,5 +17,9 @@
   "way": "perch",
   "active": [
     "dusk"
+  ],
+  "prey": [
+    "war_hyena",
+    "honey_badger"
   ]
 }
