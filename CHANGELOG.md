@@ -9,6 +9,20 @@ A branch writes its entry on top under the heading `## next
   den. A pair of spinners walks between the rooms, a weaver waits under the roof (look up), a web closes the larder, and two
   places are hidden: one that people from Oakhaven dug, and one that is much older.
 
+## 1.150 (2026-12-31)
+
+- The ale thieves under the Cinderwick inn have made themselves at home: a laid table, beds, rugs by the stove, more casks and
+  crates in the workshop and the back store.
+- The check that no kind of door takes over in the dungeons no longer counts hidden pieces of wall, so any place may have several.
+
+## 1.149 (2026-12-31)
+
+- The historian Tivik counts the Low Shift among what is told of Khaz-Dûrn, and the check of the game passes again.
+
+## 1.148 (2026-12-31)
+
+- Nothing changes in the game. A fast test that had grown slow with the Low Shift has a small cave of its own.
+
 ## 1.147 (2026-12-31)
 
 - Nothing changes in the game. The check of quests knows the crews and nests of dungeons, so an errand may lead to one of them.

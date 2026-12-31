@@ -1,5 +1,5 @@
 {
-  "dungeon": {"id": "low_shift", "name": "The Low Shift", "zone": "khaz_durn_the_ironspine_gate", "levels": [3, 5], "region": "veridia", "lineage": null, "wings": [{"name": "The Indoor Seam", "levels": [3, 4]}, {"name": "The Other Payroll", "levels": [4, 5]}]},
+  "dungeon": {"id": "low_shift", "name": "The Low Shift", "zone": "khaz_durn_the_ironspine_gate", "levels": [3, 5], "region": "veridia", "small": true, "lineage": null, "wings": [{"name": "The Indoor Seam", "levels": [3, 4]}, {"name": "The Other Payroll", "levels": [4, 5]}]},
   "creatures": [
     {"id": "lamp_thief", "name": "Lamp thief", "family": "humanoid", "levels": [3, 6], "rank": "standard", "trade": "cutpurse", "where": ["low_shift"], "note": "Wears the lamp it stole on its belt. One counts them in the dark before one meets them."},
     {"id": "rat_minder", "name": "Rat-minder", "family": "humanoid", "levels": [3, 6], "rank": "standard", "trade": "pack_master", "where": ["low_shift"], "note": "The rats find the meal, the minder finds the miners’ pockets. Neither shares."},
