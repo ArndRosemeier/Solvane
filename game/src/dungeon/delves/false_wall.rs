@@ -29,9 +29,9 @@ const OVER_FLOOR_M: f32 = 0.012;
 /// What a lining's walls are painted with.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Paint {
-    set: String,
-    tile_m: f32,
-    tint: [f32; 3],
+    pub set: String,
+    pub tile_m: f32,
+    pub tint: [f32; 3],
     /// How far its face stands in and out (m): bare rock more than a built wall.
     rough_m: f32,
 }

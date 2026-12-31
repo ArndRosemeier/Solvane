@@ -12,6 +12,40 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   Ash-Clad is always at home now and has learnt to strike the hour.
 - Whoever is raised from the dead gets up off the ground instead of standing there at once.
 
+## 1.132 (2026-12-31)
+
+- A loose stone in a dungeon's wall gives itself away by ragged remains of pale mortar round it and crumbs of
+  it on the floor, no longer by a dashed line. The scratches in a false bottom are finer.
+
+## 1.131 (2026-12-31)
+
+- Nobody lies in wait right at a dungeon's door any more. The skeletons of Barrow-Hill and of the Old Mariner's Barrow
+  Field and the scorpion of the Red Scrub Flats keep to the far side of their places, and the turtle of the Mill-Pond Reeds
+  to the far bank of its pond.
+- More of the wild's lairs are lived in: 351 of 936 instead of 310. A lair on its own mound or bank counted as too steep
+  for anybody.
+- Two roads on the far shores, the Wooden Fish Road and the Silver-Bark Road, had a ledge up to half a metre high where they
+  cross a brook. It is gone: where a road fords a brook, the banks are gentle for a longer stretch.
+- The slow tests of the world's camps, animals and roads look at the world as the game makes it, no longer at a coarse
+  copy, and pass again.
+
+## 1.130 (2026-12-31)
+
+- Fight check for dungeons (`combat-sim --dungeon`): it now counts the gangs that send out patrols and the nests, not only the
+  fixed groups.
+
+## 1.129 (2026-12-31)
+
+- Groundwork for the new dungeons: a pack can call out on its way home. Wolves howl and gnolls whoop from where they really
+  are, so whoever is in their den hears them coming. What one reads of animals that act together fits animals: they pick up
+  a trail and lose it again. No dungeon has such a pack yet.
+
+## 1.128 (2026-12-31)
+
+- Dungeons can hide small things as well as rooms: a stone in the wall that comes out, a false bottom in a chest that has been
+  emptied, words scratched into a wall, and a tripwire. Who walks through a wire is heard by the nearest camp; jump over it or
+  cut it. No dungeon has one yet ([how to add them](docs/dungeons/secrets.md)).
+
 ## 1.127 (2026-12-31)
 
 - Groundwork for the new dungeons: nests, egg sacs and graves. Whoever comes near one, or makes a noise, wakes it, and what

@@ -12,3 +12,6 @@ light from the side, a plain brick wall with no door in it. Then one clue each:
 
 Look at ours: `SIGHT=secrets SIGHT_OF=thornwall_cellars` with the example `sights`. There is no paint-over of
 our own frame yet, and nobody has looked at them in a dark dungeon.
+
+The small finds (loose stone, false bottom, writing, tripwire) were made without reference pictures and looked at in daylight:
+14 m before the walls in the same sight.

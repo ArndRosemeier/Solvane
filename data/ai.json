@@ -21,7 +21,7 @@
     "room_m": 6
   },
   "crew": {
-    "note": "The crew of a den (`crews` in data/encounters/<map>.json). They find a body from `find_m` metres, and one nobody found lies for `body_s` seconds. A pair that takes `overdue` times as long as its round needs is looked for. After a loss they are uneasy for `uneasy_s` seconds: they notice `uneasy_notice` times as far and walk at `uneasy_close` of their usual distance from each other. An alarm ends `calm_s` seconds after they last saw a visitor. Hunters walk `hurry` times as fast and look round for `hunt_look_s` seconds. No more than `fight_at_once` of them join one fight by being called. Under an alarm of `at_loss_s` seconds, or with only `last_few` left, they do what their `at_loss` says. Their dead come back no sooner than `absent_s` seconds after the last visitor left.",
+    "note": "The crew of a den (`crews` in data/encounters/<map>.json). They find a body from `find_m` metres, and one nobody found lies for `body_s` seconds. A pair that takes `overdue` times as long as its round needs is looked for. After a loss they are uneasy for `uneasy_s` seconds: they notice `uneasy_notice` times as far and walk at `uneasy_close` of their usual distance from each other. An alarm ends `calm_s` seconds after they last saw a visitor. Hunters walk `hurry` times as fast and look round for `hunt_look_s` seconds. No more than `fight_at_once` of them join one fight by being called. Under an alarm of `at_loss_s` seconds, or with only `last_few` left, they do what their `at_loss` says. Their dead come back no sooner than `absent_s` seconds after the last visitor left. Of a crew that `calls`, a pair on its way home is heard far off, at most one every `call_every_s` seconds. `says`: what one reads of them, after the name, by the tags of the speaker's family (`mobs.json`): the first list that holds and has the word. The last holds for everybody and has every word.",
     "find_m": 12,
     "body_s": 600,
     "overdue": 1.3,
@@ -34,7 +34,38 @@
     "fight_at_once": 3,
     "at_loss_s": 300,
     "last_few": 1,
-    "absent_s": 1200
+    "absent_s": 1200,
+    "call_every_s": 60,
+    "says": [
+      {
+        "tags": ["animal"],
+        "words": {
+          "runs_home": "breaks away and runs for the den",
+          "finds_body": "stands over the dead and calls the others",
+          "searches": "scents the air and goes looking for the others",
+          "hunts": "has picked up your trail",
+          "calms_down": "has lost your scent",
+          "leaves": "slinks away for good",
+          "carries_off": "drags something away",
+          "calls": "calls from afar, and is on the way home"
+        }
+      },
+      {
+        "tags": [],
+        "words": {
+          "runs_home": "runs to warn the others",
+          "finds_body": "has found a body and calls out",
+          "searches": "goes to look for somebody who should be back",
+          "hunts": "comes looking for you",
+          "calms_down": "thinks that you are gone",
+          "leaves": "has had enough and leaves",
+          "carries_off": "carries off the goods",
+          "hatches": "opens, and something comes out",
+          "gets_up": "gets up from where it lay",
+          "calls": "calls from afar, and is on the way home"
+        }
+      }
+    ]
   },
   "nests": {
     "note": "Nests, egg sacs and graves (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). A visitor who comes within the nest's own `wakes_m` wakes it, one who sneaks later. The next ones come out every `every_s` seconds while somebody is within `stays_awake` times as far, but never more than `at_once` are out together. Where they rise again (`rises`), one who fell gets up once after `rises_s` seconds with `rises_health` of its health, as long as the bones it came from are not destroyed. A nest that nobody has hurt for `mends_s` seconds is whole again. Whoever gets up off the ground is held by `gets_up` while it does.",
