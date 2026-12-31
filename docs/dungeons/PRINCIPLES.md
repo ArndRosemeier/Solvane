@@ -12,7 +12,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | Something that waits under the roof and drops, given away by threads that glitter | [hangs.md](hangs.md) |
 | A guard that stands among statues like one of them and wakes when somebody comes near | [statues.md](statues.md) |
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
-| Steam and melt that blow on their own beat, and burn enemies too | [steam.md](steam.md) |
+| Steam, melt and current in water that come on their own beat, and hit enemies too | [steam.md](steam.md) |
 | False walls with a clue, and small finds without a room: a loose stone, a false bottom, hidden writing, a tripwire | [secrets.md](secrets.md) |
 | Trades for enemies | [Trades](../../systems/BESTIARY.md#trades) |
 | What one notices from how far, lurkers, quiet and loud kinds | [the groundwork](GROUNDWORK.md), order C |

@@ -30,7 +30,7 @@ fn green() -> Color {
     rgb(96, 128, 112)
 }
 fn copper() -> Color {
-    rgb(255, 156, 104)
+    rgb(236, 170, 124)
 }
 fn rubber() -> Color {
     rgb(50, 45, 43)
@@ -39,7 +39,7 @@ fn china() -> Color {
     rgb(222, 214, 198)
 }
 fn deal() -> Color {
-    rgb(134, 110, 86)
+    rgb(186, 156, 120)
 }
 fn amber() -> Color {
     rgb(255, 172, 86)
@@ -300,7 +300,7 @@ fn quays(k: &mut Works) -> EngineResult<()> {
     for (x, z) in [(-11.0, -7.2), (11.2, 6.2), (7.4, 12.8), (-6.8, -12.6)] {
         coil_down(&mut m, quay(x, z)?, k.rng.range([0.42, 0.62]))?;
     }
-    for (x, z) in [(-10.9, 4.4), (10.9, -10.6)] {
+    for (x, z) in [(-10.9, 4.4), (11.7, -13.0)] {
         lamp_post(&mut m, quay(x, z)?)?;
     }
     lay(k, m, vec![room.place()])
@@ -321,8 +321,7 @@ fn drum(m: &mut Casting, at: Vec3, r: f32, deg: f32, rng: &mut Rng) -> EngineRes
     let wide = r * 0.62;
     for k in BOTH {
         let rim = at + v * k * wide + Y * (r - 0.02);
-        lathe(&mut m.enamel, rim - v * 0.045, [v, u], &[(0., r, 0.), (0.09, r, 0.), (0.09, 0.1, 0.), (0.095, 0.05, 0.)], 26, |i| dimmed(deal(), 0.72 + 0.12 * (i % 3) as f32))?;
-        lathe(&mut m.enamel, rim + v * 0.045, [-v, u], &[(0., 0.1, 0.), (0.09, r - 0.01, 0.)], 26, |i| dimmed(deal(), 0.7 + 0.12 * (i % 3) as f32))?;
+        lathe(&mut m.enamel, rim - v * 0.045, [v, u], &[(0., 0.05, 0.), (0.001, r, 0.), (0.089, r, 0.), (0.09, 0.05, 0.)], 26, |i| dimmed(deal(), 0.72 + 0.12 * (i % 3) as f32))?;
         hoop(&mut m.bronze, rim, u, Y, r + 0.004, 0.05, dimmed(rust(), 0.8))?;
         let chock = at + v * k * wide + u * r * 0.62;
         beam(&mut m.enamel, chock - Y * 0.12, chock + Y * rng.range([0.12, 0.16]), 0.16, dimmed(deal(), 0.8))?;
@@ -357,10 +356,10 @@ fn clocking_in(k: &mut Works) -> EngineResult<()> {
     }
     let face = Vec3::new(0., 1.56, back + 0.385);
     lathe(&mut m.lens, face, [Z, Y], &[(0., 0.27, 0.), (0.04, 0.27, 0.), (0.05, 0.22, 0.)], 24, |_| dimmed(copper(), 0.8))?;
-    lathe(&mut m.stone, face + Z * 0.012, [Z, Y], &[(0., 0.215, 0.), (0.03, 0.215, 0.), (0.031, 0.004, 0.)], 24, |_| china())?;
+    lathe(&mut m.stone, face + Z * 0.03, [Z, Y], &[(0., 0.215, 0.), (0.03, 0.215, 0.), (0.031, 0.004, 0.)], 24, |_| china())?;
     for (deg, long) in [(12f32, 0.17), (232., 0.11)] {
         let (s, c) = deg.to_radians().sin_cos();
-        beam(&mut m.bronze, face + Z * 0.055, face + Vec3::new(s * long, c * long, 0.055), 0.018, rgb(40, 34, 32))?;
+        beam(&mut m.bronze, face + Z * 0.066, face + Vec3::new(s * long, c * long, 0.066), 0.018, rgb(40, 34, 32))?;
     }
     m.lens.add_box(Vec3::new(0., 1.12, back + 0.41), Vec3::new(0.26, 0.09, 0.1), dimmed(copper(), 0.7))?;
     beam(&mut m.bronze, Vec3::new(0.36, 1.2, back + 0.2), Vec3::new(0.52, 0.98, back + 0.46), 0.05, rust())?;
@@ -484,10 +483,10 @@ fn mess(k: &mut Works) -> EngineResult<()> {
 fn chair(m: &mut Casting, at: Vec3) -> EngineResult<()> {
     for x in BOTH {
         for z in BOTH {
-            let up = if x < 0. { 1.16 } else { 0.68 };
+            let up = if x < 0. { 1.16 } else { 0.665 };
             beam(&mut m.enamel, at + Vec3::new(x * 0.24, -0.06, z * 0.25), at + Vec3::new(x * 0.25, up, z * 0.25), 0.06, dimmed(deal(), 0.7))?;
         }
-        beam(&mut m.enamel, at + Vec3::new(-0.27, 0.68, x * 0.252), at + Vec3::new(0.3, 0.68, x * 0.252), 0.055, dimmed(deal(), 0.8))?;
+        beam(&mut m.enamel, at + Vec3::new(-0.27, 0.68, x * 0.256), at + Vec3::new(0.3, 0.68, x * 0.256), 0.055, dimmed(deal(), 0.8))?;
     }
     m.enamel.add_box(at + Y * 0.45, Vec3::new(0.54, 0.05, 0.56), deal())?;
     for y in [0.74, 0.92, 1.08] {
@@ -536,11 +535,66 @@ fn winding_shop(k: &mut Works) -> EngineResult<()> {
     winding(&mut m.lens, Vec3::new(-0.06, 0.33, -0.08), Y, [0.34, 0.3], dimmed(copper(), 0.85))?;
     let coils: Vec<_> = feet.iter().skip(2).step_by(4).take(2).map(|f| f.place(&room)).collect();
     lay(k, m, coils)?;
+    let racks: Vec<_> = feet.iter().skip(10).step_by(3).take(2).map(|f| f.place(&room)).collect();
+    spools(k, racks)?;
+    hung_over_the_work(k, &room)?;
     let mut m = Casting::default();
     wall_lamp(&mut m, 2.7, 11.)?;
     let feet = k.feet(&room, 15, 0.3, 2.6);
     let lamps: Vec<_> = feet.iter().skip(1).step_by(4).take(3).map(|f| f.place(&room)).collect();
     lay(k, m, lamps)
+}
+
+/// A rack of spools along the wall: three boards, the wire on them thick and thin.
+fn spools(k: &mut Works, racks: Vec<Place>) -> EngineResult<()> {
+    let mut m = Casting::default();
+    for x in BOTH {
+        for z in BOTH {
+            beam(&mut m.enamel, Vec3::new(x * 1.2, -0.1, z * 0.24 - 0.5), Vec3::new(x * 1.2, 2.1, z * 0.24 - 0.5), 0.09, dimmed(deal(), 0.75))?;
+        }
+    }
+    for y in [0.32, 1.02, 1.72] {
+        m.enamel.add_box(Vec3::new(0., y, -0.5), Vec3::new(2.56, 0.06, 0.56), dimmed(deal(), k.rng.range([0.75, 1.])))?;
+        let mut x = -1.0;
+        while x < 0.95 {
+            let (r, h) = (k.rng.range([0.1, 0.17]), k.rng.range([0.2, 0.36]));
+            if k.rng.chance(0.8) {
+                let foot = Vec3::new(x + r, y + 0.025, k.rng.range([-0.56, -0.44]));
+                turned(&mut m.enamel, foot, [(0., r + 0.03, 0.), (0.03, r + 0.03, 0.), (0.031, 0.03, 0.)], 16, dimmed(deal(), 0.8))?;
+                let tint = [copper(), dimmed(copper(), 0.7), dimmed(copper(), 0.88)][(k.rng.f32() * 3.) as usize % 3];
+                winding(&mut m.lens, foot + Y * 0.028, Y, [r, h], tint)?;
+                turned(&mut m.enamel, foot + Y * (h + 0.022), [(0., 0.03, 0.), (0.001, r + 0.03, 0.), (0.03, r + 0.03, 0.), (0.031, 0.02, 0.)], 16, dimmed(deal(), 0.8))?;
+            }
+            x += 2. * r + 0.12;
+        }
+    }
+    m.stops.push((Vec3::new(0., 1., -0.5), Vec3::new(1.26, 1., 0.3)));
+    lay(k, m, racks)
+}
+
+/// Two lamps over the lathe, and a finished coil in its slings on the hoist.
+fn hung_over_the_work(k: &mut Works, room: &Room) -> EngineResult<()> {
+    let mut m = Casting::default();
+    for (x, z) in [(3.4, -0.4), (4.4, 2.8)] {
+        let top = roof_over(room, x, z);
+        cord(&mut m.bronze, Vec3::new(x, top + 0.1, z), Vec3::new(x, 2.75, z), [0., 0.014], rubber())?;
+        caged(&mut m, Vec3::new(x, 2.8, z), 2.6, 9.)?;
+    }
+    let at = Vec3::new(1.2, 0.8, -2.2);
+    let top = roof_over(room, at.x, at.z);
+    winding(&mut m.lens, at, Y, [0.56, 0.62], copper())?;
+    for y in [-0.03, 0.62] {
+        turned(&mut m.bronze, at + Y * y, [(0., 0.05, 0.), (0.001, 0.5, 0.), (0.035, 0.5, 0.), (0.036, 0.05, 0.)], 20, dimmed(rust(), 0.9))?;
+    }
+    let hook = at + Y * 1.5;
+    for i in 0..3 {
+        let (s, c) = (TAU * i as f32 / 3.).sin_cos();
+        cord(&mut m.bronze, at + Vec3::new(s * 0.44, 0.64, c * 0.44), hook, [0., 0.018], steel())?;
+    }
+    turned(&mut m.bronze, hook - Y * 0.04, [(0., 0.05, 0.), (0.1, 0.09, 0.), (0.3, 0.13, 0.), (0.42, 0.05, 0.)], 12, dimmed(rust(), 0.9))?;
+    cord(&mut m.bronze, hook + Y * 0.34, Vec3::new(at.x, top + 0.1, at.z), [0., 0.03], steel())?;
+    m.stops.push((at + Y * 0.1, Vec3::new(0.48, 0.9, 0.48)));
+    lay(k, m, vec![room.place()])
 }
 
 /// The pump that lost: two barrels, their rods, valves, and the pipe that
@@ -570,9 +624,14 @@ fn pump(k: &mut Works) -> EngineResult<()> {
         handwheel(&mut m.bronze, at + Vec3::new(0.56, y, z * 0.3), -X, 0.24, rgb(132, 56, 42))?;
         beam(&mut m.bronze, at + Vec3::new(0.56, y, z * 0.3), at + Vec3::new(0.9, y, z * 0.3), 0.07, steel())?;
     }
+    for (x, z, power) in [(2.7, -0.9, 2.8), (-3., 1.8, 2.2)] {
+        let top = roof_over(&room, x, z);
+        cord(&mut m.bronze, Vec3::new(x, top + 0.1, z), Vec3::new(x, 3.15, z), [0., 0.014], rubber())?;
+        caged(&mut m, Vec3::new(x, 3.2, z), power, 10.)?;
+    }
     lay(k, m, vec![room.place()])?;
     let mut m = Casting::default();
-    wall_lamp(&mut m, 2.2, 10.)?;
+    wall_lamp(&mut m, 2.6, 10.)?;
     let lamp = at_wall(&room, [0.85, 0.72], 0.3)?.place(&room);
     lay(k, m, vec![lamp])
 }
@@ -586,7 +645,20 @@ fn bunks(k: &mut Works) -> EngineResult<()> {
     if feet.len() < 5 {
         return Err(bad("the bunk room has no walls for its bunks"));
     }
-    for (i, f) in feet.iter().take(HANDS / 2).enumerate() {
+    let along: Vec<_> = feet.iter().take(HANDS / 2).map(|f| (f.at, f.place(&room))).collect();
+    let mut stand: Vec<Place> = along.iter().map(|(_, p)| *p).collect();
+    // The rest stand free, clear of the ways through.
+    let free = [([-3.2, -4.2], 4.), ([3., -3.4], -3.), ([3., -5.8], 5.), ([-3.4, 3.], -6.), ([3.2, 2.9], 2.)];
+    for ([x, z], turn) in free {
+        let at = Vec3::new(x, 0., z);
+        if along.iter().any(|(b, _)| flat::dist(*b, at) < 2.3) {
+            continue;
+        }
+        let mut place = room.place();
+        place.position = place.to_matrix().transform_point3(at);
+        stand.push(place.with_yaw_deg(room.place().yaw_degrees + turn));
+    }
+    for (i, place) in stand.into_iter().enumerate() {
         let mut m = Casting::default();
         for x in BOTH {
             for z in BOTH {
@@ -604,7 +676,7 @@ fn bunks(k: &mut Works) -> EngineResult<()> {
             add_turned_box(&mut m.cloth, Vec3::new(half.x - 0.88, y + 0.1 + half.y * 0.5, 0.), [X, Y, Z], half, tint)?;
         }
         m.stops.push((Y * 0.95, Vec3::new(1.02, 0.95, 0.42)));
-        lay(k, m, vec![f.place(&room)])?;
+        lay(k, m, vec![place])?;
     }
     let mut m = Casting::default();
     for z in [-3.2, 3.4] {
@@ -690,9 +762,9 @@ fn switchboard(k: &mut Works) -> EngineResult<()> {
         let x = -1.35 + 0.54 * i as f32;
         let dial = Vec3::new(x, 2.2, front);
         lathe(&mut m.lens, dial, [Z, Y], &[(0., 0.17, 0.), (0.07, 0.17, 0.), (0.08, 0.14, 0.)], 18, |_| dimmed(copper(), 0.75))?;
-        lathe(&mut m.stone, dial + Z * 0.03, [Z, Y], &[(0., 0.138, 0.), (0.03, 0.138, 0.), (0.031, 0.003, 0.)], 18, |_| china())?;
+        lathe(&mut m.stone, dial + Z * 0.056, [Z, Y], &[(0., 0.138, 0.), (0.03, 0.138, 0.), (0.031, 0.003, 0.)], 18, |_| china())?;
         let (s, c) = (k.rng.range([0.7, 1.2])).sin_cos();
-        beam(&mut m.bronze, dial + Z * 0.066, dial + Vec3::new(s * 0.11, c * 0.11, 0.066), 0.012, rgb(150, 40, 30))?;
+        beam(&mut m.bronze, dial + Z * 0.092, dial + Vec3::new(s * 0.11, c * 0.11, 0.092), 0.012, rgb(150, 40, 30))?;
         // The switch: two jaws, the blade in them, the handle down.
         for y in [1.15, 1.6] {
             m.lens.add_box(Vec3::new(x, y, front + 0.05), Vec3::new(0.12, 0.09, 0.1), dimmed(copper(), 0.8))?;
@@ -703,9 +775,58 @@ fn switchboard(k: &mut Works) -> EngineResult<()> {
     m.stops.push((Vec3::new(0., 1.3, -0.2), Vec3::new(1.7, 1.3, 0.2)));
     m.lamps.push((Vec3::new(0., 2.7, 1.3), rgb(196, 214, 230), 1.2, 7.));
     let board = at_wall(&room, [-0.66, 0.75], 0.5)?.place(&room);
-    lay(k, m, vec![board])?;
+    lay(k, m, vec![board.clone()])?;
     let mut m = Casting::default();
     wall_lamp(&mut m, 2.6, 12.)?;
     let feet = [[0.75, -0.66], [-0.8, -0.6], [0.72, 0.7]].map(|l| at_wall(&room, l, 0.3).map(|f| f.place(&room)));
-    lay(k, m, feet.into_iter().collect::<EngineResult<Vec<_>>>()?)
+    lay(k, m, feet.into_iter().collect::<EngineResult<Vec<_>>>()?)?;
+    cells(k, &room, board.position)
+}
+
+/// What the engine fills when nobody draws on it: jars of acid on racks along
+/// the walls, joined pole to pole, and the cables from them to the wheel.
+fn cells(k: &mut Works, room: &Room, board: Vec3) -> EngineResult<()> {
+    let frame = room.place().to_matrix();
+    let taken = |f: &Foot| flat::dist(frame.transform_point3(f.at), board) < 3.6;
+    let feet: Vec<_> = k.feet(room, 19, 0.62, 3.4).into_iter().filter(|f| !taken(f)).collect();
+    if feet.len() < 5 {
+        return Err(bad("the timekeeper's room has no walls for its cells"));
+    }
+    for (i, f) in feet.iter().step_by(2).take(5).enumerate() {
+        let mut m = Casting::default();
+        for x in BOTH {
+            for z in BOTH {
+                beam(&mut m.enamel, Vec3::new(x * 1.12, -0.1, z * 0.26), Vec3::new(x * 1.12, 1.12, z * 0.26), 0.1, dimmed(deal(), 0.7))?;
+            }
+        }
+        for y in [0.3, 1.1] {
+            m.enamel.add_box(Y * y, Vec3::new(2.5, 0.08, 0.72), dimmed(deal(), 0.85))?;
+            let mut last: Option<Vec3> = None;
+            for j in 0..6 {
+                let foot = Vec3::new(-1. + 0.4 * j as f32, y + 0.035, k.rng.range([-0.05, 0.05]));
+                if k.rng.chance(0.12) {
+                    last = None;
+                    continue;
+                }
+                let glaze = dimmed(rgb(150, 122, 92), k.rng.range([0.7, 1.1]).min(1.));
+                turned(&mut m.stone, foot, [(0., 0.14, 0.), (0.02, 0.155, 0.), (0.4, 0.15, 0.), (0.44, 0.12, 0.), (0.47, 0.13, 0.), (0.471, 0.03, 0.)], 14, glaze)?;
+                let pole = foot + Y * 0.56;
+                turned(&mut m.lens, foot + Y * 0.45, [(0., 0.035, 0.), (0.11, 0.03, 0.), (0.13, 0.05, 0.), (0.15, 0.02, 0.)], 8, copper())?;
+                if let Some(a) = last {
+                    cord(&mut m.lens, a, pole, [-0.05, 0.016], dimmed(copper(), 0.8))?;
+                }
+                last = Some(pole);
+            }
+        }
+        // Up the wall and over to the axle.
+        let top = Vec3::new(0.9 - 0.3 * i as f32, 3.6, -0.5);
+        insulator(&mut m.stone, top, Z, 0.3)?;
+        cord(&mut m.bronze, Vec3::new(top.x, 1.6, -0.1), top + Z * 0.3, [0.05, 0.03], rubber())?;
+        m.stops.push((Y * 0.8, Vec3::new(1.25, 0.8, 0.36)));
+        let place = f.place(room);
+        let hub = (frame.inverse() * place.to_matrix()).inverse().transform_point3(super::timekeeper::axle());
+        cord(&mut m.bronze, top + Z * 0.3, hub, [0.7, 0.03], rubber())?;
+        lay(k, m, vec![place])?;
+    }
+    Ok(())
 }

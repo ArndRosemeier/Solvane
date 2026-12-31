@@ -254,6 +254,25 @@ mod tests {
         assert_ne!(now, arcs(&wet, &ends, 8));
     }
 
+    /// Water that ends at a step is no longer the pool one thinks of, and the
+    /// game would stop at its loading screen.
+    #[test]
+    fn every_current_finds_its_water() {
+        let dir = solvane_base::repo::data().join("dungeons");
+        let mut seen = 0;
+        for file in std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().path()) {
+            if !std::fs::read_to_string(&file).unwrap().contains("\"of\": \"current\"") {
+                continue;
+            }
+            let w = Warren::load(&dir, file.file_stem().unwrap().to_str().unwrap()).unwrap();
+            for h in w.fittings.hazards.iter().filter(|h| h.kind == solvane_areas::dungeon::HazardKind::Current) {
+                seen += 1;
+                assert!(surface(&w, h).len() >= 8, "{}: no water for its current", h.id);
+            }
+        }
+        assert!(seen > 0);
+    }
+
     #[test]
     fn it_runs_only_while_it_harms() {
         assert_eq!(power(HazardPhase::Dormant), [0., 0.]);

@@ -640,7 +640,7 @@ mod tests {
             let id = file.file_stem().unwrap().to_str().unwrap().to_string();
             let warren = Warren::load(&data.join("dungeons"), &id).unwrap();
             let camps = EncountersFile::place(&data, &id).unwrap();
-            for vent in warren.fittings.hazards.iter().filter(|h| h.foes_per_tick.is_some() && h.kind != HazardKind::Current) {
+            for vent in warren.fittings.hazards.iter().filter(|h| h.foes_per_tick.is_some() && h.kind != solvane_areas::dungeon::HazardKind::Current) {
                 seen += 1;
                 let clear = |at: [f32; 2]| flat::dist(at, vent.center) > vent.radius_m + 0.5;
                 for camp in camps.iter().filter(|c| c.y.is_none_or(|y| (y - vent.center[1]).abs() < 3.0)) {

@@ -2950,8 +2950,12 @@
           "history": "concord_span"
         },
         "under-vaults": {
-          "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink], [Lost Assay]",
+          "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink], [Drowned Dynamo], [Lost Assay]",
           "history": "cinderwick_under_vaults"
+        },
+        "drowned dynamo": {
+          "say": "North of Last Shift Works a road goes down to an engine that stands under water, and it is still running. So is the shift. If the cables begin to spit, get out of the water and count to three. [Cinderwick]",
+          "history": "drowned_dynamo"
         },
         "blind mint": {
           "say": "False coin and false passage marks, struck in a cave north of the road out of [Solkara]. Nobody there lights a lamp. Wait for the furnace to breathe out, count them, and go in when it breathes in.",
@@ -8826,7 +8830,7 @@
             "old_overtime"
           ],
           "count": 1,
-          "text": "Take Shift Path north from Last Shift Works into the Drowned Dynamo. Follow the gallery stair, skirt the manifold and pull the lever in the cage. Return to the iron gate, open it and defeat Old Overtime."
+          "text": "Take Shift Path north from Last Shift Works into the Drowned Dynamo. Go down to the engine hall and keep to the stone when the cables spit. The charge hand in the winding shop west of the hall has the key to the iron door on the north quay. Behind it defeat Old Overtime."
         }
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",

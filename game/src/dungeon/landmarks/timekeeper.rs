@@ -15,14 +15,19 @@ const HEIGHT: f32 = 4.82;
 const BACK: f32 = 2.15;
 const SHAFT: f32 = 11.;
 
+/// The axle behind the wheel, in the room's own metres.
+pub(super) fn axle() -> Vec3 {
+    Vec3::new(0., HEIGHT + 0.36, BACK + 1.6)
+}
+
 pub(super) fn prepare(k: &mut Works) -> EngineResult<()> {
     let mut place = k.room("room_6")?.place();
     place.position = place.to_matrix().transform_point3(Vec3::new(0., HEIGHT, BACK));
     let mut art = flywheel(RADIUS)?;
     let mut frame = Mesh::new();
     let mut glass = Mesh::new();
-    let bronze = rgb(179, 112, 78);
-    let oxide = rgb(73, 161, 147);
+    let bronze = rgb(150, 104, 80);
+    let oxide = rgb(74, 112, 102);
     let iron = rgb(88, 82, 77);
     let amber = rgb(222, 164, 86);
     corbels(k, place)?;
@@ -131,7 +136,9 @@ pub(super) fn prepare(k: &mut Works) -> EngineResult<()> {
         lichen: 0.08,
         stains: 0.49,
     })?;
-    k.show(art, vec![place]);
+    let mut wheel = place;
+    wheel.tint = rgb(206, 194, 182);
+    k.show(art, vec![wheel]);
     let at = place
         .to_matrix()
         .transform_point3(Vec3::new(0., -0.5, -1.65));

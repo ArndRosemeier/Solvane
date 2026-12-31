@@ -1,6 +1,6 @@
 {
  "id": "drowned_dynamo",
- "lining": "red_brick",
+ "lining": "works_brick",
  "name": "The Drowned Dynamo",
  "place": "cinderwick",
  "seed": 1015,
@@ -22,7 +22,8 @@
  },
  "pools": [
   {"id": "drowned_dynamo/sump_pool_0", "at": [-1403.56, 2882.5], "radius_m": 8.0, "level": 12.71},
-  {"id": "drowned_dynamo/hall_water", "at": [-1376.0, 2901.0], "radius_m": 22.0, "level": 12.86}
+  {"id": "drowned_dynamo/hall_water", "at": [-1364.0, 2902.0], "radius_m": 17.0, "level": 12.86},
+  {"id": "drowned_dynamo/gallery_water", "at": [-1390.0, 2894.9], "radius_m": 9.0, "level": 12.86}
  ],
  "pieces": [
   {
@@ -47,7 +48,7 @@
   {"id": "room_4", "kind": "chamber", "at": [-1408.0, 13.06, 2908.0], "size": [9.0, 7.4, 9.5], "yaw_deg": 180.0, "pillars": []},
   {"id": "room_5", "kind": "chamber", "at": [-1403.56, 12.1, 2882.5], "size": [8.8, 8.4, 7.6], "yaw_deg": 180.0, "pillars": []},
   {"id": "room_6", "kind": "chamber", "at": [-1368.0, 13.06, 2870.0], "size": [12.0, 10.5, 9.0], "yaw_deg": 180.0, "pillars": []},
-  {"id": "shelf", "kind": "chamber", "at": [-1403.56, 13.06, 2869.4], "size": [4.6, 5.0, 3.3], "yaw_deg": 180.0, "pillars": []},
+  {"id": "shelf", "kind": "chamber", "at": [-1403.56, 13.06, 2870.7], "size": [4.6, 4.5, 2.8], "yaw_deg": 180.0, "pillars": []},
   {"id": "bunk_room", "kind": "chamber", "at": [-1341.0, 13.06, 2908.0], "size": [6.5, 5.6, 10.0], "yaw_deg": 180.0, "pillars": []},
   {"id": "pay_office", "kind": "chamber", "at": [-1326.3, 13.06, 2911.0], "size": [3.8, 4.8, 3.8], "yaw_deg": 180.0, "pillars": []},
   {"id": "larder", "kind": "chamber", "at": [-1417.0, 17.26, 2947.0], "size": [3.6, 4.8, 3.8], "yaw_deg": 180.0, "pillars": []},
@@ -133,8 +134,8 @@
    "at": [-1370.0, 12.3, 2906.0],
    "radius": 13.5,
    "period": 13,
-   "damage": 9,
-   "foes": 16,
+   "damage": 15,
+   "foes": 40,
    "refuge": [-1370.0, 13.06, 2894.2]
   },
   {
@@ -144,8 +145,8 @@
    "at": [-1391.0, 12.3, 2895.0],
    "radius": 8.0,
    "period": 10,
-   "damage": 9,
-   "foes": 16,
+   "damage": 15,
+   "foes": 40,
    "refuge": [-1401.5, 13.06, 2900.4]
   },
   {
@@ -155,8 +156,8 @@
    "at": [-1403.56, 12.1, 2882.5],
    "radius": 8.4,
    "period": 14,
-   "damage": 9,
-   "foes": 16,
+   "damage": 15,
+   "foes": 40,
    "refuge": [-1403.56, 13.06, 2872.5]
   },
   {
@@ -193,7 +194,7 @@
    "yaw": 200,
    "label": "Read the owners’ letter",
    "name": "The owners’ letter · All hands remain at their posts until relieved. Below that, in pencil, to the paymaster alone: relief will not be sent. Do not tell them before pay day.",
-   "on": "altar"
+   "on": "crate"
   },
   {
    "kind": "mark",
