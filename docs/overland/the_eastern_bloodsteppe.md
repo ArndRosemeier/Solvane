@@ -26,11 +26,14 @@ roads and their guards. Hyenas in packs of four and war parties of six no longer
 
 | | Before (1.352) | After |
 | --- | --- | --- |
-| Walks that break no principle | 7 of 24 | WALKS |
-| New groups a day later | 0 to 54% | NEW |
-| Groups on a wild walk | 15 to 43 | GROUPS |
-| Most enemies at once | 11 | MOST |
+| Walks that break no principle | 7 of 24 | 10 to 14 of 25, from run to run |
+| New groups a day later | 0 to 54% | 17 to 64% |
+| Groups on a wild walk | 15 to 43 | 9 to 25 |
+| Most enemies at once | 11 | 3 |
 | Trails | none | 6 |
+
+What the walks still call a fault: a quiet stretch of four minutes now and then (long views over grass, with the herds in them), and by night lionesses and hyenas seen first from
+15 to 20 m.
 
 ## Nobody has played yet
 
