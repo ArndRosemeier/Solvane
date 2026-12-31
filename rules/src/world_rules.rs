@@ -488,10 +488,12 @@ pub enum LifeAct {
     Watch,
     Chant,
     Sleep,
+    /// At the work somebody drives them to (host_captives.rs).
+    Work,
 }
 
 impl LifeAct {
-    pub const ALL: [LifeAct; 9] = [
+    pub const ALL: [LifeAct; 10] = [
         LifeAct::Idle,
         LifeAct::Walk,
         LifeAct::Sit,
@@ -501,6 +503,7 @@ impl LifeAct {
         LifeAct::Watch,
         LifeAct::Chant,
         LifeAct::Sleep,
+        LifeAct::Work,
     ];
 
     /// Its name in the data files and as an animation state.
@@ -515,6 +518,7 @@ impl LifeAct {
             LifeAct::Watch => "watch",
             LifeAct::Chant => "chant",
             LifeAct::Sleep => "sleep",
+            LifeAct::Work => "work",
         }
     }
 

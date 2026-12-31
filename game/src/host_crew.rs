@@ -71,6 +71,10 @@ pub enum CrewWord {
     Pipes,
     /// One of them falls, because the captain has.
     Slackens,
+    /// Not of a crew: a prisoner whose guards are dead runs for the way out (host_captives.rs).
+    BreaksLoose,
+    /// A pair has heard them, and comes to look.
+    HearsThem,
     /// It sits behind its door and has heard a fight (a crew of `neighbours`).
     Listens,
     /// It comes out to see.
@@ -102,6 +106,8 @@ impl CrewWord {
             Self::Feeds => "feeds",
             Self::Pipes => "pipes",
             Self::Slackens => "slackens",
+            Self::BreaksLoose => "breaks_loose",
+            Self::HearsThem => "hears_them",
             Self::Listens => "listens",
             Self::ComesOut => "comes_out",
             Self::Pounds => "pounds",
@@ -411,14 +417,14 @@ impl PatrolWalk {
     }
 
     /// Off along `way`, once, and then it stays where that ends.
-    fn set_out(&mut self, mut way: Vec<Pos>, hurry: f32, pause_s: [f32; 2]) {
+    pub(super) fn set_out(&mut self, mut way: Vec<Pos>, hurry: f32, pause_s: [f32; 2]) {
         let begins = way.iter().take_while(|p| flat::dist(self.at, **p) < 0.3).count();
         way.drain(..begins.min(way.len() - 1));
         (self.route, self.to, self.back, self.once) = (way, 0, false, true);
         (self.hurry, self.pause_s, self.pause_until) = (hurry, pause_s, 0.0);
     }
 
-    fn stand(&mut self, at: Pos) {
+    pub(super) fn stand(&mut self, at: Pos) {
         self.at = at;
         self.set_out(vec![at], 1.0, [0.0; 2]);
         self.pause_until = f32::INFINITY;
@@ -430,7 +436,7 @@ impl PatrolWalk {
     }
 
     /// At the end of the way it was sent.
-    fn arrived(&self) -> bool {
+    pub(super) fn arrived(&self) -> bool {
         self.once && self.pause_until == f32::INFINITY
     }
 }

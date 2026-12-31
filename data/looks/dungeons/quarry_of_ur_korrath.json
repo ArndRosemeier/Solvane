@@ -120,6 +120,66 @@
     49,
     -1800
    ]
+  },
+  "hide": {
+   "eye": [
+    3946.5,
+    69.8,
+    -1715
+   ],
+   "look": [
+    3938,
+    68.6,
+    -1722
+   ]
+  },
+  "lodge": {
+   "eye": [
+    4098,
+    67.8,
+    -1660
+   ],
+   "look": [
+    4109,
+    67.2,
+    -1665.5
+   ]
+  },
+  "drift": {
+   "eye": [
+    4106.6,
+    53.8,
+    -1778
+   ],
+   "look": [
+    4119,
+    53.5,
+    -1774.5
+   ]
+  },
+  "gang": {
+   "eye": [
+    3962,
+    74.2,
+    -1541
+   ],
+   "look": [
+    3969,
+    73,
+    -1551
+   ]
+  },
+  "pens": {
+   "eye": [
+    3911,
+    60,
+    -1730
+   ],
+   "look": [
+    3903,
+    59,
+    -1745
+   ]
   }
  },
  "lights": {
@@ -362,8 +422,8 @@
     "prop": "cage",
     "in": "brand_pens",
     "at": [
-     0.7,
-     -0.5
+     0.72,
+     -0.86
     ],
     "yaw_deg": 170,
     "scale": 1.2
@@ -446,6 +506,126 @@
      -0.74
     ],
     "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "the_nines_hide",
+    "at": [
+     -0.62,
+     -0.1
+    ],
+    "yaw_deg": 80,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "the_nines_hide",
+    "at": [
+     -0.58,
+     -0.36
+    ],
+    "yaw_deg": 95,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "the_nines_hide",
+    "at": [
+     -0.45,
+     -0.6
+    ],
+    "yaw_deg": 60,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "the_nines_hide",
+    "at": [
+     0.5,
+     -0.35
+    ],
+    "yaw_deg": -70,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "the_nines_hide",
+    "at": [
+     0.6,
+     -0.05
+    ],
+    "yaw_deg": -95,
+    "scale": 1.0
+   },
+   {
+    "prop": "fire",
+    "in": "the_nines_hide",
+    "at": [
+     0.02,
+     -0.38
+    ],
+    "yaw_deg": 20,
+    "scale": 0.8
+   },
+   {
+    "prop": "sacks",
+    "in": "the_nines_hide",
+    "at": [
+     -0.66,
+     0.28
+    ],
+    "yaw_deg": 30,
+    "scale": 0.8
+   },
+   {
+    "prop": "torch",
+    "in": "the_nines_hide",
+    "at": [
+     0.55,
+     0.35
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrow",
+    "in": "walled_drift",
+    "at": [
+     0.05,
+     -0.55
+    ],
+    "yaw_deg": 40,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "walled_drift",
+    "at": [
+     0.5,
+     0.45
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "masons_lodge",
+    "at": [
+     -0.86,
+     0.7
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "masons_lodge",
+    "at": [
+     0.45,
+     0.62
+    ],
+    "yaw_deg": 0,
     "scale": 1.0
    }
   ],
