@@ -924,7 +924,7 @@ impl Rules {
         // Aspect.
         let aspect = match seeded {
             Some(s) => Some(s.signature.clone()),
-            None if rng.chance(r.aspect_chance) => self.pick_aspect(b, &biases, rng),
+            None if rng.chance(r.aspect_chance(spec.ilvl)) => self.pick_aspect(b, &biases, rng),
             None => None,
         };
 
@@ -1289,6 +1289,46 @@ fn only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain() {
     ctx.share = DropShare::SeededOnly;
     let personal = r.kill_drop(&ctx, 17).unwrap();
     assert!(personal.items.is_empty() && personal.bags.is_empty());
+}
+
+#[test]
+fn ordinary_enchantments_grow_with_item_level_and_named_gear_keeps_its_signature() {
+    let rules = crate::test_rules();
+    let chance = |rarity: Rarity, level| rules.items.rarities[&rarity].aspect_chance(level);
+    for level in 1..=rules.items.ilvl_max {
+        for rarity in [Rarity::Worn, Rarity::Common, Rarity::Uncommon] {
+            assert_eq!(chance(rarity, level), 0.);
+        }
+        let rare = chance(Rarity::Rare, level);
+        let exquisite = chance(Rarity::Exquisite, level);
+        assert!(0. < rare && rare < exquisite && exquisite < 1.);
+        assert_eq!(chance(Rarity::Mythic, level), 1.);
+        if level > 1 {
+            assert!(rare > chance(Rarity::Rare, level - 1));
+            assert!(exquisite > chance(Rarity::Exquisite, level - 1));
+        }
+    }
+    for (level, rare, exquisite) in [(10, 0.05, 0.25), (60, 0.20, 0.75)] {
+        assert!((chance(Rarity::Rare, level) - rare).abs() < 0.0001);
+        assert!((chance(Rarity::Exquisite, level) - exquisite).abs() < 0.0001);
+    }
+    // Exercise the public assembler as well as the curve. A fixed recipe and
+    // fixed seeds catch a caller using the same chance at both ends.
+    let count = |ilvl| {
+        let spec = ItemSpec {
+            base: "staff".into(), rarity: Rarity::Exquisite, ilvl, region: None,
+            lineage: None, quality: None, crafted: false, class: None,
+        };
+        (0..64).filter(|&seed| {
+            let item = rules.loot(&LootSource::Exact(&spec), seed).unwrap().one().unwrap();
+            rules.item_aspect(&item).is_some()
+        }).count()
+    };
+    assert!(count(10) < 28 && count(60) > 36);
+    let id = "sailcloth_keepsake";
+    let item = rules.loot(&LootSource::Seeded { id }, 12).unwrap().one().unwrap();
+    let named = rules.loot.seeded_items.iter().find(|s| s.id == id).unwrap();
+    assert_eq!(rules.item_aspect(&item).unwrap().id, named.signature);
 }
 
 #[test]
