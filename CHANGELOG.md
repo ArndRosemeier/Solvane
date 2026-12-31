@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Lost Assay: heaps of false silver with lamps by them light the three benches of the great stope, and the day falls down to
+  the pool. The weigh-house has roof beams and three walls of sample drawers.
+
 ## 1.170 (2026-12-31)
 
 - The Lost Assay: grey stones lie about there instead of the green ore of the copper mines, and its slate looks colder.

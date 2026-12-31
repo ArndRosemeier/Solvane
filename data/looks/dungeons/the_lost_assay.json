@@ -12,10 +12,11 @@
   "queue": {"eye": [-860.87, 17.0, 3470.26], "look": [-851.12, 15.4, 3462.08]},
   "weigh_house": {"eye": [-855.31, 17.0, 3446.86], "look": [-849.99, 17.0, 3433.07]},
   "scales": {"eye": [-856.13, 16.6, 3439.06], "look": [-849.55, 17.2, 3432.61]},
+  "weigh_back": {"eye": [-855.39, 17.4, 3430.59], "look": [-847.74, 16.0, 3446.32]},
   "refuge": {"eye": [-891.7, 18.8, 3443.97], "look": [-885.44, 17.400000000000002, 3439.0]},
   "desk": {"eye": [-931.97, 20.7681, 3514.23], "look": [-939.9, 19.4681, 3513.04]}
  },
- "lights": {"torch": {"color": [255, 204, 150], "strength": 1.6, "reach_m": 9}, "brazier": {"color": [255, 196, 136], "strength": 2.4, "reach_m": 10}, "fire": {"color": [255, 172, 100], "strength": 3.0, "reach_m": 10}},
+ "lights": {"torch": {"color": [255, 216, 176], "strength": 1.9, "reach_m": 10}, "brazier": {"color": [255, 212, 168], "strength": 2.8, "reach_m": 10}, "fire": {"color": [255, 172, 100], "strength": 3.0, "reach_m": 10}},
  "eye_brighter_stops": 1.3,
  "eye_compensation_stops": -0.2,
  "landmarks": [],
