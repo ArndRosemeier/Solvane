@@ -17,7 +17,7 @@ fn heather() -> Color {
 }
 /// Trodden earth, and wood where a claw went in.
 fn mud() -> Color {
-    rgb(82, 68, 55)
+    rgb(66, 54, 44)
 }
 fn gouged() -> Color {
     rgb(116, 80, 50)
@@ -103,14 +103,14 @@ fn print(m: &mut Mesh, at: Vec3, ahead: Vec3, size: f32) -> EngineResult<()> {
     let side = Y.cross(ahead);
     let mut pad = |p: Vec3, r: f32, up: f32| turned(m, p, [(-0.03, r * 1.12, 0.), (up, r, 0.), (up + 0.003, r * 0.6, 0.)], 12, mud());
     for (i, off) in [-0.26f32, 0., 0.26].into_iter().enumerate() {
-        pad(at + side * off * size - ahead * off.abs() * 0.35 * size, size * 0.24, 0.008 + 0.003 * i as f32)?;
+        pad(at + side * off * size - ahead * off.abs() * 0.35 * size, size * 0.24, 0.014 + 0.003 * i as f32)?;
     }
     for i in 0..5 {
         let a = (i as f32 - 2.) * 0.42;
         let toe = at + (ahead * a.cos() + side * a.sin()) * size * 0.52;
-        pad(toe, size * 0.095, 0.01)?;
+        pad(toe, size * 0.1, 0.024)?;
         let claw = toe + ahead * size * 0.2;
-        pad(claw, size * 0.03, 0.01)?;
+        pad(claw, size * 0.032, 0.022)?;
     }
     Ok(())
 }
