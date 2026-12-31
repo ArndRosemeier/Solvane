@@ -18,6 +18,13 @@ pub struct Worn<'a> {
     pub durability: f32,
 }
 
+impl<'a> Worn<'a> {
+    /// Only intact equipment contributes stats or enchantments to the wearer.
+    pub fn intact(&self, rules: &Rules) -> Option<&'a Item> {
+        rules.items.durability.intact(self.durability).then_some(self.item)
+    }
+}
+
 /// A kite shield's block chance: shields scale the class's block by their own against it.
 const REFERENCE_SHIELD_BLOCK: f32 = 0.18;
 
@@ -54,6 +61,18 @@ pub const GEAR_STATUS: &str = "worn_gear";
 /// The tag of a status that is simply part of the unit (worn gear's stats):
 /// no HUD icon, no look and no sound (`sounds.json` `quiet_tags`).
 pub const PASSIVE_TAG: &str = "passive";
+
+impl crate::data::StatusDef {
+    /// Only the permanent enchantment carries this tag. Its triggered effects stand alone.
+    pub fn is_enchantment(&self) -> bool {
+        self.toggle && self.tags.iter().any(|tag| tag == "aspect")
+    }
+
+    /// The buff bar shows changes in combat. Worn bonuses belong on the character sheet.
+    pub fn shows_on_buff_bar(&self) -> bool {
+        !self.is_enchantment() && !self.tags.iter().any(|tag| tag == PASSIVE_TAG)
+    }
+}
 
 /// Worn gear's stats that the fight reads (healing power, regeneration,
 /// lifesteal, ... see [`ItemStat::takes_effect`]) as one quiet passive status
@@ -142,7 +161,7 @@ impl Rules {
     pub fn gear_motion(&self, inventory: &Inventory) -> GearMotion {
         inventory
             .worn_at(paperdoll_index(Slot::Feet))
-            .filter(|s| s.durability > self.items.durability.broken_at)
+            .filter(|s| self.items.durability.intact(s.durability))
             .and_then(|s| s.thing.gear())
             .and_then(|item| self.item_aspect(item))
             .and_then(|a| a.motion)
@@ -171,8 +190,7 @@ impl Rules {
         };
         let live: Vec<&Item> = worn
             .iter()
-            .filter(|w| w.durability > self.items.durability.broken_at)
-            .map(|w| w.item)
+            .filter_map(|w| w.intact(self))
             .collect();
         let mut attrs: BTreeMap<Attr, f32> = ATTRS.iter().map(|a| (*a, 0.0)).collect();
         let mut stats: BTreeMap<ItemStat, f32> = BTreeMap::new();
