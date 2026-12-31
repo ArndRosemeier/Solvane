@@ -10,6 +10,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - A sixth trail in the vale: somebody who weighs next to nothing was dragged along. Follow the straw.
 - Pairs of hedges and of sprites in the vale are fairer for somebody alone: a walking hedge has at most a sapling beside it, and a sprite whispers to a smaller one. Every ordinary fight there is now won by every class alone.
 
+## 1.338 (2026-12-31)
+
+- The game starts again: the hills of Khaz-Dûrn had one word too many in the wild animals' file. The two billy goats have portraits, and the world map shows the new hills.
+- The lamps of the Lamp Tree hang from its branches instead of in the air under them, and the Cold Beacon stands in the open.
+
 ## 1.337 (2026-12-31)
 
 - For makers: the walk through a region goes round the doors of the Circle of Nations; one near Cinderwick had stepped through and counted another land's enemies.
