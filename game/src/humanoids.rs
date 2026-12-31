@@ -275,6 +275,8 @@ impl HumanoidSpec {
                         aloft: None,
                         clips: None,
                         own_blow: false,
+                        moves: Vec::new(),
+                        shares_blow: false,
                         file: None,
                         glb: None,
                         height_m: None,

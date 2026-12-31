@@ -1,0 +1,10 @@
+{
+  "note": "Goblins with lamps they stole: three of them stand burning in a ring, for no goblin here sleeps in the dark, and the brass that is left of others lies in a heap. Light and hardly any smoke, so by night one tells them from robbers. They leave the scrap.",
+  "things": [
+    {"prop": "crypt_lantern", "count": [1, 1], "ring": [0.5, 2], "scale": [1.5, 1.7], "upright": true},
+    {"prop": "crypt_lantern", "count": [2, 2], "ring": [3, 5], "scale": [1.2, 1.5], "upright": true},
+    {"prop": "goblin_scrap_pile", "count": [1, 1], "ring": [4, 6], "scale": [0.8, 1.0], "stays": true},
+    {"prop": "bedroll", "count": [2, 2], "ring": [2.4, 3.6], "faces_in": true}
+  ],
+  "fire": {"burns": "warm", "on": "crypt_lantern", "up_m": 0.35, "flames": 0.25, "smoke": 0.15, "light": 3, "range_m": 13}
+}

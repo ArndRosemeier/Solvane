@@ -780,7 +780,8 @@
       ],
       "enemies": [
         "shadow_houses_of_nyx_vael",
-        "iron_tusk_clans"
+        "iron_tusk_clans",
+        "cliff_bandits"
       ],
       "note": "Capital guard of Sylvaris."
     },
@@ -1147,7 +1148,9 @@
         "red_briar_highwaymen"
       ],
       "enemies": [
-        "valenport_yeomanry"
+        "valenport_yeomanry",
+        "high_council_of_sylvaris",
+        "valenport_guard"
       ],
       "start": "scowling"
     },

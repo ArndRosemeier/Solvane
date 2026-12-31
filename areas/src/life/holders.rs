@@ -291,7 +291,10 @@ impl Lots<'_> {
         let level = if home != Home::Pocket { self.field.regions_at(self.continent, at) } else { self.field.at(self.continent, at) };
         let lvl = band_level(level, region);
         let seed = hash3(self.seed, (at[0] * 8.0) as i64, (at[1] * 8.0) as i64 * 8 + n as i64);
-        let mut c = make(self.continent, self.field, recipe, region, ri, n, at, lvl, seed, self.levels, home.on_map(), None)?;
+        let made = |r: &CampRecipe| make(self.continent, self.field, r, region, ri, n, at, lvl, seed, self.levels, home.on_map(), None);
+        // On steep land there is often no room for a round: then they stay at a named place.
+        let stays = || made(&CampRecipe { patrol: None, ..recipe.clone() });
+        let mut c = made(recipe).or_else(|| (home != Home::Pocket).then(stays).flatten())?;
         c.id = format!("{}_held_{id}_{n}", region.id);
         c.active = match &h.active {
             Some(times) => times.clone(),

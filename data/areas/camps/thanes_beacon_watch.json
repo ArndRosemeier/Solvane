@@ -1,0 +1,23 @@
+{
+  "note": "Two of Khaz-Dûrn's guards up at the cold beacon, to see who took its lamp.",
+  "id": "thanes_beacon_watch",
+  "name": "Beacon watch",
+  "mobs": [
+    {
+      "creature": "khaz_durn_road_guard",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "khaz_durn_road_hammer",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "faction": "high_thanes_of_khaz_durn",
+  "spread_m": 5.0
+}

@@ -3,12 +3,61 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+<<<<<<< HEAD
 ## next
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
 
 ## 1.322 (2026-12-31)
+=======
+## 1.333 (2026-12-31)
+
+- The hills round Khaz-Dûrn are wild now. Goblins steal the lamps off the Silver Bark Road and carry them up the hill, still lit, because they are afraid of the dark: by night one sees them climb. On some nights nine of them go in a line.
+- The hills there were steep rock nobody could walk on. Twice as much of the land can be crossed now, and a pass leads through the mountains to a high valley for levels 8 to 10.
+- Billy goats guard rocks of their own and butt whoever comes near off them. Wild goats graze below, and wolves hunt them.
+- Two new sights: the Lamp Tree on its knoll north of the road, and the Cold Beacon on the western crest, where one finds somebody else each time. Six smaller places lie between them and the town, and they change hands too.
+- Seven-Lamp Snib, a goblin who wears every lamp he ever took, and Old Lantern-Horn, a billy as tall as a horse with a lit lamp on his horns, who crosses the hills on some evenings.
+- For makers: `moves` in `looks/creatures.json` lets a model strike with certain shared moves only, and gives a licensed animal without blows of its own the shared ones.
+
+## 1.332 (2026-12-31)
+
+- Whatever great beast you killed today stays dead when the game is loaded again.
+- (Internal) The test of two great beasts that meet takes a third of its time.
+
+## 1.331 (2026-12-31)
+
+- Hunters of the open land hunt what really lives beside them: twenty kinds of prey stood on lists of regions where there are none.
+
+## 1.330 (2026-12-31)
+
+- Tracks no longer stay away at times in steep land; the drake's near Cinderwick was missing on the very first day.
+- For makers: `every_trail_finds_its_way` and `where_a_trail_may_end` now walk the game's own land (`cargo test -p solvane_game --test world_life`), and a quick test
+  names a beast that stands both at a trail's end and in `rares.json`, which stops the game at loading.
+
+## 1.329 (2026-12-31)
+
+- The game no longer stops where a pack has killed a goat.
+- A pack at its kill looks right: the dead animal lies on the ground, and one of the pack you come to has its head in it.
+- Birds also burst out of the wood before a tester with the cheat Aggro Off. Only invisibility keeps them quiet.
+- For makers: `SOLVANE_DEMO=kill` looks at a pack at its kill and at the birds (docs/TESTING.md).
+
+## 1.328 (2026-12-31)
+
+- The wood round Sylvaris has a life of its own: white hinds graze in its clearings, and everybody there hunts them. Lynx go alone, spiders sit under the fallen giants, poachers go
+  from snare to snare by day and with a lamp at night. A light on the road is the council's guard, a light among the trees is a poacher.
+- Fallen giants there change hands: a lynx one day, spiders at night, poachers another day, now and then nobody.
+- Five trails to follow, from a dragged hide to a postrunner who never came to the harbour. Two lead to the Letter Opener and the Vellum Widow.
+- On some days something very large goes through the wood: a grey hart as high as a house in the half light, or the mother of the deadfall spiders at night.
+- The High Council of Sylvaris and the Cliff-Bandits are enemies now; one may come upon their guards and poachers in a fight.
+- Korr of the Lost Clutch is at the end of a trail only, no longer twice in Solkara (the game stopped at its start over it).
+- For makers: `shares_blow` in `data/looks/creatures.json` lets a model without an attack clip strike with the shared blows of its body.
+
+## 1.327 (2026-12-31)
+
+- For makers: a region's own version of a hunter may keep the whole list of what it eats; the test asks that one kind of it lives there, so main passes its check again.
+- The Cliff-Bandits and Valenport's guards are enemies, so their skirmish on the road is really fought.
+>>>>>>> origin/main
 
 ## 1.326 (2026-12-31)
 
