@@ -1246,8 +1246,6 @@ fn plan_camps_scoped(
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
     plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
-    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed }
-        .plan(&mut out, &mut taken)?;
     place_region_life(
         continent,
         life,
@@ -1262,6 +1260,8 @@ fn plan_camps_scoped(
         &mut out,
         &mut taken,
     );
+    // Last, so that no constant home moves (or loses its save key) for them.
+    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed }.plan(&mut out)?;
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);

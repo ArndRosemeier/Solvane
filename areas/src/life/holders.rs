@@ -204,13 +204,9 @@ pub(super) struct Lots<'a> {
 }
 
 impl Lots<'_> {
-    /// Plans every region's `holders`: their camps go to `out`, after the
-    /// hand-placed ones and the starter rings and before the land's own life.
-    pub(super) fn plan(
-        &self,
-        out: &mut Vec<PlannedCamp>,
-        taken: &mut BTreeMap<String, Vec<P2>>,
-    ) -> Result<Vec<HeldPlace>, AreaError> {
+    /// Plans every region's `holders`: their camps go to `out`, after all
+    /// others, into the places the land's constant life left free.
+    pub(super) fn plan(&self, out: &mut Vec<PlannedCamp>) -> Result<Vec<HeldPlace>, AreaError> {
         let mut held = Vec::new();
         let mut why = Vec::new();
         for (ri, region) in self.continent.map.regions.iter().enumerate() {
@@ -224,9 +220,6 @@ impl Lots<'_> {
                     Err(e) => why.push(format!("region {}: {e}", region.id)),
                     Ok(found) => {
                         for (place, camps) in found {
-                            for c in &camps {
-                                taken.entry(c.recipe.clone()).or_default().push(c.at);
-                            }
                             out.extend(camps);
                             held.push(place);
                         }

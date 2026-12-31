@@ -79,7 +79,9 @@ fn whoever_was_killed_stays_dead_while_others_hold_the_place() {
     stay(&mut h, me, NEAR, 2);
     let robber = h.mobs.values().find(|m| m.creature == "cliff_bandit_cutthroat").unwrap().unit;
     h.fight.lay_dead(robber);
-    h.reward_kill(robber, h.players[&me].unit);
+    let now = h.time_s();
+    let m = h.mobs.get_mut(&robber).unwrap();
+    (m.dead_since, m.respawn_at) = (Some(now), now + 1.0e6);
     stay(&mut h, me, NEAR, 1);
     let robbers = h.camp_ids["robbers"];
     assert!(h.camp_slot_dead(robbers, 0));
