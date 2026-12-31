@@ -1,0 +1,420 @@
+{
+ "entrance_style": "wolf_den",
+ "views": {
+  "mouth": {
+   "eye": [
+    254,
+    40.6,
+    -1209
+   ],
+   "look": [
+    236,
+    41,
+    -1205.6
+   ]
+  },
+  "bolt_hole": {
+   "eye": [
+    79,
+    44.6,
+    -1052
+   ],
+   "look": [
+    95,
+    44.6,
+    -1067
+   ]
+  },
+  "gnawing_floor": {
+   "eye": [
+    200,
+    27.6,
+    -1198.5
+   ],
+   "look": [
+    183,
+    26.4,
+    -1194.5
+   ]
+  },
+  "rub": {
+   "eye": [
+    193.6,
+    26.2,
+    -1165
+   ],
+   "look": [
+    196,
+    26,
+    -1147
+   ]
+  },
+  "great_den": {
+   "eye": [
+    172.4,
+    23.6,
+    -1123.6
+   ],
+   "look": [
+    150,
+    23.5,
+    -1117
+   ]
+  },
+  "back": {
+   "eye": [
+    140,
+    24.5,
+    -1126
+   ],
+   "look": [
+    160,
+    23.5,
+    -1121
+   ]
+  },
+  "nursery": {
+   "eye": [
+    151,
+    26.6,
+    -1179
+   ],
+   "look": [
+    138,
+    25.6,
+    -1174
+   ]
+  },
+  "hide": {
+   "eye": [
+    175.6,
+    28.8,
+    -1106.8
+   ],
+   "look": [
+    157,
+    23,
+    -1120
+   ]
+  },
+  "hide_wall": {
+   "eye": [
+    195.5,
+    26,
+    -1124
+   ],
+   "look": [
+    196.3,
+    25.2,
+    -1112
+   ]
+  },
+  "cellar": {
+   "eye": [
+    217.5,
+    27.8,
+    -1150
+   ],
+   "look": [
+    226,
+    27,
+    -1150
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    206,
+    232,
+    140
+   ],
+   "strength": 1.5,
+   "reach_m": 9.0
+  },
+  "brazier": {
+   "color": [
+    226,
+    226,
+    190
+   ],
+   "strength": 2.2,
+   "reach_m": 11.0
+  },
+  "fire": {
+   "color": [
+    255,
+    178,
+    114
+   ],
+   "strength": 3.0,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 1.4,
+ "eye_compensation_stops": -0.1,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   196,
+   196,
+   164
+  ],
+  "strength": 0.055,
+  "mist": [
+   112,
+   112,
+   84
+  ],
+  "mist_strength": 0.024,
+  "mist_per_m": 0.013
+ },
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "lights/prop_light_glowcap_cluster.glb",
+    "scale": 1.0,
+    "glow_m": 1.1,
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "brazier": {
+    "file": "lights/prop_light_glowcap_cluster.glb",
+    "scale": 1.0,
+    "glow_m": 1.1,
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "rootplate": {
+    "file": "pockets/prop_root_plate.glb",
+    "scale": 1.0,
+    "solid": [
+     1.4,
+     1.4,
+     0.8
+    ]
+   },
+   "fungi": {
+    "file": "pockets/prop_shelf_fungi.glb",
+    "scale": 1.0
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "scale": 1.0,
+    "solid": [
+     0.4,
+     0.5,
+     0.4
+    ]
+   },
+   "sacks": {
+    "file": "pockets/prop_flour_sacks.glb",
+    "scale": 1.0
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": [
+   {
+    "prop": "bones",
+    "in": "room_0",
+    "at": [
+     0.1,
+     -0.45
+    ],
+    "yaw_deg": 40,
+    "scale": 1.7
+   },
+   {
+    "prop": "bones",
+    "in": "room_0",
+    "at": [
+     -0.5,
+     0.3
+    ],
+    "yaw_deg": 140,
+    "scale": 1.4
+   },
+   {
+    "prop": "bones",
+    "in": "room_0",
+    "at": [
+     0.5,
+     0.4
+    ],
+    "yaw_deg": 250,
+    "scale": 1.2
+   },
+   {
+    "prop": "rootplate",
+    "in": "room_0",
+    "at": [
+     -0.62,
+     -0.5
+    ],
+    "yaw_deg": 60,
+    "scale": 0.8
+   },
+   {
+    "prop": "canvas",
+    "in": "room_0",
+    "at": [
+     -0.75,
+     0.2
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "room_1",
+    "at": [
+     0.2,
+     -0.74
+    ],
+    "yaw_deg": 70,
+    "scale": 1.3
+   },
+   {
+    "prop": "rootplate",
+    "in": "room_1",
+    "at": [
+     -0.76,
+     0.1
+    ],
+    "yaw_deg": 40,
+    "scale": 0.8
+   },
+   {
+    "prop": "fungi",
+    "in": "room_2",
+    "at": [
+     0.6,
+     -0.5
+    ],
+    "yaw_deg": 200,
+    "scale": 1.4
+   },
+   {
+    "prop": "bones",
+    "in": "room_3",
+    "at": [
+     0.62,
+     0.4
+    ],
+    "yaw_deg": 20,
+    "scale": 1.6
+   },
+   {
+    "prop": "bones",
+    "in": "room_3",
+    "at": [
+     -0.22,
+     -0.8
+    ],
+    "yaw_deg": 110,
+    "scale": 1.5
+   },
+   {
+    "prop": "bones",
+    "in": "room_3",
+    "at": [
+     0.2,
+     -0.72
+    ],
+    "yaw_deg": 300,
+    "scale": 1.2
+   },
+   {
+    "prop": "rootplate",
+    "in": "room_3",
+    "at": [
+     0.12,
+     0.88
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "whelping_den",
+    "at": [
+     0.5,
+     -0.5
+    ],
+    "yaw_deg": 80,
+    "scale": 1.0
+   },
+   {
+    "prop": "sacks",
+    "in": "root_cellar",
+    "at": [
+     -0.72,
+     0.45
+    ],
+    "yaw_deg": 20,
+    "scale": 0.8
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "bones",
+     "at": [
+      -0.4,
+      0.1
+     ],
+     "yaw_deg": 10,
+     "scale": 1.0
+    },
+    {
+     "prop": "fungi",
+     "at": [
+      0.7,
+      -0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.3
+    }
+   ],
+   [
+    {
+     "prop": "fungi",
+     "at": [
+      -0.3,
+      -0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.6
+    }
+   ]
+  ],
+  "bare": [
+   "room_2",
+   "watchers_hide",
+   "root_cellar",
+   "whelping_den"
+  ],
+  "unlit": [
+   "watchers_hide",
+   "root_cellar",
+   "room_2_to_watchers_hide",
+   "room_1_to_root_cellar"
+  ]
+ }
+}
