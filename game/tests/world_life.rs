@@ -1311,7 +1311,7 @@ fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
         .len()
     );
     // Who holds a place only in turn is planned either way: several camps for one place.
-    let standing = |p: &solvane_areas::life::LifePlan| p.camps.len() - solvane_areas::life::held_camps(&p.held).len();
+    let standing = |p: &life_camps::WorldLife| p.camps.len() - solvane_areas::life::held_camps(&p.held).len();
     let (fixed, full) = (standing(&fixed), standing(&full));
     assert!(fixed * 2 < full, "fixed_camps ({fixed}) must skip the majority of whole-continent overland packs ({full})");
 }
