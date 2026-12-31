@@ -31,6 +31,8 @@
     {"id": "uw_quencher", "name": "Hiss, the Quencher", "family": "construct", "trade": "stamper", "levels": [9, 9], "rank": "veteran", "where": ["underways"], "note": "It cooled castings for forty years. Nobody told it that a visitor is not a casting."},
     {"id": "uw_split_pin", "name": "Split Pin", "family": "construct", "trade": "riveter", "levels": [9, 9], "rank": "veteran", "where": ["underways"], "note": "It has been missing one pin since the works closed, and suspects everybody."},
     {"id": "uw_dent", "name": "Dent the Stubborn", "family": "construct", "trade": "stamper", "levels": [11, 11], "rank": "veteran", "where": ["underways"], "note": "A press that got up to see why nothing came down the belt any more."},
+    {"id": "uw_blind_eft", "name": "Blind eft", "family": "reptile", "trade": "snatcher", "levels": [12, 15], "rank": "standard", "where": ["underways"], "note": "White, eyeless and as long as a boat. Hatches in lost nets, goes down to the lake when it is grown."},
+    {"id": "uw_grown_eft", "name": "Grown eft", "family": "reptile", "trade": "gulper", "levels": [13, 15], "rank": "standard", "where": ["underways"], "note": "One that has learned to spit. A few more years, and it will not fit through the passages any more."},
     {"id": "uw_sinker", "name": "Sinker", "family": "ooze", "levels": [13, 13], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_hookbill", "name": "Hookbill", "family": "reptile", "levels": [14, 14], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_last_fare", "name": "The Last Fare", "family": "skeleton", "levels": [15, 15], "rank": "veteran", "where": ["underways"]},
@@ -202,9 +204,12 @@
       "region": "ashen_archipelago",
       "guarantee_gear": true,
       "abilities": [
-        {"id": "uw_tail_sweep", "name": "Tail Sweep", "level": 1, "cast": 2.8, "cooldown": 14, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.7}, "type": "blunt"}}}
+        {"id": "uw_tail_sweep", "name": "Tail Sweep", "level": 1, "cast": 2.6, "cooldown": 13, "dodgeable": true, "aoe": {"radius": 6.5, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.7}, "type": "blunt"}, "movement": {"knockback": 5}}},
+        {"id": "uw_haul_in", "name": "Haul In", "level": 1, "cast": 2.2, "cooldown": 17, "range": 24, "dodgeable": true, "requires": [{"if": "distance_above", "m": 7}], "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "blunt"}, "movement": {"pull_target": true}}},
+        {"id": "uw_break_the_net", "name": "Break the Net", "level": 1, "cast": 2.4, "cooldown": 15, "dodgeable": true, "range": 6, "effects": {"damage": {"amount": {"weapon": 1.45}, "type": "pierce"}}},
+        {"id": "uw_empty_the_lake", "name": "Empty the Lake", "level": 1, "cast": 3.4, "cooldown": 30, "dodgeable": true, "spell": true, "aoe": {"radius": 9, "caster_pulse": true}, "requires": [{"if": "self_hp_below", "pct": 0.65}], "effects": {"damage": {"amount": {"spell": 1.5}, "type": "cold"}, "movement": {"knockback": 4}}}
       ],
-      "rotation": [{"ability": "uw_tail_sweep"}, {"ability": "death_roll"}]
+      "rotation": [{"ability": "uw_empty_the_lake"}, {"ability": "uw_haul_in"}, {"ability": "uw_tail_sweep"}, {"ability": "uw_break_the_net"}]
     },
     {
       "id": "uw_chainwarden",

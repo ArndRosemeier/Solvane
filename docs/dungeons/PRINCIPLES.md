@@ -26,6 +26,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | A light that turns red from time to time and makes who lives there stronger, and rooms that are safe from it | [dark_hours.md](dark_hours.md) |
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
 | A drake that sweeps over a bridge, its shadow first, until somebody attacks it on its perch | [swoops.md](swoops.md) |
+| A beast under a lake that snatches at the edge of a jetty where the water swells, until somebody goes to its home; jetties over water | [lurkers.md](lurkers.md) |
 | Steam, melt and current in water that come on their own beat, and hit enemies too; gusts of wind that carry one along | [steam.md](steam.md) |
 | Stones that circle a middle on a steady beat and strike whoever is in their way | [steam.md](steam.md#circling-stones) |
 | Deep mud that holds people back but not who lives in it, with reeds where the ground is firm | [mire.md](mire.md) |

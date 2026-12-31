@@ -12,6 +12,14 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Pressure Regent has a body of its own, with a crown of governor balls, and two hatches in its hall.
 - Three hidden rooms down there, one of them with a window high over the Regent.
 
+## 1.264 (2026-12-31)
+
+- **Blackwater**, the lake under the Underways (level 12 to 16), is made anew. A jetty crosses it now, with the net menders' hut half way, and Netbreaker swims under the planks: where the water swells, step back. Go to its shore and it is there; kill it and the lake is quiet.
+- Netbreaker and its young have bodies of their own: blind white efts that snap at ankles, and grown ones that spit the lake at you. Their spawn lies in lost nets and opens when somebody stays near.
+- New in Blackwater: a brood shore below the shore stair, a second dry way to the lair, and three secret rooms.
+- For places to come: `lurker` (a beast that snatches at the edge of a pool) and `jetty` (planks over water), docs/dungeons/lurkers.md.
+- The stones that circle in the Sheared Spire strike where one sees them. They were drawn by another clock than the one they hit by.
+
 ## 1.263 (2026-12-31)
 
 - Mirelle's Flooded Dig: the house that fell on its side lies a little deeper in the clay, so no pale patch of its wall shows beside the temple front any more.

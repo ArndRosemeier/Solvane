@@ -337,6 +337,11 @@
           "floors": { "set": "root_floor", "tile_m": 3.0 },
           "tint": { "walls": [1.1, 1, 1.2], "floors": [0.9, 0.85, 1.25] }
         },
+        "black_shingle": {
+          "walls": { "set": "bedded_limestone", "tile_m": 5.0 },
+          "floors": { "set": "river_stones", "tile_m": 3.4 },
+          "tint": { "walls": [0.3, 0.38, 0.44], "floors": [0.24, 0.27, 0.32] }
+        },
         "quay_timber": {
           "walls": { "set": "quay_timber", "tile_m": 3.5 },
           "floors": { "set": "silt_bank", "tile_m": 4.0 },
