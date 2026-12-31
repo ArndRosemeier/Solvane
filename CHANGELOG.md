@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.329 (2026-12-31)
+
+- The game no longer stops where a pack has killed a goat.
+- A pack at its kill looks right: the dead animal lies on the ground, and one of the pack you come to has its head in it.
+- Birds also burst out of the wood before a tester with the cheat Aggro Off. Only invisibility keeps them quiet.
+- For makers: `SOLVANE_DEMO=kill` looks at a pack at its kill and at the birds (docs/TESTING.md).
+
 ## 1.328 (2026-12-31)
 
 - The wood round Sylvaris has a life of its own: white hinds graze in its clearings, and everybody there hunts them. Lynx go alone, spiders sit under the fallen giants, poachers go

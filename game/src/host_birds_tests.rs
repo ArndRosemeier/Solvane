@@ -7,6 +7,7 @@ use crate::host::Event;
 use crate::intent::Intent;
 use solvane_base::flat;
 use solvane_rules::test_rules as rules;
+use solvane_rules::world_rules::LifeAct;
 
 /// A wood everywhere but east of x = 5000.
 struct Wood;
@@ -99,6 +100,22 @@ fn birds_circle_where_several_died_and_over_a_packs_kill() {
     step(&mut h, me, far, 21);
     let there = h.carrion().iter().find(|c| c.fresh).unwrap();
     assert!(flat::dist(there.at, [400.0, 0.0, 0.0]) < 3.0 && there.remains.is_none());
+}
+
+/// Whoever else has a kill.
+#[test]
+fn one_of_the_pack_that_a_player_comes_to_has_its_head_in_the_kill() {
+    let far = [150.0, 0.0, 250.0];
+    let (mut h, me) = place((0..14).map(|i| wolves(&format!("pack{i}"), i as f32 * 25.0)).collect(), far);
+    step(&mut h, me, far, 21);
+    let (c, at) = h.finds_by_camp().max_by_key(|(c, _)| *c).unwrap();
+    assert!(h.finds_by_camp().count() > 1);
+    let near = [at[0], 0.0, at[2] + 80.0];
+    h.put_player(me, near, 0.0);
+    step(&mut h, me, near, 100);
+    let eats = |m: &&crate::host::Mob| m.act == LifeAct::Eat;
+    let eaters: Vec<_> = h.mobs().filter(eats).map(|m| (m.camp, h.eats_at(m.unit))).collect();
+    assert_eq!(eaters, [(c, Some(at))]);
 }
 
 #[test]
