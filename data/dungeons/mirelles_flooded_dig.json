@@ -12,7 +12,7 @@
  "wings": [
   {"name": "The Trenches", "levels": [42, 44], "pieces": ["plank_ramp", "long_trench", "finds_drift", "finds_shed", "column_drift", "column_hall", "breach_drift", "breach", "breach_basin", "volunteers_way", "volunteers_hole", "burst_trench", "burst_columns", "burst_breach"]},
   {"name": "The Sea Gate", "levels": [44, 46], "pieces": ["gate_drift", "sea_gate", "gate_basin", "pump_drift", "kept_way", "kept_things", "burst_gate"]},
-  {"name": "The Face", "levels": [44, 46], "pieces": ["spoil_run", "face_head", "west_ramp", "face_bench", "east_ramp", "face_pit", "lying_door", "lying_porch", "fallen_house", "listening_way", "burst_bench", "burst_pit"]}
+  {"name": "The Face", "levels": [44, 46], "pieces": ["spoil_run", "face_head", "west_ramp", "face_bench", "east_ramp", "face_pit", "lying_door", "fallen_house", "listening_way", "burst_bench", "burst_pit"]}
  ],
  "fittings": [
   {"kind": "door", "id": "dig_pump_gate", "at": [-1655, 51, 1642], "yaw": 90, "name": "Pump gate", "opens": "hand", "from": "front", "look": "portcullis", "open": "Kick the brake off", "shut": "The pump brake is on, at the pump’s end", "says": "The gate goes up, shrieking."},
@@ -23,7 +23,7 @@
   {"kind": "secret", "is": "wall", "id": "dig_volunteers_wall", "at": [-1717.6, 44, 1703], "yaw": 90, "clues": ["footprints", "light"], "distance_m": 6, "open": "Push the boards", "says": "The boards swing inwards on two leather straps.", "close": "Pull the boards to"},
   {"kind": "secret", "is": "wall", "id": "dig_kept_wall", "at": [-1636.4, 45, 1686], "yaw": -90, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Push the clay aside", "says": "The clay is only a hand thick, and still soft."},
   {"kind": "cache", "look": "tin", "id": "dig_kept_things", "at": [-1621.8, 45, 1686], "name": "What Nobody Asked For", "yaw": -90},
-  {"kind": "cache", "look": "coffer", "id": "dig_house_strongbox", "at": [-1704.5, 32, 1799], "name": "The Harbour-Master’s Coffer", "yaw": -120},
+  {"kind": "cache", "look": "coffer", "id": "dig_house_strongbox", "at": [-1704.5, 32, 1802], "name": "The Harbour-Master’s Coffer", "yaw": -120},
   {"kind": "mark", "id": "dig_sayle_letter", "at": [-1730.6, 44, 1705.2], "yaw": 140, "name": "Sayle’s last letter · We told him again today. He wrote it down again. We sleep in here now, because he never digs on this side. Listen at the wall before you go out.", "label": "Read the letter", "on": "crate"},
   {"kind": "secret", "is": "writing", "id": "dig_tally", "at": [-1741.2, 32, 1776], "yaw": 90, "open": "Read the marks", "name": "He is still at it. Day 240. We count him by ear."},
   {"kind": "secret", "is": "stone", "id": "dig_loose_brick", "at": [-1671, 51, 1649], "yaw": 180, "open": "Pull the clay plug out", "name": "A Student’s Hidden Wages"}
@@ -39,7 +39,7 @@
   {"id": "face_head", "kind": "chamber", "at": [-1712, 40, 1732], "size": [20, 11, 8.5], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
   {"id": "face_bench", "kind": "chamber", "at": [-1712, 36, 1748], "size": [20, 14, 9], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
   {"id": "face_pit", "kind": "chamber", "at": [-1712, 32, 1768.5], "size": [20, 14, 13], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
-  {"id": "fallen_house", "kind": "chamber", "at": [-1712, 32, 1797], "size": [11.5, 9.5, 7.5], "pillars": [], "form": {"plan": "box", "roof": "flat"}, "lining": "fallen_house", "rock": {"kind": "dressed", "bed_m": 1.2, "joint_m": 2.4, "wear": 0.04}},
+  {"id": "fallen_house", "kind": "chamber", "at": [-1712, 32, 1800], "size": [11.5, 9.5, 7.5], "pillars": [], "form": {"plan": "box", "roof": "flat"}, "lining": "fallen_house", "rock": {"kind": "dressed", "bed_m": 1.2, "joint_m": 2.4, "wear": 0.04}},
   {"id": "volunteers_hole", "kind": "chamber", "at": [-1728, 44, 1703], "size": [4.6, 4.8, 4.2], "pillars": [], "form": {"plan": "box", "roof": "flat"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
   {"id": "kept_things", "kind": "chamber", "at": [-1624.5, 45, 1686], "size": [4.4, 4.8, 4.4], "pillars": [], "form": {"plan": "box", "roof": "flat"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
   {"id": "plank_ramp", "kind": "tunnel", "points": [[-1700, 64, 1551], [-1700, 64, 1557], [-1700, 53, 1595], [-1700, 53, 1622]], "width_m": 6.5, "height_m": 6.5, "way": {"section": "trapeze"}, "daylight": true},
@@ -51,10 +51,9 @@
   {"id": "spoil_run", "kind": "tunnel", "points": [[-1700, 44, 1690], [-1702, 44, 1705], [-1709, 40.2, 1719], [-1712, 40, 1724.5], [-1712, 40, 1732]], "width_m": 6.5, "height_m": 6.5, "way": {"section": "trapeze"}},
   {"id": "west_ramp", "kind": "tunnel", "points": [[-1712, 40, 1732], [-1722, 40, 1727], [-1728, 40, 1727.5], [-1728, 36, 1740.5], [-1726, 36, 1746], [-1712, 36, 1748]], "width_m": 5, "height_m": 6, "way": {"section": "trapeze"}},
   {"id": "east_ramp", "kind": "tunnel", "points": [[-1712, 36, 1748], [-1701, 36, 1743.5], [-1696, 36, 1743.5], [-1696, 32, 1756.5], [-1698, 32, 1762], [-1712, 32, 1768.5]], "width_m": 5, "height_m": 6, "way": {"section": "trapeze"}},
-  {"id": "lying_door", "kind": "tunnel", "points": [[-1712, 32, 1768.5], [-1712, 32, 1779], [-1712, 32, 1787]], "width_m": 8, "height_m": 4.6, "way": {"section": "square"}},
-  {"id": "lying_porch", "kind": "tunnel", "points": [[-1712, 32, 1787], [-1712, 32, 1797]], "width_m": 8, "height_m": 4.6, "way": {"section": "square"}, "lining": "fallen_house"},
+  {"id": "lying_door", "kind": "tunnel", "points": [[-1712, 32, 1768.5], [-1712, 32, 1783], [-1712, 32, 1800]], "width_m": 8, "height_m": 4.6, "way": {"section": "square"}},
   {"id": "volunteers_way", "kind": "tunnel", "points": [[-1700, 44, 1690], [-1711, 44, 1701.5], [-1717, 44, 1703], [-1728, 44, 1703]], "width_m": 4, "height_m": 4.6, "way": {"section": "vault"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
-  {"id": "listening_way", "kind": "tunnel", "points": [[-1728, 44, 1703], [-1737, 44, 1706], [-1743, 42, 1715], [-1744, 38.5, 1730], [-1744, 35, 1746], [-1743, 32, 1762], [-1741, 32, 1782], [-1733, 32, 1794], [-1712, 32, 1797]], "width_m": 4, "height_m": 4.6, "way": {"section": "vault"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
+  {"id": "listening_way", "kind": "tunnel", "points": [[-1728, 44, 1703], [-1737, 44, 1706], [-1743, 42, 1715], [-1744, 38.5, 1730], [-1744, 35, 1746], [-1743, 32, 1762], [-1741, 32, 1784], [-1733, 32, 1797], [-1712, 32, 1800]], "width_m": 4, "height_m": 4.6, "way": {"section": "vault"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
   {"id": "kept_way", "kind": "tunnel", "points": [[-1641, 45, 1686], [-1633, 45, 1686], [-1624.5, 45, 1686]], "width_m": 4, "height_m": 4.6, "way": {"section": "vault"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
   {"id": "burst_trench", "kind": "tunnel", "points": [[-1704.5, 53, 1615], [-1716, 53, 1615]], "width_m": 4.2, "height_m": 4.6, "way": {"section": "round"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
   {"id": "burst_columns", "kind": "tunnel", "points": [[-1687.5, 44, 1682], [-1676, 44, 1682]], "width_m": 4.2, "height_m": 4.6, "way": {"section": "round"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},

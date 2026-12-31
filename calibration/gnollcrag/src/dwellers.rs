@@ -9,7 +9,9 @@ use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
 use solvane_game::bodies::hangs::{between, By, Hung, Threads};
 use solvane_game::bodies::{lamps_low::LampsLow, moves::Doing, CreatureModels};
+use solvane_game::bodies::sweeps::Sweeping;
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
+use solvane_game::host::sweeps::Sweep;
 use solvane_game::fx_bodies::FxBody;
 use solvane_game::rites_shown::RiteLights;
 use solvane_rules::Rules;
@@ -17,6 +19,7 @@ use std::path::Path;
 
 /// One creature: its model and where it stands.
 struct Dweller {
+    camp: String,
     creature: String,
     model: String,
     at: Vec3,
@@ -26,6 +29,9 @@ struct Dweller {
     /// A bowl over which a rite is sung: how high its light is at the end (m).
     light_m: Option<f32>,
 }
+
+/// How the sweep of a camp stands (`Fittings::sweep`).
+type SweepOf<'a> = &'a dyn Fn(&str) -> Option<Sweep>;
 
 pub struct Dwellers {
     models: CreatureModels,
@@ -71,6 +77,7 @@ impl Dwellers {
                 let [dx, dz] = mob.at;
                 let (x, z) = (camp.at[0] + dx, camp.at[1] + dz);
                 all.push(Dweller {
+                    camp: camp.id.clone(),
                     creature: mob.creature.clone(),
                     model: looks.models_of(&mob.creature).map_err(bad)?[0].clone(),
                     at: Vec3::new(x, floor(x, z), z),
@@ -134,10 +141,18 @@ impl Dwellers {
     }
 
     /// Every frame: the volumes follow their bodies.
-    pub fn update(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
+    pub fn update(&mut self, world: &mut World, frame: &Frame, sweep: SweepOf) -> EngineResult<()> {
         for (i, (d, (body, fx))) in self.all.iter().zip(&mut self.bodies).enumerate() {
             let medium = self.models.looks.medium_of(&d.creature, &d.model);
             let scale = self.models.models[&d.model].scale;
+            if let Some(s) = sweep(&d.camp) {
+                let perch = Place::new(d.at.x, d.at.y, d.at.z).with_yaw_deg(d.yaw_deg).with_scale(scale);
+                let mut flies = Sweeping::default();
+                // Its heading is the way it came in the last tenth of a second.
+                flies.pose(Some(Sweep { since_s: s.since_s - 0.1, ..s }), perch, 0.);
+                world.set_place(*body, flies.pose(Some(s), perch, 0.))?;
+                self.models.show_doing(world, *body, &d.model, Doing { aloft: true, ..Doing::default() })?;
+            }
             fx.update(world, *body, medium, d.at, d.yaw_deg, scale, true, frame.time, frame.dt, i as u32)?;
         }
         let lights: Vec<_> = (0..).zip(&self.all).filter_map(|(i, d)| Some((i, d.at, self.sung, d.light_m?))).collect();

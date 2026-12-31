@@ -14,7 +14,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | A street of houses with lit fronts and rooms one can enter, in any light (`vane::front`, `vane::House`, `drowned::Glow`), and a crier whose whistle calls the next household (`called_by`) | [underways_below_market.md](underways_below_market.md#where-it-lives) |
 | A load that somebody carries on its back along the round, and drops in a fight (`hauls`) | [crews.md](crews.md#what-they-carry-hauls) |
 | Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
-| Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through; alarm bells that hear a fight and call the next room; hatches that hear one and send somebody out to mend whoever fights there | [nests.md](nests.md) |
+| Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through; alarm bells that hear a fight and call the next room, and great anvils that a hand keeps silent; hatches that hear a fight and send somebody out to mend whoever fights there | [nests.md](nests.md) |
 | Smoke in which the dead are stronger and get up once more, until somebody knocks the censer over | [censers.md](censers.md) |
 | Priests who sing over a bowl: a light grows, and something comes through when nobody stops them | [rites.md](rites.md) |
 | A pair that goes under a veil: only a shimmer shows until it strikes | [crews.md](crews.md#pairs-that-go-veiled-veiled) |
@@ -22,8 +22,10 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | A beast that breaks off when it is hurt and waits further in, and lamps that burn low round it | [hangs.md](hangs.md#it-comes-back) |
 | Rot that creeps over the floor out of a knot, until one breaks it (`creeps`) | [creeping_rot.md](creeping_rot.md) |
 | A guard that stands among statues like one of them and wakes when somebody comes near | [statues.md](statues.md) |
+| Canals or a tide that rise over their banks from time to time, and sleepers who get up with the water and lie down after it | [high_water.md](high_water.md) |
 | A light that turns red from time to time and makes who lives there stronger, and rooms that are safe from it | [dark_hours.md](dark_hours.md) |
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
+| A drake that sweeps over a bridge, its shadow first, until somebody attacks it on its perch | [swoops.md](swoops.md) |
 | Steam, melt and current in water that come on their own beat, and hit enemies too; gusts of wind that carry one along | [steam.md](steam.md) |
 | Stones that circle a middle on a steady beat and strike whoever is in their way | [steam.md](steam.md#circling-stones) |
 | Deep mud that holds people back but not who lives in it, with reeds where the ground is firm | [mire.md](mire.md) |

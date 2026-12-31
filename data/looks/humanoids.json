@@ -413,6 +413,7 @@
     "uw_den_lookout": "lookout", "uw_ale_cutpurse": "cutpurse", "uw_cellar_mixer": "firebrand",
     "feather_thief": "cutpurse", "feather_bowman": "lookout", "rope_hand": "brawler",
     "water_toller": "shield_bearer", "lion_keeper": "horn_blower",
+    "roost_table_guard": "shield_bearer", "roost_door_horn": "horn_blower", "roost_cupbearer": "firebrand", "roost_rafter_bow": "archer",
     "red_sail_lookout": "lookout", "red_sail_powder_hand": "firebrand"
   },
   "creatures": {

@@ -80,6 +80,100 @@
       "where": [
         "sky_roost_of_vaelryx"
       ]
+    },
+    {
+      "id": "rime_drake",
+      "name": "Rime-winged drake",
+      "family": "dragonkin",
+      "levels": [
+        53,
+        57
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ],
+      "faction": "scalebound_broods",
+      "note": "Sits on a crag and sweeps over the bridge below it (vent `swoop`). Killed on its perch, the bridge is quiet."
+    },
+    {
+      "id": "roost_fledgling",
+      "name": "Roost fledgling",
+      "family": "dragonkin",
+      "levels": [
+        51,
+        56
+      ],
+      "rank": "minion",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ],
+      "faction": "scalebound_broods",
+      "note": "A drake of this spring. Bites first and wonders afterwards."
+    },
+    {
+      "id": "roost_table_guard",
+      "name": "Shield of the Table",
+      "family": "humanoid",
+      "levels": [
+        51,
+        57
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ],
+      "faction": "scalebound_broods",
+      "trade": "shield_bearer",
+      "note": "Stands between guests and the host, whoever they turn out to be."
+    },
+    {
+      "id": "roost_door_horn",
+      "name": "Horn of the Table",
+      "family": "humanoid",
+      "levels": [
+        51,
+        57
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ],
+      "faction": "scalebound_broods",
+      "trade": "horn_blower",
+      "note": "Announces guests. There has been no other kind for three thousand years, so it always sounds like an alarm."
+    },
+    {
+      "id": "roost_cupbearer",
+      "name": "Cupbearer of the Table",
+      "family": "humanoid",
+      "levels": [
+        51,
+        57
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ],
+      "faction": "scalebound_broods",
+      "trade": "firebrand",
+      "note": "Pours a spirit that burns, and is not particular about where."
+    },
+    {
+      "id": "roost_rafter_bow",
+      "name": "Bow of the Table",
+      "family": "humanoid",
+      "levels": [
+        51,
+        57
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ],
+      "faction": "scalebound_broods",
+      "trade": "archer",
+      "note": "Eats last, sitting where the whole hall can be seen."
     }
   ],
   "bosses": [
@@ -145,7 +239,7 @@
       "id": "honor_captain_vael",
       "name": "Honor-Captain Vael",
       "dungeon": "sky_roost_of_vaelryx",
-      "place": "Second Crag",
+      "place": "Guest Cell",
       "level": 55,
       "rank": "veteran",
       "family": "humanoid",
@@ -429,7 +523,9 @@
     },
     {
       "id": "kaelithra",
-      "relic_templates": ["The Stormward"],
+      "relic_templates": [
+        "The Stormward"
+      ],
       "name": "Kaelithra, Warden of the Veil-Gate",
       "dungeon": "sky_roost_of_vaelryx",
       "place": "Gallery of Fallen Titans",

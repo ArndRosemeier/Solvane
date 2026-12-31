@@ -896,15 +896,6 @@
   ],
   "rotation": [
     {
-      "ability": "venom_craft_coating",
-      "when": [
-        {
-          "if": "self_lacks",
-          "tag": "leeching_venom"
-        }
-      ]
-    },
-    {
       "ability": "hide",
       "when": [
         {
@@ -914,7 +905,16 @@
         {
           "if": "self_resource_pct_above",
           "resource": "endurance",
-          "pct": 0.95
+          "pct": 0.98
+        }
+      ]
+    },
+    {
+      "ability": "venom_craft_coating",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "leeching_venom"
         }
       ]
     },
@@ -944,7 +944,7 @@
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.3
+          "pct": 0.8
         }
       ]
     },
@@ -956,11 +956,16 @@
         },
         {
           "if": "self_hp_below",
-          "pct": 0.95
+          "pct": 0.55
         },
         {
           "if": "self_lacks",
           "tag": "evade"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.4
         }
       ]
     },
@@ -980,19 +985,11 @@
         {
           "if": "self_resource_pct_above",
           "resource": "endurance",
-          "pct": 0.75
+          "pct": 0.85
         },
         {
           "if": "self_lacks",
           "tag": "soft_step"
-        }
-      ]
-    },
-    {
-      "ability": "spine_tap",
-      "when": [
-        {
-          "if": "target_looks_away"
         }
       ]
     },
@@ -1006,7 +1003,50 @@
       ]
     },
     {
+      "ability": "spine_tap",
+      "when": [
+        {
+          "if": "target_looks_away"
+        }
+      ]
+    },
+    {
       "ability": "umbral_execution"
+    },
+    {
+      "ability": "second_shadow",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "pivot_window"
+        },
+        {
+          "if": "self_resource_at_least",
+          "resource": "edge",
+          "amount": 2
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.85
+        }
+      ]
+    },
+    {
+      "ability": "backstab",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.7
+        }
+      ]
     },
     {
       "ability": "rupture",
@@ -1018,12 +1058,66 @@
       ]
     },
     {
-      "ability": "backstab",
+      "ability": "shadow_step_pivot",
       "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "pivot_window"
+        },
         {
           "if": "self_resource_pct_above",
           "resource": "endurance",
-          "pct": 0.8
+          "pct": 0.75
+        }
+      ]
+    },
+    {
+      "ability": "quick_stab",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_resource_pct_above",
+              "resource": "endurance",
+              "pct": 0.65
+            },
+            {
+              "if": "target_hp_below",
+              "pct": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ability": "glass_vial",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "glass_vial"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.95
+        }
+      ]
+    },
+    {
+      "ability": "black_needle",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "bleed"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.75
         }
       ]
     },
@@ -1047,67 +1141,9 @@
             {
               "if": "self_resource_pct_above",
               "resource": "endurance",
-              "pct": 0.65
+              "pct": 0.85
             }
           ]
-        }
-      ]
-    },
-    {
-      "ability": "second_shadow",
-      "when": [
-        {
-          "if": "in_combat"
-        },
-        {
-          "if": "has_aggro"
-        },
-        {
-          "if": "self_lacks",
-          "tag": "pivot_window"
-        },
-        {
-          "if": "self_resource_at_least",
-          "resource": "edge",
-          "amount": 2
-        }
-      ]
-    },
-    {
-      "ability": "quick_stab",
-      "when": [
-        {
-          "if": "self_resource_pct_above",
-          "resource": "endurance",
-          "pct": 0.65
-        }
-      ]
-    },
-    {
-      "ability": "glass_vial",
-      "when": [
-        {
-          "if": "target_lacks",
-          "tag": "glass_vial"
-        },
-        {
-          "if": "self_resource_pct_above",
-          "resource": "endurance",
-          "pct": 0.9
-        }
-      ]
-    },
-    {
-      "ability": "black_needle",
-      "when": [
-        {
-          "if": "target_has",
-          "tag": "bleed"
-        },
-        {
-          "if": "self_resource_pct_above",
-          "resource": "endurance",
-          "pct": 0.75
         }
       ]
     },
@@ -1115,9 +1151,18 @@
       "ability": "sinister_slash",
       "when": [
         {
-          "if": "self_resource_pct_above",
-          "resource": "endurance",
-          "pct": 0.65
+          "if": "any",
+          "of": [
+            {
+              "if": "self_resource_pct_above",
+              "resource": "endurance",
+              "pct": 0.7
+            },
+            {
+              "if": "target_hp_below",
+              "pct": 0.1
+            }
+          ]
         }
       ]
     },
@@ -1131,24 +1176,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "endurance",
-          "pct": 0.65
-        }
-      ]
-    },
-    {
-      "ability": "shadow_step_pivot",
-      "when": [
-        {
-          "if": "in_combat"
-        },
-        {
-          "if": "self_lacks",
-          "tag": "pivot_window"
-        },
-        {
-          "if": "self_resource_pct_above",
-          "resource": "endurance",
-          "pct": 0.75
+          "pct": 0.9
         }
       ]
     }
@@ -1597,6 +1625,25 @@
           }
         ],
         "outnumbered": 15
+      }
+    },
+    {
+      "level": 24,
+      "name": "Seasoned Knife",
+      "text": "Old scars and a practised wrist: 15% more health and 15% more damage.",
+      "status": {
+        "id": "seasoned_knife",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "max_hp_pct",
+            "value": 0.15
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.15
+          }
+        ]
       }
     }
   ]

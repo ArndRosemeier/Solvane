@@ -12,6 +12,59 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Pressure Regent has a body of its own, with a crown of governor balls, and two hatches in its hall.
 - Three hidden rooms down there, one of them with a window high over the Regent.
 
+## 1.263 (2026-12-31)
+
+- Mirelle's Flooded Dig: the house that fell on its side lies a little deeper in the clay, so no pale patch of its wall shows beside the temple front any more.
+
+## 1.262 (2026-12-31)
+
+The Buried City under Cinderwick has its water back. Every two and a half minutes two strokes sound, three canals rise over their quays, and the drowned
+watch that lies there gets up and wades. The streets and bridges stay dry, but the dead hold them. At low water one can slip past
+under the bridges. New are the three canal halls with their house fronts, Justice Flint's bench, soldiers and clerks with trades of
+their own, and three secret ways with chests: one round the first bridge, one that the watermen used, and one that the Last Toll kept for himself.
+
+## 1.261 (2026-12-31)
+
+Single enemies that beat some classes far too often, repaired.
+
+- Computer companions no longer cast a root or a sleep again and again on somebody who is immune to it. A druid beside you is of use against ghosts now.
+- Companion paladins no longer stop in the middle of a fight to cast their blessings anew, and they break spells and finish a wounded enemy more often. Companion monks, rogues and warriors play better too.
+- Rogues get a trait at level 24, Seasoned Knife: 15% more health and 15% more damage. They lost too many fights against single casters, outsiders, liches and dragonkin.
+
+## 1.260 (2026-12-31)
+
+- Mirelle's Flooded Dig: the walls that burst are striped clay like the rest of the trench and no longer grey stone. The drowned scholars stand alone, and the timbermen last less long, so that every class can win each ordinary fight there by itself.
+
+## 1.259 (2026-12-31)
+
+- The Ziggurat of the Shattered Fang, fairer alone: priestesses of veteran strength no longer stand on the
+  main climb, only in the shale and on the north ascent, and both can be gone round. Young singers and guards have their places.
+
+## 1.258 (2026-12-31)
+
+**The Sky-Roost of Vaelryx made anew (level 52 to 60, at the Last Table Star-Circle in the Frozen Crown, 2.2 km north of Kraghold).** Drakes sit on the crags over the two open bridges and sweep down on whoever is on them. First comes the shadow, then the frost. Shoot one off its perch and its bridge is quiet.
+
+- The honour guard still keeps the host's table laid, and goes its rounds with a horn. Dragons are met one at a time now. At a higher monster density there are more of them.
+- Dragon eggs in the aerie and the egg cave hatch when one comes near, unless one is quicker.
+- The stones along both bridges can be seen now. They were always there, but nothing drew them.
+- Three hidden ways: the tunnel that giants dug under the mountain and never used, the hole of a guest who sat down to count the gold, and the brood's own crawl past the second bridge.
+- A new job from level 52: Arvi in Kraghold sends soup up the mountain every midwinter, and would like to know who eats it.
+
+## 1.257 (2026-12-31)
+
+The Vault of the Pale Conclave: the proctors on their round no longer brush the frame of their own door, and a copy that steps
+out of the third glass no longer stands in its shards.
+
+## 1.256 (2026-12-31)
+
+**The Veil of Flame made anew (level 60, behind the ring in the dragons' gallery).** Its smiths have great anvils that listen. A fight nearby makes one hum, and then it rings by itself, and the next smiths put down their work and come. Whoever stands at the anvil keeps it silent.
+
+- The first anvil is right beside the first two smiths, and calls only one more. The one in the square calls three groups, one after the other. The one in the hammer hall calls Kharn's strikers.
+- Fights are with one or two now, no longer with three. More come at a higher monster density.
+- Three hidden places: what eleven mages hung up behind the ring, a room for a king nobody ever had, and the way by which the founders carried their bells into the hall.
+- The mould house and the quench house were bare. Now bells are cast in one, and links for the chain cool in the other.
+- Seven caches and finds, where there were none.
+
 ## 1.255 (2026-12-31)
 
 The Hall of the Frost-Thane (level 48 to 58) made anew: giants and berserkers fight over an empty throne.

@@ -78,6 +78,17 @@ impl Dungeons {
         carved.filter(|(_, w)| w.dark_hour().is_some()).map(|(i, w)| (i, w.clone())).collect()
     }
 
+    /// The places whose canals rise from time to time, by their number.
+    pub(super) fn canals(&self) -> Vec<(usize, Arc<Warren>)> {
+        let carved = self.places.iter().enumerate().filter_map(|(i, p)| Some((i, p.carved.as_ref()?)));
+        carved.filter(|(_, w)| w.high_water().is_some()).map(|(i, w)| (i, w.clone())).collect()
+    }
+
+    /// Whether high water stands over `feet` in the place `camp` belongs to.
+    pub(super) fn flooded(&self, camp: &str, feet: [f32; 3]) -> bool {
+        self.of.get(camp).and_then(|i| self.places[*i].carved.as_ref()).is_some_and(|w| w.flooded_at(feet))
+    }
+
     /// Whether `camp` belongs to the place with this number.
     pub(super) fn is_of(&self, camp: &str, place: usize) -> bool {
         self.of.get(camp) == Some(&place)
