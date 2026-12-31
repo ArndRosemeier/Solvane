@@ -54,14 +54,14 @@
   "fixed": [
    {"id": "wind_cut", "kind": "tunnel", "points": [[2360, 184, -7155], [2360, 184, -7162], [2356, 187, -7184], [2352, 187, -7205]], "width_m": 9, "height_m": 13, "daylight": true},
    {"id": "siege_foot", "kind": "tunnel", "width_m": 4, "height_m": 4.8, "points": [[2362, 187, -7212], [2369, 187, -7214], [2382, 188.6, -7226], [2396, 192, -7238], [2402, 192, -7244]]},
-   {"id": "siege_climb", "kind": "tunnel", "width_m": 4.4, "height_m": 5, "points": [[2402, 192, -7244], [2412.5, 192, -7254.5], [2431, 198, -7271], [2452, 205, -7294], [2466, 212, -7320], [2470, 219, -7346], [2464, 222, -7362], [2458, 222, -7371], [2446, 222, -7377]]},
+   {"id": "siege_climb", "kind": "tunnel", "width_m": 6, "height_m": 7, "points": [[2402, 192, -7244], [2412.5, 192, -7254.5], [2431, 198, -7271], [2452, 205, -7294], [2466, 212, -7320], [2470, 219, -7346], [2464, 222, -7362], [2458, 222, -7371], [2446, 222, -7377]]},
    {"id": "thief_way_in", "kind": "tunnel", "width_m": 4, "height_m": 4.6, "points": [[2262, 196.7, -7292], [2268, 197, -7294], [2277, 200, -7298], [2284, 202.4, -7303]]},
    {"id": "thief_way_out", "kind": "tunnel", "width_m": 4, "height_m": 4.6, "points": [[2284, 202.4, -7303], [2291, 202.8, -7304], [2302, 206.2, -7305], [2310, 209.4, -7311], [2311, 211, -7318], [2310, 211, -7326]]},
-   {"id": "brood_crawl", "kind": "tunnel", "width_m": 4, "height_m": 4.6, "points": [[2293, 208, -7442], [2290, 208.6, -7448], [2287, 210.6, -7455], [2294, 212.6, -7456.5], [2300, 214.2, -7461.5]]}
+   {"id": "brood_crawl", "kind": "tunnel", "width_m": 4, "height_m": 4.6, "points": [[2293, 208, -7442], [2290, 208.6, -7448], [2287, 210.6, -7455], [2294, 212.6, -7456.5], [2300, 214.1, -7463.9]]}
   ]
  },
  "fittings": [
-  {"kind": "door", "id": "sky_warm_stair", "at": [2340.3, 192.72, -7273.8], "yaw": 136, "name": "The hoard-stair chain", "opens": "hand", "from": "front", "look": "portcullis", "open": "Let the chain run", "shut": "A chain holds it down from the hoard’s end", "says": "The chain roars through. In the guest-hall, everyone stops eating.", "rouses": "sky_honor_hall"},
+  {"kind": "door", "id": "sky_warm_stair", "at": [2340.3, 192.72, -7273.8], "yaw": 136, "name": "The hoard-stair chain", "opens": "hand", "from": "front", "look": "portcullis", "open": "Let the chain run", "shut": "A chain holds it down from the hoard’s end", "says": "The chain roars through. In the guest-hall, everyone stops eating.", "rouses": "sky_table"},
   {"kind": "mark", "id": "sky_guest_rule", "at": [2332.2, 192, -7267.6], "yaw": -35, "name": "Guest-law of the Roost · Eat what is offered. Praise the wind. Do not count the gold.", "label": "Read the guest-law", "on": "slab"},
   {"kind": "mark", "id": "sky_banner", "at": [2446.6, 222, -7385.9], "name": "Orc war-banner · Not Stoneborn cloth. Someone carried a clan’s name up here and was turned to rock beside it.", "label": "Lift the frozen banner"},
   {"kind": "mark", "id": "sky_glass", "at": [2373.5, 226, -7460.4], "name": "The Winter Eye · Through the ice, the Pale Crown hangs one shard short of the sky you know.", "label": "Look through the lens"},
@@ -86,7 +86,7 @@
   {"kind": "secret", "is": "writing", "id": "sky_sapper_wrote", "at": [2410.4, 192, -7241], "yaw": -90, "open": "Read the big letters", "name": "THREE MORE DAYS. ALL QUIET ABOVE. BRING SOUP. HROLF"},
   {"kind": "secret", "is": "stone", "id": "sky_titan_stone", "at": [2394.2, 192, -7239.6], "yaw": 90, "open": "Work the block loose", "name": "The Sappers’ Pay, Never Collected"},
   {"kind": "mark", "id": "sky_count", "at": [2286.4, 202.4, -7306], "yaw": -30, "name": "Scratched into the ice · 4,112,806. Four million one hundred and twelve thousand eight hundred and six. Lost my place. One. Two. Three.", "label": "Read the tally", "on": "slab"},
-  {"kind": "mark", "id": "sky_siege_order", "at": [2403.4, 192, -7237.6], "yaw": 30, "name": "Orders to the sappers · Dig to the gallery. Come up behind her. She must not hear a pick. When you are through, strike the drum and we storm the bridges. Below it, in another hand: we are through. It is very quiet. Has anyone heard a drum?", "label": "Read the giants’ orders", "on": "crate"},
+  {"kind": "mark", "id": "sky_siege_order", "at": [2402, 192, -7238.4], "yaw": 30, "name": "Orders to the sappers · Dig to the gallery. Come up behind her. She must not hear a pick. When you are through, strike the drum and we storm the bridges. Below it, in another hand: we are through. It is very quiet. Has anyone heard a drum?", "label": "Read the giants’ orders", "on": "crate"},
   {"kind": "cache", "id": "sky_count_sack", "look": "sack", "at": [2281.4, 202.4, -7300.6], "yaw": 60, "name": "All He Could Carry"},
   {"kind": "cache", "id": "sky_sapper_crate", "look": "crate", "at": [2404.6, 192, -7252.8], "yaw": -40, "name": "The Sappers’ Stores"}
  ]

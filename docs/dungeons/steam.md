@@ -9,7 +9,7 @@ A `vent` in a dungeon's `fittings` blows on a beat of its own. It is announced f
 
 | Field | What it does |
 | --- | --- |
-| `of` | `melt` (the crack in the floor, and what a vent is without the word), `steam` (a brass valve in a grating: it hisses and lets out a wisp, then a column), `dust` (a puffball as big as a barrel: it swells, then bursts into a golden cloud and grows again), `censer` (a brass censer on three legs: its lid rattles and smoulders, then a violet-grey cloud of blight rolls down and lies on the floor as far as it harms) or `current` (in water, see below) |
+| `of` | `melt` (the crack in the floor, and what a vent is without the word), `steam` (a brass valve in a grating: it hisses and lets out a wisp, then a column), `dust` (a puffball as big as a barrel: it swells, then bursts into a golden cloud and grows again), `censer` (a brass censer on three legs: its lid rattles and smoulders, then a violet-grey cloud of blight rolls down and lies on the floor as far as it harms) `current` (in water, see below) or `swoop` (a drake that sweeps over the spot, [a page of its own](swoops.md)) |
 | `damage` | to a player, a companion or a pet, every half second. About five blows land on whoever stays |
 | `foes` | to an enemy who is **in a fight**. Left out: enemies are spared, as at every older vent |
 | `refuge` | a dry place beside it, for the check that there is one |

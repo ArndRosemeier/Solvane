@@ -10179,6 +10179,7 @@
           "text": "From Kraghold travel 590 m east and 2.21 km north to the Last Table Star-Circle. The Sky-Roost opens 22 m north. Look along the east wall of the first hall, among the moulted skins, for a draught where there should be none. Read the orders in the sappers’ camp behind it."
         }
       ],
+      "back": "Tell Arvi in Kraghold how far the sappers got.",
       "done": "They got through? All the way, and nobody drummed. So for three thousand years the best tunnel we ever dug has been one push from done. I will not tell the king, he would want to use it. And Hrolf asked for soup. By name. Good. Then we were right about the soup.",
       "emblem": "eye",
       "equipment": true

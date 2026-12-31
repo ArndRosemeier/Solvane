@@ -617,6 +617,12 @@ impl Vent {
         }
     }
 
+    /// All of a set. Whatever sweeps has one picture of a shadow for all.
+    fn place_all(all: Vec<Self>, world: &mut World) -> EngineResult<Vec<LiveVent>> {
+        let mut shadow = swoop::Shadow::default();
+        all.into_iter().map(|v| v.place(world, &mut shadow)).collect()
+    }
+
     fn place(self, world: &mut World, shadow: &mut swoop::Shadow) -> EngineResult<LiveVent> {
         Ok(match self {
             Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
@@ -1066,8 +1072,7 @@ impl DelveSetPlan {
             });
         }
 
-        let mut shadow = swoop::Shadow::default();
-        let hazards = self.hazards.into_iter().map(|v| v.place(world, &mut shadow)).collect::<EngineResult<_>>()?;
+        let hazards = Vent::place_all(self.hazards, world)?;
 
         let clues = self.clues.into_iter().map(|c| c.spawn(world, host)).collect::<EngineResult<_>>()?;
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));

@@ -18,13 +18,7 @@ The Oath Table (y 96) joins the ways again before the throne (y 104). Lifting th
 
 ## The Sky-Roost of Vaelryx (52–60)
 
-The wind-cut is at 2360, -7155, a few steps from the Last Table. One way leads up through a shed skin and the honour guard's hall to the Aerie (y 205), out over the sea. From there two bridges of rock hang between crags under the open sky, with a sheltered egg cave between them. They end at **Two Drafts** (y 217), where the warm wind meets the cold one:
-
-- **the warm way** leads down to the hoard and Aurelion (y 211). Its chain drops a stair straight back to the honour guard's hall;
-- **the cold way** leads up to the Gallery of Fallen Titans and Kaelithra (y 222);
-- **straight on**, a stair climbs to the Winter Eye (y 226) and out to the crater of the Crown-Rim, where Vaelryx lies (y 230).
-
-The three dragons can be fought in any order.
+Made anew on 31 December 2026, with a page of its own: [the Sky-Roost of Vaelryx](sky_roost_of_vaelryx.md).
 
 ## Building more of this
 
