@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
+
 ## 1.341 (2026-12-31)
 
 - Two new sights in Brambleford Vale. In a field corner north of the village seven scarecrows sit round a table with a lit lantern, and one seat is free. In the east lies a
