@@ -19,7 +19,7 @@ All pieces are called `den_*` in `data/dungeons/underways.json`; the depth is 11
 | `den_back` | the back store, behind the false wall |
 | `den_nook` | the old cooper's room, behind loose bricks in the workshop |
 
-Four ways in: the cooperage door (key on a cask-hand's belt), the hoist shaft in the cooperage floor (one drops in and
+Four ways in: the cooperage door (key on a cask-hand's belt), the hoist shaft in the cooperage floor (11 m, about a tenth of one's health; one drops in and
 cannot climb back), the false wall where the wet prints end, and the cart gate to the Rustworks (barred from inside; blows
 open it, and everybody hears them).
 

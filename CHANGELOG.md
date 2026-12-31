@@ -9,6 +9,21 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The drowned are bodies now and no ghosts, so every weapon hurts them. The smugglers work as cutthroats, lookouts, powder hands and sawbones, and their two gangs send out pairs.
 - The ossuary opens with a key that one of the pilgrims before its door carries. Seven false walls hide four new places and two ways round.
 
+## 1.164 (2026-12-31)
+
+- Nothing changes in the game. The plan for the Below Market has a trader of its own.
+
+## 1.163 (2026-12-31)
+
+- The ale thieves hang up two more lanterns: one at the hoist in the cooperage, one before their door. The light of their den shows
+  in the hoist shaft.
+
+## 1.162 (2026-12-31)
+
+- The Mill-Race near Brambleford (level 5 to 8) is made anew. Goblin flour thieves and giant rats fight over a mill full of flour, and both walk rounds through it. The rats have a cellar of their own with a hill of caked meal, and a boss, Mother Middlings, as long as a flour sack.
+- Snagg carries the crank of the tail-race gate. The rats' own run leads past it, so each of the two leaders has a way down to Old Grindstone.
+- New hidden places there: a spillway behind boards, the miller's snug behind the loft with the fifteenth sack, and a shelf behind the waterfall. The goblins have a pickpocket, a whistler and one who likes sparks.
+
 ## 1.161 (2026-12-31)
 
 - **Silkroot Grotto is a new place** (level 3 to 4, 300 m north-east of Oakhaven). Great roots come through its roofs now, and
