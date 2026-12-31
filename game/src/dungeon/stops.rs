@@ -43,6 +43,7 @@ pub(super) fn of_built(
     let timber = timber.iter().map(|(mesh, at)| (mesh, std::slice::from_ref(at)));
     let built: Vec<_> = stone.chain(timber).collect();
     let mut all = build_all(&built, |(mesh, places)| {
+        near_its_place(warren, mesh.built())?;
         if warren.realm().is_some() {
             return Ok(near_ways(warren, mesh.built(), places));
         }
@@ -54,6 +55,19 @@ pub(super) fn of_built(
         Ok(some.iter().filter(|s| gaps.lacks(s)).copied().collect::<Vec<_>>())
     })?;
     Ok(open.concat())
+}
+
+/// How far a mesh is drawn is measured from its PLACE. One made in the world's metres and laid at
+/// the world's middle stops walkers and is never seen: the facing of three towers in 1.273.
+fn near_its_place(warren: &Warren, mesh: &BuiltMesh) -> EngineResult<()> {
+    const FAR_M: f32 = 150.;
+    let (lo, hi) = mesh.positions.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+    let off = if mesh.positions.is_empty() { 0. } else { Vec3::ZERO.clamp(lo, hi).length() };
+    if off > FAR_M {
+        let id = warren.id();
+        return Err(super::bad(format!("{id}: a set piece {off:.0} m from its own place is never drawn (Works::lay_round)")));
+    }
+    Ok(())
 }
 
 /// The bodies of a mesh of a realm, only where someone can come to them: its

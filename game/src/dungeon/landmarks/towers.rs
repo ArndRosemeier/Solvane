@@ -2,7 +2,7 @@
 //! chains over a lake, because a tower that touches no ground pays no ground tax. The architect's
 //! plan was stamped upside down, so they were built that way: the spires point down, and so do
 //! the windows. Walks of stone slabs hang between them, with a kerb and no rail.
-use super::forms::{beam, boss, dimmed, lathe};
+use super::forms::{arc_line, beam, boss, dimmed, lathe};
 use super::hewn::{axes, block, stone_of, SAWN, SPLIT};
 use super::room::Room;
 use super::works::{jar, wooden, Works};
@@ -13,7 +13,9 @@ use solvane_areas::noise::Rng;
 /// The room whose pillars are the towers' cores, and the air over them.
 const DROP: &str = "drop";
 /// What the towers and the walks are built of.
-const STONE: (&str, f32) = ("ashlar", 3.2);
+const STONE: (&str, f32) = ("marble_face", 2.6);
+/// Rooms with a marble floor.
+const PAVED: [&str; 6] = ["anchors", "loadstone", "chain_court", "lodgings", "watch_loft", "north_landing"];
 /// How high the towers are, from under their lowest course to the top.
 const FOOT_M: f32 = -121.;
 const HEAD_M: f32 = -92.;
@@ -32,8 +34,12 @@ fn rusty() -> Color {
 fn amber() -> Color {
     rgb(255, 184, 96)
 }
+/// The lanterns on the walks: paler than the windows, so that marble stays marble.
+fn candle() -> Color {
+    rgb(255, 214, 160)
+}
 fn slate(rng: &mut Rng) -> Color {
-    dimmed(rgb(92, 104, 122), rng.range([0.7, 1.15]))
+    dimmed(rgb(196, 206, 222), rng.range([0.7, 1.1]))
 }
 
 /// A tower's core: its middle, its radius, and how many chains carry it.
@@ -41,6 +47,13 @@ struct Tower {
     at: Vec3,
     r: f32,
     chains: usize,
+}
+
+impl Tower {
+    /// Where its pieces have their place.
+    fn place(&self) -> Vec3 {
+        self.at.with_y(LEVELS[1])
+    }
 }
 
 fn towers(w: &Warren) -> EngineResult<Vec<Tower>> {
@@ -62,6 +75,10 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
         spire(k, &t)?;
         great_chains(k, &t)?;
     }
+    cold_light(k)?;
+    for id in PAVED {
+        paving(k, id)?;
+    }
     pins(k)?;
     lodgings(k)?;
     k.stone = was;
@@ -70,12 +87,12 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
 
 /// One link of a chain: a long ring, flat enough to be cheap and thick enough to be seen.
 fn link(m: &mut Mesh, c: Vec3, way: Vec3, side: Vec3, half: f32, color: Color) -> EngineResult<()> {
-    const ROUND: usize = 8;
+    let round = if half > 0.5 { 8 } else { 6 };
     let thick = half * 0.2;
     let across = way.cross(side);
     let mut rings = vec![];
-    for i in 0..ROUND {
-        let (s, co) = ((i as f32 + 0.5) * TAU / ROUND as f32).sin_cos();
+    for i in 0..round {
+        let (s, co) = ((i as f32 + 0.5) * TAU / round as f32).sin_cos();
         let out = (side * s * 0.55 + way * co).normalize();
         let p = c + side * s * half * 0.58 + way * co * half;
         let mut ring = vec![];
@@ -88,8 +105,8 @@ fn link(m: &mut Mesh, c: Vec3, way: Vec3, side: Vec3, half: f32, color: Color) -
         }
         rings.push(ring);
     }
-    for i in 0..ROUND {
-        let (a, b) = (&rings[i], &rings[(i + 1) % ROUND]);
+    for i in 0..round {
+        let (a, b) = (&rings[i], &rings[(i + 1) % round]);
         for j in 0..4 {
             let l = (j + 1) % 4;
             m.add_quad(a[j], b[j], b[l], a[l])?;
@@ -181,16 +198,60 @@ pub(super) fn walk(w: &Warren, span: &Crossing, batches: &mut Batch, lamps: &mut
     for s in BOTH {
         beam(&mut m.bronze, Vec3::new(-half, -0.49, s * wide * 0.62), Vec3::new(half, -0.49, s * wide * 0.62), 0.24, dimmed(rusty(), 0.7))?;
     }
+    for s in BOTH {
+        mouth_frame(&mut m, w, &at, s, half, &mut rng)?;
+    }
     // A lantern on every second chain of one side.
     for x in hung.into_iter().step_by(2) {
         let p = Vec3::new(x, 2.35, wide + 0.3 - 0.02);
         lantern(&mut m, p)?;
-        m.lamps.push((p - Z * 0.35, amber(), 15., 11.));
+        m.lamps.push((p - Z * 0.35, candle(), 8., 10.));
     }
     stone_of(STONE.0, STONE.1, &mut m.stone)?;
     super::super::weather::metal().apply_scaled(&mut m.bronze, 1.6)?;
     wooden(&mut m.enamel)?;
     m.publish(vec![place], batches, lamps, solids)
+}
+
+/// The cut stones round the mouth at one end of a walk (`s`: which), square to the wall it opens in:
+/// two jambs that stand on the last slab and a pointed head.
+fn mouth_frame(m: &mut Casting, w: &Warren, at: &engine::glam::Mat4, s: f32, half: f32, rng: &mut Rng) -> EngineResult<()> {
+    const SPRING_M: f32 = 2.9;
+    let room = Room::of(w, DROP)?;
+    // From over the walk towards its end: how far to the rock, beside the mouth and not through it.
+    let rock = |z: f32| {
+        let from = Vec3::new(s * (half - 4.), 1.5, z);
+        let hit = room.wall(at.transform_point3(from) - room.mid, at.transform_vector3(X * s), 7.5)?;
+        Some(from + X * s * (hit + room.mid).distance(at.transform_point3(from)))
+    };
+    let jamb = |k: f32| (12..45).find_map(|i| rock(k * (i as f32 * 0.1 + 0.3))).map(|p| p.with_y(0.));
+    let (Some(a), Some(b)) = (jamb(-1.), jamb(1.)) else {
+        return Err(bad(format!("no wall round the mouth at {}", at.transform_point3(X * s * half))));
+    };
+    let (mid, along) = ((a + b) * 0.5, (b - a).normalize());
+    let (wide, out) = (a.distance(b) * 0.5, along.cross(Y));
+    let square = [out, Y, along];
+    let tints = [dimmed(marble(), 0.98), dimmed(marble(), 0.8)];
+    for k in BOTH {
+        for i in 0..4 {
+            let long = 0.4 + 0.13 * (i % 2) as f32;
+            let tall = (SPRING_M + 0.3) / 4.;
+            let c = mid + along * k * (wide + long - 0.4) + Y * (tall * (i as f32 + 0.5) - 0.3);
+            block(&mut m.stone, c, square, Vec3::new(0.62 + 0.05 * (i % 2) as f32, tall * 0.5 - 0.012, long), tints[i % 2], SPLIT, rng)?;
+        }
+        let turn = Place::new(0., 0., 0.).with_yaw_deg(flat::yaw_along_x(out));
+        let c = mid + along * k * (wide + 0.1) + Y * SPRING_M * 0.5;
+        m.turned.push((Place { position: c, ..turn }, Vec3::new(0.62, SPRING_M * 0.5, 0.5)));
+    }
+    // Two arcs that meet in a point.
+    let line = arc_line(12, wide + 0.05, wide * 0.95, 0.35);
+    for (i, pair) in line.windows(2).enumerate() {
+        let [a, b] = [pair[0], pair[1]].map(|(z, y)| mid + along * z + Y * (SPRING_M + y));
+        let run = (b - a).normalize();
+        let half = Vec3::new(0.66 + 0.05 * (i % 2) as f32, 0.36, a.distance(b) * 0.49);
+        block(&mut m.stone, (a + b) * 0.5, [out, out.cross(run), run], half, tints[i % 2], SPLIT, rng)?;
+    }
+    Ok(())
 }
 
 /// A square lantern with its middle at `p`.
@@ -236,7 +297,15 @@ fn facing(k: &mut Works, t: &Tower) -> EngineResult<()> {
         for j in 0..around {
             let a = TAU * (j as f32 + if i % 2 == 0 { 0. } else { 0.5 }) / around as f32;
             let out = Vec3::new(a.sin(), 0., a.cos());
-            if way_through(&room, t, out, y, 0.95) {
+            // Beside a mouth half a stone goes up to its frame. (None stands up out of a sill.)
+            let free = |a: f32, wide: f32| [-0.42, 0., 0.42].iter().all(|k| !way_through(&room, t, dir(a), y + k * high, wide));
+            let step = TAU / around as f32;
+            if !free(a, 0.95) {
+                for half in BOTH.map(|s| a + s * step * 0.25).into_iter().filter(|a| free(*a, 0.45)) {
+                    let c = Vec3::new(t.at.x, y, t.at.z) + dir(half) * r;
+                    let h = Vec3::new(step * r * 0.25 - 0.012, high * 0.5 - uneven(j, around), 0.42);
+                    block(&mut m.stone, c, axes(half.to_degrees()), h, dimmed(marble(), k.rng.range([0.66, 0.9])), SAWN, &mut k.rng)?;
+                }
                 continue;
             }
             let behind_window = sill(y).is_some() && (a - window_at(a)).abs() * r < 1.25 && !way_through(&room, t, dir(window_at(a)), sill(y).unwrap_or(y), 1.);
@@ -261,7 +330,7 @@ fn facing(k: &mut Works, t: &Tower) -> EngineResult<()> {
             }
         }
     }
-    k.lay(m, vec![Place::new(0., 0., 0.)])
+    k.lay_round(m, t.place())
 }
 
 /// Neighbours in a ring reach into each other behind their faces: so that no two of them end at
@@ -332,7 +401,7 @@ fn crown(k: &mut Works, t: &Tower) -> EngineResult<()> {
         let profile = [(-0.2, r + 0.3, 0.), (-0.2, r + 0.56, 0.), (0.2, r + 0.56, 0.), (0.2, r + 0.3, 0.)];
         lathe(&mut m.bronze, Vec3::new(t.at.x, y, t.at.z), [Y, X], &profile, 56, |_| dimmed(rusty(), 0.85))?;
     }
-    k.lay(m, vec![Place::new(0., 0., 0.)])
+    k.lay_round(m, t.place())
 }
 
 /// The slate roof of a tower, which hangs under it with its point to the water.
@@ -379,10 +448,11 @@ fn spire(k: &mut Works, t: &Tower) -> EngineResult<()> {
         let r = radius(f + 0.1) * 0.7;
         m.stops.push((top - Y * (f + 0.1) * long, Vec3::new(r, long * 0.1, r)));
     }
-    stone_of("cellar_flags", 2.4, &mut slates)?;
+    let mut slates = made_round(&slates, t.place())?;
+    stone_of("drowned_slate", 2.4, &mut slates)?;
     slates.set_surface_material(SurfaceMaterial { roughness: 0.62, ..Default::default() });
-    k.show(slates, vec![Place::new(0., 0., 0.)]);
-    k.lay(m, vec![Place::new(0., 0., 0.)])
+    k.show(slates, vec![Place::new(t.place().x, t.place().y, t.place().z)]);
+    k.lay_round(m, t.place())
 }
 
 /// What carries the towers: chains as thick as a man, from rings in their tops into the rock.
@@ -396,7 +466,7 @@ fn great_chains(k: &mut Works, t: &Tower) -> EngineResult<()> {
         chain(&mut m.bronze, foot, top - dir(a) * 0.4, 1.05, &mut k.rng)?;
         lathe(&mut m.bronze, foot - Y * 0.3, [Y, X], &[(0., 1.1, 0.), (0.4, 1.0, 0.), (0.55, 0.7, 0.), (0.56, 0.01, 0.)], 14, |_| dimmed(rusty(), 0.8))?;
     }
-    k.lay(m, vec![Place::new(0., 0., 0.)])
+    k.lay_round(m, t.place())
 }
 
 /// An iron pin as long as a man: its shaft, its head and its point.
@@ -404,6 +474,46 @@ fn pin(m: &mut Mesh, foot: Vec3, way: Vec3, long: f32, color: Color) -> EngineRe
     let side = way.any_orthonormal_vector();
     let profile = [(0., 0.02, 0.), (0.25, 0.13, 0.), (long - 0.36, 0.15, 0.), (long - 0.35, 0.3, 0.), (long - 0.06, 0.32, 0.), (long, 0.24, 0.), (long + 0.01, 0.01, 0.)];
     lathe(m, foot, [way, side], &profile, 10, |_| color)
+}
+
+/// Light without a fire, from the glow-worms on the wet roof: blue, faint and from high up, so that
+/// one sees the rock and the lake behind the towers.
+fn cold_light(k: &mut Works) -> EngineResult<()> {
+    let room = k.room(DROP)?;
+    let blue = rgb(104, 152, 214);
+    for (x, z) in [(0.05, -0.72), (0.62, -0.2), (-0.1, 0.02), (-0.72, 0.1), (0.1, 0.74), (-0.5, 0.62)] {
+        let over = room.mid + Vec3::new(x * room.size.x, 0., z * room.size.z);
+        k.light(Lamp::point(over.with_y(HEAD_M + 4.), blue, 60., 46.));
+        // (Over the mist: a light in it shows as a ball.)
+        k.light(Lamp::point(over.with_y(-125.), blue, 26., 30.));
+    }
+    Ok(())
+}
+
+/// A floor of marble flags in two tones, worn, cracked, and some gone.
+fn paving(k: &mut Works, id: &str) -> EngineResult<()> {
+    const FLAG_M: f32 = 1.3;
+    let room = k.room(id)?;
+    let mut flags = Mesh::new();
+    let n = [room.size.x, room.size.z].map(|s| (s / FLAG_M).ceil() as i32);
+    for (i, j) in (-n[0]..=n[0]).flat_map(|i| (-n[1]..=n[1]).map(move |j| (i, j))) {
+        let p = Vec3::new(i as f32, 0., j as f32) * FLAG_M;
+        let feet = [[0., 0.], [-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(|[x, z]| room.floor(p + Vec3::new(x, 0., z) * FLAG_M));
+        let [Some(c), ..] = feet else { continue };
+        // Only where the floor is level: a way that climbs out of the room keeps its rock.
+        let level = feet.iter().flatten().all(|f| (f.y - c.y).abs() < 0.12);
+        if !level || room.air(c + Y * 0.8) < 0. || k.rng.f32() < 0.05 {
+            continue;
+        }
+        let tint = if (i + j).rem_euclid(2) == 0 { marble() } else { rgb(138, 146, 158) };
+        let top = feet.iter().flatten().fold(c.y, |a, f| a.max(f.y)) + k.rng.range([0.015, 0.045]);
+        let turn = k.rng.range([-0.8, 0.8]);
+        let half = Vec3::new(FLAG_M * 0.5 - 0.012, 0.09, FLAG_M * 0.5 - 0.012);
+        block(&mut flags, c.with_y(top - 0.09), axes(turn), half, dimmed(tint, k.rng.range([0.6, 0.92])), SAWN, &mut k.rng)?;
+    }
+    stone_of(STONE.0, 1.9, &mut flags)?;
+    k.show(flags, vec![room.place()]);
+    Ok(())
 }
 
 /// The chain court: the ends of four great chains come through its roof and are pinned into the
@@ -425,6 +535,10 @@ fn pins(k: &mut Works) -> EngineResult<()> {
         }
         pin(&mut m.bronze, base + Y * 1.12 - X * 0.95, X, 1.75, dimmed(rusty(), 1.15))?;
         chain(&mut m.bronze, base + Y * 1.0, top + Y * 0.5, 0.62, &mut k.rng)?;
+        let hung = base + Y * 3.1 - X * x.signum() * 0.62;
+        beam(&mut m.bronze, hung + Y * 0.42, hung + Y * 0.42 + X * x.signum() * 0.62, 0.07, rusty())?;
+        lantern(&mut m, hung)?;
+        m.lamps.push((hung - X * x.signum() * 0.4, candle(), 13., 12.));
         m.stops.push((base + Y * 0.9, Vec3::new(0.85, 0.9, 0.85)));
     }
     // Eleven drawn.

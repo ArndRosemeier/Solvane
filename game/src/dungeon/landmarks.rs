@@ -642,6 +642,13 @@ pub(super) fn prepare(
     Ok(cold)
 }
 
+/// A mesh made in the world's metres, for a place at `at`. Give it its picture afterwards.
+fn made_round(m: &Mesh, at: Vec3) -> EngineResult<Mesh> {
+    let mut moved = Mesh::new();
+    moved.append_translated(m, -at)?;
+    Ok(moved)
+}
+
 impl Casting {
     /// Stop walkers at the box round everything in `part` (laid square to
     /// the casting's axes).
@@ -649,6 +656,18 @@ impl Casting {
         if let Some((lo, hi)) = part.bounds() {
             self.stops.push(((lo + hi) * 0.5, (hi - lo) * 0.5));
         }
+    }
+    /// The same casting for a place that stands at `at`, where it was made in the world's own
+    /// metres. How far a thing is drawn is measured from its place: see `stops::near_its_place`.
+    fn made_round(mut self, at: Vec3) -> EngineResult<Self> {
+        for m in [&mut self.stone, &mut self.bronze, &mut self.enamel, &mut self.cloth, &mut self.lens, &mut self.light] {
+            *m = made_round(m, at)?;
+        }
+        self.stops.iter_mut().for_each(|(v, _)| *v -= at);
+        self.turned.iter_mut().for_each(|(p, _)| p.position -= at);
+        self.lamps.iter_mut().for_each(|l| l.0 -= at);
+        self.beds.iter_mut().for_each(|b| b.0 -= at);
+        Ok(self)
     }
     fn make(form: Form) -> EngineResult<Self> {
         let mut m = Self::default();
