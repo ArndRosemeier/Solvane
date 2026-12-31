@@ -12,6 +12,30 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   Ash-Clad is always at home now and has learnt to strike the hour.
 - Whoever is raised from the dead gets up off the ground instead of standing there at once.
 
+## 1.136 (2026-12-31)
+
+- The check that starts the game registers the looks of the people it dresses, as the game does (it failed since 1.134).
+
+## 1.135 (2026-12-31)
+
+- The maps of the caves by which enemies find their way are made faster while a dungeon loads.
+
+## 1.134 (2026-12-31)
+
+- The torch of a firebrand burns, and the flame stands on its head whichever way the hand turns. Any of the world's people who
+  carries a hand torch has the same flame. A player's own torch stays unlit for now.
+
+## 1.133 (2026-12-31)
+
+- Enemies, pets and companions find their way through every dungeon, from any room to any other. They keep off the rim of a
+  ledge, climb out of the water onto a quay, and take the built stairs of the small delves. Whoever chases you from outside
+  comes in by the cave's mouth instead of running against the rock. Where a low kerb, crate or table bars the
+  whole way they climb over it.
+- The floor at the foot of a cave wall is the same however one asks for it. Now and then it was taken for a metre lower, and
+  an enemy walking up out of the water there stood still.
+- Someone in a passage deep below a pool is no longer lifted up into its water, as happened under the great cistern of the
+  Undercroft.
+
 ## 1.132 (2026-12-31)
 
 - A loose stone in a dungeon's wall gives itself away by ragged remains of pale mortar round it and crumbs of

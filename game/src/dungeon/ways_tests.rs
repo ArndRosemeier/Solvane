@@ -10,8 +10,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Instant;
 
-/// The rooms one gets to from no other, or out of which one gets nowhere, with the reason. One
-/// that is not here fails, and so does one that is here and can be reached.
+/// The rooms one gets to from no other, out of which one gets nowhere or in which nobody stands,
+/// with the reason. One that is not here fails, and so does one that is here and can be reached.
+/// `<room> > <room>`: a walk that sticks on the way, where the host's own help has to do
+/// (`host_snag.rs`: who gets nowhere slips past).
 const APART: &str = include_str!("apart.json");
 
 /// How tall the walker is, as the standalone server has it (m).
@@ -76,6 +78,7 @@ fn a_mob_gets_from_every_room_to_every_other() {
             // (A table or a statue may stand in the middle of it, or water.)
             match map.near([r.at[0], r.at[1] + 0.5, r.at[2]], 20).or_else(|| map.over(r.at)) {
                 Some(cell) => stands.push((r.id, cell)),
+                None if known.contains_key(r.id) => {}
                 None => wrong.push(format!("{}: nobody stands in {}", w.id(), r.id)),
             }
         }
@@ -98,6 +101,9 @@ fn a_mob_gets_from_every_room_to_every_other() {
                 if (i + 1) % stands.len() == j || (j + 1) % stands.len() == i {
                     walked += 1;
                     if let Err(why) = walks(&mut caves, &|[x, y, z]| [x, super::body_y(&land, x, z, y, TALL_M), z], map.place(a), map.place(b), way.m * 1.3 + 5.) {
+                        if known.contains_key(&format!("{from} > {to}")) {
+                            continue;
+                        }
                         wrong.push(format!("{}: from {from} to {to} ({:.0} m) it {why}", w.id(), way.m));
                     }
                 }
@@ -109,6 +115,9 @@ fn a_mob_gets_from_every_room_to_every_other() {
             if cut_off != known.contains_key(*room) {
                 wrong.push(format!("{}: {room} gets to {out} rooms and is got to from {into} of {}; {:?}", w.id(), stands.len() - 1, rim(&map, stands.iter().find(|s| s.0 == *room).unwrap().1)));
             }
+        }
+        for gone in known.keys().filter(|k| !k.contains('>') && !rooms(w).any(|r| r.id == **k)) {
+            wrong.push(format!("{}: apart.json names {gone}, which is no room of it", w.id()));
         }
         println!(
             "{}: {} rooms, {cells} places to stand, {} kB, made in {ms} ms, longest way {longest:.0} m, slowest search {slowest} us, {walked} walked, {} pairs without a way",

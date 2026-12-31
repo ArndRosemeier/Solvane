@@ -1,1 +1,17 @@
-{}
+{
+  "gnollcrag_warrens": {
+    "war_hall > east_burrow": "At the west pool a shelf of rock hangs over the water: a body steps onto it, the map has it swim below."
+  },
+  "sunken_forge_of_bel_khaz": {
+    "great_shaft": "The foot of the ore hoist, 20 m under the lowest gallery: whoever falls there stays."
+  },
+  "the_mill_race": {
+    "burnt_gap": "The hole the fire left over the wheel: nothing to stand on."
+  },
+  "the_sheared_spire": {
+    "ley_throat": "A shaft over the ley pool: nothing to stand on."
+  },
+  "underways": {
+    "abyss": "60 m under the bridges, with no way up."
+  }
+}
