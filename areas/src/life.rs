@@ -15,6 +15,8 @@
 //! camps, so the host, every guest and the map tool agree without sending
 //! them anywhere.
 
+pub mod great;
+
 use crate::continent::Continent;
 use crate::noise::{hash3, Rng};
 use crate::places::{
@@ -85,6 +87,9 @@ pub struct RegionLife {
     /// decides who lives there.
     #[serde(default)]
     pub pack_slope: Option<f32>,
+    /// Something big, now and then: what may cross its wild.
+    #[serde(default)]
+    pub great: Option<great::Great>,
     /// Pits and snares on the way to its people's camps, and ambushes beside
     /// its roads (docs/overland/traps.md).
     #[serde(default)]
@@ -594,6 +599,7 @@ impl LifeData {
             rare_homes: BTreeMap::new(),
         };
         life.check(map)?;
+        great::check(&life.regions)?;
         Ok(life)
     }
 

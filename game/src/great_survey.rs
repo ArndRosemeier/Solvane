@@ -1,0 +1,97 @@
+//! What crosses the wild (`great` in the region files) finds its way on the real
+//! land, with every camp and place there, through the host's own planner.
+use super::{prepare_land, Land};
+use solvane_base::flat;
+use solvane_game::ambient::CritterLand;
+use solvane_game::host::{great::Shut, overland::OverlandStreamer, Host, OpenGround};
+use solvane_rules::{rng::Rng, test_rules};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+const SPOTS: usize = 12;
+/// The map of a region has a sign for every so many metres.
+const MAP_M: f32 = 30.0;
+
+/// Whoever is out in the wild of a region that has any meets one of its great
+/// things from most places. Prints every region and place (`SOLVANE_AT`).
+#[test]
+#[ignore = "slow: builds the world and its camps"]
+fn great_things_find_their_way_from_most_places() {
+    let rules = test_rules();
+    let Land { continent, area, camps, overland_guidelines, encounters, looks, .. } = prepare_land(rules).unwrap();
+    let land = Arc::new(CritterLand { area, continent: continent.clone() });
+    let by_place = |at| continent.map.places.iter().any(|p| flat::dist(p.at, at) < p.footprint_m.unwrap_or(0.0) + 60.0);
+    let mut poor = vec![];
+    let with: Vec<String> = (overland_guidelines.life().regions.iter()).filter(|(_, r)| r.great.is_some()).map(|(id, _)| id.clone()).collect();
+    assert!(!with.is_empty());
+    let mut rng = Rng::new(3);
+    let mut host = Host::new(rules, OpenGround, "Great survey", vec![]);
+    let floor = continent.clone();
+    let mut stream = OverlandStreamer::new(overland_guidelines, continent.clone(), land, looks, rules, move |x, z, y| Ok(y.unwrap_or_else(|| floor.height(x, z))))
+        .with_encounters(&mut host, camps, &encounters);
+    host.set_clock(1000.0);
+    let who = host.join("Ava", [0.0; 3], 0.0);
+    for id in &with {
+        let region = continent.map.regions.iter().position(|r| &r.id == id).unwrap();
+        let ends = |axis: usize| {
+            let all = || continent.map.regions[region].outline.iter().flatten().map(|p| p[axis]);
+            [all().fold(f32::MAX, f32::min), all().fold(f32::MIN, f32::max)]
+        };
+        let (wide, long) = (ends(0), ends(1));
+        host.put_player(who, [(wide[0] + wide[1]) * 0.5, 0.0, (long[0] + long[1]) * 0.5], 0.0);
+        stream.sync(&mut host, usize::MAX).unwrap();
+        println!("{id}: `.` open to something big, `f` fields and towns, `k` kept clear, `^` rock, water, steep, `c` a camp, `p` a place");
+        for j in 0..=((long[1] - long[0]) / MAP_M) as i32 {
+            let sign = |i: i32| {
+                let at = [wide[0] + i as f32 * MAP_M, long[0] + j as f32 * MAP_M];
+                if continent.region_index(at[0], at[1]) != region {
+                    return ' ';
+                }
+                match stream.great_ground(&host, at) {
+                    Ok(()) => '.',
+                    Err(Shut::Worked) => 'f',
+                    Err(Shut::Kept) => 'k',
+                    Err(Shut::Rough) => '^',
+                    Err(Shut::Camp) => 'c',
+                    Err(Shut::Place) => 'p',
+                }
+            };
+            println!("{}", (0..=((wide[1] - wide[0]) / MAP_M) as i32).map(sign).collect::<String>());
+        }
+        let (mut found, mut spots) = (0, 0);
+        while spots < SPOTS {
+            let [x, z] = [rng.range(wide), rng.range(long)];
+            if continent.region_index(x, z) != region || continent.coast_distance(x, z) < 60.0 || by_place([x, z]) {
+                continue;
+            }
+            spots += 1;
+            host.put_player(who, [x, continent.height(x, z), z], 0.0);
+            let since = Instant::now();
+            assert!(stream.call_great(&host));
+            let sets_out = loop {
+                stream.sync(&mut host, usize::MAX).unwrap();
+                let (under_way, nowhere) = stream.great_under_way();
+                if let Some(c) = under_way.first().map(|&c| &host.camps()[c]) {
+                    break Some((c.name.clone(), c.at));
+                }
+                if nowhere {
+                    break None;
+                }
+                assert!(since.elapsed() < Duration::from_secs(60), "{id}: looked for too long");
+                std::thread::sleep(Duration::from_millis(1));
+            };
+            found += usize::from(sets_out.is_some());
+            match sets_out {
+                Some((name, at)) => println!("{id} {x:.0},{z:.0}: {name} sets out {:.0} m away ({:.1?})", flat::dist([x, z], at), since.elapsed()),
+                None => println!("{id} {x:.0},{z:.0}: no way ({:.1?})", since.elapsed()),
+            }
+            // The next stands elsewhere, and what was sent goes at once.
+            stream.end_great(&mut host);
+        }
+        println!("{id}: {found} of {SPOTS}");
+        if found * 2 < SPOTS {
+            poor.push(format!("{id}: {found} of {SPOTS}"));
+        }
+    }
+    assert!(poor.is_empty(), "{poor:?}");
+}
