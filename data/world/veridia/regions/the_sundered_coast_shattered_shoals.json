@@ -1,18 +1,441 @@
 {
-  "note": "Gorge harpies and crag griffins hunt the windy clifftops; scale-kin spear bands come up off the shoals.",
-  "pockets": {},
+  "note": "The Sundered Coast: the cliffs break off, and everything here comes up over the edge. Scale-kin climb the rockfalls with ropes, griffins and harpies rise out of the air below, wreckers show false lamps to ships, and by night gilded footmen look for the guests of houses that lie in the sea. How it plays and why: docs/overland/the_sundered_coast_shattered_shoals.md.",
+  "birds": "gull",
+  "pack_slope": 0.4,
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          -2150,
+          750
+        ],
+        "level": 36,
+        "radius_m": 420,
+        "note": "The north, along the Coastal Spur"
+      },
+      {
+        "at": [
+          -1950,
+          1350
+        ],
+        "level": 39,
+        "radius_m": 330,
+        "note": "The strip between the war and the edge"
+      },
+      {
+        "at": [
+          -1500,
+          1950
+        ],
+        "level": 43,
+        "radius_m": 330,
+        "note": "Round Siren's Arch and the steps"
+      },
+      {
+        "at": [
+          -650,
+          1900
+        ],
+        "level": 47,
+        "radius_m": 420,
+        "note": "The far east, behind the war"
+      }
+    ]
+  },
+  "pockets": {
+    "outcrop": 4,
+    "boulder_field": 3,
+    "wall_stub": 3,
+    "cairn": 2,
+    "tor": 1,
+    "gully": 1,
+    "copse": 2
+  },
   "life": [
     {
-      "recipe": "gorge_harpies",
-      "per_km2": 12
-    },
-    {
-      "recipe": "scale_kin_raiders",
+      "recipe": "coast_climbers",
       "per_km2": 8
     },
     {
-      "recipe": "crag_griffins",
-      "per_km2": 10
+      "recipe": "coast_griffin",
+      "per_km2": 7
+    },
+    {
+      "recipe": "coast_harpies",
+      "per_km2": 8
+    },
+    {
+      "recipe": "coast_footmen",
+      "per_km2": 8
+    },
+    {
+      "recipe": "coast_wreckers",
+      "per_km2": 5
+    },
+    {
+      "recipe": "coast_spindrift",
+      "per_km2": 5
+    },
+    {
+      "recipe": "skirmish_coast",
+      "per_km2": 0.8
+    }
+  ],
+  "holders": [
+    {
+      "note": "Walls of houses the edge has not reached yet: wreckers with a lamp, footmen by night, or climbers with a wet rope.",
+      "kind": "wall_stub",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "coast_wreckers_lamp",
+          "weight": 3,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "coast_footmen_door",
+          "weight": 4,
+          "active": [
+            "night",
+            "fog"
+          ]
+        },
+        {
+          "recipe": "coast_climbers_rest",
+          "weight": 2,
+          "sign": "scale_kin"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "High stones: a griffin sleeps there over its dinner, or somebody uses the view.",
+      "kind": "outcrop",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "coast_harpies_roost",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "coast_griffin_perch",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "coast_climbers_rest",
+          "weight": 2,
+          "sign": "scale_kin"
+        },
+        {
+          "recipe": "coast_wreckers_lamp",
+          "weight": 2,
+          "sign": "robbers"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Stones somebody piled up for those who went over.",
+      "kind": "cairn",
+      "most": 1,
+      "who": [
+        {
+          "recipe": "coast_footmen_door",
+          "weight": 4,
+          "active": [
+            "night",
+            "fog"
+          ]
+        },
+        {
+          "recipe": "coast_climbers_rest",
+          "weight": 3,
+          "sign": "scale_kin"
+        },
+        {
+          "recipe": "coast_griffin_perch",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "vents": [
+    {
+      "id": "edge_gust_north",
+      "note": "The first one along the edge. It carries one along the cliff, never over it.",
+      "place": "scholars_cliff_camp",
+      "offset_m": [
+        -950,
+        -850
+      ],
+      "of": "gust",
+      "radius": 7,
+      "period": 14,
+      "to": [
+        2.6,
+        1.5
+      ]
+    },
+    {
+      "id": "edge_gust_middle",
+      "note": "Along the cliff again, the other way.",
+      "place": "scholars_cliff_camp",
+      "offset_m": [
+        -830,
+        -390
+      ],
+      "of": "gust",
+      "radius": 7,
+      "period": 12,
+      "to": [
+        -1.8,
+        -2.2
+      ]
+    },
+    {
+      "id": "edge_gust_south",
+      "note": "Along the cliff, where the strip between the war and the sea is narrow.",
+      "place": "scholars_cliff_camp",
+      "offset_m": [
+        -540,
+        -40
+      ],
+      "of": "gust",
+      "radius": 7,
+      "period": 13,
+      "to": [
+        -0.9,
+        -2.7
+      ]
+    }
+  ],
+  "great": {
+    "note": "On some days the oldest griffin of the coast flies round looking for something the size of an ox. At low water a whole spear band comes up at once, or, by night, all the footmen go down the drive together to meet a carriage. Most days have nothing.",
+    "often": 0.32,
+    "may": [
+      {
+        "id": "ox_thief",
+        "what": "flies_over",
+        "who": [
+          "ox_thief"
+        ],
+        "weight": 3,
+        "times": [
+          "day"
+        ],
+        "round": {
+          "place": "scholars_cliff_camp",
+          "m": 900
+        }
+      },
+      {
+        "id": "spear_band",
+        "what": "crosses",
+        "who": [
+          "fang_matriarch",
+          "scale_kin_spear_guard",
+          "scale_kin_spear_guard",
+          "scale_kin_spear_guard",
+          "scale_kin_spear_guard",
+          "scale_kin_spear_guard",
+          "scale_kin_spear_guard",
+          "scale_kin_spear_guard"
+        ],
+        "weight": 2,
+        "times": [
+          "dawn",
+          "dusk"
+        ],
+        "apart_m": 2.8
+      },
+      {
+        "id": "evening_guests",
+        "what": "crosses",
+        "who": [
+          "gilded_footman",
+          "gilded_footman",
+          "gilded_footman",
+          "gilded_footman",
+          "gilded_footman",
+          "gilded_footman",
+          "gilded_footman",
+          "gilded_footman"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 2.8
+      }
+    ]
+  },
+  "trails": [
+    {
+      "id": "wet_rope",
+      "note": "Up a rockfall and inland, with a rope that drips.",
+      "maker": "scale_kin_spear_guard",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "length_m": 200,
+      "to": [
+        [
+          -2050,
+          1050
+        ],
+        [
+          -1950,
+          1350
+        ],
+        [
+          -1900,
+          1600
+        ]
+      ],
+      "leads": {
+        "lair": "coast_climbers_rest"
+      }
+    },
+    {
+      "id": "lost_goat",
+      "note": "One goat, in a hurry, and then no goat.",
+      "maker": "vine_goat",
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "hair",
+        "blood"
+      ],
+      "cunning": "easy",
+      "length_m": 220,
+      "to": [
+        [
+          -2300,
+          850
+        ],
+        [
+          -1950,
+          1000
+        ],
+        [
+          -1980,
+          1450
+        ]
+      ],
+      "leads": {
+        "lair": "coast_griffin_perch"
+      }
+    },
+    {
+      "id": "ships_silver",
+      "note": "Wreckers carry inland what a ship no longer needs.",
+      "maker": "people",
+      "who": "wreckers with a chest between them",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          -2150,
+          900
+        ],
+        [
+          -2050,
+          1300
+        ],
+        [
+          -1950,
+          700
+        ]
+      ],
+      "leads": {
+        "buried": "Wreckers' chest"
+      }
+    },
+    {
+      "id": "after_the_bull",
+      "note": "Big round prints that do not keep a straight line.",
+      "maker": "grand_cru",
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "dung",
+        "twig"
+      ],
+      "cunning": "sharp",
+      "length_m": 450,
+      "to": [
+        [
+          -2050,
+          800
+        ],
+        [
+          -2000,
+          950
+        ],
+        [
+          -1950,
+          1350
+        ]
+      ],
+      "leads": {
+        "named": "grand_cru"
+      }
+    },
+    {
+      "id": "third_cook",
+      "note": "The Scholars of Mirelle have an excellent kitchen and have lost two cooks to it. The third left by night, carrying something with both hands.",
+      "maker": "people",
+      "who": "somebody who walked backwards out of a kitchen",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "rare",
+      "length_m": 600,
+      "to": [
+        [
+          -2200,
+          650
+        ],
+        [
+          -1900,
+          850
+        ],
+        [
+          -2050,
+          1300
+        ]
+      ],
+      "leads": {
+        "buried": "The Scholars' good saucepans"
+      }
     }
   ]
 }

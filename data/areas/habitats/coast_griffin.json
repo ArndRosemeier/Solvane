@@ -1,0 +1,29 @@
+{
+  "note": "Over the open downs, wherever the goats are.",
+  "homes": {
+    "meadow": 1,
+    "outcrop": 0.8,
+    "tor": 0.9,
+    "boulder_field": 0.6,
+    "wood_edge": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 50,
+    "camp": 75
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 260,
+  "way": "loner",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ],
+  "prey": [
+    "vine_goat"
+  ]
+}

@@ -46,5 +46,6 @@ Everything here. Look first at the road by night (is a pair of the dead seen in 
 
 ## Measured
 
-`tools/region_walk.py the_ashen_marches`: 10 of 25 walks without a fault before, 11 of 25 with this. What is left: the longest way crosses the grounds of the abbey, whose people count as
-six at once on every such walk; the west and the way north have stretches of three to five minutes without an enemy; some groups on the road are the same the next day.
+`tools/region_walk.py the_ashen_marches` at 1.379: 12 of 25 walks without a fault (10 before), 7 at low and 12 at high density. By road nobody meets more than one fight they did not
+choose. What is left: the longest way crosses the grounds of the abbey, whose people count as six at once on every such walk; the way north from the south gate is empty for five
+minutes; some groups on the road are the same the next day; by night the dead come from 15 to 20 m in the wild.
