@@ -202,6 +202,10 @@ fn casks(k: &mut Works) -> EngineResult<()> {
         let p = ground(&room, "a cask", Vec3::new(wall.x + 1.4, 0., z))?;
         tun(k, &mut m, p, X, [r, 2.3], false)?;
     }
+    // Candles burn between them (the wax is in the look file).
+    for z in [0.0f32, -5.7] {
+        m.lamps.push((Vec3::new(-6.6, 1.3, z), warm(), 9., 10.));
+    }
     k.lay(m, vec![room.place()])
 }
 

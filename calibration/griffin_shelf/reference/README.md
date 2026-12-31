@@ -10,3 +10,8 @@ What each differs in from our frame:
 
 - [shelf](shelf.webp): Straw and loose feathers on the ground round the nests, a deeper blue sea.
 - [crown](crown.webp): A slab of bare rock breaking through the earth in front of the nest.
+
+Added on 2026-12-31 for the rework (same model, prompt and views):
+
+- [hide](hide.webp), [feathers](feathers.webp): lantern light that is yellow, not red, so the limestone stays pale. Loose feathers lie on the drifts.
+- [school](school.webp): lighter rock in the sun, and more small stuff in the cracks of the floor.

@@ -113,6 +113,15 @@ impl NestAi {
     }
 }
 
+/// What the dark hour of a place does to whoever lives there (`ai.json` `dark_hour`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DarkHourAi {
+    /// It lasts as long as the light does.
+    pub stronger: crate::data::StatusDef,
+    pub note: String,
+}
+
 /// Whoever waits under a roof and drops, or as a statue and wakes (`ai.json` `hangs`).
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

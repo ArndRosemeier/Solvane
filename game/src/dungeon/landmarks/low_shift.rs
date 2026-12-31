@@ -60,7 +60,7 @@ pub(super) fn hung(m: &mut Casting, hook: Vec3, drop: f32, (power, reach): (f32,
 }
 
 /// Rope laid up in a coil on the floor or a board.
-fn coil(m: &mut Casting, foot: Vec3, r: f32, turns: usize) -> EngineResult<()> {
+pub(super) fn coil(m: &mut Casting, foot: Vec3, r: f32, turns: usize) -> EngineResult<()> {
     for i in 0..turns {
         let out = r - 0.02 * (i % 2) as f32;
         hoop(&mut m.cloth, foot + Y * (0.035 + 0.055 * i as f32), X, Z, out, 0.055, dimmed(hemp(), 0.86 + 0.05 * (i % 3) as f32))?;

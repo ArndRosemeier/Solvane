@@ -513,6 +513,7 @@ mod tests {
                 "bellkeepers_rest",
                 "boiler_sink",
                 "briarjaw_hollow",
+                "caravan_pool_grotto",
                 "crocodile_bend_sinkhole",
                 "drowned_dynamo",
                 "emberweb_rift",

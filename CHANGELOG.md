@@ -9,6 +9,44 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   hook, nine bells hang in the servants' hall over a table that is still laid, and three great casks lie in the wine cellar. The door of the
   cellar moved, because a pillar hung in the air above it.
 
+## 1.204 (2026-12-31)
+
+- The Griffin Shelf, second step: the ledges are bare rock with heather, avens and gentians in the cracks, the grass that shows the wind is thick, and broken stones stand round the crown. Inside, pale limestone and the thieves' lanterns.
+- Griffins fly alone now, so one player can fight them one by one.
+- For other dungeons: `open_air.bare_rock` shows the mountain's own rock on ledges instead of trodden earth.
+
+## 1.203 (2026-12-31)
+
+- Thornwall Estate, every night from eight in the evening to six: in the great hall the family sits down to its last dinner again. They eat, drink the toast and sink down one after the other, and the Lady of the house drinks last. Whoever stands in the hall is looked at.
+- A hidden way under Thornwall: behind Captain Rook's coach house a hatch goes down into his own cellar. One of its walls is not a wall, and behind it lie the cells.
+- The cell with the candle is the one where the names are scratched into the plaster.
+
+## 1.202 (2026-12-31)
+
+- The Drowned Dynamo after its first pictures: more lamps in the timekeeper's room, a shaft of daylight on the engine, and no more blue veins on the wall that looked like the current.
+
+## 1.201 (2026-12-31)
+
+- The Hollow Sun below the sun temple (level 13 to 25, west of Brambleford) is made anew. The dead who served Solenne's clock still do: drawers
+  with their pails, clerks in tall caps, acolytes with a halo of brass, and guards behind a black disc. They stand and walk in pairs.
+- Every three minutes all lamps down there turn red for half a minute, and the dead are stronger until it is over. The lamps falter first, and a
+  few rooms with white lamps are safe from it: whoever follows you there is as weak as before.
+- Five new hidden places: a tunnel that the temple's debtors dug, the clockmaker's room, the one chart that Ved did not strike, the winder's own way
+  past the last guard, and a room where it is still summer.
+- Solenne wears the eclipse behind her head.
+- Any dungeon can have such an hour now (`dark_hour`).
+
+## 1.200 (2026-12-31)
+
+- For makers: the check measures a slightly slow test twice instead of five times, so the fast tests stay inside their 2 minutes.
+
+## 1.199 (2026-12-31)
+
+- **The Caravan Pool Grotto** under the Nomad Oasis (level 17 to 21) is made anew. Lionesses hunt there in pairs, and their keeper blows a
+  horn when you attack him: stop it, or they all come. A second way leads to the den through his hollow. Saffa Cupkeeper, who sold water
+  there long before the raiders, sells to everybody. Three places are hidden, one of them a whole culvert past the raiders' camp.
+- Vek Six-Cups at the gate of Grom-Vash has two new quests that lead there.
+
 ## 1.198 (2026-12-31)
 
 - **Duskhollow Keep has a household again** (level 15 to 26, in Duskhollow Fen). Servants hurry along behind the oak panels in its walls; one

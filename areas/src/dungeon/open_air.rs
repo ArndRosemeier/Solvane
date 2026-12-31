@@ -23,6 +23,10 @@ pub struct OpenAir {
     /// Ways through the open air that a crossing carries, not the land.
     #[serde(default)]
     pub spans: Vec<String>,
+    /// How much of the ledges' floor is the mountain's bare rock and not
+    /// trodden earth (0 to 1), in patches.
+    #[serde(default)]
+    pub bare_rock: f32,
 }
 
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
@@ -216,6 +220,17 @@ impl super::Warren {
             || (self.covers(x, z) && f.open_air.as_ref().is_some_and(|o| o.on_ledge(&f.pieces, x, z)))
     }
 
+    /// How much of the ground at (x, z) is a ledge's bare rock (0 to 1).
+    pub fn bare_rock(&self, x: f32, z: f32) -> f32 {
+        let share = self.file.open_air.as_ref().map_or(0., |o| o.bare_rock);
+        if share <= 0. || !self.bare_court(x, z) {
+            return 0.;
+        }
+        // Slabs a few metres across; the earth between them keeps to the hollows.
+        let n = 0.5 + 0.5 * fbm2(self.file.seed ^ 0x72, x * 0.28, z * 0.28, 3);
+        smoothstep(1. - share - 0.12, 1. - share + 0.12, n * 0.8 + 0.1)
+    }
+
     /// The land over the pieces under the sky.
     pub(super) fn open_air_height(&self, x: f32, z: f32, h: f32) -> f32 {
         let Some(o) = &self.file.open_air else { return h };
@@ -262,6 +277,20 @@ mod tests {
         assert!(h(40.) > 80. && h(40.) <= land(40.), "a wall behind it: {}", h(40.));
         assert!(h(-32.) < 40. && h(-32.) >= land(-32.), "a drop before it: {}", h(-32.));
         assert_eq!(h(-200.), land(-200.));
+    }
+
+    #[test]
+    fn a_ledge_shows_as_much_of_its_rock_as_its_file_says() {
+        let mut w = super::super::Warren::load(&solvane_base::repo::data().join("dungeons"), "griffin_shelf").unwrap();
+        let mut shown = |share: f32| {
+            w.file.open_air.as_mut().unwrap().bare_rock = share;
+            let at = |i: i32| w.bare_rock(-1272. + (i % 20) as f32 - 10., -2998. + (i / 20) as f32 * 0.5 - 5.);
+            (0..400).map(at).sum::<f32>() / 400.
+        };
+        assert_eq!(shown(0.), 0.);
+        let (some, most) = (shown(0.4), shown(0.7));
+        assert!(some > 0.1 && most > some + 0.15 && most < 1., "{some} {most}");
+        assert_eq!(w.bare_rock(-1272., -2900.), 0., "only on the ledges");
     }
 
     #[test]

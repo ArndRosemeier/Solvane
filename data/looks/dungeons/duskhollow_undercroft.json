@@ -1208,6 +1208,24 @@
      -0.657
     ],
     "yaw_deg": 0
+   },
+   {
+    "prop": "candles",
+    "in": "wine_cellar",
+    "at": [
+     -0.8,
+     0.0
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "candles",
+    "in": "wine_cellar",
+    "at": [
+     -0.8,
+     -0.518
+    ],
+    "yaw_deg": 40
    }
   ],
   "bare": [

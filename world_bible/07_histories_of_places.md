@@ -325,6 +325,10 @@ The clock's end is a halfling story, which means that it is told kindly and that
 
 The Shire-Wardens kept a watch at the clock until the night watch ended at sunrise and nobody came to relieve the last warden, Meret, who has stood there since. Above the drowned water clock the watch cut a dry inspection way; the Watch Gate leads in by it. The watch did not guard the court alone. Solenne's masons cut guards of brass and pale stone, with a lens for an eye, that stood in rows along the walls and woke for whoever came at night. Most of them have gone dark. The Pickers' Gate leads into the arcade, where scavengers prise the hours off the small copy of the dial. Their leader, Nix the Sunpicker, has carried eleven of them off to a room that only he knows, and wears a tooth of the twelfth, which will not come loose. Further in, the counterweight of the dry cistern has learned to walk, and beyond the flood the oldest meridian still points to the black sun, where Solenne the Unsetting waits.
 
+Below the court the household is still at work. Nobody dismissed it. Drawers carry pails of nothing up from a dry cistern to a wheel that lifts them down again. Clerks copy the year that Ved burned, and strike out the same day on every sheet. Acolytes swing the censer for a sunset that is late, and the bearers of the shade hold up the black disc that Solenne had put before the sun when the real sun would not wait. Every few minutes the clock remembers the eclipse. Then every lamp that hangs on it burns red for as long as it takes to say a short prayer, and the dead stand straighter and strike harder. The man who built the water clock did not care for this. He kept a lamp of his own, of white glass, and there are a few more of them in corners where a tired person might sit. The debtors who worked off what they owed the temple had a different answer, and dug it with spoons.
+
+There was a child. The Moot's footnote says only that Solenne had promised somebody that it would stay summer. Behind the black sun is a room with a wheat field painted on its wall, and a table laid for two.
+
 > The Moot's record of the clock's last day is one line long: "The sun did not come up in the Hollow today. Market postponed." Halflings have a gift for proportion. I envy it.
 
 ### The Mill-Race {#the_mill_race}
@@ -615,6 +619,10 @@ The spring has failed twice. In 290 AS it simply stopped, and the camp moved awa
 What the diggers found under the mesa they mostly kept to themselves. The spring rises in a cave of honey-coloured stone, in a blue pool deep enough to drown a cart, with the roots of the oasis palms hanging down through a hole in its roof. On a wall beside it somebody painted seven riders and seven cups, long before there were caravans here. The camp put a rope across the cleft on the north side of the mesa and called it a holy place.
 
 In 633 AS the Blood-Fang cut the rope. Their water-seller, Urgha Seventh-Cup, sits at the pool with her lionesses and a price board, and takes a silver for what the oasis has given away for as long as anyone remembers. The camp has not decided yet whether going in to stop her would count as fighting at the water. The outriders say that if somebody from outside did it, nobody would have to decide.
+
+One person never left. Saffa Cupkeeper touches up the seven riders each spring, as her aunt did, and sells jars and skins beside them. The raiders buy from her too, since she knows which of the pools under the mesa one drinks from and which one one washes the beasts in. She will say, if asked, that the lionesses come to a horn, and that the man who blows it sleeps in a hollow of his own between the water and the den.
+
+The diggers of 594 AS closed their culvert behind them with square stones. They told the camp that it had fallen in. Three of them signed the wall inside before they left.
 
 Lions come down to the waterhole at dusk. The outriders keep watch from further back then. Travellers who have not been told this learn it in one evening.
 

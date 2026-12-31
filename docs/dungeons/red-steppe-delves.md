@@ -2,7 +2,7 @@
 
 Two small places on the orcs' side of Veridia ([#923](https://github.com/ArndRosemeier/Solvane/issues/923); first sketched in the [proposals](missing-dungeons-ideas-claude-opus-5.5.md)). Each takes 10 to 20 minutes, has one key, one short way out and one thing worth going for.
 
-Redstinger's Hollows were reworked on 2026-12-31: [what they are now](redstingers_hollows.md).
+Redstinger's Hollows were reworked on 2026-12-31: [what they are now](redstingers_hollows.md). So was the grotto: [what it is now](caravan_pool_grotto.md). The table says how both began.
 
 | | Redstinger's Hollows | Caravan Pool Grotto |
 | --- | --- | --- |
