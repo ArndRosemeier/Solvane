@@ -12,6 +12,16 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Five hidden places: who winds the hoist, the twelve nursery lamps, the goblins' crawl with the foreman's private share, the smiths' cooling pool, and a chair for a customer. Three of them are also ways round.
 - Caravan Pool Grotto: no torches burn in rooms that nobody has entered for sixty years, and the brazier no longer stands in front of the water seller.
 
+## 1.208 (2026-12-31)
+
+- The Quarry of Ur-Korrath made anew. Slavers have prisoners break the giants' last stone. Kill the drivers of a gang and its prisoners
+  drop their hammers and run up the haul road, and the next pair of drivers comes to see what the noise is.
+- The watchers on the rim and the benches whistle, and the pit's drivers come up the road. Drivers walk their rounds over the pit floor,
+  the benches and through the galleries.
+- The gate of the giants' stair is wound up at the gate itself, from inside.
+- Three hidden places in the quarry, one of them a way round the overseer, and four small finds.
+- For every place: prisoners (`captives`), and a watch that `warns` a crew elsewhere.
+
 ## 1.207 (2026-12-31)
 
 - Lanterncap Wood: the side caves glow amber, the moss lies thicker, and there is water in the hidden spring.

@@ -87,6 +87,9 @@ pub struct KindLook {
     /// What shines on them beside what burns in their hands: a lantern at the belt.
     #[serde(default)]
     pub shines: Vec<VolumeLook>,
+    /// The clip it works with again and again, for prisoners (`LifeAct::Work`).
+    #[serde(default)]
+    pub works: Option<String>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -116,6 +119,12 @@ pub struct HumanoidSpec {
 }
 
 impl KindLook {
+    /// What it does in a camp: what all of them do, and its own work.
+    fn life(&self, all: &BTreeMap<LifeAct, String>) -> BTreeMap<LifeAct, String> {
+        let work = self.works.clone().map(|clip| (LifeAct::Work, clip));
+        all.iter().map(|(a, c)| (*a, c.clone())).chain(work).collect()
+    }
+
     /// Whose people and colours it has: its faction's, unless it says whose.
     fn folk(&self, rules: &Rules, id: &str) -> Option<String> {
         self.folk.clone().or_else(|| mob_faction(rules, id))
@@ -248,8 +257,8 @@ impl HumanoidSpec {
     /// Adds every humanoid creature's looks to the creature looks (models
     /// with their life acts), so camps and checks see them like any model.
     pub fn register(&self, looks: &mut CreatureLooks) {
-        let life: BTreeMap<LifeAct, String> = self.life.clone();
         for (id, k) in &self.creatures {
+            let life = k.life(&self.life);
             let models: Vec<String> = (0..self.variants_of(k)).map(|v| model_id(id, v)).collect();
             for m in &models {
                 looks.models.insert(
@@ -740,6 +749,7 @@ fn build(
             let c = way_clips(book, &way)?;
             all.extend(moves(&c, &way_guard(book, &way)?));
             all.insert(c.death);
+            all.extend(spec.creatures[&p.creature].works.clone());
             let s = way_swims(book, &way)?;
             all.extend([s.tread, s.stroke]);
         }
@@ -824,7 +834,7 @@ fn build(
                         hit_s,
                         height_m,
                         girth_m: 0.25 * height_m,
-                        life: spec.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
+                        life: k.life(&spec.life).into_iter().collect(),
                         blows: vec![clips.attack.clone()],
                         deaths: crate::bodies::one_death(&clips),
                         clips,

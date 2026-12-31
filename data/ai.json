@@ -103,6 +103,8 @@
           "feeds": "has its head down and feeds",
           "pipes": "pipes the crew to their feet",
           "slackens": "goes slack, and the bones are only bones",
+          "breaks_loose": "drops the hammer and runs for the way out",
+          "hears_them": "has heard the prisoners run, and comes to look",
           "listens": "has heard you, and stands behind the door and listens",
           "comes_out": "comes out to see who is there",
           "pounds": "pounds on the door from inside, and the bar holds"
@@ -379,6 +381,10 @@
         8,
         24
       ],
+      "work": [
+        14,
+        40
+      ],
       "sleep": [
         60,
         120
@@ -393,6 +399,7 @@
       "laugh": 0.7,
       "watch": 1.25,
       "chant": 0.7,
+      "work": 0.7,
       "sleep": 0.45
     },
     "company": [

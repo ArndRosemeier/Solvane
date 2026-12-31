@@ -371,6 +371,7 @@ impl Host {
     pub(super) fn wake_camp(&mut self, c: usize) {
         if self.is_lazy_camp(c) {
             self.crew_wakes(c);
+            self.captives_wake(c);
             self.materialize_camp(c);
             self.set_camp_asleep(c, false);
             return;

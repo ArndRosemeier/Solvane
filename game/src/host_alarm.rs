@@ -26,6 +26,11 @@ impl Host {
         } else {
             self.alarms.insert(camp, self.time_s() + self.rules.ai.social.alarm_s);
             self.tell_camp(camp, true);
+            // A post that has a crew behind it: that one sends its pairs.
+            let den = self.camps.get(camp).and_then(|c| c.warns.as_ref()).and_then(|id| self.camp_ids.get(id));
+            if let Some(den) = den.copied() {
+                self.crew_alarmed(den, self.fight.unit(foe).pos());
+            }
         }
         for unit in &called {
             self.fight.aggro(*unit, foe);

@@ -448,8 +448,8 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
     };
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
     for camp in &book.maps[w.id()].camps {
-        for mob in &camp.mobs {
-            let (x, z) = (camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]);
+        for (i, mob) in camp.mobs.iter().enumerate() {
+            let [x, z] = camp.home(i).0;
             let y = match (land, camp.y) {
                 (Some(c), Some(h)) => super::super::camp_floor(c, x, z, h).unwrap(),
                 (None, Some(h)) => w.floor_below([x, h + 2., z], 8.).unwrap(),
@@ -743,7 +743,9 @@ fn walk_line(
                 .chain(w.stair_below((p + Y * 1.5).to_array(), 3.).filter(|step| *step <= p.y + 0.4))
                 .reduce(f32::max);
             // Out of the mouth the land carries them, with the sky for a roof.
-            let outside = land.map(|c| c.drawn_height(p.x, p.z)).filter(|g| floor.is_none() && (g - p.y).abs() < 4.);
+            // So does the ground of an open pit, right up to the rooms that lie in it.
+            let near = if floor.is_none() { 4. } else { 0.4 };
+            let outside = land.map(|c| c.drawn_height(p.x, p.z)).filter(|g| (g - p.y).abs() < near);
             let floor = floor.or(outside).unwrap_or_else(|| panic!("{id} has no support at {p:?}"));
             if let Some(y) = last {
                 assert!((floor - y).abs() < 0.72, "{} {p:?} {floor} {y}", id);
