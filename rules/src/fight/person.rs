@@ -364,14 +364,15 @@ impl Fight<'_> {
         }
     }
 
-    /// Worth a try on `foe`: neither immune nor so used to this kind of hold
+    /// Worth a try on `foe`: it has it not yet, and is neither immune nor so used to this kind of hold
     /// that it shrugs it off soon (`combat.json` cc `dr_steps`).
     fn takes_hold(&self, foe: UnitId, hold: &StatusDef) -> bool {
         let foe = &self.units[foe];
         let used_to_it = hold.cc.and_then(|cc| foe.dr.get(&cc)).is_some_and(|&(since, times)| {
             times >= 2 && self.t - since <= self.rules.combat.cc.dr_window
         });
-        !foe.sheet.immune_to(hold) && !used_to_it
+        let has_it = foe.statuses.iter().any(|on| on.def.id == hold.id);
+        !foe.sheet.immune_to(hold) && !used_to_it && !has_it
     }
 
     /// Whoever fights by keeping away needs every chaser slower than they are.
