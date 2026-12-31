@@ -329,8 +329,8 @@ fn quern(m: &mut Casting, rng: &mut Rng) -> EngineResult<()> {
     m.stops.push((Y * 0.45, Vec3::new(0.72, 0.45, 0.72)));
     for i in 0..9 {
         // Long bones, waiting their turn.
-        let p = Vec3::new(rng.range([-0.9, 0.9]), 0.03 + 0.02 * (i % 3) as f32, rng.range([0.95, 1.35]));
-        let d = Vec3::new(rng.range([-1., 1.]), 0.03, rng.range([-0.5, 0.5])).normalize() * 0.22;
+        let p = Vec3::new(rng.range([-0.9, 0.9]), 0.005 + 0.015 * (i % 3) as f32, rng.range([0.95, 1.35]));
+        let d = Vec3::new(rng.range([-1., 1.]), 0., rng.range([-0.5, 0.5])).normalize() * 0.22;
         root(&mut m.stone, [(p - d, 0.05), (p - d * 0.7, 0.028), (p + d * 0.7, 0.026), (p + d, 0.048)], 0.1, rgb(226, 214, 190))?;
     }
     Ok(())
