@@ -158,6 +158,5 @@ runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played 
 - **`cargo run --release -p solvane_sim -- --region <region>`**: every class alone against every group that lives there.
 - The limits (`data/region_walk.json`) are first proposals. Nobody has compared a page with what a player feels on the same way.
 
-**Still to build:** pits, snares, steam vents and trails are not counted. Each needs one question to the host that `game/src/region_walk/walker.rs` can ask
-while somebody walks: what lies within so many metres, and can this player notice it (for a trail: from which cunning on). New enemies need nothing: whoever is
-a camp's is counted, big things that cross the wild and holders of places included.
+- **Counted by themselves:** every camp, so guards, holders of places, robbers in ambush and the big things that cross the wild; pits, snares and vents within 25 m of the way; trails.
+  Something of a new sort needs one question to the host in `game/src/region_walk/walker.rs` (`dangers`): what lies within so many metres, and from how far does this player notice it.
