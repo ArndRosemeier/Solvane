@@ -171,12 +171,17 @@ fn strand(m: &mut Mesh, a: Vec3, b: Vec3, slack: f32, r: f32) -> EngineResult<()
 /// A round web about `c` in the plane of `u` and `v` (its half sizes), with
 /// `torn` of its cells gone. Its spokes run on to `hold` times its size.
 pub(in crate::dungeon) fn web(m: &mut Mesh, c: Vec3, [u, v]: [Vec3; 2], hold: f32, torn: f32, rng: &mut Rng) -> EngineResult<()> {
+    // One within arm's reach is seen from close by: fine threads.
+    let thick = if u.length() < 0.6 { 0.0026 } else { (u.length() * 0.0035).clamp(0.007, 0.02) };
+    threads(m, c, [u, v], hold, torn, thick, rng)
+}
+
+/// [`web`] of threads that are half as `thick` (m) as they are wide.
+pub(in crate::dungeon) fn threads(m: &mut Mesh, c: Vec3, [u, v]: [Vec3; 2], hold: f32, torn: f32, thick: f32, rng: &mut Rng) -> EngineResult<()> {
     const RINGS: usize = 9;
     let spokes = 13;
     let angles: Vec<f32> = (0..spokes).map(|i| TAU * (i as f32 + rng.range([-0.22, 0.22])) / spokes as f32).collect();
     let out = |a: f32, t: f32| c + (u * a.cos() + v * a.sin()) * t;
-    // One within arm's reach is seen from close by: fine threads.
-    let thick = if u.length() < 0.6 { 0.0026 } else { (u.length() * 0.0035).clamp(0.007, 0.02) };
     for (i, &a) in angles.iter().enumerate() {
         let reach = if i % 3 == 0 { hold } else { hold * 0.93 };
         strand(m, c, out(a, reach), 0.01, thick * 1.35)?;

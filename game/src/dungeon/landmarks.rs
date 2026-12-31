@@ -101,7 +101,7 @@ pub(super) use forms::volume;
 pub(in crate::dungeon) use forms::hoop;
 // What the doors are made of (`delves/leaves.rs`).
 pub(in crate::dungeon) use roots::bark;
-pub(in crate::dungeon) use wild::{red_silk, silk, web};
+pub(in crate::dungeon) use wild::{red_silk, silk, threads, web};
 pub(in crate::dungeon) use works::{cord, rope, wooden};
 use forms::{beam, boss, root, shard, spike, toadstool, turned};
 

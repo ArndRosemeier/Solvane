@@ -43,6 +43,9 @@ const STAGE_SLOPE: f32 = 0.35;
 const MILD_LEVEL: u32 = 2;
 /// How far apart two places are at most for people to walk straight from one to the other.
 const WAY_M: f32 = 1200.;
+/// The moths sit so far before a web (m), and so far aside of the straight way to it (degrees).
+const MOTHS_M: [f32; 2] = [8., 14.];
+const MOTHS_ASIDE_DEG: f32 = 22.;
 /// The ground a trap is laid in is gentler than this.
 const TRAP_SLOPE: f32 = 0.22;
 /// What an ambush lies round stands so far from the road's edge (m): in plain view from it, and
@@ -64,6 +67,8 @@ pub enum TrapKind {
     Pit,
     /// A loop at a tree that holds the foot.
     Snare,
+    /// A spider's web across the way, with a stump full of moths some steps before it.
+    Web,
 }
 
 /// What lies by the road, and makes people come nearer.
@@ -147,6 +152,8 @@ pub struct Hidden {
     pub at: P2,
     /// The way somebody comes who walks into it, away from the road and towards the camp.
     pub yaw_deg: f32,
+    /// Where the moths of a web sit, whose dust shows it.
+    pub moths: Option<P2>,
     pub seed: u32,
 }
 
@@ -322,9 +329,11 @@ impl Hider<'_> {
         let way = flat::yaw_to(camp.at, from);
         let mut rng = Rng::new(seed ^ 0x9_1709);
         let spot = (0..16).map(|_| step_out(camp.at, way + rng.range([-35., 35.]), rng.range(TRAP_OUT_M)))
-            .find(|&p| self.trap_ground(p).is_ok() && self.not_by_strangers(p, i).is_ok());
-        let Some(at) = spot else { return false };
+            .filter(|&p| self.trap_ground(p).is_ok() && self.not_by_strangers(p, i).is_ok())
+            .find_map(|p| Some((p, self.moths_before(kind, p, flat::yaw_to(p, camp.at), seed).ok()?)));
+        let Some((at, moths)) = spot else { return false };
         self.lay(HiddenIs::Trap(kind), at, flat::yaw_to(at, camp.at), i, seed);
+        self.hidden.last_mut().expect("just laid").moths = moths;
         true
     }
 
@@ -349,8 +358,23 @@ impl Hider<'_> {
         };
         self.not_by_strangers(at, i)?;
         let yaw = flat::yaw_to(at, self.camps[i].at);
+        let moths = self.moths_before(line.kind, at, yaw, seed)?;
         self.lay(HiddenIs::Trap(line.kind), at, yaw, i, seed);
+        self.hidden.last_mut().expect("just laid").moths = moths;
         Ok(())
+    }
+
+    /// Where the moths sit that give away a web at `at`, which one walks into along `yaw_deg`:
+    /// before it. None for the other traps, which are their own sign.
+    fn moths_before(&self, kind: TrapKind, at: P2, yaw_deg: f32, seed: u64) -> Result<Option<P2>, String> {
+        if kind != TrapKind::Web {
+            return Ok(None);
+        }
+        let mut rng = Rng::new(seed ^ 0x3_0743);
+        let spot = (0..16)
+            .map(|_| step_out(at, yaw_deg + 180. + rng.range([-MOTHS_ASIDE_DEG, MOTHS_ASIDE_DEG]), rng.range(MOTHS_M)))
+            .find(|&p| self.trap_ground(p).is_ok());
+        spot.map(Some).ok_or_else(|| "no room for the moths before it".into())
     }
 
     /// Up to `want` ambushes beside the region's roads.
@@ -470,12 +494,13 @@ impl Hider<'_> {
         let what = match is {
             HiddenIs::Trap(TrapKind::Pit) => "pit",
             HiddenIs::Trap(TrapKind::Snare) => "snare",
+            HiddenIs::Trap(TrapKind::Web) => "web",
             HiddenIs::Ambush(_) => "ambush",
             HiddenIs::Cart => "cart",
         };
         // Named after its spot, so that a change elsewhere in the region renames nothing.
         let id = format!("{what}/{region}/{:.0}_{:.0}", at[0], at[1]);
-        self.hidden.push(Hidden { id, is, region, camp, camp_at, level, at, yaw_deg, seed: (seed >> 32) as u32 });
+        self.hidden.push(Hidden { id, is, region, camp, camp_at, level, at, yaw_deg, moths: None, seed: (seed >> 32) as u32 });
     }
 
     /// Whether the land at `p` takes a trap.

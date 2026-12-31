@@ -237,16 +237,23 @@ pub enum Hides {
     Pit,
     /// A loop on the ground there that holds a foot.
     Snare,
+    /// A spider's web across the way there, almost too fine to see.
+    Web,
 }
 
 impl Hides {
+    /// Whether it is a trap of the open land (`life::traps`).
+    pub fn in_the_open(self) -> bool {
+        matches!(self, Self::Pit | Self::Snare | Self::Web)
+    }
+
     /// From how far ordinary cunning notices it (m), where its file does not say.
     pub fn notices_m(self) -> f32 {
         match self {
             Self::Wall => 7.,
             Self::Stone | Self::Tripwire => 5.,
             Self::Writing | Self::Pit => 6.,
-            Self::Snare => 4.,
+            Self::Snare | Self::Web => 4.,
             Self::Bottom => 2.5,
         }
     }
@@ -552,8 +559,8 @@ fn hidden(file: &WarrenFile, f: &Fitting) -> Option<(FixtureKind, Secret)> {
         Hides::Stone | Hides::Bottom => named,
         Hides::Writing => named && name.chars().count() <= WRITTEN_MOST,
         Hides::Tripwire => !named,
-        // These are dug in the open land, by the regions' files.
-        Hides::Pit | Hides::Snare => false,
+        // These belong to the open land, by the regions' files.
+        Hides::Pit | Hides::Snare | Hides::Web => false,
     };
     let door_only = says.is_empty() && close.is_empty() && used_by.is_empty() && clues.is_empty();
     if !fits || distance_m <= 0. || open.trim().is_empty() || !wall && !door_only {
@@ -607,7 +614,7 @@ fn settle(warren: &Warren, secret: &mut Secret, stand: &std::collections::BTreeM
             }
             secret.wide_m = wide;
         }
-        Hides::Pit | Hides::Snare => return Err("belongs into the open land".into()),
+        Hides::Pit | Hides::Snare | Hides::Web => return Err("belongs into the open land".into()),
     }
     Ok(secret.at)
 }

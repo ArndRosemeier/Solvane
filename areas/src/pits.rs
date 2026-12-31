@@ -16,6 +16,8 @@ pub const DEEP_M: f32 = 2.5;
 const IN_IT_M: f32 = 0.7;
 /// Which cell of the lookup a point is in (m).
 const CELL_M: f32 = 32.;
+/// Nothing grows taller than grass so near to the middle of a web, or to its moths (m).
+const FREE_M: f32 = 2.4;
 
 /// One hole.
 #[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
@@ -47,6 +49,8 @@ pub struct Pits {
     all: Vec<Pit>,
     /// By cell: the pits in it and round it.
     near: HashMap<(i32, i32), Vec<u32>>,
+    /// Where a web hangs and where its moths sit, by cell: no tree and no bush stands in them.
+    free: HashMap<(i32, i32), Vec<P2>>,
 }
 
 fn cell(x: f32, z: f32) -> (i32, i32) {
@@ -57,6 +61,12 @@ impl Pits {
     /// The pits among what is hidden on a land whose ground is `height`.
     pub fn dig(hidden: &[Hidden], height: impl Fn(f32, f32) -> f32) -> Self {
         let mut pits = Self::default();
+        for p in hidden.iter().filter_map(|h| Some([h.at, h.moths?])).flatten() {
+            let (cx, cz) = cell(p[0], p[1]);
+            for (i, k) in (-1..=1).flat_map(|i| (-1..=1).map(move |k| (i, k))) {
+                pits.free.entry((cx + i, cz + k)).or_default().push(p);
+            }
+        }
         for h in hidden.iter().filter(|h| h.is == HiddenIs::Trap(TrapKind::Pit)) {
             let [x, z] = h.at;
             let at = pits.all.len() as u32;
@@ -67,6 +77,11 @@ impl Pits {
             }
         }
         pits
+    }
+
+    /// Whether a web or its moths need the room at (x, z).
+    pub fn keeps_free(&self, x: f32, z: f32) -> bool {
+        self.free.get(&cell(x, z)).is_some_and(|f| f.iter().any(|p| flat::dist(*p, [x, z]) < FREE_M))
     }
 
     pub fn all(&self) -> &[Pit] {
@@ -113,10 +128,22 @@ mod tests {
     fn pits() -> Pits {
         let hidden = |is, at: P2| Hidden {
             level: 5,
-            id: format!("{at:?}"), is, region: "r".into(), camp: "c".into(), camp_at: [0., 0.], at, yaw_deg: 0., seed: 1,
+            id: format!("{at:?}"), is, region: "r".into(), camp: "c".into(), camp_at: [0., 0.], at, yaw_deg: 0., moths: None, seed: 1,
         };
         let pit = HiddenIs::Trap(TrapKind::Pit);
         Pits::dig(&[hidden(pit, [31.5, 0.]), hidden(HiddenIs::Trap(TrapKind::Snare), [0., 0.]), hidden(pit, [-400., 80.])], |x, _| x * 0.1)
+    }
+
+    #[test]
+    fn nothing_grows_where_a_web_hangs_or_where_its_moths_sit() {
+        let web = Hidden {
+            id: "w".into(), is: HiddenIs::Trap(TrapKind::Web), region: "r".into(), camp: "c".into(), level: 5, camp_at: [0., 60.],
+            at: [31., 0.], yaw_deg: 0., moths: Some([33., -12.]), seed: 1,
+        };
+        let p = Pits::dig(&[web], |_, _| 0.);
+        assert!(p.all().is_empty(), "nobody digs under a web");
+        assert!([[31., 0.], [32.5, 0.5], [33., -11.]].iter().all(|q| p.keeps_free(q[0], q[1])));
+        assert!(!p.keeps_free(31., 4.) && !p.keeps_free(29., -12.));
     }
 
     #[test]
