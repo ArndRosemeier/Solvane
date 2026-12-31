@@ -12,7 +12,7 @@ use crate::encounters::{check_camp, Camp, CampMob, CampSite, CreatureLooks, Patr
 use engine::prelude::{CritterGround, Habitat};
 use solvane_areas::continent::Continent;
 use solvane_areas::life::{
-    along, plan_camps, CampStage, Clash, LevelField, LifeData, LifeLand, PlannedCamp,
+    along, held_camps, plan_camps, CampStage, Clash, HeldPlace, LevelField, LifeData, LifeLand, PlannedCamp,
 };
 use solvane_areas::places::{CampPad, KeepOut, PlacedPocket, PocketKinds};
 use solvane_areas::pockets::PocketsFile;
@@ -45,6 +45,8 @@ pub struct WorldLife {
     pub pockets: Vec<PlacedPocket>,
     /// Where patrols of enemy factions pass each other.
     pub clashes: Vec<Clash>,
+    /// The places that change hands.
+    pub held: Vec<HeldPlace>,
     pub kinds: PocketKinds,
     pub field: LevelField,
 }
@@ -282,9 +284,14 @@ fn camps_scoped(
             }
         }
     }
+    let in_turn = held_camps(&plan.held);
     let kinds: Vec<(String, String)> = planned
         .iter()
-        .map(|c| (c.region.clone(), c.recipe.clone()))
+        .map(|c| {
+            // Whoever is only there in turn can be nobody's constant home.
+            let recipe = if in_turn.contains(c.id.as_str()) { "" } else { &c.recipe };
+            (c.region.clone(), recipe.to_owned())
+        })
         .collect();
     let mut camps: Vec<Camp> = planned
         .into_iter()
@@ -324,6 +331,7 @@ fn camps_scoped(
         camps,
         pockets: plan.pockets,
         clashes: plan.clashes,
+        held: plan.held,
         kinds: life.kinds.clone(),
         field,
     };

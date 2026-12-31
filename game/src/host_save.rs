@@ -299,6 +299,7 @@ impl Host {
         self.restore_pyres(&w.pyre_ticks);
         self.sync_door_stands(&w.doors);
         self.restore_sides(&w.sides);
+        self.holders_anew();
         self.restore_fixtures(&w.opened_fixtures);
         self.pocket_fallen_keys();
         self.restore_events(&w.events);

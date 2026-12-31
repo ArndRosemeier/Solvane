@@ -134,6 +134,20 @@ impl QuestBook {
         }
     }
 
+    /// Everything the quests under way want hunted now.
+    pub fn hunts<'a>(&'a self, log: &'a QuestLog) -> impl Iterator<Item = Prey<'a>> + 'a {
+        log.active.iter().filter_map(|(id, a)| Some((self.quest(id)?, a))).flat_map(|(q, a)| {
+            let step = (q.steps.get(a.step))
+                .filter(|s| matches!(s.kind, StepKind::Kill | StepKind::Collect) && s.place.is_none())
+                .map(|s| Prey { targets: &s.targets, trophy: s.trophy.as_deref(), near: s.near.as_deref() });
+            let beside = q.objectives.iter().filter(|(key, o)| !a.met(key, o)).filter_map(|(_, o)| match &o.goal {
+                Goal::Kill { target, .. } => Some(Prey { targets: std::slice::from_ref(target), trophy: None, near: None }),
+                _ => None,
+            });
+            step.into_iter().chain(beside)
+        })
+    }
+
     pub(super) fn check_objectives(&mut self, rules: &Rules) -> Result<(), LoadError> {
         for q in &self.file.quests {
             let err = |why: &str| LoadError(format!("{}: {why}", q.id));

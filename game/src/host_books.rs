@@ -8,6 +8,7 @@ use super::quests::{quest_homes, quest_places, QuestHome, QuestPlace};
 use super::Host;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::fronts::Front;
+use solvane_areas::life::HeldPlace;
 use solvane_areas::world::WorldMap;
 use solvane_rules::quests::QuestBook;
 use solvane_rules::trade::Market;
@@ -26,6 +27,8 @@ pub struct Books {
     roams: BTreeMap<String, f32>,
     /// The world's war fronts (`with_fronts`).
     fronts: Arc<Vec<Front>>,
+    /// The places that change hands (`with_held`).
+    held: Arc<Vec<HeldPlace>>,
 }
 
 impl Books {
@@ -42,13 +45,13 @@ impl Books {
             })
             .collect();
         let camps = crate::camps::outposts::everyone(map, &quests, ground)?;
-        Ok(Books { places: quest_places(map, &quests)?, homes: quest_homes(map, &quests)?, quests, markets, camps, roams: Default::default(), fronts: Default::default() })
+        Ok(Books { places: quest_places(map, &quests)?, homes: quest_homes(map, &quests)?, quests, markets, camps, roams: Default::default(), fronts: Default::default(), held: Default::default() })
     }
 
     /// The people alone, for a scene without a map: no vendor has a table there and no
     /// quest place can be reached.
     pub fn people_only(quests: Arc<QuestBook>) -> Books {
-        Books { quests, places: vec![], homes: vec![], markets: BTreeMap::new(), camps: vec![], roams: Default::default(), fronts: Default::default() }
+        Books { quests, places: vec![], homes: vec![], markets: BTreeMap::new(), camps: vec![], roams: Default::default(), fronts: Default::default(), held: Default::default() }
     }
 
     /// And those who hold the doors of the realms, inside them.
@@ -80,6 +83,10 @@ impl Books {
         Books { fronts, ..self }
     }
 
+    pub fn with_held(self, held: Arc<Vec<HeldPlace>>) -> Books {
+        Books { held, ..self }
+    }
+
     /// The places quests send players to.
     pub fn places(&self) -> &[QuestPlace] {
         &self.places
@@ -93,6 +100,7 @@ impl Host {
         self.set_quest_homes(books.homes.clone());
         self.set_markets(books.markets.clone());
         self.set_fronts(books.fronts.clone());
+        self.set_held_places(books.held.clone());
         self.set_quest_roams(books.roams.clone());
         for (id, feet) in &books.camps {
             self.set_quest_person(id, *feet);

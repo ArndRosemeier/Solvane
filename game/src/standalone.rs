@@ -23,6 +23,7 @@ use crate::game_server::GameServer;
 use crate::host::overland::{OverlandStreamer, MAX_CELLS_PER_TICK};
 use crate::host::{Host, Mob, TICK_HZ};
 use crate::intent::PlayerId;
+use crate::sky_clock::SkyClock;
 use solvane_rules::fight::Depths;
 use solvane_rules::save::{now_s, CharacterSave, SaveDir, WorldSave};
 use std::io::Write;
@@ -100,6 +101,9 @@ impl ServerLoop {
     /// server's tick (players in, the world on, their shares out), the mobs
     /// moved, the clock on. Returns what happened to the hosted game.
     pub fn tick(&mut self) -> Result<Vec<Notice>, String> {
+        // Who is out by day or by night, and what a vendor sells today.
+        self.host.set_hour(SkyClock::sky_of(&self.host.rules().world, self.clock_s).0);
+        self.host.set_clock(self.clock_s);
         if let Some(ov) = self.overland.as_mut() {
             ov.sync(&mut self.host, MAX_CELLS_PER_TICK)?;
         }

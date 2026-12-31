@@ -82,6 +82,8 @@ mod books;
 mod host_bars;
 #[path = "host_front.rs"]
 pub mod front;
+#[path = "host_holders.rs"]
+mod holders;
 #[path = "host_sides.rs"]
 pub mod sides;
 #[path = "host_items.rs"]
@@ -1362,6 +1364,8 @@ pub struct Host {
     watch_teams: BTreeMap<String, u16>,
     /// The places with two sides. Mutate only via host_sides.rs.
     quarrels: Vec<sides::Quarrel>,
+    /// The places that change hands. Mutate only via host_holders.rs.
+    held_places: holders::Held,
     /// The war fronts and how each stands. Mutate only via host_front.rs.
     fronts: std::sync::Arc<Vec<solvane_areas::fronts::Front>>,
     front_states: Vec<front::State>,
@@ -1473,6 +1477,7 @@ impl Host {
             fronts: Default::default(),
             front_states: vec![],
             quarrels: vec![],
+            held_places: Default::default(),
             warned: BTreeMap::new(),
         }
     }
@@ -2923,6 +2928,7 @@ impl Host {
         crate::dungeon::hoist::clock::update(self);
         self.sync_doors(&[]);
         let now = self.time_s();
+        self.holders_tick();
         self.sleep_tick();
         self.front_tick(now);
         self.side_tick(now);

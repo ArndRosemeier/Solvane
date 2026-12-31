@@ -684,6 +684,16 @@ pub struct Ai {
     pub day_night: DayNight,
     pub camp_life: CampLife,
     pub factions: FactionAi,
+    pub holders: HoldersAi,
+}
+
+/// Places of the open land that change hands (`ai.json` → `holders`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct HoldersAi {
+    pub note: String,
+    /// Others move in only while no player is this near (m).
+    pub change_m: f32,
 }
 
 impl Ai {

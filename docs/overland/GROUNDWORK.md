@@ -96,6 +96,8 @@ All can start at once.
 
 ## D. Places that change hands
 
+First slice built: who is there, by day and by night ([holders](holders.md)). Still to come: what one sees of them from outside, and camp sites.
+
 - **`holders`** on a place, a story pocket or a camp site: two to four groups by weight, each with the times it can be there (order E adds
   weather) and what one sees from outside when it is at home: smoke, a banner, webs, bones, a light, birds over it.
 - **Who is there** follows from the world's seed and the day, by day and by night. It changes only while no player is near (the camp

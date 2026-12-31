@@ -508,9 +508,7 @@ mod tests {
                     per_km2: 24.0,
                 }],
                 clump: Clump::default(),
-                at_places: vec![],
-                bog: false,
-                pack_slope: None,
+                ..RegionLife::default()
             },
         );
         let field = LevelField::new(&continent.map, &life);

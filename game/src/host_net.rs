@@ -220,6 +220,9 @@ pub struct WorldSnap {
     /// Which sides of a place lost somebody to the players (host_sides.rs).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sides: Vec<[bool; 2]>,
+    /// Who is home in the places that change hands (host_holders.rs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub holders: Vec<Option<u8>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     /// Full pulse checkpoint for a new guest, including an already drained site.
@@ -250,6 +253,8 @@ pub struct NetTick {
     pub(super) fronts: Option<Vec<super::front::FrontNet>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) sides: Option<Vec<[bool; 2]>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) holders: Option<Vec<Option<u8>>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hoist_runs: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     #[serde(
@@ -418,6 +423,7 @@ pub struct Publisher {
     hoists_sent: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     fronts_sent: Option<Vec<super::front::FrontNet>>,
     sides_sent: Option<Vec<[bool; 2]>>,
+    holders_sent: Option<Vec<Option<u8>>>,
     born: usize,
     units: Vec<Option<UnitMirror>>,
     seen: BTreeMap<UnitId, Seen>,
@@ -507,6 +513,7 @@ impl Publisher {
             door_stands: host.door_stands().clone(),
             fronts: host.fronts_net(),
             sides: host.sides_net(),
+            holders: host.holders_net(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),
@@ -524,6 +531,7 @@ impl Publisher {
         self.hoists_sent.get_or_insert_with(|| snap.hoist_runs.clone());
         self.fronts_sent.get_or_insert_with(|| snap.fronts.clone());
         self.sides_sent.get_or_insert_with(|| snap.sides.clone());
+        self.holders_sent.get_or_insert_with(|| snap.holders.clone());
         self.events_sent.get_or_insert_with(|| snap.events_state.clone());
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
@@ -551,6 +559,11 @@ impl Publisher {
         if self.sides_sent.as_ref() != Some(&sides) {
             self.sides_sent = Some(sides.clone());
             t.sides = Some(sides);
+        }
+        let holders = host.holders_net();
+        if self.holders_sent.as_ref() != Some(&holders) {
+            self.holders_sent = Some(holders.clone());
+            t.holders = Some(holders);
         }
         let turns = host.door_turns();
         if self.doors_sent.replace(turns).unwrap_or_default() != turns {
@@ -948,6 +961,7 @@ impl Host {
         h.hunt.lane = snap.lane;
         h.sync_fronts(&snap.fronts);
         h.sync_sides(&snap.sides);
+        h.sync_holders(&snap.holders);
         h.restore_sluice(snap.sluice);
         h.sync_pyres(&snap.pyre_deadlines);
         h.sync_doors(&snap.door_signals);
@@ -1239,13 +1253,17 @@ impl Host {
         }
     }
 
-    /// How the wars and the places with two sides stand, when that changed.
+    /// How the wars and the places with two sides stand and who holds the
+    /// others, when that changed.
     fn sync_quarrels(&mut self, t: &NetTick) {
         if let Some(fronts) = &t.fronts {
             self.sync_fronts(fronts);
         }
         if let Some(sides) = &t.sides {
             self.sync_sides(sides);
+        }
+        if let Some(holders) = &t.holders {
+            self.sync_holders(holders);
         }
     }
 

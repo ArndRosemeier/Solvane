@@ -4190,7 +4190,7 @@ impl PlayLoop {
                 *site
             };
             // (Out of its hours, a planned camp rightly stays asleep.)
-            let out = ci.is_none_or(|c| host.camps()[c].out(host.hour(), host.time_s()));
+            let out = ci.is_none_or(|c| host.camp_out(c));
             let player_off = (feet - Vec3::new(camp.x, feet.y, camp.y)).length();
             // (A camp the shot keeps awake never sleeps.)
             let sleepy = ci.is_some_and(|c| host.camps()[c].sleeps && host.may_sleep(c)) && out;

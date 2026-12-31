@@ -28,6 +28,9 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+mod holders;
+pub use holders::{held_camps, newcomers, HeldBy, HeldPlace, Holder, Holding};
+
 /// The JSON files of a folder, in order; none when there is no such folder.
 fn listed(dir: &Path) -> Result<Vec<PathBuf>, AreaError> {
     let files = std::fs::read_dir(dir)
@@ -65,6 +68,9 @@ pub struct RegionLife {
     /// the table says.
     #[serde(default)]
     pub at_places: Vec<AtPlace>,
+    /// Places that several groups hold in turn (`life/holders.rs`).
+    #[serde(default)]
+    pub holders: Vec<Holding>,
     /// A bog (the fen): pools everywhere, so a group without a site needs
     /// only its own spot dry, not a dry ring round it.
     #[serde(default)]
@@ -676,6 +682,7 @@ impl LifeData {
                     why.push(format!("region {id}: the map has no place {}", a.place));
                 }
             }
+            why.extend(r.holders.iter().flat_map(|h| h.faults(id, self)));
             if let Some(t) = &r.levels.town {
                 if !map.places.iter().any(|p| &p.id == t) {
                     why.push(format!("region {id}: the map has no place {t}"));
@@ -972,6 +979,8 @@ pub struct LifePlan {
     pub camps: Vec<PlannedCamp>,
     /// Where patrols of enemy factions pass each other: they fight there.
     pub clashes: Vec<Clash>,
+    /// The places that change hands, with whose camps are whose.
+    pub held: Vec<HeldPlace>,
 }
 
 /// Two patrols of enemy factions whose walks come close.
@@ -1232,6 +1241,8 @@ fn plan_camps_scoped(
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
     plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
+    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed }
+        .plan(&mut out, &mut taken)?;
     place_region_life(
         continent,
         life,
@@ -1247,12 +1258,13 @@ fn plan_camps_scoped(
         &mut taken,
     );
     send_to_meet(continent, field, &mut out, enemies, life);
-    let clashes = clashes(&out, enemies);
+    let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);
     Ok(LifePlan {
         pockets,
         camps: out,
         clashes,
+        held,
     })
 }
 
@@ -2420,9 +2432,11 @@ fn even_out(
 }
 
 /// Patrols of enemy factions whose walks pass within [`rules::CLASH_M`].
-fn clashes(camps: &[PlannedCamp], enemies: &dyn Fn(&str, &str) -> bool) -> Vec<Clash> {
+/// Who holds a place only in turn (`held`) is not there to be counted on.
+fn clashes(camps: &[PlannedCamp], enemies: &dyn Fn(&str, &str) -> bool, held: &std::collections::BTreeSet<&str>) -> Vec<Clash> {
     let walks: Vec<(&PlannedCamp, &str, Vec<P2>)> = camps
         .iter()
+        .filter(|c| !held.contains(c.id.as_str()))
         .filter_map(|c| {
             let f = c.faction.as_deref()?;
             let (pts, _) = c.patrol.as_ref()?;

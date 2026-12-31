@@ -160,7 +160,7 @@ impl Host {
                     })
                     .fold(f32::INFINITY, f32::min)
             };
-            let out = camp.out(self.hour, self.time_s()) && self.mimic_out(c);
+            let out = self.camp_out(c);
             if camp.watch.is_some() && out {
                 // Keep one persistent camp and its save IDs. Each post can
                 // sleep independently, even with a player at another gate.

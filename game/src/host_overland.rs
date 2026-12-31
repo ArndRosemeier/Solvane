@@ -431,9 +431,7 @@ mod tests {
                     wavelength_m: 450.0,
                     swing: [0.8, 1.2],
                 },
-                at_places: vec![],
-                bog: false,
-                pack_slope: None,
+                ..RegionLife::default()
             },
         );
         let field = LevelField::new(&continent.map, &life);
