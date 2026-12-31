@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The game no longer stops with a crash when a wild animal is near (a deer, a rabbit, a boar). That was in it since 1.250.
-
 ## 1.307 (2026-12-31)
 
 - Robbers who lie in wait beside a road now really hide. Two of them crouch behind bushes, and what they want you to stop for lies before them: a felled tree, a dead horse, a chest in the open or a cart that lost a wheel. See them first and the first blow is yours; come too near and they spring up. Where somebody lies in wait no bird sings.
