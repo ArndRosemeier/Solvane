@@ -184,6 +184,8 @@ impl Member {
             yaw_deg: self.yaw_deg,
             role: super::folk(),
             perch_y: None,
+            hangs: None,
+            from: None,
         }
     }
 }

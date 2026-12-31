@@ -131,6 +131,9 @@ pub struct MobNet {
     pub underground: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub perched: bool,
+    /// It waits under the roof, or came down from there (host_hangs.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hangs: Option<super::hangs::Hangs>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub watch: bool,
     /// The side it fights for in a place with two (host_sides.rs).
@@ -354,6 +357,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         aloft: m.aloft,
         underground: m.underground,
         perched: m.perched,
+        hangs: m.hangs,
         watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
         side: host.side_of(m.unit),
     }
@@ -382,6 +386,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         aloft: false,
         underground: false,
         perched: false,
+        hangs: None,
         watch: false,
         side: None,
     }
@@ -1132,6 +1137,7 @@ impl Host {
             seabed,
             underground: m.underground,
             perched: m.perched,
+            hangs: m.hangs,
             unit: u,
             camp: m.camp,
             variant: m.variant,
@@ -1440,6 +1446,7 @@ fn apply_mob(m: &mut Mob, n: &MobNet) {
     m.act = n.act;
     m.arms = n.arms;
     m.aloft = n.aloft;
+    m.hangs = n.hangs;
     m.dead_since = n.dead_since;
     m.returning = n.returning;
     m.respawn_at = if n.wild.is_some() && n.respawn_at == PARKED {

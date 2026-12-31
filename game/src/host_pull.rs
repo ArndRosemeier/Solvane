@@ -47,6 +47,8 @@ impl Host {
                     // Two bands at blows in one camp don't call each other.
                     || self.fight.foes(mob, other)
                     || self.not_its_fight(o, who)
+                    // Who hangs from the roof drops for its own camp alone.
+                    || (o.hangs_up() && o.camp != me.camp)
                 {
                     continue;
                 }

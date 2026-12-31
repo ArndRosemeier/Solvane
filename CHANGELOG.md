@@ -10,6 +10,25 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   always at home, and calls the others when he is losing. There are two ways round to him, a back door on the hill, and two
   places that somebody hid well.
 
+## 1.137 (2026-12-31)
+
+- Groundwork for the new dungeons: spiders can wait under the roof of a cave and drop on whoever comes near. Threads that
+  glitter hang below each of them, so look up. They need a moment on the floor before they strike, no more than two come at
+  once, and they climb up again when nobody is there. No dungeon has one yet ([how](docs/dungeons/hangs.md)).
+
+## 1.136 (2026-12-31)
+
+- The check that starts the game registers the looks of the people it dresses, as the game does (it failed since 1.134).
+
+## 1.135 (2026-12-31)
+
+- The maps of the caves by which enemies find their way are made faster while a dungeon loads.
+
+## 1.134 (2026-12-31)
+
+- The torch of a firebrand burns, and the flame stands on its head whichever way the hand turns. Any of the world's people who
+  carries a hand torch has the same flame. A player's own torch stays unlit for now.
+
 ## 1.133 (2026-12-31)
 
 - Enemies, pets and companions find their way through every dungeon, from any room to any other. They keep off the rim of a
