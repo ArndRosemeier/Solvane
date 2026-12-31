@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The world map shows the hills round Vael-Root as they are since 1.312: lower, and one can walk over them.
-- (Internal) Seven tests of the open land that failed since the trails came (1.311) pass again.
-
 ## 1.313 (2026-12-31)
 
 - Some broken carts by the road are what they look like: a trader's, with nobody behind the bush and a chest still among the load. Look at the wheel that lies there. Splintered spokes were an accident; spokes sawn through, all at the same length, were not.
