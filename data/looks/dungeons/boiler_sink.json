@@ -93,6 +93,9 @@
    {"prop": "torch", "in": "strongroom", "at": [-0.722, 0.5], "yaw_deg": 0, "scale": 1.0},
    {"prop": "sacks", "in": "strongroom", "at": [0.667, -0.444], "yaw_deg": 60, "scale": 0.9},
    {"prop": "crate", "in": "strongroom", "at": [-0.722, -0.167], "yaw_deg": 0, "scale": 0.9},
+   {"prop": "crate", "in": "strongroom", "at": [-0.694, 0.167], "yaw_deg": 24, "scale": 0.75},
+   {"prop": "barrel", "in": "strongroom", "at": [0.722, 0.194], "yaw_deg": 0, "scale": 0.9},
+   {"prop": "sacks", "in": "strongroom", "at": [0.25, -0.694], "yaw_deg": 190, "scale": 0.8},
    {"prop": "bedroll", "in": "stokers_bunk", "at": [-0.136, 0.65], "yaw_deg": 85, "scale": 1.0},
    {"prop": "sacks", "in": "stokers_bunk", "at": [0.773, 0.4], "yaw_deg": 15, "scale": 0.8}
   ],
