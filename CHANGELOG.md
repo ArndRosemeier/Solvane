@@ -3,17 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-Mirelle's Flooded Dig (level 42 to 46) made anew: the diggers come through the walls.
-
-- One hears the pick, the wall moves, and a digger of fired clay stands in the hole. Bring the wall down first and it cannot surprise you.
-- A new wing, the Face: a pit in three steps where Foreman Two Hundred and Eleven still digs before a temple that lies on its side. "Double Shift" brings a digger through the nearest wall. Break the call, or the walls before the fight.
-- Behind the temple front is its hall, with the mosaic floor for a wall and the lamp sticking out of the other. A hidden way leads there past everybody, from the place where the scholars used to sleep. A second hidden room belongs to a digger who liked pretty things.
-- A new boss at the sea gate: Linnet Sayle, the head of the dig, who still tells everybody to stop.
-- Two errands from Ilse Quill at the Scholars' Cliff Camp: "Told to Stop" and "The Youngest Volunteer".
-- New bodies for the diggers and their foreman, and the sound of picks in the clay.
-
 ## 1.242 (2026-12-31)
 
 The Wreck of the Silver Sovereign after her first pictures.
