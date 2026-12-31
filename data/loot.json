@@ -553,6 +553,8 @@
       "frost_giant": "giants",
       "glade_poacher": "dagger",
       "goblin_scavenger": "scavengers",
+      "sap_thief": "scavengers",
+      "sap_boiler": "scavengers",
       "press_hand": "club",
       "soot_face": "dagger",
       "ladle_hand": "club",
@@ -3722,6 +3724,8 @@
     }
   ],
   "seeded_items": [
+    {"id": "sweetjaw_drop", "name": "Sweetjaw’s Drop", "source": "sweetjaw", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "A drop of amber with a bear’s tooth in it, still tacky", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "selvedge_hem", "name": "The Unfinished Hem", "source": "old_selvedge", "base": "leather_hands", "rarity": "rare", "ilvl": 10, "material": "Gold silk that ends in the middle of a row", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "nettlecoil_weave", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
     {"id": "grotto_seventh_cup", "name": "The Seventh Cup", "source": "urgha_seventh_cup", "base": "charm", "rarity": "rare", "ilvl": 21, "material": "Horn, rimmed in silver", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "grotto_cup", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
     {"id": "grotto_water_toll", "name": "Water Seller’s Toll", "source": "urgha_seventh_cup", "base": "greataxe", "rarity": "rare", "ilvl": 21, "material": "Notched steppe iron", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "grotto_toll", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
     {"id": "redstinger_drovers_lamp", "name": "The Drover’s Last Lamp", "source": "old_mother_barb", "base": "oil_lantern", "rarity": "rare", "ilvl": 10, "material": "Dented tin and red dust", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "redstinger_lamp", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "grace"]},

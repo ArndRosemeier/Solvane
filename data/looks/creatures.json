@@ -1,6 +1,13 @@
 {
   "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height. A model with a `figure` is a body made of its element (the fire, air and water summons: `data/looks/summons.json`, game/src/element_body.rs): its file is never drawn, it only lends its clip timings. `casters` lists the model files with a casting pose (clips Cast and Release): every look of such a file holds the pose while it casts and lets go with the spell; `casting` on a look names other clips.",
   "models": {
+    "named-sweetjaw": {"walk_mps": 1.3, "run_mps": 7.5, "scale": 0.92, "file": "wildmesh3d/black-bear.glb", "height_m": 1.3, "clips": {"idle": "Idle", "walk": "WalkMedium_F", "run": "RunFast_F", "attack": "ClackTeeth", "death": "WalkSlowWounded2Lying"}, "tint": [255, 206, 120]},
+    "named-old_selvedge": {"walk_mps": 1.484, "run_mps": 4.282, "glb": "creature_forest_spider", "scale": 1.7, "tint": [255, 214, 112]},
+    "vael-silkling": {"walk_mps": 0.367, "run_mps": 1.058, "glb": "creature_forest_spider", "scale": 0.42, "tint": [255, 226, 140]},
+    "vael-goldleaf_sprite": {"walk_mps": 0.133, "run_mps": 0.558, "life": {"laugh": "Laugh"}, "glb": "creature_forest_sprite", "scale": 0.95, "tint": [255, 205, 96]},
+    "vael-bough_weaver": {"walk_mps": 1.048, "run_mps": 3.023, "glb": "creature_forest_spider", "scale": 1.2, "tint": [246, 196, 92]},
+    "vael-sap_thief": {"walk_mps": 0.45, "run_mps": 1.881, "life": {"sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep"}, "glb": "creature_goblin_scavenger", "scale": 1.0, "tint": [255, 214, 150]},
+    "vael-sap_boiler": {"walk_mps": 0.495, "run_mps": 2.069, "life": {"sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep"}, "glb": "creature_goblin_scavenger", "scale": 1.1, "tint": [226, 164, 104]},
     
     "ashwell-scorpion": {"walk_mps": 0.509, "run_mps": 1.778, "glb": "creature_canyon_scorpion", "scale": 1.25, "tint": [206, 204, 210]},
     "ashwell-dry_tail": {"walk_mps": 0.615, "run_mps": 2.148, "glb": "creature_canyon_scorpion_giant", "scale": 2.3, "tint": [255, 236, 206]},
@@ -675,6 +682,13 @@
     "deep-den-rare": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.507, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [246, 192, 143]}
   },
   "creatures": {
+    "sweetjaw": {"models": ["named-sweetjaw"]},
+    "old_selvedge": {"models": ["named-old_selvedge"]},
+    "silkling": {"models": ["vael-silkling"]},
+    "goldleaf_sprite": {"models": ["vael-goldleaf_sprite"]},
+    "bough_weaver": {"models": ["vael-bough_weaver"]},
+    "sap_thief": {"models": ["vael-sap_thief"]},
+    "sap_boiler": {"models": ["vael-sap_boiler"]},
     "th_doughling": {"models": ["undercroft-silt"]},
     "th_souffle": {"models": ["undercroft-silt"]},
     "th_root": {"models": ["creature_briar_spriggan"]},

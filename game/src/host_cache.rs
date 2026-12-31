@@ -67,7 +67,7 @@ impl Host {
     pub fn cache_noun(&self, id: &str) -> Option<&str> {
         match &self.mechanisms.by_id.get(id)?.action {
             Action::Cache { .. } if self.is_secret(id) => Some("hiding place"),
-            Action::Cache { label, .. } => Some(label.strip_prefix("Open ").unwrap_or(label)),
+            Action::Cache { label, .. } => Some(["Open ", "Dig up "].iter().find_map(|verb| label.strip_prefix(verb)).unwrap_or(label)),
             _ => None,
         }
     }

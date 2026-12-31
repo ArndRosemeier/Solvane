@@ -626,7 +626,7 @@ impl Room<'_> {
 
 /// A leaf, a straw or a petal from `p` along `way`: `size` long and wide,
 /// folded a little along its middle, seen from both sides.
-pub(super) fn leaf(m: &mut Mesh, p: Vec3, way: Vec3, size: [f32; 2], c: Color) -> EngineResult<()> {
+pub(crate) fn leaf(m: &mut Mesh, p: Vec3, way: Vec3, size: [f32; 2], c: Color) -> EngineResult<()> {
     let side = way.cross(Y).normalize_or(X);
     let up = side.cross(way);
     let mid = p + way * size[0] * 0.45;

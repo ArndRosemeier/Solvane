@@ -445,7 +445,7 @@ impl Mechanism {
         Self { id: CUPBOARD.into(), at, action: Action::Cupboard }
     }
 
-    pub(crate) fn find(id: &str, at: Pos, label: &'static str, rewards: Vec<Thing>) -> Self {
+    pub(crate) fn find(id: &str, at: Pos, label: impl Into<std::borrow::Cow<'static, str>>, rewards: Vec<Thing>) -> Self {
         Self {
             id: id.into(),
             at,
@@ -2250,6 +2250,10 @@ impl Host {
             }
             // Taken by loot_cache before the reach checks.
             Action::Cache { .. } => return,
+        }
+        // A trap of the open land is laid out again some day (host_traps.rs).
+        if self.spring(id) {
+            return;
         }
         if let Some(record) = record {
             self.restore_fixtures(&[id.to_owned(), record.to_owned()]);

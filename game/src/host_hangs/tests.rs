@@ -176,3 +176,40 @@ fn one_with_further_roofs_breaks_off_twice_with_its_wounds_and_fights_to_the_end
     run(&mut h, 1.);
     assert!(h.fight.unit(unit).engaged(), "there is nowhere left to go");
 }
+
+/// Two lie in wait beside a road; the visitor comes along it.
+#[test]
+fn whoever_lies_in_wait_springs_up_late_and_can_be_struck_first() {
+    let two = serde_json::json!([
+        {"creature": "cliff_bandit_cutthroat", "level": 4, "at": [0, 0], "lies": 6},
+        {"creature": "cliff_bandit_bowman", "level": 4, "at": [4, 0], "lies": 6}]);
+    let c = serde_json::json!({"id": "road", "name": "Ambush", "at": [0, 0], "mobs": two});
+    let (mut h, who) = cave(Population::Normal, vec![Camp { sleeps: true, ..serde_json::from_value(c).unwrap() }]);
+    let units: Vec<UnitId> = h.camp_mobs[&h.camp_ids["road"]].clone();
+    let up = |h: &Host| units.iter().filter(|u| !h.mobs[u].hangs_up()).count();
+    let me = h.player(who).unwrap().unit;
+    // From farther off than they spring at, one can know of them already.
+    let eyes = h.group_eyes(who).unwrap();
+    h.put_player(who, [-7.5, 0., 0.], 0.);
+    run(&mut h, 1.);
+    assert_eq!(up(&h), 0, "they wait");
+    assert!(h.notices(who, &eyes, units[0], 1.8).0.is_some(), "their boots are seen");
+    // The first blow is the visitor's.
+    h.fight.aggro(units[0], me);
+    run(&mut h, 0.4);
+    let m = &h.mobs[&units[0]];
+    assert!(!m.hangs_up(), "it has sprung up");
+    assert!(flat::dist(m.feet, m.home) < 0.1, "it is not on its feet yet");
+    assert!(h.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { by, word: CrewWord::Springs } if by == units[0])));
+    // Nobody there any more: back behind their cover.
+    h.fight.reset(units[0]);
+    h.fight.reset(units[1]);
+    h.put_player(who, [-60., 0., 0.], 0.);
+    run(&mut h, 20.);
+    assert_eq!(up(&h), 0);
+    assert!(h.somebody_lurks([20., 0., 0.]) && !h.somebody_lurks([70., 0., 0.]));
+    // Whoever walks on gets both, and never more than these two.
+    h.put_player(who, [-4., 0., 0.], 0.);
+    run(&mut h, 1.);
+    assert!(up(&h) >= 1);
+}
