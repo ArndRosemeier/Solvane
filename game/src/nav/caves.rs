@@ -254,7 +254,9 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Rock<'_, F> {
         [[1.0, 1.0], [1.0, -1.0], [-1.0, 1.0], [-1.0, -1.0]].iter().any(|[i, j]| {
             let [x, z] = [x + i * HALF_M, z + j * HALF_M];
             let from = [x, y + FROM_M, z];
-            let ground = || (self.below)(from, FROM_M + SLIP_M).is_some() || self.yard(x, z).is_some_and(|l| l > y - STEEP_M && l < y + SLIP_M);
+            // (Rock right under it is ground, without a search for where it begins.)
+            let rock = || self.warren.open(from) > 0.0 && self.warren.open([x, y - 0.5, z]) <= 0.0;
+            let ground = || rock() || (self.below)(from, FROM_M + SLIP_M).is_some() || self.yard(x, z).is_some_and(|l| l > y - STEEP_M && l < y + SLIP_M);
             let water = || self.level(x, z).is_some_and(|l| l - AFLOAT_M > y - BANK_M);
             let air = || self.warren.open(from) > 0.0 || self.yard(x, z).is_some_and(|l| l < y);
             air() && !ground() && !water() && self.deck([x, y, z]).is_none()
