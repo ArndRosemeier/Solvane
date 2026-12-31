@@ -45,7 +45,6 @@
       "hung_skull": {"file": "crown/prop_dragon_skull.glb", "solid": [1.0, 1.0, 2.4]},
       "sapper": {"file": "crown/prop_petrified_titan_kneeling.glb", "solid": [3.0, 4.2, 2.8]},
       "great_drum": {"file": "camps/prop_war_drum.glb"},
-      "great_kettle": {"file": "palace/palace_stockpot.glb"},
       "rune_lantern": {"file": "lights/prop_light_frost_rune_lantern.glb"},
       "sappers_crates": {"file": "camps/prop_supply_crates.glb"},
       "sacks": {"file": "pockets/prop_flour_sacks.glb"},
@@ -70,9 +69,8 @@
       {"prop": "roost_nest", "in": "aerie", "at": [-0.471, 0.506], "up_m": -0.45, "yaw_deg": 20, "scale": 2.15},
       {"prop": "sapper", "in": "sappers_camp", "at": [-0.44, -0.5], "yaw_deg": 40, "scale": 0.86, "up_m": -0.1},
       {"prop": "great_drum", "in": "sappers_camp", "at": [0.45, 0.58], "yaw_deg": -140, "scale": 1.7},
-      {"prop": "great_kettle", "in": "sappers_camp", "at": [0.4, 0.04], "yaw_deg": 30, "scale": 4.5},
       {"prop": "sappers_crates", "in": "sappers_camp", "at": [0.8, 0.12], "yaw_deg": -80, "scale": 1.4},
-      {"prop": "sacks", "in": "counting_nook", "at": [-0.45, -0.35], "yaw_deg": 40},
+      {"prop": "sacks", "in": "counting_nook", "at": [-0.5, -0.42], "yaw_deg": 40},
       {"prop": "bedroll", "in": "counting_nook", "at": [0.3, 0.5], "yaw_deg": 100}
     ],
     "bare": ["crown_rim"]

@@ -31,8 +31,7 @@ pub(super) fn camp(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
         blocks::heap(&mut m.stone, v(x, 0., z), wide, h, seed, forms::dimmed(slate(), 0.9))?;
         m.stops.push((v(x, h * 0.3, z), v(wide * 0.45, h * 0.3, wide * 0.45)));
     }
-    // The soup, as it froze.
-    boss(&mut m.enamel, v(3.6, 0.72, 0.44), 0.74, ice())?;
+    kettle(m, v(3.6, 0., 0.44))?;
     // Seats for four round the kettle; one of them never got up.
     for (x, z) in [(1.4, 1.9), (5.6, -1.6), (1.6, -1.6)] {
         m.stone_block(v(x, 0.42, z), v(0.72, 0.5, 0.62), rng, slate())?;
@@ -46,6 +45,22 @@ pub(super) fn camp(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
     for (x, z, h) in [(-5., -4., 2.6), (3., 7., 2.1), (6., -7., 3.), (-2., 4., 1.8)] {
         r.icicle(v(x, 9.6, z), h, 0.4)?;
     }
+    Ok(())
+}
+
+/// A kettle for a company of giants, and the soup in it as it froze, ladle and all.
+fn kettle(m: &mut Casting, foot: Vec3) -> EngineResult<()> {
+    let iron = rgb(74, 72, 78);
+    let wall = [(0.34, 0.05, 0.), (0.36, 0.62, 0.), (0.62, 1.02, 0.), (1.05, 1.16, 0.), (1.42, 1.08, 0.), (1.5, 1.22, 0.), (1.6, 1.22, 0.), (1.6, 1.04, 0.), (1.3, 1.02, 0.), (1.24, 0.04, 0.)];
+    turned(&mut m.bronze, foot, wall, 28, iron)?;
+    turned(&mut m.enamel, foot, [(1.28, 1.05, 0.), (1.4, 1.02, 0.), (1.45, 0.62, 0.), (1.5, 0.03, 0.)], 24, forms::dimmed(ice(), 0.8))?;
+    for a in [30f32, 150., 270.] {
+        let d = round(a, 1.);
+        beam(&mut m.bronze, foot + d * 0.95 - Y * 0.1, foot + d * 0.74 + Y * 0.72, 0.17, iron)?;
+        hoop(&mut m.bronze, foot + round(a + 60., 1.24) + Y * 1.18, round(a + 60., 1.), Y, 0.17, 0.05, iron)?;
+    }
+    beam(&mut m.bronze, foot + v(0.2, 1.3, 0.1), foot + v(1.15, 2.7, 0.5), 0.09, forms::dimmed(bone(), 0.6))?;
+    m.stops.push((foot + Y * 0.8, v(1.05, 0.8, 1.05)));
     Ok(())
 }
 
@@ -77,13 +92,42 @@ pub(super) fn climb(r: &mut Room, w: &Warren, yard: Vec3) -> EngineResult<()> {
 
 /// He sat down on what he had carried off and began to count.
 pub(super) fn nook(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
-    r.dunes(Vec2::new(4.2, 3.6), &[[2.6, -1.6, 2.4, 0.9], [-2.4, 2.2, 2., 0.6], [3., 1.8, 1.8, 0.5]], &|_| 0.)?;
+    r.dunes(Vec2::new(4.2, 4.2), &[[1.4, -2.9, 2.2, 0.8], [-2.4, -2.3, 1.9, 0.55], [3., 2.7, 1.5, 0.4]], &|_| 0.)?;
     let root = crate::game_root();
     let file = root.join("assets/creatures/creature_risen_skeleton_bleached.glb");
     let mut dead = hewn::posed((&file, &root), "Death", 2., 1., rgb(206, 200, 186))?;
     finish::old_bone()?.apply_scaled(&mut dead, 1.1)?;
-    r.bones.append_translated(&dead, v(1., 0.02, -1.4))?;
+    r.bones.append_translated(&dead, v(0.2, 0.02, -1.5))?;
+    tally(r, v(-1., 0., -3.75))?;
     r.m.lamps.push((v(0.6, 1.9, -0.4), treasure(), 5., 7.));
-    r.m.crystal(v(-3.6, 0., -1.8), 0.5, violet())?;
+    r.m.crystal(v(-3.4, 0., 0.2), 0.5, violet())?;
+    Ok(())
+}
+
+/// Sheets of ice against the wall, and on them how far he got: strokes in fives.
+fn tally(r: &mut Room, foot: Vec3) -> EngineResult<()> {
+    let Room { m, rng, .. } = r;
+    for (i, (x, high)) in [(-0.95, 1.05), (0.1, 1.3), (1.1, 0.9)].into_iter().enumerate() {
+        let c = foot + v(x, high - 0.1, 0.05 * i as f32);
+        block(&mut m.enamel, c, [X, Y, Z], v(0.5, high, 0.13), 0.05, rng, ice())?;
+        m.stops.push((c, v(0.5, high, 0.13)));
+        let face = c.z + 0.128;
+        let mut stroke = |a: Vec2, b: Vec2| beam(&mut m.stone, v(c.x + a.x, a.y, face), v(c.x + b.x, b.y, face), 0.022, forms::dimmed(slate(), 0.42));
+        let rows = ((high * 2. - 0.7) / 0.27) as i32;
+        for row in 0..rows {
+            for five in 0..3 {
+                let (x, y) = (-0.38 + 0.27 * five as f32, 0.45 + 0.27 * row as f32);
+                // The last sheet ends in the middle of a line.
+                if i == 2 && row == 0 && five == 1 {
+                    break;
+                }
+                for k in 0..4 {
+                    let at = x + 0.045 * k as f32;
+                    stroke(Vec2::new(at, y), Vec2::new(at + rng.range([-0.012, 0.012]), y + rng.range([0.15, 0.19])))?;
+                }
+                stroke(Vec2::new(x - 0.025, y + 0.03), Vec2::new(x + 0.165, y + 0.15))?;
+            }
+        }
+    }
     Ok(())
 }
