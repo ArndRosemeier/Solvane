@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.158 (2026-12-31)
+
+- **The Copper Lode** near Brambleford is made anew (level 4 to 6). Armoured beasts that eat metal have taken over the mine: they gnawed
+  the rails, bit into the carts and dug tunnels of their own through the rock. They come out of the walls, too, where the stones
+  begin to rattle. What they gnaw protects you less for a while. Below the old galleries lies the lair of Old Greenback, the
+  biggest of them, with two ways in. Somebody hid a strong room, and somebody else walled up a gallery. Keel Nine-Nails still
+  lives there; he has moved.
+
 ## 1.157 (2026-12-31)
 
 - Nothing changes in the game. When a version fails its check, the server's word names the failed tests and why.
