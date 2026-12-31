@@ -794,6 +794,11 @@ struct RegionField {
 }
 
 impl LevelField {
+    /// Whether `p` lies less than `band_m` outside the edge of a start town.
+    fn by_a_start_town(&self, p: P2, band_m: f32) -> bool {
+        self.rings.iter().any(|r| dist(r.at, p) < r.from_m + band_m)
+    }
+
     /// Include the entire outer hunting band even for unusually large towns.
     pub fn crosses_starter(&self, a: P2, b: P2, margin: f32, band_m: f32) -> bool {
         self.rings.iter().any(|r| {
@@ -983,6 +988,8 @@ pub struct LifePlan {
     pub clashes: Vec<Clash>,
     /// Pits, snares and ambushes.
     pub hidden: Vec<traps::Hidden>,
+    /// Traps and ambushes the region files ask for that found no spot, with the reasons.
+    pub hidden_short: Vec<String>,
 }
 
 /// Two patrols of enemy factions whose walks come close.
@@ -1257,7 +1264,7 @@ fn plan_camps_scoped(
         &mut out,
         &mut taken,
     );
-    let hidden = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
+    let (hidden, hidden_short) = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies);
     even_out(&mut out, &clashes, levels);
@@ -1266,6 +1273,7 @@ fn plan_camps_scoped(
         camps: out,
         clashes,
         hidden,
+        hidden_short,
     })
 }
 

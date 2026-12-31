@@ -1360,6 +1360,6 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
             assert!(c.water_level(h.at[0], h.at[1]).is_none_or(|l| l < c.height(h.at[0], h.at[1]) - 0.5), "{} fills with water", h.id);
         }
     }
-    println!("{by_region:?}");
+    println!("{by_region:?}\n{}", life.hidden_short.join("\n"));
     assert!(by_region.contains_key("cinderwick_the_brass_quays"));
 }

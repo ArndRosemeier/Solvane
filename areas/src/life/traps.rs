@@ -17,6 +17,7 @@ use crate::world::{WorldMap, P2};
 use crate::AreaError;
 use serde::Deserialize;
 use solvane_base::flat;
+use std::collections::BTreeMap;
 
 /// Two hidden threats are never nearer than this (m), whatever a region asks for.
 pub const HIDDEN_GAP_M: f32 = 300.;
@@ -36,7 +37,13 @@ const OFF_WATER_M: f32 = 14.;
 /// From another camp than its owners', and from any wall or hedge (m).
 const OFF_CAMP_M: f32 = 25.;
 const OFF_WALL_M: f32 = 4.;
-/// The ground a trap is laid in is gentler than this (rise per metre).
+/// What lies by a road stands on a bank or a verge just as well (rise per metre).
+const STAGE_SLOPE: f32 = 0.35;
+/// Nothing hides where a start town's ring has creatures of no higher level than this.
+const MILD_LEVEL: u32 = 2;
+/// How far apart two places are at most for people to walk straight from one to the other.
+const WAY_M: f32 = 1200.;
+/// The ground a trap is laid in is gentler than this.
 const TRAP_SLOPE: f32 = 0.22;
 /// What an ambush lies round stands so far from the road's edge (m): in plain view from it, and
 /// whoever stays on the road is left alone.
@@ -45,7 +52,7 @@ const STAGE_OFF_ROAD_M: [f32; 2] = [11., 17.];
 const WAIT_ASIDE_M: f32 = 5.;
 const WAIT_BEHIND_M: f32 = 3.;
 /// An ambush keeps so far from everybody else's camp (m): one trouble at a time.
-const AMBUSH_ALONE_M: f32 = 90.;
+const AMBUSH_ALONE_M: f32 = 45.;
 /// Spots looked at for each one that is wanted.
 const TRIES: usize = 60;
 
@@ -193,14 +200,15 @@ pub(super) fn plan(
     enemies: &dyn Fn(&str, &str) -> bool,
     seed: u64,
     out: &mut Vec<PlannedCamp>,
-) -> Result<Vec<Hidden>, AreaError> {
+) -> Result<(Vec<Hidden>, Vec<String>), AreaError> {
     let mut hidden: Vec<Hidden> = vec![];
+    let mut short: Vec<String> = vec![];
     for (ri, region) in continent.map.regions.iter().enumerate() {
         let Some(rl) = life.regions.get(&region.id).filter(|r| !(r.traps.is_empty() && r.ambushes.is_empty())) else {
             continue;
         };
         let rseed = hash3(seed, ri as i64, 0x7_12AB);
-        let mut hider = Hider { continent, life, field, levels, enemies, ri, camps: out, hidden: &mut hidden };
+        let mut hider = Hider { continent, life, field, levels, enemies, ri, camps: out, hidden: &mut hidden, short: &mut short };
         // What has a place of its own comes first: it has no other to go to.
         for (li, line) in rl.traps.iter().enumerate() {
             for (i, s) in line.at.iter().enumerate() {
@@ -228,7 +236,7 @@ pub(super) fn plan(
             hider.traps(line, quota(line.per_km2 * km2, key), &land, key);
         }
     }
-    Ok(hidden)
+    Ok((hidden, short))
 }
 
 /// The spot `far` metres from `p` along a heading.
@@ -251,6 +259,8 @@ struct Hider<'a> {
     ri: usize,
     camps: &'a mut Vec<PlannedCamp>,
     hidden: &'a mut Vec<Hidden>,
+    /// Lines that got fewer than they ask for, and why: for whoever writes a region.
+    short: &'a mut Vec<String>,
 }
 
 impl Hider<'_> {
@@ -269,20 +279,27 @@ impl Hider<'_> {
             }
             left -= usize::from(self.trap_of(line.kind, i, key));
         }
+        let mut why = BTreeMap::<String, usize>::new();
         for (i, &p) in land.iter().enumerate().take(left * TRIES) {
             if left == 0 {
                 return;
             }
             let key = hash3(seed, i as i64, 2);
-            if let Some(camp) = self.home(&line.owner, p, key) {
-                self.camps.push(camp);
-                if self.trap_of(line.kind, self.camps.len() - 1, key) {
-                    left -= 1;
-                } else {
+            let no = match self.home(&line.owner, p, key) {
+                Err(e) => e,
+                Ok(camp) => {
+                    self.camps.push(camp);
+                    if self.trap_of(line.kind, self.camps.len() - 1, key) {
+                        left -= 1;
+                        continue;
+                    }
                     self.camps.pop();
+                    "no good ground for a trap by the camp".into()
                 }
-            }
+            };
+            *why.entry(no).or_default() += 1;
         }
+        self.fell_short(&format!("{:?} by {}", line.kind, line.owner), want, left, &why);
     }
 
     /// A trap on the way to camp `i`, if there is room for one.
@@ -315,7 +332,7 @@ impl Hider<'_> {
                 let on = flat::yaw_to(self.whence(at), at);
                 let camp = (0..TRIES).find_map(|_| {
                     let p = step_out(at, on + rng.range([-60., 60.]), rng.range(TRAP_OUT_M));
-                    self.home(&line.owner, p, seed)
+                    self.home(&line.owner, p, seed).ok()
                 });
                 self.camps.push(camp.ok_or_else(|| format!("no room for {} near it", line.owner))?);
                 self.camps.len() - 1
@@ -329,31 +346,70 @@ impl Hider<'_> {
 
     /// Up to `want` ambushes beside the region's roads.
     fn ambushes(&mut self, line: &AmbushLine, want: usize, seed: u64) {
-        let mut rng = Rng::new(seed);
-        let mut by_road: Vec<P2> = vec![];
-        for road in &self.continent.roads {
-            for w in road.line.windows(2) {
-                by_road.extend(along(w[0], w[1]).step_by(8).filter(|p| self.continent.region_index(p[0], p[1]) == self.ri).map(|p| {
+        let mut left = want;
+        let mut why = BTreeMap::<String, usize>::new();
+        // Where the roads have no room, the ways people take from one place to the next.
+        for (k, ways) in [self.roads(), self.ways()].into_iter().enumerate() {
+            let mut rng = Rng::new(hash3(seed, k as i64, 5));
+            let mut beside: Vec<P2> = vec![];
+            for (a, b, width) in ways {
+                let across = flat::yaw_to(a, b);
+                beside.extend(along(a, b).step_by(8).map(|p| {
                     let side = if rng.chance(0.5) { 90. } else { -90. };
-                    step_out(p, flat::yaw_to(w[0], w[1]) + side, road.width_m * 0.5 + rng.range(STAGE_OFF_ROAD_M))
+                    step_out(p, across + side, width * 0.5 + rng.range(STAGE_OFF_ROAD_M))
                 }));
             }
-        }
-        let mut left = want;
-        for t in 0..want * TRIES {
-            if left == 0 || by_road.is_empty() {
-                return;
+            beside.retain(|&p| self.continent.region_index(p[0], p[1]) == self.ri && !self.mild(p));
+            for t in 0..want * TRIES * 3 {
+                if left == 0 || beside.is_empty() {
+                    break;
+                }
+                let at = beside.swap_remove((rng.next_u64() % beside.len() as u64) as usize);
+                match self.ambush_here(line, at, hash3(seed, t as i64, 3 + k as i64)) {
+                    Ok(()) => left -= 1,
+                    Err(e) => *why.entry(e).or_default() += 1,
+                }
             }
-            let at = by_road.swap_remove((rng.next_u64() % by_road.len() as u64) as usize);
-            left -= usize::from(self.ambush_here(line, at, hash3(seed, t as i64, 3)).is_ok());
+        }
+        self.fell_short(&format!("{:?} by {}", line.stage, line.recipe), want, left, &why);
+    }
+
+    /// Every stretch of road, with its width.
+    fn roads(&self) -> Vec<(P2, P2, f32)> {
+        self.continent.roads.iter().flat_map(|r| r.line.windows(2).map(|w| (w[0], w[1], r.width_m))).collect()
+    }
+
+    /// From each place of the region straight to the two nearest others: no road, but a way people take.
+    fn ways(&self) -> Vec<(P2, P2, f32)> {
+        let places = || self.continent.map.places.iter().map(|p| p.at);
+        let mut out = vec![];
+        for a in places().filter(|p| self.continent.region_index(p[0], p[1]) == self.ri) {
+            let mut others: Vec<P2> = places().filter(|&b| (1. ..WAY_M).contains(&dist(a, b))).collect();
+            others.sort_by(|p, q| dist(a, *p).total_cmp(&dist(a, *q)));
+            out.extend(others.into_iter().take(2).map(|b| (a, b, 2.)));
+        }
+        out
+    }
+
+    /// Notes that `left` of the `want` a line asks for found no spot.
+    fn fell_short(&mut self, what: &str, want: usize, left: usize, why: &BTreeMap<String, usize>) {
+        if left > 0 {
+            let region = &self.continent.map.regions[self.ri].id;
+            self.short.push(format!("{region}: {what}: {left} of {want} found no spot; tried: {why:?}"));
         }
     }
 
     /// The ambush `line` round what lies at `at`.
     fn ambush_here(&mut self, line: &AmbushLine, at: P2, seed: u64) -> Result<(), String> {
         let c = self.continent;
-        if !open_walk(c, at, None) || c.slope(at[0], at[1]) > TRAP_SLOPE || c.road_at(at[0], at[1]).is_some_and(|r| r.distance < r.width_m * 0.5 + 3.) {
-            return Err("the ground there is no good: off the road, dry, gentle and clear of places".into());
+        if !open_walk(c, at, None) {
+            return Err("too near a place, a town or the coast, or wet".into());
+        }
+        if c.slope(at[0], at[1]) > STAGE_SLOPE {
+            return Err("too steep".into());
+        }
+        if c.road_at(at[0], at[1]).is_some_and(|r| r.distance < r.width_m * 0.5 + 3.) {
+            return Err("on another road".into());
         }
         self.apart(at)?;
         if self.camps.iter().any(|o| dist(o.at, at) < AMBUSH_ALONE_M) {
@@ -371,7 +427,7 @@ impl Hider<'_> {
         for (i, m) in camp.mobs.iter_mut().enumerate() {
             let side = if i % 2 == 0 { 90. } else { -90. };
             let p = step_out(camp_at, yaw + side, WAIT_ASIDE_M);
-            if !open_walk(c, p, None) || c.slope(p[0], p[1]) > TRAP_SLOPE * 1.5 {
+            if !open_walk(c, p, None) || c.slope(p[0], p[1]) > STAGE_SLOPE * 1.3 {
                 return Err("no room beside it for those who wait".into());
             }
             m.at = [p[0] - camp_at[0], p[1] - camp_at[1]];
@@ -435,27 +491,35 @@ impl Hider<'_> {
         if near { Err("somebody else's camp is too near".into()) } else { Ok(()) }
     }
 
+    /// Whether newcomers hunt at `p`: in the bands round a start town where singles of level 1 and 2
+    /// live. Farther out in its ring somebody may hide who is no stronger than the land there.
+    fn mild(&self, p: P2) -> bool {
+        let bands = &self.life.starters.bands;
+        let width = bands.iter().take_while(|b| b.levels[1] <= MILD_LEVEL).last().map_or(0., |b| b.to_m);
+        self.field.by_a_start_town(p, width + 50.)
+    }
+
     /// Far from everything else that is hidden, and from the newcomers of a start town.
     fn apart(&self, p: P2) -> Result<(), String> {
         if let Some(h) = self.hidden.iter().find(|h| dist(h.at, p) < HIDDEN_GAP_M) {
             return Err(format!("{} lies within {HIDDEN_GAP_M} m", h.id));
         }
-        if self.field.crosses_starter(p, p, 50., self.life.starters.width_m()) {
-            return Err("in a start town's ring".into());
+        if self.mild(p) {
+            return Err("where a start town's newcomers hunt".into());
         }
         Ok(())
     }
 
     /// A new camp of `recipe` for a trap, where one can live.
-    fn home(&self, recipe: &str, p: P2, seed: u64) -> Option<PlannedCamp> {
+    fn home(&self, recipe: &str, p: P2, seed: u64) -> Result<PlannedCamp, String> {
         let slope = if self.life.recipes[recipe].site.is_some() { rules::SLOPE } else { rules::PACK_SLOPE };
         let room = ground_ok(self.continent, p, None, slope)
-            && !self.field.crosses_starter(p, p, 50., self.life.starters.width_m())
+            && !self.mild(p)
             && !self.camps.iter().any(|o| dist(o.at, p) < rules::GROUP_GAP_M);
         if !room {
-            return None;
+            return Err("no room for a camp".into());
         }
-        self.group(recipe, p, seed).ok()
+        self.group(recipe, p, seed)
     }
 
     fn group(&self, recipe: &str, p: P2, seed: u64) -> Result<PlannedCamp, String> {

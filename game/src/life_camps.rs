@@ -50,6 +50,8 @@ pub struct WorldLife {
     pub field: LevelField,
     /// Pits, snares and ambushes, each with the id of its people's camp.
     pub hidden: Vec<Hidden>,
+    /// What of it found no spot, and why (for whoever writes a region).
+    pub hidden_short: Vec<String>,
 }
 
 /// What habitat pockets keep clear of: the story pockets
@@ -328,6 +330,7 @@ fn camps_scoped(
         pockets: plan.pockets,
         clashes: plan.clashes,
         hidden: plan.hidden,
+        hidden_short: plan.hidden_short,
         kinds: life.kinds.clone(),
         field,
     };
