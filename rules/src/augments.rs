@@ -809,6 +809,7 @@ impl Rules {
                 unresistable: false,
                 form: None,
                 pastime: None,
+                outnumbered: 0.0,
             });
         }
         Ok(boon)

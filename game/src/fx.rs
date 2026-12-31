@@ -477,8 +477,8 @@ impl FxTable {
 
     /// Independent visual channels. Identical names share one live handle.
     fn auras(&self, s: &StatusDef) -> impl Iterator<Item = &str> {
-        // Worn gear's stats are part of the body, not a spell on it.
-        let shown = !s.tags.iter().any(|t| t == solvane_rules::gear::PASSIVE_TAG);
+        // Worn gear's stats and a class trait are part of the body, not a spell on it.
+        let shown = !s.tags.iter().any(|t| t == solvane_rules::gear::PASSIVE_TAG) && s.outnumbered <= 0.;
         let control = s.cc.map(|cc| match cc {
             Cc::Root => "root",
             Cc::Stun => "stun",
