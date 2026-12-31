@@ -78,7 +78,7 @@ fn nobody_dies_of_a_fall_and_whoever_jumps_is_over_it() {
     h.put_player(who, [0., 0.6, 0.], 0.);
     h.traps_tick(1.);
     assert!(!h.mechanism_open(PIT), "jumped over it");
-    h.fight.harm(unit, h.fight.unit(unit).hp() - 3., Cause::Status("test".into()));
+    h.fight.keep_wounds(unit, 0.05);
     h.put_player(who, AT, 0.);
     h.traps_tick(1.);
     assert!(h.mechanism_open(PIT) && h.fight.unit(unit).alive());
