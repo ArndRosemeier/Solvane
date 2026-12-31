@@ -875,8 +875,8 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
             let tone = match word {
-                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn | HearsThem => Tone::Taken,
-                Searches | CalmsDown | Leaves | Feeds | Slackens | Stirs | Strains | BreaksLoose => Tone::Quiet,
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn | ComesOut | HearsThem => Tone::Taken,
+                Searches | CalmsDown | Leaves | Feeds | Slackens | Stirs | Strains | Listens | Pounds | BreaksLoose => Tone::Quiet,
             };
             let rules = host.rules();
             let family = host.mob(*by).and_then(|m| rules.family(m.family(rules)?).ok());
@@ -1250,6 +1250,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Steam) => {
             return Some(("It hisses! Step off the valve.".into(), Tone::Notice));
         }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Dust) => {
+            return Some(("The puffball swells! Step back, or it blinds you.".into(), Tone::Notice));
+        }
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Gust) => {
             return Some(("The grass lies down. A gust is coming: lean into it, or get off the grass.".into(), Tone::Notice));
         }
@@ -1288,6 +1291,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
                 FrontNews::Broken => (format!("The champion of {name} has fallen. Their line breaks!"), Tone::Reward),
                 FrontNews::Rallied => (format!("{name} have a new champion and march again"), Tone::Notice),
             });
+        }
+        Event::LightTurns { who: w, says, dark } if *w == who => {
+            return Some((says.clone(), if *dark { Tone::Notice } else { Tone::Quiet }));
         }
         Event::Sides { who: w, news } if *w == who => {
             use crate::host::sides::SideNews;

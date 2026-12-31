@@ -18,3 +18,8 @@ What they teach:
 
 Shots of ours: `WARREN_ID=drowned_dynamo GNOLL_VIEW=tour:hall,engine,clock GNOLL_TIME=<s>` with the scene `gnollcrag`
 ([how](../README.md)); the clock sets the beat of the current, thirteen seconds long in the hall.
+
+`reference/hall.webp` is a paint-over of our own frame `hall` (Meta Muse, 2026-12-31, with that frame as its input): "Repaint this
+same frame, same camera, keep every shape: a flooded underground engine hall in a brick vault, a huge dynamo of green bronze ribs and
+copper windings in black-blue water, electric arcs on the surface, bollards along a wet stone quay, amber caged lamps." It stands
+close to ours. What it has and we lack: stone that is wet at the quay's edge, bolts and plates on the engine's belt.

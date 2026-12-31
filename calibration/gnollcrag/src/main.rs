@@ -171,6 +171,7 @@ fn main() -> EngineResult<()> {
     let mut fittings = fittings::Fittings::load(&data, &root().join("../../game/assets/props"), &warren, &area, &c)?;
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
+    let mut dark = solvane_game::dungeon::dark_light::DarkLight::default();
     let mut lantern: Option<LampId> = None;
     Engine::run_with_settings(
         "Solvane calibration: authored warrens",
@@ -328,6 +329,11 @@ fn main() -> EngineResult<()> {
             }
             doorways.update(world, frame.time)?;
             fittings.show(world, frame.dt)?;
+            // A dark hour of the place, at the second GNOLL_TIME names (docs/dungeons/dark_hours.md).
+            if warren.dark_hour().is_some() && c.height(eye.x, eye.z) - eye.y > 6. {
+                dark.update(world, Some((&warren, eye - Vec3::Y * 1.7)), fittings.time_s(), 0.25)?;
+                world.set_under_land_light(Some(dark.air(looks.gloom.light(), &warren)))?;
+            }
             world.report("view", &name);
             // Water the land's water window holds at the eye (none is expected
             // in the warren: its pools are still sheets).

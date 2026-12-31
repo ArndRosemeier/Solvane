@@ -13,6 +13,86 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three hidden places in the quarry, one of them a way round the overseer, and four small finds.
 - For every place: prisoners (`captives`), and a watch that `warns` a crew elsewhere.
 
+## 1.207 (2026-12-31)
+
+- Lanterncap Wood: the side caves glow amber, the moss lies thicker, and there is water in the hidden spring.
+- For makers: the fast tests time a slow test once when its reason is written down, so the check of a version takes less long.
+
+## 1.206 (2026-12-31)
+
+- **Sunken Vane's Crossing** in Duskhollow Fen (level 18 to 22) keeps house again. The street has real doors now, and behind each of them
+  lives somebody. A fight in the street brings them out, one house after the other, unless you drop the flood board across their door first.
+  Reeve Hollis reads from his roll, and whoever he names comes. Nine houses to look into, three hidden rooms, and a second way to the chapel.
+- Hester Fenn in Wayfarer's Rest has two new quests about the name that is missing from the reeve's roll.
+- The columns at the mouth of the Shattered Sump of Korrath reach down into the ground.
+
+## 1.205 (2026-12-31)
+
+- Below stairs at Duskhollow Keep the rooms look like what they were: the kitchen has its great hearth with copper pans and a cauldron on the
+  hook, nine bells hang in the servants' hall over a table that is still laid, and three great casks lie in the wine cellar. The door of the
+  cellar moved, because a pillar hung in the air above it.
+
+## 1.204 (2026-12-31)
+
+- The Griffin Shelf, second step: the ledges are bare rock with heather, avens and gentians in the cracks, the grass that shows the wind is thick, and broken stones stand round the crown. Inside, pale limestone and the thieves' lanterns.
+- Griffins fly alone now, so one player can fight them one by one.
+- For other dungeons: `open_air.bare_rock` shows the mountain's own rock on ledges instead of trodden earth.
+
+## 1.203 (2026-12-31)
+
+- Thornwall Estate, every night from eight in the evening to six: in the great hall the family sits down to its last dinner again. They eat, drink the toast and sink down one after the other, and the Lady of the house drinks last. Whoever stands in the hall is looked at.
+- A hidden way under Thornwall: behind Captain Rook's coach house a hatch goes down into his own cellar. One of its walls is not a wall, and behind it lie the cells.
+- The cell with the candle is the one where the names are scratched into the plaster.
+
+## 1.202 (2026-12-31)
+
+- The Drowned Dynamo after its first pictures: more lamps in the timekeeper's room, a shaft of daylight on the engine, and no more blue veins on the wall that looked like the current.
+
+## 1.201 (2026-12-31)
+
+- The Hollow Sun below the sun temple (level 13 to 25, west of Brambleford) is made anew. The dead who served Solenne's clock still do: drawers
+  with their pails, clerks in tall caps, acolytes with a halo of brass, and guards behind a black disc. They stand and walk in pairs.
+- Every three minutes all lamps down there turn red for half a minute, and the dead are stronger until it is over. The lamps falter first, and a
+  few rooms with white lamps are safe from it: whoever follows you there is as weak as before.
+- Five new hidden places: a tunnel that the temple's debtors dug, the clockmaker's room, the one chart that Ved did not strike, the winder's own way
+  past the last guard, and a room where it is still summer.
+- Solenne wears the eclipse behind her head.
+- Any dungeon can have such an hour now (`dark_hour`).
+
+## 1.200 (2026-12-31)
+
+- For makers: the check measures a slightly slow test twice instead of five times, so the fast tests stay inside their 2 minutes.
+
+## 1.199 (2026-12-31)
+
+- **The Caravan Pool Grotto** under the Nomad Oasis (level 17 to 21) is made anew. Lionesses hunt there in pairs, and their keeper blows a
+  horn when you attack him: stop it, or they all come. A second way leads to the den through his hollow. Saffa Cupkeeper, who sold water
+  there long before the raiders, sells to everybody. Three places are hidden, one of them a whole culvert past the raiders' camp.
+- Vek Six-Cups at the gate of Grom-Vash has two new quests that lead there.
+
+## 1.198 (2026-12-31)
+
+- **Duskhollow Keep has a household again** (level 15 to 26, in Duskhollow Fen). Servants hurry along behind the oak panels in its walls; one
+  hears them, and then the panel flies open. The eastern stair has a new landing, and from it one gets below stairs: the great kitchen with its
+  cook, the servants' hall, the wine cellar. Whoever looks into the ways behind the panels finds more than servants, and the way by which the
+  only survivor got out is still there.
+- The Mist Ferry Cellars: two lanterns hang beside the bell, and the waiting dead look colder.
+- For makers: `wall_panel` puts a panel into the mouth of any passage (docs/dungeons/nests.md).
+
+## 1.197 (2026-12-31)
+
+- The Shattered Sump of Korrath: the garden at the bottom lies in the dark until the well breathes out, and then every stone beast in it
+  throws a shadow. More of them stand there. The lions lie in hollows of scraped dust, and no sand hangs on the high walls any more.
+- For makers: `high_lining` gives the upper rock of tall rooms a finish of its own, `vent_light` sets what one breathing well lights.
+
+## 1.196 (2026-12-31)
+
+- Lanterncap Wood in the Underways (level 6 to 10, down the broken aqueduct west of Cinderwick or by the market grate) is made anew. Mushrooms nine metres tall light the caves from below, and moss lies on the floors.
+- Its twist: puffballs swell and burst into golden dust that blinds whoever stands in it, you and your foes alike. Step back in time and let them walk into it. The first cave shows how.
+- New foes: spitters, crickets with mushrooms on their backs that stay away and spit, and cap tenders, who blind, root and mend. Spiders wait under the roof. The Gillmother has a hall and a face of her own now, and calls her young out of the closed caps around her: stop the call, or cut the caps first.
+- Three hidden places: a spring to rest at, the Glassweaver's larder, and the growers' loft with a way down behind the Gillmother's back.
+- For other dungeons: vents `of: dust` ([steam.md](docs/dungeons/steam.md)), the trades `spitter` and `cap_tender`, the thing `young_cap` that somebody gets up from, and mushroom props of every size (`tools/mushroom_props.py`).
+
 ## 1.195 (2026-12-31)
 
 - The Sunken Lens: the mirrors round the great lens are of polished bronze, its glass is greener, and the keeper's bed and shelf no longer

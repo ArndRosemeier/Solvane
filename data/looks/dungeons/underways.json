@@ -1,7 +1,7 @@
 {
   "note": "The last warm torch marks each way back up. Casks lead to the taproom. Cold caps and brass presses meet at the lantern bridges. Follow the fishing lights, three stone warders and the two glowing feeds down to the engine.",
   "entrance_style": "sluice",
-  "views": {
+  "views": {"wood_dew": {"eye": [-1586.8, -28.3, 3521.5], "look": [-1597, -28.6, 3518.5]}, "wood_hall": {"eye": [-1640, -41.2, 3503.5], "look": [-1640, -39.2, 3484]}, "wood_hall_west": {"eye": [-1628, -41.2, 3494.5], "look": [-1646, -39.8, 3486]}, "wood_moths": {"eye": [-1597, -36.2, 3480], "look": [-1596.5, -36, 3466]}, "wood_burrow": {"eye": [-1594.6, -38, 3449], "look": [-1588.8, -38.6, 3442]}, "wood_glassroot": {"eye": [-1634, -45.3, 3447], "look": [-1645, -45.5, 3438]}, "wood_larder": {"eye": [-1640.4, -44.4, 3422.6], "look": [-1641.4, -45.3, 3414]}, "wood_vein": {"eye": [-1690.5, -46.2, 3490], "look": [-1704, -46, 3488]}, "wood_rim": {"eye": [-1697.6, -52.2, 3533.6], "look": [-1702, -51.6, 3546]}, "wood_throne": {"eye": [-1736.6, -54, 3542], "look": [-1756, -51.8, 3542]}, "wood_throne_side": {"eye": [-1741, -53.6, 3552], "look": [-1756, -52.8, 3538]}, "wood_loft": {"eye": [-1732.6, -47.2, 3496.6], "look": [-1727.4, -48.4, 3488.4]}, "wood_spring": {"eye": [-1587.6, -27.3, 3541.8], "look": [-1583.4, -29, 3547]}, 
     "king_hall": {"eye": [-1507, -29.2, 3506.6], "look": [-1498, -29.9, 3512]}, "king_larder": {"eye": [-1526.6, -27.3, 3507], "look": [-1523.5, -28.6, 3515]}, "king_brood": {"eye": [-1520.6, -29.3, 3496.6], "look": [-1520, -30.6, 3488]}, "king_sump": {"eye": [-1498, -29.2, 3482], "look": [-1496.6, -29.6, 3475]}, "king_clean": {"eye": [-1499.6, -29.2, 3478], "look": [-1491, -30, 3477]}, "king_mudlark": {"eye": [-1483.6, -28.8, 3479.4], "look": [-1480, -29.8, 3475]}, "king_hole": {"eye": [-1546, -20.2, 3518], "look": [-1538.6, -21.4, 3510.4]}, "king_court": {"eye": [-1489, -20.2, 3527], "look": [-1486, -21.6, 3520]}, "king_throne": {"eye": [-1484.6, -20.4, 3530], "look": [-1479.8, -21, 3530]}, "den_common": {"eye": [-1464.6, -26.2, 3558], "look": [-1453, -26.9, 3562]},
     "den_table": {"eye": [-1453.5, -26.2, 3563.5], "look": [-1460.5, -27.2, 3553.6]},
     "den_store": {"eye": [-1487.2, -26.2, 3553.6], "look": [-1494, -26.6, 3548]},
@@ -41,11 +41,11 @@
   "eye_brighter_stops": 2.5,
   "gloom": {"fill": [180, 192, 182], "strength": 0.048, "mist": [108, 126, 115], "mist_strength": 0.022, "mist_per_m": 0.018},
   "dressing": {
-    "unlit": ["king_gnaw", "king_larder", "king_larder_way", "king_hall", "king_brood_way", "king_brood", "king_brood_run", "king_dig", "king_stair", "king_sump_way", "king_sump", "king_grate", "king_mudlark_way", "king_mudlark", "king_back_way"],
+    "unlit": ["king_gnaw", "king_larder", "king_larder_way", "king_hall", "king_brood_way", "king_brood", "king_brood_run", "king_dig", "king_stair", "king_sump_way", "king_sump", "king_grate", "king_mudlark_way", "king_mudlark", "king_back_way", "dew_step", "lanterncap", "moth_nest", "hopper_burrow", "burrow_way", "glassroot", "milk_vein", "spore_rim", "gill_throne", "reed_gate", "growers_way", "growers_loft", "growers_stair", "spring_way", "dew_spring", "larder_way", "silk_larder", "hopper_dig"],
     "props": {
       "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
       "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]},
-      "den_table": {"file": "spire/inn_trestle_table.glb", "scale": 1.15, "solid": [1.26, 0.44, 0.47]},
+      "lantern_cap_tall": {"file": "mushroom/lantern_cap_tall.glb"}, "lantern_cap_broad": {"file": "mushroom/lantern_cap_broad.glb"}, "lantern_cap_bell": {"file": "mushroom/lantern_cap_bell.glb"}, "cap_ring_blue": {"file": "mushroom/cap_ring_blue.glb"}, "cap_ring_amber": {"file": "mushroom/cap_ring_amber.glb"}, "cap_stump": {"file": "mushroom/cap_stump.glb"}, "cap_stump_amber": {"file": "mushroom/cap_stump_amber.glb"}, "gill_fan": {"file": "mushroom/gill_fan.glb"}, "cap_log": {"file": "mushroom/cap_log.glb"}, "growers_pot": {"file": "mushroom/growers_pot.glb"}, "silk_cocoon": {"file": "pockets/prop_spider_cocoon.glb"}, "silk_funnel": {"file": "pockets/prop_spider_web_funnel.glb"}, "den_table": {"file": "spire/inn_trestle_table.glb", "scale": 1.15, "solid": [1.26, 0.44, 0.47]},
       "den_bench": {"file": "pockets/prop_half_log_bench.glb", "scale": 0.85, "solid": [0.36, 0.25, 1.2]},
       "den_rug": {"file": "camps/prop_hide_rug.glb"},
       "den_bread": {"file": "palace/palace_bread.glb"},
@@ -76,6 +76,20 @@
     "brazier": "brazier",
     "seen_m": 155,
     "places": [
+      {"prop": "silk_cocoon", "in": "silk_larder", "at": [0.617, 0.309], "yaw_deg": 20, "scale": 1.4},
+      {"prop": "silk_cocoon", "in": "silk_larder", "at": [-0.65, 0.218], "yaw_deg": 140, "scale": 1.15},
+      {"prop": "silk_cocoon", "in": "silk_larder", "at": [0.283, -0.727], "yaw_deg": 80, "scale": 0.9},
+      {"prop": "silk_funnel", "in": "silk_larder", "at": [-0.317, -0.727], "yaw_deg": 10, "scale": 1.0},
+      {"prop": "silk_cocoon", "in": "glassroot", "at": [-0.782, -0.327], "yaw_deg": 60, "scale": 1.3},
+      {"prop": "silk_cocoon", "in": "glassroot", "at": [-0.691, -0.436], "yaw_deg": 10, "scale": 0.9},
+      {"prop": "silk_funnel", "in": "glassroot", "at": [0.309, -0.818], "yaw_deg": 0, "scale": 1.5},
+      {"prop": "silk_cocoon", "in": "glassroot", "at": [0.836, 0.164], "yaw_deg": 100, "scale": 1.1},
+      {"prop": "den_table", "in": "growers_loft", "at": [0.371, 0.338], "yaw_deg": 75, "scale": 0.9},
+      {"prop": "den_chair", "in": "growers_loft", "at": [0.171, 0.446], "yaw_deg": 120, "scale": 1},
+      {"prop": "den_bedroll", "in": "growers_loft", "at": [-0.457, -0.6], "yaw_deg": 80, "scale": 1},
+      {"prop": "den_cupboard", "in": "growers_loft", "at": [-0.814, -0.031], "yaw_deg": 90, "scale": 1},
+      {"prop": "den_rope", "in": "growers_loft", "at": [0.743, 0.154], "yaw_deg": 0, "scale": 1},
+      {"prop": "den_block", "in": "growers_loft", "at": [0.486, -0.492], "yaw_deg": 30, "scale": 1},
       {"prop": "cask", "in": "court", "at": [0.73, 0.31], "yaw_deg": 25},
       {"prop": "cask", "in": "cooperage", "at": [-0.8, -0.5], "yaw_deg": 15},
       {"prop": "cask", "in": "cooperage", "at": [-0.72, -0.68], "yaw_deg": 60},

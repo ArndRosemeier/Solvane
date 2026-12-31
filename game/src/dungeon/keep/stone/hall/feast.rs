@@ -22,8 +22,10 @@ impl Builder {
             beam(&mut d.wood, a, Vec3::new(x, 9.82, 33.), 0.28, oak())?;
             beam(&mut d.wood, a, Vec3::new(x, 9.82, 26.), 0.28, oak())?;
             self.table(d, s * 6.1, 29., 1.5, 8., 6)?;
-            for z in [32., 36.8] {
-                self.effigy(d, s * 10.15, z)?;
+            self.effigy(d, s * 10.15, 36.8)?;
+            // On the west side the servants' lobby stands in the other's place.
+            if s > 0. {
+                self.effigy(d, 10.15, 32.)?;
             }
             // Fire emitters use the same local centres as the iron bowls.
             let p = Vec3::new(s * 4.5, 0., 38.8);

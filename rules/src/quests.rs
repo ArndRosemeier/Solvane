@@ -793,6 +793,8 @@ pub mod fixtures {
     pub const FERRYMANS_RATES: &str = "ferrymans_rates";
     pub const BELL_ROPE: &str = "bell_rope";
     pub const ANGLER_TALLY: &str = "angler_tally";
+    /// What water costs since the Blood-Fang sell it.
+    pub const PRICE_BOARD: &str = "grotto_prices";
     pub const ROOT_WEDGE: &str = "root_wedge";
     pub const GIANTS_SONG: &str = "quarry_song";
     /// The books of Bel-Khaz: an order for twelve nursery lamps.
@@ -809,6 +811,9 @@ pub mod fixtures {
     pub const GUEST_LAW: &str = "sky_guest_rule";
     /// The wreckers' book by the cook fire of Saltwick Cut.
     pub const WRECK_BOOK: &str = "saltwick_wreck_book";
+    /// The cradle and the roll of Vane's Crossing.
+    pub const VANE_CRADLE: &str = "vane_cradle";
+    pub const VANE_ROLL: &str = "vane_roll";
     /// The sill of the ring of ice, on the far side.
     pub const VEIL_SILL: &str = "veil_sill";
     pub(super) const ALL: &[&str] = &[
@@ -818,7 +823,7 @@ pub mod fixtures {
         LAMP_DOCKET, VALVE_LEDGER, LAMP_MOLD,
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
-        HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, CHIEFS_DOOR, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, ROOT_WEDGE, WRECK_BOOK, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE,
+        HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, CHIEFS_DOOR, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, PRICE_BOARD, ROOT_WEDGE, WRECK_BOOK, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE, VANE_CRADLE, VANE_ROLL,
     ];
 }
 

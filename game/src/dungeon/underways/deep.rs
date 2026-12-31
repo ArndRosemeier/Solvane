@@ -19,8 +19,7 @@ pub(crate) use city::warder;
 pub(crate) use entries::piers;
 pub(crate) use scatter::dress;
 
-pub(crate) const DEEP_ROOMS: [&str; 7] = [
-    "lanterncap",
+pub(crate) const DEEP_ROOMS: [&str; 6] = [
     "drive",
     "night_market",
     "net_pier",
@@ -118,7 +117,6 @@ impl Plan {
                 ..Room::default()
             };
             match id {
-                "lanterncap" => shores::forest(&mut r, w)?,
                 "drive" => machines::drive(&mut r, w)?,
                 "night_market" => shores::market(&mut r, w)?,
                 "net_pier" => shores::pier(&mut r, w)?,

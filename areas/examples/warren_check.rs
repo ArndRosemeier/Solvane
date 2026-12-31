@@ -50,6 +50,7 @@ fn main() {
             f.fittings.clear();
             f.people.clear();
             f.lookouts = None;
+            f.dark_hour = None;
             Warren::new(f).expect("one piece")
         })
         .collect();

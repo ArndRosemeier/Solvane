@@ -21,7 +21,7 @@
     "room_m": 6
   },
   "crew": {
-    "note": "The crew of a den (`crews` in data/encounters/<map>.json). They find a body from `find_m` metres, and one nobody found lies for `body_s` seconds. A pair that takes `overdue` times as long as its round needs is looked for. After a loss they are uneasy for `uneasy_s` seconds: they notice `uneasy_notice` times as far and walk at `uneasy_close` of their usual distance from each other. An alarm ends `calm_s` seconds after they last saw a visitor. Hunters walk `hurry` times as fast and look round for `hunt_look_s` seconds. No more than `fight_at_once` of them join one fight by being called. Under an alarm of `at_loss_s` seconds, or with only `last_few` left, they do what their `at_loss` says. Their dead come back no sooner than `absent_s` seconds after the last visitor left. Of a crew that `calls`, a pair on its way home is heard far off, at most one every `call_every_s` seconds. Of a crew that `scents`, blood spilt within `scent_m` of its ways draws the next of them after `scent_s` seconds, for as long as `scent_lasts_s`. It feeds for `feeds_s` and notices `feeds_notice` times as far meanwhile. `says`: what one reads of them, after the name, by the tags of the speaker's family (`mobs.json`): the first list that holds and has the word. The last holds for everybody and has every word.",
+    "note": "The crew of a den (`crews` in data/encounters/<map>.json). They find a body from `find_m` metres, and one nobody found lies for `body_s` seconds. A pair that takes `overdue` times as long as its round needs is looked for. After a loss they are uneasy for `uneasy_s` seconds: they notice `uneasy_notice` times as far and walk at `uneasy_close` of their usual distance from each other. An alarm ends `calm_s` seconds after they last saw a visitor. Hunters walk `hurry` times as fast and look round for `hunt_look_s` seconds. No more than `fight_at_once` of them join one fight by being called. Under an alarm of `at_loss_s` seconds, or with only `last_few` left, they do what their `at_loss` says. Their dead come back no sooner than `absent_s` seconds after the last visitor left. Of a crew that `calls`, a pair on its way home is heard far off, at most one every `call_every_s` seconds. Of a crew that `scents`, blood spilt within `scent_m` of its ways draws the next of them after `scent_s` seconds, for as long as `scent_lasts_s`. It feeds for `feeds_s` and notices `feeds_notice` times as far meanwhile. Of a crew of `neighbours`, a household whose fireside is within `hears_m` of a fight has heard it after `noise_s` seconds. It comes `comes_s` seconds after the fight, or into one that has lasted `joins_s` with a single enemy, one household at a time, and has forgotten the noise after `heard_s`. `says`: what one reads of them, after the name, by the tags of the speaker's family (`mobs.json`): the first list that holds and has the word. The last holds for everybody and has every word.",
     "find_m": 12,
     "body_s": 600,
     "overdue": 1.3,
@@ -41,6 +41,7 @@
     "scent_lasts_s": 240,
     "feeds_s": 45,
     "feeds_notice": 0.45,
+    "hears_m": 18, "noise_s": 3, "comes_s": 7, "joins_s": 30, "heard_s": 90,
     "says": [
       {
         "tags": ["animal"],
@@ -103,7 +104,10 @@
           "pipes": "pipes the crew to their feet",
           "slackens": "goes slack, and the bones are only bones",
           "breaks_loose": "drops the hammer and runs for the way out",
-          "hears_them": "has heard the prisoners run, and comes to look"
+          "hears_them": "has heard the prisoners run, and comes to look",
+          "listens": "has heard you, and stands behind the door and listens",
+          "comes_out": "comes out to see who is there",
+          "pounds": "pounds on the door from inside, and the bar holds"
         }
       }
     ]
@@ -118,6 +122,10 @@
     "mends_s": 12,
     "gets_up": {"id": "gets_up", "duration": 1.6, "tags": ["stun"], "cc": "stun", "unresistable": true}
   },
+  "dark_hour": {
+    "note": "What the dark hour of a dungeon does (`dark_hour` in data/dungeons/<id>.json, docs/dungeons/dark_hours.md). Every enemy of the place that stands where the light has turned has the status `stronger` until the light is as it was, or until it steps into a room that is spared.",
+    "stronger": {"id": "dark_hour", "duration": 30, "tags": ["buff"], "mods": [{"stat": "damage_done_pct", "value": 0.2}, {"stat": "melee_haste", "value": 0.1}]}
+  },
   "hangs": {
     "note": "Whoever waits under the roof (`hangs` in data/encounters/<map>.json, docs/dungeons/hangs.md). It lets go when a visitor comes as near as its own `hangs` says, or hurts it from afar, but not while `at_once` others fight that visitor. The fall takes `drops_s` seconds, and after it the body needs `gathers_s` before it strikes. Home again it rests `rests_s` seconds and climbs back up, over `climbs_s`, when no visitor is within `clear_m` metres. Whoever has a tag of `on_a_rope` does not cling with its claws but hangs from a rope, the right way up. One of the `fire_eaters` hangs by its feet, and the lamps within `lamps_m` burn at the share `waits` of their strength (`fights`: while it is down). Whoever stands as a statue (`statue`, docs/dungeons/statues.md) waits by the same numbers, needs `wakes_s` to wake, and is stone again after the rest.",
     "on_a_rope": ["skeleton"],
@@ -129,6 +137,10 @@
     "clear_m": 14,
     "climbs_s": 3.5,
     "at_once": 2
+  },
+  "vents": {
+    "note": "What a vent of a dungeon does besides its harm (`of` in data/dungeons/<id>.json, docs/dungeons/steam.md). The dust of a puffball blinds players, pets and every enemy in a fight alike, so whoever steps out in time fights somebody who hits less.",
+    "dust": {"id": "dust_in_the_eyes", "duration": 6, "tags": ["blinded"], "mods": [{"stat": "damage_done_pct", "value": -0.4}, {"stat": "melee_haste", "value": -0.2}, {"stat": "spell_haste", "value": -0.2}], "unresistable": true}
   },
   "aggro": {
     "radius": {

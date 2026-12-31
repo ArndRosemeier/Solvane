@@ -122,6 +122,10 @@ impl Recap {
                     "You were scalded by steam.".into(),
                     "It hisses before it blows. Step off when you hear it.".into(),
                 ]),
+                Cause::Status(id) if id == "dust_in_the_eyes" => Some(vec![
+                    "You choked on the dust of a puffball.".into(),
+                    "It swells before it bursts. Step back, and let your foe stand in it.".into(),
+                ]),
                 Cause::Status(id) if id == "current" => Some(vec![
                     "The current in the water killed you.".into(),
                     "The cables spit sparks before it runs. Get up out of the water when they do.".into(),

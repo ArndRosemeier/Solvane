@@ -9,11 +9,13 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | A crew with rounds, runners, alarm and density | [crews.md](crews.md) |
 | Loners that follow the smell of blood, one after the other (`scents`) | [crews.md](crews.md#beasts-that-follow-blood-scents) |
 | Prisoners at work who run once their guards are dead (`captives`); a watch that `warns` a crew below it | [captives.md](captives.md) |
+| Households behind doors of their own, who come out one after the other when they hear a fight, unless one bars them in (`neighbours`, `lay`) | [crews.md](crews.md#households-that-come-out-one-after-the-other-neighbours) |
 | Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
 | Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through | [nests.md](nests.md) |
 | Something that waits under the roof and drops, given away by threads that glitter | [hangs.md](hangs.md) |
 | A beast that breaks off when it is hurt and waits further in, and lamps that burn low round it | [hangs.md](hangs.md#it-comes-back) |
 | A guard that stands among statues like one of them and wakes when somebody comes near | [statues.md](statues.md) |
+| A light that turns red from time to time and makes who lives there stronger, and rooms that are safe from it | [dark_hours.md](dark_hours.md) |
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
 | Steam, melt and current in water that come on their own beat, and hit enemies too; gusts of wind that carry one along | [steam.md](steam.md) |
 | False walls with a clue, and small finds without a room: a loose stone, a false bottom, hidden writing, a tripwire | [secrets.md](secrets.md) |

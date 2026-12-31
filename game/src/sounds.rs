@@ -586,6 +586,8 @@ pub const UI_SOUNDS: &[&str] = &[
     "attune",
     "discover",
     "combat_start",
+    "light_turns",
+    "light_returns",
     "death",
     "revive",
 ];
@@ -1165,8 +1167,9 @@ impl SoundBook {
                 let of = cast.source(*by).and_then(|id| self.sources.get(&id));
                 out.extend(of.map(|s| Cue::at(if *word == CrewWord::Stirs { &s.stirs } else { &s.opens }, *by)));
             }
+            Event::CrewSays { by, word: CrewWord::Pounds } => out.push(Cue::at(&self.doors[&DoorLook::Planks].struck, *by)),
             Event::CrewSays { by, word: CrewWord::Pipes } => out.push(Cue::at(&self.captain_pipes, *by)),
-            Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops | CrewWord::GetsUp | CrewWord::Wakes | CrewWord::FliesOn } => {
+            Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops | CrewWord::GetsUp | CrewWord::Wakes | CrewWord::FliesOn | CrewWord::ComesOut } => {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));
             }
@@ -1244,6 +1247,9 @@ impl SoundBook {
             }
             Event::ProgressKeyFound { pulled: false, .. } => {
                 out.push(ui("item_pick"));
+            }
+            Event::LightTurns { who, dark, .. } if *who == own => {
+                out.push(ui(if *dark { "light_turns" } else { "light_returns" }));
             }
             Event::HazardWarning { who, .. } if *who == own => {
                 out.push(ui("deny"));

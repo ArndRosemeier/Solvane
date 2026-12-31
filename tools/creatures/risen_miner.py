@@ -9,7 +9,9 @@ spectacles and an iron pound weight on a haft instead. Bones and clips stay as t
 """
 import math
 import random
+import struct
 import sys
+import zlib
 
 import numpy as np
 
@@ -22,9 +24,13 @@ LOOKS = {"haft": ([0.075, 0.045, 0.026], 0, 0.85), "iron": ([0.12, 0.11, 0.1], 0
          "brass": ([0.32, 0.24, 0.12], 0.8, 0.45), "wicker": ([0.085, 0.058, 0.03], 0, 0.95), "stone": ([0.1, 0.107, 0.12], 0, 0.9),
          "bone": ([0.21, 0.155, 0.085], 0, 0.75)}
 
+# Looks that burn by themselves.
+GLOWS = {}
+
 
 class Parts:
-    """Triangles with flat or smooth normals, by look, each tied to one bone."""
+    """Triangles with flat or smooth normals, by look. `bone` is one bone, or for cloth a dict of
+    shares (bone: weight, four at most) for each of the three corners."""
 
     def __init__(self):
         self.of = {}
@@ -147,6 +153,11 @@ def weigher(p, hand, axis, crown):
         ring = [middle + [math.cos(t) * 0.033, math.sin(t) * 0.033, 0] for t in (math.tau * k / 10 for k in range(10))]
         for k in range(10):
             p.rod("brass", "head", ring[k], ring[(k + 1) % 10], 0.005, 0.005, 4)
+    apron(p, "leather")
+
+
+def apron(p, look):
+    """From the breast to the knees, with two straps."""
     rows = [(1.36, 0.1, 0.155, "chest"), (1.2, 0.13, 0.18, "chest"), (1.04, 0.19, 0.16, "hips"), (0.88, 0.21, 0.17, "hips"), (0.7, 0.215, 0.175, None), (0.5, 0.2, 0.17, None)]
     across = [-1, -0.55, 0, 0.55, 1]
     for (y0, w0, z0, b0), (y1, w1, z1, b1) in zip(rows, rows[1:]):
@@ -156,14 +167,54 @@ def weigher(p, hand, axis, crown):
             q = [at(a, y0, w0, z0), at(a, y1, w1, z1), at(b, y1, w1, z1), at(b, y0, w0, z0)]
             for d in (0, 1):
                 r = [v - [0, 0, 0.012] for v in q[::-1]] if d else q
-                p.flat("leather", bone, r[0], r[1], r[2])
-                p.flat("leather", bone, r[0], r[2], r[3])
+                p.flat(look, bone, r[0], r[1], r[2])
+                p.flat(look, bone, r[0], r[2], r[3])
     for x in (-0.085, 0.085):
-        p.rod("leather", "chest", [x, 1.35, 0.14], [x * 0.8, 1.5, 0.02], 0.012, 0.012, 5)
+        p.rod(look, "chest", [x, 1.35, 0.14], [x * 0.8, 1.5, 0.02], 0.012, 0.012, 5)
 
 
-def make(name, wears):
-    gltf, data = thing_body.read(BASE)
+def ties(tris, bones):
+    """Joints and weights of every corner."""
+    joints, weights = [], []
+    for bone, _, _ in tris:
+        for shares in ([{bone: 1.0}] * 3 if isinstance(bone, str) else bone):
+            row = sorted(shares.items(), key=lambda kv: -kv[1])[:4]
+            total = sum(w for _, w in row)
+            joints.append([bones.index(b) for b, _ in row] + [0] * (4 - len(row)))
+            weights.append([w / total for _, w in row] + [0.0] * (4 - len(row)))
+    return np.array(joints), np.array(weights, np.float32)
+
+
+def worn_picture(stains, grain, seed, size=256):
+    """A grey PNG that tiles: soft stains, a fine weave and scratches, to lay over a plain colour."""
+    rng = np.random.default_rng(seed)
+    wave = np.fft.rfft2(rng.standard_normal((size, size)))
+    f = np.hypot(np.fft.fftfreq(size)[:, None], np.fft.rfftfreq(size)[None]) * size
+    soft = np.fft.irfft2(wave * np.exp(-((f / 7) ** 2)) + wave * 0.35 * np.exp(-((f / 26) ** 2)), (size, size))
+    soft = np.clip(soft / soft.std() * 0.3 + 0.35, 0, 1)
+    y, x = np.mgrid[:size, :size]
+    weave = 0.5 + 0.25 * np.sin(x * math.tau * 64 / size) + 0.25 * np.sin(y * math.tau * 64 / size) + rng.standard_normal((size, size)) * 0.35
+    grey = np.clip(1 - stains * soft - grain * np.clip(weave, 0, 1), 0, 1)
+    rows = np.repeat((grey * 255).astype(np.uint8)[:, :, None], 3, 2)
+    raw = b"".join(b"\0" + r.tobytes() for r in rows)
+    chunk = lambda kind, d: struct.pack(">I", len(d)) + kind + d + struct.pack(">I", zlib.crc32(kind + d))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+
+
+def flat_uv(points, normals, metres=0.45):
+    """Every triangle laid on the picture along the axis it looks to; `metres` a tile."""
+    out = np.zeros((len(points), 2), np.float32)
+    for i in range(0, len(points), 3):
+        axis = np.abs(normals[i:i + 3].sum(0)).argmax()
+        out[i:i + 3] = np.delete(points[i:i + 3], axis, 1) / metres
+    return out
+
+
+def make(name, wears, base=BASE, keeps=(), worn=None):
+    """`wears`: "cap", "basket", "apron", or a function (parts, body) that dresses it: `body` has the
+    right hand, the axis of what it holds, the crown and the points of every bone. `keeps`: which of
+    "sword" and "shield" stay as they are. `worn`: stains and grain of a look, else it is one plain colour."""
+    gltf, data = thing_body.read(base)
 
     def read(i):
         a = gltf["accessors"][i]
@@ -186,7 +237,7 @@ def make(name, wears):
     where, joints, weights = read(at["POSITION"]), read(at["JOINTS_0"]), read(at["WEIGHTS_0"])
     owner = joints[np.arange(len(joints)), weights.argmax(1)]
     blade = where[owner == bones.index("sword")]
-    gone = np.isin(owner, [bones.index("sword"), bones.index("shield")])
+    gone = np.isin(owner, [bones.index(b) for b in ("sword", "shield") if b not in keeps])
     three = read(part["indices"]).reshape(-1, 3)
     kept = whole(three[~gone[three].any(1)], where)
     part["indices"] = add("SCALAR", 5125, kept.reshape(-1, 1))
@@ -198,7 +249,9 @@ def make(name, wears):
     p, rng = Parts(), random.Random(1538)
     skull = where[owner == bones.index("head")]
     crown = np.array([0.0, skull[:, 1].max(), (skull[:, 2].max() + skull[:, 2].min()) / 2])
-    if wears == "apron":
+    if callable(wears):
+        wears(p, {"hand": hand, "axis": axis, "crown": crown, "of": lambda b: where[owner == bones.index(b)]})
+    elif wears == "apron":
         weigher(p, hand, axis, crown)
     else:
         pick(p, hand, axis)
@@ -219,20 +272,32 @@ def make(name, wears):
         d = c + [-0.03, -0.022, 0.0]
         for i, j, r in ((a, b, 0.0095), (b, c, 0.0085), (c, d, 0.007)):
             p.rod("bone", "hand.L", i, j, r, r * 0.85, 6)
+    if callable(wears) and hasattr(wears, "holds"):
+        wears.holds(p, low - [0.0, 0.14, 0.0])
     for look, tris in p.of.items():
         colour, metal, rough = LOOKS[look]
         gltf["materials"].append({"name": look, "pbrMetallicRoughness": {"baseColorFactor": [*colour, 1], "metallicFactor": metal, "roughnessFactor": rough}})
+        if look in GLOWS:
+            gltf["materials"][-1]["emissiveFactor"] = GLOWS[look]
+        if look in (worn or {}):
+            picture = worn_picture(*worn[look], len(look) * 97 + ord(look[0]))
+            data.extend(b"\0" * (-len(data) % 4))
+            gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(picture)})
+            data.extend(picture)
+            gltf["images"].append({"mimeType": "image/png", "bufferView": len(gltf["bufferViews"]) - 1})
+            gltf["textures"].append({"source": len(gltf["images"]) - 1, "sampler": 0})
+            gltf["materials"][-1]["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(gltf["textures"]) - 1}
         n = 3 * len(tris)
         points = np.array([v for _, q, _ in tris for v in q], np.float32)
         normals = np.array([v for _, _, q in tris for v in q], np.float32)
-        tie = np.array([[bones.index(b), 0, 0, 0] for b, _, _ in tris for _ in range(3)])
+        tie, share = ties(tris, bones)
         new = {"POSITION": add("VEC3", 5126, points, min=points.min(0).tolist(), max=points.max(0).tolist()), "NORMAL": add("VEC3", 5126, normals),
-               "TEXCOORD_0": add("VEC2", 5126, np.zeros((n, 2))), "TANGENT": add("VEC4", 5126, np.tile([1, 0, 0, 1], (n, 1))),
-               "JOINTS_0": add("VEC4", 5121, tie), "WEIGHTS_0": add("VEC4", 5126, np.tile([1, 0, 0, 0], (n, 1)))}
+               "TEXCOORD_0": add("VEC2", 5126, flat_uv(points, normals) if look in (worn or {}) else np.zeros((n, 2))), "TANGENT": add("VEC4", 5126, np.tile([1, 0, 0, 1], (n, 1))),
+               "JOINTS_0": add("VEC4", 5121, tie), "WEIGHTS_0": add("VEC4", 5126, share)}
         gltf["meshes"][0]["primitives"].append({"attributes": new, "indices": add("SCALAR", 5125, np.arange(n).reshape(-1, 1)), "material": len(gltf["materials"]) - 1})
     for node in gltf["nodes"]:
-        if node["name"].startswith("creature_risen_skeleton_bog"):
-            node["name"] = node["name"].replace("creature_risen_skeleton_bog", name)
+        if node["name"].startswith(base.stem):
+            node["name"] = node["name"].replace(base.stem, name)
     thing_body.write(thing_body.GAME / f"creatures/{name}.glb", gltf, data)
     print(name, sum(len(t) for t in p.of.values()), "new triangles,", len(kept), "kept of", len(three))
 

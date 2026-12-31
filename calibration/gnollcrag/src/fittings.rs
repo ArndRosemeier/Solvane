@@ -37,6 +37,11 @@ impl Fittings {
         Ok(Self { host, plan: Some(plan), set: None })
     }
 
+    /// The second its clock stands at.
+    pub fn time_s(&self) -> f32 {
+        self.host.time_s()
+    }
+
     /// Every frame.
     pub fn show(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
         if let Some(plan) = self.plan.take() {

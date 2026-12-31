@@ -184,6 +184,7 @@ pub(super) struct PlayLoop {
     pub(super) flinch_n: usize,
     pub(super) folk: Folk,
     pub(super) forest_start: bool,
+    pub(super) last_evening: solvane_game::dungeon::last_evening::LastEvening,
     pub(super) friend_seen: (u32, u32),
     pub(super) friends_joined: u32,
     pub(super) front_check: u32,
@@ -258,6 +259,7 @@ pub(super) struct PlayLoop {
     pub(super) mob_bodies: BTreeMap<UnitId, MobBody>,
     pub(super) roof_threads: bodies::hangs::Threads,
     pub(super) lamps_low: bodies::lamps_low::LampsLow,
+    pub(super) dark_light: solvane_game::dungeon::dark_light::DarkLight,
     pub(super) mob_gap_told: bool,
     pub(super) mob_states_seen: BTreeSet<String>,
     pub(super) noticing: solvane_game::noticing::Noticing,
@@ -520,7 +522,7 @@ pub(super) struct LootAndTradeOut {
 /// The player here, for the people at their posts.
 fn onlooker<'a>(host: &'a Host, who: PlayerId, talk: &'a QuestUi, now_s: f64, dt: f32, feet: Vec3) -> Onlooker<'a> {
     let quests = host.player(who).map(|p| &p.kit.quests);
-    Onlooker { dt, now_s, feet: Some(feet), talks_to: talk.talking_to(), quests }
+    Onlooker { dt, now_s, feet: Some(feet), talks_to: talk.talking_to(), quests, unseen: false }
 }
 
 /// Where the errand on the player's list leads next, if it leads to one spot.
@@ -644,6 +646,7 @@ impl PlayLoop {
             &mut intents_out,
             &mut move_player_out,
         )?;
+        self.last_evening(world, frame, t, intents_out.frozen, move_player_out.feet)?;
         let mut townsfolk_out = self.townsfolk(
             world,
             frame,
@@ -2151,7 +2154,7 @@ impl PlayLoop {
             sounds.portal_step(world, feet + Vec3::Y)?;
             solvane_game::gnote!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
         }
-        let carved_at = self.arrival_lighting(world, feet)?;
+        let carved_at = self.arrival_lighting(world, feet, frame.dt)?;
         parts.mark(world, "moving");
         self.crossed = crossed;
         self.crossed_at = crossed_at;
@@ -2163,7 +2166,7 @@ impl PlayLoop {
         Ok(MovePlayerOut { feet, carved_at, order, ladder })
     }
 
-    fn arrival_lighting(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<usize>> {
+    fn arrival_lighting(&mut self, world: &mut World, feet: Vec3, dt: f32) -> EngineResult<Option<usize>> {
         // Inside a dungeon the eye opens up less than outside (its looks
         // file), so the dark between two fires stays dark.
         let carved_at = (self.continent.dungeons.iter()).position(|w| w.open((feet + Vec3::Y).to_array()) > 0.);
@@ -2182,10 +2185,12 @@ impl PlayLoop {
         } else if let Some(budget) = self.outdoor_shadows.take() {
             world.set_lamp_shadow_budget(budget);
         }
+        let place = carved_at.map(|i| (&*self.continent.dungeons[i], feet));
+        self.dark_light.update(world, place, self.host.time_s(), dt)?;
         // Its light and air away from the fires. Seen from outside, a mouth
         // keeps what it had; a cave that is no dungeon has none.
         let gloom = match carved_at {
-            Some(i) => Some(Some(self.dungeon_looks[i].gloom.light())),
+            Some(i) => Some(Some(self.dark_light.air(self.dungeon_looks[i].gloom.light(), &self.continent.dungeons[i]))),
             None if self.continent.cellars().is_some_and(|c| c.holds((feet + Vec3::Y).to_array())) => {
                 Some(Some(solvane_game::towns::cellar_light()))
             }
@@ -2306,6 +2311,15 @@ impl PlayLoop {
         parts.mark(world, "gate");
         self.towns_left = towns_left;
         Ok(TownsOut { near_towns })
+    }
+
+    /// The household of Thornwall at its table, at night.
+    fn last_evening(&mut self, world: &mut World, frame: &Frame, t: &mut Tick, frozen: bool, feet: Vec3) -> EngineResult<()> {
+        let dt = if frozen { 0. } else { frame.dt };
+        let see = onlooker(&self.host, self.who, &self.quest_ui, self.clock_s, dt, feet);
+        self.last_evening.step(world, self.host.hour(), &see)?;
+        t.parts.mark(world, "last evening");
+        Ok(())
     }
 
     /// The towns' people at their posts, landmarks, animals and daylight.

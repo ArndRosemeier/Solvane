@@ -77,5 +77,8 @@
         { "creature": "baron_aldric_vane", "level": 26, "yaw_deg": 0 }
       ]
     }
+  ],
+  "nests": [
+    {"id": "dv_panel_hall", "name": "Behind the panels", "source": "wall_panel", "level": 18, "at": [2141.65, 6.04, 1883.2], "yaw_deg": -90, "wakes_m": 6, "broods": [[{"creature": "vane_maid", "level": 18, "at": [-1.0, 0], "yaw_deg": 90}]]}
   ]
 }

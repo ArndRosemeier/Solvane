@@ -25,6 +25,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from itertools import chain
 from pathlib import Path
 
@@ -78,13 +79,15 @@ def run(name: str, exe: str, cwd: str):
     return name, p.returncode, p.stdout, time.monotonic() - start
 
 
-def alone(exe: str, cwd: str, test: str) -> float:
+def alone(exe: str, cwd: str, test: str, reason: str | None) -> float:
     """The best of up to five runs of a test on its own: what the test costs, not what
-    another program on the machine or a cold disk cache added to it."""
+    another program on the machine or a cold disk cache added to it. Two are enough for one that
+    only gets a warning: fifty of those run five times each cost more of the 2 minutes than all
+    the tests (1.197). One with a reason passes either way: once."""
     best = float("inf")
-    for _ in range(5):
+    for n in range(5):
         best = min(best, alone_once(exe, cwd, test))
-        if best <= LIMIT_S:
+        if reason or best <= LIMIT_S or n > 0 and best <= FAIL_S:
             break
     return best
 
@@ -104,11 +107,16 @@ def alone_once(exe: str, cwd: str, test: str) -> float:
     return float("inf")
 
 
+@cache
+def sources(crate: str) -> list[list[str]]:
+    """The lines of every source file of a crate, read once."""
+    return [path.read_text(encoding="utf-8").splitlines() for path in Path(crate).rglob("*.rs")]
+
+
 def reason_over_budget(test: str, crate: str) -> str | None:
     """The reason in the `// Over budget: ...` line above the test's #[test], if it has one."""
     fn = re.compile(rf"^\s*(?:pub )?fn {re.escape(test.rsplit('::', 1)[-1])}\s*\(")
-    for path in Path(crate).rglob("*.rs"):
-        lines = path.read_text(encoding="utf-8").splitlines()
+    for lines in sources(crate):
         for i, line in enumerate(lines):
             if not fn.match(line):
                 continue
@@ -202,19 +210,20 @@ def main() -> int:
                 failed.append(name)
                 broken += what_failed(out)
                 print(f"--- {name} failed:\n{out}")
+    tests_s = time.monotonic() - start
     # Over the limit in the full run: judged by a run on its own (as Engine's tools/test.py does).
-    alone_s = [(alone(exe, cwd, test), test, name, cwd) for _, test, name, exe, cwd in over]
+    reasons = [reason_over_budget(test, cwd) for _, test, _, _, cwd in over]
+    alone_s = [(alone(exe, cwd, test, why), test, name, why) for (_, test, name, exe, cwd), why in zip(over, reasons)]
     over, allowed = [], []
-    for secs, test, name, cwd in alone_s:
+    for secs, test, name, reason in alone_s:
         if secs <= LIMIT_S:
             continue
-        reason = reason_over_budget(test, cwd)
         if reason:
             allowed.append((secs, test, reason))
         else:
             over.append((secs, test, name))
     total = time.monotonic() - start
-    print(f"fast tests: {count} in {len(bins)} binaries, {total:.1f} s (budget {BUDGET_S:.0f} s)")
+    print(f"fast tests: {count} in {len(bins)} binaries, {total:.1f} s (budget {BUDGET_S:.0f} s), {total - tests_s:.0f} s of it to time slow ones again")
     for secs, test in sorted(times, reverse=True)[:3]:
         print(f"  slowest: {test} {secs * 1000:.0f} ms")
     for secs, test, reason in sorted(allowed, reverse=True):

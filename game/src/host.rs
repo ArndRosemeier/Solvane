@@ -33,6 +33,8 @@ mod apprentice;
 mod flight;
 #[path = "host_hangs.rs"]
 pub mod hangs;
+#[path = "host_dark_hour.rs"]
+mod dark_hour;
 #[path = "host_arms.rs"]
 mod arms;
 pub use apprentice::Trail;
@@ -639,6 +641,12 @@ pub enum Event {
         open: bool,
         barred: bool,
     },
+    /// The light of the place `who` is in begins to turn (`dark`), or is as it was again.
+    LightTurns {
+        who: PlayerId,
+        says: String,
+        dark: bool,
+    },
     /// Clear warning telegraph emitted before a timed delve hazard flares active.
     HazardWarning {
         who: PlayerId,
@@ -1200,6 +1208,7 @@ pub struct Host {
     hunt: apprentice::Hunt,
     flights: flight::Flights,
     drops: hangs::Drops,
+    dark_told: dark_hour::Told,
     /// Mutate only in host_events.rs.
     events: solvane_rules::happenings::EventsState,
     rooms: std::sync::Arc<population::rooms::Rooms>,
@@ -1370,6 +1379,7 @@ impl Host {
             hunt: Default::default(),
             flights: Default::default(),
             drops: Default::default(),
+            dark_told: Default::default(),
             events: Default::default(),
             speeds: Speeds::from_rules(rules),
             region: region.into(),
@@ -2906,6 +2916,7 @@ impl Host {
         self.hunt_tick();
         self.flight_tick();
         self.hang_tick(now);
+        self.dark_hour_tick(now);
         let pets = self.pet_feet();
         self.look_ways();
         self.fight.step();

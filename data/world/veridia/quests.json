@@ -1384,10 +1384,20 @@
       "faction": "order_of_the_dawnwarden",
       "hail": "I led six riders to Duskhollow, {name}. All six came home on foot. Ask me about the [horses] before you take the fen road. And if you hear a [dinner bell], keep walking. East is the [sluice]. West, the road the empty [coach] takes. North, by the river, there’s a [bell] nobody rings.",
       "topics": {"bell": {"say": "There’s an old slip at the Mist Ferry, going down under the bank. On still nights you hear a bell, once an hour. The ferry stopped in 418, {name}. The passengers were never told. Somebody ought to read them the [rates].", "offer": "the_two_oclock_crossing", "after": "It rang on the hour last night and then it didn’t. I sat up for it. Silly, to miss a thing like that."}, "rates": {"say": "A penny on foot, three for a horse, and the dead go free. The ferryman wrote that himself, and then he went and tested it. If his people have moved along, see to [him].", "offer": "the_dead_go_free"}, "him": {"say": "He rowed the river for thirty years, and he was good at it. Whatever is standing on that landing now still thinks it’s two o’clock."}, 
+        "sign": {
+          "say": "The Eel and Anchor. It came down the river from a village that drowned in Year 0, and it hangs over the bar here. Some nights it swings and there’s no wind. The peat-cutters found the street it hung in. The reeve down there still calls the roll, and one line is [blank].",
+          "offer": "the_blank_line",
+          "after": "It hasn’t swung since. The innkeeper goes and gives it a push now and then, when he thinks nobody sees."
+        },
+        "blank": {
+          "say": "Two hundred and six names, and he can’t close the book for want of one more. He asks everybody who comes down. Tell him yours and you stay. We buried what two silver-hunters could tell us about that. The third never came back up.",
+          "offer": "everybody_present",
+          "after": "No lanterns under the water last night. I rode out on the old dyke to look. I’d got used to them."
+        },
         "horses": {
           "say": "We tied them by the stables. When we came back the reins were cut clean through and there were claw marks in the cobbles. I saw a stone wing fold against the east wall. Will you go after the gargoyle?",
           "offer": "six_empty_saddles",
-          "after": "We found the horses grazing by the crossroads. Now if only I could find the lad who swore those things never moved."
+          "after": "We found the horses grazing by the crossroads. Now if only I could find the lad who swore those things never moved. And ask the innkeeper about his [sign], if you want to see a grown man change the subject."
         },
         "dinner bell": {
           "say": "My riders counted six empty seats at the steward's table. Six warm plates. Then the knives stood on their points and turned to face us. Will you go back for Malrik?",
@@ -1826,6 +1836,28 @@
       }
     },
     {
+      "id": "saffa_cupkeeper",
+      "name": "Saffa Cupkeeper",
+      "title": "Water Seller",
+      "people": "orc",
+      "body": "f",
+      "town": "caravan_pool_grotto",
+      "post": "dungeon:caravan_pool_grotto",
+      "hail": "Mind the paint, it’s wet. Water’s free, {name}, it always was. Everything you carry it in costs money. The [raiders] buy from me too, and the [lions] have learned not to. You may look at the [riders].",
+      "trade": "provisioner",
+      "topics": {
+        "raiders": {
+          "say": "They came in and cut the rope, and I said good morning. They’ve been good customers since. They could throw me out, but then somebody would have to know which pool one drinks from and which one one washes the beasts in. They got it wrong once. It took them a week to walk upright."
+        },
+        "lions": {
+          "say": "There’s a keeper with a horn. When it’s blown, they all come running to it, two and two. So if you mean to quarrel with the keeper, stop that horn first. Otherwise you’ll meet the family."
+        },
+        "riders": {
+          "say": "Seven of them, and seven cups. The seventh has no face, because nobody has seen it yet. I touch up the paint every spring, my aunt did it before me, and hers before that. We leave the face alone. It isn’t ours to guess."
+        }
+      }
+    },
+    {
       "id": "vek_sixcups",
       "name": "Vek Six-Cups",
       "title": "Gate Runner",
@@ -1833,8 +1865,18 @@
       "body": "m",
       "town": "grom_vash",
       "post": "gate",
-      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]? If you run with the caravans, taste the [wind]. Ask me about today’s [bounty].",
+      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]? If you run with the caravans, taste the [wind]. Somebody at the oasis has put a [price] on it. Ask me about today’s [bounty].",
       "topics": {
+        "price": {
+          "say": "Water. They sell it, at the oasis, off a board. My mother would have eaten the board. If you’re strong enough for the deep steppe, go and read it for me, and then tell me about the one who [sells] it.",
+          "offer": "one_silver_a_cup",
+          "after": "Two for beasts. I’ve told my mule. She took it badly."
+        },
+        "sells": {
+          "say": "Urgha Seventh-Cup. I have six cups and I gave them all away. She has one, and it isn’t hers.",
+          "offer": "somebody_from_outside",
+          "after": "They’ve put the seventh cup back on the stone. It’s full. It stays full until somebody rides in."
+        },
         "bounty": {
           "say": "My runners are coming home with teeth marks in their boots. Take three war hyenas off the road and check the Red Scrub Flats, in either order. I’ll pay extra if you scout Hyena Gulch as well.",
           "offer": "a_runners_boots",
@@ -9471,6 +9513,71 @@
       "faction": "iron_tusk_clans"
     },
     {
+      "id": "one_silver_a_cup",
+      "title": "One Silver a Cup",
+      "level": 18,
+      "size": "normal",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 17
+      },
+      "summary": "Read the raiders’ price board in the oasis grotto and thin out the water sellers.",
+      "offer": "There’s a board with a price for water. A board, {name}! Go into the grotto below the oasis, read it, and knock down whoever stands beside it. The camp won’t. Nobody fights at the water, and nobody there can agree how far the water goes.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "grotto_prices",
+          "text": "From the Nomad Caravan Oasis go 110 m west and 135 m south, round to the cleft on the north side of the mesa. Past the gate keep left, and read the price board in the raiders’ camp."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_raider",
+            "blood_fang_bowman",
+            "blood_fang_bonecaller",
+            "water_toller",
+            "lion_keeper"
+          ],
+          "count": 5,
+          "text": "Defeat five of the Blood-Fang who sell the water in the Caravan Pool Grotto. They walk about in pairs, so choose your pair."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "One silver. Two for beasts. And free for lions, you say? Then she does know what’s right. She just won’t do it for anybody who can’t bite. Ask me about the one who [sells] it.",
+      "emblem": "letter",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "somebody_from_outside",
+      "title": "Somebody from Outside",
+      "level": 21,
+      "size": "boss",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 19,
+        "done": [
+          "one_silver_a_cup"
+        ]
+      },
+      "summary": "Defeat Urgha Seventh-Cup in the den below the oasis.",
+      "offer": "The seventh cup is for whoever’s still on the road. Urgha drank it, and then she sat down and charged for the rest. The camp is still talking about whether going in would count as fighting at the water. The outriders say that if somebody from outside did it, nobody would have to decide. I looked round the gate for somebody from outside, {name}, and there you were.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "urgha_seventh_cup"
+          ],
+          "count": 1,
+          "text": "In the Caravan Pool Grotto go past the blue spring and down the lions’ cleft to the Pride’s Den, or through the keeper’s hollow and the dry spring to its back door. Defeat Urgha Seventh-Cup. When the keeper lifts the horn, stop it, or the lionesses come."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "Good. The camp has decided, by the way. It took them until an hour after you’d done it. It would have been all right.",
+      "emblem": "skull",
+      "faction": "iron_tusk_clans",
+      "equipment": true
+    },
+    {
       "id": "the_courts_sightline",
       "title": "The Court’s Sightline",
       "level": 6,
@@ -15698,6 +15805,64 @@
       "back": "Return to Tiz Flux in Cinderwick to learn Bottled Stars.",
       "done": "Steady. Now! A fine little sky. Take the stopper out when you need to see your way.",
       "emblem": "eye"
+    },
+    {
+      "id": "the_blank_line",
+      "title": "The Blank Line",
+      "level": 19,
+      "size": "normal",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 18
+      },
+      "summary": "Find the name that is missing from the reeve’s roll at Sunken Vane’s Crossing.",
+      "offer": "Somebody in that village isn’t on the list, and I’ve been thinking about who. A reeve knows everybody. Unless they weren’t there yet the last time he wrote it out. Look for a house that’s different from the others, {name}. And bar their doors before you fight in the street. They come out to look.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "vane_cradle",
+          "text": "From Wayfarer’s Rest ride south to Vane’s Crossing and take the stair cut into the dyke. One door in the lower street has no lamp beside it. Search that house well."
+        },
+        {
+          "kind": "discover",
+          "fixture": "vane_roll",
+          "text": "Go past the chapel to the reeve’s court. Write the name on the blank line of his roll."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer’s Rest.",
+      "done": "Linnet. Born that night, and nobody had told the reeve. Six hundred years he’s been one short, and she was four doors down.",
+      "emblem": "letter",
+      "faction": "order_of_the_dawnwarden"
+    },
+    {
+      "id": "everybody_present",
+      "title": "Everybody Present",
+      "level": 21,
+      "size": "boss",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 20,
+        "done": [
+          "the_blank_line"
+        ]
+      },
+      "summary": "Let Reeve Hollis of Vane’s Crossing close his book.",
+      "offer": "The roll’s full and he’s still calling it. I think he’s forgotten how to stop. Go down and stop it for him. When he starts to read, somebody answers, and answering means coming to the door. So see to the doors in his court first.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "reeve_hollis"
+          ],
+          "count": 1,
+          "text": "Defeat Reeve Hollis in his court at Sunken Vane’s Crossing, behind the chapel yard. Drop the flood boards across the doors of his court, and nobody answers him."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer’s Rest.",
+      "done": "So that’s everybody. Good. I never thought I’d be sorry for a man with a list.",
+      "emblem": "eye",
+      "faction": "order_of_the_dawnwarden",
+      "equipment": true
     }
   ]
 }

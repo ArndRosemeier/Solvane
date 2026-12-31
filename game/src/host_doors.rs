@@ -277,7 +277,9 @@ mod tests {
         }
         // No one way, and no one look, may take over. The delves have their generator's, and a
         // hidden piece of wall is no door to whoever has not found it: any place may have several.
-        let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none() && d.2.look != DoorLook::Wall).collect();
+        // Nor do the houses of a street count, whose doors are shut on those who live there.
+        let house = |s: &DoorSpec| s.bar.as_ref().is_some_and(|b| !b.lay.is_empty());
+        let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none() && d.2.look != DoorLook::Wall && !house(&d.2)).collect();
         let share = |count: usize| count * 5 <= placed.len() * 2;
         let ways: [fn(&DoorOpens) -> bool; 4] = [
             |o| matches!(o, DoorOpens::Key { .. }),
@@ -324,6 +326,9 @@ mod tests {
                         continue;
                     }
                     assert!(side.is_none() || !knock(-good), "{} opens from the wrong side", f.id);
+                    if spec.bar.as_ref().is_some_and(|b| !b.lay.is_empty()) {
+                        assert!(!knock(good), "{}: the first hand lays its board", f.id);
+                    }
                     for n in 1..=spec.blows() {
                         assert_eq!(knock(good), n == spec.blows(), "{} at blow {n}", f.id);
                     }
@@ -401,7 +406,13 @@ mod tests {
                     assert!(camps().any(|c| &c["id"] == camp), "{site}: nobody called {camp} waits behind {}", door["id"]);
                 }
                 for camp in door["used_by"].as_array().into_iter().flatten() {
-                    assert!(camps().chain(crews()).any(|c| &c["id"] == camp), "{site}: nobody called {camp} uses {}", door["id"]);
+                    // Of a crew of neighbours one house, `<crew>_<pair>`, has a door of its own.
+                    let house = |c: &serde_json::Value| {
+                        let mut pairs = c["pairs"].as_array().into_iter().flatten();
+                        pairs.any(|p| *camp == format!("{}_{}", c["id"].as_str().unwrap(), p["id"].as_str().unwrap()))
+                    };
+                    let there = camps().chain(crews()).any(|c| &c["id"] == camp) || crews().any(house);
+                    assert!(there, "{site}: nobody called {camp} uses {}", door["id"]);
                 }
                 for by in door["carried_by"].as_array().into_iter().flatten() {
                     let slot = by["mob"].as_u64().unwrap_or(0) as usize;

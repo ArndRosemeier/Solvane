@@ -1102,13 +1102,8 @@ pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult
     // (Linux file names are case-sensitive).
     let id = patch_continent(&area)?.to_lowercase();
     let land = continent(data, &id, Some(area), cell_m)?;
-    let mut warrens = Warren::for_continent(data, &land)
+    let warrens = Warren::for_continent(data, &land)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
-    if id == "veridia" {
-        if let Some(site) = crate::dungeon::keep::Site::find(&land) {
-            warrens.push(site.crypt()?);
-        }
-    }
     let sites = checked_dungeons(&id, warrens, |place| {
         land.map.places.iter().any(|p| p.id == place)
     })?;
@@ -3900,6 +3895,18 @@ impl Land {
         Trodden::of(roles, snow)
     }
 
+    /// The mountain's own rock on a dungeon's ledges, where feet and wind keep it bare.
+    fn show_ledge_rock(&self, w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], roles: Option<[usize; recipes::ROLES]>, x: f32, z: f32) {
+        let (Some(c), Some(roles)) = (&self.continent, roles) else { return };
+        let bare = c.dungeons.iter().map(|d| d.bare_rock(x, z)).fold(0., f32::max);
+        if bare > 0. {
+            for v in w.iter_mut() {
+                *v *= 1. - bare;
+            }
+            w[roles[recipes::CLIFF]] += bare;
+        }
+    }
+
     /// What a small place lays on the ground at (x, z), and how thickly. Grit
     /// and trodden earth lie on level ground: a steep wall keeps its rock.
     fn pocket_paint(&self, x: f32, z: f32) -> Option<(PocketPaint, f32)> {
@@ -4864,6 +4871,7 @@ impl WorldGenerator for Land {
         if site > 0.0 {
             let mud = (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
             self.trodden(region_roles, x, z).lay(&mut w, [x, z], site, mud);
+            self.show_ledge_rock(&mut w, region_roles, x, z);
         }
         for q in &self.quarries {
             q.lay(&mut w, x, z, self.slope(x, z));
@@ -5617,10 +5625,12 @@ mod tests {
     #[test]
     fn excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof() {
         let w = crate::dungeon::keep::crypt::test_crypt();
+        let pin = crate::dungeon::keep::crypt::PIN;
+        let surface_cut = |w: &Warren, x: f32, y: f32, z: f32| surface_cut(w, pin.x + x, pin.y + y, pin.z + z);
         assert!(surface_cut(&w, 15., 0., 0.));
         assert!(!surface_cut(&w, 15., 0., -30.));
         assert!(!surface_cut(&w, 0., 0., 0.));
-        let flat = |x, z| beside_a_cut(&w, x, z, |_, _| 0.);
+        let flat = |x: f32, z: f32| beside_a_cut(&w, pin.x + x, pin.z + z, |_, _| pin.y);
         assert!(flat(15., 0.) && !flat(0., 0.));
         let rim = (0..300).map(|i| i as f32 * 0.05).find(|x| surface_cut(&w, *x, 0., 0.)).unwrap();
         assert!(flat(rim - 0.8, 0.) && !flat(rim - 1.2, 0.), "a metre beside the cut is bare too");

@@ -14,11 +14,13 @@
     "bone_heap": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "sand_ring": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "ash_sleeper": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "young_cap": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "heather_mound": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "shrouded": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "clutch": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "loose_earth": {"stirs": "wall_trickles", "opens": "heap_opens"},
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"},
+    "wall_panel": {"stirs": "panel_dust", "opens": "panel_flies_open"},
     "barrow_boat": {"stirs": "lid_jolts", "opens": "lid_slides"}
   },
   "summons": {

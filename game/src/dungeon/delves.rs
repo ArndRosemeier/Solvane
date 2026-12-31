@@ -25,6 +25,7 @@ mod crossbar;
 mod false_wall;
 mod finds;
 pub mod fissure;
+mod puff;
 pub mod gust;
 pub mod steam;
 mod leaves;
@@ -578,6 +579,7 @@ pub struct DelveSetPlan {
 enum Vent {
     Melt(fissure::Fissure, Color),
     Steam(steam::Valve),
+    Dust(puff::Puffball),
     Gust(gust::Windy),
     Current(current::Bath),
 }
@@ -585,19 +587,31 @@ enum Vent {
 impl Vent {
     fn prepare(w: &Warren, h: &HazardZone, stone: &TextureLayer, tint: Color) -> EngineResult<Self> {
         let c = Vec3::from_array(h.center);
-        let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
+        // Under the sky the land is the floor, and there is none past its edge.
+        let ledge = w.open_floor(c.x, c.z).is_some_and(|y| (y - c.y).abs() < 2.);
+        let floor = |x: f32, z: f32| if ledge { w.open_floor(x, z) } else { w.drawn_floor(x, c.y, z) };
         Ok(match h.kind {
             HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
+            HazardKind::Dust => Vent::Dust(puff::Puffball::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), &floor)?),
             HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
 
+    /// What one cannot walk through.
+    fn body(&self) -> Option<(Place, Vec3)> {
+        match self {
+            Vent::Dust(p) => Some(p.body()),
+            _ => None,
+        }
+    }
+
     fn place(self, world: &mut World) -> EngineResult<LiveVent> {
         Ok(match self {
             Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
             Vent::Steam(v) => LiveVent::Steam(v.place(world)?),
+            Vent::Dust(p) => LiveVent::Dust(p.place(world)?),
             Vent::Gust(w) => LiveVent::Gust(w.place(world)?),
             Vent::Current(b) => LiveVent::Current(b.place(world)?),
         })
@@ -607,6 +621,7 @@ impl Vent {
 enum LiveVent {
     Melt(fissure::LiveFissure),
     Steam(steam::LiveValve),
+    Dust(puff::LivePuffball),
     Gust(gust::LiveWind),
     Current(current::LiveBath),
 }
@@ -616,6 +631,7 @@ impl LiveVent {
         match self {
             LiveVent::Melt(f) => &f.id,
             LiveVent::Steam(v) => &v.id,
+            LiveVent::Dust(p) => &p.id,
             LiveVent::Gust(w) => &w.id,
             LiveVent::Current(b) => &b.id,
         }
@@ -625,6 +641,7 @@ impl LiveVent {
         match self {
             LiveVent::Melt(f) => f.sync(world, phase, time).map(|()| None),
             LiveVent::Steam(v) => v.sync(world, phase, time),
+            LiveVent::Dust(p) => p.sync(world, phase, time),
             LiveVent::Gust(w) => w.sync(world, phase, time),
             LiveVent::Current(b) => b.sync(world, phase, time),
         }
@@ -830,7 +847,9 @@ impl DelveSetPlan {
                 fixtures.push(PreparedFixture::make(fx, None, &mut scenery)?);
             }
             for h in zones {
-                hazards.push(Vent::prepare(w, h, &stone, stone_tint)?);
+                let vent = Vent::prepare(w, h, &stone, stone_tint)?;
+                solids.extend(vent.body());
+                hazards.push(vent);
             }
         }
 

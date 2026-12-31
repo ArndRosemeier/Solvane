@@ -184,7 +184,7 @@ pub(super) fn model_file(name: &str) -> PathBuf {
 }
 
 /// Reads what these people handle. On the dressing thread.
-pub(super) fn load_things<'a>(names: impl Iterator<Item = &'a str>) -> Result<BTreeMap<String, PreparedMesh>, String> {
+pub(crate) fn load_things<'a>(names: impl Iterator<Item = &'a str>) -> Result<BTreeMap<String, PreparedMesh>, String> {
     let names: BTreeSet<&str> = names.collect();
     names
         .into_iter()
@@ -224,6 +224,8 @@ pub struct Onlooker<'a> {
     /// Whom they talk to.
     pub talks_to: Option<&'a str>,
     pub quests: Option<&'a QuestLog>,
+    /// Nobody can see them yet: they rush to where the world's clock has them.
+    pub unseen: bool,
 }
 
 /// One of them at work.
@@ -385,7 +387,11 @@ impl Work {
             // they are where the world's clock has them.
             let ahead = (see.now_s - f64::from(self.phase_s)).rem_euclid(f64::from(self.round_s)) as f32;
             let late = if ahead > 0.5 * self.round_s { ahead - self.round_s } else { ahead };
-            let speed = 1.0 + (late * 0.1).clamp(-0.06, 0.06);
+            let speed = match see.unseen {
+                true if late < -1.0 => 16.0,
+                true => 1.0 + (late * 3.0).clamp(-1.0, 15.0),
+                false => 1.0 + (late * 0.1).clamp(-0.06, 0.06),
+            };
             world.set_animation_speed(self.body, speed)?;
             self.phase_s += see.dt * speed;
         }
@@ -512,7 +518,7 @@ mod tests {
                 now_s += f64::from(DT);
                 let talks_to = (6.0..15.0).contains(&t).then_some(id.as_str());
                 seen.from(feet + Vec3::new(0.0, 1.7, 0.0));
-                let see = Onlooker { dt: DT, now_s, feet: Some(feet), talks_to, quests: Some(&quests) };
+                let see = Onlooker { dt: DT, now_s, feet: Some(feet), talks_to, quests: Some(&quests), unseen: false };
                 folk.perform(&mut seen.world, &see).unwrap();
                 seen.frame();
             }
