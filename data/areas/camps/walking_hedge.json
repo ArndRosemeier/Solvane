@@ -1,0 +1,29 @@
+{
+  "note": "Brambleford Vale: by night the spriggans that were hedges all day pull up their roots and walk, slowly, one or two together. On the move they hide from nobody.",
+  "id": "walking_hedge",
+  "name": "Walking hedge",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      50,
+      110
+    ],
+    "pause_s": [
+      1,
+      3
+    ],
+    "file_m": 2.6
+  },
+  "mobs": [
+    {
+      "creature": "briar_spriggan",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}
