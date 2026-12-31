@@ -510,6 +510,7 @@ mod tests {
             if ![
                 "ash_well_cisterns",
                 "barrow_hill",
+                "bellkeepers_rest",
                 "boiler_sink",
                 "briarjaw_hollow",
                 "crocodile_bend_sinkhole",

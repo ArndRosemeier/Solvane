@@ -388,7 +388,9 @@ impl RoomForm {
             // seam-ok: the distance from the room's own middle
             let across = off.sin() * l[0].hypot(l[1]);
             let rib = (1.0 - across / 1.1).clamp(0.0, 1.0);
-            air -= 0.9 * rib * (v / (h * 0.3)).clamp(0.0, 1.0);
+            // Over the highest ledge, so that none lies across a gallery.
+            let foot = self.ledges.last().map_or(0.0, |l| l.y_m);
+            air -= 0.9 * rib * ((v - foot) / (h * 0.3)).clamp(0.0, 1.0);
         }
         (air, above)
     }
@@ -557,6 +559,9 @@ mod tests {
         );
         assert!(at(15.0, 7.0) > 0.0 && at(15.0, 5.0) < 0.0, "the lower one");
         assert!((well.air([18.0, 0.0], 13.0, size).1 - 1.0).abs() < 1e-3);
+        // Ribs begin over the ledges: none lies across a gallery.
+        well.ribs = 8;
+        assert!(well.air([16.0, 0.0], 6.3, size).0 > 0.25 && well.air([18.0, 0.0], 12.3, size).0 > 0.25);
     }
 
     #[test]
