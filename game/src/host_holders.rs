@@ -19,14 +19,23 @@ use solvane_rules::quests::Prey;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+/// Who is home in a place, as guests are told.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Home {
+    /// An index into the place's `who`; `None`: nobody.
+    pub who: Option<u8>,
+    /// At least one of them lives.
+    pub lives: bool,
+}
+
 /// The places that change hands. Mutate only via host_holders.rs.
 #[derive(Default)]
 pub(super) struct Held {
     places: Arc<Vec<HeldPlace>>,
     /// By camp id: its place and which of the holders it belongs to.
     camps: HashMap<String, (usize, u8)>,
-    /// Who is home in each place; `None`: nobody.
-    now: Vec<Option<u8>>,
+    /// Who is home in each place.
+    now: Vec<Home>,
     /// The world was just made or put back, so nobody has seen anything yet.
     fresh: bool,
 }
@@ -49,16 +58,39 @@ impl Host {
     }
 
     /// The places that change hands, each with who is home now (an index into
-    /// its `who`; `None`: nobody).
-    pub fn held_places(&self) -> impl Iterator<Item = (&HeldPlace, Option<usize>)> {
+    /// its `who`; `None`: nobody) and whether any of them lives.
+    pub fn held_places(&self) -> impl Iterator<Item = (&HeldPlace, Option<usize>, bool)> {
         let held = &self.held_places;
-        held.places.iter().enumerate().map(|(n, p)| (p, held.now.get(n).copied().flatten().map(usize::from)))
+        held.places.iter().enumerate().map(|(n, p)| {
+            let home = held.now.get(n).copied().unwrap_or_default();
+            (p, home.who.map(usize::from), home.lives)
+        })
+    }
+
+    /// Who was there before a place stood empty.
+    pub fn last_holder(&self, place: &HeldPlace) -> Option<usize> {
+        place.last(crate::life_camps::SEED, self.trade_day(), self.hour)
+    }
+
+    /// Where the people of a camp stand (x, z).
+    pub fn camp_stands(&self, id: &str) -> Vec<[f32; 2]> {
+        let camp = self.camp_ids.get(id).and_then(|c| self.camps.get(*c));
+        camp.map_or(vec![], |c| c.mobs.iter().map(|m| [c.at[0] + m.at[0], c.at[1] + m.at[1]]).collect())
+    }
+
+    /// Whether anybody of a holder's camps lives. A camp that is not in the
+    /// world just now has lost nobody a player would see.
+    fn holder_lives(&self, place: &HeldPlace, who: u8) -> bool {
+        place.who[usize::from(who)].camps.iter().any(|id| {
+            let camp = self.camp_ids.get(id).copied();
+            camp.is_none_or(|c| (0..self.camps[c].mobs.len()).any(|slot| !self.camp_slot_dead(c, slot)))
+        })
     }
 
     /// Whether `camp` is at home where several hold a place in turn; any other always is.
     pub(super) fn holds(&self, camp: &str) -> bool {
         let held = &self.held_places;
-        held.camps.get(camp).is_none_or(|&(n, who)| held.now.get(n) == Some(&Some(who)))
+        held.camps.get(camp).is_none_or(|&(n, who)| held.now.get(n).is_some_and(|h| h.who == Some(who)))
     }
 
     /// Once a second: others move in where nobody is near.
@@ -71,13 +103,14 @@ impl Host {
         let day = self.trade_day();
         let far = self.rules.ai.holders.change_m;
         let mut now = std::mem::take(&mut self.held_places.now);
-        now.resize(places.len(), None);
+        now.resize(places.len(), Home::default());
         for (n, place) in places.iter().enumerate() {
             let next = self.hunted_holder(place).or_else(|| place.holder(crate::life_camps::SEED, day, self.hour, self.sky_over(place)));
             let next = next.map(|i| i as u8);
-            if next != now[n] && (fresh || self.unseen(n, place, far)) {
-                now[n] = next;
+            if next != now[n].who && (fresh || self.unseen(n, place, far)) {
+                now[n].who = next;
             }
+            now[n].lives = now[n].who.is_some_and(|who| self.holder_lives(place, who));
         }
         self.held_places.now = now;
         self.held_places.fresh = false;
@@ -114,12 +147,12 @@ impl Host {
     }
 
     /// Who is home in each place, for guests.
-    pub(super) fn holders_net(&self) -> Vec<Option<u8>> {
+    pub(super) fn holders_net(&self) -> Vec<Home> {
         self.held_places.now.clone()
     }
 
     /// A guest's copy takes the host's word.
-    pub(super) fn sync_holders(&mut self, net: &[Option<u8>]) {
+    pub(super) fn sync_holders(&mut self, net: &[Home]) {
         self.held_places.now = net.to_vec();
     }
 }

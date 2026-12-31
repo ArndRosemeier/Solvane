@@ -222,7 +222,7 @@ pub struct WorldSnap {
     pub sides: Vec<[bool; 2]>,
     /// Who is home in the places that change hands (host_holders.rs).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub holders: Vec<Option<u8>>,
+    pub holders: Vec<super::holders::Home>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     /// Full pulse checkpoint for a new guest, including an already drained site.
@@ -257,7 +257,7 @@ pub struct NetTick {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) sides: Option<Vec<[bool; 2]>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) holders: Option<Vec<Option<u8>>>,
+    pub(super) holders: Option<Vec<super::holders::Home>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hoist_runs: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     #[serde(
@@ -429,7 +429,7 @@ pub struct Publisher {
     hoists_sent: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     fronts_sent: Option<Vec<super::front::FrontNet>>,
     sides_sent: Option<Vec<[bool; 2]>>,
-    holders_sent: Option<Vec<Option<u8>>>,
+    holders_sent: Option<Vec<super::holders::Home>>,
     born: usize,
     units: Vec<Option<UnitMirror>>,
     seen: BTreeMap<UnitId, Seen>,

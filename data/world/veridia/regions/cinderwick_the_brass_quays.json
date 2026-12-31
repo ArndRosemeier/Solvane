@@ -129,6 +129,7 @@
       "who": [
         {
           "recipe": "cliff_bandit_lurkers",
+          "sign": "robbers",
           "weight": 3,
           "active": [
             "day"
@@ -136,10 +137,12 @@
         },
         {
           "recipe": "bleached_skeletons",
+          "sign": "the_dead",
           "weight": 3
         },
         {
           "recipe": "rat_pack",
+          "sign": "vermin",
           "weight": 1
         }
       ],

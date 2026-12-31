@@ -1,0 +1,6 @@
+{
+  "note": "A pack that lies up here: old and new bones round its lying place. The bones stay.",
+  "things": [
+    {"prop": "bone_pile", "count": [3, 5], "ring": [1.5, 7], "scale": [0.5, 1], "stays": true}
+  ]
+}

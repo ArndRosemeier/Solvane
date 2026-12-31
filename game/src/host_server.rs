@@ -105,7 +105,7 @@ pub struct WorldNet {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) sides: Vec<[bool; 2]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) holders: Vec<Option<u8>>,
+    pub(super) holders: Vec<super::holders::Home>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     pub sluice: Cycle,

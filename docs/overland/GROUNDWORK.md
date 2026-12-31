@@ -96,18 +96,14 @@ All can start at once.
 
 ## D. Places that change hands
 
-First slice built: who is there, by day and by night ([holders](holders.md)). Still to come: what one sees of them from outside, and camp sites.
+Built: [holders](holders.md) says how to write it. `holders` in a region's file gives a kind of pocket, a place of the map or a story
+pocket two to four groups by weight, hours and weather, and how often nobody is there. Each has a `sign` that one sees from outside, and what
+they leave behind lies in the empty place. A place's own people stay while a quest hunts them, and named ones never live in one.
 
-- **`holders`** on a place, a story pocket or a camp site: two to four groups by weight, each with the times it can be there (order E adds
-  weather) and what one sees from outside when it is at home: smoke, a banner, webs, bones, a light, birds over it.
-- **Who is there** follows from the world's seed and the day, by day and by night. It changes only while no player is near (the camp
-  sleeps), so nobody ever sees a swap. Killed holders stay dead as today; the next change brings others.
-- **Dressing** belongs to the holder: a small set for each kind of holder (people, the dead, beasts, spiders, drakes) that is laid
-  out and taken away with it. Prepare it off the main thread.
-- **Quests and stories win:** a place that a quest needs keeps its people as long as somebody in the group has that quest, and named ones never move out.
-- **Nobody at home** is a result too, now and then, with what the last ones left behind.
-- Levels follow the land, as for every camp.
-- Print which places of all regions could use it (ruins, pockets, wells, camps that never change), as a start for the region agents.
+- Which places of a region could use it, and who could live there: `python3 tools/held_places.py <region id>`.
+- Only Cinderwick has one so far: a broken wall south of the town.
+- Not built: a camp with tents of its own that is not on the map (`own` works for one that is), a banner, birds over a place.
+- Nobody has played it yet.
 
 ## E. Weather, night and vents
 

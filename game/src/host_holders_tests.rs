@@ -21,6 +21,7 @@ fn ruin() -> Arc<Vec<HeldPlace>> {
         creatures: vec![creature.into()],
         weight: 1.0,
         active: vec![time.into()],
+        sign: None,
     };
     let who = vec![by("robbers", "cliff_bandit_cutthroat", "day", true), by("dead", "sun_bleached_skeleton", "night", false)];
     Arc::new(vec![HeldPlace { id: "ruin".into(), region: "downs".into(), at: [0.0; 2], who, empty: 0.0 }])
@@ -82,7 +83,9 @@ fn whoever_was_killed_stays_dead_while_others_hold_the_place() {
     let now = h.time_s();
     let m = h.mobs.get_mut(&robber).unwrap();
     (m.dead_since, m.respawn_at) = (Some(now), now + 1.0e6);
+    assert!(h.held_places().next().unwrap().2, "their fire burns");
     stay(&mut h, me, NEAR, 1);
+    assert!(!h.held_places().next().unwrap().2, "nobody is left to feed it");
     let robbers = h.camp_ids["robbers"];
     assert!(h.camp_slot_dead(robbers, 0));
     set_time(&mut h, 23.0);
@@ -132,6 +135,7 @@ fn a_guest_and_a_world_put_back_find_the_same_people() {
     stay(&mut h, me, FAR, 2);
     guest.apply_tick(&net.tick(&h, &[], 0.0), me).unwrap();
     assert_eq!(home(&guest).0, Some(0));
+    assert!(guest.held_places().next().unwrap().2, "and that they live");
 
     // Saved by night and put back into a world that began by day.
     set_time(&mut h, 23.0);
