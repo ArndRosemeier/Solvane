@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The game starts again.** All dungeons together had come to 266 boxes of special stone, and Engine's ground holds 256. A box is now left out where the ones below it show the same stone anyway: 232 are left, and no wall changes its look. A fast test counts them from now on.
+
 ## 1.232 (2026-12-31)
 
 - The Star-Circle Barrow, under the druids' ring at the edge of the Ashen Marches (level 28 to 32), is made anew. From the first room you look through a stone window down on Ansgar Hollow-Heart, 6 m below. The way to him leads round a ring of great stones: on the east side sap still runs in them like honey, on the west side everything is black. The barrow's old singers walk the ring two by two, and among the dead trees along the walls stand some that are not dead.
