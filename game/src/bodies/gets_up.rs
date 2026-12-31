@@ -95,6 +95,15 @@ pub(super) fn install(mut g: AnimGraph, model: &AnimatedModel) -> AnimGraph {
         .blend(0.1)
 }
 
+/// A new body begins right in its first clip. (Blended in from the stand its file begins with, one
+/// that digs itself out stood there first and then sank.)
+pub fn first_seen(world: &mut World, entity: EntityId, graph: AnimGraph) -> EngineResult<()> {
+    let blend = world.animated_entity(entity)?.animator().blend_time();
+    world.set_animation_blend(entity, 0.0)?;
+    world.set_anim_graph(entity, graph)?;
+    world.set_animation_blend(entity, blend)
+}
+
 /// Where the graph of one that is seen for the first time begins.
 pub(super) fn begin(g: &mut AnimGraph, unit: &Unit) {
     if !unit.status_ids().iter().any(|s| s == "gets_up") {
@@ -135,6 +144,40 @@ mod tests {
         let height = |v: &Vec3| lies.transform_vector3(*v).y;
         assert!((height(&t.values[0]) + 2.).abs() < 1e-5 && height(t.values.last().unwrap()).abs() < 1e-5);
         assert!(up.channels[1].translation.is_none(), "only the root moves");
+    }
+
+    /// The real beasts that break out of the ground: nothing of one shows at first, and it ends on its feet.
+    #[test]
+    #[ignore = "slow: loads creature models"]
+    fn a_real_beast_begins_all_under_the_ground() {
+        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let (dir, licensed) = (solvane_base::repo::game().join("assets/creatures"), solvane_base::repo::assets());
+        for id in ["great-borer"] {
+            let m = CreatureModels::load_one(&dir, &licensed, &looks, id).unwrap();
+            let k = m.model.clips.iter().position(|c| c.name == DIGS).unwrap();
+            let top = |s: f32| {
+                let mats = engine::anim::sample_joint_matrices(&m.model, k, s);
+                let at = |mesh: &engine::anim::SkinMesh, i: usize| -> f32 {
+                    let (p, js, ws) = (mesh.positions[i], mesh.joints[i], mesh.weights[i]);
+                    (0..4).map(|n| mats[js[n] as usize].transform_point3(p) * ws[n]).sum::<Vec3>().y
+                };
+                m.model.meshes.iter().flat_map(|mesh| (0..mesh.positions.len()).map(move |i| at(mesh, i))).fold(f32::MIN, f32::max)
+            };
+            assert!(top(0.0) < 0.02, "{id} shows {} m", top(0.0));
+            let mut models = CreatureModels { looks: looks.clone(), models: Default::default() };
+            models.models.insert(id.into(), m);
+            let mut g = models.graph_with(id, false);
+            g.start = "dig_out".into();
+            let mut world = World::new();
+            let e = world.spawn_animated_shared(models.models[id].model.clone(), Place::default()).unwrap();
+            first_seen(&mut world, e, g).unwrap();
+            let mut root = || {
+                world.tick_animations(0.1);
+                world.animated_entity(e).unwrap().animator().joint_matrices()[0].transform_point3(Vec3::ZERO).y
+            };
+            let way: Vec<f32> = (0..20).map(|_| root()).collect();
+            assert!(way[0] < -0.6 && way[19].abs() < 0.1, "{id} stands there first: {way:?}");
+        }
     }
 
     #[test]
