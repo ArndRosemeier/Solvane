@@ -41,7 +41,7 @@ pub(super) struct Leaves {
 }
 
 /// A local pose as it stands in the world.
-fn on(base: Place, p: Place) -> Place {
+pub(super) fn on(base: Place, p: Place) -> Place {
     let mut out = p;
     out.position = base.to_matrix().transform_point3(p.position);
     out.yaw_degrees += base.yaw_degrees;

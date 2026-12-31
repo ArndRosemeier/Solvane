@@ -154,15 +154,16 @@ runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played 
 - **The drake's shadow:** in lands with drakes a big one flies over from time to time and hunts. Its shadow comes first. Whoever stands under a tree, a
   rock or a roof is left alone. `host_sweeps.rs` has a drake that sweeps over a bridge. Rare, and only where drakes live (near Cinderwick only round Slag Tooth).
 
-## H. Measuring a walk, and files that don't collide
+## H. Measuring a walk
 
-- **First, today: one file per habitat.** `data/areas/habitats.json` holds all entries in one file, and ten agents will edit it at once. Split it into
-  `data/areas/habitats/<id>.json` with `solvane_base::files::read_folder`, as the enemies of the dungeons were. Tell the others when it is merged.
-- **`region-walk <id>`** (a program in `sim/`, or in `game/` if the planner needs the land from there): twelve walks of ten minutes through a region, on its roads and straight across, by day and by night, at a chosen
-  density, for a character of the region's level. Not a fight simulation: it says for each walk what one passes, at what distance one notices it, who notices one first, how many fights one
-  cannot avoid on foot and mounted, how many at once, hidden threats, tracks for low, middle and high cunning, holders of places, and how much differs from the day
-  before. A short page of text with the walks that break a principle at the top. Under two minutes. It uses the game's own planner, never a copy of its rules.
-- As the others merge their parts, add them to it.
-- **Every region at once:** `region-walk all` prints one line per region, so that dull and deadly ones stand out. Send that table to the thread
-  "Discuss our dungeons in general" once it is there: it checks the order of the queue.
-- **Fights:** `combat-sim --region <id>`, like `--dungeon`: every group of the region against every class alone.
+**Built** ([how to read it](WALKS.md)):
+
+- **One file per habitat**, `data/areas/habitats/<id>.json`, so that agents of different regions never meet in one.
+- **`python3 tools/region_walk.py <region>`**: up to twenty-four walks on the region's roads and across its wild, by day and by night, on two days and from the saddle, in the
+  server's own world. The page names on top what breaks a principle. A minute and a half, after a first build of seven. `all` prints one line per region.
+- **`cargo run --release -p solvane_sim -- --region <region>`**: every class alone against every group that lives there.
+- The limits (`data/region_walk.json`) are first proposals. Nobody has compared a page with what a player feels on the same way.
+
+**Still to build:** pits, snares, steam vents and trails are not counted. Each needs one question to the host that `game/src/region_walk/walker.rs` can ask
+while somebody walks: what lies within so many metres, and can this player notice it (for a trail: from which cunning on). New enemies need nothing: whoever is
+a camp's is counted, big things that cross the wild and holders of places included.

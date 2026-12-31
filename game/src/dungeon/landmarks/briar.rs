@@ -13,7 +13,7 @@ mod cells;
 mod crypt;
 mod heart;
 mod landing;
-mod parts;
+pub(crate) mod parts;
 mod rootwork;
 mod still;
 

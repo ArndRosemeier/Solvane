@@ -39,6 +39,23 @@ impl Host {
         hatched || !called.is_empty()
     }
 
+    /// Something at `at` tells the camp `camp`, and nobody else, that `foe` is there: the `most` of
+    /// it who are nearest within `far` go and look. Whether anybody does.
+    pub(super) fn some_come(&mut self, camp: &str, at: Pos, foe: UnitId, most: usize, far: f32) -> bool {
+        let Some(&camp) = self.camp_ids.get(camp) else { return false };
+        let away = |m: &super::Mob| super::sleep::camp_dist(at, m.feet, true);
+        let mut called: Vec<(f32, UnitId)> = (self.called(foe))
+            .filter(|m| m.camp == camp && away(m) <= far)
+            .map(|m| (away(m), m.unit))
+            .collect();
+        called.sort_by(|a, b| a.0.total_cmp(&b.0));
+        called.truncate(most);
+        for (_, unit) in &called {
+            self.fight.aggro(*unit, foe);
+        }
+        !called.is_empty()
+    }
+
     /// Whether the alarm of camp `camp` is up.
     pub fn alarm_up(&self, camp: usize) -> bool {
         self.alarms.contains_key(&camp) || self.crew_alarm_up(camp)

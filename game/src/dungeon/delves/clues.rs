@@ -123,6 +123,13 @@ impl Clues {
         Self { id: secret.id.clone(), base: Place::new(x, y, z).with_yaw_deg(secret.yaw_deg), signs: vec![sign] }
     }
 
+    /// [`Self::itself`] for a sign that many share, `at` in the secret's own frame.
+    pub fn lying(secret: &Secret, mesh: PreparedMesh, at: Place) -> Self {
+        let [x, y, z] = secret.at;
+        let base = Place::new(x, y, z).with_yaw_deg(secret.yaw_deg);
+        Self { id: secret.id.clone(), base, signs: vec![Sign { mesh, at, kind: None, stays: false }] }
+    }
+
     /// Each clue's mesh and where it is in the secret's own frame.
     fn signs(secret: &Secret, skin: &Skin, floor: Floor) -> EngineResult<Vec<(Mesh, Place, Clue)>> {
         let mut maker = Maker { skin, floor, rng: Rng::new(name_hash(0xc1e5, &secret.id)) };

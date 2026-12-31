@@ -1329,7 +1329,7 @@ fn watch_camp(
                 yaw_deg: engine::townsfolk::plan_yaw_deg(*yaw),
                 role: "guard".into(),
                 perch_y: None,
-                hangs: None, statue: None,
+                hangs: None, statue: None, lies: None,
                 from: None,
             })
             .collect(),
@@ -2941,7 +2941,7 @@ fn make_land(
         &world_life.kinds,
         &camp_pads,
     ));
-    let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan));
+    let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan).with_pits(&world_life.hidden));
     // Perches were planned on the un-shaped land: stand them on the rocks laid there.
     for camp in &mut camps {
         solvane_game::life_camps::settle_camp_perches(&continent, camp).map_err(bad)?;
@@ -2968,8 +2968,11 @@ fn make_land(
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &continent));
     step.next("land: vents");
     delve_plan.add_open_vents(&continent, overland_guidelines.life())?;
+    step.next("land: traps");
+    delve_plan.add_traps(&continent, &world_life.hidden)?;
+    delve_plan.add_ambushes(&continent, &world_life.hidden, &camps)?;
     step.next("land: treasure");
-    delve_plan.add_treasure(&continent, &overland_guidelines, &camps, &camp_plans, rules,
+    delve_plan.add_treasure(&continent, &overland_guidelines, (&camps, &camp_plans), &world_life.hidden, rules,
         &root().join("../data/world/treasure.json")).map_err(bad)?;
     Ok(MadeLand {
         continent: continent.into(),
