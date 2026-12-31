@@ -1177,6 +1177,10 @@ impl Rules {
         let sources = self.status_sources();
         for (what, list) in &sources {
             for s in list {
+                // Health that comes and goes with a second enemy would jump.
+                if s.outnumbered > 0. && (s.mods.is_empty() || s.mods.iter().any(|m| m.stat == Stat::MaxHpPct)) {
+                    return err(format!("{what}: status `{}`: `outnumbered` needs mods, and none on max_hp_pct", s.id));
+                }
                 if let Some(g) = &s.group {
                     let Some(group) = c.stacking.get(g) else {
                         return err(format!(

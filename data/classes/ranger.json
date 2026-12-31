@@ -816,8 +816,33 @@
     "step": true
   },
   "first_lessons": [
-    {"ability": "briar_snare", "description": "Slow a foe inside bow range", "outcome": {"status": "briar_snare"}, "when": [{"if": "has_aggro"}, {"if": "distance_below", "m": 5}]},
-    {"ability": "flame_fletched_shot", "description": "Fire while you have room", "outcome": "hit", "when": [{"if": "target_has", "tag": "briar_snare"}]}
+    {
+      "ability": "briar_snare",
+      "description": "Slow a foe inside bow range",
+      "outcome": {
+        "status": "briar_snare"
+      },
+      "when": [
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "distance_below",
+          "m": 5
+        }
+      ]
+    },
+    {
+      "ability": "flame_fletched_shot",
+      "description": "Fire while you have room",
+      "outcome": "hit",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "briar_snare"
+        }
+      ]
+    }
   ],
   "rotation": [
     {
@@ -834,7 +859,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.9
+          "pct": 0.95
         }
       ]
     },
@@ -926,7 +951,15 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.9
+          "pct": 0.75
+        },
+        {
+          "if": "target_lacks",
+          "tag": "caster"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "archer"
         }
       ]
     },
@@ -1043,7 +1076,7 @@
         },
         {
           "if": "target_hp_above",
-          "pct": 0.7
+          "pct": 0.9
         }
       ]
     },
@@ -1057,7 +1090,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.9
+          "pct": 0.95
         }
       ]
     },
@@ -1067,7 +1100,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.9
+          "pct": 0.95
         }
       ]
     }
@@ -1469,6 +1502,51 @@
       },
       "cast": 0.8,
       "description": "Lead three pale wolves in your footsteps. Light the way."
+    }
+  ],
+  "passives": [
+    {
+      "level": 9,
+      "name": "Trail-Hardened",
+      "text": "Years outdoors: 15% more health and 15% more damage.",
+      "status": {
+        "id": "trail_hardened",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "max_hp_pct",
+            "value": 0.15
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.15
+          }
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "name": "Cornered Hunter",
+      "text": "Encircled, the hunter is at their most dangerous. While two or more enemies fight you, and for 15 seconds after, you take 40% less damage, deal 25% more and Mana and Focus come back two and a half times as fast.",
+      "status": {
+        "id": "cornered_hunter",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.4
+          },
+          {
+            "stat": "regen_pct",
+            "value": 1.5
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.25
+          }
+        ],
+        "outnumbered": 15
+      }
     }
   ]
 }

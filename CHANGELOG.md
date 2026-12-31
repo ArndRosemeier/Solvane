@@ -3,6 +3,25 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.238 (2026-12-31)
+
+- Alone against two enemies of one's own level, many classes used to lose from level 9 on (wizard, monk and rogue worst). Every class except the Cleric, who never had the trouble, now learns a trait at level 9 that wakes when two or more enemies fight you and lasts 15 seconds after: depending on the class you take less damage, deal more, and your Mana, Ki or Endurance comes back faster. Druid and Wizard also mend. Its picture stands in the row of buffs while it works. A single enemy, and so most bosses, is no easier for it.
+- Ranger and Wizard are sturdier and hit harder from level 9 in every fight (Trail-Hardened, Seasoned Arcanist).
+- Companions who are Monks, Rogues, Paladins, Rangers, Wizards or Druids no longer spend all their strength in the first seconds, and do not root or slow somebody who shoots or casts from afar.
+- The fight simulator's player now breaks spells with ordinary hands (they never did), and no longer runs in circles from archers and casters. Every number measured before 2026-12-31 was too dark for fights against those.
+
+## 1.237 (2026-12-31)
+
+- **The Vault of the Pale Conclave made anew** (level 42 to 52, under the Sundered Coast). The mirrors are the danger now: a whole mirror trembles when you come near and
+  what looked out of it steps through; break it from afar and nobody comes. Seraphine, Malveron and the apprentice call their images out of glasses that stand beside them.
+- Drowned proctors with hooks and lanterns and lectors with crescent rods walk a round from their lodge, and the masters of the Conclave have a body of their own: a white hood,
+  a silver mask and a collar of star points.
+- Five hidden places: the proctors' way to the reading room, the study of the twelfth mage and her own way down, a garden the sea never reached, and the door she pulled shut.
+
+## 1.236 (2026-12-31)
+
+Room for the stone of the dungeons still to come: the ground now holds twice as many places with walls and floors of their own (Engine 0.655).
+
 ## 1.235 (2026-12-31)
 
 The Sheared Spire (level 38 to 44) made anew: a tower cut in half, whose keepers have not noticed.

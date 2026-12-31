@@ -34,12 +34,11 @@ def sheet(p, look, rows):
                 p.flat(look, low, r[0], r[2], r[3])
 
 
-def mourner(p, body):
-    hand, axis, crown = body["hand"], body["axis"], body["crown"]
-    # The cowl: open in front, with a peak, and a cape down to the elbows.
+def cowl(p, crown, look):
+    """A hood, open in front, with a peak, and a cape down to the elbows."""
     arc = [math.radians(-138 + 276 * k / 14) for k in range(15)]
     back = lambda t, w, d, y: [math.sin(t + math.pi) * w, y, math.cos(t + math.pi) * d - 0.01]
-    sheet(p, "blue", [
+    sheet(p, look, [
         ("head", [crown + [0, 0.075, 0.03]] * 15),
         ("head", [crown + back(t, 0.125, 0.135, -0.02 + 0.012 * abs(t)) for t in arc]),
         ("head", [crown + back(t, 0.15, 0.16, -0.15) for t in arc]),
@@ -47,6 +46,11 @@ def mourner(p, body):
         ("chest", [crown + back(t, 0.27, 0.19, -0.35) for t in arc]),
         ("chest", [crown + back(t, 0.29, 0.21, -0.56 - 0.04 * (k % 2)) for k, t in enumerate(arc)]),
     ])
+
+
+def mourner(p, body):
+    hand, axis = body["hand"], body["axis"]
+    cowl(p, body["crown"], "blue")
     folk.apron(p, "blue")
     top = hand + axis * 0.78
     p.rod("haft", "sword", hand - axis * 0.62, top, 0.016, 0.018)
