@@ -18,7 +18,20 @@ gallops between them. A walk by day and the same walk by night are two different
 Kept as they were: the quests' hunts, the White Griffin on the hill, the roads and their guards, the dungeons. Old Greymane no longer stands in one place: he waits at
 the end of his trail.
 
-@@MEASURED@@
+## Measured
+
+`python3 tools/region_walk.py suncoast_downs`, normal monster density:
+
+| | Before (1.303) | After |
+| --- | --- | --- |
+| Walks that break no principle | 5 of 20 | 9 of 20 |
+| New groups a day later | 0 to 3% | 13 to 39% |
+| Groups on a wild walk | 32 to 48 | 13 to 29 |
+| The dead by night | almost never met | on every wild walk, seen from 44 m |
+| Most enemies at once | 7 | 4 |
+
+What is left: three at once beside the robbers' front lines, and up to four where two pairs of harpies hunt side by side. With few
+monsters the walk west is quiet for up to 209 s.
 
 ## Nobody has played yet
 
