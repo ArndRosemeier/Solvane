@@ -18,7 +18,7 @@
         {"id": "nave", "from": "high", "round": [[3000, 37, 1693], [3000, 34.3, 1713], [3000, 34, 1722]], "pause_s": [5, 12], "rest_s": 60, "mobs": [{"creature": "shelf_sleeper", "level": 28, "at": [0, 0], "yaw_deg": 0}, {"creature": "pyre_mourner", "level": 28, "at": [1.3, 1.6], "yaw_deg": 0}]}
       ],
       "at_loss": {"do": "hold"}},
-    {"id": "pyre_hounds", "name": "The Soot-Hounds", "home": {"at": [2966, 34, 1738], "mobs": [{"creature": "soot_hound", "level": 28, "at": [-2, 1], "yaw_deg": 90}, {"creature": "lean_soot_hound", "level": 28, "at": [1.5, -2], "yaw_deg": 80}]},
+    {"id": "pyre_hounds", "name": "The Soot-Hounds", "home": {"at": [2966, 34, 1738], "mobs": [{"creature": "soot_hound", "level": 28, "at": [-0.8, 2.2], "yaw_deg": 90}, {"creature": "lean_soot_hound", "level": 28, "at": [1.5, -2], "yaw_deg": 80}]},
       "pairs": [
         {"id": "sniff", "round": [[2976, 34, 1737.3], [2990, 34, 1737], [2996, 34, 1726], [3000, 34, 1720]], "pause_s": [5, 12], "rest_s": 60, "mobs": [{"creature": "soot_hound", "level": 28, "at": [0, 0], "yaw_deg": 0}, {"creature": "lean_soot_hound", "level": 28, "at": [1.3, 1.6], "yaw_deg": 0}]},
         {"id": "dig", "from": "normal", "round": [[2976, 34, 1737.3], [2990, 34, 1737], [2992.6, 34, 1743], [2993, 34, 1750.5], [3006.5, 34, 1751]], "pause_s": [5, 12], "rest_s": 60, "mobs": [{"creature": "soot_hound", "level": 29, "at": [0, 0], "yaw_deg": 0}, {"creature": "lean_soot_hound", "level": 28, "at": [1.3, 1.6], "yaw_deg": 0}]}
