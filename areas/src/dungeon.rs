@@ -1062,11 +1062,43 @@ impl Warren {
         self.floor_below_by(&self.drawn(), p, reach)
     }
 
-    /// [`Self::floor_below`] for many places close together (a place, and how
+    /// Where feet come to rest under `p`: [`Self::floor_below`], or the steps of a built stair.
+    pub fn tread_below(&self, p: [f32; 3], reach: f32) -> Option<f32> {
+        [self.floor_below(p, reach), self.stair_below(p, reach)].into_iter().flatten().reduce(f32::max)
+    }
+
+    /// Whether feet at `p` hang in water that ends here or less than a step away.
+    pub fn swims_beside(&self, [x, y, z]: [f32; 3]) -> bool {
+        self.water_beside(x, z).is_some_and(|l| (l - 2.5..l).contains(&y))
+    }
+
+    /// The water one on `ground` is in, or beside by less than a step. A passage may run deep
+    /// under a pool: that water is another room's.
+    pub fn water_on(&self, [x, ground, z]: [f32; 3]) -> Option<f32> {
+        const SHALLOW_M: f32 = 3.0;
+        const SAME_M: f32 = 1.0;
+        let level = self.water_beside(x, z)?;
+        // (Under an overhang its top is rock right here, but not beside.)
+        let falls_here = |[i, j]: &[f32; 2]| {
+            let floor = self.floor_below([x + i, level - 0.1, z + j], level - ground + SAME_M);
+            floor.is_some_and(|floor| (floor - ground).abs() < SAME_M)
+        };
+        (level < ground + SHALLOW_M || Self::NEXT.iter().any(falls_here)).then_some(level)
+    }
+
+    /// Here, and a step away on each side.
+    const NEXT: [[f32; 2]; 5] = [[0.0, 0.0], [0.6, 0.0], [-0.6, 0.0], [0.0, 0.6], [0.0, -0.6]];
+
+    /// How high the water stands here, or less than a step away: its edge is known by the metre only.
+    pub fn water_beside(&self, x: f32, z: f32) -> Option<f32> {
+        Self::NEXT.iter().find_map(|[i, j]| self.water_level(x + i, z + j))
+    }
+
+    /// [`Self::tread_below`] for many places close together (a place, and how
     /// far down to look): each voxel is worked out once.
     pub fn floor_reader(&self) -> impl Fn([f32; 3], f32) -> Option<f32> + '_ {
         let drawn = self.drawn();
-        move |p, reach| self.floor_below_by(&drawn, p, reach)
+        move |p, reach| [self.floor_below_by(&drawn, p, reach), self.stair_below(p, reach)].into_iter().flatten().reduce(f32::max)
     }
 
     /// [`Self::floor_below`] with a reader that is asked for places near by too.
