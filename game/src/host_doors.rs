@@ -281,14 +281,16 @@ mod tests {
         let house = |s: &DoorSpec| s.bar.as_ref().is_some_and(|b| !b.lay.is_empty());
         let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none() && d.2.look != DoorLook::Wall && !house(&d.2)).collect();
         let share = |count: usize| count * 5 <= placed.len() * 2;
-        let ways: [fn(&DoorOpens) -> bool; 4] = [
-            |o| matches!(o, DoorOpens::Key { .. }),
-            |o| matches!(o, DoorOpens::Hand { blows: 1, .. }),
-            |o| matches!(o, DoorOpens::Hand { blows: 2.., .. }),
-            |o| matches!(o, DoorOpens::Boss | DoorOpens::Mimic { .. }),
+        // A gate one winds up at its winch is not a door one pushes.
+        let ways: [fn(&DoorSpec) -> bool; 5] = [
+            |d| matches!(d.opens, DoorOpens::Key { .. }),
+            |d| matches!(d.opens, DoorOpens::Hand { blows: 1, .. }) && d.handle.is_none(),
+            |d| d.handle.is_some(),
+            |d| matches!(d.opens, DoorOpens::Hand { blows: 2.., .. }),
+            |d| matches!(d.opens, DoorOpens::Boss | DoorOpens::Mimic { .. }),
         ];
         for (i, way) in ways.iter().enumerate() {
-            assert!(share(placed.iter().filter(|d| way(&d.2.opens)).count()), "way {i} has too many doors");
+            assert!(share(placed.iter().filter(|d| way(&d.2)).count()), "way {i} has too many doors");
         }
         let looks: std::collections::BTreeSet<_> = placed.iter().map(|d| d.2.look).collect();
         for look in looks {
