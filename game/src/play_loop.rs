@@ -2949,7 +2949,6 @@ impl PlayLoop {
             mb.rungs.show(world, mb.entity, &cm.climbs, scale)?;
         }
         Self::hauls(world, host, mob_bodies, creature_models, mob_arms)?;
-
         parts.mark(world, "mobs");
         self.patrol_walk_frames = patrol_walk_frames;
         self.patrol_walk_stalls = patrol_walk_stalls;

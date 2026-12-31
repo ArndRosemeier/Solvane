@@ -1538,8 +1538,7 @@ mod tests {
     /// masonry jamb infill + Host mechanisms.
     #[test]
     fn weir_sluice_cistern_real_collision_sight_and_reach_geometry_proof() {
-        let old = solvane_base::repo::game().join("src/dungeon/fixtures");
-        let cistern = Arc::new(Warren::load(&old, "amber_weir_cistern").unwrap());
+        let cistern = Arc::new(Warren::load(&solvane_base::repo::game().join("src/dungeon/fixtures"), "amber_weir_cistern").unwrap());
         let plan = cistern.delve().expect("cistern delve plan");
         let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&cistern));
 
