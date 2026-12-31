@@ -8238,6 +8238,22 @@
    "take": "ui/target.t2",
    "mode": "one"
   },
+  "ui/water_falls_1.ogg": {
+   "seconds": 0.473,
+   "peak_db": -9.0,
+   "rms_db": -24.6,
+   "prompt": "The sound of a flooded stone quay in a huge vaulted hall draining, water running back over a kerb in thin streams into a deep canal, dripping and echo, no voices, no music, no voices, no melody, no music",
+   "take": "ui/water_falls.t1",
+   "mode": "one"
+  },
+  "ui/water_rises_1.ogg": {
+   "seconds": 6.5,
+   "peak_db": -12.2,
+   "rms_db": -26.8,
+   "prompt": "The sound of a stone canal in a huge vaulted hall filling fast, deep water welling up and lapping over a long stone kerb, slow heavy surge, low rumble and echo, no voices, no music, no voices, no melody, no music",
+   "take": "ui/water_rises.t1",
+   "mode": "one"
+  },
   "voice/bear_death_1.ogg": {
    "seconds": 2.6,
    "peak_db": -8.6,

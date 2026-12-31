@@ -402,7 +402,7 @@
    "name": "Underways: the Buried City",
    "levels": [18, 23],
    "situation": "The dead clerks and soldiers of a buried port still hold its bridges.",
-   "danger": "Each bridge has a post that calls the next one by lamp. The lamp can be put out.",
+   "danger": "Every few minutes two strokes sound and the canals rise over their quays. The drowned watch that lies there gets up.",
    "first": "The lit window and Keeper Orr stay."
   },
   {

@@ -1196,6 +1196,7 @@ fn carved_warren(
         hollow: None,
         delve: None,
         dark_hour: None,
+        high_water: None,
         people: vec![],
         crossings: vec![],
         lookouts: None,

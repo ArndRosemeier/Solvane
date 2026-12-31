@@ -4222,8 +4222,11 @@
       "body": "m",
       "town": "cinderwick",
       "post": "underways:keeper_orr",
-      "hail": "Two notes for high water. Check the [shutter] before facing the [heart]. I can tell you about the [toll] and the way [back].",
+      "hail": "Two strokes for high [water]. Check the [shutter] before facing the [heart]. I can tell you about the [toll] and the way [back].",
       "topics": {
+        "water": {
+          "say": "The canals still answer the moon. Two strokes, and they come over the quays for the better part of a minute. The flood watch lies there. It gets up when the water does, and nobody ever told it that the city is gone. Stay up on the streets then, or use the watermen’s road: last ring of the quay, turn it. They never paid a toll in their lives."
+        },
         "back": {
           "say": "Look east through my window. That broken white rail high above is the drain lookout. Go west across the bridge and north down the stair. At the boulevard, turn north for the ferry court or east for the towers."
         },
