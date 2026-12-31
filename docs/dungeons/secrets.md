@@ -39,9 +39,37 @@ It opens to whoever leans on it (half a second against it), or clicks it. Once o
 everybody in the party. Nothing gets through a shut one: no enemy, no pet, and nobody notices anyone through it.
 Who has noticed what is kept with the character.
 
-**What makes a good one.** A new player should walk past the first one with its clue in plain view and find
+## Small finds, which need no room
+
+```json
+{ "kind": "secret", "is": "stone", "id": "cellar_stone", "at": [9, 3, -40], "yaw": -90,
+  "open": "Pull the stone out", "name": "The Tally Keeper's Savings" },
+{ "kind": "secret", "is": "bottom", "id": "captains_false_bottom", "of": "captains_chest",
+  "open": "Lift the board", "name": "Letters Nobody Sent" },
+{ "kind": "secret", "is": "writing", "id": "cell_writing", "at": [4, 3, -52], "yaw": 0,
+  "open": "Read the scratches", "name": "Osk counts the crates twice" },
+{ "kind": "secret", "is": "tripwire", "id": "den_wire", "at": [0, 3, -20], "yaw": 0,
+  "open": "Cut the wire" }
+```
+
+| `is` | Where | What it gives | What gives it away |
+| --- | --- | --- | --- |
+| `stone` | `at` on the floor, at most 4 m before a wall; `yaw` looks out of that wall. It is let into the wall at the height of the belt | a cache like any chest, named `name` | clean, pale joints round one stone |
+| `bottom` | `of`: a `cache` of this file whose `look` is `sea_chest`, `crate` or `coffer` | a second cache, once the chest has been emptied | a finger hole with scratches round it |
+| `writing` | as `stone`, at the height of the eyes | the words in `name`, at most 60 letters, really cut there | the letters |
+| `tripwire` | `at` in the middle of a passage at most 8 m wide; `yaw` along the passage | an alarm: whoever walks through it is heard by the nearest camp | the wire and its tins |
+
+- `distance_m` when left out: stone 5, bottom 2.5, writing 6, tripwire 5.
+- Seeing a wire saves nobody from it. One jumps over it, or cuts it without a sound. Pets and companions never
+  trip it, and whoever lives there knows it. Once cut or tripped it stays gone.
+- Whoever reaches into an emptied chest once more finds its false bottom, noticed or not.
+
+## What makes a good one
+
+A new player should walk past the first one with its clue in plain view and find
 it on the way back. Never put anything behind one that the way on needs. Make the reward fit whoever hid it.
 
-Look at all five clues and an open wall in two minutes: `SIGHT=secrets SIGHT_OF=<lining>,<lining>`
+Look at all five clues, an open wall and, 14 m before them, the small finds shut and open, in two minutes:
+`SIGHT=secrets SIGHT_OF=<lining>,<lining>`
 ([how](../../calibration/sights/README.md)); the pictures they were drawn from are in
 [`calibration/secrets/concept`](../../calibration/secrets/README.md).
