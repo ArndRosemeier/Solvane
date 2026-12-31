@@ -105,6 +105,10 @@ First slice built: who is there, by day and by night ([holders](holders.md)). St
 - **Dressing** belongs to the holder: a small set for each kind of holder (people, the dead, beasts, spiders, drakes) that is laid
   out and taken away with it. Prepare it off the main thread.
 - **Quests and stories win:** a place that a quest needs keeps its people as long as somebody in the group has that quest, and named ones never move out.
+- **The wild itself moves on.** Measured near Cinderwick (order H): the same walk a day later meets 0 to 3% other groups, because only a few places have
+  holders. So ordinary wild groups change with the day as well, without a line in any region's file: a group's spot has two or three sites and some of
+  the kinds that its habitat allows there, and the world's clock draws. Aim at a third of the groups being other ones, or elsewhere, on the next day. As many
+  groups as before, the same levels. Quest targets, named ones, story groups, held places and the start towns' inner bands stay where they are.
 - **Nobody at home** is a result too, now and then, with what the last ones left behind.
 - Levels follow the land, as for every camp.
 - Print which places of all regions could use it (ruins, pockets, wells, camps that never change), as a start for the region agents.

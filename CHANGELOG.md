@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- For makers: the principles of the open land name the guide for each part, say how fog may surprise, and ask that ordinary wild groups change with the day.
+
 ## 1.297 (2026-12-31)
 
 - For makers: `python3 tools/region_walk.py <region>` walks through a region of the open land, on its roads and across the wild, by day and by night, and says what one meets and what breaks the principles of the open land (`docs/overland/WALKS.md`); `all` gives one line for each region. `combat-sim --region <region>` lets every class fight the groups that live there.

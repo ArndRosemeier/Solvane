@@ -70,6 +70,8 @@ healthy, and its owner may come to look. Enemies fall in too.
 
 Fog and rain shorten everybody's senses, the player's and the enemies'. Some things come only in fog, in a storm or at night,
 and one sees the fog roll in first. A light in the dark is seen from far away.
+In thick fog, and only there, somebody may stand before one without having been seen: the fog itself is the sign (the exception to principle 6). So
+fog is a bank one can walk round or wait out, never the ordinary weather of a road, and in it too one meets one enemy or a pair.
 
 ### 11. Now and then something big is about
 
@@ -96,6 +98,12 @@ changing the names, it is not finished. Not every part belongs in every region.
 Whoever is out there has something to do, and the player can do something with them: fight, trade, help or follow. No campfire
 for the player: resting is quick already (Arnd).
 
+## How to write each part
+
+[Trails](trails.md), [traps and ambushes](traps.md), [places that change hands](holders.md), [weather, fog and steam](WEATHER.md),
+[measuring a walk](WALKS.md). Whose a road is: `data/world/veridia/roads.json`. Who eats whom: `prey` in a habitat's file. How fast somebody is and
+what big things come by (`great`): order G in [the groundwork](GROUNDWORK.md). For all of them: `docs/SPINE.md`, "Camps, wars, world events and wilderness".
+
 ## How to make a region wild
 
 1. **Walk it** on the map and in its data: roads, places, ruins, camps, who lives where, at what level. Run
@@ -104,7 +112,9 @@ for the player: resting is quick already (Arnd).
 3. **Roads first.** Whose is each road, where do the guards turn round, where does one owner's stretch end?
 4. **Places that change hands.** Name the empty and dull places: ruins, caves, wells, fallen giants. Give each two to four holders who
    suit it, and for each the sign one sees from outside.
-5. **Beasts.** Who eats whom here? Where do they drink? What big things may come through, from where to where?
+5. **Beasts.** Who eats whom here? A hunt needs prey within 90 m, and that is mostly wild animals. Twelve regions have none (Aurora Peaks, Sundered
+   Fjord, Glacial Spine, Bloodsteppe, Sundered Coast, Duskhollow, Ashen Marches, Chasm, Solkara, Emerald Reef, Veil-Scarred, Soot-Glass): give them a kind or
+   two in `data/wildlife.json` (`regions`) and `data/bestiary.json` (`where`). Where do they drink? What big things may come through, from where to where?
 6. **What hides.** Few, each with its owner and its sign.
 7. **What sharp eyes find.** At least five trails, for low, middle and high cunning, one of them to a named beast and one
    to something buried. New small places at their ends are welcome: a ledge, a den, a cave of one room.
