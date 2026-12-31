@@ -15,7 +15,7 @@ mod walker;
 use super::*;
 use routes::Route;
 use solvane_game::dungeon_props::GlbFacts;
-use solvane_game::standalone::{move_mobs, ServerLoop};
+use solvane_game::standalone::{move_mobs, tell_time, ServerLoop};
 use std::cell::RefCell;
 use walker::{Walk, Walker, ME};
 
@@ -200,7 +200,7 @@ fn one(world: &mut server_mode::Built, numbers: &Numbers, heights: &Heights, way
     let ServerLoop { host, overland, ground, clock_s, sky_speed, .. } = &mut world.looped;
     let overland = overland.as_mut().ok_or("the world has no overland packs")?;
     *clock_s = host.rules().world.world_s_at(u64::from(turn.day) + 1, hour);
-    host.set_clock(*clock_s);
+    tell_time(host, *clock_s);
     let towns = world.towns.clone();
     let floor = move |x: f32, z: f32, y: Option<f32>| towns.camp_floor(x, z, y);
     let tall = |creature: &str| heights.of(&world.looks, creature);
@@ -218,7 +218,7 @@ fn one(world: &mut server_mode::Built, numbers: &Numbers, heights: &Heights, way
         if !walker.go(dt)? {
             break;
         }
-        walker.host.set_clock(*clock_s);
+        tell_time(walker.host, *clock_s);
         walker.host.tick();
         move_mobs(walker.host, dt, &**ground);
         walker.look()?;
