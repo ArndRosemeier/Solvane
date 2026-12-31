@@ -30,6 +30,7 @@ mod ada_walk_tests;
 mod swim_look_tests;
 mod checkpoint;
 mod server_mode;
+mod region_walk;
 mod soak;
 mod companions;
 mod memory_log;
@@ -39,6 +40,8 @@ mod harbour_check;
 mod keep_check;
 #[cfg(test)]
 mod event_survey;
+#[cfg(test)]
+mod great_survey;
 #[cfg(test)]
 mod front_survey;
 mod hollow_check;
@@ -1304,6 +1307,7 @@ fn watch_camp(
         named: Vec::new(),
         starter: false,
         window: None,
+        crosses: false,
         poses_as: None,
         beat: None,
         watch: Some(TownWatch {
@@ -1415,6 +1419,10 @@ fn windowless(rules: &'static Rules) -> Option<EngineResult<()>> {
     if first.as_deref() == Some(std::ffi::OsStr::new("--soak")) {
         let args: Vec<String> = std::env::args().skip(2).collect();
         return Some(soak::run(rules, &args));
+    }
+    if first.as_deref() == Some(std::ffi::OsStr::new("--region-walk")) {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        return Some(region_walk::run(rules, &args));
     }
     if let Err(e) = solvane_game::options::install_bindings(rules).map_err(bad).and_then(|()| check_assets()) {
         return Some(Err(e));
