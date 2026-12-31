@@ -39,26 +39,11 @@ waits for a finished system.
 - At the end: replace your order below by three lines (what exists, how to use it, what nobody has played yet) and update
   the principles where they still say that your piece is missing.
 
-## A. Finding the way in carved rock
+## A. Finding the way in carved rock (built)
 
-**Today** `Routes` in `game/src/nav.rs` has walk maps for towns, open land and built rooms. A carved cave, the Underways
-included, has none except round its door frames. An enemy there goes straight at its goal and slips along the walls
-(`host_snag.rs`).
-
-**Build**
-- A way between any two points of a carved place, over several rooms, ramps and storeys, for enemies, pets and companions.
-  The dungeon's plan already knows its rooms and passages, so a coarse way over those with a fine one inside each may be enough.
-- It respects shut doors (`Host::into_gate`, `host_shut.rs`), and opens again when the door does.
-- It says whether there is a way and how long it is, so that a crew can judge who is near.
-- Maps are made on a worker, while the place loads. Name their cost in memory.
-- A drop one can jump down but not climb is a one-way link. Say so if it does not fit into the first version.
-
-**First slice:** the function others call, working in one carved place.
-
-**Done when** a test sends an enemy from every room of every carved dungeon to every other room it should reach, and names
-the ones it cannot reach. Slow is fine; a small one stays among the fast tests.
-
-**Yours:** `nav.rs`, `host_snag.rs`, and how a mob takes its next step.
+- **There is** a map of every carved place with all its rooms, ramps, storeys, pools and built stairs, by which enemies, pets and companions walk from any room to any other, through their own doors, in by the best mouth and out again. A drop is a way down only. A map is made on a worker while the place loads and kept on disk.
+- **Use** nothing for a mob that has a goal: it finds the way. `Host::way_between(a, b)` and `Host::way_for(unit, a, b)` say whether there is a way and how many metres it has. After changing a dungeon's shape run `DUNGEON=<id> cargo test -p solvane_game --lib ways_tests -- --ignored --nocapture`: it names rooms that are cut off. One that is meant to be goes into `game/src/dungeon/apart.json` with the reason.
+- **Nobody has played** any of it: whether a chase through several rooms looks natural, and whether it is too hard to shake a pursuer off.
 
 ## B. Dens with a crew (built)
 

@@ -51,6 +51,9 @@ const BANK_M: f32 = 1.9;
 const WADE_M: f32 = 0.7;
 /// Deeper than this no pool is (m).
 const BOTTOM_M: f32 = 14.0;
+/// Over a thing up to this high one climbs, where there is no way round (m); in the water, over
+/// one that stands so high over its feet.
+const LOW_M: f32 = 1.5;
 /// Jumps that lie closer together than this are one (m).
 const LEAPS_APART_M: f32 = 3.0;
 
@@ -83,6 +86,8 @@ trait Ground {
 struct Foothold {
     y: f32,
     swims: bool,
+    /// Something low stands there: rubble, a kerb, a crate.
+    over: bool,
 }
 
 impl Foothold {
@@ -151,6 +156,18 @@ impl Stops {
             }
         }
         Self { solids, squares }
+    }
+
+    /// How high over the feet of a walker the highest thing ends that stops it there (0: none does).
+    fn height_at(&self, [x, y, z]: [f32; 3]) -> f32 {
+        let square = [x, z].map(|v| (v / Self::SQUARE_M).floor() as i32);
+        let near = self.squares.get(&square).into_iter().flatten().map(|i| &self.solids[*i as usize]);
+        let there = near.filter(|s| stopped(std::iter::once(*s), [x, y, z]));
+        let top = |s: &Solid| match s {
+            Solid::Post { foot, height, .. } => foot.y + height,
+            Solid::Box { center, half, .. } => center.y + half.y,
+        };
+        there.map(|s| top(s) - y).fold(0.0, f32::max)
     }
 
     fn stands_at(&self, [x, y, z]: [f32; 3]) -> bool {
@@ -267,7 +284,7 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
         let deep = self.level(x, z).map(|l| l - AFLOAT_M).filter(|f| self.warren.open(top(*f)) > 0.0 && (self.below)(top(*f), AFLOAT_M - 0.1).is_none());
         let afloat = deep.filter(|f| *f < y + up && *f > y - down.max(BANK_M));
         let on = if let Some(y) = afloat {
-            Foothold { y, swims: true }
+            Foothold { y, swims: true, over: false }
         } else {
             // (From a little higher than a step: the ground there may be rock.)
             let from = up + 0.18;
@@ -279,7 +296,7 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
             if self.at_a_rim([x, y, z]) {
                 return None;
             }
-            Foothold { y, swims: self.level(x, z).is_some_and(|l| l - y > WADE_M) }
+            Foothold { y, swims: self.level(x, z).is_some_and(|l| l - y > WADE_M), over: false }
         };
         let (feet, down) = (on.y, if on.swims { down.max(BANK_M) } else { down });
         // (A swimmer lies against the bank it climbs: only the head needs room, and little.)
@@ -289,7 +306,11 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
             [1.0, 1.7].iter().all(|h| self.room([x, feet + h, z]))
         };
         let ok = feet < y + up && feet > y - down && fits;
-        (ok && self.warren.lava_level([x, feet, z]).is_none() && !self.stops.stands_at([x, feet, z])).then_some(on)
+        if !ok || self.warren.lava_level([x, feet, z]).is_some() {
+            return None;
+        }
+        let high = self.stops.height_at([x, feet, z]);
+        (high <= if on.swims { BANK_M } else { LOW_M }).then_some(Foothold { over: high > 0.0, ..on })
     }
 
     fn surface(&self, [x, y, z]: [f32; 3]) -> Option<f32> {

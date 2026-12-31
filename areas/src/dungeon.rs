@@ -613,7 +613,9 @@ impl Drawn<'_> {
 
     /// [`Warren::drawn_floor`].
     pub(crate) fn floor(&self, x: f32, y: f32, z: f32) -> Option<f32> {
-        let base = (y / VOXEL_M).floor();
+        // Many floors lie at a whole metre, and `y` a hair over or under it: which gap that is
+        // must not hang on the rounding.
+        let base = ((y + 0.01) / VOXEL_M).floor();
         let level = |d: f32| self.level(x, base + d, z);
         let (under, over) = (level(0.0), level(1.0));
         // Rock under air in this gap leaves none in the gaps beside it.
@@ -1069,10 +1071,16 @@ impl Warren {
         [self.floor_below(p, reach), self.stair_below(p, reach)].into_iter().flatten().reduce(f32::max)
     }
 
-    /// Whether feet at `p` hang in water that ends here or less than a step away.
-    pub fn swims_beside(&self, [x, y, z]: [f32; 3]) -> bool {
-        self.water_beside(x, z).is_some_and(|l| (l - 2.5..l).contains(&y))
+    /// The bank a swimmer with its feet at `p` pulls itself up onto there: it stands up to
+    /// [`Self::QUAY_M`] out of the water.
+    pub fn bank_over(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
+        const UNDER_M: f32 = 2.5;
+        let level = self.water_beside(x, z).filter(|l| (l - UNDER_M..*l).contains(&y))?;
+        let top = level + Self::QUAY_M;
+        self.tread_below([x, top, z], top - y)
     }
+
+    const QUAY_M: f32 = 0.9;
 
     /// The water one on `ground` is in, or beside by less than a step. A passage may run deep
     /// under a pool: that water is another room's.

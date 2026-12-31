@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Enemies, pets and companions find their way through every dungeon, from any room to any other. They keep off the rim of a
+  ledge, climb out of the water onto a quay, and take the built stairs of the small delves. Whoever chases you from outside
+  comes in by the cave's mouth instead of running against the rock. Where a low kerb, crate or table bars the
+  whole way they climb over it.
+- The floor at the foot of a cave wall is the same however one asks for it. Now and then it was taken for a metre lower, and
+  an enemy walking up out of the water there stood still.
+- Someone in a passage deep below a pool is no longer lifted up into its water, as happened under the great cistern of the
+  Undercroft.
+
 ## 1.127 (2026-12-31)
 
 - Groundwork for the new dungeons: nests, egg sacs and graves. Whoever comes near one, or makes a noise, wakes it, and what
