@@ -138,9 +138,11 @@ fn the_dead_rise_once_as_long_as_their_bones_are_whole() {
         h.tick();
         h.fight.unit(first).alive()
     });
-    assert!(up_at.is_some() && h.mobs[&first].dead_since.is_none());
+    assert!(up_at.is_some(), "it never got up");
     let half = h.fight.max_hp(first) * h.rules.ai.nests.rises_health;
     assert!((h.fight.unit(first).hp() - half).abs() < 1.0 + half * 0.1);
+    run(&mut h, 0.1);
+    assert!(h.mobs[&first].dead_since.is_none());
     slay(&mut h, &[1]);
     wait(&mut h, solvane_rules::test_rules().ai.nests.rises_s);
     assert!(!h.fight.unit(first).alive(), "only once");
