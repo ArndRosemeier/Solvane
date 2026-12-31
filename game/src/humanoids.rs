@@ -70,6 +70,9 @@ pub struct KindLook {
     /// How many looks (the file's `variants` unless set).
     #[serde(default)]
     pub variants: Option<usize>,
+    /// Woman or man, for somebody the texts call one. Left out: by the faction's share.
+    #[serde(default)]
+    pub body: Option<Body>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -663,7 +666,7 @@ fn plans(spec: &HumanoidSpec, rules: &Rules, faction: &str, fl: &FactionLook) ->
                 creature: id.clone(),
                 v,
                 people,
-                body,
+                body: k.body.unwrap_or(body),
                 seed,
             });
         }

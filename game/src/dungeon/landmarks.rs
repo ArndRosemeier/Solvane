@@ -21,6 +21,7 @@ mod griffin_shelf;
 mod blocks;
 pub(super) mod briar;
 mod clock;
+mod cooper_den;
 pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
@@ -362,6 +363,9 @@ pub(super) fn built(
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
+        EntranceStyle::Sluice if w.id() == super::underways::ID => {
+            art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
+        }
         EntranceStyle::Processional
         | EntranceStyle::Root
         | EntranceStyle::Sluice
