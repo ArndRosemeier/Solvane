@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Sundered Fjord is wild, and some of its stones are trolls. A dead one has snow on its back. The living one is warm, has none, and breathes; it gets up when you come within eight metres. At night and in falling snow they go about, and sit down wherever they stop.
-- Two ways lead down from the plateau to the sea now. From the road the Boat Way goes down to a beach where a longboat stands upright in a piece of ice, and behind the war's eastern camp another goes down to the Whale's Strand, where a bear, the trolls or a frost drake eats, whoever is strongest that day.
-- New there as well: the ten Sitting Stones (now and then somebody counts eleven), cold lights at the height of a lantern, carriers with half the village's stores, five trails, and three named beasts. On some nights eleven dead mammoths cross the Furrows.
-- For whoever builds the open land: `statue` in a camp's recipe lets a creature wait like a stone, `levels_m` lays a beach under a cliff and a way down to it, and `tools/creatures/still_figure.py` makes a prop of any creature in any pose.
-
 ## 1.397 (2026-12-31)
 
 - A few shards behind the door of the Half House hung a hand's breadth over the floor. They lie on it now.
