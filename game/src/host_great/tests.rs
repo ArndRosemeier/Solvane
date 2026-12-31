@@ -121,3 +121,27 @@ fn two_come_equally_far() {
     let both = Way::new(&meets::even(&way, &me));
     assert!((both.long() - 1000.0).abs() < 10.0 && flat::dist(both.at(both.long() / 2.0), [300.0, 200.0]) < 10.0, "{}", both.long());
 }
+
+/// What fell today does not come again when the world is loaded, and the next day has its own.
+#[test]
+fn whoever_fell_today_stays_dead_in_a_save() {
+    let host = || {
+        let mut h = Host::new(test_rules(), OpenGround, "Downs", vec![]);
+        h.join("Ava", [0.0; 3], 0.0);
+        h
+    };
+    for id in [camp_id("a", 1), camp_id("a", 1) + FOES] {
+        let mut h = host();
+        let camp = party(test_rules(), id, (&those(&["grey_wolf"]), 3.0), vec![[60.0, 0.0], [400.0, 0.0]], 5, &mut Rng::new(1)).unwrap();
+        let c = send(&mut h, camp);
+        step(&mut h);
+        let unit = h.camp_mobs[&c][0];
+        h.fight.harm(unit, 1.0e6, solvane_rules::fight::Cause::Status("test".into()));
+        step(&mut h);
+        let base = solvane_rules::save::WorldSave::new("Downs", "test", 0);
+        let save = h.world_save(base, 0.0, 1, "test");
+        let mut again = host();
+        assert_eq!(again.restore_world(&save), 1);
+        assert!(again.has_dead(&camp_id("a", 1)) && !again.has_dead(&camp_id("a", 11)) && !again.has_dead(&camp_id("a", 2)));
+    }
+}
