@@ -69,6 +69,7 @@ pub(super) fn run(rules: &'static Rules, everybody: bool) -> EngineResult<()> {
             world.prepare_stream(0.2);
         }
     }
+    built_sites(rules, &mut world, &land)?;
     if everybody {
         people(rules, &["cinderwick_town_guard", "undercroft_smuggler", "undercroft_lookout"])?;
         townsfolk(rules, &mut world, &stock.towns.map())?;
@@ -78,6 +79,28 @@ pub(super) fn run(rules: &'static Rules, everybody: bool) -> EngineResult<()> {
     println!("{}main thread worked {worked:.2} s after the preparation, {longest:.2} s at most in one step", timeline::finish().1);
     solvane_game::shelf::ground::keep(&world, &land, feet);
     solvane_game::shelf::finish(std::time::Duration::from_secs(60));
+    Ok(())
+}
+
+/// Of Engine's 512 materials so many at most are taken by a world just entered. The title, the
+/// planes and whatever comes in on the way need some too.
+const MATERIALS: usize = 256;
+
+/// What a play puts into the world once its host stands: the Keep, Thornwall, Saint Veyn and the
+/// fittings of every dungeon. No world loaded after these had asked for more than Engine holds.
+fn built_sites(rules: &'static Rules, world: &mut World, land: &Arc<Continent>) -> EngineResult<()> {
+    let _timed = solvane_game::loading::timeline::span("built sites");
+    let BuiltPlans { veyn, thornwall, keep, delves } = built_plans(land)?;
+    let host = Host::new(rules, solvane_game::host::OpenGround, "Nowhere", vec![]);
+    veyn.spawn(world, &host)?;
+    thornwall.spawn(world)?;
+    keep.spawn(world, &host)?;
+    delves.spawn(world, &host)?;
+    let taken = world.custom_material_count();
+    println!("{taken} custom materials of {MATERIALS} at most");
+    if taken > MATERIALS {
+        return Err(bad(format!("{taken} custom materials in a world just entered, {MATERIALS} at most: share one and vary it with set_material_param")));
+    }
     Ok(())
 }
 
