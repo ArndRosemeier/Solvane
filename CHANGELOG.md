@@ -14,6 +14,40 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - For builders: walks that hang on chains (`"kind": "hung"`), props on a room's ledge, and a tool that shows
   whose land overlaps (`--example bounds`).
 
+## 1.267 (2026-12-31)
+
+The Buried City, second step: its houses, kerbs and lamp feet are of pale stone like the rest of the city instead of dark brick, there are
+more of them along the grand canal with more lit windows, and the watermen's room and the boathouse are lived in. The ramps down to the
+quays no longer break off at the canal's edge, and nobody stumbles at the ends of the toll bridge.
+
+## 1.266 (2026-12-31)
+
+- The Heart of the Machine, the last part of the Underways (levels 22 to 26), is made anew. The great flood
+  engine runs: three pistons as tall as a house, flywheels, a fan, and guards of bronze.
+- New: hatches that hear a fight. A wheel turns from within, and a mender comes out and solders its friends
+  together. Break the hatch first, draw the guard away, or stop the mender while it solders.
+- The Pressure Regent has a body of its own, with a crown of governor balls, and two hatches in its hall.
+- Three hidden rooms down there, one of them with a window high over the Regent.
+
+## 1.265 (2026-12-31)
+
+- The Below Market after its first pictures: strings of lanterns hang across Halfpenny Row, unpaid bills lie about where scrap metal
+  lay, the floorboards of the houses are whole, and the rooms of the collectors, the false scales and the debtors' gate are fuller.
+- For makers: `"even": true` in a room's `form` gives it a level floor for boards or tiles, and a quick test says when a creature
+  holds something that `data/looks/moves.json` does not know, which stopped the game.
+
+## 1.264 (2026-12-31)
+
+- **Blackwater**, the lake under the Underways (level 12 to 16), is made anew. A jetty crosses it now, with the net menders' hut half way, and Netbreaker swims under the planks: where the water swells, step back. Go to its shore and it is there; kill it and the lake is quiet.
+- Netbreaker and its young have bodies of their own: blind white efts that snap at ankles, and grown ones that spit the lake at you. Their spawn lies in lost nets and opens when somebody stays near.
+- New in Blackwater: a brood shore below the shore stair, a second dry way to the lair, and three secret rooms.
+- For places to come: `lurker` (a beast that snatches at the edge of a pool) and `jetty` (planks over water), docs/dungeons/lurkers.md.
+- The stones that circle in the Sheared Spire strike where one sees them. They were drawn by another clock than the one they hit by.
+
+## 1.263 (2026-12-31)
+
+- Mirelle's Flooded Dig: the house that fell on its side lies a little deeper in the clay, so no pale patch of its wall shows beside the temple front any more.
+
 ## 1.262 (2026-12-31)
 
 The Buried City under Cinderwick has its water back. Every two and a half minutes two strokes sound, three canals rise over their quays, and the drowned

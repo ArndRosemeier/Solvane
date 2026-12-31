@@ -13,7 +13,7 @@ For creatures without a mind: something that enemies come out of, and that one c
 }]
 ```
 
-- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen), `sickbed` (somebody under a sheet on a pallet; the same without a body are the props `veyn/prop_sickbed` and `veyn/prop_pallet`), `barrow_boat` (the lid of a log boat), `heather_mound` (an old bear asleep), `clutch` (a crocodile's eggs), `mud_blister` (a blister of gas in [deep mud](mire.md)), `floater` (a drowned sailor in knee-deep water, one arm with a cutlass above it: lay it in a pool; the water foams), `living_glass` (a tall mirror with somebody in it: stand it with its back to a wall, `yaw_deg` is where it looks; broken, it lets nobody through), `loose_wall`, `hot_slag` (a flue closed by slag that still glows in its cracks), `wall_panel`, `censer` ([nothing comes out of that one](censers.md)) or `libation_bowl` ([priests sing over it](rites.md)) (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
+- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen), `sickbed` (somebody under a sheet on a pallet; the same without a body are the props `veyn/prop_sickbed` and `veyn/prop_pallet`), `barrow_boat` (the lid of a log boat), `heather_mound` (an old bear asleep), `clutch` (a crocodile's eggs), `eft_spawn` (clear eggs in a lost net, something white in each), `mud_blister` (a blister of gas in [deep mud](mire.md)), `floater` (a drowned sailor in knee-deep water, one arm with a cutlass above it: lay it in a pool; the water foams), `living_glass` (a tall mirror with somebody in it: stand it with its back to a wall, `yaw_deg` is where it looks; broken, it lets nobody through), `loose_wall`, `hot_slag` (a flue closed by slag that still glows in its cracks), `wall_panel`, `censer` ([nothing comes out of that one](censers.md)) or `libation_bowl` ([priests sing over it](rites.md)) (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
 - **`from`** is the lowest monster density at which it is there: `low` (the default), `normal` or `high`. So density changes how many there are, never what comes out of one.
 - **`wakes_m`**, 1.5 to 20: somebody this near wakes it, if nothing is in between. Whoever sneaks gets nearer. A noise in earshot (`Host::raise_alarm`, for example blows on a door) wakes it too.
 - **`broods`**: who comes out, those of one list together, one to three. The next list follows after 12 s while somebody is about, but never more than three are out at once.
@@ -79,6 +79,24 @@ Code: `game/src/host_nests/bell.rs`.
 ### A great anvil
 
 `"source": "great_anvil"` is a bell that a hand keeps silent: while a living visitor stands within 4 m of it (`held` in `data/mobs.json`), it neither winds up nor rings, and one that was humming falls still. So the place of the fight matters: pull the fight to the anvil, or be quick. It takes more blows than a bell. Everything else is as above, `rings` too. Give it 5 m of clear floor to fight on. Any other source with `rings` can have `held` as well. Example: [the Veil of Flame](veil_of_flame.md).
+
+## A hatch
+
+Somebody comes out to help whoever fights near it. `"source": "mend_hatch"` is a round door in a slab of marble, 2.6 m wide.
+
+```json
+{ "id": "uw_hatch_pistons", "name": "Menders’ hatch", "source": "mend_hatch", "level": 22, "at": [-1603.6, -172, 3333], "yaw_deg": 180,
+  "wakes_m": 17, "broods": [[{ "creature": "uw_heart_mender", "level": 22, "at": [0, -1.8] }]] }
+```
+
+- Nobody's nearness and no noise wakes it (`hears` of the source). It hears a fight within **`wakes_m`**, turns its wheel for
+  `warns_s` (5 s, seen and heard), and one brood comes. The next comes when nobody of it is left, as long as somebody
+  who did not come out of it still fights there. When the guards have fallen, nobody comes after them.
+- Stand it with its back to a wall, `yaw_deg` looking into the room, and let the brood step out in front of it.
+- One mender beside one guard is an ordinary fight. Give broods of one, one or two of them, and no hatch within hearing of a pair.
+- Broken before a fight, it stays shut. So let one see it from the door, and give a careful visitor a way to get at it.
+
+First used in [the Heart of the Machine](underways_heart.md). Code: `fight_in_hearing` in `game/src/host_nests/bell.rs`.
 
 ## Another kind
 

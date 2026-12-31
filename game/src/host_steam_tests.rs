@@ -21,6 +21,8 @@ fn valve(foes: Option<f32>) -> HazardZone {
         foes_per_tick: foes,
         push: None, flies: None,
         escape_at: [4.0, 0.0, 6.0],
+        swims: vec![],
+        keeper: None,
     }
 }
 

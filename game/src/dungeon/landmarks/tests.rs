@@ -451,9 +451,9 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
     for camp in &book.maps[w.id()].camps {
         for (i, mob) in camp.mobs.iter().enumerate() {
-            // (Whoever walks a round begins where it begins, which may be higher or lower.)
+            // A patrol starts at the floor of its first point, as in the game.
             let ([x, z], near) = camp.home(i);
-            let y = match (land, near) {
+            let y = match (land, near.or(camp.y)) {
                 (Some(c), Some(h)) => super::super::camp_floor(c, x, z, h).unwrap(),
                 (None, Some(h)) => w.floor_below([x, h + 2., z], 8.).unwrap_or_else(|| panic!("no floor under {} at {x} {h} {z}", camp.id)),
                 (_, None) => height(x, z),
