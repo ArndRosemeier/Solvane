@@ -36,7 +36,7 @@
   "life": [
     {
       "recipe": "red_crag_warthogs",
-      "per_km2": 12.0
+      "per_km2": 5.5
     },
     {
       "recipe": "red_crag_boars",
@@ -44,7 +44,7 @@
     },
     {
       "recipe": "red_crag_hyenas",
-      "per_km2": 8.0
+      "per_km2": 4.5
     },
     {
       "recipe": "redjaw_hyena_handlers",
@@ -52,19 +52,19 @@
     },
     {
       "recipe": "canyon_scorpions",
-      "per_km2": 9.0
+      "per_km2": 5.0
     },
     {
       "recipe": "giant_scorpion",
-      "per_km2": 1.5
+      "per_km2": 0.2
     },
     {
       "recipe": "red_crag_hatchling",
-      "per_km2": 2.875
+      "per_km2": 1.8
     },
     {
       "recipe": "red_crag_dead",
-      "per_km2": 4.0
+      "per_km2": 3.0
     },
     {
       "recipe": "duskfang_bivouac",
@@ -72,7 +72,7 @@
     },
     {
       "recipe": "duskfang_prowl",
-      "per_km2": 2.0
+      "per_km2": 1.0
     },
     {
       "recipe": "hyena_matriarch_den",
@@ -233,6 +233,29 @@
       "empty": 2
     },
     {
+      "note": "The nets behind the city that drink the fog: the exiles' own, when they dare to come.",
+      "place": "dew_nets",
+      "offset_m": [
+        1,
+        1
+      ],
+      "who": [
+        {
+          "recipe": "blood_fang_well_thieves",
+          "weight": 4,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "warthogs_at_the_water",
+          "weight": 1,
+          "active": [
+            "day"
+          ]
+        }
+      ],
+      "empty": 3
+    },
+    {
       "note": "Open water without a name.",
       "kind": "waterhole",
       "most": 3,
@@ -389,14 +412,23 @@
     {
       "kind": "pit",
       "owner": "blood_fang_outcamp",
-      "per_km2": 0.5
+      "per_km2": 0.3
     }
   ],
   "ambushes": [
     {
       "stage": "dead_horse",
       "recipe": "blood_fang_ambush",
-      "per_km2": 0.4
+      "per_km2": 0.0,
+      "at": [
+        {
+          "place": "red_scrub_flats",
+          "offset_m": [
+            120,
+            -420
+          ]
+        }
+      ]
     }
   ],
   "trails": [
@@ -463,6 +495,35 @@
       ],
       "leads": {
         "place": "a well the warthogs know"
+      }
+    },
+    {
+      "id": "jar_carriers",
+      "note": "Somebody carries full jars away from the sea, where there is no well.",
+      "maker": "blood_fang_raider",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          3820,
+          -2890
+        ],
+        [
+          3800,
+          -2880
+        ]
+      ],
+      "leads": {
+        "place": "nets that drink the fog"
       }
     },
     {
@@ -558,11 +619,11 @@
       "cunning": "rare",
       "to": [
         [
-          4800,
-          -2096
+          4390,
+          -2250
         ],
         [
-          4390,
+          4300,
           -2250
         ]
       ],
@@ -570,5 +631,6 @@
         "place": "the bones of what Mazra ate"
       }
     }
-  ]
+  ],
+  "pack_slope": 0.42
 }

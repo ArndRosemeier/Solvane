@@ -280,6 +280,9 @@ pub struct StarterRing {
     /// Stronger beasts that walk the whole ring now and then.
     #[serde(default)]
     pub roamers: Vec<RingRoamer>,
+    /// How far apart its groups are, where a town has the room for more than `gap_m`.
+    #[serde(default)]
+    pub gap_m: Option<f32>,
 }
 
 /// A boss (bestiary `bosses`) that walks a circuit of a start town's ring:
@@ -1392,7 +1395,8 @@ fn plan_camps_scoped(
         taken.entry(camp.recipe.clone()).or_default().push(camp.at);
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
-    let mut moving = plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
+    let held_spots = holders::spots(continent, life, keep);
+    let mut moving = plant_starter_rings(continent, life, field, levels, seed, &held_spots, &mut out, &mut taken)?;
     let before = out.len();
     place_region_life(
         continent,
@@ -1647,7 +1651,8 @@ fn place_region_life(
 /// Places each start town's ring (`starter_rings.json`): its groups in
 /// order, each at a spot of the ring where the level field fits it, clear
 /// of the town by the ring's `inner_m` (its rounds too), of every other
-/// group by `gap_m` and of a landmark's tougher camps by `tougher`. A line
+/// group and of the places that change hands (`held`) by `gap_m`, and of a
+/// landmark's tougher camps by `tougher`. A line
 /// that finds room for fewer than half its groups is an error: the ring
 /// would be thin without anyone noticing.
 fn plant_starter_rings(
@@ -1656,6 +1661,7 @@ fn plant_starter_rings(
     field: &LevelField,
     levels: LevelsOf,
     seed: u64,
+    held: &[P2],
     out: &mut Vec<PlannedCamp>,
     taken: &mut BTreeMap<String, Vec<P2>>,
 ) -> Result<Vec<HeldPlace>, AreaError> {
@@ -1671,12 +1677,12 @@ fn plant_starter_rings(
             StartRing { ti, town, ring, place, st, field }
         })
         .collect();
-    let others = standing(out);
+    let others = standing(out, held);
     // Rings too far apart to meet are planted side by side; one that could
     // meet a ring before it waits for that one's groups.
     let planted = spread::map(&rings, |r| {
         let alone = rings[..r.ti].iter().all(|o| {
-            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + st.gap_m
+            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + r.gap_m()
         });
         alone.then(|| r.plant(continent, life, levels, seed, &others))
     });
@@ -1685,7 +1691,7 @@ fn plant_starter_rings(
         let (camps, places) = match planted {
             Some(camps) => camps?,
             None => {
-                r.plant(continent, life, levels, seed, &standing(out))?
+                r.plant(continent, life, levels, seed, &standing(out, held))?
             }
         };
         for c in camps.iter().filter(|c| c.window.is_none()) {
@@ -1704,9 +1710,10 @@ struct Standing {
     top: Option<u32>,
 }
 
-fn standing(camps: &[PlannedCamp]) -> Vec<Standing> {
+fn standing(camps: &[PlannedCamp], held: &[P2]) -> Vec<Standing> {
     let top = |c: &PlannedCamp| c.mobs.iter().map(|m| m.level).max().filter(|_| !c.starter);
-    camps.iter().map(|c| Standing { at: c.at, top: top(c) }).collect()
+    let held = held.iter().map(|&at| Standing { at, top: None });
+    camps.iter().map(|c| Standing { at: c.at, top: top(c) }).chain(held).collect()
 }
 
 /// What creatures of a kind may be: its levels.
@@ -1780,7 +1787,7 @@ impl StartRing<'_> {
                 let r2 = inner * inner + (outer * outer - inner * inner) * rng.f32();
                 let r = r2.sqrt();
                 let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
-                if !self.open(continent, &reach, p, others, out.iter().map(|c| c.at)) {
+                if !self.open(continent, &reach, p, self.gap_m(), others, out.iter().map(|c| c.at)) {
                     continue;
                 }
                 let lvl = Self::level_at(band, [inner, outer], r);

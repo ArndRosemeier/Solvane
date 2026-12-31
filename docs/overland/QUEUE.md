@@ -40,4 +40,5 @@ the thread "Discuss our dungeons in general" as well, and go on with the rest.
 - **Try the tests that read your data while you work,** as soon as you touch prey, skirmishes, creatures or their sounds. On 2026-12-31 main failed for two
   hours over such lists, and Arnd got nothing new. Once compiled they take seconds:
   `cargo test --locked -p solvane_game --lib -- host::prey host::factions host::great sounds:: encounters`.
+  When you change what is laid or lives at the start, run `python3 tools/starts.py` as well: six versions of that day did not start at all.
 - **Classes may have weak spots:** one or two classes that lose a fight are no reason to change it.

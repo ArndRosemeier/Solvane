@@ -179,8 +179,10 @@ impl OverlandStreamer {
     }
 
     /// Something big through the region somebody is in, whatever its day has: the one named
-    /// `which`, or one after the other. Its id, or `None`: there is none.
-    pub fn call_great(&mut self, host: &Host, which: Option<&str>) -> Option<String> {
+    /// `which`, or one after the other. Its id, or `None`: there is none. Whatever crosses the
+    /// land already is over, so that this one need not wait for it.
+    pub fn call_great(&mut self, host: &mut Host, which: Option<&str>) -> Option<String> {
+        self.end_great(host);
         let players: Vec<[f32; 3]> = host.population_players().map(|(_, p)| p.feet).collect();
         self.great.call(&players, which)
     }

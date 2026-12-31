@@ -14,6 +14,60 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - For makers: a mob of the open land can wait on silk (`silk`, [docs/dungeons/hangs.md](docs/dungeons/hangs.md#in-the-open)), a habitat can ask for a giant near it (`giant_m`), and
   `CONT_VIEW=folk` of `calibration/continent` shows who lives in the open land from close by, without the game.
 
+## 1.352 (2026-12-31)
+
+- Three places to find round Valenport. The Tip lies south of King's Causeway: heaps of oyster shells, ash and broken jars, everything the city is done with. Give-Back Strand is
+  the beach south of the harbour where the sea returns what it could not use, a carved queen among it. And at the Drovers' Pound beside the Coastal Spur one sees where Breakgate went through the fence.
+- Rats, dogs, crabs and cutpurses take turns at all three, as they do at five broken walls and thickets. Some days nobody is there.
+
+## 1.351 (2026-12-31)
+
+- Near Cinderwick the drowned now walk up the beach when the sea fog comes in, one or two at a time, and go back with it. Now and then five of them cross the land in file.
+- Three new sights off the road there: the Fog Bell on the western cliff, the smugglers' Night Store above Contraband Cove, and the bed of Old Bellows, burnt into the shore of the bay east of the Slag Tooth. Who one finds there changes with the hour and the weather. In the fog the drowned hold Contraband Cove as well.
+- Three more trails: to the rat Spooltail, who is only there while its tracks are, up to the bell, and to a pay chest somebody could not carry far.
+- Everybody in the hills there comes alone or in pairs, robbers and crabs too, and right outside the town the beasts stand farther apart, so one fight stays one fight.
+- For makers: a start town may set its own `gap_m` in `starter_rings.json`.
+
+## 1.350 (2026-12-31)
+
+- Two new sights on the Suncoast Downs: the barrow that was pushed open from the inside, with a cold light in its door, and the dead tree on the cliff where the harpies
+  keep what they stole. A trail leads to each.
+- The dead who walk the downs at night carry the lamps they were buried with, so one sees them coming from hill to hill.
+- Bones, fires and litter on the downs show from outside who holds a place today.
+
+## 1.349 (2026-12-31)
+
+- Packs in the Red Crags live on steeper ground too, so the canyons between the wells are no longer empty. There are fewer hidden
+  threats: one pit, one ambush, a rare giant scorpion.
+
+## 1.348 (2026-12-31)
+
+- Great beasts now cross rough land too. In the Red Crags none ever came, and in Solkara, the Suncoast Downs, Brambleford Vale and the Pineward March they came to few places.
+- The cheat menu's "Great beast" sends the next one at once. Before, it waited until the one already on its way was gone.
+- For makers: `GREAT_REGION=<part of the id>` tries the great beasts of one region (docs/overland/GROUNDWORK.md, G).
+
+## 1.347 (2026-12-31)
+
+- The brooks run where they ran before 1.333, so the Silver-Bark Road is dry again.
+- Linchpin, a grey wolf who has learned what a cart needs to stay on the road, hunts with the cart wolves in the hills of Khaz-Dûrn now and then.
+- The lamps in the Lamp Tree burn, and one sees them from the road at night.
+- For makers: `prop:burning_lantern` in the dressing of a small place is a lit lantern on a hook.
+
+## 1.346 (2026-12-31)
+
+- In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
+
+## 1.345 (2026-12-31)
+
+- For makers: the queue of regions asks for a test start of the game when a region's life changes.
+
+## 1.344 (2026-12-31)
+
+- The dead horse in the Red Crags lies between the Red-Scrub Flats and Hyena Gulch, with two exiles behind it. Guards had taken over the road it lay at.
+- The Dew Nets: behind Grom-Vash, on a shelf high over the sea, somebody hangs nets into the fog and drinks what they catch. An easy trail of full jars leads there.
+- The first enemies round a start town keep clear of places that change hands: some stood among the thieves at the nets.
+- The crags are less crowded: warthogs, hyenas and scorpions come one at a time.
+
 ## 1.343 (2026-12-31)
 
 - Camp fires glow in the night air again, so that you see them from far over the land.

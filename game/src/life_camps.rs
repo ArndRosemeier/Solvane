@@ -373,12 +373,12 @@ fn check_prey(life: &LifeData, rules: &Rules) -> Result<(), String> {
     Ok(())
 }
 
-/// Whoever carries its group's lantern has a belt to hang it on.
+/// Whoever carries its group's lantern has hips to hang it on: people, and the dead they become.
 fn check_lanterns(life: &LifeData, rules: &Rules) -> Result<(), String> {
     for r in life.recipes.values().filter(|r| r.lantern) {
         let first = r.mobs.first().ok_or_else(|| format!("camp {}: a lantern and nobody to carry it", r.id))?;
         let def = rules.creature(&first.creature).map_err(|e| format!("camp {}: {e}", r.id))?;
-        if !def.family.starts_with("humanoid") {
+        if !def.family.starts_with("humanoid") && def.family != "skeleton" {
             return Err(format!("camp {}: {} is no humanoid and has no belt for a lantern", r.id, first.creature));
         }
     }
