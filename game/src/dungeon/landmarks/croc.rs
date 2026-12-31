@@ -432,6 +432,21 @@ fn kettle(k: &mut Works) -> EngineResult<()> {
     k.lay(m, vec![room.place()])
 }
 
+/// Coins in a heap, and what has rolled off it.
+pub(super) fn hoard(m: &mut Casting, at: Vec3, half: [f32; 2], high: f32, tints: [Color; 2], rng: &mut Rng) -> EngineResult<()> {
+    drift(&mut m.bronze, at, half, high, rng.next_u64(), tints)?;
+    for _ in 0..34 {
+        let a = rng.range([0., TAU]);
+        let far = rng.range([0.1, 1.25]);
+        let p = at + Vec3::new(a.sin() * half[0], 0., a.cos() * half[1]) * far;
+        let y = (high * (1. - far).max(0.).powf(1.35)).max(0.012);
+        let up = Vec3::new(rng.range([-0.4, 0.4]), 1., rng.range([-0.4, 0.4])).normalize();
+        let side = up.cross(Z).normalize();
+        add_turned_box(&mut m.bronze, p + Y * y, [side, up, side.cross(up)], Vec3::new(0.03, 0.006, 0.03), tints[0])?;
+    }
+    Ok(())
+}
+
 /// The strongroom of a toll-gang, let down whole when the bank went: its
 /// piers, its counter, its board, and the takings of 409 all over the floor.
 fn toll(k: &mut Works) -> EngineResult<()> {
@@ -463,15 +478,7 @@ fn toll(k: &mut Works) -> EngineResult<()> {
     let gold = [rgb(255, 206, 96), rgb(196, 138, 48)];
     for (off, half, high) in [(foot.out * 1.1 + along * 0.7, [0.75, 0.6], 0.26), (foot.out * 0.9 - along * 0.9, [0.5, 0.42], 0.17)] {
         if let Some(at) = room.floor(desk + off) {
-            drift(&mut m.bronze, at, half, high, k.rng.next_u64(), gold)?;
-            for _ in 0..34 {
-                let a = k.rng.range([0., TAU]);
-                let far = k.rng.range([0.1, 1.25]);
-                let p = at + Vec3::new(a.sin() * half[0], 0., a.cos() * half[1]) * far;
-                let y = (high * (1. - far).max(0.).powf(1.35)).max(0.012);
-                let up = Vec3::new(k.rng.range([-0.4, 0.4]), 1., k.rng.range([-0.4, 0.4])).normalize();
-                add_turned_box(&mut m.bronze, p + Y * y, [up.cross(Z).normalize(), up, up.cross(Z).normalize().cross(up)], Vec3::new(0.03, 0.006, 0.03), gold[0])?;
-            }
+            hoard(&mut m, at, half, high, gold, &mut k.rng)?;
         }
     }
     let lamp = desk + Y * 1.03 + along * 0.8;
