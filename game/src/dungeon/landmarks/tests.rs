@@ -294,12 +294,8 @@ fn walk_authored_wings() {
     for w in c
         .dungeons
         .iter()
-<<<<<<< HEAD
-        .filter(|w| w.is_walk_in() && (only.is_set() || !w.file().wings.is_empty()))
-=======
         // (A small cave has no wings. Once somebody has reworked it, it names its ways in.)
         .filter(|w| w.is_walk_in() && !(w.file().wings.is_empty() && w.file().entrances.is_empty()))
->>>>>>> origin/main
         .filter(|w| only.wants(w.id()))
     {
         println!("surveying {}", w.id());

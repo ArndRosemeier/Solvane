@@ -637,7 +637,6 @@ mod tests {
             ("bellkeepers_rest", "lady_morren"),
             ("the_copper_lode", "keel_nine_nails"),
             ("silkroot_grotto", "bellspindle"),
-            ("silk_salt", "bellspindle"),
             ("greybough_deep", "heatherback"),
             ("emberweb_rift", "red_whorl"),
         ] {

@@ -72,10 +72,10 @@ fn down(room: &Room, p: Vec3) -> Vec3 {
 
 /// A cube of clear salt, and smaller ones grown into its faces the same way up.
 fn clear_cube(m: &mut Mesh, c: Vec3, half: f32, tip: f32, k: &mut Works) -> EngineResult<()> {
-    const TINTS: [Color; 4] = [rgb(150, 206, 238), rgb(176, 220, 244), rgb(118, 178, 224), rgb(204, 232, 244)];
+    let tints = [rgb(150, 206, 238), rgb(176, 220, 244), rgb(118, 178, 224), rgb(204, 232, 244)];
     let h = Vec3::new(half, half * k.rng.range([0.8, 1.15]), half * k.rng.range([0.85, 1.1]));
     let grown = tumbled(tip, &mut k.rng);
-    let tint = |k: &mut Works| TINTS[(k.rng.f32() * 3.99) as usize];
+    let tint = |k: &mut Works| tints[(k.rng.f32() * 3.99) as usize];
     let own = tint(k);
     block(m, c, grown, h, own, CLEFT, &mut k.rng)?;
     for n in 0..5 {
