@@ -210,6 +210,7 @@ impl Recipe {
             eye_brighter_stops: self.eye_brighter_stops,
             eye_compensation_stops: self.eye_compensation_stops,
             gloom: self.gloom,
+            mists: vec![],
             dressing: self.dressing,
             stone: None,
         })

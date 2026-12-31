@@ -108,6 +108,9 @@ pub struct DungeonLooks {
     pub eye_compensation_stops: f32,
     /// Its light and air away from the fires.
     pub gloom: gloom::Gloom,
+    /// Mist that lies in some of its rooms.
+    #[serde(default)]
+    pub mists: Vec<gloom::Mist>,
     /// What its dwellers built and left in it.
     pub dressing: Dressing,
     /// The colours of its loose stones, from its linings (`for_warren`).
@@ -1100,7 +1103,7 @@ impl PreparedCave {
             ladders: town_ladders(warren, &mut surfaces, &mut lamps)?,
             live,
             until,
-            drops,
+            drops: gloom::with_mists(drops, &looks.mists, warren)?,
             rotors,
             spills: falls.into_iter().map(spill::Prepared::new).collect::<EngineResult<_>>()?,
             reveal,
@@ -1531,8 +1534,14 @@ mod tests {
                         .unwrap_or_else(|e| panic!("{}", camp.floor_error(i, e)));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
                     clear_of_pillars(&w.pillars(), [x, f, z], &camp.id);
-                    if camp.mobs[i].hangs.is_some() {
+                    if let Some(h) = &camp.mobs[i].hangs {
                         hangs_under_a_roof(w, [x, f, z], &camp.id);
+                        for r in h.then() {
+                            let [x, z] = r.at;
+                            let f = camp_floor(&c, x, z, r.y).unwrap_or_else(|e| panic!("{}: a further roost: {e}", camp.id));
+                            assert!((f - r.y).abs() < 0.3, "{}: the floor under {:?} is at {f}, not {}", camp.id, r.at, r.y);
+                            hangs_under_a_roof(w, [x, f, z], &camp.id);
+                        }
                     }
                 }
                 // A patrol's every point stands on its own floor.
@@ -1607,6 +1616,9 @@ mod tests {
         let props = solvane_base::repo::game().join("assets/props");
         let feet: BTreeMap<String, [f32; 3]> = solvane_base::files::read_json(&data.join("looks/dungeons/feet.json")).unwrap();
         each_warren(|w| {
+            for s in w.fittings.secrets.iter().filter(|s| s.is == solvane_areas::dungeon::Hides::Bottom) {
+                assert!(delves::chest_over(&w, s).is_some(), "{}: a false bottom in no chest", s.id);
+            }
             // A small cave that left the generator may still wear its theme.
             let themed = w.hollow().is_some() || w.delve().is_some();
             if themed && !data.join(format!("looks/dungeons/{}.json", w.id())).exists() {
@@ -1650,7 +1662,11 @@ mod tests {
         let frames = w.frame_spots();
         // A place with a way of building of its own (a cleft that widens at
         // its foot) may have no wall a post could stand against.
-        let few = if w.file().build == Default::default() { 8 } else { 0 };
+        // Neither do passages of cut stone want timbers.
+        use solvane_areas::dungeon::RockKind;
+        let cut = |p: &solvane_areas::dungeon::PieceDef| p.rock.as_ref().is_some_and(|r| r.kind == RockKind::Dressed);
+        let dug = w.file().build == Default::default() && !w.file().pieces.iter().any(cut);
+        let few = if dug { 8 } else { 0 };
         assert!(frames.len() >= few, "{}: {} frames", w.id(), frames.len());
         for f in frames {
             assert!(

@@ -131,7 +131,22 @@ pub struct HangAi {
     pub at_once: usize,
     /// Whoever has one of these tags does not cling: a rope round the waist holds it.
     pub on_a_rope: Vec<String>,
+    pub fire_eaters: FireEaters,
     pub note: String,
+}
+
+/// Who drinks the light of the lamps round it: they burn low where it is, and well again when it
+/// has gone. Under a roof it hangs by its feet, head down, and cinders fall from its mouth.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FireEaters {
+    /// Whoever has one of these tags.
+    pub tags: Vec<String>,
+    /// Lamps this near (m) burn low, at this share of their strength while it waits.
+    pub lamps_m: f32,
+    pub waits: f32,
+    /// The same while it is down on the floor: one has to see the fight.
+    pub fights: f32,
 }
 
 impl HangAi {
@@ -142,10 +157,12 @@ impl HangAi {
 
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
         let sizes = [self.drops_s, self.gathers_s, self.wakes_s, self.rests_s, self.clear_m, self.climbs_s];
-        if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.at_once > 0 {
+        let eats = &self.fire_eaters;
+        let shares = [eats.waits, eats.fights].into_iter().all(|n| (0. ..=1.).contains(&n));
+        if sizes.into_iter().chain([eats.lamps_m]).all(|n| n.is_finite() && n > 0.) && shares && self.at_once > 0 {
             Ok(())
         } else {
-            Err(LoadError("ai.hangs needs positive values".into()))
+            Err(LoadError("ai.hangs needs positive values, and shares of light from 0 to 1".into()))
         }
     }
 }

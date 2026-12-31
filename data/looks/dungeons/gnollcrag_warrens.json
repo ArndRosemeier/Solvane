@@ -1003,6 +1003,26 @@
     "in": "muster"
    },
    {
+    "prop": "brazier",
+    "at": [
+     0.338,
+     0.33
+    ],
+    "yaw_deg": -105,
+    "scale": 1.2,
+    "in": "muster"
+   },
+   {
+    "prop": "brazier",
+    "at": [
+     -0.475,
+     -0.442
+    ],
+    "yaw_deg": -105,
+    "scale": 1.2,
+    "in": "muster"
+   },
+   {
     "prop": "banner",
     "at": [
      -0.016,

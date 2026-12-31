@@ -476,6 +476,8 @@
     "lode_borer_young": {"pitch": 1.4},
     "redjaw_pup": {"pitch": 1.35},
     "redjaw_horn_blower": {"far": "ambience/war_horn"},
+    "ferry_passenger": {"far": "ambience/bell"},
+    "ferry_fare_taker": {"far": "ambience/bell"},
     "redjaw_raider": {"pitch": 0.92},
     "redjaw_hound_whip": {"pitch": 1.04},
     "redjaw_bone_cackler": {"pitch": 1.12, "far": "voice/gnoll_howl"},
