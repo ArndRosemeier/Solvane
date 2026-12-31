@@ -84,6 +84,9 @@ pub struct KindLook {
     /// How much taller than their people they stand.
     #[serde(default)]
     pub taller: Option<f32>,
+    /// What shines on them beside what burns in their hands: a lantern at the belt.
+    #[serde(default)]
+    pub shines: Vec<VolumeLook>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -467,7 +470,8 @@ impl Humanoids {
         crate::gnote!("solvane: {} looks of {creature} dressed in {:.1} s", built.looks.len(), built.seconds);
         self.seconds += built.seconds;
         for (id, look) in built.looks {
-            let flames = look.flames(&self.items);
+            let mut flames = look.flames(&self.items);
+            flames.extend(self.spec.creatures.get(creature).into_iter().flat_map(|k| k.shines.iter().cloned()));
             let drawn = models.looks.models.get_mut(&id);
             drawn.ok_or_else(|| EngineError::InvalidValue(format!("{id} is no registered look")))?.volumes = flames;
             models.models.insert(id.clone(), look.model);
