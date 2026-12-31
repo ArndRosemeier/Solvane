@@ -1,0 +1,26 @@
+{
+  "note": "One cantor walks from trunk to trunk of the still wood, by night and in fog, and looks for the note.",
+  "homes": {
+    "wood": 1.0,
+    "wood_edge": 0.8,
+    "meadow": 0.5,
+    "glade": 0.8,
+    "fallen_giant": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 230,
+  "way": "haunt",
+  "active": [
+    "night",
+    "fog"
+  ],
+  "resident_chance": 0.85
+}

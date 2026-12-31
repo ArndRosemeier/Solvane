@@ -234,6 +234,8 @@ impl Default for PocketTerrain {
 pub enum PocketPaint {
     Scorched,
     Travertine,
+    /// Grey, wet ground over hot water: grit, mud, a pale crust in patches and moss at the edge.
+    Sinter,
     MossHollow,
     Gravel,
     Alkali,

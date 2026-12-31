@@ -1,0 +1,25 @@
+{
+  "note": "A crystal-spider keeps to deep wood and rock, where the ground is damp.",
+  "homes": {
+    "wood": 1.0,
+    "boulder_field": 0.9,
+    "fallen_giant": 0.9,
+    "outcrop": 0.6,
+    "thicket": 0.6
+  },
+  "avoids": {
+    "town": 150,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 225,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.82
+}

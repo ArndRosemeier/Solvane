@@ -1,0 +1,30 @@
+{
+  "note": "One of House Drath who carries what was heard to the next post, alone and in a hurry.",
+  "id": "chasm_runner",
+  "name": "House Drath runner",
+  "faction": "house_drath",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "drath_runner",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

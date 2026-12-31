@@ -1,0 +1,25 @@
+{
+  "note": "Two of the Rim-Watch who have taken a listening post and stuff its roots with moss (`holders` of the Chasm).",
+  "id": "chasm_watch",
+  "name": "Rim-Watch pair",
+  "faction": "rim_watch",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "rim_watch_warden",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "rim_watch_bow",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

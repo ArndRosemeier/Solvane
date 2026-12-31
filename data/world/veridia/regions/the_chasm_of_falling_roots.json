@@ -1,5 +1,5 @@
 {
-  "note": "Pumas and bears among the pale trunks and ferns; harpies over the cloven coast, hollow cantors and banshees in the still woods.",
+  "note": "The roots carry every sound, and everybody listens at them: House Drath from below, the Rim-Watch from above, hollow singers for their note, pumas for supper (docs/overland/the_chasm_of_falling_roots.md). Harpies over the cloven coast.",
   "birds": "bat",
   "levels": {
     "anchors": [
@@ -14,27 +14,479 @@
       }
     ]
   },
-  "pockets": {},
+  "pockets": {
+    "fallen_giant": 6,
+    "glade": 4,
+    "outcrop": 4,
+    "boulder_field": 3,
+    "thicket": 3,
+    "spring": 2,
+    "tor": 2
+  },
   "life": [
     {
-      "recipe": "hollow_cantors",
-      "per_km2": 7
+      "recipe": "chasm_singer",
+      "per_km2": 3.2
     },
     {
-      "recipe": "ashen_banshee",
-      "per_km2": 4
+      "recipe": "chasm_puma",
+      "per_km2": 0.8
     },
     {
-      "recipe": "gorge_harpies",
-      "per_km2": 7
+      "recipe": "chasm_runner",
+      "per_km2": 2.6
     },
     {
-      "recipe": "puma_prowling",
-      "per_km2": 9
+      "recipe": "chasm_bear_roams",
+      "per_km2": 1.5
     },
     {
-      "recipe": "bear_roaming",
-      "per_km2": 8
+      "recipe": "chasm_harpies",
+      "per_km2": 2.6
+    },
+    {
+      "recipe": "chasm_spider_roams",
+      "per_km2": 0.8
+    },
+    {
+      "recipe": "chasm_watch_round",
+      "per_km2": 1.8
+    },
+    {
+      "recipe": "chasm_silk_waiter",
+      "per_km2": 0.6
+    }
+  ],
+  "pack_slope": 0.4,
+  "holders": [
+    {
+      "note": "The great ear on the root: House Drath listens at it, the Rim-Watch stops it with moss, and next week it is House Drath again.",
+      "place": "long_ear",
+      "offset_m": [
+        2,
+        6
+      ],
+      "who": [
+        {
+          "recipe": "chasm_listeners",
+          "weight": 5,
+          "sign": "listeners"
+        },
+        {
+          "recipe": "chasm_watch",
+          "weight": 3,
+          "sign": "rim_watch"
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The row of hollow trunks. By night and in fog the singers stand before them, each at one. By day the bear has the bees, or a puma waits for whoever comes to listen.",
+      "place": "hollow_organ",
+      "offset_m": [
+        0,
+        -4
+      ],
+      "who": [
+        {
+          "recipe": "chasm_choir",
+          "weight": 6,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        },
+        {
+          "recipe": "chasm_bear",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "chasm_puma_waits",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The lift the Rim-Watch cut. Who came up in the cage last is not agreed on.",
+      "place": "cut_lift",
+      "offset_m": [
+        -5,
+        1
+      ],
+      "who": [
+        {
+          "recipe": "chasm_watch",
+          "weight": 3,
+          "sign": "rim_watch"
+        },
+        {
+          "recipe": "chasm_listeners",
+          "weight": 2,
+          "sign": "listeners"
+        },
+        {
+          "recipe": "chasm_puma_waits",
+          "weight": 1,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "chasm_bear",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Fallen trunks: a hollow one carries sound for a mile.",
+      "kind": "fallen_giant",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "chasm_listeners",
+          "weight": 3,
+          "sign": "listeners"
+        },
+        {
+          "recipe": "chasm_watch",
+          "weight": 2,
+          "sign": "rim_watch"
+        },
+        {
+          "recipe": "chasm_spiders",
+          "weight": 2,
+          "sign": "spiders"
+        },
+        {
+          "recipe": "chasm_choir",
+          "weight": 2,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Rocks among the pale trunks, from which one sees who comes.",
+      "kind": "outcrop",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "chasm_watch",
+          "weight": 3,
+          "sign": "rim_watch"
+        },
+        {
+          "recipe": "chasm_listeners",
+          "weight": 2,
+          "sign": "listeners"
+        },
+        {
+          "recipe": "chasm_choir",
+          "weight": 3,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        },
+        {
+          "recipe": "chasm_bear",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Boulders, some with a root through them.",
+      "kind": "boulder_field",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "chasm_spiders",
+          "weight": 3,
+          "sign": "spiders"
+        },
+        {
+          "recipe": "chasm_listeners",
+          "weight": 2,
+          "sign": "listeners"
+        },
+        {
+          "recipe": "chasm_watch",
+          "weight": 2,
+          "sign": "rim_watch"
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Thickets of fern: whoever wants to hear and not be seen.",
+      "kind": "thicket",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "chasm_listeners",
+          "weight": 3,
+          "sign": "listeners"
+        },
+        {
+          "recipe": "chasm_bear",
+          "weight": 2,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "chasm_watch",
+          "weight": 2,
+          "sign": "rim_watch"
+        }
+      ],
+      "empty": 2
+    }
+  ],
+  "great": {
+    "note": "On some days something big crosses the Chasm, once: Old Answer, who comes up where somebody has knocked on the ground, a whole choir on its way down the stair it no longer has, or the Rim-Watch and House Drath, who have heard each other. Most days have nothing.",
+    "often": 0.32,
+    "may": [
+      {
+        "id": "old_answer",
+        "what": "comes_up",
+        "who": [
+          "old_answer"
+        ],
+        "weight": 3,
+        "times": [
+          "day",
+          "dusk",
+          "night"
+        ]
+      },
+      {
+        "id": "the_whole_choir",
+        "what": "crosses",
+        "who": [
+          "hollow_cantor",
+          "hollow_cantor",
+          "hollow_cantor",
+          "hollow_cantor",
+          "hollow_cantor",
+          "hollow_cantor",
+          "hollow_cantor"
+        ],
+        "weight": 2,
+        "times": [
+          "night",
+          "fog"
+        ],
+        "apart_m": 2.8
+      },
+      {
+        "id": "heard_each_other",
+        "what": "fights",
+        "who": [
+          "rim_watch_warden",
+          "rim_watch_bow",
+          "rim_watch_warden"
+        ],
+        "foes": [
+          "drath_listener",
+          "drath_runner",
+          "drath_listener"
+        ],
+        "weight": 2,
+        "times": [
+          "dusk",
+          "night"
+        ]
+      }
+    ]
+  },
+  "trails": [
+    {
+      "id": "by_the_word",
+      "note": "House Drath goes to its ear on the root every evening, by the same way, although it knows better.",
+      "maker": "people",
+      "who": "soft shoes",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          8640,
+          1120
+        ],
+        [
+          8690,
+          1124
+        ]
+      ],
+      "leads": {
+        "place": "a great ear on a root"
+      }
+    },
+    {
+      "id": "moss_carriers",
+      "note": "The Rim-Watch carry wet moss to every hollow root they know of, and drop half of it.",
+      "maker": "people",
+      "who": "the Rim-Watch",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          8394,
+          1530
+        ],
+        [
+          8396,
+          1546
+        ]
+      ],
+      "leads": {
+        "place": "a lift with a cut rope"
+      }
+    },
+    {
+      "id": "barefoot_choir",
+      "note": "Bare feet, one behind the other, all of the same length of step. They were in time.",
+      "maker": "people",
+      "who": "barefoot singers, in step",
+      "count": [
+        3,
+        4
+      ],
+      "prints": [
+        "boot"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          8752,
+          1964
+        ],
+        [
+          8736,
+          1966
+        ]
+      ],
+      "leads": {
+        "place": "a row of hollow trunks that hums"
+      }
+    },
+    {
+      "id": "hush_walks",
+      "note": "Large paws in the prints of bare feet. Something follows the singers, and never hurries.",
+      "maker": "hush",
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          8632,
+          2172
+        ],
+        [
+          8172,
+          1852
+        ],
+        [
+          7964,
+          2056
+        ]
+      ],
+      "leads": {
+        "named": "hush"
+      }
+    },
+    {
+      "id": "word_money",
+      "note": "A listener was paid for words nobody ever said, and went off the path to count the coin.",
+      "maker": "people",
+      "who": "one in soft shoes",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          7964,
+          924
+        ],
+        [
+          8336,
+          968
+        ],
+        [
+          8008,
+          1212
+        ]
+      ],
+      "leads": {
+        "buried": "House Drath's word money"
+      }
+    },
+    {
+      "id": "seventh_warden",
+      "note": "Seven of the watch went down. The eighth track comes up, heavy on the left foot, and stays far from the lift.",
+      "maker": "people",
+      "who": "somebody lame",
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          8172,
+          1852
+        ],
+        [
+          8332,
+          1664
+        ],
+        [
+          8632,
+          2172
+        ]
+      ],
+      "leads": {
+        "buried": "The pack of the seventh warden"
+      }
     }
   ]
 }
