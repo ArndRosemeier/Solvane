@@ -2950,7 +2950,7 @@
           "history": "concord_span"
         },
         "under-vaults": {
-          "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink]",
+          "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink], [Lost Assay]",
           "history": "cinderwick_under_vaults"
         },
         "boiler sink": {

@@ -174,7 +174,7 @@ They dug for three years after a wall that shone. Every morning it was a little 
 
 On the fourteenth of Emberfall 551 the hill came down between the hall and the stope. Sixty men had hung up their tags that morning, and nobody ever took one down again. Nineteen of them lived behind the fall for nineteen days. They set their lamps out in a row and dug towards the sound of the weights, because where somebody was weighing there had to be a way out. They were one good push short.
 
-The shift goes on. The dead of the Assay carry baskets of grey stone to the scales, and those who lie under the rubble get up when they hear knocking. They do not seem angry. They seem behind. Hask is still in the weigh-house with his apron on, and the last line in his book was wet when I read it.
+The shift goes on. The dead of the Assay carry baskets of grey stone to the scales, and those who lie under the rubble get up when they hear knocking. They do not seem angry. They seem behind. Weigh-Master Hask, as the company called him by then, is still in the weigh-house with his apron on, and the last line in his book was wet when I read it.
 
 Since about 609 AS the customs house at Cinderwick has been getting bills with the Assay's seal on them, properly pressed. There was a warm loaf behind one of the walls. I do not think that the dead bake.
 
