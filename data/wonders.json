@@ -192,7 +192,7 @@
       {"part": "sound", "emitter": "wonder_bell", "height_m": 2.0}
     ]},
     "mica_fall": {"name": "Mica well", "about": "Where the roof of a burrow has worn through, the desert runs down into it, a thread at a time. The sand is half mica, and in the daylight the falling thread burns like a fuse.", "xp": 170, "found_m": 15, "suppress_braziers": true, "parts": [
-      {"part": "daylight_shaft", "color": [255, 232, 196], "angle_deg": 34.0, "tilt_deg": 7.0, "intensity": 90.0, "crack_radius_m": 1.7, "haze_density": 0.05, "at": [-0.1, -0.45]},
+      {"part": "daylight_shaft", "color": [255, 232, 196], "angle_deg": 34.0, "tilt_deg": 7.0, "intensity": 90.0, "crack_radius_m": 1.7, "haze_density": 0.05, "at": [-0.3, -0.22]},
       {"part": "motes", "color": [255, 226, 168], "rate": 16.0, "spread": [0.3, 0.5, 0.3], "height_m": 5.0, "velocity": [0, -0.5, 0], "size_m": 0.022, "lifetime_s": 6.0, "glow": 3.4},
       {"part": "sound", "emitter": "wonder_seam", "height_m": 3.0}
     ]},

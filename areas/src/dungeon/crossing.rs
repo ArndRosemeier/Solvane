@@ -15,7 +15,8 @@ pub enum SpanKind {
     Gallery,
     /// A solid raised ledge extending into a dry chamber.
     Shelf,
-    /// A stone bridge on piers and arches under the open sky.
+    /// A stone bridge: on piers of columns under a realm's sky, or in one low arch over the
+    /// water of a hall.
     Arch,
 }
 

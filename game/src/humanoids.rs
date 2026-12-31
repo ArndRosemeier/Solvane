@@ -73,6 +73,17 @@ pub struct KindLook {
     /// Woman or man, for somebody the texts call one. Left out: by the faction's share.
     #[serde(default)]
     pub body: Option<Body>,
+    /// The people and colours of this faction, for somebody who belongs to none: the dead of a
+    /// town still look like its people.
+    #[serde(default)]
+    pub folk: Option<String>,
+    /// Skins to pick from instead of the people's own: the grey and green of the drowned. Their
+    /// hair is dark and wet, and no colour is left in it.
+    #[serde(default)]
+    pub skin: Vec<Srgb>,
+    /// How much taller than their people they stand.
+    #[serde(default)]
+    pub taller: Option<f32>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -102,6 +113,11 @@ pub struct HumanoidSpec {
 }
 
 impl KindLook {
+    /// Whose people and colours it has: its faction's, unless it says whose.
+    fn folk(&self, rules: &Rules, id: &str) -> Option<String> {
+        self.folk.clone().or_else(|| mob_faction(rules, id))
+    }
+
     /// `id`'s garments go together and its weapons can be held.
     fn check(&self, id: &str, items: &ItemLooks) -> Result<(), String> {
         let e = |m: String| Err(format!("{FILE}: {m}"));
@@ -174,11 +190,14 @@ impl HumanoidSpec {
             if rules.creature(id).is_err() && rules.boss(id).is_err() {
                 return e(format!("{FILE}: unknown creature or boss `{id}`"));
             }
-            let Some(f) = mob_faction(rules, id) else {
-                return e(format!("{id} has no faction in the bestiary"));
+            let Some(f) = k.folk(rules, id) else {
+                return e(format!("{id} has no faction in the bestiary and no `folk` here"));
             };
             if !self.factions.contains_key(&f) {
                 return e(format!("{id}: faction {f} has no look here"));
+            }
+            if k.taller.is_some_and(|t| !(0.8..=1.6).contains(&t)) {
+                return e(format!("{id}: taller is a factor from 0.8 to 1.6"));
             }
             k.check(id, items)?;
             // The weapon in its hand is the one in its loot.
@@ -470,7 +489,8 @@ impl Humanoids {
     }
 
     fn faction_of(&self, creature: &str) -> EngineResult<String> {
-        mob_faction(&self.rules, creature).ok_or_else(|| EngineError::InvalidValue(format!("{creature} has no faction")))
+        let folk = self.spec.creatures.get(creature).and_then(|k| k.folk(self.rules, creature));
+        folk.ok_or_else(|| EngineError::InvalidValue(format!("{creature} has no faction")))
     }
 
     /// Puts a freshly spawned humanoid body's face and weapons on (nothing
@@ -631,7 +651,13 @@ struct Plan {
 /// Their face, colours, build and height.
 fn look_of(base: &Base, spec: &HumanoidSpec, p: &Plan) -> Look {
     let mut look = crate::townsfolk::rolled_look(base, p.body, p.seed, None);
-    let wear = worn_by(&spec.creatures[&p.creature], p.v);
+    let kind = &spec.creatures[&p.creature];
+    if let Some(skin) = Rng::raw(p.seed ^ 0xd2047).pick(&kind.skin) {
+        look.skin_colour = Some(*skin);
+        look.hair_colour = Some(Srgb([0x26, 0x2a, 0x26]));
+    }
+    look.height_m *= kind.taller.unwrap_or(1.0);
+    let wear = worn_by(kind, p.v);
     character::roll_build(base, &mut look, wear, &mut Rng::raw(p.seed ^ 0xb111d));
     look
 }
@@ -639,9 +665,7 @@ fn look_of(base: &Base, spec: &HumanoidSpec, p: &Plan) -> Look {
 fn plans(spec: &HumanoidSpec, rules: &Rules, faction: &str, fl: &FactionLook) -> Vec<Plan> {
     let mut plans = vec![];
     let total: f32 = fl.peoples.values().sum::<f32>().max(1e-6);
-    for (id, k) in spec.creatures.iter().filter(|(id, _)| {
-        mob_faction(rules, id).as_deref() == Some(faction)
-    }) {
+    for (id, k) in spec.creatures.iter().filter(|(id, k)| k.folk(rules, id).as_deref() == Some(faction)) {
         for v in 0..spec.variants_of(k) {
             let seed = Rng::raw(
                 name_hash(0, id) ^ (v as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15),
