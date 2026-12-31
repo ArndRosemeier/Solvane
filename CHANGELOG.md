@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.120 (2026-12-31)
-
-- A dungeon can hide a room behind a false wall. It looks like the wall round it, and something in the world gives it away:
-  footprints that end at it, scrapes on the floor, clean joints, light through a crack, a cobweb that stirs. Lean on it and it
-  turns. A character with Cunning turns their head to it from farther off and sees the clue a little brighter; without, it opens
-  just the same. No dungeon has one yet ([how to add one](docs/dungeons/secrets.md)).
-
 ## 1.119 (2026-12-31)
 
 - Groundwork for the new dungeons: a den can have a crew that acts together. Pairs walk their rounds and come home to rest, and
