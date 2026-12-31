@@ -1,0 +1,24 @@
+{
+  "note": "Over meadows and along the hedgerows, from one gap to the next.",
+  "homes": {
+    "meadow": 0.7,
+    "hedge_island": 1.0,
+    "thicket": 0.8,
+    "wood_edge": 0.6,
+    "copse": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 140
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 105,
+  "way": "pack",
+  "active": [
+    "night"
+  ]
+}
