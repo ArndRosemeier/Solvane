@@ -106,6 +106,18 @@
    "flee_m": 16,
    "run_m": 45
   },
+  "soot_goats": {
+   "regions": ["the_soot_glass_caldera"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 7.0,
+   "members": [
+    {"creature": "soot_goat", "animal": "goat-black", "count": [3, 5]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 38,
+   "flee_m": 22,
+   "run_m": 65
+  },
   "terrace_goats": {
    "regions": ["solkara_the_ember_terraces"],
    "habitat": ["meadow", "wood_edge"],
@@ -331,6 +343,21 @@
    },
    "hit": "Hit_Stand_R01",
    "death": "Death_Stand_L01"
+  },
+  "goat-black": {
+   "herd": {
+    "file": "goat-black.glb",
+    "idle": "idle",
+    "walk": "walk",
+    "graze": ["idle2"],
+    "rest": {"lying": "sleep", "down": "laydown", "up": "wake up"},
+    "run": "trot",
+    "space_m": 1.5,
+    "flocking": 0.8,
+    "grazing": 0.65
+   },
+   "shared_moves": true,
+   "death": "falls back"
   },
   "crag-goat": {
    "herd": {

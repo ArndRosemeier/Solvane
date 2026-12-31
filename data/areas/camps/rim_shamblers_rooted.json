@@ -1,0 +1,22 @@
+{
+  "note": "Verdant Rim: a thorn-shambler stands among the big leaves and is one of them, a small one beside it at times. It has no eyes to notice with, so one sees it first if one looks.",
+  "id": "rim_shamblers_rooted",
+  "name": "Thorn-shamblers",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "thorn_shambler",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "shambler_sprout",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

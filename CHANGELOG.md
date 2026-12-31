@@ -12,6 +12,31 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Red-Sail Corsairs attack on sight, as their history says. Only rogues are tolerated.
 - For makers: `low_water` and `high_water` in `active`, `sea_m` in a habitat, `tide.daily` in `events.json`, and `grows` for trees on a creature's back.
 
+## 1.381 (2026-12-31)
+
+- The Soot-Glass Caldera is wild, and there the night is the better half: whatever is dangerous is hot, and whatever is hot glows after dark. By day the same drakes and the
+  same walking stone lie black on black glass. Goblins gather glass by lantern light, mirror basilisks look at whoever comes by, and the prospectors who came down too late still walk up every night.
+- West of the volcano lies a black glass plain now, where only steep rock was. Five cracks in the ground spit fire, and twice in two days an ash storm comes over and lights the embers.
+- Two sights on the plain: the Glass Company, seven goblins who had just sat down to supper, and the Burning Lens.
+- On some days the Soot Mother's Daughter flies round the mountain, or Slag-Foot goes down to the sea to cool its feet. Five trails, one of them to a basilisk named Mirrorback.
+
+## 1.380 (2026-12-31)
+
+- When the graphics card hangs, the crash report names the drawing step it stood in on NVIDIA cards too, and what the driver says of it. Until now the report of such a crash was empty there.
+
+## 1.379 (2026-12-31)
+
+- Two new sights in the Ashen Marches. In the Queue ten carts still wait before the Quarantine Wall, with birches grown through them; the numbers on the tailboards are 14 to 23. The Bee Wall is a white bow of niches with a straw hive in each, black ribbons on some, and no bees since 568. Who is there changes from day to day and from day to night, and sometimes it is nobody.
+- The trail of the last beekeeper may lead to the Bee Wall now.
+- For makers: `lod:ash_birch`, the thin yellow birch of the Marches, can stand in any small place.
+
+## 1.378 (2026-12-31)
+
+- The Verdant Rim Jungles are full of statues, and nobody carved them. A basilisk as long as a cart and team, the Grey Mother, crosses the jungle on some days and looks for her young.
+- Thorn-shamblers stand among the plants and are one of them until it rains; then they walk. Liana-weavers hang webs across the ways, Scale-Kin hunters set snares and throw darts, moss-back boars are everybody's supper, and by night the alligators walk from pond to pond.
+- Two new sights: the Grey Herd, eleven boars that will never get away from the puma behind them, and the Honest Sculptor's stall beside the Glass Road. They and five other places belong to somebody else from day to day.
+- Six trails lead to buried things, to an alligator's bed and to Greyfoot, a puma with one paw of stone.
+
 ## 1.377 (2026-12-31)
 
 - Duskhollow Fen is wild now, and every light in it means something. Green lights lead you off the road at night. Some wait when you stand still, and lead to what the barony buried. Others come back for you, and something hungry is at their end. A warm light is the Dawnwardens, a cold one the dead of House Vane.

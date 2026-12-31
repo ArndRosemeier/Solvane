@@ -1,0 +1,22 @@
+{
+  "note": "Pickers at home with their heap. They stay there, by day too.",
+  "id": "glass_picker_camp",
+  "name": "Glass pickers’ sorting place",
+  "mobs": [
+    {
+      "creature": "glass_picker",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "glass_sorter",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

@@ -20,6 +20,8 @@ A light in the dark is a sleeper. A bundle by day is a thief.
 | Mist-wraiths | In the amber fog, never outside it | `marches_fog_wraith`, `fog_bank` in `weather.json` |
 | Linen thieves | Behind a pit, off the road | `marches_linen_thieves`, `traps` |
 | Places that change hands | Two walls without a roof (thieves by day, the owners by night, or hounds), two old graves, two fallen birches | `holders` |
+| The Queue | Ten carts that waited before the Quarantine Wall until birches grew through them, 180 m south of the wall (x 2836, z 1030). Thieves by day, the owners by night, or hounds, or nobody | `the_queue` in `pockets.json`, `holders` |
+| The Bee Wall | A white bow of niches with straw hives, mourning ribbons and old honey, in the east (x 4318, z 1268). A stag by day, a cantor, the villagers by night, or nobody. The last beekeeper's trail may end here | `bee_wall` in `pockets.json`, `holders` |
 | Things that cross | A whole linen village on its way home, two by two with candles; the Last White Stag, as high as a house, at dawn, at dusk or in fog. On three days of ten one of the two | `great` |
 | Trails | Wet feet (easy, buried linen), the hounds' run (easy, their den), round the gate (sharp, to Gate-Shy), heavy washing (sharp, buried), the last beekeeper (rare, buried) | `trails` |
 | Named ones | Quarantine among the hounds, the Unlisted among the sleepers, Gate-Shy at the end of his trail | `rares.json`, `bosses` in `bestiary.json` |
@@ -33,7 +35,10 @@ The war over the three fields (`fronts.json`), Ashbury and the dungeons are as t
 - Levels follow four anchors in the region's file: 21 in the north, 25 and 26 in the east and west, 32 in the south.
 - The Dawnwarden's own guards end at x 2400, a little before the region does, so that the dead on the road never walk into their beat.
 - A hound's companion is a whelp (`minion`). Two grown hounds are too much for a druid alone.
-- The hounds of the Soot-Glass Caldera and the singers of the Chasm keep the old recipes (`ash_hound_pack`, `ashen_banshee`, `hollow_cantors`).
+- The singers of the Chasm keep the old recipes (`ashen_banshee`, `hollow_cantors`).
+
+- The two sights: concepts and references in `calibration/ashen_marches_wild/`. The models are AssetGenerator's (`prop_queue_*`, `prop_bee_wall_*`, `prop_straw_skep*`,
+  written by `tools/props/bee_wall.py` there); the birches that grow through the carts are `lod:ash_birch`.
 
 ## What nobody has played yet
 

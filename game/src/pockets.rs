@@ -73,6 +73,11 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("amber_sledge", "sovereign/prop_ship_smuggler_sledge.glb"),
     ("tally_pine", "pockets/prop_tally_pine.glb"),
     ("oil_sledge", "pockets/prop_oil_sledge.glb"),
+    ("glass_goblin_toast", "pockets/prop_glass_goblin_toast.glb"),
+    ("glass_goblin_points", "pockets/prop_glass_goblin_points.glb"),
+    ("glass_goblin_runs", "pockets/prop_glass_goblin_runs.glb"),
+    ("burning_lens", "pockets/prop_burning_lens.glb"),
+    ("glass_barrow", "pockets/prop_glass_barrow.glb"),
     ("boat_hall", "pockets/prop_boat_hall.glb"),
     ("giants_supper", "pockets/prop_giants_supper.glb"),
     ("burnt_watch", "pockets/prop_burnt_watch.glb"),
@@ -157,6 +162,17 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("letter_fish_hung", "pockets/prop_letter_fish_hung.glb"),
     ("letter_fish_strewn", "pockets/prop_letter_fish_strewn.glb"),
     ("antler_heap", "pockets/prop_antler_heap.glb"),
+    // The Ashen Marches: the carts before the Quarantine Wall, and the wall of the bees.
+    ("queue_wagon", "pockets/prop_queue_wagon.glb"),
+    ("queue_handcart", "pockets/prop_queue_handcart.glb"),
+    ("bee_wall_a", "pockets/prop_bee_wall_a.glb"),
+    ("bee_wall_b", "pockets/prop_bee_wall_b.glb"),
+    ("bee_wall_c", "pockets/prop_bee_wall_c.glb"),
+    ("bee_wall_end", "pockets/prop_bee_wall_end.glb"),
+    ("bee_table", "pockets/prop_bee_table.glb"),
+    ("bee_bench", "pockets/prop_bee_bench.glb"),
+    ("straw_skep", "pockets/prop_straw_skep.glb"),
+    ("straw_skep_open", "pockets/prop_straw_skep_open.glb"),
     ("shed_antler", "pockets/prop_shed_antler.glb"),
     ("white_hide_rack", "pockets/prop_white_hide_rack.glb"),
     ("log_stack_skids", "pockets/prop_log_stack_skids.glb"),
@@ -173,6 +189,11 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("fallen_column_drum", "pockets/prop_fallen_column_drum.glb"),
     ("broken_capital", "pockets/prop_broken_capital.glb"),
     ("moot_table", "pockets/prop_moot_table.glb"),
+    ("stone_boar", "pockets/prop_stone_boar.glb"),
+    ("stone_boar_fallen", "pockets/prop_stone_boar_fallen.glb"),
+    ("stone_puma", "pockets/prop_stone_puma.glb"),
+    ("stone_sculptor", "pockets/prop_stone_sculptor.glb"),
+    ("stone_hunter", "pockets/prop_stone_hunter.glb"),
     ("scarecrow_feather", "pockets/prop_scarecrow_feather.glb"),
     ("scarecrow_sleeper", "pockets/prop_scarecrow_sleeper.glb"),
     ("scarecrow_listener", "pockets/prop_scarecrow_listener.glb"),
@@ -587,6 +608,7 @@ pub struct PocketAssets {
     rot_snag: Vec<PreparedLod>,
     dark_canopy_tree: Vec<PreparedLod>,
     old_oak: Vec<PreparedLod>,
+    ash_birch: Vec<PreparedLod>,
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
     giant_hall: Vec<PreparedLod>,
@@ -621,6 +643,14 @@ fn field_oaks() -> EngineResult<Vec<PreparedLod>> {
     let decay = Decay { moss: 0.5, lichen: 0.5, ..Decay::default() };
     let oaks = build_all(&[65u32, 52], |&v| tree_model_decayed(TreeSpecies::Oak, v, &decay))?;
     Ok(oaks.into_iter().map(|t| prepare_tree_lod(t, 80.0, 200.0, 600.0)).collect())
+}
+
+/// The thin yellow birches of the Ashen Marches, young ones that came up where nobody walks any more.
+fn ash_birches() -> EngineResult<Vec<PreparedLod>> {
+    let bloom = Some(Bloom::new(rgb(112, 98, 24), 0.55));
+    let decay = Decay { moss: 0.0, lichen: 0.35, sparse: 0.6, sickly: 0.1, bloom, char_m: 0.0 };
+    let birches = build_all(&[4u32, 5], |&v| tree_model_decayed(TreeSpecies::Birch, v, &decay))?;
+    Ok(birches.into_iter().map(|t| prepare_tree_lod(t, 60.0, 150.0, 450.0)).collect())
 }
 
 impl PocketAssets {
@@ -909,7 +939,7 @@ impl PocketAssets {
             charred_stump,
             rot_snag,
             dark_canopy_tree,
-            old_oak: field_oaks()?,
+            old_oak: field_oaks()?, ash_birch: ash_birches()?,
             mossy_log,
             mossy_stump,
             giant_hall: giant_hall::lods()?, giant_hall_moss: giant_hall::moss()?, star_glass_snag,
@@ -952,6 +982,7 @@ impl PocketAssets {
             "rot_snag" => &self.rot_snag,
             "dark_canopy_tree" => &self.dark_canopy_tree,
             "old_oak" => &self.old_oak,
+            "ash_birch" => &self.ash_birch,
             "mossy_log" => &self.mossy_log,
             "mossy_stump" => &self.mossy_stump,
             "giant_hall" => &self.giant_hall,
@@ -2057,6 +2088,7 @@ pub const LOD_FAMILIES: &[&str] = &[
     "rot_snag",
     "dark_canopy_tree",
     "old_oak",
+    "ash_birch",
     "mossy_log",
     "mossy_stump",
     "giant_hall",
