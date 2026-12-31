@@ -2,8 +2,10 @@
  "camps": [
   {"id": "emberweb_rift_room_0", "name": "Tending the first eggs", "at": [3383.4, -2501.7], "y": 148.35, "mobs": [{"creature": "cinder_weaver", "level": 5, "at": [0, 0], "yaw_deg": 100}, {"creature": "ember_spiderling", "level": 4, "at": [-2.4, 2.2], "yaw_deg": 100}]},
   {"id": "emberweb_rift_room_1", "name": "Carrying warmth along the ledge", "at": [3370.4, -2528], "y": 146.85, "patrol": {"route": [[0.0, 0], [-10.4, 1], [-25.4, 9], [-35.4, 17]], "pause_s": [3, 8], "floors": [146.85, 147, 148.35, 148.35]}, "mobs": [{"creature": "cinder_weaver", "level": 5, "at": [0, 0], "yaw_deg": 0}, {"creature": "ember_spiderling", "level": 5, "at": [0, 2.2], "yaw_deg": 0}]},
+  {"id": "emberweb_rift_loom", "name": "Over the loom", "at": [3369.4, -2529.5], "y": 146.85, "mobs": [{"creature": "ember_spiderling", "level": 4, "at": [0, 0], "yaw_deg": 20, "hangs": 7}]},
   {"id": "emberweb_rift_far_end", "name": "At the red veil", "at": [3301.05, -2478.23], "y": 142.35, "mobs": [{"creature": "cinder_weaver", "level": 5, "at": [0, 0], "yaw_deg": 110}, {"creature": "ember_spiderling", "level": 5, "at": [2.2, -0.6], "yaw_deg": 110}]},
-  {"id": "emberweb_rift_larder", "name": "What the gatherers became", "at": [3344.5, -2459.5], "y": 142.35, "mobs": [{"creature": "cinder_matron", "level": 4, "at": [0, 0], "yaw_deg": -140}]},
+  {"id": "emberweb_rift_larder", "name": "What the gatherers became", "at": [3344.5, -2459.5], "y": 142.35, "mobs": [{"creature": "cinder_matron", "level": 4, "at": [0, 0], "yaw_deg": -140}, {"creature": "ember_spiderling", "level": 4, "at": [-2.2, 2.4], "yaw_deg": -140, "hangs": 5, "from": "high"}]},
+  {"id": "emberweb_rift_behind_the_veil", "name": "Behind the red veil", "at": [3285.45, -2471.38], "y": 141.3, "mobs": [{"creature": "cinder_weaver", "level": 5, "at": [0, 0], "yaw_deg": 110, "hangs": 6}]},
   {"id": "emberweb_rift_guardian", "name": "Red Whorl", "at": [3266.0, -2464.0], "y": 139.85, "mobs": [{"creature": "red_whorl", "level": 6, "at": [0, 0], "yaw_deg": 100}]}
  ],
  "nests": [

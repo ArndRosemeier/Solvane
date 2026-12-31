@@ -257,6 +257,8 @@ impl EncountersFile {
                     yaw_deg: yaw.to_degrees(),
                     role: folk(),
                     perch_y: None,
+                    hangs: None,
+                    from: None,
                 });
             }
             // The dressing leaves the central 3.2 m clear. Work in the frame
@@ -374,6 +376,8 @@ impl EncountersFile {
                         yaw_deg: yaw.to_degrees(),
                         role: folk(),
                         perch_y: None,
+                        hangs: None,
+                        from: None,
                     }];
                     if !recipe.climax_adds.is_empty() {
                         let pick = (engine::rng::mix64(delve.seed ^ 0xc1a5)
@@ -389,6 +393,8 @@ impl EncountersFile {
                             yaw_deg: yaw.to_degrees(),
                             role: folk(),
                             perch_y: None,
+                            hangs: None,
+                            from: None,
                         });
                     }
                     (room_key(w, &room.piece_id, true), list)
@@ -423,6 +429,8 @@ impl EncountersFile {
                             yaw_deg: yaw.to_degrees(),
                             role: folk(),
                             perch_y: None,
+                            hangs: None,
+                            from: None,
                         });
                     }
                     if list.len() == 2 {

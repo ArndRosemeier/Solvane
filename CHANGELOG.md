@@ -12,6 +12,12 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - For whoever builds dungeons: `warren_plan` prints the floor of a dungeon as it is carved, a crack of melt can run along any
   line without burning anybody, a door can be of red silk, and the picture scene for dungeons builds again.
 
+## 1.137 (2026-12-31)
+
+- Groundwork for the new dungeons: spiders can wait under the roof of a cave and drop on whoever comes near. Threads that
+  glitter hang below each of them, so look up. They need a moment on the floor before they strike, no more than two come at
+  once, and they climb up again when nobody is there. No dungeon has one yet ([how](docs/dungeons/hangs.md)).
+
 ## 1.136 (2026-12-31)
 
 - The check that starts the game registers the looks of the people it dresses, as the game does (it failed since 1.134).

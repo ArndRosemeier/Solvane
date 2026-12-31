@@ -119,7 +119,7 @@ impl Host {
         let mut stands = std::mem::take(&mut self.stands);
         stands.clear();
         let awake = self.mobs.awake().iter().filter_map(|u| self.mobs.get(u));
-        stands.extend(awake.filter(|m| !m.aloft && self.fight.unit(m.unit).alive()).map(|m| self.stand(m)));
+        stands.extend(awake.filter(|m| !m.aloft && !m.hangs_up() && self.fight.unit(m.unit).alive()).map(|m| self.stand(m)));
         // A player goes where they please: everybody else steps aside.
         stands.extend(self.players.values().map(|p| Stand { unit: p.unit, feet: p.feet, girth_m: PERSON_M, fights: false }));
         for p in self.players.values() {

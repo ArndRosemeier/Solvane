@@ -1143,7 +1143,7 @@ impl SoundBook {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.far.as_ref().or(v.aggro.as_ref())?, *by).tuned(v.pitch))));
             }
-            Event::CrewSays { by, word: CrewWord::RunsHome } => {
+            Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops } => {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));
             }

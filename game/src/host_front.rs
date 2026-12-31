@@ -140,6 +140,8 @@ fn work_camps<'a>(n: usize, front: &'a Front, i: usize, work: &'a Work) -> impl 
                 yaw_deg: work.yaw + if work.side.is_none() && side == 1 { 180.0 } else { 0.0 },
                 role: "folk".into(),
                 perch_y: None,
+                hangs: None,
+                from: None,
             }
         };
         Camp {
@@ -172,6 +174,8 @@ fn main_camps(n: usize, front: &Front) -> [Camp; 2] {
             yaw_deg: ahead,
             role: "folk".into(),
             perch_y: None,
+            hangs: None,
+            from: None,
         };
         let mut mobs: Vec<_> = (s.first.iter().chain(&s.second))
             .zip(&lanes)
