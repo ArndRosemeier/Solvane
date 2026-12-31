@@ -1,0 +1,21 @@
+{
+  "note": "On the shore, never far from the water.",
+  "homes": {
+    "meadow": 0.3
+  },
+  "water_m": 15,
+  "avoids": {
+    "town": 150,
+    "road": 30,
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.3
+  ],
+  "territory_m": 60,
+  "way": "herd",
+  "active": [
+    "always"
+  ]
+}
