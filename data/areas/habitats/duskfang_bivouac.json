@@ -7,9 +7,9 @@
     "meadow": 0.2
   },
   "avoids": {
-    "town": 300,
+    "town": 250,
     "road": 60,
-    "camp": 300
+    "camp": 140
   },
   "slope": [
     0,

@@ -44,6 +44,8 @@ pub enum CheatPick {
     Weather(Option<WeatherOverride>),
     /// A world event now (`data/events.json`).
     Event(Kind),
+    /// Something big through this region's wild now (`great` in its file).
+    Great,
     /// Put the player at map x, z (on the land there).
     Teleport { x: f32, z: f32 },
     /// Chart the whole map and find every place.
@@ -159,6 +161,14 @@ impl CheatUi {
         };
         host.call_event(kind);
         self.said = format!("{name}: on its way");
+    }
+
+    /// Asks the host's own world for the next of this region's great things.
+    pub fn call_great(&mut self, own: Option<&mut OverlandStreamer>, host: &crate::host::Host) {
+        let called = own.and_then(|o| o.call_great(host, None));
+        self.said = called.map_or("Nothing big lives in this region".into(), |id| {
+            format!("{}: on its way", solvane_base::words::capital(&solvane_base::words::spaced(&id)))
+        });
     }
 
     /// Says so when the event that was asked for has no place near here.
@@ -494,6 +504,11 @@ impl CheatUi {
             if ui.button(id, r, &solvane_base::words::spaced(id), ButtonKind::Normal, v.owns_world).clicked {
                 *pick = Some(CheatPick::Event(kind));
             }
+        }
+        let i = Kind::ALL.len();
+        let r = row(right, (i / 3) as f32 * 0.7, 132.0).min + vec2((i % 3) as f32 * 139.0, 0.0);
+        if ui.button("great", Rect::from_min_size(r, vec2(132.0, 34.0)), "Great beast", ButtonKind::Normal, v.owns_world).clicked {
+            *pick = Some(CheatPick::Great);
         }
         let mut wx = match v.weather {
             None => 0,

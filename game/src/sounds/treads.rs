@@ -33,6 +33,10 @@ const PUT_M: f32 = 3.0;
 #[derive(Default)]
 pub struct Treads {
     walked: HashMap<UnitId, Walked>,
+    /// Who comes down out of the air now.
+    stooping: Vec<UnitId>,
+    /// Knocks from under the ground since the last time.
+    knocks: Vec<Vec3>,
 }
 
 struct Walked {
@@ -67,12 +71,40 @@ impl Treads {
     }
 }
 
+/// What knocks from below sounds like, how much deeper than a step, and how far off it is felt (m).
+const KNOCK: &str = "step/giant";
+const KNOCK_PITCH: f32 = 0.7;
+const KNOCK_SHAKES_M: f32 = 160.0;
+/// What a beast of the air cries as it comes down on somebody.
+const STOOP_CRY: &str = "ambience/swoop_cry";
+
 impl Sounds {
+    /// The cry of whatever comes down out of the air on somebody (`host::overflight`), once each time.
+    pub fn stoops(&mut self, world: &mut World, host: &Host, ear: Vec3) -> EngineResult<()> {
+        let down = |m: &&crate::host::Mob| m.wing.is_some_and(|w| w.stoops) && !m.gone();
+        let now: Vec<(UnitId, Vec3)> = host.mobs().filter(down).map(|m| (m.unit, Vec3::from_array(m.feet))).collect();
+        let carries = self.book.sets[STOOP_CRY].range_m.unwrap_or(self.book.hearing.range_m);
+        for (unit, at) in &now {
+            if !self.treads.stooping.contains(unit) && at.distance(ear) < carries {
+                self.play(world, STOOP_CRY, Some(*at), 1.0, 1.0)?;
+            }
+        }
+        self.treads.stooping = now.into_iter().map(|(unit, _)| unit).collect();
+        Ok(())
+    }
+
+    /// Something knocks from under the ground `at`: heard and felt with the next steps.
+    pub fn knocks(&mut self, at: [f32; 3]) {
+        self.treads.knocks.push(Vec3::from_array(at));
+    }
+
     /// The heavy steps of all who walk within hearing of `ear`, and which of them the ground there feels.
     pub fn treads(&mut self, world: &mut World, host: &Host, ear: Vec3, dt: f32) -> EngineResult<Vec<Footfall>> {
-        let mut down = vec![];
+        let mut down: Vec<(String, Footfall, f32)> = (std::mem::take(&mut self.treads.knocks).into_iter())
+            .map(|at| (KNOCK.into(), Footfall { at, felt: felt(at.distance(ear), KNOCK_SHAKES_M) }, KNOCK_PITCH))
+            .collect();
         for m in host.mobs() {
-            if m.gone() || !host.fight().unit(m.unit).alive() {
+            if m.gone() || m.aloft || !host.fight().unit(m.unit).alive() {
                 continue;
             }
             let own = self.book.treads.get(&m.creature);

@@ -712,6 +712,7 @@ impl Host {
             veteran: None,
             arms: None,
             aloft: false,
+            wing: None,
             water: None,
             flung: false,
             girth_m: super::host_room::PERSON_M,

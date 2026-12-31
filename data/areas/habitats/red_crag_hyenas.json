@@ -1,0 +1,33 @@
+{
+  "note": "Hyenas den in gullies and washes and range over the scrub.",
+  "homes": {
+    "tunnel": 1.0,
+    "cave": 1.0,
+    "gully": 1.0,
+    "dry_wash": 0.8,
+    "boulder_field": 0.6,
+    "outcrop": 0.5,
+    "meadow": 0.2
+  },
+  "avoids": {
+    "town": 120,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 171,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "water_m": 500,
+  "resident_chance": 0.85,
+  "prey": [
+    "crag_warthog",
+    "razorback_boar",
+    "wild_rabbit",
+    "honey_badger"
+  ]
+}

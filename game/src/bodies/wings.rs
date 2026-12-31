@@ -4,6 +4,7 @@
 //! to spread them. Every seat decides the second for itself from what it sees.
 use crate::encounters::ModelLook;
 use crate::host::{Host, Mob};
+use engine::prelude::Vec3;
 use solvane_base::flat;
 
 /// It takes off for no less than this, and comes down this far from the end of
@@ -14,18 +15,32 @@ const COME_DOWN_M: f32 = 6.0;
 const AFLOAT_MPS: f32 = 2.0;
 /// How far its wings reach to either side, over its height.
 const SPAN: f32 = 1.4;
+/// How soon it is level again, or points down (a second).
+const LEVELS: f32 = 3.0;
 
 /// Whether one body is on the wing now.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Wings(bool);
+pub struct Wings {
+    spread: bool,
+    /// How far its nose is up (degrees).
+    nose_deg: f32,
+}
 
 impl Wings {
     /// `speed`: how fast the body gets ahead (m/s); `tall_m`: its height.
     pub fn carry(&mut self, host: &Host, m: &Mob, look: &ModelLook, speed: f32, tall_m: f32) -> bool {
-        self.0 = look.aloft.is_some()
+        self.spread = look.aloft.is_some()
             && (m.aloft
-                || (long_way(way_left(host, m), speed, self.0) && room(host, m, tall_m * SPAN)));
-        self.0
+                || (long_way(way_left(host, m), speed, self.spread) && room(host, m, tall_m * SPAN)));
+        self.spread
+    }
+
+    /// Its pitch for a place: `up` over the land it points the way it goes (`way`, m/s).
+    pub fn tilt(&mut self, way: Vec3, up: bool, dt: f32) -> f32 {
+        let steep = way.y.atan2(way.with_y(0.0).length().max(4.0)).to_degrees().clamp(-55.0, 25.0);
+        let to = if up { steep } else { 0.0 };
+        self.nose_deg += (to - self.nose_deg) * (1.0 - (-LEVELS * dt).exp());
+        if self.nose_deg.abs() < 0.05 { 0.0 } else { -self.nose_deg }
     }
 }
 
@@ -53,6 +68,15 @@ fn room(host: &Host, m: &Mob, reach_m: f32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn it_points_down_as_it_comes_down_and_is_level_on_its_feet() {
+        let mut w = Wings::default();
+        assert_eq!(w.tilt(Vec3::NEG_Y * 9.0, false, 0.1), 0.0);
+        let down = (0..60).map(|_| w.tilt(Vec3::new(20.0, -20.0, 0.0), true, 1.0 / 60.0)).last().unwrap();
+        assert!((down - 45.0).abs() < 4.0, "{down}");
+        assert_eq!((0..240).map(|_| w.tilt(Vec3::ZERO, false, 1.0 / 60.0)).last(), Some(0.0));
+    }
 
     #[test]
     fn it_flies_a_long_way_and_never_on_the_spot() {

@@ -1,0 +1,21 @@
+{
+  "note": "The bleached dead stand up among the rocks by night. The cairns and wells are theirs only while they hold them (the region's `holders`).",
+  "homes": {
+    "wall_stub": 0.5,
+    "boulder_field": 0.6,
+    "outcrop": 0.7
+  },
+  "avoids": {
+    "town": 150,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 135,
+  "way": "haunt",
+  "active": [
+    "night"
+  ]
+}

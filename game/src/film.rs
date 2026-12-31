@@ -35,6 +35,9 @@
 //! - `event`: calls that world event (`events.json`) and films it: the
 //!   camera's frame is then what happens there (the herd, the stag, the
 //!   whales), as it moves.
+//! - `great`: calls that great thing (`great` in the region's file) and films
+//!   it once it is near: a key's `look` is then an offset from the beast, and
+//!   the player is there to be hunted.
 //! - `front`: the camera's frame follows the thick of the fighting on the
 //!   nearest war front, or its battle line while nobody fights there.
 
@@ -81,6 +84,15 @@ fn whole_png(path: &std::path::Path) -> bool {
             f.read_exact(&mut end)
         })
         .is_ok_and(|()| end == *b"IEND\xae\x42\x60\x82")
+}
+
+/// A great beast is filmed from when it is this near, m.
+const BEAST_M: f32 = 130.0;
+
+/// Where the great beast is that crosses the land now.
+fn beast(host: &Host, overland: Option<&mut OverlandStreamer>) -> Option<Vec3> {
+    let (camps, _) = overland?.great_under_way();
+    host.mobs().find(|m| camps.contains(&m.camp) && !m.gone()).map(|m| Vec3::from_array(m.feet))
 }
 
 /// Two soldiers this near each other (m) are at it.
@@ -172,6 +184,8 @@ struct Scene {
     clock: f64,
     #[serde(default)]
     event: Option<String>,
+    #[serde(default)]
+    great: Option<String>,
     #[serde(default)]
     seconds: f32,
     keys: Vec<Key>,
@@ -345,6 +359,8 @@ pub struct Film {
     event: Option<EventCheck>,
     /// How long the scene has waited for its event.
     event_wait_s: f32,
+    /// Where the great beast is that this scene asked for.
+    beast: Option<Vec3>,
     /// Frames the scene has waited for the land after it settled.
     land_waits: u32,
     /// Where the camera's frame is on a war front, and how fast it moves.
@@ -404,6 +420,7 @@ impl Film {
             written: vec![],
             event: None,
             event_wait_s: 0.0,
+            beast: None,
             land_waits: 0,
             fight: None,
         }))
@@ -441,6 +458,9 @@ impl Film {
                 (self.at, self.yaw_deg) = (at, yaw);
             }
         }
+        if scene.great.is_some() {
+            self.beast = beast(host, stage.overland.as_deref_mut());
+        }
         if scene.front {
             self.follow_fight(host, here.continent, frame.dt);
         }
@@ -471,6 +491,12 @@ impl Film {
                     *stage.sky_speed = scene.clock;
                     scene.set_clock(host, stage.clock_s);
                     self.event = scene.event().map_err(EngineError::InvalidValue)?;
+                    if let (Some(id), Some(overland)) = (&scene.great, stage.overland.as_mut()) {
+                        host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(false)));
+                        if overland.call_great(host, Some(id)).is_none() {
+                            return Err(EngineError::InvalidValue(format!("film: no `{id}` lives here")));
+                        }
+                    }
                 }
             }
             Step::Settle(left) => {
@@ -479,10 +505,11 @@ impl Film {
                 // A stag has only arrived once it was followed all the way: seen is enough.
                 let waits = self.event.is_some()
                     && host.event_arrived().is_none()
-                    && host.stag().is_none();
+                    && host.stag().is_none()
+                    || scene.great.is_some() && self.beast.is_none_or(|b| b.with_y(0.0).distance(self.at.with_y(0.0)) > BEAST_M);
                 if waits {
                     self.event_wait_s += frame.dt;
-                    if self.event_wait_s > EVENT_WAIT_S {
+                    if self.event_wait_s > EVENT_WAIT_S * if scene.great.is_some() { 4.0 } else { 1.0 } {
                         println!("film: {} never came: no place for its event", scene.name);
                         self.end(&scene);
                         return Ok(());
@@ -582,6 +609,7 @@ impl Film {
         stage.weather.set_override(weather);
         self.event = None;
         self.event_wait_s = 0.0;
+        self.beast = None;
         self.land_waits = 0;
         self.fight = None;
         Ok(())
@@ -605,7 +633,8 @@ impl Film {
             let [x, z] = heading.to_world([-p.x, p.z]);
             Vec3::new(x, from.y + p.y, z)
         };
-        let (mut eye, look) = (to_world(view.eye), to_world(view.look));
+        let look = self.beast.map_or_else(|| to_world(view.look), |b| b + view.look);
+        let mut eye = to_world(view.eye);
         if !scene.under_land {
             eye.y = eye
                 .y
