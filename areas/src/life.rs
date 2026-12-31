@@ -36,6 +36,7 @@ pub mod roads;
 pub mod signs;
 pub mod trails;
 pub mod traps;
+pub use trails::Lead;
 use trails::{Trail, TrailRules};
 
 /// The JSON files of a folder, in order; none when there is no such folder.
