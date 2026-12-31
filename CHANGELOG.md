@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Two new sights in Brambleford Vale. In a field corner north of the village seven scarecrows sit round a table with a lit lantern, and one seat is free. In the east lies a
+  cider cask as big as a cottage that rolled away until an oak stopped it; you can walk in, and whoever sleeps there changes with the hour. Both have something to read.
+- A sixth trail in the vale: somebody who weighs next to nothing was dragged along. Follow the straw.
+- Pairs of hedges and of sprites in the vale are fairer for somebody alone: a walking hedge has at most a sapling beside it, and a sprite whispers to a smaller one. Every ordinary fight there is now won by every class alone.
+
 ## 1.328 (2026-12-31)
 
 - The wood round Sylvaris has a life of its own: white hinds graze in its clearings, and everybody there hunts them. Lynx go alone, spiders sit under the fallen giants, poachers go

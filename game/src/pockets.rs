@@ -469,6 +469,22 @@ pub struct PocketAssets {
     sheared_ring_terrace_ledge: Vec<(PreparedMesh, f32)>,
 }
 
+fn pine_deadwood() -> EngineResult<(Vec<PreparedLod>, Vec<PreparedLod>)> {
+    let logs = build_all(&[20u32, 21], |&k| log_model(TreeSpecies::Pine, k))?;
+    let stumps = build_all(&[20u32, 21], |&k| stump_model(TreeSpecies::Pine, k))?;
+    Ok((
+        logs.into_iter().map(|t| prepare_tree_lod(t, 45.0, 120.0, 320.0)).collect(),
+        stumps.into_iter().map(|t| prepare_tree_lod(t, 40.0, 100.0, 260.0)).collect(),
+    ))
+}
+
+/// One broad oak alone in a field: mossy, in full leaf.
+fn field_oaks() -> EngineResult<Vec<PreparedLod>> {
+    let decay = Decay { moss: 0.5, lichen: 0.5, ..Decay::default() };
+    let oaks = build_all(&[65u32, 52], |&v| tree_model_decayed(TreeSpecies::Oak, v, &decay))?;
+    Ok(oaks.into_iter().map(|t| prepare_tree_lod(t, 80.0, 200.0, 600.0)).collect())
+}
+
 impl PocketAssets {
     /// Load every `.glb` prop and build all Engine procedural rock, vegetation,
     /// and Concord masonry meshes on the calling (background) thread.
@@ -594,15 +610,7 @@ impl PocketAssets {
         }
 
         // 4. Engine procedural vegetation & decayed/charred deadwood families.
-        let pine_log = build_all(&[20u32, 21], |&k| log_model(TreeSpecies::Pine, k))?
-            .into_iter()
-            .map(|t| prepare_tree_lod(t, 45.0, 120.0, 320.0))
-            .collect();
-
-        let pine_stump = build_all(&[20u32, 21], |&k| stump_model(TreeSpecies::Pine, k))?
-            .into_iter()
-            .map(|t| prepare_tree_lod(t, 40.0, 100.0, 260.0))
-            .collect();
+        let (pine_log, pine_stump) = pine_deadwood()?;
 
         // Cinder Swath: Engine 0.294 full-black alligator-charred standing snags
         // (`char_m >= 2.5` selects `CHAR_BARK_STRIP = 14`), plus scorched-crown
@@ -711,15 +719,6 @@ impl PocketAssets {
         .map(|t| prepare_tree_lod(t, 65.0, 160.0, 460.0))
         .collect();
 
-        // One broad oak alone in a field: mossy, in full leaf.
-        let old_oak = build_all(&[65u32, 52], |&v| {
-            let decay = Decay { moss: 0.5, lichen: 0.5, ..Decay::default() };
-            tree_model_decayed(TreeSpecies::Oak, v, &decay)
-        })?
-        .into_iter()
-        .map(|t| prepare_tree_lod(t, 80.0, 200.0, 600.0))
-        .collect();
-
         let mossy_log = build_all(
             &[(TreeSpecies::Oak, 0u32), (TreeSpecies::Pine, 1)],
             |&(sp, k)| deadwood_model_mossy(sp, k + 2, true, 1.0),
@@ -772,7 +771,7 @@ impl PocketAssets {
             charred_stump,
             rot_snag,
             dark_canopy_tree,
-            old_oak,
+            old_oak: field_oaks()?,
             mossy_log,
             mossy_stump,
             star_glass_snag,

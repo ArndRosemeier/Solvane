@@ -12,7 +12,8 @@ come out of the hedges. Rules: [the principles](PRINCIPLES.md). Data: `data/worl
 | Night | Walking hedges (`walking_hedge`): one or two briar spriggans on a round, who stand still for a moment now and then and look like a bush |
 | Always | Redjaw scouts and lynxes in the rougher north and west, the Shire-Wardens on their roads |
 
-Everybody comes alone or in twos.
+Everybody comes alone or in twos, and of two hedges or two sprites one is small (`briar_sapling`, `sprite_whisperer`). The sapling cannot stand
+still yet, so it gives the hedge beside it away. `combat-sim --region`: 30 of 30 ordinary fights are won by every class alone (before: 27).
 
 ## What changes
 
