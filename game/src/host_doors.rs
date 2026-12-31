@@ -157,6 +157,7 @@ mod tests {
             role: "folk".into(),
             perch_y: None,
             hangs: None,
+            statue: None,
             from: None,
         };
         let mut c = Camp::evicted();

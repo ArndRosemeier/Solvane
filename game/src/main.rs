@@ -1311,7 +1311,7 @@ fn watch_camp(
                 yaw_deg: engine::townsfolk::plan_yaw_deg(*yaw),
                 role: "guard".into(),
                 perch_y: None,
-                hangs: None,
+                hangs: None, statue: None,
                 from: None,
             })
             .collect(),

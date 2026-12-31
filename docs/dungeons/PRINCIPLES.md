@@ -10,6 +10,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
 | Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through | [nests.md](nests.md) |
 | Something that waits under the roof and drops, given away by threads that glitter | [hangs.md](hangs.md) |
+| A guard that stands among statues like one of them and wakes when somebody comes near | [statues.md](statues.md) |
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
 | Steam and melt that blow on their own beat, and burn enemies too | [steam.md](steam.md) |
 | False walls with a clue, and small finds without a room: a loose stone, a false bottom, hidden writing, a tripwire | [secrets.md](secrets.md) |

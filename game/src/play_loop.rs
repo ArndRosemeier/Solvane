@@ -40,12 +40,12 @@ impl MobBody {
         let at = place.position.to_array();
         let place = self.rungs.hangs(place, size[0], self.afloat.pitch_deg());
         let place = match hangs {
-            Some(h) => {
+            Some(h) if !h.statue => {
                 let ai = &rules.ai.hangs;
                 let by = bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag));
                 self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?
             }
-            None => place,
+            _ => place,
         };
         world.set_place(self.entity, place)
     }

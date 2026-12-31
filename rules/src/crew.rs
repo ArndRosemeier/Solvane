@@ -105,7 +105,7 @@ impl NestAi {
     }
 }
 
-/// Whoever waits under a roof and drops (`ai.json` `hangs`).
+/// Whoever waits under a roof and drops, or as a statue and wakes (`ai.json` `hangs`).
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct HangAi {
@@ -113,6 +113,8 @@ pub struct HangAi {
     pub drops_s: f32,
     /// Down on the floor it gathers itself for so long (s) before it strikes.
     pub gathers_s: f32,
+    /// A statue needs this long (s) to wake, before it takes a step or strikes.
+    pub wakes_s: f32,
     /// Home again, it rests this long (s) and climbs back up when nobody is within `clear_m`.
     pub rests_s: f32,
     pub clear_m: f32,
@@ -131,7 +133,7 @@ impl HangAi {
     }
 
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
-        let sizes = [self.drops_s, self.gathers_s, self.rests_s, self.clear_m, self.climbs_s];
+        let sizes = [self.drops_s, self.gathers_s, self.wakes_s, self.rests_s, self.clear_m, self.climbs_s];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.at_once > 0 {
             Ok(())
         } else {

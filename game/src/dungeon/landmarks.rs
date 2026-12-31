@@ -33,6 +33,7 @@ mod foundry;
 pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};
 mod reef;
 pub(crate) mod hewn;
+mod hollow_sun;
 mod drowned;
 mod graves;
 mod lairs;
@@ -400,6 +401,9 @@ pub(super) fn built(
         EntranceStyle::Ember => art = ember::prepare(works::Works::new(w, ember::STONE, 3., batches, lamps, solids))?,
         EntranceStyle::Sluice if w.id() == super::underways::ID => {
             art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
+        }
+        EntranceStyle::Processional if w.id() == hollow_sun::ID => {
+            art = hollow_sun::prepare(works::Works::new(w, "sun_wall", 4., batches, lamps, solids))?
         }
         EntranceStyle::Processional
         | EntranceStyle::Root

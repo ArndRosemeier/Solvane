@@ -43,7 +43,7 @@ fn camp(h: &mut Host, id: &str, at: &[[f32; 2]]) -> Vec<UnitId> {
     c.y = Some(0.);
     c.mobs = at
         .iter()
-        .map(|&at| CampMob { creature: "redjaw_scout".into(), level: 5, at, yaw_deg: 0., role: "folk".into(), perch_y: None, hangs: None, from: None })
+        .map(|&at| CampMob { creature: "redjaw_scout".into(), level: 5, at, yaw_deg: 0., role: "folk".into(), perch_y: None, hangs: None, statue: None, from: None })
         .collect();
     camps::spawn(h, vec![c], looks, |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
     let c = h.camp_ids[id];
