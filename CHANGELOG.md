@@ -5,7 +5,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## next
 
-- For makers: the walk through a region also leads through mountains, up to 45 degrees where there is no easier ground (Aurora Peaks).
+- For makers: the walk through a region also leads through mountains, up to 45 degrees where there is no easier ground (Aurora Peaks), and its rides are really on a horse.
 
 ## 1.304 (2026-12-31)
 
