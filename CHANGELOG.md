@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Alone against two enemies of one's own level, many classes used to lose from level 9 on (wizard, monk and rogue worst). Every class except the Cleric, who never had the trouble, now learns a trait at level 9 that wakes when two or more enemies fight you and lasts 15 seconds after: depending on the class you take less damage, deal more, and your Mana, Ki or Endurance comes back faster. Druid and Wizard also mend. Its picture stands in the row of buffs while it works. A single enemy, and so most bosses, is no easier for it.
-- Ranger and Wizard are sturdier and hit harder from level 9 in every fight (Trail-Hardened, Seasoned Arcanist).
-- Companions who are Monks, Rogues, Paladins, Rangers, Wizards or Druids no longer spend all their strength in the first seconds, and do not root or slow somebody who shoots or casts from afar.
-- The fight simulator's player now breaks spells with ordinary hands (they never did), and no longer runs in circles from archers and casters. Every number measured before 2026-12-31 was too dark for fights against those.
-
 ## 1.234 (2026-12-31)
 
 - **The game starts again.** All dungeons together had come to 266 boxes of special stone, and Engine's ground holds 256. A box is now left out where the ones below it show the same stone anyway: 232 are left, and no wall changes its look. A fast test counts them from now on.
