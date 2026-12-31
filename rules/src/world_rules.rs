@@ -663,6 +663,7 @@ impl CampLife {
 pub struct Ai {
     pub lunge: crate::fight::Lunge,
     pub flight: crate::fight::Flight,
+    pub crew: crate::crew::CrewAi,
     pub note: String,
     pub aggro: Aggro,
     pub light: AiLight,
@@ -681,6 +682,7 @@ impl Ai {
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
         self.camp_life.validate()?;
         self.flight.validate()?;
+        self.crew.validate()?;
         self.lunge.validate()
     }
 }

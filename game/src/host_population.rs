@@ -74,6 +74,7 @@ impl Source {
                     add([c.at[0] + m.at[0], 0., c.at[1] + m.at[1]]);
                 }
             }
+            Self::Fixed(c) if c.crew.is_some() => c.crew.iter().flat_map(|p| &p.posts).for_each(|at| add(*at)),
             Self::Fixed(c) => {
                 add([c.at[0], c.y.unwrap_or_default(), c.at[1]]);
                 if let Some(p) = &c.patrol {
@@ -183,6 +184,7 @@ impl FixedPopulation {
     ) -> Self {
         host.rooms = Arc::new(rooms::Rooms::build(&worker.continent.dungeons, encounters));
         host.dungeons = super::comeback::Dungeons::of(&worker.continent.dungeons, encounters);
+        host.add_crews(encounters.maps.values().flat_map(|m| &m.crews));
         let mut sources: Vec<_> = camps
             .into_iter()
             .map(|c| Source::Fixed(Box::new(c)))

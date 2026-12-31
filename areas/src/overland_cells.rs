@@ -182,7 +182,7 @@ impl OverlandGuidelines {
 
 /// The host chooses how much of the wilderness is occupied. Story sites and
 /// starter hunts are fixed. Normal preserves the original full survey.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "lowercase")]
 pub enum Population {
     Low,

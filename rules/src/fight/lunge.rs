@@ -54,6 +54,8 @@ pub enum Posture {
     Exposed,
     /// On the wing (`flight.rs`): hurt like any other, but it does nothing itself.
     Aloft,
+    /// Running from the fight to warn others: hurt like any other, but it strikes nobody.
+    Running,
 }
 
 impl Fight<'_> {
@@ -79,7 +81,7 @@ impl Fight<'_> {
         let p = self.unit(target);
         let spec = &self.rules.ai.lunge;
         match p.posture {
-            None | Some(Posture::Aloft) => 1.,
+            None | Some(Posture::Aloft | Posture::Running) => 1.,
             Some(Posture::Exposed) => spec.flank_multiplier,
             Some(Posture::Plated([x, z])) => {
                 let from = self.unit(user).pos();

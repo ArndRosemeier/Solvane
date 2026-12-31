@@ -1,0 +1,72 @@
+//! How a crew behaves (`ai.json` `crew`), and what a save keeps of one. A crew is the
+//! people of a den: some stay at home, the others walk rounds in pairs.
+use crate::load::LoadError;
+use serde::{Deserialize, Serialize};
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CrewAi {
+    /// They come upon a body from this near (m), when nothing is in between.
+    pub find_m: f32,
+    /// A body nobody has found lies this long (s).
+    pub body_s: f32,
+    /// A round takes this many times what it should before the others miss the pair.
+    pub overdue: f32,
+    /// How long (s) they stay uneasy after they found or missed somebody.
+    pub uneasy_s: f32,
+    /// How much farther they notice a visitor meanwhile, and under an alarm.
+    pub uneasy_notice: f32,
+    /// How near each other a pair walks then (share of its places in the file).
+    pub uneasy_close: f32,
+    /// An alarm ends this long (s) after they last saw a visitor.
+    pub calm_s: f32,
+    /// Hunters and whoever hurries home walk this many times as fast.
+    pub hurry: f32,
+    /// Hunters look round this long (s) where the visitor was seen last.
+    pub hunt_look_s: f32,
+    /// No more of them than this join one fight because their own call them.
+    pub fight_at_once: usize,
+    /// Under an alarm this long (s) they are at a loss, and so are they at once when
+    /// only `last_few` are left. What they do then is the crew's own `at_loss`.
+    pub at_loss_s: f32,
+    pub last_few: usize,
+    /// The dead of a crew, and whoever left, come back no sooner than this (s) after
+    /// the last visitor left.
+    pub absent_s: f32,
+    pub note: String,
+}
+
+impl CrewAi {
+    pub(crate) fn validate(&self) -> Result<(), LoadError> {
+        let sizes = [
+            self.find_m, self.body_s, self.overdue, self.uneasy_s, self.uneasy_notice, self.uneasy_close,
+            self.calm_s, self.hurry, self.hunt_look_s, self.at_loss_s, self.absent_s,
+        ];
+        if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.overdue >= 1. && self.fight_at_once > 0 {
+            Ok(())
+        } else {
+            Err(LoadError("ai.crew needs positive values and an overdue of 1 or more".into()))
+        }
+    }
+}
+
+/// What a crew remembers over a save. Its dead are with everybody else's, and where
+/// its pairs are follows from the clock.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct SavedCrew {
+    /// Seconds left of its unease.
+    pub uneasy_s: f32,
+    pub alarm: Option<SavedAlarm>,
+    /// Pairs whose loss it knows of.
+    pub known: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct SavedAlarm {
+    /// Up since so many seconds, and for so many more.
+    pub since_s: f32,
+    pub left_s: f32,
+    /// Where they last saw a visitor.
+    pub seen: [f32; 3],
+}
