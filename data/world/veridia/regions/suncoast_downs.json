@@ -111,6 +111,61 @@
       "empty": 2
     },
     {
+      "note": "Sir Aldric's open barrow: by night his dead or the wisps, and by day robbers who dare to look inside.",
+      "place": "aldrics_barrow",
+      "offset_m": [
+        0,
+        -24
+      ],
+      "who": [
+        {
+          "recipe": "barrow_skeletons",
+          "weight": 3
+        },
+        {
+          "recipe": "grave_wisps",
+          "weight": 2
+        },
+        {
+          "recipe": "cliff_bandit_lurkers",
+          "weight": 1,
+          "active": [
+            "day"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The harpies' larder: they feed there by day; at night whoever smells it comes.",
+      "place": "harpies_larder",
+      "offset_m": [
+        0,
+        -24
+      ],
+      "who": [
+        {
+          "recipe": "downs_harpies",
+          "weight": 4
+        },
+        {
+          "recipe": "downs_wolves",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "downs_rats",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
       "note": "Broken walls on the downs.",
       "kind": "wall_stub",
       "most": 4,
@@ -321,12 +376,12 @@
       "cunning": "easy",
       "to": [
         [
-          430,
-          930
+          300,
+          738
         ],
         [
-          640,
-          880
+          326,
+          744
         ]
       ],
       "leads": {
@@ -458,7 +513,7 @@
     },
     {
       "id": "grave_robber",
-      "note": "One man went to the barrows with a spade, and came away in a hurry.",
+      "note": "One man went to the open barrow with a spade, and came away in a hurry.",
       "maker": "people",
       "who": "a grave-robber",
       "signs": [
@@ -484,6 +539,37 @@
       ],
       "leads": {
         "buried": "Grave-robber's bundle"
+      }
+    },
+    {
+      "id": "dragged_cart",
+      "note": "No wheel turned here: something dragged a whole cart to the edge of the cliff.",
+      "maker": "cliff_harpy",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "signs": [
+        "blood",
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          118,
+          1600
+        ],
+        [
+          142,
+          1606
+        ]
+      ],
+      "leads": {
+        "place": "the harpies' larder over the sea"
       }
     }
   ],
