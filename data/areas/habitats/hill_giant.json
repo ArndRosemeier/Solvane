@@ -1,0 +1,23 @@
+{
+  "note": "A 5 m hill giant roaming between the tors by day, a torn-up tree for a club (Giant's Path).",
+  "homes": {
+    "tor": 1.0,
+    "outcrop": 0.5,
+    "meadow": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 250
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 405,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.72
+}

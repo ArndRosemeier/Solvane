@@ -25,6 +25,9 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 Before changing a dungeon, read [the principles of dungeon construction](docs/dungeons/PRINCIPLES.md).
 Which dungeon is reworked next, and by whom: [the queue](docs/dungeons/QUEUE.md).
 
+Before changing what lives, waits or walks in the open land, read [the principles of the open land](docs/overland/PRINCIPLES.md).
+Which region is next, and by whom: [its queue](docs/overland/QUEUE.md).
+
 ## Canonical spine
 
 Which function to use for which task, and what guards it. The table below holds what matters for

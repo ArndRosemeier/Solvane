@@ -1,0 +1,23 @@
+{
+  "note": "Marsh-lights drift over fen pools and sunken walls at night.",
+  "homes": {
+    "marsh_bank": 1.0,
+    "pond": 1.0,
+    "wall_stub": 0.5,
+    "barrow": 0.4
+  },
+  "avoids": {
+    "town": 150,
+    "road": 20
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 157,
+  "way": "haunt",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.8
+}

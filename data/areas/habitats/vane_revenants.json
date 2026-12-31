@@ -1,0 +1,21 @@
+{
+  "note": "Vane's dead keep the half-sunken manor walls and barrows.",
+  "homes": {
+    "wall_stub": 1.0,
+    "barrow": 0.7
+  },
+  "avoids": {
+    "town": 150,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 135,
+  "way": "haunt",
+  "active": [
+    "dusk",
+    "night"
+  ]
+}

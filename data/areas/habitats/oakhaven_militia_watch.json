@@ -1,0 +1,23 @@
+{
+  "note": "Watch posts on tors and outcrops with a view over the forest.",
+  "homes": {
+    "watch_post": 1.0,
+    "tor": 0.9,
+    "outcrop": 0.7,
+    "glade": 0.5
+  },
+  "water_m": 600,
+  "avoids": {
+    "town": 150,
+    "camp": 200
+  },
+  "slope": [
+    0,
+    0.2
+  ],
+  "territory_m": 525,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "note": "A golem of star-ash stands watch over the old rune ways.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 320,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

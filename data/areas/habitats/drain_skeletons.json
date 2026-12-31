@@ -1,0 +1,22 @@
+{
+  "note": "Bog-stained dead climb out of Valenport's old drains and shamble along broken walls by night (pockets spec 6).",
+  "homes": {
+    "wall_stub": 1.0,
+    "gully": 0.6,
+    "spring": 0.4
+  },
+  "avoids": {
+    "town": 40,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 99,
+  "way": "haunt",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.85
+}

@@ -476,7 +476,7 @@ pub struct LifeData {
     pub recipes: BTreeMap<String, CampRecipe>,
     /// Habitat pocket kinds (`data/world/pocket_kinds.json`).
     pub kinds: PocketKinds,
-    /// How each recipe chooses its home (`data/areas/habitats.json`).
+    /// How each recipe chooses its home (`data/areas/habitats/<id>.json`).
     pub habitats: BTreeMap<String, Habitat>,
     /// Who lives at the story pockets.
     pub story: StoryLife,
@@ -649,7 +649,7 @@ impl LifeData {
                 }
                 if !self.habitats.contains_key(&l.recipe) {
                     why.push(format!(
-                        "region {id}: {} has no habitat profile (data/areas/habitats.json)",
+                        "region {id}: {} has no habitat profile (data/areas/habitats/<recipe>.json)",
                         l.recipe
                     ));
                 }
