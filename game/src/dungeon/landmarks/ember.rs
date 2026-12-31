@@ -79,7 +79,7 @@ fn crack(k: &mut Works, id: &str, line: &[[f32; 2]]) -> EngineResult<()> {
 
 /// Columns that came off the walls: they stand in ranks at their feet,
 /// highest at the back, one or two fallen before them.
-fn broken_columns(k: &mut Works, id: &str, n: usize) -> EngineResult<()> {
+pub(super) fn broken_columns(k: &mut Works, id: &str, n: usize) -> EngineResult<()> {
     let room = k.room(id)?;
     let taken: Vec<Vec3> = {
         let back = room.place().to_matrix().inverse();

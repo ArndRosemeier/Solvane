@@ -245,6 +245,11 @@
           "floors": { "set": "limestone_setts", "tile_m": 2.4 },
           "tint": { "walls": [1, 1, 1], "floors": [0.85, 0.75, 0.68] }
         },
+        "works_brick": {
+          "walls": { "set": "sewer_brick", "tile_m": 3.0 },
+          "floors": { "set": "forge_flags", "tile_m": 4.0 },
+          "tint": { "walls": [0.92, 0.94, 1.0], "floors": [1.15, 1.08, 1.0] }
+        },
         "amber_ashlar": {
           "walls": { "set": "ashlar", "tile_m": 3.0 },
           "floors": { "set": "limestone_setts", "tile_m": 2.4 },
@@ -304,6 +309,11 @@
           "walls": { "set": "copper_wall", "tile_m": 5.0 },
           "floors": { "set": "cave_floor", "tile_m": 3.0 },
           "tint": { "walls": [0.95, 1.12, 1.05], "floors": [1, 1, 1] }
+        },
+        "korrath_sump": {
+          "walls": { "set": "basalt_columns", "tile_m": 4.0 },
+          "floors": { "set": "red_sand", "tile_m": 3.0 },
+          "tint": { "walls": [0.92, 0.9, 0.98], "floors": [0.74, 0.66, 0.64] }
         },
         "ember_sandstone": {
           "walls": { "set": "ember_sandstone", "tile_m": 4.0 },

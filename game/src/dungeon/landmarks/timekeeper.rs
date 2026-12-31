@@ -1,75 +1,36 @@
 //! The hoist downstairs is the same casting visible on the Cinderwick roofs.
 //! Twelve glass hour marks still burn on its stopped wheel. The axle and twin
 //! feed pipes enter rock overhead, leaving the full fighting floor open.
-use solvane_base::flat;
-use super::DelvePlan;
+use super::works::Works;
+use super::{Lamp, Place, Vec3};
 use crate::towns::landmarks::{beam, flywheel};
 use engine::masonry::masonry_box;
 use engine::prelude::*;
-use solvane_areas::dungeon::DelveArchetype;
 use std::f32::consts::TAU;
 
-pub(super) const RADIUS: f32 = 1.84;
-pub(super) const HEIGHT: f32 = 4.82;
-pub(super) const SHAFT: f32 = 11.;
+const RADIUS: f32 = 1.84;
+/// Its axle over the floor, how far behind the room's middle it hangs, and
+/// how long the axle is.
+const HEIGHT: f32 = 4.82;
+const BACK: f32 = 2.15;
+const SHAFT: f32 = 11.;
 
-pub(super) fn anchor(plan: &DelvePlan) -> Place {
-    let hall = &plan.rooms[plan.graph.goal];
-    let [s, c] = flat::toward(hall.yaw_deg);
-    let [x, y, z] = hall.center;
-    Place::new(x + s * 2.15, y + HEIGHT, z + c * 2.15).with_yaw_deg(hall.yaw_deg)
+/// The axle behind the wheel, in the room's own metres.
+pub(super) fn axle() -> Vec3 {
+    Vec3::new(0., HEIGHT + 0.36, BACK + 1.6)
 }
 
-pub(super) fn prepare(
-    plan: &DelvePlan,
-    scenery: &mut Vec<(PreparedMesh, Place)>,
-    lamps: &mut Vec<Lamp>,
-) -> EngineResult<()> {
-    if plan.archetype != DelveArchetype::Dynamo {
-        return Ok(());
-    }
-    let place = anchor(plan);
+pub(super) fn prepare(k: &mut Works) -> EngineResult<()> {
+    let mut place = k.room("room_6")?.place();
+    place.position = place.to_matrix().transform_point3(Vec3::new(0., HEIGHT, BACK));
     let mut art = flywheel(RADIUS)?;
     let mut frame = Mesh::new();
     let mut glass = Mesh::new();
-    let bronze = rgb(179, 112, 78);
-    let oxide = rgb(73, 161, 147);
+    let bronze = rgb(150, 104, 80);
+    let oxide = rgb(74, 112, 102);
     let iron = rgb(88, 82, 77);
     let amber = rgb(222, 164, 86);
-    // Chipped beam pockets descend from the vault. Each stepped corbel
-    // transfers the load from the iron bearer into the rear wall.
-    let mut stone = Mesh::new();
-    let cut = super::delve_masonry_cut();
-    for (i, side) in [-1., 1.].into_iter().enumerate() {
-        let x = side * 3.5;
-        for (j, (base, width, height, front, back)) in [
-            (-1.48, 1.05, 0.62, 3.8, SHAFT),
-            (-0.86, 1.34, 0.58, 2.4, SHAFT),
-            (-0.28, 1.62, 0.42, 1.4, SHAFT),
-            (0.14, 1.21, 4.1, 1.8, 4.),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            stone.append_translated(
-                &masonry_box(
-                    Vec3::new(width, height, back - front),
-                    &cut,
-                    (i * 13 + j) as u32,
-                )?,
-                Vec3::new(x, base, (front + back) * 0.5),
-            )?;
-        }
-    }
-    texture_layer(MedievalLayer::Blockwork).apply_triplanar(&mut stone)?;
-    stone.set_growth(Growth {
-        moss: 0.22,
-        lichen: 0.26,
-        stains: 0.62,
-    })?;
-    let mut stone_place = place;
-    stone_place.tint = rgb(138, 150, 146);
-    scenery.push((stone.prepare(), stone_place));
+    corbels(k, place)?;
 
     let mut drum = |p, axis, r, length, tint| {
         frame.append_translated(&Mesh::cylinder(p, axis, r, length, 12, tint)?, Vec3::ZERO)
@@ -175,10 +136,70 @@ pub(super) fn prepare(
         lichen: 0.08,
         stains: 0.49,
     })?;
-    scenery.push((art.prepare(), place));
+    let mut wheel = place;
+    wheel.tint = rgb(206, 194, 182);
+    k.show(art, vec![wheel]);
     let at = place
         .to_matrix()
         .transform_point3(Vec3::new(0., -0.5, -1.65));
-    lamps.push(Lamp::point(at, rgb(235, 206, 168), 0.86, 5.25).shadows(false));
+    k.light(Lamp::point(at, rgb(235, 206, 168), 0.86, 5.25).shadows(false));
     Ok(())
+}
+
+/// What carries the axle: stepped corbels out of the rear wall.
+fn corbels(k: &mut Works, place: Place) -> EngineResult<()> {
+    // Chipped beam pockets descend from the vault. Each stepped corbel
+    // transfers the load from the iron bearer into the rear wall.
+    let mut stone = Mesh::new();
+    let cut = crate::dungeon::delves::delve_masonry_cut();
+    for (i, side) in [-1., 1.].into_iter().enumerate() {
+        let x = side * 3.5;
+        for (j, (base, width, height, front, back)) in [
+            (-1.48, 1.05, 0.62, 3.8, SHAFT),
+            (-0.86, 1.34, 0.58, 2.4, SHAFT),
+            (-0.28, 1.62, 0.42, 1.4, SHAFT),
+            (0.14, 1.21, 4.1, 1.8, 4.),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            stone.append_translated(
+                &masonry_box(
+                    Vec3::new(width, height, back - front),
+                    &cut,
+                    (i * 13 + j) as u32,
+                )?,
+                Vec3::new(x, base, (front + back) * 0.5),
+            )?;
+        }
+    }
+    texture_layer(MedievalLayer::Blockwork).apply_triplanar(&mut stone)?;
+    stone.set_growth(Growth {
+        moss: 0.22,
+        lichen: 0.26,
+        stains: 0.62,
+    })?;
+    let mut stone_place = place;
+    stone_place.tint = rgb(138, 150, 146);
+    k.show(stone, vec![stone_place]);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_clock_clears_a_head_and_its_axle_ends_in_the_rock() {
+        assert!(HEIGHT - RADIUS > 2.7);
+        let w = solvane_areas::dungeon::Warren::load(&solvane_base::repo::data().join("dungeons"), "drowned_dynamo").unwrap();
+        let mut pose = crate::dungeon::landmarks::room::Room::of(&w, "room_6").unwrap().place();
+        pose.position = pose.to_matrix().transform_point3(Vec3::new(0., HEIGHT, BACK));
+        let pose = pose.to_matrix();
+        for i in 0..12 {
+            let (s, c) = (TAU * i as f32 / 12.).sin_cos();
+            assert!(w.open(pose.transform_point3(Vec3::new(s, c, 0.) * RADIUS).to_array()) > 0.1);
+        }
+        assert!(w.open(pose.transform_point3(Vec3::Z * SHAFT).to_array()) < 0.);
+    }
 }
