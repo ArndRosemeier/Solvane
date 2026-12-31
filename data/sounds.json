@@ -723,7 +723,7 @@
     "wall": {"gives": "door/gives_stone", "struck": "combat/hit_stone"}
   },
   "captain_pipes": "crew/pipes",
-  "traps": {"breaks": "combat/hit_wood", "lands": "combat/body_fall", "snaps": "combat/bow_shot"},
+  "traps": {"breaks": "combat/hit_wood", "lands": "combat/body_fall", "snaps": "combat/bow_shot", "tears": "door/gives_soft"},
   "sources": {
     "libation_bowl": {"stirs": "nest/stirs_rite", "opens": "nest/opens_rite"},
     "nest": {"stirs": "nest/stirs_nest", "opens": "nest/opens_nest"},
@@ -1029,6 +1029,7 @@
       "palace_pot_earth": "ambience/palace_pot_earth",
       "palace_pot_scrape": "ambience/palace_pot_scrape",
       "palace_book_wings": "ambience/palace_book_wings",
+      "moths": "ambience/palace_book_wings",
       "palace_rose_snap": "ambience/palace_rose_snap",
       "palace_sulk_thunder": "ambience/palace_sulk_thunder",
       "palace_linen_fold": "ambience/palace_linen_fold",

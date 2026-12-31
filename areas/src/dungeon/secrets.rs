@@ -53,6 +53,9 @@ pub const MOUTH_WITHIN_M: f32 = 4.;
 pub const STONE_UP_M: f32 = 0.9;
 pub const WRITING_UP_M: f32 = 1.5;
 pub const WIRE_UP_M: f32 = 0.22;
+/// The middle of a web across a way in the open, and how far it reaches from there to each side (m).
+pub const WEB_UP_M: f32 = 1.15;
+pub const WEB_HALF_M: f32 = 1.2;
 /// Whoever is so much farther on all at once did not walk (m).
 const ONE_GO_M: f32 = 2.;
 
@@ -72,7 +75,7 @@ impl Secret {
         let frame = Frame::new(self.at, self.yaw_deg);
         let (half, two_sided) = match self.is {
             Hides::Wall => (FALSE_WALL_M * 0.5, true),
-            Hides::Tripwire | Hides::Pit | Hides::Snare => (0., true),
+            Hides::Tripwire | Hides::Pit | Hides::Snare | Hides::Web => (0., true),
             Hides::Bottom => (0.3, false),
             Hides::Stone | Hides::Writing => (0.15, false),
         };
@@ -91,6 +94,7 @@ impl Secret {
             Hides::Writing => WRITING_UP_M,
             Hides::Tripwire => WIRE_UP_M,
             Hides::Pit | Hides::Snare => 0.1,
+            Hides::Web => WEB_UP_M,
         };
         let [x, y, z] = self.before(from, if low { 0.5 } else { 0. });
         [x, y + up, z]
