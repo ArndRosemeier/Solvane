@@ -12,6 +12,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - For makers: several strips with `levels_m` in `flats` (`map.json`) run into each other where they meet, so a way can climb in turns. `weather.json` has a climate `crown` of hard clear hours and driving snow. A region's file can say with `faction_gap_m` how near two sides at war may live, where 300 m leave no room.
 - An uprooted tree in the Pulled Orchard of the Amber Riverlands lies on the ground and no longer over it.
 
+## 1.401 (2026-12-31)
+
+- The wilted grass over a pit in a meadow is greener and frays out into the grass round it: seen on the real land it was still one round yellow spot.
+- The film demo can follow somebody: `whom` with a part of a camp's id (`smugglers_`).
+
 ## 1.400 (2026-12-31)
 
 - **The Glacial Spine & Rune-Road is wild** (levels 38 to 48), and half of it can be walked now instead of a sixth. Its golems still sweep the old road, and whoever stands on it is dirt: here the road is not the quiet way,
