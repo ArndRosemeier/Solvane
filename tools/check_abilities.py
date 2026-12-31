@@ -90,6 +90,7 @@ def check():
     harm_sites = {
         ("game/src/host_swim.rs", "breath_tick", "harm"),
         ("game/src/host_fall.rs", "fall_hurts", "harm"),
+        ("game/src/host_traps.rs", "hurt_by", "harm"),  # a fall into a covered pit of the open land
         ("game/src/host_lava.rs", "lava_tick", "harm"),
         ("game/src/host_cheat.rs", "cheat_wound", "harm"),
         # The ability sweep's bench (SOLVANE_DEMO=abilities): wounds before a
