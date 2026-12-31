@@ -55,13 +55,13 @@
     {
       "named": "widow_nettlecoil",
       "region": "oakhaven_the_pineward_march",
-      "recipe": "forest_spider_lair",
+      "recipe": "pineward_spiders",
       "stands_in_for": "forest_spider"
     },
     {
       "named": "hollowfang",
       "region": "oakhaven_the_pineward_march",
-      "recipe": "wolf_pack",
+      "recipe": "pineward_wolves",
       "stands_in_for": "grey_timber_wolf"
     },
     {

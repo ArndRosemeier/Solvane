@@ -307,13 +307,19 @@ impl Lots<'_> {
         let mut lots: Vec<_> = self.pockets.iter().filter(|p| &p.region == region && p.kind == kind).collect();
         lots.sort_by_key(|p| hash3(self.seed, p.seed as i64, 0x401D));
         let mut found: Vec<(HeldPlace, Vec<PlannedCamp>)> = Vec::new();
+        let mut why_not: Vec<String> = Vec::new();
         for pocket in lots {
             if found.len() == lot.most {
                 break;
             }
             let at = pocket.home_at(&mut Rng::new(hash3(self.seed, pocket.seed as i64, 0x401E)));
             let near = |other: &P2| dist(*other, at) < HELD_GAP_M;
-            if held.iter().any(|p| near(&p.at)) || found.iter().any(|(p, _)| near(&p.at)) || !self.free(ri, at, out) {
+            if held.iter().any(|p| near(&p.at)) || found.iter().any(|(p, _)| near(&p.at)) {
+                why_not.push(format!("{at:.0?} is within {HELD_GAP_M} m of another"));
+                continue;
+            }
+            if !self.free(ri, at, out) {
+                why_not.push(format!("{at:.0?} is steep, in a start town's ring or has people"));
                 continue;
             }
             let mut who = Vec::new();
@@ -332,10 +338,12 @@ impl Lots<'_> {
             if who.len() >= 2 {
                 let place = HeldPlace { id: pocket.id.clone(), region: region.clone(), at, who, empty: lot.empty };
                 found.push((place, camps));
+            } else {
+                why_not.push(format!("{at:.0?} suits {} of them", who.len()));
             }
         }
         if found.is_empty() {
-            return Err(format!("holders: no {kind} has room for two of them"));
+            return Err(format!("holders: no {kind} has room for two of them ({})", why_not.join(", ")));
         }
         Ok(found)
     }
@@ -345,7 +353,8 @@ impl Lots<'_> {
     fn free(&self, ri: usize, at: P2, out: &[PlannedCamp]) -> bool {
         self.continent.region_index(at[0], at[1]) == ri
             && !self.field.crosses_starter(at, at, 50.0, self.life.starters.width_m())
-            && ground_ok(self.continent, at, None, rules::PACK_SLOPE)
+            // As steep as for the packs of a pocket (overland_cells/homes.rs); each holder's own habits say more.
+            && ground_ok(self.continent, at, None, rules::WALK_SLOPE)
             && out.iter().all(|c| dist(c.at, at) >= rules::GROUP_GAP_M)
     }
 
