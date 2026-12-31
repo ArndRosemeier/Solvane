@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.311 (2026-12-31)
+
+- The golden wood round Vael-Root is wild now. The hills north of the town were steep rock nobody could walk on; they are a wood of giants one can cross, and their far end is
+  land for level 10.
+- Everything there comes for the amber the giants bleed: goldleaf sprites from dusk to dawn, bears by day, bough-weavers on their round between their webs, and goblin sap thieves, who tap the trees by day and
+  carry the amber out by night with a lantern. The wolves are gone from there.
+- Glades, thickets, ponds, rocks and fallen giants lie in it for the first time, with treasure in some. Fallen giants, rocks and ponds change hands between day and night.
+- Five trails for sharp eyes: to the thieves' buried tub, to where the boars lie, to the bear Sweetjaw, to Old Selvedge, the eldest weaver, and to something one of the Singers buried.
+- For makers: `cargo run -p solvane_areas --example walkable [<region>]` says how much of a region a walker can stand on, and draws a map of it in letters.
+
 ## 1.310 (2026-12-31)
 
 - Road guards turn round before the Circle of Nations: nobody stands or walks by its embassies.
