@@ -166,6 +166,17 @@ pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut 
         .collect();
     let on_map = |h: &House| [h.at.x + realm.at[0], h.at.y + realm.at[1]];
     houses.retain(|h| ways.iter().all(|w| w.windows(2).all(|l| flat::to_line(on_map(h), l[0], l[1]).0 > h.radius() * 1.5 + POST_M)));
+    // Its columns reach further than the house: none of them comes down into a room with a roof.
+    houses.retain(|h| {
+        let reach = h.radius() * 1.5 + POST_M * 2.;
+        w.file().pieces.iter().all(|p| match &p.kind {
+            PieceKind::Chamber { at, size, yaw_deg, .. } if !under_the_sky(p) => {
+                let [x, z] = flat::Frame::new(*at, *yaw_deg).to_own(on_map(h));
+                (x.abs() - size[0]).max(0.).hypot((z.abs() - size[2]).max(0.)) > reach
+            }
+            _ => true,
+        })
+    });
     let mut rng = Rng::new(seed ^ 0xF0F0);
     let looks = || (0..KINDS.len()).flat_map(|k| (0..TAKES).map(move |t| (k, t)));
     let mut built = vec![];

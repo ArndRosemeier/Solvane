@@ -3,6 +3,19 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.272 (2026-12-31)
+
+- The Veil of Flame after its first pictures: the basalt outside no longer sticks through the walls and the roof of the mould house, its street watch walks a round on which nobody trips, and a bronze gallery of the Spire holds together.
+
+## 1.271 (2026-12-31)
+
+- The game loads again. Every clue to a secret took a material of its own; with the new dungeons there are 552 clues and Engine holds 512 materials, so entering any world stopped with an error. All clues share two now, and one that you notice borrows its own only while it stands out. The check of a new version now sets up all dungeons and counts, so this is found before you get it.
+
+## 1.270 (2026-12-31)
+
+- For makers: the quick test of what creatures hold in their hands reads only the bones of each file and takes a fraction of its time. The
+  slow swimming test leaves out what never walks (nests, bells, beds).
+
 ## 1.269 (2026-12-31)
 
 The check of the Underways' dry ways knows the three hidden rooms of the Heart of the Machine. Nothing changes in the game.
