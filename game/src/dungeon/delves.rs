@@ -1534,10 +1534,11 @@ mod tests {
     }
 
     /// Real collision, sight and reach geometry proof on the actual seeded
-    /// `amber_weir_cistern` Warren + masonry jamb infill + Host mechanisms.
+    /// `amber_weir_cistern` Warren as it was until it got a shape of its own (`fixtures`) +
+    /// masonry jamb infill + Host mechanisms.
     #[test]
     fn weir_sluice_cistern_real_collision_sight_and_reach_geometry_proof() {
-        let cistern = single_delve("amber_weir_cistern");
+        let cistern = Arc::new(Warren::load(&solvane_base::repo::game().join("src/dungeon/fixtures"), "amber_weir_cistern").unwrap());
         let plan = cistern.delve().expect("cistern delve plan");
         let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&cistern));
 

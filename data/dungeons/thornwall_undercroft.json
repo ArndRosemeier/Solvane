@@ -91,7 +91,7 @@
    ],
    "pieces": [
     "wine_cellar",
-    "bottle_store",
+    "bottle_store", "still_room", "still_way",
     "bottle_way"
    ]
   },
@@ -134,7 +134,7 @@
     "crypt",
     "ossuary",
     "heart",
-    "burial_way",
+    "burial_way", "peters_way",
     "ossuary_way",
     "mourners_stair",
     "gardeners_tunnel"
@@ -157,7 +157,16 @@
   {"kind": "secret", "is": "wall", "id": "tw_rooks_wall", "at": [1236.09, -1.56, -343.89], "yaw": 76.0, "clues": ["footprints", "draught"], "distance_m": 7, "open": "Push at the plastered bay", "says": "The plaster is painted on a door, and the door has been oiled this week."},
   {"kind": "secret", "is": "writing", "id": "tw_rooks_words", "at": [1232.86, -1.56, -347.32], "yaw": 121.0, "open": "Read the words cut by the lantern hook", "name": "R.T. I came back with the key. I was a week late"},
   {"kind": "cache", "look": "sea_chest", "id": "tw_rooks_cache", "at": [1232.52, -1.56, -355.28], "name": "The Captain's Own Share", "yaw": 1.0},
-  {"kind": "secret", "is": "bottom", "id": "tw_rooks_bottom", "of": "tw_rooks_cache", "open": "Lift the tarred plank", "name": "What Rook Kept of His Mother's"}
+  {"kind": "secret", "is": "bottom", "id": "tw_rooks_bottom", "of": "tw_rooks_cache", "open": "Lift the tarred plank", "name": "What Rook Kept of His Mother's"},
+  {"kind": "door", "id": "tw_crypt_gate", "at": [1273.9, -2.56, -405.2], "yaw": -23.5, "name": "Turnkey’s ring", "opens": "key", "key": "tw_turnkeys_ring", "look": "iron", "carried_by": [{"camp": "thornwall_watch_turnkey", "mob": 0}], "shut": "Locked. The Turnkey walks his rounds with the ring on his belt", "says": "It is the smallest key on the ring. Cold air comes up from the family’s side."},
+  {"kind": "secret", "is": "wall", "id": "tw_peters_wall", "at": [1255.65, -7.56, -352.0], "yaw": -14.0, "clues": ["scratches", "clean_joint"], "distance_m": 7, "open": "Pull the loose bricks towards you", "says": "The bricks were never mortared. Behind them somebody has dug, and gone on digging."},
+  {"kind": "secret", "is": "writing", "id": "tw_peters_words", "at": [1266, -8.8, -361.5], "yaw": 37.0, "open": "Read what is cut beside the first prop", "name": "Forty paces. Tam holds the light. It smells of roses"},
+  {"kind": "cache", "look": "sack", "id": "tw_peters_cache", "at": [1289.4, -10.8, -387.2], "name": "What Four Prisoners Had in Their Pockets", "yaw": -60.0},
+  {"kind": "secret", "is": "wall", "id": "tw_still_wall", "at": [1321.92, 2.44, -391.31], "yaw": 30.964, "clues": ["light", "scratches"], "distance_m": 7, "open": "Turn the empty rack aside", "says": "The rack swings on a pin. It smells of oranges and of something that is not."},
+  {"kind": "secret", "is": "writing", "id": "tw_still_words", "at": [1315.9, 2.44, -398.5], "yaw": 76.0, "open": "Read the lines over the still", "name": "One drop to each glass. Two to mine. None for Rook"},
+  {"kind": "cache", "look": "coffer", "id": "tw_still_cache", "at": [1319.3, 2.44, -399.4], "name": "The Lady's Receipts", "yaw": -15.0},
+  {"kind": "secret", "is": "stone", "id": "tw_pells_stone", "at": [1317.2, 2.44, -379.7], "yaw": 31.0, "open": "Work the wine-dark brick loose", "name": "What Pell Never Poured"},
+  {"kind": "secret", "is": "tripwire", "id": "tw_ramp_wire", "at": [1331.7, 2.44, -386.7], "yaw": 107.0, "open": "Snip the smugglers' wire"}
  ],
  "pools": [
   {
@@ -281,7 +290,7 @@
     "ledges": [
      {
       "y_m": 6,
-      "width_m": 4
+      "width_m": 5
      }
     ]
    }
@@ -770,6 +779,9 @@
    "height_m": 5
   },
   {"id": "rooks_hole", "kind": "chamber", "at": [1231.63, -1.56, -352.3], "size": [3.6, 5, 3.6], "yaw_deg": -149.036, "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.4}},
-  {"id": "rooks_way", "kind": "tunnel", "points": [[1240.89, -1.56, -342.69], [1236.09, -1.56, -343.89], [1232.66, -1.56, -347.67], [1231.63, -1.56, -352.3]], "width_m": 4, "height_m": 4.6}
+  {"id": "rooks_way", "kind": "tunnel", "points": [[1240.89, -1.56, -342.69], [1236.09, -1.56, -343.89], [1232.66, -1.56, -347.67], [1231.63, -1.56, -352.3]], "width_m": 4, "height_m": 4.6},
+  {"id": "still_room", "kind": "chamber", "at": [1318.58, 2.44, -396.88], "size": [4, 5.2, 4], "yaw_deg": -149.036, "pillars": [], "form": {"plan": "octagon", "roof": "bell", "spring": 0.55}},
+  {"id": "still_way", "kind": "tunnel", "points": [[1323.72, 2.44, -388.31], [1321.92, 2.44, -391.31], [1318.58, 2.44, -396.88]], "width_m": 4, "height_m": 4.6},
+  {"id": "peters_way", "kind": "tunnel", "points": [[1254.7, -7.56, -348.4], [1256.4, -7.56, -355.0], [1266, -8.8, -361.5], [1279, -10.4, -371.5], [1288, -10.8, -386], [1290.5, -9.5, -400], [1288, -6.5, -411], [1279.3, -3.93, -418.2]], "width_m": 4, "height_m": 4.6}
  ]
 }

@@ -60,7 +60,7 @@ The Below Market is the inhabited crossroads. The quiet path through it and the 
 | Crooked Drains | 3–5 | Read the water marks, pick a lone scavenger, discover who stole the cheese. | A shelf above the intake and the broken parapet. |
 | Forgotten Cellars | 4–7 | Listen for a patrol through the floorboards. Choose the cooper’s loft or the wine run. | Unbar the inn hatch from below. A familiar floor is suddenly a ceiling. |
 | Lanterncap Wood | 6–10 | [Reworked](underways_lanterncap.md): puffballs that blind friend and foe under tree-sized luminous caps. The Gillmother calls her young. | One rare bloom opens beside the vent when the works run. |
-| Rustworks | 8–12 | Trace a belt to its drive. Stop a stamping press or use the maintenance walk beside it. | Restart a freight route back to the cellars. Leave the stairs open. |
+| Rustworks | 8–12 | Machines walk rounds and wait in stalls. Break the alarm bell before you fight in its hall. [How it plays](underways_rustworks.md) | Restart a freight route back to the cellars. Three hidden rooms, one of them a way past two halls. |
 | Below Market | 10–14 | Lantern bridges link homes suspended between pillars. Decide whose water claim to support. | A safe inn, merchants, gossip, a bargain with the cartographer and a possible earned bind. |
 | Blackwater | 12–16 | Navigate an underground lake by fishing lights. Something large moves beneath the nets. | Find the second landing by looking back at the reflections. |
 | Inverted Towers | 15–19 | Enter a roof bolted into the cavern ceiling and descend through occupied floors. Read chains, anchors and load-bearing stone. | Lower a stair to the market’s far side. See the warning shutter from above. |
@@ -76,7 +76,7 @@ These are fixed population bands. An experienced adventurer passing the cheese s
 | Market storm drain | Crooked Drains, 3 | Cheese tracks, the fisherman and a broad stair with daylight behind you. |
 | Inn cellar | Forgotten Cellars, 4 | Casks stamped with the inn’s mark. Unbar the hatch on the first return, then use it both ways. |
 | Broken aqueduct outside town | Lanterncap Wood, 6 | Luminous caps grow through a breach. A dry ledge looks onto the first pack. |
-| Abandoned factory | Rustworks, 8 | The stopped drive starts clanking before you reach the inspection walk. |
+| Abandoned factory | Rustworks, 8 | A tag board without a tag, and one boiler hand walking its round far down the inspection walk. |
 | Farm well | Below Market outskirts, 11 | A bell rope, an occupied landing and a warning scratched into the windlass. |
 | Sea cave | Blackwater, 14 | A swim to a lit shelf. Air, a place to turn back and a visible way out before combat. |
 

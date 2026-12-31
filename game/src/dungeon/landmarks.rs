@@ -26,6 +26,7 @@ mod clock;
 mod cooper_den;
 mod rat_king;
 pub(crate) mod lanterncap;
+pub(crate) mod rustworks;
 pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
@@ -36,6 +37,7 @@ pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};
 mod reef;
 pub(crate) mod hewn;
 mod hollow_sun;
+mod hollow_sun_dress;
 mod household;
 mod hollow_sun_low;
 mod drowned;
@@ -43,6 +45,7 @@ mod graves;
 mod lairs;
 pub(super) mod melt;
 mod bellkeeper;
+mod weir_cistern;
 mod boiler;
 mod low_shift;
 mod mariner;
@@ -310,6 +313,8 @@ pub enum EntranceStyle {
     Mill,
     /// The house of the dead who were given bells ([`bellkeeper`]).
     BellHouse,
+    /// The waterworks that gnolls take apart ([`weir_cistern`]).
+    WeirCistern,
     /// The great boiler and its engine ([`boiler`]).
     Boiler,
     /// The furnace that breathes, and the coiners' press ([`mint`]).
@@ -423,6 +428,7 @@ pub(super) fn built(
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
+        EntranceStyle::WeirCistern => art = weir_cistern::prepare(works::Works::new(w, "concord_face", 3., batches, lamps, solids))?,
         EntranceStyle::BellHouse => art = bellkeeper::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
         EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
@@ -530,6 +536,7 @@ pub(super) fn prepare(
             | EntranceStyle::LowShift
             | EntranceStyle::Mill
             | EntranceStyle::BellHouse
+            | EntranceStyle::WeirCistern
             | EntranceStyle::Boiler
             | EntranceStyle::Mint
             | EntranceStyle::Dynamo
