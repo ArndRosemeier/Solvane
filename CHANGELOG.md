@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.261 (2026-12-31)
+
+Single enemies that beat some classes far too often, repaired.
+
+- Computer companions no longer cast a root or a sleep again and again on somebody who is immune to it. A druid beside you is of use against ghosts now.
+- Companion paladins no longer stop in the middle of a fight to cast their blessings anew, and they break spells and finish a wounded enemy more often. Companion monks, rogues and warriors play better too.
+- Rogues get a trait at level 24, Seasoned Knife: 15% more health and 15% more damage. They lost too many fights against single casters, outsiders, liches and dragonkin.
+
 ## 1.260 (2026-12-31)
 
 - Mirelle's Flooded Dig: the walls that burst are striped clay like the rest of the trench and no longer grey stone. The drowned scholars stand alone, and the timbermen last less long, so that every class can win each ordinary fight there by itself.

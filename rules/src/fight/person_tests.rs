@@ -129,3 +129,24 @@ fn ordinary_hands_break_a_cast_at_its_end() {
     }
     assert!(broken > 2, "only {broken} casts broken in a minute");
 }
+
+#[test]
+fn nobody_roots_a_ghost_that_no_root_holds() {
+    let vines = |family: &str| {
+        let mut f = world();
+        f.enable_events();
+        let me = f.add_unit(player("druid", 24), Side::Players, 0.);
+        let foe = f.add_unit(mob(family, 24), Side::Mobs, 15.);
+        f.engage();
+        f.set_target(me, foe);
+        let mut cast = 0;
+        for _ in 0..400 {
+            f.step();
+            let used = f.take_events().into_iter().filter(|e| matches!(e, FightEvent::Used { ability, .. } if ability.as_str() == "grasping_vines"));
+            cast += used.count();
+        }
+        cast
+    };
+    assert_eq!(vines("spectral"), 0);
+    assert!(vines("humanoid") > 0, "whom it holds is rooted as before");
+}

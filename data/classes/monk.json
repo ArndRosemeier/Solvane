@@ -769,7 +769,7 @@
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.5
+          "pct": 0.8
         }
       ]
     },
@@ -778,7 +778,7 @@
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.8
+          "pct": 0.9
         },
         {
           "if": "has_aggro"
@@ -799,7 +799,7 @@
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.35
+          "pct": 0.4
         },
         {
           "if": "self_lacks",
@@ -906,7 +906,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "ki",
-          "pct": 0.35
+          "pct": 0.4
         }
       ]
     },
@@ -939,7 +939,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "ki",
-          "pct": 0.75
+          "pct": 0.85
         }
       ]
     },
@@ -949,7 +949,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "ki",
-          "pct": 0.9
+          "pct": 0.98
         }
       ]
     },
@@ -986,7 +986,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "ki",
-          "pct": 0.75
+          "pct": 0.95
         }
       ]
     },

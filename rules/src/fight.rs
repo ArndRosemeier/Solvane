@@ -4813,6 +4813,7 @@ impl<'r> Fight<'r> {
                 .any(|a| a.id == step.ability && a.target != TargetKind::Enemy))
             && step.when.iter().all(|c| self.check(id, u.target, c))
             && !self.kiting_forbids_cast(id, &step.ability)
+            && !self.wastes_a_hold(id, &step.ability)
     }
 
     /// The first usable entry on a guest's copy of its own class rotation.
