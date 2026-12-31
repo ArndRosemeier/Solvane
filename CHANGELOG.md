@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Quarry of Ur-Korrath made anew. Slavers have prisoners break the giants' last stone. Kill the drivers of a gang and its prisoners
+  drop their hammers and run up the haul road, and the next pair of drivers comes to see what the noise is.
+- The watchers on the rim and the benches whistle, and the pit's drivers come up the road. Drivers walk their rounds over the pit floor,
+  the benches and through the galleries.
+- The gate of the giants' stair is wound up at the gate itself, from inside.
+- Three hidden places in the quarry, one of them a way round the overseer, and four small finds.
+- For every place: prisoners (`captives`), and a watch that `warns` a crew elsewhere.
+
 ## 1.195 (2026-12-31)
 
 - The Sunken Lens: the mirrors round the great lens are of polished bronze, its glass is greener, and the keeper's bed and shelf no longer

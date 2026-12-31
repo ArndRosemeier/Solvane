@@ -365,6 +365,7 @@ impl Host {
         self.camp_specs.insert(c, spec);
         self.index_camp_cells(c, cells);
         self.crew_installed(c);
+        self.captives_installed(c);
         self.set_camp_asleep(c, true);
         c
     }
@@ -634,7 +635,7 @@ impl Host {
     /// Materializes one slot `(c, variant)` of a lazy camp into a recycled
     /// (or newly allocated) `UnitId`.
     pub(super) fn materialize_slot(&mut self, c: usize, variant: usize) -> Option<UnitId> {
-        if !self.mimic_out(c) || !self.crew_slot_out(c, variant) || !self.nest_slot_out(c, variant) {
+        if !self.mimic_out(c) || !self.crew_slot_out(c, variant) || !self.nest_slot_out(c, variant) || self.captives_away(c) {
             return None;
         }
         let cm = self.camps.get(c)?.mobs.get(variant)?.clone();

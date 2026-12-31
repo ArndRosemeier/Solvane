@@ -211,7 +211,7 @@ impl Nest {
 }
 
 impl Member {
-    fn mob(&self) -> CampMob {
+    pub(super) fn mob(&self) -> CampMob {
         CampMob {
             creature: self.creature.clone(),
             level: self.level,

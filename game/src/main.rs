@@ -1292,6 +1292,8 @@ fn watch_camp(
         side: None,
         crew: None,
         nest: None,
+        captive: None,
+        warns: None,
         active: Vec::new(),
         named: Vec::new(),
         starter: false,

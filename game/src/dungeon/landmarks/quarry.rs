@@ -3,10 +3,12 @@
 //! and those the basilisk looked at. All of it stands where the warren's data
 //! puts the pit, its block and its pieces.
 use super::super::weather;
-use super::hewn::{axes, block, petrified, stone_of, Hall, SAWN, SPLIT};
+use super::hewn::{axes, block, petrified, stone_of, Dress, Hall, SAWN, SPLIT};
 use super::*;
 use solvane_areas::dungeon::{Mouth, Pit};
 use solvane_areas::noise::Rng;
+
+mod kept;
 
 const STONE: &str = "korrath_wall";
 const TILE_M: f32 = 4.2;
@@ -70,7 +72,8 @@ pub(super) fn prepare(
     halls(w, &mut rng, &mut out)?;
     saw(w, &mut rng, &mut out)?;
     looked_at(w, &mut out)?;
-    Ok(())
+    // Last, so that nothing older draws other numbers for it.
+    kept::prepare(w, &mut rng, &mut out)
 }
 
 fn finish(mut m: Casting, places: Vec<Place>, out: &mut Out) -> EngineResult<()> {

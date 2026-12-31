@@ -101,7 +101,9 @@
           "scents": "has smelled the blood, and comes for it",
           "feeds": "has its head down and feeds",
           "pipes": "pipes the crew to their feet",
-          "slackens": "goes slack, and the bones are only bones"
+          "slackens": "goes slack, and the bones are only bones",
+          "breaks_loose": "drops the hammer and runs for the way out",
+          "hears_them": "has heard the prisoners run, and comes to look"
         }
       }
     ]
@@ -367,6 +369,10 @@
         8,
         24
       ],
+      "work": [
+        14,
+        40
+      ],
       "sleep": [
         60,
         120
@@ -381,6 +387,7 @@
       "laugh": 0.7,
       "watch": 1.25,
       "chant": 0.7,
+      "work": 0.7,
       "sleep": 0.45
     },
     "company": [
