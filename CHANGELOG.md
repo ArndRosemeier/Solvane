@@ -8,6 +8,21 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Camp fires glow in the night air again, so that you see them from far over the land.
 - For makers: flames, smoke and glow of the camps' fires run only within reach of the eye (`camps/burning.rs`), so the world may have as many fires as it likes.
 
+## 1.340 (2026-12-31)
+
+- The game starts again: two brooks near Solkara run where they always did, and the land round the town has room for its animals.
+- The Lost Clutch above Solkara's eastern shore lies on a level shelf now, with a nest of its own: black rock and burnt branches, three cold eggs, two empty
+  hollows, and the gap where a sledge went through the rim.
+- The Slough, the wyrm's shed skin, looks like dry scaled horn, no longer glows and rests on the ground.
+- Drake hatchlings on the Ember Terraces bask alone, one to a ledge. Two at once were too much for most casters.
+
+## 1.339 (2026-12-31)
+
+- Three sights off the road in the Pineward March: the Tally Pine, on which the militia and the Redjaw both hang their
+  trophies; the Burnt Watch by the Watch-Road, where somebody else sleeps every few nights; and Ironhide's Pine, clawed
+  higher than a man can reach.
+- Redjaw hunt the steep pines round the Gnollcrag two at a time, more bears and lynxes roam, fewer spiders, and the fog is thinner.
+
 ## 1.338 (2026-12-31)
 
 - The game starts again: the hills of Khaz-Dûrn had one word too many in the wild animals' file. The two billy goats have portraits, and the world map shows the new hills.
