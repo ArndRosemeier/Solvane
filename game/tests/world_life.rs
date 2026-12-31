@@ -1400,7 +1400,7 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
 fn places_that_change_hands_see_all_their_holders_come_and_go() {
     let life = plan();
     assert!(life.held.iter().any(|p| p.region == "cinderwick_the_brass_quays"));
-    for p in &life.held {
+    for p in life.held.iter().filter(|p| p.stays_days.is_none()) {
         let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));
         let mut came = vec![0; p.who.len()];
         for half in 0..400 {
@@ -1418,6 +1418,32 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
             assert!(h.camps.iter().all(|id| camp(id).named.is_empty()), "a named one never moves out");
         }
         assert!(came.iter().all(|n| *n > 10), "{}: {came:?}", p.id);
+    }
+}
+
+/// Most groups of a start town's outer bands have a second home and change
+/// between the two, a third of them each day. Those by the gate stay.
+#[test]
+#[ignore = "slow: needs the shared world life plan; over the 100 ms fast-test limit"]
+fn the_outer_groups_of_a_start_town_move_on_from_day_to_day() {
+    let life = plan();
+    let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap();
+    for town in ["valenport", "brambleford", "oakhaven", "solkara", "cinderwick", "grom_vash"] {
+        let ring = format!("{town}_start_");
+        let moving: Vec<_> = life.held.iter().filter(|p| p.id.starts_with(&ring)).collect();
+        for p in &moving {
+            let [a, b] = [0, 1].map(|i| camp(&p.who[i].camps[0]));
+            assert!(a.starter && b.starter && a.named.is_empty() && solvane_base::flat::dist(a.at, b.at) >= 28.0, "{}", p.id);
+            let who = |c: &solvane_game::encounters::Camp| c.mobs.iter().map(|m| (m.creature.clone(), m.level)).collect::<Vec<_>>();
+            assert_eq!(who(a), who(b), "{}", p.id);
+        }
+        let at = |day| moving.iter().map(|p| p.holder(life_camps::SEED, day, 12.0, Default::default())).collect::<Vec<_>>();
+        let gone: Vec<f32> = (0..6)
+            .map(|day| at(day).iter().zip(at(day + 1)).filter(|(a, b)| **a != *b).count() as f32 / moving.len() as f32)
+            .collect();
+        println!("{town}: {} groups have two homes; moved from day to day: {gone:.2?}", moving.len());
+        assert!((40..=72).contains(&moving.len()), "{town}: {}", moving.len());
+        assert!(gone.iter().all(|g| (0.15..0.55).contains(g)), "{town}: {gone:?}");
     }
 }
 

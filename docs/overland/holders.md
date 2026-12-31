@@ -49,7 +49,10 @@ to write for it. The land is planned in cells of 128 m. Each keeps its groups fo
 gets somebody else. Each cell has its own morning, so a third of the land is new every day.
 
 - A cell changes only when no player is within 400 m and everybody in it sleeps. The dead stay dead for their own time while their group is there.
-- What stays: camps and places with a story, quest places, named ones, road guards, held places, the rings round the start towns.
+- What stays: camps and places with a story, quest places, named ones, road guards, held places, the groups right outside a start town's gate.
+- The outer bands of a start town's ring move too, in their own way: each group has a second home in its band and changes between the two
+  (`stays_days` of a band in `starter_rings.json`, `areas/src/life/ring_moves.rs`). So the beginners' hunting stays as rich as it was,
+  kind by kind, and while somebody has a quest to hunt them they are at their first home, where the arrow leads.
 - `areas/src/overland_cells/moves.rs` counts the days, `game/src/host_overland_moves.rs` changes a loaded cell.
 
 ## What it is in the game
