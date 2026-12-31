@@ -1917,6 +1917,34 @@
       }
     },
     {
+      "id": "tibb_dryhand",
+      "name": "Tibb Dryhand",
+      "title": "Dealer in Wet Goods",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick_under_vaults",
+      "post": "dungeon:cinderwick_under_vaults",
+      "hail": "Wipe your feet, {name}. Dry side’s here, wet side’s there, and I buy from both. The [corsairs] bring me what they’ve taken, the [drowned] bring me what was taken from them, and it’s remarkable how often it’s the same spoon. You may rob the [till], everybody does.",
+      "trade": "curios",
+      "topics": {
+        "corsairs": {
+          "say": "Red-Sails. They’ve got a dead man’s ship in a dry dock and they’re waiting for a tide that won’t come. If one of them has a pipe on a string, start with that one. The prize crew sits up at the winch, and when it’s piped it comes down two at a time."
+        },
+        "drowned": {
+          "say": "The same crew, from before. Marlowe’s. They lie in the shallows and look at the ceiling, and then the water round them [foams], and then they want their ship back. They’ve never been rude to me. I pay them in dry socks."
+        },
+        "foams": {
+          "say": "That’s your three seconds. Step back, or hit the thing while it’s still lying down. If it never gets up, it never happened. Marlowe can call them up one by one, so go round and see to the ones near the captain first, if you can do it quietly."
+        },
+        "till": {
+          "say": "The top’s for thieves. I put something in it every morning, it keeps them from looking underneath. How do I get my goods out? [Dry]. That’s all I’ll say about it."
+        },
+        "dry": {
+          "say": "Everything in this room sweats, doesn’t it? The walls, the ledgers, me. Well, not everything. I count eleven bricks that don’t."
+        }
+      }
+    },
+    {
       "id": "vek_sixcups",
       "name": "Vek Six-Cups",
       "title": "Gate Runner",
