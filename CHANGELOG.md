@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The crier and the Rent Collector of the Below Market can hold their lamp and their spike now. The game stopped where they came into view.
+- In the Below Market a lamp of the counting house hangs from the roof, and the bills are pasted on the rock instead of before it.
+
 ## 1.244 (2026-12-31)
 
 - The Underways load again: a line of washing in the Below Market was tied to a wall that is a passage now, and that stopped the whole place.
