@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Fog lives: it stands in banks with torn tops that drift over the land and change their shape, and between them are clear lanes in which
-  you see far. It lies in the low ground, and hills stand out of it. The even grey veil over everything is gone.
-  Dust storms stand in banks as well, brown and faster. Steam and smoke behind a bank are hidden by it.
-
 ## 1.385 (2026-12-31)
 
 - **The Chasm of Falling Roots is wild** (levels 22 to 36): the roots carry every sound, and everybody listens at them. House Drath's listeners and
