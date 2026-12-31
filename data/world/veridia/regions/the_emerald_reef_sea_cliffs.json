@@ -1,5 +1,6 @@
 {
-  "note": "Scale-kin raiders on the heath above the reef; harpies and griffins on the cliffs, pumas in the salt-bent pines, alligators in the ponds.",
+  "note": "The sea goes out twice a day here, and whoever lives on this coast lives by it: at low water corsairs and crabs come down to what it leaves, at high water the Scale-Kin come up with it. By night the drowned College walks to its lecture. How it plays and why: docs/overland/the_emerald_reef_sea_cliffs.md.",
+  "birds": "gull",
   "levels": {
     "anchors": [
       {
@@ -13,27 +14,306 @@
       }
     ]
   },
-  "pockets": {},
+  "pockets": {
+    "wall_stub": 4,
+    "outcrop": 4,
+    "cairn": 2,
+    "gully": 2,
+    "thicket": 1,
+    "copse": 1
+  },
   "life": [
     {
-      "recipe": "alligator_pond",
-      "per_km2": 4
+      "recipe": "reef_raiders",
+      "per_km2": 6
     },
     {
-      "recipe": "scale_kin_raiders",
-      "per_km2": 10
-    },
-    {
-      "recipe": "gorge_harpies",
-      "per_km2": 8
-    },
-    {
-      "recipe": "puma_prowling",
+      "recipe": "reef_corsairs",
       "per_km2": 7
     },
     {
-      "recipe": "crag_griffins",
+      "recipe": "reef_crabs",
+      "per_km2": 7
+    },
+    {
+      "recipe": "reef_scholars",
       "per_km2": 6
+    },
+    {
+      "recipe": "reef_harpies",
+      "per_km2": 2.6
+    },
+    {
+      "recipe": "reef_puma",
+      "per_km2": 2.2
+    },
+    {
+      "recipe": "reef_squall",
+      "per_km2": 3
+    },
+    {
+      "recipe": "crag_griffins",
+      "per_km2": 2
+    }
+  ],
+  "holders": [
+    {
+      "note": "The Last Lecture lies bare at low water only: by night they come back to their seats, by day somebody looks for what the college was rich in.",
+      "place": "last_lecture",
+      "offset_m": [0, 5.5],
+      "who": [
+        {"recipe": "reef_reading", "weight": 3, "sign": "the_dead"},
+        {"recipe": "reef_stash", "weight": 2, "active": ["low_water"], "sign": "robbers"}
+      ],
+      "empty": 1
+    },
+    {
+      "note": "What is left of the College's outer walls. The tide says who has them.",
+      "kind": "wall_stub",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "reef_stash",
+          "weight": 3,
+          "active": [
+            "low_water"
+          ],
+          "sign": "robbers"
+        },
+        {
+          "recipe": "reef_landing",
+          "weight": 3,
+          "active": [
+            "high_water"
+          ],
+          "sign": "war_clan"
+        },
+        {
+          "recipe": "reef_reading",
+          "weight": 3,
+          "sign": "the_dead"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Rocks one can sit behind: the puma lies there when nobody with a boat does.",
+      "kind": "outcrop",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "reef_puma",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "reef_stash",
+          "weight": 2,
+          "active": [
+            "low_water"
+          ],
+          "sign": "robbers"
+        },
+        {
+          "recipe": "reef_landing",
+          "weight": 2,
+          "active": [
+            "high_water"
+          ],
+          "sign": "war_clan"
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "great": {
+    "note": "On some days a whole raid comes up out of the sea at high water, crosses the hook and goes down on the other side. On some nights a whole lecture walks home. And now and then an island gets up and moves. Most days have nothing.",
+    "often": 0.3,
+    "may": [
+      {
+        "id": "island_moves",
+        "what": "crosses",
+        "who": [
+          "nobodys_island"
+        ],
+        "weight": 4,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "full_raid",
+        "what": "crosses",
+        "who": [
+          "scale_kin_spear_guard",
+          "scale_kin_spear_guard",
+          "scale_kin_spear_guard",
+          "reef_net_caster",
+          "reef_net_caster",
+          "reef_net_caster"
+        ],
+        "weight": 2,
+        "times": [
+          "high_water"
+        ],
+        "apart_m": 3.0
+      },
+      {
+        "id": "end_of_lecture",
+        "what": "crosses",
+        "who": [
+          "tide_scholar",
+          "tide_scholar",
+          "tide_scholar",
+          "tide_scholar",
+          "tide_scholar",
+          "tide_scholar",
+          "tide_scholar"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 2.6
+      }
+    ]
+  },
+  "trails": [
+    {
+      "id": "where_the_island_dug",
+      "note": "Nobody's Island comes ashore to lay, covers it well and leaves a furrow a cart could use.",
+      "maker": "nobodys_island",
+      "prints": ["drag", "slither"], "signs": ["twig"],
+      "cunning": "easy",
+      "length_m": 220,
+      "to": [[3000, 5404], [3060, 6010], [2560, 6440]],
+      "leads": {"buried": "Nest of the walking island"},
+      "fills_h": 96
+    },
+    {
+      "id": "dry_cave_crate",
+      "note": "Out of the caves at low water, with something heavy.",
+      "maker": "people",
+      "who": "corsairs",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2950,
+          5200
+        ],
+        [
+          3000,
+          5854
+        ],
+        [
+          2250,
+          6754
+        ]
+      ],
+      "leads": {
+        "buried": "Red-Sail sea chest"
+      },
+      "fills_h": 72
+    },
+    {
+      "id": "wet_tails",
+      "note": "Scale-Kin on their way up from the water.",
+      "maker": "scale_kin_spear_guard",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "claw",
+        "slither"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          3100,
+          5100
+        ],
+        [
+          2950,
+          6080
+        ]
+      ],
+      "leads": {
+        "lair": "reef_landing"
+      }
+    },
+    {
+      "id": "orchard_thief",
+      "note": "A big cat with something in its mouth that was somebody's.",
+      "maker": "plumstone",
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "hair",
+        "blood"
+      ],
+      "cunning": "sharp",
+      "length_m": 450,
+      "to": [
+        [
+          2700,
+          6480
+        ],
+        [
+          3300,
+          6230
+        ]
+      ],
+      "leads": {
+        "named": "plumstone"
+      }
+    },
+    {
+      "id": "late_for_lecture",
+      "note": "Somebody ran here with an armful of books, and lost his way in the dark.",
+      "maker": "people",
+      "who": "somebody in a hurry, with wet shoes",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "rare",
+      "length_m": 600,
+      "to": [
+        [
+          3000,
+          5060
+        ],
+        [
+          2480,
+          6480
+        ],
+        [
+          3350,
+          5300
+        ]
+      ],
+      "leads": {
+        "buried": "Satchel of the College of the Tide"
+      }
     }
   ]
 }

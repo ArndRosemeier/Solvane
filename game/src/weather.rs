@@ -20,6 +20,7 @@ use engine::particles::{
     ParticleBlend, ParticleMode, ParticleShape, ParticleSilhouette, SizeOverLife,
 };
 use engine::prelude::*;
+use solvane_base::srgb::Srgb;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
 
@@ -310,6 +311,9 @@ pub struct RegionClimate {
     /// brown and with a wind in it. It shortens sight and calls out whoever comes with `fog`.
     #[serde(default)]
     pub dust_storms: f32,
+    /// What the storm blows about: red earth unless the region says otherwise.
+    #[serde(default = "red_earth")]
+    pub storm_color: Srgb,
     /// What falls here falls as snow.
     #[serde(default)]
     pub snow: bool,
@@ -317,6 +321,10 @@ pub struct RegionClimate {
 
 fn one() -> f32 {
     1.0
+}
+
+fn red_earth() -> Srgb {
+    fog_bank::EARTH
 }
 
 impl WeatherFile {
@@ -1986,6 +1994,12 @@ impl WeatherSystem {
         (strikes, due_thunder)
     }
 
+    /// The colour of what a storm blows about at `eye`.
+    fn storm_color(&self, continent: &Continent, eye: Vec3) -> Srgb {
+        let biome = &continent.map.regions[continent.region_index(eye.x, eye.z)].biome;
+        self.file.regions.get(biome).map_or_else(red_earth, |r| r.storm_color)
+    }
+
     /// Per-frame lightweight weather update: updates Engine's `SkyWeather`, wind,
     /// rain-particle shelter gating, indoor broken-window [`RainBreach`] rain strength,
     /// distant/local storm [`Lightning`], delayed [`Stock::Thunder`] audio, camera-centered
@@ -2023,7 +2037,8 @@ impl WeatherSystem {
         world.set_wind(state.wind)?;
 
         let fog = if state.under_rock { 0.0 } else { state.sky.fog };
-        self.fog_bank.follow(world, continent, eye, [fog, state.dust], state.wind, dt)?;
+        let storm = self.storm_color(continent, eye);
+        self.fog_bank.follow(world, continent, eye, [fog, state.dust], storm, state.wind, dt)?;
 
         // 2. Storm lightning (local + distant horizon spots) & speed-of-sound delayed thunder.
         let ov_for_spot = self.override_kind;
@@ -2426,6 +2441,10 @@ mod tests {
         assert!((4..200).contains(&blowing), "{blowing} of 400 quarter hours in a dust storm");
         assert!(steppe.iter().all(|(d, rain)| *d < 0.85 || *rain < 0.2), "it rains in a dust storm");
         assert!((0..400).all(|s| dust("suncoast_downs", s).0 == 0.0));
+        // Under the torn sky it is star-ash that blows, and that is green.
+        let [r, g, b] = wf.regions["the_veil_scarred_basin"].storm_color.0;
+        assert!(g > r && g > b);
+        assert_eq!(wf.regions["the_eastern_bloodsteppe"].storm_color, red_earth());
     }
 
     #[test]

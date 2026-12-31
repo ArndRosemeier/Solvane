@@ -77,7 +77,11 @@
       {"id": "red_cape", "cave": [2611, -3090, -11], "wreck": [2590, -3090, 70], "keepers": ["ebb_crab", "ebb_crab"]},
       {"id": "deepwood_bight", "cave": [6231, -496, 47], "wreck": [6247, -514, -40], "keepers": ["ebb_crab", "ebb_crab"]},
       {"id": "reef_spit", "cave": [2022, 5938, 49], "wreck": [2038, 5920, -35], "keepers": ["ebb_crab", "ebb_crab"]}
-    ]
+    ],
+    "daily": {
+      "note": "The Emerald Reef has a tide of its own, twice a day: low water about 11 and 23 o'clock, high about 5 and 17. `low_water` and `high_water` in anybody's `active` are its hours (areas/src/times.rs).",
+      "at": [3300, 5650], "drops_m": 2.2, "reach_m": [1500, 2100]
+    }
   },
   "herd": {
     "regions": ["suncoast_downs", "brambleford_vale", "the_amber_riverlands", "the_eastern_bloodsteppe", "grom_vash_the_red_crags", "valenport_the_harbor_wards", "the_ironspine_highlands"],

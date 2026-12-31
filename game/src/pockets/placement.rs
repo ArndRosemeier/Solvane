@@ -51,7 +51,8 @@ pub(super) fn placements(p: &PlannedPocket) -> impl Iterator<Item = Pose<'_>> {
                 None => rng.range([0.0, 360.0]),
             };
             let tilt = (d.tilt_deg > 0.)
-                .then(|| std::array::from_fn(|_| rng.range([-d.tilt_deg, d.tilt_deg])));
+                .then(|| std::array::from_fn(|_| rng.range([-d.tilt_deg, d.tilt_deg])))
+                .or(d.lean_deg);
             Pose {
                 rule: d,
                 index: i as usize,

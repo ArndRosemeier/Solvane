@@ -1,0 +1,39 @@
+{
+  "note": "A spear of the Fang, often with a coil-singer behind it. They carry green water up to the bowls, and a light.",
+  "id": "basin_fang_bearers",
+  "name": "Fang water-bearers",
+  "faction": "shattered_fang_cult",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 3.0
+  },
+  "mobs": [
+    {
+      "creature": "scale_kin_spear_guard",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "fang_coil_singer",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

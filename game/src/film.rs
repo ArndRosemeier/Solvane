@@ -40,6 +40,8 @@
 //!   the player is there to be hunted.
 //! - `front`: the camera's frame follows the thick of the fighting on the
 //!   nearest war front, or its battle line while nobody fights there.
+//! - `whom`: a part of a camp's id (`smugglers_`): the camera's frame goes
+//!   with the nearest living one of such a camp, wherever they walk.
 
 use crate::events::check::EventCheck;
 use crate::gate::{Gate, Stand};
@@ -138,6 +140,13 @@ fn thick_of_it(host: &Host, at: Vec3, from: Option<Vec3>) -> Option<[f32; 2]> {
     Some([x / sum, z / sum])
 }
 
+/// The feet of the living mob nearest to `at` whose camp's id holds `word`.
+fn nearest_of(host: &Host, word: &str, at: Vec3) -> Option<Vec3> {
+    (host.mobs().filter(|m| m.dead_since.is_none() && host.camps()[m.camp].id.contains(word)))
+        .map(|m| Vec3::from_array(m.feet))
+        .min_by(|a, b| engine::flat::dist(*a, at).total_cmp(&engine::flat::dist(*b, at)))
+}
+
 /// Whether everything the camera sees of the land has come in.
 fn land_is_in(world: &World, here: &Here) -> bool {
     (world.stream()).is_none_or(|s| s.stats().jobs + s.stats().waiting == 0)
@@ -203,6 +212,8 @@ struct Scene {
     follow: bool,
     #[serde(default)]
     front: bool,
+    #[serde(default)]
+    whom: Option<String>,
     #[serde(default)]
     under_land: bool,
     /// The player's body is in the picture.
@@ -465,6 +476,9 @@ impl Film {
         if scene.great.is_some() {
             self.beast = beast(host, stage.overland.as_deref_mut());
         }
+        if let Some(feet) = scene.whom.as_ref().and_then(|word| nearest_of(host, word, self.at)) {
+            self.at = feet;
+        }
         if scene.front {
             self.follow_fight(host, here.continent, frame.dt);
         }
@@ -521,7 +535,7 @@ impl Film {
                     }
                     if self.event_wait_s > EVENT_WAIT_S * if scene.great.is_some() { 4.0 } else { 1.0 } {
                         println!("film: {} never came: no place for its event", scene.name);
-                        self.end(&scene);
+                        self.end(host, &scene);
                         return Ok(());
                     }
                 }
@@ -550,7 +564,7 @@ impl Film {
                 self.picture(world, &scene, &format!("{}/{n:05}.png", scene.name));
                 self.step = Step::Film(n + 1);
                 if t + frame.dt >= scene.seconds {
-                    self.end(&scene);
+                    self.end(host, &scene);
                 }
             }
             Step::Still(k, lit) => {
@@ -560,7 +574,7 @@ impl Film {
                     self.picture(world, &scene, &format!("{}-{k}.png", scene.name));
                     self.step = Step::Still(k + 1, 0);
                     if k + 1 == scene.keys.len() {
-                        self.end(&scene);
+                        self.end(host, &scene);
                     }
                 }
             }
@@ -611,6 +625,9 @@ impl Film {
         );
         self.step = Step::Load(scene.keys.len() - 1, 0);
         println!("film: {} at {feet:?}, yaw {}", scene.name, self.yaw_deg);
+        for (id, is, at, _) in host.traps_near(who, 60.) {
+            println!("film: {is:?} {id} lies at {at:?}");
+        }
         // The hour stands while the place comes in: the light is ready when it is.
         *stage.sky_speed = 0.0;
         *stage.hide_hud = !scene.hud;
@@ -625,10 +642,13 @@ impl Film {
         Ok(())
     }
 
-    fn end(&mut self, scene: &Scene) {
+    fn end(&mut self, host: &Host, scene: &Scene) {
         // Whoever makes the film of them may take the pictures away now. The
         // last one is written only once this frame is over.
         self.wait_for_disk(1);
+        for m in host.mobs().filter(|m| m.dead_since.is_none() && Vec3::from(m.feet).distance(self.at) < 80.) {
+            println!("film: {} of level {} at {:.0?}, lantern {}, {}", m.name, m.level, m.feet, m.lantern, host.camps()[m.camp].id);
+        }
         println!("film: {} is done", scene.name);
         self.next += 1;
         self.step = Step::Go;

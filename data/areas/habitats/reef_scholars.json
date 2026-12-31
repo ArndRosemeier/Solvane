@@ -1,0 +1,23 @@
+{
+  "note": "Over the heath by night, towards a lecture hall that is not there any more.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.7,
+    "wood": 0.6,
+    "wall_stub": 1.0
+  },
+  "avoids": {
+    "town": 220,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 180,
+  "way": "haunt",
+  "active": [
+    "night"
+  ]
+}

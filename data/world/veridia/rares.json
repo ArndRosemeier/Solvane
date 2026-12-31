@@ -6,6 +6,8 @@
     {"named": "aunt_rivet", "region": "the_steam_vent_valleys", "recipe": "mud_dredgers", "stands_in_for": "brass_dredger"},
     {"named": "whistler", "region": "the_steam_vent_valleys", "recipe": "loose_steam", "stands_in_for": "loose_steam"},
     {"named": "linchpin", "region": "khaz_durn_the_ironspine_gate", "recipe": "cart_wolves", "stands_in_for": "grey_timber_wolf"},
+    {"named": "old_low_water", "region": "the_emerald_reef_sea_cliffs", "recipe": "reef_crabs", "stands_in_for": "shelf_crab"},
+    {"named": "the_late_student", "region": "the_emerald_reef_sea_cliffs", "recipe": "reef_scholars", "stands_in_for": "tide_scholar"},
     {"named": "foreman_halfcord", "region": "the_whispering_deepwood", "recipe": "deep_vein_camp", "stands_in_for": "deep_vein_feller"},
     {"named": "quarantine", "region": "the_ashen_marches", "recipe": "marches_hounds", "stands_in_for": "ash_hound"},
     {"named": "the_unlisted", "region": "the_ashen_marches", "recipe": "marches_sleepers", "stands_in_for": "linen_sleeper"},
@@ -60,6 +62,8 @@
       "recipe": "canyon_scorpions",
       "stands_in_for": "canyon_scorpion"
     },
+    {"named": "lost_property", "region": "the_veil_scarred_basin", "recipe": "basin_lost_spawn", "stands_in_for": "veil_spawn"},
+    {"named": "heavy_landing", "region": "the_veil_scarred_basin", "recipe": "basin_griffin", "stands_in_for": "crag_griffin"},
     {
       "named": "scarmane",
       "region": "the_eastern_bloodsteppe",

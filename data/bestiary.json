@@ -333,6 +333,14 @@
     {"id": "rim_watch_bow", "name": "Rim-Watch bow", "family": "humanoid_archer", "levels": [20, 38], "rank": "standard", "where": ["the_chasm_of_falling_roots"], "faction": "rim_watch", "note": "The other half of a pair of the Rim-Watch."},
     {"id": "linen_thief", "name": "Linen thief", "family": "humanoid", "levels": [20, 34], "rank": "standard", "where": ["the_ashen_marches"], "faction": "red_briar_highwaymen", "note": "Takes the washing of the dead off the racks and sells it in the Riverlands as antique."},
     {"id": "linen_fence", "name": "Linen thief's lookout", "family": "humanoid_archer", "levels": [18, 34], "rank": "minion", "where": ["the_ashen_marches"], "faction": "red_briar_highwaymen", "note": "Counts the bundles, and watches for the owners."},
+    {"id": "reef_net_caster", "name": "Scale-Kin net-caster", "family": "humanoid", "levels": [24, 40], "rank": "minion", "where": ["the_emerald_reef_sea_cliffs"], "faction": "shattered_fang_cult", "note": "Young, from the reef. Has the spear already, and throws the net first."},
+    {"id": "red_sail_wader", "name": "Red-Sail wader", "family": "humanoid", "levels": [24, 40], "rank": "standard", "where": ["the_emerald_reef_sea_cliffs"], "faction": "red_sail_corsairs", "note": "Goes into the sea-caves at low water and comes out with somebody else's crates. Knows the tide table by heart and nothing else."},
+    {"id": "red_sail_spyglass", "name": "Red-Sail tide-watch", "family": "humanoid_archer", "levels": [22, 40], "rank": "minion", "where": ["the_emerald_reef_sea_cliffs"], "faction": "red_sail_corsairs", "note": "Watches the water for the others, and the heath for customers."},
+    {"id": "shelf_crab", "name": "Shelf crab", "family": "crawler", "levels": [22, 40], "rank": "standard", "where": ["the_emerald_reef_sea_cliffs"], "note": "Broad as a cart wheel. Sits on the rock the sea has just left and holds it until it is back."},
+    {"id": "tide_scholar", "name": "Drowned scholar", "family": "skeleton", "levels": [24, 40], "rank": "standard", "where": ["the_emerald_reef_sea_cliffs"], "note": "Of the College of the Tide. Has not heard that the lecture is over."},
+    {"id": "salt_puma", "name": "Salt puma", "family": "feline", "levels": [22, 40], "rank": "standard", "where": ["the_emerald_reef_sea_cliffs"], "note": "Dun like the dry heath. Lives on the goats of the cliffs."},
+    {"id": "walking_wave", "name": "Walking wave", "family": "elemental_frost", "levels": [24, 40], "rank": "standard", "where": ["the_emerald_reef_sea_cliffs"], "note": "Comes ashore with the rain and goes about as if it had an errand."},
+    {"id": "reef_goat", "name": "Cliff goat", "family": "game", "levels": [20, 38], "rank": "minion", "where": ["the_emerald_reef_sea_cliffs"], "note": "The widow Galt's goats, a hundred and some years on. Wild game (data/wildlife.json): harpies and pumas live off them."},
     {"id": "glade_poacher", "name": "Glade poacher", "family": "humanoid", "levels": [2, 4], "rank": "standard", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits"},
     {"id": "lamp_wolf", "name": "Lamp wolf", "family": "beast", "levels": [2, 4], "rank": "standard", "where": ["kraghold_the_south_rim_fjord"]},
     {"id": "pass_giant", "name": "Pass giant", "family": "giant", "levels": [14, 28], "rank": "standard", "where": ["the_ironspine_highlands"], "note": "Sits in a pass of the Ironspine until somebody heavier comes (docs/overland/the_ironspine_highlands.md)."},
@@ -1113,7 +1121,8 @@
       "where": [
         "ziggurat_of_the_shattered_fang",
         "the_emerald_reef_sea_cliffs",
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "shattered_fang_cult"
     },
@@ -1127,7 +1136,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "vanguard_of_solkara",
       "note": "The front rank of Solkara at a war front (fronts.json)."
@@ -1142,7 +1152,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "vanguard_of_solkara",
       "note": "Long spears behind the shields (fronts.json)."
@@ -1157,7 +1168,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "vanguard_of_solkara",
       "note": "Keeps the ranks on their feet (fronts.json)."
@@ -1202,7 +1214,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "shattered_fang_cult",
       "note": "A young naga who sings behind the spears of the Shattered Fang (fronts.json)."
@@ -1217,7 +1230,8 @@
       ],
       "rank": "veteran",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "shattered_fang_cult",
       "note": "A naga who has shed many times. Leads the Shattered Fang at a war front (fronts.json)."
@@ -1582,6 +1596,65 @@
         "the_eastern_bloodsteppe"
       ],
       "note": "Wild game (data/wildlife.json): the herds of the Bloodsteppe, which everybody there follows."
+    },
+    {
+      "id": "ash_ram",
+      "name": "Ash ram",
+      "family": "game",
+      "levels": [
+        34,
+        46
+      ],
+      "rank": "minion",
+      "where": [
+        "the_veil_scarred_basin"
+      ],
+      "note": "Wild game (data/wildlife.json): grey sheep with great horns that graze between the burnt pines. They run from everybody, and stop to look back, which is how the stone ones came about."
+    },
+    {
+      "id": "star_picker",
+      "name": "Star-picker",
+      "family": "humanoid",
+      "levels": [
+        34,
+        48
+      ],
+      "rank": "standard",
+      "where": [
+        "the_veil_scarred_basin"
+      ],
+      "faction": "cliff_bandits",
+      "note": "Lives off what falls out of the torn sky. Was there first, whoever asks."
+    },
+    {
+      "id": "star_picker_lookout",
+      "name": "Star-pickers’ lookout",
+      "family": "humanoid_archer",
+      "levels": [
+        31,
+        48
+      ],
+      "rank": "minion",
+      "where": [
+        "the_veil_scarred_basin"
+      ],
+      "faction": "cliff_bandits",
+      "note": "Looks up while the other looks down."
+    },
+    {
+      "id": "headless_golem",
+      "name": "Golem without a head",
+      "family": "construct",
+      "levels": [
+        40,
+        52
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_veil_scarred_basin"
+      ],
+      "gear_chance": 0.6,
+      "note": "Walks a road that is no longer there (`great` of the Veil-Scarred Basin). It does not look where it goes."
     },
     {
       "id": "steppe_antelope",
@@ -3649,6 +3722,10 @@
     {"id": "the_unlisted", "name": "The Unlisted", "zone": "the_ashen_marches", "place": "Among the sleepers in blue linen, at night", "level": 29, "rank": "veteran", "family": "skeleton", "hp": 1.3, "damage": 1.1, "region": "veridia", "relic_templates": ["The Missing Page"], "abilities": [{"id": "read_you_out", "name": "Ask Your Name", "level": 1, "cast": 2.0, "cooldown": 20, "effects": {"damage": {"amount": {"spell": 1.2}, "type": "shadow"}, "statuses": [{"id": "name_taken", "duration": 8, "tags": ["dot", "curse"], "periodic": {"kind": "damage", "total": {"spell": 1.4}, "type": "shadow"}}]}}], "rotation": [{"ability": "read_you_out"}], "note": "Named rare (data/world/veridia/rares.json). The Court has read every name in its book aloud. This one got up without being called, and will not say what it is called either."},
     {"id": "gate_shy", "name": "Gate-Shy", "zone": "the_ashen_marches", "place": "At the end of a trail that goes round the Iron Quarantine Wall", "level": 30, "rank": "veteran", "family": "boar", "pace": "heavy", "hp": 1.3, "damage": 1.1, "region": "veridia", "relic_templates": ["Gate-Shy’s Tines"], "abilities": [], "rotation": [{"ability": "tusk_gore"}], "note": "Blighted deer do not use the gates. He comes with his trail only (`trails` in the region's file)."},
     {"id": "last_white_stag", "name": "The Last White Stag", "zone": "the_ashen_marches", "place": "Overland, on some days, through the birches of the Marches", "level": 34, "rank": "veteran", "family": "boar", "pace": "heavy", "hp": 2.4, "damage": 1.2, "region": "veridia", "relic_templates": [], "abilities": [], "rotation": [{"ability": "tusk_gore"}], "note": "The oldest stag of the White Marches, from when they were white. As high as a house, and nobody has the heart to burn him. Crosses the region on some days (`great` in its file); slow enough to be left behind."},
+    {"id": "old_low_water", "name": "Old Low-Water", "zone": "the_emerald_reef_sea_cliffs", "place": "On the rocks below the cliffs, when the sea is out", "level": 32, "rank": "veteran", "family": "crawler", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["The Tide-Gauge"], "abilities": [], "rotation": [{"ability": "snap"}], "note": "Named rare (data/world/veridia/rares.json). The shipwrights of the Acre cut a notch in its shell every year it is seen. There are eighty-four."},
+    {"id": "nobodys_island", "name": "Nobody's Island", "zone": "the_emerald_reef_sea_cliffs", "place": "Overland, on some days, asleep above the beaches or on her way across the hook", "level": 36, "rank": "veteran", "family": "megafauna", "pace": "trudging", "hp": 2.6, "damage": 1.2, "region": "ashen_archipelago", "relic_templates": ["The Chart With One Island Too Many"], "abilities": [{"id": "island_settles", "name": "The Island Settles", "level": 1, "cast": 2.6, "cooldown": 15, "dodgeable": true, "aoe": {"radius": 9, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "blunt"}, "statuses": [{"id": "tossed", "duration": 2, "tags": ["stun"], "cc": "stun", "unresistable": true}]}}], "rotation": [{"ability": "island_settles"}], "note": "A sea turtle who once slept so long that a wood grew on her. Three charts show her, each somewhere else. On some days she crosses the land (`great` in the region's file), and wherever she stops she sleeps. Slow enough to be left behind."},
+    {"id": "the_late_student", "name": "The Late Student", "zone": "the_emerald_reef_sea_cliffs", "place": "Among the drowned scholars, at night", "level": 34, "rank": "veteran", "family": "skeleton", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Note of Absence"], "abilities": [{"id": "beg_pardon", "name": "Beg Your Pardon", "level": 1, "cast": 2.0, "cooldown": 20, "effects": {"damage": {"amount": {"spell": 1.2}, "type": "cold"}, "statuses": [{"id": "cold_draught", "duration": 8, "tags": ["dot", "magic"], "periodic": {"kind": "damage", "total": {"spell": 1.4}, "type": "cold"}}]}}], "rotation": [{"ability": "beg_pardon"}], "note": "Named rare (data/world/veridia/rares.json). Overslept on the morning of the Moon-Sundering and has been running ever since."},
+    {"id": "plumstone", "name": "Plumstone", "zone": "the_emerald_reef_sea_cliffs", "place": "At the end of a trail over the heath", "level": 33, "rank": "veteran", "family": "feline", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Plumstone’s Claw"], "abilities": [], "rotation": [{"ability": "pounce"}], "note": "The puma that sleeps in the Auntie's orchard and eats at the neighbours'. Comes with its trail only (`trails` in the region's file)."},
     {"id": "ninth_guest", "name": "The Ninth Guest", "zone": "kraghold_the_south_rim_fjord", "place": "Foraging near Kraghold by day", "level": 10, "rank": "veteran", "family": "ursine", "hp": 1.3, "damage": 1.1, "region": "frozen_crown", "relic_templates": ["Supper Bell Ring"], "abilities": [], "rotation": [{"ability": "maul"}]},
     {"id": "the_grey_mother", "name": "The Grey Mother", "zone": "the_verdant_rim_jungles", "place": "Overland, on some days, across the jungle", "level": 24, "rank": "veteran", "family": "basilisk", "hp": 2.2, "damage": 1.2, "region": "ashen_archipelago", "relic_templates": [], "abilities": [], "rotation": [{"ability": "petrifying_gaze"}], "note": "A basilisk as long as a cart and team, looking for her moulting young (`great` in the region's file). She looks at everything very closely."},
     {"id": "greyfoot", "name": "Greyfoot", "zone": "the_verdant_rim_jungles", "place": "At the end of its own trail, off the roads round Verdant Landing", "level": 17, "rank": "veteran", "family": "feline", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": [], "abilities": [], "rotation": [{"ability": "pounce"}], "note": "The puma that got away from a basilisk, all but one paw. The paw is stone, and it has learned to hit with it (`trails` of the region)."},
@@ -4392,6 +4469,179 @@
         {"ability": "rend"}
       ],
       "note": "An old hyena driven out of the gulch, grey about the head. It drinks at every well when the others sleep, and only who can read its trail finds where it lies."
+    },
+    {
+      "id": "standing_ovation",
+      "name": "Standing Ovation",
+      "zone": "the_veil_scarred_basin",
+      "place": "At the end of its groove in the ash, not far from the Audience",
+      "level": 43,
+      "rank": "veteran",
+      "family": "basilisk",
+      "hp": 1.5,
+      "damage": 1.05,
+      "region": "veridia",
+      "relic_templates": [
+        "The Empty Seat"
+      ],
+      "abilities": [
+        {
+          "id": "eyes_front",
+          "name": "Eyes Front",
+          "level": 1,
+          "cast": 2.4,
+          "cooldown": 18,
+          "dodgeable": true,
+          "aoe": {
+            "radius": 7,
+            "caster_pulse": true
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.1
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "stone_feet",
+                "duration": 5,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.5
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "eyes_front"
+        },
+        {
+          "ability": "petrifying_gaze"
+        }
+      ],
+      "note": "Named rare, found by its trail (`trails` in the region’s file): the basilisk the Audience is looking at. It goes away now and then, and they wait."
+    },
+    {
+      "id": "lost_property",
+      "name": "Lost Property",
+      "zone": "the_veil_scarred_basin",
+      "place": "Overland by night, in place of a veil spawn",
+      "level": 42,
+      "rank": "veteran",
+      "family": "outsider",
+      "hp": 1.35,
+      "damage": 1.0,
+      "region": "veridia",
+      "relic_templates": [
+        "Somebody Else’s Key"
+      ],
+      "abilities": [
+        {
+          "id": "not_from_here",
+          "name": "Not from Here",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 16,
+          "dodgeable": true,
+          "aoe": {
+            "radius": 6,
+            "caster_pulse": true
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.2
+              },
+              "type": "shadow"
+            },
+            "statuses": [
+              {
+                "id": "out_of_place",
+                "duration": 5,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "not_from_here"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): it fell out of the sky with a street, and has been looking for its house ever since."
+    },
+    {
+      "id": "heavy_landing",
+      "name": "Heavy Landing",
+      "zone": "the_veil_scarred_basin",
+      "place": "Overland by day, in place of a crag griffin",
+      "level": 41,
+      "rank": "veteran",
+      "family": "griffin",
+      "hp": 1.45,
+      "damage": 1.05,
+      "region": "veridia",
+      "relic_templates": [
+        "A Feather of Slate"
+      ],
+      "abilities": [
+        {
+          "id": "heavy_landing_drop",
+          "name": "Heavy Landing",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 15,
+          "dodgeable": true,
+          "aoe": {
+            "radius": 6,
+            "caster_pulse": true
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.4
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "shaken",
+                "duration": 1.5,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "heavy_landing_drop"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): a griffin that looked at a basilisk with one eye. That side is slate. It still flies, and one hears it come down."
     },
     {
       "id": "old_ploughshare",

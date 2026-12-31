@@ -14,6 +14,7 @@ pub mod arms;
 mod awakening;
 mod blows;
 mod filmed;
+pub mod growth;
 pub mod heading;
 #[cfg(test)]
 mod in_place;

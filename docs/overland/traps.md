@@ -45,8 +45,9 @@ How a region gets them. Why there are few, and what they owe the player: [the pr
 
 ## What the player meets
 
-- **A pit** is a real hole in the land under a mat of branches and leaves. The mat is a little paler and flatter than the ground, branch ends
-  stick out at its rim, and a bank of fresh earth lies on one side: everybody can see that. Whoever has the cunning sees it marked from up to
+- **A pit** is a real hole in the land under a mat. In a meadow the mat is grass cut long ago, a little yellower than what grows and lying
+  flat; on bare or littered ground it is dead leaves and straw (the game picks by the ground at the pit). A few branch ends stick out at its
+  rim, and a low bank of fresh earth lies on one side: everybody can see that, but one has to look twice. Whoever has the cunning sees it marked from up to
   6 m. A click pulls the cover off. Falling in costs 15% of full health and never kills somebody healthy; six seconds until one climbs out; a
   rider is thrown. Two of the camp come, nobody else.
 - **A pit under snow**: where snow lies (`snow_lies` in `areas/src/continent.rs`) the same pit has a crust of snow for a lid. It has sunk a little, shows blue in its cracks, and what came out of the hole lies beside it as a white bank.

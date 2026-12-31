@@ -1,0 +1,24 @@
+{
+  "note": "Two of them with what they found, and none of it is glass.",
+  "id": "star_pickers_at_their_heap",
+  "name": "Star-pickers at their heap",
+  "faction": "cliff_bandits",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "star_picker",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "star_picker_lookout",
+      "count": [
+        1,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

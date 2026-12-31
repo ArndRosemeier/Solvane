@@ -17,8 +17,9 @@ use std::path::{Path, PathBuf};
 const THERE_M: f32 = 2.2;
 /// How many loads that were let go lie about before the oldest is cleared away.
 const LEFT: usize = 6;
-/// The bone that carries, how high up the body and how far behind it (shares of its height).
-const BONE: &str = "chest";
+/// The bone that carries: a person's, or a goblin's and its like. How high up the body and how
+/// far behind it the load hangs (shares of its height).
+pub(crate) const BACK_BONES: [&str; 2] = ["spine_04", "chest"];
 const UP: f32 = 0.62;
 const BEHIND: f32 = 0.2;
 
@@ -112,10 +113,10 @@ impl HaulsShown {
                     self.left.remove(0).into_iter().for_each(|e| world.despawn(e));
                 }
             } else {
-                let local = on_back(b.model, b.height_m, b.scale)
-                    .ok_or_else(|| EngineError::InvalidValue(format!("{} hauls, but its body has no {BONE}", m.creature)))?;
+                let (bone, local) = on_back(b.model, b.height_m, b.scale)
+                    .ok_or_else(|| EngineError::InvalidValue(format!("{} hauls, but its body has none of {BACK_BONES:?}", m.creature)))?;
                 for part in &parts {
-                    world.attach_to_bone(*part, b.entity, BONE, local)?;
+                    world.attach_to_bone(*part, b.entity, bone, local)?;
                 }
                 load.on = Some((b.entity, parts));
             }
@@ -136,12 +137,13 @@ fn firsts(host: &Host) -> impl Iterator<Item = (&Mob, &Haul)> {
     firsts.into_values()
 }
 
-/// Where a load hangs, in the bone's space: at its own size, whatever the size of the body.
-fn on_back(model: &AnimatedModel, height_m: f32, scale: f32) -> Option<Place> {
+/// The bone a load hangs on, and where in that bone's space: at its own size, whatever the size
+/// of the body.
+fn on_back(model: &AnimatedModel, height_m: f32, scale: f32) -> Option<(&'static str, Place)> {
     let at = Vec3::new(0.0, UP * height_m, -BEHIND * height_m) / scale;
     let lean = Quat::from_rotation_x(-0.5);
     let stands = Mat4::from_scale_rotation_translation(Vec3::splat(1.0 / scale), lean, at);
-    Some(place_of(rest(model, BONE)?.inverse() * stands))
+    BACK_BONES.into_iter().find_map(|bone| Some((bone, place_of(rest(model, bone)?.inverse() * stands))))
 }
 
 fn read(root: &Path, file: &str) -> Result<Vec<PreparedMesh>, String> {

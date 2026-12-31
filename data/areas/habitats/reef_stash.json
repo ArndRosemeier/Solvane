@@ -1,0 +1,23 @@
+{
+  "note": "A place with something at its back.",
+  "homes": {
+    "wall_stub": 1.0,
+    "outcrop": 1.0,
+    "cairn": 0.6,
+    "gully": 0.6
+  },
+  "avoids": {
+    "town": 220,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 200,
+  "way": "camp",
+  "active": [
+    "low_water"
+  ]
+}
