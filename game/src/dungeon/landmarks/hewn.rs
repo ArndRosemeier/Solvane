@@ -518,6 +518,7 @@ mod tests {
                 "greybough_deep",
                 "griffin_shelf",
                 "hollow_sun",
+                "korrath_basalt_sump",
                 "low_shift",
                 "mist_ferry_cellars",
                 "old_mariners_barrow_delve",

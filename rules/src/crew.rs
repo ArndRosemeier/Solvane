@@ -36,6 +36,14 @@ pub struct CrewAi {
     pub absent_s: f32,
     /// Of a crew that `calls`, one pair in this time (s) is heard on its way home.
     pub call_every_s: f32,
+    /// Of a crew that `scents`: blood spilt within `scent_m` of one of its ways draws the next of
+    /// them after `scent_s`, unless none of them was free for `scent_lasts_s`. It feeds for
+    /// `feeds_s` and notices only this share as far meanwhile.
+    pub scent_m: f32,
+    pub scent_s: f32,
+    pub scent_lasts_s: f32,
+    pub feeds_s: f32,
+    pub feeds_notice: f32,
     /// What whoever is near reads of them, by kind: the first list that names a tag of the
     /// speaker's family and has the word. The last names no tag and has every word.
     pub says: Vec<CrewLines>,
@@ -63,7 +71,7 @@ impl CrewAi {
         let sizes = [
             self.find_m, self.body_s, self.overdue, self.uneasy_s, self.uneasy_notice, self.uneasy_close,
             self.calm_s, self.hurry, self.hunt_look_s, self.at_loss_s, self.absent_s,
-            self.call_every_s,
+            self.call_every_s, self.scent_m, self.scent_s, self.scent_lasts_s, self.feeds_s, self.feeds_notice,
         ];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.overdue >= 1. && self.fight_at_once > 0 {
             Ok(())

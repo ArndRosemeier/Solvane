@@ -2704,6 +2704,7 @@
       ],
       "note": "Lies in wait on the river banks, the oxbow ponds and at Crocodile Bend."
     },
+    {"id": "steppe_hyena", "name": "Steppe hyena", "family": "beast", "levels": [12, 18], "rank": "standard", "where": ["the_eastern_bloodsteppe"], "note": "Belongs to nobody, unlike the war-hyenas of the Redjaws. Follows blood over miles."},
     {
       "id": "honey_badger",
       "name": "Honey badger",
@@ -3634,7 +3635,7 @@
       "note": "The last man off the ship still counts every boot on the stair. His boat's crew gets up beside him, so he alone is weaker than he was (hp 1.18, damage 1.08)."
     },
     {"id": "cistern_warden", "guarantee_gear": true, "name": "Cistern Warden", "zone": "the_amber_riverlands", "place": "Weir-Sluice Cistern, Sluice-Glass Vault", "level": 12, "rank": "veteran", "family": "gnoll", "faction": "redjaw_gnolls", "hp": 1.28, "damage": 1.12, "region": "veridia", "relic_templates": [], "abilities": [], "rotation": [{"ability": "hamstring_bite"}]},
-    {"id": "basalt_matriarch", "guarantee_gear": true, "name": "Basalt Matriarch", "zone": "the_eastern_bloodsteppe", "place": "Shattered Sump of Korrath, Korrath Fire-Well", "level": 17, "rank": "veteran", "family": "basilisk", "hp": 1.32, "damage": 1.15, "region": "veridia", "relic_templates": [], "abilities": [], "rotation": [{"ability": "petrifying_gaze"}]},
+    {"id": "basalt_matriarch", "guarantee_gear": true, "name": "Basalt Matriarch", "zone": "the_eastern_bloodsteppe", "place": "Shattered Sump of Korrath, Korrath Fire-Well", "level": 17, "rank": "veteran", "family": "basilisk", "hp": 1.2, "damage": 1.05, "region": "veridia", "relic_templates": ["The Matriarch's Third Lid"], "abilities": [{"id": "matriarch_stare", "name": "Look at Me", "level": 1, "cast": 3.5, "cooldown": 20, "range": 25, "dodgeable": true, "spell": true, "requires": [{"if": "target_faces"}], "effects": {"damage": {"amount": {"weapon": 0.9}, "type": "arcane"}, "statuses": [{"id": "stared_to_stone", "duration": 5, "tags": ["stun"], "cc": "stun", "resist": "arcane"}]}}, {"id": "matriarch_tail", "name": "Sweep of the Tail", "level": 1, "cast": 2.4, "cooldown": 13, "dodgeable": true, "aoe": {"radius": 6.5, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "blunt"}}}], "rotation": [{"ability": "matriarch_stare"}, {"ability": "matriarch_tail"}], "note": "Everything in her garden looked at her. Her long stare takes 3.5 seconds and finds only eyes: turn your back on her, step out of her sight or interrupt it. The beasts that ran from her are the ones without a mark on them."},
     {"id": "reliquary_warden", "guarantee_gear": true, "name": "Reliquary Warden", "zone": "the_ashen_marches", "place": "Ash-Censer Reliquary, Pale Astrolabe Nave", "level": 23, "rank": "veteran", "family": "spectral", "faction": "ossuary_court", "hp": 1.35, "damage": 1.16, "region": "veridia", "relic_templates": [], "abilities": [], "rotation": [{"ability": "keening_wail"}]}
   ]
 }

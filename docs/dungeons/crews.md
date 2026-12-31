@@ -49,3 +49,18 @@ Its groups are ordinary camps with the ids `smugglers`, `smugglers_shore`, `smug
 `Host::send_crew_pair(camp, to)` sends one pair somewhere for a look round, as long as it has nothing better to do.
 
 Their dead come back twenty minutes after the last player has left. The numbers are in `ai.json` under `crew`. What one reads of them stands there too, under `says`: one list of words for each kind of creature, chosen by the tags of its family in `data/mobs.json`. Animals have theirs. For the dead or for insects add another list before the last one; a word it leaves out comes from the last.
+
+## Beasts that follow blood (`scents`)
+
+`"scents": true` makes a crew of loners: lions, hyenas and whatever else shares a cool hole or a carcass and otherwise keeps apart.
+Nobody runs for help, nobody is missed and nobody hunts in pairs. Instead:
+
+- Where something bleeds to death within 25 m of their ways, whoever it is, the next of them comes for it after 25 s. The order is
+  that of `pairs`, so put the weakest first. It says so from afar as it sets out (`far` of its family or creature in `data/sounds.json`).
+- One at a time: while one of them fights or feeds, the others lie still.
+- At the body it feeds for 45 s and notices a visitor from less than half as far.
+- A trail that nobody has followed is cold after four minutes.
+
+Each of the `pairs` holds one mob, there are no `calls`, and `at_loss` is `hold`. The one at home stays at home. The first points
+of the rounds are where they lie: 16 m or more apart, or one fight becomes two. The numbers are in `ai.json` under `crew`
+(`scent_m`, `scent_s`, `scent_lasts_s`, `feeds_s`, `feeds_notice`). First used in [the Shattered Sump](korrath_basalt_sump.md).
