@@ -962,6 +962,7 @@
     "hyena_matriarch": { "models": ["hyena-matriarch"] },
     "black_bear": { "models": ["black-bear"] },
     "river_crocodile": { "models": ["crocodile"] },
+    "steppe_hyena": { "models": ["hyena"] },
     "honey_badger": { "models": ["honey-badger"] },
     "spooltail": { "models": ["named-spooltail"] },
     "bell_thief": { "models": ["named-bell_thief"] },

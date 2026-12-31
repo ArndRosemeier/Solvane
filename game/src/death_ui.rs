@@ -126,6 +126,10 @@ impl Recap {
                     "You choked on the dust of a puffball.".into(),
                     "It swells before it bursts. Step back, and let your foe stand in it.".into(),
                 ]),
+                Cause::Status(id) if id == "current" => Some(vec![
+                    "The current in the water killed you.".into(),
+                    "The cables spit sparks before it runs. Get up out of the water when they do.".into(),
+                ]),
                 Cause::Status(id) if matches!(id.as_str(), "thermal_fissure" | "choking_ash") => {
                     Some(vec![
                         format!(

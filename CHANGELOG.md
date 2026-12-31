@@ -11,6 +11,23 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three hidden places: a spring to rest at, the Glassweaver's larder, and the growers' loft with a way down behind the Gillmother's back.
 - For other dungeons: vents `of: dust` ([steam.md](docs/dungeons/steam.md)), the trades `spitter` and `cap_tender`, the thing `young_cap` that somebody gets up from, and mushroom props of every size (`tools/mushroom_props.py`).
 
+## 1.192 (2026-12-31)
+
+- The Drowned Dynamo (level 10 to 15, on Shift Path north of Last Shift Works) made anew. Eighteen went down for one night shift and nobody clocked out: the dead still mind an engine that stands in black water. Current runs through that water every few breaths. The cables spit first, so get up on the stone, and leave the dead standing in it: it hits them harder than you.
+- Three ways lead to Old Overtime: the charge hand's key, a barred relief door that everybody hears you break, and one that somebody walled up. Two more rooms nobody told the shift about. Old Overtime still stops when it is time for soup.
+- Tivik tells the story of the place, and *Clocking Off* has new directions.
+- For other dungeons: a `vent` of kind `current` for any pool, and the enemy trade `lineman`.
+
+## 1.191 (2026-12-31)
+
+- **The Shattered Sump of Korrath is a new place** (level 14 to 17, on the Bloodsteppe). The beasts of the steppe lie round a pool
+  in the cool under the basalt: lions, a hyena, a honey badger, each at the foot of its own broken columns and each for itself.
+  Blood draws them. Where one dies the next one comes, alone, and roars or laughs as it sets out; while it feeds it hardly notices
+  anybody. At the bottom, by the red light, stands everything that ever looked at the Basalt Matriarch. Her long stare finds only
+  eyes: turn your back on her.
+- Two places are hidden there, there is a second way in from the west, and from one ledge one can jump into the pool.
+- Lions roar and hyenas laugh from afar.
+
 ## 1.190 (2026-12-31)
 
 - **The Mist Ferry Cellars are made anew** (level 13 to 16, at the old slip north of Wayfarer's Rest). The rooms are the hulls of old ferries sunk

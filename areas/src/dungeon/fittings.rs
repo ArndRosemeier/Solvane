@@ -125,7 +125,8 @@ pub enum Fitting {
         /// To a player, a companion or a pet, every half second.
         damage: f32,
         refuge: [f32; 3],
-        /// What comes out of it: `melt` (the default), `steam` or `dust`.
+        /// What comes out of it: `melt` (the default), `steam`, `dust`, or `current` (`at` is on the floor under
+        /// a pool, and whoever stands in its water has it).
         #[serde(default)]
         of: VentOf,
         /// To an enemy who is in a fight, every half second. Left out: it spares them.
@@ -144,6 +145,8 @@ pub enum VentOf {
     Steam,
     /// A puffball that swells, bursts and blinds whoever stands in its dust (`ai.json` `vents.dust`).
     Dust,
+    /// What runs through the water of a pool from a cable that hangs in it.
+    Current,
 }
 
 /// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
@@ -280,6 +283,10 @@ impl Fittings {
                     if *radius <= 0. || *period < 3. || *damage <= 0. || foes.is_some_and(|f| f <= 0.) {
                         return Err(invalid());
                     }
+                    let height_m = match of {
+                        VentOf::Melt | VentOf::Steam => 2.6,
+                        VentOf::Current => in_the_water(file, at).ok_or_else(invalid)?,
+                    };
                     set.hazards.push(HazardZone {
                         id: id.clone(),
                         site: file.id.clone(),
@@ -287,11 +294,12 @@ impl Fittings {
                             VentOf::Melt => HazardKind::ThermalFissure,
                             VentOf::Steam => HazardKind::Steam,
                             VentOf::Dust => HazardKind::Dust,
+                            VentOf::Current => HazardKind::Current,
                         },
                         room: 0,
                         center: at,
                         radius_m: *radius,
-                        height_m: 2.6,
+                        height_m,
                         period_s: *period,
                         warn_frac: 0.25,
                         active_frac: 0.23,
@@ -433,6 +441,13 @@ impl Fittings {
         }
         Ok(self)
     }
+}
+
+/// How far the water of the pool round `at` stands over it, and a hand more: feet that
+/// touch it are in it. `None` where there is none, or it is too shallow to wade in.
+fn in_the_water(file: &WarrenFile, at: [f32; 3]) -> Option<f32> {
+    let pool = file.pools.iter().find(|p| flat::dist(p.at, at) <= p.radius_m && p.level > at[1] + 0.2)?;
+    Some(pool.level - at[1] + 0.05)
 }
 
 /// The longest writing (letters): it stands on one stone.

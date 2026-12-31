@@ -1048,9 +1048,9 @@ mod tests {
     fn stage_two_negative_validators_catch_all_phase_2b_failure_rules() {
         let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let delves = Warren::delves_flat(&path, 55.0).unwrap();
-        let korrath_w = &delves[1];
-        let base_plan = korrath_w.delve().unwrap().clone();
-        let height = |x: f32, z: f32| korrath_w.shape_height(x, z, 55.0);
+        let lens_w = delves.iter().find(|w| w.id() == "the_sunken_lens").unwrap();
+        let base_plan = lens_w.delve().unwrap().clone();
+        let height = |x: f32, z: f32| lens_w.shape_height(x, z, 55.0);
 
         // 1. InterfloorBreach: overlap non-adjacent upper r0 directly over lower r4
         // with < 3.5 m slab separation.
@@ -1060,7 +1060,7 @@ mod tests {
             p.attempt = 2;
             p.rooms[4].center[0] = p.rooms[0].center[0];
             p.rooms[4].center[2] = p.rooms[0].center[2];
-            let errs = validate_geometry(korrath_w, &p, height);
+            let errs = validate_geometry(lens_w, &p, height);
             let hit = errs
                 .iter()
                 .find(|e| e.rule == FailureRule::InterfloorBreach)
@@ -1075,7 +1075,7 @@ mod tests {
             p.attempt = 3;
             p.stairs[0].width_m = 2.0;
             p.stairs[0].steps = 10; // riser 0.42 m > 0.20 m
-            let errs = validate_geometry(korrath_w, &p, height);
+            let errs = validate_geometry(lens_w, &p, height);
             let hit = errs
                 .iter()
                 .find(|e| e.rule == FailureRule::ImpassableStair)
@@ -1090,7 +1090,7 @@ mod tests {
             p.attempt = 4;
             p.drops[0].drop_m = 5.6;
             p.drops[0].landing_radius_m = 1.5;
-            let errs = validate_geometry(korrath_w, &p, height);
+            let errs = validate_geometry(lens_w, &p, height);
             let hit = errs
                 .iter()
                 .find(|e| e.rule == FailureRule::UnsafeDrop)
@@ -1104,7 +1104,7 @@ mod tests {
             p.seed = 4004;
             p.attempt = 5;
             p.drops[0].overhang_m = 0.8;
-            let errs = validate_geometry(korrath_w, &p, height);
+            let errs = validate_geometry(lens_w, &p, height);
             let hit = errs
                 .iter()
                 .find(|e| e.rule == FailureRule::ClimbableDrop)
@@ -1118,7 +1118,7 @@ mod tests {
             p.seed = 4005;
             p.attempt = 6;
             p.hazards[0].escape_at[0] += 5.5;
-            let errs = validate_geometry(korrath_w, &p, height);
+            let errs = validate_geometry(lens_w, &p, height);
             let hit = errs
                 .iter()
                 .find(|e| e.rule == FailureRule::TrappedHazard)
@@ -1132,7 +1132,7 @@ mod tests {
             p.seed = 4006;
             p.attempt = 7;
             p.hazards[0].room = p.graph.goal;
-            let errs = validate_geometry(korrath_w, &p, height);
+            let errs = validate_geometry(lens_w, &p, height);
             let hit = errs
                 .iter()
                 .find(|e| e.rule == FailureRule::MandatoryHazard)
