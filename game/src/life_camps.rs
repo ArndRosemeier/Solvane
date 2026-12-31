@@ -229,6 +229,7 @@ fn camps_scoped(
             life.reserve_rare_home(&rare.region, &rare.recipe);
         }
     }
+    check_trails(&life, rules)?;
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
     let mut keep = story_keep_outs(data, &map_id)?;
@@ -328,6 +329,27 @@ fn camps_scoped(
         field,
     };
     Ok((world_life, life))
+}
+
+/// Whoever made a trail lives where it lies, and so does the named beast at its end.
+fn check_trails(life: &LifeData, rules: &Rules) -> Result<(), String> {
+    use solvane_areas::life::trails::Lead;
+    for (region, t) in life.all_trails() {
+        let lives = |id: &str| match (rules.creature(id), rules.boss(id)) {
+            (Ok(c), _) => c.r#where.iter().any(|w| w == region),
+            (_, Ok(b)) => b.zone.as_deref() == Some(region),
+            _ => false,
+        };
+        if t.maker != "people" && !lives(&t.maker) {
+            return Err(format!("region {region}: trail {}: its maker {} does not live there (data/bestiary.json)", t.id, t.maker));
+        }
+        if let Lead::Named(beast) = &t.leads {
+            if !rules.boss(beast).is_ok_and(|b| b.zone.as_deref() == Some(region)) {
+                return Err(format!("region {region}: trail {}: no named beast {beast} of this region (data/bestiary.json bosses)", t.id));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Converts a single on-demand overland [`PlannedCamp`] into a runtime sleepy
