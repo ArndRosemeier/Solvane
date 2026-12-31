@@ -72,6 +72,7 @@
     "ember_sandstone": {"share": 0.1, "of": {"potsherd": 5, "bone": 2, "beast_skull": 1, "charcoal": 1}},
     "spore_loam": {"share": 0.18, "of": {"mushrooms": 8, "root": 3, "bone": 1}},
     "quay_timber": {"share": 0.16, "of": {"plank": 6, "shells": 4, "potsherd": 2}},
+    "censer_crypt": {"share": 0.1, "of": {"charcoal": 3, "candle": 5, "skull": 1, "bone": 2}},
     "ash_crypt": {"share": 0.14, "of": {"charcoal": 5, "candle": 3, "skull": 2, "bone": 2}},
     "coiners_rubble": {"share": 0.13, "of": {"plate": 3, "slag": 2, "charcoal": 2, "plank": 3, "potsherd": 2}},
     "red_barrow": {"share": 0.14, "of": {"potsherd": 4, "charcoal": 4, "skull": 2, "bone": 2}},
