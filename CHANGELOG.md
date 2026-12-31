@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The fast tests carve the places of the game twice as quickly: the whole run takes 23 s instead of 43 in the cloud, so the check of main has room again.
+- The picture scene of the dungeons compiles again.
+
 ## 1.234 (2026-12-31)
 
 - **The game starts again.** All dungeons together had come to 266 boxes of special stone, and Engine's ground holds 256. A box is now left out where the ones below it show the same stone anyway: 232 are left, and no wall changes its look. A fast test counts them from now on.
