@@ -5,9 +5,13 @@ use crate::host::crew::CrewWord;
 
 /// A hall with one who fights, a bell 8 m off, and two camps of the next hall.
 fn works() -> (Host, UnitId, UnitId) {
+    hall("alarm_bell")
+}
+
+fn hall(source: &str) -> (Host, UnitId, UnitId) {
     let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Works", vec![]);
     let bell: Nest = serde_json::from_value(serde_json::json!({
-        "id": "bell", "name": "Alarm bell", "source": "alarm_bell", "level": 5, "at": [0, 0, 8], "wakes_m": 14, "broods": [], "rings": ["next", "after"]
+        "id": "bell", "name": "Alarm bell", "source": source, "level": 5, "at": [0, 0, 8], "wakes_m": 14, "broods": [], "rings": ["next", "after"]
     })).unwrap();
     let camp = |id: &str, z: f32| -> Camp {
         serde_json::from_value(serde_json::json!({"id": id, "name": id, "at": [0, z], "y": 0, "mobs": [{"creature": "redjaw_scout", "level": 5}]})).unwrap()
@@ -68,4 +72,19 @@ fn it_calms_down_when_the_fight_is_over() {
     run(&mut h, 9.);
     assert_eq!(said(&mut h, CrewWord::Hatches), 0);
     assert!(!h.fight.unit(of(&h, "next")).engaged());
+}
+
+#[test]
+fn a_great_anvil_is_silent_while_somebody_stands_at_it() {
+    let (mut h, _, foe) = hall("great_anvil");
+    let warns = h.rules.mobs.sources.kinds["great_anvil"].warns_s;
+    let who = h.players.iter().find(|(_, p)| p.unit == foe).map(|(id, _)| *id).unwrap();
+    run(&mut h, 2.);
+    h.put_player(who, [0., 0., 6.], 0.);
+    run(&mut h, warns + 2.);
+    assert_eq!(said(&mut h, CrewWord::Hatches), 0, "held in time");
+    assert!(!h.fight.unit(of(&h, "next")).engaged());
+    h.put_player(who, [0., 0., -2.], 0.);
+    run(&mut h, warns + 2.);
+    assert_eq!(said(&mut h, CrewWord::Hatches), 1, "left alone it rings");
 }

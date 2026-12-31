@@ -17,7 +17,7 @@ const ARCHES_M: [f32; 3] = [-21., -5., 12.];
 
 /// Where the hall's canals run round its middle, in degrees from +x towards
 /// +z: clear of the ways in.
-const CANALS_DEG: [[f32; 2]; 2] = [[58., 112.], [-88., -48.]];
+const CANALS_DEG: [[f32; 2]; 2] = [[58., 90.], [-88., -48.]];
 
 /// A frame of two curved girders that lean over an anvil, and the hammer on
 /// its shaft, `up` metres over the floor. The front looks along +z.

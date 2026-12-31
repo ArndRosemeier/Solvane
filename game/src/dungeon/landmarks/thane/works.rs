@@ -180,6 +180,9 @@ pub(super) fn barracks(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
         let Room { m, rng, .. } = r;
         for k in BOTH {
             for i in -2..=2 {
+                if (k, i) == (1., 0) {
+                    continue; // The bare stretch of wall, which turns (`hall_names_wall`).
+                }
                 let z = i as f32 * 7.;
                 for (j, y) in [1.35, 3.75].into_iter().enumerate() {
                     let c = v(k * 12.9, y, z);

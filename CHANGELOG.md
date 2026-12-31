@@ -3,6 +3,35 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.257 (2026-12-31)
+
+The Vault of the Pale Conclave: the proctors on their round no longer brush the frame of their own door, and a copy that steps
+out of the third glass no longer stands in its shards.
+
+## 1.256 (2026-12-31)
+
+**The Veil of Flame made anew (level 60, behind the ring in the dragons' gallery).** Its smiths have great anvils that listen. A fight nearby makes one hum, and then it rings by itself, and the next smiths put down their work and come. Whoever stands at the anvil keeps it silent.
+
+- The first anvil is right beside the first two smiths, and calls only one more. The one in the square calls three groups, one after the other. The one in the hammer hall calls Kharn's strikers.
+- Fights are with one or two now, no longer with three. More come at a higher monster density.
+- Three hidden places: what eleven mages hung up behind the ring, a room for a king nobody ever had, and the way by which the founders carried their bells into the hall.
+- The mould house and the quench house were bare. Now bells are cast in one, and links for the chain cool in the other.
+- Seven caches and finds, where there were none.
+
+## 1.255 (2026-12-31)
+
+The Hall of the Frost-Thane (level 48 to 58) made anew: giants and berserkers fight over an empty throne.
+
+- **Two sides.** Skadi’s frost giants hold the south, Hrungnir’s berserkers the north. They fight at the gate and in front of the throne. Kill one of a side, and the other lets you be.
+- **The king is not on his throne.** A stair in the throne hall’s west arm goes down to the Long Stare, a hall of ice with a window over the fjord. Torvald stands there among the frozen thanes of old and stares at the dragons. Look closely at the others: at least one of them still breathes.
+- **Giants are heard before they are seen.** Their steps carry through two rooms, here and wherever else giants walk.
+- **A second way in:** a cleft on the shore of the fjord, below the window.
+- **Four hidden walls,** each with a sign that gives it away, and what was put behind them.
+
+## 1.254 (2026-12-31)
+
+- Vetch, Master of the Dues, can hold his seal: the game stopped where Vetch came into view.
+
 ## 1.253 (2026-12-31)
 
 - The Ziggurat of the Shattered Fang after its first pictures: the shed skins hang in frayed strips
