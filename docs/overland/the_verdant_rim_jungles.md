@@ -51,3 +51,19 @@ The hunters have a sign of their own (`scale_kin`): hides on frames, spears in t
 | Three paws and a stone | sharp | **Greyfoot** (17), the puma that got away |
 | Bare claws of two hunters | sharp | Their poison chest, buried |
 | Something that walks this way often | rare | A clutch of stone eggs, buried |
+
+## Measured (`tools/region_walk.py`, a human cleric, 24 walks)
+
+| | Before (1.359) | After |
+| --- | --- | --- |
+| Kinds of enemies one meets, without the named ones | 5 | 9 |
+| Walks that break no principle | 13 of 25 | 17 of 24 |
+| Most enemies at once | 3 | 2 |
+| New groups on the same wild walk a day later | 10 to 55% | 35 to 50% |
+| Groups on a walk off the roads | 10 to 17 | 14 to 21 |
+| Tracks | 0 | 6 |
+
+What the tool still names: pumas, weavers and boars that come out of the bushes from 15 to 18 m, which is what a jungle does; two stretches of three minutes with nobody in sight
+(the Sloughing Ground and the steep shoulder in the north-east); and Pilots' Way on one night, since its patrols stay the same.
+
+Nobody has played it yet.
