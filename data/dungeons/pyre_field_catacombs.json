@@ -12,7 +12,7 @@
   "wings": [
     {"name": "The Shelves", "levels": [26, 28], "pieces": ["smoke_stair", "lych_hall", "bier_way", "shelf_gallery", "lamp_way", "lamp_chapel", "water_way", "washing_room", "linen_way", "linen_room", "linen_drop", "shelf_crawl", "still_shelf", "shelf_back"]},
     {"name": "The Burned Nave", "levels": [28, 30], "pieces": ["nave_way", "burned_nave", "sexton_way", "sextons_cell", "soot_way", "ward_way", "ward", "dyers_stair", "dye_cellar", "den_way", "den"]},
-    {"name": "The Dug Floor", "levels": [29, 30], "pieces": ["grave_stair", "dug_floor", "open_grave", "dyers_way", "barrow_way", "own_way", "own_grave"]}
+    {"name": "The Dug Floor", "levels": [29, 30], "pieces": ["grave_stair", "dug_floor", "dyers_way", "barrow_way", "own_way", "own_grave"]}
   ],
   "pools": [],
   "fittings": [
@@ -69,12 +69,11 @@
     {"id": "den", "kind": "chamber", "at": [2966, 34, 1738], "size": [7, 5.5, 7], "pillars": [], "form": {"plan": "cave", "roof": "dome"}},
     {"id": "grave_stair", "kind": "tunnel", "points": [[3000, 34, 1736], [3000, 34, 1759], [3000, 26, 1786], [3000, 26, 1802]], "width_m": 6, "height_m": 6, "way": {"section": "barrel"}},
     {"id": "dug_floor", "kind": "chamber", "at": [3000, 26, 1802], "size": [18, 9, 14.5], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
-    {"id": "open_grave", "kind": "chamber", "at": [2995, 25.4, 1807.5], "size": [0.95, 5, 1.45], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
     {"id": "barrow_way", "kind": "tunnel", "points": [[3000, 26, 1802], [3021, 26, 1800], [3044, 31, 1776], [3051, 33, 1756], [3051, 33, 1730]], "width_m": 4.6, "height_m": 5, "way": {"section": "barrel"}},
     {"id": "own_way", "kind": "tunnel", "points": [[3000, 26, 1802], [3000, 26, 1820], [3000, 23, 1831], [3000, 23, 1841]], "width_m": 4.2, "height_m": 4.8, "way": {"section": "barrel"}},
     {"id": "own_grave", "kind": "chamber", "at": [3000, 23, 1841], "size": [5.5, 5.5, 6], "pillars": [], "form": {"plan": "box", "roof": "barrel"}}
   ],
   "people": [
-    {"person": "corin_latch", "at": [3027, 37, 1652.6], "yaw_deg": 290, "levels": [26, 30]}
+    {"person": "wim_latch", "at": [3027, 37, 1652.6], "yaw_deg": 290, "levels": [26, 30]}
   ]
 }
