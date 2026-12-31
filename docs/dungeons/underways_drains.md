@@ -39,4 +39,4 @@ The four quiet ways for beginners are quiet: no round of the rats leaves their h
 the guard's key work as before. The king on his throne in the court was a figure one bargained with. It is now an empty throne with
 a spoon that waits for the ring, because the king himself is at home below.
 
-Set pieces: `game/src/dungeon/landmarks/rat_king.rs`. Concepts: [`calibration/underways/king`](../../calibration/underways/king/README.md).
+Set pieces: `game/src/dungeon/landmarks/rat_king.rs`; the filth on the floors is `Loose` in `works.rs`. Concepts: [`calibration/underways/king`](../../calibration/underways/king/README.md).

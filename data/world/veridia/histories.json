@@ -283,15 +283,18 @@
    "id": "old_mariners_barrow",
    "title": "Old Mariner's Barrow",
    "group": "Veridia: the Harbor Wards and the Downs",
-   "places": [],
+   "places": [
+    "old_mariners_barrow_delve"
+   ],
    "era": "Barrow field below the sea cliffs · Concord-era graves of Valenport's sea-captains",
    "paragraphs": [
     "The three grass-backed barrows on the downs belong to the Old Mariners, the pilots' brotherhood of Concord Valenport, who held the right to bring every ship over the bar of Sapphire Bay. They were rich, they were proud and they liked to be buried where they could watch the water. Their captains went into the barrows facing the sea, in their best coats, with their sounding-leads and their lanterns, between about 1,800 and 200 BS.",
     "After the Sundering the brotherhood failed with the ships. Its rights passed, after much argument, to the Mariners' Guild of today, which still claims the barrow field and still pays the Yeomanry to keep the sheep out of it. The sheep come anyway. Nobody can stop the sheep.",
     "The barrows were first robbed in about 150 AS, during the hungriest years of the ash. That was when the dead began to walk. The downs folk believe the captains rose to fetch back what was taken. A scholar of Mirelle who studied the field in 512 AS thought it more likely that star-ash had settled into the opened graves. Either way, the ivory dead have come up out of the barrows on dark nights ever since, and they walk towards the sea and stand on the cliff edge until dawn, as if waiting for a ship that is late.",
-    "The Yeomanry's advice, which I share, is to keep well clear after dusk. The Mariners' Guild's advice is the same, with an additional clause about salvage rights."
+    "The Yeomanry's advice, which I share, is to keep well clear after dusk. The Mariners' Guild's advice is the same, with an additional clause about salvage rights.",
+    "A captain of the brotherhood lay under his own ship. She was drawn up from the bay, turned over and let into the chalk as his roof, and the hands who had no family were laid on the benches below. The brotherhood had a law for it, *down with the captain, down with the crew*, and it still holds: when one of them pipes, his crew gets up, and when he falls they lie down again. Bosun Haldrick, who never had a ship of his own, keeps the stair to the great one."
    ],
-   "note": "One captain was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats."
+   "note": "Captain Teague of the *Patience* was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats."
   },
   {
    "id": "brambleford",

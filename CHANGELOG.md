@@ -3,6 +3,30 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.183 (2026-12-31)
+
+- **Greybough Deep is a new place** (level 5 to 7, in the Pineward March near Oakhaven, under a dead grey tree). A family of
+  bears lives there, and their mother is so old that heather grows on her back: she sleeps in the middle of the den like a small
+  hill, and four ways lead past her. A hurt young one runs home to her. Whoever strikes her asleep, comes too near or lets a
+  young one get home wakes her, and that is a hard fight. Her claw marks and her tracks at the way in say how large she is.
+- Two places are hidden there, and there is a second way in from the west, which somebody used for eleven summers.
+- A sleeper in a dungeon can now be woken by a blow from afar, and keeps the wound.
+
+## 1.182 (2026-12-31)
+
+- The double doors at the mouths of small caves no longer flicker: the ring's plate and the wooden brace lay half a millimetre from the iron straps.
+
+## 1.181 (2026-12-31)
+
+- The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.
+- For other dungeons: `Loose` (`landmarks/works.rs`) lays ash, filth, meal or snow over a whole floor.
+
+## 1.180 (2026-12-31)
+
+- Old Mariner's Barrow (level 6 to 9, east of Millwright's Crossing) is made anew. Every captain lies in a chamber of white chalk under his own ship, turned over, with his crew's bones on the rowing benches. When he pipes, one of them gets up. When he falls, they all fall with him.
+- Two ways lead to Bosun Haldrick, each with a captain of its own. There are three hidden places, and a ship's cat that wants to be left alone.
+- Graves can have a captain now, in any dungeon. A false wall can be given away by a cat's paw prints.
+
 ## 1.179 (2026-12-31)
 
 - The Gnollcrag Warrens north of Oakhaven (level 8 to 16) are reworked. The Redjaws are arming for a great raid: a new mustering hall with a battering ram on wheels, and a road and a gate wide enough for it down to the war-chief's hall.

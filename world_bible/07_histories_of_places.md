@@ -282,7 +282,7 @@ From the top you can see the aqueduct, the barrow-fields, the sea and, on a clea
 
 > The sold fire-basket turned up in 590 AS in a Valenport bathhouse, where it heats the water. The bathhouse is very popular with old soldiers. I suspect they know.
 
-### Old Mariner's Barrow {#old_mariners_barrow}
+### Old Mariner's Barrow {#old_mariners_barrow places=old_mariners_barrow_delve}
 *Barrow field below the sea cliffs · Concord-era graves of Valenport's sea-captains*
 
 The three grass-backed barrows on the downs belong to the Old Mariners, the pilots' brotherhood of Concord Valenport, who held the right to bring every ship over the bar of Sapphire Bay. They were rich, they were proud and they liked to be buried where they could watch the water. Their captains went into the barrows facing the sea, in their best coats, with their sounding-leads and their lanterns, between about 1,800 and 200 BS.
@@ -293,7 +293,9 @@ The barrows were first robbed in about 150 AS, during the hungriest years of the
 
 The Yeomanry's advice, which I share, is to keep well clear after dusk. The Mariners' Guild's advice is the same, with an additional clause about salvage rights.
 
-> One captain was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats.
+A captain of the brotherhood lay under his own ship. She was drawn up from the bay, turned over and let into the chalk as his roof, and the hands who had no family were laid on the benches below. The brotherhood had a law for it, *down with the captain, down with the crew*, and it still holds: when one of them pipes, his crew gets up, and when he falls they lie down again. Bosun Haldrick, who never had a ship of his own, keeps the stair to the great one.
+
+> Captain Teague of the *Patience* was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats.
 
 ---
 
