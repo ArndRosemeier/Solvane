@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.157 (2026-12-31)
+
+- Nothing changes in the game. When a version fails its check, the server's word names the failed tests and why.
+
 ## 1.156 (2026-12-31)
 
 - Saltwick Cut, east of Valenport, is a new place (level 3 to 4). Wreckers live in the flooded salt mine now, and Keziah Lanthorn
