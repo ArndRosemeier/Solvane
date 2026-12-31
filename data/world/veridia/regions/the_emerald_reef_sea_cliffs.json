@@ -25,7 +25,7 @@
   "life": [
     {
       "recipe": "reef_raiders",
-      "per_km2": 7
+      "per_km2": 6
     },
     {
       "recipe": "reef_corsairs",
@@ -41,7 +41,7 @@
     },
     {
       "recipe": "reef_harpies",
-      "per_km2": 3.5
+      "per_km2": 2.6
     },
     {
       "recipe": "reef_puma",
