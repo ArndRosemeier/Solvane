@@ -20,6 +20,9 @@ hyenas follow whoever wins. By the [principles](PRINCIPLES.md); the region's fil
 
 Vultures circle here instead of crows.
 
+The slope from the city down to the sea stays empty on purpose: it lies in the start town's ring, and it is too steep for a home.
+The Dew Nets are what one finds there.
+
 ## Who lives here
 
 Almost everybody goes alone or in a pair, with recipes of the region's own (`red_crag_*`, `blood_fang_prowlers`,

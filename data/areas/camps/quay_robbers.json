@@ -1,0 +1,8 @@
+{
+  "note": "Robbers in the hills over Cinderwick, always a cutthroat and a bowman. By night they carry what was landed at the cove.",
+  "id": "quay_robbers",
+  "name": "Hill robbers",
+  "faction": "cliff_bandits",
+  "mobs": [{"creature": "cliff_bandit_cutthroat", "count": [1, 1]}, {"creature": "cliff_bandit_bowman", "count": [1, 1]}],
+  "spread_m": 6.0
+}
