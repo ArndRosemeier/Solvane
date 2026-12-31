@@ -67,4 +67,6 @@ Code: `areas/src/dungeon/orbit.rs` (where a stone is, whom it strikes), `game/sr
 - The dead may stand in it: `nobody_lives_in_the_steam` leaves it out. For the living the rule above holds.
 - First used in [The Drowned Dynamo](drowned_dynamo.md).
 
+Under the open sky the same vents stand in a region's file, and `gas` out of a crack besides: [WEATHER.md](../overland/WEATHER.md#vents).
+
 Code: `Fitting::Vent` (`areas/src/dungeon/fittings.rs`), `game/src/dungeon/delves/{fissure,steam,puff,censer,current}.rs`; sounds `steam_hiss` and `steam_blow`. First used in [Boiler Sink](boiler_sink.md), dust in [Lanterncap Wood](underways_lanterncap.md), censers in [the wards of Saint Veyn](saint-veyn.md).

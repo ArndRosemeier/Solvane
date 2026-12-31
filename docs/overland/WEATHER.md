@@ -12,6 +12,8 @@ a weather forced from the cheat menu is sent. Under rock and under a dome it is 
 - **A bank of fog**: `"fog_bank": 0.85` on the region. The `mist` steps of its climate then stand that thick.
   Near Cinderwick that is about six hours of the world's clock in every 36, by day and by night, and it takes
   the last third of the step before to roll in.
+  From 0.8 on one sees about 95 m into it; less gives a thinner mist (`game/src/weather/fog_bank.rs` draws it by the
+  same numbers the rules use). Hills stand out of it, valleys fill.
 - **Snow**: `"snow": true` on the region. What falls there is snow.
 - **What it does** (`data/ai.json` `weather`): thick fog leaves 0.6 of everybody's sight, a storm 0.75, heavy
   snowfall 0.8, the worse one counts. A storm leaves 0.6 of what one hears. Below ground nothing changes.
@@ -36,12 +38,22 @@ only 150 m off, or 45 m behind their back.
  "radius": 1.8, "period": 16, "damage": 5, "foes": 9}
 ```
 
-- `of`: `steam` (out of a cone of sinter), `melt`, `dust` (a puffball), `gust` (needs `to`, no damage).
+- `of`: `steam` (out of a knee-high cone of sinter, seen from 150 m), `gas` (yellow, out of a crack; it lies low and as
+  wide as it harms), `melt`, `dust` (a puffball), `gust` (needs `to`, no damage).
 - `period` 8 s or more: a quarter of it hisses as a warning, then it blows for about another quarter.
 - `foes`: it hurts enemies in a fight too, so a player can lead them onto it.
+- The land round a cone or a crack is bare and wet by itself (`CampGrounds::with_vents`).
+- Not built: a wave that washes over a causeway. Whoever needs one adds a kind to `VentOf`.
 - Keep off roads (3 m), camps (6 m), water and slopes over 0.35. The slow test
   `every_open_vent_lies_beside_the_ways_and_the_camps` (`game/tests/world_life.rs`) names what does not.
 
 ## Night
 
-A lit lantern is noticed at 1.35 times the distance under the open sky (`ai.json` `light.lit_mult_open`).
+- A player's lit lantern is noticed at 1.35 times the distance under the open sky (`ai.json` `light.lit_mult_open`).
+- Players notice whoever has a light in the dark from 90 m at the least (`perception.json` `bodies.lit_m`, sharper or
+  duller by their Cunning, less in fog): everybody within 25 m of the middle of a camp with a fire (any `site` but the
+  drowned village), and whoever carries a group's lantern (road guards, and any camp whose recipe says `"lantern": true`).
+
+## Pictures
+
+[How to take them](../../calibration/open_weather/README.md), and the reference pictures.
