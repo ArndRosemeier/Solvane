@@ -184,6 +184,7 @@ pub(super) struct PlayLoop {
     pub(super) flinch_n: usize,
     pub(super) folk: Folk,
     pub(super) forest_start: bool,
+    pub(super) last_evening: solvane_game::dungeon::last_evening::LastEvening,
     pub(super) friend_seen: (u32, u32),
     pub(super) friends_joined: u32,
     pub(super) front_check: u32,
@@ -521,7 +522,7 @@ pub(super) struct LootAndTradeOut {
 /// The player here, for the people at their posts.
 fn onlooker<'a>(host: &'a Host, who: PlayerId, talk: &'a QuestUi, now_s: f64, dt: f32, feet: Vec3) -> Onlooker<'a> {
     let quests = host.player(who).map(|p| &p.kit.quests);
-    Onlooker { dt, now_s, feet: Some(feet), talks_to: talk.talking_to(), quests }
+    Onlooker { dt, now_s, feet: Some(feet), talks_to: talk.talking_to(), quests, unseen: false }
 }
 
 /// Where the errand on the player's list leads next, if it leads to one spot.
@@ -645,6 +646,7 @@ impl PlayLoop {
             &mut intents_out,
             &mut move_player_out,
         )?;
+        self.last_evening(world, frame, t, intents_out.frozen, move_player_out.feet)?;
         let mut townsfolk_out = self.townsfolk(
             world,
             frame,
@@ -2309,6 +2311,15 @@ impl PlayLoop {
         parts.mark(world, "gate");
         self.towns_left = towns_left;
         Ok(TownsOut { near_towns })
+    }
+
+    /// The household of Thornwall at its table, at night.
+    fn last_evening(&mut self, world: &mut World, frame: &Frame, t: &mut Tick, frozen: bool, feet: Vec3) -> EngineResult<()> {
+        let dt = if frozen { 0. } else { frame.dt };
+        let see = onlooker(&self.host, self.who, &self.quest_ui, self.clock_s, dt, feet);
+        self.last_evening.step(world, self.host.hour(), &see)?;
+        t.parts.mark(world, "last evening");
+        Ok(())
     }
 
     /// The towns' people at their posts, landmarks, animals and daylight.

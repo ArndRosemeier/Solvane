@@ -148,6 +148,11 @@ impl crate::wonders::BuiltFrame for SiteRules {
 }
 
 impl SiteRules {
+    /// A point of the estate's own frame (across, up over the gate, in) in the world.
+    pub fn point(&self, [u, h, v]: [f32; 3]) -> Vec3 {
+        self.site.point(u, h, v)
+    }
+
     pub fn inside(&self, p: Vec3) -> bool {
         self.site.0.inside(p.x, p.z) && (p.y - self.site.0.floor()).abs() < 12.
     }

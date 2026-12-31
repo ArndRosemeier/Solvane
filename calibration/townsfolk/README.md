@@ -30,6 +30,10 @@ hand through a table, a foot that slides) leave `FOLK_SKIP` out.
 | `FOLK_DONE=th_supper` | quests the onlooker has done (what follows on `after`) |
 | `FOLK_CLOCK` | the second the world's clock begins with |
 | `FOLK_JOINTS=1` | prints where their hands, head and feet are |
+| `FOLK_EVENING=<second>` | Thornwall's last evening instead, from this second of its round |
+| `FOLK_STEP_S` | seconds of the evening between two pictures |
+| `FOLK_HALL=1` | the evening in the estate's own hall (loads the land, a minute) |
+| `FOLK_FROM`, `FOLK_TO` | where the camera stands and looks, `u,height,v` of the estate; several with `;`, one for each picture |
 
 ## A gesture
 
