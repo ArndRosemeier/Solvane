@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.135 (2026-12-31)
+
+- The maps of the caves by which enemies find their way are made faster while a dungeon loads.
+
 ## 1.134 (2026-12-31)
 
 - The torch of a firebrand burns, and the flame stands on its head whichever way the hand turns. Any of the world's people who
