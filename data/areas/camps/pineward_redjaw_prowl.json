@@ -1,0 +1,28 @@
+{
+  "note": "Two Redjaw scouts hunting the steep pines above the Gnollcrag (Pineward March).",
+  "id": "pineward_redjaw_prowl",
+  "name": "Redjaw prowlers",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      6,
+      18
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "redjaw_scout",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

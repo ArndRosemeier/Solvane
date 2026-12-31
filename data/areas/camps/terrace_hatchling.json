@@ -1,0 +1,15 @@
+{
+  "note": "One drake hatchling alone on its ledge: a pair is too much for half the classes at these levels.",
+  "id": "terrace_hatchling",
+  "name": "Canyon-drake hatchling",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "canyon_drake_hatchling",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
