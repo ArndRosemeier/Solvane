@@ -6,7 +6,7 @@ use super::works::{decking, foot_along, roof_over, rope, Works};
 use super::*;
 
 fn oak() -> Color {
-    rgb(132, 108, 84)
+    rgb(158, 130, 100)
 }
 fn tarred() -> Color {
     rgb(70, 58, 50)
@@ -61,7 +61,7 @@ fn ribs(k: &mut Works) -> EngineResult<()> {
             continue;
         }
         let thick = 0.2 * k.rng.range([0.9, 1.2]);
-        let tint = dimmed(oak(), k.rng.range([0.72, 1.05]));
+        let tint = dimmed(rgb(186, 156, 122), k.rng.range([0.8, 1.05]));
         let head = Vec3::new(b.x - 3.4, top - 0.15, z);
         let turn = Vec3::new(b.x - 0.7, top * 0.84, z);
         root(&mut m.enamel, [(a - Y * 0.7, thick * 1.2), (b, thick * 1.1), (turn, thick), (head, thick * 0.85)], 0.3, tint)?;
@@ -91,6 +91,11 @@ fn name_board(k: &mut Works) -> EngineResult<()> {
     }
     let name = Inscription::new(SignFont::Noble, 3.3, 0.36).raised(LOST, 0.025, brass())?;
     m.bronze.append_translated(&name, Z * 0.075)?;
+    // A lantern on a spike beside the hatch: the den's door is meant to be seen.
+    let hook = Vec3::new(1.9, -2.7, 0.55);
+    beam(&mut m.bronze, hook.with_z(-0.5), hook, 0.05, iron())?;
+    beam(&mut m.bronze, hook - Y * 0.5 - Z * 0.75, hook - Z * 0.15, 0.035, iron())?;
+    lantern(&mut m, hook, hook - Y * 0.6, 1.1, [7., 9.])?;
     let mut at = room.place();
     at.position = at.to_matrix().transform_point3(wall - Z * 0.24);
     let yaw = at.yaw_degrees + 180.;
