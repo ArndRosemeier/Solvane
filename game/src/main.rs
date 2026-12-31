@@ -2310,10 +2310,14 @@ struct WorldSites {
     pictures: Option<(Arc<Vec<PictureGate>>, [f32; 3])>,
     /// The rings before the realms beyond the Veil.
     rings: Vec<solvane_game::host::Ring>,
+    /// The weather, which the rules know as well as the sky does.
+    weather: Arc<solvane_game::weather::WeatherFile>,
+    land: Arc<Continent>,
 }
 
 impl WorldSites {
     fn install(&self, host: &mut Host) -> Result<(), String> {
+        host.install_weather(self.weather.clone(), self.land.clone());
         host.share_cave_ways(self.cave_ways.clone());
         self.keep.install(host)?;
         self.abbey.install(host)?;
@@ -2411,7 +2415,7 @@ fn prepare_play(
     let ahead::Cue { land, map_towns, wonders_file, rifts, creatures } = cue;
     let (character, joining) = who_enters(rules, character, &coop)?;
     let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, humanoid_spec, life_field, overland_guidelines,
-        guest_demo, looks, passage_demo, forest_start, continent_id, encounters, planned_clashes, pockets_plan, coop_demo,
+        guest_demo, looks, passage_demo, forest_start, continent_id, encounters, planned_clashes, held, pockets_plan, coop_demo,
         cloister, faction_demo, planned_camp_count, planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan } = land;
     let Places { shafts, world_sites, camp_plans, dungeon_looks, mut host, starts,
         world_map, sites, delve_plan, delve_set, doorways, gatehouse, keep_plan, } =
@@ -2419,7 +2423,7 @@ fn prepare_play(
     let Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient,
         far_life, mut overland, portal_stone, } =
-        prepare_life(&encounters, &continent, camp_plans, camps, &life_field, &overland_guidelines, rules, &coop, guest_demo, &map_towns, joining, &mut host, looks, creatures, &area)?;
+        prepare_life(&encounters, &continent, camp_plans, camps, &life_field, &overland_guidelines, rules, &coop, guest_demo, &map_towns, joining, &mut host, looks, creatures, &area, &held)?;
     overland.iter_mut().for_each(|stream| stream.set_population(&mut host, population));
     let Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo,
         gate_demo, demo, approach, demo_spell, demo_to, faction_opened, gate_sink, hud_demo,
@@ -2436,7 +2440,7 @@ fn prepare_play(
     let WorldBooks { mut start, hour, books, quest_book, mut folk, last_evening, world_dir, air_follow, aug_ui,
         bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
         wonders_ui, } =
-        prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area, &thornwall_rules)?;
+        prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area, &thornwall_rules, held)?;
     let GateAndStart { way_in, spots, gate, gate_floor } =
         gate_and_start(&continent, &map_towns, &encounters, &camp_floors, &continent_id, &starts, rules, &mut start)?;
     let ShotStarts { mut start_floor, camp_shot, camp_eye_away, } =
@@ -2669,6 +2673,7 @@ struct Land {
     continent_id: String,
     encounters: EncountersFile,
     planned_clashes: Vec<solvane_areas::life::Clash>,
+    held: Arc<Vec<solvane_areas::life::HeldPlace>>,
     pockets_plan: Arc<solvane_areas::pockets::PocketPlan>,
     coop_demo: bool,
     cloister: Option<solvane_game::dungeon::veyn::Yard>,
@@ -2779,6 +2784,7 @@ struct MadeLand {
     planned_camp_count: usize,
     planned_pocket_count: usize,
     planned_clashes: Vec<solvane_areas::life::Clash>,
+    held: Arc<Vec<solvane_areas::life::HeldPlace>>,
     life_field: solvane_areas::life::LevelField,
     overland_guidelines: Arc<solvane_areas::overland_cells::OverlandGuidelines>,
     camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
@@ -2841,6 +2847,7 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
         guest_demo, looks, passage_demo, forest_start, continent_id, encounters,
         planned_clash_count: made.planned_clashes.len(),
         planned_clashes: made.planned_clashes,
+        held: made.held,
         pockets_plan: made.pockets_plan,
         coop_demo,
         cloister: None,
@@ -2946,12 +2953,15 @@ fn make_land(
     step.next("land: camp plans");
     // One set of real tent, lookout and fire positions for treasure and actors.
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &continent));
+    step.next("land: vents");
+    delve_plan.add_open_vents(&continent, overland_guidelines.life())?;
     step.next("land: treasure");
     delve_plan.add_treasure(&continent, &overland_guidelines, &camps, &camp_plans, rules,
         &root().join("../data/world/treasure.json")).map_err(bad)?;
     Ok(MadeLand {
         continent: continent.into(),
         pockets_plan, camps, planned_camp_count, planned_pocket_count, planned_clashes,
+        held: Arc::new(world_life.held),
         life_field: world_life.field,
         overland_guidelines, camp_plans, veyn_plan, thornwall_plan, keep_plan, delve_plan,
     })
@@ -3119,6 +3129,8 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         coast: solvane_game::shallows::Expedition::survey(continent).map_err(bad)?,
         pictures: athenaeum_pictures(continent, map_towns).map_err(bad)?,
         rings: continent.dungeons.iter().filter_map(|w| solvane_game::host::Ring::of(w)).collect(),
+        weather: Arc::new(solvane_game::weather::WeatherFile::of_world(&root().join("../data/world").join(continent.map.id.to_lowercase()), &continent.map).map_err(bad)?),
+        land: continent.clone(),
     };
     world_sites.install(&mut host).map_err(bad)?;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
@@ -3183,7 +3195,7 @@ struct Life {
 
 /// The camps and their floors, the home stone, creature rigs, far sleepers, critters and wildlife.
 #[allow(clippy::too_many_arguments)]
-fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>, camps: Vec<solvane_game::encounters::Camp>, life_field: &solvane_areas::life::LevelField, overland_guidelines: &Arc<solvane_areas::overland_cells::OverlandGuidelines>, rules: &'static Rules, coop: &Coop, guest_demo: bool, map_towns: &Arc<solvane_game::towns::MapTowns>, joining: bool, host: &mut Host, looks: CreatureLooks, creatures: ahead::Creatures, area: &Arc<solvane_areas::Area>) -> EngineResult<Life> {
+fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>, camps: Vec<solvane_game::encounters::Camp>, life_field: &solvane_areas::life::LevelField, overland_guidelines: &Arc<solvane_areas::overland_cells::OverlandGuidelines>, rules: &'static Rules, coop: &Coop, guest_demo: bool, map_towns: &Arc<solvane_game::towns::MapTowns>, joining: bool, host: &mut Host, looks: CreatureLooks, creatures: ahead::Creatures, area: &Arc<solvane_areas::Area>, held: &[solvane_areas::life::HeldPlace]) -> EngineResult<Life> {
     let _timed = solvane_game::loading::timeline::span("camps and wildlife");
     let portal_stone = Stone::load(&land::textures_dir())?;
     // Use the final outdoor plans before the host takes ownership. This
@@ -3193,7 +3205,7 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
     );
     // The GM map layers' sources (the land is only sampled when a GM looks).
     let gm_source = solvane_game::world_map::GmSource::new(continent, area, life_field, &camps, rules);
-    let guides = quest_guides(encounters, continent, &camps, &looks, rules)?;
+    let guides = quest_guides(encounters, continent, &camps, held, &looks, rules)?;
     let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
     // The in-process host of the guest demo gets the same camps.
     // (With SOLVANE_COOP the demos use the real server and another process.)
@@ -3251,14 +3263,17 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
 
 /// Where every creature lives, for the arrows of the hunts. The caves whose
 /// people are rolled are looked through on a thread of their own.
-fn quest_guides(encounters: &EncountersFile, continent: &Arc<Continent>, camps: &[solvane_game::encounters::Camp], looks: &CreatureLooks, rules: &'static Rules) -> EngineResult<solvane_game::quest_ui::Guides> {
+fn quest_guides(encounters: &EncountersFile, continent: &Arc<Continent>, camps: &[solvane_game::encounters::Camp], held: &[solvane_areas::life::HeldPlace], looks: &CreatureLooks, rules: &'static Rules) -> EngineResult<solvane_game::quest_ui::Guides> {
     use solvane_game::quest_ui::{Grounds, Guides};
     let dungeons = continent.dungeons.clone();
     let rolled = {
         let (encounters, dungeons, looks, land) = (encounters.recipes_only(), dungeons.clone(), looks.clone(), continent.clone());
         engine::parallel::Job::start("grounds of the hunts", move || Grounds::rolled(&encounters, &dungeons, rules, &looks, |x, z| land.height(x, z)))?
     };
-    let grounds = Grounds::of(camps, &dungeons, |x, z| continent.height(x, z));
+    // An arrow leads to who lives there, never to a place they hold only in turn.
+    let passing = solvane_areas::life::newcomers(held);
+    let settled = camps.iter().filter(|c| !passing.contains(c.id.as_str()));
+    let grounds = Grounds::of(settled, &dungeons, |x, z| continent.height(x, z));
     Ok(Guides::new(dungeons, grounds, Some(rolled)))
 }
 
@@ -3524,7 +3539,7 @@ struct WorldBooks {
 }
 
 /// The air, the world clock, quests and markets, death, and the books the player opens.
-fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &Arc<Continent>, rules: &'static Rules, host: &mut Host, wonders_file: &solvane_game::wonders::WondersFile, area: &Arc<solvane_areas::Area>, estate: &thornwall::SiteRules) -> EngineResult<WorldBooks> {
+fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &Arc<Continent>, rules: &'static Rules, host: &mut Host, wonders_file: &solvane_game::wonders::WondersFile, area: &Arc<solvane_areas::Area>, estate: &thornwall::SiteRules, held: Arc<Vec<solvane_areas::life::HeldPlace>>) -> EngineResult<WorldBooks> {
     let _timed = solvane_game::loading::timeline::span("books and quests");
     // The air follows the camera from region to region (SOLVANE_AIR=off: none).
     let air_follow = light
@@ -3540,15 +3555,11 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
     // M4: the world's named people and their quests (host), standing at their
     // posts in their towns (townsfolk.rs), talking and the journal (quest_ui.rs).
     let world_dir = root().join("../data/world").join(&continent_id);
-    let mut weather_file =
-        solvane_game::weather::WeatherFile::load(&world_dir.join("weather.json")).map_err(bad)?;
-    weather_file
-        .resolve_places(&continent.map)
-        .map_err(bad)?;
+    let weather_file = solvane_game::weather::WeatherFile::of_world(&world_dir, &continent.map).map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
     let weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let spec = FolkSpec::load(&root()).map_err(bad)?;
-    let books = world_books(host, continent, rules, &world_dir, &spec)?;
+    let books = world_books(host, continent, rules, &world_dir, &spec, held)?;
     let quest_book = books.quests.clone();
     let folk = Folk::new(
         &root(),
@@ -3608,11 +3619,11 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 
 /// The world's named people's quests, the public keepers and the towns' markets,
 /// on the host (the game and the standalone server alike).
-fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path, folk: &FolkSpec) -> EngineResult<Books> {
+fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path, folk: &FolkSpec, held: Arc<Vec<solvane_areas::life::HeldPlace>>) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     let books = Books::of(&continent.map, quest_book, |x, z| continent.height(x, z)).map_err(bad)?;
     let books = books.with_realms(&continent.dungeons).with_dungeons(&continent.dungeons).map_err(bad)?;
-    let books = books.with_roams(folk).with_fronts(continent_fronts(continent, rules, world_dir)?);
+    let books = books.with_roams(folk).with_fronts(continent_fronts(continent, rules, world_dir)?).with_held(held);
     host.set_books(&books);
     host.validate_keepers().map_err(bad)?;
     Ok(books)
@@ -4987,8 +4998,8 @@ fn every_perched_mob_stands_on_the_top_of_its_rock() {
 fn every_hunt_has_ground_to_point_to() {
     use solvane_rules::quests::{Active, Destination, QuestLog};
     let rules = test_rules();
-    let Land { continent, camps, encounters, looks, .. } = prepare_land(rules).unwrap();
-    let guides = quest_guides(&encounters, &continent, &camps, &looks, rules).unwrap().with_all_grounds().unwrap();
+    let Land { continent, camps, held, encounters, looks, .. } = prepare_land(rules).unwrap();
+    let guides = quest_guides(&encounters, &continent, &camps, &held, &looks, rules).unwrap().with_all_grounds().unwrap();
     let host = Host::new(rules, solvane_game::host::OpenGround, "Hunts", vec![]);
     let book = QuestBook::load(root().join("../data/world/veridia/quests.json"), rules).unwrap();
     let (mut found, mut none) = (0, vec![]);
@@ -5132,7 +5143,7 @@ fn underways_host_installs_six_distinct_arrivals() -> EngineResult<()> {
         &towns, &land.continent, land.built,
         &land.area, rules, &land.veyn_rules, &land.thornwall_rules,
     )?;
-    world_books(&mut world.host, &land.continent, rules, &root().join("../data/world/veridia"), &FolkSpec::load(&root()).map_err(bad)?)?;
+    world_books(&mut world.host, &land.continent, rules, &root().join("../data/world/veridia"), &FolkSpec::load(&root()).map_err(bad)?, land.held)?;
     let book = world.host.quests().expect("installed quest book");
     assert!(book.quest("great_cheese_robbery").is_some());
     assert!(book.quest("escaped_apprentice").is_some());

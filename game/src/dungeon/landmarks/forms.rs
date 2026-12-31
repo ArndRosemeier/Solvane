@@ -62,7 +62,7 @@ pub(crate) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> E
     Ok(())
 }
 
-fn point(m: &mut Mesh, p: Vec3, color: Color) -> EngineResult<PointId> {
+pub(crate) fn point(m: &mut Mesh, p: Vec3, color: Color) -> EngineResult<PointId> {
     let id = m.add_point(p)?;
     m.set_point_color(id, color)?;
     Ok(id)

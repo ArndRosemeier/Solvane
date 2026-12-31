@@ -1351,7 +1351,7 @@ impl PlayLoop {
         let PlayLoop { ref mut character, ref mut cheat_ui, mut clock_s, companion, demo,
             ref mut host, ref mut party_ui, mut paused,
             mut played_s, ref mut roster, rules, ref mut session, session_start_played_s,
-            mut since_save, sky_speed, ref mut spells, who, .. } = *self;
+            mut since_save, sky_speed, ref mut spells, who, ref mut weather_sys, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         if let Some(review) = spells {
             review.begin_frame(frame.dt);
@@ -1401,6 +1401,12 @@ impl PlayLoop {
         let session_played_s = played_s - session_start_played_s;
         // Camps live by the hour of the day (who sleeps, who keeps watch).
         host.set_hour(SkyClock::sky_of(&rules.world, clock_s).0);
+        // A guest has the weather of the host's world, forced or not.
+        if session.guest() {
+            weather_sys.set_override(host.forced_weather());
+        } else {
+            host.force_weather(weather_sys.override_kind());
+        }
         // Vendors restock by the world's day (host_trade.rs).
         host.set_clock(clock_s);
         self.clock_s = clock_s;
@@ -4192,7 +4198,7 @@ impl PlayLoop {
                 *site
             };
             // (Out of its hours, a planned camp rightly stays asleep.)
-            let out = ci.is_none_or(|c| host.camps()[c].out(host.hour(), host.time_s()));
+            let out = ci.is_none_or(|c| host.camp_out(c));
             let player_off = (feet - Vec3::new(camp.x, feet.y, camp.y)).length();
             // (A camp the shot keeps awake never sleeps.)
             let sleepy = ci.is_some_and(|c| host.camps()[c].sleeps && host.may_sleep(c)) && out;

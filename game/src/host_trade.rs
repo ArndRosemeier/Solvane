@@ -115,6 +115,7 @@ impl Host {
     /// world's day and still means that day after a save is loaded.
     pub fn set_clock(&mut self, clock_s: f64) {
         self.clock_s = clock_s;
+        self.look_at_the_sky();
         self.keep_captain();
     }
 

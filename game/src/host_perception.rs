@@ -36,6 +36,8 @@ pub(super) struct Quarry {
     pub sneaking: f32,
     /// Stealth rating (worn gear and buffs, `Stat::Stealth`).
     pub stealth: f32,
+    /// How far one sees in the weather round them, of what one sees on a fair day.
+    pub sight: f32,
 }
 
 /// How well an enemy is noticed.
@@ -111,9 +113,11 @@ impl Host {
             return (Some(Notice::Clear), false);
         }
         let d = self.fight.distance(p.unit, unit);
-        let unlit = Quarry { level: p.kit.level, lit: false, sneaking: 0.0, stealth: 0.0 };
+        let unlit = Quarry { level: p.kit.level, lit: false, sneaking: 0.0, stealth: 0.0, sight: 1.0 };
         let body = Body { notices_unlit_m: self.notice_radius(m, &unlit), ..self.body(m, height_m) };
-        let far = self.rules.body_apparent_m(&body, eyes);
+        let (sight, noise) = self.through_the_weather(who, m);
+        let clear = self.rules.body_apparent_m(&body, eyes);
+        let far = clear * sight;
         let asked = d <= far;
         if d <= far && self.fight.sees(p.unit, unit) && !self.gate_between(p.feet, m.feet) {
             return (Some(Notice::Clear), asked);
@@ -121,7 +125,7 @@ impl Host {
         if self.rules.lurks(&body) {
             return (None, asked);
         }
-        let heard = far * self.rules.perception.bodies.behind_wall;
+        let heard = clear * noise * self.rules.perception.bodies.behind_wall;
         let felt = self.rules.felt_m(&p.kit.class, &p.kit.race, p.kit.level, &u.sheet().tags, m.underground);
         ((d <= heard.max(felt)).then_some(Notice::Vague), asked)
     }
@@ -147,6 +151,12 @@ impl Host {
         m.underground || self.rules.ai.camp_life.is_night(self.hour)
     }
 
+    /// How far `who` sees and hears `m` in the weather round them, of what they do on a fair day.
+    fn through_the_weather(&self, who: PlayerId, m: &Mob) -> (f32, f32) {
+        let (w, s) = (self.weather_round(who), &self.rules.ai.weather);
+        if m.underground { (1.0, 1.0) } else { (s.sight(w), s.noise(w)) }
+    }
+
     /// Whether `who` carries a light when it is dark. Companions do as the
     /// player whose world it is.
     fn carries_light(&self, who: PlayerId) -> bool {
@@ -163,6 +173,7 @@ impl Host {
             lit: self.carries_light(who),
             sneaking: skill.expect("a player's class and people are in the rules"),
             stealth: self.fight.status_stat(p.unit, Stat::Stealth),
+            sight: self.rules.ai.weather.sight(self.weather_round(who)),
         })
     }
 
@@ -175,6 +186,7 @@ impl Host {
             player_level: of.level,
             mob_tags: self.fight.unit(m.unit).sheet().tags.clone(),
             dark,
+            open: !m.underground,
             player_lit: dark && of.lit,
             sneaking: of.sneaking,
             stealth: of.stealth,
@@ -186,8 +198,9 @@ impl Host {
         if m.hangs_up() {
             return Self::hang_notice(m, far, self.rules.aggro_radius(&plain));
         }
+        let sight = if m.underground { 1.0 } else { of.sight };
         // What it is doing in its camp: a sleeper notices late.
-        far * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m)
+        far * sight * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m)
     }
 }
 
