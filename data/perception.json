@@ -36,7 +36,7 @@
       "elemental_storm": 1.3,
       "construct": 1.2
     },
-    "glowing": { "goldleaf_sprite": 45, "bough_weaver": 45, "old_selvedge": 45, "silkling": 32 },
+    "glowing": { "goldleaf_sprite": 45, "bough_weaver": 45, "old_selvedge": 45, "silkling": 32, "hollow_cantor": 45, "ninth_voice": 45 },
     "lurkers": {
       "willow_lurker": 5,
       "canyon_scorpion": 6,

@@ -329,6 +329,8 @@
     "event/tide_returns": {"n": 2, "volume": 0.7, "near_m": 40, "range_m": 200, "pitch": [0.97, 1.02]},
     "ambience/bell": {"n": 3, "volume": 0.7, "near_m": 40, "range_m": 600, "pitch": [0.98, 1.02]},
     "ambience/steam_clock": {"n": 1, "volume": 0.6, "near_m": 2.5, "range_m": 18, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/organ_wood": {"n": 1, "volume": 0.7, "near_m": 8, "range_m": 95, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/organ_note": {"n": 6, "volume": 0.8, "near_m": 12, "range_m": 140, "pitch": [0.8, 1.25]},
     "ambience/palace_works": {"n": 1, "volume": 0.5, "near_m": 7, "range_m": 62, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/palace_swing": {"n": 2, "volume": 0.5, "near_m": 12, "range_m": 48, "pitch": [0.96, 1.03]},
     "ambience/palace_hand": {"n": 2, "volume": 0.5, "near_m": 16, "range_m": 95, "pitch": [0.97, 1.02]},
@@ -438,6 +440,7 @@
   "person_fall": "combat/body_fall",
   "treads": {
     "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
+    "old_answer": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 120},
     "windfall": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
     "walking_hive": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 110},
     "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
@@ -1012,6 +1015,8 @@
       "wonder_root": {"loop": "ambience/bed_wood_day", "hear_m": 24},
       "wonder_vent": {"loop": "ambience/fire_forge", "hear_m": 26},
       "steam_clock": {"loop": "ambience/steam_clock", "hear_m": 18},
+      "hollow_organ": {"loop": "ambience/organ_wood", "hear_m": 130, "spots": [{"set": "ambience/organ_note", "every_s": [5, 16], "distance_m": [2, 8], "height_m": [2, 6]}]},
+      "long_ear": {"hear_m": 7, "spots": [{"set": "ambience/bell", "every_s": [20, 45]}, {"set": "ambience/smith_hammer", "every_s": [4, 14], "hours": [7, 18]}, {"set": "ambience/war_drum", "every_s": [12, 30]}, {"set": "ambience/organ_note", "every_s": [15, 40]}]},
       "palace_works": {"loop": "ambience/palace_works", "hear_m": 60},
       "ore_mine": {"loop": "ambience/ore_mine", "hear_m": 45, "spots": [{"set": "ambience/pick", "every_s": [1.2, 7.0]}]},
       "merry_go_round": {"loop": "ambience/merry_go_round", "hear_m": 22}

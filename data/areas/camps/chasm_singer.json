@@ -1,0 +1,28 @@
+{
+  "note": "One hollowed cantor on the way to choir. Whoever hears it can go round.",
+  "id": "chasm_singer",
+  "name": "Hollowed cantor",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "hollow_cantor",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

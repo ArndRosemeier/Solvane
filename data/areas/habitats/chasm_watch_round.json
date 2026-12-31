@@ -1,0 +1,24 @@
+{
+  "note": "The Rim-Watch walk from hollow root to hollow root, off the road.",
+  "homes": {
+    "wood": 0.8,
+    "wood_edge": 1.0,
+    "glade": 0.8,
+    "meadow": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 225,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.82
+}
