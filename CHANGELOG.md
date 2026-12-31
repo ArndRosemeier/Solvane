@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Quarry of Ur-Korrath: daylight falls through the giants' own shafts into two of its hidden places, and nobody has lit fires where nobody goes.
-
 ## 1.212 (2026-12-31)
 
 - The Weir-Sluice Cistern, in the hill south-east of Wayfarer's Rest (level 9 to 12), is made anew. Gnolls are taking the old waterworks apart for its stone. They come out of their home in pairs, take a block on their back in the hall, carry it up to the daylight and go back for more. Whoever carries one has to drop it before a fight.
