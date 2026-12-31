@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.151 (2026-12-31)
+
+- The test of a shut door in a cave is light enough for the server, and the check names a test that took too long last, where
+  its report still shows it.
+
 ## 1.150 (2026-12-31)
 
 - The ale thieves under the Cinderwick inn have made themselves at home: a laid table, beds, rugs by the stove, more casks and
