@@ -175,6 +175,7 @@ impl Host {
     /// boss, somebody with a key a player may need, a camp kept `apart`.
     pub(super) fn keeps_apart(&self, m: &Mob) -> bool {
         self.side_of(m.unit).is_some()
+            && !self.on_its_way(m.camp)
             && (m.boss
                 || self.carries_key(m)
                 || self.camps.get(m.camp).and_then(|c| c.side.as_ref()).is_some_and(|s| s.apart))
