@@ -171,6 +171,8 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("shaft_open", "pockets/prop_shaft_open.glb"),
     ("horned_skull", "pockets/prop_horned_skull.glb"),
     ("steppe_carcass", "pockets/prop_steppe_carcass.glb"),
+    ("torn_canvas", "pockets/prop_torn_canvas.glb"),
+    ("mud_plates", "pockets/prop_mud_plates.glb"),
     ("loose_bone", "litter/sculpt_loose_bone.glb"),
     ("caravan_cart", "camps/prop_caravan_cart.glb"),
     ("stake_palisade", "camps/prop_stake_palisade.glb"),

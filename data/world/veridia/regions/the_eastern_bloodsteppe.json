@@ -21,7 +21,7 @@
     },
     {
       "recipe": "steppe_exiles",
-      "per_km2": 1.4
+      "per_km2": 1.8
     },
     {
       "recipe": "steppe_outriders",
@@ -33,7 +33,7 @@
     },
     {
       "recipe": "puma_prowling",
-      "per_km2": 0.8
+      "per_km2": 0.35
     },
     {
       "recipe": "honey_badger",
@@ -105,7 +105,7 @@
     {
       "note": "The thrown wagon: the cyclops comes home to it by day; when it is out on the highway, others go through what it left.",
       "place": "thrown_wagon",
-      "offset_m": [-14, -10],
+      "offset_m": [13, 15],
       "who": [
         {
           "recipe": "cyclops_at_its_larder",

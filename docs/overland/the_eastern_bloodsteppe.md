@@ -15,7 +15,7 @@ finds a herd finds who hunts it, and whoever sees vultures knows who won. One se
 | Trails | `trails` | Six. Easy: the herds' own road to the last water, the exiles' buried toll. Sharp: a lioness that dragged her kill home, the furrow of Old Ploughshare, a basilisk's groove. Rare: somebody who robbed the exiles and looks behind them |
 | Something big | `great` | The cyclops on its way to the highway by day, seven hyenas at night, a Blood-Fang warlord with his band at dusk, or three rhinoceroses at dawn. On most days nothing |
 | The Last Water | `last_water` in `pockets.json` | What is left of a lake, with the bones of those who came too late. Lions wait at it, a rhinoceros drinks in peace. The herds' trail ends there |
-| The Thrown Wagon | `thrown_wagon` in `pockets.json` | A covered wagon on top of a standing stone, 90 m off the Steppe Highway. The cyclops put it there and comes home to it by day |
+| The Thrown Wagon | `thrown_wagon` in `pockets.json` | A covered wagon on top of a standing stone, 45 m off the western end of the Steppe Highway, between the first red walls. The cyclops put it there and comes home to it by day |
 
 Kept as they were: the Korrath Line and its camps, the caravan at the oasis with its outriders, the quests' places, Scarmane with his pride (rare now) and the Grey Gaze, the
 roads and their guards. Hyenas in packs of four and war parties of six no longer roam: nobody could beat them alone.

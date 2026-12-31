@@ -2414,6 +2414,21 @@ mod tests {
         assert!(wf.shooting_stars.glow <= MAX_HDR_GLOW);
     }
 
+    /// A dry region has its dust storms, which come and go and bring no rain; the coast has none.
+    #[test]
+    fn dust_blows_over_the_steppe_and_nowhere_near_the_coast() {
+        let wf = load_weather();
+        let dust = |region: &str, step: u32| {
+            let now = evaluate_weather(&wf, step as f32 * 0.25, [(region, 1.0)], None, false);
+            (now.dust, now.sky.rain)
+        };
+        let steppe: Vec<_> = (0..400).map(|s| dust("the_eastern_bloodsteppe", s)).collect();
+        let blowing = steppe.iter().filter(|(d, _)| *d > 0.5).count();
+        assert!((4..200).contains(&blowing), "{blowing} of 400 quarter hours in a dust storm");
+        assert!(steppe.iter().all(|(d, rain)| *d < 0.85 || *rain < 0.2), "it rains in a dust storm");
+        assert!((0..400).all(|s| dust("suncoast_downs", s).0 == 0.0));
+    }
+
     #[test]
     fn deterministic_progression_and_smooth_temporal_continuity() {
         let wf = load_weather();
