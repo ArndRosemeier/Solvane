@@ -88,7 +88,7 @@
       {"prop": "flour_sacks", "in": "den_common", "at": [-0.722, 0.3], "yaw_deg": 160},
       {"prop": "cask", "in": "den_store", "at": [-0.086, 0.667], "yaw_deg": 20},
       {"prop": "cask", "in": "den_store", "at": [0.043, 0.7], "yaw_deg": 75},
-      {"prop": "cask", "in": "den_store", "at": [-0.2, 0.717], "yaw_deg": 130},
+      {"prop": "cask", "in": "den_store", "at": [-0.029, 0.817], "yaw_deg": 130},
       {"prop": "den_rope", "in": "den_store", "at": [0.229, 0.7], "yaw_deg": 40},
       {"prop": "crate_prop", "in": "den_store", "at": [0.714, -0.2], "yaw_deg": 8},
       {"prop": "cask", "in": "den_shop", "at": [0.657, 0.567], "yaw_deg": 35},
