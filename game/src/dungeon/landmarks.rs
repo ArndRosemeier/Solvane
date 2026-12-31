@@ -40,6 +40,7 @@ mod bellkeeper;
 mod boiler;
 mod low_shift;
 mod mill_race;
+mod mint;
 mod quarry;
 mod relics;
 mod room;
@@ -292,6 +293,8 @@ pub enum EntranceStyle {
     BellHouse,
     /// The great boiler and its engine ([`boiler`]).
     Boiler,
+    /// The furnace that breathes, and the coiners' press ([`mint`]).
+    Mint,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -374,6 +377,7 @@ pub(super) fn built(
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
+        EntranceStyle::Mint => art = mint::prepare(works::Works::new(w, "rubble", 3., batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
@@ -476,6 +480,7 @@ pub(super) fn prepare(
             | EntranceStyle::Mill
             | EntranceStyle::BellHouse
             | EntranceStyle::Boiler
+            | EntranceStyle::Mint
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
