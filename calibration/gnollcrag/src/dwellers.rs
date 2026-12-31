@@ -52,7 +52,9 @@ impl Dwellers {
                     .find_map(|d| warren.drawn_floor(x, y + d, z))
                     .unwrap_or(y)
             };
-            for mob in &camp.mobs {
+            // Of a nest one sees the thing itself: whoever is inside has not come out.
+            let seen = if camp.nest.is_some() { 1 } else { camp.mobs.len() };
+            for mob in &camp.mobs[..seen] {
                 let [dx, dz] = mob.at;
                 let (x, z) = (camp.at[0] + dx, camp.at[1] + dz);
                 all.push(Dweller {

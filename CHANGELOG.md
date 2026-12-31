@@ -7,6 +7,19 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The historian Tivik counts the Low Shift among what is told of Khaz-Dûrn, and the check of the game passes again.
 
+## 1.147 (2026-12-31)
+
+- Nothing changes in the game. The check of quests knows the crews and nests of dungeons, so an errand may lead to one of them.
+
+## 1.146 (2026-12-31)
+
+- The Ash Vault near Grom-Vash is a new dungeon in the old place. A tall red hall with a gallery round it holds the broken
+  star clock of the Silver Concord. Its watch still lies in the ash of the night when the second moon fell: you see their
+  shapes, and they get up when you come near. Strike one where it lies and you have one enemy less. Two ways lead down from
+  the gallery, the captain of the watch has the key to the winding room, and three walls are not what they seem. Senn the
+  Ash-Clad is always at home now and has learnt to strike the hour.
+- Whoever is raised from the dead gets up off the ground instead of standing there at once.
+
 ## 1.145 (2026-12-31)
 
 - Nothing changes in the game. The guide for the dungeon agents says when a place counts as finished.

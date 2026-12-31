@@ -586,6 +586,25 @@ fn world_data(file: &str) -> serde_json::Value {
     serde_json::from_slice(&std::fs::read(solvane_base::repo::data().join(file)).unwrap()).unwrap()
 }
 
+/// Every creature of a hand-built place that is there at each monster
+/// density: its camps, its crews at home and on their rounds, its nests.
+fn always_there(area: &serde_json::Value) -> Vec<&str> {
+    let each = |v: &'static str| area[v].as_array().into_iter().flatten();
+    let kept = |v: &&serde_json::Value| v["from"].as_str().is_none_or(|from| from == "low");
+    let crews = each("crews").flat_map(|crew| {
+        let pairs = crew["pairs"].as_array().into_iter().flatten().filter(kept);
+        std::iter::once(&crew["home"]).chain(pairs)
+    });
+    let broods = each("nests").filter(kept).flat_map(|n| n["broods"].as_array().into_iter().flatten());
+    each("camps")
+        .chain(crews)
+        .map(|group| &group["mobs"])
+        .chain(broods)
+        .flat_map(|mobs| mobs.as_array().unwrap())
+        .map(|mob| mob["creature"].as_str().unwrap())
+        .collect()
+}
+
 #[test]
 fn veridias_objectives_have_real_places_and_encounters() {
     let b = book();
@@ -596,22 +615,7 @@ fn veridias_objectives_have_real_places_and_encounters() {
     }
     let encounters = world_data("encounters.json");
     let peopled = solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("encounters")).unwrap();
-    let camps = peopled
-        .values()
-        .flat_map(|area| area["camps"].as_array().unwrap());
-    // Of a crew only those count who are there at every monster density.
-    let always = |v: &&serde_json::Value| v["from"].as_str().is_none_or(|from| from == "low");
-    let crews = peopled.values().flat_map(|area| area["crews"].as_array().into_iter().flatten());
-    let of_crews = crews.flat_map(|crew| {
-        let pairs = crew["pairs"].as_array().into_iter().flatten().filter(always);
-        std::iter::once(&crew["home"]).chain(pairs)
-    });
-    let creatures: std::collections::BTreeSet<_> = camps
-        .chain(of_crews)
-        .flat_map(|group| group["mobs"].as_array().unwrap())
-        .filter(always)
-        .map(|mob| mob["creature"].as_str().unwrap())
-        .collect();
+    let creatures: std::collections::BTreeSet<_> = peopled.values().flat_map(always_there).collect();
     // Outside hand-built encounters each starter region supplies actual
     // camp recipes. A creature in another region won't satisfy this check.
     // A guaranteed keeper can be at the giver's town or at a town the
