@@ -18,3 +18,13 @@ composition, not as a plan.
 
 `prop_boot_line` and `prop_boot_heap`: AssetGenerator, `tools/props/barefoot_line.py`. `prop_drowned_coach` and `prop_upturned_tree`:
 fal Hunyuan3D from a picture, `assets/sources/<id>/` there.
+
+## Paint-overs (`reference/`)
+
+`drowned_coach`, `barefoot_line` and `pulled_orchard` repaint the game's own frames of 2026-12-31 (hours 16 and 17, `calibration/continent`,
+`CONT_VIEW=shot_list`), with `meta/muse-image-2` and the frame as `--ref`: "Repaint this same frame, same camera, keep every shape in its
+place", asking for a torn bank with drag marks and letters, for loose boots, straw and scraps round the ropes, and for clods, holes, apples and
+one giant footprint in the orchard.
+
+What they still have that the game does not: letters in the grass, a torn and muddy bank by the coach, scraps of red cloth on the ground under
+the ropes, apples in the trees and the print of a bare foot as long as a cart.
