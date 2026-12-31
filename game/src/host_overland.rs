@@ -474,6 +474,7 @@ pub(super) mod tests {
                     count: [2, 2],
                     role: None,
                     level: 0,
+                    silk: None,
                 }],
                 faction: None,
                 spread_m: 4.0,

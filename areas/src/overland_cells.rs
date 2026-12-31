@@ -494,6 +494,7 @@ mod tests {
                     count: [2, 3],
                     role: None,
                     level: 0,
+                    silk: None,
                 }],
                 faction: None,
                 spread_m: 5.0,

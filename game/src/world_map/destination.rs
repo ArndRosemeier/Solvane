@@ -73,12 +73,13 @@ fn pin(ui: &SkinUi, p: Pos2, me: Pos2, m: &Shown) {
 pub(super) fn dial(
     ui: &SkinUi,
     v: &MapView,
+    floor: Option<&Floor>,
     c: Pos2,
     metres: f32,
     plaque: Rect,
     tip: &mut Option<(Pos2, String)>,
 ) {
-    let Some(m) = Shown::of(v, |g| g.spot) else { return };
+    let Some(m) = Shown::of(v, |g| g.spot).filter(|m| floor.is_none_or(|f| f.known(m.at))) else { return };
     let delta = vec2(m.at[0] - v.me[0], m.at[1] - v.me[1]);
     let (offset, pointer) = on_dial(delta, metres);
     if let Some(angle) = pointer {

@@ -1,0 +1,24 @@
+{
+  "note": "Two of the Hearth-Clans who watch over what is left of a load until the next sledge comes (`holders` of the South Rim).",
+  "id": "rim_hearth_watch",
+  "name": "Hearth-Clan watch",
+  "faction": "hearth_clans_of_kraghold",
+  "spread_m": 4,
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "hearth_clan_road_warden",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "hearth_clan_road_archer",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

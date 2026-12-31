@@ -1,0 +1,30 @@
+{
+  "note": "One goblin or two going from drop to drop along the way of a sledge, with a stolen lantern. No camp, no fire.",
+  "id": "rim_drip_lickers",
+  "name": "Drip-lickers",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      25,
+      60
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 2.4
+  },
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "drip_licker",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

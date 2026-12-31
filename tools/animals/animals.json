@@ -330,6 +330,7 @@
     "Sitting_Idle_01": ""
    }
   },
+  "mammoth": {"texture": 1024, "clips": {"A - Mammoth-Idle": "", "Mammoth-Graze": "", "Mammoth-Move-Fwd": "", "Mammoth-Charge-Fwd": "", "Mammoth-Attack-Tusk-Sweep": "", "Mammoth-Hurt-Big-Rit": "", "Mammoth-Torpid-In": "", "Mammoth_new_Call": ""}},
   "brown-bear": {
    "stay": ["Walk", "Trot", "Run", "Attack_Run_01_AttackF"],
    "partTextures": { "1": "brown-bear-head.jpg", "2": "brown-bear-mouth.jpg" },
