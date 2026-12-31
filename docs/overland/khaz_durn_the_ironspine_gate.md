@@ -18,7 +18,7 @@ lit, because they are afraid of the dark. So a light on a road is a guard, and a
 | Six small places | The Lost Load, Billy's Stone, the Goatherd's Fold, the Windfall, the Toll Wall and the Rattle Rocks, between the town and the western meadows, where there was nothing before. Each is held by somebody else each day and night | the same |
 | The high valley | Behind the mountains, through the pass: the land for level 8 to 10, with bears, lynxes and wolves that got the rage | `levels.anchors` |
 | Things that cross | Old Lantern-Horn, a black billy as tall as a horse with a lit lamp on his horns, or nine lamp runners in a line. On three days of ten one of the two | `great` |
-| Trails | Stolen brass (easy, buried), a billy's path (easy), the wolves' kill (sharp), Seven-Lamp Snib himself (sharp; he is only there while his tracks are), the lamplighter's strongbox (rare, buried) | `trails` |
+| Trails | Stolen brass (easy, buried), a billy's path (easy), the wolves' kill (sharp), Seven-Lamp Snib himself (sharp; he is only there while his tracks are), the lamplighter's strongbox (rare, buried in the high valley) | `trails` |
 
 Goat-Crag Meadows with its three small hunts for beginners is as it was.
 

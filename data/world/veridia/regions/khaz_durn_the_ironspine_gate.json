@@ -40,7 +40,7 @@
       "offset_m": [9, 7],
       "who": [
         {"recipe": "thanes_beacon_watch", "weight": 2, "active": ["day"]},
-        {"recipe": "lamp_squatters", "sign": "robbers", "weight": 3},
+        {"recipe": "lamp_squatters", "sign": "lamp_goblins", "weight": 3},
         {"recipe": "cart_wolves", "sign": "beasts", "weight": 1},
         {"recipe": "crag_billies", "weight": 1, "active": ["day"]}
       ],
@@ -51,7 +51,7 @@
       "place": "lost_load",
       "offset_m": [13, 6],
       "who": [
-        {"recipe": "lamp_squatters", "sign": "robbers", "weight": 3},
+        {"recipe": "lamp_squatters", "sign": "lamp_goblins", "weight": 3},
         {"recipe": "cart_wolves", "sign": "beasts", "weight": 2},
         {"recipe": "hill_boars", "weight": 1}
       ],
@@ -73,7 +73,7 @@
       "place": "goatherds_fold",
       "offset_m": [2, -13],
       "who": [
-        {"recipe": "lamp_squatters", "sign": "robbers", "weight": 2},
+        {"recipe": "lamp_squatters", "sign": "lamp_goblins", "weight": 2},
         {"recipe": "starter_wolf_pups", "sign": "beasts", "weight": 2},
         {"recipe": "hill_warthogs", "weight": 1, "active": ["day"]}
       ],
@@ -86,7 +86,7 @@
       "who": [
         {"recipe": "hill_boars", "weight": 2},
         {"recipe": "cart_wolves", "sign": "beasts", "weight": 2},
-        {"recipe": "starter_goblins", "sign": "robbers", "weight": 2}
+        {"recipe": "starter_goblins", "sign": "lamp_goblins", "weight": 2}
       ],
       "empty": 1
     },
@@ -95,7 +95,7 @@
       "place": "toll_wall",
       "offset_m": [14, 7],
       "who": [
-        {"recipe": "lamp_squatters", "sign": "robbers", "weight": 3},
+        {"recipe": "lamp_squatters", "sign": "lamp_goblins", "weight": 3},
         {"recipe": "cart_wolves", "sign": "beasts", "weight": 2},
         {"recipe": "crag_billies", "weight": 1, "active": ["day"]}
       ],
@@ -158,7 +158,7 @@
       "prints": ["paw", "drag"],
       "signs": ["blood"],
       "cunning": "sharp",
-      "to": [[8504, -1144], [8592, -688], [8962, -742]],
+      "to": [[8504, -1144], [8592, -688], [8700, -1946]],
       "leads": {"lair": "cart_wolves"}
     },
     {
@@ -173,12 +173,12 @@
     },
     {
       "id": "lamplighter",
-      "note": "The dwarf who used to light the beacon hid his pay on the way down.",
+      "note": "The dwarf who used to light the beacon took his pay through the pass and hid it in the high valley.",
       "maker": "people",
       "who": "a dwarf with a limp",
       "prints": ["boot"],
       "cunning": "rare",
-      "to": [[8376, -1160], [8472, -840]],
+      "to": [[8700, -2246], [9150, -2246]],
       "leads": {"buried": "Lamplighter's strongbox"}
     }
   ]
