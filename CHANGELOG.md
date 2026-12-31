@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Places with false walls load faster: finding where such a wall belongs took a quarter of a second in tests for a dozen caves,
-  and now a fifth of that.
-
 ## 1.157 (2026-12-31)
 
 - Nothing changes in the game. When a version fails its check, the server's word names the failed tests and why.
