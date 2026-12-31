@@ -50,6 +50,7 @@ mod sunken_lens;
 mod mill_race;
 mod mint;
 mod night_shift;
+mod sinkhole;
 mod quarry;
 mod relics;
 mod room;
@@ -313,6 +314,8 @@ pub enum EntranceStyle {
     Mint,
     /// The engine that stands under water ([`night_shift`]).
     Dynamo,
+    /// The shaft where the fen gave way ([`sinkhole`]).
+    Sinkhole,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -412,6 +415,7 @@ pub(super) fn built(
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mint => art = mint::prepare(works::Works::new(w, "rubble", 3., batches, lamps, solids))?,
         EntranceStyle::Dynamo => art = night_shift::prepare(works::Works::new(w, "mossy_flags", 3., batches, lamps, solids))?,
+        EntranceStyle::Sinkhole => art = sinkhole::prepare(works::Works::new(w, "sink_mudstone", 3., batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
@@ -526,6 +530,7 @@ pub(super) fn prepare(
             | EntranceStyle::Boiler
             | EntranceStyle::Mint
             | EntranceStyle::Dynamo
+            | EntranceStyle::Sinkhole
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
