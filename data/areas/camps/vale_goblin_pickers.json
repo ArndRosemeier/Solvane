@@ -1,0 +1,29 @@
+{
+  "note": "Brambleford Vale: one goblin or two trotting from field to field by day, going through what the halflings left standing about. No camp, no fire.",
+  "id": "vale_goblin_pickers",
+  "name": "Goblins with an armful",
+  "mobs": [
+    {
+      "creature": "goblin_scavenger",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ],
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 2.4
+  }
+}

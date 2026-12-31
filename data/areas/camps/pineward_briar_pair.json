@@ -1,0 +1,17 @@
+{
+  "note": "Two Red Briar cutpurses who took a clearing to share out what they stole (`holders` of the Pineward March, the lower land where no Redjaw come).",
+  "id": "pineward_briar_pair",
+  "name": "Red Briar cutpurses",
+  "faction": "red_briar_highwaymen",
+  "spread_m": 4,
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "red_briar_cutpurse",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

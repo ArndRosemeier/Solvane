@@ -1,0 +1,15 @@
+{
+  "note": "Brambleford Vale: young Red-Briars dividing a purse where they think nobody looks.",
+  "id": "vale_cutpurses",
+  "name": "Red-Briar cutpurses",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "red_briar_cutpurse",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

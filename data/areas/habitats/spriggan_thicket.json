@@ -1,5 +1,5 @@
 {
-  "note": "Spriggans stand still as bushes in thickets.",
+  "note": "By day spriggans stand still as bushes in thickets. By night they walk (walking_hedge).",
   "homes": {
     "thicket": 1.0,
     "hedge_island": 0.6,
@@ -17,6 +17,6 @@
   "territory_m": 113,
   "way": "ambush",
   "active": [
-    "always"
+    "day"
   ]
 }

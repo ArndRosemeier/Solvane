@@ -1,0 +1,83 @@
+{
+  "note": "Redjaw who took the place: antlers on a pole for all to see, a fire with hides beside it, gnawed bones. The antlers and the bones stay when they are gone.",
+  "things": [
+    {
+      "prop": "cold_fire_ring",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        0.5,
+        3
+      ],
+      "stays": true
+    },
+    {
+      "prop": "antler_totem",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        6,
+        8
+      ],
+      "scale": [
+        0.75,
+        0.9
+      ],
+      "upright": true,
+      "stays": true
+    },
+    {
+      "prop": "pelt",
+      "count": [
+        2,
+        2
+      ],
+      "ring": [
+        2.6,
+        3.8
+      ],
+      "faces_in": true
+    },
+    {
+      "prop": "bone_pile",
+      "count": [
+        2,
+        4
+      ],
+      "ring": [
+        2.5,
+        7
+      ],
+      "scale": [
+        0.35,
+        0.7
+      ],
+      "stays": true
+    },
+    {
+      "prop": "rag_stake",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        7,
+        9
+      ],
+      "upright": true
+    }
+  ],
+  "fire": {
+    "burns": "warm",
+    "on": "cold_fire_ring",
+    "up_m": 0.1,
+    "flames": 0.9,
+    "smoke": 0.9,
+    "light": 3,
+    "range_m": 11
+  }
+}
