@@ -947,23 +947,15 @@ impl DelveSetPlan {
                 }
                 PreparedFixtureKind::DrawnChest => 0.,
                 PreparedFixtureKind::Hidden { moves, .. } => {
-                    if let Some((mesh, lies)) = moves {
-                        let out = mount(world, &mesh, leaves::hung(base, Motion::Slide(lies)), false)?;
-                        world.set_passable(out, true)?;
-                    }
-                    0.6
+                    synced.push(hang_find(world, fx.id, base, open, moves, stand)?);
+                    continue;
                 }
                 PreparedFixtureKind::Reliquary => {
                     stand_solid(world, &self.altar, base, Vec3::new(0.75, 0.6, 0.4))?;
                     let mut shrine = base;
                     shrine.position.y += 1.205;
                     world.place_prepared(self.reliquary_base.clone(), shrine)?;
-                    mount(
-                        world,
-                        &self.reliquary_lid,
-                        Motion::lid(shrine, 0.29, 0.13, -110.),
-                        false,
-                    )?;
+                    mount(world, &self.reliquary_lid, Motion::lid(shrine, 0.29, 0.13, -110.), false)?;
                     0.38
                 }
             };
@@ -1054,6 +1046,25 @@ fn hidden_find(
         kind: PreparedFixtureKind::Hidden { is: *is, moves: find.moves.map(|(mesh, lies)| (mesh.prepare(), lies)) },
     };
     Ok((made, clues::Clues::itself(secret, find.sign, *is == Hides::Writing)))
+}
+
+/// What comes out of the wall or up out of the chest where something small is hidden.
+fn hang_find(
+    world: &mut World,
+    id: String,
+    base: Place,
+    open: bool,
+    moves: Option<(PreparedMesh, [Place; 2])>,
+    stand: Option<(Vec3, f32)>,
+) -> EngineResult<SyncedFixture> {
+    let mut parts = vec![];
+    if let Some((mesh, lies)) = moves {
+        let path = leaves::hung(base, Motion::Slide(lies));
+        let out = world.place_prepared(mesh, path.at(if open { 1. } else { 0. }))?;
+        world.set_passable(out, true)?;
+        parts.push((out, path));
+    }
+    Ok(SyncedFixture { id, travel: Travel::new(open), open, seconds: 0.6, parts, stand })
 }
 
 /// Hangs a door with its bar and with what it is worked by.

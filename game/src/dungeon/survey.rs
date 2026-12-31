@@ -166,8 +166,7 @@ fn survey_mini_dungeons() {
                     FixtureKind::KeySource { .. } => "key_source",
                     FixtureKind::ProgressDoor(_) => "progress_door",
                     FixtureKind::BarredReturn { .. } => "barred_return",
-                    FixtureKind::Chest { .. } => "chest",
-                    FixtureKind::Hidden { .. } => "hidden",
+                    FixtureKind::Chest { .. } | FixtureKind::Hidden { .. } => "chest",
                     FixtureKind::Reliquary { .. } => "reliquary",
                 };
                 let hand = [fx.at[0], fx.at[1] + 1.2, fx.at[2]];
