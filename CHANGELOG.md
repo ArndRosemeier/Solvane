@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.251 (2026-12-31)
+
+- The crier and the Rent Collector of the Below Market can hold their lamp and their spike now. The game stopped where they came into view.
+- In the Below Market a lamp of the counting house hangs from the roof, and the bills are pasted on the rock instead of before it.
+
 ## 1.250 (2026-12-31)
 
 - The Vault of the Pale Conclave after its first pictures: the dry garden grows lavender, foxgloves and poppies, and the shut door fills its ring.
