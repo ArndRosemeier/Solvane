@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.182 (2026-12-31)
+
+- The double doors at the mouths of small caves no longer flicker: the ring's plate and the wooden brace lay half a millimetre from the iron straps.
+
 ## 1.181 (2026-12-31)
 
 - The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.
