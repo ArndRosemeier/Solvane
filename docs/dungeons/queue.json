@@ -373,7 +373,7 @@
    "place": "duskhollow_keep",
    "name": "Duskhollow Keep",
    "levels": [15, 26],
-   "situation": "A vampire and his dead household hold an old keep.",
+   "situation": "A dead baron holds an old keep, and his household still serves below stairs.",
    "danger": "Servants come out of doors in the walls. One hears them behind the panels.",
    "first": "Only 15 enemies: the rooms carry it."
   },
