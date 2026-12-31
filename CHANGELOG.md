@@ -13,6 +13,42 @@ A second look at the first dungeons (level 2 to 9), walked from the way in to th
 - Barrow-Hill: the pair that goes round with the lamp is fair for a shadow knight alone.
 - The Sky-Roost: the honour guard comes one or two at a time, so nobody meets the whole table at once.
 
+## 1.264 (2026-12-31)
+
+- **Blackwater**, the lake under the Underways (level 12 to 16), is made anew. A jetty crosses it now, with the net menders' hut half way, and Netbreaker swims under the planks: where the water swells, step back. Go to its shore and it is there; kill it and the lake is quiet.
+- Netbreaker and its young have bodies of their own: blind white efts that snap at ankles, and grown ones that spit the lake at you. Their spawn lies in lost nets and opens when somebody stays near.
+- New in Blackwater: a brood shore below the shore stair, a second dry way to the lair, and three secret rooms.
+- For places to come: `lurker` (a beast that snatches at the edge of a pool) and `jetty` (planks over water), docs/dungeons/lurkers.md.
+- The stones that circle in the Sheared Spire strike where one sees them. They were drawn by another clock than the one they hit by.
+
+## 1.263 (2026-12-31)
+
+- Mirelle's Flooded Dig: the house that fell on its side lies a little deeper in the clay, so no pale patch of its wall shows beside the temple front any more.
+
+## 1.262 (2026-12-31)
+
+The Buried City under Cinderwick has its water back. Every two and a half minutes two strokes sound, three canals rise over their quays, and the drowned
+watch that lies there gets up and wades. The streets and bridges stay dry, but the dead hold them. At low water one can slip past
+under the bridges. New are the three canal halls with their house fronts, Justice Flint's bench, soldiers and clerks with trades of
+their own, and three secret ways with chests: one round the first bridge, one that the watermen used, and one that the Last Toll kept for himself.
+
+## 1.261 (2026-12-31)
+
+Single enemies that beat some classes far too often, repaired.
+
+- Computer companions no longer cast a root or a sleep again and again on somebody who is immune to it. A druid beside you is of use against ghosts now.
+- Companion paladins no longer stop in the middle of a fight to cast their blessings anew, and they break spells and finish a wounded enemy more often. Companion monks, rogues and warriors play better too.
+- Rogues get a trait at level 24, Seasoned Knife: 15% more health and 15% more damage. They lost too many fights against single casters, outsiders, liches and dragonkin.
+
+## 1.260 (2026-12-31)
+
+- Mirelle's Flooded Dig: the walls that burst are striped clay like the rest of the trench and no longer grey stone. The drowned scholars stand alone, and the timbermen last less long, so that every class can win each ordinary fight there by itself.
+
+## 1.259 (2026-12-31)
+
+- The Ziggurat of the Shattered Fang, fairer alone: priestesses of veteran strength no longer stand on the
+  main climb, only in the shale and on the north ascent, and both can be gone round. Young singers and guards have their places.
+
 ## 1.258 (2026-12-31)
 
 **The Sky-Roost of Vaelryx made anew (level 52 to 60, at the Last Table Star-Circle in the Frozen Crown, 2.2 km north of Kraghold).** Drakes sit on the crags over the two open bridges and sweep down on whoever is on them. First comes the shadow, then the frost. Shoot one off its perch and its bridge is quiet.

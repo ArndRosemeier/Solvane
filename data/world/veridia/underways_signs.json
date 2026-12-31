@@ -67,12 +67,12 @@
   {
     "piece": "net_pier",
     "title": "Second Landing",
-    "body": "Dry bank north for the ferry stairs. Towpath south then east for Below Market and the farm well. Look back across the fishing lights. The brass ring on the east side of the pier returns you to open water above Lower Copper Street."
+    "body": "Dry bank north for the ferry stairs. The jetty west is short and not safe. Towpath south then east for Below Market and the farm well. Look back across the fishing lights. The brass ring on the east side of the pier returns you to open water above Lower Copper Street."
   },
   {
     "piece": "fisher_gate",
     "title": "Ferry Stairs",
-    "body": "North to the Buried City, grades 18–23. No fare on foot. Keep clear of the west hook unless you came to hunt. South returns to the pier."
+    "body": "North to the Buried City, grades 18–23. No fare on foot. Two strokes mean high water: leave the quays. Keep clear of the west hook unless you came to hunt. South returns to the pier."
   },
   {
     "piece": "oil_cellar",
@@ -87,12 +87,12 @@
   {
     "piece": "marble_street",
     "title": "West Boulevard",
-    "body": "Take the white stair west, then north to the courts and ferry. East along the procession to the tower toll. For the Keeper climb south, then cross the bridge east to the lit window."
+    "body": "Take the white stair west, then north to the courts and ferry. East over the grand bridge to the procession and the tower toll. For the Keeper climb south, then cross the bridge east to the lit window. Two strokes: keep off the quays."
   },
   {
     "piece": "procession",
     "title": "Municipal Works",
-    "body": "Vault due north. Northwest descends to the Heart, grades 22–26. Check the warning shutter first. Keeper’s stair at the west end of the boulevard."
+    "body": "Vault due north. Northwest descends to the Heart, grades 22–26. Check the warning shutter first. Keeper’s stair in the marble street, west over the grand bridge."
   },
   {
     "piece": "piston_hall",

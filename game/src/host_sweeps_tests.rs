@@ -30,6 +30,8 @@ fn bridge() -> (Host, UnitId, crate::intent::PlayerId) {
         push: None,
         flies: Some(Flies { by: "crag".into(), lane: [0., 18.] }),
         escape_at: [8., 0., 0.],
+        swims: vec![],
+        keeper: None,
     };
     h.install_hazard_site("bridge", [0.; 3], 80., vec![spot]).unwrap();
     let rat = h.mobs().next().expect("the camp has one").unit;

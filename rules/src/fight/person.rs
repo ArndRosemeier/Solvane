@@ -390,6 +390,17 @@ impl Fight<'_> {
         !foe.sheet.immune_to(hold) && !used_to_it && !has_it
     }
 
+    /// A root or a sleep (and what little may come with it), on somebody immune to it: a class's rotation that waits
+    /// for the hold to stick would cast it for ever.
+    pub(super) fn wastes_a_hold(&self, id: UnitId, ability: &str) -> bool {
+        let Some(foe) = self.units[id].target else { return false };
+        self.units[id].sheet.abilities.iter().find(|a| a.id == ability).is_some_and(|a| {
+            a.target == TargetKind::Enemy
+                && a.effects.damage.is_none()
+                && a.parks().is_some_and(|hold| self.units[foe].sheet.immune_to(hold))
+        })
+    }
+
     /// Whoever fights by keeping away needs every chaser slower than they are.
     fn ways_to_slow(&self, id: UnitId, wishes: &mut Vec<Wish>) {
         for f in self.chasers(id).into_iter().filter(|&f| self.kites(id, f) && !self.slower(id, f)) {

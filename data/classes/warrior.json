@@ -889,7 +889,7 @@
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.85
+          "pct": 0.98
         }
       ]
     },
@@ -913,7 +913,7 @@
         },
         {
           "if": "self_hp_below",
-          "pct": 0.5
+          "pct": 0.3
         },
         {
           "if": "self_lacks",
@@ -1065,7 +1065,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "endurance",
-          "pct": 0.9
+          "pct": 0.7
         }
       ]
     },
@@ -1088,6 +1088,11 @@
         {
           "if": "target_cast_ends_within",
           "s": 0.6
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.85
         }
       ]
     },
@@ -1115,9 +1120,18 @@
       "ability": "strike_of_iron",
       "when": [
         {
-          "if": "self_resource_pct_above",
-          "resource": "endurance",
-          "pct": 0.9
+          "if": "any",
+          "of": [
+            {
+              "if": "self_resource_pct_above",
+              "resource": "endurance",
+              "pct": 0.98
+            },
+            {
+              "if": "target_hp_below",
+              "pct": 0.15
+            }
+          ]
         }
       ]
     }

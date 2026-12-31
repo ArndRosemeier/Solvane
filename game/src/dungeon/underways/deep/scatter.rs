@@ -11,6 +11,7 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
     crate::dungeon::landmarks::lanterncap::dress(w, d);
     crate::dungeon::landmarks::rustworks::dress(w, d);
     crate::dungeon::landmarks::below_market::dress(w, d);
+    crate::dungeon::landmarks::blackwater::dress(w, d);
     for stand in &d.places[own..] {
         if let Some((at, _)) = stand.chamber.as_deref().and_then(|id| w.chamber_spot(id, stand.at).ok()) {
             occupied.push((at, BERTH_M));

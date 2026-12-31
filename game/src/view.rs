@@ -1304,6 +1304,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Censer) => {
             return Some(("The censer lifts its lid! Step back from it.".into(), Tone::Notice));
         }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Lurker) => {
+            return Some(("The water swells! Step back from the edge.".into(), Tone::Notice));
+        }
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Swoop) => {
             return Some(("A shadow comes down on you! Get off the rime before the frost does.".into(), Tone::Notice));
         }
@@ -1342,6 +1345,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         }
         Event::LightTurns { who: w, says, dark } if *w == who => {
             return Some((says.clone(), if *dark { Tone::Notice } else { Tone::Quiet }));
+        }
+        Event::WaterTurns { who: w, says, rises } if *w == who => {
+            return Some((says.clone(), if *rises { Tone::Notice } else { Tone::Quiet }));
         }
         Event::Sides { who: w, news } if *w == who => {
             use crate::host::sides::SideNews;

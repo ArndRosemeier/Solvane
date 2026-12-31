@@ -31,6 +31,8 @@ impl HazardZone {
             push: None,
             flies: None,
             escape_at: [at[0], at[1], at[2] + radius_m + STONE_M + 1.],
+            swims: vec![],
+            keeper: None,
         }
     }
 

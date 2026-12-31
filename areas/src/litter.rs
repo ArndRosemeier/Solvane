@@ -269,7 +269,7 @@ fn what_lies(
 ) -> Option<Litter> {
     let Look { x, z, .. } = *look;
     let h = |k| chance(seed, look.cell, k);
-    if w.water_level(x, z).is_some_and(|l| l > floor - 0.05) {
+    if w.wet_floor([x, floor, z]) {
         return None;
     }
     if w.by_lava(x, floor, z, 0.1) {
