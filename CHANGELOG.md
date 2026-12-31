@@ -9,6 +9,39 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   the beach south of the harbour where the sea returns what it could not use, a carved queen among it. And at the Drovers' Pound beside the Coastal Spur one sees where Breakgate went through the fence.
 - Rats, dogs, crabs and cutpurses take turns at all three, as they do at five broken walls and thickets. Some days nobody is there.
 
+## 1.351 (2026-12-31)
+
+- Near Cinderwick the drowned now walk up the beach when the sea fog comes in, one or two at a time, and go back with it. Now and then five of them cross the land in file.
+- Three new sights off the road there: the Fog Bell on the western cliff, the smugglers' Night Store above Contraband Cove, and the bed of Old Bellows, burnt into the shore of the bay east of the Slag Tooth. Who one finds there changes with the hour and the weather. In the fog the drowned hold Contraband Cove as well.
+- Three more trails: to the rat Spooltail, who is only there while its tracks are, up to the bell, and to a pay chest somebody could not carry far.
+- Everybody in the hills there comes alone or in pairs, robbers and crabs too, and right outside the town the beasts stand farther apart, so one fight stays one fight.
+- For makers: a start town may set its own `gap_m` in `starter_rings.json`.
+
+## 1.350 (2026-12-31)
+
+- Two new sights on the Suncoast Downs: the barrow that was pushed open from the inside, with a cold light in its door, and the dead tree on the cliff where the harpies
+  keep what they stole. A trail leads to each.
+- The dead who walk the downs at night carry the lamps they were buried with, so one sees them coming from hill to hill.
+- Bones, fires and litter on the downs show from outside who holds a place today.
+
+## 1.349 (2026-12-31)
+
+- Packs in the Red Crags live on steeper ground too, so the canyons between the wells are no longer empty. There are fewer hidden
+  threats: one pit, one ambush, a rare giant scorpion.
+
+## 1.348 (2026-12-31)
+
+- Great beasts now cross rough land too. In the Red Crags none ever came, and in Solkara, the Suncoast Downs, Brambleford Vale and the Pineward March they came to few places.
+- The cheat menu's "Great beast" sends the next one at once. Before, it waited until the one already on its way was gone.
+- For makers: `GREAT_REGION=<part of the id>` tries the great beasts of one region (docs/overland/GROUNDWORK.md, G).
+
+## 1.347 (2026-12-31)
+
+- The brooks run where they ran before 1.333, so the Silver-Bark Road is dry again.
+- Linchpin, a grey wolf who has learned what a cart needs to stay on the road, hunts with the cart wolves in the hills of Khaz-Dûrn now and then.
+- The lamps in the Lamp Tree burn, and one sees them from the road at night.
+- For makers: `prop:burning_lantern` in the dressing of a small place is a lit lantern on a hook.
+
 ## 1.346 (2026-12-31)
 
 - In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
@@ -33,8 +66,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
-=======
-=======
 
 ## 1.341 (2026-12-31)
 

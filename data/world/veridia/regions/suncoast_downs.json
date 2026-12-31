@@ -97,7 +97,8 @@
       ],
       "who": [
         {
-          "recipe": "cliff_bandit_lurkers",
+          "recipe": "downs_robbers",
+          "sign": "robbers",
           "weight": 3,
           "active": [
             "day"
@@ -105,10 +106,64 @@
         },
         {
           "recipe": "barrow_skeletons",
+          "sign": "the_dead",
           "weight": 3
         }
       ],
       "empty": 2
+    },
+    {
+      "note": "Sir Aldric's open barrow: by night his dead or the wisps, and by day robbers who dare to look inside.",
+      "place": "aldrics_barrow",
+      "offset_m": [
+        0,
+        -28
+      ],
+      "who": [
+        {
+          "recipe": "barrow_skeletons",
+          "sign": "the_dead",
+          "weight": 3
+        },
+        {
+          "recipe": "grave_wisps",
+          "sign": "the_dead",
+          "weight": 2
+        },
+        {
+          "recipe": "downs_robbers",
+          "sign": "robbers",
+          "weight": 1,
+          "active": [
+            "day"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The harpies' larder: they feed there by day; at night whoever smells it comes.",
+      "place": "harpies_larder",
+      "offset_m": [
+        24,
+        0
+      ],
+      "who": [
+        {
+          "recipe": "downs_harpies",
+          "sign": "beasts",
+          "weight": 4
+        },
+        {
+          "recipe": "downs_wolves",
+          "sign": "beasts",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
     },
     {
       "note": "Broken walls on the downs.",
@@ -116,7 +171,8 @@
       "most": 4,
       "who": [
         {
-          "recipe": "cliff_bandit_lurkers",
+          "recipe": "downs_robbers",
+          "sign": "robbers",
           "weight": 3,
           "active": [
             "day"
@@ -124,10 +180,12 @@
         },
         {
           "recipe": "barrow_skeletons",
+          "sign": "the_dead",
           "weight": 3
         },
         {
           "recipe": "downs_rats",
+          "sign": "vermin",
           "weight": 1
         }
       ],
@@ -140,10 +198,12 @@
       "who": [
         {
           "recipe": "downs_harpies",
+          "sign": "beasts",
           "weight": 3
         },
         {
           "recipe": "downs_wolves",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "night"
@@ -159,10 +219,12 @@
       "who": [
         {
           "recipe": "downs_wolves",
+          "sign": "beasts",
           "weight": 3
         },
         {
           "recipe": "downs_boars",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "day"
@@ -170,6 +232,7 @@
         },
         {
           "recipe": "redjaw_prowl",
+          "sign": "redjaw",
           "weight": 2
         },
         {
@@ -189,40 +252,24 @@
       "who": [
         {
           "recipe": "downs_boars",
+          "sign": "beasts",
           "weight": 3,
           "active": [
             "day"
           ]
         },
         {
-          "recipe": "cliff_bandit_lurkers",
+          "recipe": "downs_robbers",
+          "sign": "robbers",
           "weight": 2
         },
         {
           "recipe": "downs_wolves",
+          "sign": "beasts",
           "weight": 2
         }
       ],
       "empty": 2
-    },
-    {
-      "note": "Hedge islands in the grass: boars by day, the walking dead by night.",
-      "kind": "hedge_island",
-      "most": 3,
-      "who": [
-        {
-          "recipe": "downs_boars",
-          "weight": 2,
-          "active": [
-            "day"
-          ]
-        },
-        {
-          "recipe": "barrow_walkers",
-          "weight": 3
-        }
-      ],
-      "empty": 1
     },
     {
       "note": "Springs: whoever is thirsty.",
@@ -231,6 +278,7 @@
       "who": [
         {
           "recipe": "downs_boars",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "day"
@@ -238,10 +286,12 @@
         },
         {
           "recipe": "downs_rats",
+          "sign": "vermin",
           "weight": 1
         },
         {
           "recipe": "downs_wolves",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "night"
@@ -257,10 +307,12 @@
       "who": [
         {
           "recipe": "barrow_skeletons",
+          "sign": "the_dead",
           "weight": 3
         },
         {
           "recipe": "grave_wisps",
+          "sign": "the_dead",
           "weight": 2
         }
       ],
@@ -321,12 +373,12 @@
       "cunning": "easy",
       "to": [
         [
-          430,
-          930
+          300,
+          734
         ],
         [
-          640,
-          880
+          326,
+          740
         ]
       ],
       "leads": {
@@ -458,7 +510,7 @@
     },
     {
       "id": "grave_robber",
-      "note": "One man went to the barrows with a spade, and came away in a hurry.",
+      "note": "One man went to the open barrow with a spade, and came away in a hurry.",
       "maker": "people",
       "who": "a grave-robber",
       "signs": [
@@ -484,6 +536,37 @@
       ],
       "leads": {
         "buried": "Grave-robber's bundle"
+      }
+    },
+    {
+      "id": "dragged_cart",
+      "note": "No wheel turned here: something dragged a whole cart to the edge of the cliff.",
+      "maker": "cliff_harpy",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "signs": [
+        "blood",
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          80,
+          1527
+        ],
+        [
+          74,
+          1548
+        ]
+      ],
+      "leads": {
+        "place": "the harpies' larder over the sea"
       }
     }
   ],

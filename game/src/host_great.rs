@@ -55,6 +55,10 @@ const PASSES_M: [f32; 2] = [60.0, 170.0];
 const FIGHTS_M: [f32; 2] = [45.0, 95.0];
 const FIGHTS_WITHIN_M: f32 = 150.0;
 const STARTS_M: f32 = 330.0;
+/// In rough land no way is that long: then a shorter one, that begins nearer, but still out of sight.
+const ROUGH_WAY_M: [f32; 2] = [560.0, 900.0];
+const ROUGH_STARTS_M: f32 = 265.0;
+const ROUGH_LOOKS: usize = 3;
 /// It crosses a road, and does not follow one: what a step beside one costs.
 const ON_ROAD: f32 = 5.0;
 const BY_ROAD_M: f32 = 14.0;
@@ -138,7 +142,7 @@ pub(super) struct Planner {
     /// By region: the last day that has had its own.
     had: BTreeMap<usize, u64>,
     again_s: f64,
-    /// The one somebody asked for (its id), and how many were asked for before.
+    /// The one somebody asked for (its id), and how many were asked for so far.
     called: Option<String>,
     calls: usize,
     /// The last look found no way.
@@ -171,6 +175,8 @@ impl Planner {
         let may: Vec<&String> = players.iter().flat_map(here).map(|s| &s.id).collect();
         let id = may.get(self.calls % may.len().max(1)).map(|id| (*id).clone());
         (self.called, self.again_s) = (id.clone(), 0.0);
+        // What was looked for or on its way up is not wanted any more.
+        (self.job, self.rising) = (None, None);
         self.calls += 1;
         id
     }
@@ -317,9 +323,11 @@ impl Planner {
         let seed = name_hash(SEED ^ asked.day, &sight.id);
         // Every look tries other headings.
         let mut rng = Rng::new(seed ^ host.clock_s().to_bits());
+        // One that was asked for is another than the day's own, dead or alive.
+        let extra = self.called.as_ref().map_or(String::new(), |_| format!("/called{}", self.calls));
         let sun = PhysicalSky::at_hour(host.hour()).sun();
         let mut work = move || {
-            let id = camp_id(&worker.continent.map.regions[asked.region].id, asked.day);
+            let id = camp_id(&worker.continent.map.regions[asked.region].id, asked.day) + &extra;
             let camp = |id: String, who: &[String], way: Vec<[f32; 2]>| {
                 let level = guide.field().at(&worker.continent, way[0]).round().max(1.0) as u32;
                 party(worker.rules, id, (who, sight.apart_m), way, level, &mut Rng::new(seed))
@@ -435,7 +443,9 @@ fn way(country: &Country, life: &LifeData, (region, what): (usize, What), theirs
     if what == What::ComesUp {
         return country.off_from(theirs, players, meets::UP_M, rng, &Passing { way_m: meets::GOES_ON_M, ..passing });
     }
-    country.passing(theirs, players, rng, &passing)
+    let long = country.passing(theirs, players, rng, &passing);
+    let rough = Passing { way_m: ROUGH_WAY_M, starts_m: ROUGH_STARTS_M, ..passing };
+    long.or_else(|| (0..ROUGH_LOOKS).find_map(|_| country.passing(theirs, players, rng, &rough)))
 }
 
 /// What it costs something big to walk over `p`, or what shuts the ground there. It is no herd: it
