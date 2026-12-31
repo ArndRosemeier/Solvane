@@ -33,6 +33,8 @@ const PUT_M: f32 = 3.0;
 #[derive(Default)]
 pub struct Treads {
     walked: HashMap<UnitId, Walked>,
+    /// Who comes down out of the air now.
+    stooping: Vec<UnitId>,
 }
 
 struct Walked {
@@ -67,12 +69,29 @@ impl Treads {
     }
 }
 
+/// What a beast of the air cries as it comes down on somebody.
+const STOOP_CRY: &str = "ambience/swoop_cry";
+
 impl Sounds {
+    /// The cry of whatever comes down out of the air on somebody (`host::overflight`), once each time.
+    pub fn stoops(&mut self, world: &mut World, host: &Host, ear: Vec3) -> EngineResult<()> {
+        let down = |m: &&crate::host::Mob| m.wing.is_some_and(|w| w.stoops) && !m.gone();
+        let now: Vec<(UnitId, Vec3)> = host.mobs().filter(down).map(|m| (m.unit, Vec3::from_array(m.feet))).collect();
+        let carries = self.book.sets[STOOP_CRY].range_m.unwrap_or(self.book.hearing.range_m);
+        for (unit, at) in &now {
+            if !self.treads.stooping.contains(unit) && at.distance(ear) < carries {
+                self.play(world, STOOP_CRY, Some(*at), 1.0, 1.0)?;
+            }
+        }
+        self.treads.stooping = now.into_iter().map(|(unit, _)| unit).collect();
+        Ok(())
+    }
+
     /// The heavy steps of all who walk within hearing of `ear`, and which of them the ground there feels.
     pub fn treads(&mut self, world: &mut World, host: &Host, ear: Vec3, dt: f32) -> EngineResult<Vec<Footfall>> {
         let mut down = vec![];
         for m in host.mobs() {
-            if m.gone() || !host.fight().unit(m.unit).alive() {
+            if m.gone() || m.aloft || !host.fight().unit(m.unit).alive() {
                 continue;
             }
             let own = self.book.treads.get(&m.creature);

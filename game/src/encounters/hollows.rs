@@ -326,6 +326,7 @@ impl EncountersFile {
                 starter: false,
                 window: None,
                 crosses: false,
+                flies: vec![],
                 poses_as: None,
                 perches: vec![],
                 roam: Vec::new(),

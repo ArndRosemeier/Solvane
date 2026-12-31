@@ -727,6 +727,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         starter: p.starter,
         window: p.window,
         crosses: false,
+        flies: vec![],
         poses_as: None,
         perches: Vec::new(),
         roam: Vec::new(),

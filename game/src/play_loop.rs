@@ -2622,6 +2622,7 @@ impl PlayLoop {
                 land
             };
             sounds.update(world, feet, &place, frame.dt)?;
+            sounds.stoops(world, host, feet)?;
             // Birds fly up where such a foot comes down, and the view trembles.
             for foot in sounds.treads(world, host, feet, frame.dt)? {
                 ambient.startle(foot.at, STARTLED_M);
@@ -2910,7 +2911,7 @@ impl PlayLoop {
             let step = Vec3::new(o.velocity[0], 0.0, o.velocity[2]) * frame.dt;
             let (mut f, held) = match o.teleport {
                 Some(t) => (Vec3::from_array(t) + step, false),
-                None if host.is_mirror() => (mb.feet + step, false),
+                None if host.is_mirror() || mob.wing.is_some() => (mb.feet + step, false), // (nothing in its way up there)
                 None => land::ordered_step(world, mb.feet, &o, frame.dt, |p| map_towns.ground_under(p.to_array()))
             };
             mobs_held += held as u32;
@@ -2926,7 +2927,7 @@ impl PlayLoop {
             let speed = mb
                 .stride
                 .advance(f - mb.feet, play_dt, o.velocity, o.teleport.is_some());
-            let afloat = host.mob(u).is_some_and(|m| m.afloat());
+            let (afloat, mob_up) = host.mob(u).map_or((false, false), |m| (m.afloat(), m.wing.is_some()));
             let way = if o.teleport.is_some() { Vec3::ZERO } else { (f - mb.feet) / play_dt.max(1e-3) };
             let swims_mps = mb.afloat.follow(way, afloat && host.fight().unit(u).alive(), play_dt);
             let speed = if afloat { swims_mps } else { speed };
@@ -2939,7 +2940,7 @@ impl PlayLoop {
                 mb.heading.face(o.yaw_deg);
             }
             let yaw = mb.heading.turn(ladder_yaw.unwrap_or(o.yaw_deg), play_dt);
-            let place = Place::new(f.x, f.y, f.z).with_yaw_deg(yaw).with_scale(scale);
+            let place = Place::new(f.x, f.y, f.z).with_yaw_deg(yaw).with_pitch_deg(mb.wings.tilt(way, mob_up, play_dt)).with_scale(scale);
             mb.put(world, (roof_threads, map_towns, rules, host.fight()), (u, hangs), sweep, place, [cm.height_m * grow, cm.girth_m * grow], play_dt)?;
             if !host.is_mirror() {
                 host.report_mob(u, f.to_array(), held);
@@ -6044,6 +6045,7 @@ impl PlayLoop {
                 Some(CheatPick::Event(kind)) => {
                     cheat_ui.call_event(self.overland.as_mut(), kind, &rules.events);
                 }
+                Some(CheatPick::Great) => cheat_ui.call_great(self.overland.as_mut(), host),
                 Some(CheatPick::Weather(w)) => {
                     weather_sys.set_override(w);
                     cheat_ui.said =

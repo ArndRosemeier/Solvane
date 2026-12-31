@@ -599,7 +599,7 @@ impl LifeData {
             rare_homes: BTreeMap::new(),
         };
         life.check(map)?;
-        great::check(&life.regions)?;
+        great::check(&life.regions, map)?;
         Ok(life)
     }
 

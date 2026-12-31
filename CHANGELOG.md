@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Round the Slag Tooth a great drake flies over on some days. Its shadow comes first. Whoever stays in the open under it for some seconds it comes down on; in a wood, under a rock or a roof it leaves you alone, and it comes down on nobody twice. After the fight it flies on.
+- The cheat menu has "Great beast" beside the world events: the next great thing of the region you are in, now.
+- For makers: `flies_over` as a kind of `great`, `round` for one that comes only near a place, and `great` in a film's scene.
+
 ## 1.302 (2026-12-31)
 
 - The largest beasts are felt before they are seen: near Old Bellows the ground shakes with every step from about 120 m, his steps are heard, and birds close to him fly up.

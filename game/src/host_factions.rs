@@ -764,6 +764,7 @@ mod tests {
             starter: false,
             window: None,
             crosses: false,
+            flies: vec![],
             poses_as: None,
             beat: None,
             watch: Some(TownWatch {

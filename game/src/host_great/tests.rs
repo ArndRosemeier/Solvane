@@ -6,7 +6,7 @@ use solvane_rules::test_rules;
 
 fn sight(who: &[&str]) -> Sight {
     let who = who.iter().map(|w| w.to_string()).collect();
-    Sight { id: "them".into(), what: What::Crosses, who, weight: 1.0, times: vec!["day".into()], apart_m: 3.0 }
+    Sight { id: "them".into(), what: What::Crosses, who, weight: 1.0, times: vec!["day".into()], apart_m: 3.0, round: None }
 }
 
 /// A band stands behind its first.

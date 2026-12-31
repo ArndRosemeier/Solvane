@@ -168,11 +168,12 @@ afar, hot springs, gas and waves as vents, and nobody has played it yet.
   (slow) prints a map of your region's room for them and whether they find a way.
   Near Cinderwick they do from 9 of 12 places.
 
-**Still to build:** what flies over, two that meet and fight, what comes out of the ground or the water, and:
+**Still to build:** two that meet and fight, what comes out of the ground or the water, and:
 
 - **Felt before seen:** built for the ground and the birds: `treads` in `data/sounds.json` (a creature's own step, `shakes_m`), one line per great beast. Small trees do not sway yet: Engine has one wind for all of them.
-- **The drake's shadow:** in lands with drakes a big one flies over from time to time and hunts. Its shadow comes first. Whoever stands under a tree, a
-  rock or a roof is left alone. `host_sweeps.rs` has a drake that sweeps over a bridge. Rare, and only where drakes live (near Cinderwick only round Slag Tooth).
+- **What flies over:** built: `"what": "flies_over"`, one alone, whose look has an `aloft` clip (`great_drake` for any land of level 14 and up). Its shadow passes over
+  somebody first; it comes down, once, on whoever stays in the open for four seconds, and leaves alone whoever is in a wood, under a rock or a roof, or hidden. A single tree does not hide
+  anybody yet. `"round": {"place": "slag_tooth_roost", "m": 900}` keeps it to people near a place. Call it from the cheat menu ("Great beast").
 
 ## H. Measuring a walk, and files that don't collide
 

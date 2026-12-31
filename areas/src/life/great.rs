@@ -40,6 +40,17 @@ pub struct Sight {
     /// How far apart those of a band walk (m).
     #[serde(default = "apart")]
     pub apart_m: f32,
+    /// It comes only to people near this place.
+    #[serde(default)]
+    pub round: Option<Round>,
+}
+
+/// Near a place of the map.
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct Round {
+    pub place: String,
+    pub m: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
@@ -47,6 +58,8 @@ pub struct Sight {
 pub enum What {
     /// It walks across the land from one side to another, together, and is gone.
     Crosses,
+    /// It flies over, high up, one alone. Whoever stays in the open under it, it comes down on.
+    FliesOver,
 }
 
 fn apart() -> f32 {
@@ -104,7 +117,7 @@ impl Great {
     }
 
     /// What is wrong with it, for the loader.
-    fn faults(&self, region: &str) -> Vec<String> {
+    fn faults(&self, region: &str, is_place: &dyn Fn(&str) -> bool) -> Vec<String> {
         let mut why = vec![];
         if !(self.often > 0.0 && self.often <= OFTEN) {
             why.push(format!("region {region}: great often {} (more than 0, up to {OFTEN})", self.often));
@@ -123,6 +136,12 @@ impl Great {
             if s.who.is_empty() || s.who.len() > BAND {
                 bad("one to sixteen in who");
             }
+            if s.what == What::FliesOver && s.who.len() != 1 {
+                bad("only one alone flies over");
+            }
+            if s.round.as_ref().is_some_and(|r| !is_place(&r.place) || r.m < 100.0) {
+                bad("round needs a place of the map, and 100 m or more");
+            }
             if s.times.is_empty() {
                 bad("it has no times");
             }
@@ -133,8 +152,9 @@ impl Great {
 }
 
 /// Every region's list is sound.
-pub(super) fn check(regions: &BTreeMap<String, super::RegionLife>) -> Result<(), crate::AreaError> {
-    let why: Vec<String> = regions.iter().filter_map(|(id, r)| Some(r.great.as_ref()?.faults(id))).flatten().collect();
+pub(super) fn check(regions: &BTreeMap<String, super::RegionLife>, map: &crate::world::WorldMap) -> Result<(), crate::AreaError> {
+    let is_place = |id: &str| map.places.iter().any(|p| p.id == id);
+    let why: Vec<String> = regions.iter().filter_map(|(id, r)| Some(r.great.as_ref()?.faults(id, &is_place))).flatten().collect();
     if why.is_empty() { Ok(()) } else { Err(crate::AreaError(why.join("; "))) }
 }
 
@@ -144,9 +164,9 @@ mod tests {
 
     #[test]
     fn some_days_have_something_and_never_the_same_twice_in_a_row() {
-        let one = |id: &str, weight| Sight { id: id.into(), what: What::Crosses, who: vec!["x".into()], weight, times: vec!["night".into()], apart_m: apart() };
+        let one = |id: &str, weight| Sight { id: id.into(), what: What::Crosses, who: vec!["x".into()], weight, times: vec!["night".into()], apart_m: apart(), round: None };
         let great = Great { note: String::new(), often: 0.25, may: vec![one("a", 6.0), one("b", 1.0), one("c", 1.0)] };
-        assert!(great.faults("here").is_empty());
+        assert!(great.faults("here", &|_| true).is_empty());
         let drawn: Vec<_> = (0..400).filter_map(|d| great.of_day(7, "here", d)).collect();
         assert!((60..140).contains(&drawn.len()), "{} of 400 days", drawn.len());
         assert!(drawn.windows(2).all(|w| w[0].sight.id != w[1].sight.id));
@@ -156,6 +176,9 @@ mod tests {
         }
         assert_ne!(drawn[..20], (0..400).filter_map(|d| great.of_day(7, "there", d)).collect::<Vec<_>>()[..20]);
         let alone = Great { may: vec![one("a", 1.0)], often: 0.9, ..great };
-        assert_eq!(alone.faults("here").len(), 2);
+        assert_eq!(alone.faults("here", &|_| true).len(), 2);
+        let lost = Sight { what: What::FliesOver, who: vec!["x".into(); 2], round: Some(Round { place: "nowhere".into(), m: 500.0 }), ..one("c", 1.0) };
+        let lost = Great { may: vec![one("a", 1.0), lost], often: 0.2, note: String::new() };
+        assert_eq!(lost.faults("here", &|_| false).len(), 2);
     }
 }
