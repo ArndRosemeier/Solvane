@@ -3,6 +3,35 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.250 (2026-12-31)
+
+- The Vault of the Pale Conclave after its first pictures: the dry garden grows lavender, foxgloves and poppies, and the shut door fills its ring.
+- Its lectors now weaken and stare instead of flinging spells, its masters call lightning that one can break, and its sphinxes are no veterans any more: every class can
+  win nearly every ordinary fight there alone.
+- The door to the proctors' lodge stands free (a statue and its niche stood in the way), and the hounds of the Pyre-Fields no longer lie in the edge of their bed of ash.
+
+## 1.249 (2026-12-31)
+
+The Sheared Spire: the Keepers' star charts lie on the floors they were set into instead of sinking into them, and the
+stones that circle the light leave a wake that fades instead of a bar. On normal density its echoes and sparks mostly stand alone now,
+so that every class can get past them by itself. High density brings the second one back.
+
+## 1.248 (2026-12-31)
+
+- The Star-Circle Barrow after its pictures: the spilled sap in the druids' store is a dull amber pool and no longer glares.
+
+## 1.247 (2026-12-31)
+
+For the agents: several of them may rework parts of the Underways side by side. Nothing changes in the game.
+
+## 1.246 (2026-12-31)
+
+The Wreck of the Silver Sovereign, fairer once more: the drowned stars and the gunners stand by themselves now, so that every class gets past them alone, druids and bards too. No fight aboard her has become longer, there are three more small ones.
+
+## 1.245 (2026-12-31)
+
+- The check of the ship's bell passes again.
+
 ## 1.244 (2026-12-31)
 
 - The Underways load again: a line of washing in the Below Market was tied to a wall that is a passage now, and that stopped the whole place.

@@ -201,7 +201,10 @@ impl Casting {
                 self.round_window(room, Vec3::ZERO, out, 1.55)?;
             }
         }
-        self.star_chart(Y * 0.035, [X, Z], room.size.x.min(room.size.z) * 0.62)
+        match chart_room(room, room.size.x.min(room.size.z) * 0.62) {
+            Some(r) => self.star_chart(Vec3::ZERO, [X, Z], r, &|p| room.floor(p).unwrap_or(p) + Y * 0.035),
+            None => Ok(()),
+        }
     }
 
     /// A half pillar on the wall at `foot`, facing `inward`, `h` high.
@@ -418,18 +421,31 @@ impl Casting {
     }
 
     /// The Keepers' star chart: rings and rays of bronze in blue enamel,
-    /// `r` wide round `mid`. It lies along `[u, v]` and is seen from `v` x `u`.
-    fn star_chart(&mut self, mid: Vec3, [u, v]: [Vec3; 2], r: f32) -> EngineResult<()> {
+    /// `r` wide round `mid`. It lies along `[u, v]` and is seen from `v` x `u`; `lay` puts each of its
+    /// points on the ground there, which is never quite level.
+    fn star_chart(
+        &mut self,
+        mid: Vec3,
+        [u, v]: [Vec3; 2],
+        r: f32,
+        lay: &dyn Fn(Vec3) -> Vec3,
+    ) -> EngineResult<()> {
         const N: usize = 48;
+        /// The rays take this many steps from ring to ring.
+        const ALONG: usize = 6;
         let up = v.cross(u);
         let dot = |k: usize, r: f32, lift: f32| {
             let a = TAU * k as f32 / N as f32;
-            mid + u * a.sin() * r + v * a.cos() * r + up * lift
+            lay(mid + u * a.sin() * r + v * a.cos() * r) + up * lift
         };
         for k in 0..N {
             for (a, b, c) in [
-                (0.02, 0.5, blue()),
-                (0.5, 0.9, dimmed(blue(), 0.7)),
+                (0.02, 0.18, blue()),
+                (0.18, 0.34, blue()),
+                (0.34, 0.5, blue()),
+                (0.5, 0.63, dimmed(blue(), 0.7)),
+                (0.63, 0.76, dimmed(blue(), 0.7)),
+                (0.76, 0.9, dimmed(blue(), 0.7)),
                 (0.9, 1., worn()),
             ] {
                 let mesh = if a > 0.8 {
@@ -450,15 +466,17 @@ impl Casting {
             }
         }
         for q in [0.24, 0.5, 0.74, 0.9] {
-            hoop(&mut self.bronze, mid, u, v, r * q, 0.05, gold())?;
+            for k in 0..N {
+                beam(&mut self.bronze, dot(k, r * q, 0.), dot(k + 1, r * q, 0.), 0.05, gold())?;
+            }
         }
         let mut rng = Rng::new(r.to_bits() as u64);
         for k in 0..12 {
-            let (a, b) = (
-                dot(k * 4, r * if k % 3 == 0 { 0.05 } else { 0.5 }, 0.01),
-                dot(k * 4, r * 0.9, 0.01),
-            );
-            beam(&mut self.bronze, a, b, 0.045, gold())?;
+            let from = if k % 3 == 0 { 0.05 } else { 0.5 };
+            let on = |i: usize| dot(k * 4, r * (from + (0.9 - from) * i as f32 / ALONG as f32), 0.01);
+            for i in 0..ALONG {
+                beam(&mut self.bronze, on(i), on(i + 1), 0.045, gold())?;
+            }
             let star = dot(
                 rng.range([0., 47.]) as usize,
                 r * rng.range([0.15, 0.85]),
@@ -468,6 +486,20 @@ impl Casting {
         }
         Ok(())
     }
+}
+
+/// How wide a star chart lies on this floor, `most` at the widest: it ends where the floor climbs towards a
+/// wall or into a way. None where there is no room for one.
+fn chart_room(room: &Room, most: f32) -> Option<f32> {
+    let level = |r: f32| {
+        (0..24).all(|i| {
+            let a = TAU * i as f32 / 24.;
+            (room.floor(Vec3::new(a.sin() * r, 0., a.cos() * r))).is_some_and(|floor| floor.y.abs() < 0.28)
+        })
+    };
+    let steps = (most / 0.25) as usize;
+    let whole = (1..=steps).map(|i| i as f32 * 0.25).take_while(|r| level(*r)).last()?;
+    (whole >= 1.5).then_some(whole)
 }
 
 /// What has come loose, and what the Keepers did about it.
@@ -633,7 +665,7 @@ impl Casting {
             };
             let at = Vec3::new(at.x, mid.y, at.z - s * 0.1);
             let axes = if s > 0. { [X, Y] } else { [Y, X] };
-            self.star_chart(at, axes, 3.1)?;
+            self.star_chart(at, axes, 3.1, &|p| p)?;
             hoop(&mut self.stone, at, X, Y, 3.35, 0.45, marble())?;
             self.lamps
                 .push((at - Z * s * 2.2, rgb(255, 196, 128), 9., 9.));
