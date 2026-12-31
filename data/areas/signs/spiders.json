@@ -1,0 +1,8 @@
+{
+  "note": "Webs over everything and what hangs in them. The empty webs stay.",
+  "things": [
+    {"prop": "spider_web_funnel", "count": [2, 3], "ring": [2, 6], "scale": [0.8, 1.2], "stays": true},
+    {"prop": "spider_cocoon", "count": [2, 4], "ring": [2, 7], "scale": [0.8, 1.1]},
+    {"prop": "bone_pile", "count": [1, 2], "ring": [2, 6], "scale": [0.5, 0.7], "stays": true}
+  ]
+}

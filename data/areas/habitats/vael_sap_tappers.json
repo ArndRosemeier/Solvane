@@ -1,0 +1,27 @@
+{
+  "note": "Sap thieves tap the giants wherever the Singers do not look.",
+  "homes": {
+    "copse": 0.8,
+    "thicket": 0.8,
+    "wood": 0.7,
+    "outcrop": 0.7,
+    "fallen_giant": 0.6,
+    "wood_edge": 0.5
+  },
+  "avoids": {
+    "town": 260,
+    "road": 45,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 190,
+  "way": "patrol",
+  "active": [
+    "day",
+    "dusk"
+  ],
+  "resident_chance": 0.75
+}
