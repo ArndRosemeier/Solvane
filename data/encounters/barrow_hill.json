@@ -1,11 +1,30 @@
-{"camps": [
+{
+  "camps": [
     {"id": "bh_road", "name": "The first to be woken", "at": [-274, -1052], "y": 53.6, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "bh_offerings", "name": "Counting what was left", "at": [-289, -1052], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [1, -2], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 6, "at": [-1.5, 2.5], "yaw_deg": 90}]},
+    {"id": "bh_offerings", "name": "Counting what was left", "at": [-289, -1052], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [-1.5, -2], "yaw_deg": 90}]},
     {"id": "bh_houses", "name": "Two who shared a roof", "at": [-318, -1056], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [0, 1.5], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 7, "at": [-3, -1.5], "yaw_deg": 90}]},
     {"id": "bh_houses_far", "name": "The end of the long house", "at": [-338, -1056], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 7, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "bh_wife", "name": "The Seated Wife", "at": [-318, -1090], "y": 51, "mobs": [{"creature": "the_seated_wife", "level": 8, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_light", "level": 7, "at": [2.5, 1.5], "yaw_deg": 0}]},
-    {"id": "bh_oak", "name": "Lamps under the oak", "at": [-376, -1056], "y": 49, "mobs": [{"creature": "barrow_light", "level": 7, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_light", "level": 8, "at": [1.5, 1.5], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [5, -4], [-3, -5], [-5, 3]], "floors": [49, 49, 49, 49], "pause_s": [4, 10]}},
+    {"id": "bh_drovers", "name": "Still bringing her home", "at": [-293, -1072], "y": 52.6, "mobs": [{"creature": "barrow_drover", "level": 7, "at": [0, 0], "yaw_deg": 180}, {"creature": "barrow_drover", "level": 7, "at": [1.4, 1.6], "yaw_deg": 180}], "patrol": {"route": [[0, 0], [-3.5, -4.5], [-7.5, -9.5], [-3.5, -4.5]], "floors": [52.6, 52.4, 52.1, 52.4], "pause_s": [4, 9]}},
+    {"id": "bh_wife", "name": "The Seated Wife", "at": [-318, -1090], "y": 51, "mobs": [{"creature": "the_seated_wife", "level": 8, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_drover", "level": 7, "at": [3, 1.5], "yaw_deg": 0}]},
+    {"id": "bh_yoke", "name": "Oxen to see to", "at": [-346, -1112], "y": 49.5, "mobs": [{"creature": "barrow_drover", "level": 7, "at": [0, 1.5], "yaw_deg": 70}]},
+    {"id": "bh_oak", "name": "The lamp goes round", "at": [-376, -1056], "y": 49, "mobs": [{"creature": "barrow_lamp_bearer", "level": 7, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_sleeper", "level": 8, "at": [1.5, 1.5], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [5, -4], [-3, -5], [-5, 3]], "floors": [49, 49, 49, 49], "pause_s": [4, 10]}},
     {"id": "bh_bog", "name": "Fetching water", "at": [-367, -1090], "y": 47, "mobs": [{"creature": "barrow_sleeper", "level": 8, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_sleeper", "level": 7, "at": [2.5, 1], "yaw_deg": 20}]},
+    {"id": "bh_light", "name": "A lamp that got up", "at": [-371.5, -1098], "y": 47, "mobs": [{"creature": "barrow_light", "level": 8, "at": [0, 0], "yaw_deg": 40}]},
     {"id": "bh_guard", "name": "Her two sons", "at": [-409, -1062], "y": 45, "mobs": [{"creature": "barrow_sleeper", "level": 8, "at": [0, -3], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 8, "at": [0, 2], "yaw_deg": 90}]},
     {"id": "bh_ulwen", "name": "Ulwen Bog-Crowned", "at": [-429, -1064], "y": 45, "mobs": [{"creature": "ulwen_bog_crowned", "level": 9, "at": [0, 0], "yaw_deg": 90}]}
-]}
+  ],
+  "nests": [
+    {"id": "bh_boat_first", "name": "Log boat", "source": "barrow_boat", "level": 6, "at": [-283.6, 53, -1049.0], "yaw_deg": -50, "wakes_m": 4, "broods": [[{"creature": "barrow_sleeper", "level": 6, "at": [-1.0, -1.19]}]]},
+    {"id": "bh_boat_long_1", "name": "Log boat", "source": "barrow_boat", "level": 6, "at": [-314.0, 53, -1060.1], "yaw_deg": 60, "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 6, "at": [-0.78, 1.34]}]]},
+    {"id": "bh_boat_long_2", "name": "Log boat", "source": "barrow_boat", "level": 6, "at": [-329.0, 53, -1049.6], "yaw_deg": -90, "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 6, "at": [-0.0, -1.55]}]]},
+    {"id": "bh_boat_long_3", "name": "Log boat", "source": "barrow_boat", "level": 7, "at": [-337.5, 53, -1060.8], "yaw_deg": 100, "from": "normal", "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 7, "at": [0.27, 1.53]}]]},
+    {"id": "bh_boat_long_4", "name": "Log boat", "source": "barrow_boat", "level": 6, "at": [-320.5, 53, -1050.4], "yaw_deg": -80, "from": "high", "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 6, "at": [-0.27, -1.53]}]]},
+    {"id": "bh_boat_cart", "name": "Log boat", "source": "barrow_boat", "level": 7, "at": [-312.5, 51, -1101.5], "yaw_deg": 40, "from": "normal", "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 7, "at": [-1.19, 1.0]}]]},
+    {"id": "bh_boat_yoke_1", "name": "Log boat", "source": "barrow_boat", "level": 7, "at": [-350.0, 49.5, -1112.5], "yaw_deg": -180, "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 7, "at": [1.55, -0.0]}]]},
+    {"id": "bh_boat_yoke_2", "name": "Log boat", "source": "barrow_boat", "level": 7, "at": [-344.0, 49.5, -1115.5], "yaw_deg": 70, "from": "high", "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 7, "at": [-0.53, 1.46]}]]},
+    {"id": "bh_boat_bog", "name": "Log boat", "source": "barrow_boat", "level": 7, "at": [-370.5, 47, -1089.0], "yaw_deg": -140, "from": "normal", "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 7, "at": [1.19, -1.0]}]]},
+    {"id": "bh_boat_chief_1", "name": "Log boat", "source": "barrow_boat", "level": 8, "at": [-416.5, 45, -1056.2], "yaw_deg": -60, "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 8, "at": [-0.78, -1.34]}]]},
+    {"id": "bh_boat_chief_2", "name": "Log boat", "source": "barrow_boat", "level": 8, "at": [-414.5, 45, -1071.6], "yaw_deg": 60, "from": "normal", "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 8, "at": [-0.78, 1.34]}]]},
+    {"id": "bh_boat_chief_3", "name": "Log boat", "source": "barrow_boat", "level": 8, "at": [-428.0, 45, -1056.5], "yaw_deg": -120, "from": "high", "wakes_m": 4.5, "broods": [[{"creature": "barrow_sleeper", "level": 8, "at": [0.77, -1.34]}]]}
+  ]
+}

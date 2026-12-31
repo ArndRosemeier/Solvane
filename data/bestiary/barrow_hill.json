@@ -1,7 +1,9 @@
 {
-  "dungeon": {"id": "barrow_hill", "name": "Barrow-Hill", "zone": "brambleford_vale", "levels": [6, 9], "region": "veridia", "lineage": null, "wings": [{"name": "The Houses", "levels": [6, 7]}, {"name": "Under the Oak", "levels": [7, 8]}, {"name": "The Chief’s House", "levels": [8, 9]}]},
+  "dungeon": {"id": "barrow_hill", "name": "Barrow-Hill", "zone": "brambleford_vale", "levels": [6, 9], "region": "veridia", "lineage": null, "wings": [{"name": "The Houses", "levels": [6, 7]}, {"name": "The Wagon Road", "levels": [7, 8]}, {"name": "Under the Oak", "levels": [7, 8]}, {"name": "The Chief’s House", "levels": [8, 9]}]},
   "creatures": [
     {"id": "barrow_sleeper", "name": "Barrow sleeper", "family": "skeleton", "levels": [6, 9], "rank": "standard", "where": ["barrow_hill"], "note": "Tanned like a boot by the bog and laid in a log boat. Not asleep."},
+    {"id": "barrow_drover", "name": "Barrow drover", "family": "skeleton", "trade": "brawler", "levels": [7, 9], "rank": "standard", "where": ["barrow_hill"], "note": "Drove the wagon in and unhitched the oxen, and was then told that drivers stay. Red from the iron in the water of her house."},
+    {"id": "barrow_lamp_bearer", "name": "Barrow lamp-bearer", "family": "skeleton", "trade": "hexer", "levels": [7, 9], "rank": "standard", "where": ["barrow_hill"], "note": "Lights the way from house to house. Look into the lamp and one stands very still."},
     {"id": "barrow_light", "name": "Barrow light", "family": "spectral", "levels": [7, 9], "rank": "standard", "where": ["barrow_hill"], "note": "One of the lamps got up."}
   ],
   "bosses": [

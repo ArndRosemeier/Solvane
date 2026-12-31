@@ -298,8 +298,8 @@
     "door/gives_wood": {"n": 2, "volume": 0.8, "pitch": [0.94, 1.06]},
     "door/gives_iron": {"n": 2, "volume": 0.8, "pitch": [0.95, 1.05]},
     "voice/borer_attack": {"n": 3, "volume": 0.8}, "voice/borer_hurt": {"n": 2, "volume": 0.8}, "voice/borer_death": {"n": 2, "volume": 0.9}, "voice/borer_aggro": {"n": 2, "volume": 0.9},
-    "nest/stirs_nest": {"n": 2, "volume": 0.9}, "nest/stirs_sac": {"n": 2, "volume": 0.9}, "nest/stirs_bones": {"n": 2, "volume": 0.9}, "nest/stirs_wall": {"n": 3, "volume": 1.0, "range_m": 45},
-    "nest/opens_nest": {"n": 2, "volume": 0.9}, "nest/opens_sac": {"n": 2, "volume": 0.9}, "nest/opens_bones": {"n": 2, "volume": 0.9}, "nest/opens_wall": {"n": 3, "volume": 1.0, "range_m": 70},
+    "nest/stirs_nest": {"n": 2, "volume": 0.9}, "nest/stirs_sac": {"n": 2, "volume": 0.9}, "nest/stirs_bones": {"n": 2, "volume": 0.9}, "nest/stirs_boat": {"n": 2, "volume": 1.0}, "nest/stirs_wall": {"n": 3, "volume": 1.0, "range_m": 45},
+    "nest/opens_nest": {"n": 2, "volume": 0.9}, "nest/opens_sac": {"n": 2, "volume": 0.9}, "nest/opens_bones": {"n": 2, "volume": 0.9}, "nest/opens_boat": {"n": 2, "volume": 1.0}, "nest/opens_wall": {"n": 3, "volume": 1.0, "range_m": 70},
     "door/gives_stone": {"n": 2, "volume": 0.8, "pitch": [0.94, 1.04]},
     "door/gives_soft": {"n": 2, "volume": 0.7, "pitch": [0.92, 1.08]},
     "ambience/lava": {"n": 1, "volume": 0.5, "near_m": 4, "range_m": 34, "looped": true, "pitch": [1.0, 1.0]},
@@ -662,7 +662,8 @@
     "ember_sac": {"stirs": "nest/stirs_sac", "opens": "nest/opens_sac"},
     "bone_heap": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "ash_sleeper": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
-    "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"}
+    "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"},
+    "barrow_boat": {"stirs": "nest/stirs_boat", "opens": "nest/opens_boat"}
   },
   "events": {"star_falls": "event/star_falls", "star_lands": "event/star_lands",
     "tide_leaves": "event/tide_leaves", "tide_returns": "event/tide_returns",

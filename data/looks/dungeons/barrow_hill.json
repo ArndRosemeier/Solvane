@@ -40,25 +40,25 @@
   "boats": {
    "eye": [
     -322,
-    55.2,
-    -1058
+    55,
+    -1056
    ],
    "look": [
-    -334,
+    -332,
     53.6,
-    -1050
+    -1049.4
    ]
   },
   "wagon": {
    "eye": [
-    -313,
+    -311.5,
     53.2,
-    -1086
+    -1090
    ],
    "look": [
-    -322,
-    52.5,
-    -1098
+    -320,
+    52.2,
+    -1104
    ]
   },
   "oak": {
@@ -119,6 +119,90 @@
     -392,
     48,
     -1029
+   ]
+  },
+  "wagon_road": {
+   "eye": [
+    -292,
+    54.6,
+    -1066
+   ],
+   "look": [
+    -300,
+    53,
+    -1082
+   ]
+  },
+  "yoke": {
+   "eye": [
+    -340,
+    51.5,
+    -1108
+   ],
+   "look": [
+    -350,
+    50.6,
+    -1115
+   ]
+  },
+  "tally": {
+   "eye": [
+    -323.8,
+    53.8,
+    -1071.4
+   ],
+   "look": [
+    -324,
+    53.2,
+    -1078
+   ]
+  },
+  "guest": {
+   "eye": [
+    -425.6,
+    46.8,
+    -1084
+   ],
+   "look": [
+    -428,
+    45.6,
+    -1092
+   ]
+  },
+  "camp": {
+   "eye": [
+    -363.5,
+    50.3,
+    -1021.5
+   ],
+   "look": [
+    -369,
+    49,
+    -1026
+   ]
+  },
+  "hole": {
+   "eye": [
+    -374,
+    51.6,
+    -984
+   ],
+   "look": [
+    -371,
+    51,
+    -1000
+   ]
+  },
+  "first_boat": {
+   "eye": [
+    -288,
+    54.8,
+    -1053
+   ],
+   "look": [
+    -283.4,
+    53.6,
+    -1048.8
    ]
   }
  },
@@ -260,6 +344,19 @@
      0.4,
      0.75
     ]
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb",
+    "scale": 1.0
+   },
+   "lantern": {
+    "file": "pockets/prop_crypt_lantern.glb",
+    "scale": 1.0,
+    "glow_m": 0.25
+   },
+   "bones2": {
+    "file": "litter/sculpt_loose_beast_skull.glb",
+    "scale": 1.0
    }
   },
   "torch": "torch",
@@ -305,26 +402,6 @@
     ],
     "yaw_deg": -30,
     "scale": 1.0
-   },
-   {
-    "prop": "bones",
-    "in": "cart_house",
-    "at": [
-     -0.6,
-     0.2
-    ],
-    "yaw_deg": 20,
-    "scale": 1.4
-   },
-   {
-    "prop": "bones",
-    "in": "cart_house",
-    "at": [
-     0.55,
-     -0.6
-    ],
-    "yaw_deg": 100,
-    "scale": 1.2
    },
    {
     "prop": "rootplate",
@@ -385,6 +462,66 @@
     ],
     "yaw_deg": 10,
     "scale": 1.0
+   },
+   {
+    "prop": "bones2",
+    "in": "yoke_house",
+    "at": [
+     0.25,
+     -0.55
+    ],
+    "yaw_deg": 40,
+    "scale": 1.3
+   },
+   {
+    "prop": "bones2",
+    "in": "yoke_house",
+    "at": [
+     -0.45,
+     0.35
+    ],
+    "yaw_deg": 160,
+    "scale": 1.1
+   },
+   {
+    "prop": "bedroll",
+    "in": "robbers_camp",
+    "at": [
+     -0.35,
+     -0.45
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "lantern",
+    "in": "robbers_camp",
+    "at": [
+     0.1,
+     -0.5
+    ],
+    "yaw_deg": 10,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrow",
+    "in": "robbers_camp",
+    "at": [
+     0.5,
+     0.35
+    ],
+    "yaw_deg": 140,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "robbers_camp",
+    "at": [
+     -0.55,
+     -0.15
+    ],
+    "yaw_deg": 20,
+    "scale": 0.8
    }
   ],
   "clusters": [
@@ -491,7 +628,11 @@
    "bog_water_hole",
    "long_house",
    "offering_house",
-   "chiefs_house"
+   "chiefs_house",
+   "tally_house",
+   "guest_house",
+   "yoke_house",
+   "robbers_camp"
   ],
   "unlit": [
    "bog_water_hole",
@@ -500,7 +641,11 @@
    "cart_house",
    "root_hall",
    "bog_eye",
-   "chiefs_house"
+   "chiefs_house",
+   "tally_house",
+   "guest_house",
+   "yoke_house",
+   "robbers_camp"
   ]
  }
 }
