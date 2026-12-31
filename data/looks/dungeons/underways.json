@@ -41,6 +41,7 @@
   "eye_brighter_stops": 2.5,
   "gloom": {"fill": [180, 192, 182], "strength": 0.048, "mist": [108, 126, 115], "mist_strength": 0.022, "mist_per_m": 0.018},
   "dressing": {
+    "unlit": ["king_gnaw", "king_larder", "king_larder_way", "king_hall", "king_brood_way", "king_brood", "king_brood_run", "king_dig", "king_stair", "king_sump_way", "king_sump", "king_grate", "king_mudlark_way", "king_mudlark", "king_back_way"],
     "props": {
       "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
       "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]},
@@ -146,6 +147,5 @@
       {"prop": "crate_prop", "in": "cooperage", "at": [0.825, -0.886], "yaw_deg": 20},
       {"prop": "den_rope", "in": "cooperage", "at": [0.225, -0.829], "yaw_deg": 60}
     ]
-  },
-  "unlit": ["king_gnaw", "king_larder", "king_larder_way", "king_hall", "king_brood_way", "king_brood", "king_brood_run", "king_dig", "king_stair", "king_sump_way", "king_sump", "king_grate", "king_mudlark_way", "king_mudlark", "king_back_way"]
+  }
 }
