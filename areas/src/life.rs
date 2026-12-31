@@ -32,6 +32,7 @@ use std::path::{Path, PathBuf};
 
 mod holders;
 pub use holders::{held_camps, newcomers, HeldBy, HeldPlace, Holder, Holding};
+mod ring_moves;
 pub mod roads;
 pub mod signs;
 pub mod smugglers;
@@ -213,10 +214,11 @@ impl StarterRings {
                     || b.most == 0
                     || !(0.0..=1.0).contains(&b.singles)
                     || b.count == 0
+                    || b.stays_days == Some(0)
             })
         {
             why.push(
-                "starter_rings.json: gap_m >= 10; tougher levels >= 1, tougher gap_m >= gap_m; bands rising to_m > 0, levels 1 <= from <= to, most >= 1, singles 0..1, count >= 1"
+                "starter_rings.json: gap_m >= 10; tougher levels >= 1, tougher gap_m >= gap_m; bands rising to_m > 0, levels 1 <= from <= to, most >= 1, singles 0..1, count >= 1, stays_days >= 1"
                     .into(),
             );
         }
@@ -262,6 +264,9 @@ pub struct RingBand {
     pub singles: f32,
     /// Groups in this band.
     pub count: u32,
+    /// How many days a group stays before it moves to its second home; none: for ever.
+    #[serde(default)]
+    pub stays_days: Option<u64>,
 }
 
 /// One start town's ring.
@@ -1358,7 +1363,7 @@ fn plan_camps_scoped(
         taken.entry(camp.recipe.clone()).or_default().push(camp.at);
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
-    plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
+    let mut moving = plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
     let before = out.len();
     place_region_life(
         continent,
@@ -1384,6 +1389,8 @@ fn plan_camps_scoped(
     // The packs keep clear of them, in the game as in a survey.
     let mut held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
     held.extend(smugglers::plan(continent, life, field, levels, seed, &mut out)?);
+    ring_moves::make_way(&mut moving, &held, life.starters.gap_m, &mut out);
+    held.extend(moving);
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);
@@ -1622,7 +1629,7 @@ fn plant_starter_rings(
     seed: u64,
     out: &mut Vec<PlannedCamp>,
     taken: &mut BTreeMap<String, Vec<P2>>,
-) -> Result<(), AreaError> {
+) -> Result<Vec<HeldPlace>, AreaError> {
     let st = &life.starters;
     let rings: Vec<StartRing> = (st.towns.iter().enumerate())
         .map(|(ti, (town, ring))| {
@@ -1640,12 +1647,13 @@ fn plant_starter_rings(
     // meet a ring before it waits for that one's groups.
     let planted = spread::map(&rings, |r| {
         let alone = rings[..r.ti].iter().all(|o| {
-            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + r.ring.gap_m.unwrap_or(st.gap_m)
+            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + r.gap_m()
         });
         alone.then(|| r.plant(continent, life, levels, seed, &others))
     });
+    let mut moving = vec![];
     for (r, planted) in rings.iter().zip(planted) {
-        let camps = match planted {
+        let (camps, places) = match planted {
             Some(camps) => camps?,
             None => {
                 r.plant(continent, life, levels, seed, &standing(out))?
@@ -1655,8 +1663,9 @@ fn plant_starter_rings(
             taken.entry(c.recipe.clone()).or_default().push(c.at);
         }
         out.extend(camps);
+        moving.extend(places);
     }
-    Ok(())
+    Ok(moving)
 }
 
 /// A camp that stands before a ring is planted.
@@ -1705,7 +1714,8 @@ impl StartRing<'_> {
         self.rim().max(self.mid() + ROAM_OUT_M)
     }
 
-    /// Its groups and roamers, clear of the `others` that stand already.
+    /// Its groups and roamers, clear of the `others` that stand already, and
+    /// which of them have two homes.
     fn plant(
         &self,
         continent: &Continent,
@@ -1713,12 +1723,11 @@ impl StartRing<'_> {
         levels: LevelsOf,
         seed: u64,
         others: &[Standing],
-    ) -> Result<Vec<PlannedCamp>, AreaError> {
+    ) -> Result<(Vec<PlannedCamp>, Vec<HeldPlace>), AreaError> {
         let &StartRing { ti, town, ring, place, st, field } = self;
         let map = &continent.map;
         let mut out: Vec<PlannedCamp> = vec![];
         let from = self.from();
-        let gap = ring.gap_m.unwrap_or(st.gap_m);
         let keep = Some((place.at, from));
         // Only ground a new character walks to from the gate: no starter
         // camp up on a mesa top or bench the cliffs cut off.
@@ -1742,17 +1751,10 @@ impl StartRing<'_> {
                 let r2 = inner * inner + (outer * outer - inner * inner) * rng.f32();
                 let r = r2.sqrt();
                 let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
-                if !ground_ok(continent, p, Some(town), rules::PACK_SLOPE)
-                    || !reach.reached(p)
-                    || others.iter().any(|o| dist(o.at, p) < gap)
-                    || out.iter().any(|c| dist(c.at, p) < gap)
-                {
+                if !self.open(continent, &reach, p, others, out.iter().map(|c| c.at)) {
                     continue;
                 }
-                // The level rises evenly across the band.
-                let t = ((r - inner) / (outer - inner)).clamp(0.0, 0.999);
-                let span = band.levels[1] - band.levels[0] + 1;
-                let lvl = band.levels[0] + (t * span as f32) as u32;
+                let lvl = Self::level_at(band, [inner, outer], r);
                 let tough = lvl + st.tougher.levels;
                 if others.iter().any(|o| o.top >= Some(tough) && dist(o.at, p) < st.tougher.gap_m) {
                     continue;
@@ -1801,12 +1803,7 @@ impl StartRing<'_> {
                         )?;
                         // Its walk stays near the ring (no wandering far past the
                         // rim) and on ground the gate reaches.
-                        let strays = c.patrol.as_ref().is_some_and(|(walk, _)| {
-                            walk.iter().any(|q| {
-                                let w = [c.at[0] + q[0], c.at[1] + q[1]];
-                                dist(w, place.at) > rim || !reach.reached(w)
-                            })
-                        });
+                        let strays = self.strays(&c, &reach);
                         c.id = format!("{town}_start_{}", n + k);
                         c.starter = true;
                         c.active = active.to_vec();
@@ -1842,7 +1839,9 @@ impl StartRing<'_> {
             inner = outer;
         }
         self.send_roamers(continent, &reach, tseed, &mut rng, &mut out)?;
-        Ok(out)
+        // Last, so that no home of before moves for them.
+        let places = self.second_homes(continent, life, levels, tseed, &reach, others, &mut out);
+        Ok((out, places))
     }
 
     /// The bosses that walk round the town, each a circuit of its own.

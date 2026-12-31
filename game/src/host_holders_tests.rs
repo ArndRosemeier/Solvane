@@ -25,7 +25,7 @@ fn ruin() -> Arc<Vec<HeldPlace>> {
         sign: None,
     };
     let who = vec![by("robbers", "cliff_bandit_cutthroat", "day", true), by("dead", "sun_bleached_skeleton", "night", false)];
-    Arc::new(vec![HeldPlace { id: "ruin".into(), region: "downs".into(), at: [0.0; 2], who, empty: 0.0 }])
+    Arc::new(vec![HeldPlace { id: "ruin".into(), region: "downs".into(), at: [0.0; 2], who, empty: 0.0, stays_days: None }])
 }
 
 fn set_time(h: &mut Host, hour: f32) {
@@ -148,4 +148,27 @@ fn a_guest_and_a_world_put_back_find_the_same_people() {
     again.set_hour(23.0);
     stay(&mut again, you, NEAR, 2);
     assert_eq!(home(&again), (Some(1), vec!["dead"]));
+}
+
+#[test]
+fn a_group_with_two_homes_moves_only_while_nobody_is_near_either() {
+    let (mut h, me) = host_at(NEAR, 12.0);
+    let mut places = (*ruin()).clone();
+    places[0].stays_days = Some(3);
+    places[0].who[1].active = vec!["always".into()];
+    places[0].who[1].stands = vec![[0.0, 1300.0]];
+    h.set_held_places(Arc::new(places.clone()));
+    let day = |h: &mut Host, day| h.set_clock(rules().world.world_s_at(day, 12.0));
+    let on = |day| places[0].holder(crate::life_camps::SEED, day, 12.0, Default::default());
+    let moves = (3..9).find(|d| on(*d) != on(d - 1)).unwrap();
+    assert!(on(moves) == on(moves + 2) && on(moves) != on(moves + 3), "it stays for three days");
+    day(&mut h, moves - 1);
+    stay(&mut h, me, [900.0, 0.0, 600.0], 2);
+    assert_eq!(home(&h).0, on(moves - 1));
+    day(&mut h, moves);
+    // Far from the one home, but beside the other.
+    stay(&mut h, me, [0.0, 0.0, 1200.0], 2);
+    assert_eq!(home(&h).0, on(moves - 1));
+    stay(&mut h, me, [900.0, 0.0, 600.0], 2);
+    assert_eq!(home(&h).0, on(moves));
 }

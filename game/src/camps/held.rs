@@ -74,7 +74,8 @@ impl HeldSigns {
 
     /// Shows the places round `eye`; `host` says who is home and who lives.
     pub fn update(&mut self, world: &mut World, host: &Host, eye: Vec3) -> EngineResult<()> {
-        for (n, (place, home, lives)) in host.held_places().enumerate() {
+        let shows = |p: &solvane_areas::life::HeldPlace| p.who.iter().any(|h| h.sign.is_some());
+        for (n, (place, home, lives)) in host.held_places().enumerate().filter(|(_, (p, ..))| shows(p)) {
             let far = solvane_base::flat::dist(eye, place.at);
             let gone = self.shown.get(&n).is_some_and(|s| s.home != home || far > FIRE_M[1]);
             if gone {
