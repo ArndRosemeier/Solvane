@@ -174,6 +174,7 @@ mod tests {
             patrol: Some(Patrol { route: line.clone(), pause_s: [5.0, 5.0], floors: None }),
             mobs: vec![mob("cartel_road_guard", [0.0, 0.0]), mob("cartel_road_archer", [1.3, 0.8])],
             beat: Some(Beat { road: "test".into(), line, reach_m: 25.0, phase, from: Population::Low, trouble: Trouble { every_s: 1000.0, ..Default::default() }, foes: false }),
+            lantern: true,
             ..Camp::empty()
         }
     }
@@ -246,7 +247,7 @@ mod tests {
         let trouble = Trouble { every_s: 1000.0, chance: 1.0, dead, foes_over: 1 };
         let mut guards = pair(0.0);
         guards.beat.as_mut().unwrap().trouble = trouble;
-        let mut foes = Camp { id: "road_test_0_foes".into(), ..guards.clone() };
+        let mut foes = Camp { id: "road_test_0_foes".into(), lantern: false, ..guards.clone() };
         foes.beat.as_mut().unwrap().foes = true;
         for m in &mut foes.mobs {
             m.creature = "redjaw_scout".into();
