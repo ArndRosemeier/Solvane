@@ -5,7 +5,8 @@ use super::forms::{dimmed, lathe};
 use super::hewn::{axes, block, tumbled, SPLIT};
 use super::low_shift::{hung, lamp};
 use solvane_areas::noise::Rng;
-use super::works::{foot_along, roof_over, Works};
+use super::room::Room;
+use super::works::{drift, drift_top, foot_along, roof_over, Works, DRIFT_RINGS, DRIFT_ROUND};
 use super::*;
 use crate::towns::landmarks::span;
 
@@ -33,6 +34,8 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     scales(&mut k)?;
     furnace(&mut k)?;
     drawers(&mut k)?;
+    trusses(&mut k)?;
+    stope(&mut k)?;
     Ok(k.art)
 }
 
@@ -342,8 +345,14 @@ fn furnace(k: &mut Works) -> EngineResult<()> {
             beam(&mut m.enamel, Vec3::new(s * 0.92, 0.8, z), Vec3::new(s * 0.92, 2., z), 0.24, brick)?;
         }
     }
-    let hood = [(1.9, 1.3, 0.), (2.05, 1.32, 0.), (2.1, 1.2, 0.), (2.9, 0.42, 0.), (3., 0.34, 0.), (6.6, 0.3, 0.), (6.6, 0.2, 0.), (2.9, 0.2, 0.), (2., 1.1, 0.)];
-    turned(&mut m.enamel, Vec3::ZERO, hood, 20, brick)?;
+    let hood = [(1.9, 1.3, 0.), (2.05, 1.32, 0.), (2.1, 1.2, 0.), (2.9, 0.42, 0.), (3., 0.34, 0.), (5.9, 0.3, 0.), (6.15, 0.2, 0.), (2.9, 0.2, 0.), (2., 1.1, 0.)];
+    let sooty = dimmed(iron(), 0.8);
+    turned(&mut m.bronze, Vec3::ZERO, hood, 20, sooty)?;
+    // The pipe turns at its top and goes out through the rock.
+    beam(&mut m.bronze, Vec3::new(0., 5.7, 0.1), Vec3::new(0., 6.3, -3.), 0.56, sooty)?;
+    for y in [3.1, 4.6] {
+        hoop(&mut m.bronze, Y * y, X, Z, 0.33, 0.05, iron())?;
+    }
     turned(&mut m.bronze, Y * 0.86, [(0., 0.4, 0.), (0.05, 0.62, 0.), (0.24, 0.72, 0.), (0.26, 0.66, 0.), (0.1, 0.5, 0.), (0.08, 0., 0.)], 18, iron())?;
     m.beds.push((Y * 1.02, 0.5));
     m.lamps.push((Vec3::new(0., 1.5, 0.75), rgb(255, 150, 78), 20., 14.));
@@ -358,9 +367,18 @@ fn furnace(k: &mut Works) -> EngineResult<()> {
 /// Every sample he ever took, in its own drawer, and the same word over all.
 fn drawers(k: &mut Works) -> EngineResult<()> {
     let room = k.room("room_5")?;
-    let Some(foot) = foot_along(&room, Vec3::new(-4., 1.4, 4.4), -X, 0.5) else {
-        return Err(bad("the sample drawers of the Lost Assay need their wall"));
-    };
+    for (from, look) in [(Vec3::new(-4., 1.4, 4.4), -X), (Vec3::new(6.4, 1.4, 3.), Z), (Vec3::new(-6., 1.4, 3.), Z)] {
+        let Some(foot) = foot_along(&room, from, look, 0.5) else {
+            return Err(bad("the sample drawers of the Lost Assay need their wall"));
+        };
+        let m = cabinet(&mut k.rng)?;
+        k.lay(m, vec![foot.place(&room)])?;
+    }
+    Ok(())
+}
+
+/// Seventy drawers with a lamp over them.
+fn cabinet(rng: &mut Rng) -> EngineResult<Casting> {
     let mut m = Casting::default();
     let (half, high) = (1.75, 2.6);
     add_turned_box(&mut m.enamel, Y * high * 0.5, [X, Y, Z], Vec3::new(half, high * 0.5, 0.3), dimmed(pine(), 0.5))?;
@@ -371,8 +389,8 @@ fn drawers(k: &mut Works) -> EngineResult<()> {
     for row in 0..7 {
         for col in 0..10 {
             let c = Vec3::new(-half + 0.35 * (col as f32 + 0.5), 0.36 + 0.325 * row as f32, 0.3);
-            let open = if (row * 7 + col * 3) % 11 == 0 { k.rng.range([0.08, 0.2]) } else { 0.02 };
-            let tint = dimmed(pine(), k.rng.range([0.6, 0.85]));
+            let open = if (row * 7 + col * 3) % 11 == 0 { rng.range([0.08, 0.2]) } else { 0.02 };
+            let tint = dimmed(pine(), rng.range([0.6, 0.85]));
             add_turned_box(&mut m.enamel, c + Z * open * 0.5, [X, Y, Z], Vec3::new(0.155, 0.14, open * 0.5 + 0.01), tint)?;
             boss(&mut m.bronze, c + Z * (open + 0.03), 0.026, brass())?;
         }
@@ -381,5 +399,73 @@ fn drawers(k: &mut Works) -> EngineResult<()> {
     let shield = Vec3::new(0., high + 0.4, 0.05);
     add_turned_box(&mut m.enamel, shield, [X, Y, Z], Vec3::new(1.3, 0.28, 0.05), dimmed(pine(), 0.6))?;
     m.bronze.append_translated(&word, shield + Z * 0.052)?;
-    k.lay(m, vec![foot.place(&room)])
+    let tip = Vec3::new(half - 0.25, high + 1.15, 0.75);
+    beam(&mut m.bronze, tip.with_z(-0.5), tip, 0.045, iron())?;
+    hung(&mut m, tip, 0.1, (5., 8.))?;
+    Ok(m)
+}
+
+/// The weigh-house was built to impress: three trusses from wall to wall.
+fn trusses(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("room_5")?;
+    let mut m = Casting::default();
+    let y = 6.9;
+    for z in [-5.6, 2.9, 6.2] {
+        let ends = BOTH.map(|s| room.wall(Vec3::new(0., y, z), X * s, 30.));
+        let [Some(a), Some(b)] = ends else {
+            return Err(bad("a truss of the weigh-house meets no wall"));
+        };
+        let tint = dimmed(pine(), k.rng.range([0.5, 0.62]));
+        beam(&mut m.enamel, a - X * 0.4, b + X * 0.4, 0.38, tint)?;
+        let mid = a.lerp(b, 0.5);
+        let top = roof_over(&room, mid.x, z) + 0.2;
+        beam(&mut m.enamel, mid, mid.with_y(top), 0.3, tint)?;
+        for s in BOTH {
+            beam(&mut m.enamel, mid + X * s * 3.2, mid.with_y(top - 0.7), 0.22, dimmed(tint, 0.9))?;
+        }
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// The great stope: what they broke out lies in heaps along its walls and
+/// glitters, a lamp on a post by each. Day falls on the lowest bench.
+fn stope(k: &mut Works) -> EngineResult<()> {
+    for (id, most) in [("upper_bench", 3), ("middle_bench", 3), ("room_3", 4)] {
+        let room = k.room(id)?;
+        let mut m = Casting::default();
+        for foot in k.feet(&room, 9, 1.3, 2.6).into_iter().take(most) {
+            let side = foot.out.cross(Y);
+            heap(&mut m, &room, foot.at, k.rng.range([1.5, 2.1]), &mut k.rng)?;
+            let Some(post) = room.floor(foot.at + side * 2.2) else { continue };
+            let top = post + Y * 2.75;
+            beam(&mut m.enamel, post - Y * 0.4, top, 0.15, dimmed(pine(), 0.7))?;
+            let tip = top - Y * 0.12 + foot.out * 0.5 - side * 0.35;
+            beam(&mut m.enamel, top - Y * 0.12, tip, 0.09, dimmed(pine(), 0.7))?;
+            hung(&mut m, tip, 0.1, (11., 13.))?;
+            m.stops.push((post + Y * 1.2, Vec3::new(0.12, 1.3, 0.12)));
+        }
+        if id == "room_3" {
+            m.lamps.push((Y * 11.5, rgb(188, 216, 255), 48., 30.));
+        }
+        k.lay(m, vec![room.place()])?;
+    }
+    Ok(())
+}
+
+/// Broken stone, `wide` round `mid`; every fourth piece has a bright face.
+fn heap(m: &mut Casting, room: &Room, mid: Vec3, wide: f32, rng: &mut Rng) -> EngineResult<()> {
+    let (high, seed) = (wide * 0.62, rng.next_u64());
+    // Grit fills the heap and every stone lies on it.
+    drift(&mut m.stone, mid, [wide, wide], high, seed, [dimmed(grey(), 0.8), dimmed(grey(), 0.6)])?;
+    for i in 0..46 {
+        let ring = 1 + (rng.f32().sqrt() * (DRIFT_RINGS - 1) as f32) as usize;
+        let top = drift_top(mid, [wide, wide], high, seed, [ring, rng.next_u64() as usize % DRIFT_ROUND]);
+        let Some(floor) = room.floor(top) else { continue };
+        let size = rng.range([0.12, 0.34]);
+        let half = Vec3::new(size, size * rng.range([0.5, 0.8]), size * rng.range([0.6, 0.95]));
+        let (into, tint) = if i % 4 == 0 { (&mut m.lens, rgb(226, 236, 250)) } else { (&mut m.stone, grey()) };
+        block(into, top.with_y(top.y.max(floor.y)) + Y * size * 0.15, tumbled(45., rng), half, tint, SPLIT, rng)?;
+    }
+    m.stops.push((mid + Y * high * 0.4, Vec3::new(wide * 0.62, high * 0.42, wide * 0.62)));
+    Ok(())
 }
