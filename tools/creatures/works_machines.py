@@ -20,11 +20,12 @@ from crowned_rat import HERE, read, rows
 
 PLATES = HERE.parents[2] / "tools/creatures/works"
 TILE = 512
-IRON, BRASS, RUST, GRATE, BRICK, BELT, SLAG, WOOD = range(8)
-NAMES = ("iron", "brass", "rust", "grate", "brick", "belt", "slag", "wood")
-# Of the last ones only the props of the works are made (tools/works_props.py).
-ROUGH = (0.0, -0.16, 0.22, 0.0, 0.28, 0.1, 0.2, 0.15)
-METAL = (0.75, 0.9, 0.2, 0.3, 0.0, 0.0, 0.0, 0.0)
+IRON, BRASS, RUST, GRATE, BRICK, BELT, SLAG, WOOD, BRONZE, MARBLE, TEAL = range(11)
+NAMES = ("iron", "brass", "rust", "grate", "brick", "belt", "slag", "wood", "bronze", "marble", "teal")
+# Of brick to wood only the props of the works are made (tools/works_props.py), of the last three
+# the machines round the heart (heart_machines.py).
+ROUGH = (0.0, -0.16, 0.22, 0.0, 0.28, 0.1, 0.2, 0.15, -0.1, 0.05, 0.0)
+METAL = (0.75, 0.9, 0.2, 0.3, 0.0, 0.0, 0.0, 0.0, 0.85, 0.0, 0.3)
 Y = np.array([0.0, 1.0, 0.0])
 Z = np.array([0.0, 0.0, 1.0])
 
@@ -35,20 +36,22 @@ def jpeg(pixels):
     return out.getvalue()
 
 
-def atlas(n):
-    """The first `n` plates in two rows; what glows of them; how rough and how much metal."""
-    tiles = [np.asarray(Image.open(PLATES / f"{k}.jpg").convert("RGB").resize((TILE, TILE), Image.LANCZOS), float) for k in NAMES[:n]]
+def atlas(kinds):
+    """These plates in two rows; what glows of them; how rough and how much metal."""
+    n = len(kinds)
+    tiles = [np.asarray(Image.open(PLATES / f"{NAMES[k]}.jpg").convert("RGB").resize((TILE, TILE), Image.LANCZOS), float) for k in kinds]
 
     def rows_of(parts):
         return np.concatenate([np.concatenate(parts[:n // 2], 1), np.concatenate(parts[n // 2:], 1)], 0)
 
     def hot(k):
-        return np.clip((tiles[k][..., 0] - 120) / 90, 0, 1)[..., None] * tiles[k] if k in (GRATE, SLAG) else np.zeros_like(tiles[k])
+        lit = {GRATE: 0, SLAG: 0, TEAL: 1}.get(kinds[k])
+        return np.zeros_like(tiles[k]) if lit is None else np.clip((tiles[k][..., lit] - 120) / 90, 0, 1)[..., None] * tiles[k]
 
     def kind(k):
         grey = tiles[k].mean(2)
-        rough = np.clip(0.62 - 0.12 * (grey - grey.mean()) / 60 + ROUGH[k], 0.2, 1) * 255
-        return np.stack([np.zeros_like(rough), rough, np.full_like(rough, METAL[k] * 255)], 2)
+        rough = np.clip(0.62 - 0.12 * (grey - grey.mean()) / 60 + ROUGH[kinds[k]], 0.2, 1) * 255
+        return np.stack([np.zeros_like(rough), rough, np.full_like(rough, METAL[kinds[k]] * 255)], 2)
 
     return tuple(jpeg(rows_of([of(k) for k in range(n)])) for of in (lambda k: tiles[k], hot, kind))
 
@@ -62,10 +65,11 @@ def turned(a, b):
 
 
 class Iron:
-    """Hard parts, each on one bone. Every face has corners of its own, so edges stay sharp."""
+    """Hard parts, each on one bone. Every face has corners of its own, so edges stay sharp.
+    `kinds`: what each plate is cut from, four, six or eight of them."""
 
-    def __init__(self, rng, plates=4):
-        self.rng, self.plates = rng, plates
+    def __init__(self, rng, kinds=(IRON, BRASS, RUST, GRATE)):
+        self.rng, self.kinds, self.plates = rng, tuple(kinds), len(kinds)
         self.p, self.n, self.uv, self.f, self.bone = [], [], [], [], []
 
     def _uv(self, u, v, plate, whole):
@@ -259,7 +263,7 @@ def attach(doc, blob, iron, name, joints, glows):
         doc["textures"].append({"source": len(doc["images"]) - 1, "sampler": 0})
         return {"index": len(doc["textures"]) - 1}
 
-    skin, light, kind = atlas(iron.plates)
+    skin, light, kind = atlas(iron.kinds)
     look = {"name": "works", "pbrMetallicRoughness": {"baseColorTexture": texture(skin), "metallicRoughnessTexture": texture(kind)}}
     if glows:
         look |= {"emissiveTexture": texture(light), "emissiveFactor": [1.0] * 3,
@@ -298,10 +302,10 @@ def bare(rig):
     return doc | {"bufferViews": views, "accessors": accessors}, data
 
 
-def machine(name, rig, build, seed, glows=2.2):
+def machine(name, rig, build, seed, glows=2.2, kinds=(IRON, BRASS, RUST, GRATE)):
     doc, blob = bare(rig)
     bones = [doc["nodes"][j]["name"] for j in doc["skins"][0]["joints"]]
-    iron = Iron(np.random.default_rng(seed))
+    iron = Iron(np.random.default_rng(seed), kinds)
     build(iron, bones.index)
     attach(doc, blob, iron, name, True, glows)
     for node in doc["nodes"]:
@@ -555,10 +559,10 @@ def bell(m, _):
     m.rod((0.29, 1.96, 0.2), (0.36, 1.98, 0.2), 0.02, BRASS, 0, 8)
 
 
-def still(name, build, seed, glows, out, as_thing=False, plates=4):
+def still(name, build, seed, glows, out, as_thing=False, kinds=(IRON, BRASS, RUST, GRATE)):
     """Something without a skeleton: a prop, or a thing one can hit."""
     doc, blob = {"asset": {"version": "2.0"}, "bufferViews": [], "accessors": [], "nodes": [{"mesh": 0}], "scenes": [{"nodes": [0]}], "scene": 0}, bytearray()
-    iron = Iron(np.random.default_rng(seed), plates)
+    iron = Iron(np.random.default_rng(seed), kinds)
     build(iron, lambda _: 0)
     attach(doc, blob, iron, name, False, glows)
     if as_thing:

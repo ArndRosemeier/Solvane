@@ -1,7 +1,7 @@
 {
   "entrance_style": "veil",
   "views": {
-    "cloaks": {"eye": [-11995.4, 82.4, 1276.6], "look": [-11984.5, 81.2, 1284]},
+    "cloaks": {"eye": [-11993.5, 82.4, 1277.8], "look": [-11984.5, 81.2, 1284]},
     "cloak_mouth": {"eye": [-11999, 82, 1246], "look": [-11991, 81.6, 1262]},
     "king": {"eye": [-11995, 86, 926.5], "look": [-12005, 86, 921]},
     "polish": {"eye": [-12007, 86, 918], "look": [-11995, 84.8, 927]},
@@ -79,6 +79,6 @@
       {"prop": "bench", "in": "mould_house", "at": [-0.84, -0.5], "yaw_deg": 90, "scale": 1.0}
     ],
     "unlit": ["cloakroom"],
-    "swept": ["cloakroom", "kings_room"]
+    "swept": ["cloakroom", "kings_room", "mould_house", "quench_house"]
   }
 }
