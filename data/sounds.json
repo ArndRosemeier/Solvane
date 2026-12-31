@@ -661,6 +661,7 @@
     "egg_sac": {"stirs": "nest/stirs_sac", "opens": "nest/opens_sac"},
     "ember_sac": {"stirs": "nest/stirs_sac", "opens": "nest/opens_sac"},
     "bone_heap": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
+    "sand_ring": {"stirs": "nest/stirs_wall", "opens": "nest/opens_nest"},
     "ash_sleeper": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"}
   },

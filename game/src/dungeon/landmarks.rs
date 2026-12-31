@@ -156,6 +156,8 @@ enum Form {
     // The same, in the lairs of the red steppe (`lairs`).
     Burrow,
     Brood,
+    /// What a very large one has grown out of, in the middle of its room.
+    OldSkin,
     SandWell,
     Flowstone,
     SpringRim,
@@ -578,6 +580,7 @@ impl Casting {
             | Form::SpireCut
             | Form::Burrow
             | Form::Brood
+            | Form::OldSkin
             | Form::SandWell
             | Form::Flowstone
             | Form::SpringRim
