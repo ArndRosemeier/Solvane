@@ -2,46 +2,6 @@
 //! to the striped roofs, then the line of low lamps to the fishing nets.
 use super::*;
 
-pub(super) fn forest(r: &mut Room, w: &Warren) -> EngineResult<()> {
-    for (x, z, h) in [
-        (-5.4, -9.6, 6.1),
-        (6., -6., 8.4),
-        (-6., 6., 5.6),
-        (11., 5.25, 7.2),
-    ] {
-        let p = r.floor(w, x, z)?;
-        cap(r, p, h)?;
-        r.solid(p + Y * h * 0.4, v(h * 0.146, h * 0.8, h * 0.146));
-        r.shine(p + Y * h * 0.65, blue(), h * 6., 11.);
-        // Smaller fruiting bodies and drifting spores on the damp side.
-        for i in 0..7 {
-            let a = radial(i, 7);
-            let d = 0.81 + 0.63 * a.x * a.x;
-            // The outer edge of a cluster can run into the cave wall.
-            // Only fruit on dry ground, leaving bare rock in those gaps.
-            let Ok(at) = r.floor(w, x + a.x * d, z + a.z * d) else {
-                continue;
-            };
-            cap(r, at, 0.27 + 0.39 * (a.z + 1.) * 0.5)?;
-            for k in 0..4 {
-                let speck =
-                    at + radial(i + k * 3, 11) * 0.46 + Y * (1.12 + k as f32 * 0.58 + a.x * 0.3);
-                r.light
-                    .add_box(speck, Vec3::splat(0.035 + 0.012 * a.z), cream())?;
-            }
-        }
-    }
-    // The old growers fitted bronze collars around two of the stalks.
-    let a = r.floor(w, -6., 6.)?;
-    let b = r.floor(w, 11., 5.25)?;
-    for p in [a, b] {
-        let collar = p + Y * 2.9;
-        drum(&mut r.metal, collar, Y, 0.69, 0.26, bronze())?;
-        drum(&mut r.metal, collar, Y, 0.735, 0.087, gold())?;
-    }
-    Ok(())
-}
-
 pub(super) fn cap(r: &mut Room, p: Vec3, h: f32) -> EngineResult<()> {
     let crown = p + Y * h * 0.78;
     let radius = h * 0.39;

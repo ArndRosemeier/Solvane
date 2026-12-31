@@ -139,12 +139,12 @@
     },
     "brine_furnace": {
       "name": "Brine furnace",
-      "about": "Brine runs through the copper seams in the pump room. The long streaks of blue light left by every flood climb halfway up the stair.",
+      "about": "Daylight falls down the old cable shaft onto an engine that stands in the sea it was built to hold back. Verdigris on the brick shows how high the water once came.",
       "xp": 235,
       "found_m": 14,
       "parts": [
-        { "part": "daylight_shaft", "color": [255, 224, 169], "angle_deg": 26.0, "tilt_deg": 12.0, "intensity": 8.5, "crack_radius_m": 1.25, "haze_density": 0.035, "at": [0.12, -0.02] },
-        { "part": "veins", "colors": [[44, 178, 215], [116, 244, 241]], "count": 5, "length_m": 8.4, "width_m": 0.14, "glow": 0.58, "height_m": 1.55 },
+        { "part": "daylight_shaft", "color": [255, 224, 169], "angle_deg": 17.0, "tilt_deg": 5.0, "intensity": 8.5, "crack_radius_m": 1.25, "haze_density": 0.035, "at": [0.42, -0.34] },
+        { "part": "veins", "colors": [[92, 150, 128], [140, 186, 160]], "count": 5, "length_m": 8.4, "width_m": 0.14, "glow": 0.05, "height_m": 1.55 },
         { "part": "motes", "color": [247, 215, 149], "rate": 4.5, "spread": [0.48, 0.35, 0.4], "height_m": 2.8, "velocity": [0.04, -0.09, 0.0], "size_m": 0.019 },
         { "part": "sound", "emitter": "wonder_seam", "height_m": 1.2 }
       ]
@@ -413,7 +413,9 @@
       "dungeon": "korrath_basalt_sump",
       "chamber": "room_4",
       "seed": 223,
-      "about": "Below the cantilevered basalt drop of Korrath's sump lies a broad magma-veined vault where a harmless deep-earth flue breathes vertical ribbons of bright embers every ten seconds, lighting the stone like a sleeping smithy."
+      "suppress_braziers": true,
+      "vent_light": {"strength": [26, 150], "reach_m": [22, 34], "shadows": true},
+      "about": "The well breathes out every ten seconds, and for as long as that lasts you see the whole garden: a lioness in full stride, an ox that has only just thought of lying down, a boar with its mouth open. I admired the carving for some time. Then I noticed that all of them were looking past me."
     },
     {"id": "sovereign_star_shallows", "name": "The Star-Ash Shallows", "kind": "star_tide", "dungeon": "wreck_of_the_silver_sovereign", "chamber": "tide_garden", "seed": 311, "about": "In a pool under the reef the clams have taken in star-ash instead of sand. They open together, slowly, like people waking, and the whole pool goes violet. Then something splashes and they all close at once."},
     {"id": "sovereign_second_sky", "name": "The Second Sky", "kind": "second_sky", "dungeon": "wreck_of_the_silver_sovereign", "chamber": "second_sky", "seed": 313, "about": "The boy was right. There are stars in the water below the keel, and they are not ours. A group of them stands low in the south in the shape of a lantern, where our sky has nothing at all. The captain is still steering by it."},

@@ -122,11 +122,11 @@ impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
         use landmarks::EntranceStyle::{
-            AshVault, AshWell, Barrow, BearDen, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+            AshVault, AshWell, Barrow, BasaltSump, BearDen, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
             WolfDen, Wreckers,
         };
         let own = matches!(self.entrance_style, AshVault | AshWell | Barrow | FalseSilver | Mill | Quarry | Undercroft | Wreckers);
-        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | BearDen | GriffinShelf | FerrySlip | MudSlide);
+        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | BearDen | BasaltSump | GriffinShelf | FerrySlip | MudSlide);
         own || wild || !self.landmarks.is_empty()
     }
 }
@@ -911,7 +911,7 @@ fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> 
         let mut skip = suppressed.clone();
         skip.insert(underways::ABYSS.into());
         skip.extend(underways::deep::DEEP_ROOMS.iter().map(|id| id.to_string()));
-        skip.extend(["keeper", "blackwater_lake", "surveyor", "upper_gauge", "wet_prints", "strongroom"].map(str::to_owned));
+        skip.extend(["lanterncap", "keeper", "blackwater_lake", "surveyor", "upper_gauge", "wet_prints", "strongroom"].map(str::to_owned));
         // Lanterns on the ladders and the sea shelf keep each exit clear.
         skip.extend(["aqueduct_ledge", "factory_landing", "well_landing",
             "tide_landing", "tide_shelf"].map(str::to_owned));

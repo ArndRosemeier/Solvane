@@ -1,6 +1,8 @@
 //! The Crocodile Bend Sinkhole: a bank of the river that fell in, with the
 //! roots of its willows still hanging down the hole.
 use super::forms::dimmed;
+use super::hewn::{axes, block, SPLIT};
+use super::low_shift::hung;
 use super::wild::{egg, fallen};
 use super::works::{drift, roof_over, wooden, Works};
 use super::*;
@@ -40,6 +42,9 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     timber(&mut k)?;
     larder(&mut k)?;
     water_light(&mut k)?;
+    nook(&mut k)?;
+    kettle(&mut k)?;
+    toll(&mut k)?;
     Ok(k.art)
 }
 
@@ -344,10 +349,138 @@ fn water_light(k: &mut Works) -> EngineResult<()> {
         let lift = room.mid.y + room.size.y * 0.55;
         k.light(Lamp::point(deep.mid.with_y(lift), green, 5., reach));
     }
+    // The spring behind the hatchery's wall warms its clutches, and shines through a crack or two.
+    k.light(Lamp::point(Vec3::new(1882.6, -7.7, -1403.4), rgb(255, 160, 92), 11., 10.));
     let room = k.room("willow_cellar")?;
     let top = roof_over(&room, 0., 0.);
     k.light(Lamp::spot(room.place().to_matrix().transform_point3(Y * (top - 0.4)), -Y, 24., rgb(206, 236, 168), 300., 30.));
     Ok(())
+}
+
+/// A boot that stands at `foot` and points along `ahead`.
+fn wader(m: &mut Mesh, foot: Vec3, ahead: Vec3, tint: Color) -> EngineResult<()> {
+    let p = |along: f32, up: f32| foot + ahead * along + Y * up;
+    root(m, [(p(-0.01, 0.4), 0.105), (p(0., 0.2), 0.08), (p(0.02, 0.09), 0.088), (p(0.13, 0.07), 0.074), (p(0.24, 0.055), 0.052)], 0.15, tint)?;
+    // Its sole, and the dark one looks into from above.
+    add_turned_box(m, p(0.09, 0.012), [ahead.cross(Y), Y, ahead], Vec3::new(0.075, 0.014, 0.18), dimmed(tint, 0.45))?;
+    boss(m, p(-0.01, 0.38), 0.09, dimmed(tint, 0.2))
+}
+
+/// Where the angler sits: a bench, rods against the wall, a lamp, and the
+/// ten boots that he still has.
+fn nook(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("anglers_nook")?;
+    let mut m = Casting::default();
+    let feet = k.feet(&room, 11, 0.7, 2.4);
+    let [seat, shelf, ..] = feet[..] else {
+        return Err(bad("the angler's nook has no wall to sit against"));
+    };
+    let plank = |m: &mut Mesh, at: Vec3, along: Vec3, half: [f32; 2]| add_turned_box(m, at, [along, Y, along.cross(Y)], Vec3::new(half[0], 0.035, half[1]), dimmed(bark(), 1.1));
+    let along = seat.out.cross(Y);
+    for s in BOTH {
+        block(&mut m.stone, seat.at + along * s * 0.7 + Y * 0.18, axes(17. * s), Vec3::new(0.2, 0.25, 0.2), pebble()[1], SPLIT, &mut k.rng)?;
+    }
+    plank(&mut m.enamel, seat.at + Y * 0.46, along, [1., 0.24])?;
+    m.stops.push((seat.at + Y * 0.25, Vec3::new(0.6, 0.25, 0.4)));
+    let hook = seat.at + seat.out * 0.7;
+    let roof = roof_over(&room, hook.x, hook.z);
+    hung(&mut m, hook.with_y(roof + 0.1), (roof - 2.4).max(0.1), (8., 9.))?;
+    // Ten boots in two rows. No two of them are a pair.
+    let along = shelf.out.cross(Y);
+    for row in 0..2 {
+        let y = 0.12 + 0.62 * row as f32;
+        plank(&mut m.enamel, shelf.at + Y * y, along, [0.95, 0.22])?;
+        for i in 0..5 {
+            let tint = dimmed([rgb(120, 82, 52), rgb(84, 66, 54), rgb(138, 106, 66)][(i + row) % 3], k.rng.range([0.8, 1.1]));
+            wader(&mut m.cloth, shelf.at + along * (i as f32 - 2.) * 0.36 + Y * (y + 0.036) - shelf.out * 0.06, shelf.out, tint)?;
+        }
+    }
+    for s in BOTH {
+        beam(&mut m.enamel, shelf.at + along * s * 0.9 - Y * 0.1, shelf.at + along * s * 0.9 + Y * 0.8, 0.07, bark())?;
+    }
+    m.stops.push((shelf.at + Y * 0.55, Vec3::new(0.7, 0.55, 0.45)));
+    // Rods, one of them bitten through.
+    if let Some(foot) = feet.get(2) {
+        for i in 0..4 {
+            let at = foot.at + foot.out.cross(Y) * (i as f32 - 1.5) * 0.22;
+            let long = if i == 2 { 1.1 } else { 2.5 };
+            root(&mut m.enamel, [(at - Y * 0.05, 0.022), (at + Y * long * 0.5 - foot.out * 0.1, 0.016), (at + Y * long - foot.out * 0.42, 0.007)], 0.1, dimmed(rgb(196, 160, 96), k.rng.range([0.7, 1.1])))?;
+        }
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// Why the caves are warm: a spring that comes up nearly boiling, and eggs
+/// that somebody large has pushed as close to it as they will go.
+fn kettle(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("kettle")?;
+    let mut m = Casting::default();
+    for (i, foot) in k.feet(&room, 13, 1.1, 2.6).into_iter().enumerate() {
+        if i % 2 == 0 {
+            stones(&mut m.stone, foot.at, [1., 0.7], 9, [0.12, 0.36], &mut k.rng, |_| true)?;
+        }
+    }
+    for i in 0..9 {
+        let a = 0.5 + i as f32 * 0.42;
+        let p = Vec3::new(a.sin(), 0., a.cos()) * (3.5 + 0.3 * (i % 2) as f32);
+        if let (Some(at), false) = (room.floor(p), room.on_a_way(p, 1.5)) {
+            egg(&mut m.stone, at - Y * 0.05, k.rng.range([0.34, 0.46]), i % 4 == 3, rgb(244, 226, 188))?;
+        }
+    }
+    m.lamps.push((Vec3::new(-3.2, 0.4, -2.5), rgb(255, 168, 96), 14., 11.));
+    m.lamps.push((Vec3::new(0., 3.6, 0.), rgb(255, 214, 170), 5., 9.));
+    k.lay(m, vec![room.place()])
+}
+
+/// The strongroom of a toll-gang, let down whole when the bank went: its
+/// piers, its counter, its board, and the takings of 409 all over the floor.
+fn toll(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("toll_cellar")?;
+    let mut m = Casting::default();
+    // Cut stone, which no river rolled round.
+    let mut piers = Mesh::new();
+    let feet = k.feet(&room, 12, 0.6, 2.5);
+    for (i, foot) in feet.iter().enumerate() {
+        let along = foot.out.cross(Y);
+        // It came down a little crooked.
+        let lean = (Y + along * k.rng.range([-0.05, 0.05])).normalize();
+        let high = if i % 4 == 3 { 2 } else { 5 };
+        for course in 0..high {
+            let half = Vec3::new(0.42 + 0.05 * (course % 2) as f32, 0.31, 0.36);
+            let c = foot.at + lean * (0.28 + 0.62 * course as f32);
+            block(&mut piers, c, [lean.cross(foot.out).normalize(), lean, foot.out], half, rgb(206, 200, 184), SPLIT, &mut k.rng)?;
+        }
+        let half = 0.31 * high as f32;
+        m.stops.push((foot.at + Y * half, Vec3::new(0.42, half, 0.42)));
+    }
+    let Some(foot) = feet.get(feet.len() / 2) else { return Err(bad("the toll cellar has no walls")) };
+    let along = foot.out.cross(Y);
+    let desk = foot.at + foot.out * 1.5;
+    for (at, half) in [(Y * 0.98, Vec3::new(1.2, 0.05, 0.36)), (Y * 0.46, Vec3::new(1.05, 0.48, 0.28))] {
+        add_turned_box(&mut m.enamel, desk + at, [along, Y, foot.out], half, dimmed(bark(), 0.8))?;
+    }
+    m.stops.push((desk + Y * 0.5, Vec3::new(0.8, 0.5, 0.8)));
+    let gold = [rgb(255, 206, 96), rgb(196, 138, 48)];
+    for (off, half, high) in [(foot.out * 1.1 + along * 0.7, [0.75, 0.6], 0.26), (foot.out * 0.9 - along * 0.9, [0.5, 0.42], 0.17)] {
+        if let Some(at) = room.floor(desk + off) {
+            drift(&mut m.bronze, at, half, high, k.rng.next_u64(), gold)?;
+            for _ in 0..34 {
+                let a = k.rng.range([0., TAU]);
+                let far = k.rng.range([0.1, 1.25]);
+                let p = at + Vec3::new(a.sin() * half[0], 0., a.cos() * half[1]) * far;
+                let y = (high * (1. - far).max(0.).powf(1.35)).max(0.012);
+                let up = Vec3::new(k.rng.range([-0.4, 0.4]), 1., k.rng.range([-0.4, 0.4])).normalize();
+                add_turned_box(&mut m.bronze, p + Y * y, [up.cross(Z).normalize(), up, up.cross(Z).normalize().cross(up)], Vec3::new(0.03, 0.006, 0.03), gold[0])?;
+            }
+        }
+    }
+    let lamp = desk + Y * 1.03 + along * 0.8;
+    super::low_shift::lamp(&mut m, lamp, false)?;
+    // Foxfire has moved in where the water dripped.
+    m.lamps.push((Y * 2.6, rgb(176, 236, 196), 7., 10.));
+    super::hewn::stone_of("limestone", 1.3, &mut piers)?;
+    k.show(piers, vec![room.place()]);
+    k.lay(m, vec![room.place()])
 }
 
 #[cfg(test)]

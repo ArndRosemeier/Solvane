@@ -1518,9 +1518,9 @@
     "active_frac": 0.3,
     "damage_per_tick": 18.0,
     "escape_at": [
-     -1127.2,
+     -1129.23,
      11.268955,
-     5281.6
+     5282.55
     ]
    }
   ]
@@ -1548,7 +1548,7 @@
     5239.9
    ],
    "yaw": 10,
-   "on": "slab",
+   "on": "crate",
    "name": "The keeper’s log · Nine dark lamps today, nine fish. Yesterday there were four. I sat up and watched him go round and blow them out, one after the other, and then come and sit by the barrel. I have not told the company. He was so pleased.",
    "label": "Read the last page of the log"
   },

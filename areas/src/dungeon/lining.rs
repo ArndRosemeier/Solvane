@@ -11,6 +11,9 @@ const WALL_M: f32 = 2.0;
 /// their own size.
 const MOSTLY_OWN: f32 = 1.6;
 
+/// A room at least twice as tall as this wears the place's high lining from here up, m.
+pub(super) const HIGH_M: f32 = 4.5;
+
 fn over(a: &Box3, b: &Box3) -> bool {
     (0..3).all(|k| a.0[k] < b.1[k] && b.0[k] < a.1[k])
 }
@@ -103,6 +106,15 @@ pub(super) fn boxes(
         if out.iter().any(|(n, o)| *n != name && over(o, &own)) {
             out.push((name, own));
         }
+    }
+    if let Some(high) = &file.high_lining {
+        let tall = pieces.iter().zip(&file.pieces).filter_map(|((name, b, room), d)| {
+            let PieceKind::Chamber { at, size, .. } = &d.kind else { return None };
+            let up = ([b.0[0], at[1] + HIGH_M, b.0[2]], b.1);
+            (*room && *name == whole && size[1] >= 2. * HIGH_M).then_some((high.as_str(), up))
+        });
+        // Under every other room: a floor beside a tall hall keeps its own.
+        out.splice(0..0, tall.collect::<Vec<_>>());
     }
     out.into_iter().map(|(n, (lo, hi))| (n, lo, hi)).collect()
 }

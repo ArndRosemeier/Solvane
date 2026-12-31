@@ -17,7 +17,8 @@
     {"id": "silkroot_grotto", "at": [8, -2600]},
     {"id": "greybough_deep", "at": [-507, -1827]},
     {"id": "the_ash_vault", "at": [4410, -2775]},
-    {"id": "emberweb_rift", "at": [3437, -2510]}
+    {"id": "emberweb_rift", "at": [3437, -2510]},
+    {"id": "drowned_dynamo", "at": [-1370, 3005]}
   ],
   "sites": [
     

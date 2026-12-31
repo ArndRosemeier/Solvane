@@ -38,7 +38,7 @@ off the main path.
     cycle.
   - `sound`: spatial ambient loop or chime registered into `Sounds` (`data/sounds.json`).
 - **places**: id, name, kind, `dungeon` (a `data/dungeons` or `hollows.json` id), `chamber`
-  (a chamber piece), optional site-specific `about`, and optional `suppress_braziers` (data-driven
+  (a chamber piece), optional site-specific `about`, `vent_light` (what its breathing vent lights here, instead of the kind's `light`), and optional `suppress_braziers` (data-driven
   chamber brazier suppression for dark/cool Wonder rooms). Spots inside a chamber are fractions
   of its half extents in the chamber's own frame. Walls, floors and roofs come from the carved
   rock (`Warren::open`), never from nominal sizes, so a re-carve moves the wonders with the walls.

@@ -7,13 +7,14 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | You want | Read |
 | --- | --- |
 | A crew with rounds, runners, alarm and density | [crews.md](crews.md) |
+| Loners that follow the smell of blood, one after the other (`scents`) | [crews.md](crews.md#beasts-that-follow-blood-scents) |
 | Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
 | Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through | [nests.md](nests.md) |
 | Something that waits under the roof and drops, given away by threads that glitter | [hangs.md](hangs.md) |
 | A beast that breaks off when it is hurt and waits further in, and lamps that burn low round it | [hangs.md](hangs.md#it-comes-back) |
 | A guard that stands among statues like one of them and wakes when somebody comes near | [statues.md](statues.md) |
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
-| Steam and melt that blow on their own beat, and burn enemies too | [steam.md](steam.md) |
+| Steam, melt and current in water that come on their own beat, and hit enemies too; gusts of wind that carry one along | [steam.md](steam.md) |
 | False walls with a clue, and small finds without a room: a loose stone, a false bottom, hidden writing, a tripwire | [secrets.md](secrets.md) |
 | Trades for enemies | [Trades](../../systems/BESTIARY.md#trades) |
 | What one notices from how far, lurkers, quiet and loud kinds | [the groundwork](GROUNDWORK.md), order C |
@@ -192,7 +193,7 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 
 **Old checks may defend old rules.** For example, a test in `game/src/encounters/hollows.rs` demands that groups stand far apart and that patrols turn round before they meet another group. Where a check contradicts a principle, change the check and say so. Never weaken one that guards floors, bodies, flicker or saved games.
 
-**Doors to replace first.** In the dungeon files, nine doors open from a lever, wheel or rope 22 to 108 m away: two in the Sunken Forge of Bel-Khaz and one each in the Cinderwick Under-Vaults, Crocodile Bend Sinkhole, Griffin Shelf, the Mist Ferry Cellars, the Quarry of Ur-Korrath, Split-Tooth Ravine and the Undercroft Cisterns.
+**Doors to replace first.** In the dungeon files, five doors open from a lever, wheel or rope 22 to 108 m away: two in the Sunken Forge of Bel-Khaz and one each in the Cinderwick Under-Vaults, the Quarry of Ur-Korrath and the Undercroft Cisterns.
 
 ## When it is done
 
