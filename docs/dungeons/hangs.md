@@ -38,6 +38,12 @@ In `data/encounters/<place>.json`, on the mob:
 A mob whose creature or family `ai.json` `hangs.on_a_rope` names (now `skeleton`) hangs upright and still from a rope round its middle, and has
 no threads: the rope and the body show where it is. It falls feet first. The rest is the same. In use: the Sea-Cliff Roosts.
 
+## Standing on the ceiling
+
+For a mob with a tag that `ai.json` `hangs.upside_down` names (now `planar`: outsiders) the roof is the floor. It stands up there head down,
+with no thread and no rope, so its own light and shape must give it away: put it where one looks up anyway, among things that also stand on the
+ceiling. The rest is the same. In use: the refectory of [the Sheared Spire](sheared-spire.md).
+
 ## It comes back
 
 `hangs` can name further roofs. One that hangs there breaks off when it is hurt and flies on to the next:

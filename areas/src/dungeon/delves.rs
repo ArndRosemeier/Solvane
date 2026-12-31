@@ -371,6 +371,10 @@ pub enum HazardKind {
     Censer,
     /// Deep mud, always there. It slows whoever wades in it and hurts nobody.
     Mire,
+    /// So many stones that circle its middle on their beat (`orbit.rs`), and strike whoever is in their way.
+    Orbit {
+        stones: u8,
+    },
     /// The host staggers these beds and suppresses them when their keeper falls.
     BlightMist,
     /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
@@ -441,7 +445,7 @@ pub struct HazardZone {
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire | HazardKind::Censer)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire | HazardKind::Censer | HazardKind::Orbit { .. })
     }
 }
 
@@ -478,13 +482,16 @@ impl HazardZone {
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
             }
-            HazardKind::PyreAsh | HazardKind::Mire => HazardPhase::Active(1.0),
+            HazardKind::PyreAsh | HazardKind::Mire | HazardKind::Orbit { .. } => HazardPhase::Active(1.0),
         }
     }
 
-    /// What a gust adds to the way of whoever stands at `feet` (x, z in m/s):
-    /// it swells, blows and dies down within its time, and is weaker at its rim.
+    /// What a gust, or a stone that comes by, adds to the way of whoever stands at `feet` (x, z in m/s). A gust
+    /// swells, blows and dies down within its time, and is weaker at its rim.
     pub fn carries(&self, feet: [f32; 3], host_time_s: f32) -> [f32; 2] {
+        if matches!(self.kind, HazardKind::Orbit { .. }) {
+            return self.struck_by_stone(feet, host_time_s).unwrap_or_default();
+        }
         let (Some(push), HazardPhase::Active(p)) = (self.push, self.phase_at(host_time_s)) else {
             return [0.; 2];
         };

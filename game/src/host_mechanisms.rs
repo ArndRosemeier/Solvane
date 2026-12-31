@@ -673,6 +673,7 @@ impl Keepers {
             HazardKind::Current => (None, "current"),
             HazardKind::Censer => (None, "blight_censer"),
             HazardKind::Mire => (None, "deep_mud"),
+            HazardKind::Orbit { .. } => (None, "circling_stone"),
             HazardKind::PyreAsh => (None, "choking_ash"),
             HazardKind::BlightMist => (Some(self.mist?), "glasshouse_mist"),
             HazardKind::FalseSanctuary { .. } => (Some(self.prayer?), "false_sanctuary"),
@@ -718,6 +719,8 @@ struct InstalledHazard {
     spec: HazardZone,
     last_warn_cycle: Option<u64>,
     damage_accum_s: f32,
+    /// Whom a circling stone struck a moment ago, and when.
+    struck: Vec<(solvane_rules::UnitId, f32)>,
 }
 
 impl InstalledHazard {
@@ -1026,6 +1029,7 @@ impl Host {
                     spec,
                     last_warn_cycle: None,
                     damage_accum_s: HAZARD_DAMAGE_TICK_S,
+                    struck: vec![],
                 })
                 .collect(),
         });
@@ -1395,6 +1399,13 @@ impl Host {
                     }
                     // A gust carries people (`host_gust.rs`) and hurts nobody.
                     solvane_areas::dungeon::HazardPhase::Active(_) if zone.spec.push.is_some() => {}
+                    // A stone that circles strikes once as it comes by (`host_orbit.rs`).
+                    solvane_areas::dungeon::HazardPhase::Active(_) if zone.spec.stones() > 0 => {
+                        let Some(source) = source.filter(|_| zone.spec.damage_per_tick > 0.) else { continue };
+                        let mobs = self.mobs.keys().copied();
+                        let struck = blows(&self.fight, &live, mobs, (&zone.spec, &mut zone.struck), now);
+                        hits.extend(struck.into_iter().map(|(unit, harm)| (unit, harm, source)));
+                    }
                     // Deep mud holds people back (`host_mire.rs`) and hurts nobody.
                     solvane_areas::dungeon::HazardPhase::Active(_) if zone.spec.kind == HazardKind::Mire => {
                         muddy.extend(wading(&self.fight, &live, &zone.spec));
@@ -2215,6 +2226,9 @@ mod gust;
 #[path = "host_mire.rs"]
 mod mire;
 use mire::wading;
+#[path = "host_orbit.rs"]
+mod orbit;
+use orbit::blows;
 
 #[cfg(test)]
 #[path = "host_steam_tests.rs"]
