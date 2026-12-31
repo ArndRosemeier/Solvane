@@ -1109,6 +1109,7 @@ fn carved_warren(
     let yard = world(0.0, 0.0, 0.0);
     Warren::new(WarrenFile {
         lining: spec.lining.clone(),
+        high_lining: None,
         build: spec.build.clone(),
         terraces: None,
         raises: vec![],

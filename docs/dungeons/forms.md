@@ -54,6 +54,10 @@ lining a colour for its loose stones in `data/looks/dungeons/stones.json`: the w
 after the tint. Rooms and wings with a stone of their own become boxes (`dungeon/lining.rs` lays
 neighbours of one stone together). Engine takes 256 in all, for every dungeon of the world.
 
+Sand and dust would lie on every shelf high in a tall room. `"high_lining": "<lining>"` beside the
+place's `lining` gives its rooms of 9 m and more another stone from 4.5 m over the floor (the
+Shattered Sump of Korrath: red sand below, bare basalt above). One box a room.
+
 Caves are damp, with puddles in their hollows. `"damp": 0.0` on the lining makes a place dry (a
 burrow in the desert, a crypt that burned); 0.3 leaves it moist.
 

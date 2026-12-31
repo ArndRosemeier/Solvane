@@ -74,7 +74,7 @@ pub(super) fn tuft(m: &mut Mesh, at: Vec3, size: f32, k: &mut Works) -> EngineRe
 
 /// A fleece on the ground, `r` metres about: a matted hide, and locks that
 /// curl up out of it.
-fn fleece(m: &mut Mesh, at: Vec3, r: f32, k: &mut Works) -> EngineResult<()> {
+pub(super) fn fleece(m: &mut Mesh, at: Vec3, r: f32, k: &mut Works) -> EngineResult<()> {
     let tint = rgb(206, 190, 160).lerp(rgb(128, 110, 88), k.rng.f32());
     drift(m, at + Y * 0.09, [r, r * 0.72], 0.1, k.rng.next_u64(), [tint, dimmed(tint, 0.7)])?;
     for i in 0..(r * 60.) as usize {

@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Shattered Sump of Korrath: the garden at the bottom lies in the dark until the well breathes out, and then every stone beast in it
+  throws a shadow. More of them stand there. The lions lie in hollows of scraped dust, and no sand hangs on the high walls any more.
+- For makers: `high_lining` gives the upper rock of tall rooms a finish of its own, `vent_light` sets what one breathing well lights.
+
 ## 1.191 (2026-12-31)
 
 - **The Shattered Sump of Korrath is a new place** (level 14 to 17, on the Bloodsteppe). The beasts of the steppe lie round a pool

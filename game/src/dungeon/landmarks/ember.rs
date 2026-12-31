@@ -40,7 +40,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
         crack(&mut k, id, line)?;
     }
     for (id, n) in [("porch", 9), ("loom", 7), ("rift", 34), ("larder", 9), ("kiln", 20)] {
-        broken_columns(&mut k, id, n)?;
+        broken_columns(&mut k, id, n, basalt())?;
     }
     cleft_silk(&mut k)?;
     larder(&mut k)?;
@@ -79,7 +79,7 @@ fn crack(k: &mut Works, id: &str, line: &[[f32; 2]]) -> EngineResult<()> {
 
 /// Columns that came off the walls: they stand in ranks at their feet,
 /// highest at the back, one or two fallen before them.
-pub(super) fn broken_columns(k: &mut Works, id: &str, n: usize) -> EngineResult<()> {
+pub(super) fn broken_columns(k: &mut Works, id: &str, n: usize, basalt: [Color; 2]) -> EngineResult<()> {
     let room = k.room(id)?;
     let taken: Vec<Vec3> = {
         let back = room.place().to_matrix().inverse();
@@ -101,7 +101,7 @@ pub(super) fn broken_columns(k: &mut Works, id: &str, n: usize) -> EngineResult<
             let [x, _, z] = axes(yaw + k.rng.range([-9., 9.]));
             let up = (Y + foot.out * lean).normalize();
             let z = (z - up * z.dot(up)).normalize();
-            column(&mut m.stone, p, [x, up, z], [r, high], basalt()[(i + col) % 2], &mut k.rng)?;
+            column(&mut m.stone, p, [x, up, z], [r, high], basalt[(i + col) % 2], &mut k.rng)?;
             m.stops.push((p + up * high * 0.45, Vec3::new(r * 0.95, high * 0.45, r * 0.95)));
         }
         if k.rng.chance(0.4) {
@@ -109,7 +109,7 @@ pub(super) fn broken_columns(k: &mut Works, id: &str, n: usize) -> EngineResult<
             let along = (side + foot.out * k.rng.range([-0.4, 0.4])).normalize();
             let p = foot.at + foot.out * 1.5 - along * 0.8 + Y * r * 0.75;
             let across = along.cross(Y).normalize();
-            column(&mut m.stone, p, [across, along, across.cross(along)], [r, k.rng.range([1.2, 1.9])], basalt()[1], &mut k.rng)?;
+            column(&mut m.stone, p, [across, along, across.cross(along)], [r, k.rng.range([1.2, 1.9])], basalt[1], &mut k.rng)?;
         }
     }
     k.lay(m, vec![room.place()])
