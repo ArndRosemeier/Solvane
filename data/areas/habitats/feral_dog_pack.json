@@ -20,5 +20,10 @@
     "dusk",
     "night"
   ],
-  "resident_chance": 0.75
+  "resident_chance": 0.75,
+  "prey": [
+    "wharf_rat",
+    "black_tail_rat",
+    "wild_rabbit"
+  ]
 }

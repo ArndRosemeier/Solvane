@@ -251,6 +251,10 @@ pub struct Camp {
     /// The prisoners this camp is (host_captives.rs).
     #[serde(skip)]
     pub captive: Option<captives::CaptivePart>,
+    /// What its beasts eat, `creature`s of the bestiary (host_prey.rs). A planned camp has it
+    /// from its habitat.
+    #[serde(default)]
+    pub prey: Vec<String>,
 }
 
 impl Camp {
@@ -342,6 +346,7 @@ impl Camp {
             crew: None,
             nest: None,
             captive: None,
+            prey: Vec::new(),
             warns: None,
         }
     }
