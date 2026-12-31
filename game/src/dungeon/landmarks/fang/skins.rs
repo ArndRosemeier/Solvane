@@ -286,9 +286,11 @@ fn weigh_house(k: &mut Works) -> EngineResult<()> {
         }
         let yaw = flat::yaw_of(f.out);
         let tall = 3 + (k.rng.next_u64() % 4) as usize;
+        // On a sill, let into a floor that sinks a hand's breadth along the wall.
+        block(&mut m.stone, f.at - Y * 0.18, axes(yaw), Vec3::new(0.68, 0.22, 0.5), lava(), SAWN, &mut k.rng)?;
         for row in 0..tall {
             let lie = yaw + k.rng.range([-7., 7.]);
-            let c = f.at + Y * (0.1 + 0.19 * row as f32);
+            let c = f.at + Y * (0.12 + 0.19 * row as f32);
             block(&mut m.enamel, c, axes(lie), Vec3::new(0.6, 0.09, 0.42), jade().lerp(bone(), 0.4 * k.rng.f32()), SPLIT, &mut k.rng)?;
         }
         let h = 0.19 * tall as f32;
