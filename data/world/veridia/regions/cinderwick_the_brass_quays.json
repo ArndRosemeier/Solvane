@@ -133,6 +133,7 @@
       "who": [
         {
           "recipe": "cliff_bandit_lurkers",
+          "sign": "robbers",
           "weight": 3,
           "active": [
             "day"
@@ -140,10 +141,12 @@
         },
         {
           "recipe": "bleached_skeletons",
+          "sign": "the_dead",
           "weight": 3
         },
         {
           "recipe": "rat_pack",
+          "sign": "vermin",
           "weight": 1
         }
       ],
@@ -420,6 +423,16 @@
       "cunning": "easy",
       "to": [[-2000, 3300], [-2100, 3420], [-2050, 3500]],
       "leads": { "buried": "Smugglers' crate" }
+    },
+    {
+      "id": "sailcloth",
+      "note": "The drake with the patched wing hunts on foot, away from the others at the Slag Tooth.",
+      "maker": "sailcloth",
+      "prints": ["claw"],
+      "signs": ["blood", "twig"],
+      "cunning": "sharp",
+      "to": [[-900, 4054], [-2100, 3904], [-1950, 4054]],
+      "leads": { "named": "sailcloth" }
     }
   ]
 }
