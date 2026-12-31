@@ -206,7 +206,7 @@ def main() -> int:
         print(f"  slowest: {test} {secs * 1000:.0f} ms")
     for secs, test, reason in sorted(allowed, reverse=True):
         print(f"over 100 ms, allowed: {test} {secs * 1000:.0f} ms: {reason}")
-    # The worst last: a report of main's check keeps only the end of this.
+    # The worst last: a report that keeps only the end still names what failed.
     for secs, test, name in sorted(over):
         print(f"{'failed' if secs > FAIL_S else 'warning'}: over 100 ms: {test} in {name}: {secs * 1000:.0f} ms (make it lighter or #[ignore = \"slow: ...\"]; "
               "a really important one may write `// Over budget: <reason>` above its #[test])")
