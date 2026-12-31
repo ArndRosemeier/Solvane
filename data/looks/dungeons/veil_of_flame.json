@@ -42,7 +42,7 @@
       "trough": {"file": "works/slag_trough.glb"},
       "scrap": {"file": "works/scrap.glb"},
       "bench": {"file": "works/bench.glb"},
-      "throne": {"file": "crown/prop_thane_throne.glb", "scale": 0.5},
+      "throne": {"file": "crown/prop_thane_throne.glb", "scale": 0.5, "solid": [3.9, 5.0, 3.0]},
       "frost": {"file": "lights/prop_light_frost_rune_lantern.glb"},
       "mat": {"file": "camps/prop_hide_rug.glb"},
       "seat": {"file": "pockets/prop_half_log_bench.glb"},
@@ -50,7 +50,7 @@
       "basket": {"file": "palace/palace_basket.glb"},
       "candles": {"file": "palace/palace_candelabrum.glb"},
       "chair": {"file": "sovereign/furn_chair.glb"},
-      "table": {"file": "spire/inn_trestle_table.glb"},
+      "table": {"file": "spire/inn_trestle_table.glb", "solid": [1.08, 0.38, 0.42]},
      
       "torch": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.5, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]},
       "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]}

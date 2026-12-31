@@ -1,6 +1,7 @@
 //! Authored crossings in a salvage dock. Local X always follows the
 //! walk, so the loft, footbridges and through-deck share their stops.
 use super::super::weather;
+use super::forms::dimmed;
 use super::*;
 use solvane_areas::dungeon::{Crossing, SpanKind};
 use solvane_areas::noise::{fbm2, smoothstep, Rng};
@@ -526,7 +527,7 @@ impl Casting {
         for s in BOTH {
             let p = X * s * r;
             self.stone
-                .add_box(p + Y * h * 0.5, Vec3::new(1.19, h, 1.35), rgb(142, 71, 55))?;
+                .add_box(p + Y * h * 0.5, Vec3::new(1.19, h, 1.35), rgb(122, 86, 72))?;
             for y in [0.24, h - 0.18] {
                 self.bronze
                     .add_box(p + Y * y, Vec3::new(1.32, 0.27, 1.51), iron())?;
@@ -552,7 +553,7 @@ impl Casting {
                 Y * h + n * r,
                 [n, Z.cross(n), Z],
                 Vec3::new(0.59, (r + 0.5) * 0.064, 0.72 + 0.03 * (j % 2) as f32),
-                rgb(172, 88, 64),
+                dimmed(rgb(140, 101, 84), 0.84 + 0.08 * (j * 7 % 5) as f32),
             )?;
         }
         if mouth {
