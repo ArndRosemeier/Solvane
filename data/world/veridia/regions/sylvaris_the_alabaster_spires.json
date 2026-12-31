@@ -136,24 +136,17 @@
       "empty": 1
     },
     {
-      "note": "Clearings where the hinds graze: boars root there until something chases them off.",
-      "kind": "glade",
+      "note": "Rocks in the wood: a lynx sleeps on them, and poachers sit behind them out of the wind.",
+      "kind": "outcrop",
       "most": 2,
       "who": [
         {
-          "recipe": "birch_boars",
+          "recipe": "white_wood_lynx",
           "weight": 3
         },
         {
           "recipe": "poacher_hide",
           "weight": 2
-        },
-        {
-          "recipe": "deadfall_spiders",
-          "weight": 1,
-          "active": [
-            "night"
-          ]
         }
       ],
       "empty": 1
@@ -278,8 +271,8 @@
       "length_m": 450,
       "to": [
         [
-          7180,
-          1720
+          7480,
+          1640
         ],
         [
           7250,
