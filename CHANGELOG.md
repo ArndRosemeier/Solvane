@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.366 (2026-12-31)
+
+- `tools/merge.py` asks GitHub again when it answers with a page of HTML, a server error or nothing, where the wait for the server's check stopped with a Python error. A merge itself is never sent twice. Its tests run again (two still called `check` the old way).
+- The tests `hidden_threats` and `smugglers_carry` look at the land as the game plans it. Until now they looked at a plan with the packs of the open land in it, and printed several pits and snares where the game has none (the one near Cinderwick is at [-1924, 3991]). With `HIDDEN=1` they also print where a web's moths rest and from where one walks into it.
+
 ## 1.365 (2026-12-31)
 
 - The great borer breaks out of the ground now: earth and dust fly each time the ground knocks, then it bursts up in a fountain of soil and climbs out. Before, it simply stood there and ducked for a moment.
