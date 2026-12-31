@@ -196,13 +196,15 @@ mod tests {
     const MARKET: [f32; 3] = [-1497., 8.4, 3469.];
     const INN: [f32; 3] = [-1495., 2.2, 3584.];
 
-    fn site() -> Warren {
-        Warren::load(&solvane_base::repo::data().join("dungeons"), ID).unwrap()
+    /// Read once for all these tests: the place is large.
+    fn site() -> &'static Warren {
+        static SITE: std::sync::LazyLock<Warren> = std::sync::LazyLock::new(|| Warren::load(&solvane_base::repo::data().join("dungeons"), ID).unwrap());
+        &SITE
     }
 
     fn host() -> Host {
         let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Veridia", vec![]);
-        h.install_underways(&site()).unwrap();
+        h.install_underways(site()).unwrap();
         h
     }
 
@@ -305,7 +307,7 @@ mod tests {
             b,
         )
         .unwrap();
-        copy.install_underways(&site()).unwrap();
+        copy.install_underways(site()).unwrap();
         for (id, at) in [(BLOOM, BLOOM_AT), (FERRY, FERRY_AT), (SHUTTER, SHUTTER_AT)] {
             h.apply_intent(a, Intent::Interact(id.into()));
             assert!(!h.mechanism_open(id));
@@ -386,7 +388,7 @@ mod tests {
             let mut mirror =
                 Host::from_snapshot(h.rules, OpenGround, "Veridia", vec![], None, &snap, guest)
                     .unwrap();
-            mirror.install_underways(&site()).unwrap();
+            mirror.install_underways(site()).unwrap();
             for world in [&h, &reload, &mirror] {
                 assert!(world.mechanism_open(SIGNAL) && world.mechanism_open(GOVERNOR));
                 assert!(world.mechanism_open(HEART) && world.mechanism_open(id));
@@ -498,7 +500,7 @@ mod tests {
         let snap = Publisher::new().snapshot(&h, 0.);
         let mut late =
             Host::from_snapshot(h.rules, OpenGround, "Veridia", vec![], None, &snap, b).unwrap();
-        late.install_underways(&site()).unwrap();
+        late.install_underways(site()).unwrap();
         let visitor = reload.join("Cai", BUNG_AT, 0.);
         assert_eq!(reload.mechanism_hint(visitor), None);
         for world in [&h, &late] {
