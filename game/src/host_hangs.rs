@@ -113,10 +113,11 @@ impl Host {
         }
     }
 
-    /// One under the roof leaves a visitor alone whom enough others fight already.
-    pub(super) fn leaves_to_others(&self, m: &Mob, foe: UnitId) -> bool {
+    /// One under the roof leaves a visitor alone whom enough others fight already; `turning` are
+    /// about to.
+    pub(super) fn leaves_to_others(&self, m: &Mob, foe: UnitId, turning: usize) -> bool {
         let fights = |u: &&UnitId| self.fight.unit(**u).engaged() && self.fight.unit(**u).target() == Some(foe);
-        m.hangs_up() && self.mobs.awake().iter().filter(fights).count() >= self.rules.ai.hangs.at_once
+        m.hangs_up() && self.mobs.awake().iter().filter(fights).count() + turning >= self.rules.ai.hangs.at_once
     }
 }
 

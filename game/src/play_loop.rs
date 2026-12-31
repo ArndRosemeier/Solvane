@@ -27,6 +27,25 @@ impl MobBody {
             && self.identity.4 == mob.arms
     }
 
+    /// Its body goes to `place`, or on the rungs or under the roof over that. `size`: its height and girth.
+    fn put(
+        &mut self,
+        world: &mut World,
+        (threads, towns, ai): (&mut bodies::hangs::Threads, &MapTowns, &solvane_rules::crew::HangAi),
+        (unit, hangs): (UnitId, Option<solvane_game::host::hangs::Hangs>),
+        place: Place,
+        size: [f32; 2],
+        dt: f32,
+    ) -> EngineResult<()> {
+        let at = place.position.to_array();
+        let place = self.rungs.hangs(place, size[0], self.afloat.pitch_deg());
+        let place = match hangs {
+            Some(h) => self.hung.pose(world, threads, ai, (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?,
+            None => place,
+        };
+        world.set_place(self.entity, place)
+    }
+
     /// Its name over it, once the player has noticed it (`noticing.rs`).
     fn show_name(
         &mut self,
@@ -2882,12 +2901,7 @@ impl PlayLoop {
             }
             let yaw = mb.heading.turn(ladder_yaw.unwrap_or(o.yaw_deg), play_dt);
             let place = Place::new(f.x, f.y, f.z).with_yaw_deg(yaw).with_scale(scale);
-            let place = mb.rungs.hangs(place, cm.height_m * grow, mb.afloat.pitch_deg());
-            let place = match hangs {
-                Some(h) => mb.hung.pose(world, roof_threads, &rules.ai.hangs, (u, h.up), place, cm.height_m * grow, play_dt, || map_towns.drawn_roof(f.to_array(), cm.girth_m * grow * 0.7))?,
-                None => place,
-            };
-            world.set_place(mb.entity, place)?;
+            mb.put(world, (roof_threads, map_towns, &rules.ai.hangs), (u, hangs), place, [cm.height_m * grow, cm.girth_m * grow], play_dt)?;
             if !host.is_mirror() {
                 host.report_mob(u, f.to_array(), held);
                 // Pressed against a hedgerow, a wall, rocks: map the land's

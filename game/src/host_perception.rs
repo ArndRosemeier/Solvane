@@ -177,7 +177,10 @@ impl Host {
             perks: vec![],
         };
         let plain = AggroInput { sneaking: 0.0, stealth: 0.0, ..input.clone() };
-        let far = Self::hang_notice(m, self.rules.aggro_radius(&input), self.rules.aggro_radius(&plain));
+        let far = self.rules.aggro_radius(&input);
+        if m.hangs_up() {
+            return Self::hang_notice(m, far, self.rules.aggro_radius(&plain));
+        }
         // What it is doing in its camp: a sleeper notices late.
         far * self.life_aggro_mult(m) * self.crew_notice_mult(m)
     }

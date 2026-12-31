@@ -21,6 +21,9 @@ pub struct Crew {
     /// (an hour is three real minutes).
     #[serde(default)]
     pub home_hours: Vec<[f32; 2]>,
+    /// Its pairs call out as they turn for home, so that whoever is inside hears them coming.
+    #[serde(default)]
+    pub calls: bool,
     /// What they do when an alarm does not end, or few of them are left.
     pub at_loss: AtLoss,
 }
@@ -298,6 +301,11 @@ impl Net {
         let line = &self.rounds[pair];
         let back: Vec<usize> = if closed { vec![line[0]] } else { line.iter().rev().skip(1).copied().collect() };
         line[1..].iter().chain(&back).map(|i| self.points[*i]).collect()
+    }
+
+    /// How many points of that round lie before the pair once it has turned for home.
+    pub fn legs_home(&self, pair: usize, closed: bool) -> usize {
+        if closed { 1 } else { self.rounds[pair].len() - 1 }
     }
 }
 

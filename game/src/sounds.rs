@@ -22,6 +22,7 @@
 //! bus volumes are `mix` in the data.
 
 use crate::fx::damage_key as dtype_key;
+use crate::host::crew::CrewWord;
 use crate::host::{Event, Host};
 use crate::intent::PlayerId;
 use engine::prelude::*;
@@ -164,6 +165,9 @@ pub struct FamilySounds {
     pub hurt: Option<String>,
     #[serde(default)]
     pub death: Option<String>,
+    /// What it calls to its own from far off: a howl, a whoop (a crew that `calls`, an alarm).
+    #[serde(default)]
+    pub far: Option<String>,
     /// When it turns on someone.
     #[serde(default)]
     pub aggro: Option<String>,
@@ -782,7 +786,7 @@ impl SoundBook {
         for (k, f) in &self.families {
             w!(format!("families.{k}.swing"), &f.swing);
             w!(format!("families.{k}.fall"), &f.fall);
-            for s in [&f.hit, &f.attack, &f.hurt, &f.death, &f.aggro]
+            for s in [&f.hit, &f.attack, &f.hurt, &f.death, &f.aggro, &f.far]
                 .into_iter()
                 .flatten()
             {
@@ -1045,6 +1049,7 @@ impl SoundBook {
             hurt: f.hurt.clone(),
             death: f.death.clone(),
             aggro: f.aggro.clone(),
+            far: f.far.clone(),
             shout: f.aggro.clone().or(f.attack.clone()),
             fall: f.fall.clone(),
             pitch,
@@ -1078,6 +1083,7 @@ impl SoundBook {
             hurt: Some(p.hurt.clone()),
             death: Some(p.death.clone()),
             aggro: None,
+            far: None,
             shout: Some(p.shout.clone()),
             fall: self.person_fall.clone(),
             pitch: 1.0,
@@ -1133,8 +1139,11 @@ impl SoundBook {
         let at_player = |who: PlayerId, set: &str| cast.unit_of(who).map(|u| Cue::at(set, u));
         match e {
             Event::Fight(fe) => self.fight_cues(fe, cast, own, &mut out),
-            Event::AlarmRaised { by, .. }
-            | Event::CrewSays { by, word: crate::host::crew::CrewWord::RunsHome | crate::host::crew::CrewWord::FindsBody | crate::host::crew::CrewWord::Drops } => {
+            Event::AlarmRaised { by, .. } | Event::CrewSays { by, word: CrewWord::FindsBody | CrewWord::Calls } => {
+                let voice = cast.voice(*by).filter(|v| !v.player);
+                out.extend(voice.and_then(|v| Some(Cue::at(v.far.as_ref().or(v.aggro.as_ref())?, *by).tuned(v.pitch))));
+            }
+            Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops } => {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));
             }
@@ -1528,6 +1537,7 @@ pub struct Voice {
     pub hurt: Option<String>,
     pub death: Option<String>,
     pub aggro: Option<String>,
+    pub far: Option<String>,
     pub shout: Option<String>,
     pub fall: String,
     pub pitch: f32,

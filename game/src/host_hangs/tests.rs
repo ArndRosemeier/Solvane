@@ -1,7 +1,7 @@
 use super::*;
 use crate::encounters::Camp;
 use crate::host::net::Publisher;
-use crate::host::{Event, LifeLook, OpenGround, PlayerId, TICK_HZ};
+use crate::host::{Event, Kit, LifeLook, OpenGround, PlayerId, TICK_HZ};
 use solvane_areas::overland_cells::Population;
 
 fn camp(id: &str, x: f32, mobs: serde_json::Value) -> Camp {
@@ -21,7 +21,7 @@ fn cave(density: Population, camps: Vec<Camp>) -> (Host, PlayerId) {
         let looks = vec![LifeLook { can: vec![], walk_mps: 1.5 }; c.mobs.len()];
         h.register_sleepy_camp(c, None, looks, |_, _, _| Ok(0.0)).unwrap();
     }
-    let who = h.join("Ava", [15., 0., 0.], 0.);
+    let who = h.join_as("Ava", Kit::new("warrior", "human", 3), [15., 0., 0.], 0.).unwrap();
     h.fight.set_unhurt(h.player(who).unwrap().unit, true);
     run(&mut h, 1.0);
     (h, who)
@@ -58,13 +58,16 @@ fn it_drops_for_whoever_comes_near_strikes_later_and_climbs_up_again() {
     assert!(h.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { by, word: CrewWord::Drops } if by == unit)));
     run(&mut h, 0.8);
     assert!(flat::dist(mob(&h, "loom").feet, [0.; 3]) < 0.1, "it is still on its way down");
-    let early = h.take_events().iter().any(|e| matches!(&e.event, Event::Fight(solvane_rules::fight::FightEvent::Hit { user, .. }) if *user == unit));
-    assert!(!early, "nobody is hit out of nowhere");
+    let hits = |h: &mut Host| h.take_events().iter().filter(|e| matches!(&e.event, Event::Fight(solvane_rules::fight::FightEvent::Hit { user, .. }) if *user == unit)).count();
+    assert_eq!(hits(&mut h), 0, "nobody is hit out of nowhere");
+    run(&mut h, 4.);
+    assert!(hits(&mut h) > 0, "then it strikes");
+    h.put_player(who, [9., 0., 0.], 0.);
     run(&mut h, 3.);
-    assert!(flat::dist(mob(&h, "loom").feet, [3., 0., 0.]) < 2.6, "then it fights: {:?}", mob(&h, "loom").feet);
+    assert!(mob(&h, "loom").feet[0] > 2., "then it comes: {:?}", mob(&h, "loom").feet);
     // Whoever gets away is safe, and it goes home and up.
     h.put_player(who, [300., 0., 0.], 0.);
-    run(&mut h, 1.);
+    run(&mut h, 6.);
     h.put_player(who, [22., 0., 0.], 0.);
     run(&mut h, 20.);
     assert!(mob(&h, "loom").hangs_up(), "{:?}", mob(&h, "loom"));

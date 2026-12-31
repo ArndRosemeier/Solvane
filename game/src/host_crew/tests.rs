@@ -139,6 +139,37 @@ fn a_pair_that_is_sent_somewhere_looks_round_there_and_goes_home() {
     d.until(120.0, |d| d.tasks() == [Task::Rest]);
 }
 
+/// Whoever is inside hears a pair come home, from where it turns, and never one after the other.
+#[test]
+fn a_crew_that_calls_is_heard_on_its_way_home() {
+    let crew = Crew { calls: true, ..made_up() };
+    let mut d = den(Population::Normal, &crew);
+    d.until(80.0, |d| d.told == [CrewWord::Calls]);
+    assert!((0..2).any(|i| flat::dist(d.head(i), [0.; 3]) > 30.0));
+    d.run(20.0);
+    assert_eq!(d.told, [CrewWord::Calls]);
+}
+
+#[test]
+fn a_crew_has_words_for_everything_and_those_that_call_have_a_voice_for_it() {
+    use CrewWord::*;
+    let rules = solvane_rules::test_rules();
+    let animal = ["animal".to_string()];
+    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, Calls, Drops] {
+        let says = |tags| rules.ai.crew.says(tags, word.key()).unwrap();
+        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | Calls | Drops), "{word:?}");
+    }
+    let data = solvane_base::repo::data();
+    let sounds = crate::sounds::SoundBook::load(solvane_base::repo::game()).unwrap();
+    let all = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+    for crew in all.maps.values().flat_map(|m| &m.crews).filter(|c| c.calls) {
+        for m in crew.pairs.iter().flat_map(|p| &p.mobs) {
+            let family = &rules.creature(&m.creature).unwrap().family;
+            assert!(sounds.creature_voice(&m.creature, family).unwrap().far.is_some(), "{}: {} has no far call", crew.id, m.creature);
+        }
+    }
+}
+
 #[test]
 fn at_supper_everybody_is_at_home() {
     let mut d = den(Population::High, &made_up());

@@ -2976,9 +2976,6 @@ impl Host {
                     continue;
                 }
                 let r = self.notice_radius(m, quarry);
-                if self.leaves_to_others(m, *pu) {
-                    continue;
-                }
                 if r > 0.0
                     && self.fight.distance(m.unit, *pu) <= r
                     && self.fight.sees(m.unit, *pu)
@@ -2990,6 +2987,9 @@ impl Host {
         }
         let mut turned = std::collections::BTreeSet::new();
         for (mob, faction, who, pu, r) in sighted {
+            if self.leaves_to_others(&self.mobs[&mob], pu, turned.len()) {
+                continue;
+            }
             // Its faction decides by the player's standing.
             if !turned.contains(&mob) && self.turns_on(mob, faction.as_deref(), who, pu, r) {
                 turned.insert(mob);
