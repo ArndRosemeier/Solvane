@@ -78,6 +78,13 @@ class Queue(unittest.TestCase):
         known = {part_of.get(i, i) for i in known}
         self.assertEqual(known, {t["place"] for t in tasks})
 
+    def test_the_regions_are_in_order_and_all_there(self):
+        tasks = q.load("regions")["tasks"]
+        self.assertEqual(len({t["situation"] for t in tasks}), len(tasks))
+        levels = [t["levels"] for t in tasks[1:]]  # the first is Cinderwick, where everybody starts
+        self.assertEqual(levels, sorted(levels))
+        self.assertEqual({t["id"] for t in tasks}, {f.stem for f in (q.ROOT / "data/world/veridia/regions").glob("*.json")})
+
 
 if __name__ == "__main__":
     unittest.main()

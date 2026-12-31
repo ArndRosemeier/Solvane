@@ -1,0 +1,357 @@
+{
+ "note": "The regions of the open land to make wild, lowest level first and Cinderwick before all others (Arnd, 2026-12-31). An agent takes the next free one with tools/dungeon_queue.py --regions; how: docs/overland/QUEUE.md. The state stands in the GitHub issue. situation: what one tells others about this region. danger: how one gets into trouble. roamer: the big one that goes round. first: what to know before starting. All of them are proposals: improve them.",
+ "issue": 1432,
+ "tasks": [
+  {
+   "id": "cinderwick_the_brass_quays",
+   "place": "cinderwick_the_brass_quays",
+   "name": "Cinderwick & The Brass Quays",
+   "levels": [
+    1,
+    15
+   ],
+   "situation": "Smugglers, drakes and hot steam, and the dead come in with the sea fog.",
+   "danger": "Drakes round Slag Tooth, whose shadow comes before them. Bandit pits on the paths to Contraband Cove.",
+   "roamer": "Kettleback, the old crab, goes round as it does today. Give the drake country behind Slag Tooth something bigger.",
+   "first": "The worked example: all characters start here, so it must stay mild near the gate. The groundwork puts its first examples here; tie them together. It has no two groups that fight each other yet, and too many errands about shore crabs."
+  },
+  {
+   "id": "valenport_the_harbor_wards",
+   "place": "valenport_the_harbor_wards",
+   "name": "Valenport & The Harbor Wards",
+   "levels": [
+    1,
+    5
+   ],
+   "situation": "Rats, wild dogs and cutpurses fight over what the big city throws away.",
+   "danger": "Cutpurses by the wall stubs after dark. Dogs that a carcass draws.",
+   "roamer": "An old bull that broke out of the drovers' yard and tramples whatever is in its way.",
+   "first": "Small, and next to a start town: mild everywhere, and the guards of Valenport on every road."
+  },
+  {
+   "id": "sylvaris_the_alabaster_spires",
+   "place": "sylvaris_the_alabaster_spires",
+   "name": "Sylvaris & The Alabaster Spires",
+   "levels": [
+    1,
+    8
+   ],
+   "situation": "Poachers and lynxes hunt the same white deer under the old trees.",
+   "danger": "Snares of the poachers off the post road. A lynx that sits on a fallen giant.",
+   "roamer": "A white stag as tall as a house. It does nothing to anybody who lets it be.",
+   "first": "Start town of the elves. Three poachers' watches stand there already: let them walk and set snares."
+  },
+  {
+   "id": "suncoast_downs",
+   "place": "suncoast_downs",
+   "name": "Suncoast Downs",
+   "levels": [
+    1,
+    10
+   ],
+   "situation": "At sunset the barrows open, and the harpies come home over the cliffs.",
+   "danger": "Highwaymen with a felled tree on the Shire Lane. The dead between the barrows from dusk on.",
+   "roamer": "Sir Aldric's dead horse gallops over the downs at night, without its rider.",
+   "first": "The Redjaw camps in the east belong to a battlefront: leave them alone. The Broken Aqueduct and the wall stubs are good places that change hands."
+  },
+  {
+   "id": "brambleford_vale",
+   "place": "brambleford_vale",
+   "name": "Brambleford Vale",
+   "levels": [
+    1,
+    10
+   ],
+   "situation": "The orchards belong to the halflings by day, and to boars and briar folk by night.",
+   "danger": "Briar spriggans that look like hedges. Redjaw scouts who dig pits on the far side of the vale.",
+   "roamer": "Tuskmother Brindle's mate, a boar one hears from the next field.",
+   "first": "Shire wardens walk one road already. Hedges, ponds and hollow giants hide much: be sparing with threats."
+  },
+  {
+   "id": "grom_vash_the_red_crags",
+   "place": "grom_vash_the_red_crags",
+   "name": "Grom-Vash & The Red Crags",
+   "levels": [
+    1,
+    10
+   ],
+   "situation": "Two orc clans keep the wells, and hyenas follow whoever wins.",
+   "danger": "Scorpions under the stones. Hyenas that come to every carcass.",
+   "roamer": "A giant scorpion that crosses the flats at noon, its tail higher than the scrub.",
+   "first": "Start town of the orcs. The clan camps belong to a battlefront. Waterholes and cairns should change hands."
+  },
+  {
+   "id": "solkara_the_ember_terraces",
+   "place": "solkara_the_ember_terraces",
+   "name": "Solkara & The Ember Terraces",
+   "levels": [
+    1,
+    10
+   ],
+   "situation": "By day the glasswings bask on the ledges, by night the ground crawls.",
+   "danger": "Scorpions and crickets come out of the gullies at dusk. Sudden steam on the warm cliffs.",
+   "roamer": "A moulting fire wyrm drags itself round the bowls and leaves glowing scales behind.",
+   "first": "Start town of the drakeborn, little more than 1 km from Cinderwick, so many come here second. The hunts at the bowls are made with care: keep them."
+  },
+  {
+   "id": "vael_root_the_golden_canopy",
+   "place": "vael_root_the_golden_canopy",
+   "name": "Vael-Root & The Golden Canopy",
+   "levels": [
+    1,
+    10
+   ],
+   "situation": "The golden wood watches: sprites, spiders, and birds that tell on everybody.",
+   "danger": "Spiders that wait in the crowns. Birds that rise at every hasty step.",
+   "roamer": "A walking oak, slow, that nobody hears until the ground shakes.",
+   "first": "Start town of the sylvans. There are no habitat pockets here yet: add glades, hollow trees and fallen giants."
+  },
+  {
+   "id": "khaz_durn_the_ironspine_gate",
+   "place": "khaz_durn_the_ironspine_gate",
+   "name": "Khaz-Dûrn & The Ironspine Gate",
+   "levels": [
+    1,
+    10
+   ],
+   "situation": "Goblins steal brass from the dwarves' beacons, and wolves follow the carts.",
+   "danger": "Goblin pits below the breakers' yard. Loose stones on the slopes.",
+   "roamer": "An old ram with horns like millstones that clears the road by itself.",
+   "first": "Start town of the dwarves. Guards of the High Thanes belong on the Silver Bark Road."
+  },
+  {
+   "id": "oakhaven_the_pineward_march",
+   "place": "oakhaven_the_pineward_march",
+   "name": "Oakhaven & The Pineward March",
+   "levels": [
+    1,
+    12
+   ],
+   "situation": "Redjaw raiders and the militia fight over every clearing in the pines.",
+   "danger": "Redjaw pits and barricades towards the Gnollcrag. Spiders in the hollow.",
+   "roamer": "A grizzly so big that the young pines sway where it walks.",
+   "first": "Clearings that change hands between militia, Redjaw and beasts are the heart of it. Wide levels: 1 at the town, 12 at the Warrens."
+  },
+  {
+   "id": "kraghold_the_south_rim_fjord",
+   "place": "kraghold_the_south_rim_fjord",
+   "name": "Kraghold & The South Rim Fjord",
+   "levels": [
+    1,
+    12
+   ],
+   "situation": "Wolves trail the sledges that bring fish oil up the Supper Road.",
+   "danger": "Thin ice and snowstorms. Wolves that come to every drop of oil.",
+   "roamer": "A mammoth cow with broken tusks goes round the fjord and pushes trees over.",
+   "first": "Start town of the giantkin. In snow tracks stay: the best land for trails."
+  },
+  {
+   "id": "the_whispering_deepwood",
+   "place": "the_whispering_deepwood",
+   "name": "The Whispering Deepwood",
+   "levels": [
+    8,
+    18
+   ],
+   "situation": "The trees are so high that it is always evening, and something mad has got into the wolves.",
+   "danger": "Rabid wolves that attack other beasts too. Spiders over the wet runs.",
+   "roamer": "A stag beetle as large as a wagon that fells dead trees.",
+   "first": "No places and no pockets of its own yet: it needs sights off the road more than anything. Wood sprites or a ruin that changes hands would suit it."
+  },
+  {
+   "id": "the_amber_riverlands",
+   "place": "the_amber_riverlands",
+   "name": "The Amber Riverlands",
+   "levels": [
+    10,
+    18
+   ],
+   "situation": "Highwaymen hold the fords, and crocodiles hold what the highwaymen lose.",
+   "danger": "Red-Briar ambushes near the bridges, the first real ones. Crocodiles at the bends.",
+   "roamer": "A hill giant who walks from orchard to orchard and carries a tree.",
+   "first": "The crossroads of the continent, with seven roads: whose is each? Mist wraiths come with the river fog."
+  },
+  {
+   "id": "the_eastern_bloodsteppe",
+   "place": "the_eastern_bloodsteppe",
+   "name": "The Eastern Bloodsteppe",
+   "levels": [
+    10,
+    22
+   ],
+   "situation": "Lions, hyenas and orcs all follow the same herds.",
+   "danger": "Dust storms in which nobody sees ten steps. Lions in the high grass at the waterholes.",
+   "roamer": "A cyclops that follows the caravans and throws what it finds.",
+   "first": "Open grass, so one sees far: hunts between beasts are at their best here. The war camps belong to a battlefront."
+  },
+  {
+   "id": "the_verdant_rim_jungles",
+   "place": "the_verdant_rim_jungles",
+   "name": "The Verdant Rim Jungles",
+   "levels": [
+    10,
+    24
+   ],
+   "situation": "Everything grows, everything bites, and the ponds have eyes.",
+   "danger": "Alligators in the green water. Pumas that jump down from the ridges.",
+   "roamer": "A basilisk mother looking for her moulting young. What she looks at turns grey.",
+   "first": "Many ponds, so many lurkers are tempting: keep to the limit. Vines and roots can hide small places."
+  },
+  {
+   "id": "the_steam_vent_valleys",
+   "place": "the_steam_vent_valleys",
+   "name": "The Steam-Vent Valleys",
+   "levels": [
+    12,
+    28
+   ],
+   "situation": "The ground breathes, and goblin crews scrape brass out of the hot mud.",
+   "danger": "Geysers and gas in the basins, on their own beat. Scrap crews with pits round their heaps.",
+   "roamer": "A lava drake that sleeps in a crater and flies its round when the big geyser blows.",
+   "first": "Order E's vents at their largest. No pockets yet. Geysers hit enemies too, so a crew can be fought with them."
+  },
+  {
+   "id": "duskhollow_fen",
+   "place": "duskhollow_fen",
+   "name": "Duskhollow Fen",
+   "levels": [
+    14,
+    26
+   ],
+   "situation": "Lights lead one off the road, and the drowned get up when the fog lies on the water.",
+   "danger": "Marsh lights over deep mud. The drowned that come with the fog.",
+   "roamer": "Old Tolljaw's kin, an alligator as long as a barge, crosses from pond to pond.",
+   "first": "The Dawnwarden walk the road at night with lanterns: the only safe light here. Vane's dead and the wardens should be met fighting."
+  },
+  {
+   "id": "the_ironspine_highlands",
+   "place": "the_ironspine_highlands",
+   "name": "The Ironspine Highlands",
+   "levels": [
+    14,
+    28
+   ],
+   "situation": "The passes belong to whoever is biggest today.",
+   "danger": "Rockfall on the high trail. Harpies that push one towards the edge.",
+   "roamer": "A cyclops shepherd with a flock of rams.",
+   "first": "Heights and narrow paths: always leave a second way round. Caves and old mine mouths should change hands between giants, harpies and beasts."
+  },
+  {
+   "id": "the_ashen_marches",
+   "place": "the_ashen_marches",
+   "name": "The Ashen Marches",
+   "levels": [
+    20,
+    34
+   ],
+   "situation": "The road is walked by the dead at night, and by those who burn them in the morning.",
+   "danger": "The roadside dead after dark. Banshees in the white birches, heard before they are seen.",
+   "roamer": "A corpse cart that rolls through the birches without a horse, and the dead follow it.",
+   "first": "Pyre-Fields and Quarantine Wall are made by hand. The camps of the Dawnwarden and the Court belong to a battlefront."
+  },
+  {
+   "id": "the_soot_glass_caldera",
+   "place": "the_soot_glass_caldera",
+   "name": "The Soot-Glass Caldera",
+   "levels": [
+    20,
+    34
+   ],
+   "situation": "Everything here is sharp or hot, and the drakes like it that way.",
+   "danger": "Crust that breaks over glowing cracks. Drakes that bask where one cannot see them against the glass.",
+   "roamer": "The Soot Mother's brood drake flies round the ring, and the glass sings under her.",
+   "first": "Few people and one track: show the way by what glows. Ash storms are the weather."
+  },
+  {
+   "id": "the_chasm_of_falling_roots",
+   "place": "the_chasm_of_falling_roots",
+   "name": "The Chasm of Falling Roots",
+   "levels": [
+    22,
+    36
+   ],
+   "situation": "Roots as thick as streets hang into the dark, and somebody sings down there.",
+   "danger": "Hollow cantors whose song draws other dead. Pumas on the roots over one's head.",
+   "roamer": "A root worm that breaks through the ground, always at another spot, and one feels it first.",
+   "first": "The umbral folk of Nyx-Vael own the Root Descent below, somebody else above: where does it change?"
+  },
+  {
+   "id": "the_emerald_reef_sea_cliffs",
+   "place": "the_emerald_reef_sea_cliffs",
+   "name": "The Emerald Reef & Sea-Cliffs",
+   "levels": [
+    26,
+    38
+   ],
+   "situation": "Scale-kin come up with the tide and go down with it.",
+   "danger": "Raiders on the beaches at high water. Harpies over the stairs in the cliffs.",
+   "roamer": "A sea turtle with a wood on its back that comes ashore to sleep.",
+   "first": "Sea caves that are open only at low water are places to change hands. Let the tide decide where the raiders are."
+  },
+  {
+   "id": "the_veil_scarred_basin",
+   "place": "the_veil_scarred_basin",
+   "name": "The Veil-Scarred Basin",
+   "levels": [
+    34,
+    48
+   ],
+   "situation": "Things fall out of a sky that does not heal.",
+   "danger": "Star-ash storms in which veil spawn appear. Basilisks among the stone figures of those they met.",
+   "roamer": "A golem without a head that walks a road which is no longer there.",
+   "first": "Few roads and few people. The stone figures should tell which way the basilisks hunt."
+  },
+  {
+   "id": "the_sundered_coast_shattered_shoals",
+   "place": "the_sundered_coast_shattered_shoals",
+   "name": "The Sundered Coast & Shattered Shoals",
+   "levels": [
+    36,
+    50
+   ],
+   "situation": "The cliffs break off, and spear bands climb up where they fell.",
+   "danger": "Gusts at the edge. Scale-kin who come over the causeway behind one at low water.",
+   "roamer": "A griffin matriarch who carries off a whole ox.",
+   "first": "The Vanguard's camps and the Fang hollows belong to a battlefront. The Tidal Causeway is made by hand."
+  },
+  {
+   "id": "the_glacial_spine_rune_road",
+   "place": "the_glacial_spine_rune_road",
+   "name": "The Glacial Spine & Rune-Road",
+   "levels": [
+    38,
+    48
+   ],
+   "situation": "The old road still has its guardians, and they no longer know whom they serve.",
+   "danger": "Rune golems that wake when a storm lights the runes. Crevasses under snow bridges.",
+   "roamer": "A war bear with a broken harness from some old army.",
+   "first": "The Rune Road belongs to golems, not to people: they keep it clean of everybody. The one region where the road is not the quiet way, so say it at both ends."
+  },
+  {
+   "id": "the_sundered_fjord",
+   "place": "the_sundered_fjord",
+   "name": "The Sundered Fjord (Elder Battleground)",
+   "levels": [
+    45,
+    56
+   ],
+   "situation": "Trolls and bears share the ice, and neither shares gladly.",
+   "danger": "Trolls that stand in the snow like rocks. Whiteouts.",
+   "roamer": "A frost giant's ghost that wades through the fjord, and the ice cracks round it.",
+   "first": "Troll bands against war bears are the fight one runs into. Bell Camp and Windward Perch belong to a battlefront."
+  },
+  {
+   "id": "the_aurora_peaks_crown_rim",
+   "place": "the_aurora_peaks_crown_rim",
+   "name": "The Aurora Peaks & Crown-Rim",
+   "levels": [
+    50,
+    60
+   ],
+   "situation": "Above the clouds there is only wind, and wings.",
+   "danger": "Storms that blow one along the ridges. Drakes out of the sun.",
+   "roamer": "The crystal wyrm, seen from ten kilometres when the aurora stands.",
+   "first": "The last land before the end of the game: few groups, each a real fight, and shelter to plan one's way by."
+  }
+ ]
+}

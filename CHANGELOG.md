@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- For makers: the open land gets its own principles, eight work orders for what all regions share, and a list of 27 regions that agents
+  work through (`docs/overland/`, `tools/dungeon_queue.py --regions`). Nothing in the game changes yet.
+
 ## 1.286 (2026-12-31)
 
 - For makers: the dungeon principles say that a class may have enemies it is bad against, so nobody weakens a fight for one or two classes.
