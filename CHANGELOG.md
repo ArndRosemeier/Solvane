@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.394 (2026-12-31)
+
+- Not from Here, the wave that Lost Property of the Veil-Scarred Basin sends out, can be seen coming: it is shadow now and has a look.
+
 ## 1.393 (2026-12-31)
 
 - The Emerald Reef has a tide now. Twice a day the sea goes out by two metres and comes back, and with it changes who is there: Red-Sail corsairs and crabs as big as carts while it is out, Scale-Kin raiders
