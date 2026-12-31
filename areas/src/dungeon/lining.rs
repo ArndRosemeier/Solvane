@@ -1,6 +1,7 @@
 //! Which stone lies where in a place with more than one: a few boxes, as the
 //! ground's shader takes them (Engine `GroundLayers::with_under_land_within`).
 use super::{PieceKind, WarrenFile, PAD_M};
+use solvane_base::flat::Turn;
 
 type Box3 = ([f32; 3], [f32; 3]);
 
@@ -107,6 +108,7 @@ pub(super) fn boxes(
             out.push((name, own));
         }
     }
+    out.extend(askew(file, whole, &out));
     if let Some(high) = &file.high_lining {
         let tall = pieces.iter().zip(&file.pieces).filter_map(|((name, b, room), d)| {
             let PieceKind::Chamber { at, size, .. } = &d.kind else { return None };
@@ -117,6 +119,52 @@ pub(super) fn boxes(
         out.splice(0..0, tall.collect::<Vec<_>>());
     }
     out.into_iter().map(|(n, (lo, hi))| (n, lo, hi)).collect()
+}
+
+/// How many slices the box of a room that stands askew is cut into.
+const SLICES: usize = 12;
+
+/// The upright box round a room that stands askew reaches far past its walls, into its neighbours.
+/// Where a room shows the stone of another one that way, it gets slices on top that keep to its
+/// own walls. (Only there: all places of the world together have `MAX_UNDER_AREAS` boxes.)
+fn askew<'a>(file: &'a WarrenFile, whole: Option<&'a str>, out: &[(&'a str, Box3)]) -> Vec<(&'a str, Box3)> {
+    let mut slices = vec![];
+    for d in &file.pieces {
+        let PieceKind::Chamber { at, size, yaw_deg, .. } = &d.kind else { continue };
+        let Some(name) = d.lining.as_deref().or(whole) else { continue };
+        if (yaw_deg.rem_euclid(90.) - 45.).abs() > 35. {
+            continue;
+        }
+        let turn = Turn::deg(*yaw_deg);
+        let shows = |p: [f32; 3]| {
+            let holds = |b: &&(&str, Box3)| (0..3).all(|k| (b.1 .0[k]..=b.1 .1[k]).contains(&p[k]));
+            out.iter().rev().find(holds).is_none_or(|b| b.0 == name)
+        };
+        const ROUND: [[f32; 2]; 4] = [[-1., -1.], [1., -1.], [1., 1.], [-1., 1.]];
+        let c = ROUND.map(|[u, v]| {
+            let [x, z] = turn.to_world([u * (size[0] + 1.), v * (size[2] + 1.)]);
+            [at[0] + x, at[2] + z]
+        });
+        let (lo, hi) = (c.iter().map(|p| p[0]).fold(f32::MAX, f32::min), c.iter().map(|p| p[0]).fold(f32::MIN, f32::max));
+        let step = (hi - lo) / SLICES as f32;
+        for i in 0..SLICES {
+            let (a, b) = (lo + step * i as f32, lo + step * (i + 1) as f32);
+            // Where the four walls run inside this slice, at its middle.
+            let x = (a + b) * 0.5;
+            let mut z = [f32::MAX, f32::MIN];
+            for k in 0..4 {
+                let (p, q) = (c[k], c[(k + 1) % 4]);
+                if (p[0] - x) * (q[0] - x) <= 0. && p[0] != q[0] {
+                    let at = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]);
+                    z = [z[0].min(at), z[1].max(at)];
+                }
+            }
+            if z.iter().any(|&z| !shows([x, at[1] + size[1] * 0.4, z])) {
+                slices.push((name, ([a, at[1] - WALL_M, z[0]], [b, at[1] + size[1] + WALL_M, z[1]])));
+            }
+        }
+    }
+    slices
 }
 
 #[cfg(test)]
@@ -153,6 +201,22 @@ mod tests {
                     |lo: [f32; 3], hi: [f32; 3]| (0..3).all(|k| p[k] >= lo[k] && p[k] <= hi[k]);
                 let shown = boxes.iter().rev().find(|b| holds(b.1, b.2)).map(|b| b.0);
                 assert_eq!(shown, own, "{} at {p:?}", d.id);
+            }
+        }
+    }
+
+    /// The washhouse of Saint Veyn stands askew beside the long ward: its tiles
+    /// must not run up the ward's whitewash.
+    #[test]
+    fn a_room_askew_keeps_its_stone_to_itself() {
+        let dir = solvane_base::repo::data().join("dungeons");
+        let w = Warren::load(&dir, "saint_veyn_wards").unwrap();
+        for d in &w.file().pieces {
+            let PieceKind::Chamber { at, size, yaw_deg, .. } = &d.kind else { continue };
+            for (u, v) in (0..40).map(|k| (((k % 10) as f32 - 4.5) / 5., k / 10)).map(|(t, side)| [(t, 1.), (t, -1.), (1., t), (-1., t)][side]) {
+                let [x, z] = Turn::deg(*yaw_deg).to_world([u * size[0], v * size[2]]);
+                let p = [at[0] + x, at[1] + 1.5, at[2] + z];
+                assert_eq!(w.lining_at(p), d.lining.as_deref().or(w.file().lining.as_deref()), "{} at {u} {v}", d.id);
             }
         }
     }
