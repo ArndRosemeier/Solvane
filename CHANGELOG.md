@@ -3,6 +3,23 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.254 (2026-12-31)
+
+- Vetch, Master of the Dues, can hold his seal: the game stopped where Vetch came into view.
+
+## 1.253 (2026-12-31)
+
+- The Ziggurat of the Shattered Fang after its first pictures: the shed skins hang in frayed strips
+  with long rips instead of square holes, none hangs over a lamp any more, and nothing blocks the
+  view of the table with the first skin, whose room the priests keep swept.
+
+## 1.252 (2026-12-31)
+
+Mirelle's Flooded Dig after its first pictures.
+
+- The pit is a place of work now: boards against the walls, plank ways for the spoil, heaps as high as a man, barrows and baskets.
+- In the hall that fell on its side the half columns of its walls lie along floor and roof, and the plaster has come off the stones. Coats still hang where the scholars slept.
+
 ## 1.251 (2026-12-31)
 
 - The crier and the Rent Collector of the Below Market can hold their lamp and their spike now. The game stopped where they came into view.
