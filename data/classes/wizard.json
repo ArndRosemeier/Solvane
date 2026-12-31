@@ -818,25 +818,35 @@
     "step": true
   },
   "first_lessons": [
-    {"ability": "glacial_shackles", "description": "Root a closing foe", "outcome": {"status": "glacial_shackles"}, "when": [{"if": "has_aggro"}, {"if": "distance_below", "m": 8}]},
-    {"ability": "spark_lance", "description": "Cast while you have room", "outcome": "hit", "when": [{"if": "distance_above", "m": 8}]}
-  ],
-  "rotation": [
     {
-      "ability": "arcane_counterspell"
-    },
-    {
-      "ability": "seal_of_silence",
+      "ability": "glacial_shackles",
+      "description": "Root a closing foe",
+      "outcome": {
+        "status": "glacial_shackles"
+      },
       "when": [
         {
-          "if": "target_casting"
+          "if": "has_aggro"
         },
         {
-          "if": "target_lacks",
-          "tag": "silence"
+          "if": "distance_below",
+          "m": 8
         }
       ]
     },
+    {
+      "ability": "spark_lance",
+      "description": "Cast while you have room",
+      "outcome": "hit",
+      "when": [
+        {
+          "if": "distance_above",
+          "m": 8
+        }
+      ]
+    }
+  ],
+  "rotation": [
     {
       "ability": "frozen_wake",
       "when": [
@@ -854,6 +864,34 @@
         {
           "if": "target_lacks",
           "tag": "snare"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "caster"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "archer"
+        }
+      ]
+    },
+    {
+      "ability": "arcane_counterspell"
+    },
+    {
+      "ability": "seal_of_silence",
+      "when": [
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "silence"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.95
         }
       ]
     },
@@ -874,7 +912,15 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.4
+          "pct": 0.45
+        },
+        {
+          "if": "target_lacks",
+          "tag": "caster"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "archer"
         }
       ]
     },
@@ -889,7 +935,7 @@
         },
         {
           "if": "self_hp_below",
-          "pct": 0.7
+          "pct": 0.5
         },
         {
           "if": "self_lacks",
@@ -905,7 +951,7 @@
         },
         {
           "if": "self_hp_below",
-          "pct": 0.5
+          "pct": 0.2
         },
         {
           "if": "self_lacks",
@@ -927,7 +973,7 @@
         {
           "if": "self_resource_pct_below",
           "resource": "mana",
-          "pct": 0.32
+          "pct": 0.3
         }
       ]
     },
@@ -947,12 +993,20 @@
         },
         {
           "if": "target_hp_above",
-          "pct": 0.25
+          "pct": 0.1
         },
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.24
+          "pct": 0.15
+        },
+        {
+          "if": "target_lacks",
+          "tag": "caster"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "archer"
         }
       ]
     },
@@ -968,7 +1022,7 @@
         },
         {
           "if": "self_hp_below",
-          "pct": 0.8
+          "pct": 0.95
         },
         {
           "if": "self_lacks",
@@ -1005,6 +1059,11 @@
         {
           "if": "target_lacks",
           "tag": "running_flame"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
@@ -1022,7 +1081,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.6
+          "pct": 0.5
         }
       ]
     },
@@ -1031,7 +1090,7 @@
       "when": [
         {
           "if": "target_hp_below",
-          "pct": 0.12
+          "pct": 0.1
         },
         {
           "if": "self_resource_pct_above",
@@ -1046,12 +1105,12 @@
         {
           "if": "self_resource_pct_below",
           "resource": "ley_charge",
-          "pct": 0.01
+          "pct": 0.1
         },
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.92
+          "pct": 0.7
         },
         {
           "if": "target_hp_above",
@@ -1074,7 +1133,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.92
+          "pct": 0.9
         },
         {
           "if": "target_hp_above",
@@ -1093,7 +1152,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.92
+          "pct": 0.9
         },
         {
           "if": "target_hp_above",
@@ -1548,6 +1607,55 @@
       },
       "cast": 0.8,
       "description": "Surround yourself with four little air spirits circling in the air. Recover health faster while sitting."
+    }
+  ],
+  "passives": [
+    {
+      "level": 9,
+      "name": "Seasoned Arcanist",
+      "text": "A body used to the power it carries: a quarter more health and 10% more damage.",
+      "status": {
+        "id": "seasoned_arcanist",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "max_hp_pct",
+            "value": 0.25
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.1
+          }
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "name": "Circle of Wards",
+      "text": "Wards flare up on their own. While two or more enemies fight you, and for 15 seconds after, you take 40% less damage, deal 40% more, Mana comes back twice as fast and 1% of your health comes back every second.",
+      "status": {
+        "id": "circle_of_wards",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.4
+          },
+          {
+            "stat": "regen_pct",
+            "value": 1.0
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.4
+          },
+          {
+            "stat": "hp_regen_combat",
+            "value": 0.01
+          }
+        ],
+        "outnumbered": 15
+      }
     }
   ]
 }

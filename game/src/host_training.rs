@@ -242,6 +242,7 @@ impl Host {
             unresistable: true,
             form: None,
             pastime: None,
+            outnumbered: 0.0,
         };
         self.fight.give_status(unit, &def);
         self.drain_fight();

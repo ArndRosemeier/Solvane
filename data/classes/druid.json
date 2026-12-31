@@ -846,7 +846,22 @@
     "hold": "vine_snare"
   },
   "first_lessons": [
-    {"ability": "grasping_vines", "description": "Root the approaching foe", "outcome": {"status": "grasping_vines"}, "when": [{"if": "has_aggro"}, {"if": "distance_above", "m": 3}]}
+    {
+      "ability": "grasping_vines",
+      "description": "Root the approaching foe",
+      "outcome": {
+        "status": "grasping_vines"
+      },
+      "when": [
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "distance_above",
+          "m": 3
+        }
+      ]
+    }
   ],
   "rotation": [
     {
@@ -974,6 +989,14 @@
         {
           "if": "target_lacks",
           "tag": "grasping_vines"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "caster"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "archer"
         }
       ]
     },
@@ -1436,6 +1459,36 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a griffin. You keep your own skills."
+    }
+  ],
+  "passives": [
+    {
+      "level": 9,
+      "name": "Thicket Heart",
+      "text": "The wild closes round the druid. While two or more enemies fight you, and for 15 seconds after, you take 40% less damage, deal 25% more, Mana comes back twice as fast and 1% of your health comes back every second.",
+      "status": {
+        "id": "thicket_heart",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.4
+          },
+          {
+            "stat": "regen_pct",
+            "value": 1.0
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.25
+          },
+          {
+            "stat": "hp_regen_combat",
+            "value": 0.01
+          }
+        ],
+        "outnumbered": 15
+      }
     }
   ]
 }

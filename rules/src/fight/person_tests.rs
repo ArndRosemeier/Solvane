@@ -113,3 +113,19 @@ fn nobody_sings_a_room_to_sleep_that_is_out_of_reach_or_used_to_it() {
     assert_eq!(lullabies(25.), 0);
     assert!(lullabies(8.) <= 3);
 }
+
+#[test]
+fn ordinary_hands_break_a_cast_at_its_end() {
+    let hands = Hands { reaction_s: 0.7, pause_s: 0.2, wrong_target: 0. };
+    let (mut f, me, foes) = played("warrior", hands, [mob("humanoid_caster", 8), mob("humanoid_caster", 8)]);
+    f.set_unhurt(me, true);
+    foes.iter().for_each(|&o| f.set_unhurt(o, true));
+    let mut broken = 0;
+    for _ in 0..1200 {
+        f.step();
+        for e in f.take_events() {
+            broken += matches!(e, FightEvent::Interrupted { .. }) as u32;
+        }
+    }
+    assert!(broken > 2, "only {broken} casts broken in a minute");
+}

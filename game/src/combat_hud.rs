@@ -1025,7 +1025,7 @@ impl CombatHud {
                 let how = if b.can_end {
                     Some("Click to end it")
                 } else {
-                    b.good.then_some("Always with you")
+                    (b.good && b.left.is_none()).then_some("Always with you")
                 };
                 let does = (input.aura)(v.unit, &b.status);
                 let ends = b.hiding.map(|h| hiding_ends(h, input.walk_key) + ".");
