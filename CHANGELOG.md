@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.229 (2026-12-31)
+
+**The Pyre-Field Catacombs after their first pictures (level 26 to 30, 300 m west and 310 m south of Ashbury).** Grieve's hall is dug over now: earth beside the aisle, long mounds in their rows, pale headstones, and the open grave banked up all round. The soot-hounds lie in ash they carried in, round a bed that still smoulders. The dyers' cellar is no longer lit as blue as its cloth.
+
 ## 1.228 (2026-12-31)
 
 - The Ash-Censer Reliquary after its first pictures: stone ribs carry the vaults, arches stand before the shelves of the dead, the flagstones are swept
