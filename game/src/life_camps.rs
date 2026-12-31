@@ -14,11 +14,12 @@ use solvane_areas::continent::Continent;
 use solvane_areas::life::{
     along, held_camps, plan_camps, CampStage, Clash, HeldPlace, LevelField, LifeData, LifeLand, PlannedCamp,
 };
-use solvane_areas::life::traps::Hidden;
+use solvane_areas::life::traps::{Hidden, HiddenIs};
 use solvane_areas::places::{CampPad, KeepOut, PlacedPocket, PocketKinds};
 use solvane_areas::pockets::PocketsFile;
 use solvane_base::flat;
 use solvane_rules::Rules;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 /// The seed of the world's camps (the same world for everyone).
@@ -329,6 +330,7 @@ fn camps_scoped(
             camp
         })
         .collect();
+    lie_in_wait(&mut camps, &plan.hidden, rules);
     add_rares(&mut camps, &kinds, &rares, rules)?;
     crate::sylvaris::populate(continent, &mut camps);
     crate::towns::palace::populate(continent, &mut camps);
@@ -677,6 +679,17 @@ pub fn one_allegiance(factions: impl Iterator<Item = Option<String>>) -> Option<
     own.all(|f| f == first).then_some(first)
 }
 
+/// The people of an ambush crouch behind their cover until somebody comes near.
+fn lie_in_wait(camps: &mut [Camp], hidden: &[Hidden], rules: &Rules) {
+    let ambushes: BTreeSet<&str> = hidden.iter().filter(|h| matches!(h.is, HiddenIs::Ambush(_))).map(|h| h.camp.as_str()).collect();
+    for camp in camps.iter_mut().filter(|c| ambushes.contains(c.id.as_str())) {
+        camp.roam.clear();
+        for m in &mut camp.mobs {
+            m.lies = Some(rules.ai.traps.springs_m);
+        }
+    }
+}
+
 fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
     let guards_from = p.beat.as_ref().map(|b| b.from);
     let site = p.site.map(|kit| match p.stage {
@@ -762,7 +775,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
                 role: m.role.unwrap_or_else(|| "folk".into()),
                 perch_y: None,
                 hangs: None,
-                statue: None,
+                statue: None, lies: None,
                 from: guards_from,
             })
             .collect(),

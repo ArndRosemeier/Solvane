@@ -205,28 +205,32 @@
           "weight": 3,
           "active": [
             "day"
-          ]
+          ],
+          "sign": "drakes"
         },
         {
           "recipe": "harpy_roost",
           "weight": 1,
           "active": [
             "day"
-          ]
+          ],
+          "sign": "beasts"
         },
         {
           "recipe": "cave_crickets",
           "weight": 3,
           "active": [
             "night"
-          ]
+          ],
+          "sign": "crawlers"
         },
         {
           "recipe": "canyon_scorpions",
           "weight": 1,
           "active": [
             "night"
-          ]
+          ],
+          "sign": "crawlers"
         }
       ],
       "empty": 1

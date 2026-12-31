@@ -1409,6 +1409,8 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
             }
         }
         println!("{} ({}) at {:?}:", p.id, p.region, p.at);
+        let on = |day: u64| [12.0, 0.0].map(|h| p.holder(life_camps::SEED, day, h, Default::default()).map_or("-".into(), |i| i.to_string()));
+        println!("  day and night from day 0 on: {}", (0..12).map(|d| on(d).join("/")).collect::<Vec<_>>().join(" "));
         for (h, n) in p.who.iter().zip(&came) {
             let who: Vec<String> = h.camps.iter().map(camp)
                 .map(|c| format!("{} {:?}", c.name, c.mobs.iter().map(|m| m.level).collect::<Vec<_>>())).collect();
@@ -1456,6 +1458,9 @@ fn road_guards_keep_to_the_roads_of_their_owners() {
         let owner = rules().creature(&camp.mobs[0].creature).unwrap().faction.clone().unwrap();
         assert!(camp.is_watch() && camp.mobs.len() == 2 && beat.length() >= own.walk.shortest_m, "{}", camp.id);
         for (i, p) in beat.line.iter().enumerate() {
+            if c.embassy_clearance(p[0], p[1], solvane_areas::life::rules::EMBASSY_M - 1.0) {
+                astray.insert(format!("{} walks by the Circle of Nations at {p:?}", camp.id));
+            }
             // Where two roads meet, either may be the nearest.
             if i > 0 && i + 1 < beat.line.len() {
                 let near = c.road_at(p[0], p[1]).unwrap();

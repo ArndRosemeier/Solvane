@@ -33,6 +33,7 @@ use std::path::{Path, PathBuf};
 mod holders;
 pub use holders::{held_camps, newcomers, HeldBy, HeldPlace, Holder, Holding};
 pub mod roads;
+pub mod signs;
 pub mod trails;
 pub mod traps;
 use trails::{Trail, TrailRules};
@@ -560,6 +561,8 @@ pub struct LifeData {
     pub trails: TrailRules,
     /// The start towns' rings of low-level life.
     pub starters: StarterRings,
+    /// What shows who holds a place that changes hands (`data/areas/signs/<id>.json`).
+    pub signs: BTreeMap<String, signs::Sign>,
     /// Who owns the roads, and who walks them.
     pub roads: roads::Roads,
     /// Mutate only via LifeData::reserve_rare_home. One camp per named slot.
@@ -646,6 +649,7 @@ impl LifeData {
             story,
             trails: read(&data.join("world").join("trails.json"))?,
             starters,
+            signs: signs::load(data)?,
             roads: roads::Roads::load(data, map)?,
             rare_homes: BTreeMap::new(),
         };
