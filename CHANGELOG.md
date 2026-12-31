@@ -3,6 +3,35 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.327 (2026-12-31)
+
+- For makers: a region's own version of a hunter may keep the whole list of what it eats; the test asks that one kind of it lives there, so main passes its check again.
+- The Cliff-Bandits and Valenport's guards are enemies, so their skirmish on the road is really fought.
+
+## 1.326 (2026-12-31)
+
+- The game starts again: Korr of the Lost Clutch now waits only at the end of its trail, and no longer in a pack of hatchlings too.
+
+## 1.325 (2026-12-31)
+
+- The amber haulers near Vael-Root no longer stop the game when they light their lantern at night, and the goldleaf sprites there walk their rounds as they should.
+
+## 1.324 (2026-12-31)
+
+- The Red Crags round Grom-Vash are a land that fights over water. Four old wells stand out there with names of their own: the Eleventh Cup, the Drum Well, the Widow's Bucket and
+  Old Mudmouth. Each morning and each evening somebody else may hold them: the Iron Tusk, the Blood-Fang exiles, hyenas, warthogs, the thirsty dead, or nobody. A banner and smoke say from afar that a clan is there. Waterholes and the Canyon Cairns change hands too.
+- The Lids: seven roofed shafts in a dead straight line across the flats, southeast of the Ash-Well Cisterns. One of them was lifted from below.
+- Where the scrub grows in a ring, ride round the ring. A giant scorpion lies in it.
+- On some clear days Noontide crosses the crags, a black scorpion with its tail higher than the junipers. One feels its steps. On others the warthogs trek to water, or a clan moves its camp.
+- Six trails to read, one to a named beast that nobody finds without it; steam vents by the Ochre Springs; a pit, and two exiles behind a dead horse.
+- Almost everybody in the crags goes alone or in a pair now. Before, three to five came at once. Vultures circle where something lies dead.
+- For makers: `lod:sagebrush` and `lod:spinifex` for the dressing of story pockets, and [docs/overland/grom_vash_the_red_crags.md](docs/overland/grom_vash_the_red_crags.md).
+
+- Round the Slag Tooth a great drake flies over on some days. Its shadow comes first. Whoever stays in the open under it for some seconds it comes down on; in a wood, under a rock or a roof it leaves you alone, and it comes down on nobody twice. After the fight it flies on.
+- On other days the ground near Cinderwick begins to knock, and a great borer breaks up through it. Or it meets Old Bellows and they fight. Both are your enemies, but if you strike one down the other leaves you alone, and whoever is left walks on with its wounds.
+- The cheat menu has "Great beast" beside the world events: the next great thing of the region you are in, now.
+- For makers: `flies_over`, `fights` and `comes_up` as kinds of `great`, `round` for one that comes only near a place, and `great` in a film's scene.
+
 ## 1.323 (2026-12-31)
 
 - The Suncoast Downs change hands at sunset. By day wolves, boars and robbers have the grass and harpies sit on the tors; at dusk the harpies fly home to
@@ -15,13 +44,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Broken Aqueduct, broken walls, tors, copses, thickets, springs and barrows of the downs have others in them on other days. A pit and a felled tree with
   robbers behind it are somewhere out there too.
 - For makers: whoever `great` in a region's file sends across the land must have a look that can fight, or the game says so at the start.
-
-## 1.322 (2026-12-31)
-
-- Round the Slag Tooth a great drake flies over on some days. Its shadow comes first. Whoever stays in the open under it for some seconds it comes down on; in a wood, under a rock or a roof it leaves you alone, and it comes down on nobody twice. After the fight it flies on.
-- On other days the ground near Cinderwick begins to knock, and a great borer breaks up through it. Or it meets Old Bellows and they fight. Both are your enemies, but if you strike one down the other leaves you alone, and whoever is left walks on with its wounds.
-- The cheat menu has "Great beast" beside the world events: the next great thing of the region you are in, now.
-- For makers: `flies_over`, `fights` and `comes_up` as kinds of `great`, `round` for one that comes only near a place, and `great` in a film's scene.
 
 ## 1.321 (2026-12-31)
 
