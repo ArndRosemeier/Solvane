@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.217 (2026-12-31)
-
-- The Drowning Sink after its first pictures: the reeds round the mud stand thick and pale, the mud is wet and shines, and mist lies on the floor of the shaft.
-
 ## 1.216 (2026-12-31)
 
 - Under Thornwall (level 15 to 20, down the grate in the estate's kitchen garden): the Turnkey no longer stands in his cells. He walks through all the cellars with a lantern, and one hears his keys from far off. When he sees somebody he shakes the ring, and his watch comes.
