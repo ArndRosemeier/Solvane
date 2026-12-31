@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.209 (2026-12-31)
+
+- **The Drowning Sink** in Duskhollow Fen (level 20 to 24) is made anew. The floor of the shaft is deep black mud, and lights hang over it that pull you
+  in. Firm ground has reeds on it. Things lie in the mud under blisters of their own breath, and something old lies under the heap of black oaks.
+  Water runs down the shaft from ledge to ledge. Three hidden places: the peat-cutters' room, which is also a way round the eels, the bowls
+  that were set out for the Sleeper, and what Grendis Mudmother keeps behind her dome.
+- For other dungeons: deep mud (`mire`, docs/dungeons/mire.md), the trades `lurer` and `mud_dweller`, the nest `mud_blister`.
+
 ## 1.208 (2026-12-31)
 
 - The Quarry of Ur-Korrath made anew. Slavers have prisoners break the giants' last stone. Kill the drivers of a gang and its prisoners
