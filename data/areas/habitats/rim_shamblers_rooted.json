@@ -1,0 +1,27 @@
+{
+  "note": "In thickets, by fallen giants and at the water, always in the same spot, until it rains.",
+  "homes": {
+    "thicket": 1.0,
+    "fallen_giant": 0.8,
+    "glade": 0.7,
+    "wood": 0.5,
+    "pond": 0.4,
+    "wood_edge": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 110,
+  "way": "ambush",
+  "active": [
+    "clear",
+    "fog",
+    "night"
+  ]
+}

@@ -316,7 +316,7 @@
     {"id": "spire_warden", "name": "Spire-Warden", "levels": [12, 16], "family": "construct", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "orchard_sentry", "name": "Orchard sentry", "levels": [17, 22], "family": "griffin", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "drath_diver", "name": "House Drath diver", "levels": [22, 27], "family": "humanoid", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
-    {"id": "hollow_cantor", "name": "Hollowed cantor", "levels": [22, 32], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires", "the_ashen_marches", "the_chasm_of_falling_roots"]},
+    {"id": "hollow_cantor", "name": "Hollowed cantor", "levels": [22, 36], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires", "the_ashen_marches", "the_chasm_of_falling_roots"]},
     {"id": "orrery_sentinel", "name": "Orrery sentinel", "levels": [31, 35], "family": "construct", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "mirror_copy", "name": "Errant reflection", "levels": [31, 36], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "last_royal", "name": "Last royal guard", "levels": [36, 39], "family": "humanoid", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
@@ -326,6 +326,10 @@
     {"id": "cracked_stag", "name": "Cracked stag", "family": "boar", "pace": "heavy", "levels": [20, 34], "rank": "standard", "where": ["the_ashen_marches"], "note": "Swollen by the Blight until the hide split; what shows underneath glows a little. Slow for a deer."},
     {"id": "ash_whelp", "name": "Ash-hound whelp", "family": "blighted", "pace": "swift", "levels": [18, 30], "rank": "minion", "where": ["the_ashen_marches"], "note": "Runs with an old hound and learns the wrong things."},
     {"id": "swollen_hind", "name": "Swollen hind", "family": "game", "levels": [18, 34], "rank": "minion", "where": ["the_ashen_marches"], "note": "The deer of the Ashen Marches are grey and too fat, and still run. Wild game (data/wildlife.json). The hounds live off them."},
+    {"id": "drath_listener", "name": "House Drath listener", "family": "humanoid", "levels": [20, 38], "rank": "standard", "where": ["the_chasm_of_falling_roots"], "faction": "house_drath", "note": "Kneels with an ear on a root and writes down what the surface says. House Drath pays by the word."},
+    {"id": "drath_runner", "name": "House Drath runner", "family": "humanoid", "levels": [20, 38], "rank": "standard", "where": ["the_chasm_of_falling_roots"], "faction": "house_drath", "note": "Carries what was heard from post to post, with a knife for whoever heard them do it."},
+    {"id": "rim_watch_warden", "name": "Rim-Watch warden", "family": "humanoid", "levels": [20, 38], "rank": "standard", "where": ["the_chasm_of_falling_roots"], "faction": "rim_watch", "note": "Elves and sylvans who keep the edge above the dark. They stuff the listening roots with moss, week after week."},
+    {"id": "rim_watch_bow", "name": "Rim-Watch bow", "family": "humanoid_archer", "levels": [20, 38], "rank": "standard", "where": ["the_chasm_of_falling_roots"], "faction": "rim_watch", "note": "The other half of a pair of the Rim-Watch."},
     {"id": "linen_thief", "name": "Linen thief", "family": "humanoid", "levels": [20, 34], "rank": "standard", "where": ["the_ashen_marches"], "faction": "red_briar_highwaymen", "note": "Takes the washing of the dead off the racks and sells it in the Riverlands as antique."},
     {"id": "linen_fence", "name": "Linen thief's lookout", "family": "humanoid_archer", "levels": [18, 34], "rank": "minion", "where": ["the_ashen_marches"], "faction": "red_briar_highwaymen", "note": "Counts the bundles, and watches for the owners."},
     {"id": "glade_poacher", "name": "Glade poacher", "family": "humanoid", "levels": [2, 4], "rank": "standard", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits"},
@@ -334,6 +338,12 @@
     {"id": "fold_ram", "name": "Fold ram", "family": "goat", "levels": [14, 28], "rank": "standard", "where": ["the_ironspine_highlands"], "note": "A ram of the cyclops shepherd, as high as a man's chest. Butts whoever stands with a slope behind."},
     {"id": "crag_gargoyle", "name": "Crag gargoyle", "family": "construct", "levels": [14, 28], "rank": "standard", "where": ["the_ironspine_highlands"], "note": "Off the bridges the Delvers gave up. Stone by day; at night and in falling snow it looks for something to sit on."},
     {"id": "hoist_goblin", "name": "Hoist goblin", "family": "humanoid", "levels": [14, 28], "rank": "standard", "trade": "cutpurse", "where": ["the_ironspine_highlands"], "note": "Takes the Delvers' old ore hoists apart by night, and sells the iron back to them by day."},
+    {"id": "thorn_shambler", "name": "Thorn-shambler", "family": "treant", "levels": [10, 24], "rank": "standard", "where": ["the_verdant_rim_jungles"], "note": "A plant that eats. Stands among plants that do not, and walks when it rains (bible 03, zone 22)."},
+    {"id": "shambler_sprout", "name": "Shambler sprout", "family": "treant", "levels": [8, 24], "rank": "minion", "where": ["the_verdant_rim_jungles"], "note": "Follows a grown one about."},
+    {"id": "liana_weaver", "name": "Liana-weaver", "family": "spider", "levels": [8, 24], "rank": "standard", "where": ["the_verdant_rim_jungles"], "note": "Green as the lianas its threads look like. Owns the webs across the jungle's ways."},
+    {"id": "rim_boar", "name": "Moss-back boar", "family": "boar", "levels": [9, 24], "rank": "standard", "where": ["the_verdant_rim_jungles"], "note": "The Rim's boar: old ones wear moss. Everything here eats them."},
+    {"id": "fang_dart_hunter", "name": "Scale-Kin dart hunter", "family": "humanoid_archer", "levels": [9, 24], "rank": "standard", "where": ["the_verdant_rim_jungles"], "faction": "shattered_fang_cult", "note": "Hunts basilisks for their hides, from a distance and from behind."},
+    {"id": "fang_tracker", "name": "Scale-Kin tracker", "family": "humanoid", "levels": [8, 24], "rank": "standard", "where": ["the_verdant_rim_jungles"], "faction": "shattered_fang_cult", "note": "Goes first and reads the ground. Never looks up."},
     {"id": "rime_wolf", "name": "Rime wolf", "family": "beast", "levels": [2, 12], "rank": "standard", "where": ["kraghold_the_south_rim_fjord"], "note": "White wolves that follow the drops of fish oil from the sledges, alone or in twos (docs/overland/kraghold_the_south_rim_fjord.md)."},
     {"id": "rim_ice_bear", "name": "Ice bear", "family": "ursine", "levels": [6, 14], "rank": "standard", "where": ["kraghold_the_south_rim_fjord"], "note": "A white bear off the ice of the fjord, alone. Far smaller than the war-bears of the high north."},
     {"id": "drip_licker", "name": "Drip-licker", "family": "humanoid", "levels": [2, 12], "rank": "standard", "trade": "cutpurse", "where": ["kraghold_the_south_rim_fjord"], "note": "A goblin that lives on spilled fish oil, and drinks the lamp when there is none."},
@@ -646,6 +656,24 @@
       ]
     },
     {
+      "id": "peat_boar",
+      "name": "Peat boar",
+      "family": "boar",
+      "levels": [14, 26],
+      "rank": "standard",
+      "where": ["duskhollow_fen"],
+      "note": "Black and shaggy with peat to the eyes: the boars of Duskhollow Fen, bigger and worse tempered than those of the dry woods."
+    },
+    {
+      "id": "fen_deer",
+      "name": "Fen deer",
+      "family": "game",
+      "levels": [10, 26],
+      "rank": "minion",
+      "where": ["duskhollow_fen"],
+      "note": "Small dark deer that live between the pools of Duskhollow Fen (data/wildlife.json) and what the alligators wait for."
+    },
+    {
       "id": "razorback_boar",
       "name": "Razorback boar",
       "family": "boar",
@@ -786,7 +814,7 @@
       ],
       "rank": "standard",
       "where": [
-        "the_amber_riverlands"
+        "the_amber_riverlands", "duskhollow_fen"
       ],
       "faction": "red_briar_highwaymen"
     },
@@ -863,7 +891,6 @@
       ],
       "rank": "standard",
       "where": [
-        "the_soot_glass_caldera",
         "the_veil_scarred_basin"
       ]
     },
@@ -984,7 +1011,6 @@
       "rank": "standard",
       "where": [
         "sunken_forge_of_bel_khaz",
-        "the_soot_glass_caldera",
         "the_steam_vent_valleys"
       ]
     },
@@ -1013,7 +1039,6 @@
       "rank": "standard",
       "where": [
         "sunken_forge_of_bel_khaz",
-        "the_soot_glass_caldera",
         "the_steam_vent_valleys"
       ]
     },
@@ -1043,8 +1068,7 @@
       "rank": "standard",
       "where": [
         "blighted_abbey_of_saint_veyn",
-        "the_ashen_marches",
-        "the_soot_glass_caldera"
+        "the_ashen_marches"
       ]
     },
     {
@@ -1057,6 +1081,7 @@
       ],
       "rank": "standard",
       "where": [
+        "the_chasm_of_falling_roots",
         "root_maw_abyss",
         "the_luminous_mycelium_sea"
       ]
@@ -2493,7 +2518,7 @@
       ],
       "rank": "standard",
       "where": [
-        "the_amber_riverlands"
+        "the_amber_riverlands", "duskhollow_fen"
       ],
       "faction": "red_briar_highwaymen"
     },
@@ -2835,6 +2860,14 @@
       "note": "A 4 m loner of the cairns, out by day."
     },
     {"id": "brass_dredger", "name": "Goblin mud-dredger", "family": "humanoid", "levels": [12, 28], "rank": "standard", "where": ["the_steam_vent_valleys"], "note": "Scrapes brass out of the hot mud between two blows of the ground, and counts out loud."},
+    {"id": "soot_drake", "name": "Soot drake", "family": "dragonkin", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "Young drakes of the Soot Mother, black as her glass. By day they lie on it and one sees them late. After dark the fire inside shows through the hide."},
+    {"id": "clinker", "name": "Cold clinker", "family": "construct", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "What walked out of the lava and cooled. By day it is a heap of black stone that gets up slowly."},
+    {"id": "lit_clinker", "name": "Lit clinker", "family": "elemental_fire", "pace": "heavy", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "The same heap after dark, when the embers in it have caught again."},
+    {"id": "glass_picker", "name": "Glass picker", "family": "humanoid", "trade": "cutpurse", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "Goblins who gather glass for the lens-grinders of Cinderwick. They work at night, because by day one cannot tell the hot glass from the cold."},
+    {"id": "glass_sorter", "name": "Glass sorter", "family": "humanoid", "levels": [16, 34], "rank": "minion", "where": ["the_soot_glass_caldera"], "note": "A small old goblin who holds the sack and says which piece is worth it. No fighter."},
+    {"id": "mirror_basilisk", "name": "Mirror basilisk", "family": "basilisk", "levels": [20, 38], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "Its hide has taken on so much glass that it shows whoever looks at it. Whoever it looks at turns to the same."},
+    {"id": "late_prospector", "name": "Late prospector", "family": "skeleton", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "Went up the Soot Mother between two fires and did not come down before the third. Still walks up every night, by a clock that is slow."},
+    {"id": "soot_goat", "name": "Soot goat", "family": "game", "levels": [14, 36], "rank": "minion", "where": ["the_soot_glass_caldera"], "note": "Goats that lick salt off the warm glass (data/wildlife.json). Everything else here lives off them."},
     {"id": "tundra_wolf", "name": "White wolf", "family": "beast", "levels": [10, 30], "rank": "standard", "where": ["the_steam_vent_valleys"], "note": "Comes down off the snow when the light goes."},
     {"id": "snow_leopard", "name": "Snow leopard", "family": "feline", "levels": [10, 30], "rank": "standard", "where": ["the_steam_vent_valleys"], "note": "Alone among rocks, at the edges of the day."},
     {"id": "scald_ooze", "name": "Scald ooze", "family": "ooze", "levels": [10, 28], "rank": "standard", "where": ["the_steam_vent_valleys"], "note": "Turquoise, like the pools, and as hot."},
@@ -3201,7 +3234,7 @@
       ],
       "note": "Peat-dark slime that lies in the fen's pools like a patch of mud."
     },
-    {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [14, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
+    {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
     {"id": "tun_rat", "name": "Cellar tun-rat", "family": "beast", "levels": [15, 17], "rank": "standard", "where": ["thornwall_estate", "underways"], "note": "Fat on forty years of spilled wine and what lay beside it."},
     {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen", "thornwall_estate", "underways"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
     {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
@@ -3431,7 +3464,7 @@
     {"id": "shift_clinker", "name": "Shift clinker", "family": "elemental_fire", "levels": [10, 12], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
     {"id": "slag_wing", "name": "Slag-wing", "family": "dragonkin", "levels": [12, 15], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
     {"id": "great_borer", "name": "Great borer", "family": "borer", "levels": [10, 24], "rank": "veteran", "where": ["cinderwick_the_brass_quays"], "note": "Has eaten its way so deep that it seldom comes up (`great` in a region's file, `comes_up`). The ground knocks before it does."},
-    {"id": "great_drake", "name": "Great drake", "family": "dragonkin", "levels": [14, 60], "rank": "veteran", "where": ["cinderwick_the_brass_quays", "the_ironspine_highlands", "the_steam_vent_valleys"], "note": "Flies over the land on some days (`great` in a region's file, `flies_over`). It comes down on whoever stays in the open under it."},
+    {"id": "great_drake", "name": "Great drake", "family": "dragonkin", "levels": [14, 60], "rank": "veteran", "where": ["cinderwick_the_brass_quays", "the_ironspine_highlands", "the_steam_vent_valleys", "the_verdant_rim_jungles"], "note": "Flies over the land on some days (`great` in a region's file, `flies_over`). It comes down on whoever stays in the open under it."},
     {"id": "slag_crust", "name": "Slag crust", "family": "construct", "levels": [11, 14], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
     {"id": "oreheart", "name": "Oreheart elemental", "family": "construct", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "brass_picker", "name": "Brass picker", "family": "humanoid", "levels": [5, 7], "rank": "standard", "where": ["brambleford_vale"], "note": "The pickers have stripped the little sun inside the south gate for parts."},
@@ -3588,6 +3621,11 @@
     {"id": "letter_opener", "name": "The Letter Opener", "zone": "sylvaris_the_alabaster_spires", "place": "Along the lynx trails outside Sylvaris", "level": 6, "rank": "veteran", "family": "feline", "hp": 1.3, "damage": 1.1, "region": "emerald_reach", "relic_templates": ["Postrunner’s Slippers"], "abilities": [], "rotation": [{"ability": "pounce"}]},
     {"id": "vellum_widow", "name": "The Vellum Widow", "zone": "sylvaris_the_alabaster_spires", "place": "In the deadfalls of the Alabaster Spires", "level": 7, "rank": "veteran", "family": "spider", "hp": 1.3, "damage": 1.1, "region": "emerald_reach", "relic_templates": ["Copyist’s Cuffs"], "abilities": [], "rotation": [{"ability": "web_snare"}, {"ability": "paralytic_bite"}]},
     {"id": "tallow_tooth", "name": "Tallow-Tooth", "zone": "kraghold_the_south_rim_fjord", "place": "Among the packs above the South Rim Fjord", "level": 7, "rank": "veteran", "family": "beast", "hp": 1.3, "damage": 1.1, "region": "frozen_crown", "relic_templates": ["Lamp-Lighter’s Mantle"], "abilities": [], "rotation": [{"ability": "rend"}]},
+    {"id": "soot_daughter", "name": "The Soot Mother’s Daughter", "zone": "the_soot_glass_caldera", "place": "Overland, on some days, round the Soot Mother", "level": 35, "rank": "veteran", "family": "dragonkin", "hp": 2.0, "damage": 1.15, "region": "ashen_archipelago", "relic_templates": ["Ear for the Glass"], "abilities": [], "rotation": [{"ability": "fire_breath"}], "note": "The oldest drake of the brood. On some days she flies round the volcano (`great` in the region's file), and comes down on whoever stays in the open under her."},
+    {"id": "slag_foot", "name": "Slag-Foot", "zone": "the_soot_glass_caldera", "place": "Overland, on some days, between the lava and the sea", "level": 32, "rank": "veteran", "family": "construct", "hp": 1.9, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Cooled Toe"], "abilities": [{"id": "slag_foot_stamp", "name": "Puts a Foot Down", "level": 1, "cast": 2.4, "cooldown": 15, "dodgeable": true, "spell": true, "aoe": {"radius": 7, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "fire"}}}], "rotation": [{"ability": "slag_foot_stamp"}], "note": "A clinker as high as a house. It walks from the lava to the sea when its feet are too hot, and back when they are too cold (`great` in the region's file)."},
+    {"id": "mirrorback", "name": "Mirrorback", "zone": "the_soot_glass_caldera", "place": "Overland, at the end of its own trail", "level": 31, "rank": "veteran", "family": "basilisk", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Scale That Shows You"], "abilities": [], "rotation": [{"ability": "petrifying_gaze"}], "note": "The basilisk that found the Glass Company at supper. It has not eaten any of them. It likes to look."},
+    {"id": "squint", "name": "Squint", "zone": "the_soot_glass_caldera", "place": "Among the glass pickers of the Caldera", "level": 26, "rank": "veteran", "family": "humanoid", "hp": 1.25, "damage": 1.05, "region": "ashen_archipelago", "relic_templates": ["Squint’s Good Eye"], "abilities": [], "rotation": [{"ability": "heavy_blow"}], "note": "Looked through her own lens at the sun, once, to see whether it worked. It worked."},
+    {"id": "nine_minutes", "name": "Old Nine-Minutes", "zone": "the_soot_glass_caldera", "place": "Among the late prospectors under the Soot Mother", "level": 29, "rank": "veteran", "family": "skeleton", "hp": 1.3, "damage": 1.05, "region": "ashen_archipelago", "relic_templates": ["Keeper’s Clock, Slow"], "abilities": [], "rotation": [], "note": "The keepers of the Way-Spire sold him the clock. It loses a minute an hour, and he will not hear a word against it."},
     {"id": "scaldback", "name": "Scaldback", "zone": "the_steam_vent_valleys", "place": "Overland, on some days, across the basins, and at the end of his own trail", "level": 22, "rank": "veteran", "family": "megafauna", "hp": 1.5, "damage": 1.05, "region": "frozen_crown", "relic_templates": ["Scaldback's Tusk Ring"], "abilities": [{"id": "scaldback_shakes", "name": "Shakes It Off", "level": 1, "cast": 2.4, "cooldown": 16, "dodgeable": true, "spell": true, "aoe": {"radius": 7, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "fire"}}}], "rotation": [{"ability": "scaldback_shakes"}, {"ability": "trample"}], "note": "A mammoth bull who lay down in hot mud one winter because it was warm, and got up with half his coat gone and a grudge against everybody who was not there. No friend of the hunters' herds. On some days he crosses the wild (`great` in the region's file), and his trail leads to him. Slow enough to be left behind."},
     {"id": "nobodys_cat", "name": "Nobody's Cat", "zone": "the_steam_vent_valleys", "place": "Overland, at the end of its own trail", "level": 20, "rank": "veteran", "family": "feline", "hp": 1.25, "damage": 1.05, "region": "frozen_crown", "relic_templates": ["The Collar With No Name"], "abilities": [], "rotation": [{"ability": "pounce"}], "note": "A snow leopard with a collar. Three outposts say it belongs to one of the other two. Only sharp eyes find its trail (`trails` in the region's file)."},
     {"id": "aunt_rivet", "name": "Aunt Rivet", "zone": "the_steam_vent_valleys", "place": "Among the mud-dredgers of the warm basins", "level": 18, "rank": "veteran", "family": "humanoid", "hp": 1.25, "damage": 1.05, "region": "frozen_crown", "relic_templates": ["Aunt Rivet's Good Glove"], "abilities": [], "rotation": [{"ability": "heavy_blow"}], "note": "Named rare (data/world/veridia/rares.json). She taught every crew in the valleys to count. She is short of two fingers, from before."},
@@ -3601,6 +3639,8 @@
     {"id": "gate_shy", "name": "Gate-Shy", "zone": "the_ashen_marches", "place": "At the end of a trail that goes round the Iron Quarantine Wall", "level": 30, "rank": "veteran", "family": "boar", "pace": "heavy", "hp": 1.3, "damage": 1.1, "region": "veridia", "relic_templates": ["Gate-Shy’s Tines"], "abilities": [], "rotation": [{"ability": "tusk_gore"}], "note": "Blighted deer do not use the gates. He comes with his trail only (`trails` in the region's file)."},
     {"id": "last_white_stag", "name": "The Last White Stag", "zone": "the_ashen_marches", "place": "Overland, on some days, through the birches of the Marches", "level": 34, "rank": "veteran", "family": "boar", "pace": "heavy", "hp": 2.4, "damage": 1.2, "region": "veridia", "relic_templates": [], "abilities": [], "rotation": [{"ability": "tusk_gore"}], "note": "The oldest stag of the White Marches, from when they were white. As high as a house, and nobody has the heart to burn him. Crosses the region on some days (`great` in its file); slow enough to be left behind."},
     {"id": "ninth_guest", "name": "The Ninth Guest", "zone": "kraghold_the_south_rim_fjord", "place": "Foraging near Kraghold by day", "level": 10, "rank": "veteran", "family": "ursine", "hp": 1.3, "damage": 1.1, "region": "frozen_crown", "relic_templates": ["Supper Bell Ring"], "abilities": [], "rotation": [{"ability": "maul"}]},
+    {"id": "the_grey_mother", "name": "The Grey Mother", "zone": "the_verdant_rim_jungles", "place": "Overland, on some days, across the jungle", "level": 24, "rank": "veteran", "family": "basilisk", "hp": 2.2, "damage": 1.2, "region": "ashen_archipelago", "relic_templates": [], "abilities": [], "rotation": [{"ability": "petrifying_gaze"}], "note": "A basilisk as long as a cart and team, looking for her moulting young (`great` in the region's file). She looks at everything very closely."},
+    {"id": "greyfoot", "name": "Greyfoot", "zone": "the_verdant_rim_jungles", "place": "At the end of its own trail, off the roads round Verdant Landing", "level": 17, "rank": "veteran", "family": "feline", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": [], "abilities": [], "rotation": [{"ability": "pounce"}], "note": "The puma that got away from a basilisk, all but one paw. The paw is stone, and it has learned to hit with it (`trails` of the region)."},
     {"id": "green_pilot", "name": "The Green Pilot", "zone": "the_verdant_rim_jungles", "place": "On the ridges above Verdant Landing", "level": 16, "rank": "veteran", "family": "feline", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Pilot’s Glint"], "abilities": [], "rotation": [{"ability": "pounce"}]},
     {"id": "mud_abbot", "name": "The Mud Abbot", "zone": "the_verdant_rim_jungles", "place": "In the jungle pools by day", "level": 19, "rank": "veteran", "family": "reptile", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["The Quiet Sounding"], "abilities": [], "rotation": [{"ability": "death_roll"}]},
     {"id": "high_noon", "name": "High Noon", "zone": "solkara_the_ember_terraces", "place": "The Ember Terraces", "level": 8, "rank": "veteran", "family": "dragonkin", "hp": 1.33, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": [], "abilities": [], "rotation": [{"ability": "fire_breath"}]},
@@ -4222,6 +4262,87 @@
       "note": "A hill giant who pulls up orchards and puts the trees back with their roots in the air, because they look better to him. He crosses the river country on some days only (`great` in the region's file), a tree over his shoulder. Far above the land he walks on, and one hears him long before."
     },
     {
+      "id": "old_answer",
+      "name": "Old Answer",
+      "zone": "the_chasm_of_falling_roots",
+      "place": "Overland, on some days, wherever somebody has knocked",
+      "level": 36,
+      "rank": "veteran",
+      "family": "borer",
+      "hp": 2.8,
+      "damage": 1.3,
+      "region": "veridia",
+      "guarantee_gear": true,
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "borer_gnaw"
+        }
+      ],
+      "note": "A root worm as thick as a street. House Drath knocks on the roots to hear how far the sound goes, and this is what knocks back. It comes up on some days only (`great` in the region's file), never twice at the same spot; the ground tells one first."
+    },
+    {
+      "id": "ninth_voice",
+      "name": "The Ninth Voice",
+      "zone": "the_chasm_of_falling_roots",
+      "place": "Overland by night, in place of a hollow cantor",
+      "level": 31,
+      "rank": "veteran",
+      "family": "spectral",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": ["The Extra Part"],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "keening_wail"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): the choir of the Singing Stair had eight parts. Nobody knows who this is, and it is always a little early."
+    },
+    {
+      "id": "hush",
+      "name": "Hush",
+      "zone": "the_chasm_of_falling_roots",
+      "place": "Overland, at the end of a trail",
+      "level": 30,
+      "rank": "veteran",
+      "family": "feline",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": ["Hush's Torn Ear"],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "pounce"
+        }
+      ],
+      "note": "A black puma with a torn ear. It walks behind the singers, because nobody who listens to them turns round. A trail of the Chasm ends at it."
+    },
+    {
+      "id": "tenant",
+      "name": "The Tenant",
+      "zone": "the_chasm_of_falling_roots",
+      "place": "Overland, in place of a brown bear",
+      "level": 29,
+      "rank": "veteran",
+      "family": "ursine",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": ["The Tenant's Key"],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "maul"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): a bear that has lived in one hollow trunk so long that the trunk no longer comes off."
+    },
+    {
       "id": "noontide",
       "name": "Noontide",
       "zone": "grom_vash_the_red_crags",
@@ -4299,6 +4420,23 @@
       "abilities": [],
       "rotation": [],
       "note": "A dead knight's horse that still carries his empty saddle from barrow to barrow (`great` in the region's file). It gallops, stands to listen, and gallops on. Whoever hurts it is ridden down."
+    },
+    {
+      "id": "the_barge",
+      "name": "The Barge",
+      "zone": "duskhollow_fen",
+      "place": "Overland, on some days, from one pond to another",
+      "level": 25,
+      "rank": "veteran",
+      "family": "reptile",
+      "pace": "heavy",
+      "hp": 2.6,
+      "damage": 1.3,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [{"ability": "death_roll"}],
+      "note": "Old Tolljaw's mother, the fishers say: an alligator as long as a river barge that changes ponds on some days (`great` in the region's file)."
     },
     {
       "id": "old_slough",

@@ -1,5 +1,5 @@
 {
-  "note": "Duskhollow Fen (bible 03: Lv 14-26; bog-rotted dead, marsh-trolls, young swamp hydras, will-o'-the-wisps, spectral warhounds, cursed knights of Baron Vane; Dawnwarden witch-hunters' watch-camp). Marsh-trolls, hydras and warhounds have no model yet (issue 464).",
+  "note": "Duskhollow Fen (bible 03: Lv 14-26): in the fen every light means something (docs/overland/duskhollow_fen.md). Green lights lead one off the road at night (`light` in `trails`), the drowned get up when the fog lies on the water, and by day it belongs to alligators and black boars. Marsh-trolls, hydras and warhounds have no model yet (issue 464).",
   "pockets": {
     "pond": 7,
     "wall_stub": 5,
@@ -11,39 +11,51 @@
   "life": [
     {
       "recipe": "murk_slime_pool",
-      "per_km2": 3.4
+      "per_km2": 3.6
     },
     {
       "recipe": "alligator_pond",
-      "per_km2": 2.9
+      "per_km2": 5.4
+    },
+    {
+      "recipe": "peat_boars",
+      "per_km2": 6.5
+    },
+    {
+      "recipe": "fen_drowned",
+      "per_km2": 5.2
     },
     {
       "recipe": "murkwatcher_pond",
-      "per_km2": 2.3
+      "per_km2": 2.8
     },
     {
       "recipe": "mist_wraiths",
-      "per_km2": 2.9
+      "per_km2": 2.4
     },
     {
       "recipe": "marsh_lights",
-      "per_km2": 3.4
+      "per_km2": 2.8
     },
     {
       "recipe": "vane_revenants",
-      "per_km2": 2.9
+      "per_km2": 3.4
     },
     {
       "recipe": "vane_knight_patrol",
-      "per_km2": 1.15
+      "per_km2": 0.9
     },
     {
       "recipe": "fen_banshee",
-      "per_km2": 1.15
+      "per_km2": 1.0
+    },
+    {
+      "recipe": "fen_warden_round",
+      "per_km2": 0.8
     },
     {
       "recipe": "skirmish_fen",
-      "per_km2": 1.2
+      "per_km2": 1.0
     }
   ],
   "at_places": [
@@ -56,5 +68,520 @@
       "recipe": "vanes_drowned"
     }
   ],
-  "bog": true
+  "bog": true,
+  "holders": [
+    {
+      "note": "The Long Table: at night and in fog House Vane sits down again, by day Red Briar men look for the silver.",
+      "place": "vanes_long_table",
+      "offset_m": [
+        7,
+        -6
+      ],
+      "who": [
+        {
+          "recipe": "vane_revenants",
+          "weight": 4,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        },
+        {
+          "recipe": "fen_diggers",
+          "weight": 2,
+          "sign": "robbers",
+          "active": [
+            "day clear",
+            "day rain"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The landing of the sunken ferry: an alligator suns itself on it by day, the drowned climb out when the fog comes.",
+      "place": "elsins_ferry",
+      "offset_m": [
+        -13,
+        -9
+      ],
+      "who": [
+        {
+          "recipe": "alligator_pond",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "fen_drowned_door",
+          "weight": 3,
+          "active": [
+            "night",
+            "fog"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Dry ground under trees and stones.",
+      "kind": "copse",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "fen_wardens",
+          "weight": 2,
+          "sign": "wardens"
+        },
+        {
+          "recipe": "fen_diggers",
+          "weight": 2,
+          "sign": "robbers",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "vane_revenants",
+          "weight": 2,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Dry ground under trees and stones.",
+      "kind": "fallen_giant",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "fen_wardens",
+          "weight": 2,
+          "sign": "wardens"
+        },
+        {
+          "recipe": "murk_slime_pool",
+          "weight": 1
+        },
+        {
+          "recipe": "vane_revenants",
+          "weight": 2,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The barony's sunken walls: Red Briar men dig for its silver by day, its dead stand there again at night and in fog, and now and then the Dawnwardens hold one.",
+      "kind": "wall_stub",
+      "most": 5,
+      "who": [
+        {
+          "recipe": "fen_diggers",
+          "weight": 3,
+          "sign": "robbers",
+          "active": [
+            "day clear",
+            "day rain"
+          ]
+        },
+        {
+          "recipe": "vane_revenants",
+          "weight": 3,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        },
+        {
+          "recipe": "fen_wardens",
+          "weight": 2,
+          "sign": "wardens"
+        },
+        {
+          "recipe": "fen_banshee",
+          "weight": 1,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "A pond is whoever's is awake: alligators by day, the watcher by night, the drowned when the fog comes.",
+      "kind": "pond",
+      "most": 6,
+      "who": [
+        {
+          "recipe": "alligator_pond",
+          "weight": 3,
+          "sign": "beasts",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "murkwatcher_pond",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "fen_drowned_door",
+          "weight": 3,
+          "active": [
+            "fog"
+          ]
+        },
+        {
+          "recipe": "murk_slime_pool",
+          "weight": 1
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "trails": [
+    {
+      "id": "honest_light",
+      "note": "It waits for whoever stands still. The barony threw its silver into the bog before the water came, and somebody still watches over it.",
+      "maker": "marsh_light",
+      "count": [
+        1,
+        1
+      ],
+      "cunning": "easy",
+      "light": "patient",
+      "to": [
+        [
+          1120,
+          1190
+        ],
+        [
+          920,
+          2400
+        ],
+        [
+          2590,
+          1970
+        ],
+        [
+          1440,
+          2260
+        ]
+      ],
+      "fills_h": 72,
+      "leads": {
+        "buried": "Vane's sunken chest"
+      }
+    },
+    {
+      "id": "second_light",
+      "note": "It waits for whoever stands still.",
+      "maker": "marsh_light",
+      "count": [
+        1,
+        1
+      ],
+      "cunning": "easy",
+      "light": "patient",
+      "to": [
+        [
+          2420,
+          920
+        ],
+        [
+          720,
+          1320
+        ],
+        [
+          2070,
+          2200
+        ]
+      ],
+      "fills_h": 72,
+      "leads": {
+        "buried": "a drowned man's strongbox"
+      }
+    },
+    {
+      "id": "hungry_light",
+      "note": "It comes back for whoever stands still, and a murkwatcher waits at its end.",
+      "maker": "marsh_light",
+      "count": [
+        1,
+        1
+      ],
+      "cunning": "easy",
+      "light": "eager",
+      "to": [
+        [
+          670,
+          1270
+        ],
+        [
+          2120,
+          2220
+        ],
+        [
+          370,
+          1820
+        ]
+      ],
+      "leads": {
+        "lair": "murkwatcher_pond"
+      }
+    },
+    {
+      "id": "reedwifes_light",
+      "note": "It comes back for whoever stands still: the green lantern of Elsin of the Reeds, who drowned with the ferry.",
+      "maker": "marsh_light",
+      "count": [
+        1,
+        1
+      ],
+      "cunning": "easy",
+      "light": "eager",
+      "to": [
+        [
+          1300,
+          1213
+        ],
+        [
+          2580,
+          2120
+        ],
+        [
+          320,
+          1720
+        ]
+      ],
+      "leads": {
+        "named": "elsin_of_the_reeds"
+      }
+    },
+    {
+      "id": "rooted_peat",
+      "note": "Black boars have turned the peat over on their way home.",
+      "maker": "peat_boar",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "hair",
+        "dung"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2420,
+          770
+        ],
+        [
+          970,
+          2420
+        ],
+        [
+          370,
+          1920
+        ]
+      ],
+      "leads": {
+        "lair": "peat_boars"
+      }
+    },
+    {
+      "id": "diggers_haul",
+      "note": "Red Briar men dragged something heavy out of the barony's walls.",
+      "maker": "people",
+      "who": "diggers",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2470,
+          1020
+        ],
+        [
+          1170,
+          1220
+        ],
+        [
+          2600,
+          1880
+        ]
+      ],
+      "leads": {
+        "buried": "Diggers' sack"
+      }
+    },
+    {
+      "id": "tolljaws_slide",
+      "note": "A tail as broad as a door went through the reeds.",
+      "maker": "old_tolljaw",
+      "count": [
+        1,
+        1
+      ],
+      "prints": [
+        "claw",
+        "slither"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          720,
+          1320
+        ],
+        [
+          2070,
+          2220
+        ],
+        [
+          920,
+          2420
+        ]
+      ],
+      "leads": {
+        "named": "old_tolljaw"
+      }
+    },
+    {
+      "id": "last_round",
+      "note": "One Dawnwarden went out into the fen and did not come back.",
+      "maker": "people",
+      "who": "a Dawnwarden",
+      "count": [
+        1,
+        1
+      ],
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "blood",
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          2620,
+          1920
+        ],
+        [
+          320,
+          1720
+        ],
+        [
+          1300,
+          2150
+        ]
+      ],
+      "leads": {
+        "buried": "Witch-hunter's field chest"
+      }
+    },
+    {
+      "id": "night_porters",
+      "note": "Something without breath carried a coffer through the bog and left hardly a mark.",
+      "maker": "vane_man_at_arms",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          2070,
+          2170
+        ],
+        [
+          670,
+          1270
+        ],
+        [
+          2470,
+          1470
+        ]
+      ],
+      "leads": {
+        "buried": "Baron Vane's travelling coffer"
+      }
+    }
+  ],
+  "great": {
+    "note": "By day the Barge changes ponds, in the fog of some nights the whole drowned village walks behind a knight. Most days have nothing.",
+    "often": 0.3,
+    "may": [
+      {
+        "id": "the_barge",
+        "what": "crosses",
+        "who": [
+          "the_barge"
+        ],
+        "weight": 3,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "drowned_procession",
+        "what": "crosses",
+        "who": [
+          "vane_plate_knight",
+          "drowned_villager",
+          "drowned_villager",
+          "drowned_villager",
+          "drowned_villager",
+          "drowned_villager",
+          "drowned_villager",
+          "drowned_villager",
+          "drowned_villager",
+          "drowned_villager"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 2.2
+      }
+    ]
+  },
+  "birds": "crow"
 }

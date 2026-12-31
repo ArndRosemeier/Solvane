@@ -8,5 +8,8 @@
   "least_m": 120,
   "bend_deg": 60,
   "bend_m": 70,
-  "bend_note": "Nobody walks dead straight: the way swings up to `bend_deg` degrees to either side, over about `bend_m` metres."
+  "bend_note": "Nobody walks dead straight: the way swings up to `bend_deg` degrees to either side, over about `bend_m` metres.",
+  "light_from_h": 20.5,
+  "light_lies_h": 9,
+  "light_note": "The hours of the lights that lead somebody (`light` of a trail): out at this hour, for so many, and to the next end every night."
 }

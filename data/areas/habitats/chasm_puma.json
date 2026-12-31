@@ -1,0 +1,36 @@
+{
+  "note": "A puma of the pale wood lies on roots and rocks above the way by day. The nights belong to the singers, and it keeps out of their sound.",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 0.8,
+    "gully": 0.7,
+    "boulder_field": 0.7,
+    "wood": 1.0,
+    "wood_edge": 0.7,
+    "fallen_giant": 0.8,
+    "meadow": 0.2
+  },
+  "avoids": {
+    "town": 150,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.55
+  ],
+  "territory_m": 225,
+  "way": "loner",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ],
+  "resident_chance": 0.82,
+  "prey": [
+    "razorback_boar",
+    "red_deer_hind",
+    "wild_rabbit",
+    "honey_badger"
+  ]
+}

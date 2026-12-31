@@ -1,0 +1,37 @@
+{
+  "note": "One of the dead on the way up to the crater, or two. The fire that caught them is still in their ribs.",
+  "id": "late_prospectors",
+  "name": "Late prospectors",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      60
+    ],
+    "pause_s": [
+      9,
+      9
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "late_prospector",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "late_prospector",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

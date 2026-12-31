@@ -1,0 +1,23 @@
+{
+  "note": "The singers of the old stair, come up by night to where the wood still gives them their note.",
+  "id": "chasm_choir",
+  "name": "Hollow cantors at the pipes",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "hollow_cantor",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "hollow_cantor",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "note": "Everywhere the ground is wet. Everything here eats them.",
+  "homes": {
+    "wood": 0.7,
+    "wood_edge": 0.8,
+    "thicket": 0.9,
+    "glade": 0.8,
+    "pond": 0.6,
+    "meadow": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 90,
+  "way": "herd",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ]
+}

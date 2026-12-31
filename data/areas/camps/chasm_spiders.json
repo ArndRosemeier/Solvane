@@ -1,0 +1,23 @@
+{
+  "note": "Crystal-spiders that came up a root and stayed: one, seldom two.",
+  "id": "chasm_spiders",
+  "name": "Crystal-spiders from below",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "crystal_spider",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "crystal_spider",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

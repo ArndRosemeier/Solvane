@@ -453,6 +453,7 @@
       }
     },
     "creatures": {
+      "drath_listener": "dagger", "drath_runner": "dagger", "rim_watch_warden": "longsword_1h", "rim_watch_bow": "longbow",
       "pyre_mourner": "own",
       "pyre_bearer": "own",
       "pyre_lamplighter": "own",
@@ -581,6 +582,9 @@
       "sack_dodger": "dagger",
       "mill_whistler": "recurve",
       "dust_lighter": "club",
+      "glass_picker": "scavengers",
+      "glass_sorter": "scavengers",
+      "squint": "scavengers",
       "brass_dredger": "scavengers",
       "aunt_rivet": "scavengers",
       "goblin_scrap_crew": "scavengers",
@@ -3865,6 +3869,9 @@
     {"id": "the_unlisted_keepsake", "name": "The Missing Page", "source": "the_unlisted", "base": "amulet", "rarity": "rare", "ilvl": 29, "material": "A folded page of the Court’s book, blank on both sides", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
     {"id": "gate_shy_keepsake", "name": "Gate-Shy’s Tines", "source": "gate_shy", "base": "band", "rarity": "rare", "ilvl": 30, "material": "A ring of grey antler with a crack of light in it", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "ninth_guest_keepsake", "name": "Supper Bell Ring", "source": "ninth_guest", "base": "band", "rarity": "rare", "ilvl": 10, "material": "Hammered brass from a split sledge bell", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "ninth_voice_keepsake", "name": "The Extra Part", "source": "ninth_voice", "base": "amulet", "rarity": "rare", "ilvl": 31, "material": "A sheet of birch bark with one line of music, folded into silver", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
+    {"id": "hush_keepsake", "name": "Hush's Torn Ear", "source": "hush", "base": "band", "rarity": "rare", "ilvl": 30, "material": "A strip of black hide, stitched round a ring that does not click", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
+    {"id": "tenant_keepsake", "name": "The Tenant's Key", "source": "tenant", "base": "band", "rarity": "rare", "ilvl": 29, "material": "A knot hole with the wood still round it, worn smooth by one thumb-sized claw", "locked": [{"stat": "max_hp", "share": 0.5}, {"stat": "str", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "green_pilot_keepsake", "name": "Pilot’s Glint", "source": "green_pilot", "base": "band", "rarity": "rare", "ilvl": 16, "material": "Cat’s-eye set in a loop of dark glass", "locked": [{"stat": "crit_pct", "share": 0.5}, {"stat": "dex", "share": 0.5}], "signature": "amber_eye_pounce", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
     {"id": "mud_abbot_keepsake", "name": "The Quiet Sounding", "source": "mud_abbot", "base": "amulet", "rarity": "rare", "ilvl": 19, "material": "A green tooth on a knotted sounding line", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
     {
@@ -4475,6 +4482,11 @@
         "sustain"
       ]
     },
+    {"id": "soot_daughter_ear", "name": "Ear for the Glass", "source": "soot_daughter", "base": "torc", "rarity": "rare", "ilvl": 35, "material": "A curl of drake horn that hums when it stands on glass", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "slag_foot_toe", "name": "Cooled Toe", "source": "slag_foot", "base": "band", "rarity": "rare", "ilvl": 32, "material": "Black stone, still warm on the inside", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "mirrorback_scale", "name": "Scale That Shows You", "source": "mirrorback", "base": "torc", "rarity": "rare", "ilvl": 31, "material": "A basilisk scale one can shave in", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "squint_eye", "name": "Squint’s Good Eye", "source": "squint", "base": "band", "rarity": "rare", "ilvl": 26, "material": "A smoked lens in a brass ring, scorched on one side", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "nine_minutes_clock", "name": "Keeper’s Clock, Slow", "source": "nine_minutes", "base": "band", "rarity": "rare", "ilvl": 29, "material": "A brass clock case with a finger hole. It ticks when it feels like it", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "scaldback_ring", "name": "Scaldback's Tusk Ring", "source": "scaldback", "base": "torc", "rarity": "rare", "ilvl": 22, "material": "Bog-brown ivory, polished by a tree he did not like", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "herd_heart", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "nobodys_collar", "name": "The Collar With No Name", "source": "nobodys_cat", "base": "amulet", "rarity": "rare", "ilvl": 20, "material": "Red leather and a brass plate with nothing on it", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "amber_eye_pounce", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
     {"id": "rivet_glove", "name": "Aunt Rivet's Good Glove", "source": "aunt_rivet", "base": "leather_hands", "rarity": "rare", "ilvl": 18, "material": "Boiled hide with room for three fingers", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "tide_ratchet", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "sustain"]},

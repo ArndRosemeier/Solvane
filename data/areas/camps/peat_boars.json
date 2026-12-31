@@ -1,0 +1,15 @@
+{
+  "note": "Black boars of the fen: they root in the peat by day and lie up at night.",
+  "id": "peat_boars",
+  "name": "Peat boars",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "peat_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

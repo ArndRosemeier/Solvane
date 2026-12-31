@@ -10,6 +10,64 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - On some days the Wool-Gatherer, a cyclops as tall as a house, takes his rams across the heights, or a giant and a cyclops fight for a pass. Five trails lead to a lair, a manticore, buried things and Old Counterweight, who sat down in the scale and never got up. Grandmother Updraft and Mind-the-Drop are about, too.
 - Wind blows through the passes, and what falls from the sky there is snow.
 
+## 1.385 (2026-12-31)
+
+- **The Chasm of Falling Roots is wild** (levels 22 to 36): the roots carry every sound, and everybody listens at them. House Drath's listeners and
+  the Rim-Watch take each other's posts, hollow singers go from trunk to trunk by night, and a crystal-spider hangs where its threads show. Almost
+  everybody goes alone or in a pair. The region has small places and treasure now; it had neither.
+- **The Long Ear**, a bronze ear trumpet as high as a house by the road east of Morrow: who stands at it hears far-off places. **The Choir Stalls**, nine
+  hollow trunks on the southern headland that hum in the wind and are heard long before they are seen. **The Lift That Was Cut**, a winch at the cliff.
+- **Old Answer**, a root worm, comes up on some days where somebody has knocked. On others a whole choir goes by, or the watch and the listeners meet.
+- Six trails, one of them to Hush, a black puma; the Ninth Voice and the Tenant are two named beasts more.
+- Hollow cantors shine a little, so that one sees them by night. The fallen tree in the Orchard of Roots (Amber Riverlands) lies on the ground.
+
+## 1.384 (2026-12-31)
+
+- Three new sights in the Steam-Vent Valleys. In **the Mammoth Graveyard** the old ones lie on warm ground, whole skeletons and skulls with their tusks; some days a living one stands among them. Round the pools of **the Small Kettles**
+  five holes blow, each to a beat of its own, and between them stands a cart full of brass that nobody could pull out. **The Still Hollow** is quiet: hinds and a fox lie in the yellow grass as if asleep, and in the middle stands a sledge, still packed.
+- For makers: the hero kinds of small places can be dressed as well (`dress` in pockets.json), and their rocks take the stone of their region.
+
+## 1.383 (2026-12-31)
+
+- The game starts again. Since the Soot-Glass Caldera got its places that change hands (1.381), two kinds in the Verdant Rim next door had no room left, and that stopped the start. They are taken out of the Rim's list.
+
+## 1.382 (2026-12-31)
+
+- In the Whispering Deepwood one of the dwarves' trails no longer ends on a rock nobody can climb, and the great silver-veined stump is solid in its middle.
+
+## 1.381 (2026-12-31)
+
+- The Soot-Glass Caldera is wild, and there the night is the better half: whatever is dangerous is hot, and whatever is hot glows after dark. By day the same drakes and the
+  same walking stone lie black on black glass. Goblins gather glass by lantern light, mirror basilisks look at whoever comes by, and the prospectors who came down too late still walk up every night.
+- West of the volcano lies a black glass plain now, where only steep rock was. Five cracks in the ground spit fire, and twice in two days an ash storm comes over and lights the embers.
+- Two sights on the plain: the Glass Company, seven goblins who had just sat down to supper, and the Burning Lens.
+- On some days the Soot Mother's Daughter flies round the mountain, or Slag-Foot goes down to the sea to cool its feet. Five trails, one of them to a basilisk named Mirrorback.
+
+## 1.380 (2026-12-31)
+
+- When the graphics card hangs, the crash report names the drawing step it stood in on NVIDIA cards too, and what the driver says of it. Until now the report of such a crash was empty there.
+
+## 1.379 (2026-12-31)
+
+- Two new sights in the Ashen Marches. In the Queue ten carts still wait before the Quarantine Wall, with birches grown through them; the numbers on the tailboards are 14 to 23. The Bee Wall is a white bow of niches with a straw hive in each, black ribbons on some, and no bees since 568. Who is there changes from day to day and from day to night, and sometimes it is nobody.
+- The trail of the last beekeeper may lead to the Bee Wall now.
+- For makers: `lod:ash_birch`, the thin yellow birch of the Marches, can stand in any small place.
+
+## 1.378 (2026-12-31)
+
+- The Verdant Rim Jungles are full of statues, and nobody carved them. A basilisk as long as a cart and team, the Grey Mother, crosses the jungle on some days and looks for her young.
+- Thorn-shamblers stand among the plants and are one of them until it rains; then they walk. Liana-weavers hang webs across the ways, Scale-Kin hunters set snares and throw darts, moss-back boars are everybody's supper, and by night the alligators walk from pond to pond.
+- Two new sights: the Grey Herd, eleven boars that will never get away from the puma behind them, and the Honest Sculptor's stall beside the Glass Road. They and five other places belong to somebody else from day to day.
+- Six trails lead to buried things, to an alligator's bed and to Greyfoot, a puma with one paw of stone.
+
+## 1.377 (2026-12-31)
+
+- Duskhollow Fen is wild now, and every light in it means something. Green lights lead you off the road at night. Some wait when you stand still, and lead to what the barony buried. Others come back for you, and something hungry is at their end. A warm light is the Dawnwardens, a cold one the dead of House Vane.
+- By day the fen belongs to alligators and black peat boars, and Red Briar men dig in the old walls. When fog lies on the water, the drowned get up. On some days the biggest alligator of the fen changes ponds, and on some nights a whole village walks.
+- Two new sights: a ferry that sank at its own landing in the Black Mere, with a lantern still burning under the water, and the long table where House Vane sat down to its last supper.
+- The dead who carry a lantern carry a cold blue one everywhere, and ghosts and marsh-lights that shine are seen from afar at night.
+- For makers: `light` on a trail makes it a light that goes ahead (docs/overland/trails.md); `prop:cold_lantern` and `prop:green_lantern` for small places.
+
 ## 1.376 (2026-12-31)
 
 - Foreman Halfcord leaves his axe behind when he falls, and a stag beetle's antler has its picture in the bag.
