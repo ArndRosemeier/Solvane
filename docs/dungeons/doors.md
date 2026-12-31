@@ -7,10 +7,11 @@ Arnd (2026-12-28): the last three dungeons he looked at all had a door that read
 A door is a fitting of kind `door` in `data/dungeons/<id>.json`:
 
 ```json
-{"kind": "door", "id": "bowl_net", "at": [-592, 23.1, 1771], "yaw": 49, "name": "Matriarch’s net",
- "key": "roost_capstan", "look": "net",
- "shut": "A net across the way, hauled tight by a capstan",
- "says": "The capstan spins free, and the net goes up."}
+{"kind": "door", "id": "bowl_net", "at": [-592, 26.95, 1772.8], "yaw": 54, "name": "Matriarch’s net",
+ "opens": "hand", "look": "net", "open": "Let the net down", "close": "Haul the net tight",
+ "shut": "A net across the way, hauled tight. The line runs back to a cleat on the ledge side.",
+ "says": "The line comes off its cleat, and the net comes down with a year of feathers in it.",
+ "handle": {"at": [-588.7, 26.3, 1773.3], "yaw": 325, "pull": "rope"}}
 ```
 
 | `opens` | What it asks | Needs |
