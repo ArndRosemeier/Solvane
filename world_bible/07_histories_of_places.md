@@ -403,6 +403,10 @@ After the Sundering the garrison went home and did not come back. For six hundre
 
 They dug well. The Redjaws have turned the Concord's vaults into a spiralling warren, a shaft and a flooded brewery, with kennels for their war-hyenas and a hall for their chief. From it they raid Oakhaven's logging camps and Brambleford's orchards, and every few years the rangers and militia go in and drive them deeper, which so far has only made the warren larger. Their present chief, whom the rangers call War-Chief Ironmaw, carries a Concord greatsword taken from the old garrison's armoury. The gnolls believe it makes him unkillable. So far the evidence is on their side.
 
+Lately they have not been raiding but preparing. The rangers hear war horns under the crag, a new one at every watch, and a scout who got as far as the lower halls saw a pine trunk on four wheels with an iron head. There is only one gate in the north that such a thing would fit.
+
+The tower's log ends in the middle of a page. Oakhaven has always taught that the garrison marched home in good order. The rolls count thirty-one who left and twenty-two who arrived, and a cistern of that size needs a sluice, a sluice needs a keeper, and a keeper needs a way to walk. No gnoll has mentioned one. Perhaps nobody has asked.
+
 The rangers mark the way down by the scraps of red cloth the gnolls tie at every turning. The red, I am told, is a warning to other packs. To us it is a map.
 
 > Three scouts described Ironmaw's throne to our painter. They agreed on nothing but the smell. I have put all three descriptions on file. The smell I have left to the painting.
