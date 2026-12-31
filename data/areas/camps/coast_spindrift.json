@@ -1,0 +1,28 @@
+{
+  "note": "A piece of the storm that got up over the cliff and did not go back (Sundered Coast alone).",
+  "id": "coast_spindrift",
+  "name": "Spindrift",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      50
+    ],
+    "pause_s": [
+      12,
+      28
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "spindrift",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

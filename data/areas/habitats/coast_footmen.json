@@ -1,0 +1,27 @@
+{
+  "note": "From dusk to dawn along the edge, and in fog, when one cannot see that the house is gone.",
+  "homes": {
+    "meadow": 1,
+    "outcrop": 0.7,
+    "cairn": 0.9,
+    "wall_stub": 1,
+    "wood_edge": 0.5,
+    "boulder_field": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 30,
+    "camp": 75
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 240,
+  "way": "haunt",
+  "active": [
+    "dusk",
+    "night",
+    "fog"
+  ]
+}

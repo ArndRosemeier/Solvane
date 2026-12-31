@@ -460,6 +460,7 @@
     "wool_gatherer": {"set": "step/giant", "stride_m": 3.2, "shakes_m": 120},
     "old_slough": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
     "the_barge": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 90},
+    "grand_cru": {"set": "step/giant", "stride_m": 2.0, "shakes_m": 40},
     "last_white_stag": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 90},
     "old_ironhide": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 100}
   },
