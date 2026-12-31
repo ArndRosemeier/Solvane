@@ -604,7 +604,9 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                             c.id, mob.creature, b.level, mob.level
                         )));
                     }
-                } else if c.nest.is_none() || !rules.mobs.sources.kinds.contains_key(&mob.creature) {
+                } else if let (Some(nest), Some(source)) = (&c.nest, rules.mobs.sources.kinds.get(&mob.creature)) {
+                    nest.check(&c.id, source)?;
+                } else {
                     let def = rules
                         .creature(&mob.creature)
                         .map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;
