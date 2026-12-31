@@ -178,19 +178,28 @@
       "name": "Mirror Shackles",
       "level": 3,
       "description": "Pin an enemy in place while you retreat or renew a broken charm. Direct hits can shatter the shackles.",
-      "costs": [{ "resource": "mana", "amount": 22 }],
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 22
+        }
+      ],
       "cast": 1.0,
       "range": 30,
       "spell": true,
       "effects": {
         "school": "psychic",
-        "statuses": [{
-          "id": "mirror_shackles",
-          "duration": 12,
-          "tags": ["root"],
-          "cc": "root",
-          "break_chance_on_hit": 0.15
-        }]
+        "statuses": [
+          {
+            "id": "mirror_shackles",
+            "duration": 12,
+            "tags": [
+              "root"
+            ],
+            "cc": "root",
+            "break_chance_on_hit": 0.15
+          }
+        ]
       }
     },
     {
@@ -816,8 +825,32 @@
     "finish": "separate"
   },
   "first_lessons": [
-    {"ability": "mesmerize", "description": "Sleep one and spare it", "outcome": {"status": "mesmerized"}, "when": [{"if": "has_aggro"}], "pressure": "pair"},
-    {"ability": "mirror_skin_rune", "description": "Ward against a lone foe", "outcome": {"status": "mirror_skin_rune"}, "when": [{"if": "in_combat"}], "pressure": "single"}
+    {
+      "ability": "mesmerize",
+      "description": "Sleep one and spare it",
+      "outcome": {
+        "status": "mesmerized"
+      },
+      "when": [
+        {
+          "if": "has_aggro"
+        }
+      ],
+      "pressure": "pair"
+    },
+    {
+      "ability": "mirror_skin_rune",
+      "description": "Ward against a lone foe",
+      "outcome": {
+        "status": "mirror_skin_rune"
+      },
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ],
+      "pressure": "single"
+    }
   ],
   "rotation": [
     {
@@ -1454,6 +1487,32 @@
       },
       "cast": 0.8,
       "description": "Surround yourself with four little water spirits circling in the air. Breathe underwater."
+    }
+  ],
+  "passives": [
+    {
+      "level": 9,
+      "name": "Divided Minds",
+      "text": "Many minds are easy to confuse. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage, deal 25% more and Mana comes back twice as fast.",
+      "status": {
+        "id": "divided_minds",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.25
+          },
+          {
+            "stat": "regen_pct",
+            "value": 1.0
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.25
+          }
+        ],
+        "outnumbered": 15
+      }
     }
   ]
 }

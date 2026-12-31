@@ -89,6 +89,8 @@ mod trade_tests;
 #[cfg(test)]
 mod person_tests;
 #[cfg(test)]
+mod crowd_tests;
+#[cfg(test)]
 mod pet_tests;
 #[cfg(test)]
 mod world_only_tests;
@@ -491,6 +493,8 @@ pub struct Unit {
     aggro_off: bool,
     /// The alarm of its den is up. Mutate only via `Fight::set_alarmed`.
     alarmed: bool,
+    /// When two or more enemies last fought it, in this fight (`Fight::count_foes`).
+    crowd_at: Option<f32>,
     /// Raised (`Effects::raise_fallen`) since it last came into the world.
     raised: bool,
     /// Which way it looks (degrees), for a player. Without it a unit looks at its target.
@@ -678,6 +682,7 @@ impl Unit {
             swings: Swings::On,
             aggro_off: false,
             alarmed: false,
+            crowd_at: None,
             raised: false,
             yaw_deg: None,
             journey: None,
@@ -721,6 +726,7 @@ impl Unit {
             swings: Swings::Off,
             aggro_off: false,
             alarmed: false,
+            crowd_at: None,
             raised: false,
             yaw_deg: None,
             journey: None,
@@ -1885,7 +1891,7 @@ impl<'r> Fight<'r> {
         let mut v = 0.0;
         for s in &self.units[id].statuses {
             for m in &s.def.mods {
-                if m.stat == stat {
+                if m.stat == stat && (s.def.outnumbered <= 0. || self.outnumbered(id, s.def.outnumbered).is_some()) {
                     let lv = self.units[s.source].sheet.level.max(1) as f32 - 1.0;
                     v += (m.value + m.per_level * lv) * s.stacks as f32;
                 }
@@ -2072,6 +2078,7 @@ impl<'r> Fight<'r> {
                 unresistable: true,
                 form: None,
                 pastime: None,
+                outnumbered: 0.0,
             },
         );
         true
@@ -4351,6 +4358,7 @@ impl<'r> Fight<'r> {
             if !self.units[id].alive {
                 continue;
             }
+            self.count_foes(id);
             self.finish_cast(id);
             self.tick_statuses(id);
             // The dead do not mend.
@@ -5681,6 +5689,7 @@ mod tests {
                 unresistable: true,
                 form: None,
                 pastime: None,
+                outnumbered: 0.0,
             },
         );
         let _ = f.take_events();
