@@ -323,6 +323,12 @@ pub struct StairFlight {
 }
 
 impl StairFlight {
+    /// How high one stands on it at the x and z of `p`, if it is there.
+    fn step_at(&self, p: [f32; 3]) -> Option<f32> {
+        let (off, t) = flat::to_line(p, self.bottom_at, self.top_at);
+        (off < self.width_m * 0.5).then_some(self.bottom_at[1] + t * self.rise_m)
+    }
+
     pub(super) const MAX_RISER_M: f32 = 0.20;
 
     // The last few centimetres of rise depend on the rock at both landings.
@@ -836,6 +842,12 @@ impl Warren {
     /// Shared cyclic delve plan, if this warren is a generated delve.
     pub fn delve(&self) -> Option<&DelvePlan> {
         self.delve.as_ref()
+    }
+
+    /// The step of a built stair under `p`, no farther down than `reach`.
+    pub fn stair_below(&self, p: [f32; 3], reach: f32) -> Option<f32> {
+        let flights = self.delve().into_iter().flat_map(|plan| &plan.stairs);
+        flights.filter_map(|s| s.step_at(p)).filter(|y| (p[1] - reach..=p[1]).contains(y)).reduce(f32::max)
     }
 
     /// Load and build every delve against its own terrain.
