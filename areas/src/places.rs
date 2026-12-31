@@ -156,6 +156,10 @@ pub struct Habitat {
     /// When it is out: always, day, night, dawn, dusk.
     #[serde(default = "always")]
     pub active: Vec<String>,
+    /// What it eats: `creature`s of the bestiary, wild animals too. Now and then it hunts one
+    /// where a player can see it, and it comes to a carcass (`ai.json` `prey`).
+    #[serde(default)]
+    pub prey: Vec<String>,
 }
 
 impl Habitat {

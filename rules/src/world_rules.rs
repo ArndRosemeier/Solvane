@@ -670,6 +670,7 @@ pub struct Ai {
     pub crew: crate::crew::CrewAi,
     pub nests: crate::crew::NestAi,
     pub hangs: crate::crew::HangAi,
+    pub prey: crate::prey::PreyAi,
     pub dark_hour: crate::crew::DarkHourAi,
     pub vents: VentRules,
     pub note: String,
@@ -703,6 +704,7 @@ impl Ai {
         self.crew.validate()?;
         self.nests.validate()?;
         self.hangs.validate()?;
+        self.prey.validate()?;
         self.lunge.validate()
     }
 }

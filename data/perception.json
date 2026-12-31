@@ -11,6 +11,12 @@
   },
   "reach_m": 1.5,
   "reach_note": "Within arm's reach everybody notices everything: no distance is ever shorter than this.",
+  "tracks": {
+    "easy": 0.7,
+    "sharp": 1.05,
+    "rare": 1.45,
+    "note": "Trails in the open land are the one hidden thing with a fixed threshold: whoever has less cunning than a trail asks for sees nothing of it, not even within arm's reach. The three steps are shares of the ordinary cunning at the level of the land the trail lies on. At level 10 that makes 15, 23 and 31, where a warrior has 20, a monk 29 and a thief 32 (a warrior has 32 at level 30). Cunning from gear counts as it does everywhere."
+  },
   "sense_traps_m": 6.0,
   "sense_traps_note": "Metres a trap is noticed earlier while Sense Traps lasts. The Dwarf's Stone-Sense (search_m) adds to traps and secrets, the Sylvari's Keen Eye (detect_m) to whoever is in hiding: races.json.",
   "bodies": {
@@ -48,9 +54,9 @@
     "note": "Enemies. `by_height`: [height in m, metres at which ordinary cunning notices it], the first guess; `families` multiplies it for quiet or loud kinds. Under the open sky by day everything carries `daylight` times as far. `lurkers` hide while they stand still and are noticed only from these metres, whatever their size; they alone may surprise. `hanging`: the same for whoever waits under a roof or as a statue (`hangs`, `statue` in an encounters file) or goes under a veil (`veiled` pairs of a crew). Anybody else is noticed at `before_it_notices` times the distance from which it would notice an unlit player, at the least. `behind_wall`: heard but not seen, that share of the distance, and only a vague mark. What slips away leaves a mark that fades over `fades_s` seconds. The best eyes within `group_m` metres count for everyone."
   },
   "senses": {
-    "tracking": { "tags": ["animal"], "metres": 100, "skill": "tracking", "underground": false },
-    "master_tracking": { "tags": ["animal", "humanoid"], "metres": 100, "skill": "tracking", "underground": false },
-    "sense_the_dead": { "tags": ["undead"], "metres": 60, "underground": true }
+    "tracking": { "tags": ["animal"], "metres": 100, "skill": "tracking", "underground": false, "trails": 0.4 },
+    "master_tracking": { "tags": ["animal", "humanoid"], "metres": 100, "skill": "tracking", "underground": false, "trails": 0.4 },
+    "sense_the_dead": { "tags": ["undead"], "metres": 60, "underground": true, "trails": 0.4 }
   },
-  "senses_note": "Class gifts by the id of the utility or ability, from the level the class has it: creatures with one of the tags are felt through walls and hills within `metres` (times the class skill, if one is named) as a vague mark. A lurker is never felt."
+  "senses_note": "Class gifts by the id of the utility or ability, from the level the class has it: creatures with one of the tags are felt through walls and hills within `metres` (times the class skill, if one is named) as a vague mark. A lurker is never felt. `trails`: on the trails of such creatures the same gift counts as this share of the ordinary cunning more (times the class skill)."
 }
