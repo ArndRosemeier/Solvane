@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.316 (2026-12-31)
+
+- The Pineward March round Oakhaven is wilder. Its clearings, fallen trees and high rocks change hands: one day the militia hold one, another day the Redjaw, wolves, a bear or nobody.
+- Wolves and spiders there come alone or in pairs, no longer in threes. Fewer groups stand at the same spot every day.
+- Five trails to follow, from a stolen pay chest that a warrior can find to a deserter's hiding place that only a thief's eyes see.
+- On some days something big crosses the pines, once: Old Ironhide, a grizzly three metres high at the shoulder, whose steps shake the ground, a Redjaw war band, or all the wolves of the march.
+- Fog banks roll through the pines, and the highland spirits come with them.
+- For makers: places that change hands may lie on steep ground now, like the packs of any small place, and when none fits the message says why for each. [What the region has](docs/overland/oakhaven_the_pineward_march.md).
+
 ## 1.315 (2026-12-31)
 
 - The game no longer stops with a crash when a wild animal is near (a deer, a rabbit, a boar). That was in it since 1.250.
