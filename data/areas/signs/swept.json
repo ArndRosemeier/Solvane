@@ -1,0 +1,47 @@
+{
+  "note": "The keepers of the Rune-Road: a broom that nobody else could lift, wheels stacked by size, boots in a row, and no fire, because a fire is litter. What they sorted stays sorted.",
+  "things": [
+    {
+      "prop": "golem_broom",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        2.5,
+        4
+      ],
+      "stays": true
+    },
+    {
+      "prop": "wheels_sorted",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        4,
+        6
+      ],
+      "scale": [
+        0.8,
+        1.0
+      ],
+      "upright": true,
+      "stays": true
+    },
+    {
+      "prop": "boots_sorted",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        3.5,
+        6.5
+      ],
+      "upright": true,
+      "stays": true
+    }
+  ]
+}

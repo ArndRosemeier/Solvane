@@ -2349,6 +2349,11 @@ impl Continent {
         }
     }
 
+    /// How much of the open ground lies under snow here, 0..1.
+    pub fn snow_lies(&self, x: f32, z: f32) -> f32 {
+        self.regions_at(x, z).iter().map(|&(r, w)| self.snowed(r, x, z) * w).sum::<f32>().clamp(0.0, 1.0)
+    }
+
     pub fn look_at(&self, x: f32, z: f32) -> (f32, f32, f32) {
         let mut out = (0.0, 0.0, 0.0);
         for (r, w) in self.regions_at(x, z) {

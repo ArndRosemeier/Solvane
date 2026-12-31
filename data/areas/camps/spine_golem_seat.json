@@ -1,0 +1,15 @@
+{
+  "note": "Glacial Spine: a golem that has stopped. It is off, mostly.",
+  "id": "spine_golem_seat",
+  "name": "Star-ash golem, sitting",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "star_ash_golem",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

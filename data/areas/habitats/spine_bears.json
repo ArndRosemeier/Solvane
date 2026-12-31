@@ -1,0 +1,25 @@
+{
+  "note": "Snowfields and spruce edges.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.8,
+    "wood": 0.6
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 260,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "spine_goat"
+  ]
+}

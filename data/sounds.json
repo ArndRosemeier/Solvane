@@ -450,6 +450,8 @@
     "great_borer": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 80},
     "great_drake": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 60},
     "shaggy_mammoth": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 45},
+    "the_plough": {"set": "step/giant", "stride_m": 3.2, "shakes_m": 110},
+    "the_quartermaster": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 40},
     "slag_foot": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 100},
     "soot_daughter": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 60},
     "scaldback": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 100},

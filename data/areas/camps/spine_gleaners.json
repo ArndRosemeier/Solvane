@@ -1,0 +1,30 @@
+{
+  "note": "Glacial Spine: a small golem that carries off what lies about. It does not tell apart what is still in use.",
+  "id": "spine_gleaners",
+  "name": "Gleaner",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 2.6
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "road_gleaner",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

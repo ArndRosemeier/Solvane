@@ -1,0 +1,15 @@
+{
+  "note": "Glacial Spine: a griffin where it can see everything that moves.",
+  "id": "spine_griffin_perch",
+  "name": "Alpine griffin on its perch",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "crag_griffin",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

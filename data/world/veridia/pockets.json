@@ -1944,6 +1944,248 @@
       {"what": "lod:pine_log", "at": [0, 0], "ring": [2, 8], "count": 12, "scale": [0.1, 0.2], "stretch": [1, 0.28, 0.28], "tilt_deg": 5, "sink_m": 0.02, "tint": [176, 168, 150]}
     ]},
     {
+      "id": "the_shift",
+      "name": "The Shift",
+      "kind": "composed",
+      "at": [
+        3515,
+        -6335
+      ],
+      "radius_m": 14,
+      "aspect": 1.0,
+      "yaw_deg": 0,
+      "seed": 61911,
+      "terrain": {
+        "kind": "pad",
+        "blend": 0.6
+      },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.3,
+        "clear_trees_m": 14,
+        "suppress_grass": 0.9,
+        "suppress_wild": 0.9,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "anchor": [
+        1.0,
+        0.4
+      ],
+      "lore": {
+        "anchor_label": "The empty place",
+        "title": "The Shift",
+        "body": "Golems sit against the rock beside the Rune-Road, five of them, with room for six. They have not moved since before the oldest map. A bird has used one of them for nine summers. The snow in the empty place is flat, and there are steps in it that lead there and none that lead away.",
+        "discovery_xp": 140
+      },
+      "dress": [
+        {"what": "prop:golem_asleep", "at": [-9.0, -2.2], "yaw_deg": 6, "scale": [1.35, 1.35], "sink_m": 0.06},
+        {"what": "prop:golem_nest", "at": [-5.6, -2.6], "yaw_deg": -4, "scale": [1.36, 1.36], "sink_m": 0.06},
+        {"what": "prop:golem_asleep", "at": [-2.4, -2.1], "yaw_deg": -7, "scale": [1.3, 1.3], "sink_m": 0.1, "tint": [226, 228, 236]},
+        {"what": "prop:golem_asleep", "at": [4.6, -2.3], "yaw_deg": 3, "scale": [1.38, 1.38], "sink_m": 0.06},
+        {"what": "prop:golem_nest", "at": [8.0, -2.0], "yaw_deg": 9, "scale": [1.3, 1.3], "sink_m": 0.14, "tint": [222, 226, 238]},
+        {"what": "prop:golem_broom", "at": [1.0, -1.0], "yaw_deg": 24, "scale": [1.0, 1.0], "sink_m": 0.02},
+        {"what": "prop:rune_waymarker", "at": [12.2, 0.6], "yaw_deg": -12, "scale": [1.0, 1.0], "sink_m": 0.55},
+        {"what": "lod:granite_block", "at": [-13.2, -4.6], "yaw_deg": 14, "scale": [1.5, 1.5], "sink_m": 0.7, "stretch": [1.05, 1.5199999999999998, 0.95]},
+        {"what": "lod:granite_block", "at": [-10.9, -5.2], "yaw_deg": 81, "scale": [1.7, 1.7], "sink_m": 0.7, "stretch": [1.05, 1.9058823529411766, 0.95]},
+        {"what": "lod:granite_block", "at": [-8.3, -5.0], "yaw_deg": 22, "scale": [1.6, 1.6], "sink_m": 0.7, "stretch": [1.05, 2.474999999999999, 0.95]},
+        {"what": "lod:granite_block", "at": [-5.9, -5.5], "yaw_deg": -17, "scale": [1.8, 1.8], "sink_m": 0.7, "stretch": [1.05, 1.9333333333333331, 0.95]},
+        {"what": "lod:granite_block", "at": [-3.2, -5.0], "yaw_deg": 5, "scale": [1.6, 1.6], "sink_m": 0.7, "stretch": [1.05, 2.6999999999999997, 0.95]},
+        {"what": "lod:granite_block", "at": [-0.6, -5.4], "yaw_deg": 66, "scale": [1.7, 1.7], "sink_m": 0.7, "stretch": [1.05, 2.1882352941176473, 0.95]},
+        {"what": "lod:granite_block", "at": [2.0, -5.1], "yaw_deg": 11, "scale": [1.6, 1.6], "sink_m": 0.7, "stretch": [1.05, 2.849999999999999, 0.95]},
+        {"what": "lod:granite_block", "at": [4.5, -5.5], "yaw_deg": -4, "scale": [1.8, 1.8], "sink_m": 0.7, "stretch": [1.05, 2.1333333333333333, 0.95]},
+        {"what": "lod:granite_block", "at": [7.2, -5.0], "yaw_deg": 19, "scale": [1.6, 1.6], "sink_m": 0.7, "stretch": [1.05, 2.0999999999999996, 0.95]},
+        {"what": "lod:granite_block", "at": [9.7, -5.3], "yaw_deg": 104, "scale": [1.7, 1.7], "sink_m": 0.7, "stretch": [1.05, 1.6235294117647057, 0.95]},
+        {"what": "lod:granite_block", "at": [12.0, -4.7], "yaw_deg": -9, "scale": [1.4, 1.4], "sink_m": 0.7, "stretch": [1.05, 1.3714285714285717, 0.95]},
+        {"what": "lod:granite_block", "at": [-7.0, -7.8], "yaw_deg": 22, "scale": [2.2, 2.2], "sink_m": 0.7, "stretch": [1.05, 1.6363636363636362, 0.95]},
+        {"what": "lod:granite_block", "at": [-1.8, -8.0], "yaw_deg": -17, "scale": [2.3, 2.3], "sink_m": 0.7, "stretch": [1.05, 1.7217391304347824, 0.95]},
+        {"what": "lod:granite_block", "at": [3.4, -7.9], "yaw_deg": 95, "scale": [2.3, 2.3], "sink_m": 0.7, "stretch": [1.05, 1.773913043478261, 0.95]},
+        {"what": "lod:granite_block", "at": [8.0, -7.6], "yaw_deg": -24, "scale": [2.1, 2.1], "sink_m": 0.7, "stretch": [1.05, 1.3714285714285712, 0.95]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "scale": [0.25, 0.6], "sink_m": 0.4, "ring": [9, 14], "count": 9, "tilt_deg": 25},
+        {"what": "lod:granite_boulder", "at": [0, 0], "scale": [0.04, 0.12], "sink_m": 0.05, "ring": [2, 11], "count": 16, "tilt_deg": 40},
+        {"what": "lod:pine_log", "at": [0, 0], "scale": [0.1, 0.2], "sink_m": 0.02, "ring": [2, 11], "count": 16, "stretch": [1, 0.28, 0.28], "tilt_deg": 5, "tint": [150, 140, 118]},
+        {"what": "prop:burning_lantern", "at": [2.6, -4.0], "yaw_deg": 0, "scale": [1.2, 1.2], "sink_m": 0, "lamp": {"color": [150, 190, 255], "intensity": 3.0, "range_m": 9.0, "height_m": 1.0}}
+      ]
+    },
+    {
+      "id": "the_sweepings",
+      "name": "The Sweepings",
+      "kind": "composed",
+      "at": [
+        3045,
+        -6453
+      ],
+      "radius_m": 14,
+      "aspect": 1.0,
+      "yaw_deg": 0,
+      "seed": 61912,
+      "terrain": {
+        "kind": "pad",
+        "blend": 0.6
+      },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.3,
+        "clear_trees_m": 13,
+        "suppress_grass": 0.9,
+        "suppress_wild": 0.9,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "anchor": [
+        -3.0,
+        0.6
+      ],
+      "lore": {
+        "anchor_label": "A row of boots",
+        "title": "The Sweepings",
+        "body": "Whatever stands still on the Rune-Road is swept up and put here: boots by size, wheels by size, crates by size, travellers by size. The travellers have their hands folded. That is not how they sat down. There is room at the end of every row.",
+        "discovery_xp": 140
+      },
+      "dress": [
+        {"what": "prop:boots_sorted", "at": [-6.4, 1.6], "yaw_deg": 0, "scale": [1.12, 1.12], "sink_m": 0.01},
+        {"what": "prop:boots_sorted", "at": [-4.4, 1.6], "yaw_deg": 0, "scale": [1.0, 1.0], "sink_m": 0.01},
+        {"what": "prop:boots_sorted", "at": [-2.6, 1.6], "yaw_deg": 0, "scale": [0.88, 0.88], "sink_m": 0.01},
+        {"what": "prop:boots_sorted", "at": [-1.0, 1.6], "yaw_deg": 0, "scale": [0.76, 0.76], "sink_m": 0.01},
+        {"what": "prop:boots_sorted", "at": [-6.4, 2.9], "yaw_deg": 0, "scale": [1.08, 1.08], "sink_m": 0.01},
+        {"what": "prop:boots_sorted", "at": [-4.4, 2.9], "yaw_deg": 0, "scale": [0.96, 0.96], "sink_m": 0.01},
+        {"what": "prop:boots_sorted", "at": [-2.6, 2.9], "yaw_deg": 0, "scale": [0.84, 0.84], "sink_m": 0.01},
+        {"what": "prop:boots_sorted", "at": [-1.0, 2.9], "yaw_deg": 0, "scale": [0.72, 0.72], "sink_m": 0.01},
+        {"what": "prop:wheels_sorted", "at": [4.2, 2.6], "yaw_deg": 20, "scale": [1.0, 1.0], "sink_m": 0.02},
+        {"what": "prop:wheels_sorted", "at": [6.4, 2.4], "yaw_deg": 140, "scale": [0.85, 0.85], "sink_m": 0.02},
+        {"what": "prop:wheels_sorted", "at": [8.2, 2.2], "yaw_deg": 260, "scale": [0.7, 0.7], "sink_m": 0.02},
+        {"what": "prop:rimed_traveller", "at": [-7.4, -2.4], "yaw_deg": 2, "scale": [1.06, 1.06], "sink_m": 0.03},
+        {"what": "prop:rimed_traveller", "at": [-5.9, -2.4], "yaw_deg": -3, "scale": [1.0, 1.0], "sink_m": 0.03, "tint": [224, 232, 244]},
+        {"what": "prop:rimed_traveller", "at": [-4.5, -2.4], "yaw_deg": 4, "scale": [0.97, 0.97], "sink_m": 0.03},
+        {"what": "prop:rimed_traveller", "at": [-3.1, -2.4], "yaw_deg": -2, "scale": [0.92, 0.92], "sink_m": 0.03, "tint": [214, 226, 244]},
+        {"what": "prop:rimed_traveller", "at": [-1.8, -2.4], "yaw_deg": 1, "scale": [0.86, 0.86], "sink_m": 0.03},
+        {"what": "prop:burned_cart_wreck", "at": [4.6, -3.2], "yaw_deg": 0, "scale": [0.9, 0.9], "sink_m": 0.1},
+        {"what": "prop:crate_prop", "at": [0.6, -2.6], "yaw_deg": 0, "scale": [1.05, 1.05], "sink_m": 0.02},
+        {"what": "prop:crate_prop", "at": [1.7, -2.6], "yaw_deg": 0, "scale": [0.95, 0.95], "sink_m": 0.02},
+        {"what": "prop:crate_prop", "at": [2.7, -2.6], "yaw_deg": 0, "scale": [0.85, 0.85], "sink_m": 0.02},
+        {"what": "prop:barrel", "at": [0.6, -4.0], "yaw_deg": 0, "scale": [1.0, 1.0], "sink_m": 0.02},
+        {"what": "prop:barrel", "at": [1.6, -4.0], "yaw_deg": 0, "scale": [0.9, 0.9], "sink_m": 0.02},
+        {"what": "prop:queue_handcart", "at": [8.6, -3.2], "yaw_deg": 10, "scale": [0.9, 0.9], "sink_m": 0.02},
+        {"what": "prop:golem_broom", "at": [-9.6, 0.6], "yaw_deg": 70, "scale": [1.0, 1.0], "sink_m": 0.02},
+        {"what": "prop:rune_waymarker", "at": [10.8, 4.6], "yaw_deg": 14, "scale": [1.05, 1.05], "sink_m": 0.6},
+        {"what": "prop:burning_lantern", "at": [-0.6, -3.4], "yaw_deg": 0, "scale": [1.0, 1.0], "sink_m": 0, "lamp": {"color": [255, 196, 130], "intensity": 2.0, "range_m": 9.0, "height_m": 0.9}},
+        {"what": "lod:granite_block", "at": [-8.8, -4.6], "yaw_deg": 14, "scale": [1.3, 1.3], "sink_m": 0.7, "stretch": [1.05, 1.2923076923076922, 0.95]},
+        {"what": "lod:granite_block", "at": [-6.9, -5.0], "yaw_deg": 81, "scale": [1.4, 1.4], "sink_m": 0.7, "stretch": [1.05, 1.885714285714286, 0.95]},
+        {"what": "lod:granite_block", "at": [-4.8, -4.8], "yaw_deg": 22, "scale": [1.3, 1.3], "sink_m": 0.7, "stretch": [1.05, 2.4, 0.95]},
+        {"what": "lod:granite_block", "at": [-2.8, -5.2], "yaw_deg": -17, "scale": [1.5, 1.5], "sink_m": 0.7, "stretch": [1.05, 1.5999999999999999, 0.95]},
+        {"what": "lod:granite_block", "at": [-0.8, -5.6], "yaw_deg": 5, "scale": [1.3, 1.3], "sink_m": 0.7, "stretch": [1.05, 1.3846153846153844, 0.95]},
+        {"what": "lod:granite_block", "at": [-5.6, -7.0], "yaw_deg": 66, "scale": [1.8, 1.8], "sink_m": 0.7, "stretch": [1.05, 1.4666666666666668, 0.95]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "scale": [0.25, 0.6], "sink_m": 0.4, "ring": [10, 14], "count": 9, "tilt_deg": 25},
+        {"what": "lod:granite_boulder", "at": [-6.470000000000001, 5.2], "yaw_deg": 20, "scale": [0.34, 0.34], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-5.800000000000001, 5.2], "yaw_deg": 57, "scale": [0.3, 0.3], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-5.19, 5.2], "yaw_deg": 94, "scale": [0.26, 0.26], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-4.640000000000001, 5.2], "yaw_deg": 131, "scale": [0.22, 0.22], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-4.135, 5.2], "yaw_deg": 168, "scale": [0.19, 0.19], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-3.6750000000000003, 5.2], "yaw_deg": 205, "scale": [0.16, 0.16], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-3.2600000000000002, 5.2], "yaw_deg": 242, "scale": [0.13, 0.13], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-2.875, 5.2], "yaw_deg": 279, "scale": [0.11, 0.11], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-2.5200000000000005, 5.2], "yaw_deg": 316, "scale": [0.09, 0.09], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-2.1950000000000003, 5.2], "yaw_deg": 353, "scale": [0.07, 0.07], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-1.8925, 5.2], "yaw_deg": 390, "scale": [0.055, 0.055], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-1.6050000000000004, 5.2], "yaw_deg": 427, "scale": [0.045, 0.045], "sink_m": 0.06},
+        {"what": "lod:granite_boulder", "at": [-1.3325000000000005, 5.2], "yaw_deg": 464, "scale": [0.035, 0.035], "sink_m": 0.06}
+      ]
+    },
+    {
+      "id": "first_waymarker",
+      "name": "The First Waymarker",
+      "kind": "composed",
+      "at": [
+        2890,
+        -6258
+      ],
+      "radius_m": 5,
+      "aspect": 1.0,
+      "yaw_deg": 0,
+      "seed": 61913,
+      "terrain": {
+        "kind": "pad",
+        "blend": 0.6
+      },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.25,
+        "clear_trees_m": 6,
+        "suppress_grass": 0.9,
+        "suppress_wild": 0.9,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "anchor": [
+        0,
+        1.8
+      ],
+      "lore": {
+        "anchor_label": "Old runes",
+        "title": "The First Waymarker",
+        "body": "The oldest writing in the north. Three scholars have read it: a boundary, said the first, a prayer, said the second, and the third translated a recipe. Below it somebody has written in chalk, in a hurry: IT SAYS KEEP MOVING.",
+        "discovery_xp": 60
+      },
+      "dress": [
+        {"what": "prop:rune_waymarker", "at": [0, 0], "yaw_deg": 8, "scale": [1.25, 1.25], "sink_m": 0.6},
+        {"what": "lod:granite_boulder", "at": [1.9, -1.2], "yaw_deg": 40, "scale": [0.7, 0.7], "sink_m": 0.35},
+        {"what": "lod:granite_boulder", "at": [-1.7, -0.9], "yaw_deg": 150, "scale": [0.55, 0.55], "sink_m": 0.3},
+        {"what": "lod:granite_boulder", "at": [0, 0], "scale": [0.05, 0.2], "sink_m": 0.08, "ring": [1.4, 4.5], "count": 18, "tilt_deg": 35},
+        {"what": "prop:golem_broom", "at": [3.4, 1.6], "yaw_deg": -40, "scale": [0.8, 0.8], "sink_m": 0.02}
+      ]
+    },
+    {
+      "id": "last_waymarker",
+      "name": "The Last Waymarker",
+      "kind": "composed",
+      "at": [
+        3960,
+        -6330
+      ],
+      "radius_m": 5,
+      "aspect": 1.0,
+      "yaw_deg": 0,
+      "seed": 61914,
+      "terrain": {
+        "kind": "pad",
+        "blend": 0.6
+      },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.25,
+        "clear_trees_m": 6,
+        "suppress_grass": 0.9,
+        "suppress_wild": 0.9,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "anchor": [
+        0,
+        1.8
+      ],
+      "lore": {
+        "anchor_label": "Old runes",
+        "title": "The Last Waymarker",
+        "body": "The same runes as on the first stone, the other way round. Below them, in the same chalk and a much worse hand: TOLD YOU.",
+        "discovery_xp": 60
+      },
+      "dress": [
+        {"what": "prop:rune_waymarker", "at": [0, 0], "yaw_deg": -10, "scale": [1.25, 1.25], "sink_m": 0.6},
+        {"what": "lod:granite_boulder", "at": [1.9, -1.2], "yaw_deg": 40, "scale": [0.7, 0.7], "sink_m": 0.35},
+        {"what": "lod:granite_boulder", "at": [-1.7, -0.9], "yaw_deg": 150, "scale": [0.55, 0.55], "sink_m": 0.3},
+        {"what": "lod:granite_boulder", "at": [0, 0], "scale": [0.05, 0.2], "sink_m": 0.08, "ring": [1.4, 4.5], "count": 18, "tilt_deg": 35},
+        {"what": "prop:golem_broom", "at": [3.4, 1.6], "yaw_deg": -40, "scale": [0.8, 0.8], "sink_m": 0.02}
+      ]
+    },
+    {
       "id": "grey_herd",
       "name": "The Grey Herd",
       "kind": "composed",
