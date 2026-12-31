@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.237 (2026-12-31)
+
+- **The Vault of the Pale Conclave made anew** (level 42 to 52, under the Sundered Coast). The mirrors are the danger now: a whole mirror trembles when you come near and
+  what looked out of it steps through; break it from afar and nobody comes. Seraphine, Malveron and the apprentice call their images out of glasses that stand beside them.
+- Drowned proctors with hooks and lanterns and lectors with crescent rods walk a round from their lodge, and the masters of the Conclave have a body of their own: a white hood,
+  a silver mask and a collar of star points.
+- Five hidden places: the proctors' way to the reading room, the study of the twelfth mage and her own way down, a garden the sea never reached, and the door she pulled shut.
+
 ## 1.236 (2026-12-31)
 
 Room for the stone of the dungeons still to come: the ground now holds twice as many places with walls and floors of their own (Engine 0.655).
