@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.315 (2026-12-31)
+
+- The game no longer stops with a crash when a wild animal is near (a deer, a rabbit, a boar). That was in it since 1.250.
+
 ## 1.314 (2026-12-31)
 
 - Brambleford Vale (level 1 to 10) has a character of its own: by day the hedges are hedges, by night they walk. Boars sleep in the thickets by day and come out
