@@ -3,14 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.185 (2026-12-31)
-
-- **Split-Tooth Ravine** west of Oakhaven is made anew (level 9 to 12). Bears and spiders are at war there and fight where their halves
-  meet. Harm only one side and the other leaves you in peace. The Dowager can be reached by two ways now: cut the line beside the
-  wall of silk, or go through the bears' winter den, where Old Honeycomb sleeps, and up the old crack. Spiders hang over the way,
-  egg sacs open when you come near, and Old Honeycomb lies down on people. Three places are hidden: a rangers' perch over the
-  first cleft, a hall full of wild honey, and nine wedding gifts that nobody ever opened.
-
 ## 1.184 (2026-12-31)
 
 - The Gnollcrag Warrens: more fires in the mustering hall, and the gnolls' timbers no longer stand in the stone passages that they never found. No dungeon sets timbers in passages of cut stone now.
