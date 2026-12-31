@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Vault of the Pale Conclave after its first pictures: the dry garden grows lavender, foxgloves and poppies, and the shut door fills its ring.
-- Its lectors now weaken and stare instead of flinging spells, its masters call lightning that one can break, and its sphinxes are no veterans any more: every class can
-  win nearly every ordinary fight there alone.
-- The door to the proctors' lodge stands free (a statue and its niche stood in the way), and the hounds of the Pyre-Fields no longer lie in the edge of their bed of ash.
-
 ## 1.249 (2026-12-31)
 
 The Sheared Spire: the Keepers' star charts lie on the floors they were set into instead of sinking into them, and the
