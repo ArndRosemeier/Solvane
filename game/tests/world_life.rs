@@ -1253,11 +1253,11 @@ fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
             for mob in &camp.mobs {
                 let p = at(mob.at);
                 assert!(polyline_distance(&arrival, p, false) > 40., "{} at {gate}", camp.id);
-                if mob.creature == foe {
-                    assert!(camp.patrol.is_none() && camp.mobs.len() == 1);
+                // The hunts at the site; the land around may have more of them.
+                if mob.creature == foe && (p[0] - x).hypot(p[1] - z) < 70. {
+                    assert!(camp.patrol.is_none() && camp.mobs.len() == 1, "{} at {:?} is no hunt for one", camp.id, camp.at);
                     assert!(mob.level.abs_diff(level) <= 1);
                     assert!(camp.out(12., 0.) && camp.out(0., 0.));
-                    assert!((p[0] - x).hypot(p[1] - z) < 70.);
                     assert!(c.water_level(p[0], p[1]).is_none_or(|h| h < c.height(p[0], p[1])));
                     singles += 1;
                 }
@@ -1310,12 +1310,11 @@ fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
         .overland_creatures(&land().continent.map)
         .len()
     );
-    assert!(
-        fixed.camps.len() * 2 < full.camps.len(),
-        "fixed_camps ({}) must skip the majority of whole-continent overland packs ({})",
-        fixed.camps.len(),
-        full.camps.len()
-    );
+    // Who may hold a place is fixed too, and only one of them is there at a time.
+    // So is a start town's group with a second home (`_b`).
+    let settled = |camps: &[solvane_game::encounters::Camp]| camps.iter().filter(|c| !c.id.contains("_held_") && !(c.starter && c.id.ends_with("_b"))).count();
+    let (fixed, full) = (settled(&fixed.camps), settled(&full.camps));
+    assert!(fixed * 2 < full, "fixed_camps ({fixed}) must skip the majority of whole-continent overland packs ({full})");
 }
 
 #[test]
@@ -1403,6 +1402,34 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
     assert!(by_region.contains_key("cinderwick_the_brass_quays"));
 }
 
+/// Smugglers walk by night from their landing to what is buried, over land one can walk on.
+/// With `--nocapture` it prints their ways.
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn smugglers_carry_to_where_one_can_dig() {
+    let (land, life) = native();
+    let c = &land.continent;
+    let mut seen = 0;
+    for camp in life.camps.iter().filter(|k| k.id.contains("_smugglers_")) {
+        seen += 1;
+        let (haul, patrol) = (camp.carried().unwrap(), camp.patrol.as_ref().unwrap());
+        let way: Vec<[f32; 2]> = patrol.route.iter().map(|q| [camp.at[0] + q[0], camp.at[1] + q[1]]).collect();
+        println!("{} (levels {:?}): {way:.0?}", camp.id, camp.mobs.iter().map(|m| m.level).collect::<Vec<_>>());
+        assert!(camp.lantern && camp.mobs.len() <= 2 && camp.active == ["night"]);
+        assert!(life.held.iter().any(|p| p.who.iter().any(|h| h.camps.contains(&camp.id))));
+        assert!(solvane_base::repo::game().join(&haul.load).is_file(), "{}", haul.load);
+        assert!(flat::dist(haul.to, *way.last().unwrap()) < 0.1 && flat::dist(haul.from, way[0]) < 0.1);
+        for w in way.windows(2) {
+            for i in 0..=20 {
+                let p = [0, 1].map(|k| w[0][k] + (w[1][k] - w[0][k]) * i as f32 / 20.);
+                assert!(c.slope(p[0], p[1]) < solvane_areas::life::rules::WALK_SLOPE + 0.05, "{} is steep at {p:?}", camp.id);
+                assert!(c.water_level(p[0], p[1]).is_none_or(|l| l < c.height(p[0], p[1]) + 0.7), "{} swims at {p:?}", camp.id);
+            }
+        }
+    }
+    assert!(seen >= 3, "Contraband Cove has a buried store with three places");
+}
+
 /// Prints where they are and who holds them on the first days
 /// (`--nocapture`), for whoever writes a region's `holders`.
 #[test]
@@ -1410,7 +1437,7 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
 fn places_that_change_hands_see_all_their_holders_come_and_go() {
     let life = plan();
     assert!(life.held.iter().any(|p| p.region == "cinderwick_the_brass_quays"));
-    for p in &life.held {
+    for p in life.held.iter().filter(|p| p.stays_days.is_none()) {
         let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));
         let mut came = vec![0; p.who.len()];
         for half in 0..400 {
@@ -1428,6 +1455,34 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
             assert!(h.camps.iter().all(|id| camp(id).named.is_empty()), "a named one never moves out");
         }
         assert!(came.iter().all(|n| *n > 10), "{}: {came:?}", p.id);
+    }
+}
+
+/// Most groups of a start town's outer bands have a second home and change
+/// between the two, a third of them each day. Those by the gate stay.
+#[test]
+#[ignore = "slow: needs the shared world life plan; over the 100 ms fast-test limit"]
+fn the_outer_groups_of_a_start_town_move_on_from_day_to_day() {
+    let life = plan();
+    let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap();
+    for town in ["valenport", "brambleford", "oakhaven", "solkara", "cinderwick", "grom_vash"] {
+        let ring = format!("{town}_start_");
+        let moving: Vec<_> = life.held.iter().filter(|p| p.id.starts_with(&ring)).collect();
+        for p in &moving {
+            let [a, b] = [0, 1].map(|i| camp(&p.who[i].camps[0]));
+            assert!(a.starter && b.starter && a.named.is_empty() && solvane_base::flat::dist(a.at, b.at) >= 28.0, "{}", p.id);
+            let who = |c: &solvane_game::encounters::Camp| c.mobs.iter().map(|m| (m.creature.clone(), m.level)).collect::<Vec<_>>();
+            assert_eq!(who(a), who(b), "{}", p.id);
+        }
+        let at = |day| moving.iter().map(|p| p.holder(life_camps::SEED, day, 12.0, Default::default())).collect::<Vec<_>>();
+        let gone: Vec<f32> = (0..6)
+            .map(|day| at(day).iter().zip(at(day + 1)).filter(|(a, b)| **a != *b).count() as f32 / moving.len() as f32)
+            .collect();
+        let ring_size = life.camps.iter().filter(|c| c.id.starts_with(&ring) && !c.id.ends_with("_b")).count();
+        println!("{town}: {} of {ring_size} groups have two homes; moved from day to day: {gone:.2?}", moving.len());
+        // Round Solkara and Cinderwick the land is nearly full.
+        assert!(moving.len() >= 20, "{town}: {}", moving.len());
+        assert!(gone.iter().all(|g| (0.15..0.55).contains(g)), "{town}: {gone:?}");
     }
 }
 

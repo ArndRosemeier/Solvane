@@ -81,6 +81,28 @@
   ],
   "holders": [
     {
+      "note": "The table is left alone most of the time. Whoever is there keeps to the hedge beside it.",
+      "place": "scarecrow_moot",
+      "offset_m": [16, 8],
+      "who": [
+        {"recipe": "vale_goblin_pickers", "weight": 2},
+        {"recipe": "walking_hedge", "weight": 3},
+        {"recipe": "vale_sprites", "sign": "sprites", "weight": 2}
+      ],
+      "empty": 2
+    },
+    {
+      "note": "A dry bed under a round roof: boars by day, whoever is quickest at dusk.",
+      "place": "great_tun",
+      "offset_m": [13, 11],
+      "who": [
+        {"recipe": "vale_boar_lair", "weight": 3},
+        {"recipe": "vale_cutpurses", "sign": "robbers", "weight": 2},
+        {"recipe": "lynx_hunting", "weight": 2, "active": ["night"]}
+      ],
+      "empty": 1
+    },
+    {
       "note": "Old walls in the fields: somebody small and quick by day, the barrow's dead by night.",
       "kind": "wall_stub",
       "most": 2,
@@ -225,6 +247,18 @@
     }
   ],
   "trails": [
+    {
+      "id": "straw_feet",
+      "note": "They are carried home every spring. Nobody carries them back.",
+      "maker": "people",
+      "who": "somebody who weighs next to nothing",
+      "count": [1, 1],
+      "prints": ["drag"],
+      "signs": ["twig"],
+      "cunning": "easy",
+      "to": [[552, -1948]],
+      "leads": {"place": "seven of them, sitting at a table"}
+    },
     {
       "id": "root_drag",
       "note": "Teaches how to read a hedge: what walked at night stands still at the end of its own furrow by day.",
