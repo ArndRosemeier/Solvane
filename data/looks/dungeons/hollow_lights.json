@@ -88,15 +88,5 @@
       "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
     },
     "gloom": {"fill": [180, 200, 160], "strength": 0.05, "mist": [95, 120, 80], "mist_strength": 0.024, "mist_per_m": 0.016}
-  },
-  "greybough_deep": {
-    "lights": {
-      "torch": {"color": [150, 215, 150], "strength": 2.1, "reach_m": 10},
-      "brazier": {"color": [255, 205, 120], "strength": 3.0, "reach_m": 11},
-      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
-    },
-    "gloom": {"fill": [170, 205, 165], "strength": 0.05, "mist": [80, 115, 85], "mist_strength": 0.024, "mist_per_m": 0.016},
-    "torch": {"file": "lights/prop_light_glowcap_cluster.glb", "scale": 1.1, "glow_m": 1.2, "solid": [0.4, 0.6, 0.4]},
-    "brazier": {"file": "lights/prop_light_amber_root_lamp.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.45, 0.55, 0.45]}
   }
 }

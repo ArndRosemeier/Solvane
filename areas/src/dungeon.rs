@@ -1456,6 +1456,10 @@ impl Warren {
         else {
             return out;
         };
+        // Masons' work carries itself: timbers belong to dug passages.
+        if d.rock.as_ref().is_some_and(|r| r.kind == RockKind::Dressed) {
+            return out;
+        }
         for (c, ux, uz, i, t) in frame_stops(points) {
             let width_m = tunnel_profile(widths, *width_m, i, t);
             let height_m = tunnel_profile(heights, *height_m, i, t);

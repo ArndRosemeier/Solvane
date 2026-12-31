@@ -515,6 +515,7 @@ mod tests {
                 "briarjaw_hollow",
                 "crocodile_bend_sinkhole",
                 "emberweb_rift",
+                "greybough_deep",
                 "griffin_shelf",
                 "hollow_sun",
                 "low_shift",
