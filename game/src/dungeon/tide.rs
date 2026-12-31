@@ -25,7 +25,16 @@ pub(super) struct Wheel {
     clutch: String,
     period: f32,
     loose: bool,
-    axle: bool,
+    moves: Moves,
+}
+
+/// How a wheel turns, or that it is none and goes up and down.
+#[derive(Clone, Copy, PartialEq, Debug, engine_shelf::Keep)]
+enum Moves {
+    Upright,
+    Axle,
+    /// So high (m), from the place it was given and back; `ahead`: its share of a stroke.
+    Pumps { reach_m: f32, ahead: f32 },
 }
 
 impl Mill {
@@ -72,7 +81,7 @@ impl Mill {
                 period: self.period_s,
                 loose: i == 2,
                 clutch: self.clutch.clone(),
-                axle: false,
+                moves: Moves::Upright,
             });
             for s in [-1., 1.] {
                 let b = Vec3::Y * (y + 2.45 * s);
@@ -135,12 +144,17 @@ impl Wheel {
     /// A thing that turns about the upright through `at`, once in `period`
     /// seconds (the other way round when negative), and that no latch stops.
     pub(super) fn turning(mesh: PreparedMesh, at: Place, period: f32) -> Self {
-        Self { mesh, at, clutch: String::new(), period, loose: false, axle: false }
+        Self { mesh, at, clutch: String::new(), period, loose: false, moves: Moves::Upright }
     }
 
     /// The same on a level axle: the mesh's x, turned by the place's yaw.
     pub(super) fn rolling(mesh: PreparedMesh, at: Place, period: f32) -> Self {
-        Self { axle: true, ..Self::turning(mesh, at, period) }
+        Self { moves: Moves::Axle, ..Self::turning(mesh, at, period) }
+    }
+
+    /// A piston: it rises `reach_m` over its place and sinks again, once in `period` seconds.
+    pub(super) fn pumping(mesh: PreparedMesh, at: Place, period: f32, reach_m: f32, ahead: f32) -> Self {
+        Self { moves: Moves::Pumps { reach_m, ahead }, ..Self::turning(mesh, at, period) }
     }
 
     /// What stops a walker at it, whichever way it has turned: discs along
@@ -151,7 +165,8 @@ impl Wheel {
         const LAYER_M: f32 = 0.3;
         const STONE_M: f32 = 1.6;
         let mesh = self.mesh.built();
-        let split = |p: Vec3| if self.axle { (p.x, p.y.hypot(p.z)) } else { (p.y, p.x.hypot(p.z)) };
+        let axle = self.moves == Moves::Axle;
+        let split = |p: Vec3| if axle { (p.x, p.y.hypot(p.z)) } else { (p.y, p.x.hypot(p.z)) };
         // How far out the wheel reaches in each slice across its axle.
         let mut reach: BTreeMap<i32, f32> = BTreeMap::new();
         for t in mesh.indices.chunks_exact(3) {
@@ -164,7 +179,7 @@ impl Wheel {
             }
         }
         let (to_world, size) = (self.at.to_matrix(), self.at.scale * self.at.stretch);
-        if !self.axle {
+        if !axle {
             let post = |(k, r): (i32, f32)| {
                 let foot = to_world.transform_point3(Vec3::Y * k as f32 * SLICE_M);
                 Solid::post(foot, r * size.x, SLICE_M * size.y)
@@ -195,7 +210,8 @@ impl Wheel {
             at: self.at,
             clutch: self.clutch,
             loose: self.loose,
-            axle: self.axle,
+            moves: self.moves,
+            foot_y: self.at.position.y,
             period: self.period,
         })
     }
@@ -205,7 +221,8 @@ pub struct Rotor {
     at: Place,
     clutch: String,
     loose: bool,
-    axle: bool,
+    moves: Moves,
+    foot_y: f32,
     period: f32,
 }
 impl Rotor {
@@ -222,13 +239,18 @@ impl Rotor {
         if self.at.position.distance_squared(eye) > 160. * 160. {
             return Ok(());
         }
+        if let Moves::Pumps { reach_m, ahead } = self.moves {
+            let share = seconds.rem_euclid(self.period) / self.period + ahead;
+            self.at.position.y = self.foot_y + reach_m * 0.5 * (1. - (share * std::f32::consts::TAU).cos());
+            return world.set_place(self.entity, self.at);
+        }
         let turn = if self.loose && engaged {
             0.
         } else {
             seconds.rem_euclid(self.period) * 360. / self.period
         };
         let at = &mut self.at;
-        let angle = if self.axle { &mut at.pitch_degrees } else { &mut at.yaw_degrees };
+        let angle = if self.moves == Moves::Axle { &mut at.pitch_degrees } else { &mut at.yaw_degrees };
         if turn != *angle {
             *angle = turn;
             world.set_place(self.entity, self.at)?;

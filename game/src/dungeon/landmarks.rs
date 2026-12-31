@@ -30,6 +30,7 @@ mod cooper_den;
 mod rat_king;
 mod jetty;
 pub(crate) mod lanterncap;
+pub(crate) mod heart_works;
 pub(crate) mod rustworks;
 pub(super) mod conclave;
 mod dock;

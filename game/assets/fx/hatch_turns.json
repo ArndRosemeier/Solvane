@@ -1,0 +1,8 @@
+{
+  "name": "The wheel of a hatch turns from within",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 1.15, 0.4], "delay": 0, "duration": 0.8, "kind": "particles", "silhouette": "spark", "color": "#8ffff0", "end_color": "#23b8b0", "size": 0.04, "lifetime": 0.5, "rate": 40, "burst": 8, "velocity": [0, 0.6, 0], "jitter": [1.2, 0.9, 1.2], "acceleration": [0, -6, 0], "spread": [0.45, 0.45, 0.45], "size_variation": 0.6},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 1.15, 0.3], "delay": 0, "duration": 0.8, "kind": "particles", "silhouette": "puff", "color": "#e6eeee", "end_color": "#aebcbc", "size": 0.16, "lifetime": 1.0, "rate": 22, "burst": 3, "alpha": [0.45, 0], "lit": 0.85, "velocity": [0, 0.5, 0], "jitter": [0.9, 0.5, 0.9], "spread": [0.6, 0.6, 0.6], "size_over_life": "expand"}
+  ]
+}

@@ -331,7 +331,7 @@ def main():
             (bench, 0), (scrap, 0), (slag_trough, 3.0), (quench_tank, 0), (gauges, 1.6), (tube_desk, 2.4), (bunk, 0)]
     OUT.mkdir(exist_ok=True)
     for i, (build, glows) in enumerate(made):
-        still(build.__name__, build, 100 + i, glows, OUT, plates=8)
+        still(build.__name__, build, 100 + i, glows, OUT, kinds=range(8))
 
 
 if __name__ == "__main__":

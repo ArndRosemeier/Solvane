@@ -31,7 +31,7 @@ const HALLS: [Hall; 3] = [
         bridge: (2.5, [-9.4, 9.4]),
         canal: (2.25, 5.75, 20.3),
         water: -5.3,
-        fronts: &[(-1., -13., 4.6, 1, true), (-1., 13.4, 4.4, 1, false), (1., -12.6, 4.6, 1, false), (1., 12., 4.2, 1, true)],
+        fronts: &[(-1., -13., 4.6, 1, true), (-1., 13.4, 4.4, 1, false), (1., -12.6, 4.6, 1, true), (1., 12., 4.2, 1, true)],
     },
     Hall {
         id: "grand_bridge",
@@ -39,7 +39,10 @@ const HALLS: [Hall; 3] = [
         bridge: (3., [-10.4, 8.4]),
         canal: (-3.25, 5.75, 26.3),
         water: -5.8,
-        fronts: &[(-1., -14.4, 4.6, 2, false), (-1., 14.4, 4.6, 2, true), (1., -14., 4.4, 2, true), (1., 13.6, 4.6, 2, false)],
+        fronts: &[
+            (-1., -14.4, 4.4, 2, true), (-1., 14.4, 4.4, 2, true), (1., -13.6, 4.4, 2, true), (1., 13.6, 4.4, 2, false),
+            (-1., -21.9, 2.7, 2, false), (-1., 21.9, 2.7, 2, true), (1., -21.1, 2.7, 2, false), (1., 21.1, 2.7, 2, true),
+        ],
     },
     Hall {
         id: "toll_bridge",
@@ -74,6 +77,14 @@ fn warm() -> Glow {
 }
 
 pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
+    // The city is of pale stone, not of the brick of the works.
+    let works = std::mem::replace(&mut k.stone, ("limestone", 2.2));
+    city(k)?;
+    k.stone = works;
+    Ok(())
+}
+
+fn city(k: &mut Works) -> EngineResult<()> {
     for hall in &HALLS {
         let room = k.room(hall.id)?;
         let mut rng = Rng::new(solvane_base::rng::name_hash(k.w.file().seed, hall.id));
@@ -90,7 +101,7 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
             let f = Front { foot, side: Y.cross(-X * wall), up: Y, out: -X * wall, half, storeys: [4.1, 3.3] };
             ground_floor(&mut m, &f, &mut rng)?;
             for i in 0..high {
-                upper_floor(&mut m, &f, i, lit && i == 0, &mut rng)?;
+                upper_floor(&mut m, &f, i, lit, &mut rng)?;
             }
             cornice(&mut m, &f, high, &mut rng)?;
         }
@@ -196,7 +207,7 @@ fn upper_floor(m: &mut Casting, f: &Front, storey: usize, lit: bool, rng: &mut R
     let step = f.half * 0.62;
     for i in -1..=1 {
         let x = i as f32 * step;
-        let glow = (lit && (i != 0 || rng.f32() < 0.4)).then(cold);
+        let glow = (lit && rng.f32() < 0.55).then(cold);
         m.window(f, Vec3::new(x, base + high * 0.5, -0.1), [0.46, 0.85], glow, rng)?;
         arch(&mut m.stone, f.at(x, base + high * 0.5 + 0.9, -0.02), f.side, [0.62, 0.42], [0.2, 0.3], [cream(), marble()], rng)?;
     }
@@ -311,18 +322,22 @@ fn court(k: &mut Works) -> EngineResult<()> {
     }
     block(&mut m.enamel, Vec3::new(bench - 0.08, 1.88, 0.), [X, Y, Z], Vec3::new(0.62, 0.07, half + 0.12), oak(), SAWN, &mut rng)?;
     m.stops.push((Vec3::new(bench, 0.95, 0.), Vec3::new(0.55, 1., half)));
-    // The scales over it, one pan lower than the other.
-    let top = Vec3::new(bench, 1.95, 0.);
-    beam(&mut m.bronze, top, top + Y * 1.5, 0.09, gold())?;
-    let tip = Vec3::new(0., 0.16, 1.1);
-    beam(&mut m.bronze, top + Y * 1.45 - tip, top + Y * 1.45 + tip, 0.07, gold())?;
+    // A lamp at either end, and the scales between them as tall as the judge, one pan lower than the other.
     for s in BOTH {
-        let end = top + Y * 1.45 + tip * s;
-        let pan = end - Y * 0.75;
-        for a in [0.3, -0.3] {
-            beam(&mut m.bronze, end, pan + Z * a, 0.02, gold())?;
+        m.lantern(Vec3::new(bench, 2.16, s * (half - 0.35)), cold())?;
+    }
+    let top = Vec3::new(bench, 1.95, 0.);
+    let up = Y * 2.5;
+    beam(&mut m.bronze, top, top + up, 0.15, gold())?;
+    let tip = Vec3::new(0., 0.24, 1.75);
+    beam(&mut m.bronze, top + up - tip - Y * 0.08, top + up + tip - Y * 0.08, 0.12, gold())?;
+    for s in BOTH {
+        let end = top + up + tip * s - Y * 0.08;
+        let pan = end - Y * 1.2;
+        for a in [0.48, -0.48] {
+            beam(&mut m.bronze, end, pan + Z * a, 0.035, gold())?;
         }
-        turned(&mut m.bronze, pan, [(-0.09, 0.08, 0.), (-0.05, 0.25, 0.), (0., 0.36, 0.), (0.015, 0.34, 0.), (-0.03, 0.1, 0.)], 14, gold())?;
+        turned(&mut m.bronze, pan, [(-0.14, 0.13, 0.), (-0.08, 0.4, 0.), (0., 0.58, 0.), (0.02, 0.55, 0.), (-0.05, 0.16, 0.)], 16, gold())?;
     }
     for (x, z) in [(-6.6, -5.4), (-6.6, 5.4), (-4.4, 5.6), (3.6, -6.4), (3.6, 6.4)] {
         if room.on_a_way(Vec3::new(x, 0., z), 2.4) {

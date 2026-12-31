@@ -3,6 +3,29 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.269 (2026-12-31)
+
+The check of the Underways' dry ways knows the three hidden rooms of the Heart of the Machine. Nothing changes in the game.
+
+## 1.268 (2026-12-31)
+
+- A test of the Underways knows ways that begin at the wall of a room, as the one to the overseer’s box does.
+
+## 1.267 (2026-12-31)
+
+The Buried City, second step: its houses, kerbs and lamp feet are of pale stone like the rest of the city instead of dark brick, there are
+more of them along the grand canal with more lit windows, and the watermen's room and the boathouse are lived in. The ramps down to the
+quays no longer break off at the canal's edge, and nobody stumbles at the ends of the toll bridge.
+
+## 1.266 (2026-12-31)
+
+- The Heart of the Machine, the last part of the Underways (levels 22 to 26), is made anew. The great flood
+  engine runs: three pistons as tall as a house, flywheels, a fan, and guards of bronze.
+- New: hatches that hear a fight. A wheel turns from within, and a mender comes out and solders its friends
+  together. Break the hatch first, draw the guard away, or stop the mender while it solders.
+- The Pressure Regent has a body of its own, with a crown of governor balls, and two hatches in its hall.
+- Three hidden rooms down there, one of them with a window high over the Regent.
+
 ## 1.265 (2026-12-31)
 
 - The Below Market after its first pictures: strings of lanterns hang across Halfpenny Row, unpaid bills lie about where scrap metal
