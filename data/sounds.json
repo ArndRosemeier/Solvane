@@ -448,6 +448,7 @@
     "breakgate": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 60},
     "broken_tusk": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 110},
     "old_slough": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
+    "last_white_stag": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 90},
     "old_ironhide": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 100}
   },
   "families": {

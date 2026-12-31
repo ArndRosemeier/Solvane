@@ -1,0 +1,28 @@
+{
+  "note": "A mist-wraith in the amber fog, never outside it (Ashen Marches alone).",
+  "id": "marches_fog_wraith",
+  "name": "Mist-wraith",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      45
+    ],
+    "pause_s": [
+      12,
+      28
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "mist_wraith",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

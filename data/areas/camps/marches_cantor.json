@@ -1,0 +1,28 @@
+{
+  "note": "One hollowed cantor, who still walks to choir (Ashen Marches alone).",
+  "id": "marches_cantor",
+  "name": "Hollowed cantor",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      45
+    ],
+    "pause_s": [
+      12,
+      28
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "hollow_cantor",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "note": "Ash-hounds of the Marches, an old one and a young one, after the grey hinds (Ashen Marches alone).",
+  "id": "marches_hounds",
+  "name": "Ash-hounds",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      55
+    ],
+    "pause_s": [
+      12,
+      28
+    ]
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "ash_hound",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "ash_whelp",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

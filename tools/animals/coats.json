@@ -342,6 +342,14 @@
     }
    }
   },
+  "ash-hind": {
+   "from": "red-deer-hind.glb",
+   "images": {
+    "0": {
+     "white": "#a9a294"
+    }
+   }
+  },
   "aurochs": {
    "from": "cow.glb",
    "images": {
