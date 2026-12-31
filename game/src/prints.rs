@@ -110,23 +110,24 @@ impl Ground<'_> {
         Ok(())
     }
 
-    /// A furrow along `way`, `half` as wide as it is: something heavy was dragged, or crept.
-    pub fn furrow(&self, m: &mut Mesh, way: &[Vec2], half: f32, dust: Color) -> EngineResult<()> {
-        let mut before: Option<[PointId; 4]> = None;
+    /// A scrape along `way`, `half` as wide as it is: something heavy was dragged, or crept. It lies
+    /// flat, because a raised edge on something so narrow reads as a stick.
+    pub fn scrape(&self, m: &mut Mesh, way: &[Vec2], half: f32, dust: Color) -> EngineResult<()> {
+        let mut before: Option<[PointId; 3]> = None;
         for (i, &p) in way.iter().enumerate() {
             let (a, b) = (way[i.saturating_sub(1)], way[(i + 1).min(way.len() - 1)]);
             let along = (b - a).normalize_or(Vec2::Y);
             let side = Vec2::new(-along.y, along.x);
-            // It thins out at both ends.
-            let half = half * if i == 0 || i + 1 == way.len() { 0.2 } else { 1. };
-            let mut row = |k: f32, up: f32, c: Color| {
+            // It thins out at both ends, and is nowhere quite as wide as the step before.
+            let ragged = 0.75 + 0.25 * (i as f32 * 2.4 + p.x * 9.).sin();
+            let half = half * if i == 0 || i + 1 == way.len() { 0.1 } else { ragged };
+            let mut row = |k: f32, c: Color| {
                 let q = p + side * half * k;
-                self.on(m, q.x, q.y, up, c)
+                self.on(m, q.x, q.y, OVER_M, c)
             };
-            let deep = dimmed(dust, 0.5);
-            let row = [row(-1.2, -0.004, dust)?, row(-0.75, OVER_M, deep)?, row(0.75, OVER_M, deep)?, row(1.2, -0.004, dust)?];
+            let row = [row(-1., dimmed(dust, 0.75))?, row(0., dimmed(dust, 0.42))?, row(1., dimmed(dust, 0.75))?];
             if let Some(b) = before {
-                for k in 0..3 {
+                for k in 0..2 {
                     m.add_quad(b[k], b[k + 1], row[k + 1], row[k])?;
                 }
             }
@@ -150,7 +151,7 @@ mod tests {
         ground.paw(&mut m, Vec2::X, along, 2., rgb(80, 60, 40)).unwrap();
         ground.claw(&mut m, Vec2::Y, along, 2., rgb(80, 60, 40)).unwrap();
         ground.hoof(&mut m, Vec2::ONE, along, 2., rgb(80, 60, 40)).unwrap();
-        ground.furrow(&mut m, &[Vec2::ZERO, along, along * 2., Vec2::new(3., 1.)], 0.2, rgb(80, 60, 40)).unwrap();
+        ground.scrape(&mut m, &[Vec2::ZERO, along, along * 2., Vec2::new(3., 1.)], 0.2, rgb(80, 60, 40)).unwrap();
         let built = m.build();
         let down = built.indices.chunks(3).filter(|t| {
             let [a, b, c] = [t[0], t[1], t[2]].map(|p| built.positions[p as usize]);

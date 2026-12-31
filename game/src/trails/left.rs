@@ -163,7 +163,7 @@ impl Stretch {
                     })
                     .collect();
                 let wide = if creeps { rng.range([0.018, 0.034]) * self.size } else { rng.range([0.008, 0.032]) };
-                ground.furrow(m, &way, wide, dimmed(press, rng.range([0.8, 1.35])))?;
+                ground.scrape(m, &way, wide, dimmed(press, rng.range([0.8, 1.35])))?;
                 s = to + if creeps { rng.range([0.03, 0.25]) } else { rng.range([0.1, 0.9]) + 0.5 * self.age };
             }
         }

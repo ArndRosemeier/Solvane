@@ -2435,9 +2435,8 @@ fn prepare_play(
         prepare_places(&map_towns, &continent, built, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
     let Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient,
-        far_life, mut overland, portal_stone, } =
+        far_life, mut overland, trail_show, portal_stone, } =
         prepare_life(&encounters, &continent, camp_plans, camps, &life_field, &overland_guidelines, rules, &coop, guest_demo, &map_towns, joining, &mut host, looks, creatures, &area, &held)?;
-    let trail_show = solvane_game::trails::TrailShow::new(continent.clone(), overland_guidelines.clone());
     overland.iter_mut().for_each(|stream| stream.set_population(&mut host, population));
     let Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo,
         gate_demo, demo, approach, demo_spell, demo_to, faction_opened, gate_sink, hud_demo,
@@ -3204,6 +3203,7 @@ struct Life {
     ambient: solvane_game::ambient::Ambient,
     far_life: solvane_game::far_life::FarLife,
     overland: Option<solvane_game::host::overland::OverlandStreamer>,
+    trail_show: solvane_game::trails::TrailShow,
     portal_stone: Stone,
 }
 
@@ -3236,6 +3236,7 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
     });
     // Before a save or the host's state comes: what was dug up is told by its place in this book.
     host.know_trails(solvane_game::host::trails::TrailBook::new(overland_guidelines, continent, rules).map_err(bad)?).map_err(bad)?;
+    let trail_show = solvane_game::trails::TrailShow::new(continent.clone(), overland_guidelines.clone());
     let overland = (!joining).then(|| {
         let life_land = Arc::new(solvane_game::ambient::CritterLand {
             area: area.clone(),
@@ -3272,7 +3273,7 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
         Wildlife::WORLD_SEED,
     )?;
     wildlife.check_rules(rules)?;
-    Ok(Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, portal_stone })
+    Ok(Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, trail_show, portal_stone })
 }
 
 /// Where every creature lives, for the arrows of the hunts. The caves whose
