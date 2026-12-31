@@ -1,0 +1,29 @@
+{
+  "note": "One heap of black stone that gets up when somebody comes. Slow.",
+  "id": "cold_clinkers",
+  "name": "Cold clinker",
+  "patrol": {
+    "legs": [
+      2,
+      2
+    ],
+    "leg_m": [
+      15,
+      35
+    ],
+    "pause_s": [
+      60,
+      120
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "clinker",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
