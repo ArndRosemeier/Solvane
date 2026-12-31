@@ -9,6 +9,50 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - At Vane's Crossing the drowned villagers stand at their doors all night. They used to look for a bed there and found none.
 - For makers: the trail pictures (`CONT_VIEW=trail`) walk behind a light, and the painted targets of both fen sights are in `calibration/fen_sights/reference/`.
 
+## 1.390 (2026-12-31)
+
+- The Veil-Scarred Basin is wild now. Stone figures stand about in it, and all of them look at the place where the basilisk lay that they met. Find a ring of them and you know whose stone it is, today or tomorrow.
+- Now and then green star-ash blows over the land for some minutes, and what fell out of the sky with it is about until it settles. By night one of them may have stayed behind.
+- Three new sights: the Audience, thirty stone figures round one empty warm rock beside the Glass Road; the Fallen Street, a piece of a town with a burning lamp and a front door in a crater in the far south; and the Road That Is Gone, where a golem lost its head. It still walks the road without it, on some days.
+- New there: rams with great horns, people who live off what falls, singers of the Fang over bowls that burn green, six trails, and three named beasts: Standing Ovation, Lost Property and Heavy Landing.
+- For makers: `storm_color` gives a region's storm its colour (docs/overland/WEATHER.md), `lean_deg` leans a thing in a small place by so much and not at random, and `tools/stone_figures.py` turns any creature to stone.
+
+## 1.389 (2026-12-31)
+
+- The Ironspine Highlands are wild: the passes belong to whoever is biggest today. A pass giant, a cyclops, harpies, a manticore or hoist goblins sit at the Northern and the Western Toll, at the Giants' Scale, in the Shepherd's Fold and at the Hoist at the Brink, and one sees from outside who it is. At night and in falling snow stone gargoyles go round.
+- Three times as much of the land can be walked: two passes lead through the Anvil Stair to a high shelf over the sea, so there is always a second way round. The higher levels live over there.
+- On some days the Wool-Gatherer, a cyclops as tall as a house, takes his rams across the heights, or a giant and a cyclops fight for a pass. Five trails lead to a lair, a manticore, buried things and Old Counterweight, who sat down in the scale and never got up. Grandmother Updraft and Mind-the-Drop are about, too.
+- Wind blows through the passes, and what falls from the sky there is snow.
+
+- In the Chasm of Falling Roots live quiet deer now, so that the pumas, harpies and bears there have something to hunt. The hollow singers really cast
+  light, and the world map shows the land as it is.
+
+## 1.388 (2026-12-31)
+
+- Fog lives: it stands in banks with torn tops that drift over the land and change their shape, and between them are clear lanes in which
+  you see far. It lies in the low ground, and hills stand out of it. The even grey veil over everything is gone.
+  Dust storms stand in banks as well, brown and faster. Steam and smoke behind a bank are hidden by it.
+
+## 1.387 (2026-12-31)
+
+- The Ninth Voice, the named singer of the Chasm of Falling Roots, casts light too.
+
+## 1.386 (2026-12-31)
+
+- In the Chasm of Falling Roots live quiet deer now, so that the pumas, harpies and bears there have something to hunt. The hollow singers really cast
+  light, and the world map shows the land as it is.
+
+## 1.385 (2026-12-31)
+
+- **The Chasm of Falling Roots is wild** (levels 22 to 36): the roots carry every sound, and everybody listens at them. House Drath's listeners and
+  the Rim-Watch take each other's posts, hollow singers go from trunk to trunk by night, and a crystal-spider hangs where its threads show. Almost
+  everybody goes alone or in a pair. The region has small places and treasure now; it had neither.
+- **The Long Ear**, a bronze ear trumpet as high as a house by the road east of Morrow: who stands at it hears far-off places. **The Choir Stalls**, nine
+  hollow trunks on the southern headland that hum in the wind and are heard long before they are seen. **The Lift That Was Cut**, a winch at the cliff.
+- **Old Answer**, a root worm, comes up on some days where somebody has knocked. On others a whole choir goes by, or the watch and the listeners meet.
+- Six trails, one of them to Hush, a black puma; the Ninth Voice and the Tenant are two named beasts more.
+- Hollow cantors shine a little, so that one sees them by night. The fallen tree in the Orchard of Roots (Amber Riverlands) lies on the ground.
+
 ## 1.384 (2026-12-31)
 
 - Three new sights in the Steam-Vent Valleys. In **the Mammoth Graveyard** the old ones lie on warm ground, whole skeletons and skulls with their tusks; some days a living one stands among them. Round the pools of **the Small Kettles**

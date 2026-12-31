@@ -1,0 +1,23 @@
+{
+  "note": "They keep to the gullies and the burnt wood, out of sight of the road.",
+  "homes": {
+    "gully": 1.0,
+    "wood_edge": 0.8,
+    "spring": 0.6,
+    "meadow": 0.35
+  },
+  "avoids": {
+    "town": 250,
+    "road": 45,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 300,
+  "way": "patrol",
+  "active": [
+    "always"
+  ]
+}

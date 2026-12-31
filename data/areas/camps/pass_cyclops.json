@@ -1,0 +1,15 @@
+{
+  "note": "A cyclops who has put his rams somewhere and sits where they went through (`holders` of the Ironspine Highlands).",
+  "id": "pass_cyclops",
+  "name": "Cyclops at the pass",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "cyclops_brute",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

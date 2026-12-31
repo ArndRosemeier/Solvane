@@ -1,0 +1,26 @@
+{
+  "note": "It hunts the rams by day and leaves the low ground to the basilisks.",
+  "homes": {
+    "tor": 1.0,
+    "outcrop": 0.8,
+    "meadow": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 140
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 340,
+  "way": "loner",
+  "active": [
+    "day",
+    "dawn"
+  ],
+  "prey": [
+    "ash_ram"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "note": "Open ground between the road and the ziggurat.",
+  "homes": {
+    "meadow": 1.0,
+    "gully": 0.4
+  },
+  "avoids": {
+    "town": 300,
+    "road": 45,
+    "camp": 140
+  },
+  "slope": [
+    0,
+    0.28
+  ],
+  "territory_m": 700,
+  "way": "ambush",
+  "active": [
+    "day"
+  ]
+}

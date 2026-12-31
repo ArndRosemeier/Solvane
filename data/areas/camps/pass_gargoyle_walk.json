@@ -1,0 +1,30 @@
+{
+  "note": "By day it is stone somewhere among stones. At night and in falling snow it goes round.",
+  "id": "pass_gargoyle_walk",
+  "name": "Crag gargoyle",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 2.6
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "crag_gargoyle",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
