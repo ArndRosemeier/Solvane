@@ -37,6 +37,7 @@
   "basalt_columns": [46, 45, 52],
   "boiler_iron": [143, 99, 89],
   "machine_iron": [82, 80, 82],
+  "rustworks_iron": [70, 70, 74],
   "cold_slag": [91, 93, 91],
   "ember_rift": [123, 88, 75],
   "rose_salt": [180, 146, 131],
