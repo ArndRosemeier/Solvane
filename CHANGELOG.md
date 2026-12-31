@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.200 (2026-12-31)
+
+- For makers: the check measures a slightly slow test twice instead of five times, so the fast tests stay inside their 2 minutes.
+
 ## 1.199 (2026-12-31)
 
 - **The Caravan Pool Grotto** under the Nomad Oasis (level 17 to 21) is made anew. Lionesses hunt there in pairs, and their keeper blows a
