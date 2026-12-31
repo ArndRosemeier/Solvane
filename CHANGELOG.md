@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.279 (2026-12-31)
+
+- Creatures made with a tool of their own keep it: the mourners' candle staffs, the bell hammers,
+  the censers, the hauler's pick and others (19 kinds). A plain club or
+  staff was put in their hands instead.
+- Lanterncap Wood: no spot in the grazers' hall wakes both pairs at once any more.
+- Creatures wind up for a blow more smoothly. Gnolls, orcs and the pit's digger no longer jerk
+  their hands at the start of one. The test for jumping limbs counts far fewer, and measures lids
+  and slimes by their real size (Engine 0.656).
+
 ## 1.278 (2026-12-31)
 
 - Cinderwick's Under-Vaults: the old arches are of weathered brick now instead of bright red stone.
