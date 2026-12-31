@@ -532,6 +532,7 @@ mod tests {
                 "silk_salt",
                 "silkroot_grotto",
                 "split_tooth_ravine",
+                "sunken_forge_of_bel_khaz",
                 "the_copper_lode",
                 "the_ash_vault",
                 "the_blind_mint",
