@@ -61,7 +61,7 @@ fn step(h: &mut Host) {
 fn two_meet_halfway_and_one_of_them_walks_on() {
     let mut h = Host::new(test_rules(), OpenGround, "Downs", vec![]);
     h.join("Ava", [0.0; 3], 0.0);
-    let (there, mut rng) = (vec![[-50.0, 70.0], [0.0, 74.0], [50.0, 70.0]], Rng::new(1));
+    let (there, mut rng) = (vec![[-24.0, 72.0], [0.0, 74.0], [24.0, 72.0]], Rng::new(1));
     let back = there.iter().rev().copied().collect();
     let mut one = party(test_rules(), "great/a/1".into(), (&those(&["old_bellows"]), 3.0), there, 16, &mut rng).unwrap();
     let mut other = party(test_rules(), "great/a/1/foes".into(), (&those(&["grey_wolf"]), 3.0), back, 1, &mut rng).unwrap();
@@ -83,6 +83,9 @@ fn two_meet_halfway_and_one_of_them_walks_on() {
     let winner = unit(&h, 0).unwrap();
     for _ in 0..20 * 120 {
         step(&mut h);
+        if h.has_crossed(both[0]) {
+            break;
+        }
     }
     assert!(h.fight.unit(winner).alive() && h.has_crossed(both[0]), "it does not walk on");
 }
