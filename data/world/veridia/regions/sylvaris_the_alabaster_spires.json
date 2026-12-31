@@ -138,22 +138,6 @@
         }
       ],
       "empty": 1
-    },
-    {
-      "note": "Rocks in the wood: a lynx sleeps on them, and poachers sit behind them out of the wind.",
-      "kind": "outcrop",
-      "most": 4,
-      "who": [
-        {
-          "recipe": "white_wood_lynx",
-          "weight": 3
-        },
-        {
-          "recipe": "poacher_hide",
-          "weight": 2
-        }
-      ],
-      "empty": 1
     }
   ],
   "great": {
