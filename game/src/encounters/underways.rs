@@ -25,7 +25,8 @@ mod tests {
         let data = solvane_base::repo::data();
         let w = Arc::new(Warren::load(&data.join("dungeons"), ID).unwrap());
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
-        let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        crate::humanoids::HumanoidSpec::load(data).unwrap().register(&mut looks);
         let camps = book.dungeon_camps(&w, solvane_rules::test_rules(), &looks).unwrap();
         (w, camps)
     }
@@ -57,7 +58,8 @@ mod tests {
     #[test]
     fn underways_has_somebody_along_every_long_passage() {
         use engine::prelude::Vec3;
-        const QUIET: &[&str] = &["runoff", "maintenance", "overflow", "barrel_ramp"];
+        // (Nobody has a home on the den's stairs: the thieves come through on their rounds.)
+        const QUIET: &[&str] = &["runoff", "maintenance", "overflow", "barrel_ramp", "den_steps"];
         let (w, camps) = setup();
         let mobs: usize = camps.iter().map(|c| c.mobs.len()).sum();
         let mut empty = Vec::new();
@@ -311,8 +313,8 @@ mod tests {
                 .iter()
                 .filter(|(_, p, _)| w.wing_index(eye(*p).to_array()).is_some_and(|i| i < 2))
                 .count(),
-            12,
-            "five on the first errand and the hunt, seven off it: the intake, the drier ways round and the casks; the den of the ale thieves is not counted"
+            11,
+            "five on the first errand and the hunt, six off it: the intake, the drier ways round and the casks; the den of the ale thieves is not counted"
         );
         let social = &rules.ai.social;
         for &(id, at, radius) in &homes {

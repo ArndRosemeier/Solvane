@@ -90,7 +90,7 @@ fn store(k: &mut Works) -> EngineResult<()> {
     let room = k.room("den_store")?;
     let mut m = Casting::default();
     for (x, r, marked) in [(-1495.4, 1.2, false), (-1492., 1.28, true), (-1488.7, 1.15, false)] {
-        tun(k, &mut m, spot(&room, x, 3547.5), Z, [r, 2.4], marked)?;
+        tun(k, &mut m, spot(&room, x, 3547.4), Z, [r, 2.3], marked)?;
     }
     lantern(&mut m, &room, spot(&room, -1492., 3551.6), 2.35)?;
     k.lay(m, vec![room.place()])
