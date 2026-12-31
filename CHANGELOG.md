@@ -3,6 +3,60 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.180 (2026-12-31)
+
+- Old Mariner's Barrow (level 6 to 9, east of Millwright's Crossing) is made anew. Every captain lies in a chamber of white chalk under his own ship, turned over, with his crew's bones on the rowing benches. When he pipes, one of them gets up. When he falls, they all fall with him.
+- Two ways lead to Bosun Haldrick, each with a captain of its own. There are three hidden places, and a ship's cat that wants to be left alone.
+- Graves can have a captain now, in any dungeon. A false wall can be given away by a cat's paw prints.
+
+## 1.179 (2026-12-31)
+
+- The Gnollcrag Warrens north of Oakhaven (level 8 to 16) are reworked. The Redjaws are arming for a great raid: a new mustering hall with a battering ram on wheels, and a road and a gate wide enough for it down to the war-chief's hall.
+- Horn blowers stand among them, a long horn on the back. When one has taken breath for two and a half seconds, the next hall knows that you are there. Break the horn's call, or be quick. Raiders carry a round shield, hound whips lead the war-hyenas.
+- Fewer gnolls stand about in the warrens and more of them walk their rounds, in pairs. The cistern is a Concord hall on stone piers again. The garrison that dug it had a way of its own, and nobody has walked it for six hundred years.
+- A new trade for enemies: the horn blower. Any people can have one.
+- The game could stop with an error near the Quarry of Ur-Korrath, because the stone of new dungeons had taken the place of the quarry's own.
+
+## 1.178 (2026-12-31)
+
+- The Lost Assay: heaps of false silver with lamps by them light the three benches of the great stope, and the day falls down to
+  the pool. The weigh-house has roof beams and three walls of sample drawers.
+
+## 1.177 (2026-12-31)
+
+- **Barrow-Hill near Brambleford is a new place** (level 6 to 9, 890 m west of the town). Two households of the dead lie in it now.
+  Ulwen's people have their street of log boats, and the Seated Wife has a wagon road, a larger wagon house and a house for her
+  drovers. Both ways meet under the oak.
+- The log boats have lids. Hurry past one, or fight beside it, and somebody knocks from inside; three seconds later the lid
+  slides off. Sneak and they sleep on. Break the lid first and it stays shut for good.
+- The dead have drovers who swing hard, and a lamp-bearer who hexes. The two lights that few weapons could hurt no longer stand
+  on the way under the oak.
+- New hidden places there: the room where the list is kept, a room laid for the halflings, and the robber's own way in from the
+  north side of the hill, with his camp.
+
+## 1.176 (2026-12-31)
+
+- **The Sea-Cliff Roosts** near Millwright's Crossing are made anew (level 7 to 10). The way to the matriarch now runs along a narrow
+  ledge over the harpies' nests, and their wings throw you off it. Criers fly with them: stop the scream, or the next pair comes.
+  Dead egg-gatherers still hang from their ropes, and come down when you pass. The net before the matriarch's bowl is let down
+  beside the net and no longer from a capstan at the bottom of the cliff. Two places are hidden, and one of them comes out behind her.
+- Skeletons can hang from a rope under a cave's roof, as spiders hang from their threads.
+
+## 1.175 (2026-12-31)
+
+- **The Hollow Sun, the upper two parts, are made anew** (level 5 to 13, west of Brambleford). In the court behind the Watch Gate, rows of old
+  guards of brass and pale stone stand along the walls. Most of them are dead. The one whose eye still glows steps out of the row when
+  you come close, and goes back to stone in its place when you leave.
+- In the arcade Nix's pickers are a gang now. They walk rounds in pairs between the sorting floor, the great dial and the loft, and call
+  each other. Eleven of the dial's twelve hours are gone, and somewhere there is a room where all eleven lean against the wall.
+- Four hidden places: that room, with a bolt-hole that leads round the great dial; the room where the clock's apprentices slept; the watch's
+  own way behind the captain; and the yard where the guards were cut.
+- Lens wards look like these guards in the other places too.
+
+## 1.174 (2026-12-31)
+
+- Nothing changes in the game. A test of the wonders reads two caves instead of all of them.
+
 ## 1.173 (2026-12-31)
 
 - **The rats under Cinderwick market have a king** (level 3 to 5). Take the market grate and go southwest at the fork, down to the

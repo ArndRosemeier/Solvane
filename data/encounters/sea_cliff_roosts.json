@@ -1,13 +1,560 @@
-{"camps": [
-    {"id": "sc_landing", "name": "Counting visitors", "at": [-505, 1749], "y": 32, "mobs": [{"creature": "chalk_harpy", "level": 7, "at": [0, 0], "yaw_deg": -140}]},
-    {"id": "sc_windows", "name": "On the sills", "at": [-524, 1774], "y": 29, "mobs": [{"creature": "chalk_harpy", "level": 7, "at": [1, -1], "yaw_deg": 200}, {"creature": "chalk_harpy", "level": 8, "at": [-3.5, 4], "yaw_deg": 220}]},
-    {"id": "sc_roost_way", "name": "The last man down", "at": [-556, 1767], "y": 20.6, "mobs": [{"creature": "roped_gatherer", "level": 8, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "sc_roost", "name": "The lower shelf", "at": [-572, 1783], "y": 19, "mobs": [{"creature": "chalk_harpy", "level": 8, "at": [-6, -3], "yaw_deg": 90}, {"creature": "chalk_harpy", "level": 8, "at": [6, -2], "yaw_deg": -90}]},
-    {"id": "sc_roost_sea", "name": "Watching for sails", "at": [-572, 1796], "y": 19, "mobs": [{"creature": "chalk_harpy", "level": 9, "at": [-4, 0], "yaw_deg": 20}, {"creature": "roped_gatherer", "level": 8, "at": [2.5, -4], "yaw_deg": -20}]},
-    {"id": "sc_surf", "name": "Where the stair gets wet", "at": [-584, 1818], "y": 8, "mobs": [{"creature": "tide_crab", "level": 8, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "sc_tide", "name": "In with the tide", "at": [-543, 1810], "y": 2.4, "mobs": [{"creature": "tide_crab", "level": 7, "at": [1, -0.5], "yaw_deg": 200}, {"creature": "tide_crab", "level": 8, "at": [5.5, -2], "yaw_deg": 230}]},
-    {"id": "sc_pincher", "name": "Old Pincher", "at": [-541, 1803], "y": 2.4, "mobs": [{"creature": "old_pincher", "level": 9, "at": [0, 0], "yaw_deg": 160}]},
-    {"id": "sc_bowl_gate", "name": "Both of her sisters", "at": [-608, 1791], "y": 31, "mobs": [{"creature": "chalk_harpy", "level": 9, "at": [-3, 0], "yaw_deg": 20}, {"creature": "chalk_harpy", "level": 9, "at": [3.5, 1], "yaw_deg": 10}]},
-    {"id": "sc_skerry", "name": "Mother Skerry", "at": [-612, 1803], "y": 31, "mobs": [{"creature": "mother_skerry", "level": 10, "at": [0, 0], "yaw_deg": 40}]},
-    {"id": "sc_walk", "name": "Walking it off", "at": [-614, 1750], "y": 31.4, "mobs": [{"creature": "roped_gatherer", "level": 9, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [24, -16], [50, -17]], "floors": [31.4, 32, 32], "pause_s": [4, 10]}}
-]}
+{
+ "camps": [
+  {
+   "id": "sc_landing",
+   "name": "Counting visitors",
+   "at": [
+    -505,
+    1749
+   ],
+   "y": 32,
+   "mobs": [
+    {
+     "creature": "chalk_harpy",
+     "level": 7,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -140
+    }
+   ]
+  },
+  {
+   "id": "sc_windows",
+   "name": "On the sills",
+   "at": [
+    -524,
+    1774
+   ],
+   "y": 29,
+   "mobs": [
+    {
+     "creature": "chalk_harpy",
+     "level": 7,
+     "at": [
+      1,
+      -1
+     ],
+     "yaw_deg": 200
+    }
+   ]
+  },
+  {
+   "id": "sc_roost_way",
+   "name": "The last man down",
+   "at": [
+    -557,
+    1770.5
+   ],
+   "y": 19.4,
+   "mobs": [
+    {
+     "creature": "roped_gatherer",
+     "level": 8,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90,
+     "hangs": 6.5
+    }
+   ]
+  },
+  {
+   "id": "sc_ledge",
+   "name": "Third ledge, ten",
+   "at": [
+    -577.5,
+    1776.3
+   ],
+   "y": 26,
+   "mobs": [
+    {
+     "creature": "chalk_harpy",
+     "level": 8,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 100
+    }
+   ]
+  },
+  {
+   "id": "sc_ledge_rope",
+   "name": "Whoever took two",
+   "at": [
+    -548,
+    1790.5
+   ],
+   "y": 26.6,
+   "mobs": [
+    {
+     "creature": "roped_gatherer",
+     "level": 8,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90,
+     "hangs": 6,
+     "from": "normal"
+    }
+   ]
+  },
+  {
+   "id": "sc_surf",
+   "name": "Where the stair gets wet",
+   "at": [
+    -584,
+    1818
+   ],
+   "y": 8,
+   "mobs": [
+    {
+     "creature": "tide_crab",
+     "level": 8,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ]
+  },
+  {
+   "id": "sc_surf_rope",
+   "name": "Halfway down, for good",
+   "at": [
+    -574,
+    1816
+   ],
+   "y": 5.5,
+   "mobs": [
+    {
+     "creature": "roped_gatherer",
+     "level": 8,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90,
+     "hangs": 6
+    }
+   ]
+  },
+  {
+   "id": "sc_tide",
+   "name": "In with the tide",
+   "at": [
+    -543,
+    1810
+   ],
+   "y": 2.4,
+   "mobs": [
+    {
+     "creature": "tide_crab",
+     "level": 7,
+     "at": [
+      1,
+      -0.5
+     ],
+     "yaw_deg": 200
+    },
+    {
+     "creature": "tide_crab",
+     "level": 8,
+     "at": [
+      5.5,
+      -2
+     ],
+     "yaw_deg": 230
+    }
+   ]
+  },
+  {
+   "id": "sc_pincher",
+   "name": "Old Pincher",
+   "at": [
+    -541,
+    1803
+   ],
+   "y": 2.4,
+   "mobs": [
+    {
+     "creature": "old_pincher",
+     "level": 9,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 160
+    }
+   ]
+  },
+  {
+   "id": "sc_counting",
+   "name": "Still counting",
+   "at": [
+    -543,
+    1750
+   ],
+   "y": 33,
+   "mobs": [
+    {
+     "creature": "roped_gatherer",
+     "level": 8,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 40
+    }
+   ]
+  },
+  {
+   "id": "sc_net",
+   "name": "Both of her sisters",
+   "at": [
+    -607,
+    1772.6
+   ],
+   "y": 30.4,
+   "mobs": [
+    {
+     "creature": "chalk_harpy",
+     "level": 9,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 60
+    },
+    {
+     "creature": "chalk_harpy",
+     "level": 9,
+     "at": [
+      2.2,
+      -1.6
+     ],
+     "yaw_deg": 60,
+     "from": "high"
+    }
+   ]
+  },
+  {
+   "id": "sc_hide",
+   "name": "Somebody else’s bed",
+   "at": [
+    -637,
+    1803
+   ],
+   "y": 22.4,
+   "mobs": [
+    {
+     "creature": "tide_crab",
+     "level": 9,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 60
+    }
+   ]
+  },
+  {
+   "id": "sc_skerry",
+   "name": "Mother Skerry",
+   "at": [
+    -612,
+    1803
+   ],
+   "y": 31,
+   "mobs": [
+    {
+     "creature": "mother_skerry",
+     "level": 10,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 40
+    }
+   ]
+  },
+  {
+   "id": "sc_walk",
+   "name": "Walking it off",
+   "at": [
+    -614,
+    1750
+   ],
+   "y": 31.4,
+   "mobs": [
+    {
+     "creature": "roped_gatherer",
+     "level": 9,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 0
+    }
+   ],
+   "patrol": {
+    "route": [
+     [
+      0,
+      0
+     ],
+     [
+      24,
+      -16
+     ],
+     [
+      50,
+      -17
+     ]
+    ],
+    "floors": [
+     31.4,
+     32,
+     32
+    ],
+    "pause_s": [
+     4,
+     10
+    ]
+   }
+  }
+ ],
+ "crews": [
+  {
+   "id": "sc_sisters",
+   "name": "Skerry’s Sisters",
+   "calls": true,
+   "home": {
+    "at": [
+     -572,
+     19,
+     1788
+    ],
+    "mobs": [
+     {
+      "creature": "chalk_harpy",
+      "level": 8,
+      "at": [
+       -5,
+       1
+      ],
+      "yaw_deg": 90
+     },
+     {
+      "creature": "chalk_crier",
+      "level": 8,
+      "at": [
+       -2,
+       -5.5
+      ],
+      "yaw_deg": 100,
+      "from": "high"
+     }
+    ]
+   },
+   "pairs": [
+    {
+     "id": "windows",
+     "round": [
+      [
+       -566,
+       19,
+       1781
+      ],
+      [
+       -558.5,
+       19.2,
+       1771
+      ],
+      [
+       -556,
+       19.4,
+       1768
+      ],
+      [
+       -539,
+       25.4,
+       1764
+      ],
+      [
+       -527,
+       29,
+       1777
+      ],
+      [
+       -538,
+       28.6,
+       1789
+      ],
+      [
+       -548,
+       26.6,
+       1790.5
+      ],
+      [
+       -556,
+       26,
+       1789
+      ]
+     ],
+     "pause_s": [
+      4,
+      9
+     ],
+     "rest_s": 80,
+     "mobs": [
+      {
+       "creature": "chalk_crier",
+       "level": 7,
+       "at": [
+        0,
+        0
+       ],
+       "yaw_deg": 0
+      },
+      {
+       "creature": "chalk_harpy",
+       "level": 7,
+       "at": [
+        1.4,
+        1.4
+       ],
+       "yaw_deg": 0
+      }
+     ]
+    },
+    {
+     "id": "landing",
+     "from": "normal",
+     "round": [
+      [
+       -566,
+       19,
+       1781
+      ],
+      [
+       -558.5,
+       19.2,
+       1771
+      ],
+      [
+       -556,
+       19.4,
+       1768
+      ],
+      [
+       -539,
+       25.4,
+       1764
+      ],
+      [
+       -527,
+       29,
+       1777
+      ],
+      [
+       -518,
+       30.4,
+       1763
+      ],
+      [
+       -509,
+       32,
+       1750
+      ]
+     ],
+     "pause_s": [
+      4,
+      9
+     ],
+     "rest_s": 90,
+     "mobs": [
+      {
+       "creature": "chalk_crier",
+       "level": 8,
+       "at": [
+        0,
+        0
+       ],
+       "yaw_deg": 0
+      },
+      {
+       "creature": "chalk_harpy",
+       "level": 8,
+       "at": [
+        1.4,
+        1.4
+       ],
+       "yaw_deg": 0
+      }
+     ]
+    },
+    {
+     "id": "surf",
+     "from": "high",
+     "round": [
+      [
+       -572,
+       19,
+       1788
+      ],
+      [
+       -594,
+       13.5,
+       1804
+      ],
+      [
+       -584,
+       8,
+       1818
+      ]
+     ],
+     "pause_s": [
+      4,
+      9
+     ],
+     "rest_s": 90,
+     "mobs": [
+      {
+       "creature": "chalk_crier",
+       "level": 8,
+       "at": [
+        0,
+        0
+       ],
+       "yaw_deg": 0
+      },
+      {
+       "creature": "chalk_harpy",
+       "level": 8,
+       "at": [
+        1.4,
+        1.4
+       ],
+       "yaw_deg": 0
+      }
+     ]
+    }
+   ],
+   "home_hours": [
+    [
+     21,
+     23.5
+    ]
+   ],
+   "at_loss": {
+    "do": "hold"
+   }
+  }
+ ]
+}

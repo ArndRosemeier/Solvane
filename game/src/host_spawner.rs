@@ -685,7 +685,7 @@ impl Host {
             seabed,
             underground,
             perched: cm.perch_y.is_some(),
-            hangs: cm.hangs.map(Hangs::new),
+            hangs: Hangs::of(&cm),
             unit,
             camp: c,
             variant,

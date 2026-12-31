@@ -62,8 +62,12 @@ impl MapEncounters {
         for nest in &self.nests {
             self.camps.push(nest.camp().map_err(|e| e.0)?);
         }
-        for by in self.nests.iter().filter_map(|n| n.called_by.as_ref()) {
-            if !self.camps.iter().any(|c| c.id == *by && c.nest.is_none()) {
+        let stands = |id: &str| self.camps.iter().any(|c| c.id == id && c.nest.is_none());
+        for n in &self.nests {
+            if let Some(of) = n.captain.as_ref().filter(|of| !stands(of)) {
+                return Err(format!("nest {}: its captain's camp {of} is not in this file", n.id));
+            }
+            if let Some(by) = n.called_by.as_ref().filter(|by| !stands(by)) {
                 return Err(format!("a nest answers to {by}, but no camp here is called that"));
             }
         }
@@ -267,6 +271,7 @@ impl Camp {
                 role: folk(),
                 perch_y: None,
                 hangs: None,
+                statue: None,
                 from: None,
             }],
             ..Self::empty()
@@ -486,6 +491,10 @@ pub struct CampMob {
     /// (host_hangs.rs, docs/dungeons/hangs.md).
     #[serde(default)]
     pub hangs: Option<f32>,
+    /// It stands there like a statue and wakes when a visitor comes this near (m)
+    /// (host_hangs.rs, docs/dungeons/statues.md).
+    #[serde(default)]
+    pub statue: Option<f32>,
     /// The lowest monster density at which it is there; left out: at every one.
     #[serde(default)]
     pub from: Option<Population>,
@@ -576,9 +585,9 @@ impl EncountersFile {
     }
 }
 
-/// Who waits under a roof: where, and how many of them fall on one visitor.
+/// Who waits under a roof or as a statue: where, and how many of them come at one visitor.
 fn check_hangs(c: &Camp) -> Result<(), EncounterError> {
-    let hung: Vec<f32> = c.mobs.iter().filter_map(|m| m.hangs).collect();
+    let hung: Vec<f32> = c.mobs.iter().filter_map(|m| m.hangs.or(m.statue)).collect();
     let mut why = vec![];
     if hung.iter().any(|m| !(2.0..=12.0).contains(m)) {
         why.push("lets go at 2 to 12 m");
@@ -589,9 +598,12 @@ fn check_hangs(c: &Camp) -> Result<(), EncounterError> {
     if !hung.is_empty() && (c.y.is_none() || c.patrol.is_some() || c.site.is_some() || c.nest.is_some()) {
         why.push("stands still in a dungeon (`y`, without a patrol, a site or a nest)");
     }
+    if c.mobs.iter().any(|m| m.hangs.is_some() && m.statue.is_some()) {
+        why.push("has them under the roof or as statues, not both in one");
+    }
     match why.is_empty() {
         true => Ok(()),
-        false => Err(EncounterError(format!("camp {}: a camp whose people hang from the roof {}", c.id, why.join("; ")))),
+        false => Err(EncounterError(format!("camp {}: a camp whose people hang from the roof or stand as statues {}", c.id, why.join("; ")))),
     }
 }
 
@@ -622,7 +634,10 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                         )));
                     }
                 }
-                looks.models_of(&mob.creature)?;
+                let models = looks.models_of(&mob.creature)?;
+                if mob.statue.is_some() && models.iter().any(|m| looks.models[m].awakening.is_none()) {
+                    return Err(EncounterError(format!("camp {}: {} has no `awakening` in looks/creatures.json, so it cannot stand as a statue", c.id, mob.creature)));
+                }
                 if c.site.is_some() {
                     if !rules.ai.camp_life.roles.contains_key(&mob.role) {
                         return Err(EncounterError(format!(
@@ -724,8 +739,9 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
 pub struct Awakening {
     pub perch: String,
     pub wake: String,
-    /// Wing roots that finish opening even when the feet start running.
-    pub wings: [String; 2],
+    /// Wing roots that finish opening even when the feet start running, on a body with wings.
+    #[serde(default)]
+    pub wings: Option<[String; 2]>,
 }
 
 /// The clips of a cast: `hold` loops while the cast bar runs (a dragon drawing

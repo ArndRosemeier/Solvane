@@ -60,6 +60,7 @@ with their mist and glowing eyes as `volumes` beside it.
 | `creature_wharf_rat.glb`, `creature_wharf_rat_blacktail.glb` | wharf_rat, black_tail_rat | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_slate_gargoyle.glb`, `creature_slate_gargoyle_v2.glb` | stone_gargoyle | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_redjaw_gnoll_duskfang.glb` | redjaw_duskfang | AssetGenerator variant of the Redjaw gnoll, 2026-12-10 |
+| `creature_redjaw_horn_blower.glb`, `creature_redjaw_raider.glb`, `creature_redjaw_hound_whip.glb` | the clan of the Gnollcrag Warrens | `tools/creatures/redjaw_trades.py`, built 2026-12-31 from the three Redjaw gnolls: a horn, a shield or a whip on the back |
 | `creature_redjaw_scryer.glb` | redjaw_scryer | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_canyon_scorpion.glb` | canyon_scorpion | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 | `creature_canyon_scorpion_giant.glb` | giant_scorpion | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
@@ -84,6 +85,7 @@ with their mist and glowing eyes as `volumes` beside it.
 | `creature_veil_master_smith.glb` | veil_master_smith | AssetGenerator, `specs/creature_veil_master_smith.json`, built 2026-12-25 (PR 321) |
 | `creature_veil_chain_keeper.glb` | veil_chain_keeper, veil_link_whelp | AssetGenerator, `specs/creature_veil_chain_keeper.json`, built 2026-12-25 (PR 321) |
 | `creature_veil_forge_hand.glb` | veil_forge_hand | AssetGenerator, `specs/creature_veil_forge_hand.json`, built 2026-12-25 (PR 321) |
+| `creature_sun_guard.glb` | lens_ward | AssetGenerator spec written by `tools/props/sun_guard.py`, built 2026-12-31. Clips Perch (it stands like a statue) and Wake. The same figure without life: `props/sun/guard_statue.glb` |
 
 ## Casting clips
 

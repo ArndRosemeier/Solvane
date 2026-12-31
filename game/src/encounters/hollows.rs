@@ -258,6 +258,7 @@ impl EncountersFile {
                     role: folk(),
                     perch_y: None,
                     hangs: None,
+                    statue: None,
                     from: None,
                 });
             }
@@ -377,6 +378,7 @@ impl EncountersFile {
                         role: folk(),
                         perch_y: None,
                         hangs: None,
+                        statue: None,
                         from: None,
                     }];
                     if !recipe.climax_adds.is_empty() {
@@ -394,6 +396,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
+                            statue: None,
                             from: None,
                         });
                     }
@@ -430,6 +433,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
+                            statue: None,
                             from: None,
                         });
                     }
@@ -721,27 +725,17 @@ mod tests {
                 .unwrap();
             (room, camp)
         };
-        // One patrol, one optional wisp, one guardian. No pack on the shelf,
-        // at the grille or between the reward and the return lever.
-        assert_eq!(camps.len(), 3);
-        let (room, watch) = camp_at(Beat::Build);
-        let patrol = watch.patrol.as_ref().unwrap();
-        assert_eq!(watch.mobs.len(), 2);
-        assert!(watch.mobs.iter().all(|m| m.creature == "ivory_skeleton"));
-        assert_eq!(
-            patrol.floors.as_deref(),
-            Some([room.center[1]; 2].as_slice())
-        );
-        let [sin, cos] = flat::toward(room.yaw_deg);
-        for &[dx, dz] in &patrol.route {
-            assert!((dx * sin + dz * cos).abs() < 0.001);
-            for m in &watch.mobs {
-                let x = room.center[0] + dx + m.at[0] * sin;
-                let z = room.center[2] + dz + m.at[0] * cos;
-                let floor = w.floor_below([x, room.center[1] + 2., z], 8.).unwrap();
-                assert!((floor - room.center[1]).abs() < 1.);
-            }
+        // Four captains, the keeper and an optional wisp, each alone but for the crew that lies
+        // beside him. Nobody stands at the grille or between the reward and the return lever.
+        let (graves, stand): (Vec<_>, Vec<_>) = camps.iter().partition(|c| c.nest.is_some());
+        assert_eq!(stand.len(), 6);
+        assert!(stand.iter().all(|c| c.mobs.len() == 1));
+        for captain in stand.iter().filter(|c| c.mobs[0].creature != "grave_wisp") {
+            let crew: Vec<_> = graves.iter().filter_map(|c| c.nest.as_ref()).filter(|n| n.captain.as_ref() == Some(&captain.id)).collect();
+            assert!((2..=3).contains(&crew.len()), "{}", captain.id);
+            assert!(crew.iter().any(|n| n.from == solvane_areas::overland_cells::Population::Low) && crew.iter().all(|n| n.gets_up && n.rises), "{}", captain.id);
         }
+        let watch = camps.iter().find(|c| c.id.ends_with("_keel_watch")).unwrap();
         let (_, side) = camp_at(Beat::Side);
         assert_eq!(side.mobs.len(), 1);
         assert_eq!(side.mobs[0].creature, "grave_wisp");

@@ -33,6 +33,7 @@ mod foundry;
 pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};
 mod reef;
 pub(crate) mod hewn;
+mod hollow_sun;
 mod drowned;
 mod graves;
 mod lairs;
@@ -40,6 +41,7 @@ pub(super) mod melt;
 mod bellkeeper;
 mod boiler;
 mod low_shift;
+mod mariner;
 mod mill_race;
 mod mint;
 mod quarry;
@@ -314,6 +316,8 @@ pub enum EntranceStyle {
     MudSlide,
     /// The fire spiders' cleft ([`ember`]).
     Ember,
+    /// Captains under their own ships, turned over (`mariner`).
+    Mariner,
     /// The estate's cellars are entered by its ladders.
     Briar,
     /// The Loom-Key opens it from afar ([`veil`]).
@@ -398,8 +402,12 @@ pub(super) fn built(
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
         EntranceStyle::Ember => art = ember::prepare(works::Works::new(w, ember::STONE, 3., batches, lamps, solids))?,
+        EntranceStyle::Mariner => art = mariner::prepare(works::Works::new(w, "flint_chalk", 3., batches, lamps, solids))?,
         EntranceStyle::Sluice if w.id() == super::underways::ID => {
             art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
+        }
+        EntranceStyle::Processional if w.id() == hollow_sun::ID => {
+            art = hollow_sun::prepare(works::Works::new(w, "sun_wall", 4., batches, lamps, solids))?
         }
         EntranceStyle::Processional
         | EntranceStyle::Root
@@ -491,6 +499,7 @@ pub(super) fn prepare(
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide
             | EntranceStyle::Ember
+            | EntranceStyle::Mariner
             | EntranceStyle::Veil
             | EntranceStyle::Wreckers
             | EntranceStyle::FalseSilver

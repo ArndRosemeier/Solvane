@@ -282,7 +282,7 @@ From the top you can see the aqueduct, the barrow-fields, the sea and, on a clea
 
 > The sold fire-basket turned up in 590 AS in a Valenport bathhouse, where it heats the water. The bathhouse is very popular with old soldiers. I suspect they know.
 
-### Old Mariner's Barrow {#old_mariners_barrow}
+### Old Mariner's Barrow {#old_mariners_barrow places=old_mariners_barrow_delve}
 *Barrow field below the sea cliffs · Concord-era graves of Valenport's sea-captains*
 
 The three grass-backed barrows on the downs belong to the Old Mariners, the pilots' brotherhood of Concord Valenport, who held the right to bring every ship over the bar of Sapphire Bay. They were rich, they were proud and they liked to be buried where they could watch the water. Their captains went into the barrows facing the sea, in their best coats, with their sounding-leads and their lanterns, between about 1,800 and 200 BS.
@@ -293,7 +293,9 @@ The barrows were first robbed in about 150 AS, during the hungriest years of the
 
 The Yeomanry's advice, which I share, is to keep well clear after dusk. The Mariners' Guild's advice is the same, with an additional clause about salvage rights.
 
-> One captain was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats.
+A captain of the brotherhood lay under his own ship. She was drawn up from the bay, turned over and let into the chalk as his roof, and the hands who had no family were laid on the benches below. The brotherhood had a law for it, *down with the captain, down with the crew*, and it still holds: when one of them pipes, his crew gets up, and when he falls they lie down again. Bosun Haldrick, who never had a ship of his own, keeps the stair to the great one.
+
+> Captain Teague of the *Patience* was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats.
 
 ---
 
@@ -321,7 +323,7 @@ In about 880 BS a priestess of Solarius named Solenne persuaded the Moot of the 
 
 The clock's end is a halfling story, which means that it is told kindly and that the facts are in the footnotes. Solenne lived very long, as priests of Solarius sometimes do. In her last years she could not bear to let the summer go, and on the last day of one summer she stopped the clock. The vale says she would not bury the last day of summer, so she buried the sun instead. The Ephemeris showed an eclipse due the next morning. Archivist Ved, her clerk, struck its date from every chart but one, and the eclipse came anyway, and the mirror shaft brought the black sun down into the court. When the Sundering came, the water clock overflowed, and the lower halls have been flooded ever since.
 
-The Shire-Wardens kept a watch at the clock until the night watch ended at sunrise and nobody came to relieve the last warden, Meret, who has stood there since. Above the drowned water clock the watch cut a dry inspection way; the Watch Gate leads in by it. The Pickers' Gate leads into the arcade, where scavengers prise hours off the small copy of the dial. Their leader, Nix the Sunpicker, has taken eleven of them and wears the twelfth. Further in, the counterweight of the dry cistern has learned to walk, and beyond the flood the oldest meridian still points to the black sun, where Solenne the Unsetting waits.
+The Shire-Wardens kept a watch at the clock until the night watch ended at sunrise and nobody came to relieve the last warden, Meret, who has stood there since. Above the drowned water clock the watch cut a dry inspection way; the Watch Gate leads in by it. The watch did not guard the court alone. Solenne's masons cut guards of brass and pale stone, with a lens for an eye, that stood in rows along the walls and woke for whoever came at night. Most of them have gone dark. The Pickers' Gate leads into the arcade, where scavengers prise the hours off the small copy of the dial. Their leader, Nix the Sunpicker, has carried eleven of them off to a room that only he knows, and wears a tooth of the twelfth, which will not come loose. Further in, the counterweight of the dry cistern has learned to walk, and beyond the flood the oldest meridian still points to the black sun, where Solenne the Unsetting waits.
 
 > The Moot's record of the clock's last day is one line long: "The sun did not come up in the Hollow today. Market postponed." Halflings have a gift for proportion. I envy it.
 
@@ -345,9 +347,9 @@ The eel-catcher's cellar on the tail race has gone to the snapping turtles. The 
 
 About 2,500 BS a people came up the river into the west of the vale, asked the halflings very politely for a hill, and were given one. They stayed for some generations and moved on, nobody knows where. Barrow-Hill is the only thing they left. It is a grave built as a village. Under the hill stands a street of houses, split logs below and woven hazel above, with ridge-poles and thresholds and a hearth in each, and in the houses lie the dead in log boats, with their bowls beside them. There was a bog here when it was made. The bog is gone, but it had already done its work: the oak has turned as black and as hard as iron, and the people are extremely well preserved.
 
-They were buried with everything they would need, and with somebody to keep the list. The great pot in the first house is pressed all over with little marks, a knife, a cloak, a wagon, four oxen, and Archivist Ved of the Hollow Sun once worked out that it is an inventory. He proposed to check it. The Moot of the Vale proposed that he should not. Halflings from the nearest farms have always left a bowl of porridge at the kerb, on the principle that one does not have to know one's neighbours to be civil to them.
+They were buried with everything they would need, and with somebody to keep the list. The great pot in the first house is pressed all over with little marks, a knife, a cloak, a wagon, four oxen, and Archivist Ved of the Hollow Sun once worked out that it is an inventory. He proposed to check it. The Moot of the Vale proposed that he should not. Halflings from the nearest farms have always left a bowl of porridge at the kerb, on the principle that one does not have to know one's neighbours to be civil to them. It has since turned out that the river people held the same principle. Behind the chief's house is a room with a low table laid for four, and two beds no longer than a barrel.
 
-In 594 AS a man with a spade dug in from the side and took one thing. Nobody has established what. The lamps in the houses lit themselves that night, and burn green, and have not needed filling. The sleepers got up. In the wagon house the Seated Wife has turned her chair to face the door, and in the last house Ulwen Bog-Crowned, whose hill it is, has begun to count.
+In 594 AS a man with a spade dug in from the side and took one thing. Nobody has established what. The lamps in the houses lit themselves that night, and burn green, and have not needed filling. The sleepers got up. In the wagon house the Seated Wife has turned her chair to face the door, and in the last house Ulwen Bog-Crowned, whose hill it is, has begun to count. Those who are not up yet lie with their lids on, and the lids knock when somebody hurries by.
 
 An oak has come down through the roof since, in the round hall in the middle, and stands with its roots among the houses. The dead have hung lamps on it.
 
@@ -400,6 +402,10 @@ The limestone tooth north of Oakhaven was a Concord work long before it was a de
 After the Sundering the garrison went home and did not come back. For six hundred years the tower crumbled and the cistern filled with rain, and the only residents were bats and the ivory dead of the watchmen who had not gone home. Then, about three generations ago, in the 530s AS, the Redjaw gnolls came down from the north ridges, found the cistern and started digging.
 
 They dug well. The Redjaws have turned the Concord's vaults into a spiralling warren, a shaft and a flooded brewery, with kennels for their war-hyenas and a hall for their chief. From it they raid Oakhaven's logging camps and Brambleford's orchards, and every few years the rangers and militia go in and drive them deeper, which so far has only made the warren larger. Their present chief, whom the rangers call War-Chief Ironmaw, carries a Concord greatsword taken from the old garrison's armoury. The gnolls believe it makes him unkillable. So far the evidence is on their side.
+
+Lately they have not been raiding but preparing. The rangers hear war horns under the crag, a new one at every watch, and a scout who got as far as the lower halls saw a pine trunk on four wheels with an iron head. There is only one gate in the north that such a thing would fit.
+
+The tower's log ends in the middle of a page. Oakhaven has always taught that the garrison marched home in good order. The rolls count thirty-one who left and twenty-two who arrived, and a cistern of that size needs a sluice, a sluice needs a keeper, and a keeper needs a way to walk. No gnoll has mentioned one. Perhaps nobody has asked.
 
 The rangers mark the way down by the scraps of red cloth the gnolls tie at every turning. The red, I am told, is a warning to other packs. To us it is a map.
 

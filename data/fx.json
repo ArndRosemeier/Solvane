@@ -16,7 +16,8 @@
     "ash_sleeper": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "shrouded": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "loose_earth": {"stirs": "wall_trickles", "opens": "heap_opens"},
-    "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"}
+    "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"},
+    "barrow_boat": {"stirs": "lid_jolts", "opens": "lid_slides"}
   },
   "summons": {
     "earth_elemental": "call_earth",
