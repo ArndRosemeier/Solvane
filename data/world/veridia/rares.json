@@ -43,7 +43,7 @@
     {
       "named": "tuskmother_brindle",
       "region": "brambleford_vale",
-      "recipe": "boar_sounder",
+      "recipe": "vale_windfall_boars",
       "stands_in_for": "razorback_boar"
     },
     {
