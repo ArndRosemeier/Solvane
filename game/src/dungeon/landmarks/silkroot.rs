@@ -11,7 +11,7 @@ fn bark_brown() -> Color {
     rgb(196, 172, 150)
 }
 fn moss() -> [Color; 2] {
-    [rgb(126, 150, 78), rgb(74, 92, 50)]
+    [rgb(112, 114, 82), rgb(70, 66, 50)]
 }
 fn shell() -> Color {
     rgb(232, 222, 196)
@@ -387,9 +387,13 @@ fn cutters(k: &mut Works) -> EngineResult<()> {
             let top = a + run * t - Y * 0.22 * 4. * t * (1. - t);
             let long = k.rng.range([0.7, 1.2]);
             let w = k.rng.range([0.07, 0.12]);
-            for s in [-1., 1.] {
-                let off = run.normalize() * w * s;
-                root(&mut silk, [(top + Y * 0.02, 0.03), (top + off - Y * long * 0.5, 0.06), (top + off * 0.4 - Y * long, 0.035)], 0.2, dimmed(shell(), k.rng.range([0.85, 1.1])))?;
+            // Many thin strands, looped over the line, that hang apart and end unevenly.
+            for j in 0..11 {
+                let a = j as f32 * 2.4;
+                let off = run.normalize() * w * a.sin() + run.normalize().cross(Y) * w * 0.7 * a.cos();
+                let end = long * k.rng.range([0.8, 1.05]);
+                let tint = dimmed(shell(), k.rng.range([0.7, 1.05]));
+                root(&mut silk, [(top + Y * 0.02, 0.012), (top + off - Y * end * 0.35, 0.013), (top + off * 1.15 - Y * end * 0.75, 0.011), (top + off * 0.7 - Y * end, 0.005)], 0.2, tint)?;
             }
         }
     }

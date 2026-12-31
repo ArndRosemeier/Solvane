@@ -221,11 +221,9 @@ fn main() -> EngineResult<()> {
                         near,
                         near_up: [0., 1., 0.],
                         far,
-                        near_up: [0., 1., 0.],
                         by: None,
                         to: None,
                         until: None,
-                        near_up: [0., 1., 0.],
                         size: Some(size),
                     };
                     doorways.on_event(
