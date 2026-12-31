@@ -1,0 +1,33 @@
+{
+  "note": "Rime wolves lie up near the ways of the sledges and in the open heath, and trot along them after the oil.",
+  "homes": {
+    "glade": 0.9,
+    "meadow": 0.7,
+    "wood_edge": 0.7,
+    "thicket": 0.6,
+    "fallen_giant": 0.8,
+    "boulder_field": 0.6,
+    "tor": 0.6,
+    "copse": 0.5
+  },
+  "avoids": {
+    "town": 200,
+    "road": 30,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 190,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88,
+  "prey": [
+    "red_deer_hind",
+    "wild_rabbit",
+    "razorback_boar"
+  ]
+}

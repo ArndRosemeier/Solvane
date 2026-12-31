@@ -1,0 +1,15 @@
+{
+  "note": "Drip-lickers who stay at home, with a snare on the way in: whatever smells their oil walks into it (`traps` of the South Rim).",
+  "id": "rim_snare_den",
+  "name": "Drip-lickers with a snare",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "drip_licker",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

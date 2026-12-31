@@ -1,0 +1,31 @@
+{
+  "note": "Timber wolves den under fallen trees and in thickets of the inner wood, away from the shore.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "glade": 0.7,
+    "thicket": 0.8,
+    "wood": 0.5,
+    "wood_edge": 0.4,
+    "copse": 0.5
+  },
+  "avoids": {
+    "town": 200,
+    "road": 45,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 190,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88,
+  "prey": [
+    "red_deer_hind",
+    "wild_rabbit",
+    "razorback_boar"
+  ]
+}
