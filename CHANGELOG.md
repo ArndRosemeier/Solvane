@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- For whoever builds dungeons: the check of a whole dungeon lists its veterans apart from its ordinary fights, and says which
-  enemies only magic weapons, spells and pets can hurt.
-
 ## 1.119 (2026-12-31)
 
 - Groundwork for the new dungeons: a den can have a crew that acts together. Pairs walk their rounds and come home to rest, and
