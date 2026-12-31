@@ -4206,6 +4206,38 @@
    "take": "event/whales_pass.t2",
    "mode": "one"
   },
+  "nest/anvil_hums_1.ogg": {
+   "seconds": 4.0,
+   "peak_db": -13.1,
+   "rms_db": -24.1,
+   "prompt": "The sound of a huge iron anvil starting to hum on its own in a stone forge hall, one deep metallic resonance swelling louder and louder, small bits of iron on it beginning to rattle, tension rising, no voices, no music",
+   "take": "nest/anvil_hums.t1",
+   "mode": "one"
+  },
+  "nest/anvil_hums_2.ogg": {
+   "seconds": 4.0,
+   "peak_db": -13.4,
+   "rms_db": -23.3,
+   "prompt": "The sound of a huge iron anvil starting to hum on its own in a stone forge hall, one deep metallic resonance swelling louder and louder, small bits of iron on it beginning to rattle, tension rising, no voices, no music",
+   "take": "nest/anvil_hums.t2",
+   "mode": "one"
+  },
+  "nest/anvil_rings_1.ogg": {
+   "seconds": 5.0,
+   "peak_db": -5.4,
+   "rms_db": -18.8,
+   "prompt": "The sound of one tremendous blow of a sledgehammer on a gigantic anvil, a deep bell-like clang that rings on for a long time through a vast stone hall and over open water, no voices, no music",
+   "take": "nest/anvil_rings.t1",
+   "mode": "one"
+  },
+  "nest/anvil_rings_2.ogg": {
+   "seconds": 5.0,
+   "peak_db": -9.5,
+   "rms_db": -20.5,
+   "prompt": "The sound of one tremendous blow of a sledgehammer on a gigantic anvil, a deep bell-like clang that rings on for a long time through a vast stone hall and over open water, no voices, no music",
+   "take": "nest/anvil_rings.t2",
+   "mode": "one"
+  },
   "nest/bell_rings_1.ogg": {
    "seconds": 4.5,
    "peak_db": -4.6,
