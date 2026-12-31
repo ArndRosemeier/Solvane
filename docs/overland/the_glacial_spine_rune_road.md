@@ -35,7 +35,7 @@ That holds for every snowy region (`snow_lies` in `areas/src/continent.rs`).
 ## Four sights
 
 - **The First Waymarker** (2890, -6258) and **the Last Waymarker** (3960, -6330), where the keepers' stretch begins and ends.
-- **The Sweepings** (3045, -6452): everything that ever stood still on the road, sorted by size. Boots, wheels, crates, travellers.
+- **The Sweepings** (3045, -6453): everything that ever stood still on the road, sorted by size. Boots, wheels, crates, travellers.
 - **The Shift** (3515, -6335): five golems that sat down beside the road, and the empty place of the sixth.
 
 ## Places that change hands

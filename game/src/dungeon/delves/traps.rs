@@ -157,50 +157,88 @@ fn snow(rng: &mut Rng) -> Color {
     dimmed(rgb(236, 242, 250), rng.range([0.88, 1.]))
 }
 fn blue(rng: &mut Rng) -> Color {
-    dimmed(rgb(96, 142, 186), rng.range([0.8, 1.15]))
+    dimmed(rgb(122, 160, 196), rng.range([0.8, 1.1]))
 }
 
 /// How high the crust lies `r` metres from its middle: it sinks more than a mat does.
 fn crust_up(r: f32) -> f32 {
-    mat_up(r) - 0.1 * (1. - (r / RADIUS_M).min(1.).powi(2))
+    mat_up(r) - 0.07 * (1. - (r / RADIUS_M).min(1.).powi(2)) - 0.05
 }
 
-/// Snow blown over a hole: plates of it, a little apart, with the blue of the depth between them.
+/// Snow blown over a hole: a sheet that has cracked into plates, with the blue of the depth between them.
 fn crust(rng: &mut Rng) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
-    const SIDES: usize = 40;
-    const RINGS: usize = 9;
     let far = RADIUS_M + LAPS_M;
-    let ragged: Vec<f32> = (0..SIDES).map(|_| rng.range([0.84, 1.1])).collect();
-    // Which rays and which rings are cracks: the points on them lie lower and are blue.
-    let rays: Vec<bool> = (0..SIDES).map(|_| rng.range([0., 1.]) < 0.17).collect();
-    let round = [4, 7];
-    let mid = m.add_point(Vec3::Y * crust_up(0.))?;
-    m.set_point_color(mid, blue(rng))?;
-    let mut under: Vec<engine::mesh::PointId> = vec![];
-    for ring in 1..=RINGS {
-        let points = (0..SIDES)
-            .map(|i| {
-                let r = far * ring as f32 / RINGS as f32 * if ring == RINGS { ragged[i] } else { rng.range([0.96, 1.04]) };
-                let split = ring < RINGS - 1 && (rays[i] || (round.contains(&ring) && rng.range([0., 1.]) < 0.7));
-                let y = crust_up(r) + if split { -0.05 } else { rng.range([-0.012, 0.02]) };
-                let p = m.add_point(polar(TAU * (i as f32 + rng.range([-0.2, 0.2])) / SIDES as f32, r, y))?;
-                m.set_point_color(p, if split { blue(rng) } else { snow(rng) })?;
-                Ok::<_, EngineError>(p)
-            })
-            .collect::<EngineResult<Vec<_>>>()?;
-        for i in 0..SIDES {
-            let j = (i + 1) % SIDES;
-            if ring == 1 {
-                m.add_triangle(mid, points[i], points[j])?;
-            } else {
-                m.add_quad(under[i], points[i], points[j], under[j])?;
-            }
+    // The middles of the plates, no two close together.
+    let mut middles: Vec<Vec2> = vec![];
+    for _ in 0..600 {
+        let p = polar(rng.range([0., TAU]), far * rng.range([0., 1.]).sqrt(), 0.);
+        let p = Vec2::new(p.x, p.z);
+        if middles.iter().all(|q| q.distance(p) > 0.46) {
+            middles.push(p);
         }
-        under = points;
     }
-    texture_layer(NaturalLayer::Snow).apply_scaled(&mut m, 0.9)?;
+    const SIDES: usize = 26;
+    let edge: Vec<Vec2> = (0..SIDES)
+        .map(|i| {
+            let p = polar(TAU * i as f32 / SIDES as f32, far * rng.range([0.93, 1.07]), 0.);
+            Vec2::new(p.x, p.z)
+        })
+        .collect();
+    let mut plate = |around: &[Vec2], low: f32, tilt: Vec2, colour: Color| -> EngineResult<()> {
+        let mid = around.iter().sum::<Vec2>() / around.len() as f32;
+        let mut point = |p: Vec2| {
+            let id = m.add_point(Vec3::new(p.x, crust_up(p.length()) - low + tilt.dot(p - mid), p.y))?;
+            m.set_point_color(id, colour)?;
+            Ok::<_, EngineError>(id)
+        };
+        let hub = point(mid)?;
+        let ids = around.iter().map(|p| point(*p)).collect::<EngineResult<Vec<_>>>()?;
+        for (i, id) in ids.iter().enumerate() {
+            m.add_triangle(hub, *id, ids[(i + 1) % ids.len()])?;
+        }
+        Ok(())
+    };
+    for own in &middles {
+        // Its share of the round: what lies nearer to it than to any other.
+        let mut around = edge.clone();
+        for other in middles.iter().filter(|q| *q != own) {
+            around = nearer(&around, *own, *other, 0.);
+        }
+        if around.len() < 3 {
+            continue;
+        }
+        plate(&around, 0.045, Vec2::ZERO, blue(rng))?;
+        for other in middles.iter().filter(|q| *q != own) {
+            // Some cracks have blown shut again.
+            let gap = if rng.range([0., 1.]) < 0.4 { 0.001 } else { rng.range([0.006, 0.03]) };
+            around = nearer(&around, *own, *other, gap);
+        }
+        if around.len() >= 3 {
+            plate(&around, 0., Vec2::new(rng.range([-0.05, 0.05]), rng.range([-0.05, 0.05])), snow(rng))?;
+        }
+    }
+    texture_layer(NaturalLayer::Snow).apply_triplanar(&mut m)?;
     Ok(m)
+}
+
+/// The part of `around` that lies nearer to `own` than to `other`, by `gap` metres off the line between.
+fn nearer(around: &[Vec2], own: Vec2, other: Vec2, gap: f32) -> Vec<Vec2> {
+    let way = (other - own).normalize_or_zero();
+    let line = (own + other) * 0.5;
+    let past = |p: Vec2| (p - line).dot(way) + gap;
+    let mut kept = vec![];
+    for (i, p) in around.iter().enumerate() {
+        let q = around[(i + 1) % around.len()];
+        let (a, b) = (past(*p), past(q));
+        if a <= 0. {
+            kept.push(*p);
+        }
+        if (a < 0.) != (b < 0.) && a != b {
+            kept.push(p.lerp(q, a / (a - b)));
+        }
+    }
+    kept
 }
 
 /// Broken plates of the crust that stand up along its rim.
@@ -524,9 +562,10 @@ impl Moths {
 
 /// A pit on bare ground, a snare, a pit in a meadow and one under snow as they lie, and behind them both sprung: `SIGHT=traps`.
 pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineResult<()> {
+    // The crust sinks, and there is no hole in the paved square: it lies higher there.
     for (i, (is, cover)) in [(Hides::Pit, Cover::Litter), (Hides::Snare, Cover::Litter), (Hides::Pit, Cover::Grass), (Hides::Pit, Cover::Snow)].into_iter().enumerate() {
         for open in [false, true] {
-            let place = Place { position: at.position + Vec3::new(5. * i as f32, 0.01, if open { -6. } else { 0. }), ..at };
+            let place = Place { position: at.position + Vec3::new(5. * i as f32, if cover == Cover::Snow { 0.16 } else { 0.01 }, if open { -6. } else { 0. }), ..at };
             let find = make_of(is, cover, i as u32)?;
             for m in find.stands {
                 art.add(m, place);
