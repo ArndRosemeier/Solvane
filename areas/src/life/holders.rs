@@ -15,6 +15,8 @@ use std::collections::BTreeSet;
 /// Two places of one region that change hands lie at least this far apart (m),
 /// so that no two of them are seen from one spot.
 const HELD_GAP_M: f32 = 300.0;
+/// So many spots of a pocket are tried.
+const HELD_TRIES: usize = 8;
 
 /// One entry of a region's `holders`: a place, or some of a kind of pocket.
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
@@ -312,14 +314,17 @@ impl Lots<'_> {
             if found.len() == lot.most {
                 break;
             }
-            let at = pocket.home_at(&mut Rng::new(hash3(self.seed, pocket.seed as i64, 0x401E)));
+            // A few spots of it, since broken ground has room at one side and none at the other.
+            let mut rng = Rng::new(hash3(self.seed, pocket.seed as i64, 0x401E));
+            let spots: Vec<P2> = (0..HELD_TRIES).map(|_| pocket.home_at(&mut rng)).collect();
+            let at = spots.iter().copied().find(|p| self.free(ri, *p, out)).unwrap_or(spots[0]);
             let near = |other: &P2| dist(*other, at) < HELD_GAP_M;
             if held.iter().any(|p| near(&p.at)) || found.iter().any(|(p, _)| near(&p.at)) {
                 why_not.push(format!("{at:.0?} is within {HELD_GAP_M} m of another"));
                 continue;
             }
             if !self.free(ri, at, out) {
-                why_not.push(format!("{at:.0?} is steep, in a start town's ring or has people"));
+                why_not.push(format!("{at:.0?} has no free spot (steep, by a road, a river or a town, in a start town's ring, or people are there)"));
                 continue;
             }
             let mut who = Vec::new();
@@ -353,8 +358,9 @@ impl Lots<'_> {
     fn free(&self, ri: usize, at: P2, out: &[PlannedCamp]) -> bool {
         self.continent.region_index(at[0], at[1]) == ri
             && !self.field.crosses_starter(at, at, 50.0, self.life.starters.width_m())
-            // As steep as for the packs of a pocket (overland_cells/homes.rs); each holder's own habits say more.
-            && ground_ok(self.continent, at, None, rules::WALK_SLOPE)
+            // The ground of a pocket's packs (overland_cells/homes.rs): none of them has a site
+            // that needs level land, and each one's own habits say more (`at_ease`).
+            && pack_ground_ok(self.continent, at, rules::WALK_SLOPE)
             && out.iter().all(|c| dist(c.at, at) >= rules::GROUP_GAP_M)
     }
 

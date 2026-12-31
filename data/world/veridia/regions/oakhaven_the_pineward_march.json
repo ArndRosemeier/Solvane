@@ -101,11 +101,11 @@
     {
       "note": "High places with a view: a lookout for whoever got up there first, and the spirits' by night and in fog.",
       "kind": "tor",
-      "most": 8,
+      "most": 7,
       "who": [
         {
           "recipe": "pineward_pickets",
-          "weight": 3
+          "weight": 2
         },
         {
           "recipe": "pineward_redjaw_band",
@@ -120,30 +120,31 @@
           ]
         },
         {
-          "recipe": "lynx_hunting",
-          "weight": 1
+          "recipe": "pineward_briar_pair",
+          "weight": 2
         }
       ],
       "empty": 1
     },
     {
-      "note": "Thickets: beasts by day, and the Redjaw's hiding place.",
-      "kind": "thicket",
-      "most": 5,
+      "note": "Clearings of the pines: the militia hold one for a day, the Redjaw take it, and when both are gone the wolves and bears have it back.",
+      "kind": "glade",
+      "most": 10,
       "who": [
         {
-          "recipe": "black_bear_foraging",
-          "weight": 2,
-          "active": [
-            "day"
-          ]
+          "recipe": "pineward_pickets",
+          "weight": 2
+        },
+        {
+          "recipe": "pineward_redjaw_band",
+          "weight": 3
         },
         {
           "recipe": "pineward_wolves",
           "weight": 2
         },
         {
-          "recipe": "pineward_redjaw_band",
+          "recipe": "pineward_briar_pair",
           "weight": 2
         }
       ],
@@ -152,7 +153,7 @@
     {
       "note": "Under fallen giants whoever is there today has a roof: spiders by night, a bear, Redjaw.",
       "kind": "fallen_giant",
-      "most": 10,
+      "most": 8,
       "who": [
         {
           "recipe": "pineward_spiders",
@@ -171,30 +172,6 @@
         },
         {
           "recipe": "pineward_sick_wolves",
-          "weight": 1
-        }
-      ],
-      "empty": 1
-    },
-    {
-      "note": "Clearings of the pines: the militia hold one for a day, the Redjaw take it, and when both are gone the wolves and bears have it back.",
-      "kind": "glade",
-      "most": 12,
-      "who": [
-        {
-          "recipe": "pineward_pickets",
-          "weight": 3
-        },
-        {
-          "recipe": "pineward_redjaw_band",
-          "weight": 3
-        },
-        {
-          "recipe": "pineward_wolves",
-          "weight": 2
-        },
-        {
-          "recipe": "bear_roaming",
           "weight": 1
         }
       ],
