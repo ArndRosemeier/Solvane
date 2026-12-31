@@ -490,6 +490,10 @@
   "great": {
     "note": "On some days something crosses the downs, once: the dead knight's horse, looking for its rider, or his whole company, two by two.",
     "often": 0.35,
+    "way_m": [
+      550,
+      950
+    ],
     "may": [
       {
         "id": "empty_saddle",

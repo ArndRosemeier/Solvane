@@ -143,7 +143,7 @@ runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played 
     { "id": "crab_march", "what": "crosses", "who": ["shore_crab", "shore_crab"], "weight": 1, "times": ["dawn", "night"], "apart_m": 2.0 } ] }
   ```
 
-  `often` is the share of days that have one (at most 0.45), `who` one alone or a band of up to 16 in its order. At least two things, so that none comes twice in a row. Everybody in `who` must live in the
+  `often` is the share of days that have one (at most 0.45), `way_m` how long their way is (900 to 1500 m if you leave it out; down to 550 where fields and cliffs leave no long one), `who` one alone or a band of up to 16 in its order. At least two things, so that none comes twice in a row. Everybody in `who` must live in the
   region by the bestiary. It passes a player at 60 to 170 m, keeps to the region, off towns, farms and places, and off the ground right outside a start town. `great_things_find_their_way_from_most_places`
   (slow) prints a map of your region's room for them and whether they find a way.
   Near Cinderwick they do from 9 of 12 places.

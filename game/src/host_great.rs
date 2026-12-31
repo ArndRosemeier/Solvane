@@ -31,11 +31,10 @@ use std::sync::Arc;
 const SEED: u64 = 0x64EA_7BEA;
 /// How long to wait before looking again when no way was found (world clock).
 const RETRY_S: f64 = 20.0;
-/// How long its way is, how near it passes whom it comes by, and how far from
-/// everybody it sets out (m).
-const WAY_M: [f32; 2] = [900.0, 1500.0];
+/// How near it passes whom it comes by (m), and how far from everybody it sets
+/// out: a share of the shortest way it may have here (330 m of 900).
 const PASSES_M: [f32; 2] = [60.0, 170.0];
-const STARTS_M: f32 = 330.0;
+const STARTS_AT: f32 = 0.3667;
 /// It crosses a road, and does not follow one: what a step beside one costs.
 const ON_ROAD: f32 = 5.0;
 const BY_ROAD_M: f32 = 14.0;
@@ -186,11 +185,12 @@ impl Planner {
         let near = |&&[x, _, z]: &&Pos| self.region(x, z) == asked.region;
         let (players, theirs): (Vec<Pos>, Vec<Pos>) = (players.to_vec(), players.iter().filter(near).copied().collect());
         let seed = name_hash(SEED ^ asked.day, &sight.id);
+        let way_m = great_of(guide.life(), &worker, asked.region).ok_or("no such region")?.way_m;
         // Every look tries other headings.
         let mut rng = Rng::new(seed ^ host.clock_s().to_bits());
         let mut work = move || {
             let country = Country { continent: &worker.continent, land: land.as_ref(), camps: &camps, events: &worker.rules.events };
-            let Some(way) = way(&country, guide.life(), asked.region, &theirs, &players, &mut rng) else { return Ok(None) };
+            let Some(way) = way(&country, guide.life(), (asked.region, way_m), &theirs, &players, &mut rng) else { return Ok(None) };
             let level = guide.field().at(&worker.continent, way[0]).round().max(1.0) as u32;
             let id = format!("great/{}/{}", worker.continent.map.regions[asked.region].id, asked.day);
             worker.prepare(party(worker.rules, id, &sight, way, level, &mut rng)?).map(Some)
@@ -217,7 +217,7 @@ fn great_of<'a>(life: &'a LifeData, worker: &Worker, region: usize) -> Option<&'
 
 /// Its way past one of `theirs`, who are in the region, and far from all `players` where it sets
 /// out. It keeps to the region, and off the ground right outside a start town.
-fn way(country: &Country, life: &LifeData, region: usize, theirs: &[Pos], players: &[Pos], rng: &mut Rng) -> Option<Vec<[f32; 2]>> {
+fn way(country: &Country, life: &LifeData, (region, way_m): (usize, [f32; 2]), theirs: &[Pos], players: &[Pos], rng: &mut Rng) -> Option<Vec<[f32; 2]>> {
     let c = country.continent;
     let mild: Vec<([f32; 2], f32)> = (c.map.places.iter())
         .filter(|p| life.starters.towns.contains_key(&p.id))
@@ -226,7 +226,7 @@ fn way(country: &Country, life: &LifeData, region: usize, theirs: &[Pos], player
     let wild = |p: [f32; 2]| c.region_index(p[0], p[1]) == region && mild.iter().all(|&(at, r)| flat::dist(at, p) > r);
     let toll = |p: [f32; 2]| if wild(p) { toll(country, p).unwrap_or(f32::INFINITY) } else { f32::INFINITY };
     let off_fields = |line: &Way| (0..=(line.long() / STRIDE_M) as usize).all(|s| !field(c, line.at(s as f32 * STRIDE_M)));
-    let passing = Passing { way_m: WAY_M, passes_m: PASSES_M, strung_m: 0.0, starts_m: STARTS_M, open_to: &wild, toll: &toll, clear: &off_fields };
+    let passing = Passing { way_m, passes_m: PASSES_M, strung_m: 0.0, starts_m: way_m[0] * STARTS_AT, open_to: &wild, toll: &toll, clear: &off_fields };
     country.passing(theirs, players, rng, &passing)
 }
 

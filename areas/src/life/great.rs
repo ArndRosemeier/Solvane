@@ -10,6 +10,9 @@ use std::collections::BTreeMap;
 
 /// The most days on which a region may see something: most days have none.
 const OFTEN: f32 = 0.45;
+/// How long its way across the land is unless the region says otherwise (m), and the shortest one may ask for.
+const WAY_M: [f32; 2] = [900.0, 1500.0];
+const SHORTEST_M: f32 = 550.0;
 /// The biggest band there is.
 const BAND: usize = 16;
 
@@ -20,6 +23,9 @@ pub struct Great {
     pub note: String,
     /// The share of days on which something comes, up to 0.45.
     pub often: f32,
+    /// How long the way of each is (m): shorter where fields and cliffs leave a region no long one.
+    #[serde(default = "way_m")]
+    pub way_m: [f32; 2],
     /// What may come, at least two: never the same twice in a row.
     pub may: Vec<Sight>,
 }
@@ -47,6 +53,10 @@ pub struct Sight {
 pub enum What {
     /// It walks across the land from one side to another, together, and is gone.
     Crosses,
+}
+
+fn way_m() -> [f32; 2] {
+    WAY_M
 }
 
 fn apart() -> f32 {
@@ -109,6 +119,9 @@ impl Great {
         if !(self.often > 0.0 && self.often <= OFTEN) {
             why.push(format!("region {region}: great often {} (more than 0, up to {OFTEN})", self.often));
         }
+        if self.way_m[0] < SHORTEST_M || self.way_m[0] > self.way_m[1] || self.way_m[1] > WAY_M[1] {
+            why.push(format!("region {region}: great way_m {:?} ({SHORTEST_M} to {}, the shorter first)", self.way_m, WAY_M[1]));
+        }
         if self.may.len() < 2 {
             why.push(format!("region {region}: great needs two things, so that none comes twice in a row"));
         }
@@ -145,7 +158,7 @@ mod tests {
     #[test]
     fn some_days_have_something_and_never_the_same_twice_in_a_row() {
         let one = |id: &str, weight| Sight { id: id.into(), what: What::Crosses, who: vec!["x".into()], weight, times: vec!["night".into()], apart_m: apart() };
-        let great = Great { note: String::new(), often: 0.25, may: vec![one("a", 6.0), one("b", 1.0), one("c", 1.0)] };
+        let great = Great { note: String::new(), often: 0.25, way_m: WAY_M, may: vec![one("a", 6.0), one("b", 1.0), one("c", 1.0)] };
         assert!(great.faults("here").is_empty());
         let drawn: Vec<_> = (0..400).filter_map(|d| great.of_day(7, "here", d)).collect();
         assert!((60..140).contains(&drawn.len()), "{} of 400 days", drawn.len());
