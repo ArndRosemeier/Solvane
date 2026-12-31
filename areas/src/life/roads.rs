@@ -23,6 +23,8 @@ use std::path::Path;
 pub const NOBODY: &str = "nobody";
 /// What a pair of road guards has for a recipe ([`PlannedCamp::recipe`]).
 pub const RECIPE: &str = "road_guards";
+/// And whoever falls upon them.
+pub const FOES_RECIPE: &str = "road_foes";
 
 /// So much fits on a board.
 const SIGN_LONG: usize = 24;
@@ -81,6 +83,8 @@ pub struct Walk {
     pub reach_m: f32,
     /// Levels above the land beside their walk, at its strongest spot.
     pub over: u32,
+    /// Nobody on a road is above this (the bestiary ends there).
+    pub level_most: u32,
     /// How long they stop at each end.
     pub pause_s: [f32; 2],
     /// What roams the wild goes on its rounds no nearer to a road with guards.
@@ -301,7 +305,7 @@ impl Roads {
     }
 }
 
-/// The pairs of guards of every owned road, as camps on the move.
+/// The pairs of guards of every owned road, and their foes, as camps on the move.
 pub(super) fn plan(
     continent: &Continent,
     roads: &Roads,
@@ -309,7 +313,7 @@ pub(super) fn plan(
     levels: LevelsOf,
     seed: u64,
 ) -> Result<Vec<PlannedCamp>, AreaError> {
-    let mut out = vec![];
+    let (mut out, mut why) = (vec![], std::collections::BTreeSet::new());
     for (index, line) in continent.roads.iter().enumerate() {
         let Some(road) = roads.roads.get(&line.id) else {
             return Err(AreaError(format!("roads.json: the map's road {} has no entry", line.id)));
@@ -337,13 +341,19 @@ pub(super) fn plan(
                         foes: false,
                     };
                     let id = format!("road_{}_{beats}{}", line.id, ["", "b"][n]);
-                    let guards = pair(continent, roads, field, levels, id, &s.owner, guards, beat)?;
-                    let foes = foes_of(roads, levels, &guards)?;
-                    out.extend([guards, foes]);
+                    let made = pair(continent, roads, field, levels, id, &s.owner, guards, beat)
+                        .and_then(|pair| Ok([foes_of(roads, levels, &pair)?, pair]));
+                    match made {
+                        Ok(both) => out.extend(both),
+                        Err(e) => why.extend([e.0]),
+                    }
                 }
                 beats += 1;
             }
         }
+    }
+    if !why.is_empty() {
+        return Err(AreaError(why.into_iter().collect::<Vec<_>>().join("\n")));
     }
     Ok(out)
 }
@@ -416,7 +426,7 @@ fn pair(
 ) -> Result<PlannedCamp, AreaError> {
     let start = beat.line[0];
     let land = beat.line.iter().map(|p| land_level(field, continent, *p)).max().unwrap_or(1);
-    let level = land + roads.walk.over;
+    let level = (land + roads.walk.over).min(roads.walk.level_most);
     for g in guards {
         let fits = levels(g).ok_or_else(|| AreaError(format!("roads.json: no creature {g} ({owner})")))?;
         if !(fits[0]..=fits[1]).contains(&level) {
@@ -456,7 +466,7 @@ fn pair(
 /// Who falls upon a pair: on the same beat, and there only in a fight.
 fn foes_of(roads: &Roads, levels: LevelsOf, guards: &PlannedCamp) -> Result<PlannedCamp, AreaError> {
     let (id, region) = (&guards.id, &guards.region);
-    let level = guards.level + roads.walk.trouble.foes_over;
+    let level = (guards.level + roads.walk.trouble.foes_over).min(roads.walk.level_most);
     let mut found = None;
     for (creature, count) in roads.foes.get(region).into_iter().flatten() {
         let fits = levels(creature).ok_or_else(|| AreaError(format!("roads.json: no creature {creature} (foes)")))?;
@@ -469,6 +479,7 @@ fn foes_of(roads: &Roads, levels: LevelsOf, guards: &PlannedCamp) -> Result<Plan
     let mut foes = PlannedCamp {
         id: format!("{id}_foes"),
         name: "Raiders on the road".into(),
+        recipe: FOES_RECIPE.into(),
         faction: None,
         mobs: (0..*count).map(|i| PlannedMob {
             creature: creature.clone(),

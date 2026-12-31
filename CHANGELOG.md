@@ -1,7 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
-A branch writes its entry on top under the heading `## next
+A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
+
+## next
 
 - Every road has its guards now, all over the continent: the Valenport Guard, the Yeomanry, the Shire-Wardens, the Pineward Rangers, the Merchant Guild, the Iron-Tusk Clans, the Dawnwardens and twelve more walk their own roads in pairs, a few levels above the land beside it. The old patrols of five regions are part of this.
 - At night one of each pair has a lantern at the belt, so one sees them coming.
@@ -9,8 +11,6 @@ A branch writes its entry on top under the heading `## next
 - What roams the wild goes on its rounds beside a guarded road, no longer across it.
 - Now and then one comes upon a pair in a fight with raiders, or dead on the road. Rare, and never at the same place.
 - For makers: `data/world/veridia/roads.json` has it all (`guards`, `sign`, `foes`, `trouble`).
-
-## next`; `tools/merge.py` gives it its number and date.
 
 ## 1.294 (2026-12-31)
 

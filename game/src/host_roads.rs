@@ -25,31 +25,47 @@ impl PatrolWalk {
         self.route.windows(2).map(|w| flat::dist(w[0], w[1])).sum()
     }
 
-    /// Puts it `metres` along its round, facing its way: 0 is the first
-    /// point, its length the last, twice that when it is back.
-    fn put_on_round(&mut self, metres: f32) {
+    /// Where it is `metres` along its round: 0 is the first point, its length
+    /// the last, twice that when it is back.
+    fn on_round(&self, metres: f32) -> Spot {
         let whole = self.length();
         let on = metres.rem_euclid(2.0 * whole);
-        self.back = on > whole;
-        let mut left = if self.back { 2.0 * whole - on } else { on };
-        let last = self.route.len() - 2;
-        for i in 0..=last {
-            let (a, b) = (self.route[i], self.route[i + 1]);
-            let long = flat::dist(a, b);
-            if left <= long || i == last {
-                let t = (left / long).min(1.0);
-                self.at = [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * t);
-                self.to = if self.back { i } else { i + 1 };
-                self.yaw_deg = if self.back { flat::yaw_to(b, a) } else { flat::yaw_to(a, b) };
-                return;
-            }
-            left -= long;
+        let back = on > whole;
+        let mut left = if back { 2.0 * whole - on } else { on };
+        let mut i = 0;
+        while i + 2 < self.route.len() && left > flat::dist(self.route[i], self.route[i + 1]) {
+            left -= flat::dist(self.route[i], self.route[i + 1]);
+            i += 1;
+        }
+        let (a, b) = (self.route[i], self.route[i + 1]);
+        let t = (left / flat::dist(a, b)).min(1.0);
+        Spot {
+            at: [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * t),
+            to: if back { i } else { i + 1 },
+            back,
+            yaw_deg: if back { flat::yaw_to(b, a) } else { flat::yaw_to(a, b) },
         }
     }
+
+    fn put(&mut self, s: Spot) {
+        (self.at, self.to, self.back, self.yaw_deg) = (s.at, s.to, s.back, s.yaw_deg);
+    }
+}
+
+/// A place on a round, and which way it goes on from there.
+struct Spot {
+    at: [f32; 3],
+    to: usize,
+    back: bool,
+    yaw_deg: f32,
 }
 
 /// Foes begin this far ahead of the pair they fall upon (m along the road).
 const FOES_AHEAD_M: f32 = 9.0;
+/// Farther than this in a second is a jump, not a walk (m).
+const JUMP_M: f32 = 5.0;
+/// Nobody jumps to a place this near a player: they would stand there of a sudden.
+const UNSEEN_M: f32 = super::sleep::WAKE_M + 40.0;
 
 impl Host {
     /// The trouble there is on `camp`'s road now, if any (`roads.json` trouble).
@@ -58,9 +74,14 @@ impl Host {
     }
 
     /// Whether somebody of `camp` can be there now: who falls upon road
-    /// guards is there only while there is a fight.
+    /// guards is there only while there is a fight, and only once they got
+    /// to its place unseen.
     pub(super) fn road_slot_out(&self, camp: usize) -> bool {
-        !self.camps.get(camp).and_then(|c| c.beat.as_ref()).is_some_and(|b| b.foes) || self.trouble_on(camp).is_some_and(|t| !t.dead)
+        if !self.camps.get(camp).and_then(|c| c.beat.as_ref()).is_some_and(|b| b.foes) {
+            return true;
+        }
+        self.trouble_on(camp).is_some_and(|t| !t.dead)
+            && (self.by_the_clock(camp).zip(self.patrols.get(&camp))).is_some_and(|(s, walk)| flat::dist(s.at, walk.at) < JUMP_M)
     }
 
     /// Whether one finds the guards of `camp` dead on their road now.
@@ -87,29 +108,32 @@ impl Host {
         dead.filter_map(|c| self.camp_mobs.get(c)).flatten().copied().collect()
     }
 
-    /// Where the world's clock has a pair, or its foes, on their round.
-    fn put_by_the_clock(&mut self, c: usize) {
-        let trouble = self.trouble_on(c);
-        let (Some(beat), Some(walk)) = (&self.camps[c].beat, self.patrols.get_mut(&c)) else {
-            return;
-        };
-        let on = match trouble {
+    /// Where the world's clock has a pair of guards. Their foes are where the
+    /// fight is, and wait at the road's end while there is none.
+    fn by_the_clock(&self, c: usize) -> Option<Spot> {
+        let (beat, walk) = (self.camps[c].beat.as_ref()?, self.patrols.get(&c)?);
+        let on = match self.trouble_on(c) {
             Some(t) => t.on + if beat.foes { FOES_AHEAD_M } else { 0.0 },
+            None if beat.foes => 0.0,
             None => {
                 let round = 2.0 * walk.length() as f64;
                 (beat.phase as f64 * round + self.clock_s * walk.walk_mps as f64).rem_euclid(round) as f32
             }
         };
-        walk.put_on_round(on);
+        Some(walk.on_round(on))
     }
 
     /// A pair of road guards just came into reach: it is where the world's
     /// clock says.
     pub(super) fn beat_installed(&mut self, c: usize) {
-        self.put_by_the_clock(c);
+        if let Some((spot, walk)) = self.by_the_clock(c).zip(self.patrols.get_mut(&c)) {
+            walk.put(spot);
+        }
     }
 
-    /// Pairs that nobody is near walk on, once a second.
+    /// Pairs that nobody is near walk on, once a second. One that is not where
+    /// the clock has it (it fought, or trouble begins or ends) gets there as
+    /// soon as nobody can see it.
     pub(super) fn beat_tick(&mut self) {
         if !self.tick.is_multiple_of(TICK_HZ as u64) {
             return;
@@ -118,7 +142,13 @@ impl Host {
             .filter(|&c| self.camps[c].beat.is_some() && self.camp_asleep(c))
             .collect();
         for c in asleep {
-            self.put_by_the_clock(c);
+            let Some((spot, walk)) = self.by_the_clock(c).zip(self.patrols.get_mut(&c)) else {
+                continue;
+            };
+            if flat::dist(spot.at, walk.at) > JUMP_M && self.players.values().any(|p| flat::dist(p.feet, spot.at) < UNSEEN_M) {
+                continue;
+            }
+            walk.put(spot);
             self.refresh_patrol_cell(c);
         }
     }
@@ -165,8 +195,9 @@ mod tests {
         let (mut h, c) = host_with(pair(0.25), 100.0);
         // A quarter of 1200 m, and 100 s at 1.4 m/s.
         assert!((h.patrol(c).unwrap().at[0] - 440.0).abs() < 0.1);
-        for _ in 0..(TICK_HZ as usize * 200) {
-            h.tick();
+        for second in 1..=200 {
+            h.set_clock(100.0 + second as f64);
+            (0..TICK_HZ as usize).for_each(|_| h.tick());
         }
         // 160 m to the end, and 120 m back.
         let p = h.patrol(c).unwrap();
@@ -174,6 +205,21 @@ mod tests {
         assert!((p.yaw_deg.abs() - 90.0).abs() < 0.1 && h.camp_asleep(c));
         let (h, c) = host_with(pair(0.25), 300.0);
         assert!((h.patrol(c).unwrap().at[0] - 480.0).abs() < 0.1, "a new start finds it there too");
+    }
+
+    #[test]
+    fn nobody_sees_a_pair_jump_or_raiders_appear() {
+        let (mut h, c) = host_with(pair(0.25), 100.0);
+        let me = h.join("Ava", [480.0, 0.0, 240.0], 0.0);
+        stand(&mut h, me, [480.0, 0.0, 240.0]);
+        let at = h.patrol(c).unwrap().at;
+        // The clock is turned: they would be 40 m on, 240 m from a player.
+        h.set_clock(300.0);
+        (0..TICK_HZ as usize).for_each(|_| h.tick());
+        assert_eq!(h.patrol(c).unwrap().at, at);
+        stand(&mut h, me, [480.0, 0.0, 270.0]);
+        (0..TICK_HZ as usize).for_each(|_| h.tick());
+        assert!((h.patrol(c).unwrap().at[0] - 480.0).abs() < 0.1);
     }
 
     #[test]
@@ -231,6 +277,25 @@ mod tests {
             h.tick();
         }
         assert_eq!(lying(&h), 2, "they lie there longer than one who fell in a fight");
+    }
+
+    /// A guest who joins sees the same: which of them has the lantern, who lies dead.
+    #[test]
+    fn a_guest_sees_the_lantern_and_the_dead() {
+        for dead in [0.0, 1.0] {
+            let mut h = troubled(dead);
+            let mut net = crate::host::Publisher::new();
+            let me = h.join("Bo", [0.0, 0.0, 200.0], 0.0);
+            let snap = net.snapshot(&h, 0.0);
+            let guest = Host::from_snapshot(h.rules, OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+            let seen = |h: &Host| {
+                let mut all: Vec<_> = h.mobs().map(|m| (m.creature.clone(), m.lantern, h.fight().unit(m.unit).alive())).collect();
+                all.sort();
+                all
+            };
+            assert_eq!(seen(&guest), seen(&h));
+            assert_eq!(seen(&guest).iter().filter(|(_, lantern, _)| *lantern).count(), 1);
+        }
     }
 
     /// How the ten peoples stand with every owner of a road when they begin:

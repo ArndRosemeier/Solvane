@@ -667,7 +667,8 @@
         "the_verdant_rim_jungles",
         "the_chasm_of_falling_roots",
         "the_emerald_reef_sea_cliffs",
-        "the_whispering_deepwood"
+        "the_whispering_deepwood",
+        "vael_root_the_golden_canopy"
       ]
     },
     {
@@ -1971,36 +1972,6 @@
       "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
     },
     {
-      "id": "ember_road_guard",
-      "name": "Ember-Blood road guard",
-      "family": "humanoid",
-      "levels": [
-        2,
-        16
-      ],
-      "rank": "standard",
-      "where": [
-        "solkara_the_ember_terraces"
-      ],
-      "faction": "ember_blood_houses",
-      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
-    },
-    {
-      "id": "ember_road_archer",
-      "name": "Ember-Blood road archer",
-      "family": "humanoid_archer",
-      "levels": [
-        2,
-        16
-      ],
-      "rank": "standard",
-      "where": [
-        "solkara_the_ember_terraces"
-      ],
-      "faction": "ember_blood_houses",
-      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
-    },
-    {
       "id": "vanguard_road_shield",
       "name": "Vanguard road shield",
       "family": "humanoid",
@@ -2106,7 +2077,7 @@
       "family": "humanoid",
       "levels": [
         40,
-        63
+        60
       ],
       "rank": "standard",
       "where": [
@@ -2123,7 +2094,7 @@
       "family": "humanoid",
       "levels": [
         40,
-        63
+        60
       ],
       "rank": "standard",
       "where": [

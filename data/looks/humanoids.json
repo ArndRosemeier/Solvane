@@ -886,22 +886,6 @@
         ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
       ]
     },
-    "ember_road_guard": {
-      "style": "two_hand",
-      "main": "spear",
-      "wear": [
-        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
-        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]
-      ]
-    },
-    "ember_road_archer": {
-      "style": "ranged",
-      "off": "recurve",
-      "wear": [
-        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
-        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
-      ]
-    },
     "vanguard_road_shield": {
       "style": "one_hand_shield",
       "main": "scimitar",

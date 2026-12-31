@@ -1,13 +1,14 @@
 {
   "note": "Who owns the roads of the world map (docs/overland/PRINCIPLES.md, 5) and who walks them. Every road of map.json is here. A road is cut into stretches, from the first point of its line to the last: `owner` is a faction (factions.json) or `nobody`, `to` the point where the stretch ends (the nearest point of the road counts), `ends_at` the mark one sees there (post, banner or bridge). The last stretch goes to the end of the road and has neither. Read and checked by areas/src/life/roads.rs; how it plays: game/src/host_roads.rs.",
   "walk": {
-    "note": "pair_every_m: one pair for about this much road. shortest_m: a walk shorter than this gets nobody. reach_m: they fight what is hostile to them within this of the road. wild_off_m: what roams the wild goes on its rounds no nearer to a road with guards (a road without guards it crosses as it likes). over: levels above the land beside their walk, at its strongest spot. pause_s: how long they stop at each end (from..to). trouble: now and then one comes upon a pair in a fight, or dead on the road. The clock is cut into turns of every_s; chance: the share of a beat's turns that have trouble; dead: the share of those that find the pair dead; foes_over: levels of its foes above the land.",
+    "note": "pair_every_m: one pair for about this much road. shortest_m: a walk shorter than this gets nobody. reach_m: they fight what is hostile to them within this of the road. wild_off_m: what roams the wild goes on its rounds no nearer to a road with guards (a road without guards it crosses as it likes). over: levels above the land beside their walk, at its strongest spot, but never above level_most, where the bestiary ends. pause_s: how long they stop at each end (from..to). trouble: now and then one comes upon a pair in a fight, or dead on the road. The clock is cut into turns of every_s; chance: the share of a beat's turns that have trouble; dead: the share of those that find the pair dead; foes_over: levels of its foes above the land.",
     "pair_every_m": 1500,
     "shortest_m": 350,
     "reach_m": 25,
     "wild_off_m": 35,
     "trouble": {"every_s": 2400, "chance": 0.08, "dead": 0.35, "foes_over": 1},
     "over": 3,
+    "level_most": 60,
     "pause_s": [8, 20]
   },
   "foes_note": "Who falls upon the guards, by the region where their beat begins: the first [creature, how many] whose levels fit. Hostile to every watch and to players.",
@@ -30,7 +31,7 @@
     "the_sundered_fjord": [["crag_griffin", 2], ["frost_troll", 2], ["polar_war_bear", 2]],
     "the_aurora_peaks_crown_rim": [["frost_troll", 2], ["polar_war_bear", 2]],
     "sylvaris_the_alabaster_spires": [["glade_poacher", 3], ["ash_poacher", 3], ["razorback_boar", 2]],
-    "vael_root_the_golden_canopy": [["grey_timber_wolf", 3]],
+    "vael_root_the_golden_canopy": [["grey_timber_wolf", 3], ["crownlands_puma", 2]],
     "the_whispering_deepwood": [["forest_spider", 3], ["grey_wolf", 3], ["crownlands_puma", 2]],
     "khaz_durn_the_ironspine_gate": [["goblin_scavenger", 3], ["grey_timber_wolf", 3]],
     "the_ironspine_highlands": [["hill_giant", 1], ["manticore", 2], ["cyclops_brute", 1], ["gorge_harpy", 3]],
@@ -40,7 +41,7 @@
     "the_emerald_reef_sea_cliffs": [["gorge_harpy", 3], ["scale_kin_spear_guard", 3]],
     "the_veil_scarred_basin": [["veil_spawn", 3]]
   },
-  "owners_note": "`sign`: what the signpost calls them where their road begins (`nobody_sign`: a road without an owner). `guards`: the two of a pair (bestiary.json), of the owner's faction, at home in every region they walk.",
+  "owners_note": "`sign`: what the signpost calls them where their road begins (`nobody_sign`: a road without an owner). `guards`: the two of a pair (bestiary.json), of the owner's faction, at home in every region they walk. The Ember-Blood Houses have none: their three lanes lie at Solkara's walls, where the town's watch stands.",
   "nobody_sign": "No One’s Road",
   "owners": {
     "valenport_guard": {"sign": "Valenport Guard", "guards": ["valenport_road_guard", "valenport_road_archer"]},
@@ -51,7 +52,7 @@
     "iron_tusk_clans": {"sign": "Iron-Tusk Clans", "guards": ["iron_tusk_road_guard", "iron_tusk_road_archer"]},
     "dawnwarden_inquisitors": {"sign": "Dawnwardens", "guards": ["dawnwarden_inquisitor", "dawnwarden_spell_breaker"]},
     "cinderwick_trade_cartels": {"sign": "Trade Cartels", "guards": ["cartel_road_guard", "cartel_road_archer"]},
-    "ember_blood_houses": {"sign": "Ember-Blood Houses", "guards": ["ember_road_guard", "ember_road_archer"]},
+    "ember_blood_houses": {"sign": "Ember-Blood Houses"},
     "vanguard_of_solkara": {"sign": "Vanguard of Solkara", "guards": ["vanguard_road_shield", "vanguard_road_lancer"]},
     "hearth_clans_of_kraghold": {"sign": "Hearth-Clans", "guards": ["hearth_clan_road_warden", "hearth_clan_road_archer"]},
     "kraghold_mammoth_hunters": {"sign": "Mammoth-Hunters", "guards": ["mammoth_hunter_pathfinder", "mammoth_hunter_archer"]},

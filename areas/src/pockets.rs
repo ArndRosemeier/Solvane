@@ -1424,11 +1424,7 @@ fn plan_wayfinding(
         }
     }
 
-    WayfindingPlan {
-        signposts,
-        milestones,
-        flags: vec![],
-    }
+    WayfindingPlan { signposts, milestones, flags: vec![] }
 }
 
 #[cfg(test)]
