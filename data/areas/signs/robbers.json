@@ -1,0 +1,12 @@
+{
+  "note": "People who sleep rough: bedrolls round a small fire, sacks and a barrel, a rag on a stake. Its smoke stands over the place while one of them lives. They leave their ashes and their wood.",
+  "things": [
+    {"prop": "cold_fire_ring", "count": [1, 1], "ring": [0.5, 3], "stays": true},
+    {"prop": "bedroll", "count": [2, 3], "ring": [2.4, 3.6], "faces_in": true},
+    {"prop": "firewood_heap", "count": [1, 1], "ring": [3, 4.5], "scale": [0.8, 1], "stays": true},
+    {"prop": "flour_sacks", "count": [1, 1], "ring": [4, 6]},
+    {"prop": "barrel", "count": [1, 2], "ring": [4.5, 6.5], "upright": true},
+    {"prop": "rag_stake", "count": [1, 1], "ring": [7, 9], "upright": true}
+  ],
+  "fire": {"burns": "warm", "on": "cold_fire_ring", "up_m": 0.1, "flames": 0.7, "smoke": 0.8, "light": 3, "range_m": 11}
+}

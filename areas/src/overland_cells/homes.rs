@@ -102,10 +102,11 @@ impl Survey<'_> {
         self.guide.field.crosses_starter(a, b, 50., band)
     }
 
-    pub fn propose(&self, cell: Cell, dens: &[Den]) -> Vec<Claim> {
+    /// `turn`: how often the groups of this cell have moved on (moves.rs).
+    pub fn propose(&self, cell: Cell, dens: &[Den], turn: u64) -> Vec<Claim> {
         let c = self.continent;
         let (cx, cz) = cell;
-        let seed = hash3(self.guide.seed, cx as i64, cz as i64);
+        let seed = moves::seed_of(hash3(self.guide.seed, cx as i64, cz as i64), turn);
         let x = cx as f32 * OVERLAND_CELL_M;
         let z = cz as f32 * OVERLAND_CELL_M;
         let mut out = Vec::new();
@@ -126,6 +127,8 @@ impl Survey<'_> {
                 if overland_cell(at[0], at[1]) == cell
                     && c.map.regions[c.region_index(at[0], at[1])].id == pk.region
                 {
+                    // The lair stays; who lives in it moves on.
+                    let key = moves::seed_of(key, turn);
                     if let Some(h) = self.choose(at, Some((&pk.kind, &pk.id, pk.den)), key) {
                         out.push(h);
                     }

@@ -3,13 +3,22 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.308 (2026-12-31)
+## next
 
 - Tracks in the open land: whoever has the cunning for them sees prints and pressed grass, and reads who went by, how many, which way and how
   long ago. Two lie near Cinderwick. One leads to what smugglers buried, the other to the drake Sailcloth, who is only there while its tracks are.
   Hard rain washes prints away.
 - Turned earth can be dug up by anybody who comes across it.
 - For makers: [docs/overland/trails.md](docs/overland/trails.md), and `SOLVANE_DEMO=trail` to look at one.
+
+## 1.308 (2026-12-31)
+
+- The wild groups of the open land no longer stand in the same spot for ever. Every morning about a third of the land has others, or
+  the same kind somewhere else. How many there are stays the same, nobody moves within 400 m of a player, and quest places, camps, road guards and the
+  land round the start towns stay as they are.
+- One sees from afar who holds a place that changes hands. Robbers have a fire with its smoke, bedrolls and a barrel; the dead a cold
+  light over bones and an old cross. The fire goes out when the last of them is dead, and where nobody is at home lies what the last ones left.
+- For makers: `sign` on a holder, one file for each kind of holder in `data/areas/signs/` ([docs/overland/holders.md](docs/overland/holders.md)).
 
 ## 1.307 (2026-12-31)
 

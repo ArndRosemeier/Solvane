@@ -199,6 +199,7 @@ pub(super) struct PlayLoop {
     pub(super) event_check: Option<solvane_game::events::check::EventCheck>,
     pub(super) events_show: solvane_game::events::EventShow,
     pub(super) trail_show: solvane_game::trails::TrailShow,
+    pub(super) held_signs: solvane_game::camps::held::HeldSigns,
     pub(super) volcanoes: solvane_game::volcano::VolcanoShow,
     pub(super) gravestones: solvane_game::gravestone::Gravestones,
     pub(super) ground_waits: u32,
@@ -5533,6 +5534,9 @@ impl PlayLoop {
         self.trail_show.demo(world, host, who, &mut self.clock_s, frame.dt);
         self.trail_show.update(world, host, who, &|maker| bodies.height_of(maker), frame.dt)?;
         t.parts.mark(world, "trails");
+        let eye = world.camera().eye();
+        self.held_signs.update(world, host, eye)?;
+        t.parts.mark(world, "held places");
         self.volcanoes.update(world, Some(&mut self.sounds), self.clock_s)?;
         t.parts.mark(world, "volcanoes");
         if let Some(i) = death_ui.draw(frame, &host, who) {
