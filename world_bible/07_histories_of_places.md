@@ -271,7 +271,7 @@ From the top you can see the aqueduct, the barrow-fields, the sea and, on a clea
 
 > The sold fire-basket turned up in 590 AS in a Valenport bathhouse, where it heats the water. The bathhouse is very popular with old soldiers. I suspect they know.
 
-### Old Mariner's Barrow {#old_mariners_barrow}
+### Old Mariner's Barrow {#old_mariners_barrow places=old_mariners_barrow_delve}
 *Barrow field below the sea cliffs · Concord-era graves of Valenport's sea-captains*
 
 The three grass-backed barrows on the downs belong to the Old Mariners, the pilots' brotherhood of Concord Valenport, who held the right to bring every ship over the bar of Sapphire Bay. They were rich, they were proud and they liked to be buried where they could watch the water. Their captains went into the barrows facing the sea, in their best coats, with their sounding-leads and their lanterns, between about 1,800 and 200 BS.
