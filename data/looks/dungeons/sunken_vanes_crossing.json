@@ -98,6 +98,7 @@
   ],
   "clusters": [[{"prop": "barrel", "at": [0, 0.2], "yaw_deg": 10}, {"prop": "debris", "at": [1.2, 0.4], "yaw_deg": 40}]],
   "bare": ["drowned_street", "ditch_west_low", "ditch_west_high", "ditch_east_low", "chapel_yard", "chapel_mere", "reeves_court", "ditch_east_high", "house_ferryman", "house_weaver", "house_eel_wife", "house_midwife", "house_sawyer", "house_miller", "house_sexton", "house_scribe", "house_widow", "cradle_room", "eel_cellar", "strong_room"],
+  "swept": ["house_ferryman", "house_weaver", "house_eel_wife", "house_midwife", "house_sawyer", "house_miller", "house_sexton", "house_scribe", "house_widow", "cradle_room", "strong_room"],
   "unlit": ["house_ferryman", "house_weaver", "house_eel_wife", "house_midwife", "house_sawyer", "house_miller", "house_sexton", "house_scribe", "house_widow", "cradle_room", "eel_cellar", "strong_room", "door_ferryman", "door_weaver", "door_eel_wife", "door_midwife", "door_sawyer", "door_miller", "door_sexton", "door_scribe", "door_widow", "cradle_way", "strong_way"]
  }
 }

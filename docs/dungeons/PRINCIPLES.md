@@ -10,6 +10,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | Loners that follow the smell of blood, one after the other (`scents`) | [crews.md](crews.md#beasts-that-follow-blood-scents) |
 | Prisoners at work who run once their guards are dead (`captives`); a watch that `warns` a crew below it | [captives.md](captives.md) |
 | Households behind doors of their own, who come out one after the other when they hear a fight, unless one bars them in (`neighbours`, `lay`) | [crews.md](crews.md#households-that-come-out-one-after-the-other-neighbours) |
+| A load that somebody carries on its back along the round, and drops in a fight (`hauls`) | [crews.md](crews.md#what-they-carry-hauls) |
 | Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
 | Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through | [nests.md](nests.md) |
 | Something that waits under the roof and drops, given away by threads that glitter | [hangs.md](hangs.md) |
@@ -197,7 +198,7 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 
 **Old checks may defend old rules.** For example, a test in `game/src/encounters/hollows.rs` demands that groups stand far apart and that patrols turn round before they meet another group. Where a check contradicts a principle, change the check and say so. Never weaken one that guards floors, bodies, flicker or saved games.
 
-**Doors to replace first.** In the dungeon files, five doors open from a lever, wheel or rope 22 to 108 m away: two in the Sunken Forge of Bel-Khaz and one each in the Cinderwick Under-Vaults, the Quarry of Ur-Korrath and the Undercroft Cisterns.
+**Doors to replace first.** In the dungeon files, three doors open from a lever, wheel or rope 22 to 108 m away: one each in the Cinderwick Under-Vaults, the Quarry of Ur-Korrath and the Undercroft Cisterns.
 
 ## When it is done
 

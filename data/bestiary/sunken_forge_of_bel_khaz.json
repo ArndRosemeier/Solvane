@@ -2,71 +2,19 @@
   "dungeon": {
     "id": "sunken_forge_of_bel_khaz",
     "name": "The Sunken Forge of Bel-Khaz",
-    "levels": [
-      18,
-      30
-    ],
+    "levels": [18, 30],
     "region": "ironspine",
     "lineage": null,
-    "wings": [
-      {
-        "name": "Upper Ore-Hoist & Slag Tunnels",
-        "levels": [
-          18,
-          22
-        ]
-      },
-      {
-        "name": "The Clockwork Sluice-Gates",
-        "levels": [
-          21,
-          25
-        ]
-      },
-      {
-        "name": "The Great Crucible Floor",
-        "levels": [
-          24,
-          28
-        ]
-      },
-      {
-        "name": "The Magma-Heart Foundry",
-        "levels": [
-          27,
-          30
-        ]
-      }
-    ],
+    "wings": [{"name": "Upper Ore-Hoist & Slag Tunnels", "levels": [18, 22]}, {"name": "The Clockwork Sluice-Gates", "levels": [21, 25]}, {"name": "The Great Crucible Floor", "levels": [24, 28]}, {"name": "The Magma-Heart Foundry", "levels": [27, 30]}],
     "zone": "the_ironspine_highlands"
   },
   "creatures": [
-    {
-      "id": "steam_sapper",
-      "name": "Goblin steam-sapper",
-      "family": "humanoid_caster",
-      "levels": [
-        20,
-        27
-      ],
-      "rank": "standard",
-      "where": [
-        "sunken_forge_of_bel_khaz"
-      ]
-    },
-    {
-      "id": "bel_khaz_dead",
-      "name": "Ash-charred dwarven dead",
-      "family": "skeleton",
-      "levels": [
-        24,
-        30
-      ],
-      "rank": "veteran",
-      "where": [
-        "sunken_forge_of_bel_khaz"
-      ]
-    }
+    {"id": "steam_sapper", "name": "Goblin steam-sapper", "family": "humanoid", "levels": [20, 27], "rank": "standard", "where": ["sunken_forge_of_bel_khaz"], "trade": "firebrand", "note": "Lamp oil first, then a spark. It has blown up better doors than you."},
+    {"id": "bel_khaz_dead", "name": "Ash-charred dwarven dead", "family": "skeleton", "levels": [24, 30], "rank": "veteran", "where": ["sunken_forge_of_bel_khaz"]},
+    {"id": "khaz_whistler", "name": "Goblin steam-whistler", "family": "humanoid", "trade": "lookout", "levels": [18, 25], "rank": "standard", "where": ["sunken_forge_of_bel_khaz"]},
+    {"id": "khaz_plate_bearer", "name": "Goblin plate-bearer", "family": "humanoid", "trade": "shield_bearer", "levels": [18, 25], "rank": "standard", "where": ["sunken_forge_of_bel_khaz"], "note": "Carries a furnace door, and hides behind it."},
+    {"id": "bel_khaz_striker", "name": "Dead striker", "family": "skeleton", "trade": "brawler", "levels": [21, 30], "rank": "standard", "where": ["sunken_forge_of_bel_khaz"], "note": "The striker swings the big hammer while the smith holds the work."},
+    {"id": "bel_khaz_oath_keeper", "name": "Dead oath-keeper", "family": "skeleton", "trade": "grave_caller", "levels": [22, 30], "rank": "standard", "where": ["sunken_forge_of_bel_khaz"], "note": "Says the oath over whoever falls, and they get up and go back to work."}
   ],
   "bosses": [
     {"id": "gristle", "name": "Tinker-Boss Gristle", "dungeon": "sunken_forge_of_bel_khaz", "place": "Cable Shed", "level": 21, "rank": "veteran", "family": "humanoid_caster", "hp": 1.1, "damage": 1.04, "region": "ironspine", "guarantee_gear": true, "relic_templates": ["Fuse Snips"], "abilities": [{"id": "khaz_gristle", "name": "Shear Pin", "level": 1, "cast": 2.2, "cooldown": 13, "range": 5, "dodgeable": true, "spell": false, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "pierce"}}}], "rotation": [{"ability": "khaz_gristle"}]},
@@ -75,174 +23,8 @@
     {"id": "halgrum", "name": "Pour-Master Halgrum", "dungeon": "sunken_forge_of_bel_khaz", "place": "Ladle Walk", "level": 27, "rank": "veteran", "family": "skeleton", "hp": 1.1, "damage": 1.04, "region": "ironspine", "guarantee_gear": true, "relic_templates": ["Spoon of the Assayer"], "abilities": [{"id": "khaz_halgrum", "name": "Scald", "level": 1, "cast": 2.2, "cooldown": 13, "range": 13, "dodgeable": true, "spell": true, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "fire"}}}], "rotation": [{"ability": "khaz_halgrum"}]},
     {"id": "quenched_blade", "name": "The Quenched Blade", "dungeon": "sunken_forge_of_bel_khaz", "place": "Glacial Spill", "level": 29, "rank": "veteran", "family": "elemental_fire", "hp": 1.1, "damage": 1.04, "region": "ironspine", "guarantee_gear": true, "relic_templates": ["Glass Temper"], "abilities": [{"id": "khaz_quenched_blade", "name": "Snap Freeze", "level": 1, "cast": 2.2, "cooldown": 13, "range": 13, "dodgeable": true, "spell": true, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "cold"}}}], "rotation": [{"ability": "khaz_quenched_blade"}]},
     {"id": "fourth_mold", "name": "Keeper of the Fourth Mold", "dungeon": "sunken_forge_of_bel_khaz", "place": "Casting Shelves", "level": 30, "rank": "veteran", "family": "skeleton", "hp": 1.1, "damage": 1.04, "region": "ironspine", "guarantee_gear": true, "relic_templates": ["Thumb of the Maker"], "abilities": [{"id": "khaz_fourth_mold", "name": "Closing Hand", "level": 1, "cast": 2.2, "cooldown": 13, "range": 5, "dodgeable": true, "spell": false, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "blunt"}}}], "rotation": [{"ability": "khaz_fourth_mold"}]},
-    {
-      "id": "foreman_rust_spanner",
-      "name": "Foreman Rust-Spanner",
-      "dungeon": "sunken_forge_of_bel_khaz",
-      "place": "Sluice-Gate Control Room",
-      "level": 23,
-      "rank": "veteran",
-      "family": "humanoid",
-      "relic_templates": [
-        "Brass Pressure-Gauntlets"
-      ],
-      "abilities": [
-        {
-          "id": "steam_lance",
-          "name": "Steam-Lance",
-          "level": 1,
-          "cooldown": 12,
-          "range": 8,
-          "effects": {
-            "damage": {
-              "amount": {
-                "weapon": 1.6
-              },
-              "type": "fire",
-              "armor_pierce": 0.3
-            }
-          }
-        }
-      ],
-      "rotation": [
-        {
-          "ability": "steam_lance"
-        }
-      ],
-      "unsupported": [
-        "His clockwork hound is an add."
-      ],
-      "note": "Goblin engineer; drops the Sluice-Key (03 §3.3).",
-      "region": "ironspine"
-    },
-    {
-      "id": "slag_colossus",
-      "name": "Furnace-Four Slag Colossus",
-      "dungeon": "sunken_forge_of_bel_khaz",
-      "place": "Great Crucible",
-      "level": 27,
-      "rank": "veteran",
-      "family": "elemental_fire",
-      "relic_templates": [
-        "Core of Unquenched Fire"
-      ],
-      "abilities": [
-        {
-          "id": "molten_slam",
-          "name": "Molten Slam",
-          "level": 1,
-          "cast": 1.5,
-          "cooldown": 14,
-          "effects": {
-            "damage": {
-              "amount": {
-                "weapon": 1.8
-              },
-              "type": "fire"
-            }
-          }
-        }
-      ],
-      "rotation": [
-        {
-          "ability": "molten_slam"
-        }
-      ],
-      "passives": [
-        {
-          "id": "shed_plates",
-          "duration": 0,
-          "toggle": true,
-          "tags": [
-            "passive",
-            "phase"
-          ],
-          "procs": [
-            {
-              "trigger": "on_low_hp",
-              "hp_pct": 0.5,
-              "icd": 3600,
-              "effects": {
-                "statuses": [
-                  {
-                    "id": "plates_shed",
-                    "duration": 600,
-                    "on": "self",
-                    "tags": [
-                      "phase"
-                    ],
-                    "mods": [
-                      {
-                        "stat": "armor_pct",
-                        "value": -0.3
-                      },
-                      {
-                        "stat": "melee_haste",
-                        "value": 0.2
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      ],
-      "unsupported": [
-        "The shed plates become ember adds."
-      ],
-      "note": "At half health it sheds its cooling plates: −30% armour, +20% attack speed (03 §3.3).",
-      "region": "ironspine"
-    },
-    {
-      "id": "runesmith_thorek",
-      "name": "Runesmith Thorek Ash-Beard",
-      "dungeon": "sunken_forge_of_bel_khaz",
-      "place": "Magma-Heart Anvil",
-      "level": 30,
-      "rank": "boss",
-      "family": "skeleton",
-      "relic_templates": [
-        "Bel-Khaz War-Hammer"
-      ],
-      "abilities": [
-        {
-          "id": "seismic_fire_wave",
-          "name": "Seismic Fire-Wave",
-          "level": 1,
-          "cast": 2.0,
-          "cooldown": 15,
-          "aoe": {
-            "radius": 10
-          },
-          "effects": {
-            "damage": {
-              "amount": {
-                "weapon": 1.6
-              },
-              "type": "fire"
-            },
-            "statuses": [
-              {
-                "id": "quake_stagger",
-                "duration": 1,
-                "tags": [
-                  "stun"
-                ],
-                "cc": "stun",
-                "unresistable": true
-              }
-            ]
-          }
-        }
-      ],
-      "rotation": [
-        {
-          "ability": "seismic_fire_wave"
-        }
-      ],
-      "note": "Dwarven revenant: every hammer blow sends a fire-wave (03 §3.3).",
-      "region": "ironspine"
-    }
+    {"id": "foreman_rust_spanner", "name": "Foreman Rust-Spanner", "dungeon": "sunken_forge_of_bel_khaz", "place": "Sluice-Gate Control Room", "level": 23, "rank": "veteran", "family": "humanoid", "relic_templates": ["Brass Pressure-Gauntlets"], "abilities": [{"id": "steam_lance", "name": "Steam-Lance", "level": 1, "cooldown": 12, "range": 8, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "fire", "armor_pierce": 0.3}}}], "rotation": [{"ability": "steam_lance"}], "unsupported": ["His clockwork hound is an add."], "note": "Goblin engineer; drops the Sluice-Key (03 §3.3).", "region": "ironspine"},
+    {"id": "slag_colossus", "name": "Furnace-Four Slag Colossus", "dungeon": "sunken_forge_of_bel_khaz", "place": "Great Crucible", "level": 27, "rank": "veteran", "family": "elemental_fire", "relic_templates": ["Core of Unquenched Fire"], "abilities": [{"id": "molten_slam", "name": "Molten Slam", "level": 1, "cast": 1.5, "cooldown": 14, "effects": {"damage": {"amount": {"weapon": 1.8}, "type": "fire"}}}], "rotation": [{"ability": "molten_slam"}], "passives": [{"id": "shed_plates", "duration": 0, "toggle": true, "tags": ["passive", "phase"], "procs": [{"trigger": "on_low_hp", "hp_pct": 0.5, "icd": 3600, "effects": {"statuses": [{"id": "plates_shed", "duration": 600, "on": "self", "tags": ["phase"], "mods": [{"stat": "armor_pct", "value": -0.3}, {"stat": "melee_haste", "value": 0.2}]}]}}]}], "unsupported": ["The shed plates become ember adds."], "note": "At half health it sheds its cooling plates: −30% armour, +20% attack speed (03 §3.3).", "region": "ironspine"},
+    {"id": "runesmith_thorek", "name": "Runesmith Thorek Ash-Beard", "dungeon": "sunken_forge_of_bel_khaz", "place": "Magma-Heart Anvil", "level": 30, "rank": "boss", "family": "skeleton", "relic_templates": ["Bel-Khaz War-Hammer"], "abilities": [{"id": "seismic_fire_wave", "name": "Seismic Fire-Wave", "level": 1, "cast": 2.0, "cooldown": 15, "aoe": {"radius": 10}, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "fire"}, "statuses": [{"id": "quake_stagger", "duration": 1, "tags": ["stun"], "cc": "stun", "unresistable": true}]}}], "rotation": [{"ability": "seismic_fire_wave"}], "note": "Dwarven revenant: every hammer blow sends a fire-wave (03 §3.3).", "region": "ironspine"}
   ]
 }

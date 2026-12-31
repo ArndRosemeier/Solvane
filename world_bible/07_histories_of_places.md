@@ -495,6 +495,17 @@ The bell has gone on ringing. Osk, who rang it, kept the time by the ferryman's 
 
 > I rang the bell. I had been told not to, and I was only going to touch the rope. A voice below said "Two minutes," in the tone of every ferryman who ever lived, and I found that I had joined the queue.
 
+### The Weir-Sluice Cistern {#amber_weir_cistern}
+*Under the hill at Wayfarer's Rest · the weir of the Valen Kings · being carried away since the spring of 612 AS*
+
+The Valen floods every spring, and for as long as it has flooded there has been somebody under the hill at Wayfarer's Rest to let it. The weir is Valen work, older than the Causeway: a gate across a stone canal, a wheel to lift the gate, a vault where the water could lie down and drop its mud, and a hall for the people who saw to all this. They were called the keepers, and they were paid in eels.
+
+The keepers had one trouble. The ferrymen could not see the gate from the river and never knew how much water to expect. So a bronze rider was set on the river bed below the ferry and geared to the wheel. When he faces downstream the weir is open, and when he has turned to face upstream it is shut. It worked very well. In a dry summer one could read him from the ferry, and children were held over the side to wave. The last keeper left in the year the Guild stopped paying in eels, and the gate stayed as it was, open by about a hand.
+
+In the spring of this year the river stopped twice in one day. The Redjaws have found that there is a great deal of cut stone under that hill and nobody to say no. They have a master for it, Hradge the Undercutter, who has worked out which stones a roof can do without. They shut the gate to get at the canal's floor. What they break out they carry up the hill on their backs, and then they go down for more. Their tally stood at four hundred and some when I last heard, and there is still a hall there, which is a credit to the keepers.
+
+> I asked a ferryman if he had ever seen the rider turn. He said no, but he had once seen him take his hat off. I have written this down as I was told it.
+
 ### The Crocodile Bend Sinkhole {#crocodile_bend_sinkhole}
 *Under the bend of the Valen above Wayfarer's Rest · caves in pudding-stone · open since a night in 610 AS*
 
@@ -1348,6 +1359,10 @@ The clan were proud of their forge, and their pride was in the hoists. To move o
 The Sundering shook the peaks and cracked the foundry floor. Glacial meltwater came down the upper shafts and magma came up from below, and where they met, the lower tiers became a scalding hell of steam and slag. Most of the clan escaped up the hoist. Its runesmiths did not. Runesmith Thorek Ash-Beard had sworn an oath to his anvil, and his smiths with him, and they kept it. Ash-charred revenants with eyes like furnace coals, they are still hammering at the bottom of the shaft.
 
 Today the forge is a three-way war between goblin scavengers stripping the brass, fire and steam elementals born from the vent, and the dead smiths who will not leave. Foreman Rust-Spanner, a goblin engineer, runs the scavengers from the Clockwork Sluice-Gates and keeps the only key to them; Pour-Master Halgrum still pours on the Great Crucible Floor; a slag colossus walks Furnace Four; and Runesmith Thorek Ash-Beard keeps his anvil at the bottom of the shaft, beside the Keeper of the Fourth Mold. The ledgers down there hold one puzzle nobody has solved: a docket for twelve nursery lamps, stamped with an open hand, and an order to divert the nursery copper to Furnace Four. Khaz-Dûrn pays well for any dwarf of Bel-Khaz laid to rest. The clan's descendants, who now live in Khaz-Dûrn, go down with the adventurers, to hear what the dead have to say.
+
+One of them has stayed. Dagna Stonelist sits in a side room behind the wheel house with a stack of slates, and writes down every smith who has been laid to rest, by the number on the apron. A hundred and six stayed behind when the clan went up, and she has about thirty so far. Neither side troubles her. The smiths take her for the shift clerk, and the goblins for somebody from the Cartel.
+
+The forge has more rooms than its plans show. The smiths had places of their own behind the walls: a pool where they washed, a workshop, a room for guests. The goblins have dug a few more, to get round the smiths, and the foreman has one his crew does not know about. The slag that broke in has closed the old flues with a crust, and what lives in the vent sits behind it and comes out when it hears steps.
 
 > The hoist still runs, on its own clockwork, six hundred years after the last smith wound it. The dwarves say it runs because the dead wind it. The goblins say it runs because it was very well made. I suspect both.
 

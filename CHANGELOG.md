@@ -7,6 +7,38 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The Drowning Sink after its first pictures: the reeds round the mud stand thick and pale, the mud is wet and shines, and mist lies on the floor of the shaft.
 
+## 1.214 (2026-12-31)
+
+- The lower Hollow Sun after its first pictures: the clock's stone weights hang on chains, pipes sweat on the walls, great wheels run half sunk in the
+  floor of the engine, and the archive has its books at last. Stone piers hold up the largest halls. The shade between the fires is cooler.
+- In the winder's hidden way the mirrors hand a beam of white light on from one to the next. The hidden rooms are smaller and fuller.
+
+## 1.213 (2026-12-31)
+
+- The Quarry of Ur-Korrath: daylight falls through the giants' own shafts into two of its hidden places, and nobody has lit fires where nobody goes.
+
+## 1.212 (2026-12-31)
+
+- The Weir-Sluice Cistern, in the hill south-east of Wayfarer's Rest (level 9 to 12), is made anew. Gnolls are taking the old waterworks apart for its stone. They come out of their home in pairs, take a block on their back in the hall, carry it up to the daylight and go back for more. Whoever carries one has to drop it before a fight.
+- Behind the first grille you see where you want to go, and Hradge the Undercutter. The way there leads through the hall that stands on props and past the gang's fire, or down into the dry canal and up from behind.
+- Three hidden places: what one of the haulers keeps for himself, a way the keepers had inside the walls, and the reason why the ferrymen see a rider under water.
+- For places: pairs of a crew can carry something on their backs along their round (`hauls`).
+
+## 1.211 (2026-12-31)
+
+**The Sunken Forge of Bel-Khaz made anew (level 18 to 30, south of Khaz-Dûrn).** Goblins loot the forge and the dead smiths fight them for every hall. Both walk in pairs now, they meet and fight on the long gallery, and if you kill only one side the other leaves you alone. A goblin with a whistle calls the shift; stop the whistle first. An oath-keeper with a glowing coal in the hand gets fallen smiths up again. Old flues are closed by slag that still glows, and what lives in the fire breaks out of them.
+
+- The two doors that opened by levers far away are gone: the assay gate has its wheel right beside it, and one of the pourers has the assayer's key on the belt.
+- Dagna Stonelist, a dwarf from Khaz-Dûrn, sits in the refuge off the cold rail, writes down the names of the dead and sells bread. Nobody fights her.
+- Five hidden places: who winds the hoist, the twelve nursery lamps, the goblins' crawl with the foreman's private share, the smiths' cooling pool, and a chair for a customer. Three of them are also ways round.
+- Caravan Pool Grotto: no torches burn in rooms that nobody has entered for sixty years, and the brazier no longer stands in front of the water seller.
+
+## 1.210 (2026-12-31)
+
+- Sunken Vane's Crossing after its first pictures: the houses have plaster, floorboards and swept floors, the street has more buried houses
+  along its walls, and the village silver shines.
+- For other dungeons: `swept` in a look file names rooms that somebody keeps clean of stones and sticks.
+
 ## 1.209 (2026-12-31)
 
 - **The Drowning Sink** in Duskhollow Fen (level 20 to 24) is made anew. The floor of the shaft is deep black mud, and lights hang over it that pull you

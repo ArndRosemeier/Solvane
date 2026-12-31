@@ -7,6 +7,9 @@ pub(super) fn prepare(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<
     nines_hide(w, rng, out)?;
     lodge(w, rng, out)?;
     drift(w, out)?;
+    // The masons had light from above in both, and it still falls in.
+    daylight(w, "masons_lodge", [0.27, -0.09], rng, out)?;
+    daylight(w, "walled_drift", [0.2, 0.25], rng, out)?;
     worked(w, rng, out)
 }
 

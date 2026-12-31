@@ -156,7 +156,7 @@ Dedicated architecture, encounter, loot, and phased build plans for the three un
 
 | Dungeon | Levels | Region | Current State | Build Plan |
 | --- | --- | --- | --- | --- |
-| The Sunken Forge of Bel-Khaz | 18–30 | Ironspine Highlands (Emerald Reach) | Unbuilt (`seal_of_the_forge`) | [sunken-forge-of-bel-khaz-plan-neon.md](sunken-forge-of-bel-khaz-plan-neon.md) |
+| The Sunken Forge of Bel-Khaz | 18–30 | Ironspine Highlands (Emerald Reach) | Built, reworked 2026-12-31 (`seal_of_the_forge`) | [sunken_forge_of_bel_khaz.md](sunken_forge_of_bel_khaz.md) |
 | The Root-Maw Abyss | 25–38 (+40) | Chasm of Falling Roots (Emerald Reach) | Unbuilt | [root-maw-abyss-plan-neon.md](root-maw-abyss-plan-neon.md) |
 | Cinderwick Under-Vaults | 28–40 | Cinderwick / Emerald Reef (Ashen Archipelago) | Unbuilt | [cinderwick-under-vaults-plan-neon.md](cinderwick-under-vaults-plan-neon.md) |
 | Ziggurat of the Shattered Fang | 35–48 | Veil-Scarred Basin (Ashen Archipelago) | 13-piece stub (`seal_of_the_fang`) | [ziggurat-of-the-shattered-fang-plan-neon.md](ziggurat-of-the-shattered-fang-plan-neon.md) |

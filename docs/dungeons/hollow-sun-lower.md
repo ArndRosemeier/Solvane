@@ -38,8 +38,9 @@ Nightfall (to the Equinox), and the Shade Bearers in the Corona (west to the win
 
 ## In the code
 
-`game/src/dungeon/landmarks/hollow_sun_low.rs` builds what stands in the rooms. The bodies come from `tools/creatures/sun_servants.py` (numpy alone:
-it dresses the risen skeleton). Rooms, foes and rounds were written by `dungeons/hollow_sun/low.py` in the project's files; the floors under a round come
+`game/src/dungeon/landmarks/hollow_sun_low.rs` builds what stands in the rooms. `hollow_sun_dress.rs` fills them: `ROOMS` says how
+many weights, pipes, wheels and bookcases each one gets, and they look for free walls themselves. The bodies come from `tools/creatures/sun_servants.py` (numpy alone:
+it dresses the risen skeleton). Rooms, foes and rounds were written by `dungeons/hollow_sun/low.py` and then `low2.py` (piers, sizes, shade) in the project's files; the floors under a round come
 from `cargo run --release -p solvane_areas --example floors -- hollow_sun corona windlass`.
 Concept pictures: [calibration](../../calibration/hollow_sun/concept/lower/README.md).
 
