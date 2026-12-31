@@ -1,0 +1,23 @@
+{
+  "note": "In cover beside a way that people take.",
+  "homes": {
+    "thicket": 1.0,
+    "copse": 0.8,
+    "wall_stub": 0.7,
+    "outcrop": 0.6,
+    "meadow": 0.3
+  },
+  "avoids": {
+    "town": 200,
+    "road": 15
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 200,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

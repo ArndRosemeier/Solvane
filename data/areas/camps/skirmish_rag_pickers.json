@@ -1,0 +1,29 @@
+{
+  "note": "The road guards came for a sack of silver spoons, and those who found it first do not give it back.",
+  "id": "skirmish_rag_pickers",
+  "name": "Guards and cutpurses",
+  "mobs": [
+    {
+      "creature": "valenport_road_guard",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "valenport_road_archer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "cliff_bandit_footpad",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}
