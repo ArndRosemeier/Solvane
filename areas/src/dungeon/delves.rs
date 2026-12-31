@@ -367,6 +367,8 @@ pub enum HazardKind {
     Gust,
     /// Water that somebody's cables hang in: the same clock, and it reaches as far up as the water.
     Current,
+    /// Deep mud, always there. It slows whoever wades in it and hurts nobody.
+    Mire,
     /// The host staggers these beds and suppresses them when their keeper falls.
     BlightMist,
     /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
@@ -437,11 +439,31 @@ pub struct HazardZone {
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire)
     }
 }
 
 impl HazardZone {
+    /// Deep mud at `at`, as far as `radius_m`.
+    pub fn mire(id: &str, site: &str, at: [f32; 3], radius_m: f32) -> Self {
+        Self {
+            id: id.into(),
+            site: site.into(),
+            kind: HazardKind::Mire,
+            room: 0,
+            center: at,
+            radius_m,
+            height_m: 0.9,
+            period_s: 60.,
+            warn_frac: 0.,
+            active_frac: 1.,
+            damage_per_tick: 0.,
+            foes_per_tick: None,
+            push: None,
+            escape_at: [at[0] + radius_m + 1., at[1], at[2]],
+        }
+    }
+
     pub fn phase_at(&self, host_time_s: f32) -> HazardPhase {
         match self.kind {
             HazardKind::ThermalFissure
@@ -453,7 +475,7 @@ impl HazardZone {
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
             }
-            HazardKind::PyreAsh => HazardPhase::Active(1.0),
+            HazardKind::PyreAsh | HazardKind::Mire => HazardPhase::Active(1.0),
         }
     }
 

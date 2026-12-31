@@ -137,6 +137,9 @@ pub enum Fitting {
         #[serde(default)]
         to: Option<[f32; 2]>,
     },
+    /// Deep mud over the floor: it slows every player, companion and pet who stands in it
+    /// (`ai.json` `vents.mud`). Who lives there knows it. Reeds grow round it, on firm ground.
+    Mire { id: String, at: [f32; 3], radius: f32 },
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
@@ -238,7 +241,8 @@ impl Fittings {
                 Fitting::Cache { id, at, .. }
                 | Fitting::Mark { id, at, .. }
                 | Fitting::Door { id, at, .. }
-                | Fitting::Vent { id, at, .. } => (id, *at),
+                | Fitting::Vent { id, at, .. }
+                | Fitting::Mire { id, at, .. } => (id, *at),
                 Fitting::Secret { id, .. } => (id, lies(file, f).map_or([f32::NAN; 3], |(at, _)| at)),
             };
             let invalid = || WarrenError(format!("{}: invalid fitting {id}", file.id));
@@ -323,6 +327,13 @@ impl Fittings {
                         push: *to,
                         escape_at: *refuge,
                     });
+                    continue;
+                }
+                Fitting::Mire { radius, .. } => {
+                    if !(1.5..=14.).contains(radius) {
+                        return Err(invalid());
+                    }
+                    set.hazards.push(HazardZone::mire(id, &file.id, at, *radius));
                     continue;
                 }
             };
