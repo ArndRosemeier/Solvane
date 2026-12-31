@@ -1190,7 +1190,7 @@
   {"id": "vael_root_the_golden_canopy", "name": "Vael-Root & The Golden Canopy", "continent": "emerald_reach", "levels": [1, 10], "biome": "vael_root_the_golden_canopy", "label_at": [7450, -1470], "outline": [[[5850, -2860], [8630, -2860], [8290, -1180], [7690, -880], [5850, -780]]], "base_m": 74, "relief_m": 32, "cliffs": false, "colour": "#c5b866", "alpha": true, "look": {"green": 0.83, "dry": 0.14, "wild": 0.62, "trees": 2.45, "tree": "oak", "rocks": 1.1}},
   {"id": "the_whispering_deepwood", "name": "The Whispering Deepwood", "continent": "emerald_reach", "levels": [8, 18], "biome": "the_whispering_deepwood", "label_at": [7900, -250], "outline": [[[5850, -780], [7690, -880], [8290, -1180], [8580, -360], [8440, 670], [7630, 740], [7330, -90], [5850, -240]]], "base_m": 50, "relief_m": 25, "cliffs": false, "colour": "#619867", "alpha": true, "look": {"green": 0.62, "dry": 0.06, "wild": 0.22, "trees": 2.92, "tree": "ponderosa", "rocks": 1.1}},
   {"id": "khaz_durn_the_ironspine_gate", "name": "Khaz-Dûrn & The Ironspine Gate", "continent": "emerald_reach", "levels": [1, 10], "biome": "khaz_durn_the_ironspine_gate", "label_at": [9290, -1470], "outline": [[[8630, -2860], [10736, -2860], [10736, -960], [9350, -730], [8580, -360], [8290, -1180]]], "base_m": 98, "relief_m": 39, "cliffs": true, "colour": "#b9a689", "alpha": true, "look": {"green": 0.54, "dry": 0.37, "wild": 0.62, "trees": 0.73, "tree": "pine", "rocks": 1.1}},
-  {"id": "the_ironspine_highlands", "name": "The Ironspine Highlands", "continent": "emerald_reach", "levels": [14, 28], "biome": "the_ironspine_highlands", "label_at": [9440, 340], "outline": [[[8580, -360], [9350, -730], [10736, -960], [10736, 1120], [9310, 900], [8440, 670]]], "base_m": 122, "relief_m": 42, "cliffs": true, "colour": "#a9a380", "alpha": false, "look": {"green": 0.49, "dry": 0.41, "wild": 0.62, "trees": 0.85, "tree": "pine", "rocks": 1.1}},
+  {"id": "the_ironspine_highlands", "name": "The Ironspine Highlands", "continent": "emerald_reach", "levels": [14, 28], "biome": "the_ironspine_highlands", "label_at": [9440, 340], "outline": [[[8580, -360], [9350, -730], [10736, -960], [10736, 1120], [9310, 900], [8440, 670]]], "base_m": 122, "relief_m": 42, "cliffs": true, "colour": "#a9a380", "alpha": true, "look": {"green": 0.49, "dry": 0.41, "wild": 0.62, "trees": 0.85, "tree": "pine", "rocks": 1.1}},
   {"id": "the_chasm_of_falling_roots", "name": "The Chasm of Falling Roots", "continent": "emerald_reach", "levels": [22, 36], "biome": "the_chasm_of_falling_roots", "label_at": [8480, 1330], "outline": [[[7630, 740], [8440, 670], [9310, 900], [10736, 1120], [10736, 2860], [7510, 2860]]], "base_m": 59, "relief_m": 24, "cliffs": true, "colour": "#889668", "alpha": true, "look": {"green": 0.69, "dry": 0.25, "wild": 0.62, "trees": 1.63, "tree": "fen_oak", "rocks": 1.1}},
   {"id": "the_verdant_rim_jungles", "name": "The Verdant Rim Jungles", "continent": "ashen_archipelago", "levels": [10, 24], "biome": "the_verdant_rim_jungles", "label_at": [1170, 6480], "outline": [[[-80, 5730], [2060, 5650], [1990, 6780], [1180, 7220], [-80, 7050]]], "base_m": 28, "relief_m": 15, "cliffs": false, "colour": "#75ac60", "alpha": true, "look": {"green": 0.92, "dry": 0.06, "wild": 0.62, "trees": 2.09, "tree": "acacia", "rocks": 1.1}},
   {"id": "the_soot_glass_caldera", "name": "The Soot-Glass Caldera", "continent": "ashen_archipelago", "levels": [20, 34], "biome": "the_soot_glass_caldera", "label_at": [1660, 7410], "outline": [[[-80, 7050], [1180, 7220], [1990, 6780], [2680, 6900], [2690, 8288], [-80, 8288]]], "base_m": 75, "relief_m": 32, "cliffs": true, "colour": "#b06b4d", "alpha": true, "look": {"green": 0.24, "dry": 0.61, "wild": 0.62, "trees": 0.32, "tree": "ash_birch", "rocks": 1.1}},
@@ -1418,8 +1418,11 @@
   {"id": "gold_bough", "line": [[7170, -1620], [7370, -1710], [7640, -1660], [7930, -1840]], "height_m": 50, "half_width_m": 330},
   {"id": "ironspine_crest_west", "line": [[8180, -1900], [8420, -1690]], "height_m": 270, "half_width_m": 150},
   {"id": "ironspine_crest", "line": [[9010, -1630], [9220, -1690], [9730, -1480]], "height_m": 287, "half_width_m": 176},
-  {"id": "anvil_stair", "line": [[9810, -1020], [9760, -660], [9900, -280], [9800, 240], [9660, 620]], "height_m": 204, "half_width_m": 130},
-  {"id": "fell_root", "line": [[8530, -350], [8700, -80], [8540, 190], [8610, 580]], "height_m": 156, "half_width_m": 149},
+  {"id": "anvil_stair_north", "line": [[9810, -1020], [9770, -730]], "height_m": 204, "half_width_m": 130},
+  {"id": "anvil_stair", "line": [[9875, -350], [9900, -280], [9835, 60]], "height_m": 204, "half_width_m": 130},
+  {"id": "anvil_stair_south", "line": [[9735, 415], [9660, 620]], "height_m": 190, "half_width_m": 130},
+  {"id": "fell_root", "line": [[8530, -350], [8690, -110]], "height_m": 156, "half_width_m": 149},
+  {"id": "fell_root_south", "line": [[8570, 340], [8610, 580]], "height_m": 156, "half_width_m": 149},
   {"id": "fish_post_scarp", "line": [[7560, 1710], [7980, 1670], [8170, 1520]], "height_m": 146, "half_width_m": 92},
   {"id": "second_root", "line": [[8840, 1410], [9080, 1300], [9350, 1180], [9580, 1350]], "height_m": 168, "half_width_m": 108},
   {"id": "wooden_moon", "line": [[7530, 110], [7560, 390], [7740, 660], [7730, 910]], "height_m": 76, "half_width_m": 106},
@@ -2216,6 +2219,7 @@
  "flats": [
   {"id": "skirmish_flats", "line": [[3577, -6520], [3783, -6520]], "half_m": 42, "fade_m": 70},
   {"id": "the_furrows", "line": [[4437, -5980], [4643, -5980]], "half_m": 42, "fade_m": 70},
+  {"id": "forge_forecourt", "line": [[9590, -140], [9640, -140]], "half_m": 12, "fade_m": 45},
   {"id": "cold_clutch", "line": [[2391, -6902], [2569, -6798]], "half_m": 42, "fade_m": 70}
  ],
  "roads": [

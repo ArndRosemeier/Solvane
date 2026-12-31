@@ -1,0 +1,15 @@
+{
+  "note": "A manticore that has the pass for a night (`holders` of the Ironspine Highlands).",
+  "id": "pass_manticore",
+  "name": "Manticore at its kill",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "manticore",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

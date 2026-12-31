@@ -1,0 +1,38 @@
+{
+  "note": "Rams that got out of the shepherd's fold. They look where one stands, and whether there is a slope behind.",
+  "id": "pass_rams",
+  "name": "Fold rams",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 2.6
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "fold_ram",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "fold_ram",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

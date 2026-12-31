@@ -1,0 +1,30 @@
+{
+  "note": "A giant on the way from one pass to the next, to see who sits there today.",
+  "id": "pass_giant_walk",
+  "name": "Pass giant",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      45,
+      90
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 6.0
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "pass_giant",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
