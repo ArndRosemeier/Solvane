@@ -1,14 +1,15 @@
 {
-  "note": "Feral dogs run the thickets and wall stubs near town at dusk and night.",
+  "note": "They run the thickets and broken walls round Valenport from dusk to dawn, after rats and rabbits.",
   "homes": {
     "thicket": 1.0,
     "wall_stub": 0.8,
-    "copse": 0.5
+    "copse": 0.6,
+    "meadow": 0.12
   },
   "avoids": {
     "town": 80,
     "road": 20,
-    "camp": 150
+    "camp": 110
   },
   "slope": [
     0,

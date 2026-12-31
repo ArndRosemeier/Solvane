@@ -27,7 +27,7 @@ fn great_things_find_their_way_from_most_places() {
     let mut rng = Rng::new(3);
     let mut host = Host::new(rules, OpenGround, "Great survey", vec![]);
     let floor = continent.clone();
-    let mut stream = OverlandStreamer::new(overland_guidelines, continent.clone(), land, looks, rules, move |x, z, y| Ok(y.unwrap_or_else(|| floor.height(x, z))))
+    let mut stream = OverlandStreamer::new(overland_guidelines.clone(), continent.clone(), land, looks, rules, move |x, z, y| Ok(y.unwrap_or_else(|| floor.height(x, z))))
         .with_encounters(&mut host, camps, &encounters);
     host.set_clock(1000.0);
     let who = host.join("Ava", [0.0; 3], 0.0);
@@ -58,7 +58,7 @@ fn great_things_find_their_way_from_most_places() {
             };
             println!("{}", (0..=((wide[1] - wide[0]) / MAP_M) as i32).map(sign).collect::<String>());
         }
-        let (mut found, mut spots) = (0, 0);
+        let (mut found, mut spots, mut wild) = (0, 0, vec![]);
         while spots < SPOTS {
             let [x, z] = [rng.range(wide), rng.range(long)];
             if continent.region_index(x, z) != region || continent.coast_distance(x, z) < 60.0 || by_place([x, z]) {
@@ -67,9 +67,10 @@ fn great_things_find_their_way_from_most_places() {
             spots += 1;
             host.put_player(who, [x, continent.height(x, z), z], 0.0);
             let since = Instant::now();
-            assert!(stream.call_great(&host));
+            assert!(stream.call_great(&host, None).is_some());
             let sets_out = loop {
                 stream.sync(&mut host, usize::MAX).unwrap();
+                host.tick();
                 let (under_way, nowhere) = stream.great_under_way();
                 if let Some(c) = under_way.first().map(|&c| &host.camps()[c]) {
                     break Some((c.name.clone(), c.at));
@@ -87,6 +88,53 @@ fn great_things_find_their_way_from_most_places() {
             }
             // The next stands elsewhere, and what was sent goes at once.
             stream.end_great(&mut host);
+            wild.push([x, z]);
+        }
+        // Each of its things by itself: what comes only round a place from all sides of it, the
+        // others at the first spots of before.
+        for sight in overland_guidelines.life().regions[id].great.iter().flat_map(|g| &g.may) {
+            let place = sight.round.as_ref().map(|r| (continent.map.places.iter().find(|p| p.id == r.place).unwrap().at, r.m));
+            let mut ways = 0;
+            for (i, spot) in wild.iter().enumerate().take(8) {
+                let [x, z] = place.map_or(*spot, |(at, m)| {
+                    let [x, _, z] = flat::ahead([at[0], 0.0, at[1]], i as f32 * 45.0, m * 0.5);
+                    [x, z]
+                });
+                host.put_player(who, [x, continent.height(x, z), z], 0.0);
+                assert_eq!(stream.call_great(&host, Some(&sight.id)).as_ref(), Some(&sight.id));
+                let since = Instant::now();
+                let way = loop {
+                    stream.sync(&mut host, usize::MAX).unwrap();
+                    // What comes up knocks for a while first.
+                    host.tick();
+                    let (under_way, nowhere) = stream.great_under_way();
+                    if nowhere || !under_way.is_empty() {
+                        break under_way.first().map(|&c| host.camps()[c].clone());
+                    }
+                    assert!(since.elapsed() < Duration::from_secs(60), "{id}: looked for too long");
+                    std::thread::sleep(Duration::from_millis(1));
+                };
+                if let Some(camp) = way {
+                    ways += 1;
+                    let (route, high) = (camp.patrol.unwrap().route, camp.flies);
+                    let off = |p: &[f32; 2]| flat::dist([camp.at[0] + p[0], camp.at[1] + p[1]], [x, z]);
+                    let least = route.iter().map(off).fold(f32::MAX, f32::min);
+                    let air = high.iter().copied().reduce(f32::min).zip(high.iter().copied().reduce(f32::max));
+                    let air = air.map_or(String::new(), |(low, top)| format!(", {low:.0} to {top:.0} m high"));
+                    println!("{id} {x:.0},{z:.0}: {} ({}) begins {:.0} m and passes {least:.0} m off{air}", camp.name, sight.id, off(&route[0]));
+                }
+                stream.end_great(&mut host);
+                // Nobody is near any more, so it goes.
+                host.put_player(who, [x, continent.height(x, z), z + 3000.0], 0.0);
+                while !stream.great_under_way().0.is_empty() {
+                    host.tick();
+                    stream.sync(&mut host, usize::MAX).unwrap();
+                }
+            }
+            println!("{id}: {} finds a way to {ways} of 8", sight.id);
+            if ways < 4 {
+                poor.push(format!("{id}: {} to {ways} of 8", sight.id));
+            }
         }
         println!("{id}: {found} of {SPOTS}");
         if found * 2 < SPOTS {
