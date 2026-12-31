@@ -24,6 +24,8 @@ with their mist and glowing eyes as `volumes` beside it.
 | `creature_lode_borer.glb`, `_young`, `_old` | lode_borer, lode_borer_young, old_greenback | AssetGenerator #333 (`creature_lode_borer*`), built 2026-12-31: one beast in three ages, copper to verdigris |
 | `creature_heather_mound.glb` | heather_mound (a source: `data/mobs.json`) | `tools/creatures/heatherback.py`, built 2026-12-31: Heatherback asleep. The same bear awake is `assets/wildmesh3d/heatherback.glb`, the brown bear with heather on its back, a bronze torc and a clip `gets up` |
 | `creature_loose_wall.glb` | loose_wall (a source: `data/mobs.json`) | `tools/creatures/loose_wall.py`, built 2026-12-31: 154 stones that fall as something breaks through |
+| `creature_loose_earth.glb` | loose_earth (a source: `data/mobs.json`) | `tools/creatures/loose_earth.py`, built 2026-12-31: a mound of earth and stones with a bone hand and a pick |
+| `creature_risen_miner.glb`, `creature_risen_hauler.glb`, `creature_risen_assayer.glb` | the buried shift of the Lost Assay | `tools/creatures/risen_miner.py`, built 2026-12-31 from `creature_risen_skeleton_bog.glb`: other tools, a cap, a basket, an apron |
 | `creature_slag_wing.glb` | slag_wing, young_lava_drake | AssetGenerator #284, original OpenAI concept to Hunyuan3D v3, 25 joints and five clips. |
 | `creature_frost_drake.glb` | frost_drake, crystal_wyrm | AssetGenerator #284, Slag-wing rig with a cold palette for scales, membranes and horn tips. |
 | `creature_mirror_thrall.glb` | mirror_thrall | Original procedural mirror and five clips. See below. |

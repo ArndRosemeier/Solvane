@@ -137,7 +137,7 @@ def main(folder):
     with tempfile.TemporaryDirectory() as folder:
         prop = Path(folder) / "wall.glb"
         bpy.ops.export_scene.gltf(filepath=str(prop), export_format="GLB", use_selection=True, export_yup=True,
-                                  export_image_format="WEBP", export_tangents=True, export_animations=False)
+                                  export_image_format="AUTO", export_tangents=True, export_animations=False)
         gltf, data = thing_body.read(prop)
     thing_body.body(gltf, data, "creature_loose_wall", thing_body.WALL)
     thing_body.write(OUT, gltf, data)

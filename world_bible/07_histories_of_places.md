@@ -142,13 +142,13 @@ Valenport governed itself after that, through the Admiralty, the guild halls and
 ### The Undercroft Cisterns {#undercroft_cisterns}
 *The drowned lower ward of Concord Valenport · under the harbour wards · sealed about 40 AS, never quite*
 
-When the surge of Year 0 went out again, the lower ward of Valenport was full of silt to the first-floor sills. There were not enough hands left in the city to dig it out, and there was a winter coming, so the survivors did what tired people do. They bricked up the doors, threw brick vaults across the streets from cornice to cornice, and built their new houses on top. The Undercroft is what they covered. Quay Street still has its house numbers. The baths still have their tiles. On the drowned market a stall is still set out, and nobody I have asked will tell me who dusts it.
+When the surge of Year 0 went out again, the lower ward of Valenport was full of silt to the first-floor sills. There were not enough hands left in the city to dig it out, and there was a winter coming, so the survivors did what tired people do. They bricked up the doors, threw brick vaults across the streets from cornice to cornice, and built their new houses on top. The Undercroft is what they covered. Quay Street still has its house numbers, and the canal down the middle of it still has water. The baths still have their tiles. On the drowned market a stall is still set out, and nobody I have asked will tell me who dusts it.
 
 The great cistern is older than any of it. The Concord dug it to hold the water of the Long Aqueduct, and the masons, who were paid by the column, held up its vaults with sixteen columns taken from sixteen older buildings, no two of a height and no two capitals alike. A single shaft in the middle bay lets the daylight in. The city drew from it until about 230 AS, when the last keeper retired and was not replaced. He had said for years that the water was perfectly good and that it was what settled that worried him.
 
 Below the street is the First Ossuary. The dead of the lower ward were carried there by the grave-wardens of the Dawnwarden, a shelf for every street, so that neighbours should lie by neighbours. The first of the wardens swore an oath to keep them in order. It did not occur to anyone to put an end date in it. At the far end of the nave is the King's Ward, where Aurel the Fourth, last of the Valen Kings, sat down on the night of the surge and said that he would go up when everyone else had. The water round his chair has never drained, although it stands well above the sea.
 
-The smugglers came back for the wharf. The old low-tide harbour has a water gate of its own under the sea-wall, and since the 590s a quartermaster named Mags has run it by the book. The Admiralty knows. The Admiralty has counted eleven casks in every twelve for years.
+The smugglers came back for the wharf. The old low-tide harbour has a water gate of its own under the sea-wall, and since the 590s a quartermaster named Mags has run it by the book. The Admiralty knows. The Admiralty has counted eleven casks in every twelve for years. What the Admiralty does not know is that the road from the wharf to the harbour drain runs along Quay Street, and that in the last two winters the people of Quay Street have got up and objected. Her crew is cut in two. They fight it out at the bridges over the old canal, and one hears it in the great cistern.
 
 Three ladders go down: the harbour drain, which is the one for beginners, the Cutlers' grate, and the bone-hatch by the Basilica, which is barred from below.
 
@@ -164,6 +164,21 @@ In 471 AS they cut one gallery too low and the water came in. It came slowly, an
 The wreckers moved in because it is dry above the water line, near the coast and not on the way to anywhere. They prop the roof with ships' ribs and shut the door with a hatch. Keziah Lanthorn leads them. Her father kept the Lighthouse of Solarius, and she took a lens with her when she left. By night they carry it to the cliffs. By day they hang a lantern in an empty hall, for practice.
 
 > I saw a lamp burning over a sea chest with nobody near it, and I am glad to say that at my age one does not run towards things.
+
+### The Lost Assay {#the_lost_assay}
+*A silver mine on Assay Lane, east of Cinderwick · worked from 548 to 551 AS · never held any silver*
+
+In 548 AS the assayer Corl Hask cut open a grey stone from this hill and wrote *silver* beside it in his book. It was a Tuesday and he had not slept. The company of the lane sold shares by the end of the week.
+
+They dug for three years after a wall that shone. Every morning it was a little farther in, and brighter, and Hask weighed each basket and wrote the same word. When they broke through at last there was a hole in the roof, a pool under it, and the sun going up and down on the wet rock. Several of the men laughed. Hask weighed the next basket.
+
+On the fourteenth of Emberfall 551 the hill came down between the hall and the stope. Sixty men had hung up their tags that morning, and nobody ever took one down again. Nineteen of them lived behind the fall for nineteen days. They set their lamps out in a row and dug towards the sound of the weights, because where somebody was weighing there had to be a way out. They were one good push short.
+
+The shift goes on. The dead of the Assay carry baskets of grey stone to the scales, and those who lie under the rubble get up when they hear knocking. They do not seem angry. They seem behind. Weigh-Master Hask, as the company called him by then, is still in the weigh-house with his apron on, and the last line in his book was wet when I read it.
+
+Since about 609 AS the customs house at Cinderwick has been getting bills with the Assay's seal on them, properly pressed. There was a warm loaf behind one of the walls. I do not think that the dead bake.
+
+> I took one of the grey stones home. In the sun on the window sill it really does look like silver, for about an hour.
 
 ### The Lighthouse of Solarius {#lighthouse_of_solarius}
 *On the Grand Sea-Wall · Concord stone, re-lit about 212 AS · kept by the Dawn-Watch*
@@ -546,9 +561,9 @@ The well is still a place of oaths, though. The words are cut in the wall at the
 ### Redstinger's Hollows {#redstingers_hollows places=redstingers_hollows}
 *Burrows under Red-Scrub Flats, south-east of Grom-Vash · found the hard way in 623 AS*
 
-The flats look like good ground for a caravan, being level and dry. They are level because the sand has filled them, and what it has filled is a scorpion warren that may be older than Grom-Vash. The Iron-Tusk riders have a rule about it which they teach to children first: if the scrub grows in a ring, ride round the ring.
+The flats look like good ground for a caravan, being level and dry. They are level because the sand has filled them, and what it has filled is a scorpion warren that may be older than Grom-Vash. The Iron-Tusk riders have a rule about it which they teach to children first: if the scrub grows in a ring, ride round the ring. A scorpion lies under it, and it feels you coming before you see its claws.
 
-In the spring of 623 AS a drover out of Cinderwick, with nine carts and thirty-one people, did not know the rule. The lead carts went through the roof of the largest chamber. The rest were lowered after them on ropes, on purpose, because there was a sandstorm coming and it was out of the wind down there. That decision was sound for about a day. Two people came back up, and the tally they had kept is still where they left it.
+In the spring of 623 AS a drover out of Cinderwick, with nine carts and thirty-one people, did not know the rule. The lead carts went through the roof of the largest chamber. The rest were lowered after them on ropes, on purpose, because there was a sandstorm coming and it was out of the wind down there. That decision was sound for about a day. Two people came back up. They had dug their own way, by hand, and stood boards up behind them. The tally they had kept is still where they left it.
 
 The hole never closed. The desert has been running down through it for eleven years, a thread at a time, and because the sand of the flats is half mica the thread shines when the sun stands over it. The riders call it the Mica Well and will tell you it is the most beautiful thing in the Crags. They will also tell you how many people have seen it, which is not many.
 

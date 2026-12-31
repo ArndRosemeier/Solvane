@@ -6,12 +6,7 @@ Two majors of Veridia, built together ([#904](https://github.com/ArndRosemeier/S
 
 The old city of Valenport stands under the new one. The first idea put it at levels 2 to 7. The [Underways](underways.md) and the starter hollows serve those levels now, so it carries on where they stop.
 
-| Wing | Levels | What is there |
-| --- | --- | --- |
-| The Storm Drains | 5 to 7 | the harbour landing, the culvert, the rat cellar, the settling tank; Grandmother Gutter |
-| The Great Cistern | 6 to 9 | a forest of mismatched columns in still water, boardwalks, the silt trap; Mother Silt |
-| Quay Street | 8 to 11 | a drowned street with its house fronts, the baths, the market, the smugglers' wharf; Quartermaster Mags |
-| The First Ossuary | 10 to 13 | bone galleries, the First Warden, and Aurel, the last Valen king, still in his chair |
+Reworked on 2026-12-31: its shape, its two sides and what is hidden are in [a document of its own](undercroft_cisterns.md).
 
 The upper city is limestone and tile (`undercroft`). The ossuary is bone-pale plaster over a wave mosaic (`undercroft_ossuary`), and its niches are filled with `undercroft_bones`.
 

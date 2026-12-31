@@ -59,6 +59,7 @@ mod greybough;
 mod split_tooth;
 mod wild;
 mod works;
+mod false_silver;
 mod wreckers;
 
 #[cfg(test)]
@@ -157,6 +158,8 @@ enum Form {
     // The same, in the lairs of the red steppe (`lairs`).
     Burrow,
     Brood,
+    /// What a very large one has grown out of, in the middle of its room.
+    OldSkin,
     SandWell,
     Flowstone,
     SpringRim,
@@ -313,6 +316,8 @@ pub enum EntranceStyle {
     Veil,
     /// A salt mine full of what came off wrecks ([`wreckers`]).
     Wreckers,
+    /// A silver mine without silver ([`false_silver`]).
+    FalseSilver,
     /// The rope makers' salt cave ([`salt_loom`]).
     SaltLoom,
 }
@@ -383,6 +388,7 @@ pub(super) fn built(
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
+        EntranceStyle::FalseSilver => art = false_silver::prepare(works::Works::new(w, "false_silver", 4., batches, lamps, solids))?,
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
@@ -416,7 +422,8 @@ pub(super) fn prepare(
             SpanKind::HollowRoot => roots::crossing(span, batches, lamps, solids)?,
             SpanKind::Gallery => super::underways::gallery::build(span, batches, solids)?,
             SpanKind::Shelf => super::underways::gallery::shelf(span, batches, solids)?,
-            SpanKind::Arch => veil::bridge(w, span, batches, solids)?,
+            SpanKind::Arch if w.realm().is_some() => veil::bridge(w, span, batches, solids)?,
+            SpanKind::Arch => undercroft::bridge(w, span, batches, lamps, solids)?,
             SpanKind::Brig | SpanKind::Gantry => dock::crossing(w, span, batches, lamps, solids)?,
         }
     }
@@ -480,6 +487,7 @@ pub(super) fn prepare(
             | EntranceStyle::Ember
             | EntranceStyle::Veil
             | EntranceStyle::Wreckers
+            | EntranceStyle::FalseSilver
             | EntranceStyle::SaltLoom
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
@@ -582,6 +590,7 @@ impl Casting {
             | Form::SpireCut
             | Form::Burrow
             | Form::Brood
+            | Form::OldSkin
             | Form::SandWell
             | Form::Flowstone
             | Form::SpringRim

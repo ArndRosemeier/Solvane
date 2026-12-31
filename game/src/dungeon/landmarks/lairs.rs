@@ -55,6 +55,14 @@ pub(super) fn build(
                 finish::old_bone()?.apply_triplanar(&mut m.stone)?;
             }
         }
+        Form::OldSkin => {
+            let mut skin = petrified("creature_canyon_scorpion", "Attack", 0.4, 4.2, husk())?;
+            finish::shed_skin()?.apply_triplanar(&mut skin)?;
+            let lies = room.place().to_matrix().transform_point3(Vec3::new(s.at[0] * room.size.x, -0.1, s.at[1] * room.size.z));
+            let at = Place::new(lies.x, lies.y, lies.z).with_yaw_deg(room.place().yaw_degrees + 60.);
+            batches.push((skin.prepare(), vec![at]));
+            m.stops.push((Vec3::new(s.at[0] * room.size.x, 0.9, s.at[1] * room.size.z), Vec3::new(1.3, 0.9, 1.3)));
+        }
         Form::SandWell => {
             m.sand_well(s.at, &room, &mut rng)?;
             stone_of("mica_sand", SAND_TILE_M, &mut m.stone)?;
