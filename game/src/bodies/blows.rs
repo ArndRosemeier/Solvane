@@ -35,6 +35,9 @@ struct Page {
     note: String,
     moves: Vec<Move>,
     #[allow(dead_code)]
+    by_name_note: String,
+    by_name: Vec<Move>,
+    #[allow(dead_code)]
     stands_note: String,
     stands: Vec<Fidget>,
     #[allow(dead_code)]
@@ -89,6 +92,8 @@ pub(super) struct Hold {
 /// Every blow a creature may be given, and every way to stand and walk.
 pub struct BlowBook {
     moves: Vec<Move>,
+    /// Only for models that ask for them ([`crate::encounters::ModelLook::moves`]).
+    by_name: Vec<Move>,
     pub(super) fidgets: Vec<Fidget>,
     filmed: Vec<Hold>,
     pub(super) swims: super::swims::Filmed,
@@ -112,11 +117,15 @@ impl BlowBook {
 
     fn load(path: &Path, pack: &Path) -> Result<BlowBook, String> {
         let page: Page = solvane_base::files::read_json(path)?;
-        let mut moves = Vec::new();
-        for m in page.moves {
-            m.check().map_err(|e| format!("{}: {e}", path.display()))?;
-            moves.extend(m.sides());
-        }
+        let both_sides = |page: Vec<Move>| -> Result<Vec<Move>, String> {
+            let mut moves = Vec::new();
+            for m in page {
+                m.check().map_err(|e| format!("{}: {e}", path.display()))?;
+                moves.extend(m.sides());
+            }
+            Ok(moves)
+        };
+        let (moves, by_name) = (both_sides(page.moves)?, both_sides(page.by_name)?);
         let mut fidgets = Vec::new();
         for f in page.stands {
             f.r#move.check().map_err(|e| format!("{}: {e}", path.display()))?;
@@ -146,20 +155,32 @@ impl BlowBook {
         }
         let swims = super::swims::Filmed::load(&mut library, page.swims)?;
         let climbs = super::climbs::Filmed::load(&mut library, page.climbs)?;
-        Ok(BlowBook { moves, fidgets, filmed, swims, climbs })
+        Ok(BlowBook { moves, by_name, fidgets, filmed, swims, climbs })
     }
 
     /// Makes the blows that suit `model`, each landing `hit_s` seconds after
     /// it starts, from how it stands in its clip `stand`; adds them to its
-    /// clips and gives their names.
+    /// clips and gives their names. `asked`: these moves by name, instead of all that suit it.
     pub fn teach(
         &self,
         model: &mut AnimatedModel,
         rig: &LifeRig,
         stand: &str,
         hit_s: f32,
+        asked: &[String],
     ) -> EngineResult<Vec<String>> {
-        let made = if rig.plan() == BodyPlan::Biped && rig.armed() {
+        // The other side of a move has the move's name with a word behind it.
+        let named = |m: &Move, a: &String| m.name.strip_prefix(a.as_str()).is_some_and(|r| r.is_empty() || r.starts_with(' '));
+        let made = if !asked.is_empty() {
+            let book = || self.moves.iter().chain(&self.by_name).filter(|m| m.suits(rig));
+            if let Some(a) = asked.iter().find(|a| !book().any(|m| named(m, a))) {
+                return Err(EngineError::InvalidValue(format!("looks/moves.json has no move {a:?} for a {:?}", rig.plan())));
+            }
+            book()
+                .filter(|m| asked.iter().any(|a| named(m, a)))
+                .map(|m| m.bake(model, rig, stand, hit_s / m.hit))
+                .collect::<EngineResult<_>>()?
+        } else if rig.plan() == BodyPlan::Biped && rig.armed() {
             self.lend(model, rig, stand, hit_s)?
         } else {
             self.moves
@@ -275,8 +296,14 @@ mod tests {
     #[test]
     fn the_book_has_blows_for_every_kind_of_body() {
         let page: Page = solvane_base::files::read_json(&solvane_base::repo::data().join("looks/moves.json")).unwrap();
-        for m in &page.moves {
+        for m in page.moves.iter().chain(&page.by_name) {
             m.check().unwrap();
+        }
+        let looks = crate::encounters::CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        for (id, l) in &looks.models {
+            for a in &l.moves {
+                assert!(page.moves.iter().chain(&page.by_name).any(|m| m.name == *a), "{id} asks for a move {a:?} that is not in the book");
+            }
         }
         use BodyPlan::*;
         for plan in [Biped, Beast, Crawler, Serpent, Floating, Blob] {

@@ -1,0 +1,29 @@
+{
+  "note": "One or two razorbacks rooting through the high thickets: too little to eat up here for a whole sounder.",
+  "id": "hill_boars",
+  "name": "Razorback boars",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

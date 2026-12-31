@@ -109,6 +109,7 @@
     "beast": {"style": "creature"},
     "ursine": {"style": "creature", "lists": {"b": ["paw", "back", "hide", "muzzle", "tooth", "claw", "maw", "scruff"]}},
     "feline": {"style": "creature", "lists": {"b": ["paw", "stripe", "whisker", "fang", "tail", "eye", "ear", "claw"]}},
+    "goat": {"style": "creature", "lists": {"b": ["horn", "beard", "hoof", "brow", "bell", "eye"]}},
     "boar": {"style": "creature", "lists": {"b": ["tusk", "bristle", "snout", "hide", "back", "hock"]}},
     "reptile": {"style": "creature", "lists": {"b": ["scale", "belly", "jaw", "snout", "tail", "eye", "back"]}},
     "basilisk": {"style": "creature", "lists": {"b": ["gaze", "scale", "crest", "eye", "jaw", "tail"]}},
