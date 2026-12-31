@@ -165,6 +165,17 @@ The wreckers moved in because it is dry above the water line, near the coast and
 
 > I saw a lamp burning over a sea chest with nobody near it, and I am glad to say that at my age one does not run towards things.
 
+### Bellkeeper's Rest {#bellkeepers_rest}
+*A burial house in the hills over Valenport · a string for every one of the dead · kept from 571 AS*
+
+In the winter of 570 AS a fever went through the harbour wards, and it was a fever that looked like death for two or three days before it made up its mind. After the third funeral that had to be stopped, the magistrates did a sensible thing. They cut a house into the hill, laid everybody in it on their own slab, and gave every one of them a string. The strings go up to a bell, and the bells go to a keeper. Whoever was not dead had only to pull.
+
+The keeper was Osric Knell. He wrote a line in his book for every night, and I have seen a copy of the first forty years of it, and it says "nothing" fourteen thousand six hundred times. Nobody had been buried too soon. The city was very pleased and stopped sending him his oil. Knell went on listening. He was a careful man, and it began to trouble him that a bell which has never rung and a bell which does not work sound the same.
+
+So in the sixtieth winter he rang the great one himself, to see. It works. They have been getting up ever since, one for each ring, and they lie down again when they are left alone. He and his under-ringer are still on duty. If a string lies across your way down there, step over it.
+
+> One grave was made in a hurry, by a family in a hurry, and it is not on the plan. I asked the family's great-grandson about it. He asked me who had told me about the string.
+
 ### The Lost Assay {#the_lost_assay}
 *A silver mine on Assay Lane, east of Cinderwick · worked from 548 to 551 AS · never held any silver*
 
@@ -310,7 +321,7 @@ In about 880 BS a priestess of Solarius named Solenne persuaded the Moot of the 
 
 The clock's end is a halfling story, which means that it is told kindly and that the facts are in the footnotes. Solenne lived very long, as priests of Solarius sometimes do. In her last years she could not bear to let the summer go, and on the last day of one summer she stopped the clock. The vale says she would not bury the last day of summer, so she buried the sun instead. The Ephemeris showed an eclipse due the next morning. Archivist Ved, her clerk, struck its date from every chart but one, and the eclipse came anyway, and the mirror shaft brought the black sun down into the court. When the Sundering came, the water clock overflowed, and the lower halls have been flooded ever since.
 
-The Shire-Wardens kept a watch at the clock until the night watch ended at sunrise and nobody came to relieve the last warden, Meret, who has stood there since. Above the drowned water clock the watch cut a dry inspection way; the Watch Gate leads in by it. The Pickers' Gate leads into the arcade, where scavengers prise hours off the small copy of the dial. Their leader, Nix the Sunpicker, has taken eleven of them and wears the twelfth. Further in, the counterweight of the dry cistern has learned to walk, and beyond the flood the oldest meridian still points to the black sun, where Solenne the Unsetting waits.
+The Shire-Wardens kept a watch at the clock until the night watch ended at sunrise and nobody came to relieve the last warden, Meret, who has stood there since. Above the drowned water clock the watch cut a dry inspection way; the Watch Gate leads in by it. The watch did not guard the court alone. Solenne's masons cut guards of brass and pale stone, with a lens for an eye, that stood in rows along the walls and woke for whoever came at night. Most of them have gone dark. The Pickers' Gate leads into the arcade, where scavengers prise the hours off the small copy of the dial. Their leader, Nix the Sunpicker, has carried eleven of them off to a room that only he knows, and wears a tooth of the twelfth, which will not come loose. Further in, the counterweight of the dry cistern has learned to walk, and beyond the flood the oldest meridian still points to the black sun, where Solenne the Unsetting waits.
 
 > The Moot's record of the clock's last day is one line long: "The sun did not come up in the Hollow today. Market postponed." Halflings have a gift for proportion. I envy it.
 

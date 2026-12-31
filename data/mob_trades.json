@@ -779,6 +779,7 @@
       ],
       "answers": {"brittle_hex_band": "interrupt", "brittle_hex": "interrupt", "evil_eye": "look_away", "wasting_curse": "interrupt", "grave_dart": "interrupt"},
       "note": "Weak alone. Its hex makes every other blow worse, and its eye must be met to work: turn away while it stares."
-    }
+    },
+    {"id": "squealer", "name": "Squealer", "hp": 0.8, "damage": 0.75, "borrows": ["rend"], "abilities": [{"id": "squeal_for_the_nest", "name": "Squeal", "level": 1, "cast": 2.0, "cooldown": 25, "target": "self", "requires": [{"if": "alarm_down"}, {"if": "in_combat"}], "effects": {"alarm": true}}, {"id": "nip_the_heel", "name": "Nip the Heel", "level": 1, "cast": 1.2, "cooldown": 18, "dodgeable": true, "range": 4, "effects": {"damage": {"amount": {"weapon": 0.4}, "type": "pierce"}, "statuses": [{"id": "nip_the_heel", "duration": 5, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.3}]}]}}, {"id": "cornered", "name": "Cornered", "level": 3, "cooldown": 30, "target": "self", "requires": [{"if": "self_hp_below", "pct": 0.35}], "effects": {"statuses": [{"id": "cornered", "on": "self", "duration": 6, "tags": ["buff"], "mods": [{"stat": "damage_done_pct", "value": 0.25}]}]}}], "rotation": [{"ability": "squeal_for_the_nest"}, {"ability": "cornered"}, {"ability": "nip_the_heel", "when": [{"if": "target_lacks", "tag": "snare"}]}, {"ability": "rend"}], "answers": {"squeal_for_the_nest": "interrupt", "cornered": "wait_it_out", "nip_the_heel": "step_aside", "rend": "wait_it_out"}, "note": "An animal's instinct rather than a craft: rats, jackdaws, monkeys. It bites little and calls the next ones. Quiet it within two seconds, or have the next pair on the way."}
   ]
 }

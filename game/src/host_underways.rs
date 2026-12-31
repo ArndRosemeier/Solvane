@@ -152,11 +152,11 @@ impl Host {
                 Mechanism::key_source(
                     KING,
                     KING_AT,
-                    "His Majesty wants the blue ring from the fork",
+                    "The throne is empty. Its spoon waits for a blue ring, like the one at the fork",
                     "King’s seal",
                 )
                 .displayed_at(THRONE + Vec3::Y * 1.3)
-                .after_any(&[(RING, "Trade the blue ring for the King’s seal")]),
+                .after_any(&[(RING, "Leave the blue ring and take the King’s seal")]),
                 Mechanism::key_source(
                     WHEEL,
                     WHEEL_AT,

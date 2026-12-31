@@ -4,10 +4,15 @@
 //! It lies in wait like a lurker (`perception.json` `bodies.hanging`), comes down for whoever
 //! gets near or hurts it, and needs a moment before it strikes.
 //!
+//! A guard that stands like a statue among real ones (`statue`, docs/dungeons/statues.md) waits by
+//! the same rules, on the floor: it wakes in place of the fall and is stone again in place of the
+//! climb (`bodies/awakening.rs` draws it).
+//!
 //! Nothing of this is saved: when its camp wakes, whoever lives hangs there again.
 
 use super::crew::CrewWord;
 use super::{Host, Mob, MobOrder, UnitId};
+use crate::encounters::CampMob;
 use serde::{Deserialize, Serialize};
 use solvane_base::flat;
 use solvane_rules::fight::Posture;
@@ -17,17 +22,20 @@ use std::collections::BTreeMap;
 /// How near its place a body has to be to climb up from there (m).
 const HOME_M: f32 = 1.0;
 
-/// A mob that has a place under the roof, as its host tells everybody.
+/// A mob that waits under the roof or as a statue, as its host tells everybody.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Hangs {
-    /// A visitor this near (m) makes it let go.
+    /// A visitor this near (m) makes it let go, or wakes it.
     pub lets_go_m: f32,
+    /// It waits now.
     pub up: bool,
+    /// It stands on the floor like a statue.
+    pub statue: bool,
 }
 
 impl Hangs {
-    pub(super) fn new(lets_go_m: f32) -> Self {
-        Self { lets_go_m, up: true }
+    pub(super) fn of(m: &CampMob) -> Option<Self> {
+        Some(Self { lets_go_m: m.hangs.or(m.statue)?, up: true, statue: m.statue.is_some() })
     }
 }
 
@@ -40,7 +48,7 @@ pub(super) struct Down {
 }
 
 impl Mob {
-    /// It is under the roof now.
+    /// It waits now: under the roof, or as a statue.
     pub fn hangs_up(&self) -> bool {
         self.hangs.is_some_and(|h| h.up)
     }
@@ -86,11 +94,13 @@ impl Host {
 
     fn let_go(&mut self, unit: UnitId, now: f32) {
         self.set_hangs_up(unit, false);
-        let ready = now + self.rules.ai.hangs.drops_s + self.rules.ai.hangs.gathers_s;
+        let statue = self.mobs[&unit].hangs.is_some_and(|h| h.statue);
+        let ai = &self.rules.ai.hangs;
+        let ready = now + if statue { ai.wakes_s } else { ai.drops_s + ai.gathers_s };
         self.drops.insert(unit, Down { ready, busy: now });
         if self.fight.unit(unit).alive() {
             self.fight.hold_posture(unit, Some(Posture::Dropping));
-            self.crew_says(unit, CrewWord::Drops);
+            self.crew_says(unit, if statue { CrewWord::Wakes } else { CrewWord::Drops });
         }
     }
 
@@ -105,7 +115,8 @@ impl Host {
         let still = |m: &Mob| m.hangs_up() || self.drops.get(&unit).is_some_and(|d| d.ready > 0.);
         let m = self.mobs.get(&unit).filter(|m| m.hangs.is_some() && self.fight.unit(unit).alive() && still(m))?;
         let foe = self.fight.unit(unit).target().filter(|_| !m.hangs_up());
-        let yaw_deg = foe.map_or(m.yaw_deg, |t| flat::yaw_to(m.feet, self.fight.unit(t).pos()));
+        let rests = if m.hangs_up() { m.home_yaw } else { m.yaw_deg };
+        let yaw_deg = foe.map_or(rests, |t| flat::yaw_to(m.feet, self.fight.unit(t).pos()));
         let m = self.mobs.get_mut(&unit)?;
         (m.speed_mps, m.yaw_deg) = (0., yaw_deg);
         Some(MobOrder { velocity: [0.; 3], yaw_deg, teleport: None, act: LifeAct::Idle, slip: None })

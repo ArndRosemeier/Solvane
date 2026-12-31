@@ -325,6 +325,8 @@
       "trophy_chance": 0.9,
       "carry": "keepsake"
     },
+    "cliff_harpy": {"trophy": "Harpy Plume", "coin": false, "trophy_chance": 0.9, "carry": "keepsake"},
+    "harpy_crier": {"trophy": "Harpy Plume", "coin": false, "trophy_chance": 0.9, "carry": "keepsake"},
     "griffin": {
       "trophy": "Griffin Feather",
       "coin": false,
@@ -3661,6 +3663,7 @@
     {"id": "shelf_not_again", "name": "Fourth Fall", "source": "not_again", "base": "torc", "ilvl": 15, "material": "A ranger’s climbing ring bent by four landings", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
     {"id": "ferry_last_penny", "name": "The Ferryman’s Penny", "source": "the_last_ferryman", "base": "charm", "ilvl": 17, "material": "A copper worn blank on one side, by a thumb", "locked": [{"stat": "spell_power", "share": 0.6}, {"stat": "res", "share": 0.4}], "signature": "returning_chime", "pool_tags": ["grace", "ward"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
     {"id": "bend_mother_tooth", "name": "Mother Bend’s Tooth", "source": "old_mother_bend", "base": "amulet", "ilvl": 19, "material": "A hand long, with somebody’s initials in it", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
+    {"id": "king_ring", "name": "The Ring Nobody Claimed", "source": "majesty_of_spoons", "base": "amulet", "ilvl": 6, "material": "A wedding ring on a loop of gut, a little gnawed", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
     {"id": "den_dilly", "name": "The Hundredth Hoop", "source": "dilly_hoop", "base": "torc", "ilvl": 7, "material": "A barrel hoop cut down to fit a neck, still smelling of ale", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
     {"id": "undercroft_mags", "name": "Hook of the Twelfth Cask", "source": "quartermaster_mags", "base": "dagger", "ilvl": 11, "material": "Boat iron and a tarred grip", "locked": [{"stat": "dex", "share": 0.55}, {"stat": "attack_power", "share": 0.45}], "signature": "second_winding", "pool_tags": ["skirmisher", "dual"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
     {"id": "undercroft_warden", "name": "Roll of the Lower Ward", "source": "the_first_warden", "base": "reliquary", "ilvl": 13, "material": "Bone boards and wax seals", "locked": [{"stat": "res", "share": 0.4}, {"stat": "spell_power", "share": 0.6}], "signature": "hollow_barrow", "pool_tags": ["ward", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},

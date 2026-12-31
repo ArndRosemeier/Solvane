@@ -510,11 +510,13 @@ mod tests {
             if ![
                 "ash_well_cisterns",
                 "barrow_hill",
+                "bellkeepers_rest",
                 "boiler_sink",
                 "briarjaw_hollow",
                 "crocodile_bend_sinkhole",
                 "emberweb_rift",
                 "griffin_shelf",
+                "hollow_sun",
                 "low_shift",
                 "mist_ferry_cellars",
                 "quarry_of_ur_korrath",
