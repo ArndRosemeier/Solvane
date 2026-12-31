@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.332 (2026-12-31)
+
+- For makers: the test of two great beasts that meet walks half the way and is fast enough for the server.
+
 ## 1.331 (2026-12-31)
 
 - Hunters of the open land hunt what really lives beside them: twenty kinds of prey stood on lists of regions where there are none.
