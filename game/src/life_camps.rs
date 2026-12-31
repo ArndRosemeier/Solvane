@@ -237,7 +237,7 @@ fn camps_scoped(
             life.reserve_rare_home(&rare.region, &rare.recipe);
         }
     }
-    great_ones_live_there(&life, rules)?;
+    great_ones_live_there(&life, rules, looks)?;
     check_prey(&life, rules)?;
     check_trails(&life, &rares, rules)?;
     check_lanterns(&life, rules)?;
@@ -584,8 +584,9 @@ struct RaresFile {
     rares: Vec<Rare>,
 }
 
-/// Whoever may cross a region (`great` in its file) is of the bestiary, and of that region.
-fn great_ones_live_there(life: &LifeData, rules: &Rules) -> Result<(), String> {
+/// Whoever may cross a region (`great` in its file) is of the bestiary, of that region, and has a body
+/// that fights: wild game has none (`data/wildlife.json` draws it), and would only be missed when its day comes.
+fn great_ones_live_there(life: &LifeData, rules: &Rules, looks: &CreatureLooks) -> Result<(), String> {
     for (region, great) in life.regions.iter().filter_map(|(id, r)| Some((id, r.great.as_ref()?))) {
         for (sight, who) in great.may.iter().flat_map(|s| s.who.iter().map(move |w| (s, w))) {
             let there = match rules.boss(who) {
@@ -595,6 +596,7 @@ fn great_ones_live_there(life: &LifeData, rules: &Rules) -> Result<(), String> {
             if !there {
                 return Err(format!("region {region}: great {}: the bestiary does not put {who} there", sight.id));
             }
+            looks.models_of(who).map_err(|e| format!("region {region}: great {}: {e}", sight.id))?;
         }
     }
     Ok(())

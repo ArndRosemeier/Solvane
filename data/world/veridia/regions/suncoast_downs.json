@@ -488,12 +488,8 @@
     }
   ],
   "great": {
-    "note": "On some days something crosses the downs, once: the dead knight's horse, looking for its rider, or his whole company, two by two.",
+    "note": "On some days something crosses the downs, once: the dead knight's horse, looking for its rider, his whole company two by two, or at dawn a great pack of wolves on its way inland.",
     "often": 0.35,
-    "way_m": [
-      550,
-      950
-    ],
     "may": [
       {
         "id": "empty_saddle",
@@ -527,19 +523,16 @@
         "apart_m": 2.4
       },
       {
-        "id": "dawn_herd",
+        "id": "dawn_pack",
         "what": "crosses",
         "who": [
-          "red_deer_stag",
-          "red_deer_hind",
-          "red_deer_hind",
-          "red_deer_hind",
-          "red_deer_hind",
-          "red_deer_hind",
-          "red_deer_hind",
-          "red_deer_hind",
-          "red_deer_hind",
-          "red_deer_hind"
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf"
         ],
         "weight": 1,
         "times": [
