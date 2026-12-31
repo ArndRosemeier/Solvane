@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.144 (2026-12-31)
+
+- Mended: an egg sac that bursts, and the picture of a loose wall in the target frame.
+
+## 1.143 (2026-12-31)
+
+- Briarjaw Hollow: every hair root in the roof hangs on its root, the bark the wolves rubbed bright
+  fades into the rest, and the warden's blanket lies in folds.
+
 ## 1.142 (2026-12-31)
 
 - Thieves live behind the casks under the Cinderwick inn. The Forgotten Cellars have a new den of six rooms with a gang that goes
