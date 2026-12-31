@@ -30,6 +30,8 @@ const DANGER_M: f32 = 25.0;
 const ROUND_IT_M: f32 = 3.0;
 /// Farther from their way than this the walker is lost, and the walk ends, m.
 const LOST_M: f32 = 300.0;
+/// A doorway that does not say how wide it is, m.
+const DOOR_WIDE_M: f32 = 3.0;
 /// Without getting on for this long the walker goes straight through, s.
 const STUCK_S: f32 = 12.0;
 
@@ -272,6 +274,9 @@ impl<'a> Walker<'a> {
         });
         let vents = self.host.hazards_near(me, DANGER_M).map(|z| (z.id.clone(), "vent", z.center, z.radius_m, DANGER_M));
         self.avoids.clear();
+        // Through a standing doorway (the Circle of Nations) one is in another land.
+        let sills = self.host.doorways().iter().flat_map(|d| [d.near, d.far].map(|end| (end.at, d.size.map_or(DOOR_WIDE_M, |s| s[0]))));
+        self.avoids.extend(sills.filter(|(at, _)| flat::dist(*at, me) < DANGER_M).map(|(at, wide_m)| ([at[0], at[2]], wide_m + ROUND_IT_M)));
         for (id, what, at, radius_m, notices_m) in traps.chain(vents).collect::<Vec<_>>() {
             let d = flat::dist(at, me) - radius_m;
             let new = || Danger { what, hides: what != "vent", nearest_m: f32::MAX, seen_m: None };
