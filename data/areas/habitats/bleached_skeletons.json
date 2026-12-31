@@ -1,0 +1,21 @@
+{
+  "note": "Sun-bleached skeletons rising at the canyon cairns by night.",
+  "homes": {
+    "cairn": 1.0,
+    "wall_stub": 0.5,
+    "boulder_field": 0.2
+  },
+  "avoids": {
+    "town": 150,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 135,
+  "way": "haunt",
+  "active": [
+    "night"
+  ]
+}

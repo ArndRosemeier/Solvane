@@ -1,0 +1,22 @@
+{
+  "note": "Pale veils drifting over barrows and old walls at night, a heart-light in each (bible 03: will-o'-the-wisps over barrows).",
+  "homes": {
+    "barrow": 1.0,
+    "wall_stub": 0.6,
+    "pond": 0.3
+  },
+  "avoids": {
+    "town": 150,
+    "road": 20
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 157,
+  "way": "haunt",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.8
+}

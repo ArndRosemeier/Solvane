@@ -449,7 +449,7 @@ All rules are data. Code only reads them. Missing or contradictory data is an er
   "life": [ { "recipe": "redjaw_lurkers", "chance": 0.6, "within_m": 40 } ] }
 ```
 
-### Habitat profiles: `data/areas/habitats.json` (new)
+### Habitat profiles: `data/areas/habitats/<recipe>.json`
 
 ```json
 {

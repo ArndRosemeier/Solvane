@@ -1,0 +1,22 @@
+{
+  "note": "A crag griffin quarters the high open ground for prey.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.6
+  ],
+  "territory_m": 360,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

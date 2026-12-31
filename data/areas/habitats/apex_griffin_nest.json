@@ -1,0 +1,20 @@
+{
+  "note": "A full-grown griffin's eyrie on the highest rock (rare).",
+  "homes": {
+    "tor": 1.0
+  },
+  "avoids": {
+    "town": 600,
+    "road": 150,
+    "camp": 300
+  },
+  "slope": [
+    0,
+    1.0
+  ],
+  "territory_m": 1350,
+  "way": "perch",
+  "active": [
+    "day"
+  ]
+}

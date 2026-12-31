@@ -1,0 +1,25 @@
+{
+  "note": "Lion prides rest in the shade of acacia islands and outcrops near water.",
+  "homes": {
+    "acacia_island": 1.0,
+    "outcrop": 0.5,
+    "dry_wash": 0.4,
+    "meadow": 0.15
+  },
+  "water_m": 600,
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.25
+  ],
+  "territory_m": 315,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88
+}
