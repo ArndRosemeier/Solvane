@@ -17,5 +17,11 @@
   "way": "perch",
   "active": [
     "day"
+  ],
+  "prey": [
+    "shore_crab",
+    "wharf_rat",
+    "canyon_scorpion",
+    "crag_warthog"
   ]
 }

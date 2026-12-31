@@ -16,5 +16,9 @@
   "way": "pack",
   "active": [
     "always"
+  ],
+  "prey": [
+    "razorback_boar",
+    "wild_rabbit"
   ]
 }

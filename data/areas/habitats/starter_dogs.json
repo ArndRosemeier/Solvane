@@ -1,0 +1,18 @@
+{
+  "note": "Stray dogs on the rim of a start town's ring (starter_rings.json places them, not these homes). They take a rat or a crab.",
+  "homes": {
+    "meadow": 1.0
+  },
+  "avoids": {
+    "town": 90
+  },
+  "territory_m": 60,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "wharf_rat",
+    "shore_crab"
+  ]
+}
