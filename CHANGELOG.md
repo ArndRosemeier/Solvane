@@ -11,6 +11,7 @@ The Inverted Towers, after their first pictures.
 - The mouths of the towers have frames of cut stone, and the rooms marble floors. Cold light from the roof and mist over the lake set the lit windows off.
 - The worn cleats of the haul way in the Weir-Sluice Cistern can be seen now, too: the same mistake.
 - A set piece that would never be drawn stops the game from loading now, so that this cannot happen unseen again.
+
 ## 1.282 (2026-12-31)
 
 - The conch-blowers of the Shattered Fang stand on the ground instead of sinking into it with one foot. Their pennon is a little shorter.
