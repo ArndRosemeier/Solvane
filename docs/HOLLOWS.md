@@ -10,7 +10,7 @@ It is a dungeon like any other: `data/dungeons/<id>.json` is its shape, `data/en
 
 | In the file | What it does | When you change the place |
 | --- | --- | --- |
-| `hollow` (starter caves) | `theme` dresses it and hangs its doors, `level` is what the manual says, `yaw_deg` is the way its mouth looks | Leave it in. A look of its own is `data/looks/dungeons/<id>.json`: once that is there, the theme only hangs the doors. |
+| `hollow` (starter caves) | `theme` dresses it and hangs its doors, `level` is what the manual says, `yaw_deg` is the way its mouth looks | Leave it in. A look of its own is `data/looks/dungeons/<id>.json`: once that is there, the theme only hangs the doors. A creature or boss that lives nowhere else goes in `data/bestiary/<id>.json`, without `dungeon`; the boss names its `zone`. |
 | `delve` (delves) | the plan: rooms, passages, stairs, hazards, chests, doors. The game opens, hurts and draws by it | A room is in two places, `pieces` (what is carved) and `delve.rooms` (what the rules know). Move it in both, and move what stands in it: `fixtures`, `hazards`, `drops`, `stairs`, `sumps`. |
 | `fittings` | new doors, chests, notes and levers, written [as in every dungeon](dungeons/doors.md) | In a delve they join its plan. Take the old one out of `delve.fixtures` when a new one replaces it. |
 | the piece `mouth`, and `site` | the way in | More than one way in: name them all in `entrances`. They replace the mouth it has without. |

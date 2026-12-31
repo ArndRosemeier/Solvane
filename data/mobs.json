@@ -1536,6 +1536,21 @@
       "note": "Shore crabs and cave crickets: small armoured things that snap or bite. They leave chitin, not pelts."
     },
     {
+      "id": "ember_spider",
+      "name": "Fire spider",
+      "tags": ["beast", "insect", "spider"],
+      "hp": 0.85,
+      "damage_type": "pierce",
+      "resist": { "fire": 60 },
+      "weakness": { "cold": 1.25 },
+      "abilities": [
+        { "id": "ember_bite", "name": "Ember Bite", "level": 1, "cooldown": 8, "effects": { "damage": { "amount": { "weapon": 0.6 }, "type": "pierce" }, "statuses": [{ "id": "smouldering_bite", "duration": 9, "tags": ["dot", "fire"], "periodic": { "kind": "damage", "total": { "weapon": 0.9 }, "type": "fire" }, "max_stacks": 2 }] } },
+        { "id": "cinder_thread", "name": "Cinder Thread", "level": 1, "cooldown": 25, "range": 15, "spell": true, "effects": { "statuses": [{ "id": "cinder_threaded", "duration": 4, "tags": ["root"], "cc": "root", "break_chance_on_hit": 0.2, "resist": "fire" }] } }
+      ],
+      "rotation": [{ "ability": "cinder_thread" }, { "ability": "ember_bite" }],
+      "note": "Red spiders that breed in the warmth of the Red Crags' clefts (Emberweb Rift). Their bite goes on smouldering and stacks twice, a thread of hot silk holds for 4 s; no venom. Cold hurts them."
+    },
+    {
       "id": "spider",
       "name": "Giant spider",
       "tags": [
@@ -3031,6 +3046,7 @@
     "kinds": {
       "nest": { "name": "Nest", "hp": 0.5, "weakness": { "fire": 1.5 }, "warns_s": 3, "stirs": "rustles: something moves in there" },
       "egg_sac": { "name": "Egg sac", "hp": 0.25, "weakness": { "fire": 1.5, "slash": 1.2 }, "warns_s": 3.5, "stirs": "twitches: something wants to get out" },
+      "ember_sac": { "name": "Ember eggs", "hp": 0.25, "weakness": { "cold": 1.5, "slash": 1.2 }, "warns_s": 3.5, "stirs": "crack: something hot wants to get out" },
       "bone_heap": { "name": "Restless bones", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 3.5, "stirs": "rattle: the dead are getting up" },
       "ash_sleeper": { "name": "Shape in the ash", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "shifts, and the ash runs off it" },
       "loose_wall": { "name": "Loose wall", "hp": 0.25, "weakness": { "blunt": 1.5, "pierce": 1.2 }, "warns_s": 4, "stirs": "rattles, and dust trickles from it: something digs behind it", "breaks": true, "blocks": [4.4, 4.5, 1.2] }

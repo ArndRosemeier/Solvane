@@ -72,6 +72,54 @@ impl Fissure {
     }
 }
 
+/// A long crack with melt in it that only glows: nothing leaps out of it and
+/// it burns nobody. It runs along `line`, `half` wide to either side, over
+/// whatever `floor` there is, and stops at the edge of every circle in `keep`
+/// (a vent's own star of cracks). The melt and the slabs along it, in metres
+/// about the line's first point.
+pub(in crate::dungeon) fn seam(
+    line: &[Vec3],
+    half: f32,
+    keep: &[(Vec3, f32)],
+    floor: &dyn Fn(f32, f32) -> Option<f32>,
+    rng: &mut Rng,
+) -> EngineResult<[Mesh; 2]> {
+    let from = line[0];
+    let mut f = Burst { center: from, radius_m: half, melt: Mesh::new(), slabs: Mesh::new(), jets: vec![] };
+    let mut runs: Vec<Crack> = vec![vec![]];
+    let mut bend = 1.;
+    for ends in line.windows(2) {
+        let way = (ends[1] - ends[0]).with_y(0.);
+        let steps = (way.length() / BEND_M).ceil().max(1.) as usize;
+        let side = Vec3::Y.cross(way.normalize_or(Vec3::Z));
+        for i in 0..steps {
+            bend = -bend;
+            let p = ends[0] + way * (i as f32 / steps as f32) + side * bend * rng.range([0.05, 0.22]);
+            let free = keep.iter().all(|(c, r)| (*c - p).with_y(0.).length() > *r);
+            let last = runs.last().and_then(|r| r.last()).map(|(q, _)| q.y);
+            match floor(p.x, p.z).filter(|_| free).map(|y| y - from.y) {
+                Some(y) if last.is_none_or(|l| (l - y).abs() <= STEP_M) => {
+                    let wide = half * rng.range([0.45, 1.3]);
+                    runs.last_mut().expect("a run").push((Vec3::new(p.x - from.x, y, p.z - from.z), wide));
+                }
+                _ => runs.push(vec![]),
+            }
+        }
+    }
+    let mut down = 0.;
+    for mut crack in runs.into_iter().filter(|r| r.len() > 3) {
+        // It closes to nothing at both ends.
+        let n = crack.len() - 1;
+        for (i, share) in [(0, 0.05), (1, 0.5), (n - 1, 0.5), (n, 0.05)] {
+            crack[i].1 *= share;
+        }
+        f.fill(&crack, down, OVER_M)?;
+        down += crack.len() as f32 * BEND_M;
+        f.edge(&crack, rng)?;
+    }
+    Ok([f.melt, f.slabs])
+}
+
 impl Burst {
     fn open(id: &str, center: Vec3, radius_m: f32, floor: &dyn Fn(f32, f32) -> Option<f32>) -> EngineResult<Self> {
         let mut rng = Rng::new(name_hash(0xf155, id));
@@ -145,16 +193,27 @@ impl Burst {
     /// The floor broken along a crack: shards whose inner edge the melt has
     /// pushed up while their outer edge still lies in the floor.
     fn heave(&mut self, crack: &Crack, room: f32, rng: &mut Rng) -> EngineResult<()> {
+        let far = |p: Vec3| (p.x.hypot(p.z) * room).min(0.62);
+        self.break_up(crack, &far, &|i| i as f32 / crack.len() as f32, rng)
+    }
+
+    /// The same along a seam: alike from end to end.
+    fn edge(&mut self, crack: &Crack, rng: &mut Rng) -> EngineResult<()> {
+        self.break_up(crack, &|_| 0.5, &|_| 0.25, rng)
+    }
+
+    /// `far` is how far out a shard may reach, `from_middle` how cool it is (0..1).
+    fn break_up(&mut self, crack: &Crack, far: &dyn Fn(Vec3) -> f32, from_middle: &dyn Fn(usize) -> f32, rng: &mut Rng) -> EngineResult<()> {
         for i in 1..crack.len() {
             let ((a, wide), (b, thin)) = (crack[i - 1], crack[i]);
-            let from_middle = i as f32 / crack.len() as f32;
+            let from_middle = from_middle(i);
             for side in [-1., 1.] {
                 if !rng.chance(0.88) {
                     continue;
                 }
                 let out = Vec3::Y.cross(b - a).normalize_or(Vec3::X) * side;
                 let up = rng.range([0.05, 0.16]) * (1.2 - 0.7 * from_middle);
-                let far = |p: Vec3, rng: &mut Rng| (p.x.hypot(p.z) * room).min(0.62) * rng.range([0.45, 1.]) + 0.1;
+                let far = |p: Vec3, rng: &mut Rng| far(p) * rng.range([0.45, 1.]) + 0.1;
                 let gap = (b - a) * rng.range([0.02, 0.07]);
                 let (near_a, near_b) = (a + gap + out * wide * 0.8, b - gap + out * thin * 0.8);
                 let mid = (a + b) * 0.5;
@@ -372,6 +431,21 @@ mod tests {
             let [a, b, c] = [t[0], t[1], t[2]].map(|i| melt.positions[i as usize]);
             assert!((b - a).cross(c - a).y > -1e-4, "{a} {b} {c}");
         }
+    }
+
+    #[test]
+    fn a_seam_lies_on_the_floor_and_keeps_off_the_vents() {
+        let line = [Vec3::new(90., 5., 40.), Vec3::new(98., 5., 44.), Vec3::new(110., 5., 40.)];
+        let floor = |x: f32, _: f32| (x < 106.).then_some(5.);
+        let vent = (Vec3::new(98., 5., 44.), 2.);
+        let [melt, slabs] = seam(&line, 0.2, &[vent], &floor, &mut Rng::new(4)).unwrap();
+        assert!(melt.face_count() > 40);
+        for p in melt.build().positions {
+            let p = p + line[0];
+            assert!(p.x < 106.4 && (p.y - 5. - OVER_M).abs() < 1e-3, "{p} is off the floor");
+            assert!(p.distance(vent.0) > 1.6, "{p} runs into the vent");
+        }
+        assert_eq!(engine::inside_out::find(&slabs.build()), []);
     }
 
     #[test]

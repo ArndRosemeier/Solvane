@@ -154,6 +154,17 @@ Three ladders go down: the harbour drain, which is the one for beginners, the Cu
 
 > In the bakehouse on Quay Street the ovens are cold and the counter is swept, and there was a loaf on it when I was there. I did not touch it. It was fresh.
 
+### Saltwick Cut {#saltwick_cut}
+*A salt mine off the King's Causeway · room and pillar · worked from 310 to 471 AS*
+
+There is an old sea under the hill east of Valenport, a very old one, and it has been dry for so long that it turned pink. The miners of Saltwick cut it out in square rooms and left square pillars standing, because salt is strong and also because it is cheap. For a hundred and sixty years most of the fish that left Valenport left it in Saltwick salt.
+
+In 471 AS they cut one gallery too low and the water came in. It came slowly, and everybody walked out except the tally man, who went back for the book. A crack in the roof of the last hall let the daylight in some winters later, and the pool under it has grown a fence of blue salt glass that nobody planted.
+
+The wreckers moved in because it is dry above the water line, near the coast and not on the way to anywhere. They prop the roof with ships' ribs and shut the door with a hatch. Keziah Lanthorn leads them. Her father kept the Lighthouse of Solarius, and she took a lens with her when she left. By night they carry it to the cliffs. By day they hang a lantern in an empty hall, for practice.
+
+> I saw a lamp burning over a sea chest with nobody near it, and I am glad to say that at my age one does not run towards things.
+
 ### The Lighthouse of Solarius {#lighthouse_of_solarius}
 *On the Grand Sea-Wall · Concord stone, re-lit about 212 AS · kept by the Dawn-Watch*
 
@@ -924,6 +935,17 @@ The market tells its own time since 588 AS. Before that every Cartel kept its ow
 Those doors are open now. The nine embassies on the Circle each keep a gate that takes anyone to their capital and back for nothing, which makes Cinderwick the one city in the world where a traveller can reach every other for free. The Cartels are still working out how to charge for it. Meanwhile the town goes on as it always has. The beach hands on Salvage Beach fight the Cartel over the old galley the Good Aunt, the night shift's great wheel at Last Shift Works still turns with nobody to clock it out, and under the market the city's drains go down further than anyone has measured. We call them the Underways, and they are where most young adventurers of Cinderwick learn their trade.
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
+
+### Boiler Sink {#boiler_sink}
+*A Cartel pumping house west of Salvage Beach · sunk in 571 AS, out of fire since 604 AS*
+
+The Cartels dug Boiler Sink to drain their beach. They lowered one great boiler down the hole in halves, riveted it together at the bottom and set an engine beside it, and for thirty-three years the two of them pumped the sea out of the salvage and the sea came back in. Nobody had asked where the water would go. The books call this a steady demand.
+
+She stopped on the ninth of Mistrise in 604 AS, at the ninth bell. The night shift let the fire die and lay down in the bunk room. At the tenth bell the boiler breathed in. The men on that shift were not fanciful, and one of them wrote it down in those words. They walled up the room, went up into the rain and told the owners that the grate had cracked. The owners stopped their wages for the grate.
+
+This year two sparks got out of a kiln in town and went looking for somewhere warm. They found a cold firebox and saw to it. So the boiler is hot again, with nobody to mind her, and she blows off through every valve that still opens. The rats came for the warmth and grew, and the largest, whom the salvagers call Mother Scald, has the stokers' room to herself. A pit boss came for the steam, which he sells in jars. I am told that it is cold by the time you get it home.
+
+> I asked the Boilerwrights' Guild whether a boiler can breathe in. They said certainly not. Then they asked me which one.
 
 ### Isaura Weld, Painter to the Athenaeum {#isaura_weld}
 *A dyer's daughter of Ashbury · fifty canvases for the Grand Athenaeum, 604 AS to 611 AS*
