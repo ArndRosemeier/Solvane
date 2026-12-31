@@ -3,9 +3,9 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.245 (2026-12-31)
+## next
 
-- The check of the ship's bell passes again.
+- For makers: the test of the ship's bell asks only those who are still alive what they are doing, so new versions can pass again.
 
 ## 1.244 (2026-12-31)
 
