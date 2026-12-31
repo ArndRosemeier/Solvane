@@ -370,18 +370,24 @@
     "id": "quay_street",
     "at": [
      -2545,
-     -36,
+     -37.8,
      -400
     ],
     "size": [
-     9,
      14,
+     15.8,
      46
     ],
     "form": {
      "plan": "box",
      "roof": "barrel",
-     "spring": 0.4
+     "spring": 0.4,
+     "ledges": [
+      {
+       "y_m": 1.8,
+       "width_m": 8
+      }
+     ]
     }
    },
    {
@@ -601,6 +607,97 @@
      "roof": "lancet",
      "spring": 0.45
     }
+   },
+   {
+    "id": "gangers_hide",
+    "at": [
+     -2622,
+     -13,
+     -505
+    ],
+    "size": [
+     5,
+     5,
+     5
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat",
+     "spring": 0.5
+    }
+   },
+   {
+    "id": "sluice_cellar",
+    "at": [
+     -2366,
+     -24,
+     -430
+    ],
+    "size": [
+     6,
+     5.5,
+     5
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "barrel",
+     "spring": 0.4
+    }
+   },
+   {
+    "id": "masons_rest",
+    "at": [
+     -2546,
+     -34,
+     -464
+    ],
+    "size": [
+     5,
+     5.5,
+     4.5
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "gable",
+     "spring": 0.5
+    }
+   },
+   {
+    "id": "cask_store",
+    "at": [
+     -2579,
+     -36,
+     -361
+    ],
+    "size": [
+     5,
+     5.5,
+     5.5
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "barrel",
+     "spring": 0.4
+    }
+   },
+   {
+    "id": "stewards_room",
+    "at": [
+     -2533,
+     -52,
+     -521
+    ],
+    "size": [
+     5.5,
+     6,
+     6
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "lancet",
+     "spring": 0.4
+    },
+    "lining": "undercroft_ossuary"
    }
   ],
   "links": [
@@ -816,14 +913,14 @@
       -361
      ],
      [
-      -2532,
+      -2527,
       -36,
       -364
      ],
      [
-      -2545,
+      -2535,
       -36,
-      -366
+      -365
      ]
     ],
     "width_m": 6,
@@ -895,7 +992,7 @@
       -428
      ],
      [
-      -2545,
+      -2555,
       -36,
       -428
      ]
@@ -913,7 +1010,7 @@
       -386
      ],
      [
-      -2545,
+      -2555,
       -36,
       -386
      ]
@@ -928,12 +1025,12 @@
      [
       -2545,
       -36,
-      -364
+      -358
      ],
      [
       -2545,
       -36,
-      -353
+      -351
      ],
      [
       -2545,
@@ -1168,6 +1265,233 @@
     ],
     "width_m": 5,
     "height_m": 5.5
+   },
+   {
+    "id": "hide_crawl",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2601,
+      -13,
+      -504
+     ],
+     [
+      -2622,
+      -13,
+      -505
+     ]
+    ],
+    "width_m": 4.2,
+    "height_m": 4.8
+   },
+   {
+    "id": "cellar_way",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2398,
+      -24,
+      -428
+     ],
+     [
+      -2378,
+      -24,
+      -429
+     ],
+     [
+      -2366,
+      -24,
+      -430
+     ]
+    ],
+    "width_m": 4.6,
+    "height_m": 5
+   },
+   {
+    "id": "masons_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2503,
+      -24,
+      -446
+     ],
+     [
+      -2511,
+      -24,
+      -447
+     ],
+     [
+      -2518,
+      -26.9,
+      -455
+     ],
+     [
+      -2531,
+      -31.2,
+      -464
+     ],
+     [
+      -2541,
+      -34,
+      -464
+     ],
+     [
+      -2546,
+      -34,
+      -464
+     ]
+    ],
+    "width_m": 4.2,
+    "height_m": 4.8
+   },
+   {
+    "id": "masons_door",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2546,
+      -34,
+      -464
+     ],
+     [
+      -2551.5,
+      -34,
+      -460
+     ],
+     [
+      -2553,
+      -36,
+      -454
+     ],
+     [
+      -2553,
+      -36,
+      -442
+     ]
+    ],
+    "width_m": 4.2,
+    "height_m": 4.8
+   },
+   {
+    "id": "store_door",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2579,
+      -36,
+      -380.5
+     ],
+     [
+      -2579,
+      -36,
+      -361
+     ]
+    ],
+    "width_m": 4.2,
+    "height_m": 4.8
+   },
+   {
+    "id": "store_run",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2579,
+      -36,
+      -361
+     ],
+     [
+      -2586,
+      -36,
+      -360
+     ],
+     [
+      -2595,
+      -38.2,
+      -359.5
+     ],
+     [
+      -2603.5,
+      -38.2,
+      -359.5
+     ]
+    ],
+    "width_m": 4.2,
+    "height_m": 4.8
+   },
+   {
+    "id": "stewards_way",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2534,
+      -51,
+      -487
+     ],
+     [
+      -2534,
+      -51,
+      -498
+     ],
+     [
+      -2533,
+      -52,
+      -507
+     ],
+     [
+      -2533,
+      -52,
+      -521
+     ]
+    ],
+    "width_m": 4.2,
+    "height_m": 5,
+    "way": {
+     "section": "lancet"
+    },
+    "lining": "undercroft_ossuary"
+   },
+   {
+    "id": "peep_way",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2533,
+      -52,
+      -521
+     ],
+     [
+      -2528,
+      -52.2,
+      -534
+     ],
+     [
+      -2521,
+      -52.4,
+      -543
+     ],
+     [
+      -2515,
+      -52.4,
+      -546
+     ],
+     [
+      -2508.5,
+      -52.4,
+      -546
+     ],
+     [
+      -2503,
+      -53,
+      -546
+     ]
+    ],
+    "width_m": 4.2,
+    "height_m": 5,
+    "way": {
+     "section": "lancet"
+    },
+    "lining": "undercroft_ossuary"
    }
   ]
  },
@@ -1207,6 +1531,15 @@
    ],
    "radius_m": 20,
    "level": -52.75
+  },
+  {
+   "id": "canal_water",
+   "at": [
+    -2545,
+    -400
+   ],
+   "radius_m": 40,
+   "level": -36.6
   }
  ],
  "crossings": [
@@ -1237,6 +1570,34 @@
     -24,
     -401
    ]
+  },
+  {
+   "kind": "arch",
+   "width_m": 4,
+   "from": [
+    -2551,
+    -36,
+    -406
+   ],
+   "to": [
+    -2539,
+    -36,
+    -406
+   ]
+  },
+  {
+   "kind": "gantry",
+   "width_m": 3.4,
+   "from": [
+    -2551,
+    -36,
+    -376
+   ],
+   "to": [
+    -2539,
+    -36,
+    -376
+   ]
   }
  ],
  "wings": [
@@ -1260,7 +1621,9 @@
     "settling_tank_to_drain_cross",
     "drain_cross_to_cutlers_drop",
     "drain_cross_to_weir_house",
-    "weir_stair"
+    "weir_stair",
+    "gangers_hide",
+    "hide_crawl"
    ]
   },
   {
@@ -1276,7 +1639,12 @@
     "silt_door",
     "silt_walk",
     "keepers_door",
-    "bath_steps"
+    "bath_steps",
+    "sluice_cellar",
+    "cellar_way",
+    "masons_rest",
+    "masons_stair",
+    "masons_door"
    ]
   },
   {
@@ -1299,7 +1667,10 @@
     "street_end",
     "wharf_lane",
     "loft_stair",
-    "smugglers_climb"
+    "smugglers_climb",
+    "cask_store",
+    "store_door",
+    "store_run"
    ]
   },
   {
@@ -1321,22 +1692,43 @@
     "first_ossuary_to_kings_ward",
     "kings_ward_to_drowned_vestry",
     "vestry_stair",
-    "basilica_undercroft"
+    "basilica_undercroft",
+    "stewards_room",
+    "stewards_way",
+    "peep_way"
    ]
   }
  ],
  "fittings": [
-  {"kind": "mark", "id": "old_sluice", "at": [-2388.6, -24, -428], "name": "Ossuary seal", "label": "Turn the old sluice wheel", "lever": 270, "pull": "wheel"},
-  {"kind": "door", "id": "ossuary_seal", "at": [-2475, -49, -424], "yaw": 0, "name": "Ossuary seal", "key": "old_sluice", "look": "stone", "shut": "Sealed, with wax and then with water. The old sluice has to drain it first.", "says": "Water runs out under the seal, and the stones draw back."},
+  {"kind": "mark", "id": "old_sluice", "at": [-2389.6, -24, -433], "name": "Sluice wheel", "label": "Turn the old sluice wheel", "lever": 270, "pull": "wheel"},
+  {"kind": "door", "id": "ossuary_seal", "at": [-2475, -49, -424], "yaw": 0, "name": "warden’s key", "key": "wardens_key", "look": "stone", "shut": "Sealed with wax, and locked under the wax. The wardens on the stair still have the key", "says": "The wax cracks. The lock turns as if it had been oiled yesterday.", "opens": "key", "carried_by": [{"camp": "uc_pilgrims", "mob": 0}]},
   {"kind": "door", "id": "smugglers_door", "at": [-2652.4, -11, -492], "yaw": 0, "name": "Smugglers’ door", "opens": "mimic", "from": "front", "look": "planks", "open": "Open the smugglers’ door", "shut": "No handle on this side. Something behind it swallows.", "says": "It has teeth."},
   {"kind": "mark", "id": "undercroft_ledger", "at": [-2582, -36, -391], "yaw": 45, "name": "Shipping ledger · Eleven casks in at low tide, twelve out. Mags takes the twelfth. Nobody counts the twelfth.", "label": "Read the ledger", "on": "crate"},
   {"kind": "mark", "id": "undercroft_gauge", "at": [-2456, -24, -381], "yaw": 125, "name": "Keeper’s gauge book · Year 214. The water rose a hand with no rain. Something down there is breathing.", "label": "Read the gauge book", "on": "barrel"},
   {"kind": "mark", "id": "undercroft_vow", "at": [-2446, -50, -489], "yaw": 0, "name": "Warden’s vow · I hold this door for Aurel until the sea gives back the lower ward.", "label": "Read the vow", "on": "slab"},
   {"kind": "cache", "look": "sack", "id": "undercroft_rats", "at": [-2602, -13, -498], "name": "Drain-ganger’s Sack", "yaw": 135},
   {"kind": "cache", "look": "trunk", "id": "undercroft_keeper", "at": [-2447.5, -24, -380.5], "name": "Cistern Keeper’s Locker", "yaw": 200},
-  {"kind": "cache", "look": "cask", "id": "undercroft_loft", "at": [-2626, -34, -314], "name": "The Twelfth Cask", "yaw": 135},
+  {"kind": "cache", "look": "cask", "id": "undercroft_loft", "at": [-2582.3, -36, -358], "name": "The Twelfth Cask", "yaw": 60},
   {"kind": "cache", "look": "strongbox", "id": "undercroft_oven", "at": [-2582.5, -36, -431], "name": "Baker’s Strongbox", "yaw": 70},
   {"kind": "cache", "look": "tin", "id": "undercroft_plague", "at": [-2534, -51, -469], "name": "Plague-Year Alms", "yaw": 180},
-  {"kind": "cache", "look": "sea_chest", "id": "undercroft_vestry", "at": [-2436, -50, -549.5], "name": "Vestry Chest", "yaw": 330}
+  {"kind": "cache", "look": "sea_chest", "id": "undercroft_vestry", "at": [-2436, -50, -549.5], "name": "Vestry Chest", "yaw": 330},
+  {"kind": "door", "id": "sluice_grate", "at": [-2383, -24, -428.8], "yaw": 270, "name": "Sluice grate", "key": "old_sluice", "look": "portcullis", "shut": "An iron grate, rusted into its slot. It hangs on the chain of the wheel beside it", "says": "The chain takes the strain, and the grate goes up into the wall."},
+  {"kind": "door", "id": "chandlery_bar", "at": [-2564, -36, -386], "yaw": 90, "name": "Chandlery door", "look": "planks", "opens": "hand", "open": "Shove the chandlery door", "says": "Somebody has nailed a customs notice to the inside. It is out of date.", "close": "Close the chandlery", "bar": {"side": "behind", "outside": "Break in the chandlery door", "blows": 7}, "used_by": ["mags_crew"]},
+  {"kind": "secret", "is": "wall", "id": "gangers_wall", "at": [-2607.6, -13, -504.3], "yaw": 90, "clues": ["footprints", "scratches"], "distance_m": 6, "open": "Push the loose courses", "says": "The drain-gangers built it on a pivot, so that nobody would find their dinner."},
+  {"kind": "secret", "is": "wall", "id": "masons_wall", "at": [-2508.4, -24, -446.7], "yaw": 90, "clues": ["draught", "clean_joint"], "distance_m": 7, "open": "Lean on the dry stones", "says": "Air comes up from a long way below, and it smells of bread."},
+  {"kind": "secret", "is": "wall", "id": "number_nineteen", "at": [-2553, -36, -448.6], "yaw": 0, "clues": ["clean_joint", "scratches"], "distance_m": 7, "open": "Push at the bricked-up door", "says": "The bricks of number nineteen were never mortared."},
+  {"kind": "secret", "is": "wall", "id": "cask_wall", "at": [-2579, -36, -375.6], "yaw": 180, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Lean on the shelf wall", "says": "It rolls aside on four cannon balls.", "close": "Roll the shelf wall back", "used_by": ["mags_crew"]},
+  {"kind": "secret", "is": "wall", "id": "tally_wall", "at": [-2597.2, -38.2, -359.5], "yaw": 270, "clues": ["scratches", "light"], "distance_m": 6, "open": "Push where the tar is worn", "says": "Behind the wall of the wharf somebody keeps a lamp burning.", "close": "Pull the tarred wall to", "used_by": ["mags_crew"]},
+  {"kind": "secret", "is": "wall", "id": "stewards_wall", "at": [-2534, -51, -493.6], "yaw": 0, "clues": ["clean_joint", "footprints"], "distance_m": 6, "open": "Push the shelf without a street", "says": "No street is written over this shelf, and nobody lies on it."},
+  {"kind": "secret", "is": "wall", "id": "peep_wall", "at": [-2512.3, -52.4, -546], "yaw": 90, "clues": ["light", "clean_joint"], "distance_m": 6, "open": "Push the painted wave", "says": "His steward came and went this way, and looked in on him."},
+  {"kind": "secret", "is": "stone", "id": "bathers_stone", "at": [-2499, -34, -350.6], "yaw": 180, "open": "Work the tile loose", "name": "A Bather’s Rings"},
+  {"kind": "secret", "is": "bottom", "id": "vestry_bottom", "of": "undercroft_vestry", "open": "Prise up the cedar board", "name": "The Sexton’s Candle Money"},
+  {"kind": "secret", "is": "writing", "id": "masons_words", "at": [-2546, -34, -465.6], "yaw": 0, "open": "Read what the masons cut", "name": "We roofed the street. Forgive us the doors"},
+  {"kind": "secret", "is": "tripwire", "id": "lane_wire", "at": [-2587, -36, -386], "yaw": 90, "open": "Cut the oyster-shell wire"},
+  {"kind": "mark", "id": "undercroft_steward", "at": [-2530.5, -52, -517.5], "yaw": 225, "name": "Steward’s page · He says he will go up when everyone else has. I have told him four times that they have.", "label": "Read the steward’s page", "on": "altar"},
+  {"kind": "cache", "look": "crock", "id": "gangers_crock", "at": [-2625, -13, -507.5], "name": "The Gangers’ Kitty", "yaw": 50},
+  {"kind": "cache", "look": "crate", "id": "sluice_wine", "at": [-2362.5, -24, -432.5], "name": "The Last Keeper’s Cellar", "yaw": 300},
+  {"kind": "cache", "look": "log", "id": "masons_log", "at": [-2542.6, -34, -466.4], "name": "The Masons’ Kindling", "yaw": 330},
+  {"kind": "cache", "look": "casket", "id": "stewards_casket", "at": [-2536.6, -52, -524.5], "name": "The Steward’s Wages", "yaw": 30}
  ]
 }
