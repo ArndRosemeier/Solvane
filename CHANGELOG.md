@@ -5,7 +5,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## 1.346 (2026-12-31)
 
-- In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
+- In the Pineward March a sick wolf goes alone, and a web has one spider: three or four at once are rare out in the pines now, and mostly beside the Gnollcrag.
 
 ## 1.345 (2026-12-31)
 
