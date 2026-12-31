@@ -22,7 +22,7 @@ Lumps of the upper rounds circle the light on a steady beat ([how](steam.md#circ
 ## Who lives here
 
 - **Porters**: two pairs carry blocks from the fallen lantern to the stack in the foundation hall, for ever.
-- **The Forty-One** (Keeper's echoes): two walk the lower round with the lamps, one goes to the bells. They stop whoever they meet.
+- **The Forty-One** (Keeper's echoes): one walks the lower round with the lamps (two on high density), one goes to the bells. They stop whoever they meet.
 - **Gargoyles** sit as [statues](statues.md) in the observatory, among four that are really dead: those are worn and weathered, the living have clean edges.
 - **Unmoored shades** stand on the ceiling of the refectory, at the tables ([how](hangs.md#standing-on-the-ceiling)), and drop.
 
