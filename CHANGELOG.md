@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- For makers: the check measures a slightly slow test twice instead of five times, so the fast tests stay inside their 2 minutes.
-
 ## 1.197 (2026-12-31)
 
 - The Shattered Sump of Korrath: the garden at the bottom lies in the dark until the well breathes out, and then every stone beast in it
