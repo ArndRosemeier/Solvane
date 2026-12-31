@@ -1526,7 +1526,12 @@
         "second sky": {
           "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
           "offer": "under_a_second_sky",
-          "after": "The same stars at both soundings. That puts the whole channel inside the tear. Ysolde has turned the ships back."
+          "after": "The same stars at both soundings. That puts the whole channel inside the tear. Ysolde has turned the ships back. Which leaves the [pilot]."
+        },
+        "pilot": {
+          "say": "The inquiry said the pilot was drunk. I’ve read Tam Oake’s charts, {name}. Drunk men don’t put in the depths. His position for that night isn’t among the papers, and nobody thought that was odd. If he wrote it down, it’s still aboard. So is the captain, who ought to be asked about it, in whatever way he still understands.",
+          "offer": "the_pilot_was_sober",
+          "after": "The Guild has struck the word “drunk” from the record. His daughter came up the cliff to see the original. She held it at arm’s length, the way he held charts."
         },
         "astrolabe": {
           "say": "The Admiralty’s cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",

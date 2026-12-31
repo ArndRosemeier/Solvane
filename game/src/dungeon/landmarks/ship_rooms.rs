@@ -2,7 +2,7 @@
 //! of the pilot's cabin, and the warm benches behind the singing wall of the drowned bath.
 use super::hewn::{block, SAWN};
 use super::room::Room;
-use super::works::foot_along;
+use super::works::{foot_along, Foot};
 use super::*;
 use solvane_areas::noise::{fbm2, smoothstep, Rng};
 
@@ -21,13 +21,17 @@ impl Casting {
             let look = Vec3::new(a.sin(), 0., a.cos());
             let Some(foot) = foot_along(room, Y * y, look, 0.) else { continue };
             // No chart hangs where a way opens.
-            if room.on_a_way(foot.at, 0.9) {
+            if room.on_a_way(foot.at, 0.9) || foot.at.x.abs() > room.size.x + 0.6 || foot.at.z.abs() > room.size.z + 0.6 {
                 continue;
             }
             let side = foot.out.cross(Y);
             let mid = foot.at + Y * y;
             let ends = [-1., 1.].map(|s| room.wall(mid + foot.out * 1.2 + side * half.x * s, -foot.out, 1.9));
             let [Some(l), Some(r)] = ends else { continue };
+            // A board let into the wall, for the wall itself is never flat enough.
+            let board = Vec3::new(half.x + 0.07, half.y + 0.07, 0.3);
+            let tone = rgb(128, 98, 70).lerp(rgb(92, 72, 56), rng.f32());
+            block(&mut self.enamel, l.midpoint(r) - foot.out * 0.25, [side, Y, foot.out], board, tone, SAWN, &mut rng)?;
             self.chart([l, r], foot.out, half.y, i as u64)?;
         }
         Ok(())
@@ -81,29 +85,46 @@ impl Casting {
         Ok(())
     }
 
-    /// Two steps of warm stone round the walls to sit on, slab by slab.
+    /// Two steps of warm stone to sit on along each of the eight walls, slab by slab.
     pub(super) fn bath_benches(&mut self, room: &Room) -> EngineResult<()> {
-        const LOOKS: usize = 26;
+        const SLABS: usize = 3;
         let mut rng = Rng::new(1200);
-        for i in 0..LOOKS {
-            let a = TAU * (i as f32 + 0.5) / LOOKS as f32;
-            let Some(foot) = foot_along(room, Y * 1.2, Vec3::new(a.sin(), 0., a.cos()), 0.) else { continue };
-            if room.on_a_way(foot.at, 1.7) {
-                continue;
-            }
+        let walls = |turn: f32| -> Vec<Foot> {
+            (0..8)
+                .filter_map(|i| {
+                    let a = TAU * (i as f32 + turn) / 8.;
+                    foot_along(room, Y * 1.2, Vec3::new(a.sin(), 0., a.cos()), 0.)
+                })
+                // A look down a doorway meets the wall of the room behind it.
+                .filter(|f| f.at.length() < room.size.x + 1.2)
+                .collect()
+        };
+        // The corners lie farther off than the middles of the walls.
+        let far = |feet: &[Foot]| feet.iter().map(|f| f.at.length()).sum::<f32>() / feet.len().max(1) as f32;
+        let [a, b] = [walls(0.), walls(0.5)];
+        let feet = if far(&a) < far(&b) { a } else { b };
+        for (k, foot) in feet.into_iter().enumerate() {
             let side = foot.out.cross(Y);
-            let axes = [side, Y, foot.out];
-            let long = foot.at.length() * TAU / LOOKS as f32 * 0.5;
-            for (deep, top) in [(1.0, 0.46), (0.42, 0.94)] {
-                let tone = rgb(196, 204, 190).lerp(rgb(112, 146, 134), rng.range([0., 0.8]));
-                let low = -0.3;
-                let c = foot.at + foot.out * (deep * 0.5 - 0.12) + Y * (top + low) * 0.5;
-                let h = Vec3::new(long * rng.range([0.96, 1.04]), (top - low) * 0.5, deep * 0.5 + 0.12);
-                block(&mut self.stone, c, axes, h, tone, SAWN, &mut rng)?;
+            // Neighbours meet in the corners: no two of them lie at one height.
+            let lift = 0.025 * (k % 3) as f32;
+            let wide = foot.at.length() * 0.8;
+            for (deep, low, top, sunk) in [(1.0, -0.3 - lift, 0.44 + lift, 0.), (0.42, 0.2 + lift, 0.92 + lift, 0.05)] {
+                for j in 0..SLABS {
+                    let along = side * wide * ((j as f32 + 0.5) / SLABS as f32 - 0.5);
+                    let at = foot.at + along;
+                    if room.on_a_way(at, 0.8) {
+                        continue;
+                    }
+                    let tone = rgb(196, 204, 190).lerp(rgb(112, 146, 134), rng.range([0., 0.8]));
+                    let deep = deep + rng.range([-0.03, 0.03]);
+                    let c = at + foot.out * (deep * 0.5 - 0.1 - sunk - 0.02 * j as f32) + Y * (top + low) * 0.5;
+                    let h = Vec3::new(wide * 0.5 / SLABS as f32 - 0.008, (top - low) * 0.5, deep * 0.5 + 0.1);
+                    block(&mut self.stone, c, [side, Y, foot.out], h, tone, SAWN, &mut rng)?;
+                    let mut stop = Place::new(0., 0., 0.).with_yaw_deg(flat::yaw_of(foot.out));
+                    stop.position = c;
+                    self.turned.push((stop, h));
+                }
             }
-            let mut stop = Place::new(0., 0., 0.).with_yaw_deg(flat::yaw_of(foot.out));
-            stop.position = foot.at + foot.out * 0.4 + Y * 0.23;
-            self.turned.push((stop, Vec3::new(long, 0.23, 0.5)));
         }
         Ok(())
     }

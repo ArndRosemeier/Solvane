@@ -498,7 +498,7 @@
     "vane_maid": {"far": "ambience/bell"},
     "ferry_passenger": {"far": "ambience/bell"},
     "ferry_fare_taker": {"far": "ambience/bell"},
-    "sovereign_quartermaster": {"far": "crew/ship_bell"},
+    "sovereign_quartermaster": {"far": "crew/ship_bell"}, "sovereign_crewman": {"far": "crew/ship_bell"},
     "redjaw_raider": {"pitch": 0.92},
     "redjaw_hound_whip": {"pitch": 1.04},
     "redjaw_bone_cackler": {"pitch": 1.12, "far": "voice/gnoll_howl"},

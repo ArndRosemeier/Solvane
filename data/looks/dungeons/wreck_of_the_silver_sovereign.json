@@ -113,7 +113,7 @@
    {"prop": "cannon_fallen", "in": "gun_deck", "at": [-0.4, 0.22], "yaw_deg": 50},
    {"prop": "cannon", "in": "gun_deck", "at": [0.7174079999999999, 0.06], "yaw_deg": 90},
    {"prop": "cannon", "in": "gun_deck", "at": [-0.6552, 0.3], "yaw_deg": -90},
-   {"prop": "cannon_fallen", "in": "gun_deck", "at": [0.42, 0.32999999999999996], "yaw_deg": 130},
+   {"prop": "cannon_fallen", "in": "gun_deck", "at": [0.52, 0.41], "yaw_deg": 130},
    {"prop": "cannon", "in": "gun_deck", "at": [-0.510048, 0.54], "yaw_deg": -90},
    {"prop": "cannon", "in": "gun_deck", "at": [0.510048, 0.54], "yaw_deg": 90},
    {"prop": "rope_coil", "in": "gun_deck", "at": [0.5, -0.06], "yaw_deg": 0},
