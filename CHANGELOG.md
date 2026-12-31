@@ -10,6 +10,53 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   captain, and two hidden parts are newly dug. Their lookout whistles, pairs walk the galleries, and one of them runs for help.
   Beware of a lamp with nobody beside it. Ysolde Varre at Valenport's land gate asks about the second light.
 
+## 1.139 (2026-12-31)
+
+- **Briarjaw Hollow** near Brambleford is the first of the small caves made anew. A wolf pack dens there now, under a giant
+  briar: its pairs go out hunting and come home while you are inside, and you hear them howl before they come. Grey Latch is
+  always at home, and calls the others when he is losing. There are two ways round to him, a back door on the hill, and two
+  places that somebody hid well.
+
+## 1.138 (2026-12-31)
+
+- **The Low Shift is a new place** (level 3 to 5, under the great hall of the Ironspine Gate, follow the rails beside the ore
+  bucket). Goblins strip a mine that is still being worked, each with a stolen lamp on the belt. The side ways are dark, so a
+  lamp that moves is a goblin, and two lamps are a pair. Two gangs walk rounds; one who gets away brings the others.
+- New in it: the low face, where the seam of iron and gold stands three benches high, a chandler who sells lamps and rope, the
+  thieves' paymaster in the pay office, a locked lamp store, and three hidden things behind walls.
+- For builders: a creature can carry a light that shines on the rock around it, and passages of a dungeon can be left without
+  torches (`unlit`).
+
+## 1.137 (2026-12-31)
+
+- Groundwork for the new dungeons: spiders can wait under the roof of a cave and drop on whoever comes near. Threads that
+  glitter hang below each of them, so look up. They need a moment on the floor before they strike, no more than two come at
+  once, and they climb up again when nobody is there. No dungeon has one yet ([how](docs/dungeons/hangs.md)).
+
+## 1.136 (2026-12-31)
+
+- The check that starts the game registers the looks of the people it dresses, as the game does (it failed since 1.134).
+
+## 1.135 (2026-12-31)
+
+- The maps of the caves by which enemies find their way are made faster while a dungeon loads.
+
+## 1.134 (2026-12-31)
+
+- The torch of a firebrand burns, and the flame stands on its head whichever way the hand turns. Any of the world's people who
+  carries a hand torch has the same flame. A player's own torch stays unlit for now.
+
+## 1.133 (2026-12-31)
+
+- Enemies, pets and companions find their way through every dungeon, from any room to any other. They keep off the rim of a
+  ledge, climb out of the water onto a quay, and take the built stairs of the small delves. Whoever chases you from outside
+  comes in by the cave's mouth instead of running against the rock. Where a low kerb, crate or table bars the
+  whole way they climb over it.
+- The floor at the foot of a cave wall is the same however one asks for it. Now and then it was taken for a metre lower, and
+  an enemy walking up out of the water there stood still.
+- Someone in a passage deep below a pool is no longer lifted up into its water, as happened under the great cistern of the
+  Undercroft.
+
 ## 1.132 (2026-12-31)
 
 - A loose stone in a dungeon's wall gives itself away by ragged remains of pale mortar round it and crumbs of

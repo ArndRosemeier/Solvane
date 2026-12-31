@@ -1,25 +1,36 @@
 //! `GNOLL_MOBS=<camp>,<camp>...`: the creatures of these camps (ids of
 //! `data/encounters/<place>.json`, or the start of ids: `hall_`) stand in their rooms, so
 //! that a boss can be judged against its hall without the whole game.
-//! `GNOLL_ACT=cast` or `aloft` shows them casting or in the air.
+//! `GNOLL_ACT=cast` or `aloft` shows them casting or in the air. Those that wait under the roof
+//! hang there; `GNOLL_DROP=0.4` shows them so far down (0 to 1).
 use super::{bad, root, setting};
 use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
+use solvane_game::bodies::hangs::{between, Hung, Threads};
 use solvane_game::bodies::{moves::Doing, CreatureModels};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
+use solvane_game::fx_bodies::FxBody;
+use solvane_rules::crew::HangAi;
 use std::path::Path;
 
 /// One creature: its model and where it stands.
 struct Dweller {
+    creature: String,
     model: String,
     at: Vec3,
     yaw_deg: f32,
+    /// The roof it waits under.
+    roof: Option<f32>,
 }
 
 pub struct Dwellers {
     models: CreatureModels,
     all: Vec<Dweller>,
     doing: Doing,
+    /// What each trails, glows or carries (`volumes` of its look).
+    bodies: Vec<(EntityId, FxBody)>,
+    ai: HangAi,
+    drop: Option<f32>,
 }
 
 impl Dwellers {
@@ -29,7 +40,7 @@ impl Dwellers {
         let wanted: Vec<&str> = wanted.split(',').map(str::trim).collect();
         let file = EncountersFile::load(&data.join("encounters.json")).map_err(bad)?;
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).map_err(bad)?;
-        let (mut ids, mut all) = (vec![], vec![]);
+        let (mut ids, mut all, mut hung) = (vec![], Vec::<Dweller>::new(), vec![]);
         for camp in file.maps.values().flat_map(|m| &m.camps) {
             let Some(y) = camp.y.filter(|_| wanted.iter().any(|w| camp.id.starts_with(w))) else {
                 continue;
@@ -45,10 +56,13 @@ impl Dwellers {
                 let [dx, dz] = mob.at;
                 let (x, z) = (camp.at[0] + dx, camp.at[1] + dz);
                 all.push(Dweller {
+                    creature: mob.creature.clone(),
                     model: looks.models_of(&mob.creature).map_err(bad)?[0].clone(),
                     at: Vec3::new(x, floor(x, z), z),
                     yaw_deg: mob.yaw_deg,
+                    roof: None,
                 });
+                hung.push(mob.hangs.is_some());
                 ids.push(mob.creature.clone());
             }
         }
@@ -58,21 +72,46 @@ impl Dwellers {
         let game = root().join("../../game");
         let models =
             CreatureModels::load(&game.join("assets/creatures"), &game.join("../assets"), looks, &ids)?;
+        for (d, _) in all.iter_mut().zip(hung).filter(|(_, hung)| *hung) {
+            let roof = warren.drawn_roof(d.at.to_array(), models.models[&d.model].girth_m * 0.7);
+            d.roof = Some(roof.ok_or_else(|| bad(format!("no roof over the {} at {}", d.model, d.at)))?[0]);
+        }
+        let drop = setting("GNOLL_DROP").map(|t| t.parse().map_err(|e| bad(format!("GNOLL_DROP: {e}")))).transpose()?;
+        let ai = solvane_rules::Rules::load(data).map_err(bad)?.ai.hangs.clone();
         let act = setting("GNOLL_ACT").unwrap_or_default();
         let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
-        Ok(Some(Self { models, all, doing }))
+        Ok(Some(Self { models, all, doing, bodies: vec![], ai, drop }))
     }
 
-    pub fn spawn(&self, world: &mut World) -> EngineResult<()> {
-        for d in &self.all {
+    pub fn spawn(&mut self, world: &mut World) -> EngineResult<()> {
+        let mut threads = Threads::default();
+        for (i, d) in (1..).zip(&self.all) {
             let m = &self.models.models[&d.model];
             let place = Place::new(d.at.x, d.at.y, d.at.z).with_yaw_deg(d.yaw_deg).with_scale(m.scale);
+            let place = match d.roof {
+                Some(roof) => {
+                    let up = Hung::default().pose(world, &mut threads, &self.ai, (i, true), place, m.height_m, 0., || Some(roof))?;
+                    self.drop.map_or(up, |down| between(place, roof, m.height_m, down))
+                }
+                None => place,
+            };
             let body = world.spawn_animated_shared(m.model.clone(), place)?;
             world.set_anim_graph(body, self.models.graph(&d.model))?;
             world.report(format!("dweller_{}", d.model), format!("{:.2?}", d.at));
-            self.models.show_doing(world, body, &d.model, self.doing)?;
+            self.models.show_doing(world, body, &d.model, self.doing.hung(d.roof.is_some()))?;
+            self.bodies.push((body, FxBody::default()));
         }
         world.report("dwellers", self.all.len());
+        Ok(())
+    }
+
+    /// Every frame: the volumes follow their bodies.
+    pub fn update(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
+        for (i, (d, (body, fx))) in self.all.iter().zip(&mut self.bodies).enumerate() {
+            let medium = self.models.looks.medium_of(&d.creature, &d.model);
+            let scale = self.models.models[&d.model].scale;
+            fx.update(world, *body, medium, d.at, d.yaw_deg, scale, true, frame.time, frame.dt, i as u32)?;
+        }
         Ok(())
     }
 }

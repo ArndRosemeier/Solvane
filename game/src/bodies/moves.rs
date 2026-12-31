@@ -21,9 +21,15 @@ pub struct Doing {
     pub fighting: bool,
     /// It swims, dead or alive.
     pub afloat: bool,
+    /// It clings to the roof, or is on its way down from there.
+    pub hung: bool,
 }
 
 impl Doing {
+    pub fn hung(self, hung: bool) -> Self {
+        Self { hung, ..self }
+    }
+
     /// `aloft`: as [`super::wings::Wings::carry`] says.
     pub fn of(fight: &Fight, unit: UnitId, aloft: bool, afloat: bool) -> Self {
         let u = fight.unit(unit);
@@ -32,6 +38,7 @@ impl Doing {
             aloft: u.alive() && aloft,
             fighting: u.alive() && u.engaged(),
             afloat,
+            hung: false,
         }
     }
 }
@@ -127,6 +134,9 @@ impl CreatureModels {
         }
         if look.aloft.is_some() {
             world.set_anim_flag(entity, "aloft", doing.aloft)?;
+        }
+        if doing.hung {
+            return off_the_ground(world, entity);
         }
         self.show_afloat(world, entity, model, doing.afloat)
     }

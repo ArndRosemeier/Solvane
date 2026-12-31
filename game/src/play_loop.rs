@@ -27,6 +27,25 @@ impl MobBody {
             && self.identity.4 == mob.arms
     }
 
+    /// Its body goes to `place`, or on the rungs or under the roof over that. `size`: its height and girth.
+    fn put(
+        &mut self,
+        world: &mut World,
+        (threads, towns, ai): (&mut bodies::hangs::Threads, &solvane_game::towns::MapTowns, &solvane_rules::crew::HangAi),
+        (unit, hangs): (UnitId, Option<solvane_game::host::hangs::Hangs>),
+        place: Place,
+        size: [f32; 2],
+        dt: f32,
+    ) -> EngineResult<()> {
+        let at = place.position.to_array();
+        let place = self.rungs.hangs(place, size[0], self.afloat.pitch_deg());
+        let place = match hangs {
+            Some(h) => self.hung.pose(world, threads, ai, (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?,
+            None => place,
+        };
+        world.set_place(self.entity, place)
+    }
+
     /// Its name over it, once the player has noticed it (`noticing.rs`).
     fn show_name(
         &mut self,
@@ -36,11 +55,17 @@ impl MobBody {
         named: Option<Con>,
         height_m: f32,
     ) -> EngineResult<()> {
+        // Whoever hangs head down under a roof has it below its head.
+        let named = named.map(|con| (con, self.hung.off_the_floor()));
         if self.named == named {
             return Ok(());
         }
         match named {
-            Some(con) => world.set_label(self.entity, crate::bodies::mob_label(rules, m, con, height_m))?,
+            Some((con, hung)) => {
+                let label = crate::bodies::mob_label(rules, m, con, height_m);
+                let label = if hung { label.above(-height_m - 0.35) } else { label };
+                world.set_label(self.entity, label)?;
+            }
             None => world.remove_label(self.entity),
         }
         self.named = named;
@@ -227,6 +252,7 @@ pub(super) struct PlayLoop {
     pub(super) memory_log: memory_log::MemoryLog,
     pub(super) menu_skin: UiSkin,
     pub(super) mob_bodies: BTreeMap<UnitId, MobBody>,
+    pub(super) roof_threads: bodies::hangs::Threads,
     pub(super) mob_gap_told: bool,
     pub(super) mob_states_seen: BTreeSet<String>,
     pub(super) noticing: solvane_game::noticing::Noticing,
@@ -2765,7 +2791,7 @@ impl PlayLoop {
             ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids, ref mut mob_arms,
             ref mut keep_walk, ref mut kit, ref mut map_towns, ref mut mob_bodies,
             ref mut mob_states_seen, ref mut mob_units, ref mut noticing, mut patrol_walk_frames,
-            mut patrol_walk_stalls, ref pets, rules, ref mut stage, who, .. } = *self;
+            mut patrol_walk_stalls, ref pets, ref mut roof_threads, rules, ref mut stage, who, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
         // ... and the mobs, on the land (they never fall through it).
@@ -2838,7 +2864,7 @@ impl PlayLoop {
                 continue;
             };
             let Some(mob) = host.mob(u) else { continue };
-            let mb = body;
+            let (mb, hangs) = (body, mob.hangs);
             // Round trunks, rocks, fences and walls (a guest's mobs go
             // where the host's already went).
             let step = Vec3::new(o.velocity[0], 0.0, o.velocity[2]) * frame.dt;
@@ -2874,7 +2900,7 @@ impl PlayLoop {
             }
             let yaw = mb.heading.turn(ladder_yaw.unwrap_or(o.yaw_deg), play_dt);
             let place = Place::new(f.x, f.y, f.z).with_yaw_deg(yaw).with_scale(scale);
-            world.set_place(mb.entity, mb.rungs.hangs(place, cm.height_m * grow, mb.afloat.pitch_deg()))?;
+            mb.put(world, (roof_threads, map_towns, &rules.ai.hangs), (u, hangs), place, [cm.height_m * grow, cm.girth_m * grow], play_dt)?;
             if !host.is_mirror() {
                 host.report_mob(u, f.to_array(), held);
                 // Pressed against a hedgerow, a wall, rocks: map the land's
@@ -2938,6 +2964,7 @@ impl PlayLoop {
             for h in b.held {
                 world.despawn(h);
             }
+            b.hung.remove(world);
             b.fx.remove(world);
             if let Some(element) = &mut b.element {
                 element.remove(world);
@@ -2981,6 +3008,7 @@ impl PlayLoop {
                 wings: Default::default(),
                 afloat: Default::default(),
                 rungs: Default::default(),
+                hung: Default::default(),
                 held,
                 coming: bearer.coming,
                 fx: Default::default(),
@@ -3011,7 +3039,7 @@ impl PlayLoop {
         // What it is doing in its camp (sitting, sleeping, on watch).
         creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
         let aloft = mb.wings.carry(host, m, look, speed, creature_models.models[&mb.model].height_m);
-        creature_models.show_doing(world, mb.entity, &mb.model, bodies::moves::Doing::of(host.fight(), u, aloft, m.afloat()))?;
+        creature_models.show_doing(world, mb.entity, &mb.model, bodies::moves::Doing::of(host.fight(), u, aloft, m.afloat()).hung(mb.hung.off_the_floor()))?;
         if let Some(a) = &look.awakening {
             a.show(world, mb.entity, m, unit)?;
         }

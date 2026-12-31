@@ -69,6 +69,14 @@ fn shut_at(shut: &[Cell], f: Cell) -> bool {
 struct Local {
     first: Cell,
     beside: Vec<[u16; 8]>,
+    /// What it costs beside the steps to get onto each (m).
+    more: Vec<f32>,
+}
+
+/// What it costs to get onto a cell beside the step itself (m): climbing over something.
+fn more(map: &CaveMap, f: Cell) -> f32 {
+    const OVER_COST_M: f32 = 4.0;
+    if map.floors[f as usize].on.over { OVER_COST_M } else { 0.0 }
 }
 
 const NONE: u16 = u16::MAX;
@@ -107,7 +115,7 @@ impl Local {
                 }
             }
         }
-        Self { first: all.start, beside }
+        Self { first: all.start, beside, more: all.map(|f| more(map, f)).collect() }
     }
 
     /// How far every cell of the tile is from `from` (m), and from which neighbour one gets there.
@@ -126,8 +134,11 @@ impl Local {
                 continue;
             }
             for (d, &to) in self.beside[k as usize].iter().enumerate() {
-                let m = m + if d % 2 == 0 { CELL_M } else { CELL_M * std::f32::consts::SQRT_2 };
-                if to != NONE && m < far[to as usize] {
+                if to == NONE {
+                    continue;
+                }
+                let m = m + self.more[to as usize] + if d % 2 == 0 { CELL_M } else { CELL_M * std::f32::consts::SQRT_2 };
+                if m < far[to as usize] {
                     (far[to as usize], came[to as usize]) = (m, k);
                     open.push(Reverse((Metres(m), to)));
                 }
@@ -142,9 +153,9 @@ impl Net {
         let mut out: Vec<(Cell, Cell, f32)> = vec![];
         let [x, z] = map.tiles[t].at;
         for d in [0, 2] {
-            out.extend(borders(map, t, d, shut).into_iter().map(|(a, b)| (a, b, CELL_M)));
+            out.extend(borders(map, t, d, shut).into_iter().map(|(a, b)| (a, b, CELL_M + more(map, b))));
             if let Some(before) = map.tile_at([x - AROUND[d][0], z - AROUND[d][1]]) {
-                out.extend(borders(map, before, d, shut).into_iter().map(|(a, b)| (b, a, CELL_M)));
+                out.extend(borders(map, before, d, shut).into_iter().map(|(a, b)| (b, a, CELL_M + more(map, a))));
             }
         }
         let own = map.of_tile(t);
@@ -203,8 +214,9 @@ fn borders(map: &CaveMap, t: usize, d: usize, shut: &[Cell]) -> Vec<(Cell, Cell)
         found.extend(b.filter(|b| !shut_at(shut, *b)).map(|b| (along, f.on.y, a, b)));
     }
     found.sort_by_key(|f| f.0);
+    let dear = |f: &(i32, f32, Cell, Cell)| map.floors[f.2 as usize].on.over || map.floors[f.3 as usize].on.over;
     for f in found {
-        let goes_on = |s: &&mut Vec<(i32, f32, Cell, Cell)>| s.last().is_some_and(|l| l.0 + 1 == f.0 && (l.1 - f.1).abs() < super::STEP_M);
+        let goes_on = |s: &&mut Vec<(i32, f32, Cell, Cell)>| s.last().is_some_and(|l| l.0 + 1 == f.0 && dear(l) == dear(&f) && (l.1 - f.1).abs() < super::STEP_M);
         match stretches.iter_mut().find(goes_on) {
             Some(s) => s.push(f),
             None => stretches.push(vec![f]),
@@ -321,7 +333,8 @@ impl Cave {
                 return false;
             }
             let next = [c[0] + step[0], c[1] + step[1]];
-            let Some(to) = map.beside(floor.on, next).filter(|f| !shut_at(&self.shut, *f)) else { return false };
+            let free = |f: &Cell| !shut_at(&self.shut, *f) && !map.floors[*f as usize].on.over;
+            let Some(to) = map.beside(floor.on, next).filter(free) else { return false };
             (f, c) = (to, next);
             if !map.of_tile(t).contains(&f) {
                 t = map.tile_of(f);
@@ -402,7 +415,8 @@ impl Cave {
 
     /// The corners of the first `ahead_m` metres of `way` or more for one who stands at `feet` on
     /// its first cell, and how many of its steps they take. The last corner lies on the last of
-    /// those steps. With each: whether one leaps down to it from the one before.
+    /// those steps. With each: whether one goes there from the one before without seeing it, in a
+    /// leap down or over something low.
     pub(super) fn corners(&self, way: &[(Cell, bool)], feet: [f32; 3], ahead_m: f32) -> (Vec<(Cell, bool)>, usize) {
         let mut cells = vec![way[0].0];
         let mut leaps = vec![];
@@ -429,8 +443,18 @@ impl Cave {
             let from = if a == 0 { feet } else { self.map.place(cells[a]) };
             self.clear(cells[a], from, self.map.place(cells[b]), cells[b])
         };
+        let low = |k: usize| self.map.floors[cells[k] as usize].on.over;
         while at + 1 < cells.len() {
             let mut far = at + 1;
+            if low(far) {
+                // Over all of it at once.
+                while far + 1 < cells.len() && low(far) && !leaps.contains(&(far + 1)) {
+                    far += 1;
+                }
+                out.push((cells[far], true));
+                at = far;
+                continue;
+            }
             for stride in [8, 3, 1] {
                 while far + stride < cells.len() && sees(at, far + stride) {
                     far += stride;

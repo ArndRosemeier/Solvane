@@ -9,6 +9,12 @@ pub(super) fn wood() -> &'static TextureLayer {
     WOOD.get_or_init(|| age(MedievalLayer::Oak))
 }
 
+/// The same old wood with its grain upright.
+pub(super) fn standing_wood() -> &'static TextureLayer {
+    static WOOD: OnceLock<TextureLayer> = OnceLock::new();
+    WOOD.get_or_init(|| crate::towns::landmarks::machines::grain_upright(wood()))
+}
+
 pub(super) fn metal() -> &'static TextureLayer {
     static METAL: OnceLock<TextureLayer> = OnceLock::new();
     METAL.get_or_init(|| age(MedievalLayer::Iron))

@@ -8,6 +8,7 @@
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
 pub mod aloft;
+pub mod hangs;
 pub mod arms;
 mod awakening;
 mod blows;

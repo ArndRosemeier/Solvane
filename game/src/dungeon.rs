@@ -120,10 +120,17 @@ impl DungeonLooks {
     fn has_set_pieces(&self) -> bool {
         use landmarks::EntranceStyle::{
             AshWell, Barrow, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+<<<<<<< HEAD
             Wreckers,
         };
         let own = matches!(self.entrance_style, AshWell | Barrow | Mill | Quarry | Undercroft);
         let wild = matches!(self.entrance_style, RoostCliff | Ravine | GriffinShelf | FerrySlip | MudSlide | Wreckers);
+=======
+            WolfDen,
+        };
+        let own = matches!(self.entrance_style, AshWell | Barrow | Mill | Quarry | Undercroft);
+        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | GriffinShelf | FerrySlip | MudSlide);
+>>>>>>> d23658f277805acd6d432535575650d4d43a4c23
         own || wild || !self.landmarks.is_empty()
     }
 }
@@ -150,7 +157,8 @@ pub struct Dressing {
     /// Chambers that get no groups: a set piece or a fight fills them.
     #[serde(default)]
     pub bare: Vec<String>,
-    /// Rooms without fire bowls: something else lights them, or nothing does.
+    /// Rooms without fire bowls and passages without torches: something else lights them, or
+    /// nothing does.
     #[serde(default)]
     pub unlit: BTreeSet<String>,
 }
@@ -542,7 +550,8 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
     let Some(w) = continent.dungeon_near([x, y + 1.0, z]) else {
         return continent.drawn_height(x, z);
     };
-    if let Some(floor) = w.floor_below([x, y + 1.5, z], 5.0) {
+    // Out of the water a body pulls itself up a little higher than it steps.
+    if let Some(floor) = w.bank_over([x, y, z]).or_else(|| w.tread_below([x, y + 1.5, z], 5.0)) {
         return floor;
     }
     let land = continent.drawn_height(x, z);
@@ -551,6 +560,13 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
     } else {
         y
     }
+}
+
+/// How high the roof hangs over a body that reaches `round` (m) and has its feet at `at` in a
+/// dungeon ([`solvane_areas::dungeon::Warren::drawn_roof`]).
+pub fn drawn_roof(continent: &Continent, at: [f32; 3], round: f32) -> Option<f32> {
+    let w = continent.dungeon_near([at[0], at[1] + 1.0, at[2]])?;
+    w.drawn_roof(at, round).map(|[low, _]| low)
 }
 
 /// Where the feet of a body the game moves itself (a mob, an animal) of
@@ -574,9 +590,9 @@ pub fn depths(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> Depth
 fn water_over(continent: &Continent, x: f32, z: f32, ground: f32, tall: f32) -> Option<f32> {
     let room = continent
         .dungeon_near([x, ground + 1.0, z])
-        .filter(|w| w.open([x, ground + 1.0, z]) > 0.0 && continent.height(x, z) > ground + tall.max(1.0));
+        .filter(|_| continent.height(x, z) > ground + tall.max(1.0));
     match room {
-        Some(w) => w.water_level(x, z),
+        Some(w) => w.water_on([x, ground, z]),
         None => continent.water_now(x, z),
     }
 }
@@ -1471,6 +1487,14 @@ mod tests {
         assert!(under_water > 5, "no hall lies under open water: {under_water}");
     }
 
+    /// Whoever waits under the roof has one over it that is high enough to drop from, not so high
+    /// that nobody sees it, and level enough to cling to.
+    fn hangs_under_a_roof(w: &Warren, at: [f32; 3], camp: &str) {
+        let [low, spread] = w.drawn_roof(at, 0.7).unwrap_or_else(|| panic!("{camp}: no roof over {at:?}"));
+        assert!((4.2..=16.).contains(&(low - at[1])), "{camp}: the roof is {} m over {at:?}", low - at[1]);
+        assert!(spread <= 1., "{camp}: the roof over {at:?} falls {spread} m within a body's reach");
+    }
+
     /// Every mob of every dungeon camp finds a floor near its camp's height
     /// (the game refuses to start otherwise).
     #[test]
@@ -1514,6 +1538,9 @@ mod tests {
                         .unwrap_or_else(|e| panic!("{}", camp.floor_error(i, e)));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
                     clear_of_pillars(&w.pillars(), [x, f, z], &camp.id);
+                    if camp.mobs[i].hangs.is_some() {
+                        hangs_under_a_roof(w, [x, f, z], &camp.id);
+                    }
                 }
                 // A patrol's every point stands on its own floor.
                 if let Some(p) = &camp.patrol {

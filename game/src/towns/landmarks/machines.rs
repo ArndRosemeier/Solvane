@@ -235,14 +235,16 @@ fn metal(kept: &OnceLock<Arc<TextureLayer>>, set: &str, tile_m: f32) -> EngineRe
     Ok(kept.get_or_init(|| Arc::new(layer)).clone())
 }
 
-/// The oak of the towns, turned by a quarter: a triplanar map runs its grain
-/// level on every upright face.
+/// The oak of the towns with its grain upright, for posts.
 fn standing_oak() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: OnceLock<Arc<TextureLayer>> = OnceLock::new();
-    if let Some(kept) = KEPT.get() {
-        return Ok(kept.clone());
-    }
-    let mut layer = (*layer(MedievalLayer::Oak)).clone();
+    Ok(KEPT.get_or_init(|| Arc::new(grain_upright(&layer(MedievalLayer::Oak)))).clone())
+}
+
+/// A texture set turned by a quarter: a triplanar map runs a wood's grain
+/// level on every upright face, and a post wants it upright.
+pub(crate) fn grain_upright(layer: &TextureLayer) -> TextureLayer {
+    let mut layer = layer.clone();
     let side = layer.size as usize;
     let turned = |map: &MapBytes| {
         let old = map.texels();
@@ -259,7 +261,7 @@ fn standing_oak() -> EngineResult<Arc<TextureLayer>> {
     }
     (layer.albedo, layer.orm) = (turned(&layer.albedo).into(), turned(&layer.orm).into());
     layer.normal = normal.into();
-    Ok(KEPT.get_or_init(|| Arc::new(layer)).clone())
+    layer
 }
 
 /// Beaten metal in the colours of its points.
