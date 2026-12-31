@@ -5017,7 +5017,7 @@
         "discovery_xp": 40.0
       },
       "dress": [
-        {"at": [0, 0], "what": "prop:drake_nest", "yaw_deg": 0, "scale": [3.6, 3.6], "sink_m": 0.05, "tint": [164, 132, 104]},
+        {"at": [0, 0], "what": "prop:drake_nest", "yaw_deg": 0, "scale": [3.6, 3.6], "sink_m": 0.05, "tint": [168, 204, 172]},
         {"at": [0, 0], "what": "prop:works_scrap", "ring": [4.0, 5.2], "count": 6, "scale": [0.8, 1.2], "face": "in", "tilt_deg": 12, "sink_m": 0.15},
         {"at": [0, 0], "what": "prop:strewn_plate", "ring": [2.6, 8.5], "count": 26, "scale": [1.6, 3.4], "tilt_deg": 14},
         {"at": [0, 0], "what": "prop:strewn_gear", "ring": [3.0, 8], "count": 14, "scale": [1.2, 2.4], "tilt_deg": 10},
