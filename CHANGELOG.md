@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Gnollcrag Warrens: more fires in the mustering hall, and the gnolls' timbers no longer stand in the stone passages that they never found. No dungeon sets timbers in passages of cut stone now.
-
 ## 1.179 (2026-12-31)
 
 - The Gnollcrag Warrens north of Oakhaven (level 8 to 16) are reworked. The Redjaws are arming for a great raid: a new mustering hall with a battering ram on wheels, and a road and a gate wide enough for it down to the war-chief's hall.
