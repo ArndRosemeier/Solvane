@@ -8,6 +8,30 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Undercroft Cisterns under Valenport (level 5 to 13) are reworked. Quay Street has its canal back, with a stone bridge and a plank gantry over it. Two sides hold the old city, Mags's smugglers and the drowned townsfolk, and they fight where they meet. Kill only one side and the other lets you be, until you turn on it too.
 - The drowned are bodies now and no ghosts, so every weapon hurts them. The smugglers work as cutthroats, lookouts, powder hands and sawbones, and their two gangs send out pairs.
 - The ossuary opens with a key that one of the pilgrims before its door carries. Seven false walls hide four new places and two ways round.
+## 1.161 (2026-12-31)
+
+- **Silkroot Grotto is a new place** (level 3 to 4, 300 m north-east of Oakhaven). Great roots come through its roofs now, and
+  the spiders' brood lies between them: white egg sacs that burst when somebody comes close, and stay empty when they are
+  destroyed from a distance. Under the canopy of bells there is a brood pit, with a gallery over it and a second way into the
+  den. A pair of spinners walks between the rooms, a weaver waits under the roof (look up), a web closes the larder, and two
+  places are hidden: one that people from Oakhaven dug, and one that is much older.
+
+## 1.160 (2026-12-31)
+
+- Nothing changes in the game. The tool that draws the pictures of dungeons builds again.
+
+## 1.159 (2026-12-31)
+
+- Places with false walls load faster: finding where such a wall belongs took a quarter of a second in tests for a dozen caves,
+  and now a fifth of that.
+
+## 1.158 (2026-12-31)
+
+- **The Copper Lode** near Brambleford is made anew (level 4 to 6). Armoured beasts that eat metal have taken over the mine: they gnawed
+  the rails, bit into the carts and dug tunnels of their own through the rock. They come out of the walls, too, where the stones
+  begin to rattle. What they gnaw protects you less for a while. Below the old galleries lies the lair of Old Greenback, the
+  biggest of them, with two ways in. Somebody hid a strong room, and somebody else walled up a gallery. Keel Nine-Nails still
+  lives there; he has moved.
 
 ## 1.157 (2026-12-31)
 

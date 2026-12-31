@@ -7862,6 +7862,78 @@
    "take": "voice/boar_hurt.t3",
    "mode": "one"
   },
+  "voice/borer_aggro_1.ogg": {
+   "seconds": 1.5,
+   "peak_db": -7.5,
+   "rms_db": -24.6,
+   "prompt": "The sound of a giant beetle threatening, a fast hollow rattling of its shell and one sharp clack of iron jaws, no words, no speech, no music",
+   "take": "voice/borer_aggro.t1",
+   "mode": "one"
+  },
+  "voice/borer_aggro_2.ogg": {
+   "seconds": 1.5,
+   "peak_db": -7.6,
+   "rms_db": -25.0,
+   "prompt": "The sound of a giant beetle threatening, a fast hollow rattling of its shell and one sharp clack of iron jaws, no words, no speech, no music",
+   "take": "voice/borer_aggro.t2",
+   "mode": "one"
+  },
+  "voice/borer_attack_1.ogg": {
+   "seconds": 1.0,
+   "peak_db": -10.3,
+   "rms_db": -25.3,
+   "prompt": "The sound of a giant metal-eating beetle biting, a single hard clack of iron jaws with a short rasping creak, no words, no speech, no music",
+   "take": "voice/borer_attack.t1",
+   "mode": "one"
+  },
+  "voice/borer_attack_2.ogg": {
+   "seconds": 1.0,
+   "peak_db": -6.7,
+   "rms_db": -24.6,
+   "prompt": "The sound of a giant metal-eating beetle biting, a single hard clack of iron jaws with a short rasping creak, no words, no speech, no music",
+   "take": "voice/borer_attack.t2",
+   "mode": "one"
+  },
+  "voice/borer_attack_3.ogg": {
+   "seconds": 1.0,
+   "peak_db": -11.8,
+   "rms_db": -24.9,
+   "prompt": "The sound of a giant metal-eating beetle biting, a single hard clack of iron jaws with a short rasping creak, no words, no speech, no music",
+   "take": "voice/borer_attack.t3",
+   "mode": "one"
+  },
+  "voice/borer_death_1.ogg": {
+   "seconds": 1.8,
+   "peak_db": -10.1,
+   "rms_db": -24.6,
+   "prompt": "The sound of a giant beetle dying, a long rasping creak that breaks up into slow dry clicks, no words, no speech, no music",
+   "take": "voice/borer_death.t1",
+   "mode": "one"
+  },
+  "voice/borer_death_2.ogg": {
+   "seconds": 1.8,
+   "peak_db": -8.1,
+   "rms_db": -24.5,
+   "prompt": "The sound of a giant beetle dying, a long rasping creak that breaks up into slow dry clicks, no words, no speech, no music",
+   "take": "voice/borer_death.t2",
+   "mode": "one"
+  },
+  "voice/borer_hurt_1.ogg": {
+   "seconds": 0.9,
+   "peak_db": -10.4,
+   "rms_db": -23.7,
+   "prompt": "The sound of a giant beetle hurt, a single short grinding squeal like metal scraped on stone, no words, no speech, no music",
+   "take": "voice/borer_hurt.t1",
+   "mode": "one"
+  },
+  "voice/borer_hurt_2.ogg": {
+   "seconds": 0.772,
+   "peak_db": -10.9,
+   "rms_db": -24.2,
+   "prompt": "The sound of a giant beetle hurt, a single short grinding squeal like metal scraped on stone, no words, no speech, no music",
+   "take": "voice/borer_hurt.t2",
+   "mode": "one"
+  },
   "voice/cat_big_death_1.ogg": {
    "seconds": 2.2,
    "peak_db": -11.6,
