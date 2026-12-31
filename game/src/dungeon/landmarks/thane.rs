@@ -7,6 +7,7 @@ use engine::texgen::TextureLayer;
 use solvane_areas::noise::Rng;
 
 mod halls;
+mod stare;
 mod works;
 
 fn basalt() -> Color {
@@ -40,6 +41,8 @@ struct Stuff {
     timber: std::sync::Arc<TextureLayer>,
     bone: std::sync::Arc<TextureLayer>,
     chips: TextureLayer,
+    ice: std::sync::Arc<TextureLayer>,
+    snow: TextureLayer,
 }
 
 /// A room under construction: its casting, its heaps, and the roll of its dice.
@@ -48,6 +51,10 @@ struct Room {
     /// Loose stuff in the floor's own look.
     loose: Mesh,
     bones: Mesh,
+    ice: Mesh,
+    snow: Mesh,
+    /// What stands in the world as it is, with its own look.
+    still: Vec<(Mesh, Vec<Place>)>,
     rng: Rng,
 }
 
@@ -62,10 +69,12 @@ pub(in crate::dungeon) fn prepare(
         bone: finish::old_bone()?,
         timber: texgen::layer(MedievalLayer::Oak),
         chips: crate::material_assets::layer(crate::land::textures_dir().join("forge_chips"), 3.0)?,
+        ice: finish::old_ice()?,
+        snow: crate::material_assets::layer(crate::land::textures_dir().join("roost_floor"), 4.)?,
     };
     let mut beds = vec![];
     type Build = fn(&mut Room, &Warren, Place) -> EngineResult<()>;
-    let rooms: [(&str, Build); 10] = [
+    let rooms: [(&str, Build); 12] = [
         ("gate_of_skulls", works::gate_of_skulls),
         ("west_bastion", works::bastion),
         ("middle_bastion", works::bastion),
@@ -76,11 +85,13 @@ pub(in crate::dungeon) fn prepare(
         ("undercroft", works::undercroft),
         ("mead_hall", halls::mead_hall),
         ("oath_table", halls::oath_table),
+        ("long_stare", stare::long_stare),
+        ("struck_names", stare::struck_names),
     ];
     let mut build = |at: Place, seed: u64, build: &dyn Fn(&mut Room) -> EngineResult<()>| -> EngineResult<()> {
-        let mut room = Room { m: Casting::default(), loose: Mesh::new(), bones: Mesh::new(), rng: Rng::new(w.file().seed ^ seed) };
+        let mut room = Room { m: Casting::default(), loose: Mesh::new(), bones: Mesh::new(), ice: Mesh::new(), snow: Mesh::new(), still: vec![], rng: Rng::new(w.file().seed ^ seed) };
         build(&mut room)?;
-        let Room { m: mut casting, mut loose, mut bones, .. } = room;
+        let Room { m: mut casting, mut loose, mut bones, mut ice, mut snow, still, .. } = room;
         beds.extend(casting.beds.iter().map(|&(p, r)| (at.to_matrix().transform_point3(p), r)));
         if casting.stone.face_count() > 0 {
             stuff.stone.apply_triplanar(&mut casting.stone)?;
@@ -96,6 +107,13 @@ pub(in crate::dungeon) fn prepare(
             stuff.bone.apply_triplanar(&mut bones)?;
             batches.push((bones.prepare(), vec![at]));
         }
+        for (mesh, look) in [(&mut ice, &*stuff.ice), (&mut snow, &stuff.snow)] {
+            if mesh.face_count() > 0 {
+                look.apply_triplanar(mesh)?;
+                batches.push((std::mem::take(mesh).prepare(), vec![at]));
+            }
+        }
+        batches.extend(still.into_iter().map(|(mesh, places)| (mesh.prepare(), places)));
         casting.publish(vec![at], batches, lamps, solids)
     };
     for (i, (id, make)) in rooms.into_iter().enumerate() {

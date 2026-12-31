@@ -6,6 +6,8 @@ Two sides of the same old war, and built to be told apart at a glance. The Hall 
 
 ## The Hall of the Frost-Thane (48–58)
 
+Made anew: who lives there now, the empty throne, the Long Stare below it and the way in from the shore are in [its own page](hall_of_the_frost_thane.md).
+
 The gate is at 4633, -6410, on the slope above the Last Fire. Behind it the Gate of Skulls (y 90) offers three ways on, and all of them meet again:
 
 | Way | Rooms | What it asks |

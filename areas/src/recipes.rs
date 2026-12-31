@@ -806,6 +806,23 @@ pub trait Landform: Send + Sync {
     fn sample(&self, x: f32, z: f32, bias: &dyn Fn(f32, f32) -> f32) -> LandformSample;
 }
 
+/// Level land where a recipe has mesas: only the game has Engine's.
+struct NoMesas;
+impl Landform for NoMesas {
+    fn sample(&self, _: f32, _: f32, _: &dyn Fn(f32, f32) -> f32) -> LandformSample {
+        LandformSample::default()
+    }
+}
+
+/// The land of the game for a tool that has no Engine: the same heights
+/// everywhere but where mesas stand.
+pub fn land_without_mesas(data: &std::path::Path, name: &str) -> crate::continent::Continent {
+    let map = crate::world::WorldMap::load(data, name).expect("map");
+    let patch = crate::Area::load(&data.join("areas"), "suncoast_patch").expect("patch");
+    let recipes = RegionRecipes::load(data, name, &map, |_| Arc::new(NoMesas)).expect("recipes");
+    crate::continent::Continent::with_recipes(map, Some(Arc::new(patch)), 8., recipes)
+}
+
 /// Every region's recipe and landform, in the map's region order.
 #[derive(Clone, Default)]
 pub struct RegionRecipes {

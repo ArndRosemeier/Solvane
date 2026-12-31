@@ -230,6 +230,8 @@ SPLIT("step/gear_plate", "steel plate armour shifting softly with each calm step
 SPLIT("step/gear_leather", "leather armour and straps creaking very softly with each calm step of a walking ranger, a faint creak every second, close and dry", 6, takes=3, level=-29, soft=True)
 S("step/jump", "a person jumping up, a single short push off the ground with a rustle of clothes", 2, cap=0.6, level=-24)
 S("step/land_soft", "a person landing on grass after a jump, a single soft double thud", 3, cap=0.7, level=-21)
+# A giant on a stone floor, heard through two rooms: the weight, a little of the stone's answer.
+SPLIT("step/giant", "a colossal stone giant walking slowly through a huge stone hall, six separate very heavy deep footsteps with a long pause after each, massive low thud, faint rattle of grit, no voice, no music", 6, takes=5, cap=3.6)
 S("step/land_hard", "a person landing hard on the ground after a long fall, a single heavy thud and a scuff", 3, cap=0.9, level=-19)
 
 # ---------------------------------------------------------------------- ui

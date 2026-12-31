@@ -2614,6 +2614,7 @@ impl PlayLoop {
                 land
             };
             sounds.update(world, feet, &place, frame.dt)?;
+            sounds.treads(world, host, feet, frame.dt)?;
             if sounds.calls_due(frame.dt) {
                 let callers = solvane_game::sounds::callers(
                     &host,

@@ -13,6 +13,26 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three hidden ways: the tunnel that giants dug under the mountain and never used, the hole of a guest who sat down to count the gold, and the brood's own crawl past the second bridge.
 - A new job from level 52: Arvi in Kraghold sends soup up the mountain every midwinter, and would like to know who eats it.
 
+## 1.255 (2026-12-31)
+
+The Hall of the Frost-Thane (level 48 to 58) made anew: giants and berserkers fight over an empty throne.
+
+- **Two sides.** Skadi’s frost giants hold the south, Hrungnir’s berserkers the north. They fight at the gate and in front of the throne. Kill one of a side, and the other lets you be.
+- **The king is not on his throne.** A stair in the throne hall’s west arm goes down to the Long Stare, a hall of ice with a window over the fjord. Torvald stands there among the frozen thanes of old and stares at the dragons. Look closely at the others: at least one of them still breathes.
+- **Giants are heard before they are seen.** Their steps carry through two rooms, here and wherever else giants walk.
+- **A second way in:** a cleft on the shore of the fjord, below the window.
+- **Four hidden walls,** each with a sign that gives it away, and what was put behind them.
+
+## 1.254 (2026-12-31)
+
+- Vetch, Master of the Dues, can hold his seal: the game stopped where Vetch came into view.
+
+## 1.253 (2026-12-31)
+
+- The Ziggurat of the Shattered Fang after its first pictures: the shed skins hang in frayed strips
+  with long rips instead of square holes, none hangs over a lamp any more, and nothing blocks the
+  view of the table with the first skin, whose room the priests keep swept.
+
 ## 1.252 (2026-12-31)
 
 Mirelle's Flooded Dig after its first pictures.

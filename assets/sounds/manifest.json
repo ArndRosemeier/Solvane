@@ -6214,6 +6214,54 @@
    "take": "step/gear_plate.t1",
    "mode": "split"
   },
+  "step/giant_1.ogg": {
+   "seconds": 2.299,
+   "peak_db": -17.4,
+   "rms_db": -28.3,
+   "prompt": "The sound of a colossal stone giant walking slowly through a huge stone hall, six separate very heavy deep footsteps with a long pause after each, massive low thud, faint rattle of grit, no voice, no music, no voices, no music",
+   "take": "step/giant.t1",
+   "mode": "split"
+  },
+  "step/giant_2.ogg": {
+   "seconds": 2.294,
+   "peak_db": -17.6,
+   "rms_db": -29.1,
+   "prompt": "The sound of a colossal stone giant walking slowly through a huge stone hall, six separate very heavy deep footsteps with a long pause after each, massive low thud, faint rattle of grit, no voice, no music, no voices, no music",
+   "take": "step/giant.t2",
+   "mode": "split"
+  },
+  "step/giant_3.ogg": {
+   "seconds": 2.279,
+   "peak_db": -18.7,
+   "rms_db": -28.1,
+   "prompt": "The sound of a colossal stone giant walking slowly through a huge stone hall, six separate very heavy deep footsteps with a long pause after each, massive low thud, faint rattle of grit, no voice, no music, no voices, no music",
+   "take": "step/giant.t3",
+   "mode": "split"
+  },
+  "step/giant_4.ogg": {
+   "seconds": 1.994,
+   "peak_db": -18.2,
+   "rms_db": -28.5,
+   "prompt": "The sound of a colossal stone giant walking slowly through a huge stone hall, six separate very heavy deep footsteps with a long pause after each, massive low thud, faint rattle of grit, no voice, no music, no voices, no music",
+   "take": "step/giant.t4",
+   "mode": "split"
+  },
+  "step/giant_5.ogg": {
+   "seconds": 2.244,
+   "peak_db": -17.7,
+   "rms_db": -28.4,
+   "prompt": "The sound of a colossal stone giant walking slowly through a huge stone hall, six separate very heavy deep footsteps with a long pause after each, massive low thud, faint rattle of grit, no voice, no music, no voices, no music",
+   "take": "step/giant.t5",
+   "mode": "split"
+  },
+  "step/giant_6.ogg": {
+   "seconds": 2.304,
+   "peak_db": -16.6,
+   "rms_db": -28.3,
+   "prompt": "The sound of a colossal stone giant walking slowly through a huge stone hall, six separate very heavy deep footsteps with a long pause after each, massive low thud, faint rattle of grit, no voice, no music, no voices, no music",
+   "take": "step/giant.t1",
+   "mode": "split"
+  },
   "step/grass_1.ogg": {
    "seconds": 0.389,
    "peak_db": -4.5,
