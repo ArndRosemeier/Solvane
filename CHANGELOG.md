@@ -8,6 +8,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Mill-Race near Brambleford (level 5 to 8) is made anew. Goblin flour thieves and giant rats fight over a mill full of flour, and both walk rounds through it. The rats have a cellar of their own with a hill of caked meal, and a boss, Mother Middlings, as long as a flour sack.
 - Snagg carries the crank of the tail-race gate. The rats' own run leads past it, so each of the two leaders has a way down to Old Grindstone.
 - New hidden places there: a spillway behind boards, the miller's snug behind the loft with the fifteenth sack, and a shelf behind the waterfall. The goblins have a pickpocket, a whistler and one who likes sparks.
+
 ## 1.150 (2026-12-31)
 
 - The ale thieves under the Cinderwick inn have made themselves at home: a laid table, beds, rugs by the stove, more casks and
