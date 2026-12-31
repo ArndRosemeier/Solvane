@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.310 (2026-12-31)
+
+- Road guards turn round before the Circle of Nations: nobody stands or walks by its embassies.
+
 ## 1.309 (2026-12-31)
 
 - For makers: the test of the birds that burst out of a wood takes a third less time, so the check passes again.
