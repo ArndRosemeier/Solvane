@@ -59,6 +59,18 @@
    "flee_m": 20,
    "run_m": 60
   },
+  "terrace_goats": {
+   "regions": ["solkara_the_ember_terraces"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 8.0,
+   "members": [
+    {"creature": "terrace_goat", "animal": "goat", "count": [3, 6]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 35,
+   "flee_m": 20,
+   "run_m": 60
+  },
   "rabbits": {
    "regions": ["valenport_the_harbor_wards", "suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands", "kraghold_the_south_rim_fjord", "sylvaris_the_alabaster_spires", "vael_root_the_golden_canopy", "khaz_durn_the_ironspine_gate", "cinderwick_the_brass_quays"],
    "habitat": ["meadow", "wood_edge"],
@@ -97,6 +109,20 @@
   }
  },
  "animals": {
+  "goat": {
+   "herd": {
+    "file": "goat.glb",
+    "idle": "idle",
+    "walk": "walk",
+    "graze": ["idle2"],
+    "rest": {"lying": "sleep", "down": "laydown", "up": "wake up"},
+    "run": "trot",
+    "space_m": 1.5,
+    "grazing": 0.6
+   },
+   "shared_moves": true,
+   "death": "falls to its left"
+  },
   "starwing": {
    "herd": {
     "file": "creature_starwing.glb",

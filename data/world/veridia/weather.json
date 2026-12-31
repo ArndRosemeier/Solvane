@@ -1,5 +1,5 @@
 {
-  "note": "Regional climate profiles, localized weather spots, storm lightning/thunder, Star-Ash clear-night drift, and Pale Crown shooting star cadence for Veridia (world bible 01 §2.4, 03 Duskhollow Keep, 05 §2.1 & §2.4). Read by game/src/weather.rs. `fog_bank` of a region: how thick the mist steps of its climate stand there (0.5 and more is a bank of fog that hides the land and shortens everybody's sight, data/ai.json `weather`). `snow`: what falls there is snow. Zero churn to map.json, knowledge.json, or atlas.json.",
+  "note": "Regional climate profiles, localized weather spots, storm lightning/thunder, Star-Ash clear-night drift, and Pale Crown shooting star cadence for Veridia (world bible 01 §2.4, 03 Duskhollow Keep, 05 §2.1 & §2.4). Read by game/src/weather.rs. `fog_bank` of a region: how thick the mist steps of its climate stand there (0.8 and more is a bank of fog that hides the land from about 95 m on and shortens everybody's sight, data/ai.json `weather`). `snow`: what falls there is snow. Zero churn to map.json, knowledge.json, or atlas.json.",
   "default_climate": "highland",
   "seed": 61204,
   "fade_fraction": 0.35,

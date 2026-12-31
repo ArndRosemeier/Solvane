@@ -2,6 +2,9 @@
 //! (`data/world/veridia/map.json`) with the Suncoast patch set in (world plan
 //! W1). The same land code the game walks on (`solvane_game::land`).
 //!
+//! `CONT_FIRES="x,z"` lists the camps with a fire near there; `CONT_VENTS=9,11` draws the open land's vents
+//! at those seconds of their clock, one for each shot.
+//!
 //! Views (`CONT_VIEW`):
 //! - `fly` (default): along the roads from `CONT_FROM` (valenport) to
 //!   `CONT_TO` (grom_vash) at `CONT_SPEED` m/s (40), `CONT_HEIGHT` m over the
@@ -22,6 +25,8 @@
 //!
 //! Run: `cargo run --release -p continent`; a frame log on a real GPU:
 //! `cargo run --release -p continent` and read `target/continent/frames.csv`.
+mod vents;
+
 use engine::flat;
 use engine::glam::Vec2;
 use engine::prelude::*;
@@ -156,6 +161,18 @@ fn check_window(world: &mut World, centre: Vec3, grade: impl Fn([f32; 2]) -> f32
     );
 }
 
+/// `CONT_FIRES="x,z"`: the camps with a fire within 2 km of there, the nearest first, and no picture.
+fn list_fires(near: &str, camps: &[solvane_game::encounters::Camp]) -> EngineResult<()> {
+    let at: Vec<f32> = near.split(',').filter_map(|t| t.trim().parse().ok()).collect();
+    let [x, z] = at[..] else { return Err(bad("CONT_FIRES: x,z")) };
+    let mut fires: Vec<_> = camps.iter().filter(|c| c.has_a_fire()).map(|c| (flat::dist(c.at, [x, z]), c)).collect();
+    fires.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (far, c) in fires.iter().take_while(|f| f.0 < 2000.0) {
+        println!("{far:5.0} m  {:?}  {}", c.at, c.id);
+    }
+    Ok(())
+}
+
 /// Which view of a trail a frame shows.
 fn trail_view(frame: u64, views: usize) -> usize {
     ((frame.saturating_sub(1) / num("CONT_HERO_FRAMES", 40.0).max(1.0) as u64) as usize).min(views - 1)
@@ -195,7 +212,11 @@ fn main() -> EngineResult<()> {
     ));
     let c = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
     let fronts = solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &c.map).map_err(bad)?;
+    let life = solvane_areas::life::LifeData::load(&data, &c.map).map_err(bad)?;
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &c));
+    if let Some(p) = setting("CONT_FIRES") {
+        return list_fires(&p, &camps);
+    }
     let habitat_stops: Vec<(String, [f32; 2], f32, f32)> = if view == "habitat_tour" {
         build_habitat_tour_stops(&habitat_plan, &camps)
     } else {
@@ -312,6 +333,7 @@ fn main() -> EngineResult<()> {
         .filter(|_| std::env::var("CONT_AIR").map_or(true, |v| v != "off"));
     let mut air_follow: Option<solvane_game::look::AirFollow> = None;
     let mut mist = solvane_game::look::MistFollow::default();
+    let mut vents = vents::Vents::load(&data, &life, &area, &c)?;
     let mut snow = solvane_game::look::SnowFollow::new(light.snow.clone());
     let mut glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let night_w = solvane_game::weather::sky_day_night(hour).0;
@@ -369,7 +391,7 @@ fn main() -> EngineResult<()> {
                     false,
                     solvane_game::land::Wares::gather(true)?,
                 )
-                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
+                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans).with_vents(&life, &c.map)))
                 .with_pockets(pockets_plan.clone())
                 .with_habitat_pockets(habitat_plan.clone());
                 if matches!(view.as_str(), "window" | "window_ride") {
@@ -643,6 +665,9 @@ fn main() -> EngineResult<()> {
             world.report("towns_drawn", towns_drawn);
             clock_s += f64::from(frame.dt);
             volcanoes.update(world, None, clock_s)?;
+            if let Some(vents) = &mut vents {
+                vents.show(world, frame_no, frame.dt)?;
+            }
             if let Some(life) = &mut ambient {
                 life.update(world, eye - Vec3::Y * 1.35, hour, &[], frame.dt)?;
             }

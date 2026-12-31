@@ -268,6 +268,11 @@ pub struct Camp {
 }
 
 impl Camp {
+    /// Whether a fire or a lantern burns there: every built camp but the drowned village has one.
+    pub fn has_a_fire(&self) -> bool {
+        self.site.as_ref().is_some_and(|s| !matches!(s, CampSite::SunkenVillage { .. }))
+    }
+
     /// Where mob `i` is put in the world, `[x, z]`, and the height its floor
     /// is near (`None`: on the land). A patrol's mobs stand at their places
     /// in its file at the first point of the route, facing the first leg, on
