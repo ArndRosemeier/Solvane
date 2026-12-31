@@ -14,6 +14,18 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Red-Sail Corsairs attack on sight, as their history says. Only rogues are tolerated.
 - For makers: `low_water` and `high_water` in `active`, `sea_m` in a habitat, `tide.daily` in `events.json`, and `grows` for trees on a creature's back.
 
+## 1.392 (2026-12-31)
+
+- The game no longer stops when a smuggler near Cinderwick takes up his crate by night (since 1.335). He carries it on his back now.
+- Pits in the open are hidden better. In a meadow one lies under cut grass that has wilted, elsewhere under dead leaves and straw; the ground beside it stays meadow (it was a patch of grey rock), and the hole itself is earth. What gives it away: the grass lies flat and is a little too yellow, a few branch ends, a low bank of fresh earth.
+- The film demo prints which traps lie near its scene and who stands there, and the test `smugglers_carry` prints which smugglers are out in which night.
+
+## 1.391 (2026-12-31)
+
+- Duskhollow Fen: the green light that goes ahead of you by night is really green now and can be seen from far off through the reeds. The cloth over the Long Table has torn holes, and bog plants grow between its chairs and round the ferry's landing.
+- At Vane's Crossing the drowned villagers stand at their doors all night. They used to look for a bed there and found none.
+- For makers: the trail pictures (`CONT_VIEW=trail`) walk behind a light, and the painted targets of both fen sights are in `calibration/fen_sights/reference/`.
+
 ## 1.390 (2026-12-31)
 
 - The Veil-Scarred Basin is wild now. Stone figures stand about in it, and all of them look at the place where the basilisk lay that they met. Find a ring of them and you know whose stone it is, today or tomorrow.
