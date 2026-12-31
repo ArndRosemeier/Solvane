@@ -1369,6 +1369,8 @@ pub struct Host {
     cold_ids: BTreeSet<String>,
     /// The trails of the open land (host_trails.rs).
     trails: std::sync::Arc<trails::TrailBook>,
+    /// What is buried again and again at their ends (host_trails.rs).
+    stores: trails::Stores,
     /// Generation per slot in `camps`, bumped on eviction/reuse so FarLife drops stale slots.
     /// Mutate only via host_spawner.rs and spawn_camps.
     camp_gens: Vec<u64>,
@@ -1511,6 +1513,7 @@ impl Host {
             camp_ids: BTreeMap::new(),
             cold_ids: BTreeSet::new(),
             trails: Default::default(),
+            stores: Default::default(),
             camp_gens: Vec::new(),
             free_camps: Vec::new(),
             evicted_camps: Default::default(),
