@@ -2219,6 +2219,7 @@
  "flats": [
   {"id": "skirmish_flats", "line": [[3577, -6520], [3783, -6520]], "half_m": 42, "fade_m": 70},
   {"id": "the_furrows", "line": [[4437, -5980], [4643, -5980]], "half_m": 42, "fade_m": 70},
+  {"id": "forge_forecourt", "line": [[9590, -140], [9640, -140]], "half_m": 12, "fade_m": 45},
   {"id": "cold_clutch", "line": [[2391, -6902], [2569, -6798]], "half_m": 42, "fade_m": 70}
  ],
  "roads": [

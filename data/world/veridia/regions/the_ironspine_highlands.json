@@ -169,7 +169,7 @@
       "prints": ["hoof"],
       "signs": ["hair", "dung"],
       "cunning": "easy",
-      "to": [[9000, 500], [9120, -200], [9480, 420]],
+      "to": [[9000, 500], [9120, -200], [9450, 304]],
       "leads": {"lair": "pass_cyclops"}
     },
     {
@@ -180,7 +180,7 @@
       "prints": ["boot", "drag"],
       "signs": ["twig"],
       "cunning": "easy",
-      "to": [[10080, 250], [10150, -640], [10000, 600]],
+      "to": [[10080, 250], [9900, -596], [10000, 600]],
       "leads": {"buried": "Crate of Delver lamps"}
     },
     {
@@ -190,7 +190,7 @@
       "prints": ["paw", "drag"],
       "signs": ["blood", "hair"],
       "cunning": "sharp",
-      "to": [[9560, -420], [9180, 120], [10060, 80]],
+      "to": [[9560, -420], [9150, 4], [10060, 80]],
       "leads": {"lair": "pass_manticore"}
     },
     {
@@ -200,7 +200,7 @@
       "prints": ["boot"],
       "signs": ["twig", "dung"],
       "cunning": "sharp",
-      "to": [[9560, 420], [9040, -100], [10040, 480]],
+      "to": [[9300, 604], [9040, -100], [10040, 480]],
       "leads": {"named": "old_counterweight"}
     },
     {
@@ -211,7 +211,7 @@
       "prints": ["boot"],
       "signs": ["twig"],
       "cunning": "rare",
-      "to": [[10180, -700], [8720, 140], [10120, 540]],
+      "to": [[10050, -746], [8720, 140], [10120, 540]],
       "leads": {"buried": "Toll paid in advance"}
     }
   ],
