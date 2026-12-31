@@ -1,0 +1,17 @@
+{
+  "note": "One or two hyenas that have a place today and crack what lies there.",
+  "id": "hyenas_at_the_bones",
+  "name": "Hyenas at the bones",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "steppe_hyena",
+      "count": [1, 1]
+    },
+    {
+      "creature": "steppe_hyena",
+      "count": [0, 1],
+      "level": -3
+    }
+  ]
+}

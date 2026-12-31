@@ -721,6 +721,20 @@
       "note": "Leads a pride on the Bloodsteppe (bible 03: lions)."
     },
     {
+      "id": "steppe_rhinoceros",
+      "name": "Steppe rhinoceros",
+      "family": "beast",
+      "levels": [
+        14,
+        22
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "Alone at the waterholes and in the open grass, by day. It sees badly and settles every doubt at a run."
+    },
+    {
       "id": "steppe_lioness",
       "name": "Steppe lioness",
       "family": "feline",
@@ -1517,6 +1531,34 @@
         "the_ironspine_highlands"
       ],
       "note": "Wild game: grazes at wood edges in groups of 3-6, runs at the first alarm."
+    },
+    {
+      "id": "steppe_wildebeest",
+      "name": "Wildebeest",
+      "family": "game",
+      "levels": [
+        10,
+        20
+      ],
+      "rank": "minion",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "Wild game (data/wildlife.json): the herds of the Bloodsteppe, which everybody there follows."
+    },
+    {
+      "id": "steppe_antelope",
+      "name": "Steppe antelope",
+      "family": "game",
+      "levels": [
+        10,
+        18
+      ],
+      "rank": "minion",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "Wild game (data/wildlife.json): sees whoever comes long before the wildebeest do, and is gone."
     },
     {
       "id": "red_fox",
@@ -2771,7 +2813,7 @@
       "name": "Cyclops brute",
       "family": "giant",
       "levels": [
-        18,
+        16,
         22
       ],
       "rank": "standard",
@@ -4204,6 +4246,28 @@
         {"ability": "rend"}
       ],
       "note": "An old hyena driven out of the gulch, grey about the head. It drinks at every well when the others sleep, and only who can read its trail finds where it lies."
+    },
+    {
+      "id": "old_ploughshare",
+      "name": "Old Ploughshare",
+      "zone": "the_eastern_bloodsteppe",
+      "place": "Overland, at the end of its own furrow in the grass",
+      "level": 19,
+      "rank": "veteran",
+      "family": "beast",
+      "pace": "heavy",
+      "hp": 1.7,
+      "damage": 1.15,
+      "region": "veridia",
+      "guarantee_gear": true,
+      "relic_templates": [],
+      "abilities": [
+        {"id": "ploughed_under", "name": "Ploughed Under", "level": 1, "cast": 2.0, "cooldown": 14, "dodgeable": true, "aoe": {"radius": 5, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.5}, "type": "blunt"}, "statuses": [{"id": "tossed", "duration": 2, "tags": ["stun"], "cc": "stun", "unresistable": true}]}}
+      ],
+      "rotation": [
+        {"ability": "ploughed_under"}
+      ],
+      "note": "Named rare, found by its trail (the region file's `trails`): a rhinoceros so heavy in the head that its horn drags a furrow through the steppe. Whoever follows the furrow finds it."
     },
     {
       "id": "aldrics_horse",

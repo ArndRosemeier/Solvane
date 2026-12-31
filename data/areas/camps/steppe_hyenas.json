@@ -1,0 +1,22 @@
+{
+  "note": "One or two hyenas behind the herds. They belong to nobody and count whoever limps. Never a pack: the pack comes by at night (`great` in the region file).",
+  "id": "steppe_hyenas",
+  "name": "Steppe hyenas",
+  "patrol": {
+    "legs": [2, 3],
+    "leg_m": [30, 60],
+    "pause_s": [12, 30],
+    "file_m": 3.6
+  },
+  "mobs": [
+    {
+      "creature": "steppe_hyena",
+      "count": [1, 1]
+    },
+    {
+      "creature": "steppe_hyena",
+      "count": [0, 1],
+      "level": -3
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "note": "A lioness on the hunt, now and then with a younger one that is still learning.",
+  "id": "steppe_hunters",
+  "name": "Hunting lionesses",
+  "patrol": {
+    "legs": [2, 3],
+    "leg_m": [30, 60],
+    "pause_s": [18, 45],
+    "file_m": 5.0
+  },
+  "mobs": [
+    {
+      "creature": "steppe_lioness",
+      "count": [1, 1]
+    },
+    {
+      "creature": "steppe_lioness",
+      "count": [0, 1],
+      "level": -3
+    }
+  ]
+}

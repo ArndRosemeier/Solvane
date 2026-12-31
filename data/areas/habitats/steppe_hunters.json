@@ -1,0 +1,27 @@
+{
+  "note": "Lionesses lie in the high grass round the acacias and the water and wait for the herds to come to them.",
+  "homes": {
+    "acacia_island": 1.0,
+    "waterhole": 0.8,
+    "outcrop": 0.4,
+    "dry_wash": 0.4,
+    "meadow": 0.35
+  },
+  "water_m": 600,
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [0, 0.25],
+  "territory_m": 280,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88,
+  "prey": [
+    "steppe_wildebeest",
+    "steppe_antelope"
+  ]
+}

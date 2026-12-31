@@ -1,0 +1,12 @@
+{
+  "note": "The cyclops, home from the highway, among what it threw here.",
+  "id": "cyclops_at_its_larder",
+  "name": "Cyclops at its stone",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "cyclops_brute",
+      "count": [1, 1]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "note": "A rhinoceros that has the mud today, and shares it with nobody.",
+  "id": "rhinoceros_at_the_mud",
+  "name": "Rhinoceros at the mud",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "steppe_rhinoceros",
+      "count": [1, 1]
+    }
+  ]
+}
