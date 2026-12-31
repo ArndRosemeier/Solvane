@@ -134,6 +134,10 @@ pub struct Nest {
     /// Whoever of them falls gets up once more, as long as this stands.
     #[serde(default)]
     pub rises: bool,
+    /// The thing is somebody lying there: the one who comes out gets up in its place, and
+    /// nothing is left of it.
+    #[serde(default)]
+    pub gets_up: bool,
 }
 
 /// What a camp has to do with its nest. Its first mob is the thing itself.
@@ -144,6 +148,7 @@ pub struct NestPart {
     pub brood: Vec<usize>,
     pub wakes_m: f32,
     pub rises: bool,
+    pub gets_up: bool,
 }
 
 impl NestPart {
@@ -169,6 +174,9 @@ impl Nest {
         if self.broods.iter().flatten().any(|m| m.from != Population::Low) {
             why.push("sends out the same at every density; give more nests a `from` instead");
         }
+        if self.gets_up && (self.rises || self.broods.iter().map(Vec::len).sum::<usize>() != 1) {
+            why.push("where somebody `gets_up` holds that one alone, and nothing is left for them to rise from");
+        }
         if !why.is_empty() {
             return Err(EncounterError(format!("nest {}: a nest {}", self.id, why.join("; "))));
         }
@@ -180,7 +188,7 @@ impl Nest {
             at: [self.at[0], self.at[2]],
             y: Some(self.at[1]),
             mobs: std::iter::once(&thing).chain(self.broods.iter().flatten()).map(Member::mob).collect(),
-            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises }),
+            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up }),
             ..Camp::empty()
         })
     }

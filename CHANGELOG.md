@@ -11,6 +11,27 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   biggest of them, with two ways in. Somebody hid a strong room, and somebody else walled up a gallery. Keel Nine-Nails still
   lives there; he has moved.
 
+## 1.147 (2026-12-31)
+
+- Nothing changes in the game. The check of quests knows the crews and nests of dungeons, so an errand may lead to one of them.
+
+## 1.146 (2026-12-31)
+
+- The Ash Vault near Grom-Vash is a new dungeon in the old place. A tall red hall with a gallery round it holds the broken
+  star clock of the Silver Concord. Its watch still lies in the ash of the night when the second moon fell: you see their
+  shapes, and they get up when you come near. Strike one where it lies and you have one enemy less. Two ways lead down from
+  the gallery, the captain of the watch has the key to the winding room, and three walls are not what they seem. Senn the
+  Ash-Clad is always at home now and has learnt to strike the hour.
+- Whoever is raised from the dead gets up off the ground instead of standing there at once.
+
+## 1.145 (2026-12-31)
+
+- Nothing changes in the game. The guide for the dungeon agents says when a place counts as finished.
+
+## 1.144 (2026-12-31)
+
+- Mended: an egg sac that bursts, and the picture of a loose wall in the target frame.
+
 ## 1.143 (2026-12-31)
 
 - Briarjaw Hollow: every hair root in the roof hangs on its root, the bark the wolves rubbed bright

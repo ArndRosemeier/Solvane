@@ -1,0 +1,89 @@
+{
+ "entrance_style": "ash_vault",
+ "note": "A tall red hall round a broken bronze clock. Warm lamps, grey ash in every corner, and shapes in it that were people.",
+ "views": {
+  "approach": {"eye": [4391, 197.5, -2790], "look": [4412, 192, -2773]},
+  "porch": {"eye": [4445.5, 178.6, -2746.5], "look": [4456, 177.5, -2737]},
+  "watch": {"eye": [4474.5, 174.8, -2726.5], "look": [4484, 174, -2718]},
+  "gallery": {"eye": [4499.3, 172.8, -2707.0], "look": [4512.6, 170.5, -2695.5]},
+  "sleepers": {"eye": [4497.8, 173, -2703.6], "look": [4511.7, 163, -2697.5]},
+  "floor": {"eye": [4510.9, 164.8, -2684.6], "look": [4508.8, 170, -2705.0]},
+  "clock": {"eye": [4508.6, 164.7, -2710.3], "look": [4510.6, 174.5, -2694.6]},
+  "bunks": {"eye": [4481.7, 168.8, -2678.0], "look": [4492.0, 167.6, -2662.0]},
+  "winding": {"eye": [4537.5, 164.8, -2671.4], "look": [4552.1, 165, -2664.8]},
+  "landing": {"eye": [4528.0, 169.8, -2718.4], "look": [4535.0, 168.6, -2722.4]},
+  "keeper": {"eye": [4550.4, 166.6, -2708.0], "look": [4556.2, 165.6, -2700.1]},
+  "moon": {"eye": [4526.5, 172.7, -2681.7], "look": [4534.1, 172, -2680.7]},
+  "back": {"eye": [4519.3, 173, -2690.1], "look": [4501.7, 170, -2704.3]}
+ },
+ "lights": {
+  "torch": {"color": [255, 188, 122], "strength": 2.0, "reach_m": 10.0},
+  "brazier": {"color": [255, 172, 104], "strength": 2.6, "reach_m": 12.0},
+  "fire": {"color": [255, 178, 114], "strength": 3.0, "reach_m": 10.0}
+ },
+ "eye_brighter_stops": 1.2,
+ "eye_compensation_stops": 0.1,
+ "gloom": {
+  "fill": [214, 190, 176],
+  "strength": 0.055,
+  "mist": [136, 116, 104],
+  "mist_strength": 0.024,
+  "mist_per_m": 0.012
+ },
+ "landmarks": [],
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "lights/prop_light_sun_torch.glb",
+    "scale": 1.0,
+    "fire": {
+     "at": [-0.05, 1.91, 0.03],
+     "bowl_m": 0.21
+    }
+   },
+   "brazier": {
+    "file": "lights/prop_light_giant_fire_bowl.glb",
+    "scale": 0.8,
+    "fire": {
+     "at": [0, 1.07, 0],
+     "bowl_m": 0.55
+    },
+    "solid": [0.6, 0.6, 0.6]
+   },
+   "bones": {"file": "pockets/prop_bone_pile.glb", "scale": 1.2},
+   "crate": {"file": "pockets/prop_crate.glb", "scale": 1.0, "solid": [0.45, 0.45, 0.45]},
+   "barrel": {"file": "pockets/prop_barrel.glb", "scale": 1.0, "solid": [0.4, 0.55, 0.4]},
+   "bedroll": {"file": "pockets/prop_bedroll.glb", "scale": 1.0},
+   "keeper": {"file": "ash/prop_ash_sleeper.glb", "scale": 1.0},
+   "column": {"file": "pockets/prop_broken_capital.glb", "scale": 1.0, "solid": [0.5, 0.5, 0.5]}
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": [
+   {"prop": "crate", "in": "room_1", "at": [0.62, -0.42], "yaw_deg": 20},
+   {"prop": "barrel", "in": "room_1", "at": [0.45, -0.62], "yaw_deg": 0},
+   {"prop": "bedroll", "in": "room_2", "at": [0.55, 0.18], "yaw_deg": 80},
+   {"prop": "crate", "in": "room_2", "at": [-0.62, 0.86], "yaw_deg": 12},
+   {"prop": "barrel", "in": "room_2", "at": [0.3, 0.88], "yaw_deg": 0},
+   {"prop": "keeper", "in": "keepers_cell", "at": [-0.45, -0.15], "yaw_deg": 180},
+   {"prop": "bedroll", "in": "keepers_cell", "at": [0.4, 0.35], "yaw_deg": 10},
+   {"prop": "bones", "in": "room_4", "at": [-0.66, 0.3], "yaw_deg": 40}
+  ],
+  "clusters": [
+   [
+    {"prop": "bones", "at": [0, 0.2], "yaw_deg": 30}
+   ]
+  ],
+  "bare": [
+   "room_0",
+   "room_1",
+   "room_2",
+   "room_3",
+   "room_4",
+   "stair_landing",
+   "keepers_cell",
+   "second_moon"
+  ]
+ }
+}
