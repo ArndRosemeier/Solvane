@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Vetch, Master of the Dues, can hold his seal: the game stopped where Vetch came into view.
+
 ## 1.251 (2026-12-31)
 
 - The crier and the Rent Collector of the Below Market can hold their lamp and their spike now. The game stopped where they came into view.
