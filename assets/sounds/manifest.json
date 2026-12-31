@@ -822,6 +822,30 @@
    "take": "ambience/pick.t2",
    "mode": "split"
   },
+  "ambience/picks_1.ogg": {
+   "seconds": 5.0,
+   "peak_db": -14.8,
+   "rms_db": -30.3,
+   "prompt": "The sound of somebody digging steadily in a deep clay pit: a heavy iron pick bites into stiff wet clay three times, evenly, a clod breaks off and drops, dull echo in a large earthen cave, no voices, no music",
+   "take": "ambience/picks.t1",
+   "mode": "one"
+  },
+  "ambience/picks_2.ogg": {
+   "seconds": 5.0,
+   "peak_db": -14.9,
+   "rms_db": -30.8,
+   "prompt": "The sound of somebody digging steadily in a deep clay pit: a heavy iron pick bites into stiff wet clay three times, evenly, a clod breaks off and drops, dull echo in a large earthen cave, no voices, no music",
+   "take": "ambience/picks.t2",
+   "mode": "one"
+  },
+  "ambience/picks_3.ogg": {
+   "seconds": 4.903,
+   "peak_db": -12.9,
+   "rms_db": -30.9,
+   "prompt": "The sound of somebody digging steadily in a deep clay pit: a heavy iron pick bites into stiff wet clay three times, evenly, a clod breaks off and drops, dull echo in a large earthen cave, no voices, no music",
+   "take": "ambience/picks.t3",
+   "mode": "one"
+  },
   "ambience/puff_burst_1.ogg": {
    "seconds": 1.221,
    "peak_db": -7.1,
@@ -4294,6 +4318,22 @@
    "take": "nest/opens_censer.t2",
    "mode": "one"
   },
+  "nest/opens_glass_1.ogg": {
+   "seconds": 2.6,
+   "peak_db": -5.6,
+   "rms_db": -19.9,
+   "prompt": "The sound of a tall old mirror bursting outward all at once, one bright crash of thick glass, the splinters raining and skidding over a stone floor, no voices, no music",
+   "take": "nest/opens_glass.t1",
+   "mode": "one"
+  },
+  "nest/opens_glass_2.ogg": {
+   "seconds": 2.6,
+   "peak_db": -6.0,
+   "rms_db": -20.7,
+   "prompt": "The sound of a tall old mirror bursting outward all at once, one bright crash of thick glass, the splinters raining and skidding over a stone floor, no voices, no music",
+   "take": "nest/opens_glass.t2",
+   "mode": "one"
+  },
   "nest/opens_nest_1.ogg": {
    "seconds": 1.6,
    "peak_db": -4.9,
@@ -4436,6 +4476,22 @@
    "rms_db": -33.6,
    "prompt": "The sound of a heap of dry old bones starting to tremble and rattle on a stone floor, slowly at first, then faster, no voices, no music",
    "take": "nest/stirs_bones.t2",
+   "mode": "one"
+  },
+  "nest/stirs_glass_1.ogg": {
+   "seconds": 3.6,
+   "peak_db": -7.2,
+   "rms_db": -28.9,
+   "prompt": "The sound of a tall old mirror in a silent stone hall beginning to tremble in its metal frame, thin glass humming and ringing, fine cracks ticking across it, growing stronger, no voices, no music",
+   "take": "nest/stirs_glass.t1",
+   "mode": "one"
+  },
+  "nest/stirs_glass_2.ogg": {
+   "seconds": 3.6,
+   "peak_db": -14.3,
+   "rms_db": -31.0,
+   "prompt": "The sound of a tall old mirror in a silent stone hall beginning to tremble in its metal frame, thin glass humming and ringing, fine cracks ticking across it, growing stronger, no voices, no music",
+   "take": "nest/stirs_glass.t2",
    "mode": "one"
   },
   "nest/stirs_nest_1.ogg": {

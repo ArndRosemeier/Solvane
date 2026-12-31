@@ -11,6 +11,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | A bell that calls the next watch, until one gets to whoever strikes it (`bell_s`) | [crews.md](crews.md#a-bell-that-calls-the-next-watch-bell_s) |
 | Prisoners at work who run once their guards are dead (`captives`); a watch that `warns` a crew below it | [captives.md](captives.md) |
 | Households behind doors of their own, who come out one after the other when they hear a fight, unless one bars them in (`neighbours`, `lay`) | [crews.md](crews.md#households-that-come-out-one-after-the-other-neighbours) |
+| A street of houses with lit fronts and rooms one can enter, in any light (`vane::front`, `vane::House`, `drowned::Glow`), and a crier whose whistle calls the next household (`called_by`) | [underways_below_market.md](underways_below_market.md#where-it-lives) |
 | A load that somebody carries on its back along the round, and drops in a fight (`hauls`) | [crews.md](crews.md#what-they-carry-hauls) |
 | Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
 | Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through; alarm bells that hear a fight and call the next room | [nests.md](nests.md) |

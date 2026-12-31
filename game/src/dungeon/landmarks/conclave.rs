@@ -14,6 +14,7 @@ mod halls;
 mod meridian;
 mod mirrors;
 mod seawall;
+mod studies;
 mod ways;
 
 const fn v(x: f32, y: f32, z: f32) -> Vec3 {
@@ -303,6 +304,16 @@ pub(in crate::dungeon) fn prepare(
     done(meridian::gallery(w)?, batches)?;
     done(meridian::lens_vault(w)?, batches)?;
     done(astrolabe::dome(w, &mut wheels)?, batches)?;
+    for room in [
+        studies::lodge,
+        studies::study,
+        studies::garden,
+        studies::shut_door,
+    ] {
+        done(room(w)?, batches)?;
+    }
+    done(mirrors::dead_glass(w)?, batches)?;
+    studies::herbs(w, batches)?;
     for room in ways::arches(w)? {
         done(room, batches)?;
     }

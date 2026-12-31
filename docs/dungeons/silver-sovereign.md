@@ -18,7 +18,7 @@ The ways form two loops: hull or baths down to the stern, and back up through th
 - **The bell.** The quartermaster stands beside it on the gun deck and strikes it every three minutes ([`bell_s`](crews.md#a-bell-that-calls-the-next-watch-bell_s)). One pair of the Watch then walks its round: forward to the bow, aft to the captain's door, down to the hold, or round the guns. Two pairs at low density, three at normal, four at high. Beat a pair and one has until the next stroke. Beat the quartermaster, and no watch comes any more.
 - **The first room** shows it: standing orders on a board in the bow cave, and the forward watch that turns at the broken bow in plain sight.
 - **The sirens.** An *arch-singer* (trade `siren`) sings one across the water to where she and the other voice stand. Break the verse, step behind a column, or come to them along the ledge.
-- **The crew.** Hands with boarding axes; gunners (trade `firebrand`) with a match that has not gone out; marines (trade `shield_bearer`); the quartermaster (trade `pack_master`). One or two in a fight. What only magic hurts stands alone or beside one of flesh and bone.
+- **The crew.** Hands with boarding axes; gunners (trade `firebrand`) with a match that has not gone out; marines (trade `shield_bearer`); the quartermaster (trade `pack_master`). One or two in a fight. What only magic hurts stands alone, and so do the gunners off watch: a druid and a bard get past one of them, but not past one with a companion.
 
 ## The four hidden ways
 

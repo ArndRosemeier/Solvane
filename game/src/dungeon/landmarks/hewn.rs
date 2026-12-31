@@ -525,6 +525,7 @@ mod tests {
                 "korrath_basalt_sump",
                 "low_shift",
                 "duskhollow_undercroft",
+                "mirelles_flooded_dig",
                 "mist_ferry_cellars",
                 "old_mariners_barrow_delve",
                 "quarry_of_ur_korrath",
@@ -547,6 +548,7 @@ mod tests {
                 "the_drowning_sink",
                 "ziggurat_of_the_shattered_fang",
                 "undercroft_cisterns",
+                "vault_of_the_pale_conclave",
             ].contains(&w.id())
                 || !only.wants(w.id())
             {

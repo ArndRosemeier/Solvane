@@ -1,7 +1,7 @@
 //! Sunken Vane's Crossing: the houses of the street whose people still keep house. Round each
 //! real door stands the front of a house, lit upstairs, and behind it one room that says who
 //! lives there. The midwife's is the only one without a lamp.
-use super::drowned::Front;
+use super::drowned::{drowned_glow, Front, Glow};
 use super::forms::{boss, dimmed};
 use super::hewn::{block, SAWN, SPLIT};
 use super::room::Room;
@@ -61,8 +61,9 @@ fn amber() -> Color {
 pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     for (id, street, out) in HOUSES {
         let out = Vec3::new(out[0], 0., out[1]);
-        front(&mut k, id, street, out)?;
-        let room = k.room(&format!("house_{id}"))?;
+        let house = format!("house_{id}");
+        front(&mut k, &house, street, out, (id != "midwife").then(drowned_glow))?;
+        let room = k.room(&house)?;
         let mut h = House::new(room, out);
         h.plaster(&mut k)?;
         h.boards(&mut k)?;
@@ -95,18 +96,18 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     Ok(k.art)
 }
 
-/// The front of the house `id` round the mouth of its door way, in the street's own metres.
-fn front(k: &mut Works, id: &str, street: &str, out: Vec3) -> EngineResult<()> {
-    let room = k.room(street)?;
-    let house = k.room(&format!("house_{id}"))?;
-    let mid = (house.mid - room.mid).with_y(0.);
+/// The front of the house whose room is `id`, round the mouth of its door way. `out` and all it
+/// is made of are the map's metres. Without a `glow` nobody lives there.
+pub(super) fn front(k: &mut Works, id: &str, street: &str, out: Vec3, glow: Option<Glow>) -> EngineResult<()> {
+    let street = k.room(street)?;
+    // All of it stands in the frame of the room behind, however the street is turned.
+    let room = k.room(id)?;
     let side = Y.cross(out).normalize();
+    let from = out * (street.mid - room.mid).dot(out) + Y * (street.mid.y - room.mid.y);
     // The street's wall on both sides of the way: the front stands clear of the nearer one.
-    let from = mid - out * mid.dot(out);
     let near = BOTH.iter().filter_map(|s| room.wall(from + side * *s * 3.1 + Y * 1.8, -out, 40.)).map(|p| p.dot(out)).reduce(f32::max);
     let near = near.ok_or_else(|| bad(format!("{id}: no wall for the front of the house")))?;
-    let f = Front { foot: from + out * (near + 0.5) - Y * 0.1, side, up: Y, out, half: FRONT_M, storeys: STOREYS_M };
-    let lived_in = id != "midwife";
+    let f = Front { foot: from + out * (near + 0.5 - from.dot(out)) - Y * 0.1, side, up: Y, out, half: FRONT_M, storeys: STOREYS_M };
     let mut m = Casting::default();
     let dark = |k: &mut Works| dimmed(oak(), k.rng.range([0.6, 1.05]));
     let shade = rgb(255, 250, 236).lerp(rgb(206, 198, 170), k.rng.f32());
@@ -142,17 +143,17 @@ fn front(k: &mut Works, id: &str, street: &str, out: Vec3) -> EngineResult<()> {
         m.joist(f.at(x * (FRONT_M - 0.1), low + 0.2, z), f.at(x * (FRONT_M - 0.1), low + high - 0.2, z), 0.23, dark(k))?;
     }
     for x in [-0.67, 0.67] {
-        m.window(&f, Vec3::new(x * FRONT_M, low + high * 0.54, z), [0.62, 0.6], lived_in, &mut k.rng)?;
+        m.window(&f, Vec3::new(x * FRONT_M, low + high * 0.54, z), [0.62, 0.6], glow, &mut k.rng)?;
     }
     for s in BOTH {
         m.joist(f.at(s * 1.2, low + 0.25, z - 0.02), f.at(s * 0.1, low + high - 0.25, z - 0.02), 0.16, dark(k))?;
     }
     eaves(&mut m, &f, k)?;
-    if lived_in {
+    if let Some(glow) = glow {
         let hook = f.at(PORCH_M + 0.05, 2.62, 0.14);
         m.joist(hook, hook + f.out * 0.62, 0.06, iron())?;
         m.joist(hook - Y * 0.35, hook + f.out * 0.36, 0.045, iron())?;
-        m.lantern(hook + f.out * 0.5 - Y * 0.37)?;
+        m.lantern(hook + f.out * 0.5 - Y * 0.37, glow)?;
     } else {
         // An empty hook.
         let hook = f.at(PORCH_M + 0.05, 2.62, 0.14);
@@ -187,29 +188,29 @@ fn eaves(m: &mut Casting, f: &Front, k: &mut Works) -> EngineResult<()> {
 
 /// The two level ways of a house: along its door wall and from the door back into it.
 #[derive(Clone, Copy)]
-struct Ways {
-    along: Vec3,
-    back: Vec3,
+pub(super) struct Ways {
+    pub along: Vec3,
+    pub back: Vec3,
 }
 
 impl Ways {
-    fn at(&self, a: f32, y: f32, b: f32) -> Vec3 {
+    pub fn at(&self, a: f32, y: f32, b: f32) -> Vec3 {
         self.along * a + self.back * b + Y * y
     }
 }
 
 /// One room of a house, in its own metres: `a` along, `b` back, from its middle.
-struct House<'a> {
-    room: Room<'a>,
-    on: Ways,
+pub(super) struct House<'a> {
+    pub room: Room<'a>,
+    pub on: Ways,
     /// The drawn walls: left and right of the middle, and the back.
-    walls: [f32; 3],
-    m: Casting,
+    pub walls: [f32; 3],
+    pub m: Casting,
     silver: Mesh,
 }
 
 impl<'a> House<'a> {
-    fn new(room: Room<'a>, out: Vec3) -> Self {
+    pub fn new(room: Room<'a>, out: Vec3) -> Self {
         let (along, back) = (Y.cross(out), -out);
         // The nearest of several looks, so that nothing stands in a bulge of the wall.
         let look = |dir: Vec3| {
@@ -225,20 +226,20 @@ impl<'a> House<'a> {
     }
 
     /// A sawn piece with its middle at `c`, `half` along, up and back. It stops nobody.
-    fn piece(&mut self, c: [f32; 3], half: [f32; 3], tint: Color, k: &mut Rng) -> EngineResult<()> {
+    pub fn piece(&mut self, c: [f32; 3], half: [f32; 3], tint: Color, k: &mut Rng) -> EngineResult<()> {
         let c = self.on.at(c[0], c[1], c[2]);
         block(&mut self.m.enamel, c, [self.on.along, Y, -self.on.back], Vec3::from_array(half), tint, SAWN, k)
     }
 
     /// Whoever walks is stopped by this box.
-    fn stop(&mut self, c: [f32; 3], half: [f32; 3]) {
+    pub fn stop(&mut self, c: [f32; 3], half: [f32; 3]) {
         let c = self.on.at(c[0], c[1], c[2]);
         let half = (self.on.along * half[0] + self.on.back * half[2]).abs() + Y * half[1];
         self.m.stops.push((c, half));
     }
 
     /// Four legs and a top of three boards: `at` its middle, `half` as wide and deep, `y` high.
-    fn table(&mut self, at: [f32; 2], half: [f32; 2], y: f32, tint: Color, k: &mut Rng) -> EngineResult<()> {
+    pub fn table(&mut self, at: [f32; 2], half: [f32; 2], y: f32, tint: Color, k: &mut Rng) -> EngineResult<()> {
         for i in 0..3 {
             let b = at[1] + (i as f32 - 1.) * half[1] * 0.67;
             self.piece([at[0], y - 0.035, b], [half[0], 0.035, half[1] * 0.325], dimmed(tint, k.range([0.75, 1.05])), k)?;
@@ -253,7 +254,7 @@ impl<'a> House<'a> {
     }
 
     /// Boards on the back wall, `n` of them from `y` up, and the uprights that hold them.
-    fn shelves(&mut self, a: f32, half: f32, y: f32, n: usize, k: &mut Rng) -> EngineResult<f32> {
+    pub fn shelves(&mut self, a: f32, half: f32, y: f32, n: usize, k: &mut Rng) -> EngineResult<f32> {
         let b = self.walls[2] - 0.34;
         let top = y + (n - 1) as f32 * 0.55;
         for i in 0..n {
@@ -267,9 +268,10 @@ impl<'a> House<'a> {
     }
 
     /// A lantern that hangs from the ceiling on its cord, over `a`, `b`.
-    fn lamp(&mut self, a: f32, b: f32, color: Color, power: f32) -> EngineResult<()> {
+    pub fn lamp(&mut self, a: f32, b: f32, color: Color, power: f32) -> EngineResult<()> {
         let p = self.on.at(a, 2.75, b);
-        cord(&mut self.m.enamel, p + Y * 0.34, self.on.at(a, PEAT_M, b), [0., 0.014], rgb(120, 104, 80))?;
+        let roof = super::works::roof_over(&self.room, p.x, p.z).max(PEAT_M);
+        cord(&mut self.m.enamel, p + Y * 0.34, p.with_y(roof + 0.1), [0., 0.014], rgb(120, 104, 80))?;
         for (y, r, h) in [(-0.2, 0.12, 0.05), (0.17, 0.12, 0.05)] {
             turned(&mut self.m.bronze, p + Y * y, [(0., r, 0.), (h, r, 0.), (h + 0.1, 0.02, 0.)], 6, iron())?;
         }
@@ -279,7 +281,7 @@ impl<'a> House<'a> {
     }
 
     /// A stool with three legs.
-    fn stool(&mut self, a: f32, b: f32) -> EngineResult<()> {
+    pub fn stool(&mut self, a: f32, b: f32) -> EngineResult<()> {
         let c = self.on.at(a, 0., b);
         turned(&mut self.m.enamel, c, [(0.42, 0.2, 0.), (0.47, 0.21, 0.), (0.48, 0., 0.)], 12, dimmed(oak(), 0.9))?;
         turned(&mut self.m.enamel, c, [(0.415, 0., 0.), (0.42, 0.2, 0.)], 12, dimmed(oak(), 0.6))?;
@@ -293,7 +295,7 @@ impl<'a> House<'a> {
 
     /// Daub between the posts, on every wall but where a way goes through it. What stands at a wall
     /// stands off the daub afterwards.
-    fn plaster(&mut self, k: &mut Works) -> EngineResult<()> {
+    pub fn plaster(&mut self, k: &mut Works) -> EngineResult<()> {
         const DEEP_M: f32 = 0.2;
         let [l, r, d] = self.walls;
         let f = self.front();
@@ -327,7 +329,7 @@ impl<'a> House<'a> {
     }
 
     /// Floorboards, from the door to the back wall.
-    fn boards(&mut self, k: &mut Works) -> EngineResult<()> {
+    pub fn boards(&mut self, k: &mut Works) -> EngineResult<()> {
         const TOP_M: f32 = 0.045;
         let [l, r, d] = self.walls;
         let n = ((l + r) / 0.31) as usize;
@@ -354,7 +356,7 @@ impl<'a> House<'a> {
     }
 
     /// Corner posts, a plate round the walls and the beams of the ceiling.
-    fn beams(&mut self, k: &mut Works) -> EngineResult<()> {
+    pub fn beams(&mut self, k: &mut Works) -> EngineResult<()> {
         let [l, r, d] = self.walls;
         let front = 0.35 - self.front();
         for a in [-l + 0.14, r - 0.14] {
@@ -373,7 +375,7 @@ impl<'a> House<'a> {
         Ok(())
     }
 
-    fn done(mut self, k: &mut Works) -> EngineResult<()> {
+    pub fn done(mut self, k: &mut Works) -> EngineResult<()> {
         if self.silver.face_count() > 0 {
             finish::silver()?.apply_scaled(&mut self.silver, 0.8)?;
             self.silver.set_surface_material(SurfaceMaterial { metallic: 0.92, roughness: 0.3, ..Default::default() });
@@ -383,7 +385,7 @@ impl<'a> House<'a> {
     }
 
     /// A bowl, open at the top.
-    fn bowl(&mut self, a: f32, y: f32, b: f32, r: f32, tint: Color) -> EngineResult<()> {
+    pub fn bowl(&mut self, a: f32, y: f32, b: f32, r: f32, tint: Color) -> EngineResult<()> {
         let c = self.on.at(a, y, b);
         turned(&mut self.m.enamel, c, [(0., r * 0.45, 0.), (r * 0.35, r * 0.9, 0.), (r * 0.6, r, 0.), (r * 0.6, r * 0.9, 0.), (r * 0.2, r * 0.4, 0.), (r * 0.18, 0., 0.)], 14, tint)
     }
@@ -421,7 +423,7 @@ impl<'a> House<'a> {
     }
 
     /// A cloth `[wide, long]` hanging down from `y` in soft folds beside the left or right wall.
-    fn hang(&mut self, a: f32, b: f32, y: f32, [wide, long]: [f32; 2], tint: Color) -> EngineResult<()> {
+    pub fn hang(&mut self, a: f32, b: f32, y: f32, [wide, long]: [f32; 2], tint: Color) -> EngineResult<()> {
         const N: usize = 8;
         let step = wide / N as f32;
         for i in 0..N {
@@ -532,7 +534,7 @@ impl<'a> House<'a> {
     }
 
     /// A bed along the left wall with its middle at `a`, `b`.
-    fn bed(&mut self, a: f32, b: f32, g: &mut Rng) -> EngineResult<()> {
+    pub fn bed(&mut self, a: f32, b: f32, g: &mut Rng) -> EngineResult<()> {
         self.piece([a, 0.34, b], [0.5, 0.05, 1.02], oak(), g)?;
         for e in BOTH {
             let h = if e > 0. { 0.55 } else { 0.38 };
@@ -654,7 +656,7 @@ impl<'a> House<'a> {
     }
 
     /// Books in rows on a shelf: `y` the board they stand on.
-    fn books(&mut self, a: [f32; 2], y: f32, b: f32, g: &mut Rng) -> EngineResult<()> {
+    pub fn books(&mut self, a: [f32; 2], y: f32, b: f32, g: &mut Rng) -> EngineResult<()> {
         const COVERS: [[u8; 3]; 4] = [[104, 62, 48], [74, 82, 62], [92, 84, 70], [58, 62, 78]];
         let mut x = a[0];
         while x < a[1] {
@@ -818,7 +820,7 @@ impl<'a> House<'a> {
         Ok(())
     }
 
-    fn seed(&self, n: u64) -> u64 {
-        self.room.warren().file().seed ^ (n * 7919)
+    pub fn seed(&self, n: u64) -> u64 {
+        self.room.warren().file().seed ^ n.wrapping_mul(7919)
     }
 }

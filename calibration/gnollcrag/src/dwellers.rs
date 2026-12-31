@@ -14,7 +14,7 @@ use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::host::sweeps::Sweep;
 use solvane_game::fx_bodies::FxBody;
 use solvane_game::rites_shown::RiteLights;
-use solvane_rules::{Rules, UnitId};
+use solvane_rules::Rules;
 use std::path::Path;
 
 /// One creature: its model and where it stands.
@@ -155,7 +155,7 @@ impl Dwellers {
             }
             fx.update(world, *body, medium, d.at, d.yaw_deg, scale, true, frame.time, frame.dt, i as u32)?;
         }
-        let lights: Vec<_> = (0..).zip(&self.all).filter_map(|(i, d)| Some((i as UnitId, d.at, self.sung, d.light_m?))).collect();
+        let lights: Vec<_> = (0..).zip(&self.all).filter_map(|(i, d)| Some((i, d.at, self.sung, d.light_m?))).collect();
         self.rites.show(world, &lights, 1.0)?;
         self.lamps.update(world, &self.rules.ai.hangs.fire_eaters, &self.eaters, frame.dt)
     }

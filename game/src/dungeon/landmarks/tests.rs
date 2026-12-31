@@ -378,7 +378,7 @@ fn pyre_field_catacombs_interior() {
 #[ignore = "slow: walks every metre of the dressed barrow"]
 fn star_circle_barrow_interior() {
     let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "star_circle_barrow").unwrap();
-    connected(&w, 5, 1);
+    connected(&w, 11, 1);
     check_routes(&w, None);
 }
 
@@ -386,7 +386,7 @@ fn star_circle_barrow_interior() {
 #[ignore = "slow: walks every metre of the dressed dig"]
 fn mirelles_flooded_dig_interior() {
     let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "mirelles_flooded_dig").unwrap();
-    connected(&w, 5, 1);
+    connected(&w, 11, 1);
     check_routes(&w, None);
 }
 

@@ -1,6 +1,6 @@
 {
  "entrance_style": "bare",
- "note": "Straight-cut earth in coloured bands, planks and string, fallen white columns, and at the bottom a blue mosaic standing in still water.",
+ "note": "Straight-cut earth in coloured bands, planks and string, fallen white columns, a blue mosaic standing in still water, and a stepped pit before a temple front that lies on its side.",
  "views": {
   "approach": {"eye": [-1699, 74, 1504], "look": [-1700, 65, 1550]},
   "yard": {"eye": [-1699, 65.8, 1540], "look": [-1700, 64, 1560]},
@@ -12,7 +12,15 @@
   "breach": {"eye": [-1737, 43.8, 1671], "look": [-1749, 43, 1665]},
   "sea_gate": {"eye": [-1649, 45, 1703], "look": [-1648, 47.5, 1735]},
   "sea_gate_side": {"eye": [-1658, 44.8, 1716], "look": [-1644, 47, 1735]},
-  "sea_gate_back": {"eye": [-1645, 45, 1731], "look": [-1650, 46, 1704]}
+  "sea_gate_back": {"eye": [-1645, 45, 1731], "look": [-1650, 46, 1704]},
+  "face": {"eye": [-1709, 42.2, 1726.5], "look": [-1712, 36, 1780]},
+  "face_back": {"eye": [-1716, 33.9, 1779], "look": [-1710, 38, 1740]},
+  "bench": {"eye": [-1724, 38, 1743], "look": [-1705, 35, 1764]},
+  "pit": {"eye": [-1702, 34, 1759], "look": [-1714, 36, 1782]},
+  "fallen_house": {"eye": [-1712, 34, 1791], "look": [-1706, 35, 1801]},
+  "house_ceiling": {"eye": [-1706, 34, 1800], "look": [-1722, 36, 1796]},
+  "volunteers_hole": {"eye": [-1725.4, 45.8, 1700.6], "look": [-1730.5, 44.8, 1705]},
+  "kept_things": {"eye": [-1628, 46.8, 1688], "look": [-1621.5, 46, 1685]}
  },
  "lights": {"torch": {"color": [150, 196, 255], "strength": 1.7, "reach_m": 10.0}, "brazier": {"color": [255, 206, 140], "strength": 1.7, "reach_m": 8.0}, "fire": {"color": [255, 206, 140], "strength": 2.0, "reach_m": 8.0}},
  "eye_brighter_stops": 1.9,
@@ -21,6 +29,9 @@
  "landmarks": [
   {"chamber": "long_trench", "form": "shoring"},
   {"chamber": "finds_shed", "form": "shoring"},
+  {"chamber": "face_head", "form": "shoring"},
+  {"chamber": "face_bench", "form": "shoring"},
+  {"chamber": "face_pit", "form": "shoring"},
   {"chamber": "long_trench", "form": "toppled_columns"},
   {"chamber": "column_hall", "form": "toppled_columns"},
   {"chamber": "sea_gate", "form": "sea_gate_mosaic"}
@@ -32,6 +43,8 @@
    "lamp": {"file": "sovereign/prop_light_ship_lantern.glb", "scale": 1.0, "glow_m": 1.75, "solid": [0.35, 1.2, 0.35]},
    "astrolabe": {"file": "lights/prop_light_astrolabe_bowl.glb", "scale": 1.3, "glow_m": 1.7, "solid": [0.5, 1.0, 0.5]},
    "crystal": {"file": "lights/prop_light_storm_crystal.glb", "scale": 0.9, "glow_m": 1.2, "solid": [0.3, 0.9, 0.3]},
+   "bedroll": {"file": "pockets/prop_bedroll.glb", "scale": 1.0},
+   "basket": {"file": "dig/prop_spoil_basket.glb", "scale": 1.0, "solid": [0.4, 0.4, 0.4]},
    "barrow": {"file": "pockets/prop_wheelbarrow.glb", "scale": 1.0, "solid": [0.5, 0.4, 0.8]},
    "crate": {"file": "pockets/prop_crate.glb", "scale": 1.0, "solid": [0.5, 0.5, 0.5]},
    "drum": {"file": "pockets/prop_concord_column_drum.glb", "scale": 1.0, "solid": [0.7, 0.6, 0.7]},
@@ -85,7 +98,23 @@
    {"prop": "astrolabe", "in": "sea_gate", "at": [-0.82, 0.8], "yaw_deg": 0},
    {"prop": "astrolabe", "in": "sea_gate", "at": [0.82, 0.8], "yaw_deg": 0},
    {"prop": "legate", "in": "sea_gate", "at": [-0.55, -0.82], "yaw_deg": 20},
-   {"prop": "barrow", "in": "sea_gate", "at": [0.72, -0.05], "yaw_deg": -100}
+   {"prop": "barrow", "in": "sea_gate", "at": [0.72, -0.05], "yaw_deg": -100},
+   {"prop": "barrow", "in": "face_head", "at": [0.42, -0.45], "yaw_deg": 200},
+   {"prop": "crate", "in": "face_head", "at": [0.56, -0.62], "yaw_deg": 20},
+   {"prop": "basket", "in": "face_head", "at": [-0.2, 0.3], "yaw_deg": 0},
+   {"prop": "basket", "in": "face_head", "at": [-0.24, 0.42], "yaw_deg": 60},
+   {"prop": "barrow", "in": "face_bench", "at": [-0.3, 0.42], "yaw_deg": 80},
+   {"prop": "drum", "in": "face_bench", "at": [0.12, 0.4], "yaw_deg": 35},
+   {"prop": "basket", "in": "face_bench", "at": [0.3, 0.2], "yaw_deg": 10},
+   {"prop": "crate", "in": "face_bench", "at": [-0.62, 0.5], "yaw_deg": 50},
+   {"prop": "drum", "in": "face_pit", "at": [-0.5, 0.42], "yaw_deg": 70},
+   {"prop": "capital", "in": "face_pit", "at": [-0.62, 0.2], "yaw_deg": 200},
+   {"prop": "drum", "in": "face_pit", "at": [0.62, 0.46], "yaw_deg": 15},
+   {"prop": "barrow", "in": "face_pit", "at": [0.36, -0.5], "yaw_deg": -30},
+   {"prop": "basket", "in": "face_pit", "at": [0.3, -0.3], "yaw_deg": 0},
+   {"prop": "basket", "in": "face_pit", "at": [-0.34, 0.1], "yaw_deg": 40},
+   {"prop": "bedroll", "in": "volunteers_hole", "at": [-0.6, -0.1], "yaw_deg": 80},
+   {"prop": "bedroll", "in": "volunteers_hole", "at": [-0.58, 0.2], "yaw_deg": 100}
   ],
   "clusters": [[{"prop": "crate", "at": [0, 0.2], "yaw_deg": 20}, {"prop": "crate", "at": [1.1, 0.35], "yaw_deg": 65}], [{"prop": "drum", "at": [0, 0.3], "yaw_deg": 40}]],
   "bare": [
@@ -94,7 +123,13 @@
    "breach",
    "sea_gate",
    "gate_basin",
-   "breach_basin"
+   "breach_basin",
+   "face_head",
+   "face_bench",
+   "face_pit",
+   "fallen_house",
+   "volunteers_hole",
+   "kept_things"
   ]
  }
 }

@@ -482,7 +482,7 @@ mod tests {
         assert!(!view.sighting(feet, eye + Z * 2., ray));
         assert!(!view.sighting(feet, eye - Y * 0.34, ray));
         // The middle of an odd number of bays is clear of dock posts.
-        let span = &w.file().crossings[0];
+        let span = w.file().crossings.iter().find(|s| s.kind == SpanKind::Gantry).unwrap();
         assert_eq!((span.length() / 2.5).round() as u32 % 2, 1);
         for y in [-2., 0., 2.] {
             for z in [-1.5, 0., 1.5] {
