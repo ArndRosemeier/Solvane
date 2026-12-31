@@ -4,6 +4,28 @@ use super::*;
 /// Nave half across, springs, crown, half along, bays.
 const NAVE: [f32; 5] = [7.5, 10.4, 20., 40., 7.];
 
+/// Where the living glass of data/encounters stands in the arcades (x, z in
+/// the world): those bays stay empty, and every other mirror here is broken.
+const LIVING: [[f32; 2]; 7] = [
+    [-1979.5, 1698.4],
+    [-1972.5, 1681.6],
+    [-1993.5, 1681.6],
+    [-2000.5, 1698.4],
+    [-2014.5, 1698.4],
+    [-2014.5, 1681.6],
+    [-2021.5, 1681.6],
+];
+
+/// A mirror that broke long ago, by the door of the vestibule: what the glass
+/// on the other side of the door would look like without anybody in it.
+pub(super) fn dead_glass(w: &Warren) -> EngineResult<Room> {
+    let floor = Room::new(w, "vestibule")?.at.position.y;
+    let at = Place::new(-1979.2, floor, 1638.2).with_yaw_deg(180.);
+    let mut room = Room::at(at, 315);
+    looking_glass(&mut room, Vec3::ZERO, 1., true)?;
+    Ok(room)
+}
+
 pub(super) fn nave(w: &Warren) -> EngineResult<Room> {
     let mut room = Room::new(w, "mirrors")?;
     let [half, spring, crown, b, bay] = NAVE;
@@ -132,8 +154,13 @@ fn side_bay(room: &mut Room, i: i32, k: f32, z: f32) -> EngineResult<()> {
         bookcase(&mut room.m, back, X * -k, 5.6, 6.6, &mut rng)?;
         spilt_books(&mut room.m, back - X * (k * 2.), &mut rng, 7, 1.2)?;
     }
+    let stand = v(k * (half + 0.9), 0., z);
+    let here = room.at.to_matrix().transform_point3(stand);
+    if LIVING.iter().any(|p| flat::dist(*p, here) < 1.5) {
+        return Ok(());
+    }
     if (i + i32::from(k > 0.)).rem_euclid(2) == 0 && room.free(v(x, 1., z), 1.8) {
-        looking_glass(room, v(k * (half + 0.9), 0., z), -k, rng.f32() < 0.4)?;
+        looking_glass(room, stand, -k, true)?;
     } else if rng.f32() < 0.6 {
         candles(
             &mut room.m,

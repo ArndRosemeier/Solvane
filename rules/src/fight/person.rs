@@ -6,7 +6,7 @@
 //! The simulator's groups ([`crate::skirmish`]) are played by people. The game
 //! and the duels never make one.
 use super::{Fight, UnitId};
-use crate::data::{Ability, Cc, MovementFx, Periodic, Stat, StatusDef, TargetKind, Who};
+use crate::data::{Ability, Cc, Condition, MovementFx, Periodic, Stat, StatusDef, TargetKind, Who};
 use crate::fight::pet_orders::PetCommand;
 use crate::fight::Side;
 use solvane_base::flat;
@@ -197,12 +197,17 @@ impl Fight<'_> {
             .collect()
     }
 
+    /// It has to come close to strike.
+    fn by_hand(&self, foe: UnitId) -> bool {
+        self.units[foe].sheet.behaviour.preferred_range <= self.units[foe].sheet.reach + 0.5
+    }
+
     /// Asleep, or rooted where it reaches nobody.
     fn parked(&self, foe: UnitId) -> bool {
         let reach = self.units[foe].sheet.reach + 0.5;
         self.has_cc(foe, Cc::Mez)
             || self.has_cc(foe, Cc::Root)
-                && self.units[foe].sheet.behaviour.preferred_range <= reach
+                && self.by_hand(foe)
                 && self.units[foe].target.is_none_or(|t| self.gap(foe, t) > reach)
     }
 
@@ -269,12 +274,22 @@ impl Fight<'_> {
         wishes
     }
 
+    /// Whether `c` holds, or shows already that it will: somebody who means to
+    /// break a cast at its end gets ready from its start.
+    fn sees_coming(&self, id: UnitId, target: Option<UnitId>, c: &Condition) -> bool {
+        match c {
+            Condition::TargetCastEndsWithin { .. } => self.check(id, target, &Condition::TargetCasting),
+            Condition::Any { of } => of.iter().any(|c| self.sees_coming(id, target, c)),
+            _ => self.check(id, target, c),
+        }
+    }
+
     fn look_round(&self, id: UnitId, p: &mut Person) {
         let (u, now) = (&self.units[id], self.t);
         let steps = &u.sheet.rotation;
         p.seen.resize(steps.len(), None);
         for (since, step) in p.seen.iter_mut().zip(steps) {
-            keep(since, step.when.iter().all(|c| self.check(id, u.target, c)), now);
+            keep(since, step.when.iter().all(|c| self.sees_coming(id, u.target, c)), now);
         }
         let share = |o: UnitId| self.units[o].hp / self.max_hp(o);
         let foes_hp = self.attackers(id).iter().map(|&f| self.units[f].hp).sum();
@@ -349,7 +364,7 @@ impl Fight<'_> {
         for f in others {
             let foe = &self.units[f];
             // A root holds nobody who strikes from there, unless they then walk off.
-            let far = self.kites(id, f) || self.gap(f, foe.target.unwrap_or(id)) > foe.sheet.reach + 1.5;
+            let far = self.by_hand(f) && (self.kites(id, f) || self.gap(f, foe.target.unwrap_or(id)) > foe.sheet.reach + 1.5);
             for a in &u.sheet.abilities {
                 // Sung over a whole room it reaches those who are near enough.
                 let reaches = a.target == TargetKind::Enemy
@@ -383,9 +398,11 @@ impl Fight<'_> {
         }
     }
 
-    /// Awake enemies that are after `id`.
+    /// Awake enemies that run after `id` to strike it by hand. Keeping away
+    /// from one that shoots or casts helps nobody.
     fn chasers(&self, id: UnitId) -> Vec<UnitId> {
         (self.attackers(id).into_iter())
+            .filter(|&f| self.by_hand(f))
             .filter(|&f| self.units[f].target == Some(id) && !self.has_cc(f, Cc::Mez) && !self.has_cc(f, Cc::Fear))
             .collect()
     }

@@ -866,8 +866,22 @@
     "wounded": true
   },
   "first_lessons": [
-    {"ability": "second_wind", "description": "Spend Momentum to recover", "outcome": "heal", "when": [{"if": "target_hp_below", "pct": 0.75}]},
-    {"ability": "strike_of_iron", "description": "Build Momentum", "outcome": "hit"}
+    {
+      "ability": "second_wind",
+      "description": "Spend Momentum to recover",
+      "outcome": "heal",
+      "when": [
+        {
+          "if": "target_hp_below",
+          "pct": 0.75
+        }
+      ]
+    },
+    {
+      "ability": "strike_of_iron",
+      "description": "Build Momentum",
+      "outcome": "hit"
+    }
   ],
   "rotation": [
     {
@@ -1491,6 +1505,22 @@
             "value": 0.004
           }
         ]
+      }
+    },
+    {
+      "level": 9,
+      "name": "Against the Odds",
+      "text": "The more of them, the steadier the warrior. While two or more enemies fight you, and for 15 seconds after, your Endurance comes back half again as fast.",
+      "status": {
+        "id": "against_the_odds",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "regen_pct",
+            "value": 0.5
+          }
+        ],
+        "outnumbered": 15
       }
     }
   ]

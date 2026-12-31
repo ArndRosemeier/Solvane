@@ -10,6 +10,7 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
     let own = d.places.len();
     crate::dungeon::landmarks::lanterncap::dress(w, d);
     crate::dungeon::landmarks::rustworks::dress(w, d);
+    crate::dungeon::landmarks::below_market::dress(w, d);
     for stand in &d.places[own..] {
         if let Some((at, _)) = stand.chamber.as_deref().and_then(|id| w.chamber_spot(id, stand.at).ok()) {
             occupied.push((at, BERTH_M));
@@ -26,8 +27,7 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
             match id {
                 "dew_step" | "milk_vein" | "moth_nest" | "reed_gate" | "spore_rim"
                 | "gill_throne" | "glassroot" => ["star_glass_cluster", "shelf_fungi"],
-                "tally_house" | "false_scales" | "oil_cellar" | "debtors_gate"
-                | "cartographers_turn" => ["crate_prop", "flour_sacks"],
+                "cartographers_turn" => ["crate_prop", "flour_sacks"],
                 "float_house" | "eel_pens" | "drowned_net" | "fisher_gate" | "last_ferry"
                 | "salt_hook" => ["cask", "canvas_bundle"],
                 "hinge" | "high_chain" | "gargoyle_roof" | "chain_court" | "loadstone"

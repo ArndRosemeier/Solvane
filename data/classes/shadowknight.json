@@ -768,8 +768,23 @@
     "wounded": true
   },
   "first_lessons": [
-    {"ability": "vampiric_embrace", "description": "Spend Dread to drain on blows", "outcome": {"status": "vampiric_embrace"}, "when": [{"if": "in_combat"}]},
-    {"ability": "siphon_strike", "description": "Build Dread", "outcome": "hit"}
+    {
+      "ability": "vampiric_embrace",
+      "description": "Spend Dread to drain on blows",
+      "outcome": {
+        "status": "vampiric_embrace"
+      },
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "siphon_strike",
+      "description": "Build Dread",
+      "outcome": "hit"
+    }
   ],
   "rotation": [
     {
@@ -1382,6 +1397,32 @@
       },
       "cast": 0.8,
       "description": "Lead three skeletons in your footsteps. Breathe underwater."
+    }
+  ],
+  "passives": [
+    {
+      "level": 9,
+      "name": "Feast of Many",
+      "text": "More foes only feed the darkness. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage, deal 25% more and Mana comes back twice as fast.",
+      "status": {
+        "id": "feast_of_many",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.25
+          },
+          {
+            "stat": "regen_pct",
+            "value": 1.0
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.25
+          }
+        ],
+        "outnumbered": 15
+      }
     }
   ]
 }
