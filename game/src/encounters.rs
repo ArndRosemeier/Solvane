@@ -678,6 +678,8 @@ impl EncountersFile {
 pub enum Hanging {
     Near(f32),
     Returns { near: f32, then: Vec<Roost> },
+    /// In the open land, so high (m) over the ground on a thread from a crown.
+    Silk { near: f32, high: f32 },
 }
 
 /// A further place under a roof, in world metres; `y` is the floor below it.
@@ -694,13 +696,20 @@ pub struct Roost {
 impl Hanging {
     pub fn near(&self) -> f32 {
         match self {
-            Self::Near(near) | Self::Returns { near, .. } => *near,
+            Self::Near(near) | Self::Returns { near, .. } | Self::Silk { near, .. } => *near,
         }
     }
     pub fn then(&self) -> &[Roost] {
         match self {
-            Self::Near(_) => &[],
+            Self::Near(_) | Self::Silk { .. } => &[],
             Self::Returns { then, .. } => then,
+        }
+    }
+    /// How high over the ground it hangs on silk in the open.
+    pub fn silk(&self) -> Option<f32> {
+        match self {
+            Self::Silk { high, .. } => Some(*high),
+            Self::Near(_) | Self::Returns { .. } => None,
         }
     }
 }
@@ -716,9 +725,17 @@ fn check_hangs(c: &Camp) -> Result<(), EncounterError> {
     if hung.len() > 2 {
         why.push("holds no more than two of them: they come down together");
     }
+    let silk: Vec<f32> = c.mobs.iter().filter_map(|m| m.hangs.as_ref().and_then(Hanging::silk)).collect();
+    if silk.iter().any(|high| !(4.0..=12.0).contains(high)) {
+        why.push("hangs 4 to 12 m high in the open");
+    }
+    let open = silk.len() == c.mobs.len() && c.y.is_none();
     let below = c.mobs.iter().all(|m| m.lies.is_none());
-    if !hung.is_empty() && ((below && c.y.is_none()) || c.patrol.is_some() || c.site.is_some() || c.nest.is_some()) {
-        why.push("stands still (in a dungeon with a `y`), without a patrol, a site or a nest");
+    if !hung.is_empty() && !open && ((below && c.y.is_none()) || !silk.is_empty()) {
+        why.push("stands in a dungeon (`y`), or all of them on silk or behind cover in the open");
+    }
+    if !hung.is_empty() && (c.patrol.is_some() || c.site.is_some() || c.nest.is_some()) {
+        why.push("stands still, without a patrol, a site or a nest");
     }
     if c.mobs.iter().any(|m| [m.hangs.is_some(), m.statue.is_some(), m.lies.is_some()].into_iter().filter(|w| *w).count() > 1) {
         why.push("has them under the roof, as statues or behind cover, one of these each");

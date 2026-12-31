@@ -4028,6 +4028,24 @@
         {"what": "prop:rag_stake", "at": [3.1, -2.4], "yaw_deg": 15},
         {"what": "lod:granite_slab", "at": [0, 0], "ring": [4, 7], "count": 9, "scale": [0.18, 0.45], "sink_m": 0.08}
       ]
-    }
+    },
+    {"id": "bled_giant", "name": "The Bled Giant", "kind": "composed", "at": [7391.0, -1689.3], "radius_m": 11, "yaw_deg": 0, "seed": 61431, "terrain": {"kind": "pad", "blend": 1.0}, "ground": {"paint": "trodden", "paint_strength": 0.8, "clear_trees_m": 10, "suppress_grass": 0.8, "suppress_wild": 0.9, "suppress_cliffs": true}, "discoverable": true, "anchor": [-4.2, -1.2], "lore": {"anchor_label": "Tub of amber", "title": "The Bled Giant", "body": "Sixty pegs in one tree, and every one of them weeps. The tub under it is full to the hoops. Somebody has scratched strokes into the rim, five and five and five, and the last bundle is not finished. The Singers say a giant takes three hundred years to close a wound.", "discovery_xp": 35}, "dress": [
+      {"what": "prop:sap_kettle", "at": [0, 0], "yaw_deg": 20, "lamp": {"color": [255, 150, 60], "intensity": 2.2, "range_m": 9, "height_m": 0.45}},
+      {"what": "prop:campfire_ring", "at": [0, 0], "scale": [0.55, 0.55]},
+      {"what": "prop:sap_tub", "at": [-6.2, -3.0], "yaw_deg": 60, "lamp": {"color": [255, 176, 70], "intensity": 0.7, "range_m": 4, "height_m": 1.9}},
+      {"what": "prop:sap_tub", "at": [-4.0, -6.2], "yaw_deg": 200, "scale": [0.8, 0.8]},
+      {"what": "prop:amber_sledge", "at": [4.6, 3.4], "yaw_deg": 60},
+      {"what": "prop:barrel", "at": [2.3, 5.6], "yaw_deg": 10},
+      {"what": "prop:barrel", "at": [3.1, 6.1], "yaw_deg": 80},
+      {"what": "prop:barrel", "at": [1.6, 6.4], "yaw_deg": 140},
+      {"what": "prop:crate_prop", "at": [6.6, 0.4], "yaw_deg": 25},
+      {"what": "prop:cordwood_rank", "at": [2.6, -5.6], "yaw_deg": 75},
+      {"what": "prop:chopping_block", "at": [0.6, -3.9], "yaw_deg": 10},
+      {"what": "prop:bedroll", "at": [6.6, -3.0], "yaw_deg": 100},
+      {"what": "prop:bedroll", "at": [6.0, -5.0], "yaw_deg": 70},
+      {"what": "prop:canvas_bundle", "at": [7.6, -4.2], "yaw_deg": 30},
+      {"what": "prop:rag_stake", "at": [-1.5, 7.6], "yaw_deg": 15},
+      {"what": "lod:granite_slab", "at": [0, 0], "ring": [6.5, 10], "count": 7, "scale": [0.15, 0.4], "sink_m": 0.08}
+    ]}
   ]
 }

@@ -1765,7 +1765,7 @@ fn generate_models(crowns: &mut foliage::CrownMap, low: &mut foliage::LowMap) ->
         foliage::add_low(low, name, &variants);
         add_plant_models(&mut out, name, &variants);
     }
-    out.push(giants::models(crowns)?);
+    out.extend(giants::models(crowns)?);
     wet_rock::prepare(&mut out)?;
     seabed::prepare(&mut out)?;
     strand::prepare(&mut out)?;

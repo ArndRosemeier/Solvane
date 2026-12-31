@@ -61,6 +61,10 @@ pub fn props_dir() -> PathBuf {
 /// `game/assets/props`; reuses `gnoll/palisade.glb`, `gnoll/totem.glb` and four
 /// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
+    // Where sap thieves boil the giants' amber down.
+    ("sap_kettle", "pockets/prop_sap_kettle.glb"),
+    ("sap_tub", "pockets/prop_sap_tub.glb"),
+    ("amber_sledge", "sovereign/prop_ship_smuggler_sledge.glb"),
     ("concord_milestone", "pockets/prop_concord_milestone.glb"),
     ("waypost_lantern", "pockets/prop_waypost_lantern.glb"),
     (

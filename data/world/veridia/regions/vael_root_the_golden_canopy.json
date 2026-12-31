@@ -45,37 +45,41 @@
     "glade": 5,
     "fallen_giant": 7,
     "thicket": 4,
-    "outcrop": 5,
+    "outcrop": 8,
     "copse": 1,
     "spring": 2,
-    "pond": 4,
+    "pond": 7,
     "tor": 1
   },
   "pack_slope": 0.4,
   "life": [
     {
       "recipe": "vael_silklings",
-      "per_km2": 5
+      "per_km2": 2
     },
     {
       "recipe": "vael_goldleaf_sprites",
-      "per_km2": 7
+      "per_km2": 2.2
     },
     {
       "recipe": "vael_bough_weaver",
-      "per_km2": 4
+      "per_km2": 1.8
+    },
+    {
+      "recipe": "vael_silk_waiter",
+      "per_km2": 1.0
     },
     {
       "recipe": "vael_mast_boars",
-      "per_km2": 5
+      "per_km2": 2.5
     },
     {
       "recipe": "vael_sap_tappers",
-      "per_km2": 4
+      "per_km2": 1.6
     },
     {
       "recipe": "vael_sap_haulers",
-      "per_km2": 4
+      "per_km2": 1.0
     },
     {
       "recipe": "vael_sap_watch",
@@ -83,15 +87,15 @@
     },
     {
       "recipe": "black_bear_foraging",
-      "per_km2": 3
+      "per_km2": 1.5
     },
     {
       "recipe": "lynx_hunting",
-      "per_km2": 3
+      "per_km2": 1.5
     },
     {
       "recipe": "puma_prowling",
-      "per_km2": 2
+      "per_km2": 1.2
     }
   ],
   "holders": [

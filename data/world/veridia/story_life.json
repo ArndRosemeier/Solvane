@@ -332,6 +332,7 @@
         ],
         "off_m": 20
       }
-    ]
+    ],
+    "bled_giant": [{"recipe": "vael_sap_watch", "off_m": 14.5, "bearing_deg": 60}]
   }
 }
