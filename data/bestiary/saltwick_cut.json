@@ -1,5 +1,5 @@
 {
- "dungeon": {"id": "saltwick_cut", "name": "Saltwick Cut", "zone": "valenport_the_harbor_wards", "levels": [3, 4], "region": "veridia", "lineage": null, "wings": []},
+ "dungeon": {"id": "saltwick_cut", "name": "Saltwick Cut", "zone": "valenport_the_harbor_wards", "levels": [3, 4], "region": "veridia", "small": true, "lineage": null, "wings": []},
  "creatures": [
   {"id": "saltwick_wrecker", "name": "Saltwick wrecker", "family": "humanoid", "levels": [2, 5], "rank": "standard", "where": ["saltwick_cut"], "faction": "cliff_bandits", "note": "Hangs up a lamp where there is no harbour, and waits for the tide to bring the rest."},
   {"id": "saltwick_breaker", "name": "Hull-breaker", "family": "humanoid", "levels": [2, 5], "rank": "standard", "where": ["saltwick_cut"], "faction": "cliff_bandits", "trade": "brawler", "note": "Opens what the sea has not opened."},
