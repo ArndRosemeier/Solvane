@@ -56,6 +56,9 @@ impl Awakening {
             .blend(0.02)
             .transition("idle", "perch", When::trigger("settle"))
             .blend(0.6)
+            // On its rounds it walks, and it stands like a statue wherever it stops.
+            .transition("perch", "walk", When::above("speed", STAND_MPS + 0.1))
+            .blend(0.5)
     }
 
     pub fn show(
@@ -72,22 +75,25 @@ impl Awakening {
         match (watch, world.anim_state(entity)) {
             (Watch::Fighting, Some("perch")) => {
                 world.anim_trigger(entity, "rouse")?;
+                let Some([left, right]) = self.wings.clone() else { return Ok(()) };
                 world.play_layer(
                     entity,
                     WINGS,
                     &self.wake,
                     LayerPlay::once()
-                        .from_joint(self.wings[0].clone())
-                        .from_joint(self.wings[1].clone())
+                        .from_joint(left)
+                        .from_joint(right)
                         .fade_in(0.0)
                         .fade_out(0.16),
                 )
             }
             (Watch::Home, Some("idle")) => {
-                world.stop_layer(entity, WINGS, 0.1)?;
+                if self.wings.is_some() {
+                    world.stop_layer(entity, WINGS, 0.1)?;
+                }
                 world.anim_trigger(entity, "settle")
             }
-            (Watch::Dead, Some(state)) if state != "death" => world.stop_layer(entity, WINGS, 0.0),
+            (Watch::Dead, Some(state)) if state != "death" && self.wings.is_some() => world.stop_layer(entity, WINGS, 0.0),
             _ => Ok(()),
         }
     }
@@ -180,6 +186,12 @@ mod tests {
         }
         assert_eq!(world.layer_weight(e, WINGS)?, 0.0);
         step(&mut world, Watch::Returning, 0.0, "idle")?;
+        step(&mut world, Watch::Home, 0.0, "perch")?;
+        step(&mut world, Watch::Home, 1.0, "walk")?;
+        for _ in 0..8 {
+            step(&mut world, Watch::Home, 1.0, "walk")?;
+        }
+        step(&mut world, Watch::Home, 0.0, "idle")?;
         step(&mut world, Watch::Home, 0.0, "perch")?;
         world.anim_trigger(e, "attack")?;
         step(&mut world, Watch::Fighting, 0.0, "attack")?;

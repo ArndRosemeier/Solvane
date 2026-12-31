@@ -79,7 +79,9 @@ An observatory cut into the downs west of Brambleford. Ask Ludo Tongs at the smi
 | The Burnt Ephemeris | 18–21 | Enter via the sluice or the toll. The scriptorium leads to Last Light. The flue below the stacks leads to Nightfall. | Archivist Ved, 21 |
 | Engine of the Eclipse | 22–25 | From Nightfall, take the windlass or the longer route through Equinox to Corona. Follow the arches east to the Black Sun. | Solenne the Unsetting, 25 |
 
-The two gates lead into a single network of 46 rooms, 62 internal passages and 17 independent loops. The 64 passage centrelines total about 6.6 km including approaches to room centres. The deepest routes fold under the clock and return to the same axis as the apprentice sun.
+The upper two wings were made anew in 2026: [how they play and what is hidden](hollow-sun-upper.md).
+
+The two gates lead into a single network of 50 rooms, 68 internal passages and 19 independent loops. The 64 passage centrelines total about 6.6 km including approaches to room centres. The deepest routes fold under the clock and return to the same axis as the apprentice sun.
 
 ![Upper workings and deep passages at the same scale](hollow-sun.png)
 

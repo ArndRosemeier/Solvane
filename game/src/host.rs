@@ -1083,7 +1083,7 @@ pub struct Mob {
     pub underground: bool,
     /// Its home is up on a rock (`CampMob::perch_y`), not on the ground there.
     pub perched: bool,
-    /// It waits under the roof over its home (`CampMob::hangs`, host_hangs.rs).
+    /// It waits under the roof over its home, or as a statue (`CampMob::hangs` and `statue`, host_hangs.rs).
     pub hangs: Option<hangs::Hangs>,
     pub unit: UnitId,
     /// Index into the host's camps.
@@ -1700,7 +1700,7 @@ impl Host {
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
                 mob.perched = m.perch_y.is_some();
-                mob.hangs = m.hangs.map(hangs::Hangs::new);
+                mob.hangs = hangs::Hangs::of(m);
             }
             let pairs = camp.named.clone();
             let mut camp = camp;
