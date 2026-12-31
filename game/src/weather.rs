@@ -10,6 +10,8 @@
 //! audio, Star-Ash emitters, and tapered [`FxLine`] shooting-star streaks each
 //! frame without hitches.
 
+mod fog_bank;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -298,7 +300,7 @@ pub struct RegionClimate {
     #[serde(default = "one")]
     pub wind_bias: f32,
     /// How thick the `mist` steps of its climate stand here (0..1): from 0.3 on it
-    /// shortens everybody's sight, from 0.5 on it is a bank that hides the land.
+    /// shortens everybody's sight, from 0.8 on it is a bank that hides the land (`fog_bank`).
     #[serde(default)]
     pub fog_bank: f32,
     /// What falls here falls as snow.
@@ -1548,6 +1550,7 @@ pub struct WeatherSystem {
     rng: u64,
     forced_star_spawned: bool,
     last_state: WeatherState,
+    fog_bank: fog_bank::FogBank,
 }
 
 impl WeatherSystem {
@@ -1597,6 +1600,7 @@ impl WeatherSystem {
             rng,
             forced_star_spawned: false,
             last_state: WeatherState::default(),
+            fog_bank: Default::default(),
         }
     }
 
@@ -1978,6 +1982,9 @@ impl WeatherSystem {
         world.set_rain_breaches_rain(state.outdoor_rain);
         world.set_wind(state.wind)?;
 
+        let fog = if state.under_rock { 0.0 } else { state.sky.fog };
+        self.fog_bank.follow(world, continent, eye, fog, state.wind, dt)?;
+
         // 2. Storm lightning (local + distant horizon spots) & speed-of-sound delayed thunder.
         let ov_for_spot = self.override_kind;
         let (strikes, due_thunder) = self.step_lightning_and_thunder(
@@ -2042,6 +2049,7 @@ impl WeatherSystem {
         self.pending_thunder.clear();
         world.set_rain_particles(false);
         world.set_rain_breaches_rain(0.0);
+        self.fog_bank.lift(world);
         self.end_star_ash(world)
     }
 

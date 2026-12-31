@@ -12,6 +12,8 @@ a weather forced from the cheat menu is sent. Under rock and under a dome it is 
 - **A bank of fog**: `"fog_bank": 0.85` on the region. The `mist` steps of its climate then stand that thick.
   Near Cinderwick that is about six hours of the world's clock in every 36, by day and by night, and it takes
   the last third of the step before to roll in.
+  From 0.8 on one sees about 95 m into it; less gives a thinner mist (`game/src/weather/fog_bank.rs` draws it by the
+  same numbers the rules use). Hills stand out of it, valleys fill.
 - **Snow**: `"snow": true` on the region. What falls there is snow.
 - **What it does** (`data/ai.json` `weather`): thick fog leaves 0.6 of everybody's sight, a storm 0.75, heavy
   snowfall 0.8, the worse one counts. A storm leaves 0.6 of what one hears. Below ground nothing changes.
