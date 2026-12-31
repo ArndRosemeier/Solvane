@@ -166,7 +166,7 @@ fn one_with_further_roofs_breaks_off_twice_with_its_wounds_and_fights_to_the_end
         h.put_player(who, [x + 3., 0., 200.], 0.);
         run(&mut h, 40.);
         let m = mob(&h, "lens");
-        assert!(m.hangs_up() && flat::dist(m.feet, [x + 40., 0., 0.]) < 0.3, "it waits at the next: {:?}", m.feet);
+        assert!(m.hangs_up() && flat::dist(m.feet, [x + 40., 0., 0.]) < HOME_M, "it waits at the next: {:?}", m.feet);
         assert!(h.fight.unit(unit).hp() <= max * share + 1., "with the wounds it has");
     }
     h.put_player(who, [83., 0., 0.], 0.);
