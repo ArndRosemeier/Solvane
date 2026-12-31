@@ -11,6 +11,7 @@
 
 #[cfg(test)]
 mod faults;
+mod giant_hall;
 mod bodies;
 mod placement;
 mod stones;
@@ -63,6 +64,8 @@ pub fn props_dir() -> PathBuf {
 /// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     // Where sap thieves boil the giants' amber down.
+    ("sap_scaffold", "gnoll/scaffold.glb"),
+    ("sap_ladder", "palace/palace_ladder.glb"),
     ("sap_kettle", "pockets/prop_sap_kettle.glb"),
     ("sap_tub", "pockets/prop_sap_tub.glb"),
     ("amber_sledge", "sovereign/prop_ship_smuggler_sledge.glb"),
@@ -452,6 +455,8 @@ pub struct PocketAssets {
     dark_canopy_tree: Vec<PreparedLod>,
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
+    giant_hall: Vec<PreparedLod>,
+    giant_hall_moss: Vec<PreparedLod>,
     star_glass_snag: Vec<PreparedLod>,
     /// Where crystals hold on to each of them.
     glass_grips: Vec<[[Vec3; GRIP_WAYS]; 2]>,
@@ -762,7 +767,7 @@ impl PocketAssets {
             dark_canopy_tree,
             mossy_log,
             mossy_stump,
-            star_glass_snag,
+            giant_hall: giant_hall::lods()?, giant_hall_moss: giant_hall::moss()?, star_glass_snag,
             glass_grips,
             fern,
             reed,
@@ -803,6 +808,8 @@ impl PocketAssets {
             "dark_canopy_tree" => &self.dark_canopy_tree,
             "mossy_log" => &self.mossy_log,
             "mossy_stump" => &self.mossy_stump,
+            "giant_hall" => &self.giant_hall,
+            "giant_hall_moss" => &self.giant_hall_moss,
             "star_glass_snag" => &self.star_glass_snag,
             "fern" => &self.fern,
             "reed" => &self.reed,
@@ -1896,6 +1903,8 @@ pub const LOD_FAMILIES: &[&str] = &[
     "dark_canopy_tree",
     "mossy_log",
     "mossy_stump",
+    "giant_hall",
+    "giant_hall_moss",
     "star_glass_snag",
     "fern",
     "reed",

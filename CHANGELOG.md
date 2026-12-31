@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The golden wood round Vael-Root, second part. Some of its giants are tapped: rows of taps in the bark, amber running down from them in long shining threads. Under one of them lies a new
+  place, **The Bled Giant**, where the sap thieves boil what they took. They are nearly always there.
+- **The First to Fall**: the oldest giant lies hollow in the west of the wood, and one walks through it from its roots to its broken end. Who has it today shows from outside.
+- Bough-weavers wait on silk now, head down under the giants, with what they caught hanging beside them. The threads glint: whoever looks up sees them in time.
+- On some days something crosses the golden wood, once, and is gone: a hollow oak that walks on its roots, with Sennel's bees in it. A pair of bears that want its honey. A weaver with her whole
+  brood behind her. And by night the sprites in a long line, all to the same tree.
+- For makers: a mob of the open land can wait on silk (`silk`, [docs/dungeons/hangs.md](docs/dungeons/hangs.md#in-the-open)), a habitat can ask for a giant near it (`giant_m`), and
+  `CONT_VIEW=folk` of `calibration/continent` shows who lives in the open land from close by, without the game.
+
 ## 1.327 (2026-12-31)
 
 - For makers: a region's own version of a hunter may keep the whole list of what it eats; the test asks that one kind of it lives there, so main passes its check again.

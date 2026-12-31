@@ -18,7 +18,19 @@ const FROM_M: f32 = 14.;
 const STEP_M: f32 = 0.22;
 /// Where a run jumps out further than this in one step, it has met a root's
 /// back or left the bark: it ends there (m).
-const JUMP_M: f32 = 0.4;
+const JUMP_M: f32 = 0.7;
+
+/// One sort of amber on the bark: how long and how wide it runs (m), how far
+/// it stands off the bark (m), and its colours from dark to light.
+struct Runs {
+    long_m: [f32; 2],
+    wide_m: [f32; 2],
+    off_m: f32,
+    from: [f32; 3],
+    to: [f32; 3],
+}
+const OLD: Runs = Runs { long_m: [1.2, 6.], wide_m: [0.1, 0.26], off_m: 0.035, from: [74., 30., 8.], to: [142., 66., 16.] };
+const FRESH: Runs = Runs { long_m: [0.8, 5.], wide_m: [0.045, 0.1], off_m: 0.075, from: [214., 118., 20.], to: [250., 160., 44.] };
 
 /// Taps and amber for the giant grown from `plan`.
 pub(super) fn dressing(plan: &TreePlan, seed: u64) -> EngineResult<Mesh> {
@@ -32,7 +44,9 @@ pub(super) fn dressing(plan: &TreePlan, seed: u64) -> EngineResult<Mesh> {
         let round = first + TAU * ROUND * (i as f32 + rng.range(0., 1.)) / TAPS as f32;
         let Some((at, out)) = bark.at(round, up) else { continue };
         tap(&mut wood, at, out, &mut rng)?;
-        run(&mut amber, &bark, (round, up - 0.05), &mut rng)?;
+        // An old, dark crust, and what runs over it today.
+        run(&mut amber, &bark, (round, up - 0.05), &OLD, &mut rng)?;
+        run(&mut amber, &bark, (round + rng.range(-0.008, 0.008), up - 0.05), &FRESH, &mut rng)?;
     }
     amber.set_surface_material(SurfaceMaterial { roughness: 0.12, emission: 0.22, ..SurfaceMaterial::default() });
     wood.append_translated(&amber, Vec3::ZERO)?;
@@ -41,18 +55,18 @@ pub(super) fn dressing(plan: &TreePlan, seed: u64) -> EngineResult<Mesh> {
 
 /// A peg as long as an arm, knocked in slantwise so that the sap runs out.
 fn tap(m: &mut Mesh, at: Vec3, out: Vec3, rng: &mut SplitMix64) -> EngineResult<()> {
-    let long = rng.range(0.3, 0.6);
+    let long = rng.range(0.5, 0.95);
     let axis = (out + Vec3::Y * rng.range(0.1, 0.5) + out.cross(Vec3::Y) * rng.range(-0.3, 0.3)).normalize();
     let tone = rng.range(0.8, 1.2);
     let c = |v: f32| (v * tone) as u8;
-    let peg = Shape::cylinder(Vec3::ZERO, axis, rng.range(0.025, 0.04), long, 6, rgb(c(92.), c(64.), c(40.)))?;
+    let peg = Shape::cylinder(Vec3::ZERO, axis, rng.range(0.035, 0.055), long, 6, rgb(c(92.), c(64.), c(40.)))?;
     m.append_translated(&peg, at + axis * (long * 0.5 - 0.1))
 }
 
 /// Amber down the bark from a tap: a ridge that thins, wanders and stops.
-fn run(m: &mut Mesh, bark: &Bark, (round, up): (f32, f32), rng: &mut SplitMix64) -> EngineResult<()> {
-    let long = rng.range(0.8, 4.5).min(up - 0.2);
-    let wide = rng.range(0.03, 0.085);
+fn run(m: &mut Mesh, bark: &Bark, (round, up): (f32, f32), sort: &Runs, rng: &mut SplitMix64) -> EngineResult<()> {
+    let long = rng.range(sort.long_m[0], sort.long_m[1]).min(up - 0.2);
+    let wide = rng.range(sort.wide_m[0], sort.wide_m[1]);
     let steps = (long / STEP_M) as usize;
     let mut turn = round;
     let mut before: Option<(Vec3, [PointId; 3])> = None;
@@ -65,14 +79,16 @@ fn run(m: &mut Mesh, bark: &Bark, (round, up): (f32, f32), rng: &mut SplitMix64)
         // It gathers in a drop at its end.
         let half = wide * (1. - 0.6 * along) * rng.range(0.75, 1.25) + if i == steps { 0.02 } else { 0. };
         let side = Vec3::Y.cross(out).normalize_or_zero() * half;
-        let shade = rgb(rng.range(214., 250.) as u8, rng.range(118., 160.) as u8, rng.range(20., 44.) as u8);
+        let [r, g, b] = [0, 1, 2].map(|k| rng.range(sort.from[k], sort.to[k]) as u8);
+        let shade = rgb(r, g, b);
         let mut dot = |p: Vec3| -> EngineResult<PointId> {
             let id = m.add_point(p)?;
             m.set_point_color(id, shade)?;
             Ok(id)
         };
-        // (Its edges lie in the bark, so no gap shows beside it.)
-        let here = [dot(at - side - out * 0.02)?, dot(at + out * (0.012 + half * 0.5))?, dot(at + side - out * 0.02)?];
+        // (Its edges lie in the bark, so no gap shows beside it. The bark that is drawn is rougher than
+        // the foot asked here: hence the way off it.)
+        let here = [dot(at - side - out * 0.04)?, dot(at + out * (sort.off_m + half * 0.5))?, dot(at + side - out * 0.04)?];
         if let Some((_, over)) = before {
             for k in 0..2 {
                 m.add_quad(over[k], here[k], here[k + 1], over[k + 1])?;
@@ -158,7 +174,7 @@ mod tests {
         assert!((at.x.hypot(at.z) - 2.).abs() < 0.05 && (at.y - 5.).abs() < 0.01, "{at}");
         assert!(out.dot(at.with_y(0.).normalize()) > 0.95);
         let mut m = Mesh::new();
-        run(&mut m, &bark, (0.6, 8.), &mut SplitMix64::new(3)).unwrap();
+        run(&mut m, &bark, (0.6, 8.), &FRESH, &mut SplitMix64::new(3)).unwrap();
         let built = m.build();
         assert!(built.indices.len() > 30);
         for t in built.indices.chunks_exact(3) {
