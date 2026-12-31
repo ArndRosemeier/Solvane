@@ -1,47 +1,426 @@
 {
-  "note": "Wolf packs, rabid wolves, bears, pumas and spiders under the towering pines; boars in the wet runs.",
-  "levels": {
-    "anchors": [
-      {
-        "at": [
-          7840,
-          -330
-        ],
-        "level": 12,
-        "radius_m": 320,
-        "note": "The meeting of the forest roads"
-      }
-    ]
-  },
-  "pockets": {},
-  "life": [
-    {
-      "recipe": "boar_sounder",
-      "per_km2": 5
-    },
-    {
-      "recipe": "forest_spider_lair",
-      "per_km2": 5
-    },
-    {
-      "recipe": "red_spider_lair",
-      "per_km2": 6
-    },
-    {
-      "recipe": "wolf_pack",
-      "per_km2": 9
-    },
-    {
-      "recipe": "rabid_wolves",
-      "per_km2": 6
-    },
-    {
-      "recipe": "bear_roaming",
-      "per_km2": 7
-    },
-    {
-      "recipe": "puma_prowling",
-      "per_km2": 7
-    }
+ "note": "The Whispering Deepwood (bible 03: Lv 8-18): giants far apart, their crowns shut like a ceiling, so that it is always evening below. White moths sit on dead stumps, and where they sit a web is near that nobody sees until their dust lies on it. Beetles by day, trees that walk by night, dwarves who cut what they may not. docs/overland/the_whispering_deepwood.md.",
+ "levels": {
+  "anchors": [
+   {
+    "at": [
+     7130,
+     -60
+    ],
+    "level": 9,
+    "radius_m": 300,
+    "note": "The road from Sylvaris"
+   },
+   {
+    "at": [
+     7840,
+     -330
+    ],
+    "level": 11,
+    "radius_m": 260,
+    "note": "The meeting of the forest roads"
+   },
+   {
+    "at": [
+     7400,
+     -700
+    ],
+    "level": 10,
+    "radius_m": 280,
+    "note": "The way down from Vael-Root"
+   },
+   {
+    "at": [
+     8250,
+     -800
+    ],
+    "level": 12,
+    "radius_m": 260,
+    "note": "Towards Khaz-Dûrn"
+   },
+   {
+    "at": [
+     8080,
+     380
+    ],
+    "level": 15,
+    "radius_m": 300,
+    "note": "The south, towards the Chasm"
+   },
+   {
+    "at": [
+     6250,
+     -520
+    ],
+    "level": 17,
+    "radius_m": 420,
+    "note": "The old wood by the sea, where no road goes"
+   }
   ]
+ },
+ "pockets": {
+  "fallen_giant": 6,
+  "glade": 6,
+  "thicket": 4,
+  "outcrop": 3,
+  "spring": 3,
+  "pond": 2,
+  "boulder_field": 2
+ },
+ "life": [
+  {
+   "recipe": "deep_stag_beetle",
+   "per_km2": 5.0
+  },
+  {
+   "recipe": "deep_sick_wolves",
+   "per_km2": 3.4
+  },
+  {
+   "recipe": "deep_moth_weaver",
+   "per_km2": 3.2
+  },
+  {
+   "recipe": "bear_roaming",
+   "per_km2": 2.6
+  },
+  {
+   "recipe": "puma_prowling",
+   "per_km2": 2.6
+  },
+  {
+   "recipe": "deep_boars",
+   "per_km2": 2.6
+  },
+  {
+   "recipe": "deep_silver_husk",
+   "per_km2": 4.6
+  },
+  {
+   "recipe": "deep_vein_haulers",
+   "per_km2": 2.2
+  },
+  {
+   "recipe": "deep_vein_camp",
+   "per_km2": 1.6
+  }
+ ],
+ "holders": [
+  {
+   "note": "A fallen giant is the best dead wood there is: beetles eat it, fellers steal it, spiders live under it.",
+   "kind": "fallen_giant",
+   "most": 7,
+   "who": [
+    {
+     "recipe": "deep_stag_beetle",
+     "sign": "beasts",
+     "weight": 3,
+     "active": [
+      "day"
+     ]
+    },
+    {
+     "recipe": "deep_vein_camp",
+     "sign": "robbers",
+     "weight": 2,
+     "active": [
+      "day"
+     ]
+    },
+    {
+     "recipe": "deep_moth_weaver",
+     "sign": "spiders",
+     "weight": 3
+    },
+    {
+     "recipe": "deep_sick_wolves",
+     "sign": "beasts",
+     "weight": 2
+    }
+   ],
+   "empty": 1
+  },
+  {
+   "note": "The clearings are the only places with sun. By day somebody warms himself there, by night the husks stand in the moon.",
+   "kind": "glade",
+   "most": 7,
+   "who": [
+    {
+     "recipe": "deep_stag_beetle",
+     "sign": "beasts",
+     "weight": 2,
+     "active": [
+      "day"
+     ]
+    },
+    {
+     "recipe": "bear_roaming",
+     "sign": "beasts",
+     "weight": 2
+    },
+    {
+     "recipe": "deep_silver_husk",
+     "weight": 3,
+     "active": [
+      "night"
+     ]
+    },
+    {
+     "recipe": "deep_vein_camp",
+     "sign": "robbers",
+     "weight": 2,
+     "active": [
+      "day"
+     ]
+    }
+   ],
+   "empty": 1
+  },
+  {
+   "note": "The saw pit: the clan by day, and at night whoever smells the sap.",
+   "place": "charred_spur",
+   "offset_m": [
+    8,
+    10
+   ],
+   "who": [
+    {
+     "recipe": "deep_vein_saw_pit",
+     "sign": "robbers",
+     "weight": 5
+    },
+    {
+     "recipe": "deep_silver_husk",
+     "weight": 2,
+     "active": [
+      "night"
+     ]
+    },
+    {
+     "recipe": "deep_sick_wolves",
+     "sign": "beasts",
+     "weight": 1
+    }
+   ],
+   "empty": 0
+  }
+ ],
+ "traps": [
+  {
+   "kind": "pit",
+   "owner": "deep_vein_camp",
+   "per_km2": 0.3
+  }
+ ],
+ "ambushes": [],
+ "trails": [
+  {
+   "id": "false_bottom",
+   "note": "The clan's cart had a false bottom, and what was in it is buried.",
+   "maker": "people",
+   "who": "dwarves with a cart",
+   "count": [
+    2,
+    3
+   ],
+   "prints": [
+    "boot",
+    "drag"
+   ],
+   "signs": [
+    "twig"
+   ],
+   "cunning": "easy",
+   "to": [
+    [
+     8060,
+     -560
+    ],
+    [
+     7980,
+     -640
+    ],
+    [
+     7620,
+     -520
+    ]
+   ],
+   "leads": {
+    "buried": "Star-iron from the cart"
+   }
+  },
+  {
+   "id": "boar_run",
+   "note": "A boar on its way to the wet.",
+   "maker": "razorback_boar",
+   "count": [
+    1,
+    2
+   ],
+   "prints": [
+    "hoof"
+   ],
+   "signs": [
+    "dung",
+    "hair"
+   ],
+   "cunning": "easy",
+   "to": [
+    [
+     7560,
+     -60
+    ],
+    [
+     7340,
+     -300
+    ],
+    [
+     7900,
+     180
+    ]
+   ],
+   "leads": {
+    "lair": "deep_boars"
+   }
+  },
+  {
+   "id": "straight_furrow",
+   "note": "Six feet and a furrow between them, straight through everything.",
+   "maker": "crosscut",
+   "prints": [
+    "claw",
+    "drag"
+   ],
+   "signs": [
+    "twig"
+   ],
+   "cunning": "sharp",
+   "to": [
+    [
+     7480,
+     -640
+    ],
+    [
+     7720,
+     -60
+    ],
+    [
+     6420,
+     -300
+    ]
+   ],
+   "leads": {
+    "named": "crosscut"
+   }
+  },
+  {
+   "id": "dragged_bride",
+   "note": "Something in silk was dragged here, by many thin legs.",
+   "maker": "moth_weaver",
+   "prints": [
+    "claw",
+    "drag"
+   ],
+   "signs": [
+    "hair"
+   ],
+   "cunning": "sharp",
+   "to": [
+    [
+     7940,
+     470
+    ],
+    [
+     8060,
+     240
+    ]
+   ],
+   "leads": {
+    "named": "mother_damask"
+   }
+  },
+  {
+   "id": "narrow_heels",
+   "note": "Narrow bare heels beside a cloven hoof: a bark thief who followed the white stag, and buried what the bark was worth.",
+   "maker": "people",
+   "who": "a bark thief",
+   "prints": [
+    "boot"
+   ],
+   "signs": [
+    "twig"
+   ],
+   "cunning": "rare",
+   "to": [
+    [
+     6300,
+     -440
+    ],
+    [
+     6500,
+     -560
+    ],
+    [
+     6180,
+     -620
+    ]
+   ],
+   "leads": {
+    "buried": "The bark thief's box"
+   }
+  }
+ ],
+ "great": {
+  "note": "On some days something big goes through the wood, once.",
+  "often": 0.3,
+  "may": [
+   {
+    "id": "great_stag_beetle",
+    "what": "crosses",
+    "who": [
+     "great_stag_beetle"
+    ],
+    "weight": 3,
+    "times": [
+     "day",
+     "dusk"
+    ]
+   },
+   {
+    "id": "sick_pack",
+    "what": "crosses",
+    "who": [
+     "grey_wolf",
+     "grey_wolf",
+     "grey_wolf",
+     "grey_wolf",
+     "grey_wolf",
+     "grey_wolf",
+     "grey_wolf"
+    ],
+    "weight": 1,
+    "times": [
+     "dusk",
+     "night"
+    ],
+    "apart_m": 2.8
+   },
+   {
+    "id": "silver_march",
+    "what": "crosses",
+    "who": [
+     "silver_husk",
+     "silver_husk",
+     "silver_husk",
+     "silver_husk",
+     "silver_husk"
+    ],
+    "weight": 2,
+    "times": [
+     "night"
+    ],
+    "apart_m": 5.0
+   }
+  ]
+ }
 }

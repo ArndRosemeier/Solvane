@@ -10,6 +10,12 @@
     "goat_crag_breakers": [
       {"recipe": "starter_goblins", "off_m": 28.28, "bearing_deg": 225}
     ],
+    "glass_dew_clearing": [
+      {"recipe": "deep_splinter_wisps", "off_m": 24, "bearing_deg": 60}
+    ],
+    "bone_loom_hollow": [
+      {"recipe": "deep_moth_weaver", "off_m": 27, "bearing_deg": 300}
+    ],
     "lamp_tree": [
       {"recipe": "lamp_hoarders", "off_m": 26, "bearing_deg": 125}
     ],

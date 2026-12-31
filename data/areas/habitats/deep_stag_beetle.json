@@ -1,0 +1,27 @@
+{
+  "note": "Stag beetles live off dead giants and warm themselves in the clearings by day.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "glade": 0.9,
+    "wood": 0.6,
+    "copse": 0.5,
+    "thicket": 0.5
+  },
+  "avoids": {
+    "town": 200,
+    "road": 35,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 160,
+  "way": "loner",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ],
+  "resident_chance": 0.85
+}

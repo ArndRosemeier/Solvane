@@ -1,0 +1,28 @@
+{
+  "note": "One stag beetle at its dead wood. It goes from trunk to trunk by day.",
+  "id": "deep_stag_beetle",
+  "name": "Stag beetle",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      14,
+      36
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "stag_beetle",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

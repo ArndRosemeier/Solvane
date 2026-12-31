@@ -43,23 +43,42 @@ pub(super) fn small_trees(recipe: Option<&recipes::ScatterRecipe>) -> f32 {
     recipe.and_then(|r| r.giants.as_ref()).map_or(1., |g| g.small_trees)
 }
 
-/// The models: each with its LOD levels and the boxes of its trunk and roots.
-pub(super) fn models(crowns: &mut foliage::CrownMap) -> EngineResult<(String, bool, Vec<(Vec<LodLevel>, Footing)>)> {
+/// A kind of giant: its name in the recipes (`giants.tree`), the number its shapes grow from, and
+/// the colour of each shape's crown.
+struct Kind {
+    name: &'static str,
+    seed: u64,
+    crowns: &'static [[u8; 3]],
+}
+
+const KINDS: &[Kind] = &[
     // Vael-Root's golds, as its maples wear them.
-    let golds = [rgb(226, 164, 48), rgb(212, 140, 40), rgb(232, 186, 74), rgb(220, 152, 44)];
-    let made = build_all(&[0usize, 1, 2, 3], |&k| {
-        let tree = GreatTree { seed: 0x601D + k as u64, height: TALL_M, heading_deg: k as f32 * 97. };
+    Kind { name: "gold_giant", seed: 0x601D, crowns: &[[226, 164, 48], [212, 140, 40], [232, 186, 74], [220, 152, 44]] },
+    // The Whispering Deepwood: old dark greens that never turn, so that it is always evening below.
+    Kind { name: "deep_giant", seed: 0xDEE9, crowns: &[[58, 82, 42], [48, 72, 44], [70, 88, 40]] },
+];
+
+/// The models of every kind: each with its LOD levels and the boxes of its trunk and roots.
+pub(super) fn models(crowns: &mut foliage::CrownMap) -> EngineResult<Vec<(String, bool, Vec<(Vec<LodLevel>, Footing)>)>> {
+    KINDS.iter().map(|kind| models_of(kind, crowns)).collect()
+}
+
+fn models_of(kind: &Kind, crowns: &mut foliage::CrownMap) -> EngineResult<(String, bool, Vec<(Vec<LodLevel>, Footing)>)> {
+    let shapes: Vec<usize> = (0..kind.crowns.len()).collect();
+    let made = build_all(&shapes, |&k| {
+        let tree = GreatTree { seed: kind.seed + k as u64, height: TALL_M, heading_deg: k as f32 * 97. };
         let plan = tree.plan_in_forest(SPREAD).map_err(|e| EngineError::InvalidValue(e.into()))?;
-        let model = great_tree::forest_model(&plan, Some(Bloom::new(golds[k], 1.)))?;
+        let [r, g, b] = kind.crowns[k];
+        let model = great_tree::forest_model(&plan, Some(Bloom::new(rgb(r, g, b), 1.)))?;
         let body = body::made(&great_tree::foot(&plan, 14.)?, 1.3);
         Ok((model, body))
     })?;
     if let Some(crown) = made.iter().find_map(|(t, _)| t.far_foliage()) {
-        crowns.insert("gold_giant", crown);
+        crowns.insert(kind.name, crown);
     }
     let [near, mid, far] = GIANT_M;
     let set = made.into_iter().map(|(t, body)| (t.lod_levels_at(near, mid, far), body));
-    Ok(("gold_giant".into(), true, set.collect()))
+    Ok((kind.name.into(), true, set.collect()))
 }
 
 /// A giant that stands: where its foot is, and its size.

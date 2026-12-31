@@ -491,6 +491,7 @@
     "scorpion": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/spider_attack", "hurt": "voice/spider_hurt", "death": "voice/spider_death", "aggro": "voice/spider_attack"},
     "borer": {"swing": "combat/swing_claw", "surface": "leather", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/borer_attack", "hurt": "voice/borer_hurt", "death": "voice/borer_death", "aggro": "voice/borer_aggro"},
     "crawler": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/spider_attack", "hurt": "voice/spider_hurt", "death": "voice/spider_death", "aggro": "voice/spider_attack"},
+    "beetle": {"swing": "combat/swing_blunt_heavy", "surface": "leather", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/borer_attack", "hurt": "voice/borer_hurt", "death": "voice/borer_death", "aggro": "voice/borer_aggro", "pitch": 0.8},
     "ooze": {"swing": "combat/swing_blunt", "surface": "ooze", "fall": "combat/hit_ooze", "attack": "voice/ooze_attack", "death": "voice/ooze_death", "aggro": "voice/ooze_attack"},
     "fungal": {"swing": "combat/swing_blunt", "surface": "ooze", "fall": "combat/hit_ooze", "attack": "voice/ooze_attack", "death": "voice/ooze_death", "pitch": 1.2},
     "treant": {"swing": "combat/swing_blunt_heavy", "surface": "wood", "fall": "combat/hit_wood", "attack": "voice/treant_groan", "death": "voice/treant_groan", "aggro": "voice/treant_groan"},
