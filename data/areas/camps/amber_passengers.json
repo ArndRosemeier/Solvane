@@ -1,0 +1,15 @@
+{
+  "note": "Whoever sat in the coach comes up to it with the fog and waits for it to go on.",
+  "id": "amber_passengers",
+  "name": "Drowned passengers",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "mist_wraith",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

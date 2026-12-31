@@ -12,6 +12,39 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Six tracks to follow: to buried brass, to a wage chest, to a wolves' den, to Scaldback, and two that only sharp eyes find. Two new named ones: Aunt Rivet and The Whistler.
 - Springs, warm rocks and boulders change hands from day to day. Goblins dig pits, and not every broken cart by the road is broken.
 
+## 1.367 (2026-12-31)
+
+- The Amber Riverlands are wild. The Red-Briar take toll at broken walls and in small woods, and lose them again to the militia, to orc outriders and to bears. Crocodiles hold the ponds, and with the night the drowned come up.
+- Three places to find there: the Thursday Coach, sunk in the river west of Wayfarer's Rest; the Barefoot Line south of the town, where the Red-Briar hang up the boots of those they robbed; and the Orchard of Roots by the Steppe Highway.
+- On some days a giant called Windfall crosses the land. One feels the steps long before one sees who it is.
+- Six trails lead to these places, to buried money and to Gnarljaw, the oldest crocodile of the river.
+
+## 1.366 (2026-12-31)
+
+- `tools/merge.py` asks GitHub again when it answers with a page of HTML, a server error or nothing, where the wait for the server's check stopped with a Python error. A merge itself is never sent twice. Its tests run again (two still called `check` the old way).
+- The tests `hidden_threats` and `smugglers_carry` look at the land as the game plans it. Until now they looked at a plan with the packs of the open land in it, and printed several pits and snares where the game has none (the one near Cinderwick is at [-1924, 3991]). With `HIDDEN=1` they also print where a web's moths rest and from where one walks into it.
+
+## 1.365 (2026-12-31)
+
+- The great borer breaks out of the ground now: earth and dust fly each time the ground knocks, then it bursts up in a fountain of soil and climbs out. Before, it simply stood there and ducked for a moment.
+- Beasts in dungeons that dig themselves out of the ground or the ash begin under it. They stood on it first and then sank.
+
+## 1.364 (2026-12-31)
+
+- Round Kraghold everything follows its nose now. Fish oil drips from the sledges, and white rime wolves come after it, ice bears by day and in snowfall, and by night goblins that live on spilled oil. They come alone or in twos.
+- Thickets, rocks and fallen trees there belong to somebody else each day: Mammoth-Hunters, a pair of the Hearth-Clans, goblins on a stolen cask, wolves or a bear.
+- Three new sights off the Supper Road: the Spilled Sledge, the Hall Under the Boat on the shore, and the Long Supper, a giants' table nobody cleared away.
+- On some days Broken-Tusk, an old mammoth cow with one tusk, goes round the fjord. One feels her steps before one sees her. Four trails lead to buried oil, a wolves' lair, a bear that drinks casks empty, and something a giantkin left for the next guest.
+- What falls from the sky round Kraghold is snow.
+
+## 1.363 (2026-12-31)
+
+- Dungeon minimaps fill in as you explore. Rock, walls and closed doors hide rooms and their markers until you can see inside. Your character remembers the routes you have found across visits.
+
+## 1.362 (2026-12-31)
+
+- The drowned crew now covers the full range of the Brass Quays on its own. Mist-wraiths no longer put classes without magic at a disadvantage there.
+
 ## 1.361 (2026-12-31)
 
 - The drowned of Cinderwick also walk round the Slag Tooth, where the land is most dangerous: up to level 15.
@@ -106,7 +139,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## 1.346 (2026-12-31)
 
-- In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
+- In the Pineward March a sick wolf goes alone, and a web has one spider: three or four at once are rare out in the pines now, and mostly beside the Gnollcrag.
 
 ## 1.345 (2026-12-31)
 
@@ -128,8 +161,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
-
-
 
 ## 1.341 (2026-12-31)
 

@@ -7,7 +7,10 @@
 //! long runs), so a whole continent charted stays a few kilobytes.
 
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
+
+mod dungeon;
+pub use dungeon::DungeonChart;
 
 /// One world's chart: a grid of cells, each seen or not, and places found.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -34,11 +37,23 @@ pub struct Chart {
     /// Map place ids found (`map.json` places).
     #[serde(default)]
     pub places: BTreeSet<String>,
+    // Mutate only via Chart::remember_dungeon. Personal even when the party shares land.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    dungeons: BTreeMap<String, Arc<DungeonChart>>,
     #[serde(skip)]
     bits: Vec<u64>,
 }
 
 impl Chart {
+    pub fn dungeon(&self, id: &str) -> Arc<DungeonChart> {
+        self.dungeons.get(id).cloned().unwrap_or_default()
+    }
+
+    /// The map worker has one survey in flight, based on the last completed one.
+    pub fn remember_dungeon(&mut self, id: &str, chart: Arc<DungeonChart>) {
+        self.dungeons.insert(id.to_owned(), chart);
+    }
+
     /// An empty chart of `map` over `bounds` (min x, min z, max x, max z).
     pub fn new(map: &str, bounds: [f32; 4], cell_m: f32) -> Chart {
         let cell_m = cell_m.max(1.0);
@@ -52,6 +67,7 @@ impl Chart {
             rows,
             runs: String::new(),
             places: BTreeSet::new(),
+            dungeons: BTreeMap::new(),
             bits: vec![0; (cols as usize * rows as usize).div_ceil(64)],
         }
     }
@@ -65,6 +81,7 @@ impl Chart {
             return;
         }
         self.places.extend(saved.places.iter().cloned());
+        self.dungeons.clone_from(&saved.dungeons);
         let same = saved.cols == self.cols
             && saved.rows == self.rows
             && saved.cell_m == self.cell_m

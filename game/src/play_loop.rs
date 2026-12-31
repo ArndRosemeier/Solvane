@@ -3074,7 +3074,7 @@ impl PlayLoop {
                     .with_scale(cm.scale * m.body_scale(host.rules())),
             )?;
             let graph = creature_models.mob_graph(&model, bearer.bare, m, host.fight().unit(u));
-            world.set_anim_graph(e, graph)?;
+            bodies::first_seen(world, e, graph)?;
             let held = humanoids.outfit(world, e, &model, bearer.carries.as_ref())?;
             let element = WildElement::of(world, &creature_models.looks.models[&model], e)?;
             slot.insert(MobBody {
@@ -4406,7 +4406,7 @@ impl PlayLoop {
             }
         }
         let peril_enabled = prefs.borrow().opts.interface.map_peril;
-        map_ui.upload(frame.ui.ctx(), viewer_level, peril_enabled);
+        map_ui.upload(frame.ui.ctx(), viewer_level, peril_enabled, Some(&mut charting.chart));
         if let Some(z) = map_shot.as_deref().filter(|_| !map_ui.open) {
             map_ui.set_open(true, now, [feet.x, feet.z]);
             map_ui.zoom_to(z.parse().unwrap_or(1.0));
@@ -4714,17 +4714,19 @@ impl PlayLoop {
         parts.mark(world, "hud: chat");
         // The minimap over the HUD, or the map screen instead of it.
         let mut gm_go = None;
-        let mut floor = None;
+        let room = veyn_rules.inside(feet)
+            || continent.cellars().is_some_and(|c| c.holds(feet.to_array()))
+            || world.room_at(feet + Vec3::Y).is_some()
+            || (cam.indoors > 0.5 && sounds.town_at(feet).1.is_some());
+        let mut floor = solvane_game::world_map::Floor::at(
+            host, feet.to_array(), carved.map(|(w, _)| w), room, &charting.chart,
+        );
+        if inv_ui.open || hide_hud || map_ui.open {
+            if let Some(f) = floor.take() {
+                map_ui.explore(&f, [feet.x, feet.z]);
+            }
+        }
         if !inv_ui.open && !hide_hud {
-            floor = if map_ui.open {
-                None
-            } else {
-                let room = veyn_rules.inside(feet)
-                    || continent.cellars().is_some_and(|c| c.holds(feet.to_array()))
-                    || world.room_at(feet + Vec3::Y).is_some()
-                    || (cam.indoors > 0.5 && sounds.town_at(feet).1.is_some());
-                solvane_game::world_map::Floor::at(&host, feet.to_array(), carved.map(|(w, _)| w), room)
-            };
             let party: Vec<[f32; 2]> = host
                 .players()
                 .filter(|(p, a)| *p != who && floor.as_ref().is_none_or(|f| f.shows(a.feet)))

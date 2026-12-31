@@ -19,8 +19,7 @@
     {"recipe": "brass_hatchlings", "per_km2": 2.5},
     {"recipe": "quay_robbers", "per_km2": 2.5},
     {"recipe": "skirmish_quay_road", "per_km2": 2.0},
-    {"recipe": "drowned_crew", "per_km2": 2.0},
-    {"recipe": "mist_wraiths", "per_km2": 2.0, "active": ["night", "fog"]}
+    {"recipe": "drowned_crew", "per_km2": 4.0}
   ],
   "levels": {
     "anchors": [
