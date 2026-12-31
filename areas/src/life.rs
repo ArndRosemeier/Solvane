@@ -28,6 +28,8 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+pub mod traps;
+
 /// The JSON files of a folder, in order; none when there is no such folder.
 fn listed(dir: &Path) -> Result<Vec<PathBuf>, AreaError> {
     let files = std::fs::read_dir(dir)
@@ -75,6 +77,12 @@ pub struct RegionLife {
     /// decides who lives there.
     #[serde(default)]
     pub pack_slope: Option<f32>,
+    /// Pits and snares on the way to its people's camps, and ambushes beside
+    /// its roads (docs/overland/traps.md).
+    #[serde(default)]
+    pub traps: Vec<traps::TrapLine>,
+    #[serde(default)]
+    pub ambushes: Vec<traps::AmbushLine>,
 }
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
@@ -634,6 +642,7 @@ impl LifeData {
         }
         let mut why = Vec::new();
         for (id, r) in &self.regions {
+            why.extend(r.trap_faults(id, self, map));
             for l in &r.life {
                 if !self.recipes.contains_key(&l.recipe) {
                     why.push(format!("region {id}: no camp recipe {}", l.recipe));
@@ -972,6 +981,8 @@ pub struct LifePlan {
     pub camps: Vec<PlannedCamp>,
     /// Where patrols of enemy factions pass each other: they fight there.
     pub clashes: Vec<Clash>,
+    /// Pits, snares and ambushes.
+    pub hidden: Vec<traps::Hidden>,
 }
 
 /// Two patrols of enemy factions whose walks come close.
@@ -1246,6 +1257,7 @@ fn plan_camps_scoped(
         &mut out,
         &mut taken,
     );
+    let hidden = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies);
     even_out(&mut out, &clashes, levels);
@@ -1253,6 +1265,7 @@ fn plan_camps_scoped(
         pockets,
         camps: out,
         clashes,
+        hidden,
     })
 }
 
