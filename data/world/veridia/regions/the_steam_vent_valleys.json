@@ -101,6 +101,97 @@
   ],
   "holders": [
     {
+      "note": "A living one stands among the bones on some days. The harpies think of it as a larder, the wolves as a bed.",
+      "place": "mammoth_graveyard",
+      "offset_m": [
+        -1,
+        1
+      ],
+      "who": [
+        {
+          "recipe": "browsing_mammoths",
+          "weight": 3,
+          "active": [
+            "day",
+            "dawn"
+          ]
+        },
+        {
+          "recipe": "vent_harpies",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "white_wolves",
+          "weight": 3,
+          "sign": "beasts",
+          "active": [
+            "dusk",
+            "night",
+            "dawn"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Brass on a cart that nobody could pull out: the dredgers come back for it every few days.",
+      "place": "small_kettles",
+      "offset_m": [
+        -27,
+        -20
+      ],
+      "who": [
+        {
+          "recipe": "mud_dredgers",
+          "weight": 4,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "scald_oozes",
+          "weight": 2,
+          "sign": "vermin"
+        },
+        {
+          "recipe": "loose_steam",
+          "weight": 2,
+          "active": [
+            "fog",
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Nobody lives in the hollow. Now and then somebody waits at its rim for somebody else to fetch the sledge.",
+      "place": "still_hollow",
+      "offset_m": [
+        2,
+        31
+      ],
+      "who": [
+        {
+          "recipe": "mud_dredgers",
+          "weight": 2,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "snow_leopard",
+          "weight": 1,
+          "active": [
+            "dusk",
+            "night",
+            "dawn"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
       "note": "A warm spring: whoever is coldest today.",
       "kind": "spring",
       "most": 3,
@@ -343,8 +434,8 @@
       "note": "The largest away from the Kettle: one sees it from the road.",
       "place": "sulfur_basin",
       "offset_m": [
-        472,
-        515
+        485,
+        480
       ],
       "of": "steam",
       "radius": 3.2,
@@ -393,6 +484,114 @@
       "period": 15,
       "damage": 11,
       "foes": 30
+    },
+    {
+      "id": "kettle_one",
+      "note": "The Small Kettles: five breaths, five beats.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        18,
+        364
+      ],
+      "of": "steam",
+      "radius": 1.8,
+      "period": 9,
+      "damage": 9,
+      "foes": 30
+    },
+    {
+      "id": "kettle_two",
+      "note": "The one that caught the cart.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        31,
+        352
+      ],
+      "of": "steam",
+      "radius": 2.2,
+      "period": 11,
+      "damage": 11,
+      "foes": 34
+    },
+    {
+      "id": "kettle_three",
+      "place": "sulfur_basin",
+      "offset_m": [
+        87,
+        372
+      ],
+      "of": "steam",
+      "radius": 2.0,
+      "period": 13,
+      "damage": 10,
+      "foes": 32
+    },
+    {
+      "id": "kettle_four",
+      "place": "sulfur_basin",
+      "offset_m": [
+        80,
+        414
+      ],
+      "of": "steam",
+      "radius": 2.4,
+      "period": 17,
+      "damage": 12,
+      "foes": 36
+    },
+    {
+      "id": "kettle_five",
+      "place": "sulfur_basin",
+      "offset_m": [
+        22,
+        416
+      ],
+      "of": "steam",
+      "radius": 1.8,
+      "period": 19,
+      "damage": 10,
+      "foes": 32
+    },
+    {
+      "id": "graveyard_breath",
+      "note": "It keeps the ground warm that the old ones lie on.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        350,
+        592
+      ],
+      "of": "steam",
+      "radius": 3.0,
+      "period": 22,
+      "damage": 14,
+      "foes": 42
+    },
+    {
+      "id": "still_one",
+      "note": "The hollow breathes out, and what it breathes lies low.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        986,
+        221
+      ],
+      "of": "gas",
+      "radius": 3.6,
+      "period": 20,
+      "damage": 12,
+      "foes": 34
+    },
+    {
+      "id": "still_two",
+      "place": "sulfur_basin",
+      "offset_m": [
+        999,
+        231
+      ],
+      "of": "gas",
+      "radius": 3.2,
+      "period": 27,
+      "damage": 12,
+      "foes": 34
     }
   ],
   "trails": [
@@ -414,6 +613,10 @@
       ],
       "cunning": "easy",
       "to": [
+        [
+          3128,
+          -5104
+        ],
         [
           3350,
           -5030
@@ -515,6 +718,10 @@
       "length_m": 500,
       "to": [
         [
+          3450,
+          -4850
+        ],
+        [
           3650,
           -4930
         ],
@@ -563,7 +770,7 @@
     },
     {
       "id": "tally_box",
-      "note": "The outpost's tally stopped for one week in 598 AS. The sulphur did not.",
+      "note": "The outpost's tally stopped for one week in 598 AS. The sulphur did not, and one sledge took it to a hollow where nobody would look.",
       "maker": "people",
       "who": "somebody with a sledge",
       "prints": [
@@ -573,6 +780,14 @@
       "cunning": "rare",
       "length_m": 400,
       "to": [
+        [
+          4092,
+          -5240
+        ],
+        [
+          4080,
+          -5246
+        ],
         [
           3450,
           -5246
