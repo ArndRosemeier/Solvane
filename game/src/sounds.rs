@@ -514,6 +514,8 @@ pub struct SoundBook {
     pub sources: BTreeMap<String, SourceSounds>,
     /// A dead captain's pipe, that gets his crew out of their graves.
     pub captain_pipes: String,
+    /// Pits and snares of the open land.
+    pub traps: TrapSounds,
     /// World events, by the moment ([`crate::events`]).
     pub events: EventSounds,
     pub animals: AnimalSounds,
@@ -526,6 +528,25 @@ pub struct SoundBook {
 pub struct DoorSounds {
     pub gives: String,
     pub struck: String,
+}
+
+/// The branches over a pit break, somebody lands in it, a snare snaps shut.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrapSounds {
+    pub breaks: String,
+    pub lands: String,
+    pub snaps: String,
+}
+
+impl TrapSounds {
+    /// A loop snaps shut; a cover breaks, and a moment later somebody lands.
+    fn sprung(&self, unit: UnitId, snare: bool) -> Vec<Cue> {
+        if snare {
+            return vec![Cue::at(&self.snaps, unit)];
+        }
+        vec![Cue::at(&self.breaks, unit), Cue::at(&self.lands, unit).after(0.45)]
+    }
 }
 
 /// A nest, a grave or a loose wall before something comes out of it, and as it does.
@@ -749,6 +770,7 @@ impl SoundBook {
             sets.push((format!("treads.{id}"), &tread.set));
         }
         sets.push(("captain_pipes".to_owned(), &self.captain_pipes));
+        sets.extend([("traps breaks", &self.traps.breaks), ("traps lands", &self.traps.lands), ("traps snaps", &self.traps.snaps)].map(|(k, s)| (k.to_owned(), s)));
         sets
     }
 
@@ -1184,9 +1206,10 @@ impl SoundBook {
                 let of = cast.source(*by).and_then(|id| self.sources.get(&id));
                 out.extend(of.map(|s| Cue::at(if *word == CrewWord::Stirs { &s.stirs } else { &s.opens }, *by)));
             }
+            Event::TrapSprung { unit, snare, .. } => out.extend(self.traps.sprung(*unit, *snare)),
             Event::CrewSays { by, word: CrewWord::Pounds } => out.push(Cue::at(&self.doors[&DoorLook::Planks].struck, *by)),
             Event::CrewSays { by, word: CrewWord::Pipes } => out.push(Cue::at(&self.captain_pipes, *by)),
-            Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops | CrewWord::GetsUp | CrewWord::Wakes | CrewWord::FliesOn | CrewWord::ComesOut } => {
+            Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops | CrewWord::GetsUp | CrewWord::Wakes | CrewWord::Springs | CrewWord::FliesOn | CrewWord::ComesOut } => {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));
             }
@@ -1251,15 +1274,7 @@ impl SoundBook {
             }
             Event::ProgressKeyFound { who, fixture_id, .. } if fixture_id.starts_with("coast/") => {
                 if *who == own {
-                    match fixture_id.as_str() {
-                        "coast/bell" => out.push(Cue::ui("ambience/bell").tuned(0.74)),
-                        "coast/echo" => {
-                            for (delay, pitch) in [(0.,0.74), (0.86,0.74), (2.12,1.08)] {
-                                out.push(Cue::ui("ambience/bell").tuned(pitch).after(delay));
-                            }
-                        }
-                        _ => out.push(ui("item_pick")),
-                    }
+                    out.extend(self.coast_keys(fixture_id));
                 }
             }
             Event::ProgressKeyFound { pulled: false, .. } => {
@@ -1319,6 +1334,16 @@ impl SoundBook {
         }
         out.retain(|c| !c.set.is_empty());
         out
+    }
+
+    /// The bell under the coast, its echo, and whatever else is found there.
+    fn coast_keys(&self, id: &str) -> Vec<Cue> {
+        let bell = |delay: f32, pitch: f32| Cue::ui("ambience/bell").tuned(pitch).after(delay);
+        match id {
+            "coast/bell" => vec![bell(0., 0.74)],
+            "coast/echo" => vec![bell(0., 0.74), bell(0.86, 0.74), bell(2.12, 1.08)],
+            _ => vec![Cue::ui(self.ui.get("item_pick").map_or("", |s| s))],
+        }
     }
 
     fn fight_cues(&self, fe: &FightEvent, cast: &dyn Cast, own: PlayerId, out: &mut Vec<Cue>) {
@@ -1539,6 +1564,8 @@ pub fn in_hours(hour: f32, span: [f32; 2]) -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Place {
     pub hour: f32,
+    /// Somebody lies in wait near by: no bird sings, and nothing else calls.
+    pub hushed: bool,
     /// A roof overhead.
     pub roofed: bool,
     /// Inside a town's streets.
@@ -2628,7 +2655,7 @@ impl Sounds {
             if let Some(b) = self.bed.as_mut() {
                 b.spots[i] = next;
             }
-            if spot.hours.is_some_and(|h| !in_hours(place.hour, h)) {
+            if place.hushed || spot.hours.is_some_and(|h| !in_hours(place.hour, h)) {
                 continue;
             }
             let bearing = self.rand() * std::f32::consts::TAU;
@@ -3470,7 +3497,7 @@ mod tests {
     #[test]
     fn every_place_has_a_bed() {
         let b = book();
-        let place = |hour, roofed, town, room, land| Place {
+        let place = |hour, roofed, town, room, land| Place { hushed: false,
             hour,
             roofed,
             town,
