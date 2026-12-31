@@ -1,17 +1,26 @@
 {
- "entrance_style": "bare",
+ "entrance_style": "star_barrow",
  "note": "Great grey stones shoulder to shoulder, chalk underfoot, spirals, antlers, and sap like lit honey climbing one side of everything while the other side goes black.",
  "views": {
   "approach": {"eye": [3851, 63, 724], "look": [3850, 55, 678]},
   "yard": {"eye": [3851, 55.6, 689], "look": [3850, 54, 667]},
   "threshold": {"eye": [3850.5, 49, 630], "look": [3849, 48.4, 614]},
+  "window": {"eye": [3850.6, 48.9, 585.5], "look": [3849.6, 43.5, 562]},
   "ring": {"eye": [3872, 48.2, 610], "look": [3890, 46.6, 576]},
+  "beds": {"eye": [3889.5, 48, 594], "look": [3881, 45.6, 585]},
   "bone_cell": {"eye": [3887, 46.9, 565], "look": [3895, 45.8, 552]},
+  "north_ring": {"eye": [3891.5, 46.9, 545], "look": [3882, 45.6, 527]},
+  "tenth": {"eye": [3870, 48.4, 539], "look": [3873.6, 46.9, 532.6]},
+  "tenth_window": {"eye": [3866.6, 48.3, 541.2], "look": [3851, 42, 560]},
   "song_cell": {"eye": [3850.5, 45.9, 516.5], "look": [3848, 45.4, 503]},
+  "sap_store": {"eye": [3851.4, 45.8, 492], "look": [3849, 44.6, 485]},
+  "dark_ring": {"eye": [3833, 45.8, 512.5], "look": [3816, 44.4, 530]},
+  "rot_cell": {"eye": [3812.5, 45, 563], "look": [3802, 44, 555]},
+  "sour_cell": {"eye": [3816, 46.2, 594], "look": [3809.5, 44.8, 584]},
+  "den": {"eye": [3835, 51.6, 648.5], "look": [3829, 49.9, 644.5]},
   "heart_door": {"eye": [3850.5, 43.4, 544.5], "look": [3849.5, 43.4, 562]},
   "heart": {"eye": [3859, 43.2, 551], "look": [3844, 43.6, 563]},
-  "heart_back": {"eye": [3863, 43, 549], "look": [3840, 44, 566]},
-  "rot_cell": {"eye": [3814, 45, 560], "look": [3802, 44.2, 556]}
+  "heart_back": {"eye": [3863, 43, 549], "look": [3840, 44, 566]}
  },
  "lights": {"torch": {"color": [255, 176, 84], "strength": 2.1, "reach_m": 9.0}, "brazier": {"color": [150, 232, 140], "strength": 1.4, "reach_m": 7.0}, "fire": {"color": [255, 176, 84], "strength": 2.0, "reach_m": 8.0}},
  "eye_brighter_stops": 2.1,
@@ -19,10 +28,12 @@
  "gloom": {"fill": [204, 196, 168], "strength": 0.065, "mist": [142, 140, 112], "mist_strength": 0.026, "mist_per_m": 0.01},
  "landmarks": [
   {"chamber": "threshold", "form": "standing_stones"},
+  {"chamber": "beds", "form": "standing_stones"},
   {"chamber": "bone_cell", "form": "standing_stones"},
   {"chamber": "song_cell", "form": "standing_stones"},
-  {"chamber": "heart", "form": "standing_stones"},
   {"chamber": "rot_cell", "form": "standing_stones"},
+  {"chamber": "sour_cell", "form": "standing_stones"},
+  {"chamber": "heart", "form": "standing_stones"},
   {"chamber": "heart", "form": "sap_basin", "at": [0, 0]}
  ],
  "dressing": {
@@ -50,12 +61,12 @@
    {"prop": "bones", "in": "bone_cell", "at": [0.55, 0.3], "yaw_deg": 120},
    {"prop": "skull", "in": "bone_cell", "at": [0.4, -0.1], "yaw_deg": -90},
    {"prop": "totem", "in": "bone_cell", "at": [-0.5, -0.5], "yaw_deg": 45},
-   {"prop": "totem", "in": "song_cell", "at": [-0.6, 0.3], "yaw_deg": 120},
-   {"prop": "totem", "in": "song_cell", "at": [0.6, 0.3], "yaw_deg": -120},
+   {"prop": "totem", "in": "song_cell", "at": [-0.6, 0.62], "yaw_deg": 120},
+   {"prop": "totem", "in": "song_cell", "at": [0.6, 0.62], "yaw_deg": -120},
    {"prop": "lamp", "in": "song_cell", "at": [-0.12, -0.72], "yaw_deg": 0},
    {"prop": "cairn", "in": "song_cell", "at": [0.66, -0.1], "yaw_deg": 0},
-   {"prop": "lamp", "in": "heart", "at": [-0.36, -0.24], "yaw_deg": 0},
-   {"prop": "lamp", "in": "heart", "at": [-0.36, 0.3], "yaw_deg": 0},
+   {"prop": "lamp", "in": "heart", "at": [0.36, -0.24], "yaw_deg": 0},
+   {"prop": "lamp", "in": "heart", "at": [0.36, 0.3], "yaw_deg": 0},
    {"prop": "totem", "in": "heart", "at": [0.2, 0.72], "yaw_deg": 180},
    {"prop": "totem", "in": "heart", "at": [0.72, -0.2], "yaw_deg": -90},
    {"prop": "plate", "in": "heart", "at": [-0.3, 0.74], "yaw_deg": 160},
@@ -65,15 +76,18 @@
    {"prop": "fungi", "in": "rot_cell", "at": [0.3, 0.6], "yaw_deg": 180},
    {"prop": "fungi", "in": "rot_cell", "at": [0.3, -0.6], "yaw_deg": 0},
    {"prop": "plate", "in": "rot_cell", "at": [-0.1, 0.68], "yaw_deg": 170},
-   {"prop": "bones", "in": "rot_cell", "at": [-0.45, 0.45], "yaw_deg": 20}
+   {"prop": "bones", "in": "rot_cell", "at": [-0.45, 0.45], "yaw_deg": 20},
+   {"prop": "lamp", "in": "beds", "at": [0.4, -0.42], "yaw_deg": 0},
+   {"prop": "glowcaps", "in": "sour_cell", "at": [0.5, -0.55], "yaw_deg": 40},
+   {"prop": "glowcaps", "in": "rot_cell", "at": [-0.55, -0.2], "yaw_deg": 80},
+   {"prop": "fungi", "in": "sour_cell", "at": [-0.3, 0.72], "yaw_deg": 180},
+   {"prop": "bones", "in": "sour_cell", "at": [0.35, 0.5], "yaw_deg": 70},
+   {"prop": "skull", "in": "den", "at": [-0.45, 0.3], "yaw_deg": 60},
+   {"prop": "bones", "in": "den", "at": [-0.2, 0.55], "yaw_deg": 140},
+   {"prop": "skull", "in": "tenth_cell", "at": [0.5, 0.1], "yaw_deg": -60}
   ],
   "clusters": [[{"prop": "bones", "at": [0, 0.2], "yaw_deg": 30}]],
-  "bare": [
-   "threshold",
-   "bone_cell",
-   "song_cell",
-   "heart",
-   "rot_cell"
-  ]
+  "bare": ["threshold", "beds", "bone_cell", "song_cell", "rot_cell", "sour_cell", "heart", "sun_sill", "tenth_cell", "tenth_sill", "sap_store", "den"],
+  "unlit": ["sun_sill", "sun_way", "tenth_sill", "tenth_way", "tenth_look", "store_way", "sap_store", "tenth_cell", "dark_ring", "west_ring", "west_ring_2", "rot_cell", "sour_cell"]
  }
 }

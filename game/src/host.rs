@@ -175,6 +175,7 @@ pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, ItemAction, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
 pub use life::{Life, LifeLook, Spot};
+pub use nests::CREEPING_ROT;
 pub use net::{follow, FOLLOW_JUMP_M, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use patrol::PatrolWalk;
 pub use veterans::Roam;

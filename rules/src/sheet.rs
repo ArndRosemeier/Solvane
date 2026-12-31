@@ -953,11 +953,14 @@ impl Rules {
 
     /// What enemies come out of (`mobs.json` `sources`): it stands there and can be destroyed.
     pub fn source_sheet(&self, source: &SourceDef, level: u32, difficulty: &str) -> Result<Sheet, LoadError> {
-        let (soft_hp, _) = self.mobs.fledgling.at(level);
+        let (soft_hp, soft_damage) = self.mobs.fledgling.at(level);
+        let (cv, lv) = (&self.mobs.curves, level as f32);
         let mut s = Sheet {
             name: source.name.clone(),
+            // It strikes nobody, but what creeps out of it hurts as a mob's spell of its level does.
+            spell_scale: cv.dps.at(lv) * cv.delay * soft_damage / self.combat.spell_reference.at(lv),
             tags: vec!["mob".into(), SOURCE.into(), NO_REGEN.into()],
-            max_hp: self.mobs.curves.hp.at(level as f32) * source.hp * soft_hp,
+            max_hp: cv.hp.at(lv) * source.hp * soft_hp,
             immune: Immunity { rank: vec![], family: vec![Cc::Mez, Cc::Charm, Cc::Fear] },
             weakness: source.weakness.clone(),
             abilities: vec![],

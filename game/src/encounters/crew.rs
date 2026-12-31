@@ -173,8 +173,13 @@ pub struct Nest {
     pub from: Population,
     /// It wakes when a visitor comes this near (m) and nothing is in between.
     pub wakes_m: f32,
-    /// Who comes out, those of one list together.
+    /// Who comes out, those of one list together. None where rot `creeps` out of it alone.
+    #[serde(default)]
     pub broods: Vec<Vec<Member>>,
+    /// Rot creeps out of it over the floor while somebody is near: so far (m) at first, and so
+    /// far in the end.
+    #[serde(default)]
+    pub creeps: Option<[f32; 2]>,
     /// Whoever of them falls gets up once more, as long as this stands.
     #[serde(default)]
     pub rises: bool,
@@ -205,6 +210,7 @@ pub struct NestPart {
     pub gets_up: bool,
     pub captain: Option<String>,
     pub called_by: Option<String>,
+    pub creeps: Option<[f32; 2]>,
 }
 
 impl NestPart {
@@ -224,7 +230,10 @@ impl Nest {
         if !(1.5..=20.0).contains(&self.wakes_m) {
             why.push("wakes from 1.5 to 20 m");
         }
-        if self.broods.is_empty() || self.broods.iter().any(|b| !(1..=3).contains(&b.len())) {
+        if self.creeps.is_some_and(|[from, to]| !(1.0..=to).contains(&from) || to > 9.0) {
+            why.push("lets rot creep from 1 m at least to 9 m at most");
+        }
+        if self.broods.is_empty() && self.creeps.is_none() || self.broods.iter().any(|b| !(1..=3).contains(&b.len())) {
             why.push("has broods of one to three (one alone has to beat them)");
         }
         if self.broods.iter().flatten().any(|m| m.from != Population::Low) {
@@ -244,7 +253,7 @@ impl Nest {
             at: [self.at[0], self.at[2]],
             y: Some(self.at[1]),
             mobs: std::iter::once(&thing).chain(self.broods.iter().flatten()).map(Member::mob).collect(),
-            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone() }),
+            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone(), creeps: self.creeps }),
             ..Camp::empty()
         })
     }
