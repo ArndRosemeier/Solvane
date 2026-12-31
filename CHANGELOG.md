@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.210 (2026-12-31)
+
+- Sunken Vane's Crossing after its first pictures: the houses have plaster, floorboards and swept floors, the street has more buried houses
+  along its walls, and the village silver shines.
+- For other dungeons: `swept` in a look file names rooms that somebody keeps clean of stones and sticks.
+
 ## 1.209 (2026-12-31)
 
 - **The Drowning Sink** in Duskhollow Fen (level 20 to 24) is made anew. The floor of the shaft is deep black mud, and lights hang over it that pull you
