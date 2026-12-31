@@ -312,6 +312,16 @@ mod tests {
                     let barred = spec.bar.as_ref().filter(|b| b.down).map(|b| b.side);
                     let side = from.or(barred);
                     let good = if side == Some(DoorSide::Behind) { -1.4 } else { 1.4 };
+                    if let Some(winch) = &spec.handle {
+                        let [s, c] = solvane_base::flat::toward(f.yaw_deg);
+                        let over = (winch.at[0] - f.at[0]) * s + (winch.at[2] - f.at[2]) * c;
+                        assert!(!knock(-1.4 * over.signum()), "{} opens from the side without its winch", f.id);
+                        let [s, c] = solvane_base::flat::toward(winch.yaw);
+                        h.put_player(who, [winch.at[0] + s, winch.at[1], winch.at[2] + c], winch.yaw);
+                        h.apply_intent(who, Intent::Interact(f.id.clone()));
+                        assert!(h.mechanism_open(&f.id), "the winch of {} does nothing", f.id);
+                        continue;
+                    }
                     assert!(side.is_none() || !knock(-good), "{} opens from the wrong side", f.id);
                     for n in 1..=spec.blows() {
                         assert_eq!(knock(good), n == spec.blows(), "{} at blow {n}", f.id);
