@@ -115,7 +115,7 @@
       "place": "aldrics_barrow",
       "offset_m": [
         0,
-        -24
+        -28
       ],
       "who": [
         {
@@ -140,8 +140,8 @@
       "note": "The harpies' larder: they feed there by day; at night whoever smells it comes.",
       "place": "harpies_larder",
       "offset_m": [
-        0,
-        -24
+        24,
+        0
       ],
       "who": [
         {
@@ -150,13 +150,6 @@
         },
         {
           "recipe": "downs_wolves",
-          "weight": 2,
-          "active": [
-            "night"
-          ]
-        },
-        {
-          "recipe": "downs_rats",
           "weight": 2,
           "active": [
             "night"
@@ -261,25 +254,6 @@
       "empty": 2
     },
     {
-      "note": "Hedge islands in the grass: boars by day, the walking dead by night.",
-      "kind": "hedge_island",
-      "most": 3,
-      "who": [
-        {
-          "recipe": "downs_boars",
-          "weight": 2,
-          "active": [
-            "day"
-          ]
-        },
-        {
-          "recipe": "barrow_walkers",
-          "weight": 3
-        }
-      ],
-      "empty": 1
-    },
-    {
       "note": "Springs: whoever is thirsty.",
       "kind": "spring",
       "most": 3,
@@ -377,11 +351,11 @@
       "to": [
         [
           300,
-          738
+          734
         ],
         [
           326,
-          744
+          740
         ]
       ],
       "leads": {
@@ -560,12 +534,12 @@
       "cunning": "easy",
       "to": [
         [
-          118,
-          1600
+          80,
+          1527
         ],
         [
-          142,
-          1606
+          74,
+          1548
         ]
       ],
       "leads": {
