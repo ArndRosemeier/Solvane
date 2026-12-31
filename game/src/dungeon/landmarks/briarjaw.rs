@@ -15,7 +15,7 @@ fn old_root() -> Color {
 }
 /// Where generations of wolves have rubbed the bark away.
 fn rubbed() -> Color {
-    rgb(255, 196, 128)
+    rgb(236, 194, 146)
 }
 fn wool() -> Color {
     rgb(222, 214, 196)
@@ -225,7 +225,7 @@ fn pillar(k: &mut Works, room: &Room, at: Vec3, thick: f32) -> EngineResult<()> 
             let (i, f) = (t as usize, t.fract());
             path[i].0.lerp(path[(i + 1).min(N - 1)].0, f)
         };
-        let worn: [(Vec3, f32); 5] = std::array::from_fn(|i| (spot(0.55 + 0.24 * i as f32), r * [0.9, 1.16, 1.2, 1.16, 0.9][i]));
+        let worn: [(Vec3, f32); 7] = std::array::from_fn(|i| (spot(0.45 + 0.2 * i as f32), r * [0.6, 1., 1.1, 1.13, 1.1, 1., 0.6][i]));
         root(&mut m.bronze, worn, 0.12, dimmed(rubbed(), k.rng.range([0.85, 1.1])))?;
         for _ in 0..7 {
             let y = k.rng.range([0.7, 1.35]);
@@ -253,7 +253,7 @@ fn bed(m: &mut Casting, at: Vec3, size: f32, seed: u64, k: &mut Works) -> Engine
     let rim: [(Vec3, f32); 12] = std::array::from_fn(|i| {
         let a = turn + TAU * 0.86 * i as f32 / 11.;
         let r = size * (1.2 + 0.1 * (a * 3.).sin());
-        let thick = 0.05 + size * 0.08 * if i == 0 || i == 11 { 0.35 } else { 1. + 0.2 * (a * 5.).sin() };
+        let thick = 0.05 + size.min(1.3) * 0.08 * if i == 0 || i == 11 { 0.35 } else { 1. + 0.2 * (a * 5.).sin() };
         (at + Vec3::new(a.sin() * r * 1.12, 0.01, a.cos() * r), thick)
     });
     root(&mut m.stone, rim, 0.35, rgb(214, 190, 164))?;
@@ -315,10 +315,11 @@ fn hanging(k: &mut Works, id: &str) -> EngineResult<()> {
         let top = p + Y * (roof + 0.3);
         let turn = sway.cross(Y);
         let down = |t: f32| top - Y * (0.3 + long * t);
-        root(&mut m.enamel, [(top, thick), (down(0.25) + sway * 0.7, thick * 0.85), (down(0.5) + sway * 0.4 + turn * 0.5, thick * 0.6), (down(0.8) + sway * 0.9 + turn * 0.2, thick * 0.35), (down(1.) + sway * 0.7, 0.005)], 0.3, dimmed(old_root(), k.rng.range([0.6, 1.])))?;
-        // Hair roots off it.
-        for t in [0.3, 0.45, 0.62] {
-            let from = down(t) + sway * 0.55;
+        let path = [(top, thick), (down(0.25) + sway * 0.7, thick * 0.85), (down(0.5) + sway * 0.4 + turn * 0.5, thick * 0.6), (down(0.8) + sway * 0.9 + turn * 0.2, thick * 0.35), (down(1.) + sway * 0.7, 0.005)];
+        root(&mut m.enamel, path, 0.3, dimmed(old_root(), k.rng.range([0.6, 1.])))?;
+        // Hair roots off it, from the points it is sure to go through.
+        for (from, _) in &path[1..4] {
+            let from = *from;
             let out = Vec3::new(k.rng.range([-1., 1.]), -0.7, k.rng.range([-1., 1.])) * long * 0.2;
             root(&mut m.enamel, [(from, thick * 0.35), (from + out, 0.008), (from + out * 1.4 - Y * long * 0.12, 0.004)], 0., old_root())?;
         }
@@ -369,6 +370,13 @@ fn hide(k: &mut Works) -> EngineResult<()> {
     let edge = to_den * 1.9;
     root(&mut m.enamel, [(edge - side * 3.4 + Y * 0.1, 0.13), (edge - side * 1.2 + Y * 0.16, 0.14), (edge + side * 1.1 + Y * 0.13, 0.12), (edge + side * 3.4 + Y * 0.12, 0.1)], 0.5, board())?;
     drift(&mut m.cloth, side * -1.9 - to_den * 0.8, [1.1, 0.7], 0.12, 0x31, [rgb(132, 52, 44), rgb(96, 60, 52)])?;
+    // Its folds, as whoever slept there left them.
+    for i in 0..6 {
+        let c = side * (-2.6 + 0.28 * i as f32) - to_den * 0.8;
+        let long = 0.55 * (1. - ((i as f32 - 2.5) / 4.).powi(2));
+        let bow = side * k.rng.range([-0.14, 0.14]);
+        root(&mut m.cloth, [(c - to_den * long, 0.03), (c + bow + Y * 0.09, k.rng.range([0.06, 0.09])), (c + to_den * long, 0.03)], 0.2, dimmed(rgb(132, 52, 44), k.rng.range([0.75, 1.1])))?;
+    }
     soft(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
 }

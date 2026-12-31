@@ -599,8 +599,17 @@ fn veridias_objectives_have_real_places_and_encounters() {
     let camps = peopled
         .values()
         .flat_map(|area| area["camps"].as_array().unwrap());
+    // Of a crew only those count who are there at every monster density.
+    let always = |v: &&serde_json::Value| v["from"].as_str().is_none_or(|from| from == "low");
+    let crews = peopled.values().flat_map(|area| area["crews"].as_array().into_iter().flatten());
+    let of_crews = crews.flat_map(|crew| {
+        let pairs = crew["pairs"].as_array().into_iter().flatten().filter(always);
+        std::iter::once(&crew["home"]).chain(pairs)
+    });
     let creatures: std::collections::BTreeSet<_> = camps
-        .flat_map(|camp| camp["mobs"].as_array().unwrap())
+        .chain(of_crews)
+        .flat_map(|group| group["mobs"].as_array().unwrap())
+        .filter(always)
         .map(|mob| mob["creature"].as_str().unwrap())
         .collect();
     // Outside hand-built encounters each starter region supplies actual
