@@ -103,9 +103,8 @@ impl Host {
 
     /// Tells the maps of the caves which shut doors `unit` opens on its way.
     pub(in crate::host) fn show_own_doors(&mut self, unit: UnitId) {
-        let hands = &self.mechanisms.hands.owned;
-        let opens = |id: &str| self.mechanisms.leaves().find(|m| m.id == id).is_some_and(|m| self.opens_for(unit, m));
-        let own = hands.iter().filter(|(_, id)| opens(id)).map(|(i, _)| *i).collect();
+        let owned = &self.mechanisms.hands.owned;
+        let own = owned.iter().filter(|(_, id)| self.opens_for(unit, &self.mechanisms.by_id[id])).map(|(i, _)| *i).collect();
         self.routes.caves.set_own(unit, own);
     }
 

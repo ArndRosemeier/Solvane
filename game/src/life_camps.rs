@@ -14,6 +14,7 @@ use solvane_areas::continent::Continent;
 use solvane_areas::life::{
     along, held_camps, plan_camps, CampStage, Clash, HeldPlace, LevelField, LifeData, LifeLand, PlannedCamp,
 };
+use solvane_areas::life::traps::Hidden;
 use solvane_areas::places::{CampPad, KeepOut, PlacedPocket, PocketKinds};
 use solvane_areas::pockets::PocketsFile;
 use solvane_base::flat;
@@ -49,6 +50,10 @@ pub struct WorldLife {
     pub held: Vec<HeldPlace>,
     pub kinds: PocketKinds,
     pub field: LevelField,
+    /// Pits, snares and ambushes, each with the id of its people's camp.
+    pub hidden: Vec<Hidden>,
+    /// What of it found no spot, and why (for whoever writes a region).
+    pub hidden_short: Vec<String>,
 }
 
 /// What habitat pockets keep clear of: the story pockets
@@ -336,6 +341,8 @@ fn camps_scoped(
         camps,
         pockets: plan.pockets,
         clashes: plan.clashes,
+        hidden: plan.hidden,
+        hidden_short: plan.hidden_short,
         held: plan.held,
         kinds: life.kinds.clone(),
         field,
