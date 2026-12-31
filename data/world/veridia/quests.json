@@ -11036,7 +11036,7 @@
         {
           "kind": "discover",
           "fixture": "underways/tower",
-          "text": "In the Inverted Towers climb the east ramp to the roof. Follow the outer chain northwest, then south to the high chain. Pull the lever east of the grille or inspect the open stair."
+          "text": "In the Inverted Towers cross to the first tower, then go west through the lodgings and up the stair beyond the walk. It ends at the high chain. Pull the lever east of the grille or inspect the open stair."
         }
       ],
       "back": "Follow the stair west and return south over the lantern bridge to Pip Tallow.",
@@ -11045,7 +11045,7 @@
       "equipment": true,
       "objectives": {
         "roof_sentry": {
-          "text": "Optional. Break an inverted sentry in the Inverted Towers.",
+          "text": "Optional. Break a stone watchman in the Inverted Towers. Mind which side of you the edge is on.",
           "goal": {
             "kind": "kill",
             "target": "uw_roof_sentry",
@@ -11072,11 +11072,11 @@
           "targets": [
             "uw_chainwarden"
           ],
-          "text": "Defeat the Warden of Chains in the north of the Inverted Towers, in the court where the great chains meet."
+          "text": "Defeat the Warden of Chains at the top of the first tower, in the court where the great chains meet."
         }
       ],
       "back": "Return to Pip Tallow at Below Market.",
-      "done": "No more grit in my tea. Go north from the anchors to the loadstone. Head north again, then west through the belfry for the city's east toll. I swear there's a ghost in the signal tower.",
+      "done": "No more grit in my tea. Go north through the foot of the first tower and over the far walk. Then west and down through the belfry for the city's east toll. I swear there's a ghost in the signal tower.",
       "emblem": "skull",
       "equipment": true
     },
