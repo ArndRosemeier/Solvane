@@ -52,6 +52,8 @@
       "recipe": "canyon_scorpions",
       "stands_in_for": "canyon_scorpion"
     },
+    {"named": "lost_property", "region": "the_veil_scarred_basin", "recipe": "basin_lost_spawn", "stands_in_for": "veil_spawn"},
+    {"named": "heavy_landing", "region": "the_veil_scarred_basin", "recipe": "basin_griffin", "stands_in_for": "crag_griffin"},
     {
       "named": "scarmane",
       "region": "the_eastern_bloodsteppe",

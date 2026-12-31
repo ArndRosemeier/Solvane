@@ -1,0 +1,39 @@
+{
+  "note": "People who live off what falls: whatever comes down out of the sky, they were there first. They sell it as glass.",
+  "id": "basin_star_pickers",
+  "name": "Star-pickers",
+  "faction": "cliff_bandits",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 3.0
+  },
+  "mobs": [
+    {
+      "creature": "star_picker",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "star_picker_lookout",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

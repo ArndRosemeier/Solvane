@@ -1,0 +1,47 @@
+{
+  "note": "Who met a basilisk here: small ones and beasts of stone, all with their faces to the middle, where it lay. Broken ones lie as rubble. They stay, of course.",
+  "things": [
+    {
+      "prop": "stone_goblin",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        5,
+        8.5
+      ],
+      "faces_in": true,
+      "upright": true,
+      "stays": true
+    },
+    {
+      "prop": "stone_ram",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        5.5,
+        9
+      ],
+      "faces_in": true,
+      "upright": true,
+      "stays": true
+    },
+    {
+      "prop": "stone_gnoll",
+      "count": [
+        0,
+        1
+      ],
+      "ring": [
+        5,
+        8
+      ],
+      "faces_in": true,
+      "upright": true,
+      "stays": true
+    }
+  ]
+}

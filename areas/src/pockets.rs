@@ -166,6 +166,9 @@ pub struct Dress {
     /// Random tilt up to this many degrees (pitch and roll).
     #[serde(default)]
     pub tilt_deg: f32,
+    /// How it leans, instead of a random tilt: pitch (forward) and roll (to its left), degrees.
+    #[serde(default)]
+    pub lean_deg: Option<[f32; 2]>,
     /// How far it sinks into the ground, times its scale (m).
     #[serde(default)]
     pub sink_m: f32,
