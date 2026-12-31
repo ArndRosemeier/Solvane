@@ -2194,6 +2194,9 @@ impl Host {
 }
 
 #[cfg(test)]
+#[path = "host_steam_tests.rs"]
+mod steam_tests;
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::{

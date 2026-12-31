@@ -161,11 +161,16 @@ pub struct BestiaryFile {
 }
 
 /// `bestiary/<dungeon>.json`: a dungeon and who lives there and nowhere else.
+/// A small cave (a hollow) is no dungeon of the book: it leaves `dungeon` out,
+/// and its bosses name the `zone` its mouth is in.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DungeonFile {
-    dungeon: DungeonDef,
+    #[serde(default)]
+    dungeon: Option<DungeonDef>,
+    #[serde(default)]
     creatures: Vec<CreatureDef>,
+    #[serde(default)]
     bosses: Vec<BossDef>,
 }
 
@@ -176,16 +181,17 @@ impl BestiaryFile {
         let places = read_folder::<DungeonFile>(&data.join("bestiary")).map_err(LoadError)?;
         for (id, place) in places {
             let e = |m: String| Err(LoadError(format!("bestiary/{id}.json: {m}")));
-            if place.dungeon.id != id {
-                return e(format!("holds the dungeon `{}`", place.dungeon.id));
+            if let Some(d) = place.dungeon.as_ref().filter(|d| d.id != id) {
+                return e(format!("holds the dungeon `{}`", d.id));
             }
             if let Some(c) = place.creatures.iter().find(|c| !c.r#where.contains(&id)) {
                 return e(format!("`{}` does not live there", c.id));
             }
-            if let Some(b) = place.bosses.iter().find(|b| b.dungeon.as_ref() != Some(&id)) {
+            let home = place.dungeon.as_ref().map(|d| &d.id);
+            if let Some(b) = place.bosses.iter().find(|b| b.dungeon.as_ref() != home) {
                 return e(format!("`{}` does not live there", b.id));
             }
-            all.dungeons.push(place.dungeon);
+            all.dungeons.extend(place.dungeon);
             all.creatures.extend(place.creatures);
             all.bosses.extend(place.bosses);
         }

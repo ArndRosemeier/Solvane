@@ -292,10 +292,12 @@ fn relic_fights_have_one_live_home_each() {
 fn walk_authored_wings() {
     let only = crate::faults::Only::whole("DUNGEON");
     let c = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
+    // A small cave has no wings. One that was dressed by hand is walked all the same.
+    let dressed = |w: &Warren| solvane_base::repo::data().join(format!("looks/dungeons/{}.json", w.id())).exists();
     for w in c
         .dungeons
         .iter()
-        .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
+        .filter(|w| w.is_walk_in() && (!w.file().wings.is_empty() || dressed(w)))
         .filter(|w| only.wants(w.id()))
     {
         println!("surveying {}", w.id());

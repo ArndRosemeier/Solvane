@@ -403,6 +403,7 @@ mod tests {
             if ![
                 "ash_well_cisterns",
                 "barrow_hill",
+                "boiler_sink",
                 "crocodile_bend_sinkhole",
                 "griffin_shelf",
                 "mist_ferry_cellars",
