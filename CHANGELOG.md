@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Three places to find round Valenport. The Tip lies south of King's Causeway: heaps of oyster shells, ash and broken jars, everything the city is done with. Give-Back Strand is
+  the beach south of the harbour where the sea returns what it could not use, a carved queen among it. And at the Drovers' Pound beside the Coastal Spur one sees where Breakgate went through the fence.
+- Rats, dogs, crabs and cutpurses take turns at all three, as they do at five broken walls and thickets. Some days nobody is there.
+
 ## 1.346 (2026-12-31)
 
 - In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
