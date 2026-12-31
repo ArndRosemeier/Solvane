@@ -767,6 +767,7 @@ mod tests {
             flies: vec![],
             poses_as: None,
             beat: None,
+            lantern: false,
             watch: Some(TownWatch {
                 centre: [0.0, 0.0],
                 radius: 60.0,
@@ -781,7 +782,7 @@ mod tests {
                 role: "guard".into(),
                 perch_y: None,
                 hangs: None,
-                statue: None,
+                statue: None, lies: None,
                 from: None,
             }],
         };

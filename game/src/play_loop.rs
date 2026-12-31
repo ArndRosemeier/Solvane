@@ -41,7 +41,7 @@ impl MobBody {
         let at = place.position.to_array();
         let place = self.rungs.hangs(place, size[0], self.afloat.pitch_deg());
         let place = match hangs {
-            Some(h) if !h.statue => {
+            Some(h) if !h.on_the_floor() => {
                 let ai = &rules.ai.hangs;
                 let by = bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag));
                 self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?
@@ -198,6 +198,8 @@ pub(super) struct PlayLoop {
     pub(super) glade_fog: solvane_game::habitat_pockets::GladeFogFollow,
     pub(super) event_check: Option<solvane_game::events::check::EventCheck>,
     pub(super) events_show: solvane_game::events::EventShow,
+    pub(super) trail_show: solvane_game::trails::TrailShow,
+    pub(super) held_signs: solvane_game::camps::held::HeldSigns,
     pub(super) volcanoes: solvane_game::volcano::VolcanoShow,
     pub(super) gravestones: solvane_game::gravestone::Gravestones,
     pub(super) ground_waits: u32,
@@ -260,6 +262,7 @@ pub(super) struct PlayLoop {
     pub(super) mob_bodies: BTreeMap<UnitId, MobBody>,
     pub(super) roof_threads: bodies::hangs::Threads,
     pub(super) lamps_low: bodies::lamps_low::LampsLow,
+    pub(super) road_lanterns: solvane_game::lantern::RoadLanterns,
     pub(super) dark_light: solvane_game::dungeon::dark_light::DarkLight,
     pub(super) canals: solvane_game::dungeon::high_water::Canals,
     pub(super) mob_gap_told: bool,
@@ -661,6 +664,7 @@ impl PlayLoop {
         self.sounds_and_animals(world, frame, t, &mut move_player_out, &mut townsfolk_out)?;
         let mut mobs_out = self.mobs(world, frame, t, &mut intents_out)?;
         self.lamps_low.update(world, &self.rules.ai.hangs.fire_eaters, &Self::fire_eaters(&self.host, &self.mob_bodies, self.rules), frame.dt)?;
+        self.guards_lanterns(world, frame.dt)?;
         self.pets_and_far_life(
             world,
             frame,
@@ -1423,7 +1427,7 @@ impl PlayLoop {
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
         let PlayLoop { aug_demo, bars_demo, ref mut bot, ref mut camp_shot, climb_demo, clock_s,
-            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, ref event_check, faction_demo, ref mut game_server,
+            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, ref event_check, ref trail_show, faction_demo, ref mut game_server,
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
             items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
             recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
@@ -1491,7 +1495,7 @@ impl PlayLoop {
                 && !inn_demo
                 && camp_shot.is_none()
                 && !solids_demo
-                && !swim_demo && picture_check.is_none() && event_check.is_none()
+                && !swim_demo && picture_check.is_none() && event_check.is_none() && trail_show.check.is_none()
                 && !climb_demo
                 && !death_demo
                 && !recovery_demo
@@ -2522,7 +2526,9 @@ impl PlayLoop {
                 .chain(wildlife.movers())
                 .collect();
             let hour = SkyClock::sky_of(&rules.world, clock_s).0;
+            ambient.carrion(world, feet, hour, host.carrion())?;
             let small = ambient.update(world, feet, hour, &movers, frame.dt)?;
+            world.report("birds in the air", small.wheeling as u32);
             world.report("butterflies", small.butterflies as u32);
             world.report(
                 "songbirds",
@@ -2616,6 +2622,7 @@ impl PlayLoop {
             let roofed = cam.indoors > 0.5;
             let place = solvane_game::sounds::Place {
                 hour,
+                hushed: host.somebody_lurks(feet.to_array()),
                 roofed,
                 town: town || self.map_towns.district_at(feet.to_array()).is_some(),
                 room: room.filter(|_| roofed),
@@ -2979,6 +2986,16 @@ impl PlayLoop {
             let cm = &models.models[&b.model];
             Some(solvane_game::hauls::Carrier { entity: b.entity, model: &cm.model, feet: b.feet, yaw_deg: b.heading.deg(), height_m: cm.height_m * grow, scale: cm.scale * grow })
         })
+    }
+
+    /// The guards on the roads have a lantern burning at night.
+    fn guards_lanterns(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
+        let (host, night) = (&self.host, solvane_game::lantern::night(self.host.hour()));
+        let burns = |u: UnitId| night && host.fight().unit(u).alive() && host.mob(u).is_some_and(|m| m.lantern);
+        let bearers: Vec<_> = self.mob_bodies.iter().filter(|(&u, _)| burns(u)).map(|(&u, b)| (u, b.entity)).collect();
+        self.road_lanterns.update(world, &bearers, dt)?;
+        world.report("road_lanterns", self.road_lanterns.burning());
+        Ok(())
     }
 
     /// Where the living ones are that drink the light of the lamps, and whether they wait.
@@ -3722,6 +3739,10 @@ impl PlayLoop {
             solvane_game::nests_shown::show(world, &e, &host, bodies, spell_fx)?;
             match &e {
                 Event::Arrived { .. } => arrived += 1,
+                Event::BirdsRise { at, threat, bird, count } => {
+                    sounds.landmark(world, "birds_burst", Vec3::from_array(*at) + Vec3::Y * 8.0)?;
+                    ambient.birds_rise(Vec3::from_array(*at), Vec3::from_array(*threat), *bird, *count)?;
+                }
                 Event::Cheated { who: w, said } if *w == who => cheat_ui.said = said.clone(),
                 Event::LevelUp { who: w, level, hp_gain, .. } if *w == who => {
                     levels_gained += 1;
@@ -5513,6 +5534,13 @@ impl PlayLoop {
         }
         self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
+        let bodies = &self.creature_models;
+        self.trail_show.demo(world, host, who, &mut self.clock_s, frame.dt);
+        self.trail_show.update(world, host, who, &|maker| bodies.height_of(maker), frame.dt)?;
+        t.parts.mark(world, "trails");
+        let eye = world.camera().eye();
+        self.held_signs.update(world, host, eye)?;
+        t.parts.mark(world, "held places");
         self.volcanoes.update(world, Some(&mut self.sounds), self.clock_s)?;
         t.parts.mark(world, "volcanoes");
         if let Some(i) = death_ui.draw(frame, &host, who) {
@@ -5547,6 +5575,9 @@ impl PlayLoop {
                     if let Some(text) = host.embassy_hint(who, self.folk.spec()) {
                         trade_ui.action_hint(frame, "Walk through to", &text);
                     }
+                }
+                if let Some(tracks) = self.trail_show.reads(host).filter(|_| !npc_near && inspect_near.is_none()) {
+                    trade_ui.told(frame, &tracks);
                 }
                 pocket_inspect.draw(frame, inspect_near, npc_near, keys.get(Action::Talk));
             }

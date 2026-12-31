@@ -16,8 +16,12 @@ use crate::encounters::EncountersFile;
 use crate::encounters::{Camp, CreatureLooks};
 use solvane_areas::overland_cells::{CellPlanner, Population};
 
+#[path = "host_overland_moves.rs"]
+mod moves;
+
 type Cell = (i32, i32);
-type Batch = Vec<(Cell, Vec<Prepared>)>;
+/// What a worker planned, and for which of the world's days.
+type Batch = (u64, Vec<(Cell, Vec<Prepared>)>);
 use crate::life_camps::camp_from_planned;
 use solvane_areas::continent::Continent;
 use solvane_areas::life::LifeLand;
@@ -51,12 +55,22 @@ pub struct OverlandStreamer {
     deferred: Vec<(Cell, Prepared)>,
     worker: Arc<Worker>,
     events: super::events::Planner,
+    trail_ends: super::trails::Ends,
     great: super::great::Planner,
     fixed: Option<FixedPopulation>,
     land: Arc<dyn LifeLand + Send + Sync>,
+    /// The regions whose birds are of a kind of their own.
+    birds: BTreeMap<String, solvane_areas::life::SkyBird>,
     /// Loaded overland cell -> camp indices currently registered on `Host`.
     /// Mutate only via `OverlandStreamer::sync_with_players`.
-    loaded: BTreeMap<(i32, i32), Vec<usize>>,
+    loaded: BTreeMap<(i32, i32), Loaded>,
+}
+
+/// One loaded cell.
+struct Loaded {
+    camps: Vec<usize>,
+    /// The world's day its groups were planned for.
+    day: u64,
 }
 
 impl OverlandStreamer {
@@ -69,6 +83,7 @@ impl OverlandStreamer {
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send + Sync + 'static,
     ) -> Self {
         let planner = CellPlanner::new(guidelines.clone(), &continent);
+        let birds = guidelines.birds();
         let worker = Arc::new(Worker {
             continent,
             looks: Arc::new(looks),
@@ -79,11 +94,13 @@ impl OverlandStreamer {
             planner: Some(planner),
             job: None,
             deferred: Vec::new(),
+            trail_ends: super::trails::Ends::new(guidelines.clone(), worker.clone()),
             events: super::events::Planner::new(guidelines.clone(), land.clone(), worker.clone()),
             great: super::great::Planner::new(guidelines, land.clone(), worker.clone()),
             worker,
             fixed: None,
             land,
+            birds,
             loaded: BTreeMap::new(),
         }
     }
@@ -95,6 +112,11 @@ impl OverlandStreamer {
         camps: Vec<Camp>,
         book: &EncountersFile,
     ) -> Self {
+        host.install_birds(super::birds::BirdLand {
+            life: self.land.clone(),
+            continent: self.worker.continent.clone(),
+            kinds: std::mem::take(&mut self.birds),
+        });
         self.fixed = Some(FixedPopulation::new(host, self.worker.clone(), camps, book));
         self
     }
@@ -121,7 +143,7 @@ impl OverlandStreamer {
 
     /// Number of overland camp specs currently registered in `Host`.
     pub fn loaded_camps(&self) -> usize {
-        self.loaded.values().map(Vec::len).sum()
+        self.loaded.values().map(|l| l.camps.len()).sum()
     }
 
     /// Synchronously fills the full [`CELL_LOAD_M`] ring around `centers`
@@ -141,6 +163,7 @@ impl OverlandStreamer {
             .map(|(_, p)| p.feet)
             .collect();
         self.events.sync(host, &players)?;
+        self.trail_ends.sync(host, &players)?;
         self.great.sync(host, &players)?;
         self.sync_with_players(host, &players, max_new_cells)
     }
@@ -206,7 +229,8 @@ impl OverlandStreamer {
         // A safe login must not erase a home for the entire visit. Restore it
         // once outside the wake bubble of *every* player.
         for i in (0..self.deferred.len()).rev() {
-            if min_dist_sq(self.deferred[i].1.camp.at, players) > super::sleep::SLEEP_M.powi(2) {
+            let at = self.deferred[i].1.camp.at;
+            if min_dist_sq(at, players) > super::sleep::SLEEP_M.powi(2) && !self.crowded(host, at) {
                 let (cell, camp) = self.deferred.swap_remove(i);
                 self.register(cell, camp, host);
                 added += 1;
@@ -221,11 +245,14 @@ impl OverlandStreamer {
             self.planner = Some(planner);
             batch
         } else {
-            let todo = self.missing_cells_nearest_first(players, max_new_cells);
+            let today = host.trade_day();
+            let mut todo = self.missing_cells_nearest_first(players, max_new_cells);
+            todo.extend(self.cells_of_another_day(host, players).take(max_new_cells - todo.len()));
             if todo.is_empty() {
                 return Ok(added);
             }
             let mut planner = self.planner.take().expect("no outstanding job");
+            planner.set_day(today, host.rules().ai.holders.wild_stays_days);
             let worker = self.worker.clone();
             let continent = worker.continent.clone();
             let land = self.land.clone();
@@ -264,7 +291,7 @@ impl OverlandStreamer {
                         ((x, z), camps)
                     })
                     .collect();
-                (planner, batch)
+                (planner, (today, batch))
             };
             // Only the loading-screen worker and synchronous tests request a full fill.
             if max_new_cells != usize::MAX {
@@ -278,14 +305,20 @@ impl OverlandStreamer {
             self.planner = Some(planner);
             batch
         };
+        let (day, batch) = batch;
         for (cell, camps) in batch {
             // A teleport or a disconnect may have changed the union mid-job.
             if min_dist_sq(overland_cell_center(cell.0, cell.1), players) > CELL_UNLOAD_M.powi(2) {
                 continue;
             }
-            self.loaded.insert(cell, Vec::with_capacity(camps.len()));
+            let camps = match self.loaded.get(&cell) {
+                Some(_) if !self.may_move_on(host, cell, players) => continue,
+                Some(_) => self.move_on(host, cell, camps),
+                None => camps,
+            };
+            self.loaded.entry(cell).or_insert_with(|| Loaded { camps: vec![], day }).day = day;
             for camp in camps {
-                if min_dist_sq(camp.camp.at, players) < SAFE_ARRIVAL_M.powi(2) {
+                if min_dist_sq(camp.camp.at, players) < SAFE_ARRIVAL_M.powi(2) || self.crowded(host, camp.camp.at) {
                     self.deferred.push((cell, camp));
                 } else {
                     self.register(cell, camp, host);
@@ -301,11 +334,12 @@ impl OverlandStreamer {
         self.loaded
             .get_mut(&cell)
             .expect("registered cell")
+            .camps
             .push(index);
     }
 
     fn evict_distant_cells(&mut self, host: &mut Host, players: &[[f32; 3]]) {
-        self.loaded.retain(|&(x, z), camps| {
+        self.loaded.retain(|&(x, z), Loaded { camps, .. }| {
             if min_dist_sq(overland_cell_center(x, z), players) <= CELL_UNLOAD_M.powi(2)
                 || !camps.iter().all(|&id| host.can_evict_sleepy_camp(id))
             {
@@ -362,12 +396,15 @@ fn min_dist_sq(at: [f32; 2], players: &[[f32; 3]]) -> f32 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     mod population {
         include!("host_population_tests.rs");
     }
     mod events {
         include!("host_events_tests.rs");
+    }
+    mod moves {
+        include!("host_overland_moves_tests.rs");
     }
     use super::*;
     use crate::host::OpenGround;
@@ -398,11 +435,13 @@ mod tests {
         static L: OnceLock<CreatureLooks> = OnceLock::new();
         L.get_or_init(|| {
             let data = solvane_base::repo::data();
-            CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
+            let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+            crate::humanoids::HumanoidSpec::load(data).unwrap().register(&mut looks);
+            looks
         })
     }
 
-    fn test_streamer(per_km2: f32) -> (OverlandStreamer, Arc<Continent>) {
+    pub(in crate::host) fn test_streamer(per_km2: f32) -> (OverlandStreamer, Arc<Continent>) {
         let map: WorldMap = serde_json::from_str(
             r##"{
             "id": "test", "seed": 7, "bounds": [-4000,-4000,4000,4000],
@@ -436,6 +475,7 @@ mod tests {
                 }],
                 faction: None,
                 spread_m: 4.0,
+                lantern: false,
             },
         );
         life.habitats.insert(

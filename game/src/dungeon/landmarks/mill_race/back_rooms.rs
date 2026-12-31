@@ -73,7 +73,7 @@ fn cellar(k: &mut Works) -> EngineResult<()> {
     let mut sacks = Mesh::new();
     for (x, z, long) in [(-6.6f32, -1.6f32, 1.), (-6.2, 0.2, 0.9), (6.9, 3.9, 1.), (6.2, 4.8, 0.86), (7.2, -1.9, 0.94), (-0.6, 7.4, 0.9)] {
         if let Some(p) = room.floor(Vec3::new(x, 0., z)) {
-            sack(&mut sacks, p, long, &mut k.rng)?;
+            sack(&mut sacks, p, long, super::flour_cloth(), &mut k.rng)?;
             drift(&mut sacks, p + Vec3::new(long * 0.62, 0., 0.1), [0.6, 0.42], 0.12, k.rng.next_u64(), meal())?;
         }
     }

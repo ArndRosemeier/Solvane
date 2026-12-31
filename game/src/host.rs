@@ -122,6 +122,10 @@ mod quests;
 pub mod crew;
 #[path = "host_prey.rs"]
 mod prey;
+#[path = "host_traps.rs"]
+pub mod traps;
+#[path = "host_birds.rs"]
+pub mod birds;
 #[path = "host_nests.rs"]
 mod nests;
 #[path = "host_captives.rs"]
@@ -134,6 +138,8 @@ pub mod host_room;
 mod save;
 #[path = "host_events.rs"]
 pub mod events;
+#[path = "host_trails.rs"]
+pub mod trails;
 #[path = "host_great.rs"]
 pub mod great;
 #[path = "host_overflight.rs"]
@@ -581,10 +587,23 @@ pub enum Event {
     MobLeashed {
         unit: UnitId,
     },
+    /// Birds burst out of the trees or the grass, because of somebody at `threat` (host_birds.rs).
+    BirdsRise {
+        at: [f32; 3],
+        threat: [f32; 3],
+        bird: solvane_areas::life::SkyBird,
+        count: u8,
+    },
     /// Somebody's shout, whistle or noise told a den that it has visitors (host_alarm.rs).
     /// `by`: who made it, a mob of the den or the visitor.
     AlarmRaised {
         by: UnitId,
+        at: [f32; 3],
+    },
+    /// `unit` fell into a pit of the open land, or has a foot in a snare there (host_traps.rs).
+    TrapSprung {
+        unit: UnitId,
+        snare: bool,
         at: [f32; 3],
     },
     /// The crew of a den does something that whoever is near can tell (host_crew.rs).
@@ -1124,6 +1143,8 @@ pub struct Mob {
     pub underground: bool,
     /// Its home is up on a rock (`CampMob::perch_y`), not on the ground there.
     pub perched: bool,
+    /// It has a lantern at its belt at night: one of each pair on the roads (`crate::lantern`).
+    pub lantern: bool,
     /// It waits under the roof over its home, or as a statue (`CampMob::hangs` and `statue`, host_hangs.rs).
     pub hangs: Option<hangs::Hangs>,
     pub unit: UnitId,
@@ -1253,6 +1274,8 @@ pub struct Host {
     dungeons: comeback::Dungeons,
     crews: crew::Crews,
     prey: prey::Prey,
+    traps: traps::Traps,
+    birds: birds::Birds,
     nests: nests::Nests,
     /// Prisoners on the run, by camp (host_captives.rs).
     freed: std::collections::BTreeSet<usize>,
@@ -1344,6 +1367,8 @@ pub struct Host {
     camp_ids: BTreeMap<String, usize>,
     // Mutated by host_population.rs. Save keys only. Unvisited encounters have no slot, unit or simulation.
     cold_ids: BTreeSet<String>,
+    /// The trails of the open land (host_trails.rs).
+    trails: std::sync::Arc<trails::TrailBook>,
     /// Generation per slot in `camps`, bumped on eviction/reuse so FarLife drops stale slots.
     /// Mutate only via host_spawner.rs and spawn_camps.
     camp_gens: Vec<u64>,
@@ -1436,6 +1461,8 @@ impl Host {
             dungeons: Default::default(),
             crews: Default::default(),
             prey: Default::default(),
+            traps: Default::default(),
+            birds: Default::default(),
             nests: Default::default(),
             freed: Default::default(),
             landings: Default::default(),
@@ -1483,6 +1510,7 @@ impl Host {
             camp_specs: BTreeMap::new(),
             camp_ids: BTreeMap::new(),
             cold_ids: BTreeSet::new(),
+            trails: Default::default(),
             camp_gens: Vec::new(),
             free_camps: Vec::new(),
             evicted_camps: Default::default(),
@@ -1764,6 +1792,7 @@ impl Host {
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
                 mob.perched = m.perch_y.is_some();
+                mob.lantern = camp.lights_the_way(i);
                 mob.hangs = hangs::Hangs::of(m);
             }
             let pairs = camp.named.clone();
@@ -1846,6 +1875,7 @@ impl Host {
             seabed,
             underground: false,
             perched: false,
+            lantern: false,
             hangs: None,
             unit,
             camp,
@@ -1943,6 +1973,7 @@ impl Host {
             seabed: def.seabed,
             underground: false,
             perched: false,
+            lantern: false,
             hangs: None,
             unit,
             camp: usize::MAX,
@@ -2841,7 +2872,7 @@ impl Host {
         if let Some(order) = self.overflight_order(unit, dt).or_else(|| self.flight_order(unit, dt)) {
             return Some(order);
         }
-        if let Some(order) = self.hang_order(unit) {
+        if let Some(order) = self.hang_order(unit).or_else(|| self.pit_order(unit)) {
             return Some(order);
         }
         let m = self.mobs.get(&unit)?;
@@ -2911,12 +2942,13 @@ impl Host {
         };
         let (want, slip) = self.way(unit, want, goal);
         let (m, u) = (self.mobs.get(&unit)?, self.fight.unit(unit));
+        let want = self.round_pits(m, want);
         let d = flat::dist(m.feet, want);
         let face = |m: &Mob| match u.target() {
             _ if (running || self.routes.active(unit)) && d > 0.1 => flat::yaw_to(m.feet, want),
             Some(t) if u.engaged() => flat::yaw_to(m.feet, self.fight.unit(t).pos()),
             _ if d > 0.2 => flat::yaw_to(m.feet, want),
-            _ if !u.engaged() && !m.returning && !u.charmed() => self.meal_yaw(m).or_else(|| self.clash_yaw(m)).unwrap_or(m.home_yaw),
+            _ if !u.engaged() && !m.returning && !u.charmed() => self.meal_yaw(m).or_else(|| self.clash_yaw(m)).or_else(|| self.bird_yaw(m)).unwrap_or(m.home_yaw),
             _ => m.yaw_deg,
         };
         let yaw = face(m);
@@ -2983,6 +3015,7 @@ impl Host {
         self.keep_behind_gates();
         self.door_users_tick();
         self.secrets_tick();
+        self.traps_tick(now);
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();
@@ -3010,6 +3043,7 @@ impl Host {
         self.censer_tick(now);
         self.roam_tick(now);
         self.prey_tick(now);
+        self.bird_tick(now);
         self.portal_tick(now);
         self.augment_tick(now);
         self.hiding_tick();
@@ -3148,6 +3182,7 @@ impl Host {
         let bitten = self.slain_mimics();
         let mut unfound = self.unfound_bodies(now);
         unfound.extend(self.carcasses());
+        unfound.extend(self.road_bodies());
         for m in self.mobs.values_mut() {
             // A fallen training dummy lies until the bench sets it up again.
             if m.training() {

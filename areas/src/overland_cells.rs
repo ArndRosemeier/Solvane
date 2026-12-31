@@ -125,6 +125,11 @@ pub struct OverlandGuidelines {
 }
 
 impl OverlandGuidelines {
+    /// The regions whose birds are of a kind of their own.
+    pub fn birds(&self) -> BTreeMap<String, crate::life::SkyBird> {
+        self.life.regions.iter().filter_map(|(id, r)| Some((id.clone(), r.birds?))).collect()
+    }
+
     pub fn new(seed: u64, life: LifeData, field: LevelField, fixed: FixedCampMask) -> Self {
         let density = life
             .regions
@@ -217,6 +222,7 @@ type Cell = (i32, i32);
 use crate::world::dist;
 use std::sync::Arc;
 mod homes;
+mod moves;
 use homes::{Claim, Survey};
 
 /// Static passage sites used both by lazy inhabitants and by treasure on
@@ -243,6 +249,7 @@ pub struct CellPlanner {
     population: Population,
     high: BTreeMap<Cell, Vec<PlannedCamp>>,
     high_order: std::collections::VecDeque<Cell>,
+    today: moves::Today,
 }
 
 impl CellPlanner {
@@ -255,6 +262,7 @@ impl CellPlanner {
             population: Population::default(),
             high: BTreeMap::new(),
             high_order: Default::default(),
+            today: moves::Today::default(),
         }
     }
 
@@ -274,8 +282,8 @@ impl CellPlanner {
                 self.claims.remove(&old);
             }
         }
-        let claims =
-            Arc::new(survey.propose(cell, self.passages.get(&cell).map_or(&[], Vec::as_slice)));
+        let dens = self.passages.get(&cell).map_or(&[][..], Vec::as_slice);
+        let claims = Arc::new(survey.propose(cell, dens, self.today.turn(self.guide.seed, cell)));
         self.order.push_back(cell);
         self.claims.insert(cell, claims.clone());
         claims
@@ -339,7 +347,8 @@ impl CellPlanner {
 
         // Every additional pack costs twice its slots. Use a weighted coin
         // for the last indivisible pack. Never grow the size of a fight.
-        let seed = hash3(self.guide.seed ^ 0xD1A1, x as i64, z as i64);
+        let turn = self.today.turn(self.guide.seed ^ 0xD1A1, (x, z));
+        let seed = moves::seed_of(hash3(self.guide.seed ^ 0xD1A1, x as i64, z as i64), turn);
         let mut rng = Rng::new(seed);
         let width = OVERLAND_CELL_M * SIDE as f32;
         let origin = [x as f32 * OVERLAND_CELL_M, z as f32 * OVERLAND_CELL_M];
@@ -488,6 +497,7 @@ mod tests {
                 }],
                 faction: None,
                 spread_m: 5.0,
+                lantern: false,
             },
         );
         life.habitats.insert(

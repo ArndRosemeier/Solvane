@@ -258,7 +258,7 @@ impl EncountersFile {
                     role: folk(),
                     perch_y: None,
                     hangs: None,
-                    statue: None,
+                    statue: None, lies: None,
                     from: None,
                 });
             }
@@ -323,6 +323,7 @@ impl EncountersFile {
                 named: if finale { vec![[1, 0]] } else { vec![] },
                 watch: None,
                 beat: None,
+                lantern: false,
                 starter: false,
                 window: None,
                 crosses: false,
@@ -384,7 +385,7 @@ impl EncountersFile {
                         role: folk(),
                         perch_y: None,
                         hangs: None,
-                        statue: None,
+                        statue: None, lies: None,
                         from: None,
                     }];
                     if !recipe.climax_adds.is_empty() {
@@ -402,7 +403,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
-                            statue: None,
+                            statue: None, lies: None,
                             from: None,
                         });
                     }
@@ -439,7 +440,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
-                            statue: None,
+                            statue: None, lies: None,
                             from: None,
                         });
                     }

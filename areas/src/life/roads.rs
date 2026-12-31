@@ -23,6 +23,11 @@ use std::path::Path;
 pub const NOBODY: &str = "nobody";
 /// What a pair of road guards has for a recipe ([`PlannedCamp::recipe`]).
 pub const RECIPE: &str = "road_guards";
+/// And whoever falls upon them.
+pub const FOES_RECIPE: &str = "road_foes";
+
+/// So much fits on a board.
+const SIGN_LONG: usize = 24;
 
 /// The point where a stretch ends lies this near its road (a road winds a
 /// little off its drawn line).
@@ -50,6 +55,14 @@ pub struct Roads {
     pub walk: Walk,
     #[serde(default)]
     pub owners_note: String,
+    /// What a signpost calls a road that is nobody's.
+    pub nobody_sign: String,
+    #[serde(default)]
+    pub foes_note: String,
+    /// Who falls upon the guards now and then, by the region where their beat
+    /// begins: the first whose levels fit, and how many. (A creature hostile
+    /// to every watch.)
+    pub foes: BTreeMap<String, Vec<(String, u32)>>,
     /// By faction id.
     pub owners: BTreeMap<String, Owner>,
     /// By the map's road id: every road of the map.
@@ -70,13 +83,34 @@ pub struct Walk {
     pub reach_m: f32,
     /// Levels above the land beside their walk, at its strongest spot.
     pub over: u32,
+    /// Nobody on a road is above this (the bestiary ends there).
+    pub level_most: u32,
     /// How long they stop at each end.
     pub pause_s: [f32; 2],
+    /// What roams the wild goes on its rounds no nearer to a road with guards.
+    pub wild_off_m: f32,
+    pub trouble: Trouble,
+}
+
+/// Now and then one comes upon a pair that is in a fight, or dead.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct Trouble {
+    /// The world's clock is cut into turns of so many seconds.
+    pub every_s: f32,
+    /// How many of a beat's turns have trouble, as a share.
+    pub chance: f32,
+    /// How many of those find the pair dead; the others find it fighting.
+    pub dead: f32,
+    /// Its foes are so many levels above the land.
+    pub foes_over: u32,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Owner {
+    /// What a signpost calls them where their road begins.
+    pub sign: String,
     /// The two of a pair, bestiary creatures of the owner's faction. `None`:
     /// the owner has nobody on the road.
     #[serde(default)]
@@ -128,6 +162,18 @@ pub struct Beat {
     pub phase: f32,
     /// The lowest density of the wilderness at which they are there.
     pub from: Population,
+    pub trouble: Trouble,
+    /// These are not the guards but who falls upon them; they are there
+    /// only while there is a fight.
+    pub foes: bool,
+}
+
+/// What a turn of trouble finds: where on the beat, and whether the guards are dead.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Found {
+    /// Metres along the beat's line.
+    pub on: f32,
+    pub dead: bool,
 }
 
 impl Beat {
@@ -138,6 +184,19 @@ impl Beat {
 
     pub fn length(&self) -> f32 {
         length(&self.line)
+    }
+
+    /// The trouble on this beat when the world's clock is `clock_s`, if there
+    /// is any: the same for a pair and its foes, and for every start.
+    pub fn trouble_at(&self, clock_s: f64) -> Option<Found> {
+        let t = &self.trouble;
+        let turn = (clock_s / t.every_s as f64 + self.phase as f64).floor() as i64;
+        let own = solvane_base::rng::name_hash(self.phase.to_bits() as u64, &self.road);
+        let mut rng = Rng::new(hash3(own, turn, 0x7_20BB));
+        (rng.f32() < t.chance).then(|| Found {
+            on: self.length() * rng.range([0.2, 0.8]),
+            dead: rng.f32() < t.dead,
+        })
     }
 }
 
@@ -154,14 +213,29 @@ impl Roads {
         }
     }
 
+    /// What a signpost says of the road of `owner`.
+    pub(crate) fn sign(&self, owner: &str) -> &str {
+        self.owners.get(owner).map_or(&self.nobody_sign, |o| &o.sign)
+    }
+
     /// Everything in the file that does not fit the map or itself.
     pub fn faults(&self, map: &WorldMap) -> Vec<String> {
         let mut why = vec![];
         let w = &self.walk;
-        if !(w.shortest_m >= 60.0 && w.pair_every_m >= w.shortest_m && w.reach_m > 0.0)
+        if !(w.shortest_m >= 60.0 && w.pair_every_m >= w.shortest_m && w.reach_m > 0.0 && w.wild_off_m >= w.reach_m)
             || !(w.pause_s[0] >= 0.0 && w.pause_s[0] <= w.pause_s[1])
         {
-            why.push("walk: shortest_m from 60, pair_every_m no less, reach_m > 0, pause_s from..to".into());
+            why.push("walk: shortest_m from 60, pair_every_m no less, reach_m > 0, wild_off_m no less, pause_s from..to".into());
+        }
+        let t = &w.trouble;
+        if !(t.every_s >= 600.0 && (0.0..=0.5).contains(&t.chance) && (0.0..=1.0).contains(&t.dead)) {
+            why.push("walk.trouble: every_s from 600, chance 0..0.5, dead 0..1".into());
+        }
+        if self.foes.values().flatten().any(|(_, n)| !(1..=5).contains(n)) {
+            why.push("foes: 1 to 5 of them".into());
+        }
+        for (id, _) in self.owners.iter().filter(|(_, o)| o.sign.is_empty() || o.sign.len() > SIGN_LONG) {
+            why.push(format!("{id}: a sign of 1 to {SIGN_LONG} letters"));
         }
         for r in map.roads.iter().filter(|r| !self.roads.contains_key(&r.id)) {
             why.push(format!("the map's road {} has no entry", r.id));
@@ -210,7 +284,19 @@ impl Roads {
     /// Who owns the road at `p` (the nearest within `reach_m` of the walk
     /// rules), if anybody does.
     pub fn owner_at(&self, continent: &Continent, p: P2) -> Option<&str> {
-        let near = continent.road_at(p[0], p[1]).filter(|r| r.distance <= self.walk.reach_m)?;
+        self.owner_within(continent, p, self.walk.reach_m)
+    }
+
+    /// Whether whoever belongs to `faction` goes on its rounds at `p`: on a
+    /// road with guards, and near it, only the owner's own people do. A road
+    /// without guards is crossed like any other land.
+    pub fn roams(&self, continent: &Continent, faction: Option<&str>, p: P2) -> bool {
+        self.owner_within(continent, p, self.walk.wild_off_m)
+            .is_none_or(|own| faction == Some(own) || self.owners[own].guards.is_none())
+    }
+
+    fn owner_within(&self, continent: &Continent, p: P2, m: f32) -> Option<&str> {
+        let near = continent.road_at(p[0], p[1]).filter(|r| r.distance <= m)?;
         let line = &continent.roads[near.road];
         let d = along(&line.line, p).1;
         let road = self.roads.get(&line.id)?;
@@ -219,7 +305,7 @@ impl Roads {
     }
 }
 
-/// The pairs of guards of every owned road, as camps on the move.
+/// The pairs of guards of every owned road, and their foes, as camps on the move.
 pub(super) fn plan(
     continent: &Continent,
     roads: &Roads,
@@ -227,7 +313,7 @@ pub(super) fn plan(
     levels: LevelsOf,
     seed: u64,
 ) -> Result<Vec<PlannedCamp>, AreaError> {
-    let mut out = vec![];
+    let (mut out, mut why) = (vec![], std::collections::BTreeSet::new());
     for (index, line) in continent.roads.iter().enumerate() {
         let Some(road) = roads.roads.get(&line.id) else {
             return Err(AreaError(format!("roads.json: the map's road {} has no entry", line.id)));
@@ -245,13 +331,29 @@ pub(super) fn plan(
                 let whole = [(phase, if beats % 2 == 0 { Population::Low } else { Population::Normal })];
                 let second = (length(&part) >= SECOND_FROM_M).then_some(((phase + 0.5).fract(), Population::High));
                 for (n, (phase, from)) in whole.into_iter().chain(second).enumerate() {
-                    let beat = Beat { road: line.id.clone(), line: part.clone(), reach_m: roads.walk.reach_m, phase, from };
+                    let beat = Beat {
+                        road: line.id.clone(),
+                        line: part.clone(),
+                        reach_m: roads.walk.reach_m,
+                        phase,
+                        from,
+                        trouble: roads.walk.trouble,
+                        foes: false,
+                    };
                     let id = format!("road_{}_{beats}{}", line.id, ["", "b"][n]);
-                    out.push(pair(continent, roads, field, levels, id, &s.owner, guards, beat)?);
+                    let made = pair(continent, roads, field, levels, id, &s.owner, guards, beat)
+                        .and_then(|pair| Ok([foes_of(roads, levels, &pair)?, pair]));
+                    match made {
+                        Ok(both) => out.extend(both),
+                        Err(e) => why.extend([e.0]),
+                    }
                 }
                 beats += 1;
             }
         }
+    }
+    if !why.is_empty() {
+        return Err(AreaError(why.into_iter().collect::<Vec<_>>().join("\n")));
     }
     Ok(out)
 }
@@ -305,7 +407,7 @@ fn passable(continent: &Continent, p: P2) -> bool {
         && !continent.lava_near(p, HEAT_M)
         && !continent.dungeons.iter().any(|d| d.hollow_exclusion(x, z))
         && !continent.holds.iter().any(|h| h.off_walls(x, z) < GATE_M)
-        && !continent.embassy_clearance(x, z, GATE_M)
+        && !continent.embassy_clearance(x, z, super::rules::EMBASSY_M)
         && !map.war_ground().near(p, 0.0)
         && continent.slope(x, z) < super::rules::WALK_SLOPE
         && continent.water_level(x, z).is_none_or(|l| l < continent.height(x, z) - 0.1)
@@ -324,7 +426,7 @@ fn pair(
 ) -> Result<PlannedCamp, AreaError> {
     let start = beat.line[0];
     let land = beat.line.iter().map(|p| land_level(field, continent, *p)).max().unwrap_or(1);
-    let level = land + roads.walk.over;
+    let level = (land + roads.walk.over).min(roads.walk.level_most);
     for g in guards {
         let fits = levels(g).ok_or_else(|| AreaError(format!("roads.json: no creature {g} ({owner})")))?;
         if !(fits[0]..=fits[1]).contains(&level) {
@@ -357,16 +459,51 @@ fn pair(
         starter: false,
         window: None,
         beat: Some(beat),
+        lantern: true,
         id,
     })
 }
 
-fn length(line: &[P2]) -> f32 {
+/// Who falls upon a pair: on the same beat, and there only in a fight.
+fn foes_of(roads: &Roads, levels: LevelsOf, guards: &PlannedCamp) -> Result<PlannedCamp, AreaError> {
+    let (id, region) = (&guards.id, &guards.region);
+    let level = (guards.level + roads.walk.trouble.foes_over).min(roads.walk.level_most);
+    let mut found = None;
+    for (creature, count) in roads.foes.get(region).into_iter().flatten() {
+        let fits = levels(creature).ok_or_else(|| AreaError(format!("roads.json: no creature {creature} (foes)")))?;
+        if found.is_none() && (fits[0]..=fits[1]).contains(&level) {
+            found = Some((creature, count));
+        }
+    }
+    let (creature, count) = found
+        .ok_or_else(|| AreaError(format!("roads.json: {id} needs `foes` of level {level} in {region}, and there are none")))?;
+    let mut foes = PlannedCamp {
+        id: format!("{id}_foes"),
+        name: "Raiders on the road".into(),
+        recipe: FOES_RECIPE.into(),
+        lantern: false,
+        faction: None,
+        mobs: (0..*count).map(|i| PlannedMob {
+            creature: creature.clone(),
+            level,
+            role: None,
+            at: [i as f32 * 1.6 - 1.6, i as f32 * 0.7],
+            yaw_deg: 0.0,
+        }).collect(),
+        ..guards.clone()
+    };
+    if let Some(beat) = &mut foes.beat {
+        beat.foes = true;
+    }
+    Ok(foes)
+}
+
+pub(crate) fn length(line: &[P2]) -> f32 {
     line.windows(2).map(|w| flat::dist(w[0], w[1])).sum()
 }
 
 /// The place `d` metres along `line`.
-fn at(line: &[P2], d: f32) -> P2 {
+pub(crate) fn at(line: &[P2], d: f32) -> P2 {
     let mut left = d;
     for w in line.windows(2) {
         let l = flat::dist(w[0], w[1]);
@@ -379,7 +516,7 @@ fn at(line: &[P2], d: f32) -> P2 {
 }
 
 /// How far `p` is off `line`, and how far along it the nearest place lies.
-fn along(line: &[P2], p: P2) -> (f32, f32) {
+pub(crate) fn along(line: &[P2], p: P2) -> (f32, f32) {
     let mut best = (f32::MAX, 0.0);
     let mut before = 0.0;
     for w in line.windows(2) {
@@ -422,7 +559,14 @@ mod tests {
         let line = [[0.0, 0.0], [100.0, 0.0], [100.0, 50.0]];
         assert_eq!(at(&line, 120.0), [100.0, 20.0]);
         assert_eq!(along(&line, [104.0, 20.0]), (4.0, 120.0));
-        let beat = Beat { road: "x".into(), line: line.to_vec(), reach_m: 25.0, phase: 0.0, from: Population::Low };
+        let trouble = Trouble { every_s: 100.0, chance: 0.25, dead: 0.5, foes_over: 1 };
+        let beat = Beat { road: "x".into(), line: line.to_vec(), reach_m: 25.0, phase: 0.0, from: Population::Low, trouble, foes: false };
         assert!(beat.covers([50.0, -24.0]) && !beat.covers([50.0, 26.0]) && beat.length() == 150.0);
+        // About a quarter of the turns have trouble, half of it is over, and
+        // a turn keeps what it has from its first second to its last.
+        let turns: Vec<_> = (0..400).map(|n| beat.trouble_at(n as f64 * 100.0 + 1.0)).collect();
+        let (all, dead) = (turns.iter().flatten().count(), turns.iter().flatten().filter(|f| f.dead).count());
+        assert!((70..130).contains(&all) && (all / 3..all * 2 / 3).contains(&dead), "{all} {dead}");
+        assert!((0..400).all(|n| beat.trouble_at(n as f64 * 100.0 + 99.0) == turns[n]));
     }
 }

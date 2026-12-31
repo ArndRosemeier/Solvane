@@ -14,11 +14,12 @@ use solvane_areas::continent::Continent;
 use solvane_areas::life::{
     along, held_camps, plan_camps, CampStage, Clash, HeldPlace, LevelField, LifeData, LifeLand, PlannedCamp,
 };
-use solvane_areas::life::traps::Hidden;
+use solvane_areas::life::traps::{Hidden, HiddenIs};
 use solvane_areas::places::{CampPad, KeepOut, PlacedPocket, PocketKinds};
 use solvane_areas::pockets::PocketsFile;
 use solvane_base::flat;
 use solvane_rules::Rules;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 /// The seed of the world's camps (the same world for everyone).
@@ -238,7 +239,8 @@ fn camps_scoped(
     }
     great_ones_live_there(&life, rules)?;
     check_prey(&life, rules)?;
-    check_trails(&life, rules)?;
+    check_trails(&life, &rares, rules)?;
+    check_lanterns(&life, rules)?;
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
     let mut keep = story_keep_outs(data, &map_id)?;
@@ -314,7 +316,8 @@ fn camps_scoped(
                 .get(&p.recipe)
                 .is_some_and(|h| h.way == "perch");
             let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch);
-            let own = field.rounds(continent, p.level, p.at);
+            let faction = p.faction.clone();
+            let own = field.rounds(continent, p.level, p.at, faction.as_deref());
             let prey = eaten_by(&life, &p.recipe);
             let mut camp = camp_of_oriented(p, yaw);
             camp.prey = prey;
@@ -327,6 +330,7 @@ fn camps_scoped(
             camp
         })
         .collect();
+    lie_in_wait(&mut camps, &plan.hidden, rules);
     add_rares(&mut camps, &kinds, &rares, rules)?;
     crate::sylvaris::populate(continent, &mut camps);
     crate::towns::palace::populate(continent, &mut camps);
@@ -368,8 +372,20 @@ fn check_prey(life: &LifeData, rules: &Rules) -> Result<(), String> {
     Ok(())
 }
 
+/// Whoever carries its group's lantern has a belt to hang it on.
+fn check_lanterns(life: &LifeData, rules: &Rules) -> Result<(), String> {
+    for r in life.recipes.values().filter(|r| r.lantern) {
+        let first = r.mobs.first().ok_or_else(|| format!("camp {}: a lantern and nobody to carry it", r.id))?;
+        let def = rules.creature(&first.creature).map_err(|e| format!("camp {}: {e}", r.id))?;
+        if !def.family.starts_with("humanoid") {
+            return Err(format!("camp {}: {} is no humanoid and has no belt for a lantern", r.id, first.creature));
+        }
+    }
+    Ok(())
+}
+
 /// Whoever made a trail lives where it lies, and so does the named beast at its end.
-fn check_trails(life: &LifeData, rules: &Rules) -> Result<(), String> {
+fn check_trails(life: &LifeData, rares: &[Rare], rules: &Rules) -> Result<(), String> {
     use solvane_areas::life::trails::Lead;
     for (region, t) in life.all_trails() {
         let lives = |id: &str| match (rules.creature(id), rules.boss(id)) {
@@ -381,6 +397,9 @@ fn check_trails(life: &LifeData, rules: &Rules) -> Result<(), String> {
             return Err(format!("region {region}: trail {}: its maker {} does not live there (data/bestiary.json)", t.id, t.maker));
         }
         if let Lead::Named(beast) = &t.leads {
+            if rares.iter().any(|r| r.named == *beast) {
+                return Err(format!("region {region}: trail {}: {beast} is one of rares.json too, and would be there twice: take it out there", t.id));
+            }
             if !rules.boss(beast).is_ok_and(|b| b.zone.as_deref() == Some(region)) {
                 return Err(format!("region {region}: trail {}: no named beast {beast} of this region (data/bestiary.json bosses)", t.id));
             }
@@ -407,7 +426,8 @@ pub fn camp_from_planned(
     // A veteran ring sampled outdoors could take cave residents through rock.
     let sheltered = matches!(p.pocket.as_deref(), Some("cave" | "tunnel"));
     let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered);
-    let own = field.rounds(continent, p.level, p.at);
+    let faction = p.faction.clone();
+    let own = field.rounds(continent, p.level, p.at, faction.as_deref());
     let prey = eaten_by(life, &p.recipe);
     let mut camp = camp_of_oriented(p, yaw);
     camp.prey = prey;
@@ -662,6 +682,17 @@ pub fn one_allegiance(factions: impl Iterator<Item = Option<String>>) -> Option<
     own.all(|f| f == first).then_some(first)
 }
 
+/// The people of an ambush crouch behind their cover until somebody comes near.
+fn lie_in_wait(camps: &mut [Camp], hidden: &[Hidden], rules: &Rules) {
+    let ambushes: BTreeSet<&str> = hidden.iter().filter(|h| matches!(h.is, HiddenIs::Ambush(_))).map(|h| h.camp.as_str()).collect();
+    for camp in camps.iter_mut().filter(|c| ambushes.contains(c.id.as_str())) {
+        camp.roam.clear();
+        for m in &mut camp.mobs {
+            m.lies = Some(rules.ai.traps.springs_m);
+        }
+    }
+}
+
 fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
     let guards_from = p.beat.as_ref().map(|b| b.from);
     let site = p.site.map(|kit| match p.stage {
@@ -724,6 +755,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         named: Vec::new(),
         watch: None,
         beat: p.beat,
+        lantern: p.lantern,
         starter: p.starter,
         window: p.window,
         crosses: false,
@@ -747,7 +779,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
                 role: m.role.unwrap_or_else(|| "folk".into()),
                 perch_y: None,
                 hangs: None,
-                statue: None,
+                statue: None, lies: None,
                 from: guards_from,
             })
             .collect(),
@@ -796,5 +828,22 @@ mod starter_ring_tests {
             .collect();
         rings.sort();
         assert_eq!(starts, rings);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_humanoid_carries_a_lantern() {
+        let with = |creature: &str| {
+            let recipe = format!(r#"{{"id": "night_hunt", "name": "Night hunt", "lantern": true, "mobs": [{{"creature": "{creature}", "count": [1, 2]}}]}}"#);
+            let mut life = LifeData::default();
+            life.recipes.insert("night_hunt".into(), serde_json::from_str(&recipe).unwrap());
+            check_lanterns(&life, solvane_rules::test_rules())
+        };
+        assert_eq!(with("glade_poacher"), Ok(()));
+        assert!(with("grey_wolf").unwrap_err().contains("no belt"));
     }
 }

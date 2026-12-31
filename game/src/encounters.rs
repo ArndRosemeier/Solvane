@@ -218,6 +218,9 @@ pub struct Camp {
     /// host_roads.rs).
     #[serde(skip)]
     pub beat: Option<solvane_areas::life::roads::Beat>,
+    /// Its first one has a lantern burning at night (a camp recipe's `lantern`).
+    #[serde(default)]
+    pub lantern: bool,
     /// Newcomer patrols, generated or placed by hand, share the shorter
     /// `ai.json` respawn.starter time.
     #[serde(default)]
@@ -295,7 +298,12 @@ impl Camp {
     /// Whether these are guards at work, of a town or of a road: foes of
     /// every monster and outlaw, too.
     pub fn is_watch(&self) -> bool {
-        self.watch.is_some() || self.beat.is_some()
+        self.watch.is_some() || self.beat.as_ref().is_some_and(|b| !b.foes)
+    }
+
+    /// Whether mob `i` carries its group's lantern at night.
+    pub(crate) fn lights_the_way(&self, i: usize) -> bool {
+        self.lantern && i == 0
     }
 
     /// Whether what stands at `p` is on the ground these guards keep.
@@ -337,7 +345,7 @@ impl Camp {
                 role: folk(),
                 perch_y: None,
                 hangs: None,
-                statue: None,
+                statue: None, lies: None,
                 from: None,
             }],
             ..Self::empty()
@@ -364,6 +372,7 @@ impl Camp {
             named: Vec::new(),
             watch: None,
             beat: None,
+            lantern: false,
             starter: false,
             window: None,
             crosses: false,
@@ -572,6 +581,10 @@ pub struct CampMob {
     /// (host_hangs.rs, docs/dungeons/statues.md).
     #[serde(default)]
     pub statue: Option<f32>,
+    /// It crouches behind cover in the open and springs up when a visitor comes this near (m)
+    /// (host_hangs.rs, docs/overland/traps.md).
+    #[serde(default)]
+    pub lies: Option<f32>,
     /// The lowest monster density at which it is there; left out: at every one.
     #[serde(default)]
     pub from: Option<Population>,
@@ -698,7 +711,7 @@ impl Hanging {
 
 /// Who waits under a roof or as a statue: where, and how many of them come at one visitor.
 fn check_hangs(c: &Camp) -> Result<(), EncounterError> {
-    let hung: Vec<f32> = c.mobs.iter().filter_map(|m| m.hangs.as_ref().map(Hanging::near).or(m.statue)).collect();
+    let hung: Vec<f32> = c.mobs.iter().filter_map(|m| m.hangs.as_ref().map(Hanging::near).or(m.statue).or(m.lies)).collect();
     let roosts = || c.mobs.iter().flat_map(|m| m.hangs.iter().flat_map(Hanging::then));
     let mut why = vec![];
     if hung.iter().copied().chain(roosts().map(|r| r.near)).any(|m| !(2.0..=12.0).contains(&m)) {
@@ -707,18 +720,19 @@ fn check_hangs(c: &Camp) -> Result<(), EncounterError> {
     if hung.len() > 2 {
         why.push("holds no more than two of them: they come down together");
     }
-    if !hung.is_empty() && (c.y.is_none() || c.patrol.is_some() || c.site.is_some() || c.nest.is_some()) {
-        why.push("stands still in a dungeon (`y`, without a patrol, a site or a nest)");
+    let below = c.mobs.iter().all(|m| m.lies.is_none());
+    if !hung.is_empty() && ((below && c.y.is_none()) || c.patrol.is_some() || c.site.is_some() || c.nest.is_some()) {
+        why.push("stands still (in a dungeon with a `y`), without a patrol, a site or a nest");
     }
-    if c.mobs.iter().any(|m| m.hangs.is_some() && m.statue.is_some()) {
-        why.push("has them under the roof or as statues, not both in one");
+    if c.mobs.iter().any(|m| [m.hangs.is_some(), m.statue.is_some(), m.lies.is_some()].into_iter().filter(|w| *w).count() > 1) {
+        why.push("has them under the roof, as statues or behind cover, one of these each");
     }
     if roosts().count() > 0 && c.mobs.len() > 1 {
         why.push("has nobody beside one that flies on");
     }
     match why.is_empty() {
         true => Ok(()),
-        false => Err(EncounterError(format!("camp {}: a camp whose people hang from the roof or stand as statues {}", c.id, why.join("; ")))),
+        false => Err(EncounterError(format!("camp {}: a camp whose people lie in wait {}", c.id, why.join("; ")))),
     }
 }
 

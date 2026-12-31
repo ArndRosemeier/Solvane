@@ -50,11 +50,16 @@ pub enum Notice {
 }
 
 impl Host {
+    /// All the cunning `who` has: class, people, level, gear, buffs.
+    pub(super) fn cunning(&self, who: PlayerId) -> Option<f32> {
+        let unit = self.players.get(&who)?.unit;
+        let own = self.fight.unit(unit).sheet().attrs.get(&Attr::Dex).copied().unwrap_or(0.0);
+        Some(own + self.fight.status_stat(unit, Stat::Attr(Attr::Dex)))
+    }
+
     /// The eyes of one player: class, people, level, gear, buffs.
     pub fn eyes(&self, who: PlayerId) -> Option<Eyes> {
-        let p = self.players.get(&who)?;
-        let cunning = self.fight.unit(p.unit).sheet().attrs.get(&Attr::Dex).copied().unwrap_or(0.0)
-            + self.fight.status_stat(p.unit, Stat::Attr(Attr::Dex));
+        let (p, cunning) = (self.players.get(&who)?, self.cunning(who)?);
         let traps = self.fight.has_tag(p.unit, SENSES_TRAPS);
         let eyes = self.rules.eyes(&p.kit.class, &p.kit.race, p.kit.level, cunning, traps);
         Some(eyes.expect("a player's class and people are in the rules"))
@@ -200,7 +205,7 @@ impl Host {
         }
         let sight = if m.underground { 1.0 } else { of.sight };
         // What it is doing in its camp: a sleeper notices late.
-        far * sight * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m)
+        far * sight * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m) * self.bird_notice(m)
     }
 }
 

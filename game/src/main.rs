@@ -1315,6 +1315,7 @@ fn watch_camp(
         flies: vec![],
         poses_as: None,
         beat: None,
+        lantern: false,
         watch: Some(TownWatch {
             centre: [w.centre[0] as f32, w.centre[1] as f32],
             radius: w.radius as f32,
@@ -1329,7 +1330,7 @@ fn watch_camp(
                 yaw_deg: engine::townsfolk::plan_yaw_deg(*yaw),
                 role: "guard".into(),
                 perch_y: None,
-                hangs: None, statue: None,
+                hangs: None, statue: None, lies: None,
                 from: None,
             })
             .collect(),
@@ -2435,7 +2436,7 @@ fn prepare_play(
         prepare_places(&map_towns, &continent, built, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
     let Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient,
-        far_life, mut overland, portal_stone, } =
+        far_life, mut overland, trail_show, portal_stone, } =
         prepare_life(&encounters, &continent, camp_plans, camps, &life_field, &overland_guidelines, rules, &coop, guest_demo, &map_towns, joining, &mut host, looks, creatures, &area, &held)?;
     overland.iter_mut().for_each(|stream| stream.set_population(&mut host, population));
     let Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo,
@@ -2451,7 +2452,7 @@ fn prepare_play(
         veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
     let WorldBooks { mut start, hour, books, quest_book, mut folk, last_evening, world_dir, air_follow, aug_ui,
-        bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
+        bar_shown, bar_ui, death_ui, event_check, events_show, held_signs, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
         wonders_ui, } =
         prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area, &thornwall_rules, held)?;
     let GateAndStart { way_in, spots, gate, gate_floor } =
@@ -2572,14 +2573,14 @@ fn prepare_play(
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined, last_evening,
         front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
-        event_check, events_show, volcanoes, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
+        event_check, events_show, held_signs, volcanoes, trail_show, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
         harbour_walk, headless, height_m, hide_hud, hits_seen, hollow_walk, host, hour,
         hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, mob_arms, illusion_body, illusion_menu,
         illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
         items_check, items_demo, keep_plan, keep_walk, kills, kit, known, land_gap_told,
         backstage: Some(backstage), site_work: true, landscape, last_feet, last_fight, lens_on, levels_gained, library, light,
         lights_ab, local_friend, loot_click, make, map_id, map_shot, map_towns, map_ui,
-        memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, noticing: Default::default(), roof_threads: Default::default(), lamps_low: Default::default(), dark_light: Default::default(), canals: Default::default(), moons,
+        memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, noticing: Default::default(), roof_threads: Default::default(), lamps_low: Default::default(), road_lanterns: solvane_game::lantern::RoadLanterns::new()?, dark_light: Default::default(), canals: Default::default(), moons,
         most_looking, moved_m, my_hall, my_name, my_unit, numbers, numbers_seen, on_from_door_m,
         options, other_drawn, others, outdoor_shadows, outfit_looks, over, overland, party_ui, passage_demo,
         patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, paused, peer,
@@ -2941,7 +2942,7 @@ fn make_land(
         &world_life.kinds,
         &camp_pads,
     ));
-    let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan));
+    let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan).with_pits(&world_life.hidden));
     // Perches were planned on the un-shaped land: stand them on the rocks laid there.
     for camp in &mut camps {
         solvane_game::life_camps::settle_camp_perches(&continent, camp).map_err(bad)?;
@@ -2968,8 +2969,11 @@ fn make_land(
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &continent));
     step.next("land: vents");
     delve_plan.add_open_vents(&continent, overland_guidelines.life())?;
+    step.next("land: traps");
+    delve_plan.add_traps(&continent, &world_life.hidden)?;
+    delve_plan.add_ambushes(&continent, &world_life.hidden, &camps)?;
     step.next("land: treasure");
-    delve_plan.add_treasure(&continent, &overland_guidelines, &camps, &camp_plans, rules,
+    delve_plan.add_treasure(&continent, &overland_guidelines, (&camps, &camp_plans), &world_life.hidden, rules,
         &root().join("../data/world/treasure.json")).map_err(bad)?;
     Ok(MadeLand {
         continent: continent.into(),
@@ -3203,6 +3207,7 @@ struct Life {
     ambient: solvane_game::ambient::Ambient,
     far_life: solvane_game::far_life::FarLife,
     overland: Option<solvane_game::host::overland::OverlandStreamer>,
+    trail_show: solvane_game::trails::TrailShow,
     portal_stone: Stone,
 }
 
@@ -3233,6 +3238,9 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
         let towns = map_towns.clone();
         move |x, z, y| towns.camp_floor(x, z, y)
     });
+    // Before a save or the host's state comes: what was dug up is told by its place in this book.
+    host.know_trails(solvane_game::host::trails::TrailBook::new(overland_guidelines, continent, rules).map_err(bad)?).map_err(bad)?;
+    let trail_show = solvane_game::trails::TrailShow::new(continent.clone(), overland_guidelines.clone());
     let overland = (!joining).then(|| {
         let life_land = Arc::new(solvane_game::ambient::CritterLand {
             area: area.clone(),
@@ -3269,7 +3277,7 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
         Wildlife::WORLD_SEED,
     )?;
     wildlife.check_rules(rules)?;
-    Ok(Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, portal_stone })
+    Ok(Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, trail_show, portal_stone })
 }
 
 /// Where every creature lives, for the arrows of the hunts. The caves whose
@@ -3540,6 +3548,7 @@ struct WorldBooks {
     death_ui: solvane_game::death_ui::DeathUi,
     event_check: Option<solvane_game::events::check::EventCheck>,
     events_show: solvane_game::events::EventShow,
+    held_signs: solvane_game::camps::held::HeldSigns,
     volcanoes: solvane_game::volcano::VolcanoShow,
     gravestones: solvane_game::gravestone::Gravestones,
     quest_ui: QuestUi,
@@ -3596,6 +3605,8 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         setting("SOLVANE_DEMO").as_deref(), setting("SOLVANE_EVENT").as_deref(),
     ).map_err(bad)?;
     let events_show = solvane_game::events::EventShow::new(continent.clone());
+    // What shows who holds a place that changes hands.
+    let held_signs = solvane_game::camps::held::HeldSigns::new(continent.clone());
     let volcanoes = solvane_game::volcano::VolcanoShow::new(continent.clone());
     // The Wonders of Veridia book (U, wonders_ui.rs).
     let wonders_ui = solvane_game::wonders_ui::WondersUi::new(
@@ -3625,7 +3636,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .start
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
-    Ok(WorldBooks { start, hour, books, quest_book, folk, last_evening, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
+    Ok(WorldBooks { start, hour, books, quest_book, folk, last_evening, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, event_check, events_show, held_signs, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
 }
 
 /// The world's named people's quests, the public keepers and the towns' markets,

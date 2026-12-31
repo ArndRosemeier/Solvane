@@ -9,7 +9,7 @@
   "areas/src/dungeon/validate.rs::validate_graph": 164,
   "areas/src/life.rs::LifeData::check": 156,
   "areas/src/places.rs::ResolvedHabitatPocket::paint_at": 211,
-  "areas/src/pockets.rs::plan_wayfinding": 153,
+  "areas/src/pockets.rs::plan_wayfinding": 151,
   "areas/src/world.rs::WorldMap::problems": 180,
   "game/src/augment_ui.rs::AugmentUi::screen": 299,
   "game/src/bank_ui.rs::TradeUi::draw_bank": 201,

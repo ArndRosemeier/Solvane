@@ -134,6 +134,8 @@ pub struct MobNet {
     pub underground: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub perched: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub lantern: bool,
     /// It waits under the roof, or came down from there (host_hangs.rs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hangs: Option<super::hangs::Hangs>,
@@ -225,7 +227,10 @@ pub struct WorldSnap {
     pub sides: Vec<[bool; 2]>,
     /// Who is home in the places that change hands (host_holders.rs).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub holders: Vec<Option<u8>>,
+    pub holders: Vec<super::holders::Home>,
+    /// What birds circle over (host_birds.rs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carrion: Vec<super::birds::Carrion>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     /// Full pulse checkpoint for a new guest, including an already drained site.
@@ -260,7 +265,9 @@ pub struct NetTick {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) sides: Option<Vec<[bool; 2]>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) holders: Option<Vec<Option<u8>>>,
+    pub(super) holders: Option<Vec<super::holders::Home>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) carrion: Option<Vec<super::birds::Carrion>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hoist_runs: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     #[serde(
@@ -372,6 +379,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         wing: m.wing,
         underground: m.underground,
         perched: m.perched,
+        lantern: m.lantern,
         hangs: m.hangs,
         watch: host.camps.get(m.camp).is_some_and(|c| c.is_watch()),
         side: host.side_of(m.unit),
@@ -402,6 +410,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         wing: None,
         underground: false,
         perched: false,
+        lantern: false,
         hangs: None,
         watch: false,
         side: None,
@@ -420,6 +429,7 @@ fn mob_identity_changed(old: &MobNet, cur: &Mob) -> bool {
         || old.wild != cur.wild
         || old.underground != cur.underground
         || old.perched != cur.perched
+        || old.lantern != cur.lantern
 }
 
 /// `respawn_at` of a parked unit on the wire.
@@ -434,7 +444,8 @@ pub struct Publisher {
     hoists_sent: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     fronts_sent: Option<Vec<super::front::FrontNet>>,
     sides_sent: Option<Vec<[bool; 2]>>,
-    holders_sent: Option<Vec<Option<u8>>>,
+    holders_sent: Option<Vec<super::holders::Home>>,
+    carrion_sent: Option<Vec<super::birds::Carrion>>,
     born: usize,
     units: Vec<Option<UnitMirror>>,
     seen: BTreeMap<UnitId, Seen>,
@@ -525,6 +536,7 @@ impl Publisher {
             fronts: host.fronts_net(),
             sides: host.sides_net(),
             holders: host.holders_net(),
+            carrion: host.carrion().to_vec(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),
@@ -544,6 +556,7 @@ impl Publisher {
         self.fronts_sent.get_or_insert_with(|| snap.fronts.clone());
         self.sides_sent.get_or_insert_with(|| snap.sides.clone());
         self.holders_sent.get_or_insert_with(|| snap.holders.clone());
+        self.carrion_sent.get_or_insert_with(|| snap.carrion.clone());
         self.events_sent.get_or_insert_with(|| snap.events_state.clone());
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
@@ -576,6 +589,10 @@ impl Publisher {
         if self.holders_sent.as_ref() != Some(&holders) {
             self.holders_sent = Some(holders.clone());
             t.holders = Some(holders);
+        }
+        if self.carrion_sent.as_deref() != Some(host.carrion()) {
+            self.carrion_sent = Some(host.carrion().to_vec());
+            t.carrion.clone_from(&self.carrion_sent);
         }
         let turns = host.door_turns();
         if self.doors_sent.replace(turns).unwrap_or_default() != turns {
@@ -975,6 +992,7 @@ impl Host {
         h.sync_fronts(&snap.fronts);
         h.sync_sides(&snap.sides);
         h.sync_holders(&snap.holders);
+        h.sync_carrion(&snap.carrion);
         h.restore_sluice(snap.sluice);
         h.sync_pyres(&snap.pyre_deadlines);
         h.sync_doors(&snap.door_signals);
@@ -1084,6 +1102,7 @@ impl Host {
                         if let Some(m) = self.mobs.get_mut(&id) {
                             m.underground = mob.underground;
                             m.perched = mob.perched;
+                            m.lantern = mob.lantern;
                         }
                     }
                 }
@@ -1165,6 +1184,7 @@ impl Host {
             seabed,
             underground: m.underground,
             perched: m.perched,
+            lantern: m.lantern,
             hangs: m.hangs,
             unit: u,
             camp: m.camp,
@@ -1280,6 +1300,9 @@ impl Host {
         }
         if let Some(holders) = &t.holders {
             self.sync_holders(holders);
+        }
+        if let Some(carrion) = &t.carrion {
+            self.sync_carrion(carrion);
         }
     }
 

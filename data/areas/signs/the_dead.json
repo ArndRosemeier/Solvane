@@ -1,0 +1,9 @@
+{
+  "note": "The restless dead: bones and shields in the grass, an old cross, and a small cold flame that burns on nothing. The bones stay.",
+  "things": [
+    {"prop": "bone_pile", "count": [2, 3], "ring": [2, 6], "scale": [0.7, 1], "stays": true},
+    {"prop": "shield_litter", "count": [1, 2], "ring": [3, 7], "stays": true},
+    {"prop": "fallen_cross", "count": [1, 1], "ring": [5, 7.5], "upright": true, "stays": true}
+  ],
+  "fire": {"burns": "cold", "up_m": 0.5, "flames": 0.4, "light": 1.6, "range_m": 10}
+}

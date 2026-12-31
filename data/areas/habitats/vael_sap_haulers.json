@@ -1,0 +1,25 @@
+{
+  "note": "The haulers walk by night, well off the road.",
+  "homes": {
+    "wood": 0.8,
+    "wood_edge": 0.8,
+    "copse": 0.6,
+    "gully": 0.5,
+    "meadow": 0.3
+  },
+  "avoids": {
+    "town": 260,
+    "road": 45,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 260,
+  "way": "patrol",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.8
+}

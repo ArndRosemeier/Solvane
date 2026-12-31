@@ -14,7 +14,7 @@ region.** Prove your piece in tests, and in Cinderwick's land, where all charact
 | C | Roads with owners | nothing | `data/world/veridia/roads.json` · `areas/src/life/roads.rs`, `host_roads.rs` |
 | D | Places that change hands | nothing | `holders` · `areas/src/life/holders.rs`, `host_holders.rs` |
 | E | Weather, night and vents | nothing | `data/ai.json` `weather`, `active` · `host_weather.rs`, `vents` |
-| F | Beasts, carcasses and birds | nothing | `prey` in the habitats · `host_prey.rs`, `ambient.rs` |
+| F | Beasts, carcasses and birds | nothing | `prey` in the habitats, `birds` · `host_prey.rs`, `host_birds.rs` |
 | G | Pace, getting away, and something big | nothing | pace in `mobs.json`, `great` · `host_great.rs` |
 | H | Measuring a walk, and files that don't collide | nothing | `sim/src/bin/region-walk.rs`, `data/areas/habitats/` |
 
@@ -47,19 +47,13 @@ All can start at once.
 
 ## A. Tracks and buried things
 
-- **A trail** has a maker (one of the region's creatures, or people), a number of them, a start, an end and a `cunning`: the fixed value
-  from which one sees it at all. Whoever has less sees nothing, in no way. This differs on purpose from every other hidden thing.
-- **To be seen on the ground:** prints of a few sorts (paw, claw, hoof, boot, a dragged thing, a slither), laid along the
-  way as marks on the land, a few hundred metres long, clearer near the end. Only the player who may see them sees them, also in a
-  group. Some makers leave other signs beside it: hair on a branch, dung, a broken twig, a drop of blood.
-- **To be read:** near a print, one short line says who, how many, which way and how fresh. Close, not from afar.
-- **Fresh and old:** a trail is there for some hours of the game's clock, then another one is. Rain washes prints away (order E tells you),
-  snow keeps them.
-- **Ends:** a rare named beast, up only while its trail is there (`rares.json`, `host_named.rs`); a lair; something buried
-  (goods by `Rules::loot`, a new source if none fits), which one digs out at a clue everybody can see; a ledge, a hidden small place.
-- Cunning by level and class: print what a level 5, 20 and 50 character of the lowest and the highest cunning class has, and propose three steps
-  (easy, sharp, rare) from it. A thief should see at level 10 what a warrior sees at 30.
-- Tracking skills of the classes (`senses` in `data/perception.json`) should help here too.
+Built ([trails](trails.md)): `trails` in the region's file. A trail lies for 10 hours of the clock and is made anew 6 hours later, from another
+side and to its next end. Prints of six sorts, pressed grass and four signs show it to whoever has the cunning (`easy`, `sharp` and `rare`,
+measured on the level of the land), each for themselves. A line reads it. At its end waits a named beast, a lair, something buried or a place.
+Rain washes prints away. `where_a_trail_may_end` lists the places of a region that have room for one.
+
+Two examples lie near Cinderwick: `cove_crate` and `sailcloth`. Nobody has played either yet: whether one notices a trail in time while riding,
+and whether an hour with half a dozen of them in a region is too much, is open.
 
 ## B. Pits, snares and ambushes
 
@@ -80,38 +74,29 @@ All can start at once.
   this limit, not the agent of the region.
 - One player alone: at most two attack at once.
 
-## C. Roads with owners
+## C. Roads with owners: built
 
-- **Every road** in `map.json` (39) gets an owner by stretches, or nobody. A stretch ends at a mark one can see: a post, a banner, a bridge. Owners are factions
-  (`data/factions.json`). First proposal by you, for all roads, from who lives there; region agents change it.
-- **Guards** walk in pairs, about one pair for 1.5 km, a few levels above the land beside the road, with a lantern at night. They fight whatever
-  hostile creature comes within about 25 m of the road, and go back to it.
-- **They judge by standing** (`tiers` in `factions.json`), as town guards do: friends are left alone and can lead an enemy to them, enemies are attacked.
-  An enemy of the owner can go beside the road out of their sight.
-- **Starting characters** must not be hunted off the only road out of Cinderwick or their home town. Print a table of all ten peoples against
-  all owners, and find where a new character has no way at all.
-- Five patrols walk roads already (`patrol.road`): make them part of this.
-- What roams the wild keeps off a guarded road (`avoids.road`), so that the road is really the quiet way.
-- Sometimes a pair is dead, or in a fight when one comes by. Rare, and seen from afar.
+All of it is in `data/world/veridia/roads.json` (its notes explain each field). [How it plays and how to change it](roads.md).
+Every road of the map has its owners by stretches, or nobody; each owner has two guards of its own, who walk in pairs. Lanterns
+at night, signposts and banners where the owner changes, and now and then a pair in a fight or dead. For your region:
+
+1. Read `roads` for the roads through it and change owners or the points where they change (`to`).
+2. Run `cargo test -p solvane_game --test world_life -- --ignored road_guards --nocapture`: it prints every pair with its road,
+   length and level and every signpost, and says what does not fit.
+3. After changing an owner: `cargo test -p solvane_game --lib nobody_is_hunted -- --nocapture` prints who is hunted by whom.
 
 ## D. Places that change hands
 
-First slice built: who is there, by day and by night ([holders](holders.md)). Still to come: what one sees of them from outside, and camp sites.
+Built: [holders](holders.md) says how to write it. `holders` in a region's file gives a kind of pocket, a place of the map or a story
+pocket two to four groups by weight, hours and weather, and how often nobody is there. Each has a `sign` that one sees from outside, and what
+they leave behind lies in the empty place. A place's own people stay while a quest hunts them, and named ones never live in one.
 
-- **`holders`** on a place, a story pocket or a camp site: two to four groups by weight, each with the times it can be there (order E adds
-  weather) and what one sees from outside when it is at home: smoke, a banner, webs, bones, a light, birds over it.
-- **Who is there** follows from the world's seed and the day, by day and by night. It changes only while no player is near (the camp
-  sleeps), so nobody ever sees a swap. Killed holders stay dead as today; the next change brings others.
-- **Dressing** belongs to the holder: a small set for each kind of holder (people, the dead, beasts, spiders, drakes) that is laid
-  out and taken away with it. Prepare it off the main thread.
-- **Quests and stories win:** a place that a quest needs keeps its people as long as somebody in the group has that quest, and named ones never move out.
-- **The wild itself moves on.** Measured near Cinderwick (order H): the same walk a day later meets 0 to 3% other groups, because only a few places have
-  holders. So ordinary wild groups change with the day as well, without a line in any region's file: a group's spot has two or three sites and some of
-  the kinds that its habitat allows there, and the world's clock draws. Aim at a third of the groups being other ones, or elsewhere, on the next day. As many
-  groups as before, the same levels. Quest targets, named ones, story groups, held places and the start towns' inner bands stay where they are.
-- **Nobody at home** is a result too, now and then, with what the last ones left behind.
-- Levels follow the land, as for every camp.
-- Print which places of all regions could use it (ruins, pockets, wells, camps that never change), as a start for the region agents.
+- The ordinary groups of the wild move on by themselves, a third of the land each morning ([holders](holders.md#the-ordinary-groups-of-the-wild)). Nothing to write
+  into a region's file; `wild_stays_days` in `ai.json` says how long they stay.
+- Which places of a region could use it, and who could live there: `python3 tools/held_places.py <region id>`.
+- Only Cinderwick has one so far: a broken wall south of the town.
+- Not built: a camp with tents of its own that is not on the map (`own` works for one that is), a banner, birds over a place.
+- Pictures of every sign without the game: `game/examples/held_signs.rs`. Nobody has played it yet.
 
 ## E. Weather, night and vents
 
@@ -131,21 +116,10 @@ afar, hot springs, gas and waves as vents, and nobody has played it yet.
   Penny Springs.
 - Tell order A when it rains hard enough to wash tracks away.
 
-## F. Beasts, carcasses and birds
+## F. Beasts, carcasses and birds: built
 
-- **Who eats whom:** `prey` in a habitat entry. Now and then, when a player is near enough to see it and nobody fights, a hunter goes for one of
-  its prey: other enemies, or wild animals (`game/src/wildlife.rs`). At most one hunt near a player at a time, one every few minutes. Those who die so give no experience and
-  no loot of their own.
-- **A carcass** lies there and draws the next eater: a wolf, a bear, crows. So does what the player kills, sometimes. The eater comes alone.
-- **Circling birds** mark a carcass, and a camp's fresh dead, from several hundred metres. The flocks are drawn by `game/src/ambient.rs` and Engine's `critters`:
-  add the circle there. In a cave land it may be bats, in snow ravens.
-- **Birds fly up** from a wood or a field when somebody runs through: the player, or enemies on their round. A camp near the player's
-  birds looks that way for a while (it notices from farther), so walking is quieter than running. Birds that rise elsewhere tell the player that
-  somebody walks there. Not every time.
-- **Two groups that fight:** eight `skirmish_*` recipes exist in the older regions. Make sure they are met now and then on an ordinary walk,
-  and make it easy to add one for a region that has none: Cinderwick first.
-- Everything only near players, few at a time, and nothing heavy on the main thread. The laptop NIGHTSTAR already spends 9 ms on wildlife in open
-  land: measure before and after.
+[How it plays and how to use it](beasts.md): hunts, carcasses that draw the next eater, packs found at their kill, circling birds, birds that rise before
+runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played it yet. What it needs from every region: wild animals to hunt.
 
 ## G. Pace, getting away, and something big
 
@@ -177,15 +151,16 @@ afar, hot springs, gas and waves as vents, and nobody has played it yet.
   somebody first; it comes down, once, on whoever stays in the open for four seconds, and leaves alone whoever is in a wood, under a rock or a roof, or hidden. A single tree does not hide
   anybody yet. `"round": {"place": "slag_tooth_roost", "m": 900}` keeps it to people near a place. Call it from the cheat menu ("Great beast").
 
-## H. Measuring a walk, and files that don't collide
+## H. Measuring a walk
 
-- **First, today: one file per habitat.** `data/areas/habitats.json` holds all entries in one file, and ten agents will edit it at once. Split it into
-  `data/areas/habitats/<id>.json` with `solvane_base::files::read_folder`, as the enemies of the dungeons were. Tell the others when it is merged.
-- **`region-walk <id>`** (a program in `sim/`, or in `game/` if the planner needs the land from there): twelve walks of ten minutes through a region, on its roads and straight across, by day and by night, at a chosen
-  density, for a character of the region's level. Not a fight simulation: it says for each walk what one passes, at what distance one notices it, who notices one first, how many fights one
-  cannot avoid on foot and mounted, how many at once, hidden threats, tracks for low, middle and high cunning, holders of places, and how much differs from the day
-  before. A short page of text with the walks that break a principle at the top. Under two minutes. It uses the game's own planner, never a copy of its rules.
-- As the others merge their parts, add them to it.
-- **Every region at once:** `region-walk all` prints one line per region, so that dull and deadly ones stand out. Send that table to the thread
-  "Discuss our dungeons in general" once it is there: it checks the order of the queue.
-- **Fights:** `combat-sim --region <id>`, like `--dungeon`: every group of the region against every class alone.
+**Built** ([how to read it](WALKS.md)):
+
+- **One file per habitat**, `data/areas/habitats/<id>.json`, so that agents of different regions never meet in one.
+- **`python3 tools/region_walk.py <region>`**: up to twenty-four walks on the region's roads and across its wild, by day and by night, on two days and from the saddle, in the
+  server's own world. The page names on top what breaks a principle. A minute and a half, after a first build of seven. `all` prints one line per region.
+- **`cargo run --release -p solvane_sim -- --region <region>`**: every class alone against every group that lives there.
+- The limits (`data/region_walk.json`) are first proposals. Nobody has compared a page with what a player feels on the same way.
+
+**Still to build:** pits, snares, steam vents and trails are not counted. Each needs one question to the host that `game/src/region_walk/walker.rs` can ask
+while somebody walks: what lies within so many metres, and can this player notice it (for a trail: from which cunning on). New enemies need nothing: whoever is
+a camp's is counted, big things that cross the wild and holders of places included.

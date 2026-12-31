@@ -61,7 +61,7 @@ fn nobody_else_walks_on_a_war_or_out_of_their_land() {
     let ((left, top), (right, bottom)) = (overland_cell(x, z), overland_cell(r, b));
     for (cx, cz) in (top..=bottom).flat_map(|cz| (left..=right).map(move |cx| (cx, cz))) {
         for h in planner.eval_cell(cx, cz, &c, &habitat, &levels, &enemies) {
-            let own = guide.field().rounds(&c, h.level, h.at);
+            let own = guide.field().rounds(&c, h.level, h.at, h.faction.as_deref());
             let ring = if h.patrol.is_none() { roam_ring(&c, h.at, h.seed, roam, &own) } else { vec![] };
             groups.push(Group {
                 at: h.at,

@@ -1,5 +1,6 @@
 {
   "note": "Grom-Vash & the Red Crags (bible 03: Lv 1-10; Hyena Gulch and Red-Scrub Flats are the starter hunting grounds: canyon scorpions, pack hyenas, warthogs, drake hatchlings, Blood-Fang raiders, skeletons at the cairns). Pack hyenas live in the gulch and on the flats; the rest have no models yet.",
+  "birds": "vulture",
   "levels": {
     "anchors": [
       {
@@ -84,10 +85,6 @@
     {
       "recipe": "blood_fang_war_party",
       "per_km2": 1.15
-    },
-    {
-      "recipe": "iron_tusk_outriders",
-      "per_km2": 1.38
     },
     {
       "recipe": "skirmish_steppe",

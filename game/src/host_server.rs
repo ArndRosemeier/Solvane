@@ -105,7 +105,9 @@ pub struct WorldNet {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) sides: Vec<[bool; 2]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) holders: Vec<Option<u8>>,
+    pub(super) holders: Vec<super::holders::Home>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) carrion: Vec<super::birds::Carrion>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     pub sluice: Cycle,
@@ -255,6 +257,7 @@ impl HostWorld<'_> {
             | Event::DoorGave { .. }
             | Event::DoorSwung { .. }
             | Event::MobSpawned { .. }
+            | Event::BirdsRise { .. }
             | Event::MobGone { .. }
             | Event::LootEmpty { .. }
             | Event::DoorOpened(_)
@@ -269,7 +272,7 @@ impl HostWorld<'_> {
             | Event::RemainsSummoned { .. }
             | Event::Conjured { .. }
             | Event::SentHome { .. } => Reach::Everyone,
-            Event::MobLeashed { unit } | Event::AlarmRaised { by: unit, .. } | Event::CrewSays { by: unit, .. } => Reach::Unit(wired(*unit)),
+            Event::MobLeashed { unit } | Event::TrapSprung { unit, .. } | Event::AlarmRaised { by: unit, .. } | Event::CrewSays { by: unit, .. } => Reach::Unit(wired(*unit)),
             // Seen and heard by those who see the player.
             Event::Jumped { who }
             | Event::Landed { who, .. }
@@ -485,6 +488,7 @@ impl Simulation for HostWorld<'_> {
             fronts: host.fronts_net(),
             sides: host.sides_net(),
             holders: host.holders_net(),
+            carrion: host.carrion().to_vec(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),

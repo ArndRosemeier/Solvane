@@ -761,7 +761,7 @@ pub(crate) fn one_death(clips: &crate::encounters::CreatureClips) -> Vec<(Vec3, 
 
 /// Works out how a creature falls when it is struck dead from ahead, from
 /// behind and from either side, and adds the clips.
-fn falls(model: &mut AnimatedModel, rig: &LifeRig, stand: &str) -> EngineResult<Vec<(Vec3, String)>> {
+pub(crate) fn falls(model: &mut AnimatedModel, rig: &LifeRig, stand: &str) -> EngineResult<Vec<(Vec3, String)>> {
     [
         (Vec3::NEG_Z, "falls back"),
         (Vec3::Z, "falls forward"),
@@ -1493,6 +1493,12 @@ pub struct CreatureModels {
 }
 
 impl CreatureModels {
+    /// How high such a creature stands (m), if it has a body of its own.
+    pub fn height_of(&self, creature: &str) -> Option<f32> {
+        let model = self.looks.model_for(creature, 0).ok()?;
+        self.models.get(model).map(|m| m.height_m)
+    }
+
     /// Loads the models `looks` names for `creatures` from `dir`
     /// (game/assets/creatures), or from `licensed` (the repository's
     /// `assets/`) for a model that names its `file` there.

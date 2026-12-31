@@ -10,6 +10,76 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The cheat menu has "Great beast" beside the world events: the next great thing of the region you are in, now.
 - For makers: `flies_over`, `fights` and `comes_up` as kinds of `great`, `round` for one that comes only near a place, and `great` in a film's scene.
 
+## 1.312 (2026-12-31)
+
+- The golden wood round Vael-Root is wild now. The hills north of the town were steep rock nobody could walk on; they are a wood of giants one can cross, and their far end is
+  land for level 10.
+- Everything there comes for the amber the giants bleed: goldleaf sprites from dusk to dawn, bears by day, bough-weavers on their round between their webs, and goblin sap thieves, who tap the trees by day and
+  carry the amber out by night with a lantern. The wolves are gone from there.
+- Glades, thickets, ponds, rocks and fallen giants lie in it for the first time, with treasure in some. Fallen giants, rocks and ponds change hands between day and night.
+- Five trails for sharp eyes: to the thieves' buried tub, to where the boars lie, to the bear Sweetjaw, to Old Selvedge, the eldest weaver, and to something one of the Singers buried.
+- For makers: `cargo run -p solvane_areas --example walkable [<region>]` says how much of a region a walker can stand on, and draws a map of it in letters.
+
+## 1.311 (2026-12-31)
+
+- Tracks in the open land: whoever has the cunning for them sees prints and pressed grass, and reads who went by, how many, which way and how
+  long ago. Two lie near Cinderwick. One leads to what smugglers buried, the other to the drake Sailcloth, who is only there while its tracks are.
+  Hard rain washes prints away.
+- Turned earth can be dug up by anybody who comes across it.
+- For makers: [docs/overland/trails.md](docs/overland/trails.md), and `SOLVANE_DEMO=trail` to look at one.
+
+## 1.310 (2026-12-31)
+
+- Road guards turn round before the Circle of Nations: nobody stands or walks by its embassies.
+
+## 1.309 (2026-12-31)
+
+- For makers: the test of the birds that burst out of a wood takes a third less time, so the check passes again.
+
+## 1.308 (2026-12-31)
+
+- The wild groups of the open land no longer stand in the same spot for ever. Every morning about a third of the land has others, or
+  the same kind somewhere else. How many there are stays the same, nobody moves within 400 m of a player, and quest places, camps, road guards and the
+  land round the start towns stay as they are.
+- One sees from afar who holds a place that changes hands. Robbers have a fire with its smoke, bedrolls and a barrel; the dead a cold
+  light over bones and an old cross. The fire goes out when the last of them is dead, and where nobody is at home lies what the last ones left.
+- For makers: `sign` on a holder, one file for each kind of holder in `data/areas/signs/` ([docs/overland/holders.md](docs/overland/holders.md)).
+
+## 1.307 (2026-12-31)
+
+- Robbers who lie in wait beside a road now really hide. Two of them crouch behind bushes, and what they want you to stop for lies before them: a felled tree, a dead horse, a chest in the open or a cart that lost a wheel. See them first and the first blow is yours; come too near and they spring up. Where somebody lies in wait no bird sings.
+- The Red-Briar highwaymen of the Amber Riverlands do this now, two at a time; they used to stand by the road in plain sight.
+- Pits: some camps of robbers dig one on the way to their camp and cover it with branches and leaves. The cover is paler than the ground round it, and fresh earth lies beside it. Whoever falls in loses about a seventh of their health, needs some seconds to climb out, comes off their horse, and is heard in the camp: two come to look, never more. A pit that broke stays open while anybody is near. Enemies who chase you fall in as well; its owners walk round it.
+- Snares: a loop at a bent young tree that holds your foot for three seconds.
+- For makers: [docs/overland/traps.md](docs/overland/traps.md).
+
+## 1.306 (2026-12-31)
+
+- For makers: the walk through a region also leads through mountains, up to 45 degrees where there is no easier ground (Aurora Peaks), and its rides are really on a horse.
+
+## 1.305 (2026-12-31)
+
+- Birds tell you things in the open land. Where they circle, something lies dead: a hunter's kill, or the losers of a fight. You see them from far off.
+- Now and then a pack is found at its kill, one of them with its head down in it.
+- Run through a wood or a meadow and birds burst out of it now and then. Groups nearby look that way and notice you from farther off, so walking is quieter. Birds that rise
+  where you are not tell you that somebody walks there.
+- Near Cinderwick the cartels' road guards sometimes fight robbers beside the road.
+- A wild boar that is killed falls over. It used to stay on its feet.
+- For makers: `birds` in a region's file, and [docs/overland/beasts.md](docs/overland/beasts.md).
+
+## 1.304 (2026-12-31)
+
+- For makers: `"lantern": true` in a camp's recipe (`data/areas/camps/<id>.json`) gives its first one a lantern that burns at night, like the guards on the roads.
+
+## 1.303 (2026-12-31)
+
+- Most roads have guards now, all over the continent: the Valenport Guard, the Yeomanry, the Shire-Wardens, the Pineward Rangers, the Merchant Guild, the Iron-Tusk Clans, the Dawnwardens and eleven more walk their own roads in pairs, a few levels above the land beside it. The old patrols of five regions are part of this.
+- At night one of each pair has a lantern at the belt, so one sees them coming.
+- Where a road changes hands stands a signpost that says whose it is, each way, and at some places their banners.
+- What roams the wild goes on its rounds beside a guarded road, no longer across it.
+- Now and then one comes upon a pair in a fight with raiders, or dead on the road. Rare, and never at the same place.
+- For makers: `data/world/veridia/roads.json` has it all (`guards`, `sign`, `foes`, `trouble`).
+
 ## 1.302 (2026-12-31)
 
 - The largest beasts are felt before they are seen: near Old Bellows the ground shakes with every step from about 120 m, his steps are heard, and birds close to him fly up.
