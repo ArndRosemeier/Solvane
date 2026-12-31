@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **Blackwater** after its first pictures: nets hang along the jetty, with barrels, crates and rope on the planks; needles of rock stand in the lake and hang over it; the three secret rooms hold more; the big net, the gate and the last ferry have lamps.
-
 ## 1.274 (2026-12-31)
 
 A second look at the first dungeons (level 2 to 9), walked from the way in to the boss.
