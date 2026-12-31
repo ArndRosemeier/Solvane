@@ -11,6 +11,50 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   Ways in: the abandoned factory in Cinderwick, or down through the cellars of the inn.
 - For makers: alarm bells (`rings`, docs/dungeons/nests.md), machines and works props made without any image-to-3D service.
 
+## 1.213 (2026-12-31)
+
+- The Quarry of Ur-Korrath: daylight falls through the giants' own shafts into two of its hidden places, and nobody has lit fires where nobody goes.
+
+## 1.212 (2026-12-31)
+
+- The Weir-Sluice Cistern, in the hill south-east of Wayfarer's Rest (level 9 to 12), is made anew. Gnolls are taking the old waterworks apart for its stone. They come out of their home in pairs, take a block on their back in the hall, carry it up to the daylight and go back for more. Whoever carries one has to drop it before a fight.
+- Behind the first grille you see where you want to go, and Hradge the Undercutter. The way there leads through the hall that stands on props and past the gang's fire, or down into the dry canal and up from behind.
+- Three hidden places: what one of the haulers keeps for himself, a way the keepers had inside the walls, and the reason why the ferrymen see a rider under water.
+- For places: pairs of a crew can carry something on their backs along their round (`hauls`).
+
+## 1.211 (2026-12-31)
+
+**The Sunken Forge of Bel-Khaz made anew (level 18 to 30, south of Khaz-Dûrn).** Goblins loot the forge and the dead smiths fight them for every hall. Both walk in pairs now, they meet and fight on the long gallery, and if you kill only one side the other leaves you alone. A goblin with a whistle calls the shift; stop the whistle first. An oath-keeper with a glowing coal in the hand gets fallen smiths up again. Old flues are closed by slag that still glows, and what lives in the fire breaks out of them.
+
+- The two doors that opened by levers far away are gone: the assay gate has its wheel right beside it, and one of the pourers has the assayer's key on the belt.
+- Dagna Stonelist, a dwarf from Khaz-Dûrn, sits in the refuge off the cold rail, writes down the names of the dead and sells bread. Nobody fights her.
+- Five hidden places: who winds the hoist, the twelve nursery lamps, the goblins' crawl with the foreman's private share, the smiths' cooling pool, and a chair for a customer. Three of them are also ways round.
+- Caravan Pool Grotto: no torches burn in rooms that nobody has entered for sixty years, and the brazier no longer stands in front of the water seller.
+
+## 1.210 (2026-12-31)
+
+- Sunken Vane's Crossing after its first pictures: the houses have plaster, floorboards and swept floors, the street has more buried houses
+  along its walls, and the village silver shines.
+- For other dungeons: `swept` in a look file names rooms that somebody keeps clean of stones and sticks.
+
+## 1.209 (2026-12-31)
+
+- **The Drowning Sink** in Duskhollow Fen (level 20 to 24) is made anew. The floor of the shaft is deep black mud, and lights hang over it that pull you
+  in. Firm ground has reeds on it. Things lie in the mud under blisters of their own breath, and something old lies under the heap of black oaks.
+  Water runs down the shaft from ledge to ledge. Three hidden places: the peat-cutters' room, which is also a way round the eels, the bowls
+  that were set out for the Sleeper, and what Grendis Mudmother keeps behind her dome.
+- For other dungeons: deep mud (`mire`, docs/dungeons/mire.md), the trades `lurer` and `mud_dweller`, the nest `mud_blister`.
+
+## 1.208 (2026-12-31)
+
+- The Quarry of Ur-Korrath made anew. Slavers have prisoners break the giants' last stone. Kill the drivers of a gang and its prisoners
+  drop their hammers and run up the haul road, and the next pair of drivers comes to see what the noise is.
+- The watchers on the rim and the benches whistle, and the pit's drivers come up the road. Drivers walk their rounds over the pit floor,
+  the benches and through the galleries.
+- The gate of the giants' stair is wound up at the gate itself, from inside.
+- Three hidden places in the quarry, one of them a way round the overseer, and four small finds.
+- For every place: prisoners (`captives`), and a watch that `warns` a crew elsewhere.
+
 ## 1.207 (2026-12-31)
 
 - Lanterncap Wood: the side caves glow amber, the moss lies thicker, and there is water in the hidden spring.

@@ -103,6 +103,8 @@
           "feeds": "has its head down and feeds",
           "pipes": "pipes the crew to their feet",
           "slackens": "goes slack, and the bones are only bones",
+          "breaks_loose": "drops the hammer and runs for the way out",
+          "hears_them": "has heard the prisoners run, and comes to look",
           "listens": "has heard you, and stands behind the door and listens",
           "comes_out": "comes out to see who is there",
           "pounds": "pounds on the door from inside, and the bar holds"
@@ -137,8 +139,9 @@
     "at_once": 2
   },
   "vents": {
-    "note": "What a vent of a dungeon does besides its harm (`of` in data/dungeons/<id>.json, docs/dungeons/steam.md). The dust of a puffball blinds players, pets and every enemy in a fight alike, so whoever steps out in time fights somebody who hits less.",
-    "dust": {"id": "dust_in_the_eyes", "duration": 6, "tags": ["blinded"], "mods": [{"stat": "damage_done_pct", "value": -0.4}, {"stat": "melee_haste", "value": -0.2}, {"stat": "spell_haste", "value": -0.2}], "unresistable": true}
+    "note": "What a vent of a dungeon does besides its harm (`of` in data/dungeons/<id>.json, docs/dungeons/steam.md). The dust of a puffball blinds players, pets and every enemy in a fight alike, so whoever steps out in time fights somebody who hits less. Deep mud (`mire`) slows players and their pets for as long as they stand in it; who lives there knows how to walk on it.",
+    "dust": {"id": "dust_in_the_eyes", "duration": 6, "tags": ["blinded"], "mods": [{"stat": "damage_done_pct", "value": -0.4}, {"stat": "melee_haste", "value": -0.2}, {"stat": "spell_haste", "value": -0.2}], "unresistable": true},
+    "mud": {"id": "deep_mud", "duration": 1.2, "tags": ["snare", "deep_mud"], "mods": [{"stat": "move_speed_pct", "value": -0.55}], "unresistable": true}
   },
   "aggro": {
     "radius": {
@@ -379,6 +382,10 @@
         8,
         24
       ],
+      "work": [
+        14,
+        40
+      ],
       "sleep": [
         60,
         120
@@ -393,6 +400,7 @@
       "laugh": 0.7,
       "watch": 1.25,
       "chant": 0.7,
+      "work": 0.7,
       "sleep": 0.45
     },
     "company": [

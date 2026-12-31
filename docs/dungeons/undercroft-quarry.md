@@ -12,14 +12,7 @@ The upper city is limestone and tile (`undercroft`). The ossuary is bone-pale pl
 
 ## The Quarry of Ur-Korrath (levels 18 to 24)
 
-The Stoneborn cut the monoliths of the steppe here. Four benches go down round the last stone they began. Exiled orcs under Overseer Gruul have put thralls back to work on it, and a basilisk, the Long Stare, has moved into the galleries below.
-
-| Wing | Levels | What is there |
-| --- | --- | --- |
-| The Open Pit | 18 to 20 | the haul road, the last stone, the derricks, the giants' gate; Overseer Gruul |
-| The Cut Galleries | 19 to 22 | square pillars, the long saw, the tally hall, the brand pens |
-| The Giants' Stair | 20 to 22 | the back way in, shut from inside by a windlass; Ridge-Scratch |
-| The Deep Pillars | 21 to 24 | Old One-Eye, and the Grey Court with everyone the basilisk looked at |
+Reworked on 2026-12-31: prisoners who run when their drivers fall, and three hidden places. It has [a document of its own](quarry_of_ur_korrath.md).
 
 ## How they are built
 

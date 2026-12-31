@@ -316,6 +316,8 @@ impl EncountersFile {
                 side: None,
                 crew: None,
                 nest: None,
+                captive: None,
+                warns: None,
                 active: vec![],
                 named: if finale { vec![[1, 0]] } else { vec![] },
                 watch: None,
@@ -666,7 +668,6 @@ mod tests {
         let mut delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();
         delves.retain(|w| w.delve().is_some());
         let guardians = [
-            ("amber_weir_cistern", "cistern_warden", 12),
             ("ash_censer_reliquary", "reliquary_warden", 23),
             ("old_mariners_barrow_delve", "bosun_haldrick", 9),
             ("the_sunken_lens", "saar_the_lamplighter", 12),

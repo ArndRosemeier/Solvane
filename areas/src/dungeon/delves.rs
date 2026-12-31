@@ -367,6 +367,8 @@ pub enum HazardKind {
     Gust,
     /// Water that somebody's cables hang in: the same clock, and it reaches as far up as the water.
     Current,
+    /// Deep mud, always there. It slows whoever wades in it and hurts nobody.
+    Mire,
     /// The host staggers these beds and suppresses them when their keeper falls.
     BlightMist,
     /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
@@ -437,11 +439,31 @@ pub struct HazardZone {
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire)
     }
 }
 
 impl HazardZone {
+    /// Deep mud at `at`, as far as `radius_m`.
+    pub fn mire(id: &str, site: &str, at: [f32; 3], radius_m: f32) -> Self {
+        Self {
+            id: id.into(),
+            site: site.into(),
+            kind: HazardKind::Mire,
+            room: 0,
+            center: at,
+            radius_m,
+            height_m: 0.9,
+            period_s: 60.,
+            warn_frac: 0.,
+            active_frac: 1.,
+            damage_per_tick: 0.,
+            foes_per_tick: None,
+            push: None,
+            escape_at: [at[0] + radius_m + 1., at[1], at[2]],
+        }
+    }
+
     pub fn phase_at(&self, host_time_s: f32) -> HazardPhase {
         match self.kind {
             HazardKind::ThermalFissure
@@ -453,7 +475,7 @@ impl HazardZone {
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
             }
-            HazardKind::PyreAsh => HazardPhase::Active(1.0),
+            HazardKind::PyreAsh | HazardKind::Mire => HazardPhase::Active(1.0),
         }
     }
 
@@ -2293,17 +2315,16 @@ mod tests {
         // Only those that still have the plan of a delve: a place of its own shape has none.
         let mut a = Warren::delves_flat(&path, 55.0).unwrap();
         a.retain(|w| w.delve().is_some());
-        // Same seed, same delve: rebuilt for two builders only (the cistern's free rooms and
+        // Same seed, same delve: rebuilt for two builders only (the reliquary's free rooms and
         // the wreck), which keeps the test under its 100 ms.
         let book = DelveBook::read(&path).unwrap();
-        let b: Vec<_> = ["amber_weir_cistern", "the_sunken_lens"]
+        let b: Vec<_> = ["ash_censer_reliquary", "the_sunken_lens"]
             .iter()
             .filter_map(|id| book.sites.iter().find(|s| s.id == *id))
             .map(|spec| build_delve_checked(spec, 55.0, |_, _| 55.0).unwrap().0)
             .collect();
         let delve = |id: &str| a.iter().find(|w| w.id() == id).unwrap_or_else(|| panic!("no {id}"));
         let expected_ids = [
-            "amber_weir_cistern",
             "ash_censer_reliquary",
             "old_mariners_barrow_delve",
             "the_sunken_lens",
@@ -2339,17 +2360,6 @@ mod tests {
             assert!(!w.entrance_lane(x + c * 9., z - s * 9.));
         }
         // Verify stable fixture IDs.
-        let p_cistern = delve("amber_weir_cistern").delve().unwrap();
-        for id in [
-            "amber_weir_cistern/grate_0",
-            "amber_weir_cistern/key_source_0",
-            "amber_weir_cistern/keyed_door_0",
-            "amber_weir_cistern/barred_return_0",
-            "amber_weir_cistern/climax_reliquary",
-        ] {
-            assert!(p_cistern.fixture(id).is_some(), "missing {id}");
-        }
-
         let p_lens = delve("the_sunken_lens").delve().unwrap();
         for id in [
             "the_sunken_lens/gallery_grate_0",
@@ -2391,11 +2401,8 @@ mod tests {
                 .iter()
                 .any(|l| l.tags.iter().any(|t| t == tag))
         };
-        assert!(has_tag(p_cistern, "seen-goal"));
         assert!(has_tag(p_reliquary, "seen-key"));
-        assert!(p_cistern.graph.patterns.contains(&Pattern::LockKey));
         assert!(p_reliquary.graph.patterns.contains(&Pattern::LockKey));
-        assert!(p_cistern.graph.patterns.contains(&Pattern::BarredReturn));
         assert!(p_lens.graph.patterns.contains(&Pattern::BarredReturn));
         assert!(p_reliquary.graph.patterns.contains(&Pattern::BarredReturn));
         assert!(p_lens.graph.patterns.contains(&Pattern::DropIn));
