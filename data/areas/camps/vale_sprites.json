@@ -1,0 +1,15 @@
+{
+  "note": "Brambleford Vale: two knee-high thorn sprites with something to whisper about, out from dusk on.",
+  "id": "vale_sprites",
+  "name": "Forest sprites",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "forest_sprite",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

@@ -12,8 +12,8 @@ fn room(id: &str, x: f32) -> Camp {
 
 fn setup(camps: Vec<Camp>) -> (Host, FixedPopulation, Arc<AtomicUsize>) {
     let (stream, _) = test_streamer(0.);
-    // The planners of events and of what crosses the land hold the worker too.
-    drop((stream.events, stream.great));
+    // The planners of events, of trails and of what crosses the land hold the worker too.
+    drop((stream.events, stream.great, stream.trail_ends));
     let mut worker = Arc::try_unwrap(stream.worker).ok().unwrap();
     let probes = Arc::new(AtomicUsize::new(0));
     let calls = probes.clone();
@@ -214,8 +214,8 @@ fn underways_fights_stay_local_and_the_heart_keeps_its_dead() {
     let w = Arc::new(Warren::load(&data.join("dungeons"), "underways").unwrap());
     let camps = book.dungeon_camps(&w, rules(), looks()).unwrap();
     let (stream, _) = test_streamer(0.);
-    // The planners of events and of what crosses the land hold the worker too.
-    drop((stream.events, stream.great));
+    // The planners of events, of trails and of what crosses the land hold the worker too.
+    drop((stream.events, stream.great, stream.trail_ends));
     let mut worker = Arc::try_unwrap(stream.worker).ok().unwrap();
     let base = Arc::try_unwrap(worker.continent).ok().unwrap();
     let land = Arc::new(base.with_dungeons(vec![w.clone()]));

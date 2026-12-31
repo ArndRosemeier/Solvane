@@ -1,5 +1,5 @@
 {
-  "note": "Brambleford Vale (bible 03: Lv 1-10; orchard-raiding boars (wildlife), briar-spriggans, wandering Redjaw gnoll scouts, snapping turtles in the mill-pond, barrow skeletons at night). Boar sounders root near the orchards; the Redjaw scouts keep to the vale's far side, towards the Pineward.",
+  "note": "Brambleford Vale (bible 03: Lv 1-10). By day the hedges are hedges; by night they walk. In daylight the boars lie up in the thickets, goblins pick over what the farmers left out and the wardens go their rounds. After dusk the orchards belong to boars and briar folk, and the barrows to their dead. Redjaw scouts keep to the far side, towards the Pineward, and dig pits there. What there is: docs/overland/brambleford_vale.md.",
   "pockets": {
     "thicket": 7,
     "hedge_island": 5,
@@ -17,8 +17,20 @@
       "per_km2": 1.725
     },
     {
-      "recipe": "boar_sounder",
-      "per_km2": 17.25
+      "recipe": "vale_boar_lair",
+      "per_km2": 14
+    },
+    {
+      "recipe": "vale_windfall_boars",
+      "per_km2": 9
+    },
+    {
+      "recipe": "walking_hedge",
+      "per_km2": 6
+    },
+    {
+      "recipe": "spriggan_thicket",
+      "per_km2": 0.9
     },
     {
       "recipe": "redjaw_prowl",
@@ -29,24 +41,28 @@
       "per_km2": 3.45
     },
     {
-      "recipe": "sprite_ring",
-      "per_km2": 5.75
+      "recipe": "vale_sprites",
+      "per_km2": 4.0
     },
     {
       "recipe": "snapping_turtle",
-      "per_km2": 3.45
+      "per_km2": 1.5
     },
     {
       "recipe": "goblin_scavengers",
-      "per_km2": 2.875
+      "per_km2": 2.0
+    },
+    {
+      "recipe": "vale_goblin_pickers",
+      "per_km2": 9
+    },
+    {
+      "recipe": "vale_cutpurses",
+      "per_km2": 5
     },
     {
       "recipe": "bog_skeletons",
-      "per_km2": 2.875
-    },
-    {
-      "recipe": "spriggan_thicket",
-      "per_km2": 8.625
+      "per_km2": 4.0
     },
     {
       "recipe": "skirmish_vale",
@@ -61,6 +77,311 @@
     {
       "place": "briar_hollow_thicket",
       "recipe": "thorn_boar_den"
+    }
+  ],
+  "holders": [
+    {
+      "note": "Old walls in the fields: somebody small and quick by day, the barrow's dead by night.",
+      "kind": "wall_stub",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "vale_goblin_pickers",
+          "sign": "scavengers",
+          "weight": 3
+        },
+        {
+          "recipe": "vale_cutpurses",
+          "sign": "robbers",
+          "weight": 2
+        },
+        {
+          "recipe": "bog_skeletons",
+          "sign": "the_dead",
+          "weight": 3
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "By day the scouts look over the vale from the copse or a boar sleeps there, at dusk its owners want it back.",
+      "kind": "copse",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "redjaw_prowl",
+          "sign": "beasts",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "vale_boar_lair",
+          "weight": 2
+        },
+        {
+          "recipe": "vale_sprites",
+          "sign": "sprites",
+          "weight": 4
+        },
+        {
+          "recipe": "walking_hedge",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "A thicket is a bed by day and a gate by night.",
+      "kind": "thicket",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "vale_boar_lair",
+          "weight": 3
+        },
+        {
+          "recipe": "spriggan_thicket",
+          "weight": 1
+        },
+        {
+          "recipe": "walking_hedge",
+          "weight": 2
+        },
+        {
+          "recipe": "vale_sprites",
+          "sign": "sprites",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "great": {
+    "note": "On some days something crosses the vale, once: Brindle's mate on his way to her, a sow out with all her piglets, or a whole hedge that has decided to be somewhere else.",
+    "often": 0.3,
+    "may": [
+      {
+        "id": "old_wallop",
+        "what": "crosses",
+        "who": [
+          "old_wallop"
+        ],
+        "weight": 2,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "the_hedge",
+        "what": "crosses",
+        "who": [
+          "briar_spriggan",
+          "briar_spriggan",
+          "briar_spriggan",
+          "briar_spriggan",
+          "briar_spriggan",
+          "briar_spriggan",
+          "briar_spriggan",
+          "briar_spriggan",
+          "briar_spriggan"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 1.9
+      },
+      {
+        "id": "piglets_out",
+        "what": "crosses",
+        "who": [
+          "razorback_boar",
+          "razorback_piglet",
+          "razorback_piglet",
+          "razorback_piglet",
+          "razorback_piglet",
+          "razorback_piglet",
+          "razorback_piglet",
+          "razorback_piglet",
+          "razorback_piglet"
+        ],
+        "weight": 1,
+        "times": [
+          "dawn",
+          "day"
+        ],
+        "apart_m": 1.5
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "redjaw_watch",
+      "per_km2": 0.4
+    }
+  ],
+  "trails": [
+    {
+      "id": "root_drag",
+      "note": "Teaches how to read a hedge: what walked at night stands still at the end of its own furrow by day.",
+      "maker": "briar_spriggan",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          60,
+          -1240
+        ],
+        [
+          1060,
+          -1240
+        ],
+        [
+          -380,
+          -1330
+        ]
+      ],
+      "leads": {
+        "lair": "spriggan_thicket"
+      }
+    },
+    {
+      "id": "windfall_way",
+      "note": "From the orchards back to bed.",
+      "maker": "razorback_boar",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "dung",
+        "hair"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          220,
+          -1720
+        ],
+        [
+          1040,
+          -1700
+        ],
+        [
+          -60,
+          -1330
+        ]
+      ],
+      "leads": {
+        "lair": "vale_boar_lair"
+      }
+    },
+    {
+      "id": "brindles_way",
+      "note": "The deepest prints in the vale, with a lot of small ones round them.",
+      "maker": "tuskmother_brindle",
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "dung",
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          1420,
+          -2350
+        ],
+        [
+          330,
+          -1840
+        ],
+        [
+          -300,
+          -1420
+        ]
+      ],
+      "leads": {
+        "named": "tuskmother_brindle"
+      }
+    },
+    {
+      "id": "molls_way",
+      "note": "She has never been heard, and hardly anybody has seen where she went.",
+      "maker": "silent_moll",
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "hair"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          -420,
+          -1240
+        ],
+        [
+          1640,
+          -2350
+        ],
+        [
+          120,
+          -1880
+        ]
+      ],
+      "leads": {
+        "named": "silent_moll"
+      }
+    },
+    {
+      "id": "press_money",
+      "note": "One jug in ten goes to the common press. Somebody has been counting to eleven.",
+      "maker": "people",
+      "who": "halflings with a heavy sack",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          1420,
+          -2150
+        ],
+        [
+          1010,
+          -2020
+        ],
+        [
+          1330,
+          -1880
+        ]
+      ],
+      "leads": {
+        "buried": "Cider-Press money box"
+      }
     }
   ]
 }
