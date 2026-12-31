@@ -462,6 +462,8 @@
     "water_elemental": {"family": "elemental_frost"},
     "mirror_thrall": {"family": "looking_glass"},
     "bone_servant": {"family": "skeleton"},
+    "drowned_burgher": {"family": "blighted", "pitch": 1.1},
+    "drowned_watchman": {"family": "blighted"},
     "bone_vanguard": {"family": "skeleton"},
     "spirit_wolf": {"family": "beast"},
     "redjaw_pup": {"pitch": 1.35},

@@ -408,7 +408,8 @@ pub(super) fn prepare(
             SpanKind::HollowRoot => roots::crossing(span, batches, lamps, solids)?,
             SpanKind::Gallery => super::underways::gallery::build(span, batches, solids)?,
             SpanKind::Shelf => super::underways::gallery::shelf(span, batches, solids)?,
-            SpanKind::Arch => veil::bridge(w, span, batches, solids)?,
+            SpanKind::Arch if w.realm().is_some() => veil::bridge(w, span, batches, solids)?,
+            SpanKind::Arch => undercroft::bridge(w, span, batches, lamps, solids)?,
             SpanKind::Brig | SpanKind::Gantry => dock::crossing(w, span, batches, lamps, solids)?,
         }
     }

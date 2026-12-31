@@ -63,14 +63,14 @@
   },
   "street": {
    "eye": [
-    -2542,
+    -2536,
     -34.3,
-    -358
+    -359
    ],
    "look": [
-    -2546,
-    -32,
-    -420
+    -2549,
+    -33,
+    -415
    ]
   },
   "market": {
@@ -131,6 +131,114 @@
     -2442,
     -47.5,
     -486
+   ]
+  },
+  "street_back": {
+   "eye": [
+    -2554,
+    -34.3,
+    -441
+   ],
+   "look": [
+    -2543,
+    -34,
+    -395
+   ]
+  },
+  "bridge": {
+   "eye": [
+    -2534,
+    -34.3,
+    -397
+   ],
+   "look": [
+    -2551,
+    -35.6,
+    -409
+   ]
+  },
+  "store": {
+   "eye": [
+    -2581.5,
+    -34.3,
+    -357
+   ],
+   "look": [
+    -2576,
+    -35,
+    -364
+   ]
+  },
+  "steward": {
+   "eye": [
+    -2529,
+    -50.4,
+    -525
+   ],
+   "look": [
+    -2535,
+    -51,
+    -517
+   ]
+  },
+  "masons": {
+   "eye": [
+    -2542.5,
+    -32.4,
+    -461
+   ],
+   "look": [
+    -2549,
+    -33,
+    -466
+   ]
+  },
+  "cellar": {
+   "eye": [
+    -2371,
+    -22.4,
+    -427
+   ],
+   "look": [
+    -2363,
+    -23,
+    -432
+   ]
+  },
+  "hide": {
+   "eye": [
+    -2618.5,
+    -11.4,
+    -501.5
+   ],
+   "look": [
+    -2625,
+    -12,
+    -508
+   ]
+  },
+  "weir": {
+   "eye": [
+    -2543,
+    -15.3,
+    -446
+   ],
+   "look": [
+    -2553,
+    -16,
+    -456
+   ]
+  },
+  "culvert": {
+   "eye": [
+    -2598,
+    -10.3,
+    -546
+   ],
+   "look": [
+    -2588,
+    -11,
+    -538
    ]
   }
  },
@@ -409,66 +517,6 @@
     "scale": 1.0
    },
    {
-    "prop": "barrow",
-    "in": "quay_street",
-    "at": [
-     0.62,
-     0.42
-    ],
-    "yaw_deg": 150,
-    "scale": 1.1
-   },
-   {
-    "prop": "barrel",
-    "in": "quay_street",
-    "at": [
-     -0.66,
-     -0.12
-    ],
-    "yaw_deg": 0,
-    "scale": 1.0
-   },
-   {
-    "prop": "barrel",
-    "in": "quay_street",
-    "at": [
-     -0.6,
-     -0.1
-    ],
-    "yaw_deg": 60,
-    "scale": 0.95
-   },
-   {
-    "prop": "drum",
-    "in": "quay_street",
-    "at": [
-     0.5,
-     -0.3
-    ],
-    "yaw_deg": 40,
-    "scale": 1.2
-   },
-   {
-    "prop": "capital",
-    "in": "quay_street",
-    "at": [
-     0.62,
-     -0.24
-    ],
-    "yaw_deg": 10,
-    "scale": 1.2
-   },
-   {
-    "prop": "crate",
-    "in": "quay_street",
-    "at": [
-     -0.62,
-     0.56
-    ],
-    "yaw_deg": 14,
-    "scale": 1.0
-   },
-   {
     "prop": "capital",
     "in": "old_baths",
     "at": [
@@ -557,7 +605,7 @@
     "in": "low_tide_wharf",
     "at": [
      0.8,
-     0.36
+     0.72
     ],
     "yaw_deg": 0,
     "scale": 1.1
@@ -567,7 +615,7 @@
     "in": "low_tide_wharf",
     "at": [
      0.84,
-     0.42
+     0.8
     ],
     "yaw_deg": 70,
     "scale": 1.1
@@ -636,40 +684,483 @@
     "prop": "torch",
     "in": "quay_street",
     "at": [
-     -0.5,
+     -0.9,
+     -0.74
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "quay_street",
+    "at": [
+     -0.9,
+     -0.12
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "quay_street",
+    "at": [
+     -0.9,
+     0.62
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "quay_street",
+    "at": [
+     0.9,
+     -0.5
+    ],
+    "yaw_deg": -90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "quay_street",
+    "at": [
+     0.9,
+     0.05
+    ],
+    "yaw_deg": -90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "quay_street",
+    "at": [
+     0.9,
+     0.9
+    ],
+    "yaw_deg": -90,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "quay_street",
+    "at": [
+     -0.82,
+     0.42
+    ],
+    "yaw_deg": 8,
+    "scale": 1.1
+   },
+   {
+    "prop": "crate",
+    "in": "quay_street",
+    "at": [
+     -0.82,
+     0.462
+    ],
+    "yaw_deg": -14,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "quay_street",
+    "at": [
+     -0.88,
+     0.38
+    ],
+    "yaw_deg": 0,
+    "scale": 1.05
+   },
+   {
+    "prop": "barrel",
+    "in": "quay_street",
+    "at": [
+     -0.84,
+     0.18
+    ],
+    "yaw_deg": 40,
+    "scale": 1.0
+   },
+   {
+    "prop": "sacks",
+    "in": "quay_street",
+    "at": [
+     -0.8,
+     0.5
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "quay_street",
+    "at": [
+     -0.8,
+     0.56
+    ],
+    "yaw_deg": 80,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrow",
+    "in": "quay_street",
+    "at": [
+     -0.87,
+     -0.18
+    ],
+    "yaw_deg": 150,
+    "scale": 1.1
+   },
+   {
+    "prop": "drum",
+    "in": "quay_street",
+    "at": [
+     0.88,
+     -0.3
+    ],
+    "yaw_deg": 40,
+    "scale": 1.2
+   },
+   {
+    "prop": "capital",
+    "in": "quay_street",
+    "at": [
+     0.84,
+     -0.24
+    ],
+    "yaw_deg": 10,
+    "scale": 1.1
+   },
+   {
+    "prop": "bench",
+    "in": "quay_street",
+    "at": [
+     0.86,
+     0.2
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "trough",
+    "in": "quay_street",
+    "at": [
+     0.84,
+     -0.7
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "quay_street",
+    "at": [
+     0.84,
+     0.42
+    ],
+    "yaw_deg": 0,
+    "scale": 0.95
+   },
+   {
+    "prop": "sacks",
+    "in": "quay_street",
+    "at": [
+     0.82,
+     0.46
+    ],
+    "yaw_deg": 60,
+    "scale": 0.9
+   },
+   {
+    "prop": "boat",
+    "in": "quay_street",
+    "at": [
+     0.2,
+     -0.45
+    ],
+    "yaw_deg": 8,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "boat",
+    "in": "quay_street",
+    "at": [
+     -0.18,
+     0.32
+    ],
+    "yaw_deg": -14,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "boat",
+    "in": "quay_street",
+    "at": [
+     0.1,
+     0.62
+    ],
+    "yaw_deg": 172,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "bedroll",
+    "in": "gangers_hide",
+    "at": [
+     -0.3,
+     -0.5
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "gangers_hide",
+    "at": [
+     0.5,
+     -0.6
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "gangers_hide",
+    "at": [
+     0.55,
+     0.55
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "gangers_hide",
+    "at": [
+     0,
+     -0.86
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "sluice_cellar",
+    "at": [
+     -0.6,
      -0.55
     ],
-    "yaw_deg": 90,
-    "scale": 1.0
+    "yaw_deg": -180.0,
+    "scale": 1.05
    },
    {
-    "prop": "torch",
-    "in": "quay_street",
+    "prop": "barrel",
+    "in": "sluice_cellar",
     "at": [
-     0.5,
-     -0.05
+     -0.3,
+     -0.6
     ],
-    "yaw_deg": -90,
-    "scale": 1.0
+    "yaw_deg": -90.0,
+    "scale": 1.05
+   },
+   {
+    "prop": "barrel",
+    "in": "sluice_cellar",
+    "at": [
+     0,
+     -0.55
+    ],
+    "yaw_deg": 0,
+    "scale": 1.05
+   },
+   {
+    "prop": "barrel",
+    "in": "sluice_cellar",
+    "at": [
+     0.3,
+     -0.6
+    ],
+    "yaw_deg": 90.0,
+    "scale": 1.05
    },
    {
     "prop": "torch",
-    "in": "quay_street",
+    "in": "sluice_cellar",
+    "at": [
+     0,
+     0.86
+    ],
+    "yaw_deg": 180,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "sluice_cellar",
+    "at": [
+     -0.1,
+     0.6
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrow",
+    "in": "masons_rest",
     "at": [
      -0.5,
+     0.1
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "capital",
+    "in": "masons_rest",
+    "at": [
+     0.2,
+     0.45
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "brazier",
+    "in": "masons_rest",
+    "at": [
+     0.55,
      0.4
     ],
-    "yaw_deg": 90,
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "cask_store",
+    "at": [
+     0.55,
+     -0.5
+    ],
+    "yaw_deg": 27.500000000000004,
+    "scale": 1.05
+   },
+   {
+    "prop": "barrel",
+    "in": "cask_store",
+    "at": [
+     0.55,
+     -0.2
+    ],
+    "yaw_deg": 27.500000000000004,
+    "scale": 1.05
+   },
+   {
+    "prop": "barrel",
+    "in": "cask_store",
+    "at": [
+     0.2,
+     -0.6
+    ],
+    "yaw_deg": 10.0,
+    "scale": 1.05
+   },
+   {
+    "prop": "crate",
+    "in": "cask_store",
+    "at": [
+     0.55,
+     0.35
+    ],
+    "yaw_deg": 10,
+    "scale": 1.1
+   },
+   {
+    "prop": "sacks",
+    "in": "cask_store",
+    "at": [
+     0.1,
+     0.6
+    ],
+    "yaw_deg": 30,
     "scale": 1.0
    },
    {
     "prop": "torch",
-    "in": "quay_street",
+    "in": "cask_store",
     "at": [
-     0.5,
-     0.93
+     0.86,
+     0
     ],
     "yaw_deg": -90,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "stewards_room",
+    "at": [
+     -0.5,
+     0.1
+    ],
+    "yaw_deg": 10,
+    "scale": 1.0
+   },
+   {
+    "prop": "brazier",
+    "in": "stewards_room",
+    "at": [
+     0.6,
+     -0.55
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "stewards_room",
+    "at": [
+     -0.2,
+     0.65
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "weir_house",
+    "at": [
+     -0.7,
+     -0.65
+    ],
+    "yaw_deg": 12,
+    "scale": 1.1
+   },
+   {
+    "prop": "barrel",
+    "in": "weir_house",
+    "at": [
+     0.6,
+     -0.1
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "weir_house",
+    "at": [
+     -0.6,
+     0.45
+    ],
+    "yaw_deg": 30,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "weir_house",
+    "at": [
+     -0.6,
+     -0.2
+    ],
+    "yaw_deg": 70,
     "scale": 1.0
    }
   ],
@@ -833,7 +1324,12 @@
    "wardens_rest",
    "plague_shelf",
    "kings_ward",
-   "drowned_vestry"
+   "drowned_vestry",
+   "stewards_room",
+   "sluice_cellar",
+   "cask_store",
+   "masons_rest",
+   "gangers_hide"
   ]
  }
 }
