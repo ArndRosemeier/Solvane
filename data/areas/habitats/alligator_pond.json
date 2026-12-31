@@ -1,0 +1,22 @@
+{
+  "note": "An alligator in a reedy pond.",
+  "homes": {
+    "marsh_bank": 1.0,
+    "pond": 1.0
+  },
+  "water_m": 10,
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.2
+  ],
+  "territory_m": 180,
+  "way": "ambush",
+  "active": [
+    "day"
+  ]
+}

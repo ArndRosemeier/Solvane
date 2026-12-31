@@ -1,0 +1,23 @@
+{
+  "note": "Scale-kin of the Shattered Fang raid the coasts and heaths in spear bands.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.6,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 280,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

@@ -1,0 +1,26 @@
+{
+  "note": "Lurkers wait in cover a little off the road.",
+  "homes": {
+    "cave": 0.8,
+    "tunnel": 1.0,
+    "thicket": 1.0,
+    "copse": 0.8,
+    "wall_stub": 0.7,
+    "outcrop": 0.6,
+    "gully": 0.5,
+    "meadow": 0.1
+  },
+  "avoids": {
+    "town": 200,
+    "road": 15
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 300,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

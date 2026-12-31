@@ -1,0 +1,22 @@
+{
+  "note": "Young griffins perch on tors and crags by day.",
+  "homes": {
+    "tor": 1.0,
+    "outcrop": 1.0,
+    "boulder_field": 0.6
+  },
+  "avoids": {
+    "town": 400,
+    "road": 80,
+    "camp": 200
+  },
+  "slope": [
+    0,
+    0.8
+  ],
+  "territory_m": 315,
+  "way": "perch",
+  "active": [
+    "day"
+  ]
+}

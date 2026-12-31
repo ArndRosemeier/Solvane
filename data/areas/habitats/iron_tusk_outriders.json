@@ -1,0 +1,23 @@
+{
+  "note": "Outriders keep to the open crag flats and steppe, near the roads out of Grom-Vash.",
+  "homes": {
+    "meadow": 1.0,
+    "watch_post": 0.9,
+    "cairn": 0.7,
+    "outcrop": 0.6,
+    "acacia_island": 0.6,
+    "dry_wash": 0.5
+  },
+  "avoids": {
+    "town": 120
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 375,
+  "way": "patrol",
+  "active": [
+    "always"
+  ]
+}

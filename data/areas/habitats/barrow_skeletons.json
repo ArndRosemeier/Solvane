@@ -1,0 +1,23 @@
+{
+  "note": "Ivory watchman skeletons standing guard at the Suncoast barrows and old wall stubs after dusk.",
+  "homes": {
+    "tunnel": 1.0,
+    "cave": 1.0,
+    "barrow": 1.0,
+    "wall_stub": 0.7,
+    "cairn": 0.5
+  },
+  "avoids": {
+    "town": 150,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 135,
+  "way": "haunt",
+  "active": [
+    "night"
+  ]
+}

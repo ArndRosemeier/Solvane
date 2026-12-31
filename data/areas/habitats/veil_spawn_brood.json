@@ -1,0 +1,22 @@
+{
+  "note": "Things from beyond the Veil crawl out of the scarred basin's ash.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 250,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

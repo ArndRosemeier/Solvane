@@ -1,0 +1,22 @@
+{
+  "note": "A badlands basilisk basks on bare ash and glass flats.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.3
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 300,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

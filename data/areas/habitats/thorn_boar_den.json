@@ -1,0 +1,20 @@
+{
+  "note": "The giant thorn-boar's thicket (rare).",
+  "homes": {
+    "thicket": 1.0
+  },
+  "avoids": {
+    "town": 300,
+    "road": 80,
+    "camp": 200
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 675,
+  "way": "den",
+  "active": [
+    "night"
+  ]
+}
