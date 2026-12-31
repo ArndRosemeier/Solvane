@@ -23,7 +23,7 @@ A door is a fitting of kind `door` in `data/dungeons/<id>.json`:
 - `open` is the prompt, `shut` what it says to whoever cannot open it, `says` what the party reads as it gives way.
 - A rogue's Pick Locks opens a door whose key lies somewhere in the dungeon (`Host::has_a_lock`), and none that a lever, a puzzle or a boss opens.
 - `rouses` names a camp that comes out at whoever opened it.
-- `look`: `iron`, `planks`, `boards`, `stone`, `roots`, `web`, `net`, `portcullis`, `withies`. Boards, stone and withies go piece by piece under the blows. A door's sounds follow from its look (`doors` in `data/sounds.json`).
+- `look`: `iron`, `planks`, `boards`, `stone`, `roots`, `web`, `red_web`, `net`, `portcullis`, `withies`. Boards, stone and withies go piece by piece under the blows. A door's sounds follow from its look (`doors` in `data/sounds.json`).
 - `yaw` is the way its front faces, along the passage. A door has to stand **across** its passage: the masonry is made to fit the passage as carved, and one that stands along it or in the open hall stops the game from loading, with its name. Seven doors stood like that before and closed nothing.
 
 ### Doors that are shut again

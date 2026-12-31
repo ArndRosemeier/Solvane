@@ -16,6 +16,7 @@ mod ash_vault;
 mod ash_well;
 mod barrow_hill;
 mod croc;
+mod ember;
 mod ferry;
 mod griffin_shelf;
 mod blocks;
@@ -63,7 +64,7 @@ pub(super) use forms::volume;
 pub(in crate::dungeon) use forms::hoop;
 // What the doors are made of (`delves/leaves.rs`).
 pub(in crate::dungeon) use roots::bark;
-pub(in crate::dungeon) use wild::{silk, web};
+pub(in crate::dungeon) use wild::{red_silk, silk, web};
 pub(in crate::dungeon) use works::{rope, wooden};
 use forms::{beam, boss, root, shard, spike, toadstool, turned};
 
@@ -297,6 +298,8 @@ pub enum EntranceStyle {
     FerrySlip,
     /// The fallen bank ([`croc`]).
     MudSlide,
+    /// The fire spiders' cleft ([`ember`]).
+    Ember,
     /// The estate's cellars are entered by its ladders.
     Briar,
     /// The Loom-Key opens it from afar ([`veil`]).
@@ -371,6 +374,7 @@ pub(super) fn built(
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
+        EntranceStyle::Ember => art = ember::prepare(works::Works::new(w, ember::STONE, 3., batches, lamps, solids))?,
         EntranceStyle::Sluice if w.id() == super::underways::ID => {
             art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
         }
@@ -459,6 +463,7 @@ pub(super) fn prepare(
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide
+            | EntranceStyle::Ember
             | EntranceStyle::Veil
             | EntranceStyle::SaltLoom
             | EntranceStyle::Bare => continue,

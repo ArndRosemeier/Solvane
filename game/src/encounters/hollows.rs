@@ -667,7 +667,6 @@ mod tests {
             ("the_copper_lode", "keel_nine_nails"),
             ("silkroot_grotto", "bellspindle"),
             ("greybough_deep", "heatherback"),
-            ("emberweb_rift", "red_whorl"),
         ] {
             let w = sites.iter().find(|w| w.id() == site).unwrap();
             let h = w.hollow().unwrap();
