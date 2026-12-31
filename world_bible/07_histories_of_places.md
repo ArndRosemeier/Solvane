@@ -928,7 +928,7 @@ The Cartels dug Boiler Sink to drain their beach. They lowered one great boiler 
 
 She stopped on the ninth of Mistrise in 604 AS, at the ninth bell. The night shift let the fire die and lay down in the bunk room. At the tenth bell the boiler breathed in. The men on that shift were not fanciful, and one of them wrote it down in those words. They walled up the room, went up into the rain and told the owners that the grate had cracked. The owners stopped their wages for the grate.
 
-This year two sparks got out of a kiln in town and went looking for somewhere warm. They found a cold firebox and saw to it. So the boiler is hot again, with nobody to mind her, and she blows off through every valve that still opens. The rats came for the warmth and grew. A pit boss came for the steam, which he sells in jars. I am told that it is cold by the time you get it home.
+This year two sparks got out of a kiln in town and went looking for somewhere warm. They found a cold firebox and saw to it. So the boiler is hot again, with nobody to mind her, and she blows off through every valve that still opens. The rats came for the warmth and grew, and the largest, whom the salvagers call Mother Scald, has the stokers' room to herself. A pit boss came for the steam, which he sells in jars. I am told that it is cold by the time you get it home.
 
 > I asked the Boilerwrights' Guild whether a boiler can breathe in. They said certainly not. Then they asked me which one.
 

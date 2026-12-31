@@ -213,8 +213,10 @@ fn firebox(m: &mut Casting, p: Vec3) -> EngineResult<()> {
         beam(&mut m.bronze, sill + Vec3::new(-w - 0.28, y, 0.21), sill + Vec3::new(w + 0.28, y, 0.21), k, dimmed(soot(), 0.9))?;
     }
     // Coals on the grate, and what of them lit the plate behind.
-    m.light.add_box(sill + Vec3::new(0., h * 0.5, 0.035), Vec3::new(w * 2. - 0.1, h - 0.04, 0.05), rgb(214, 74, 16))?;
-    m.beds.push((sill + Vec3::new(0., 0.12, 0.2), 0.34));
+    m.light.add_box(sill + Vec3::new(0., h * 0.5, 0.035), Vec3::new(w * 2. - 0.1, h - 0.04, 0.05), rgb(112, 26, 5))?;
+    for (x, y, half) in [(-0.4, 0.1, 0.26), (0.02, 0.16, 0.34), (0.43, 0.09, 0.24)] {
+        m.beds.push((sill + Vec3::new(x, y, 0.2), half));
+    }
     m.lamps.push((sill + Vec3::new(0., 0.75, 1.5), rgb(255, 138, 62), 15., 13.));
     // The door on its hinge, and the latch that no longer closes.
     let hinge = sill + Vec3::new(-w - 0.3, h * 0.5, 0.36);

@@ -301,7 +301,7 @@
    "yaw": 20,
    "label": "Read the slate by the gauges",
    "name": "Slate by the gauges · Fire out: 9 Mistrise 604. Pressure: none. Under it, in fresh chalk: Pressure: LOTS. Fire: two, and they bite.",
-   "on": "slab"
+   "on": "barrel"
   },
   {
    "kind": "door",
@@ -357,7 +357,7 @@
    "yaw": 60,
    "label": "Read the night shift’s log",
    "name": "Night shift’s log · She stopped at the ninth bell. We let the fire die. At the tenth bell she breathed in. We have walled the door, and we are not telling the owners.",
-   "on": "barrel"
+   "on": "crate"
   },
   {"kind": "cache", "id": "sink_stokers_kitty", "at": [-2075.7, 14.4, 3742.1], "yaw": 80, "name": "The Night Shift’s Kitty", "look": "tin"},
   {"kind": "cache", "id": "sink_spare_parts", "at": [-2094.75, 15.4, 3795.2], "yaw": 41, "name": "Spare Parts, Mostly Shiny", "look": "crate"}

@@ -275,7 +275,9 @@ mod tests {
             }
         }
         // No one way, and no one look, may take over. The delves have their generator's.
-        let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none()).collect();
+        // A wall that turns is a secret, and every place has some: it is found, not told apart by how it opens.
+        let told = |d: &DoorSpec| d.look != DoorLook::Wall;
+        let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none() && told(&d.2)).collect();
         let share = |count: usize| count * 5 <= placed.len() * 2;
         let ways: [fn(&DoorOpens) -> bool; 4] = [
             |o| matches!(o, DoorOpens::Key { .. }),

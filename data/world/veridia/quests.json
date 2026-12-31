@@ -2949,8 +2949,12 @@
           "history": "concord_span"
         },
         "under-vaults": {
-          "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick]",
+          "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink]",
           "history": "cinderwick_under_vaults"
+        },
+        "boiler sink": {
+          "say": "A Cartel pumping house in a hole west of Salvage Beach, cold for eight years. It is warm again, and nobody has the job of minding it. If the floor hisses at you, step off the grate. [Cinderwick]",
+          "history": "boiler_sink"
         },
         "shattered fang": {
           "say": "The Scale-Kin's ziggurat under a Veil-Tear in the jungle basin, for veterans only. Ssketh is feeding something on the summit. Start from [Verdant Landing] and pass the Third Fire. Solkara pays well; nobody goes twice. [Ashen Isles]",

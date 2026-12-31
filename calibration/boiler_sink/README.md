@@ -18,3 +18,9 @@ What it teaches:
 
 Shots of ours: `WARREN_ID=boiler_sink GNOLL_VIEW=tour:hall,firebox,valve` with the scene `gnollcrag`
 ([how](../README.md)).
+
+`reference/firebox.webp` repaints our own frame of 2026-12-31 (view `firebox`, clock at 7.9 s) with Meta Muse, same camera,
+every shape kept. What it shows that ours lacks: a deep bed of coals instead of one bright plate (done since), runs of rust
+and limescale down the front plate, and a wet floor that mirrors the fire. The first shots were wrong in three ways that the
+next place can avoid: iron with a red tint turns to brick beside a fire, steam near white glows like a lamp in a dark hall,
+and slag for walls swallows every light. Dark cut basalt holds both the warm and the cold light.
