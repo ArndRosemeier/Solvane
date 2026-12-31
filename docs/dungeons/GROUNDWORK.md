@@ -60,34 +60,11 @@ the ones it cannot reach. Slow is fine; a small one stays among the fast tests.
 
 **Yours:** `nav.rs`, `host_snag.rs`, and how a mob takes its next step.
 
-## B. Dens with a crew
+## B. Dens with a crew (built)
 
-**Today** a patrol is a whole camp on one fixed line (`host_patrol.rs`). Everybody else stands at a post. `data/ai.json` has
-rules for fleeing, calling for help and fetching friends that the game never reads. Dungeon enemies come back after 15 to
-24 minutes by the clock. The density setting (`Population`) only changes roaming enemies outdoors.
-
-**Build** a crew as data: a home, members, pairs with their rounds, a daily rhythm, and numbers for low, normal and high
-density.
-- **Rounds** cross the whole place and look in at home. Whoever is killed outside is missing inside.
-- **Overdue:** the next pair goes to look. They find bodies, call, and walk closer together.
-- **Runners:** somebody nearly beaten runs for home, slower than any player. If they arrive, the alarm is up.
-- **Alarm:** the den bars its doors and sends one pair at a time to hunt. It calms down after a while.
-  `Host::raise_alarm(at, by)` is the one way in, for a runner, a whistle, a tripwire or a noise.
-- **What they do at a loss** is a choice in the data: hold out, flee, or carry goods away.
-- **Density** changes the number of pairs, never how many fight at once. It takes effect for crews. It never changes bosses
-  and quest enemies.
-- **Nobody comes back while a player is inside.** This becomes true for every dungeon at once.
-- A crew's day goes on while nobody is near (`host_sleep.rs` puts camps away), without costing anything then.
-- Nests and graves are the same idea for creatures without a mind: a number that density changes, and a source one can
-  destroy. Make room for them in the data. Build them after the crew works.
-
-**First slice:** `Host::raise_alarm`, which at first only wakes the camp it belongs to.
-
-**Done when** a made-up den in a test loses a pair, looks for it, takes a runner in, raises the alarm, hunts and calms down,
-at each density, and also with a guest and across a save.
-
-**Yours:** `host_patrol.rs`, `host_population*`, respawning, `data/ai.json`, and in `Host::notice` the part where one enemy
-pulls others along (move it into a file of its own first).
+- **There is** a crew as data (home, pairs on rounds, supper, runners, alarm with hunting pairs, search for the missing, leaving with the goods), nests, egg sacs and graves that hatch until one destroys them, the monster density for both, and nobody returns to any dungeon while a player is inside.
+- **Use** `crews` ([how](crews.md)) and `nests` ([how](nests.md)) in `data/encounters/<map>.json`; whatever makes a noise calls `Host::raise_alarm(at, by)`.
+- **Nobody has played** any of it: whether a runner can be caught, whether ten minutes of alarm are too long, whether nests are worth destroying first.
 
 ## C. Perception and Cunning (built)
 
@@ -95,53 +72,17 @@ pulls others along (move it into a file of its own first).
 - **Use** `data/perception.json` (`bodies.families` for quiet or loud kinds, `bodies.lurkers` for those that lie in wait) and `Host::notices_m(who, base_m, Apparent::Secret)` for a hidden thing; [the spine](../SPINE.md#fights-and-abilities) has the rows. A lit lantern costs nothing yet (`light.lit_mult` in `data/ai.json` is 1.0), because the old dungeons stand too close for more.
 - **Nobody has played** any of it: whether the distances feel right, whether names appear too late, and whether walking without a light is worth it.
 
-## D. Doors with owners, and secrets
+## D. Doors with owners, and secrets (built)
 
-**Today** a door that was opened stays on an append-only list (`opened_fixtures`), so nobody can shut it again. Only bosses
-carry keys. There is no secret door and no shared way to hide anything. [How doors work](doors.md).
+- **There is:** doors that shut and are barred again, that inhabitants use and shut behind them, whose key hangs on an ordinary enemy's belt, or that open by a winch beside them ([doors.md](doors.md)); false walls with five kinds of clue, and small finds without a room: a loose stone, a false bottom, writing, a tripwire ([secrets.md](secrets.md)).
+- **Use it:** `close`, `bar`, `used_by`, `carried_by` and `handle` of a `door`, and a fitting of kind `secret`. A mistake in one stops the game from loading and says which.
+- **Nobody has played yet:** any of it. Tests cover saves, guests and alarms on made-up places. The looks were checked in daylight only, the bar and the winch not even that.
 
-**Build for doors**
-- a key on the belt of an ordinary enemy, or of a member of a crew, which is found on the body
-- a bar that can only be moved from one side, and that inhabitants can put back
-- a winch or a bolt right beside its own gate
-- a door that inhabitants use, and shut behind them
+## E. Trades for enemies (built)
 
-**Build for secrets** one kind of thing that any place can have, as data: where it is, its clue, the distance for ordinary
-cunning, and what it opens or gives.
-- The clue is really in the world, and everybody can see it without any interface. Start with footprints that end at a wall,
-  a draught in a cobweb, scratches on the floor, a stone without dirt in its joints, and light through a crack.
-- When the character comes near enough they turn their head to it and it stands out a little. No button for searching, no
-  dice, no message.
-- **A false wall:** looks like its wall, gives way to whoever leans on it, and enemies who know it may use it.
-- Small finds that need no room: a loose stone, a false bottom in a chest, an inscription, a tripwire that raises the alarm.
-- A secret works at once for whoever sees it on their own, whether or not their character noticed it.
-- Found or not is kept per player. An opened wall is open for everybody.
-
-**First slice:** a door that can be shut and barred again.
-
-**Yours:** `host_doors.rs`, `host_shut.rs`, `host_mechanisms.rs`, the fittings of a dungeon file, and a new file for secrets.
-
-## E. Trades for enemies
-
-**Today** of 887 ordinary dungeon enemies 236 have no ability and 493 have one. Enemies, players and companions share one
-format for abilities and their order of use (`data/mobs.json`).
-
-**Build**
-- The missing conditions, such as: a friend is hurt, a friend has died, I am alone, the alarm is up. They work for players'
-  companions too.
-- **About ten trades**, each with four to six abilities that belong together, and gear that shows them. Some borrow from
-  player classes, some exist only for enemies. A first list to argue with: shield-bearer, brawler, cutpurse, archer, lookout
-  (a whistle that calls the den and can be interrupted), firebrand, field healer, pack master, grave-caller (raises the
-  fallen), hexer. The six helper families of 1.052 are a good start: extend them, don't double them.
-- A trade fits any people and any level, so a new gang needs only names and faces.
-- **Every ability has an answer** that each class can find: interrupt, step aside, look away, kill first.
-- An effect the rules cannot give yet is a new general effect. Ability ids never appear in code.
-- Existing enemies keep what they have. The agent of each dungeon hands out the trades.
-
-**Done when** each trade, in a pair with a plain fighter, is won alone by every class in 8 of 10 fights at equal level (use F
-once it is there), and none of them feels like a plain fighter with more health.
-
-**Yours:** `data/mobs.json`, abilities and looks of enemies, conditions in `rules`.
+- **There is:** ten trades in `data/mob_trades.json` (shield-bearer, brawler, archer, lookout, field healer, pack master, cutpurse, firebrand, grave-caller, hexer), each with an answer to every ability, and its weapon and clothes ([BESTIARY.md](../../systems/BESTIARY.md#trades)).
+- **Use it:** `"trade": "cutpurse"` on the creature or boss in the bestiary, and one line in `in_trade` of `data/looks/humanoids.json`. Then ask the simulator (`combat-sim --trades`, and F's check of the whole dungeon). Balance in pairs.
+- **Nobody has played yet:** any of them in the game itself. Fair in the simulator at levels 4 to 8, except for what BESTIARY.md names.
 
 ## F. A fight simulator for groups
 
@@ -158,8 +99,7 @@ once it is there), and none of them feels like a plain fighter with more health.
 ## H. Two groups that fight each other, and neutral people (built)
 
 - **There is** a place with two `sides`: they fight where a player hears it, and on named ground (`clashes`) a few of each side meet now and then while the others stay home. Both attack every visitor until one of a side is killed: then the other side lets the whole party be, and kills on both sides make both hostile (Arnd, 2026-12-31). A side that lost `may_lose` people to the other keeps the peace: they come, stare and go home. And there are neutral people at a post, who talk, trade and give quests, and whom nothing can fight.
-- **Still open:** the people of a crew (order B) in a side; until then a side is made of camps.
-- **Use** `sides` and `clashes` in `data/encounters/<place>.json` and `people` in `data/dungeons/<id>.json`; [the spine](../SPINE.md#dungeons) has a row for each. Numbers for all places: `data/ai.json` → `factions.sides`. Let the clash ground lie where the visitor's way comes within 45 m of it, at least 30 m from both homes and at most 100 m.
+- **Use** `sides` and `clashes` in `data/encounters/<place>.json` and `people` in `data/dungeons/<id>.json`; [the spine](../SPINE.md#dungeons) has a row for each. Numbers for all places: `data/ai.json` → `factions.sides`. A crew's id in `camps` stands for all of its groups; only its pairs go to a clash, and none under an alarm. Let the clash ground lie where the visitor's way comes within 45 m of it, at least 30 m from both homes and at most 100 m.
 - **Nobody has played** any of it: whether one understands that the names of a side stopped being red, whether a clash every two or three minutes is too much, and how a trader looks in a cave.
 
 ## When all of them are done

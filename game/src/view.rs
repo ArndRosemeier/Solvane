@@ -865,6 +865,18 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
                 _ => None,
             };
         }
+        Event::CrewSays { by, .. } if !near_me(host, who, *by) => return None,
+        Event::CrewSays { by, word } => {
+            use crate::host::crew::CrewWord::*;
+            let tone = match word {
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | Calls => Tone::Taken,
+                Searches | CalmsDown | Leaves => Tone::Quiet,
+            };
+            let rules = host.rules();
+            let family = host.mob(*by).and_then(|m| rules.family(m.family(rules)?).ok());
+            let does = rules.ai.crew.says(family.map_or(&[], |f| &f.tags), word.key())?;
+            return Some((format!("{} {does}", host.unit_name(*by)), tone));
+        }
         Event::MobLeashed { unit } => {
             return Some((
                 format!("{} gives up the chase", host.unit_name(*unit)),

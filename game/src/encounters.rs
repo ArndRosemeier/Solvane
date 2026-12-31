@@ -5,6 +5,7 @@
 //! Engine-free: the host spawns from [`Encounters`], the Engine side loads
 //! the models [`CreatureLooks`] names.
 
+pub mod crew;
 mod hollows;
 mod underways;
 
@@ -43,6 +44,25 @@ pub struct MapEncounters {
     #[serde(default)]
     pub clashes: Vec<Clash>,
     pub camps: Vec<Camp>,
+    /// The crews of its dens. Their camps are among `camps` once the file is read.
+    #[serde(default)]
+    pub crews: Vec<crew::Crew>,
+    /// Nests and graves. They become camps too.
+    #[serde(default)]
+    pub nests: Vec<crew::Nest>,
+}
+
+impl MapEncounters {
+    /// Puts the camps of its crews among the others.
+    fn settle_crews(&mut self) -> Result<(), String> {
+        for crew in &self.crews {
+            self.camps.extend(crew.camps().map_err(|e| e.0)?);
+        }
+        for nest in &self.nests {
+            self.camps.push(nest.camp().map_err(|e| e.0)?);
+        }
+        Ok(())
+    }
 }
 
 /// One of the two sides of a place (host_sides.rs).
@@ -51,7 +71,7 @@ pub struct MapEncounters {
 pub struct PlaceSide {
     /// Who they are, in a word or two ("giant rats").
     pub name: String,
-    /// The ids of its camps in this file.
+    /// The ids of its camps in this file; a crew's id stands for all of its groups.
     pub camps: Vec<String>,
     /// Those of them that never fight the other side: whoever a quest needs
     /// alive. Bosses and whoever carries a key keep out of it by themselves.
@@ -64,8 +84,9 @@ pub struct PlaceSide {
 }
 
 impl MapEncounters {
-    /// Tells every camp its side.
+    /// Makes the camps of its crews and tells every camp its side.
     pub(crate) fn take_sides(mut self, place: &str) -> Result<Self, String> {
+        self.settle_crews()?;
         let Some(sides) = &self.sides else {
             return if self.clashes.is_empty() { Ok(self) } else { Err("`clashes` need two `sides`".into()) };
         };
@@ -82,15 +103,34 @@ impl MapEncounters {
                 return Err(format!("{id} keeps apart from the fights of {}, but is none of theirs", of.name));
             }
             for id in &of.camps {
-                let camp = (self.camps.iter_mut().find(|c| c.id == *id))
-                    .ok_or_else(|| format!("side {}: no camp {id} here", of.name))?;
                 let post = SidePost { place: place.into(), names: names.clone(), may_lose, clashes: self.clashes.clone(), side, apart: of.apart.contains(id) };
-                if camp.side.replace(post).is_some() {
-                    return Err(format!("camp {id} is named twice in `sides`"));
+                let mut found = false;
+                for camp in self.camps.iter_mut().filter(|c| c.id == *id || c.crew.as_ref().is_some_and(|p| p.crew == *id)) {
+                    found = true;
+                    if camp.side.replace(post.clone()).is_some() {
+                        return Err(format!("camp {id} is named twice in `sides`"));
+                    }
+                }
+                if !found {
+                    return Err(format!("side {}: no camp {id} here", of.name));
                 }
             }
         }
         Ok(self)
+    }
+
+    /// Both sides can come to every ground where they are to meet.
+    pub(crate) fn check_clashes(&self, rules: &Rules) -> Result<(), String> {
+        let reach = rules.ai.factions.sides.clash.reach_m;
+        for clash in &self.clashes {
+            for side in [0, 1] {
+                let comes = |c: &&Camp| c.side.as_ref().is_some_and(|s| s.side == side && !s.apart);
+                if !self.camps.iter().filter(comes).any(|c| flat::dist(c.at, clash.at) <= reach) {
+                    return Err(format!("the clash at {:?} is more than {reach} m from all homes of one side", clash.at));
+                }
+            }
+        }
+        Ok(())
     }
 }
 
@@ -162,6 +202,12 @@ pub struct Camp {
     /// file's `sides`.
     #[serde(skip)]
     pub side: Option<crate::host::sides::SidePost>,
+    /// The crew this camp belongs to (`crew.rs`, host_crew.rs).
+    #[serde(skip)]
+    pub crew: Option<crew::CrewPart>,
+    /// The nest or grave this camp is (host_nests.rs).
+    #[serde(skip)]
+    pub nest: Option<crew::NestPart>,
 }
 
 impl Camp {
@@ -245,6 +291,8 @@ impl Camp {
             roam: Vec::new(),
             front: None,
             side: None,
+            crew: None,
+            nest: None,
         }
     }
 
@@ -507,6 +555,7 @@ impl EncountersFile {
             for c in &m.camps {
                 check_camp(c, rules, looks)?;
             }
+            m.check_clashes(rules).map_err(|why| EncounterError(format!("{map}: {why}")))?;
         }
         Ok(())
     }
@@ -526,7 +575,7 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                             c.id, mob.creature, b.level, mob.level
                         )));
                     }
-                } else {
+                } else if c.nest.is_none() || !rules.mobs.sources.kinds.contains_key(&mob.creature) {
                     let def = rules
                         .creature(&mob.creature)
                         .map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;

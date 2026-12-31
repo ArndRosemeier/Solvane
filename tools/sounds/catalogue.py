@@ -129,7 +129,7 @@ S("voice/wolf_growl", "a wolf growling low and threatening, a single short growl
 S("voice/wolf_attack", "a wolf snarling and snapping its jaws as it lunges, a single short snarl", 3, cap=1.0, level=-20, end=VOICE)
 S("voice/wolf_hurt", "a wolf yelping in pain, a single sharp yelp", 3, cap=0.8, level=-20, end=VOICE)
 S("voice/wolf_death", "a wolf dying, a pained whine that fades", 3, cap=2.0, level=-21, end=VOICE)
-S("voice/wolf_howl", "a lone wolf howling far away at night, one long howl", 3, cap=4.0, level=-23, end=VOICE)
+S("voice/wolf_howl", "a grey wolf howling in a forest, a single long howl that rises, holds and falls", 3, cap=4.5, level=-23, end=VOICE)
 
 S("voice/boar_grunt", "a wild boar grunting and snuffling, a short low grunt", 4, cap=1.2, level=-22, end=VOICE)
 S("voice/boar_attack", "an angry wild boar charging, a single harsh squealing roar", 3, cap=1.2, level=-20, end=VOICE)

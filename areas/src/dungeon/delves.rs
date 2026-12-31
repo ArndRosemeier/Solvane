@@ -11,7 +11,7 @@ use super::fittings::Fittings;
 use super::own::{load_own, OwnSite};
 use super::validate::{validate_geometry, validate_graph, SeedFailure};
 use super::{
-    ChestLook, Gorge, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
+    ChestLook, Gorge, Hides, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
 };
 use crate::{continent::Continent, noise::Rng};
 use serde::{Deserialize, Serialize};
@@ -225,6 +225,15 @@ impl DoorwayFrame {
             thickness_m: JAMB_THICKNESS_M,
             infill: masonry(Frame::new(at, yaw_deg), at[1], yaw_deg, [opening_width_m, opening_height_m], carved),
         }
+    }
+
+    /// The same with walls only `deep` metres thick: no doorway, a wall with a part that turns.
+    pub fn thin(mut self, deep: f32) -> Self {
+        self.thickness_m = deep;
+        for slab in &mut self.infill {
+            slab.half[2] = deep * 0.5;
+        }
+        self
     }
 
     /// Gallery overlook frame: left/right masonry jamb piers flanking a wide
@@ -480,6 +489,14 @@ pub enum FixtureKind {
         look: ChestLook,
         reward_id: String,
         reward_name: String,
+    },
+    /// A small thing somebody hid: see [`Hides`]. (A false wall is a door.)
+    Hidden {
+        is: Hides,
+        /// The prompt.
+        label: String,
+        /// What is in it, or what is written.
+        name: String,
     },
     /// Climax reward reliquary in the goal chamber.
     Reliquary {

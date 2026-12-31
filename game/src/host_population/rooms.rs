@@ -30,6 +30,7 @@ impl Rooms {
                             })
                         };
                         record([c.at[0], y, c.at[1]]);
+                        c.crew.iter().flat_map(|p| &p.posts).for_each(|at| record(*at));
                         if let Some(p) = &c.patrol {
                             for (i, q) in p.route.iter().enumerate() {
                                 let floor = p

@@ -68,6 +68,7 @@
     "voice/wolf_attack": {"n": 3, "volume": 0.7},
     "voice/wolf_hurt": {"n": 3, "volume": 0.7},
     "voice/wolf_death": {"n": 3, "volume": 0.7},
+    "voice/wolf_howl": {"n": 3, "volume": 0.6, "near_m": 20, "range_m": 220},
     "voice/boar_grunt": {"n": 4, "volume": 0.5, "near_m": 5, "range_m": 80},
     "voice/boar_attack": {"n": 3, "volume": 0.7},
     "voice/boar_hurt": {"n": 3, "volume": 0.7},
@@ -401,7 +402,7 @@
   },
   "person_fall": "combat/body_fall",
   "families": {
-    "gnoll": {"swing": "combat/swing_blade", "surface": "leather", "fall": "combat/body_fall", "attack": "voice/gnoll_attack", "hurt": "voice/gnoll_hurt", "death": "voice/gnoll_death", "aggro": "voice/gnoll_aggro"},
+    "gnoll": {"swing": "combat/swing_blade", "surface": "leather", "fall": "combat/body_fall", "attack": "voice/gnoll_attack", "hurt": "voice/gnoll_hurt", "death": "voice/gnoll_death", "aggro": "voice/gnoll_aggro", "far": "voice/gnoll_howl"},
     "humanoid": {"swing": "combat/swing_blade", "surface": "leather", "fall": "combat/body_fall", "attack": "voice/human_m_effort", "hurt": "voice/human_m_hurt", "death": "voice/human_m_death", "aggro": "voice/human_m_shout"},
     "humanoid_caster": {"swing": "combat/swing_staff", "surface": "flesh", "fall": "combat/body_fall", "attack": "voice/human_m_effort", "hurt": "voice/human_m_hurt", "death": "voice/human_m_death", "aggro": "voice/human_m_shout"},
     "humanoid_archer": {"swing": "combat/bow_shot", "surface": "leather", "fall": "combat/body_fall", "attack": "voice/human_m_effort", "hurt": "voice/human_m_hurt", "death": "voice/human_m_death", "aggro": "voice/human_m_shout"},
@@ -414,7 +415,7 @@
     "humanoid_hexer": {"swing": "combat/swing_staff", "surface": "flesh", "fall": "combat/body_fall", "attack": "voice/human_m_effort", "hurt": "voice/human_m_hurt", "death": "voice/human_m_death", "aggro": "voice/human_m_shout"},
     "ritualist": {"swing": "combat/swing_staff", "surface": "flesh", "fall": "combat/body_fall", "attack": "voice/human_m_effort", "hurt": "voice/human_m_hurt", "death": "voice/human_m_death", "aggro": "voice/human_m_shout"},
     "purifier": {"swing": "combat/swing_blunt", "surface": "plate", "fall": "combat/body_fall_armour", "attack": "voice/human_m_effort", "hurt": "voice/human_m_hurt", "death": "voice/human_m_death", "aggro": "voice/human_m_shout"},
-    "beast": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/wolf_attack", "hurt": "voice/wolf_hurt", "death": "voice/wolf_death", "aggro": "voice/wolf_growl"},
+    "beast": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_bite", "attack": "voice/wolf_attack", "hurt": "voice/wolf_hurt", "death": "voice/wolf_death", "aggro": "voice/wolf_growl", "far": "voice/wolf_howl"},
     "feline": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_claw", "attack": "voice/cat_big_growl", "hurt": "voice/cat_big_hurt", "death": "voice/cat_big_death", "aggro": "voice/cat_big_growl"},
     "ursine": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_claw", "attack": "voice/bear_growl", "hurt": "voice/bear_hurt", "death": "voice/bear_death", "aggro": "voice/bear_roar"},
     "game": {"swing": "combat/swing_blunt", "surface": "flesh", "fall": "combat/body_fall_beast", "attack": "voice/deer_alarm", "hurt": "voice/deer_hurt", "death": "voice/deer_death", "aggro": "voice/deer_alarm"},
@@ -641,7 +642,8 @@
     "web": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
     "net": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
     "portcullis": {"gives": "door/gives_iron", "struck": "combat/hit_stone"},
-    "withies": {"gives": "door/gives_soft", "struck": "combat/hit_wood"}
+    "withies": {"gives": "door/gives_soft", "struck": "combat/hit_wood"},
+    "wall": {"gives": "door/gives_stone", "struck": "combat/hit_stone"}
   },
   "events": {"star_falls": "event/star_falls", "star_lands": "event/star_lands",
     "tide_leaves": "event/tide_leaves", "tide_returns": "event/tide_returns",

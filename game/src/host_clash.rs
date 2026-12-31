@@ -102,6 +102,7 @@ impl Host {
         let mut free: Vec<(f32, UnitId)> = (self.mobs.awake().iter())
             .filter_map(|u| self.mobs.get(u))
             .filter(|m| self.side_of(m.unit) == Some(id) && !self.keeps_apart(m) && !m.returning && !m.gone())
+            .filter(|m| self.crew_spares(m.camp))
             .filter(|m| {
                 let u = self.fight.unit(m.unit);
                 u.alive() && !u.engaged() && !u.charmed()
@@ -111,6 +112,13 @@ impl Host {
             .collect();
         free.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         free.into_iter().map(|(_, unit)| unit).collect()
+    }
+
+    /// Whether the crew of `camp` has it to spare: those who keep the home stay
+    /// there, and under an alarm all of them have the visitor on their minds.
+    fn crew_spares(&self, camp: usize) -> bool {
+        let part = self.camps.get(camp).and_then(|c| c.crew.as_ref());
+        part.is_none_or(|p| p.pair.is_some()) && !self.crew_alarm_up(camp)
     }
 
     /// The way of `m` to a clash, and how fast it goes.

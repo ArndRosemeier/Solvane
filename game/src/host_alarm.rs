@@ -11,25 +11,31 @@ impl Host {
     /// goes for the visitor. False: nobody heard, or nobody is there to be found.
     pub fn raise_alarm(&mut self, at: Pos, by: UnitId) -> bool {
         let caller = self.mobs.get(&by).map(|m| m.camp);
+        let hatched = caller.is_none() && self.nests_hear(at, by);
         let Some(foe) = caller.map_or(Some(by), |_| self.fight.unit(by).target()) else {
             return false;
         };
         let Some(camp) = caller.or_else(|| self.camp_in_earshot(at, foe)) else {
-            return false;
+            return hatched;
         };
         let called: Vec<UnitId> = self.called(foe).filter(|m| m.camp == camp).map(|m| m.unit).collect();
-        self.alarms.insert(camp, self.time_s() + self.rules.ai.social.alarm_s);
-        self.tell_camp(camp, true);
+        if self.camps.get(camp).is_some_and(|c| c.crew.is_some()) {
+            // The whole den knows, and decides who goes after the visitor (host_crew.rs).
+            self.crew_alarmed(camp, self.fight.unit(foe).pos());
+        } else {
+            self.alarms.insert(camp, self.time_s() + self.rules.ai.social.alarm_s);
+            self.tell_camp(camp, true);
+        }
         for unit in &called {
             self.fight.aggro(*unit, foe);
         }
         self.emit(Event::AlarmRaised { by, at });
-        !called.is_empty()
+        hatched || !called.is_empty()
     }
 
     /// Whether the alarm of camp `camp` is up.
     pub fn alarm_up(&self, camp: usize) -> bool {
-        self.alarms.contains_key(&camp)
+        self.alarms.contains_key(&camp) || self.crew_alarm_up(camp)
     }
 
     /// An alarm dies down after a while, but not over a fight.
@@ -63,7 +69,7 @@ impl Host {
     fn called(&self, foe: UnitId) -> impl Iterator<Item = &super::Mob> {
         self.mobs.awake().iter().map(|unit| &self.mobs[unit]).filter(move |m| {
             let u = self.fight.unit(m.unit);
-            u.alive() && !u.charmed() && !m.returning && m.wild.is_none() && !m.training() && self.fight.foes(m.unit, foe)
+            u.alive() && !u.charmed() && !m.returning && m.wild.is_none() && !m.lifeless() && self.fight.foes(m.unit, foe)
         })
     }
 

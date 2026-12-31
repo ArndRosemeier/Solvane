@@ -1,0 +1,175 @@
+use super::*;
+use crate::encounters::crew::Nest;
+use crate::encounters::Camp;
+use crate::host::net::Publisher;
+use crate::host::{Event, LifeLook, OpenGround, PlayerId};
+use solvane_areas::overland_cells::Population;
+
+fn nest(extra: serde_json::Value) -> Nest {
+    let mut n = serde_json::json!({
+        "id": "sac", "name": "Spiders", "source": "egg_sac", "level": 5, "at": [0, 0, 0], "wakes_m": 6,
+        "broods": [[{"creature": "redjaw_scout", "level": 5, "at": [1, 0]}, {"creature": "redjaw_scout", "level": 5, "at": [-1, 0]}],
+                   [{"creature": "redjaw_scout", "level": 5}, {"creature": "redjaw_scout", "level": 5}]]
+    });
+    n.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    serde_json::from_value(n).unwrap()
+}
+
+fn install(h: &mut Host, nest: &Nest) {
+    let camp = Camp { sleeps: true, ..nest.camp().unwrap() };
+    let looks = vec![LifeLook { can: vec![], walk_mps: 1.5 }; camp.mobs.len()];
+    h.register_sleepy_camp(camp, None, looks, |_, _, _| Ok(0.0)).unwrap();
+}
+
+/// The visitor stands 15 m off: the nest is awake, and nobody has come out.
+fn cave(density: Population, nest: &Nest) -> (Host, PlayerId) {
+    let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Cave", vec![]);
+    h.set_crew_density(density);
+    install(&mut h, nest);
+    let who = h.join("Ava", [15., 0., 0.], 0.);
+    h.fight.set_unhurt(h.player(who).unwrap().unit, true);
+    run(&mut h, 1.0);
+    (h, who)
+}
+
+fn run(h: &mut Host, s: f32) {
+    (0..(s * TICK_HZ) as usize).for_each(|_| h.tick());
+}
+
+fn wait(h: &mut Host, s: f32) {
+    h.tick += (s * TICK_HZ) as u64;
+    run(h, 0.6);
+}
+
+/// The slots of the nest that stand, the thing itself first.
+fn up(h: &Host) -> Vec<usize> {
+    let c = h.camp_ids["sac"];
+    let mut all: Vec<_> = h.camp_mobs.get(&c).into_iter().flatten().filter(|u| h.fight.unit(**u).alive() && !h.mobs[*u].gone()).map(|u| h.mobs[u].variant).collect();
+    all.sort();
+    all
+}
+
+fn unit(h: &Host, slot: usize) -> UnitId {
+    *h.camp_mobs[&h.camp_ids["sac"]].iter().find(|u| h.mobs[*u].variant == slot).unwrap()
+}
+
+fn slay(h: &mut Host, slots: &[usize]) {
+    for s in slots {
+        h.cheat_wound(unit(h, *s), 0.0);
+    }
+    run(h, 0.1);
+}
+
+#[test]
+fn it_opens_for_whoever_comes_near_and_never_sends_more_than_three() {
+    let (mut h, who) = cave(Population::Low, &nest(serde_json::json!({})));
+    wait(&mut h, 60.);
+    assert_eq!(up(&h), [0], "nobody is near");
+    h.put_player(who, [5., 0., 0.], 0.);
+    run(&mut h, 0.6);
+    assert_eq!(up(&h), [0, 1, 2]);
+    let foe = h.player(who).unwrap().unit;
+    assert!([1, 2].iter().all(|s| h.fight.unit(unit(&h, *s)).target() == Some(foe)));
+    assert!(h.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { word: CrewWord::Hatches, .. })));
+    wait(&mut h, 30.);
+    assert_eq!(up(&h), [0, 1, 2], "two more would be four");
+    slay(&mut h, &[1, 2]);
+    wait(&mut h, 30.);
+    assert_eq!(up(&h), [0, 3, 4]);
+    slay(&mut h, &[3, 4]);
+    wait(&mut h, 60.);
+    assert_eq!(up(&h), [0], "it is empty");
+}
+
+#[test]
+fn destroyed_from_afar_it_stays_empty_and_pays_nothing() {
+    let (mut h, who) = cave(Population::Low, &nest(serde_json::json!({})));
+    let foe = h.player(who).unwrap().unit;
+    let sac = unit(&h, 0);
+    let (whole, xp) = (h.fight.unit(sac).hp(), h.player(who).unwrap().kit.xp);
+    h.fight.aggro(sac, foe);
+    h.cheat_wound(sac, 0.5);
+    run(&mut h, 2.0);
+    assert_eq!((up(&h), h.mobs[&sac].feet), (vec![0], [0.; 3]), "it only stands there");
+    assert_eq!(h.fight.unit(foe).target(), None);
+    wait(&mut h, solvane_rules::test_rules().ai.nests.mends_s);
+    assert_eq!((h.fight.unit(sac).hp(), h.fight.unit(sac).engaged()), (whole, false), "left alone it is whole again");
+    h.fight.aggro(sac, foe);
+    slay(&mut h, &[0]);
+    h.put_player(who, [3., 0., 0.], 0.);
+    wait(&mut h, 30.);
+    assert_eq!(up(&h), [0; 0]);
+    assert_eq!(h.player(who).unwrap().kit.xp, xp);
+    assert!(h.corpses.is_empty());
+}
+
+#[test]
+fn density_decides_whether_it_is_there_and_a_noise_wakes_it() {
+    let high = nest(serde_json::json!({"from": "high"}));
+    assert_eq!(up(&cave(Population::Normal, &high).0), [0; 0]);
+    let (mut h, who) = cave(Population::High, &high);
+    assert_eq!(up(&h), [0]);
+    let foe = h.player(who).unwrap().unit;
+    assert!(h.raise_alarm([15., 0., 0.], foe));
+    run(&mut h, 0.1);
+    assert_eq!(up(&h), [0, 1, 2]);
+    assert!(!h.raise_alarm([300., 0., 0.], foe));
+}
+
+#[test]
+fn the_dead_rise_once_as_long_as_their_bones_are_whole() {
+    let bones = nest(serde_json::json!({"source": "bone_heap", "rises": true}));
+    let (mut h, who) = cave(Population::Low, &bones);
+    h.put_player(who, [5., 0., 0.], 0.);
+    run(&mut h, 0.6);
+    slay(&mut h, &[1]);
+    let first = unit(&h, 1);
+    wait(&mut h, solvane_rules::test_rules().ai.nests.rises_s);
+    assert!(h.fight.unit(first).alive() && h.mobs[&first].dead_since.is_none());
+    let half = h.fight.max_hp(first) * h.rules.ai.nests.rises_health;
+    assert!((h.fight.unit(first).hp() - half).abs() < 1.0 + half * 0.1);
+    slay(&mut h, &[1]);
+    wait(&mut h, solvane_rules::test_rules().ai.nests.rises_s);
+    assert!(!h.fight.unit(first).alive(), "only once");
+    slay(&mut h, &[0, 2]);
+    let second = unit(&h, 2);
+    wait(&mut h, 2.0 * solvane_rules::test_rules().ai.nests.rises_s);
+    assert!(!h.fight.unit(second).alive(), "its bones are broken");
+}
+
+#[test]
+fn a_save_keeps_the_dead_and_the_others_are_inside_again() {
+    let n = nest(serde_json::json!({}));
+    let (mut h, who) = cave(Population::Low, &n);
+    h.put_player(who, [5., 0., 0.], 0.);
+    run(&mut h, 0.6);
+    slay(&mut h, &[1]);
+    let save = h.world_save(solvane_rules::save::WorldSave::new("w", "w", 0), 0., 0, "t");
+    let mut again = Host::new(solvane_rules::test_rules(), OpenGround, "Cave", vec![]);
+    install(&mut again, &n);
+    again.restore_world(&save);
+    let who = again.join("Ava", [15., 0., 0.], 0.);
+    run(&mut again, 1.0);
+    assert_eq!(up(&again), [0]);
+    again.put_player(who, [5., 0., 0.], 0.);
+    run(&mut again, 0.6);
+    assert_eq!(up(&again), [0, 2], "one of the first two is dead");
+}
+
+#[test]
+fn a_guest_sees_what_comes_out() {
+    let (mut h, who) = cave(Population::Low, &nest(serde_json::json!({})));
+    h.journal.keep_for_guests(true);
+    let mut net = Publisher::new();
+    let snap = net.snapshot(&h, 0.);
+    let mut guest = Host::from_snapshot(solvane_rules::test_rules(), OpenGround, "Cave", vec![], None, &snap, who).unwrap();
+    let sac = unit(&h, 0);
+    assert!(guest.mobs[&sac].source && guest.mobs[&sac].name == "Egg sac");
+    h.put_player(who, [5., 0., 0.], 0.);
+    run(&mut h, 0.6);
+    let events = h.take_net_events();
+    guest.apply_tick(&net.tick(&h, &events, 0.), who).unwrap();
+    let out = [1, 2].map(|s| unit(&h, s));
+    assert!(out.iter().all(|u| guest.mobs.get(u).is_some_and(|m| !m.gone())));
+    assert!(guest.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { by, word: CrewWord::Hatches } if by == sac)));
+}

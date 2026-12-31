@@ -4,6 +4,7 @@
 use crate::groups::{each, party, tally};
 use crate::Args;
 use serde::Deserialize;
+use solvane_rules::data::Rank;
 use solvane_rules::{Foe, FoeKind, Rules, Simulation, Skirmish};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -13,9 +14,79 @@ use std::time::Instant;
 /// (docs/dungeons/PRINCIPLES.md, 5).
 const ORDINARY: usize = 2;
 
+/// How a group is judged.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Kind {
+    /// One enemy or a pair, no veteran among them: everybody should win it.
+    Ordinary,
+    /// A veteran is a place's hard fight, met on purpose.
+    Veteran,
+    Many,
+}
+
+const KINDS: [(Kind, &str); 3] = [
+    (Kind::Ordinary, "Ordinary fights, one enemy or a pair"),
+    (Kind::Veteran, "Hard fights, a veteran alone or with one more"),
+    (Kind::Many, "Exceptions, three enemies or more"),
+];
+
 #[derive(Deserialize)]
 struct Place {
+    #[serde(default)]
     camps: Vec<Camp>,
+    #[serde(default)]
+    crews: Vec<Crew>,
+    #[serde(default)]
+    nests: Vec<Nest>,
+}
+
+impl Place {
+    /// Who fights together, each group under the id of its camp, crew, pair or nest.
+    fn fights(&self) -> Vec<(String, Mobs)> {
+        let ids = |mobs: &[Mob]| mobs.iter().map(|m| (m.creature.clone(), m.level)).collect::<Mobs>();
+        let mut out: Vec<(String, Mobs)> = Vec::new();
+        for c in &self.camps {
+            let there = |i: usize| !c.named.iter().any(|n| n[0] == i);
+            let mobs = c.mobs.iter().enumerate().filter(|(i, _)| there(*i));
+            out.push((c.id.clone(), mobs.map(|(_, m)| (m.creature.clone(), m.level)).collect()));
+        }
+        for c in &self.crews {
+            out.push((c.id.clone(), ids(&c.home.mobs)));
+            out.extend(c.pairs.iter().map(|p| (format!("{}_{}", c.id, p.id), ids(&p.mobs))));
+        }
+        for n in &self.nests {
+            out.extend(n.broods.iter().map(|b| (n.id.clone(), ids(b))));
+        }
+        out
+    }
+}
+
+/// Those at home fight together, and so does each pair (docs/dungeons/crews.md).
+/// Everybody counts who is there at some monster density.
+#[derive(Deserialize)]
+struct Crew {
+    id: String,
+    home: Home,
+    pairs: Vec<Pair>,
+}
+
+#[derive(Deserialize)]
+struct Home {
+    mobs: Vec<Mob>,
+}
+
+#[derive(Deserialize)]
+struct Pair {
+    id: String,
+    mobs: Vec<Mob>,
+}
+
+/// Each brood is a fight. The next one comes a while later, or not at all once the nest is
+/// destroyed (docs/dungeons/nests.md).
+#[derive(Deserialize)]
+struct Nest {
+    id: String,
+    broods: Vec<Vec<Mob>>,
 }
 
 /// What this needs of a camp of `data/encounters/<place>.json`.
@@ -83,6 +154,18 @@ impl Group {
     fn top(&self) -> u32 {
         self.mobs.iter().map(|m| m.1).max().unwrap_or(1)
     }
+    fn kind(&self, rules: &Rules) -> Kind {
+        let veteran = |m: &(String, u32)| rules.creature(&m.0).is_ok_and(|c| c.rank >= Rank::Veteran);
+        match self.mobs.len() {
+            n if n > ORDINARY => Kind::Many,
+            _ if self.mobs.iter().any(veteran) => Kind::Veteran,
+            _ => Kind::Ordinary,
+        }
+    }
+    /// Whether steel alone passes through one of them.
+    fn needs_magic(&self, rules: &Rules) -> bool {
+        self.mobs.iter().any(|m| rules.creature(&m.0).is_ok_and(|c| rules.family(&c.family).is_ok_and(|f| f.needs_magic)))
+    }
     fn says(&self) -> String {
         let mobs: Vec<String> = self.mobs.iter().map(|(id, l)| format!("{id} L{l}")).collect();
         format!("{}  ({})", mobs.join(" + "), self.places.join(", "))
@@ -97,13 +180,7 @@ fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
 fn groups(rules: &Rules, data: &Path, id: &str) -> Result<Vec<Group>, String> {
     let own = data.join("encounters").join(format!("{id}.json"));
     let found: Vec<(String, Mobs)> = if own.is_file() {
-        let place: Place = read(&own)?;
-        place.camps.into_iter().map(|c| {
-            let there = |i: &usize| !c.named.iter().any(|n| n[0] == *i);
-            let mobs = c.mobs.iter().enumerate().filter(|(i, _)| there(i));
-            let mobs = mobs.map(|(_, m)| (m.creature.clone(), m.level)).collect();
-            (c.id, mobs)
-        }).collect()
+        read::<Place>(&own)?.fights()
     } else {
         small_cave(rules, data, id)?
     };
@@ -185,28 +262,34 @@ pub fn check(rules: &Rules, args: &Args, id: &str, level: Option<u32>, started: 
     let wins = wins.into_iter().collect::<Result<Vec<f64>, String>>()?;
 
     let mut lost = vec![0; classes.len()];
-    let mut failed = [0, 0];
-    let heads = ["Ordinary fights, one enemy or a pair", "Exceptions, three enemies or more"];
-    for (more, head) in heads.iter().enumerate() {
-        let of: Vec<usize> = (0..groups.len()).filter(|&g| (groups[g].mobs.len() > ORDINARY) == (more == 1)).collect();
+    let (mut failed, mut ordinary) = (0, 0);
+    for (kind, head) in KINDS {
+        let of: Vec<usize> = (0..groups.len()).filter(|&g| groups[g].kind(rules) == kind).collect();
         println!("{head}: {} different", of.len());
+        let mut hard = 0;
         for &g in &of {
             let row = &wins[g * classes.len()..][..classes.len()];
             let who: Vec<String> = (classes.iter().zip(row).enumerate())
                 .filter(|(_, (_, w))| **w < sim.check.wins)
                 .map(|(c, (class, w))| {
-                    lost[c] += usize::from(more == 0);
+                    lost[c] += usize::from(kind == Kind::Ordinary);
                     format!("{class} {:.0}%", w * 100.0)
                 })
                 .collect();
             if !who.is_empty() {
-                failed[more] += 1;
-                println!("  {}\n      at level {}: {}", groups[g].says(), level.unwrap_or(groups[g].top()), who.join(", "));
+                hard += 1;
+                let group = &groups[g];
+                println!("  {}\n      at level {}: {}", group.says(), level.unwrap_or(group.top()), who.join(", "));
+                if group.needs_magic(rules) {
+                    println!("      (only magic weapons, spells and pets hurt one of them)");
+                }
             }
         }
-        println!("  {} of {} are won by every class in {:.0}% of the fights or more\n", of.len() - failed[more], of.len(), sim.check.wins * 100.0);
+        println!("  {} of {} are won by every class in {:.0}% of the fights or more\n", of.len() - hard, of.len(), sim.check.wins * 100.0);
+        if kind == Kind::Ordinary {
+            (failed, ordinary) = (hard, of.len());
+        }
     }
-    let ordinary = groups.iter().filter(|g| g.mobs.len() <= ORDINARY).count();
     let by_class: Vec<String> = classes.iter().zip(&lost).map(|(c, n)| format!("{c} {n}")).collect();
     println!("Ordinary fights each class fails, of {ordinary}: {}", by_class.join(", "));
     if !bosses.is_empty() {
@@ -214,7 +297,7 @@ pub fn check(rules: &Rules, args: &Args, id: &str, level: Option<u32>, started: 
         bosses.iter().for_each(|g| println!("  {}", g.says()));
     }
     println!("({} hands, {} fights each, {:.1} s)", args.hands(&sim), sim.check.fights, started.elapsed().as_secs_f64());
-    match failed[0] {
+    match failed {
         0 => Ok(()),
         n => Err(format!("{id}: {n} of {ordinary} ordinary fights are too hard for somebody alone")),
     }
@@ -247,6 +330,33 @@ mod tests {
             }
         }
         assert!(groups(rules, data, "nowhere").is_err());
+    }
+
+    #[test]
+    fn a_veteran_is_no_ordinary_fight() {
+        let rules = solvane_rules::test_rules();
+        let kind = |mobs: &[&str]| {
+            let mobs = mobs.iter().map(|m| (m.to_string(), 20)).collect();
+            let group = Group { mobs, places: Vec::new() };
+            (group.kind(rules), group.needs_magic(rules))
+        };
+        assert_eq!(kind(&["frost_giant"]), (Kind::Ordinary, false));
+        assert_eq!(kind(&["mist_wraith", "frost_giant"]), (Kind::Ordinary, true));
+        assert_eq!(kind(&["door_mimic", "frost_giant"]), (Kind::Veteran, false));
+        assert_eq!(kind(&["door_mimic", "frost_giant", "frost_giant"]), (Kind::Many, false));
+    }
+
+    #[test]
+    fn crews_and_nests_are_fights_too() {
+        let place: Place = serde_json::from_str(
+            r#"{"crews": [{"id": "gang", "home": {"at": [0, 0, 0], "mobs": [{"creature": "a", "level": 3}, {"creature": "b", "level": 4, "from": "high"}]},
+                "pairs": [{"id": "road", "mobs": [{"creature": "a", "level": 3}, {"creature": "a", "level": 2}]}]}],
+                "nests": [{"id": "burrow", "broods": [[{"creature": "r", "level": 3}], [{"creature": "r", "level": 4}]]}]}"#,
+        )
+        .unwrap();
+        let fights: Vec<(String, usize)> = place.fights().into_iter().map(|(id, mobs)| (id, mobs.len())).collect();
+        let want = [("gang", 2), ("gang_road", 2), ("burrow", 1), ("burrow", 1)];
+        assert_eq!(fights, want.map(|(id, n)| (id.to_string(), n)));
     }
 
     #[test]
