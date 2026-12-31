@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.353 (2026-12-31)
-
-- One can look into the Great Tun of Brambleford Vale, and by night lanterns light the table of the Scarecrow Moot.
-
 ## 1.352 (2026-12-31)
 
 - Three places to find round Valenport. The Tip lies south of King's Causeway: heaps of oyster shells, ash and broken jars, everything the city is done with. Give-Back Strand is
