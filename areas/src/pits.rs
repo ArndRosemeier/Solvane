@@ -112,6 +112,7 @@ mod tests {
 
     fn pits() -> Pits {
         let hidden = |is, at: P2| Hidden {
+            level: 5,
             id: format!("{at:?}"), is, region: "r".into(), camp: "c".into(), camp_at: [0., 0.], at, yaw_deg: 0., seed: 1,
         };
         let pit = HiddenIs::Trap(TrapKind::Pit);

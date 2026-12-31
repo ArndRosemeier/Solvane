@@ -1370,6 +1370,12 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
     let mut by_region = std::collections::BTreeMap::<&str, usize>::new();
     for (i, h) in life.hidden.iter().enumerate() {
         *by_region.entry(&h.region).or_default() += 1;
+        let road = c.road_at(h.at[0], h.at[1]).map_or(f32::MAX, |r| r.distance - r.width_m * 0.5);
+        assert!(road > 3., "{} lies on a road", h.id);
+        if h.is == HiddenIs::Cart {
+            assert!(h.camp.is_empty());
+            continue;
+        }
         let camp = life.camps.iter().find(|k| k.id == h.camp).unwrap_or_else(|| panic!("{} is nobody's", h.id));
         if std::env::var_os("HIDDEN").is_some() {
             let near = c.map.places.iter().min_by(|a, b| flat::dist(a.at, h.at).total_cmp(&flat::dist(b.at, h.at))).unwrap();
@@ -1377,8 +1383,6 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
         }
         assert!(life.hidden[..i].iter().all(|o| flat::dist(o.at, h.at) >= HIDDEN_GAP_M), "{} lies near another", h.id);
         assert!(!camp.starter);
-        let road = c.road_at(h.at[0], h.at[1]).map_or(f32::MAX, |r| r.distance - r.width_m * 0.5);
-        assert!(road > 3., "{} lies on a road", h.id);
         if matches!(h.is, HiddenIs::Ambush(_)) {
             assert!(camp.mobs.len() <= AMBUSH_MOST as usize, "{}", h.id);
         } else {
