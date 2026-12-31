@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- A test of the Underways knows ways that begin at the wall of a room, as the one to the overseer’s box does.
-
 ## 1.267 (2026-12-31)
 
 The Buried City, second step: its houses, kerbs and lamp feet are of pale stone like the rest of the city instead of dark brick, there are
