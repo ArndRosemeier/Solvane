@@ -129,13 +129,6 @@ fn stone(paint: &Paint, rng: &mut Rng) -> EngineResult<Find> {
             strip(&mut sign, xs, ys.map(|y| y + STONE_UP_M), PATCH_OUT_M + 0.014, pale(rng))?;
         }
     }
-    // And dust under it, where it has been drawn out before.
-    for _ in 0..5 {
-        let at = rng.range([-0.18, 0.18]);
-        let long = rng.range([0.05, 0.16]);
-        let top = STONE_UP_M - y - w;
-        strip(&mut sign, [at - 0.0025, at + 0.0025], [top - long, top], PATCH_OUT_M + 0.0135, dimmed(rgb(PALE[0], PALE[1], PALE[2]), 0.45))?;
-    }
     let half = Vec3::new(0.5, STONE_UP_M * 0.5 + 0.2, PATCH_OUT_M);
     Ok(Find { stands: vec![wall, hole], moves: Some((loose, [shut, out])), half: Some(half), sign })
 }
@@ -185,7 +178,7 @@ fn bottom(look: ChestLook, rng: &mut Rng) -> EngineResult<Find> {
     let pale = rgb(PALE[0], PALE[1], PALE[2]);
     for _ in 0..11 {
         let c = Vec2::new(rng.range([-0.11, 0.11]), rng.range([-0.1, 0.04]));
-        flat(&mut sign, c, Vec2::new(rng.range([0.002, 0.0045]), rng.range([0.03, 0.07])), on + 0.004, dimmed(pale, rng.range([0.7, 1.])))?;
+        flat(&mut sign, c, Vec2::new(rng.range([0.002, 0.0045]), rng.range([0.03, 0.07])), on + 0.004, dimmed(pale, rng.range([0.45, 0.8])))?;
     }
     flat(&mut sign, Vec2::new(0., -0.03), Vec2::new(0.034, 0.026), on + 0.006, rgb(14, 11, 8))?;
     // It lifts at the front and leans on the back.
