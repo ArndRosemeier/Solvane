@@ -107,6 +107,9 @@ pub struct RoomForm {
     pub aisles: Option<Aisles>,
     /// Lowest first.
     pub ledges: Vec<Ledge>,
+    /// A floor somebody levelled for boards or tiles, without the dips and swells of rock.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub even: bool,
 }
 
 impl Default for RoomForm {
@@ -119,6 +122,7 @@ impl Default for RoomForm {
             ribs: 0,
             aisles: None,
             ledges: vec![],
+            even: false,
         }
     }
 }

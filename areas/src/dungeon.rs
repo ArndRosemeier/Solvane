@@ -2581,7 +2581,8 @@ fn built_room(
     p: [f32; 3],
 ) -> f32 {
     let dig = &pc.dig;
-    let v = v - noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
+    let swell = if pc.form.even { 0.0 } else { noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M };
+    let v = v - swell;
     let (mut air, mut above) = pc.form.air(l, v, size);
     for bay in lobes {
         let own = [l[0] - bay.at[0], l[1] - bay.at[1]];
