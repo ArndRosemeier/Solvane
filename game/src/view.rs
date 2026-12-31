@@ -161,7 +161,6 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
 use solvane_rules::data::Resource;
 use solvane_rules::fight::{Cause, FightEvent, MissKind};
 use solvane_rules::UnitId;
-use solvane_rules::gear::PASSIVE_TAG;
 
 /// What the combat HUD shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -320,7 +319,7 @@ pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<Target
     let pet = f.pet_of(viewer);
     let mut out: Vec<TargetStatus> = u
         .statuses(f.time())
-        .filter(|(def, ..)| !def.tags.iter().any(|t| t == PASSIVE_TAG))
+        .filter(|(def, ..)| def.shows_on_buff_bar())
         .filter(|(.., src)| f.unit(*src).side() != u.side())
         .map(|(def, left, stacks, src)| {
             let (name, ability) = given_by(host, src, &def.id);
@@ -452,7 +451,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         .collect();
     let buffs = me
         .statuses(now)
-        .filter(|(def, ..)| !def.tags.iter().any(|t| t == PASSIVE_TAG))
+        .filter(|(def, ..)| def.shows_on_buff_bar())
         .filter_map(|(def, left, _, src)| {
             // A trait against a crowd shows only while it works.
             let (left, total) = match def.outnumbered {
@@ -1041,7 +1040,7 @@ pub(crate) fn grave_effects(host: &Host, p: &crate::host::Avatar, coin: u64) -> 
     if penalty > 0.0
         && p.inventory
             .worn_iter()
-            .any(|w| w.durability > rules.items.durability.broken_at)
+            .any(|w| w.intact(rules).is_some())
     {
         lines.push(format!(
             "Gear bonuses are reduced by {penalty:.0}% until you recover your gravestone."
@@ -1615,6 +1614,33 @@ mod tests {
         for id in cfg.icons.iter().map(|[_, i]| i).chain([&cfg.fallback]) {
             assert!(dir.join(format!("{id}.webp")).exists(), "status icon {id}");
         }
+    }
+
+    #[test]
+    fn gear_stays_on_the_sheet_and_its_timed_effect_reaches_the_buff_bar() {
+        use crate::intent::{Cheat, Intent};
+        use solvane_rules::inventory::{ItemOp, Loc};
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let me = h.join_as("Ava", crate::host::Kit::new("enchanter", "elf", 12), [0.; 3], 0.).unwrap();
+        let unit = h.player(me).unwrap().unit;
+        h.apply_intent(me, Intent::Cheat(Cheat::Give("sailcloth_keepsake".into())));
+        h.apply_intent(me, Intent::Item(ItemOp::Equip { from: Loc::Pack(0) }));
+        let inv = crate::item_view::inventory(&h, me).unwrap();
+        assert_eq!(inv.enchantments.len(), 1);
+        let enchantment = h.inventory(me).unwrap().worn_iter()
+            .find_map(|w| r.item_aspect(w.item)).unwrap();
+        assert!(inv.enchantments[0].contains(&enchantment.name));
+        assert!(h.fight().aura(unit, &enchantment.status.id).is_some());
+        let haste = &enchantment.status.procs[0].effects[0].statuses[0];
+        h.fight_mut_for_test().give_status(unit, haste);
+        let buffs = combat(&h, me).unwrap().buffs;
+        assert!(!buffs.iter().any(|b| b.status == enchantment.status.id));
+        assert!(buffs.iter().any(|b| b.status == haste.id && b.left.is_some()));
+        assert!(inv.worn.iter().flatten().any(|c| c.lines.iter().any(|l| l.0.contains("critical hit"))));
+        let slot = solvane_rules::inventory::paperdoll_index(solvane_rules::items::Slot::Neck);
+        h.apply_intent(me, Intent::Item(ItemOp::Unequip { slot }));
+        assert!(crate::item_view::inventory(&h, me).unwrap().enchantments.is_empty());
     }
 
     #[test]

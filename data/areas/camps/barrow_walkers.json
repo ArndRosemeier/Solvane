@@ -1,7 +1,8 @@
 {
-  "note": "One of the barrow dead on a round over the open downs from sunset to sunrise: from barrow to barrow, standing a while at each stop. Always alone, for the dead at the barrows are near. Suncoast Downs only.",
+  "note": "One of the barrow dead on a round over the open downs from sunset to sunrise: from barrow to barrow, standing a while at each stop. Always alone, for the dead at the barrows are near. It carries the lamp it was buried with, so one sees it coming from hill to hill. Suncoast Downs only.",
   "id": "barrow_walkers",
   "name": "Walking dead",
+  "lantern": true,
   "patrol": {
     "legs": [
       3,

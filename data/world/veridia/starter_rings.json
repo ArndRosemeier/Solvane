@@ -198,7 +198,14 @@
             "day"
           ],
           "in_turn": "starter_crickets",
-          "weight": 5.5
+          "weight": 3
+        },
+        {
+          "recipe": "starter_warthog_piglets",
+          "active": [
+            "day"
+          ],
+          "weight": 2.5
         },
         {
           "recipe": "starter_field_rats",
@@ -213,7 +220,6 @@
           "active": [
             "day"
           ],
-          "in_turn": "starter_crickets",
           "weight": 8
         },
         {
@@ -245,6 +251,7 @@
       ]
     },
     "cinderwick": {
+      "gap_m": 36,
       "note": "Shore crabs pry badges off the beach combs. Kettleback walks the ring for ten minutes in every half hour.",
       "groups": [
         {

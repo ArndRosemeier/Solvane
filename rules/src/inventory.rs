@@ -1093,7 +1093,7 @@ impl Inventory {
                 let d = &rules.items.durability;
                 for s in self.worn.iter_mut().flatten() {
                     if s.thing.gear().is_some() {
-                        s.durability = (s.durability - d.loss_per_death).max(d.broken_at);
+                        s.durability = d.after_death(s.durability);
                     }
                 }
                 Ok(Done {

@@ -42,12 +42,18 @@ Brindle's way, the way of Silent Moll, and coins somebody lost on the way to whe
 
 | | Before | After |
 | --- | --- | --- |
-| Most enemies at once | 6 | 2 |
-| Walks that break no principle | 4 | 6 |
-| Groups on a ten minute walk off the roads | 21 to 24 | 12 to 24 |
+| Most enemies at once | 6 | 2, once 3 (all wolf pups and bones of the first ring) |
+| Walks that break no principle | 4 | 7 |
+| New groups on the same walk a day later | 0 to 5% | 9 to 33%, mostly 12 to 24% |
+| Groups on a ten minute walk off the roads | 21 to 24 | 11 to 33 |
 
-What the tool still names: three to five quiet minutes round the star circle, by the river and near the settlements, where nobody may camp;
-two hidden dangers on a night walk, because it counts walking hedges as hidden though they hide only while they stand; and few new
-groups on the next day; that was before ordinary groups moved on with the day (1.308).
+What the tool still names: three quiet minutes near the settlements, where nobody may camp; pairs in the first ring round Brambleford, which stays as
+it is on purpose, and so keeps the number of new groups low; and boars that come out of the dark at 14 m, which is what night does.
+
+With few monsters (`--density low`) the open fields are lonely, up to six minutes without anybody; with many (`high`) it is 16 to 34 groups on a walk and
+still at most 3 at once.
+
+A fourth kind of place that changes hands (the hedge islands) finds no room: the thickets and copses take it, and a kind without any
+place stops the game's start.
 
 Nobody has played it yet.

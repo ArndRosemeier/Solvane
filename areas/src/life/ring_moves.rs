@@ -11,6 +11,11 @@ use crate::life::holders::HeldBy;
 type Between = [f32; 2];
 
 impl StartRing<'_> {
+    /// How far its groups stand from each other at least.
+    pub(super) fn gap_m(&self) -> f32 {
+        self.ring.gap_m.unwrap_or(self.st.gap_m)
+    }
+
     /// The level of a group `r` metres out in `band`: it rises evenly across it.
     pub(super) fn level_at(band: &RingBand, [inner, outer]: Between, r: f32) -> u32 {
         let t = ((r - inner) / (outer - inner)).clamp(0.0, 0.999);
@@ -90,7 +95,7 @@ impl StartRing<'_> {
         first: usize,
         (band, [inner, outer]): (&RingBand, Between),
     ) -> Option<PlannedCamp> {
-        const TRIES: usize = 500;
+        const TRIES: usize = 2000; // most fail at the cheap first question, the level
         let old = &out[first];
         let town = self.town;
         let keep = Some((self.place.at, self.from()));
@@ -98,6 +103,7 @@ impl StartRing<'_> {
         // Who is out by day may have a home where somebody else has the night.
         let half = |c: &PlannedCamp| ["day", "night"].into_iter().position(|h| c.active == [h]);
         let meets = |c: &&PlannedCamp| half(c).zip(half(old)).is_none_or(|(a, b)| a == b);
+        // Not all homes are lived in at once, so the second ones may lie closer than a town's own `gap_m`.
         let homes = || out.iter().filter(meets).map(|c| c.at);
         let mut rng = Rng::new(hash3(seed, self.ti as i64, 0x5EC0 + first as i64));
         (0..TRIES).find_map(|_| {
@@ -107,7 +113,7 @@ impl StartRing<'_> {
             let tough = old.level + self.st.tougher.levels;
             if Self::level_at(band, [inner, outer], r) != old.level
                 || continent.region_index(p[0], p[1]) != ri
-                || !self.open(continent, reach, p, others, homes())
+                || !self.open(continent, reach, p, self.st.gap_m, others, homes())
                 || others.iter().any(|o| o.top >= Some(tough) && dist(o.at, p) < self.st.tougher.gap_m)
             {
                 return None;
@@ -130,10 +136,10 @@ impl StartRing<'_> {
         })
     }
 
-    /// Whether a group may live at `p`: open ground the gate reaches, clear of all others.
-    pub(super) fn open(&self, continent: &Continent, reach: &Reach, p: P2, others: &[Standing], mut homes: impl Iterator<Item = P2>) -> bool {
-        !others.iter().any(|o| dist(o.at, p) < self.st.gap_m)
-            && !homes.any(|at| dist(at, p) < self.st.gap_m)
+    /// Whether a group may live at `p`: open ground the gate reaches, `gap` metres clear of all others.
+    pub(super) fn open(&self, continent: &Continent, reach: &Reach, p: P2, gap: f32, others: &[Standing], mut homes: impl Iterator<Item = P2>) -> bool {
+        !others.iter().any(|o| dist(o.at, p) < gap)
+            && !homes.any(|at| dist(at, p) < gap)
             && reach.reached(p)
             && ground_ok(continent, p, Some(self.town), rules::PACK_SLOPE)
     }
