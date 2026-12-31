@@ -785,7 +785,7 @@ impl CampGrounds {
     /// With the ground round the steam vents of the open land: scalded bare, wet, and
     /// nothing grows out of a cone.
     pub fn with_vents(mut self, life: &LifeData, map: &WorldMap) -> Self {
-        for v in life.regions.values().flat_map(|r| &r.vents).filter(|v| matches!(v.of, VentOf::Steam | VentOf::Melt)) {
+        for v in life.regions.values().flat_map(|r| &r.vents).filter(|v| matches!(v.of, VentOf::Steam | VentOf::Melt | VentOf::Gas)) {
             let [x, z] = v.at(map).expect("checked when the region's file was read");
             self.trodden.push([x, z, v.radius + SCALDED_M, if v.of == VentOf::Steam { SCALDED_MUD } else { 0.0 }]);
             self.own.push([x, z, v.radius]);

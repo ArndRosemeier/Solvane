@@ -1260,6 +1260,21 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
     }
 }
 
+/// What one reads when a danger on the ground is about to begin.
+fn hazard_cue(kind: Option<HazardKind>) -> &'static str {
+    match kind {
+        Some(HazardKind::Steam) => "It hisses! Step back from the steam.",
+        Some(HazardKind::Gas) => "It stinks, and the crack begins to breathe! Step back from it.",
+        Some(HazardKind::Dust) => "The puffball swells! Step back, or it blinds you.",
+        Some(HazardKind::Gust) => "The grass lies down. A gust is coming: lean into it, or get off the grass.",
+        Some(HazardKind::Current) => "The cables spit! Get out of the water.",
+        Some(HazardKind::Censer) => "The censer lifts its lid! Step back from it.",
+        Some(HazardKind::Lurker) => "The water swells! Step back from the edge.",
+        Some(HazardKind::Swoop) => "A shadow comes down on you! Get off the rime before the frost does.",
+        _ => "Heat surges from the thermal fissure — step onto the dry rim!",
+    }
+}
+
 /// A line for hazards, loot, warnings, standing, attunement, doors and home stones.
 fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
     match e {
@@ -1289,32 +1304,8 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
             };
             return Some((cue.into(), Tone::Notice));
         }
-        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Steam) => {
-            return Some(("It hisses! Step off the valve.".into(), Tone::Notice));
-        }
-        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Dust) => {
-            return Some(("The puffball swells! Step back, or it blinds you.".into(), Tone::Notice));
-        }
-        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Gust) => {
-            return Some(("The grass lies down. A gust is coming: lean into it, or get off the grass.".into(), Tone::Notice));
-        }
-        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Current) => {
-            return Some(("The cables spit! Get out of the water.".into(), Tone::Notice));
-        }
-        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Censer) => {
-            return Some(("The censer lifts its lid! Step back from it.".into(), Tone::Notice));
-        }
-        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Lurker) => {
-            return Some(("The water swells! Step back from the edge.".into(), Tone::Notice));
-        }
-        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Swoop) => {
-            return Some(("A shadow comes down on you! Get off the rime before the frost does.".into(), Tone::Notice));
-        }
-        Event::HazardWarning { who: w, .. } if *w == who => {
-            return Some((
-                "Heat surges from the thermal fissure — step onto the dry rim!".into(),
-                Tone::Notice,
-            ));
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who => {
+            return Some((hazard_cue(host.hazard_kind(hazard_id)).into(), Tone::Notice));
         }
         Event::Looted {
             who: w,

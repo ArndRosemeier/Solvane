@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- At night a light gives its owner away: camps with a fire and road guards are noticed from about 90 m, by sharp eyes from farther off.
+- The steam vents at Penny Springs stand on knee-high cones of crusted stone, stained yellow and rust, on bare wet ground.
+- Foul yellow gas seeps out of a crack beside the Last Shift. It lies low over the ground and chokes whoever stands in it, enemies too.
+- For makers: vents of the open land can be `gas`, and the continent calibration shows vents (`CONT_VENTS`).
+
 ## 1.295 (2026-12-31)
 
 - Some places in the open land change hands. South of Cinderwick a broken wall belongs to robbers by day and to the bleached dead by night,

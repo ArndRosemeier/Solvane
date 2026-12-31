@@ -609,6 +609,7 @@ impl Vent {
         let c = Vec3::from_array(h.center);
         Ok(match h.kind {
             HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, mouth, floor)?),
+            HazardKind::Gas => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, steam::Mouth::Crack, floor)?),
             HazardKind::Dust => Vent::Dust(puff::Puffball::prepare(&h.id, c, h.radius_m, floor)?),
             HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), floor)?),
             HazardKind::Censer => Vent::Censer(censer::Censer::prepare(&h.id, c, h.radius_m, floor)?),
