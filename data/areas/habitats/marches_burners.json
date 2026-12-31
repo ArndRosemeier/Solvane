@@ -1,0 +1,23 @@
+{
+  "note": "On the road, from dawn until dusk.",
+  "homes": {
+    "meadow": 1,
+    "wood_edge": 1,
+    "wood": 0.5
+  },
+  "avoids": {
+    "town": 220,
+    "road": 0,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 420,
+  "way": "patrol",
+  "active": [
+    "dawn",
+    "day"
+  ]
+}

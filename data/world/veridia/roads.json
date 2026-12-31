@@ -116,7 +116,7 @@
     "blight_road": {
       "note": "The Dawnwardens turn back where the dead begin.",
       "stretches": [
-        {"owner": "dawnwarden_inquisitors", "to": [2530, 810], "ends_at": "banner"},
+        {"owner": "dawnwarden_inquisitors", "to": [2400, 795], "ends_at": "banner"},
         {"owner": "nobody"}
       ]
     },

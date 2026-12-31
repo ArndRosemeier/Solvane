@@ -1,0 +1,24 @@
+{
+  "note": "In the open, a little off the road.",
+  "homes": {
+    "wood_edge": 1,
+    "meadow": 1,
+    "glade": 0.6,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 260,
+    "road": 30,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 760,
+  "way": "ambush",
+  "active": [
+    "dawn",
+    "dusk"
+  ]
+}

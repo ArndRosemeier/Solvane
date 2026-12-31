@@ -467,6 +467,8 @@
     "arch_weaver_vexis": {"style": "staff", "main": "staff", "wear": [["briefs", "tailored/robe", "tailored/shoe", "tailored/mantle", "tailored/belt"]]},
     "ash_poacher": {"style": "ranged", "off": "recurve", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]]},
     "whitewood_snarer": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe", "tailored/cap"]]},
+    "linen_thief": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap", "tailored/gl_leather"]]},
+    "linen_fence": {"style": "ranged", "off": "recurve", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
     "glade_poacher": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/mantle", "tailored/shoe"]]},
     "solkara_sun_guard": {
       "style": "one_hand",

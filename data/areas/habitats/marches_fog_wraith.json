@@ -1,0 +1,23 @@
+{
+  "note": "In the hollows, while the fog lies in them.",
+  "homes": {
+    "meadow": 1,
+    "wood_edge": 1,
+    "wood": 0.7,
+    "pond": 1
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 200,
+  "way": "haunt",
+  "active": [
+    "fog"
+  ]
+}
