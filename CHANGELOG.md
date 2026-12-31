@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.295 (2026-12-31)
+
+- Some places in the open land change hands. South of Cinderwick a broken wall belongs to robbers by day and to the bleached dead by night,
+  and now and then to nobody. Nobody sees them change, and whom you killed stays dead for his usual time.
+- For makers: `holders` in a region's file ([docs/overland/holders.md](docs/overland/holders.md)).
+
 ## 1.294 (2026-12-31)
 
 - Fog, rain and snow now count: in thick fog, a storm or heavy snowfall enemies notice you later, and you notice them later too. A storm drowns out noises.
