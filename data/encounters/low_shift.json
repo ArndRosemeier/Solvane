@@ -1,6 +1,62 @@
-{"camps": [
-    {"id": "low_shift_crumbs", "name": "Under the meal bin", "at": [9606, -1047], "y": 102, "mobs": [{"creature": "shaft_rat", "level": 3, "at": [-1, 1], "yaw_deg": 90}]},
-    {"id": "low_shift_sump", "name": "Warm tailings", "at": [9730, -1038], "y": 97, "mobs": [{"creature": "shaft_rat", "level": 3, "at": [-2, 1], "yaw_deg": -80}, {"creature": "shaft_rat", "level": 4, "at": [3, -1], "yaw_deg": -110}]},
-    {"id": "low_shift_watch", "name": "The lamp thief", "at": [9661, -996], "y": 95, "mobs": [{"creature": "goblin_scavenger", "level": 4, "at": [1, 0], "yaw_deg": 175}]},
-    {"id": "low_shift_clerk", "name": "Pay clerk", "at": [9686, -973], "y": 91, "mobs": [{"creature": "goblin_scavenger", "level": 5, "at": [2, 1], "yaw_deg": -100}]}
-  ]}
+{
+  "camps": [
+    {"id": "low_shift_porter", "name": "At the ore cart", "at": [9640, -1042], "y": 106, "mobs": [{"creature": "goblin_scavenger", "level": 3, "at": [0, 0], "yaw_deg": 250}]},
+    {"id": "low_shift_diggers", "name": "At the low face", "at": [9706, -999.2], "y": 88, "mobs": [{"creature": "goblin_scavenger", "level": 4, "at": [0, 0], "yaw_deg": 180}]}
+  ],
+  "crews": [
+    {
+      "id": "low_shift_lamps", "name": "Lamp thieves",
+      "home": {"at": [9690, 101, -1032], "mobs": [
+        {"creature": "lamp_thief", "level": 4, "at": [4, 5], "yaw_deg": 220},
+        {"creature": "goblin_scavenger", "level": 3, "at": [0.5, 6], "yaw_deg": 200}
+      ]},
+      "pairs": [
+        {"id": "road", "round": [[9684, 101, -1033], [9679, 101, -1032], [9667.5, 103.5, -1036.5]], "pause_s": [5, 11], "rest_s": 35, "mobs": [
+          {"creature": "rat_minder", "level": 3}, {"creature": "shaft_rat", "level": 3, "at": [1.3, -0.6]}
+        ]},
+        {"id": "sump", "from": "normal", "round": [[9696, 101, -1031], [9701, 101, -1032], [9720, 97, -1038], [9727, 97, -1038]], "pause_s": [6, 14], "rest_s": 50, "mobs": [
+          {"creature": "goblin_scavenger", "level": 3}, {"creature": "lamp_thief", "level": 3, "at": [1.2, 1.5]}
+        ]},
+        {"id": "meal", "from": "high", "round": [[9684, 101, -1033], [9679, 101, -1032], [9656, 106, -1041], [9645, 106, -1043], [9633, 106, -1049], [9626, 104, -1054], [9615, 102, -1047], [9609, 102, -1047]], "pause_s": [6, 14], "rest_s": 60, "mobs": [
+          {"creature": "lamp_thief", "level": 3}, {"creature": "goblin_scavenger", "level": 3, "at": [1.2, 1.5]}
+        ]}
+      ],
+      "at_loss": {"do": "hold"}
+    },
+    {
+      "id": "low_shift_gang", "name": "The other payroll",
+      "home": {"at": [9686, 91, -973], "mobs": [
+        {"creature": "paymaster_dross", "level": 5, "at": [-2, -4], "yaw_deg": 40},
+        {"creature": "wick_dipper", "level": 4, "at": [3, 4], "yaw_deg": 250, "from": "normal"}
+      ]},
+      "pairs": [
+        {"id": "incline", "round": [[9691, 91, -972.6], [9700, 91, -972], [9708, 88, -980], [9708, 88, -988], [9718, 88, -995], [9722, 88, -995], [9731, 90, -997], [9730, 93, -1008], [9714, 98, -1017]], "pause_s": [6, 14], "rest_s": 40, "mobs": [
+          {"creature": "wick_dipper", "level": 4}, {"creature": "goblin_scavenger", "level": 4, "at": [1.3, 1.5]}
+        ]},
+        {"id": "cut", "from": "normal", "round": [[9681, 91, -973], [9675, 91, -973], [9661, 95, -987], [9661, 95, -996], [9661, 95, -1005], [9668, 97, -1017], [9682, 100, -1015]], "pause_s": [8, 18], "rest_s": 40, "mobs": [
+          {"creature": "lamp_thief", "level": 4}, {"creature": "goblin_scavenger", "level": 4, "at": [1.2, 1.5]}
+        ]},
+        {"id": "face", "from": "high", "round": [[9691, 91, -972.6], [9700, 91, -972], [9708, 88, -980], [9708, 88, -988], [9698, 88, -990]], "pause_s": [10, 20], "rest_s": 60, "mobs": [
+          {"creature": "rat_minder", "level": 4}, {"creature": "shaft_rat", "level": 4, "at": [1.3, -0.6]}
+        ]}
+      ],
+      "at_loss": {"do": "hold"}
+    }
+  ],
+  "nests": [
+    {"id": "low_shift_crumbs", "name": "Under the meal bin", "source": "nest", "level": 3, "at": [9605, 102, -1050.6], "yaw_deg": 20, "wakes_m": 6, "broods": [
+      [{"creature": "shaft_rat", "level": 3, "at": [1.4, 0.8]}, {"creature": "shaft_rat", "level": 3, "at": [-1.4, 0.8]}],
+      [{"creature": "shaft_rat", "level": 3, "at": [0, 1.4]}]
+    ]},
+    {"id": "low_shift_sump", "name": "Warm tailings", "source": "nest", "level": 3, "at": [9731, 97, -1042.4], "yaw_deg": 80, "wakes_m": 6, "broods": [
+      [{"creature": "shaft_rat", "level": 3, "at": [1.4, 0.8]}, {"creature": "shaft_rat", "level": 4, "at": [-1.4, 0.8]}],
+      [{"creature": "shaft_rat", "level": 3, "at": [0, 1.4]}]
+    ]},
+    {"id": "low_shift_props", "name": "Behind the pit props", "source": "nest", "level": 4, "at": [9716, 88, -999.4], "yaw_deg": 300, "from": "normal", "wakes_m": 6, "broods": [
+      [{"creature": "shaft_rat", "level": 4, "at": [-1.4, 0.8]}, {"creature": "shaft_rat", "level": 4, "at": [-1, 2]}]
+    ]},
+    {"id": "low_shift_rags", "name": "Under the lookout’s rags", "source": "nest", "level": 4, "at": [9657, 95, -992], "yaw_deg": 60, "from": "high", "wakes_m": 5, "broods": [
+      [{"creature": "shaft_rat", "level": 4, "at": [1.4, 0.8]}, {"creature": "shaft_rat", "level": 4, "at": [0.6, -1.6]}]
+    ]}
+  ]
+}

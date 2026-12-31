@@ -326,7 +326,8 @@ mod tests {
                         }
                         assert!(h.mechanism_open(&f.id), "{source} does not open {}", f.id);
                     } else {
-                        assert!(warrens[*i].fittings.drops.iter().any(|(_, key, _)| key == source), "nobody drops {source}");
+                        let dropped = warrens[*i].fittings.drops.iter().any(|(_, key, _)| key == source);
+                        assert!(dropped || !spec.carried_by.is_empty(), "nobody drops {source}");
                     }
                 }
                 DoorOpens::Boss => {
@@ -383,7 +384,8 @@ mod tests {
                 }
                 for by in door["carried_by"].as_array().into_iter().flatten() {
                     let slot = by["mob"].as_u64().unwrap_or(0) as usize;
-                    let there = camps().any(|c| c["id"] == by["camp"] && c["mobs"].as_array().is_some_and(|m| slot < m.len()));
+                    let has = |id: &serde_json::Value, mobs: &serde_json::Value| *id == by["camp"] && mobs.as_array().is_some_and(|m| slot < m.len());
+                    let there = camps().any(|c| has(&c["id"], &c["mobs"])) || crews().any(|c| has(&c["id"], &c["home"]["mobs"]));
                     assert!(there, "{site}: nobody is there to carry the key of {}: {by}", door["id"]);
                 }
                 let posing = camps().filter(|c| c["poses_as"] == door["id"]).count();
