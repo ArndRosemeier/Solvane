@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.153 (2026-12-31)
-
-- The Salt Loom near Solkara is a new cave. The pilots spun their sounding line there; now spiders sit under its roof on
-  glittering threads and drop on whoever stands below. It has a rope walk, a great loom of silk with ships' bells in it, a
-  hidden way round the rope walk, and two more hidden rooms.
-- Rath Three-Knots warns you to look up.
-
 ## 1.152 (2026-12-31)
 
 - Boiler Sink, west of Salvage Beach, is made anew. The rats, the sparks and the pit boss now live round a great boiler that
