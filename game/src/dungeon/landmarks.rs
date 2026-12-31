@@ -71,6 +71,7 @@ mod water_clock;
 mod sea_cliff;
 mod briarjaw;
 mod greybough;
+mod harbour;
 mod korrath;
 mod split_tooth;
 mod water_sellers;
@@ -449,6 +450,9 @@ pub(super) fn built(
         EntranceStyle::Mariner => art = mariner::prepare(works::Works::new(w, "flint_chalk", 3., batches, lamps, solids))?,
         EntranceStyle::Sluice if w.id() == super::underways::ID => {
             art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
+        }
+        EntranceStyle::Sluice if w.id() == harbour::ID => {
+            art = harbour::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
         }
         EntranceStyle::Processional if w.id() == hollow_sun::ID => {
             art = hollow_sun::prepare(works::Works::new(w, "sun_wall", 4., batches, lamps, solids))?

@@ -466,6 +466,8 @@ S("nest/stirs_wall", "loose stones trembling and rattling in a mine wall while s
 S("nest/stirs_boat", "somebody knocking and pushing from inside a heavy closed wooden coffin in a stone tomb, three dull hollow thumps, the thick oak lid jumping and scraping", 2, cap=3.0, level=-22, tail_db=-50.0)
 S("nest/stirs_panel", "in an old manor house somebody scratches and knocks behind the oak panelling of a wall, soft hurried footsteps inside the wall, three muffled knocks, a wooden latch rattling, growing nearer", 2, cap=3.6, level=-22, tail_db=-50.0)
 S("nest/opens_panel", "two hidden oak doors in a panelled wall flung open at once, one hard wooden bang, old hinges shrieking, the leaves thudding against stone", 3, cap=2.4, level=-17, tail_db=-48.0)
+S("nest/stirs_water", "shallow water in a stone cellar beginning to bubble, froth and foam as something heavy turns over under the surface, wet gurgling growing stronger", 2, cap=3.4, level=-22, tail_db=-50.0)
+S("nest/opens_water", "somebody rising out of shallow water all at once, one big wet splash and water streaming off soaked clothes in a stone vault", 2, cap=2.2, level=-19)
 S("nest/opens_nest", "a big nest of dry twigs torn open from inside, one sharp crackling burst", 2, cap=1.6, level=-20)
 S("nest/opens_sac", "a big wet egg sac bursting open once, a thick sticky tearing splat", 2, cap=1.6, level=-20)
 S("nest/opens_bones", "a skeleton pulling itself up out of a heap of bones, bones clattering and snapping into place", 2, cap=2.0, level=-20)

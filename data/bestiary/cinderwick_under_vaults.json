@@ -55,6 +55,9 @@
       ],
       "faction": "red_sail_corsairs"
     },
+    {"id": "red_sail_lookout", "name": "Red-Sail lookout", "family": "humanoid", "trade": "lookout", "levels": [28, 36], "rank": "standard", "where": ["cinderwick_under_vaults"], "faction": "red_sail_corsairs", "note": "Has a pipe on a string. One long note, and the prize crew comes up from the winch."},
+    {"id": "red_sail_powder_hand", "name": "Red-Sail powder hand", "family": "humanoid", "trade": "firebrand", "levels": [28, 36], "rank": "standard", "where": ["cinderwick_under_vaults"], "faction": "red_sail_corsairs", "note": "Throws the pilots’ lamp oil about. There is plenty of it."},
+    {"id": "drowned_topman", "name": "Barnacled topman", "family": "skeleton", "trade": "archer", "levels": [28, 40], "rank": "standard", "where": ["cinderwick_under_vaults"], "faction": "red_sail_corsairs", "note": "Went down with the bow in hand and has had time to practise."},
     {
       "id": "clockwork_arachnid",
       "name": "Clockwork arachnid",
@@ -86,7 +89,7 @@
       "name": "Barnacled pirate dead",
       "family": "skeleton",
       "levels": [
-        34,
+        28,
         40
       ],
       "rank": "standard",
