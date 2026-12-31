@@ -100,6 +100,7 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("wyrm_husk_3", "pockets/prop_wyrm_husk_3.glb"),
     ("wyrm_husk_4", "pockets/prop_wyrm_husk_4.glb"),
     ("wyrm_scales", "pockets/prop_wyrm_scales.glb"),
+    ("wyrm_nest", "pockets/prop_wyrm_nest.glb"),
     ("aqueduct_drain_mouth", "pockets/prop_aqueduct_drain_mouth.glb"),
     ("stone_cliff_stairs", "pockets/prop_stone_cliff_stairs.glb"),
     ("broken_ferry_punt", "pockets/prop_broken_ferry_punt.glb"),
@@ -3584,7 +3585,7 @@ mod tests {
             missing.is_empty(),
             "missing pocket prop .glb files: {missing:?}"
         );
-        assert!(POCKET_PROP_FILES.len() >= 69);
+        assert!(POCKET_PROP_FILES.len() >= 70);
     }
 
     /// Every dressing rule of a composed story pocket names a known prop or
