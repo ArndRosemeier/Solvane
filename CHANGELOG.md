@@ -13,6 +13,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - **Old Answer**, a root worm, comes up on some days where somebody has knocked. On others a whole choir goes by, or the watch and the listeners meet.
 - Six trails, one of them to Hush, a black puma; the Ninth Voice and the Tenant are two named beasts more.
 - Hollow cantors shine a little, so that one sees them by night. The fallen tree in the Orchard of Roots (Amber Riverlands) lies on the ground.
+- The game starts again: beside the reshaped Soot-Glass Caldera the Verdant Rim Jungles had no room left for some places that change hands. Their ponds no longer do.
+
+## 1.382 (2026-12-31)
+
+- In the Whispering Deepwood one of the dwarves' trails no longer ends on a rock nobody can climb, and the great silver-veined stump is solid in its middle.
 
 ## 1.381 (2026-12-31)
 

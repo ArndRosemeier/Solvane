@@ -453,6 +453,7 @@
       }
     },
     "creatures": {
+      "drath_listener": "dagger", "drath_runner": "dagger", "rim_watch_warden": "longsword_1h", "rim_watch_bow": "longbow",
       "pyre_mourner": "own",
       "pyre_bearer": "own",
       "pyre_lamplighter": "own",
