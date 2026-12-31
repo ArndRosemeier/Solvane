@@ -22,5 +22,6 @@
     "terrace_goat",
     "wild_rabbit",
     "shore_crab"
-  ]
+  ],
+  "resident_chance": 0.85
 }
