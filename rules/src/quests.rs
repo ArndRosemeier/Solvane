@@ -814,6 +814,10 @@ pub mod fixtures {
     /// The cradle and the roll of Vane's Crossing.
     pub const VANE_CRADLE: &str = "vane_cradle";
     pub const VANE_ROLL: &str = "vane_roll";
+    /// The three verses of the singers' stair in the Root-Maw.
+    pub const MAW_VERSE_KNOT: &str = "maw_verse_knot";
+    pub const MAW_VERSE_BOUGH: &str = "maw_verse_bough";
+    pub const MAW_VERSE_HALL: &str = "maw_verse_hall";
     /// What the founders of the Weeping Censer ordered every year, and under whose seal.
     pub const CENSER_ORDER_BOOK: &str = "censer_order_book";
     /// The sill of the ring of ice, on the far side.
@@ -830,7 +834,7 @@ pub mod fixtures {
         LAMP_DOCKET, VALVE_LEDGER, LAMP_MOLD,
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
-        HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, CHIEFS_DOOR, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, PRICE_BOARD, ROOT_WEDGE, WRECK_BOOK, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE, VANE_CRADLE, VANE_ROLL, CENSER_ORDER_BOOK,
+        HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, CHIEFS_DOOR, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, PRICE_BOARD, ROOT_WEDGE, WRECK_BOOK, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE, VANE_CRADLE, VANE_ROLL, CENSER_ORDER_BOOK, MAW_VERSE_KNOT, MAW_VERSE_BOUGH, MAW_VERSE_HALL,
         PYRE_TALLY, PYRE_REGISTER, PILOTS_RECKONING,
     ];
 }

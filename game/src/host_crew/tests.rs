@@ -546,3 +546,25 @@ fn a_guest_sees_the_runner_and_hears_what_the_den_does() {
     assert_eq!(heard, ["runs", "alarm"]);
     assert!(flat::dist(guest.mob(runner).unwrap().feet, d.h.mobs[&runner].feet) < 1.0);
 }
+
+#[test]
+fn a_veiled_pair_shimmers_until_it_is_about_to_strike() {
+    let mut crew = made_up();
+    crew.pairs[EAST].veiled = true;
+    let mut den = den(Population::Low, &crew);
+    let camp = den.h.camp_ids["den_east"];
+    let units = den.h.camp_mobs[&camp].clone();
+    den.run(1.0);
+    assert!(units.iter().all(|u| den.h.goes_veiled(*u)), "both go veiled");
+    let home = den.h.camp_mobs[&den.h.camp_ids["den"]].clone();
+    assert!(home.iter().all(|u| !den.h.goes_veiled(*u)), "whoever is at home does not");
+    let me = den.h.player(den.who).unwrap().unit;
+    let first = units[0];
+    den.h.fight.aggro(first, me);
+    den.run(1.0);
+    assert!(den.h.goes_veiled(first), "it comes on under its veil");
+    let feet = den.h.mobs[&first].feet;
+    den.h.put_player(den.who, [feet[0] + 2.0, feet[1], feet[2]], 0.);
+    den.run(0.6);
+    assert!(!den.h.goes_veiled(first), "and shows itself as it strikes");
+}

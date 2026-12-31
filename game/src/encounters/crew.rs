@@ -79,6 +79,10 @@ pub struct Pair {
     /// The first of them carries something along a part of the round.
     #[serde(default)]
     pub hauls: Option<Hauls>,
+    /// Out of a fight they walk under a veil: nothing shows of them but a shimmer in the air, until
+    /// they are about to strike (host_crew/veil.rs).
+    #[serde(default)]
+    pub veiled: bool,
 }
 
 /// A load on somebody's back (`hauls.rs` draws it).

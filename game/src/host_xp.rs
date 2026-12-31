@@ -189,12 +189,13 @@ mod relic_visits {
     use solvane_areas::{dungeon::Warren, world::WorldMap};
     use std::sync::Arc;
     #[test]
-    #[ignore = "slow: discover the Under-Vaults and open the tide clutch as a party"]
+    #[ignore = "slow: discover the Under-Vaults as a party"]
     fn cinderwick_pilot_and_clutch() {
         check_party(
             "cinderwick_under_vaults",
             ["rogue", "rogue"],
-            &[("tide_pawl", "tide_clutch")],
+            // The tide clutch has its own wheel beside it.
+            &[],
         );
     }
 
@@ -204,7 +205,7 @@ mod relic_visits {
         check_party(
             "root_maw_abyss",
             ["druid", "ranger"],
-            // The return opens by itself when the leviathan falls.
+            // The return is cut open from above, by hand.
             &[],
         );
     }

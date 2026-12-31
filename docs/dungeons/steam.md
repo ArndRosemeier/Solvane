@@ -1,4 +1,4 @@
-# Vents: melt, steam, dust, current and gusts
+# Vents: melt, steam, dust, censers, current and gusts
 
 A `vent` in a dungeon's `fittings` blows on a beat of its own. It is announced for a quarter of its period, blows for a little less than another, and burns every half second whoever stands in it. Damage goes the one way every hazard goes: `Host::hazard_tick` → `Fight::harm_from`.
 
@@ -9,7 +9,7 @@ A `vent` in a dungeon's `fittings` blows on a beat of its own. It is announced f
 
 | Field | What it does |
 | --- | --- |
-| `of` | `melt` (the crack in the floor, and what a vent is without the word), `steam` (a brass valve in a grating: it hisses and lets out a wisp, then a column), `dust` (a puffball as big as a barrel: it swells, then bursts into a golden cloud and grows again) or `current` (in water, see below) |
+| `of` | `melt` (the crack in the floor, and what a vent is without the word), `steam` (a brass valve in a grating: it hisses and lets out a wisp, then a column), `dust` (a puffball as big as a barrel: it swells, then bursts into a golden cloud and grows again), `censer` (a brass censer on three legs: its lid rattles and smoulders, then a violet-grey cloud of blight rolls down and lies on the floor as far as it harms) or `current` (in water, see below) |
 | `damage` | to a player, a companion or a pet, every half second. About five blows land on whoever stays |
 | `foes` | to an enemy who is **in a fight**. Left out: enemies are spared, as at every older vent |
 | `refuge` | a dry place beside it, for the check that there is one |
@@ -50,4 +50,4 @@ Code: `HazardZone::carries` (`areas/src/dungeon/delves.rs`), `game/src/host_gust
 - The dead may stand in it: `nobody_lives_in_the_steam` leaves it out. For the living the rule above holds.
 - First used in [The Drowned Dynamo](drowned_dynamo.md).
 
-Code: `Fitting::Vent` (`areas/src/dungeon/fittings.rs`), `game/src/dungeon/delves/{fissure,steam,puff,current}.rs`; sounds `steam_hiss` and `steam_blow`. First used in [Boiler Sink](boiler_sink.md), dust in [Lanterncap Wood](underways_lanterncap.md).
+Code: `Fitting::Vent` (`areas/src/dungeon/fittings.rs`), `game/src/dungeon/delves/{fissure,steam,puff,censer,current}.rs`; sounds `steam_hiss` and `steam_blow`. First used in [Boiler Sink](boiler_sink.md), dust in [Lanterncap Wood](underways_lanterncap.md), censers in [the wards of Saint Veyn](saint-veyn.md).

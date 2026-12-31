@@ -1,5 +1,8 @@
 # The Blighted Abbey of Saint Veyn
 
+**In one sentence:** the monks of a plague abbey still nurse patients who died long ago, and they would like you in a bed.
+
+**Who lives here:** acolytes in the yard and the garden, what the still boiled over in the herb store, a cleric who has not left his pew, a keeper of the plates in the ossuary, and below them the night staff of [the wards](#the-sleepless-wards).
 
 [Milestone #386](https://github.com/ArndRosemeier/Solvane/issues/386) · [Four concept views](../../calibration/saint_veyn/concept/README.md) · [Chapter 03](../../world_bible/03_world_gazetteer_and_dungeons.md#4-the-blighted-abbey-of-saint-veyn)
 
@@ -54,6 +57,23 @@ To face **Abbot Veyn the Undying**, go down again and take the middle arch. Use 
 Report to Tessa. Each player then chooses how Ashbury remembers Lysa. **Publish** with Oren to put her name in the Wardens' public record, or offer the **sample** to Tessa so the Silver Beak can study the blight. The experiment consumes the proof. Accept a handoff and repeat the keyword to commit. Each choice changes the player's own standing. Neither choice is required to confront Veyn.
 
 [Crypt concept views](../../calibration/saint_veyn/reliquary/concept/README.md) and [matched paint-over](../../calibration/saint_veyn/reliquary/reference/README.md)
+
+## The Sleepless Wards
+
+Levels 28 to 32. The arch between the two stairs of the ossuary leads down to them. They are carved rock, not masonry: `data/dungeons/saint_veyn_wards.json`, `data/encounters/saint_veyn_wards.json`, `data/looks/dungeons/saint_veyn_wards.json`, and the set pieces in `game/src/dungeon/landmarks/wards.rs`. The steps down to v = 79.4 are masonry (`ward_mouth` in `veyn/stone/crypt.rs`); the rock between the two flights was left standing for them (`Cloister::grade`).
+
+| Room | What happens there |
+| --- | --- |
+| The linen hall | One lay brother folds sheets, one bed breathes. The rules of the ward hang on the wall and are true. |
+| The long ward | Seventeen beds, a bell over each. A sheet that moves is a patient (`sickbed` in [nests](nests.md)), a sheet that does not is only a sheet. Two censers let out [clouds of blight](steam.md) down the middle; the north side stays clear. |
+| The washhouse | Where the night staff sits between its rounds. |
+| The night office | Mother Aldith (32) under the night bell, to which the cord of every bed is tied. |
+
+**The rule of the place.** A patient whom you come near sits up, slowly, and then cries for the sister. If nobody quiets him within two and a half seconds, a pair of the night staff comes, one sister who heals and one lay brother who hits. So go round the beds that move, strike them from afar before they sit up, or break the cry. Mother Aldith's bell does the same with the beds in her own room.
+
+**Secrets.** Behind the washhouse, where the wall smells of lavender: Saint Veyn's first sickroom, one clean bed and what she would not sell. At the west end of the ward a low wall on rollers: the road by which the dead were carried out. It ends in the bank below the abbey, outside the walls (about 3976, 1984 on the map), and whoever has found it once comes and goes by it without the yard, the seal or the register.
+
+**For whoever changes it.** The trade of the patients is `bedridden` in `data/mob_trades.json`. The pallets and the bodies under the sheets come from `tools/creatures/sickbed.py`. Beds that breathe stand in the encounters file, those that do not in the look file; the bells and screens over them in `wards.rs` (`BEDS`): change the three together.
 
 ## Where the first circuit fits
 

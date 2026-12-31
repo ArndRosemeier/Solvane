@@ -20,6 +20,8 @@ mod scent;
 mod street;
 #[path = "host_crew/watch.rs"]
 mod watch;
+#[path = "host_crew/veil.rs"]
+mod veil;
 #[cfg(test)]
 #[path = "host_crew/tests.rs"]
 mod tests;
@@ -189,6 +191,7 @@ struct Band {
     scent: scent::Scent,
     street: street::Street,
     watch: watch::Watch,
+    veil: veil::Veil,
 }
 
 impl Band {
@@ -209,6 +212,7 @@ impl Band {
             scent: scent::Scent::default(),
             street: street::Street::default(),
             watch: watch::Watch::default(),
+            veil: veil::Veil::default(),
         }
     }
 

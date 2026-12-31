@@ -98,7 +98,7 @@ pub struct Body<'a> {
     pub height_m: f32,
     /// Standing still and in no fight: the only time a lurker hides.
     pub still: bool,
-    /// It waits under a roof.
+    /// It waits under a roof, or goes under a veil.
     pub hangs: bool,
     /// Under the open sky by day.
     pub daylight: bool,

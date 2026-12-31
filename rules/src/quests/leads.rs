@@ -111,7 +111,7 @@ mod tests {
     /// People a closing line only speaks of, with nothing to go and see them for.
     const ONLY_NAMED: &[(&str, &str)] = &[
         ("dropped_four_times", "bryn_pine"),
-        ("the_hive_that_walked", "nemi_scale"),
+        ("the_hive_that_walked", "nemi_bark"),
         ("a_third_glimmer", "rath_pilot"),
         ("a_letter_for_the_harbour", "tobin_marsh"),
         // His topic about the valves is talk, not work.

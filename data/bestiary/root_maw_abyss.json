@@ -57,20 +57,6 @@
     {
       "id": "drath_shadow_binder",
       "name": "House Drath shadow-binder",
-      "family": "humanoid_hexer",
-      "levels": [
-        28,
-        36
-      ],
-      "rank": "standard",
-      "where": [
-        "root_maw_abyss"
-      ],
-      "faction": "house_drath"
-    },
-    {
-      "id": "drath_assassin",
-      "name": "House Drath assassin",
       "family": "humanoid",
       "levels": [
         28,
@@ -80,7 +66,25 @@
       "where": [
         "root_maw_abyss"
       ],
-      "faction": "house_drath"
+      "faction": "house_drath",
+      "trade": "hexer",
+      "note": "Ties the violet cords into the living root and keeps the weeping bough alive, so that it goes on weeping."
+    },
+    {
+      "id": "drath_assassin",
+      "name": "House Drath assassin",
+      "family": "humanoid",
+      "levels": [
+        27,
+        36
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ],
+      "faction": "house_drath",
+      "trade": "cutpurse",
+      "note": "They hunt in twos under a veil of silk. Nothing shows but a shimmer in the air, until they strike."
     },
     {
       "id": "mind_leech",
@@ -94,6 +98,21 @@
       "where": [
         "root_maw_abyss"
       ]
+    },
+    {
+      "id": "maw_cap_tender",
+      "name": "Maw cap-tender",
+      "family": "fungal",
+      "trade": "cap_tender",
+      "levels": [
+        33,
+        38
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ],
+      "note": "Turns the caps towards the drip of the violet cords. It has never seen better weather."
     }
   ],
   "bosses": [
@@ -225,7 +244,9 @@
     },
     {
       "id": "mycelial_leviathan",
-      "relic_templates": ["Mantle of the Last Cord"],
+      "relic_templates": [
+        "Mantle of the Last Cord"
+      ],
       "name": "The Mycelial Leviathan",
       "dungeon": "root_maw_abyss",
       "place": "Abyssal Maw Floor",
@@ -261,9 +282,32 @@
               }
             ]
           }
+        },
+        {
+          "id": "maw_deep_breath",
+          "name": "Deep Breath",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 36,
+          "target": "self",
+          "requires": [
+            {
+              "if": "in_combat"
+            },
+            {
+              "if": "self_hp_below",
+              "pct": 0.85
+            }
+          ],
+          "effects": {
+            "alarm": true
+          }
         }
       ],
       "rotation": [
+        {
+          "ability": "maw_deep_breath"
+        },
         {
           "ability": "fungal_ring",
           "when": [
@@ -280,10 +324,7 @@
           "ability": "confusion_spores"
         }
       ],
-      "unsupported": [
-        "Summons tendrils (adds)."
-      ],
-      "note": "Yields Tears of the Deep Root (Druid/Sylvan relic reagent) (03 §3.5).",
+      "note": "The last cord of the poisoned root. When it draws breath, the closed caps round the pool open, one at a breath. Cut them down first, or break the breath. Yields Tears of the Deep Root (Druid/Sylvan relic reagent) (03 §3.5).",
       "region": "under_roots"
     }
   ]
