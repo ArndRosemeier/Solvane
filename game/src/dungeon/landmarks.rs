@@ -30,6 +30,7 @@ mod cooper_den;
 mod rat_king;
 mod jetty;
 pub(crate) mod lanterncap;
+pub(crate) mod heart_works;
 pub(crate) mod rustworks;
 pub(super) mod conclave;
 mod dock;
@@ -88,6 +89,7 @@ mod water_sellers;
 mod dig;
 mod wild;
 mod timekeeper;
+mod towers;
 mod works;
 mod false_silver;
 mod pyre_field;
@@ -509,6 +511,7 @@ pub(super) fn prepare(
             SpanKind::Shelf => super::underways::gallery::shelf(span, batches, solids)?,
             SpanKind::Arch if w.realm().is_some() => veil::bridge(w, span, batches, solids)?,
             SpanKind::Arch => undercroft::bridge(w, span, batches, lamps, solids)?,
+            SpanKind::Hung => towers::walk(w, span, batches, lamps, solids)?,
             SpanKind::Jetty => jetty::crossing(w, span, batches, lamps, solids)?,
             SpanKind::Brig | SpanKind::Gantry => dock::crossing(w, span, batches, lamps, solids)?,
         }

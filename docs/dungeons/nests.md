@@ -80,6 +80,24 @@ Code: `game/src/host_nests/bell.rs`.
 
 `"source": "great_anvil"` is a bell that a hand keeps silent: while a living visitor stands within 4 m of it (`held` in `data/mobs.json`), it neither winds up nor rings, and one that was humming falls still. So the place of the fight matters: pull the fight to the anvil, or be quick. It takes more blows than a bell. Everything else is as above, `rings` too. Give it 5 m of clear floor to fight on. Any other source with `rings` can have `held` as well. Example: [the Veil of Flame](veil_of_flame.md).
 
+## A hatch
+
+Somebody comes out to help whoever fights near it. `"source": "mend_hatch"` is a round door in a slab of marble, 2.6 m wide.
+
+```json
+{ "id": "uw_hatch_pistons", "name": "Menders’ hatch", "source": "mend_hatch", "level": 22, "at": [-1603.6, -172, 3333], "yaw_deg": 180,
+  "wakes_m": 17, "broods": [[{ "creature": "uw_heart_mender", "level": 22, "at": [0, -1.8] }]] }
+```
+
+- Nobody's nearness and no noise wakes it (`hears` of the source). It hears a fight within **`wakes_m`**, turns its wheel for
+  `warns_s` (5 s, seen and heard), and one brood comes. The next comes when nobody of it is left, as long as somebody
+  who did not come out of it still fights there. When the guards have fallen, nobody comes after them.
+- Stand it with its back to a wall, `yaw_deg` looking into the room, and let the brood step out in front of it.
+- One mender beside one guard is an ordinary fight. Give broods of one, one or two of them, and no hatch within hearing of a pair.
+- Broken before a fight, it stays shut. So let one see it from the door, and give a careful visitor a way to get at it.
+
+First used in [the Heart of the Machine](underways_heart.md). Code: `fight_in_hearing` in `game/src/host_nests/bell.rs`.
+
 ## Another kind
 
 **Another thing** (a hive, a coffin): `python3 tools/creatures/thing_body.py <prop> creature_<name>` makes its body from a prop of the game. Then give it a line in `sources` of `data/mobs.json`, `data/fx.json` and `data/sounds.json`, and in `data/looks/creatures.json`. `tools/creatures/loose_wall.py` builds the wall. `tools/creatures/shrouded.py` builds a body in linen from nothing, `tools/creatures/barrow_lid.py` a lid that slides off the boat under it ([Barrow-Hill](barrow_hill.md#the-boats)). Its pictures must be PNG or JPEG: Engine refuses WebP in a `.glb`, and no fast test sees it. It needs a portrait too (`game/ui/img/portraits/creatures/<glb>.webp`).

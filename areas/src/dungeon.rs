@@ -1205,6 +1205,8 @@ impl Warren {
             )
             .reduce(f32::max);
         let end = deck.unwrap_or(end);
+        // (Where a deck lies on the rock's edge, the rock may be drawn half a metre lower.)
+        let on_deck = |floor: f32| Some(deck.map_or(floor, |d| floor.max(d)));
         while y > end {
             let next = (y - 0.25).max(deck.unwrap_or(f32::NEG_INFINITY));
             if self.open([p[0], next, p[2]]) <= 0.0 {
@@ -1214,7 +1216,7 @@ impl Warren {
                 if level == (y / VOXEL_M).floor() {
                     let [under, over] = [level, level + 1.0].map(|l| drawn.level(p[0], l, p[2]));
                     if let Some(floor) = surface_between(under, over) {
-                        return Some(floor);
+                        return on_deck(floor);
                     }
                 }
                 // Refine between next and y.
@@ -1227,7 +1229,7 @@ impl Warren {
                         lo = m;
                     }
                 }
-                return Some(drawn.floor(p[0], hi, p[2]).unwrap_or(hi));
+                return on_deck(drawn.floor(p[0], hi, p[2]).unwrap_or(hi));
             }
             y = next;
         }
@@ -1606,7 +1608,9 @@ impl Warren {
         };
         let (dx, dz) = chamber_to_map(*yaw_deg, [at[0] * size[0], at[1] * size[2]]);
         let q = [mid[0] + dx, mid[1] + 2.0, mid[2] + dz];
-        let floor = self.floor_below(q, 5.0).ok_or_else(|| {
+        // Where the room's floor is rock, a ledge along its wall may lie over it.
+        let ledges = d.form.iter().flat_map(|f| &f.ledges).map(|l| self.floor_below([q[0], q[1] + l.y_m, q[2]], 3.0));
+        let floor = self.floor_below(q, 5.0).or_else(|| ledges.flatten().next()).ok_or_else(|| {
             format!(
                 "{}: the spot {at:?} of {piece:?} is in the rock",
                 self.file.id
@@ -1942,10 +1946,17 @@ pub(crate) fn bounds(
             let sky = form.roof == Roof::Sky;
             // Up to well above any ground: the land caps it.
             let high = if sky { 800.0 } else { size[1] };
-            let r = form.plan.reach(size[0], size[2]) + PAD_M;
+            let r = form.plan.reach(size[0], size[2]);
+            // A long oval is boxed as narrow as it is, so that a neighbour beside it keeps its land.
+            let [wide, long] = if form.plan == Plan::Oval {
+                let ((ax, az), (bx, bz)) = (chamber_to_map(*yaw_deg, [size[0], 0.]), chamber_to_map(*yaw_deg, [0., size[2]]));
+                [ax.hypot(bx), az.hypot(bz)] // seam-ok: the box round a turned ellipse
+            } else {
+                [r, r]
+            };
             grow(
                 [at[0], at[1] + high * 0.5, at[2]],
-                [r, high * 0.5 + PAD_M, r],
+                [wide + PAD_M, high * 0.5 + PAD_M, long + PAD_M],
             );
             for l in lobes {
                 let (dx, dz) = chamber_to_map(*yaw_deg, l.at);
@@ -2579,7 +2590,8 @@ fn built_room(
     p: [f32; 3],
 ) -> f32 {
     let dig = &pc.dig;
-    let v = v - noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
+    let swell = if pc.form.even { 0.0 } else { noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M };
+    let v = v - swell;
     let (mut air, mut above) = pc.form.air(l, v, size);
     for bay in lobes {
         let own = [l[0] - bay.at[0], l[1] - bay.at[1]];

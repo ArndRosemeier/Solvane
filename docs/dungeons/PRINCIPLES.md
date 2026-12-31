@@ -14,7 +14,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | A street of houses with lit fronts and rooms one can enter, in any light (`vane::front`, `vane::House`, `drowned::Glow`), and a crier whose whistle calls the next household (`called_by`) | [underways_below_market.md](underways_below_market.md#where-it-lives) |
 | A load that somebody carries on its back along the round, and drops in a fight (`hauls`) | [crews.md](crews.md#what-they-carry-hauls) |
 | Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
-| Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through; alarm bells that hear a fight and call the next room, and great anvils that a hand keeps silent | [nests.md](nests.md) |
+| Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through; alarm bells that hear a fight and call the next room, and great anvils that a hand keeps silent; hatches that hear a fight and send somebody out to mend whoever fights there | [nests.md](nests.md) |
 | Smoke in which the dead are stronger and get up once more, until somebody knocks the censer over | [censers.md](censers.md) |
 | Priests who sing over a bowl: a light grows, and something comes through when nobody stops them | [rites.md](rites.md) |
 | A pair that goes under a veil: only a shimmer shows until it strikes | [crews.md](crews.md#pairs-that-go-veiled-veiled) |
@@ -224,5 +224,6 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 - [ ] Quests, signs, map, Athenaeum picture and history match the new shape.
 - [ ] An old saved game inside this dungeon loads at a safe spot.
 - [ ] The set piece test `nobody_stands_inside_a_set_piece` names this place in its list, and passes.
+- [ ] The place was built once **before** its merge: no quick test makes its dressing or loads its creatures, and one set piece without a wall, or one hand that holds a thing `data/looks/moves.json` does not know, stops the game. A test like `the_below_market_can_be_built` takes a second; one picture with `GNOLL_MOBS` loads the creatures.
 - [ ] The slow dungeon tests ran for this place with `DUNGEON=<id>`: `a_mob_gets_from_every_room_to_every_other` (a quay a swimmer can climb stands no more than 0.9 m out of the water), `walk_authored_wings`, `dungeon_camps_stand_on_floors`, `no_face_of_a_dungeon_flickers`, `nothing_of_a_dungeon_hangs_in_the_air`, `nothing_solid_in_a_dungeon_is_walked_through`.
 - [ ] The report says what was changed in the shape and why, what was tested, and what nobody has played yet.

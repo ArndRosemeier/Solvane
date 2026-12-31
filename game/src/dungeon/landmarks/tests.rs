@@ -451,8 +451,9 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
     for camp in &book.maps[w.id()].camps {
         for (i, mob) in camp.mobs.iter().enumerate() {
-            let [x, z] = camp.home(i).0;
-            let y = match (land, camp.y) {
+            // A patrol starts at the floor of its first point, as in the game.
+            let ([x, z], near) = camp.home(i);
+            let y = match (land, near.or(camp.y)) {
                 (Some(c), Some(h)) => super::super::camp_floor(c, x, z, h).unwrap(),
                 (None, Some(h)) => w.floor_below([x, h + 2., z], 8.).unwrap_or_else(|| panic!("no floor under {} at {x} {h} {z}", camp.id)),
                 (_, None) => height(x, z),
@@ -748,6 +749,12 @@ fn walk_line(
             // So does the ground of an open pit, right up to the rooms that lie in it.
             let near = if floor.is_none() { 4. } else { 0.4 };
             let outside = land.map(|c| c.drawn_height(p.x, p.z)).filter(|g| (g - p.y).abs() < near);
+            // One swims where a way opens into deep water: the surface is right over it.
+            let swum = || w.water_level(p.x, p.z).is_some_and(|l| l > p.y + 1. && l < p.y + 14. && w.clear_line(p.to_array(), [p.x, l, p.z]));
+            if floor.or(outside).is_none() && swum() {
+                last = None;
+                continue;
+            }
             let floor = floor.or(outside).unwrap_or_else(|| panic!("{id} has no support at {p:?}"));
             if let Some(y) = last {
                 assert!((floor - y).abs() < 0.72, "{} {p:?} {floor} {y}", id);

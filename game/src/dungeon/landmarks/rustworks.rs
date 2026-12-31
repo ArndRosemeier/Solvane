@@ -10,7 +10,7 @@ use super::*;
 use crate::dungeon::{Dress, Dressing};
 
 /// What stands in a room: its prop, where (m from the middle), its size and how it is turned.
-type Stand = (&'static str, [f32; 2], f32, f32);
+pub(super) type Stand = (&'static str, [f32; 2], f32, f32);
 
 const STALL: &str = "works_stall";
 const RAILS: &str = "works_rails";
@@ -224,6 +224,7 @@ const GIRDERS: &[(&str, f32)] =
 fn lights(prop: &str) -> Vec<(Vec3, [u8; 3], f32, f32)> {
     const LAMP: [u8; 3] = [255, 186, 108];
     const FIRE: [u8; 3] = [255, 122, 48];
+    const TEAL: [u8; 3] = [96, 232, 216];
     let at = Vec3::new;
     match prop {
         "works_work_lamp" => vec![(at(0., 2.1, 0.75), LAMP, 26., 12.)],
@@ -234,14 +235,21 @@ fn lights(prop: &str) -> Vec<(Vec3, [u8; 3], f32, f32)> {
         "works_slag_trough" => vec![(at(0., 0.9, 0.), FIRE, 10., 7.5)],
         STALL => vec![(at(0., 2.5, 0.85), LAMP, 4., 5.)],
         "works_tube_desk" => vec![(at(-0.6, 1.5, 0.6), LAMP, 4., 6.)],
+        "heart_lamp" => vec![(at(0., 2.35, 0.), TEAL, 22., 12.)],
+        "heart_cylinder" => vec![(at(0., 2.4, 2.1), TEAL, 14., 9.)],
+        "heart_valve_stand" => vec![(at(0., 1.7, 0.3), TEAL, 4., 5.)],
         "works_gauges" => vec![(at(0., 1.7, 0.7), FIRE, 4., 5.)],
         _ => vec![],
     }
 }
 
-/// Puts the table's props among those the place's looks name.
 pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
-    for (id, stands) in ROOMS {
+    set_out(w, d, ROOMS);
+}
+
+/// Puts a table's props among those the place's looks name.
+pub(super) fn set_out(w: &Warren, d: &mut Dressing, rooms: &[(&str, &[Stand])]) {
+    for (id, stands) in rooms {
         let Ok(room) = Room::of(w, id) else { continue };
         d.places.extend(stands.iter().map(|&(prop, [x, z], scale, yaw_deg)| Dress {
             chamber: Some((*id).into()),
@@ -264,9 +272,9 @@ pub(crate) fn stands() -> usize {
     ROOMS.iter().map(|(_, s)| s.len()).sum()
 }
 
-/// The light of lamps and fires, and what runs overhead.
-pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
-    for (id, stands) in ROOMS {
+/// The light of a table's lamps and fires.
+pub(super) fn light_up(k: &mut Works, rooms: &[(&str, &[Stand])]) -> EngineResult<()> {
+    for (id, stands) in rooms {
         let room = k.room(id)?;
         let at = room.place().to_matrix();
         for &(prop, [x, z], scale, yaw) in *stands {
@@ -279,6 +287,12 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
             }
         }
     }
+    Ok(())
+}
+
+/// The light of lamps and fires, and what runs overhead.
+pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
+    light_up(k, ROOMS)?;
     for &(id, share) in GIRDERS {
         let room = k.room(id)?;
         overhead(k, &room, share * room.size.y)?;
@@ -287,7 +301,7 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
 }
 
 /// Two girders that rest in the walls, what ties them, and the shaft that once drove everything.
-fn overhead(k: &mut Works, room: &Room, y: f32) -> EngineResult<()> {
+pub(super) fn overhead(k: &mut Works, room: &Room, y: f32) -> EngineResult<()> {
     let (sx, z) = (room.size.x + 0.35, room.size.z * 0.46);
     let mut m = Casting::default();
     let dark = old_iron();
@@ -349,7 +363,8 @@ mod tests {
             flat::dist([mid[0] + x, mid[2] + z], at) < 0.4
         };
         let mut waiting = 0;
-        for camp in file["camps"].as_array().unwrap().iter().filter(|c| !c["mobs"][0]["statue"].is_null()) {
+        for camp in file["camps"].as_array().unwrap().iter().filter(|c| !c["mobs"][0]["statue"].is_null() && c["mobs"][0]["creature"] != "uw_roof_sentry") {
+            // (The stone watchmen are the Inverted Towers': they wait out in the open.)
             let at = [0, 1].map(|i| camp["at"][i].as_f64().unwrap() as f32);
             let mut stalls = ROOMS.iter().flat_map(|(id, s)| s.iter().map(move |s| (*id, s)));
             assert!(stalls.clone().any(|(id, s)| s.0 == STALL && near(id, s.1, at)), "{}", camp["id"]);

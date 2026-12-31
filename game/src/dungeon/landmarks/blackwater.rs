@@ -311,6 +311,8 @@ fn fishery(k: &mut Works) -> EngineResult<()> {
         net(&mut m.enamel, [top.lerp(a, 0.16), top.lerp(b, 0.16), top.lerp(b, 0.8), top.lerp(a, 0.8)], -Y * 0.7, &mut k.rng)?;
         corks(&mut m.enamel, top.lerp(a, 0.5), top.lerp(a, 0.9), 5, &mut k.rng)?;
     }
+    // From below, so that the meshes stand out against the roof.
+    post_lamp(&mut m, foot(&room, 1.5, -7.6)?, Z, 20., 17.)?;
     k.lay(m, vec![room.place()])?;
 
     // Two masts and a yard over the way north, hung with everybody's floats.
@@ -329,6 +331,12 @@ fn fishery(k: &mut Works) -> EngineResult<()> {
         cord(&mut m.enamel, p, low, [0., 0.014], twine())?;
         boss(&mut m.enamel, low, k.rng.range([0.1, 0.17]), [rgb(196, 138, 84), rgb(168, 84, 56), rgb(112, 130, 138)][i % 3])?;
     }
+    for t in [0.27, 0.73] {
+        let p = bar[0].lerp(bar[1], t);
+        beam(&mut m.bronze, p, p - Y * 0.7, 0.02, old_iron())?;
+        m.lantern(p - Y * 1.04, lamplight())?;
+        m.lamps.push((p - Y * 1.3 + Z * 0.3, amber(), 11., 13.));
+    }
     k.lay(m, vec![room.place()])?;
 
     // The landing of the last ferry: a bell nobody rings and the rope it was hauled by.
@@ -342,6 +350,7 @@ fn fishery(k: &mut Works) -> EngineResult<()> {
     beam(&mut m.bronze, bell + Y * 0.4, p + Y * 3.2 - X * 0.9, 0.05, old_iron())?;
     turned(&mut m.bronze, bell, [(0., 0.34, 0.), (0.05, 0.3, 0.), (0.24, 0.2, 0.), (0.42, 0.15, 0.), (0.48, 0., 0.)], 18, rgb(168, 128, 74))?;
     cord(&mut m.enamel, bell + Y * 0.1, bell - Y * 0.85, [0., 0.02], twine())?;
+    post_lamp(&mut m, foot(&room, 8.4, -2.0)?, -X, 15., 15.)?;
     k.lay(m, vec![room.place()])
 }
 
@@ -455,7 +464,7 @@ fn needle(m: &mut Mesh, foot: Vec3, tip: Vec3, r: f32, rng: &mut Rng) -> EngineR
         })
     };
     let mut face = |a: Vec3, b: Vec3, c: Vec3, d: Option<Vec3>, shade: f32| -> EngineResult<()> {
-        let tint = dimmed(rgb(150, 156, 160), shade);
+        let tint = dimmed(rgb(112, 120, 124), shade);
         let ids = [a, b, c].map(|p| m.add_point(p));
         let [a, b, c] = ids;
         let (a, b, c) = (a?, b?, c?);
@@ -482,8 +491,8 @@ fn needle(m: &mut Mesh, foot: Vec3, tip: Vec3, r: f32, rng: &mut Rng) -> EngineR
         let up = ring(t + 0.012, by, off);
         for k in 0..SIDES {
             let n = (k + 1) % SIDES;
-            face(below[k], below[n], out[n], Some(out[k]), rng.range([0.7, 1.05]))?;
-            face(out[k], out[n], up[n], Some(up[k]), 1.1)?;
+            face(below[k], below[n], out[n], Some(out[k]), rng.range([0.78, 1.]))?;
+            face(out[k], out[n], up[n], Some(up[k]), 1.05)?;
         }
         below = up;
     }

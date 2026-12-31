@@ -4398,6 +4398,22 @@
    "take": "nest/opens_glass.t2",
    "mode": "one"
   },
+  "nest/opens_hatch_1.ogg": {
+   "seconds": 2.174,
+   "peak_db": -8.6,
+   "rms_db": -22.4,
+   "prompt": "The sound of a round bronze submarine hatch thrown open, one deep metal clang against stone, a short hard burst of steam, then quick small metal feet on an iron floor, no voices, no music",
+   "take": "nest/opens_hatch.t1",
+   "mode": "one"
+  },
+  "nest/opens_hatch_2.ogg": {
+   "seconds": 2.274,
+   "peak_db": -7.3,
+   "rms_db": -22.7,
+   "prompt": "The sound of a round bronze submarine hatch thrown open, one deep metal clang against stone, a short hard burst of steam, then quick small metal feet on an iron floor, no voices, no music",
+   "take": "nest/opens_hatch.t2",
+   "mode": "one"
+  },
   "nest/opens_nest_1.ogg": {
    "seconds": 1.6,
    "peak_db": -4.9,
@@ -4556,6 +4572,22 @@
    "rms_db": -31.0,
    "prompt": "The sound of a tall old mirror in a silent stone hall beginning to tremble in its metal frame, thin glass humming and ringing, fine cracks ticking across it, growing stronger, no voices, no music",
    "take": "nest/stirs_glass.t2",
+   "mode": "one"
+  },
+  "nest/stirs_hatch_1.ogg": {
+   "seconds": 3.6,
+   "peak_db": -12.7,
+   "rms_db": -27.4,
+   "prompt": "The sound of a heavy round iron hatch in a wall being unscrewed from the inside, a big wheel squealing round in short jerks, a pressure valve ticking, metal legs tapping behind it, no voices, no music",
+   "take": "nest/stirs_hatch.t1",
+   "mode": "one"
+  },
+  "nest/stirs_hatch_2.ogg": {
+   "seconds": 3.6,
+   "peak_db": -11.1,
+   "rms_db": -26.7,
+   "prompt": "The sound of a heavy round iron hatch in a wall being unscrewed from the inside, a big wheel squealing round in short jerks, a pressure valve ticking, metal legs tapping behind it, no voices, no music",
+   "take": "nest/stirs_hatch.t2",
    "mode": "one"
   },
   "nest/stirs_nest_1.ogg": {

@@ -63,9 +63,9 @@ The Below Market is the inhabited crossroads. The quiet path through it and the 
 | Rustworks | 8–12 | Machines walk rounds and wait in stalls. Break the alarm bell before you fight in its hall. [How it plays](underways_rustworks.md) | Restart a freight route back to the cellars. Three hidden rooms, one of them a way past two halls. |
 | Below Market | 10–14 | Halfpenny Row belongs to the Dues. Stop the crier's whistle, or the next door opens. Decide whose water claim to support. [How it plays](underways_below_market.md) | A safe inn, merchants, gossip, a bargain with the cartographer and a possible earned bind. |
 | Blackwater | 12–16 | Cross an underground lake on a jetty while something large swims beneath it. [Its own page](underways_blackwater.md). | Look over the lake from a net loft behind a painted wall. |
-| Inverted Towers | 15–19 | Enter a roof bolted into the cavern ceiling and descend through occupied floors. Read chains, anchors and load-bearing stone. | Lower a stair to the market’s far side. See the warning shutter from above. |
+| Inverted Towers | 15–19 | Three towers hang upside down on chains over a lake, and stone watchmen push whoever has no lease off the walks. See [the towers](underways_inverted_towers.md). | Lower a stair to the market’s far side. Two stairs lead back up from the lake. |
 | Buried City | 18–23 | Three canals rise over their quays every few minutes, and the drowned watch gets up. Cross the bridges, or go below at low water. Find the keeper. [How it plays](underways_buried_city.md). | Restore the warning, open a municipal passage and revisit the first balcony from below. |
-| Heart of the Machine | 22–26 | Follow the beating of an ancient flood engine. Decide where to divert the pressure while defending its operators. | A changed surface landmark and an explanation of what lies farther east. |
+| Heart of the Machine | 22–26 | The flood engine defends itself: hatches hear a fight and send menders out. [How it plays](underways_heart.md) | A changed surface landmark and an explanation of what lies farther east. |
 
 These are fixed population bands. An experienced adventurer passing the cheese stall should feel how far they have come. Stronger enemies stay behind recognisable boundaries. A long sightline never joins two fights through several floors of rock.
 

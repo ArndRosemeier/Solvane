@@ -96,7 +96,7 @@
       {"prop": "ballista", "in": "middle_bastion", "at": [-0.356, 0.4], "yaw_deg": -45},
       {"prop": "ballista", "in": "west_bastion", "at": [-0.15, 0.52], "yaw_deg": -9}
     ],
-    "bare": ["east_bastion"],
+    "bare": ["east_bastion", "long_stare"],
     "unlit": ["ice_window"]
   }
 }
