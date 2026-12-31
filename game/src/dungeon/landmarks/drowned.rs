@@ -39,9 +39,24 @@ fn point(m: &mut Mesh, p: Vec3, uv: [f32; 2], color: Color) -> EngineResult<Poin
 
 /// The parts of a casting that take surfaces of their own.
 #[derive(Default)]
-struct Parts {
-    daub: Mesh,
+pub(super) struct Parts {
+    pub daub: Mesh,
     slate: Mesh,
+}
+
+/// What burns in a house: the panes it shines through, the flame in its lanterns, and the light
+/// both throw into the street.
+#[derive(Clone, Copy)]
+pub(super) struct Glow {
+    pub pane: Color,
+    pub flame: Color,
+    pub window: Color,
+    pub lantern: Color,
+}
+
+/// The lamps of the drowned.
+pub(super) fn drowned_glow() -> Glow {
+    Glow { pane: rgb(74, 196, 92), flame: witch_green(), window: rgb(110, 230, 130), lantern: rgb(140, 240, 150) }
 }
 
 pub(super) fn build(
@@ -185,7 +200,7 @@ impl Casting {
                     half,
                     storeys: [rng.range([2.9, 3.3]), rng.range([2.5, 3.])],
                 };
-                self.front(&front, parts, rng)?;
+                self.blind_front(&front, parts, rng)?;
                 z += half * 2. + rng.range([0.75, 1.6]);
                 half = rng.range([2.7, 3.7]);
             }
@@ -193,7 +208,8 @@ impl Casting {
         Ok(())
     }
 
-    fn front(&mut self, f: &Front, parts: &mut Parts, rng: &mut Rng) -> EngineResult<()> {
+    /// A front that nobody can go in at: its door is boarded up.
+    pub(super) fn blind_front(&mut self, f: &Front, parts: &mut Parts, rng: &mut Rng) -> EngineResult<()> {
         let dark = |rng: &mut Rng| forms::dimmed(oak(), rng.range([0.6, 1.05]));
         let mut base = 0.;
         for (n, high) in f.storeys.into_iter().enumerate() {
@@ -216,8 +232,7 @@ impl Casting {
                 if bay == opening && n == 0 {
                     self.door(f, x, base, z, rng)?;
                 } else if bay != opening && (n == 1 || rng.f32() < 0.6) {
-                    let lit = false;
-                    self.window(f, Vec3::new(x, base + high * 0.56, z), [wide * 0.29, high * 0.22], lit, rng)?;
+                    self.window(f, Vec3::new(x, base + high * 0.56, z), [wide * 0.29, high * 0.22], None, rng)?;
                 } else {
                     let s = if rng.f32() < 0.5 { 1. } else { -1. };
                     self.joist(f.at(x - s * wide * 0.4, base + 0.25, z - 0.02), f.at(x + s * wide * 0.4, base + high - 0.25, z - 0.02), 0.17, dark(rng))?;
@@ -275,23 +290,23 @@ impl Casting {
         Ok(())
     }
 
-    /// A small green lamp hanging with its middle at `p`.
-    pub(super) fn lantern(&mut self, p: Vec3) -> EngineResult<()> {
+    /// A small lamp hanging with its middle at `p`.
+    pub(super) fn lantern(&mut self, p: Vec3, glow: Glow) -> EngineResult<()> {
         turned(&mut self.bronze, p, [(0.16, 0.15, 0.), (0.2, 0.13, 0.), (0.3, 0.03, 0.), (0.36, 0.015, 0.)], 6, iron())?;
         turned(&mut self.bronze, p, [(-0.22, 0.1, 0.), (-0.17, 0.13, 0.), (-0.15, 0.13, 0.)], 6, iron())?;
-        turned(&mut self.light, p, [(-0.15, 0.08, 0.), (0., 0.1, 0.), (0.16, 0.08, 0.)], 6, witch_green())?;
-        self.lamps.push((p + Y * -0.05, rgb(140, 240, 150), 1.7, 8.5));
+        turned(&mut self.light, p, [(-0.15, 0.08, 0.), (0., 0.1, 0.), (0.16, 0.08, 0.)], 6, glow.flame)?;
+        self.lamps.push((p + Y * -0.05, glow.lantern, 1.7, 8.5));
         Ok(())
     }
 
-    pub(super) fn window(&mut self, f: &Front, at: Vec3, [hx, hy]: [f32; 2], lit: bool, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn window(&mut self, f: &Front, at: Vec3, [hx, hy]: [f32; 2], lit: Option<Glow>, rng: &mut Rng) -> EngineResult<()> {
         let p = |x: f32, y: f32, z: f32| f.at(at.x + x, at.y + y, at.z + z);
-        let glass = if lit { rgb(74, 196, 92) } else { rgb(20, 26, 22) };
+        let glass = lit.map_or(rgb(20, 26, 22), |g| g.pane);
         for i in 0..2 {
             for j in 0..3 {
                 let (x, y) = ((i as f32 - 0.5) * hx, (j as f32 - 1.) * hy * 2. / 3.);
                 let c = forms::dimmed(glass, rng.range([0.45, 1.]));
-                let pane = if lit { &mut self.light } else { &mut self.lens };
+                let pane = if lit.is_some() { &mut self.light } else { &mut self.lens };
                 block(pane, p(x, y, 0.03), f.axes(), Vec3::new(hx * 0.46, hy * 0.31, 0.012), c, SAWN, rng)?;
             }
         }
@@ -309,8 +324,8 @@ impl Casting {
             self.joist(p(-hx, j * hy / 3., 0.05), p(hx, j * hy / 3., 0.05), 0.045, bog_oak())?;
         }
         self.joist(p(0., -hy, 0.055), p(0., hy, 0.055), 0.05, bog_oak())?;
-        if lit {
-            self.lamps.push((p(0., 0., 0.7), rgb(110, 230, 130), 1.1, 6.5));
+        if let Some(glow) = lit {
+            self.lamps.push((p(0., 0., 0.7), glow.window, 1.1, 6.5));
         }
         Ok(())
     }
@@ -379,7 +394,7 @@ impl Casting {
         }
         let hang = Vec3::new(foot * 0.5, sag(foot * 0.5) - 0.62, z + 0.6);
         self.joist(hang + Y * 0.34, hang + Y * 0.6, 0.025, iron())?;
-        self.lantern(hang)
+        self.lantern(hang, drowned_glow())
     }
 
     /// The chapel's roof out of the water, with candles along its ridge, and

@@ -87,7 +87,7 @@ fn each_district_reuses_its_own_stock_without_blocking_a_route() {
             .places
             .iter()
             // (Lanterncap Wood has its own table and test.)
-            .skip(authored + crate::dungeon::landmarks::lanterncap::stands() + crate::dungeon::landmarks::rustworks::stands())
+            .skip(authored + crate::dungeon::landmarks::lanterncap::stands() + crate::dungeon::landmarks::rustworks::stands() + crate::dungeon::landmarks::below_market::stands())
             .map(|p| {
                 let id = p.chamber.as_deref().unwrap();
                 let (at, _) = w.chamber_spot(id, p.at).unwrap();
