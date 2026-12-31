@@ -3,6 +3,7 @@
 use super::delves::at_height;
 use super::secrets::{MOUTH_WITHIN_M, SET_BACK_M, STONE_UP_M, WRITING_UP_M};
 use super::*;
+use crate::vents::Blow;
 use solvane_base::flat::{self, Frame};
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -180,26 +181,6 @@ pub enum Fitting {
     },
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
-#[serde(rename_all = "snake_case")]
-pub enum VentOf {
-    /// Fire out of cracks with melt in them.
-    #[default]
-    Melt,
-    /// White steam out of an iron valve.
-    Steam,
-    /// A puffball that swells, bursts and blinds whoever stands in its dust (`ai.json` `vents.dust`).
-    Dust,
-    /// Wind over open ground: it carries people along and hurts nobody.
-    Gust,
-    /// What runs through the water of a pool from a cable that hangs in it.
-    Current,
-    /// A cloud of blight out of a standing censer: it rolls down and lies on the floor.
-    Censer,
-    /// A winged beast that sweeps low over open ground and breathes frost on it. Its shadow comes first.
-    Swoop,
-}
-
 /// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, serde::Serialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
@@ -343,49 +324,17 @@ impl Fittings {
                     by,
                     ..
                 } => {
-                    let sweeps = *of == VentOf::Swoop;
-                    let sound = match (of, to) {
-                        (VentOf::Swoop, Some([x, z])) => *damage > 0. && *period >= SWOOP_PERIOD_S && foes.is_none() && (12.0..=40.0).contains(&x.hypot(*z)),
-                        // Slower than a run, so that whoever leans into it holds out.
-                        (VentOf::Gust, Some([x, z])) => *damage == 0. && foes.is_none() && (1.0..=5.0).contains(&x.hypot(*z)),
-                        (VentOf::Gust | VentOf::Swoop, None) | (_, Some(_)) => false,
-                        _ => *damage > 0. && foes.is_none_or(|f| f > 0.),
-                    };
-                    if *radius <= 0. || *period < 3. || !sound || by.is_some() != sweeps {
-                        return Err(invalid());
-                    }
-                    let height_m = match of {
-                        VentOf::Melt | VentOf::Steam | VentOf::Dust | VentOf::Censer => 2.6,
-                        VentOf::Gust | VentOf::Swoop => 4.,
-                        VentOf::Current => in_the_water(file, at).ok_or_else(invalid)?,
-                    };
-                    set.hazards.push(HazardZone {
-                        id: id.clone(),
-                        site: file.id.clone(),
-                        kind: match of {
-                            VentOf::Melt => HazardKind::ThermalFissure,
-                            VentOf::Steam => HazardKind::Steam,
-                            VentOf::Dust => HazardKind::Dust,
-                            VentOf::Gust => HazardKind::Gust,
-                            VentOf::Current => HazardKind::Current,
-                            VentOf::Censer => HazardKind::Censer,
-                            VentOf::Swoop => HazardKind::Swoop,
-                        },
-                        room: 0,
-                        center: at,
+                    let blow = Blow {
+                        of: *of,
                         radius_m: *radius,
-                        height_m,
+                        height_m: if *of == VentOf::Current { in_the_water(file, at) } else { None },
                         period_s: *period,
-                        warn_frac: if sweeps { SWOOP_WARNS_S / period } else { 0.25 },
-                        active_frac: if sweeps { SWOOP_LASTS_S / period } else { 0.23 },
-                        damage_per_tick: *damage,
-                        foes_per_tick: *foes,
-                        push: to.filter(|_| !sweeps),
-                        flies: by.clone().zip(*to).map(|(by, lane)| Flies { by, lane }),
-                        escape_at: *refuge,
-                        swims: vec![],
-                        keeper: None,
-                    });
+                        damage: *damage,
+                        foes: *foes,
+                        to: *to,
+                        by: by.clone(),
+                    };
+                    set.hazards.push(blow.zone(id, &file.id, at, *refuge).ok_or_else(invalid)?);
                     continue;
                 }
                 Fitting::Orbit { radius, period, stones, damage, foes, .. } => {
@@ -562,8 +511,6 @@ const WRITTEN_MOST: usize = 60;
 /// How long the shadow of a `swoop` is there before the frost, and how long the frost lies (s).
 pub const SWOOP_WARNS_S: f32 = 3.6;
 pub const SWOOP_LASTS_S: f32 = 3.;
-/// Its body is away about ten seconds, and sits for a while after that.
-const SWOOP_PERIOD_S: f32 = 14.;
 /// The widest passage a wire is drawn across (m).
 const WIRE_MOST_M: f32 = 8.;
 

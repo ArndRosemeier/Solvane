@@ -2310,10 +2310,14 @@ struct WorldSites {
     pictures: Option<(Arc<Vec<PictureGate>>, [f32; 3])>,
     /// The rings before the realms beyond the Veil.
     rings: Vec<solvane_game::host::Ring>,
+    /// The weather, which the rules know as well as the sky does.
+    weather: Arc<solvane_game::weather::WeatherFile>,
+    land: Arc<Continent>,
 }
 
 impl WorldSites {
     fn install(&self, host: &mut Host) -> Result<(), String> {
+        host.install_weather(self.weather.clone(), self.land.clone());
         host.share_cave_ways(self.cave_ways.clone());
         self.keep.install(host)?;
         self.abbey.install(host)?;
@@ -2946,6 +2950,8 @@ fn make_land(
     step.next("land: camp plans");
     // One set of real tent, lookout and fire positions for treasure and actors.
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &continent));
+    step.next("land: vents");
+    delve_plan.add_open_vents(&continent, overland_guidelines.life())?;
     step.next("land: treasure");
     delve_plan.add_treasure(&continent, &overland_guidelines, &camps, &camp_plans, rules,
         &root().join("../data/world/treasure.json")).map_err(bad)?;
@@ -3119,6 +3125,8 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         coast: solvane_game::shallows::Expedition::survey(continent).map_err(bad)?,
         pictures: athenaeum_pictures(continent, map_towns).map_err(bad)?,
         rings: continent.dungeons.iter().filter_map(|w| solvane_game::host::Ring::of(w)).collect(),
+        weather: Arc::new(solvane_game::weather::WeatherFile::of_world(&root().join("../data/world").join(continent.map.id.to_lowercase()), &continent.map).map_err(bad)?),
+        land: continent.clone(),
     };
     world_sites.install(&mut host).map_err(bad)?;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
@@ -3538,11 +3546,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
     // M4: the world's named people and their quests (host), standing at their
     // posts in their towns (townsfolk.rs), talking and the journal (quest_ui.rs).
     let world_dir = root().join("../data/world").join(&continent_id);
-    let mut weather_file =
-        solvane_game::weather::WeatherFile::load(&world_dir.join("weather.json")).map_err(bad)?;
-    weather_file
-        .resolve_places(&continent.map)
-        .map_err(bad)?;
+    let weather_file = solvane_game::weather::WeatherFile::of_world(&world_dir, &continent.map).map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
     let weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let spec = FolkSpec::load(&root()).map_err(bad)?;

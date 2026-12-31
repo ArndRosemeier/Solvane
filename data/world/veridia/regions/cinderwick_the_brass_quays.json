@@ -41,7 +41,8 @@
     },
     {
       "recipe": "mist_wraiths",
-      "per_km2": 2.0
+      "per_km2": 2.0,
+      "active": ["night", "fog"]
     }
   ],
   "levels": {
@@ -120,6 +121,40 @@
       }
     ]
   },
+  "vents": [
+    {
+      "id": "penny_hiss",
+      "note": "The first one a traveller meets: beside the road, small and slow.",
+      "place": "penny_springs",
+      "offset_m": [-22, -9],
+      "of": "steam",
+      "radius": 1.8,
+      "period": 16,
+      "damage": 5,
+      "foes": 9
+    },
+    {
+      "id": "penny_kettle",
+      "note": "Between the springs and the steam folk on the eastern shelf.",
+      "place": "penny_springs",
+      "offset_m": [34, -12],
+      "of": "steam",
+      "radius": 2.4,
+      "period": 14,
+      "damage": 7,
+      "foes": 13
+    },
+    {
+      "id": "penny_twin",
+      "place": "penny_springs",
+      "offset_m": [40, 32],
+      "of": "steam",
+      "radius": 2.0,
+      "period": 12,
+      "damage": 6,
+      "foes": 11
+    }
+  ],
   "at_places": [
     {
       "place": "contraband_cove",

@@ -168,6 +168,8 @@ mod death;
 mod stuck;
 #[path = "host_depth.rs"]
 mod depth;
+#[path = "host_weather.rs"]
+pub mod weather;
 #[path = "host_perception.rs"]
 pub mod perception;
 #[path = "host_spells.rs"]
@@ -1316,6 +1318,8 @@ pub struct Host {
     /// Camps that sleep while no player is near, and whether they sleep
     /// now (host_sleep.rs); the mobs put away with them.
     sleepy: BTreeMap<usize, bool>,
+    /// The world's weather, and who waits for it (host_weather.rs).
+    skies: weather::Skies,
     /// Sleepy camps currently awake. Mutate only via Host::set_camp_asleep / keep_awake.
     awake_camps: std::collections::BTreeSet<usize>,
     /// Grounded lazy camp recipes (`Camp::sleeps == true`). Mutate only via host_spawner.rs.
@@ -1454,6 +1458,7 @@ impl Host {
             quest_homes: vec![],
             haven: None,
             sleepy: BTreeMap::new(),
+            skies: weather::Skies::default(),
             awake_camps: Default::default(),
             camp_specs: BTreeMap::new(),
             camp_ids: BTreeMap::new(),
