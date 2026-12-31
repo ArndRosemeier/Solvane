@@ -9,6 +9,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   12 m, so whoever stays farther off is safe from it, and those who cast from afar hit less hard. Still nobody in the game
   has a trade.
 
+## 1.116 (2026-12-30)
+
+- Nothing changes in the game. The simulated player no longer wastes mana on holds that their enemies shrug off or that
+  do not reach them. Bards, rangers and wizards do better in the numbers for it.
+
 ## 1.115 (2026-12-30)
 
 - Five more trades for enemies, ten in all: the cutpurse who wants your back, the lookout whose whistle calls the whole den
