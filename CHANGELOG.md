@@ -11,7 +11,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Everybody in the hills there comes alone or in pairs, robbers and crabs too, and right outside the town the beasts stand farther apart, so one fight stays one fight.
 - For makers: a start town may set its own `gap_m` in `starter_rings.json`.
 
-
 ## 1.334 (2026-12-31)
 
 - For makers: the queue of regions names the quick tests that read a region's data.
