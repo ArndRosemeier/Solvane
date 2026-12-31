@@ -1,18 +1,20 @@
-//! Pits and snares in the open land (`areas/src/life/traps.rs`, docs/overland/traps.md): what of
+//! Pits, snares and webs in the open land (`areas/src/life/traps.rs`, docs/overland/traps.md): what of
 //! them is seen. A pit is a mat of branches with dead leaves strewn over it, darker and more even
 //! than the ground round it, sagging a little, with the earth that came out of the hole heaped
-//! beside. A snare is a pale loop held open by two forked twigs, its line on a bent sapling.
+//! beside. A snare is a pale loop held open by two forked twigs, its line on a bent sapling. A web
+//! hangs between two saplings, and its moths are in `moths.rs`.
 //!
 //! Each is one of a few models, stood on the slope by its [`Place`]: many share a mesh. The rules
 //! are those of anything hidden ([`Hides`]), with the host's own part in `host_traps.rs`.
 use super::clues::Clues;
 use super::finds::Find;
+use super::moths::{self, Roost};
 use super::{DelveSetPlan, FixtureRule, PreparedFixture, PreparedFixtureKind, SiteRules};
 use crate::dungeon::landmarks::briar::parts::leaf;
 use crate::dungeon::landmarks::forms::{dimmed, root};
 use crate::dungeon::landmarks::hewn::{block, tumbled, Dress};
 use crate::dungeon::weather;
-use crate::host::traps::Trap;
+use crate::host::traps::{moths_of, Trap};
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{Hides, Secret};
@@ -213,10 +215,13 @@ fn twigs(rng: &mut Rng) -> EngineResult<Mesh> {
     Ok(m)
 }
 
-/// One look of a pit or a snare.
+/// One look of a pit, a snare or a web.
 pub(super) fn make(is: Hides, look: u32) -> EngineResult<Find> {
     let mut rng = Rng::new(0x9175 + u64::from(look));
     let still = Place::new(0., 0., 0.);
+    if is == Hides::Web {
+        return Ok(Find { stands: vec![moths::posts(&mut rng)?], moves: None, half: None, sign: moths::fine(look)? });
+    }
     if is == Hides::Pit {
         // On the floor of the hole it is a heap, narrower than it was.
         let down = Place::new(0., 0.16 - DEEP_M, 0.).with_yaw_deg(24.).with_scale(0.66);
@@ -269,30 +274,41 @@ fn on_slope(p: Place, slope: Slope, yaw_deg: f32) -> Place {
 fn words(is: Hides) -> [&'static str; 2] {
     match is {
         Hides::Pit => ["Pull the branches away", "Pit"],
+        Hides::Web => ["Cut the web", "Web"],
         _ => ["Spring the snare", "Snare"],
     }
 }
 
 impl DelveSetPlan {
-    /// The pits and snares of the land, for the host and for the eye. Each is a site of its own.
+    /// The pits, snares and webs of the land, for the host and for the eye. Each is a site of its own.
     pub fn add_traps(&mut self, c: &Continent, hidden: &[Hidden]) -> EngineResult<()> {
         let looks = |is| -> EngineResult<Vec<_>> {
             (0..LOOKS)
                 .map(|i| {
                     let f = make(is, i)?;
-                    let (moves, lies) = f.moves.expect("both kinds move");
                     let stands: Vec<_> = f.stands.into_iter().map(Mesh::prepare).collect();
-                    Ok((stands, moves.prepare(), lies, f.sign.prepare()))
+                    Ok((stands, f.moves.map(|(m, lies)| (m.prepare(), lies)), f.sign.prepare()))
                 })
                 .collect()
         };
         let (pits, snares) = (looks(Hides::Pit)?, looks(Hides::Snare)?);
+        // Few lands have webs.
+        let webs = match hidden.iter().any(|h| h.moths.is_some()) {
+            true => Some((looks(Hides::Web)?, Moths::make()?)),
+            false => None,
+        };
         for h in hidden {
             let HiddenIs::Trap(kind) = h.is else { continue };
-            let is = if kind == TrapKind::Pit { Hides::Pit } else { Hides::Snare };
+            let (is, made) = match (kind, &webs) {
+                (TrapKind::Pit, _) => (Hides::Pit, &pits),
+                (TrapKind::Snare, _) => (Hides::Snare, &snares),
+                (TrapKind::Web, Some((w, _))) => (Hides::Web, w),
+                (TrapKind::Web, None) => return Err(EngineError::InvalidValue(format!("{}: a web without moths", h.id))),
+            };
             let [x, z] = h.at;
             let at = [x, c.drawn_height(x, z), z];
-            let made = &if is == Hides::Pit { &pits } else { &snares }[(h.seed % LOOKS) as usize];
+            let look = (h.seed % LOOKS) as usize;
+            let made = &made[look];
             let secret = Secret { id: h.id.clone(), is, within: None, at, yaw_deg: h.yaw_deg, wide_m: 0., distance_m: is.notices_m(), clues: vec![] };
             let slope = Slope::at(c, h.at, RADIUS_M);
             let base = Place::new(at[0], at[1], at[2]).with_yaw_deg(h.yaw_deg);
@@ -304,17 +320,56 @@ impl DelveSetPlan {
                 id: h.id.clone(),
                 at: Vec3::from_array(at),
                 yaw_deg: h.yaw_deg,
-                kind: PreparedFixtureKind::Hidden { is, moves: Some((made.1.clone(), made.2.map(lies))) },
+                kind: PreparedFixtureKind::Hidden { is, moves: made.1.as_ref().map(|(m, own)| (m.clone(), own.map(lies))) },
             });
-            self.clues.push(Clues::lying(&secret, made.3.clone(), lies(Place::new(0., 0., 0.))));
+            self.clues.push(Clues::lying(&secret, made.2.clone(), lies(Place::new(0., 0., 0.))));
             let [label, name] = words(is).map(str::to_owned);
             let mut site = SiteRules::new(&h.id, 1, vec![], &[], &[]);
             site.fixtures.push(FixtureRule::Hidden { id: h.id.clone(), at, is, label, name });
             site.secrets.push(secret);
-            site.traps.push(Trap { id: h.id.clone(), is, at, camp: h.camp.clone() });
+            let mut moths = None;
+            if let (Hides::Web, Some((_, m))) = (is, &webs) {
+                let web = on_ground(base, Place::new(0., 0., 0.), slope);
+                let foot = self.stand_moths(h, c, web, m, look)?;
+                site.fixtures.push(FixtureRule::Moths { id: moths_of(&h.id), at: foot });
+                moths = Some(foot);
+            }
+            site.traps.push(Trap { id: h.id.clone(), is, at, yaw_deg: h.yaw_deg, moths, camp: h.camp.clone() });
             self.rules.sites.push(site);
         }
         Ok(())
+    }
+
+    /// The stump before the web `h`, with its moths. Where it stands.
+    fn stand_moths(&mut self, h: &Hidden, c: &Continent, web: Place, m: &Moths, look: usize) -> EngineResult<[f32; 3]> {
+        let (roost, foot) = Roost::make(h, c, web, &m.stump, m.dusty[look].clone())?;
+        for mesh in &m.stump {
+            for b in engine::solids::fit::fit(&mesh.build(), 0.4) {
+                let mut place = foot;
+                place.position = foot.to_matrix().transform_point3(b.center);
+                self.solids.push((place, b.half));
+            }
+        }
+        self.scenery.extend(m.drawn.iter().map(|d| (d.clone(), foot)));
+        self.roosts.push(roost);
+        self.fixtures.push(PreparedFixture { id: moths_of(&h.id), at: foot.position, yaw_deg: foot.yaw_degrees, kind: PreparedFixtureKind::Moths });
+        Ok(foot.position.to_array())
+    }
+}
+
+/// What all webs share: the stump of the moths, and a web's dust in each look.
+struct Moths {
+    stump: Vec<Mesh>,
+    drawn: Vec<PreparedMesh>,
+    dusty: Vec<PreparedMesh>,
+}
+
+impl Moths {
+    fn make() -> EngineResult<Self> {
+        let stump = moths::stump()?;
+        let drawn = stump.iter().cloned().map(Mesh::prepare).collect();
+        let dusty = (0..LOOKS).map(|i| Ok(moths::dusty(i)?.prepare())).collect::<EngineResult<_>>()?;
+        Ok(Self { stump, drawn, dusty })
     }
 }
 

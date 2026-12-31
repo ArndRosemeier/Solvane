@@ -31,7 +31,7 @@ pub(super) fn made(mesh: &Mesh, cell: f32) -> Footing {
 /// `body` without the boxes that reach nearer than `room` metres to the line
 /// from `from` to `to`: the edges of a hole one gets in by, where boxes along
 /// slanting timber stand out into it.
-pub(super) fn with_way(body: Footing, [from, to]: [Vec3; 2], room: f32) -> Footing {
+pub(crate) fn with_way(body: Footing, [from, to]: [Vec3; 2], room: f32) -> Footing {
     let Footing::Body(boxes) = body else { return body };
     let steps = (from.distance(to) / 0.1).ceil().max(1.) as usize;
     let near = |b: &FittedBox| {

@@ -438,6 +438,7 @@
   "person_fall": "combat/body_fall",
   "treads": {
     "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
+    "walking_hive": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 110},
     "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
     "great_borer": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 80},
     "great_drake": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 60},
@@ -723,7 +724,7 @@
     "wall": {"gives": "door/gives_stone", "struck": "combat/hit_stone"}
   },
   "captain_pipes": "crew/pipes",
-  "traps": {"breaks": "combat/hit_wood", "lands": "combat/body_fall", "snaps": "combat/bow_shot"},
+  "traps": {"breaks": "combat/hit_wood", "lands": "combat/body_fall", "snaps": "combat/bow_shot", "tears": "door/gives_soft"},
   "sources": {
     "libation_bowl": {"stirs": "nest/stirs_rite", "opens": "nest/opens_rite"},
     "nest": {"stirs": "nest/stirs_nest", "opens": "nest/opens_nest"},
@@ -1029,6 +1030,7 @@
       "palace_pot_earth": "ambience/palace_pot_earth",
       "palace_pot_scrape": "ambience/palace_pot_scrape",
       "palace_book_wings": "ambience/palace_book_wings",
+      "moths": "ambience/palace_book_wings",
       "palace_rose_snap": "ambience/palace_rose_snap",
       "palace_sulk_thunder": "ambience/palace_sulk_thunder",
       "palace_linen_fold": "ambience/palace_linen_fold",

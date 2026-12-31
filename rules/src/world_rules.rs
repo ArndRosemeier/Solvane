@@ -725,7 +725,7 @@ impl Ai {
     }
 }
 
-/// What a pit and a snare of the open land do (`ai.json` `traps`, docs/overland/traps.md).
+/// What a pit, a snare and a web of the open land do (`ai.json` `traps`, docs/overland/traps.md).
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TrapRules {
@@ -735,6 +735,12 @@ pub struct TrapRules {
     pub pit: crate::data::StatusDef,
     /// Holds whoever has a foot in the loop.
     pub snare: crate::data::StatusDef,
+    /// Holds whoever walked into a web.
+    pub web: crate::data::StatusDef,
+    /// The moths before a web fly up when somebody comes so near (m) ...
+    pub moths_m: f32,
+    /// ... and so long their dust shows it to everybody, until they come back (s).
+    pub dust_s: f32,
     /// So many of the owners come when they hear it, the nearest first.
     pub come: usize,
     /// They hear it from so far (m).
