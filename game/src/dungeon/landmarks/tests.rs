@@ -410,6 +410,12 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 .survey_solids()
         })
         .unwrap_or_default();
+    // The lip of a drop is a slab let into the rock.
+    let lips = w.delve().into_iter().flat_map(|d| &d.drops).map(|d| {
+        let [x, y, z] = d.slab.center;
+        (engine::prelude::Place::new(x, y, z).with_yaw_deg(d.slab.yaw_deg), Vec3::from_array(d.slab.half))
+    });
+    let fixed: Vec<_> = fixed.into_iter().chain(lips).collect();
     let props = super::super::DungeonProps::load(&look, &solvane_base::repo::game().join("assets/props")).unwrap();
     let mut read = plan.bodies.clone();
     for (name, places) in &plan.stands {
@@ -493,6 +499,13 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         let PieceKind::Tunnel { points, .. } = &piece.kind else {
             continue;
         };
+        // A barred window over another room is for the eye: nobody walks through it.
+        let window = w.delve().iter().flat_map(|d| &d.passages).any(|p| {
+            matches!(p.kind, solvane_areas::dungeon::LinkKind::Grate) && piece.id == format!("link_{}", p.link_id)
+        });
+        if window {
+            continue;
+        }
         walk_line((w, None), &piece.id, points, &fixed, &mut solid_free);
     }
     // A table or a pillar may stand on the line through a room if one can
@@ -633,7 +646,8 @@ impl<'a> Reach<'a> {
 
     /// The floor one stands on at `x`, `z` coming from the height `y`.
     fn step(&self, x: f32, y: f32, z: f32) -> Option<f32> {
-        let mut floor = self.w.floor_below([x, y + 0.9, z], 1.7)?;
+        let from = [x, y + 0.9, z];
+        let mut floor = self.w.floor_below(from, 1.7).into_iter().chain(self.w.stair_below(from, 1.7)).reduce(f32::max)?;
         let near = |half: Vec3, d: Vec3, margin: f32| d.x.abs() <= half.x + margin && d.z.abs() <= half.z + margin;
         for (at, inverse, half) in self.obstacles.near(x, z) {
             let top = at.y + half.y;
@@ -726,6 +740,7 @@ fn walk_line(
             let floor = rock
                 .into_iter()
                 .chain(decks)
+                .chain(w.stair_below((p + Y * 1.5).to_array(), 3.).filter(|step| *step <= p.y + 0.4))
                 .reduce(f32::max);
             // Out of the mouth the land carries them, with the sky for a roof.
             let outside = land.map(|c| c.drawn_height(p.x, p.z)).filter(|g| floor.is_none() && (g - p.y).abs() < 4.);

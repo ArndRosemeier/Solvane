@@ -1531,8 +1531,14 @@ mod tests {
                         .unwrap_or_else(|e| panic!("{}", camp.floor_error(i, e)));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
                     clear_of_pillars(&w.pillars(), [x, f, z], &camp.id);
-                    if camp.mobs[i].hangs.is_some() {
+                    if let Some(h) = &camp.mobs[i].hangs {
                         hangs_under_a_roof(w, [x, f, z], &camp.id);
+                        for r in h.then() {
+                            let [x, z] = r.at;
+                            let f = camp_floor(&c, x, z, r.y).unwrap_or_else(|e| panic!("{}: a further roost: {e}", camp.id));
+                            assert!((f - r.y).abs() < 0.3, "{}: the floor under {:?} is at {f}, not {}", camp.id, r.at, r.y);
+                            hangs_under_a_roof(w, [x, f, z], &camp.id);
+                        }
                     }
                 }
                 // A patrol's every point stands on its own floor.

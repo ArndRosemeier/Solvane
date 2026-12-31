@@ -257,6 +257,7 @@ pub(super) struct PlayLoop {
     pub(super) menu_skin: UiSkin,
     pub(super) mob_bodies: BTreeMap<UnitId, MobBody>,
     pub(super) roof_threads: bodies::hangs::Threads,
+    pub(super) lamps_low: bodies::lamps_low::LampsLow,
     pub(super) mob_gap_told: bool,
     pub(super) mob_states_seen: BTreeSet<String>,
     pub(super) noticing: solvane_game::noticing::Noticing,
@@ -654,6 +655,7 @@ impl PlayLoop {
         self.wildlife(world, frame, t, &mut move_player_out, &mut townsfolk_out)?;
         self.sounds_and_animals(world, frame, t, &mut move_player_out, &mut townsfolk_out)?;
         let mut mobs_out = self.mobs(world, frame, t, &mut intents_out)?;
+        self.lamps_low.update(world, &self.rules.ai.hangs.fire_eaters, &Self::fire_eaters(&self.host, &self.mob_bodies, self.rules), frame.dt)?;
         self.pets_and_far_life(
             world,
             frame,
@@ -2937,6 +2939,13 @@ impl PlayLoop {
         self.patrol_walk_frames = patrol_walk_frames;
         self.patrol_walk_stalls = patrol_walk_stalls;
         Ok(MobsOut { mobs_held, viewer_level })
+    }
+
+    /// Where the living ones are that drink the light of the lamps, and whether they wait.
+    fn fire_eaters(host: &Host, bodies: &BTreeMap<UnitId, MobBody>, rules: &Rules) -> Vec<(Vec3, bool)> {
+        let ai = &rules.ai.hangs.fire_eaters;
+        let eats = |u: UnitId| host.fight().unit(u).alive() && ai.tags.iter().any(|tag| host.fight().has_tag(u, tag));
+        bodies.iter().filter_map(|(&u, b)| host.mob(u)?.hangs.filter(|_| eats(u)).map(|h| (b.feet, h.up))).collect()
     }
 
     /// A verify run waits for the looks of a humanoid body it is about to make

@@ -979,6 +979,17 @@ He makes coin that rings right, and lately the marks that let a ship pass the em
 
 > I rang a false coin and a good one for my guide, and could not tell which was which. She could. The good one, she said, sounds sorry to go.
 
+### The Sunken Lens {#the_sunken_lens}
+*A lighthouse under the sand, south of the Ash Gate · lit about 1,900 BS, last lit in 511 AS*
+
+The Pilots' Company of the Concord built it on a headland, with a lens as high as two men over a crack that gives fire of its own accord, so that nobody should ever have to carry coal. In Year 0 the sea went away. The desert came instead, and by 300 AS the lamp room was a cellar. The Company, which had been paid in advance, went on sending keepers. A lighthouse that is under the ground needs a great many lamps merely to be found by the man who looks after it.
+
+The last keeper was Orsolo Venn. In 470 AS he took in a drake that had fallen down the stairwell, no longer than his arm, and called him Saar. The young drake learned to sit by every lamp that had gone out until somebody came to light it, and got a fish for it. It was a clever arrangement, and in 509 the drake improved it. Venn's log has four dark lamps, then nine, then twenty. On the last page he has sat up a night and watched, and he writes that he will not tell the Company, because *he was so pleased*.
+
+Saar the Lamplighter has grown since. No fish has come for ninety-nine years, and he goes on putting out the lamps. The Company's guards, who were set in stone or something like it to keep the oil from thieves, still light them again. Neither side has missed a night.
+
+> I left him a herring at the door. In the morning it was gone, and so was my lantern.
+
 ### Boiler Sink {#boiler_sink}
 *A Cartel pumping house west of Salvage Beach · sunk in 571 AS, out of fire since 604 AS*
 

@@ -2693,7 +2693,7 @@
           "history": "saint_veyn"
         },
         "solkara": {
-          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? The red fin on the Sun-Terrace knows. Stand on the mark its shadow touches. See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Blind Mint], [Fire and Ice], [Far Shores]",
+          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? The red fin on the Sun-Terrace knows. Stand on the mark its shadow touches. See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Blind Mint], [Sunken Lens], [Fire and Ice], [Far Shores]",
           "history": "solkara"
         },
         "drowned temple": {
@@ -2952,6 +2952,10 @@
         "under-vaults": {
           "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink], [Lost Assay]",
           "history": "cinderwick_under_vaults"
+        },
+        "sunken lens": {
+          "say": "A lighthouse with no sea, south of the Ash Gate of [Solkara] and well under the sand. The last keeper paid his drake in fish. Go in when you can hold your own at ten, and watch the lamps. When they burn low, look up.",
+          "history": "the_sunken_lens"
         },
         "blind mint": {
           "say": "False coin and false passage marks, struck in a cave north of the road out of [Solkara]. Nobody there lights a lamp. Wait for the furnace to breathe out, count them, and go in when it breathes in.",
@@ -6464,7 +6468,7 @@
             "saar_the_lamplighter"
           ],
           "count": 1,
-          "text": "Enter the Sunken Lens south of the Ash Gate. Watch the hot fissures and take down Saar the Lamplighter in the mirror vault."
+          "text": "Enter the Sunken Lens south of the Ash Gate. When the lamps burn low, Saar the Lamplighter hangs under the roof. He breaks off twice. Follow him to the great lens and end it there."
         }
       ],
       "back": "Return to Rath Three-Knots by the smithy in Solkara.",
