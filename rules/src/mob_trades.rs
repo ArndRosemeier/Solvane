@@ -77,8 +77,9 @@ pub struct MobTrade {
     /// What a player does about each ability (every one is listed).
     pub answers: BTreeMap<String, Answer>,
     /// The weapon in its hand and in its loot (an item base), unless
-    /// `loot.json` arms says otherwise for the creature.
-    pub arms: String,
+    /// `loot.json` arms says otherwise for the creature. A trade of animals has none.
+    #[serde(default)]
+    pub arms: Option<String>,
     #[serde(default)]
     pub note: String,
 }
@@ -210,8 +211,8 @@ impl Rules {
             if !(0.3..=3.0).contains(&t.hp) || !(0.3..=3.0).contains(&t.damage) {
                 return err(format!("{what}: hp and damage must be 0.3..=3"));
             }
-            if !self.base(&t.arms).is_ok_and(|b| b.weapon.is_some()) {
-                return err(format!("{what}: arms `{}` is no weapon of items.json", t.arms));
+            if let Some(arms) = t.arms.as_ref().filter(|a| !self.base(a).is_ok_and(|b| b.weapon.is_some())) {
+                return err(format!("{what}: arms `{arms}` is no weapon of items.json"));
             }
             for a in &t.abilities {
                 self.check_trade_ability(&what, t, a)?;

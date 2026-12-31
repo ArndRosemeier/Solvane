@@ -144,6 +144,10 @@ pub struct Nest {
     /// stands, and when it falls, all of them fall.
     #[serde(default)]
     pub captain: Option<String>,
+    /// The camp whose call wakes it (its `alarm`: a bell, a whistle), wherever the visitor
+    /// stands: one more of them each time, the nearest to the visitor first.
+    #[serde(default)]
+    pub called_by: Option<String>,
 }
 
 /// What a camp has to do with its nest. Its first mob is the thing itself.
@@ -156,6 +160,7 @@ pub struct NestPart {
     pub rises: bool,
     pub gets_up: bool,
     pub captain: Option<String>,
+    pub called_by: Option<String>,
 }
 
 impl NestPart {
@@ -195,7 +200,7 @@ impl Nest {
             at: [self.at[0], self.at[2]],
             y: Some(self.at[1]),
             mobs: std::iter::once(&thing).chain(self.broods.iter().flatten()).map(Member::mob).collect(),
-            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone() }),
+            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone() }),
             ..Camp::empty()
         })
     }

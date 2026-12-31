@@ -23,6 +23,7 @@ mod blocks;
 pub(super) mod briar;
 mod clock;
 mod cooper_den;
+mod rat_king;
 pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
@@ -36,10 +37,12 @@ mod drowned;
 mod graves;
 mod lairs;
 pub(super) mod melt;
+mod bellkeeper;
 mod boiler;
 mod low_shift;
 mod mariner;
 mod mill_race;
+mod mint;
 mod quarry;
 mod relics;
 mod room;
@@ -288,8 +291,12 @@ pub enum EntranceStyle {
     LowShift,
     /// The burned mill ([`mill_race`]).
     Mill,
+    /// The house of the dead who were given bells ([`bellkeeper`]).
+    BellHouse,
     /// The great boiler and its engine ([`boiler`]).
     Boiler,
+    /// The furnace that breathes, and the coiners' press ([`mint`]).
+    Mint,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -374,11 +381,13 @@ pub(super) fn built(
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
+        EntranceStyle::Mint => art = mint::prepare(works::Works::new(w, "rubble", 3., batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
+        EntranceStyle::BellHouse => art = bellkeeper::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
         EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
@@ -474,7 +483,9 @@ pub(super) fn prepare(
             | EntranceStyle::AshVault
             | EntranceStyle::LowShift
             | EntranceStyle::Mill
+            | EntranceStyle::BellHouse
             | EntranceStyle::Boiler
+            | EntranceStyle::Mint
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine

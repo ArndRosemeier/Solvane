@@ -5,7 +5,7 @@ use super::{Event, Host, Pos, UnitId};
 
 impl Host {
     /// Something at `at` gives a visitor away, and `by` did it. A mob calls its own camp to
-    /// whom it fights. A visitor (who trod on a tripwire, dropped a barrel) is heard by the
+    /// whom it fights, and wakes the next nest that answers to that camp (`called_by`). A visitor (who trod on a tripwire, dropped a barrel) is heard by the
     /// nearest camp with somebody within `social.earshot`
     /// (a floor above or below is far off). Everybody of that camp who is up
     /// goes for the visitor. False: nobody heard, or nobody is there to be found.
@@ -15,6 +15,7 @@ impl Host {
         let Some(foe) = caller.map_or(Some(by), |_| self.fight.unit(by).target()) else {
             return false;
         };
+        let hatched = hatched || caller.is_some_and(|c| self.nest_answers(c, foe));
         let Some(camp) = caller.or_else(|| self.camp_in_earshot(at, foe)) else {
             return hatched;
         };

@@ -1,0 +1,15 @@
+{
+  "dungeon": {"id": "bellkeepers_rest", "name": "Bellkeeper’s Rest", "zone": "valenport_the_harbor_wards", "levels": [6, 7], "region": "veridia", "small": true, "lineage": null, "wings": [{"name": "The Lych Rooms", "levels": [6, 7]}, {"name": "The Bell House", "levels": [6, 7]}]},
+  "creatures": [
+    {"id": "laid_dead", "name": "One of the laid", "family": "skeleton", "levels": [5, 8], "rank": "standard", "where": ["bellkeepers_rest"], "note": "Sewn in for sixty years, and up at the first ring. Has not been told anything."}
+  ],
+  "bosses": [
+    {"id": "the_under_ringer", "name": "The Under-Ringer", "dungeon": "bellkeepers_rest", "place": "The Rows", "level": 6, "rank": "veteran", "family": "skeleton", "hp": 0.62, "damage": 0.62, "region": "veridia", "abilities": [
+      {"id": "under_ringer_hand_bell", "name": "Rings the Hand Bell", "level": 1, "cast": 3.0, "cooldown": 40, "target": "self", "requires": [{"if": "in_combat"}], "effects": {"alarm": true}}
+    ], "rotation": [{"ability": "under_ringer_hand_bell"}], "note": "Goes up and down the rows with a lamp and a hand bell, to see that everybody is lying down. One ring, one row-mate up. Break the ringing, or keep the count."},
+    {"id": "osric_knell", "name": "Osric Knell", "dungeon": "bellkeepers_rest", "place": "The Bell House", "level": 7, "rank": "veteran", "family": "skeleton", "hp": 0.8, "damage": 0.76, "region": "veridia", "guarantee_gear": true, "abilities": [
+      {"id": "knell_ring", "name": "Rings for Another", "level": 1, "cast": 3.0, "cooldown": 34, "target": "self", "requires": [{"if": "in_combat"}], "effects": {"alarm": true}},
+      {"id": "knell_clapper", "name": "The Clapper", "level": 1, "cast": 2.1, "cooldown": 12, "dodgeable": true, "range": 5, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "blunt"}}}
+    ], "rotation": [{"ability": "knell_ring"}, {"ability": "knell_clapper"}], "note": "Listened for sixty years and heard nothing. Rings now. Every ring gets one more of them up, the nearest to you first: break the ringing, or see to the shrouds before you see to the keeper."}
+  ]
+}

@@ -269,13 +269,18 @@ impl Host {
         }
     }
 
-    /// A noise at `at` wakes the nests in earshot.
+    /// A noise at `at` wakes the nests in earshot; of those that answer to one caller
+    /// (`called_by`) the nearest alone.
     pub(super) fn nests_hear(&mut self, at: Pos, foe: UnitId) -> bool {
         let earshot = self.rules.ai.social.earshot;
         let hears = |c: &usize| {
             self.camps[*c].nest.as_ref().is_some_and(|n| n.captain.is_none()) && !self.nests.awake(*c) && self.nest_stands(*c).is_some_and(|m| super::sleep::camp_dist(at, m.feet, true) <= earshot)
         };
-        let heard: Vec<usize> = self.awake_camps.iter().copied().filter(hears).collect();
+        let mut heard: Vec<usize> = self.awake_camps.iter().copied().filter(hears).collect();
+        let far = |c: usize| self.nest_stands(c).map_or(f32::INFINITY, |m| super::sleep::camp_dist(at, m.feet, true));
+        heard.sort_by(|a, b| far(*a).total_cmp(&far(*b)));
+        let mut called = std::collections::BTreeSet::new();
+        heard.retain(|c| self.camps[*c].nest.as_ref().and_then(|n| n.called_by.clone()).is_none_or(|by| called.insert(by)));
         let now = self.time_s();
         for &camp in &heard {
             if let (Some(thing), Some(_)) = (self.nest_stands(camp).map(|m| m.unit), self.nest_next(camp)) {
@@ -283,6 +288,24 @@ impl Host {
             }
         }
         !heard.is_empty()
+    }
+
+    /// Somebody of `camp` calls: of the nests that answer to it, the one nearest to `foe` wakes.
+    pub(super) fn nest_answers(&mut self, camp: usize, foe: UnitId) -> bool {
+        let Some(caller) = self.camps.get(camp).map(|c| c.id.clone()) else { return false };
+        let at = self.fight.unit(foe).pos();
+        let answers = |c: &usize| {
+            let part = self.camps[*c].nest.as_ref();
+            part.is_some_and(|n| n.called_by.as_ref() == Some(&caller)) && !self.nests.awake(*c) && self.nest_next(*c).is_some()
+        };
+        let next = (self.awake_camps.iter().copied().filter(answers))
+            .filter_map(|c| self.nest_stands(c).map(|m| (c, m.unit, super::sleep::camp_dist(at, m.feet, true))))
+            .min_by(|a, b| a.2.total_cmp(&b.2));
+        if let Some((camp, thing, _)) = next {
+            let now = self.time_s();
+            self.nest_stirs(camp, thing, Some(foe), now);
+        }
+        next.is_some()
     }
 }
 
