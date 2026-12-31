@@ -32,6 +32,8 @@ mod realm;
 pub use realm::{Pan, Realm, RingEnd};
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
+mod dark_hour;
+pub use dark_hour::DarkHour;
 mod people;
 pub use people::DungeonPost;
 mod town;
@@ -172,6 +174,9 @@ pub struct WarrenFile {
     /// a room moved in `pieces` is moved here too.
     #[serde(default)]
     pub delve: Option<DelvePlan>,
+    /// Its light turns from time to time, and its enemies are stronger while it does ([`DarkHour`]).
+    #[serde(default)]
+    pub dark_hour: Option<DarkHour>,
     /// Named people with a post in here ([`DungeonPost`]).
     #[serde(default)]
     pub people: Vec<DungeonPost>,
@@ -671,6 +676,9 @@ impl Warren {
         }
         if let Some(r) = &file.realm {
             r.check(&file.id)?;
+        }
+        if let Some(d) = &file.dark_hour {
+            d.check(&file)?;
         }
         for span in &file.crossings {
             span.validate()?;

@@ -133,6 +133,7 @@ impl Site {
             pit: None,
             open_air: None,
             realm: None,
+            dark_hour: None,
             people: vec![],
             crossings: vec![],
             lookouts: None,

@@ -72,6 +72,17 @@ impl Dungeons {
         Some(self.places[*self.of.get(camp)?].holds(feet))
     }
 
+    /// The places whose light turns from time to time, by their number.
+    pub(super) fn dark(&self) -> Vec<(usize, Arc<Warren>)> {
+        let carved = self.places.iter().enumerate().filter_map(|(i, p)| Some((i, p.carved.as_ref()?)));
+        carved.filter(|(_, w)| w.dark_hour().is_some()).map(|(i, w)| (i, w.clone())).collect()
+    }
+
+    /// Whether `camp` belongs to the place with this number.
+    pub(super) fn is_of(&self, camp: &str, place: usize) -> bool {
+        self.of.get(camp) == Some(&place)
+    }
+
     fn visited(&self, visitors: &[[f32; 3]]) -> BTreeSet<usize> {
         (self.places.iter().enumerate())
             .filter(|(_, p)| visitors.iter().any(|v| p.holds(*v)))

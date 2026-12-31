@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Hollow Sun below the sun temple (level 13 to 25, west of Brambleford) is made anew. The dead who served Solenne's clock still do: drawers
+  with their pails, clerks in tall caps, acolytes with a halo of brass, and guards behind a black disc. They stand and walk in pairs.
+- Every three minutes all lamps down there turn red for half a minute, and the dead are stronger until it is over. The lamps falter first, and a
+  few rooms with white lamps are safe from it: whoever follows you there is as weak as before.
+- Five new hidden places: a tunnel that the temple's debtors dug, the clockmaker's room, the one chart that Ved did not strike, the winder's own way
+  past the last guard, and a room where it is still summer.
+- Solenne wears the eclipse behind her head.
+- Any dungeon can have such an hour now (`dark_hour`).
+
 ## 1.189 (2026-12-31)
 
 - The game stopped with an error near the Sunken Lens, over the false bottom of the keeper's chest. It holds now.
