@@ -32,8 +32,9 @@ In `data/dungeons/<place>.json`:
 
 ## Who wakes with it
 
-A nest with `"gets_up": true, "by_water": true` ([nests.md](nests.md)). Let whoever gets up have `"seabed": true` in the bestiary, so
-that it wades on the ground. At high water a fight on a quay is worse than one on the bridge, at low water it is no fight at all: one
+A nest with `"gets_up": true, "by_water": true` ([nests.md](nests.md)). Water one can stand in is waded by
+whoever gets up. Never give them `"seabed": true`: such bottom dwellers notice only who swims under water, and let everybody walk past
+(1.262 had it so). At high water a fight on a quay is worse than one on the bridge, at low water it is no fight at all: one
 walks past, or strikes the sleepers down first.
 
 ## In the code
