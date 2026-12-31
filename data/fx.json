@@ -13,6 +13,7 @@
     "ember_sac": {"stirs": "sac_quivers", "opens": "sac_bursts"},
     "bone_heap": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "sand_ring": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "rot_knot": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "mud_blister": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "ash_sleeper": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "young_cap": {"stirs": "heap_stirs", "opens": "heap_opens"},
@@ -171,7 +172,8 @@
     "oil": "ground_oil",
     "fire": "ground_fire",
     "smoke": "ground_smoke",
-    "grave_hands": "ground_hands"
+    "grave_hands": "ground_hands",
+    "rot": "ground_rot"
   },
   "mods": [
     {"stat": "healing_done_pct", "above": 0, "look": "aura_holy"},

@@ -1,38 +1,65 @@
 {
- "id": "star_circle_barrow",
- "lining": "star_barrow",
- "name": "Star-Circle Barrow",
- "place": "blight_edged_star_circle",
- "seed": 2832,
- "note": "What the star-circle stands on: a ring of great stones under the hill, older than the druids who sing above it, where the rot first came up out of the ground.",
- "site": {"yard": {"at": [3850, 53.5, 680], "radius_m": 7, "wall_steep": 2.2}, "gorge": {"from": [3850, 58.5, 712], "to": [3850, 53.5, 680], "width_m": [14, 12], "wall_steep": 1.6}},
- "entrances": [
-  {"tunnel": "low_door", "pin": "star_circle_barrow_low_door", "name": "Star-Circle Barrow"}
- ],
- "wings": [
-  {"name": "The Ring", "levels": [28, 30], "pieces": ["low_door", "threshold", "east_ring", "bone_cell", "north_ring", "song_cell"]},
-  {"name": "The Heart", "levels": [30, 32], "pieces": ["heart_way", "heart", "rot_way", "rot_cell", "west_ring"]}
- ],
- "pools": [],
- "fittings": [
-  {"kind": "door", "id": "barrow_stone_door", "at": [3834, 46.8, 616.6], "yaw": 43, "name": "Stone door", "opens": "hand", "from": "behind", "blows": 3, "look": "stone", "open": "Push the stones back", "shut": "Walled up. The barrow only opens for those who want to leave.", "says": "The last course slides home, and cold air goes out past you."},
-  {"kind": "cache", "look": "coffer", "id": "barrow_grave_goods", "at": [3896, 45, 553.5], "name": "Grave Goods", "yaw": -45},
-  {"kind": "cache", "look": "log", "id": "barrow_singers_box", "at": [3844.5, 44, 505.5], "name": "Singer’s Box", "yaw": 45},
-  {"kind": "cache", "look": "crock", "id": "barrow_offering", "at": [3803.5, 43, 553.5], "name": "Last Offering", "yaw": 45},
-  {"kind": "mark", "id": "barrow_songline", "at": [3855.6, 44, 505], "yaw": -50, "name": "Cut into the stone · Nine lines of a song, each in a different hand. The tenth line is only a row of short strokes, as if someone was keeping time and waiting.", "label": "Read the song", "on": "slab"}
- ],
- "build": {"room": {"plan": "octagon", "roof": "steps"}, "way": {"section": "square"}, "rock": {"kind": "dressed", "wear": 0.3}},
- "pieces": [
-  {"id": "threshold", "kind": "chamber", "at": [3850, 47, 622], "size": [9, 9, 9], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
-  {"id": "bone_cell", "kind": "chamber", "at": [3892, 45, 558], "size": [8, 8, 8], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
-  {"id": "song_cell", "kind": "chamber", "at": [3850, 44, 510], "size": [9.5, 9, 9.5], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
-  {"id": "heart", "kind": "chamber", "at": [3850, 41, 558], "size": [18.5, 15, 18.5], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
-  {"id": "rot_cell", "kind": "chamber", "at": [3808, 43, 558], "size": [8, 8, 8], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
-  {"id": "low_door", "kind": "tunnel", "points": [[3850, 53.5, 677], [3850, 53.5, 671], [3850, 47, 634], [3850, 47, 622]], "width_m": 6, "height_m": 6.5, "way": {"section": "square"}, "daylight": true},
-  {"id": "east_ring", "kind": "tunnel", "points": [[3850, 47, 622], [3862, 47, 621], [3874, 46.4, 608], [3886, 45.4, 586], [3892, 45, 569], [3892, 45, 558]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
-  {"id": "north_ring", "kind": "tunnel", "points": [[3892, 45, 558], [3892, 45, 547], [3884, 44.6, 529], [3864, 44, 512], [3850, 44, 510]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
-  {"id": "heart_way", "kind": "tunnel", "points": [[3850, 44, 510], [3850.0, 44, 521.0], [3850.0, 41, 538.0], [3850, 41, 558]], "width_m": 6, "height_m": 6, "way": {"section": "square"}},
-  {"id": "rot_way", "kind": "tunnel", "points": [[3850, 41, 558], [3830.0, 41, 558.0], [3817.5, 43, 558.0], [3808, 43, 558]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
-  {"id": "west_ring", "kind": "tunnel", "points": [[3808, 43, 558], [3808, 43, 569], [3814, 44.2, 586], [3826, 46.4, 608], [3838, 47, 621], [3850, 47, 622]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}}
- ]
+  "id": "star_circle_barrow",
+  "lining": "star_barrow",
+  "name": "Star-Circle Barrow",
+  "place": "blight_edged_star_circle",
+  "seed": 2832,
+  "note": "What the star-circle stands on: a ring of great stones under the hill, older than the druids who sing above it, where the rot first came up out of the ground.",
+  "site": {"yard": {"at": [3850, 53.5, 680], "radius_m": 7, "wall_steep": 2.2}, "gorge": {"from": [3850, 58.5, 712], "to": [3850, 53.5, 680], "width_m": [14, 12], "wall_steep": 1.6}},
+  "entrances": [
+    {"tunnel": "low_door", "pin": "star_circle_barrow_low_door", "name": "Star-Circle Barrow"}
+  ],
+  "wings": [
+    {"name": "The Ring", "levels": [28, 30], "pieces": ["low_door", "threshold", "sun_way", "sun_sill", "east_ring", "beds", "east_ring_2", "bone_cell", "north_ring", "song_cell", "store_way", "sap_store", "tenth_way", "tenth_cell", "tenth_look", "tenth_sill"]},
+    {"name": "The Black Side", "levels": [29, 31], "pieces": ["dark_ring", "rot_cell", "west_ring", "sour_cell", "west_ring_2", "den_in", "den", "den_out"]},
+    {"name": "The Heart", "levels": [30, 32], "pieces": ["heart_way", "heart", "rot_way"]}
+  ],
+  "pools": [],
+  "fittings": [
+    {"kind": "door", "id": "barrow_stone_door", "at": [3823.5, 42, 558], "yaw": -90, "name": "Stone door", "opens": "hand", "from": "behind", "blows": 3, "look": "stone", "open": "Push the stones back", "shut": "Walled up from the inside, course on course. Whoever did it was more afraid of this side.", "says": "The last course slides home, and the smell of the black side comes in past you."},
+    {"kind": "secret", "is": "wall", "id": "barrow_tenth_wall", "at": [3880.5, 45.0, 531.1], "yaw": 121.0, "clues": ["clean_joint", "draught"], "distance_m": 7, "open": "Lean on the stone without a spiral", "says": "Every stone in this ring is carved but one. It turns on a pebble, and somebody has kept the pebble oiled.", "close": "Turn the plain stone back"},
+    {"kind": "secret", "is": "wall", "id": "barrow_store_wall", "at": [3850, 44, 498.6], "yaw": 0, "clues": ["light", "scratches"], "distance_m": 7, "open": "Lean where the honey light comes through", "says": "The slab grinds round, and the whole cell goes gold.", "close": "Shut the gold away"},
+    {"kind": "secret", "is": "wall", "id": "barrow_den_wall", "at": [3844.6, 50, 649.2], "yaw": 85, "clues": ["paws", "draught"], "distance_m": 8, "open": "Lean where the paw prints go in", "says": "Not stone at all but dry earth and roots, and behind it the smell of a very large badger who left in a hurry.", "close": "Pull the roots across"},
+    {"kind": "secret", "is": "stone", "id": "barrow_singers_stone", "at": [3886, 45.5, 595.4], "yaw": 180, "open": "Work the marked stone loose", "name": "What the Fourth Singer Hid from the Others"},
+    {"kind": "secret", "is": "writing", "id": "barrow_ring_writing", "at": [3872, 46.5, 532.9], "yaw": 0, "open": "Read what the tenth cut", "name": "I HEARD THEM START WITHOUT ME. I DID NOT MIND"},
+    {"kind": "cache", "look": "coffer", "id": "barrow_grave_goods", "at": [3896, 45, 553.5], "name": "Grave Goods", "yaw": -45},
+    {"kind": "secret", "is": "bottom", "id": "barrow_grave_bottom", "of": "barrow_grave_goods", "open": "Lift the antler tray", "name": "Goods for a Longer Journey"},
+    {"kind": "cache", "look": "log", "id": "barrow_singers_box", "at": [3843.2, 44, 504.4], "name": "Singer’s Box", "yaw": 45},
+    {"kind": "cache", "look": "crock", "id": "barrow_offering", "at": [3803.5, 43, 553.5], "name": "Last Offering", "yaw": 45},
+    {"kind": "cache", "look": "casket", "id": "barrow_tenth_casket", "at": [3874.6, 46.5, 538.4], "name": "Kept for the Tenth", "yaw": -135},
+    {"kind": "cache", "look": "crock", "id": "barrow_sap_jar", "at": [3850, 44, 485.6], "name": "The Last Clean Sap", "yaw": 0},
+    {"kind": "cache", "look": "log", "id": "barrow_badger_heap", "at": [3829.2, 49.6, 648.2], "name": "Everything the Badger Liked", "yaw": 120},
+    {"kind": "mark", "id": "barrow_songline", "at": [3855.6, 44, 505], "yaw": -50, "name": "Cut into the stone · Nine lines of a song, each in a different hand. The tenth line is only a row of short strokes, as if someone was keeping time and waiting.", "label": "Read the song", "on": "slab"},
+    {"kind": "mark", "id": "barrow_sill_note", "at": [3852, 47, 585.5], "yaw": 180, "on": "slab", "label": "Read the sill", "name": "Cut into the sill · On the shortest day the sun comes in at the low door, runs the length of this passage and touches the basin. It did so every year until the year the rot came up. Since then it stops at the warden’s back."}
+  ],
+  "build": {"room": {"plan": "octagon", "roof": "steps"}, "way": {"section": "square"}, "rock": {"kind": "dressed", "wear": 0.3}},
+  "pieces": [
+    {"id": "threshold", "kind": "chamber", "at": [3850, 47, 622], "size": [9, 9, 9], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
+    {"id": "beds", "kind": "chamber", "at": [3885, 45.5, 589], "size": [7.5, 7.5, 7.5], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
+    {"id": "bone_cell", "kind": "chamber", "at": [3892, 45, 558], "size": [8, 8, 8], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
+    {"id": "song_cell", "kind": "chamber", "at": [3850, 44, 510], "size": [9.5, 9, 9.5], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
+    {"id": "rot_cell", "kind": "chamber", "at": [3808, 43, 558], "size": [8, 8, 8], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
+    {"id": "sour_cell", "kind": "chamber", "at": [3814, 44.2, 588], "size": [7.5, 7.5, 7.5], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
+    {"id": "heart", "kind": "chamber", "at": [3850, 41, 558], "size": [20, 18, 20], "pillars": [], "form": {"plan": "octagon", "roof": "steps", "spring": 0.62}},
+    {"id": "sun_sill", "kind": "chamber", "at": [3850, 47, 582.5], "size": [3, 5.2, 5], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+    {"id": "tenth_cell", "kind": "chamber", "at": [3872, 46.5, 536], "size": [4.6, 6.2, 4.6], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
+    {"id": "tenth_sill", "kind": "chamber", "at": [3865.6, 46.5, 542.4], "size": [2.8, 4.8, 2.8], "pillars": [], "yaw_deg": 45, "form": {"plan": "box", "roof": "flat"}},
+    {"id": "sap_store", "kind": "chamber", "at": [3850, 44, 488.5], "size": [4.2, 5, 4.2], "pillars": [], "form": {"plan": "octagon", "roof": "steps"}},
+    {"id": "den", "kind": "chamber", "at": [3832, 49.6, 646], "size": [5, 4.8, 4.4], "pillars": [], "form": {"plan": "cave", "roof": "dome"}, "rock": {"kind": "earth"}},
+    {"id": "low_door", "kind": "tunnel", "points": [[3850, 53.5, 677], [3850, 53.5, 671], [3850, 50, 653], [3850, 50, 646], [3850, 47, 631.5], [3850, 47, 622]], "width_m": 6, "height_m": 6.5, "way": {"section": "square"}, "daylight": true},
+    {"id": "sun_way", "kind": "tunnel", "points": [[3850, 47, 622], [3850, 47, 611], [3850, 47, 596], [3850, 47, 582.5]], "width_m": 4.2, "height_m": 4.6, "way": {"section": "square"}},
+    {"id": "east_ring", "kind": "tunnel", "points": [[3850, 47, 622], [3862, 47, 621], [3874, 46.4, 608], [3885, 45.5, 589]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
+    {"id": "east_ring_2", "kind": "tunnel", "points": [[3885, 45.5, 589], [3891, 45, 572], [3892, 45, 566], [3892, 45, 558]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
+    {"id": "north_ring", "kind": "tunnel", "points": [[3892, 45, 558], [3892, 45, 547], [3884, 44.6, 529], [3864, 44, 512], [3850, 44, 510]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
+    {"id": "dark_ring", "kind": "tunnel", "points": [[3850, 44, 510], [3836, 44, 512], [3820, 43.6, 524], [3809.5, 43, 543], [3808, 43, 558]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
+    {"id": "west_ring", "kind": "tunnel", "points": [[3808, 43, 558], [3808, 43, 567], [3809.5, 43.4, 574], [3814, 44.2, 588]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
+    {"id": "west_ring_2", "kind": "tunnel", "points": [[3814, 44.2, 588], [3818.5, 44.3, 596], [3826, 46.4, 608], [3838, 47, 621], [3850, 47, 622]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
+    {"id": "heart_way", "kind": "tunnel", "points": [[3850, 44, 510], [3850, 44, 521], [3850, 41, 536], [3850, 41, 558]], "width_m": 6, "height_m": 6, "way": {"section": "square"}},
+    {"id": "rot_way", "kind": "tunnel", "points": [[3850, 41, 558], [3829, 41, 558], [3818, 43, 558], [3808, 43, 558]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "square"}},
+    {"id": "tenth_way", "kind": "tunnel", "points": [[3884, 44.6, 529], [3879.5, 45.1, 531.7], [3872, 46.5, 536]], "width_m": 4, "height_m": 4.6, "way": {"section": "square"}},
+    {"id": "tenth_look", "kind": "tunnel", "points": [[3872, 46.5, 536], [3865.6, 46.5, 542.4]], "width_m": 4, "height_m": 4.6, "way": {"section": "square"}},
+    {"id": "store_way", "kind": "tunnel", "points": [[3850, 44, 510], [3850, 44, 500], [3850, 44, 495], [3850, 44, 488.5]], "width_m": 4, "height_m": 4.5, "way": {"section": "square"}},
+    {"id": "den_in", "kind": "tunnel", "points": [[3850, 50, 649.5], [3842, 50, 649], [3832, 49.6, 646]], "width_m": 4, "height_m": 4.5, "way": {"section": "round"}, "rock": {"kind": "earth"}},
+    {"id": "den_out", "kind": "tunnel", "points": [[3832, 49.6, 646], [3826.5, 49.2, 637], [3825, 47.6, 622], [3826, 46.4, 608]], "width_m": 4, "height_m": 4.5, "way": {"section": "round"}, "rock": {"kind": "earth"}}
+  ]
 }
