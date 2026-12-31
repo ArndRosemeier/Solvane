@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.124 (2026-12-31)
+
+- When two dens with crews meet on the ground between them, only their pairs go there: somebody always stays at home, and a
+  den that hunts you sends nobody. A clash is the same at every monster density.
+
 ## 1.123 (2026-12-31)
 
 - Nothing changes in the game. The guide for dungeons names the shared systems that are there now, and the list opens.
