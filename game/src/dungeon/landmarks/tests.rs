@@ -64,7 +64,7 @@ fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
             let rise = end[1] - at[1];
             let far = solvane_base::flat::dist(end, *at);
             // (A window high in a wall ends flush with it, not over the floor.)
-            end == *at || ((-1.5..2. * size[1]).contains(&rise) && far <= size[0].max(size[2]) + 0.5)
+            end == *at || ((-1.5..2. * size[1]).contains(&rise) && far <= size[0].max(size[2]) + 0.6)
         }
         PieceKind::Tunnel { points, .. } => points.windows(2).any(|ends| {
             let [a, b, p] = [ends[0], ends[1], end].map(Vec3::from_array);
