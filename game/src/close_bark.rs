@@ -7,9 +7,10 @@ use engine::prelude::*;
 use engine::{AlbedoMap, BuiltMesh};
 
 /// The prop's key, its set in `calibration/assets/textures` (a grey one, so that the
-/// prop's colours tint it), how many metres one tile covers, and how far the wood has
+/// prop's colours tint it), how many metres one tile covers, and how far wood or bone has
 /// gone grey (0: the picture's own colours, 1: no colour left).
-const CLOSE: [(&str, &str, f32, f32); 1] = [("letter_tree", "silver_snag", 1.7, 0.6)];
+const CLOSE: [(&str, &str, f32, f32); 3] =
+    [("letter_tree", "silver_snag", 1.7, 0.6), ("mammoth_bones", "old_bone", 1.1, 0.3), ("mammoth_skull", "old_bone", 1.1, 0.0)];
 
 /// The mean of the grey sets, linear: a set as bright as this leaves the prop's colour alone.
 const MIDDLE: f32 = 0.28;

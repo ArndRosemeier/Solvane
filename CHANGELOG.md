@@ -9,6 +9,16 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   you see far. It lies in the low ground, and hills stand out of it. The even grey veil over everything is gone.
   Dust storms stand in banks as well, brown and faster. Steam and smoke behind a bank are hidden by it.
 
+## 1.384 (2026-12-31)
+
+- Three new sights in the Steam-Vent Valleys. In **the Mammoth Graveyard** the old ones lie on warm ground, whole skeletons and skulls with their tusks; some days a living one stands among them. Round the pools of **the Small Kettles**
+  five holes blow, each to a beat of its own, and between them stands a cart full of brass that nobody could pull out. **The Still Hollow** is quiet: hinds and a fox lie in the yellow grass as if asleep, and in the middle stands a sledge, still packed.
+- For makers: the hero kinds of small places can be dressed as well (`dress` in pockets.json), and their rocks take the stone of their region.
+
+## 1.383 (2026-12-31)
+
+- The game starts again. Since the Soot-Glass Caldera got its places that change hands (1.381), two kinds in the Verdant Rim next door had no room left, and that stopped the start. They are taken out of the Rim's list.
+
 ## 1.382 (2026-12-31)
 
 - In the Whispering Deepwood one of the dwarves' trails no longer ends on a rock nobody can climb, and the great silver-veined stump is solid in its middle.
