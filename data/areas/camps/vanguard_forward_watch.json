@@ -1,0 +1,24 @@
+{
+  "note": "Two of Solkara's Vanguard, farther out than their road goes, counting how many priests come by.",
+  "id": "vanguard_forward_watch",
+  "name": "Vanguard forward watch",
+  "faction": "vanguard_of_solkara",
+  "spread_m": 4,
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "vanguard_lancer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "vanguard_sun_caller",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

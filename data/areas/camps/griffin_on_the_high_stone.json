@@ -1,0 +1,15 @@
+{
+  "note": "A griffin that eats up here, where nothing can look at it from below.",
+  "id": "griffin_on_the_high_stone",
+  "name": "Griffin on the high stone",
+  "mobs": [
+    {
+      "creature": "crag_griffin",
+      "count": [
+        1,
+        1
+      ],
+      "level": -4
+    }
+  ]
+}

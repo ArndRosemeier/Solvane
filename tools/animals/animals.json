@@ -165,6 +165,11 @@
     "Sitting2StandStraght": ""
    }
   },
+  "ash-ram": {
+    "from": "bighorn-sheep",
+    "texture": 512,
+    "clips": {"Idle": "", "Stomping_1": "", "GrazingOnSpotA_1": "", "WalkMedium_F": "", "RunFast_F": "", "HitLegFL2RunFast_F": "", "WalkSlowWounded2Lying": "", "Idle2Sitting": "", "Sitting_1": "", "Sitting2Idle": "", "LyingBreathing": ""}
+  },
   "bighorn-sheep": {
    "dropNodes": [
     "Trophy"

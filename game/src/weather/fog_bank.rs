@@ -5,6 +5,7 @@
 use engine::local_fog::{FogBanks, LocalFog, LocalFogId};
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
+use solvane_base::srgb::Srgb;
 use solvane_rules::sky_sense::thickness;
 
 /// How far one sees into a bank when the fog is thin and when it is thickest, m.
@@ -36,6 +37,9 @@ const SUN_SHARE: f32 = 0.2;
 /// What each of them does to the light in it (linear).
 const FOG: Vec3 = Vec3::new(0.73, 0.78, 0.84);
 const DUST: Vec3 = Vec3::new(0.40, 0.31, 0.22);
+/// Earth in the air: what a storm blows about where the region names no other colour. It is dull and
+/// dark, for the sun in it adds the glow (a redder one turned the whole view orange, a filter again).
+pub(super) const EARTH: Srgb = Srgb([150, 138, 124]);
 /// So much faster than fog a storm drives its dust along, for each m/s of wind.
 const BLOWN: f32 = 2.5;
 
@@ -51,8 +55,10 @@ pub(super) struct FogBank {
 }
 
 impl FogBank {
-    /// Once a frame: `fog` as the sky has it and how much of it is dust, `wind` in m/s.
-    pub fn follow(&mut self, world: &mut World, c: &Continent, eye: Vec3, [fog, dust]: [f32; 2], wind: f32, dt: f32) -> EngineResult<()> {
+    /// Once a frame: `fog` as the sky has it and how much of it is dust, the colour of that dust,
+    /// `wind` in m/s.
+    #[allow(clippy::too_many_arguments)]
+    pub fn follow(&mut self, world: &mut World, c: &Continent, eye: Vec3, [fog, dust]: [f32; 2], storm: Srgb, wind: f32, dt: f32) -> EngineResult<()> {
         let thick = thickness(fog);
         if thick <= 0.01 {
             self.lift(world);
@@ -74,13 +80,13 @@ impl FogBank {
         let foot = low_ground(&self.around, here);
         self.foot = if new { foot } else { self.foot + (foot - self.foot) * (SETTLES * dt).min(1.0) };
         self.way += Vec3::new(0.85, 0.0, 0.53) * ((0.5 + (0.8 + BLOWN * dust) * wind) * dt);
-        let fog = body(eye, self.foot, thick, dust, self.way);
+        let fog = body(eye, self.foot, thick, tint(dust, storm), self.way);
         match self.shown {
             Some(id) => world.local_fog_mut().set(id, fog)?,
             None => self.shown = Some(world.local_fog_mut().spawn(fog)?),
         }
         let l = world.light().clone();
-        world.set_haze(Some(grey(l.color, l.ambient, self.foot, thick, dust)));
+        world.set_haze(Some(grey(l.color, l.ambient, self.foot, thick, FOG.lerp(dirt(storm), dust))));
         Ok(())
     }
 
@@ -102,21 +108,29 @@ fn low_ground(around: &[f32], here: f32) -> f32 {
 
 /// What is left of the light where banks no longer hide anything, far off: only so much that the
 /// land beyond the drawn fog is lost in it. Near things keep their colours.
-fn grey(sun: Vec3, sky: f32, foot: f32, thick: f32, dust: f32) -> Haze {
-    let light = (sun * (1.0 - sky) * SUN_SHARE + Vec3::splat(sky * 0.85)) * FOG.lerp(DUST, dust);
+fn grey(sun: Vec3, sky: f32, foot: f32, thick: f32, air: Vec3) -> Haze {
+    let light = (sun * (1.0 - sky) * SUN_SHARE + Vec3::splat(sky * 0.85)) * air;
     let color = Color { r: light.x, g: light.y, b: light.z, a: 1.0 };
     Haze::new(color, HAZE_M / thick).thinning_above(foot, 30.0)
 }
 
-/// The colour of the bank: white fog, or earth in the air. The earth is dull and dark here, for the
-/// sun in it adds the glow (a redder one turned the whole view orange, a filter again).
-fn tint(dust: f32) -> Color {
-    let (fog, earth) = (rgb(222, 229, 236), rgb(150, 138, 124));
+/// What a storm of this colour does to the light in it: as `DUST` is to `EARTH`.
+fn dirt(storm: Srgb) -> Vec3 {
+    let linear = |c: Srgb| {
+        let c = Color::from(c);
+        Vec3::new(c.r, c.g, c.b)
+    };
+    DUST * linear(storm) / linear(EARTH)
+}
+
+/// The colour of the bank: white fog, or what the storm has in the air.
+fn tint(dust: f32, storm: Srgb) -> Color {
+    let (fog, earth) = (rgb(222, 229, 236), Color::from(storm));
     let mix = |a: f32, b: f32| a + (b - a) * dust;
     Color { r: mix(fog.r, earth.r), g: mix(fog.g, earth.g), b: mix(fog.b, earth.b), a: 1.0 }
 }
 
-fn body(eye: Vec3, foot: f32, thick: f32, dust: f32, way: Vec3) -> LocalFog {
+fn body(eye: Vec3, foot: f32, thick: f32, color: Color, way: Vec3) -> LocalFog {
     let at = |[thin, most]: [f32; 2]| thin + (most - thin) * thick;
     let high = at(HIGH_M);
     let tall = DOWN_M + high * 1.6;
@@ -129,7 +143,7 @@ fn body(eye: Vec3, foot: f32, thick: f32, dust: f32, way: Vec3) -> LocalFog {
         .drift(way)
         .banks(FogBanks { size_m: BANK_M, clear: at(CLEAR), lane: at(LANE), high_m: high, foot_m: DOWN_M })
         .forward(0.35)
-        .color(tint(dust))
+        .color(color)
         // It comes and goes with the weather.
         .opacity((thick * 6.0).min(1.0))
         .seed(29)
@@ -141,7 +155,7 @@ mod tests {
 
     /// How far one sees along the ground from 16 places in 16 directions each, m, sorted: at most 260.
     fn sights(thick: f32) -> Vec<f32> {
-        let f = body(Vec3::new(0.0, 52.0, 0.0), 50.0, thick, 0.0, Vec3::new(400.0, 0.0, 90.0));
+        let f = body(Vec3::new(0.0, 52.0, 0.0), 50.0, thick, tint(0.0, EARTH), Vec3::new(400.0, 0.0, 90.0));
         f.validate().unwrap();
         let sight = |k: usize| {
             let from = Vec3::new((k / 64) as f32 * 40.0 - 60.0, 52.0, (k / 16 % 4) as f32 * 40.0 - 60.0);
@@ -171,7 +185,7 @@ mod tests {
         let valley: Vec<f32> = (0..24).map(|i| if i % 2 == 0 { 40.0 } else { 70.0 }).collect();
         assert_eq!(low_ground(&valley, 42.0), 40.0);
         assert_eq!(low_ground(&valley, 70.0), 70.0 - FOOT_M);
-        let f = body(Vec3::ZERO, 40.0, 1.0, 0.0, Vec3::ZERO);
+        let f = body(Vec3::ZERO, 40.0, 1.0, tint(0.0, EARTH), Vec3::ZERO);
         let most = |y: f32| (0..200).map(|i| f.density_at(Vec3::new(i as f32, y, 0.0))).fold(0.0, f32::max);
         assert!(most(42.0) > 0.08 && most(40.0 + HIGH_M[1]) < 0.01);
     }

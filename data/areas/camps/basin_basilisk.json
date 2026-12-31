@@ -1,0 +1,29 @@
+{
+  "note": "A badlands basilisk on its round between warm stones. Whoever stands about here in stone met one.",
+  "id": "basin_basilisk",
+  "name": "Badlands basilisk",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 5.0
+  },
+  "mobs": [
+    {
+      "creature": "badlands_basilisk",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
