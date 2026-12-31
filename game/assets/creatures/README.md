@@ -21,6 +21,8 @@ with their mist and glowing eyes as `volumes` beside it.
 
 | File | Bestiary creature | From |
 | --- | --- | --- |
+| `creature_lode_borer.glb`, `_young`, `_old` | lode_borer, lode_borer_young, old_greenback | AssetGenerator #333 (`creature_lode_borer*`), built 2026-12-31: one beast in three ages, copper to verdigris |
+| `creature_loose_wall.glb` | loose_wall (a source: `data/mobs.json`) | `tools/creatures/loose_wall.py`, built 2026-12-31: 154 stones that fall as something breaks through |
 | `creature_slag_wing.glb` | slag_wing, young_lava_drake | AssetGenerator #284, original OpenAI concept to Hunyuan3D v3, 25 joints and five clips. |
 | `creature_frost_drake.glb` | frost_drake, crystal_wyrm | AssetGenerator #284, Slag-wing rig with a cold palette for scales, membranes and horn tips. |
 | `creature_mirror_thrall.glb` | mirror_thrall | Original procedural mirror and five clips. See below. |
