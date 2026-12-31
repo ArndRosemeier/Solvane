@@ -40,6 +40,8 @@ impl Augment {
 
 /// The training dummy's creature id and innate tag ([`Rules::training_dummy_sheet`]).
 pub const TRAINING_DUMMY: &str = "training_dummy";
+/// The tag of a thing that enemies come out of.
+pub const SOURCE: &str = "source";
 /// A unit with this tag never recovers health out of combat (the dummy).
 pub const NO_REGEN: &str = "no_regen";
 
@@ -947,6 +949,22 @@ impl Rules {
             spellcraft: 1.0,
             climb: 0.0,
         }
+    }
+
+    /// What enemies come out of (`mobs.json` `sources`): it stands there and can be destroyed.
+    pub fn source_sheet(&self, source: &SourceDef, level: u32, difficulty: &str) -> Result<Sheet, LoadError> {
+        let (soft_hp, _) = self.mobs.fledgling.at(level);
+        let mut s = Sheet {
+            name: source.name.clone(),
+            tags: vec!["mob".into(), SOURCE.into(), NO_REGEN.into()],
+            max_hp: self.mobs.curves.hp.at(level as f32) * source.hp * soft_hp,
+            immune: Immunity { rank: vec![], family: vec![Cc::Mez, Cc::Charm, Cc::Fear] },
+            weakness: source.weakness.clone(),
+            abilities: vec![],
+            ..self.training_dummy_sheet(level)
+        };
+        apply_power(&mut s, self.power(Side::Mob, difficulty)?);
+        Ok(s)
     }
 
     /// A pet of `pet` for an owner of `level`.

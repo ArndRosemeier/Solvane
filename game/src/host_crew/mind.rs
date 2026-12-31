@@ -37,7 +37,7 @@ impl Host {
         }
     }
 
-    pub(super) fn crew_says(&mut self, by: UnitId, word: CrewWord) {
+    pub(in crate::host) fn crew_says(&mut self, by: UnitId, word: CrewWord) {
         self.emit(Event::CrewSays { by, word });
     }
 

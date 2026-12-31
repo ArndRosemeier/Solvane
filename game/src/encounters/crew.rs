@@ -106,6 +106,85 @@ pub struct CrewPart {
     pub posts: Vec<[f32; 3]>,
 }
 
+/// A nest, an egg sac or a grave: a thing one can destroy, and what comes out of it, a few
+/// at a time (host_nests.rs). The monster density decides how many of them there are.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Nest {
+    /// Its camp has this id.
+    pub id: String,
+    pub name: String,
+    /// What it is: one of `mobs.json` `sources`.
+    pub source: String,
+    pub level: u32,
+    /// `[x, y, z]`, on the floor.
+    pub at: [f32; 3],
+    #[serde(default)]
+    pub yaw_deg: f32,
+    /// The lowest monster density at which it is there.
+    #[serde(default = "low")]
+    pub from: Population,
+    /// It wakes when a visitor comes this near (m) and nothing is in between.
+    pub wakes_m: f32,
+    /// Who comes out, those of one list together.
+    pub broods: Vec<Vec<Member>>,
+    /// Whoever of them falls gets up once more, as long as this stands.
+    #[serde(default)]
+    pub rises: bool,
+}
+
+/// What a camp has to do with its nest. Its first mob is the thing itself.
+#[derive(Clone, Debug, engine_shelf::Keep)]
+pub struct NestPart {
+    pub from: Population,
+    /// Per mob after the first, which brood it is of.
+    pub brood: Vec<usize>,
+    pub wakes_m: f32,
+    pub rises: bool,
+}
+
+impl Nest {
+    pub fn camp(&self) -> Result<Camp, EncounterError> {
+        let mut why = vec![];
+        if !(1.5..=20.0).contains(&self.wakes_m) {
+            why.push("wakes from 1.5 to 20 m");
+        }
+        if self.broods.is_empty() || self.broods.iter().any(|b| !(1..=3).contains(&b.len())) {
+            why.push("has broods of one to three (one alone has to beat them)");
+        }
+        if self.broods.iter().flatten().any(|m| m.from != Population::Low) {
+            why.push("sends out the same at every density; give more nests a `from` instead");
+        }
+        if !why.is_empty() {
+            return Err(EncounterError(format!("nest {}: a nest {}", self.id, why.join("; "))));
+        }
+        let thing = Member { creature: self.source.clone(), level: self.level, at: [0.; 2], yaw_deg: self.yaw_deg, from: self.from };
+        let brood = self.broods.iter().enumerate().flat_map(|(i, b)| b.iter().map(move |_| i)).collect();
+        Ok(Camp {
+            id: self.id.clone(),
+            name: self.name.clone(),
+            at: [self.at[0], self.at[2]],
+            y: Some(self.at[1]),
+            mobs: std::iter::once(&thing).chain(self.broods.iter().flatten()).map(Member::mob).collect(),
+            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises }),
+            ..Camp::empty()
+        })
+    }
+}
+
+impl Member {
+    fn mob(&self) -> CampMob {
+        CampMob {
+            creature: self.creature.clone(),
+            level: self.level,
+            at: self.at,
+            yaw_deg: self.yaw_deg,
+            role: super::folk(),
+            perch_y: None,
+        }
+    }
+}
+
 impl CrewPart {
     pub fn out(&self, slot: usize, density: Population) -> bool {
         self.from.get(slot).is_some_and(|from| *from <= density)
@@ -239,17 +318,7 @@ impl Crew {
             from: mobs.iter().map(|m| m.from.max(least)).collect(),
             posts: posts.clone(),
         };
-        let mobs = |mobs: &[Member]| {
-            let one = |m: &Member| CampMob {
-                creature: m.creature.clone(),
-                level: m.level,
-                at: m.at,
-                yaw_deg: m.yaw_deg,
-                role: super::folk(),
-                perch_y: None,
-            };
-            mobs.iter().map(one).collect::<Vec<_>>()
-        };
+        let mobs = |mobs: &[Member]| mobs.iter().map(Member::mob).collect::<Vec<_>>();
         let mut out = vec![Camp {
             id: self.home_id(),
             name: self.name.clone(),

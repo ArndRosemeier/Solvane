@@ -14,7 +14,7 @@ impl Host {
         for &unit in self.mobs.awake() {
             let m = &self.mobs[&unit];
             let u = self.fight.unit(m.unit);
-            if u.alive() && u.engaged() && !m.returning && !u.charmed() && !m.training() {
+            if u.alive() && u.engaged() && !m.returning && !u.charmed() && !m.lifeless() {
                 if let Some(t) = u.target() {
                     pulls.push((m.unit, t));
                 }
@@ -43,7 +43,7 @@ impl Host {
                     || o.gone()
                     || o.wild.is_some()
                     || ou.charmed()
-                    || o.training()
+                    || o.lifeless()
                     // Two bands at blows in one camp don't call each other.
                     || self.fight.foes(mob, other)
                     || self.not_its_fight(o, who)

@@ -17,6 +17,11 @@ impl Mob {
     pub fn training(&self) -> bool {
         self.creature == TRAINING_DUMMY
     }
+
+    /// A thing, not a creature: it notices nobody, calls nobody and pays nothing.
+    pub fn lifeless(&self) -> bool {
+        self.source || self.training()
+    }
 }
 
 impl Host {
