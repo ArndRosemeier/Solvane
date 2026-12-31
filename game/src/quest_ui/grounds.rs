@@ -47,7 +47,7 @@ pub(super) fn dungeon_at(dungeons: &[Arc<Warren>], at: [f32; 3]) -> Option<usize
 
 impl Grounds {
     /// `land`: how high the land is.
-    pub fn of(camps: &[Camp], dungeons: &[Arc<Warren>], land: impl Fn(f32, f32) -> f32) -> Grounds {
+    pub fn of<'a>(camps: impl IntoIterator<Item = &'a Camp>, dungeons: &[Arc<Warren>], land: impl Fn(f32, f32) -> f32) -> Grounds {
         let mut all = Grounds::default();
         for camp in camps {
             all.add(camp, dungeons, &land);

@@ -275,7 +275,7 @@
     "no_damage_for": 6,
     "sanctuary_leash": 6,
     "reset": "walk home, immune, normal out-of-combat recovery",
-    "note": "A mob gives up when it is farther than this from its spawn anchor and has taken no damage for 6 s, or 6 s after the player crosses a Sanctuary Threshold (towns, waystations, dungeon entrances). A bottom dweller turns immediately at its seabed limit, even under fire. A retreating mob keeps its current HP and recovers at the normal out-of-combat rate on the walk home and after arrival."
+    "note": "A mob gives up when it is farther than this from its spawn anchor and has taken no damage for 6 s, or, outdoors, once it has run as far from where the fight began as its pace allows (mobs.json `paces`, `gives_up_m`) and was not hurt for as long, or 6 s after the player crosses a Sanctuary Threshold (towns, waystations, dungeon entrances). A bottom dweller turns immediately at its seabed limit, even under fire. A retreating mob keeps its current HP and recovers at the normal out-of-combat rate on the walk home and after arrival."
   },
   "flee": {
     "families": {
@@ -336,6 +336,10 @@
     "clock": "world",
     "note": "Seconds of world time (time the world's host plays). Named spawns sit on a placeholder's spot: each placeholder has a 10% chance outdoors and a 30% chance underground to be the named instead. Bosses come back after 2 h, Sovereigns after 6 h. Night-only spawns appear only between dusk and dawn. Groups of a start town's ring (starter_rings.json) come back after `starter` seconds whatever their rank, so a party of four does not empty it. Whatever its time, nobody of a dungeon comes back while a player is inside, nor sooner than `dungeon_absent` seconds after the last one left.",
     "starter": 150
+  },
+  "holders": {
+    "change_m": 400.0,
+    "note": "Places of the open land that several groups hold in turn (a region's file, `holders`). At dusk and dawn others may move in, but only while no player is within change_m and everyone there sleeps (camps sleep past 300 m), so nobody sees it happen. The dead stay dead for their own time. A place's `own` people stay for as long as a player's quest hunts them."
   },
   "day_night": {
     "swap": "out_of_sight",

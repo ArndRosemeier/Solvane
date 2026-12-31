@@ -162,6 +162,23 @@ pub struct Habitat {
     pub prey: Vec<String>,
 }
 
+impl Habitat {
+    /// Whether `p` is as steep as it likes, and far enough from roads and towns.
+    pub(crate) fn suits(&self, continent: &Continent, p: P2) -> bool {
+        (self.slope[0]..=self.slope[1]).contains(&continent.slope(p[0], p[1])) && !self.shuns(continent, p)
+    }
+
+    /// Whether a road or a town is too near for it at `p`.
+    fn shuns(&self, continent: &Continent, p: P2) -> bool {
+        let far = |what: &str| self.avoids.get(what).copied();
+        far("road").is_some_and(|m| continent.road_at(p[0], p[1]).is_some_and(|r| r.distance < m))
+            || far("town").is_some_and(|m| {
+                (continent.map.places.iter())
+                    .any(|pl| pl.kind == "settlement" && dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + m)
+            })
+    }
+}
+
 fn any_slope() -> [f32; 2] {
     [0.0, 0.45]
 }
@@ -835,21 +852,8 @@ pub fn homes(
                 );
             score *= if near <= wm { 1.0 } else { 0.35 };
         }
-        if let Some(&road) = habitat.avoids.get("road") {
-            if continent
-                .road_at(p[0], p[1])
-                .is_some_and(|r| r.distance < road)
-            {
-                return None;
-            }
-        }
-        if let Some(&town) = habitat.avoids.get("town") {
-            let near = continent.map.places.iter().any(|pl| {
-                pl.kind == "settlement" && dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + town
-            });
-            if near {
-                return None;
-            }
+        if habitat.shuns(continent, p) {
+            return None;
         }
         (score > 0.02).then_some(Home {
             at: p,

@@ -53,7 +53,7 @@ const MENDS: usize = 12;
 /// Its way comes at least this near to the player it is for.
 const SEEN_M: f32 = 420.0;
 /// Animals climb no bank higher than this from one stride to the next, metres.
-const STRIDE_M: f32 = 4.0;
+pub(super) const STRIDE_M: f32 = 4.0;
 const BANK_M: f32 = 2.8;
 /// Whales follow the coast within this many degrees.
 const ALONG_DEG: f32 = 38.0;
@@ -71,25 +71,55 @@ pub(super) struct Country<'a> {
     pub events: &'a EventsFile,
 }
 
+/// What crosses the land: how far it goes, and where it may.
+pub(super) struct Passing<'a> {
+    pub way_m: [f32; 2],
+    /// How near it passes whom it comes by.
+    pub passes_m: [f32; 2],
+    /// How long a column it is, and how far from everybody all of that sets out.
+    pub strung_m: f32,
+    pub starts_m: f32,
+    /// The country it sets out in and passes somebody in.
+    pub open_to: &'a dyn Fn([f32; 2]) -> bool,
+    /// What it costs to walk over a place.
+    pub toll: &'a dyn Fn([f32; 2]) -> f32,
+    /// Whether it may go there between the points of the lattice too.
+    pub clear: &'a dyn Fn(&Way) -> bool,
+}
+
 impl Country<'_> {
     /// A way for a herd that passes one of `players` and sets out far from
     /// all of them.
     pub fn way(&self, players: &[Pos], rng: &mut Rng) -> Option<Vec<[f32; 2]>> {
         let def = &self.events.herd;
+        self.passing(players, players, rng, &Passing {
+            way_m: def.way_m,
+            passes_m: def.passes_m,
+            strung_m: def.strung_m,
+            starts_m: def.starts_m,
+            open_to: &|p| self.crosses(p),
+            toll: &|p| self.toll(p),
+            clear: &|way| self.off_farms(way),
+        })
+    }
+
+    /// A way that passes one of those it is `meant` for and sets out far from
+    /// all `players`.
+    pub fn passing(&self, meant: &[Pos], players: &[Pos], rng: &mut Rng, def: &Passing) -> Option<Vec<[f32; 2]>> {
         let asked = RefCell::new(HashMap::new());
         let cell = |p: [f32; 2]| p.map(|v| (v / ASKED_M).round() as i32);
         let toll = |p: [f32; 2]| {
             let at = cell(p);
-            *asked.borrow_mut().entry(at).or_insert_with(|| self.toll(at.map(|v| v as f32 * ASKED_M)))
+            *asked.borrow_mut().entry(at).or_insert_with(|| (def.toll)(at.map(|v| v as f32 * ASKED_M)))
         };
         (0..HERD_TRIES).find_map(|_| {
-            let p = players[(rng.next_u64() % players.len() as u64) as usize];
+            let p = meant[(rng.next_u64() % meant.len() as u64) as usize];
             let (long, passes) = (rng.range(def.way_m), rng.range(def.passes_m));
             let side = if rng.f32() < 0.5 { -passes } else { passes };
             let heading = rng.range([0.0, 360.0]);
             let before = long * rng.range(PASSES_AT);
             let from = Frame::new(p, heading).to_world([side, -before]);
-            if !self.crosses(from) || !self.crosses(Frame::new(from, heading).to_world([0.0, before])) {
+            if !(def.open_to)(from) || !(def.open_to)(Frame::new(from, heading).to_world([0.0, before])) {
                 return None;
             }
             let steps = (long / STEP_M) as usize;
@@ -104,7 +134,7 @@ impl Country<'_> {
             let mut mends = MENDS;
             let line = loop {
                 let line = self.line(from, heading, [steps, HERD_SIDE as usize], &near, &|a, b| self.no_bank(a, b))?;
-                let shut: Vec<_> = line.iter().filter(|&&p| self.toll(p).is_infinite()).map(|&p| cell(p)).collect();
+                let shut: Vec<_> = line.iter().filter(|&&p| (def.toll)(p).is_infinite()).map(|&p| cell(p)).collect();
                 if shut.is_empty() {
                     break line;
                 }
@@ -119,7 +149,7 @@ impl Country<'_> {
             let seen = (0..=(start.long() / STEP_M) as usize).any(|i| flat::dist(p, start.at(i as f32 * STEP_M)) < SEEN_M);
             let good = seen && start.long() >= def.way_m[0] * 0.95 && players.iter().all(|p| far(p) && past(p))
                 && self.walks(&start)
-                && self.off_farms(&start);
+                && (def.clear)(&start);
             good.then_some(way)
         })
     }
@@ -293,7 +323,7 @@ impl Country<'_> {
 
     /// What it costs a herd to walk over `p`: as an animal, and nowhere near
     /// land that somebody works.
-    fn toll(&self, p: [f32; 2]) -> f32 {
+    pub fn toll(&self, p: [f32; 2]) -> f32 {
         if by_settlement(self.continent, p) {
             return f32::INFINITY;
         }
@@ -325,7 +355,7 @@ impl Country<'_> {
 }
 
 /// What it costs to be `off` metres from something to keep clear of.
-fn crowded(off: f32, [never, shy]: [f32; 2]) -> f32 {
+pub(super) fn crowded(off: f32, [never, shy]: [f32; 2]) -> f32 {
     if off < never {
         return f32::INFINITY;
     }
@@ -333,7 +363,7 @@ fn crowded(off: f32, [never, shy]: [f32; 2]) -> f32 {
 }
 
 /// Whether a column with its middle at `p` comes to a field out in the country.
-fn by_field(c: &Continent, p: [f32; 2]) -> bool {
+pub(super) fn by_field(c: &Continent, p: [f32; 2]) -> bool {
     let beside = |k: usize| Frame::new(p, k as f32 * 45.0).to_world([0.0, HALF_M]);
     field(c, p) || (0..8).any(|k| field(c, beside(k)))
 }
@@ -346,13 +376,13 @@ fn by_settlement(c: &Continent, p: [f32; 2]) -> bool {
 
 /// Whether `p` lies in a field out in the country, or on the strip with its
 /// wall or hedge.
-fn field(c: &Continent, [x, z]: [f32; 2]) -> bool {
+pub(super) fn field(c: &Continent, [x, z]: [f32; 2]) -> bool {
     c.is_farmland(x, z) || c.patch_at(x, z).is_some_and(|a| a.in_field(x, z))
 }
 
 /// How far `p` is from the edge of the nearest pocket of the land, as far as
 /// a herd minds.
-fn off_pockets(c: &Continent, p: [f32; 2]) -> f32 {
+pub(super) fn off_pockets(c: &Continent, p: [f32; 2]) -> f32 {
     let far = 160.0;
     let off = |at: [f32; 2], r: f32| flat::dist(p, at) - r;
     let named = c.pockets.iter().flat_map(|k| &k.pockets).map(|k| off(k.spec.at, k.spec.radius_m));

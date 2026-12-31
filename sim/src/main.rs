@@ -25,6 +25,7 @@
 //! combat-sim --matrix --level 8 --foes 1..4             # every class against one to four
 //! combat-sim --class warrior --with cleric,wizard --foes 5 --every 6
 //! combat-sim --dungeon cinderwick_under_vaults          # every group of a place against every class alone
+//! combat-sim --region cinderwick                        # the groups that live in a region of the open land, the same way
 //! combat-sim --matrix --level 8 --foes 2 --run 0.4      # does running away work?
 //! combat-sim --trades --level 8                         # every class against each trade beside a plain fighter
 //! ```
@@ -33,12 +34,13 @@
 //! (friends of the same level), --hands perfect|steady|clumsy, --focus weakest|nearest|helpers|strongest,
 //! --creature ID (repeatable: these creatures of bestiary.json instead of a family),
 //! --trade ID[,ID] (the first enemies have these trades of mob_trades.json, the others none),
-//! --dungeon ID (a place of data/encounters or a small cave; a group's strongest enemy sets the player's level
+//! --dungeon ID (a place of data/encounters or a small cave), --region ID (a region of the open land; a group's strongest enemy sets the player's level
 //! unless --level does), --run SHARE (they run below it).
 //! Groups meet in the room of `simulation.json`; `--room 0` is open ground.
 
 mod dungeon;
 mod groups;
+mod region;
 
 use solvane_rules::sheet::{parse_rank, parse_rarity};
 use solvane_rules::{duel, DuelResult, DuelSpec, GearSpec, Rules};

@@ -993,6 +993,7 @@
       "id": "ash_hound",
       "name": "Ash-hound",
       "family": "blighted",
+      "pace": "swift",
       "levels": [
         22,
         28
@@ -1275,6 +1276,7 @@
       "id": "frost_troll",
       "name": "Frost-troll thrall",
       "family": "humanoid",
+      "pace": "heavy",
       "levels": [
         46,
         54
@@ -4026,6 +4028,27 @@
         }
       ],
       "note": "The oldest crab on the quay warms its shell over a steam vent. The small crabs follow in its tracks."
+    },
+    {
+      "id": "old_bellows",
+      "name": "Old Bellows",
+      "zone": "cinderwick_the_brass_quays",
+      "place": "Overland, on some days, across the wild round the Slag Tooth",
+      "level": 16,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "pace": "heavy",
+      "hp": 2.6,
+      "damage": 1.3,
+      "region": "ashen_archipelago",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "fire_breath"
+        }
+      ],
+      "note": "The slag-wing that never stopped growing. It is too heavy to fly now and walks from vent to vent, on some days only (`great` in the region's file). Far above whoever starts here, and slow enough to be left behind."
     },
     {
       "id": "brinejaw",

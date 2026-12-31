@@ -5,12 +5,39 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## next
 
-- Every road has its guards now, all over the continent: the Valenport Guard, the Yeomanry, the Shire-Wardens, the Pineward Rangers, the Merchant Guild, the Iron-Tusk Clans, the Dawnwardens and twelve more walk their own roads in pairs, a few levels above the land beside it. The old patrols of five regions are part of this.
+- Most roads have guards now, all over the continent: the Valenport Guard, the Yeomanry, the Shire-Wardens, the Pineward Rangers, the Merchant Guild, the Iron-Tusk Clans, the Dawnwardens and eleven more walk their own roads in pairs, a few levels above the land beside it. The old patrols of five regions are part of this.
 - At night one of each pair has a lantern at the belt, so one sees them coming.
 - Where a road changes hands stands a signpost that says whose it is, each way, and at some places their banners.
 - What roams the wild goes on its rounds beside a guarded road, no longer across it.
 - Now and then one comes upon a pair in a fight with raiders, or dead on the road. Rare, and never at the same place.
 - For makers: `data/world/veridia/roads.json` has it all (`guards`, `sign`, `foes`, `trouble`).
+
+## 1.299 (2026-12-31)
+
+- For makers: the principles of the open land name the guide for each part, say how fog may surprise, and ask that ordinary wild groups change with the day.
+
+## 1.298 (2026-12-31)
+
+- Enemies no longer all run as fast as you. Slimes, treants, skeletons and giants are slow, people run a little slower than you, wolves and hyenas a little faster, and a big cat rushes for three seconds and is then out of breath.
+- You can get away. Outside, an enemy gives up once it has run a good way from where the fight began: a wolf after about 45 m, a slime after 70 m. A pack no longer fetches another pack on the way, and on its way home it leaves you alone.
+- On some days something big crosses the wild near Cinderwick, once, and is gone: Old Bellows, a slag-wing too heavy to fly, or the crabs' march. Most days have nothing.
+- For makers: `pace` per family or creature (`data/mobs.json` `paces`), and `great` in a region's file for what may cross its wild.
+
+## 1.297 (2026-12-31)
+
+- For makers: `python3 tools/region_walk.py <region>` walks through a region of the open land, on its roads and across the wild, by day and by night, and says what one meets and what breaks the principles of the open land (`docs/overland/WALKS.md`); `all` gives one line for each region. `combat-sim --region <region>` lets every class fight the groups that live there.
+- Enemies that walk cost the main thread far less: each of them looked through the maps of all dungeons and all their doors every frame, also in the open land.
+
+## 1.296 (2026-12-31)
+
+- Two robbers now wait by the way from Cinderwick to the Contraband Cove. This is the first piece of a larger one: pits and ambushes in the open land. For now they still stand where everybody can see them.
+- For makers: a region's file can ask for `traps` (pits and snares with the camp that owns them) and `ambushes` (`docs/overland/traps.md`). The planner keeps them few, far apart, off the roads and away from newcomers.
+
+## 1.295 (2026-12-31)
+
+- Some places in the open land change hands. South of Cinderwick a broken wall belongs to robbers by day and to the bleached dead by night,
+  and now and then to nobody. Nobody sees them change, and whom you killed stays dead for his usual time.
+- For makers: `holders` in a region's file ([docs/overland/holders.md](docs/overland/holders.md)).
 
 ## 1.294 (2026-12-31)
 

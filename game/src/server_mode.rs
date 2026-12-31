@@ -93,7 +93,10 @@ pub(super) struct Built {
     pub looped: ServerLoop,
     /// Every place of the map.
     pub places: Vec<[f32; 2]>,
-    towns: Arc<solvane_game::towns::MapTowns>,
+    pub towns: Arc<solvane_game::towns::MapTowns>,
+    pub continent: Arc<Continent>,
+    pub looks: CreatureLooks,
+    guidelines: Arc<solvane_areas::overland_cells::OverlandGuidelines>,
 }
 
 impl Built {
@@ -102,25 +105,33 @@ impl Built {
         let y = self.towns.camp_floor(at[0], at[1], None).map_err(bad)?;
         Ok(self.towns.safe_arrival([at[0], y + 0.05, at[1]]))
     }
+
+    /// The level of the land along a way, on average.
+    pub fn level_along(&self, line: &[[f32; 2]]) -> u32 {
+        let field = self.guidelines.field();
+        let sum: f32 = line.iter().map(|&p| field.at(&self.continent, p)).sum();
+        (sum / line.len() as f32).round().max(1.0) as u32
+    }
 }
 
-/// The world of a server that nobody can join (`soak.rs`), kept in `saves`.
-pub(super) fn world_of_its_own(rules: &'static Rules, saves: std::path::PathBuf) -> EngineResult<Built> {
+/// The world of a server that nobody can join (`soak.rs`, `region_walk.rs`), kept in `saves`.
+pub(super) fn world_of_its_own(rules: &'static Rules, saves: std::path::PathBuf, monsters: Population) -> EngineResult<Built> {
     let mut args = ServerArgs::parse(&[]).map_err(bad)?.ok_or_else(|| bad("no arguments are the defaults"))?;
     args.saves = Some(saves);
+    args.monsters = monsters;
     build(rules, &args)
 }
 
 /// The server's world, its rules set as `args` say.
 fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
-    let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, overland_guidelines,
+    let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, held, overland_guidelines,
         looks, continent_id, encounters, pockets_plan, .. } =
         prepare_land(rules)?;
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
     // Nothing is furnished here, so nobody else maps the ways through the dungeons.
     built.cave_ways.survey(continent.clone()).map_err(|e| bad(format!("cave ways thread: {e}")))?;
     let WorldHost { mut host, camp_plans, .. } = world_host(&map_towns, &continent, built, &area, rules, &veyn_rules, &thornwall_rules)?;
-    world_books(&mut host, &continent, rules, &root().join("../data/world").join(&continent_id), &FolkSpec::load(&root()).map_err(bad)?)?;
+    world_books(&mut host, &continent, rules, &root().join("../data/world").join(&continent_id), &FolkSpec::load(&root()).map_err(bad)?, held)?;
     host.set_world(format!("{}@{SERVER_WORLD}", front::WORLD));
     // Mobs find their way round the field walls, camps and pockets (as in the game).
     let mut walk = WalkMap::from_area(&area, area.map.bounds, 0.5);
@@ -135,7 +146,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
         overland_guidelines.clone(),
         continent.clone(),
         Arc::new(solvane_game::ambient::CritterLand { area: area.clone(), continent: continent.clone() }),
-        looks, rules, floor,
+        looks.clone(), rules, floor,
     ).with_encounters(&mut host, camps, &encounters);
     let starts = opening_starts(&continent.map.id)?;
     let homes = homes(rules, &continent, &map_towns, &encounters, &starts)?;
@@ -169,7 +180,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
         sky_speed: SkyClock::speed_from(None).map_err(bad)?,
         keep: Some(keep),
     };
-    Ok(Built { looped, places, towns: map_towns })
+    Ok(Built { looped, places, towns: map_towns, continent, looks, guidelines: overland_guidelines })
 }
 
 /// Resolve the same new-character arrivals as the client once per server.

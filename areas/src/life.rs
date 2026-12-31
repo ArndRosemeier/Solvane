@@ -15,6 +15,8 @@
 //! camps, so the host, every guest and the map tool agree without sending
 //! them anywhere.
 
+pub mod great;
+
 use crate::continent::Continent;
 use crate::noise::{hash3, Rng};
 use crate::places::{
@@ -28,8 +30,11 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+mod holders;
+pub use holders::{held_camps, newcomers, HeldBy, HeldPlace, Holder, Holding};
 pub mod roads;
 pub mod trails;
+pub mod traps;
 use trails::{Trail, TrailRules};
 
 /// The JSON files of a folder, in order; none when there is no such folder.
@@ -69,6 +74,9 @@ pub struct RegionLife {
     /// the table says.
     #[serde(default)]
     pub at_places: Vec<AtPlace>,
+    /// Places that several groups hold in turn (`life/holders.rs`).
+    #[serde(default)]
+    pub holders: Vec<Holding>,
     /// A bog (the fen): pools everywhere, so a group without a site needs
     /// only its own spot dry, not a dry ring round it.
     #[serde(default)]
@@ -79,6 +87,15 @@ pub struct RegionLife {
     /// decides who lives there.
     #[serde(default)]
     pub pack_slope: Option<f32>,
+    /// Something big, now and then: what may cross its wild.
+    #[serde(default)]
+    pub great: Option<great::Great>,
+    /// Pits and snares on the way to its people's camps, and ambushes beside
+    /// its roads (docs/overland/traps.md).
+    #[serde(default)]
+    pub traps: Vec<traps::TrapLine>,
+    #[serde(default)]
+    pub ambushes: Vec<traps::AmbushLine>,
     /// What blows out of its ground on a beat: steam, melt, dust, a gust of wind.
     #[serde(default)]
     pub vents: Vec<crate::vents::OpenVent>,
@@ -582,7 +599,25 @@ impl LifeData {
             rare_homes: BTreeMap::new(),
         };
         life.check(map)?;
+        great::check(&life.regions)?;
         Ok(life)
+    }
+
+    /// What is wrong with who lives at region `id`'s places.
+    fn check_places(&self, id: &str, r: &RegionLife, map: &WorldMap, why: &mut Vec<String>) {
+        for a in &r.at_places {
+            if !self.recipes.contains_key(&a.recipe) {
+                why.push(format!("region {id}: no camp recipe {}", a.recipe));
+            }
+            if !map.places.iter().any(|p| p.id == a.place) {
+                why.push(format!("region {id}: the map has no place {}", a.place));
+            }
+        }
+        why.extend(crate::vents::faults(&r.vents, map).into_iter().map(|f| format!("region {id}: {f}")));
+        let times = r.life.iter().filter_map(|l| l.active.as_ref()).chain(r.at_places.iter().filter_map(|a| a.active.as_ref()));
+        why.extend(times.flat_map(|t| crate::places::time_faults(t)).map(|f| format!("region {id}: {f}")));
+        why.extend(r.holders.iter().flat_map(|h| h.faults(id, self)));
+        why.extend(r.trap_faults(id, self, map));
     }
 
     /// When the camps of `recipe` are out in `region`: the region's own word, else their habitat's.
@@ -691,17 +726,7 @@ impl LifeData {
                     "region {id}: clump wavelength_m >= 50, swing from..to"
                 ));
             }
-            why.extend(crate::vents::faults(&r.vents, map).into_iter().map(|f| format!("region {id}: {f}")));
-            let times = r.life.iter().filter_map(|l| l.active.as_ref()).chain(r.at_places.iter().filter_map(|a| a.active.as_ref()));
-            why.extend(times.flat_map(|t| crate::places::time_faults(t)).map(|f| format!("region {id}: {f}")));
-            for a in &r.at_places {
-                if !self.recipes.contains_key(&a.recipe) {
-                    why.push(format!("region {id}: no camp recipe {}", a.recipe));
-                }
-                if !map.places.iter().any(|p| p.id == a.place) {
-                    why.push(format!("region {id}: the map has no place {}", a.place));
-                }
-            }
+            self.check_places(id, r, map, &mut why);
             if let Some(t) = &r.levels.town {
                 if !map.places.iter().any(|p| &p.id == t) {
                     why.push(format!("region {id}: the map has no place {t}"));
@@ -813,6 +838,11 @@ struct RegionField {
 }
 
 impl LevelField {
+    /// Whether `p` lies less than `band_m` outside the edge of a start town.
+    fn by_a_start_town(&self, p: P2, band_m: f32) -> bool {
+        self.rings.iter().any(|r| dist(r.at, p) < r.from_m + band_m)
+    }
+
     /// Include the entire outer hunting band even for unusually large towns.
     pub fn crosses_starter(&self, a: P2, b: P2, margin: f32, band_m: f32) -> bool {
         self.rings.iter().any(|r| {
@@ -1009,6 +1039,12 @@ pub struct LifePlan {
     pub camps: Vec<PlannedCamp>,
     /// Where patrols of enemy factions pass each other: they fight there.
     pub clashes: Vec<Clash>,
+    /// Pits, snares and ambushes.
+    pub hidden: Vec<traps::Hidden>,
+    /// Traps and ambushes the region files ask for that found no spot, with the reasons.
+    pub hidden_short: Vec<String>,
+    /// The places that change hands, with whose camps are whose.
+    pub held: Vec<HeldPlace>,
 }
 
 /// Two patrols of enemy factions whose walks come close.
@@ -1286,8 +1322,11 @@ fn plan_camps_scoped(
         &mut out,
         &mut taken,
     );
+    let (hidden, hidden_short) = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
+    // Last, so that no constant home moves (or loses its save key) for them.
+    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed }.plan(&mut out)?;
     send_to_meet(continent, field, &mut out, enemies, life);
-    let clashes = clashes(&out, enemies);
+    let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);
     // Last: whoever owns a road, the wild has its homes where it had them.
     out.extend(roads::plan(continent, &life.roads, field, levels, seed)?);
@@ -1295,6 +1334,9 @@ fn plan_camps_scoped(
         pockets,
         camps: out,
         clashes,
+        hidden,
+        hidden_short,
+        held,
     })
 }
 
@@ -2463,9 +2505,11 @@ fn even_out(
 }
 
 /// Patrols of enemy factions whose walks pass within [`rules::CLASH_M`].
-fn clashes(camps: &[PlannedCamp], enemies: &dyn Fn(&str, &str) -> bool) -> Vec<Clash> {
+/// Who holds a place only in turn (`held`) is not there to be counted on.
+fn clashes(camps: &[PlannedCamp], enemies: &dyn Fn(&str, &str) -> bool, held: &std::collections::BTreeSet<&str>) -> Vec<Clash> {
     let walks: Vec<(&PlannedCamp, &str, Vec<P2>)> = camps
         .iter()
+        .filter(|c| !held.contains(c.id.as_str()))
         .filter_map(|c| {
             let f = c.faction.as_deref()?;
             let (pts, _) = c.patrol.as_ref()?;

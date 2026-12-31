@@ -121,6 +121,31 @@
       }
     ]
   },
+  "holders": [
+    {
+      "note": "Broken walls over the coast road: robbers keep watch there by day, the bleached dead come home by night, and rats have them when both are gone.",
+      "kind": "wall_stub",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "cliff_bandit_lurkers",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "bleached_skeletons",
+          "weight": 3
+        },
+        {
+          "recipe": "rat_pack",
+          "weight": 1
+        }
+      ],
+      "empty": 1
+    }
+  ],
   "vents": [
     {
       "id": "penny_hiss",
@@ -355,6 +380,28 @@
         -121,
         41
       ]
+    }
+  ],
+  "great": {
+    "note": "On some days something crosses the wild, once, and is gone: the great slag-wing on foot, or the crabs' march from one shore to the other. Most days have nothing.",
+    "often": 0.25,
+    "may": [
+      { "id": "old_bellows", "what": "crosses", "who": ["old_bellows"], "weight": 2, "times": ["day", "dusk"] },
+      { "id": "crab_march", "what": "crosses", "who": ["shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab"], "weight": 1, "times": ["dawn", "night"], "apart_m": 2.0 }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "cliff_bandit_lurkers",
+      "per_km2": 0.4
+    }
+  ],
+  "ambushes": [
+    {
+      "stage": "felled_tree",
+      "recipe": "cliff_bandit_ambush",
+      "per_km2": 0.3
     }
   ],
   "trails": [

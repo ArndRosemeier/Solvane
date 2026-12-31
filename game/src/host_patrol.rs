@@ -56,6 +56,8 @@ pub struct PatrolWalk {
     pub watchers: Vec<UnitId>,
     /// The route is walked once, and at its end they stay (a crew's pair: host_crew.rs).
     pub once: bool,
+    /// It walks on while it sleeps too (what crosses the land: host_great.rs).
+    pub walks_unseen: bool,
     /// How many times its usual pace, and its usual distance from each other, it walks.
     pub hurry: f32,
     pub close: f32,
@@ -142,6 +144,7 @@ impl Host {
             file: Vec::new(),
             watchers: Vec::new(),
             once: false,
+            walks_unseen: false,
             hurry: 1.0,
             close: 1.0,
             rolls: super::named::camp_seed(&camp.id) as u32,
@@ -223,6 +226,7 @@ impl Host {
             file,
             watchers,
             once: false,
+            walks_unseen: false,
             hurry: 1.0,
             close: 1.0,
             rolls: 0,
@@ -249,18 +253,19 @@ impl Host {
     }
 
     /// One rules step of every awake patrol: on along its route, or waiting.
-    /// Sleeping patrols stay still until a player comes near.
+    /// Sleeping patrols stay still until a player comes near, but for those that
+    /// are on their way across the land.
     pub(super) fn patrol_tick(&mut self, now: f32) {
         let dt = 1.0 / TICK_HZ;
         let camps: Vec<usize> = self
             .patrols
-            .keys()
-            .copied()
-            .filter(|&c| !self.camp_asleep(c))
+            .iter()
+            .filter(|&(&c, p)| p.walks_unseen || !self.camp_asleep(c))
+            .map(|(&c, _)| c)
             .collect();
         for camp in camps {
             let mut p = self.patrols.remove(&camp).expect("listed above");
-            if p.file.is_empty() {
+            if p.file.is_empty() && !p.walks_unseen {
                 self.patrols.insert(camp, p);
                 continue;
             }

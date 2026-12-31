@@ -82,6 +82,8 @@ mod books;
 mod host_bars;
 #[path = "host_front.rs"]
 pub mod front;
+#[path = "host_holders.rs"]
+mod holders;
 #[path = "host_sides.rs"]
 pub mod sides;
 #[path = "host_items.rs"]
@@ -132,6 +134,8 @@ pub mod host_room;
 mod save;
 #[path = "host_events.rs"]
 pub mod events;
+#[path = "host_great.rs"]
+pub mod great;
 #[path = "host_herd.rs"]
 mod herd_way;
 #[path = "host_ship_way.rs"]
@@ -1136,6 +1140,8 @@ pub struct Mob {
     pub respawn_at: f32,
     /// When combat began or it last took damage (for the leash).
     pub hurt_at: f32,
+    /// Where it stood when its fight began, for how far it runs after somebody.
+    pub fight_from: [f32; 3],
     /// How fast its last order moved it (m/s), for other players' screens.
     pub speed_mps: f32,
     /// A wild animal (game/src/wildlife.rs moves it), and how it meets people.
@@ -1373,6 +1379,8 @@ pub struct Host {
     watch_teams: BTreeMap<String, u16>,
     /// The places with two sides. Mutate only via host_sides.rs.
     quarrels: Vec<sides::Quarrel>,
+    /// The places that change hands. Mutate only via host_holders.rs.
+    held_places: holders::Held,
     /// The war fronts and how each stands. Mutate only via host_front.rs.
     fronts: std::sync::Arc<Vec<solvane_areas::fronts::Front>>,
     front_states: Vec<front::State>,
@@ -1486,6 +1494,7 @@ impl Host {
             fronts: Default::default(),
             front_states: vec![],
             quarrels: vec![],
+            held_places: Default::default(),
             warned: BTreeMap::new(),
         }
     }
@@ -1842,6 +1851,7 @@ impl Host {
             gone: mobs::Gone::from_the_start(false),
             respawn_at: 0.0,
             hurt_at: -1e9,
+            fight_from: home,
             speed_mps: 0.0,
             wild: None,
             act: LifeAct::Idle,
@@ -1938,6 +1948,7 @@ impl Host {
             gone: mobs::Gone::from_the_start(false),
             respawn_at: 0.0,
             hurt_at: -1e9,
+            fight_from: at,
             speed_mps: 0.0,
             wild: Some(way),
             act: LifeAct::Idle,
@@ -2941,6 +2952,7 @@ impl Host {
         crate::dungeon::hoist::clock::update(self);
         self.sync_doors(&[]);
         let now = self.time_s();
+        self.holders_tick();
         self.beat_tick();
         self.sleep_tick();
         self.front_tick(now);
@@ -3082,7 +3094,7 @@ impl Host {
             }
             let distance = flat::dist(m.feet, m.home);
             let calm = now - m.hurt_at > l.no_damage_for;
-            let too_far = if m.seabed { distance > l.seabed } else { distance > l.outdoor && calm };
+            let too_far = if m.seabed { distance > l.seabed } else { l.lets_go(u.sheet().pace.as_ref(), m.chase(now)) };
             // (A guard done with a rat chased nobody the players know.)
             let chased = u.target().is_some_and(|t| self.fight.unit(t).side() == Side::Players);
             let trapped = shut_off.contains(&m.unit) || u.target().is_some_and(|t| {
@@ -3219,6 +3231,9 @@ impl Host {
                 FightEvent::Engaged { unit: target } | FightEvent::Hit { target, .. } => {
                     if let Some(m) = self.mobs.get_mut(target) {
                         m.hurt_at = now;
+                        if matches!(e, FightEvent::Engaged { .. }) {
+                            m.fight_from = m.feet;
+                        }
                     }
                     if let FightEvent::Hit { user, .. } = e {
                         self.front_blow(user, *target);
@@ -3421,6 +3436,8 @@ impl Mob {
     fn respawn_wait(&self, r: &solvane_rules::world_rules::Respawn, camp: Option<&Camp>) -> f32 {
         if let Some(p) = camp.and_then(|c| c.front.as_ref()).filter(|p| self.variant < p.lanes.len()) {
             CORPSE_S + p.wave_s
+        } else if camp.is_some_and(|c| c.crosses) {
+            great::DEAD_S
         } else if self.boss {
             r.boss
         } else if self.underground {
