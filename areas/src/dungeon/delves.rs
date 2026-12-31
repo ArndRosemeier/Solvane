@@ -367,6 +367,8 @@ pub enum HazardKind {
     Gust,
     /// Water that somebody's cables hang in: the same clock, and it reaches as far up as the water.
     Current,
+    /// A standing censer that lets out a cloud of blight, on the same clock.
+    Censer,
     /// Deep mud, always there. It slows whoever wades in it and hurts nobody.
     Mire,
     /// The host staggers these beds and suppresses them when their keeper falls.
@@ -439,7 +441,7 @@ pub struct HazardZone {
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire | HazardKind::Censer)
     }
 }
 
@@ -471,6 +473,7 @@ impl HazardZone {
             | HazardKind::Dust
             | HazardKind::Gust
             | HazardKind::Current
+            | HazardKind::Censer
             | HazardKind::BlightMist
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
