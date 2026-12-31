@@ -1,0 +1,23 @@
+{
+  "note": "On whatever the sea has just left.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.7,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 220,
+    "road": 25,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 110,
+  "way": "herd",
+  "active": [
+    "low_water"
+  ],
+  "sea_m": 70
+}

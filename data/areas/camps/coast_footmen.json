@@ -1,0 +1,29 @@
+{
+  "note": "A gilded footman of the Silver Concord with a lamp, looking for guests. The house he served lies in the sea (Sundered Coast alone).",
+  "id": "coast_footmen",
+  "name": "Gilded footman",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      55
+    ],
+    "pause_s": [
+      12,
+      28
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "gilded_footman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

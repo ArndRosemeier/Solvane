@@ -67,9 +67,9 @@ impl Tides {
         dt: f32,
     ) -> EngineResult<()> {
         let eye = world.camera().eye();
-        let ebb = host.ebb();
-        land.tide().set(ebb);
-        world.set_tide(-ebb.by([eye.x, eye.z]));
+        land.tide().set(host.ebb());
+        land.tide().set_daily(host.daily_ebb());
+        world.set_tide(-land.tide().by([eye.x, eye.z]));
         self.hear(world, host, sounds, eye, clock_s)?;
         self.beds(world, host, land, eye)?;
         let events = &host.rules().events;

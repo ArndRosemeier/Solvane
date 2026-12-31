@@ -1,0 +1,24 @@
+{
+  "note": "Red-Sail wreckers and their lamp. What they show the ships is not a harbour (Sundered Coast alone).",
+  "id": "coast_wreckers",
+  "name": "Red-Sail wreckers",
+  "faction": "red_sail_corsairs",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "cliff_wrecker",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "lamp_holder",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

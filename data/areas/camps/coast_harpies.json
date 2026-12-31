@@ -1,0 +1,36 @@
+{
+  "note": "A harpy teaches her young to scream (Sundered Coast alone).",
+  "id": "coast_harpies",
+  "name": "Harpy and fledgling",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      50
+    ],
+    "pause_s": [
+      12,
+      28
+    ]
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "harpy_fledgling",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

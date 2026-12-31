@@ -1,0 +1,23 @@
+{
+  "note": "On ledges and high stones.",
+  "homes": {
+    "tor": 1,
+    "outcrop": 1,
+    "boulder_field": 0.7,
+    "cairn": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.55
+  ],
+  "territory_m": 220,
+  "way": "perch",
+  "active": [
+    "always"
+  ]
+}

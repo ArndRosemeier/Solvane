@@ -1,0 +1,27 @@
+{
+  "note": "Behind rocks and walls near the edge, off the road.",
+  "homes": {
+    "wall_stub": 1,
+    "outcrop": 0.9,
+    "boulder_field": 0.9,
+    "copse": 0.8,
+    "thicket": 0.8,
+    "gully": 0.6,
+    "cairn": 0.5,
+    "meadow": 0.3
+  },
+  "avoids": {
+    "town": 250,
+    "road": 45,
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 300,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

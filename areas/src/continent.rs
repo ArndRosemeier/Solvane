@@ -2060,7 +2060,7 @@ impl Continent {
     /// for what swims or wades now, never for shaping or planting land.
     pub fn water_now(&self, x: f32, z: f32) -> Option<f32> {
         let level = self.water_level(x, z)?;
-        let ebb = if level == self.map.frame.sea_level_m { self.tide.now().by([x, z]) } else { 0.0 };
+        let ebb = if level == self.map.frame.sea_level_m { self.tide.by([x, z]) } else { 0.0 };
         Some(level - ebb).filter(|l| ebb == 0.0 || *l > self.height(x, z))
     }
 

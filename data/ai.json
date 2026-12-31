@@ -156,6 +156,7 @@
         {"prey": "steppe_wildebeest", "model": "wildmesh3d/wildebeest.glb", "clip": "WalkSlowWounded2Lying"},
         {"prey": "ash_ram", "model": "wildmesh3d/ash-ram.glb", "clip": "WalkSlowWounded2Lying"},
         {"prey": "steppe_antelope", "model": "wildmesh3d/pronghorn.glb", "clip": "Death_Idle_R01"},
+        {"prey": "vine_goat", "model": "wildmesh3d/goat-white.glb", "clip": "falls to its left"},
         {"prey": "swollen_hind", "model": "wildmesh3d/ash-hind.glb", "clip": "Death_Stand_R01"},
         {"prey": "white_hind", "model": "wildmesh3d/white-hind.glb", "clip": "Death_Stand_R01"},
         {"prey": "red_deer_hind", "model": "wildmesh3d/red-deer-hind.glb", "clip": "Death_Stand_R01"},
@@ -556,6 +557,16 @@
           "chant": 3,
           "stand": 1,
           "sleep": 4
+        }
+      },
+      "restless": {
+        "day": {
+          "stand": 8,
+          "chant": 1
+        },
+        "night": {
+          "stand": 8,
+          "chant": 1
         }
       },
       "young": {

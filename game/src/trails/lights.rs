@@ -29,7 +29,7 @@ const HIGH_M: f32 = 1.4;
 const SWAY_M: f32 = 0.5;
 /// Seen from here (m); fog hides it sooner.
 const SEEN_M: f32 = 260.;
-const COLOR: (u8, u8, u8) = (120, 236, 168);
+const COLOR: (u8, u8, u8) = (36, 240, 112);
 
 /// Where it is along its way, and how bright.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -97,7 +97,7 @@ impl Lead {
         }
         let Some((lamp, glows)) = self.lit else {
             let (r, g, b) = COLOR;
-            let lamp = world.add_lamp(Lamp::point(at, rgb(r, g, b), 2.6, 11.).flicker(0.12))?;
+            let lamp = world.add_lamp(Lamp::point(at, rgb(r, g, b), 7., 13.).flicker(0.12))?;
             let glows = [core(at), halo(at)].map(|e| world.particles_mut().start(e));
             let [a, b] = glows;
             self.lit = Some((lamp, [a?, b?]));
@@ -119,12 +119,12 @@ impl Lead {
 
 /// The small bright heart. As it goes, it leaves a few breaths of light behind.
 fn core(at: Vec3) -> ParticleEmitter {
-    glow(at).with_spread(Vec3::splat(0.03)).with_rate(14.).with_lifetime(0.9).with_size(0.3).with_emissive_intensity(1.6)
+    glow(at).with_spread(Vec3::splat(0.03)).with_rate(14.).with_lifetime(0.9).with_size(0.42).with_emissive_intensity(2.6)
 }
 
 /// The shine in the damp air round it, which carries it over the bog.
 fn halo(at: Vec3) -> ParticleEmitter {
-    glow(at).with_spread(Vec3::splat(0.08)).with_rate(5.).with_lifetime(1.2).with_size(2.2).with_emissive_intensity(0.07)
+    glow(at).with_spread(Vec3::splat(0.08)).with_rate(5.).with_lifetime(1.2).with_size(3.).with_emissive_intensity(0.16)
 }
 
 fn glow(at: Vec3) -> ParticleEmitter {

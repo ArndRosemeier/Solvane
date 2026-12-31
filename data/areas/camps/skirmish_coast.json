@@ -1,0 +1,29 @@
+{
+  "note": "Two of the Vanguard have met two climbers on their way round the war. They were at it before you came (Sundered Coast alone).",
+  "id": "skirmish_coast",
+  "name": "Vanguard and climbers",
+  "spread_m": 9,
+  "mobs": [
+    {
+      "creature": "vanguard_shieldbearer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "vanguard_lancer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "scale_kin_spear_guard",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

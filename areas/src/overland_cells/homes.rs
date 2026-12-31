@@ -236,6 +236,7 @@ impl Survey<'_> {
                     || slope < h.slope[0]
                     || slope > h.slope[1]
                     || !fits_level(r, level, self.levels)
+                    || h.lacks(c, p)
                 {
                     return 0.;
                 }
