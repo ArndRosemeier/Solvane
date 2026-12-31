@@ -3,11 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next`; `tools/merge.py` gives it its number and date.
-
 ## next
 
 The Wreck of the Silver Sovereign, fairer once more: the drowned stars and the gunners stand by themselves now, so that every class gets past them alone, druids and bards too. No fight aboard her has become longer, there are three more small ones.
+
+## 1.245 (2026-12-31)
+
+- The check of the ship's bell passes again.
 
 ## 1.244 (2026-12-31)
 

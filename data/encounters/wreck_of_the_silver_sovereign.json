@@ -3,7 +3,7 @@
   {"id": "sovereign_bow_watch", "name": "Bow Watch", "at": [-2437, 1772], "y": -1.5, "mobs": [{"creature": "sovereign_crewman", "level": 34, "at": [-1, 0], "yaw_deg": 60}]},
   {"id": "sovereign_bow_crabs", "name": "Wrack Line", "at": [-2412, 1760], "y": -1.5, "mobs": [{"creature": "hold_crab", "level": 34, "at": [0, 0], "yaw_deg": -80}, {"creature": "hold_crab", "level": 34, "at": [2.5, 2], "yaw_deg": -40}]},
   {"id": "sovereign_ash_shallows", "name": "Star-Ash Shallows", "at": [-2379, 1787], "y": -4, "mobs": [{"creature": "drowned_star", "level": 35, "at": [2, 2], "yaw_deg": 200}]},
-  {"id": "sovereign_ash_crab", "name": "Star-Ash Rim", "at": [-2390.5, 1779.5], "y": -4, "mobs": [{"creature": "hold_crab", "level": 35, "at": [0, 0], "yaw_deg": 60}]},
+  {"id": "sovereign_ash_crab", "name": "Star-Ash Rim", "at": [-2392, 1781.4], "y": -4, "mobs": [{"creature": "hold_crab", "level": 35, "at": [0, 0], "yaw_deg": 60}]},
   {"id": "sovereign_forepeak_mess", "name": "Forepeak Mess", "at": [-2432, 1821], "y": -4, "mobs": [{"creature": "sovereign_crewman", "level": 35, "at": [0, 0], "yaw_deg": 120}]},
   {"id": "sovereign_surgeon", "name": "Surgeon’s Berth", "at": [-2459, 1811], "y": -4, "mobs": [{"creature": "sovereign_crewman", "level": 35, "at": [0, 0], "yaw_deg": 90}, {"creature": "sovereign_crewman", "level": 35, "at": [-2.5, -3], "yaw_deg": 60}]},
   {"id": "sovereign_bath_porch", "name": "Robing Hall", "at": [-2372, 1824], "y": -7, "mobs": [{"creature": "arch_singer", "level": 35, "at": [4, 3], "yaw_deg": 200}, {"creature": "reef_siren", "level": 35, "at": [-4, 1], "yaw_deg": 150}]},
