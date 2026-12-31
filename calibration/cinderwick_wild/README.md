@@ -11,4 +11,5 @@ OpenRouter without an input picture. The sights are story pockets in `data/world
 | `concept/bellows_bed_1.webp` | A scorched hollow with a drake's nest of melted brass plates, bones, charred logs and thin smoke between black slabs | A black hole in yellow grass: the edge between burnt and green is what one sees first. The nest is wide and low, brass shows only here and there |
 | `concept/sledge_1.webp` | A smugglers' sledge with tarred crates under canvas in a rocky gully at dusk, a shuttered lantern on a post | Rock on two sides and the sea at the end. One big thing (the sledge) and small stacks round it |
 
-`shots/` has the frames of the game: `SOLVANE_DEMO=look SOLVANE_LOOK=<id> SOLVANE_LOOK_FAR=600`.
+`shots/` has the frames of the game, taken without a graphics card (`SOLVANE_DEMO=look SOLVANE_LOOK=at:<x>/<z> SOLVANE_LOOK_FAR=350`). The stones at the bell and the
+nest in the Bed got their present colours afterwards.

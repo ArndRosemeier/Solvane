@@ -1,0 +1,15 @@
+{
+  "note": "A brown bear after the bees in the hollow trunks.",
+  "id": "chasm_bear",
+  "name": "Bear in the hollow wood",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "highland_brown_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

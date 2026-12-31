@@ -122,6 +122,13 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("serpent_idol", "coast/prop_coast_serpent_idol.glb"),
     ("fang_stone", "coast/prop_coast_fang.glb"),
     ("scale_hut", "coast/prop_coast_scale_hut.glb"),
+    ("serpent_bowl", "lights/prop_light_serpent_bowl.glb"),
+    // Who met a basilisk (the Veil-Scarred Basin), as signs of who holds a place there.
+    ("stone_goblin", "stone/stone_goblin.glb"),
+    ("stone_goblin_shouting", "stone/stone_goblin_shouting.glb"),
+    ("stone_gnoll", "stone/stone_gnoll.glb"),
+    ("stone_ram", "stone/stone_ram.glb"),
+    ("stone_spear_guard", "stone/stone_spear_guard.glb"),
     ("terrace_wall", "coast/prop_coast_terrace_wall.glb"),
     ("slab_wall", "frost/prop_frost_slab_wall.glb"),
     ("mammoth_tusk", "frost/prop_frost_tusk.glb"),

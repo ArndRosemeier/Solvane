@@ -1,0 +1,63 @@
+{
+  "note": "Star-pickers sit here: bedrolls, crates, a small warm fire, and what they picked up. The ashes and the shards stay.",
+  "things": [
+    {
+      "prop": "campfire_ring",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        0,
+        0.4
+      ],
+      "stays": true
+    },
+    {
+      "prop": "bedroll",
+      "count": [
+        2,
+        2
+      ],
+      "ring": [
+        2.4,
+        3.4
+      ],
+      "faces_in": true
+    },
+    {
+      "prop": "star_glass_cluster",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        3.5,
+        6
+      ],
+      "scale": [
+        0.25,
+        0.45
+      ],
+      "stays": true
+    },
+    {
+      "prop": "crate",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        3.5,
+        5.5
+      ]
+    }
+  ],
+  "fire": {
+    "burns": "warm",
+    "up_m": 0.15,
+    "flames": 0.5,
+    "light": 1.8,
+    "range_m": 11
+  }
+}

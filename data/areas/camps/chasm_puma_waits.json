@@ -1,0 +1,15 @@
+{
+  "note": "A puma that has learned what singing means: somebody stands still.",
+  "id": "chasm_puma_waits",
+  "name": "Puma that listens",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "crownlands_puma",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
