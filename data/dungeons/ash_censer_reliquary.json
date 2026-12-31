@@ -1,6 +1,6 @@
 {
  "id": "ash_censer_reliquary",
- "lining": "ash_crypt",
+ "lining": "censer_crypt",
  "name": "Ash-Censer Reliquary",
  "place": "ashbury",
  "seed": 2024,
