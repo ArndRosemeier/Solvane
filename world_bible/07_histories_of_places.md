@@ -1429,6 +1429,10 @@ The sylvans now call it the Root-Maw, and they no longer sing on it. It is a war
 
 The Thorn-Warden Briarsong, once the Root-Maw's chief singer, still walks the Sap-Weeping Gallery. She was the last to go mad, and the sylvans say she held out for forty years. Her old songs are still sung in Vael-Root, by children who do not know where they came from.
 
+Two sides hold the place now, and they are at war. House Drath has the middle: a binding post beside the crown, a tap in the scar, a store of thread and the loom. Its assassins hunt in twos, under veils that Vexis weaves. Nothing shows of them but a glitter in the air, until they strike. The creatures of the roots have the rest. They hate the smell of the violet cords, and they fight the house on the great root and below the drain. Neither side touches Isk Dimmet, who sells mushrooms beside the snares, because both of them need the wares.
+
+The singers did not walk down the great root to their work. They had a stair of their own inside the bark, from the great knot to a hall where they learned their verses, and on down to a well. When the sap turned, the roots closed over it, and House Drath has never found it. One root-warden did what no other did: he shut himself in with his own hands while he still knew what they were for, and counted the days on a cord of knots. He heard Briarsong through the wall for three years, and when she stopped, he sang her the rest.
+
 > I asked a Vael-Root singer if the stair could be sung back. "Everything can be sung back," she said. "It just takes longer than the singer." I think about that more than I would like.
 
 ## Beyond the Veil

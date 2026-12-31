@@ -205,7 +205,7 @@ mod relic_visits {
         check_party(
             "root_maw_abyss",
             ["druid", "ranger"],
-            // The return opens by itself when the leviathan falls.
+            // The return is cut open from above, by hand.
             &[],
         );
     }

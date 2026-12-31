@@ -122,9 +122,12 @@ impl MobArms {
     }
 
     /// Hangs a weapon in the hand of `body` as soon as its model is here, and
-    /// adds its parts to `held` (despawn them with the body).
+    /// adds its parts to `held` (despawn them with the body). A veil over the body hides them too.
     pub fn hang(&mut self, world: &mut World, body: EntityId, coming: &mut Option<Coming>, held: &mut Vec<EntityId>) -> EngineResult<()> {
-        let Some(c) = coming else { return Ok(()) };
+        let Some(c) = coming else {
+            let veiled = !held.is_empty() && world.body_fx().veils(body);
+            return crate::held::go_unseen(world, &*held, veiled);
+        };
         let (root, looks, kind) = (self.root.clone(), self.looks.clone(), c.kind.clone());
         if !self.shelf.settled(&c.kind, move || ready(&root, &looks, &kind))? {
             return Ok(());
