@@ -586,6 +586,7 @@ pub fn validate_geometry(
             FixtureKind::KeySource { .. }
             | FixtureKind::ProgressDoor(_)
             | FixtureKind::Chest { .. }
+            | FixtureKind::Hidden { .. }
             | FixtureKind::Reliquary { .. } => {}
         }
     }

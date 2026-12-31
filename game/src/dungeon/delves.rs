@@ -11,7 +11,7 @@ use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use solvane_areas::dungeon::{
-    bar_mark, blow_mark, DelvePlan, DoorLook, DoorOpens, DoorSpec, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, LeverMount,
+    bar_mark, blow_mark, DelvePlan, DoorLook, DoorOpens, DoorSpec, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, Hides, InfillBox, LeverMount,
     Pull, StairFlight, Warren,
 };
 use solvane_rules::inventory::{Goods, Thing};
@@ -23,6 +23,7 @@ mod clues;
 mod crossbar;
 mod dynamo;
 mod false_wall;
+mod finds;
 pub mod fissure;
 mod leaves;
 mod notes;
@@ -118,6 +119,13 @@ enum FixtureRule {
         at: [f32; 3],
         reward_id: String,
         reward_name: String,
+    },
+    Hidden {
+        id: String,
+        at: [f32; 3],
+        is: Hides,
+        label: String,
+        name: String,
     },
 }
 
@@ -363,6 +371,9 @@ impl SiteRules {
                     reward_id: reward_id.clone(),
                     reward_name: reward_name.clone(),
                 },
+                FixtureKind::Hidden { is, label, name } => {
+                    FixtureRule::Hidden { id: fx.id.clone(), at: fx.at, is: *is, label: label.clone(), name: name.clone() }
+                }
                 FixtureKind::Reliquary {
                     reward_id,
                     reward_name,
@@ -470,6 +481,7 @@ impl FixtureRule {
                     weight: 0.35,
                 }),
             ),
+            FixtureRule::Hidden { id, at, is, label, name } => Mechanism::hidden(id, *at, *is, label, name),
             FixtureRule::Reliquary {
                 id,
                 at,
@@ -527,6 +539,8 @@ enum PreparedFixtureKind {
     PayChest,
     /// A chest its surroundings draw: only what is in it is ours.
     DrawnChest,
+    /// Something small that is hidden, and what of it comes out: shut, and open.
+    Hidden { is: Hides, moves: Option<(PreparedMesh, [Place; 2])> },
     Reliquary,
 }
 
@@ -630,6 +644,7 @@ impl PreparedFixture {
             FixtureKind::Chest { look, .. } => {
                 PreparedFixtureKind::Chest(chests::Made::of(*look, &fx.id)?)
             }
+            FixtureKind::Hidden { is, .. } => PreparedFixtureKind::Hidden { is: *is, moves: None },
             FixtureKind::Reliquary { .. } => PreparedFixtureKind::Reliquary,
         };
         Ok(Self {
@@ -741,6 +756,12 @@ impl DelveSetPlan {
                     solids.extend(frame.infill.iter().map(collider));
                     clues.push(told);
                     fixtures.push(PreparedFixture::make(fx, Some(wall), &mut scenery)?);
+                    continue;
+                }
+                if let Some(secret) = secret {
+                    let (find, told) = hidden_find(w, secret, fx, paints.at(w, fx.at)?, &mut scenery, &mut solids)?;
+                    clues.push(told);
+                    fixtures.push(find);
                     continue;
                 }
                 if let Some(frame) = &fx.frame {
@@ -925,6 +946,13 @@ impl DelveSetPlan {
                     0.8
                 }
                 PreparedFixtureKind::DrawnChest => 0.,
+                PreparedFixtureKind::Hidden { moves, .. } => {
+                    if let Some((mesh, lies)) = moves {
+                        let out = mount(world, &mesh, leaves::hung(base, Motion::Slide(lies)), false)?;
+                        world.set_passable(out, true)?;
+                    }
+                    0.6
+                }
                 PreparedFixtureKind::Reliquary => {
                     stand_solid(world, &self.altar, base, Vec3::new(0.75, 0.6, 0.4))?;
                     let mut shrine = base;
@@ -987,6 +1015,45 @@ fn hidden_wall(
     stands.position.y -= wall.skin.down;
     scenery.push((std::mem::take(&mut wall.stands).prepare(), stands));
     Ok((wall, told))
+}
+
+/// Something small that is hidden, with what gives it away.
+fn hidden_find(
+    w: &Warren,
+    secret: &solvane_areas::dungeon::Secret,
+    fx: &solvane_areas::dungeon::DelveFixture,
+    paint: &false_wall::Paint,
+    scenery: &mut Vec<(PreparedMesh, Place)>,
+    solids: &mut Vec<(Place, Vec3)>,
+) -> EngineResult<(PreparedFixture, clues::Clues)> {
+    let FixtureKind::Hidden { is, name, .. } = &fx.kind else {
+        return Err(EngineError::InvalidValue(format!("{}: a secret of no kind", fx.id)));
+    };
+    let within = secret.within.as_ref().and_then(|chest| {
+        w.fittings.fixtures.iter().find_map(|fx| match fx.kind {
+            FixtureKind::Chest { look, .. } if fx.id == *chest => Some(look),
+            _ => None,
+        })
+    });
+    let [x, y, z] = secret.at;
+    let own = solvane_base::flat::Frame::new(secret.at, secret.yaw_deg);
+    let floor = |ox: f32, oz: f32| {
+        let [px, pz] = own.to_world([ox, oz]);
+        w.drawn_floor(px, y, pz).map_or(0., |f| f - y)
+    };
+    let find = finds::Find::make(secret, paint, within, name, &floor)?;
+    let base = Place::new(x, y, z).with_yaw_deg(secret.yaw_deg);
+    scenery.extend(find.stands.into_iter().map(|m| (m.prepare(), base)));
+    if let Some(half) = find.half {
+        solids.push((Place::new(x, y + half.y, z).with_yaw_deg(secret.yaw_deg), half));
+    }
+    let made = PreparedFixture {
+        id: fx.id.clone(),
+        at: Vec3::from_array(secret.at),
+        yaw_deg: secret.yaw_deg,
+        kind: PreparedFixtureKind::Hidden { is: *is, moves: find.moves.map(|(mesh, lies)| (mesh.prepare(), lies)) },
+    };
+    Ok((made, clues::Clues::itself(secret, find.sign, *is == Hides::Writing)))
 }
 
 /// Hangs a door with its bar and with what it is worked by.
@@ -1131,6 +1198,10 @@ fn stand_box(kind: &PreparedFixtureKind, at: Vec3) -> Option<(Vec3, f32)> {
         PreparedFixtureKind::Chest(Some(made)) => Some((at + Vec3::Y * made.half.y, made.half.length() + 0.15)),
         PreparedFixtureKind::PayChest => Some((at + Vec3::Y * PAY_CHEST.y * 0.5, PAY_CHEST.length() * 0.5 + 0.08)),
         PreparedFixtureKind::DrawnChest => Some((at + Vec3::Y * 0.25, 0.7)),
+        PreparedFixtureKind::Hidden { is, .. } => {
+            let (up, reach) = finds::Find::seen(*is);
+            Some((at + Vec3::Y * up, reach))
+        }
         PreparedFixtureKind::KeySource { written: Some(on), .. } => Some((at + Vec3::Y * on.half.y, on.half.length() + 0.1)),
         PreparedFixtureKind::Reliquary | PreparedFixtureKind::KeySource { lever: None, .. } => {
             Some((at + Vec3::Y * 0.6, 1.2))
