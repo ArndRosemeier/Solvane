@@ -11,7 +11,6 @@
 //! frame without hitches.
 
 mod fog_bank;
-pub use fog_bank::shows_through;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -325,7 +324,7 @@ fn one() -> f32 {
 }
 
 fn red_earth() -> Srgb {
-    Srgb([205, 164, 116])
+    fog_bank::EARTH
 }
 
 impl WeatherFile {

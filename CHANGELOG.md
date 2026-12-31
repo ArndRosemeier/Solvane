@@ -3,13 +3,19 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.388 (2026-12-31)
+## next
 
 - The Veil-Scarred Basin is wild now. Stone figures stand about in it, and all of them look at the place where the basilisk lay that they met. Find a ring of them and you know whose stone it is, today or tomorrow.
 - Now and then green star-ash blows over the land for some minutes, and what fell out of the sky with it is about until it settles. By night one of them may have stayed behind.
 - Three new sights: the Audience, thirty stone figures round one empty warm rock beside the Glass Road; the Fallen Street, a piece of a town with a burning lamp and a front door in a crater in the far south; and the Road That Is Gone, where a golem lost its head. It still walks the road without it, on some days.
 - New there: rams with great horns, people who live off what falls, singers of the Fang over bowls that burn green, six trails, and three named beasts: Standing Ovation, Lost Property and Heavy Landing.
 - For makers: `storm_color` gives a region's storm its colour (docs/overland/WEATHER.md), `lean_deg` leans a thing in a small place by so much and not at random, and `tools/stone_figures.py` turns any creature to stone.
+
+## 1.388 (2026-12-31)
+
+- Fog lives: it stands in banks with torn tops that drift over the land and change their shape, and between them are clear lanes in which
+  you see far. It lies in the low ground, and hills stand out of it. The even grey veil over everything is gone.
+  Dust storms stand in banks as well, brown and faster. Steam and smoke behind a bank are hidden by it.
 
 ## 1.387 (2026-12-31)
 
