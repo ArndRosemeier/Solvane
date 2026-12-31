@@ -10970,7 +10970,7 @@
       "requires": {
         "level": 14
       },
-      "summary": "Hunt Netbreaker west of the fisher gate.",
+      "summary": "Hunt Netbreaker on its shore across the lake.",
       "offer": "The line went tight. Then the net, both anchors and my uncle's best boots went west. Take the towpath to Blackwater. Hunt Netbreaker. I doubt the boots survived.",
       "steps": [
         {
@@ -10978,7 +10978,7 @@
           "targets": [
             "uw_netbreaker"
           ],
-          "text": "Defeat Netbreaker in the northwest of Blackwater, the lake under the town. From the net pier follow the shore north and keep left at the gate. Retreat east if pressed."
+          "text": "Defeat Netbreaker in the northwest of Blackwater, the lake under the town. The jetty from the net pier is the short way: step back where the water swells. The dry way follows the shore north and turns left at the gate."
         }
       ],
       "back": "Report to Tess Reed at Below Market.",

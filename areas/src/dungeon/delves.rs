@@ -1730,10 +1730,8 @@ fn build_basalt_sump(
         period_s: 10.0,
         warn_frac: 0.25,
         active_frac: 0.30,
-        damage_per_tick: 18.0, foes_per_tick: None, push: None, flies: None,
+        damage_per_tick: 18.0, foes_per_tick: None, push: None, flies: None, swims: vec![], keeper: None,
         escape_at,
-        swims: vec![],
-        keeper: None,
     }];
 
     // 6. Stable fixtures.
@@ -2224,10 +2222,8 @@ fn build_gallery_vault(
             period_s: 12.0,
             warn_frac: 0.25,
             active_frac: 0.25,
-            damage_per_tick: 10.0, foes_per_tick: None, push: None, flies: None,
+            damage_per_tick: 10.0, foes_per_tick: None, push: None, flies: None, swims: vec![], keeper: None,
             escape_at: world(col, LOWER_DROP_M, 107.5),
-            swims: vec![],
-            keeper: None,
         });
     }
     mount_return_levers(

@@ -36,7 +36,7 @@ pub(super) fn crossing(w: &Warren, span: &Crossing, batches: &mut Batch, lamps: 
     let bearers = (span.width_m / 1.7).ceil() as usize;
     for i in 0..=bearers {
         let z = (half - 0.35) * (2. * i as f32 / bearers as f32 - 1.);
-        beam(&mut m.enamel, Vec3::new(-len * 0.5, -0.24, z), Vec3::new(len * 0.5, -0.24, z), 0.24, dimmed(tarred(), rng.range([0.8, 1.05])))?;
+        beam(&mut m.enamel, Vec3::new(-len * 0.5, -0.21, z), Vec3::new(len * 0.5, -0.21, z), 0.24, dimmed(tarred(), rng.range([0.8, 1.05])))?;
     }
     let bays = (len / BAY_M).round().max(1.) as usize;
     for i in 0..=bays {

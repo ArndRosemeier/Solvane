@@ -57,7 +57,7 @@ both shoulders every half metre. Only the sea approach requires a swim.
 | Lanterncap Wood | 6–10 | Take the west passage from the sluices or the aqueduct ladder. Follow the dry rim to the reed stairs. |
 | Rustworks | 8–12 | Take the vat ramp from the cooperage or descend at the factory. Release the freight grille from the chain loft. |
 | Below Market | 10–14 | Meet at Nettle’s inn by the reed stairs and Lamp Street. Take the farm well back to daylight. |
-| Blackwater | 12–16 | Follow the towpath to the ferry stairs. The sea cave joins at the net pier. |
+| Blackwater | 12–16 | Follow the towpath to the ferry stairs. The sea cave joins at the net pier. Three ways to Netbreaker: the jetty, the fisher gate, or the brood shore below the shore stair ([page](underways_blackwater.md)). |
 | Inverted Towers | 15–19 | Follow the oil cellar chute to the anchors. Open the return to the map stairs from above. |
 | Buried City | 18–23 | Join the two roads on the boulevard. Climb to the keeper from the west end. |
 | Heart of the Machine | 22–26 | Descend from the procession to the red pipe and follow the works past the Pressure Regent. Return to the bell at the market grate. |

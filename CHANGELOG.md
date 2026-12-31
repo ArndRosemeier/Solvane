@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **Blackwater**, the lake under the Underways (level 12 to 16), is made anew. A jetty crosses it now, with the net menders' hut half way, and Netbreaker swims under the planks: where the water swells, step back. Go to its shore and it is there; kill it and the lake is quiet.
+- Netbreaker and its young have bodies of their own: blind white efts that snap at ankles, and grown ones that spit the lake at you. Their spawn lies in lost nets and opens when somebody stays near.
+- New in Blackwater: a brood shore below the shore stair, a second dry way to the lair, and three secret rooms.
+- For places to come: `lurker` (a beast that snatches at the edge of a pool) and `jetty` (planks over water), docs/dungeons/lurkers.md.
+- The stones that circle in the Sheared Spire strike where one sees them. They were drawn by another clock than the one they hit by.
+
 ## 1.259 (2026-12-31)
 
 - The Ziggurat of the Shattered Fang, fairer alone: priestesses of veteran strength no longer stand on the

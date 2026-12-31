@@ -28,21 +28,20 @@ const ROOMS: &[(&str, &[Stand])] = &[
         "salt_hook",
         &[
             (ANCHOR, [-7.4, -5.2], -0.12, 1., 35., 8.),
-            (ANCHOR, [7.0, 7.4], -0.5, 0.9, 250., 24.),
+            (ANCHOR, [-5.0, 11.5], -0.5, 0.9, 250., 24.),
             (BOAT, [-8.0, 5.6], 0.62, 1.05, 20., 72.),
             (BOAT, [6.4, -8.6], -0.1, 1., 115., 14.),
-            (LOG, [-4.6, 9.4], 0., 1.1, 70., 0.),
+            (LOG, [8.4, -1.2], 0., 1.1, 70., 0.),
             (BONES, [-3.6, -7.4], 0., 1.5, 10., 0.),
-            (BONES, [6.6, 1.6], 0., 1.3, 130., 0.),
+            (BONES, [6.4, 4.4], 0., 1.3, 130., 0.),
             (BONES, [-5.6, 1.4], 0., 1.1, 220., 0.),
         ],
     ),
     (
         "brood_shore",
         &[
-            (BOAT, [11.4, 2.2], 0.58, 1., 160., 68.),
+            (BOAT, [-2.6, -6.0], 0.58, 1., 100., 68.),
             (LOG, [2.8, 7.4], 0., 1.2, 95., 0.),
-            (LOG, [-6.0, -4.4], 0., 0.9, 20., 0.),
             (BONES, [5.4, 6.2], 0., 1., 40., 0.),
         ],
     ),
@@ -53,22 +52,22 @@ const ROOMS: &[(&str, &[Stand])] = &[
             ("cask", [8.6, -4.8], 0., 1., 0., 0.),
             ("cask", [8.8, 4.6], 0., 1.1, 0., 0.),
             ("crate_prop", [7.4, 6.6], 0., 1., 30., 0.),
-            (BONES, [-7.6, 5.8], 0., 1.2, 70., 0.),
-            ("den_rope", [-6.0, 6.8], 0., 1.2, 140., 0.),
+            (BONES, [-3.8, 6.8], 0., 1.2, 70., 0.),
+            ("den_rope", [-2.2, 7.4], 0., 1.2, 140., 0.),
         ],
     ),
-    ("net_loft", &[(HAMMOCK, [3.6, 4.4], 0., 1.2, 0., 0.), ("den_chair", [2.2, -4.6], 0., 1., 205., 0.), ("den_rope", [-3.8, 2.6], 0., 1.2, 70., 0.)]),
+    ("net_loft", &[(HAMMOCK, [0.0, -5.9], 0., 1.2, 90., 0.), ("den_chair", [2.6, 3.4], 0., 1., 50., 0.), ("den_rope", [-3.8, 2.6], 0., 1.2, 70., 0.)]),
     ("divers_cave", &[("den_bedroll", [2.6, -2.7], 0., 1., 60., 0.), ("den_rope", [-3.9, 1.4], 0., 1., 30., 0.)]),
     (
         "toll_room",
         &[("market_desk", [-0.6, 2.9], 0., 0.8, 180., 0.), ("den_chair", [3.7, -2.9], 0., 1., 320., 0.), ("den_cupboard", [-4.4, 1.2], 0., 1., 90., 0.)],
     ),
-    ("last_ferry", &[(BOAT, [-7.2, -6.6], 0., 1.35, 40., 0.), ("den_bench", [7.6, -5.4], 0., 1., 50., 0.), ("den_bench", [8.2, 5.2], 0., 1., 130., 0.)]),
+    ("last_ferry", &[(BOAT, [-7.2, -6.6], 0., 1.2, 40., 0.), ("den_bench", [7.6, -5.4], 0., 1., 50., 0.), ("den_bench", [8.2, 5.2], 0., 1., 130., 0.)]),
     ("drowned_net", &[(BONES, [-7.6, 6.8], 0., 1.2, 10., 0.), (LOG, [7.4, 7.6], 0., 1., 60., 0.)]),
 ];
 
 /// The boats that still lie on the lake: where on the map, and the way they look.
-const AFLOAT: [([f32; 2], f32); 2] = [([-1749.0, 3472.0], 86.), ([-1725.6, 3488.2], 12.)];
+const AFLOAT: [([f32; 2], f32); 2] = [([-1749.4, 3471.0], 80.), ([-1725.6, 3488.2], 12.)];
 const LAKE: &str = "blackwater_lake";
 /// The top of the jetty's planks.
 const DECK_Y: f32 = -97.9;
@@ -353,9 +352,9 @@ fn lake(k: &mut Works) -> EngineResult<()> {
     beam(&mut m.bronze, hang, hang - Y * 0.2, 0.02, old_iron())?;
     m.lantern(hang - Y * 0.54, lamplight())?;
     m.lamps.push((hang - Y * 0.8, amber(), 16., 14.));
-    // Nets along the other side, and one half mended over the back wall.
-    rack(&mut m, on(-1757.6, 3474.1), on(-1754.2, 3474.1), 2.4, &mut k.rng)?;
-    let [a, b] = [on(-1754.6, 3481.86), on(-1750.4, 3481.86)];
+    // Nets beside it, and one half mended over the back wall.
+    rack(&mut m, on(-1757.6, 3479.5), on(-1757.6, 3481.9), 2.4, &mut k.rng)?;
+    let [a, b] = [on(-1754.6, 3481.95), on(-1750.4, 3481.95)];
     net(&mut m.enamel, [a + Y * 2.2, b + Y * 2.3, b + Y * 0.7, a + Y * 0.9], -Z * 0.12, &mut k.rng)?;
     // One lamp on each walk, so that both ends are seen from the pier.
     post_lamp(&mut m, on(-1733.0, 3476.3), Z, 9., 11.)?;
@@ -442,7 +441,7 @@ fn lair(k: &mut Works) -> EngineResult<()> {
     let room = k.room("salt_hook")?;
     let mut m = Casting::default();
     let mut bones = Mesh::new();
-    for (x, z, yaw, long) in [(-5.2, -10.4, 40., 3.8), (3.2, 10.6, 110., 3.2), (-9.4, 0.8, 170., 3.), (8.6, -3.4, 15., 2.6)] {
+    for (x, z, yaw, long) in [(-5.2, -10.4, 40., 3.8), (3.2, 10.6, 110., 3.2), (-9.4, 0.8, 170., 3.), (6.4, -4.2, 15., 2.6)] {
         carcass(&mut bones, foot(&room, x, z)?, yaw, long, &mut k.rng)?;
     }
     // Hung from the roof to the floor on both sides, corks and all.
@@ -478,7 +477,7 @@ fn behind_the_walls(k: &mut Works) -> EngineResult<()> {
         let mut m = Casting::default();
         post_lamp(&mut m, foot(&room, x, z)?, out, power, 11.)?;
         if id == "net_loft" {
-            rack(&mut m, foot(&room, -4.4, -4.8)?, foot(&room, -1.4, -5.6)?, 2.3, &mut k.rng)?;
+            rack(&mut m, foot(&room, 4.7, -4.4)?, foot(&room, 4.7, -1.2)?, 2.3, &mut k.rng)?;
         }
         k.lay(m, vec![room.place()])?;
     }

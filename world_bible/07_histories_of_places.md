@@ -1105,6 +1105,8 @@ Three things down there are worth knowing about. One window still burns in a tow
 
 The market down there has a street of its own, Halfpenny Row, and the street has the Dues. It began as a halfpenny for sweeping. Nobody has swept it in my lifetime, and the halfpenny has become whatever you happen to be sitting on. A certain Vetch, who calls himself Master of the Dues and whom everybody else calls the Claim Jumper, weighs it all on a pair of brass scales he took from a drowned Concord customs house. I sent my own measuring weights down with a friend to have them checked. They came back lighter, and there was a bill with them. Farther in stands the debtors' gate, where the Rent Collector has kept his book for a hundred years without once being alive for it.
 
+Blackwater fed the lower streets for as long as anybody fished it. White efts came up to the lamps, blind and tame, and the net menders threw them the heads of the catch. One of them never stopped growing. When it took a boat they called it Netbreaker, and that autumn the last crew hung up their nets and walked out by the stair. The jetty still stands, and so does the hut half way along it. I am told the trick is to watch the water and not your feet.
+
 Start at the market grate, or ask at the inn about the hatch in its floor. The upper drains are a fine first outing. The deep is where the city's old hands still go, and some of them come back with stories I have had to put in the vault.
 
 > "Dropped a copper down there forty years ago. Still waiting for the splash." The old goblin who says this fishes through the market grate most mornings. He is my uncle. He has not caught anything, and he has not stopped.
