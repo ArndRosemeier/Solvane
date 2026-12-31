@@ -109,10 +109,8 @@ impl<S> LookKey<S> {
     }
 }
 
-fn wearable(inv: &Inventory, broken_at: f32) -> impl Iterator<Item = &solvane_rules::Item> {
-    inv.worn_iter()
-        .filter(move |w| w.durability > broken_at)
-        .map(|w| w.item)
+fn wearable<'a>(inv: &'a Inventory, rules: &'a Rules) -> impl Iterator<Item = &'a solvane_rules::Item> {
+    inv.worn_iter().filter_map(move |w| w.intact(rules))
 }
 
 #[derive(Default)]
@@ -124,7 +122,7 @@ struct OutfitRequest {
 impl OutfitRequest {
     fn update(&mut self, rules: &Rules, looks: &ItemLooks, inv: &Inventory) {
         let keys = || {
-            wearable(inv, rules.items.durability.broken_at).map(|it| LookKey {
+            wearable(inv, rules).map(|it| LookKey {
                 base: it.base.as_str(),
                 level: it.ilvl,
                 seed: it.seed,
@@ -215,7 +213,7 @@ fn mixed(a: Srgb, b: Srgb, share: f32) -> Srgb {
 pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     let mut covered: BTreeSet<String> = BTreeSet::new();
     let mut out: Vec<Wear> = vec![];
-    for item in wearable(inv, rules.items.durability.broken_at) {
+    for item in wearable(inv, rules) {
         let (id, ilvl) = (&item.base, item.ilvl);
         let base = match rules.base(id) {
             Ok(base) => base,

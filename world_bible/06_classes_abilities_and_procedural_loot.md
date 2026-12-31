@@ -664,7 +664,7 @@ Every Loom-Forged item rolls one of **five canonical rarity tiers**, strictly ad
 
 ### C. Procedural Behavioral Aspects (Build-Defining Procs)
 
-Rare (`35%`), Exquisite (`100%`), and Mythic (`Signature + Socket`) items roll **Behavioral Aspects**—tactile combat behaviors gated by fair **Internal Cooldowns (`ICD`)** so they spark thrilling build synergies without breaking math:
+Rare and Exquisite gear becomes more likely to carry an enchantment as item level rises. Mythic gear, named rewards and hidden treasure always carry one. The rarity curves live in `data/items.json`. These **Behavioral Aspects** are tactile combat behaviors gated by fair **Internal Cooldowns (`ICD`)** so they spark thrilling build synergies without breaking math:
 
 | Aspect Name | Category | Tradition / Biome Affinity | Mechanical Effect (`ICD` Gated) |
 | :--- | :--- | :--- | :--- |
