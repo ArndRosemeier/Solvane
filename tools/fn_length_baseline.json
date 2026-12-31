@@ -55,7 +55,7 @@
   "game/src/service_ui.rs::ServiceUi::draw": 194,
   "game/src/services_check.rs::ServicesCheck::step": 184,
   "game/src/sounds.rs::SoundBook::fight_cues": 191,
-  "game/src/sounds.rs::SoundBook::problems": 287,
+  "game/src/sounds.rs::SoundBook::problems": 286,
   "game/src/soundtrack.rs::Director::step": 188,
   "game/src/spell_text.rs::Ctx::effects": 188,
   "game/src/spell_text.rs::pet_details": 176,
