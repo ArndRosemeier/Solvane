@@ -445,6 +445,7 @@ mod tests {
             front: None,
             side: None,
             crew: None,
+            nest: None,
             active: Vec::new(),
             named: Vec::new(),
             watch: None,

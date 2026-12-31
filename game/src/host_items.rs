@@ -1261,6 +1261,7 @@ mod tests {
         let me = bot.side.me().unwrap();
         let body = ironmaw(&mut h, me);
         h.fight.lay_dead(body);
+        h.mobs.get_mut(&body).unwrap().dead_since = Some(0.0);
         let (_, pile) = h.corpses().find(|(_, c)| c.owner == me).unwrap();
         assert!(pile
             .things

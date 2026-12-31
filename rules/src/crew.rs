@@ -50,6 +50,36 @@ impl CrewAi {
     }
 }
 
+/// How nests hatch and graves open (`ai.json` `nests`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct NestAi {
+    /// The next of them come this long (s) after the last, while a visitor is near.
+    pub every_s: f32,
+    /// Near means this many times as far as what wakes it.
+    pub stays_awake: f32,
+    /// No more of one nest than this are out at once.
+    pub at_once: usize,
+    /// Where they rise again, one who fell gets up after this long (s), with this share of
+    /// its health.
+    pub rises_s: f32,
+    pub rises_health: f32,
+    /// One that nobody has hurt for this long (s) is whole again.
+    pub mends_s: f32,
+    pub note: String,
+}
+
+impl NestAi {
+    pub(crate) fn validate(&self) -> Result<(), LoadError> {
+        let sizes = [self.every_s, self.stays_awake, self.rises_s, self.rises_health, self.mends_s];
+        if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.rises_health <= 1. && self.at_once > 0 {
+            Ok(())
+        } else {
+            Err(LoadError("ai.nests needs positive values and rises_health up to 1".into()))
+        }
+    }
+}
+
 /// What a crew remembers over a save. Its dead are with everybody else's, and where
 /// its pairs are follows from the clock.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]

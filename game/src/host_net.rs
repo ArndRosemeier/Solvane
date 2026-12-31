@@ -1123,6 +1123,7 @@ impl Host {
         self.fight.recycle_unit(u, sheet, Side::Mobs, m.home);
         self.fight.set_team(u, team);
         self.mobs.insert(Mob {
+            source: self.rules.mobs.sources.kinds.contains_key(&m.creature),
             creature: m.creature.clone(),
             name,
             level,

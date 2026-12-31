@@ -130,7 +130,7 @@ fn each_density_has_its_pairs_and_they_take_turns_outside() {
 fn a_pair_that_is_sent_somewhere_looks_round_there_and_goes_home() {
     let mut d = den(Population::Low, &made_up());
     let camp = d.h.crew_camp(d.band(), Some(EAST)).unwrap();
-    let far = *d.band().net.points.iter().max_by(|a, b| flat::dist(**a, [0.; 3]).total_cmp(&flat::dist(**b, [0.; 3]))).unwrap();
+    let far = made_up().pairs[EAST].round[1];
     assert!(d.h.send_crew_pair(camp, far) && !d.h.send_crew_pair(camp, far));
     d.until(120.0, |d| flat::dist(d.head(EAST), far) < 0.1);
     d.run(5.0);

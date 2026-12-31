@@ -104,6 +104,8 @@ mod portal;
 mod quests;
 #[path = "host_crew.rs"]
 pub mod crew;
+#[path = "host_nests.rs"]
+mod nests;
 #[path = "host_return.rs"]
 mod comeback;
 #[path = "host_room.rs"]
@@ -1066,6 +1068,8 @@ pub struct PlayerLook {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mob {
     pub creature: String,
+    /// What others come out of (host_nests.rs): a thing one can destroy.
+    pub source: bool,
     pub name: String,
     pub level: u32,
     pub rank: Rank,
@@ -1194,6 +1198,7 @@ pub struct Host {
     rooms: std::sync::Arc<population::rooms::Rooms>,
     dungeons: comeback::Dungeons,
     crews: crew::Crews,
+    nests: nests::Nests,
     pub(crate) landings: std::collections::BTreeMap<PlayerId, [f32; 3]>,
     pub(crate) hoists: Vec<(engine::prelude::Vec3, crate::dungeon::hoist::Drive)>,
     pub(crate) hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
@@ -1364,6 +1369,7 @@ impl Host {
             rooms: Default::default(),
             dungeons: Default::default(),
             crews: Default::default(),
+            nests: Default::default(),
             landings: Default::default(),
             hoists: vec![],
             hoist_runs: vec![],
@@ -1708,6 +1714,10 @@ impl Host {
         creature: &str,
         level: u32,
     ) -> Result<(solvane_rules::Sheet, String, Rank, Option<String>, bool, bool), String> {
+        if let Some(source) = self.rules.mobs.sources.kinds.get(creature) {
+            let sheet = self.rules.source_sheet(source, level, self.fight.difficulty().key()).map_err(|e| e.to_string())?;
+            return Ok((sheet, source.name.clone(), Rank::Standard, None, false, false));
+        }
         if creature == solvane_rules::sheet::TRAINING_DUMMY {
             let sheet = self.rules.training_dummy_sheet(level);
             let name = sheet.name.clone();
@@ -1756,6 +1766,7 @@ impl Host {
         let unit = self.fight.add_unit_at(sheet, Side::Mobs, home);
         self.fight.set_team(unit, team);
         self.mobs.insert(Mob {
+            source: self.rules.mobs.sources.kinds.contains_key(creature),
             creature: creature.into(),
             name,
             level,
@@ -1849,6 +1860,7 @@ impl Host {
         self.fight.set_controlled(unit, way == WildWay::Flee);
         self.fight.set_auto_attack(unit, false);
         self.mobs.insert(Mob {
+            source: self.rules.mobs.sources.kinds.contains_key(creature),
             creature: creature.into(),
             name: def.name.clone(),
             level,
@@ -2903,6 +2915,7 @@ impl Host {
         self.patrol_tick(now);
         self.alarm_tick(now);
         self.crew_tick(now);
+        self.nest_tick(now);
         self.roam_tick(now);
         self.portal_tick(now);
         self.augment_tick(now);
@@ -2940,7 +2953,7 @@ impl Host {
                 || m.gone()
                 || m.wild.is_some()
                 || u.charmed()
-                || m.training()
+                || m.lifeless()
             {
                 continue;
             }
@@ -2991,7 +3004,7 @@ impl Host {
                 }
             }
             // A training dummy stays in the encounter until practice ends.
-            if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.training() || self.crews.runs_home(m.unit) {
+            if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.lifeless() || self.crews.runs_home(m.unit) {
                 return;
             }
             let distance = flat::dist(m.feet, m.home);
@@ -3139,8 +3152,8 @@ impl Host {
                 FightEvent::Died { unit, killer } => {
                     if let Some(m) = self.mobs.get_mut(unit) {
                         m.dead_since = Some(now);
-                        // A training dummy's fall pays nothing.
-                        if !m.training() {
+                        // A training dummy's fall pays nothing, nor does a nest's.
+                        if !m.lifeless() {
                             died.push((*unit, *killer));
                         }
                     }

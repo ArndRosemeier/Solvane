@@ -7,6 +7,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | You want | Read |
 | --- | --- |
 | A crew with rounds, runners, alarm and density | [crews.md](crews.md) |
+| Nests, egg sacs and graves that open, and that one can destroy | [nests.md](nests.md) |
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
 | False walls with a clue | [secrets.md](secrets.md) |
 | Trades for enemies | [Trades](../../systems/BESTIARY.md#trades) |
@@ -61,6 +62,7 @@ The place can kill a careless visitor. Before it does, they could see it, hear i
 ### 5. One player alone can finish it
 
 - One fight is one enemy or a pair. Three are an exception: two or more levels below the visitor, or placed so that they can be taken one by one. (Simulated fights of 1.102: alone against three of the same level, ten of the 14 classes mostly lose.)
+- Below level 15 nobody has to beat a spectral enemy: only magic weapons, spells and pets hurt one, and weapons are magic from item level 15 on, so six classes cannot win. Such a ghost guards no key and stands on no way that everybody takes. Where the place is about the dead, give them bodies (the family `skeleton`, not `spectral`), or let the ghost be the dangerous thing one walks round. `--dungeon <id>` marks these fights as `needs magic`.
 - A bigger band does not stand around as a bigger fight. It sends out pairs that can be caught one by one until the rest is manageable.
 - The monster density setting changes how many pairs, nests or graves there are, not how many fight at once. Bosses and quest enemies stay the same.
 - Nobody is replaced while a player is inside.
