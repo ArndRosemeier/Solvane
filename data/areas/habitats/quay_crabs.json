@@ -1,0 +1,16 @@
+{
+  "note": "Crabs on open ground near water.",
+  "homes": {
+    "meadow": 0.3
+  },
+  "water_m": 15,
+  "avoids": {
+    "town": 150,
+    "road": 30,
+    "camp": 100
+  },
+  "slope": [0, 0.3],
+  "territory_m": 67,
+  "way": "herd",
+  "active": ["always"]
+}
