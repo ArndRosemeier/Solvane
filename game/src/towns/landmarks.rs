@@ -30,7 +30,7 @@ mod grom_vash;
 pub(super) use grom_vash::gong::handle as war_gong;
 pub(crate) mod holds;
 mod lava_run;
-mod machines;
+pub(crate) mod machines;
 mod stonework;
 pub(crate) mod valenport;
 pub(crate) use valenport::shore;
