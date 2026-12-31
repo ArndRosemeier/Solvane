@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing changes in the game. When a version fails its check, the server's word names the failed tests and why.
-
 ## 1.153 (2026-12-31)
 
 - The Underways load again: the size table of the props lacked the things on the ale thieves' table. A fast test looks for that now.
