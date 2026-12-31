@@ -1,0 +1,23 @@
+{
+  "note": "Verdant Rim: a liana-weaver at home between its webs. Its webs across the ways are its own (traps).",
+  "id": "rim_weaver_webs",
+  "name": "Liana-weavers",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "liana_weaver",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "liana_weaver",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "note": "Verdant Rim: when it rains the shamblers pull up their roots and walk to where the water runs.",
+  "id": "rim_shamblers_walking",
+  "name": "Walking thorn-shamblers",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      2,
+      6
+    ],
+    "file_m": 2.8
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "thorn_shambler",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "shambler_sprout",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}
