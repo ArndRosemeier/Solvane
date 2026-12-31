@@ -135,14 +135,14 @@ class MergeTests(unittest.TestCase):
 
     def test_a_green_check_moves_passed_and_a_red_one_does_not(self):
         with patch.object(merge, "CHECK", ["sh", "-c", "echo check: FAILED at fast tests; exit 1"]):
-            self.assertEqual(merge.check(), 1)
+            self.assertEqual(merge.check(here=True), 1)
         self.assertEqual(self.git("ls-remote", "origin", "passed"), "")
-        self.assertEqual(merge.check(), 0)
+        self.assertEqual(merge.check(here=True), 0)
         first = self.git("rev-parse", "origin/main")
         self.assertIn(first, self.git("ls-remote", "origin", "passed"))
         self.someone_merges("1.020")
         self.git("checkout", "-q", "work")
-        merge.check()
+        merge.check(here=True)
         newer = self.git("rev-parse", "origin/main")
         merge.pass_on(first)  # an older check that ends late takes nothing back
         self.assertNotEqual(first, newer)
@@ -150,8 +150,24 @@ class MergeTests(unittest.TestCase):
 
     def test_files_changed_during_the_check_prove_nothing(self):
         with patch.object(merge, "CHECK", ["sh", "-c", "echo x > new.txt"]), self.assertRaisesRegex(merge.Stop, "files changed"):
-            merge.check()
+            merge.check(here=True)
         self.assertEqual(self.git("ls-remote", "origin", "passed"), "")
+
+
+class Answers(unittest.TestCase):
+    def test_a_question_that_github_stumbles_over_is_asked_again(self):
+        said = [(0, {"message": "502 and no JSON: <html>"}), (503, {}), (200, {"statuses": []})]
+        with patch.object(merge, "ask", side_effect=said) as ask, patch.object(merge.time, "sleep"):
+            self.assertEqual(merge.api("commits/1/status"), (200, {"statuses": []}))
+            self.assertEqual(ask.call_count, 3)
+        with patch.object(merge, "ask", return_value=(0, {})) as ask, patch.object(merge.time, "sleep"):
+            merge.api("pulls/7/merge", "PUT", sha="1")
+            self.assertEqual(ask.call_count, 1, "a merge is never sent twice")
+
+    def test_a_page_of_html_is_no_answer(self):
+        self.assertEqual(merge.read("HTTP/2.0 200 OK\r\nA: b\r\n\r\n<html>", "")[0], 0)
+        self.assertEqual(merge.read('HTTP/2.0 404 Not Found\n\n{"message": "no"}', ""), (404, {"message": "no"}))
+        self.assertEqual(merge.read("", "no network\n"), (0, {"message": "no network"}))
 
 
 if __name__ == "__main__":

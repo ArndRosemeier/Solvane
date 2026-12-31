@@ -1,0 +1,29 @@
+{
+  "note": "Timber wolves of the pines above the fjord, one or a pair, so that one traveller alone can win. Tallow-Tooth runs among them (rares.json).",
+  "id": "rim_timber_wolves",
+  "name": "Timber wolves",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 3.6
+  },
+  "mobs": [
+    {
+      "creature": "grey_timber_wolf",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

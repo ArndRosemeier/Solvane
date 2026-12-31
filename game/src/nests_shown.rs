@@ -77,8 +77,16 @@ pub fn smoke_pool(at: Vec3, radius_m: f32) -> LocalFog {
 
 /// It shakes while it stirs, and dust comes off it.
 pub fn show(world: &mut World, e: &Event, host: &Host, bodies: &Bodies, fx: &mut SpellFx) -> EngineResult<()> {
+    if let Event::GroundKnocks { at } = e {
+        fx.from_below(world, false, Vec3::from_array(*at));
+    }
     let Event::CrewSays { by, word } = e else { return Ok(()) };
     if *word == CrewWord::GetsUp {
+        // A great beast (`comes_up`) lay in the bare ground, not in a thing.
+        if let Some(m) = host.mob(*by).filter(|m| host.camps()[m.camp].crosses) {
+            fx.from_below(world, true, Vec3::from_array(m.feet));
+            return Ok(());
+        }
         // Whoever comes up throws off what lay on it: the thing itself is gone by now.
         let lay = host.mob(*by).and_then(|m| host.camps()[m.camp].mobs.first());
         if let Some((thing, body)) = lay.zip(bodies.get(*by)) {
