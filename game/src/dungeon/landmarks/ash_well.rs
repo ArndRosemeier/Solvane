@@ -529,8 +529,14 @@ fn first_dig(k: &mut Works) -> EngineResult<()> {
     }
     // The tusk, broken off short.
     let stone = Vec3::new(room.size.x * 0.42, 0., 0.7);
-    block(&mut m.stone, stone + Y * 0.2, axes(24.), Vec3::new(0.75, 0.24, 0.42), ochre()[0], SPLIT, &mut k.rng)?;
-    m.stops.push((stone + Y * 0.2, Vec3::new(0.6, 0.22, 0.4)));
+    // (The dug floor is uneven: the block goes down to the lowest of it.)
+    let low = [(-0.75, -0.6), (-0.75, 0.6), (0.75, -0.6), (0.75, 0.6), (0., 0.)]
+        .into_iter()
+        .filter_map(|(x, z)| room.floor(stone + Vec3::new(x, 0., z)))
+        .fold(0f32, |low, on| low.min(on.y));
+    let half = (0.44 - low) * 0.5 + 0.04;
+    block(&mut m.stone, stone + Y * (0.44 - half), axes(24.), Vec3::new(0.75, half, 0.42), ochre()[0], SPLIT, &mut k.rng)?;
+    m.stops.push((stone + Y * (0.42 - half), Vec3::new(0.6, half, 0.4)));
     let mut ivory = Mesh::new();
     let on = stone + Y * 0.44;
     let curve: [(Vec3, f32); 9] = std::array::from_fn(|i| {
