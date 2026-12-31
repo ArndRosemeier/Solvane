@@ -22,6 +22,16 @@
    "flee_m": 32,
    "run_m": 90
   },
+  "cliff_goats": {
+   "regions": ["the_emerald_reef_sea_cliffs"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 8.0,
+   "members": [{"creature": "reef_goat", "animal": "goat", "count": [3, 6]}],
+   "behaviour": "flee",
+   "alert_m": 35,
+   "flee_m": 20,
+   "run_m": 60
+  },
   "fen_deer": {
    "regions": ["duskhollow_fen"],
    "habitat": ["meadow", "wood_edge", "wood"],

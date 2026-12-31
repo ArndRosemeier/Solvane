@@ -1,0 +1,23 @@
+{
+  "note": "They follow the water down and are left on the rocks, broad as cart wheels.",
+  "id": "reef_crabs",
+  "name": "Shelf crabs",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "shelf_crab",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "shelf_crab",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}
