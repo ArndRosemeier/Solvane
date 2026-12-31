@@ -64,10 +64,10 @@ The models are AssetGenerator's `tools/props/tide_hall.py` (benches, desk, colum
 
 | | Before | Low water | High water |
 | --- | --- | --- | --- |
-| Walks of 20 that break no principle | 10 | WLOW | WHIGH |
-| Enemies at once at most | 4 | MLOW | MHIGH |
-| Kinds one meets | 6 | KLOW | KHIGH |
-| New the next day | 23 to 61% | NLOW | NHIGH |
+| Walks of 20 that break no principle | 10 | 16 | 17 |
+| Enemies at once at most | 4 | 4 (once: two corsairs and two scholars) | 2 |
+| Kinds one meets | 6 | 15 | 11 |
+| New the next day | 23 to 61% | 38 to 60% | 15 to 50% |
 
 Every class wins all 24 ordinary fights alone (`combat-sim --region`).
 

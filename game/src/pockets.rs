@@ -81,6 +81,9 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("boat_hall", "pockets/prop_boat_hall.glb"),
     // What the sea took of a college, and gives back twice a day.
     ("tide_organ", "pockets/prop_tide_organ.glb"),
+    ("sea_fan", "reef/fan_violet.glb"),
+    ("brain_coral", "reef/brain.glb"),
+    ("reef_sponges", "reef/sponges.glb"),
     ("drowned_listener", "pockets/prop_drowned_listener.glb"),
     ("tide_benches_a", "pockets/prop_tide_benches_a.glb"),
     ("tide_benches_b", "pockets/prop_tide_benches_b.glb"),
