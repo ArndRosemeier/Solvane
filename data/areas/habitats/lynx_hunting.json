@@ -21,5 +21,11 @@
   "active": [
     "always"
   ],
-  "resident_chance": 0.82
+  "resident_chance": 0.82,
+  "prey": [
+    "wild_rabbit",
+    "pheasant",
+    "red_fox",
+    "cave_cricket"
+  ]
 }

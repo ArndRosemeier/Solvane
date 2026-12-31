@@ -54,6 +54,8 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
 
 /// Below this ground speed (m/s) a body counts as standing.
 const STAND_MPS: f32 = 0.2;
+/// How often a beast that feeds bites (s).
+const BITE_EVERY_S: f32 = 2.6;
 /// Above this getting up gives way to walking.
 const CANCEL_MPS: f32 = 0.9;
 /// Below this ground speed a swing or cast takes the whole body (feet too);
@@ -1792,6 +1794,16 @@ impl CreatureModels {
     ) -> EngineResult<()> {
         for (a, _) in &self.models[model].life {
             world.set_anim_flag(entity, a.id(), *a == act)?;
+        }
+        Ok(())
+    }
+
+    /// A beast without a clip for eating tears at what lies before it: a bite every now and then,
+    /// not all of them (`who`) at once.
+    pub fn show_bites(&self, world: &mut World, entity: EntityId, model: &str, act: LifeAct, who: usize, frame: &Frame) -> EngineResult<()> {
+        let clip = self.models[model].life.iter().any(|(a, _)| *a == LifeAct::Eat);
+        if act == LifeAct::Eat && !clip && (frame.time + who as f32 * 0.7) % BITE_EVERY_S < frame.dt {
+            world.anim_trigger(entity, "attack")?;
         }
         Ok(())
     }

@@ -61,6 +61,11 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         // The field blends across borders; a camp keeps to its region's band.
         let lvl = (field.at(&land.continent, c.at))
             .clamp(region.levels[0] as f32, region.levels[1] as f32);
+        // Road guards are stronger than the land they walk through
+        // (road_guards_keep_to_the_roads_of_their_owners).
+        if c.beat.is_some() {
+            continue;
+        }
         for m in &c.mobs {
             // A start town's roamer: a boss stronger than its ring, out now and then.
             if c.window.is_some() {
@@ -148,12 +153,18 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         assert!(c.sleeps, "{} sleeps while nobody is near", c.id);
     }
     let (starter_gap, tougher) = ring_gaps();
+    let held = &plan().held;
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
             let d = flat::dist(a.at, b.at);
             // A start town's ring packs its groups closer (starter_rings.json gap_m).
             // A roamer walks the whole ring, past everything in it.
             if a.window.is_some() || b.window.is_some() {
+                continue;
+            }
+            // Those who hold one place in turn are never there together.
+            let in_turn = |c: &Camp| held.iter().position(|p| p.who.iter().any(|h| h.camps.contains(&c.id)));
+            if in_turn(a).is_some_and(|p| in_turn(b) == Some(p)) {
                 continue;
             }
             // The camps of Sylvaris stand on its spires and spans, floor over
@@ -373,6 +384,15 @@ fn a_camp_sleeps_until_a_player_comes_near_and_again_when_they_leave() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn every_open_vent_lies_beside_the_ways_and_the_camps() {
+    let c = &land().continent;
+    let life = solvane_areas::life::LifeData::load(&solvane_base::repo::data(), &c.map).unwrap();
+    let why: Vec<_> = life.regions.iter().flat_map(|(id, r)| solvane_areas::vents::ground_faults(id, r, c)).collect();
+    assert!(why.is_empty(), "{why:#?}");
+}
+
+#[test]
 fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
     let mut h = sleepy_camp_out(&["night"]);
     h.set_hour(12.0);
@@ -380,6 +400,9 @@ fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
     h.tick();
     assert!(h.camp_asleep(0), "at noon a night pack never comes out");
     h.set_hour(23.0);
+    h.tick();
+    assert!(h.camp_asleep(0), "nobody appears 50 m in front of a player");
+    h.put_player(me, [70.0, 0.0, 0.0], 0.0);
     h.tick();
     assert!(!h.camp_asleep(0), "at night it wakes for a player near");
     // Morning with the player close: it stays rather than vanish in view.
@@ -432,6 +455,7 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
             region.life.push(LifeLine {
                 recipe: id.into(),
                 per_km2: 1.0,
+                active: None,
             });
         }
     }
@@ -1332,4 +1356,71 @@ fn seabed_hunters_stand_below_the_water_clear_of_the_dive_lane() {
         }
     }
     assert_eq!(count, 3);
+}
+
+/// Prints where they are and who holds them on the first days
+/// (`--nocapture`), for whoever writes a region's `holders`.
+#[test]
+#[ignore = "slow: needs the shared world life plan; over the 100 ms fast-test limit"]
+fn places_that_change_hands_see_all_their_holders_come_and_go() {
+    let life = plan();
+    assert!(life.held.iter().any(|p| p.region == "cinderwick_the_brass_quays"));
+    for p in &life.held {
+        let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));
+        let mut came = vec![0; p.who.len()];
+        for half in 0..400 {
+            if let Some(i) = p.holder(life_camps::SEED, half / 2, if half % 2 == 0 { 12.0 } else { 0.0 }, Default::default()) {
+                came[i] += 1;
+            }
+        }
+        println!("{} ({}) at {:?}:", p.id, p.region, p.at);
+        for (h, n) in p.who.iter().zip(&came) {
+            let who: Vec<String> = h.camps.iter().map(camp)
+                .map(|c| format!("{} {:?}", c.name, c.mobs.iter().map(|m| m.level).collect::<Vec<_>>())).collect();
+            println!("  {n} of 400 half days, {:?}: {}", h.active, who.join(", "));
+            assert!(h.camps.iter().all(|id| camp(id).named.is_empty()), "a named one never moves out");
+        }
+        assert!(came.iter().all(|n| *n > 10), "{}: {came:?}", p.id);
+    }
+}
+
+/// Every owned road whose owner pays guards has them, on the road from end to
+/// end, outside the towns, and stronger than the land beside it.
+#[test]
+#[ignore = "slow: needs the populated game continent; prints who walks where with --nocapture"]
+fn road_guards_keep_to_the_roads_of_their_owners() {
+    let (land, life) = native();
+    let c = &land.continent;
+    let own = solvane_areas::life::roads::Roads::load(solvane_base::repo::data(), &c.map).unwrap();
+    let mut walked = std::collections::BTreeSet::new();
+    for camp in &life.camps {
+        let Some(beat) = &camp.beat else { continue };
+        let owner = rules().creature(&camp.mobs[0].creature).unwrap().faction.clone().unwrap();
+        assert!(camp.is_watch() && camp.mobs.len() == 2 && beat.length() >= own.walk.shortest_m, "{}", camp.id);
+        for (i, p) in beat.line.iter().enumerate() {
+            // Where two roads meet, either may be the nearest.
+            if i > 0 && i + 1 < beat.line.len() {
+                let near = c.road_at(p[0], p[1]).unwrap();
+                assert!(near.distance < 1.0 && c.roads[near.road].id == beat.road, "{} leaves its road at {p:?}", camp.id);
+                assert_eq!(own.owner_at(c, *p), Some(owner.as_str()), "{} at {p:?}", camp.id);
+            }
+            let land_level = solvane_areas::life::land_level(&life.field, c, *p);
+            assert!(camp.mobs.iter().all(|m| m.level >= land_level + own.walk.over), "{} at {p:?}", camp.id);
+            for town in c.map.places.iter().filter(|t| t.kind == "settlement") {
+                assert!(flat::dist(town.at, *p) > town.footprint_m.unwrap_or(0.0), "{} walks into {}", camp.id, town.id);
+            }
+        }
+        for m in &camp.mobs {
+            let def = rules().creature(&m.creature).unwrap();
+            assert_eq!(def.faction.as_ref(), Some(&owner), "{}", camp.id);
+            for p in &beat.line {
+                let region = &c.map.regions[c.region_index(p[0], p[1])].id;
+                assert!(def.r#where.contains(region), "{} walks in {region}, where {} is not at home", camp.id, m.creature);
+            }
+        }
+        walked.insert(owner.clone());
+        println!("{:28} {:28} {:5.0} m, level {:2}, from {:?}, {:?} to {:?}", camp.id, owner, beat.length(), camp.mobs[0].level, beat.from, beat.line[0], beat.line[beat.line.len() - 1]);
+    }
+    let paid: std::collections::BTreeSet<String> = own.owners.iter().filter(|(_, o)| o.guards.is_some()).map(|(id, _)| id.clone()).collect();
+    assert_eq!(walked, paid, "owners with guards and nobody on the road");
 }

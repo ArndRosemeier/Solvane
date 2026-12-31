@@ -77,6 +77,8 @@ impl Source {
             Self::Fixed(c) if c.crew.is_some() => c.crew.iter().flat_map(|p| &p.posts).for_each(|at| add(*at)),
             Self::Fixed(c) => {
                 add([c.at[0], c.y.unwrap_or_default(), c.at[1]]);
+                // Road guards can be anywhere on their part of the road.
+                c.beat.iter().flat_map(|b| &b.line).for_each(|p| add([p[0], 0., p[1]]));
                 if let Some(p) = &c.patrol {
                     if let Some(q) = p.route.first() {
                         let y = p.floors.as_ref().and_then(|f| f.first().copied()).or(c.y);

@@ -156,6 +156,27 @@ pub struct Habitat {
     /// When it is out: always, day, night, dawn, dusk.
     #[serde(default = "always")]
     pub active: Vec<String>,
+    /// What it eats: `creature`s of the bestiary, wild animals too. Now and then it hunts one
+    /// where a player can see it, and it comes to a carcass (`ai.json` `prey`).
+    #[serde(default)]
+    pub prey: Vec<String>,
+}
+
+impl Habitat {
+    /// Whether `p` is as steep as it likes, and far enough from roads and towns.
+    pub(crate) fn suits(&self, continent: &Continent, p: P2) -> bool {
+        (self.slope[0]..=self.slope[1]).contains(&continent.slope(p[0], p[1])) && !self.shuns(continent, p)
+    }
+
+    /// Whether a road or a town is too near for it at `p`.
+    fn shuns(&self, continent: &Continent, p: P2) -> bool {
+        let far = |what: &str| self.avoids.get(what).copied();
+        far("road").is_some_and(|m| continent.road_at(p[0], p[1]).is_some_and(|r| r.distance < m))
+            || far("town").is_some_and(|m| {
+                (continent.map.places.iter())
+                    .any(|pl| pl.kind == "settlement" && dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + m)
+            })
+    }
 }
 
 fn any_slope() -> [f32; 2] {
@@ -170,21 +191,7 @@ fn always() -> Vec<String> {
 pub const WAYS: [&str; 10] = [
     "loner", "pair", "herd", "pack", "perch", "ambush", "den", "camp", "patrol", "haunt",
 ];
-/// When a group may be out.
-pub const TIMES: [&str; 5] = ["always", "day", "night", "dawn", "dusk"];
-/// Whether a group with these `active` times (`TIMES`) is out at `hour`
-/// (0..24). Day 6 to 20, night 20 to 6, dawn 4 to 8, dusk 17 to 21.
-pub fn out_at(active: &[String], hour: f32) -> bool {
-    let h = hour.rem_euclid(24.0);
-    active.is_empty()
-        || active.iter().any(|t| match t.as_str() {
-            "day" => (6.0..20.0).contains(&h),
-            "night" => !(6.0..20.0).contains(&h),
-            "dawn" => (4.0..8.0).contains(&h),
-            "dusk" => (17.0..21.0).contains(&h),
-            _ => true,
-        })
-}
+pub use crate::times::{asks_the_sky, out_at, time_faults, Sky, SKIES, TIMES};
 
 /// What a habitat may keep away from.
 pub const AVOIDS: [&str; 3] = ["town", "road", "camp"];
@@ -302,11 +309,7 @@ pub fn load_habitats(
         if !WAYS.contains(&h.way.as_str()) {
             why.push(format!("habitat {id}: way {} (use {WAYS:?})", h.way));
         }
-        for t in &h.active {
-            if !TIMES.contains(&t.as_str()) {
-                why.push(format!("habitat {id}: active {t} (use {TIMES:?})"));
-            }
-        }
+        why.extend(time_faults(&h.active).into_iter().map(|f| format!("habitat {id}: {f}")));
         if h.territory_m < 0.0 || h.slope[0] > h.slope[1] {
             why.push(format!("habitat {id}: territory_m >= 0 and slope from..to"));
         }
@@ -849,21 +852,8 @@ pub fn homes(
                 );
             score *= if near <= wm { 1.0 } else { 0.35 };
         }
-        if let Some(&road) = habitat.avoids.get("road") {
-            if continent
-                .road_at(p[0], p[1])
-                .is_some_and(|r| r.distance < road)
-            {
-                return None;
-            }
-        }
-        if let Some(&town) = habitat.avoids.get("town") {
-            let near = continent.map.places.iter().any(|pl| {
-                pl.kind == "settlement" && dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + town
-            });
-            if near {
-                return None;
-            }
+        if habitat.shuns(continent, p) {
+            return None;
         }
         (score > 0.02).then_some(Home {
             at: p,

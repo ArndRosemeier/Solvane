@@ -124,14 +124,14 @@ pub(super) fn world_of_its_own(rules: &'static Rules, saves: std::path::PathBuf,
 
 /// The server's world, its rules set as `args` say.
 fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
-    let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, overland_guidelines,
+    let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, held, overland_guidelines,
         looks, continent_id, encounters, pockets_plan, .. } =
         prepare_land(rules)?;
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
     // Nothing is furnished here, so nobody else maps the ways through the dungeons.
     built.cave_ways.survey(continent.clone()).map_err(|e| bad(format!("cave ways thread: {e}")))?;
     let WorldHost { mut host, camp_plans, .. } = world_host(&map_towns, &continent, built, &area, rules, &veyn_rules, &thornwall_rules)?;
-    world_books(&mut host, &continent, rules, &root().join("../data/world").join(&continent_id), &FolkSpec::load(&root()).map_err(bad)?)?;
+    world_books(&mut host, &continent, rules, &root().join("../data/world").join(&continent_id), &FolkSpec::load(&root()).map_err(bad)?, held)?;
     host.set_world(format!("{}@{SERVER_WORLD}", front::WORLD));
     // Mobs find their way round the field walls, camps and pockets (as in the game).
     let mut walk = WalkMap::from_area(&area, area.map.bounds, 0.5);

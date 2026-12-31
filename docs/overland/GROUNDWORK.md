@@ -15,7 +15,7 @@ region.** Prove your piece in tests, and in Cinderwick's land, where all charact
 | D | Places that change hands | nothing | `holders` · `areas/src/life/holders.rs`, `host_holders.rs` |
 | E | Weather, night and vents | nothing | `data/ai.json` `weather`, `active` · `host_weather.rs`, `vents` |
 | F | Beasts, carcasses and birds | nothing | `prey` in the habitats · `host_prey.rs`, `ambient.rs` |
-| G | Pace, getting away, and something big | nothing | pace in `mobs.json`, `roamers` · `host_roamers.rs` |
+| G | Pace, getting away, and something big | nothing | pace in `mobs.json`, `great` · `host_great.rs` |
 | H | Measuring a walk, and files that don't collide | nothing | `sim/src/bin/region-walk.rs`, `data/areas/habitats/` |
 
 All can start at once.
@@ -96,6 +96,8 @@ All can start at once.
 
 ## D. Places that change hands
 
+First slice built: who is there, by day and by night ([holders](holders.md)). Still to come: what one sees of them from outside, and camp sites.
+
 - **`holders`** on a place, a story pocket or a camp site: two to four groups by weight, each with the times it can be there (order E adds
   weather) and what one sees from outside when it is at home: smoke, a banner, webs, bones, a light, birds over it.
 - **Who is there** follows from the world's seed and the day, by day and by night. It changes only while no player is near (the camp
@@ -108,6 +110,9 @@ All can start at once.
 - Print which places of all regions could use it (ruins, pockets, wells, camps that never change), as a start for the region agents.
 
 ## E. Weather, night and vents
+
+The first slice is there: [WEATHER.md](WEATHER.md) says what exists and how to use it. Still open: camp fires and guards' lights seen from
+afar, hot springs, gas and waves as vents, and nobody has played it yet.
 
 - The weather is worked out from the clock and the place alone (`evaluate_at` in `game/src/weather.rs`), but only the picture uses it. Give
   the host the same answer, `Host::weather_at(pos)`, the same for guests and with the cheat menu's override.
@@ -147,8 +152,10 @@ All can start at once.
   ones give up after about 45 m, the slow ones later. A pack never fetches another pack on the way. While it goes home it does not turn round for a player who only stands there. Print a
   table: how far one runs, with each kind behind one, from first notice until one is free, and how much health it costs a level 10 cleric.
 - **Riders:** a hit can throw one off a horse. Check that a rider at full pace passes a group at 15 m without being hit more than now and then.
-- **`roamers`** in a region file: `starter_rings.json` has them for start towns (`send_roamers` in `areas/src/life.rs`, Kettleback). Give every region the same: one big beast,
-  out for a while and then away, on a long round through the wild that keeps off roads, towns and quest places.
+- **Something big, now and then** (changed 2026-12-31, 14:07: Arnd finds one big beast per region on its round too static). `great` in a region file is a list of **things that may
+  happen**, each with a weight and its times: a lone beast that crosses the land, a herd or a band on the move, something that flies over, two big ones that meet and fight, something that comes out of the ground
+  or the water. The world's seed and the clock draw one, or nothing: nothing on most days, at most one at a time in a region, never the same twice in a row. Its way is drawn too, from one side of the wild to another,
+  off roads, towns and quest places, and then it is gone. `often` says how much a region sees of it, down to hardly ever. The roamers of the start towns (`send_roamers` in `areas/src/life.rs`) stay as they are.
 - **Felt before seen:** the ground trembles from about 120 m (a small shake of the view and a sound), birds rise, small trees sway. Each kind has its own sign.
 - **The drake's shadow:** in lands with drakes a big one flies over from time to time and hunts. Its shadow comes first. Whoever stands under a tree, a
   rock or a roof is left alone. `host_sweeps.rs` has a drake that sweeps over a bridge. Rare, and only where drakes live (near Cinderwick only round Slag Tooth).

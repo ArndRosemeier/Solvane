@@ -13,7 +13,7 @@ the others by level.
 2. `python3 tools/dungeon_queue.py --regions claim --by "<name of your thread>"`. It prints your task. Never pick one by hand. When it
    says that there is nothing to take, stop and say so.
 3. Follow "How to make a region wild" in the principles. The task holds a proposal: what the region is known for (`situation`), what makes it
-   dangerous (`danger`), the big one that goes round (`roamer`), and what to know first (`first`). Make it better, but keep it
+   dangerous (`danger`), something big that may come through now and then (`big`, one idea among several), and what to know first (`first`). Make it better, but keep it
    simple and unlike the other regions. If you change it, change `queue.json` in the same merge.
 4. After each big step, and at least once a day: `python3 tools/dungeon_queue.py --regions news <id> "<one line>"`. A claim without news
    for 24 hours may be taken over.

@@ -1,0 +1,12 @@
+{
+  "note": "Trails in the open land (docs/overland/PRINCIPLES.md, principle 8): what every trail of the region files (`trails` in data/world/<continent>/regions/<id>.json) has in common. How sharp the eyes must be for the three steps of cunning is in data/perception.json (`tracks`).",
+  "every_h": 16,
+  "lies_h": 10,
+  "time_note": "Hours of the game's clock, a day being 24 of them and 72 real minutes: a trail is made anew every `every_h` hours, each time from another side and to the next of its ends, and can be read for `lies_h` hours. So one that is gone is back after 18 real minutes at the most. Each trail has an hour of its own.",
+  "length_m": 300,
+  "length_note": "How long a trail is unless it says so itself, along the way. Where the land leaves no room it is shorter, but never under `least_m`.",
+  "least_m": 120,
+  "bend_deg": 60,
+  "bend_m": 70,
+  "bend_note": "Nobody walks dead straight: the way swings up to `bend_deg` degrees to either side, over about `bend_m` metres."
+}

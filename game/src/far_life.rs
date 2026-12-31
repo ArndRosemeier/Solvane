@@ -185,11 +185,9 @@ impl FarLife {
         if time >= self.next_look {
             self.next_look = time + LOOK_S;
             let mut want = BTreeSet::new();
-            let hour = host.hour();
-            let now = host.time_s();
             for (c, camp) in host.camps().iter().enumerate() {
                 // Far bodies use surface height. Never lift sleepers through a cave roof.
-                if !host.camp_live(c) || camp.y.is_some() || !camp.sleeps || !camp.out(hour, now) {
+                if !host.camp_live(c) || camp.y.is_some() || !camp.sleeps || !host.camp_out(c) {
                     continue;
                 }
                 if !host.camp_asleep(c) && camp.watch.is_none() {
