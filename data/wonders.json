@@ -413,7 +413,7 @@
       "dungeon": "korrath_basalt_sump",
       "chamber": "room_4",
       "seed": 223,
-      "about": "Below the cantilevered basalt drop of Korrath's sump lies a broad magma-veined vault where a harmless deep-earth flue breathes vertical ribbons of bright embers every ten seconds, lighting the stone like a sleeping smithy."
+      "about": "The well breathes out every ten seconds, and for as long as that lasts you see the whole garden: a lioness in full stride, an ox that has only just thought of lying down, a boar with its mouth open. I admired the carving for some time. Then I noticed that all of them were looking past me."
     },
     {"id": "sovereign_star_shallows", "name": "The Star-Ash Shallows", "kind": "star_tide", "dungeon": "wreck_of_the_silver_sovereign", "chamber": "tide_garden", "seed": 311, "about": "In a pool under the reef the clams have taken in star-ash instead of sand. They open together, slowly, like people waking, and the whole pool goes violet. Then something splashes and they all close at once."},
     {"id": "sovereign_second_sky", "name": "The Second Sky", "kind": "second_sky", "dungeon": "wreck_of_the_silver_sovereign", "chamber": "second_sky", "seed": 313, "about": "The boy was right. There are stars in the water below the keel, and they are not ours. A group of them stands low in the south in the shape of a lantern, where our sky has nothing at all. The captain is still steering by it."},

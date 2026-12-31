@@ -1,9 +1,10 @@
-//! The Mist Ferry Cellars: every room but one is a ferry turned over, ribs
-//! and keel and old green paint, down to a landing with one still afloat.
+//! The Mist Ferry Cellars: ferries turned over, ribs and keel and old green
+//! paint, winding down round the well with the bell in it to a landing with
+//! one ferry still afloat.
 use super::forms::dimmed;
 use super::hewn::{axes, block, SPLIT};
 use super::room::Room;
-use super::works::{decking, foot_along, roof_over, rope, wooden, Works};
+use super::works::{decking, jar, roof_over, rope, wooden, Works};
 use super::*;
 
 fn oak() -> Color {
@@ -27,12 +28,15 @@ const WISP: [u8; 3] = [126, 206, 255];
 
 pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     slip(&mut k)?;
-    for id in ["fare_house", "hull_row", "rope_walk"] {
+    for id in ["fare_house", "hull_row", "rope_walk", "hands_hull", "sixth_hull"] {
         hull(&mut k, id)?;
     }
     fares(&mut k)?;
     coils(&mut k)?;
+    berths(&mut k)?;
+    pennies(&mut k)?;
     bell(&mut k)?;
+    tackle(&mut k)?;
     landing(&mut k)?;
     Ok(k.art)
 }
@@ -204,6 +208,7 @@ fn fares(k: &mut Works) -> EngineResult<()> {
     decking(&mut m.enamel, Vec3::new(-1.7, 1.06, 0.), Vec3::new(1.7, 1.06, 0.), 0.9, 0., paint(), &mut k.rng)?;
     for x in [-1.4, 1.4] {
         beam(&mut m.enamel, Vec3::new(x, -0.1, 0.), Vec3::new(x, 1., 0.), 0.3, wet())?;
+        beam(&mut m.enamel, Vec3::new(x, 0.98, -0.44), Vec3::new(x, 0.98, 0.44), 0.14, wet())?;
     }
     for (i, x) in [-1.1, -0.9, -0.55, 0.3, 0.42].into_iter().enumerate() {
         let p = Vec3::new(x, 1.12, 0.1 - 0.09 * (i % 3) as f32);
@@ -219,9 +224,9 @@ fn fares(k: &mut Works) -> EngineResult<()> {
 
 /// Rope for a hundred years of crossings, along the walls of the walk.
 fn coils(k: &mut Works) -> EngineResult<()> {
-    for (id, n) in [("rope_walk", 12), ("hull_row", 9)] {
+    for (id, n, berth) in [("rope_walk", 12, 2.7), ("hull_row", 9, 3.6)] {
         let room = k.room(id)?;
-        for (i, foot) in k.feet(&room, n, 0.95, 2.7).into_iter().enumerate() {
+        for (i, foot) in k.feet(&room, n, 0.95, berth).into_iter().enumerate() {
             let mut m = Casting::default();
             let high = 3 + (i * 5) % 7;
             coil(&mut m.cloth, Vec3::ZERO, 0.62, high)?;
@@ -229,7 +234,7 @@ fn coils(k: &mut Works) -> EngineResult<()> {
             if i % 3 == 0 {
                 bollard(&mut m, Vec3::new(1.15, 0., -0.2), 0.9)?;
             } else if i % 3 == 1 {
-                oar(&mut m.enamel, Vec3::new(-1., 0., 0.1), Vec3::new(-1.3, 3.2, -0.62))?;
+                oar(&mut m.enamel, Vec3::new(-1., -0.25, 0.1), Vec3::new(-1.3, 3.2, -0.72))?;
             }
             k.lay(m, vec![foot.place(&room)])?;
         }
@@ -237,17 +242,115 @@ fn coils(k: &mut Works) -> EngineResult<()> {
     Ok(())
 }
 
-/// The ferry bell: two metres of bronze on a beam of three keels.
+/// Hammocks in the hull where the hands sleep, slung along its sides.
+fn berths(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("hands_hull")?;
+    let mut m = Casting::default();
+    for side in BOTH {
+        for (i, z) in [-7.4f32, -3.2, 3.4, 7.6].into_iter().enumerate() {
+            let y = 1.35 + 0.12 * ((i * 3) % 4) as f32;
+            let ends = [z - 1.25, z + 1.25].map(|z| {
+                let hit = room.wall(Vec3::new(0., y, z), X * side, 20.)?;
+                (!room.on_a_way(hit, 3.4)).then_some(hit - X * side * 0.95)
+            });
+            let [Some(a), Some(b)] = ends else { continue };
+            for (end, out) in [(a, -1.), (b, 1.)] {
+                let post = end + Z * out * 0.35;
+                beam(&mut m.enamel, post.with_y(-0.3), post.with_y(y + 0.55), 0.15, wet())?;
+                m.stops.push((post.with_y(0.8), Vec3::new(0.12, 0.8, 0.12)));
+                rope(&mut m.cloth, post.with_y(y + 0.42), end.with_y(y), 0., 0.03)?;
+            }
+            super::sea_cliff::hammock(&mut m.cloth, [a, b], X * 0.36)?;
+        }
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// Three hundred years of fares, in jars: what the family did not wish to
+/// discuss with a gang.
+fn pennies(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("sixth_hull")?;
+    let mut m = Casting::default();
+    for (i, foot) in k.feet(&room, 26, 0.55, 2.9).into_iter().enumerate() {
+        let h = [0.62, 0.8, 0.5, 0.72][i % 4];
+        jar(&mut m.stone, foot.at, h, i % 7 == 3, rgb(196, 168, 138))?;
+        boss(&mut m.bronze, foot.at + Y * (h * 0.88), h * 0.22, brass())?;
+        for j in 0..(i * 5) % 7 {
+            let a = j as f32 * 2.4 + i as f32;
+            let p = foot.at + foot.out * 0.42 + Vec3::new(a.sin(), 0., a.cos()) * 0.28;
+            let Some(p) = room.floor(p) else { continue };
+            turned(&mut m.bronze, p, [(0., 0.055, 0.), (0.014, 0.055, 0.), (0.015, 0., 0.)], 8, dimmed(brass(), 0.8))?;
+        }
+        m.stops.push((foot.at + Y * h * 0.5, Vec3::new(h * 0.36, h * 0.5, h * 0.36)));
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// How high the walk round the well lies over its floor.
+fn walk_round(k: &Works) -> EngineResult<f32> {
+    let well = k.w.file().pieces.iter().find(|p| p.id == "bell_cellar");
+    let walk = well.and_then(|p| p.form.as_ref()).and_then(|f| f.ledges.first());
+    walk.map(|l| l.y_m).ok_or_else(|| bad("the ferry's well has no walk round it"))
+}
+
+/// What let the old boats down the well: a rope at each corner through its
+/// block, and posts with a line round the walk so that nobody follows them.
+fn tackle(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("bell_cellar")?;
+    let walk = walk_round(k)?;
+    let mut m = Casting::default();
+    for i in 0..4 {
+        let a = TAU * (i as f32 + 0.5) / 4.;
+        let d = Vec3::new(a.sin(), 0., a.cos());
+        let high = walk + 7.2;
+        let Some(wall) = room.wall(Y * high, d, 20.) else { continue };
+        let block = d * 6.4 + Y * (high - 0.2);
+        beam(&mut m.enamel, wall + d * 0.5, block + Y * 0.35 - d * 0.4, 0.4, wet())?;
+        for s in [-0.12, 0.12] {
+            boss(&mut m.bronze, block + d.cross(Y) * s, 0.2, iron())?;
+        }
+        let foot = d * 6.6;
+        rope(&mut m.cloth, block, foot + Y * 0.3, 0., 0.05)?;
+        rope(&mut m.cloth, block, wall.with_y(walk + 1.3) - d * 0.3, 0.6, 0.05)?;
+        coil(&mut m.cloth, foot, 0.62, 4)?;
+        m.stops.push((foot + Y * 0.25, Vec3::new(0.5, 0.25, 0.5)));
+    }
+    let n = 24;
+    let edge = |i: usize| -> Option<Vec3> {
+        let a = TAU * i as f32 / n as f32;
+        let d = Vec3::new(a.sin(), 0., a.cos());
+        // Outward from the drop: where the walk's boards begin.
+        let on = |r: f32| room.floor(d * r + Y * walk).is_some();
+        let r = (0..70).map(|j| 6. + 0.1 * j as f32).find(|r| on(*r))?;
+        Some(d * (r + 0.45) + Y * walk)
+    };
+    let mut last: Option<Vec3> = edge(n - 1);
+    for i in 0..n {
+        let here = edge(i);
+        if let Some(p) = here {
+            beam(&mut m.enamel, p - Y * 0.3, p + Y * 1.12, 0.17, wet())?;
+            m.stops.push((p + Y * 0.55, Vec3::new(0.12, 0.55, 0.12)));
+            if let Some(from) = last {
+                rope(&mut m.cloth, from + Y * 1., p + Y * 1., 0.16, 0.035)?;
+            }
+        }
+        last = here;
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// The ferry bell: two metres of bronze on a beam of three keels, hung in the
+/// well at the height of the walk round it.
 fn bell(k: &mut Works) -> EngineResult<()> {
     let room = k.room("bell_cellar")?;
     let mut m = Casting::default();
-    let hang = 8.6;
+    let hang = walk_round(k)? + 3.8;
     for (y, turn) in [(hang + 0.5, 0.), (hang + 1.05, 60f32)] {
         let d = Vec3::new(turn.to_radians().cos(), 0., turn.to_radians().sin());
         let [Some(a), Some(b)] = [d, -d].map(|d| room.wall(Y * y, d, 20.)) else {
             return Err(bad("the bell's beams need the walls of their cellar"));
         };
-        beam(&mut m.enamel, a + d * 0.4, b - d * 0.4, 0.52, wet())?;
+        beam(&mut m.enamel, a + d * 0.4, b - d * 0.4, 0.62, wet())?;
     }
     for x in BOTH {
         beam(&mut m.bronze, Vec3::new(x * 0.22, hang - 0.35, 0.), Vec3::new(x * 0.22, hang + 0.8, 0.), 0.1, iron())?;
@@ -278,21 +381,20 @@ fn bell(k: &mut Works) -> EngineResult<()> {
     beam(&mut m.bronze, Y * (lip + 2.2), Y * (lip + 0.2), 0.09, iron())?;
     boss(&mut m.bronze, Y * (lip + 0.1), 0.24, iron())?;
     // The pull, over a block to the wall where one rings.
-    if let Some(foot) = foot_along(&room, Y * 1.2, -Z, 0.7) {
-        let high = Vec3::new(foot.at.x, hang - 1.2, 0.);
-        let Some(wall) = room.wall(high, -Z, 14.) else {
-            return Err(bad("the bell's pull runs into no wall"));
-        };
-        // The dome leans in up there, so the block hangs out from it.
-        let over = wall + Z * 0.7;
-        rope(&mut m.cloth, Y * (lip + 0.05), over, 0.5, 0.03)?;
-        rope(&mut m.cloth, over, foot.at + Y * 1.5 + Z * 0.2, 0., 0.03)?;
-        for j in 0..5 {
-            hoop(&mut m.cloth, foot.at + Z * 0.2 + Y * (1.45 - 0.05 * j as f32), X, Z, 0.05, 0.045, hemp())?;
-        }
-        boss(&mut m.bronze, over, 0.14, iron())?;
-        beam(&mut m.bronze, over, wall - Z * 0.3, 0.09, iron())?;
+    let pull = k.w.fittings.fixtures.iter().find(|f| f.id == "bell_rope").map(|f| f.at);
+    let pull = pull.ok_or_else(|| bad("the ferry bell has no rope to ring it"))?;
+    let hand = room.place().to_matrix().inverse().transform_point3(Vec3::from_array(pull));
+    let over = hand.with_y(hang - 1.2) + Z * 0.35;
+    let Some(wall) = room.wall(over, -Z, 14.) else {
+        return Err(bad("the bell's pull runs into no wall"));
+    };
+    rope(&mut m.cloth, Y * (lip + 0.05), over, 0.5, 0.03)?;
+    rope(&mut m.cloth, over, hand.with_y(1.5) + Z * 0.35, 0., 0.03)?;
+    for j in 0..5 {
+        hoop(&mut m.cloth, hand.with_y(1.45 - 0.05 * j as f32) + Z * 0.35, X, Z, 0.05, 0.045, hemp())?;
     }
+    boss(&mut m.bronze, over, 0.14, iron())?;
+    beam(&mut m.enamel, over + Y * 0.2, wall + Y * 0.2 - Z * 0.4, 0.22, wet())?;
     m.lamps.push((Vec3::new(0., lip - 1.2, 0.), rgb(255, 208, 138), 9., 14.));
     k.lay(m, vec![room.place()])?;
     let mut brackets = Casting::default();
@@ -349,12 +451,14 @@ fn landing(k: &mut Works) -> EngineResult<()> {
     let c = Vec3::new(c.x, 0., c.z);
     let mut boat = Casting::default();
     ferry(&mut boat, 8.4, 3.4, k)?;
+    // Its ramp lies on the edge of the dry floor.
+    let bow = room.wall(c.with_y(level - 0.4), X, 40.).ok_or_else(|| bad("the ferry finds no bank"))?;
     let mut at = room.place();
-    at.position = room.place().to_matrix().transform_point3(c + Y * (level + 0.12));
-    k.lay(boat, vec![at.with_yaw_deg(68.)])?;
+    at.position = room.place().to_matrix().transform_point3(Vec3::new(bow.x - 5.4, level + 0.12, c.z - 1.5));
+    k.lay(boat, vec![at.with_yaw_deg(at.yaw_degrees + 86.)])?;
     // The stage: from the dry floor out to the ferry's ramp.
     let mut m = Casting::default();
-    let (from, to) = (c + Vec3::new(9.4, 0.34, -5.2), c + Vec3::new(5.4, 0.34, -2.6));
+    let (from, to) = (Vec3::new(bow.x + 5.2, 0.2, c.z - 1.5), Vec3::new(bow.x + 0.2, 0.2, c.z - 1.5));
     decking(&mut m.enamel, from, to, 2.6, 0.05, oak(), &mut k.rng)?;
     let along = (to - from).normalize();
     let side = along.cross(Y);
@@ -380,13 +484,13 @@ fn posts(k: &mut Works, room: &Room, c: Vec3) -> EngineResult<()> {
     let mut last: Option<Vec3> = None;
     for i in 0..9 {
         let a = TAU * i as f32 / 9.;
-        let p = c + Vec3::new(a.sin() * 10.4, 0., a.cos() * 8.6);
+        let p = c + Vec3::new(a.sin() * 10.2, 0., a.cos() * 11.);
         if room.air(p + Y * 1.2) < 0.7 || room.on_a_way(p, 2.8) {
             last = None;
             continue;
         }
         let high = [1.9, 2.7, 1.4][i % 3];
-        turned(&mut m.enamel, p - Y * 3., [(0., 0.24, 0.), (3. + high * 0.8, 0.21, 0.02), (3. + high, 0.17, 0.), (3.03 + high, 0., 0.)], 10, dimmed(wet(), 0.8))?;
+        turned(&mut m.enamel, p - Y * 5., [(0., 0.24, 0.), (5. + high * 0.8, 0.21, 0.02), (5. + high, 0.17, 0.), (5.03 + high, 0., 0.)], 10, dimmed(wet(), 0.8))?;
         m.stops.push((p + Y * high * 0.5, Vec3::new(0.24, high * 0.5, 0.24)));
         let tie = p + Y * (high - 0.35);
         for j in 0..3 {

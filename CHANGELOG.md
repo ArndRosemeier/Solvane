@@ -10,6 +10,30 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Tivik tells the story of the place, and *Clocking Off* has new directions.
 - For other dungeons: a `vent` of kind `current` for any pool, and the enemy trade `lineman`.
 
+## 1.191 (2026-12-31)
+
+- **The Shattered Sump of Korrath is a new place** (level 14 to 17, on the Bloodsteppe). The beasts of the steppe lie round a pool
+  in the cool under the basalt: lions, a hyena, a honey badger, each at the foot of its own broken columns and each for itself.
+  Blood draws them. Where one dies the next one comes, alone, and roars or laughs as it sets out; while it feeds it hardly notices
+  anybody. At the bottom, by the red light, stands everything that ever looked at the Basalt Matriarch. Her long stare finds only
+  eyes: turn your back on her.
+- Two places are hidden there, there is a second way in from the west, and from one ledge one can jump into the pool.
+- Lions roar and hyenas laugh from afar.
+
+## 1.190 (2026-12-31)
+
+- **The Mist Ferry Cellars are made anew** (level 13 to 16, at the old slip north of Wayfarer's Rest). The rooms are the hulls of old ferries sunk
+  into the bank, and they stand full of mist: one sees the cold lanterns of the dead before one sees the dead. The bell hangs in the well through
+  which the boats were let down, its rope beside the gate that it opens. Under it lies the last ferry on black water. A hull that no visitor counts
+  is behind the planks, and leads to the far bank.
+- The passengers have bodies now and can be hurt by every weapon. A fare-taker among them calls the fallen back into the queue, once.
+- For makers: `mists` lays mist in one room of a dungeon, `shines` hangs a light on a person (docs/dungeons/mist_ferry_cellars.md).
+
+## 1.189 (2026-12-31)
+
+- The game stopped with an error near the Sunken Lens, over the false bottom of the keeper's chest. It holds now.
+- The Sunken Lens: the guards in the wick room and at the stair wake one at a time, so that every class can win there alone.
+
 ## 1.188 (2026-12-31)
 
 - The Sunken Lens (level 9 to 12, south of Solkara's Ash Gate) is made anew. A drake hunts in a lighthouse that the desert swallowed, and he

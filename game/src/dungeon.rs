@@ -108,6 +108,9 @@ pub struct DungeonLooks {
     pub eye_compensation_stops: f32,
     /// Its light and air away from the fires.
     pub gloom: gloom::Gloom,
+    /// Mist that lies in some of its rooms.
+    #[serde(default)]
+    pub mists: Vec<gloom::Mist>,
     /// What its dwellers built and left in it.
     pub dressing: Dressing,
     /// The colours of its loose stones, from its linings (`for_warren`).
@@ -119,11 +122,11 @@ impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
         use landmarks::EntranceStyle::{
-            AshVault, AshWell, Barrow, BearDen, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+            AshVault, AshWell, Barrow, BasaltSump, BearDen, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
             WolfDen, Wreckers,
         };
         let own = matches!(self.entrance_style, AshVault | AshWell | Barrow | FalseSilver | Mill | Quarry | Undercroft | Wreckers);
-        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | BearDen | GriffinShelf | FerrySlip | MudSlide);
+        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | BearDen | BasaltSump | GriffinShelf | FerrySlip | MudSlide);
         own || wild || !self.landmarks.is_empty()
     }
 }
@@ -1100,7 +1103,7 @@ impl PreparedCave {
             ladders: town_ladders(warren, &mut surfaces, &mut lamps)?,
             live,
             until,
-            drops,
+            drops: gloom::with_mists(drops, &looks.mists, warren)?,
             rotors,
             spills: falls.into_iter().map(spill::Prepared::new).collect::<EngineResult<_>>()?,
             reveal,
@@ -1613,6 +1616,9 @@ mod tests {
         let props = solvane_base::repo::game().join("assets/props");
         let feet: BTreeMap<String, [f32; 3]> = solvane_base::files::read_json(&data.join("looks/dungeons/feet.json")).unwrap();
         each_warren(|w| {
+            for s in w.fittings.secrets.iter().filter(|s| s.is == solvane_areas::dungeon::Hides::Bottom) {
+                assert!(delves::chest_over(&w, s).is_some(), "{}: a false bottom in no chest", s.id);
+            }
             // A small cave that left the generator may still wear its theme.
             let themed = w.hollow().is_some() || w.delve().is_some();
             if themed && !data.join(format!("looks/dungeons/{}.json", w.id())).exists() {

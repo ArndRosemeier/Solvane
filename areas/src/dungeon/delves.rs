@@ -2265,7 +2265,9 @@ mod tests {
     #[ignore = "slow: 100 to 140 ms on a cloud container (2026-12-20)"]
     fn all_delves_are_deterministic_cover_all_six_beats_and_pass_validation() {
         let path = solvane_base::repo::data().join("world/veridia/delves.json");
-        let a = Warren::delves_flat(&path, 55.0).unwrap();
+        // Only those that still have the plan of a delve: a place of its own shape has none.
+        let mut a = Warren::delves_flat(&path, 55.0).unwrap();
+        a.retain(|w| w.delve().is_some());
         // Same seed, same delve: rebuilt for two builders only (the cistern's free rooms and
         // the wreck), which keeps the test under its 100 ms.
         let book = DelveBook::read(&path).unwrap();
@@ -2277,7 +2279,6 @@ mod tests {
         let delve = |id: &str| a.iter().find(|w| w.id() == id).unwrap_or_else(|| panic!("no {id}"));
         let expected_ids = [
             "amber_weir_cistern",
-            "korrath_basalt_sump",
             "ash_censer_reliquary",
             "old_mariners_barrow_delve",
             "the_sunken_lens",
@@ -2324,24 +2325,24 @@ mod tests {
             assert!(p_cistern.fixture(id).is_some(), "missing {id}");
         }
 
-        let p_korrath = delve("korrath_basalt_sump").delve().unwrap();
+        let p_lens = delve("the_sunken_lens").delve().unwrap();
         for id in [
-            "korrath_basalt_sump/gallery_grate_0",
-            "korrath_basalt_sump/hazard_chest_0",
-            "korrath_basalt_sump/barred_return_0",
-            "korrath_basalt_sump/climax_reliquary",
+            "the_sunken_lens/gallery_grate_0",
+            "the_sunken_lens/hazard_chest_0",
+            "the_sunken_lens/barred_return_0",
+            "the_sunken_lens/climax_reliquary",
         ] {
-            assert!(p_korrath.fixture(id).is_some(), "missing {id}");
+            assert!(p_lens.fixture(id).is_some(), "missing {id}");
         }
         assert!(
-            p_korrath
+            p_lens
                 .hazards
                 .iter()
-                .any(|h| h.id == "korrath_basalt_sump/thermal_fissure_0"),
-            "missing korrath_basalt_sump/thermal_fissure_0"
+                .any(|h| h.id == "the_sunken_lens/thermal_fissure_0"),
+            "missing the_sunken_lens/thermal_fissure_0"
         );
-        assert_eq!(p_korrath.drops.len(), 1);
-        assert_eq!(p_korrath.stairs.len(), 1);
+        assert_eq!(p_lens.drops.len(), 1);
+        assert_eq!(p_lens.stairs.len(), 1);
 
         let p_reliquary = delve("ash_censer_reliquary").delve().unwrap();
         for id in [
@@ -2370,23 +2371,22 @@ mod tests {
         assert!(p_cistern.graph.patterns.contains(&Pattern::LockKey));
         assert!(p_reliquary.graph.patterns.contains(&Pattern::LockKey));
         assert!(p_cistern.graph.patterns.contains(&Pattern::BarredReturn));
-        assert!(p_korrath.graph.patterns.contains(&Pattern::BarredReturn));
+        assert!(p_lens.graph.patterns.contains(&Pattern::BarredReturn));
         assert!(p_reliquary.graph.patterns.contains(&Pattern::BarredReturn));
-        assert!(p_korrath.graph.patterns.contains(&Pattern::DropIn));
-        assert!(p_korrath.graph.patterns.contains(&Pattern::Gallery));
+        assert!(p_lens.graph.patterns.contains(&Pattern::DropIn));
+        assert!(p_lens.graph.patterns.contains(&Pattern::Gallery));
         assert!(p_reliquary.graph.patterns.contains(&Pattern::Gallery));
     }
 
     /// Separated-player escape proof: from EVERY forward-reachable room in all
-    /// 3 delves (explicitly including Korrath's `Drop` landing and Reliquary's
+    /// 3 delves (explicitly including the Sunken Lens's `Drop` landing and Reliquary's
     /// `key_room` and flooded sump), a single solo player can reach `entrance`
     /// without reversing any `Drop` and without another player present.
     #[test]
-    fn solo_player_escapes_every_room_in_korrath_and_reliquary() {
+    fn solo_player_escapes_every_room_of_every_delve() {
         let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let delves = Warren::delves_flat(&path, 55.0).unwrap();
-        for w in &delves {
-            let plan = w.delve().unwrap();
+        for plan in delves.iter().filter_map(|w| w.delve()) {
             for room in &plan.graph.rooms {
                 assert!(
                     solo_can_escape(&plan.graph, room.id),
@@ -2397,12 +2397,13 @@ mod tests {
                 );
             }
         }
-        // Explicitly assert Korrath's drop landing and Reliquary's key_room + sump.
-        let korrath = delves[1].delve().unwrap();
-        let drop_landing = korrath.drops[0].to_room;
-        assert!(solo_can_escape(&korrath.graph, drop_landing));
+        // Explicitly assert the Lens's drop landing and Reliquary's key_room + sump.
+        let of = |id: &str| delves.iter().find(|w| w.id() == id).and_then(|w| w.delve()).unwrap();
+        let lens = of("the_sunken_lens");
+        let drop_landing = lens.drops[0].to_room;
+        assert!(solo_can_escape(&lens.graph, drop_landing));
 
-        let reliquary = delves[2].delve().unwrap();
+        let reliquary = of("ash_censer_reliquary");
         let key_room = reliquary
             .graph
             .links
@@ -2424,7 +2425,7 @@ mod tests {
     fn reliquary_flooded_sump_is_optional_and_swims_out_within_breath() {
         let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let delves = Warren::delves_flat(&path, 55.0).unwrap();
-        let w = &delves[2];
+        let w = delves.iter().find(|w| w.id() == "ash_censer_reliquary").unwrap();
         let plan = w.delve().unwrap();
         assert_eq!(w.file().pools.len(), 1);
         let pool = &w.file().pools[0];

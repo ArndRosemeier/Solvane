@@ -149,8 +149,8 @@
    "id": "the_sunken_lens_room_3",
    "name": "The Sunken Lens",
    "at": [
-    -1107,
-    5288.5
+    -1110.6,
+    5285.5
    ],
    "y": 11.268955,
    "mobs": [
@@ -158,21 +158,52 @@
      "creature": "lens_ward",
      "level": 11,
      "at": [
-      -3.6,
-      -3.0
+      0,
+      0
      ],
      "yaw_deg": 20,
-     "statue": 4.5
-    },
+     "statue": 4.0
+    }
+   ]
+  },
+  {
+   "id": "the_sunken_lens_wicks_far",
+   "name": "The Sunken Lens",
+   "at": [
+    -1103.8,
+    5291.9
+   ],
+   "y": 11.268955,
+   "mobs": [
     {
      "creature": "lens_ward",
      "level": 11,
      "at": [
-      3.2,
-      3.4
+      0,
+      0
      ],
      "yaw_deg": 200,
-     "statue": 4.5
+     "statue": 4.0
+    }
+   ]
+  },
+  {
+   "id": "the_sunken_lens_stair_foot",
+   "name": "The Sunken Lens",
+   "at": [
+    -1053.6,
+    5262.4
+   ],
+   "y": 11.268955,
+   "mobs": [
+    {
+     "creature": "lens_ward",
+     "level": 10,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 300
     }
    ]
   },
@@ -231,21 +262,11 @@
    },
    "mobs": [
     {
-     "creature": "lens_ward",
-     "level": 10,
-     "at": [
-      0.0,
-      0.0
-     ],
-     "yaw_deg": 0.0,
-     "role": "folk"
-    },
-    {
      "creature": "furnace_echo",
      "level": 10,
      "at": [
       0.0,
-      2.2
+      0.0
      ],
      "yaw_deg": 0.0,
      "role": "folk"
