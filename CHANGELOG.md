@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Old Mariner's Barrow (level 6 to 9, east of Millwright's Crossing) is made anew. Every captain lies in a chamber of white chalk under his own ship, turned over, with his crew's bones on the rowing benches. When he pipes, one of them gets up. When he falls, they all fall with him.
-- Two ways lead to Bosun Haldrick, each with a captain of its own. There are three hidden places, and a ship's cat that wants to be left alone.
-- Graves can have a captain now, in any dungeon. A false wall can be given away by a cat's paw prints.
-
 ## 1.173 (2026-12-31)
 
 - **The rats under Cinderwick market have a king** (level 3 to 5). Take the market grate and go southwest at the fork, down to the
