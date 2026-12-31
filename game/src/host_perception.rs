@@ -83,6 +83,7 @@ impl Host {
             family,
             height_m,
             still: self.keeps_still(m),
+            hangs: m.hangs_up(),
             daylight: !self.dark_for(m),
             notices_unlit_m: 0.0,
         }
@@ -123,7 +124,8 @@ impl Host {
     /// Whether `m` lies in wait and `who` has not noticed it: it is not
     /// offered as a target. An ordinary enemy in view always is.
     pub(super) fn waits_unnoticed(&self, who: PlayerId, m: &Mob) -> bool {
-        if !self.rules.perception.bodies.lurkers.contains_key(&m.creature) || !self.keeps_still(m) {
+        let lurker = self.rules.perception.bodies.lurkers.contains_key(&m.creature) && self.keeps_still(m);
+        if !lurker && !m.hangs_up() {
             return false;
         }
         self.group_eyes(who).is_some_and(|eyes| self.notices(who, &eyes, m.unit, 1.0).0 != Some(Notice::Clear))
@@ -174,8 +176,10 @@ impl Host {
             detection: 0.0,
             perks: vec![],
         };
+        let plain = AggroInput { sneaking: 0.0, stealth: 0.0, ..input.clone() };
+        let far = Self::hang_notice(m, self.rules.aggro_radius(&input), self.rules.aggro_radius(&plain));
         // What it is doing in its camp: a sleeper notices late.
-        self.rules.aggro_radius(&input) * self.life_aggro_mult(m) * self.crew_notice_mult(m)
+        far * self.life_aggro_mult(m) * self.crew_notice_mult(m)
     }
 }
 

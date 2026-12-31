@@ -56,6 +56,8 @@ pub enum Posture {
     Aloft,
     /// Running from the fight to warn others: hurt like any other, but it strikes nobody.
     Running,
+    /// On its way down from the roof it waited under: hurt like any other, and not on its feet yet.
+    Dropping,
 }
 
 impl Fight<'_> {
@@ -81,7 +83,7 @@ impl Fight<'_> {
         let p = self.unit(target);
         let spec = &self.rules.ai.lunge;
         match p.posture {
-            None | Some(Posture::Aloft | Posture::Running) => 1.,
+            None | Some(Posture::Aloft | Posture::Running | Posture::Dropping) => 1.,
             Some(Posture::Exposed) => spec.flank_multiplier,
             Some(Posture::Plated([x, z])) => {
                 let from = self.unit(user).pos();

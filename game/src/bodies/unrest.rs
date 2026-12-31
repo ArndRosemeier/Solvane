@@ -132,7 +132,7 @@ fn unrest(models: &CreatureModels, id: &str, seconds: f32, slope: Slope) -> Engi
         world.look_first_person(at + Vec3::Y * 2.0, 0.0, 0.0);
         world.set_anim_value(e, "speed", does.speed / cm.scale)?;
         world.set_anim_flag(e, "dead", does.dead)?;
-        let doing = moves::Doing { casting: does.casting, aloft: does.aloft, fighting: does.fighting, afloat: false };
+        let doing = moves::Doing { casting: does.casting, aloft: does.aloft, fighting: does.fighting, afloat: false, hung: false };
         models.show_doing(&mut world, e, id, doing)?;
         foe.walk(&mut world, e, at, cm.height_m, &mut rng, DT)?;
         world.tick_animations(DT);

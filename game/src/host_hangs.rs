@@ -1,0 +1,125 @@
+//! Whoever waits under the roof (`hangs` in an encounters file, docs/dungeons/hangs.md;
+//! `ai.json` `hangs` has the numbers). It is a mob like any other whose place is the floor under
+//! it: only its body is up there (`bodies/hangs.rs` draws it, and the threads that give it away).
+//! It lies in wait like a lurker (`perception.json` `bodies.hanging`), comes down for whoever
+//! gets near or hurts it, and needs a moment before it strikes.
+//!
+//! Nothing of this is saved: when its camp wakes, whoever lives hangs there again.
+
+use super::crew::CrewWord;
+use super::{Host, Mob, MobOrder, UnitId};
+use serde::{Deserialize, Serialize};
+use solvane_base::flat;
+use solvane_rules::fight::Posture;
+use solvane_rules::world_rules::LifeAct;
+use std::collections::BTreeMap;
+
+/// How near its place a body has to be to climb up from there (m).
+const HOME_M: f32 = 1.0;
+
+/// A mob that has a place under the roof, as its host tells everybody.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Hangs {
+    /// A visitor this near (m) makes it let go.
+    pub lets_go_m: f32,
+    pub up: bool,
+}
+
+impl Hangs {
+    pub(super) fn new(lets_go_m: f32) -> Self {
+        Self { lets_go_m, up: true }
+    }
+}
+
+/// Of each one that is down: until when it is no use in a fight, and when it last had something to do.
+pub(super) type Drops = BTreeMap<UnitId, Down>;
+
+pub(super) struct Down {
+    ready: f32,
+    busy: f32,
+}
+
+impl Mob {
+    /// It is under the roof now.
+    pub fn hangs_up(&self) -> bool {
+        self.hangs.is_some_and(|h| h.up)
+    }
+}
+
+impl Host {
+    pub(super) fn hang_tick(&mut self, now: f32) {
+        let hung: Vec<UnitId> = self.mobs.awake().iter().copied().filter(|u| self.mobs[u].hangs.is_some()).collect();
+        self.drops.retain(|u, _| hung.contains(u));
+        for unit in hung {
+            let (m, u) = (&self.mobs[&unit], self.fight.unit(unit));
+            let busy = !u.alive() || u.engaged() || u.charmed() || m.returning || flat::dist(m.feet, m.home) > HOME_M;
+            if m.hangs_up() {
+                if busy {
+                    self.let_go(unit, now);
+                }
+                continue;
+            }
+            let ai = &self.rules.ai.hangs;
+            let drop = self.drops.entry(unit).or_insert(Down { ready: now, busy: now });
+            if busy {
+                drop.busy = now;
+            }
+            if now >= drop.ready && drop.ready > 0. {
+                drop.ready = 0.;
+                self.fight.hold_posture(unit, None);
+            }
+            let rested = now - drop.busy >= ai.rests_s;
+            let at = m.home;
+            if rested && !self.players.values().any(|p| p.dead_since.is_none() && flat::dist(p.feet, at) <= ai.clear_m) {
+                self.drops.remove(&unit);
+                self.set_hangs_up(unit, true);
+            }
+        }
+    }
+
+    fn let_go(&mut self, unit: UnitId, now: f32) {
+        self.set_hangs_up(unit, false);
+        let ready = now + self.rules.ai.hangs.drops_s + self.rules.ai.hangs.gathers_s;
+        self.drops.insert(unit, Down { ready, busy: now });
+        if self.fight.unit(unit).alive() {
+            self.fight.hold_posture(unit, Some(Posture::Dropping));
+            self.crew_says(unit, CrewWord::Drops);
+        }
+    }
+
+    fn set_hangs_up(&mut self, unit: UnitId, up: bool) {
+        if let Some(h) = self.mobs.get_mut(&unit).and_then(|m| m.hangs.as_mut()) {
+            h.up = up;
+        }
+    }
+
+    /// Up there and on the way down it stays over its place.
+    pub(super) fn hang_order(&mut self, unit: UnitId) -> Option<MobOrder> {
+        let still = |m: &Mob| m.hangs_up() || self.drops.get(&unit).is_some_and(|d| d.ready > 0.);
+        let m = self.mobs.get(&unit).filter(|m| m.hangs.is_some() && self.fight.unit(unit).alive() && still(m))?;
+        let foe = self.fight.unit(unit).target().filter(|_| !m.hangs_up());
+        let yaw_deg = foe.map_or(m.yaw_deg, |t| flat::yaw_to(m.feet, self.fight.unit(t).pos()));
+        let m = self.mobs.get_mut(&unit)?;
+        (m.speed_mps, m.yaw_deg) = (0., yaw_deg);
+        Some(MobOrder { velocity: [0.; 3], yaw_deg, teleport: None, act: LifeAct::Idle, slip: None })
+    }
+
+    /// From how near somebody makes it let go. `far` is how far it would notice them on the
+    /// floor, `plain` the same if they neither sneaked nor hid: they get nearer here as well.
+    pub(super) fn hang_notice(m: &Mob, far: f32, plain: f32) -> f32 {
+        match m.hangs.filter(|h| h.up) {
+            Some(h) if far > 0. => h.lets_go_m * far / plain,
+            _ => far,
+        }
+    }
+
+    /// One under the roof leaves a visitor alone whom enough others fight already.
+    pub(super) fn leaves_to_others(&self, m: &Mob, foe: UnitId) -> bool {
+        let fights = |u: &&UnitId| self.fight.unit(**u).engaged() && self.fight.unit(**u).target() == Some(foe);
+        m.hangs_up() && self.mobs.awake().iter().filter(fights).count() >= self.rules.ai.hangs.at_once
+    }
+}
+
+#[cfg(test)]
+#[path = "host_hangs/tests.rs"]
+mod tests;

@@ -45,6 +45,15 @@
     "rises_health": 0.5,
     "mends_s": 12
   },
+  "hangs": {
+    "note": "Whoever waits under the roof (`hangs` in data/encounters/<map>.json, docs/dungeons/hangs.md). It lets go when a visitor comes as near as its own `hangs` says, or hurts it from afar, but not while `at_once` others fight that visitor. The fall takes `drops_s` seconds, and after it the body needs `gathers_s` before it strikes. Home again it rests `rests_s` seconds and climbs back up, over `climbs_s`, when no visitor is within `clear_m` metres.",
+    "drops_s": 0.8,
+    "gathers_s": 0.7,
+    "rests_s": 6,
+    "clear_m": 14,
+    "climbs_s": 3.5,
+    "at_once": 2
+  },
   "aggro": {
     "radius": {
       "minion": 9,

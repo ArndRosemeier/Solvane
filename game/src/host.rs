@@ -31,6 +31,8 @@ use std::collections::{BTreeMap, BTreeSet};
 mod apprentice;
 #[path = "host_flight.rs"]
 mod flight;
+#[path = "host_hangs.rs"]
+pub mod hangs;
 #[path = "host_arms.rs"]
 mod arms;
 pub use apprentice::Trail;
@@ -1081,6 +1083,8 @@ pub struct Mob {
     pub underground: bool,
     /// Its home is up on a rock (`CampMob::perch_y`), not on the ground there.
     pub perched: bool,
+    /// It waits under the roof over its home (`CampMob::hangs`, host_hangs.rs).
+    pub hangs: Option<hangs::Hangs>,
     pub unit: UnitId,
     /// Index into the host's camps.
     pub camp: usize,
@@ -1193,6 +1197,7 @@ pub struct MobOrder {
 pub struct Host {
     hunt: apprentice::Hunt,
     flights: flight::Flights,
+    drops: hangs::Drops,
     /// Mutate only in host_events.rs.
     events: solvane_rules::happenings::EventsState,
     rooms: std::sync::Arc<population::rooms::Rooms>,
@@ -1360,6 +1365,7 @@ impl Host {
             rules,
             hunt: Default::default(),
             flights: Default::default(),
+            drops: Default::default(),
             events: Default::default(),
             speeds: Speeds::from_rules(rules),
             region: region.into(),
@@ -1694,6 +1700,7 @@ impl Host {
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
                 mob.perched = m.perch_y.is_some();
+                mob.hangs = m.hangs.map(hangs::Hangs::new);
             }
             let pairs = camp.named.clone();
             let mut camp = camp;
@@ -1775,6 +1782,7 @@ impl Host {
             seabed,
             underground: false,
             perched: false,
+            hangs: None,
             unit,
             camp,
             variant,
@@ -1869,6 +1877,7 @@ impl Host {
             seabed: def.seabed,
             underground: false,
             perched: false,
+            hangs: None,
             unit,
             camp: usize::MAX,
             variant: 0,
@@ -2761,6 +2770,9 @@ impl Host {
         if let Some(order) = self.flight_order(unit, dt) {
             return Some(order);
         }
+        if let Some(order) = self.hang_order(unit) {
+            return Some(order);
+        }
         let m = self.mobs.get(&unit)?;
         let u = self.fight.unit(unit);
         // The game moves wild animals, except one that stood its ground
@@ -2887,6 +2899,7 @@ impl Host {
         self.forget_warnings();
         self.hunt_tick();
         self.flight_tick();
+        self.hang_tick(now);
         let pets = self.pet_feet();
         self.look_ways();
         self.fight.step();
@@ -2963,6 +2976,9 @@ impl Host {
                     continue;
                 }
                 let r = self.notice_radius(m, quarry);
+                if self.leaves_to_others(m, *pu) {
+                    continue;
+                }
                 if r > 0.0
                     && self.fight.distance(m.unit, *pu) <= r
                     && self.fight.sees(m.unit, *pu)

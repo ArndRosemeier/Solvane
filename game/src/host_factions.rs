@@ -771,6 +771,8 @@ mod tests {
                 yaw_deg: 90.0,
                 role: "guard".into(),
                 perch_y: None,
+                hangs: None,
+                from: None,
             }],
         };
         if pair {

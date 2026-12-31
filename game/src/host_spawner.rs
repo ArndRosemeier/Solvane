@@ -11,6 +11,7 @@
 //! into an empty placeholder, and returns the `UnitId` to `Host::free_units`.
 
 use super::named::{camp_seed, roll as named_roll, WAKE_ROLL_S};
+use super::hangs::Hangs;
 use super::sleep::WATCH_WAKE;
 use super::{Event, Host, LifeLook, Mob, Spot};
 use crate::encounters::Camp;
@@ -637,6 +638,9 @@ impl Host {
             return None;
         }
         let cm = self.camps.get(c)?.mobs.get(variant)?.clone();
+        if cm.from.is_some_and(|from| from > self.crew_density()) {
+            return None;
+        }
         let is_watch = self.camps[c].watch.is_some();
         let post = self.camps[c].side.clone();
         let side = self.side_at(post.as_ref());
@@ -681,6 +685,7 @@ impl Host {
             seabed,
             underground,
             perched: cm.perch_y.is_some(),
+            hangs: cm.hangs.map(Hangs::new),
             unit,
             camp: c,
             variant,
