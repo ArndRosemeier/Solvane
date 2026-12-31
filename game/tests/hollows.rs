@@ -97,6 +97,11 @@ fn starter_hollows_are_accessible_on_the_live_land() {
                     let floor = w
                         .floor_below([a, b + 1.5, c], 6.)
                         .expect("support under passage");
+                    // A window high over a room is a drop one jumps down, and has no step.
+                    if b - floor > 2. {
+                        last_floor = None;
+                        continue;
+                    }
                     assert!(
                         (floor - b).abs() < 0.45,
                         "{} {} floor at {i} is {} instead of {}",
@@ -114,8 +119,10 @@ fn starter_hollows_are_accessible_on_the_live_land() {
                         );
                     }
                     last_floor = Some(floor);
+                    // A passage cut under the level of a pool of the file is meant to be swum.
+                    let swum = w.file().pools.iter().any(|p| b < p.level && flat::dist([a, c], p.at) < p.radius_m + 20.);
                     assert!(
-                        map.water_level(a, c).is_none(),
+                        swum || map.water_level(a, c).is_none(),
                         "{} wet tunnel {}",
                         w.id(),
                         d.id

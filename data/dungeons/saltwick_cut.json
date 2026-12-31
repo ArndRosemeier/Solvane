@@ -22,7 +22,7 @@
   {"id": "rope_link", "kind": "tunnel", "points": [[-1995.75, 10.6, -440.24], [-1999.8, 10.2, -434.44], [-2003.84, 9.6, -428.64], [-2008.61, 9.6, -423.52]], "width_m": 4.4, "height_m": 5},
   {"id": "rope_quay", "kind": "tunnel", "points": [[-2008.61, 9.6, -423.52], [-2000.86, 9.6, -424.5], [-1992.02, 8.4, -424.45], [-1986.0, 8.0, -424.31], [-1980.98, 8.0, -422.36]], "width_m": 4.4, "height_m": 5},
   {"id": "oil_way", "kind": "tunnel", "points": [[-1973.03, 8.0, -417.68], [-1957.58, 8.0, -421.05], [-1951.66, 8.6, -423.74], [-1943.7, 10.477929, -428.61], [-1938.92, 10.477929, -433.73], [-1936.55, 10.477929, -444.34]], "width_m": 4.8, "height_m": 5.2},
-  {"id": "bolt_hole", "kind": "tunnel", "points": [[-2005.54, 11.360489, -456.21], [-1996.3, 11.360489, -455.79], [-1991.91, 11.360489, -451.69], [-1981.18, 11.8, -448.53], [-1970.07, 12.2, -444.32], [-1963.15, 12.2, -438.55], [-1956.71, 11.2, -436.65], [-1951.84, 10.477929, -438.94], [-1948.06, 10.477929, -442.26], [-1936.55, 10.477929, -444.34]], "width_m": 4.0, "height_m": 4.6},
+  {"id": "bolt_hole", "kind": "tunnel", "points": [[-2005.54, 11.360489, -456.21], [-1996.3, 11.360489, -455.79], [-1991.91, 11.360489, -451.69], [-1981.18, 11.8, -448.53], [-1970.07, 12.2, -444.32], [-1963.15, 12.2, -438.55], [-1958.83, 11.0, -436.58], [-1954.74, 10.477929, -436.86], [-1951.84, 10.477929, -438.94], [-1948.06, 10.477929, -442.26], [-1936.55, 10.477929, -444.34]], "width_m": 4.0, "height_m": 4.6},
   {"id": "spy_window", "kind": "tunnel", "points": [[-1963.15, 12.2, -438.55], [-1966.48, 12.2, -432.77], [-1968.84, 12.2, -429.5]], "width_m": 4.0, "height_m": 4.6},
   {"id": "drowned_level", "kind": "tunnel", "points": [[-1981.07, 3.6, -404.67], [-1981.5, 4.4, -396.87], [-1985.45, 4.6, -388.24], [-1993.83, 5.4, -385.12], [-2004.79, 8.6, -385.09], [-2012.93, 8.6, -385.16]], "width_m": 4.4, "height_m": 5.2},
   {"id": "tally_shelf", "kind": "chamber", "at": [-2012.93, 8.6, -385.16], "size": [6, 5.6, 5.5], "yaw_deg": 47.0, "pillars": []}
@@ -39,6 +39,9 @@
   {"kind": "cache", "look": "crate", "id": "saltwick_prudence_crate", "at": [-2010.33, 9.6, -418.01], "name": "Crate off the Prudence", "yaw": 120},
   {"kind": "cache", "look": "crock", "id": "saltwick_tally_crock", "at": [-2016.41, 8.6, -383.48], "name": "The Tally Man’s Crock", "yaw": 110},
   {"kind": "mark", "id": "saltwick_wreck_book", "at": [-1962.62, 8.0, -423.57], "yaw": 300, "on": "crate", "name": "The wreck book · Prudence, eleven casks. Good Intent, wine, spoiled. Linnet, went round us, curse her. The new lamp pays for itself.", "label": "Read the wreck book"},
-  {"kind": "mark", "id": "saltwick_miners_tally", "at": [-2012.51, 8.6, -381.21], "yaw": 160, "on": "slab", "name": "Cut into the salt · 41 days. 42. 43. The water stands still now. I have counted the salt twice, and it is all here.", "label": "Read the miner’s tally"}
+  {"kind": "mark", "id": "saltwick_miners_tally", "at": [-2012.51, 8.6, -381.21], "yaw": 160, "on": "slab", "name": "Cut into the salt · 41 days. 42. 43. The water stands still now. I have counted the salt twice, and it is all here.", "label": "Read the miner’s tally"},
+  {"kind": "secret", "is": "bottom", "id": "saltwick_false_bottom", "of": "saltwick_prudence_crate", "open": "Lift the crate’s other floor", "name": "What Customs Missed"},
+  {"kind": "secret", "is": "writing", "id": "saltwick_warning", "at": [-2003.81, 11.360489, -464.44], "yaw": 317, "open": "Read what a nail wrote", "name": "Not our lamp. Do not go to it"},
+  {"kind": "secret", "is": "tripwire", "id": "saltwick_wire", "at": [-1997.36, 10.879, -441.74], "yaw": 47, "open": "Snip the wire with the tins"}
  ]
 }

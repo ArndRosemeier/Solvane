@@ -30,6 +30,8 @@ beside it in the dark, for ships and for visitors alike.
    in, and it comes out behind Keziah. Under a long alarm the crew carries its strongbox away by it.
 2. The drowned level: a rope runs from the stage into the water and along a dark gallery, where one swims under a low roof to a dry
    shelf. The tally man of 471 stayed there.
+3. Small ones: a warning scratched into the wall before the passage to the lamp, a false bottom in the crate of the rope store,
+   and a tripwire behind the hatch door.
 
 **The crew** (`data/encounters/saltwick_cut.json`): two at home, one pair out at low density, two at normal, three at high.
 The camps `saltwick_cut_room_0` and `saltwick_cut_guardian` kept their ids.
