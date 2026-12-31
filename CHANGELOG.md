@@ -11,6 +11,13 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Pairs of hedges and of sprites in the vale are fairer for somebody alone: a walking hedge has at most a sapling beside it, and a sprite whispers to a smaller one. Every ordinary fight there is now won by every class alone.
 - There is room for the first enemies round Solkara again: a brook on the map had moved into their ground.
 
+## 1.339 (2026-12-31)
+
+- Three sights off the road in the Pineward March: the Tally Pine, on which the militia and the Redjaw both hang their
+  trophies; the Burnt Watch by the Watch-Road, where somebody else sleeps every few nights; and Ironhide's Pine, clawed
+  higher than a man can reach.
+- Redjaw hunt the steep pines round the Gnollcrag two at a time, more bears and lynxes roam, fewer spiders, and the fog is thinner.
+
 ## 1.338 (2026-12-31)
 
 - The game starts again: the hills of Khaz-Dûrn had one word too many in the wild animals' file. The two billy goats have portraits, and the world map shows the new hills.

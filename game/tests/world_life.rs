@@ -1253,11 +1253,11 @@ fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
             for mob in &camp.mobs {
                 let p = at(mob.at);
                 assert!(polyline_distance(&arrival, p, false) > 40., "{} at {gate}", camp.id);
-                if mob.creature == foe {
-                    assert!(camp.patrol.is_none() && camp.mobs.len() == 1);
+                // The hunts at the site; the land around may have more of them.
+                if mob.creature == foe && (p[0] - x).hypot(p[1] - z) < 70. {
+                    assert!(camp.patrol.is_none() && camp.mobs.len() == 1, "{} at {:?} is no hunt for one", camp.id, camp.at);
                     assert!(mob.level.abs_diff(level) <= 1);
                     assert!(camp.out(12., 0.) && camp.out(0., 0.));
-                    assert!((p[0] - x).hypot(p[1] - z) < 70.);
                     assert!(c.water_level(p[0], p[1]).is_none_or(|h| h < c.height(p[0], p[1])));
                     singles += 1;
                 }
@@ -1310,9 +1310,9 @@ fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
         .overland_creatures(&land().continent.map)
         .len()
     );
-    // Who holds a place only in turn is planned either way: several camps for one place.
-    let standing = |p: &life_camps::WorldLife| p.camps.len() - solvane_areas::life::held_camps(&p.held).len();
-    let (fixed, full) = (standing(&fixed), standing(&full));
+    // Who may hold a place is fixed too, and only one of them is there at a time.
+    let settled = |camps: &[solvane_game::encounters::Camp]| camps.iter().filter(|c| !c.id.contains("_held_")).count();
+    let (fixed, full) = (settled(&fixed.camps), settled(&full.camps));
     assert!(fixed * 2 < full, "fixed_camps ({fixed}) must skip the majority of whole-continent overland packs ({full})");
 }
 
