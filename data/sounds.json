@@ -438,6 +438,9 @@
   "person_fall": "combat/body_fall",
   "treads": {
     "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
+    "great_borer": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 80},
+    "great_drake": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 60},
+    "breakgate": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 60},
     "old_slough": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
     "old_ironhide": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 100}
   },
@@ -513,6 +516,7 @@
     "bone_vanguard": {"family": "skeleton"},
     "spirit_wolf": {"family": "beast"},
     "lode_borer_young": {"pitch": 1.4},
+    "breakgate": {"family": "boar", "pitch": 0.55, "far": "animal/cow"},
     "redjaw_pup": {"pitch": 1.35},
     "redjaw_horn_blower": {"far": "ambience/war_horn"},
     "veyn_night_sister": {"far": "ambience/bell"},

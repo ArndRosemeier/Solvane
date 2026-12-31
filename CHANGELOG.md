@@ -3,6 +3,24 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.322 (2026-12-31)
+
+- Round the Slag Tooth a great drake flies over on some days. Its shadow comes first. Whoever stays in the open under it for some seconds it comes down on; in a wood, under a rock or a roof it leaves you alone, and it comes down on nobody twice. After the fight it flies on.
+- On other days the ground near Cinderwick begins to knock, and a great borer breaks up through it. Or it meets Old Bellows and they fight. Both are your enemies, but if you strike one down the other leaves you alone, and whoever is left walks on with its wounds.
+- The cheat menu has "Great beast" beside the world events: the next great thing of the region you are in, now.
+- For makers: `flies_over`, `fights` and `comes_up` as kinds of `great`, `round` for one that comes only near a place, and `great` in a film's scene.
+
+## 1.321 (2026-12-31)
+
+- The land round Valenport is wild now, and its own. Rats, alley dogs, crabs and oozes go alone or in pairs, not five at a time. Cutpurses
+  sit in the broken walls after dark, the dead of the drains come up at night and in fog, and when it rains the drains run over and so do the oozes in them.
+- Bilge oozes always sit alone now, near Cinderwick too: a pair was more than a rogue or an enchanter could manage.
+- A broken wall and a thicket change hands between them.
+- Breakgate comes by: the drovers' old bull, who went straight through the fence. One feels every step. Sometimes all the rats of the city come at once, or all the dogs.
+- Six tracks to follow, two easy, two sharp and two that few people ever notice. One leads to Breakgate, one to Old Wick, the ooze that ate a lamplighter's lantern, and some to things that somebody buried.
+- A chest that somebody seems to have thrown away.
+- For makers: [docs/overland/valenport_the_harbor_wards.md](docs/overland/valenport_the_harbor_wards.md).
+
 ## 1.320 (2026-12-31)
 
 - At night a light gives its owner away: camps with a fire and whoever carries a lantern are noticed from about 90 m, by sharp eyes from farther off.

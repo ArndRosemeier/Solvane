@@ -1,0 +1,29 @@
+{
+  "note": "Rats round Valenport in ones and twos: what the city throws away feeds many, and each keeps its own heap.",
+  "id": "midden_rats",
+  "name": "Midden rats",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      6,
+      16
+    ],
+    "file_m": 1.6
+  },
+  "mobs": [
+    {
+      "creature": "wharf_rat",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

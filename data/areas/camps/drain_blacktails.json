@@ -1,6 +1,6 @@
 {
-  "note": "Black-tail rats up from the drains at night.",
-  "id": "black_tail_rats",
+  "note": "Bigger rats that come up out of the drains when it is dark.",
+  "id": "drain_blacktails",
   "name": "Black-tail rats",
   "patrol": {
     "legs": [
@@ -21,8 +21,8 @@
     {
       "creature": "black_tail_rat",
       "count": [
-        2,
-        4
+        1,
+        2
       ]
     }
   ]

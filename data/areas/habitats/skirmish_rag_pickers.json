@@ -1,0 +1,21 @@
+{
+  "note": "In the open, off the road and out of sight of the town.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.6,
+    "outcrop": 0.4
+  },
+  "avoids": {
+    "town": 260,
+    "road": 30
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 760,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

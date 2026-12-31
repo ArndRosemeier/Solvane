@@ -1,0 +1,30 @@
+{
+  "note": "One or two who wait by a broken wall for whoever goes home late. They carry no light, but they are no good at sitting still.",
+  "id": "wall_cutpurses",
+  "name": "Cutpurses",
+  "faction": "cliff_bandits",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      15,
+      40
+    ],
+    "pause_s": [
+      15,
+      35
+    ],
+    "file_m": 1.8
+  },
+  "mobs": [
+    {
+      "creature": "cliff_bandit_footpad",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

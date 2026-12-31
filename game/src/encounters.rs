@@ -232,6 +232,9 @@ pub struct Camp {
     /// It crosses the land once (host_great.rs): its dead do not come back.
     #[serde(skip)]
     pub crosses: bool,
+    /// How high its route lies at each of its points, when it flies over the land (host_overflight.rs).
+    #[serde(skip)]
+    pub flies: Vec<f32>,
     /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]
@@ -378,6 +381,7 @@ impl Camp {
             starter: false,
             window: None,
             crosses: false,
+            flies: vec![],
             poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),

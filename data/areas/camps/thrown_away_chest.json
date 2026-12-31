@@ -1,0 +1,16 @@
+{
+  "note": "Two cutpurses beside a chest that looks as if somebody had thrown it away (`ambushes` of the Harbor Wards). In a land where everything lies about, nobody wonders.",
+  "id": "thrown_away_chest",
+  "name": "Cutpurses in wait",
+  "faction": "cliff_bandits",
+  "mobs": [
+    {
+      "creature": "cliff_bandit_footpad",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ],
+  "spread_m": 5.0
+}
