@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Camp fires glow in the night air again, so that you see them from far over the land.
-- For makers: flames, smoke and glow of the camps' fires run only within reach of the eye (`camps/burning.rs`), so the world may have as many fires as it likes.
-
 ## 1.340 (2026-12-31)
 
 - The game starts again: two brooks near Solkara run where they always did, and the land round the town has room for its animals.
