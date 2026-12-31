@@ -47,19 +47,13 @@ All can start at once.
 
 ## A. Tracks and buried things
 
-- **A trail** has a maker (one of the region's creatures, or people), a number of them, a start, an end and a `cunning`: the fixed value
-  from which one sees it at all. Whoever has less sees nothing, in no way. This differs on purpose from every other hidden thing.
-- **To be seen on the ground:** prints of a few sorts (paw, claw, hoof, boot, a dragged thing, a slither), laid along the
-  way as marks on the land, a few hundred metres long, clearer near the end. Only the player who may see them sees them, also in a
-  group. Some makers leave other signs beside it: hair on a branch, dung, a broken twig, a drop of blood.
-- **To be read:** near a print, one short line says who, how many, which way and how fresh. Close, not from afar.
-- **Fresh and old:** a trail is there for some hours of the game's clock, then another one is. Rain washes prints away (order E tells you),
-  snow keeps them.
-- **Ends:** a rare named beast, up only while its trail is there (`rares.json`, `host_named.rs`); a lair; something buried
-  (goods by `Rules::loot`, a new source if none fits), which one digs out at a clue everybody can see; a ledge, a hidden small place.
-- Cunning by level and class: print what a level 5, 20 and 50 character of the lowest and the highest cunning class has, and propose three steps
-  (easy, sharp, rare) from it. A thief should see at level 10 what a warrior sees at 30.
-- Tracking skills of the classes (`senses` in `data/perception.json`) should help here too.
+Built ([trails](trails.md)): `trails` in the region's file. A trail lies for 10 hours of the clock and is made anew 6 hours later, from another
+side and to its next end. Prints of six sorts, pressed grass and four signs show it to whoever has the cunning (`easy`, `sharp` and `rare`,
+measured on the level of the land), each for themselves. A line reads it. At its end waits a named beast, a lair, something buried or a place.
+Rain washes prints away. `where_a_trail_may_end` lists the places of a region that have room for one.
+
+Two examples lie near Cinderwick: `cove_crate` and `sailcloth`. Nobody has played either yet: whether one notices a trail in time while riding,
+and whether an hour with half a dozen of them in a region is too much, is open.
 
 ## B. Pits, snares and ambushes
 

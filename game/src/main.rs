@@ -2435,7 +2435,7 @@ fn prepare_play(
         prepare_places(&map_towns, &continent, built, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
     let Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient,
-        far_life, mut overland, portal_stone, } =
+        far_life, mut overland, trail_show, portal_stone, } =
         prepare_life(&encounters, &continent, camp_plans, camps, &life_field, &overland_guidelines, rules, &coop, guest_demo, &map_towns, joining, &mut host, looks, creatures, &area, &held)?;
     overland.iter_mut().for_each(|stream| stream.set_population(&mut host, population));
     let Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo,
@@ -2572,7 +2572,7 @@ fn prepare_play(
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined, last_evening,
         front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
-        event_check, events_show, held_signs, volcanoes, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
+        event_check, events_show, held_signs, volcanoes, trail_show, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
         harbour_walk, headless, height_m, hide_hud, hits_seen, hollow_walk, host, hour,
         hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, mob_arms, illusion_body, illusion_menu,
         illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
@@ -3206,6 +3206,7 @@ struct Life {
     ambient: solvane_game::ambient::Ambient,
     far_life: solvane_game::far_life::FarLife,
     overland: Option<solvane_game::host::overland::OverlandStreamer>,
+    trail_show: solvane_game::trails::TrailShow,
     portal_stone: Stone,
 }
 
@@ -3236,6 +3237,9 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
         let towns = map_towns.clone();
         move |x, z, y| towns.camp_floor(x, z, y)
     });
+    // Before a save or the host's state comes: what was dug up is told by its place in this book.
+    host.know_trails(solvane_game::host::trails::TrailBook::new(overland_guidelines, continent, rules).map_err(bad)?).map_err(bad)?;
+    let trail_show = solvane_game::trails::TrailShow::new(continent.clone(), overland_guidelines.clone());
     let overland = (!joining).then(|| {
         let life_land = Arc::new(solvane_game::ambient::CritterLand {
             area: area.clone(),
@@ -3272,7 +3276,7 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
         Wildlife::WORLD_SEED,
     )?;
     wildlife.check_rules(rules)?;
-    Ok(Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, portal_stone })
+    Ok(Life { guides, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, trail_show, portal_stone })
 }
 
 /// Where every creature lives, for the arrows of the hunts. The caves whose
