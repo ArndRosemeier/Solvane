@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.191 (2026-12-31)
+
+- **The Shattered Sump of Korrath is a new place** (level 14 to 17, on the Bloodsteppe). The beasts of the steppe lie round a pool
+  in the cool under the basalt: lions, a hyena, a honey badger, each at the foot of its own broken columns and each for itself.
+  Blood draws them. Where one dies the next one comes, alone, and roars or laughs as it sets out; while it feeds it hardly notices
+  anybody. At the bottom, by the red light, stands everything that ever looked at the Basalt Matriarch. Her long stare finds only
+  eyes: turn your back on her.
+- Two places are hidden there, there is a second way in from the west, and from one ledge one can jump into the pool.
+- Lions roar and hyenas laugh from afar.
+
 ## 1.190 (2026-12-31)
 
 - **The Mist Ferry Cellars are made anew** (level 13 to 16, at the old slip north of Wayfarer's Rest). The rooms are the hulls of old ferries sunk
