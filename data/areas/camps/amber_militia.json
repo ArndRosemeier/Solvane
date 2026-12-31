@@ -1,0 +1,17 @@
+{
+  "note": "Two of the Oakhaven militia sent down the river after the Red-Briar (`holders` of the Amber Riverlands).",
+  "id": "amber_militia",
+  "name": "Militia patrol",
+  "faction": "oakhaven_militia",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "oakhaven_militiaman",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

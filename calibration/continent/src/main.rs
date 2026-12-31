@@ -295,7 +295,7 @@ fn main() -> EngineResult<()> {
             solvane_game::trails::scene::TrailScene::new(&data, &c, &of).map_err(bad)
         })
         .transpose()?;
-    let folk = (view == "folk").then(|| folk::Folk::load(&data, &camps)).transpose()?;
+    let mut folk = (view == "folk").then(|| folk::Folk::load(&data, &camps)).transpose()?;
     let settings = Settings::default()
         .window(WIDTH, HEIGHT)
         .vsync(false)
@@ -445,10 +445,11 @@ fn main() -> EngineResult<()> {
             let (eye, look) = match view.as_str() {
                 "window" => window_camera(frame_no, ground),
                 "folk" => {
-                    let folk = folk.as_ref().ok_or_else(|| bad("CONT_FOLK"))?;
+                    let folk = folk.as_mut().ok_or_else(|| bad("CONT_FOLK"))?;
                     if frame.first {
                         folk.spawn(world, &ground)?;
                     }
+                    folk.shine(world, frame.time)?;
                     folk.view(&c, frame_no, &ground)
                 }
                 "trail" => {

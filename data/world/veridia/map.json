@@ -1094,7 +1094,7 @@
    "relief_m": 25,
    "cliffs": false,
    "colour": "#96948c",
-   "alpha": false,
+   "alpha": true,
    "look": {"green": 0.3, "dry": 0.55, "wild": 0.5, "trees": 0.3, "tree": "oak", "rocks": 0.9},
    "area_km2": 3.5
   },

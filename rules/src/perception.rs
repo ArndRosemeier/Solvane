@@ -76,6 +76,9 @@ pub struct Bodies {
     pub families: BTreeMap<String, f32>,
     /// Creatures that hide while they stand still, and from how far they are noticed, m.
     pub lurkers: BTreeMap<String, f32>,
+    /// Creatures that shine by themselves: seen in the dark from so far, m.
+    #[serde(default)]
+    pub glowing: BTreeMap<String, f32>,
     /// Whoever waits under a roof hides there, and is noticed from this far, m.
     pub hanging: f32,
     /// An ordinary enemy is noticed at this many times the distance from
@@ -254,7 +257,8 @@ impl Rules {
         }
         let kind = k.families.get(b.family).copied().unwrap_or(1.0);
         let light = if b.daylight { k.daylight } else { 1.0 };
-        let lit = if b.lit { k.lit_m } else { 0.0 };
+        let glows = if b.daylight { 0.0 } else { k.glowing.get(b.creature).copied().unwrap_or(0.0) };
+        let lit = if b.lit { k.lit_m } else { glows };
         let seen = self.apparent_m((k.by_size(b.height_m) * kind * light).max(lit), Apparent::Open, eyes);
         seen.max(b.notices_unlit_m * k.before_it_notices)
     }
@@ -290,8 +294,8 @@ impl Rules {
         if let Some(f) = b.families.keys().find(|f| !family(f)) {
             return Err(LoadError(format!("perception.json: unknown mob family `{f}`")));
         }
-        if let Some(c) = b.lurkers.keys().find(|c| !creature(c)) {
-            return Err(LoadError(format!("perception.json: unknown creature `{c}` among the lurkers")));
+        if let Some(c) = b.lurkers.keys().chain(b.glowing.keys()).find(|c| !creature(c)) {
+            return Err(LoadError(format!("perception.json: unknown creature `{c}` among the lurkers or the glowing")));
         }
         if b.by_height.is_empty() || b.by_height.windows(2).any(|w| w[0][0] >= w[1][0]) {
             return Err(LoadError("perception.json: bodies.by_height must rise".into()));
@@ -428,6 +432,9 @@ mod tests {
         let lurker = |still| Body { creature: "willow_lurker", family: "crawler", height_m: 1.0, still, hangs: false, daylight: false, lit: true, notices_unlit_m: 7.2 };
         assert!(r.body_apparent_m(&lurker(true), &eyes(c.low)) < 7.2);
         assert!(r.body_apparent_m(&lurker(false), &eyes(c.low)) > 7.2);
+        // Who shines by themselves is seen in the dark, by day like anybody of that size.
+        let sprite = |creature, daylight| r.body_apparent_m(&Body { creature, daylight, family: "treant", height_m: 0.8, still: false, hangs: false, lit: false, notices_unlit_m: 7.2 }, &eyes(1.0));
+        assert!(sprite("goldleaf_sprite", false) > 1.5 * sprite("", false) && sprite("goldleaf_sprite", true) == sprite("", true));
     }
 
     #[test]

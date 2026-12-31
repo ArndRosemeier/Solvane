@@ -3,6 +3,29 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.369 (2026-12-31)
+
+- The golden wood round Vael-Root shines at night: whatever feeds on the giants' amber carries its light, the goldleaf sprites, the bough-weavers and their young. You see them from
+  twice as far in the dark.
+- For makers: `glowing` in `data/perception.json` says from how far a creature that shines by itself is seen in the dark. `CONT_VIEW=folk` shows the lights and mists of a creature too.
+
+## 1.368 (2026-12-31)
+
+- The Ashen Marches are wild. By night the dead of the linen villages walk home with candles, in the blue they were buried in, across the meadows and on the Blight Road. In the morning the Dawnwarden come and burn whoever did not get there. By day thieves take the washing of the dead off the racks, and dig a pit before their hide.
+- Grey, swollen deer graze there and hounds hunt them, in ones and twos and no longer in threes. Stags the Blight has cracked open go alone. Mist-wraiths come in the amber fog only.
+- Ruined walls, old graves and fallen birches there change hands: thieves by day, the owners by night, or somebody with teeth.
+- Five trails to follow, and three named ones: Quarantine, the Unlisted and Gate-Shy, each with something of their own.
+- On some days something crosses the Marches: a whole village on its way home, two by two, or the Last White Stag, as high as a house.
+- No antler hangs in the air any more in the Hart's Shed near Sylvaris.
+- For makers: `SMALL_PLACE=<part of a name>` lets the slow test for things that hang in the air look at one small place alone, in under a minute.
+
+## 1.367 (2026-12-31)
+
+- The Amber Riverlands are wild. The Red-Briar take toll at broken walls and in small woods, and lose them again to the militia, to orc outriders and to bears. Crocodiles hold the ponds, and with the night the drowned come up.
+- Three places to find there: the Thursday Coach, sunk in the river west of Wayfarer's Rest; the Barefoot Line south of the town, where the Red-Briar hang up the boots of those they robbed; and the Orchard of Roots by the Steppe Highway.
+- On some days a giant called Windfall crosses the land. One feels the steps long before one sees who it is.
+- Six trails lead to these places, to buried money and to Gnarljaw, the oldest crocodile of the river.
+
 ## 1.366 (2026-12-31)
 
 - `tools/merge.py` asks GitHub again when it answers with a page of HTML, a server error or nothing, where the wait for the server's check stopped with a Python error. A merge itself is never sent twice. Its tests run again (two still called `check` the old way).

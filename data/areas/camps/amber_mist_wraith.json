@@ -1,0 +1,29 @@
+{
+  "note": "One mist-wraith by itself on the river bank. Steel does nothing to it, so whoever has only steel must be able to walk round it: never two together.",
+  "id": "amber_mist_wraith",
+  "name": "Mist-wraith",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      15,
+      35
+    ],
+    "file_m": 4.0
+  },
+  "mobs": [
+    {
+      "creature": "mist_wraith",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

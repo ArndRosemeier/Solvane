@@ -1,0 +1,25 @@
+{
+  "note": "In still woods and clearings, by day as well.",
+  "homes": {
+    "glade": 1,
+    "wood": 0.8,
+    "wood_edge": 0.7,
+    "cairn": 0.9,
+    "barrow": 0.8,
+    "meadow": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 200,
+  "way": "haunt",
+  "active": [
+    "always"
+  ]
+}

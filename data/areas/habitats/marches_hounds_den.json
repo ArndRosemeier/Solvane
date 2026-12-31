@@ -1,0 +1,29 @@
+{
+  "note": "Under a fallen birch, in a hollow or behind a wall.",
+  "homes": {
+    "fallen_giant": 1,
+    "wall_stub": 0.8,
+    "copse": 0.8,
+    "barrow": 0.6,
+    "glade": 0.6,
+    "outcrop": 0.6,
+    "thicket": 0.8
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 200,
+  "way": "den",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "swollen_hind"
+  ]
+}
