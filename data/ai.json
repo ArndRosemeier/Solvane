@@ -88,6 +88,19 @@
         }
       },
       {
+        "tags": [
+          "construct"
+        ],
+        "words": {
+          "runs_home": "turns round and walks to where the others are",
+          "finds_body": "stops over the broken one, and counts",
+          "searches": "goes to see who is missing from the shift",
+          "hunts": "has put its work down and comes for you",
+          "calms_down": "picks its work up again",
+          "leaves": "has nothing left to do, and goes"
+        }
+      },
+      {
         "tags": [],
         "words": {
           "runs_home": "runs to warn the others",
@@ -144,6 +157,7 @@
   "hangs": {
     "note": "Whoever waits under the roof (`hangs` in data/encounters/<map>.json, docs/dungeons/hangs.md). It lets go when a visitor comes as near as its own `hangs` says, or hurts it from afar, but not while `at_once` others fight that visitor. The fall takes `drops_s` seconds, and after it the body needs `gathers_s` before it strikes. Home again it rests `rests_s` seconds and climbs back up, over `climbs_s`, when no visitor is within `clear_m` metres. Whoever has a tag of `on_a_rope` does not cling with its claws but hangs from a rope, the right way up. One of the `fire_eaters` hangs by its feet, and the lamps within `lamps_m` burn at the share `waits` of their strength (`fights`: while it is down). Whoever stands as a statue (`statue`, docs/dungeons/statues.md) waits by the same numbers, needs `wakes_s` to wake, and is stone again after the rest.",
     "on_a_rope": ["skeleton"],
+    "upside_down": ["planar"],
     "fire_eaters": {"tags": ["dragonkin"], "lamps_m": 17, "waits": 0.1, "fights": 0.55},
     "drops_s": 0.8,
     "gathers_s": 0.7,

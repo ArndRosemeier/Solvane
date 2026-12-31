@@ -140,6 +140,22 @@ pub enum Fitting {
     /// Deep mud over the floor: it slows every player, companion and pet who stands in it
     /// (`ai.json` `vents.mud`). Who lives there knows it. Reeds grow round it, on firm ground.
     Mire { id: String, at: [f32; 3], radius: f32 },
+    /// Stones that circle `at` on their beat, `radius` out, and shove along whoever is in their way. Keep off
+    /// their course, or run along with them. `at` is on the floor that they fly over.
+    Orbit {
+        id: String,
+        at: [f32; 3],
+        radius: f32,
+        /// Once round, in seconds.
+        period: f32,
+        stones: u8,
+        /// To a player, a companion or a pet whom one strikes. Left out: they fly where nobody can stand.
+        #[serde(default)]
+        damage: Option<f32>,
+        /// To an enemy who is in a fight. Left out: it spares them.
+        #[serde(default)]
+        foes: Option<f32>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
@@ -244,6 +260,7 @@ impl Fittings {
                 | Fitting::Mark { id, at, .. }
                 | Fitting::Door { id, at, .. }
                 | Fitting::Vent { id, at, .. }
+                | Fitting::Orbit { id, at, .. }
                 | Fitting::Mire { id, at, .. } => (id, *at),
                 Fitting::Secret { id, .. } => (id, lies(file, f).map_or([f32::NAN; 3], |(at, _)| at)),
             };
@@ -330,6 +347,16 @@ impl Fittings {
                         push: *to,
                         escape_at: *refuge,
                     });
+                    continue;
+                }
+                Fitting::Orbit { radius, period, stones, damage, foes, .. } => {
+                    // Slower than somebody who runs (7 m/s), and time enough between two stones to step out and back.
+                    let speed = std::f32::consts::TAU * radius / period;
+                    let between = period / f32::from(*stones);
+                    if !(3. ..=30.).contains(radius) || !(1.0..=7.5).contains(&speed) || between < 4. || damage.is_some_and(|d| d <= 0.) {
+                        return Err(invalid());
+                    }
+                    set.hazards.push(HazardZone::orbit(id, &file.id, at, *radius, *period, *stones, [*damage, *foes]));
                     continue;
                 }
                 Fitting::Mire { radius, .. } => {

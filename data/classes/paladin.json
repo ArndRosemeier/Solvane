@@ -923,8 +923,22 @@
     "wounded": true
   },
   "first_lessons": [
-    {"ability": "hearth_light_mend_zeal", "description": "Spend Zeal on an instant heal", "outcome": "heal", "when": [{"if": "target_hp_below", "pct": 0.75}]},
-    {"ability": "sun_lance_smite", "description": "Build Zeal", "outcome": "hit"}
+    {
+      "ability": "hearth_light_mend_zeal",
+      "description": "Spend Zeal on an instant heal",
+      "outcome": "heal",
+      "when": [
+        {
+          "if": "target_hp_below",
+          "pct": 0.75
+        }
+      ]
+    },
+    {
+      "ability": "sun_lance_smite",
+      "description": "Build Zeal",
+      "outcome": "hit"
+    }
   ],
   "rotation": [
     {
@@ -960,6 +974,11 @@
               "tag": "disease"
             }
           ]
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
@@ -968,27 +987,11 @@
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.25
+          "pct": 0.1
         },
         {
           "if": "self_lacks",
           "tag": "lay_on_hands_ward"
-        }
-      ]
-    },
-    {
-      "ability": "to_the_rescue",
-      "when": [
-        {
-          "if": "in_combat"
-        },
-        {
-          "if": "self_hp_below",
-          "pct": 0.35
-        },
-        {
-          "if": "self_lacks",
-          "tag": "rescue_guard"
         }
       ]
     },
@@ -1003,11 +1006,36 @@
         },
         {
           "if": "self_hp_below",
-          "pct": 0.35
+          "pct": 0.3
         },
         {
           "if": "self_lacks",
           "tag": "dawn_vigil"
+        }
+      ]
+    },
+    {
+      "ability": "wave_of_aurelia",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.9
+        }
+      ]
+    },
+    {
+      "ability": "to_the_rescue",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.1
+        },
+        {
+          "if": "self_lacks",
+          "tag": "rescue_guard"
         }
       ]
     },
@@ -1026,20 +1054,16 @@
       ]
     },
     {
-      "ability": "wave_of_aurelia",
-      "when": [
-        {
-          "if": "self_hp_below",
-          "pct": 0.4
-        }
-      ]
-    },
-    {
       "ability": "hearth_light_mend",
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.45
+          "pct": 0.1
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.85
         }
       ]
     },
@@ -1079,24 +1103,7 @@
         },
         {
           "if": "target_hp_below",
-          "pct": 0.35
-        }
-      ]
-    },
-    {
-      "ability": "judgment_of_vaelor",
-      "when": [
-        {
-          "if": "in_combat"
-        }
-      ]
-    },
-    {
-      "ability": "flash_of_dawn",
-      "when": [
-        {
-          "if": "target_cast_ends_within",
-          "s": 0.6
+          "pct": 0.3
         }
       ]
     },
@@ -1133,6 +1140,11 @@
         {
           "if": "self_lacks",
           "tag": "consecrated_ground"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
@@ -1164,6 +1176,28 @@
         {
           "if": "target_lacks",
           "tag": "dot"
+        }
+      ]
+    },
+    {
+      "ability": "flash_of_dawn",
+      "when": [
+        {
+          "if": "target_cast_ends_within",
+          "s": 0.6
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.85
+        }
+      ]
+    },
+    {
+      "ability": "judgment_of_vaelor",
+      "when": [
+        {
+          "if": "in_combat"
         }
       ]
     },
@@ -1569,6 +1603,32 @@
       },
       "cast": 0.8,
       "description": "Tower over your companions. Your reach and footing stay the same. Light the way."
+    }
+  ],
+  "passives": [
+    {
+      "level": 9,
+      "name": "Oath Against Many",
+      "text": "The oath burns brightest against the odds. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage, deal 25% more and Mana comes back two and a half times as fast.",
+      "status": {
+        "id": "oath_against_many",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.25
+          },
+          {
+            "stat": "regen_pct",
+            "value": 1.5
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.25
+          }
+        ],
+        "outnumbered": 15
+      }
     }
   ]
 }

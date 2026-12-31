@@ -453,15 +453,23 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
     let buffs = me
         .statuses(now)
         .filter(|(def, ..)| !def.tags.iter().any(|t| t == PASSIVE_TAG))
-        .map(|(def, left, _, src)| {
+        .filter_map(|(def, left, _, src)| {
+            // A trait against a crowd shows only while it works.
+            let (left, total) = match def.outnumbered {
+                s if s > 0. => (f.outnumbered(p.unit, s)?, s),
+                _ => (left, def.duration),
+            };
             let (name, ability) = given_by(host, src, &def.id);
+            Some((def, left, total, src, name, ability))
+        })
+        .map(|(def, left, total, src, name, ability)| {
             BuffView {
                 status: def.id.clone(),
                 name,
                 ability,
                 from: (src != p.unit).then(|| f.unit(src).sheet().name.clone()),
                 left: left.is_finite().then_some(left.max(0.0)),
-                total: def.duration,
+                total,
                 good: f.unit(src).side() == me.side(),
                 can_end: f.can_cancel(p.unit, &def.id),
                 hiding: hiding(def),
@@ -1608,6 +1616,22 @@ mod tests {
         let buffs = shown(&h, warrior);
         let iron = buffs.iter().find(|b| b.status == "iron_constitution").unwrap();
         assert!(iron.good && !iron.can_end);
+    }
+
+    #[test]
+    fn a_trait_against_a_crowd_shows_only_while_it_works() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let monk = h.join_as("Ava", crate::host::Kit::new("monk", "human", 20), [0.; 3], 0.).unwrap();
+        let shown = |h: &Host| combat(h, monk).unwrap().buffs.into_iter().find(|b| b.status == "river_around_stones");
+        assert!(shown(&h).is_none(), "nobody fights the monk");
+        let me = h.player(monk).unwrap().unit;
+        for x in [2., -2.] {
+            let mob = h.spawn_mob("redjaw_scout", 2, [x, 0., 2.], 180., 0, 0).unwrap();
+            h.fight_mut_for_test().aggro(mob, me);
+        }
+        h.tick();
+        let b = shown(&h).expect("two enemies fight the monk");
+        assert!(b.good && !b.can_end && b.left.is_some());
     }
 
     #[test]

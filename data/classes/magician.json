@@ -806,8 +806,25 @@
     "calm": true
   },
   "first_lessons": [
-    {"ability": "summon_elemental", "description": "Call an earth guardian", "outcome": "summon", "when": [{"if": "pet_absent"}, {"if": "out_of_combat"}]},
-    {"ability": "elemental_bolt", "description": "Strike while your pet holds it", "outcome": "hit", "pressure": "pet"}
+    {
+      "ability": "summon_elemental",
+      "description": "Call an earth guardian",
+      "outcome": "summon",
+      "when": [
+        {
+          "if": "pet_absent"
+        },
+        {
+          "if": "out_of_combat"
+        }
+      ]
+    },
+    {
+      "ability": "elemental_bolt",
+      "description": "Strike while your pet holds it",
+      "outcome": "hit",
+      "pressure": "pet"
+    }
   ],
   "rotation": [
     {
@@ -1385,6 +1402,28 @@
       },
       "cast": 0.8,
       "description": "Surround yourself with three little air spirits circling in the air. Chart a wider stretch of land."
+    }
+  ],
+  "passives": [
+    {
+      "level": 9,
+      "name": "Ring of Elements",
+      "text": "The elements stand guard in a ring. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage and Mana comes back half again as fast.",
+      "status": {
+        "id": "ring_of_elements",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.25
+          },
+          {
+            "stat": "regen_pct",
+            "value": 0.5
+          }
+        ],
+        "outnumbered": 15
+      }
     }
   ]
 }

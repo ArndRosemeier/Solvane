@@ -54,6 +54,8 @@ mod tests {
         let book = QuestBook::load(data.join("world/veridia/quests.json"), rules()).unwrap();
         let mut quests = book.file.clone();
         quests.people.retain(|p| p.dungeon().is_none());
+        let people: Vec<String> = quests.people.iter().map(|p| p.id.clone()).collect();
+        quests.quests.retain(|q| people.contains(&q.giver));
         let mut ann = book.all_people().find(|p| p.independent_merchant()).unwrap().clone();
         (ann.id, ann.name, ann.town, ann.post) = ("ann".into(), "Ann".into(), "underways".into(), post.into());
         quests.people.push(ann);
@@ -87,7 +89,8 @@ mod tests {
     fn everybody_with_a_post_is_in_the_quest_book() {
         let data = solvane_base::repo::data();
         let files = std::fs::read_dir(data.join("dungeons")).unwrap().flatten().map(|f| f.path());
-        let dungeons: Vec<_> = (files.filter(|p| p.extension().is_some_and(|e| e == "json")))
+        // (Reading a place's rooms takes a while: only those that name people.)
+        let dungeons: Vec<_> = (files.filter(|p| std::fs::read_to_string(p).is_ok_and(|text| text.contains("\"people\""))))
             .filter_map(|p| Warren::load(&data.join("dungeons"), p.file_stem()?.to_str()?).ok().map(Arc::new))
             .filter(|w| !w.people().is_empty())
             .collect();

@@ -18,3 +18,9 @@ light."*
 | `c4_conservatory` | A cylindrical atrium seen from a ring balcony, four broken ring galleries, a stair along the wall, sapphire arcs between silver pylons, floating pieces of balcony, a glowing crystal core | Rings of arcades cut by one diagonal stair. A balustrade in the foreground, floating pieces in the middle, the crystal core far below |
 | `c5_meridian` | A glass-roofed gallery on the sea floor, silver ribs, the ocean overhead with fish and one huge shadow, a brass meridian line in the floor to a great round door, side bays with instruments | One brass line runs to a round bronze door. Panes above, an arcade of side bays below |
 | `c6_astrolabe` | A colossal faceted glass dome on silver ribs, the silhouette of a leviathan outside, a floating silver and gold orrery with a shattered moon, silver rings in the floor, a raised ring walk with steps, violet light and falling ash | The orrery hangs over a stepped dais in a violet shaft of light. Small warm candles stand against the turquoise dome. Side walks are raised and have stairs |
+
+## The picture in the living mirrors (2026-12-31)
+
+`tools/creatures/living_glass.py` paints it on the glass (`meta/muse-image-2`, no input picture). Prompt: an old silvered mirror, blue-violet, with foxing and dark edges;
+inside it a pale, blurred, hooded figure with both hands against the glass; no text, no frame. It teaches: a living mirror is read from ten metres by its pale figure, a dead one
+is black with cracks.

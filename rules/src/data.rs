@@ -656,6 +656,11 @@ pub struct StatusDef {
     pub form: Option<String>,
     #[serde(default)]
     pub pastime: Option<Box<Pastime>>,
+    /// Above 0: its `mods` count only while two or more enemies fight the
+    /// holder, and this many seconds after ([`crate::fight::Fight::outnumbered`]).
+    /// A class trait for a crowd, that makes no single enemy easier.
+    #[serde(default)]
+    pub outnumbered: f32,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
