@@ -1,0 +1,15 @@
+{
+  "note": "Spiders of the white wood's deadfalls, one or two (Sylvaris alone).",
+  "id": "deadfall_spiders",
+  "name": "Deadfall spiders",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "forest_spider",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}
