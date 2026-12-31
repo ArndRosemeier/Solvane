@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Two new sights on the Suncoast Downs: the barrow that was pushed open from the inside, with a cold light in its door, and the dead tree on the cliff where the harpies
+  keep what they stole. A trail leads to each.
+- The dead who walk the downs at night carry the lamps they were buried with, so one sees them coming from hill to hill.
+- Bones, fires and litter on the downs show from outside who holds a place today.
+
 ## 1.346 (2026-12-31)
 
 - In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
@@ -27,8 +34,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
-=======
-=======
 
 ## 1.341 (2026-12-31)
 
