@@ -54,6 +54,6 @@
   ],
   "ambushes": [
     { "stage": "felled_tree", "recipe": "red_briar_ambush", "per_km2": 0.35 },
-    { "stage": "broken_cart", "recipe": "red_briar_ambush", "per_km2": 0.08 }
+    { "stage": "broken_cart", "recipe": "red_briar_ambush", "per_km2": 0.08, "honest": 0.5 }
   ]
 }

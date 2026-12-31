@@ -190,6 +190,12 @@ impl TradeUi {
         crate::key_caps::prompt(&ui, key, action);
     }
 
+    /// A line one reads in the place of a hint, with nothing to press.
+    pub fn told(&self, frame: &Frame, line: &str) {
+        let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+        crate::key_caps::line(&ui, line);
+    }
+
     /// Draws the open window from `v`; returns the intents asked for.
     pub fn draw(&mut self, frame: &Frame, v: &TradeView) -> Vec<Intent> {
         let mut out = vec![];

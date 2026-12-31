@@ -1,0 +1,30 @@
+{
+  "note": "Bough-weavers hang their webs at fallen giants, in thickets and between the giants, and walk from one to the next.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "thicket": 0.8,
+    "copse": 0.7,
+    "wood": 0.5,
+    "glade": 0.4
+  },
+  "avoids": {
+    "town": 220,
+    "road": 40,
+    "camp": 140
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 160,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.75,
+  "prey": [
+    "wild_rabbit",
+    "pheasant",
+    "red_fox"
+  ]
+}

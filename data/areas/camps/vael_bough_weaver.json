@@ -1,0 +1,28 @@
+{
+  "note": "A bough-weaver on its round between its webs: gold as the leaves, long-legged, always alone. It walks, so one sees it; what waits on a thread is another matter.",
+  "id": "vael_bough_weaver",
+  "name": "Bough-weaver",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      30,
+      80
+    ],
+    "pause_s": [
+      10,
+      30
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "bough_weaver",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

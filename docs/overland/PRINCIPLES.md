@@ -108,6 +108,9 @@ what big things come by (`great`): order G in [the groundwork](GROUNDWORK.md). F
 
 1. **Walk it** on the map and in its data: roads, places, ruins, camps, who lives where, at what level. Run
    `python3 tools/region_walk.py <id>` ([how to read it](WALKS.md)) and keep its page: that is your "before".
+   Then look where one can walk at all: `cargo run -p solvane_areas --example walkable <id>` draws it in letters, and the levels of the walks say whether the
+   region's higher levels are anywhere. In Vael-Root 70% of the land was too steep, half its levels lay in the sea, and its pockets stayed away because the map said
+   `"alpha": false`. What to turn: the region's ridges and `alpha` in `map.json`, `crags_m` and `rugged` in its biome, `levels.anchors` in its own file.
 2. **Say in one sentence** what one tells others about this region. [The queue](QUEUE.md) has a proposal.
 3. **Roads first.** Whose is each road, where do the guards turn round, where does one owner's stretch end?
 4. **Places that change hands.** Name the empty and dull places: ruins, caves, wells, fallen giants. Give each two to four holders who

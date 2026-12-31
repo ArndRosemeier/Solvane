@@ -1,0 +1,25 @@
+{
+  "note": "Silklings run about under the giants near the town and in the glades.",
+  "homes": {
+    "glade": 1.0,
+    "wood": 0.6,
+    "wood_edge": 0.6,
+    "thicket": 0.5,
+    "meadow": 0.3
+  },
+  "avoids": {
+    "town": 70,
+    "road": 20,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 90,
+  "way": "ambush",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.7
+}

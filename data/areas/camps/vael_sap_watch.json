@@ -1,0 +1,22 @@
+{
+  "note": "Sap thieves at their boiling place: one stirs, one keeps watch. They stay put, and the snares round about are theirs.",
+  "id": "vael_sap_watch",
+  "name": "Sap thieves' boiling place",
+  "mobs": [
+    {
+      "creature": "sap_boiler",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "sap_thief",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 4.5
+}
