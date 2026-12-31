@@ -29,9 +29,7 @@ broken, tell the thread "Discuss our dungeons in general" as well.
 
 ## Rules of the queue
 
-- **The queue is closed until [the groundwork](GROUNDWORK.md) is there.** Then all of it opens, and ten agents work on it at
-  once (Arnd, 2026-12-31). Only the thread "Discuss our dungeons in general" opens it
-  (`python3 tools/dungeon_queue.py open all`).
+- **The queue is open since 2026-12-31**, and ten agents work on it at once (Arnd). [The groundwork](GROUNDWORK.md) is there.
 - **Learn from each other.** Before you plan a place, read what the finished ones say in their `docs/dungeons/` files. What
   you learn that others need goes into [the principles](PRINCIPLES.md), in one or two lines. Arnd plays finished places while
   the others are being built: when his word changes a rule, it stands in the principles, so fetch main before each step.
