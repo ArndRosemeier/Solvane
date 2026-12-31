@@ -20,7 +20,7 @@ use solvane_rules::world_rules::LifeAct;
 const FAR_S: f32 = 4.0;
 const NEAR_S: f32 = 8.0;
 /// From where it looks: at the birds, then at the kill (m).
-const FAR_M: f32 = 150.0;
+const FAR_M: f32 = 260.0;
 const NEAR_M: f32 = 14.0;
 /// Then it runs this long (s): longer than the longest way without birds.
 const RUN_S: f32 = 100.0;

@@ -85,17 +85,6 @@ fn birds_circle_where_several_died_and_over_a_packs_kill() {
     let seen = h.carrion().to_vec();
     step(&mut h, me, far, 40);
     assert_eq!(h.carrion(), seen);
-    // One of the pack that a player comes to is at it, whoever else has a kill.
-    let (c, at) = h.finds_by_camp().max_by_key(|(c, _)| *c).unwrap();
-    let near = [at[0], 0.0, at[2] + 80.0];
-    h.put_player(me, near, 0.0);
-    step(&mut h, me, near, 200);
-    let eats = |m: &&crate::host::Mob| m.act == LifeAct::Eat;
-    let eaters: Vec<_> = h.mobs().filter(eats).map(|m| (m.camp, flat::dist(m.feet, at) < 4.0)).collect();
-    assert_eq!(eaters, [(c, true)]);
-    assert_eq!(h.mobs().filter_map(|m| h.eats_at(m.unit)).collect::<Vec<_>>(), [at], "with its head in it");
-    h.put_player(me, far, 0.0);
-    step(&mut h, me, far, 21);
     // Three dead of one pack draw birds, one does not.
     let pack = h.camp_ids["pack16"];
     let dead: Vec<_> = h.camp_mobs[&pack].clone();
@@ -111,6 +100,22 @@ fn birds_circle_where_several_died_and_over_a_packs_kill() {
     step(&mut h, me, far, 21);
     let there = h.carrion().iter().find(|c| c.fresh).unwrap();
     assert!(flat::dist(there.at, [400.0, 0.0, 0.0]) < 3.0 && there.remains.is_none());
+}
+
+/// Whoever else has a kill.
+#[test]
+fn one_of_the_pack_that_a_player_comes_to_has_its_head_in_the_kill() {
+    let far = [150.0, 0.0, 250.0];
+    let (mut h, me) = place((0..14).map(|i| wolves(&format!("pack{i}"), i as f32 * 25.0)).collect(), far);
+    step(&mut h, me, far, 21);
+    let (c, at) = h.finds_by_camp().max_by_key(|(c, _)| *c).unwrap();
+    assert!(h.finds_by_camp().count() > 1);
+    let near = [at[0], 0.0, at[2] + 80.0];
+    h.put_player(me, near, 0.0);
+    step(&mut h, me, near, 100);
+    let eats = |m: &&crate::host::Mob| m.act == LifeAct::Eat;
+    let eaters: Vec<_> = h.mobs().filter(eats).map(|m| (m.camp, h.eats_at(m.unit))).collect();
+    assert_eq!(eaters, [(c, Some(at))]);
 }
 
 #[test]
