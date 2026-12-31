@@ -1,0 +1,8 @@
+{
+  "name": "A hatch lets off its steam and somebody out",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 1.1, 0.4], "delay": 0, "duration": 0.7, "kind": "particles", "silhouette": "puff", "color": "#f0f5f5", "end_color": "#b7c4c4", "size": 0.5, "lifetime": 1.6, "rate": 40, "burst": 26, "alpha": [0.55, 0], "lit": 0.9, "velocity": [0, 0.7, 0], "jitter": [2.2, 0.8, 2.2], "spread": [0.5, 0.5, 0.5], "size_over_life": "expand"},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 1.1, 0.4], "delay": 0, "duration": 0.4, "kind": "particles", "silhouette": "spark", "color": "#a8fff4", "end_color": "#1fa9a4", "size": 0.05, "lifetime": 0.7, "rate": 50, "burst": 26, "velocity": [0, 1.2, 0], "jitter": [2.6, 1.6, 2.6], "acceleration": [0, -7, 0], "spread": [0.3, 0.3, 0.3], "size_variation": 0.6}
+  ]
+}
