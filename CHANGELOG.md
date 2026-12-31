@@ -8,9 +8,27 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - **Silkroot Grotto is a new place** (level 3 to 4, 300 m north-east of Oakhaven). Great roots come through its roofs now, and the
   spiders' brood lies between them: white egg sacs that burst when somebody comes close, and stay empty when they are destroyed
   from a distance. Under the canopy of bells there is a brood pit, with a gallery over it and a second way into the den. A pair of
-  spinners walks between the rooms, a web closes the larder, and two places are hidden: one that people from Oakhaven dug, and one
+  spinners walks between the rooms, a weaver waits under the roof (look up), a web closes the larder, and two places are hidden: one that people from Oakhaven dug, and one
   that is much older.
-- For whoever builds dungeons: the picture tool `gnollcrag` compiles again.
+
+## 1.137 (2026-12-31)
+
+- Groundwork for the new dungeons: spiders can wait under the roof of a cave and drop on whoever comes near. Threads that
+  glitter hang below each of them, so look up. They need a moment on the floor before they strike, no more than two come at
+  once, and they climb up again when nobody is there. No dungeon has one yet ([how](docs/dungeons/hangs.md)).
+
+## 1.136 (2026-12-31)
+
+- The check that starts the game registers the looks of the people it dresses, as the game does (it failed since 1.134).
+
+## 1.135 (2026-12-31)
+
+- The maps of the caves by which enemies find their way are made faster while a dungeon loads.
+
+## 1.134 (2026-12-31)
+
+- The torch of a firebrand burns, and the flame stands on its head whichever way the hand turns. Any of the world's people who
+  carries a hand torch has the same flame. A player's own torch stays unlit for now.
 
 ## 1.133 (2026-12-31)
 

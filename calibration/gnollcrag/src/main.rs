@@ -219,6 +219,7 @@ fn main() -> EngineResult<()> {
                         id: id as u32,
                         look: DoorLook::Cave,
                         near,
+                        near_up: [0.0, 1.0, 0.0],
                         far,
                         near_up: [0., 1., 0.],
                         by: None,
