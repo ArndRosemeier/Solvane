@@ -303,6 +303,23 @@ def headless():
             write(things, CREATURES / "creature_star_ash_headless.glb", export_animations=True, export_animation_mode="ACTIONS")
 
 
+def warm(file, colour):
+    """Colours what glows in a .glb: Blender writes a glowing picture as it is, white panes stay white."""
+    import json
+
+    raw = file.read_bytes()
+    size = int.from_bytes(raw[12:16], "little")
+    head = json.loads(raw[20 : 20 + size])
+    for material in head["materials"]:
+        if "emissiveTexture" in material:
+            material["emissiveFactor"] = list(colour)
+    text = json.dumps(head, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    rest = raw[20 + size :]
+    total = 20 + len(text) + len(rest)
+    file.write_bytes(raw[:8] + total.to_bytes(4, "little") + len(text).to_bytes(4, "little") + raw[16:20] + text + rest)
+
+
 def lamp():
     """The panes of the street's lamp glow: what looks sideways, close round the top of the post."""
     from mathutils import Vector
@@ -318,8 +335,9 @@ def lamp():
         street.data.materials.pop()
     lit = street.data.materials[0].copy()
     out = next(n for n in lit.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    out.inputs["Emission Color"].default_value = (1.0, 0.52, 0.17, 1)
-    out.inputs["Emission Strength"].default_value = 5.0
+    for link in list(out.inputs["Base Color"].links):
+        lit.node_tree.links.new(link.from_socket, out.inputs["Emission Color"])
+    out.inputs["Emission Strength"].default_value = 14.0
     street.data.materials.append(lit)
     panes = 0
     for face in street.data.polygons:
@@ -330,6 +348,7 @@ def lamp():
     assert panes, "no panes found"
     print("panes", panes)
     write([street], file, export_animations=False)
+    warm(file, (1.0, 0.5, 0.16))
 
 
 if __name__ == "__main__":
