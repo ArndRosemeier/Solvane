@@ -349,6 +349,8 @@ fn water_light(k: &mut Works) -> EngineResult<()> {
         let lift = room.mid.y + room.size.y * 0.55;
         k.light(Lamp::point(deep.mid.with_y(lift), green, 5., reach));
     }
+    // The spring behind the hatchery's wall warms its clutches, and shines through a crack or two.
+    k.light(Lamp::point(Vec3::new(1882.6, -7.7, -1403.4), rgb(255, 160, 92), 11., 10.));
     let room = k.room("willow_cellar")?;
     let top = roof_over(&room, 0., 0.);
     k.light(Lamp::spot(room.place().to_matrix().transform_point3(Y * (top - 0.4)), -Y, 24., rgb(206, 236, 168), 300., 30.));
@@ -358,10 +360,10 @@ fn water_light(k: &mut Works) -> EngineResult<()> {
 /// A boot that stands at `foot` and points along `ahead`.
 fn wader(m: &mut Mesh, foot: Vec3, ahead: Vec3, tint: Color) -> EngineResult<()> {
     let p = |along: f32, up: f32| foot + ahead * along + Y * up;
-    root(m, [(p(-0.01, 0.4), 0.074), (p(0., 0.2), 0.058), (p(0.02, 0.07), 0.066), (p(0.13, 0.055), 0.056), (p(0.23, 0.045), 0.04)], 0.15, tint)?;
+    root(m, [(p(-0.01, 0.4), 0.105), (p(0., 0.2), 0.08), (p(0.02, 0.09), 0.088), (p(0.13, 0.07), 0.074), (p(0.24, 0.055), 0.052)], 0.15, tint)?;
     // Its sole, and the dark one looks into from above.
-    add_turned_box(m, p(0.09, 0.012), [ahead.cross(Y), Y, ahead], Vec3::new(0.055, 0.014, 0.17), dimmed(tint, 0.45))?;
-    boss(m, p(-0.01, 0.385), 0.062, dimmed(tint, 0.2))
+    add_turned_box(m, p(0.09, 0.012), [ahead.cross(Y), Y, ahead], Vec3::new(0.075, 0.014, 0.18), dimmed(tint, 0.45))?;
+    boss(m, p(-0.01, 0.38), 0.09, dimmed(tint, 0.2))
 }
 
 /// Where the angler sits: a bench, rods against the wall, a lamp, and the
@@ -435,6 +437,8 @@ fn kettle(k: &mut Works) -> EngineResult<()> {
 fn toll(k: &mut Works) -> EngineResult<()> {
     let room = k.room("toll_cellar")?;
     let mut m = Casting::default();
+    // Cut stone, which no river rolled round.
+    let mut piers = Mesh::new();
     let feet = k.feet(&room, 12, 0.6, 2.5);
     for (i, foot) in feet.iter().enumerate() {
         let along = foot.out.cross(Y);
@@ -444,7 +448,7 @@ fn toll(k: &mut Works) -> EngineResult<()> {
         for course in 0..high {
             let half = Vec3::new(0.42 + 0.05 * (course % 2) as f32, 0.31, 0.36);
             let c = foot.at + lean * (0.28 + 0.62 * course as f32);
-            block(&mut m.stone, c, [lean.cross(foot.out).normalize(), lean, foot.out], half, rgb(206, 200, 184), SPLIT, &mut k.rng)?;
+            block(&mut piers, c, [lean.cross(foot.out).normalize(), lean, foot.out], half, rgb(206, 200, 184), SPLIT, &mut k.rng)?;
         }
         let half = 0.31 * high as f32;
         m.stops.push((foot.at + Y * half, Vec3::new(0.42, half, 0.42)));
@@ -473,7 +477,9 @@ fn toll(k: &mut Works) -> EngineResult<()> {
     let lamp = desk + Y * 1.03 + along * 0.8;
     super::low_shift::lamp(&mut m, lamp, false)?;
     // Foxfire has moved in where the water dripped.
-    m.lamps.push((Y * 2.6, rgb(176, 236, 196), 10., 10.));
+    m.lamps.push((Y * 2.6, rgb(176, 236, 196), 7., 10.));
+    super::hewn::stone_of("limestone", 1.3, &mut piers)?;
+    k.show(piers, vec![room.place()]);
     k.lay(m, vec![room.place()])
 }
 
