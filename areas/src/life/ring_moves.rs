@@ -94,7 +94,7 @@ impl StartRing<'_> {
         first: usize,
         (band, [inner, outer]): (&RingBand, Between),
     ) -> Option<PlannedCamp> {
-        const TRIES: usize = 500;
+        const TRIES: usize = 2000; // most fail at the cheap first question, the level
         let old = &out[first];
         let ri = continent.region_index(old.at[0], old.at[1]);
         // Who is out by day may have a home where somebody else has the night.
