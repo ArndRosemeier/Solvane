@@ -23,7 +23,7 @@ At the sides: the finds shed, the breach where the spoil goes into the sea, the 
 **Errands:** Ilse Quill at the Scholars' Cliff Camp, "Told to Stop" (45, the foreman) and then "The Youngest Volunteer" (45, Linnet Sayle and her letter).
 
 **Enemies:** `data/encounters/`, `data/bestiary/mirelles_flooded_dig.json`. Trades of their own (`data/mob_trades.json`): `pick_hand` strikes slowly and hard, `timberman` puts props round a hurt friend, `surveyor` marks and measures from afar.
-The walls they come through are [nests](nests.md) of the kind `loose_wall`; four of them answer the foreman's call.
+The walls they come through are [nests](nests.md) of the kind `loose_clay`; four of them answer the foreman's call.
 
 **Set pieces:** `game/src/dungeon/landmarks/dig.rs`. The house's stone is the lining `fallen_house`. Bodies: AssetGenerator `creature_clay_digger`, `creature_clay_foreman` (pick, shovel, maul and lantern have bones of their own). Load on the back: `tools/props/spoil_basket.py`. Picks one hears: `ambience/picks`.
 Concepts: `calibration/mirelles_flooded_dig/concept/`.

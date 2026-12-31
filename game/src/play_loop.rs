@@ -33,7 +33,7 @@ impl MobBody {
         world: &mut World,
         (threads, towns, rules, fight): (&mut bodies::hangs::Threads, &solvane_game::towns::MapTowns, &Rules, &solvane_rules::fight::Fight),
         (unit, hangs): (UnitId, Option<solvane_game::host::hangs::Hangs>),
-        sweep: Option<solvane_game::host::sweeps::Sweep>,
+        (sweep, under): (Option<solvane_game::host::sweeps::Sweep>, Option<[f32; 3]>),
         place: Place,
         size: [f32; 2],
         dt: f32,
@@ -46,7 +46,7 @@ impl MobBody {
                 let by = bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag));
                 self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?
             }
-            _ => self.sweeps.pose(sweep, place, dt),
+            _ => self.dives.pose(under, self.sweeps.pose(sweep, place, dt), dt),
         };
         world.set_place(self.entity, place)
     }
@@ -261,6 +261,7 @@ pub(super) struct PlayLoop {
     pub(super) roof_threads: bodies::hangs::Threads,
     pub(super) lamps_low: bodies::lamps_low::LampsLow,
     pub(super) dark_light: solvane_game::dungeon::dark_light::DarkLight,
+    pub(super) canals: solvane_game::dungeon::high_water::Canals,
     pub(super) mob_gap_told: bool,
     pub(super) mob_states_seen: BTreeSet<String>,
     pub(super) noticing: solvane_game::noticing::Noticing,
@@ -2188,6 +2189,7 @@ impl PlayLoop {
         }
         let place = carved_at.map(|i| (&*self.continent.dungeons[i], feet));
         self.dark_light.update(world, place, self.host.time_s(), dt)?;
+        self.canals.update(world, carved_at.map(|i| &self.continent.dungeons[i]), self.host.time_s())?;
         // Its light and air away from the fires. Seen from outside, a mouth
         // keeps what it had; a cave that is no dungeon has none.
         let gloom = match carved_at {
@@ -2892,7 +2894,7 @@ impl PlayLoop {
                 continue;
             };
             let Some(mob) = host.mob(u) else { continue };
-            let (mb, hangs, sweep) = (body, mob.hangs, host.sweep_of(mob));
+            let (mb, hangs, sweep) = (body, mob.hangs, (host.sweep_of(mob), host.dives_at(mob)));
             // Round trunks, rocks, fences and walls (a guest's mobs go
             // where the host's already went).
             let step = Vec3::new(o.velocity[0], 0.0, o.velocity[2]) * frame.dt;
@@ -3054,6 +3056,7 @@ impl PlayLoop {
                 rungs: Default::default(),
                 hung: Default::default(),
                 sweeps: Default::default(),
+                dives: Default::default(),
                 held,
                 coming: bearer.coming,
                 fx: Default::default(),

@@ -594,6 +594,8 @@ pub const UI_SOUNDS: &[&str] = &[
     "combat_start",
     "light_turns",
     "light_returns",
+    "water_rises",
+    "water_falls",
     "death",
     "revive",
 ];
@@ -1256,6 +1258,13 @@ impl SoundBook {
             }
             Event::LightTurns { who, dark, .. } if *who == own => {
                 out.push(ui(if *dark { "light_turns" } else { "light_returns" }));
+            }
+            // The two strokes of high water, and the water after them.
+            Event::WaterTurns { who, rises, .. } if *who == own => {
+                if *rises {
+                    out.extend([0., 1.1].map(|s| Cue::ui("ambience/bell").tuned(0.7).after(s)));
+                }
+                out.push(ui(if *rises { "water_rises" } else { "water_falls" }));
             }
             Event::HazardWarning { who, .. } if *who == own => {
                 out.push(ui("deny"));

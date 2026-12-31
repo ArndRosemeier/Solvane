@@ -582,6 +582,38 @@
    "take": "ambience/lava.t1",
    "mode": "loop"
   },
+  "ambience/lurker_snatches_1.ogg": {
+   "seconds": 3.4,
+   "peak_db": -9.6,
+   "rms_db": -25.0,
+   "prompt": "The sound of an enormous beast bursting out of a dark cave lake, one huge heavy splash with a wet snap of great jaws, then water crashing back down and running off stone, no voices, no music",
+   "take": "ambience/lurker_snatches.t1",
+   "mode": "one"
+  },
+  "ambience/lurker_snatches_2.ogg": {
+   "seconds": 3.4,
+   "peak_db": -10.1,
+   "rms_db": -26.0,
+   "prompt": "The sound of an enormous beast bursting out of a dark cave lake, one huge heavy splash with a wet snap of great jaws, then water crashing back down and running off stone, no voices, no music",
+   "take": "ambience/lurker_snatches.t2",
+   "mode": "one"
+  },
+  "ambience/lurker_swells_1.ogg": {
+   "seconds": 2.9,
+   "peak_db": -16.8,
+   "rms_db": -28.6,
+   "prompt": "The sound of deep dark lake water in a huge cave slowly swelling and heaving up as something enormous rises from below, a low watery groan and streaming bubbles, growing for two and a half seconds, no voices, no melody, no music",
+   "take": "ambience/lurker_swells.t1",
+   "mode": "one"
+  },
+  "ambience/lurker_swells_2.ogg": {
+   "seconds": 2.9,
+   "peak_db": -16.0,
+   "rms_db": -28.8,
+   "prompt": "The sound of deep dark lake water in a huge cave slowly swelling and heaving up as something enormous rises from below, a low watery groan and streaming bubbles, growing for two and a half seconds, no voices, no melody, no music",
+   "take": "ambience/lurker_swells.t2",
+   "mode": "one"
+  },
   "ambience/merry_go_round_1.ogg": {
    "seconds": 18.0,
    "peak_db": -2.6,
@@ -8236,6 +8268,22 @@
    "rms_db": -25.8,
    "prompt": "The sound of a single soft quick glass ping, a clean short select tone, no voices, no melody, no music",
    "take": "ui/target.t2",
+   "mode": "one"
+  },
+  "ui/water_falls_1.ogg": {
+   "seconds": 0.473,
+   "peak_db": -9.0,
+   "rms_db": -24.6,
+   "prompt": "The sound of a flooded stone quay in a huge vaulted hall draining, water running back over a kerb in thin streams into a deep canal, dripping and echo, no voices, no music, no voices, no melody, no music",
+   "take": "ui/water_falls.t1",
+   "mode": "one"
+  },
+  "ui/water_rises_1.ogg": {
+   "seconds": 6.5,
+   "peak_db": -12.2,
+   "rms_db": -26.8,
+   "prompt": "The sound of a stone canal in a huge vaulted hall filling fast, deep water welling up and lapping over a long stone kerb, slow heavy surge, low rumble and echo, no voices, no music, no voices, no melody, no music",
+   "take": "ui/water_rises.t1",
    "mode": "one"
   },
   "voice/bear_death_1.ogg": {
