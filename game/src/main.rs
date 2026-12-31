@@ -2868,7 +2868,7 @@ fn make_land(
     // Authored locations are already in the file. Generated sites need only
     // geometry pins until their first visitor approaches.
     for w in &base_continent.dungeons {
-        if w.delve().is_none() && w.hollow().is_none() {
+        if !w.rolled() {
             camps.extend(encounters.sources(w.id()));
         }
     }

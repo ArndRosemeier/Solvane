@@ -149,23 +149,11 @@ once it is there), and none of them feels like a plain fighter with more health.
 **Use:** `cargo run --release -p solvane_sim -- --dungeon <id>` names every ordinary group of a place that some class loses alone; `--trades`, `--foes 1..3` and `--run 0.4` for the rest ([COMBAT.md](../../systems/COMBAT.md#groups)).
 **Not played by anybody yet:** the numbers come from the simulator alone. It has no walls to hide behind, no potions and no pulling one enemy away, so a real player does better.
 
-## G. One enemy file per dungeon, and generated caves set free
+## G. One enemy file per dungeon, and generated caves set free (built)
 
-**Do the split first, and merge it at once**, because the others touch the same data.
-- `data/encounters.json` holds the enemies of all dungeons. Give every place a file of its own, for example
-  `data/encounters/<place>.json`, read by one loader. No camp changes: a test compares the camps before and after.
-- Look for the same trouble in other shared files that a dungeon's agent must touch (`bestiary.json`, `quests.json`,
-  `delves.json`, `hollows.json`), and split only where it pays.
-
-**Then give generated caves a way out of the generator.** The twelve starter caves (`hollows.json`) and six delves
-(`delves.json`) are made from recipes, so they can't be reworked one by one. Make it possible to turn one into a dungeon file
-of its own under its old id. Camps, wonders, quests, maps and old saves go on working. Prove it with one of each kind, and
-write down how it is done in [HOLLOWS.md](../HOLLOWS.md). The place plays as before afterwards.
-
-The list of situations that this order once asked for exists already: [the queue](QUEUE.md). Correct it where the data say
-otherwise.
-
-**Yours:** the loader (`game/src/encounters.rs`) and the lists of places.
+- **There is** a file of enemies for every place (`data/encounters/<place>.json`), a file of its creatures and bosses for every dungeon (`data/bestiary/<place>.json`), and an ordinary dungeon file for each of the twelve starter caves and six delves, room for room what the generator made.
+- **Use** them like those of any dungeon. What hangs together in a small cave stands in [HOLLOWS.md](../HOLLOWS.md#rework-a-small-cave); `python3 tools/own_cave.py <id>` turns over a cave that comes out of the generator later.
+- **Nobody has played** the eighteen since. Tests on the real land compare them with the generated ones, and find the same rooms, camps, doors and wonders.
 
 ## H. Two groups that fight each other, and neutral people (built)
 

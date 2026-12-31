@@ -105,7 +105,7 @@ cargo run --release -p solvane_sim -- --trades --level 8                        
 
 `--creature ID` (repeatable) brings creatures of the bestiary, with their trades. A group meets 14 m apart in a square room with sides of 40 m (`data/simulation.json`); `--room 0` is open ground.
 
-**A whole dungeon.** `combat-sim --dungeon <id>` fights every group of a place against every class alone and names the failures. The id is a file of `data/encounters/`, or a small cave of `hollows.json` or `delves.json`. The player has the level of the strongest enemy of the group, `--level` sets another. One enemy or a pair is an ordinary fight, and every class should win 8 of 10 (`check.wins`); three or more are listed apart, as exceptions to be justified. Bosses are named and not judged. It takes seconds for a small place and about two minutes for the Underways, and ends with an error as long as an ordinary fight fails.
+**A whole dungeon.** `combat-sim --dungeon <id>` fights every group of a place against every class alone and names the failures. The id is a file of `data/encounters/` (small caves too). The player has the level of the strongest enemy of the group, `--level` sets another. One enemy or a pair is an ordinary fight, and every class should win 8 of 10 (`check.wins`); three or more are listed apart, as exceptions to be justified. Bosses are named and not judged. It takes seconds for a small place and about two minutes for the Underways, and ends with an error as long as an ordinary fight fails.
 
 ```text
 cargo run --release -p solvane_sim -- --dungeon cinderwick_under_vaults

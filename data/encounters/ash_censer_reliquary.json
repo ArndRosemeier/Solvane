@@ -1,0 +1,61 @@
+{
+ "camps": [
+  {
+   "id": "ash_censer_reliquary_room_2",
+   "name": "Ash-Censer Reliquary",
+   "at": [3297.175, 2057.175],
+   "y": 35.94979,
+   "patrol": {
+    "route": [[0.0, 0.0], [9.012451, -8.370605], [12.040283, -9.55188], [14.661377, -11.170898], [17.063965, -13.487305]],
+    "pause_s": [2.0, 6.0],
+    "floors": [35.915802, 35.903084, 35.912273, 35.977005, 36.00626]
+   },
+   "mobs": [
+    {"creature": "stone_gargoyle", "level": 20, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
+    {"creature": "mist_wraith", "level": 20, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
+   ]
+  },
+  {
+   "id": "ash_censer_reliquary_room_3",
+   "name": "Ash-Censer Reliquary",
+   "at": [3291.0613, 2013.7917],
+   "y": 40.14979,
+   "mobs": [
+    {"creature": "vane_man_at_arms", "level": 23, "at": [-0.84852535, -0.84853095], "yaw_deg": -45.00019, "role": "folk"},
+    {"creature": "weeping_banshee", "level": 23, "at": [0.84852535, 0.84853095], "yaw_deg": -45.00019, "role": "folk"}
+   ]
+  },
+  {
+   "id": "ash_censer_reliquary_room_4",
+   "name": "Ash-Censer Reliquary",
+   "at": [3322.5178, 2033.6376],
+   "y": 35.94979,
+   "patrol": {
+    "route": [[0.0, 0.0], [-5.257324, 4.8828125], [-6.6589355, 7.8150635], [-8.466797, 10.309448], [-10.6813965, 12.366577], [-12.84668, 13.704102]],
+    "pause_s": [2.0, 6.0],
+    "floors": [35.954414, 35.89197, 35.88047, 36.020008, 35.977005, 35.907223]
+   },
+   "mobs": [{"creature": "weeping_banshee", "level": 22, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
+  },
+  {
+   "id": "ash_censer_reliquary_room_5",
+   "name": "Ash-Censer Reliquary",
+   "at": [3343.355, 2054.8357],
+   "y": 33.849792,
+   "mobs": [
+    {"creature": "stone_gargoyle", "level": 20, "at": [0.36151662, -1.144249], "yaw_deg": -107.53353, "role": "folk"},
+    {"creature": "murkwatcher", "level": 23, "at": [-0.36151662, 1.144249], "yaw_deg": -107.53353, "role": "folk"}
+   ]
+  },
+  {
+   "id": "ash_censer_reliquary_guardian",
+   "name": "Ash-Censer Reliquary",
+   "at": [3317.6506, 2083.784],
+   "y": 35.94979,
+   "mobs": [
+    {"creature": "reliquary_warden", "level": 23, "at": [0.0, 0.0], "yaw_deg": -138.6337, "role": "folk"},
+    {"creature": "mist_wraith", "level": 23, "at": [-1.2007997, 1.0573932], "yaw_deg": -138.6337, "role": "folk"}
+   ]
+  }
+ ]
+}

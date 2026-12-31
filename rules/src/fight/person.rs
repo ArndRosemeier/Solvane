@@ -59,6 +59,10 @@ pub struct Person {
     friend_hurt: Option<f32>,
     /// Since when a blow is on its way that a few steps back would let miss.
     swung_at: Option<f32>,
+    /// Since when they stand on ground that hurts them, or will in a moment.
+    burnt: Option<f32>,
+    /// Since when a cast at them needs their eyes, or their back.
+    eyed: Option<f32>,
     /// When they noticed that they need somebody else to fight.
     turning: Option<f32>,
     was_casting: bool,
@@ -82,6 +86,8 @@ impl Person {
             danger: None,
             friend_hurt: None,
             swung_at: None,
+            burnt: None,
+            eyed: None,
             turning: None,
             was_casting: false,
             foes_hp: f32::INFINITY,
@@ -132,6 +138,12 @@ impl Ability {
                 && (s.cc == Some(Cc::Root) || s.mods.iter().any(|m| m.stat == Stat::MoveSpeedPct && m.value <= -0.25))
         };
         self.effects.statuses.iter().find(slow)
+    }
+
+    /// Hurts whom it is used on, at once or bit by bit.
+    fn harms(&self) -> bool {
+        self.effects.damage.is_some()
+            || self.effects.statuses.iter().any(|s| matches!(s.periodic, Some(Periodic::Damage { .. })))
     }
 
     /// Serves others of its side, so that whoever has it is worth killing first.
@@ -197,6 +209,7 @@ impl Fight<'_> {
     /// Whom somebody fights now, chosen a moment after the last one fell.
     pub(super) fn person_turns(&mut self, id: UnitId) {
         let Some(mut p) = self.people.remove(&id) else { return };
+        self.turns_round(id, &mut p);
         let foes = self.attackers(id);
         let awake: Vec<_> = foes.iter().copied().filter(|&f| !self.parked(f)).collect();
         let left = if awake.is_empty() { &foes } else { &awake };
@@ -215,6 +228,15 @@ impl Fight<'_> {
             p.turning = None;
         }
         self.people.insert(id, p);
+    }
+
+    /// Turns their back on a stare, or their face to whoever comes from
+    /// behind, while it lasts. Otherwise they look at whom they fight.
+    fn turns_round(&mut self, id: UnitId, p: &mut Person) {
+        let turn = self.wants_turned(id);
+        keep(&mut p.eyed, turn.is_some(), self.t);
+        let yaw = turn.filter(|_| p.noticed(p.eyed, self.t));
+        self.set_yaw(id, yaw);
     }
 
     /// Whom somebody with a clear head takes on first. A party strikes
@@ -263,6 +285,7 @@ impl Fight<'_> {
         keep(&mut p.danger, p.runs_below.is_some_and(|b| share(id) < b), now);
         let hurt = |o: &UnitId| *o != id && self.units[*o].alive && share(*o) < 0.7;
         keep(&mut p.swung_at, self.steps_back_from(id).is_some(), now);
+        keep(&mut p.burnt, self.bad_ground(id).is_some(), now);
         keep(&mut p.friend_hurt, self.people.keys().any(hurt), now);
     }
 
@@ -328,18 +351,33 @@ impl Fight<'_> {
             // A root holds nobody who strikes from there, unless they then walk off.
             let far = self.kites(id, f) || self.gap(f, foe.target.unwrap_or(id)) > foe.sheet.reach + 1.5;
             for a in &u.sheet.abilities {
-                let holds = a.parks().is_some_and(|s| !foe.sheet.immune_to(s) && (s.cc == Some(Cc::Mez) || far));
-                if holds {
+                // Sung over a whole room it reaches those who are near enough.
+                let reaches = a.target == TargetKind::Enemy
+                    || a.aoe.as_ref().is_some_and(|o| self.gap(id, f) <= o.radius);
+                let holds = a.parks().is_some_and(|s| self.takes_hold(f, s) && (s.cc == Some(Cc::Mez) || far));
+                // Who is too slow already is held for the harm it does, or not at all.
+                let pays = !(self.kites(id, f) && self.slower(id, f)) || a.harms();
+                if holds && reaches && pays {
                     wishes.push((a.id.clone(), Some(f)));
                 }
             }
         }
     }
 
+    /// Worth a try on `foe`: neither immune nor so used to this kind of hold
+    /// that it shrugs it off soon (`combat.json` cc `dr_steps`).
+    fn takes_hold(&self, foe: UnitId, hold: &StatusDef) -> bool {
+        let foe = &self.units[foe];
+        let used_to_it = hold.cc.and_then(|cc| foe.dr.get(&cc)).is_some_and(|&(since, times)| {
+            times >= 2 && self.t - since <= self.rules.combat.cc.dr_window
+        });
+        !foe.sheet.immune_to(hold) && !used_to_it
+    }
+
     /// Whoever fights by keeping away needs every chaser slower than they are.
     fn ways_to_slow(&self, id: UnitId, wishes: &mut Vec<Wish>) {
         for f in self.chasers(id).into_iter().filter(|&f| self.kites(id, f) && !self.slower(id, f)) {
-            let slows = |a: &&std::sync::Arc<Ability>| a.target == TargetKind::Enemy && a.slows().is_some_and(|s| !self.units[f].sheet.immune_to(s));
+            let slows = |a: &&std::sync::Arc<Ability>| a.target == TargetKind::Enemy && a.slows().is_some_and(|s| self.takes_hold(f, s));
             wishes.extend(self.units[id].sheet.abilities.iter().filter(slows).map(|a| (a.id.clone(), Some(f))));
         }
     }
@@ -363,7 +401,7 @@ impl Fight<'_> {
         let ahead = |f: UnitId| {
             let way = (self.gap(id, f) - self.units[f].sheet.reach).max(0.0);
             // One that is held now comes at a slow walk later.
-            way / self.speed(f).clamp(2.0, self.speed(id))
+            way / self.speed(f).clamp(2.0, self.speed(id).max(2.0))
         };
         let walks = !chasers.is_empty() && chasers.iter().all(|&f| self.slower(id, f)) && chasers.iter().any(|&f| self.kites(id, f));
         walks.then(|| chasers.into_iter().map(ahead).fold(f32::INFINITY, f32::min))
@@ -444,7 +482,8 @@ impl Fight<'_> {
     }
 
     fn steps_back(&self, id: UnitId, p: &Person) -> bool {
-        p.noticed(p.swung_at, self.t) && self.units[id].cast.is_none() && self.can_follow(id)
+        let away = p.noticed(p.swung_at, self.t) || p.noticed(p.burnt, self.t);
+        away && self.units[id].cast.is_none() && self.can_follow(id)
     }
 
     /// Where somebody goes by their own will: away for good, out of the way of
@@ -459,6 +498,10 @@ impl Fight<'_> {
         let dir = if p.running {
             // Back the way they came, which is where nobody waits.
             [-1.0, 0.0, 0.0]
+        } else if let Some(patch) = self.bad_ground(id).filter(|_| self.steps_back(id, p)) {
+            // Off it by the shortest way.
+            let off = self.units[id].pos[0] - patch.at[0];
+            [if off > 0.0 { 1.0 } else { -1.0 }, 0.0, 0.0]
         } else if let Some(from) = self.steps_back_from(id).filter(|_| self.steps_back(id, p)) {
             let d = self.toward(id, from);
             [-d[0], 0.0, -d[2]]

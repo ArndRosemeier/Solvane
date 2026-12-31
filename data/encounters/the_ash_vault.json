@@ -1,0 +1,55 @@
+{
+ "camps": [
+  {
+   "id": "the_ash_vault_room_0",
+   "name": "The Ash Vault",
+   "at": [4451.993, -2740.9944],
+   "y": 176.44788,
+   "mobs": [
+    {"creature": "burial_guard", "level": 3, "at": [0.72371554, -0.8937202], "yaw_deg": -128.99982, "role": "folk"},
+    {"creature": "shaft_rat", "level": 3, "at": [-0.72371554, 0.8937202], "yaw_deg": -128.99982, "role": "folk"}
+   ]
+  },
+  {
+   "id": "the_ash_vault_room_1",
+   "name": "The Ash Vault",
+   "at": [4483.451, -2722.2825],
+   "y": 173.99503,
+   "patrol": {
+    "route": [
+     [0.0, 0.0],
+     [-6.519043, -3.8776855],
+     [-9.073242, -5.687256],
+     [-11.669922, -7.425293],
+     [-14.30957, -9.092041],
+     [-16.99121, -10.687012],
+     [-20.015625, -12.368652]
+    ],
+    "pause_s": [2.0, 6.0],
+    "floors": [173.90562, 174.0659, 174.03351, 174.17026, 174.9443, 175.7022, 176.41501]
+   },
+   "mobs": [{"creature": "meltwater_shade", "level": 3, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
+  },
+  {
+   "id": "the_ash_vault_room_2",
+   "name": "The Ash Vault",
+   "at": [4508.464, -2704.4841],
+   "y": 175.09767,
+   "mobs": [
+    {"creature": "burial_guard", "level": 4, "at": [2.2994747, -1.2479647], "yaw_deg": -125.435196, "role": "folk"},
+    {"creature": "shaft_rat", "level": 3, "at": [0.4254995, -2.5814629], "yaw_deg": -125.435196, "role": "folk"}
+   ]
+  },
+  {
+   "id": "the_ash_vault_guardian",
+   "name": "The Ash Vault",
+   "at": [4581.5337, -2708.4583],
+   "y": 175.65152,
+   "mobs": [
+    {"creature": "deep_barrow", "level": 3, "at": [0.0, 0.0], "yaw_deg": -49.68605, "role": "folk"},
+    {"creature": "senn_ash_clad", "level": 4, "at": [0.0, 0.0], "yaw_deg": -49.68605, "role": "folk"}
+   ],
+   "named": [[1, 0]]
+  }
+ ]
+}

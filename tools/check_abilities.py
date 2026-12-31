@@ -19,7 +19,7 @@ CALLERS = {
     "land_part": ["land_area", "land_area", "land_area", "land_ability"],
     "finish": ["use_ability", "finish_cast"],
     "start_cooldown": ["finish", "finish_cast"],
-    "apply_effects": ["land_part", "finish", "fire_procs", "tick_statuses"],
+    "apply_effects": ["land_part", "finish", "fire_procs", "tick_statuses", "tick_ground"],
     "apply_status": ["apply_effects", "apply_passive_statuses"],
     "status_timing": ["apply_status"],
     "charm": ["apply_status"],

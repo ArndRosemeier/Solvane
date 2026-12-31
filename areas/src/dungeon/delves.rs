@@ -7,6 +7,8 @@
 
 use super::cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, RoomNode, RoomSize};
 use super::doors::DoorSpec;
+use super::fittings::Fittings;
+use super::own::{load_own, OwnSite};
 use super::validate::{validate_geometry, validate_graph, SeedFailure};
 use super::{
     ChestLook, Gorge, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
@@ -56,6 +58,8 @@ pub enum DelveArchetype {
 #[serde(deny_unknown_fields)]
 struct DelveBook {
     sites: Vec<DelveSpec>,
+    /// Those that have left for a dungeon file of their own.
+    own: Vec<OwnSite>,
 }
 
 /// Authored anchor entry in `data/world/veridia/delves.json`.
@@ -84,7 +88,8 @@ pub struct DelveSpec {
 }
 
 /// One carved room in world space, paired 1-to-1 with `CyclicGraph::rooms`.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct DelveRoom {
     pub id: usize,
     pub piece_id: String,
@@ -96,7 +101,8 @@ pub struct DelveRoom {
 }
 
 /// One carved connecting passage in world space, paired with `CyclicGraph::links`.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct DelvePassage {
     pub link_id: usize,
     pub a: usize,
@@ -109,7 +115,8 @@ pub struct DelvePassage {
 
 /// Solid masonry infill box (world centre, half extents, yaw) sealing the gap
 /// between a carved rock opening and a fitted catalogue portcullis or door.
-#[derive(Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct InfillBox {
     pub center: [f32; 3],
     pub half: [f32; 3],
@@ -186,7 +193,8 @@ fn masonry(frame: Frame<f32>, y: f32, yaw_deg: f32, opening: [f32; 2], carved: [
 /// Fitted doorway masonry framing a catalogue portcullis or door inside a wider
 /// carved rock tunnel. Emits left/right jamb piers and an overhead lintel slab
 /// sealing flush into the surrounding rock with zero walkable or reach gap.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct DoorwayFrame {
     pub opening_width_m: f32,
     pub opening_height_m: f32,
@@ -257,7 +265,8 @@ impl DoorwayFrame {
 
 /// Cantilevered masonry drop-in lip projecting horizontally into open air over
 /// a lower landing so `Character::climbs` cannot climb back up.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct DropLip {
     pub link_id: usize,
     pub from_room: usize,
@@ -286,7 +295,8 @@ pub struct DropLip {
 
 /// Full-width cut-stone stair flight (`Architecture::stair`) joining two storeys
 /// or a storey and an intermediate masonry landing.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct StairFlight {
     pub id: String,
     pub from_room: usize,
@@ -378,7 +388,8 @@ impl HazardPhase {
 }
 
 /// Pure-data timed environmental hazard zone emitted by `DelvePlan`.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct HazardZone {
     pub id: String,
     pub site: String,
@@ -423,7 +434,8 @@ impl HazardZone {
 
 /// Optional flooded sump zone backed by `Warren::pools` with a guaranteed dry
 /// swim-out exit well within `breath_s: 30`.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct SumpZone {
     pub id: String,
     pub room: usize,
@@ -434,7 +446,8 @@ pub struct SumpZone {
 }
 
 /// Interactive or structural fixture installed from the shared `DelvePlan`.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
 pub enum FixtureKind {
     /// Permanent bars: admits sight, blocks crossing and reaching, no prompt.
     Grate {
@@ -490,19 +503,21 @@ impl FixtureKind {
 
 /// How a lever is fixed to the rock: the way it faces out of the wall and how
 /// far behind it the rock face is, so its bracket reaches into the stone.
-#[derive(Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct LeverMount {
     pub yaw_deg: f32,
     pub gap_m: f32,
     /// No wall: the lever stands on its own iron post on the floor (a
     /// machine's control in the open floor of a hall). `gap_m` is then 0.
+    #[serde(default)]
     pub stand: bool,
     /// What one takes hold of there.
     pub pull: Pull,
 }
 
 /// What works a machine that stands on a post of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, engine_shelf::Keep)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Pull {
     /// An iron handle that goes down.
@@ -515,7 +530,7 @@ pub enum Pull {
 }
 
 /// What something written is on.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, engine_shelf::Keep)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, serde::Serialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum NoteOn {
     /// Pages on a shrine's altar.
@@ -593,7 +608,8 @@ fn mount_return_levers(
 }
 
 /// One stable, world-positioned fixture belonging to a delve.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct DelveFixture {
     /// Stable ID across retries and releases (e.g. `amber_weir_cistern/grate_0`).
     pub id: String,
@@ -607,7 +623,8 @@ pub struct DelveFixture {
 
 /// Single deterministic plan shared by terrain carving, masonry infill,
 /// host mechanism installation, dressing, encounters and validation.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct DelvePlan {
     pub id: String,
     pub name: String,
@@ -619,16 +636,23 @@ pub struct DelvePlan {
     pub seed: u64,
     pub attempt: u32,
     pub yaw_deg: f32,
+    /// The way in, from `yaw_deg`.
+    #[serde(skip)]
     pub(super) axis: [f32; 2],
     pub floor_y: f32,
     pub graph: CyclicGraph,
     pub rooms: Vec<DelveRoom>,
     pub passages: Vec<DelvePassage>,
     pub fixtures: Vec<DelveFixture>,
+    #[serde(default)]
     pub drops: Vec<DropLip>,
+    #[serde(default)]
     pub stairs: Vec<StairFlight>,
+    #[serde(default)]
     pub landing_slabs: Vec<InfillBox>,
+    #[serde(default)]
     pub hazards: Vec<HazardZone>,
+    #[serde(default)]
     pub sumps: Vec<SumpZone>,
 }
 
@@ -673,6 +697,31 @@ impl DelvePlan {
 }
 
 impl DelvePlan {
+    /// Settle a plan read from the file of the dungeon `id`, with what is written
+    /// there as `fittings`: one list for whoever draws them, opens them or gets hurt.
+    pub(super) fn join(&mut self, id: &str, fittings: &mut Fittings) -> Result<(), WarrenError> {
+        let bad = |why: &str| Err(WarrenError(format!("{id}: its delve {why}")));
+        if self.id != id {
+            return bad("belongs to another dungeon");
+        }
+        let count = self.rooms.len();
+        let known = |room: usize| room < count;
+        if count != self.graph.rooms.len() || !known(self.graph.goal) || !known(self.graph.entrance) {
+            return bad("does not have the rooms of its graph");
+        }
+        if !self.fixtures.iter().map(|f| f.room).chain(self.hazards.iter().map(|h| h.room)).all(known) {
+            return bad("has a fixture or a hazard in a room it does not have");
+        }
+        self.axis = Frame::new([0., 0.], self.yaw_deg).turn.to_world([0.0, 1.0]);
+        self.fixtures.append(&mut fittings.fixtures);
+        self.hazards.append(&mut fittings.hazards);
+        let mut ids = BTreeSet::new();
+        if !self.fixtures.iter().all(|f| ids.insert(&f.id)) {
+            return bad("has two fixtures of one id");
+        }
+        Ok(())
+    }
+
     /// Every solid masonry jamb/lintel infill box across all doorways.
     pub fn infill_boxes(&self) -> Vec<InfillBox> {
         self.fixtures
@@ -732,6 +781,11 @@ impl DelveBook {
     fn read(path: &Path) -> Result<Self, WarrenError> {
         let book: Self = solvane_base::files::read_json(path).map_err(WarrenError)?;
         let mut ids = BTreeSet::new();
+        for own in &book.own {
+            if !ids.insert(&own.id) {
+                return Err(WarrenError(format!("{} stands twice in the delves", own.id)));
+            }
+        }
         for s in &book.sites {
             if !ids.insert(&s.id)
                 || s.id.is_empty()
@@ -783,7 +837,8 @@ impl Warren {
     }
 
     /// Build every delve in `path` on flat ground at `ground` m (fast tests and
-    /// offline checks without loading a continent).
+    /// offline checks without loading a continent). Those with a file of their
+    /// own come last, at the height they have there.
     pub fn delves_flat(path: &Path, ground: f32) -> Result<Vec<Self>, WarrenError> {
         let book = DelveBook::read(path)?;
         book.sites
@@ -798,7 +853,13 @@ impl Warren {
                 })?;
                 Ok(warren)
             })
+            .chain(load_own(path, &book.own)?.into_iter().map(Ok))
             .collect()
+    }
+
+    /// The delves of the book that have left it.
+    pub(super) fn own_delves(path: &Path) -> Result<Vec<OwnSite>, WarrenError> {
+        DelveBook::read(path).map(|b| b.own)
     }
 }
 
@@ -1012,6 +1073,8 @@ fn carved_warren(
         pit: None,
         open_air: None,
         realm: None,
+        hollow: None,
+        delve: None,
         people: vec![],
         crossings: vec![],
         lookouts: None,
@@ -2161,8 +2224,12 @@ mod tests {
         // Same seed, same delve: rebuilt for two builders only (the cistern's free rooms and
         // the wreck), which keeps the test under its 100 ms.
         let book = DelveBook::read(&path).unwrap();
-        let again = |i: usize| build_delve_checked(&book.sites[i], 55.0, |_, _| 55.0).unwrap().0;
-        let b = [(0, again(0)), (5, again(5))];
+        let b: Vec<_> = ["amber_weir_cistern", "the_sunken_lens"]
+            .iter()
+            .filter_map(|id| book.sites.iter().find(|s| s.id == *id))
+            .map(|spec| build_delve_checked(spec, 55.0, |_, _| 55.0).unwrap().0)
+            .collect();
+        let delve = |id: &str| a.iter().find(|w| w.id() == id).unwrap_or_else(|| panic!("no {id}"));
         let expected_ids = [
             "amber_weir_cistern",
             "korrath_basalt_sump",
@@ -2172,11 +2239,11 @@ mod tests {
             "the_sunken_lens",
         ];
         assert_eq!(a.len(), expected_ids.len());
-        for (i, id) in expected_ids.iter().enumerate() {
-            assert_eq!(a[i].id(), *id);
-            let pa = a[i].delve().expect("delve plan");
-            if let Some((_, w)) = b.iter().find(|(k, _)| *k == i) {
-                assert_eq!(a[i].bounds(), w.bounds());
+        for id in expected_ids {
+            let first = delve(id);
+            let pa = first.delve().expect("delve plan");
+            if let Some(w) = b.iter().find(|w| w.id() == id) {
+                assert_eq!(first.bounds(), w.bounds());
                 let pb = w.delve().expect("delve plan");
                 assert_eq!(pa, pb, "{id}: same seed must produce bit-identical DelvePlan");
             }
@@ -2185,11 +2252,15 @@ mod tests {
                 validate_graph(&pa.graph, &pa.id, pa.seed, pa.attempt).is_empty(),
                 "{id}: Stage 1 failed"
             );
-            let errs = validate_geometry(&a[i], pa, |x, z| a[i].shape_height(x, z, 55.0));
-            assert!(errs.is_empty(), "{id}: Stage 2 failed: {errs:?}");
+            // One with a file of its own lies under the real land, where
+            // `real_map_delves_survey` looks at it.
+            if first.rolled() {
+                let errs = validate_geometry(first, pa, |x, z| first.shape_height(x, z, 55.0));
+                assert!(errs.is_empty(), "{id}: Stage 2 failed: {errs:?}");
+            }
         }
 
-        let works = a[4].delve().unwrap();
+        let works = delve("drowned_dynamo").delve().unwrap();
         for w in &a {
             let [x, _, z] = w.file().site.yard.at;
             let [s, c] = flat::toward(w.delve().unwrap().yaw_deg);
@@ -2208,7 +2279,7 @@ mod tests {
         assert!(works.graph.patterns.contains(&Pattern::BarredReturn));
 
         // Verify stable fixture IDs.
-        let p_cistern = a[0].delve().unwrap();
+        let p_cistern = delve("amber_weir_cistern").delve().unwrap();
         for id in [
             "amber_weir_cistern/grate_0",
             "amber_weir_cistern/key_source_0",
@@ -2219,7 +2290,7 @@ mod tests {
             assert!(p_cistern.fixture(id).is_some(), "missing {id}");
         }
 
-        let p_korrath = a[1].delve().unwrap();
+        let p_korrath = delve("korrath_basalt_sump").delve().unwrap();
         for id in [
             "korrath_basalt_sump/gallery_grate_0",
             "korrath_basalt_sump/hazard_chest_0",
@@ -2238,7 +2309,7 @@ mod tests {
         assert_eq!(p_korrath.drops.len(), 1);
         assert_eq!(p_korrath.stairs.len(), 1);
 
-        let p_reliquary = a[2].delve().unwrap();
+        let p_reliquary = delve("ash_censer_reliquary").delve().unwrap();
         for id in [
             "ash_censer_reliquary/grate_0",
             "ash_censer_reliquary/key_source_0",

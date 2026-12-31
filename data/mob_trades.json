@@ -1,15 +1,30 @@
 {
-  "note": "What enemies do for a living (docs/dungeons/PRINCIPLES.md, 6): small character classes for mobs, four to six abilities each. A bestiary creature or boss names one with `trade`: its family still says what it is (resistances, sounds, loot), the trade how it fights, so a trade fits any people and any level. An ability whose `level` is above the creature's is left out. `borrows` takes abilities over from the families of mobs.json (one home for each). `rotation`: the first step that is ready and whose conditions hold is used; `aim: hurt_friend` aims it at the friend who is worst off. `answers`: what a player does about each ability, and every class has a way to each: interrupt (a cast of 1.2 s or more), step_aside (a dodgeable cast: out of reach or out of sight before it lands), kill_first, close_in, keep_facing, wait_it_out. `arms`: the weapon in hand and in the loot, unless loot.json arms names the creature. Amounts: `weapon` 1 is one of its ordinary blows, `spell` 1 as well.",
+  "note": "What enemies do for a living (docs/dungeons/PRINCIPLES.md, 6): small character classes for mobs, four to six abilities each. A bestiary creature or boss names one with `trade`: its family still says what it is (resistances, sounds, loot), the trade how it fights, so a trade fits any people and any level. An ability whose `level` is above the creature's is left out. `borrows` takes abilities over from the families of mobs.json or from other trades (one home for each). `rotation`: the first step that is ready and whose conditions hold is used; `aim: hurt_friend` aims it at the friend who is worst off. `answers`: what a player does about each ability, and every class has a way to each: interrupt (a cast of 1.2 s or more), step_aside (a dodgeable cast: out of reach or out of sight before it lands), look_away (turn your back: a dodgeable cast with `target_faces`), keep_facing (turn round: with `target_turns_back`), kill_first, close_in, wait_it_out. `arms`: the weapon in hand and in the loot, unless loot.json arms names the creature. Amounts: `weapon` 1 is one of its ordinary blows, `spell` 1 as well.",
   "trades": [
     {
       "id": "shield_bearer",
       "name": "Shield-bearer",
-      "hp": 1.05,
-      "damage": 0.8,
+      "hp": 1.0,
+      "damage": 0.7,
       "damage_type": "blunt",
       "arms": "mace_1h",
-      "borrows": ["shield_wall_band", "shield_wall"],
+      "borrows": ["shield_wall"],
       "abilities": [
+        {
+          "id": "lock_shields",
+          "name": "Lock Shields",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 14,
+          "target": "self",
+          "requires": [{"if": "uncharmed"}],
+          "effects": {
+            "statuses": [
+              {"id": "shield_wall", "on": "self", "duration": 8, "absorb": {"max_hp_pct": 0.04}},
+              {"id": "shield_wall_band", "on": "allies", "duration": 8, "absorb": {"max_hp_pct": 0.1}}
+            ]
+          }
+        },
         {
           "id": "stand_before",
           "name": "Stand Before",
@@ -17,7 +32,7 @@
           "cooldown": 14,
           "range": 12,
           "target": "ally",
-          "effects": {"statuses": [{"id": "stood_before", "duration": 5, "tags": ["buff"], "mods": [{"stat": "damage_taken_pct", "value": -0.5}]}]}
+          "effects": {"statuses": [{"id": "stood_before", "duration": 5, "tags": ["buff"], "mods": [{"stat": "damage_taken_pct", "value": -0.4}]}]}
         },
         {
           "id": "shield_shove",
@@ -69,26 +84,26 @@
       "rotation": [
         {"ability": "stand_before", "aim": "hurt_friend", "when": [{"if": "friend_hurt", "pct": 0.6}]},
         {"ability": "behind_the_shield", "when": [{"if": "self_hp_below", "pct": 0.45}]},
-        {"ability": "shield_wall_band", "when": [{"if": "in_combat"}]},
+        {"ability": "lock_shields", "when": [{"if": "in_combat"}]},
         {"ability": "shield_wall", "when": [{"if": "self_lacks", "tag": "shield_wall"}]},
         {"ability": "shield_rush", "when": [{"if": "distance_above", "m": 6}]},
         {"ability": "shield_shove"}
       ],
       "answers": {
-        "shield_wall_band": "kill_first",
+        "lock_shields": "interrupt",
         "shield_wall": "wait_it_out",
         "stand_before": "kill_first",
         "shield_shove": "step_aside",
         "behind_the_shield": "wait_it_out",
         "shield_rush": "step_aside"
       },
-      "note": "Keeps the others alive: a wall of shields over the band, and half of what a hurt friend would take for 5 s. Left for last, the fight goes on and on; hit first, only its own shield helps it."
+      "note": "Keeps the others alive: a wall of shields over the band, which an interrupt stops, and it takes the edge off the blows on a hurt friend for 5 s. Left for last, the fight goes on and on; hit first, only its own shield helps it."
     },
     {
       "id": "brawler",
       "name": "Brawler",
-      "hp": 1.1,
-      "damage": 0.95,
+      "hp": 1.0,
+      "damage": 0.75,
       "arms": "club",
       "abilities": [
         {
@@ -96,18 +111,18 @@
           "name": "Mighty Swing",
           "level": 1,
           "cast": 1.6,
-          "cooldown": 10,
+          "cooldown": 12,
           "range": 3.5,
           "dodgeable": true,
-          "effects": {"damage": {"amount": {"weapon": 2.4}, "type": "blunt"}}
+          "effects": {"damage": {"amount": {"weapon": 2.0}, "type": "blunt"}}
         },
         {
           "id": "headbutt",
           "name": "Headbutt",
           "level": 3,
-          "cooldown": 14,
+          "cooldown": 24,
           "requires": [{"if": "target_casting"}],
-          "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "blunt"}, "interrupt": true}
+          "effects": {"damage": {"amount": {"weapon": 0.3}, "type": "blunt"}, "interrupt": true}
         },
         {
           "id": "grudge",
@@ -127,7 +142,7 @@
           "cooldown": 18,
           "range": 18,
           "dodgeable": true,
-          "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "pierce"}, "movement": {"pull_target": true}}
+          "effects": {"damage": {"amount": {"weapon": 0.3}, "type": "pierce"}, "movement": {"pull_target": true}}
         },
         {
           "id": "nothing_to_lose",
@@ -168,7 +183,7 @@
       "id": "archer",
       "name": "Archer",
       "hp": 0.85,
-      "damage": 0.85,
+      "damage": 0.7,
       "damage_type": "pierce",
       "ranged": true,
       "arms": "recurve",
@@ -228,10 +243,53 @@
       "note": "Shoots from 18 m and pins whoever comes. Out of its sight it can do nothing, and at arm's length it jumps away once in 16 s."
     },
     {
-      "id": "field_healer",
-      "name": "Field healer",
+      "id": "lookout",
+      "name": "Lookout",
       "hp": 0.8,
       "damage": 0.7,
+      "damage_type": "pierce",
+      "ranged": true,
+      "arms": "recurve",
+      "behaviour": {"preferred_range": 18},
+      "borrows": ["aimed_shot", "spring_back"],
+      "abilities": [
+        {
+          "id": "whistle_for_the_den",
+          "name": "Whistle for the Den",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 25,
+          "target": "self",
+          "requires": [{"if": "alarm_down"}, {"if": "in_combat"}],
+          "effects": {"alarm": true}
+        },
+        {
+          "id": "thrown_lamp",
+          "name": "Thrown Lamp",
+          "level": 3,
+          "cast": 1.3,
+          "cooldown": 20,
+          "range": 18,
+          "effects": {
+            "school": "fire",
+            "ground": {"kind": "fire", "radius": 2.0, "delay": 1.2, "duration": 5, "inside": {"damage": {"amount": {"spell": 0.4}, "type": "fire"}}}
+          }
+        }
+      ],
+      "rotation": [
+        {"ability": "whistle_for_the_den"},
+        {"ability": "spring_back", "when": [{"if": "distance_below", "m": 3.5}]},
+        {"ability": "thrown_lamp", "when": [{"if": "distance_above", "m": 4}]},
+        {"ability": "aimed_shot"}
+      ],
+      "answers": {"whistle_for_the_den": "interrupt", "aimed_shot": "interrupt", "spring_back": "close_in", "thrown_lamp": "step_aside"},
+      "note": "Little danger by itself. Two seconds after it has seen somebody the whole den knows, unless its whistle is broken or it dies first."
+    },
+    {
+      "id": "field_healer",
+      "name": "Field healer",
+      "hp": 0.75,
+      "damage": 0.45,
       "damage_type": "blunt",
       "arms": "quarterstaff",
       "behaviour": {"preferred_range": 12},
@@ -242,7 +300,7 @@
           "name": "Bind Wounds",
           "level": 1,
           "cast": 2.5,
-          "cooldown": 9,
+          "cooldown": 12,
           "range": 25,
           "target": "ally",
           "spell": true,
@@ -289,7 +347,7 @@
           "range": 25,
           "effects": {
             "school": "slash",
-            "statuses": [{"id": "set_upon", "duration": 8, "tags": ["marked"], "mods": [{"stat": "damage_taken_pct", "value": 0.2}]}]
+            "statuses": [{"id": "set_upon", "duration": 8, "tags": ["marked"], "mods": [{"stat": "damage_taken_pct", "value": 0.15}]}]
           }
         },
         {
@@ -358,6 +416,326 @@
       ],
       "answers": {"set_upon": "interrupt", "drive_on": "interrupt", "thrown_bolas": "step_aside", "call_to_heel": "interrupt", "for_the_pack": "wait_it_out"},
       "note": "Hunters with hounds, slavers, gnoll whips: whoever fights beside it is worse. It marks one foe for the pack and drives the pack on. Angry when a beast of its own dies."
+    },
+    {
+      "id": "cutpurse",
+      "name": "Cutpurse",
+      "hp": 0.85,
+      "damage": 0.95,
+      "damage_type": "pierce",
+      "arms": "dagger",
+      "abilities": [
+        {"id": "slip_behind", "name": "Slip Behind", "level": 1, "cooldown": 16, "range": 10, "effects": {"movement": {"behind_target": true}}},
+        {
+          "id": "knife_in_the_back",
+          "name": "Knife in the Back",
+          "level": 1,
+          "cast": 1.2,
+          "cooldown": 8,
+          "range": 3.5,
+          "dodgeable": true,
+          "requires": [{"if": "target_turns_back"}],
+          "effects": {"damage": {"amount": {"weapon": 2.4}, "type": "pierce"}}
+        },
+        {
+          "id": "sand_in_the_eyes",
+          "name": "Sand in the Eyes",
+          "level": 3,
+          "cast": 1.2,
+          "cooldown": 18,
+          "range": 5,
+          "dodgeable": true,
+          "requires": [{"if": "target_faces"}],
+          "effects": {
+            "school": "blunt",
+            "statuses": [
+              {
+                "id": "sand_in_the_eyes",
+                "duration": 5,
+                "tags": ["blinded"],
+                "mods": [{"stat": "damage_done_pct", "value": -0.3}, {"stat": "melee_haste", "value": -0.2}]
+              }
+            ]
+          }
+        },
+        {
+          "id": "cut_the_hamstring",
+          "name": "Cut the Hamstring",
+          "level": 5,
+          "cooldown": 15,
+          "range": 3.5,
+          "effects": {
+            "damage": {"amount": {"weapon": 0.5}, "type": "pierce"},
+            "statuses": [{"id": "cut_the_hamstring", "duration": 6, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.4}]}]
+          }
+        },
+        {
+          "id": "duck_away",
+          "name": "Duck Away",
+          "level": 8,
+          "cooldown": 30,
+          "target": "self",
+          "effects": {
+            "statuses": [
+              {
+                "id": "duck_away",
+                "on": "self",
+                "duration": 4,
+                "tags": ["buff"],
+                "mods": [{"stat": "dodge", "value": 0.4}, {"stat": "move_speed_pct", "value": 0.3}]
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {"ability": "knife_in_the_back"},
+        {"ability": "duck_away", "when": [{"if": "self_hp_below", "pct": 0.4}]},
+        {"ability": "slip_behind", "when": [{"if": "target_faces"}]},
+        {"ability": "sand_in_the_eyes"},
+        {"ability": "cut_the_hamstring", "when": [{"if": "target_lacks", "tag": "snare"}]}
+      ],
+      "answers": {
+        "slip_behind": "wait_it_out",
+        "knife_in_the_back": "keep_facing",
+        "sand_in_the_eyes": "look_away",
+        "cut_the_hamstring": "wait_it_out",
+        "duck_away": "wait_it_out"
+      },
+      "note": "Wants your back. Its knife needs 1.2 s, long enough to turn round, and does nothing to a face. Poor at an honest fight."
+    },
+    {
+      "id": "firebrand",
+      "name": "Firebrand",
+      "hp": 0.85,
+      "damage": 0.65,
+      "damage_type": "blunt",
+      "arms": "club",
+      "behaviour": {"preferred_range": 10},
+      "abilities": [
+        {
+          "id": "oil_flask",
+          "name": "Oil Flask",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 20,
+          "range": 22,
+          "effects": {
+            "school": "blunt",
+            "ground": {
+              "kind": "oil",
+              "radius": 3.0,
+              "duration": 14,
+              "inside": {"statuses": [{"id": "slick_with_oil", "duration": 1.5, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.35}]}]},
+              "lit_by": "fire",
+              "lit": {"kind": "fire", "radius": 3.2, "delay": 0.8, "duration": 7, "inside": {"damage": {"amount": {"spell": 0.45}, "type": "fire"}}}
+            }
+          }
+        },
+        {
+          "id": "throw_a_spark",
+          "name": "Throw a Spark",
+          "level": 1,
+          "cast": 1.2,
+          "cooldown": 6,
+          "range": 22,
+          "dodgeable": true,
+          "effects": {"damage": {"amount": {"spell": 0.9}, "type": "fire"}}
+        },
+        {
+          "id": "torch_in_the_face",
+          "name": "Torch in the Face",
+          "level": 3,
+          "cooldown": 14,
+          "range": 3.5,
+          "effects": {"damage": {"amount": {"weapon": 0.6}, "type": "fire"}, "movement": {"knockback": 3}}
+        },
+        {
+          "id": "fire_bottle",
+          "name": "Fire Bottle",
+          "level": 5,
+          "cast": 1.5,
+          "cooldown": 18,
+          "range": 22,
+          "effects": {
+            "school": "fire",
+            "ground": {"kind": "fire", "radius": 2.5, "delay": 1.2, "duration": 6, "inside": {"damage": {"amount": {"spell": 0.45}, "type": "fire"}}}
+          }
+        },
+        {
+          "id": "smoke_pot",
+          "name": "Smoke Pot",
+          "level": 8,
+          "cooldown": 35,
+          "target": "self",
+          "effects": {
+            "ground": {
+              "kind": "smoke",
+              "at": "user",
+              "radius": 4.0,
+              "duration": 7,
+              "inside": {
+                "statuses": [
+                  {
+                    "id": "choking_smoke",
+                    "duration": 1.5,
+                    "tags": ["blinded"],
+                    "mods": [{"stat": "damage_done_pct", "value": -0.3}, {"stat": "spell_haste", "value": -0.2}]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {"ability": "torch_in_the_face", "when": [{"if": "distance_below", "m": 3.5}]},
+        {"ability": "smoke_pot", "when": [{"if": "self_hp_below", "pct": 0.5}, {"if": "distance_below", "m": 5}]},
+        {"ability": "throw_a_spark", "when": [{"if": "target_has", "tag": "snare"}]},
+        {"ability": "oil_flask"},
+        {"ability": "fire_bottle"},
+        {"ability": "throw_a_spark"}
+      ],
+      "answers": {
+        "oil_flask": "step_aside",
+        "throw_a_spark": "step_aside",
+        "torch_in_the_face": "wait_it_out",
+        "fire_bottle": "step_aside",
+        "smoke_pot": "step_aside"
+      },
+      "note": "Oil first, then the spark: whoever has left the oil by then is hurt by the spark alone. The oil burns for whoever lights it, so a player's fire spell on an enemy standing in it burns the enemies."
+    },
+    {
+      "id": "grave_caller",
+      "name": "Grave-caller",
+      "hp": 0.8,
+      "damage": 0.6,
+      "damage_type": "shadow",
+      "arms": "staff",
+      "behaviour": {"preferred_range": 14},
+      "borrows": ["grave_dart", "bone_ward"],
+      "abilities": [
+        {
+          "id": "call_the_fallen",
+          "name": "Call the Fallen",
+          "level": 1,
+          "cast": 3.0,
+          "cooldown": 18,
+          "target": "self",
+          "spell": true,
+          "requires": [{"if": "friend_fallen", "m": 22}],
+          "effects": {"school": "shadow", "raise_fallen": {"range": 22, "health": 0.5}}
+        },
+        {
+          "id": "hands_from_the_earth",
+          "name": "Hands from the Earth",
+          "level": 3,
+          "cast": 1.5,
+          "cooldown": 20,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "school": "shadow",
+            "ground": {
+              "kind": "grave_hands",
+              "radius": 3.0,
+              "delay": 1.4,
+              "duration": 6,
+              "inside": {
+                "damage": {"amount": {"spell": 0.25}, "type": "shadow"},
+                "statuses": [
+                  {
+                    "id": "held_by_the_dead",
+                    "duration": 1.5,
+                    "tags": ["snare"],
+                    "resist": "shadow",
+                    "mods": [{"stat": "move_speed_pct", "value": -0.6}]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "drink_the_warmth",
+          "name": "Drink the Warmth",
+          "level": 6,
+          "cast": 2.0,
+          "cooldown": 15,
+          "range": 20,
+          "spell": true,
+          "effects": {"damage": {"amount": {"spell": 1.2}, "type": "shadow", "lifesteal": 0.8}}
+        }
+      ],
+      "rotation": [
+        {"ability": "call_the_fallen"},
+        {"ability": "bone_ward", "when": [{"if": "self_hp_below", "pct": 0.6}]},
+        {"ability": "drink_the_warmth", "when": [{"if": "self_hp_below", "pct": 0.8}]},
+        {"ability": "hands_from_the_earth"},
+        {"ability": "grave_dart"}
+      ],
+      "answers": {
+        "call_the_fallen": "interrupt",
+        "hands_from_the_earth": "step_aside",
+        "drink_the_warmth": "interrupt",
+        "grave_dart": "interrupt",
+        "bone_ward": "wait_it_out"
+      },
+      "note": "Raises each fallen friend once, with half its health; what gets up pays nothing a second time. Kill it first, or break the three seconds it needs."
+    },
+    {
+      "id": "hexer",
+      "name": "Hexer",
+      "hp": 0.8,
+      "damage": 0.65,
+      "damage_type": "shadow",
+      "arms": "staff",
+      "behaviour": {"preferred_range": 16},
+      "borrows": ["brittle_hex_band", "brittle_hex", "grave_dart"],
+      "abilities": [
+        {
+          "id": "evil_eye",
+          "name": "Evil Eye",
+          "level": 3,
+          "cast": 1.8,
+          "cooldown": 22,
+          "range": 22,
+          "spell": true,
+          "dodgeable": true,
+          "requires": [{"if": "target_faces"}],
+          "effects": {"school": "shadow", "statuses": [{"id": "evil_eye", "duration": 3, "tags": ["stun", "curse"], "cc": "stun", "resist": "shadow"}]}
+        },
+        {
+          "id": "wasting_curse",
+          "name": "Wasting Curse",
+          "level": 5,
+          "cast": 1.8,
+          "cooldown": 18,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "school": "shadow",
+            "statuses": [
+              {
+                "id": "wasting_curse",
+                "duration": 12,
+                "tags": ["curse", "dot"],
+                "resist": "shadow",
+                "periodic": {"kind": "damage", "tick": 3, "total": {"spell": 1.8}, "type": "shadow"}
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {"ability": "brittle_hex_band"},
+        {"ability": "brittle_hex"},
+        {"ability": "evil_eye", "when": [{"if": "target_lacks", "tag": "stun"}]},
+        {"ability": "wasting_curse", "when": [{"if": "target_lacks_soon", "tag": "wasting_curse", "s": 2}]},
+        {"ability": "grave_dart"}
+      ],
+      "answers": {"brittle_hex_band": "interrupt", "brittle_hex": "interrupt", "evil_eye": "look_away", "wasting_curse": "interrupt", "grave_dart": "interrupt"},
+      "note": "Weak alone. Its hex makes every other blow worse, and its eye must be met to work: turn away while it stares."
     }
   ]
 }

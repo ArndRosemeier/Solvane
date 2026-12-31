@@ -52,7 +52,7 @@ places, dungeons, camps, the land itself in colour) shows only once the player h
 ## Pointers to things worth exploring
 
 The minimap looks further than it draws: `game/src/attractions.rs` lists the dungeons one can
-walk into (the carved ones by their map place, the small hollows of `hollows.json` by their own
+walk into (the carved ones by their map place, the starter hollows and delves by their own
 id) and the discoverable pockets of `pockets.json`. Within `REACH_M` (1000 m) but beyond the
 rim, the nearest `MAX_POINTERS` (4) get a brass pointer on the dial (Engine `MapPin::Pointer`)
 with the place's symbol just inside; two in nearly the same direction show only the nearer.
