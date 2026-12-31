@@ -100,11 +100,13 @@ fn scratching_post(k: &mut Works, m: &mut Casting, foot: Vec3, r: f32, high: f32
 
 /// A pad, five toes and five claws trodden into soft earth, `size` across, on
 /// ground that looks along `up`: level pads on a slope stood out of it like slabs.
+/// They have no side to speak of: one of 3 cm caught the light, and the tracks
+/// lay on the earth like biscuits.
 fn print(m: &mut Mesh, at: Vec3, [ahead, up]: [Vec3; 2], size: f32) -> EngineResult<()> {
     let ahead = (ahead - up * ahead.dot(up)).normalize();
     let side = up.cross(ahead);
     let mut pad = |p: Vec3, r: f32, high: f32| {
-        let profile = [(-0.03, r * 1.12, 0.), (high, r, 0.), (high + 0.002, r * 0.6, 0.)];
+        let profile = [(-0.003, r, 0.), (high, r * 0.96, 0.), (high + 0.002, r * 0.6, 0.)];
         lathe(m, p, [up, ahead], &profile, 12, |_| mud())
     };
     for (i, off) in [-0.26f32, 0., 0.26].into_iter().enumerate() {
