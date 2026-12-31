@@ -118,13 +118,15 @@
     ]
   },
   "nests": {
-    "note": "Nests, egg sacs and graves (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). A visitor who comes within the nest's own `wakes_m` wakes it, one who sneaks later. The next ones come out every `every_s` seconds while somebody is within `stays_awake` times as far, but never more than `at_once` are out together. Where they rise again (`rises`), one who fell gets up once after `rises_s` seconds with `rises_health` of its health, as long as the bones it came from are not destroyed. A nest that nobody has hurt for `mends_s` seconds is whole again. An alarm bell rings every `rings_every_s` seconds while it hears a fight. Whoever gets up off the ground is held by `gets_up` while it does.",
+    "note": "Nests, egg sacs and graves (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). A visitor who comes within the nest's own `wakes_m` wakes it, one who sneaks later. The next ones come out every `every_s` seconds while somebody is within `stays_awake` times as far, but never more than `at_once` are out together. Where they rise again (`rises`), one who fell gets up once after `rises_s` seconds with `rises_health` of its health, as long as the bones it came from are not destroyed. A nest that nobody has hurt for `mends_s` seconds is whole again. An alarm bell rings every `rings_every_s` seconds while it hears a fight. A rite (docs/dungeons/rites.md) is over after `rite_s` seconds that nobody disturbs; its light grows by one `rite` at a time. Whoever gets up off the ground is held by `gets_up` while it does.",
     "every_s": 12,
     "stays_awake": 3,
     "at_once": 3,
     "rises_s": 6,
     "rises_health": 0.5,
     "mends_s": 12, "rings_every_s": 25,
+    "rite_s": 45,
+    "rite": {"id": "rite", "duration": 7, "tags": ["buff"], "max_stacks": 10, "unresistable": true},
     "gets_up": {"id": "gets_up", "duration": 1.6, "tags": ["stun"], "cc": "stun", "unresistable": true},
     "creeps": {
       "step_m": 1.0,

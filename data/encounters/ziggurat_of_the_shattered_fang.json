@@ -1,23 +1,918 @@
 {
-  "camps": [
-    {"id": "ziggurat_drowned_crossing", "name": "Drowned Crossing", "at": [3785, 7122], "mobs": [{"creature": "gorge_king_vorak", "level": 44, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "ziggurat_forecourt", "name": "Forecourt", "at": [3907, 7080], "y": 72, "mobs": [{"creature": "scale_kin_spear_guard", "level": 37, "at": [0, -2], "yaw_deg": -90}, {"creature": "scale_kin_spear_guard", "level": 38, "at": [0, 2], "yaw_deg": -90}]},
-    {"id": "ziggurat_jade_locks", "name": "Jade Locks", "at": [3965, 7129], "y": 72, "mobs": [{"creature": "jade_serpent_construct", "level": 40, "at": [0, -2], "yaw_deg": -90}, {"creature": "naga_priestess", "level": 39, "at": [0, 2], "yaw_deg": -90}]},
-    {"id": "ziggurat_shed_scales", "name": "Shed Scales", "at": [3974, 7020], "y": 79, "mobs": [{"creature": "high_hierophant_ssketh", "level": 43, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "ziggurat_sluice_vault", "name": "Sluice Vault", "at": [4035, 7141], "y": 68, "mobs": [{"creature": "kaelor_rift_scarred", "level": 45, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "ziggurat_split_stair", "name": "Split Stair", "at": [4048, 7063], "y": 80, "mobs": [{"creature": "veil_spawn", "level": 46, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "ziggurat_rift_altar", "name": "Rift Altar", "at": [3970, 7080], "mobs": [{"creature": "azzaroth", "level": 48, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "ziggurat_forecourt_to_shed_scales", "name": "Scale-Kin Round", "at": [3920.41, 7067.99], "y": 72.0, "patrol": {"route": [[0.0, 0.0], [22.6, -19.97]], "pause_s": [3, 8], "floors": [72.0, 78.59]}, "mobs": [{"creature": "scale_kin_spear_guard", "level": 38, "at": [0, 0.0]}, {"creature": "scale_kin_spear_guard", "level": 39, "at": [0, 3.0]}]},
-    {"id": "ziggurat_jade_locks_to_sluice_vault", "name": "Construct Walk", "at": [3983.73, 7132.21], "y": 72.0, "patrol": {"route": [[0.0, 0.0], [26.63, 4.57]], "pause_s": [3, 8], "floors": [72.0, 68.0]}, "mobs": [{"creature": "jade_serpent_construct", "level": 41, "at": [0, 0.0]}, {"creature": "jade_serpent_construct", "level": 42, "at": [0, 3.0]}]},
-    {"id": "fang_eye", "name": "Moss-Eye", "at": [3882, 7080], "mobs": [{"creature": "emerald_basilisk", "level": 36, "at": [0, 0], "yaw_deg": 90}], "y": 73},
-    {"id": "fang_toll", "name": "Sunken Toll", "at": [3914, 7090], "mobs": [{"creature": "emerald_basilisk", "level": 39, "at": [0, 0], "yaw_deg": 90}], "y": 72},
-    {"id": "fang_guard", "name": "Valve Guard", "at": [3965, 7150], "mobs": [{"creature": "scale_kin_spear_guard", "level": 41, "at": [0, 0], "yaw_deg": 90}], "y": 72},
-    {"id": "fang_keeper", "name": "Silt Keeper", "at": [3994, 7171], "mobs": [{"creature": "naga_priestess", "level": 42, "at": [0, 0], "yaw_deg": 90}], "y": 70},
-    {"id": "fang_ash", "name": "The Exile\u2019s Retinue", "at": [4028, 7155], "mobs": [{"creature": "scale_kin_spear_guard", "level": 44, "at": [0, 0], "yaw_deg": 90}], "y": 68},
-    {"id": "fang_chain", "name": "The Last Chain", "at": [4022, 7005], "mobs": [{"creature": "veil_spawn", "level": 46, "at": [0, 0], "yaw_deg": 90}], "y": 97},
-    {"id": "fang_watch", "name": "Breach Watch", "at": [4089, 7006], "mobs": [{"creature": "naga_priestess", "level": 45, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "fang_wall", "name": "Rain Seekers", "at": [4051, 6957], "mobs": [{"creature": "veil_spawn", "level": 46, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "fang_north", "name": "North Ascent", "at": [3970, 6957], "mobs": [{"creature": "naga_priestess", "level": 47, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "fang_east", "name": "East Ascent", "at": [4095, 7078], "mobs": [{"creature": "veil_spawn", "level": 47, "at": [0, 0], "yaw_deg": 90}]}
-  ]
+ "camps": [
+  {
+   "id": "ziggurat_drowned_crossing",
+   "name": "Drowned Crossing",
+   "at": [
+    3785,
+    7122
+   ],
+   "mobs": [
+    {
+     "creature": "gorge_king_vorak",
+     "level": 44,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "ziggurat_forecourt",
+   "name": "Forecourt",
+   "at": [
+    3901,
+    7078
+   ],
+   "y": 72,
+   "mobs": [
+    {
+     "creature": "scale_kin_spear_guard",
+     "level": 36,
+     "at": [
+      0,
+      -2
+     ],
+     "yaw_deg": -90
+    },
+    {
+     "creature": "fang_shield_sworn",
+     "level": 36,
+     "at": [
+      0,
+      3.5
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "ziggurat_jade_locks",
+   "name": "Jade Locks",
+   "at": [
+    3966,
+    7124
+   ],
+   "y": 72,
+   "mobs": [
+    {
+     "creature": "jade_serpent_construct",
+     "level": 40,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -60
+    }
+   ]
+  },
+  {
+   "id": "ziggurat_shed_scales",
+   "name": "Shed Scales",
+   "at": [
+    3987.6,
+    7018
+   ],
+   "y": 79,
+   "mobs": [
+    {
+     "creature": "high_hierophant_ssketh",
+     "level": 43,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "ziggurat_sluice_vault",
+   "name": "Sluice Vault",
+   "at": [
+    4035,
+    7141
+   ],
+   "y": 68,
+   "mobs": [
+    {
+     "creature": "kaelor_rift_scarred",
+     "level": 45,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "ziggurat_split_stair",
+   "name": "Split Stair",
+   "at": [
+    4048,
+    7063
+   ],
+   "y": 80,
+   "mobs": [
+    {
+     "creature": "veil_spawn",
+     "level": 46,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "ziggurat_rift_altar",
+   "name": "Rift Altar",
+   "at": [
+    3970,
+    7080
+   ],
+   "mobs": [
+    {
+     "creature": "azzaroth",
+     "level": 48,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "ziggurat_forecourt_to_shed_scales",
+   "name": "Scale-Kin Round",
+   "at": [
+    3920.41,
+    7067.99
+   ],
+   "y": 72.0,
+   "patrol": {
+    "route": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      22.6,
+      -19.97
+     ]
+    ],
+    "pause_s": [
+     3,
+     8
+    ],
+    "floors": [
+     72.0,
+     78.59
+    ]
+   },
+   "mobs": [
+    {
+     "creature": "scale_kin_spear_guard",
+     "level": 38,
+     "at": [
+      0,
+      0.0
+     ]
+    },
+    {
+     "creature": "scale_kin_spear_guard",
+     "level": 39,
+     "at": [
+      0,
+      3.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ziggurat_jade_locks_to_sluice_vault",
+   "name": "Construct Walk",
+   "at": [
+    3983.73,
+    7132.21
+   ],
+   "y": 72.0,
+   "patrol": {
+    "route": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      26.63,
+      4.57
+     ]
+    ],
+    "pause_s": [
+     3,
+     8
+    ],
+    "floors": [
+     72.0,
+     68.0
+    ]
+   },
+   "mobs": [
+    {
+     "creature": "jade_serpent_construct",
+     "level": 41,
+     "at": [
+      0,
+      0.0
+     ]
+    },
+    {
+     "creature": "jade_serpent_construct",
+     "level": 42,
+     "at": [
+      0,
+      3.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fang_eye",
+   "name": "Moss-Eye",
+   "at": [
+    3882,
+    7080
+   ],
+   "mobs": [
+    {
+     "creature": "emerald_basilisk",
+     "level": 36,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ],
+   "y": 73
+  },
+  {
+   "id": "fang_toll",
+   "name": "Sunken Toll",
+   "at": [
+    3915,
+    7092
+   ],
+   "y": 72,
+   "mobs": [
+    {
+     "creature": "emerald_basilisk",
+     "level": 37,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -60
+    }
+   ]
+  },
+  {
+   "id": "fang_guard",
+   "name": "Valve Guard",
+   "at": [
+    3965,
+    7150
+   ],
+   "mobs": [
+    {
+     "creature": "scale_kin_spear_guard",
+     "level": 41,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ],
+   "y": 72
+  },
+  {
+   "id": "fang_keeper",
+   "name": "Silt Keeper",
+   "at": [
+    3994,
+    7171
+   ],
+   "mobs": [
+    {
+     "creature": "naga_priestess",
+     "level": 42,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ],
+   "y": 70
+  },
+  {
+   "id": "fang_ash",
+   "name": "The Exile’s Retinue",
+   "at": [
+    4028,
+    7155
+   ],
+   "mobs": [
+    {
+     "creature": "scale_kin_spear_guard",
+     "level": 44,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ],
+   "y": 68
+  },
+  {
+   "id": "fang_chain",
+   "name": "The Last Chain",
+   "at": [
+    4022,
+    7005
+   ],
+   "mobs": [
+    {
+     "creature": "veil_spawn",
+     "level": 46,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ],
+   "y": 97
+  },
+  {
+   "id": "fang_watch",
+   "name": "Breach Watch",
+   "at": [
+    4089,
+    7006
+   ],
+   "mobs": [
+    {
+     "creature": "naga_priestess",
+     "level": 45,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ]
+  },
+  {
+   "id": "fang_wall",
+   "name": "Rain Seekers",
+   "at": [
+    4051,
+    6957
+   ],
+   "mobs": [
+    {
+     "creature": "veil_spawn",
+     "level": 46,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ]
+  },
+  {
+   "id": "fang_north",
+   "name": "North Ascent",
+   "at": [
+    3970,
+    6957
+   ],
+   "mobs": [
+    {
+     "creature": "naga_priestess",
+     "level": 47,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ]
+  },
+  {
+   "id": "fang_east",
+   "name": "East Ascent",
+   "at": [
+    4095,
+    7078
+   ],
+   "mobs": [
+    {
+     "creature": "veil_spawn",
+     "level": 47,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    }
+   ]
+  },
+  {
+   "id": "fang_first_song",
+   "name": "The First Song",
+   "at": [
+    3924.6,
+    7080
+   ],
+   "y": 72,
+   "mobs": [
+    {
+     "creature": "fang_coil_singer",
+     "level": 36,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "fang_lock_song",
+   "name": "The Song in the Locks",
+   "at": [
+    3960.5,
+    7143.2
+   ],
+   "y": 72,
+   "mobs": [
+    {
+     "creature": "naga_priestess",
+     "level": 40,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 180
+    }
+   ]
+  },
+  {
+   "id": "fang_shale_watch",
+   "name": "The Shale",
+   "at": [
+    3999,
+    7167
+   ],
+   "y": 70,
+   "mobs": [
+    {
+     "creature": "fang_spear_thrower",
+     "level": 42,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -60
+    }
+   ]
+  },
+  {
+   "id": "fang_weigher",
+   "name": "The Weigh-House",
+   "at": [
+    4074.5,
+    7157
+   ],
+   "y": 68.6,
+   "mobs": [
+    {
+     "creature": "fang_shield_sworn",
+     "level": 44,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "fang_hall_door",
+   "name": "The Hall Door",
+   "at": [
+    3956,
+    7033
+   ],
+   "y": 79,
+   "mobs": [
+    {
+     "creature": "scale_kin_spear_guard",
+     "level": 41,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -140
+    },
+    {
+     "creature": "fang_conch",
+     "level": 41,
+     "at": [
+      3.5,
+      2
+     ],
+     "yaw_deg": -140
+    }
+   ]
+  },
+  {
+   "id": "fang_hall_choir",
+   "name": "The Choir",
+   "at": [
+    3966,
+    7004.5
+   ],
+   "y": 79,
+   "mobs": [
+    {
+     "creature": "fang_coil_singer",
+     "level": 42,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 20
+    },
+    {
+     "creature": "fang_shield_sworn",
+     "level": 42,
+     "at": [
+      4,
+      2.2
+     ],
+     "yaw_deg": 20
+    }
+   ]
+  },
+  {
+   "id": "fang_house_song",
+   "name": "The Song in the Winding House",
+   "at": [
+    4024.6,
+    7003
+   ],
+   "y": 97,
+   "mobs": [
+    {
+     "creature": "naga_priestess",
+     "level": 46,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "fang_wall_song",
+   "name": "The Song on the North Wall",
+   "at": [
+    4043,
+    6957.6
+   ],
+   "mobs": [
+    {
+     "creature": "naga_priestess",
+     "level": 46,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 45
+    }
+   ]
+  },
+  {
+   "id": "fang_rim_song",
+   "name": "The Song on the East Wall",
+   "at": [
+    4092.8,
+    7050
+   ],
+   "mobs": [
+    {
+     "creature": "fang_coil_singer",
+     "level": 46,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "creature": "scale_kin_spear_guard",
+     "level": 46,
+     "at": [
+      -1,
+      -4
+     ],
+     "yaw_deg": 180
+    }
+   ]
+  },
+  {
+   "id": "fang_shrine_keeper",
+   "name": "The Old Shrine",
+   "at": [
+    3926,
+    7002
+   ],
+   "y": 100,
+   "mobs": [
+    {
+     "creature": "jade_serpent_construct",
+     "level": 43,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 180
+    }
+   ]
+  },
+  {
+   "id": "fang_stair_sleeper",
+   "name": "The Priests’ Stair",
+   "at": [
+    3890.5,
+    6978.5
+   ],
+   "y": 90.8,
+   "mobs": [
+    {
+     "creature": "fang_coil_singer",
+     "level": 44,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -90
+    }
+   ]
+  },
+  {
+   "id": "fang_peak_guard",
+   "name": "The Head of the Stair",
+   "at": [
+    3998.5,
+    7080
+   ],
+   "mobs": [
+    {
+     "creature": "scale_kin_spear_guard",
+     "level": 47,
+     "at": [
+      0,
+      -2.4
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "creature": "fang_spear_thrower",
+     "level": 47,
+     "at": [
+      0,
+      2.4
+     ],
+     "yaw_deg": 90
+    }
+   ]
+  }
+ ],
+ "nests": [
+  {
+   "id": "fang_bowl_fore",
+   "name": "Libation bowl",
+   "source": "libation_bowl",
+   "level": 36,
+   "at": [
+    3921,
+    72,
+    7080
+   ],
+   "yaw_deg": 0,
+   "wakes_m": 36,
+   "rite": {
+    "by": "fang_first_song",
+    "light_m": 15
+   },
+   "broods": [
+    [
+     {
+      "creature": "veil_spawn",
+      "level": 36,
+      "at": [
+       -2.2,
+       0
+      ],
+      "yaw_deg": 0
+     }
+    ]
+   ]
+  },
+  {
+   "id": "fang_bowl_locks",
+   "name": "Libation bowl",
+   "source": "libation_bowl",
+   "level": 40,
+   "at": [
+    3960.5,
+    72,
+    7140
+   ],
+   "yaw_deg": 0,
+   "wakes_m": 32,
+   "rite": {
+    "by": "fang_lock_song",
+    "light_m": 12
+   },
+   "broods": [
+    [
+     {
+      "creature": "veil_spawn",
+      "level": 40,
+      "at": [
+       0,
+       -2.2
+      ],
+      "yaw_deg": 0
+     }
+    ]
+   ]
+  },
+  {
+   "id": "fang_bowl_scales",
+   "name": "Libation bowl",
+   "source": "libation_bowl",
+   "level": 43,
+   "at": [
+    3984,
+    79,
+    7018
+   ],
+   "yaw_deg": 0,
+   "wakes_m": 38,
+   "rite": {
+    "by": "ziggurat_shed_scales",
+    "light_m": 19
+   },
+   "broods": [
+    [
+     {
+      "creature": "veil_spawn",
+      "level": 42,
+      "at": [
+       -2.2,
+       0
+      ],
+      "yaw_deg": 0
+     }
+    ],
+    [
+     {
+      "creature": "veil_spawn",
+      "level": 42,
+      "at": [
+       -2.2,
+       0
+      ],
+      "yaw_deg": 0
+     }
+    ]
+   ]
+  },
+  {
+   "id": "fang_bowl_house",
+   "name": "Libation bowl",
+   "source": "libation_bowl",
+   "level": 46,
+   "at": [
+    4021,
+    97,
+    7003
+   ],
+   "yaw_deg": 0,
+   "wakes_m": 24,
+   "rite": {
+    "by": "fang_house_song",
+    "light_m": 8.6
+   },
+   "broods": [
+    [
+     {
+      "creature": "veil_spawn",
+      "level": 45,
+      "at": [
+       -1,
+       2.4
+      ],
+      "yaw_deg": 0
+     }
+    ]
+   ]
+  },
+  {
+   "id": "fang_bowl_wall",
+   "name": "Libation bowl",
+   "source": "libation_bowl",
+   "level": 46,
+   "at": [
+    4046,
+    104,
+    6960.6
+   ],
+   "yaw_deg": 0,
+   "wakes_m": 48,
+   "rite": {
+    "by": "fang_wall_song",
+    "light_m": 46
+   },
+   "broods": [
+    [
+     {
+      "creature": "veil_spawn",
+      "level": 46,
+      "at": [
+       0,
+       -2.4
+      ],
+      "yaw_deg": 0
+     }
+    ]
+   ]
+  },
+  {
+   "id": "fang_bowl_rim",
+   "name": "Libation bowl",
+   "source": "libation_bowl",
+   "level": 46,
+   "at": [
+    4096,
+    104,
+    7050.3
+   ],
+   "yaw_deg": 0,
+   "wakes_m": 48,
+   "rite": {
+    "by": "fang_rim_song",
+    "light_m": 46
+   },
+   "broods": [
+    [
+     {
+      "creature": "veil_spawn",
+      "level": 46,
+      "at": [
+       2.4,
+       0
+      ],
+      "yaw_deg": 0
+     }
+    ],
+    [
+     {
+      "creature": "veil_spawn",
+      "level": 46,
+      "at": [
+       2.4,
+       0
+      ],
+      "yaw_deg": 0
+     }
+    ]
+   ]
+  }
+ ]
 }
