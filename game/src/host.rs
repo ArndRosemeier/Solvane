@@ -2764,7 +2764,8 @@ impl Host {
         let stroll = if u.engaged() || u.charmed() {
             None
         } else {
-            (self.life_walk(m))
+            (self.clash_walk(m))
+                .or_else(|| self.life_walk(m))
                 .or_else(|| self.patrol_walk(m, speed))
                 .or_else(|| self.roam_walk(m))
                 .or_else(|| self.front_walk(m))
@@ -2808,7 +2809,7 @@ impl Host {
             _ if self.routes.active(unit) && d > 0.1 => flat::yaw_to(m.feet, want),
             Some(t) if u.engaged() => flat::yaw_to(m.feet, self.fight.unit(t).pos()),
             _ if d > 0.2 => flat::yaw_to(m.feet, want),
-            _ if !u.engaged() && !m.returning && !u.charmed() => m.home_yaw,
+            _ if !u.engaged() && !m.returning && !u.charmed() => self.clash_yaw(m).unwrap_or(m.home_yaw),
             _ => m.yaw_deg,
         };
         let yaw = face(m);

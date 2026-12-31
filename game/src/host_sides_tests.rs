@@ -40,12 +40,12 @@ fn host_at(feet: [f32; 3]) -> (Host, PlayerId) {
     (h, me)
 }
 
-fn of(h: &Host, camp: &str) -> UnitId {
+pub(super) fn of(h: &Host, camp: &str) -> UnitId {
     let c = h.camp_ids[camp];
     h.mobs.values().find(|m| m.camp == c).unwrap().unit
 }
 
-fn step(h: &mut Host, me: PlayerId, feet: [f32; 3], ticks: usize) {
+pub(super) fn step(h: &mut Host, me: PlayerId, feet: [f32; 3], ticks: usize) {
     for _ in 0..ticks {
         h.report_motion(me, Motion { feet, grounded: true, ..Default::default() });
         h.tick();
