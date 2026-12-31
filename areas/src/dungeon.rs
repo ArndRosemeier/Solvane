@@ -1205,6 +1205,8 @@ impl Warren {
             )
             .reduce(f32::max);
         let end = deck.unwrap_or(end);
+        // (Where a deck lies on the rock's edge, the rock may be drawn half a metre lower.)
+        let on_deck = |floor: f32| Some(deck.map_or(floor, |d| floor.max(d)));
         while y > end {
             let next = (y - 0.25).max(deck.unwrap_or(f32::NEG_INFINITY));
             if self.open([p[0], next, p[2]]) <= 0.0 {
@@ -1214,7 +1216,7 @@ impl Warren {
                 if level == (y / VOXEL_M).floor() {
                     let [under, over] = [level, level + 1.0].map(|l| drawn.level(p[0], l, p[2]));
                     if let Some(floor) = surface_between(under, over) {
-                        return Some(floor);
+                        return on_deck(floor);
                     }
                 }
                 // Refine between next and y.
@@ -1227,7 +1229,7 @@ impl Warren {
                         lo = m;
                     }
                 }
-                return Some(drawn.floor(p[0], hi, p[2]).unwrap_or(hi));
+                return on_deck(drawn.floor(p[0], hi, p[2]).unwrap_or(hi));
             }
             y = next;
         }
