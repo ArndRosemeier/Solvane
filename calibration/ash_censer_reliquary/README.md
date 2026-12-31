@@ -20,3 +20,5 @@ What they teach:
 Shoot the views: `WARREN_ID=ash_censer_reliquary GNOLL_VIEW=tour:porch,coat_hall GNOLL_MOBS=ash_censer` ([how](../README.md)).
 
 `reference/`: four of our own frames painted over (`meta/muse-image-2`, 2026-12-31: "repaint this same video game frame, same camera, keep every big shape and every figure where it is", with the art direction of the place). `coat_hall`, `kitchen`, `nave` and `porch` are the views of those names in the look file. What was taken from them: a dark swept floor with ash only along the walls, cool shade between small warm lights, an edge to the smoke.
+
+`*_ours.webp`: the same places as they are drawn since the second pass.

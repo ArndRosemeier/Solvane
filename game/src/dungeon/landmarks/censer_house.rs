@@ -706,7 +706,7 @@ fn founders(k: &mut Works) -> EngineResult<()> {
             candles(&mut m, at + side * 0.72 + Y * 0.0, 4, k)?;
         }
     }
-    m.lamps.push((Vec3::new(0., 3.2, 0.), rgb(255, 210, 146), 16., 12.));
+    m.lamps.push((Vec3::new(0., 3.2, 0.), rgb(255, 210, 146), 7., 11.));
     weather::canvas().apply_triplanar(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
 }
