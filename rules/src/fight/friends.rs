@@ -31,6 +31,30 @@ impl Fight<'_> {
         self.friends_near(id).next().is_none()
     }
 
+    /// Two or more enemies fight `id` or its pet, or did in this fight less
+    /// than `lingers` seconds ago: how much of that time is left.
+    pub fn outnumbered(&self, id: UnitId, lingers: f32) -> Option<f32> {
+        self.units[id].crowd_at.map(|at| lingers - (self.t - at)).filter(|left| *left >= 0.)
+    }
+
+    pub(super) fn count_foes(&mut self, id: UnitId) {
+        if self.units[id].side != Side::Players || self.units[id].owner.is_some() {
+            return;
+        }
+        if !self.units[id].engaged {
+            self.units[id].crowd_at = None;
+            return;
+        }
+        let pet = self.pet_of(id);
+        let fights = |o: &&UnitId| {
+            let u = &self.units[**o];
+            u.engaged && u.target.is_some_and(|t| t == id || Some(t) == pet) && self.foes(**o, id)
+        };
+        if self.alive_units.iter().filter(fights).nth(1).is_some() {
+            self.units[id].crowd_at = Some(self.t);
+        }
+    }
+
     /// `id` has just died: its friends who are near saw it, and a mob lies
     /// there to be raised (`Effects::raise_fallen`).
     pub(super) fn mourn(&mut self, id: UnitId) {

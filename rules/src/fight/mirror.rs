@@ -396,6 +396,7 @@ impl Fight<'_> {
         } else {
             self.alive_units.insert(id);
         }
+        self.count_foes(id);
         Ok(())
     }
 }

@@ -857,9 +857,42 @@
     "calm": true
   },
   "first_lessons": [
-    {"ability": "backstab", "description": "Strike from hiding", "outcome": "hit", "when": [{"if": "self_has", "tag": "stealth"}]},
-    {"ability": "hide", "description": "Conceal your approach", "outcome": {"status": "stealth"}, "when": [{"if": "out_of_combat"}]},
-    {"ability": "rupture", "description": "Spend Edge on a bleed", "outcome": {"status": "rupture"}, "when": [{"if": "target_hp_above", "pct": 0.55}]}
+    {
+      "ability": "backstab",
+      "description": "Strike from hiding",
+      "outcome": "hit",
+      "when": [
+        {
+          "if": "self_has",
+          "tag": "stealth"
+        }
+      ]
+    },
+    {
+      "ability": "hide",
+      "description": "Conceal your approach",
+      "outcome": {
+        "status": "stealth"
+      },
+      "when": [
+        {
+          "if": "out_of_combat"
+        }
+      ]
+    },
+    {
+      "ability": "rupture",
+      "description": "Spend Edge on a bleed",
+      "outcome": {
+        "status": "rupture"
+      },
+      "when": [
+        {
+          "if": "target_hp_above",
+          "pct": 0.55
+        }
+      ]
+    }
   ],
   "rotation": [
     {
@@ -877,6 +910,11 @@
         {
           "if": "self_lacks",
           "tag": "stealth"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.95
         }
       ]
     },
@@ -885,16 +923,46 @@
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.25
+          "pct": 0.15
         },
         {
           "if": "self_lacks",
           "tag": "stealth"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.7
         }
       ]
     },
     {
       "ability": "counterfeit_death"
+    },
+    {
+      "ability": "crimson_flask",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.3
+        }
+      ]
+    },
+    {
+      "ability": "evade_feint",
+      "when": [
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.95
+        },
+        {
+          "if": "self_lacks",
+          "tag": "evade"
+        }
+      ]
     },
     {
       "ability": "soft_step",
@@ -917,31 +985,6 @@
         {
           "if": "self_lacks",
           "tag": "soft_step"
-        }
-      ]
-    },
-    {
-      "ability": "crimson_flask",
-      "when": [
-        {
-          "if": "self_hp_below",
-          "pct": 0.5
-        }
-      ]
-    },
-    {
-      "ability": "evade_feint",
-      "when": [
-        {
-          "if": "has_aggro"
-        },
-        {
-          "if": "self_hp_below",
-          "pct": 0.7
-        },
-        {
-          "if": "self_lacks",
-          "tag": "evade"
         }
       ]
     },
@@ -980,7 +1023,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "endurance",
-          "pct": 0.6
+          "pct": 0.8
         }
       ]
     },
@@ -1004,7 +1047,7 @@
             {
               "if": "self_resource_pct_above",
               "resource": "endurance",
-              "pct": 0.75
+              "pct": 0.65
             }
           ]
         }
@@ -1031,19 +1074,12 @@
       ]
     },
     {
-      "ability": "shadow_step_pivot",
+      "ability": "quick_stab",
       "when": [
-        {
-          "if": "in_combat"
-        },
-        {
-          "if": "self_lacks",
-          "tag": "pivot_window"
-        },
         {
           "if": "self_resource_pct_above",
           "resource": "endurance",
-          "pct": 0.75
+          "pct": 0.65
         }
       ]
     },
@@ -1081,17 +1117,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "endurance",
-          "pct": 0.6
-        }
-      ]
-    },
-    {
-      "ability": "quick_stab",
-      "when": [
-        {
-          "if": "self_resource_pct_above",
-          "resource": "endurance",
-          "pct": 0.6
+          "pct": 0.65
         }
       ]
     },
@@ -1101,6 +1127,23 @@
         {
           "if": "target_lacks",
           "tag": "snare"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.65
+        }
+      ]
+    },
+    {
+      "ability": "shadow_step_pivot",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "pivot_window"
         },
         {
           "if": "self_resource_pct_above",
@@ -1530,6 +1573,30 @@
             "value": 0.2
           }
         ]
+      }
+    },
+    {
+      "level": 9,
+      "name": "Crowded Alley",
+      "text": "In a scrum nobody knows where the next knife comes from. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage, deal 25% more and Endurance comes back two and a half times as fast.",
+      "status": {
+        "id": "crowded_alley",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.25
+          },
+          {
+            "stat": "regen_pct",
+            "value": 1.5
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.25
+          }
+        ],
+        "outnumbered": 15
       }
     }
   ]

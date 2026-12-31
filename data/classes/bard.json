@@ -916,8 +916,35 @@
     "finish": "song"
   },
   "first_lessons": [
-    {"ability": "hymn_of_restoration", "description": "Sing to mend wounds", "outcome": {"status": "hymn_of_restoration"}, "when": [{"if": "target_hp_below", "pct": 0.75}]},
-    {"ability": "chant_of_flame", "description": "Sing to deal damage", "outcome": {"status": "chant_of_flame"}, "when": [{"if": "in_combat"}, {"if": "self_hp_above", "pct": 0.75}]}
+    {
+      "ability": "hymn_of_restoration",
+      "description": "Sing to mend wounds",
+      "outcome": {
+        "status": "hymn_of_restoration"
+      },
+      "when": [
+        {
+          "if": "target_hp_below",
+          "pct": 0.75
+        }
+      ]
+    },
+    {
+      "ability": "chant_of_flame",
+      "description": "Sing to deal damage",
+      "outcome": {
+        "status": "chant_of_flame"
+      },
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_above",
+          "pct": 0.75
+        }
+      ]
+    }
   ],
   "rotation": [
     {
@@ -1643,6 +1670,32 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a shore crab. You keep your own skills. Breathe underwater."
+    }
+  ],
+  "passives": [
+    {
+      "level": 9,
+      "name": "Full House",
+      "text": "A bard plays best before a crowd. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage, deal 25% more and Mana comes back twice as fast.",
+      "status": {
+        "id": "full_house",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.25
+          },
+          {
+            "stat": "regen_pct",
+            "value": 1.0
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.25
+          }
+        ],
+        "outnumbered": 15
+      }
     }
   ]
 }
