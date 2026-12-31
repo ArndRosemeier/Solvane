@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.280 (2026-12-31)
+
+- **Notice boards of the Underways no longer stand before a hatch.** In the Heart of the Machine two old
+  boards had put themselves right in front of the menders' hatches. Every board now keeps 2.2 m from hatches,
+  nests, signs and secrets, and these two stand where one sees them: beside the red pipe, and across the hall from
+  the ways in.
+
 ## 1.279 (2026-12-31)
 
 - Creatures made with a tool of their own keep it: the mourners' candle staffs, the bell hammers,
