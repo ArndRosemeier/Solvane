@@ -3,6 +3,28 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.347 (2026-12-31)
+
+- The brooks run where they ran before 1.333, so the Silver-Bark Road is dry again.
+- Linchpin, a grey wolf who has learned what a cart needs to stay on the road, hunts with the cart wolves in the hills of Khaz-Dûrn now and then.
+- The lamps in the Lamp Tree burn, and one sees them from the road at night.
+- For makers: `prop:burning_lantern` in the dressing of a small place is a lit lantern on a hook.
+
+## 1.346 (2026-12-31)
+
+- In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
+
+## 1.345 (2026-12-31)
+
+- For makers: the queue of regions asks for a test start of the game when a region's life changes.
+
+## 1.344 (2026-12-31)
+
+- The dead horse in the Red Crags lies between the Red-Scrub Flats and Hyena Gulch, with two exiles behind it. Guards had taken over the road it lay at.
+- The Dew Nets: behind Grom-Vash, on a shelf high over the sea, somebody hangs nets into the fog and drinks what they catch. An easy trail of full jars leads there.
+- The first enemies round a start town keep clear of places that change hands: some stood among the thieves at the nets.
+- The crags are less crowded: warthogs, hyenas and scorpions come one at a time.
+
 ## 1.343 (2026-12-31)
 
 - Camp fires glow in the night air again, so that you see them from far over the land.
