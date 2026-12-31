@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.169 (2026-12-31)
+
+- Loose earth and loose walls could not be drawn: their pictures were of a kind the game does not read, and it stopped with an
+  error where one stood (the Lost Assay, the Copper Lode, the Ash-Well Cisterns). A quick test now looks at every creature's model.
+
 ## 1.168 (2026-12-31)
 
 - Redstinger's Hollows near Grom-Vash (level 7 to 10) are reworked. The scorpions lie under the sand now: a ring of dry scrub, two claws and a tail show where. It trembles, and then one digs itself out. Go round the rings, or strike first.
