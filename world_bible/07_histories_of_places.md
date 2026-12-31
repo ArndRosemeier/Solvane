@@ -431,7 +431,7 @@ Whatever split it, the ravine is the best flying school in the March. Young grif
 
 The cave at the foot of the scree has been a bear den for nearly as long. Rangers who have to go past it in winter carry honey. Rangers who forget the honey move quickly.
 
-The ravine runs on behind the den, a good deal further than it looks from the road. The pines on both lips have been falling into it for centuries, and since about 590 AS spiders have been tying them together. Under that roof the Nettlecoil family keeps a larder, a nursery, and at the far end a court, where the Dowager Nettlecoil sits between the two halves of the tooth in a web nine metres across. The bears and the spiders have an understanding. It consists of the bears not having noticed.
+The ravine runs on behind the den, a good deal further than it looks from the road. The pines on both lips have been falling into it for centuries, and since about 590 AS spiders have been tying them together. Under that roof the Nettlecoil family keeps a larder, a nursery, and at the far end a court, where the Dowager Nettlecoil sits between the two halves of the tooth in a web nine metres across. For most of that time the bears and the spiders had an understanding, which consisted of the bears not having noticed. It ended last autumn, when the Nettlecoils hung up a full honey pot with a yearling still attached. Since then the two halves of the ravine have been at war over the ground in the middle, and neither side has any quarrel with a stranger who hits the right one.
 
 The Watch-Road climbs past the ravine on the north side, and the rangers keep a post there to watch both the road and the sky. Their log is mostly griffins and weather, with a gnoll scout now and then. Lately the gnoll scouts have outnumbered the weather.
 
@@ -511,7 +511,7 @@ In 431 AS the house was bought by the Thornwalls, a family of river-carriers who
 
 The last Lady of the house, Maribel Thornwall, was a hedge-witch, and she loved her gardens more than anything in the house. In her later years she tried to make them grow for ever, and bound the estate to the briar with something of her own, which the servants said was her heart and which I think was only partly a figure of speech. On the family's last evening, in the autumn of 579 AS, the household sat down to dinner and did not get up. The servants who knew what the Lady had done were found later in the cellar cells, where they had been put the week before. Her son Rook, disowned for running with the Red-Briars, was not at the table, which may be why he is still alive.
 
-The ghosts replay that last evening still, from the servants' stair to the dining hall, and the household walks the upper court and the family plot. Captain Rook Thornwall has come home. He holds his family's coach house, with a hedge witch of his mother's school at his back, and the Red-Briars hold the lodge and the stable yard. None of them will go past the low wall into the haunted court. Under the house it is still the week before the dinner: the butler pours, the Turnkey walks round his post, and the names of those he kept are scratched in the plaster. Lady Maribel Thornwall had a tomb cut for herself in the family crypt and never lay in it. She is below it, under the orangery, where the briar was planted, and I am told that something beats there. The roses in the gardens bloom in every season. That is the one thing about Thornwall that everyone agrees on, and it should frighten you more than the ghosts.
+The ghosts replay that last evening still, from the servants' stair to the dining hall, and the household walks the upper court and the family plot. Captain Rook Thornwall has come home. He holds his family's coach house, with a hedge witch of his mother's school at his back, and the Red-Briars hold the lodge and the stable yard. By day his people go up the terrace stair in pairs, with oil and clubs, to look for the silver. When it gets dark they are back behind the low wall, because then the footmen come down to lock the gate, and nobody in the yard was invited. Under the house it is still the week before the dinner: the butler pours, the Turnkey walks round his post, and the names of those he kept are scratched in the plaster. Lady Maribel Thornwall had a tomb cut for herself in the family crypt and never lay in it. She is below it, under the orangery, where the briar was planted, and I am told that something beats there. The roses in the gardens bloom in every season. That is the one thing about Thornwall that everyone agrees on, and it should frighten you more than the ghosts.
 
 > Someone paid handsomely for a painting of the house with its roof whole. The artist gave the money back. How else, she asked, would you know where the rain comes in?
 
@@ -991,6 +991,17 @@ He took what he knew into a cave where the rock breathes. There is a crack in th
 He makes coin that rings right, and lately the marks that let a ship pass the ember coast. For those he needed a better hand than his own, so he borrowed an engraver, and when the die was done he had the wall made up behind it. The engraver had cut the sun of Solkara with eleven rays. The true one has twelve. Nobody at the Blind Mint could tell him, because nobody there had looked at it with a light.
 
 > I rang a false coin and a good one for my guide, and could not tell which was which. She could. The good one, she said, sounds sorry to go.
+
+### The Sunken Lens {#the_sunken_lens}
+*A lighthouse under the sand, south of the Ash Gate · lit about 1,900 BS, last lit in 511 AS*
+
+The Pilots' Company of the Concord built it on a headland, with a lens as high as two men over a crack that gives fire of its own accord, so that nobody should ever have to carry coal. In Year 0 the sea went away. The desert came instead, and by 300 AS the lamp room was a cellar. The Company, which had been paid in advance, went on sending keepers. A lighthouse that is under the ground needs a great many lamps merely to be found by the man who looks after it.
+
+The last keeper was Orsolo Venn. In 470 AS he took in a drake that had fallen down the stairwell, no longer than his arm, and called him Saar. The young drake learned to sit by every lamp that had gone out until somebody came to light it, and got a fish for it. It was a clever arrangement, and in 509 the drake improved it. Venn's log has four dark lamps, then nine, then twenty. On the last page he has sat up a night and watched, and he writes that he will not tell the Company, because *he was so pleased*.
+
+Saar the Lamplighter has grown since. No fish has come for ninety-nine years, and he goes on putting out the lamps. The Company's guards, who were set in stone or something like it to keep the oil from thieves, still light them again. Neither side has missed a night.
+
+> I left him a herring at the door. In the morning it was gone, and so was my lantern.
 
 ### Boiler Sink {#boiler_sink}
 *A Cartel pumping house west of Salvage Beach · sunk in 571 AS, out of fire since 604 AS*

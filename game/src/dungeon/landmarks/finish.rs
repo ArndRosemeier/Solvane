@@ -148,9 +148,15 @@ pub(super) fn pitted_iron() -> EngineResult<Arc<TextureLayer>> {
 }
 
 /// Split bark, for roots as thick as a man.
-pub(super) fn bark() -> EngineResult<Arc<TextureLayer>> {
+pub(crate) fn bark() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();
     kept(&KEPT, "bark", 1.5)
+}
+
+/// Honeycomb the wild bees built for themselves.
+pub(super) fn comb() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "wild_comb", 0.8)
 }
 
 fn kept(place: &'static Kept, set: &str, tile_m: f32) -> EngineResult<Arc<TextureLayer>> {

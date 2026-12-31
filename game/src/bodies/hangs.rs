@@ -1,7 +1,9 @@
 //! The body of a mob that waits under the roof (`host_hangs.rs`): it clings there back down, falls
 //! the right way up and climbs back later. Threads that glitter hang below it, and give its place
 //! away to everybody who looks up. Who has no claws (`ai.json` `hangs.on_a_rope`) hangs from a rope
-//! round its waist, the right way up. Every seat works all of this out for itself from one flag.
+//! round its waist, the right way up. A fire eater (`hangs.fire_eaters`) hangs by its feet like a
+//! bat, and cinders fall from its mouth; `lamps_low.rs` turns the lamps down round it. Every seat
+//! works all of this out for itself from one flag.
 use crate::fx::viewer_m;
 use engine::ease::smoothstep;
 use engine::prelude::*;
@@ -20,6 +22,9 @@ const SWAY_M: f32 = 30.;
 const THIN_M: f32 = 0.004;
 const DROP_M: f32 = 0.013;
 
+/// So far off (m) it hangs over another spot.
+const MOVED_M: f32 = 1.5;
+
 /// How high over the floor (m) the feet of whoever hangs from a rope are, and how much of the rope
 /// is over its head at the least.
 const FEET_M: f32 = 2.9;
@@ -30,11 +35,18 @@ const ROPE_M: f32 = 0.7;
 pub enum By {
     Claws,
     Rope,
+    Feet,
 }
 
 impl By {
     pub fn of(ai: &HangAi, has: impl Fn(&str) -> bool) -> Self {
-        if ai.roped(has) { Self::Rope } else { Self::Claws }
+        if ai.fire_eaters.tags.iter().any(|tag| has(tag)) {
+            Self::Feet
+        } else if ai.roped(has) {
+            Self::Rope
+        } else {
+            Self::Claws
+        }
     }
 }
 
@@ -49,23 +61,45 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 }
 "#;
 
-/// The look all threads of the world share.
+/// Cinders on their way down: of a column of beads one glows after the other, and none for a while.
+const CINDERS: &str = r#"
+fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
+    var o = base;
+    let column = floor(m.uv.x + 0.5);
+    let fall = fract(m.uv.y * 0.31 + m.time * (0.5 + 0.09 * column) + column * 0.37);
+    let lit = smoothstep(0.93, 0.985, fall) * (1.0 - smoothstep(0.985, 1.0, fall));
+    o.color = vec4<f32>(0.02, 0.012, 0.01, base.color.a);
+    o.emission = vec3<f32>(1.0, 0.36, 0.08) * (9.0 * lit);
+    return o;
+}
+"#;
+
+/// The looks all threads and cinders of the world share.
 #[derive(Default)]
-pub struct Threads(Option<CustomMaterialId>);
+pub struct Threads {
+    silk: Option<CustomMaterialId>,
+    cinders: Option<CustomMaterialId>,
+}
 
 impl Threads {
-    fn look(&mut self, world: &mut World) -> EngineResult<CustomMaterialId> {
-        if self.0.is_none() {
-            self.0 = Some(world.add_material(CustomMaterial::new("roof thread", LOOK))?);
+    fn look(&mut self, world: &mut World, by: By) -> EngineResult<Option<CustomMaterialId>> {
+        let (slot, name, code) = match by {
+            By::Claws => (&mut self.silk, "roof thread", LOOK),
+            By::Feet => (&mut self.cinders, "falling cinders", CINDERS),
+            By::Rope => return Ok(None),
+        };
+        if slot.is_none() {
+            *slot = Some(world.add_material(CustomMaterial::new(name, code))?);
         }
-        Ok(self.0.expect("made above"))
+        Ok(*slot)
     }
 }
 
 /// Where one body is between its roof and the floor.
 #[derive(Default)]
 pub struct Hung {
-    roof: Option<f32>,
+    /// The spot of the floor it hangs over, and the roof there.
+    roof: Option<(Vec2, f32)>,
     /// 0 under the roof, 1 on the floor.
     down: Option<f32>,
     silk: Option<(EntityId, Place)>,
@@ -78,11 +112,21 @@ impl Hung {
     #[allow(clippy::too_many_arguments)]
     pub fn pose(&mut self, world: &mut World, threads: &mut Threads, (ai, by): (&HangAi, By), (unit, up): (UnitId, bool), place: Place, tall: f32, dt: f32, roof: impl FnOnce() -> Option<f32>) -> EngineResult<Place> {
         let at = place.position;
-        let roof = match self.roof {
-            Some(y) => y,
-            None => roof().ok_or_else(|| EngineError::InvalidValue(format!("whoever hangs at {at} has no roof over it")))?,
+        // It has come to another place: what hung over the last one goes.
+        if up && self.roof.is_some_and(|(over, _)| over.distance(Vec2::new(at.x, at.z)) > MOVED_M) {
+            self.remove(world);
+            self.roof = None;
+        }
+        // (On its way from one place to the next it may have no roof over it at all.)
+        if !up && self.roof.is_none() {
+            self.down = Some(1.);
+            return Ok(place);
+        }
+        let (over, roof) = match self.roof {
+            Some(known) => known,
+            None => (Vec2::new(at.x, at.z), roof().ok_or_else(|| EngineError::InvalidValue(format!("whoever hangs at {at} has no roof over it")))?),
         };
-        self.roof = Some(roof);
+        self.roof = Some((over, roof));
         // Whoever joins later finds it where it is.
         let to = if up { 0. } else { 1. };
         let from = self.down.unwrap_or(to);
@@ -93,18 +137,24 @@ impl Hung {
         if self.silk.is_none() && down < 1. {
             let mesh = match by {
                 By::Claws => silk(unit as u64, roof, at.y)?,
+                By::Feet => cinders(unit as u64, roof - tall * 0.9 - at.y, tall * 0.9)?,
                 By::Rope => rope(roof - feet_on_a_rope(at.y, roof, tall) - tall * 0.56)?,
             };
             let hangs_at = Place::new(at.x, roof, at.z);
             let silk = world.place(mesh, hangs_at)?;
             world.set_passable(silk, true)?;
-            if by == By::Claws {
-                let look = threads.look(world)?;
+            if let Some(look) = threads.look(world, by)? {
                 world.set_custom_material(silk, look)?;
             }
             self.silk = Some((silk, hangs_at));
         }
-        if let Some((silk, hangs_at)) = self.silk.filter(|_| viewer_m(world, at) < SWAY_M) {
+        if by == By::Feet && !up {
+            // Its cinders come from it, not from the roof.
+            if let Some((cinders, _)) = self.silk.take() {
+                world.despawn(cinders);
+            }
+        }
+        if let Some((silk, hangs_at)) = self.silk.filter(|_| by != By::Feet).filter(|_| viewer_m(world, at) < SWAY_M) {
             // The one that lets go sets them swinging.
             let swing = 1.2 + 9. * (down * (1. - down)) * 4.;
             // (A rope hangs still under its load.)
@@ -200,6 +250,25 @@ fn silk(seed: u64, roof: f32, floor: f32) -> EngineResult<Mesh> {
     Ok(m)
 }
 
+/// Columns of beads from under a mouth `below` the roof down to the floor, `long` metres:
+/// `uv` says to the shader which column a bead is of and how high it is.
+fn cinders(seed: u64, long: f32, below: f32) -> EngineResult<Mesh> {
+    let mut rng = SplitMix64::new(0xc1de ^ seed);
+    let mut m = Mesh::new();
+    for column in 0..5 {
+        let (x, z) = (rng.range(-0.35, 0.35), rng.range(-0.35, 0.35));
+        for i in 0..(long / 0.11) as usize {
+            let y = 0.11 * i as f32;
+            let r = 0.016 * rng.range(0.6, 1.3);
+            let made = bead(&mut m, Vec3::new(x + rng.range(-0.03, 0.03), -below - y, z + rng.range(-0.03, 0.03)), r, rgb(20, 12, 10))?;
+            for p in made {
+                m.set_point_uv(p, [column as f32, y])?;
+            }
+        }
+    }
+    Ok(m)
+}
+
 fn rod(m: &mut Mesh, a: Vec3, b: Vec3, half: f32, c: Color) -> EngineResult<()> {
     let corners = [Vec3::X, Vec3::Z, Vec3::NEG_X, Vec3::NEG_Z].map(|d| d * half);
     let mut ring = |at: Vec3| -> EngineResult<Vec<PointId>> {
@@ -213,7 +282,7 @@ fn rod(m: &mut Mesh, a: Vec3, b: Vec3, half: f32, c: Color) -> EngineResult<()> 
     Ok(())
 }
 
-fn bead(m: &mut Mesh, at: Vec3, half: f32, c: Color) -> EngineResult<()> {
+fn bead(m: &mut Mesh, at: Vec3, half: f32, c: Color) -> EngineResult<Vec<PointId>> {
     let ring: Vec<PointId> = [Vec3::X, Vec3::Z, Vec3::NEG_X, Vec3::NEG_Z].iter().map(|d| dot(m, at + *d * half, c)).collect::<EngineResult<_>>()?;
     let (top, foot) = (dot(m, at + Vec3::Y * half * 1.4, c)?, dot(m, at - Vec3::Y * half * 1.4, c)?);
     for i in 0..4 {
@@ -221,7 +290,7 @@ fn bead(m: &mut Mesh, at: Vec3, half: f32, c: Color) -> EngineResult<()> {
         m.add_triangle(top, ring[j], ring[i])?;
         m.add_triangle(foot, ring[i], ring[j])?;
     }
-    Ok(())
+    Ok([ring, vec![top, foot]].concat())
 }
 
 fn dot(m: &mut Mesh, at: Vec3, c: Color) -> EngineResult<PointId> {

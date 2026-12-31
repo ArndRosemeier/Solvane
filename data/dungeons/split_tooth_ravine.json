@@ -3,7 +3,7 @@
   "lining": "split_granite",
   "name": "Split-Tooth Ravine",
   "place": "split_tooth_ravine",
-  "note": "A cleft in the ridge, open to the sky and roofed with fallen pines and silk. In under the wedged boulder, along the cleft to the larder where the prey hangs, past the bears’ den, and up the narrow split to the widow’s court. A second crack leads back to the wedge.",
+  "note": "A cleft in the ridge, open to the sky and roofed with fallen pines and silk. Bears live in the rock south of it, spiders in its far half, and they fight where the two halves meet. Two ways lead to the widow’s court: up the narrow split from the larder, and through the bears’ winter den and the old crack behind it.",
   "seed": 1250240,
   "lookouts": [],
   "build": {"way": {"section": "cleft"}, "rock": {"kind": "bedded", "bed_m": 3.2, "joint_m": 2.4, "jut": 1.0}},
@@ -11,39 +11,63 @@
   "entrances": [
     {"tunnel": "under_the_wedge", "pin": "split_tooth_wedge", "name": "Split-Tooth Ravine · Under the Wedge"}
   ],
-  "open_air": {"ledges": [{"piece": "first_cleft", "margin_m": 1, "wall": 5}, {"piece": "larder", "margin_m": 1, "wall": 5}, {"piece": "widows_court", "margin_m": 1, "wall": 5}, {"piece": "first_cleft_to_larder", "margin_m": 0.6, "wall": 6}, {"piece": "larder_to_widows_court", "margin_m": 0.6, "wall": 7}], "exits": ["under_the_wedge", "first_cleft_to_bears_den", "larder_to_silk_cellar", "back_crack"]},
+  "open_air": {"ledges": [{"piece": "first_cleft", "margin_m": 1, "wall": 5}, {"piece": "larder", "margin_m": 1, "wall": 5}, {"piece": "widows_court", "margin_m": 1, "wall": 5}, {"piece": "first_cleft_to_larder", "margin_m": 0.6, "wall": 6}, {"piece": "larder_to_widows_court", "margin_m": 0.6, "wall": 7}], "exits": ["under_the_wedge", "first_cleft_to_bears_den", "larder_to_silk_cellar", "back_crack", "old_crack", "rangers_climb", "rangers_window", "rangers_drop", "dowagers_stair"]},
   "pieces": {
     "rooms": [
       {"id": "first_cleft", "at": [-1190, 230, -2440], "size": [14, 16, 7], "form": {"plan": "oval", "roof": "sky"}},
       {"id": "bears_den", "at": [-1196, 226.4, -2484], "size": [10, 8, 9], "form": {"plan": "cave", "roof": "dome"}},
+      {"id": "winter_den", "at": [-1213, 225, -2536], "size": [13, 10.5, 10], "form": {"plan": "cave", "roof": "dome"}},
       {"id": "larder", "at": [-1142, 231, -2466], "size": [14, 18, 10], "form": {"plan": "cave", "roof": "sky"}},
       {"id": "silk_cellar", "at": [-1106, 225, -2438], "size": [9, 9, 9], "form": {"plan": "oval", "roof": "bell"}},
-      {"id": "widows_court", "at": [-1100, 235, -2534], "size": [17, 24, 19], "form": {"plan": "cave", "roof": "sky"}}
+      {"id": "widows_court", "at": [-1100, 235, -2534], "size": [17, 24, 19], "form": {"plan": "cave", "roof": "sky"}},
+      {"id": "honey_hall", "at": [-1166, 227, -2505], "size": [7, 6.5, 8.5], "form": {"plan": "oval", "roof": "bell"}},
+      {"id": "rangers_perch", "at": [-1170, 234.6, -2417], "size": [5, 4.5, 5], "form": {"plan": "cave", "roof": "dome"}},
+      {"id": "dowry", "at": [-1077, 226, -2458], "size": [6, 5.5, 6.5], "form": {"plan": "oval", "roof": "bell"}}
     ],
     "links": [
       {"from": "first_cleft", "to": "larder", "via": [[-1166, -2450]], "bore": [5, 10]},
       {"from": "first_cleft", "to": "bears_den", "via": [], "bore": [4.5, 5]},
+      {"from": "bears_den", "to": "winter_den", "via": [[-1203, -2508]], "bore": [4.8, 5.2]},
       {"from": "larder", "to": "silk_cellar", "via": [], "bore": [4.5, 5]},
       {"from": "larder", "to": "widows_court", "via": [[-1120, -2486], [-1124, -2506]], "bore": [4.5, 12]}
     ],
     "fixed": [
       {"id": "under_the_wedge", "kind": "tunnel", "points": [[-1256, 227.8, -2424], [-1249, 227.8, -2424], [-1214, 230, -2428], [-1190, 230, -2440]], "width_m": 6.8, "height_m": 5.5, "daylight": true},
-      {"id": "back_crack", "kind": "tunnel", "points": [[-1100, 235, -2534], [-1132, 234, -2546], [-1168, 232, -2530], [-1206, 229, -2508], [-1230, 229, -2470], [-1214, 230, -2428]], "width_m": 4.5, "height_m": 5}
+      {"id": "old_crack", "kind": "tunnel", "points": [[-1213, 225, -2536], [-1199, 225, -2541], [-1182, 226.6, -2549], [-1160, 229.6, -2554], [-1138, 232.6, -2551], [-1120, 235, -2543], [-1100, 235, -2534]], "width_m": 4.8, "height_m": 5.6},
+      {"id": "back_crack", "kind": "tunnel", "points": [[-1213, 225, -2536], [-1227, 225, -2524], [-1231, 226.6, -2500], [-1230, 229, -2470], [-1214, 230, -2428]], "width_m": 4.5, "height_m": 5},
+      {"id": "honey_slip", "kind": "tunnel", "points": [[-1196, 226.4, -2484], [-1185, 226.4, -2487], [-1178, 226.6, -2494], [-1166, 227, -2505]], "width_m": 4, "height_m": 4.6},
+      {"id": "honey_back", "kind": "tunnel", "points": [[-1166, 227, -2505], [-1160, 227, -2516], [-1160, 228.4, -2534], [-1160, 229.6, -2554]], "width_m": 4, "height_m": 4.6},
+      {"id": "rangers_climb", "kind": "tunnel", "points": [[-1190, 230, -2440], [-1187, 230, -2424], [-1186, 230, -2416], [-1181, 231.8, -2407], [-1173, 233.6, -2403], [-1167, 234.6, -2408], [-1170, 234.6, -2417]], "width_m": 4, "height_m": 4.6},
+      {"id": "rangers_window", "kind": "tunnel", "points": [[-1170, 234.6, -2417], [-1175, 234.8, -2424], [-1182, 235, -2433]], "width_m": 4, "height_m": 4.6},
+      {"id": "rangers_drop", "kind": "tunnel", "points": [[-1170, 234.6, -2417], [-1160, 235, -2428], [-1151, 235.4, -2442], [-1146, 235.4, -2454]], "width_m": 4, "height_m": 4.6},
+      {"id": "dowagers_stair", "kind": "tunnel", "points": [[-1077, 226, -2458], [-1071, 227, -2470], [-1071, 231, -2492], [-1076, 235, -2510], [-1086, 235, -2520], [-1100, 235, -2534]], "width_m": 4, "height_m": 4.6},
+      {"id": "dowry_slip", "kind": "tunnel", "points": [[-1106, 225, -2438], [-1096, 225, -2445], [-1088, 225.4, -2451], [-1077, 226, -2458]], "width_m": 4, "height_m": 4.6}
     ]
   },
   "pools": [],
   "wings": [
-    {"name": "The First Cleft", "levels": [9, 10], "pieces": ["under_the_wedge", "first_cleft", "bears_den", "first_cleft_to_bears_den", "back_crack"]},
-    {"name": "The Larder", "levels": [10, 11], "pieces": ["larder", "silk_cellar", "first_cleft_to_larder", "larder_to_silk_cellar"]},
-    {"name": "The Widow’s Court", "levels": [11, 12], "pieces": ["widows_court", "larder_to_widows_court"]}
+    {"name": "The First Cleft", "levels": [9, 10], "pieces": ["under_the_wedge", "first_cleft", "rangers_perch", "rangers_climb", "rangers_window", "rangers_drop"]},
+    {"name": "The Bears’ Half", "levels": [9, 11], "pieces": ["bears_den", "first_cleft_to_bears_den", "winter_den", "bears_den_to_winter_den", "back_crack", "old_crack", "honey_hall", "honey_slip", "honey_back"]},
+    {"name": "The Larder", "levels": [10, 11], "pieces": ["larder", "silk_cellar", "first_cleft_to_larder", "larder_to_silk_cellar", "dowry", "dowry_slip"]},
+    {"name": "The Widow’s Court", "levels": [11, 12], "pieces": ["widows_court", "larder_to_widows_court", "dowagers_stair"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "silk_line", "at": [-1101, 225, -2435], "name": "The strung way", "label": "Cut the anchor line", "lever": 270, "pull": "rope"},
-    {"kind": "door", "id": "strung_way", "at": [-1124, 233.6, -2506], "yaw": 0, "name": "The strung way", "key": "silk_line", "look": "web", "shut": "Silk, thick as felt. One line holds up all of it, and it is not here.", "says": "The anchor line parts. The web sags to the floor."},
+    {"kind": "mark", "id": "silk_line", "at": [-1121.6, 232.8, -2497], "name": "The strung way", "label": "Cut the anchor line", "lever": 270, "pull": "rope"},
+    {"kind": "door", "id": "strung_way", "at": [-1124, 233.6, -2506], "yaw": 0, "name": "The strung way", "key": "silk_line", "look": "web", "shut": "Silk, thick as felt. One taut line beside it holds up all of it.", "says": "The anchor line parts. The web sags to the floor."},
     {"kind": "door", "id": "crack_boughs", "at": [-1230, 229, -2468], "yaw": 0, "name": "The back crack", "opens": "hand", "from": "behind", "blows": 2, "look": "withies", "open": "Break the boughs", "shut": "Boughs, woven across from the far side"},
+    {"kind": "door", "id": "honey_bracken", "at": [-1160, 228.5, -2537], "yaw": 0, "name": "The bracken plug", "opens": "hand", "from": "behind", "blows": 2, "look": "withies", "open": "Tear the bracken out", "shut": "Dead bracken, stuffed in tight from the other side"},
+    {"kind": "door", "id": "stair_web", "at": [-1079, 235, -2513], "yaw": 45, "name": "The Dowager’s stair", "opens": "hand", "from": "behind", "blows": 2, "look": "web", "open": "Cut the curtain down", "shut": "A curtain of silk, hung from the other side"},
     {"kind": "mark", "id": "split_tooth_scout", "at": [-1198, 226.4, -2489], "yaw": 20, "name": "Scratched low on the wall · Went in for the honey. It is not honey season. It is bear season.", "label": "Read the scratches", "on": "slab"},
     {"kind": "cache", "look": "crock", "id": "split_den", "at": [-1190, 226.4, -2490], "name": "Ranger’s Honey Crock", "yaw": 320},
     {"kind": "cache", "look": "sack", "id": "split_cellar", "at": [-1108.5, 225, -2433], "name": "Wrapped Twice", "yaw": 160},
-    {"kind": "cache", "look": "log", "id": "split_court", "at": [-1090, 235, -2546], "name": "The Widow’s Keeping", "yaw": 330}
+    {"kind": "cache", "look": "log", "id": "split_court", "at": [-1090, 235, -2546], "name": "The Widow’s Keeping", "yaw": 330},
+    {"kind": "secret", "is": "wall", "id": "perch_wall", "at": [-1188.2, 230, -2430.5], "yaw": 190, "clues": ["footprints", "clean_joint"], "open": "Push where the boots stop", "says": "A slab swings on a greased pin. Rangers grease everything."},
+    {"kind": "cache", "look": "tin", "id": "split_perch", "at": [-1167, 234.6, -2415], "name": "Rations for a Long Watch", "yaw": 230},
+    {"kind": "secret", "is": "writing", "id": "perch_writing", "at": [-1172, 234.6, -2415.5], "yaw": 60, "open": "Read the tally", "name": "Bears 11 · Spiders 14 · Me 0, and glad of it"},
+    {"kind": "secret", "is": "wall", "id": "honey_wall", "at": [-1183, 226.4, -2489], "yaw": 315, "clues": ["scratches", "draught"], "open": "Put a shoulder to the clawed slab", "says": "It grinds aside, and the air behind it is warm and sweet."},
+    {"kind": "cache", "look": "cask", "id": "split_honey", "at": [-1163, 227, -2508], "name": "A Winter’s Worth of Honey", "yaw": 300},
+    {"kind": "secret", "is": "wall", "id": "dowry_wall", "at": [-1097.5, 225, -2444], "yaw": 305, "clues": ["light", "footprints"], "open": "Part the stone and the silk", "says": "The stone rolls on a bed of silk, without a sound."},
+    {"kind": "cache", "look": "coffer", "id": "split_dowry", "at": [-1074, 226, -2461], "name": "Nine Wedding Gifts", "yaw": 310},
+    {"kind": "secret", "is": "stone", "id": "winter_stone", "at": [-1218, 225, -2541], "yaw": 45, "open": "Work the loose stone out", "name": "What the Cubs Hid"}
   ]
 }

@@ -516,6 +516,7 @@ mod tests {
                 "crocodile_bend_sinkhole",
                 "drowned_dynamo",
                 "emberweb_rift",
+                "greybough_deep",
                 "griffin_shelf",
                 "hollow_sun",
                 "low_shift",
@@ -532,6 +533,7 @@ mod tests {
                 "the_ash_vault",
                 "the_blind_mint",
                 "the_mill_race",
+                "the_sunken_lens",
                 "undercroft_cisterns",
             ].contains(&w.id()) {
                 continue;

@@ -119,11 +119,11 @@ impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
         use landmarks::EntranceStyle::{
-            AshVault, AshWell, Barrow, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+            AshVault, AshWell, Barrow, BearDen, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
             WolfDen, Wreckers,
         };
         let own = matches!(self.entrance_style, AshVault | AshWell | Barrow | FalseSilver | Mill | Quarry | Undercroft | Wreckers);
-        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | GriffinShelf | FerrySlip | MudSlide);
+        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | BearDen | GriffinShelf | FerrySlip | MudSlide);
         own || wild || !self.landmarks.is_empty()
     }
 }
@@ -1531,8 +1531,14 @@ mod tests {
                         .unwrap_or_else(|e| panic!("{}", camp.floor_error(i, e)));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
                     clear_of_pillars(&w.pillars(), [x, f, z], &camp.id);
-                    if camp.mobs[i].hangs.is_some() {
+                    if let Some(h) = &camp.mobs[i].hangs {
                         hangs_under_a_roof(w, [x, f, z], &camp.id);
+                        for r in h.then() {
+                            let [x, z] = r.at;
+                            let f = camp_floor(&c, x, z, r.y).unwrap_or_else(|e| panic!("{}: a further roost: {e}", camp.id));
+                            assert!((f - r.y).abs() < 0.3, "{}: the floor under {:?} is at {f}, not {}", camp.id, r.at, r.y);
+                            hangs_under_a_roof(w, [x, f, z], &camp.id);
+                        }
                     }
                 }
                 // A patrol's every point stands on its own floor.
@@ -1650,7 +1656,11 @@ mod tests {
         let frames = w.frame_spots();
         // A place with a way of building of its own (a cleft that widens at
         // its foot) may have no wall a post could stand against.
-        let few = if w.file().build == Default::default() { 8 } else { 0 };
+        // Neither do passages of cut stone want timbers.
+        use solvane_areas::dungeon::RockKind;
+        let cut = |p: &solvane_areas::dungeon::PieceDef| p.rock.as_ref().is_some_and(|r| r.kind == RockKind::Dressed);
+        let dug = w.file().build == Default::default() && !w.file().pieces.iter().any(cut);
+        let few = if dug { 8 } else { 0 };
         assert!(frames.len() >= few, "{}: {} frames", w.id(), frames.len());
         for f in frames {
             assert!(

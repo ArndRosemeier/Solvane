@@ -348,7 +348,7 @@
         "mossy_rock": {
           "walls": { "set": "bedded_limestone", "tile_m": 4.0 },
           "floors": { "set": "moss_hollow", "tile_m": 3.2 },
-          "tint": { "walls": [0.7, 0.9, 0.62], "floors": [1, 1, 1] }
+          "tint": { "walls": [1.45, 1.35, 1.08], "floors": [1.3, 1.2, 1.05] }
         },
         "galleon": {
           "walls": { "set": "ship_hull", "tile_m": 4.0 },

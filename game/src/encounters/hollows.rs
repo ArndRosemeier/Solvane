@@ -676,8 +676,11 @@ mod tests {
         for (site, expected_boss, expected_lv) in guardians {
             let delve = delves.iter().find(|w| w.id() == site).unwrap();
             let camps = book.dungeon_camps(delve, &rules, &looks).unwrap();
-            assert_eq!(EncountersFile::room_pins(delve), camps.iter().map(|c|
-                (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]])).collect::<Vec<_>>());
+            // (One with a file of its own puts its people where it likes.)
+            if delve.rolled() {
+                assert_eq!(EncountersFile::room_pins(delve), camps.iter().map(|c|
+                    (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]])).collect::<Vec<_>>());
+            }
             let ctx = rules
                 .drop_context(expected_boss, expected_lv, true)
                 .unwrap();

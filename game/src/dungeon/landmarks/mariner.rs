@@ -400,23 +400,26 @@ fn first_words(k: &mut Works) -> EngineResult<()> {
     let fork = k.room("fork")?;
     let to = room.place().to_matrix().inverse().transform_point3(fork.mid);
     let look = X * to.x.signum();
-    let Some(over) = room.wall(Vec3::new(0., 5.05, 0.2), look, 14.) else { return Err(bad("the barrow's law needs the wall over the way to the graves")) };
+    // The wall is hollow and leans in, so the board hangs clear of the nearest rock behind it.
+    let half = [2.9, 0.38];
+    let behind = |x: f32, y: f32| room.wall(Vec3::new(0., y, 0.2 + x), look, 14.).map(|p| p.x.abs());
+    let near = [-half[0], -1.4, 0., 1.4, half[0]].into_iter().flat_map(|x| [5.1 - half[1], 5.1 + half[1]].map(|y| behind(x, y))).flatten().reduce(f32::min);
+    let Some(near) = near else { return Err(bad("the barrow's law needs the wall over the way to the graves")) };
+    let over = Vec3::new(look.x * near, 5.1, 0.2);
     let mut m = Casting::default();
     // Made facing +z, as lettering is, and turned to face the room: a ship's name board.
-    let half = [2.7, 0.34];
     for i in 0..2 {
         add_turned_box(&mut m.enamel, Y * (half[1] * (i as f32 - 0.5)), [X, Y, Z], Vec3::new(half[0] - 0.12 * i as f32, half[1] * 0.49, 0.06), dimmed(oak(), 0.8 + 0.12 * i as f32))?;
     }
     for s in BOTH {
         rope(&mut m.cloth, Vec3::new(s * 2.2, 0.3, 0.03), Vec3::new(s * 2.05, 1.3, -0.5), 0., 0.035)?;
-        beam(&mut m.enamel, Vec3::new(s * 1.7, 0., -0.03), Vec3::new(s * 1.7, 0., -1.1), 0.14, tarred())?;
+        beam(&mut m.enamel, Vec3::new(s * 1.7, 0., -0.03), Vec3::new(s * 1.7, 0., -1.9), 0.14, tarred())?;
     }
-    let words = Inscription::new(SignFont::Noble, 4.9, 0.27).raised(LAW, 0.02, dimmed(gold(), 1.1))?;
+    let words = Inscription::new(SignFont::Noble, 5.4, 0.32).raised(LAW, 0.02, dimmed(gold(), 1.1))?;
     m.bronze.append_translated(&words, Z * 0.062)?;
     m.lamps.push((Vec3::new(0., -0.9, 1.6), warm(), 2.4, 6.));
     let mut at = room.place();
-    at.position = at.to_matrix().transform_point3(over - look * 0.45);
+    at.position = at.to_matrix().transform_point3(over - look * 0.12);
     let yaw = at.yaw_degrees + flat::yaw_of(-look);
-    // The wall leans in over it, and the board with it.
-    k.lay(m, vec![at.with_yaw_deg(yaw).with_pitch_deg(14.)])
+    k.lay(m, vec![at.with_yaw_deg(yaw)])
 }

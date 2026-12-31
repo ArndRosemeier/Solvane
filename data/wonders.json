@@ -99,7 +99,7 @@
       "xp": 160,
       "found_m": 14,
       "parts": [
-        { "part": "root_vault", "arches": 7, "bark": [84, 60, 42], "ivy_color": [92, 134, 62], "thickness_m": 0.42, "base_prop": "pockets/prop_root_plate.glb", "lamp_color": [255, 198, 122], "lamps": 3 },
+        { "part": "root_vault", "arches": 7, "bark": [196, 184, 166], "ivy_color": [92, 134, 62], "thickness_m": 0.42, "base_prop": "pockets/prop_root_plate.glb", "lamp_color": [255, 198, 122], "lamps": 3 },
         { "part": "motes", "color": [255, 212, 132], "rate": 5.5, "spread": [0.65, 0.4, 0.65], "height_m": 2.8, "velocity": [0.0, -0.05, 0.0], "size_m": 0.024, "glow": 2.6 },
         { "part": "sound", "emitter": "wonder_root", "height_m": 3.0 }
       ]
