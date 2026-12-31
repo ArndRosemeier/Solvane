@@ -1,0 +1,27 @@
+{
+  "note": "Boars root where it is wet.",
+  "homes": {
+    "thicket": 1.0,
+    "copse": 0.8,
+    "spring": 0.8,
+    "pond": 0.7,
+    "wood": 0.45,
+    "fallen_giant": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 35,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 160,
+  "way": "herd",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ]
+}

@@ -125,6 +125,10 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("goblin_scrap_pile", "pockets/prop_goblin_scrap_pile.glb"),
     ("highland_shrine_altar", "pockets/prop_highland_shrine_altar.glb"),
     ("contested_pillar", "pockets/prop_contested_pillar.glb"),
+    ("bone_loom", "pockets/prop_bone_loom.glb"),
+    ("moth_stump", "pockets/prop_moth_stump.glb"),
+    ("dwarf_saw_pit", "pockets/prop_dwarf_saw_pit.glb"),
+    ("silver_vein_stump", "pockets/prop_silver_vein_stump.glb"),
     ("lamp_tree", "pockets/prop_lamp_tree.glb"),
     ("dwarf_beacon", "pockets/prop_dwarf_beacon.glb"),
     ("campfire_ring", "pockets/prop_campfire_ring.glb"),
@@ -207,9 +211,10 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("strewn_slag", "litter/prop_strewn_slag.glb"),
 ];
 
-/// Two of each small plant the pockets are dressed with: fern, reed, sagebrush and spinifex.
+/// Two of each small plant the pockets are dressed with: fern, reed, sagebrush and spinifex, then
+/// ferns turned to glass and moss that glows.
 /// The dry bushes are seen as far as a ring of them has to be.
-fn low_greens() -> EngineResult<[Vec<PreparedLod>; 4]> {
+fn low_greens() -> EngineResult<[Vec<PreparedLod>; 6]> {
     let lods = |models: Vec<TreeModel>, [near, far, end]: [f32; 3]| -> Vec<PreparedLod> {
         models.into_iter().map(|t| prepare_tree_lod(t, near, far, end)).collect()
     };
@@ -219,7 +224,50 @@ fn low_greens() -> EngineResult<[Vec<PreparedLod>; 4]> {
         lods(build_all(&[20u32, 21], |&k| reed_model(k))?, [28.0, 75.0, 160.0]),
         dry(WildPlant::Sagebrush)?,
         dry(WildPlant::Spinifex)?,
+        lods(glazed(build_all(&[20u32, 21], |&k| fern_model(k))?, &GLASS)?, [30.0, 80.0, 170.0]),
+        lods(glazed(build_all(&[0u32, 1], |&k| wild_plant_model(WildPlant::CushionMoss, k))?, &GLOW_MOSS)?, [24.0, 70.0, 150.0]),
     ])
+}
+
+/// What a plant's own picture turns into when something other than sap runs in it.
+struct Glaze {
+    /// Its light and dark are kept: between these two colours (sRGB).
+    dark: [f32; 3],
+    light: [f32; 3],
+    roughness: u8,
+    /// How strongly the picture shines by itself.
+    glow: f32,
+}
+
+/// The ferns of the Glass-Dew Clearing, clear as ice, with a little of the splinter's light in them.
+const GLASS: Glaze = Glaze { dark: [58., 92., 112.], light: [226., 244., 250.], roughness: 20, glow: 0.7 };
+/// The old path's moss, by which one finds the way at night.
+const GLOW_MOSS: Glaze = Glaze { dark: [26., 62., 34.], light: [150., 236., 150.], roughness: 200, glow: 1.6 };
+
+fn glazed(mut models: Vec<TreeModel>, look: &Glaze) -> EngineResult<Vec<TreeModel>> {
+    let orm = AlbedoMap { width: 2, height: 2, rgba: [255u8, look.roughness, 0, 255].repeat(4).into() };
+    for m in models.iter_mut().flat_map(|t| [&mut t.near, &mut t.mid, &mut t.far]) {
+        let Some(src) = m.albedo() else { continue };
+        let brightest = src.rgba.chunks_exact(4).filter(|px| px[3] > 128).map(|px| px[1]).max().unwrap_or(255).max(1);
+        let turn = |px: &[u8]| {
+            let t = (px[1] as f32 / brightest as f32).clamp(0., 1.);
+            let mix = |k: usize| (look.dark[k] + (look.light[k] - look.dark[k]) * t) as u8;
+            [mix(0), mix(1), mix(2), px[3]]
+        };
+        let rgba: Vec<u8> = src.rgba.chunks_exact(4).flat_map(turn).collect();
+        // Light gathers at the bright ribs and tips; the rest stays dark, or the leaf looks flat.
+        let deepened = |px: &[u8]| [0, 1, 2, 3].map(|k| if k == 3 { px[3] } else { (px[k] as u32 * px[1] as u32 * px[1] as u32 / 65025) as u8 });
+        let shine: Vec<u8> = rgba.chunks_exact(4).flat_map(deepened).collect();
+        let picture = |rgba: Vec<u8>| AlbedoMap { width: src.width, height: src.height, rgba: rgba.into() };
+        let (picture, shine) = (picture(rgba), picture(shine));
+        m.set_albedo_map(picture)?;
+        let mut maps = m.material_maps().cloned().unwrap_or_default();
+        maps.orm = Some(orm.clone());
+        maps.emissive = Some(shine);
+        maps.emissive_factor = [look.glow; 3];
+        m.set_material_maps(maps)?;
+    }
+    Ok(models)
 }
 
 /// The shards of the Star-Glass Thicket.
@@ -535,6 +583,8 @@ pub struct PocketAssets {
     /// Dry scrub of the red crags.
     sagebrush: Vec<PreparedLod>,
     spinifex: Vec<PreparedLod>,
+    glass_fern: Vec<PreparedLod>,
+    glow_moss: Vec<PreparedLod>,
     sheared_ring_terrace_ashlar: PreparedMesh,
     sheared_ring_terrace_blocks: PreparedMesh,
     sheared_ring_terrace_flags: PreparedMesh,
@@ -811,7 +861,7 @@ impl PocketAssets {
         // snags (`Decay::dead()`, sun-bleached smoky-silver bark — ZERO puffballs!).
         let (star_glass_snag, glass_grips) = glass_trees()?;
 
-        let [fern, reed, sagebrush, spinifex] = low_greens()?;
+        let [fern, reed, sagebrush, spinifex, glass_fern, glow_moss] = low_greens()?;
 
         // 5. Textured Age II Silver Concord masonry for The Sheared Ring terrace
         //    (stepped individual stone seat blocks + raised stone court rings + real
@@ -850,8 +900,8 @@ impl PocketAssets {
             glass_grips,
             fern,
             reed,
-            sagebrush,
-            spinifex,
+            sagebrush, glass_fern,
+            spinifex, glow_moss,
             sheared_ring_terrace_ashlar,
             sheared_ring_terrace_blocks,
             sheared_ring_terrace_flags,
@@ -895,6 +945,8 @@ impl PocketAssets {
             "reed" => &self.reed,
             "sagebrush" => &self.sagebrush,
             "spinifex" => &self.spinifex,
+            "glass_fern" => &self.glass_fern,
+            "glow_moss" => &self.glow_moss,
             _ => return None,
         })
     }
@@ -1998,6 +2050,8 @@ pub const LOD_FAMILIES: &[&str] = &[
     "reed",
     "sagebrush",
     "spinifex",
+    "glass_fern",
+    "glow_moss",
 ];
 
 /// What a `dress` rule places: a prop key or an LOD family, as the static

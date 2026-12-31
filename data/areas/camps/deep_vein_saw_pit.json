@@ -1,0 +1,24 @@
+{
+  "note": "Those who saw by day and drink by night, at the Charred Logging Spur.",
+  "id": "deep_vein_saw_pit",
+  "name": "The saw pit",
+  "faction": "clan_deep_vein",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "deep_vein_feller",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "deep_vein_bowman",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}
