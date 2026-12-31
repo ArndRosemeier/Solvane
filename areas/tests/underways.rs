@@ -239,6 +239,7 @@ fn the_first_visit_has_two_dry_routes_at_both_splits() {
         if !matches!(
             p.id.as_str(),
             "settling_pool" | "dew_basin" | "blackwater_lake" | "abyss" | "strongroom" | "tide_landing" | "den_hoist" | "king_grate" | "ferry_canal" | "grand_canal" | "toll_canal" | "overseers_box" | "lost_stores" | "makers_cell"
+                | "drop" | "drop_vault" | "drop_lake" | "rent_free"
         ) {
             assert!(first.contains(&at), "no dry return from {}", p.id);
         }

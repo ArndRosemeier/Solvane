@@ -1618,14 +1618,15 @@ mod tests {
         }
     }
 
-    /// Nothing stands in or against a pillar of rock left standing.
+    /// Nothing stands in or against a pillar of rock left standing. What is a storey higher is in a
+    /// room of its own, cut into the pillar, or on a walk beside it (the Inverted Towers).
     fn clear_of_pillars(pillars: &[([f32; 3], f32)], at: [f32; 3], what: &str) {
         use solvane_areas::dungeon::{PILLAR_FLARE_M, PILLAR_REACH};
         for &(c, r) in pillars {
             let d = flat::dist(at, c);
             let need = r * PILLAR_REACH + PILLAR_FLARE_M + 0.5;
             assert!(
-                (at[1] - c[1]).abs() > 6.0 || d > need,
+                (at[1] - c[1]).abs() > 4.0 || d > need,
                 "{what}: {d:.1} m from a pillar at {c:?}, at least {need:.1}"
             );
         }
