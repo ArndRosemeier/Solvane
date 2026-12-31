@@ -866,11 +866,16 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
             };
         }
         Event::CrewSays { by, .. } if !near_me(host, who, *by) => return None,
+        Event::CrewSays { word: crate::host::crew::CrewWord::Strains, .. } => return None,
+        Event::CrewSays { by, word: crate::host::crew::CrewWord::Stirs } => {
+            let source = host.rules().mobs.sources.kinds.get(&host.mob(*by)?.creature)?;
+            return Some((format!("{} {}", host.unit_name(*by), source.stirs), Tone::Taken));
+        }
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
             let tone = match word {
-                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | Calls | Drops => Tone::Taken,
-                Searches | CalmsDown | Leaves => Tone::Quiet,
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Drops => Tone::Taken,
+                Searches | CalmsDown | Leaves | Stirs | Strains => Tone::Quiet,
             };
             let rules = host.rules();
             let family = host.mob(*by).and_then(|m| rules.family(m.family(rules)?).ok());

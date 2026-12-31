@@ -187,6 +187,15 @@ pub(in crate::dungeon) fn wooden(m: &mut Mesh) -> EngineResult<()> {
     Ok(())
 }
 
+/// Old wood for posts and whatever else stands upright: `wooden` runs its
+/// grain level round them.
+pub(in crate::dungeon) fn standing_wood(m: &mut Mesh) -> EngineResult<()> {
+    if m.face_count() > 0 {
+        weather::standing_wood().apply_scaled(m, 2.2)?;
+    }
+    Ok(())
+}
+
 /// A rope of `r` metres from `a` to `b` that hangs `slack` low in its middle.
 pub(in crate::dungeon) fn rope(m: &mut Mesh, a: Vec3, b: Vec3, slack: f32, r: f32) -> EngineResult<()> {
     let path: [(Vec3, f32); 7] = std::array::from_fn(|i| {
@@ -334,6 +343,9 @@ pub(super) fn doorway(
         hit.map(|p| p.dot(dir)).ok_or_else(|| bad("a doorway needs a wall on both sides"))
     };
     let depths = [deep(-1.)?, deep(1.)?];
+    // A way that bends right behind its mouth lets one of them look past the wall.
+    let near = depths[0].min(depths[1]);
+    let depths = depths.map(|d| if d > near + 1. { near } else { d });
     let axes = [side, Y, -dir];
     let rows = (high / 0.95).round() as usize;
     let tall = high / rows as f32;

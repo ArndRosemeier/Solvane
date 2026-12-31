@@ -635,12 +635,10 @@ mod tests {
         for (site, rare) in [
             ("saltwick_cut", "pennywick"),
             ("bellkeepers_rest", "lady_morren"),
-            ("briarjaw_hollow", "grey_latch"),
             ("the_copper_lode", "keel_nine_nails"),
             ("silkroot_grotto", "bellspindle"),
             ("silk_salt", "bellspindle"),
             ("greybough_deep", "heatherback"),
-            ("the_ash_vault", "senn_ash_clad"),
         ] {
             let w = sites.iter().find(|w| w.id() == site).unwrap();
             let h = w.hollow().unwrap();

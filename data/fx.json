@@ -7,6 +7,14 @@
     "enchanted_hit": "tick_enchanted",
     "loom_key_forged": "spire_voice"
   },
+  "sources": {
+    "nest": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "egg_sac": {"stirs": "sac_quivers", "opens": "sac_bursts"},
+    "ember_sac": {"stirs": "sac_quivers", "opens": "sac_bursts"},
+    "bone_heap": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "ash_sleeper": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"}
+  },
   "summons": {
     "earth_elemental": "call_earth",
     "fire_elemental": "call_fire",

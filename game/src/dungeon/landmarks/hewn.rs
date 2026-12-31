@@ -216,6 +216,93 @@ pub(crate) fn splinter(
     s.lay(m, foot + axes[1] * h.y, axes, |i| dark.lerp(bright, shades[i]))
 }
 
+/// A face of broken rock: it starts at `foot`, runs along `u` and up `w`
+/// and looks along `out`.
+pub(crate) struct Face {
+    pub foot: Vec3,
+    pub u: Vec3,
+    pub w: Vec3,
+    pub long: f32,
+    pub high: f32,
+}
+
+/// Blocks jointed along one strike and tilted by one dip: some have fallen
+/// out, so the next ones stand proud.
+pub(crate) fn broken(
+    rng: &mut Rng,
+    [rock, ore, crystals]: [&mut Mesh; 3],
+    f: &Face,
+    cell: f32,
+    free: impl Fn(Vec3) -> bool,
+    lode_at: impl Fn(Vec3) -> Lode,
+) -> EngineResult<()> {
+    let out = f.u.cross(f.w);
+    let rows = (f.high / (cell * 0.72)).ceil() as i32;
+    let cols = (f.long / cell).ceil() as i32;
+    for row in 0..=rows {
+        for col in 0..=cols {
+            let shift = if row % 2 == 0 { 0. } else { 0.5 };
+            let along = (col as f32 + shift + rng.range([-0.16, 0.16])) * cell;
+            let up = (row as f32 + rng.range([-0.12, 0.12])) * cell * 0.72;
+            let proud = rng.f32().powi(2) * cell * 0.62 - cell * 0.42;
+            let c = f.foot + f.u * along.min(f.long) + f.w * up.min(f.high) + out * proud;
+            let half = Vec3::new(rng.range([0.52, 0.74]), rng.range([0.38, 0.56]), rng.range([0.5, 0.7])) * cell;
+            if !free(c) {
+                continue;
+            }
+            let dip = Quat::from_axis_angle(out, 0.24 + rng.range([-0.09, 0.09]))
+                * Quat::from_axis_angle(f.w, 0.3 + rng.range([-0.2, 0.2]))
+                * Quat::from_axis_angle(f.u, rng.range([-0.16, 0.1]));
+            let shade = rng.range([0.62, 1.]);
+            let axes = [dip * f.u, dip * f.w, dip * out];
+            let dress = Dress { chip_m: cell * 0.12, worn: 0.75 };
+            let lode = lode_at(c);
+            let m = if matches!(lode, Lode::None) { &mut *rock } else { &mut *ore };
+            block(m, c, axes, half, lode.dye(shade), dress, rng)?;
+            if !matches!(lode, Lode::None) {
+                // Ore breaks small: lumps stand out of the seam at every slant.
+                for _ in 0..7 {
+                    let (s, t) = (rng.range([-0.85, 0.85]), rng.range([-0.85, 0.85]));
+                    let p = c + axes[2] * half.z * 0.96 + axes[0] * s * half.x + axes[1] * t * half.y;
+                    let turn = Quat::from_axis_angle(axes[2], rng.range([0., 3.])) * Quat::from_axis_angle(axes[0], rng.range([-0.7, 0.7]));
+                    let size = Vec3::new(rng.range([0.1, 0.3]), rng.range([0.08, 0.22]), rng.range([0.08, 0.2])) * (cell / 1.5).min(1.);
+                    let dress = Dress { chip_m: size.min_element() * 0.5, worn: 1. };
+                    block(&mut *ore, p, axes.map(|a| turn * a), size, lode.dye(rng.range([0.75, 1.])), dress, rng)?;
+                }
+            }
+            if matches!(lode, Lode::Gold) {
+                // Crystals grow out of the seam, square as pyrite is.
+                for _ in 0..8 {
+                    let p = c + axes[2] * (half.z + 0.06) + axes[0] * rng.range([-0.8, 0.8]) * half.x + axes[1] * rng.range([-0.8, 0.8]) * half.y;
+                    let turn = Quat::from_rotation_y(rng.range([0., 3.])) * Quat::from_rotation_x(rng.range([0., 3.]));
+                    let size = Vec3::splat(rng.range([0.035, 0.12]));
+                    crate::dungeon::add_turned_box(crystals, p, [Vec3::X, Vec3::Y, Vec3::Z].map(|a| turn * a), size, rgb(255, 200, 84))?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// What runs through the rock at a place.
+pub(crate) enum Lode {
+    None,
+    Iron,
+    Gold,
+}
+
+impl Lode {
+    fn dye(&self, shade: f32) -> Color {
+        let [r, g, b] = match self {
+            Self::None => [255., 250., 246.],
+            Self::Iron => [255., 176., 150.],
+            Self::Gold => [255., 214., 120.],
+        }
+        .map(|c| (c * shade) as u8);
+        rgb(r, g, b)
+    }
+}
+
 /// The stone of a lining (`<name>_wall` or `<name>_floor`), so that what is
 /// built of it matches the walls it stands against.
 pub(crate) fn stone_of(set: &str, tile_m: f32, part: &mut Mesh) -> EngineResult<()> {
@@ -423,13 +510,16 @@ mod tests {
             if ![
                 "ash_well_cisterns",
                 "barrow_hill",
+                "briarjaw_hollow",
                 "crocodile_bend_sinkhole",
                 "emberweb_rift",
                 "griffin_shelf",
+                "low_shift",
                 "mist_ferry_cellars",
                 "quarry_of_ur_korrath",
                 "sea_cliff_roosts",
                 "split_tooth_ravine",
+                "the_ash_vault",
                 "the_mill_race",
                 "undercroft_cisterns",
             ].contains(&w.id()) {
@@ -440,6 +530,10 @@ mod tests {
             let pit = w.file().pit.as_ref();
             let land = |x: f32, z: f32| pit.map_or(130., |p| p.height(x, z, 126.));
             super::super::prepare(&w, &looks, &land, &mut batches, &mut lamps, &mut stops)?;
+            // (The ravine's trunks need the real land to reach across it.)
+            if w.id() != "split_tooth_ravine" {
+                super::super::built(looks.entrance_style, &w, &land, &mut batches, &mut lamps, &mut stops)?;
+            }
             let mut clear = |what: String, at: [f32; 3], berth: f32| {
                 for (place, half) in &stops {
                     let q = place.to_matrix().inverse().transform_point3(Vec3::from_array(at) + Y);

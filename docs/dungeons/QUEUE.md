@@ -36,6 +36,10 @@ broken, tell the thread "Discuss our dungeons in general" as well.
 - **Ten at once.** Keep to the files of your own place. In the shared ones (`quests.json`, `townsfolk.json`, `humanoids.json`,
   `bestiary.json`) change only your own entries, and merge often, so that conflicts stay small. Write what you made and learnt
   into `docs/dungeons/<id>.md`.
+- **A place is finished when the server has passed it.** While main fails, no finished place reaches Arnd. So after each merge
+  stay with `python3 tools/merge.py check` until it answers, and mend what is yours before anything else. A dungeon has tests in
+  three crates, not only in the game: `cargo test -p solvane_areas -p solvane_rules -p solvane_game` (its shape, its stories and
+  errands, its picture in the Athenaeum, its enemies).
 - **One agent at a time in one place.** The Underways, the Hollow Sun and Thornwall are several tasks. While one of them is
   being worked on, the others are passed over.
 - **The twelve starter caves and six delves** came out of a generator and have ordinary files now, like every other dungeon.
