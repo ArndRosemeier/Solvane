@@ -49,6 +49,7 @@
   "ember_sandstone":    {"build": "ashlar", "of": "concord_face", "behind": "ember_sandstone", "tint": [0.95, 0.6, 0.38]},
   "spore_loam":         {"build": "roots", "of": "bark", "behind": "spore_wall", "tint": [0.75, 0.6, 0.85]},
   "quay_timber":        {"build": "planks", "behind": "quay_timber", "tint": [0.62, 0.66, 0.7], "moss": 0.3},
+  "censer_crypt":       {"build": "stepped", "of": "concord_face", "behind": "ash_crypt", "tint": [0.3, 0.31, 0.35]},
   "ash_crypt":          {"build": "stepped", "of": "limestone", "behind": "ash_crypt", "tint": [0.5, 0.5, 0.54]},
   "coiners_rubble":     {"build": "rubble", "of": "limestone", "behind": "rubble", "tint": [0.7, 0.68, 0.6]},
   "red_barrow":         {"build": "megalith", "of": "red_slickrock", "behind": "barrow_wall", "tint": [0.85, 0.75, 0.7]},

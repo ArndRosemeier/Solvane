@@ -10,6 +10,27 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three hidden places: the bed of the tenth singer, the druids' last clean sap, and a badger's den that leads in past everybody.
 - For places: `creeps` on a nest lets rot spread out of it.
 
+## 1.228 (2026-12-31)
+
+- The Ash-Censer Reliquary after its first pictures: stone ribs carry the vaults, arches stand before the shelves of the dead, the flagstones are swept
+  and the ash lies along the walls. The smoke round a censer has an edge one can see (five and a half metres), and a bronze beak hangs over the door.
+
+## 1.227 (2026-12-31)
+
+- The Wreck of the Silver Sovereign made anew (levels 34 to 40). Her drowned crew still stands its watches: somebody on the gun deck strikes the ship's bell every three minutes, and only then does the next pair come on deck. Beat a pair and there is time until the next stroke; get to the bell and no watch comes any more. The sirens of the bath sing one across the water. Hands, gunners, marines, the quartermaster and the captain have bodies and clothes of their own.
+- Four hidden places aboard her, each of which leads somewhere: the berth of the boy who lived, a warm room of the old temple with a way over the sirens' heads, what the purser carried for himself, and the cabin where the captain locked up his pilot. A new quest at the Scholars' Cliff Camp asks what the pilot wrote there.
+- For builders of dungeons: `bell_s` makes a crew that keeps watches by a bell (docs/dungeons/crews.md), and the trade `siren`.
+
+## 1.226 (2026-12-31)
+
+- The glowing plugs in the flues of Bel-Khaz looked like earth elementals, and the servants of Duskhollow Keep wore
+  the colours of other people instead of their dark red livery: each name stood twice in a data file, and only the
+  last one counted. `tools/json_twice.py` finds that before a merge now.
+
+## 1.225 (2026-12-31)
+
+- Under Thornwall: the prisoners' hidden tunnel is a hole dug in bare earth, with roots and stones in its walls, no longer a neat brick vault. In the hidden still room roses hang to dry from poles between the shelves.
+
 ## 1.224 (2026-12-31)
 
 - The Rustworks: old, sooty scrap in place of bright rust on the floors and less of it, riveted plates on the iron ledge at the upper gauge.

@@ -8,6 +8,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | --- | --- |
 | A crew with rounds, runners, alarm and density | [crews.md](crews.md) |
 | Loners that follow the smell of blood, one after the other (`scents`) | [crews.md](crews.md#beasts-that-follow-blood-scents) |
+| A bell that calls the next watch, until one gets to whoever strikes it (`bell_s`) | [crews.md](crews.md#a-bell-that-calls-the-next-watch-bell_s) |
 | Prisoners at work who run once their guards are dead (`captives`); a watch that `warns` a crew below it | [captives.md](captives.md) |
 | Households behind doors of their own, who come out one after the other when they hear a fight, unless one bars them in (`neighbours`, `lay`) | [crews.md](crews.md#households-that-come-out-one-after-the-other-neighbours) |
 | A load that somebody carries on its back along the round, and drops in a fight (`hauls`) | [crews.md](crews.md#what-they-carry-hauls) |
