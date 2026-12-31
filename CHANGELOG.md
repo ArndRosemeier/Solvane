@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.282 (2026-12-31)
+
+- The conch-blowers of the Shattered Fang stand on the ground instead of sinking into it with one foot. Their pennon is a little shorter.
+
 ## 1.281 (2026-12-31)
 
 A second look at the places of level 5 to 12, walked from the way in to the boss.
