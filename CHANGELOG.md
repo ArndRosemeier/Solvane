@@ -11,6 +11,18 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Hester Fenn in Wayfarer's Rest has two new quests about the name that is missing from the reeve's roll.
 - The columns at the mouth of the Shattered Sump of Korrath reach down into the ground.
 
+## 1.204 (2026-12-31)
+
+- The Griffin Shelf, second step: the ledges are bare rock with heather, avens and gentians in the cracks, the grass that shows the wind is thick, and broken stones stand round the crown. Inside, pale limestone and the thieves' lanterns.
+- Griffins fly alone now, so one player can fight them one by one.
+- For other dungeons: `open_air.bare_rock` shows the mountain's own rock on ledges instead of trodden earth.
+
+## 1.203 (2026-12-31)
+
+- Thornwall Estate, every night from eight in the evening to six: in the great hall the family sits down to its last dinner again. They eat, drink the toast and sink down one after the other, and the Lady of the house drinks last. Whoever stands in the hall is looked at.
+- A hidden way under Thornwall: behind Captain Rook's coach house a hatch goes down into his own cellar. One of its walls is not a wall, and behind it lie the cells.
+- The cell with the candle is the one where the names are scratched into the plaster.
+
 ## 1.202 (2026-12-31)
 
 - The Drowned Dynamo after its first pictures: more lamps in the timekeeper's room, a shaft of daylight on the engine, and no more blue veins on the wall that looked like the current.

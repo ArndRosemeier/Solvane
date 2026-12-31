@@ -15,7 +15,7 @@ const Y: Vec3 = Vec3::Y;
 /// It moves only while someone is this near.
 const NEAR_M: f32 = 70.;
 /// Tufts for each square metre it blows over.
-const TUFTS_PER_M2: f32 = 0.9;
+const TUFTS_PER_M2: f32 = 4.5;
 /// How far the grass leans in still air, and lying down (degrees).
 const LEANS: [f32; 2] = [16., 72.];
 
@@ -42,12 +42,12 @@ pub struct Windy {
 /// A tuft of dry grass, its blades fanned out and seen from both sides.
 fn tuft(rng: &mut Rng) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
-    for i in 0..11 {
-        let a = TAU * (i as f32 + rng.f32() * 0.7) / 11.;
+    for i in 0..18 {
+        let a = TAU * (i as f32 + rng.f32() * 0.7) / 18.;
         let out = Vec3::new(a.sin(), 0., a.cos());
-        let side = out.cross(Y) * rng.range([0.012, 0.02]);
-        let (long, lean) = (rng.range([0.34, 0.68]), rng.range([0.12, 0.42]));
-        let foot = out * rng.range([0.01, 0.07]) - Y * 0.04;
+        let side = out.cross(Y) * rng.range([0.005, 0.009]);
+        let (long, lean) = (rng.range([0.26, 0.62]), rng.range([0.15, 0.6]));
+        let foot = out * rng.range([0.01, 0.11]) - Y * 0.04;
         let mid = foot + Y * long * 0.55 + out * long * lean * 0.35;
         let tip = foot + Y * long * (1. - lean * 0.3) + out * long * lean;
         let mut blade = Mesh::new();

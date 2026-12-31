@@ -2,28 +2,46 @@
 //! did were put here a week before the last dinner.
 use super::parts::round;
 use super::*;
+use solvane_areas::dungeon::Fitting;
 
 /// From the middle to a side under the gallery, and over it.
 const LOW_R: f32 = 11.;
 const HIGH_R: f32 = 15.;
 const GALLERY_Y: f32 = 6.;
 
-pub(super) fn cells(room: &mut Room) -> EngineResult<()> {
-    let mut count = 0;
-    for i in 0..8 {
-        let out = round(PI * 0.25 * i as f32);
-        let side = Y.cross(out);
-        for (y, r, step, size) in [(0., LOW_R, 3.05, [2., 3., 1.25]), (GALLERY_Y, HIGH_R, 3.5, [2.2, 3.3, 1.2])] {
-            for j in -1..=1 {
-                let from = side * (step * j as f32) + out * (r - 3.) + Y * y;
-                let d = room.reach(from + Y * 1.6, out, 7.);
-                let p = from + out * (d + 3. - 3.);
-                if d > 4.4 || !room.free(p, size[0] * 0.5 + 0.7) || !room.free(from, size[0] * 0.5 + 0.2) {
-                    continue;
-                }
-                count += 1;
-                cell(room, p, -out, size, count)?;
+/// Where the cells of one side of the ring stand: the foot of the back wall and the size.
+fn stands(room: &Room, out: Vec3) -> Vec<(Vec3, [f32; 3])> {
+    let side = Y.cross(out);
+    let mut all = vec![];
+    for (y, r, step, size) in [(0., LOW_R, 3.05, [2., 3., 1.25]), (GALLERY_Y, HIGH_R, 3.5, [2.2, 3.3, 1.2])] {
+        for j in -1..=1 {
+            let from = side * (step * j as f32) + out * (r - 3.) + Y * y;
+            let d = room.reach(from + Y * 1.6, out, 7.);
+            let p = from + out * d;
+            if d <= 4.4 && room.free(p, size[0] * 0.5 + 0.7) && room.free(from, size[0] * 0.5 + 0.2) {
+                all.push((p, size));
             }
+        }
+    }
+    all
+}
+
+pub(super) fn cells(room: &mut Room) -> EngineResult<()> {
+    let sides: Vec<_> = (0..8).map(|i| stands(room, round(PI * 0.25 * i as f32))).collect();
+    // The one with the candle is where the names are scratched, however many there are.
+    let names = room.w.file().fittings.iter().find_map(|f| match f {
+        Fitting::Mark { id, at, .. } if id == "thornwall/tally" => Some(Vec3::from_array(*at)),
+        _ => None,
+    });
+    let names = names.ok_or_else(|| EngineError::InvalidValue("nobody scratched the names under Thornwall".into()))?;
+    let off = |p: &Vec3| (room.world(*p) - names).length();
+    let kept = sides.iter().flatten().map(|(p, _)| *p).min_by(|a, b| off(a).total_cmp(&off(b)));
+    let mut count = 0;
+    for (i, stands) in sides.iter().enumerate() {
+        let out = round(PI * 0.25 * i as f32);
+        for (p, size) in stands {
+            count += 1;
+            cell(room, *p, -out, *size, count, kept == Some(*p))?;
         }
         gallery(room, out)?;
         // Ribs that gather over the post.
@@ -48,22 +66,25 @@ pub(super) fn cells(room: &mut Room) -> EngineResult<()> {
 }
 
 /// One cell: bars, straw, a bowl, a chain; some of the doors stand open.
-fn cell(room: &mut Room, p: Vec3, out: Vec3, size: [f32; 3], n: usize) -> EngineResult<()> {
+fn cell(room: &mut Room, p: Vec3, out: Vec3, size: [f32; 3], n: usize, kept: bool) -> EngineResult<()> {
     let side = Y.cross(out);
     room.recess(p, out, size, 0., true)?;
     let [wide, high, deep] = size;
     let front = p + out * (deep - 0.12);
     // One a doctor would remember: the door is off and a candle burns in it.
-    let kept = n == 5;
     if !kept {
         let ajar = if n % 4 == 1 { room.rng.range([50., 95.]) } else { 0. };
         room.bars(front, out, [wide - 0.02, high], ajar)?;
     }
     let mid = p + out * (deep * 0.42);
     for _ in 0..22 {
-        let q = mid + side * room.rng.range([-0.8, 0.8]) + out * room.rng.range([-0.3, 0.35]) + Y * room.rng.range([0.03, 0.08]);
-        let way = (round(room.rng.range([0., TAU])) + Y * room.rng.range([-0.1, 0.3])).normalize();
-        parts::leaf(&mut room.m.cloth, q, way, [0.42, 0.02], dimmed(rgb(150, 126, 74), room.rng.range([0.5, 1.])))?;
+        let q = mid + side * room.rng.range([-0.8, 0.8]) + out * room.rng.range([-0.3, 0.35]) + Y * room.rng.range([0.02, 0.05]);
+        let way = (round(room.rng.range([0., TAU])) + Y * room.rng.range([-0.05, 0.18])).normalize();
+        let c = dimmed(rgb(150, 126, 74), room.rng.range([0.5, 1.]));
+        // (On the rock as it is: a cell's floor is not level to its last corner.)
+        let lies = |q: Vec3| room.ground(q).map_or(q.y, |y| q.y.min(y + q.y - p.y));
+        let q = v(q.x, lies(q).min(lies(q + way * 0.4)), q.z);
+        parts::leaf(&mut room.m.cloth, q, way, [0.42, 0.02], c)?;
     }
     let ring = p + out * 0.16 + side * (wide * 0.3) + Y * 1.5;
     hoop(&mut room.m.bronze, ring, side, Y, 0.09, 0.03, old_iron())?;

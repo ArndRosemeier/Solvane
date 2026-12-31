@@ -46,6 +46,7 @@ mod play_loop;
 #[cfg(test)]
 mod population_report;
 use engine::prelude::*;
+use solvane_game::dungeon::last_evening::LastEvening;
 use solvane_game::dungeon::{keep, thornwall, veyn};
 use engine::ui_skin::ButtonKind;
 use engine_shelf::Print;
@@ -2424,10 +2425,10 @@ fn prepare_play(
         solids_check, solids_demo, stepped_out, picture_check, swim_check, swim_demo, trade_check, trade_demo,
         veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
-    let WorldBooks { mut start, hour, books, quest_book, mut folk, world_dir, air_follow, aug_ui,
+    let WorldBooks { mut start, hour, books, quest_book, mut folk, last_evening, world_dir, air_follow, aug_ui,
         bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
         wonders_ui, } =
-        prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area)?;
+        prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area, &thornwall_rules)?;
     let GateAndStart { way_in, spots, gate, gate_floor } =
         gate_and_start(&continent, &map_towns, &encounters, &camp_floors, &continent_id, &starts, rules, &mut start)?;
     let ShotStarts { mut start_floor, camp_shot, camp_eye_away, } =
@@ -2544,7 +2545,7 @@ fn prepare_play(
         dungeons, camp_fires: vec![], ground_kept: false, pocket_world: None, wonders: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw, dive_tilt: Default::default(),
         dungeon_looks, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
-        fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
+        fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined, last_evening,
         front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
         event_check, events_show, volcanoes, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
         harbour_walk, headless, height_m, hide_hud, hits_seen, hollow_walk, host, hour,
@@ -3494,6 +3495,7 @@ struct WorldBooks {
     books: Books,
     quest_book: Arc<QuestBook>,
     folk: Folk,
+    last_evening: LastEvening,
     world_dir: std::path::PathBuf,
     air_follow: Option<solvane_game::look::AirFollow>,
     aug_ui: solvane_game::augment_ui::AugmentUi,
@@ -3512,7 +3514,7 @@ struct WorldBooks {
 }
 
 /// The air, the world clock, quests and markets, death, and the books the player opens.
-fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &Arc<Continent>, rules: &'static Rules, host: &mut Host, wonders_file: &solvane_game::wonders::WondersFile, area: &Arc<solvane_areas::Area>) -> EngineResult<WorldBooks> {
+fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &Arc<Continent>, rules: &'static Rules, host: &mut Host, wonders_file: &solvane_game::wonders::WondersFile, area: &Arc<solvane_areas::Area>, estate: &thornwall::SiteRules) -> EngineResult<WorldBooks> {
     let _timed = solvane_game::loading::timeline::span("books and quests");
     // The air follows the camera from region to region (SOLVANE_AIR=off: none).
     let air_follow = light
@@ -3544,6 +3546,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         quest_book.clone(),
     )
     .map_err(bad)?;
+    let last_evening = LastEvening::new(&root(), folk.spec(), rules, |p| estate.point(p)).map_err(bad)?;
     let quest_ui = QuestUi::new(
         &root().join("ui"),
         rules,
@@ -3590,7 +3593,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .start
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
-    Ok(WorldBooks { start, hour, books, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
+    Ok(WorldBooks { start, hour, books, quest_book, folk, last_evening, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
 }
 
 /// The world's named people's quests, the public keepers and the towns' markets,

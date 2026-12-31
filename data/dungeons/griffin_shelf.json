@@ -11,7 +11,9 @@
   "entrances": [
     {"tunnel": "rangers_crawl", "pin": "griffin_shelf_crawl", "name": "The Griffin Shelf · Rangers’ Crawl"}
   ],
-  "open_air": {"ledges": [{"piece": "lower_shelf", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "flying_school", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "crown_nest", "margin_m": 3, "wall": 3, "fall": 4, "rim_m": 0}, {"piece": "lower_shelf_to_flying_school", "margin_m": 0.8, "wall": 5, "fall": 6}, {"piece": "landing", "margin_m": 1.5, "wall": 6, "fall": 6}, {"piece": "old_nest", "margin_m": 2.2, "wall": 4, "fall": 5}, {"piece": "flying_school_to_old_nest", "margin_m": 1.6, "wall": 5, "fall": 6}, {"piece": "old_nest_to_crown_nest", "margin_m": 0.8, "wall": 5, "fall": 6}], "exits": ["wind_hall_to_lower_shelf", "flying_school_to_feather_cave", "feather_cave_to_crown_nest", "landing_to_lift_room", "flying_school_to_hide"]},
+  "open_air": {
+    "bare_rock": 0.55,
+    "ledges": [{"piece": "lower_shelf", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "flying_school", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "crown_nest", "margin_m": 3, "wall": 3, "fall": 4, "rim_m": 0}, {"piece": "lower_shelf_to_flying_school", "margin_m": 0.8, "wall": 5, "fall": 6}, {"piece": "landing", "margin_m": 1.5, "wall": 6, "fall": 6}, {"piece": "old_nest", "margin_m": 2.2, "wall": 4, "fall": 5}, {"piece": "flying_school_to_old_nest", "margin_m": 1.6, "wall": 5, "fall": 6}, {"piece": "old_nest_to_crown_nest", "margin_m": 0.8, "wall": 5, "fall": 6}], "exits": ["wind_hall_to_lower_shelf", "flying_school_to_feather_cave", "feather_cave_to_crown_nest", "landing_to_lift_room", "flying_school_to_hide"]},
   "pieces": {
     "rooms": [
       {"id": "wind_hall", "at": [-1308, 394.5, -2926], "size": [9, 9, 12], "yaw_deg": -30},
