@@ -25,9 +25,10 @@ Every prompt began with:
 
 ## Paint-overs (`reference/`)
 
-`eleventh_cup`, `drum_well` and `widows_bucket` repaint the game's own frames of 2026-12-31 (hour 15.5, `calibration/continent`,
+`eleventh_cup`, `drum_well`, `widows_bucket`, `lids` and `scrub_ring` repaint the game's own frames of 2026-12-31 (hour 15.5, `calibration/continent`,
 `CONT_VIEW=shot_list`), with `meta/muse-image-2` and the frame as `--ref`: "Repaint this same frame, same camera, keep every shape in its
 place", asking for chipped well stones with rope grooves, cracked mud, tracks to the well, gravel in many sizes, twigs, bones, and rubble at the
-foot of the buttes.
+foot of the buttes; for the Lids blown sand and a missing block, for the ring dead branches and hair in the thorns.
 
-What they still have that the game does not: rubble at the foot of the buttes, a lighter and more worn rim on the well, and tracks trodden to it.
+What they still have that the game does not: rubble at the foot of the buttes, a lighter and more worn rim on the well, tracks trodden to it, and sand banked
+against the Lids.
