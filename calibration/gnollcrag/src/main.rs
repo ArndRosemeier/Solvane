@@ -220,7 +220,6 @@ fn main() -> EngineResult<()> {
                         look: DoorLook::Cave,
                         near_up: [0., 1., 0.],
                         near,
-                        near_up: [0., 1., 0.],
                         far,
                         by: None,
                         to: None,
