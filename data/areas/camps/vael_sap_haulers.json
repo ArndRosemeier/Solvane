@@ -1,0 +1,37 @@
+{
+  "note": "By night the amber goes out of the wood: a hauler and a boiler with a lantern, always on the move.",
+  "id": "vael_sap_haulers",
+  "name": "Amber haulers",
+  "patrol": {
+    "legs": [
+      4,
+      6
+    ],
+    "leg_m": [
+      60,
+      130
+    ],
+    "pause_s": [
+      4,
+      12
+    ],
+    "file_m": 2.2
+  },
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "sap_thief",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "sap_boiler",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

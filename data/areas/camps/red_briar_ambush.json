@@ -1,5 +1,5 @@
 {
-  "note": "Red-Briar highwaymen waiting in cover by the road.",
+  "note": "Red-Briar highwaymen crouching in cover by the road (docs/overland/traps.md).",
   "id": "red_briar_ambush",
   "name": "Red-Briar ambush",
   "faction": "red_briar_highwaymen",
@@ -15,13 +15,6 @@
       "creature": "red_briar_bowman",
       "count": [
         1,
-        1
-      ]
-    },
-    {
-      "creature": "red_briar_balladeer",
-      "count": [
-        0,
         1
       ]
     }

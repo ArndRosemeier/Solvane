@@ -205,6 +205,12 @@ impl Host {
         self.mechanisms.turns
     }
 
+    /// How the trap `id` of the open land stands. No walker's map knows of it, so none is made anew.
+    pub(in crate::host) fn set_stand(&mut self, id: &str, to: DoorStand) {
+        self.mechanisms.stands.insert(id.to_owned(), to);
+        self.mechanisms.turns += 1;
+    }
+
     /// The doors as a save or the host has them. The world can be restored before its doors
     /// are hung.
     pub(in crate::host) fn sync_door_stands(&mut self, stands: &BTreeMap<String, DoorStand>) {

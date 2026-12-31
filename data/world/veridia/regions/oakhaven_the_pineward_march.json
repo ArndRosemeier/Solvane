@@ -105,11 +105,13 @@
       "who": [
         {
           "recipe": "pineward_pickets",
-          "weight": 2
+          "weight": 2,
+          "sign": "militia"
         },
         {
           "recipe": "pineward_redjaw_band",
-          "weight": 3
+          "weight": 3,
+          "sign": "redjaw"
         },
         {
           "recipe": "highland_spirits",
@@ -121,7 +123,8 @@
         },
         {
           "recipe": "pineward_briar_pair",
-          "weight": 2
+          "weight": 2,
+          "sign": "robbers"
         }
       ],
       "empty": 1
@@ -133,19 +136,23 @@
       "who": [
         {
           "recipe": "pineward_pickets",
-          "weight": 2
+          "weight": 2,
+          "sign": "militia"
         },
         {
           "recipe": "pineward_redjaw_band",
-          "weight": 3
+          "weight": 3,
+          "sign": "redjaw"
         },
         {
           "recipe": "pineward_wolves",
-          "weight": 2
+          "weight": 2,
+          "sign": "beasts"
         },
         {
           "recipe": "pineward_briar_pair",
-          "weight": 2
+          "weight": 2,
+          "sign": "robbers"
         }
       ],
       "empty": 1
@@ -160,19 +167,23 @@
           "weight": 2,
           "active": [
             "night"
-          ]
+          ],
+          "sign": "spiders"
         },
         {
           "recipe": "bear_roaming",
-          "weight": 2
+          "weight": 2,
+          "sign": "beasts"
         },
         {
           "recipe": "pineward_redjaw_band",
-          "weight": 2
+          "weight": 2,
+          "sign": "redjaw"
         },
         {
           "recipe": "pineward_sick_wolves",
-          "weight": 1
+          "weight": 1,
+          "sign": "beasts"
         }
       ],
       "empty": 1

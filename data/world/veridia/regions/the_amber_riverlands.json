@@ -48,12 +48,12 @@
       "per_km2": 0.92
     },
     {
-      "recipe": "red_briar_ambush",
-      "per_km2": 1.03
-    },
-    {
       "recipe": "skirmish_riverlands",
       "per_km2": 0.5
     }
+  ],
+  "ambushes": [
+    { "stage": "felled_tree", "recipe": "red_briar_ambush", "per_km2": 0.35 },
+    { "stage": "broken_cart", "recipe": "red_briar_ambush", "per_km2": 0.08 }
   ]
 }
