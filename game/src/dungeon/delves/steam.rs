@@ -133,11 +133,11 @@ impl LiveValve {
                 .with_spread(Vec3::new(self.radius_m * 0.5, 0.1, self.radius_m * 0.5))
                 .with_velocity(Y * 3.4)
                 .with_velocity_jitter(Vec3::new(1.1, 1.0, 1.1))
-                .with_color(rgba(246, 246, 244, 105))
+                .with_color(rgba(214, 218, 220, 80))
                 .with_secondary_color(rgba(222, 226, 232, 10))
                 .with_lifetime(1.5)
                 .with_lighting(0.6)
-                .with_emissive_intensity(0.35);
+                .with_emissive_intensity(0.12);
             self.drops = Some(world.particles_mut().start(puffs)?);
         }
         let name = if stage == 2 { "steam_blow" } else { "steam_hiss" };
@@ -152,7 +152,8 @@ impl LiveValve {
             }
             return Ok(());
         }
-        let white = rgb(236, 238, 238);
+        // Never white: it is lit by the lamps, and a dark room would glow with it.
+        let white = rgb(186, 192, 196);
         let sway = Vec3::new((time * 1.3).sin(), 0., (time * 1.7).cos()) * 0.06;
         let high = 0.5 + 0.9 * creep + (HIGH_M - 1.) * column;
         let wide = 0.16 + 0.12 * creep + (self.radius_m * 0.55) * column;
@@ -160,17 +161,17 @@ impl LiveValve {
             .capsule(Vec3::NEG_Y, high)
             .taper(0.35)
             .flow(Y * (1.2 + 2. * creep + 4. * column))
-            .density(0.35 + 0.35 * creep + 0.7 * column)
+            .density(0.3 + 0.25 * creep + 0.25 * column)
             .detail(2.2)
-            .erosion(0.55 - 0.2 * column)
-            .opacity((0.25 + 0.45 * creep + 0.5 * column).min(1.))
+            .erosion(0.6 - 0.08 * column)
+            .opacity((0.22 + 0.33 * creep + 0.4 * column).min(0.72))
             .seed(3);
         // It spreads over the ring that it scalds.
         let low = FxVolume::smoke(self.center + Y * 0.3, self.radius_m * (0.5 + 0.45 * creep.max(column)), white)
             .flow(Y * 0.8)
-            .density(0.12 + 0.3 * column)
+            .density(0.1 + 0.14 * column)
             .erosion(0.6)
-            .opacity((0.5 * (creep - 0.15).max(0.) + 0.6 * column).min(1.))
+            .opacity((0.35 * (creep - 0.15).max(0.) + 0.3 * column).min(0.6))
             .seed(5);
         for (i, v) in [up, low].into_iter().enumerate() {
             match self.steam.get(i) {

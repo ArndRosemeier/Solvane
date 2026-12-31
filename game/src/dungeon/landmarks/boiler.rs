@@ -151,7 +151,7 @@ fn boiler(k: &mut Works) -> EngineResult<()> {
     profile.extend([(SHELL_HALF_M + 0.02, SHELL_M + 0.13, 0.), (front, SHELL_M + 0.13, 0.), (front, SHELL_M - 0.12, 0.), (front - 0.12, SHELL_M - 0.16, 0.), (front - 0.12, 0.05, 0.)]);
     // Its skin is the plates' own picture: patches, rust and old red paint.
     let mut skin = Mesh::new();
-    lathe(&mut skin, mid, [Z, X], &profile, 40, |s| dimmed(rgb(236, 226, 218), 0.72 + 0.07 * ((s * 5) % 4) as f32))?;
+    lathe(&mut skin, mid, [Z, X], &profile, 40, |s| dimmed(rgb(148, 178, 184), 0.72 + 0.07 * ((s * 5) % 4) as f32))?;
     for i in 0..=PLATES {
         let z = -SHELL_HALF_M + plate * i as f32;
         for off in [-0.13, 0.13] {
@@ -191,7 +191,7 @@ fn boiler(k: &mut Works) -> EngineResult<()> {
         let r = r + 0.03 * (i % 2) as f32;
         stack.extend([(a + 0.002, r, 0.), (b - 0.002, r, 0.)]);
     }
-    lathe(&mut skin, foot, [Y, X], &stack, 24, |s| dimmed(rgb(176, 168, 164), 0.72 + 0.09 * ((s * 5) % 4) as f32))?;
+    lathe(&mut skin, foot, [Y, X], &stack, 24, |s| dimmed(rgb(118, 138, 144), 0.72 + 0.09 * ((s * 5) % 4) as f32))?;
     stone_of("boiler_plate", 2.6, &mut skin)?;
     k.show(skin, vec![room.place()]);
     for i in 0..n {

@@ -3,7 +3,8 @@
  "views": {
   "landing": {"eye": [-2041.11, 18.51, 3822.94], "look": [-2028.87, 18.01, 3819.46]},
   "coal": {"eye": [-2033.19, 16.4, 3787.7], "look": [-2030.12, 15.5, 3777.86]},
-  "hall": {"eye": [-2061.5, 15.8, 3769.6], "look": [-2064.0, 17.6, 3784.0]},
+  "hall": {"eye": [-2054.6, 15.8, 3791.4], "look": [-2065.0, 17.0, 3782.0]},
+  "hall_back": {"eye": [-2061.5, 15.8, 3769.6], "look": [-2064.0, 17.6, 3784.0]},
   "firebox": {"eye": [-2059.4, 15.8, 3794.6], "look": [-2064.6, 16.2, 3785.0]},
   "valve": {"eye": [-2055.0, 15.8, 3787.6], "look": [-2059.0, 15.2, 3782.8]},
   "dome": {"eye": [-2055.4, 15.8, 3776.0], "look": [-2064.0, 19.5, 3782.0]},
@@ -18,13 +19,13 @@
  "lights": {
   "torch": {"color": [170, 225, 255], "strength": 2.1, "reach_m": 10},
   "brazier": {"color": [255, 150, 80], "strength": 3.0, "reach_m": 11},
-  "fire": {"color": [255, 160, 92], "strength": 3.6, "reach_m": 12}
+  "fire": {"color": [255, 160, 92], "strength": 2.8, "reach_m": 13}
  },
- "eye_brighter_stops": 0.9,
- "eye_compensation_stops": -0.6,
+ "eye_brighter_stops": 1.5,
+ "eye_compensation_stops": -0.3,
  "gloom": {
   "fill": [170, 190, 200],
-  "strength": 0.05,
+  "strength": 0.075,
   "mist": [95, 115, 125],
   "mist_strength": 0.024,
   "mist_per_m": 0.016
@@ -58,6 +59,8 @@
    {"prop": "crate", "in": "room_1", "at": [-0.725, 0.544], "yaw_deg": 12, "scale": 1.0},
    {"prop": "torch", "in": "boiler_hall", "at": [0.886, -0.657], "yaw_deg": 0, "scale": 1.0},
    {"prop": "torch", "in": "boiler_hall", "at": [-0.886, -0.671], "yaw_deg": 0, "scale": 1.0},
+   {"prop": "torch", "in": "boiler_hall", "at": [-0.876, -0.043], "yaw_deg": 0, "scale": 1.0},
+   {"prop": "torch", "in": "boiler_hall", "at": [0.4, -0.257], "yaw_deg": 0, "scale": 1.0},
    {"prop": "torch", "in": "boiler_hall", "at": [0.876, 0.614], "yaw_deg": 0, "scale": 1.0},
    {"prop": "barrow", "in": "boiler_hall", "at": [-0.343, 0.829], "yaw_deg": 60, "scale": 1.0},
    {"prop": "crate", "in": "boiler_hall", "at": [0.876, 0.771], "yaw_deg": 14, "scale": 1.0},
