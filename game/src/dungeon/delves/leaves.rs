@@ -5,7 +5,7 @@
 use super::{cut_stone, Motion, CELL_DOOR, IRON, RAISE_OPEN_M};
 use crate::dungeon::landmarks::forms::{boss, dimmed, hoop, root};
 use crate::dungeon::landmarks::hewn::{block, Dress, SAWN};
-use crate::dungeon::landmarks::{bark, rope, silk, web, wooden};
+use crate::dungeon::landmarks::{bark, red_silk, rope, silk, web, wooden};
 use crate::dungeon::weather;
 use engine::prelude::*;
 use solvane_areas::dungeon::{DoorLook, DoorOpens, DoorSpec};
@@ -63,7 +63,7 @@ impl Leaves {
             DoorLook::Planks | DoorLook::Withies => 0.9,
             DoorLook::Boards => 0.4,
             DoorLook::Portcullis => 0.92,
-            DoorLook::Web | DoorLook::Net => 1.3,
+            DoorLook::Web | DoorLook::RedWeb | DoorLook::Net => 1.3,
             DoorLook::Stone | DoorLook::Roots => 1.8,
             DoorLook::Wall => 2.2,
         }
@@ -84,7 +84,8 @@ impl Leaves {
             DoorLook::Boards => hang.boards()?,
             DoorLook::Stone => hang.stone()?,
             DoorLook::Roots => hang.roots()?,
-            DoorLook::Web => hang.web()?,
+            DoorLook::Web => hang.web(silk())?,
+            DoorLook::RedWeb => hang.web(red_silk())?,
             DoorLook::Net => hang.net()?,
             DoorLook::Withies => hang.withies()?,
             DoorLook::Wall => return Err(EngineError::InvalidValue("a false wall is made with the wall round it".into())),
@@ -303,7 +304,7 @@ impl Hang {
     }
 
     /// Three webs one behind the other, thick enough that nobody walks in.
-    fn web(&mut self) -> EngineResult<()> {
+    fn web(&mut self, color: Color) -> EngineResult<()> {
         let mut m = Mesh::new();
         for (z, turn, torn) in [(-0.09, 0., 0.02), (0., 0.4, 0.1), (0.1, -0.3, 0.05)] {
             let c = Vec3::new(self.rng.range([-0.2, 0.2]), self.h * self.rng.range([0.44, 0.56]), z);
@@ -311,10 +312,11 @@ impl Hang {
             let tilt = Quat::from_rotation_z(turn);
             web(&mut m, c, [tilt * u, tilt * v], 1.12, torn, &mut self.rng)?;
         }
+        m.paint_all(color);
         for i in 0..9 {
             let x = self.w * ((i as f32 + 0.5) / 9. - 0.5);
             let sway = self.rng.range([-0.4, 0.4]);
-            root(&mut m, [(Vec3::new(x, -0.02, 0.05), 0.012), (Vec3::new(x + sway * 0.4, self.h * 0.5, -0.03), 0.02), (Vec3::new(x + sway, self.h + 0.05, 0.06), 0.012)], 0., silk())?;
+            root(&mut m, [(Vec3::new(x, -0.02, 0.05), 0.012), (Vec3::new(x + sway * 0.4, self.h * 0.5, -0.03), 0.02), (Vec3::new(x + sway, self.h + 0.05, 0.06), 0.012)], 0., color)?;
         }
         let sunk = Place::new(0., 0.01, 0.25).with_stretch(Vec3::new(1., 0.015, 3.));
         self.add(m, Motion::Slide([still(), sunk]), 1, false);
@@ -404,8 +406,8 @@ impl Hang {
 pub(super) mod tests {
     use super::*;
 
-    const LOOKS: [DoorLook; 7] =
-        [DoorLook::Planks, DoorLook::Boards, DoorLook::Stone, DoorLook::Roots, DoorLook::Web, DoorLook::Net, DoorLook::Withies];
+    const LOOKS: [DoorLook; 8] =
+        [DoorLook::Planks, DoorLook::Boards, DoorLook::Stone, DoorLook::Roots, DoorLook::Web, DoorLook::RedWeb, DoorLook::Net, DoorLook::Withies];
 
     fn made(look: DoorLook, opens: DoorOpens) -> Leaves {
         let spec = DoorSpec { opens, look, ..DoorSpec::keyed("a".into(), "b".into()) };

@@ -1,35 +1,24 @@
 {
  "camps": [
-  {
-   "id": "silkroot_grotto_room_0",
-   "name": "Silkroot Grotto",
-   "at": [-6.498023, -2654.1074],
-   "y": 214.7049,
-   "mobs": [
-    {"creature": "web_spinner", "level": 3, "at": [-1.1108153, 0.29763955], "yaw_deg": 14.999879, "role": "folk"},
-    {"creature": "web_spinner", "level": 3, "at": [1.1108153, -0.29763955], "yaw_deg": 14.999879, "role": "folk"}
-   ]
-  },
-  {
-   "id": "silkroot_grotto_room_1",
-   "name": "Silkroot Grotto",
-   "at": [-9.924276, -2687.5151],
-   "y": 214.61414,
-   "mobs": [
-    {"creature": "tunnel_weaver", "level": 4, "at": [-2.4550638, -0.90424573], "yaw_deg": 5.855666, "role": "folk"},
-    {"creature": "web_spinner", "level": 3, "at": [-2.2204113, 1.383753], "yaw_deg": 5.855666, "role": "folk"}
-   ]
-  },
-  {
-   "id": "silkroot_grotto_guardian",
-   "name": "Silkroot Grotto",
-   "at": [-27.832567, -2726.517],
-   "y": 212.49326,
-   "mobs": [
-    {"creature": "deep_web", "level": 3, "at": [0.0, 0.0], "yaw_deg": 24.66296, "role": "folk"},
-    {"creature": "bellspindle", "level": 4, "at": [0.0, 0.0], "yaw_deg": 24.66296, "role": "folk"}
-   ],
-   "named": [[1, 0]]
-  }
+  {"id": "silkroot_grotto_room_0", "name": "Silkroot Grotto", "at": [-6.498023, -2654.1074], "y": 214.7049, "mobs": [{"creature": "web_spinner", "level": 3, "at": [-2.4, -4.6], "yaw_deg": 15, "role": "folk"}, {"creature": "web_spinner", "level": 3, "at": [1.4, -5.0], "yaw_deg": -10, "role": "folk"}]},
+  {"id": "silkroot_grotto_room_1", "name": "Silkroot Grotto", "at": [-9.924276, -2687.5151], "y": 214.61414, "mobs": [{"creature": "tunnel_weaver", "level": 4, "at": [-2.4, -1.6], "yaw_deg": 20, "role": "folk", "hangs": 6}, {"creature": "web_spinner", "level": 3, "at": [-3.2, 2.2], "yaw_deg": 60, "role": "folk"}]},
+  {"id": "silkroot_grotto_walkers", "name": "Silkroot Grotto", "at": [2.0, -2690.9], "y": 213.5, "patrol": {"route": [[0, 0], [5.8, -0.69], [12.57, -0.1], [22.0, -1.2]], "pause_s": [3, 7], "floors": [213.5, 212.21458, 212.21458, 212.21458]}, "mobs": [{"creature": "web_spinner", "level": 3, "at": [0, 0], "yaw_deg": 0, "role": "folk"}, {"creature": "web_spinner", "level": 3, "at": [0, 2.2], "yaw_deg": 0, "role": "folk"}]},
+  {"id": "silkroot_grotto_room_2", "name": "Silkroot Grotto", "at": [38.0, -2701.0], "y": 212.21458, "mobs": [{"creature": "tunnel_weaver", "level": 3, "at": [1.0, 0.4], "yaw_deg": -60, "role": "folk"}, {"creature": "web_spinner", "level": 3, "at": [3.4, 1.8], "yaw_deg": -80, "role": "folk"}]},
+  {"id": "silkroot_grotto_pit", "name": "Silkroot Grotto", "at": [15.0, -2746.0], "y": 201.5, "mobs": [{"creature": "tunnel_weaver", "level": 4, "at": [0, 0], "yaw_deg": 80, "role": "folk"}, {"creature": "web_spinner", "level": 4, "at": [-1.2, 2.8], "yaw_deg": 95, "role": "folk"}]},
+  {"id": "silkroot_grotto_guardian", "name": "Silkroot Grotto", "at": [-27.832567, -2726.517], "y": 212.49326, "mobs": [{"creature": "deep_web", "level": 3, "at": [0, -3.0], "yaw_deg": 24.66296, "role": "folk"}, {"creature": "bellspindle", "level": 4, "at": [0, -3.0], "yaw_deg": 24.66296, "role": "folk"}], "named": [[1, 0]]}
+ ],
+ "nests": [
+  {"id": "silkroot_sac_door", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [-13.0, 214.7049, -2650.6], "yaw_deg": 110, "wakes_m": 4, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}]]},
+  {"id": "silkroot_sac_lobe", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [46.5, 212.21458, -2700.0], "yaw_deg": -90, "wakes_m": 5, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}], [{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}]]},
+  {"id": "silkroot_sac_bay", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [38.6, 212.21458, -2675.6], "yaw_deg": 180, "wakes_m": 5, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}]]},
+  {"id": "silkroot_sac_niche", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [27.0, 212.21458, -2678.6], "yaw_deg": 170, "from": "normal", "wakes_m": 4.5, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}]]},
+  {"id": "silkroot_sac_ledge", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [25.5, 212.21458, -2706.6], "yaw_deg": 20, "from": "high", "wakes_m": 4, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}]]},
+  {"id": "silkroot_sac_pit_east", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [30.5, 201.5, -2753.0], "yaw_deg": 0, "wakes_m": 5, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}], [{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}]]},
+  {"id": "silkroot_sac_pit_north", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [12.0, 201.5, -2737.6], "yaw_deg": 140, "wakes_m": 5, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}]]},
+  {"id": "silkroot_sac_pit_ramp", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [33.6, 201.5, -2736.4], "yaw_deg": -120, "from": "normal", "wakes_m": 4.5, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}]]},
+  {"id": "silkroot_sac_pit_wall", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [20.5, 201.5, -2734.0], "yaw_deg": 180, "from": "high", "wakes_m": 4, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}, {"creature": "spider_hatchling", "level": 2, "at": [-1.0, 0.6]}]]},
+  {"id": "silkroot_sac_den_west", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [-42.5, 212.49326, -2716.5], "yaw_deg": 60, "wakes_m": 5, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}], [{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}]]},
+  {"id": "silkroot_sac_den_east", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [-13.6, 212.49326, -2731.0], "yaw_deg": -80, "from": "normal", "wakes_m": 4.5, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}]]},
+  {"id": "silkroot_sac_den_back", "name": "Silkroot Grotto", "source": "egg_sac", "level": 3, "at": [-37.0, 212.49326, -2743.0], "yaw_deg": 150, "from": "high", "wakes_m": 4.5, "broods": [[{"creature": "spider_hatchling", "level": 2, "at": [1.1, 0.3]}]]}
  ]
 }

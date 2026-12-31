@@ -1,46 +1,227 @@
 {
  "camps": [
   {
+   "id": "silk_salt_first",
+   "name": "The one over the way in",
+   "at": [
+    -1766,
+    4800
+   ],
+   "y": 12.97,
+   "mobs": [
+    {
+     "creature": "tunnel_weaver",
+     "level": 3,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 90,
+     "hangs": 6.5
+    }
+   ]
+  },
+  {
    "id": "silk_salt_room_1",
    "name": "The Salt Loom",
-   "at": [-1774.6309, 4764.389],
-   "y": 9.859845,
+   "at": [
+    -1774,
+    4768
+   ],
+   "y": 9.86,
    "patrol": {
     "route": [
-     [0, 0],
-     [1.8792725, 6.2851562],
-     [3.6496582, 9.311035],
-     [5.1553955, 12.416016],
-     [6.395996, 15.600586],
-     [7.3719482, 18.86377],
-     [8.082642, 22.206543],
-     [8.567627, 26.380371]
+     [
+      0,
+      0
+     ],
+     [
+      -1,
+      -8
+     ],
+     [
+      0,
+      -16
+     ],
+     [
+      0,
+      -22
+     ]
     ],
-    "pause_s": [2, 6],
-    "floors": [9.853097, 9.88144, 9.889322, 10.014215, 10.824617, 11.867579, 12.9020815, 12.893198]
+    "pause_s": [
+     2,
+     6
+    ],
+    "floors": [
+     9.86,
+     9.86,
+     9.86,
+     9.86
+    ]
    },
-   "mobs": [{"creature": "tunnel_weaver", "level": 3, "at": [0, 0], "yaw_deg": 0}]
+   "mobs": [
+    {
+     "creature": "tunnel_weaver",
+     "level": 3,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 0
+    }
+   ]
+  },
+  {
+   "id": "silk_salt_walk",
+   "name": "Over the rope walk",
+   "at": [
+    -1774.6,
+    4751
+   ],
+   "y": 9.86,
+   "mobs": [
+    {
+     "creature": "tunnel_weaver",
+     "level": 3,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 0,
+     "hangs": 5.5
+    }
+   ]
+  },
+  {
+   "id": "silk_salt_walk_far",
+   "name": "Over the rope walk",
+   "at": [
+    -1775,
+    4762
+   ],
+   "y": 9.86,
+   "mobs": [
+    {
+     "creature": "web_spinner",
+     "level": 3,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 0,
+     "hangs": 4,
+     "from": "high"
+    }
+   ]
+  },
+  {
+   "id": "silk_salt_threshold",
+   "name": "Over the last door",
+   "at": [
+    -1769.5,
+    4732.5
+   ],
+   "y": 8,
+   "mobs": [
+    {
+     "creature": "web_spinner",
+     "level": 3,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 0,
+     "hangs": 3.5,
+     "from": "normal"
+    }
+   ]
   },
   {
    "id": "silk_salt_room_2",
    "name": "The Salt Loom",
-   "at": [-1755.015, 4834.941],
+   "at": [
+    -1755.015,
+    4834.941
+   ],
    "y": 11.623755,
    "mobs": [
-    {"creature": "tunnel_weaver", "level": 4, "at": [2.5621147, 0.52968705], "yaw_deg": -165.60532},
-    {"creature": "web_spinner", "level": 3, "at": [1.9903345, -1.6981074], "yaw_deg": -165.60532}
+    {
+     "creature": "tunnel_weaver",
+     "level": 4,
+     "at": [
+      2.5621147,
+      0.52968705
+     ],
+     "yaw_deg": -165.6,
+     "hangs": 5
+    },
+    {
+     "creature": "web_spinner",
+     "level": 3,
+     "at": [
+      1.9903345,
+      -1.6981074
+     ],
+     "yaw_deg": -165.6
+    }
    ]
   },
   {
    "id": "silk_salt_guardian",
    "name": "The Salt Loom",
-   "at": [-1764.4135, 4713.7905],
+   "at": [
+    -1764.4135,
+    4712
+   ],
    "y": 6.9721584,
    "mobs": [
-    {"creature": "deep_web", "level": 3, "at": [0, 0], "yaw_deg": -11.416225},
-    {"creature": "bellspindle", "level": 4, "at": [0, 0], "yaw_deg": -11.416225}
+    {
+     "creature": "deep_web",
+     "level": 3,
+     "at": [
+      0,
+      0.5
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "creature": "bellspindle",
+     "level": 4,
+     "at": [
+      0,
+      0.5
+     ],
+     "yaw_deg": 0
+    }
    ],
-   "named": [[1, 0]]
+   "named": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "silk_salt_guardian_brood",
+   "name": "At the edge of the great web",
+   "at": [
+    -1772.5,
+    4708
+   ],
+   "y": 6.97,
+   "mobs": [
+    {
+     "creature": "web_spinner",
+     "level": 3,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 40,
+     "hangs": 4,
+     "from": "high"
+    }
+   ]
   }
  ]
 }

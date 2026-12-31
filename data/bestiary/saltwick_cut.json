@@ -1,0 +1,13 @@
+{
+ "dungeon": {"id": "saltwick_cut", "name": "Saltwick Cut", "zone": "valenport_the_harbor_wards", "levels": [3, 4], "region": "veridia", "small": true, "lineage": null, "wings": []},
+ "creatures": [
+  {"id": "saltwick_wrecker", "name": "Saltwick wrecker", "family": "humanoid", "levels": [2, 5], "rank": "standard", "where": ["saltwick_cut"], "faction": "cliff_bandits", "note": "Hangs up a lamp where there is no harbour, and waits for the tide to bring the rest."},
+  {"id": "saltwick_breaker", "name": "Hull-breaker", "family": "humanoid", "levels": [2, 5], "rank": "standard", "where": ["saltwick_cut"], "faction": "cliff_bandits", "trade": "brawler", "note": "Opens what the sea has not opened."},
+  {"id": "saltwick_cutpurse", "name": "Pocket-cutter", "family": "humanoid", "levels": [2, 5], "rank": "standard", "where": ["saltwick_cut"], "faction": "cliff_bandits", "trade": "cutpurse", "note": "Goes through the coats of whoever washes up."},
+  {"id": "saltwick_lamp_waiter", "name": "Lamp-waiter", "family": "humanoid", "levels": [2, 5], "rank": "standard", "where": ["saltwick_cut"], "faction": "cliff_bandits", "trade": "cutpurse", "note": "Stands where the lamp does not shine."},
+  {"id": "saltwick_lookout", "name": "Shore lookout", "family": "humanoid", "levels": [2, 5], "rank": "standard", "where": ["saltwick_cut"], "faction": "cliff_bandits", "trade": "lookout", "note": "Counts sails by day. Whistles when one turns."}
+ ],
+ "bosses": [
+  {"id": "keziah_lanthorn", "name": "Keziah Lanthorn", "dungeon": "saltwick_cut", "place": "The False Light", "level": 4, "rank": "veteran", "family": "humanoid", "faction": "cliff_bandits", "trade": "firebrand", "hp": 1.1, "damage": 1.0, "region": "veridia", "guarantee_gear": true, "relic_templates": ["Keziah’s Shuttered Eye"], "abilities": [], "rotation": [], "note": "Keeps the light that is on no chart. She stole the lens out of a lighthouse, and the oil with it."}
+ ]
+}

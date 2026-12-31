@@ -35,8 +35,7 @@
    "name": "Saltwick Cut",
    "levels": [3, 3],
    "situation": "Wreckers have made a flooded salt mine their hideout.",
-   "danger": "They come in pairs out of the side galleries, and one runs for help.",
-   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
+   "danger": "They hang a lamp where nobody lives, and wait beside it for whoever walks up to it."
   },
   {
    "id": "briarjaw_hollow",

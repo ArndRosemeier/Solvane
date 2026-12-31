@@ -3,6 +3,59 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.161 (2026-12-31)
+
+- **Silkroot Grotto is a new place** (level 3 to 4, 300 m north-east of Oakhaven). Great roots come through its roofs now, and
+  the spiders' brood lies between them: white egg sacs that burst when somebody comes close, and stay empty when they are
+  destroyed from a distance. Under the canopy of bells there is a brood pit, with a gallery over it and a second way into the
+  den. A pair of spinners walks between the rooms, a weaver waits under the roof (look up), a web closes the larder, and two
+  places are hidden: one that people from Oakhaven dug, and one that is much older.
+
+## 1.160 (2026-12-31)
+
+- Nothing changes in the game. The tool that draws the pictures of dungeons builds again.
+
+## 1.159 (2026-12-31)
+
+- Places with false walls load faster: finding where such a wall belongs took a quarter of a second in tests for a dozen caves,
+  and now a fifth of that.
+
+## 1.158 (2026-12-31)
+
+- **The Copper Lode** near Brambleford is made anew (level 4 to 6). Armoured beasts that eat metal have taken over the mine: they gnawed
+  the rails, bit into the carts and dug tunnels of their own through the rock. They come out of the walls, too, where the stones
+  begin to rattle. What they gnaw protects you less for a while. Below the old galleries lies the lair of Old Greenback, the
+  biggest of them, with two ways in. Somebody hid a strong room, and somebody else walled up a gallery. Keel Nine-Nails still
+  lives there; he has moved.
+
+## 1.157 (2026-12-31)
+
+- Nothing changes in the game. When a version fails its check, the server's word names the failed tests and why.
+
+## 1.156 (2026-12-31)
+
+- Saltwick Cut, east of Valenport, is a new place (level 3 to 4). Wreckers live in the flooded salt mine now, and Keziah Lanthorn
+  leads them with a lens she stole from a lighthouse. A quay with their beds and their boat, a side store, two ways to the
+  captain, and two hidden parts are newly dug. Their lookout whistles, pairs walk the galleries, and one of them runs for help.
+  Beware of a lamp with nobody beside it. Ysolde Varre at Valenport's land gate asks about the second light.
+
+## 1.155 (2026-12-31)
+
+- Emberweb Rift near Grom-Vash is a new place (level 5). A tall cleft of black basalt with a crack of melt down its middle,
+  silk slung from wall to wall and a ledge high above the floor. Fire spiders of their own live there: they bite, and the
+  bite smoulders. Some hang under the roof and drop. Their eggs crack, then hatch, until somebody breaks them. Red Whorl
+  sits behind a veil of red silk. When she swells and glows, step back. Two rooms are hidden behind false walls, and one of
+  them opens a second way in.
+- For whoever builds dungeons: `warren_plan` prints the floor of a dungeon as it is carved, a crack of melt can run along any
+  line without burning anybody, a door can be of red silk, and the picture scene for dungeons builds again.
+
+## 1.154 (2026-12-31)
+
+- The Salt Loom near Solkara is a new cave. The pilots spun their sounding line there; now spiders sit under its roof on
+  glittering threads and drop on whoever stands below. It has a rope walk, a great loom of silk with ships' bells in it, a
+  hidden way round the rope walk, and two more hidden rooms.
+- Rath Three-Knots warns you to look up.
+
 ## 1.153 (2026-12-31)
 
 - The Underways load again: the size table of the props lacked the things on the ale thieves' table. A fast test looks for that now.

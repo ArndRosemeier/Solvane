@@ -40,6 +40,10 @@ The slow test `dungeon_camps_stand_on_floors` (`DUNGEON=<id>`) checks that in th
 
     DUNGEON=<id> cargo test -p solvane_game --lib dungeon_camps_stand_on_floors -- --ignored
 
+Where is it level enough? This prints the roof over a room as numbers, `*` where one can hang:
+
+    cargo run --release -p solvane_areas --example roofs -- <id> <x> <floor y> <z> <half wide> <half long>
+
 Look at it with the viewer; `GNOLL_DROP=0.4` shows them on the way down:
 
     WARREN_ID=<id> GNOLL_MOBS=<camp> GNOLL_VIEW=here GNOLL_EYE=x,y,z GNOLL_LOOK=x,y,z ...

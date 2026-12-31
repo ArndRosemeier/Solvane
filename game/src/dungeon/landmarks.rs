@@ -16,6 +16,7 @@ mod ash_vault;
 mod ash_well;
 mod barrow_hill;
 mod croc;
+mod ember;
 mod ferry;
 mod griffin_shelf;
 mod blocks;
@@ -41,9 +42,11 @@ mod mill_race;
 mod quarry;
 mod relics;
 mod room;
+mod salt_loom;
 pub(super) mod roost;
 mod roots;
 mod ship;
+mod silkroot;
 mod spire;
 mod stand;
 mod undercroft;
@@ -55,6 +58,7 @@ mod briarjaw;
 mod split_tooth;
 mod wild;
 mod works;
+mod wreckers;
 
 #[cfg(test)]
 pub(super) use forms::volume;
@@ -62,7 +66,7 @@ pub(super) use forms::volume;
 pub(in crate::dungeon) use forms::hoop;
 // What the doors are made of (`delves/leaves.rs`).
 pub(in crate::dungeon) use roots::bark;
-pub(in crate::dungeon) use wild::{silk, web};
+pub(in crate::dungeon) use wild::{red_silk, silk, web};
 pub(in crate::dungeon) use works::{rope, wooden};
 use forms::{beam, boss, root, shard, spike, toadstool, turned};
 
@@ -288,6 +292,8 @@ pub enum EntranceStyle {
     RoostCliff,
     /// The widow’s ravine ([`split_tooth`]).
     Ravine,
+    /// The spiders’ caves under the forest ([`silkroot`]).
+    Silkroot,
     /// The wolves’ den under the briar ([`briarjaw`]).
     WolfDen,
     /// The griffins’ ledges ([`griffin_shelf`]).
@@ -296,10 +302,16 @@ pub enum EntranceStyle {
     FerrySlip,
     /// The fallen bank ([`croc`]).
     MudSlide,
+    /// The fire spiders' cleft ([`ember`]).
+    Ember,
     /// The estate's cellars are entered by its ladders.
     Briar,
     /// The Loom-Key opens it from afar ([`veil`]).
     Veil,
+    /// A salt mine full of what came off wrecks ([`wreckers`]).
+    Wreckers,
+    /// The rope makers' salt cave ([`salt_loom`]).
+    SaltLoom,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -362,11 +374,15 @@ pub(super) fn built(
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
         EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
+        EntranceStyle::Silkroot => art = silkroot::prepare(works::Works::new(w, "bedded_limestone", 4., batches, lamps, solids))?,
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
+        EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
+        EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
+        EntranceStyle::Ember => art = ember::prepare(works::Works::new(w, ember::STONE, 3., batches, lamps, solids))?,
         EntranceStyle::Sluice if w.id() == super::underways::ID => {
             art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
         }
@@ -451,11 +467,15 @@ pub(super) fn prepare(
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
+            | EntranceStyle::Silkroot
             | EntranceStyle::WolfDen
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide
+            | EntranceStyle::Ember
             | EntranceStyle::Veil
+            | EntranceStyle::Wreckers
+            | EntranceStyle::SaltLoom
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,
