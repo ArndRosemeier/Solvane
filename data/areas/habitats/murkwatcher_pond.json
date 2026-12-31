@@ -19,5 +19,8 @@
   "active": [
     "dusk",
     "night"
+  ],
+  "prey": [
+    "fen_deer"
   ]
 }

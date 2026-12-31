@@ -1,0 +1,28 @@
+{
+  "note": "They need light to look by.",
+  "homes": {
+    "meadow": 0.9,
+    "outcrop": 1.0,
+    "boulder_field": 0.8,
+    "tor": 0.8,
+    "dry_wash": 0.6,
+    "wood_edge": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 280,
+  "way": "loner",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ],
+  "resident_chance": 0.88
+}

@@ -1,0 +1,29 @@
+{
+  "note": "The same after dark, or when the ash storm has blown its embers up. Seen from afar.",
+  "id": "lit_clinkers",
+  "name": "Lit clinker",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      60
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "lit_clinker",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

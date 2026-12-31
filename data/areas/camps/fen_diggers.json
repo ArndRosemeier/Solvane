@@ -1,0 +1,23 @@
+{
+  "note": "Red Briar men dig the barony's silver out of the peat by day and are gone before dusk (`holders` of Duskhollow Fen).",
+  "id": "fen_diggers",
+  "name": "Red Briar diggers",
+  "faction": "red_briar_highwaymen",
+  "spread_m": 3.5,
+  "mobs": [
+    {
+      "creature": "red_briar_highwayman",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "red_briar_bowman",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}
