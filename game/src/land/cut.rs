@@ -6,7 +6,34 @@
 
 use super::*;
 use engine::ground_paint::{GroundLayerMask, GroundLayers, MAX_GROUND_LAYERS};
-use solvane_areas::recipes::DungeonLining;
+use solvane_areas::pits::{Pit, DEEP_M, RADIUS_M};
+use solvane_areas::recipes::{DungeonLining, EARTH};
+
+/// How far round a pit's hole the land's voxels fall away to it, and with that count as cut (m).
+const PIT_RIM_M: f32 = 2.6;
+
+/// The boxes that keep a pit dug in the open from showing cave rock, the later one first in rank:
+/// the ground round its mouth goes on as it is painted there, and its walls and floor are earth.
+fn pit_boxes(pit: &Pit, slope: f32, paint: usize) -> [(usize, Vec3, Vec3); 2] {
+    let (at, wide) = (Vec3::from_array(pit.at), RADIUS_M + PIT_RIM_M);
+    let falls = |over: f32| 0.35 + slope * over;
+    let round = Vec3::new(wide, falls(wide) + 0.6, wide);
+    let hole = Vec3::new(RADIUS_M + 0.15, 0., RADIUS_M + 0.15);
+    let floor = Vec3::Y * (DEEP_M + 1.5);
+    [(paint, at - round, at + round), (EARTH, at - hole - floor, at + hole - Vec3::Y * falls(RADIUS_M))]
+}
+
+/// `layers` with every pit of `c` ([`solvane_areas::pits`]) lined in earth.
+pub(super) fn earth_in_pits(layers: GroundLayers, c: &Continent, pal: &Palette) -> EngineResult<GroundLayers> {
+    c.pits.all().iter().try_fold(layers, |layers, pit| {
+        let [x, _, z] = pit.at;
+        let laid = c.paint(x, z, &pal.roles);
+        let most = (0..laid.len()).max_by(|a, b| laid[*a].total_cmp(&laid[*b])).unwrap_or(EARTH);
+        pit_boxes(pit, c.slope(x, z), most)
+            .into_iter()
+            .try_fold(layers, |l, (set, min, max)| l.with_under_land_within(UnderLand { walls: set, floors: set }, min, max))
+    })
+}
 
 /// The cave rock with nothing lying on it, by place in the palette.
 #[derive(Default)]
@@ -75,12 +102,40 @@ impl CutRock {
             w[rock] += std::mem::take(&mut w[i]);
         }
     }
+
+    /// The same for earth, over a pit somebody dug in the open.
+    pub fn lay_earth(&self, w: &mut [f32]) {
+        let strewn: f32 = self.stony.iter().chain(&self.grown).filter(|&&i| i != EARTH).map(|&i| std::mem::take(&mut w[i])).sum();
+        w[EARTH] += strewn;
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use solvane_areas::data::PaintSet;
+
+    #[test]
+    fn a_pit_is_earth_inside_and_the_meadow_goes_on_round_it() {
+        let pit = Pit { id: "p".into(), at: [10., 5., 20.] };
+        let boxes = pit_boxes(&pit, 0.3, 2);
+        // The last box that holds a point wins, as in Engine.
+        let at = |p: Vec3| boxes.iter().rev().find(|(_, lo, hi)| p.cmpge(*lo).all() && p.cmple(*hi).all()).map(|b| b.0);
+        assert_eq!(at(Vec3::new(10., 5. - DEEP_M, 20.)), Some(EARTH), "its floor");
+        assert_eq!(at(Vec3::new(11.3, 3.5, 20.)), Some(EARTH), "its wall");
+        assert_eq!(at(Vec3::new(12.5, 4.4, 20.)), Some(2), "the rim that fell away");
+        assert_eq!(at(Vec3::new(10., 5., 23.)), Some(2));
+        assert_eq!(at(Vec3::new(10., 5., 26.)), None);
+    }
+
+    #[test]
+    fn over_a_pit_the_meadow_gives_way_to_earth_and_not_to_rock() {
+        let cut = CutRock { stony: vec![1], grown: vec![2], natural: Some(4), ..Default::default() };
+        let mut w = [0.25, 0.25, 0.5, 0., 0., 0., 0.];
+        cut.lay_earth(&mut w);
+        assert_eq!(w, [0.25, 0., 0., 0., 0., 0., 0.75]);
+        assert!(!cut.strewn(&w));
+    }
 
     #[test]
     fn no_loose_stone_is_painted_over_a_cut() {

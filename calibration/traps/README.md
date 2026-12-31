@@ -14,4 +14,10 @@ at eye height, dry coastal heath with short grass, thyme and low bushes, afterno
 - `broken_cart`: a trader's cart down on one side, a wheel off. Teaches: the wheel lies where one can look at its spokes.
 
 Look at ours with the example `sights`: `SIGHT=traps` (pit covered and open, snare set and sprung) and `SIGHT=ambushes` (the four
-stages, each with a bush). There is no paint-over of our own frame yet.
+stages, each with a bush). 
+
+`reference/`: `pit_in_a_meadow` repaints `pit_in_a_meadow_before`, a film frame of the pit near Cinderwick (Solvane 1.366), by the
+same model: "same camera, change only the pit: branches, and over them cut turf and loose grass of this very meadow, paler and more
+wilted than the living grass, lying flat, sagging in the middle, a few cut branch ends at the rim, a very low bank of crumbled earth.
+One has to look twice." Teaches: a pit is hidden by what grows there, not by leaves of another wood; what gives it away is that the
+grass on it lies and has wilted. (The bare rock beside it is a fault of our frame that the model kept.)
