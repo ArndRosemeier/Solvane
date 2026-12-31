@@ -14,6 +14,8 @@ Three small places ([#923](https://github.com/ArndRosemeier/Solvane/issues/923);
 | Stone | `pyre_crypt`: scorched plaster over small tiles, dry | `star_barrow`: megaliths and drystone over chalk | `flooded_dig`: striped clay, sand and shell |
 | Rooms and ways | Crosses with pointed roofs, barrel vaults | Octagons with stepped roofs, square ways | Boxes, shored trenches |
 
+**The Pyre-Field Catacombs were reworked on 2026-12-31**: rooms, enemies and secrets are in [pyre_field_catacombs.md](pyre_field_catacombs.md); this page keeps how the first rooms were built.
+
 **Files.** `data/dungeons/<id>.json` and `data/looks/dungeons/<id>.json`; set pieces in `game/src/dungeon/landmarks/graves.rs` (forms `loculi`, `burnt_floor`, `lamp_bearers`, `standing_stones`, `sap_basin`, `shoring`, `toppled_columns`, `sea_gate_mosaic`). Sexton Grieve is a person: `data/looks/humanoids.json`. The mosaic is one picture, `calibration/assets/textures/concord_mosaic`, laid once over the wall and never repeated.
 
 **Pictures.** [calibration](../../calibration/east_delves/).

@@ -61,7 +61,7 @@ The proposed level 5–40 city dungeon uses glowing Ascension Wells to connect d
 
 ## A crypt, a barrow and a dig
 
-[The Pyre-Field Catacombs, the Star-Circle Barrow and Mirelle's Flooded Dig](east-delves.md), levels 26–30, 28–32 and 42–46.
+[The Pyre-Field Catacombs, the Star-Circle Barrow and Mirelle's Flooded Dig](east-delves.md), levels 26–30, 28–32 and 42–46. The first was [reworked on 2026-12-31](pyre_field_catacombs.md).
 
 ## The Sundered Coast · two wrecks
 
