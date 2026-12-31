@@ -1391,6 +1391,9 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
         if std::env::var_os("HIDDEN").is_some() {
             let near = c.map.places.iter().min_by(|a, b| flat::dist(a.at, h.at).total_cmp(&flat::dist(b.at, h.at))).unwrap();
             println!("{} at {:?}, {:.0} m from {}, {} of level {}, {:.0} m away", h.id, h.at, flat::dist(near.at, h.at), near.id, camp.name, level(camp), flat::dist(camp.at, h.at));
+            if let Some(moths) = h.moths {
+                println!("  its moths at {moths:.0?}; one walks into it along {:.0} degrees", h.yaw_deg);
+            }
         }
         assert!(life.hidden[..i].iter().all(|o| flat::dist(o.at, h.at) >= HIDDEN_GAP_M), "{} lies near another", h.id);
         assert!(!camp.starter);
