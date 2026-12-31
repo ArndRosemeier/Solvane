@@ -28,8 +28,22 @@ pub struct Crew {
     /// draws them, one after the other in the order of `pairs`, and each is heard as it sets out.
     #[serde(default)]
     pub scents: bool,
+    /// Households along a street, each behind a door of its own. Nobody runs for help and nobody is
+    /// missed, but a fight outside brings them out, one after the other (host_crew/street.rs).
+    /// A household rests at the first point of its round, inside its house, and the rounds meet
+    /// outside.
+    #[serde(default)]
+    pub neighbours: Option<Neighbours>,
     /// What they do when an alarm does not end, or few of them are left.
     pub at_loss: AtLoss,
+}
+
+#[derive(Deserialize, Clone, Debug, Default)]
+#[serde(deny_unknown_fields)]
+pub struct Neighbours {
+    /// The camp whose call (its `alarm`: a bell, a roll) fetches the nearest of them at once.
+    #[serde(default)]
+    pub called_by: Option<String>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -241,6 +255,8 @@ pub struct Net {
     /// Per pair, the points of its round.
     pub rounds: Vec<Vec<usize>>,
     pub way_out: Vec<usize>,
+    /// Points inside a house: nobody is sent there from outside.
+    indoors: BTreeSet<usize>,
 }
 
 /// Points of two rounds this near each other (m) are one.
@@ -254,26 +270,31 @@ impl Net {
     pub fn of(crew: &Crew) -> Self {
         let mut net = Self { points: vec![crew.home.at], ..Self::default() };
         for p in &crew.pairs {
-            let line = net.lay(&p.round);
+            // Neighbours are at home each in a house of its own.
+            let line = net.lay(&p.round, crew.neighbours.is_none().then_some(0));
             if p.closed {
                 net.link(line[line.len() - 1], line[0]);
             }
             net.rounds.push(line);
         }
-        net.way_out = net.lay(crew.at_loss.way());
+        net.way_out = net.lay(crew.at_loss.way(), Some(0));
+        if crew.neighbours.is_some() {
+            net.indoors = net.rounds.iter().map(|r| r[0]).chain([0]).collect();
+        }
         net
     }
 
-    fn lay(&mut self, line: &[[f32; 3]]) -> Vec<usize> {
-        let mut last = 0;
+    /// Adds a line of points, joined to the point `from`.
+    fn lay(&mut self, line: &[[f32; 3]], from: Option<usize>) -> Vec<usize> {
+        let mut last = from;
         line.iter()
             .map(|at| {
                 let i = self.points.iter().position(|p| far(*p, *at) < SAME_M).unwrap_or_else(|| {
                     self.points.push(*at);
                     self.points.len() - 1
                 });
-                self.link(last, i);
-                last = i;
+                self.link(last.unwrap_or(i), i);
+                last = Some(i);
                 i
             })
             .collect()
@@ -285,11 +306,12 @@ impl Net {
         }
     }
 
-    /// The point nearest `at`.
+    /// The point nearest `at`, out of doors.
     pub fn nearest(&self, at: [f32; 3]) -> usize {
         (0..self.points.len())
+            .filter(|i| !self.indoors.contains(i))
             .min_by(|a, b| far(self.points[*a], at).total_cmp(&far(self.points[*b], at)))
-            .expect("the home is a point")
+            .expect("a round leads out of doors")
     }
 
     /// The shortest way from `at`, somewhere on or beside the net, to point `to`.
@@ -394,6 +416,18 @@ impl Crew {
         Ok(out)
     }
 
+    /// Nobody here runs for help or is missed.
+    pub fn each_for_itself(&self) -> bool {
+        self.scents || self.neighbours.is_some()
+    }
+
+    /// Whether every household gets to every other's doorstep.
+    fn street_is_one(&self) -> bool {
+        let net = Net::of(self);
+        let to = net.rounds[0][1];
+        net.rounds.iter().all(|r| net.way(net.points[r[0]], to).last() == Some(&net.points[to]))
+    }
+
     /// The rules of a crew that no camp has. (Its camps are checked like all others.)
     fn check(&self) -> Result<(), EncounterError> {
         let mut why = vec![];
@@ -414,6 +448,13 @@ impl Crew {
         }
         if self.scents && (self.calls || self.at_loss != AtLoss::Hold || self.pairs.iter().any(|p| p.mobs.len() > 1)) {
             why.push("goes one by one where it `scents`, and then neither `calls` nor leaves");
+        }
+        if self.neighbours.is_some() {
+            if self.scents || self.calls || self.at_loss != AtLoss::Hold || self.pairs.iter().any(|p| p.closed || p.mobs.len() > 2) {
+                why.push("of `neighbours` lives one or two to a house, goes back the way it came, and neither `scents`, `calls` nor leaves");
+            } else if self.pairs.iter().any(|p| p.round.len() < 2) || !self.street_is_one() {
+                why.push("of `neighbours` has rounds that all meet out of doors");
+            }
         }
         let ids: BTreeSet<_> = self.pairs.iter().map(|p| &p.id).collect();
         if ids.len() != self.pairs.len() {
