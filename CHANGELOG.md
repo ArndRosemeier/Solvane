@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.287 (2026-12-31)
+
+- Rogues lose the trait Seasoned Knife again (15% more health and damage from level 24, new in 1.261). It was there to even out the enemies a rogue is bad against, and a class may have such enemies: single casters, liches, outsiders and nagas are harder for a rogue again, though they still win most of those fights.
+
 ## 1.286 (2026-12-31)
 
 - For makers: the dungeon principles say that a class may have enemies it is bad against, so nobody weakens a fight for one or two classes.
