@@ -88,6 +88,19 @@
         }
       },
       {
+        "tags": [
+          "construct"
+        ],
+        "words": {
+          "runs_home": "turns round and walks to where the others are",
+          "finds_body": "stops over the broken one, and counts",
+          "searches": "goes to see who is missing from the shift",
+          "hunts": "has put its work down and comes for you",
+          "calms_down": "picks its work up again",
+          "leaves": "has nothing left to do, and goes"
+        }
+      },
+      {
         "tags": [],
         "words": {
           "runs_home": "runs to warn the others",
