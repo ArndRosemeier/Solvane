@@ -5,6 +5,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## next
 
+- The game starts again: two brooks near Solkara run where they always did, and the land round the town has room for its animals.
 - The Lost Clutch above Solkara's eastern shore lies on a level shelf now, with a nest of its own: black rock and burnt branches, three cold eggs, two empty
   hollows, and the gap where a sledge went through the rim.
 - The Slough, the wyrm's shed skin, looks like dry scaled horn, no longer glows and rests on the ground.
