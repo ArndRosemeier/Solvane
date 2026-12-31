@@ -13,6 +13,10 @@ use solvane_areas::dungeon::WallMount;
 #[serde(deny_unknown_fields)]
 struct Notice {
     piece: String,
+    /// The way (x, z) from the middle of the room to the stretch of wall where it is seen
+    /// best. Without one it takes the first free stretch, be it behind a machine.
+    #[serde(default)]
+    toward: Option<[f32; 2]>,
     title: String,
     body: String,
 }
@@ -29,16 +33,37 @@ struct Plate<T> {
 pub(super) struct Plan(Vec<Plate<([PreparedMesh; 3], Place)>>);
 pub(super) struct Scene(Vec<Plate<Vec<EntityId>>>);
 
-fn mount(w: &Warren, id: &str, solids: &[(Place, Vec3)]) -> EngineResult<WallMount> {
+/// What stands at the walls and is made later than the boards: the nests of the
+/// place (menders come out of a hatch in the wall) and what one reads, opens or finds.
+fn taken(w: &Warren) -> EngineResult<Vec<Vec3>> {
+    #[derive(serde::Deserialize)]
+    struct Nests {
+        nests: Vec<Nest>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Nest {
+        at: [f32; 3],
+    }
+    let path = crate::game_root().join(format!("../data/encounters/{}.json", w.id()));
+    let book: Nests = solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
+    let nests = book.nests.iter().map(|n| n.at);
+    Ok(nests.chain(w.fittings.fixtures.iter().map(|f| f.at)).map(Vec3::from_array).collect())
+}
+
+/// So far (m) a board keeps from each of them.
+const APART_M: f32 = 2.2;
+
+fn mount(w: &Warren, Notice { piece: id, toward, .. }: &Notice, solids: &[(Place, Vec3)], taken: &[Vec3]) -> EngineResult<WallMount> {
     let Some(PieceKind::Chamber { at, size, .. }) =
-        w.file().pieces.iter().find(|p| p.id == id).map(|p| &p.kind)
+        w.file().pieces.iter().find(|p| p.id == *id).map(|p| &p.kind)
     else {
         return Err(bad(format!("Missing notice chamber {id}")));
     };
     let max = size[0].max(size[2]) + 1.5;
-    for i in 0..32 {
-        // Rotate through the four quadrants first, then try the gaps.
-        let (x, z) = (std::f32::consts::TAU * ((i * 9) % 32) as f32 / 32. + 0.7).sin_cos();
+    // Rotate through the four quadrants first, then try the gaps.
+    let round = |i| (std::f32::consts::TAU * ((i * 9) % 32) as f32 / 32. + 0.7).sin_cos();
+    let ways = toward.map_or_else(|| (0..32).map(round).collect(), |t| vec![Vec2::from_array(t).normalize().into()]);
+    for (x, z) in ways {
         let Some(m) = w.wall_mount(*at, [x, z], EYE_M, 0.87, max) else {
             continue;
         };
@@ -48,6 +73,7 @@ fn mount(w: &Warren, id: &str, solids: &[(Place, Vec3)]) -> EngineResult<WallMou
             .dry_floor_below((at + Y * 1.6).to_array(), 2.)
             .is_some_and(|h| (h - at.y).abs() < 0.45);
         if clear
+            && taken.iter().all(|t| t.distance(face) > APART_M)
             && !solids.iter().any(|(s, h)| {
                 if s.position.distance_squared(at) > (h.length() + 4.).powi(2) {
                     return false;
@@ -144,8 +170,9 @@ impl Plan {
         let text: Vec<Notice> =
             solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
         let mut plates = Vec::new();
+        let taken = taken(w)?;
         for n in text {
-            let m = mount(w, &n.piece, solids)?;
+            let m = mount(w, &n, solids, &taken)?;
             let floor = Vec3::from_array(m.at);
             let at = place(floor + Y * EYE_M).with_yaw_deg(m.yaw_deg);
             let normal = at.to_matrix().transform_vector3(Z);
@@ -256,11 +283,14 @@ fn read_directions_from_the_floor_in_front_of_each_sign() {
     let mut solids = Vec::new();
     let prep = super::Prepared::prepare(&w, &mut solids).unwrap().unwrap();
     let mut unique = std::collections::BTreeSet::new();
+    let taken = taken(&w).unwrap();
     for p in prep.notices.0 {
         let here = Vec3::from_array(p.floor) + p.normal * 1.5;
         assert!(p.readable(here.to_array()));
         assert!(!p.readable((here + Y * 3.).to_array()));
         assert!(!p.readable((here - p.normal * 2.).to_array()));
+        assert!(taken.iter().all(|t| t.distance(Vec3::from_array(p.floor)) > APART_M), "{}", p.page.id);
+        println!("{} {:.1?}", p.page.id, p.floor);
         assert!(unique.insert(p.page.id));
     }
     assert!(unique.len() >= 21);

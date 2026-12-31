@@ -31,6 +31,8 @@
     {"id": "uw_quencher", "name": "Hiss, the Quencher", "family": "construct", "trade": "stamper", "levels": [9, 9], "rank": "veteran", "where": ["underways"], "note": "It cooled castings for forty years. Nobody told it that a visitor is not a casting."},
     {"id": "uw_split_pin", "name": "Split Pin", "family": "construct", "trade": "riveter", "levels": [9, 9], "rank": "veteran", "where": ["underways"], "note": "It has been missing one pin since the works closed, and suspects everybody."},
     {"id": "uw_dent", "name": "Dent the Stubborn", "family": "construct", "trade": "stamper", "levels": [11, 11], "rank": "veteran", "where": ["underways"], "note": "A press that got up to see why nothing came down the belt any more."},
+    {"id": "uw_blind_eft", "name": "Blind eft", "family": "reptile", "trade": "snatcher", "levels": [12, 15], "rank": "standard", "where": ["underways"], "note": "White, eyeless and as long as a boat. Hatches in lost nets, goes down to the lake when it is grown."},
+    {"id": "uw_grown_eft", "name": "Grown eft", "family": "reptile", "trade": "gulper", "levels": [13, 15], "rank": "standard", "where": ["underways"], "note": "One that has learned to spit. A few more years, and it will not fit through the passages any more."},
     {"id": "uw_sinker", "name": "Sinker", "family": "ooze", "levels": [13, 13], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_hookbill", "name": "Hookbill", "family": "reptile", "levels": [14, 14], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_last_fare", "name": "The Last Fare", "family": "skeleton", "levels": [15, 15], "rank": "veteran", "where": ["underways"]},
@@ -41,7 +43,7 @@
     {"id": "uw_pallbearer", "name": "The Pallbearer", "family": "skeleton", "levels": [20, 20], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_tenth_finger", "name": "The Tenth Finger", "family": "skeleton", "levels": [21, 21], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_breath", "name": "The Borrowed Breath", "family": "elemental_storm", "levels": [23, 23], "rank": "veteran", "where": ["underways"]},
-    {"id": "uw_rustbloom", "name": "Rustbloom", "family": "elemental_fire", "levels": [24, 24], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_rustbloom", "name": "Rustbloom", "family": "construct", "trade": "stamper", "levels": [24, 24], "rank": "veteran", "where": ["underways"], "note": "Rust grows on it in petals. The menders gave it up long ago, except for one who still tries."},
     {"id": "uw_sump", "name": "The Sump King", "family": "ooze", "levels": [24, 24], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_spore_hopper", "name": "Lanterncap hopper", "family": "crawler", "levels": [6, 10], "rank": "minion", "where": ["underways"]},
     {"id": "uw_cap_spitter", "name": "Lanterncap spitter", "family": "crawler", "trade": "spitter", "levels": [6, 10], "rank": "standard", "where": ["underways"], "note": "A hopper that has grazed too long. The mushrooms graze on it now, and it spits what it cannot swallow."},
@@ -51,10 +53,15 @@
     {"id": "uw_works_riveter", "name": "Riveter", "family": "construct", "trade": "riveter", "levels": [8, 12], "rank": "standard", "where": ["underways"], "note": "It mends what the boiler hands dent, and rivets shut whatever else moves."},
     {"id": "uw_works_hand", "name": "Boiler hand", "family": "construct", "trade": "stamper", "levels": [8, 12], "rank": "standard", "where": ["underways"], "note": "Works hand of the Rustworks: a boiler on two legs with a hammer. Its orders are to keep out whoever has no tag, and nobody has had one for sixty years."},
     {"id": "uw_lamp_crab", "name": "Lamp crab", "family": "crawler", "levels": [12, 16], "rank": "minion", "where": ["underways"]},
-    {"id": "uw_roof_sentry", "name": "Inverted sentry", "family": "construct", "levels": [15, 19], "rank": "standard", "where": ["underways"]},
-    {"id": "uw_toll_clerk", "name": "Bone toll clerk", "family": "skeleton", "levels": [18, 23], "rank": "standard", "where": ["underways"], "note": "Still collecting for a city that has been under water for centuries."},
+    {"id": "uw_roof_sentry", "name": "Stone watchman", "family": "construct", "trade": "watchman", "levels": [15, 19], "rank": "standard", "where": ["underways"], "note": "Night watch of the Inverted Towers, cut from the same marble. Its orders are to put whoever has no lease back on the ground. It has never said how far down that is."},
+    {"id": "uw_bridge_guard", "name": "Drowned bridge guard", "family": "skeleton", "trade": "shield_bearer", "levels": [19, 23], "rank": "standard", "where": ["underways"], "note": "Holds one of the city’s bridges for a toll that nobody has paid for eight centuries. Keeps the others of its post alive."},
+    {"id": "uw_bridge_bowman", "name": "Drowned bridge bowman", "family": "skeleton", "trade": "archer", "levels": [19, 23], "rank": "standard", "where": ["underways"], "note": "Shoots across the canal at whoever will not pay. Out of its sight, down on the quay, it can do nothing."},
+    {"id": "uw_bridge_chaplain", "name": "Drowned bridge chaplain", "family": "skeleton", "trade": "grave_caller", "levels": [20, 23], "rank": "standard", "where": ["underways"], "note": "Blessed the ships from the toll bridge. Now it blesses whoever falls beside it, and they get up."},
+    {"id": "uw_quay_watch", "name": "Drowned watchman", "family": "skeleton", "levels": [18, 21], "rank": "standard", "where": ["underways"], "note": "The flood watch of the quays. It was told to stand at high water, so at low water it lies down."},
+    {"id": "uw_toll_clerk", "name": "Bone toll clerk", "family": "skeleton", "trade": "dunner", "levels": [18, 23], "rank": "standard", "where": ["underways"], "note": "Still collecting for a city that has been under water for centuries."},
     {"id": "uw_toll_runner", "name": "Knuckles, the Bone Toll Runner", "family": "skeleton", "levels": [18, 23], "rank": "standard", "where": ["underways"]},
-    {"id": "uw_relief_valve", "name": "Walking relief valve", "family": "construct", "levels": [22, 26], "rank": "standard", "where": ["underways"]},
+    {"id": "uw_relief_valve", "name": "Walking relief valve", "family": "construct", "trade": "stamper", "levels": [22, 26], "rank": "standard", "where": ["underways"], "note": "A guard of the great machine, bronze, with a piston for a fist. When the pressure is too high it lets some out, and it does not look who stands there."},
+    {"id": "uw_heart_mender", "name": "Mender", "family": "construct", "trade": "mender", "levels": [22, 26], "rank": "standard", "where": ["underways"], "note": "Eight legs, a torch and a spool of wire. It comes out of a hatch when it hears a fight, and solders shut whatever you have opened."},
     {
       "id": "escaped_apprentice",
       "name": "The escaped apprentice",
@@ -197,9 +204,12 @@
       "region": "ashen_archipelago",
       "guarantee_gear": true,
       "abilities": [
-        {"id": "uw_tail_sweep", "name": "Tail Sweep", "level": 1, "cast": 2.8, "cooldown": 14, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.7}, "type": "blunt"}}}
+        {"id": "uw_tail_sweep", "name": "Tail Sweep", "level": 1, "cast": 2.6, "cooldown": 13, "dodgeable": true, "aoe": {"radius": 6.5, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.7}, "type": "blunt"}, "movement": {"knockback": 5}}},
+        {"id": "uw_haul_in", "name": "Haul In", "level": 1, "cast": 2.2, "cooldown": 17, "range": 24, "dodgeable": true, "requires": [{"if": "distance_above", "m": 7}], "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "blunt"}, "movement": {"pull_target": true}}},
+        {"id": "uw_break_the_net", "name": "Break the Net", "level": 1, "cast": 2.4, "cooldown": 15, "dodgeable": true, "range": 6, "effects": {"damage": {"amount": {"weapon": 1.45}, "type": "pierce"}}},
+        {"id": "uw_empty_the_lake", "name": "Empty the Lake", "level": 1, "cast": 3.4, "cooldown": 30, "dodgeable": true, "spell": true, "aoe": {"radius": 9, "caster_pulse": true}, "requires": [{"if": "self_hp_below", "pct": 0.65}], "effects": {"damage": {"amount": {"spell": 1.5}, "type": "cold"}, "movement": {"knockback": 4}}}
       ],
-      "rotation": [{"ability": "uw_tail_sweep"}, {"ability": "death_roll"}]
+      "rotation": [{"ability": "uw_empty_the_lake"}, {"ability": "uw_haul_in"}, {"ability": "uw_tail_sweep"}, {"ability": "uw_break_the_net"}]
     },
     {
       "id": "uw_chainwarden",
@@ -214,10 +224,11 @@
       "region": "ashen_archipelago",
       "guarantee_gear": true,
       "abilities": [
-        {"id": "uw_chain_whip", "name": "Chain Whip", "level": 1, "cast": 2.5, "cooldown": 10, "dodgeable": true, "range": 12, "effects": {"damage": {"amount": {"weapon": 1.2}, "type": "slash"}, "statuses": [{"id": "uw_chain_bind", "duration": 2, "tags": ["root"], "cc": "root", "break_chance_on_hit": 0.15}]}},
-        {"id": "uw_falling_arch", "name": "Falling Arch", "level": 1, "cast": 3.3, "cooldown": 17, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 2.1}, "type": "blunt"}}}
+        {"id": "uw_chain_whip", "name": "Chain Whip", "level": 1, "cast": 2.5, "cooldown": 10, "dodgeable": true, "range": 12, "effects": {"damage": {"amount": {"weapon": 1.1}, "type": "slash"}, "statuses": [{"id": "uw_chain_bind", "duration": 2, "tags": ["root"], "cc": "root", "break_chance_on_hit": 0.15}]}},
+        {"id": "uw_falling_arch", "name": "Falling Arch", "level": 1, "cast": 3.3, "cooldown": 17, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 2.0}, "type": "blunt"}}},
+        {"id": "uw_final_notice", "name": "Final Notice", "level": 1, "cast": 2.4, "cooldown": 14, "dodgeable": true, "range": 5, "effects": {"damage": {"amount": {"weapon": 0.8}, "type": "blunt"}, "movement": {"knockback": 9}}}
       ],
-      "rotation": [{"ability": "uw_chain_whip"}, {"ability": "uw_falling_arch"}]
+      "rotation": [{"ability": "uw_final_notice", "when": [{"if": "distance_below", "m": 5}]}, {"ability": "uw_chain_whip"}, {"ability": "uw_falling_arch"}]
     },
     {
       "id": "uw_last_toll",

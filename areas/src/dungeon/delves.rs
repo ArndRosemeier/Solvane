@@ -378,6 +378,8 @@ pub enum HazardKind {
     Orbit {
         stones: u8,
     },
+    /// Something large that swims from spot to spot of a pool and snatches at its edge (`lurker.rs`).
+    Lurker,
     /// The host staggers these beds and suppresses them when their keeper falls.
     BlightMist,
     /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
@@ -446,6 +448,12 @@ pub struct HazardZone {
     #[serde(default)]
     pub flies: Option<Flies>,
     pub escape_at: [f32; 3],
+    /// The spots on the water that a lurker goes round.
+    #[serde(default)]
+    pub swims: Vec<[f32; 3]>,
+    /// The creature whose doing it is: nothing happens while it fights, or once it is dead.
+    #[serde(default)]
+    pub keeper: Option<String>,
 }
 
 /// A winged beast that sweeps low over a spot and breathes on it, for as long as it is free to.
@@ -462,7 +470,7 @@ pub struct Flies {
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire | HazardKind::Censer | HazardKind::Swoop | HazardKind::Orbit { .. })
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire | HazardKind::Censer | HazardKind::Swoop | HazardKind::Orbit { .. } | HazardKind::Lurker)
     }
 }
 
@@ -485,6 +493,8 @@ impl HazardZone {
             push: None,
             flies: None,
             escape_at: [at[0] + radius_m + 1., at[1], at[2]],
+            swims: vec![],
+            keeper: None,
         }
     }
 
@@ -496,6 +506,7 @@ impl HazardZone {
             | HazardKind::Gust
             | HazardKind::Current
             | HazardKind::Censer
+            | HazardKind::Lurker
             | HazardKind::Swoop
             | HazardKind::BlightMist
             | HazardKind::FalseSanctuary { .. } => {
@@ -510,6 +521,9 @@ impl HazardZone {
     pub fn carries(&self, feet: [f32; 3], host_time_s: f32) -> [f32; 2] {
         if matches!(self.kind, HazardKind::Orbit { .. }) {
             return self.struck_by_stone(feet, host_time_s).unwrap_or_default();
+        }
+        if self.kind == HazardKind::Lurker {
+            return self.drags(feet, host_time_s);
         }
         let (Some(push), HazardPhase::Active(p)) = (self.push, self.phase_at(host_time_s)) else {
             return [0.; 2];
@@ -1196,6 +1210,7 @@ fn carved_warren(
         hollow: None,
         delve: None,
         dark_hour: None,
+        high_water: None,
         people: vec![],
         crossings: vec![],
         lookouts: None,
@@ -1716,7 +1731,7 @@ fn build_basalt_sump(
         period_s: 10.0,
         warn_frac: 0.25,
         active_frac: 0.30,
-        damage_per_tick: 18.0, foes_per_tick: None, push: None, flies: None,
+        damage_per_tick: 18.0, foes_per_tick: None, push: None, flies: None, swims: vec![], keeper: None,
         escape_at,
     }];
 
@@ -2208,7 +2223,7 @@ fn build_gallery_vault(
             period_s: 12.0,
             warn_frac: 0.25,
             active_frac: 0.25,
-            damage_per_tick: 10.0, foes_per_tick: None, push: None, flies: None,
+            damage_per_tick: 10.0, foes_per_tick: None, push: None, flies: None, swims: vec![], keeper: None,
             escape_at: world(col, LOWER_DROP_M, 107.5),
         });
     }

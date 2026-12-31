@@ -58,8 +58,12 @@ mod tests {
     #[test]
     fn underways_has_somebody_along_every_long_passage() {
         use engine::prelude::Vec3;
-        // (Nobody has a home on the den's stairs: the thieves come through on their rounds.)
-        const QUIET: &[&str] = &["runoff", "maintenance", "overflow", "barrel_ramp", "den_steps"];
+        // (Nobody has a home on the den's stairs: the thieves come through on their rounds. The
+        // watermen's way is a secret with somebody in its middle, the fitters' crawl one whose
+        // reward is the quiet.)
+        const QUIET: &[&str] = &[
+            "runoff", "maintenance", "overflow", "barrel_ramp", "den_steps", "watermens_walk", "watermens_way", "fitters_crawl",
+        ];
         let (w, camps) = setup();
         let mobs: usize = camps.iter().map(|c| c.mobs.len()).sum();
         let mut empty = Vec::new();
@@ -111,6 +115,40 @@ mod tests {
                 let floor = w.dry_floor_below([x, y + 1.5, z], 3.).unwrap_or_else(|| panic!("{} at {x}, {z}", p.id));
                 assert!((floor - y).abs() < 0.5, "{} at {x}, {z}: {floor} for {y}", p.id);
             }
+        }
+    }
+
+    /// Whoever wakes with the water lies where it comes: on a quay that is dry at low water.
+    #[test]
+    fn the_drowned_watch_lies_where_high_water_comes() {
+        let (w, camps) = setup();
+        let quays: Vec<_> = camps.iter().filter(|c| c.nest.as_ref().is_some_and(|n| n.by_water)).map(|c| (&c.id, c.home(0))).collect();
+        assert_eq!(quays.len(), 7);
+        let h = w.high_water().unwrap();
+        for (when, wet) in [(h.every_s - h.lasts_s / 2., true), (1., false)] {
+            w.set_water_clock(when);
+            for (id, ([x, z], y)) in &quays {
+                assert_eq!(w.flooded_at([*x, y.unwrap(), *z]), wet, "{id}");
+            }
+        }
+    }
+
+    /// The dead of the canals are no fish: they turn on whoever walks up to them on dry stone.
+    #[test]
+    fn the_city_watch_notices_whoever_walks_onto_its_bridges() {
+        let (w, camps) = setup();
+        let floor_at = camp_floor(&w);
+        let ours = |c: &&Camp| c.nest.is_none() && c.mobs.iter().any(|m| m.creature.starts_with("uw_bridge") || m.creature == "uw_quay_watch");
+        let posts: Vec<_> = camps.iter().filter(ours).collect();
+        assert_eq!(posts.len(), 5);
+        for camp in posts {
+            let ([x, z], y) = camp.home(0);
+            let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
+            host.spawn_camps(vec![camp.clone()], &floor_at).unwrap();
+            let kit = Kit::new("warrior", "human", camp.mobs[0].level);
+            host.join_as("Ava", kit, [x, y.unwrap(), z + 1.5], 0.).unwrap();
+            host.tick();
+            assert!(host.mobs().all(|m| host.fight().unit(m.unit).engaged()), "{}", camp.id);
         }
     }
 
@@ -235,7 +273,11 @@ mod tests {
     fn underways_ladders_refuges_and_deep_pulls_are_separate() {
         let (w, camps) = setup();
         let floor_at = camp_floor(&w);
-        let check = |feet, target: Option<&Camp>| {
+        // What lies in a nest, stands as a statue or hangs as a bell is meant to join in when
+        // somebody comes close. The rounds pass by others. All the rest are pulls of their own.
+        let plain = |c: &Camp| c.nest.is_none() && c.patrol.is_none() && c.mobs.iter().all(|m| m.statue.is_none());
+        let mut wrong = vec![];
+        let mut check = |feet, target: Option<&Camp>| {
             let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
             host.spawn_camps(camps.clone(), &floor_at).unwrap();
             let level = target.map_or(1, |camp| camp.mobs[0].level);
@@ -244,11 +286,13 @@ mod tests {
             host.tick();
             let pulled: Vec<_> = host
                 .mobs()
-                .filter(|m| host.fight().unit(m.unit).engaged())
+                .filter(|m| host.fight().unit(m.unit).engaged() && (target.is_none() || plain(&host.camps()[m.camp])))
                 .map(|m| host.camps()[m.camp].id.as_str())
                 .collect();
             let expected = target.map_or_else(Vec::new, |c| vec![c.id.as_str(); c.mobs.len()]);
-            assert_eq!(pulled, expected, "from {feet:?}");
+            if pulled != expected {
+                wrong.push(format!("from {feet:?}: {pulled:?}, not {expected:?}"));
+            }
         };
         let [x, z] = solvane_rules::quests::dives::find("coast/return").unwrap().at;
         let y = w.dry_floor_below([x, -96., z], 5.).unwrap();
@@ -256,9 +300,9 @@ mod tests {
         for entry in w.town_entries() {
             check(entry.landing(), None);
         }
+        // (Not the drive hall: a machine walks its round across it, one alone.)
         for id in [
             "lanterncap",
-            "drive",
             "night_market",
             "net_pier",
             "anchors",
@@ -270,13 +314,14 @@ mod tests {
         ] {
             check(w.chamber_spot(id, [0., 0.]).unwrap().0, None);
         }
-        for camp in &camps {
+        for camp in camps.iter().filter(|c| plain(c)) {
             let ([x, z], y) = camp.home(0);
             let at = [x, y.unwrap(), z];
             if w.wing_index(eye(at).to_array()).unwrap() >= 2 {
                 check(at, Some(camp));
             }
         }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     #[test]

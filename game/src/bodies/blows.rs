@@ -232,6 +232,46 @@ mod tests {
         assert!(weight(40.0) * 1.6 < 2.5);
     }
 
+    /// Someone on two legs whose hands hold a thing without moves in the book stops the game
+    /// where it comes into view. (Reads only the list of bones at the front of each file.)
+    #[test]
+    fn whatever_a_hand_holds_has_filmed_moves() {
+        use std::io::Read;
+        let data = solvane_base::repo::data();
+        let page: Page = solvane_base::files::read_json(&data.join("looks/moves.json")).unwrap();
+        let looks = crate::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let (dir, licensed) = (solvane_base::repo::game().join("assets/creatures"), solvane_base::repo::assets());
+        let files: std::collections::BTreeMap<_, _> =
+            looks.models.iter().filter(|(_, l)| l.shares_blows()).map(|(id, l)| (l.path(id, &dir, &licensed), id)).collect();
+        let mut wrong = vec![];
+        for (path, id) in files {
+            let mut file = std::fs::File::open(&path).unwrap();
+            let mut head = [0; 20];
+            file.read_exact(&mut head).unwrap();
+            let mut json = vec![0; u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize];
+            file.read_exact(&mut json).unwrap();
+            // Only the bones: the lists of the clips behind them are a hundred times as long.
+            let json = std::str::from_utf8(&json).unwrap();
+            let bones = &json[json.find("\"nodes\":[{").unwrap_or_else(|| panic!("{id} has no bones")) + 8..];
+            let nodes = serde_json::Deserializer::from_str(bones).into_iter::<serde_json::Value>().next().unwrap().unwrap();
+            let nodes = nodes.as_array().unwrap();
+            let name = |i: usize| nodes[i]["name"].as_str().unwrap_or_default();
+            if !(0..nodes.len()).any(|i| name(i) == "thigh.L") {
+                continue;
+            }
+            let held: Vec<&str> = (0..nodes.len())
+                .filter(|i| ["hand.L", "hand.R"].contains(&name(*i)))
+                .flat_map(|i| nodes[i]["children"].as_array().into_iter().flatten())
+                .map(|c| name(c.as_u64().unwrap() as usize))
+                .filter(|n| !["hand", "finger", "thumb", "arm"].iter().any(|part| n.contains(part)))
+                .collect();
+            if !held.is_empty() && !page.filmed.iter().any(|h| h.held.iter().any(|w| held.contains(&w.as_str()))) {
+                wrong.push(format!("{id} holds {held:?}: add one of them to a `held` of looks/moves.json"));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
     #[test]
     fn the_book_has_blows_for_every_kind_of_body() {
         let page: Page = solvane_base::files::read_json(&solvane_base::repo::data().join("looks/moves.json")).unwrap();

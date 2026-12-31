@@ -6,7 +6,7 @@ use super::forms::dimmed;
 use super::hewn::stone_of;
 use super::*;
 use crate::volcano::{put, quads, skin};
-use solvane_areas::dungeon::{Crossing, Realm};
+use solvane_areas::dungeon::{Crossing, PieceDef, Realm, Roof};
 use solvane_areas::noise::Rng;
 
 mod city;
@@ -53,11 +53,12 @@ pub(super) fn prepare(w: &Warren, batches: &mut Batch, lamps: &mut Vec<Lamp>, so
     let room = |id: &str| w.chamber_spot(id, [0.; 2]).map(|(p, _)| Vec3::from_array(p)).map_err(bad);
     let mut sheaf = Sheaf::default();
     heights::reserve(realm, w.file().seed, &mut sheaf);
-    pave(w, realm, batches)?;
+    let mut paved = Sheaf::default();
+    pave(w, realm, &mut paved, batches)?;
     let (sheets, drops) = city::raise(w, realm, &mut sheaf, batches, lamps, solids)?;
     art.live.extend(sheets);
     art.drops = drops;
-    clad(w, realm, &sheaf, batches)?;
+    clad(w, realm, (&sheaf, &paved), batches)?;
     // It goes when it has been let go of.
     art.until.push((gold_chain(door::hand(realm, -1.), room("anchor")? + stages::shackle())?, FREED));
     door::raise(w, realm, batches, lamps, solids)?;
@@ -161,7 +162,12 @@ fn link(m: &mut Mesh, mid: Vec3, [run, wide]: [Vec3; 2], half: f32, heat: f32) -
 /// A column of basalt from `foot` up to the height `top`, six-sided, its
 /// upper edge broken all round.
 pub(super) fn column(m: &mut Mesh, foot: Vec3, top: f32, r: f32, color: Color, rng: &mut Rng) -> EngineResult<()> {
-    let turn = rng.range([-0.09, 0.09]);
+    turned_column(m, foot, top, r, color, 0., rng)
+}
+
+/// The same, turned `out_of_line` (radians) against its sheaf.
+fn turned_column(m: &mut Mesh, foot: Vec3, top: f32, r: f32, color: Color, out_of_line: f32, rng: &mut Rng) -> EngineResult<()> {
+    let turn = rng.range([-0.09, 0.09]) + out_of_line;
     let tilt = Vec2::new(rng.range([-0.03, 0.03]), rng.range([-0.03, 0.03]));
     let mut ring = |r: f32, y: f32, color: Color| {
         (0..6)
@@ -214,9 +220,12 @@ impl Sheaf {
     }
 }
 
+/// How far the paving stones reach into the rock.
+const SUNK_M: f32 = 0.7;
+
 /// Columns stand up the sides of the crags and the feet of the mountains, in
 /// steps, wherever no way of the dungeon has shaped the ground.
-fn clad(w: &Warren, realm: &Realm, sheaf: &Sheaf, batches: &mut Batch) -> EngineResult<()> {
+fn clad(w: &Warren, realm: &Realm, (sheaf, paved): (&Sheaf, &Sheaf), batches: &mut Batch) -> EngineResult<()> {
     const PARTS: usize = 8;
     let seed = w.file().seed;
     let mut parts: Vec<Mesh> = (0..PARTS).map(|_| Mesh::new()).collect();
@@ -231,7 +240,7 @@ fn clad(w: &Warren, realm: &Realm, sheaf: &Sheaf, batches: &mut Batch) -> Engine
     let ceiling = |x: f32, z: f32, r: f32| {
         let round = (0..8).map(|k| Vec2::from_angle(TAU * k as f32 / 8.) * r * 1.9);
         let floor = round.filter_map(|d| w.realm_height(x + d.x, z + d.y)).fold(f32::MIN, f32::max);
-        w.file().crossings.iter().fold(floor - 0.35, |low, c| {
+        w.file().crossings.iter().fold(floor - SUNK_M - 0.05, |low, c| {
             let (a, b) = (Vec3::from_array(c.from), Vec3::from_array(c.to));
             let t = ((v(x, a.y, z) - a).dot(b - a) / (b - a).length_squared()).clamp(-0.08, 1.08);
             let near = flat::dist(a + (b - a) * t, [x, z]) < c.width_m * 0.5 + 3.;
@@ -271,12 +280,15 @@ fn clad(w: &Warren, realm: &Realm, sheaf: &Sheaf, batches: &mut Batch) -> Engine
             }
             let foot = h - fall * 1.5 - 4. * r;
             top = under_covered_ways(w, Vec2::new(x, z), r, [foot, top]);
+            let [foot, top] = clear_of_rooms(w, Vec2::new(x, z), r, h, [foot, top]);
             if top < foot + r {
                 continue;
             }
             let part = ((dz.atan2(dx) / TAU + 0.5) * PARTS as f32) as usize % PARTS;
             let shade = dimmed(basalt(), rng.range([0.5, 1.]));
-            column(&mut parts[part], v(dx, foot, dz), top, r, shade, &mut rng)?;
+            // Beside the paving it stands out of line: no face of it lies in the plane of a paving stone's.
+            let out_of_line = if paved.taken(Vec2::new(dx, dz), r) { 0.26 } else { 0. };
+            turned_column(&mut parts[part], v(dx, foot, dz), top, r, shade, out_of_line, &mut rng)?;
         }
     }
     for mut m in parts {
@@ -305,12 +317,41 @@ fn under_covered_ways(w: &Warren, at: Vec2, r: f32, [foot, top]: [f32; 2]) -> f3
     top
 }
 
+/// Whether a room has the sky for a roof.
+fn under_the_sky(room: &PieceDef) -> bool {
+    room.form.as_ref().is_some_and(|f| f.roof == Roof::Sky)
+}
+
+/// From where to where a column may stand that would run through a room with a
+/// roof: in the rock over it, or under its floor where the crag (`ground`
+/// high) is too low for that.
+fn clear_of_rooms(w: &Warren, column: Vec2, r: f32, ground: f32, [foot, top]: [f32; 2]) -> [f32; 2] {
+    const COVER_M: f32 = 1.;
+    let (mut foot, mut top) = (foot, top);
+    for p in &w.file().pieces {
+        let PieceKind::Chamber { at, size, yaw_deg, .. } = &p.kind else { continue };
+        if under_the_sky(p) {
+            continue;
+        }
+        let [x, z] = flat::Frame::new(*at, *yaw_deg).to_own(column);
+        let over = at[1] + size[1] + COVER_M;
+        if x.abs() > size[0] + r + 0.6 || z.abs() > size[2] + r + 0.6 || foot > over || top < at[1] - 0.35 {
+            continue;
+        }
+        if ground > over + r {
+            foot = over;
+        } else {
+            top = top.min(at[1] - 0.35);
+        }
+    }
+    [foot, top]
+}
+
 /// The floors: the heads of worn columns, side by side, wherever a way of the
 /// dungeon has levelled the rock. Each stands a finger's breadth out of it.
-fn pave(w: &Warren, realm: &Realm, batches: &mut Batch) -> EngineResult<()> {
+fn pave(w: &Warren, realm: &Realm, paved: &mut Sheaf, batches: &mut Batch) -> EngineResult<()> {
     const PARTS: usize = 6;
     const HEAD_M: f32 = 0.86;
-    const SUNK_M: f32 = 0.7;
     let seed = w.file().seed;
     let mut rng = Rng::new(seed ^ 0xF1A6);
     let mut parts: Vec<Mesh> = (0..PARTS).map(|_| Mesh::new()).collect();
@@ -337,6 +378,7 @@ fn pave(w: &Warren, realm: &Realm, batches: &mut Batch) -> EngineResult<()> {
             let part = ((x - realm.at[0]).atan2(z - realm.at[1]) / TAU + 0.5) * PARTS as f32;
             let shade = dimmed(basalt(), rng.range([0.58, 0.95]));
             let foot = v(x - realm.at[0], h - SUNK_M, z - realm.at[1]);
+            paved.add(Vec2::new(foot.x, foot.z), HEAD_M);
             column(&mut parts[part as usize % PARTS], foot, h + rise + rng.range([0.015, 0.06]), HEAD_M, shade, &mut rng)?;
         }
     }

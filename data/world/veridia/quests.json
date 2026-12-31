@@ -4222,8 +4222,11 @@
       "body": "m",
       "town": "cinderwick",
       "post": "underways:keeper_orr",
-      "hail": "Two notes for high water. Check the [shutter] before facing the [heart]. I can tell you about the [toll] and the way [back].",
+      "hail": "Two strokes for high [water]. Check the [shutter] before facing the [heart]. I can tell you about the [toll] and the way [back].",
       "topics": {
+        "water": {
+          "say": "The canals still answer the moon. Two strokes, and they come over the quays for the better part of a minute. The flood watch lies there. It gets up when the water does, and nobody ever told it that the city is gone. Stay up on the streets then, or use the watermen’s road: last ring of the quay, turn it. They never paid a toll in their lives."
+        },
         "back": {
           "say": "Look east through my window. That broken white rail high above is the drain lookout. Go west across the bridge and north down the stair. At the boulevard, turn north for the ferry court or east for the towers."
         },
@@ -10970,7 +10973,7 @@
       "requires": {
         "level": 14
       },
-      "summary": "Hunt Netbreaker west of the fisher gate.",
+      "summary": "Hunt Netbreaker on its shore across the lake.",
       "offer": "The line went tight. Then the net, both anchors and my uncle's best boots went west. Take the towpath to Blackwater. Hunt Netbreaker. I doubt the boots survived.",
       "steps": [
         {
@@ -10978,7 +10981,7 @@
           "targets": [
             "uw_netbreaker"
           ],
-          "text": "Defeat Netbreaker in the northwest of Blackwater, the lake under the town. From the net pier follow the shore north and keep left at the gate. Retreat east if pressed."
+          "text": "Defeat Netbreaker in the northwest of Blackwater, the lake under the town. The jetty from the net pier is the short way: step back where the water swells. The dry way follows the shore north and turns left at the gate."
         }
       ],
       "back": "Report to Tess Reed at Below Market.",
@@ -11033,7 +11036,7 @@
         {
           "kind": "discover",
           "fixture": "underways/tower",
-          "text": "In the Inverted Towers climb the east ramp to the roof. Follow the outer chain northwest, then south to the high chain. Pull the lever east of the grille or inspect the open stair."
+          "text": "In the Inverted Towers cross to the first tower, then go west through the lodgings and up the stair beyond the walk. It ends at the high chain. Pull the lever east of the grille or inspect the open stair."
         }
       ],
       "back": "Follow the stair west and return south over the lantern bridge to Pip Tallow.",
@@ -11042,7 +11045,7 @@
       "equipment": true,
       "objectives": {
         "roof_sentry": {
-          "text": "Optional. Break an inverted sentry in the Inverted Towers.",
+          "text": "Optional. Break a stone watchman in the Inverted Towers. Mind which side of you the edge is on.",
           "goal": {
             "kind": "kill",
             "target": "uw_roof_sentry",
@@ -11069,11 +11072,11 @@
           "targets": [
             "uw_chainwarden"
           ],
-          "text": "Defeat the Warden of Chains in the north of the Inverted Towers, in the court where the great chains meet."
+          "text": "Defeat the Warden of Chains at the top of the first tower, in the court where the great chains meet."
         }
       ],
       "back": "Return to Pip Tallow at Below Market.",
-      "done": "No more grit in my tea. Go north from the anchors to the loadstone. Head north again, then west through the belfry for the city's east toll. I swear there's a ghost in the signal tower.",
+      "done": "No more grit in my tea. Go north through the foot of the first tower and over the far walk. Then west and down through the belfry for the city's east toll. I swear there's a ghost in the signal tower.",
       "emblem": "skull",
       "equipment": true
     },

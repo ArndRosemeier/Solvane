@@ -45,6 +45,7 @@ fn main() {
             f.people.clear();
             f.lookouts = None;
             f.dark_hour = None;
+            f.high_water = None;
             Warren::new(f).expect("one piece")
         })
         .collect();

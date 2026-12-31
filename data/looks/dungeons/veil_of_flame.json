@@ -1,7 +1,7 @@
 {
   "entrance_style": "veil",
   "views": {
-    "cloaks": {"eye": [-11995.4, 82.4, 1276.6], "look": [-11984.5, 81.2, 1284]},
+    "cloaks": {"eye": [-11993.5, 82.4, 1277.8], "look": [-11984.5, 81.2, 1284]},
     "cloak_mouth": {"eye": [-11999, 82, 1246], "look": [-11991, 81.6, 1262]},
     "king": {"eye": [-11995, 86, 926.5], "look": [-12005, 86, 921]},
     "polish": {"eye": [-12007, 86, 918], "look": [-11995, 84.8, 927]},
@@ -42,7 +42,7 @@
       "trough": {"file": "works/slag_trough.glb"},
       "scrap": {"file": "works/scrap.glb"},
       "bench": {"file": "works/bench.glb"},
-      "throne": {"file": "crown/prop_thane_throne.glb", "scale": 0.5},
+      "throne": {"file": "crown/prop_thane_throne.glb", "scale": 0.5, "solid": [3.9, 5.0, 3.0]},
       "frost": {"file": "lights/prop_light_frost_rune_lantern.glb"},
       "mat": {"file": "camps/prop_hide_rug.glb"},
       "seat": {"file": "pockets/prop_half_log_bench.glb"},
@@ -50,7 +50,7 @@
       "basket": {"file": "palace/palace_basket.glb"},
       "candles": {"file": "palace/palace_candelabrum.glb"},
       "chair": {"file": "sovereign/furn_chair.glb"},
-      "table": {"file": "spire/inn_trestle_table.glb"},
+      "table": {"file": "spire/inn_trestle_table.glb", "solid": [1.08, 0.38, 0.42]},
      
       "torch": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.5, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]},
       "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]}
@@ -79,6 +79,6 @@
       {"prop": "bench", "in": "mould_house", "at": [-0.84, -0.5], "yaw_deg": 90, "scale": 1.0}
     ],
     "unlit": ["cloakroom"],
-    "swept": ["cloakroom", "kings_room"]
+    "swept": ["cloakroom", "kings_room", "mould_house", "quench_house"]
   }
 }

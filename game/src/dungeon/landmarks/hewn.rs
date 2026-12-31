@@ -360,16 +360,11 @@ pub(super) fn posed(
     let mut out = Mesh::new();
     for part in &model.meshes {
         let mut ids = Vec::with_capacity(part.positions.len());
-        for (i, p) in part.positions.iter().enumerate() {
-            let (mut at, mut n) = (Vec3::ZERO, Vec3::ZERO);
-            for (j, w) in part.joints[i].iter().zip(part.weights[i]) {
-                let joint = &pose[*j as usize];
-                at += joint.transform_point3(*p) * w;
-                n += joint.transform_vector3(part.normals[i]) * w;
-            }
+        for i in 0..part.positions.len() {
+            let (at, n) = bent(part, &pose, i);
             let id = out.add_point(at * scale)?;
             out.set_point_color(id, color)?;
-            out.set_point_normal(id, n.normalize_or(Y))?;
+            out.set_point_normal(id, n)?;
             ids.push(id);
         }
         let whole = without_scraps(&part.positions, &part.indices);
@@ -377,6 +372,42 @@ pub(super) fn posed(
             out.add_triangle(ids[t[0] as usize], ids[t[1] as usize], ids[t[2] as usize])?;
         }
     }
+    Ok(out)
+}
+
+/// Point `i` of a model's `part` in a `pose`, and its normal.
+fn bent(part: &engine::anim::SkinMesh, pose: &[Mat4], i: usize) -> (Vec3, Vec3) {
+    let (mut at, mut n) = (Vec3::ZERO, Vec3::ZERO);
+    for (j, w) in part.joints[i].iter().zip(part.weights[i]) {
+        let joint = &pose[*j as usize];
+        at += joint.transform_point3(part.positions[i]) * w;
+        n += joint.transform_vector3(part.normals[i]) * w;
+    }
+    (at, n.normalize_or(Y))
+}
+
+/// A creature caught in the middle of `clip` in its own skin: for what shows itself for a
+/// moment only and needs no life of its own.
+pub(in crate::dungeon) fn caught((file, root): (&Path, &Path), clip: &str, at_s: f32, scale: f32) -> EngineResult<Mesh> {
+    let model = AnimatedModel::load_with(file, root, &EngineLimits::default())?;
+    let n = (model.clip_names().position(|n| n == clip)).ok_or_else(|| bad(format!("{} has no clip {clip:?}", file.display())))?;
+    let [part] = &model.meshes[..] else { return Err(bad(format!("{} is not one mesh", file.display()))) };
+    let pose = sample_joint_matrices(&model, n, at_s);
+    let (mut out, mut ids) = (Mesh::new(), Vec::with_capacity(part.positions.len()));
+    for i in 0..part.positions.len() {
+        let (at, normal) = bent(part, &pose, i);
+        let id = out.add_point(at * scale)?;
+        out.set_point_normal(id, normal)?;
+        out.set_point_uv(id, part.uvs[i])?;
+        ids.push(id);
+    }
+    for t in part.indices.chunks_exact(3) {
+        out.add_triangle(ids[t[0] as usize], ids[t[1] as usize], ids[t[2] as usize])?;
+    }
+    if let Some(albedo) = part.albedo.clone() {
+        out.set_albedo_map(albedo)?;
+    }
+    out.set_material_maps(part.maps.clone())?;
     Ok(out)
 }
 
@@ -549,7 +580,10 @@ mod tests {
                 "the_drowning_sink",
                 "ziggurat_of_the_shattered_fang",
                 "undercroft_cisterns",
+                "underways",
                 "vault_of_the_pale_conclave",
+                "the_sheared_spire",
+                "underways",
             ].contains(&w.id())
                 || !only.wants(w.id())
             {

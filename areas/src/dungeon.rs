@@ -34,6 +34,8 @@ mod crossing;
 pub use crossing::{Crossing, SpanKind};
 mod dark_hour;
 pub use dark_hour::DarkHour;
+mod high_water;
+pub use high_water::HighWater;
 mod people;
 pub use people::DungeonPost;
 mod town;
@@ -51,6 +53,7 @@ mod excavation;
 mod flood;
 pub mod melt;
 /// Stones that circle a middle on their beat.
+mod lurker;
 pub mod orbit;
 mod form;
 mod hollows;
@@ -183,6 +186,9 @@ pub struct WarrenFile {
     /// Its light turns from time to time, and its enemies are stronger while it does ([`DarkHour`]).
     #[serde(default)]
     pub dark_hour: Option<DarkHour>,
+    /// Some of its pools rise over their banks from time to time ([`HighWater`]).
+    #[serde(default)]
+    pub high_water: Option<HighWater>,
     /// Named people with a post in here ([`DungeonPost`]).
     #[serde(default)]
     pub people: Vec<DungeonPost>,
@@ -564,6 +570,7 @@ pub struct Warren {
     /// Where each pool's water stands, in the order of the file's pools:
     /// each filled on the first question that needs it.
     floods: Vec<flood::Water>,
+    risen: high_water::Risen,
     lava: Vec<melt::Lava>,
     /// The boxes of [`Warren::linings`], worked out on the first question.
     linings: std::sync::OnceLock<Vec<(String, [f32; 3], [f32; 3])>>,
@@ -688,6 +695,9 @@ impl Warren {
         if let Some(d) = &file.dark_hour {
             d.check(&file)?;
         }
+        if let Some(h) = &file.high_water {
+            h.check(&file)?;
+        }
         for span in &file.crossings {
             span.validate()?;
         }
@@ -745,6 +755,7 @@ impl Warren {
             }
         }
         let floods = file.pools.iter().map(|_| Default::default()).collect();
+        let risen = high_water::Risen::of(&file);
         let mut warren = Self {
             fittings: Fittings::default(),
             approaches: mouths::survey(&file)?,
@@ -757,6 +768,7 @@ impl Warren {
             min,
             max,
             floods,
+            risen,
             lava,
             linings: Default::default(),
         };
@@ -955,10 +967,16 @@ impl Warren {
         if self.file.pools.iter().all(|p| p.level <= f - 0.05) {
             return Some(f);
         }
-        match self.water_level(q[0], q[2]) {
-            Some(w) if w > f - 0.05 => None,
-            _ => Some(f),
-        }
+        (!self.wet_floor([q[0], f, q[2]])).then_some(f)
+    }
+
+    /// Whether a pool stands on this floor. A pool of a storey above does not: its own bed lies
+    /// between them.
+    pub fn wet_floor(&self, [x, f, z]: [f32; 3]) -> bool {
+        const STOREY_M: f32 = 3.0;
+        (self.file.pools.iter().zip(&self.floods))
+            .filter(|(pool, water)| pool.level > f - 0.05 && water.wet_at(self, pool, x, z))
+            .any(|(pool, _)| pool.level < f + STOREY_M || self.floor_below([x, pool.level - 0.05, z], pool.level - f - 1.0).is_none())
     }
 
     /// The water's surface at (x, z) inside the warren's pools: wherever
@@ -977,7 +995,8 @@ impl Warren {
     /// Pools whose water finds no hollow at their middle, or runs on out of
     /// an open one.
     fn pool_problems(&self) -> Vec<String> {
-        let pools = self.file.pools.iter().zip(self.floods());
+        let risen = self.high_floods().map(|(i, flood)| (&self.file.pools[i], flood));
+        let pools = self.file.pools.iter().zip(self.floods()).chain(risen);
         pools
             .filter_map(|(pool, flood)| {
                 if flood.is_empty() {
@@ -1155,9 +1174,9 @@ impl Warren {
     /// Here, and a step away on each side.
     const NEXT: [[f32; 2]; 5] = [[0.0, 0.0], [0.6, 0.0], [-0.6, 0.0], [0.0, 0.6], [0.0, -0.6]];
 
-    /// How high the water stands here, or less than a step away: its edge is known by the metre only.
+    /// How high the water stands here at this moment, or less than a step away: its edge is known by the metre only.
     pub fn water_beside(&self, x: f32, z: f32) -> Option<f32> {
-        Self::NEXT.iter().find_map(|[i, j]| self.water_level(x + i, z + j))
+        Self::NEXT.iter().find_map(|[i, j]| self.water_now(x + i, z + j))
     }
 
     /// [`Self::tread_below`] for many places close together (a place, and how
@@ -1186,6 +1205,8 @@ impl Warren {
             )
             .reduce(f32::max);
         let end = deck.unwrap_or(end);
+        // (Where a deck lies on the rock's edge, the rock may be drawn half a metre lower.)
+        let on_deck = |floor: f32| Some(deck.map_or(floor, |d| floor.max(d)));
         while y > end {
             let next = (y - 0.25).max(deck.unwrap_or(f32::NEG_INFINITY));
             if self.open([p[0], next, p[2]]) <= 0.0 {
@@ -1195,7 +1216,7 @@ impl Warren {
                 if level == (y / VOXEL_M).floor() {
                     let [under, over] = [level, level + 1.0].map(|l| drawn.level(p[0], l, p[2]));
                     if let Some(floor) = surface_between(under, over) {
-                        return Some(floor);
+                        return on_deck(floor);
                     }
                 }
                 // Refine between next and y.
@@ -1208,7 +1229,7 @@ impl Warren {
                         lo = m;
                     }
                 }
-                return Some(drawn.floor(p[0], hi, p[2]).unwrap_or(hi));
+                return on_deck(drawn.floor(p[0], hi, p[2]).unwrap_or(hi));
             }
             y = next;
         }
@@ -1587,7 +1608,9 @@ impl Warren {
         };
         let (dx, dz) = chamber_to_map(*yaw_deg, [at[0] * size[0], at[1] * size[2]]);
         let q = [mid[0] + dx, mid[1] + 2.0, mid[2] + dz];
-        let floor = self.floor_below(q, 5.0).ok_or_else(|| {
+        // Where the room's floor is rock, a ledge along its wall may lie over it.
+        let ledges = d.form.iter().flat_map(|f| &f.ledges).map(|l| self.floor_below([q[0], q[1] + l.y_m, q[2]], 3.0));
+        let floor = self.floor_below(q, 5.0).or_else(|| ledges.flatten().next()).ok_or_else(|| {
             format!(
                 "{}: the spot {at:?} of {piece:?} is in the rock",
                 self.file.id
@@ -1923,10 +1946,17 @@ pub(crate) fn bounds(
             let sky = form.roof == Roof::Sky;
             // Up to well above any ground: the land caps it.
             let high = if sky { 800.0 } else { size[1] };
-            let r = form.plan.reach(size[0], size[2]) + PAD_M;
+            let r = form.plan.reach(size[0], size[2]);
+            // A long oval is boxed as narrow as it is, so that a neighbour beside it keeps its land.
+            let [wide, long] = if form.plan == Plan::Oval {
+                let ((ax, az), (bx, bz)) = (chamber_to_map(*yaw_deg, [size[0], 0.]), chamber_to_map(*yaw_deg, [0., size[2]]));
+                [ax.hypot(bx), az.hypot(bz)] // seam-ok: the box round a turned ellipse
+            } else {
+                [r, r]
+            };
             grow(
                 [at[0], at[1] + high * 0.5, at[2]],
-                [r, high * 0.5 + PAD_M, r],
+                [wide + PAD_M, high * 0.5 + PAD_M, long + PAD_M],
             );
             for l in lobes {
                 let (dx, dz) = chamber_to_map(*yaw_deg, l.at);
@@ -2560,7 +2590,8 @@ fn built_room(
     p: [f32; 3],
 ) -> f32 {
     let dig = &pc.dig;
-    let v = v - noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
+    let swell = if pc.form.even { 0.0 } else { noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M };
+    let v = v - swell;
     let (mut air, mut above) = pc.form.air(l, v, size);
     for bay in lobes {
         let own = [l[0] - bay.at[0], l[1] - bay.at[1]];

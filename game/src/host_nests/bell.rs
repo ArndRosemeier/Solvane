@@ -18,7 +18,7 @@ impl Host {
         if held && stirs.is_some() {
             self.crew_says(bell, CrewWord::CalmsDown);
         }
-        let Some(foe) = self.fight_near_bell(camp, bell).filter(|_| !held) else {
+        let Some(foe) = self.fight_in_hearing(camp, bell).filter(|_| !held) else {
             if let Some(open) = self.nests.open.get_mut(&camp) {
                 open.stirs = None;
             }
@@ -48,12 +48,13 @@ impl Host {
         self.players.values().any(|p| p.dead_since.is_none() && interaction(at, p.feet) <= held.within_m)
     }
 
-    /// The visitor of the nearest fight in its hearing. Blows on the bell itself are none.
-    fn fight_near_bell(&self, camp: usize, bell: UnitId) -> Option<UnitId> {
+    /// The visitor of the nearest fight in its hearing. Blows on the thing itself are none, nor
+    /// is what those fight who came out of it.
+    pub(super) fn fight_in_hearing(&self, camp: usize, bell: UnitId) -> Option<UnitId> {
         let hears = self.camps[camp].nest.as_ref()?.wakes_m;
         let at = self.mobs[&bell].feet;
         self.mobs.awake().iter().map(|u| &self.mobs[u])
-            .filter(|m| !m.source && self.fight.unit(m.unit).alive() && self.fight.unit(m.unit).engaged())
+            .filter(|m| !m.source && m.camp != camp && self.fight.unit(m.unit).alive() && self.fight.unit(m.unit).engaged())
             .filter_map(|m| {
                 let foe = self.fight.unit(m.unit).target().filter(|t| self.fight.unit(*t).side() == Side::Players)?;
                 let far = interaction(at, m.feet).min(interaction(at, self.fight.unit(foe).pos()));
@@ -89,3 +90,7 @@ impl Host {
 #[cfg(test)]
 #[path = "bell_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "hatch_tests.rs"]
+mod hatch_tests;

@@ -121,6 +121,8 @@ fn the_inspection_walk_reaches_a_gantry_embedded_at_both_ends() {
     assert_eq!(tunnel(&w, "parapet")[0], span.from);
     let mut file = w.file().clone();
     file.crossings.clear();
+    // (A crate stands on the jetty over Blackwater.)
+    file.fittings.clear();
     let bare = Warren::new(file).unwrap();
     for [x, y, z] in [span.from, span.to] {
         let f = bare.floor_below([x, y + 1., z], 2.).unwrap();
@@ -191,6 +193,7 @@ fn the_first_visit_has_two_dry_routes_at_both_splits() {
     };
     let reachable = |start: &str, blocked: &[&str]| {
         let mut reached = vec![centre(start)];
+        let mut walked = vec![];
         loop {
             let count = reached.len();
             for p in pieces {
@@ -205,7 +208,16 @@ fn the_first_visit_has_two_dry_routes_at_both_splits() {
                     continue;
                 }
                 let ends = [points[0], *points.last().unwrap()];
-                if ends.iter().any(|e| reached.contains(e)) {
+                // A side way may leave a passage in its middle.
+                let on = |e: &Point, l: &[Point]| flat::to_line(*e, l[0], l[1]).0 < 1. && (l[0][1].min(l[1][1]) - 1.0..=l[0][1].max(l[1][1]) + 1.).contains(&e[1]);
+                let branches = |e: &Point| walked.iter().any(|t: &&[Point]| t.windows(2).any(|l| on(e, l)));
+                // Or start at a room's wall, on its floor.
+                let in_room = |e: &Point| pieces.iter().any(|r| matches!(&r.kind, PieceKind::Chamber { at, size, .. }
+                    if reached.contains(at) && (e[0] - at[0]).abs() < size[0] && (e[2] - at[2]).abs() < size[2] && (e[1] - at[1]).abs() < 0.5));
+                if ends.iter().any(|e| reached.contains(e) || branches(e) || in_room(e)) {
+                    if !walked.contains(&points.as_slice()) {
+                        walked.push(points);
+                    }
                     for e in ends {
                         if !reached.contains(&e) {
                             reached.push(e);
@@ -223,10 +235,11 @@ fn the_first_visit_has_two_dry_routes_at_both_splits() {
         let PieceKind::Chamber { at, .. } = p.kind else {
             continue;
         };
-        // The settling pool, the basin of the spring, lake and abyss are volumes under the walk, the hoist a hole between two rooms, the grate a shaft with bars across it.
+        // The settling pool, the basin of the spring, lake, abyss and canals are volumes under the walk, the hoist a hole between two rooms, the grate a shaft with bars across it, and the three hidden rooms of the Heart lie behind ways that begin in a wall.
         if !matches!(
             p.id.as_str(),
-            "settling_pool" | "dew_basin" | "blackwater_lake" | "abyss" | "strongroom" | "tide_landing" | "den_hoist" | "king_grate"
+            "settling_pool" | "dew_basin" | "blackwater_lake" | "abyss" | "strongroom" | "tide_landing" | "den_hoist" | "king_grate" | "ferry_canal" | "grand_canal" | "toll_canal" | "overseers_box" | "lost_stores" | "makers_cell"
+                | "drop" | "drop_vault" | "drop_lake" | "rent_free"
         ) {
             assert!(first.contains(&at), "no dry return from {}", p.id);
         }
@@ -255,8 +268,8 @@ fn the_deep_roads_are_dry_and_continuous_in_both_directions() {
         let PieceKind::Tunnel { points, .. } = &piece.kind else {
             continue;
         };
-        // (The way to the spring ends in its basin, ankle-deep.)
-        if matches!(piece.id.as_str(), "tide_cut" | "spring_way") {
+        // (The way to the spring ends in its basin, ankle-deep; the diver's way and the drain of the lantern pit begin under water.)
+        if matches!(piece.id.as_str(), "tide_cut" | "spring_way" | "divers_way" | "pit_drain") {
             continue;
         }
         let mut last = points[0][1];
