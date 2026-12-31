@@ -235,6 +235,12 @@
       "trophy_chance": 0.9,
       "carry": "keepsake"
     },
+    "borer": {
+      "trophy": "Copper-Veined Shell",
+      "coin": false,
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
+    },
     "crawler": {
       "trophy": "Chitin Shard",
       "coin": false,
@@ -4400,6 +4406,7 @@
     {"id": "syl_lilac_relic", "name": "The Unopened Letter", "source": "syl_lilac", "base": "cloth_chest", "rarity": "rare", "ilvl": 39, "material": "Folded lilac satin", "locked": [{"stat": "res", "share": 0.65}, {"stat": "healing_power", "share": 0.35}], "signature": "syl_answer", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
     {"id": "syl_pendulum_relic", "name": "The Final Measure", "source": "syl_pendulum", "base": "greatsword", "rarity": "rare", "ilvl": 40, "material": "Engraved sunsteel", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "syl_echo", "prefixes": 0, "suffixes": 1, "pool_tags": ["sustain", "dual"]},
     {"id": "pennywick_band", "name": "Pennywick's Last Copper", "source": "pennywick", "base": "band", "rarity": "rare", "ilvl": 5, "material": "Serrated brass", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "old_greenback_pick", "name": "Greenback's Swallowed Hammer", "source": "old_greenback", "base": "mace_1h", "rarity": "rare", "ilvl": 7, "material": "Verdigrised steel", "locked": [{"stat": "str", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "keel_nine_nails_band", "name": "Keel's Rivet Ring", "source": "keel_nine_nails", "base": "band", "rarity": "rare", "ilvl": 7, "material": "Serrated brass", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "senn_ash_clad_signet", "name": "Senn's Seal of Ash", "source": "senn_ash_clad", "base": "signet", "rarity": "rare", "ilvl": 5, "material": "Grave silver", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
     {"id": "old_tolljaw_keepsake", "name": "Tolljaw's Ferry Ring", "source": "old_tolljaw", "base": "band", "rarity": "rare", "ilvl": 19, "material": "Tooth-scored brass stamped with a ferry mark", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},

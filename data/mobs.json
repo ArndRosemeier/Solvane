@@ -1503,6 +1503,18 @@
       "note": "Canyon scorpions of the Red Crags: the tail sting stacks venom 3 times (-10% run speed, -5% attack speed each), the pincers hold a target in place 3 s at arm's reach. No webs: scorpions spin none."
     },
     {
+      "id": "borer",
+      "name": "Metal-eating borer",
+      "tags": ["beast", "vermin", "borer"],
+      "hp": 0.95,
+      "damage_type": "pierce",
+      "abilities": [
+        { "id": "borer_gnaw", "name": "Gnaw Metal", "level": 1, "cooldown": 14, "effects": { "damage": { "amount": { "weapon": 0.6 }, "type": "pierce" }, "statuses": [{ "id": "gnawed", "duration": 10, "tags": ["sunder"], "mods": [{ "stat": "armor_pct", "value": -0.18 }] }] } }
+      ],
+      "rotation": [{ "ability": "borer_gnaw" }],
+      "note": "Long-snouted beasts under copper plates that eat ore, rails and armour. What they gnaw protects less for a while."
+    },
+    {
       "id": "crawler",
       "name": "Crab or crawling bug",
       "tags": [

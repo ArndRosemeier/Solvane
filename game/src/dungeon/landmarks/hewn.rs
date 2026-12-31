@@ -498,6 +498,7 @@ mod tests {
                 "quarry_of_ur_korrath",
                 "sea_cliff_roosts",
                 "split_tooth_ravine",
+                "the_copper_lode",
                 "the_mill_race",
                 "undercroft_cisterns",
             ].contains(&w.id()) {

@@ -51,6 +51,18 @@
         }
       },
       {
+        "tags": ["vermin"],
+        "words": {
+          "runs_home": "scuttles back to the others",
+          "finds_body": "feels over the dead and clicks loudly",
+          "searches": "clicks into the dark and gets no answer",
+          "hunts": "feels your steps in the ground",
+          "calms_down": "no longer feels your steps",
+          "leaves": "digs itself away",
+          "carries_off": "drags something into its hole"
+        }
+      },
+      {
         "tags": [],
         "words": {
           "runs_home": "runs to warn the others",

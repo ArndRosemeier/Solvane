@@ -157,6 +157,10 @@ S("voice/pheasant_flush", "a pheasant bursting up out of the grass, a loud clatt
 
 S("voice/skeleton_attack", "an undead skeleton attacking, a dry rattling hiss and a clatter of bones", 3, cap=1.2, level=-21, end=VOICE)
 S("voice/skeleton_hurt", "an undead skeleton struck, a hollow rattle and a dry rasping gasp", 3, cap=0.9, level=-21, end=VOICE)
+S("voice/borer_attack", "a giant metal-eating beetle biting, a single hard clack of iron jaws with a short rasping creak", 3, cap=1.0, level=-21, end=VOICE)
+S("voice/borer_hurt", "a giant beetle hurt, a single short grinding squeal like metal scraped on stone", 2, cap=0.9, level=-21, end=VOICE)
+S("voice/borer_death", "a giant beetle dying, a long rasping creak that breaks up into slow dry clicks", 2, cap=1.8, level=-21, end=VOICE)
+S("voice/borer_aggro", "a giant beetle threatening, a fast hollow rattling of its shell and one sharp clack of iron jaws", 2, cap=1.5, level=-20, end=VOICE)
 S("voice/spider_attack", "a giant spider hissing and clicking its fangs, a single short chittering hiss", 3, cap=1.0, level=-21, end=VOICE)
 S("voice/spider_hurt", "a giant spider screeching in pain, a single thin shrill screech", 2, cap=0.9, level=-21, end=VOICE)
 S("voice/spider_death", "a giant spider dying, a shrill screech that crumples into wet clicking", 2, cap=1.8, level=-21, end=VOICE)
