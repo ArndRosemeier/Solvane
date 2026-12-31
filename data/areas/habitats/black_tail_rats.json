@@ -1,0 +1,22 @@
+{
+  "note": "Black-tail rats come up by wall stubs at night.",
+  "homes": {
+    "wall_stub": 1.0,
+    "thicket": 0.4
+  },
+  "avoids": {
+    "town": 40,
+    "road": 10,
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 90,
+  "way": "herd",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.8
+}

@@ -1,0 +1,25 @@
+{
+  "note": "Bandit hideouts under tors and outcrops, out of sight of the road but near it.",
+  "homes": {
+    "bandit_hide": 1.0,
+    "outcrop": 0.9,
+    "tor": 0.8,
+    "gully": 0.7,
+    "thicket": 0.5,
+    "copse": 0.4
+  },
+  "water_m": 500,
+  "avoids": {
+    "town": 250,
+    "road": 50
+  },
+  "slope": [
+    0,
+    0.2
+  ],
+  "territory_m": 450,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

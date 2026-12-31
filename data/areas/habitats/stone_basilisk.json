@@ -1,0 +1,23 @@
+{
+  "note": "A stone basilisk alone among the boulders of the Bloodsteppe, out by day (Bone-Cairn Ridge).",
+  "homes": {
+    "cave": 1.0,
+    "boulder_field": 1.0,
+    "outcrop": 0.6,
+    "cairn": 0.5
+  },
+  "avoids": {
+    "town": 200,
+    "camp": 200
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 270,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.85
+}

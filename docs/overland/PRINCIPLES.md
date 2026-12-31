@@ -71,17 +71,19 @@ healthy, and its owner may come to look. Enemies fall in too.
 Fog and rain shorten everybody's senses, the player's and the enemies'. Some things come only in fog, in a storm or at night,
 and one sees the fog roll in first. A light in the dark is seen from far away.
 
-### 11. Something big goes round
+### 11. Now and then something big is about
 
-Each region has one beast that is too strong for most who meet it. One feels or sees it long before it is near: the
-ground shakes, trees move, a shadow passes. It walks a long round of its own and hunts nobody in particular.
+And one never knows what (Arnd, 2026-12-31: one big beast per region “is too static”). On most days there is nothing. On others it is
+a lone giant, a herd on the move, a drake that passes over, or two big ones that fight each other. It comes from somewhere and goes
+somewhere, never on a fixed round, and at another place and hour each time. Some regions see it often, others hardly ever. One feels or sees it long before
+it is near: the ground shakes, trees move, a shadow passes.
 
 ### 12. One player alone can do it
 
 - One fight is one enemy or a pair, as in the dungeons. Three are an exception with a reason. Classes may have weak spots.
-- **One trouble at a time:** patrols, roamers and ambushes keep out of each other's way.
+- **One trouble at a time:** patrols, big beasts and ambushes keep out of each other's way.
 - Next to a start town it stays mild. The rings of `starter_rings.json` hold what they hold now: singles of level 1 at the gate.
-  No pits, no ambushes, no roamer in the inner band.
+  No pits, no ambushes, nothing big in the inner band.
 - The monster density setting changes how many groups there are, never how large they are.
 
 ### 13. Each region is itself
@@ -102,7 +104,7 @@ for the player: resting is quick already (Arnd).
 3. **Roads first.** Whose is each road, where do the guards turn round, where does one owner's stretch end?
 4. **Places that change hands.** Name the empty and dull places: ruins, caves, wells, fallen giants. Give each two to four holders who
    suit it, and for each the sign one sees from outside.
-5. **Beasts.** Who eats whom here? Where do they drink? What goes round and is too big?
+5. **Beasts.** Who eats whom here? Where do they drink? What big things may come through, from where to where?
 6. **What hides.** Few, each with its owner and its sign.
 7. **What sharp eyes find.** At least five trails, for low, middle and high cunning, one of them to a named beast and one
    to something buried. New small places at their ends are welcome: a ledge, a den, a cave of one room.

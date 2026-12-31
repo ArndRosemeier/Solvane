@@ -511,6 +511,7 @@ mod tests {
                 at_places: vec![],
                 bog: false,
                 pack_slope: None,
+                trails: vec![],
             },
         );
         let field = LevelField::new(&continent.map, &life);

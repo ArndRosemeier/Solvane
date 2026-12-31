@@ -1,0 +1,23 @@
+{
+  "note": "Restless dead walk the soot-grey roadsides and birch snags of the Marches after dark.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.8,
+    "wood": 0.8
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 180,
+  "way": "haunt",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.85
+}

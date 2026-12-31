@@ -1,0 +1,21 @@
+{
+  "note": "The hyena matriarch's den in a gully (rare).",
+  "homes": {
+    "gully": 1.0,
+    "dry_wash": 0.6
+  },
+  "avoids": {
+    "town": 300,
+    "road": 60,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.6
+  ],
+  "territory_m": 675,
+  "way": "den",
+  "active": [
+    "night"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "note": "Young lava drakes sun themselves by the warm vents.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 260,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

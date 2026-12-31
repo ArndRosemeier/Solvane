@@ -1,0 +1,23 @@
+{
+  "note": "An ambush in hedges and thickets right by the road.",
+  "homes": {
+    "hedge_island": 1.0,
+    "thicket": 0.9,
+    "wall_stub": 0.7,
+    "copse": 0.6,
+    "meadow": 0.1
+  },
+  "avoids": {
+    "town": 200,
+    "road": 12
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 300,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "note": "A frost drake hunts the wind-scoured snow above the tree line.",
+  "homes": {
+    "meadow": 1.0
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.6
+  ],
+  "territory_m": 420,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

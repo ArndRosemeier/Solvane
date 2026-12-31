@@ -1,0 +1,23 @@
+{
+  "note": "Blighted hounds course the dying birch woods of the Ashen Marches in packs.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.8,
+    "wood": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 220,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

@@ -1,0 +1,20 @@
+{
+  "note": "The matriarch's roost on the highest tor (rare).",
+  "homes": {
+    "tor": 1.0
+  },
+  "avoids": {
+    "town": 400,
+    "road": 80,
+    "camp": 200
+  },
+  "slope": [
+    0,
+    0.8
+  ],
+  "territory_m": 675,
+  "way": "perch",
+  "active": [
+    "day"
+  ]
+}

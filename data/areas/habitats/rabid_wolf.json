@@ -1,0 +1,24 @@
+{
+  "note": "A lone rabid wolf off the roads at night.",
+  "homes": {
+    "cave": 0.8,
+    "meadow": 0.6,
+    "wood_edge": 0.7,
+    "copse": 0.5
+  },
+  "avoids": {
+    "town": 200,
+    "road": 80,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 225,
+  "way": "loner",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.6
+}

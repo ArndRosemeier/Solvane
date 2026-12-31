@@ -1,0 +1,21 @@
+{
+  "note": "Air elementals spinning red dust over the pans and dry washes by day, drifting with the wind.",
+  "homes": {
+    "dry_wash": 1.0,
+    "meadow": 0.5,
+    "acacia_island": 0.2
+  },
+  "avoids": {
+    "town": 200,
+    "camp": 100
+  },
+  "slope": [
+    0,
+    0.2
+  ],
+  "territory_m": 180,
+  "way": "loner",
+  "active": [
+    "day"
+  ]
+}

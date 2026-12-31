@@ -1,0 +1,22 @@
+{
+  "note": "A goblin scrap camp in a gully or behind an old wall: a lean-to or two round a fire, scavengers picking over what they stole, one on watch.",
+  "homes": {
+    "gully": 1.0,
+    "wall_stub": 0.8,
+    "thicket": 0.4
+  },
+  "avoids": {
+    "town": 150,
+    "road": 40,
+    "camp": 200
+  },
+  "slope": [
+    0,
+    0.2
+  ],
+  "territory_m": 225,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

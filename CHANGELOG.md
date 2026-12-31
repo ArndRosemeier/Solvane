@@ -11,6 +11,20 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - For makers: every road of the world says who owns which part of it (`data/world/veridia/roads.json`). An owner gets guards on
   all its roads by naming the two of a pair there.
 
+## 1.291 (2026-12-31)
+
+- For makers: a region's file can hold trails (`trails`, docs/overland/trails.md): who went by, how many, what prints they leave,
+  how much cunning it takes to see them, and where they lead. The files are checked, the way over the land and the hours a trail
+  lies there are worked out, and the first one is written, near Contraband Cove. Nothing of it is seen in the game yet.
+
+## 1.290 (2026-12-31)
+
+- For makers: in the open land something big comes by now and then, never the same and never on a fixed round, instead of one big beast per region.
+
+## 1.289 (2026-12-31)
+
+- For makers: every habitat has a file of its own (`data/areas/habitats/<recipe>.json`), so agents of different regions no longer meet in one file. Nothing changes in the game.
+
 ## 1.288 (2026-12-31)
 
 - For makers: the open land gets its own principles, eight work orders for what all regions share, and a list of 27 regions that agents

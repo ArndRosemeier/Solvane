@@ -1,0 +1,23 @@
+{
+  "note": "Crickets crawl out of boulder fields after dark.",
+  "homes": {
+    "cave": 1.0,
+    "boulder_field": 1.0,
+    "outcrop": 0.7
+  },
+  "avoids": {
+    "town": 150,
+    "road": 30,
+    "camp": 100
+  },
+  "slope": [
+    0,
+    0.6
+  ],
+  "territory_m": 90,
+  "way": "herd",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.85
+}

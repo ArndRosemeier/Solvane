@@ -10,7 +10,7 @@
 //!    a kind looks is drawn elsewhere (Veridia's pockets); this only says
 //!    where each one is, how big and turned how.
 //! 2. [`place_life`]: groups (camp recipes) where their **habitat profile**
-//!    (`data/areas/habitats.json`, [`Habitat`]) wants to be: in the pockets
+//!    (`data/areas/habitats/`, [`Habitat`]) wants to be: in the pockets
 //!    they like, near water, away from towns, roads and camps, each kind
 //!    keeping its territory.
 //!
@@ -126,7 +126,7 @@ pub struct Cluster {
 }
 
 /// A habitat profile: how one camp recipe (a group) chooses its home.
-/// `data/areas/habitats.json`, keyed by recipe id.
+/// `data/areas/habitats/<recipe id>.json`.
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Habitat {
@@ -270,12 +270,12 @@ impl PocketKinds {
     }
 }
 
-/// Reads `data/areas/habitats.json` and checks it.
+/// Reads the folder `data/areas/habitats` (one file per recipe) and checks it.
 pub fn load_habitats(
     data: &Path,
     kinds: &PocketKinds,
 ) -> Result<BTreeMap<String, Habitat>, AreaError> {
-    let h: BTreeMap<String, Habitat> = read(&data.join("areas").join("habitats.json"))?;
+    let h: BTreeMap<String, Habitat> = solvane_base::files::read_folder(&data.join("areas/habitats")).map_err(AreaError)?;
     let mut why = Vec::new();
     for (id, h) in &h {
         if h.homes.is_empty() {
