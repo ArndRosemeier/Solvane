@@ -52,7 +52,7 @@
   {
     "piece": "brass_flume",
     "title": "Lamp Street",
-    "body": "Below Market, grades 10–14. Go southwest, then west to the inn. South for the tally house and oil cellar. Debtors report northwest."
+    "body": "Below Market, grades 10–14. Go southwest, then west to the inn. South down the ledger stairs for Halfpenny Row, one halfpenny. Debtors report northwest."
   },
   {
     "piece": "well_landing",
@@ -62,7 +62,7 @@
   {
     "piece": "night_market",
     "title": "Tess Reed’s Chart",
-    "body": "Well south, wood southwest, Blackwater west, Rustworks east. North across the lantern bridge for the map stairs. Ask at my stall for the city roads."
+    "body": "Well south, wood southwest, Blackwater west, Rustworks east. Southeast for Halfpenny Row, the scales and the oil cellar. North across the lantern bridge for the map stairs. Ask at my stall for the city roads."
   },
   {
     "piece": "net_pier",
@@ -77,7 +77,7 @@
   {
     "piece": "oil_cellar",
     "title": "Cooling Chute",
-    "body": "The east chute bends north to the anchors of the Inverted Towers, grades 15–19. Return west past the scales to the tally house."
+    "body": "The east chute bends north to the anchors of the Inverted Towers, grades 15–19. West past the scales for Halfpenny Row and the market."
   },
   {
     "piece": "anchors",
