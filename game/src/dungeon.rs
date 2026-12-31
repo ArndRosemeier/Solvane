@@ -119,11 +119,11 @@ impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
         use landmarks::EntranceStyle::{
-            AshVault, AshWell, Barrow, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+            AshVault, AshWell, Barrow, BearDen, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
             WolfDen, Wreckers,
         };
         let own = matches!(self.entrance_style, AshVault | AshWell | Barrow | FalseSilver | Mill | Quarry | Undercroft | Wreckers);
-        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | GriffinShelf | FerrySlip | MudSlide);
+        let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | BearDen | GriffinShelf | FerrySlip | MudSlide);
         own || wild || !self.landmarks.is_empty()
     }
 }
@@ -1656,7 +1656,11 @@ mod tests {
         let frames = w.frame_spots();
         // A place with a way of building of its own (a cleft that widens at
         // its foot) may have no wall a post could stand against.
-        let few = if w.file().build == Default::default() { 8 } else { 0 };
+        // Neither do passages of cut stone want timbers.
+        use solvane_areas::dungeon::RockKind;
+        let cut = |p: &solvane_areas::dungeon::PieceDef| p.rock.as_ref().is_some_and(|r| r.kind == RockKind::Dressed);
+        let dug = w.file().build == Default::default() && !w.file().pieces.iter().any(cut);
+        let few = if dug { 8 } else { 0 };
         assert!(frames.len() >= few, "{}: {} frames", w.id(), frames.len());
         for f in frames {
             assert!(
