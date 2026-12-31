@@ -6,13 +6,13 @@ use super::room::Room;
 use super::works::{foot_along, roof_over, rope, Works};
 use super::*;
 
-fn oak() -> Color {
+pub(super) fn oak() -> Color {
     rgb(146, 112, 78)
 }
-fn old_iron() -> Color {
+pub(super) fn old_iron() -> Color {
     rgb(92, 80, 72)
 }
-fn ember() -> Color {
+pub(super) fn ember() -> Color {
     rgb(255, 142, 58)
 }
 fn chalk() -> Color {
@@ -28,11 +28,12 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     common(&mut k)?;
     shop(&mut k)?;
     back(&mut k)?;
+    super::rat_king::furnish(&mut k)?;
     Ok(k.art)
 }
 
 /// A spot on the room's floor given in the world's metres, in the room's own.
-fn spot(room: &Room, x: f32, z: f32) -> Vec3 {
+pub(super) fn spot(room: &Room, x: f32, z: f32) -> Vec3 {
     let p = room.place().to_matrix().inverse().transform_point3(Vec3::new(x, room.mid.y, z));
     p.with_y(0.)
 }
@@ -104,7 +105,7 @@ pub(super) fn lantern(m: &mut Casting, room: &Room, foot: Vec3, y: f32) -> Engin
 }
 
 /// A candle at `p` in a cage of iron, which hangs 0.42 m over it.
-fn caged_flame(m: &mut Casting, p: Vec3) -> EngineResult<()> {
+pub(super) fn caged_flame(m: &mut Casting, p: Vec3) -> EngineResult<()> {
     for dy in [-0.24, 0.18] {
         hoop(&mut m.bronze, p + Y * dy, X, Z, 0.15, 0.045, old_iron())?;
     }

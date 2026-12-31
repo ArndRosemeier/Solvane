@@ -95,7 +95,8 @@ mod tests {
         assert_eq!(crew.len(), 5, "home and four rounds");
         let data = solvane_base::repo::data();
         let file = &EncountersFile::load(&data.join("encounters.json")).unwrap().maps[ID];
-        let out: Vec<&str> = (file.crews[0].pairs.iter())
+        let thieves = file.crews.iter().find(|c| c.id == "ale_thieves").unwrap();
+        let out: Vec<&str> = (thieves.pairs.iter())
             .filter(|p| p.round.iter().any(|&[x, y, z]| {
                 let piece = w.file().pieces.iter().find(|p| p.id == "cooperage").unwrap();
                 let PieceKind::Chamber { at, size, .. } = &piece.kind else { panic!() };
@@ -105,10 +106,43 @@ mod tests {
             .collect();
         assert_eq!(out, ["casks"]);
         // Every point of every round has a floor.
-        for p in &file.crews[0].pairs {
+        for p in file.crews.iter().flat_map(|c| &c.pairs) {
             for &[x, y, z] in &p.round {
                 let floor = w.dry_floor_below([x, y + 1.5, z], 3.).unwrap_or_else(|| panic!("{} at {x}, {z}", p.id));
                 assert!((floor - y).abs() < 0.5, "{} at {x}, {z}: {floor} for {y}", p.id);
+            }
+        }
+    }
+
+    /// The rat king's people keep to their own hole: whoever walks one of the quiet ways, or does the
+    /// cheese errand, is out of reach and out of sight of every round and every nest of theirs.
+    #[test]
+    fn the_kings_rats_keep_off_the_quiet_ways() {
+        use engine::prelude::Vec3;
+        const WAYS: [&str; 6] = ["runoff", "low_channel", "shelf", "maintenance", "overflow", "barrel_ramp"];
+        let (w, camps) = setup();
+        let data = solvane_base::repo::data();
+        let file = &EncountersFile::load(&data.join("encounters.json")).unwrap().maps[ID];
+        let rats = file.crews.iter().find(|c| c.id == "kings_rats").unwrap();
+        let mut places: Vec<[f32; 3]> = rats.pairs.iter().flat_map(|p| p.round.iter().copied()).collect();
+        places.extend(camps.iter().filter(|c| c.nest.is_some()).map(|c| {
+            let ([x, z], y) = c.home(0);
+            [x, y.unwrap(), z]
+        }));
+        assert!(places.len() > 15);
+        let cave = Cave(w.clone());
+        for id in WAYS {
+            let piece = w.file().pieces.iter().find(|p| p.id == id).unwrap();
+            let PieceKind::Tunnel { points, .. } = &piece.kind else { panic!("{id}") };
+            for s in points.windows(2) {
+                let [a, b] = [Vec3::from(s[0]), Vec3::from(s[1])];
+                for i in 0..=(a.distance(b) / 2.).ceil() as usize {
+                    let p = eye(a.lerp(b, (2. * i as f32 / a.distance(b)).min(1.)).to_array());
+                    for &at in &places {
+                        let near = OpenGround.distance(at, p.to_array());
+                        assert!(near > 16. || !cave.sees(eye(at).to_array(), p.to_array()), "{at:?} sees {id} at {p}");
+                    }
+                }
             }
         }
     }
@@ -285,8 +319,9 @@ mod tests {
         let ([x, _, z], _) = w.chamber_spot("salt_cellar", [0., 0.]).unwrap();
         assert_eq!(hunt.home(0).0, [x, z]);
         let mut homes = Vec::new();
-        // (The ale thieves live together behind their door, off every route here.)
-        for camp in camps.iter().filter(|c| c.crew.is_none()) {
+        // (The ale thieves live together behind their door, off every route here. So do the king's
+        // rats and their nests in the hole beside the sluices: the next test keeps them there.)
+        for camp in camps.iter().filter(|c| c.crew.is_none() && c.nest.is_none()) {
             for (i, mob) in camp.mobs.iter().enumerate() {
                 let ([x, z], y) = camp.home(i);
                 let y = y.expect("a dungeon camp needs a floor height");
@@ -313,8 +348,8 @@ mod tests {
                 .iter()
                 .filter(|(_, p, _)| w.wing_index(eye(*p).to_array()).is_some_and(|i| i < 2))
                 .count(),
-            11,
-            "five on the first errand and the hunt, six off it: the intake, the drier ways round and the casks; the den of the ale thieves is not counted"
+            12,
+            "one behind the gnawed hole, five on the first errand and the hunt, six off it: the intake, the drier ways round and the casks; the den of the ale thieves is not counted"
         );
         let social = &rules.ai.social;
         for &(id, at, radius) in &homes {

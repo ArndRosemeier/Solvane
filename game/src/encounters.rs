@@ -62,6 +62,11 @@ impl MapEncounters {
         for nest in &self.nests {
             self.camps.push(nest.camp().map_err(|e| e.0)?);
         }
+        for by in self.nests.iter().filter_map(|n| n.called_by.as_ref()) {
+            if !self.camps.iter().any(|c| c.id == *by && c.nest.is_none()) {
+                return Err(format!("a nest answers to {by}, but no camp here is called that"));
+            }
+        }
         Ok(())
     }
 }
