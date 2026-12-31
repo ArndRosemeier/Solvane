@@ -255,8 +255,8 @@ fn the_deep_roads_are_dry_and_continuous_in_both_directions() {
         let PieceKind::Tunnel { points, .. } = &piece.kind else {
             continue;
         };
-        // (The way to the spring ends in its basin, ankle-deep.)
-        if matches!(piece.id.as_str(), "tide_cut" | "spring_way") {
+        // (The ways to the spring and to the lantern pit end in their water, ankle-deep.)
+        if matches!(piece.id.as_str(), "tide_cut" | "spring_way" | "pit_drain") {
             continue;
         }
         let mut last = points[0][1];

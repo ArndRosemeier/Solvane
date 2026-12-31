@@ -550,6 +550,8 @@ mod tests {
                 "ziggurat_of_the_shattered_fang",
                 "undercroft_cisterns",
                 "vault_of_the_pale_conclave",
+                "the_sheared_spire",
+                "underways",
             ].contains(&w.id())
                 || !only.wants(w.id())
             {

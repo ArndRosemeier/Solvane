@@ -31,7 +31,7 @@ const HALLS: [Hall; 3] = [
         bridge: (2.5, [-9.4, 9.4]),
         canal: (2.25, 5.75, 20.3),
         water: -5.3,
-        fronts: &[(-1., -13., 4.6, 1, true), (-1., 13.4, 4.4, 1, false), (1., -12.6, 4.6, 1, false), (1., 12., 4.2, 1, true)],
+        fronts: &[(-1., -13., 4.6, 1, true), (-1., 13.4, 4.4, 1, false), (1., -12.6, 4.6, 1, true), (1., 12., 4.2, 1, true)],
     },
     Hall {
         id: "grand_bridge",
@@ -39,7 +39,10 @@ const HALLS: [Hall; 3] = [
         bridge: (3., [-10.4, 8.4]),
         canal: (-3.25, 5.75, 26.3),
         water: -5.8,
-        fronts: &[(-1., -14.4, 4.6, 2, false), (-1., 14.4, 4.6, 2, true), (1., -14., 4.4, 2, true), (1., 13.6, 4.6, 2, false)],
+        fronts: &[
+            (-1., -14.4, 4.4, 2, true), (-1., 14.4, 4.4, 2, true), (1., -13.6, 4.4, 2, true), (1., 13.6, 4.4, 2, false),
+            (-1., -21.9, 2.7, 2, false), (-1., 21.9, 2.7, 2, true), (1., -21.1, 2.7, 2, false), (1., 21.1, 2.7, 2, true),
+        ],
     },
     Hall {
         id: "toll_bridge",
@@ -74,6 +77,14 @@ fn warm() -> Glow {
 }
 
 pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
+    // The city is of pale stone, not of the brick of the works.
+    let works = std::mem::replace(&mut k.stone, ("limestone", 2.2));
+    city(k)?;
+    k.stone = works;
+    Ok(())
+}
+
+fn city(k: &mut Works) -> EngineResult<()> {
     for hall in &HALLS {
         let room = k.room(hall.id)?;
         let mut rng = Rng::new(solvane_base::rng::name_hash(k.w.file().seed, hall.id));
@@ -90,7 +101,7 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
             let f = Front { foot, side: Y.cross(-X * wall), up: Y, out: -X * wall, half, storeys: [4.1, 3.3] };
             ground_floor(&mut m, &f, &mut rng)?;
             for i in 0..high {
-                upper_floor(&mut m, &f, i, lit && i == 0, &mut rng)?;
+                upper_floor(&mut m, &f, i, lit, &mut rng)?;
             }
             cornice(&mut m, &f, high, &mut rng)?;
         }
@@ -196,7 +207,7 @@ fn upper_floor(m: &mut Casting, f: &Front, storey: usize, lit: bool, rng: &mut R
     let step = f.half * 0.62;
     for i in -1..=1 {
         let x = i as f32 * step;
-        let glow = (lit && (i != 0 || rng.f32() < 0.4)).then(cold);
+        let glow = (lit && rng.f32() < 0.55).then(cold);
         m.window(f, Vec3::new(x, base + high * 0.5, -0.1), [0.46, 0.85], glow, rng)?;
         arch(&mut m.stone, f.at(x, base + high * 0.5 + 0.9, -0.02), f.side, [0.62, 0.42], [0.2, 0.3], [cream(), marble()], rng)?;
     }

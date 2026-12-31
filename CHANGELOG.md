@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+The Buried City, second step: its houses, kerbs and lamp feet are of pale stone like the rest of the city instead of dark brick, there are
+more of them along the grand canal with more lit windows, and the watermen's room and the boathouse are lived in. The ramps down to the
+quays no longer break off at the canal's edge, and nobody stumbles at the ends of the toll bridge.
+
 ## 1.262 (2026-12-31)
 
 The Buried City under Cinderwick has its water back. Every two and a half minutes two strokes sound, three canals rise over their quays, and the drowned
