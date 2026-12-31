@@ -2,6 +2,7 @@
   "note": "Two goblins round a small fire with the brass they broke off the dwarves' lamps. They set snares on the paths to it.",
   "id": "lamp_hoarders",
   "name": "Lamp hoarders",
+  "lantern": true,
   "mobs": [
     {
       "creature": "lamp_runner",

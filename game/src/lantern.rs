@@ -31,8 +31,8 @@ const ROAD_RANGE_M: f32 = 16.0;
 /// morning (the world's night, as `places` reckons it).
 const NIGHT_FROM_H: f32 = 20.0;
 const NIGHT_UNTIL_H: f32 = 6.0;
-/// The bone it hangs from.
-const HIP_BONE: &str = "pelvis";
+/// The bone it hangs from: the peoples' name for it, and the creature kit's.
+pub(crate) const HIP_BONES: [&str; 2] = ["pelvis", "hips"];
 
 /// A walker this far under the land's top is out of the daylight, m (the
 /// lighting itself takes the sun and the sky away from 4 to 8 m under it).
@@ -68,12 +68,16 @@ pub fn night(hour: f32) -> bool {
 struct Hung {
     glass: EntityId,
     lamp: LampId,
+    /// Which of [`HIP_BONES`] its bearer has.
+    bone: &'static str,
     /// The middle of the glass now and one step ago (the swing).
     at: Option<(Vec3, Vec3)>,
 }
 
 impl Hung {
     fn on(world: &mut World, mesh: &Mesh, body: EntityId, lamp: Lamp) -> EngineResult<Self> {
+        let bone = (HIP_BONES.into_iter().find(|b| world.bone_transform(body, b).is_ok()))
+            .ok_or_else(|| EngineError::InvalidValue(format!("a lantern on a body without {HIP_BONES:?}")))?;
         let glass = world.spawn(mesh.clone());
         // Its own frame and glass would hide its light from everything.
         world.set_casts_shadow(glass, false)?;
@@ -81,7 +85,7 @@ impl Hung {
         // is lit evenly all over: light only on the side facing the hip,
         // swinging with every step, was distracting (Arnd, 2026-12-17).
         let lamp = world.add_lamp(lamp.carried_by(body).even_on_carrier())?;
-        Ok(Hung { glass, lamp, at: None })
+        Ok(Hung { glass, lamp, bone, at: None })
     }
 
     fn put_out(self, world: &mut World) {
@@ -98,7 +102,7 @@ impl Hung {
             .with_y(0.0)
             .normalize_or(Vec3::Z);
         let side = Vec3::Y.cross(fwd).normalize();
-        let hips = world.bone_transform(body, HIP_BONE)?.w_axis.truncate();
+        let hips = world.bone_transform(body, self.bone)?.w_axis.truncate();
         let hook = hips + side * HOOK_SIDE_M + fwd * HOOK_FORWARD_M - Vec3::Y * HOOK_DOWN_M;
         // The swing: the glass keeps going and falls, held on its hook.
         let (now, before) = self

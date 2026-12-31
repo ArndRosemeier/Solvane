@@ -1269,6 +1269,26 @@ mod tests {
         }
     }
 
+    /// The game stops when a lantern finds no hip to hang from (the amber haulers, 1.312).
+    #[test]
+    fn whoever_carries_a_lantern_has_a_hip_to_hang_it_on() {
+        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let dir = solvane_base::repo::game().join("assets/creatures");
+        let camps: Vec<serde_json::Value> = std::fs::read_dir(solvane_base::repo::data().join("areas/camps")).unwrap()
+            .map(|f| serde_json::from_str(&std::fs::read_to_string(f.unwrap().path()).unwrap()).unwrap())
+            .filter(|c: &serde_json::Value| c["lantern"] == true).collect();
+        assert!(!camps.is_empty());
+        for camp in camps {
+            let bearer = camp["mobs"][0]["creature"].as_str().unwrap();
+            // A person of the peoples has no look here, and their skeleton has the first of the two.
+            for id in looks.models_of(bearer).into_iter().flatten() {
+                let doc = glb_metadata(&looks.models[id].path(id, &dir, &dir)).unwrap();
+                let hip = |n: &serde_json::Value| n["name"].as_str().is_some_and(|n| crate::lantern::HIP_BONES.contains(&n));
+                assert!(doc["nodes"].as_array().unwrap().iter().any(hip), "{}: {bearer} has no hip in {id}", camp["id"]);
+            }
+        }
+    }
+
     #[test]
     fn mirror_thrall_ships_glass_and_all_pet_motions() {
         let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();

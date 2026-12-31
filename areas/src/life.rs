@@ -1332,23 +1332,17 @@ fn plan_camps_scoped(
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
     plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
-    place_region_life(
-        continent,
-        life,
-        field,
-        land,
-        &pockets,
-        &shapes,
-        levels,
-        enemies,
-        seed,
-        include_overland,
-        &mut out,
-        &mut taken,
-    );
+    let mut settle = |part, out: &mut Vec<PlannedCamp>| {
+        place_region_life(continent, life, field, land, &pockets, &shapes, levels, enemies, seed, part, out, &mut taken);
+    };
+    settle(LifePart::Fixed, &mut out);
     let (hidden, hidden_short) = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
     // Last, so that no constant home moves (or loses its save key) for them.
     let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed }.plan(&mut out)?;
+    // As in the game, where the packs of the open land come after everything fixed and keep off it.
+    if include_overland {
+        settle(LifePart::Packs, &mut out);
+    }
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);
@@ -1422,6 +1416,15 @@ fn place_at_places(
     Ok(())
 }
 
+/// Whom [`place_region_life`] settles.
+#[derive(Clone, Copy, PartialEq)]
+enum LifePart {
+    /// Camps with a site, clashing patrols and the hosts of named ones.
+    Fixed,
+    /// The rest of the packs of the open land, for surveys: the game plans them by cells.
+    Packs,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn place_region_life(
     continent: &Continent,
@@ -1433,7 +1436,7 @@ fn place_region_life(
     levels: LevelsOf,
     enemies: &dyn Fn(&str, &str) -> bool,
     seed: u64,
-    include_overland: bool,
+    part: LifePart,
     out: &mut Vec<PlannedCamp>,
     taken: &mut BTreeMap<String, Vec<P2>>,
 ) {
@@ -1442,7 +1445,8 @@ fn place_region_life(
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
         };
-        let mut n = rl.at_places.len();
+        // The packs' numbers start after every number a fixed camp can have.
+        let mut n = rl.at_places.len() + if part == LifePart::Packs { 10_000 } else { 0 };
         let rseed = hash3(seed, ri as i64, 0x90C);
         let (_, km2) = region_samples(continent, ri, 400, rseed);
         let mut reserved = vec![0; rl.life.len()];
@@ -1450,7 +1454,8 @@ fn place_region_life(
         for (li, priority) in life.turns(&region.id, &rl.life) {
             let line = &rl.life[li];
             let recipe = &life.recipes[&line.recipe];
-            if !include_overland && priority == 0 && recipe.is_overland() {
+            let pack = priority == 0 && recipe.is_overland();
+            if pack != (part == LifePart::Packs) {
                 continue;
             }
             let habitat = &life.habitats[&line.recipe];

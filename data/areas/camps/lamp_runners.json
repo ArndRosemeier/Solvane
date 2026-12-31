@@ -2,6 +2,7 @@
   "note": "Goblins carrying stolen lamps up the hill by night, lit, because they are afraid of the dark. One or two, seen from far off.",
   "id": "lamp_runners",
   "name": "Lamp runners",
+  "lantern": true,
   "patrol": {
     "legs": [
       3,
