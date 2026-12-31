@@ -3,14 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **The Ash-Well Cisterns** near Grom-Vash are made anew (level 5 to 9). Orcs who broke their oath hide in the old vaults, and
-  scorpions lie in the ash below. Red rags mark the one safe line across the Dry Cistern: stay between them. The deserters walk
-  their rounds in pairs and open their own doors, and when Urzag Twice-Sworn falls, one of them runs off with the water money. Old
-  Dry-Tail has a lair of its own now, under a crack the masons were embarrassed about. The gate's winch stands beside the gate. Two
-  places are hidden: one from which one looks down into the camp, and one that the histories of Grom-Vash leave out.
-
 ## 1.165 (2026-12-31)
 
 - The Undercroft Cisterns under Valenport (level 5 to 13) are reworked. Quay Street has its canal back, with a stone bridge and a plank gantry over it. Two sides hold the old city, Mags's smugglers and the drowned townsfolk, and they fight where they meet. Kill only one side and the other lets you be, until you turn on it too.
