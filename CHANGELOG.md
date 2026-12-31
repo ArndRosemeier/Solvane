@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Fog lives: it stands in banks with torn tops that drift over the land and change their shape, and between them are clear lanes in which
+  you see far. It lies in the low ground, and hills stand out of it. The even grey veil over everything is gone.
+
 ## 1.372 (2026-12-31)
 
 - The Steam-Vent Valleys round Sulfur Basin are wild now. The ground itself is the first danger: outside the town, too, holes blow steam or gas, each to a beat of its own. Two small ones near the shelter teach one to count.
