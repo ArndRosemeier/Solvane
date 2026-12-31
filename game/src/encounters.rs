@@ -218,6 +218,9 @@ pub struct Camp {
     /// host_roads.rs).
     #[serde(skip)]
     pub beat: Option<solvane_areas::life::roads::Beat>,
+    /// Its first one has a lantern burning at night (a camp recipe's `lantern`).
+    #[serde(default)]
+    pub lantern: bool,
     /// Newcomer patrols, generated or placed by hand, share the shorter
     /// `ai.json` respawn.starter time.
     #[serde(default)]
@@ -295,9 +298,9 @@ impl Camp {
         self.watch.is_some() || self.beat.as_ref().is_some_and(|b| !b.foes)
     }
 
-    /// Whether mob `i` carries the lantern of a pair on the road at night.
+    /// Whether mob `i` carries its group's lantern at night.
     pub(crate) fn lights_the_way(&self, i: usize) -> bool {
-        self.watch.is_none() && self.is_watch() && i == 0
+        self.lantern && i == 0
     }
 
     /// Whether what stands at `p` is on the ground these guards keep.
@@ -366,6 +369,7 @@ impl Camp {
             named: Vec::new(),
             watch: None,
             beat: None,
+            lantern: false,
             starter: false,
             window: None,
             crosses: false,

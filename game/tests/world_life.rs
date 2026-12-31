@@ -1442,6 +1442,7 @@ fn road_guards_keep_to_the_roads_of_their_owners() {
             }
             continue;
         };
+        assert_eq!(camp.lantern, !beat.foes, "{}", camp.id);
         let near_guards = |m: &solvane_game::encounters::CampMob| rules().creature(&m.creature).unwrap().faction.as_ref();
         if beat.foes {
             let monsters = |f: &String| rules().factions.factions.iter().any(|x| &x.id == f && x.alliance == "monsters");

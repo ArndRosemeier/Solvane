@@ -102,6 +102,20 @@ pub struct RegionLife {
     /// Trails that lead somewhere, for whoever has the eyes for them.
     #[serde(default)]
     pub trails: Vec<Trail>,
+    /// What circles over its dead; else gulls near the sea and crows (ravens) inland.
+    #[serde(default)]
+    pub birds: Option<SkyBird>,
+}
+
+/// Birds that say something from afar: over a carcass, or up out of a wood.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, serde::Serialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum SkyBird {
+    Crow,
+    Vulture,
+    Gull,
+    /// Cave land.
+    Bat,
 }
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
@@ -365,6 +379,10 @@ pub struct CampRecipe {
     /// Mobs of a camp without a site or patrol stand within this of its middle.
     #[serde(default = "default_spread")]
     pub spread_m: f32,
+    /// At night the first of them has a burning lantern at the belt (a
+    /// humanoid), seen from afar.
+    #[serde(default)]
+    pub lantern: bool,
 }
 
 impl CampRecipe {
@@ -1030,6 +1048,8 @@ pub struct PlannedCamp {
     pub window: Option<[f32; 3]>,
     /// The part of an owned road its guards keep.
     pub beat: Option<roads::Beat>,
+    /// Its first one has a lantern burning at night.
+    pub lantern: bool,
 }
 
 /// Everything the plan put on the land: the habitat pockets and the camps.
@@ -1834,6 +1854,7 @@ impl StartRing<'_> {
                 starter: true,
                 window: Some([r.every_s, r.out_s, phase]),
                 beat: None,
+                lantern: false,
             });
         }
         Ok(())
@@ -2706,6 +2727,7 @@ pub(crate) fn make(
         starter: false,
         window: None,
         beat: None,
+        lantern: recipe.lantern,
     })
 }
 

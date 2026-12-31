@@ -1,0 +1,43 @@
+{
+  "note": "The cartels pay for a safe road, and now and then their road guards go after the robbers beside it. They were at it before you came.",
+  "id": "skirmish_quay_road",
+  "name": "Guards and robbers",
+  "mobs": [
+    {
+      "creature": "cartel_road_guard",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "cartel_road_archer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "cliff_bandit_cutthroat",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "cliff_bandit_shield_bearer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "cliff_bandit_bowman",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}
