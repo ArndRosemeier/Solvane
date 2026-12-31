@@ -1354,7 +1354,7 @@ fn plan_camps_scoped(
         taken.entry(camp.recipe.clone()).or_default().push(camp.at);
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
-    let moving = plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
+    let mut moving = plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
     let before = out.len();
     place_region_life(
         continent,
@@ -1379,6 +1379,7 @@ fn plan_camps_scoped(
     // Last, so that no constant home moves (or loses its save key) for them.
     // The packs keep clear of them, in the game as in a survey.
     let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
+    ring_moves::make_way(&mut moving, &held, life.starters.gap_m, &mut out);
     let held: Vec<_> = held.into_iter().chain(moving).collect();
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
@@ -1740,7 +1741,7 @@ impl StartRing<'_> {
                 let r2 = inner * inner + (outer * outer - inner * inner) * rng.f32();
                 let r = r2.sqrt();
                 let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
-                if !self.open(continent, &reach, p, others, &out) {
+                if !self.open(continent, &reach, p, others, out.iter().map(|c| c.at)) {
                     continue;
                 }
                 let lvl = Self::level_at(band, [inner, outer], r);

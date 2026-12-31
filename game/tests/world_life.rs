@@ -1449,8 +1449,10 @@ fn the_outer_groups_of_a_start_town_move_on_from_day_to_day() {
         let gone: Vec<f32> = (0..6)
             .map(|day| at(day).iter().zip(at(day + 1)).filter(|(a, b)| **a != *b).count() as f32 / moving.len() as f32)
             .collect();
-        println!("{town}: {} groups have two homes; moved from day to day: {gone:.2?}", moving.len());
-        assert!(moving.len() >= 25, "{town}: {}", moving.len());
+        let ring_size = life.camps.iter().filter(|c| c.id.starts_with(&ring) && !c.id.ends_with("_b")).count();
+        println!("{town}: {} of {ring_size} groups have two homes; moved from day to day: {gone:.2?}", moving.len());
+        // Round Solkara the land is full, and its groups change at dusk already.
+        assert!(moving.len() >= if town == "solkara" { 15 } else { 40 }, "{town}: {}", moving.len());
         assert!(gone.iter().all(|g| (0.15..0.55).contains(g)), "{town}: {gone:?}");
     }
 }

@@ -90,11 +90,15 @@ impl StartRing<'_> {
         first: usize,
         (band, [inner, outer]): (&RingBand, Between),
     ) -> Option<PlannedCamp> {
-        const TRIES: usize = 60;
+        const TRIES: usize = 500;
         let old = &out[first];
         let town = self.town;
         let keep = Some((self.place.at, self.from()));
         let ri = continent.region_index(old.at[0], old.at[1]);
+        // Who is out by day may have a home where somebody else has the night.
+        let half = |c: &PlannedCamp| ["day", "night"].into_iter().position(|h| c.active == [h]);
+        let meets = |c: &&PlannedCamp| half(c).zip(half(old)).is_none_or(|(a, b)| a == b);
+        let homes = || out.iter().filter(meets).map(|c| c.at);
         let mut rng = Rng::new(hash3(seed, self.ti as i64, 0x5EC0 + first as i64));
         (0..TRIES).find_map(|_| {
             let a = rng.f32() * std::f32::consts::TAU;
@@ -103,7 +107,7 @@ impl StartRing<'_> {
             let tough = old.level + self.st.tougher.levels;
             if Self::level_at(band, [inner, outer], r) != old.level
                 || continent.region_index(p[0], p[1]) != ri
-                || !self.open(continent, reach, p, others, out)
+                || !self.open(continent, reach, p, others, homes())
                 || others.iter().any(|o| o.top >= Some(tough) && dist(o.at, p) < self.st.tougher.gap_m)
             {
                 return None;
@@ -127,10 +131,24 @@ impl StartRing<'_> {
     }
 
     /// Whether a group may live at `p`: open ground the gate reaches, clear of all others.
-    pub(super) fn open(&self, continent: &Continent, reach: &Reach, p: P2, others: &[Standing], out: &[PlannedCamp]) -> bool {
-        ground_ok(continent, p, Some(self.town), rules::PACK_SLOPE)
+    pub(super) fn open(&self, continent: &Continent, reach: &Reach, p: P2, others: &[Standing], mut homes: impl Iterator<Item = P2>) -> bool {
+        !others.iter().any(|o| dist(o.at, p) < self.st.gap_m)
+            && !homes.any(|at| dist(at, p) < self.st.gap_m)
             && reach.reached(p)
-            && !others.iter().any(|o| dist(o.at, p) < self.st.gap_m)
-            && !out.iter().any(|c| dist(c.at, p) < self.st.gap_m)
+            && ground_ok(continent, p, Some(self.town), rules::PACK_SLOPE)
     }
+}
+
+/// Gives up each second home that lies where somebody `held` has a place of the
+/// map: a place's own people come first, and that group stays where it is.
+pub(super) fn make_way(moving: &mut Vec<HeldPlace>, held: &[HeldPlace], gap_m: f32, out: &mut Vec<PlannedCamp>) {
+    let theirs: Vec<P2> = held.iter().flat_map(|p| &p.who).flat_map(|h| &h.stands).copied().collect();
+    moving.retain(|p| {
+        let second = &p.who[1];
+        let clear = second.stands.iter().all(|at| theirs.iter().all(|t| dist(*at, *t) >= gap_m));
+        if !clear {
+            out.retain(|c| !second.camps.contains(&c.id));
+        }
+        clear
+    });
 }
