@@ -23,6 +23,8 @@ Old Tolljaw and Elsin are no rares of `rares.json` any more, because a named bea
 
 Targets for both sights: `calibration/fen_sights/`.
 
+Pictures of the leading light: `CONT_VIEW=trail CONT_TRAIL=duskhollow_fen/honest_light CONT_HOUR=21` of scene `continent`.
+
 ## Measured
 
 `python3 tools/region_walk.py duskhollow_fen`, normal monster density:
@@ -34,6 +36,8 @@ Targets for both sights: `calibration/fen_sights/`.
 | Groups on ten minutes across the wild | 2 to 12 by day | 8 to 22 |
 | New groups a day later | 0% by day | 27 to 30% by day, 12 to 54% by night |
 | Most enemies at once | 4 | 2, outside the ruins of the keep |
+
+With few monsters 4 of 20 walks are clean (the land is then too quiet), with many 13 of 20.
 
 The two or three who come at once now stand at Duskhollow Keep, where a straight walk leads through the dungeon's own yard. The road is the same
 every day, because it ends there.
