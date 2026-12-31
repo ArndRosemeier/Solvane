@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.200 (2026-12-31)
+
+- For makers: the check measures a slightly slow test twice instead of five times, so the fast tests stay inside their 2 minutes.
+
+## 1.199 (2026-12-31)
+
+- **The Caravan Pool Grotto** under the Nomad Oasis (level 17 to 21) is made anew. Lionesses hunt there in pairs, and their keeper blows a
+  horn when you attack him: stop it, or they all come. A second way leads to the den through his hollow. Saffa Cupkeeper, who sold water
+  there long before the raiders, sells to everybody. Three places are hidden, one of them a whole culvert past the raiders' camp.
+- Vek Six-Cups at the gate of Grom-Vash has two new quests that lead there.
+
 ## 1.198 (2026-12-31)
 
 - **Duskhollow Keep has a household again** (level 15 to 26, in Duskhollow Fen). Servants hurry along behind the oak panels in its walls; one

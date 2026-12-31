@@ -53,7 +53,7 @@ The proposed level 5–40 city dungeon uses glowing Ascension Wells to connect d
 
 ## The red steppe · two small places
 
-[Redstinger's Hollows and the Caravan Pool Grotto](red-steppe-delves.md), a scorpion warren (7–10) and the spring under an oasis (17–21).
+[Redstinger's Hollows and the Caravan Pool Grotto](red-steppe-delves.md), a scorpion warren (7–10) and the spring under an oasis (17–21). The [Grotto](caravan_pool_grotto.md) was made anew.
 
 ## Under the fen · two small places
 
