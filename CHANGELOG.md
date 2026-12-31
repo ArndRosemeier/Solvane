@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.309 (2026-12-31)
-
-- Road guards turn round before the Circle of Nations: nobody stands or walks by its embassies.
-
 ## 1.308 (2026-12-31)
 
 - The wild groups of the open land no longer stand in the same spot for ever. Every morning about a third of the land has others, or
