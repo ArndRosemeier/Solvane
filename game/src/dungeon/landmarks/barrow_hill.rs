@@ -186,7 +186,11 @@ fn wattle(m: &mut Casting, a: Vec3, b: Vec3, high: f32, rng: &mut Rng) -> Engine
         });
         root(&mut m.enamel, path, 0.1, dimmed(withy(), rng.range([0.6, 1.1])))?;
     }
-    m.stops.push(((a + b) * 0.5 + Y * high * 0.5, Vec3::new(0.12 + run.x.abs() * 0.5, high * 0.5, 0.12 + run.z.abs() * 0.5)));
+    // In four pieces, or one that runs askew would fill the corner before it.
+    for i in 0..4 {
+        let mid = a + run * ((i as f32 + 0.5) / 4.);
+        m.stops.push((mid + Y * high * 0.5, Vec3::new(0.12 + run.x.abs() / 8., high * 0.5, 0.12 + run.z.abs() / 8.)));
+    }
     Ok(())
 }
 
@@ -436,7 +440,7 @@ fn yoke(m: &mut Mesh, at: Vec3, along: Vec3, down: Vec3) -> EngineResult<()> {
         let mid = at + along * side * 0.56;
         let bow: [(Vec3, f32); 9] = std::array::from_fn(|i| {
             let a = PI * i as f32 / 8.;
-            (mid + along * 0.2 * a.cos() + down * (0.05 + 0.5 * a.sin().powf(0.6)), 0.026)
+            (mid + along * 0.2 * a.cos() + down * (0.05 + 0.5 * a.sin().max(0.).powf(0.6)), 0.026)
         });
         root(m, bow, 0.15, dimmed(withy(), 0.9))?;
     }
@@ -565,7 +569,8 @@ fn guests(k: &mut Works) -> EngineResult<()> {
     let room = k.room("guest_house")?;
     let wood = dimmed(bog_oak(), 1.7);
     let mut m = Casting::default();
-    let table = Vec3::new(0.4, 0., 0.9);
+    // Off the way in from the chief's house.
+    let table = Vec3::new(1.2, 0., -1.9);
     decking(&mut m.enamel, table + Vec3::new(-0.95, 0.5, 0.), table + Vec3::new(0.95, 0.5, 0.), 0.95, 0., wood, &mut k.rng)?;
     for (x, z) in [(-0.8, -0.35), (0.8, -0.35), (-0.8, 0.35), (0.8, 0.35)] {
         beam(&mut m.enamel, table + Vec3::new(x, -0.05, z), table + Vec3::new(x, 0.48, z), 0.09, bog_oak())?;

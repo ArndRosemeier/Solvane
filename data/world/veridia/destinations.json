@@ -145,6 +145,8 @@
     {"id": "barrow_hill_houses", "name": "Barrow-Hill, the long house", "group": "dungeons", "where": {"at": [-312, -1055], "y": 53, "yaw_deg": -90}},
     {"id": "barrow_hill_oak", "name": "Barrow-Hill, under the oak", "group": "dungeons", "where": {"at": [-366, -1056], "y": 49, "yaw_deg": -90}},
     {"id": "barrow_hill_chief", "name": "Barrow-Hill, the chief’s house", "group": "dungeons", "where": {"at": [-406, -1062], "y": 45, "yaw_deg": -90}},
+    {"id": "barrow_hill_wagon", "name": "Barrow-Hill, the wagon road", "group": "dungeons", "where": {"at": [-292, -1066], "y": 53, "yaw_deg": 200}},
+    {"id": "barrow_hill_hole", "name": "Barrow-Hill, the robber’s hole", "group": "dungeons", "where": {"at": [-370.8, -997], "y": 49.4, "yaw_deg": 170}},
     {"id": "roosts_stair", "name": "Sea-Cliff Roosts, the gatherers’ stair", "group": "dungeons", "where": {"at": [-558, 1689], "y": 53, "yaw_deg": 90}},
     {"id": "roosts_great", "name": "Sea-Cliff Roosts, the great roost", "group": "dungeons", "where": {"at": [-566, 1778], "y": 19, "yaw_deg": 180}},
     {"id": "roosts_tide", "name": "Sea-Cliff Roosts, the tide cave", "group": "dungeons", "where": {"at": [-545, 1814], "y": 2.4, "yaw_deg": 180}},

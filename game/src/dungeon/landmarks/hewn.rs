@@ -541,6 +541,10 @@ mod tests {
             }
             let mut clear = |what: String, at: [f32; 3], berth: f32| {
                 for (place, half) in &stops {
+                    // A lid lies on its own boat.
+                    if flat::dist(place.position, at) < 0.01 {
+                        continue;
+                    }
                     let q = place.to_matrix().inverse().transform_point3(Vec3::from_array(at) + Y);
                     let out = (q.abs() - *half).max(Vec3::ZERO);
                     if out.y < 0.6 && out.x.hypot(out.z) < berth {
@@ -550,6 +554,10 @@ mod tests {
             };
             for nest in &file.maps[w.id()].nests {
                 clear(nest.id.clone(), nest.at, 0.9);
+                for m in nest.broods.iter().flatten() {
+                    let at = [nest.at[0] + m.at[0], nest.at[1], nest.at[2] + m.at[1]];
+                    clear(format!("who comes out of {}", nest.id), at, 0.4);
+                }
             }
             for camp in &file.maps[w.id()].camps {
                 for i in 0..camp.mobs.len() {

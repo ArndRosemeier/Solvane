@@ -35,7 +35,7 @@
       {"from": "long_house", "to": "tally_house", "via": [], "bore": [4, 4.5]},
       {"from": "tally_house", "to": "cart_house", "via": [], "bore": [4, 4.5]},
       {"from": "cart_house", "to": "yoke_house", "via": [], "bore": [5, 5]},
-      {"from": "yoke_house", "to": "bog_eye", "via": [], "bore": [4.5, 5]},
+      {"from": "yoke_house", "to": "bog_eye", "via": [[-354, -1093]], "bore": [4.5, 5]},
       {"from": "long_house", "to": "root_hall", "via": [], "bore": [5, 6]},
       {"from": "root_hall", "to": "bog_eye", "via": [], "bore": [4.5, 5]},
       {"from": "root_hall", "to": "chiefs_house", "via": [], "bore": [5.5, 6]},
@@ -72,9 +72,9 @@
     {"kind": "cache", "look": "casket", "id": "barrow_tally_box", "at": [-321.0, 52, -1073.2], "name": "Everything That Was Counted Twice", "yaw": -70},
     {"kind": "cache", "look": "crock", "id": "barrow_guest_crock", "at": [-424.0, 45, -1092.6], "name": "A Dinner for Neighbours", "yaw": -30},
     {"kind": "cache", "look": "sack", "id": "barrow_dob_sack", "at": [-369.4, 48.5, -1023.2], "name": "What Dob Left Behind", "yaw": 100},
-    {"kind": "secret", "is": "stone", "id": "barrow_drovers_stone", "at": [-341, 49.5, -1114.5], "yaw": -25, "open": "Work the stone loose", "name": "The Drover’s Luck"},
+    {"kind": "secret", "is": "stone", "id": "barrow_drovers_stone", "at": [-341.8, 49.5, -1112.8], "yaw": -25, "open": "Work the stone loose", "name": "The Drover’s Luck"},
     {"kind": "secret", "is": "bottom", "id": "barrow_cart_bottom", "of": "barrow_cart", "open": "Lift the second floor of the crate", "name": "And Under That"},
-    {"kind": "secret", "is": "writing", "id": "barrow_dob_wrote", "at": [-302, 53, -1053.4], "yaw": 180, "open": "Rub the soot off the letters", "name": "Hit the lid first and he stays in bed. Dob"},
+    {"kind": "secret", "is": "writing", "id": "barrow_dob_wrote", "at": [-302, 53, -1054.2], "yaw": 180, "open": "Rub the soot off the letters", "name": "Hit the lid first and he stays in bed. Dob"},
     {"kind": "secret", "is": "tripwire", "id": "barrow_dob_wire", "at": [-367.6, 48.72, -1012], "yaw": -166, "open": "Cut Dob’s wire"}
   ]
 }

@@ -35,7 +35,7 @@ The robber has a name now, Dob, and three pieces of advice. Two of them are how 
 
 A log boat is a [nest](nests.md) of the kind `barrow_boat`. Only its lid is a creature (`tools/creatures/barrow_lid.py`). The hull is a set piece, so an open boat stays, and at a low density some stand open and empty. Whoever moves a boat changes its place in the encounters file and in `BOATS` in `barrow_hill.rs`. `every_lid_lies_on_its_boat` fails if only one of the two was changed. `free_feet` keeps the set pieces off all of them.
 
-Low density: six boats. Normal: nine to ten. High: twelve. One comes out of each, of the level of the room.
+Low density: five boats. Normal: nine. High: twelve. One comes out of each, of the level of the room.
 
 ## Changed on purpose
 
