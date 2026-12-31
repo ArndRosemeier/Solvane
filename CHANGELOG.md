@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Packs in the Red Crags live on steeper ground too, so the canyons between the wells are no longer empty. There are fewer hidden
+  threats: one pit, one ambush, a rare giant scorpion.
+
 ## 1.346 (2026-12-31)
 
 - In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
