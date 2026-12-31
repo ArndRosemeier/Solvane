@@ -58,6 +58,7 @@ mod briarjaw;
 mod split_tooth;
 mod wild;
 mod works;
+mod wreckers;
 
 #[cfg(test)]
 pub(super) use forms::volume;
@@ -307,6 +308,8 @@ pub enum EntranceStyle {
     Briar,
     /// The Loom-Key opens it from afar ([`veil`]).
     Veil,
+    /// A salt mine full of what came off wrecks ([`wreckers`]).
+    Wreckers,
     /// The rope makers' salt cave ([`salt_loom`]).
     SaltLoom,
 }
@@ -375,6 +378,7 @@ pub(super) fn built(
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
+        EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
@@ -470,6 +474,7 @@ pub(super) fn prepare(
             | EntranceStyle::MudSlide
             | EntranceStyle::Ember
             | EntranceStyle::Veil
+            | EntranceStyle::Wreckers
             | EntranceStyle::SaltLoom
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
