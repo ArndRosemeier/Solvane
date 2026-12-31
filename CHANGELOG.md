@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+The Sheared Spire: the Keepers' star charts lie on the floors they were set into instead of sinking into them, and the
+stones that circle the light leave a wake that fades instead of a bar. On normal density its echoes and sparks mostly stand alone now,
+so that every class can get past them by itself. High density brings the second one back.
+
 ## 1.241 (2026-12-31)
 
 - The checks of a new version run faster: which stone lies where in a dungeon is worked out in a fraction of the time.
