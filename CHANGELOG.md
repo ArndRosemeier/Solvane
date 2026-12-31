@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.223 (2026-12-31)
-
-- The Rustworks: old, sooty scrap in place of bright rust on the floors and less of it, riveted plates on the iron ledge at the upper gauge.
-  You can no longer walk into the foot of the furnace.
-- For makers: things strewn on a dungeon's floor can take a `tint` (`data/looks/dungeons/strewn.json`).
-
 ## 1.222 (2026-12-31)
 
 - The Cinderwick Under-Vaults made anew (levels 28 to 40). Red-Sail corsairs hold the harbour under the harbour, and its drowned crew wants it back.
