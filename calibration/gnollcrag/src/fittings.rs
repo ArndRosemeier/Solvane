@@ -1,7 +1,8 @@
 //! The dungeon's doors, levers, notes and chests, as the game makes them.
 //! `GNOLL_OPEN=<id>,...` works these first: a door from the side it opens from (as many
 //! blows as it takes), a lever and its door with it. `GNOLL_TIME=<s>`: the clock its vents go by stands
-//! there (0; a vent hisses first, then blows).
+//! there (0; a vent hisses first, then blows). `GNOLL_TIME=9,11,12.5`: one second for each view of a
+//! tour in turn (the last holds on), so that one run shows how a danger comes and goes.
 use super::{bad, setting};
 use engine::prelude::*;
 use solvane_areas::dungeon::{DoorOpens, DoorSide, FixtureKind, Warren};
@@ -19,6 +20,8 @@ pub struct Fittings {
     host: Host,
     plan: Option<DelveSetPlan>,
     set: Option<DelveSet>,
+    /// The seconds of `GNOLL_TIME`, one for each view.
+    times: Vec<f32>,
 }
 
 impl Fittings {
@@ -36,16 +39,24 @@ impl Fittings {
         for id in setting("GNOLL_OPEN").iter().flat_map(|ids| ids.split(',')) {
             open(&mut host, warren, id.trim())?;
         }
-        if let Some(at) = setting("GNOLL_TIME") {
-            let s: f32 = at.trim().parse().map_err(|_| bad(format!("GNOLL_TIME={at} is not a number of seconds")))?;
-            (0..(s * solvane_game::host::TICK_HZ) as u32).for_each(|_| host.tick());
-        }
-        Ok(Self { host, plan: Some(plan), set: None })
+        let second = |at: &str| at.trim().parse::<f32>().map_err(|_| bad(format!("GNOLL_TIME: {at} is not a number of seconds")));
+        let times = setting("GNOLL_TIME").iter().flat_map(|list| list.split(',')).map(second).collect::<EngineResult<Vec<_>>>()?;
+        let mut all = Self { host, plan: Some(plan), set: None, times };
+        all.clock(0);
+        Ok(all)
     }
 
     /// The sweep that the first of this camp is flying.
     pub fn sweep(&self, camp: &str) -> Option<Sweep> {
         self.host.mobs().filter(|m| self.host.camps()[m.camp].id == camp).find_map(|m| self.host.sweep_of(m))
+    }
+
+    /// Moves the clock on to the second that `GNOLL_TIME` names for this view.
+    pub fn clock(&mut self, view: usize) {
+        let Some(at) = self.times.get(view).or(self.times.last()).copied() else { return };
+        while self.host.time_s() < at {
+            self.host.tick();
+        }
     }
 
     /// The second its clock stands at.

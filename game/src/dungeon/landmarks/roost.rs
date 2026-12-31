@@ -82,10 +82,14 @@ pub(in crate::dungeon) fn prepare(
         ("climb", siege::climb),
     ];
     for (i, (id, make)) in rooms.into_iter().enumerate() {
-        // The gate and the bridges are laid out from the yard.
+        // The gate is laid out from the yard; the bridges and the giants' climb from the room they
+        // begin at, because nothing is drawn 200 m and more from its own origin.
+        let from = |room: &str| Ok::<_, EngineError>(Vec3::from_array(w.chamber_spot(room, [0., 0.]).map_err(bad)?.0));
         let p = match id {
-            "" | "bridges" | "climb" => yard,
-            _ => Vec3::from_array(w.chamber_spot(id, [0., 0.]).map_err(bad)?.0),
+            "" => yard,
+            "bridges" => from("first_crag")?,
+            "climb" => from("sappers_camp")?,
+            _ => from(id)?,
         };
         let mut r = Room { w, at: p, m: Casting::default(), gold: Mesh::new(), husk: Mesh::new(), bones: Mesh::new(), snow: Mesh::new(), rng: Rng::new(w.file().seed ^ i as u64) };
         make(&mut r, w, p)?;

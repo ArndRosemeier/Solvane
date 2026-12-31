@@ -153,9 +153,9 @@ impl LiveSwoop {
         }
         let (c, r) = (self.spot.center, self.spot.radius_m);
         if self.rime > 0.01 {
-            for (turn, part, dim) in [(0.4, 2.1, 1.), (2.3, 1.55, 0.8)] {
+            for (turn, part, dim) in [(0.4, 2.1, 1.), (2.3, 1.7, 1.), (4.1, 1.35, 0.9)] {
                 let ice = Decal::new(DecalKind::Frost, c, Y, r * part).depth(1.6).angle(turn);
-                self.marks.push(world.spawn_decal(ice.opacity(self.rime * dim).tint(rgb(214, 236, 255)))?);
+                self.marks.push(world.spawn_decal(ice.opacity(self.rime * dim).tint(rgb(138, 196, 250)))?);
             }
         }
         let since_s = match phase {
@@ -171,7 +171,7 @@ impl LiveSwoop {
         // High up it is large and pale; it closes in as the beast comes down.
         let low = 1. - (k.abs() / 2.4).min(1.);
         let mark = Decal::new(self.shadow, c + lane * k, Y, SPAN_M * (1.5 - 0.5 * low)).depth(3.);
-        let mark = mark.angle(flat::yaw_of(lane).to_radians()).opacity(0.3 + 0.45 * low);
+        let mark = mark.angle(flat::yaw_of(lane).to_radians()).opacity(0.45 + 0.45 * low);
         self.marks.push(world.spawn_decal(mark)?);
         Ok(())
     }
