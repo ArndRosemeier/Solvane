@@ -660,7 +660,9 @@ fn spire(realm: &Realm, batches: &mut Batch, rng: &mut Rng) -> EngineResult<()> 
             let d = Vec2::from_angle(TAU * k as f32 / m as f32);
             let at = |r: f32, y: f32| v(d.x * r, y, d.y * r);
             beam(&mut b.bronze, at(r - 1., y - 13.), at(r + 1.7, y - 7.), 0.5, green)?;
-            beam(&mut b.bronze, at(r + 1.7, y - 7.), at(r + 1.7, y - 5.), 0.3, green)?;
+            // From hoop to hoop, so that none of them hangs by itself.
+            beam(&mut b.bronze, at(r + 1., y - 14.), at(r + 1.7, y - 7.), 0.3, green)?;
+            beam(&mut b.bronze, at(r + 1.7, y - 7.), at(r + 1., y - 3.5), 0.3, green)?;
         }
     }
     b.publish(vec![Place::new(realm.at[0] + SPIRE[0], 0., realm.at[1] + SPIRE[1])], batches)
