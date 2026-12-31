@@ -1,0 +1,15 @@
+{
+  "note": "Verdant Rim: a boar or two in a wallow.",
+  "id": "rim_boar_bed",
+  "name": "Moss-back boars at rest",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "rim_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

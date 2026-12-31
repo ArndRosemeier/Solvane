@@ -1,0 +1,24 @@
+{
+  "note": "Two Iron Tusk who watch over the herds their clan eats from in winter.",
+  "id": "steppe_outriders",
+  "name": "Iron Tusk herd riders",
+  "patrol": {
+    "legs": [2, 3],
+    "leg_m": [30, 60],
+    "pause_s": [8, 20],
+    "file_m": 3.0
+  },
+  "faction": "iron_tusk_clans",
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "iron_tusk_outrider",
+      "count": [1, 1]
+    },
+    {
+      "creature": "iron_tusk_bowman",
+      "count": [0, 1],
+      "level": -3
+    }
+  ]
+}

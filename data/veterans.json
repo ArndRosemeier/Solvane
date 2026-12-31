@@ -117,6 +117,7 @@
     "scorpion": {"style": "creature", "lists": {"b": ["sting", "pincer", "tail", "shell", "claw"]}},
     "borer": {"style": "creature", "lists": {"b": ["shell", "jaw", "tooth", "horn", "carapace"]}},
     "crawler": {"style": "creature", "lists": {"b": ["shell", "claw", "leg", "pincer", "carapace"]}},
+    "beetle": {"style": "creature", "lists": {"b": ["antler", "shell", "horn", "jaw", "back", "carapace"]}},
     "ember_spider": {"style": "creature", "lists": {"b": ["cinder", "fang", "leg", "ember", "weave", "eyes"]}},
     "spider": {"style": "creature", "lists": {"b": ["spinner", "fang", "leg", "silk", "weave", "eyes"]}},
     "harpy": {"style": "creature", "lists": {"b": ["wing", "talon", "feather", "shriek", "crest"]}},

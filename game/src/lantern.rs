@@ -21,9 +21,15 @@ const HOOK_DOWN_M: f32 = 0.06;
 const SWING_KEEP: f32 = 0.93;
 /// The light: warm, a little livelier than a lamp, a few rooms' reach.
 const LIGHT: (u8, u8, u8) = (255, 168, 92);
+/// What burns in a lantern the dead carry.
+const COLD: (u8, u8, u8) = (96, 164, 255);
 const LIGHT_INTENSITY: f32 = 2.2;
 const LIGHT_RANGE_M: f32 = 9.0;
 const LIGHT_FLICKER: f32 = 0.08;
+/// The glasses: a flame, a cold flame and the green light of the drowned.
+pub(crate) const WARM_GLASS: (u8, u8, u8) = (255, 196, 120);
+pub(crate) const COLD_GLASS: (u8, u8, u8) = (150, 200, 255);
+pub(crate) const GREEN_GLASS: (u8, u8, u8) = (110, 255, 170);
 /// A road guard's lantern shines farther: it is there to be seen.
 const ROAD_INTENSITY: f32 = 4.0;
 const ROAD_RANGE_M: f32 = 16.0;
@@ -53,7 +59,10 @@ pub fn under_a_roof(world: &World, feet: Vec3) -> bool {
 /// carries (calibration `CONT_LANTERN=1`), so that it shows a tunnel as a
 /// player with the lantern lit sees it.
 pub fn light(at: Vec3) -> Lamp {
-    let (r, g, b) = LIGHT;
+    light_of(LIGHT, at)
+}
+
+fn light_of((r, g, b): (u8, u8, u8), at: Vec3) -> Lamp {
     Lamp::point(at, rgb(r, g, b), LIGHT_INTENSITY, LIGHT_RANGE_M)
         .shadows(true)
         .flicker(LIGHT_FLICKER)
@@ -143,13 +152,15 @@ impl Hung {
 /// one sees a pair coming from afar.
 pub struct RoadLanterns {
     mesh: Mesh,
+    /// The same with a cold flame, for the dead.
+    cold: Mesh,
     /// By the bearer's unit, with the body it hangs on.
     lit: BTreeMap<UnitId, (EntityId, Hung)>,
 }
 
 impl RoadLanterns {
     pub fn new() -> EngineResult<Self> {
-        Ok(Self { mesh: lantern_mesh()?, lit: BTreeMap::new() })
+        Ok(Self { mesh: lantern_mesh(WARM_GLASS)?, cold: lantern_mesh(COLD_GLASS)?, lit: BTreeMap::new() })
     }
 
     /// How many burn.
@@ -157,10 +168,11 @@ impl RoadLanterns {
         self.lit.len()
     }
 
-    /// Every frame: `bearers` are the bodies whose lantern should burn now.
-    pub fn update(&mut self, world: &mut World, bearers: &[(UnitId, EntityId)], dt: f32) -> EngineResult<()> {
+    /// Every frame: `bearers` are the bodies whose lantern should burn now, and whether they are dead:
+    /// the dead carry a cold light.
+    pub fn update(&mut self, world: &mut World, bearers: &[(UnitId, EntityId, bool)], dt: f32) -> EngineResult<()> {
         let gone: Vec<UnitId> = (self.lit.iter())
-            .filter(|(u, (body, _))| !bearers.contains(&(**u, *body)))
+            .filter(|(u, (body, _))| !bearers.iter().any(|(bearer, b, _)| bearer == *u && b == body))
             .map(|(u, _)| *u)
             .collect();
         for u in gone {
@@ -168,11 +180,12 @@ impl RoadLanterns {
                 hung.put_out(world);
             }
         }
-        for &(unit, body) in bearers {
+        for &(unit, body, dead) in bearers {
             if !self.lit.contains_key(&unit) {
                 // No shadows: several pairs may be about, far from the player.
-                let lamp = light(Vec3::ZERO).shadows(false).intensity(ROAD_INTENSITY).range(ROAD_RANGE_M);
-                self.lit.insert(unit, (body, Hung::on(world, &self.mesh, body, lamp)?));
+                let (mesh, colour) = if dead { (&self.cold, COLD) } else { (&self.mesh, LIGHT) };
+                let lamp = light_of(colour, Vec3::ZERO).shadows(false).intensity(ROAD_INTENSITY).range(ROAD_RANGE_M);
+                self.lit.insert(unit, (body, Hung::on(world, mesh, body, lamp)?));
             }
             if let Some((_, hung)) = self.lit.get_mut(&unit) {
                 hung.swing(world, body, dt)?;
@@ -194,7 +207,7 @@ pub struct BeltLantern {
 impl BeltLantern {
     pub fn new() -> EngineResult<Self> {
         Ok(Self {
-            mesh: lantern_mesh()?,
+            mesh: lantern_mesh(WARM_GLASS)?,
             shown: None,
             by_hand: None,
             dark: false,
@@ -249,8 +262,8 @@ impl BeltLantern {
 }
 
 /// The lantern, its hook at the origin and hanging down: a ring to hang it
-/// by, a dark iron cap and base, four posts round a glowing glass.
-pub(crate) fn lantern_mesh() -> EngineResult<Mesh> {
+/// by, a dark iron cap and base, four posts round a glass that glows in this colour.
+pub(crate) fn lantern_mesh((r, g, b): (u8, u8, u8)) -> EngineResult<Mesh> {
     let iron = rgb(46, 42, 38);
     let c = -HANG_M;
     let mut m = Mesh::new();
@@ -277,7 +290,7 @@ pub(crate) fn lantern_mesh() -> EngineResult<Mesh> {
     }
     // The glass with the flame behind it.
     let mut glass = Mesh::new();
-    glass.add_box((0.0, 0.0, 0.0), (0.054, 0.12, 0.054), rgb(255, 196, 120))?;
+    glass.add_box((0.0, 0.0, 0.0), (0.054, 0.12, 0.054), rgb(r, g, b))?;
     glass.set_surface_material(SurfaceMaterial {
         emission: 2.6,
         ..SurfaceMaterial::DEFAULT

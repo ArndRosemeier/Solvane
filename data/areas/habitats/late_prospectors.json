@@ -1,0 +1,28 @@
+{
+  "note": "They walk up every night, and in the ash storm, which they take for one.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.7,
+    "gully": 0.6,
+    "dry_wash": 0.6,
+    "boulder_field": 0.5,
+    "wall_stub": 0.7
+  },
+  "avoids": {
+    "town": 200,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 230,
+  "way": "pack",
+  "active": [
+    "dusk",
+    "night",
+    "fog"
+  ],
+  "resident_chance": 0.88
+}

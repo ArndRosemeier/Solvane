@@ -1,0 +1,22 @@
+{
+  "note": "Two who dig for the old glass under the ash, and leave the hole open for the next.",
+  "id": "glass_pit_crew",
+  "name": "Glass diggers",
+  "mobs": [
+    {
+      "creature": "glass_picker",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "glass_sorter",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

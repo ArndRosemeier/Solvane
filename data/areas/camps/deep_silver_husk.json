@@ -1,0 +1,28 @@
+{
+  "note": "One tree that walks. By day it is not there, or rather nobody can tell which it was.",
+  "id": "deep_silver_husk",
+  "name": "Silver husk",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      14,
+      36
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "silver_husk",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
