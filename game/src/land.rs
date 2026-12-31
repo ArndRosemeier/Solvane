@@ -1102,13 +1102,8 @@ pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult
     // (Linux file names are case-sensitive).
     let id = patch_continent(&area)?.to_lowercase();
     let land = continent(data, &id, Some(area), cell_m)?;
-    let mut warrens = Warren::for_continent(data, &land)
+    let warrens = Warren::for_continent(data, &land)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
-    if id == "veridia" {
-        if let Some(site) = crate::dungeon::keep::Site::find(&land) {
-            warrens.push(site.crypt()?);
-        }
-    }
     let sites = checked_dungeons(&id, warrens, |place| {
         land.map.places.iter().any(|p| p.id == place)
     })?;
@@ -5617,10 +5612,12 @@ mod tests {
     #[test]
     fn excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof() {
         let w = crate::dungeon::keep::crypt::test_crypt();
+        let pin = crate::dungeon::keep::crypt::PIN;
+        let surface_cut = |w: &Warren, x: f32, y: f32, z: f32| surface_cut(w, pin.x + x, pin.y + y, pin.z + z);
         assert!(surface_cut(&w, 15., 0., 0.));
         assert!(!surface_cut(&w, 15., 0., -30.));
         assert!(!surface_cut(&w, 0., 0., 0.));
-        let flat = |x, z| beside_a_cut(&w, x, z, |_, _| 0.);
+        let flat = |x: f32, z: f32| beside_a_cut(&w, pin.x + x, pin.z + z, |_, _| pin.y);
         assert!(flat(15., 0.) && !flat(0., 0.));
         let rim = (0..300).map(|i| i as f32 * 0.05).find(|x| surface_cut(&w, *x, 0., 0.)).unwrap();
         assert!(flat(rim - 0.8, 0.) && !flat(rim - 1.2, 0.), "a metre beside the cut is bare too");

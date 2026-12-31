@@ -16,7 +16,7 @@ hunter's crawl at (3420, 5). By the giants' cut a painted hide warns of it: *bin
 | `room_2`, the great hall | The hub. A deep blue pool under one shaft of daylight, and round it a hollow in the dust for each beast |
 | `room_5` | An old manticore, alone, between the hall and the red light |
 | `room_3`, the hot gallery | A stone basilisk between two vents that burn it as well |
-| `room_4`, the Fire-Well | The garden: everything that ever looked at the Basalt Matriarch, as it stood (wonder `korrath_basalt_fire_well`) |
+| `room_4`, the Fire-Well | The garden: everything that ever looked at the Basalt Matriarch, as it stood (wonder `korrath_basalt_fire_well`). No lamps: the well's breath lights it every ten seconds (`vent_light`) |
 
 Ways round: larder to `room_5` behind the hall (`back_run`), and `room_3` and `room_5` both lead on to the well.
 

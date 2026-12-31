@@ -911,7 +911,7 @@ fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> 
         let mut skip = suppressed.clone();
         skip.insert(underways::ABYSS.into());
         skip.extend(underways::deep::DEEP_ROOMS.iter().map(|id| id.to_string()));
-        skip.extend(["keeper", "blackwater_lake", "surveyor", "upper_gauge", "wet_prints", "strongroom"].map(str::to_owned));
+        skip.extend(["lanterncap", "keeper", "blackwater_lake", "surveyor", "upper_gauge", "wet_prints", "strongroom"].map(str::to_owned));
         // Lanterns on the ladders and the sea shelf keep each exit clear.
         skip.extend(["aqueduct_ledge", "factory_landing", "well_landing",
             "tide_landing", "tide_shelf"].map(str::to_owned));

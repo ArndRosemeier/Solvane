@@ -1250,6 +1250,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Steam) => {
             return Some(("It hisses! Step off the valve.".into(), Tone::Notice));
         }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Dust) => {
+            return Some(("The puffball swells! Step back, or it blinds you.".into(), Tone::Notice));
+        }
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Gust) => {
             return Some(("The grass lies down. A gust is coming: lean into it, or get off the grass.".into(), Tone::Notice));
         }

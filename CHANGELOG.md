@@ -10,6 +10,34 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   there long before the raiders, sells to everybody. Three places are hidden, one of them a whole culvert past the raiders' camp.
 - Vek Six-Cups at the gate of Grom-Vash has two new quests that lead there.
 
+## 1.198 (2026-12-31)
+
+- **Duskhollow Keep has a household again** (level 15 to 26, in Duskhollow Fen). Servants hurry along behind the oak panels in its walls; one
+  hears them, and then the panel flies open. The eastern stair has a new landing, and from it one gets below stairs: the great kitchen with its
+  cook, the servants' hall, the wine cellar. Whoever looks into the ways behind the panels finds more than servants, and the way by which the
+  only survivor got out is still there.
+- The Mist Ferry Cellars: two lanterns hang beside the bell, and the waiting dead look colder.
+- For makers: `wall_panel` puts a panel into the mouth of any passage (docs/dungeons/nests.md).
+
+## 1.197 (2026-12-31)
+
+- The Shattered Sump of Korrath: the garden at the bottom lies in the dark until the well breathes out, and then every stone beast in it
+  throws a shadow. More of them stand there. The lions lie in hollows of scraped dust, and no sand hangs on the high walls any more.
+- For makers: `high_lining` gives the upper rock of tall rooms a finish of its own, `vent_light` sets what one breathing well lights.
+
+## 1.196 (2026-12-31)
+
+- Lanterncap Wood in the Underways (level 6 to 10, down the broken aqueduct west of Cinderwick or by the market grate) is made anew. Mushrooms nine metres tall light the caves from below, and moss lies on the floors.
+- Its twist: puffballs swell and burst into golden dust that blinds whoever stands in it, you and your foes alike. Step back in time and let them walk into it. The first cave shows how.
+- New foes: spitters, crickets with mushrooms on their backs that stay away and spit, and cap tenders, who blind, root and mend. Spiders wait under the roof. The Gillmother has a hall and a face of her own now, and calls her young out of the closed caps around her: stop the call, or cut the caps first.
+- Three hidden places: a spring to rest at, the Glassweaver's larder, and the growers' loft with a way down behind the Gillmother's back.
+- For other dungeons: vents `of: dust` ([steam.md](docs/dungeons/steam.md)), the trades `spitter` and `cap_tender`, the thing `young_cap` that somebody gets up from, and mushroom props of every size (`tools/mushroom_props.py`).
+
+## 1.195 (2026-12-31)
+
+- The Sunken Lens: the mirrors round the great lens are of polished bronze, its glass is greener, and the keeper's bed and shelf no longer
+  stick in the rock.
+
 ## 1.194 (2026-12-31)
 
 - **The Crocodile Bend Sinkhole** north of Wayfarer's Rest is made anew (level 14 to 18). Some of the logs on its banks are not logs: they
