@@ -78,7 +78,7 @@ impl HaulsShown {
     pub fn update<'a>(&mut self, world: &mut World, host: &Host, body: impl Fn(UnitId) -> Option<Carrier<'a>>) -> EngineResult<()> {
         let mut firsts = BTreeMap::new();
         for m in host.mobs() {
-            if let Some(haul) = host.camps()[m.camp].crew.as_ref().and_then(|c| c.haul.as_ref()) {
+            if let Some(haul) = host.camps()[m.camp].carried() {
                 firsts.entry(m.camp).or_insert((m, haul));
             }
         }

@@ -411,6 +411,15 @@
       "per_km2": 0.3
     }
   ],
+  "smugglers": [
+    {
+      "recipe": "cove_smugglers",
+      "trail": "cove_crate",
+      "from": [-2193, 3380],
+      "load": "assets/props/pockets/prop_crate.glb",
+      "idle": 1
+    }
+  ],
   "trails": [
     {
       "id": "cove_crate",
@@ -422,6 +431,7 @@
       "signs": ["twig"],
       "cunning": "easy",
       "to": [[-2000, 3300], [-2100, 3420], [-2050, 3500]],
+      "fills_h": 72,
       "leads": { "buried": "Smugglers' crate" }
     },
     {

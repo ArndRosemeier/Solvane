@@ -218,6 +218,9 @@ pub struct Camp {
     /// host_roads.rs).
     #[serde(skip)]
     pub beat: Option<solvane_areas::life::roads::Beat>,
+    /// What its first one carries along its round (`hauls.rs`): smugglers by night.
+    #[serde(skip)]
+    pub haul: Option<crew::Haul>,
     /// Its first one has a lantern burning at night (a camp recipe's `lantern`).
     #[serde(default)]
     pub lantern: bool,
@@ -268,6 +271,11 @@ pub struct Camp {
 }
 
 impl Camp {
+    /// What its first one carries round: a crew's `hauls`, or a smuggler's load.
+    pub fn carried(&self) -> Option<&crew::Haul> {
+        self.haul.as_ref().or_else(|| self.crew.as_ref()?.haul.as_ref())
+    }
+
     /// Where mob `i` is put in the world, `[x, z]`, and the height its floor
     /// is near (`None`: on the land). A patrol's mobs stand at their places
     /// in its file at the first point of the route, facing the first leg, on
@@ -379,6 +387,7 @@ impl Camp {
             front: None,
             side: None,
             crew: None,
+            haul: None,
             nest: None,
             captive: None,
             prey: Vec::new(),

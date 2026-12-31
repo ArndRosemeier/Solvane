@@ -44,6 +44,10 @@ pub struct Trail {
     /// How long it is, m (`TrailRules::length_m`).
     #[serde(default)]
     pub length_m: Option<f32>,
+    /// Something is buried again at the ends that were dug up, every so many hours of the game's
+    /// clock. Without it what was dug up stays dug up.
+    #[serde(default)]
+    pub fills_h: Option<f64>,
     /// What waits at the end.
     pub leads: Lead,
 }
@@ -222,6 +226,7 @@ impl Trail {
         fault(self.maker == "people" && self.who.is_none(), "`people` need a `who` (what the reader calls them)".into());
         fault(matches!(self.cunning, TrailCunning::Number(n) if !(n > 0.0 && n < 200.0)), "cunning easy, sharp, rare or a number up to 200".into());
         fault(self.length_m.is_some_and(|m| !(150.0..=800.0).contains(&m)), "length_m 150..800".into());
+        fault(self.fills_h.is_some_and(|h| !(h >= 12.0) || !matches!(self.leads, Lead::Buried(_))), "fills_h of 12 or more, and only for something buried".into());
         fault(self.to.is_empty(), "at least one end (`to`)".into());
         for p in &self.to {
             fault(!map.on_land(*p), format!("its end {p:?} is not on land"));

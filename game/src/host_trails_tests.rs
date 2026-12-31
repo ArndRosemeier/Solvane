@@ -21,6 +21,7 @@ fn trail(maker: &str, leads: Lead) -> Trail {
         cunning: TrailCunning::Step(TrailStep::Sharp),
         to: HERE.map(|[x, _, z]| [x, z]).to_vec(),
         length_m: None,
+        fills_h: None,
         leads,
     }
 }
@@ -74,6 +75,52 @@ fn what_was_dug_up_stays_so_for_a_guest_and_in_a_save() {
     let mut again = land();
     again.restore_world(&WorldSave::from_json(&saved.to_json(), "test").unwrap());
     assert_eq!(again.trail_now(known), h.trail_now(known));
+}
+
+#[test]
+fn what_was_dug_up_is_buried_again_once_nobody_is_near() {
+    let anew = || {
+        let mut b = book("people", Lead::Buried("Smugglers' crate".into()), &HERE);
+        b.trails[0].trail.fills_h = Some(72.0);
+        b
+    };
+    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]).with_world_map(land().world_map.clone().unwrap());
+    h.know_trails(anew()).unwrap();
+    h.set_clock(100.0);
+    let known = &h.trails().clone().trails[0];
+    let me = h.join("Bo", HERE[0], 0.0);
+    let (id, bag) = (known.buried_id(0), |h: &Host| h.player(me).unwrap().inventory.clone());
+    let empty = bag(&h);
+    h.apply_intent(me, Intent::Interact(id.clone()));
+    let once = bag(&h);
+    assert!(h.dug_up(known, 0) && once != empty);
+
+    // Three days on: not under the eyes of whoever stands there, and then with something else.
+    h.set_clock(100.0 + 3.0 * DAY_S);
+    assert!(h.dug_up(known, 0));
+    h.put_player(me, HERE[1], 0.0);
+    h.set_clock(101.0 + 3.0 * DAY_S);
+    assert!(!h.dug_up(known, 0));
+    let snap = Publisher::new().snapshot(&h, 0.0);
+    let mut guest = Host::from_snapshot(h.rules, OpenGround, "Downs", vec![], None, &snap, me).unwrap().with_world_map(h.world_map.clone().unwrap());
+    guest.know_trails(anew()).unwrap();
+    guest.set_clock(h.clock_s());
+    assert!(!guest.dug_up(known, 0));
+    let goods = |h: &Host| h.cache_pile(&id).unwrap().iter().map(|(_, t)| t.name().to_string()).collect::<Vec<_>>();
+    assert_eq!(goods(&guest), goods(&h));
+
+    h.put_player(me, HERE[0], 0.0);
+    h.apply_intent(me, Intent::Interact(id.clone()));
+    assert!(h.dug_up(known, 0) && bag(&h) != once, "dug up a second time");
+
+    // A save made now holds it empty, and the next filling still comes.
+    let saved = h.world_save(WorldSave::new("Downs", "test", 0), h.clock_s(), 0, "test");
+    let mut later = Host::new(rules(), OpenGround, "Downs", vec![]).with_world_map(h.world_map.clone().unwrap());
+    later.know_trails(anew()).unwrap();
+    later.restore_world(&WorldSave::from_json(&saved.to_json(), "test").unwrap());
+    assert!(later.dug_up(known, 0));
+    later.set_clock(102.0 + 6.0 * DAY_S);
+    assert!(!later.dug_up(known, 0));
 }
 
 #[test]
