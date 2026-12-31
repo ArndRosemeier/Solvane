@@ -15,37 +15,49 @@
     "rooms": [
       {"id": "fare_house", "at": [1770, -4, -1500], "size": [8, 7.4, 13], "yaw_deg": 90},
       {"id": "hull_row", "at": [1806, -8, -1512], "size": [9, 9, 16], "yaw_deg": 70},
-      {"id": "bell_cellar", "at": [1812, -9, -1548], "size": [9, 14, 9], "form": {"plan": "octagon", "roof": "bell"}},
       {"id": "rope_walk", "at": [1842, -12, -1492], "size": [6.5, 7, 18], "yaw_deg": 10, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
-      {"id": "dry_landing", "at": [1806, -16, -1466], "size": [19, 14, 16], "form": {"plan": "apse", "roof": "barrel", "spring": 0.45}},
-      {"id": "landing_deep", "at": [1801, -19, -1458], "size": [9, 7, 7], "form": {"plan": "oval", "roof": "flat"}}
+      {"id": "hands_hull", "at": [1846, -16, -1538], "size": [7.5, 7.5, 13], "yaw_deg": 10},
+      {"id": "bell_cellar", "at": [1810, -21, -1547], "size": [12.5, 26, 12.5], "form": {"plan": "octagon", "roof": "dome", "spring": 0.66, "ribs": 8, "ledges": [{"y_m": 11, "width_m": 3.4}]}},
+      {"id": "dry_landing", "at": [1808, -25, -1602], "size": [24, 17, 20], "form": {"plan": "apse", "roof": "barrel", "spring": 0.45}},
+      {"id": "landing_deep", "at": [1795, -29, -1602], "size": [12, 8, 13], "form": {"plan": "oval", "roof": "flat"}},
+      {"id": "sixth_hull", "at": [1761, -14.5, -1550], "size": [7, 7.4, 13]},
+      {"id": "far_bank", "at": [1754, -25, -1606], "size": [8, 7.5, 9], "form": {"plan": "oval", "roof": "barrel", "spring": 0.45}}
     ],
     "links": [
       {"from": "fare_house", "to": "hull_row", "via": [], "bore": [5, 5.5]},
-      {"from": "hull_row", "to": "bell_cellar", "via": [], "bore": [4.5, 5]},
       {"from": "hull_row", "to": "rope_walk", "via": [], "bore": [5, 5.5]},
-      {"from": "rope_walk", "to": "dry_landing", "via": [], "bore": [5.5, 6]}
+      {"from": "rope_walk", "to": "hands_hull", "via": [], "bore": [5, 5.5]}
     ],
     "fixed": [
       {"id": "cable_way", "kind": "tunnel", "points": [[1703, 11.4, -1500], [1709, 11.4, -1500], [1754.5, -4, -1500], [1770, -4, -1500]], "width_m": 6.8, "height_m": 5.5, "daylight": true},
-      {"id": "bilge_way", "kind": "tunnel", "points": [[1806, -16, -1470], [1785, -16, -1470], [1760, -10, -1464], [1752, -5.5, -1482], [1758, -4, -1500]], "width_m": 4.5, "height_m": 4.8}
+      {"id": "ring_way", "kind": "tunnel", "points": [[1808, -8, -1514], [1809.5, -8, -1521], [1810, -10, -1531], [1810, -10, -1537]], "width_m": 5.0, "height_m": 5.2},
+      {"id": "well_stair", "kind": "tunnel", "points": [[1844, -16, -1540], [1837, -16, -1543], [1826, -19.8, -1547], [1820, -21, -1547], [1814, -21, -1547]], "width_m": 5.0, "height_m": 5.2},
+      {"id": "landing_way", "kind": "tunnel", "points": [[1810, -21, -1550], [1810, -21, -1564], [1809, -25, -1580], [1808, -25, -1590]], "width_m": 6, "height_m": 6},
+      {"id": "narrows", "kind": "tunnel", "points": [[1790, -29, -1602], [1780, -29, -1603], [1768, -27.7, -1605], [1760, -25.4, -1606], [1754, -25, -1606]], "width_m": 7, "height_m": 8},
+      {"id": "last_stair", "kind": "tunnel", "points": [[1754, -25, -1606], [1755, -25, -1597.5], [1756, -20.2, -1582], [1761, -14.5, -1563], [1761, -14.5, -1550]], "width_m": 4.4, "height_m": 4.8},
+      {"id": "bilge_way", "kind": "tunnel", "points": [[1761, -14.5, -1550], [1760, -14.5, -1537.5], [1750, -9.3, -1525], [1762, -4, -1512], [1762, -4, -1500]], "width_m": 4.4, "height_m": 4.8}
     ]
   },
   "pools": [
-    {"id": "ferry_water", "at": [1801, -1458], "radius_m": 11, "level": -16.4}
+    {"id": "ferry_water", "at": [1788, -1602], "radius_m": 30, "level": -25.5}
   ],
   "wings": [
     {"name": "Hull over Hull", "levels": [13, 14], "pieces": ["cable_way", "fare_house", "hull_row", "fare_house_to_hull_row"]},
-    {"name": "The Bell Cellar", "levels": [14, 15], "pieces": ["bell_cellar", "rope_walk", "hull_row_to_bell_cellar", "hull_row_to_rope_walk"]},
-    {"name": "The Dry Landing", "levels": [15, 16], "pieces": ["dry_landing", "landing_deep", "rope_walk_to_dry_landing", "bilge_way"]}
+    {"name": "The Bell Cellar", "levels": [14, 15], "pieces": ["bell_cellar", "rope_walk", "hands_hull", "hull_row_to_rope_walk", "rope_walk_to_hands_hull", "ring_way", "well_stair"]},
+    {"name": "The Dry Landing", "levels": [15, 16], "pieces": ["dry_landing", "landing_deep", "landing_way", "narrows", "far_bank", "last_stair", "sixth_hull", "bilge_way"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "bell_rope", "at": [1812, -9, -1555.5], "name": "The ferry bell", "label": "Ring for the ferry", "lever": 0, "pull": "rope"},
-    {"kind": "door", "id": "landing_gate", "at": [1833, -13, -1485.5], "yaw": 118, "name": "The ferry bell", "key": "bell_rope", "look": "planks", "shut": "No boarding before the bell", "says": "The bell rings. Below, somebody opens for passengers."},
-    {"kind": "door", "id": "bilge_hatch", "at": [1754, -6.1, -1480], "yaw": 0, "name": "The bilge way", "opens": "hand", "from": "front", "look": "planks", "open": "Put a shoulder to the hatch", "shut": "Caulked shut from the wet side", "says": "The hatch gives, with a gasp of old tar."},
+    {"kind": "mark", "id": "bell_rope", "at": [1806.6, -21, -1555.4], "name": "The ferry bell", "label": "Ring for the ferry", "lever": 0, "pull": "rope"},
+    {"kind": "door", "id": "landing_gate", "at": [1810, -21, -1562], "yaw": 0, "name": "The ferry bell", "key": "bell_rope", "look": "planks", "shut": "No boarding before the bell", "says": "The bell rings. Below, somebody opens for passengers."},
     {"kind": "mark", "id": "ferrymans_rates", "at": [1764.7, -4, -1506.1], "yaw": 45, "name": "Painted on a hull · Foot a penny. Horse three. The dead go free, and only the one way.", "label": "Read the ferryman’s rates", "on": "board"},
     {"kind": "cache", "look": "strongbox", "id": "ferry_fares", "at": [1777, -4, -1495], "name": "The Fare Box", "yaw": 200},
     {"kind": "cache", "look": "sea_chest", "id": "ferry_locker", "at": [1838, -12, -1478], "name": "Oilskin Locker", "yaw": 180},
-    {"kind": "cache", "look": "sack", "id": "ferry_landing", "at": [1818, -16, -1455.6], "name": "Left on the Landing", "yaw": 230}
+    {"kind": "cache", "look": "sack", "id": "ferry_landing", "at": [1822, -25, -1593], "name": "Left on the Landing", "yaw": 230},
+    {"kind": "secret", "is": "wall", "id": "sixth_plank", "at": [1762, -4, -1511], "yaw": 0, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Lean on the planks", "says": "The planks swing in on a hinge as old as the bridge. Somebody counted five boats and never asked about the sixth."},
+    {"kind": "secret", "is": "stone", "id": "osks_stone", "at": [1814.8, -21, -1542.2], "yaw": -135, "distance_m": 5, "open": "Pull the loose stone out", "name": "Osk’s Two Centuries of Overtime"},
+    {"kind": "secret", "is": "bottom", "id": "locker_bottom", "of": "ferry_locker", "open": "Lift the tarred board", "name": "What the Hands Never Declared"},
+    {"kind": "secret", "is": "writing", "id": "hands_writing", "at": [1847.8, -16, -1545], "yaw": -90, "open": "Read what is cut into the planks", "name": "Coil it. Uncoil it. Ask Osk the time. Do not ask twice."},
+    {"kind": "cache", "look": "coffer", "id": "sixth_fares", "at": [1761, -14.5, -1558.5], "name": "Three Hundred Years of Pennies", "yaw": 0},
+    {"kind": "cache", "look": "crate", "id": "far_bank_left", "at": [1750.5, -25, -1603], "name": "Unclaimed Luggage", "yaw": 90}
   ]
 }
