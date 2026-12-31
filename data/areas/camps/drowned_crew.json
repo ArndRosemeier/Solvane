@@ -1,0 +1,13 @@
+{
+  "note": "The crews that never came home to Cinderwick: when the sea fog lies on the land they walk up the beach out of it, one or two together, and go back when it lifts.",
+  "id": "drowned_crew",
+  "name": "Drowned crew",
+  "spread_m": 4.0,
+  "patrol": {
+    "legs": [2, 3],
+    "leg_m": [25, 55],
+    "pause_s": [8, 22],
+    "file_m": 3.0
+  },
+  "mobs": [{"creature": "drowned_deckhand", "count": [1, 2]}]
+}
