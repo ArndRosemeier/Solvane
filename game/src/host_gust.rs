@@ -45,6 +45,7 @@ mod tests {
             damage_per_tick: 0.,
             foes_per_tick: None,
             push: Some([0., -4.]),
+            flies: None,
             escape_at: [8., 0., 0.],
         }
     }

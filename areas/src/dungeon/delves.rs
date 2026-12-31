@@ -369,6 +369,9 @@ pub enum HazardKind {
     Current,
     /// A standing censer that lets out a cloud of blight, on the same clock.
     Censer,
+    /// Frost breath out of the air, on the same clock: a winged beast sweeps over the spot (`HazardZone::flies`),
+    /// and its shadow runs ahead of it. Nothing comes while the beast fights or is dead.
+    Swoop,
     /// Deep mud, always there. It slows whoever wades in it and hurts nobody.
     Mire,
     /// The host staggers these beds and suppresses them when their keeper falls.
@@ -435,13 +438,27 @@ pub struct HazardZone {
     /// Where a gust carries people, m/s at its strongest (x, z).
     #[serde(default)]
     pub push: Option<[f32; 2]>,
+    /// Who sweeps over it, and on what line.
+    #[serde(default)]
+    pub flies: Option<Flies>,
     pub escape_at: [f32; 3],
+}
+
+/// A winged beast that sweeps low over a spot and breathes on it, for as long as it is free to.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct Flies {
+    /// The camp it lives in. Its first one flies.
+    pub by: String,
+    /// From the middle of the spot to where its line over the ground ends (x, z in m). It comes from the
+    /// other side, from as far.
+    pub lane: [f32; 2],
 }
 
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire | HazardKind::Censer)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire | HazardKind::Censer | HazardKind::Swoop)
     }
 }
 
@@ -462,6 +479,7 @@ impl HazardZone {
             damage_per_tick: 0.,
             foes_per_tick: None,
             push: None,
+            flies: None,
             escape_at: [at[0] + radius_m + 1., at[1], at[2]],
         }
     }
@@ -474,6 +492,7 @@ impl HazardZone {
             | HazardKind::Gust
             | HazardKind::Current
             | HazardKind::Censer
+            | HazardKind::Swoop
             | HazardKind::BlightMist
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
@@ -1690,7 +1709,7 @@ fn build_basalt_sump(
         period_s: 10.0,
         warn_frac: 0.25,
         active_frac: 0.30,
-        damage_per_tick: 18.0, foes_per_tick: None, push: None,
+        damage_per_tick: 18.0, foes_per_tick: None, push: None, flies: None,
         escape_at,
     }];
 
@@ -2182,7 +2201,7 @@ fn build_gallery_vault(
             period_s: 12.0,
             warn_frac: 0.25,
             active_frac: 0.25,
-            damage_per_tick: 10.0, foes_per_tick: None, push: None,
+            damage_per_tick: 10.0, foes_per_tick: None, push: None, flies: None,
             escape_at: world(col, LOWER_DROP_M, 107.5),
         });
     }

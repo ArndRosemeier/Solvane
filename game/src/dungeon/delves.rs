@@ -36,6 +36,7 @@ mod pulls;
 mod offering;
 mod ship;
 mod surround;
+mod swoop;
 pub mod treasure;
 #[cfg(test)]
 pub(super) use chests::half_of as chest_half;
@@ -586,6 +587,7 @@ enum Vent {
     Current(current::Bath),
     Censer(censer::Censer),
     Mire(mire::Mud),
+    Swoop(swoop::Swept),
 }
 
 impl Vent {
@@ -601,6 +603,7 @@ impl Vent {
             HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
             HazardKind::Censer => Vent::Censer(censer::Censer::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Mire => Vent::Mire(mire::Mud::prepare(w, h)?),
+            HazardKind::Swoop => Vent::Swoop(swoop::Swept::prepare(h, &floor)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -614,7 +617,7 @@ impl Vent {
         }
     }
 
-    fn place(self, world: &mut World) -> EngineResult<LiveVent> {
+    fn place(self, world: &mut World, shadow: &mut swoop::Shadow) -> EngineResult<LiveVent> {
         Ok(match self {
             Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
             Vent::Steam(v) => LiveVent::Steam(v.place(world)?),
@@ -623,6 +626,7 @@ impl Vent {
             Vent::Current(b) => LiveVent::Current(b.place(world)?),
             Vent::Censer(c) => LiveVent::Censer(c.place(world)?),
             Vent::Mire(m) => LiveVent::Mire(m.place(world)?),
+            Vent::Swoop(s) => LiveVent::Swoop(s.place(world, shadow)?),
         })
     }
 }
@@ -635,6 +639,7 @@ enum LiveVent {
     Current(current::LiveBath),
     Censer(censer::LiveCenser),
     Mire(mire::LiveMud),
+    Swoop(swoop::LiveSwoop),
 }
 
 impl LiveVent {
@@ -647,6 +652,7 @@ impl LiveVent {
             LiveVent::Current(b) => &b.id,
             LiveVent::Censer(c) => &c.id,
             LiveVent::Mire(m) => &m.id,
+            LiveVent::Swoop(s) => s.id(),
         }
     }
 
@@ -659,6 +665,7 @@ impl LiveVent {
             LiveVent::Current(b) => b.sync(world, phase, time),
             LiveVent::Censer(c) => c.sync(world, phase, time),
             LiveVent::Mire(m) => m.sync(world, time),
+            LiveVent::Swoop(s) => s.sync(world, phase, time),
         }
     }
 }
@@ -1059,7 +1066,8 @@ impl DelveSetPlan {
             });
         }
 
-        let hazards = self.hazards.into_iter().map(|v| v.place(world)).collect::<EngineResult<_>>()?;
+        let mut shadow = swoop::Shadow::default();
+        let hazards = self.hazards.into_iter().map(|v| v.place(world, &mut shadow)).collect::<EngineResult<_>>()?;
 
         let clues = self.clues.into_iter().map(|c| c.spawn(world, host)).collect::<EngineResult<_>>()?;
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));

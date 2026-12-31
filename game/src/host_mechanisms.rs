@@ -664,7 +664,8 @@ struct HazardSource {
 impl Keepers {
     /// Resolve ownership and the log name together. An absent keeper
     /// silences its field instead of turning it into an unowned hazard.
-    fn source(self, kind: HazardKind) -> Option<HazardSource> {
+    /// `sweeper`: who flies over a spot of kind `Swoop`, if it is free to.
+    fn source(self, kind: HazardKind, sweeper: Option<solvane_rules::UnitId>) -> Option<HazardSource> {
         let (owner, cause) = match kind {
             HazardKind::ThermalFissure => (None, "thermal_fissure"),
             HazardKind::Steam => (None, "steam"),
@@ -672,6 +673,8 @@ impl Keepers {
             HazardKind::Gust => (None, "gust"),
             HazardKind::Current => (None, "current"),
             HazardKind::Censer => (None, "blight_censer"),
+            // (Nobody's blow, so that no pet runs off after a beast in the air.)
+            HazardKind::Swoop => sweeper.map(|_| (None, "swoop"))?,
             HazardKind::Mire => (None, "deep_mud"),
             HazardKind::PyreAsh => (None, "choking_ash"),
             HazardKind::BlightMist => (Some(self.mist?), "glasshouse_mist"),
@@ -691,6 +694,8 @@ const HAZARD_WARN_MARGIN_M: f32 = 14.0;
 /// Steam and dust are told only to whoever stands there or nearly: everybody hears them,
 /// and there are several of them in one place.
 const STEAM_WARN_MARGIN_M: f32 = 1.5;
+/// A sweep is told to whoever is about to walk into it as well.
+const SWOOP_WARN_MARGIN_M: f32 = 5.;
 
 /// Who besides the players stands in a blast that knows no sides: their pets, and
 /// enemies in a fight, with the harm for each. One who does not fight knows the
@@ -1091,7 +1096,7 @@ impl Host {
                     warn_frac: p.warning_s / p.cycle_s,
                     active_frac: p.flare_s / p.cycle_s,
                     damage_per_tick: p.damage_per_tick,
-                    foes_per_tick: None, push: None,
+                    foes_per_tick: None, push: None, flies: None,
                     escape_at,
                 }
             })
@@ -1131,7 +1136,7 @@ impl Host {
                 warn_frac,
                 active_frac: 0.5 - warn_frac,
                 damage_per_tick: p.damage_per_tick,
-                foes_per_tick: None, push: None,
+                foes_per_tick: None, push: None, flies: None,
                 escape_at: beds[1 - i],
             })
             .collect();
@@ -1169,7 +1174,7 @@ impl Host {
             warn_frac: p.warning_s / p.duration_s,
             active_frac: 0.0,
             damage_per_tick: p.damage_per_tick,
-            foes_per_tick: None, push: None,
+            foes_per_tick: None, push: None, flies: None,
             escape_at: taper,
         };
         self.register_hazards(
@@ -1300,9 +1305,15 @@ impl Host {
             .flat_map(|s| s.zones.iter())
             .find(|z| z.spec.id == id)
             .map(|z| {
-                let source = self.keepers().source(z.spec.kind);
+                let source = self.keepers().source(z.spec.kind, z.spec.flies.as_ref().and_then(|f| self.sweeper(f)));
                 z.phase(now, self.tick, self.pyre_deadlines(), source).0
             })
+    }
+
+    /// The spots that somebody sweeps over, each with who it is.
+    pub(super) fn swept_spots(&self) -> impl Iterator<Item = (&HazardZone, &solvane_areas::dungeon::Flies)> {
+        let zones = self.mechanisms.hazard_sites.iter().flat_map(|s| &s.zones).map(|z| &z.spec);
+        zones.filter_map(|z| Some((z, z.flies.as_ref()?)))
     }
 
     /// What kind of hazard `id` is, if one is installed under that name.
@@ -1342,6 +1353,7 @@ impl Host {
         let mut evaluated = 0u64;
 
         let keepers = self.keepers();
+        let sweepers = self.sweepers(self.swept_spots().map(|(z, _)| z));
         let walls = &self.mechanisms.space.rooms;
         for site in &mut self.mechanisms.hazard_sites {
             let r2 = site.radius_m * site.radius_m;
@@ -1356,7 +1368,7 @@ impl Host {
             }
             for zone in &mut site.zones {
                 evaluated += 1;
-                let source = keepers.source(zone.spec.kind);
+                let source = keepers.source(zone.spec.kind, sweepers.get(&zone.spec.id).copied());
                 let (phase, cycle) =
                     zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines, source);
                 let reaches = |feet| {
@@ -1379,6 +1391,7 @@ impl Host {
                                     zone.spec.radius_m + MIST.warning_margin_m
                                 }
                                 HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Censer => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
+                                HazardKind::Swoop => zone.spec.radius_m + SWOOP_WARN_MARGIN_M,
                                 _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
                             };
                             for &(who, _, feet) in &live {
