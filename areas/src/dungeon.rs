@@ -1216,13 +1216,13 @@ impl Warren {
         self.light_spots_filtered(None)
     }
 
-    /// Like [`Self::light_spots`], but omits default chamber braziers in any
-    /// chamber whose piece id is in `skip_chambers` (for dark/cool Wonder rooms).
+    /// Like [`Self::light_spots`], but without the braziers of the chambers and the torches of
+    /// the passages named in `skip` (a dark way, a room that a wonder lights).
     pub fn light_spots_without_braziers(
         &self,
-        skip_chambers: &std::collections::BTreeSet<String>,
+        skip: &std::collections::BTreeSet<String>,
     ) -> Vec<LightSpot> {
-        self.light_spots_filtered(Some(skip_chambers))
+        self.light_spots_filtered(Some(skip))
     }
 
     /// A spot on the rock wall for a fitting a player works by hand (a lever,
@@ -1328,11 +1328,14 @@ impl Warren {
 
     fn light_spots_filtered(
         &self,
-        skip_chambers: Option<&std::collections::BTreeSet<String>>,
+        skip: Option<&std::collections::BTreeSet<String>>,
     ) -> Vec<LightSpot> {
         let mut out = vec![];
         let seed = self.file.seed;
         for d in self.interior_pieces() {
+            if skip.is_some_and(|s| s.contains(&d.id)) {
+                continue;
+            }
             match &d.kind {
                 PieceKind::Tunnel {
                     points,
@@ -1340,9 +1343,6 @@ impl Warren {
                     widths,
                     ..
                 } => {
-                    if skip_chambers.is_some_and(|s| s.contains(&d.id)) {
-                        continue;
-                    }
                     let mut walked = 0.0f32;
                     let mut side = 1.0f32;
                     let mut next = TORCH_EVERY_M * 0.5;
@@ -1374,9 +1374,6 @@ impl Warren {
                 PieceKind::Chamber {
                     at, size, yaw_deg, ..
                 } => {
-                    if skip_chambers.is_some_and(|s| s.contains(&d.id)) {
-                        continue;
-                    }
                     let n = if size[0].max(size[2]) > 12.0 { 4 } else { 2 };
                     for k in 0..n {
                         let a = (k as f32 + 0.5) / n as f32 * TAU

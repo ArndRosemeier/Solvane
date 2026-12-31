@@ -3,6 +3,69 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.147 (2026-12-31)
+
+- Nothing changes in the game. The check of quests knows the crews and nests of dungeons, so an errand may lead to one of them.
+
+## 1.146 (2026-12-31)
+
+- The Ash Vault near Grom-Vash is a new dungeon in the old place. A tall red hall with a gallery round it holds the broken
+  star clock of the Silver Concord. Its watch still lies in the ash of the night when the second moon fell: you see their
+  shapes, and they get up when you come near. Strike one where it lies and you have one enemy less. Two ways lead down from
+  the gallery, the captain of the watch has the key to the winding room, and three walls are not what they seem. Senn the
+  Ash-Clad is always at home now and has learnt to strike the hour.
+- Whoever is raised from the dead gets up off the ground instead of standing there at once.
+
+## 1.145 (2026-12-31)
+
+- Nothing changes in the game. The guide for the dungeon agents says when a place counts as finished.
+
+## 1.144 (2026-12-31)
+
+- Mended: an egg sac that bursts, and the picture of a loose wall in the target frame.
+
+## 1.143 (2026-12-31)
+
+- Briarjaw Hollow: every hair root in the roof hangs on its root, the bark the wolves rubbed bright
+  fades into the rest, and the warden's blanket lies in folds.
+
+## 1.142 (2026-12-31)
+
+- Thieves live behind the casks under the Cinderwick inn. The Forgotten Cellars have a new den of six rooms with a gang that goes
+  its rounds in pairs, comes home to eat in the evening, calls for help and saves its goods when things go wrong. Dilly Hoop, the
+  cooper who was never paid, leads it. Go down the market grate and follow the casks southeast; the west door of the cooperage is
+  theirs, and it is not the only way in. Pax Bell at the inn would like a word about the missing ale.
+- A lookout, a cutpurse, a mixer of bottles and a cask-hand with a barrel lid for a shield: each has gear and a few abilities that
+  belong together.
+
+## 1.141 (2026-12-31)
+
+- A burning hand torch lights the passage round whoever carries it, so one sees a firebrand coming in the dark.
+
+## 1.140 (2026-12-31)
+
+- Groundwork for the new dungeons: whatever comes out of a nest, an egg sac or a grave warns first. The thing shakes and one
+  hears it for three to four seconds: time to step back, or to destroy it before they are out. If everybody leaves it calms
+  down again. And there are loose walls now: stones rattle, dust trickles, and then something breaks through the rock and
+  attacks. Until then nobody gets past one. No dungeon has one yet ([how to add them](docs/dungeons/nests.md)).
+
+## 1.139 (2026-12-31)
+
+- **Briarjaw Hollow** near Brambleford is the first of the small caves made anew. A wolf pack dens there now, under a giant
+  briar: its pairs go out hunting and come home while you are inside, and you hear them howl before they come. Grey Latch is
+  always at home, and calls the others when he is losing. There are two ways round to him, a back door on the hill, and two
+  places that somebody hid well.
+
+## 1.138 (2026-12-31)
+
+- **The Low Shift is a new place** (level 3 to 5, under the great hall of the Ironspine Gate, follow the rails beside the ore
+  bucket). Goblins strip a mine that is still being worked, each with a stolen lamp on the belt. The side ways are dark, so a
+  lamp that moves is a goblin, and two lamps are a pair. Two gangs walk rounds; one who gets away brings the others.
+- New in it: the low face, where the seam of iron and gold stands three benches high, a chandler who sells lamps and rope, the
+  thieves' paymaster in the pay office, a locked lamp store, and three hidden things behind walls.
+- For builders: a creature can carry a light that shines on the rock around it, and passages of a dungeon can be left without
+  torches (`unlit`).
+
 ## 1.137 (2026-12-31)
 
 - Groundwork for the new dungeons: spiders can wait under the roof of a cave and drop on whoever comes near. Threads that

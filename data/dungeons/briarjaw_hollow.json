@@ -4,141 +4,563 @@
  "name": "Briarjaw Hollow",
  "place": "brambleford",
  "seed": 917,
- "hollow": {"theme": "den", "level": 3, "yaw_deg": 281.0},
+ "hollow": {
+  "theme": "den",
+  "level": 3,
+  "yaw_deg": 281.0
+ },
  "build": {
-  "room": {"plan": "oval", "roof": "dome", "spring": 0.25, "steps": 3, "ribs": 0},
-  "way": {"section": "round"},
-  "rock": {"kind": "earth", "bed_m": 1.8, "joint_m": 4.2, "jut": 1.0, "wear": 0.04}
+  "room": {
+   "plan": "oval",
+   "roof": "dome",
+   "spring": 0.25,
+   "steps": 3,
+   "ribs": 0
+  },
+  "way": {
+   "section": "round"
+  },
+  "rock": {
+   "kind": "earth",
+   "bed_m": 1.8,
+   "joint_m": 4.2,
+   "jut": 1.0,
+   "wear": 0.04
+  }
  },
  "site": {
-  "gorge": {"from": [261.55905, 43.09188, -1210.5795], "to": [238.0, 38.09188, -1206.0], "width_m": [7.0, 9.0], "wall_steep": 2.5},
-  "yard": {"at": [238.0, 38.09188, -1206.0], "radius_m": 5.0, "wall_steep": 2.5}
+  "gorge": {
+   "from": [
+    261.55905,
+    43.09188,
+    -1210.5795
+   ],
+   "to": [
+    238.0,
+    38.09188,
+    -1206.0
+   ],
+   "width_m": [
+    7.0,
+    9.0
+   ],
+   "wall_steep": 2.5
+  },
+  "yard": {
+   "at": [
+    238.0,
+    38.09188,
+    -1206.0
+   ],
+   "radius_m": 5.0,
+   "wall_steep": 2.5
+  }
  },
- "pieces": [
+ "pieces": {
+  "rooms": [
+   {
+    "id": "room_0",
+    "at": [
+     185.14,
+     25.6,
+     -1195.7
+    ],
+    "size": [
+     9.2,
+     6.6,
+     9.4
+    ],
+    "yaw_deg": 134,
+    "spurs": [
+     {
+      "end": [
+       11,
+       2
+      ],
+      "bend_m": 1.5,
+      "radius_m": 3.8,
+      "height_m": 5.2
+     }
+    ]
+   },
+   {
+    "id": "room_1",
+    "at": [
+     194.3,
+     24.2,
+     -1152.3
+    ],
+    "size": [
+     10.5,
+     7.2,
+     10
+    ],
+    "yaw_deg": 12
+   },
+   {
+    "id": "room_2",
+    "at": [
+     196.5,
+     24,
+     -1120.4
+    ],
+    "size": [
+     6,
+     5.6,
+     6.2
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "id": "room_3",
+    "at": [
+     156.8,
+     21.5,
+     -1122
+    ],
+    "size": [
+     18,
+     13,
+     16
+    ],
+    "yaw_deg": 350,
+    "spurs": [
+     {
+      "end": [
+       -19,
+       -13
+      ],
+      "bend_m": 3,
+      "radius_m": 5.5,
+      "height_m": 8
+     }
+    ]
+   },
+   {
+    "id": "whelping_den",
+    "at": [
+     141,
+     24.6,
+     -1175
+    ],
+    "size": [
+     8.4,
+     5.6,
+     7.6
+    ],
+    "yaw_deg": 25
+   },
+   {
+    "id": "watchers_hide",
+    "at": [
+     171.9,
+     26.6,
+     -1109.9
+    ],
+    "size": [
+     4.9,
+     4.6,
+     4.4
+    ],
+    "yaw_deg": 40
+   },
+   {
+    "id": "root_cellar",
+    "at": [
+     221.5,
+     26,
+     -1150
+    ],
+    "size": [
+     5,
+     4.6,
+     3.8
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "barrel",
+     "spring": 0.5
+    },
+    "rock": {
+     "kind": "dressed",
+     "bed_m": 1.2,
+     "joint_m": 2.0,
+     "wear": 0.12
+    }
+   }
+  ],
+  "links": [
+   {
+    "from": "room_0",
+    "to": "room_1",
+    "bore": [
+     5.2,
+     5.4
+    ],
+    "via": [
+     [
+      189,
+      -1183,
+      5.0,
+      5.2
+     ],
+     [
+      193.6,
+      -1170,
+      7.6,
+      6.6
+     ]
+    ]
+   },
+   {
+    "from": "room_1",
+    "to": "room_2",
+    "bore": [
+     4.3,
+     4.8
+    ],
+    "via": [
+     [
+      197.6,
+      -1135,
+      4.4,
+      5.0
+     ]
+    ]
+   },
+   {
+    "from": "room_2",
+    "to": "room_3",
+    "bore": [
+     4.3,
+     5.0
+    ],
+    "via": [
+     [
+      185,
+      -1120.6
+     ],
+     [
+      176.5,
+      -1121.4
+     ]
+    ]
+   },
+   {
+    "from": "room_1",
+    "to": "room_3",
+    "bore": [
+     5.2,
+     5.8
+    ],
+    "via": [
+     [
+      183.8,
+      -1141,
+      5.4,
+      5.8
+     ],
+     [
+      176,
+      -1132.4,
+      7.6,
+      7.0
+     ]
+    ]
+   },
+   {
+    "from": "room_0",
+    "to": "whelping_den",
+    "bore": [
+     4.8,
+     5.0
+    ],
+    "via": [
+     [
+      167,
+      -1191.5
+     ],
+     [
+      156,
+      -1181,
+      6.0,
+      5.8
+     ]
+    ]
+   },
+   {
+    "from": "whelping_den",
+    "to": "room_3",
+    "bore": [
+     5.0,
+     5.2
+    ],
+    "via": [
+     [
+      138.5,
+      -1157,
+      5.6,
+      5.8
+     ],
+     [
+      146,
+      -1144
+     ]
+    ]
+   },
+   {
+    "from": "room_1",
+    "to": "root_cellar",
+    "bore": [
+     4.0,
+     4.5
+    ]
+   },
+   {
+    "from": "room_2",
+    "to": "watchers_hide",
+    "bore": [
+     4.0,
+     4.5
+    ],
+    "via": [
+     [
+      196.2,
+      -1107.5
+     ],
+     [
+      188,
+      -1102.6
+     ],
+     [
+      180.5,
+      -1104.6
+     ]
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "id": "mouth",
+    "kind": "tunnel",
+    "points": [
+     [
+      235.05511,
+      38.09188,
+      -1205.4276
+     ],
+     [
+      229.16489,
+      38.09188,
+      -1204.2826
+     ],
+     [
+      194.0,
+      25.6,
+      -1197.447
+     ],
+     [
+      185.14,
+      25.6,
+      -1195.7
+     ]
+    ],
+    "width_m": 8.5,
+    "height_m": 6.0,
+    "daylight": true
+   },
+   {
+    "id": "bolt_hole",
+    "kind": "tunnel",
+    "points": [
+     [
+      94,
+      42,
+      -1066
+     ],
+     [
+      100,
+      42,
+      -1071.4
+     ],
+     [
+      108,
+      39.6,
+      -1081
+     ],
+     [
+      112,
+      36.2,
+      -1094
+     ],
+     [
+      114,
+      32.8,
+      -1106
+     ],
+     [
+      118,
+      29.3,
+      -1118
+     ],
+     [
+      127,
+      25.4,
+      -1126
+     ],
+     [
+      138,
+      21.5,
+      -1127
+     ],
+     [
+      156.8,
+      21.5,
+      -1122
+     ]
+    ],
+    "width_m": 6.0,
+    "height_m": 5.6,
+    "daylight": true,
+    "widths": [
+     6,
+     5.6,
+     5,
+     5,
+     5.4,
+     5,
+     5.4,
+     5.4,
+     5.4
+    ]
+   }
+  ]
+ },
+ "note": "A wolf pack dens under the briars. Two ways in: the briar mouth, and the pack's bolt hole on the hill, which comes out behind Grey Latch.",
+ "entrances": [
   {
-   "id": "room_0",
-   "kind": "chamber",
-   "at": [185.14134, 25.59188, -1195.7253],
-   "size": [8.815342, 6.520911, 9.393144],
-   "yaw_deg": 133.8789,
-   "pillars": [],
-   "lobes": [{"at": [8.101592, 0.9297619], "size": [3.8985555, 5.3977857, 3.6591382]}]
+   "tunnel": "mouth",
+   "name": "Briarjaw Hollow"
   },
   {
-   "id": "room_1",
-   "kind": "chamber",
-   "at": [194.27048, 24.177069, -1152.2622],
-   "size": [9.335194, 6.2996674, 9.3069515],
-   "yaw_deg": 12.410173,
-   "pillars": [],
-   "lobes": [{"at": [-6.578146, 5.825111], "size": [4.32697, 4.9149337, 4.709075]}]
-  },
+   "tunnel": "bolt_hole",
+   "name": "Briarjaw Hollow · The Bolt Hole",
+   "pin": "briarjaw_bolt_hole"
+  }
+ ],
+ "fittings": [
   {
-   "id": "room_2",
-   "kind": "chamber",
-   "at": [196.50702, 23.98195, -1120.4169],
-   "size": [5.077236, 5.1051292, 5.7170568],
-   "yaw_deg": 216.92401,
-   "pillars": []
-  },
-  {
-   "id": "room_3",
-   "kind": "chamber",
-   "at": [156.77313, 21.475307, -1121.9609],
-   "size": [17.102936, 12.716572, 15.644602],
-   "yaw_deg": 350.3004,
-   "pillars": [[-0.46, -0.42, 2.175179]],
-   "lobes": [{"at": [-8.4809885, -10.655244], "size": [7.6762385, 9.017439, 7.741652]}]
-  },
-  {
-   "id": "mouth",
-   "kind": "tunnel",
-   "points": [[235.05511, 38.09188, -1205.4276], [232.3118, 38.09188, -1204.8943], [197.95485, 25.59188, -1198.2161], [185.14134, 25.59188, -1195.7253]],
-   "width_m": 8.5,
-   "height_m": 6.0,
-   "daylight": true
-  },
-  {
-   "id": "link_0",
-   "kind": "tunnel",
-   "points": [
-    [185.14134, 25.59188, -1195.7253],
-    [186.65836, 25.59188, -1188.5029],
-    [188.44788, 25.59188, -1185.5588],
-    [189.957, 25.522678, -1182.5559],
-    [191.1857, 25.250074, -1179.4939],
-    [192.134, 24.97747, -1176.3733],
-    [192.80186, 24.704865, -1173.1936],
-    [193.18933, 24.43226, -1169.955],
-    [193.29636, 24.177069, -1166.6575],
-    [193.12299, 24.177069, -1163.3011],
-    [192.66919, 24.177069, -1159.8859],
-    [194.27048, 24.177069, -1152.2622]
+   "kind": "mark",
+   "id": "briarjaw_board",
+   "at": [
+    231.4,
+    38.1,
+    -1202.0
    ],
-   "width_m": 8.225699,
-   "height_m": 6.736439,
-   "widths": [4.9497433, 4.9497433, 5.209453, 5.6198936, 5.9217377, 7.394342, 8.225699, 5.5640206, 5.12069, 5.510892, 5.789628, 5.789628],
-   "heights": [5.109098, 5.109098, 5.3771687, 5.8003764, 6.0502243, 6.6361375, 6.736439, 5.414187, 5.2773547, 5.688287, 5.9760227, 5.9760227]
+   "yaw": 100,
+   "name": "Nailed to a post · COUNT THEM GOING OUT. COUNT THEM COMING IN. If the two sums agree, go home. — O. Fernsby, wolf-warden to the folds",
+   "label": "Read the warden's board",
+   "on": "board"
   },
   {
-   "id": "link_1",
-   "kind": "tunnel",
-   "points": [
-    [194.27048, 24.177069, -1152.2622],
-    [194.81624, 24.177069, -1144.4913],
-    [195.84392, 24.177069, -1141.319],
-    [196.5512, 24.177069, -1138.1243],
-    [196.93814, 24.12235, -1134.907],
-    [197.0047, 24.063395, -1131.6672],
-    [196.75089, 24.004436, -1128.405],
-    [196.1767, 23.98195, -1125.1202],
-    [196.50702, 23.98195, -1120.4169]
+   "kind": "cache",
+   "look": "sack",
+   "id": "briarjaw_dragged_sack",
+   "at": [
+    178.6,
+    25.6,
+    -1201.2
    ],
-   "width_m": 4.573726,
-   "height_m": 5.3158207,
-   "widths": [4.0, 4.0, 4.386507, 4.550462, 4.131152, 4.0, 4.2955976, 4.573726, 4.573726],
-   "heights": [4.5839224, 4.5839224, 5.0982246, 5.288781, 4.8014383, 4.541935, 4.992565, 5.3158207, 5.3158207]
+   "name": "A Pedlar's Dragged Sack",
+   "yaw": 40
   },
   {
-   "id": "link_2",
-   "kind": "tunnel",
-   "points": [
-    [196.50702, 23.98195, -1120.4169],
-    [192.00043, 23.98195, -1120.592],
-    [188.96323, 23.792315, -1120.093],
-    [185.93398, 23.084997, -1119.7994],
-    [182.9127, 22.37768, -1119.7109],
-    [179.89944, 21.670364, -1119.8281],
-    [176.89412, 21.475307, -1120.1506],
-    [173.89682, 21.475307, -1120.6785],
-    [170.90747, 21.475307, -1121.4116],
-    [156.77313, 21.475307, -1121.9609]
+   "kind": "secret",
+   "is": "wall",
+   "id": "briarjaw_hide_wall",
+   "at": [
+    196.3,
+    24.4,
+    -1111.2
    ],
-   "width_m": 4.345146,
-   "height_m": 5.4861836,
-   "widths": [4.0, 4.0, 4.1677504, 4.345146, 4.065732, 4.0, 4.0, 4.2082834, 4.334093, 4.334093],
-   "heights": [4.7834325, 4.7834325, 5.262203, 5.4861836, 5.1333947, 4.7109814, 4.826174, 5.3133802, 5.4722276, 5.4722276]
+   "yaw": 180,
+   "clues": [
+    "footprints",
+    "scratches"
+   ],
+   "distance_m": 7,
+   "open": "Push where the small boots end",
+   "says": "The earth is a painted board on a hinge. Somebody small has oiled it for years.",
+   "close": "Swing the painted board shut"
   },
   {
-   "id": "side_cut_0",
-   "kind": "tunnel",
-   "points": [
-    [194.27048, 24.177069, -1152.2622],
-    [186.45758, 24.177069, -1145.9487],
-    [185.34288, 24.177069, -1142.388],
-    [183.85666, 23.758434, -1139.287],
-    [181.99889, 23.0196, -1136.6458],
-    [179.76962, 22.280767, -1134.4642],
-    [177.1688, 21.541933, -1132.7427],
-    [174.19646, 21.475307, -1131.4806],
-    [170.85257, 21.475307, -1130.6785],
-    [167.13718, 21.475307, -1130.336],
-    [156.77313, 21.475307, -1121.9609]
+   "kind": "mark",
+   "id": "briarjaw_notebook",
+   "at": [
+    174.9,
+    26.6,
+    -1107.4
    ],
-   "width_m": 8.279361,
-   "height_m": 7.44385,
-   "widths": [4.8744183, 4.8744183, 4.655431, 4.896752, 5.324746, 5.6859465, 8.279361, 7.0330844, 4.8055696, 5.081193, 5.081193],
-   "heights": [5.5657835, 5.5657835, 5.315736, 5.591285, 6.0794683, 6.3567634, 7.44385, 6.5874352, 5.429041, 5.801732, 5.801732]
+   "yaw": 200,
+   "name": "The warden's book · Nineteenth winter. They sing before they come in, every time, so I set my supper by it. The grey one lifted the latch at Harrow's fold again: nose under, then he holds the gate for the others. Nineteen years, and he never once looked up. Tonight he looked up.",
+   "label": "Read the last page",
+   "on": "crate"
+  },
+  {
+   "kind": "cache",
+   "look": "tin",
+   "id": "briarjaw_warden_tin",
+   "at": [
+    170.4,
+    26.6,
+    -1106.6
+   ],
+   "name": "The Warden's Tobacco Tin",
+   "yaw": 30
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "briarjaw_cellar_wall",
+   "at": [
+    208.2,
+    24.5,
+    -1151.5
+   ],
+   "yaw": 270,
+   "clues": [
+    "clean_joint",
+    "draught"
+   ],
+   "distance_m": 7,
+   "open": "Lean on the plastered boards",
+   "says": "Old plaster cracks along a line somebody drew with a ruler. Behind it, a smell of apples.",
+   "close": "Pull the plastered boards to"
+  },
+  {
+   "kind": "cache",
+   "look": "crock",
+   "id": "briarjaw_cellar_crock",
+   "at": [
+    224.6,
+    26,
+    -1151.8
+   ],
+   "name": "The Untithed Crock",
+   "yaw": 300
+  },
+  {
+   "kind": "mark",
+   "id": "briarjaw_cellar_tally",
+   "at": [
+    224.4,
+    26,
+    -1148.2
+   ],
+   "yaw": 230,
+   "name": "Chalked on a barrel head · Apples 40, tithe-man told 12. Honey 9, tithe-man told of a poor year for bees. Hammering at the far wall again tonight. Too low down for the tithe-man.",
+   "label": "Read the barrel head",
+   "on": "barrel"
   }
  ]
 }

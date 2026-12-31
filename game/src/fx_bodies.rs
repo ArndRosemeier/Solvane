@@ -15,9 +15,13 @@
 
 use engine::prelude::*;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 /// Volumes are drawn while the body is this close to the camera (metres).
 pub const NEAR_M: f32 = 140.0;
+/// A light that a body carries shines on what is about it while the body is this close to the
+/// camera (metres).
+const LIT_M: f32 = 60.0;
 /// Seconds a body's volumes take to fade in.
 pub const FADE_IN_S: f32 = 0.6;
 /// Seconds a dying body's volumes take to fade away.
@@ -32,6 +36,15 @@ pub enum VolumeKind {
     Mist,
     Frost,
     Fire,
+}
+
+/// The light a volume throws on what is about it: a lamp on a belt. Without shadows, so that a
+/// dozen of them cost little.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CarriedLight {
+    pub strength: f32,
+    pub reach_m: f32,
 }
 
 /// One volume of a body's medium, in the body's own frame (metres before
@@ -86,6 +99,9 @@ pub struct VolumeLook {
     /// How far it drifts round its place (metres), slowly.
     #[serde(default)]
     pub sway: f32,
+    /// It lights its surroundings in its own colour.
+    #[serde(default)]
+    pub light: Option<CarriedLight>,
 }
 
 /// A body that is a ghost: how its model shows through the air.
@@ -178,12 +194,36 @@ impl VolumeLook {
             taper: self.taper,
         }
     }
+
+    /// The lamp of its light at `at`, carried by `body`.
+    fn lamp(&self, light: CarriedLight, at: Vec3, body: EntityId, fade: f32) -> Lamp {
+        let [r, g, b] = self.color;
+        Lamp::point(at, rgb(r, g, b), light.strength * fade, light.reach_m).flicker(0.1).shadows(false).carried_by(body)
+    }
+}
+
+/// The lamp of volume `i` as it is now, or none.
+fn shine(world: &mut World, lamps: &mut BTreeMap<usize, LampId>, i: usize, lamp: Option<Lamp>) -> EngineResult<()> {
+    match (lamp, lamps.get(&i).copied()) {
+        (Some(lamp), Some(id)) => world.set_lamp(id, lamp)?,
+        (Some(lamp), None) => {
+            lamps.insert(i, world.add_lamp(lamp)?);
+        }
+        (None, Some(id)) => {
+            lamps.remove(&i);
+            world.remove_lamp(id);
+        }
+        (None, None) => {}
+    }
+    Ok(())
 }
 
 /// The volumes and the ghost look of one living (or dying) body.
 #[derive(Default)]
 pub struct FxBody {
     ids: Vec<FxVolumeId>,
+    /// Per volume with a light of its own, while it is near enough to shine.
+    lamps: BTreeMap<usize, LampId>,
     ghost: Option<BodyFxId>,
     fade: f32,
 }
@@ -209,7 +249,8 @@ impl FxBody {
         if looks.is_empty() && medium.ghost.is_none() {
             return Ok(());
         }
-        let near = crate::fx::viewer_m(world, feet) < NEAR_M;
+        let away_m = crate::fx::viewer_m(world, feet);
+        let near = away_m < NEAR_M;
         let rate = if alive {
             1.0 / FADE_IN_S
         } else {
@@ -264,6 +305,9 @@ impl FxBody {
                     ..v
                 };
             }
+            if let Some(light) = l.light {
+                shine(world, &mut self.lamps, i, (away_m < LIT_M).then(|| l.lamp(light, center, entity, self.fade)))?;
+            }
         }
         Ok(())
     }
@@ -293,6 +337,9 @@ impl FxBody {
         }
         for id in self.ids.drain(..) {
             world.fx_volumes_mut().remove(id);
+        }
+        for id in std::mem::take(&mut self.lamps).into_values() {
+            world.remove_lamp(id);
         }
     }
 }

@@ -61,6 +61,7 @@
           "leaves": "has had enough and leaves",
           "carries_off": "carries off the goods",
           "hatches": "opens, and something comes out",
+          "gets_up": "gets up from where it lay",
           "drops": "drops from the roof",
           "calls": "calls from afar, and is on the way home"
         }
@@ -68,13 +69,14 @@
     ]
   },
   "nests": {
-    "note": "Nests, egg sacs and graves (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). A visitor who comes within the nest's own `wakes_m` wakes it, one who sneaks later. The next ones come out every `every_s` seconds while somebody is within `stays_awake` times as far, but never more than `at_once` are out together. Where they rise again (`rises`), one who fell gets up once after `rises_s` seconds with `rises_health` of its health, as long as the bones it came from are not destroyed. A nest that nobody has hurt for `mends_s` seconds is whole again.",
+    "note": "Nests, egg sacs and graves (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). A visitor who comes within the nest's own `wakes_m` wakes it, one who sneaks later. The next ones come out every `every_s` seconds while somebody is within `stays_awake` times as far, but never more than `at_once` are out together. Where they rise again (`rises`), one who fell gets up once after `rises_s` seconds with `rises_health` of its health, as long as the bones it came from are not destroyed. A nest that nobody has hurt for `mends_s` seconds is whole again. Whoever gets up off the ground is held by `gets_up` while it does.",
     "every_s": 12,
     "stays_awake": 3,
     "at_once": 3,
     "rises_s": 6,
     "rises_health": 0.5,
-    "mends_s": 12
+    "mends_s": 12,
+    "gets_up": {"id": "gets_up", "duration": 1.6, "tags": ["stun"], "cc": "stun", "unresistable": true}
   },
   "hangs": {
     "note": "Whoever waits under the roof (`hangs` in data/encounters/<map>.json, docs/dungeons/hangs.md). It lets go when a visitor comes as near as its own `hangs` says, or hurts it from afar, but not while `at_once` others fight that visitor. The fall takes `drops_s` seconds, and after it the body needs `gathers_s` before it strikes. Home again it rests `rests_s` seconds and climbs back up, over `climbs_s`, when no visitor is within `clear_m` metres.",

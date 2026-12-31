@@ -30,7 +30,9 @@ impl CreatureModels {
     /// A guest joining a chase sees the already alert sentry.
     /// `bare`: it came without a weapon ([`super::arms::Hands`]).
     pub fn mob_graph(&self, model: &str, bare: bool, mob: &Mob, unit: &Unit) -> AnimGraph {
-        self.watch_graph(model, bare, Watch::of(mob, unit))
+        let mut g = self.watch_graph(model, bare, Watch::of(mob, unit));
+        gets_up::begin(&mut g, unit);
+        g
     }
 
     fn watch_graph(&self, model: &str, bare: bool, watch: Watch) -> AnimGraph {

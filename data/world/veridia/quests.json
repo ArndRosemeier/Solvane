@@ -1021,6 +1021,22 @@
       }
     },
     {
+      "id": "dorrin_tallow",
+      "name": "Dorrin Tallow",
+      "title": "Chandler of the Low Shift",
+      "people": "dwarf",
+      "body": "m",
+      "town": "low_shift",
+      "post": "dungeon:low_shift",
+      "hail": "Lamps, oil, rope, cheese. I sell to the day shift, I sell to the night shift, and I sell to the [other] lot. They pay better than the smiths.",
+      "trade": "provisioner",
+      "topics": {
+        "other": {
+          "say": "Goblins. They have the lamp room, the low face and the pay office. Look for the lights: one light, one goblin. If one of them runs, stop it, or it brings the rest. They don’t touch my stall. Where else would they buy cheese for the rats?"
+        }
+      }
+    },
+    {
       "id": "bren_heel",
       "name": "Bren Heel",
       "title": "Provisioner",
@@ -3345,7 +3361,12 @@
       "topics": {
         "chorus": {"say": "Come round at shift change, towards evening. The hands sing loud enough to peel an egg. Old Fenn down by the harbour has the tune."},
         "wheel": {
-          "say": "Cora stamps every wheel with a bell. Same stamp as the heads of my barrels. My mother made both dies, back when we still had a cooper downstairs."
+          "say": "Cora stamps every wheel with a bell. Same stamp as the heads of my barrels. My mother made both dies, back when we still had a [cooper] downstairs."
+        },
+        "cooper": {
+          "say": "Dilly Hoop. Best barrels on the quay. She went down to the cellar one day over some money and I never saw her come up. The ale runs short, though.",
+          "offer": "a_coopers_wages",
+          "after": "Nobody hammers under the floor any more. I find I sleep worse."
         },
         "bell": {
           "say": "My family cast that bell beside the market grate. Grandmother said two strokes meant high water. Tess Reed maps the old signal lines down in Below Market. Take the farm well southwest of town. Go east off the ladder, then north to the stalls."
@@ -10183,6 +10204,32 @@
       "back": "Return to Tiz Flux at the Cinderwick workshop.",
       "done": "The younger caps have room to breathe. Pax Bell at the inn has a freight problem in the Rustworks.",
       "leads": ["the_empty_hook"],
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
+      "id": "a_coopers_wages",
+      "title": "A Cooper’s Wages",
+      "level": 5,
+      "size": "big",
+      "giver": "pax_bell",
+      "requires": {
+        "level": 4
+      },
+      "summary": "Stop the ale thieves under the Cinderwick inn.",
+      "offer": "Every cask I tap is a hand short. Somebody drinks it before I sell it, and at night I hear a hammer under the cellar. We had a cooper down there. Dilly Hoop. Mother never paid her for the last hundred barrels. I would settle it now, but she has stopped sending bills and started sending thieves.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "dilly_hoop"
+          ],
+          "count": 1,
+          "text": "Climb down the market grate in Cinderwick and follow the casks southeast to the cooperage under the inn. The thieves come and go by its west door. It is locked, but they walk in pairs, and the one with the shield has the key. Others leave wet prints elsewhere. Defeat Dilly Hoop."
+        }
+      ],
+      "back": "Return to Pax Bell at the Cinderwick inn.",
+      "done": "One hundred barrels, she chalked up? I only knew of sixty. Have something from the lost property. I shall pay the next cooper on the day.",
       "emblem": "skull",
       "equipment": true
     },

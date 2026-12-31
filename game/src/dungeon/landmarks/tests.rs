@@ -11,33 +11,31 @@ fn sun() -> Warren {
     Warren::load(&solvane_base::repo::data().join("dungeons"), "hollow_sun").unwrap()
 }
 
+/// One goblin alone in the first room, the lamps a pair in the middle, and nobody sees the
+/// paymaster before the door or the cut that leads to them.
 #[test]
-fn low_shift_keeps_the_haul_road_quiet_and_the_payroll_hidden() {
+fn low_shift_begins_with_one_goblin_and_hides_the_payroll() {
     let data = solvane_base::repo::data();
     let w = Warren::load(&data.join("dungeons"), "low_shift").unwrap();
-    connected(&w, 6, 1);
+    connected(&w, 11, 1);
     let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
     let models = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
     let camps = book.dungeon_camps(&w, solvane_rules::test_rules(), &models).unwrap();
-    let mut found = BTreeSet::new();
-    for c in camps {
-        for i in 0..c.mobs.len() {
+    let mut first = 0;
+    for c in &camps {
+        for (i, mob) in c.mobs.iter().enumerate() {
             let ([x, z], y) = c.home(i);
             let p = [x, y.unwrap() + 1., z];
-            assert!(w.open(p) > 0.6 && (3..=5).contains(&c.mobs[i].level));
-            let piece = w.file().pieces.iter().find(|r| match &r.kind {
-                PieceKind::Chamber { at, .. } => flat::dist(p, *at) < 6.,
-                _ => false,
-            }).expect("a creature on the haul road");
-            let goblin = c.mobs[i].creature == "goblin_scavenger";
-            assert_eq!(goblin, matches!(piece.id.as_str(), "lookout" | "pay_office"));
-            if goblin {
-                assert!(!w.clear_line([9690., 102., -1032.], p));
+            assert!(w.open(p) > 0.4 && (3..=5).contains(&mob.level), "{} {i}", c.id);
+            first += usize::from(flat::dist(p, [9644.5, 106., -1041.]) < 14.);
+            if mob.creature == "paymaster_dross" {
+                for from in [[9690., 102.6, -1032.], [9708., 89.6, -996.], [9661., 96.6, -996.]] {
+                    assert!(!w.clear_line(from, p), "seen from {from:?}");
+                }
             }
-            found.insert(piece.id.as_str());
         }
     }
-    assert_eq!(found, BTreeSet::from(["meal_bin", "sump", "lookout", "pay_office"]));
+    assert_eq!(first, 1);
 }
 
 #[test]
@@ -65,7 +63,8 @@ fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
         PieceKind::Chamber { at, size, .. } => {
             let rise = end[1] - at[1];
             let far = solvane_base::flat::dist(end, *at);
-            end == *at || ((-1.5..2. * size[1]).contains(&rise) && far <= size[0].max(size[2]))
+            // (A window high in a wall ends flush with it, not over the floor.)
+            end == *at || ((-1.5..2. * size[1]).contains(&rise) && far <= size[0].max(size[2]) + 0.5)
         }
         PieceKind::Tunnel { points, .. } => points.windows(2).any(|ends| {
             let [a, b, p] = [ends[0], ends[1], end].map(Vec3::from_array);
@@ -295,7 +294,12 @@ fn walk_authored_wings() {
     for w in c
         .dungeons
         .iter()
+<<<<<<< HEAD
         .filter(|w| w.is_walk_in() && (only.is_set() || !w.file().wings.is_empty()))
+=======
+        // (A small cave has no wings. Once somebody has reworked it, it names its ways in.)
+        .filter(|w| w.is_walk_in() && !(w.file().wings.is_empty() && w.file().entrances.is_empty()))
+>>>>>>> origin/main
         .filter(|w| only.wants(w.id()))
     {
         println!("surveying {}", w.id());
@@ -458,7 +462,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 .zip(patrol.floors.as_ref().unwrap())
                 .map(|(q, y)| [camp.at[0] + q[0], *y, camp.at[1] + q[1]])
                 .collect();
-            walk_line(w, &camp.id, &path, &fixed, &mut solid_free);
+            walk_line((w, land), &camp.id, &path, &fixed, &mut solid_free);
         }
     }
     for entry in w.town_entries() {
@@ -488,7 +492,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         let PieceKind::Tunnel { points, .. } = &piece.kind else {
             continue;
         };
-        walk_line(w, &piece.id, points, &fixed, &mut solid_free);
+        walk_line((w, None), &piece.id, points, &fixed, &mut solid_free);
     }
     // A table or a pillar may stand on the line through a room if one can
     // walk round it: then every free point of the line is still reached.
@@ -697,8 +701,9 @@ impl<'a> Reach<'a> {
     }
 }
 
+/// `land`: for whoever may walk on outside, under the sky.
 fn walk_line(
-    w: &Warren,
+    (w, land): (&Warren, Option<&solvane_areas::continent::Continent>),
     id: &str,
     points: &[[f32; 3]],
     fixed: &[(engine::prelude::Place, Vec3)],
@@ -720,14 +725,16 @@ fn walk_line(
             let floor = rock
                 .into_iter()
                 .chain(decks)
-                .reduce(f32::max)
-                .unwrap_or_else(|| panic!("{id} has no support at {p:?}"));
+                .reduce(f32::max);
+            // Out of the mouth the land carries them, with the sky for a roof.
+            let outside = land.map(|c| c.drawn_height(p.x, p.z)).filter(|g| floor.is_none() && (g - p.y).abs() < 4.);
+            let floor = floor.or(outside).unwrap_or_else(|| panic!("{id} has no support at {p:?}"));
             if let Some(y) = last {
                 assert!((floor - y).abs() < 0.72, "{} {p:?} {floor} {y}", id);
             }
             last = Some(floor);
             let feet = Vec3::new(p.x, floor, p.z);
-            for h in [1., 2.55] {
+            for h in [1., 2.55].into_iter().filter(|_| outside.is_none()) {
                 assert!(w.open((feet + Y * h).to_array()) > 0.45, "{} {p:?}", id);
             }
             solid_free(id, feet + Y);
