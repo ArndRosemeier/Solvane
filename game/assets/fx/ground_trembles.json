@@ -8,8 +8,8 @@
    "delay": 0,
    "kind": "particles",
    "silhouette": "puff",
-   "color": "#9c8a70",
-   "end_color": "#85765f",
+   "color": "#7d6c55",
+   "end_color": "#6d5e4a",
    "lit": 0.85,
    "turbulence": 0.5,
    "size_over_life": "expand",
@@ -21,10 +21,10 @@
    "duration": 0.25,
    "size": 0.5,
    "lifetime": 1.6,
-   "rate": 30,
-   "burst": 14,
+   "rate": 12,
+   "burst": 8,
    "alpha": [
-    0.45,
+    0.3,
     0
    ],
    "velocity": [
@@ -49,8 +49,8 @@
    "delay": 0,
    "kind": "particles",
    "silhouette": "chunk",
-   "color": "#6b5a44",
-   "end_color": "#3f3528",
+   "color": "#5a4a36",
+   "end_color": "#33291d",
    "lit": 0.85,
    "spin": 6,
    "acceleration": [
