@@ -1334,7 +1334,11 @@ mod tests {
             &rules.bestiary.bosses,
         );
         assert!(list.of_group("dungeons").any(|d| d.id == "sun_black_sun"), "the Hollow Sun's bosses");
-        assert!(list.of_group("delves").count() >= 12, "8 hollows and 4 delves");
+        // (A delve that was made anew is a built dungeon and stands among those.)
+        let small = land.continent.dungeons.iter().filter(|w| w.hollow().is_some() || w.delve().is_some());
+        for w in small {
+            assert!(list.destinations.iter().any(|d| d.id == w.id()), "{} has no line", w.id());
+        }
         assert!(list.of_group("pockets").count() >= 40);
         let mut bad = vec![];
         for d in &list.destinations {
