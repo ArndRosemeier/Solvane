@@ -1,5 +1,5 @@
 {
-  "note": "The Amber Riverlands (bible 03: Lv 10-18; Red-Briar highwaymen, river crocodiles, Orcish outriders, hill giants, mist-wraiths at night). Only timber wolves have a model yet, so the valley is thin until the highwaymen and crocodiles come.",
+  "note": "The Amber Riverlands (bible 03: Lv 10-18): the Red-Briar hold the crossings of the golden river, and the crocodiles hold what the Red-Briar lose (docs/overland/the_amber_riverlands.md).",
   "pockets": {
     "copse": 4,
     "thicket": 4,
@@ -13,47 +13,475 @@
   "life": [
     {
       "recipe": "puma_prowling",
-      "per_km2": 3.75
+      "per_km2": 2.2
     },
     {
-      "recipe": "wolf_pack",
-      "per_km2": 5.975
+      "recipe": "amber_wolves",
+      "per_km2": 5.0
     },
     {
       "recipe": "bear_roaming",
-      "per_km2": 4.15
+      "per_km2": 2.4
     },
     {
       "recipe": "hill_giant",
-      "per_km2": 1.15
+      "per_km2": 0.9
     },
     {
       "recipe": "alligator_pond",
-      "per_km2": 2.875
+      "per_km2": 1.6
     },
     {
       "recipe": "crocodile_bank",
-      "per_km2": 3.45
+      "per_km2": 2.6
     },
     {
       "recipe": "murkwatcher_pond",
-      "per_km2": 2.875
+      "per_km2": 1.6
     },
     {
-      "recipe": "mist_wraiths",
-      "per_km2": 2.875
+      "recipe": "amber_mist_wraith",
+      "per_km2": 2.6
     },
     {
       "recipe": "red_briar_camp",
       "per_km2": 0.92
     },
     {
+      "recipe": "amber_highwayman",
+      "per_km2": 3.2
+    },
+    {
       "recipe": "skirmish_riverlands",
-      "per_km2": 0.5
+      "per_km2": 0.4
     }
   ],
   "ambushes": [
-    { "stage": "felled_tree", "recipe": "red_briar_ambush", "per_km2": 0.35 },
-    { "stage": "broken_cart", "recipe": "red_briar_ambush", "per_km2": 0.08, "honest": 0.5 }
+    {
+      "stage": "felled_tree",
+      "recipe": "red_briar_ambush",
+      "per_km2": 0.15
+    },
+    {
+      "stage": "broken_cart",
+      "recipe": "red_briar_ambush",
+      "per_km2": 0.08,
+      "honest": 0.5
+    }
+  ],
+  "holders": [
+    {
+      "note": "The coach in the river: by day a crocodile lives in it or the Red-Briar look for the mail, by night and in fog its passengers are back.",
+      "place": "drowned_coach",
+      "offset_m": [
+        -1,
+        -7
+      ],
+      "who": [
+        {
+          "recipe": "amber_crocodile",
+          "weight": 4,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "amber_toll",
+          "weight": 2,
+          "sign": "robbers",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "amber_passengers",
+          "weight": 5,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Where the Red-Briar hang up the boots of those they sent home barefoot. The militia take the line down whenever they come by.",
+      "place": "barefoot_line",
+      "offset_m": [
+        1,
+        6
+      ],
+      "who": [
+        {
+          "recipe": "amber_toll",
+          "weight": 4,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "amber_militia",
+          "weight": 2,
+          "sign": "militia"
+        },
+        {
+          "recipe": "amber_passengers",
+          "weight": 1,
+          "sign": "the_dead",
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The orchard a giant pulls up, tree by tree. When he is away the bears have the apples.",
+      "place": "pulled_orchard",
+      "offset_m": [
+        3,
+        4
+      ],
+      "who": [
+        {
+          "recipe": "amber_orchard_giant",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "amber_windfall_bear",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "amber_outriders",
+          "weight": 1,
+          "sign": "war_clan"
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Old walls by the roads: whoever wants to see who comes.",
+      "kind": "wall_stub",
+      "most": 5,
+      "who": [
+        {
+          "recipe": "amber_toll",
+          "weight": 3,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "amber_militia",
+          "weight": 2,
+          "sign": "militia"
+        },
+        {
+          "recipe": "amber_outriders",
+          "weight": 2,
+          "sign": "war_clan"
+        },
+        {
+          "recipe": "amber_passengers",
+          "weight": 1,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Woods like islands in the meadows. The Red-Briar sleep in them, and lose them again.",
+      "kind": "copse",
+      "most": 5,
+      "who": [
+        {
+          "recipe": "amber_toll",
+          "weight": 3,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "amber_outriders",
+          "weight": 2,
+          "sign": "war_clan"
+        },
+        {
+          "recipe": "amber_militia",
+          "weight": 1,
+          "sign": "militia"
+        },
+        {
+          "recipe": "amber_windfall_bear",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Ponds the river left behind.",
+      "kind": "pond",
+      "most": 5,
+      "who": [
+        {
+          "recipe": "amber_crocodile",
+          "weight": 3
+        },
+        {
+          "recipe": "amber_passengers",
+          "weight": 3,
+          "sign": "the_dead",
+          "active": [
+            "night",
+            "fog"
+          ]
+        }
+      ],
+      "empty": 2
+    }
+  ],
+  "great": {
+    "note": "On some days something big crosses the river country, once: Windfall with his tree over his shoulder, the griffin that fishes the river, the Red-Briar all together with a day's takings, or Windfall and somebody who wants his orchard.",
+    "often": 0.32,
+    "may": [
+      {
+        "id": "windfall",
+        "what": "crosses",
+        "who": [
+          "windfall"
+        ],
+        "weight": 3,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "griffin_over_the_river",
+        "what": "flies_over",
+        "who": [
+          "apex_griffin"
+        ],
+        "weight": 2,
+        "times": [
+          "day"
+        ],
+        "round": {
+          "place": "griffin_crags",
+          "m": 900
+        }
+      },
+      {
+        "id": "the_whole_red_briar",
+        "what": "crosses",
+        "who": [
+          "red_briar_captain",
+          "red_briar_balladeer",
+          "red_briar_highwayman",
+          "red_briar_bowman",
+          "red_briar_highwayman",
+          "red_briar_bowman",
+          "red_briar_highwayman",
+          "red_briar_bowman"
+        ],
+        "weight": 2,
+        "times": [
+          "dusk",
+          "night"
+        ],
+        "apart_m": 2.6
+      },
+      {
+        "id": "whose_orchard",
+        "what": "fights",
+        "who": [
+          "windfall"
+        ],
+        "foes": [
+          "hill_giant"
+        ],
+        "weight": 1,
+        "times": [
+          "day"
+        ]
+      }
+    ]
+  },
+  "trails": [
+    {
+      "id": "barefoot",
+      "note": "Somebody walked home without boots. Read the other way it shows where the boots went.",
+      "maker": "people",
+      "who": "barefoot travellers",
+      "count": [
+        1,
+        3
+      ],
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          1960,
+          -352
+        ],
+        [
+          1905,
+          -350
+        ]
+      ],
+      "leads": {
+        "place": "a line of boots nobody wears any more"
+      }
+    },
+    {
+      "id": "into_the_coach",
+      "note": "A crocodile dragged something to the river, and the river bank is torn open where it went in.",
+      "maker": "river_crocodile",
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          1390,
+          -664
+        ],
+        [
+          1420,
+          -668
+        ]
+      ],
+      "leads": {
+        "place": "the coach a crocodile lives in"
+      }
+    },
+    {
+      "id": "toll_money",
+      "note": "The Red-Briar count their takings where no captain watches, and one of them counts badly on purpose.",
+      "maker": "people",
+      "who": "highwaymen",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          2328,
+          -352
+        ],
+        [
+          2136,
+          -500
+        ],
+        [
+          2456,
+          -152
+        ]
+      ],
+      "leads": {
+        "buried": "Toll money"
+      }
+    },
+    {
+      "id": "gnarljaw_walks",
+      "note": "The oldest crocodile of the Amber leaves the river at night and crosses a whole meadow to a pond of its own.",
+      "maker": "gnarljaw",
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          1580,
+          -1328
+        ],
+        [
+          1470,
+          -952
+        ],
+        [
+          1672,
+          -916
+        ]
+      ],
+      "leads": {
+        "named": "gnarljaw"
+      }
+    },
+    {
+      "id": "pulled_trees",
+      "note": "Bare feet as long as a door, and a groove beside them where he drags a tree.",
+      "maker": "hill_giant",
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2540,
+          -880
+        ],
+        [
+          2500,
+          -880
+        ]
+      ],
+      "leads": {
+        "place": "an orchard with its roots in the air"
+      }
+    },
+    {
+      "id": "the_last_passenger",
+      "note": "One passenger got out of the coach alive, with a case that was not theirs, and took care where they stepped.",
+      "maker": "people",
+      "who": "a careful traveller",
+      "prints": [
+        "boot"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          1312,
+          -900
+        ],
+        [
+          1472,
+          -952
+        ],
+        [
+          1230,
+          -860
+        ]
+      ],
+      "leads": {
+        "buried": "The passenger's case"
+      }
+    }
   ]
 }
