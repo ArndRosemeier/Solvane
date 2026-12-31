@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.350 (2026-12-31)
+
+- Two new sights on the Suncoast Downs: the barrow that was pushed open from the inside, with a cold light in its door, and the dead tree on the cliff where the harpies
+  keep what they stole. A trail leads to each.
+- The dead who walk the downs at night carry the lamps they were buried with, so one sees them coming from hill to hill.
+- Bones, fires and litter on the downs show from outside who holds a place today.
+
 ## 1.349 (2026-12-31)
 
 - Packs in the Red Crags live on steeper ground too, so the canyons between the wells are no longer empty. There are fewer hidden
