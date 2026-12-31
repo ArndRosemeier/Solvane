@@ -3,6 +3,25 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.232 (2026-12-31)
+
+- The Star-Circle Barrow, under the druids' ring at the edge of the Ashen Marches (level 28 to 32), is made anew. From the first room you look through a stone window down on Ansgar Hollow-Heart, 6 m below. The way to him leads round a ring of great stones: on the east side sap still runs in them like honey, on the west side everything is black. The barrow's old singers walk the ring two by two, and among the dead trees along the walls stand some that are not dead.
+- On the black side rot creeps over the floor out of knots, a step at a time. It hurts you and mends the wardens. Break the knot, best with fire or a blade, and the rot goes.
+- Three hidden places: the bed of the tenth singer, the druids' last clean sap, and a badger's den that leads in past everybody.
+- For places: `creeps` on a nest lets rot spread out of it.
+
+## 1.231 (2026-12-31)
+
+- The Cinderwick Under-Vaults after their first pictures: the corsairs' rooms have lanterns, racks of herrings and hand winches, the horn in the
+  listener's cell and the bow room are no longer dark, and the dry room has its eight beds and candles on the table.
+
+## 1.230 (2026-12-31)
+
+- Saint Veyn's wards after their first pictures: the night staff sweeps its floors, the saint's own sickroom has a plain
+  stone floor, and the washhouse's green tiles no longer run on into the white ward.
+- The game starts again: the man who lives behind the shelves of the Pyre-Field Catacombs had two names.
+- For every place: a room that stands askew keeps its stone to itself (`areas/src/dungeon/lining.rs`).
+
 ## 1.229 (2026-12-31)
 
 **The Pyre-Field Catacombs after their first pictures (level 26 to 30, 300 m west and 310 m south of Ashbury).** Grieve's hall is dug over now: earth beside the aisle, long mounds in their rows, pale headstones, and the open grave banked up all round. The soot-hounds lie in ash they carried in, round a bed that still smoulders. The dyers' cellar is no longer lit as blue as its cloth.

@@ -146,6 +146,12 @@ impl Recap {
                 _ => None,
             };
         }
+        if matches!(cause, Cause::Status(id) if id == crate::host::CREEPING_ROT) {
+            return Some(vec![
+                "The rot on the floor killed you.".into(),
+                "It grows while you are near. Step off it, or break the knot it comes out of.".into(),
+            ]);
+        }
         let (foe, level) = host.unit_identity(killer)?;
         let attack = match cause {
             Cause::Swing => "weapon swing".to_owned(),

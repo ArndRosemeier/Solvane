@@ -1,10 +1,12 @@
 //! The four rooms behind the walls of the Cinderwick Under-Vaults (docs/dungeons/cinderwick.md):
 //! the stolen lamp oil, the lights that called ships onto the reef, the horn that listens to the
-//! deep, and the dry room that was sold twice. Beds, crates and chairs are props in the looks file.
+//! deep, and the dry room that was sold twice. In front of the walls: what the corsairs work with,
+//! herring racks, winches and their lanterns. Beds, crates and chairs are props in the looks file.
 use super::cooper_den::{lantern, oak, old_iron, spot, tun};
 use super::forms::{dimmed, hoop, lathe, root};
 use super::room::Room;
-use super::works::Works;
+use super::works::{roof_over, rope, Foot, Works};
+use super::wreckers;
 use super::*;
 
 pub(super) const ID: &str = "cinderwick_under_vaults";
@@ -18,6 +20,11 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     reef_lights(&mut k)?;
     horn(&mut k)?;
     dry_supper(&mut k)?;
+    corsair_lamps(&mut k)?;
+    herrings(&mut k)?;
+    for (id, r) in [("winch", 0.62), ("drum", 0.85)] {
+        windlass(&mut k, id, r)?;
+    }
     Ok(k.art)
 }
 
@@ -38,8 +45,9 @@ fn lamp_oil(k: &mut Works) -> EngineResult<()> {
         let p = ground(&room, "a cask of oil", Vec3::new(x, 0., wall.z - side * 1.15))?;
         tun(k, &mut m, p, Z * -side, [r, 1.5], side < 0. && x > 0.)?;
     }
-    let foot = ground(&room, "the lamp", Vec3::new(3.4, 0., 0.2))?;
+    let foot = ground(&room, "the lamp", Vec3::new(0.6, 0., 0.))?;
     lantern(&mut m, &room, foot, 2.7)?;
+    m.lamps.push((foot + Y * 2.5, warm(), 9., 13.));
     k.lay(m, vec![room.place()])
 }
 
@@ -116,8 +124,9 @@ fn horn(k: &mut Works) -> EngineResult<()> {
     lathe(&mut m.bronze, neck, [out, Z], &bell, 28, |i| dimmed(tint, 0.9 + 0.1 * (i % 2) as f32))?;
     m.stops.push((foot + Y * 1., Vec3::new(0.6, 1.1, 0.6)));
     tally(&mut m, &room)?;
-    let lamp = ground(&room, "the listener's lamp", Vec3::new(1.2, 0., -2.6))?;
+    let lamp = ground(&room, "the listener's lamp", Vec3::new(1.4, 0., 1.8))?;
     lantern(&mut m, &room, lamp, 2.7)?;
+    m.lamps.push((lamp + Y * 2.5, warm(), 14., 13.));
     k.lay(m, vec![room.place()])
 }
 
@@ -168,5 +177,111 @@ fn dry_supper(k: &mut Works) -> EngineResult<()> {
     }
     let lamp = spot(&room, room.mid.x, room.mid.z + 1.4);
     lantern(&mut m, &room, lamp, 2.6)?;
+    for z in [-0.75, 0.6] {
+        candle(&mut m, at + Vec3::new(0.02, TOP, z))?;
+    }
     k.lay(m, vec![room.place()])
+}
+
+/// A candle on a brass stick, burning.
+fn candle(m: &mut Casting, p: Vec3) -> EngineResult<()> {
+    turned(&mut m.bronze, p, [(-0.01, 0.09, 0.), (0.015, 0.085, 0.), (0.03, 0.025, 0.), (0.17, 0.02, 0.), (0.18, 0.05, 0.), (0.19, 0.045, 0.), (0.19, 0.002, 0.)], 12, brass())?;
+    turned(&mut m.lens, p + Y * 0.18, [(0., 0.024, 0.), (0.13, 0.02, 0.), (0.132, 0.002, 0.)], 8, rgb(226, 214, 184))?;
+    turned(&mut m.light, p + Y * 0.32, [(0., 0.005, 0.), (0.025, 0.016, 0.), (0.085, 0.002, 0.)], 6, warm())?;
+    m.lamps.push((p + Y * 0.6, warm(), 7., 11.));
+    Ok(())
+}
+
+/// Ship's lanterns where the corsairs work: they burn oil that was meant for the harbour lights.
+fn corsair_lamps(k: &mut Works) -> EngineResult<()> {
+    for (id, spots) in [
+        ("counting", vec![(3.2, -1.2)]),
+        ("smokehouse", vec![(1.5, -4.), (-2., 4.5)]),
+        ("customs", vec![(2.5, -6.), (-3., 6.5)]),
+        ("winch", vec![(1.5, -3.5), (-3., 3.5)]),
+        ("drum", vec![(-1.5, -3.), (2.5, 3.5)]),
+        ("bow", vec![(2.5, -4.5), (-3., 5.)]),
+    ] {
+        let room = k.room(id)?;
+        let mut m = Casting::default();
+        for (x, z) in spots {
+            let top = Vec3::new(x, roof_over(&room, x, z) + 0.1, z);
+            wreckers::lantern(&mut m, top, top.with_y(3.3), 1.3, [17., 15.])?;
+        }
+        k.lay(m, vec![room.place()])?;
+    }
+    Ok(())
+}
+
+/// The clear feet of a room's walls, the ones farthest from `off` first.
+fn clear_feet(k: &Works, room: &Room, inset: f32, berth: f32, off: &[Vec3]) -> Vec<Foot> {
+    let mut feet = k.feet_in(room, 20, inset, berth);
+    let far = |f: &Foot| off.iter().map(|p| flat::dist(*p, f.at)).fold(f32::MAX, f32::min);
+    feet.sort_by(|a, b| far(b).total_cmp(&far(a)));
+    feet
+}
+
+/// Two racks of herrings over cold ash. Behind one of them is the way to the reef lights.
+fn herrings(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("smokehouse")?;
+    let taken = [Vec3::new(4., 0., 3.), Vec3::new(2., 0., -3.)];
+    let feet = clear_feet(k, &room, 1.3, 5.2, &taken);
+    let first = *feet.first().ok_or_else(|| bad("the herring racks have no wall"))?;
+    let second = feet.iter().find(|f| flat::dist(f.at, first.at) > 5.);
+    for foot in [Some(&first), second].into_iter().flatten() {
+        let mut m = Casting::default();
+        for x in [-1.5, 1.5] {
+            for s in BOTH {
+                beam(&mut m.enamel, Vec3::new(x, -0.2, s * 0.6), Vec3::new(x, 2.45, s * 0.06), 0.1, dimmed(oak(), 0.7))?;
+            }
+        }
+        for (y, z) in [(2.3, 0.), (1.7, 0.24), (1.7, -0.24)] {
+            beam(&mut m.enamel, Vec3::new(-1.7, y, z), Vec3::new(1.7, y, z), 0.07, dimmed(oak(), 0.85))?;
+            for i in 0..11 {
+                let p = Vec3::new(-1.3 + 0.26 * i as f32 + k.rng.range([-0.04, 0.04]), y - 0.06, z);
+                let long = k.rng.range([0.34, 0.42]);
+                let side = Vec3::new(k.rng.range([-0.4, 0.4]), 0., 1.).normalize();
+                let fish = [(0., 0.055, 0.), (0.05, 0.02, 0.), (0.12, 0.045, 0.), (long * 0.6, 0.058, 0.), (long * 0.9, 0.035, 0.), (long, 0.006, 0.)];
+                lathe(&mut m.cloth, p, [-Y, side], &fish, 8, |i| dimmed(if i < 4 { rgb(196, 160, 96) } else { rgb(120, 98, 70) }, 0.95))?;
+            }
+        }
+        m.stops.push((Y * 1.2, Vec3::new(1.65, 1.25, 0.6)));
+        k.lay(m, vec![foot.place(&room)])?;
+    }
+    Ok(())
+}
+
+/// A hand winch as long as a man, its cable up through the roof.
+fn windlass(k: &mut Works, id: &str, r: f32) -> EngineResult<()> {
+    let room = k.room(id)?;
+    let taken = [Vec3::new(-5., 0., -3.), Vec3::new(-1., 0., 4.5)];
+    let foot = *clear_feet(k, &room, 1.9, 5.4, &taken).first().ok_or_else(|| bad(format!("{id} has no wall for its winch")))?;
+    let mut m = Casting::default();
+    let hub = Y * (r + 0.75);
+    for s in BOTH {
+        for z in [-0.95, 0.95] {
+            beam(&mut m.enamel, Vec3::new(s * 1.35, -0.2, z), hub + X * s * 1.35 + Y * 0.12, 0.2, dimmed(oak(), 0.62))?;
+        }
+        beam(&mut m.enamel, Vec3::new(s * 1.35, 0.1, -1.15), Vec3::new(s * 1.35, 0.1, 1.15), 0.22, dimmed(oak(), 0.5))?;
+        // A spoked wheel to turn it by.
+        let c = hub + X * s * 1.62;
+        hoop(&mut m.bronze, c, Y, Z, r * 1.05, 0.07, old_iron())?;
+        for i in 0..4 {
+            let d = Vec3::new(0., (PI * i as f32 / 4.).cos(), (PI * i as f32 / 4.).sin()) * r * 1.25;
+            beam(&mut m.enamel, c - d, c + d, 0.055, dimmed(oak(), 0.9))?;
+        }
+    }
+    beam(&mut m.bronze, hub - X * 1.75, hub + X * 1.75, 0.12, old_iron())?;
+    let drum = [(0., r, 0.), (0.09, r, 0.), (0.1, r * 0.66, 0.012), (2.1, r * 0.66, 0.012), (2.11, r, 0.), (2.2, r, 0.)];
+    lathe(&mut m.enamel, hub - X * 1.1, [X, Y], &drum, 24, |i| dimmed(oak(), 0.7 + 0.12 * (i % 3) as f32))?;
+    let hemp = rgb(176, 146, 100);
+    for i in 0..15 {
+        hoop(&mut m.cloth, hub + X * (-0.86 + 0.082 * i as f32), Y, Z, r * 0.66 + 0.04, 0.078, dimmed(hemp, k.rng.range([0.75, 1.])))?;
+    }
+    let up = hub + Vec3::new(0.3, 0., r * 0.66 + 0.04);
+    let turn = foot.place(&room).to_matrix();
+    let at = room.place().to_matrix().inverse().transform_point3(turn.transform_point3(up));
+    rope(&mut m.cloth, up, up.with_y(roof_over(&room, at.x, at.z) + 0.3), 0., 0.04)?;
+    m.stops.push((hub * 0.62, Vec3::new(1.75, hub.y * 0.62 + r * 0.3, 1.05)));
+    k.lay(m, vec![foot.place(&room)])
 }

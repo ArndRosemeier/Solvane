@@ -125,7 +125,15 @@
     "rises_s": 6,
     "rises_health": 0.5,
     "mends_s": 12, "rings_every_s": 25,
-    "gets_up": {"id": "gets_up", "duration": 1.6, "tags": ["stun"], "cc": "stun", "unresistable": true}
+    "gets_up": {"id": "gets_up", "duration": 1.6, "tags": ["stun"], "cc": "stun", "unresistable": true},
+    "creeps": {
+      "step_m": 1.0,
+      "every_s": 7,
+      "warns_s": 2.5,
+      "inside": {"damage": {"amount": {"max_hp_pct": 0.05}, "type": "nature"}},
+      "mends": {"id": "rot_mends", "duration": 2, "tags": ["hot"], "periodic": {"kind": "heal", "total": {"max_hp_pct": 0.016}, "tick": 1}},
+      "mends_tags": ["treant"]
+    }
   },
   "dark_hour": {
     "note": "What the dark hour of a dungeon does (`dark_hour` in data/dungeons/<id>.json, docs/dungeons/dark_hours.md). Every enemy of the place that stands where the light has turned has the status `stronger` until the light is as it was, or until it steps into a room that is spared.",
