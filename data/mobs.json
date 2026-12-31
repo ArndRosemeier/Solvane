@@ -3031,7 +3031,8 @@
     "kinds": {
       "nest": { "name": "Nest", "hp": 0.5, "weakness": { "fire": 1.5 } },
       "egg_sac": { "name": "Egg sac", "hp": 0.25, "weakness": { "fire": 1.5, "slash": 1.2 } },
-      "bone_heap": { "name": "Restless bones", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 } }
+      "bone_heap": { "name": "Restless bones", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 } },
+      "ash_sleeper": { "name": "Shape in the ash", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 } }
     }
   },
   "training_dummy": {

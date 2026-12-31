@@ -33,8 +33,15 @@ impl Host {
     /// whoever has come out of it.
     pub(super) fn nest_slot_out(&self, camp: usize, slot: usize) -> bool {
         let Some(part) = self.camps.get(camp).and_then(|c| c.nest.as_ref()) else { return true };
-        let there = part.from <= self.crew_density();
+        let there = part.from <= self.crew_density() && !(slot == 0 && self.nest_empty(camp));
         there && (slot == 0 || self.nests.0.get(&camp).is_some_and(|open| part.brood[slot - 1] < open.out))
+    }
+
+    /// Somebody lay there and got up, or was struck down since: nothing is left to see.
+    fn nest_empty(&self, camp: usize) -> bool {
+        let c = &self.camps[camp];
+        c.nest.as_ref().is_some_and(|n| n.gets_up)
+            && (self.nests.0.get(&camp).is_some_and(|o| o.out > 0) || self.dead_timers.contains_key(&(c.id.clone(), 1)))
     }
 
     /// The thing itself, while it stands.
@@ -115,12 +122,20 @@ impl Host {
             if slots.is_empty() {
                 continue;
             }
+            let thing = self.nest_stands(camp).map(|m| m.unit);
+            if let Some(thing) = thing.filter(|_| part.gets_up) {
+                self.dematerialize_unit(camp, thing, false);
+            }
             for slot in slots {
                 if let Some(unit) = self.materialize_slot(camp, slot) {
                     self.fight.aggro(unit, foe);
+                    if part.gets_up {
+                        self.fight.give_status(unit, &self.rules.ai.nests.gets_up.clone());
+                        self.crew_says(unit, CrewWord::GetsUp);
+                    }
                 }
             }
-            if let Some(thing) = self.nest_stands(camp).map(|m| m.unit) {
+            if let Some(thing) = thing.filter(|_| !part.gets_up) {
                 self.crew_says(thing, CrewWord::Hatches);
             }
             return;
@@ -138,6 +153,7 @@ impl Host {
         let next = self.nest_brood(camp).find(lies).map(|m| m.unit).filter(|_| up < ai.at_once);
         if let (Some(unit), Some(thing)) = (next, self.nest_stands(camp).map(|m| m.unit)) {
             self.fight.rise(unit, ai.rises_health, thing, Some(foe));
+            self.fight.give_status(unit, &self.rules.ai.nests.gets_up.clone());
         }
     }
 

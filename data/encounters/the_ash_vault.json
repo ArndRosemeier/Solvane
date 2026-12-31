@@ -1,55 +1,25 @@
 {
  "camps": [
-  {
-   "id": "the_ash_vault_room_0",
-   "name": "The Ash Vault",
-   "at": [4451.993, -2740.9944],
-   "y": 176.44788,
-   "mobs": [
-    {"creature": "burial_guard", "level": 3, "at": [0.72371554, -0.8937202], "yaw_deg": -128.99982, "role": "folk"},
-    {"creature": "shaft_rat", "level": 3, "at": [-0.72371554, 0.8937202], "yaw_deg": -128.99982, "role": "folk"}
-   ]
-  },
-  {
-   "id": "the_ash_vault_room_1",
-   "name": "The Ash Vault",
-   "at": [4483.451, -2722.2825],
-   "y": 173.99503,
-   "patrol": {
-    "route": [
-     [0.0, 0.0],
-     [-6.519043, -3.8776855],
-     [-9.073242, -5.687256],
-     [-11.669922, -7.425293],
-     [-14.30957, -9.092041],
-     [-16.99121, -10.687012],
-     [-20.015625, -12.368652]
-    ],
-    "pause_s": [2.0, 6.0],
-    "floors": [173.90562, 174.0659, 174.03351, 174.17026, 174.9443, 175.7022, 176.41501]
-   },
-   "mobs": [{"creature": "meltwater_shade", "level": 3, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
-  },
-  {
-   "id": "the_ash_vault_room_2",
-   "name": "The Ash Vault",
-   "at": [4508.464, -2704.4841],
-   "y": 175.09767,
-   "mobs": [
-    {"creature": "burial_guard", "level": 4, "at": [2.2994747, -1.2479647], "yaw_deg": -125.435196, "role": "folk"},
-    {"creature": "shaft_rat", "level": 3, "at": [0.4254995, -2.5814629], "yaw_deg": -125.435196, "role": "folk"}
-   ]
-  },
-  {
-   "id": "the_ash_vault_guardian",
-   "name": "The Ash Vault",
-   "at": [4581.5337, -2708.4583],
-   "y": 175.65152,
-   "mobs": [
-    {"creature": "deep_barrow", "level": 3, "at": [0.0, 0.0], "yaw_deg": -49.68605, "role": "folk"},
-    {"creature": "senn_ash_clad", "level": 4, "at": [0.0, 0.0], "yaw_deg": -49.68605, "role": "folk"}
-   ],
-   "named": [[1, 0]]
-  }
+  {"id": "the_ash_vault_room_0", "name": "The Ash Vault", "at": [4453.61, -2735.84], "y": 176.45, "mobs": [{"creature": "ash_watchman", "level": 3, "at": [0, 0], "yaw_deg": -150.8, "role": "folk"}]},
+  {"id": "the_ash_vault_room_1", "name": "The Ash Vault", "at": [4517.93, -2708.41], "y": 171.0, "patrol": {"route": [[0.06, -0.08], [4.41, 3.44], [4.99, 9.0], [5.58, 14.56], [2.06, 18.91], [-1.46, 23.26], [-7.02, 23.84], [-12.58, 24.42], [-16.93, 20.91]], "pause_s": [2.0, 6.0], "floors": [171.0, 171.0, 171.0, 171.0, 171.0, 171.0, 171.0, 171.0, 171.0]}, "mobs": [{"creature": "ash_watchman", "level": 3, "at": [0, 0], "yaw_deg": 51.0, "role": "folk"}]},
+  {"id": "the_ash_vault_room_2", "name": "The Ash Vault", "at": [4497.63, -2658.71], "y": 167.0, "mobs": [{"creature": "ash_watch_captain", "level": 3, "at": [0, 0], "yaw_deg": -140.3, "role": "folk"}]},
+  {"id": "the_ash_vault_reader", "name": "The Ash Vault", "at": [4516.49, -2692.34], "y": 163.0, "mobs": [{"creature": "ash_star_reader", "level": 3, "at": [0, 0], "yaw_deg": -129.0, "role": "folk"}]},
+  {"id": "the_ash_vault_guardian", "name": "The Ash Vault", "at": [4549.13, -2665.9], "y": 163.0, "mobs": [{"creature": "senn_ash_clad", "level": 4, "at": [0, 0], "yaw_deg": -129.0, "role": "folk"}]}
+ ],
+ "nests": [
+  {"id": "the_ash_vault_sleeper_porch", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4454.84, 176.45, -2743.72], "yaw_deg": -55.7, "from": "low", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [-0.7, 0.48], "yaw_deg": -55.7}]]},
+  {"id": "the_ash_vault_sleeper_watch_1", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4484.43, 173.0, -2723.44], "yaw_deg": -60.8, "from": "low", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [-0.74, 0.41], "yaw_deg": -60.8}]]},
+  {"id": "the_ash_vault_sleeper_watch_2", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4476.27, 173.0, -2719.25], "yaw_deg": 129.7, "from": "normal", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [0.65, -0.54], "yaw_deg": 129.7}]]},
+  {"id": "the_ash_vault_sleeper_bunk_1", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4479.69, 167.0, -2669.13], "yaw_deg": 141.0, "from": "low", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [0.53, -0.66], "yaw_deg": 141.0}]]},
+  {"id": "the_ash_vault_sleeper_bunk_2", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4486.29, 167.0, -2663.78], "yaw_deg": 141.0, "from": "low", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [0.53, -0.66], "yaw_deg": 141.0}]]},
+  {"id": "the_ash_vault_sleeper_bunk_3", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4483.42, 167.0, -2676.91], "yaw_deg": -39.0, "from": "normal", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [-0.53, 0.66], "yaw_deg": -39.0}]]},
+  {"id": "the_ash_vault_sleeper_bunk_4", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4495.08, 167.0, -2667.48], "yaw_deg": -39.0, "from": "high", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [-0.53, 0.66], "yaw_deg": -39.0}]]},
+  {"id": "the_ash_vault_sleeper_floor_1", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4500.75, 163.0, -2696.72], "yaw_deg": 110.0, "from": "low", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [0.8, -0.29], "yaw_deg": 110.0}]]},
+  {"id": "the_ash_vault_sleeper_floor_2", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4509.63, 163.0, -2706.9], "yaw_deg": -8.0, "from": "low", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [-0.12, 0.84], "yaw_deg": -8.0}]]},
+  {"id": "the_ash_vault_sleeper_floor_3", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4506.24, 163.0, -2688.41], "yaw_deg": 152.3, "from": "normal", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [0.4, -0.75], "yaw_deg": 152.3}]]},
+  {"id": "the_ash_vault_sleeper_floor_4", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4518.46, 163.0, -2702.71], "yaw_deg": -50.3, "from": "high", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [-0.65, 0.54], "yaw_deg": -50.3}]]},
+  {"id": "the_ash_vault_sleeper_landing", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4530.33, 168.0, -2723.08], "yaw_deg": -22.3, "from": "normal", "wakes_m": 3.5, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [-0.32, 0.79], "yaw_deg": -22.3}]]},
+  {"id": "the_ash_vault_sleeper_winding_1", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4539.66, 163.0, -2666.12], "yaw_deg": 162.8, "from": "low", "wakes_m": 4, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [0.25, -0.81], "yaw_deg": 162.8}]]},
+  {"id": "the_ash_vault_sleeper_winding_2", "name": "The Ash Vault", "source": "ash_sleeper", "level": 3, "at": [4546.57, 163.0, -2675.45], "yaw_deg": -60.8, "from": "high", "wakes_m": 4, "gets_up": true, "broods": [[{"creature": "ash_watchman", "level": 3, "at": [-0.74, 0.41], "yaw_deg": -60.8}]]}
  ]
 }

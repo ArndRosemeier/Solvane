@@ -877,6 +877,7 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
                 Leaves => ("has had enough and leaves", Tone::Quiet),
                 CarriesOff => ("carries off the goods", Tone::Taken),
                 Hatches => ("opens, and something comes out", Tone::Taken),
+                GetsUp => ("gets up", Tone::Taken),
             };
             return Some((format!("{} {does}", host.unit_name(*by)), tone));
         }

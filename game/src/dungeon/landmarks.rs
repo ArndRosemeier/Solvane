@@ -12,6 +12,7 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
+mod ash_vault;
 mod ash_well;
 mod barrow_hill;
 mod croc;
@@ -269,6 +270,8 @@ pub enum EntranceStyle {
     Spring,
     /// The first well of Grom-Vash ([`ash_well`]).
     AshWell,
+    /// The broken star clock ([`ash_vault`]).
+    AshVault,
     /// The burned mill ([`mill_race`]).
     Mill,
     /// The houses of bog oak ([`barrow_hill`]).
@@ -340,6 +343,7 @@ pub(super) fn built(
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
+        EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
@@ -424,6 +428,7 @@ pub(super) fn prepare(
             | EntranceStyle::Roost
             | EntranceStyle::Spring
             | EntranceStyle::AshWell
+            | EntranceStyle::AshVault
             | EntranceStyle::Mill
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff

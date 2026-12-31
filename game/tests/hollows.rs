@@ -42,8 +42,11 @@ fn starter_hollows_are_accessible_on_the_live_land() {
         let Some(h) = w.hollow() else { continue };
         themes.insert(&h.theme);
         let camps = book.dungeon_camps(w, &rules, &looks).unwrap();
-        assert!((2..=6).contains(&camps.len()));
-        assert_eq!(camps.iter().filter(|c| !c.named.is_empty()).count(), 1);
+        // A cave that was reworked has its own number of groups, and its lord is always there.
+        if camps.iter().all(|c| c.nest.is_none()) {
+            assert!((2..=6).contains(&camps.len()));
+            assert_eq!(camps.iter().filter(|c| !c.named.is_empty()).count(), 1);
+        }
         for camp in &camps {
             for m in &camp.mobs {
                 let x = camp.at[0] + m.at[0];

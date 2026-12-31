@@ -45,6 +45,8 @@ pub enum CrewWord {
     CarriesOff,
     /// Not of a crew: this nest or grave opens (host_nests.rs).
     Hatches,
+    /// Somebody who lay there gets up.
+    GetsUp,
 }
 
 /// Every crew of the world, by id.

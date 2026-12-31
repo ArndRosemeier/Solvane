@@ -173,3 +173,22 @@ fn a_guest_sees_what_comes_out() {
     assert!(out.iter().all(|u| guest.mobs.get(u).is_some_and(|m| !m.gone())));
     assert!(guest.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { by, word: CrewWord::Hatches } if by == sac)));
 }
+
+#[test]
+fn who_lies_there_gets_up_in_its_place_and_lies_down_again_when_nobody_is_left() {
+    let lies = serde_json::json!({"source": "ash_sleeper", "gets_up": true, "broods": [[{"creature": "redjaw_scout", "level": 5}]]});
+    let (mut h, who) = cave(Population::Low, &nest(lies.clone()));
+    assert_eq!(up(&h), [0]);
+    h.put_player(who, [5., 0., 0.], 0.);
+    run(&mut h, 0.6);
+    assert_eq!(up(&h), [1], "nothing is left of what lay there");
+    assert!(h.fight.has_tag(unit(&h, 1), "stun"), "it needs a moment to get up");
+    run(&mut h, 2.);
+    assert!(!h.fight.has_tag(unit(&h, 1), "stun"));
+    // Struck down where it lies, it never gets up.
+    let (mut h, who) = cave(Population::Low, &nest(lies));
+    slay(&mut h, &[0]);
+    h.put_player(who, [5., 0., 0.], 0.);
+    run(&mut h, 2.);
+    assert_eq!(up(&h), [] as [usize; 0]);
+}

@@ -3,151 +3,42 @@
  "lining": "red_barrow",
  "name": "The Ash Vault",
  "place": "grom_vash",
+ "note": "The star clock of the Silver Concord's surveyors: a tall eight-sided hall with a gallery round it and a bronze clock hung in the middle, broken since the night the second moon fell. Star-ash came down the shaft and buried the watch where it stood. From the porch through the watch room to the gallery, then down past the sleepers or by the winders' stair, or with one jump, to the floor and the winding room.",
  "seed": 815,
  "hollow": {"theme": "barrow", "level": 3, "yaw_deg": 51.0},
- "build": {
-  "room": {"plan": "cross", "roof": "barrel", "spring": 0.45, "steps": 3, "ribs": 0},
-  "way": {"section": "barrel"},
-  "rock": {"kind": "dressed", "bed_m": 1.1, "joint_m": 2.2, "jut": 1.0, "wear": 0.1}
- },
- "site": {
-  "gorge": {"from": [4391.3486, 193.94788, -2790.1038], "to": [4410.0, 188.94788, -2775.0], "width_m": [7.0, 9.0], "wall_steep": 2.5},
-  "yard": {"at": [4410.0, 188.94788, -2775.0], "radius_m": 5.0, "wall_steep": 2.5}
- },
+ "build": {"room": {"plan": "octagon", "roof": "dome", "spring": 0.5}, "way": {"section": "steps"}, "rock": {"kind": "dressed", "bed_m": 1.1, "joint_m": 2.2, "jut": 1.0, "wear": 0.1}},
+ "site": {"gorge": {"from": [4391.3486, 193.94788, -2790.1038], "to": [4410.0, 188.94788, -2775.0], "width_m": [7.0, 9.0], "wall_steep": 2.5}, "yard": {"at": [4410.0, 188.94788, -2775.0], "radius_m": 5.0, "wall_steep": 2.5}},
+ "fittings": [
+  {"kind": "door", "id": "ash_winding_door", "at": [4526.21, 162.9, -2684.47], "yaw": -129.0, "name": "Captain’s key", "opens": "key", "key": "ash_captains_key", "look": "iron", "carried_by": [{"camp": "the_ash_vault_room_2", "mob": 0}], "shut": "Locked. The captain of the watch kept the key, and still does.", "says": "The lock turns without a sound. Somebody has kept it oiled."},
+  {"kind": "secret", "id": "ash_landing_wall", "at": [4535.6, 168.0, -2724.99], "yaw": -39.0, "is": "wall", "clues": ["footprints", "draught"], "distance_m": 8, "open": "Lean on the red blocks", "says": "The blocks swing in on a pin. Bare feet have worn the sill behind them."},
+  {"kind": "secret", "id": "ash_winders_wall", "at": [4554.1, 163.0, -2676.81], "yaw": -39.0, "is": "wall", "clues": ["scratches", "clean_joint"], "distance_m": 8, "open": "Push where the joint is clean", "says": "The wall turns on its heel, and the ticking gets louder."},
+  {"kind": "secret", "id": "ash_moon_wall", "at": [4523.18, 171.0, -2686.92], "yaw": -129.0, "is": "wall", "clues": ["clean_joint", "scratches"], "distance_m": 7, "open": "Press the painted moon", "says": "The second moon sinks into the wall, and the wall goes with it."},
+  {"kind": "cache", "id": "ash_captains_box", "at": [4476.46, 167.0, -2670.71], "yaw": 141.0, "name": "Pay for the Night Watch", "look": "strongbox"},
+  {"kind": "cache", "id": "ash_keepers_tin", "at": [4557.56, 165.0, -2704.12], "yaw": -84.0, "name": "What the Keeper Saved", "look": "tin"},
+  {"kind": "cache", "id": "ash_moon_casket", "at": [4532.81, 171.0, -2679.12], "yaw": -129.0, "name": "The Second Moon", "look": "casket"},
+  {"kind": "mark", "id": "ash_roster", "at": [4477.86, 173.0, -2717.71], "yaw": 141.0, "name": "Duty roster · First watch, twelve men. Second watch, twelve men. Third watch: see first watch.", "label": "Read the duty roster", "on": "board"},
+  {"kind": "mark", "id": "ash_winders_note", "at": [4553.4, 165.0, -2699.77], "yaw": -174.0, "name": "Winder’s note · Senn winds it every morning and says it is only slow. I have told him what fell. He asked me to hold the lamp.", "label": "Read the winder’s note", "on": "crate"},
+  {"kind": "mark", "id": "ash_moon_page", "at": [4528.98, 171.0, -2678.36], "yaw": 167.6, "name": "Star-reader’s page · We made two moons for the clock, because there were two. Take one off before morning, he said. Nobody would do it.", "label": "Read the star-reader’s page", "on": "altar"}
+ ],
  "pieces": [
-  {
-   "id": "room_0",
-   "kind": "chamber",
-   "at": [4451.993, 176.44788, -2740.9944],
-   "size": [10.094295, 6.7859282, 8.4293],
-   "yaw_deg": 231.0,
-   "pillars": [],
-   "lobes": [{"at": [0.46993706, 7.051221], "size": [4.8605995, 4.9413047, 4.0721154]}]
-  },
-  {
-   "id": "room_1",
-   "kind": "chamber",
-   "at": [4483.451, 173.99503, -2722.2825],
-   "size": [9.048389, 7.2778854, 9.2231245],
-   "yaw_deg": 141.0,
-   "pillars": [],
-   "lobes": [{"at": [6.527918, 1.1741188], "size": [4.1758566, 6.4129863, 4.4708376]}]
-  },
-  {
-   "id": "room_2",
-   "kind": "chamber",
-   "at": [4508.464, 175.09767, -2704.4841],
-   "size": [6.0151405, 6.103554, 5.5774627],
-   "yaw_deg": 141.0,
-   "pillars": []
-  },
-  {
-   "id": "room_3",
-   "kind": "chamber",
-   "at": [4531.8975, 174.30605, -2666.3433],
-   "size": [8.290718, 7.747333, 25.156404],
-   "yaw_deg": 321.0,
-   "pillars": []
-  },
-  {
-   "id": "room_4",
-   "kind": "chamber",
-   "at": [4581.5337, 175.65152, -2708.4583],
-   "size": [8.733897, 9.08309, 26.601782],
-   "yaw_deg": 321.0,
-   "pillars": []
-  },
-  {
-   "id": "mouth",
-   "kind": "tunnel",
-   "points": [[4412.3315, 188.94788, -2773.112], [4414.4873, 188.94788, -2771.3665], [4441.687, 176.44788, -2749.34], [4451.993, 176.44788, -2740.9944]],
-   "width_m": 8.5,
-   "height_m": 6.0,
-   "daylight": true
-  },
-  {
-   "id": "link_0",
-   "kind": "tunnel",
-   "points": [
-    [4451.993, 176.44788, -2740.9944],
-    [4458.1597, 176.44788, -2737.3264],
-    [4460.9688, 176.44788, -2735.9456],
-    [4463.736, 176.41304, -2734.4934],
-    [4466.46, 175.70819, -2732.9695],
-    [4469.1416, 175.00334, -2731.3745],
-    [4471.7812, 174.2985, -2729.7078],
-    [4474.378, 173.99503, -2727.9697],
-    [4476.932, 173.99503, -2726.1602],
-    [4483.451, 173.99503, -2722.2825]
-   ],
-   "width_m": 10.646515,
-   "height_m": 7.783767,
-   "widths": [9.681486, 9.681486, 10.58726, 10.557437, 9.634887, 9.1458025, 9.793256, 10.646515, 10.478996, 10.478996],
-   "heights": [7.078226, 7.078226, 7.740446, 7.7186418, 7.044157, 6.6865826, 7.1599417, 7.783767, 7.661293, 7.661293]
-  },
-  {
-   "id": "link_1",
-   "kind": "tunnel",
-   "points": [
-    [4483.451, 173.99503, -2722.2825],
-    [4489.6313, 173.99503, -2717.885],
-    [4492.178, 173.99503, -2716.293],
-    [4494.6836, 174.10828, -2714.6423],
-    [4497.1475, 174.41728, -2712.9336],
-    [4499.5693, 174.72627, -2711.1663],
-    [4501.9497, 175.03528, -2709.34],
-    [4504.288, 175.09767, -2707.4556],
-    [4508.464, 175.09767, -2704.4841]
-   ],
-   "width_m": 4.5205154,
-   "height_m": 5.5127754,
-   "widths": [4.1180143, 4.1180143, 4.5205154, 4.330487, 4.0, 4.030383, 4.478059, 4.4121118, 4.4121118],
-   "heights": [5.021925, 5.021925, 5.5127754, 5.2810354, 4.757399, 4.9150586, 5.4609995, 5.380577, 5.380577]
-  },
-  {
-   "id": "link_2",
-   "kind": "tunnel",
-   "points": [
-    [4508.464, 175.09767, -2704.4841],
-    [4511.254, 175.09767, -2699.9429],
-    [4512.836, 175.0232, -2697.1528],
-    [4514.441, 174.78856, -2694.3765],
-    [4516.065, 174.55394, -2691.6125],
-    [4517.712, 174.3193, -2688.862],
-    [4519.379, 174.30605, -2686.124],
-    [4521.0674, 174.30605, -2683.3994],
-    [4522.7773, 174.30605, -2680.688],
-    [4524.509, 174.30605, -2677.9893],
-    [4526.2607, 174.30605, -2675.304],
-    [4528.034, 174.30605, -2672.6313],
-    [4531.8975, 174.30605, -2666.3433]
-   ],
-   "width_m": 4.7219925,
-   "height_m": 5.1013308,
-   "widths": [4.4413047, 4.4413047, 4.696075, 4.7219925, 4.4994426, 4.1968474, 4.0432043, 4.1547875, 4.4471526, 4.6990447, 4.7198358, 4.4937916, 4.4937916],
-   "heights": [4.798094, 4.798094, 5.0733314, 5.1013308, 4.860903, 4.5339985, 4.5, 4.5, 4.8044124, 5.0765395, 5.099001, 4.854798, 4.854798]
-  },
-  {
-   "id": "link_3",
-   "kind": "tunnel",
-   "points": [
-    [4531.8975, 174.30605, -2666.3433],
-    [4544.559, 174.30605, -2677.0862],
-    [4546.9775, 174.30605, -2679.571],
-    [4549.449, 174.30605, -2681.9932],
-    [4551.9746, 174.37207, -2684.3518],
-    [4554.5537, 174.80316, -2686.6484],
-    [4557.1855, 175.23424, -2688.8816],
-    [4559.8706, 175.65152, -2691.0518],
-    [4562.6094, 175.65152, -2693.159],
-    [4565.4014, 175.65152, -2695.2031],
-    [4568.247, 175.65152, -2697.1848],
-    [4581.5337, 175.65152, -2708.4583]
-   ],
-   "width_m": 9.579663,
-   "height_m": 7.3060594,
-   "widths": [8.6101055, 8.6101055, 9.285412, 9.579663, 9.209429, 8.2093935, 6.070325, 5.0052924, 7.693097, 9.425321, 9.3778715, 9.3778715],
-   "heights": [6.5665307, 6.5665307, 7.0815554, 7.3060594, 7.0336347, 6.5147467, 6.226459, 6.433822, 6.946187, 7.292488, 7.154337, 7.154337]
-  }
+  {"id": "room_0", "kind": "chamber", "at": [4452.0, 176.45, -2741.0], "size": [7.5, 7, 9], "yaw_deg": 51, "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.45}},
+  {"id": "room_1", "kind": "chamber", "at": [4480.75, 173.0, -2721.28], "size": [7.5, 8, 7.5], "yaw_deg": 51, "pillars": [], "form": {"plan": "octagon", "roof": "dome", "spring": 0.5}},
+  {"id": "room_2", "kind": "chamber", "at": [4489.32, 167.0, -2666.73], "size": [7, 7.5, 15], "yaw_deg": 51, "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.4}},
+  {"id": "room_3", "kind": "chamber", "at": [4509.5, 163.0, -2698.0], "size": [15.5, 25, 15.5], "yaw_deg": 51, "pillars": [], "form": {"plan": "octagon", "roof": "dome", "spring": 0.62, "ledges": [{"y_m": 8, "width_m": 3.8}]}},
+  {"id": "room_4", "kind": "chamber", "at": [4546.03, 163.0, -2668.42], "size": [9.5, 11, 9], "yaw_deg": 51, "pillars": [], "form": {"plan": "apse", "roof": "dome", "spring": 0.5}},
+  {"id": "stair_landing", "kind": "chamber", "at": [4531.34, 168.0, -2720.2], "size": [4.5, 6.5, 4.5], "yaw_deg": 51, "pillars": [], "form": {"plan": "octagon", "roof": "dome", "spring": 0.5}},
+  {"id": "keepers_cell", "kind": "chamber", "at": [4552.95, 165.0, -2703.99], "size": [4.5, 5.5, 5.5], "yaw_deg": 51, "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.4}},
+  {"id": "second_moon", "kind": "chamber", "at": [4530.48, 171.0, -2681.01], "size": [5, 8, 5], "yaw_deg": 51, "pillars": [], "form": {"plan": "oval", "roof": "dome", "spring": 0.4}},
+  {"id": "mouth", "kind": "tunnel", "points": [[4412.3315, 188.94788, -2773.112], [4414.4873, 188.94788, -2771.3665], [4442.4, 176.45, -2748.8], [4452.0, 176.45, -2741.0]], "width_m": 6.5, "height_m": 6.0, "daylight": true},
+  {"id": "link_0", "kind": "tunnel", "points": [[4452.0, 176.45, -2741.0], [4461.49, 176.45, -2734.49], [4473.56, 173.0, -2726.21], [4480.75, 173.0, -2721.28]], "width_m": 5, "height_m": 5.2},
+  {"id": "link_1", "kind": "tunnel", "points": [[4480.75, 173.0, -2721.28], [4487.35, 173.0, -2715.94], [4495.51, 171.0, -2709.33], [4498.93, 171.0, -2706.56]], "width_m": 5, "height_m": 5.2},
+  {"id": "link_2", "kind": "tunnel", "points": [[4500.94, 171.0, -2687.43], [4498.49, 171.0, -2684.4], [4491.4, 167.0, -2674.06], [4489.32, 167.0, -2666.73]], "width_m": 4.6, "height_m": 5},
+  {"id": "link_3", "kind": "tunnel", "points": [[4489.32, 167.0, -2666.73], [4496.32, 167.0, -2661.06], [4502.2, 167.0, -2665.95], [4508.44, 163.0, -2677.63], [4509.5, 163.0, -2698.0]], "width_m": 4.6, "height_m": 5},
+  {"id": "link_4", "kind": "tunnel", "points": [[4518.06, 171.0, -2708.57], [4519.68, 171.0, -2711.37], [4527.34, 168.0, -2717.65], [4531.34, 168.0, -2720.2]], "width_m": 4.2, "height_m": 4.8},
+  {"id": "link_5", "kind": "tunnel", "points": [[4531.34, 168.0, -2720.2], [4532.25, 168.0, -2714.97], [4535.39, 165.1, -2705.34], [4528.97, 163.0, -2702.18], [4509.5, 163.0, -2698.0]], "width_m": 4.2, "height_m": 4.8},
+  {"id": "link_6", "kind": "tunnel", "points": [[4509.5, 163.0, -2698.0], [4521.16, 163.0, -2688.56], [4537.48, 163.0, -2675.34], [4546.03, 163.0, -2668.42]], "width_m": 5, "height_m": 5.2},
+  {"id": "crawl_0", "kind": "tunnel", "points": [[4531.34, 168.0, -2720.2], [4538.41, 168.0, -2727.99], [4551.16, 165.0, -2717.67], [4554.62, 165.0, -2708.43], [4552.95, 165.0, -2703.99]], "width_m": 4, "height_m": 4.5},
+  {"id": "crawl_1", "kind": "tunnel", "points": [[4552.95, 165.0, -2703.99], [4558.39, 165.0, -2699.58], [4560.74, 163.0, -2687.39], [4554.35, 163.0, -2677.12], [4546.03, 163.0, -2668.42]], "width_m": 4, "height_m": 4.5},
+  {"id": "moon_way", "kind": "tunnel", "points": [[4520.07, 171.0, -2689.44], [4525.04, 171.0, -2685.41], [4530.48, 171.0, -2681.01]], "width_m": 4, "height_m": 4.5}
  ]
 }

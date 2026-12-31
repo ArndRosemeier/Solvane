@@ -22,6 +22,7 @@ pub mod swims;
 pub mod climbs;
 #[cfg(test)]
 mod footing;
+mod gets_up;
 #[cfg(test)]
 mod unrest;
 pub mod tilt;
@@ -1634,6 +1635,7 @@ impl CreatureModels {
             // A slime has nothing to fall: it goes flat in its own clip.
             if lively.rig.plan() != BodyPlan::Blob {
                 deaths = falls(&mut model, &lively.rig, &clips.idle).map_err(of_its_own)?;
+                gets_up::teach(&mut model, &lively.rig, &deaths);
             }
         }
         let swims = match &ml.swim {
@@ -1701,10 +1703,9 @@ impl CreatureModels {
             .state(AnimState::struck("death", m.deaths.iter().cloned()).lifeless())
             .transition_any("death", When::flag("dead", true))
             .blend(0.2)
-            .transition("death", "idle", When::flag("dead", false))
-            .blend(0.1)
             .transition_any("attack", When::trigger("attack"))
             .blend(0.1);
+        g = gets_up::install(g, &m.model);
         let acts = m.life.iter().map(|(a, _)| a.id());
         g = m
             .swims
