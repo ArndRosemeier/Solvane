@@ -2598,6 +2598,7 @@ fn prepare_play(
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
         was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, 
         wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo, look_sweep: look_sweep()?, film: solvane_game::film::Film::from_settings().map_err(bad)?, newcomer: solvane_game::newcomer_check::NewcomerCheck::from_setting(),
+        kill_check: solvane_game::kill_check::KillCheck::from_setting(setting("SOLVANE_DEMO").as_deref()),
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     });

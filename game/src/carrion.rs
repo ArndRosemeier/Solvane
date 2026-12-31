@@ -95,7 +95,7 @@ mod tests {
             let (lo, hi) = boxes.fold((Vec3::INFINITY, Vec3::NEG_INFINITY), |(l, h), (a, b)| (l.min(a), h.max(b)));
             let size = hi - lo;
             println!("{remains:?}: {lo} to {hi}");
-            assert!(size.y < 0.62 * size.x.max(size.z) && lo.y > -0.25 && lo.y < 0.2, "{remains:?} {lo} {hi}");
+            assert!(size.y < 0.62 * size.x.max(size.z) && lo.y > -0.06 && lo.y < 0.0 && (lo + hi).with_y(0.0).length() < 0.01, "{remains:?} {lo} {hi}");
         }
     }
 }
