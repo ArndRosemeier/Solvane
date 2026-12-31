@@ -132,6 +132,9 @@ impl Host {
     /// How mob `m` meets player `who`: by the player's standing with its
     /// faction; a mob without one attacks.
     pub fn guards_toward(&self, m: &Mob, who: PlayerId) -> Guards {
+        if self.is_captive(m.unit) {
+            return Guards::Ignore;
+        }
         match self.side_calm(m.unit) {
             Some(false) => Guards::Attack,
             Some(true) => Guards::Ignore,
@@ -753,6 +756,8 @@ mod tests {
             side: None,
             crew: None,
             nest: None,
+            captive: None,
+            warns: None,
             active: vec![],
             named: vec![],
             starter: false,

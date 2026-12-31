@@ -10,6 +10,49 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three hidden places: what one of the haulers keeps for himself, a way the keepers had inside the walls, and the reason why the ferrymen see a rider under water.
 - For places: pairs of a crew can carry something on their backs along their round (`hauls`).
 
+## 1.210 (2026-12-31)
+
+- Sunken Vane's Crossing after its first pictures: the houses have plaster, floorboards and swept floors, the street has more buried houses
+  along its walls, and the village silver shines.
+- For other dungeons: `swept` in a look file names rooms that somebody keeps clean of stones and sticks.
+
+## 1.209 (2026-12-31)
+
+- **The Drowning Sink** in Duskhollow Fen (level 20 to 24) is made anew. The floor of the shaft is deep black mud, and lights hang over it that pull you
+  in. Firm ground has reeds on it. Things lie in the mud under blisters of their own breath, and something old lies under the heap of black oaks.
+  Water runs down the shaft from ledge to ledge. Three hidden places: the peat-cutters' room, which is also a way round the eels, the bowls
+  that were set out for the Sleeper, and what Grendis Mudmother keeps behind her dome.
+- For other dungeons: deep mud (`mire`, docs/dungeons/mire.md), the trades `lurer` and `mud_dweller`, the nest `mud_blister`.
+
+## 1.208 (2026-12-31)
+
+- The Quarry of Ur-Korrath made anew. Slavers have prisoners break the giants' last stone. Kill the drivers of a gang and its prisoners
+  drop their hammers and run up the haul road, and the next pair of drivers comes to see what the noise is.
+- The watchers on the rim and the benches whistle, and the pit's drivers come up the road. Drivers walk their rounds over the pit floor,
+  the benches and through the galleries.
+- The gate of the giants' stair is wound up at the gate itself, from inside.
+- Three hidden places in the quarry, one of them a way round the overseer, and four small finds.
+- For every place: prisoners (`captives`), and a watch that `warns` a crew elsewhere.
+
+## 1.207 (2026-12-31)
+
+- Lanterncap Wood: the side caves glow amber, the moss lies thicker, and there is water in the hidden spring.
+- For makers: the fast tests time a slow test once when its reason is written down, so the check of a version takes less long.
+
+## 1.206 (2026-12-31)
+
+- **Sunken Vane's Crossing** in Duskhollow Fen (level 18 to 22) keeps house again. The street has real doors now, and behind each of them
+  lives somebody. A fight in the street brings them out, one house after the other, unless you drop the flood board across their door first.
+  Reeve Hollis reads from his roll, and whoever he names comes. Nine houses to look into, three hidden rooms, and a second way to the chapel.
+- Hester Fenn in Wayfarer's Rest has two new quests about the name that is missing from the reeve's roll.
+- The columns at the mouth of the Shattered Sump of Korrath reach down into the ground.
+
+## 1.205 (2026-12-31)
+
+- Below stairs at Duskhollow Keep the rooms look like what they were: the kitchen has its great hearth with copper pans and a cauldron on the
+  hook, nine bells hang in the servants' hall over a table that is still laid, and three great casks lie in the wine cellar. The door of the
+  cellar moved, because a pillar hung in the air above it.
+
 ## 1.204 (2026-12-31)
 
 - The Griffin Shelf, second step: the ledges are bare rock with heather, avens and gentians in the cracks, the grass that shows the wind is thick, and broken stones stand round the crown. Inside, pale limestone and the thieves' lanterns.

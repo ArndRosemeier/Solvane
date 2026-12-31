@@ -15,7 +15,7 @@ impl Host {
         let Some(foe) = caller.map_or(Some(by), |_| self.fight.unit(by).target()) else {
             return false;
         };
-        let hatched = hatched || caller.is_some_and(|c| self.nest_answers(c, foe));
+        let hatched = hatched || caller.is_some_and(|c| self.nest_answers(c, foe)) || caller.is_some_and(|c| self.street_answers(c, foe));
         let Some(camp) = caller.or_else(|| self.camp_in_earshot(at, foe)) else {
             return hatched;
         };
@@ -26,6 +26,11 @@ impl Host {
         } else {
             self.alarms.insert(camp, self.time_s() + self.rules.ai.social.alarm_s);
             self.tell_camp(camp, true);
+            // A post that has a crew behind it: that one sends its pairs.
+            let den = self.camps.get(camp).and_then(|c| c.warns.as_ref()).and_then(|id| self.camp_ids.get(id));
+            if let Some(den) = den.copied() {
+                self.crew_alarmed(den, self.fight.unit(foe).pos());
+            }
         }
         for unit in &called {
             self.fight.aggro(*unit, foe);

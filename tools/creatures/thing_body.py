@@ -87,6 +87,64 @@ def body(gltf, data, name, clips):
         gltf["animations"].append(made)
 
 
+def sheet(prop, material, p, n, uv, pictures, rough, made_by):
+    """Writes game/assets/props/<prop>.glb: one skin over a grid of points `p` (rows, columns, 3)
+    with normals `n`, its places in the pictures `uv` and the pictures (colour and relief)."""
+    import io
+
+    import numpy as np
+
+    rows, columns = p.shape[:2]
+    # Towards +v on the surface, for the relief.
+    t = np.gradient(p, axis=1)
+    t -= n * (t * n).sum(-1, keepdims=True)
+    t /= np.maximum(np.linalg.norm(t, axis=-1, keepdims=True), 1e-9)
+    b = np.gradient(p, axis=0)
+    hand = np.sign((np.cross(n, t) * b).sum(-1, keepdims=True))
+    hand[hand == 0] = 1
+    i, k = np.meshgrid(np.arange(rows - 1), np.arange(columns - 1), indexing="ij")
+    q = lambda di, dk: ((i + di) * columns + k + dk).ravel()
+    faces = np.concatenate([np.stack([q(0, 0), q(1, 0), q(1, 1)], -1), np.stack([q(0, 0), q(1, 1), q(0, 1)], -1)])
+    flat, nn = p.reshape(-1, 3), n.reshape(-1, 3)
+    face = np.cross(flat[faces[:, 1]] - flat[faces[:, 0]], flat[faces[:, 2]] - flat[faces[:, 0]])
+    if (face * nn[faces[:, 0]]).sum() < 0:
+        faces = faces[:, ::-1]
+    data, views, accessors = bytearray(), [], []
+
+    def view(raw):
+        data.extend(b"\0" * (-len(data) % 4))
+        views.append({"buffer": 0, "byteOffset": len(data), "byteLength": len(raw)})
+        data.extend(raw)
+        return len(views) - 1
+
+    def add(kind, array, code="<f4", component=5126, **more):
+        accessors.append({"bufferView": view(array.astype(code).tobytes()), "componentType": component, "count": len(array.reshape(-1, {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[kind])), "type": kind, **more})
+        return len(accessors) - 1
+
+    part = {"attributes": {
+        "POSITION": add("VEC3", flat, min=[float(x) for x in flat.min(0).astype("f4")], max=[float(x) for x in flat.max(0).astype("f4")]),
+        "NORMAL": add("VEC3", nn), "TEXCOORD_0": add("VEC2", uv.reshape(-1, 2)),
+        "TANGENT": add("VEC4", np.concatenate([t, hand], -1).reshape(-1, 4))},
+        "indices": add("SCALAR", faces.reshape(-1), "<u2", 5123), "material": 0}
+    images = []
+    for picture in pictures:
+        raw = io.BytesIO()
+        picture.save(raw, "JPEG", quality=90)
+        images.append({"bufferView": view(raw.getvalue()), "mimeType": "image/jpeg"})
+    name = prop.split("/")[-1]
+    gltf = {"asset": {"version": "2.0", "generator": f"tools/creatures/{Path(made_by).name}"},
+            "scene": 0, "scenes": [{"nodes": [0]}],
+            "nodes": [{"name": name, "mesh": 0}], "meshes": [{"name": name, "primitives": [part]}],
+            "materials": [{"name": material, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": rough},
+                           "normalTexture": {"index": 1}}],
+            "samplers": [{}], "images": images, "bufferViews": views, "accessors": accessors,
+            "textures": [{"sampler": 0, "source": j} for j in range(2)]}
+    path = GAME / f"props/{prop}.glb"
+    path.parent.mkdir(exist_ok=True)
+    write(path, gltf, data)
+    return path
+
+
 def main(prop, name):
     gltf, data = read(GAME / f"props/{prop}.glb")
     body(gltf, data, name, CLIPS)

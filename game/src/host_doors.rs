@@ -277,16 +277,20 @@ mod tests {
         }
         // No one way, and no one look, may take over. The delves have their generator's, and a
         // hidden piece of wall is no door to whoever has not found it: any place may have several.
-        let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none() && d.2.look != DoorLook::Wall).collect();
+        // Nor do the houses of a street count, whose doors are shut on those who live there.
+        let house = |s: &DoorSpec| s.bar.as_ref().is_some_and(|b| !b.lay.is_empty());
+        let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none() && d.2.look != DoorLook::Wall && !house(&d.2)).collect();
         let share = |count: usize| count * 5 <= placed.len() * 2;
-        let ways: [fn(&DoorOpens) -> bool; 4] = [
-            |o| matches!(o, DoorOpens::Key { .. }),
-            |o| matches!(o, DoorOpens::Hand { blows: 1, .. }),
-            |o| matches!(o, DoorOpens::Hand { blows: 2.., .. }),
-            |o| matches!(o, DoorOpens::Boss | DoorOpens::Mimic { .. }),
+        // A gate one winds up at its winch is not a door one pushes.
+        let ways: [fn(&DoorSpec) -> bool; 5] = [
+            |d| matches!(d.opens, DoorOpens::Key { .. }),
+            |d| matches!(d.opens, DoorOpens::Hand { blows: 1, .. }) && d.handle.is_none(),
+            |d| d.handle.is_some(),
+            |d| matches!(d.opens, DoorOpens::Hand { blows: 2.., .. }),
+            |d| matches!(d.opens, DoorOpens::Boss | DoorOpens::Mimic { .. }),
         ];
         for (i, way) in ways.iter().enumerate() {
-            assert!(share(placed.iter().filter(|d| way(&d.2.opens)).count()), "way {i} has too many doors");
+            assert!(share(placed.iter().filter(|d| way(&d.2)).count()), "way {i} has too many doors");
         }
         let looks: std::collections::BTreeSet<_> = placed.iter().map(|d| d.2.look).collect();
         for look in looks {
@@ -324,6 +328,9 @@ mod tests {
                         continue;
                     }
                     assert!(side.is_none() || !knock(-good), "{} opens from the wrong side", f.id);
+                    if spec.bar.as_ref().is_some_and(|b| !b.lay.is_empty()) {
+                        assert!(!knock(good), "{}: the first hand lays its board", f.id);
+                    }
                     for n in 1..=spec.blows() {
                         assert_eq!(knock(good), n == spec.blows(), "{} at blow {n}", f.id);
                     }
@@ -365,7 +372,7 @@ mod tests {
     /// Arnd, 2026-12-30: a lever here that opens a door there is something nobody would build
     /// outside a game. These are left from before. Take one out when its dungeon is reworked and
     /// never add one.
-    const FAR_LEVERS: [&str; 4] = ["khaz_lock0", "khaz_lock1", "stair_gate", "tide_clutch"];
+    const FAR_LEVERS: [&str; 3] = ["khaz_lock0", "khaz_lock1", "tide_clutch"];
 
     #[test]
     fn no_lever_is_out_of_sight_of_its_door() {
@@ -401,7 +408,13 @@ mod tests {
                     assert!(camps().any(|c| &c["id"] == camp), "{site}: nobody called {camp} waits behind {}", door["id"]);
                 }
                 for camp in door["used_by"].as_array().into_iter().flatten() {
-                    assert!(camps().chain(crews()).any(|c| &c["id"] == camp), "{site}: nobody called {camp} uses {}", door["id"]);
+                    // Of a crew of neighbours one house, `<crew>_<pair>`, has a door of its own.
+                    let house = |c: &serde_json::Value| {
+                        let mut pairs = c["pairs"].as_array().into_iter().flatten();
+                        pairs.any(|p| *camp == format!("{}_{}", c["id"].as_str().unwrap(), p["id"].as_str().unwrap()))
+                    };
+                    let there = camps().chain(crews()).any(|c| &c["id"] == camp) || crews().any(house);
+                    assert!(there, "{site}: nobody called {camp} uses {}", door["id"]);
                 }
                 for by in door["carried_by"].as_array().into_iter().flatten() {
                     let slot = by["mob"].as_u64().unwrap_or(0) as usize;

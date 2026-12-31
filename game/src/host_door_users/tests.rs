@@ -17,7 +17,7 @@ fn spec(opens: DoorOpens, barred: bool) -> DoorSpec {
         says: "The hinges have been oiled".into(),
         look: DoorLook::Planks,
         close: "Shut the door".into(),
-        bar: Some(DoorBar { side: DoorSide::Behind, outside: "Throw yourself against it".into(), down: barred, blows: 3 }),
+        bar: Some(DoorBar { side: DoorSide::Behind, outside: "Throw yourself against it".into(), lay: String::new(), down: barred, blows: 3 }),
         used_by: vec!["crew".into()],
         ..DoorSpec::keyed("unused".into(), "key".into())
     }

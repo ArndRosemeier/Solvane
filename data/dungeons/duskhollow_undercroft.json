@@ -16,7 +16,7 @@
       {"id": "great_kitchen", "at": [2141, -8.854, 1828], "size": [8, 6.4, 12], "yaw_deg": 90, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
       {"id": "servants_hall", "at": [2141, -8.854, 1852], "size": [7, 6.4, 12], "yaw_deg": 90, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
       {"id": "scullery", "at": [2119, -8.854, 1828], "size": [5, 5.4, 5.5], "form": {"plan": "box", "roof": "flat"}},
-      {"id": "wine_cellar", "at": [2108, -12.504, 1852], "size": [9, 7, 11], "form": {"plan": "box", "roof": "barrel", "spring": 0.42, "aisles": {"width_m": 3.4, "height_m": 4.5, "every_m": 6.5, "pier_m": 2}}},
+      {"id": "wine_cellar", "at": [2108, -12.504, 1852], "size": [9, 7, 11], "form": {"plan": "box", "roof": "barrel", "spring": 0.42, "aisles": {"width_m": 3.0, "height_m": 4.5, "every_m": 7.4, "pier_m": 3}}},
       {"id": "ladys_rest", "at": [2108, -15.504, 1809], "size": [7, 6.6, 7], "form": {"plan": "octagon", "roof": "dome", "spring": 0.6, "ribs": 8}}
     ],
     "links": [
@@ -29,7 +29,7 @@
       {"id": "kitchen_way", "kind": "tunnel", "points": [[2165, -8.854, 1828.3], [2141, -8.854, 1828.3]], "width_m": 4.4, "height_m": 4.6},
       {"id": "serving_way", "kind": "tunnel", "points": [[2147, -8.854, 1828], [2147, -8.854, 1852]], "width_m": 4.4, "height_m": 4.6},
       {"id": "scullery_way", "kind": "tunnel", "points": [[2141, -8.854, 1828], [2119, -8.854, 1828]], "width_m": 4, "height_m": 4.5},
-      {"id": "cellar_way", "kind": "tunnel", "points": [[2141, -8.854, 1852], [2129, -8.854, 1852], [2117.5, -12.504, 1852], [2108, -12.504, 1852]], "width_m": 4.4, "height_m": 4.6},
+      {"id": "cellar_way", "kind": "tunnel", "points": [[2141, -8.854, 1852], [2129, -8.854, 1852], [2117.5, -12.504, 1848.3], [2114, -12.504, 1848.3]], "width_m": 4.4, "height_m": 4.6},
       {"id": "wall_way", "kind": "tunnel", "points": [[2135, -8.854, 1828], [2135, -8.854, 1815.5], [2131, -9.904, 1812.5], [2121, -13.304, 1809.5], [2114.5, -15.504, 1809], [2108, -15.504, 1809]], "width_m": 4, "height_m": 4.6},
       {"id": "vigil_niche", "kind": "tunnel", "points": [[2165, -15.504, 1804], [2179, -15.504, 1804]], "width_m": 4, "height_m": 4.6},
       {"id": "board_way", "kind": "tunnel", "points": [[2135, -8.854, 1852], [2135, -8.854, 1864], [2127, -10.404, 1868.5], [2116, -12.504, 1868], [2108, -12.504, 1863], [2108, -12.504, 1852]], "width_m": 4, "height_m": 4.6},

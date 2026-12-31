@@ -65,19 +65,25 @@ const ROOMS: &[(&str, &[Stand])] = &[
         "growers_loft",
         &[(POT, [-1.6, -4.7], 1., 0.), (POT, [0.8, -4.9], 1.15, 60.), (POT, [2.4, -4.4], 0.9, 20.), (POT, [4.6, -2.6], 1.1, 100.), (POT, [-5.4, 1.6], 1.2, 10.), (POT, [-4.9, 2.8], 0.9, 200.), (BLUE, [4.6, 2.9], 0.9, 0.)],
     ),
-    ("dew_spring", &[(BLUE, [-2.9, 2.4], 1., 0.), (BLUE, [3.4, -0.6], 0.8, 40.), (AMBER, [0.4, 4.2], 0.8, 0.)]),
+    ("silk_larder", &[(AMBER, [-3.6, -2.6], 0.9, 0.), (BLUE, [3.7, -1.7], 0.8, 60.)]),
+    ("dew_spring", &[(BLUE, [-2.4, 3.6], 1., 0.), (BLUE, [4.2, -1.8], 0.8, 40.), (AMBER, [0.4, 4.2], 0.8, 0.)]),
 ];
 
 /// How far over its foot a giant's gills hang and how strong and far they light, at scale 1.
 fn gills(prop: &str) -> Option<(f32, Color, f32, f32)> {
     let teal = rgb(112, 236, 220);
     let blue = rgb(120, 190, 250);
+    let amber = rgb(255, 186, 104);
     Some(match prop {
-        TALL => (6.6, teal, 34., 15.),
-        BROAD => (4.6, blue, 26., 13.),
-        BELL => (2.4, teal, 13., 10.),
-        BLUE => (0.5, blue, 2.2, 5.),
-        POT => (0.6, blue, 2.4, 5.),
+        TALL => (5.6, teal, 38., 16.),
+        BROAD => (3.9, blue, 30., 14.),
+        BELL => (2.1, teal, 15., 11.),
+        BLUE => (0.7, blue, 4., 6.5),
+        POT => (0.8, blue, 2.6, 5.),
+        // Embers of a glow: the side caves have nothing else.
+        AMBER => (0.7, amber, 4., 6.5),
+        RUST => (1.6, amber, 7., 9.),
+        LOG => (1., amber, 3.5, 6.),
         _ => return None,
     })
 }
@@ -112,8 +118,8 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
     for (id, stands) in ROOMS {
         let room = k.room(id)?;
         if *id != "growers_loft" {
-            let green = [rgb(150, 168, 120), rgb(92, 112, 96)];
-            let _ = Loose { stone: ("moss_hollow", 3.4), tints: green, deep: [0.05, -0.12, 0.16], waves: 0.34, line: &[] }.over(k, &room)?;
+            let green = [rgb(196, 214, 150), rgb(120, 146, 116)];
+            let _ = Loose { stone: ("moss_hollow", 3.4), tints: green, deep: [0.1, -0.07, 0.18], waves: 0.3, line: &[] }.over(k, &room)?;
         }
         let at = room.place().to_matrix();
         for &(prop, [x, z], scale, _) in *stands {

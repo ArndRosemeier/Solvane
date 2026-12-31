@@ -91,6 +91,10 @@ pub struct CreatureDef {
     /// (the start towns' undead and outlaws: early gear comes from hunting).
     #[serde(default)]
     pub gear_chance: f32,
+    /// Somebody else's prisoner: it fights nobody and nobody can hurt it (`captives` in an
+    /// encounters file, docs/dungeons/captives.md).
+    #[serde(default)]
+    pub captive: bool,
     /// Fallback for ordinary chamber guardians, including repeat kills.
     #[serde(default)]
     pub guarantee_gear: bool,

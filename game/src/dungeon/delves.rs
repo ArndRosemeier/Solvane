@@ -27,6 +27,7 @@ mod finds;
 pub mod fissure;
 mod puff;
 pub mod gust;
+mod mire;
 pub mod steam;
 mod leaves;
 mod notes;
@@ -582,6 +583,7 @@ enum Vent {
     Dust(puff::Puffball),
     Gust(gust::Windy),
     Current(current::Bath),
+    Mire(mire::Mud),
 }
 
 impl Vent {
@@ -595,6 +597,7 @@ impl Vent {
             HazardKind::Dust => Vent::Dust(puff::Puffball::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), &floor)?),
             HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
+            HazardKind::Mire => Vent::Mire(mire::Mud::prepare(w, h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -614,6 +617,7 @@ impl Vent {
             Vent::Dust(p) => LiveVent::Dust(p.place(world)?),
             Vent::Gust(w) => LiveVent::Gust(w.place(world)?),
             Vent::Current(b) => LiveVent::Current(b.place(world)?),
+            Vent::Mire(m) => LiveVent::Mire(m.place(world)?),
         })
     }
 }
@@ -624,6 +628,7 @@ enum LiveVent {
     Dust(puff::LivePuffball),
     Gust(gust::LiveWind),
     Current(current::LiveBath),
+    Mire(mire::LiveMud),
 }
 
 impl LiveVent {
@@ -634,6 +639,7 @@ impl LiveVent {
             LiveVent::Dust(p) => &p.id,
             LiveVent::Gust(w) => &w.id,
             LiveVent::Current(b) => &b.id,
+            LiveVent::Mire(m) => &m.id,
         }
     }
 
@@ -644,6 +650,7 @@ impl LiveVent {
             LiveVent::Dust(p) => p.sync(world, phase, time),
             LiveVent::Gust(w) => w.sync(world, phase, time),
             LiveVent::Current(b) => b.sync(world, phase, time),
+            LiveVent::Mire(m) => m.sync(world, time),
         }
     }
 }

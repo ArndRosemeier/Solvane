@@ -155,9 +155,9 @@ fn a_crew_has_words_for_everything_and_those_that_call_have_a_voice_for_it() {
     use CrewWord::*;
     let rules = solvane_rules::test_rules();
     let animal = ["animal".to_string()];
-    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Scents, Feeds, Drops, Wakes, Pipes, Slackens] {
+    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Scents, Feeds, Drops, Wakes, Pipes, Slackens, Listens, ComesOut, Pounds, BreaksLoose, HearsThem] {
         let says = |tags| rules.ai.crew.says(tags, word.key()).unwrap();
-        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Scents | Feeds | Drops | Wakes | Pipes | Slackens), "{word:?}");
+        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Scents | Feeds | Drops | Wakes | Pipes | Slackens | Listens | ComesOut | Pounds | BreaksLoose | HearsThem), "{word:?}");
     }
     let data = solvane_base::repo::data();
     let sounds = crate::sounds::SoundBook::load(solvane_base::repo::game()).unwrap();
@@ -195,6 +195,100 @@ fn blood_draws_beasts_one_after_the_other() {
     assert_eq!(d.h.crew_notice_mult(&beast), 1.0);
     d.until(60.0, |d| d.told.last() == Some(&CrewWord::Scents));
     assert!(d.band().alarm.is_none() && !d.told.contains(&CrewWord::Searches));
+}
+
+/// Three households along a street that runs west to east, each 8 m back from it.
+fn street() -> Crew {
+    let mut crew = made_up();
+    crew.pairs.truncate(3);
+    for (i, p) in crew.pairs.iter_mut().enumerate() {
+        let x = i as f32 * 14.;
+        p.from = Population::Low;
+        p.mobs.truncate(1);
+        p.round = vec![[x, 0., 8.], [x, 0., 0.], [if i == 2 { 14. } else { x + 14. }, 0., 0.]];
+        p.rest_s = 1.0e5;
+    }
+    crew.home.at = [14., 0., -60.];
+    Crew { neighbours: Some(Default::default()), at_loss: AtLoss::Hold, home_hours: vec![], ..crew }
+}
+
+/// The visitor fights somebody of the first house for a while and wins. One neighbour hears it and
+/// comes, and only then the next; whoever is shut in pounds on the door and stays.
+#[test]
+fn a_fight_in_the_street_brings_one_neighbour_after_the_other() {
+    use solvane_areas::dungeon::{DoorBar, DoorLook, DoorOpens, DoorSide, DoorSpec};
+    let mut d = den(Population::Low, &street());
+    d.run(1.0);
+    let ai = d.h.rules.ai.crew.clone();
+    assert_eq!(d.tasks(), [Task::Rest; 3]);
+    let foe = d.h.player(d.who).unwrap().unit;
+    let first = d.units(Some(0))[0];
+    d.h.fight.aggro(first, foe);
+    d.run(ai.noise_s - 1.0);
+    assert!(d.told.is_empty(), "too short to be heard: {:?}", d.told);
+    d.until(3.0, |d| d.told == [CrewWord::Listens]);
+    d.slay(Some(0));
+    d.run(ai.comes_s - 2.0);
+    assert_eq!(d.tasks(), [Task::Rest; 2]);
+    d.until(5.0, |d| d.told == [CrewWord::Listens, CrewWord::ComesOut]);
+    assert_eq!(d.tasks(), [Task::Errand, Task::Rest]);
+    assert!(d.band().alarm.is_none());
+
+    // The next fight, with the one who came, is heard by the last house. Its door is barred.
+    d.told.clear();
+    let spec = DoorSpec {
+        opens: DoorOpens::Hand { from: None, blows: 1 },
+        close: "Shut the door".into(),
+        look: DoorLook::Planks,
+        bar: Some(DoorBar { side: DoorSide::Behind, outside: "Throw yourself against it".into(), lay: "Lay the board".into(), down: true, blows: 3 }),
+        used_by: vec!["den_north".into()],
+        ..DoorSpec::keyed("unused".into(), "key".into())
+    };
+    let door = crate::host::Mechanism::door("board", [28., 0., 4.], 0., [2.8, 3.2], &spec, false).across(Some([6., 5.]));
+    d.h.install_mechanism(door).unwrap();
+    let second = d.units(Some(1))[0];
+    d.h.fight.aggro(second, foe);
+    d.until(ai.noise_s + 2.0, |d| d.told == [CrewWord::Listens]);
+    d.slay(Some(1));
+    d.until(ai.comes_s + 2.0, |d| d.told == [CrewWord::Listens, CrewWord::Pounds]);
+    d.run(5.0);
+    assert_eq!(d.tasks(), [Task::Rest]);
+}
+
+/// One enemy who takes long is joined by a neighbour, two are not.
+#[test]
+fn a_long_fight_brings_one_more_and_a_roll_call_fetches_at_once() {
+    let mut crew = street();
+    crew.neighbours = Some(crate::encounters::crew::Neighbours { called_by: Some("den".into()) });
+    let mut d = den(Population::Low, &crew);
+    let joins_s = d.h.rules.ai.crew.joins_s;
+    // Within earshot: a fight that is dragged off is over for the street.
+    let who = d.who;
+    d.h.put_player(who, [0., 0., 5.], 0.);
+    let foe = d.h.player(who).unwrap().unit;
+    let first = d.units(Some(0))[0];
+    d.h.fight.aggro(first, foe);
+    d.run(joins_s - 2.0);
+    assert_eq!(d.told, [CrewWord::Listens]);
+    d.until(5.0, |d| d.told.last() == Some(&CrewWord::ComesOut));
+    d.slay(Some(0));
+    d.slay(Some(1));
+    let home = d.h.camp_ids["den"];
+    d.until(120.0, |d| d.tasks() == [Task::Rest]);
+    d.told.clear();
+    assert!(d.h.street_answers(home, foe));
+    d.until(2.0, |d| d.told == [CrewWord::ComesOut]);
+}
+
+#[test]
+fn neighbours_live_apart_and_meet_outside() {
+    assert!(street().camps().is_ok());
+    let mut apart = street();
+    apart.pairs[2].round = vec![[28., 0., 8.], [28., 0., 40.]];
+    assert!(apart.camps().unwrap_err().to_string().contains("meet out of doors"));
+    let net = Net::of(&street());
+    // The point nearest a fireside is the doorstep.
+    assert_eq!(net.points[net.nearest([14., 0., 7.])], [14., 0., 0.]);
 }
 
 #[test]
@@ -271,6 +365,48 @@ fn story(density: Population) {
         assert!(d.band().alarm.is_none() && d.units(None).iter().all(|u| !d.h.fight.alarmed(*u)));
         d.until(120.0, |d| d.tasks().contains(&Task::Round));
     }
+}
+
+fn far_camp(d: &mut Den, camp: Camp) -> Vec<UnitId> {
+    let (id, looks) = (camp.id.clone(), vec![LifeLook { can: vec![], walk_mps: 4.0 }; camp.mobs.len()]);
+    d.h.register_sleepy_camp(Camp { sleeps: true, ..camp }, None, looks, |_, _, _| Ok(0.0)).unwrap();
+    d.run(1.0);
+    d.h.camp_mobs[&d.h.camp_ids[&id]].clone()
+}
+
+/// Nobody can hurt them or be hurt by them. With their guards dead they run out and are gone,
+/// and the crew hears it.
+#[test]
+fn prisoners_work_until_their_guards_are_dead_and_then_run() {
+    let mut d = den(Population::Low, &made_up());
+    let gang = serde_json::json!({"id": "gang", "name": "Gang", "guards": ["den"], "yaw_deg": 180.0, "heard_by": "den",
+        "mobs": [{"creature": "quarry_thrall", "level": 18}, {"creature": "quarry_thrall", "level": 18, "at": [2.0, 0.0]}],
+        "way": [[30.0, 0.0, 30.0], [60.0, 0.0, 30.0], [60.0, 0.0, 50.0]]});
+    let gang: crate::encounters::captives::Captives = serde_json::from_value(gang).unwrap();
+    let units = far_camp(&mut d, gang.camp().unwrap());
+    let foe = d.h.player(d.who).unwrap().unit;
+    let second = d.h.mobs[&units[1]].feet;
+    assert!(flat::dist(second, [32., 0., 30.]) < 0.1, "two metres to its right, as it faces north: {second:?}");
+    assert!(units.iter().all(|u| d.h.mobs[u].act == solvane_rules::world_rules::LifeAct::Work));
+    assert!(units.iter().all(|u| !d.h.fight.foes(foe, *u) && !d.h.fight.foes(*u, foe)));
+    d.run(3.0);
+    assert!(d.told.is_empty() && flat::dist(d.h.mobs[&units[0]].feet, [30., 0., 30.]) < 0.1);
+    d.slay(None);
+    d.until(3.0, |d| d.told.contains(&CrewWord::BreaksLoose) && d.told.contains(&CrewWord::HearsThem));
+    d.until(40.0, |d| units.iter().all(|u| !d.h.mobs.contains_key(u)));
+    d.run(2.0);
+    assert!(d.h.camp_mobs.get(&d.h.camp_ids["gang"]).is_none_or(|u| u.is_empty()), "they do not come back to it");
+}
+
+/// A post of its own, high over the den: its whistle is the den's alarm.
+#[test]
+fn a_post_warns_the_crew_it_belongs_to() {
+    let mut d = den(Population::Low, &made_up());
+    let post = Camp { warns: Some("den".into()), ..Camp::post("post".into(), "Post".into(), [50., 0.], "quarry_slinger".into(), 18) };
+    let watcher = far_camp(&mut d, post)[0];
+    let foe = d.h.player(d.who).unwrap().unit;
+    d.h.fight.aggro(watcher, foe);
+    d.until(8.0, |d| d.band().alarm.is_some());
 }
 
 #[test]

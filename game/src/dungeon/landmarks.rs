@@ -35,6 +35,7 @@ pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};
 mod reef;
 pub(crate) mod hewn;
 mod hollow_sun;
+mod household;
 mod hollow_sun_low;
 mod drowned;
 mod graves;
@@ -49,6 +50,7 @@ mod sunken_lens;
 mod mill_race;
 mod mint;
 mod night_shift;
+mod sinkhole;
 mod quarry;
 mod relics;
 mod room;
@@ -60,6 +62,7 @@ mod silkroot;
 mod spire;
 mod stand;
 mod undercroft;
+mod vane;
 mod veil;
 pub(super) mod thane;
 mod water_clock;
@@ -311,6 +314,8 @@ pub enum EntranceStyle {
     Mint,
     /// The engine that stands under water ([`night_shift`]).
     Dynamo,
+    /// The shaft where the fen gave way ([`sinkhole`]).
+    Sinkhole,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -325,10 +330,14 @@ pub enum EntranceStyle {
     BearDen,
     /// The beasts' pool under the basalt ([`korrath`]).
     BasaltSump,
+    /// The street whose people still keep house ([`vane`]).
+    VaneStreet,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
     /// The hulls under the Mist Ferry ([`ferry`]).
     FerrySlip,
+    /// Kitchen and cellars of a dead house; its stair is the keep's own ([`household`]).
+    Household,
     /// The fallen bank ([`croc`]).
     MudSlide,
     /// The fire spiders' cleft ([`ember`]).
@@ -406,6 +415,7 @@ pub(super) fn built(
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mint => art = mint::prepare(works::Works::new(w, "rubble", 3., batches, lamps, solids))?,
         EntranceStyle::Dynamo => art = night_shift::prepare(works::Works::new(w, "mossy_flags", 3., batches, lamps, solids))?,
+        EntranceStyle::Sinkhole => art = sinkhole::prepare(works::Works::new(w, "sink_mudstone", 3., batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
@@ -420,8 +430,10 @@ pub(super) fn built(
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::BearDen => art = greybough::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids), land)?,
         EntranceStyle::BasaltSump => art = korrath::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids), land)?,
+        EntranceStyle::VaneStreet => art = vane::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
+        EntranceStyle::Household => art = household::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
         EntranceStyle::FalseSilver => art = false_silver::prepare(works::Works::new(w, "false_silver", 4., batches, lamps, solids))?,
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
@@ -519,6 +531,7 @@ pub(super) fn prepare(
             | EntranceStyle::Boiler
             | EntranceStyle::Mint
             | EntranceStyle::Dynamo
+            | EntranceStyle::Sinkhole
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
@@ -526,8 +539,10 @@ pub(super) fn prepare(
             | EntranceStyle::WolfDen
             | EntranceStyle::BearDen
             | EntranceStyle::BasaltSump
+            | EntranceStyle::VaneStreet
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
+            | EntranceStyle::Household
             | EntranceStyle::MudSlide
             | EntranceStyle::Ember
             | EntranceStyle::Mariner
