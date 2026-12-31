@@ -521,8 +521,10 @@ impl Continent {
             .collect();
         let ford_at = |p: P2| {
             self.road_at(p[0], p[1]).map_or(0.0, |r| {
-                let edge = r.width_m * 0.5 + 1.0;
-                1.0 - smoothstep(edge, edge + 9.0, r.distance)
+                // Wide enough that a brook which turns beside the road has no
+                // steep bank there: that left a ledge across the road.
+                let edge = r.width_m * 0.5 + 4.0;
+                1.0 - smoothstep(edge, edge + 13.0, r.distance)
             })
         };
         // It wanders a few widths off the traced line, less where it falls
