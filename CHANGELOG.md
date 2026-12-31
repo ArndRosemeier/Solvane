@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Blind Mint, in the hills east of Solkara, is a new place (level 5 to 7). Goblins strike false coin there without a
+  lamp. Their furnace stands round a crack that breathes every ten seconds: when it breathes out you see who is in the
+  hall and the pillars throw long shadows, and when it breathes in the soot-blacked ones are gone. Pairs carry the trays
+  through the cave, and the ladles in their hands glow. Obol, who went blind at the mint of Solkara, counts by ear behind
+  his pit boss's door. There are two walls that give way, a loose stone, a wire in the store, and a letter from the
+  engraver he walled in. The quest *The Blind Stamp* asks for Obol now.
+- A breathing vent can light a room as strongly as its place wants, with shadows that come and go.
+- Boiler Sink's firebox glows a deeper red.
+
 ## 1.157 (2026-12-31)
 
 - Nothing changes in the game. When a version fails its check, the server's word names the failed tests and why.

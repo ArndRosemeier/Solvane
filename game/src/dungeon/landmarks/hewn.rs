@@ -523,6 +523,7 @@ mod tests {
                 "silk_salt",
                 "split_tooth_ravine",
                 "the_ash_vault",
+                "the_blind_mint",
                 "the_mill_race",
                 "undercroft_cisterns",
             ].contains(&w.id()) {

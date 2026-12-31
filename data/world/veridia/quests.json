@@ -739,7 +739,7 @@
         "mint": {
           "say": "Someone is stamping safe passage marks on blank plates. Find out who runs the Blind Mint.",
           "offer": "the_blind_stamp",
-          "after": "A neat stamp. It will fit the palm of a child. That’s who he had working the press. I have a job for you among the [embers]."
+          "after": "A neat stamp. Count the rays on the sun. Eleven. I have been waving these through for a month. I have a job for you among the [embers]."
         },
         "embers": {
           "say": "A living coal has learned to drink lamp oil. Catch one before we have to light the east road with candles.",
@@ -2952,6 +2952,10 @@
         "under-vaults": {
           "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink]",
           "history": "cinderwick_under_vaults"
+        },
+        "blind mint": {
+          "say": "False coin and false passage marks, struck in a cave north of the road out of [Solkara]. Nobody there lights a lamp. Wait for the furnace to breathe out, count them, and go in when it breathes in.",
+          "history": "the_blind_mint"
         },
         "boiler sink": {
           "say": "A Cartel pumping house in a hole west of Salvage Beach, cold for eight years. It is warm again, and nobody has the job of minding it. If the floor hisses at you, step off the grate. [Cinderwick]",
@@ -6369,14 +6373,14 @@
         {
           "kind": "kill",
           "targets": [
-            "deep_mine"
+            "mint_master_obol"
           ],
           "count": 1,
-          "text": "Follow the east road and fork north toward the Blind Mint. Defeat the Goblin pit boss inside."
+          "text": "Follow the east road and fork north to the Blind Mint. No lamp burns in there. Go past the furnace and take the key off the pit boss, then defeat Obol on the counting floor behind his door."
         }
       ],
       "back": "Return to Rath Three-Knots by the smithy in Solkara.",
-      "done": "A neat stamp. It will fit the palm of a child. That’s who he had working the press. I have a job for you among the [embers].",
+      "done": "A neat stamp. Count the rays on the sun. Eleven. I have been waving these through for a month. I have a job for you among the [embers].",
       "emblem": "eye",
       "equipment": true,
       "faction": "ember_blood_houses"

@@ -135,6 +135,31 @@ pub struct WonderPlace {
     pub suppress_braziers: Option<bool>,
 }
 
+/// What a breathing vent lights: with its breath held, and at the full.
+#[derive(Deserialize, Clone, Copy, Debug, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct VentLight {
+    pub strength: [f32; 2],
+    pub reach_m: [f32; 2],
+    /// Whether what stands before it throws a shadow that comes and goes.
+    #[serde(default)]
+    pub shadows: bool,
+}
+
+impl Default for VentLight {
+    fn default() -> Self {
+        Self { strength: [1.4, 3.8], reach_m: [10., 13.], shadows: false }
+    }
+}
+
+impl VentLight {
+    /// The lamp of the vent at `at` with `breath` of its breath, 0 to 1.
+    fn lamp(&self, at: Vec3, color: Color, breath: f32) -> Lamp {
+        let of = |[low, high]: [f32; 2]| low + (high - low) * breath;
+        Lamp::point(at, color, of(self.strength), of(self.reach_m)).flicker(0.2).shadows(self.shadows)
+    }
+}
+
 fn default_motes_velocity() -> [f32; 3] {
     [0.0, 0.08, 0.0]
 }
@@ -421,6 +446,8 @@ pub enum Part {
         heat: f32,
         #[serde(default)]
         at: [f32; 2],
+        #[serde(default)]
+        light: VentLight,
     },
     /// Spatial ambient emitter registered into `Sounds` (`data/sounds.json`).
     Sound {
@@ -650,8 +677,15 @@ struct PreparedVent {
     shimmer: f32,
     heat: f32,
     color: Color,
+    light: VentLight,
     phase: f32,
     seed: u32,
+}
+
+impl PreparedVent {
+    fn lamp_at(&self) -> Vec3 {
+        self.center - Vec3::Y * (self.height_m * 0.2)
+    }
 }
 
 #[derive(Clone, Debug, engine_shelf::Keep)]
@@ -959,8 +993,8 @@ pub fn prepare_with_props(
                 Part::WallMurals { color, count, size_m, height_m, emission, lamp_color } => {
                     wall_murals(count, mid, floor, height_m, w, &room, size_m, color, emission, lamp_color, &err, &mut out, pl, &mut r)?;
                 }
-                Part::ThermalVent { color, radius_m, height_m, period_s, shimmer, heat, at } => {
-                    thermal_vent(&room, at, w, height_m, radius_m, color, &err, &mut out, period_s, shimmer, heat, seed, &mut r)?;
+                Part::ThermalVent { color, radius_m, height_m, period_s, shimmer, heat, at, light } => {
+                    thermal_vent(&room, at, w, height_m, radius_m, color, &err, &mut out, period_s, shimmer, heat, light, seed, &mut r)?;
                 }
                 Part::Sound { emitter, at, height_m } => {
                     let p = room.map(*at);
@@ -1520,7 +1554,7 @@ fn wall_murals(count: &u32, mid: Vec3, floor: f32, height_m: &f32, w: &Arc<Warre
 }
 
 /// A thermal vent: its plume, glow and the warm haze over it.
-fn thermal_vent(room: &Room, at: &[f32; 2], w: &Arc<Warren>, height_m: &f32, radius_m: &f32, color: &[u8; 3], err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, period_s: &f32, shimmer: &f32, heat: &f32, seed: u64, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
+fn thermal_vent(room: &Room, at: &[f32; 2], w: &Arc<Warren>, height_m: &f32, radius_m: &f32, color: &[u8; 3], err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, period_s: &f32, shimmer: &f32, heat: &f32, light: &VentLight, seed: u64, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
     let p = room.map(*at);
     let f = room.floor(w, p);
     let center = Vec3::new(p.x, f + *height_m * 0.45, p.z);
@@ -1538,6 +1572,7 @@ fn thermal_vent(room: &Room, at: &[f32; 2], w: &Arc<Warren>, height_m: &f32, rad
         shimmer: *shimmer,
         heat: *heat,
         color: col(*color),
+        light: *light,
         phase: r() * TAU,
         seed: seed as u32,
     });
@@ -2317,14 +2352,7 @@ impl Wonders {
                 .heat(mv.spec.heat)
                 .density(0.42)
                 .seed(mv.spec.seed.wrapping_add(7));
-                let l = Lamp::point(
-                    mv.spec.center - Vec3::Y * (mv.spec.height_m * 0.2),
-                    mv.spec.color,
-                    2.6,
-                    11.0,
-                )
-                .flicker(0.22)
-                .shadows(false);
+                let l = mv.spec.light.lamp(mv.spec.lamp_at(), mv.spec.color, 0.5);
                 mv.shimmer = Some(world.fx_volumes_mut().spawn(s)?);
                 mv.glow = Some(world.fx_volumes_mut().spawn(g)?);
                 mv.lamp = Some(world.add_lamp(l)?);
@@ -2355,14 +2383,7 @@ impl Wonders {
                     }
                 }
                 if let Some(lid) = mv.lamp {
-                    let l = Lamp::point(
-                        mv.spec.center - Vec3::Y * (mv.spec.height_m * 0.2),
-                        mv.spec.color,
-                        1.4 + 2.4 * breath,
-                        10.0 + 3.0 * breath,
-                    )
-                    .flicker(0.2)
-                    .shadows(false);
+                    let l = mv.spec.light.lamp(mv.spec.lamp_at(), mv.spec.color, breath);
                     world.set_lamp(lid, l)?;
                 }
             }
@@ -2970,6 +2991,7 @@ mod tests {
             shimmer: 1.15,
             heat: 3.6,
             color: rgb(255, 128, 52),
+            light: VentLight::default(),
             phase: 0.0,
             seed: 191,
         });

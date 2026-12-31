@@ -4,7 +4,11 @@
  "name": "The Blind Mint",
  "place": "solkara",
  "seed": 1585,
- "hollow": {"theme": "mine", "level": 6, "yaw_deg": 90.0},
+ "hollow": {
+  "theme": "mine",
+  "level": 6,
+  "yaw_deg": 90.0
+ },
  "build": {
   "room": {"plan": "box", "roof": "flat", "spring": 0.5, "steps": 3, "ribs": 0},
   "way": {"section": "square"},
@@ -36,11 +40,12 @@
   {
    "id": "room_2",
    "kind": "chamber",
-   "at": [-612.96124, 11.929463, 4618.3906],
-   "size": [6.753241, 7.0142956, 6.780323],
-   "yaw_deg": 360.0,
+   "at": [-613.0, 11.93, 4618.0],
+   "size": [14.0, 10.5, 11.0],
+   "yaw_deg": 0.0,
    "pillars": [],
-   "lobes": [{"at": [6.5232844, -3.4023767], "size": [3.413778, 5.4317865, 2.955844]}]
+   "lobes": [],
+   "form": {"plan": "box", "roof": "barrel", "spring": 0.5, "aisles": {"width_m": 4.5, "height_m": 5.5, "every_m": 7.0, "pier_m": 2.2}}
   },
   {"id": "room_3", "kind": "chamber", "at": [-603.6799, 10.032499, 4665.283], "size": [7.194178, 7.9923353, 21.94276], "yaw_deg": 90.0, "pillars": []},
   {
@@ -73,10 +78,10 @@
     [-646.8479, 10.547621, 4631.8896],
     [-645.7986, 10.547621, 4638.157]
    ],
-   "width_m": 8.946644,
-   "height_m": 7.748738,
-   "widths": [5.261837, 5.261837, 5.5552115, 5.947416, 6.7897897, 8.200369, 8.946644, 7.909487, 6.203081, 5.2573266, 5.120921, 5.326228, 5.5811334, 5.7436604, 5.7448726, 5.584063, 5.584063],
-   "heights": [5.871773, 5.871773, 6.1847057, 6.509632, 6.9798365, 7.5851607, 7.748738, 7.104964, 6.1817946, 5.6790714, 5.6866307, 5.9421067, 6.229077, 6.410606, 6.4119625, 6.23248, 6.23248]
+   "width_m": 5.4,
+   "height_m": 5.8,
+   "widths": [5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 5.4],
+   "heights": [5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8, 5.8]
   },
   {
    "id": "link_1",
@@ -89,20 +94,20 @@
     [-630.43243, 10.9794445, 4628.654],
     [-627.4978, 11.419873, 4626.887],
     [-624.5444, 11.860302, 4625.1514],
-    [-621.57227, 11.929463, 4623.4473],
-    [-618.58154, 11.929463, 4621.774],
-    [-612.96124, 11.929463, 4618.3906]
+    [-627.5, 11.93, 4623.0],
+    [-620.0, 11.93, 4619.5],
+    [-613.0, 11.93, 4618.0]
    ],
-   "width_m": 9.494555,
-   "height_m": 8.073999,
-   "widths": [8.723665, 8.723665, 9.460206, 9.268934, 8.424809, 8.141284, 8.825934, 9.494555, 9.1859865, 9.1859865],
-   "heights": [7.4184484, 7.4184484, 8.044789, 7.8821354, 7.164306, 6.9232016, 7.505416, 8.073999, 7.8115983, 7.8115983]
+   "width_m": 5.2,
+   "height_m": 5.6,
+   "widths": [5.2, 5.2, 5.2, 5.2, 5.2, 5.2, 5.2, 5.2, 5.2, 5.2],
+   "heights": [5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 5.6]
   },
   {
    "id": "link_2",
    "kind": "tunnel",
    "points": [
-    [-612.96124, 11.929463, 4618.3906],
+    [-613.0, 11.93, 4618.0],
     [-611.84674, 11.929463, 4624.0215],
     [-611.5341, 11.929463, 4627.2876],
     [-611.15735, 11.929463, 4630.5415],
@@ -117,10 +122,145 @@
     [-604.87396, 10.032499, 4659.25],
     [-603.6799, 10.032499, 4665.283]
    ],
-   "width_m": 11.693219,
-   "height_m": 8.305006,
-   "widths": [6.091706, 6.091706, 6.355171, 6.339093, 6.0538597, 5.724083, 6.8143697, 11.693219, 9.96133, 6.5904803, 6.389074, 6.270996, 5.9317064, 5.9317064],
-   "heights": [6.2979565, 6.2979565, 6.570342, 6.55372, 6.25872, 5.8947935, 6.3024397, 8.305006, 7.881123, 6.6082764, 6.602772, 6.483312, 6.13254, 6.13254]
+   "width_m": 7.4,
+   "height_m": 6.4,
+   "widths": [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 7.4, 7.4, 7.4, 5.0, 5.0, 5.0, 5.0, 5.0],
+   "heights": [5.6, 5.6, 5.6, 5.6, 5.6, 5.6, 6.4, 6.4, 6.4, 5.6, 5.6, 5.6, 5.6, 5.6]
+  },
+  {"id": "blank_store", "kind": "chamber", "at": [-622.0, 12.3, 4582.0], "size": [6.0, 6.2, 5.0], "yaw_deg": 8.0, "pillars": []},
+  {"id": "engravers_cell", "kind": "chamber", "at": [-669.5, 10.7, 4646.0], "size": [3.8, 4.8, 3.6], "yaw_deg": 10.0, "pillars": []},
+  {"id": "good_coin", "kind": "chamber", "at": [-583.5, 11.0, 4622.0], "size": [3.8, 4.8, 4.4], "yaw_deg": 0.0, "pillars": []},
+  {
+   "id": "store_way",
+   "kind": "tunnel",
+   "points": [[-655.53516, 12.504684, 4580.0], [-645.0, 12.45, 4580.6], [-634.0, 12.3, 4581.6], [-622.0, 12.3, 4582.0]],
+   "width_m": 4.8,
+   "height_m": 5.2,
+   "widths": [4.8, 4.8, 4.8, 4.8],
+   "heights": [5.2, 5.2, 5.2, 5.2]
+  },
+  {
+   "id": "store_way_on",
+   "kind": "tunnel",
+   "points": [[-622.0, 12.3, 4582.0], [-617.0, 12.2, 4590.5], [-616.5, 12.0, 4598.5], [-616.0, 11.93, 4605.5], [-613.0, 11.93, 4618.0]],
+   "width_m": 4.6,
+   "height_m": 5.0,
+   "widths": [4.6, 4.6, 4.6, 4.6, 4.6],
+   "heights": [5.0, 5.0, 5.0, 5.0, 5.0]
+  },
+  {
+   "id": "cell_way",
+   "kind": "tunnel",
+   "points": [[-645.7986, 10.547621, 4638.157], [-655.5, 10.6, 4641.5], [-661.5, 10.7, 4643.4], [-669.5, 10.7, 4646.0]],
+   "width_m": 4.0,
+   "height_m": 4.5,
+   "widths": [4.0, 4.0, 4.0, 4.0],
+   "heights": [4.5, 4.5, 4.5, 4.5]
+  },
+  {
+   "id": "bolt_hole",
+   "kind": "tunnel",
+   "points": [[-622.0, 12.3, 4582.0], [-610.0, 12.2, 4581.0], [-596.0, 12.0, 4586.0], [-586.5, 11.7, 4598.0], [-583.8, 11.2, 4611.0], [-583.5, 11.0, 4622.0]],
+   "width_m": 4.0,
+   "height_m": 4.6,
+   "widths": [4.0, 4.0, 4.0, 4.0, 4.0, 4.0],
+   "heights": [4.6, 4.6, 4.6, 4.6, 4.6, 4.6]
+  },
+  {
+   "id": "bolt_hole_on",
+   "kind": "tunnel",
+   "points": [[-583.5, 11.0, 4622.0], [-583.5, 10.8, 4633.0], [-584.5, 10.3, 4646.0], [-585.0, 10.03, 4655.0], [-586.0, 10.03, 4664.5]],
+   "width_m": 4.0,
+   "height_m": 4.6,
+   "widths": [4.0, 4.0, 4.0, 4.0, 4.0],
+   "heights": [4.6, 4.6, 4.6, 4.6, 4.6]
   }
+ ],
+ "fittings": [
+  {
+   "kind": "mark",
+   "id": "mint_no_lights",
+   "at": [-651.94, 12.5, 4575.4],
+   "yaw": -35,
+   "label": "Read the board by touch",
+   "name": "House rules · NO LIGHTS. Hot metal tells you its colour, and a lamp drowns it out. Also the Watch can see a lamp. Signed with a thumb, in soot.",
+   "on": "board"
+  },
+  {
+   "kind": "mark",
+   "id": "mint_tally",
+   "at": [-622.6, 11.93, 4625.9],
+   "yaw": 140,
+   "label": "Read the tally on the crate",
+   "name": "Tally on a crate · Safe-passage marks struck: 4,000. Sold: 3,100. Sent back because they were real: 1. We are looking into it.",
+   "on": "crate"
+  },
+  {
+   "kind": "mark",
+   "id": "mint_engravers_letter",
+   "at": [-670.5, 10.7, 4644.4],
+   "yaw": 60,
+   "label": "Read the engraver’s letter",
+   "name": "The engraver’s letter · He wanted a die that nobody could tell from the true one, so I cut it. Then he walled me in, so I gave his sun eleven rays. The true one has twelve. Count them, whoever you are, and tell the pilots.",
+   "on": "barrel"
+  },
+  {
+   "kind": "mark",
+   "id": "mint_obols_ledger",
+   "at": [-590.6, 10.03, 4669.4],
+   "yaw": 200,
+   "label": "Feel along the ledger",
+   "name": "Obol’s ledger · Knots on a string, no ink. One knot for every purse that rang true. The string is very short.",
+   "on": "crate"
+  },
+  {
+   "kind": "door",
+   "id": "mint_counting_door",
+   "at": [-606.35, 10.03, 4654.2],
+   "yaw": 195.0,
+   "name": "Pit boss’s key",
+   "opens": "key",
+   "key": "mint_counting_key",
+   "look": "iron",
+   "carried_by": [{"camp": "the_blind_mint_guardian", "mob": 0}],
+   "shut": "Locked. The pit boss lets nobody in to see the money",
+   "says": "The lock is greased. Behind it somebody drops a coin on stone, and listens to it."
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "mint_bolt_wall",
+   "at": [-613.2, 12.24, 4581.4],
+   "yaw": 278.0,
+   "clues": ["scratches", "draught"],
+   "distance_m": 7,
+   "open": "Shove the shelf of blanks",
+   "says": "Shelf, blanks and wall turn together. Somebody has kept a way out for the day the Watch comes.",
+   "close": "Turn the shelf back"
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "mint_cell_wall",
+   "at": [-659.0, 10.66, 4642.6],
+   "yaw": 108.0,
+   "clues": ["clean_joint", "footprints"],
+   "distance_m": 7,
+   "open": "Press on the newer stones",
+   "says": "The mortar is a week old and mostly sand. It was made to be opened again, from outside."
+  },
+  {
+   "kind": "secret",
+   "is": "stone",
+   "id": "mint_cots_stone",
+   "at": [-652.6, 10.55, 4633.2],
+   "yaw": 0,
+   "open": "Work the loose stone free",
+   "name": "One Honest Week’s Pay"
+  },
+  {"kind": "secret", "is": "tripwire", "id": "mint_store_wire", "at": [-640.0, 12.39, 4581.0], "yaw": 93, "open": "Unhook the tins"},
+  {"kind": "cache", "id": "mint_good_coin", "at": [-581.9, 11.0, 4623.4], "yaw": 250, "name": "Obol’s Good Coin", "look": "strongbox"},
+  {"kind": "cache", "id": "mint_engravers_satchel", "at": [-671.3, 10.7, 4647.0], "yaw": 70, "name": "Engraver’s Satchel", "look": "tin"},
+  {"kind": "cache", "id": "mint_counting_coffer", "at": [-589.0, 10.03, 4660.8], "yaw": 20, "name": "Coffer of Purses That Rang True", "look": "coffer"}
  ]
 }
