@@ -807,6 +807,8 @@ pub mod fixtures {
     pub const TWELFTH_CHAIR: &str = "conclave_chair";
     pub const PORTERS_TALLY: &str = "hall_toll";
     pub const GUEST_LAW: &str = "sky_guest_rule";
+    /// The wreckers' book by the cook fire of Saltwick Cut.
+    pub const WRECK_BOOK: &str = "saltwick_wreck_book";
     /// The sill of the ring of ice, on the far side.
     pub const VEIL_SILL: &str = "veil_sill";
     pub(super) const ALL: &[&str] = &[
@@ -816,7 +818,7 @@ pub mod fixtures {
         LAMP_DOCKET, VALVE_LEDGER, LAMP_MOLD,
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
-        HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, CHIEFS_DOOR, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, ROOT_WEDGE, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE,
+        HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, CHIEFS_DOOR, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, ROOT_WEDGE, WRECK_BOOK, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE,
     ];
 }
 

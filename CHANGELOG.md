@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.156 (2026-12-31)
+
+- Saltwick Cut, east of Valenport, is a new place (level 3 to 4). Wreckers live in the flooded salt mine now, and Keziah Lanthorn
+  leads them with a lens she stole from a lighthouse. A quay with their beds and their boat, a side store, two ways to the
+  captain, and two hidden parts are newly dug. Their lookout whistles, pairs walk the galleries, and one of them runs for help.
+  Beware of a lamp with nobody beside it. Ysolde Varre at Valenport's land gate asks about the second light.
+
 ## 1.155 (2026-12-31)
 
 - Emberweb Rift near Grom-Vash is a new place (level 5). A tall cleft of black basalt with a crack of melt down its middle,

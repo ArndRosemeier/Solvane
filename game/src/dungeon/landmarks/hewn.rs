@@ -518,6 +518,7 @@ mod tests {
                 "low_shift",
                 "mist_ferry_cellars",
                 "quarry_of_ur_korrath",
+                "saltwick_cut",
                 "sea_cliff_roosts",
                 "silk_salt",
                 "split_tooth_ravine",
