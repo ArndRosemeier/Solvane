@@ -1,0 +1,23 @@
+{
+  "note": "Scale-Kin who hold a dry place while the tide is in.",
+  "id": "reef_landing",
+  "name": "Scale-Kin at a landing",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "scale_kin_spear_guard",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "reef_net_caster",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

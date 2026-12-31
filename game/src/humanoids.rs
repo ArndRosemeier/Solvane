@@ -283,6 +283,7 @@ impl HumanoidSpec {
                         swim: None,
                         volumes: Vec::new(),
                         ghost: None,
+                        grows: None,
                         figure: None,
                     },
                 );

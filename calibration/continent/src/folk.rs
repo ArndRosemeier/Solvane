@@ -9,6 +9,7 @@ use super::{bad, num, root, setting};
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use solvane_areas::life::walk_ok;
+use solvane_game::bodies::growth::Growths;
 use solvane_game::bodies::hangs::{By, Hung, Threads};
 use solvane_game::bodies::CreatureModels;
 use solvane_game::encounters::{Camp, CreatureLooks};
@@ -70,7 +71,7 @@ impl Folk {
     }
 
     pub fn spawn(&mut self, world: &mut World, ground: &dyn Fn([f32; 2]) -> f32) -> EngineResult<()> {
-        let mut threads = Threads::default();
+        let (mut threads, mut growths) = (Threads::default(), Growths::default());
         for (i, (camp, mob)) in (1..).zip(self.camps.iter().flat_map(|c| c.mobs.iter().map(move |m| (c, m)))) {
             let at = [camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]];
             let name = self.models.looks.models_of(&mob.creature).map_err(bad)?[0].clone();
@@ -87,6 +88,12 @@ impl Folk {
             };
             let body = world.spawn_animated_shared(m.model.clone(), place)?;
             world.set_anim_graph(body, self.models.graph(&name))?;
+            if let Some(growth) = &self.models.looks.models[&name].grows {
+                let mut growing = true;
+                while growing {
+                    growths.grow(world, body, &m.model, growth, &mut growing, &mut vec![])?;
+                }
+            }
             self.bodies.push((body, name, place, FxBody::default()));
         }
         Ok(())

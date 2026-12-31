@@ -1,0 +1,23 @@
+{
+  "note": "They sit where walls are left, and read what is no longer there.",
+  "id": "reef_reading",
+  "name": "Drowned scholars at their books",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "tide_scholar",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "tide_scholar",
+      "count": [
+        1,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}
