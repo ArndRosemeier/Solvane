@@ -1,7 +1,8 @@
 //! Beasts that live off each other in the open land (`prey` in `data/areas/habitats`, numbers in
 //! `ai.json` `prey`). Now and then, where a player can see it, one goes for its prey: another
 //! camp's enemy or a wild animal. It feeds on what it brought down, and a carcass draws the
-//! next beast that is about, alone. What players kill draws one too, sometimes.
+//! next beast that is about, alone. What players kill draws one too, sometimes. And now and then
+//! a pack is found at its kill, with birds over it (`found`, host_birds.rs).
 //!
 //! One hunt and one eater at a time, and none of it under the ground, where crews that `scents`
 //! do the same (host_crew/scent.rs). Whoever dies of it pays nobody, because no player had a hand
@@ -10,6 +11,7 @@
 use super::crew::CrewWord;
 use super::{named, Host, LifeAct, Mob, UnitId};
 use solvane_base::flat;
+use solvane_rules::prey::Remains;
 use solvane_rules::Side;
 use std::collections::BTreeMap;
 
@@ -29,7 +31,32 @@ pub(super) struct Prey {
     hunt: Option<Hunt>,
     meal: Option<Meal>,
     carcasses: BTreeMap<UnitId, Carcass>,
+    /// By the camp whose kill it is.
+    found: BTreeMap<usize, Find>,
 }
+
+/// What a pack brought down before anybody came.
+pub(super) struct Find {
+    /// The camp's name, so that another one in its slot does not inherit it.
+    id: String,
+    pub at: Pos,
+    pub yaw_deg: f32,
+    pub remains: Remains,
+    draws_at: f32,
+}
+
+/// What an eater is at.
+#[derive(Clone, Copy, PartialEq)]
+enum Food {
+    Body(UnitId),
+    Found(usize),
+}
+
+/// A kill is there from this far off a player on, and goes again only while nobody is this near (m).
+const FIND_M: f32 = 560.0;
+const FIND_STAYS_M: f32 = 160.0;
+/// So far from the first home of its pack it lies (m).
+const FIND_ASIDE_M: f32 = 2.6;
 
 struct Hunt {
     hunter: UnitId,
@@ -40,7 +67,7 @@ struct Hunt {
 /// One on its way to a carcass, feeding, or on its way home from it.
 struct Meal {
     eater: UnitId,
-    body: UnitId,
+    of: Food,
     /// Where the carcass lies.
     at: Pos,
     stage: Stage,
@@ -76,6 +103,7 @@ impl Host {
         }
         let lies = |mobs: &super::mobs::Mobs, u: &UnitId| mobs.get(u).is_some_and(|m| m.dead_since.is_some() && !m.gone());
         self.prey.carcasses.retain(|u, c| now < c.until && lies(&self.mobs, u));
+        self.packs_at_their_kills(now);
         if self.prey.hunt.is_some() || self.prey.meal.is_some() {
             return;
         }
@@ -88,6 +116,43 @@ impl Host {
     /// The bodies that lie longer than usual.
     pub(super) fn carcasses(&self) -> impl Iterator<Item = UnitId> + '_ {
         self.prey.carcasses.keys().copied()
+    }
+
+    /// The kills that packs were found at.
+    pub(super) fn finds(&self) -> impl Iterator<Item = &Find> {
+        self.prey.found.values()
+    }
+
+    /// Which packs have a kill now: the world's clock and their own names decide, so everybody
+    /// finds the same and nothing is saved.
+    fn packs_at_their_kills(&mut self, now: f32) {
+        let found = &self.rules.ai.prey.found;
+        let round = ((self.trade_day() as f32 * 24.0 + self.hour) / found.hours) as u64;
+        let nearest = |at: [f32; 2]| self.players.values().map(|p| flat::dist(p.feet, at)).fold(f32::INFINITY, f32::min);
+        let mut next = BTreeMap::new();
+        for (c, camp) in self.camps.iter().enumerate().filter(|(_, camp)| !camp.prey.is_empty()) {
+            let away = nearest(camp.at);
+            let old = self.prey.found.remove(&c).filter(|f| f.id == camp.id);
+            if away > FIND_M || camp.starter || camp.y.is_some() || self.patrols.contains_key(&c) {
+                continue;
+            }
+            let has = named::roll(named::camp_seed(&camp.id) ^ 0xF00D, round) < found.chance && self.camp_out(c);
+            // It neither appears nor goes before anybody's eyes.
+            if old.is_some() && (has || away < FIND_STAYS_M) {
+                next.extend(old.map(|f| (c, f)));
+            } else if let Some(home) = self.home_of(c).filter(|_| has && away >= FIND_STAYS_M) {
+                let yaw_deg = 360.0 * named::roll(named::camp_seed(&camp.id), round);
+                let at = flat::ahead(home, yaw_deg, FIND_ASIDE_M);
+                next.insert(c, Find { id: camp.id.clone(), at, yaw_deg, remains: found.kill_of(&camp.prey), draws_at: now });
+            }
+        }
+        self.prey.found = next;
+    }
+
+    /// Where the first of camp `c` lives, awake or not.
+    fn home_of(&self, c: usize) -> Option<Pos> {
+        let planned = self.camp_specs.get(&c).and_then(|s| s.homes.first().copied());
+        planned.or_else(|| self.camp_mobs.get(&c)?.first().map(|u| self.mobs[u].home))
     }
 
     /// Whether `unit` is on its way to a carcass, feeds, or goes home from one.
@@ -125,7 +190,7 @@ impl Host {
             // Out of the fight without the walk home of one that gave up.
             self.fight.reset(h.hunter);
             self.prey.carcasses.insert(unit, lies);
-            self.sit_down_to(h.hunter, unit, now);
+            self.sit_down_to(h.hunter, Food::Body(unit), self.mobs[&unit].feet, now);
             return;
         }
         let ours = self.fight.unit(killer).side() == Side::Players;
@@ -136,10 +201,9 @@ impl Host {
         }
     }
 
-    fn sit_down_to(&mut self, eater: UnitId, body: UnitId, now: f32) {
-        let at = self.mobs[&body].feet;
+    fn sit_down_to(&mut self, eater: UnitId, of: Food, at: Pos, now: f32) {
         let until = now + self.rules.ai.prey.lasts_s;
-        self.prey.meal = Some(Meal { eater, body, at, stage: Stage::Comes { until } });
+        self.prey.meal = Some(Meal { eater, of, at, stage: Stage::Comes { until } });
     }
 
     /// The next step of the meal that is on. A fight ends it.
@@ -151,12 +215,19 @@ impl Host {
             return;
         };
         let (there, home) = (flat::dist(m.feet, beside(meal.at, m)) < THERE_M, flat::dist(m.feet, m.home) < THERE_M);
-        let lies = self.prey.carcasses.contains_key(&meal.body);
+        let lies = match meal.of {
+            Food::Body(u) => self.prey.carcasses.contains_key(&u),
+            Food::Found(c) => self.prey.found.contains_key(&c),
+        };
         match meal.stage {
             Stage::Comes { .. } if there && lies => {
                 meal.stage = Stage::Feeds { until: now + ai.feeds_s };
-                if let Some(c) = self.prey.carcasses.get_mut(&meal.body) {
-                    c.draws_at = now + ai.feeds_s + ai.scent_s;
+                let next = match meal.of {
+                    Food::Body(u) => self.prey.carcasses.get_mut(&u).map(|c| &mut c.draws_at),
+                    Food::Found(c) => self.prey.found.get_mut(&c).map(|f| &mut f.draws_at),
+                };
+                if let Some(next) = next {
+                    *next = now + ai.feeds_s + ai.scent_s;
                 }
                 self.crew_says(meal.eater, CrewWord::Feeds);
             }
@@ -197,7 +268,7 @@ impl Host {
     fn carcass_draws(&mut self, now: f32) {
         let ai = &self.rules.ai.prey;
         let ready = |(u, c): (&UnitId, &Carcass)| (now >= c.draws_at).then_some(*u);
-        let Some(body) = self.prey.carcasses.iter().find_map(ready) else { return };
+        let Some(body) = self.prey.carcasses.iter().find_map(ready) else { return self.pack_feeds(now) };
         let dead = &self.mobs[&body];
         let comes = |m: &&Mob| {
             self.eats(m) && m.creature != dead.creature && !self.camps[m.camp].starter && near(m.feet, dead.feet, ai.scent_m)
@@ -208,8 +279,19 @@ impl Host {
             self.prey.carcasses.get_mut(&body).expect("found above").draws_at = now + ai.scent_s;
             return;
         };
-        self.sit_down_to(eater, body, now);
+        self.sit_down_to(eater, Food::Body(body), self.mobs[&body].feet, now);
         self.crew_says(eater, CrewWord::Scents);
+    }
+
+    /// One of a pack that was found at its kill goes on with it.
+    fn pack_feeds(&mut self, now: f32) {
+        let next = self.prey.found.iter().filter(|(_, f)| now >= f.draws_at).find_map(|(c, f)| {
+            let pack = self.camp_mobs.get(c)?.iter().filter_map(|u| self.mobs.get(u));
+            Some((pack.filter(|m| self.eats(m)).map(|m| m.unit).next()?, *c, f.at))
+        });
+        if let Some((eater, c, at)) = next {
+            self.sit_down_to(eater, Food::Found(c), at, now);
+        }
     }
 
     /// The first hunter with prey in reach goes for it, where somebody can see both.

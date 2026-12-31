@@ -930,7 +930,8 @@
         "ferrymen_of_the_dark_sea"
       ],
       "enemies": [
-        "red_sail_corsairs"
+        "red_sail_corsairs",
+        "cliff_bandits"
       ],
       "start_floor": -499,
       "note": "Capital guard of Cinderwick. Never starts below Apprehensively from race, class or deity (02 §5)."

@@ -144,7 +144,7 @@
    "run_fight": "run_fwd_01",
    "attack": "attack_02",
    "hit": "hit_hip_lft_01",
-   "death": "dead_reaction_lft_01"
+   "shared_moves": true, "death": "falls to its left"
   },
   "fox": {
    "herd": {

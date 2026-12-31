@@ -53,6 +53,8 @@ pub struct OverlandStreamer {
     events: super::events::Planner,
     fixed: Option<FixedPopulation>,
     land: Arc<dyn LifeLand + Send + Sync>,
+    /// The regions whose birds are of a kind of their own.
+    birds: BTreeMap<String, solvane_areas::life::SkyBird>,
     /// Loaded overland cell -> camp indices currently registered on `Host`.
     /// Mutate only via `OverlandStreamer::sync_with_players`.
     loaded: BTreeMap<(i32, i32), Vec<usize>>,
@@ -68,6 +70,7 @@ impl OverlandStreamer {
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send + Sync + 'static,
     ) -> Self {
         let planner = CellPlanner::new(guidelines.clone(), &continent);
+        let birds = guidelines.birds();
         let worker = Arc::new(Worker {
             continent,
             looks: Arc::new(looks),
@@ -82,6 +85,7 @@ impl OverlandStreamer {
             worker,
             fixed: None,
             land,
+            birds,
             loaded: BTreeMap::new(),
         }
     }
@@ -93,6 +97,11 @@ impl OverlandStreamer {
         camps: Vec<Camp>,
         book: &EncountersFile,
     ) -> Self {
+        host.install_birds(super::birds::BirdLand {
+            life: self.land.clone(),
+            continent: self.worker.continent.clone(),
+            kinds: std::mem::take(&mut self.birds),
+        });
         self.fixed = Some(FixedPopulation::new(host, self.worker.clone(), camps, book));
         self
     }

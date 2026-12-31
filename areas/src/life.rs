@@ -97,6 +97,20 @@ pub struct RegionLife {
     /// Trails that lead somewhere, for whoever has the eyes for them.
     #[serde(default)]
     pub trails: Vec<Trail>,
+    /// What circles over its dead; else gulls near the sea and crows (ravens) inland.
+    #[serde(default)]
+    pub birds: Option<SkyBird>,
+}
+
+/// Birds that say something from afar: over a carcass, or up out of a wood.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, serde::Serialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum SkyBird {
+    Crow,
+    Vulture,
+    Gull,
+    /// Cave land.
+    Bat,
 }
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
