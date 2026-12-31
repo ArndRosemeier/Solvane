@@ -9,8 +9,15 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Two snow ways lead out of the basin before the Sky-Roost, one to the west rim and one to the east rim. Before, only the road could be walked.
 - Three new sights: the Last Board, where a giant left his boot, his bowl and his uniform under a spoon of stone as high as a house; the Shed Wings on the west rim, the only roof up there; and the Long Stare, a giant and a dragon who froze while each waited for the other to blink. Who sits there changes with the sky.
 - On some snowy days the Second Company crosses the heights in single file behind Captain Ymra Lastfile, who still looks for somebody to report to. Six trails, and three named beasts and giants: Old Nobody, the Unblinking and the Absent Guest.
-- For makers: a strip in `flats` (`map.json`) can climb with `levels_m`, and `weather.json` has a climate `crown` of hard clear hours and driving snow. A region's file can say with `faction_gap_m` how near two sides at war may live, where 300 m leave no room.
+- For makers: several strips with `levels_m` in `flats` (`map.json`) run into each other where they meet, so a way can climb in turns. `weather.json` has a climate `crown` of hard clear hours and driving snow. A region's file can say with `faction_gap_m` how near two sides at war may live, where 300 m leave no room.
 - An uprooted tree in the Pulled Orchard of the Amber Riverlands lies on the ground and no longer over it.
+
+## 1.398 (2026-12-31)
+
+- The Sundered Fjord is wild, and some of its stones are trolls. A dead one has snow on its back. The living one is warm, has none, and breathes; it gets up when you come within eight metres. At night and in falling snow they go about, and sit down wherever they stop.
+- Two ways lead down from the plateau to the sea now. From the road the Boat Way goes down to a beach where a longboat stands upright in a piece of ice, and behind the war's eastern camp another goes down to the Whale's Strand, where a bear, the trolls or a frost drake eats, whoever is strongest that day.
+- New there as well: the ten Sitting Stones (now and then somebody counts eleven), cold lights at the height of a lantern, carriers with half the village's stores, five trails, and three named beasts. On some nights eleven dead mammoths cross the Furrows.
+- For whoever builds the open land: `statue` in a camp's recipe lets a creature wait like a stone, `levels_m` lays a beach under a cliff and a way down to it, and `tools/creatures/still_figure.py` makes a prop of any creature in any pose.
 
 ## 1.397 (2026-12-31)
 

@@ -5272,7 +5272,8 @@ mod tests {
         )
         .unwrap();
         let c = Continent::new(map, None, 10.);
-        assert!(c.height(60., 90.) > 50., "the plateau beside it stays: {}", c.height(60., 90.));
+        let (beside, way) = (c.height(130., 90.), c.height(130., 0.));
+        assert!(beside > way + 8., "the plateau beside it stays: {beside}, the way {way}");
         let mut last = c.height(-60., 0.);
         assert!((55.0..65.0).contains(&last), "{last}");
         for x in (-50..=170).step_by(10) {
