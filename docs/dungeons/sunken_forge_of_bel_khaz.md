@@ -27,6 +27,6 @@ mold walk (from here on the smiths) → Furnaces One and Two → assay → Halgr
 
 **Enemies** (`data/encounters/`, `data/bestiary/sunken_forge_of_bel_khaz.json`): five [crews](crews.md). Goblins (`khaz_scrappers`, `khaz_sluicers`) have
 a whistler who calls the shift, plate bearers with a boiler plate for a shield, and sappers; they run when their home is lost. Smiths (`khaz_prentices`,
-`khaz_pourers`, `khaz_hammers`) have strikers and oath-keepers, who raise the fallen; they never run. Eight [flues](nests.md) (`slag_crust`), two of them only from normal density up.
+`khaz_pourers`, `khaz_hammers`) have strikers and oath-keepers, who raise the fallen; they never run. Eight [flues](nests.md) (`slag_crust`), four of them only from a higher density.
 
 **Set pieces:** `game/src/dungeon/landmarks/bel_khaz.rs`. Bodies: `tools/creatures/forge_folk.py`, `tools/creatures/slag_crust.py`.

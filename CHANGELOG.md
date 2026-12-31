@@ -12,6 +12,31 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Five hidden places: who winds the hoist, the twelve nursery lamps, the goblins' crawl with the foreman's private share, the smiths' cooling pool, and a chair for a customer. Three of them are also ways round.
 - Caravan Pool Grotto: no torches burn in rooms that nobody has entered for sixty years, and the brazier no longer stands in front of the water seller.
 
+## 1.203 (2026-12-31)
+
+- Thornwall Estate, every night from eight in the evening to six: in the great hall the family sits down to its last dinner again. They eat, drink the toast and sink down one after the other, and the Lady of the house drinks last. Whoever stands in the hall is looked at.
+- A hidden way under Thornwall: behind Captain Rook's coach house a hatch goes down into his own cellar. One of its walls is not a wall, and behind it lie the cells.
+- The cell with the candle is the one where the names are scratched into the plaster.
+
+## 1.202 (2026-12-31)
+
+- The Drowned Dynamo after its first pictures: more lamps in the timekeeper's room, a shaft of daylight on the engine, and no more blue veins on the wall that looked like the current.
+
+## 1.201 (2026-12-31)
+
+- The Hollow Sun below the sun temple (level 13 to 25, west of Brambleford) is made anew. The dead who served Solenne's clock still do: drawers
+  with their pails, clerks in tall caps, acolytes with a halo of brass, and guards behind a black disc. They stand and walk in pairs.
+- Every three minutes all lamps down there turn red for half a minute, and the dead are stronger until it is over. The lamps falter first, and a
+  few rooms with white lamps are safe from it: whoever follows you there is as weak as before.
+- Five new hidden places: a tunnel that the temple's debtors dug, the clockmaker's room, the one chart that Ved did not strike, the winder's own way
+  past the last guard, and a room where it is still summer.
+- Solenne wears the eclipse behind her head.
+- Any dungeon can have such an hour now (`dark_hour`).
+
+## 1.200 (2026-12-31)
+
+- For makers: the check measures a slightly slow test twice instead of five times, so the fast tests stay inside their 2 minutes.
+
 ## 1.199 (2026-12-31)
 
 - **The Caravan Pool Grotto** under the Nomad Oasis (level 17 to 21) is made anew. Lionesses hunt there in pairs, and their keeper blows a

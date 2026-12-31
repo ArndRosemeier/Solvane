@@ -666,6 +666,7 @@ pub struct Ai {
     pub crew: crate::crew::CrewAi,
     pub nests: crate::crew::NestAi,
     pub hangs: crate::crew::HangAi,
+    pub dark_hour: crate::crew::DarkHourAi,
     pub vents: VentRules,
     pub note: String,
     pub aggro: Aggro,

@@ -1540,12 +1540,10 @@ impl Folk {
             world.set_hand_ik(e, Hand::Right, Some(HandIk::to_point(*right)))?;
             world.set_hand_ik(e, Hand::Left, Some(HandIk::to_point(*left)))?;
         }
-        world.set_label(
-            e,
-            Label::new(post.name.clone())
-                .size(15.0)
-                .color(rgb(240, 222, 180)),
-        )?;
+        // (Whoever has no name to tell has none over the head either.)
+        if !post.name.is_empty() {
+            world.set_label(e, Label::new(post.name.clone()).size(15.0).color(rgb(240, 222, 180)))?;
+        }
         world.set_room_by_position(e)?;
         post.entity = Some(e);
         world.spend_spare(began);
@@ -1595,6 +1593,17 @@ impl Folk {
         });
         let posts = posts.collect::<Result<Vec<_>, String>>()?;
         self.arrive(place, "human", posts, None)
+    }
+
+    /// How much of the ghosts among them shows, 0 to 1 (`dungeon/last_evening.rs`).
+    pub(crate) fn fade(&mut self, world: &mut World, amount: f32) -> EngineResult<()> {
+        for post in &self.givers {
+            let (Some(e), Some(ghost)) = (post.entity, &self.spec.givers[&post.id].ghost) else { continue };
+            let built = self.giver_models.get(&post.town).and_then(|all| all.iter().find(|g| g.id == post.id));
+            let scale = built.map_or(1.0, |g| g.scale);
+            self.spirits.entry(post.id.clone()).or_default().show_ghost(world, ghost.look(e, scale, amount))?;
+        }
+        Ok(())
     }
 
     /// Town watches whose posts were found since the last call: the host

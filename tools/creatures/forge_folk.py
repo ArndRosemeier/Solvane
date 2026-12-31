@@ -36,7 +36,8 @@ def box(p, look, bone, at, axes, half):
             p.flat(look, bone, q[0], q[2], q[3])
 
 
-def smith(p, hand, axis, crown):
+def smith(p, body):
+    hand, axis, crown = body["hand"], body["axis"], body["crown"]
     folk.apron(p, "scorched")
     top = hand + axis * 0.62
     side = np.cross(axis, [1.0, 0.0, 0.0])

@@ -2500,7 +2500,8 @@ mod tests {
     #[test]
     #[ignore = "slow: 100 to 180 ms on a cloud container (2026-12-20)"]
     fn authored_wonders_sit_in_open_air() {
-        check_open_air(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap(), AUTHORED);
+        // Every cave is a file of its own by now, hollows and delves too.
+        check_open_air(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap(), AUTHORED + HOLLOWS + DELVES);
     }
 
     #[test]

@@ -34,12 +34,18 @@ A walled garden estate gone to ruin on the terrace between the King's Causeway a
   - **Coordinates.** Ordinary camps in `data/encounters/thornwall_estate.json` are in estate-local metres, and `Camp::place_in_site` turns formation, facing, shelter and patrol with the lane. What `crews` and `clashes` name is in world metres, as in every other place. `everybody_of_the_estate_can_walk_their_round` (slow, 1 minute) walks every leg.
   - The manor is haunted on every floor. A camp in a building gives `y`, the height of its floor over the gate (hall 2.0, gallery 6.2, chambers 10.4); `every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor` checks them.
 - **Wonders** are `thornwall_singing_fountain` and `thornwall_orangery_at_dusk` in `data/wonders.json`, under `built_sites`. Both are placed through `wonders::BuiltFrame`.
+- **The last evening** is played in the great hall each night from 20 to 6, again and again: six of the family and their guests eat, drink the toast and fall asleep over the plates, and the Lady drinks last. One place is laid and empty (Rook's).
+  - The table, the people and what they do second by second are data: `data/looks/last_evening.json`, a round of 48 s on the world's clock, so every seat of a party sees the same moment. Places are in the estate's own metres (`u`, height, `v`).
+  - The code is `game/src/dungeon/last_evening.rs`, a `Folk` of nameless people. It dresses them 110 m off and forgets them at 150 m. They are a sight and no fight: nobody can target them.
+  - The Lady looks at whoever stands in the hall.
+  - A chair faces away in the clip `bench sit`: in the data, ahead of a guest is minus z.
 
 ## Under the house
 
 The underground is a warren of its own, `data/dungeons/thornwall_undercroft.json`, whose `place` is the estate. Its rooms are given in the estate frame (floor at 19.437 m).
 
 - **Ways in.** The grate in the kitchen garden (`[-26, 47]`) is open from the start. The dry well by the fountain (`[14, 84]`) opens from its rungs below and is the way back.
+- **Rook's hatch**, the way nobody tells of. Behind the coach house (`[48.6, 60.7]`, between its back wall and the garden wall) an open hatch drops into the captain's own cellar with one bruiser to mind it. Its far wall is false (`tw_rooks_wall`): footprints lead up to it and it lets a draught through. Behind it is the gallery of the cells, beside the one with the candle, and Rook's words to a prisoner he came too late for.
 - **The Wine Cellars** (15–17): the great tuns under the grate's one shaft of daylight, and the butler's bottle store.
 - **The Boat Cellar and the Cells** (16–18): the smugglers' quay on black water with its river gate, and two tiers of cells round a chained post. One cell has a candle and the names of those who were kept there (`thornwall/tally`).
 - **The Root Cellar** (17–19): where the briar broke through the larder wall, and the foot of the well.
@@ -57,5 +63,7 @@ The underground is a warren of its own, `data/dungeons/thornwall_undercroft.json
 1. Start outside the gate: `SOLVANE_DEMO=0 SOLVANE_SHOT=landscape SOLVANE_CLOCK=stop SOLVANE_AT=1319.4,-298.3`.
 2. Move the camera with `SOLVANE_TOUR` cameras given in estate coordinates.
 3. Shoot at 960x540. A run of ten views takes about 12 minutes on the cloud machine, which needs its swap file on.
+
+The last evening alone, in the real hall, takes a minute with the example `folk`: `FOLK_EVENING=<second of the round> FOLK_HALL=1 FOLK_STEP_S=2 FOLK_FROM='14,5,104' FOLK_TO='6,3,110'` (switches: [calibration/townsfolk](../../calibration/townsfolk/README.md)).
 
 The concept views and the paint-overs of the game frames, with their work list, are in [calibration/thornwall](../../calibration/thornwall/reference/README.md). The slow survey test is `game/tests/thornwall_survey.rs`.

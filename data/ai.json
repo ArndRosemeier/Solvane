@@ -116,6 +116,10 @@
     "mends_s": 12,
     "gets_up": {"id": "gets_up", "duration": 1.6, "tags": ["stun"], "cc": "stun", "unresistable": true}
   },
+  "dark_hour": {
+    "note": "What the dark hour of a dungeon does (`dark_hour` in data/dungeons/<id>.json, docs/dungeons/dark_hours.md). Every enemy of the place that stands where the light has turned has the status `stronger` until the light is as it was, or until it steps into a room that is spared.",
+    "stronger": {"id": "dark_hour", "duration": 30, "tags": ["buff"], "mods": [{"stat": "damage_done_pct", "value": 0.2}, {"stat": "melee_haste", "value": 0.1}]}
+  },
   "hangs": {
     "note": "Whoever waits under the roof (`hangs` in data/encounters/<map>.json, docs/dungeons/hangs.md). It lets go when a visitor comes as near as its own `hangs` says, or hurts it from afar, but not while `at_once` others fight that visitor. The fall takes `drops_s` seconds, and after it the body needs `gathers_s` before it strikes. Home again it rests `rests_s` seconds and climbs back up, over `climbs_s`, when no visitor is within `clear_m` metres. Whoever has a tag of `on_a_rope` does not cling with its claws but hangs from a rope, the right way up. One of the `fire_eaters` hangs by its feet, and the lamps within `lamps_m` burn at the share `waits` of their strength (`fights`: while it is down). Whoever stands as a statue (`statue`, docs/dungeons/statues.md) waits by the same numbers, needs `wakes_s` to wake, and is stone again after the rest.",
     "on_a_rope": ["skeleton"],

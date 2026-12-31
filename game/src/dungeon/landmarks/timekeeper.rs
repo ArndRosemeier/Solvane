@@ -137,12 +137,12 @@ pub(super) fn prepare(k: &mut Works) -> EngineResult<()> {
         stains: 0.49,
     })?;
     let mut wheel = place;
-    wheel.tint = rgb(206, 194, 182);
+    wheel.tint = rgb(148, 146, 140);
     k.show(art, vec![wheel]);
     let at = place
         .to_matrix()
         .transform_point3(Vec3::new(0., -0.5, -1.65));
-    k.light(Lamp::point(at, rgb(235, 206, 168), 0.86, 5.25).shadows(false));
+    k.light(Lamp::point(at, rgb(255, 196, 128), 2.6, 9.).shadows(false));
     Ok(())
 }
 

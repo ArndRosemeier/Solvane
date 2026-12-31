@@ -7606,6 +7606,22 @@
    "take": "ui/lever.t3",
    "mode": "one"
   },
+  "ui/light_returns_1.ogg": {
+   "seconds": 4.0,
+   "peak_db": -19.0,
+   "rms_db": -32.2,
+   "prompt": "The sound of a huge old iron wheel far below the floor rolling back with a long sigh and settling with one soft low clank, relief, quiet, no music, no voices, no melody, no music",
+   "take": "ui/light_returns.t1",
+   "mode": "one"
+  },
+  "ui/light_turns_1.ogg": {
+   "seconds": 5.5,
+   "peak_db": -14.5,
+   "rms_db": -28.4,
+   "prompt": "The sound of a huge old iron wheel far below the floor grinding slowly into place, then one very deep bronze stroke that swells and hums, dark and heavy, no music, no voices, no melody, no music",
+   "take": "ui/light_turns.t1",
+   "mode": "one"
+  },
   "ui/loot_exquisite_1.ogg": {
    "seconds": 2.2,
    "peak_db": -2.8,

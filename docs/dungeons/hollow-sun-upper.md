@@ -4,7 +4,7 @@
 somebody comes near.
 
 Levels 5 to 13, for one player. West of Brambleford: the Pickers' Gate (-160, -1050) leads into the arcade (5 to 9), the Watch Gate
-(-160, -1300) into the court (10 to 13). The three parts below are a task of their own.
+(-160, -1300) into the court (10 to 13). [The three parts below](hollow-sun-lower.md) have a page of their own.
 
 ## The arcade: Nix's gang
 
