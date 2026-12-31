@@ -1,0 +1,23 @@
+{
+  "note": "A troll with what it found, and sometimes a young one.",
+  "id": "crown_trolls",
+  "name": "Frost trolls at their bones",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "frost_troll",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "frost_troll",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

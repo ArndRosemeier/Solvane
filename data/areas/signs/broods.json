@@ -1,0 +1,59 @@
+{
+  "note": "Two of the Broods: egg shells laid in a ring, a pennant that reads the wind, and a cold light, because a fire makes smoke and smoke spoils the air for those who fly.",
+  "things": [
+    {
+      "prop": "egg_shell",
+      "count": [
+        3,
+        4
+      ],
+      "ring": [
+        1.4,
+        2.6
+      ],
+      "stays": true
+    },
+    {
+      "prop": "bedroll",
+      "count": [
+        2,
+        2
+      ],
+      "ring": [
+        3,
+        4
+      ],
+      "faces_in": true
+    },
+    {
+      "prop": "rag_stake",
+      "count": [
+        2,
+        3
+      ],
+      "ring": [
+        5,
+        8
+      ],
+      "upright": true
+    },
+    {
+      "prop": "canvas_bundle",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        3.6,
+        5
+      ]
+    }
+  ],
+  "fire": {
+    "burns": "cold",
+    "up_m": 0.5,
+    "flames": 0.35,
+    "light": 2.0,
+    "range_m": 11
+  }
+}

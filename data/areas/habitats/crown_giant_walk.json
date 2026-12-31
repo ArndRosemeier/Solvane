@@ -1,0 +1,28 @@
+{
+  "note": "A giant crosses open snow only when the snow is in the air as well. The drakes taught them that.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 1.0,
+    "wood": 0.9,
+    "tor": 0.9,
+    "outcrop": 0.8,
+    "boulder_field": 0.7
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 340,
+  "way": "loner",
+  "active": [
+    "snow",
+    "fog",
+    "rain"
+  ],
+  "resident_chance": 0.88
+}

@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Aurora Peaks (levels 50 to 60) are wild now. Up there the wind decides: under a clear sky drakes hunt the open snow, and when snow drives nothing flies, and the giants and trolls walk. The weather turns every few hours, with a dark hour between, so that you see it coming.
+- Two snow ways lead out of the basin before the Sky-Roost, one to the west rim and one to the east rim. Before, only the road could be walked.
+- Three new sights: the Last Board, where a giant left his boot, his bowl and his uniform under a spoon of stone as high as a house; the Shed Wings on the west rim, the only roof up there; and the Long Stare, a giant and a dragon who froze while each waited for the other to blink. Who sits there changes with the sky.
+- On some snowy days the Second Company crosses the heights in single file behind Captain Ymra Lastfile, who still looks for somebody to report to. Six trails, and three named beasts and giants: Old Nobody, the Unblinking and the Absent Guest.
+- For makers: a strip in `flats` (`map.json`) can climb with `levels_m`, and `weather.json` has a climate `crown` of hard clear hours and driving snow. A region's file can say with `faction_gap_m` how near two sides at war may live, where 300 m leave no room.
+- An uprooted tree in the Pulled Orchard of the Amber Riverlands lies on the ground and no longer over it.
+
 ## 1.390 (2026-12-31)
 
 - The Veil-Scarred Basin is wild now. Stone figures stand about in it, and all of them look at the place where the basilisk lay that they met. Find a ring of them and you know whose stone it is, today or tomorrow.

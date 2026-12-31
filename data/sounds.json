@@ -442,6 +442,7 @@
     "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
     "old_answer": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 120},
     "windfall": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
+    "second_captain": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 110},
     "walking_hive": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 110},
     "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
     "the_grey_mother": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 90},

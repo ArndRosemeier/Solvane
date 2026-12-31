@@ -1,0 +1,25 @@
+{
+  "note": "Two of the Thanes who hold a place until the sky clears (`holders` of the Aurora Peaks).",
+  "id": "crown_thanes",
+  "name": "Stoneborn post",
+  "faction": "stoneborn_thanes",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "kraghold_exile",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "kraghold_exile",
+      "count": [
+        1,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

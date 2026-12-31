@@ -1,0 +1,26 @@
+{
+  "note": "On clear nights only, on open snow, far from every fire.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 1.0,
+    "wood": 0.9,
+    "tor": 0.9,
+    "outcrop": 0.8,
+    "boulder_field": 0.7
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 260,
+  "way": "loner",
+  "active": [
+    "night clear"
+  ],
+  "resident_chance": 0.88
+}

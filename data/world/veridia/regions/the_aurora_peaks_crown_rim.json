@@ -1,5 +1,5 @@
 {
-  "note": "Above the tree line: frost drakes, polar war bears, frost troll bands, and rarely a crystal wyrm.",
+  "note": "The wind decides. Under a clear sky everything with wings hunts; when snow drives, nothing flies, and the giants and trolls walk (docs/overland/the_aurora_peaks_crown_rim.md).",
   "levels": {
     "anchors": [
       {
@@ -10,27 +10,541 @@
         "level": 56,
         "radius_m": 320,
         "note": "The last climb above the fjord"
+      },
+      {
+        "at": [
+          1850,
+          -7120
+        ],
+        "level": 58,
+        "radius_m": 240,
+        "note": "The west rim"
+      },
+      {
+        "at": [
+          3000,
+          -7220
+        ],
+        "level": 59,
+        "radius_m": 240,
+        "note": "The east rim"
+      },
+      {
+        "at": [
+          2720,
+          -7030
+        ],
+        "level": 56,
+        "radius_m": 180,
+        "note": "The Long Stare"
+      },
+      {
+        "at": [
+          1780,
+          -6900
+        ],
+        "level": 54,
+        "radius_m": 200,
+        "note": "The gull shelf"
       }
     ]
   },
-  "pockets": {},
+  "pockets": {
+    "outcrop": 5,
+    "boulder_field": 5,
+    "tor": 4,
+    "gully": 2,
+    "fallen_giant": 2
+  },
   "pack_slope": 0.42,
   "life": [
     {
-      "recipe": "frost_trolls",
-      "per_km2": 18
+      "recipe": "crown_drake",
+      "per_km2": 9
     },
     {
-      "recipe": "polar_bears",
-      "per_km2": 18
+      "recipe": "crown_wyrm",
+      "per_km2": 6
     },
     {
-      "recipe": "frost_drakes",
-      "per_km2": 18
+      "recipe": "crown_troll",
+      "per_km2": 8
     },
     {
-      "recipe": "crystal_wyrm_hunt",
+      "recipe": "crown_giant_walk",
+      "per_km2": 11
+    },
+    {
+      "recipe": "crown_bear",
+      "per_km2": 6
+    },
+    {
+      "recipe": "crown_thane_pair",
+      "per_km2": 9
+    },
+    {
+      "recipe": "crown_brood_pair",
       "per_km2": 6
     }
-  ]
+  ],
+  "holders": [
+    {
+      "note": "The table in the lee of the spoon. Whoever comes in from the weather sits down at it; nobody knows whose uniform that is.",
+      "place": "last_board",
+      "offset_m": [
+        4,
+        6
+      ],
+      "who": [
+        {
+          "recipe": "crown_giant",
+          "weight": 4,
+          "sign": "giants",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        },
+        {
+          "recipe": "crown_thanes",
+          "weight": 3,
+          "sign": "thanes",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        },
+        {
+          "recipe": "crown_brood",
+          "weight": 2,
+          "sign": "broods",
+          "active": [
+            "clear"
+          ]
+        },
+        {
+          "recipe": "crown_bear_rest",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The shed wings keep the snow off whoever is under them. The Broods come to look after it, everybody else to sleep.",
+      "place": "shed_wing",
+      "offset_m": [
+        3,
+        6
+      ],
+      "who": [
+        {
+          "recipe": "crown_brood",
+          "weight": 4,
+          "sign": "broods",
+          "active": [
+            "clear"
+          ]
+        },
+        {
+          "recipe": "crown_drake_rest",
+          "weight": 2,
+          "sign": "drakes",
+          "active": [
+            "clear"
+          ]
+        },
+        {
+          "recipe": "crown_trolls",
+          "weight": 3,
+          "sign": "beasts",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        },
+        {
+          "recipe": "crown_thanes",
+          "weight": 2,
+          "sign": "thanes",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Between the two who stare. Both sides count here, and neither has ever counted a blink.",
+      "place": "long_stare",
+      "offset_m": [
+        0,
+        7
+      ],
+      "who": [
+        {
+          "recipe": "crown_thanes",
+          "weight": 3,
+          "sign": "thanes",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        },
+        {
+          "recipe": "crown_brood",
+          "weight": 3,
+          "sign": "broods",
+          "active": [
+            "clear"
+          ]
+        },
+        {
+          "recipe": "crown_trolls",
+          "weight": 1,
+          "sign": "beasts",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Bare rock: warm in the sun, and the only thing to sit behind when it blows.",
+      "kind": "outcrop",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "crown_drake_rest",
+          "weight": 3,
+          "sign": "drakes",
+          "active": [
+            "clear"
+          ]
+        },
+        {
+          "recipe": "crown_thanes",
+          "weight": 2,
+          "sign": "thanes",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        },
+        {
+          "recipe": "crown_bear_rest",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Boulders: a troll fits between two of them.",
+      "kind": "boulder_field",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "crown_trolls",
+          "weight": 3,
+          "sign": "beasts",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        },
+        {
+          "recipe": "crown_bear_rest",
+          "weight": 2,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "crown_brood",
+          "weight": 2,
+          "sign": "broods",
+          "active": [
+            "clear"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "High rock, from which one sees weather come.",
+      "kind": "tor",
+      "most": 1,
+      "who": [
+        {
+          "recipe": "crown_drake_rest",
+          "weight": 3,
+          "sign": "drakes",
+          "active": [
+            "clear"
+          ]
+        },
+        {
+          "recipe": "crown_brood",
+          "weight": 2,
+          "sign": "broods",
+          "active": [
+            "clear"
+          ]
+        },
+        {
+          "recipe": "crown_giant",
+          "weight": 2,
+          "sign": "giants",
+          "active": [
+            "snow",
+            "fog",
+            "rain",
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    }
+  ],
+  "great": {
+    "note": "On some days something big crosses the heights, once: the whole Second Company in single file, when nothing can see it from above; a wyrm against the stars; or a giant and a drake who met because the weather changed too fast. Most days have nothing.",
+    "often": 0.4,
+    "may": [
+      {
+        "id": "second_company",
+        "what": "crosses",
+        "who": [
+          "second_captain",
+          "frost_giant",
+          "frost_giant",
+          "frost_giant",
+          "frost_giant"
+        ],
+        "weight": 4,
+        "times": [
+          "snow",
+          "fog"
+        ],
+        "apart_m": 5.5
+      },
+      {
+        "id": "wyrm_over_the_rim",
+        "what": "flies_over",
+        "who": [
+          "crystal_wyrm"
+        ],
+        "weight": 3,
+        "times": [
+          "night clear"
+        ]
+      },
+      {
+        "id": "the_sky_cleared",
+        "what": "fights",
+        "who": [
+          "frost_giant"
+        ],
+        "foes": [
+          "frost_drake"
+        ],
+        "weight": 2,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "drake_over_the_rim",
+        "what": "flies_over",
+        "who": [
+          "great_drake"
+        ],
+        "weight": 1,
+        "times": [
+          "day clear"
+        ]
+      }
+    ]
+  },
+  "trails": [
+    {
+      "id": "one_boot_on",
+      "note": "Very large feet: the right one in a boot, the left one bare. They were in no hurry.",
+      "maker": "people",
+      "who": "a giant with one boot on",
+      "count": [
+        1,
+        1
+      ],
+      "prints": [
+        "boot"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2002,
+          -6950
+        ],
+        [
+          2095,
+          -6860
+        ]
+      ],
+      "leads": {
+        "place": "a stone spoon as high as a house"
+      }
+    },
+    {
+      "id": "carried_the_wing",
+      "note": "Many clawed feet, and between them something so wide that it has swept the snow flat.",
+      "maker": "people",
+      "who": "many who carried something wide",
+      "count": [
+        5,
+        8
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          1912,
+          -7190
+        ],
+        [
+          1934,
+          -7262
+        ]
+      ],
+      "leads": {
+        "place": "two wings without a dragon"
+      }
+    },
+    {
+      "id": "nobodys_feet",
+      "note": "White fur, large paws. They walk in a ring round every camp, and nobody has ever said a word about it.",
+      "maker": "old_nobody",
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "hair"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          2820,
+          -6882
+        ],
+        [
+          2812,
+          -6830
+        ]
+      ],
+      "leads": {
+        "named": "old_nobody"
+      }
+    },
+    {
+      "id": "stops_in_the_open",
+      "note": "Four clawed feet cross the snow, longer and longer apart, and stop in the middle of it. What it carried was too heavy.",
+      "maker": "frost_drake",
+      "prints": [
+        "claw"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          2690,
+          -6990
+        ],
+        [
+          2752,
+          -6960
+        ]
+      ],
+      "leads": {
+        "buried": "What the drake let go"
+      }
+    },
+    {
+      "id": "north_without_collars",
+      "note": "Small bare feet, dozens, all northward, and one pair of very large boots behind them that takes care not to step on any.",
+      "maker": "people",
+      "who": "many barefoot, and one giant behind them",
+      "count": [
+        8,
+        12
+      ],
+      "prints": [
+        "boot"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          2804,
+          -6798
+        ],
+        [
+          2844,
+          -6794
+        ]
+      ],
+      "leads": {
+        "buried": "Forty open collars"
+      }
+    },
+    {
+      "id": "relief_of_the_watch",
+      "note": "The same way, there and back, so often that the snow has turned to ice in it. It ends at somebody who sits very still.",
+      "maker": "people",
+      "who": "the watch and its relief",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2690,
+          -7040
+        ],
+        [
+          2720,
+          -7070
+        ]
+      ],
+      "leads": {
+        "place": "two who stare at each other"
+      }
+    }
+  ],
+  "faction_gap_m": 70
 }

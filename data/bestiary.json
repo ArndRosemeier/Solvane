@@ -1353,7 +1353,7 @@
       "pace": "heavy",
       "levels": [
         46,
-        54
+        60
       ],
       "rank": "standard",
       "where": [
@@ -3530,7 +3530,7 @@
     {"id": "shift_clinker", "name": "Shift clinker", "family": "elemental_fire", "levels": [10, 12], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
     {"id": "slag_wing", "name": "Slag-wing", "family": "dragonkin", "levels": [12, 15], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
     {"id": "great_borer", "name": "Great borer", "family": "borer", "levels": [10, 24], "rank": "veteran", "where": ["cinderwick_the_brass_quays"], "note": "Has eaten its way so deep that it seldom comes up (`great` in a region's file, `comes_up`). The ground knocks before it does."},
-    {"id": "great_drake", "name": "Great drake", "family": "dragonkin", "levels": [14, 60], "rank": "veteran", "where": ["cinderwick_the_brass_quays", "the_ironspine_highlands", "the_steam_vent_valleys", "the_verdant_rim_jungles"], "note": "Flies over the land on some days (`great` in a region's file, `flies_over`). It comes down on whoever stays in the open under it."},
+    {"id": "great_drake", "name": "Great drake", "family": "dragonkin", "levels": [14, 60], "rank": "veteran", "where": ["the_aurora_peaks_crown_rim", "cinderwick_the_brass_quays", "the_ironspine_highlands", "the_steam_vent_valleys", "the_verdant_rim_jungles"], "note": "Flies over the land on some days (`great` in a region's file, `flies_over`). It comes down on whoever stays in the open under it."},
     {"id": "slag_crust", "name": "Slag crust", "family": "construct", "levels": [11, 14], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
     {"id": "oreheart", "name": "Oreheart elemental", "family": "construct", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "brass_picker", "name": "Brass picker", "family": "humanoid", "levels": [5, 7], "rank": "standard", "where": ["brambleford_vale"], "note": "The pickers have stripped the little sun inside the south gate for parts."},
@@ -4407,6 +4407,122 @@
         }
       ],
       "note": "Named rare (data/world/veridia/rares.json): a bear that has lived in one hollow trunk so long that the trunk no longer comes off."
+    },
+    {
+      "id": "second_captain",
+      "name": "Captain Ymra Lastfile",
+      "zone": "the_aurora_peaks_crown_rim",
+      "place": "Overland while it snows, at the head of the Second Company",
+      "level": 59,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 2.6,
+      "damage": 1.25,
+      "region": "veridia",
+      "guarantee_gear": true,
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "ground_slam"
+        }
+      ],
+      "note": "The Second Company left the Last Table in good order, to be relieved by the First. She has kept the file for three thousand winters and is still looking for somebody to report to. She crosses the heights on some days of snow (`great` in the region's file)."
+    },
+    {
+      "id": "absent_guest",
+      "name": "The Absent Guest",
+      "zone": "the_aurora_peaks_crown_rim",
+      "place": "Overland in bad weather, in place of a frost giant",
+      "level": 58,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 1.2,
+      "damage": 1.08,
+      "region": "veridia",
+      "relic_templates": ["The Other Boot's Lace"],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "ground_slam"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): a deserter of the Second Company, in his shirt, with one boot. He took his uniform off at the table under the spoon and never went back for it."
+    },
+    {
+      "id": "unblinking",
+      "name": "The Unblinking",
+      "zone": "the_aurora_peaks_crown_rim",
+      "place": "Overland under a clear sky, in place of a frost drake",
+      "level": 58,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "hp": 1.2,
+      "damage": 1.08,
+      "region": "veridia",
+      "relic_templates": ["Lid of the Unblinking"],
+      "abilities": [
+        {
+          "id": "unblinking_stare",
+          "name": "Do Not Blink",
+          "level": 1,
+          "cast": 2.6,
+          "cooldown": 20,
+          "range": 20,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.8
+              },
+              "type": "cold"
+            },
+            "statuses": [
+              {
+                "id": "stared_down",
+                "duration": 6,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "unblinking_stare"
+        },
+        {
+          "ability": "fire_breath"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): a pale old drake that took over the staring when the first one froze. It practises on travellers."
+    },
+    {
+      "id": "old_nobody",
+      "name": "Old Nobody",
+      "zone": "the_aurora_peaks_crown_rim",
+      "place": "Overland, at the end of a trail",
+      "level": 57,
+      "rank": "veteran",
+      "family": "ursine",
+      "hp": 1.25,
+      "damage": 1.12,
+      "region": "veridia",
+      "relic_templates": ["Nobody's Collar"],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "maul"
+        }
+      ],
+      "note": "A white bear as large as a hut that walks round every camp once a night. Everybody in the Crown knows it, and when a guard says it was nobody, this is who they mean. A trail of the Aurora Peaks ends at it."
     },
     {
       "id": "noontide",

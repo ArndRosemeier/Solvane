@@ -1,0 +1,29 @@
+{
+  "note": "A crystal wyrm that comes down to the snow on clear nights, when it can see its own light in it.",
+  "id": "crown_wyrm",
+  "name": "Crystal wyrm",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      22,
+      45
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 6.0
+  },
+  "mobs": [
+    {
+      "creature": "crystal_wyrm",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

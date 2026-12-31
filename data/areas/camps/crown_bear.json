@@ -1,0 +1,28 @@
+{
+  "note": "A white bear between the snowfields and the last spruces. Weather is all one to it.",
+  "id": "crown_bear",
+  "name": "Polar war bear",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      42
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "polar_war_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

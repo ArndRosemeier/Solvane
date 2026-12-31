@@ -126,6 +126,7 @@ fn wilderness_census() {
     pockets_have_residents_and_quiet_spaces(&c, &settled);
     // Check the final population independently of the cell index. This
     // also catches omissions where two homes straddle a region boundary.
+    let gap = |p: [f32; 2]| guide.life().regions.get(&c.map.regions[c.region_index(p[0], p[1])].id).map_or(FACTION_GAP_M, |r| r.faction_gap());
     for (i, &(at, recipe)) in homes.iter().enumerate() {
         let territory =
             Population::territory(guide.life().habitats[&recipe.id].territory_m);
@@ -135,7 +136,7 @@ fn wilderness_census() {
             if recipe.id == neighbour.id {
                 assert!(d >= territory, "{} territory at {at:?}", recipe.id);
             }
-            if d < FACTION_GAP_M {
+            if d < gap(at).max(gap(other)) {
                 if let (Some(a), Some(b)) = (&recipe.faction, &neighbour.faction) {
                     assert!(!enemies(a, b) && !enemies(b, a), "{a} and {b} near {at:?}");
                 }

@@ -71,6 +71,8 @@ pub(super) struct Claim {
     level: u32,
     seed: u64,
     faction: Option<String>,
+    /// How far off its enemies' groups live ([`crate::life::RegionLife::faction_gap`]).
+    gap: f32,
     territory: f32,
     pocket: Option<String>,
     underground: bool,
@@ -82,7 +84,7 @@ impl Claim {
     }
     pub fn reach(&self) -> f32 {
         self.territory.max(if self.faction.is_some() {
-            rules::FACTION_GAP_M
+            self.gap
         } else {
             rules::GROUP_GAP_M
         })
@@ -91,7 +93,7 @@ impl Claim {
         let d = dist(self.at, b.at);
         d < rules::GROUP_GAP_M
             || (self.recipe == b.recipe && d < self.territory)
-            || (d < rules::FACTION_GAP_M
+            || (d < self.gap.max(b.gap)
                 && matches!((&self.faction,&b.faction),(Some(x),Some(y)) if enemies(x,y)||enemies(y,x)))
     }
 }
@@ -252,7 +254,7 @@ impl Survey<'_> {
                     || r.faction.as_ref().is_some_and(|f| {
                         self.guide
                             .fixed
-                            .within_enemy(p, f, self.enemies, rules::FACTION_GAP_M)
+                            .within_enemy(p, f, self.enemies, rl.faction_gap())
                     })
                 {
                     return 0.;
@@ -282,6 +284,7 @@ impl Survey<'_> {
             level,
             seed,
             faction,
+            gap: rl.faction_gap(),
             territory,
             pocket: feature.map(|f| f.1.to_owned()),
             underground,
