@@ -19,11 +19,10 @@ pub(crate) use city::warder;
 pub(crate) use entries::piers;
 pub(crate) use scatter::dress;
 
-pub(crate) const DEEP_ROOMS: [&str; 6] = [
+pub(crate) const DEEP_ROOMS: [&str; 5] = [
     "drive",
     "night_market",
     "net_pier",
-    "anchors",
     "procession",
     "heart",
 ];
@@ -120,7 +119,6 @@ impl Plan {
                 "drive" => machines::drive(&mut r, w)?,
                 "night_market" => shores::market(&mut r, w)?,
                 "net_pier" => shores::pier(&mut r, w)?,
-                "anchors" => city::towers(&mut r, w)?,
                 "procession" => city::boulevard(&mut r, w)?,
                 "heart" => machines::heart(&mut r, w)?,
                 _ => unreachable!(),

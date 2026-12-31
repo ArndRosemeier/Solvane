@@ -709,7 +709,9 @@ impl<'a> Reach<'a> {
             let steps = a.distance(b).ceil().max(1.) as usize;
             (0..=steps).all(|k| {
                 let p = a.lerp(b, k as f32 / steps as f32);
-                let reached = !self.free(p.x, p.y, p.z) || self.at(p);
+                // (Where there is no floor one swims: `walk_line` has seen to that.)
+                let swum = self.w.floor_below((p + Y * 1.5).to_array(), 3.).is_none();
+                let reached = swum || !self.free(p.x, p.y, p.z) || self.at(p);
                 if !reached {
                     println!("nobody gets to {p:.1}");
                 }
@@ -727,7 +729,7 @@ fn walk_line(
     fixed: &[(engine::prelude::Place, Vec3)],
     solid_free: &mut impl FnMut(&str, Vec3),
 ) {
-    let mut last = None::<f32>;
+    let (mut last, mut swum) = (None::<f32>, false);
     for segment in points.windows(2) {
         let [a, b] = [segment[0], segment[1]].map(Vec3::from_array);
         let steps = a.distance(b).ceil() as usize;
@@ -749,6 +751,14 @@ fn walk_line(
             // So does the ground of an open pit, right up to the rooms that lie in it.
             let near = if floor.is_none() { 4. } else { 0.4 };
             let outside = land.map(|c| c.drawn_height(p.x, p.z)).filter(|g| (g - p.y).abs() < near);
+            // One swims where a way opens into deep water: the surface is right over it, or was
+            // before the rock's lip, until there is a floor again.
+            let deep = || w.water_level(p.x, p.z).is_some_and(|l| l > p.y + 1. && l < p.y + 14. && w.clear_line(p.to_array(), [p.x, l, p.z]));
+            swum = floor.or(outside).is_none() && w.open(p.to_array()) > 0. && (swum || deep());
+            if swum {
+                last = None;
+                continue;
+            }
             let floor = floor.or(outside).unwrap_or_else(|| panic!("{id} has no support at {p:?}"));
             if let Some(y) = last {
                 assert!((floor - y).abs() < 0.72, "{} {p:?} {floor} {y}", id);

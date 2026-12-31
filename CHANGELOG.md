@@ -8,6 +8,42 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Cinderwick's Under-Vaults: the old arches are of weathered brick now instead of bright red stone.
 - The Veil of Flame: a patch of basalt beside the paving no longer flickers, and nobody walks through the mages' table or the king's chair.
 
+## 1.277 (2026-12-31)
+
+- The Buried City under Cinderwick: the soldiers on the bridges and the drowned watch on the quays notice whoever walks up to them. Until now they let everybody pass and only fought back when struck.
+- The neighbour on the city's west boulevard has moved up the street and no longer sees into the procession hall, which is meant to be quiet.
+
+## 1.276 (2026-12-31)
+
+- **Blackwater** after its first pictures: nets hang along the jetty, with barrels, crates and rope on the planks; needles of rock stand in the lake and hang over it; the three secret rooms hold more; the big net, the gate and the last ferry have lamps.
+
+## 1.275 (2026-12-31)
+
+The game starts again: a strongbox under Cinderwick stood in a passage that the rebuilt Inverted Towers no longer have.
+
+- The strongbox stands in the bell chamber now, below the towers on the way to the Buried City.
+
+## 1.274 (2026-12-31)
+
+A second look at the first dungeons (level 2 to 9), walked from the way in to the boss.
+
+- The Boiler Sink: a glowing grate lies in the first room, so one sees the warmth the rats came for.
+- The Copper Lode: light beside the first two borers, who stood in the dark. The bowls of glowing ore sit in the ground and no longer seem to float.
+- The rats' halls under Cinderwick's market: the filth on the floor no longer looks like cut paper.
+- Barrow-Hill: the pair that goes round with the lamp is fair for a shadow knight alone.
+- The Sky-Roost: the honour guard comes one or two at a time, so nobody meets the whole table at once.
+
+## 1.273 (2026-12-31)
+
+- **The Inverted Towers under Cinderwick, made anew** (level 15 to 19). Three marble towers hang upside down
+  on chains over a lake, joined by walks without a rail. Stone watchmen guard them. They stand among dead
+  ones with a lantern in the chest, and when they wake they shove. Whoever goes over the edge lands in the
+  water and climbs back up by one of two stairs. The Warden of Chains waits on top of the first tower. The
+  masons left a way of their own, and one lodger never moved out. Ways in: the cooling chute from the east side
+  of the Underways, the bracket stair from the Cartographer's Turn, or up from the Buried City.
+- For builders: walks that hang on chains (`"kind": "hung"`), props on a room's ledge, and a tool that shows
+  whose land overlaps (`--example bounds`).
+
 ## 1.272 (2026-12-31)
 
 - The Veil of Flame after its first pictures: the basalt outside no longer sticks through the walls and the roof of the mould house, its street watch walks a round on which nobody trips, and a bronze gallery of the Spire holds together.
