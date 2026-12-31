@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The game starts again. Since the Soot-Glass Caldera got its places that change hands (1.381), two kinds in the Verdant Rim next door had no room left, and that stopped the start. They are taken out of the Rim's list.
-
 ## 1.382 (2026-12-31)
 
 - In the Whispering Deepwood one of the dwarves' trails no longer ends on a rock nobody can climb, and the great silver-veined stump is solid in its middle.
