@@ -809,6 +809,8 @@ pub mod fixtures {
     pub const TWELFTH_CHAIR: &str = "conclave_chair";
     pub const PORTERS_TALLY: &str = "hall_toll";
     pub const GUEST_LAW: &str = "sky_guest_rule";
+    /// The giants' orders to the sappers under the Sky-Roost.
+    pub const SIEGE_ORDER: &str = "sky_siege_order";
     /// The wreckers' book by the cook fire of Saltwick Cut.
     pub const WRECK_BOOK: &str = "saltwick_wreck_book";
     /// The cradle and the roll of Vane's Crossing.
@@ -836,7 +838,7 @@ pub mod fixtures {
     pub(super) const ALL: &[&str] = &[
         "thirteenth_hour/bill", "thirteenth_hour/ledger", "thirteenth_hour/volume",
         "thirteenth_hour/bowl", "thirteenth_hour/notice", "thirteenth_hour/invitation",
-        EXILE_WRIT, KEEPERS_WARNING, INDEX_CARD, CONCLAVE_MINUTES, TWELFTH_CHAIR, PORTERS_TALLY, GUEST_LAW, VEIL_SILL,
+        EXILE_WRIT, KEEPERS_WARNING, INDEX_CARD, CONCLAVE_MINUTES, TWELFTH_CHAIR, PORTERS_TALLY, GUEST_LAW, SIEGE_ORDER, VEIL_SILL,
         LAMP_DOCKET, VALVE_LEDGER, LAMP_MOLD,
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,

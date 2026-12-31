@@ -3,6 +3,7 @@
 //! the next camp in `rings` who are not fighting yet come for the visitor, guards that stood
 //! there like statues among them. It rings on while the fight lasts, one camp each time.
 //! Whoever breaks it first, or is done before it has wound itself up, meets nobody else.
+//! One that can be `held` (a great anvil) is silent while a visitor stands beside it.
 
 use super::super::crew::CrewWord;
 use super::super::{Host, UnitId};
@@ -13,7 +14,11 @@ impl Host {
     /// One look at the bell of `camp`.
     pub(super) fn bell_hears(&mut self, camp: usize, bell: UnitId, now: f32) {
         let stirs = self.nests.open.get(&camp).and_then(|o| o.stirs);
-        let Some(foe) = self.fight_near_bell(camp, bell) else {
+        let held = self.bell_held(bell);
+        if held && stirs.is_some() {
+            self.crew_says(bell, CrewWord::CalmsDown);
+        }
+        let Some(foe) = self.fight_near_bell(camp, bell).filter(|_| !held) else {
             if let Some(open) = self.nests.open.get_mut(&camp) {
                 open.stirs = None;
             }
@@ -34,6 +39,13 @@ impl Host {
                 }
             }
         }
+    }
+
+    /// Somebody stands beside it who keeps it silent.
+    fn bell_held(&self, bell: UnitId) -> bool {
+        let Some(held) = self.source(bell).and_then(|s| s.held.as_ref()) else { return false };
+        let at = self.mobs[&bell].feet;
+        self.players.values().any(|p| p.dead_since.is_none() && interaction(at, p.feet) <= held.within_m)
     }
 
     /// The visitor of the nearest fight in its hearing. Blows on the bell itself are none.

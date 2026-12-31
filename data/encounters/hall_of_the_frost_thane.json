@@ -1,29 +1,54 @@
 {
+  "sides": [
+    {"name": "Skadi’s frost giants", "camps": ["hall_west_bastion", "hall_ramparts", "hall_middle_bastion", "hall_east_bastion", "hall_undercroft", "hall_lower_benches", "hall_kitchen_hearth", "hall_mead_hall", "hall_mead_hall_to_oath_table", "hall_oath_table", "hall_bench_giants"], "apart": ["hall_kitchen_hearth", "hall_mead_hall", "hall_mead_hall_to_oath_table"], "may_lose": 3},
+    {"name": "Hrungnir’s berserkers", "camps": ["hall_barracks", "hall_barracks_racks", "hall_bellows", "hall_quench", "hall_rune_anvil", "hall_stair_guard", "hall_petitioners", "hall_gate_carls"], "apart": ["hall_barracks_racks", "hall_quench", "hall_petitioners"], "may_lose": 3}
+  ],
+  "clashes": [{"at": [4688, 90.2, -6411], "size": 1}, {"at": [4898, 104, -6312], "size": 2}],
+  "crews": [
+    {"id": "hall_gate_carls", "name": "Hrungnir’s men",
+      "home": {"at": [4730, 88, -6474], "mobs": [{"creature": "obsidian_carl", "level": 52, "at": [0, 0], "yaw_deg": -90}]},
+      "pairs": [
+        {"id": "hall", "round": [[4726, 88, -6473.5], [4712, 88.8, -6461], [4700, 89.6, -6448], [4695, 90, -6426]], "pause_s": [5, 11], "rest_s": 60, "mobs": [{"creature": "obsidian_carl", "level": 51, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "works", "from": "normal", "round": [[4734, 88, -6474], [4745, 88, -6471.2], [4760, 88, -6471.2], [4768, 88, -6473], [4774.5, 88, -6472], [4786.5, 85.2, -6461.7], [4790, 84.1, -6455]], "pause_s": [5, 11], "rest_s": 80, "mobs": [{"creature": "obsidian_carl", "level": 53, "at": [0, 0], "yaw_deg": 0}]}
+      ],
+      "at_loss": {"do": "hold"}},
+    {"id": "hall_bench_giants", "name": "Skadi’s table",
+      "home": {"at": [4808, 102, -6338], "mobs": [{"creature": "frost_giant", "level": 53, "at": [0, 3], "yaw_deg": 90}]},
+      "pairs": [
+        {"id": "walls", "round": [[4803, 102, -6337], [4787, 102, -6336.5], [4770.4, 105.5, -6334.6], [4764, 106, -6334]], "pause_s": [5, 11], "rest_s": 60, "mobs": [{"creature": "frost_giant", "level": 52, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "stairs", "from": "normal", "round": [[4813.95, 102, -6342], [4813.95, 102, -6354], [4812.8, 101.7, -6357.8], [4803, 99.2, -6364], [4798.6, 97.9, -6366.2]], "pause_s": [5, 11], "rest_s": 80, "mobs": [{"creature": "frost_troll", "level": 52, "at": [0, 0], "yaw_deg": 0}]}
+      ],
+      "at_loss": {"do": "hold"}}
+  ],
   "camps": [
     {"id": "hall_winter_graze", "name": "Winter Graze", "at": [4560, -6420], "mobs": [{"creature": "tusk_mother_brakk", "level": 52, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "hall_gate_of_skulls", "name": "The Porter\u2019s Fire", "at": [4695.0, -6412.0], "y": 90, "mobs": [{"creature": "frost_troll", "level": 48, "at": [0.0, -4.0], "yaw_deg": -90}, {"creature": "frost_troll", "level": 49, "at": [2.0, 4.0], "yaw_deg": -90}]},
-    {"id": "hall_west_bastion", "name": "First Watch-Fire", "at": [4688.0, -6382.0], "y": 106, "mobs": [{"creature": "frost_giant", "level": 49, "at": [2.5, -3.2], "yaw_deg": 45}, {"creature": "polar_war_bear", "level": 48, "at": [4.0, -1.0], "yaw_deg": 60}]},
+    {"id": "hall_gate_of_skulls", "name": "The Porter’s Fire", "at": [4704, -6417], "y": 90, "mobs": [{"creature": "frost_troll", "level": 48, "at": [0, 0], "yaw_deg": 100}]},
+    {"id": "hall_west_bastion", "name": "First Watch-Fire", "at": [4688, -6382], "y": 106, "mobs": [{"creature": "frost_giant", "level": 49, "at": [2.5, -3.2], "yaw_deg": 45}, {"creature": "polar_war_bear", "level": 48, "at": [4, -1], "yaw_deg": 60, "from": "normal"}]},
     {"id": "hall_ramparts", "name": "Wall Walk", "at": [4697, -6380.5], "y": 106, "patrol": {"route": [[0, 0.0], [15, 2.5], [34.3, 12.6], [49, 26.5], [56.5, 40.2]], "floors": [106, 106, 106, 106, 106], "pause_s": [3, 8]}, "mobs": [{"creature": "frost_troll", "level": 50, "at": [0, 0.0]}, {"creature": "frost_troll", "level": 50, "at": [0, 3.0]}]},
     {"id": "hall_middle_bastion", "name": "The Long Shot", "at": [4733.0, -6367.0], "y": 106, "mobs": [{"creature": "frost_giant", "level": 50, "at": [1.0, -4.0], "yaw_deg": 120}]},
     {"id": "hall_east_bastion", "name": "Storm on a Chain", "at": [4757.0, -6334.0], "y": 106, "mobs": [{"creature": "blizzard_elemental", "level": 50, "at": [-4.0, 3.0], "yaw_deg": -60}, {"creature": "frost_giant", "level": 51, "at": [3.0, 4.0], "yaw_deg": -120}]},
     {"id": "hall_kennels", "name": "The Bear Pits", "at": [4740.0, -6429.0], "y": 86, "mobs": [{"creature": "polar_war_bear", "level": 49, "at": [4.0, -4.0], "yaw_deg": -90}, {"creature": "polar_war_bear", "level": 50, "at": [-1.0, 5.0], "yaw_deg": -120}]},
     {"id": "hall_deep_kennel", "name": "The Far Den", "at": [4747.0, -6426.0], "y": 86, "mobs": [{"creature": "polar_war_bear", "level": 50, "at": [0.0, 0.0], "yaw_deg": -100}, {"creature": "ice_maw_alpha", "level": 51, "at": [0.0, 0.0], "yaw_deg": -100}], "named": [[1, 0]]},
-    {"id": "hall_undercroft", "name": "Below the Benches", "at": [4790.0, -6381.0], "y": 96, "mobs": [{"creature": "frost_troll", "level": 50, "at": [-4.0, 1.0], "yaw_deg": -90}, {"creature": "frost_troll", "level": 51, "at": [3.0, -1.0], "yaw_deg": -90}]},
-    {"id": "hall_barracks", "name": "Off Watch", "at": [4743.0, -6474.0], "y": 88, "mobs": [{"creature": "frost_giant", "level": 52, "at": [-2.0, 3.0], "yaw_deg": -90}, {"creature": "obsidian_berserker", "level": 52, "at": [1.0, -3.0], "yaw_deg": -90}]},
-    {"id": "hall_barracks_racks", "name": "The Broken Oath", "at": [4761.0, -6474.0], "y": 88, "mobs": [{"creature": "obsidian_berserker", "level": 53, "at": [0.0, -3.0], "yaw_deg": -90}, {"creature": "oath_breaker_grim", "level": 55, "at": [0.0, -3.0], "yaw_deg": -90}], "named": [[1, 0]]},
-    {"id": "hall_bellows", "name": "The Bellows Crew", "at": [4792.6, -6434.4], "y": 84, "mobs": [{"creature": "blizzard_elemental", "level": 53, "at": [0.0, 0.0], "yaw_deg": 90}, {"creature": "frost_giant", "level": 53, "at": [3.6, -1.0], "yaw_deg": 45}]},
-    {"id": "hall_quench", "name": "Slag Detail", "at": [4817.0, -6442.0], "y": 84, "mobs": [{"creature": "frost_giant", "level": 54, "at": [0.2, 0.5], "yaw_deg": -60}, {"creature": "cinder_tongs", "level": 54, "at": [0.2, 0.5], "yaw_deg": -60}], "named": [[1, 0]]},
+    {"id": "hall_undercroft", "name": "Below the Benches", "at": [4790, -6381], "y": 96, "mobs": [{"creature": "frost_troll", "level": 50, "at": [-4, 1], "yaw_deg": -90}, {"creature": "frost_troll", "level": 51, "at": [3, -1], "yaw_deg": -90, "from": "normal"}]},
+    {"id": "hall_barracks", "name": "Off Watch", "at": [4743, -6474], "y": 88, "mobs": [{"creature": "obsidian_carl", "level": 52, "at": [-2, 3], "yaw_deg": -90}]},
+    {"id": "hall_barracks_racks", "name": "The Broken Oath", "at": [4761, -6474], "y": 88, "mobs": [{"creature": "obsidian_berserker", "level": 53, "at": [0, -3], "yaw_deg": -90}, {"creature": "oath_breaker_grim", "level": 55, "at": [0, -3], "yaw_deg": -90}], "named": [[1, 0]]},
+    {"id": "hall_bellows", "name": "The Bellows Crew", "at": [4792.6, -6434.4], "y": 84, "mobs": [{"creature": "obsidian_carl", "level": 53, "at": [3.6, -1], "yaw_deg": 45}, {"creature": "blizzard_elemental", "level": 53, "at": [0, 0], "yaw_deg": 90, "from": "normal"}]},
+    {"id": "hall_quench", "name": "Slag Detail", "at": [4817, -6442], "y": 84, "mobs": [{"creature": "obsidian_berserker", "level": 54, "at": [0.2, 0.5], "yaw_deg": -60}, {"creature": "cinder_tongs", "level": 54, "at": [0.2, 0.5], "yaw_deg": -60}], "named": [[1, 0]]},
     {"id": "hall_rune_anvil", "name": "Rune Anvil", "at": [4805.0, -6430.0], "y": 84, "mobs": [{"creature": "war_smith_hrungnir", "level": 54, "at": [0.0, 0.0], "yaw_deg": -180}]},
     {"id": "hall_runesteel_vault", "name": "The Runesteel Lock", "at": [4849.0, -6441.0], "y": 84, "mobs": [{"creature": "glacier_golem", "level": 54, "at": [0.0, 0.0], "yaw_deg": -90}]},
-    {"id": "hall_lower_benches", "name": "The Lower Benches", "at": [4796.0, -6338.0], "y": 102, "mobs": [{"creature": "frost_giant", "level": 53, "at": [0.0, 4.0], "yaw_deg": -90}, {"creature": "frost_giant", "level": 54, "at": [1.0, -5.0], "yaw_deg": -90}]},
-    {"id": "hall_kitchen_hearth", "name": "The Cook\u2019s End", "at": [4830.5, -6338.0], "y": 102, "mobs": [{"creature": "frost_giant", "level": 53, "at": [0.0, -2.0], "yaw_deg": -90}, {"creature": "hearth_tender_ulf", "level": 53, "at": [0.0, -2.0], "yaw_deg": -90}], "named": [[1, 0]]},
+    {"id": "hall_lower_benches", "name": "The Lower Benches", "at": [4796, -6338], "y": 102, "mobs": [{"creature": "frost_giant", "level": 53, "at": [0, 4], "yaw_deg": -90}, {"creature": "frost_giant", "level": 54, "at": [1, -5], "yaw_deg": -90, "from": "normal"}]},
+    {"id": "hall_kitchen_hearth", "name": "The Cook’s End", "at": [4830.5, -6338.0], "y": 102, "mobs": [{"creature": "frost_giant", "level": 53, "at": [0.0, -2.0], "yaw_deg": -90}, {"creature": "hearth_tender_ulf", "level": 53, "at": [0.0, -2.0], "yaw_deg": -90}], "named": [[1, 0]]},
     {"id": "hall_mead_hall", "name": "Mead Hall", "at": [4835.0, -6338.0], "y": 102, "mobs": [{"creature": "jarlkona_skadi", "level": 56, "at": [0.0, 0.0], "yaw_deg": -90}]},
-    {"id": "hall_mead_hall_to_oath_table", "name": "Cup-Bearers", "at": [4857, -6342.4], "y": 102, "patrol": {"route": [[0, 0.0], [13, -1.6], [25, -15.6], [27.1, -23.8]], "floors": [102, 100, 97.3, 96], "pause_s": [3, 8]}, "mobs": [{"creature": "obsidian_berserker", "level": 54, "at": [0, 0.0]}]},
+    {"id": "hall_mead_hall_to_oath_table", "name": "Cup-Bearers", "at": [4857, -6342.4], "y": 102, "patrol": {"route": [[0, 0.0], [13, -1.6], [25, -15.6], [27.1, -23.8]], "floors": [102, 100, 97.3, 96], "pause_s": [3, 8]}, "mobs": [{"creature": "frost_giant", "level": 54, "at": [0, 0]}]},
     {"id": "hall_rune_anvil_to_oath_table", "name": "Forge Round", "at": [4820.3, -6423.8], "y": 84, "patrol": {"route": [[0.0, 0.0], [8.5, 4.5], [29.7, 15.8], [51.0, 30.4]], "floors": [84, 84, 89.4, 95.1], "pause_s": [3, 8]}, "mobs": [{"creature": "glacier_golem", "level": 54, "at": [0, 0.0]}]},
-    {"id": "hall_oath_table", "name": "Oath Table", "at": [4888.0, -6382.0], "y": 96, "mobs": [{"creature": "frost_giant", "level": 55, "at": [-6.0, 3.0], "yaw_deg": -90}, {"creature": "frost_giant", "level": 55, "at": [1.0, -7.0], "yaw_deg": -90}]},
+    {"id": "hall_oath_table", "name": "Oath Table", "at": [4888, -6382], "y": 96, "mobs": [{"creature": "frost_giant", "level": 55, "at": [-6, 3], "yaw_deg": -90}, {"creature": "frost_giant", "level": 55, "at": [1, -7], "yaw_deg": -90, "from": "normal"}]},
     {"id": "hall_oath_stone", "name": "The Silent Witness", "at": [4894.0, -6376.0], "y": 96, "mobs": [{"creature": "glacier_golem", "level": 55, "at": [0.0, 0.0], "yaw_deg": -135}, {"creature": "rime_sentinel", "level": 56, "at": [0.0, 0.0], "yaw_deg": -135}], "named": [[1, 0]]},
-    {"id": "hall_throne_door", "name": "Housecarls", "at": [4898.0, -6326.0], "y": 104, "mobs": [{"creature": "obsidian_berserker", "level": 56, "at": [-3.4, 0.0], "yaw_deg": -180}, {"creature": "obsidian_berserker", "level": 56, "at": [3.4, 0.0], "yaw_deg": -180}]},
-    {"id": "hall_petitioners", "name": "The Petitioners\u2019 Ring", "at": [4898.0, -6310.0], "y": 104, "mobs": [{"creature": "obsidian_berserker", "level": 57, "at": [-6.0, 0.0], "yaw_deg": 150}, {"creature": "spear_bender_halvor", "level": 57, "at": [-6.0, 0.0], "yaw_deg": 150}], "named": [[1, 0]]},
-    {"id": "hall_throne", "name": "Throne", "at": [4898.0, -6300.5], "y": 104, "mobs": [{"creature": "king_torvald", "level": 58, "at": [0.0, 0.0], "yaw_deg": -180}]}
+    {"id": "hall_petitioners", "name": "The Petitioners’ Ring", "at": [4919, -6310], "y": 104, "mobs": [{"creature": "obsidian_berserker", "level": 57, "at": [0, 0], "yaw_deg": -90}, {"creature": "spear_bender_halvor", "level": 57, "at": [0, 0], "yaw_deg": -90}], "named": [[1, 0]]},
+    {"id": "hall_throne", "name": "The Long Stare", "at": [4887, -6227], "y": 64, "mobs": [{"creature": "king_torvald", "level": 58, "at": [0, 0], "yaw_deg": 18}]},
+    {"id": "hall_stair_guard", "name": "The King’s Stair", "at": [4866, -6304.5], "y": 104, "mobs": [{"creature": "obsidian_carl", "level": 56, "at": [0, -2.2], "yaw_deg": 90}, {"creature": "obsidian_carl", "level": 56, "at": [0, 2.2], "yaw_deg": 90, "from": "normal"}]},
+    {"id": "hall_stare_foot", "name": "The Last of the Housecarls", "at": [4870.4, -6250.6], "y": 64, "mobs": [{"creature": "obsidian_berserker", "level": 57, "at": [0, 0], "yaw_deg": -90}]},
+    {"id": "hall_sleeper_west", "name": "One Who Still Breathes", "at": [4866.4, -6235], "y": 64, "mobs": [{"creature": "frozen_thane", "level": 57, "at": [0, 0], "yaw_deg": 90, "statue": 6.5}]},
+    {"id": "hall_sleeper_east", "name": "One Who Still Breathes", "at": [4892, -6243], "y": 64, "mobs": [{"creature": "frozen_thane", "level": 57, "at": [0, 0], "yaw_deg": -90, "statue": 4.5, "from": "normal"}]},
+    {"id": "hall_seal_cave", "name": "The Seal Hunters’ Bear", "at": [4872, -6231], "y": 16, "mobs": [{"creature": "polar_war_bear", "level": 55, "at": [0, 0], "yaw_deg": 120}]}
   ]
 }

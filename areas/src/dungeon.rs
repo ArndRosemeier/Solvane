@@ -72,7 +72,7 @@ pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, R
 pub use delves::{
     wall_lever, LeverMount, NoteOn, Pull, LEVER_PIVOT_M,
     build_delve_checked, build_single_attempt, DelveArchetype, DelveFixture, DelvePassage,
-    DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, HazardKind, HazardPhase,
+    DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, Flies, HazardKind, HazardPhase,
     HazardZone, InfillBox, StairFlight, SumpZone, GALLERY_RAIL_HEIGHT_M, JAMB_THICKNESS_M,
     JAMB_TOP_M, JAMB_WING_M, LEAF_EMBED_X_M, LEAF_EMBED_Y_M, MAX_ATTEMPTS, PORTCULLIS_HEIGHT_M,
     PORTCULLIS_WIDTH_M,
@@ -2835,4 +2835,4 @@ mod tests {
 }
 
 mod fittings;
-pub use fittings::{ChestLook, Fitting, Fittings, Hides, VentOf, Way};
+pub use fittings::{ChestLook, Fitting, Fittings, Hides, VentOf, Way, SWOOP_LASTS_S, SWOOP_WARNS_S};

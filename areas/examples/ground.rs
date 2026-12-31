@@ -2,20 +2,18 @@
 //! `ground <x> <z> <half_m> <step_m>` prints heights (`~` under water, `#` on
 //! a road) and the dungeons that lie under it. Repeat the four numbers for
 //! more spots: the continent is only read once.
-use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
-use solvane_areas::world::WorldMap;
-use solvane_areas::Area;
 use std::sync::Arc;
 
 fn main() {
     let a: Vec<f32> = std::env::args().skip(1).map(|v| v.parse().expect("a number")).collect();
     assert!(!a.is_empty() && a.len() % 4 == 0, "<x> <z> <half_m> <step_m> ...");
     let data = solvane_base::repo::data();
-    let map = WorldMap::load(&data, "veridia").expect("map");
-    let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
-    let c = Continent::new(map, Some(patch), 8.0);
-    let warrens = Warren::load_all(&data.join("dungeons")).expect("warrens");
+    let c = solvane_areas::recipes::land_without_mesas(&data, "veridia");
+    // With the dungeons in it: their mouths and terraces shape the land.
+    let warrens: Vec<Arc<Warren>> =
+        Warren::for_continent(&data, &c).expect("warrens").into_iter().map(Arc::new).collect();
+    let c = c.with_dungeons(warrens.clone());
     for spot in a.chunks_exact(4) {
         let [x, z, half, step] = [spot[0], spot[1], spot[2], spot[3]];
         println!("\n{x} {z}");

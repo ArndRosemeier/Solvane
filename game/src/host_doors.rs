@@ -404,7 +404,7 @@ mod tests {
             let doors: Vec<_> = d["fittings"].as_array().into_iter().flatten().filter(|f| f["kind"] == "door").collect();
             for door in &doors {
                 if let Some(camp) = door.get("rouses") {
-                    assert!(camps().any(|c| &c["id"] == camp), "{site}: nobody called {camp} waits behind {}", door["id"]);
+                    assert!(camps().chain(crews()).any(|c| &c["id"] == camp), "{site}: nobody called {camp} waits behind {}", door["id"]);
                 }
                 for camp in door["used_by"].as_array().into_iter().flatten() {
                     // Of a crew of neighbours one house, `<crew>_<pair>`, has a door of its own.
