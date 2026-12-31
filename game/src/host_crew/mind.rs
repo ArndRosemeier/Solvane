@@ -28,6 +28,7 @@ impl Host {
             self.crew_at_a_loss(&mut band, now);
             for i in 0..band.walks.len() {
                 self.pair_decides(&mut band, i, now);
+                self.pair_calls(&mut band, i, now);
             }
             self.crew_leaves(&mut band, now);
             self.crews.by_id.insert(id, band);
@@ -214,6 +215,23 @@ impl Host {
                 let rest = band.crew.pairs[i].rest_s * if band.uneasy(now) { 0.5 } else { 1.0 };
                 band.walks[i] = super::Walk { task: Task::Rest, until: now + rest, due: f32::INFINITY };
             }
+        }
+    }
+
+    /// A pair on its round that has just turned for home says so, where it is.
+    fn pair_calls(&mut self, band: &mut Band, i: usize, now: f32) {
+        let turns = band.net.legs_home(i, band.crew.pairs[i].closed);
+        let walk = self.crew_camp(band, Some(i)).and_then(|c| self.patrols.get(&c));
+        let ahead = walk.map(|w| if w.arrived() { 0 } else { w.ahead() });
+        let last = std::mem::replace(&mut band.ahead[i], ahead);
+        let turned = band.walks[i].task == Task::Round && last.zip(ahead).is_some_and(|(l, a)| l > turns && a <= turns);
+        if !band.crew.calls || !turned || now - band.called < self.rules.ai.crew.call_every_s {
+            return;
+        }
+        let first = self.crew_units(band, Some(i)).into_iter().find(|u| !self.fight.unit(*u).engaged());
+        if let Some(u) = first {
+            band.called = now;
+            self.crew_says(u, CrewWord::Calls);
         }
     }
 
