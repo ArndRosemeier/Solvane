@@ -15,7 +15,7 @@
     ],
     "steaming_terraces": [
       {
-        "recipe": "warthog_sounder",
+        "recipe": "red_crag_warthogs",
         "active": [
           "dawn",
           "dusk"
@@ -23,7 +23,7 @@
         "off_m": 30
       },
       {
-        "recipe": "hyena_pack",
+        "recipe": "red_crag_hyenas",
         "active": [
           "dawn",
           "dusk"
@@ -138,8 +138,12 @@
     ],
     "harpy_ledges": [
       {
-        "recipe": "harpy_roost",
+        "recipe": "harpies_home",
         "off_m": 8
+      },
+      {
+        "recipe": "harpies_home",
+        "off_m": 62
       }
     ],
     "briar_hollow_thicket": [
@@ -245,22 +249,18 @@
     ],
     "red_scrub_flats": [
       {
-        "recipe": "giant_scorpion",
-        "off_m": 42,
-        "bearing_deg": 240
-      },
-      {
-        "recipe": "warthog_sounder",
+        "recipe": "red_crag_warthogs",
         "active": [
           "dawn",
           "dusk"
         ],
-        "off_m": 60
+        "off_m": 60,
+        "bearing_deg": 300
       }
     ],
     "canyon_cairns": [
       {
-        "recipe": "bleached_skeletons",
+        "recipe": "red_crag_dead",
         "off_m": 16
       }
     ],
@@ -335,6 +335,12 @@
         ],
         "off_m": 20
       }
+    ],
+    "riders_ring": [
+      {"recipe": "scrub_ring_scorpion", "off_m": 0}
+    ],
+    "herders_ring": [
+      {"recipe": "scrub_ring_scorpion", "off_m": 0}
     ]
   }
 }

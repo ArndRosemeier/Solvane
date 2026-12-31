@@ -33,7 +33,7 @@ impl Mob {
 
     /// Whether its height can change while it stands still.
     pub fn depth_due(&self) -> bool {
-        self.water != Some(false)
+        self.water != Some(false) || self.wing.is_some()
     }
 }
 
@@ -44,6 +44,9 @@ impl Host {
     /// while [`Mob::depth_due`].
     pub fn mob_depth(&mut self, unit: UnitId, y: f32, tall: f32, water: Depths, dt: Option<f32>) -> f32 {
         let Some(m) = self.mobs.get_mut(&unit) else { return y };
+        if let Some(y) = m.on_the_wing(y, water.float, dt) {
+            return y;
+        }
         m.water = Some(water.afloat());
         if !water.afloat() {
             return water.float;

@@ -1,0 +1,15 @@
+{
+  "note": "One or two of the bleached dead at a well or a cairn that is theirs for the night (a region's `holders`).",
+  "id": "thirsty_dead",
+  "name": "The thirsty dead",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "sun_bleached_skeleton",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "note": "Exiles slip along washes and gullies from well to well.",
+  "homes": {
+    "dry_wash": 1.0,
+    "gully": 0.8,
+    "boulder_field": 0.7,
+    "outcrop": 0.6,
+    "acacia_island": 0.6,
+    "meadow": 0.3
+  },
+  "avoids": {
+    "town": 250
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 375,
+  "way": "patrol",
+  "active": [
+    "always"
+  ]
+}

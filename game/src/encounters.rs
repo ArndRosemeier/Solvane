@@ -232,6 +232,9 @@ pub struct Camp {
     /// It crosses the land once (host_great.rs): its dead do not come back.
     #[serde(skip)]
     pub crosses: bool,
+    /// How high its route lies at each of its points, when it flies over the land (host_overflight.rs).
+    #[serde(skip)]
+    pub flies: Vec<f32>,
     /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]
@@ -378,6 +381,7 @@ impl Camp {
             starter: false,
             window: None,
             crosses: false,
+            flies: vec![],
             poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),
@@ -1274,26 +1278,6 @@ mod tests {
         }
     }
 
-    /// The game stops when a lantern finds no hip to hang from (the amber haulers, 1.312).
-    #[test]
-    fn whoever_carries_a_lantern_has_a_hip_to_hang_it_on() {
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
-        let dir = solvane_base::repo::game().join("assets/creatures");
-        let camps: Vec<serde_json::Value> = std::fs::read_dir(solvane_base::repo::data().join("areas/camps")).unwrap()
-            .map(|f| serde_json::from_str(&std::fs::read_to_string(f.unwrap().path()).unwrap()).unwrap())
-            .filter(|c: &serde_json::Value| c["lantern"] == true).collect();
-        assert!(!camps.is_empty());
-        for camp in camps {
-            let bearer = camp["mobs"][0]["creature"].as_str().unwrap();
-            // A person of the peoples has no look here, and their skeleton has the first of the two.
-            for id in looks.models_of(bearer).into_iter().flatten() {
-                let doc = glb_metadata(&looks.models[id].path(id, &dir, &dir)).unwrap();
-                let hip = |n: &serde_json::Value| n["name"].as_str().is_some_and(|n| crate::lantern::HIP_BONES.contains(&n));
-                assert!(doc["nodes"].as_array().unwrap().iter().any(hip), "{}: {bearer} has no hip in {id}", camp["id"]);
-            }
-        }
-    }
-
     #[test]
     fn mirror_thrall_ships_glass_and_all_pet_motions() {
         let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
@@ -1398,6 +1382,29 @@ mod tests {
         }
         assert!(!looks.medium_of("spirit_wolf", "grey-wolf").volumes.is_empty());
         assert!(looks.medium_of("grey_timber_wolf", "grey-wolf").volumes.is_empty());
+    }
+
+    /// A lantern on a bone that is not there stops the game when night falls.
+    #[test]
+    fn whoever_carries_a_lantern_has_a_hip_to_hang_it_on() {
+        let (data, dir) = (solvane_base::repo::data(), solvane_base::repo::game().join("assets/creatures"));
+        let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let mut seen = 0;
+        for file in std::fs::read_dir(data.join("areas/camps")).unwrap() {
+            let camp: serde_json::Value = solvane_base::files::read_json(&file.unwrap().path()).unwrap();
+            if camp["lantern"] != true {
+                continue;
+            }
+            // (Those of the peoples have a person's bones and no model here.)
+            let bearer = camp["mobs"][0]["creature"].as_str().unwrap();
+            for model in looks.models_of(bearer).into_iter().flatten() {
+                let doc = glb_metadata(&looks.models[model].path(model, &dir, &dir)).unwrap();
+                let hip = |n: &serde_json::Value| crate::lantern::HIP_BONES.iter().any(|b| n["name"] == *b);
+                assert!(doc["nodes"].as_array().unwrap().iter().any(hip), "{bearer}: {model} has no hip");
+                seen += 1;
+            }
+        }
+        assert!(seen > 0, "a goblin carries one");
     }
 
     fn glb_metadata(path: &Path) -> Option<serde_json::Value> {

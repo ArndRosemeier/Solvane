@@ -27,12 +27,6 @@
       "stands_in_for": "cliff_harpy"
     },
     {
-      "named": "old_greymane",
-      "region": "suncoast_downs",
-      "recipe": "wolf_pack",
-      "stands_in_for": "grey_timber_wolf"
-    },
-    {
       "named": "sir_aldric_the_unburied",
       "region": "suncoast_downs",
       "recipe": "barrow_skeletons",
@@ -59,7 +53,7 @@
     {
       "named": "cackling_mazra",
       "region": "grom_vash_the_red_crags",
-      "recipe": "hyena_pack",
+      "recipe": "red_crag_hyenas",
       "stands_in_for": "war_hyena"
     },
     {
@@ -83,13 +77,13 @@
     {
       "named": "king_gnawbone",
       "region": "valenport_the_harbor_wards",
-      "recipe": "rat_pack",
+      "recipe": "midden_rats",
       "stands_in_for": "wharf_rat"
     },
     {
       "named": "old_mange",
       "region": "valenport_the_harbor_wards",
-      "recipe": "feral_dog_pack",
+      "recipe": "alley_dogs",
       "stands_in_for": "feral_dog"
     }
   ]

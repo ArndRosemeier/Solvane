@@ -1,0 +1,34 @@
+{
+  "note": "Wolves of the open downs: they lie up in copses, thickets and under tors and hunt the grass between.",
+  "homes": {
+    "thicket": 1.0,
+    "copse": 0.9,
+    "tor": 0.7,
+    "hedge_island": 0.6,
+    "wood_edge": 0.5,
+    "pond": 0.4,
+    "meadow": 0.35
+  },
+  "water_m": 500,
+  "avoids": {
+    "town": 150,
+    "road": 30,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 203,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88,
+  "prey": [
+    "razorback_boar",
+    "red_deer_hind",
+    "wild_rabbit",
+    "crag_warthog"
+  ]
+}
