@@ -232,10 +232,10 @@ fn the_first_visit_has_two_dry_routes_at_both_splits() {
         let PieceKind::Chamber { at, .. } = p.kind else {
             continue;
         };
-        // The settling pool, the basin of the spring, lake, abyss and canals are volumes under the walk, the hoist a hole between two rooms, the grate a shaft with bars across it.
+        // The settling pool, the basin of the spring, lake, abyss and canals are volumes under the walk, the hoist a hole between two rooms, the grate a shaft with bars across it, and the three hidden rooms of the Heart lie behind ways that begin in a wall.
         if !matches!(
             p.id.as_str(),
-            "settling_pool" | "dew_basin" | "blackwater_lake" | "abyss" | "strongroom" | "tide_landing" | "den_hoist" | "king_grate" | "ferry_canal" | "grand_canal" | "toll_canal"
+            "settling_pool" | "dew_basin" | "blackwater_lake" | "abyss" | "strongroom" | "tide_landing" | "den_hoist" | "king_grate" | "ferry_canal" | "grand_canal" | "toll_canal" | "overseers_box" | "lost_stores" | "makers_cell"
         ) {
             assert!(first.contains(&at), "no dry return from {}", p.id);
         }
