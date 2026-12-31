@@ -1067,6 +1067,13 @@ impl Warren {
             if along > 0.0 && wall < out {
                 out = out + (wall - out) * along;
             }
+            // A road that ends a little lower than the yard is lifted to the gorge's floor, else it stops at a
+            // bank. Ground that lies deep below is left as it is: a gorge fills nothing.
+            let lane = 1.0 - smoothstep(half * 0.6, half, d);
+            if out < floor {
+                let near = 1.0 - smoothstep(3.0, 5.0, floor - out);
+                out += (floor - out) * smoothstep(0.0, 0.2, t) * lane * near;
+            }
         }
         // The yard: level, with walls round it.
         let y = &s.yard;
