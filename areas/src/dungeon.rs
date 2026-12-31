@@ -43,6 +43,8 @@ mod cyclic;
 mod delves;
 mod doors;
 pub use doors::{blow_mark, bar_mark, fallen_key, fallen_mark, slain_mark, DoorLook, DoorOpens, DoorSide, DoorBar, DoorHandle, DoorSpec, KeyCarrier, DoorWords};
+mod secrets;
+pub use secrets::{Clue, Secret, FALSE_WALL_M};
 mod excavation;
 mod flood;
 pub mod melt;
@@ -2764,4 +2766,4 @@ mod tests {
 }
 
 mod fittings;
-pub use fittings::{ChestLook, Fitting, Fittings, Way};
+pub use fittings::{ChestLook, Fitting, Fittings, Hides, Way};

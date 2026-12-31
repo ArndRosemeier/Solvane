@@ -170,7 +170,8 @@ pub(in crate::dungeon) fn web(m: &mut Mesh, c: Vec3, [u, v]: [Vec3; 2], hold: f3
     let spokes = 13;
     let angles: Vec<f32> = (0..spokes).map(|i| TAU * (i as f32 + rng.range([-0.22, 0.22])) / spokes as f32).collect();
     let out = |a: f32, t: f32| c + (u * a.cos() + v * a.sin()) * t;
-    let thick = (u.length() * 0.0035).clamp(0.007, 0.02);
+    // One within arm's reach is seen from close by: fine threads.
+    let thick = if u.length() < 0.6 { 0.0026 } else { (u.length() * 0.0035).clamp(0.007, 0.02) };
     for (i, &a) in angles.iter().enumerate() {
         let reach = if i % 3 == 0 { hold } else { hold * 0.93 };
         strand(m, c, out(a, reach), 0.01, thick * 1.35)?;

@@ -2,7 +2,19 @@
 
 Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude.ai/artifact/8LFAA4FgCW1DgVtFpnrTHg).
 
-Perception by cunning is there. The other shared systems it counts on (crews with rounds and alarm, density underground, enemy trades, secrets) do not exist yet in 1.089. [The groundwork](GROUNDWORK.md) says who builds them. Remove this line when they are there.
+**The shared systems, all there since 1.122.** Use them, and never build a private version for one dungeon:
+
+| You want | Read |
+| --- | --- |
+| A crew with rounds, runners, alarm and density | [crews.md](crews.md) |
+| Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
+| False walls with a clue | [secrets.md](secrets.md) |
+| Trades for enemies | [Trades](../../systems/BESTIARY.md#trades) |
+| What one notices from how far, lurkers, quiet and loud kinds | [the groundwork](GROUNDWORK.md), order C |
+| Two sides that fight, clashes, neutral people | [the spine](../SPINE.md#dungeons) |
+| Is it fair for one player? | `cargo run --release -p solvane_sim -- --dungeon <id>`, [Groups](../../systems/COMBAT.md) |
+
+They are new, and nobody has seen them at work in a real dungeon. Look closely at the first one you use. If something is broken or missing, say so in the thread "Discuss our dungeons in general" and go on with the rest. Nests, graves and small finds without a room of their own are being added.
 
 A dungeon is a place where somebody lives, works or lies buried, and where a visitor is in danger. This guide is for an agent that changes an existing dungeon of Solvane until that is true. The worked example is [the smuggler den below Cinderwick](smuggler-den-example.md).
 
@@ -141,7 +153,7 @@ Smaller finds need no new room: a loose flagstone, a false bottom in a chest, an
 
 New or reshaped rooms need reference pictures before they are judged, as everywhere in Solvane.
 
-Perception (built), crews with rounds and alarm, density underground, enemy trades and secrets are shared systems. Use the shared one. If it does not exist yet, report that and stop with that part. Never build a private version for one dungeon.
+The shared systems stand at the top of this guide. If one lacks something you need, report that and stop with that part. Never build a private version for one dungeon.
 
 ## Where things live, and what hangs on the shape
 
@@ -183,7 +195,7 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 - [ ] Every door, lever and machine has an owner and a purpose, and nothing opens out of sight.
 - [ ] The inhabitants react when somebody is missing, when they hear a fight and when one of them gets away.
 - [ ] Every deadly danger can be noticed beforehand, and running away works from every room.
-- [ ] Each of the 14 classes, alone and at the dungeon’s level, beats the ordinary fights of the place in at least 8 of 10 simulations, at every density. A group of three has a reason why it is fair.
+- [ ] Each of the 14 classes, alone and at the dungeon’s level, beats the ordinary fights of the place in at least 8 of 10 simulations, at every density. A group of three has a reason why it is fair. From level 8 up some classes lose even to two plain fighters. That is a question about the classes and Arnd decides it, so do not weaken enemies for it: there it is enough that no ordinary fight is harder than two plain fighters of that level.
 - [ ] A character with the lowest cunning can finish it without finding a secret.
 - [ ] There is at least one newly carved secret area, and at least one that changes how the place can be played.
 - [ ] Quests, signs, map, Athenaeum picture and history match the new shape.

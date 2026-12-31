@@ -227,6 +227,15 @@ impl DoorwayFrame {
         }
     }
 
+    /// The same with walls only `deep` metres thick: no doorway, a wall with a part that turns.
+    pub fn thin(mut self, deep: f32) -> Self {
+        self.thickness_m = deep;
+        for slab in &mut self.infill {
+            slab.half[2] = deep * 0.5;
+        }
+        self
+    }
+
     /// Gallery overlook frame: left/right masonry jamb piers flanking a wide
     /// opening with a high header well above the `1.1 m` iron grille rail so
     /// downward sight into the tall hall is completely unobstructed.

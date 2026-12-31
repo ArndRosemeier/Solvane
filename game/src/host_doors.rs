@@ -370,13 +370,14 @@ mod tests {
             let d: serde_json::Value = serde_json::from_slice(&std::fs::read(entry.unwrap().path()).unwrap()).unwrap();
             let site = d["id"].as_str().unwrap_or_default();
             let camps = || file[site]["camps"].as_array().unwrap().iter();
+            let crews = || file[site]["crews"].as_array().into_iter().flatten();
             let doors: Vec<_> = d["fittings"].as_array().into_iter().flatten().filter(|f| f["kind"] == "door").collect();
             for door in &doors {
                 if let Some(camp) = door.get("rouses") {
                     assert!(camps().any(|c| &c["id"] == camp), "{site}: nobody called {camp} waits behind {}", door["id"]);
                 }
                 for camp in door["used_by"].as_array().into_iter().flatten() {
-                    assert!(camps().any(|c| &c["id"] == camp), "{site}: nobody called {camp} uses {}", door["id"]);
+                    assert!(camps().chain(crews()).any(|c| &c["id"] == camp), "{site}: nobody called {camp} uses {}", door["id"]);
                 }
                 for by in door["carried_by"].as_array().into_iter().flatten() {
                     let slot = by["mob"].as_u64().unwrap_or(0) as usize;

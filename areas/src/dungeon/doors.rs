@@ -59,10 +59,12 @@ pub enum DoorLook {
     Portcullis,
     /// Withies tied across, each cut by a blow.
     Withies,
+    /// A piece of the wall itself that turns on a pin. Only a secret has it.
+    Wall,
 }
 
 impl DoorLook {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Iron,
         Self::Planks,
         Self::Boards,
@@ -72,6 +74,7 @@ impl DoorLook {
         Self::Net,
         Self::Portcullis,
         Self::Withies,
+        Self::Wall,
     ];
 }
 

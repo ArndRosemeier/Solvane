@@ -146,7 +146,7 @@ impl Host {
 
     /// Updates the spatial cell of a patrol camp after it moves and goes to sleep.
     pub(super) fn refresh_patrol_cell(&mut self, c: usize) {
-        let Some(at) = self.patrols.get(&c).map(|p| p.at) else {
+        let Some(at) = self.patrols.get(&c).filter(|_| self.camps[c].crew.is_none()).map(|p| p.at) else {
             return;
         };
         let cell = camp_cell(at[0], at[2]);
@@ -242,6 +242,9 @@ impl Host {
             yaws.push(m.yaw_deg);
         }
         let named_pairs = Self::build_lazy_named_pairs(rules, &camp)?;
+        for [x, y, z] in camp.crew.iter_mut().flat_map(|p| &mut p.posts) {
+            *y = floor(*x, *z, Some(*y)).map_err(|e| format!("crew of {}: no floor at {x}, {z}: {e}", camp.id))?;
+        }
         Self::ground_roam(rules, &mut camp, &floor);
         let marches = match &camp.front {
             Some(post) => super::front::marches(&post.lanes, &floor)?,
@@ -357,8 +360,10 @@ impl Host {
         } else {
             vec![camp_cell(camp_at[0], camp_at[1])]
         };
+        let cells = self.crew_cells(c).unwrap_or(cells);
         self.camp_specs.insert(c, spec);
         self.index_camp_cells(c, cells);
+        self.crew_installed(c);
         self.set_camp_asleep(c, true);
         c
     }
@@ -626,7 +631,7 @@ impl Host {
     /// Materializes one slot `(c, variant)` of a lazy camp into a recycled
     /// (or newly allocated) `UnitId`.
     pub(super) fn materialize_slot(&mut self, c: usize, variant: usize) -> Option<UnitId> {
-        if !self.mimic_out(c) {
+        if !self.mimic_out(c) || !self.crew_slot_out(c, variant) {
             return None;
         }
         let cm = self.camps.get(c)?.mobs.get(variant)?.clone();
