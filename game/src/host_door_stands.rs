@@ -55,6 +55,12 @@ impl Host {
         spec.is_some_and(|s| s.bar.is_some()) && !self.was_opened(&bar_mark(id))
     }
 
+    /// Whether the bar of `id` can be laid while the door is shut.
+    fn can_lay(&self, id: &str) -> bool {
+        let bar = self.mechanisms.by_id.get(id).and_then(|m| m.shutting()).and_then(|s| s.bar.as_ref());
+        bar.is_some_and(|b| !b.lay.is_empty()) && self.has_bar(id)
+    }
+
     /// Whether the bar lies across the door `id` now.
     pub fn bar_lies(&self, id: &str) -> bool {
         self.door_stand(id) == Some(DoorStand::Barred)
@@ -129,6 +135,9 @@ impl Host {
                 }
             }
             DoorStand::Barred if !beside_bar => self.strike_bar(who, id),
+            DoorStand::Shut if beside_bar && self.can_lay(id) => {
+                self.swing_door(id, DoorStand::Barred, Some(unit));
+            }
             // The first time it says its words.
             _ if !self.was_opened(id) => return false,
             _ => {
@@ -182,6 +191,7 @@ impl Host {
         match self.door_stand(&m.id)? {
             DoorStand::Open => Some(&spec.close),
             DoorStand::Barred if !beside_bar => spec.bar.as_ref().map(|b| b.outside.as_str()),
+            DoorStand::Shut if beside_bar && self.can_lay(&m.id) => spec.bar.as_ref().map(|b| b.lay.as_str()),
             _ => None,
         }
     }

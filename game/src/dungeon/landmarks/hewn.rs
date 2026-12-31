@@ -522,6 +522,7 @@ mod tests {
                 "hollow_sun",
                 "korrath_basalt_sump",
                 "low_shift",
+                "duskhollow_undercroft",
                 "mist_ferry_cellars",
                 "old_mariners_barrow_delve",
                 "quarry_of_ur_korrath",

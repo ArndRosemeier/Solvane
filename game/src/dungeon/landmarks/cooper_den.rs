@@ -41,7 +41,7 @@ pub(super) fn spot(room: &Room, x: f32, z: f32) -> Vec3 {
 
 /// A great cask on its cradle, its head towards `out`. The chalk on its head says how many
 /// barrels were drawn from it; `marked` has a small hoop drawn beside the tap.
-fn tun(k: &mut Works, m: &mut Casting, p: Vec3, out: Vec3, [r, long]: [f32; 2], marked: bool) -> EngineResult<()> {
+pub(super) fn tun(k: &mut Works, m: &mut Casting, p: Vec3, out: Vec3, [r, long]: [f32; 2], marked: bool) -> EngineResult<()> {
     let side = Y.cross(out);
     let c = p + Y * (r + 0.4);
     let back = c - out * (long * 0.5);

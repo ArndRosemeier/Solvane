@@ -157,6 +157,7 @@ def weigher(p, hand, axis, crown):
 
 
 def apron(p, look="leather"):
+    """From the breast to the knees, with two straps."""
     rows = [(1.36, 0.1, 0.155, "chest"), (1.2, 0.13, 0.18, "chest"), (1.04, 0.19, 0.16, "hips"), (0.88, 0.21, 0.17, "hips"), (0.7, 0.215, 0.175, None), (0.5, 0.2, 0.17, None)]
     across = [-1, -0.55, 0, 0.55, 1]
     for (y0, w0, z0, b0), (y1, w1, z1, b1) in zip(rows, rows[1:]):
@@ -301,6 +302,8 @@ def make(name, wears, base=BASE, keeps=(), worn=None):
         d = c + [-0.03, -0.022, 0.0]
         for i, j, r in ((a, b, 0.0095), (b, c, 0.0085), (c, d, 0.007)):
             p.rod("bone", "hand.L", i, j, r, r * 0.85, 6)
+    if callable(wears) and hasattr(wears, "holds"):
+        wears.holds(p, low - [0.0, 0.14, 0.0])
     attach(gltf, data, p, worn)
     for node in gltf["nodes"]:
         if node["name"].startswith(base.stem):
