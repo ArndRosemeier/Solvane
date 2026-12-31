@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Below Market after its first pictures: strings of lanterns hang across Halfpenny Row, unpaid bills lie about where scrap metal
+  lay, the floorboards of the houses are whole, and the rooms of the collectors, the false scales and the debtors' gate are fuller.
+- For makers: `"even": true` in a room's `form` gives it a level floor for boards or tiles, and a quick test says when a creature
+  holds something that `data/looks/moves.json` does not know, which stopped the game.
+
 ## 1.259 (2026-12-31)
 
 - The Ziggurat of the Shattered Fang, fairer alone: priestesses of veteran strength no longer stand on the
