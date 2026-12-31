@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.348 (2026-12-31)
+
+- Great beasts now cross rough land too. In the Red Crags none ever came, and in Solkara, the Suncoast Downs, Brambleford Vale and the Pineward March they came to few places.
+- The cheat menu's "Great beast" sends the next one at once. Before, it waited until the one already on its way was gone.
+- For makers: `GREAT_REGION=<part of the id>` tries the great beasts of one region (docs/overland/GROUNDWORK.md, G).
+
 ## 1.347 (2026-12-31)
 
 - The brooks run where they ran before 1.333, so the Silver-Bark Road is dry again.
@@ -34,8 +40,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
-=======
-=======
 
 ## 1.341 (2026-12-31)
 
