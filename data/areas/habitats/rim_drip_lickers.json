@@ -1,0 +1,28 @@
+{
+  "note": "Drip-lickers come out when it grows dark and go over the ground the sledges crossed.",
+  "homes": {
+    "meadow": 0.7,
+    "wood_edge": 0.8,
+    "glade": 0.7,
+    "thicket": 0.6,
+    "copse": 0.6,
+    "gully": 0.8
+  },
+  "avoids": {
+    "town": 200,
+    "road": 35,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 160,
+  "way": "camp",
+  "active": [
+    "dusk",
+    "night",
+    "fog"
+  ],
+  "resident_chance": 0.88
+}

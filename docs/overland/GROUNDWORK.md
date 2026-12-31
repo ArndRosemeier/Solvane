@@ -57,7 +57,7 @@ and whether an hour with half a dozen of them in a region is too much, is open.
 
 ## B. Pits, snares, ambushes and smugglers: built
 
-[How to write them and what the player meets](traps.md). In a region's file: `traps` (a pit or a snare near a camp of people), `ambushes`
+[How to write them and what the player meets](traps.md). In a region's file: `traps` (a pit or a snare near a camp of people, a web near one of spiders), `ambushes`
 (two behind the bushes beside a felled tree, a dead horse, a chest or a broken cart; `honest` carts are a trader's) and `smugglers` (two with
 a lantern who carry by night to what one can dig up). For your region:
 

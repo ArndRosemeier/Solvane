@@ -129,6 +129,8 @@ pub struct InventoryView {
     pub attributes: Vec<AttrView>,
     /// The character sheet: (name, value) pairs, in order.
     pub stats: Vec<(String, String)>,
+    /// Active equipment enchantments, with the slot each comes from.
+    pub enchantments: Vec<String>,
     /// Who the class overview describes: class, people, level, difficulty.
     pub calling: (String, String, u32, solvane_rules::data::Challenge),
     /// The home stone in its reserved slot (`None`: none carried).
@@ -332,10 +334,9 @@ pub fn item_lines(
         }
     }
     if let Some(aspect) = rules.item_aspect(item) {
-        out.push((format!("Aspect: {}", aspect.name), "good"));
-        if !aspect.description.is_empty() {
-            out.push((aspect.description.clone(), "good"));
-        }
+        out.push((format!("Enchantment: {}", aspect.name), "good"));
+        out.extend(crate::spell_text::enchantment_lines(rules, aspect, level)
+            .into_iter().map(|line| (line, "good")));
     }
     if item.magic {
         out.push(("Silvered: bites spirits and outsiders".into(), "quiet"));
@@ -348,7 +349,7 @@ pub fn item_lines(
     }
     let max = rules.items.durability.max;
     if durability < max {
-        let st = if durability <= rules.items.durability.broken_at {
+        let st = if !rules.items.durability.intact(durability) {
             "bad"
         } else {
             "quiet"
@@ -653,7 +654,7 @@ pub(crate) fn gear_card(
         let live = pieces.map(|stack| {
             let stack = stack?;
             let old = stack.thing.gear()?;
-            if stack.durability <= rules.items.durability.broken_at {
+            if !rules.items.durability.intact(stack.durability) {
                 lines.push((format!("Replacing {} (broken)", old.name), "quiet"));
                 None
             } else {
@@ -673,7 +674,7 @@ pub(crate) fn gear_card(
         lines,
         upgrade,
         wear: wear_indices(rules, &owner.class, item.slot),
-        broken: durability <= rules.items.durability.broken_at,
+        broken: !rules.items.durability.intact(durability),
         quest: false,
         set_rune: false,
         scribe: false,
@@ -828,6 +829,14 @@ fn attributes(host: &Host, who: PlayerId) -> Vec<AttrView> {
     .collect()
 }
 
+fn equipped_enchantments(rules: &Rules, inv: &Inventory) -> Vec<String> {
+    inv.worn_iter().filter_map(|w| {
+        let item = w.intact(rules)?;
+        let aspect = rules.item_aspect(item)?;
+        Some(format!("{} · {}", slot_kind(item.slot), aspect.name))
+    }).collect()
+}
+
 /// The inventory screen of `who`: a card for every thing they carry, so not
 /// something to make in a frame that does not show it.
 pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
@@ -897,6 +906,7 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
         coin: coin_text(inv.coin()),
         attributes: attributes(host, who),
         stats: sheet_stats(host, who),
+        enchantments: equipped_enchantments(rules, inv),
         calling: (
             p.kit.class.clone(),
             p.kit.race.clone(),

@@ -12,6 +12,75 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Six trails, Old Ploughshare at the end of one of them. Waterholes, shade, high stones and cairns belong to somebody else from day to day. On some days something big crosses the steppe.
 - For makers: a dry region gets dust storms with `dust_storms` in `weather.json`; the cheat menu and `SOLVANE_WEATHER=dust` force one.
 
+## 1.364 (2026-12-31)
+
+- Round Kraghold everything follows its nose now. Fish oil drips from the sledges, and white rime wolves come after it, ice bears by day and in snowfall, and by night goblins that live on spilled oil. They come alone or in twos.
+- Thickets, rocks and fallen trees there belong to somebody else each day: Mammoth-Hunters, a pair of the Hearth-Clans, goblins on a stolen cask, wolves or a bear.
+- Three new sights off the Supper Road: the Spilled Sledge, the Hall Under the Boat on the shore, and the Long Supper, a giants' table nobody cleared away.
+- On some days Broken-Tusk, an old mammoth cow with one tusk, goes round the fjord. One feels her steps before one sees her. Four trails lead to buried oil, a wolves' lair, a bear that drinks casks empty, and something a giantkin left for the next guest.
+- What falls from the sky round Kraghold is snow.
+
+## 1.363 (2026-12-31)
+
+- Dungeon minimaps fill in as you explore. Rock, walls and closed doors hide rooms and their markers until you can see inside. Your character remembers the routes you have found across visits.
+
+## 1.362 (2026-12-31)
+
+- The drowned crew now covers the full range of the Brass Quays on its own. Mist-wraiths no longer put classes without magic at a disadvantage there.
+
+## 1.361 (2026-12-31)
+
+- The drowned of Cinderwick also walk round the Slag Tooth, where the land is most dangerous: up to level 15.
+
+## 1.360 (2026-12-31)
+
+- The golden wood round Vael-Root, second part. Some of its giants are tapped: rows of taps in the bark, amber running down from them in long shining threads. Under one of them lies a new
+  place, **The Bled Giant**, where the sap thieves boil what they took. They are nearly always there.
+- **The First to Fall**: the oldest giant lies hollow in the west of the wood, and one walks through it from its roots to its broken end. Who has it today shows from outside.
+- Bough-weavers wait on silk now, head down under the giants, with what they caught hanging beside them. The threads glint: whoever looks up sees them in time.
+- On some days something crosses the golden wood, once, and is gone: a hollow oak that walks on its roots, with Sennel's bees in it. A pair of bears that want its honey. A weaver with her whole
+  brood behind her. And by night the sprites in a long line, all to the same tree.
+- For makers: a mob of the open land can wait on silk (`silk`, [docs/dungeons/hangs.md](docs/dungeons/hangs.md#in-the-open)), a habitat can ask for a giant near it (`giant_m`), and
+  `CONT_VIEW=folk` of `calibration/continent` shows who lives in the open land from close by, without the game.
+
+## 1.359 (2026-12-31)
+
+- Spiders can hang webs across a way in the open now, in threads so fine that one hardly sees them. A web holds whoever walks into it for three seconds, and two spiders come. A pale stump with white moths stands before each: when somebody comes near, the moths fly up, and their dust shows the web to everybody for a minute and a half. No region has one yet; the Whispering Deepwood gets the first.
+- For makers: `"kind": "web"` in `traps` (docs/overland/traps.md).
+
+## 1.358 (2026-12-31)
+
+- Mist-wraiths haunt the upper reaches of the Brass Quays again at night and in fog, filling the gap at level 15.
+
+## 1.357 (2026-12-31)
+
+- Round the start towns where the land is full, Cinderwick first of all, groups of different kinds change places with each other every few days. So another animal
+  waits where you met the last one.
+- For makers: the walk through a region (`tools/region_walk.py`) spends the time between two walks far off, as a player does who comes back the next day.
+
+## 1.356 (2026-12-31)
+
+- Two new sights in the white wood round Sylvaris. The Dead-Letter Tree is hollow and dead and hung with the elves' wooden letter fish, all of them addressed to somebody who never came for them. In the Hart's Shed lies a heap of antlers higher than you, and the poachers have put their rack beside it. Who is there changes from day to day and from day to night, and sometimes it is nobody.
+- The three poachers by the Glade of Fallen Leaves stand alone again, so that a new elf can take them one at a time.
+- For makers: a very large prop can keep its colours and take a texture set for its cracks and grain (`game/src/close_bark.rs`), so it stays sharp from close by.
+
+## 1.355 (2026-12-31)
+
+- The night round Solkara is a little calmer: crickets and scorpions keep closer to their holes there and by the other start towns, so that they come one or two
+  at a time and not five.
+- The loose scales round the wyrm's shed skin are dull horn and no longer shine orange.
+- Round Solkara, Cinderwick and Grom-Vash more of the outer groups move on from day to day.
+- For makers: a start town's ring that is short of ground looks four times as long for a place before the game refuses to start.
+
+## 1.354 (2026-12-31)
+
+- One can look into the Great Tun of Brambleford Vale, and by night lanterns light the table of the Scarecrow Moot.
+
+## 1.353 (2026-12-31)
+
+- Enchantments are rarer on early Rare and Exquisite gear and become more likely as item level rises. Existing gear keeps its magic, as do Mythic items, named rewards and hidden treasure.
+- Hover over Enchantments in the inventory to see which pieces are active. Inspect an item for its trigger and cooldown. The buff bar keeps timed effects and leaves permanent equipment bonuses on the character sheet.
+
 ## 1.352 (2026-12-31)
 
 - Three places to find round Valenport. The Tip lies south of King's Causeway: heaps of oyster shells, ash and broken jars, everything the city is done with. Give-Back Strand is
@@ -53,7 +122,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## 1.346 (2026-12-31)
 
-- In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
+- In the Pineward March a sick wolf goes alone, and a web has one spider: three or four at once are rare out in the pines now, and mostly beside the Gnollcrag.
 
 ## 1.345 (2026-12-31)
 
@@ -75,6 +144,8 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
+
+
 
 ## 1.341 (2026-12-31)
 

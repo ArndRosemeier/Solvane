@@ -31,6 +31,16 @@ view leaves out surface destinations. Its 20, 32 and 48 metre radii are independ
 zoom. M still opens the world map. The map worker samples a single local window from the
 carved air and the same walls and gate state that walking uses.
 
+Each character maps dungeons by sight, including built underground rooms. Within ten metres
+the map worker tests the line from the character through the carved air, walking map and
+closed doors. It records visible half-metre cells by elevation in the character's chart.
+Unseen space is masked before outlining walls or placing pins and goal arrows. Opening a
+door refreshes the view even when standing still. A known passage stays mapped after it closes.
+The map still records exploration while the HUD is hidden. Town plans keep their full layout.
+
+The dungeon chart is personal, even in a party. Older saves start with blank dungeon plans
+and keep all outdoor discoveries.
+
 ## What every citizen knows
 
 `data/world/veridia/knowledge.json` lists it: the coast, every region's name, the big ridges,

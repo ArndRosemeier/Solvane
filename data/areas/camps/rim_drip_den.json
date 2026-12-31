@@ -1,0 +1,16 @@
+{
+  "note": "A pair of drip-lickers sitting on a cask that is not theirs (`holders` of the South Rim).",
+  "id": "rim_drip_den",
+  "name": "Drip-lickers",
+  "spread_m": 4,
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "drip_licker",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

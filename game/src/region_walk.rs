@@ -210,6 +210,7 @@ fn one(world: &mut server_mode::Built, numbers: &Numbers, heights: &Heights, way
     let overland = overland.as_mut().ok_or("the world has no overland packs")?;
     *clock_s = host.rules().world.world_s_at(u64::from(turn.day) + 1, hour);
     tell_time(host, *clock_s);
+    spend_time_away(host, overland, way.line[0])?;
     let towns = world.towns.clone();
     // A step off a ledge falls to the ground below, however far.
     let floor = move |x: f32, z: f32, y: Option<f32>| match y {
@@ -239,6 +240,19 @@ fn one(world: &mut server_mode::Built, numbers: &Numbers, heights: &Heights, way
         *clock_s += f64::from(dt) * *sky_speed;
     }
     Ok(walker.done())
+}
+
+/// The time between two walks goes by with the walker far off, as for a player
+/// who comes back the next day: nobody moves on in the land beside one.
+fn spend_time_away(host: &mut Host, overland: &mut solvane_game::host::overland::OverlandStreamer, start: [f32; 2]) -> Result<(), String> {
+    const FAR_M: f32 = 20_000.0;
+    const SECONDS: usize = 3;
+    host.put_player(ME, [start[0] + FAR_M, 0.0, start[1]], 0.0);
+    for _ in 0..SECONDS {
+        overland.sync(host, usize::MAX)?;
+        (0..TICK_HZ as usize).for_each(|_| host.tick());
+    }
+    Ok(())
 }
 
 /// How tall each creature stands, as its model file says.

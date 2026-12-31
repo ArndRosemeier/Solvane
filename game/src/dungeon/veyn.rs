@@ -732,7 +732,7 @@ mod tests {
                 .any(|&p| Vec2::from(p).distance(Vec2::from(approach)) > 22.),
             "bypass {detour:?}"
         );
-        assert!(crate::world_map::Floor::at(&h, s.feet([14., 15.]), None, true).is_some());
+        assert!(crate::world_map::Floor::at(&h, s.feet([14., 15.]), None, true, &Default::default()).is_some());
         assert!(rules
             .cover
             .test_path(s.point(0., 0., 3.), s.point(14., 0., 31.))

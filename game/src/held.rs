@@ -448,7 +448,7 @@ impl Held {
                 i,
                 id,
                 inv.worn_at(i)
-                    .is_some_and(|s| s.durability > rules.items.durability.broken_at),
+                    .is_some_and(|s| rules.items.durability.intact(s.durability)),
             )
         });
         let same = want.clone().eq(self

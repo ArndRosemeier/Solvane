@@ -45,37 +45,41 @@
     "glade": 5,
     "fallen_giant": 7,
     "thicket": 4,
-    "outcrop": 5,
+    "outcrop": 8,
     "copse": 1,
     "spring": 2,
-    "pond": 4,
+    "pond": 7,
     "tor": 1
   },
   "pack_slope": 0.4,
   "life": [
     {
       "recipe": "vael_silklings",
-      "per_km2": 5
+      "per_km2": 2
     },
     {
       "recipe": "vael_goldleaf_sprites",
-      "per_km2": 7
+      "per_km2": 2.2
     },
     {
       "recipe": "vael_bough_weaver",
-      "per_km2": 4
+      "per_km2": 1.8
+    },
+    {
+      "recipe": "vael_silk_waiter",
+      "per_km2": 1.0
     },
     {
       "recipe": "vael_mast_boars",
-      "per_km2": 5
+      "per_km2": 2.5
     },
     {
       "recipe": "vael_sap_tappers",
-      "per_km2": 4
+      "per_km2": 1.6
     },
     {
       "recipe": "vael_sap_haulers",
-      "per_km2": 4
+      "per_km2": 1.0
     },
     {
       "recipe": "vael_sap_watch",
@@ -83,22 +87,86 @@
     },
     {
       "recipe": "black_bear_foraging",
-      "per_km2": 3
+      "per_km2": 1.5
     },
     {
       "recipe": "lynx_hunting",
-      "per_km2": 3
+      "per_km2": 1.5
     },
     {
       "recipe": "puma_prowling",
-      "per_km2": 2
+      "per_km2": 1.2
     }
   ],
   "holders": [
     {
+      "note": "The First to Fall is the best dry hall in the wood: thieves sleep in it by day, a weaver hangs it full of silk, a bear winters there, sprites dance through by night.",
+      "place": "first_to_fall",
+      "offset_m": [0, 0],
+      "who": [
+        {"recipe": "vael_sap_watch", "weight": 3, "active": ["day", "dusk"], "sign": "robbers"},
+        {"recipe": "vael_bough_weaver", "weight": 3, "sign": "spiders"},
+        {"recipe": "black_bear_foraging", "weight": 2, "sign": "beasts"},
+        {"recipe": "vael_goldleaf_sprites", "weight": 2, "active": ["dusk", "night", "dawn"]}
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Whoever is thirsty comes to the ponds, each at an hour of their own.",
+      "kind": "pond",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "vael_mast_boars",
+          "weight": 3,
+          "active": [
+            "day",
+            "dawn"
+          ]
+        },
+        {
+          "recipe": "vael_goldleaf_sprites",
+          "weight": 3,
+          "active": [
+            "dusk",
+            "night"
+          ]
+        },
+        {
+          "recipe": "black_bear_foraging",
+          "weight": 2
+        },
+        {
+          "recipe": "vael_silklings",
+          "weight": 1
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Rocks with a dry gap under them: the thieves boil there, a lynx or a puma sleeps there.",
+      "kind": "outcrop",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "vael_sap_watch",
+          "weight": 2
+        },
+        {
+          "recipe": "lynx_hunting",
+          "weight": 3
+        },
+        {
+          "recipe": "puma_prowling",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    },
+    {
       "note": "A fallen giant is a dry hall to whoever comes first: thieves by day, sprites by night, a weaver or a bear when neither is in.",
       "kind": "fallen_giant",
-      "most": 6,
+      "most": 5,
       "who": [
         {
           "recipe": "vael_sap_watch",
@@ -127,60 +195,18 @@
         }
       ],
       "empty": 2
-    },
-    {
-      "note": "Rocks with a dry gap under them: the thieves boil there, a lynx or a puma sleeps there.",
-      "kind": "outcrop",
-      "most": 4,
-      "who": [
-        {
-          "recipe": "vael_sap_watch",
-          "weight": 2
-        },
-        {
-          "recipe": "lynx_hunting",
-          "weight": 3
-        },
-        {
-          "recipe": "puma_prowling",
-          "weight": 2
-        }
-      ],
-      "empty": 1
-    },
-    {
-      "note": "Whoever is thirsty comes to the ponds, each at an hour of their own.",
-      "kind": "pond",
-      "most": 4,
-      "who": [
-        {
-          "recipe": "vael_mast_boars",
-          "weight": 3,
-          "active": [
-            "day",
-            "dawn"
-          ]
-        },
-        {
-          "recipe": "vael_goldleaf_sprites",
-          "weight": 3,
-          "active": [
-            "dusk",
-            "night"
-          ]
-        },
-        {
-          "recipe": "black_bear_foraging",
-          "weight": 2
-        },
-        {
-          "recipe": "vael_silklings",
-          "weight": 1
-        }
-      ],
-      "empty": 2
     }
   ],
+  "great": {
+    "note": "On some days something crosses the golden wood, once, and is gone: the hollow oak with Sennel's bees in it; a bear that wants its honey, and only one of them walks on; a weaver with her whole brood behind her; or, by night, the sprites in a long line, all to the same tree.",
+    "often": 0.35,
+    "may": [
+      {"id": "walking_hive", "what": "crosses", "who": ["walking_hive"], "weight": 3, "times": ["day", "dusk"]},
+      {"id": "honey_thief", "what": "fights", "who": ["walking_hive"], "foes": ["black_bear", "black_bear"], "weight": 2, "times": ["day"]},
+      {"id": "brood_walk", "what": "crosses", "who": ["bough_weaver", "silkling", "silkling", "silkling", "silkling", "silkling", "silkling", "silkling", "silkling", "silkling", "silkling", "silkling", "silkling"], "weight": 2, "times": ["dawn", "day"], "apart_m": 1.4},
+      {"id": "sprite_line", "what": "crosses", "who": ["goldleaf_sprite", "goldleaf_sprite", "goldleaf_sprite", "goldleaf_sprite", "goldleaf_sprite", "goldleaf_sprite", "goldleaf_sprite", "goldleaf_sprite", "goldleaf_sprite", "goldleaf_sprite"], "weight": 2, "times": ["night"], "apart_m": 2.2}
+    ]
+  },
   "traps": [
     {
       "kind": "snare",
@@ -208,8 +234,8 @@
       "cunning": "easy",
       "to": [
         [
-          7000,
-          -1500
+          7150,
+          -1450
         ],
         [
           7300,

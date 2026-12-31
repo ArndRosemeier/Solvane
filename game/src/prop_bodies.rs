@@ -4,13 +4,13 @@
 
 use crate::land::{made_body, Footing};
 use engine::prelude::*;
-use engine::solids::Solid;
+use engine::solids::{fit::FittedBox, Solid};
 use std::collections::BTreeMap;
 
 /// Models one walks through on purpose, by file: greens, webs, bones and
 /// hides on the ground, what the fallen left between two armies, nests their
 /// owners sit in, what drifts on the water.
-const SOFT: [&str; 28] = [
+const SOFT: [&str; 31] = [
     "cap_ring_blue",
     "cap_ring_amber",
     "growers_pot",
@@ -25,6 +25,9 @@ const SOFT: [&str; 28] = [
     "prop_wyrm_scales",
     "prop_wyrm_nest_2",
     "prop_bone_pile",
+    "prop_letter_fish_hung",
+    "prop_shed_antler",
+    "prop_letter_fish_strewn",
     "prop_bedroll",
     "prop_pelt",
     "prop_hide_rug",
@@ -43,6 +46,10 @@ const SOFT: [&str; 28] = [
 
 /// What is walked on or lived in: the one who puts it down gives it a body.
 const BY_HAND: [&str; 4] = ["prop_plank_footbridge", "prop_stone_cliff_stairs", "prop_crown_shard", "prop_boardwalk"];
+
+/// What is full, and up to where (m): the boxes along a model follow its skin
+/// and leave its middle open, so that one would sink into what fills it.
+const FULL: [(&str, f32); 1] = [("prop_sap_tub", 1.43)];
 
 /// About how long the boxes along a model are (m); big ones get coarser ones.
 const CELL_M: f32 = 0.3;
@@ -63,14 +70,24 @@ pub(crate) fn read(file: &str, parts: &[PreparedMesh]) -> Vec<Footing> {
     if SOFT.contains(&name) || BY_HAND.contains(&name) {
         return vec![];
     }
-    let fit = |mesh: &PreparedMesh| {
-        let built = mesh.built();
-        let (low, high) = (built.positions.iter())
-            .fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(Vec3::from(*p)), b.max(Vec3::from(*p))));
-        let cell = if (high - low).max_element() > BIG_M { CELL_M * 1.4 } else { CELL_M };
-        made_body(built, cell)
+    let bounds = |mesh: &PreparedMesh| {
+        (mesh.built().positions.iter())
+            .fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(Vec3::from(*p)), b.max(Vec3::from(*p))))
     };
-    parts.iter().map(fit).collect()
+    let fit = |mesh: &PreparedMesh| {
+        let (low, high) = bounds(mesh);
+        let cell = if (high - low).max_element() > BIG_M { CELL_M * 1.4 } else { CELL_M };
+        made_body(mesh.built(), cell)
+    };
+    let filling = FULL.iter().filter(|(file, _)| *file == name).map(|(_, top)| {
+        let (low, high) = parts.iter().map(bounds).fold((Vec3::MAX, Vec3::MIN), |(a, b), (c, d)| (a.min(c), b.max(d)));
+        let across = (high - low) * 0.3;
+        let up = (top - low.y) * 0.5;
+        let middle = (low + high) * 0.5;
+        let half = Vec3::new(across.x, up, across.z);
+        Footing::Body([FittedBox { center: Vec3::new(middle.x, low.y + up, middle.z), half }].into())
+    });
+    parts.iter().map(fit).chain(filling).collect()
 }
 
 /// The bodies of a set of props by key.

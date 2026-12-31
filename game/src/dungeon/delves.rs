@@ -41,6 +41,7 @@ mod open_air;
 mod ship;
 mod surround;
 mod swoop;
+mod moths;
 mod traps;
 pub mod treasure;
 #[cfg(test)]
@@ -48,6 +49,7 @@ pub(super) use chests::half_of as chest_half;
 pub(crate) use chests::show as show_chests;
 pub(crate) use clues::show as show_secrets;
 pub(crate) use ambush::show as show_ambushes;
+pub(crate) use moths::show as show_webs;
 pub(crate) use traps::show as show_traps;
 pub(crate) use surround::show as show_walls;
 
@@ -88,6 +90,8 @@ struct SiteRules {
 
 #[derive(Clone, engine_shelf::Keep)]
 enum FixtureRule {
+    /// The stump that the moths before a web sit on.
+    Moths { id: String, at: [f32; 3] },
     Grate {
         id: String,
         at: [f32; 3],
@@ -496,6 +500,7 @@ impl FixtureRule {
                     weight: 0.35,
                 }),
             ),
+            FixtureRule::Moths { id, at } => Mechanism::hidden(id, *at, Hides::Web, "Scare the moths up", "Moths"),
             FixtureRule::Hidden { id, at, is, label, name } => Mechanism::hidden(id, *at, *is, label, name),
             FixtureRule::Reliquary {
                 id,
@@ -554,6 +559,8 @@ enum PreparedFixtureKind {
     PayChest,
     /// A chest its surroundings draw: only what is in it is ours.
     DrawnChest,
+    /// The stump that the moths before a web sit on: its surroundings draw it.
+    Moths,
     /// Something small that is hidden, and what of it comes out: shut, and open.
     Hidden { is: Hides, moves: Option<(PreparedMesh, [Place; 2])> },
     Reliquary,
@@ -568,6 +575,8 @@ pub struct DelveSetPlan {
     solids: Vec<(Place, Vec3)>,
     fixtures: Vec<PreparedFixture>,
     clues: Vec<clues::Clues>,
+    /// Moths before the webs of the open land.
+    roosts: Vec<moths::Roost>,
     hazards: Vec<Vent>,
     portcullis: PreparedMesh,
     cell_door: PreparedMesh,
@@ -932,6 +941,7 @@ impl DelveSetPlan {
             solids,
             fixtures,
             clues,
+            roosts: vec![],
             hazards,
             portcullis,
             cell_door,
@@ -1079,7 +1089,7 @@ impl DelveSetPlan {
                     mount(world, lid, Motion::lid(base, PAY_CHEST_HINGE[0], PAY_CHEST_HINGE[1], -100.), false)?;
                     0.8
                 }
-                PreparedFixtureKind::DrawnChest => 0.,
+                PreparedFixtureKind::DrawnChest | PreparedFixtureKind::Moths => 0.,
                 PreparedFixtureKind::Hidden { moves, .. } => {
                     synced.push(hang_find(world, fx.id, base, open, moves, stand)?);
                     continue;
@@ -1105,10 +1115,10 @@ impl DelveSetPlan {
 
         let hazards = Vent::place_all(self.hazards, world)?;
 
-        let clues = clues::Shown::spawn(self.clues, world, host)?;
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(DelveSet {
-            clues,
+            clues: clues::Shown::spawn(self.clues, world, host)?,
+            roosts: moths::Roosts::spawn(self.roosts, world, host)?,
             seen: host.opened_fixtures().len(),
             turns: host.door_turns(),
             moving: Vec::new(),
@@ -1347,6 +1357,7 @@ fn stand_box(kind: &PreparedFixtureKind, at: Vec3) -> Option<(Vec3, f32)> {
         PreparedFixtureKind::Chest(Some(made)) => Some((at + Vec3::Y * made.half.y, made.half.length() + 0.15)),
         PreparedFixtureKind::PayChest => Some((at + Vec3::Y * PAY_CHEST.y * 0.5, PAY_CHEST.length() * 0.5 + 0.08)),
         PreparedFixtureKind::DrawnChest => Some((at + Vec3::Y * 0.25, 0.7)),
+        PreparedFixtureKind::Moths => Some((at + Vec3::Y * 0.7, 1.1)),
         PreparedFixtureKind::Hidden { is, .. } => {
             let (up, reach) = finds::Find::seen(*is);
             Some((at + Vec3::Y * up, reach))
@@ -1401,6 +1412,7 @@ pub struct DelveSet {
     turns: usize,
     moving: Vec<usize>,
     clues: clues::Shown,
+    roosts: moths::Roosts,
     hazards: Vec<LiveVent>,
     /// What of it was heard since it was last asked, and where.
     heard: Vec<(&'static str, Vec3)>,
@@ -1427,6 +1439,10 @@ impl DelveSet {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, id)| id)
+    }
+    /// The web at arm's length that a click on `point` goes through.
+    pub fn clicked_web(&self, eye: Vec3, point: Vec3, feet: Vec3) -> Option<&str> {
+        self.roosts.clicked(eye, point, feet)
     }
     /// Sets the fixture `id` on its way.
     fn send(&mut self, id: &str, open: bool) {
@@ -1472,6 +1488,7 @@ impl DelveSet {
         }
         self.clock_s = (self.clock_s + dt) % 3600.;
         self.clues.sync(world, host, who, self.clock_s, dt)?;
+        self.heard.extend(self.roosts.sync(world, host, self.clock_s, dt)?.map(|at| ("moths", at)));
         for f in &mut self.hazards {
             let phase = host.hazard_phase(f.id()).unwrap_or(HazardPhase::Dormant);
             // The host's own time: a stone or a lurker is drawn where it strikes.

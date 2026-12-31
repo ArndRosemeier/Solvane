@@ -228,10 +228,13 @@
     "mud": {"id": "deep_mud", "duration": 1.2, "tags": ["snare", "deep_mud"], "mods": [{"stat": "move_speed_pct", "value": -0.55}], "unresistable": true}
   },
   "traps": {
-    "note": "Pits and snares in the open land (docs/overland/traps.md). Falling into a pit costs `harm` of the most health one can have, never the last point; a rider is thrown. `pit` holds an enemy who ran into it in a fight for its `duration`, `snare` holds the foot of whoever steps into the loop, friend or foe. The nearest `come` of the owners within `heard_m` metres come for whoever was caught, nobody else. Once no player is within `resets_m` metres it lies as it did before. Whoever lies in wait beside a road springs up when somebody comes within `springs_m` metres.",
+    "note": "Pits and snares in the open land (docs/overland/traps.md). Falling into a pit costs `harm` of the most health one can have, never the last point; a rider is thrown. `pit` holds an enemy who ran into it in a fight for its `duration`, `snare` holds the foot of whoever steps into the loop, friend or foe, and `web` whoever walks into one. The moths before a web fly up when somebody comes within `moths_m` metres, and their dust shows it to everybody for `dust_s` seconds. The nearest `come` of the owners within `heard_m` metres come for whoever was caught, nobody else. Once no player is within `resets_m` metres it lies as it did before. Whoever lies in wait beside a road springs up when somebody comes within `springs_m` metres.",
     "harm": 0.15,
     "pit": {"id": "in_a_pit", "duration": 6, "tags": ["root", "in_a_pit"], "cc": "root", "unresistable": true},
     "snare": {"id": "snared_foot", "duration": 3, "tags": ["root", "snared_foot"], "cc": "root", "unresistable": true},
+    "web": {"id": "in_a_web", "duration": 3, "tags": ["root", "webbed"], "cc": "root", "unresistable": true},
+    "moths_m": 6,
+    "dust_s": 90,
     "come": 2,
     "heard_m": 130,
     "resets_m": 120,
