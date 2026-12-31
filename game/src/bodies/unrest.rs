@@ -9,12 +9,11 @@ use engine::rng::SplitMix64;
 const DT: f32 = 1.0 / 60.0;
 /// Small jumps left in an hour and a half of unrest (a paw, an ear or a tail,
 /// for a frame, when a blow is broken off for a run; 3,722 before Engine
-/// carried each joint's motion over). Lower it when one goes, never raise it.
-/// Four came in when the lion and the boars were first read as standing on
-/// four legs: a foreleg at full run, a snout in the boar's own attack.
-const LEFT: u32 = 58;
-/// The same on a hillside. Without feet that look for the ground it is 69.
-const LEFT_ON_A_SLOPE: u32 = 75;
+/// carried each joint's motion over, 99 before blows were wound up for more
+/// smoothly). Lower it when one goes, never raise it.
+const LEFT: u32 = 30;
+/// The same on a hillside.
+const LEFT_ON_A_SLOPE: u32 = 37;
 
 /// What happens to a body next.
 fn upset(world: &mut World, e: EntityId, cm: &CreatureModel, look: &crate::encounters::ModelLook, rng: &mut SplitMix64, does: &mut Does) -> EngineResult<()> {

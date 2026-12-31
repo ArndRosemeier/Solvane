@@ -28,7 +28,8 @@ pub struct Arms {
 pub struct Kin {
     /// How many of them have a weapon at all; the others fight with bare hands.
     pub armed: f32,
-    /// Item bases by weight.
+    /// Item bases by weight. None (and `armed` 0) for those whose tool is part of their body:
+    /// it stays in their hand, whatever their trade would carry.
     pub bases: BTreeMap<String, f32>,
 }
 
@@ -106,8 +107,9 @@ impl Rules {
         }
         let weapon = |id: &str| self.base(id).is_ok_and(|b| b.weapon.is_some());
         for (id, kin) in &arms.kins {
-            if !(0.0..=1.0).contains(&kin.armed) || kin.bases.is_empty() || weapon(id) {
-                return err(format!("kin `{id}` needs armed in 0..1, bases, and a name that is no weapon's"));
+            // (Nobody of a kin that is never armed needs a base: what they hold is part of them.)
+            if !(0.0..=1.0).contains(&kin.armed) || kin.bases.is_empty() != (kin.armed == 0.0) || weapon(id) {
+                return err(format!("kin `{id}` needs armed in 0..1, bases unless armed is 0, and a name that is no weapon's"));
             }
             for (base, w) in &kin.bases {
                 if !weapon(base) || !(w.is_finite() && *w > 0.0) {
@@ -165,6 +167,8 @@ mod tests {
         for s in 0..60 {
             assert!(carried(&r, "roadside_skeleton", 9, Rank::Veteran, s).is_none_or(|i| i.rarity > Rarity::Worn));
             assert_eq!(carried(&r, "mill_rat", 3, Rank::Standard, s), None);
+            // Nor one whose candle staff is made with its body, though its trade has a staff.
+            assert_eq!(carried(&r, "pyre_mourner", 27, Rank::Standard, s), None);
         }
     }
 

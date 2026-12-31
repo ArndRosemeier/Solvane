@@ -14,7 +14,7 @@ use std::sync::Arc;
 const GRIP: Vec3 = Vec3::Z;
 /// Shares of a blow in which a creature goes over from its own stand into the
 /// actor's, and back.
-const GATHER: f32 = 0.18;
+const GATHER: f32 = 0.24;
 const SETTLE: f32 = 0.3;
 /// Hips to knee to ankle and half the hips' width, in leg lengths.
 const SHIN: f32 = 0.5;
