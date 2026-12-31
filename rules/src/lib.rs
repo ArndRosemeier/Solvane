@@ -22,6 +22,7 @@ pub mod loot;
 pub mod mob_trades;
 pub mod passage;
 pub mod perception;
+pub mod prey;
 pub mod progress;
 pub mod quests;
 pub mod rng;

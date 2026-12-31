@@ -18,5 +18,10 @@
   "way": "perch",
   "active": [
     "day"
+  ],
+  "prey": [
+    "wild_rabbit",
+    "red_deer_hind",
+    "cave_cricket"
   ]
 }

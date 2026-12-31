@@ -229,6 +229,7 @@ fn camps_scoped(
             life.reserve_rare_home(&rare.region, &rare.recipe);
         }
     }
+    check_prey(&life, rules)?;
     check_trails(&life, rules)?;
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
@@ -301,7 +302,9 @@ fn camps_scoped(
                 .is_some_and(|h| h.way == "perch");
             let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch);
             let own = field.rounds(continent, p.level, p.at);
+            let prey = eaten_by(&life, &p.recipe);
             let mut camp = camp_of_oriented(p, yaw);
+            camp.prey = prey;
             if is_perch {
                 assign_perches(continent, &plan.pockets, &life.kinds, &mut camp);
             }
@@ -329,6 +332,24 @@ fn camps_scoped(
         field,
     };
     Ok((world_life, life))
+}
+
+/// What a group of `recipe` eats, by its habitat.
+fn eaten_by(life: &LifeData, recipe: &str) -> Vec<String> {
+    life.habitats.get(recipe).map_or_else(Vec::new, |h| h.prey.clone())
+}
+
+/// Whatever a habitat names as `prey` is a creature, and none that hunts there itself.
+fn check_prey(life: &LifeData, rules: &Rules) -> Result<(), String> {
+    for (id, h) in &life.habitats {
+        for eaten in &h.prey {
+            rules.creature(eaten).map_err(|e| format!("habitat {id}: prey {eaten}: {e}"))?;
+            if life.recipes.get(id).is_some_and(|r| r.mobs.iter().any(|m| &m.creature == eaten)) {
+                return Err(format!("habitat {id}: {eaten} eats its own kind (prey)"));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Whoever made a trail lives where it lies, and so does the named beast at its end.
@@ -371,7 +392,9 @@ pub fn camp_from_planned(
     let sheltered = matches!(p.pocket.as_deref(), Some("cave" | "tunnel"));
     let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered);
     let own = field.rounds(continent, p.level, p.at);
+    let prey = eaten_by(life, &p.recipe);
     let mut camp = camp_of_oriented(p, yaw);
+    camp.prey = prey;
     if is_perch {
         assign_perches_compiled(continent, &mut camp);
         settle_camp_perches(continent, &mut camp)?;
@@ -663,6 +686,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         crew: None,
         nest: None,
         captive: None,
+        prey: Vec::new(),
         warns: None,
         active: p.active,
         named: Vec::new(),

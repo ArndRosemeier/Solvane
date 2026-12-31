@@ -317,6 +317,7 @@ impl EncountersFile {
                 crew: None,
                 nest: None,
                 captive: None,
+                prey: Vec::new(),
                 warns: None,
                 active: vec![],
                 named: if finale { vec![[1, 0]] } else { vec![] },

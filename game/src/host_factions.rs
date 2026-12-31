@@ -757,6 +757,7 @@ mod tests {
             crew: None,
             nest: None,
             captive: None,
+            prey: Vec::new(),
             warns: None,
             active: vec![],
             named: vec![],
