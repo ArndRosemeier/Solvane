@@ -37,4 +37,7 @@ the thread "Discuss our dungeons in general" as well, and go on with the rest.
 - **Learn from each other:** read `docs/overland/<id>.md` of the finished regions first. What all need to know goes into the principles, in one or two
   lines. When Arnd's word changes a rule, it stands there, so fetch main before each step.
 - **After each merge** stay with `python3 tools/merge.py check` until it answers, and mend what is yours before anything else.
+- **Try the tests that read your data while you work,** as soon as you touch prey, skirmishes, creatures or their sounds. On 2026-12-31 main failed for two
+  hours over such lists, and Arnd got nothing new. Once compiled they take seconds:
+  `cargo test --locked -p solvane_game --lib -- host::prey host::factions host::great sounds:: encounters`.
 - **Classes may have weak spots:** one or two classes that lose a fight are no reason to change it.
