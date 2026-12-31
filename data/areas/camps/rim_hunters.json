@@ -1,0 +1,24 @@
+{
+  "note": "Two Mammoth-Hunters resting for a day at a place with a view (`holders` of the South Rim).",
+  "id": "rim_hunters",
+  "name": "Mammoth-Hunters",
+  "faction": "kraghold_mammoth_hunters",
+  "spread_m": 4,
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "mammoth_hunter_pathfinder",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "mammoth_hunter_archer",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

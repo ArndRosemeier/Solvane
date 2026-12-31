@@ -66,6 +66,9 @@ pub fn props_dir() -> PathBuf {
 /// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("tally_pine", "pockets/prop_tally_pine.glb"),
+    ("oil_sledge", "pockets/prop_oil_sledge.glb"),
+    ("boat_hall", "pockets/prop_boat_hall.glb"),
+    ("giants_supper", "pockets/prop_giants_supper.glb"),
     ("burnt_watch", "pockets/prop_burnt_watch.glb"),
     ("rubbing_pine", "pockets/prop_rubbing_pine.glb"),
     ("concord_milestone", "pockets/prop_concord_milestone.glb"),
