@@ -407,7 +407,7 @@
       ["briefs", "tailored/robe", "tailored/shoe"]
     ]}
   },
-  "in_trade": {"uw_den_lookout": "lookout", "uw_ale_cutpurse": "cutpurse", "uw_cellar_mixer": "firebrand"},
+  "in_trade": {"uw_den_lookout": "lookout", "uw_ale_cutpurse": "cutpurse", "uw_cellar_mixer": "firebrand", "well_rim_watch": "lookout", "well_water_seller": "field_healer", "well_arena_runaway": "brawler"},
   "creatures": {
     
     "ash_well_oathbreaker": {"style": "one_hand_shield", "main": "axe_1h", "off": "buckler", "wear": [["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"], ["briefs", "tailored/tunic", "tailored/br_leather", "tailored/hose", "tailored/boots", "tailored/mantle"]]},

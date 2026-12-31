@@ -353,8 +353,8 @@ mod tests {
     /// Arnd, 2026-12-30: a lever here that opens a door there is something nobody would build
     /// outside a game. These are left from before. Take one out when its dungeon is reworked and
     /// never add one.
-    const FAR_LEVERS: [&str; 12] = [
-        "bowl_net", "crown_way", "dry_gate", "khaz_lock0", "khaz_lock1", "landing_gate", "ossuary_seal", "root_gate",
+    const FAR_LEVERS: [&str; 11] = [
+        "bowl_net", "crown_way", "khaz_lock0", "khaz_lock1", "landing_gate", "ossuary_seal", "root_gate",
         "stair_gate", "strung_way", "tail_gate", "tide_clutch",
     ];
 
