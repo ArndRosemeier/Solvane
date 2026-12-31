@@ -377,6 +377,10 @@ pub struct FxTable {
     /// pulse's damage type or `heal`. Songs pulse too and show by their tag.
     #[serde(default)]
     pub fields: BTreeMap<String, String>,
+    /// What lies on the ground, by kind (`Effects::ground`): a timeline drawn
+    /// for a patch of 1 m; its cast phase is the delay in which one steps out.
+    #[serde(default)]
+    pub ground: BTreeMap<String, String>,
     /// A status's stat changes: the first rule one of its changes meets.
     #[serde(default)]
     pub mods: Vec<ModLook>,
@@ -411,6 +415,7 @@ impl FxTable {
             .chain(self.caster_pulses.values())
             .chain(self.shots.values())
             .chain(self.fields.values())
+            .chain(self.ground.values())
             .chain(self.mods.iter().map(|r| &r.look))
             .chain(self.procs.iter().map(|r| &r.look))
             .chain(self.periodic_damage.values())
@@ -711,6 +716,8 @@ pub struct SpellFx {
     /// Area abilities just used, by (user, ability): their look spreads to
     /// each recipient.
     spreads: BTreeMap<(UnitId, String), Spread>,
+    /// What lies on the ground, by its number in the fight.
+    ground: BTreeMap<u32, FxHandle>,
     /// Effects started (for verify reports).
     pub played: u32,
     /// The named space they play in (the dojo's); none: the world's.
@@ -734,6 +741,7 @@ impl SpellFx {
             casting: BTreeMap::new(),
             auras: BTreeMap::new(),
             spreads: BTreeMap::new(),
+            ground: BTreeMap::new(),
             played: 0,
             space: None,
             spire_shown: false,
@@ -749,6 +757,7 @@ impl SpellFx {
             casting: BTreeMap::new(),
             auras: BTreeMap::new(),
             spreads: BTreeMap::new(),
+            ground: BTreeMap::new(),
             played: 0,
             space: Some(space),
             spire_shown: false,
@@ -867,6 +876,19 @@ impl SpellFx {
             .power((height / 1.2).clamp(0.5, 2.))
             .seed(seed);
         self.play(world, &name, play).is_some()
+    }
+
+    /// Patch `id` lies on the ground from now on, harmless for `delay` seconds.
+    fn lay(&mut self, world: &mut World, id: u32, kind: &str, at: Vec3, radius: f32, delay: f32) {
+        let Some(name) = self.table.ground.get(kind).cloned() else {
+            return;
+        };
+        // A play's points are chests, 0.6 of its height over the feet.
+        let chest = at + Vec3::Y * 0.6;
+        let play = FxPlay::points(chest, chest).height(1.).cast_time(delay).power(radius).seed(id);
+        if let Some(h) = self.play(world, &name, play) {
+            self.ground.insert(id, h);
+        }
     }
 
     /// A moment (`data/fx.json` moments: `level_up`) on `body`; false when
@@ -1116,6 +1138,14 @@ impl SpellFx {
                 rifts.finish(*unit, None, now, false);
                 self.remove_unit(world, *unit);
             }
+            FightEvent::GroundLaid { id, kind, at, radius, delay, .. } => {
+                self.lay(world, *id, kind, Vec3::from_array(*at), *radius, *delay);
+            }
+            FightEvent::GroundGone { id } => {
+                if let Some(h) = self.ground.remove(id) {
+                    world.stop_fx(h);
+                }
+            }
             FightEvent::StatusOff { unit, .. } => {
                 // A visual can outlive any one of the statuses sharing it.
                 self.auras.retain(|(u, name, stay), a| {
@@ -1342,6 +1372,14 @@ mod tests {
                 planes.damage.contains_key(&damage_key(*dtype)),
                 "no plane for {dtype:?}"
             );
+        }
+        // Everything that lies on the ground can be seen, burning oil too.
+        for a in rules.mob_trades.trades.iter().flat_map(|t| &t.abilities) {
+            let mut lies = a.effects.ground.as_deref();
+            while let Some(g) = lies {
+                assert!(t.ground.contains_key(&g.kind), "{}: nobody sees the {}", a.id, g.kind);
+                lies = g.lit.as_deref();
+            }
         }
         let mut fight = Fight::new(&rules, 1, 0.05);
         let caster = fight.add_unit(

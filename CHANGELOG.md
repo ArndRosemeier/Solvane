@@ -10,6 +10,42 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   turns. A character with Cunning turns their head to it from farther off and sees the clue a little brighter; without, it opens
   just the same. No dungeon has one yet ([how to add one](docs/dungeons/secrets.md)).
 
+## 1.119 (2026-12-31)
+
+- Groundwork for the new dungeons: a den can have a crew that acts together. Pairs walk their rounds and come home to rest, and
+  everybody is at home for supper. A pair that does not come back is looked for. One who is nearly beaten runs home, slower than
+  you, and if nobody stops them the den bars its door and sends one pair after another to hunt you. After a while they calm
+  down, leave, or carry off their goods. The monster density you chose decides how many pairs there are, never how many fight
+  you at once. No dungeon has a crew yet.
+
+## 1.118 (2026-12-31)
+
+- Two groups that fight each other in a dungeon now have ground between their homes where they meet: every two or three
+  minutes, when you are near enough to hear it, two of each side come and fight there, and the others stay home. The winners
+  walk back wounded. Once a side has lost enough, they still come, stare at each other and go home again. No dungeon has such
+  ground yet: it comes with the rework of each place.
+
+## 1.117 (2026-12-31)
+
+- Nothing changes in the dungeons yet. Enemies who have a door of their own plan their way through it, shut or not; for
+  everybody else it stays closed.
+- Whoever swims after you climbs out of the water where the bank is low, and no longer walks on the bottom of a deep pool.
+
+## 1.116 (2026-12-30)
+
+- Nothing changes in the game. The simulated player no longer wastes mana on holds that their enemies shrug off or that
+  do not reach them. Bards, rangers and wizards do better in the numbers for it.
+
+## 1.115 (2026-12-30)
+
+- Five more trades for enemies, ten in all: the cutpurse who wants your back, the lookout whose whistle calls the whole den
+  unless you break it, the firebrand with oil and fire, the grave-caller who raises the fallen once, and the hexer whose eye
+  you must not meet. Nobody in the game has one yet: they come with the rework of each dungeon.
+- Ground can burn, hold or blind whoever stands on it. Oil burns for whoever lights it, so a fire spell of yours on enemies
+  standing in it burns them.
+- Some attacks only work on your back, others only when you look at the enemy. Turning round in time is an answer.
+- The shield-bearer, the brawler and the other trades of 1.092 are weaker, measured in fights of one player against two.
+
 ## 1.114 (2026-12-30)
 
 - Nothing changes in the game. The twelve starter caves and the six delves came out of a generator, so nobody could move one

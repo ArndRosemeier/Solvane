@@ -157,7 +157,8 @@ impl OverlandStreamer {
         self.worker.continent.height(x, z)
     }
 
-    pub fn set_population(&mut self, value: Population) {
+    pub fn set_population(&mut self, host: &mut Host, value: Population) {
+        host.set_crew_density(value);
         self.planner
             .as_mut()
             .expect("set before streaming")

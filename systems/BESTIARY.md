@@ -16,13 +16,24 @@ People and other clever enemies can have a trade, like a small character class (
 
 | Trade | What it does | What one does about it |
 | --- | --- | --- |
-| `shield_bearer` | wards its band, steps before a hurt friend, shoves and rushes | hit it first; step out of the rush |
+| `shield_bearer` | locks shields over its band, steps before a hurt friend, shoves and rushes | break the shields, hit it first; step out of the rush |
 | `brawler` | slow heavy swings, a hook, breaks casts with its head; faster when a friend dies, wilder when alone | step out of the swing |
 | `archer` | shoots from 18 m, pins whoever comes, jumps away | break its line of sight, step aside, stay close |
 | `field_healer` | mends the friend who is worst off, washes ills away | break its casts, kill it first |
 | `pack_master` | marks a foe for the others and drives them on; bolas | break the call, step aside |
+| `cutpurse` | slips behind you and stabs, throws sand | turn round to the knife, turn away from the sand |
+| `lookout` | whistles for the whole den as soon as it sees somebody (2 s), then shoots from 18 m and throws its lamp | break the whistle or kill it first |
+| `firebrand` | throws oil, then lights it; fire bottles, smoke | leave the oil; a fire spell of yours lights it under them |
+| `grave_caller` | raises each fallen friend once, at half health; hands out of the earth, drinks life | break the 3 s of the call, or kill it first |
+| `hexer` | makes every blow on you worse, wastes you away, stares you stiff | break the hexes, look away from the eye |
 
-Every ability needs an entry in `answers`, and loading checks that the numbers allow it (a cast of 1.2 s to break; `dodgeable` as well to step aside). `arms` is the weapon in its loot, unless `loot.json` `arms` names the creature.
+Every ability needs an entry in `answers`, and loading checks that the numbers allow it (a cast of 1.2 s to break; `dodgeable` as well to step aside; `target_faces` to look away, `target_turns_back` to keep facing). `arms` is the weapon in its loot, unless `loot.json` `arms` names the creature.
+
+How a trade looks (weapon and clothes) is in `trades` of `data/looks/humanoids.json`. A creature gets it by one line there, `"in_trade": {"den_cutpurse": "cutpurse"}`, in the colours of its faction and from its peoples. One that needs clothes of its own has an entry under `creatures` instead.
+
+What new effects the trades brought, for any ability: `ground` (a patch that burns, holds or blinds whoever stands in it, and oil that fire lights: `rules/src/fight/ground.rs`), `raise_fallen` (whoever gets up keeps its things and pays nothing the second time) and `alarm` (`Host::raise_alarm`).
+
+**Is it fair?** `combat-sim --trades --level 8` plays every class alone against each trade beside a plain fighter. As of 2026-12-30, at levels 4, 6 and 8, all classes but the ranger win about 8 of 10 or as often as against two plain fighters, with these exceptions: the wizard against the brawler, and at level 8 the shaman against the shield-bearer and the shadowknight against those who cast from afar (the simulated one keeps 70 % of its mana back; one that spends it wins 9 of 10). The ranger loses to two plain fighters too. From level 11 on several classes lose to the plain pair already, so there the trades can only be compared with it.
 
 ## Families (AI-08, AI-10)
 

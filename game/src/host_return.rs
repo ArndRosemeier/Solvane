@@ -37,11 +37,15 @@ impl Place {
 pub(super) struct Dungeons {
     places: Vec<Place>,
     of: BTreeMap<String, usize>,
+    /// The camps of crews: whoever these lose stays away for longer.
+    crews: BTreeSet<String>,
 }
 
 impl Dungeons {
     pub(super) fn of(carved: &[Arc<Warren>], book: &EncountersFile) -> Self {
-        let mut all = Self::default();
+        let all_camps = book.maps.values().flat_map(|m| &m.camps);
+        let crews = all_camps.filter(|c| c.crew.is_some()).map(|c| c.id.clone()).collect();
+        let mut all = Self { crews, ..Self::default() };
         for w in carved {
             let camps = book.maps.get(w.id()).map_or(&[][..], |m| &m.camps);
             let posts = camps.iter().filter(|c| c.y.is_none()).map(|c| c.at).collect();
@@ -87,18 +91,22 @@ impl Host {
         if visited.is_empty() {
             return;
         }
-        let until = now + self.rules.ai.respawn.dungeon_absent;
-        let of = &self.dungeons.of;
-        let held = |camp: &str| of.get(camp).is_some_and(|i| visited.contains(i));
+        let (rest, crew) = (now + self.rules.ai.respawn.dungeon_absent, now + self.rules.ai.crew.absent_s);
+        let dungeons = &self.dungeons;
+        // Until when nobody of this camp comes back, if a visitor is in its dungeon.
+        let held = |camp: &str| {
+            let here = dungeons.of.get(camp).is_some_and(|i| visited.contains(i));
+            here.then(|| if dungeons.crews.contains(camp) { crew } else { rest })
+        };
         for ((camp, _), due) in self.dead_timers.iter_mut().chain(&mut self.cold_dead) {
-            if *due < until && held(camp) {
-                *due = until;
+            if let Some(until) = held(camp) {
+                *due = due.max(until);
             }
         }
         let camps = &self.camps;
-        for m in self.mobs.values_mut().filter(|m| m.gone() && m.respawn_at < until) {
-            if camps.get(m.camp).is_some_and(|c| held(&c.id)) {
-                m.respawn_at = until;
+        for m in self.mobs.values_mut().filter(|m| m.gone()) {
+            if let Some(until) = camps.get(m.camp).and_then(|c| held(&c.id)) {
+                m.respawn_at = m.respawn_at.max(until);
             }
         }
     }

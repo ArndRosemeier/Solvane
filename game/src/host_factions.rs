@@ -359,6 +359,7 @@ impl Host {
             .filter(|m| {
                 self.fight.unit(m.unit).team() != 0
                     && !self.keeps_apart(m)
+                    && !self.stays_out(m.unit)
                     && m.wild.is_none()
                     && !m.returning
                     && !m.gone()
@@ -750,6 +751,7 @@ mod tests {
             sleeps: false,
             front: None,
             side: None,
+            crew: None,
             active: vec![],
             named: vec![],
             starter: false,

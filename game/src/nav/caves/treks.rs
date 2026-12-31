@@ -52,8 +52,11 @@ struct Trek {
 #[derive(Default)]
 pub(crate) struct Caves {
     store: Option<Arc<CaveStore>>,
-    open: BTreeMap<usize, Cave>,
+    /// By the place, and by which of the shut doors open for the one who walks there.
+    open: BTreeMap<(usize, Vec<usize>), Cave>,
     shut: Vec<Solid>,
+    /// Who has doors of its own among the shut ones, and which.
+    owns: BTreeMap<UnitId, Vec<usize>>,
     treks: BTreeMap<UnitId, Trek>,
 }
 
@@ -64,12 +67,34 @@ impl Caves {
 
     /// The doors that are shut now.
     pub(crate) fn set_shut(&mut self, leaves: Vec<Solid>) {
-        for (k, cave) in &mut self.open {
+        // (Which doors are whose is said anew for the new list.)
+        self.open.retain(|(_, own), _| own.is_empty());
+        for ((k, _), cave) in &mut self.open {
             if cave.set_shut(&leaves) {
                 self.treks.retain(|_, t| t.dungeon != *k);
             }
         }
+        let owns = std::mem::take(&mut self.owns);
+        self.treks.retain(|u, _| !owns.contains_key(u));
         self.shut = leaves;
+    }
+
+    /// Which of the shut doors, by their place in the list of [`Self::set_shut`], `unit` opens on
+    /// its way: they lie open in its maps.
+    pub(crate) fn set_own(&mut self, unit: UnitId, doors: Vec<usize>) {
+        if self.owns.get(&unit).map_or(&[][..], |d| d) == doors {
+            return;
+        }
+        self.treks.remove(&unit);
+        if doors.is_empty() {
+            self.owns.remove(&unit);
+        } else {
+            self.owns.insert(unit, doors);
+        }
+    }
+
+    fn own(&self, unit: Option<UnitId>) -> Vec<usize> {
+        unit.and_then(|u| self.owns.get(&u)).cloned().unwrap_or_default()
     }
 
     pub(crate) fn clear(&mut self, unit: UnitId) {
@@ -90,27 +115,29 @@ impl Caves {
         self.treks.get(&unit).is_some_and(|t| t.m.is_none())
     }
 
-    /// The place whose floors `feet` stand on, and the cell.
-    fn at(&mut self, feet: [f32; 3]) -> Option<(usize, Cell)> {
+    /// The place whose floors `feet` stand on, as one walks it who has the doors `own`, and the cell.
+    fn at(&mut self, feet: [f32; 3], own: Vec<usize>) -> Option<((usize, Vec<usize>), Cell)> {
         for (k, map) in self.store.as_ref()?.all() {
-            if map.near(feet, NEAR_CELLS).is_none() {
+            if map.near(feet, NEAR_CELLS).or_else(|| map.over(feet)).is_none() {
                 continue;
             }
-            let cave = self.open.entry(k).or_insert_with(|| {
+            let key = (k, own.clone());
+            let cave = self.open.entry(key.clone()).or_insert_with(|| {
                 let mut cave = Cave::new(map.clone());
-                cave.set_shut(&self.shut);
+                let closed = self.shut.iter().enumerate().filter(|(i, _)| !own.contains(i));
+                cave.set_shut(&closed.map(|(_, s)| s.clone()).collect::<Vec<_>>());
                 cave
             });
-            if let Some(cell) = cave.near(feet) {
-                return Some((k, cell));
+            if let Some(cell) = cave.goal(feet) {
+                return Some((key, cell));
             }
         }
         None
     }
 
-    /// Whether one walks from `a` to `b`, and how far.
-    pub(crate) fn between(&mut self, a: [f32; 3], b: [f32; 3]) -> WayBetween {
-        let Some((k, from)) = self.at(a) else { return WayBetween::Unknown };
+    /// Whether one walks from `a` to `b`, and how far: `unit` with its own doors, or anybody.
+    pub(crate) fn between(&mut self, unit: Option<UnitId>, a: [f32; 3], b: [f32; 3]) -> WayBetween {
+        let Some((k, from)) = self.at(a, self.own(unit)) else { return WayBetween::Unknown };
         let cave = &self.open[&k];
         let Some(to) = cave.goal(b) else { return WayBetween::Unknown };
         cave.way(from, to).map_or(WayBetween::Shut, |w| WayBetween::Metres(w.m))
@@ -118,7 +145,7 @@ impl Caves {
 
     /// Whether rock, a door or a prop lies between `feet` on a carved floor and `goal`.
     pub(crate) fn bends(&mut self, feet: [f32; 3], goal: [f32; 3]) -> bool {
-        let Some((k, from)) = self.at(feet) else { return false };
+        let Some((k, from)) = self.at(feet, vec![]) else { return false };
         let cave = &self.open[&k];
         cave.goal(goal).is_some_and(|to| flat::dist(feet, goal) >= STRAIGHT_M || !cave.clear(from, feet, goal, to))
     }
@@ -126,7 +153,7 @@ impl Caves {
     /// Where `unit` with its feet on a carved floor goes next to get to `goal`; `want` is the step
     /// it would take straight there. `None`: it is not for these maps to say.
     pub(crate) fn steer(&mut self, unit: UnitId, feet: [f32; 3], want: [f32; 3], goal: [f32; 3]) -> Option<[f32; 3]> {
-        let Some((k, from)) = self.at(feet) else {
+        let Some((k, from)) = self.at(feet, self.own(Some(unit))) else {
             self.treks.remove(&unit);
             return None;
         };
@@ -134,6 +161,13 @@ impl Caves {
             return Some(want);
         }
         let cave = &self.open[&k];
+        // Beside the map, at a wall or the edge of the water: back onto it first.
+        let leaps = |c: &Corner| c.leap && flat::dist(feet, c.at) <= LEAP_M;
+        let leaping = self.treks.get(&unit).and_then(|t| t.corners.front()).is_some_and(leaps);
+        if !leaping && !cave.map.is_on(from, feet) {
+            let [x, _, z] = cave.map.place(from);
+            return Some([x, want[1], z]);
+        }
         // Whoever left the place is followed out by the mouth that suits best.
         let Some((goal, to)) = cave.goal(goal).map(|to| (goal, to)).or_else(|| cave.way_out(from, goal)) else {
             self.treks.remove(&unit);
@@ -143,7 +177,7 @@ impl Caves {
             self.treks.remove(&unit);
             return Some(want);
         }
-        let old = self.treks.get(&unit).filter(|t| t.dungeon == k);
+        let old = self.treks.get(&unit).filter(|t| t.dungeon == k.0);
         // The farther it has to go, the less a few steps of its goal matter.
         let moved = |t: &Trek| flat::dist(t.goal, goal).max((t.goal[1] - goal[1]).abs()) > REPLAN_M.max(t.m.unwrap_or(0.0) * 0.1);
         // Pushed round a corner it looks again.
@@ -151,7 +185,7 @@ impl Caves {
         let near = |c: &Corner| flat::dist(feet, c.at) <= if c.leap { LEAP_M } else { BESIDE_M };
         let strayed = |t: &Trek| t.corners.front().is_some_and(|c| !near(c) && !sees(c));
         if old.is_none_or(|t| moved(t) || strayed(t)) {
-            self.treks.insert(unit, Trek::to(cave, k, (from, feet), goal, to));
+            self.treks.insert(unit, Trek::to(cave, k.0, (from, feet), goal, to));
         }
         let trek = self.treks.get_mut(&unit).expect("it has one now");
         trek.look_ahead(cave, feet);

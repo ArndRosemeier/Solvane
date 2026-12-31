@@ -264,7 +264,7 @@ impl HostWorld<'_> {
             | Event::RemainsSummoned { .. }
             | Event::Conjured { .. }
             | Event::SentHome { .. } => Reach::Everyone,
-            Event::MobLeashed { unit } | Event::AlarmRaised { by: unit, .. } => Reach::Unit(wired(*unit)),
+            Event::MobLeashed { unit } | Event::AlarmRaised { by: unit, .. } | Event::CrewSays { by: unit, .. } => Reach::Unit(wired(*unit)),
             // Seen and heard by those who see the player.
             Event::Jumped { who }
             | Event::Landed { who, .. }
@@ -346,7 +346,11 @@ fn fight_unit(e: &FightEvent) -> Option<UnitId> {
         | F::Interrupted { unit, .. }
         | F::Moved { unit, .. }
         | F::Died { unit, .. }
+        | F::Raised { unit, .. }
         | F::Revived { unit, .. } => *unit,
+        F::GroundLaid { by, .. } => *by,
+        // Everybody may drop a patch they never saw.
+        F::GroundGone { .. } => return None,
         F::Hit { target, .. } | F::Missed { target, .. } | F::Healed { target, .. } => *target,
     })
 }
