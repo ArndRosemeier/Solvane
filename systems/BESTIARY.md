@@ -30,6 +30,7 @@ People and other clever enemies can have a trade, like a small character class (
 | `lineman` | long casts of lightning, a live end round your legs, slows your hands, jolts a failing friend back into motion | close in, break the long casts; step out of the live end |
 | `squealer` | an animal: squeals for the next of its kind (2 s), nips the heel, bites harder when cornered | break the squeal or quiet it first |
 | `spitter` | an animal: spits from 12 m, makes the floor sting the eyes, leaps away once | step aside, close in |
+| `siren` | sings one over the water to itself from up to 22 m, holds under whoever is near, heals the other voice | break the 2.4 s of the verse or step out of its sight; walk round and meet it on dry stone |
 | `cap_tender` | a walking mushroom: shakes dust before it that blinds, roots whoever stays away, mends the friend beside it | walk out of the dust; break the mending |
 | `stamper` | a machine with a hammer for a hand: one slow heavy blow, a cloud of hot steam round itself, an iron grip for whoever stays away | step aside; out of the steam, and let it follow |
 | `riveter` | a machine that shoots hot rivets, nails you to the floor and plates the machine beside it | step aside, close in; break the new plate |

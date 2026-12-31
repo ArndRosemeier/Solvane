@@ -19,8 +19,9 @@ const RINGS: usize = 14;
 const SPOKE_M: f32 = 0.55;
 /// Floor that lies farther from the level of the mud than this ends it.
 const STEP_M: f32 = 0.5;
-/// Between one clump of reeds and the next (m).
-const CLUMP_M: f32 = 0.85;
+/// Between one clump of reeds and the next along the rim (m), and how far they stand back from it.
+const CLUMP_M: f32 = 0.3;
+const BELT_M: f32 = 1.5;
 /// Bubbles rise only while someone is this near.
 const NEAR_M: f32 = 45.;
 
@@ -76,7 +77,7 @@ fn reach(floor: &dyn Fn(f32, f32) -> Option<f32>, c: Vec3, out: Vec3, rim: f32) 
 
 /// A clump of reeds a metre and a half high, some of them broken, one or two with a brown head.
 fn clump(m: &mut Mesh, foot: Vec3, size: f32, rng: &mut Rng) -> EngineResult<()> {
-    let straw = [rgb(188, 176, 128), rgb(150, 150, 104), rgb(206, 196, 158)];
+    let straw = [rgb(214, 200, 160), rgb(178, 168, 128), rgb(232, 224, 196)];
     for i in 0..15 {
         let a = TAU * (i as f32 + rng.f32()) / 15.;
         let out = Vec3::new(a.sin(), 0., a.cos());
@@ -174,7 +175,7 @@ impl Mud {
                     let y = (MUD_M + folds) * (1. - edge) + ground.min(MUD_M) * edge;
                     let id = skin.add_point(Vec3::new(p.x - c.x, y, p.z - c.z))?;
                     skin.set_point_uv(id, [p.x, p.z])?;
-                    let c = rgb(196, 188, 180).lerp(rgb(112, 104, 100), fbm2(seed ^ 3, p.x * 0.5, p.z * 0.5, 2) * 0.5 + 0.5);
+                    let c = rgb(226, 214, 202).lerp(rgb(128, 118, 112), fbm2(seed ^ 3, p.x * 0.5, p.z * 0.5, 2) * 0.5 + 0.5);
                     skin.set_point_color(id, c)?;
                     Ok(id)
                 })
@@ -190,6 +191,8 @@ impl Mud {
             inner = ring;
         }
         crate::material_assets::layer(crate::land::textures_dir().join("bog_pool"), 2.6)?.apply_scaled(&mut skin, 2.6)?;
+        // Wet: whatever hangs over it shines in it.
+        skin.set_surface_material(SurfaceMaterial { roughness: 0.2, ..Default::default() });
         let others: Vec<&HazardZone> = w.fittings.hazards.iter().filter(|o| o.kind == HazardKind::Mire && o.id != h.id).collect();
         let dry = |p: Vec3| others.iter().all(|o| flat::dist(p, o.center) > o.radius_m + 0.2 || (p.y - o.center[1]).abs() > 2.);
         let mut reeds = Mesh::new();
@@ -197,7 +200,8 @@ impl Mud {
         for i in 0..clumps {
             let k = (i * spokes / clumps + (rng.f32() * 2.) as usize) % spokes;
             let (rim, walled) = rims[k];
-            let foot = c + out(k) * (rim + rng.range([0.15, 0.95]));
+            // Thickest at the edge.
+            let foot = c + out(k) * (rim + 0.12 + BELT_M * rng.f32().powi(2));
             let Some(y) = floor(foot.x, foot.z).filter(|y| !walled && (y - c.y).abs() < STEP_M && dry(foot)) else { continue };
             // In drifts: here thick and tall, there nothing.
             let grows = fbm2(seed ^ 11, foot.x * 0.35, foot.z * 0.35, 2);

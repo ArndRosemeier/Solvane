@@ -10,14 +10,12 @@
     {"tunnel": "rim", "name": "Root-Maw · The Crown"},
     {"tunnel": "east_drain", "name": "Root-Maw · Spore Drain"}
   ],
-  "root_spans": [
-    {"from": [8848, 177, 1380], "to": [8932, 177, 1380], "width_m": 5.5, "depth_m": 12}
-  ],
+  "root_spans": [{"from": [8848, 177, 1380], "to": [8932, 177, 1380], "width_m": 5.5, "depth_m": 12}],
   "wings": [
-    {"name": "The Hanging Root-Bridges", "build": { "rock": { "kind": "earth", "jut": 1.3 } }, "levels": [25, 29], "pieces": ["knot", "bird_nest", "drath_blind", "rim", "crown", "sun_walk", "toll"]},
-    {"name": "The Sap-Weeping Gallery", "lining": "sap_wood", "build": { "room": { "plan": "lens", "roof": "cleft", "spring": 0.3 }, "way": { "section": "cleft" }, "rock": { "kind": "ice", "jut": 1.2 } }, "levels": [28, 33], "pieces": ["roost", "sap", "silver_niche", "scar", "briar_shrine", "split", "curl", "heartwood", "wax_run", "weep", "unbound", "green_return"]},
-    {"name": "The Spore-Choked Throat", "lining": "spore_loam", "build": { "room": { "plan": "oval", "spring": 0.25 }, "way": { "section": "round" }, "rock": { "kind": "earth", "jut": 0.9 } }, "levels": [31, 36], "pieces": ["cold_spur", "conch", "spinner", "silt", "spores", "east_drain", "underhook", "blue_gills", "silk_drop", "creel", "snares", "thread", "great_root"]},
-    {"name": "The Abyssal Maw Floor", "lining": "abyss_silt", "build": { "rock": { "bed_m": 2.6, "joint_m": 5.5, "jut": 1.3 } }, "levels": [34, 38], "pieces": ["feeding_fan", "cistern", "black_pool", "gills", "larvae", "lumen", "lake_walk", "undercut", "tide_line", "brood", "spawn", "rift"]}
+    {"name": "The Hanging Root-Bridges", "build": {"rock": {"kind": "earth", "jut": 1.3}}, "levels": [25, 29], "pieces": ["knot", "bird_nest", "drath_blind", "rim", "crown", "sun_walk", "toll"]},
+    {"name": "The Sap-Weeping Gallery", "lining": "sap_wood", "build": {"room": {"plan": "lens", "roof": "cleft", "spring": 0.3}, "way": {"section": "cleft"}, "rock": {"kind": "ice", "jut": 1.2}}, "levels": [28, 33], "pieces": ["roost", "sap", "silver_niche", "scar", "briar_shrine", "split", "curl", "heartwood", "wax_run", "weep", "unbound", "green_return", "song_hall", "singers_stair", "singers_turn", "wardens_hollow", "hollow_way"]},
+    {"name": "The Spore-Choked Throat", "lining": "spore_loam", "build": {"room": {"plan": "oval", "spring": 0.25}, "way": {"section": "round"}, "rock": {"kind": "earth", "jut": 0.9}}, "levels": [31, 36], "pieces": ["cold_spur", "conch", "spinner", "silt", "spores", "east_drain", "underhook", "blue_gills", "silk_drop", "creel", "snares", "thread", "great_root", "song_well", "singers_descent", "singers_end", "poison_store", "poison_way", "cap_stall", "stall_way"]},
+    {"name": "The Abyssal Maw Floor", "lining": "abyss_silt", "build": {"rock": {"bed_m": 2.6, "joint_m": 5.5, "jut": 1.3}}, "levels": [34, 38], "pieces": ["feeding_fan", "cistern", "black_pool", "gills", "larvae", "lumen", "lake_walk", "undercut", "tide_line", "brood", "spawn", "rift", "lamp_camp", "lamp_way"]}
   ],
   "pieces": [
     {"id": "knot", "kind": "chamber", "at": [8836, 177, 1380], "size": [10, 9, 10], "yaw_deg": 0, "pillars": []},
@@ -63,14 +61,28 @@
     {"id": "tide_line", "kind": "tunnel", "points": [[8879, 58, 1314], [8905, 58, 1324], [8919, 63, 1321], [8931, 71, 1300], [8944, 71, 1302]], "width_m": 10, "height_m": 5.5, "widths": [10, 8.4, 9.6, 7.2, 10]},
     {"id": "brood", "kind": "tunnel", "points": [[8944, 71, 1302], [8963, 71, 1299], [8982, 77, 1324], [8984, 84, 1347], [8978, 84, 1358]], "width_m": 8, "height_m": 5.5, "widths": [8, 6.72, 7.68, 5.76, 8]},
     {"id": "spawn", "kind": "tunnel", "points": [[8978, 84, 1358], [8964, 84, 1373], [8946, 87, 1363], [8924, 88, 1362], [8905, 88, 1382], [8891, 88, 1387]], "width_m": 7, "height_m": 5.5, "widths": [7, 5.88, 6.72, 5.04, 5.88, 7]},
-    {"id": "rift", "kind": "tunnel", "points": [[9010, 104, 1355], [9028, 104, 1344], [9045, 100, 1352], [9033, 94, 1376], [9004, 86, 1388], [8983, 84, 1374], [8978, 84, 1358]], "width_m": 6, "height_m": 5.5, "widths": [6, 5.04, 5.76, 4.5, 5.04, 5.76, 6]}
+    {"id": "rift", "kind": "tunnel", "points": [[9010, 104, 1355], [9028, 104, 1344], [9045, 100, 1352], [9033, 94, 1376], [9004, 86, 1388], [8983, 84, 1374], [8978, 84, 1358]], "width_m": 6, "height_m": 5.5, "widths": [6, 5.04, 5.76, 4.5, 5.04, 5.76, 6]},
+    {"id": "song_hall", "kind": "chamber", "at": [8874, 136, 1466], "size": [8, 7, 6], "yaw_deg": 12, "pillars": []},
+    {"id": "singers_stair", "kind": "tunnel", "points": [[8839, 177, 1381], [8837, 177, 1394], [8834, 171.8, 1418], [8834, 169.6, 1434], [8837, 166.6, 1444], [8845.0, 163.3, 1452.0], [8849.2, 162.0, 1452.8], [8852.8, 160.8, 1455.2], [8855.2, 159.5, 1458.8], [8856.0, 158.3, 1463.0], [8855.2, 157.0, 1467.2], [8852.8, 155.8, 1470.8], [8849.2, 154.5, 1473.2], [8845.0, 153.3, 1474.0], [8840.8, 152.0, 1473.2], [8837.2, 150.8, 1470.8], [8834.8, 149.5, 1467.2], [8834.0, 148.3, 1463.0]], "width_m": 5.2, "height_m": 4.8},
+    {"id": "singers_turn", "kind": "tunnel", "points": [[8834.0, 148.3, 1463.0], [8834.8, 147.0, 1458.8], [8837.2, 145.8, 1455.2], [8840.8, 144.5, 1452.8], [8845.0, 143.3, 1452.0], [8849.2, 142.0, 1452.8], [8852.8, 140.8, 1455.2], [8858.5, 138.5, 1460.5], [8866, 136.1, 1464.5], [8874, 136, 1466]], "width_m": 5.2, "height_m": 4.8},
+    {"id": "song_well", "kind": "chamber", "at": [8930, 129.5, 1438], "size": [7, 6, 6.5], "yaw_deg": 30, "pillars": []},
+    {"id": "singers_descent", "kind": "tunnel", "points": [[8874, 136, 1466], [8882, 135.8, 1468], [8892, 133.5, 1465], [8904, 131.2, 1460], [8916, 130, 1452], [8924, 129.55, 1445], [8930, 129.5, 1438]], "width_m": 4.6, "height_m": 4.8},
+    {"id": "singers_end", "kind": "tunnel", "points": [[8930, 129.5, 1438], [8938, 129.4, 1440], [8947, 127, 1444], [8958, 124.5, 1448], [8970, 121.8, 1450], [8983, 118.5, 1447], [8994, 115, 1438], [8999, 112, 1427.5], [8994, 109.8, 1420], [8986, 107.2, 1419.5], [8979, 105, 1420.5], [8968, 105, 1416], [8959, 105, 1410]], "width_m": 4.4, "height_m": 4.8},
+    {"id": "wardens_hollow", "kind": "chamber", "at": [9006, 171, 1340], "size": [7, 5.5, 6], "yaw_deg": -15, "pillars": []},
+    {"id": "hollow_way", "kind": "tunnel", "points": [[8973, 171, 1349], [8990, 171, 1344], [9006, 171, 1340]], "width_m": 4.4, "height_m": 4.8},
+    {"id": "poison_store", "kind": "chamber", "at": [8975, 117, 1286], "size": [6.5, 5, 5.5], "yaw_deg": 0, "pillars": []},
+    {"id": "poison_way", "kind": "tunnel", "points": [[8977, 117, 1315], [8975, 117, 1301], [8975, 117, 1286]], "width_m": 4.4, "height_m": 4.8},
+    {"id": "lamp_camp", "kind": "chamber", "at": [8790, 77, 1403], "size": [8, 5.5, 6], "yaw_deg": -18, "pillars": []},
+    {"id": "lamp_way", "kind": "tunnel", "points": [[8833, 76, 1389], [8812, 76, 1396], [8800, 77, 1400], [8790, 77, 1403]], "width_m": 4.4, "height_m": 4.8},
+    {"id": "cap_stall", "kind": "chamber", "at": [8946, 108, 1459], "size": [7.5, 6, 6.5], "yaw_deg": 15, "pillars": []},
+    {"id": "stall_way", "kind": "tunnel", "points": [[8935, 108, 1437], [8940, 108, 1447], [8946, 108, 1459]], "width_m": 4.4, "height_m": 4.8}
   ],
   "pools": [
     {"id": "black_water", "at": [8879, 1314], "radius_m": 22, "level": 58.55}
   ],
   "fittings": [
     {"kind": "mark", "id": "maw_warning", "at": [8897, 175.94, 1425], "name": "Drath order · Bind the scar from below. Keep the weeping bough alive.", "label": "Copy the order"},
-    {"kind": "door", "id": "maw_return", "at": [8848, 139.99, 1392.69], "yaw": -51, "name": "Drath lashings", "opens": "boss", "boss": "mycelial_leviathan", "look": "roots", "shut": "The roots are knotted shut. Something in the black pool holds the knot.", "says": "All through the roots, something lets go."},
+    {"kind": "door", "id": "maw_return", "at": [8848, 139.99, 1392.69], "yaw": -51, "name": "Drath lashings", "opens": "hand", "look": "roots", "shut": "Lashed from above, on the side of the scar. House Drath does not want what lives below to come up this way.", "says": "The last cord parts, and the roots swing apart like a curtain.", "from": "front", "open": "Cut the Drath lashings"},
     {"kind": "mark", "id": "maw_spool", "at": [9016, 103.83, 1359], "name": "Black thread · Three strands. One leads back to Morrow.", "label": "Unwind the weaver’s spool"},
     {"kind": "cache", "look": "log", "id": "maw_nest", "at": [8940, 176.84, 1375], "name": "Birdsong Whistle", "yaw": 160},
     {"kind": "cache", "look": "sack", "id": "maw_niche", "at": [8979, 170.89, 1349], "name": "Moth-Dust Pouch", "yaw": -90},
@@ -79,6 +91,24 @@
     {"kind": "cache", "look": "crate", "id": "maw_drain", "at": [8899, 111.89, 1445], "name": "Drath Wick Case", "yaw": 110},
     {"kind": "cache", "look": "log", "id": "maw_brood", "at": [8982, 83.82, 1354], "name": "Empty Chrysalis", "yaw": -90},
     {"kind": "cache", "look": "casket", "id": "maw_well", "at": [8837, 75.89, 1384], "name": "The Well-Keeper’s Lamp", "yaw": 0},
-    {"kind": "cache", "look": "coffer", "id": "maw_tears", "at": [8919, 63, 1323], "name": "Tears of the Deep Root", "yaw": 0}
-  ]
+    {"kind": "cache", "look": "coffer", "id": "maw_tears", "at": [8919, 63, 1323], "name": "Tears of the Deep Root", "yaw": 0},
+    {"kind": "secret", "is": "wall", "id": "maw_song_wall", "at": [8837.52, 177, 1390.64], "yaw": 171, "clues": ["draught", "footprints"], "distance_m": 7, "open": "Lean on the grown-over roots", "says": "The roots give way without a sound. Behind them are steps, worn hollow by singers. House Drath has never found this stair."},
+    {"kind": "secret", "is": "wall", "id": "maw_song_end", "at": [8972.2, 105, 1418.4], "yaw": -119, "clues": ["draught", "clean_joint"], "distance_m": 7, "open": "Push against the bark", "says": "A curtain of bark swings out into the weavers’ store. You are behind all of them."},
+    {"kind": "secret", "is": "wall", "id": "maw_warden_wall", "at": [8984.51, 171, 1345.61], "yaw": -74, "clues": ["light", "clean_joint"], "distance_m": 7, "open": "Pull the shut roots apart", "says": "Somebody grew this wall shut from the inside. It took years, and it was done with great care."},
+    {"kind": "secret", "is": "wall", "id": "maw_poison_wall", "at": [8975.2, 117, 1302], "yaw": 0, "clues": ["scratches", "clean_joint"], "distance_m": 7, "open": "Slide the slab aside", "says": "Casks, stacked to the roof. What House Drath feeds the roots is kept here, away from the people who carry it."},
+    {"kind": "secret", "is": "wall", "id": "maw_lamp_wall", "at": [8815.92, 76, 1394.69], "yaw": 108, "clues": ["light", "footprints"], "distance_m": 7, "open": "Lift the root mat", "says": "Four bedrolls and a lamp that somebody has filled every day until yesterday. You were not the first to come down here to end it."},
+    {"kind": "mark", "id": "maw_verse_knot", "at": [8840.5, 177, 1386.3], "yaw": 215, "on": "slab", "label": "Read the first verse", "name": "Cut into the root, and healed over at the edges · Come down, come down, the lamps are lit, / the root is wide, the dark is deep. — The singers’ stair began here. Where the wall breathes, there is still a way."},
+    {"kind": "mark", "id": "maw_verse_bough", "at": [8880, 147, 1450], "yaw": 205, "on": "slab", "label": "Read the second verse", "name": "Cut by a hand that shook · And what is under, let it sleep, / and what is over, let it keep. — Below, scratched again and again: I am still singing I am still singing"},
+    {"kind": "mark", "id": "maw_verse_hall", "at": [8875, 136, 1470], "yaw": 190, "on": "altar", "label": "Read the last verse", "name": "The last verse, which nobody in Vael-Root remembers · And if I go before the song, / then you who hear it, sing along."},
+    {"kind": "mark", "id": "maw_warden_note", "at": [9009.5, 171, 1337], "yaw": -60, "on": "board", "label": "Read the warden’s tally", "name": "Knots in a cord, and words beside them · Day 1: I have shut the roots behind me. Day 90: I can hear her singing through the wall. Day 400: They drink what the violet cords bring down, and then they do not know us. Fire frightens them. Day 1,131: She stopped at the second verse today. I sang her the rest."},
+    {"kind": "mark", "id": "maw_drath_orders", "at": [8963, 105, 1403.5], "yaw": 20, "on": "crate", "label": "Read the weavers’ orders", "name": "House Drath, by the hand of the Arch-Weaver · Knives go out in twos and VEILED. The veil holds until you strike. Mind the air: where it glitters, others can see you too. Leave the mushroom woman alone. We need her caps."},
+    {"kind": "cache", "look": "casket", "id": "maw_song_gift", "at": [8879.5, 136, 1463], "yaw": -70, "name": "What the last singers left"},
+    {"kind": "cache", "look": "crock", "id": "maw_well_gift", "at": [8933, 129.5, 1433.5], "yaw": -20, "name": "Lamp oil and a dry cloak"},
+    {"kind": "cache", "look": "trunk", "id": "maw_warden_chest", "at": [9010, 171, 1343.5], "yaw": -110, "name": "The last warden’s chest"},
+    {"kind": "cache", "look": "strongbox", "id": "maw_poison_pay", "at": [8979, 117, 1283.5], "yaw": -50, "name": "The poisoners’ wages"},
+    {"kind": "cache", "look": "sea_chest", "id": "maw_lamp_find", "at": [8786.5, 77, 1400.5], "yaw": 40, "name": "What the lamp bearers carried"},
+    {"kind": "mark", "id": "maw_lamp_note", "at": [8793, 77, 1406.5], "yaw": 190, "on": "board", "label": "Read the lamp bearers’ plan", "name": "Four hands, four lines · It has no eyes. It feels us through the water, so we go round by the shore. When it draws breath, run out of the dust. Fire hurts it. — The last line, alone: They went down on the ninth day. I keep the lamp."}
+  ],
+  "people": [{"person": "isk_dimmet", "at": [8948.5, 108, 1461.5], "yaw_deg": 215, "levels": [30, 35]}],
+  "note": "House Drath poisons the great roots, and the things that live in the roots fight back. Its knives hunt in pairs under a veil that glitters. The singers’ stair runs behind the wall from the knot to the weavers’ store."
 }

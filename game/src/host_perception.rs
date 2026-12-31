@@ -83,7 +83,7 @@ impl Host {
             family,
             height_m,
             still: self.keeps_still(m),
-            hangs: m.hangs_up(),
+            hangs: m.hangs_up() || self.goes_veiled(m.unit),
             daylight: !self.dark_for(m),
             notices_unlit_m: 0.0,
         }
@@ -125,7 +125,7 @@ impl Host {
     /// offered as a target. An ordinary enemy in view always is.
     pub(super) fn waits_unnoticed(&self, who: PlayerId, m: &Mob) -> bool {
         let lurker = self.rules.perception.bodies.lurkers.contains_key(&m.creature) && self.keeps_still(m);
-        if !lurker && !m.hangs_up() {
+        if !lurker && !m.hangs_up() && !self.goes_veiled(m.unit) {
             return false;
         }
         self.group_eyes(who).is_some_and(|eyes| self.notices(who, &eyes, m.unit, 1.0).0 != Some(Notice::Clear))

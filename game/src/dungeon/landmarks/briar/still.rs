@@ -40,8 +40,28 @@ pub(super) fn still_room(room: &mut Room) -> EngineResult<()> {
         room.rose(q, (Y + round(1.3 * i as f32) * 0.5).normalize(), 0.055, if i == 2 { rgb(196, 24, 48) } else { rgb(44, 26, 24) })?;
     }
     alembic(room, v(1.55, 0., 1.6))?;
+    drying(room, 0.9)?;
     room.lantern(v(-0.5, 2.9, -0.6), 2.6, 8.)?;
     room.strewn(v(0., 0., 1.), 60, 2.6, [0.09, 0.05], rgb(96, 20, 34))
+}
+
+/// Poles from shelf to shelf, and the roses that dry on them, heads down.
+fn drying(room: &mut Room, z: f32) -> EngineResult<()> {
+    for (k, z) in [z, z - 1.5].into_iter().enumerate() {
+        let y = 2.3;
+        let [a, b] = BOTH.map(|s| X * (s * (0.72 + room.reach(v(s, 1.2, 0.), X * s, 6.))) + v(0., y, z));
+        beam(&mut room.m.enamel, a, b, 0.07, dimmed(oak(), 0.62))?;
+        for i in 0..9 {
+            let top = a.lerp(b, 0.1 + 0.1 * i as f32 + room.rng.range([-0.02, 0.02]));
+            for _ in 0..5 {
+                let foot = top - Y * room.rng.range([0.34, 0.52]) + round(room.rng.range([0., TAU])) * room.rng.range([0.02, 0.1]);
+                rib(&mut room.bark, [(top, 0.008), (top.lerp(foot, 0.5), 0.006), (foot, 0.006)], rgb(70, 74, 48))?;
+                let tint = if (i + k) % 4 == 0 { rgb(150, 30, 48) } else { rgb(88, 44, 40) };
+                room.rose(foot, (foot - top).normalize(), 0.05, tint)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// A copper still on its brick hearth, and the worm that led the drops away.

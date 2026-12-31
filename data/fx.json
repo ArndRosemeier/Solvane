@@ -18,11 +18,13 @@
     "young_cap": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "heather_mound": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "shrouded": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "sickbed": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "clutch": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "loose_earth": {"stirs": "wall_trickles", "opens": "heap_opens"},
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"},
-    "slag_crust": {"stirs": "slag_sputters", "opens": "wall_bursts"},
+    "hot_slag": {"stirs": "slag_sputters", "opens": "wall_bursts"},
     "wall_panel": {"stirs": "panel_dust", "opens": "panel_flies_open"},
+    "floater": {"stirs": "water_foams", "opens": "water_opens"},
     "alarm_bell": {"stirs": "bell_winds", "opens": "bell_rings"},
     "barrow_boat": {"stirs": "lid_jolts", "opens": "lid_slides"},
     "censer": {"stirs": "heap_stirs", "opens": "censer_falls"}
@@ -111,6 +113,7 @@
     ["stealth", "aura_veil_shadow"],
     ["hidden", "aura_veil_shadow"],
     ["camouflage", "aura_veil_leaf"],
+    ["silk_veil", "aura_veil_silk"],
     ["invisible_undead", "aura_unseen_dead"],
     ["mez", "aura_mez"],
     ["stun", "aura_stun"],
@@ -140,7 +143,7 @@
     ["shrink", "aura_illusion"]
   ],
   "shield": "aura_ward",
-  "lasting": {"from_s": 60, "moment_s": 2.5, "settle_s": 1.5, "hint": 0.15, "kept": ["enrage", "phase"]},
+  "lasting": {"from_s": 60, "moment_s": 2.5, "settle_s": 1.5, "hint": 0.15, "kept": ["enrage", "phase", "silk_veil"]},
   "ticks": {
     "fire": "tick_fire",
     "cold": "tick_frost",
