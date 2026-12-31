@@ -15,7 +15,7 @@ region.** Prove your piece in tests, and in Cinderwick's land, where all charact
 | D | Places that change hands | nothing | `holders` · `areas/src/life/holders.rs`, `host_holders.rs` |
 | E | Weather, night and vents | nothing | `data/ai.json` `weather`, `active` · `host_weather.rs`, `vents` |
 | F | Beasts, carcasses and birds | nothing | `prey` in the habitats · `host_prey.rs`, `ambient.rs` |
-| G | Pace, getting away, and something big | nothing | pace in `mobs.json`, `roamers` · `host_roamers.rs` |
+| G | Pace, getting away, and something big | nothing | pace in `mobs.json`, `great` · `host_great.rs` |
 | H | Measuring a walk, and files that don't collide | nothing | `sim/src/bin/region-walk.rs`, `data/areas/habitats/` |
 
 All can start at once.
@@ -149,8 +149,10 @@ First slice built: who is there, by day and by night ([holders](holders.md)). St
   ones give up after about 45 m, the slow ones later. A pack never fetches another pack on the way. While it goes home it does not turn round for a player who only stands there. Print a
   table: how far one runs, with each kind behind one, from first notice until one is free, and how much health it costs a level 10 cleric.
 - **Riders:** a hit can throw one off a horse. Check that a rider at full pace passes a group at 15 m without being hit more than now and then.
-- **`roamers`** in a region file: `starter_rings.json` has them for start towns (`send_roamers` in `areas/src/life.rs`, Kettleback). Give every region the same: one big beast,
-  out for a while and then away, on a long round through the wild that keeps off roads, towns and quest places.
+- **Something big, now and then** (changed 2026-12-31, 14:07: Arnd finds one big beast per region on its round too static). `great` in a region file is a list of **things that may
+  happen**, each with a weight and its times: a lone beast that crosses the land, a herd or a band on the move, something that flies over, two big ones that meet and fight, something that comes out of the ground
+  or the water. The world's seed and the clock draw one, or nothing: nothing on most days, at most one at a time in a region, never the same twice in a row. Its way is drawn too, from one side of the wild to another,
+  off roads, towns and quest places, and then it is gone. `often` says how much a region sees of it, down to hardly ever. The roamers of the start towns (`send_roamers` in `areas/src/life.rs`) stay as they are.
 - **Felt before seen:** the ground trembles from about 120 m (a small shake of the view and a sound), birds rise, small trees sway. Each kind has its own sign.
 - **The drake's shadow:** in lands with drakes a big one flies over from time to time and hunts. Its shadow comes first. Whoever stands under a tree, a
   rock or a roof is left alone. `host_sweeps.rs` has a drake that sweeps over a bridge. Rare, and only where drakes live (near Cinderwick only round Slag Tooth).
