@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Griffin Shelf, second step: the ledges are bare rock with heather, avens and gentians in the cracks, the grass that shows the wind is thick, and broken stones stand round the crown. Inside, pale limestone and the thieves' lanterns.
+- Griffins fly alone now, so one player can fight them one by one.
+- For other dungeons: `open_air.bare_rock` shows the mountain's own rock on ledges instead of trodden earth.
+
 ## 1.193 (2026-12-31)
 
 - The Griffin Shelf (level 11 to 14, north-west of Oakhaven) is reworked. Halfrope's thieves hold the feather cave, the griffins hold an old nest across the cliff, and they fight over the flying school between them. Kill one of either side and the other lets you be.

@@ -2,13 +2,15 @@
 //! bent pines that hold on there, the jumping-off timbers of the flying
 //! school, the rangers' hide, and inside the rock the sling that carried
 //! every fallen chick back up.
+use super::cooper_den::lantern;
 use super::forms::dimmed;
-use super::hewn::{axes, block, Dress, SPLIT};
+use super::hewn::{axes, block, tumbled, Dress, SPLIT};
 use super::sea_cliff::scatter;
 use super::ship::rag;
 use super::wild::{egg, feather, nest};
 use super::works::{decking, drift, drift_top, foot_along, roof_over, rope, wooden, Works};
 use super::*;
+use engine::vegetation::{wild_plant_model, WildPlant};
 use solvane_areas::noise::Rng;
 use std::f32::consts::FRAC_PI_2;
 
@@ -54,7 +56,102 @@ pub(super) fn prepare(mut k: Works, land: &dyn Fn(f32, f32) -> f32) -> EngineRes
         wooden(&mut m)?;
         k.show(m, vec![room.place()]);
     }
+    lanterns(&mut k)?;
+    fins(&mut k, land)?;
+    alpines(&mut k, land)?;
     Ok(k.art)
+}
+
+/// The thieves' lanterns on chains from the roof, and the one the rangers left.
+fn lanterns(k: &mut Works) -> EngineResult<()> {
+    let hung = [
+        ("wind_hall", vec![Vec3::new(1.8, 0., 1.)]),
+        ("feather_cave", vec![Vec3::new(-3.8, 0., -2.6), Vec3::new(4.2, 0., 3.4)]),
+        ("hide", vec![Vec3::new(0.6, 0., 0.2)]),
+    ];
+    for (id, spots) in hung {
+        let room = k.room(id)?;
+        let mut m = Casting::default();
+        for p in spots {
+            lantern(&mut m, &room, p, 2.7)?;
+        }
+        // Tallow, not embers: the limestone stays pale.
+        for lamp in &mut m.lamps {
+            lamp.1 = rgb(255, 216, 164);
+        }
+        k.lay(m, vec![room.place()])?;
+    }
+    Ok(())
+}
+
+/// The ledges under the open sky, and how many plants grow on each.
+const LEDGES: [(&str, usize); 5] = [("lower_shelf", 46), ("flying_school", 60), ("crown_nest", 90), ("old_nest", 44), ("landing", 30)];
+
+/// Beds of limestone that weather out along the ledges: low clints in the
+/// floor, and round the landward half of the crown a broken wall of fins.
+fn fins(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
+    for (id, _) in LEDGES {
+        let room = k.room(id)?;
+        let c = room.place().position;
+        let ground = |p: Vec3| p + Y * (land(c.x + p.x, c.z + p.z) - c.y);
+        let mut m = Casting::default();
+        for _ in 0..if id == "crown_nest" { 26 } else { 12 } {
+            let (a, t) = (k.rng.range([0., TAU]), k.rng.range([0.45, 0.95]));
+            let p = Vec3::new(a.sin() * room.size.x, 0., a.cos() * room.size.z) * t;
+            let half = Vec3::new(k.rng.range([0.6, 1.5]), k.rng.range([0.2, 0.3]), k.rng.range([0.4, 0.8]));
+            if !room.on_a_way(p, half.x + 0.9) {
+                let turn = axes(24. + k.rng.range([-7., 7.]));
+                block(&mut m.stone, ground(p) - Y * (half.y - k.rng.range([0.06, 0.16])), turn, half, limestone()[1], ROUGH, &mut k.rng)?;
+            }
+        }
+        for i in 0..if id == "crown_nest" { 19 } else { 0 } {
+            let a = PI * (-0.6 + 1.2 * (i as f32 + k.rng.range([-0.3, 0.3])) / 18.);
+            let p = Vec3::new(a.sin() * room.size.x, 0., a.cos() * room.size.z) * k.rng.range([0.9, 1.02]);
+            if room.on_a_way(p, 2.4) {
+                continue;
+            }
+            let half = Vec3::new(k.rng.range([0.45, 1.2]), k.rng.range([0.7, 1.5]), k.rng.range([0.3, 0.55]));
+            let mid = ground(p) + Y * half.y * 0.45;
+            let lean = tumbled(24., &mut k.rng);
+            block(&mut m.stone, mid, lean, half, limestone()[i % 2], ROUGH, &mut k.rng)?;
+            m.stops.push((mid, Vec3::new(half.z.max(0.5), half.y, half.z.max(0.5))));
+        }
+        k.lay(m, vec![Place::new(c.x, c.y, c.z)])?;
+    }
+    Ok(())
+}
+
+/// What flowers in the cracks. No grass: that grows only where the wind blows.
+fn alpines(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
+    let kinds = [WildPlant::Heather, WildPlant::MountainAvens, WildPlant::Saxifrage, WildPlant::Crowberry, WildPlant::Edelweiss, WildPlant::Gentian];
+    let mut places: [Vec<Place>; 6] = Default::default();
+    for (id, n) in LEDGES {
+        let room = k.room(id)?;
+        let c = room.place().position;
+        let mut left = n;
+        while left > 0 {
+            // They stand together, most of them near the edges.
+            let (a, t) = (k.rng.range([0., TAU]), k.rng.range([0.3, 1.]).sqrt());
+            let heart = Vec3::new(a.sin() * room.size.x, 0., a.cos() * room.size.z) * t;
+            let (kind, some) = ((k.rng.f32() * 6.) as usize % 6, k.rng.range([3., 7.]) as usize);
+            left = left.saturating_sub(some);
+            for _ in 0..some {
+                let p = heart + Vec3::new(k.rng.range([-0.9, 0.9]), 0., k.rng.range([-0.9, 0.9]));
+                let (x, z) = (c.x + p.x, c.z + p.z);
+                let y = land(x, z);
+                // Not over the lip, and not up the wall behind.
+                if room.on_a_way(p, 1.3) || (y - c.y).abs() > 0.5 {
+                    continue;
+                }
+                let turn = k.rng.range([0., 360.]);
+                places[kind].push(Place::new(x, y - 0.03, z).with_yaw_deg(turn).with_scale(k.rng.range([0.75, 1.35])));
+            }
+        }
+    }
+    for (i, places) in places.into_iter().enumerate().filter(|(_, p)| !p.is_empty()) {
+        k.show(wild_plant_model(kinds[i], i as u32 % 2)?.mid, places);
+    }
+    Ok(())
 }
 
 /// The rangers' way in: two posts, a lintel with a notch for every bird that
