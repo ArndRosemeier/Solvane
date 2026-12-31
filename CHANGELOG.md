@@ -9,6 +9,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The honour guard still keeps the host's table laid, and goes its rounds with a horn. Dragons are met one at a time now. At a higher monster density there are more of them.
 - Dragon eggs in the aerie and the egg cave hatch when one comes near, unless one is quicker.
+- The stones along both bridges can be seen now. They were always there, but nothing drew them.
 - Three hidden ways: the tunnel that giants dug under the mountain and never used, the hole of a guest who sat down to count the gold, and the brood's own crawl past the second bridge.
 - A new job from level 52: Arvi in Kraghold sends soup up the mountain every midwinter, and would like to know who eats it.
 
