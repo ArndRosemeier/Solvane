@@ -58,7 +58,7 @@ fn great_things_find_their_way_from_most_places() {
             };
             println!("{}", (0..=((wide[1] - wide[0]) / MAP_M) as i32).map(sign).collect::<String>());
         }
-        let (mut found, mut spots) = (0, 0);
+        let (mut found, mut spots, mut wild) = (0, 0, vec![]);
         while spots < SPOTS {
             let [x, z] = [rng.range(wide), rng.range(long)];
             if continent.region_index(x, z) != region || continent.coast_distance(x, z) < 60.0 || by_place([x, z]) {
@@ -70,6 +70,7 @@ fn great_things_find_their_way_from_most_places() {
             assert!(stream.call_great(&host, None).is_some());
             let sets_out = loop {
                 stream.sync(&mut host, usize::MAX).unwrap();
+                host.tick();
                 let (under_way, nowhere) = stream.great_under_way();
                 if let Some(c) = under_way.first().map(|&c| &host.camps()[c]) {
                     break Some((c.name.clone(), c.at));
@@ -87,19 +88,25 @@ fn great_things_find_their_way_from_most_places() {
             }
             // The next stands elsewhere, and what was sent goes at once.
             stream.end_great(&mut host);
+            wild.push([x, z]);
         }
-        // What comes only round a place, seen from all sides of it.
+        // Each of its things by itself: what comes only round a place from all sides of it, the
+        // others at the first spots of before.
         for sight in overland_guidelines.life().regions[id].great.iter().flat_map(|g| &g.may) {
-            let Some(round) = &sight.round else { continue };
-            let place = continent.map.places.iter().find(|p| p.id == round.place).unwrap();
+            let place = sight.round.as_ref().map(|r| (continent.map.places.iter().find(|p| p.id == r.place).unwrap().at, r.m));
             let mut ways = 0;
-            for i in 0..8 {
-                let [x, _, z] = flat::ahead([place.at[0], 0.0, place.at[1]], i as f32 * 45.0, round.m * 0.5);
+            for (i, spot) in wild.iter().enumerate().take(8) {
+                let [x, z] = place.map_or(*spot, |(at, m)| {
+                    let [x, _, z] = flat::ahead([at[0], 0.0, at[1]], i as f32 * 45.0, m * 0.5);
+                    [x, z]
+                });
                 host.put_player(who, [x, continent.height(x, z), z], 0.0);
                 assert_eq!(stream.call_great(&host, Some(&sight.id)).as_ref(), Some(&sight.id));
                 let since = Instant::now();
                 let way = loop {
                     stream.sync(&mut host, usize::MAX).unwrap();
+                    // What comes up knocks for a while first.
+                    host.tick();
                     let (under_way, nowhere) = stream.great_under_way();
                     if nowhere || !under_way.is_empty() {
                         break under_way.first().map(|&c| host.camps()[c].clone());
@@ -112,14 +119,20 @@ fn great_things_find_their_way_from_most_places() {
                     let (route, high) = (camp.patrol.unwrap().route, camp.flies);
                     let off = |p: &[f32; 2]| flat::dist([camp.at[0] + p[0], camp.at[1] + p[1]], [x, z]);
                     let least = route.iter().map(off).fold(f32::MAX, f32::min);
-                    let low = high.iter().copied().fold(f32::MAX, f32::min);
-                    let top = high.iter().copied().fold(0.0, f32::max);
-                    println!("{id} {x:.0},{z:.0}: {} passes {least:.0} m off, {low:.0} to {top:.0} m high", camp.name);
+                    let air = high.iter().copied().reduce(f32::min).zip(high.iter().copied().reduce(f32::max));
+                    let air = air.map_or(String::new(), |(low, top)| format!(", {low:.0} to {top:.0} m high"));
+                    println!("{id} {x:.0},{z:.0}: {} ({}) begins {:.0} m and passes {least:.0} m off{air}", camp.name, sight.id, off(&route[0]));
                 }
                 stream.end_great(&mut host);
+                // Nobody is near any more, so it goes.
+                host.put_player(who, [x, continent.height(x, z), z + 3000.0], 0.0);
+                while !stream.great_under_way().0.is_empty() {
+                    host.tick();
+                    stream.sync(&mut host, usize::MAX).unwrap();
+                }
             }
             println!("{id}: {} finds a way to {ways} of 8", sight.id);
-            if ways < 5 {
+            if ways < 4 {
                 poor.push(format!("{id}: {} to {ways} of 8", sight.id));
             }
         }

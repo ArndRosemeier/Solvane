@@ -12,9 +12,9 @@ use crate::host::crew::CrewWord;
 use crate::host::Event;
 use solvane_rules::UnitId;
 
-/// So far from somebody it breaks up through the ground (m), and the least way it still goes then.
-const UP_M: [f32; 2] = [75.0, 130.0];
-const GOES_ON_M: f32 = 300.0;
+/// So far from somebody it breaks up through the ground, and so far it goes on from there (m).
+pub(super) const UP_M: [f32; 2] = [70.0, 140.0];
+pub(super) const GOES_ON_M: [f32; 2] = [350.0, 700.0];
 /// The ground knocks so long before, this often (s).
 const KNOCKS_S: f32 = 7.0;
 const KNOCK_S: [f32; 2] = [1.3, 0.55];
@@ -98,20 +98,6 @@ pub(super) fn even(way: &[[f32; 2]], theirs: &[Pos]) -> Vec<[f32; 2]> {
     let mid = abreast(&line, theirs);
     let half = mid.min(line.long() - mid);
     part(way, mid - half, mid + half)
-}
-
-/// What is left of a way for somebody who comes up out of the ground on it, not far from one of
-/// `theirs` and never near one of `players`.
-pub(super) fn from_below(way: &[[f32; 2]], theirs: &[Pos], players: &[Pos], rng: &mut Rng) -> Option<Vec<[f32; 2]>> {
-    let line = Way::new(way);
-    let off = |s: f32, who: &[Pos]| who.iter().map(|p| flat::dist(*p, line.at(s))).fold(f32::INFINITY, f32::min);
-    let last = ((line.long() - GOES_ON_M) / STRIDE_M).max(0.0) as usize;
-    let good: Vec<f32> = (0..=last)
-        .map(|i| i as f32 * STRIDE_M)
-        .filter(|&s| off(s, theirs) <= UP_M[1] && off(s, players) >= UP_M[0])
-        .collect();
-    let s = *good.get((rng.next_u64() % good.len().max(1) as u64) as usize)?;
-    Some(part(way, s, line.long()))
 }
 
 /// Makes the two camps of a fight out of one: the second comes the other way.

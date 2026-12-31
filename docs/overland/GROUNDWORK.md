@@ -144,7 +144,7 @@ runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played 
 
 - **Two that meet and fight:** `"what": "fights"` with `who` and their `foes` (the same kind of list). They come from the two ends of one way and meet beside a player. Both are the player's enemies too, but whoever
   strikes one of them down is let be by the other. Whoever is left walks on, wounded.
-- **What comes up:** `"what": "comes_up"`. The ground knocks for seven seconds, faster and faster, then it breaks through 75 to 130 m from a player and walks off across the land. For creatures that
+- **What comes up:** `"what": "comes_up"`. The ground knocks for seven seconds, faster and faster, then it breaks through 70 to 140 m from a player and walks off across the land. For creatures that
   live in the ground (`great_borer`, level 10 to 24). Out of the water nothing comes yet.
 - **Felt before seen:** `treads` in `data/sounds.json` (a creature's own step, `shakes_m`), one line per great beast. Small trees do not sway: Engine has one wind for all of them.
 - **What flies over:** built: `"what": "flies_over"`, one alone, whose look has an `aloft` clip (`great_drake` for any land of level 14 and up). Its shadow passes over

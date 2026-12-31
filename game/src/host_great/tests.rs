@@ -114,15 +114,10 @@ fn the_ground_knocks_before_it_opens() {
     assert!(h.mobs[&unit].feet[0] > 65.0, "it does not walk off");
 }
 
-/// Two meet as far from one end as from the other, and what comes up does so near somebody and
-/// has a way before it.
+/// Two meet as far from one end as from the other, beside whoever it is for.
 #[test]
-fn a_way_is_cut_for_what_happens_on_it() {
+fn two_come_equally_far() {
     let (way, me) = (vec![[0.0, 0.0], [300.0, 0.0], [300.0, 700.0]], [[380.0, 0.0, 200.0]]);
     let both = Way::new(&meets::even(&way, &me));
     assert!((both.long() - 1000.0).abs() < 10.0 && flat::dist(both.at(both.long() / 2.0), [300.0, 200.0]) < 10.0, "{}", both.long());
-    let up = meets::from_below(&way, &me, &me, &mut Rng::new(2)).unwrap();
-    let off = flat::dist(up[0], me[0]);
-    assert!((75.0..=130.0).contains(&off) && up.last() == way.last(), "{off} m");
-    assert!(meets::from_below(&way, &[[5000.0, 0.0, 0.0]], &me, &mut Rng::new(2)).is_none());
 }

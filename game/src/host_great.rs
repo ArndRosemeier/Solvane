@@ -13,7 +13,7 @@
 //! nothing of their own. Nothing is saved but its dead: a world that is loaded
 //! again on the same day looks for a way anew.
 
-use super::herd_way::{by_field, crowded, field, off_pockets, Country, Passing, STRIDE_M};
+use super::herd_way::{by_field, crowded, field, off_pockets, Country, Passing, SEEN_M, STRIDE_M};
 use super::population::Worker;
 use super::spawner::Prepared;
 use super::{Host, Pos};
@@ -46,6 +46,9 @@ const RETRY_S: f64 = 20.0;
 /// everybody it sets out (m).
 const WAY_M: [f32; 2] = [900.0, 1500.0];
 const PASSES_M: [f32; 2] = [60.0, 170.0];
+/// Two that fight do so nearer by, and never farther off than the second (m).
+const FIGHTS_M: [f32; 2] = [45.0, 95.0];
+const FIGHTS_WITHIN_M: f32 = 150.0;
 const STARTS_M: f32 = 330.0;
 /// It crosses a road, and does not follow one: what a step beside one costs.
 const ON_ROAD: f32 = 5.0;
@@ -78,7 +81,7 @@ const FLY_TRIES: usize = 80;
 const UNDER_M: f32 = 2.5;
 /// One in the air is seen from afar: it is awake while somebody is within the first of these, and
 /// sleeps again past the second (m).
-const SEEN_M: [f32; 2] = [750.0, 850.0];
+const AIR_SEEN_M: [f32; 2] = [750.0, 850.0];
 /// How often to look who is under cover from it (s).
 const COVER_S: f32 = 0.25;
 /// What was killed of it stays dead longer than it is on its way (s).
@@ -256,9 +259,9 @@ impl Planner {
         for c in fly {
             let Some(at) = host.patrols.get(&c).map(|p| p.at) else { continue };
             let off = players.iter().map(|(_, p)| flat::dist(*p, at)).fold(f32::INFINITY, f32::min);
-            if off < SEEN_M[0] && host.camps[c].window.is_none() {
+            if off < AIR_SEEN_M[0] && host.camps[c].window.is_none() {
                 host.keep_awake(c);
-            } else if off > SEEN_M[1] && !host.may_sleep(c) {
+            } else if off > AIR_SEEN_M[1] && !host.may_sleep(c) {
                 host.let_camps_sleep([c]);
             }
         }
@@ -315,7 +318,7 @@ impl Planner {
                 return Ok(vec![worker.prepare(Camp { flies, ..camp(id, &sight.who, way)? })?]);
             }
             let country = Country { continent: &worker.continent, land: land.as_ref(), camps: &camps, events: &worker.rules.events };
-            let Some(way) = way(&country, guide.life(), asked.region, &theirs, &players, &mut rng) else { return Ok(vec![]) };
+            let Some(way) = way(&country, guide.life(), (asked.region, sight.what), &theirs, &players, &mut rng) else { return Ok(vec![]) };
             match sight.what {
                 What::Fights => {
                     let there = meets::even(&way, &theirs);
@@ -324,11 +327,7 @@ impl Planner {
                     meets::against(&mut one, &mut other);
                     [one, other].into_iter().map(|c| worker.prepare(c)).collect()
                 }
-                What::ComesUp => {
-                    let below = meets::from_below(&way, &theirs, &players, &mut rng);
-                    below.into_iter().map(|way| worker.prepare(camp(id.clone(), &sight.who, way)?)).collect()
-                }
-                What::Crosses | What::FliesOver => Ok(vec![worker.prepare(camp(id, &sight.who, way)?)?]),
+                What::Crosses | What::FliesOver | What::ComesUp => Ok(vec![worker.prepare(camp(id, &sight.who, way)?)?]),
             }
         };
         let job = Job::start("something big", move || {
@@ -408,14 +407,18 @@ fn heights(way: &[[f32; 2]], ground: impl Fn(f32, f32) -> f32) -> Vec<f32> {
 }
 
 /// Its way past one of `theirs`, who are in the region, and far from all `players` where it sets
-/// out. It keeps to the region, and off the ground right outside a start town.
-fn way(country: &Country, life: &LifeData, region: usize, theirs: &[Pos], players: &[Pos], rng: &mut Rng) -> Option<Vec<[f32; 2]>> {
+/// out (what comes up does so near them). It keeps to the region, and off the ground right outside a start town.
+fn way(country: &Country, life: &LifeData, (region, what): (usize, What), theirs: &[Pos], players: &[Pos], rng: &mut Rng) -> Option<Vec<[f32; 2]>> {
     let c = country.continent;
     let mild = mild(c, life);
     let wild = |p: [f32; 2]| c.region_index(p[0], p[1]) == region && mild.iter().all(|&(at, r)| flat::dist(at, p) > r);
     let toll = |p: [f32; 2]| if wild(p) { toll(country, p).unwrap_or(f32::INFINITY) } else { f32::INFINITY };
     let off_fields = |line: &Way| (0..=(line.long() / STRIDE_M) as usize).all(|s| !field(c, line.at(s as f32 * STRIDE_M)));
-    let passing = Passing { way_m: WAY_M, passes_m: PASSES_M, strung_m: 0.0, starts_m: STARTS_M, open_to: &wild, toll: &toll, clear: &off_fields };
+    let (passes_m, seen_m) = if what == What::Fights { (FIGHTS_M, FIGHTS_WITHIN_M) } else { (PASSES_M, SEEN_M) };
+    let passing = Passing { way_m: WAY_M, passes_m, seen_m, strung_m: 0.0, starts_m: STARTS_M, open_to: &wild, toll: &toll, clear: &off_fields };
+    if what == What::ComesUp {
+        return country.off_from(theirs, players, meets::UP_M, rng, &Passing { way_m: meets::GOES_ON_M, ..passing });
+    }
     country.passing(theirs, players, rng, &passing)
 }
 
