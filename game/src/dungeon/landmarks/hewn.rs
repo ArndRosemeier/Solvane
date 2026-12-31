@@ -543,6 +543,7 @@ mod tests {
                 "the_sunken_lens",
                 "sunken_vanes_crossing",
                 "the_drowning_sink",
+                "ziggurat_of_the_shattered_fang",
                 "undercroft_cisterns",
             ].contains(&w.id())
                 || !only.wants(w.id())

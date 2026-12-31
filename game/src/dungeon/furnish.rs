@@ -50,6 +50,7 @@ pub struct Dungeons {
     /// The bodies of loose walls that nothing has broken through yet.
     pub nest_walls: crate::nests_shown::NestWalls,
     pub smoke: crate::nests_shown::SmokePools,
+    pub rites: crate::rites_shown::RiteLights,
     pub rotors: Vec<tide::Rotor>,
     pub spills: Vec<spill::Spill>,
     /// What a quest takes away for whoever has done it (the chains of the realms).
@@ -73,6 +74,7 @@ impl Dungeons {
             hinges: crate::doors::Doors::new()?,
             nest_walls: Default::default(),
             smoke: Default::default(),
+            rites: Default::default(),
             rotors: vec![],
             spills: vec![],
             until_done: vec![],

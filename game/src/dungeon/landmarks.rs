@@ -29,7 +29,7 @@ pub(crate) mod lanterncap;
 pub(crate) mod rustworks;
 pub(super) mod conclave;
 mod dock;
-pub(super) mod fang;
+pub(crate) mod fang;
 pub(crate) mod finish;
 pub(crate) mod forms;
 mod foundry;
@@ -402,11 +402,7 @@ pub(super) fn built(
 ) -> EngineResult<Art> {
     let mut art = Art::default();
     match style {
-        EntranceStyle::Serpent => {
-            let (flow, beds) = fang::prepare(w, batches, lamps, solids)?;
-            art.live.push(flow);
-            art.beds = beds;
-        }
+        EntranceStyle::Serpent => art = fang::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Drowned => {
             let made = conclave::prepare(w, land, batches, lamps, solids)?;
             art.live = made.live;

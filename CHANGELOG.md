@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+**The Ziggurat of the Shattered Fang made anew (level 35 to 48, 100 m east of the Third Fire Star-Circle in the Ashen Archipelago).** Its priests call a god, one song at a time. A priest who is left alone sings a column of green light out of a bowl, and after 45 seconds something steps out of it. Hit the priest or knock the bowl over, and it stops. On the terraces one sees the lights from afar.
+
+- 38 foes instead of 23, and they work together: shield-sworn stand before the priests, spear-throwers behind them, and conch-blowers with a red pennon call the next room.
+- The skins of the thing on the summit hang in the Hall of Shed Scales, and water falls over one of them.
+- Three new hidden places: the gallery of the older skins with the priests' own stair to the terrace, a shrine with the stump of the black fang, and the house where Kaelor's metal was weighed.
+- For other places: a rite is a few lines in the place's file ([docs/dungeons/rites.md](docs/dungeons/rites.md)).
+
 ## 1.220 (2026-12-31)
 
 - Engine 0.654: no strip of sunlight on the walls of deep halls (the Drowned Dynamo had one of an afternoon). The light

@@ -655,6 +655,11 @@ fn bell_text(host: &Host, bell: UnitId) -> Option<String> {
     Some(format!("{} {rings}", host.unit_name(bell)))
 }
 
+fn rite_text(host: &Host, bowl: UnitId) -> Option<String> {
+    let done = host.rules().mobs.sources.kinds.get(&host.mob(bowl)?.creature)?.rite.as_ref()?;
+    Some(format!("{} {done}", host.unit_name(bowl)))
+}
+
 fn near_me(host: &Host, who: PlayerId, unit: UnitId) -> bool {
     match (host.player(who), host.mob(unit)) {
         (Some(p), Some(m)) => {
@@ -888,6 +893,9 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         }
         Event::CrewSays { by, word: crate::host::crew::CrewWord::Hatches } if bell_text(host, *by).is_some() => {
             return bell_text(host, *by).map(|says| (says, Tone::Taken));
+        }
+        Event::CrewSays { by, word: crate::host::crew::CrewWord::Hatches } if rite_text(host, *by).is_some() => {
+            return rite_text(host, *by).map(|says| (says, Tone::Taken));
         }
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;

@@ -8,6 +8,7 @@
     "loom_key_forged": "spire_voice"
   },
   "sources": {
+    "libation_bowl": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "nest": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "egg_sac": {"stirs": "sac_quivers", "opens": "sac_bursts"},
     "ember_sac": {"stirs": "sac_quivers", "opens": "sac_bursts"},
