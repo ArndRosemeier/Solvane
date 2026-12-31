@@ -8,7 +8,8 @@ use solvane_areas::dungeon::{DoorOpens, DoorSide, FixtureKind, Warren};
 use solvane_areas::{continent::Continent, Area};
 use solvane_base::flat;
 use solvane_game::dungeon::delves::{DelveSet, DelveSetPlan};
-use solvane_game::host::Host;
+use solvane_game::encounters::EncountersFile;
+use solvane_game::host::{sweeps::Sweep, Host};
 use solvane_game::intent::{Intent, PlayerId};
 use solvane_game::space::LandSpace;
 use std::path::Path;
@@ -27,6 +28,11 @@ impl Fittings {
         let land = LandSpace { area: area.clone(), continent: Some(c.clone()) };
         let mut host = Host::new(rules, land, "Veridia", vec![]);
         plan.rules().install(&mut host).map_err(bad)?;
+        // Who sweeps over a bridge sits on a crag: without that camp the air stays empty.
+        let fly = |id: &str| warren.fittings.hazards.iter().any(|z| z.flies.as_ref().is_some_and(|f| f.by == id));
+        let camps = EncountersFile::load(&data.join("encounters.json")).map_err(bad)?.sources(warren.id());
+        let camps = camps.into_iter().filter(|camp| fly(&camp.id)).collect();
+        host.spawn_camps(camps, |x, z, y| y.and_then(|y| warren.drawn_floor(x, y, z)).ok_or("no floor".into())).map_err(bad)?;
         for id in setting("GNOLL_OPEN").iter().flat_map(|ids| ids.split(',')) {
             open(&mut host, warren, id.trim())?;
         }
@@ -35,6 +41,11 @@ impl Fittings {
             (0..(s * solvane_game::host::TICK_HZ) as u32).for_each(|_| host.tick());
         }
         Ok(Self { host, plan: Some(plan), set: None })
+    }
+
+    /// The sweep that the first of this camp is flying.
+    pub fn sweep(&self, camp: &str) -> Option<Sweep> {
+        self.host.mobs().filter(|m| self.host.camps()[m.camp].id == camp).find_map(|m| self.host.sweep_of(m))
     }
 
     /// The second its clock stands at.

@@ -974,6 +974,38 @@
    "take": "ambience/steam_whistle.t2",
    "mode": "one"
   },
+  "ambience/swoop_breath_1.ogg": {
+   "seconds": 3.8,
+   "peak_db": -8.7,
+   "rms_db": -26.2,
+   "prompt": "The sound of a dragon sweeping low overhead with a rush of air, breathing frost, one hard roaring hiss of freezing breath with ice crackling and tinkling over stone, dying away, no voices, no music",
+   "take": "ambience/swoop_breath.t1",
+   "mode": "one"
+  },
+  "ambience/swoop_breath_2.ogg": {
+   "seconds": 3.8,
+   "peak_db": -9.1,
+   "rms_db": -24.9,
+   "prompt": "The sound of a dragon sweeping low overhead with a rush of air, breathing frost, one hard roaring hiss of freezing breath with ice crackling and tinkling over stone, dying away, no voices, no music",
+   "take": "ambience/swoop_breath.t2",
+   "mode": "one"
+  },
+  "ambience/swoop_cry_1.ogg": {
+   "seconds": 3.6,
+   "peak_db": -11.7,
+   "rms_db": -25.9,
+   "prompt": "The sound of a drake high overhead between mountain peaks, one long rasping reptilian screech that echoes off the cliffs, then four huge leathery wingbeats coming closer, no voices, no music",
+   "take": "ambience/swoop_cry.t1",
+   "mode": "one"
+  },
+  "ambience/swoop_cry_2.ogg": {
+   "seconds": 3.6,
+   "peak_db": -11.6,
+   "rms_db": -25.1,
+   "prompt": "The sound of a drake high overhead between mountain peaks, one long rasping reptilian screech that echoes off the cliffs, then four huge leathery wingbeats coming closer, no voices, no music",
+   "take": "ambience/swoop_cry.t2",
+   "mode": "one"
+  },
   "ambience/torch_1.ogg": {
    "seconds": 10.1,
    "peak_db": -12.1,

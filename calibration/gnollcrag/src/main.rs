@@ -272,7 +272,7 @@ fn main() -> EngineResult<()> {
                 w.update(world, eye, &[eye - Vec3::Y * 2.], frame.dt)?;
             }
             if let Some(d) = &mut dwellers {
-                d.update(world, frame)?;
+                d.update(world, frame, &|camp| fittings.sweep(camp))?;
             }
             for r in &mut rotors {
                 r.sync(world, eye, frame.time, false)?;

@@ -21,6 +21,7 @@
     "heather_mound": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "shrouded": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "sickbed": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "dragon_egg": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "clutch": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "loose_earth": {"stirs": "wall_trickles", "opens": "heap_opens"},
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"},

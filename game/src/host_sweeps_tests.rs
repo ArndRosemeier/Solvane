@@ -1,8 +1,8 @@
 //! A sweep has somebody who flies it, and ends with that one.
 use super::*;
 use crate::encounters::Camp;
-use crate::host::{HazardPhase, OpenGround};
-use solvane_areas::dungeon::{HazardKind, SWOOP_LASTS_S, SWOOP_WARNS_S};
+use crate::host::OpenGround;
+use solvane_areas::dungeon::{HazardKind, HazardPhase, SWOOP_LASTS_S, SWOOP_WARNS_S};
 
 const PERIOD_S: f32 = 16.;
 
@@ -11,7 +11,8 @@ fn bridge() -> (Host, UnitId, crate::intent::PlayerId) {
         "id": "crag", "name": "Crag", "at": [0, 60], "mobs": [{"creature": "shaft_rat", "level": 10, "at": [0, 0], "yaw_deg": 0}]
     }))
     .unwrap();
-    let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Bridge", vec![camp]);
+    let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Bridge", vec![]);
+    h.spawn_camps(vec![camp], |_, _, _| Ok(0.)).unwrap();
     let who = h.join("Ava", [0.; 3], 0.);
     let spot = HazardZone {
         id: "bridge/sweep".into(),
