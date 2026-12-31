@@ -1,6 +1,6 @@
 # The smuggler den below Cinderwick
 
-The worked example for [the principles of dungeon construction](PRINCIPLES.md), 2026-12-30. Nothing of it is built yet, and its numbers are proposals. Copied from [the shared document](https://claude.ai/artifact/Kohzi7NdNfDkAcJpgTG7uc), which has the drawing.
+The worked example for [the principles of dungeon construction](PRINCIPLES.md), 2026-12-30. **Built since 2026-12-31:** [the den as it stands](underways_cellars.md) says what is in the game, what differs from this page and what is left out. The numbers below were the proposals. Copied from [the shared document](https://claude.ai/artifact/Kohzi7NdNfDkAcJpgTG7uc), which has the drawing.
 
 A gang of ale thieves lives behind the casks under the Cinderwick inn. A new player of level 4 to 6 can sneak in, thin them out, trick them or run from them. The den is an example: it shows, in one small place, how every dungeon should play.
 

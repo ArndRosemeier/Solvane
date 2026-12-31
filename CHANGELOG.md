@@ -12,6 +12,32 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   are where they were.
 - Steam is there for every other dungeon too. An enemy who dies in it while he fights you is your kill, with its loot.
 
+## 1.145 (2026-12-31)
+
+- Nothing changes in the game. The guide for the dungeon agents says when a place counts as finished.
+
+## 1.144 (2026-12-31)
+
+- Mended: an egg sac that bursts, and the picture of a loose wall in the target frame.
+
+## 1.143 (2026-12-31)
+
+- Briarjaw Hollow: every hair root in the roof hangs on its root, the bark the wolves rubbed bright
+  fades into the rest, and the warden's blanket lies in folds.
+
+## 1.142 (2026-12-31)
+
+- Thieves live behind the casks under the Cinderwick inn. The Forgotten Cellars have a new den of six rooms with a gang that goes
+  its rounds in pairs, comes home to eat in the evening, calls for help and saves its goods when things go wrong. Dilly Hoop, the
+  cooper who was never paid, leads it. Go down the market grate and follow the casks southeast; the west door of the cooperage is
+  theirs, and it is not the only way in. Pax Bell at the inn would like a word about the missing ale.
+- A lookout, a cutpurse, a mixer of bottles and a cask-hand with a barrel lid for a shield: each has gear and a few abilities that
+  belong together.
+
+## 1.141 (2026-12-31)
+
+- A burning hand torch lights the passage round whoever carries it, so one sees a firebrand coming in the dark.
+
 ## 1.140 (2026-12-31)
 
 - Groundwork for the new dungeons: whatever comes out of a nest, an egg sac or a grave warns first. The thing shakes and one
