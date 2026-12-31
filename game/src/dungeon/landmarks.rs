@@ -16,6 +16,7 @@ mod ash_vault;
 mod ash_well;
 mod barrow_hill;
 mod bel_khaz;
+pub(crate) mod below_market;
 mod croc;
 mod ember;
 mod ferry;
@@ -81,6 +82,7 @@ mod harbour;
 mod korrath;
 mod split_tooth;
 mod water_sellers;
+mod dig;
 mod wild;
 mod timekeeper;
 mod works;
@@ -476,6 +478,7 @@ pub(super) fn built(
         EntranceStyle::Processional if w.id() == hollow_sun::ID => {
             art = hollow_sun::prepare(works::Works::new(w, "sun_wall", 4., batches, lamps, solids))?
         }
+        EntranceStyle::Bare if w.id() == dig::ID => art = dig::prepare(works::Works::new(w, "concord_face", 3., batches, lamps, solids))?,
         EntranceStyle::Processional
         | EntranceStyle::Sluice
         | EntranceStyle::Hull

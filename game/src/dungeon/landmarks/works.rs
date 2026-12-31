@@ -15,7 +15,7 @@ const FEEL_M: f32 = 0.35;
 pub(super) struct Works<'a> {
     pub w: &'a Warren,
     pub rng: Rng,
-    stone: (&'static str, f32),
+    pub stone: (&'static str, f32),
     batches: &'a mut Batch,
     lamps: &'a mut Vec<Lamp>,
     solids: &'a mut Stops,

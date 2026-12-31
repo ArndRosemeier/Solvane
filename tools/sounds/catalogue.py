@@ -404,6 +404,7 @@ S("ambience/war_drum", "a huge hide war drum beaten slowly and heavily with two 
 S("ambience/war_horn", "a great bone war horn blown once, a long low rough blast rolling over open land", 3, cap=5.0, level=-20, end=TONE, tail_db=-50.0)
 S("ambience/bell", "a bronze temple bell tolling once over a town, a single deep toll ringing out", 3, cap=5.0, level=-22, end=TONE, tail_db=-50.0)
 S("ambience/keys", "a heavy iron ring of big old keys jangling at a jailer's belt as he walks through a long stone cellar, slow steps, five or six metallic clinks with a cold echo", 3, cap=4.5, level=-22, tail_db=-50.0)
+S("ambience/picks", "somebody digging steadily in a deep clay pit: a heavy iron pick bites into stiff wet clay three times, evenly, a clod breaks off and drops, dull echo in a large earthen cave", 3, cap=5.0, level=-22, tail_db=-50.0)
 LOOP("ambience/steam_clock", "a tall old clock's heavy brass clockwork ticking slowly and evenly, with a soft low hiss of steam", 1, level=-27, stereo=False)
 S("ambience/steam_whistle", "a row of brass steam whistles blown together in one mellow chord over a harbour town, held for three seconds, then the steam hissing out", 2, cap=6.0, level=-21, end=TONE, tail_db=-50.0)
 S("crew/pipes", "a boatswain's pipe blown once in a stone chamber: a thin shrill silver whistle that starts low, leaps to a high piercing note, trills and falls away, eerie, with echo", 3, cap=2.0, level=-21, end=TONE, tail_db=-50.0)
