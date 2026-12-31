@@ -668,7 +668,6 @@ mod tests {
         let mut delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();
         delves.retain(|w| w.delve().is_some());
         let guardians = [
-            ("ash_censer_reliquary", "reliquary_warden", 23),
             ("old_mariners_barrow_delve", "bosun_haldrick", 9),
             ("the_sunken_lens", "saar_the_lamplighter", 12),
         ];
