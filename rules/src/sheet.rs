@@ -3,6 +3,7 @@
 
 use crate::data::*;
 use crate::load::{LoadError, Rules};
+use crate::pace::Pace;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -169,6 +170,8 @@ pub struct Sheet {
     pub pool_max: BTreeMap<Resource, f32>,
     pub reach: f32,
     pub move_speed: f32,
+    /// How it comes after somebody and lets go; `None` for players, pets and things.
+    pub pace: Option<Pace>,
     // Mutate only via Rules::mob_sheet. Always query Sheet::immune_to.
     immune: Immunity,
     pub weakness: BTreeMap<DamageType, f32>,
@@ -262,6 +265,7 @@ impl Sheet {
             pool_max: BTreeMap::new(),
             reach: 0.0,
             move_speed: 0.0,
+            pace: None,
             immune: Immunity::default(),
             weakness: BTreeMap::new(),
             needs_magic: false,
@@ -696,6 +700,7 @@ impl Rules {
             pool_max,
             reach: c.melee_reach,
             move_speed: c.run_speed * (1.0 + stat(S::MoveSpeedPct) / 100.0),
+            pace: None,
             immune: Immunity::default(),
             weakness: BTreeMap::new(),
             needs_magic: false,
@@ -785,6 +790,7 @@ impl Rules {
         difficulty: &str,
     ) -> Result<Sheet, LoadError> {
         let f = self.family(family)?;
+        let pace = *self.pace(&f.pace)?;
         let r = &self.mobs.ranks[&rank];
         let power = self.power(Side::Mob, difficulty)?;
         let cv = &self.mobs.curves;
@@ -849,7 +855,8 @@ impl Rules {
             pools: vec![],
             pool_max: BTreeMap::new(),
             reach: cv.reach,
-            move_speed: cv.move_speed,
+            move_speed: pace.mps,
+            pace: Some(pace),
             immune,
             weakness: f.weakness.clone(),
             needs_magic: f.needs_magic,
@@ -924,6 +931,7 @@ impl Rules {
             pool_max: BTreeMap::new(),
             reach: cv.reach,
             move_speed: 0.0,
+            pace: None,
             immune: Immunity::default(),
             weakness,
             needs_magic: false,
@@ -1008,6 +1016,7 @@ impl Rules {
             pool_max: BTreeMap::new(),
             reach,
             move_speed: self.combat.run_speed,
+            pace: None,
             immune: Immunity::default(),
             weakness: BTreeMap::new(),
             needs_magic: false,

@@ -14,6 +14,7 @@ they met. Run it before you change a region and after, and compare the two pages
 - **The walker** sees what the game would let a player of their class and level notice, and goes round it.
   When somebody comes all the same, they run on along their way. Who is still behind them after half a minute
   has forced a fight; it lasts as long as `data/region_walk.json` says and counts who joins it.
+  In thick fog somebody may stand before them unseen (principle 10); such a walk is marked `fog`.
 - **The page** names first the walks that break one of the [principles](PRINCIPLES.md), then gives every walk a line,
   then lists whom one meets and from how far. The limits are in `data/region_walk.json`.
 - **All regions:** `python3 tools/region_walk.py all` prints one line for each, about ten minutes on four cores.

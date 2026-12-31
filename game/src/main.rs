@@ -41,6 +41,8 @@ mod keep_check;
 #[cfg(test)]
 mod event_survey;
 #[cfg(test)]
+mod great_survey;
+#[cfg(test)]
 mod front_survey;
 mod hollow_check;
 mod play_loop;
@@ -680,6 +682,8 @@ impl Controls {
 /// The follow camera: behind the player and a little above, the player in
 /// the lower middle of the frame (game concept g1), pulled in at walls.
 struct Cam {
+    /// Something very large walks near by.
+    tremble: solvane_game::tremble::Tremble,
     /// Extra turn around the player (left-mouse drag); eases back as you run.
     orbit: f32,
     /// Degrees, negative looks down.
@@ -770,6 +774,7 @@ impl Cam {
             levelling: false,
             upright: Default::default(),
             walls: false,
+            tremble: Default::default(),
             rises: 0.0,
         }
     }
@@ -918,6 +923,7 @@ impl Cam {
             }
             eye.y = y;
         }
+        eye += up * self.tremble.after(dt);
         if self.walls {
             let eye = thirteenth_hour::clear_of_the_ground(world, eye, RISING_CLEAR_M * self.rises);
             world.look_first_person_up(eye, forward, up);
@@ -1305,6 +1311,7 @@ fn watch_camp(
         named: Vec::new(),
         starter: false,
         window: None,
+        crosses: false,
         poses_as: None,
         beat: None,
         watch: Some(TownWatch {
@@ -2571,7 +2578,7 @@ fn prepare_play(
         items_check, items_demo, keep_plan, keep_walk, kills, kit, known, land_gap_told,
         backstage: Some(backstage), site_work: true, landscape, last_feet, last_fight, lens_on, levels_gained, library, light,
         lights_ab, local_friend, loot_click, make, map_id, map_shot, map_towns, map_ui,
-        memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, noticing: Default::default(), roof_threads: Default::default(), lamps_low: Default::default(), dark_light: Default::default(), canals: Default::default(), moons,
+        memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, noticing: Default::default(), roof_threads: Default::default(), lamps_low: Default::default(), road_lanterns: solvane_game::lantern::RoadLanterns::new()?, dark_light: Default::default(), canals: Default::default(), moons,
         most_looking, moved_m, my_hall, my_name, my_unit, numbers, numbers_seen, on_from_door_m,
         options, other_drawn, others, outdoor_shadows, outfit_looks, over, overland, party_ui, passage_demo,
         patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, paused, peer,

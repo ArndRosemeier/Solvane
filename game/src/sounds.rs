@@ -22,7 +22,7 @@
 //! bus volumes are `mix` in the data.
 
 mod treads;
-pub use treads::{Tread, Treads};
+pub use treads::{Footfall, Tread, Treads};
 
 use crate::fx::damage_key as dtype_key;
 use crate::host::crew::CrewWord;
@@ -498,6 +498,9 @@ pub struct SoundBook {
     pub people: BTreeMap<String, PersonVoice>,
     pub person_fall: String,
     pub families: BTreeMap<String, FamilySounds>,
+    /// The steps of single creatures and named enemies so heavy that they are heard from afar.
+    #[serde(default)]
+    pub treads: BTreeMap<String, Tread>,
     #[serde(default)]
     pub creatures: BTreeMap<String, CreatureSounds>,
     pub spells: SpellSounds,
@@ -722,7 +725,7 @@ impl SoundBook {
         v
     }
 
-    /// The sets of world events, portals, every door look and every source, with their place
+    /// The sets of world events, portals, heavy treads, every door look and every source, with their place
     /// in the file. A look or a source without a line is a problem.
     fn placed_sets(&self, rules: &Rules, problems: &mut Vec<String>) -> Vec<(String, &String)> {
         let events = self.events.sets().into_iter().chain(self.portals.sets());
@@ -738,6 +741,12 @@ impl SoundBook {
                 Some(s) => sets.extend([(format!("sources.{id}.stirs"), &s.stirs), (format!("sources.{id}.opens"), &s.opens)]),
                 None => problems.push(format!("sources: no line for {id}")),
             }
+        }
+        for (id, tread) in &self.treads {
+            if rules.boss(id).is_err() && rules.creature(id).is_err() {
+                problems.push(format!("treads.{id}: not in the bestiary"));
+            }
+            sets.push((format!("treads.{id}"), &tread.set));
         }
         sets.push(("captain_pipes".to_owned(), &self.captain_pipes));
         sets

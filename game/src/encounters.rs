@@ -226,6 +226,9 @@ pub struct Camp {
     /// out_s, phase_s]` of the host's clock; `None`: whenever `active` says.
     #[serde(skip)]
     pub window: Option<[f32; 3]>,
+    /// It crosses the land once (host_great.rs): its dead do not come back.
+    #[serde(skip)]
+    pub crosses: bool,
     /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]
@@ -289,7 +292,12 @@ impl Camp {
     /// Whether these are guards at work, of a town or of a road: foes of
     /// every monster and outlaw, too.
     pub fn is_watch(&self) -> bool {
-        self.watch.is_some() || self.beat.is_some()
+        self.watch.is_some() || self.beat.as_ref().is_some_and(|b| !b.foes)
+    }
+
+    /// Whether mob `i` carries the lantern of a pair on the road at night.
+    pub(crate) fn lights_the_way(&self, i: usize) -> bool {
+        self.watch.is_none() && self.is_watch() && i == 0
     }
 
     /// Whether what stands at `p` is on the ground these guards keep.
@@ -303,6 +311,11 @@ impl Camp {
     pub fn floor_error(&self, i: usize, why: String) -> String {
         let m = &self.mobs[i];
         format!("camp {}: mob {i} ({}, place {:?}): {why}", self.id, m.creature, m.at)
+    }
+
+    /// A camp that is only its place, with nobody in it: for pictures and tests.
+    pub fn stage(id: &str, name: &str, at: [f32; 2], site: CampSite) -> Self {
+        Self { id: id.into(), name: name.into(), at, site: Some(site), ..Self::empty() }
     }
 
     /// A single fixed post. Formation and site details are optional.
@@ -355,6 +368,7 @@ impl Camp {
             beat: None,
             starter: false,
             window: None,
+            crosses: false,
             poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),
