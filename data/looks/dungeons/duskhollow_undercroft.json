@@ -190,18 +190,18 @@
  },
  "gloom": {
   "fill": [
-   170,
-   185,
-   205
+   176,
+   186,
+   204
   ],
-  "strength": 0.035,
+  "strength": 0.07,
   "mist": [
    95,
    110,
    135
   ],
   "mist_strength": 0.018,
-  "mist_per_m": 0.016
+  "mist_per_m": 0.012
  },
  "dressing": {
   "torch": "torch",
@@ -804,6 +804,15 @@
     "yaw_deg": 8
    },
    {
+    "prop": "candles",
+    "in": "scullery",
+    "at": [
+     -0.78,
+     -0.436
+    ],
+    "yaw_deg": 0
+   },
+   {
     "prop": "barrel",
     "in": "wine_cellar",
     "at": [
@@ -1010,6 +1019,168 @@
      0.514
     ],
     "yaw_deg": 45
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     -0.475,
+     -0.45
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     0.45,
+     0.483
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     -0.55,
+     0.617
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "stockpot",
+    "in": "great_kitchen",
+    "at": [
+     0.888,
+     0.617
+    ],
+    "yaw_deg": 280
+   },
+   {
+    "prop": "sacks",
+    "in": "great_kitchen",
+    "at": [
+     0.35,
+     0.883
+    ],
+    "yaw_deg": 190
+   },
+   {
+    "prop": "barrel",
+    "in": "great_kitchen",
+    "at": [
+     -0.425,
+     0.908
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "crate",
+    "in": "great_kitchen",
+    "at": [
+     -0.875,
+     -0.367
+    ],
+    "yaw_deg": 278
+   },
+   {
+    "prop": "basket",
+    "in": "great_kitchen",
+    "at": [
+     -0.263,
+     -0.633
+    ],
+    "yaw_deg": 340
+   },
+   {
+    "prop": "onions",
+    "in": "great_kitchen",
+    "at": [
+     -0.875,
+     0.567
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "cupboard",
+    "in": "great_kitchen",
+    "at": [
+     -0.887,
+     -0.267
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "stockpot",
+    "in": "great_kitchen",
+    "at": [
+     -0.45,
+     -0.867
+    ],
+    "yaw_deg": 330
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.2,
+     -0.233
+    ],
+    "yaw_deg": 278
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.714,
+     0.375
+    ],
+    "yaw_deg": 95
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.471,
+     -0.35
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "cupboard",
+    "in": "servants_hall",
+    "at": [
+     0.514,
+     -0.933
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "trunk",
+    "in": "servants_hall",
+    "at": [
+     0.886,
+     0.483
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "linen",
+    "in": "servants_hall",
+    "at": [
+     0.886,
+     0.767
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "crate",
+    "in": "servants_hall",
+    "at": [
+     -0.857,
+     0.908
+    ],
+    "yaw_deg": 290
    }
   ],
   "bare": [
