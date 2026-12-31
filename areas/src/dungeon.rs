@@ -34,6 +34,8 @@ mod crossing;
 pub use crossing::{Crossing, SpanKind};
 mod dark_hour;
 pub use dark_hour::DarkHour;
+mod high_water;
+pub use high_water::HighWater;
 mod people;
 pub use people::DungeonPost;
 mod town;
@@ -51,6 +53,7 @@ mod excavation;
 mod flood;
 pub mod melt;
 /// Stones that circle a middle on their beat.
+mod lurker;
 pub mod orbit;
 mod form;
 mod hollows;
@@ -72,7 +75,7 @@ pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, R
 pub use delves::{
     wall_lever, LeverMount, NoteOn, Pull, LEVER_PIVOT_M,
     build_delve_checked, build_single_attempt, DelveArchetype, DelveFixture, DelvePassage,
-    DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, HazardKind, HazardPhase,
+    DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, Flies, HazardKind, HazardPhase,
     HazardZone, InfillBox, StairFlight, SumpZone, GALLERY_RAIL_HEIGHT_M, JAMB_THICKNESS_M,
     JAMB_TOP_M, JAMB_WING_M, LEAF_EMBED_X_M, LEAF_EMBED_Y_M, MAX_ATTEMPTS, PORTCULLIS_HEIGHT_M,
     PORTCULLIS_WIDTH_M,
@@ -183,6 +186,9 @@ pub struct WarrenFile {
     /// Its light turns from time to time, and its enemies are stronger while it does ([`DarkHour`]).
     #[serde(default)]
     pub dark_hour: Option<DarkHour>,
+    /// Some of its pools rise over their banks from time to time ([`HighWater`]).
+    #[serde(default)]
+    pub high_water: Option<HighWater>,
     /// Named people with a post in here ([`DungeonPost`]).
     #[serde(default)]
     pub people: Vec<DungeonPost>,
@@ -564,6 +570,7 @@ pub struct Warren {
     /// Where each pool's water stands, in the order of the file's pools:
     /// each filled on the first question that needs it.
     floods: Vec<flood::Water>,
+    risen: high_water::Risen,
     lava: Vec<melt::Lava>,
     /// The boxes of [`Warren::linings`], worked out on the first question.
     linings: std::sync::OnceLock<Vec<(String, [f32; 3], [f32; 3])>>,
@@ -688,6 +695,9 @@ impl Warren {
         if let Some(d) = &file.dark_hour {
             d.check(&file)?;
         }
+        if let Some(h) = &file.high_water {
+            h.check(&file)?;
+        }
         for span in &file.crossings {
             span.validate()?;
         }
@@ -745,6 +755,7 @@ impl Warren {
             }
         }
         let floods = file.pools.iter().map(|_| Default::default()).collect();
+        let risen = high_water::Risen::of(&file);
         let mut warren = Self {
             fittings: Fittings::default(),
             approaches: mouths::survey(&file)?,
@@ -757,6 +768,7 @@ impl Warren {
             min,
             max,
             floods,
+            risen,
             lava,
             linings: Default::default(),
         };
@@ -955,10 +967,16 @@ impl Warren {
         if self.file.pools.iter().all(|p| p.level <= f - 0.05) {
             return Some(f);
         }
-        match self.water_level(q[0], q[2]) {
-            Some(w) if w > f - 0.05 => None,
-            _ => Some(f),
-        }
+        (!self.wet_floor([q[0], f, q[2]])).then_some(f)
+    }
+
+    /// Whether a pool stands on this floor. A pool of a storey above does not: its own bed lies
+    /// between them.
+    pub fn wet_floor(&self, [x, f, z]: [f32; 3]) -> bool {
+        const STOREY_M: f32 = 3.0;
+        (self.file.pools.iter().zip(&self.floods))
+            .filter(|(pool, water)| pool.level > f - 0.05 && water.wet_at(self, pool, x, z))
+            .any(|(pool, _)| pool.level < f + STOREY_M || self.floor_below([x, pool.level - 0.05, z], pool.level - f - 1.0).is_none())
     }
 
     /// The water's surface at (x, z) inside the warren's pools: wherever
@@ -977,7 +995,8 @@ impl Warren {
     /// Pools whose water finds no hollow at their middle, or runs on out of
     /// an open one.
     fn pool_problems(&self) -> Vec<String> {
-        let pools = self.file.pools.iter().zip(self.floods());
+        let risen = self.high_floods().map(|(i, flood)| (&self.file.pools[i], flood));
+        let pools = self.file.pools.iter().zip(self.floods()).chain(risen);
         pools
             .filter_map(|(pool, flood)| {
                 if flood.is_empty() {
@@ -1155,9 +1174,9 @@ impl Warren {
     /// Here, and a step away on each side.
     const NEXT: [[f32; 2]; 5] = [[0.0, 0.0], [0.6, 0.0], [-0.6, 0.0], [0.0, 0.6], [0.0, -0.6]];
 
-    /// How high the water stands here, or less than a step away: its edge is known by the metre only.
+    /// How high the water stands here at this moment, or less than a step away: its edge is known by the metre only.
     pub fn water_beside(&self, x: f32, z: f32) -> Option<f32> {
-        Self::NEXT.iter().find_map(|[i, j]| self.water_level(x + i, z + j))
+        Self::NEXT.iter().find_map(|[i, j]| self.water_now(x + i, z + j))
     }
 
     /// [`Self::tread_below`] for many places close together (a place, and how
@@ -1186,6 +1205,8 @@ impl Warren {
             )
             .reduce(f32::max);
         let end = deck.unwrap_or(end);
+        // (Where a deck lies on the rock's edge, the rock may be drawn half a metre lower.)
+        let on_deck = |floor: f32| Some(deck.map_or(floor, |d| floor.max(d)));
         while y > end {
             let next = (y - 0.25).max(deck.unwrap_or(f32::NEG_INFINITY));
             if self.open([p[0], next, p[2]]) <= 0.0 {
@@ -1195,7 +1216,7 @@ impl Warren {
                 if level == (y / VOXEL_M).floor() {
                     let [under, over] = [level, level + 1.0].map(|l| drawn.level(p[0], l, p[2]));
                     if let Some(floor) = surface_between(under, over) {
-                        return Some(floor);
+                        return on_deck(floor);
                     }
                 }
                 // Refine between next and y.
@@ -1208,7 +1229,7 @@ impl Warren {
                         lo = m;
                     }
                 }
-                return Some(drawn.floor(p[0], hi, p[2]).unwrap_or(hi));
+                return on_deck(drawn.floor(p[0], hi, p[2]).unwrap_or(hi));
             }
             y = next;
         }
@@ -2560,7 +2581,8 @@ fn built_room(
     p: [f32; 3],
 ) -> f32 {
     let dig = &pc.dig;
-    let v = v - noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
+    let swell = if pc.form.even { 0.0 } else { noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M };
+    let v = v - swell;
     let (mut air, mut above) = pc.form.air(l, v, size);
     for bay in lobes {
         let own = [l[0] - bay.at[0], l[1] - bay.at[1]];
@@ -2834,4 +2856,4 @@ mod tests {
 }
 
 mod fittings;
-pub use fittings::{ChestLook, Fitting, Fittings, Hides, VentOf, Way};
+pub use fittings::{ChestLook, Fitting, Fittings, Hides, VentOf, Way, SWOOP_LASTS_S, SWOOP_WARNS_S};

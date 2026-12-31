@@ -1,6 +1,7 @@
 """Heaps broken rock into the plug of a tunnel mouth, 4.8 m wide and 4.7 m high (`loose_wall`).
 
     python3 tools/creatures/loose_wall.py <Engine>/engine/assets/surfaces/rock_face   (needs bpy)
+    python3 tools/creatures/loose_wall.py calibration/assets/textures/dig_strata loose_clay 5   (the same in striped clay, a tile 5 m)
 
 Every stone is a block with its corners broken off along planes, laid on the ones below, round a
 core without a gap. Gives it a body (thing_body.py) and writes
@@ -73,7 +74,7 @@ def stone(rng, size):
     return b
 
 
-def main(folder):
+def main(folder, name="loose_wall"):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rng = random.Random(916)
     all_of_it = bmesh.new()
@@ -139,12 +140,15 @@ def main(folder):
         bpy.ops.export_scene.gltf(filepath=str(prop), export_format="GLB", use_selection=True, export_yup=True,
                                   export_image_format="AUTO", export_tangents=True, export_animations=False)
         gltf, data = thing_body.read(prop)
-    thing_body.body(gltf, data, "creature_loose_wall", thing_body.WALL)
-    thing_body.write(OUT, gltf, data)
-    print(OUT.stat().st_size // 1024, "KB")
+    thing_body.body(gltf, data, f"creature_{name}", thing_body.WALL)
+    out = OUT.with_name(f"creature_{name}.glb")
+    thing_body.write(out, gltf, data)
+    print(out.stat().st_size // 1024, "KB")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 4):
         raise SystemExit(__doc__)
-    main(Path(sys.argv[1]))
+    if len(sys.argv) == 4:
+        TILE_M = float(sys.argv[3])
+    main(Path(sys.argv[1]), *sys.argv[2:3])

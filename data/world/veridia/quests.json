@@ -499,7 +499,14 @@
       "body": "m",
       "town": "kraghold",
       "post": "venue:arvi",
-      "hail": "Every traveller brings a pinch of salt. By midwinter we can taste the sea in the stew.",
+      "hail": "Every traveller brings a pinch of salt. By midwinter we can taste the sea in the stew. One [pot] of it goes up the mountain every year. Nobody has ever brought the pot back.",
+      "topics": {
+        "pot": {
+          "say": "In the Elder War our sappers dug under the dragons’ mountain. They asked for soup. We send it up every midwinter to the hole they went in by, as we were told to, and nobody ever told us to stop. Find out how far they got, would you? It is good soup.",
+          "offer": "soup_for_the_sappers",
+          "after": "I have made it a bit smaller this year. Only a bit. You never know who has just finished digging."
+        }
+      },
       "trade": "provisioner"
     },
     {
@@ -4215,8 +4222,11 @@
       "body": "m",
       "town": "cinderwick",
       "post": "underways:keeper_orr",
-      "hail": "Two notes for high water. Check the [shutter] before facing the [heart]. I can tell you about the [toll] and the way [back].",
+      "hail": "Two strokes for high [water]. Check the [shutter] before facing the [heart]. I can tell you about the [toll] and the way [back].",
       "topics": {
+        "water": {
+          "say": "The canals still answer the moon. Two strokes, and they come over the quays for the better part of a minute. The flood watch lies there. It gets up when the water does, and nobody ever told it that the city is gone. Stay up on the streets then, or use the watermen’s road: last ring of the quay, turn it. They never paid a toll in their lives."
+        },
         "back": {
           "say": "Look east through my window. That broken white rail high above is the drain lookout. Go west across the bridge and north down the stair. At the boulevard, turn north for the ferry court or east for the towers."
         },
@@ -10303,6 +10313,29 @@
       "equipment": true
     },
     {
+      "id": "soup_for_the_sappers",
+      "title": "Soup for the Sappers",
+      "level": 55,
+      "size": "normal",
+      "giver": "arvi",
+      "requires": {
+        "level": 52
+      },
+      "summary": "Find out how far the giants’ sappers got under the Sky-Roost.",
+      "offer": "In the Elder War our sappers dug under the dragons’ mountain. They asked for soup. We send it up every midwinter to the hole they went in by, as we were told to, and nobody ever told us to stop. Find out how far they got, would you? It is good soup.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "sky_siege_order",
+          "text": "From Kraghold travel 590 m east and 2.21 km north to the Last Table Star-Circle. The Sky-Roost opens 22 m north. Look along the east wall of the first hall, among the moulted skins, for a draught where there should be none. Read the orders in the sappers’ camp behind it."
+        }
+      ],
+      "back": "Tell Arvi in Kraghold how far the sappers got.",
+      "done": "They got through? All the way, and nobody drummed. So for three thousand years the best tunnel we ever dug has been one push from done. I will not tell the king, he would want to use it. And Hrolf asked for soup. By name. Good. Then we were right about the soup.",
+      "emblem": "eye",
+      "equipment": true
+    },
+    {
       "id": "a_kettle_for_the_sky",
       "title": "A Kettle for the Sky",
       "level": 60,
@@ -10940,7 +10973,7 @@
       "requires": {
         "level": 14
       },
-      "summary": "Hunt Netbreaker west of the fisher gate.",
+      "summary": "Hunt Netbreaker on its shore across the lake.",
       "offer": "The line went tight. Then the net, both anchors and my uncle's best boots went west. Take the towpath to Blackwater. Hunt Netbreaker. I doubt the boots survived.",
       "steps": [
         {
@@ -10948,7 +10981,7 @@
           "targets": [
             "uw_netbreaker"
           ],
-          "text": "Defeat Netbreaker in the northwest of Blackwater, the lake under the town. From the net pier follow the shore north and keep left at the gate. Retreat east if pressed."
+          "text": "Defeat Netbreaker in the northwest of Blackwater, the lake under the town. The jetty from the net pier is the short way: step back where the water swells. The dry way follows the shore north and turns left at the gate."
         }
       ],
       "back": "Report to Tess Reed at Below Market.",

@@ -29,7 +29,10 @@ impl HazardZone {
             damage_per_tick: harm.unwrap_or_default(),
             foes_per_tick: foes,
             push: None,
+            flies: None,
             escape_at: [at[0], at[1], at[2] + radius_m + STONE_M + 1.],
+            swims: vec![],
+            keeper: None,
         }
     }
 

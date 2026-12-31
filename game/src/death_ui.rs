@@ -130,6 +130,10 @@ impl Recap {
                     "The current in the water killed you.".into(),
                     "The cables spit sparks before it runs. Get up out of the water when they do.".into(),
                 ]),
+                Cause::Status(id) if id == "swoop" => Some(vec![
+                    "A drake swept over you and froze you with its breath.".into(),
+                    "Its shadow comes first, and rime where it will strike. It sits on a crag between its flights: kill it there, and the way is quiet.".into(),
+                ]),
                 Cause::Status(id) if id == "blight_censer" => Some(vec![
                     "You breathed the blight out of a censer.".into(),
                     "Its lid rattles before the cloud comes. Step back, and let your foe stand in it.".into(),
@@ -137,6 +141,10 @@ impl Recap {
                 Cause::Status(id) if id == "circling_stone" => Some(vec![
                     "A flying stone struck you.".into(),
                     "They come by on a steady beat. Keep to the wall, or run along between two of them.".into(),
+                ]),
+                Cause::Status(id) if id == "lurker" => Some(vec![
+                    "Something in the water took you.".into(),
+                    "The water swells before it comes up. Step back from the edge, or kill what swims there.".into(),
                 ]),
                 Cause::Status(id) if matches!(id.as_str(), "thermal_fissure" | "choking_ash") => {
                     Some(vec![

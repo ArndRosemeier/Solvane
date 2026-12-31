@@ -6,9 +6,11 @@
 //! One that `breaks` (a loose wall) is gone when they have come through it, and until then
 //! it fills its place (`blocks`).
 //! Out of some rot creeps over the floor (`creeps`, creep.rs).
+//! Those who lie on a quay get up with the water alone (water.rs).
 //! Graves that lie with a `captain` open when he calls (captain.rs). Out of an alarm bell nobody
 //! comes: it calls another camp (bell.rs). Over a bowl priests sing a rite, and what they call
-//! comes through when nobody disturbs them (rite.rs).
+//! comes through when nobody disturbs them (rite.rs). Out of a hatch that `hears` a fight one
+//! at a time comes to mend whoever fights there.
 //!
 //! Nothing of this is saved. When the camp sleeps or the game is loaded, whoever lives is
 //! inside again, and the dead stay dead like everybody else's.
@@ -107,6 +109,10 @@ impl Host {
                 self.captain_calls(camp, now);
                 continue;
             }
+            if self.camps[camp].nest.as_ref().is_some_and(|n| n.by_water) {
+                self.water_wakes(camp, now);
+                continue;
+            }
             let Some(thing) = self.nest_stands(camp) else { continue };
             let (unit, hurt_at) = (thing.unit, thing.hurt_at);
             self.nest_mends(unit, hurt_at, now);
@@ -119,7 +125,7 @@ impl Host {
                 continue;
             }
             self.nest_struck(camp, unit, now);
-            let near = self.near_nest(camp);
+            let near = if self.hears(unit) { self.fight_in_hearing(camp, unit) } else { self.near_nest(camp) };
             if let Some(foe) = near {
                 self.nest_rises(camp, foe, unit, now);
             }
@@ -138,6 +144,11 @@ impl Host {
         if let Some((foe, _)) = worst {
             self.nest_stirs(camp, thing, Some(foe), now);
         }
+    }
+
+    /// It waits for a fight, not for a visitor: a hatch that menders come out of.
+    fn hears(&self, thing: UnitId) -> bool {
+        self.source(thing).is_some_and(|s| s.hears)
     }
 
     /// Nobody has hurt it for a while: it is whole again.
@@ -244,7 +255,8 @@ impl Host {
             .map(|next| (next, (1..=part.brood.len()).filter(|s| part.brood[s - 1] == next && lives(*s)).collect::<Vec<_>>()))
             .find(|(_, slots)| !slots.is_empty())?;
         let out = self.nest_brood(camp).filter(|m| self.fight.unit(m.unit).alive()).count();
-        (out == 0 || out + slots.len() <= self.rules.ai.nests.at_once).then_some((next, slots))
+        let most = if self.nest_stands(camp).is_some_and(|m| self.hears(m.unit)) { 1 } else { self.rules.ai.nests.at_once };
+        (out == 0 || out + slots.len() <= most).then_some((next, slots))
     }
 
     /// They come out and go for `foe`. A thing that breaks does so now.
@@ -265,9 +277,13 @@ impl Host {
         } else {
             self.crew_says(thing, CrewWord::Hatches);
         }
+        // Whom the water wakes keeps his watch, and has to see somebody first.
+        let by_water = self.camps[camp].nest.as_ref().is_some_and(|n| n.by_water);
         for slot in slots {
             if let Some(unit) = self.materialize_slot(camp, slot) {
-                self.fight.aggro(unit, foe);
+                if !by_water {
+                    self.fight.aggro(unit, foe);
+                }
                 if let Some(moment) = &gets_up {
                     self.fight.give_status(unit, moment);
                     self.crew_says(unit, CrewWord::GetsUp);
@@ -301,11 +317,11 @@ impl Host {
     }
 
     /// A noise at `at` wakes the nests in earshot; of those that answer to one caller
-    /// (`called_by`) the nearest alone.
+    /// (`called_by`) the nearest alone. One that listens for a fight does not mind a noise.
     pub(super) fn nests_hear(&mut self, at: Pos, foe: UnitId) -> bool {
         let earshot = self.rules.ai.social.earshot;
         let hears = |c: &usize| {
-            self.camps[*c].nest.as_ref().is_some_and(|n| n.captain.is_none() && n.rings.is_empty() && n.rite.is_none()) && !self.nests.awake(*c) && self.nest_stands(*c).is_some_and(|m| super::sleep::camp_dist(at, m.feet, true) <= earshot)
+            self.camps[*c].nest.as_ref().is_some_and(|n| n.captain.is_none() && n.rings.is_empty() && n.rite.is_none() && !n.by_water) && !self.nests.awake(*c) && self.nest_stands(*c).is_some_and(|m| !self.hears(m.unit) && super::sleep::camp_dist(at, m.feet, true) <= earshot)
         };
         let mut heard: Vec<usize> = self.awake_camps.iter().copied().filter(hears).collect();
         let far = |c: usize| self.nest_stands(c).map_or(f32::INFINITY, |m| super::sleep::camp_dist(at, m.feet, true));
@@ -353,6 +369,8 @@ mod captain;
 mod rite;
 #[path = "host_nests/creep.rs"]
 mod creep;
+#[path = "host_nests/water.rs"]
+mod water;
 pub use creep::CREEPING_ROT;
 
 #[cfg(test)]

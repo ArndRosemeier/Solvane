@@ -7,7 +7,7 @@ use solvane_rules::UnitId;
 /// Struck by one stone, nobody is struck by it again for this long (s).
 const SPARED_S: f32 = 1.6;
 
-/// Who is struck this moment in the ring `zone`, and how hard. `struck` keeps who was, and when.
+/// Who is struck this moment in the ring or by the lurker `zone`, and how hard. `struck` keeps who was, and when.
 pub(super) fn blows(
     fight: &solvane_rules::Fight,
     live: &[(PlayerId, UnitId, Pos)],
@@ -22,7 +22,7 @@ pub(super) fn blows(
     let foes = foes.map(|m| (m, fight.unit(m).pos(), zone.foes_per_tick.unwrap_or_default()));
     let players = live.iter().map(|&(_, unit, feet)| (unit, feet, zone.damage_per_tick));
     let hit: Vec<_> = (players.chain(beside).chain(foes))
-        .filter(|(unit, feet, _)| fight.unit(*unit).alive() && zone.struck_by_stone(*feet, now).is_some())
+        .filter(|(unit, feet, _)| fight.unit(*unit).alive() && (zone.struck_by_stone(*feet, now).is_some() || zone.snatches(*feet, now)))
         .filter(|(unit, ..)| struck.iter().all(|(s, _)| s != unit))
         .map(|(unit, _, harm)| (unit, harm))
         .collect();

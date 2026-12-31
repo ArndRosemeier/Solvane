@@ -29,6 +29,7 @@ pub mod fissure;
 mod puff;
 pub mod gust;
 mod mire;
+mod lurker;
 mod orbit;
 pub mod steam;
 mod leaves;
@@ -37,6 +38,7 @@ mod pulls;
 mod offering;
 mod ship;
 mod surround;
+mod swoop;
 pub mod treasure;
 #[cfg(test)]
 pub(super) use chests::half_of as chest_half;
@@ -404,12 +406,8 @@ impl SiteRules {
             }
             let max_r = zones
                 .iter()
-                .map(|h| {
-                    let dx = h.center[0] - center[0];
-                    let dy = h.center[1] - center[1];
-                    let dz = h.center[2] - center[2];
-                    (dx * dx + dy * dy + dz * dz).sqrt() + h.radius_m
-                })
+                .flat_map(|h| h.swims.iter().chain([&h.center]).map(|p| (p, h.radius_m)))
+                .map(|(p, r)| Vec3::from_array(*p).distance(Vec3::from_array(center)) + r)
                 .fold(0.0f32, f32::max);
             Some((center, max_r + HAZARD_SITE_MARGIN_M, zones.to_vec()))
         };
@@ -587,7 +585,9 @@ enum Vent {
     Current(current::Bath),
     Censer(censer::Censer),
     Mire(mire::Mud),
+    Swoop(swoop::Swept),
     Orbit(orbit::Ring),
+    Lurker(lurker::Lurker),
 }
 
 impl Vent {
@@ -603,7 +603,9 @@ impl Vent {
             HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
             HazardKind::Censer => Vent::Censer(censer::Censer::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Mire => Vent::Mire(mire::Mud::prepare(w, h)?),
+            HazardKind::Swoop => Vent::Swoop(swoop::Swept::prepare(h, &floor)?),
             HazardKind::Orbit { .. } => Vent::Orbit(orbit::Ring::prepare(h)?),
+            HazardKind::Lurker => Vent::Lurker(lurker::Lurker::prepare(h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -617,7 +619,13 @@ impl Vent {
         }
     }
 
-    fn place(self, world: &mut World) -> EngineResult<LiveVent> {
+    /// All of a set. Whatever sweeps has one picture of a shadow for all.
+    fn place_all(all: Vec<Self>, world: &mut World) -> EngineResult<Vec<LiveVent>> {
+        let mut shadow = swoop::Shadow::default();
+        all.into_iter().map(|v| v.place(world, &mut shadow)).collect()
+    }
+
+    fn place(self, world: &mut World, shadow: &mut swoop::Shadow) -> EngineResult<LiveVent> {
         Ok(match self {
             Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
             Vent::Steam(v) => LiveVent::Steam(v.place(world)?),
@@ -626,7 +634,9 @@ impl Vent {
             Vent::Current(b) => LiveVent::Current(b.place(world)?),
             Vent::Censer(c) => LiveVent::Censer(c.place(world)?),
             Vent::Mire(m) => LiveVent::Mire(m.place(world)?),
+            Vent::Swoop(s) => LiveVent::Swoop(s.place(world, shadow)?),
             Vent::Orbit(r) => LiveVent::Orbit(r.place(world)?),
+            Vent::Lurker(l) => LiveVent::Lurker(l.place(world)?),
         })
     }
 }
@@ -639,7 +649,9 @@ enum LiveVent {
     Current(current::LiveBath),
     Censer(censer::LiveCenser),
     Mire(mire::LiveMud),
+    Swoop(swoop::LiveSwoop),
     Orbit(orbit::LiveRing),
+    Lurker(lurker::LiveLurker),
 }
 
 impl LiveVent {
@@ -652,7 +664,9 @@ impl LiveVent {
             LiveVent::Current(b) => &b.id,
             LiveVent::Censer(c) => &c.id,
             LiveVent::Mire(m) => &m.id,
+            LiveVent::Swoop(s) => s.id(),
             LiveVent::Orbit(r) => &r.id,
+            LiveVent::Lurker(l) => &l.id,
         }
     }
 
@@ -665,7 +679,9 @@ impl LiveVent {
             LiveVent::Current(b) => b.sync(world, phase, time),
             LiveVent::Censer(c) => c.sync(world, phase, time),
             LiveVent::Mire(m) => m.sync(world, time),
+            LiveVent::Swoop(s) => s.sync(world, phase, time),
             LiveVent::Orbit(r) => r.sync(world, time),
+            LiveVent::Lurker(l) => l.sync(world, phase, time),
         }
     }
 }
@@ -1066,7 +1082,7 @@ impl DelveSetPlan {
             });
         }
 
-        let hazards = self.hazards.into_iter().map(|v| v.place(world)).collect::<EngineResult<_>>()?;
+        let hazards = Vent::place_all(self.hazards, world)?;
 
         let clues = self.clues.into_iter().map(|c| c.spawn(world, host)).collect::<EngineResult<_>>()?;
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
@@ -1439,7 +1455,8 @@ impl DelveSet {
         }
         for f in &mut self.hazards {
             let phase = host.hazard_phase(f.id()).unwrap_or(HazardPhase::Dormant);
-            self.heard.extend(f.sync(world, phase, self.clock_s)?);
+            // The host's own time: a stone or a lurker is drawn where it strikes.
+            self.heard.extend(f.sync(world, phase, host.time_s())?);
         }
         Ok(())
     }

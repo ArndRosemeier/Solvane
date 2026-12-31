@@ -582,6 +582,38 @@
    "take": "ambience/lava.t1",
    "mode": "loop"
   },
+  "ambience/lurker_snatches_1.ogg": {
+   "seconds": 3.4,
+   "peak_db": -9.6,
+   "rms_db": -25.0,
+   "prompt": "The sound of an enormous beast bursting out of a dark cave lake, one huge heavy splash with a wet snap of great jaws, then water crashing back down and running off stone, no voices, no music",
+   "take": "ambience/lurker_snatches.t1",
+   "mode": "one"
+  },
+  "ambience/lurker_snatches_2.ogg": {
+   "seconds": 3.4,
+   "peak_db": -10.1,
+   "rms_db": -26.0,
+   "prompt": "The sound of an enormous beast bursting out of a dark cave lake, one huge heavy splash with a wet snap of great jaws, then water crashing back down and running off stone, no voices, no music",
+   "take": "ambience/lurker_snatches.t2",
+   "mode": "one"
+  },
+  "ambience/lurker_swells_1.ogg": {
+   "seconds": 2.9,
+   "peak_db": -16.8,
+   "rms_db": -28.6,
+   "prompt": "The sound of deep dark lake water in a huge cave slowly swelling and heaving up as something enormous rises from below, a low watery groan and streaming bubbles, growing for two and a half seconds, no voices, no melody, no music",
+   "take": "ambience/lurker_swells.t1",
+   "mode": "one"
+  },
+  "ambience/lurker_swells_2.ogg": {
+   "seconds": 2.9,
+   "peak_db": -16.0,
+   "rms_db": -28.8,
+   "prompt": "The sound of deep dark lake water in a huge cave slowly swelling and heaving up as something enormous rises from below, a low watery groan and streaming bubbles, growing for two and a half seconds, no voices, no melody, no music",
+   "take": "ambience/lurker_swells.t2",
+   "mode": "one"
+  },
   "ambience/merry_go_round_1.ogg": {
    "seconds": 18.0,
    "peak_db": -2.6,
@@ -996,6 +1028,38 @@
    "rms_db": -26.1,
    "prompt": "The sound of a row of brass steam whistles blown together in one mellow chord over a harbour town, held for three seconds, then the steam hissing out, no voices, no melody, no music",
    "take": "ambience/steam_whistle.t2",
+   "mode": "one"
+  },
+  "ambience/swoop_breath_1.ogg": {
+   "seconds": 3.8,
+   "peak_db": -8.7,
+   "rms_db": -26.2,
+   "prompt": "The sound of a dragon sweeping low overhead with a rush of air, breathing frost, one hard roaring hiss of freezing breath with ice crackling and tinkling over stone, dying away, no voices, no music",
+   "take": "ambience/swoop_breath.t1",
+   "mode": "one"
+  },
+  "ambience/swoop_breath_2.ogg": {
+   "seconds": 3.8,
+   "peak_db": -9.1,
+   "rms_db": -24.9,
+   "prompt": "The sound of a dragon sweeping low overhead with a rush of air, breathing frost, one hard roaring hiss of freezing breath with ice crackling and tinkling over stone, dying away, no voices, no music",
+   "take": "ambience/swoop_breath.t2",
+   "mode": "one"
+  },
+  "ambience/swoop_cry_1.ogg": {
+   "seconds": 3.6,
+   "peak_db": -11.7,
+   "rms_db": -25.9,
+   "prompt": "The sound of a drake high overhead between mountain peaks, one long rasping reptilian screech that echoes off the cliffs, then four huge leathery wingbeats coming closer, no voices, no music",
+   "take": "ambience/swoop_cry.t1",
+   "mode": "one"
+  },
+  "ambience/swoop_cry_2.ogg": {
+   "seconds": 3.6,
+   "peak_db": -11.6,
+   "rms_db": -25.1,
+   "prompt": "The sound of a drake high overhead between mountain peaks, one long rasping reptilian screech that echoes off the cliffs, then four huge leathery wingbeats coming closer, no voices, no music",
+   "take": "ambience/swoop_cry.t2",
    "mode": "one"
   },
   "ambience/stone_passes_1.ogg": {
@@ -4334,6 +4398,22 @@
    "take": "nest/opens_glass.t2",
    "mode": "one"
   },
+  "nest/opens_hatch_1.ogg": {
+   "seconds": 2.174,
+   "peak_db": -8.6,
+   "rms_db": -22.4,
+   "prompt": "The sound of a round bronze submarine hatch thrown open, one deep metal clang against stone, a short hard burst of steam, then quick small metal feet on an iron floor, no voices, no music",
+   "take": "nest/opens_hatch.t1",
+   "mode": "one"
+  },
+  "nest/opens_hatch_2.ogg": {
+   "seconds": 2.274,
+   "peak_db": -7.3,
+   "rms_db": -22.7,
+   "prompt": "The sound of a round bronze submarine hatch thrown open, one deep metal clang against stone, a short hard burst of steam, then quick small metal feet on an iron floor, no voices, no music",
+   "take": "nest/opens_hatch.t2",
+   "mode": "one"
+  },
   "nest/opens_nest_1.ogg": {
    "seconds": 1.6,
    "peak_db": -4.9,
@@ -4492,6 +4572,22 @@
    "rms_db": -31.0,
    "prompt": "The sound of a tall old mirror in a silent stone hall beginning to tremble in its metal frame, thin glass humming and ringing, fine cracks ticking across it, growing stronger, no voices, no music",
    "take": "nest/stirs_glass.t2",
+   "mode": "one"
+  },
+  "nest/stirs_hatch_1.ogg": {
+   "seconds": 3.6,
+   "peak_db": -12.7,
+   "rms_db": -27.4,
+   "prompt": "The sound of a heavy round iron hatch in a wall being unscrewed from the inside, a big wheel squealing round in short jerks, a pressure valve ticking, metal legs tapping behind it, no voices, no music",
+   "take": "nest/stirs_hatch.t1",
+   "mode": "one"
+  },
+  "nest/stirs_hatch_2.ogg": {
+   "seconds": 3.6,
+   "peak_db": -11.1,
+   "rms_db": -26.7,
+   "prompt": "The sound of a heavy round iron hatch in a wall being unscrewed from the inside, a big wheel squealing round in short jerks, a pressure valve ticking, metal legs tapping behind it, no voices, no music",
+   "take": "nest/stirs_hatch.t2",
    "mode": "one"
   },
   "nest/stirs_nest_1.ogg": {
@@ -8204,6 +8300,22 @@
    "rms_db": -25.8,
    "prompt": "The sound of a single soft quick glass ping, a clean short select tone, no voices, no melody, no music",
    "take": "ui/target.t2",
+   "mode": "one"
+  },
+  "ui/water_falls_1.ogg": {
+   "seconds": 0.473,
+   "peak_db": -9.0,
+   "rms_db": -24.6,
+   "prompt": "The sound of a flooded stone quay in a huge vaulted hall draining, water running back over a kerb in thin streams into a deep canal, dripping and echo, no voices, no music, no voices, no melody, no music",
+   "take": "ui/water_falls.t1",
+   "mode": "one"
+  },
+  "ui/water_rises_1.ogg": {
+   "seconds": 6.5,
+   "peak_db": -12.2,
+   "rms_db": -26.8,
+   "prompt": "The sound of a stone canal in a huge vaulted hall filling fast, deep water welling up and lapping over a long stone kerb, slow heavy surge, low rumble and echo, no voices, no music, no voices, no melody, no music",
+   "take": "ui/water_rises.t1",
    "mode": "one"
   },
   "voice/bear_death_1.ogg": {

@@ -7,6 +7,79 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The Veil of Flame after its first pictures: the basalt outside no longer sticks through the walls and the roof of the mould house, its street watch walks a round on which nobody trips, and a bronze gallery of the Spire holds together.
 
+## 1.267 (2026-12-31)
+
+The Buried City, second step: its houses, kerbs and lamp feet are of pale stone like the rest of the city instead of dark brick, there are
+more of them along the grand canal with more lit windows, and the watermen's room and the boathouse are lived in. The ramps down to the
+quays no longer break off at the canal's edge, and nobody stumbles at the ends of the toll bridge.
+
+## 1.266 (2026-12-31)
+
+- The Heart of the Machine, the last part of the Underways (levels 22 to 26), is made anew. The great flood
+  engine runs: three pistons as tall as a house, flywheels, a fan, and guards of bronze.
+- New: hatches that hear a fight. A wheel turns from within, and a mender comes out and solders its friends
+  together. Break the hatch first, draw the guard away, or stop the mender while it solders.
+- The Pressure Regent has a body of its own, with a crown of governor balls, and two hatches in its hall.
+- Three hidden rooms down there, one of them with a window high over the Regent.
+
+## 1.265 (2026-12-31)
+
+- The Below Market after its first pictures: strings of lanterns hang across Halfpenny Row, unpaid bills lie about where scrap metal
+  lay, the floorboards of the houses are whole, and the rooms of the collectors, the false scales and the debtors' gate are fuller.
+- For makers: `"even": true` in a room's `form` gives it a level floor for boards or tiles, and a quick test says when a creature
+  holds something that `data/looks/moves.json` does not know, which stopped the game.
+
+## 1.264 (2026-12-31)
+
+- **Blackwater**, the lake under the Underways (level 12 to 16), is made anew. A jetty crosses it now, with the net menders' hut half way, and Netbreaker swims under the planks: where the water swells, step back. Go to its shore and it is there; kill it and the lake is quiet.
+- Netbreaker and its young have bodies of their own: blind white efts that snap at ankles, and grown ones that spit the lake at you. Their spawn lies in lost nets and opens when somebody stays near.
+- New in Blackwater: a brood shore below the shore stair, a second dry way to the lair, and three secret rooms.
+- For places to come: `lurker` (a beast that snatches at the edge of a pool) and `jetty` (planks over water), docs/dungeons/lurkers.md.
+- The stones that circle in the Sheared Spire strike where one sees them. They were drawn by another clock than the one they hit by.
+
+## 1.263 (2026-12-31)
+
+- Mirelle's Flooded Dig: the house that fell on its side lies a little deeper in the clay, so no pale patch of its wall shows beside the temple front any more.
+
+## 1.262 (2026-12-31)
+
+The Buried City under Cinderwick has its water back. Every two and a half minutes two strokes sound, three canals rise over their quays, and the drowned
+watch that lies there gets up and wades. The streets and bridges stay dry, but the dead hold them. At low water one can slip past
+under the bridges. New are the three canal halls with their house fronts, Justice Flint's bench, soldiers and clerks with trades of
+their own, and three secret ways with chests: one round the first bridge, one that the watermen used, and one that the Last Toll kept for himself.
+
+## 1.261 (2026-12-31)
+
+Single enemies that beat some classes far too often, repaired.
+
+- Computer companions no longer cast a root or a sleep again and again on somebody who is immune to it. A druid beside you is of use against ghosts now.
+- Companion paladins no longer stop in the middle of a fight to cast their blessings anew, and they break spells and finish a wounded enemy more often. Companion monks, rogues and warriors play better too.
+- Rogues get a trait at level 24, Seasoned Knife: 15% more health and 15% more damage. They lost too many fights against single casters, outsiders, liches and dragonkin.
+
+## 1.260 (2026-12-31)
+
+- Mirelle's Flooded Dig: the walls that burst are striped clay like the rest of the trench and no longer grey stone. The drowned scholars stand alone, and the timbermen last less long, so that every class can win each ordinary fight there by itself.
+
+## 1.259 (2026-12-31)
+
+- The Ziggurat of the Shattered Fang, fairer alone: priestesses of veteran strength no longer stand on the
+  main climb, only in the shale and on the north ascent, and both can be gone round. Young singers and guards have their places.
+
+## 1.258 (2026-12-31)
+
+**The Sky-Roost of Vaelryx made anew (level 52 to 60, at the Last Table Star-Circle in the Frozen Crown, 2.2 km north of Kraghold).** Drakes sit on the crags over the two open bridges and sweep down on whoever is on them. First comes the shadow, then the frost. Shoot one off its perch and its bridge is quiet.
+
+- The honour guard still keeps the host's table laid, and goes its rounds with a horn. Dragons are met one at a time now. At a higher monster density there are more of them.
+- Dragon eggs in the aerie and the egg cave hatch when one comes near, unless one is quicker.
+- The stones along both bridges can be seen now. They were always there, but nothing drew them.
+- Three hidden ways: the tunnel that giants dug under the mountain and never used, the hole of a guest who sat down to count the gold, and the brood's own crawl past the second bridge.
+- A new job from level 52: Arvi in Kraghold sends soup up the mountain every midwinter, and would like to know who eats it.
+
+## 1.257 (2026-12-31)
+
+The Vault of the Pale Conclave: the proctors on their round no longer brush the frame of their own door, and a copy that steps
+out of the third glass no longer stands in its shards.
+
 ## 1.256 (2026-12-31)
 
 **The Veil of Flame made anew (level 60, behind the ring in the dragons' gallery).** Its smiths have great anvils that listen. A fight nearby makes one hum, and then it rings by itself, and the next smiths put down their work and come. Whoever stands at the anvil keeps it silent.

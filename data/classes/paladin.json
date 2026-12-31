@@ -947,6 +947,9 @@
         {
           "if": "self_lacks",
           "tag": "hearthguard_blessing"
+        },
+        {
+          "if": "out_of_combat"
         }
       ]
     },
@@ -956,6 +959,9 @@
         {
           "if": "self_lacks",
           "tag": "oath_keepers_aegis"
+        },
+        {
+          "if": "out_of_combat"
         }
       ]
     },
@@ -1040,11 +1046,19 @@
       ]
     },
     {
+      "ability": "judgment_of_vaelor",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
       "ability": "hearth_light_mend_zeal",
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.5
+          "pct": 0.7
         },
         {
           "if": "self_resource_at_least",
@@ -1103,7 +1117,7 @@
         },
         {
           "if": "target_hp_below",
-          "pct": 0.3
+          "pct": 0.2
         }
       ]
     },
@@ -1142,9 +1156,41 @@
           "tag": "consecrated_ground"
         },
         {
-          "if": "self_resource_pct_above",
-          "resource": "mana",
-          "pct": 0.9
+          "if": "any",
+          "of": [
+            {
+              "if": "self_resource_pct_above",
+              "resource": "mana",
+              "pct": 0.85
+            },
+            {
+              "if": "target_hp_below",
+              "pct": 0.45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ability": "sun_lance_smite",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_resource_pct_above",
+              "resource": "mana",
+              "pct": 0.7
+            },
+            {
+              "if": "target_hp_below",
+              "pct": 0.3
+            },
+            {
+              "if": "self_hp_below",
+              "pct": 0.5
+            }
+          ]
         }
       ]
     },
@@ -1189,15 +1235,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.85
-        }
-      ]
-    },
-    {
-      "ability": "judgment_of_vaelor",
-      "when": [
-        {
-          "if": "in_combat"
+          "pct": 0.3
         }
       ]
     },
@@ -1218,16 +1256,6 @@
           "if": "self_resource_pct_above",
           "resource": "mana",
           "pct": 0.5
-        }
-      ]
-    },
-    {
-      "ability": "sun_lance_smite",
-      "when": [
-        {
-          "if": "self_resource_pct_above",
-          "resource": "mana",
-          "pct": 0.7
         }
       ]
     }

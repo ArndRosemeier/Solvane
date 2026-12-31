@@ -135,7 +135,11 @@ pub enum Fitting {
         foes: Option<f32>,
         /// Where a gust carries players (x, z in m/s), and nothing else.
         #[serde(default)]
+        /// Of a `swoop`: from the middle to where the line of its flight ends (x, z in m).
         to: Option<[f32; 2]>,
+        /// The camp whose first one sweeps over a `swoop`.
+        #[serde(default)]
+        by: Option<String>,
     },
     /// Deep mud over the floor: it slows every player, companion and pet who stands in it
     /// (`ai.json` `vents.mud`). Who lives there knows it. Reeds grow round it, on firm ground.
@@ -156,6 +160,24 @@ pub enum Fitting {
         #[serde(default)]
         foes: Option<f32>,
     },
+    /// Something large that swims round a pool under the water and snatches at its edge: one sees its wake,
+    /// then the water swells, then it is there.
+    Lurker {
+        id: String,
+        /// The pool it swims in.
+        pool: String,
+        /// Where it comes up, one after the other and round again (x, z). Close to an edge that one walks along.
+        spots: Vec<[f32; 2]>,
+        /// How far it reaches from there (m).
+        radius: f32,
+        /// How long it takes from one spot to the next, the snatch included (s).
+        every: f32,
+        /// To whom it strikes, and to an enemy who is in a fight.
+        damage: f32,
+        foes: f32,
+        /// The creature whose doing it is. While that one fights, or once it is dead, the water is quiet.
+        keeper: String,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
@@ -174,6 +196,8 @@ pub enum VentOf {
     Current,
     /// A cloud of blight out of a standing censer: it rolls down and lies on the floor.
     Censer,
+    /// A winged beast that sweeps low over open ground and breathes frost on it. Its shadow comes first.
+    Swoop,
 }
 
 /// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
@@ -250,6 +274,13 @@ pub struct Fittings {
     pub drops: Vec<(String, String, String)>,
 }
 
+/// The spots of a lurker on the water of its pool. At least two, all of them inside its round.
+fn comes_up(file: &WarrenFile, pool: &str, spots: &[[f32; 2]]) -> Option<Vec<[f32; 3]>> {
+    let pool = file.pools.iter().find(|p| p.id == pool)?;
+    let inside = |s: &[f32; 2]| flat::dist(*s, pool.at) <= pool.radius_m;
+    (spots.len() >= 2 && spots.iter().all(inside)).then(|| spots.iter().map(|s| [s[0], pool.level, s[1]]).collect())
+}
+
 impl Fittings {
     pub(super) fn build(file: &WarrenFile) -> Result<Self, WarrenError> {
         let mut set = Self::default();
@@ -262,6 +293,7 @@ impl Fittings {
                 | Fitting::Vent { id, at, .. }
                 | Fitting::Orbit { id, at, .. }
                 | Fitting::Mire { id, at, .. } => (id, *at),
+                Fitting::Lurker { id, pool, spots, .. } => (id, comes_up(file, pool, spots).map_or([f32::NAN; 3], |s| s[0])),
                 Fitting::Secret { id, .. } => (id, lies(file, f).map_or([f32::NAN; 3], |(at, _)| at)),
             };
             let invalid = || WarrenError(format!("{}: invalid fitting {id}", file.id));
@@ -308,20 +340,23 @@ impl Fittings {
                     of,
                     foes,
                     to,
+                    by,
                     ..
                 } => {
+                    let sweeps = *of == VentOf::Swoop;
                     let sound = match (of, to) {
+                        (VentOf::Swoop, Some([x, z])) => *damage > 0. && *period >= SWOOP_PERIOD_S && foes.is_none() && (12.0..=40.0).contains(&x.hypot(*z)),
                         // Slower than a run, so that whoever leans into it holds out.
                         (VentOf::Gust, Some([x, z])) => *damage == 0. && foes.is_none() && (1.0..=5.0).contains(&x.hypot(*z)),
-                        (VentOf::Gust, None) | (_, Some(_)) => false,
+                        (VentOf::Gust | VentOf::Swoop, None) | (_, Some(_)) => false,
                         _ => *damage > 0. && foes.is_none_or(|f| f > 0.),
                     };
-                    if *radius <= 0. || *period < 3. || !sound {
+                    if *radius <= 0. || *period < 3. || !sound || by.is_some() != sweeps {
                         return Err(invalid());
                     }
                     let height_m = match of {
                         VentOf::Melt | VentOf::Steam | VentOf::Dust | VentOf::Censer => 2.6,
-                        VentOf::Gust => 4.,
+                        VentOf::Gust | VentOf::Swoop => 4.,
                         VentOf::Current => in_the_water(file, at).ok_or_else(invalid)?,
                     };
                     set.hazards.push(HazardZone {
@@ -334,18 +369,22 @@ impl Fittings {
                             VentOf::Gust => HazardKind::Gust,
                             VentOf::Current => HazardKind::Current,
                             VentOf::Censer => HazardKind::Censer,
+                            VentOf::Swoop => HazardKind::Swoop,
                         },
                         room: 0,
                         center: at,
                         radius_m: *radius,
                         height_m,
                         period_s: *period,
-                        warn_frac: 0.25,
-                        active_frac: 0.23,
+                        warn_frac: if sweeps { SWOOP_WARNS_S / period } else { 0.25 },
+                        active_frac: if sweeps { SWOOP_LASTS_S / period } else { 0.23 },
                         damage_per_tick: *damage,
                         foes_per_tick: *foes,
-                        push: *to,
+                        push: to.filter(|_| !sweeps),
+                        flies: by.clone().zip(*to).map(|(by, lane)| Flies { by, lane }),
                         escape_at: *refuge,
+                        swims: vec![],
+                        keeper: None,
                     });
                     continue;
                 }
@@ -357,6 +396,17 @@ impl Fittings {
                         return Err(invalid());
                     }
                     set.hazards.push(HazardZone::orbit(id, &file.id, at, *radius, *period, *stones, [*damage, *foes]));
+                    continue;
+                }
+                Fitting::Lurker { pool, spots, radius, every, damage, foes, keeper, .. } => {
+                    let spots = comes_up(file, pool, spots).ok_or_else(invalid)?;
+                    // Two seconds of swelling water at least, and it swims no faster than one can follow.
+                    let far = |i: usize| flat::dist(spots[i], spots[(i + 1) % spots.len()]);
+                    let fast = (0..spots.len()).any(|i| far(i) > every * 6.);
+                    if !(2. ..=6.).contains(radius) || *every < 8. || fast || *damage <= 0. || *foes <= 0. || keeper.is_empty() {
+                        return Err(invalid());
+                    }
+                    set.hazards.push(HazardZone::lurker(id, &file.id, &spots, *radius, *every, keeper, [*damage, *foes]));
                     continue;
                 }
                 Fitting::Mire { radius, .. } => {
@@ -509,6 +559,11 @@ fn in_the_water(file: &WarrenFile, at: [f32; 3]) -> Option<f32> {
 
 /// The longest writing (letters): it stands on one stone.
 const WRITTEN_MOST: usize = 60;
+/// How long the shadow of a `swoop` is there before the frost, and how long the frost lies (s).
+pub const SWOOP_WARNS_S: f32 = 3.6;
+pub const SWOOP_LASTS_S: f32 = 3.;
+/// Its body is away about ten seconds, and sits for a while after that.
+const SWOOP_PERIOD_S: f32 = 14.;
 /// The widest passage a wire is drawn across (m).
 const WIRE_MOST_M: f32 = 8.;
 

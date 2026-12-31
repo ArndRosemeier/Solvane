@@ -1708,6 +1708,10 @@ pub struct SourceDef {
     /// Somebody sleeps here whom a blow wakes, from however far it came.
     #[serde(default)]
     pub wakes_struck: bool,
+    /// Nobody's nearness wakes it. It hears a fight within `wakes_m`, and one at a time comes
+    /// out to help whoever fights there, until the last of them has fallen.
+    #[serde(default)]
+    pub hears: bool,
     /// It is an alarm bell, and this is what one reads when it rings.
     #[serde(default)]
     pub rings: Option<String>,

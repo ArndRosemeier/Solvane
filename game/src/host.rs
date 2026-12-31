@@ -35,8 +35,14 @@ mod flight;
 pub mod hangs;
 #[path = "host_censers.rs"]
 mod censers;
+#[path = "host_lurker.rs"]
+mod lurker;
+#[path = "host_sweeps.rs"]
+pub mod sweeps;
 #[path = "host_dark_hour.rs"]
 mod dark_hour;
+#[path = "host_high_water.rs"]
+mod high_water;
 #[path = "host_arms.rs"]
 mod arms;
 pub use apprentice::Trail;
@@ -650,6 +656,12 @@ pub enum Event {
         says: String,
         dark: bool,
     },
+    /// The canals of the place `who` is in are about to rise (`rises`), or have fallen again.
+    WaterTurns {
+        who: PlayerId,
+        says: String,
+        rises: bool,
+    },
     /// Clear warning telegraph emitted before a timed delve hazard flares active.
     HazardWarning {
         who: PlayerId,
@@ -1212,6 +1224,7 @@ pub struct Host {
     flights: flight::Flights,
     drops: hangs::Drops,
     dark_told: dark_hour::Told,
+    water_told: high_water::Told,
     /// Mutate only in host_events.rs.
     events: solvane_rules::happenings::EventsState,
     rooms: std::sync::Arc<population::rooms::Rooms>,
@@ -1383,6 +1396,7 @@ impl Host {
             flights: Default::default(),
             drops: Default::default(),
             dark_told: Default::default(),
+            water_told: Default::default(),
             events: Default::default(),
             speeds: Speeds::from_rules(rules),
             region: region.into(),
@@ -2920,6 +2934,7 @@ impl Host {
         self.flight_tick();
         self.hang_tick(now);
         self.dark_hour_tick(now);
+        self.high_water_tick(now);
         let pets = self.pet_feet();
         self.look_ways();
         self.fight.step();

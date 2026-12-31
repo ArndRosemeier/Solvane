@@ -15,6 +15,12 @@ Drawn from the descriptions alone (`meta/muse-image-2`, 2026-12-23) before anyth
 | [sr_hoard](sr_hoard.jpg) | Gold in dunes, not in heaps, with one big thing sunk in it |
 | [sr_crown](sr_crown.jpg) | A broken rim round a bowl; the bed in the middle under ribs |
 
+For the Roost made anew (31 December 2026, Muse, from the description alone):
+
+- `roost_sweep.jpg`: the shadow lies far bigger than a man across the whole bridge, the rime already whitens its middle, and the drake is seen against the sky.
+- `roost_camp.jpg`: posts and a lintel thicker than a man, rubble along every wall and never in the way, the kneeling one, the drum on its side and the kettle as three big shapes round an empty floor, violet light only in the tunnel that leads on.
+- `roost_nook.jpg`: one small warm heap in a blue hole; the tally fills the wall.
+
 ## The Long Stare and the empty throne (2026-12-31)
 
 `ft_stare.webp` and `ft_empty.webp` (Meta Muse, no input picture): a hall of blue ice below a black stone fortress, frozen giants in two rows, one living king at a tall window over a fjord; and the throne hall with an empty seat between blue and orange banners. What they taught: the window is the only strong light, the giants stand as dark shapes before it, and rime climbs up their legs until one cannot say where the floor ends.
