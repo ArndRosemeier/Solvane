@@ -19,3 +19,11 @@ The tail race: a wide cobbled water channel running down to a pool under a water
 
 * The water leads the way down.
 * What the mill lost lies in the pool.
+
+## The rework: cellar, snug and shelf (2026-12-31)
+
+Same model, same tail. What each was asked to show, and what the scene took from it:
+
+* [Meal cellar](meal_cellar.webp): a low round cellar under a mill, a pale hill of caked flour with rat holes as big as doors, meal still sifting from a broken wooden chute in the roof, chewed sacks and bones. **The heap is one great pale thing in a dark room, with dark round doors in it; the light falls with the meal.**
+* [Snug](snug.webp): a miller's hidden snug behind a wall, oak ribs under a barrel vault, a round table laid for one. **Everything is small, whole and clean, which nothing else in the mill is; lamp, stove and one red chair.**
+* [Shelf](shelf.webp): a rock shelf behind an underground waterfall, a tripod with block and tackle over an old millstone, barrels, benches. **The tripod stands against the light of the falling water.**
