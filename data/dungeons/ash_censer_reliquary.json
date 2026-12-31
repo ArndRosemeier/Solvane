@@ -7,6 +7,9 @@
  "note": "The crypt of the Order of the Weeping Censer. Its wardens kept the abbey's dead in smoke and then themselves. Everything here lives off the smoke; a censer can be knocked over. A loop of coat hall, kitchen, cells and refectory; the nave behind a locked door; a sweep's crawl past the coat hall; the founders' room behind the apse.",
  "build": {"room": {"plan": "box", "roof": "lancet", "spring": 0.45}, "way": {"section": "lancet"}, "rock": {"kind": "dressed", "bed_m": 1.0, "joint_m": 1.8, "jut": 1.0, "wear": 0.06}},
  "site": {"gorge": {"from": [3213.0295, 58.64979, 1973.0294], "to": [3230.0, 53.64979, 1990.0], "width_m": [7.0, 9.0], "wall_steep": 2.5}, "yard": {"at": [3230.0, 53.64979, 1990.0], "radius_m": 5.0, "wall_steep": 2.5}},
+ "entrances": [
+  {"tunnel": "mouth", "name": "Ash-Censer Reliquary"}
+ ],
  "pieces": {
   "rooms": [
    {"id": "porch", "at": [3262, 42, 2024], "size": [7, 6.5, 9], "yaw_deg": 90, "form": {"plan": "box", "roof": "lancet", "spring": 0.4}},
@@ -36,7 +39,7 @@
    {"from": "room_6", "to": "founders_room", "bore": [4, 4.6], "via": []}
   ],
   "fixed": [
-   {"id": "mouth", "kind": "tunnel", "width_m": 6, "height_m": 5.6, "daylight": true, "points": [[3232.12132, 53.65, 1992.12132], [3235.7, 53.65, 1995.7], [3235, 49.6, 2009], [3243, 45.2, 2021], [3253, 42, 2024], [3262, 42, 2024]]}
+   {"id": "mouth", "kind": "tunnel", "width_m": 6, "height_m": 5.6, "daylight": true, "points": [[3232.12132, 53.64979, 1992.12132], [3235.7, 53.64979, 1995.7], [3235, 49.6, 2009], [3243, 45.2, 2021], [3253, 42, 2024], [3262, 42, 2024]]}
   ]
  },
  "pools": [

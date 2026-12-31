@@ -183,18 +183,18 @@ fn coat(m: &mut Mesh, at: Vec3, out: Vec3, tint: Color, rng: &mut Rng) -> Engine
             .collect::<EngineResult<Vec<_>>>()?;
         if n == 0 {
             for i in 1..ROUND - 1 {
-                m.add_triangle(ring[0], ring[i + 1], ring[i])?;
+                m.add_triangle(ring[0], ring[i], ring[i + 1])?;
             }
         } else {
             for i in 0..ROUND {
                 let j = (i + 1) % ROUND;
-                m.add_quad(under[i], under[j], ring[j], ring[i])?;
+                m.add_quad(under[j], under[i], ring[i], ring[j])?;
             }
         }
         under = ring;
     }
     for i in 1..ROUND - 1 {
-        m.add_triangle(under[0], under[i], under[i + 1])?;
+        m.add_triangle(under[0], under[i + 1], under[i])?;
     }
     for s in BOTH {
         let top = at - Y * 0.2 + side * s * 0.23 + out * 0.17;
@@ -250,7 +250,7 @@ fn coats(k: &mut Works) -> EngineResult<()> {
         beam(&mut m.bronze, p + Y * 2.62, p + Y * 2.66 + out * 0.3, 0.04, bronze())?;
         hat(&mut m.cloth, p + Y * 2.7 + out * 0.24, dimmed(tint, 0.8))?;
         if i % 3 != 1 {
-            beak(&mut m.bronze, p + Y * 2.36 + out * 0.2, out, 0.24)?;
+            beak(&mut m.bronze, p + Y * 2.12 + out * 0.26, out, 0.24)?;
         }
     }
     m.stops.push(((a + b) * 0.5 + out * 0.12 + Y * 1.45, (along * a.distance(b) * 0.5).abs() + Vec3::new(0.2, 1.45, 0.2)));
@@ -273,7 +273,9 @@ fn kitchen(k: &mut Works) -> EngineResult<()> {
                 continue;
             }
             let half = Vec3::new(PI * r / n as f32 - 0.012, 0.29, 0.36);
-            block(&mut m.stone, at + d * (r - 0.36) + Y * (0.26 + 0.6 * ring as f32), [d.cross(Y), Y, -d], half, dimmed(grey()[i % 2], 0.8), SPLIT, &mut k.rng)?;
+            // No two neighbours end level: they lie in each other at the back.
+            let y = 0.24 + 0.57 * ring as f32 + 0.009 * (i % 3) as f32;
+            block(&mut m.stone, at + d * (r - 0.36) + Y * y, [d.cross(Y), Y, -d], half, dimmed(grey()[i % 2], 0.8), SPLIT, &mut k.rng)?;
         }
     }
     m.beds.push((at + Y * 1.25, 1.25));
@@ -327,9 +329,18 @@ fn quern(m: &mut Casting, rng: &mut Rng) -> EngineResult<()> {
     m.stops.push((Y * 0.45, Vec3::new(0.72, 0.45, 0.72)));
     for i in 0..9 {
         // Long bones, waiting their turn.
-        let p = Vec3::new(rng.range([-0.9, 0.9]), 0.06 + 0.035 * (i % 3) as f32, rng.range([0.95, 1.35]));
+        let p = Vec3::new(rng.range([-0.9, 0.9]), 0.03 + 0.02 * (i % 3) as f32, rng.range([0.95, 1.35]));
         let d = Vec3::new(rng.range([-1., 1.]), 0.03, rng.range([-0.5, 0.5])).normalize() * 0.22;
         root(&mut m.stone, [(p - d, 0.05), (p - d * 0.7, 0.028), (p + d * 0.7, 0.026), (p + d, 0.048)], 0.1, rgb(226, 214, 190))?;
+    }
+    Ok(())
+}
+
+/// Two beams under a floor of planks at `y`, from `-run` to `run`, `apart` on both sides of the middle.
+fn bearers(m: &mut Mesh, run: Vec3, y: f32, apart: f32) -> EngineResult<()> {
+    let side = run.cross(Y).normalize() * apart;
+    for s in BOTH {
+        beam(m, side * s - run + Y * (y - 0.085), side * s + run + Y * (y - 0.085), 0.11, dimmed(oak(), 0.8))?;
     }
     Ok(())
 }
@@ -339,11 +350,12 @@ fn jars(m: &mut Casting, rng: &mut Rng) -> EngineResult<()> {
     for x in [-1.05, 1.05] {
         block(&mut m.stone, Vec3::new(x, 0.3, 0.), axes(0.), Vec3::new(0.16, 0.34, 0.3), grey()[1], SPLIT, rng)?;
     }
+    bearers(&mut m.enamel, X * 1.3, 0.68, 0.2)?;
     decking(&mut m.enamel, Vec3::new(-1.35, 0.68, 0.), Vec3::new(1.35, 0.68, 0.), 0.7, 0., oak(), rng)?;
     for i in 0..6 {
         let x = -1.1 + 0.44 * i as f32;
         let h = rng.range([0.34, 0.58]);
-        jar(&mut m.stone, Vec3::new(x, 0.73, rng.range([-0.1, 0.1])), h, i == 4, dimmed(rgb(150, 142, 128), rng.range([0.7, 1.1])))?;
+        jar(&mut m.stone, Vec3::new(x, 0.69, rng.range([-0.1, 0.1])), h, i == 4, dimmed(rgb(150, 142, 128), rng.range([0.7, 1.1])))?;
     }
     m.stops.push((Y * 0.55, Vec3::new(1.35, 0.55, 0.36)));
     Ok(())
@@ -358,7 +370,7 @@ fn sieves(m: &mut Casting, rng: &mut Rng) -> EngineResult<()> {
         beam(&mut m.enamel, Vec3::new(-1.25, y, 0.), Vec3::new(1.25, y, 0.), 0.1, dimmed(oak(), 1.1))?;
     }
     for i in 0..3 {
-        let c = Vec3::new(-0.72 + 0.72 * i as f32, 0.72, 0.12);
+        let c = Vec3::new(-0.72 + 0.72 * i as f32, 0.72, 0.07);
         hoop(&mut m.enamel, c, X, Y, 0.3, 0.07, dimmed(oak(), 1.25))?;
         for j in 0..5 {
             let t = -0.2 + 0.1 * j as f32;
@@ -407,6 +419,11 @@ fn long_table(k: &mut Works) -> EngineResult<()> {
     let (at, half) = TABLE;
     let mid = inside(&room, at);
     let mut m = Casting::default();
+    let mut under = Mesh::new();
+    bearers(&mut under, Z * (half - 0.05), 0.82, 0.3)?;
+    m.enamel.append_translated(&under, mid)?;
+    // A runner of the abbey's own linen, end to end.
+    add_turned_box(&mut m.cloth, mid + Y * 0.888, axes(0.), Vec3::new(0.44, 0.02, half - 0.12), dimmed(linen(), 0.8))?;
     decking(&mut m.enamel, mid + Vec3::new(0., 0.82, -half), mid + Vec3::new(0., 0.82, half), 1.05, 0., oak(), &mut k.rng)?;
     for z in [-half * 0.8, 0., half * 0.8] {
         for x in BOTH {
@@ -418,9 +435,9 @@ fn long_table(k: &mut Works) -> EngineResult<()> {
     for i in 0..6 {
         let z = -half + half * 2. * (i as f32 + 0.5) / 6.;
         for x in BOTH {
-            let bowl = mid + Vec3::new(x * 0.32, 0.875, z);
+            let bowl = mid + Vec3::new(x * 0.3, 0.9, z);
             turned(&mut m.stone, bowl, [(0., 0.05, 0.), (0.02, 0.1, 0.), (0.08, 0.14, 0.), (0.075, 0.12, 0.), (0.04, 0.02, 0.)], 14, dimmed(rgb(176, 162, 140), k.rng.range([0.8, 1.1])))?;
-            let spoon = bowl + Vec3::new(0., 0.012, 0.2);
+            let spoon = bowl + Vec3::new(0., 0.01, 0.2);
             beam(&mut m.bronze, spoon - X * 0.1, spoon + X * 0.08, 0.014, bronze())?;
             let stool = mid + Vec3::new(x * 0.95, 0., z);
             m.enamel.append_translated(&Mesh::cylinder(stool + Y * 0.46, Y, 0.21, 0.07, 14, dimmed(oak(), 1.1))?, Vec3::ZERO)?;
@@ -438,6 +455,7 @@ fn long_table(k: &mut Works) -> EngineResult<()> {
         m.stops.push((mid + Vec3::new(x * 0.95, 0.24, 0.), Vec3::new(0.2, 0.24, half)));
     }
     m.lamps.push((mid + Y * 2.1, rgb(255, 214, 150), 9., 9.));
+    weather::canvas().apply_triplanar(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
 }
 
@@ -451,12 +469,13 @@ fn linen_store(k: &mut Works) -> EngineResult<()> {
             beam(&mut m.enamel, Vec3::new(x * 1.05, -0.1, 0.), Vec3::new(x * 1.05, 2.3, 0.), 0.13, oak())?;
         }
         for y in [0.35, 1.05, 1.75] {
+            bearers(&mut m.enamel, X * 1.1, y, 0.24)?;
             decking(&mut m.enamel, Vec3::new(-1.15, y, 0.), Vec3::new(1.15, y, 0.), 0.72, 0., dimmed(oak(), 1.1), &mut k.rng)?;
             let mut x = -0.84;
             while x < 0.86 {
                 let r = k.rng.range([0.1, 0.16]);
                 if k.rng.f32() > 0.16 {
-                    let c = Vec3::new(x + r, y + 0.045 + r, 0.);
+                    let c = Vec3::new(x + r, y + 0.02 + r, 0.);
                     let tint = dimmed(linen(), k.rng.range([0.72, 1.05]));
                     m.cloth.append_translated(&Mesh::cylinder(c, Z, r, 0.62, 14, tint)?, Vec3::ZERO)?;
                 }
@@ -521,12 +540,18 @@ fn reliquaries(k: &mut Works) -> EngineResult<()> {
     }
     beam(&mut m.bronze, Vec3::new(-0.82, 0.82, 0.32), Vec3::new(0.82, 0.82, 0.32), 0.09, gold())?;
     beam(&mut m.bronze, Vec3::new(-0.82, 2.46, 0.3), Vec3::new(0.82, 2.46, 0.3), 0.08, gold())?;
+    // Its roof: two gables, the eaves between them and a sheet of bronze on each side.
     for x in BOTH {
-        let tip = Vec3::new(0., 3.35, 0.1);
-        beam(&mut m.bronze, Vec3::new(x * 0.9, 2.45, 0.1), tip, 0.13, dimmed(gold(), 0.8))?;
-        beam(&mut m.bronze, Vec3::new(x * 0.9, 2.45, -0.3), tip - Z * 0.4, 0.13, dimmed(gold(), 0.7))?;
+        let (eave, tip) = (Vec3::new(x * 0.9, 2.45, 0.), Vec3::new(0., 3.35, 0.));
+        for z in [0.24, -0.32] {
+            beam(&mut m.bronze, eave + Z * z, tip + Z * z, 0.13, dimmed(gold(), if z > 0. { 0.8 } else { 0.7 }))?;
+        }
+        beam(&mut m.bronze, Vec3::new(x * 0.76, 2.45, 0.3), Vec3::new(x * 0.76, 2.45, -0.36), 0.12, dimmed(gold(), 0.75))?;
+        let run = (tip - eave).normalize();
+        let sheet = [run, Z.cross(run), Z];
+        add_turned_box(&mut m.bronze, (eave + tip) * 0.5 - Z * 0.04, sheet, Vec3::new(0.6, 0.02, 0.27), dimmed(bronze(), 0.8))?;
     }
-    boss(&mut m.bronze, Vec3::new(0., 3.44, 0.1), 0.1, gold())?;
+    boss(&mut m.bronze, Vec3::new(0., 3.44, 0.24), 0.1, gold())?;
     m.stops.push((Y * 1.3, Vec3::new(1., 1.3, 0.6)));
     let places = feet.into_iter().take(8).map(|f| f.place(&room)).collect();
     k.lay(m, places)
