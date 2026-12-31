@@ -683,6 +683,40 @@
       }
     },
     {
+      "id": "perrin_vole",
+      "name": "Perrin Vole",
+      "title": "Observer of the Scholars",
+      "people": "halfling",
+      "body": "m",
+      "town": "the_sheared_spire",
+      "post": "dungeon:the_sheared_spire",
+      "hail": "Stay on this side of the lantern and they won’t mind you. I’m not here, by the way. The Scholars don’t send anybody in. I write down what the [porters] carry and when the [Keepers] call the roll, and I pay [quietly].",
+      "topics": {
+        "porters": {
+          "say": "Marble, two and a half metres tall, and they take the fallen half back up, one block at a time. They have been at it since the light came on. They won’t turn round for you, so walk behind one and you’ll see the way. Just don’t walk into them."
+        },
+        "keepers": {
+          "say": "Forty-one. Two of them walk with the lamps, on the lower round, and whoever they see, they stop. Let the lamps go by first. Upstairs it is the [stones] one has to count."
+        },
+        "stones": {
+          "say": "They tore loose from the upper rounds and never came down. Two go round the light in the shaft, one every six seconds. Upstairs the railing is gone where they pass. Go behind one, never in front of one. The Keepers get hit as well, if you time it."
+        },
+        "quietly": {
+          "say": "We have two questions. What did the Keepers [vote] on, that night? And who is the [third man], and can he be made to stop?"
+        },
+        "vote": {
+          "say": "Our books say that they opened the door to the Conclave. I sit here and hear them count to forty-one, and it doesn’t sound like people who opened a door.",
+          "offer": "forty_one_voted_no",
+          "after": "The first correction has gone to Sylvaris. I underlined ‘No’."
+        },
+        "third man": {
+          "say": "There were three attempts to light the spire again. The first ended in a flash. The second ended without his boots. The third is still going on.",
+          "offer": "the_third_attempt",
+          "after": "His sister wrote back. She says thank you, and did he finish it? I said yes."
+        }
+      }
+    },
+    {
       "id": "arel_sap",
       "name": "Arel",
       "title": "Hall of Faith",
@@ -1573,7 +1607,7 @@
           "say": "Tivik has written about [chairs]. He underlined it twice."
         }
       ],
-      "hail": "Mind the brass, {name}, it has just settled. I’m the youngest volunteer, so I’m in charge. That is the rule, and nobody will say who made it. We watch a [second sky] from here. We have found out who hung it there, with an [astrolabe].",
+      "hail": "Mind the brass, {name}, it has just settled. I’m the youngest volunteer, so I’m in charge. That is the rule, and nobody will say who made it. We watch a [second sky] from here. We have found out who hung it there, with an [astrolabe]. And nobody goes up to the [spire].",
       "topics": {
         "second sky": {
           "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
@@ -1599,6 +1633,14 @@
           "say": "Malveron is still casting it. The same sentence, over and over, and he always stops at the same word. I think I know now why he stops there.",
           "offer": "the_unfinished_sentence",
           "after": "The word was her name, {name}. He was about to say her name, and she had gone."
+        },
+        "spire": {
+          "say": "The one on the headland that was cut in half. The light in it came back in 611, and it points straight at the drowned vault. The rule is that nobody touches the cut. If you were going there anyway, and I haven’t said that you should, then Perrin Vole sits inside the broken end and writes down who goes in. At the top turns the heart of the tower, in pieces. I would like it to [stop]."
+        },
+        "stop": {
+          "say": "As long as it turns, the light stays on, and as long as the light is on, somebody will want to use it. You should be 42 or stronger, and not alone.",
+          "offer": "stop_the_heart",
+          "after": "The hum stopped at four in the afternoon, {name}. The cook dropped a pan and we all jumped. We hadn’t known how loud it was."
         }
       }
     },
@@ -16105,6 +16147,87 @@
       "done": "Put your hand here again. Do you feel that? It’s rising, and there is nothing in it but water.",
       "emblem": "eye",
       "faction": "singers_of_the_deep_root",
+      "equipment": true
+    },
+    {
+      "id": "forty_one_voted_no",
+      "title": "Forty-One Voted No",
+      "level": 41,
+      "size": "normal",
+      "giver": "perrin_vole",
+      "requires": {
+        "level": 38
+      },
+      "summary": "Find out what the Keepers of the Sheared Spire voted on.",
+      "offer": "Every book we have says that the Keepers let the Conclave in. I have listened to them call the roll all winter, and I don’t believe it. There is a roll in their chapter house. Read how they voted. Then find what they were asked. The Conclave wanted the light turned somewhere, so there must have been a chart, and Ostra Venn would not have left it lying about.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "spire_roll",
+          "text": "Climb through the fallen half to the foundation hall and up to the Keepers’ round. Read the roll in the chapter house, on the north side. Keeper-Prime Ostra presides there."
+        },
+        {
+          "kind": "discover",
+          "fixture": "spire_chart",
+          "text": "Find the chart of lights. The last climb, from the unmoored rooms up to the cut, passes a wall with a star on it that lets a draught through."
+        }
+      ],
+      "back": "Return to Perrin Vole, inside the torn end of the Sheared Spire.",
+      "done": "All forty-one. And she wrote it on the chart in ink. I shall have to correct six hundred years of books, {name}, and I am going to enjoy every page.",
+      "emblem": "letter",
+      "faction": "arcane_scholars_of_mirelle"
+    },
+    {
+      "id": "the_third_attempt",
+      "title": "The Third Attempt",
+      "level": 40,
+      "size": "normal",
+      "giver": "perrin_vole",
+      "requires": {
+        "level": 38
+      },
+      "summary": "Stop the man who is still trying to steer the light of the Sheared Spire.",
+      "offer": "In 588 somebody went in to light the spire again. He is still in there, and he thinks he has been at it for a week. I took him soup once and he threw a spanner. He is no fool, that’s the trouble: he has got the light on, and he means to steer it next. He sleeps under the fallen half, down by the split in the floor. He throws sparks, so keep moving. And look round his camp. Nobody eats blocks, but his keep getting fewer.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "the_third_man"
+          ],
+          "count": 1,
+          "text": "Defeat the Third Man in his camp under the fallen half of the Sheared Spire. The way down starts in the library that lies on its side."
+        }
+      ],
+      "back": "Return to Perrin Vole, inside the torn end of the Sheared Spire.",
+      "done": "Day nine, his notes say? He had been down there for twenty-three years. I’ll write to his sister. She sends a letter every spring, asking whether it worked.",
+      "emblem": "eye",
+      "faction": "arcane_scholars_of_mirelle"
+    },
+    {
+      "id": "stop_the_heart",
+      "title": "Stop the Heart",
+      "level": 44,
+      "size": "boss",
+      "giver": "ilse_quill",
+      "requires": {
+        "level": 42
+      },
+      "summary": "Defeat the Unmoored Core on top of the Sheared Spire.",
+      "offer": "Then I never said it, and here is how. Go up through all of it, to the cut. The Core turns there in the open, and three stones from the upper rounds go round the shaft on their own path. They come by on a steady beat. Count before you step, and let them hit what is chasing you. Mind the edge, {name}. It’s a clean one.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "the_unmoored_core"
+          ],
+          "count": 1,
+          "text": "Defeat the Unmoored Core on the Cut, the open top of the Sheared Spire. The spire stands on the headland south-east of the camp; go in at the torn end of the fallen half."
+        }
+      ],
+      "back": "Return to Ilse Quill at Scholars’ Cliff Camp.",
+      "done": "Quiet. Listen to that. I’ll have to write in the log that it stopped by itself, so let me pay you out of the kitchen money.",
+      "emblem": "eye",
+      "faction": "arcane_scholars_of_mirelle",
       "equipment": true
     }
   ]

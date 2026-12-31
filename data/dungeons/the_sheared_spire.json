@@ -4,7 +4,7 @@
  "name": "The Sheared Spire",
  "place": "sheared_spire",
  "seed": 5201,
- "note": "A Way-Spire of the Silver Concord, cut through in Year 0. Go in by the half that fell, climb round the light in the half that stands, and come out on the cut.",
+ "note": "A Way-Spire of the Silver Concord, cut through in Year 0. Its forty-one dead Keepers still walk their rounds, and marble porters carry the fallen half back up, block by block. Two stones circle the light in the shaft on a steady beat. Go in by the half that fell, climb round the light in the half that stands, and come out on the cut.",
  "site": {"yard": {"at": [-1116, 20, 2062], "radius_m": 9, "wall_steep": 2.0}, "gorge": {"from": [-1112, 18, 2084], "to": [-1116, 20, 2062], "width_m": [18, 16], "wall_steep": 2.0}},
  "entrances": [
   {"tunnel": "broken_crown", "pin": "sheared_spire_crown", "name": "Sheared Spire · The Fallen Crown"}
@@ -14,10 +14,10 @@
   {"form": "fallen", "at": [-1131.2, 51, 1995.1], "half_m": [24.5, 57], "yaw_deg": 13.5, "batter": 0.05}
  ],
  "wings": [
-  {"name": "The Fallen Half", "levels": [38, 40], "pieces": ["broken_crown", "fallen_lantern", "floor_of_the_lantern", "sideways_library", "floor_of_the_library", "sideways_observatory", "third_mans_crawl", "third_mans_camp", "cracked_foot"]},
-  {"name": "The Keepers’ Rounds", "levels": [39, 42], "pieces": ["foundation_hall", "first_climb", "lamp_room", "east_round", "scriptorium", "north_round", "chapter_door", "chapter_house", "bell_loft", "scribes_balcony", "ringers_balcony", "ley_shaft", "overflow", "keepers_cistern", "drain_stair"]},
-  {"name": "The Unmoored Rooms", "levels": [41, 43], "pieces": ["second_climb", "wind_gate", "south_round", "tilted_refectory", "high_round", "hanging_orrery", "workshop_round", "core_workshop", "refectory_balcony", "workshop_balcony"]},
-  {"name": "The Cut", "levels": [43, 44], "pieces": ["last_climb", "the_cut", "ley_throat"]}
+  {"name": "The Fallen Half", "levels": [38, 40], "pieces": ["broken_crown", "fallen_lantern", "floor_of_the_lantern", "sideways_library", "floor_of_the_library", "sideways_observatory", "third_mans_crawl", "third_mans_camp", "cracked_foot", "third_mans_drift"]},
+  {"name": "The Keepers’ Rounds", "levels": [39, 42], "pieces": ["foundation_hall", "first_climb", "lamp_room", "east_round", "scriptorium", "north_round", "chapter_door", "chapter_house", "bell_loft", "scribes_balcony", "ringers_balcony", "ley_shaft", "overflow", "keepers_cistern", "drain_stair", "wick_stair", "silent_cell", "cell_way"]},
+  {"name": "The Unmoored Rooms", "levels": [41, 43], "pieces": ["second_climb", "wind_gate", "south_round", "tilted_refectory", "high_round", "hanging_orrery", "workshop_round", "core_workshop", "refectory_balcony", "workshop_balcony", "wick_room", "wick_door"]},
+  {"name": "The Cut", "levels": [43, 44], "pieces": ["last_climb", "the_cut", "ley_throat", "chart_room", "chart_way"]}
  ],
  "pools": [
   {"id": "ley_pool", "at": [-1150, 1900], "level": 17.0, "radius_m": 20}
@@ -60,7 +60,15 @@
   {"id": "refectory_balcony", "kind": "tunnel", "points": [[-1129.5, 48, 1917.2], [-1137.0, 48, 1910.9], [-1142.0, 48, 1906.7]], "width_m": 5, "height_m": 5.5, "way": {"section": "square"}},
   {"id": "workshop_balcony", "kind": "tunnel", "points": [[-1150.0, 48, 1872.0], [-1150.0, 48, 1883.0], [-1150.0, 48, 1889.5]], "width_m": 5, "height_m": 5.5, "way": {"section": "square"}},
   {"id": "overflow", "kind": "tunnel", "points": [[-1150, 12, 1900], [-1162.5, 12, 1899.5], [-1170, 14.6, 1896.4], [-1177.2, 17.15, 1898.6], [-1177.2, 17.2, 1905], [-1175.4, 16.4, 1911.8]], "width_m": 5, "height_m": 6, "way": {"section": "barrel"}},
-  {"id": "drain_stair", "kind": "tunnel", "points": [[-1175.4, 16.4, 1911.8], [-1172.1, 17.2, 1918.6], [-1175.5, 19.9, 1926.0], [-1168.0, 23.0, 1931.5], [-1163.0, 24.9, 1929.0], [-1151.9, 26, 1926.9]], "width_m": 5, "height_m": 5, "way": {"section": "barrel"}}
+  {"id": "drain_stair", "kind": "tunnel", "points": [[-1175.4, 16.4, 1911.8], [-1172.1, 17.2, 1918.6], [-1175.5, 19.9, 1926.0], [-1168.0, 23.0, 1931.5], [-1163.0, 24.9, 1929.0], [-1151.9, 26, 1926.9]], "width_m": 5, "height_m": 5, "way": {"section": "barrel"}},
+  {"id": "wick_stair", "kind": "tunnel", "points": [[-1145.43, 32, 1907.04], [-1143.46, 32, 1910.06], [-1141.72, 32, 1912.75], [-1142.64, 32.6, 1915.1], [-1145.26, 33.58, 1916.12], [-1148.01, 34.56, 1916.68], [-1150.82, 35.53, 1916.78], [-1153.61, 36.51, 1916.41], [-1156.4, 37.5, 1915.84], [-1159.15, 38.52, 1914.87], [-1161.76, 39.56, 1913.43], [-1163.95, 40.6, 1911.38], [-1165.65, 41.65, 1908.89], [-1166.91, 42.7, 1906.16], [-1167.7, 43.74, 1903.25], [-1168.0, 44.79, 1900.25], [-1167.79, 45.84, 1897.25], [-1167.08, 46.89, 1894.32], [-1165.89, 47.94, 1891.55], [-1164.76, 48, 1890.41]], "width_m": 4, "height_m": 4.7, "way": {"section": "lancet"}},
+  {"id": "wick_room", "kind": "chamber", "at": [-1164.76, 48, 1890.41], "size": [4.4, 5, 4.4], "yaw_deg": 33, "pillars": [], "form": {"plan": "octagon", "roof": "dome", "ribs": 8}},
+  {"id": "wick_door", "kind": "tunnel", "points": [[-1164.76, 48, 1890.41], [-1160.9, 48, 1892.92], [-1158.72, 48, 1894.34]], "width_m": 4.4, "height_m": 5, "way": {"section": "lancet"}},
+  {"id": "third_mans_drift", "kind": "tunnel", "points": [[-1096, 12, 1957], [-1107, 12, 1953.5], [-1120, 12.6, 1946], [-1137, 13.6, 1939.5], [-1153, 14.8, 1935.5], [-1163, 16.2, 1930], [-1164.6, 16.6, 1922], [-1167.6, 16.8, 1916.6], [-1173.4, 16.84, 1915.4]], "width_m": 4.4, "height_m": 4.8, "way": {"section": "cleft"}, "lining": "fallen_spire"},
+  {"id": "silent_cell", "kind": "chamber", "at": [-1172.5, 32, 1857], "size": [4.5, 5, 5], "yaw_deg": 0, "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
+  {"id": "cell_way", "kind": "tunnel", "points": [[-1150, 32, 1855], [-1158, 32, 1856], [-1165.5, 32, 1857], [-1172.5, 32, 1857]], "width_m": 4.2, "height_m": 4.6, "way": {"section": "lancet"}},
+  {"id": "chart_room", "kind": "chamber", "at": [-1167.2, 56.2, 1894.0], "size": [3.6, 4.6, 3.6], "yaw_deg": 20, "pillars": [], "form": {"plan": "octagon", "roof": "dome", "ribs": 8}},
+  {"id": "chart_way", "kind": "tunnel", "points": [[-1176.0, 55.5, 1890.0], [-1172, 56.1, 1892], [-1167.6, 56.2, 1894.2]], "width_m": 4, "height_m": 4.6, "way": {"section": "square"}}
  ],
  "fittings": [
   {"kind": "door", "id": "spire_drain_gate", "at": [-1165, 24.2, 1930.5], "yaw": 110, "name": "Keepers’ drain gate", "opens": "hand", "from": "behind", "open": "Turn the drain wheel", "shut": "The wheel is on the wet side", "says": "The gate grinds open. In the hall above, stone wings unfold.", "rouses": "spire_foundation"},
@@ -77,6 +85,24 @@
   {"kind": "cache", "look": "sack", "id": "spire_ringer", "at": [-1175.5, 32, 1881.3], "name": "Ringer’s Mufflers", "yaw": 60},
   {"kind": "cache", "look": "sea_chest", "id": "spire_cistern_strongbox", "at": [-1182.4, 17.2, 1908.1], "name": "Sunken Strongbox", "yaw": 200},
   {"kind": "cache", "look": "crate", "id": "spire_core_tools", "at": [-1151.3, 48, 1867.82], "name": "Core-Wright’s Tools", "yaw": 70},
-  {"kind": "cache", "look": "casket", "id": "spire_cut_reliquary", "at": [-1150.0, 64, 1932.5], "name": "Way-Spire Reliquary", "yaw": 180}
- ]
+  {"kind": "cache", "look": "casket", "id": "spire_cut_reliquary", "at": [-1150.0, 64, 1932.5], "name": "Way-Spire Reliquary", "yaw": 180},
+  {"kind": "orbit", "id": "spire_stones_low", "at": [-1150, 32, 1900], "radius": 5, "period": 12, "stones": 2},
+  {"kind": "orbit", "id": "spire_stones_high", "at": [-1150, 48, 1900], "radius": 8.9, "period": 12, "stones": 2, "damage": 70, "foes": 110},
+  {"kind": "orbit", "id": "spire_stones_cut", "at": [-1150, 64, 1900], "radius": 10.6, "period": 15, "stones": 3, "damage": 70, "foes": 110},
+  {"kind": "secret", "is": "wall", "id": "spire_wick_wall", "at": [-1143.9, 32, 1909.39], "yaw": -147, "clues": ["light", "draught"], "distance_m": 7, "open": "Slide the lamp panel aside", "says": "Behind the panel a narrow stair winds up round the light. The lamp-lighters went up this way, so that nobody had to see them work."},
+  {"kind": "secret", "is": "wall", "id": "spire_drift_wall", "at": [-1106.4, 12, 1953.7], "yaw": 72, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Pull the stacked blocks away", "says": "Somebody has dug a way under the whole fallen half. It took years. He will tell you it took an afternoon."},
+  {"kind": "secret", "is": "wall", "id": "spire_drift_end", "at": [-1169.8, 16.82, 1916.1], "yaw": -102, "clues": ["clean_joint", "footprints"], "distance_m": 7, "open": "Push the loose blocks out", "says": "The blocks fall outwards onto a wet stair. You hear water below, and above it a wheel that wants turning."},
+  {"kind": "secret", "is": "wall", "id": "spire_cell_wall", "at": [-1163.9, 32, 1856.8], "yaw": 98, "clues": ["clean_joint"], "distance_m": 6, "open": "Push the new masonry in", "says": "This wall is a day younger than the rest of the tower. Ostra Venn had two of the Conclave’s men put behind it."},
+  {"kind": "secret", "is": "wall", "id": "spire_chart_wall", "at": [-1172.9, 56.0, 1891.55], "yaw": -117, "clues": ["draught", "clean_joint"], "distance_m": 6, "open": "Turn the star on the wall", "says": "A small room, and a chart of every light in the world. One line in it has been struck through."},
+  {"kind": "secret", "is": "bottom", "id": "spire_card_bottom", "of": "spire_card_index", "open": "Lift the false bottom", "name": "Cards for the Books Nobody Was to Ask For"},
+  {"kind": "mark", "id": "spire_stones_notice", "at": [-1134.2, 48, 1914.9], "yaw": 125, "on": "board", "label": "Read the notice", "name": "Notice at the balcony door · A stone comes by every six seconds. Keep your back to the wall and let it pass, or run along behind it. We have asked them to stop."},
+  {"kind": "mark", "id": "spire_wick_rota", "at": [-1167.11, 48, 1888.89], "yaw": 57, "on": "board", "label": "Read the lamp-lighters’ rota", "name": "Rota of the lamp-lighters · Wicks at dusk, by the back stair. Mind the ledge: count to six, go after the stone, never before it. The workshop side is the short way up. Do not let the Prime see you running."},
+  {"kind": "mark", "id": "spire_cell_words", "at": [-1175.6, 32, 1857], "yaw": 90, "on": "slab", "label": "Read what is scratched into the plaster", "name": "Two hands, one nail · She did not hurt us. She said we could come out when we had thought about it. — Bread through the gap, twice. — They are calling the roll out there. Forty-one. — No bread. — They are calling the roll. Forty-one. — They are calling the roll."},
+  {"kind": "mark", "id": "spire_chart", "at": [-1165.2, 56.2, 1895.4], "yaw": -116, "on": "slab", "label": "Read the chart of lights", "name": "Every way-light in the world, drawn as a line of silver · Forty lines end at another tower. One runs out to sea and ends in nothing. Beside it, in a firm hand: The Conclave asks us to turn the light here. NOT THERE. NOT EVER. O. Venn."},
+  {"kind": "cache", "look": "tin", "id": "spire_wick_bag", "at": [-1166.07, 48, 1892.34], "yaw": -20, "name": "Lamp-Lighter’s Bag"},
+  {"kind": "cache", "look": "casket", "id": "spire_cell_bribe", "at": [-1174.6, 32, 1860], "yaw": 140, "name": "What the Conclave Sent for Ostra"},
+  {"kind": "cache", "look": "crate", "id": "spire_drift_spares", "at": [-1138.2, 13.65, 1941.1], "yaw": 165, "name": "The Third Man’s Spare Parts"},
+  {"kind": "cache", "look": "trunk", "id": "spire_chart_drawer", "at": [-1166.2, 56.2, 1892.2], "yaw": -60, "name": "Chart Trunk"}
+ ],
+ "people": [{"person": "perrin_vole", "at": [-1120.4, 20, 2055.6], "yaw_deg": 25, "levels": [38, 44]}]
 }
