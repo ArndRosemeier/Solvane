@@ -3,14 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **The Crocodile Bend Sinkhole** north of Wayfarer's Rest is made anew (level 14 to 18). Some of the logs on its banks are not logs: they
-  lie still until you come near, so count the legs. Clutches of eggs hatch when you pass, and lurkers drop out of the willow roots. The
-  root gate opens beside itself now, and a second way leads down to Old Mother Bend behind the hatchery. Three places are hidden: the
-  angler's nook, the hot spring that warms the caves, and the strongroom of a toll-gang that went down with the river bank.
-- Split-Tooth Ravine: the combs in the bears' honey hall have real cells.
-
 ## 1.191 (2026-12-31)
 
 - **The Shattered Sump of Korrath is a new place** (level 14 to 17, on the Bloodsteppe). The beasts of the steppe lie round a pool
