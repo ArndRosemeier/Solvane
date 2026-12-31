@@ -696,7 +696,7 @@ fn every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor() {
     let houses = house_floors();
     let manor = houses.iter().find(|h| h.b.kind == BuildingKind::Hall).unwrap();
     let mut haunted = vec![false; manor.plan.storeys.len()];
-    for camp in &file.maps["thornwall_estate"].camps {
+    for camp in file.maps["thornwall_estate"].camps.iter().filter(|c| c.crew.is_none()) {
         let Some(y) = camp.y else { continue };
         for mob in &camp.mobs {
             let [u, v] = [camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]].map(f64::from);
@@ -719,4 +719,57 @@ fn every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor() {
         }
     }
     assert_eq!(haunted, vec![true; haunted.len()], "a storey of the manor stands empty");
+}
+
+/// Both crews walk their rounds past walls, hedges, the fountain and the furniture, never through
+/// them, and never far round about.
+#[test]
+#[ignore = "slow: builds the continent and the estate"]
+fn everybody_of_the_estate_can_walk_their_round() {
+    use crate::land;
+    use solvane_base::flat;
+    let data = solvane_base::repo::data();
+    let land = land::game_continent(&data, land::game_area().unwrap(), 8.).unwrap();
+    let rules = super::Plan::prepare(&land).unwrap().rules();
+    let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+    let mut faults = vec![];
+    let mut walk = |who: &str, a: [f32; 3], b: [f32; 3]| {
+        let way = rules.cover.test_path(a.into(), b.into());
+        let mut at = [a[0], a[2]];
+        let long: f32 = way.iter().flatten().map(|p| flat::dist(std::mem::replace(&mut at, *p), *p)).sum();
+        let straight = flat::dist(a, b);
+        if way.is_none() || long > straight * 1.5 + 2. {
+            let [from, to] = [a, b].map(|p| rules.site.0.local(p[0], p[2]).map(|x| x.round()));
+            faults.push(format!("{who}: {from:?} to {to:?}, {straight:.0} m, walks {long:.0} m"));
+        }
+        for p in [a, b] {
+            let [u, v] = rules.site.0.local(p[0], p[2]);
+            let floor = floor_in(&house_floors(), [u, p[1] - rules.site.0.floor(), v].map(f64::from));
+            let ground = floor.unwrap_or(f64::from(rules.site.level(u, v)));
+            if (ground - f64::from(p[1] - rules.site.0.floor())).abs() > 0.3 {
+                faults.push(format!("{who}: [{u:.0}, {v:.0}] is at {ground:.2}, not {:.2}", p[1] - rules.site.0.floor()));
+            }
+        }
+    };
+    let map = &file.maps[super::SITE];
+    for crew in &map.crews {
+        for pair in &crew.pairs {
+            walk(&pair.id, crew.home.at, pair.round[0]);
+            for leg in pair.round.windows(2) {
+                walk(&pair.id, leg[0], leg[1]);
+            }
+        }
+    }
+    for camp in rules.population_sources(&file).iter().filter(|c| c.crew.is_none()) {
+        let y = |p: [f32; 2]| {
+            let [u, v] = rules.site.0.local(p[0], p[1]);
+            rules.site.0.floor() + rules.site.level(u, v)
+        };
+        let Some(route) = camp.patrol.as_ref().map(|p| &p.route) else { continue };
+        for leg in route.windows(2) {
+            let [a, b] = [leg[0], leg[1]].map(|p| [camp.at[0] + p[0], camp.at[1] + p[1]]);
+            walk(&camp.id, [a[0], y(a), a[1]], [b[0], y(b), b[1]]);
+        }
+    }
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
 }

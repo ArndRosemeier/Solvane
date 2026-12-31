@@ -9,6 +9,7 @@
 
 pub mod aloft;
 pub mod hangs;
+pub mod lamps_low;
 pub mod arms;
 mod awakening;
 mod blows;

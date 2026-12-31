@@ -1,0 +1,7 @@
+{
+ "dungeon": {"id": "the_sunken_lens", "name": "The Sunken Lens", "zone": "solkara_the_ember_terraces", "levels": [9, 12], "region": "veridia", "small": true, "lineage": null, "wings": [{"name": "The Lamp Hall", "levels": [9, 10]}, {"name": "The Oil Store", "levels": [10, 11]}, {"name": "The Lamp Room", "levels": [11, 12]}]},
+ "creatures": [],
+ "bosses": [
+  {"id": "saar_the_lamplighter", "name": "Saar the Lamplighter", "dungeon": "the_sunken_lens", "place": "The hall under the dome, and wherever a lamp still burns", "level": 12, "rank": "veteran", "family": "dragonkin", "hp": 1.23, "damage": 1.06, "region": "veridia", "guarantee_gear": true, "relic_templates": ["Saar's Sight Glass"], "abilities": [{"id": "solar_flare", "name": "Solar Flare", "level": 1, "cast": 2.7, "cooldown": 12, "range": 6, "dodgeable": true, "spell": true, "effects": {"damage": {"amount": {"weapon": 1.8}, "type": "fire"}}}], "rotation": [{"ability": "solar_flare"}], "note": "The last keeper gave him a fish for every lamp he found dark. Now he puts them out himself. Hurt him and he breaks off and flies to the next roof, up to the lamp room, where there is no next one."}
+ ]
+}
