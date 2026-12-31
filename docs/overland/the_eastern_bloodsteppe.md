@@ -10,14 +10,14 @@ finds a herd finds who hunts it, and whoever sees vultures knows who won. One se
 | Herds | `wildebeest`, `steppe_antelopes` in `data/wildlife.json` | The antelopes see a walker first and run; the wildebeest look up when they do. Lions and hyenas hunt both |
 | Who follows them | the recipes `steppe_hyenas`, `steppe_hunters` (lionesses), `steppe_exiles`, `steppe_outriders`, `steppe_rhinoceros` with their habitats | Everybody alone or in a pair. The orcs carry lanterns at night. The rhinoceros is out by day only |
 | Dust storms | `dust_storms` in `weather.json` ([WEATHER.md](WEATHER.md)) | Twice in 48 hours of the world's clock, for about nine minutes, nobody sees far, and single dust-devils (`storm_devil`) spin up in it and go with it |
-| Places that change hands | `holders` in the region's file | Both new sights, the Contested Pillar, Bone-Cairn Ridge, the Dust-Devil Pan, and waterholes, acacia islands, outcrops, cairns and washes. Lions in the shade by day, a basilisk on a warm stone, riders who count the herds, exiles at a carcass, or nobody |
+| Places that change hands | `holders` in the region's file | Both new sights, Bone-Cairn Ridge, the Dust-Devil Pan, and waterholes, acacia islands, outcrops, cairns and washes. Lions in the shade by day, a basilisk on a warm stone, riders who count the herds, exiles at a carcass, or nobody |
 | Exiles who hide | `traps` and `ambushes` | A covered pit beside a Blood-Fang fire, and two exiles behind a dead horse. Never on a guarded road |
 | Trails | `trails` | Six. Easy: the herds' own road to the last water, the exiles' buried toll. Sharp: a lioness that dragged her kill home, the furrow of Old Ploughshare, a basilisk's groove. Rare: somebody who robbed the exiles and looks behind them |
 | Something big | `great` | The cyclops on its way to the highway by day, seven hyenas at night, a Blood-Fang warlord with his band at dusk, or three rhinoceroses at dawn. On most days nothing |
 | The Last Water | `last_water` in `pockets.json` | What is left of a lake, with the bones of those who came too late. Lions wait at it, a rhinoceros drinks in peace. The herds' trail ends there |
 | The Thrown Wagon | `thrown_wagon` in `pockets.json` | A covered wagon on top of a standing stone, 45 m off the western end of the Steppe Highway, between the first red walls. The cyclops put it there and comes home to it by day |
 
-Kept as they were: the Korrath Line and its camps, the caravan at the oasis with its outriders, the quests' places, Scarmane with his pride (rare now) and the Grey Gaze, the
+Kept as they were: the Korrath Line and its camps, the caravan at the oasis with its outriders, the quests' places, the Contested Pillar where the patrols of both clans clash, Scarmane with his pride (rare now) and the Grey Gaze, the
 roads and their guards. Hyenas in packs of four and war parties of six no longer roam: nobody could beat them alone.
 
 ## Measured

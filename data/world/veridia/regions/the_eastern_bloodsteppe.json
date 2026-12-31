@@ -130,36 +130,6 @@
       "empty": 2
     },
     {
-      "note": "The pillar both clans die for: whoever came last, and the hyenas when nobody did.",
-      "place": "contested_pillar",
-      "offset_m": [14, 10],
-      "who": [
-        {
-          "own": true,
-          "weight": 2
-        },
-        {
-          "recipe": "riders_on_watch",
-          "weight": 2,
-          "sign": "war_clan"
-        },
-        {
-          "recipe": "exiles_at_the_carcass",
-          "weight": 2,
-          "sign": "robbers"
-        },
-        {
-          "recipe": "hyenas_at_the_bones",
-          "weight": 2,
-          "sign": "beasts",
-          "active": [
-            "night"
-          ]
-        }
-      ],
-      "empty": 1
-    },
-    {
       "note": "Bone-Cairn Ridge: the basilisk has the sun, the dead nobody visits, and at night whatever eats bones.",
       "place": "bone_cairn_ridge",
       "offset_m": [12, 10],
@@ -380,7 +350,7 @@
       ],
       "cunning": "easy",
       "to": [
-        [3715, 82]
+        [3660, 100]
       ],
       "leads": {
         "place": "water the herds know"
@@ -400,8 +370,8 @@
       "cunning": "sharp",
       "to": [
         [3500, 150],
-        [4400, 250],
-        [3150, -150]
+        [3300, -446],
+        [4350, 304]
       ],
       "leads": {
         "lair": "lions_in_the_shade"
@@ -423,9 +393,9 @@
       "cunning": "easy",
       "to": [
         [3950, 120],
-        [3350, -1000],
         [4550, -500],
-        [3850, -1050]
+        [3750, -1046],
+        [3450, -746]
       ],
       "leads": {
         "buried": "Caravan strongbox"
@@ -463,9 +433,9 @@
       ],
       "cunning": "sharp",
       "to": [
-        [3250, -1300],
-        [3650, -1150],
-        [3080, -1100]
+        [3000, -1046],
+        [3000, -1196],
+        [3300, -1196]
       ],
       "leads": {
         "lair": "basilisk_in_the_sun"
@@ -483,7 +453,7 @@
       "to": [
         [4400, -250],
         [3120, 150],
-        [3560, -1420]
+        [3600, -1346]
       ],
       "leads": {
         "buried": "What the exiles are looking for"
