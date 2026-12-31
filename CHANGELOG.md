@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Saint Veyn's wards after their first pictures: the night staff sweeps its floors, the saint's own sickroom has a plain
-  stone floor, and the washhouse's green tiles no longer run on into the white ward.
-- The game starts again: the man who lives behind the shelves of the Pyre-Field Catacombs had two names.
-- For every place: a room that stands askew keeps its stone to itself (`areas/src/dungeon/lining.rs`).
-
 ## 1.227 (2026-12-31)
 
 - The Wreck of the Silver Sovereign made anew (levels 34 to 40). Her drowned crew still stands its watches: somebody on the gun deck strikes the ship's bell every three minutes, and only then does the next pair come on deck. Beat a pair and there is time until the next stroke; get to the bell and no watch comes any more. The sirens of the bath sing one across the water. Hands, gunners, marines, the quartermaster and the captain have bodies and clothes of their own.
