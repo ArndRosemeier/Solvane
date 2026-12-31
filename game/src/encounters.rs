@@ -112,6 +112,20 @@ impl MapEncounters {
         }
         Ok(self)
     }
+
+    /// Both sides can come to every ground where they are to meet.
+    pub(crate) fn check_clashes(&self, rules: &Rules) -> Result<(), String> {
+        let reach = rules.ai.factions.sides.clash.reach_m;
+        for clash in &self.clashes {
+            for side in [0, 1] {
+                let comes = |c: &&Camp| c.side.as_ref().is_some_and(|s| s.side == side && !s.apart);
+                if !self.camps.iter().filter(comes).any(|c| flat::dist(c.at, clash.at) <= reach) {
+                    return Err(format!("the clash at {:?} is more than {reach} m from all homes of one side", clash.at));
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 #[derive(Deserialize, serde::Serialize, Clone, Debug, engine_shelf::Keep)]
@@ -531,6 +545,7 @@ impl EncountersFile {
             for c in &m.camps {
                 check_camp(c, rules, looks)?;
             }
+            m.check_clashes(rules).map_err(|why| EncounterError(format!("{map}: {why}")))?;
         }
         Ok(())
     }
