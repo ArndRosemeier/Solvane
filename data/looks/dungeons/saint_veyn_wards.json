@@ -793,6 +793,12 @@
    "first_sickroom",
    "long_ward"
   ],
+  "swept": [
+   "linen_hall",
+   "long_ward",
+   "night_office",
+   "first_sickroom"
+  ],
   "unlit": [
    "long_ward",
    "night_office",

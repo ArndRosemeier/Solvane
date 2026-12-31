@@ -34,9 +34,9 @@
   "pools": [
   ],
   "wings": [
-    {"name": "The Sleepless Wards", "levels": [28, 32], "pieces": ["linen_hall", "long_ward", "ward_door", "ward_stair", "night_office", "bell_way", "vigil_way", "corpse_road", "corpse_ditch"]},
-    {"name": "The Washhouse", "levels": [28, 32], "pieces": ["washhouse", "slop_way"], "lining": "siren_bath"},
-    {"name": "The First Sickroom", "levels": [28, 32], "pieces": ["first_sickroom", "lavender_way"], "lining": "lichen_limestone"}
+    {"name": "The Sleepless Wards", "levels": [28, 32], "pieces": ["linen_hall", "long_ward", "ward_door", "ward_stair", "night_office", "bell_way", "vigil_way", "slop_way", "lavender_way", "corpse_road", "corpse_ditch"]},
+    {"name": "The Washhouse", "levels": [28, 32], "pieces": ["washhouse"], "lining": "siren_bath"},
+    {"name": "The First Sickroom", "levels": [28, 32], "pieces": ["first_sickroom"], "lining": "lichen_limestone"}
   ],
   "fittings": [
     {"kind": "vent", "id": "sv_censer_west", "of": "censer", "at": [3966.263, 34.8, 1921.355], "radius": 2.5, "period": 11, "damage": 14, "foes": 34, "refuge": [3969.728, 34.8, 1924.819]},

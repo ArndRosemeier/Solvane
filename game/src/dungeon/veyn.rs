@@ -667,6 +667,15 @@ mod tests {
         assert!(bloom.contains("host.hazard_phase(") && !bloom.contains("host.tick("));
     }
 
+    /// The looks of beasts and of people, as the game has them.
+    fn all_looks(data: &std::path::Path) -> CreatureLooks {
+        let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        crate::humanoids::HumanoidSpec::load(solvane_base::repo::data())
+            .unwrap()
+            .register(&mut looks);
+        looks
+    }
+
     #[test]
     #[ignore = "slow: physical Saint Veyn circuit with real sight, route, host and patrol"]
     fn veyn_walk() {
@@ -679,10 +688,7 @@ mod tests {
         let r = solvane_rules::test_rules();
         let mut h = Host::new(r, OpenGround, "Abbey", vec![]);
         rules.install(&mut h).unwrap();
-        let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
-        crate::humanoids::HumanoidSpec::load(solvane_base::repo::data())
-            .unwrap()
-            .register(&mut looks);
+        let looks = all_looks(&data);
         let file = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let camps = rules.patrol(&file, r, &looks).unwrap();
         assert_eq!(camps.len(), 12);
