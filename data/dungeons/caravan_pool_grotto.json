@@ -1,48 +1,69 @@
 {
- "id": "caravan_pool_grotto",
- "lining": "spring_travertine",
- "name": "Caravan Pool Grotto",
- "place": "nomad_caravan_oasis",
- "seed": 594,
- "note": "Where the oasis water comes from. Travertine and blue pools under the mesa, clefts between them, and Blood-Fang raiders selling what nobody may sell.",
- "site": {"yard": {"at": [3988, 99.5, -65], "radius_m": 8, "wall_steep": 2.2}, "gorge": {"from": [3985, 102.5, -98], "to": [3988, 99.5, -65], "width_m": [18, 14], "wall_steep": 2.0}},
- "entrances": [
-  {"tunnel": "oasis_cleft", "pin": "caravan_pool_cleft", "name": "Caravan Pool Grotto"}
- ],
- "wings": [
-  {"name": "The Water Sellers", "levels": [17, 19], "pieces": ["oasis_cleft", "camel_gate", "camel_gate_pool", "store_cleft", "waterskin_store", "camp_cleft", "raiders_camp"]},
-  {"name": "The Blue Spring", "levels": [18, 20], "pieces": ["west_seep", "east_seep", "blue_spring", "spring_shallow", "spring_deep", "shrine_cleft", "painted_shrine"]},
-  {"name": "The Pride’s Den", "levels": [19, 21], "pieces": ["lion_cleft", "pride_den", "dry_spring"]}
- ],
- "pools": [
-  {"id": "the_blue_spring", "at": [3990, 75.5], "level": 95.62, "radius_m": 21},
-  {"id": "gate_pool", "at": [3988, -10.5], "level": 101.78, "radius_m": 5}
- ],
- "fittings": [
-  {"kind": "door", "id": "grotto_dry_door", "at": [4036, 100, 16], "yaw": 60, "name": "Dry spring gate", "opens": "boss", "boss": "urgha_seventh_cup", "shut": "Urgha had this gate chained. It stays chained as long as Urgha gives the orders.", "says": "With Urgha gone, the raiders drop the chain and run."},
-  {"kind": "cache", "look": "casket", "id": "grotto_waterskins", "at": [3951.05, 100, 16.9], "name": "Water Seller’s Takings", "yaw": 130},
-  {"kind": "cache", "look": "crock", "id": "grotto_shrine", "at": [3933, 96, 69], "name": "The Seventh Cup", "yaw": 90},
-  {"kind": "mark", "id": "grotto_prices", "at": [4030, 100, 4], "yaw": -45, "name": "Price board · Water, one silver. Water for beasts, two. Water for Iron-Tusk, ask Urgha.", "label": "Read the price board", "on": "board"},
-  {"kind": "mark", "id": "grotto_paintings", "at": [3935, 96, 61], "yaw": 45, "name": "Painted wall · Seven riders, seven cups. The seventh rider has no face, and someone has touched up the paint every year.", "label": "Look at the paintings", "on": "slab"}
- ],
- "build": {"room": {"plan": "lens", "roof": "dome"}, "way": {"section": "cleft"}, "rock": {"kind": "bedded", "bed_m": 1.4, "joint_m": 5, "jut": 0.8}},
- "pieces": [
-  {"id": "camel_gate", "kind": "chamber", "at": [3988, 102, -20], "size": [10, 10, 13], "pillars": []},
-  {"id": "waterskin_store", "kind": "chamber", "at": [3956, 100, 12], "size": [8, 8.5, 11], "pillars": [], "yaw_deg": -40},
-  {"id": "raiders_camp", "kind": "chamber", "at": [4022, 100, 12], "size": [12, 10, 14], "pillars": [], "yaw_deg": 30},
-  {"id": "blue_spring", "kind": "chamber", "at": [3990, 96, 68], "size": [25, 25, 22], "pillars": [], "form": {"plan": "oval", "roof": "bell"}},
-  {"id": "painted_shrine", "kind": "chamber", "at": [3940, 96, 66], "size": [8, 10, 11], "pillars": [], "yaw_deg": -90, "form": {"plan": "box", "roof": "dome"}},
-  {"id": "pride_den", "kind": "chamber", "at": [4048, 93.5, 108], "size": [15, 12, 16], "pillars": [], "yaw_deg": 50},
-  {"id": "camel_gate_pool", "kind": "chamber", "at": [3988, 101, -10.5], "size": [3.4, 4.8, 3.4], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
-  {"id": "spring_shallow", "kind": "chamber", "at": [3990, 95, 75.5], "size": [18, 6, 11.5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
-  {"id": "spring_deep", "kind": "chamber", "at": [3990, 92.4, 76.5], "size": [13, 6, 8], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
-  {"id": "oasis_cleft", "kind": "tunnel", "points": [[3988, 99.5, -62], [3988, 99.5, -54], [3988, 102, -34], [3988, 102, -20]], "width_m": 9, "height_m": 7, "daylight": true, "way": {"section": "cleft"}},
-  {"id": "store_cleft", "kind": "tunnel", "points": [[3988, 102, -20], [3976.9, 102, -8.9], [3965.1, 100, 2.9], [3956, 100, 12]], "width_m": 6, "height_m": 7, "way": {"section": "cleft"}},
-  {"id": "camp_cleft", "kind": "tunnel", "points": [[3988, 102, -20], [3999.1, 102, -9.6], [4008.9, 100, -0.3], [4022, 100, 12]], "width_m": 7, "height_m": 8, "way": {"section": "cleft"}},
-  {"id": "west_seep", "kind": "tunnel", "points": [[3956, 100, 12], [3963, 100, 24], [3976, 96, 44], [3990, 96, 54]], "width_m": 6, "height_m": 7, "way": {"section": "cleft"}},
-  {"id": "east_seep", "kind": "tunnel", "points": [[4022, 100, 12], [4015, 100, 27], [4004, 96, 45], [3990, 96, 54]], "width_m": 7, "height_m": 8, "way": {"section": "cleft"}},
-  {"id": "shrine_cleft", "kind": "tunnel", "points": [[3990, 96, 54], [3970, 96, 60], [3952, 96, 65], [3940, 96, 66]], "width_m": 5.5, "height_m": 7, "way": {"section": "cleft"}},
-  {"id": "lion_cleft", "kind": "tunnel", "points": [[3990, 96, 54], [4006, 96, 60], [4017, 96, 72], [4033, 93.5, 94], [4048, 93.5, 108]], "width_m": 7, "height_m": 8, "way": {"section": "cleft"}},
-  {"id": "dry_spring", "kind": "tunnel", "points": [[4048, 93.5, 108], [4061, 93.5, 96], [4068, 95, 70], [4060, 98.5, 38], [4039, 100, 17], [4022, 100, 12]], "width_m": 5.5, "height_m": 6, "way": {"section": "cleft"}}
- ]
+  "id": "caravan_pool_grotto",
+  "lining": "spring_travertine",
+  "name": "Caravan Pool Grotto",
+  "place": "nomad_caravan_oasis",
+  "seed": 594,
+  "note": "Where the oasis water comes from. Travertine and blue pools under the mesa, clefts between them, and Blood-Fang raiders selling what nobody may sell.",
+  "site": {"yard": {"at": [3988, 99.5, -65], "radius_m": 8, "wall_steep": 2.2}, "gorge": {"from": [3985, 102.5, -98], "to": [3988, 99.5, -65], "width_m": [18, 14], "wall_steep": 2.0}},
+  "entrances": [
+    {"tunnel": "oasis_cleft", "pin": "caravan_pool_cleft", "name": "Caravan Pool Grotto"}
+  ],
+  "wings": [
+    {"name": "The Water Sellers", "levels": [17, 19], "pieces": ["oasis_cleft", "camel_gate", "camel_gate_pool", "store_cleft", "waterskin_store", "camp_cleft", "raiders_camp", "culvert", "diggers_rest"]},
+    {"name": "The Blue Spring", "levels": [18, 20], "pieces": ["west_seep", "east_seep", "blue_spring", "spring_shallow", "spring_deep", "shrine_cleft", "painted_shrine", "dry_basin", "basin_slip"]},
+    {"name": "The Pride’s Den", "levels": [19, 21], "pieces": ["lion_cleft", "pride_den", "dry_spring", "keepers_hollow", "keeper_way", "lion_hole", "silver_hole", "silver_slip"]}
+  ],
+  "pools": [
+    {"id": "the_blue_spring", "at": [3990, 75.5], "level": 95.62, "radius_m": 21},
+    {"id": "gate_pool", "at": [3988, -10.5], "level": 101.78, "radius_m": 5}
+  ],
+  "fittings": [
+    {"kind": "cache", "look": "casket", "id": "grotto_waterskins", "at": [3951.05, 100, 16.9], "name": "Water Seller’s Takings", "yaw": 130},
+    {"kind": "cache", "look": "crock", "id": "grotto_shrine", "at": [3933, 96, 69], "name": "The Seventh Cup", "yaw": 90},
+    {"kind": "mark", "id": "grotto_prices", "at": [4030, 100, 4], "yaw": -45, "name": "Price board · Water, one silver. For beasts, two. For lions, free. For Iron-Tusk, ask Urgha.", "label": "Read the price board", "on": "board"},
+    {"kind": "mark", "id": "grotto_paintings", "at": [3935, 96, 61], "yaw": 45, "name": "Painted wall · Seven riders, seven cups. The seventh rider has no face, and someone has touched up the paint every year.", "label": "Look at the paintings", "on": "slab"},
+    {"kind": "door", "id": "grotto_dry_door", "at": [4036, 100, 16], "yaw": 60, "name": "Dry spring gate", "opens": "hand", "from": "behind", "open": "Unhook the chain", "shut": "Chained on the other side. Something over there has rubbed its chin on the bars, at the height of yours.", "says": "The chain runs out through the bars. It takes its time, it’s a long chain."},
+    {"kind": "secret", "is": "wall", "id": "culvert_wall", "at": [3979.6, 101.6, -4.2], "yaw": 209, "clues": ["clean_joint", "draught"], "open": "Push the square stones", "says": "The square stones roll back into an arch. The Concord built it, the camp dug it out, and nobody mentioned it."},
+    {"kind": "secret", "is": "wall", "id": "outfall_wall", "at": [3990, 96, 45], "yaw": 0, "clues": ["scratches", "draught"], "open": "Lean on the dry arch", "says": "An outfall with no water in it, bricked up from inside by people who meant to come back."},
+    {"kind": "cache", "look": "sea_chest", "id": "grotto_diggers", "at": [3992.3, 99.4, 19.4], "name": "What the Diggers Were Paid", "yaw": 240},
+    {"kind": "secret", "is": "writing", "id": "diggers_writing", "at": [3992.6, 99.4, 16.5], "yaw": 270, "open": "Read the marks", "name": "Two summers. We dug. The traders argued. We found it first."},
+    {"kind": "secret", "is": "wall", "id": "basin_wall", "at": [4016.2, 97.0, 36.1], "yaw": 270, "clues": ["footprints", "clean_joint"], "open": "Lean on the old water line", "says": "The stone grates back. The air behind it hasn’t been wet for three hundred years."},
+    {"kind": "cache", "look": "sack", "id": "grotto_basin", "at": [4039, 95, 39], "name": "Left for the One Still Riding", "yaw": 130},
+    {"kind": "secret", "is": "wall", "id": "silver_wall", "at": [4049, 93.5, 91], "yaw": 0, "clues": ["paws", "scratches"], "open": "Push where the paws go in", "says": "The lionesses have been lying against it. It swings on a year of fat and fur."},
+    {"kind": "cache", "look": "strongbox", "id": "grotto_silver", "at": [4050.8, 93.5, 79.6], "name": "One Silver, Many Times", "yaw": 330},
+    {"kind": "secret", "is": "stone", "id": "camp_stone", "at": [4028.9, 100, 16.0], "yaw": 240, "open": "Pull the loose stone", "name": "A Raider’s Own Water Money"}
+  ],
+  "build": {"room": {"plan": "lens", "roof": "dome"}, "way": {"section": "cleft"}, "rock": {"kind": "bedded", "bed_m": 1.4, "joint_m": 5, "jut": 0.8}},
+  "pieces": [
+    {"id": "camel_gate", "kind": "chamber", "at": [3988, 102, -20], "size": [10, 10, 13], "pillars": []},
+    {"id": "waterskin_store", "kind": "chamber", "at": [3956, 100, 12], "size": [8, 8.5, 11], "pillars": [], "yaw_deg": -40},
+    {"id": "raiders_camp", "kind": "chamber", "at": [4022, 100, 12], "size": [12, 10, 14], "pillars": [], "yaw_deg": 30},
+    {"id": "blue_spring", "kind": "chamber", "at": [3990, 96, 68], "size": [25, 25, 22], "pillars": [], "form": {"plan": "oval", "roof": "bell"}},
+    {"id": "painted_shrine", "kind": "chamber", "at": [3940, 96, 66], "size": [8, 10, 11], "pillars": [], "yaw_deg": -90, "form": {"plan": "box", "roof": "dome"}},
+    {"id": "pride_den", "kind": "chamber", "at": [4048, 93.5, 108], "size": [15, 12, 16], "pillars": [], "yaw_deg": 50},
+    {"id": "camel_gate_pool", "kind": "chamber", "at": [3988, 101, -10.5], "size": [3.4, 4.8, 3.4], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+    {"id": "spring_shallow", "kind": "chamber", "at": [3990, 95, 75.5], "size": [18, 6, 11.5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+    {"id": "spring_deep", "kind": "chamber", "at": [3990, 92.4, 76.5], "size": [13, 6, 8], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+    {"id": "oasis_cleft", "kind": "tunnel", "points": [[3988, 99.5, -62], [3988, 99.5, -54], [3988, 102, -34], [3988, 102, -20]], "width_m": 9, "height_m": 7, "daylight": true, "way": {"section": "cleft"}},
+    {"id": "store_cleft", "kind": "tunnel", "points": [[3988, 102, -20], [3976.9, 102, -8.9], [3965.1, 100, 2.9], [3956, 100, 12]], "width_m": 6, "height_m": 7, "way": {"section": "cleft"}},
+    {"id": "camp_cleft", "kind": "tunnel", "points": [[3988, 102, -20], [3999.1, 102, -9.6], [4008.9, 100, -0.3], [4022, 100, 12]], "width_m": 7, "height_m": 8, "way": {"section": "cleft"}},
+    {"id": "west_seep", "kind": "tunnel", "points": [[3956, 100, 12], [3963, 100, 24], [3976, 96, 44], [3990, 96, 54]], "width_m": 6, "height_m": 7, "way": {"section": "cleft"}},
+    {"id": "east_seep", "kind": "tunnel", "points": [[4022, 100, 12], [4015, 100, 27], [4004, 96, 45], [3990, 96, 54]], "width_m": 7, "height_m": 8, "way": {"section": "cleft"}},
+    {"id": "shrine_cleft", "kind": "tunnel", "points": [[3990, 96, 54], [3970, 96, 60], [3952, 96, 65], [3940, 96, 66]], "width_m": 5.5, "height_m": 7, "way": {"section": "cleft"}},
+    {"id": "lion_cleft", "kind": "tunnel", "points": [[3990, 96, 54], [4006, 96, 60], [4017, 96, 72], [4033, 93.5, 94], [4048, 93.5, 108]], "width_m": 7, "height_m": 8, "way": {"section": "cleft"}},
+    {"id": "dry_spring", "kind": "tunnel", "points": [[4048, 93.5, 108], [4061, 93.5, 96], [4068, 95, 70], [4060, 98.5, 38], [4039, 100, 17], [4022, 100, 12]], "width_m": 5.5, "height_m": 6, "way": {"section": "cleft"}},
+    {"id": "keepers_hollow", "kind": "chamber", "at": [4036, 96, 56], "size": [8, 7, 8], "pillars": [], "form": {"plan": "cave", "roof": "dome"}},
+    {"id": "keeper_way", "kind": "tunnel", "points": [[4006, 96, 60], [4021, 96, 57], [4036, 96, 56]], "width_m": 6, "height_m": 6.5},
+    {"id": "lion_hole", "kind": "tunnel", "points": [[4036, 96, 56], [4052, 96, 61], [4060, 95.4, 66], [4068, 95, 70]], "width_m": 4.6, "height_m": 4.8},
+    {"id": "culvert", "kind": "tunnel", "points": [[3976.9, 102, -8.9], [3982, 101, 0.5], [3987, 99.4, 9], [3988, 99.4, 15], [3988.6, 99.4, 21], [3989.6, 97.2, 34], [3990, 96, 44], [3990, 96, 54]], "width_m": 4.2, "height_m": 4.6, "way": {"section": "barrel"}, "rock": {"kind": "dressed", "bed_m": 0.8, "joint_m": 1.6, "wear": 0.08}, "lining": "concord_ashlar"},
+    {"id": "diggers_rest", "kind": "chamber", "at": [3988, 99.4, 15], "size": [5.5, 5, 6], "pillars": [], "rock": {"kind": "dressed", "bed_m": 0.8, "joint_m": 1.6, "wear": 0.08}, "lining": "concord_ashlar", "form": {"plan": "box", "roof": "barrel"}},
+    {"id": "dry_basin", "kind": "chamber", "at": [4036, 95, 36], "size": [6.5, 6, 6.5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+    {"id": "basin_slip", "kind": "tunnel", "points": [[4009.8, 97.9, 35.6], [4015, 97.6, 36], [4024, 95.6, 36.5], [4036, 95, 36]], "width_m": 4.2, "height_m": 4.6},
+    {"id": "silver_hole", "kind": "chamber", "at": [4049, 93.5, 82], "size": [4.6, 4.8, 4.6], "pillars": [], "form": {"plan": "cave", "roof": "dome"}},
+    {"id": "silver_slip", "kind": "tunnel", "points": [[4048, 93.5, 108], [4049, 93.5, 94], [4049, 93.5, 82]], "width_m": 4, "height_m": 4.6}
+  ],
+  "people": [
+    {"person": "saffa_cupkeeper", "at": [3938, 96, 70.5], "yaw_deg": 160, "levels": [17, 21]}
+  ]
 }

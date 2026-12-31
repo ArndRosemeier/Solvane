@@ -418,7 +418,8 @@
     "undercroft_smuggler": "brawler", "undercroft_lookout": "lookout", "undercroft_sawbones": "field_healer", "undercroft_powder_hand": "firebrand",
     "saltwick_breaker": "brawler", "saltwick_cutpurse": "cutpurse", "saltwick_lamp_waiter": "cutpurse", "saltwick_lookout": "lookout",
     "uw_den_lookout": "lookout", "uw_ale_cutpurse": "cutpurse", "uw_cellar_mixer": "firebrand",
-    "feather_thief": "cutpurse", "feather_bowman": "lookout", "rope_hand": "brawler"
+    "feather_thief": "cutpurse", "feather_bowman": "lookout", "rope_hand": "brawler",
+    "water_toller": "shield_bearer", "lion_keeper": "horn_blower"
   },
   "creatures": {
     

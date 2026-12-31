@@ -1826,6 +1826,28 @@
       }
     },
     {
+      "id": "saffa_cupkeeper",
+      "name": "Saffa Cupkeeper",
+      "title": "Water Seller",
+      "people": "orc",
+      "body": "f",
+      "town": "caravan_pool_grotto",
+      "post": "dungeon:caravan_pool_grotto",
+      "hail": "Mind the paint, it’s wet. Water’s free, {name}, it always was. Everything you carry it in costs money. The [raiders] buy from me too, and the [lions] have learned not to. You may look at the [riders].",
+      "trade": "provisioner",
+      "topics": {
+        "raiders": {
+          "say": "They came in and cut the rope, and I said good morning. They’ve been good customers since. They could throw me out, but then somebody would have to know which pool one drinks from and which one one washes the beasts in. They got it wrong once. It took them a week to walk upright."
+        },
+        "lions": {
+          "say": "There’s a keeper with a horn. When it’s blown, they all come running to it, two and two. So if you mean to quarrel with the keeper, stop that horn first. Otherwise you’ll meet the family."
+        },
+        "riders": {
+          "say": "Seven of them, and seven cups. The seventh has no face, because nobody has seen it yet. I touch up the paint every spring, my aunt did it before me, and hers before that. We leave the face alone. It isn’t ours to guess."
+        }
+      }
+    },
+    {
       "id": "vek_sixcups",
       "name": "Vek Six-Cups",
       "title": "Gate Runner",
@@ -1833,8 +1855,18 @@
       "body": "m",
       "town": "grom_vash",
       "post": "gate",
-      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]? If you run with the caravans, taste the [wind]. Ask me about today’s [bounty].",
+      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]? If you run with the caravans, taste the [wind]. Somebody at the oasis has put a [price] on it. Ask me about today’s [bounty].",
       "topics": {
+        "price": {
+          "say": "Water. They sell it, at the oasis, off a board. My mother would have eaten the board. If you’re strong enough for the deep steppe, go and read it for me, and then tell me about the one who [sells] it.",
+          "offer": "one_silver_a_cup",
+          "after": "Two for beasts. I’ve told my mule. She took it badly."
+        },
+        "sells": {
+          "say": "Urgha Seventh-Cup. I have six cups and I gave them all away. She has one, and it isn’t hers.",
+          "offer": "somebody_from_outside",
+          "after": "They’ve put the seventh cup back on the stone. It’s full. It stays full until somebody rides in."
+        },
         "bounty": {
           "say": "My runners are coming home with teeth marks in their boots. Take three war hyenas off the road and check the Red Scrub Flats, in either order. I’ll pay extra if you scout Hyena Gulch as well.",
           "offer": "a_runners_boots",
@@ -9469,6 +9501,71 @@
       "done": "Then I’m coming too. Three years at this gate and all I’ve seen of the steppe is what sticks to a wheel.",
       "emblem": "eye",
       "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "one_silver_a_cup",
+      "title": "One Silver a Cup",
+      "level": 18,
+      "size": "normal",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 17
+      },
+      "summary": "Read the raiders’ price board in the oasis grotto and thin out the water sellers.",
+      "offer": "There’s a board with a price for water. A board, {name}! Go into the grotto below the oasis, read it, and knock down whoever stands beside it. The camp won’t. Nobody fights at the water, and nobody there can agree how far the water goes.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "grotto_prices",
+          "text": "From the Nomad Caravan Oasis go 110 m west and 135 m south, round to the cleft on the north side of the mesa. Past the gate keep left, and read the price board in the raiders’ camp."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_raider",
+            "blood_fang_bowman",
+            "blood_fang_bonecaller",
+            "water_toller",
+            "lion_keeper"
+          ],
+          "count": 5,
+          "text": "Defeat five of the Blood-Fang who sell the water in the Caravan Pool Grotto. They walk about in pairs, so choose your pair."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "One silver. Two for beasts. And free for lions, you say? Then she does know what’s right. She just won’t do it for anybody who can’t bite. Ask me about the one who [sells] it.",
+      "emblem": "letter",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "somebody_from_outside",
+      "title": "Somebody from Outside",
+      "level": 21,
+      "size": "boss",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 19,
+        "done": [
+          "one_silver_a_cup"
+        ]
+      },
+      "summary": "Defeat Urgha Seventh-Cup in the den below the oasis.",
+      "offer": "The seventh cup is for whoever’s still on the road. Urgha drank it, and then she sat down and charged for the rest. The camp is still talking about whether going in would count as fighting at the water. The outriders say that if somebody from outside did it, nobody would have to decide. I looked round the gate for somebody from outside, {name}, and there you were.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "urgha_seventh_cup"
+          ],
+          "count": 1,
+          "text": "In the Caravan Pool Grotto go past the blue spring and down the lions’ cleft to the Pride’s Den, or through the keeper’s hollow and the dry spring to its back door. Defeat Urgha Seventh-Cup. When the keeper lifts the horn, stop it, or the lionesses come."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "Good. The camp has decided, by the way. It took them until an hour after you’d done it. It would have been all right.",
+      "emblem": "skull",
+      "faction": "iron_tusk_clans",
+      "equipment": true
     },
     {
       "id": "the_courts_sightline",

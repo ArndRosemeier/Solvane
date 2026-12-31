@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The Caravan Pool Grotto** under the Nomad Oasis (level 17 to 21) is made anew. Lionesses hunt there in pairs, and their keeper blows a
+  horn when you attack him: stop it, or they all come. A second way leads to the den through his hollow. Saffa Cupkeeper, who sold water
+  there long before the raiders, sells to everybody. Three places are hidden, one of them a whole culvert past the raiders' camp.
+- Vek Six-Cups at the gate of Grom-Vash has two new quests that lead there.
+
 ## 1.194 (2026-12-31)
 
 - **The Crocodile Bend Sinkhole** north of Wayfarer's Rest is made anew (level 14 to 18). Some of the logs on its banks are not logs: they

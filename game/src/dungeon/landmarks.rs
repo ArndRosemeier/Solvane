@@ -65,6 +65,7 @@ mod briarjaw;
 mod greybough;
 mod korrath;
 mod split_tooth;
+mod water_sellers;
 mod wild;
 mod timekeeper;
 mod works;
@@ -390,7 +391,10 @@ pub(super) fn built(
         EntranceStyle::Briar => art.live = briar::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Thane => art.beds = thane::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
-        EntranceStyle::Spring => art.rotors = lairs::schools(w)?,
+        EntranceStyle::Spring => {
+            art = water_sellers::prepare(works::Works::new(w, "travertine_floor", 3., batches, lamps, solids))?;
+            art.rotors = lairs::schools(w)?;
+        }
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,

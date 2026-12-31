@@ -616,6 +616,10 @@ What the diggers found under the mesa they mostly kept to themselves. The spring
 
 In 633 AS the Blood-Fang cut the rope. Their water-seller, Urgha Seventh-Cup, sits at the pool with her lionesses and a price board, and takes a silver for what the oasis has given away for as long as anyone remembers. The camp has not decided yet whether going in to stop her would count as fighting at the water. The outriders say that if somebody from outside did it, nobody would have to decide.
 
+One person never left. Saffa Cupkeeper touches up the seven riders each spring, as her aunt did, and sells jars and skins beside them. The raiders buy from her too, since she knows which of the pools under the mesa one drinks from and which one one washes the beasts in. She will say, if asked, that the lionesses come to a horn, and that the man who blows it sleeps in a hollow of his own between the water and the den.
+
+The diggers of 594 AS closed their culvert behind them with square stones. They told the camp that it had fallen in. Three of them signed the wall inside before they left.
+
 Lions come down to the waterhole at dusk. The outriders keep watch from further back then. Travellers who have not been told this learn it in one evening.
 
 > I asked an outrider why the seventh cup is set aside. "For the one still riding," she said. "And if nobody comes?" "Then someone always is." It is the best answer to a historian's question I have ever had.

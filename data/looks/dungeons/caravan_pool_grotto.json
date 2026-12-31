@@ -11,12 +11,31 @@
   "blue_spring": {"eye": [3990, 98.6, 55], "look": [3990, 98, 80]},
   "spring_side": {"eye": [4012, 98.6, 66], "look": [3978, 96.6, 80]},
   "painted_shrine": {"eye": [3949, 97.8, 66], "look": [3932, 98.5, 66]},
-  "pride_den": {"eye": [4036, 95.3, 97], "look": [4055, 96.5, 116]}
+  "pride_den": {"eye": [4036, 95.3, 97], "look": [4055, 96.5, 116]},
+  "keepers_hollow": {"eye": [4030.5, 98, 59.5], "look": [4040, 97, 53]},
+  "keepers_bunk": {"eye": [4037, 97.8, 57], "look": [4036, 97, 63]},
+  "lion_hole": {"eye": [4056, 97.3, 63.5], "look": [4068, 96.5, 71]},
+  "water_seller": {"eye": [3939.5, 97.7, 65.5], "look": [3938, 96.9, 73]},
+  "toll_table": {"eye": [3988.5, 103.7, -21.5], "look": [3993, 102.8, -18.5]},
+  "culvert": {"eye": [3987, 101.1, 8.5], "look": [3988.2, 100.4, 18]},
+  "diggers_rest": {"eye": [3990.5, 101.1, 17.5], "look": [3983, 99.9, 14]},
+  "dry_basin": {"eye": [4030.5, 96.8, 37], "look": [4038, 95.2, 36]},
+  "silver_hole": {"eye": [4049.5, 95.2, 86], "look": [4048.6, 93.8, 79.5]}
  },
- "lights": {"torch": {"color": [255, 186, 112], "strength": 2.0, "reach_m": 10.0}, "brazier": {"color": [255, 180, 104], "strength": 2.6, "reach_m": 10.0}, "fire": {"color": [255, 160, 84], "strength": 3.6, "reach_m": 11.0}},
+ "lights": {
+  "torch": {"color": [255, 186, 112], "strength": 2.0, "reach_m": 10.0},
+  "brazier": {"color": [255, 180, 104], "strength": 2.6, "reach_m": 10.0},
+  "fire": {"color": [255, 160, 84], "strength": 3.6, "reach_m": 11.0}
+ },
  "eye_brighter_stops": 2.0,
  "eye_compensation_stops": 0.35,
- "gloom": {"fill": [190, 206, 206], "strength": 0.075, "mist": [160, 180, 200], "mist_strength": 0.02, "mist_per_m": 0.009},
+ "gloom": {
+  "fill": [190, 206, 206],
+  "strength": 0.075,
+  "mist": [160, 180, 200],
+  "mist_strength": 0.02,
+  "mist_per_m": 0.009
+ },
  "landmarks": [
   {"chamber": "camel_gate", "form": "flowstone"},
   {"chamber": "waterskin_store", "form": "flowstone"},
@@ -28,7 +47,10 @@
   {"chamber": "camel_gate", "form": "rim_pools"},
   {"chamber": "painted_shrine", "form": "seven_riders"},
   {"chamber": "raiders_camp", "form": "awnings"},
-  {"chamber": "waterskin_store", "form": "awnings"}
+  {"chamber": "waterskin_store", "form": "awnings"},
+  {"chamber": "keepers_hollow", "form": "flowstone"},
+  {"chamber": "dry_basin", "form": "flowstone"},
+  {"chamber": "silver_hole", "form": "flowstone"}
  ],
  "dressing": {
   "props": {
@@ -59,7 +81,7 @@
   "places": [
    {"prop": "trough", "in": "camel_gate", "at": [-0.55, 0.1], "yaw_deg": 80},
    {"prop": "trough", "in": "camel_gate", "at": [-0.5, 0.4], "yaw_deg": 95},
-   {"prop": "bundle", "in": "camel_gate", "at": [0.55, 0.2], "yaw_deg": 20},
+   {"prop": "bundle", "in": "camel_gate", "at": [0.66, 0.5], "yaw_deg": 20},
    {"prop": "stake", "in": "camel_gate", "at": [0.5, -0.35], "yaw_deg": 0},
    {"prop": "barrel", "in": "waterskin_store", "at": [-0.5, 0.35], "yaw_deg": 0},
    {"prop": "barrel", "in": "waterskin_store", "at": [-0.35, 0.55], "yaw_deg": 60},
@@ -89,21 +111,33 @@
    {"prop": "rug", "in": "pride_den", "at": [0.1, 0.55], "yaw_deg": 30},
    {"prop": "banner", "in": "pride_den", "at": [-0.35, 0.62], "yaw_deg": 150},
    {"prop": "banner", "in": "pride_den", "at": [0.38, 0.6], "yaw_deg": -150},
-   {"prop": "cage", "in": "pride_den", "at": [0.6, 0.05], "yaw_deg": -90},
+   {"prop": "cage", "in": "pride_den", "at": [0.6, 0.2], "yaw_deg": -90},
    {"prop": "lily_pads", "in": "spring_deep", "at": [0.5, 0.1], "yaw_deg": 0, "draught_m": 0.06},
    {"prop": "lily_pads", "in": "spring_deep", "at": [-0.45, 0.4], "yaw_deg": 90, "draught_m": 0.06},
    {"prop": "lily_pads", "in": "spring_deep", "at": [0.1, -0.5], "yaw_deg": 40, "draught_m": 0.06},
    {"prop": "bones", "in": "blue_spring", "at": [-0.62, -0.42], "yaw_deg": 30},
-   {"prop": "trough", "in": "blue_spring", "at": [0.62, -0.4], "yaw_deg": 60}
+   {"prop": "trough", "in": "blue_spring", "at": [-0.42, -0.5], "yaw_deg": -20},
+   {"prop": "bones", "in": "keepers_hollow", "at": [0.62, -0.45], "yaw_deg": 40},
+   {"prop": "skull", "in": "keepers_hollow", "at": [0.5, 0.55], "yaw_deg": 210},
+   {"prop": "sacks", "in": "diggers_rest", "at": [-0.62, 0.62], "yaw_deg": 70},
+   {"prop": "skull", "in": "silver_hole", "at": [0.55, 0.45], "yaw_deg": 160}
   ],
-  "clusters": [[{"prop": "barrel", "at": [0, 0.2], "yaw_deg": 10}, {"prop": "sacks", "at": [1.0, 0.3], "yaw_deg": 40}], [{"prop": "bones", "at": [0, 0.3], "yaw_deg": 0}]],
+  "clusters": [
+   [{"prop": "barrel", "at": [0, 0.2], "yaw_deg": 10}, {"prop": "sacks", "at": [1.0, 0.3], "yaw_deg": 40}],
+   [{"prop": "bones", "at": [0, 0.3], "yaw_deg": 0}]
+  ],
   "bare": [
    "camel_gate_pool",
    "blue_spring",
    "spring_shallow",
    "spring_deep",
    "painted_shrine",
-   "pride_den"
-  ]
+   "pride_den",
+   "keepers_hollow",
+   "diggers_rest",
+   "dry_basin",
+   "silver_hole"
+  ],
+  "unlit": ["dry_basin", "silver_hole"]
  }
 }
