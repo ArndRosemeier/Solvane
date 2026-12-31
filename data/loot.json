@@ -581,6 +581,9 @@
       "sack_dodger": "dagger",
       "mill_whistler": "recurve",
       "dust_lighter": "club",
+      "glass_picker": "scavengers",
+      "glass_sorter": "scavengers",
+      "squint": "scavengers",
       "brass_dredger": "scavengers",
       "aunt_rivet": "scavengers",
       "goblin_scrap_crew": "scavengers",
@@ -4475,6 +4478,11 @@
         "sustain"
       ]
     },
+    {"id": "soot_daughter_ear", "name": "Ear for the Glass", "source": "soot_daughter", "base": "torc", "rarity": "rare", "ilvl": 35, "material": "A curl of drake horn that hums when it stands on glass", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "slag_foot_toe", "name": "Cooled Toe", "source": "slag_foot", "base": "band", "rarity": "rare", "ilvl": 32, "material": "Black stone, still warm on the inside", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "mirrorback_scale", "name": "Scale That Shows You", "source": "mirrorback", "base": "torc", "rarity": "rare", "ilvl": 31, "material": "A basilisk scale one can shave in", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "squint_eye", "name": "Squint’s Good Eye", "source": "squint", "base": "band", "rarity": "rare", "ilvl": 26, "material": "A smoked lens in a brass ring, scorched on one side", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "nine_minutes_clock", "name": "Keeper’s Clock, Slow", "source": "nine_minutes", "base": "band", "rarity": "rare", "ilvl": 29, "material": "A brass clock case with a finger hole. It ticks when it feels like it", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "scaldback_ring", "name": "Scaldback's Tusk Ring", "source": "scaldback", "base": "torc", "rarity": "rare", "ilvl": 22, "material": "Bog-brown ivory, polished by a tree he did not like", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "herd_heart", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "nobodys_collar", "name": "The Collar With No Name", "source": "nobodys_cat", "base": "amulet", "rarity": "rare", "ilvl": 20, "material": "Red leather and a brass plate with nothing on it", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "amber_eye_pounce", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
     {"id": "rivet_glove", "name": "Aunt Rivet's Good Glove", "source": "aunt_rivet", "base": "leather_hands", "rarity": "rare", "ilvl": 18, "material": "Boiled hide with room for three fingers", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "tide_ratchet", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "sustain"]},
