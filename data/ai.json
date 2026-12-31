@@ -115,6 +115,7 @@
           "drops": "drops from the roof",
           "flies_on": "breaks off, and is gone into the dark",
           "wakes": "was no statue: it moves",
+          "springs": "springs up from behind the bush",
           "calls": "calls from afar, and is on the way home",
           "scents": "has smelled the blood, and comes for it",
           "feeds": "has its head down and feeds",
@@ -193,13 +194,15 @@
     "stronger": {"id": "dark_hour", "duration": 30, "tags": ["buff"], "mods": [{"stat": "damage_done_pct", "value": 0.2}, {"stat": "melee_haste", "value": 0.1}]}
   },
   "hangs": {
-    "note": "Whoever waits under the roof (`hangs` in data/encounters/<map>.json, docs/dungeons/hangs.md). It lets go when a visitor comes as near as its own `hangs` says, or hurts it from afar, but not while `at_once` others fight that visitor. The fall takes `drops_s` seconds, and after it the body needs `gathers_s` before it strikes. Home again it rests `rests_s` seconds and climbs back up, over `climbs_s`, when no visitor is within `clear_m` metres. Whoever has a tag of `on_a_rope` does not cling with its claws but hangs from a rope, the right way up. One of the `fire_eaters` hangs by its feet, and the lamps within `lamps_m` burn at the share `waits` of their strength (`fights`: while it is down). Whoever stands as a statue (`statue`, docs/dungeons/statues.md) waits by the same numbers, needs `wakes_s` to wake, and is stone again after the rest.",
+    "note": "Whoever waits under the roof (`hangs` in data/encounters/<map>.json, docs/dungeons/hangs.md). It lets go when a visitor comes as near as its own `hangs` says, or hurts it from afar, but not while `at_once` others fight that visitor. The fall takes `drops_s` seconds, and after it the body needs `gathers_s` before it strikes. Home again it rests `rests_s` seconds and climbs back up, over `climbs_s`, when no visitor is within `clear_m` metres. Whoever has a tag of `on_a_rope` does not cling with its claws but hangs from a rope, the right way up. One of the `fire_eaters` hangs by its feet, and the lamps within `lamps_m` burn at the share `waits` of their strength (`fights`: while it is down). Whoever stands as a statue (`statue`, docs/dungeons/statues.md) waits by the same numbers, needs `wakes_s` to wake, and is stone again after the rest. Whoever crouches behind cover beside a road needs `springs_s` to be up, and while they wait no bird sings within `hushes_m` metres.",
     "on_a_rope": ["skeleton"],
     "upside_down": ["planar"],
     "fire_eaters": {"tags": ["dragonkin"], "lamps_m": 17, "waits": 0.1, "fights": 0.55},
     "drops_s": 0.8,
     "gathers_s": 0.7,
     "wakes_s": 1.5,
+    "springs_s": 0.9,
+    "hushes_m": 45,
     "rests_s": 6,
     "clear_m": 14,
     "climbs_s": 3.5,
@@ -220,6 +223,16 @@
     "note": "What a vent of a dungeon does besides its harm (`of` in data/dungeons/<id>.json, docs/dungeons/steam.md). The dust of a puffball blinds players, pets and every enemy in a fight alike, so whoever steps out in time fights somebody who hits less. Deep mud (`mire`) slows players and their pets for as long as they stand in it; who lives there knows how to walk on it.",
     "dust": {"id": "dust_in_the_eyes", "duration": 6, "tags": ["blinded"], "mods": [{"stat": "damage_done_pct", "value": -0.4}, {"stat": "melee_haste", "value": -0.2}, {"stat": "spell_haste", "value": -0.2}], "unresistable": true},
     "mud": {"id": "deep_mud", "duration": 1.2, "tags": ["snare", "deep_mud"], "mods": [{"stat": "move_speed_pct", "value": -0.55}], "unresistable": true}
+  },
+  "traps": {
+    "note": "Pits and snares in the open land (docs/overland/traps.md). Falling into a pit costs `harm` of the most health one can have, never the last point; a rider is thrown. `pit` holds an enemy who ran into it in a fight for its `duration`, `snare` holds the foot of whoever steps into the loop, friend or foe. The nearest `come` of the owners within `heard_m` metres come for whoever was caught, nobody else. Once no player is within `resets_m` metres it lies as it did before. Whoever lies in wait beside a road springs up when somebody comes within `springs_m` metres.",
+    "harm": 0.15,
+    "pit": {"id": "in_a_pit", "duration": 6, "tags": ["root", "in_a_pit"], "cc": "root", "unresistable": true},
+    "snare": {"id": "snared_foot", "duration": 3, "tags": ["root", "snared_foot"], "cc": "root", "unresistable": true},
+    "come": 2,
+    "heard_m": 130,
+    "resets_m": 120,
+    "springs_m": 6
   },
   "aggro": {
     "radius": {
@@ -361,7 +374,8 @@
   },
   "holders": {
     "change_m": 400.0,
-    "note": "Places of the open land that several groups hold in turn (a region's file, `holders`). At dusk and dawn others may move in, but only while no player is within change_m and everyone there sleeps (camps sleep past 300 m), so nobody sees it happen. The dead stay dead for their own time. A place's `own` people stay for as long as a player's quest hunts them."
+    "wild_stays_days": 3,
+    "note": "Places of the open land that several groups hold in turn (a region's file, `holders`). At dusk and dawn others may move in, but only while no player is within change_m and everyone there sleeps (camps sleep past 300 m), so nobody sees it happen. The dead stay dead for their own time. A place's `own` people stay for as long as a player's quest hunts them. The ordinary groups of the open land (no story, no quest place, no start town ring) move on after wild_stays_days days, each part of the land on its own day, so with 3 a third of them is new every morning. Under the same conditions. 0: they stay for ever."
   },
   "day_night": {
     "swap": "out_of_sight",
@@ -437,6 +451,10 @@
       }
     },
     "act_s": {
+      "lurk": [
+        8,
+        16
+      ],
       "idle": [
         3,
         8
@@ -484,7 +502,8 @@
       "watch": 1.25,
       "chant": 0.7,
       "work": 0.7,
-      "sleep": 0.45
+      "sleep": 0.45,
+      "lurk": 1.0
     },
     "company": [
       "talk",

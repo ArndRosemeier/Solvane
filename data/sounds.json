@@ -713,6 +713,7 @@
     "wall": {"gives": "door/gives_stone", "struck": "combat/hit_stone"}
   },
   "captain_pipes": "crew/pipes",
+  "traps": {"breaks": "combat/hit_wood", "lands": "combat/body_fall", "snaps": "combat/bow_shot"},
   "sources": {
     "libation_bowl": {"stirs": "nest/stirs_rite", "opens": "nest/opens_rite"},
     "nest": {"stirs": "nest/stirs_nest", "opens": "nest/opens_nest"},
