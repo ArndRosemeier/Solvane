@@ -36,9 +36,11 @@ const ROOMS: &[(&str, &[Stand])] = &[
             ("cask", [-9.2, 5.3], 0., 1., 0.),
             ("crate_prop", [5.7, 5.5], 0., 1., 190.),
             ("canvas_bundle", [4.0, 5.6], 0., 0.9, 175.),
+            ("flour_sacks", [7.6, 5.7], 0., 0.9, 200.),
+            ("crate_prop", [-9.3, -5.7], 0., 0.9, 75.),
         ],
     ),
-    ("halfpenny_mid", &[(SEIZED, [0.1, -5.5], 0., 0.85, 10.), ("den_bench", [0.4, 5.9], 0., 1., 180.), ("cask", [-1.4, 6.0], 0., 0.9, 0.)]),
+    ("halfpenny_mid", &[(SEIZED, [0.1, -5.5], 0., 0.85, 10.), ("den_bench", [0.4, 5.9], 0., 1., 180.), ("cask", [-1.4, 6.0], 0., 0.9, 0.), ("cask", [2.9, -5.9], 0., 1., 40.), ("crate_prop", [2.6, 6.0], 0., 1., 185.)]),
     (
         "halfpenny_east",
         &[
@@ -47,6 +49,9 @@ const ROOMS: &[(&str, &[Stand])] = &[
             ("wheelbarrow", [-4.7, 5.2], 0., 1., 200.),
             ("cask", [8.6, -5.6], 0., 1., 0.),
             ("crate_prop", [8.8, 5.4], 0., 1., 160.),
+            ("den_firewood", [-8.3, -5.7], 0., 1., 0.),
+            ("canvas_bundle", [-7.2, 5.6], 0., 0.9, 170.),
+            ("flour_sacks", [7.0, -5.7], 0., 0.9, 10.),
         ],
     ),
     (
@@ -57,13 +62,15 @@ const ROOMS: &[(&str, &[Stand])] = &[
             (SEIZED, [-5.0, -3.9], 0., 0.8, 70.),
             ("crate_prop", [5.7, 5.6], 0., 1., 215.),
             ("den_bench", [-5.6, 1.2], 0., 1., 90.),
+            ("cask", [-6.1, 5.9], 0., 1., 0.),
+            ("flour_sacks", [6.0, 1.4], 0., 0.9, 260.),
         ],
     ),
-    ("number_two", &[("den_rug", [0.2, 0.4], 0., 1., 80.), ("den_chair", [1.6, -2.6], 0., 1., 200.)]),
-    ("number_six", &[("den_rug", [0., 0.2], 0., 1., 10.), ("den_cupboard", [3.1, -1.6], 0., 1., 270.)]),
-    ("number_three", &[("den_rug", [-0.2, -0.2], 0., 1., 100.)]),
-    ("number_five", &[(SEIZED, [-1.7, 2.1], 0., 0.72, 170.), ("den_cupboard", [3.1, 1.2], 0., 1., 270.)]),
-    ("number_seven", &[("den_chair", [1.3, 1.4], 0., 1., 250.), ("den_chair", [-1.3, 1.9], 0., 1., 110.)]),
+    ("number_two", &[("den_rug", [0.2, 0.4], 0., 1., 80.), ("den_chair", [1.6, -2.6], 0., 1., 200.), ("cask", [-3.2, 1.7], 0., 0.9, 0.), ("crate_prop", [-3.1, 2.9], 0., 0.9, 85.)]),
+    ("number_six", &[("den_rug", [0., 0.2], 0., 1., 10.), ("den_cupboard", [3.1, -1.6], 0., 1., 270.), ("crate_prop", [3.2, 1.7], 0., 0.9, 275.), ("cask", [-3.2, 2.9], 0., 0.9, 0.)]),
+    ("number_three", &[("den_rug", [-0.2, -0.2], 0., 1., 100.), ("cask", [3.2, -1.6], 0., 0.9, 0.), ("crate_prop", [3.1, -2.9], 0., 0.9, 265.)]),
+    ("number_five", &[(SEIZED, [-1.7, 2.1], 0., 0.72, 170.), ("den_cupboard", [3.1, 1.2], 0., 1., 270.), ("crate_prop", [-3.2, -0.6], 0., 0.9, 95.), ("flour_sacks", [-3.1, -2.2], 0., 0.8, 80.)]),
+    ("number_seven", &[("den_chair", [1.3, 1.4], 0., 1., 250.), ("den_chair", [-1.3, 1.9], 0., 1., 110.), ("den_firewood", [-3.1, -1.5], 0., 0.9, 90.), ("den_cupboard", [3.15, -0.6], 0., 1., 270.), ("cask", [3.2, 3.1], 0., 0.9, 0.)]),
     (
         "false_scales",
         &[
@@ -74,6 +81,17 @@ const ROOMS: &[(&str, &[Stand])] = &[
             ("crate_prop", [9.8, -7.2], 0., 1.1, 300.),
             ("cask", [-9.8, -4.9], 0., 1., 0.),
             ("den_rug", [3.4, 0.], 0., 1.5, 90.),
+            // What people brought and what they wait on.
+            ("den_bench", [-7.8, -10.5], 0., 1.1, 0.),
+            ("den_bench", [-5.0, -10.6], 0., 1.1, 0.),
+            ("crate_prop", [8.2, -10.3], 0., 1.1, 10.),
+            ("cask", [10.5, -4.6], 0., 1., 0.),
+            ("cask", [10.6, -3.3], 0., 0.9, 30.),
+            ("crate_prop", [-4.8, 10.4], 0., 1.1, 185.),
+            ("cask", [-3.2, 10.6], 0., 1., 0.),
+            ("canvas_bundle", [5.6, 10.4], 0., 1., 180.),
+            ("flour_sacks", [10.5, 3.4], 0., 1., 265.),
+            ("crate_prop", [-10.5, 4.6], 0., 1., 95.),
         ],
     ),
     ("pledge_store", &[(SEIZED, [3.4, -3.3], 0., 1., 320.), (SEIZED, [3.9, 3.4], 0., 0.85, 230.), (SEIZED, [-3.6, 3.7], 0., 0.8, 140.)]),
@@ -87,6 +105,11 @@ const ROOMS: &[(&str, &[Stand])] = &[
             ("den_bench", [-5., -6.2], 0., 1.1, 90.),
             ("den_bench", [-1.5, 6.], 0., 1.1, 90.),
             ("den_bench", [-5., 6.2], 0., 1.1, 90.),
+            (SEIZED, [-10.0, -9.2], 0., 1., 40.),
+            (SEIZED, [-9.6, 9.2], 0., 0.9, 140.),
+            ("crate_prop", [-7.0, -10.5], 0., 1., 5.),
+            ("canvas_bundle", [-6.4, 10.4], 0., 1., 175.),
+            ("cask", [2.6, 10.6], 0., 1., 0.),
         ],
     ),
     ("paid_room", &[("den_chair", [2.6, 2.4], 0., 1., 230.), ("den_table", [3.3, 0.8], 0., 1., 90.)]),
@@ -114,8 +137,9 @@ const HOUSES: [(&str, &str, f32, bool); 6] = [
 /// The fronts between them that nobody can go in at: x on the map, the way out along z, half as
 /// wide as they are.
 const BLIND: [(f32, f32, f32); 5] = [(-1557.6, 1., 3.2), (-1518.4, 1., 2.9), (-1546.4, -1., 3.3), (-1517.7, -1., 2.6), (-1530.9, 1., 0.)];
-/// The middle of the street along z, and where washing hangs across it.
+/// The middle of the street along z, and where lanterns and washing hang across it.
 const ROW_Z: f32 = 3580.;
+const STRINGS: [f32; 5] = [-1556.6, -1541.4, -1528.9, -1516.6, -1508.4];
 const LINES: [(f32, f32); 4] = [(-1545.0, 5.3), (-1533.2, 5.0), (-1520.6, 5.4), (-1505.4, 5.1)];
 
 fn oak() -> Color {
@@ -195,7 +219,7 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
         }
     }
     // Houses stand in daub, everything else in the stone of the sewers.
-    let sewers = std::mem::replace(&mut k.stone, ("marsh_daub", 2.6));
+    let sewers = std::mem::replace(&mut k.stone, ("marsh_daub", 4.4));
     for (id, street, out, lived_in) in HOUSES {
         front(k, id, street, Z * out, lived_in.then(lamplight))?;
         home(k, id, Z * out)?;
@@ -319,6 +343,7 @@ fn counting_houses(k: &mut Works) -> EngineResult<()> {
         let mut h = House::new(k.room(id)?, out);
         let mut g = Rng::new(h.seed(91 + id.len() as u64));
         let [l, r, d] = h.walls;
+        h.boards(k)?;
         h.beams(k)?;
         let (a, half) = if id == "paid_room" { (-l + 1.9, 1.2) } else { (r - 1.8, 1.2) };
         if id != "tally_house" {
@@ -361,6 +386,20 @@ fn row(k: &mut Works) -> EngineResult<()> {
         };
         washing(&mut m, a, b, i, &mut k.rng)?;
     }
+    for (i, x) in STRINGS.into_iter().enumerate() {
+        let ends = [-1., 1.].map(|s| room.wall(at(x, 6.2, ROW_Z), Z * s, 14.).map(|p| p + Z * s * 0.3));
+        let [Some(a), Some(b)] = ends else {
+            return Err(bad(format!("no walls for the lanterns at {x} in Halfpenny Row")));
+        };
+        let middle = string(&mut m, a, b, 1.0, 6, i)?;
+        m.lamps.push((middle, amber(), 16., 13.));
+    }
+    // Unpaid bills, most of them where the houses stand.
+    let street = at(-1532., 0., ROW_Z);
+    for side in BOTH {
+        fallen(&mut m, &room, [street.x, street.z + side * 4.6], [26., 1.8], 70, &mut k.rng)?;
+    }
+    fallen(&mut m, &room, [street.x, street.z], [26., 3.], 30, &mut k.rng)?;
     k.lay(m, vec![room.place()])
 }
 
@@ -477,6 +516,7 @@ fn scales(k: &mut Works) -> EngineResult<()> {
     if let Some(p) = room.wall(Vec3::new(-3.8, 2.2, 0.), -Z, 20.) {
         bills(&mut m, Some(&room), p + Z * 0.05, Z, [1.3, 0.7], 9, &mut k.rng)?;
     }
+    fallen(&mut m, &room, [0., 0.], [10., 10.], 70, &mut k.rng)?;
     k.lay(m, vec![room.place()])
 }
 
@@ -547,6 +587,21 @@ fn gate(k: &mut Works) -> EngineResult<()> {
     k.lay(m, vec![room.place()])
 }
 
+/// Lanterns on a string that hangs `sag` metres deep, `n` of them, and the light they give.
+fn string(m: &mut Casting, a: Vec3, b: Vec3, sag: f32, n: usize, turn: usize) -> EngineResult<Vec3> {
+    let on = |t: f32| a.lerp(b, t) - Y * sag * 4. * t * (1. - t);
+    for i in 0..16 {
+        beam(&mut m.enamel, on(i as f32 / 16.), on((i + 1) as f32 / 16.), 0.03, rgb(120, 104, 80))?;
+    }
+    for i in 0..n {
+        let p = on((i + 1) as f32 / (n + 1) as f32);
+        let tint = [rgb(255, 178, 88), rgb(255, 122, 70), rgb(255, 206, 120)][(i + turn) % 3];
+        beam(&mut m.bronze, p, p - Y * 0.16, 0.02, old_iron())?;
+        lathe(&mut m.light, p - Y * 0.3, [Y, X], &[(-0.17, 0.05, 0.), (-0.1, 0.12, 0.), (0.06, 0.13, 0.), (0.15, 0.05, 0.)], 8, |_| tint)?;
+    }
+    Ok(on(0.5) - Y * 0.5)
+}
+
 /// Strings of lanterns over the pit, from the pillars to both ends of the bridge.
 fn bridge(k: &mut Works) -> EngineResult<()> {
     const HIGH: f32 = 14.2;
@@ -557,19 +612,22 @@ fn bridge(k: &mut Works) -> EngineResult<()> {
         // Both ends are looked for, so that no string ends in the air.
         let b = room.wall(a.lerp(b, 0.5), (b - a).normalize(), 20.).ok_or_else(|| bad("a string of lanterns has no far wall"))? + (b - a).normalize() * 0.3;
         let a = room.wall(a.lerp(b, 0.4), (a - b).normalize(), 20.).ok_or_else(|| bad("a string of lanterns has no pillar"))? + (a - b).normalize() * 0.3;
-        let on = |t: f32| a.lerp(b, t) - Y * 4.6 * t * (1. - t);
-        for i in 0..16 {
-            beam(&mut m.enamel, on(i as f32 / 16.), on((i + 1) as f32 / 16.), 0.03, rgb(120, 104, 80))?;
-        }
-        for (i, t) in [0.2, 0.4, 0.6, 0.8].into_iter().enumerate() {
-            let p = on(t);
-            let tint = [rgb(255, 178, 88), rgb(255, 122, 70), rgb(255, 206, 120)][(i + n) % 3];
-            beam(&mut m.bronze, p, p - Y * 0.16, 0.02, old_iron())?;
-            lathe(&mut m.light, p - Y * 0.3, [Y, X], &[(-0.17, 0.05, 0.), (-0.1, 0.12, 0.), (0.06, 0.13, 0.), (0.15, 0.05, 0.)], 8, |_| tint)?;
-        }
-        m.lamps.push((on(0.5) - Y * 0.5, amber(), 9., 12.));
+        let middle = string(&mut m, a, b, 1.15, 4, n)?;
+        m.lamps.push((middle, amber(), 9., 12.));
     }
     k.lay(m, vec![room.place()])
+}
+
+/// `n` bills that somebody threw away: the middle of the piece of floor, and half of it.
+fn fallen(m: &mut Casting, room: &Room, mid: [f32; 2], half: [f32; 2], n: usize, rng: &mut Rng) -> EngineResult<()> {
+    for _ in 0..n {
+        let [x, z] = [0, 1].map(|i| mid[i] + rng.range([-1., 1.]) * half[i]);
+        let Some(p) = room.floor(Vec3::new(x, 0., z)) else { continue };
+        let along = Vec3::new(rng.range([-1., 1.]), 0., rng.range([-1., 1.])).normalize_or(X);
+        let size = Vec3::new(rng.range([0.11, 0.17]), rng.range([0.16, 0.24]), 0.006);
+        block(&mut m.cloth, p + Y * 0.012, [along.cross(Y), along, Y], size, dimmed(paper(rng), 0.8), SAWN, rng)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
