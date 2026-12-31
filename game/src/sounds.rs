@@ -185,6 +185,9 @@ pub struct CreatureSounds {
     pub family: Option<String>,
     #[serde(default)]
     pub pitch: Option<f32>,
+    /// What it calls with over a distance, instead of its family's howl (a horn blower's horn).
+    #[serde(default)]
+    pub far: Option<String>,
 }
 
 /// A bow's shot: the string at release and the arrow striking.
@@ -500,6 +503,8 @@ pub struct SoundBook {
     pub doors: BTreeMap<DoorLook, DoorSounds>,
     /// What enemies come out of, by `mobs.json` `sources`.
     pub sources: BTreeMap<String, SourceSounds>,
+    /// A dead captain's pipe, that gets his crew out of their graves.
+    pub captain_pipes: String,
     /// World events, by the moment ([`crate::events`]).
     pub events: EventSounds,
     pub animals: AnimalSounds,
@@ -581,6 +586,8 @@ pub const UI_SOUNDS: &[&str] = &[
     "attune",
     "discover",
     "combat_start",
+    "light_turns",
+    "light_returns",
     "death",
     "revive",
 ];
@@ -724,6 +731,7 @@ impl SoundBook {
                 None => problems.push(format!("sources: no line for {id}")),
             }
         }
+        sets.push(("captain_pipes".to_owned(), &self.captain_pipes));
         sets
     }
 
@@ -813,11 +821,10 @@ impl SoundBook {
             }
         }
         for (k, c) in &self.creatures {
-            if let Some(f) = &c.family {
-                if !self.families.contains_key(f) {
-                    out.push(format!("creatures.{k}: unknown family `{f}`"));
-                }
+            if let Some(f) = c.family.as_ref().filter(|f| !self.families.contains_key(*f)) {
+                out.push(format!("creatures.{k}: unknown family `{f}`"));
             }
+            c.far.iter().for_each(|far| w!(format!("creatures.{k}.far"), far));
             if rules.creature(k).is_err() && rules.pet(k).is_err() {
                 out.push(format!("creatures.{k}: unknown creature or summon"));
             }
@@ -1049,11 +1056,8 @@ impl SoundBook {
     /// How a creature of the bestiary sounds.
     pub fn creature_voice(&self, creature: &str, family: &str) -> Option<Voice> {
         let f = self.families.get(self.family_of(creature, family))?;
-        let pitch = self
-            .creatures
-            .get(creature)
-            .and_then(|c| c.pitch)
-            .unwrap_or(f.pitch);
+        let own = self.creatures.get(creature);
+        let pitch = own.and_then(|c| c.pitch).unwrap_or(f.pitch);
         Some(Voice {
             swing: f.swing.clone(),
             hit: f.hit.clone(),
@@ -1065,7 +1069,7 @@ impl SoundBook {
             hurt: f.hurt.clone(),
             death: f.death.clone(),
             aggro: f.aggro.clone(),
-            far: f.far.clone(),
+            far: own.and_then(|c| c.far.clone()).or(f.far.clone()),
             shout: f.aggro.clone().or(f.attack.clone()),
             fall: f.fall.clone(),
             pitch,
@@ -1155,7 +1159,7 @@ impl SoundBook {
         let at_player = |who: PlayerId, set: &str| cast.unit_of(who).map(|u| Cue::at(set, u));
         match e {
             Event::Fight(fe) => self.fight_cues(fe, cast, own, &mut out),
-            Event::AlarmRaised { by, .. } | Event::CrewSays { by, word: CrewWord::FindsBody | CrewWord::Calls } => {
+            Event::AlarmRaised { by, .. } | Event::CrewSays { by, word: CrewWord::FindsBody | CrewWord::Calls | CrewWord::Scents } => {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.far.as_ref().or(v.aggro.as_ref())?, *by).tuned(v.pitch))));
             }
@@ -1163,7 +1167,8 @@ impl SoundBook {
                 let of = cast.source(*by).and_then(|id| self.sources.get(&id));
                 out.extend(of.map(|s| Cue::at(if *word == CrewWord::Stirs { &s.stirs } else { &s.opens }, *by)));
             }
-            Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops | CrewWord::GetsUp } => {
+            Event::CrewSays { by, word: CrewWord::Pipes } => out.push(Cue::at(&self.captain_pipes, *by)),
+            Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops | CrewWord::GetsUp | CrewWord::Wakes | CrewWord::FliesOn } => {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));
             }
@@ -1241,6 +1246,9 @@ impl SoundBook {
             }
             Event::ProgressKeyFound { pulled: false, .. } => {
                 out.push(ui("item_pick"));
+            }
+            Event::LightTurns { who, dark, .. } if *who == own => {
+                out.push(ui(if *dark { "light_turns" } else { "light_returns" }));
             }
             Event::HazardWarning { who, .. } if *who == own => {
                 out.push(ui("deny"));

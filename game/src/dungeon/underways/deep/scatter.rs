@@ -7,6 +7,13 @@ use solvane_areas::noise::Rng;
 
 pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
     let mut occupied = lit(w);
+    let own = d.places.len();
+    crate::dungeon::landmarks::lanterncap::dress(w, d);
+    for stand in &d.places[own..] {
+        if let Some((at, _)) = stand.chamber.as_deref().and_then(|id| w.chamber_spot(id, stand.at).ok()) {
+            occupied.push((at, BERTH_M));
+        }
+    }
     for piece in &w.file().pieces {
         let PieceKind::Chamber { size, .. } = &piece.kind else {
             continue;

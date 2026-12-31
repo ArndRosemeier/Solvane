@@ -116,3 +116,63 @@ fn the_monster_density_decides_how_many_hang_there() {
     let count = |d| cave(d, vec![some()]).0.camp_mobs.values().flatten().count();
     assert_eq!((count(Population::Low), count(Population::Normal), count(Population::High)), (1, 1, 2));
 }
+
+#[test]
+fn a_statue_wakes_for_whoever_comes_near_and_is_stone_again_in_its_place() {
+    let guard = serde_json::json!([{"creature": "lens_ward", "level": 10, "statue": 4, "yaw_deg": 70}]);
+    let (mut h, who) = cave(Population::Low, vec![camp("hall", 0., guard)]);
+    let unit = mob(&h, "hall").unit;
+    assert!(h.waits_unnoticed(who, mob(&h, "hall")));
+    h.put_player(who, [6., 0., 0.], 0.);
+    run(&mut h, 2.);
+    assert!(mob(&h, "hall").hangs_up() && !h.fight.unit(unit).engaged());
+    h.put_player(who, [3., 0., 0.], 0.);
+    run(&mut h, 0.2);
+    assert!(!mob(&h, "hall").hangs_up() && h.fight.unit(unit).engaged());
+    assert!(h.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { by, word: CrewWord::Wakes } if by == unit)));
+    h.put_player(who, [9., 0., 0.], 0.);
+    run(&mut h, 1.);
+    assert!(flat::dist(mob(&h, "hall").feet, [0.; 3]) < 0.1, "it is not awake yet");
+    run(&mut h, 3.);
+    assert!(mob(&h, "hall").feet[0] > 1., "then it comes");
+    let foe = h.player(who).unwrap().unit;
+    h.fight.set_aggro_off(foe, true);
+    h.put_player(who, [30., 0., 0.], 0.);
+    run(&mut h, 25.);
+    let m = mob(&h, "hall");
+    assert!(m.hangs_up() && flat::dist(m.feet, m.home) < HOME_M && (m.yaw_deg - 70.).abs() < 1., "{m:?}");
+}
+
+#[test]
+fn one_with_further_roofs_breaks_off_twice_with_its_wounds_and_fights_to_the_end_at_the_last() {
+    let then = serde_json::json!([{"at": [40, 0], "y": 0, "near": 5}, {"at": [80, 0], "y": 0, "near": 5}]);
+    let saar = serde_json::json!([{"creature": "saar_the_lamplighter", "level": 12, "hangs": {"near": 7, "then": then}}]);
+    let (mut h, who) = cave(Population::Low, vec![camp("lens", 0., saar)]);
+    let unit = mob(&h, "lens").unit;
+    let max = h.fight.max_hp(unit);
+    for (place, x) in [(1, 0.), (2, 40.)] {
+        h.put_player(who, [x + 3., 0., 0.], 0.);
+        run(&mut h, 3.);
+        assert!(h.fight.unit(unit).engaged() && !mob(&h, "lens").hangs_up());
+        let share = 1. - place as f32 / 3.;
+        h.fight.keep_wounds(unit, share + 0.02);
+        run(&mut h, 0.3);
+        assert!(h.fight.unit(unit).engaged(), "it has some blood to lose here yet");
+        h.fight.keep_wounds(unit, share - 0.01);
+        h.take_events();
+        run(&mut h, 0.2);
+        assert!(!h.fight.unit(unit).engaged() && mob(&h, "lens").returning, "it breaks off");
+        assert!(h.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { by, word: CrewWord::FliesOn } if by == unit)));
+        h.put_player(who, [x + 3., 0., 200.], 0.);
+        run(&mut h, 40.);
+        let m = mob(&h, "lens");
+        assert!(m.hangs_up() && flat::dist(m.feet, [x + 40., 0., 0.]) < HOME_M, "it waits at the next: {:?}", m.feet);
+        let hp = h.fight.unit(unit).hp();
+        assert!(hp <= max * (share + 0.01), "with the wounds it has: {hp} of {max}, not {share}");
+    }
+    h.put_player(who, [83., 0., 0.], 0.);
+    run(&mut h, 3.);
+    h.fight.keep_wounds(unit, 0.01);
+    run(&mut h, 1.);
+    assert!(h.fight.unit(unit).engaged(), "there is nowhere left to go");
+}

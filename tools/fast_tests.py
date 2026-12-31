@@ -80,11 +80,13 @@ def run(name: str, exe: str, cwd: str):
 
 def alone(exe: str, cwd: str, test: str) -> float:
     """The best of up to five runs of a test on its own: what the test costs, not what
-    another program on the machine or a cold disk cache added to it."""
+    another program on the machine or a cold disk cache added to it. Two are enough for one that
+    only gets a warning: fifty of those run five times each cost more of the 2 minutes than all
+    the tests (1.197)."""
     best = float("inf")
-    for _ in range(5):
+    for n in range(5):
         best = min(best, alone_once(exe, cwd, test))
-        if best <= LIMIT_S:
+        if best <= LIMIT_S or n > 0 and best <= FAIL_S:
             break
     return best
 

@@ -155,19 +155,46 @@ fn a_crew_has_words_for_everything_and_those_that_call_have_a_voice_for_it() {
     use CrewWord::*;
     let rules = solvane_rules::test_rules();
     let animal = ["animal".to_string()];
-    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Drops] {
+    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Scents, Feeds, Drops, Wakes, Pipes, Slackens] {
         let says = |tags| rules.ai.crew.says(tags, word.key()).unwrap();
-        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Drops), "{word:?}");
+        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Scents | Feeds | Drops | Wakes | Pipes | Slackens), "{word:?}");
     }
     let data = solvane_base::repo::data();
     let sounds = crate::sounds::SoundBook::load(solvane_base::repo::game()).unwrap();
     let all = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
-    for crew in all.maps.values().flat_map(|m| &m.crews).filter(|c| c.calls) {
+    for crew in all.maps.values().flat_map(|m| &m.crews).filter(|c| c.calls || c.scents) {
         for m in crew.pairs.iter().flat_map(|p| &p.mobs) {
             let family = &rules.creature(&m.creature).unwrap().family;
             assert!(sounds.creature_voice(&m.creature, family).unwrap().far.is_some(), "{}: {} has no far call", crew.id, m.creature);
         }
     }
+}
+
+/// Blood draws the next of them, alone and only once it has smelled it. It feeds, half blind, and
+/// goes home. While one is on its way or fights, no other comes.
+#[test]
+fn blood_draws_beasts_one_after_the_other() {
+    let mut crew = Crew { scents: true, at_loss: AtLoss::Hold, ..made_up() };
+    crew.pairs.iter_mut().for_each(|p| p.mobs.truncate(1));
+    let mut d = den(Population::High, &crew);
+    d.run(1.0);
+    let (pairs, scent_s) = (d.band().walks.len(), d.h.rules.ai.crew.scent_s);
+    d.slay(Some(EAST));
+    d.run(scent_s - 3.0);
+    assert!(d.told.is_empty(), "nobody has smelled it yet: {:?}", d.told);
+    let hunts = |d: &Den| (0..pairs).filter(|i| d.band().walks[*i].task == Task::Blood).collect::<Vec<_>>();
+    d.until(5.0, |d| d.told == [CrewWord::Scents]);
+    let next = hunts(&d)[0];
+    // More blood while it is on its way brings nobody else.
+    d.slay(Some((1..pairs).find(|i| *i != next).unwrap()));
+    d.until(120.0, |d| d.told == [CrewWord::Scents, CrewWord::Feeds]);
+    assert_eq!(hunts(&d), [next]);
+    let beast = d.h.mobs[&d.units(Some(next))[0]].clone();
+    assert!(d.h.crew_notice_mult(&beast) < 0.6, "its head is down");
+    d.until(60.0, |d| d.band().walks[next].task == Task::Home);
+    assert_eq!(d.h.crew_notice_mult(&beast), 1.0);
+    d.until(60.0, |d| d.told.last() == Some(&CrewWord::Scents));
+    assert!(d.band().alarm.is_none() && !d.told.contains(&CrewWord::Searches));
 }
 
 #[test]

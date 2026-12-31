@@ -148,6 +148,11 @@ impl crate::wonders::BuiltFrame for SiteRules {
 }
 
 impl SiteRules {
+    /// A point of the estate's own frame (across, up over the gate, in) in the world.
+    pub fn point(&self, [u, h, v]: [f32; 3]) -> Vec3 {
+        self.site.point(u, h, v)
+    }
+
     pub fn inside(&self, p: Vec3) -> bool {
         self.site.0.inside(p.x, p.z) && (p.y - self.site.0.floor()).abs() < 12.
     }
@@ -174,7 +179,8 @@ impl SiteRules {
     /// Place authored sources without resolving remote patrols.
     pub fn population_sources(&self, file: &EncountersFile) -> Vec<Camp> {
         let mut camps = file.sources(SITE);
-        for camp in &mut camps {
+        // (What crews and clashes name is in world metres already, as in every other place.)
+        for camp in camps.iter_mut().filter(|c| c.crew.is_none()) {
             // A camp up in the manor names its floor's height over the gate.
             camp.y = camp.y.map(|h| self.site.0.floor() + h);
             camp.place_in_site(self.site.0.world(camp.at), self.site.yaw());

@@ -36,6 +36,14 @@ pub struct CrewAi {
     pub absent_s: f32,
     /// Of a crew that `calls`, one pair in this time (s) is heard on its way home.
     pub call_every_s: f32,
+    /// Of a crew that `scents`: blood spilt within `scent_m` of one of its ways draws the next of
+    /// them after `scent_s`, unless none of them was free for `scent_lasts_s`. It feeds for
+    /// `feeds_s` and notices only this share as far meanwhile.
+    pub scent_m: f32,
+    pub scent_s: f32,
+    pub scent_lasts_s: f32,
+    pub feeds_s: f32,
+    pub feeds_notice: f32,
     /// What whoever is near reads of them, by kind: the first list that names a tag of the
     /// speaker's family and has the word. The last names no tag and has every word.
     pub says: Vec<CrewLines>,
@@ -63,7 +71,7 @@ impl CrewAi {
         let sizes = [
             self.find_m, self.body_s, self.overdue, self.uneasy_s, self.uneasy_notice, self.uneasy_close,
             self.calm_s, self.hurry, self.hunt_look_s, self.at_loss_s, self.absent_s,
-            self.call_every_s,
+            self.call_every_s, self.scent_m, self.scent_s, self.scent_lasts_s, self.feeds_s, self.feeds_notice,
         ];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.overdue >= 1. && self.fight_at_once > 0 {
             Ok(())
@@ -105,7 +113,16 @@ impl NestAi {
     }
 }
 
-/// Whoever waits under a roof and drops (`ai.json` `hangs`).
+/// What the dark hour of a place does to whoever lives there (`ai.json` `dark_hour`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DarkHourAi {
+    /// It lasts as long as the light does.
+    pub stronger: crate::data::StatusDef,
+    pub note: String,
+}
+
+/// Whoever waits under a roof and drops, or as a statue and wakes (`ai.json` `hangs`).
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct HangAi {
@@ -113,22 +130,48 @@ pub struct HangAi {
     pub drops_s: f32,
     /// Down on the floor it gathers itself for so long (s) before it strikes.
     pub gathers_s: f32,
+    /// A statue needs this long (s) to wake, before it takes a step or strikes.
+    pub wakes_s: f32,
     /// Home again, it rests this long (s) and climbs back up when nobody is within `clear_m`.
     pub rests_s: f32,
     pub clear_m: f32,
     pub climbs_s: f32,
     /// None lets go over a visitor whom so many fight already.
     pub at_once: usize,
+    /// Whoever has one of these tags does not cling: a rope round the waist holds it.
+    pub on_a_rope: Vec<String>,
+    pub fire_eaters: FireEaters,
     pub note: String,
 }
 
+/// Who drinks the light of the lamps round it: they burn low where it is, and well again when it
+/// has gone. Under a roof it hangs by its feet, head down, and cinders fall from its mouth.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FireEaters {
+    /// Whoever has one of these tags.
+    pub tags: Vec<String>,
+    /// Lamps this near (m) burn low, at this share of their strength while it waits.
+    pub lamps_m: f32,
+    pub waits: f32,
+    /// The same while it is down on the floor: one has to see the fight.
+    pub fights: f32,
+}
+
 impl HangAi {
+    /// Whether a rope holds somebody with those tags, and no claws.
+    pub fn roped(&self, has: impl Fn(&str) -> bool) -> bool {
+        self.on_a_rope.iter().any(|tag| has(tag))
+    }
+
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
-        let sizes = [self.drops_s, self.gathers_s, self.rests_s, self.clear_m, self.climbs_s];
-        if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.at_once > 0 {
+        let sizes = [self.drops_s, self.gathers_s, self.wakes_s, self.rests_s, self.clear_m, self.climbs_s];
+        let eats = &self.fire_eaters;
+        let shares = [eats.waits, eats.fights].into_iter().all(|n| (0. ..=1.).contains(&n));
+        if sizes.into_iter().chain([eats.lamps_m]).all(|n| n.is_finite() && n > 0.) && shares && self.at_once > 0 {
             Ok(())
         } else {
-            Err(LoadError("ai.hangs needs positive values".into()))
+            Err(LoadError("ai.hangs needs positive values, and shares of light from 0 to 1".into()))
         }
     }
 }

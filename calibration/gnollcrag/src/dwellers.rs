@@ -6,11 +6,11 @@
 use super::{bad, root, setting};
 use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
-use solvane_game::bodies::hangs::{between, Hung, Threads};
-use solvane_game::bodies::{moves::Doing, CreatureModels};
+use solvane_game::bodies::hangs::{between, By, Hung, Threads};
+use solvane_game::bodies::{lamps_low::LampsLow, moves::Doing, CreatureModels};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::fx_bodies::FxBody;
-use solvane_rules::crew::HangAi;
+use solvane_rules::Rules;
 use std::path::Path;
 
 /// One creature: its model and where it stands.
@@ -29,8 +29,11 @@ pub struct Dwellers {
     doing: Doing,
     /// What each trails, glows or carries (`volumes` of its look).
     bodies: Vec<(EntityId, FxBody)>,
-    ai: HangAi,
+    rules: Rules,
     drop: Option<f32>,
+    /// Who drinks the light, and whether it waits.
+    eaters: Vec<(Vec3, bool)>,
+    lamps: LampsLow,
 }
 
 impl Dwellers {
@@ -79,10 +82,10 @@ impl Dwellers {
             d.roof = Some(roof.ok_or_else(|| bad(format!("no roof over the {} at {}", d.model, d.at)))?[0]);
         }
         let drop = setting("GNOLL_DROP").map(|t| t.parse().map_err(|e| bad(format!("GNOLL_DROP: {e}")))).transpose()?;
-        let ai = solvane_rules::Rules::load(data).map_err(bad)?.ai.hangs.clone();
+        let rules = Rules::load(data).map_err(bad)?;
         let act = setting("GNOLL_ACT").unwrap_or_default();
         let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
-        Ok(Some(Self { models, all, doing, bodies: vec![], ai, drop }))
+        Ok(Some(Self { models, all, doing, bodies: vec![], rules, drop, eaters: vec![], lamps: LampsLow::default() }))
     }
 
     pub fn spawn(&mut self, world: &mut World) -> EngineResult<()> {
@@ -92,8 +95,16 @@ impl Dwellers {
             let place = Place::new(d.at.x, d.at.y, d.at.z).with_yaw_deg(d.yaw_deg).with_scale(m.scale);
             let place = match d.roof {
                 Some(roof) => {
-                    let up = Hung::default().pose(world, &mut threads, &self.ai, (i, true), place, m.height_m, 0., || Some(roof))?;
-                    self.drop.map_or(up, |down| between(place, roof, m.height_m, down))
+                    let ai = &self.rules.ai.hangs;
+                    let boss = self.rules.bestiary.bosses.iter().find(|b| b.id == d.creature);
+                    let family = boss.map_or_else(|| self.rules.creature(&d.creature).map(|c| &c.family), |b| Ok(&b.family));
+                    let kind = family.and_then(|f| self.rules.family(f)).map_err(bad)?;
+                    let by = By::of(ai, |tag| kind.tags.iter().any(|t| t == tag));
+                    if by == By::Feet {
+                        self.eaters.push((d.at, self.drop.is_none()));
+                    }
+                    let up = Hung::default().pose(world, &mut threads, (ai, by), (i, true), place, m.height_m, 0., || Some(roof))?;
+                    self.drop.map_or(up, |down| between(by, place, roof, m.height_m, down))
                 }
                 None => place,
             };
@@ -114,6 +125,6 @@ impl Dwellers {
             let scale = self.models.models[&d.model].scale;
             fx.update(world, *body, medium, d.at, d.yaw_deg, scale, true, frame.time, frame.dt, i as u32)?;
         }
-        Ok(())
+        self.lamps.update(world, &self.rules.ai.hangs.fire_eaters, &self.eaters, frame.dt)
     }
 }

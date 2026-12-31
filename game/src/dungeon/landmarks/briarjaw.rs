@@ -48,13 +48,13 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     for (id, at, thick) in ROOTS {
         let room = k.room(id)?;
         let at = Vec3::new(at[0] * room.size.x, 0., at[1] * room.size.z);
-        pillar(&mut k, &room, at, thick)?;
+        pillar(&mut k, &room, at, thick, [old_root(), rubbed()])?;
     }
     for (id, n, size) in BEDS {
         beds(&mut k, id, n, size)?;
     }
     for id in ["room_0", "room_1", "room_3", "whelping_den", "watchers_hide"] {
-        hanging(&mut k, id)?;
+        hanging(&mut k, id, old_root())?;
     }
     high_bed(&mut k)?;
     hide(&mut k)?;
@@ -64,7 +64,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
 }
 
 /// Fleece caught on something: a few soft lumps grown together.
-fn tuft(m: &mut Mesh, at: Vec3, size: f32, k: &mut Works) -> EngineResult<()> {
+pub(super) fn tuft(m: &mut Mesh, at: Vec3, size: f32, k: &mut Works) -> EngineResult<()> {
     for _ in 0..5 {
         let off = Vec3::new(k.rng.range([-1., 1.]), k.rng.range([-1.1, 0.5]), k.rng.range([-1., 1.])) * size * 0.7;
         boss(m, at + off, size * k.rng.range([0.45, 0.8]), dimmed(wool(), k.rng.range([0.72, 1.05])))?;
@@ -74,7 +74,7 @@ fn tuft(m: &mut Mesh, at: Vec3, size: f32, k: &mut Works) -> EngineResult<()> {
 
 /// A fleece on the ground, `r` metres about: a matted hide, and locks that
 /// curl up out of it.
-fn fleece(m: &mut Mesh, at: Vec3, r: f32, k: &mut Works) -> EngineResult<()> {
+pub(super) fn fleece(m: &mut Mesh, at: Vec3, r: f32, k: &mut Works) -> EngineResult<()> {
     let tint = rgb(206, 190, 160).lerp(rgb(128, 110, 88), k.rng.f32());
     drift(m, at + Y * 0.09, [r, r * 0.72], 0.1, k.rng.next_u64(), [tint, dimmed(tint, 0.7)])?;
     for i in 0..(r * 60.) as usize {
@@ -91,7 +91,7 @@ fn fleece(m: &mut Mesh, at: Vec3, r: f32, k: &mut Works) -> EngineResult<()> {
 
 /// A path through six points, bent as smoothly as a root bends, in short steps:
 /// what sits on a cane has to know where the cane is.
-fn bent(path: [(Vec3, f32); 6]) -> [(Vec3, f32); 21] {
+pub(super) fn bent(path: [(Vec3, f32); 6]) -> [(Vec3, f32); 21] {
     std::array::from_fn(|k| {
         let (i, t) = ((k / 4).min(4), if k == 20 { 1. } else { (k % 4) as f32 / 4. });
         let at = |j: usize| path[j.min(5)];
@@ -183,7 +183,7 @@ fn jaws(k: &mut Works) -> EngineResult<()> {
 }
 
 /// Living wood in its bark.
-fn barked(m: &mut Mesh) -> EngineResult<Mesh> {
+pub(super) fn barked(m: &mut Mesh) -> EngineResult<Mesh> {
     let mut wood = std::mem::take(m);
     if wood.face_count() > 0 {
         super::finish::bark()?.apply_scaled(&mut wood, 1.1)?;
@@ -192,7 +192,7 @@ fn barked(m: &mut Mesh) -> EngineResult<Mesh> {
 }
 
 /// Wool, leaves and blankets.
-fn soft(m: &mut Mesh) -> EngineResult<()> {
+pub(super) fn soft(m: &mut Mesh) -> EngineResult<()> {
     if m.face_count() > 0 {
         super::finish::cloth()?.apply_triplanar(m)?;
     }
@@ -201,7 +201,7 @@ fn soft(m: &mut Mesh) -> EngineResult<()> {
 
 /// Roots grown round each other from the floor into the roof, rubbed bright
 /// where the pack goes by, its hair stuck in the bark.
-fn pillar(k: &mut Works, room: &Room, at: Vec3, thick: f32) -> EngineResult<()> {
+pub(super) fn pillar(k: &mut Works, room: &Room, at: Vec3, thick: f32, [bark, bare]: [Color; 2]) -> EngineResult<()> {
     let roof = roof_over(room, at.x, at.z);
     let mut m = Casting::default();
     const N: usize = 13;
@@ -218,7 +218,7 @@ fn pillar(k: &mut Works, room: &Room, at: Vec3, thick: f32) -> EngineResult<()> 
             let y = -0.5 + (roof + 1.3) * t;
             (at + Vec3::new(a.sin() * out, y, a.cos() * out), r * (1. + 0.45 * ends))
         });
-        root(&mut m.enamel, path, 0.75, dimmed(old_root(), k.rng.range([0.72, 1.05])))?;
+        root(&mut m.enamel, path, 0.75, dimmed(bark, k.rng.range([0.72, 1.05])))?;
         // The same root again between knee and shoulder, a hair thicker and bare.
         let spot = |y: f32| {
             let t = ((y + 0.5) / (roof + 1.3)).clamp(0., 1.) * (N - 1) as f32;
@@ -226,7 +226,7 @@ fn pillar(k: &mut Works, room: &Room, at: Vec3, thick: f32) -> EngineResult<()> 
             path[i].0.lerp(path[(i + 1).min(N - 1)].0, f)
         };
         let worn: [(Vec3, f32); 7] = std::array::from_fn(|i| (spot(0.45 + 0.2 * i as f32), r * [0.6, 1., 1.1, 1.13, 1.1, 1., 0.6][i]));
-        root(&mut m.bronze, worn, 0.12, dimmed(rubbed(), k.rng.range([0.85, 1.1])))?;
+        root(&mut m.bronze, worn, 0.12, dimmed(bare, k.rng.range([0.85, 1.1])))?;
         for _ in 0..7 {
             let y = k.rng.range([0.7, 1.35]);
             let a = k.rng.f32() * TAU;
@@ -238,17 +238,21 @@ fn pillar(k: &mut Works, room: &Room, at: Vec3, thick: f32) -> EngineResult<()> 
     let half = thick * 0.52;
     m.stops.push((at + Y * roof * 0.5, Vec3::new(half, roof * 0.5, half)));
     super::finish::old_bone()?.apply_scaled(&mut m.bronze, 0.9)?;
-    let (bare, bark) = (std::mem::take(&mut m.bronze), barked(&mut m.enamel)?);
-    k.show(bare, vec![room.place()]);
-    k.show(bark, vec![room.place()]);
+    let (worn, grown) = (std::mem::take(&mut m.bronze), barked(&mut m.enamel)?);
+    k.show(worn, vec![room.place()]);
+    k.show(grown, vec![room.place()]);
     soft(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
 }
 
+/// Its rim of earth, and the leaves in it, dry and damp.
+fn bedding() -> [Color; 3] {
+    [rgb(214, 190, 164), rgb(128, 92, 54), rgb(84, 62, 42)]
+}
+
 /// A hollow trodden into the floor and lined with leaves and fleece.
-fn bed(m: &mut Casting, at: Vec3, size: f32, seed: u64, k: &mut Works) -> EngineResult<()> {
-    let leaves = [rgb(128, 92, 54), rgb(84, 62, 42)];
-    drift(&mut m.cloth, at, [1.25 * size, 1.05 * size], 0.13, seed, leaves)?;
+pub(super) fn bed(m: &mut Casting, at: Vec3, size: f32, seed: u64, [rim_of, dry, damp]: [Color; 3], k: &mut Works) -> EngineResult<()> {
+    drift(&mut m.cloth, at, [1.25 * size, 1.05 * size], 0.13, seed, [dry, damp])?;
     let turn = k.rng.f32() * TAU;
     let rim: [(Vec3, f32); 12] = std::array::from_fn(|i| {
         let a = turn + TAU * 0.86 * i as f32 / 11.;
@@ -256,7 +260,7 @@ fn bed(m: &mut Casting, at: Vec3, size: f32, seed: u64, k: &mut Works) -> Engine
         let thick = 0.05 + size.min(1.3) * 0.08 * if i == 0 || i == 11 { 0.35 } else { 1. + 0.2 * (a * 5.).sin() };
         (at + Vec3::new(a.sin() * r * 1.12, 0.01, a.cos() * r), thick)
     });
-    root(&mut m.stone, rim, 0.35, rgb(214, 190, 164))?;
+    root(&mut m.stone, rim, 0.35, rim_of)?;
     for _ in 0..3 {
         let a = k.rng.f32() * TAU;
         let p = at + Vec3::new(a.sin(), 0., a.cos()) * size * k.rng.range([0.2, 0.7]);
@@ -270,7 +274,7 @@ fn beds(k: &mut Works, id: &str, n: usize, size: f32) -> EngineResult<()> {
     let mut m = Casting::default();
     for (i, foot) in k.feet(&room, n, 1.9 * size, 3.4).into_iter().enumerate() {
         let s = size * k.rng.range([0.85, 1.1]);
-        bed(&mut m, foot.at, s, 0x6b1a ^ (i as u64) << 3 ^ n as u64, k)?;
+        bed(&mut m, foot.at, s, 0x6b1a ^ (i as u64) << 3 ^ n as u64, bedding(), k)?;
     }
     soft(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
@@ -282,7 +286,7 @@ fn high_bed(k: &mut Works) -> EngineResult<()> {
     let room = k.room("room_3")?;
     let mut m = Casting::default();
     let at = Vec3::new(-0.36 * room.size.x, 0., 0.36 * room.size.z);
-    bed(&mut m, at, 2.1, 0x91a7, k)?;
+    bed(&mut m, at, 2.1, 0x91a7, bedding(), k)?;
     for i in 0..9 {
         let a = i as f32 * 2.4;
         let p = at + Vec3::new(a.sin(), 0., a.cos()) * (0.5 + 0.17 * i as f32);
@@ -297,7 +301,7 @@ fn high_bed(k: &mut Works) -> EngineResult<()> {
 }
 
 /// Rootlets out of the roof, well over every head.
-fn hanging(k: &mut Works, id: &str) -> EngineResult<()> {
+pub(super) fn hanging(k: &mut Works, id: &str, bark: Color) -> EngineResult<()> {
     let room = k.room(id)?;
     let mut m = Casting::default();
     let n = (room.size.x * room.size.z * 0.55) as usize;
@@ -316,16 +320,16 @@ fn hanging(k: &mut Works, id: &str) -> EngineResult<()> {
         let turn = sway.cross(Y);
         let down = |t: f32| top - Y * (0.3 + long * t);
         let path = [(top, thick), (down(0.25) + sway * 0.7, thick * 0.85), (down(0.5) + sway * 0.4 + turn * 0.5, thick * 0.6), (down(0.8) + sway * 0.9 + turn * 0.2, thick * 0.35), (down(1.) + sway * 0.7, 0.005)];
-        root(&mut m.enamel, path, 0.3, dimmed(old_root(), k.rng.range([0.6, 1.])))?;
+        root(&mut m.enamel, path, 0.3, dimmed(bark, k.rng.range([0.6, 1.])))?;
         // Hair roots off it, from the points it is sure to go through.
         for (from, _) in &path[1..4] {
             let from = *from;
             let out = Vec3::new(k.rng.range([-1., 1.]), -0.7, k.rng.range([-1., 1.])) * long * 0.2;
-            root(&mut m.enamel, [(from, thick * 0.35), (from + out, 0.008), (from + out * 1.4 - Y * long * 0.12, 0.004)], 0., old_root())?;
+            root(&mut m.enamel, [(from, thick * 0.35), (from + out, 0.008), (from + out * 1.4 - Y * long * 0.12, 0.004)], 0., bark)?;
         }
     }
-    let bark = barked(&mut m.enamel)?;
-    k.show(bark, vec![room.place()]);
+    let roots = barked(&mut m.enamel)?;
+    k.show(roots, vec![room.place()]);
     k.lay(m, vec![room.place()])
 }
 

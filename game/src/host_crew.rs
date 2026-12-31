@@ -14,6 +14,8 @@ mod leaving;
 mod mind;
 #[path = "host_crew/runner.rs"]
 mod runner;
+#[path = "host_crew/scent.rs"]
+mod scent;
 #[cfg(test)]
 #[path = "host_crew/tests.rs"]
 mod tests;
@@ -53,8 +55,20 @@ pub enum CrewWord {
     Strains,
     /// Not of a crew: it lets go of the roof (host_hangs.rs).
     Drops,
+    /// Not of a crew: what stood there like a statue wakes (host_hangs.rs).
+    Wakes,
+    /// Not of a crew: it has bled enough here and goes on to its next roof (host_hangs.rs).
+    FliesOn,
     /// A pair turns for home and calls out, heard from afar (a crew that `calls`).
     Calls,
+    /// It has smelled blood and is on its way there, heard from afar (a crew that `scents`).
+    Scents,
+    /// It is there, and has its head down.
+    Feeds,
+    /// Not of a crew: a captain calls the next of the dead who lie with him (host_nests/captain.rs).
+    Pipes,
+    /// One of them falls, because the captain has.
+    Slackens,
 }
 
 impl CrewWord {
@@ -73,7 +87,13 @@ impl CrewWord {
             Self::Stirs => "stirs",
             Self::Strains => "strains",
             Self::Drops => "drops",
+            Self::Wakes => "wakes",
+            Self::FliesOn => "flies_on",
             Self::Calls => "calls",
+            Self::Scents => "scents",
+            Self::Feeds => "feeds",
+            Self::Pipes => "pipes",
+            Self::Slackens => "slackens",
         }
     }
 }
@@ -96,6 +116,8 @@ enum Task {
     Hunt,
     /// Sent somewhere by others ([`Host::send_crew_pair`]).
     Errand,
+    /// Where blood was spilt.
+    Blood,
     Home,
     Leave,
 }
@@ -142,6 +164,7 @@ struct Band {
     /// Per pair, how many points of its way were before it when the crew last thought.
     ahead: Vec<Option<usize>>,
     leaving: Option<leaving::Leaving>,
+    scent: scent::Scent,
 }
 
 impl Band {
@@ -159,6 +182,7 @@ impl Band {
             called: f32::NEG_INFINITY,
             ahead: vec![None; crew.pairs.len()],
             leaving: None,
+            scent: scent::Scent::default(),
         }
     }
 
@@ -221,8 +245,12 @@ impl Host {
 
     /// How much farther a member notices while its crew is uneasy.
     pub(super) fn crew_notice_mult(&self, m: &super::Mob) -> f32 {
-        let uneasy = self.band_of(m.camp).is_some_and(|b| b.uneasy(self.time_s()));
-        if uneasy { self.rules.ai.crew.uneasy_notice } else { 1.0 }
+        let Some(band) = self.band_of(m.camp) else { return 1.0 };
+        let pair = self.camps[m.camp].crew.as_ref().and_then(|p| p.pair);
+        if pair.is_some_and(|i| band.walks[i].feeds()) {
+            return self.rules.ai.crew.feeds_notice;
+        }
+        if band.uneasy(self.time_s()) { self.rules.ai.crew.uneasy_notice } else { 1.0 }
     }
 
     /// Whether so many of this camp's crew fight already that a call brings no more.

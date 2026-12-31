@@ -27,49 +27,61 @@
   },
   "fares": {
    "eye": [
-    1765,
+    1758,
     -2.2,
-    -1497
+    -1503
    ],
    "look": [
+    1772,
+    -2.6,
+    -1498
+   ]
+  },
+  "fares_back": {
+   "eye": [
     1779,
-    -1.5,
-    -1501
+    -2.2,
+    -1498
+   ],
+   "look": [
+    1760,
+    -2.4,
+    -1503
    ]
   },
   "hulls": {
    "eye": [
-    1795,
+    1793,
     -6.2,
-    -1508
+    -1507
    ],
    "look": [
-    1817,
-    -4,
-    -1517
+    1815,
+    -5,
+    -1516
    ]
   },
-  "hulls_up": {
+  "ring": {
    "eye": [
-    1802,
-    -6.4,
-    -1511
+    1810,
+    -8.2,
+    -1532
+   ],
+   "look": [
+    1810,
+    -9.5,
+    -1548
+   ]
+  },
+  "ring_down": {
+   "eye": [
+    1801.5,
+    -8.1,
+    -1542
    ],
    "look": [
     1812,
-    1,
-    -1514
-   ]
-  },
-  "bell": {
-   "eye": [
-    1811,
-    -7.2,
-    -1540
-   ],
-   "look": [
-    1812,
-    -2,
+    -19,
     -1553
    ]
   },
@@ -85,40 +97,100 @@
     -1480
    ]
   },
-  "landing": {
+  "hands": {
    "eye": [
-    1821,
+    1845,
     -14.2,
-    -1476
+    -1528
    ],
    "look": [
-    1802,
-    -13.5,
-    -1461
+    1846,
+    -15,
+    -1545
+   ]
+  },
+  "well": {
+   "eye": [
+    1818,
+    -19.2,
+    -1546
+   ],
+   "look": [
+    1808,
+    -16,
+    -1556
+   ]
+  },
+  "well_up": {
+   "eye": [
+    1814,
+    -19.2,
+    -1540
+   ],
+   "look": [
+    1810,
+    -6,
+    -1549
+   ]
+  },
+  "landing": {
+   "eye": [
+    1811,
+    -23,
+    -1586
+   ],
+   "look": [
+    1800,
+    -23.5,
+    -1604
    ]
   },
   "ferry": {
    "eye": [
-    1812,
-    -14.2,
-    -1471
+    1822,
+    -23,
+    -1612
    ],
    "look": [
-    1800,
-    -15,
-    -1457
+    1797,
+    -24,
+    -1600
    ]
   },
-  "bilge": {
+  "over_water": {
    "eye": [
-    1786,
-    -13.2,
-    -1454
+    1785,
+    -24.4,
+    -1602
    ],
    "look": [
-    1808,
-    -12,
-    -1465
+    1756,
+    -23.5,
+    -1606
+   ]
+  },
+  "far_bank": {
+   "eye": [
+    1758,
+    -23.2,
+    -1610
+   ],
+   "look": [
+    1785,
+    -23.5,
+    -1602
+   ]
+  },
+  "sixth": {
+   "eye": [
+    1759,
+    -12.7,
+    -1541
+   ],
+   "look": [
+    1762,
+    -13.5,
+    -1562
    ]
   }
  },
@@ -166,8 +238,8 @@
    182,
    190
   ],
-  "mist_strength": 0.045,
-  "mist_per_m": 0.02
+  "mist_strength": 0.05,
+  "mist_per_m": 0.028
  },
  "dressing": {
   "props": {
@@ -246,8 +318,8 @@
     "prop": "bench",
     "in": "fare_house",
     "at": [
-     0.5,
-     -0.45
+     0.55,
+     -0.5
     ],
     "yaw_deg": 90,
     "scale": 1.0
@@ -257,7 +329,7 @@
     "in": "fare_house",
     "at": [
      -0.5,
-     -0.45
+     -0.42
     ],
     "yaw_deg": 90,
     "scale": 1.0
@@ -267,17 +339,57 @@
     "in": "fare_house",
     "at": [
      0.6,
-     0.6
+     0.62
     ],
     "yaw_deg": 20,
     "scale": 1.0
    },
    {
     "prop": "canvas",
+    "in": "fare_house",
+    "at": [
+     0.5,
+     0.36
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
     "in": "hull_row",
     "at": [
-     -0.55,
-     0.5
+     -0.5,
+     -0.3
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "hull_row",
+    "at": [
+     -0.5,
+     0.08
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "hull_row",
+    "at": [
+     0.45,
+     -0.5
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "hull_row",
+    "at": [
+     -0.5,
+     0.42
     ],
     "yaw_deg": 40,
     "scale": 1.3
@@ -286,8 +398,8 @@
     "prop": "barrel",
     "in": "hull_row",
     "at": [
-     0.6,
-     -0.55
+     0.5,
+     0.3
     ],
     "yaw_deg": 0,
     "scale": 1.0
@@ -296,8 +408,8 @@
     "prop": "crate",
     "in": "hull_row",
     "at": [
-     -0.6,
-     -0.4
+     0.48,
+     0.42
     ],
     "yaw_deg": 15,
     "scale": 1.0
@@ -324,32 +436,132 @@
    },
    {
     "prop": "bench",
-    "in": "dry_landing",
+    "in": "hands_hull",
     "at": [
-     0.55,
-     -0.2
+     0.18,
+     -0.06
     ],
-    "yaw_deg": 30,
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "hands_hull",
+    "at": [
+     0.02,
+     0.12
+    ],
+    "yaw_deg": 0,
+    "scale": 0.9
+   },
+   {
+    "prop": "crate",
+    "in": "hands_hull",
+    "at": [
+     0.2,
+     0.14
+    ],
+    "yaw_deg": 12,
     "scale": 1.0
    },
    {
     "prop": "bench",
     "in": "dry_landing",
     "at": [
-     0.45,
-     -0.5
+     0.62,
+     0.3
     ],
-    "yaw_deg": 50,
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "dry_landing",
+    "at": [
+     0.62,
+     -0.28
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "dry_landing",
+    "at": [
+     0.72,
+     0.05
+    ],
+    "yaw_deg": 90,
     "scale": 1.0
    },
    {
     "prop": "canvas",
     "in": "dry_landing",
     "at": [
-     0.6,
-     0.25
+     0.42,
+     0.62
     ],
     "yaw_deg": 120,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "dry_landing",
+    "at": [
+     0.5,
+     0.7
+    ],
+    "yaw_deg": 25,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "dry_landing",
+    "at": [
+     0.46,
+     -0.66
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "far_bank",
+    "at": [
+     0.55,
+     0.35
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "far_bank",
+    "at": [
+     -0.2,
+     -0.62
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "sixth_hull",
+    "at": [
+     0.3,
+     0.1
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "sixth_hull",
+    "at": [
+     -0.35,
+     -0.2
+    ],
+    "yaw_deg": 10,
     "scale": 1.0
    }
   ],
@@ -426,11 +638,51 @@
   ],
   "bare": [
    "bell_cellar",
-   "dry_landing"
+   "dry_landing",
+   "landing_deep",
+   "far_bank",
+   "sixth_hull",
+   "hands_hull",
+   "hull_row"
   ],
   "unlit": [
    "dry_landing",
-   "landing_deep"
+   "landing_deep",
+   "far_bank",
+   "sixth_hull",
+   "narrows",
+   "last_stair",
+   "bilge_way",
+   "landing_way",
+   "hull_row",
+   "ring_way"
   ]
- }
+ },
+ "mists": [
+  {
+   "in": "hull_row",
+   "high_m": 3.4,
+   "see_m": 20
+  },
+  {
+   "in": "rope_walk",
+   "high_m": 3.0,
+   "see_m": 20
+  },
+  {
+   "in": "bell_cellar",
+   "high_m": 5.0,
+   "see_m": 26
+  },
+  {
+   "in": "dry_landing",
+   "high_m": 4.0,
+   "see_m": 24
+  },
+  {
+   "in": "far_bank",
+   "high_m": 3.0,
+   "see_m": 20
+  }
+ ]
 }

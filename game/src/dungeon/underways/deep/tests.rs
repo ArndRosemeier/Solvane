@@ -86,7 +86,8 @@ fn each_district_reuses_its_own_stock_without_blocking_a_route() {
             .dressing
             .places
             .iter()
-            .skip(authored)
+            // (Lanterncap Wood has its own table and test.)
+            .skip(authored + crate::dungeon::landmarks::lanterncap::stands())
             .map(|p| {
                 let id = p.chamber.as_deref().unwrap();
                 let (at, _) = w.chamber_spot(id, p.at).unwrap();

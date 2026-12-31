@@ -23,11 +23,16 @@ People and other clever enemies can have a trade, like a small character class (
 | `pack_master` | marks a foe for the others and drives them on; bolas | break the call, step aside |
 | `cutpurse` | slips behind you and stabs, throws sand | turn round to the knife, turn away from the sand |
 | `lookout` | whistles for the whole den as soon as it sees somebody (2 s), then shoots from 18 m and throws its lamp | break the whistle or kill it first |
+| `horn_blower` | wakes the den like the lookout, but stands in the fight: drives its friends on, blows into the face of whoever is near | break the 2.5 s of the horn; step out of the blast |
 | `firebrand` | throws oil, then lights it; fire bottles, smoke | leave the oil; a fire spell of yours lights it under them |
 | `grave_caller` | raises each fallen friend once, at half health; hands out of the earth, drinks life | break the 3 s of the call, or kill it first |
 | `hexer` | makes every blow on you worse, wastes you away, stares you stiff | break the hexes, look away from the eye |
+| `lineman` | long casts of lightning, a live end round your legs, slows your hands, jolts a failing friend back into motion | close in, break the long casts; step out of the live end |
+| `squealer` | an animal: squeals for the next of its kind (2 s), nips the heel, bites harder when cornered | break the squeal or quiet it first |
+| `spitter` | an animal: spits from 12 m, makes the floor sting the eyes, leaps away once | step aside, close in |
+| `cap_tender` | a walking mushroom: shakes dust before it that blinds, roots whoever stays away, mends the friend beside it | walk out of the dust; break the mending |
 
-Every ability needs an entry in `answers`, and loading checks that the numbers allow it (a cast of 1.2 s to break; `dodgeable` as well to step aside; `target_faces` to look away, `target_turns_back` to keep facing). `arms` is the weapon in its loot, unless `loot.json` `arms` names the creature.
+Every ability needs an entry in `answers`, and loading checks that the numbers allow it (a cast of 1.2 s to break; `dodgeable` as well to step aside; `target_faces` to look away, `target_turns_back` to keep facing). `arms` (left out for an animal) is the weapon in its loot, unless `loot.json` `arms` names the creature.
 
 How a trade looks (weapon and clothes) is in `trades` of `data/looks/humanoids.json`. A creature gets it by one line there, `"in_trade": {"den_cutpurse": "cutpurse"}`, in the colours of its faction and from its peoples. One that needs clothes of its own has an entry under `creatures` instead.
 

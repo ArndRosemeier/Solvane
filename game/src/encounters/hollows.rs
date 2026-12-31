@@ -258,6 +258,7 @@ impl EncountersFile {
                     role: folk(),
                     perch_y: None,
                     hangs: None,
+                    statue: None,
                     from: None,
                 });
             }
@@ -377,6 +378,7 @@ impl EncountersFile {
                         role: folk(),
                         perch_y: None,
                         hangs: None,
+                        statue: None,
                         from: None,
                     }];
                     if !recipe.climax_adds.is_empty() {
@@ -394,6 +396,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
+                            statue: None,
                             from: None,
                         });
                     }
@@ -430,6 +433,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
+                            statue: None,
                             from: None,
                         });
                     }
@@ -623,7 +627,8 @@ mod tests {
     }
 
     /// A vent that burns enemies spares whoever is not in a fight, and that must
-    /// never show: nobody stands, sleeps or walks a round in one.
+    /// never show: nobody stands, sleeps or walks a round in one. (Current in
+    /// water is another matter: the dead may stand in it and not mind.)
     #[test]
     fn nobody_lives_in_the_steam() {
         let data = solvane_base::repo::data();
@@ -635,7 +640,7 @@ mod tests {
             let id = file.file_stem().unwrap().to_str().unwrap().to_string();
             let warren = Warren::load(&data.join("dungeons"), &id).unwrap();
             let camps = EncountersFile::place(&data, &id).unwrap();
-            for vent in warren.fittings.hazards.iter().filter(|h| h.foes_per_tick.is_some()) {
+            for vent in warren.fittings.hazards.iter().filter(|h| h.foes_per_tick.is_some() && h.kind != solvane_areas::dungeon::HazardKind::Current) {
                 seen += 1;
                 let clear = |at: [f32; 2]| flat::dist(at, vent.center) > vent.radius_m + 0.5;
                 for camp in camps.iter().filter(|c| c.y.is_none_or(|y| (y - vent.center[1]).abs() < 3.0)) {
@@ -658,13 +663,12 @@ mod tests {
         let rules = solvane_rules::test_rules();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
-        let delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();
+        let mut delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();
+        delves.retain(|w| w.delve().is_some());
         let guardians = [
             ("amber_weir_cistern", "cistern_warden", 12),
-            ("korrath_basalt_sump", "basalt_matriarch", 17),
             ("ash_censer_reliquary", "reliquary_warden", 23),
             ("old_mariners_barrow_delve", "bosun_haldrick", 9),
-            ("drowned_dynamo", "old_overtime", 15),
             ("the_sunken_lens", "saar_the_lamplighter", 12),
         ];
         assert_eq!(delves.len(), guardians.len());
@@ -672,8 +676,11 @@ mod tests {
         for (site, expected_boss, expected_lv) in guardians {
             let delve = delves.iter().find(|w| w.id() == site).unwrap();
             let camps = book.dungeon_camps(delve, &rules, &looks).unwrap();
-            assert_eq!(EncountersFile::room_pins(delve), camps.iter().map(|c|
-                (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]])).collect::<Vec<_>>());
+            // (One with a file of its own puts its people where it likes.)
+            if delve.rolled() {
+                assert_eq!(EncountersFile::room_pins(delve), camps.iter().map(|c|
+                    (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]])).collect::<Vec<_>>());
+            }
             let ctx = rules
                 .drop_context(expected_boss, expected_lv, true)
                 .unwrap();
@@ -685,12 +692,6 @@ mod tests {
             }
             if site == "old_mariners_barrow_delve" {
                 check_ship_burial(delve, &camps, &rules);
-            } else if site == "drowned_dynamo" {
-                assert_eq!(camps.len(), 5);
-                for (id, tier) in [(2, 10), (4, 12), (3, 14), (5, 14)] {
-                    let camp = camps.iter().find(|c| c.id == format!("{site}_room_{id}")).unwrap();
-                    assert!(camp.mobs.iter().all(|m| m.level == tier), "room {id}");
-                }
             } else {
                 assert!(camps.len() >= 4, "{}: expected >= 4 camps", delve.id());
             }
@@ -721,27 +722,17 @@ mod tests {
                 .unwrap();
             (room, camp)
         };
-        // One patrol, one optional wisp, one guardian. No pack on the shelf,
-        // at the grille or between the reward and the return lever.
-        assert_eq!(camps.len(), 3);
-        let (room, watch) = camp_at(Beat::Build);
-        let patrol = watch.patrol.as_ref().unwrap();
-        assert_eq!(watch.mobs.len(), 2);
-        assert!(watch.mobs.iter().all(|m| m.creature == "ivory_skeleton"));
-        assert_eq!(
-            patrol.floors.as_deref(),
-            Some([room.center[1]; 2].as_slice())
-        );
-        let [sin, cos] = flat::toward(room.yaw_deg);
-        for &[dx, dz] in &patrol.route {
-            assert!((dx * sin + dz * cos).abs() < 0.001);
-            for m in &watch.mobs {
-                let x = room.center[0] + dx + m.at[0] * sin;
-                let z = room.center[2] + dz + m.at[0] * cos;
-                let floor = w.floor_below([x, room.center[1] + 2., z], 8.).unwrap();
-                assert!((floor - room.center[1]).abs() < 1.);
-            }
+        // Four captains, the keeper and an optional wisp, each alone but for the crew that lies
+        // beside him. Nobody stands at the grille or between the reward and the return lever.
+        let (graves, stand): (Vec<_>, Vec<_>) = camps.iter().partition(|c| c.nest.is_some());
+        assert_eq!(stand.len(), 6);
+        assert!(stand.iter().all(|c| c.mobs.len() == 1));
+        for captain in stand.iter().filter(|c| c.mobs[0].creature != "grave_wisp") {
+            let crew: Vec<_> = graves.iter().filter_map(|c| c.nest.as_ref()).filter(|n| n.captain.as_ref() == Some(&captain.id)).collect();
+            assert!((2..=3).contains(&crew.len()), "{}", captain.id);
+            assert!(crew.iter().any(|n| n.from == solvane_areas::overland_cells::Population::Low) && crew.iter().all(|n| n.gets_up && n.rises), "{}", captain.id);
         }
+        let watch = camps.iter().find(|c| c.id.ends_with("_keel_watch")).unwrap();
         let (_, side) = camp_at(Beat::Side);
         assert_eq!(side.mobs.len(), 1);
         assert_eq!(side.mobs[0].creature, "grave_wisp");

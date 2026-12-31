@@ -32,6 +32,8 @@ mod realm;
 pub use realm::{Pan, Realm, RingEnd};
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
+mod dark_hour;
+pub use dark_hour::DarkHour;
 mod people;
 pub use people::DungeonPost;
 mod town;
@@ -116,6 +118,10 @@ pub struct WarrenFile {
     /// Named wall and floor finish from the ground palette. Omit for natural rock.
     #[serde(default)]
     pub lining: Option<String>,
+    /// The finish of a tall room's rock from [`lining::HIGH_M`] over its floor. The
+    /// lining's own sand or dust would lie on every shelf up there.
+    #[serde(default)]
+    pub high_lining: Option<String>,
     /// How its rooms and passages are built; left out, as natural caves.
     #[serde(default)]
     pub build: Build,
@@ -172,6 +178,9 @@ pub struct WarrenFile {
     /// a room moved in `pieces` is moved here too.
     #[serde(default)]
     pub delve: Option<DelvePlan>,
+    /// Its light turns from time to time, and its enemies are stronger while it does ([`DarkHour`]).
+    #[serde(default)]
+    pub dark_hour: Option<DarkHour>,
     /// Named people with a post in here ([`DungeonPost`]).
     #[serde(default)]
     pub people: Vec<DungeonPost>,
@@ -671,6 +680,9 @@ impl Warren {
         }
         if let Some(r) = &file.realm {
             r.check(&file.id)?;
+        }
+        if let Some(d) = &file.dark_hour {
+            d.check(&file)?;
         }
         for span in &file.crossings {
             span.validate()?;
@@ -1456,6 +1468,10 @@ impl Warren {
         else {
             return out;
         };
+        // Masons' work carries itself: timbers belong to dug passages.
+        if d.rock.as_ref().is_some_and(|r| r.kind == RockKind::Dressed) {
+            return out;
+        }
         for (c, ux, uz, i, t) in frame_stops(points) {
             let width_m = tunnel_profile(widths, *width_m, i, t);
             let height_m = tunnel_profile(heights, *height_m, i, t);

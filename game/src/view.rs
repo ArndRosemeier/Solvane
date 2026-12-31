@@ -875,8 +875,8 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
             let tone = match word {
-                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Drops => Tone::Taken,
-                Searches | CalmsDown | Leaves | Stirs | Strains => Tone::Quiet,
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn => Tone::Taken,
+                Searches | CalmsDown | Leaves | Feeds | Slackens | Stirs | Strains => Tone::Quiet,
             };
             let rules = host.rules();
             let family = host.mob(*by).and_then(|m| rules.family(m.family(rules)?).ok());
@@ -1205,7 +1205,7 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 (false, false, solvane_rules::quests::fixtures::WATERPROOF_BOOK) => format!("{finder} copied the brass cover."),
                 (true, false, solvane_rules::quests::fixtures::WATERPROOF_BOOK) =>
                     "You copy the marks pressed into the brass. Rise for air, then ask Rissa Brass at Cinderwick market about the book.".into(),
-                (true, false, KING) => "His Majesty slips the ring onto his spoon. “My royal seal. Press firmly.”".into(),
+                (true, false, KING) => "The ring slides onto the spoon as if it had been made for it. You take the royal seal from the cushion.".into(),
                 (true, false, WHEEL) => "The wheel comes free. One last drop falls. A bell is stamped in the rind.".into(),
                 (true, false, _) => format!("You found the {key_name} (shared with your party)"),
                 (false, false, _) => format!("{finder} found the {key_name}"),
@@ -1250,6 +1250,15 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Steam) => {
             return Some(("It hisses! Step off the valve.".into(), Tone::Notice));
         }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Dust) => {
+            return Some(("The puffball swells! Step back, or it blinds you.".into(), Tone::Notice));
+        }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Gust) => {
+            return Some(("The grass lies down. A gust is coming: lean into it, or get off the grass.".into(), Tone::Notice));
+        }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Current) => {
+            return Some(("The cables spit! Get out of the water.".into(), Tone::Notice));
+        }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((
                 "Heat surges from the thermal fissure — step onto the dry rim!".into(),
@@ -1282,6 +1291,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
                 FrontNews::Broken => (format!("The champion of {name} has fallen. Their line breaks!"), Tone::Reward),
                 FrontNews::Rallied => (format!("{name} have a new champion and march again"), Tone::Notice),
             });
+        }
+        Event::LightTurns { who: w, says, dark } if *w == who => {
+            return Some((says.clone(), if *dark { Tone::Notice } else { Tone::Quiet }));
         }
         Event::Sides { who: w, news } if *w == who => {
             use crate::host::sides::SideNews;

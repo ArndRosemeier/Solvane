@@ -33,6 +33,8 @@ mod apprentice;
 mod flight;
 #[path = "host_hangs.rs"]
 pub mod hangs;
+#[path = "host_dark_hour.rs"]
+mod dark_hour;
 #[path = "host_arms.rs"]
 mod arms;
 pub use apprentice::Trail;
@@ -637,6 +639,12 @@ pub enum Event {
         open: bool,
         barred: bool,
     },
+    /// The light of the place `who` is in begins to turn (`dark`), or is as it was again.
+    LightTurns {
+        who: PlayerId,
+        says: String,
+        dark: bool,
+    },
     /// Clear warning telegraph emitted before a timed delve hazard flares active.
     HazardWarning {
         who: PlayerId,
@@ -1083,7 +1091,7 @@ pub struct Mob {
     pub underground: bool,
     /// Its home is up on a rock (`CampMob::perch_y`), not on the ground there.
     pub perched: bool,
-    /// It waits under the roof over its home (`CampMob::hangs`, host_hangs.rs).
+    /// It waits under the roof over its home, or as a statue (`CampMob::hangs` and `statue`, host_hangs.rs).
     pub hangs: Option<hangs::Hangs>,
     pub unit: UnitId,
     /// Index into the host's camps.
@@ -1198,6 +1206,7 @@ pub struct Host {
     hunt: apprentice::Hunt,
     flights: flight::Flights,
     drops: hangs::Drops,
+    dark_told: dark_hour::Told,
     /// Mutate only in host_events.rs.
     events: solvane_rules::happenings::EventsState,
     rooms: std::sync::Arc<population::rooms::Rooms>,
@@ -1366,6 +1375,7 @@ impl Host {
             hunt: Default::default(),
             flights: Default::default(),
             drops: Default::default(),
+            dark_told: Default::default(),
             events: Default::default(),
             speeds: Speeds::from_rules(rules),
             region: region.into(),
@@ -1700,7 +1710,7 @@ impl Host {
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
                 mob.perched = m.perch_y.is_some();
-                mob.hangs = m.hangs.map(hangs::Hangs::new);
+                mob.hangs = hangs::Hangs::of(m);
             }
             let pairs = camp.named.clone();
             let mut camp = camp;
@@ -2413,6 +2423,7 @@ impl Host {
         let now = self.time_s();
         let speeds = self.speeds;
         let current = self.coast_current(who);
+        let wind = self.wind_on(who);
         // A slip lets go of the wall (and keeps letting go should a hold
         // outlast the order).
         let let_go = self.grip_slips(who)
@@ -2531,7 +2542,7 @@ impl Host {
         // Slipped: no moving until down, so the hands find no new hold.
         let pace = if p.grip.slipping { 0.0 } else { pace };
         let order = MoveOrder {
-            velocity: [v[0] * pace + current, up, v[2] * pace],
+            velocity: [v[0] * pace + current + wind[0], up, v[2] * pace + wind[1]],
             yaw_deg: p.yaw_deg,
             jump: None,
             ride: None,
@@ -2900,6 +2911,7 @@ impl Host {
         self.hunt_tick();
         self.flight_tick();
         self.hang_tick(now);
+        self.dark_hour_tick(now);
         let pets = self.pet_feet();
         self.look_ways();
         self.fight.step();

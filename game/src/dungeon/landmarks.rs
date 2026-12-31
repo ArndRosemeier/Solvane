@@ -23,6 +23,8 @@ mod blocks;
 pub(super) mod briar;
 mod clock;
 mod cooper_den;
+mod rat_king;
+pub(crate) mod lanterncap;
 pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
@@ -32,6 +34,8 @@ mod foundry;
 pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};
 mod reef;
 pub(crate) mod hewn;
+mod hollow_sun;
+mod hollow_sun_low;
 mod drowned;
 mod graves;
 mod lairs;
@@ -39,8 +43,11 @@ pub(super) mod melt;
 mod bellkeeper;
 mod boiler;
 mod low_shift;
+mod mariner;
+mod sunken_lens;
 mod mill_race;
 mod mint;
+mod night_shift;
 mod quarry;
 mod relics;
 mod room;
@@ -57,8 +64,12 @@ pub(super) mod thane;
 mod water_clock;
 mod sea_cliff;
 mod briarjaw;
+mod greybough;
+mod korrath;
 mod split_tooth;
+mod water_sellers;
 mod wild;
+mod timekeeper;
 mod works;
 mod false_silver;
 mod wreckers;
@@ -70,7 +81,7 @@ pub(in crate::dungeon) use forms::hoop;
 // What the doors are made of (`delves/leaves.rs`).
 pub(in crate::dungeon) use roots::bark;
 pub(in crate::dungeon) use wild::{red_silk, silk, web};
-pub(in crate::dungeon) use works::{rope, wooden};
+pub(in crate::dungeon) use works::{cord, rope, wooden};
 use forms::{beam, boss, root, shard, spike, toadstool, turned};
 
 #[derive(Clone, Debug, Deserialize)]
@@ -295,6 +306,8 @@ pub enum EntranceStyle {
     Boiler,
     /// The furnace that breathes, and the coiners' press ([`mint`]).
     Mint,
+    /// The engine that stands under water ([`night_shift`]).
+    Dynamo,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -305,6 +318,10 @@ pub enum EntranceStyle {
     Silkroot,
     /// The wolves’ den under the briar ([`briarjaw`]).
     WolfDen,
+    /// The old bear under the dead tree ([`greybough`]).
+    BearDen,
+    /// The beasts' pool under the basalt ([`korrath`]).
+    BasaltSump,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
     /// The hulls under the Mist Ferry ([`ferry`]).
@@ -313,6 +330,10 @@ pub enum EntranceStyle {
     MudSlide,
     /// The fire spiders' cleft ([`ember`]).
     Ember,
+    /// Captains under their own ships, turned over (`mariner`).
+    Mariner,
+    /// A lighthouse under the sand (`sunken_lens`).
+    Lighthouse,
     /// The estate's cellars are entered by its ladders.
     Briar,
     /// The Loom-Key opens it from afar ([`veil`]).
@@ -372,12 +393,16 @@ pub(super) fn built(
         EntranceStyle::Briar => art.live = briar::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Thane => art.beds = thane::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
-        EntranceStyle::Spring => art.rotors = lairs::schools(w)?,
+        EntranceStyle::Spring => {
+            art = water_sellers::prepare(works::Works::new(w, "travertine_floor", 3., batches, lamps, solids))?;
+            art.rotors = lairs::schools(w)?;
+        }
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mint => art = mint::prepare(works::Works::new(w, "rubble", 3., batches, lamps, solids))?,
+        EntranceStyle::Dynamo => art = night_shift::prepare(works::Works::new(w, "mossy_flags", 3., batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
@@ -389,6 +414,8 @@ pub(super) fn built(
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
         EntranceStyle::Silkroot => art = silkroot::prepare(works::Works::new(w, "bedded_limestone", 4., batches, lamps, solids))?,
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
+        EntranceStyle::BearDen => art = greybough::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids), land)?,
+        EntranceStyle::BasaltSump => art = korrath::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids), land)?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
@@ -397,8 +424,13 @@ pub(super) fn built(
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
         EntranceStyle::Ember => art = ember::prepare(works::Works::new(w, ember::STONE, 3., batches, lamps, solids))?,
+        EntranceStyle::Lighthouse => art = sunken_lens::prepare(works::Works::new(w, "ember_sandstone", 4., batches, lamps, solids))?,
+        EntranceStyle::Mariner => art = mariner::prepare(works::Works::new(w, "flint_chalk", 3., batches, lamps, solids))?,
         EntranceStyle::Sluice if w.id() == super::underways::ID => {
             art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
+        }
+        EntranceStyle::Processional if w.id() == hollow_sun::ID => {
+            art = hollow_sun::prepare(works::Works::new(w, "sun_wall", 4., batches, lamps, solids))?
         }
         EntranceStyle::Processional
         | EntranceStyle::Root
@@ -481,15 +513,20 @@ pub(super) fn prepare(
             | EntranceStyle::BellHouse
             | EntranceStyle::Boiler
             | EntranceStyle::Mint
+            | EntranceStyle::Dynamo
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
             | EntranceStyle::Silkroot
             | EntranceStyle::WolfDen
+            | EntranceStyle::BearDen
+            | EntranceStyle::BasaltSump
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide
             | EntranceStyle::Ember
+            | EntranceStyle::Mariner
+            | EntranceStyle::Lighthouse
             | EntranceStyle::Veil
             | EntranceStyle::Wreckers
             | EntranceStyle::FalseSilver

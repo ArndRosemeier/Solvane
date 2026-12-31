@@ -1,4 +1,4 @@
-# Nests, egg sacs, graves and loose walls
+# Nests, egg sacs, graves, loose walls and panels
 
 For creatures without a mind: something that enemies come out of, and that one can destroy. A place's file `data/encounters/<map>.json` names them; there is nothing to program.
 
@@ -13,7 +13,7 @@ For creatures without a mind: something that enemies come out of, and that one c
 }]
 ```
 
-- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen) or `loose_wall` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
+- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen), `barrow_boat` (the lid of a log boat), `heather_mound` (an old bear asleep), `clutch` (a crocodile's eggs), `loose_wall` or `wall_panel` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
 - **`from`** is the lowest monster density at which it is there: `low` (the default), `normal` or `high`. So density changes how many there are, never what comes out of one.
 - **`wakes_m`**, 1.5 to 20: somebody this near wakes it, if nothing is in between. Whoever sneaks gets nearer. A noise in earshot (`Host::raise_alarm`, for example blows on a door) wakes it too.
 - **`broods`**: who comes out, those of one list together, one to three. The next list follows after 12 s while somebody is about, but never more than three are out at once.
@@ -21,12 +21,24 @@ For creatures without a mind: something that enemies come out of, and that one c
 
 - **`gets_up`: true** for somebody who lies there: one brood of one. That one gets up in the place of the thing (its own fall, played backwards, 1.6 s in which it is held), and nothing is left behind. Lay the thing with its feet along `yaw_deg` and set the one who gets up about 0.85 m that way, where the feet are. Struck down where it lies, it never gets up. Examples: `ash_sleeper` in the Ash Vault, `loose_earth` in the Lost Assay. A body on more than two legs, or on none, digs itself out of the ground instead (`bodies/gets_up.rs`, `digs_out`), so set it right on the thing (`at` 0, 0) with the same `yaw_deg`. Example: `sand_ring` in Redstinger's Hollows.
 - **`called_by`**: the id of a camp of the same file whose alarm wakes it (an ability with `"alarm": true`: a bell, a whistle). Every call wakes one more of them, the nearest to whoever the caller fights first, at any distance. A noise wakes only the nearest of them as well, so a tripwire in a hall of ten brings one. Break the cast, kill the caller, or destroy those who still lie, and nobody comes. Give the caller's ability a `cooldown` that leaves a lone player time for one of them between two calls (34 s for a keeper of level 7), and few enough to run out. Example: the rows and the bell house of Bellkeeper's Rest.
+- **Somebody whom a blow wakes** (`wakes_struck` of the source, `heather_mound`): an arrow from the far end of the hall gets it up as well, and it comes for whoever shot. Give such a source more health than anybody can strike off while it stirs. A model that has a clip `gets up` of its own uses that. A beaten kinsman who reaches home raises the alarm, and that wakes it too: this is how the young of Greybough Deep wake Heatherback.
 
 **It warns.** Before anything comes out, the thing stirs for three to four seconds (`warns_s` of its source; two seconds for somebody under ash, who needs another to get up): it shakes, dust or drops come off it, one hears it, and the log says so (`stirs`). That is time to step back, to turn round, or to destroy it, and then they stay inside. If everybody leaves while it stirs, it calms down and begins anew the next time. All of this comes by itself; a place has nothing to add.
 
 Destroyed before anything came out, it stays empty: that is what a ranged attack, a quiet approach or a quick hand gains. Everybody who came out of it is an ordinary enemy with ordinary experience and loot.
 
 The dead return with everybody else's: not while a player is inside, and not until five minutes after the last one left. Whoever came out and lives goes back inside when nobody is near.
+
+## A captain and his crew
+
+`"captain": "<camp id>"` on a nest whose dead `gets_up` makes it a grave beside its captain, the first mob of that camp in the same file:
+
+- Nobody there wakes by themselves, by nearness or by a noise. While the captain fights, and is within `wakes_m` of the grave, he pipes one of them up. The next one follows when that one has fallen, so it is never more than the captain and one of his crew.
+- With `rises` whoever fell gets up once more, for as long as he stands.
+- When he falls, all of them fall with him, also those who still lie there. When he was beaten on an earlier visit, nothing lies there.
+- Whoever breaks the bones before he notices has less to do. So leave a way to get at them: a second entrance behind his back, or a corner he does not see.
+
+Give more graves a `from` of `normal` and `high`: density then changes how long he can go on, never how many fight at once. Lay the first captain in the first room with one of his crew, and everybody knows the rule for the rest of the place. The simulator counts him and one of them as a pair. Example: Old Mariner's Barrow. The code is `game/src/host_nests/captain.rs`.
 
 ## A loose wall
 
@@ -39,8 +51,12 @@ Something digs behind the rock, breaks through and attacks. `"source": "loose_wa
 
 Give more of them a `from` of `normal` and `high`, so that density changes how many there are. In the first room, let one burst where everybody sees it: after that a trickle of dust is enough.
 
+## A wall panel
+
+Servants come through the walls. `"source": "wall_panel"` is a pair of panelled oak leaves, 4.4 m wide and 4.5 m high, that rattle and then fly open into the passage behind them. It obeys the rules of the loose wall: in the mouth of a passage 4 m wide, `yaw_deg` along the passage, one brood of one or two inside, and the way is open afterwards. A passage that leads on is better than a blind one: whoever looks where they came from is rewarded. With `called_by` it opens for a cook or a steward who calls. Example: Duskhollow Keep. `tools/creatures/wall_panel.py` builds it.
+
 ## Another kind
 
-**Another thing** (a hive, a coffin): `python3 tools/creatures/thing_body.py <prop> creature_<name>` makes its body from a prop of the game. Then give it a line in `sources` of `data/mobs.json`, `data/fx.json` and `data/sounds.json`, and in `data/looks/creatures.json`. `tools/creatures/loose_wall.py` builds the wall. `tools/creatures/shrouded.py` builds a body in linen from nothing. Its pictures must be PNG or JPEG: Engine refuses WebP in a `.glb`, and no fast test sees it. It needs a portrait too (`game/ui/img/portraits/creatures/<glb>.webp`).
+**Another thing** (a hive, a coffin): `python3 tools/creatures/thing_body.py <prop> creature_<name>` makes its body from a prop of the game. Then give it a line in `sources` of `data/mobs.json`, `data/fx.json` and `data/sounds.json`, and in `data/looks/creatures.json`. `tools/creatures/loose_wall.py` builds the wall. `tools/creatures/shrouded.py` builds a body in linen from nothing, `tools/creatures/barrow_lid.py` a lid that slides off the boat under it ([Barrow-Hill](barrow_hill.md#the-boats)). Its pictures must be PNG or JPEG: Engine refuses WebP in a `.glb`, and no fast test sees it. It needs a portrait too (`game/ui/img/portraits/creatures/<glb>.webp`).
 
 The numbers are in `data/ai.json` under `nests`.

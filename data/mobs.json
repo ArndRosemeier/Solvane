@@ -2382,6 +2382,8 @@
       ],
       "note": "Gorge harpies: a 2.5 s shriek (interrupt it, or a Bard counter-song) fears 4 s (04 §4.1 B)."
     },
+    {"id": "cliff_harpy", "name": "Cliff harpy", "tags": ["beast", "avian", "harpy"], "hp": 0.8, "damage_type": "slash", "abilities": [{"id": "wing_buffet", "name": "Wing Buffet", "level": 1, "cast": 1.4, "cooldown": 14, "range": 4, "dodgeable": true, "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "blunt"}, "movement": {"knockback": 6}}}, {"id": "stoop", "name": "Stoop", "level": 1, "cast": 1.3, "cooldown": 18, "range": 16, "dodgeable": true, "effects": {"movement": {"self_move": 16}, "damage": {"amount": {"weapon": 0.9}, "type": "slash"}}}, {"id": "ledge_rake", "name": "Ledge Rake", "level": 1, "cooldown": 10, "effects": {"damage": {"amount": {"weapon": 1.2}, "type": "slash"}}}], "rotation": [{"ability": "stoop", "when": [{"if": "distance_above", "m": 6}]}, {"ability": "wing_buffet"}, {"ability": "ledge_rake"}], "note": "Harpies of a sea cliff. A 1.4 s buffet throws whoever stays in front of it 6 m back: keep a wall behind you, or step aside."},
+    {"id": "harpy_crier", "name": "Harpy crier", "tags": ["beast", "avian", "harpy"], "hp": 0.68, "damage": 0.8, "damage_type": "slash", "abilities": [{"id": "cry_for_the_rest", "name": "Cry for the Rest", "level": 1, "cast": 2.4, "cooldown": 25, "target": "self", "requires": [{"if": "alarm_down"}, {"if": "in_combat"}], "effects": {"alarm": true}}, {"id": "harsh_note", "name": "A Harsh Note", "level": 1, "cast": 1.6, "cooldown": 14, "range": 18, "spell": true, "effects": {"damage": {"amount": {"spell": 0.8}, "type": "arcane"}, "statuses": [{"id": "harsh_note", "duration": 4, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.3}], "group": "snare", "resist": "arcane"}]}}], "rotation": [{"ability": "cry_for_the_rest"}, {"ability": "harsh_note"}], "note": "The voice of a roost. After 2.4 s of crying the next pair is on its way: interrupt it, or kill it first."},
     {
       "id": "griffin",
       "name": "Griffin",
@@ -3054,7 +3056,7 @@
     "note": "Pet rules (CLS-05, CLS-06). Skeleton palettes by owner level are on each pet (`palettes`)."
   },
   "sources": {
-    "note": "Things that enemies come out of and that one can destroy (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). `hp` is a share of an ordinary enemy's health at its level. They never move or fight, and pay no experience and no loot. For `warns_s` seconds (2 to 8) each `stirs` before anything comes out: time to step back, or to destroy it. One that `breaks` has a single brood, which comes through it. One that `blocks` fills a place of that width, height and depth (m) until then. Looks: data/looks/creatures.json, under the same id.",
+    "note": "Things that enemies come out of and that one can destroy (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). `hp` is a share of an ordinary enemy's health at its level. They never move or fight, and pay no experience and no loot. For `warns_s` seconds (2 to 8) each `stirs` before anything comes out: time to step back, or to destroy it. One that `breaks` has a single brood, which comes through it. One that `blocks` fills a place of that width, height and depth (m) until then. One that `wakes_struck` stirs when it is struck, from however far. Looks: data/looks/creatures.json, under the same id.",
     "kinds": {
       "nest": { "name": "Nest", "hp": 0.5, "weakness": { "fire": 1.5 }, "warns_s": 3, "stirs": "rustles: something moves in there" },
       "egg_sac": { "name": "Egg sac", "hp": 0.25, "weakness": { "fire": 1.5, "slash": 1.2 }, "warns_s": 3.5, "stirs": "twitches: something wants to get out" },
@@ -3062,9 +3064,14 @@
       "bone_heap": { "name": "Restless bones", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 3.5, "stirs": "rattle: the dead are getting up" },
       "sand_ring": { "name": "Ring in the sand", "hp": 0.4, "weakness": { "blunt": 1.3, "cold": 1.3 }, "warns_s": 2.2, "stirs": "trembles, and the sand runs off something" },
       "ash_sleeper": { "name": "Shape in the ash", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "shifts, and the ash runs off it" },
+      "young_cap": { "name": "Closed cap", "hp": 0.4, "weakness": { "fire": 1.5, "slash": 1.2 }, "warns_s": 3, "stirs": "lifts, and something under it takes a breath" },
       "shrouded": { "name": "Sewn shroud", "hp": 0.4, "weakness": { "slash": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "sits up, and the stitches go one by one" },
+      "clutch": { "name": "Clutch of eggs", "hp": 0.25, "weakness": { "blunt": 1.4, "cold": 1.4 }, "warns_s": 3.5, "stirs": "squeaks: something is knocking on the inside" },
       "loose_earth": { "name": "Loose earth", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "heaves: a hand is digging its way out" },
-      "loose_wall": { "name": "Loose wall", "hp": 0.25, "weakness": { "blunt": 1.5, "pierce": 1.2 }, "warns_s": 4, "stirs": "rattles, and dust trickles from it: something digs behind it", "breaks": true, "blocks": [4.4, 4.5, 1.2] }
+      "loose_wall": { "name": "Loose wall", "hp": 0.25, "weakness": { "blunt": 1.5, "pierce": 1.2 }, "warns_s": 4, "stirs": "rattles, and dust trickles from it: something digs behind it", "breaks": true, "blocks": [4.4, 4.5, 1.2] },
+      "wall_panel": { "name": "Oak panel", "hp": 0.3, "weakness": { "slash": 1.3, "blunt": 1.3, "fire": 1.5 }, "warns_s": 4, "stirs": "rattles, and somebody hurries along behind it", "breaks": true, "blocks": [4.4, 4.5, 0.8] },
+      "heather_mound": { "name": "Heathery hillock", "hp": 5, "warns_s": 2.4, "stirs": "breathes in, and does not breathe out", "wakes_struck": true },
+      "barrow_boat": { "name": "Log boat", "hp": 0.3, "weakness": { "blunt": 1.5, "fire": 1.3 }, "warns_s": 3, "stirs": "knocks from inside, and its lid jumps", "breaks": true }
     }
   },
   "training_dummy": {

@@ -1,30 +1,25 @@
 {
  "camps": [
-  {
-   "id": "old_mariners_barrow_delve_keel_watch",
-   "name": "Old Mariner's Barrow",
-   "at": [488.58316, 892.8517],
-   "y": 43.059845,
-   "patrol": {"route": [[2.480073, -0.7805368], [-2.480073, 0.7805368]], "pause_s": [1.0, 3.0], "floors": [43.059845, 43.059845]},
-   "mobs": [
-    {"creature": "ivory_skeleton", "level": 7, "at": [-1.15, 0.0], "yaw_deg": 0.0, "role": "folk"},
-    {"creature": "ivory_skeleton", "level": 7, "at": [1.15, 0.0], "yaw_deg": 0.0, "role": "folk"}
-   ]
-  },
-  {
-   "id": "old_mariners_barrow_delve_guardian",
-   "name": "Old Mariner's Barrow",
-   "at": [503.5046, 852.2635],
-   "y": 43.059845,
-   "mobs": [{"creature": "bosun_haldrick", "level": 9, "at": [0.0, 0.0], "yaw_deg": 17.47, "role": "folk"}]
-  },
-  {
-   "id": "old_mariners_barrow_delve_tide_chapel",
-   "name": "Old Mariner's Barrow",
-   "at": [449.5147, 873.31976],
-   "y": 44.859844,
-   "mobs": [{"creature": "grave_wisp", "level": 8, "at": [0.0, 0.0], "yaw_deg": 61.832, "role": "folk"}],
-   "active": ["night"]
-  }
+  {"id": "old_mariners_barrow_delve_first_boat", "name": "Old Mariner's Barrow", "at": [496.2263, 925.7375], "y": 44.859844, "mobs": [{"creature": "barrow_mate", "level": 6, "at": [0, 0], "yaw_deg": 197.47, "role": "folk"}]},
+  {"id": "old_mariners_barrow_delve_keel_watch", "name": "Old Mariner's Barrow", "at": [484.0887, 891.5021], "y": 43.059845, "mobs": [{"creature": "barrow_captain", "level": 7, "at": [0, 0], "yaw_deg": 107.47, "role": "folk"}]},
+  {"id": "old_mariners_barrow_delve_dry_shelf", "name": "Old Mariner's Barrow", "at": [462.4349, 909.6394], "y": 44.859844, "mobs": [{"creature": "captain_teague", "level": 7, "at": [0, 0], "yaw_deg": 197.47, "role": "folk"}]},
+  {"id": "old_mariners_barrow_delve_stern", "name": "Old Mariner's Barrow", "at": [472.2403, 864.5143], "y": 43.059845, "mobs": [{"creature": "barrow_captain", "level": 8, "at": [0, 0], "yaw_deg": 107.47, "role": "folk"}]},
+  {"id": "old_mariners_barrow_delve_guardian", "name": "Old Mariner's Barrow", "at": [503.5046, 852.2635], "y": 43.059845, "mobs": [{"creature": "bosun_haldrick", "level": 9, "at": [0, 0], "yaw_deg": 197.47, "role": "folk"}]},
+  {"id": "old_mariners_barrow_delve_tide_chapel", "name": "Old Mariner's Barrow", "at": [449.5415, 873.3355], "y": 44.859844, "mobs": [{"creature": "grave_wisp", "level": 8, "at": [0.0, 0.0], "yaw_deg": 61.832, "role": "folk"}], "active": ["night"]}
+ ],
+ "nests": [
+  {"id": "old_mariners_barrow_delve_first_boat_hand_1", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 4, "at": [492.9286, 44.859844, 923.4206], "yaw_deg": 107.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_first_boat", "broods": [[{"creature": "barrow_hand", "level": 4}]]},
+  {"id": "old_mariners_barrow_delve_first_boat_hand_2", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 4, "at": [498.0229, 44.859844, 923.285], "yaw_deg": 287.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_first_boat", "broods": [[{"creature": "barrow_hand", "level": 4}]], "from": "high"},
+  {"id": "old_mariners_barrow_delve_keel_watch_hand_1", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 5, "at": [490.6688, 43.059845, 888.5926], "yaw_deg": 287.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_keel_watch", "broods": [[{"creature": "barrow_hand", "level": 5}]]},
+  {"id": "old_mariners_barrow_delve_keel_watch_hand_2", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 5, "at": [492.7702, 43.059845, 895.2697], "yaw_deg": 287.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_keel_watch", "broods": [[{"creature": "barrow_hand", "level": 5}]], "from": "normal"},
+  {"id": "old_mariners_barrow_delve_keel_watch_hand_3", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 5, "at": [486.8932, 43.059845, 897.7483], "yaw_deg": 107.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_keel_watch", "broods": [[{"creature": "barrow_hand", "level": 5}]], "from": "high"},
+  {"id": "old_mariners_barrow_delve_dry_shelf_hand_1", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 5, "at": [456.6312, 44.859844, 901.192], "yaw_deg": 107.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_dry_shelf", "broods": [[{"creature": "barrow_hand", "level": 5}]]},
+  {"id": "old_mariners_barrow_delve_dry_shelf_hand_2", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 5, "at": [464.4099, 44.859844, 906.9211], "yaw_deg": 287.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_dry_shelf", "broods": [[{"creature": "barrow_hand", "level": 5}]], "from": "normal"},
+  {"id": "old_mariners_barrow_delve_dry_shelf_hand_3", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 5, "at": [462.3421, 44.859844, 899.185], "yaw_deg": 287.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_dry_shelf", "broods": [[{"creature": "barrow_hand", "level": 5}]], "from": "high"},
+  {"id": "old_mariners_barrow_delve_stern_hand_1", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 6, "at": [474.332, 43.059845, 860.5012], "yaw_deg": 17.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_stern", "broods": [[{"creature": "barrow_hand", "level": 6}]]},
+  {"id": "old_mariners_barrow_delve_stern_hand_2", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 6, "at": [475.4602, 43.059845, 866.7508], "yaw_deg": 197.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_stern", "broods": [[{"creature": "barrow_hand", "level": 6}]], "from": "normal"},
+  {"id": "old_mariners_barrow_delve_stern_hand_3", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 6, "at": [481.4207, 43.059845, 858.3751], "yaw_deg": 17.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_stern", "broods": [[{"creature": "barrow_hand", "level": 6}]], "from": "high"},
+  {"id": "old_mariners_barrow_delve_guardian_hand_1", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 6, "at": [506.158, 43.059845, 848.7026], "yaw_deg": 287.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_guardian", "broods": [[{"creature": "barrow_hand", "level": 6}]]},
+  {"id": "old_mariners_barrow_delve_guardian_hand_2", "name": "Old Mariner's Barrow", "source": "bone_heap", "level": 6, "at": [507.8038, 43.059845, 854.2651], "yaw_deg": 287.47, "wakes_m": 18, "gets_up": true, "rises": true, "captain": "old_mariners_barrow_delve_guardian", "broods": [[{"creature": "barrow_hand", "level": 6}]]}
  ]
 }

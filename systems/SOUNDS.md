@@ -146,6 +146,8 @@ does not decode is an error that names it.
 3. Give the set a line in `data/sounds.json` `sets` (`n` files, `volume`, a `pitch` range, how
    far it carries) and name it where it should play. `process` writes only sets the data
    names, and says when the data and the catalogue disagree.
+   A creature that sounds like its family but for one thing gets a line under `creatures`: another
+   `family`, a `pitch`, or a `far` call of its own (the horn of a horn blower, heard in the next hall).
 4. `cargo test -p solvane_game sounds::` checks the data against the rules and the files.
 
 The catalogue has more sets than the game plays yet (a crossbow, paws and hooves, item sounds

@@ -53,7 +53,7 @@ The proposed level 5–40 city dungeon uses glowing Ascension Wells to connect d
 
 ## The red steppe · two small places
 
-[Redstinger's Hollows and the Caravan Pool Grotto](red-steppe-delves.md), a scorpion warren (7–10) and the spring under an oasis (17–21).
+[Redstinger's Hollows and the Caravan Pool Grotto](red-steppe-delves.md), a scorpion warren (7–10) and the spring under an oasis (17–21). The [Grotto](caravan_pool_grotto.md) was made anew.
 
 ## Under the fen · two small places
 
@@ -79,7 +79,9 @@ An observatory cut into the downs west of Brambleford. Ask Ludo Tongs at the smi
 | The Burnt Ephemeris | 18–21 | Enter via the sluice or the toll. The scriptorium leads to Last Light. The flue below the stacks leads to Nightfall. | Archivist Ved, 21 |
 | Engine of the Eclipse | 22–25 | From Nightfall, take the windlass or the longer route through Equinox to Corona. Follow the arches east to the Black Sun. | Solenne the Unsetting, 25 |
 
-The two gates lead into a single network of 46 rooms, 62 internal passages and 17 independent loops. The 64 passage centrelines total about 6.6 km including approaches to room centres. The deepest routes fold under the clock and return to the same axis as the apprentice sun.
+It was made anew in 2026. How it plays and what is hidden: [the upper two wings](hollow-sun-upper.md), [the lower three](hollow-sun-lower.md).
+
+The two gates lead into a single network of 54 rooms and 74 internal passages with many loops, about 7 km in all. The deepest routes fold under the clock and return to the same axis as the apprentice sun.
 
 ![Upper workings and deep passages at the same scale](hollow-sun.png)
 
@@ -102,7 +104,7 @@ Both proposals bring the player to a ship burial in the Suncoast Downs between t
 **The promise at the door.** You see a high wooden prow and three lamps through a grille. By the time you stand beside those lamps you should recognize the doorway from the other side. Claude's ship with lit ribs supplies a destination. Neon's grille and barred return let you measure the journey against it.
 
 1. From the cairn, head north toward the light at the cut into the third mound (`540, 970`). Keep the two other mounds intact. Leave the first landing quiet so you can look through the bars before anything pulls.
-2. At the fork, choose the dry chalk shelf or the shorter passage through the skeleton patrol. The shelf is slower but lets a solo player avoid that patrol. At night a grave-wisp can draw you off the shelf toward an optional find. Never put a required key on a night spawn.
+2. At the fork, choose the dry chalk shelf or the lower passage. Each has one captain with his crew. At night a grave-wisp can draw you off the shelf toward an optional find. Never put a required key on a night spawn. Who lies where, and what is hidden: [the barrow's own page](old_mariners_barrow.md).
 3. Rejoin at the boarding stair. Face a distinct tomb keeper here, Bosun Haldrick. Keep a clear retreat down the steps. On the deck, a lever within reach opens the grille from the far side. Put the reward beside the lamps, out of reach from the entrance. Leave the long route open too.
 
 ## Placement and checks

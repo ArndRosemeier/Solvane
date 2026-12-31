@@ -22,7 +22,12 @@ impl Host {
         for id in awake {
             // Out of the map while it thinks: nothing below asks for it by its id.
             let Some(mut band) = self.crews.by_id.remove(&id) else { continue };
-            self.crew_finds_bodies(&mut band, now);
+            self.crew_counts_bodies(&mut band, now);
+            if band.crew.scents {
+                self.crew_scents(&mut band, now);
+            } else {
+                self.crew_finds_bodies(&mut band, now);
+            }
             self.crew_alarm_goes_on(&mut band, now);
             let warned = self.crew_runs(&mut band);
             self.crew_at_a_loss(&mut band, now);
@@ -42,7 +47,7 @@ impl Host {
         self.emit(Event::CrewSays { by, word });
     }
 
-    fn crew_finds_bodies(&mut self, band: &mut Band, now: f32) {
+    fn crew_counts_bodies(&self, band: &mut Band, now: f32) {
         let ai = &self.rules.ai.crew;
         let lies = |u: &UnitId| self.mobs.get(u).is_some_and(|m| m.dead_since.is_some() && !m.gone());
         band.bodies.retain(|u, _| lies(u));
@@ -53,6 +58,10 @@ impl Host {
                 band.bodies.entry(*u).or_insert_with(body);
             }
         }
+    }
+
+    fn crew_finds_bodies(&mut self, band: &mut Band, now: f32) {
+        let ai = &self.rules.ai.crew;
         // Whoever is back is missed no more.
         let gone: BTreeSet<usize> =
             (0..band.walks.len()).filter(|i| self.crew_units(band, Some(*i)).is_empty()).collect();
@@ -110,7 +119,7 @@ impl Host {
     }
 
     /// Sends pair `i` off to point `to` of the net, and on along `then`.
-    fn send_pair(&mut self, band: &mut Band, i: usize, task: Task, to: usize, then: Vec<Pos>) {
+    pub(super) fn send_pair(&mut self, band: &mut Band, i: usize, task: Task, to: usize, then: Vec<Pos>) {
         let (now, ai) = (self.time_s(), &self.rules.ai.crew);
         let Some(walk) = self.crew_camp(band, Some(i)).and_then(|c| self.patrols.get_mut(&c)) else { return };
         let mut way = band.net.way(walk.at, to);
@@ -199,11 +208,12 @@ impl Host {
                     self.send_pair(band, i, Task::Round, home, round);
                 }
             }
-            Task::Errand if walk.until <= walk.due => {
-                band.walks[i] = super::Walk { until: now + self.rules.ai.crew.hunt_look_s, due: 0.0, ..walk };
+            Task::Errand | Task::Blood if walk.until <= walk.due => {
+                let stays = if walk.task == Task::Blood { self.crew_feeds(band, units[0], now) } else { self.rules.ai.crew.hunt_look_s };
+                band.walks[i] = super::Walk { until: now + stays, due: 0.0, ..walk };
             }
-            Task::Errand if now < walk.until => {}
-            Task::Errand | Task::Hunt | Task::Leave => self.send_pair(band, i, Task::Home, home, vec![]),
+            Task::Errand | Task::Blood if now < walk.until => {}
+            Task::Errand | Task::Blood | Task::Hunt | Task::Leave => self.send_pair(band, i, Task::Home, home, vec![]),
             Task::Search(lost) => {
                 // Nobody came back with them: whoever is missing is lost.
                 if self.crew_units(band, Some(lost)).is_empty() && band.known.insert(lost) {
@@ -245,7 +255,11 @@ impl Host {
     }
 
     /// A pair that should be back, whose loss nobody knows of and nobody looks into.
+    /// Beasts that go each by itself miss nobody.
     fn overdue(&self, band: &Band, now: f32) -> Option<usize> {
+        if band.crew.scents {
+            return None;
+        }
         (0..band.walks.len()).find(|&i| {
             self.crew_part_out(band, Some(i))
                 && self.crew_units(band, Some(i)).is_empty()

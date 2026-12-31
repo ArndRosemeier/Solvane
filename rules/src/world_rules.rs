@@ -666,6 +666,8 @@ pub struct Ai {
     pub crew: crate::crew::CrewAi,
     pub nests: crate::crew::NestAi,
     pub hangs: crate::crew::HangAi,
+    pub dark_hour: crate::crew::DarkHourAi,
+    pub vents: VentRules,
     pub note: String,
     pub aggro: Aggro,
     pub light: AiLight,
@@ -689,6 +691,15 @@ impl Ai {
         self.hangs.validate()?;
         self.lunge.validate()
     }
+}
+
+/// What a vent does besides its harm (`ai.json` `vents`, docs/dungeons/steam.md).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct VentRules {
+    /// On everybody whom the dust of a puffball catches, friend and foe.
+    pub dust: crate::data::StatusDef,
+    pub note: String,
 }
 
 /// How faction mobs meet players by standing, and each other (`ai.json` →

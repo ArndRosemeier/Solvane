@@ -3,6 +3,230 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.204 (2026-12-31)
+
+- The Griffin Shelf, second step: the ledges are bare rock with heather, avens and gentians in the cracks, the grass that shows the wind is thick, and broken stones stand round the crown. Inside, pale limestone and the thieves' lanterns.
+- Griffins fly alone now, so one player can fight them one by one.
+- For other dungeons: `open_air.bare_rock` shows the mountain's own rock on ledges instead of trodden earth.
+
+## 1.203 (2026-12-31)
+
+- Thornwall Estate, every night from eight in the evening to six: in the great hall the family sits down to its last dinner again. They eat, drink the toast and sink down one after the other, and the Lady of the house drinks last. Whoever stands in the hall is looked at.
+- A hidden way under Thornwall: behind Captain Rook's coach house a hatch goes down into his own cellar. One of its walls is not a wall, and behind it lie the cells.
+- The cell with the candle is the one where the names are scratched into the plaster.
+
+## 1.202 (2026-12-31)
+
+- The Drowned Dynamo after its first pictures: more lamps in the timekeeper's room, a shaft of daylight on the engine, and no more blue veins on the wall that looked like the current.
+
+## 1.201 (2026-12-31)
+
+- The Hollow Sun below the sun temple (level 13 to 25, west of Brambleford) is made anew. The dead who served Solenne's clock still do: drawers
+  with their pails, clerks in tall caps, acolytes with a halo of brass, and guards behind a black disc. They stand and walk in pairs.
+- Every three minutes all lamps down there turn red for half a minute, and the dead are stronger until it is over. The lamps falter first, and a
+  few rooms with white lamps are safe from it: whoever follows you there is as weak as before.
+- Five new hidden places: a tunnel that the temple's debtors dug, the clockmaker's room, the one chart that Ved did not strike, the winder's own way
+  past the last guard, and a room where it is still summer.
+- Solenne wears the eclipse behind her head.
+- Any dungeon can have such an hour now (`dark_hour`).
+
+## 1.200 (2026-12-31)
+
+- For makers: the check measures a slightly slow test twice instead of five times, so the fast tests stay inside their 2 minutes.
+
+## 1.199 (2026-12-31)
+
+- **The Caravan Pool Grotto** under the Nomad Oasis (level 17 to 21) is made anew. Lionesses hunt there in pairs, and their keeper blows a
+  horn when you attack him: stop it, or they all come. A second way leads to the den through his hollow. Saffa Cupkeeper, who sold water
+  there long before the raiders, sells to everybody. Three places are hidden, one of them a whole culvert past the raiders' camp.
+- Vek Six-Cups at the gate of Grom-Vash has two new quests that lead there.
+
+## 1.198 (2026-12-31)
+
+- **Duskhollow Keep has a household again** (level 15 to 26, in Duskhollow Fen). Servants hurry along behind the oak panels in its walls; one
+  hears them, and then the panel flies open. The eastern stair has a new landing, and from it one gets below stairs: the great kitchen with its
+  cook, the servants' hall, the wine cellar. Whoever looks into the ways behind the panels finds more than servants, and the way by which the
+  only survivor got out is still there.
+- The Mist Ferry Cellars: two lanterns hang beside the bell, and the waiting dead look colder.
+- For makers: `wall_panel` puts a panel into the mouth of any passage (docs/dungeons/nests.md).
+
+## 1.197 (2026-12-31)
+
+- The Shattered Sump of Korrath: the garden at the bottom lies in the dark until the well breathes out, and then every stone beast in it
+  throws a shadow. More of them stand there. The lions lie in hollows of scraped dust, and no sand hangs on the high walls any more.
+- For makers: `high_lining` gives the upper rock of tall rooms a finish of its own, `vent_light` sets what one breathing well lights.
+
+## 1.196 (2026-12-31)
+
+- Lanterncap Wood in the Underways (level 6 to 10, down the broken aqueduct west of Cinderwick or by the market grate) is made anew. Mushrooms nine metres tall light the caves from below, and moss lies on the floors.
+- Its twist: puffballs swell and burst into golden dust that blinds whoever stands in it, you and your foes alike. Step back in time and let them walk into it. The first cave shows how.
+- New foes: spitters, crickets with mushrooms on their backs that stay away and spit, and cap tenders, who blind, root and mend. Spiders wait under the roof. The Gillmother has a hall and a face of her own now, and calls her young out of the closed caps around her: stop the call, or cut the caps first.
+- Three hidden places: a spring to rest at, the Glassweaver's larder, and the growers' loft with a way down behind the Gillmother's back.
+- For other dungeons: vents `of: dust` ([steam.md](docs/dungeons/steam.md)), the trades `spitter` and `cap_tender`, the thing `young_cap` that somebody gets up from, and mushroom props of every size (`tools/mushroom_props.py`).
+
+## 1.195 (2026-12-31)
+
+- The Sunken Lens: the mirrors round the great lens are of polished bronze, its glass is greener, and the keeper's bed and shelf no longer
+  stick in the rock.
+
+## 1.194 (2026-12-31)
+
+- **The Crocodile Bend Sinkhole** north of Wayfarer's Rest is made anew (level 14 to 18). Some of the logs on its banks are not logs: they
+  lie still until you come near, so count the legs. Clutches of eggs hatch when you pass, and lurkers drop out of the willow roots. The
+  root gate opens beside itself now, and a second way leads down to Old Mother Bend behind the hatchery. Three places are hidden: the
+  angler's nook, the hot spring that warms the caves, and the strongroom of a toll-gang that went down with the river bank.
+- Split-Tooth Ravine: the combs in the bears' honey hall have real cells.
+
+## 1.193 (2026-12-31)
+
+- The Griffin Shelf (level 11 to 14, north-west of Oakhaven) is reworked. Halfrope's thieves hold the feather cave, the griffins hold an old nest across the cliff, and they fight over the flying school between them. Kill one of either side and the other lets you be.
+- Two ways lead up to the crown: through the thieves' cave, or outside along the grass. On open ledges the wind takes hold of you: when the grass lies down, a gust is coming. Below the school is a ledge that catches whoever it throws off.
+- Two hidden rooms of the rangers, and a way in behind Halfrope's back. The bar of the crown way is hauled up right beside the door.
+- For other dungeons: gusts of wind (`docs/dungeons/steam.md`).
+
+## 1.192 (2026-12-31)
+
+- The Drowned Dynamo (level 10 to 15, on Shift Path north of Last Shift Works) made anew. Eighteen went down for one night shift and nobody clocked out: the dead still mind an engine that stands in black water. Current runs through that water every few breaths. The cables spit first, so get up on the stone, and leave the dead standing in it: it hits them harder than you.
+- Three ways lead to Old Overtime: the charge hand's key, a barred relief door that everybody hears you break, and one that somebody walled up. Two more rooms nobody told the shift about. Old Overtime still stops when it is time for soup.
+- Tivik tells the story of the place, and *Clocking Off* has new directions.
+- For other dungeons: a `vent` of kind `current` for any pool, and the enemy trade `lineman`.
+
+## 1.191 (2026-12-31)
+
+- **The Shattered Sump of Korrath is a new place** (level 14 to 17, on the Bloodsteppe). The beasts of the steppe lie round a pool
+  in the cool under the basalt: lions, a hyena, a honey badger, each at the foot of its own broken columns and each for itself.
+  Blood draws them. Where one dies the next one comes, alone, and roars or laughs as it sets out; while it feeds it hardly notices
+  anybody. At the bottom, by the red light, stands everything that ever looked at the Basalt Matriarch. Her long stare finds only
+  eyes: turn your back on her.
+- Two places are hidden there, there is a second way in from the west, and from one ledge one can jump into the pool.
+- Lions roar and hyenas laugh from afar.
+
+## 1.190 (2026-12-31)
+
+- **The Mist Ferry Cellars are made anew** (level 13 to 16, at the old slip north of Wayfarer's Rest). The rooms are the hulls of old ferries sunk
+  into the bank, and they stand full of mist: one sees the cold lanterns of the dead before one sees the dead. The bell hangs in the well through
+  which the boats were let down, its rope beside the gate that it opens. Under it lies the last ferry on black water. A hull that no visitor counts
+  is behind the planks, and leads to the far bank.
+- The passengers have bodies now and can be hurt by every weapon. A fare-taker among them calls the fallen back into the queue, once.
+- For makers: `mists` lays mist in one room of a dungeon, `shines` hangs a light on a person (docs/dungeons/mist_ferry_cellars.md).
+
+## 1.189 (2026-12-31)
+
+- The game stopped with an error near the Sunken Lens, over the false bottom of the keeper's chest. It holds now.
+- The Sunken Lens: the guards in the wick room and at the stair wake one at a time, so that every class can win there alone.
+
+## 1.188 (2026-12-31)
+
+- The Sunken Lens (level 9 to 12, south of Solkara's Ash Gate) is made anew. A drake hunts in a lighthouse that the desert swallowed, and he
+  puts out the lamps: where they burn low, he hangs under the roof. Hurt him and he breaks off, twice, and waits further in. The last
+  keeper's room is hidden behind the gallery, and it is a way to the great lens without the jump.
+- Any creature that hangs under a roof can have further roofs to fly to, and it keeps its wounds. Lamps burn low round a fire eater.
+- The Ash-Well Cisterns: the stone slab in the first dig stands on the floor.
+
+## 1.187 (2026-12-31)
+
+- The Hollow Sun: twelve beds lie in the floor of the False Dawn where the hours of the great dial were set, and one still holds its
+  hour. The eleven others shine in the room where they were hidden. The hidden rooms have their own light and less rubble.
+
+## 1.186 (2026-12-31)
+
+- Thornwall Estate (level 12 to 20, west of the Wayfarer's Rest) has two sides now. Captain Rook's bandits walk the grounds by day, in pairs, as far up as the fountain. At night they stay in the yard, and the dead servants of the house come down the terrace stair to lock the gate. The two fight each other over that stair.
+- Six new kinds of enemy there: a bruiser, a lamplighter who throws oil, a lookout who whistles for the others, a footman with a shield, a governess whose eye one must not meet, and a chaplain who raises the fallen.
+- Old Mariner's Barrow: the ship's name board over the way in hangs clear of the chalk.
+
+## 1.185 (2026-12-31)
+
+- **Split-Tooth Ravine** west of Oakhaven is made anew (level 9 to 12). Bears and spiders are at war there and fight where their halves
+  meet. Harm only one side and the other leaves you in peace. The Dowager can be reached by two ways now: cut the line beside the
+  wall of silk, or go through the bears' winter den, where Old Honeycomb sleeps, and up the old crack. Spiders hang over the way,
+  egg sacs open when you come near, and Old Honeycomb lies down on people. Three places are hidden: a rangers' perch over the
+  first cleft, a hall full of wild honey, and nine wedding gifts that nobody ever opened.
+
+## 1.184 (2026-12-31)
+
+- The Gnollcrag Warrens: more fires in the mustering hall, and the gnolls' timbers no longer stand in the stone passages that they never found. No dungeon sets timbers in passages of cut stone now.
+
+## 1.183 (2026-12-31)
+
+- **Greybough Deep is a new place** (level 5 to 7, in the Pineward March near Oakhaven, under a dead grey tree). A family of
+  bears lives there, and their mother is so old that heather grows on her back: she sleeps in the middle of the den like a small
+  hill, and four ways lead past her. A hurt young one runs home to her. Whoever strikes her asleep, comes too near or lets a
+  young one get home wakes her, and that is a hard fight. Her claw marks and her tracks at the way in say how large she is.
+- Two places are hidden there, and there is a second way in from the west, which somebody used for eleven summers.
+- A sleeper in a dungeon can now be woken by a blow from afar, and keeps the wound.
+
+## 1.182 (2026-12-31)
+
+- The double doors at the mouths of small caves no longer flicker: the ring's plate and the wooden brace lay half a millimetre from the iron straps.
+
+## 1.181 (2026-12-31)
+
+- The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.
+- For other dungeons: `Loose` (`landmarks/works.rs`) lays ash, filth, meal or snow over a whole floor.
+
+## 1.180 (2026-12-31)
+
+- Old Mariner's Barrow (level 6 to 9, east of Millwright's Crossing) is made anew. Every captain lies in a chamber of white chalk under his own ship, turned over, with his crew's bones on the rowing benches. When he pipes, one of them gets up. When he falls, they all fall with him.
+- Two ways lead to Bosun Haldrick, each with a captain of its own. There are three hidden places, and a ship's cat that wants to be left alone.
+- Graves can have a captain now, in any dungeon. A false wall can be given away by a cat's paw prints.
+
+## 1.179 (2026-12-31)
+
+- The Gnollcrag Warrens north of Oakhaven (level 8 to 16) are reworked. The Redjaws are arming for a great raid: a new mustering hall with a battering ram on wheels, and a road and a gate wide enough for it down to the war-chief's hall.
+- Horn blowers stand among them, a long horn on the back. When one has taken breath for two and a half seconds, the next hall knows that you are there. Break the horn's call, or be quick. Raiders carry a round shield, hound whips lead the war-hyenas.
+- Fewer gnolls stand about in the warrens and more of them walk their rounds, in pairs. The cistern is a Concord hall on stone piers again. The garrison that dug it had a way of its own, and nobody has walked it for six hundred years.
+- A new trade for enemies: the horn blower. Any people can have one.
+- The game could stop with an error near the Quarry of Ur-Korrath, because the stone of new dungeons had taken the place of the quarry's own.
+
+## 1.178 (2026-12-31)
+
+- The Lost Assay: heaps of false silver with lamps by them light the three benches of the great stope, and the day falls down to
+  the pool. The weigh-house has roof beams and three walls of sample drawers.
+
+## 1.177 (2026-12-31)
+
+- **Barrow-Hill near Brambleford is a new place** (level 6 to 9, 890 m west of the town). Two households of the dead lie in it now.
+  Ulwen's people have their street of log boats, and the Seated Wife has a wagon road, a larger wagon house and a house for her
+  drovers. Both ways meet under the oak.
+- The log boats have lids. Hurry past one, or fight beside it, and somebody knocks from inside; three seconds later the lid
+  slides off. Sneak and they sleep on. Break the lid first and it stays shut for good.
+- The dead have drovers who swing hard, and a lamp-bearer who hexes. The two lights that few weapons could hurt no longer stand
+  on the way under the oak.
+- New hidden places there: the room where the list is kept, a room laid for the halflings, and the robber's own way in from the
+  north side of the hill, with his camp.
+
+## 1.176 (2026-12-31)
+
+- **The Sea-Cliff Roosts** near Millwright's Crossing are made anew (level 7 to 10). The way to the matriarch now runs along a narrow
+  ledge over the harpies' nests, and their wings throw you off it. Criers fly with them: stop the scream, or the next pair comes.
+  Dead egg-gatherers still hang from their ropes, and come down when you pass. The net before the matriarch's bowl is let down
+  beside the net and no longer from a capstan at the bottom of the cliff. Two places are hidden, and one of them comes out behind her.
+- Skeletons can hang from a rope under a cave's roof, as spiders hang from their threads.
+
+## 1.175 (2026-12-31)
+
+- **The Hollow Sun, the upper two parts, are made anew** (level 5 to 13, west of Brambleford). In the court behind the Watch Gate, rows of old
+  guards of brass and pale stone stand along the walls. Most of them are dead. The one whose eye still glows steps out of the row when
+  you come close, and goes back to stone in its place when you leave.
+- In the arcade Nix's pickers are a gang now. They walk rounds in pairs between the sorting floor, the great dial and the loft, and call
+  each other. Eleven of the dial's twelve hours are gone, and somewhere there is a room where all eleven lean against the wall.
+- Four hidden places: that room, with a bolt-hole that leads round the great dial; the room where the clock's apprentices slept; the watch's
+  own way behind the captain; and the yard where the guards were cut.
+- Lens wards look like these guards in the other places too.
+
+## 1.174 (2026-12-31)
+
+- Nothing changes in the game. A test of the wonders reads two caves instead of all of them.
+
+## 1.173 (2026-12-31)
+
+- **The rats under Cinderwick market have a king** (level 3 to 5). Take the market grate and go southwest at the fork, down to the
+  sluices: a gnawed hole leads to their larder, their nursery and the hall where His Majesty of the Spoons lies before
+  everything that ever fell through the grate. The rats go about in twos, and the squeaker of each pair calls the next one. Quiet it first.
+  Cora Cork at the market has a new errand for it, "The Drainage Tax". Two walls are not what they seem, and one of them is a way in
+  behind the king. The throne in the court stands empty now; the blue ring still buys the seal there, and the way to the inn is as quiet as before.
+- For other dungeons: the trade `squealer`, the first for animals. It calls the next pair of its crew.
+
 ## 1.172 (2026-12-31)
 
 - Bellkeeper's Rest, in the hill south of Valenport (level 6 to 7), is made anew. Every one of the dead there has a string to a bell. They lie on their slabs in two long rows, and when a bell rings the nearest gets up. The Under-Ringer walks the rows with a hand bell, and the keeper, Osric Knell, stands at the great one. Break the ringing, or strike down those who lie before you go for the keeper.

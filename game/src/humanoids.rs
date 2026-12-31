@@ -84,6 +84,9 @@ pub struct KindLook {
     /// How much taller than their people they stand.
     #[serde(default)]
     pub taller: Option<f32>,
+    /// What shines on them beside what burns in their hands: a lantern at the belt.
+    #[serde(default)]
+    pub shines: Vec<VolumeLook>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -215,12 +218,14 @@ impl HumanoidSpec {
     fn check_trades(&self, rules: &Rules, items: &ItemLooks) -> Result<(), String> {
         let e = |m: String| Err(format!("{FILE}: {m}"));
         for t in &rules.mob_trades.trades {
+            // A trade without a weapon is an animal's, which looks like what it is.
+            let Some(arms) = &t.arms else { continue };
             let Some(k) = self.trades.get(&t.id) else {
                 return e(format!("no look for the trade {}", t.id));
             };
             k.check(&t.id, items)?;
-            if ![&k.main, &k.off].into_iter().flatten().any(|w| *w == t.arms) {
-                return e(format!("{}: mob_trades.json arms it with {}", t.id, t.arms));
+            if ![&k.main, &k.off].into_iter().flatten().any(|w| w == arms) {
+                return e(format!("{}: mob_trades.json arms it with {arms}", t.id));
             }
         }
         for (id, trade) in &self.in_trade {
@@ -465,7 +470,8 @@ impl Humanoids {
         crate::gnote!("solvane: {} looks of {creature} dressed in {:.1} s", built.looks.len(), built.seconds);
         self.seconds += built.seconds;
         for (id, look) in built.looks {
-            let flames = look.flames(&self.items);
+            let mut flames = look.flames(&self.items);
+            flames.extend(self.spec.creatures.get(creature).into_iter().flat_map(|k| k.shines.iter().cloned()));
             let drawn = models.looks.models.get_mut(&id);
             drawn.ok_or_else(|| EngineError::InvalidValue(format!("{id} is no registered look")))?.volumes = flames;
             models.models.insert(id.clone(), look.model);

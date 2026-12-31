@@ -20,11 +20,13 @@ use std::sync::Arc;
 
 mod chests;
 mod clues;
+mod current;
 mod crossbar;
-mod dynamo;
 mod false_wall;
 mod finds;
 pub mod fissure;
+mod puff;
+pub mod gust;
 pub mod steam;
 mod leaves;
 mod notes;
@@ -154,7 +156,7 @@ fn infill_solid_box(b: &InfillBox) -> SolidBox {
     }
 }
 
-fn delve_masonry_cut() -> Masonry {
+pub(super) fn delve_masonry_cut() -> Masonry {
     Masonry {
         course: [0.36, 0.52],
         block: [0.62, 1.15],
@@ -577,22 +579,41 @@ pub struct DelveSetPlan {
 enum Vent {
     Melt(fissure::Fissure, Color),
     Steam(steam::Valve),
+    Dust(puff::Puffball),
+    Gust(gust::Windy),
+    Current(current::Bath),
 }
 
 impl Vent {
     fn prepare(w: &Warren, h: &HazardZone, stone: &TextureLayer, tint: Color) -> EngineResult<Self> {
         let c = Vec3::from_array(h.center);
-        let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
+        // Under the sky the land is the floor, and there is none past its edge.
+        let ledge = w.open_floor(c.x, c.z).is_some_and(|y| (y - c.y).abs() < 2.);
+        let floor = |x: f32, z: f32| if ledge { w.open_floor(x, z) } else { w.drawn_floor(x, c.y, z) };
         Ok(match h.kind {
             HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
+            HazardKind::Dust => Vent::Dust(puff::Puffball::prepare(&h.id, c, h.radius_m, &floor)?),
+            HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), &floor)?),
+            HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
+    }
+
+    /// What one cannot walk through.
+    fn body(&self) -> Option<(Place, Vec3)> {
+        match self {
+            Vent::Dust(p) => Some(p.body()),
+            _ => None,
+        }
     }
 
     fn place(self, world: &mut World) -> EngineResult<LiveVent> {
         Ok(match self {
             Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
             Vent::Steam(v) => LiveVent::Steam(v.place(world)?),
+            Vent::Dust(p) => LiveVent::Dust(p.place(world)?),
+            Vent::Gust(w) => LiveVent::Gust(w.place(world)?),
+            Vent::Current(b) => LiveVent::Current(b.place(world)?),
         })
     }
 }
@@ -600,6 +621,9 @@ impl Vent {
 enum LiveVent {
     Melt(fissure::LiveFissure),
     Steam(steam::LiveValve),
+    Dust(puff::LivePuffball),
+    Gust(gust::LiveWind),
+    Current(current::LiveBath),
 }
 
 impl LiveVent {
@@ -607,6 +631,9 @@ impl LiveVent {
         match self {
             LiveVent::Melt(f) => &f.id,
             LiveVent::Steam(v) => &v.id,
+            LiveVent::Dust(p) => &p.id,
+            LiveVent::Gust(w) => &w.id,
+            LiveVent::Current(b) => &b.id,
         }
     }
 
@@ -614,6 +641,9 @@ impl LiveVent {
         match self {
             LiveVent::Melt(f) => f.sync(world, phase, time).map(|()| None),
             LiveVent::Steam(v) => v.sync(world, phase, time),
+            LiveVent::Dust(p) => p.sync(world, phase, time),
+            LiveVent::Gust(w) => w.sync(world, phase, time),
+            LiveVent::Current(b) => b.sync(world, phase, time),
         }
     }
 }
@@ -754,10 +784,8 @@ impl DelveSetPlan {
         for w in dungeons {
             let (parts, zones, stone_tint) = if let Some(plan) = w.delve() {
                 ship::prepare(plan, &mut scenery, &mut solids, &mut scenery_lamps)?;
-                dynamo::prepare(plan, &mut scenery, &mut scenery_lamps)?;
                 let stone_tint = match plan.theme.as_str() {
                     "basalt_sump" => rgb(126, 118, 114),
-                    "dynamo" => rgb(114, 132, 133),
                     "reliquary" => rgb(154, 162, 174),
                     _ => rgb(168, 178, 184),
                 };
@@ -819,7 +847,9 @@ impl DelveSetPlan {
                 fixtures.push(PreparedFixture::make(fx, None, &mut scenery)?);
             }
             for h in zones {
-                hazards.push(Vent::prepare(w, h, &stone, stone_tint)?);
+                let vent = Vent::prepare(w, h, &stone, stone_tint)?;
+                solids.extend(vent.body());
+                hazards.push(vent);
             }
         }
 
@@ -1055,6 +1085,15 @@ fn hidden_wall(
     Ok((wall, told))
 }
 
+/// The chest that a false bottom is in, how it looks: one of the place's own or of a delve's plan.
+pub(super) fn chest_over(w: &Warren, secret: &solvane_areas::dungeon::Secret) -> Option<solvane_areas::dungeon::ChestLook> {
+    let chest = secret.within.as_ref()?;
+    w.fixtures().find_map(|fx| match fx.kind {
+        FixtureKind::Chest { look, .. } if fx.id == *chest => Some(look),
+        _ => None,
+    })
+}
+
 /// Something small that is hidden, with what gives it away.
 fn hidden_find(
     w: &Warren,
@@ -1067,19 +1106,13 @@ fn hidden_find(
     let FixtureKind::Hidden { is, name, .. } = &fx.kind else {
         return Err(EngineError::InvalidValue(format!("{}: a secret of no kind", fx.id)));
     };
-    let within = secret.within.as_ref().and_then(|chest| {
-        w.fittings.fixtures.iter().find_map(|fx| match fx.kind {
-            FixtureKind::Chest { look, .. } if fx.id == *chest => Some(look),
-            _ => None,
-        })
-    });
     let [x, y, z] = secret.at;
     let own = solvane_base::flat::Frame::new(secret.at, secret.yaw_deg);
     let floor = |ox: f32, oz: f32| {
         let [px, pz] = own.to_world([ox, oz]);
         w.drawn_floor(px, y, pz).map_or(0., |f| f - y)
     };
-    let find = finds::Find::make(secret, paint, within, name, &floor)?;
+    let find = finds::Find::make(secret, paint, chest_over(w, secret), name, &floor)?;
     let base = Place::new(x, y, z).with_yaw_deg(secret.yaw_deg);
     scenery.extend(find.stands.into_iter().map(|m| (m.prepare(), base)));
     if let Some(half) = find.half {
@@ -1706,19 +1739,19 @@ mod tests {
         );
     }
 
-    /// Real headless Engine physics proof for **Shattered Sump of Korrath**:
+    /// Real headless Engine physics proof for **The Sunken Lens**:
     /// - `Character::default().climbs()` steps off the `4.2 m` cantilevered
     ///   `DropLip` -> lands safely on the dry lower pad (`< 6.0 m` fall).
     /// - Walking/jumping/climbing back into the `2.5 m` cantilevered overhang
     ///   and retaining wall is physically blocked (`Character::climbs` never
     ///   reaches `y_upper`), with zero invisible walls.
-    /// - Climbing Korrath's full-width `Architecture::stair` flight from the
+    /// - Climbing The Lens's full-width `Architecture::stair` flight from the
     ///   sunken hall reaches the upper landing smoothly without snagging.
     #[test]
-    fn korrath_drop_lip_climb_block_and_stair_traversal_proof() {
+    fn lens_drop_lip_climb_block_and_stair_traversal_proof() {
         const DT: f32 = 1.0 / 60.0;
-        let korrath = single_delve("korrath_basalt_sump");
-        let plan = korrath.delve().expect("korrath delve plan");
+        let lens = single_delve("the_sunken_lens");
+        let plan = lens.delve().expect("lens delve plan");
         let drop = &plan.drops[0];
         let stair = &plan.stairs[0];
         let y_upper = drop.lip_at[1];
@@ -2042,23 +2075,23 @@ mod tests {
     /// - Clear `HazardWarning` event fires before any damage.
     /// - Player inside active fissure takes damage; player on dry `escape_at`
     ///   rim takes 0 damage.
-    /// - Decorative Wonder `ThermalVent` in `room_4` (The Korrath Fire-Well)
+    /// - Decorative Wonder `ThermalVent` in `room_4` (The Pilot's Eye)
     ///   deals 0 damage across an entire cycle.
     #[test]
     fn thermal_fissure_authoritative_phase_late_join_and_harmless_wonder_proof() {
         use crate::host::{Event, OpenGround, Publisher};
 
-        let korrath = single_delve("korrath_basalt_sump");
-        let plan = korrath.delve().expect("korrath plan");
+        let lens = single_delve("the_sunken_lens");
+        let plan = lens.delve().expect("lens plan");
         let hz = &plan.hazards[0];
-        let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&korrath));
+        let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&lens));
 
         let mut host = Host::new(
             rules(),
             WarrenSpace {
-                warren: korrath.clone(),
+                warren: lens.clone(),
             },
-            "Shattered Sump of Korrath",
+            "The Sunken Lens",
             vec![],
         );
         delve_rules.install(&mut host).unwrap();
@@ -2127,7 +2160,7 @@ mod tests {
         let mut late = Host::from_snapshot(
             rules(),
             OpenGround,
-            "Shattered Sump of Korrath",
+            "The Sunken Lens",
             vec![],
             None,
             &snap,
@@ -2172,7 +2205,7 @@ mod tests {
             "player on dry escape rim must take zero damage"
         );
 
-        // 4. Decorative Wonder ThermalVent in room_4 (Korrath Fire-Well) deals
+        // 4. Decorative Wonder ThermalVent in room_4 (The Pilot's Eye) deals
         // zero damage across a full 10-second breathing cycle!
         let wonder_room = plan.rooms[plan.graph.goal].center;
         host.put_player(bea, wonder_room, 0.0);
@@ -2232,45 +2265,6 @@ mod tests {
         ] {
             assert!(props_dir.join(rel).is_file(), "missing delve prop {rel}");
         }
-    }
-
-    #[test]
-    fn dynamo_trip_works_across_storeys_and_leaves_the_paybox_optional() {
-        let w = single_delve("drowned_dynamo");
-        let plan = w.delve().unwrap();
-        let mut host = Host::new(
-            rules(),
-            WarrenSpace { warren: w.clone() },
-            "The Drowned Dynamo",
-            vec![],
-        );
-        DelveRules::from_warrens(std::slice::from_ref(&w)).install(&mut host).unwrap();
-        let switch = plan.fixture("drowned_dynamo/key_source_0").unwrap();
-        let gate = plan.fixture("drowned_dynamo/keyed_door_0").unwrap();
-        let outside = flat::ahead(gate.at, gate.yaw_deg, -1.4);
-        let ada = host.join("Ada", outside, gate.yaw_deg);
-        let bea = host.join("Bea", switch.at, switch.yaw_deg);
-        host.apply_intent(ada, Intent::Interact(gate.id.clone()));
-        assert!(!host.mechanism_open(&gate.id));
-        assert_eq!(host.mechanism_hint(bea), Some("Pull the trip lever"));
-        host.apply_intent(bea, Intent::Interact(switch.id.clone()));
-        assert!(host.mechanism_open(&switch.id));
-        assert!(host.mechanism_open(&gate.id), "the lever works its gate by itself, two storeys away");
-        assert!(!host.mechanism_open("drowned_dynamo/sump_chest_0"));
-    }
-
-    #[test]
-    fn dynamo_clock_clears_the_player_and_has_a_back_wall() {
-        let w = single_delve("drowned_dynamo");
-        let plan = w.delve().unwrap();
-        let pose = dynamo::anchor(plan).to_matrix();
-        assert!(dynamo::HEIGHT - dynamo::RADIUS > 2.7);
-        for i in 0..12 {
-            let (s, c) = (std::f32::consts::TAU * i as f32 / 12.).sin_cos();
-            let p = pose.transform_point3(Vec3::new(s, c, 0.) * dynamo::RADIUS);
-            assert!(w.open(p.to_array()) > 0.1);
-        }
-        assert!(w.open(pose.transform_point3(Vec3::Z * dynamo::SHAFT).to_array()) < 0.);
     }
 
     #[test]

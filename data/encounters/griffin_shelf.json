@@ -1,12 +1,55 @@
-{"camps": [
+{
+  "camps": [
     {"id": "gs_hall", "name": "Halfrope’s doormen", "at": [-1308, -2928], "y": 394.5, "mobs": [{"creature": "feather_thief", "level": 11, "at": [-3, 0], "yaw_deg": 30}, {"creature": "feather_bowman", "level": 11, "at": [3, -3], "yaw_deg": 20}]},
-    {"id": "gs_shelf", "name": "First jump", "at": [-1318, -2962], "y": 400, "mobs": [{"creature": "shelf_griffin", "level": 11, "at": [-2, 1], "yaw_deg": 60}, {"creature": "shelf_griffin", "level": 12, "at": [3, -2], "yaw_deg": 20}]},
-    {"id": "gs_way", "name": "Leaning on the wind", "at": [-1300, -2986], "y": 402.6, "mobs": [{"creature": "shelf_gale", "level": 12, "at": [0, 0], "yaw_deg": -40}]},
-    {"id": "gs_school", "name": "Second jump", "at": [-1276, -2998], "y": 406, "mobs": [{"creature": "shelf_griffin", "level": 12, "at": [-3, 1], "yaw_deg": -90}, {"creature": "shelf_griffin", "level": 12, "at": [2, -2], "yaw_deg": -60}]},
-    {"id": "gs_school_far", "name": "Somebody else’s nest", "at": [-1266, -3000], "y": 406, "mobs": [{"creature": "feather_thief", "level": 12, "at": [2, 1], "yaw_deg": 0}, {"creature": "feather_bowman", "level": 12, "at": [-0.5, 2.5], "yaw_deg": -40}]},
-    {"id": "gs_cave", "name": "Plucking", "at": [-1243, -2960], "y": 400.4, "mobs": [{"creature": "feather_thief", "level": 13, "at": [0, 0], "yaw_deg": 200}, {"creature": "feather_bowman", "level": 13, "at": [3, 3], "yaw_deg": 200}]},
-    {"id": "gs_halfrope", "name": "Corin Halfrope", "at": [-1240, -2968], "y": 400.4, "mobs": [{"creature": "halfrope", "level": 13, "at": [0, 0], "yaw_deg": 180}]},
-    {"id": "gs_crown_way", "name": "What the ladder is for", "at": [-1276, -2944], "y": 419, "mobs": [{"creature": "shelf_gale", "level": 13, "at": [0, 0], "yaw_deg": 90}]},
+    {"id": "gs_shelf", "name": "First jump", "at": [-1318, -2962], "y": 400, "mobs": [{"creature": "shelf_griffin", "level": 11, "at": [-2, 1], "yaw_deg": 60}]},
+    {"id": "gs_landing", "name": "Came down the quick way", "at": [-1294, -3007], "y": 396.5, "mobs": [{"creature": "rope_hand", "level": 12, "at": [-1, 1], "yaw_deg": 60}]},
     {"id": "gs_crown", "name": "Third jump", "at": [-1284, -2967], "y": 425, "mobs": [{"creature": "shelf_griffin", "level": 13, "at": [0, 0], "yaw_deg": 30}]},
     {"id": "gs_not_again", "name": "Not Again", "at": [-1291, -2974], "y": 425, "mobs": [{"creature": "not_again", "level": 14, "at": [0, 0], "yaw_deg": 30}]}
-]}
+  ],
+  "crews": [
+    {
+      "id": "gs_ropes", "name": "Halfrope’s climbers",
+      "home": {"at": [-1240, 400.4, -2966], "mobs": [
+        {"creature": "halfrope", "level": 13, "at": [2, -2], "yaw_deg": 180},
+        {"creature": "rope_hand", "level": 12, "at": [-4, 4.6], "yaw_deg": 200, "from": "normal"}
+      ]},
+      "pairs": [
+        {"id": "plume", "round": [[-1244, 400.4, -2970], [-1250, 401.4, -2976], [-1256, 403.4, -2982], [-1262, 405.4, -2988], [-1267, 406, -2993], [-1276, 406, -2995], [-1288, 405.4, -2992], [-1294, 404.4, -2989], [-1300, 403.3, -2986]], "pause_s": [5, 10], "rest_s": 40, "mobs": [
+          {"creature": "feather_thief", "level": 12}, {"creature": "feather_bowman", "level": 11, "at": [1.2, 1.4]}
+        ]},
+        {"id": "eggs", "from": "normal", "round": [[-1240.6, 400.4, -2959.6], [-1241, 401.6, -2953], [-1242.6, 404.6, -2944], [-1244, 407.8, -2934.8], [-1250, 409.8, -2935.6], [-1255, 411.6, -2936.8]], "pause_s": [6, 14], "rest_s": 60, "mobs": [
+          {"creature": "rope_hand", "level": 12}, {"creature": "feather_thief", "level": 12, "at": [1.2, 1.4]}
+        ]},
+        {"id": "ropes", "from": "high", "round": [[-1244, 400.4, -2970], [-1250, 401.4, -2976], [-1256, 403.4, -2982], [-1262, 405.4, -2988], [-1267, 406, -2993], [-1270, 406, -3001]], "pause_s": [8, 16], "rest_s": 70, "mobs": [
+          {"creature": "rope_hand", "level": 12}, {"creature": "feather_bowman", "level": 12, "at": [1.2, 1.4]}
+        ]}
+      ],
+      "at_loss": {"do": "hold"}
+    },
+    {
+      "id": "gs_brood", "name": "The old nest",
+      "home": {"at": [-1238.5, 411, -3011], "mobs": [
+        {"creature": "shelf_aunt", "level": 13, "at": [2.4, -1.4], "yaw_deg": -70}
+      ]},
+      "pairs": [
+        {"id": "wind", "round": [[-1243, 411, -3011], [-1249, 410.6, -3010.4], [-1256, 408.8, -3010], [-1262, 406.4, -3004.6], [-1268, 406, -3000], [-1277, 406, -2996], [-1288, 405.4, -2992]], "pause_s": [4, 9], "rest_s": 45, "mobs": [
+          {"creature": "shelf_griffin", "level": 12}
+        ]},
+        {"id": "crest", "from": "normal", "round": [[-1236.6, 411, -3006], [-1235, 411.4, -3003], [-1230, 414.4, -2990], [-1238, 417, -2979], [-1258, 421.4, -2975], [-1270, 423.4, -2973.6]], "pause_s": [6, 12], "rest_s": 60, "mobs": [
+          {"creature": "shelf_aunt", "level": 13}
+        ]},
+        {"id": "draught", "from": "high", "round": [[-1243, 411, -3011], [-1249, 410.6, -3010.4], [-1256, 408.8, -3010], [-1262, 406.4, -3004.6], [-1268, 406, -3000]], "pause_s": [6, 12], "rest_s": 70, "mobs": [
+          {"creature": "shelf_griffin", "level": 12}
+        ]}
+      ],
+      "at_loss": {"do": "hold"}
+    }
+  ],
+  "sides": [
+    {"name": "the feather thieves", "camps": ["gs_hall", "gs_landing", "gs_ropes"], "apart": ["gs_landing"], "may_lose": 3},
+    {"name": "the griffins", "camps": ["gs_shelf", "gs_crown", "gs_brood", "gs_not_again"], "apart": ["gs_not_again"], "may_lose": 4}
+  ],
+  "clashes": [
+    {"at": [-1270, 406, -3000], "size": 2}
+  ]
+}

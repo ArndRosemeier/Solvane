@@ -194,7 +194,7 @@
           "floors": { "set": "ravine_litter", "tile_m": 3.6 }
         },
         "lichen_limestone": {
-          "walls": { "set": "lichen_crag", "tile_m": 5.0 },
+          "walls": { "set": "bedded_limestone", "tile_m": 4.5, "strata": { "beds": ["#cfc3a6", "#b5a688", "#ddd2b8", "#a89a82"], "bed_m": 0.6, "strength": 0.3 } },
           "floors": { "set": "griffin_ledge", "tile_m": 4.0 }
         },
         "ferry_hull": {
@@ -245,6 +245,11 @@
           "floors": { "set": "limestone_setts", "tile_m": 2.4 },
           "tint": { "walls": [1, 1, 1], "floors": [0.85, 0.75, 0.68] }
         },
+        "works_brick": {
+          "walls": { "set": "sewer_brick", "tile_m": 3.0 },
+          "floors": { "set": "forge_flags", "tile_m": 4.0 },
+          "tint": { "walls": [0.92, 0.94, 1.0], "floors": [1.15, 1.08, 1.0] }
+        },
         "amber_ashlar": {
           "walls": { "set": "ashlar", "tile_m": 3.0 },
           "floors": { "set": "limestone_setts", "tile_m": 2.4 },
@@ -254,6 +259,11 @@
           "walls": { "set": "ashlar", "tile_m": 3.0 },
           "floors": { "set": "limestone_setts", "tile_m": 2.4 },
           "tint": { "walls": [1.5, 1.5, 1.4], "floors": [1.45, 1.4, 1.25] }
+        },
+        "concord_ashlar": {
+          "walls": { "set": "ashlar", "tile_m": 3.4 },
+          "floors": { "set": "limestone_setts", "tile_m": 2.8 },
+          "tint": { "walls": [0.95, 1.05, 1.05], "floors": [0.85, 0.95, 0.95] }
         },
         "basalt_columns": {
           "walls": { "set": "basalt_columns", "tile_m": 4.0 },
@@ -300,6 +310,18 @@
           "floors": { "set": "cave_floor", "tile_m": 3.0 },
           "tint": { "walls": [0.95, 1.12, 1.05], "floors": [1, 1, 1] }
         },
+        "korrath_sump": {
+          "walls": { "set": "basalt_columns", "tile_m": 4.0 },
+          "floors": { "set": "red_sand", "tile_m": 3.0 },
+          "damp": 0.0,
+          "tint": { "walls": [0.92, 0.9, 0.98], "floors": [0.74, 0.66, 0.64] }
+        },
+        "korrath_high": {
+          "walls": { "set": "basalt_columns", "tile_m": 4.0 },
+          "floors": { "set": "basalt_columns", "tile_m": 4.0 },
+          "damp": 0.0,
+          "tint": { "walls": [0.92, 0.9, 0.98], "floors": [0.92, 0.9, 0.98] }
+        },
         "ember_sandstone": {
           "walls": { "set": "ember_sandstone", "tile_m": 4.0 },
           "floors": { "set": "red_sand", "tile_m": 3.0 },
@@ -338,7 +360,7 @@
         "mossy_rock": {
           "walls": { "set": "bedded_limestone", "tile_m": 4.0 },
           "floors": { "set": "moss_hollow", "tile_m": 3.2 },
-          "tint": { "walls": [0.7, 0.9, 0.62], "floors": [1, 1, 1] }
+          "tint": { "walls": [1.45, 1.35, 1.08], "floors": [1.3, 1.2, 1.05] }
         },
         "galleon": {
           "walls": { "set": "ship_hull", "tile_m": 4.0 },

@@ -758,6 +758,7 @@ impl SiteSpec {
         let [s, c] = axis;
         let mut w = Warren::new(WarrenFile {
             lining: self.lining.clone(),
+            high_lining: None,
             build: self.build.clone(),
             terraces: None,
             raises: vec![],
@@ -766,6 +767,7 @@ impl SiteSpec {
             realm: None,
             hollow: None,
             delve: None,
+            dark_hour: None,
             people: vec![],
             crossings: vec![],
             lookouts: None,

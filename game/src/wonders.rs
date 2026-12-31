@@ -133,6 +133,9 @@ pub struct WonderPlace {
     /// back to `kind.suppress_braziers`).
     #[serde(default)]
     pub suppress_braziers: Option<bool>,
+    /// What its vent lights here, instead of what the kind says.
+    #[serde(default)]
+    pub vent_light: Option<VentLight>,
 }
 
 /// What a breathing vent lights: with its breath held, and at the full.
@@ -994,7 +997,7 @@ pub fn prepare_with_props(
                     wall_murals(count, mid, floor, height_m, w, &room, size_m, color, emission, lamp_color, &err, &mut out, pl, &mut r)?;
                 }
                 Part::ThermalVent { color, radius_m, height_m, period_s, shimmer, heat, at, light } => {
-                    thermal_vent(&room, at, w, height_m, radius_m, color, &err, &mut out, period_s, shimmer, heat, light, seed, &mut r)?;
+                    thermal_vent(&room, at, w, height_m, radius_m, color, &err, &mut out, period_s, shimmer, heat, pl.vent_light.as_ref().unwrap_or(light), seed, &mut r)?;
                 }
                 Part::Sound { emitter, at, height_m } => {
                     let p = room.map(*at);
@@ -1417,6 +1420,7 @@ fn root_vault(arches: &u32, room: &Room, w: &Arc<Warren>, mid: Vec3, pl: &Wonder
     );
     let mut plate_places: Vec<Place> = Vec::new();
     let mut arch_mesh = Mesh::new();
+    let rind = crate::dungeon::landmarks::finish::bark().map_err(err)?;
 
     for (idx, &(foot, inward, ceil_y)) in bases.iter().enumerate() {
         let arch_start_y = (ceil_y - 0.55).max(floor + 4.65);
@@ -1432,7 +1436,8 @@ fn root_vault(arches: &u32, room: &Room, w: &Arc<Warren>, mid: Vec3, pl: &Wonder
             color: col(*bark),
             seed: seed as u32 + idx as u32 * 17,
         };
-        let pillar = root_mesh(&root_spec).map_err(err)?;
+        let mut pillar = root_mesh(&root_spec).map_err(err)?;
+        rind.apply_scaled(&mut pillar, 1.1).map_err(err)?;
         out.meshes.push((
             pillar,
             vec![Place::new(foot.x, foot.y, foot.z)],
@@ -1461,10 +1466,7 @@ fn root_vault(arches: &u32, room: &Room, w: &Arc<Warren>, mid: Vec3, pl: &Wonder
             );
         }
     }
-    arch_mesh.set_surface_material(SurfaceMaterial {
-        roughness: 0.9,
-        ..SurfaceMaterial::DEFAULT
-    });
+    rind.apply_scaled(&mut arch_mesh, 1.1).map_err(err)?;
     out.meshes.push((
         arch_mesh,
         vec![Place::new(0.0, 0.0, 0.0)],
@@ -2489,8 +2491,8 @@ mod tests {
     }
 
     const AUTHORED: usize = 19;
-    const HOLLOWS: usize = 12;
-    const DELVES: usize = 5;
+    const HOLLOWS: usize = 13;
+    const DELVES: usize = 4;
 
     // Each source builds its own floors and flood grids. Keep these
     // separate as the number of caves grows. Together they must cover
@@ -2498,7 +2500,8 @@ mod tests {
     #[test]
     #[ignore = "slow: 100 to 180 ms on a cloud container (2026-12-20)"]
     fn authored_wonders_sit_in_open_air() {
-        check_open_air(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap(), AUTHORED);
+        // Every cave is a file of its own by now, hollows and delves too.
+        check_open_air(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap(), AUTHORED + HOLLOWS + DELVES);
     }
 
     #[test]
@@ -2907,6 +2910,7 @@ mod tests {
         assert_eq!(
             suppressed,
             BTreeSet::from([
+                ("korrath_basalt_sump".to_string(), "room_4".to_string()),
                 ("silk_salt".to_string(), "room_2".to_string()),
                 ("boiler_sink".to_string(), "room_2".to_string()),
                 ("the_lost_assay".to_string(), "room_3".to_string()),
@@ -2926,11 +2930,10 @@ mod tests {
             ])
         );
 
-        let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
-        // Check a representative suppressed hollow + an unsuppressed hollow so
-        // this test stays well under 40 ms even at opt-level 0.
+        // One suppressed hollow and one that is not, read alone: all of them
+        // together take longer with every cave that is made anew.
         for id in ["saltwick_cut", "the_copper_lode"] {
-            let w = hollows.iter().find(|h| h.id() == id).unwrap();
+            let w = Warren::load(&data.join("dungeons"), id).unwrap();
             let skip = file.suppressed_chambers_for(w.id());
             let all_spots = w.light_spots();
             let kept_spots = w.light_spots_without_braziers(&skip);

@@ -1,0 +1,8 @@
+{
+  "name": "A servants’ door flies open",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 2.0, 0], "delay": 0, "duration": 0.4, "kind": "particles", "silhouette": "puff", "color": "#9c9284", "end_color": "#7f776b", "size": 0.5, "lifetime": 1.8, "rate": 50, "burst": 22, "alpha": [0.36, 0], "lit": 0.85, "velocity": [0, 0.2, 0], "jitter": [0.4, 0.25, 0.4], "turbulence": 0.5, "spread": [1.9, 1.7, 0.6], "size_over_life": "expand"},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 2.2, 0], "delay": 0, "duration": 0.14, "kind": "particles", "silhouette": "chunk", "color": "#5e4a36", "end_color": "#33281e", "size": 0.06, "lifetime": 0.8, "rate": 30, "burst": 26, "lit": 0.85, "spin": 6, "velocity": [0, 1.2, 0], "jitter": [1.6, 1.0, 1.6], "acceleration": [0, -9.8, 0], "spread": [1.6, 1.5, 0.4], "size_variation": 0.7}
+  ]
+}
