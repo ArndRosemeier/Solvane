@@ -46,6 +46,7 @@ mod salt_loom;
 pub(super) mod roost;
 mod roots;
 mod ship;
+mod silkroot;
 mod spire;
 mod stand;
 mod undercroft;
@@ -292,6 +293,8 @@ pub enum EntranceStyle {
     RoostCliff,
     /// The widow’s ravine ([`split_tooth`]).
     Ravine,
+    /// The spiders’ caves under the forest ([`silkroot`]).
+    Silkroot,
     /// The wolves’ den under the briar ([`briarjaw`]).
     WolfDen,
     /// The griffins’ ledges ([`griffin_shelf`]).
@@ -374,6 +377,7 @@ pub(super) fn built(
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
         EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
+        EntranceStyle::Silkroot => art = silkroot::prepare(works::Works::new(w, "bedded_limestone", 4., batches, lamps, solids))?,
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
@@ -412,7 +416,8 @@ pub(super) fn prepare(
             SpanKind::HollowRoot => roots::crossing(span, batches, lamps, solids)?,
             SpanKind::Gallery => super::underways::gallery::build(span, batches, solids)?,
             SpanKind::Shelf => super::underways::gallery::shelf(span, batches, solids)?,
-            SpanKind::Arch => veil::bridge(w, span, batches, solids)?,
+            SpanKind::Arch if w.realm().is_some() => veil::bridge(w, span, batches, solids)?,
+            SpanKind::Arch => undercroft::bridge(w, span, batches, lamps, solids)?,
             SpanKind::Brig | SpanKind::Gantry => dock::crossing(w, span, batches, lamps, solids)?,
         }
     }
@@ -467,6 +472,7 @@ pub(super) fn prepare(
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
+            | EntranceStyle::Silkroot
             | EntranceStyle::WolfDen
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip

@@ -12,6 +12,42 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - New enemies: buried hewers, basket-haulers, the knocker, who wakes the fallen, and Weigh-Master Hask with his hollow pound.
 - “The Cold Seal” and “The Missing Verse” lead to Hask. Lady Morren lives in Bellkeeper's Rest only.
 - Saltwick Cut: Keziah Lanthorn is always at her light. Before, she was there only now and then, though a quest asks for her.
+## 1.166 (2026-12-31)
+
+- **The Ash-Well Cisterns** near Grom-Vash are made anew (level 5 to 9). Orcs who broke their oath hide in the old vaults, and
+  scorpions lie in the ash below. Red rags mark the one safe line across the Dry Cistern: stay between them. The deserters walk
+  their rounds in pairs and open their own doors, and when Urzag Twice-Sworn falls, one of them runs off with the water money. Old
+  Dry-Tail has a lair of its own now, under a crack the masons were embarrassed about. The gate's winch stands beside the gate. Two
+  places are hidden: one from which one looks down into the camp, and one that the histories of Grom-Vash leave out.
+
+## 1.165 (2026-12-31)
+
+- The Undercroft Cisterns under Valenport (level 5 to 13) are reworked. Quay Street has its canal back, with a stone bridge and a plank gantry over it. Two sides hold the old city, Mags's smugglers and the drowned townsfolk, and they fight where they meet. Kill only one side and the other lets you be, until you turn on it too.
+- The drowned are bodies now and no ghosts, so every weapon hurts them. The smugglers work as cutthroats, lookouts, powder hands and sawbones, and their two gangs send out pairs.
+- The ossuary opens with a key that one of the pilgrims before its door carries. Seven false walls hide four new places and two ways round.
+
+## 1.164 (2026-12-31)
+
+- Nothing changes in the game. The plan for the Below Market has a trader of its own.
+
+## 1.163 (2026-12-31)
+
+- The ale thieves hang up two more lanterns: one at the hoist in the cooperage, one before their door. The light of their den shows
+  in the hoist shaft.
+
+## 1.162 (2026-12-31)
+
+- The Mill-Race near Brambleford (level 5 to 8) is made anew. Goblin flour thieves and giant rats fight over a mill full of flour, and both walk rounds through it. The rats have a cellar of their own with a hill of caked meal, and a boss, Mother Middlings, as long as a flour sack.
+- Snagg carries the crank of the tail-race gate. The rats' own run leads past it, so each of the two leaders has a way down to Old Grindstone.
+- New hidden places there: a spillway behind boards, the miller's snug behind the loft with the fifteenth sack, and a shelf behind the waterfall. The goblins have a pickpocket, a whistler and one who likes sparks.
+
+## 1.161 (2026-12-31)
+
+- **Silkroot Grotto is a new place** (level 3 to 4, 300 m north-east of Oakhaven). Great roots come through its roofs now, and
+  the spiders' brood lies between them: white egg sacs that burst when somebody comes close, and stay empty when they are
+  destroyed from a distance. Under the canopy of bells there is a brood pit, with a gallery over it and a second way into the
+  den. A pair of spinners walks between the rooms, a weaver waits under the roof (look up), a web closes the larder, and two
+  places are hidden: one that people from Oakhaven dug, and one that is much older.
 
 ## 1.160 (2026-12-31)
 

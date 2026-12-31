@@ -522,6 +522,7 @@ mod tests {
                 "the_lost_assay",
                 "sea_cliff_roosts",
                 "silk_salt",
+                "silkroot_grotto",
                 "split_tooth_ravine",
                 "the_copper_lode",
                 "the_ash_vault",

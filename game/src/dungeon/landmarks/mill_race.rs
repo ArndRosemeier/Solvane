@@ -10,6 +10,8 @@ use super::*;
 use engine_waterfalls::Waterfall;
 use solvane_areas::noise::Rng;
 
+mod back_rooms;
+
 fn oak() -> Color {
     rgb(122, 98, 74)
 }
@@ -52,6 +54,7 @@ pub(super) fn prepare(mut k: Works, land: &dyn Fn(f32, f32) -> f32) -> EngineRes
     eels(&mut k)?;
     pool(&mut k)?;
     burnt(&mut k, land)?;
+    back_rooms::furnish(&mut k)?;
     Ok(k.art)
 }
 
