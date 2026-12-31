@@ -82,6 +82,8 @@ mod books;
 mod host_bars;
 #[path = "host_front.rs"]
 pub mod front;
+#[path = "host_holders.rs"]
+mod holders;
 #[path = "host_sides.rs"]
 pub mod sides;
 #[path = "host_items.rs"]
@@ -168,6 +170,8 @@ mod death;
 mod stuck;
 #[path = "host_depth.rs"]
 mod depth;
+#[path = "host_weather.rs"]
+pub mod weather;
 #[path = "host_perception.rs"]
 pub mod perception;
 #[path = "host_spells.rs"]
@@ -1316,6 +1320,8 @@ pub struct Host {
     /// Camps that sleep while no player is near, and whether they sleep
     /// now (host_sleep.rs); the mobs put away with them.
     sleepy: BTreeMap<usize, bool>,
+    /// The world's weather, and who waits for it (host_weather.rs).
+    skies: weather::Skies,
     /// Sleepy camps currently awake. Mutate only via Host::set_camp_asleep / keep_awake.
     awake_camps: std::collections::BTreeSet<usize>,
     /// Grounded lazy camp recipes (`Camp::sleeps == true`). Mutate only via host_spawner.rs.
@@ -1367,6 +1373,8 @@ pub struct Host {
     watch_teams: BTreeMap<String, u16>,
     /// The places with two sides. Mutate only via host_sides.rs.
     quarrels: Vec<sides::Quarrel>,
+    /// The places that change hands. Mutate only via host_holders.rs.
+    held_places: holders::Held,
     /// The war fronts and how each stands. Mutate only via host_front.rs.
     fronts: std::sync::Arc<Vec<solvane_areas::fronts::Front>>,
     front_states: Vec<front::State>,
@@ -1454,6 +1462,7 @@ impl Host {
             quest_homes: vec![],
             haven: None,
             sleepy: BTreeMap::new(),
+            skies: weather::Skies::default(),
             awake_camps: Default::default(),
             camp_specs: BTreeMap::new(),
             camp_ids: BTreeMap::new(),
@@ -1479,6 +1488,7 @@ impl Host {
             fronts: Default::default(),
             front_states: vec![],
             quarrels: vec![],
+            held_places: Default::default(),
             warned: BTreeMap::new(),
         }
     }
@@ -2931,6 +2941,7 @@ impl Host {
         crate::dungeon::hoist::clock::update(self);
         self.sync_doors(&[]);
         let now = self.time_s();
+        self.holders_tick();
         self.beat_tick();
         self.sleep_tick();
         self.front_tick(now);

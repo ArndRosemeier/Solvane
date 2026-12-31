@@ -2865,4 +2865,5 @@ mod tests {
 }
 
 mod fittings;
-pub use fittings::{ChestLook, Fitting, Fittings, Hides, VentOf, Way, SWOOP_LASTS_S, SWOOP_WARNS_S};
+pub use crate::vents::VentOf;
+pub use fittings::{ChestLook, Fitting, Fittings, Hides, Way, SWOOP_LASTS_S, SWOOP_WARNS_S};

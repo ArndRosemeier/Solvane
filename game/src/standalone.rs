@@ -103,6 +103,9 @@ impl ServerLoop {
         if let Some(ov) = self.overland.as_mut() {
             ov.sync(&mut self.host, MAX_CELLS_PER_TICK)?;
         }
+        // Camps, vendors and the weather live by the world's clock.
+        self.host.set_hour(crate::sky_clock::SkyClock::sky_of(&self.host.rules().world, self.clock_s).0);
+        self.host.set_clock(self.clock_s);
         let dt = 1.0 / TICK_HZ;
         let ground = &self.ground;
         let mut mover = |h: &mut Host, dt: f32| move_mobs(h, dt, &**ground);

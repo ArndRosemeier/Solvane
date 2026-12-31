@@ -1,8 +1,10 @@
+//! In the open the same steam comes out of a low broken cone of sinter.
+//!
 //! A valve in a dungeon's floor that blows off steam: an iron grating with a
 //! brass collar over a pipe. A wisp hangs over it, it hisses and the wisp grows
 //! as a warning, then a white column stands on it as high as it scalds. It
 //! follows the host's one hazard clock, as [`fissure`](super::fissure) does.
-use crate::dungeon::landmarks::forms::{beam, boss, dimmed, hoop, turned};
+use crate::dungeon::landmarks::forms::{beam, boss, dimmed, hoop, point, turned};
 use crate::dungeon::weather;
 use engine::fx_volumes::{FxVolume, FxVolumeId};
 use engine::prelude::*;
@@ -17,10 +19,20 @@ const Z: Vec3 = Vec3::Z;
 
 /// The grating reaches so far out to where the steam does.
 const GRATE: f32 = 0.62;
-/// Steam only while someone is this near.
+/// Steam only while someone is this near: in a dungeon, and in the open, where it shows from afar.
 const NEAR_M: f32 = 60.;
+const NEAR_OPEN_M: f32 = 150.;
 /// How high the column stands: over the head of whoever it scalds.
 const HIGH_M: f32 = 3.4;
+
+/// What the steam comes out of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, engine_shelf::Keep)]
+pub enum Mouth {
+    /// An iron grating with a brass valve.
+    Valve,
+    /// A low cone of pale sinter with a wet throat, broken all round.
+    Sinter,
+}
 
 /// One valve, made off the frame thread.
 #[derive(engine_shelf::Keep)]
@@ -28,7 +40,8 @@ pub struct Valve {
     id: String,
     center: Vec3,
     radius_m: f32,
-    iron: PreparedMesh,
+    mouth: Mouth,
+    made: PreparedMesh,
 }
 
 fn cast_iron() -> Color {
@@ -72,18 +85,63 @@ fn grating(id: &str, radius_m: f32) -> EngineResult<Mesh> {
     Ok(m)
 }
 
+/// The cone round the throat, from the middle of the ground there: plates of sinter, each a little
+/// out of true, stained where the water runs off. `ground` is the height at (x, z) from the middle.
+fn cone(id: &str, radius_m: f32, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<Mesh> {
+    const SIDES: usize = 15;
+    // How far out (of the radius), how high, how light: down the throat, the lip, the plates, under the ground.
+    const RINGS: [(f32, f32, f32); 6] = [(0.06, -0.35, 0.16), (0.13, 0.12, 0.42), (0.19, 0.24, 0.95), (0.33, 0.15, 0.86), (0.5, 0.06, 0.72), (0.66, -0.12, 0.6)];
+    let mut rng = Rng::new(name_hash(0x51a7, id));
+    let mut at = [[Vec3::ZERO; SIDES]; RINGS.len()];
+    for (ring, (out, high, _)) in at.iter_mut().zip(RINGS) {
+        for (i, p) in ring.iter_mut().enumerate() {
+            let turn = TAU * (i as f32 + rng.range([-0.28, 0.28])) / SIDES as f32;
+            let r = radius_m * out * rng.range([0.86, 1.16]);
+            let (x, z) = (r * turn.sin(), r * turn.cos());
+            *p = Vec3::new(x, ground(x, z) + high * rng.range([0.72, 1.2]), z);
+        }
+    }
+    let mut m = Mesh::new();
+    for k in 0..RINGS.len() - 1 {
+        for i in 0..SIDES {
+            let j = (i + 1) % SIDES;
+            let light = (RINGS[k].2 + RINGS[k + 1].2) * 0.5 * rng.range([0.86, 1.06]);
+            // Iron and sulphur colour the plates that the water runs over.
+            let stained = rng.range([0., 1.]) < 0.3;
+            let pale = if stained { rgb(214, 176, 112) } else { rgb(226, 218, 200) };
+            // Every plate has points of its own: its edges stay sharp.
+            for tri in [[at[k][i], at[k + 1][i], at[k + 1][j]], [at[k][i], at[k + 1][j], at[k][j]]] {
+                let [a, b, c] = tri.map(|p| point(&mut m, p, dimmed(pale, light)));
+                m.add_triangle(a?, b?, c?)?;
+            }
+        }
+    }
+    Ok(m)
+}
+
 impl Valve {
-    pub fn prepare(id: &str, center: Vec3, radius_m: f32, floor: &dyn Fn(f32, f32) -> Option<f32>) -> EngineResult<Self> {
+    pub fn prepare(id: &str, center: Vec3, radius_m: f32, mouth: Mouth, floor: &dyn Fn(f32, f32) -> Option<f32>) -> EngineResult<Self> {
         let center = center.with_y(floor(center.x, center.z).unwrap_or(center.y));
-        let mut iron = grating(id, radius_m)?;
-        weather::metal().apply_scaled(&mut iron, 1.2)?;
-        Ok(Self { id: id.into(), center, radius_m, iron: iron.prepare() })
+        let made = match mouth {
+            Mouth::Valve => {
+                let mut iron = grating(id, radius_m)?;
+                weather::metal().apply_scaled(&mut iron, 1.2)?;
+                iron
+            }
+            Mouth::Sinter => {
+                let ground = |x: f32, z: f32| floor(center.x + x, center.z + z).map_or(0., |y| y - center.y);
+                let mut stone = cone(id, radius_m, &ground)?;
+                texture_layer(NaturalLayer::Limestone).apply_scaled(&mut stone, 1.1)?;
+                stone
+            }
+        };
+        Ok(Self { id: id.into(), center, radius_m, mouth, made: made.prepare() })
     }
 
     pub fn place(self, world: &mut World) -> EngineResult<LiveValve> {
         let c = self.center;
-        world.place_prepared(self.iron, Place::new(c.x, c.y, c.z))?;
-        Ok(LiveValve { id: self.id, center: c, radius_m: self.radius_m, steam: vec![], drops: None, stage: 0 })
+        world.place_prepared(self.made, Place::new(c.x, c.y, c.z))?;
+        Ok(LiveValve { id: self.id, center: c, radius_m: self.radius_m, near_m: if self.mouth == Mouth::Sinter { NEAR_OPEN_M } else { NEAR_M }, steam: vec![], drops: None, stage: 0 })
     }
 }
 
@@ -101,6 +159,7 @@ pub struct LiveValve {
     pub id: String,
     center: Vec3,
     radius_m: f32,
+    near_m: f32,
     steam: Vec<FxVolumeId>,
     drops: Option<EmitterId>,
     /// 0 quiet, 1 hissing, 2 blowing.
@@ -110,7 +169,7 @@ pub struct LiveValve {
 impl LiveValve {
     /// Once a frame. The sound that begins now, if one does.
     pub fn sync(&mut self, world: &mut World, phase: HazardPhase, time: f32) -> EngineResult<Option<(&'static str, Vec3)>> {
-        let near = world.camera().eye().distance(self.center) < NEAR_M;
+        let near = world.camera().eye().distance(self.center) < self.near_m;
         let stage = match phase {
             _ if !near => 0,
             HazardPhase::Dormant => 0,

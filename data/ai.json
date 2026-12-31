@@ -183,6 +183,17 @@
     "climbs_s": 3.5,
     "at_once": 2
   },
+  "weather": {
+    "fog": [0.3, 0.5],
+    "rain_from": 0.15,
+    "storm_from": 0.65,
+    "fog_sight": 0.6,
+    "rain_sight": 0.75,
+    "snow_sight": 0.8,
+    "rain_noise": 0.6,
+    "washes_from": 0.4,
+    "note": "What the weather does under the open sky, to players and enemies alike (data/world/<continent>/weather.json says when and where). `fog`: its fog counts from the first number on and is a bank from the second. `rain_from`, `storm_from`: from there on it rains, from there on it storms, for `active` in the life tables too. `fog_sight`, `rain_sight`, `snow_sight`: how far somebody is noticed in thick fog, a storm and heavy snowfall, as a share of the distance on a fair day; the worse one counts. `rain_noise`: how far a noise carries in a storm. `washes_from`: rain from there on washes tracks away. Under a roof and below ground nothing changes."
+  },
   "vents": {
     "note": "What a vent of a dungeon does besides its harm (`of` in data/dungeons/<id>.json, docs/dungeons/steam.md). The dust of a puffball blinds players, pets and every enemy in a fight alike, so whoever steps out in time fights somebody who hits less. Deep mud (`mire`) slows players and their pets for as long as they stand in it; who lives there knows how to walk on it.",
     "dust": {"id": "dust_in_the_eyes", "duration": 6, "tags": ["blinded"], "mods": [{"stat": "damage_done_pct", "value": -0.4}, {"stat": "melee_haste", "value": -0.2}, {"stat": "spell_haste", "value": -0.2}], "unresistable": true},
@@ -211,6 +222,7 @@
   },
   "light": {
     "lit_mult": 1.0,
+    "lit_mult_open": 1.35,
     "dark_unlit_mult": 0.6,
     "darkvision_tags": [
       "undead",
@@ -324,6 +336,10 @@
     "clock": "world",
     "note": "Seconds of world time (time the world's host plays). Named spawns sit on a placeholder's spot: each placeholder has a 10% chance outdoors and a 30% chance underground to be the named instead. Bosses come back after 2 h, Sovereigns after 6 h. Night-only spawns appear only between dusk and dawn. Groups of a start town's ring (starter_rings.json) come back after `starter` seconds whatever their rank, so a party of four does not empty it. Whatever its time, nobody of a dungeon comes back while a player is inside, nor sooner than `dungeon_absent` seconds after the last one left.",
     "starter": 150
+  },
+  "holders": {
+    "change_m": 400.0,
+    "note": "Places of the open land that several groups hold in turn (a region's file, `holders`). At dusk and dawn others may move in, but only while no player is within change_m and everyone there sleeps (camps sleep past 300 m), so nobody sees it happen. The dead stay dead for their own time. A place's `own` people stay for as long as a player's quest hunts them."
   },
   "day_night": {
     "swap": "out_of_sight",

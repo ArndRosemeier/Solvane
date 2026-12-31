@@ -317,7 +317,7 @@ impl Host {
                     && self.fight.unit(*id).alive()
                     && matches!(self.stance(*id, who), Stance::Hostile | Stance::Wary)
                     // Safety counts any player: with a light and no stealth.
-                    && d <= self.notice_radius(mob, &Quarry { level: p.kit.level, lit: true, sneaking: 0.0, stealth: 0.0 })
+                    && d <= self.notice_radius(mob, &Quarry { level: p.kit.level, lit: true, sneaking: 0.0, stealth: 0.0, sight: 1.0 })
             }) {
                 return Err(Refused::EmbassyUnsafe);
             }

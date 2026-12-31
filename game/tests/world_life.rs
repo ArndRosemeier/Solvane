@@ -153,12 +153,18 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         assert!(c.sleeps, "{} sleeps while nobody is near", c.id);
     }
     let (starter_gap, tougher) = ring_gaps();
+    let held = &plan().held;
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
             let d = flat::dist(a.at, b.at);
             // A start town's ring packs its groups closer (starter_rings.json gap_m).
             // A roamer walks the whole ring, past everything in it.
             if a.window.is_some() || b.window.is_some() {
+                continue;
+            }
+            // Those who hold one place in turn are never there together.
+            let in_turn = |c: &Camp| held.iter().position(|p| p.who.iter().any(|h| h.camps.contains(&c.id)));
+            if in_turn(a).is_some_and(|p| in_turn(b) == Some(p)) {
                 continue;
             }
             // The camps of Sylvaris stand on its spires and spans, floor over
@@ -378,6 +384,15 @@ fn a_camp_sleeps_until_a_player_comes_near_and_again_when_they_leave() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn every_open_vent_lies_beside_the_ways_and_the_camps() {
+    let c = &land().continent;
+    let life = solvane_areas::life::LifeData::load(&solvane_base::repo::data(), &c.map).unwrap();
+    let why: Vec<_> = life.regions.iter().flat_map(|(id, r)| solvane_areas::vents::ground_faults(id, r, c)).collect();
+    assert!(why.is_empty(), "{why:#?}");
+}
+
+#[test]
 fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
     let mut h = sleepy_camp_out(&["night"]);
     h.set_hour(12.0);
@@ -385,6 +400,9 @@ fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
     h.tick();
     assert!(h.camp_asleep(0), "at noon a night pack never comes out");
     h.set_hour(23.0);
+    h.tick();
+    assert!(h.camp_asleep(0), "nobody appears 50 m in front of a player");
+    h.put_player(me, [70.0, 0.0, 0.0], 0.0);
     h.tick();
     assert!(!h.camp_asleep(0), "at night it wakes for a player near");
     // Morning with the player close: it stays rather than vanish in view.
@@ -437,6 +455,7 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
             region.life.push(LifeLine {
                 recipe: id.into(),
                 per_km2: 1.0,
+                active: None,
             });
         }
     }
@@ -1367,6 +1386,32 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
     }
     println!("{by_region:?}\n{}", life.hidden_short.join("\n"));
     assert!(by_region.contains_key("cinderwick_the_brass_quays"));
+}
+
+/// Prints where they are and who holds them on the first days
+/// (`--nocapture`), for whoever writes a region's `holders`.
+#[test]
+#[ignore = "slow: needs the shared world life plan; over the 100 ms fast-test limit"]
+fn places_that_change_hands_see_all_their_holders_come_and_go() {
+    let life = plan();
+    assert!(life.held.iter().any(|p| p.region == "cinderwick_the_brass_quays"));
+    for p in &life.held {
+        let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));
+        let mut came = vec![0; p.who.len()];
+        for half in 0..400 {
+            if let Some(i) = p.holder(life_camps::SEED, half / 2, if half % 2 == 0 { 12.0 } else { 0.0 }, Default::default()) {
+                came[i] += 1;
+            }
+        }
+        println!("{} ({}) at {:?}:", p.id, p.region, p.at);
+        for (h, n) in p.who.iter().zip(&came) {
+            let who: Vec<String> = h.camps.iter().map(camp)
+                .map(|c| format!("{} {:?}", c.name, c.mobs.iter().map(|m| m.level).collect::<Vec<_>>())).collect();
+            println!("  {n} of 400 half days, {:?}: {}", h.active, who.join(", "));
+            assert!(h.camps.iter().all(|id| camp(id).named.is_empty()), "a named one never moves out");
+        }
+        assert!(came.iter().all(|n| *n > 10), "{}: {came:?}", p.id);
+    }
 }
 
 /// Every owned road whose owner pays guards has them, on the road from end to

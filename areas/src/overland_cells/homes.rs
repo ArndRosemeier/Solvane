@@ -350,7 +350,7 @@ impl Survey<'_> {
             "{OVERLAND_CAMP_PREFIX}{cx}_{cz}_{:016x}_{}",
             h.seed, h.recipe
         );
-        camp.active = habitat.active.clone();
+        camp.active = life.times(&self.continent.map.regions[h.ri].id, &h.recipe).to_vec();
         camp.pocket = h.pocket.clone();
         Some(camp)
     }
