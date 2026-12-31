@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.248 (2026-12-31)
+
+- The Star-Circle Barrow after its pictures: the spilled sap in the druids' store is a dull amber pool and no longer glares.
+
 ## 1.247 (2026-12-31)
 
 For the agents: several of them may rework parts of the Underways side by side. Nothing changes in the game.
