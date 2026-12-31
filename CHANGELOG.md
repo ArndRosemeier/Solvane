@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.376 (2026-12-31)
+
+- Foreman Halfcord leaves his axe behind when he falls, and a stag beetle's antler has its picture in the bag.
+
 ## 1.375 (2026-12-31)
 
 - The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
