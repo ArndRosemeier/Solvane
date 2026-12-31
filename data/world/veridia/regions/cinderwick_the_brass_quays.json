@@ -121,6 +121,31 @@
       }
     ]
   },
+  "holders": [
+    {
+      "note": "Broken walls over the coast road: robbers keep watch there by day, the bleached dead come home by night, and rats have them when both are gone.",
+      "kind": "wall_stub",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "cliff_bandit_lurkers",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "bleached_skeletons",
+          "weight": 3
+        },
+        {
+          "recipe": "rat_pack",
+          "weight": 1
+        }
+      ],
+      "empty": 1
+    }
+  ],
   "vents": [
     {
       "id": "penny_hiss",

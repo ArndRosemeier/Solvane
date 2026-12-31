@@ -137,7 +137,8 @@ impl Host {
         Sky { fog: s.foggy(w), rain: s.rains(w), storm: s.storms(w), snow: s.snows(w) }
     }
 
-    /// Whether it is camp `c`'s time: its hours, its window and its weather.
+    /// Whether it is camp `c`'s time: its hours, its window and its weather, and
+    /// that it is at home where several hold a place in turn (host_holders.rs).
     pub fn camp_out(&self, c: usize) -> bool {
         let camp = &self.camps[c];
         let sky = if asks_the_sky(&camp.active) {
@@ -145,7 +146,7 @@ impl Host {
         } else {
             Sky::default()
         };
-        camp.out_under(self.hour, self.time_s(), sky)
+        camp.out_under(self.hour, self.time_s(), sky) && self.holds(&camp.id)
     }
 
     /// The camps in reach that wait, taken out for a look round ([`Host::go_on_waiting`]). Whoever is out of
