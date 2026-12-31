@@ -454,6 +454,7 @@ mod tests {
             named: Vec::new(),
             watch: None,
             beat: None,
+            lantern: false,
             starter: false,
             window: None,
             crosses: false,

@@ -124,6 +124,8 @@ pub mod crew;
 mod prey;
 #[path = "host_traps.rs"]
 pub mod traps;
+#[path = "host_birds.rs"]
+pub mod birds;
 #[path = "host_nests.rs"]
 mod nests;
 #[path = "host_captives.rs"]
@@ -576,6 +578,13 @@ pub enum Event {
     /// A mob gave up the chase of a player (or a player's pet) and walks home.
     MobLeashed {
         unit: UnitId,
+    },
+    /// Birds burst out of the trees or the grass, because of somebody at `threat` (host_birds.rs).
+    BirdsRise {
+        at: [f32; 3],
+        threat: [f32; 3],
+        bird: solvane_areas::life::SkyBird,
+        count: u8,
     },
     /// Somebody's shout, whistle or noise told a den that it has visitors (host_alarm.rs).
     /// `by`: who made it, a mob of the den or the visitor.
@@ -1126,6 +1135,8 @@ pub struct Mob {
     pub underground: bool,
     /// Its home is up on a rock (`CampMob::perch_y`), not on the ground there.
     pub perched: bool,
+    /// It has a lantern at its belt at night: one of each pair on the roads (`crate::lantern`).
+    pub lantern: bool,
     /// It waits under the roof over its home, or as a statue (`CampMob::hangs` and `statue`, host_hangs.rs).
     pub hangs: Option<hangs::Hangs>,
     pub unit: UnitId,
@@ -1252,6 +1263,7 @@ pub struct Host {
     crews: crew::Crews,
     prey: prey::Prey,
     traps: traps::Traps,
+    birds: birds::Birds,
     nests: nests::Nests,
     /// Prisoners on the run, by camp (host_captives.rs).
     freed: std::collections::BTreeSet<usize>,
@@ -1434,6 +1446,7 @@ impl Host {
             crews: Default::default(),
             prey: Default::default(),
             traps: Default::default(),
+            birds: Default::default(),
             nests: Default::default(),
             freed: Default::default(),
             landings: Default::default(),
@@ -1762,6 +1775,7 @@ impl Host {
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
                 mob.perched = m.perch_y.is_some();
+                mob.lantern = camp.lights_the_way(i);
                 mob.hangs = hangs::Hangs::of(m);
             }
             let pairs = camp.named.clone();
@@ -1844,6 +1858,7 @@ impl Host {
             seabed,
             underground: false,
             perched: false,
+            lantern: false,
             hangs: None,
             unit,
             camp,
@@ -1940,6 +1955,7 @@ impl Host {
             seabed: def.seabed,
             underground: false,
             perched: false,
+            lantern: false,
             hangs: None,
             unit,
             camp: usize::MAX,
@@ -2912,7 +2928,7 @@ impl Host {
             _ if (running || self.routes.active(unit)) && d > 0.1 => flat::yaw_to(m.feet, want),
             Some(t) if u.engaged() => flat::yaw_to(m.feet, self.fight.unit(t).pos()),
             _ if d > 0.2 => flat::yaw_to(m.feet, want),
-            _ if !u.engaged() && !m.returning && !u.charmed() => self.meal_yaw(m).or_else(|| self.clash_yaw(m)).unwrap_or(m.home_yaw),
+            _ if !u.engaged() && !m.returning && !u.charmed() => self.meal_yaw(m).or_else(|| self.clash_yaw(m)).or_else(|| self.bird_yaw(m)).unwrap_or(m.home_yaw),
             _ => m.yaw_deg,
         };
         let yaw = face(m);
@@ -3006,6 +3022,7 @@ impl Host {
         self.censer_tick(now);
         self.roam_tick(now);
         self.prey_tick(now);
+        self.bird_tick(now);
         self.portal_tick(now);
         self.augment_tick(now);
         self.hiding_tick();
@@ -3143,6 +3160,7 @@ impl Host {
         let bitten = self.slain_mimics();
         let mut unfound = self.unfound_bodies(now);
         unfound.extend(self.carcasses());
+        unfound.extend(self.road_bodies());
         for m in self.mobs.values_mut() {
             // A fallen training dummy lies until the bench sets it up again.
             if m.training() {

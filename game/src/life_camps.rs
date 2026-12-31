@@ -239,6 +239,7 @@ fn camps_scoped(
     }
     great_ones_live_there(&life, rules)?;
     check_prey(&life, rules)?;
+    check_lanterns(&life, rules)?;
     check_trails(&life, rules)?;
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
@@ -315,7 +316,8 @@ fn camps_scoped(
                 .get(&p.recipe)
                 .is_some_and(|h| h.way == "perch");
             let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch);
-            let own = field.rounds(continent, p.level, p.at);
+            let faction = p.faction.clone();
+            let own = field.rounds(continent, p.level, p.at, faction.as_deref());
             let prey = eaten_by(&life, &p.recipe);
             let mut camp = camp_of_oriented(p, yaw);
             camp.prey = prey;
@@ -370,6 +372,18 @@ fn check_prey(life: &LifeData, rules: &Rules) -> Result<(), String> {
     Ok(())
 }
 
+/// Whoever carries its group's lantern has a belt to hang it on.
+fn check_lanterns(life: &LifeData, rules: &Rules) -> Result<(), String> {
+    for r in life.recipes.values().filter(|r| r.lantern) {
+        let first = r.mobs.first().ok_or_else(|| format!("camp {}: a lantern and nobody to carry it", r.id))?;
+        let def = rules.creature(&first.creature).map_err(|e| format!("camp {}: {e}", r.id))?;
+        if !def.family.starts_with("humanoid") {
+            return Err(format!("camp {}: {} is no humanoid and has no belt for a lantern", r.id, first.creature));
+        }
+    }
+    Ok(())
+}
+
 /// Whoever made a trail lives where it lies, and so does the named beast at its end.
 fn check_trails(life: &LifeData, rules: &Rules) -> Result<(), String> {
     use solvane_areas::life::trails::Lead;
@@ -409,7 +423,8 @@ pub fn camp_from_planned(
     // A veteran ring sampled outdoors could take cave residents through rock.
     let sheltered = matches!(p.pocket.as_deref(), Some("cave" | "tunnel"));
     let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered);
-    let own = field.rounds(continent, p.level, p.at);
+    let faction = p.faction.clone();
+    let own = field.rounds(continent, p.level, p.at, faction.as_deref());
     let prey = eaten_by(life, &p.recipe);
     let mut camp = camp_of_oriented(p, yaw);
     camp.prey = prey;
@@ -737,6 +752,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         named: Vec::new(),
         watch: None,
         beat: p.beat,
+        lantern: p.lantern,
         starter: p.starter,
         window: p.window,
         crosses: false,
@@ -808,5 +824,22 @@ mod starter_ring_tests {
             .collect();
         rings.sort();
         assert_eq!(starts, rings);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_humanoid_carries_a_lantern() {
+        let with = |creature: &str| {
+            let recipe = format!(r#"{{"id": "night_hunt", "name": "Night hunt", "lantern": true, "mobs": [{{"creature": "{creature}", "count": [1, 2]}}]}}"#);
+            let mut life = LifeData::default();
+            life.recipes.insert("night_hunt".into(), serde_json::from_str(&recipe).unwrap());
+            check_lanterns(&life, solvane_rules::test_rules())
+        };
+        assert_eq!(with("glade_poacher"), Ok(()));
+        assert!(with("grey_wolf").unwrap_err().contains("no belt"));
     }
 }

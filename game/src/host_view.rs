@@ -63,6 +63,7 @@ pub fn world_snap<L: Link>(view: &View<Solvane, L>) -> Option<WorldSnap> {
         fronts: shared.fronts.clone(),
         sides: shared.sides.clone(),
         holders: shared.holders.clone(),
+        carrion: shared.carrion.clone(),
         hoist_runs: shared.hoist_runs.clone(),
         sluice: shared.sluice,
         pyre_deadlines: shared.pyre_deadlines.clone(),
@@ -132,6 +133,7 @@ impl Host {
             t.fronts = Some(shared.fronts.clone());
             t.sides = Some(shared.sides.clone());
             t.holders = Some(shared.holders.clone());
+            t.carrion = Some(shared.carrion.clone());
             t.events_state = Some(shared.events.clone());
             t.hoist_runs = Some(shared.hoist_runs.clone());
             t.pyre_deadlines = shared.pyre_deadlines.clone();

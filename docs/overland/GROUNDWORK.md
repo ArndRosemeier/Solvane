@@ -14,7 +14,7 @@ region.** Prove your piece in tests, and in Cinderwick's land, where all charact
 | C | Roads with owners | nothing | `data/world/veridia/roads.json` · `areas/src/life/roads.rs`, `host_roads.rs` |
 | D | Places that change hands | nothing | `holders` · `areas/src/life/holders.rs`, `host_holders.rs` |
 | E | Weather, night and vents | nothing | `data/ai.json` `weather`, `active` · `host_weather.rs`, `vents` |
-| F | Beasts, carcasses and birds | nothing | `prey` in the habitats · `host_prey.rs`, `ambient.rs` |
+| F | Beasts, carcasses and birds | nothing | `prey` in the habitats, `birds` · `host_prey.rs`, `host_birds.rs` |
 | G | Pace, getting away, and something big | nothing | pace in `mobs.json`, `great` · `host_great.rs` |
 | H | Measuring a walk, and files that don't collide | nothing | `sim/src/bin/region-walk.rs`, `data/areas/habitats/` |
 
@@ -80,19 +80,16 @@ All can start at once.
   this limit, not the agent of the region.
 - One player alone: at most two attack at once.
 
-## C. Roads with owners
+## C. Roads with owners: built
 
-- **Every road** in `map.json` (39) gets an owner by stretches, or nobody. A stretch ends at a mark one can see: a post, a banner, a bridge. Owners are factions
-  (`data/factions.json`). First proposal by you, for all roads, from who lives there; region agents change it.
-- **Guards** walk in pairs, about one pair for 1.5 km, a few levels above the land beside the road, with a lantern at night. They fight whatever
-  hostile creature comes within about 25 m of the road, and go back to it.
-- **They judge by standing** (`tiers` in `factions.json`), as town guards do: friends are left alone and can lead an enemy to them, enemies are attacked.
-  An enemy of the owner can go beside the road out of their sight.
-- **Starting characters** must not be hunted off the only road out of Cinderwick or their home town. Print a table of all ten peoples against
-  all owners, and find where a new character has no way at all.
-- Five patrols walk roads already (`patrol.road`): make them part of this.
-- What roams the wild keeps off a guarded road (`avoids.road`), so that the road is really the quiet way.
-- Sometimes a pair is dead, or in a fight when one comes by. Rare, and seen from afar.
+All of it is in `data/world/veridia/roads.json` (its notes explain each field). [How it plays and how to change it](roads.md).
+Every road of the map has its owners by stretches, or nobody; each owner has two guards of its own, who walk in pairs. Lanterns
+at night, signposts and banners where the owner changes, and now and then a pair in a fight or dead. For your region:
+
+1. Read `roads` for the roads through it and change owners or the points where they change (`to`).
+2. Run `cargo test -p solvane_game --test world_life -- --ignored road_guards --nocapture`: it prints every pair with its road,
+   length and level and every signpost, and says what does not fit.
+3. After changing an owner: `cargo test -p solvane_game --lib nobody_is_hunted -- --nocapture` prints who is hunted by whom.
 
 ## D. Places that change hands
 
@@ -131,21 +128,10 @@ afar, hot springs, gas and waves as vents, and nobody has played it yet.
   Penny Springs.
 - Tell order A when it rains hard enough to wash tracks away.
 
-## F. Beasts, carcasses and birds
+## F. Beasts, carcasses and birds: built
 
-- **Who eats whom:** `prey` in a habitat entry. Now and then, when a player is near enough to see it and nobody fights, a hunter goes for one of
-  its prey: other enemies, or wild animals (`game/src/wildlife.rs`). At most one hunt near a player at a time, one every few minutes. Those who die so give no experience and
-  no loot of their own.
-- **A carcass** lies there and draws the next eater: a wolf, a bear, crows. So does what the player kills, sometimes. The eater comes alone.
-- **Circling birds** mark a carcass, and a camp's fresh dead, from several hundred metres. The flocks are drawn by `game/src/ambient.rs` and Engine's `critters`:
-  add the circle there. In a cave land it may be bats, in snow ravens.
-- **Birds fly up** from a wood or a field when somebody runs through: the player, or enemies on their round. A camp near the player's
-  birds looks that way for a while (it notices from farther), so walking is quieter than running. Birds that rise elsewhere tell the player that
-  somebody walks there. Not every time.
-- **Two groups that fight:** eight `skirmish_*` recipes exist in the older regions. Make sure they are met now and then on an ordinary walk,
-  and make it easy to add one for a region that has none: Cinderwick first.
-- Everything only near players, few at a time, and nothing heavy on the main thread. The laptop NIGHTSTAR already spends 9 ms on wildlife in open
-  land: measure before and after.
+[How it plays and how to use it](beasts.md): hunts, carcasses that draw the next eater, packs found at their kill, circling birds, birds that rise before
+runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played it yet. What it needs from every region: wild animals to hunt.
 
 ## G. Pace, getting away, and something big
 
@@ -170,7 +156,7 @@ afar, hot springs, gas and waves as vents, and nobody has played it yet.
 
 **Still to build:** what flies over, two that meet and fight, what comes out of the ground or the water, and:
 
-- **Felt before seen:** the ground trembles from about 120 m (a small shake of the view and a sound), birds rise, small trees sway. Each kind has its own sign.
+- **Felt before seen:** built for the ground and the birds: `treads` in `data/sounds.json` (a creature's own step, `shakes_m`), one line per great beast. Small trees do not sway yet: Engine has one wind for all of them.
 - **The drake's shadow:** in lands with drakes a big one flies over from time to time and hunts. Its shadow comes first. Whoever stands under a tree, a
   rock or a roof is left alone. `host_sweeps.rs` has a drake that sweeps over a bridge. Rare, and only where drakes live (near Cinderwick only round Slag Tooth).
 

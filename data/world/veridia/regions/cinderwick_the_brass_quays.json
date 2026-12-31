@@ -40,6 +40,10 @@
       "per_km2": 4.0
     },
     {
+      "recipe": "skirmish_quay_road",
+      "per_km2": 3.0
+    },
+    {
       "recipe": "mist_wraiths",
       "per_km2": 2.0,
       "active": ["night", "fog"]

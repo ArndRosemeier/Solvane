@@ -218,6 +218,9 @@ pub struct Camp {
     /// host_roads.rs).
     #[serde(skip)]
     pub beat: Option<solvane_areas::life::roads::Beat>,
+    /// Its first one has a lantern burning at night (a camp recipe's `lantern`).
+    #[serde(default)]
+    pub lantern: bool,
     /// Newcomer patrols, generated or placed by hand, share the shorter
     /// `ai.json` respawn.starter time.
     #[serde(default)]
@@ -292,7 +295,12 @@ impl Camp {
     /// Whether these are guards at work, of a town or of a road: foes of
     /// every monster and outlaw, too.
     pub fn is_watch(&self) -> bool {
-        self.watch.is_some() || self.beat.is_some()
+        self.watch.is_some() || self.beat.as_ref().is_some_and(|b| !b.foes)
+    }
+
+    /// Whether mob `i` carries its group's lantern at night.
+    pub(crate) fn lights_the_way(&self, i: usize) -> bool {
+        self.lantern && i == 0
     }
 
     /// Whether what stands at `p` is on the ground these guards keep.
@@ -306,6 +314,11 @@ impl Camp {
     pub fn floor_error(&self, i: usize, why: String) -> String {
         let m = &self.mobs[i];
         format!("camp {}: mob {i} ({}, place {:?}): {why}", self.id, m.creature, m.at)
+    }
+
+    /// A camp that is only its place, with nobody in it: for pictures and tests.
+    pub fn stage(id: &str, name: &str, at: [f32; 2], site: CampSite) -> Self {
+        Self { id: id.into(), name: name.into(), at, site: Some(site), ..Self::empty() }
     }
 
     /// A single fixed post. Formation and site details are optional.
@@ -356,6 +369,7 @@ impl Camp {
             named: Vec::new(),
             watch: None,
             beat: None,
+            lantern: false,
             starter: false,
             window: None,
             crosses: false,

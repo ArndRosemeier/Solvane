@@ -30,7 +30,81 @@ pub struct PreyAi {
     pub trot: f32,
     pub feeds_s: f32,
     pub feeds_notice: f32,
+    pub found: Found,
     pub note: String,
+}
+
+/// A pack that is found at its kill.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Found {
+    /// The share of the packs that have one, drawn anew every `hours` hours of the world's clock.
+    pub chance: f32,
+    pub hours: f32,
+    /// What lies there, by what the pack hunts; `other` for whoever hunts none of these.
+    pub of: Vec<Kill>,
+    #[serde(rename = "else")]
+    pub other: Remains,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Kill {
+    pub prey: String,
+    pub model: String,
+    pub clip: String,
+}
+
+/// A dead animal: its model, and the clip whose last picture it is.
+#[derive(Deserialize, serde::Serialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(deny_unknown_fields)]
+pub struct Remains {
+    pub model: String,
+    pub clip: String,
+}
+
+impl Found {
+    /// What a pack that hunts `prey` has brought down.
+    pub fn kill_of(&self, prey: &[String]) -> Remains {
+        let big = self.of.iter().find(|k| prey.contains(&k.prey));
+        big.map_or_else(|| self.other.clone(), |k| Remains { model: k.model.clone(), clip: k.clip.clone() })
+    }
+}
+
+/// Birds that say something (`ai.json` `birds`). The game's host_birds.rs plays it.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BirdsAi {
+    /// A circle is seen from this far (m).
+    pub seen_m: f32,
+    /// So many dead of one place draw birds, and for this long (s) after the bodies are gone.
+    pub dead: usize,
+    pub dead_s: f32,
+    /// Birds rise after a player ran so far through a wood or a field (m, from and to).
+    pub run_m: [f32; 2],
+    /// And so often (s) from under a patrol that is this far from a player (m).
+    pub round_s: [f32; 2],
+    pub round_m: [f32; 2],
+    /// Whoever is this near a player's birds (m) looks there for so long (s) and notices so many
+    /// times as far.
+    pub camp_m: f32,
+    pub camp_s: f32,
+    pub camp_notice: f32,
+    pub note: String,
+}
+
+impl BirdsAi {
+    pub(crate) fn validate(&self) -> Result<(), LoadError> {
+        let ranges = [self.run_m, self.round_s, self.round_m];
+        let sizes = [self.seen_m, self.dead_s, self.camp_m, self.camp_s, self.camp_notice];
+        let fine = sizes.into_iter().chain(ranges.map(|r| r[0])).all(|n| n.is_finite() && n > 0.);
+        if fine && self.dead > 0 && ranges.iter().all(|r| r[0] <= r[1]) {
+            Ok(())
+        } else {
+            Err(LoadError("ai.birds needs positive values and ranges from low to high".into()))
+        }
+    }
 }
 
 impl PreyAi {
@@ -39,7 +113,8 @@ impl PreyAi {
             self.every_s[0], self.seen_m[0], self.reach_m, self.lasts_s, self.might, self.lies_s, self.scent_s,
             self.scent_m, self.kill_draws, self.trot, self.feeds_s, self.feeds_notice,
         ];
-        let ordered = self.every_s[0] <= self.every_s[1] && self.seen_m[0] < self.seen_m[1];
+        let found = (0. ..=1.).contains(&self.found.chance) && self.found.hours > 0.;
+        let ordered = found && self.every_s[0] <= self.every_s[1] && self.seen_m[0] < self.seen_m[1];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && ordered && self.kill_draws <= 1. && !self.flesh.is_empty() {
             Ok(())
         } else {

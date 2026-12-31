@@ -468,7 +468,9 @@ fn loft(k: &mut Works) -> EngineResult<()> {
 }
 
 /// The cloth of a flour sack.
-const FLOUR: Color = rgb(226, 206, 166);
+pub(crate) fn flour_cloth() -> Color {
+    rgb(226, 206, 166)
+}
 
 /// A full sack on its side along x, a little of it hanging over its middle.
 pub(crate) fn sack(m: &mut Mesh, foot: Vec3, long: f32, tint: Color, rng: &mut Rng) -> EngineResult<()> {
@@ -526,10 +528,10 @@ fn rack(m: &mut Casting, k: &mut Works) -> EngineResult<()> {
         for j in 0..n {
             let row = (j % 3) as f32;
             let at = Vec3::new(-1. + row + 0.02 * j as f32, y + 0.05 + 0.4 * (j / 3) as f32, k.rng.range([-0.12, 0.12]));
-            sack(&mut sacks, at, 0.92, FLOUR, &mut k.rng)?;
+            sack(&mut sacks, at, 0.92, flour_cloth(), &mut k.rng)?;
         }
     }
-    sack(&mut sacks, Vec3::new(0.7, 0., 1.05), 1., FLOUR, &mut k.rng)?;
+    sack(&mut sacks, Vec3::new(0.7, 0., 1.05), 1., flour_cloth(), &mut k.rng)?;
     finish::cloth()?.apply_triplanar(&mut sacks)?;
     m.cloth.append_translated(&sacks, Vec3::ZERO)?;
     m.stops.push((Y * 1.1, Vec3::new(w, 1.1, d)));
