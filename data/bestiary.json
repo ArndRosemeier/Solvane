@@ -3357,6 +3357,8 @@
     {"id": "penny_steam", "name": "Penny steam", "family": "elemental_frost", "levels": [8, 10], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
     {"id": "shift_clinker", "name": "Shift clinker", "family": "elemental_fire", "levels": [10, 12], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
     {"id": "slag_wing", "name": "Slag-wing", "family": "dragonkin", "levels": [12, 15], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "great_borer", "name": "Great borer", "family": "borer", "levels": [10, 24], "rank": "veteran", "where": ["cinderwick_the_brass_quays"], "note": "Has eaten its way so deep that it seldom comes up (`great` in a region's file, `comes_up`). The ground knocks before it does."},
+    {"id": "great_drake", "name": "Great drake", "family": "dragonkin", "levels": [14, 60], "rank": "veteran", "where": ["cinderwick_the_brass_quays"], "note": "Flies over the land on some days (`great` in a region's file, `flies_over`). It comes down on whoever stays in the open under it."},
     {"id": "slag_crust", "name": "Slag crust", "family": "construct", "levels": [11, 14], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
     {"id": "oreheart", "name": "Oreheart elemental", "family": "construct", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "brass_picker", "name": "Brass picker", "family": "humanoid", "levels": [5, 7], "rank": "standard", "where": ["brambleford_vale"], "note": "The pickers have stripped the little sun inside the south gate for parts."},

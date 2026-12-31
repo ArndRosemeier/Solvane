@@ -178,11 +178,11 @@ impl OverlandStreamer {
         self.events.take_nowhere()
     }
 
-    /// Something big through the region somebody is in, whatever its day has.
-    /// `false`: there is none for it.
-    pub fn call_great(&mut self, host: &Host) -> bool {
+    /// Something big through the region somebody is in, whatever its day has: the one named
+    /// `which`, or one after the other. Its id, or `None`: there is none.
+    pub fn call_great(&mut self, host: &Host, which: Option<&str>) -> Option<String> {
         let players: Vec<[f32; 3]> = host.population_players().map(|(_, p)| p.feet).collect();
-        self.great.call(&players)
+        self.great.call(&players, which)
     }
 
     /// Whether something big could walk at `at`, or what shuts the ground there.

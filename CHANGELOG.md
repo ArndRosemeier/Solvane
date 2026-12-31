@@ -14,6 +14,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Almost everybody in the crags goes alone or in a pair now. Before, three to five came at once. Vultures circle where something lies dead.
 - For makers: `lod:sagebrush` and `lod:spinifex` for the dressing of story pockets, and [docs/overland/grom_vash_the_red_crags.md](docs/overland/grom_vash_the_red_crags.md).
 
+- Round the Slag Tooth a great drake flies over on some days. Its shadow comes first. Whoever stays in the open under it for some seconds it comes down on; in a wood, under a rock or a roof it leaves you alone, and it comes down on nobody twice. After the fight it flies on.
+- On other days the ground near Cinderwick begins to knock, and a great borer breaks up through it. Or it meets Old Bellows and they fight. Both are your enemies, but if you strike one down the other leaves you alone, and whoever is left walks on with its wounds.
+- The cheat menu has "Great beast" beside the world events: the next great thing of the region you are in, now.
+- For makers: `flies_over`, `fights` and `comes_up` as kinds of `great`, `round` for one that comes only near a place, and `great` in a film's scene.
+
 ## 1.321 (2026-12-31)
 
 - The land round Valenport is wild now, and its own. Rats, alley dogs, crabs and oozes go alone or in pairs, not five at a time. Cutpurses
