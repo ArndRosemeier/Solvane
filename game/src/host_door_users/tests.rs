@@ -201,7 +201,7 @@ fn blows_on_a_bar_are_heard() {
 fn a_crew_bars_its_door_under_an_alarm_and_lifts_the_bar_after_it() {
     let mut h = with(&spec(by_hand(), false));
     let mine = camp(&mut h, "crew_pair", &[[0., -3.]])[0];
-    let part = crate::encounters::crew::CrewPart { crew: "crew".into(), pair: None, from: vec![], posts: vec![] };
+    let part = crate::encounters::crew::CrewPart { crew: "crew".into(), pair: None, from: vec![], posts: vec![], haul: None };
     let c = h.camp_ids["crew_pair"];
     h.camps[c].crew = Some(part);
     assert!(h.may_pass(mine, [0., 0., -1.], [0., 0., 1.]), "the crew's id stands for its groups");
