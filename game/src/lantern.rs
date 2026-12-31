@@ -31,8 +31,8 @@ const ROAD_RANGE_M: f32 = 16.0;
 /// morning (the world's night, as `places` reckons it).
 const NIGHT_FROM_H: f32 = 20.0;
 const NIGHT_UNTIL_H: f32 = 6.0;
-/// The bone it hangs from.
-const HIP_BONE: &str = "pelvis";
+/// The bone it hangs from: a person's, or a goblin's and its like.
+pub(crate) const HIP_BONES: [&str; 2] = ["pelvis", "hips"];
 
 /// A walker this far under the land's top is out of the daylight, m (the
 /// lighting itself takes the sun and the sky away from 4 to 8 m under it).
@@ -98,7 +98,8 @@ impl Hung {
             .with_y(0.0)
             .normalize_or(Vec3::Z);
         let side = Vec3::Y.cross(fwd).normalize();
-        let hips = world.bone_transform(body, HIP_BONE)?.w_axis.truncate();
+        let [person, creature] = HIP_BONES.map(|bone| world.bone_transform(body, bone));
+        let hips = person.or(creature)?.w_axis.truncate();
         let hook = hips + side * HOOK_SIDE_M + fwd * HOOK_FORWARD_M - Vec3::Y * HOOK_DOWN_M;
         // The swing: the glass keeps going and falls, held on its hook.
         let (now, before) = self
