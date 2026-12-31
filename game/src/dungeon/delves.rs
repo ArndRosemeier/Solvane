@@ -1062,6 +1062,15 @@ fn hidden_wall(
     Ok((wall, told))
 }
 
+/// The chest that a false bottom is in, how it looks: one of the place's own or of a delve's plan.
+pub(super) fn chest_over(w: &Warren, secret: &solvane_areas::dungeon::Secret) -> Option<solvane_areas::dungeon::ChestLook> {
+    let chest = secret.within.as_ref()?;
+    w.fixtures().find_map(|fx| match fx.kind {
+        FixtureKind::Chest { look, .. } if fx.id == *chest => Some(look),
+        _ => None,
+    })
+}
+
 /// Something small that is hidden, with what gives it away.
 fn hidden_find(
     w: &Warren,
@@ -1074,19 +1083,13 @@ fn hidden_find(
     let FixtureKind::Hidden { is, name, .. } = &fx.kind else {
         return Err(EngineError::InvalidValue(format!("{}: a secret of no kind", fx.id)));
     };
-    let within = secret.within.as_ref().and_then(|chest| {
-        w.fittings.fixtures.iter().find_map(|fx| match fx.kind {
-            FixtureKind::Chest { look, .. } if fx.id == *chest => Some(look),
-            _ => None,
-        })
-    });
     let [x, y, z] = secret.at;
     let own = solvane_base::flat::Frame::new(secret.at, secret.yaw_deg);
     let floor = |ox: f32, oz: f32| {
         let [px, pz] = own.to_world([ox, oz]);
         w.drawn_floor(px, y, pz).map_or(0., |f| f - y)
     };
-    let find = finds::Find::make(secret, paint, within, name, &floor)?;
+    let find = finds::Find::make(secret, paint, chest_over(w, secret), name, &floor)?;
     let base = Place::new(x, y, z).with_yaw_deg(secret.yaw_deg);
     scenery.extend(find.stands.into_iter().map(|m| (m.prepare(), base)));
     if let Some(half) = find.half {

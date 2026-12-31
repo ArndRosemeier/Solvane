@@ -181,7 +181,7 @@ fn hole(k: &mut Works) -> EngineResult<()> {
 
 /// Willow roots through the roof, thick ones to the floor, thin ones to
 /// nowhere.
-fn roots(k: &mut Works, id: &str, n: usize, r: f32) -> EngineResult<()> {
+pub(super) fn roots(k: &mut Works, id: &str, n: usize, r: f32) -> EngineResult<()> {
     let room = k.room(id)?;
     let mut m = Casting::default();
     let mut hung = Mesh::new();

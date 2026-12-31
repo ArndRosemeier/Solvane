@@ -174,7 +174,8 @@ impl SiteRules {
     /// Place authored sources without resolving remote patrols.
     pub fn population_sources(&self, file: &EncountersFile) -> Vec<Camp> {
         let mut camps = file.sources(SITE);
-        for camp in &mut camps {
+        // (What crews and clashes name is in world metres already, as in every other place.)
+        for camp in camps.iter_mut().filter(|c| c.crew.is_none()) {
             // A camp up in the manor names its floor's height over the gate.
             camp.y = camp.y.map(|h| self.site.0.floor() + h);
             camp.place_in_site(self.site.0.world(camp.at), self.site.yaw());
