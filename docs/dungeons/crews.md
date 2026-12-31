@@ -27,6 +27,7 @@ People and other thinking enemies of a dungeon act together when its file `data/
 - **`from`** is the lowest monster density at which a pair or a member is there: `low` (the default), `normal` or `high`. Somebody is at home and a pair outside at every density. Density adds pairs; a pair is one to three, best two that need each other. A boss, a key's owner or whoever a quest needs is always `low`.
 - **A light on their rounds**: give a creature's `volumes` entry in `data/looks/creatures.json` a `light` (`"light": {"strength": 1.4, "reach_m": 5.5}`, in the volume's own colour). It shines on the rock round whoever carries it, so in an `unlit` passage one sees them coming and can count them. The Low Shift's thieves do (`lamp_thief`).
 - **`closed`**: from the last point straight to the first. Otherwise they come back the way they went.
+- **`calls`: true**: a pair that turns for home calls out, heard over 200 m from where it is, at most one a minute per den. It is the warning before they come. The sound is `far` of its family in `data/sounds.json` (wolves howl, gnolls whoop); a family without one needs one first.
 - **`home_hours`**: everybody is at home then. An hour of the day is three real minutes.
 - **Its doors** name the crew in their own `used_by` ([doors](doors.md)). The crew opens and shuts them, and under an alarm it lays the bar across those that have one.
 - **`at_loss`**, after five minutes of alarm or when one is left: `hold` (they stay at home), `flee`, or `carry`, which takes along what is left in the chests `goods`. Whoever has it drops it when killed. Let `way` end where a visitor does not see them vanish.
@@ -47,4 +48,4 @@ Its groups are ordinary camps with the ids `smugglers`, `smugglers_shore`, `smug
 
 `Host::send_crew_pair(camp, to)` sends one pair somewhere for a look round, as long as it has nothing better to do.
 
-Their dead come back twenty minutes after the last player has left. The numbers are in `ai.json` under `crew`.
+Their dead come back twenty minutes after the last player has left. The numbers are in `ai.json` under `crew`. What one reads of them stands there too, under `says`: one list of words for each kind of creature, chosen by the tags of its family in `data/mobs.json`. Animals have theirs. For the dead or for insects add another list before the last one; a word it leaves out comes from the last.

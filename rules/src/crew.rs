@@ -2,6 +2,7 @@
 //! people of a den: some stay at home, the others walk rounds in pairs.
 use crate::load::LoadError;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -33,14 +34,36 @@ pub struct CrewAi {
     /// The dead of a crew, and whoever left, come back no sooner than this (s) after
     /// the last visitor left.
     pub absent_s: f32,
+    /// Of a crew that `calls`, one pair in this time (s) is heard on its way home.
+    pub call_every_s: f32,
+    /// What whoever is near reads of them, by kind: the first list that names a tag of the
+    /// speaker's family and has the word. The last names no tag and has every word.
+    pub says: Vec<CrewLines>,
     pub note: String,
 }
 
+/// How one kind of creature speaks as a crew (`ai.json` `crew.says`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CrewLines {
+    /// Family tags (`mobs.json`) it holds for.
+    pub tags: Vec<String>,
+    /// By word (the game's `CrewWord`): what comes after the name.
+    pub words: BTreeMap<String, String>,
+}
+
 impl CrewAi {
+    /// What a creature with these family tags does, in words for the log.
+    pub fn says(&self, tags: &[String], word: &str) -> Option<&str> {
+        let theirs = |l: &&CrewLines| l.tags.is_empty() || l.tags.iter().any(|t| tags.contains(t));
+        self.says.iter().filter(theirs).find_map(|l| l.words.get(word)).map(String::as_str)
+    }
+
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
         let sizes = [
             self.find_m, self.body_s, self.overdue, self.uneasy_s, self.uneasy_notice, self.uneasy_close,
             self.calm_s, self.hurry, self.hunt_look_s, self.at_loss_s, self.absent_s,
+            self.call_every_s,
         ];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.overdue >= 1. && self.fight_at_once > 0 {
             Ok(())
