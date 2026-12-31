@@ -67,6 +67,17 @@ Named ones among the ordinary: **Ninth Broom** (44) among the strayed golems, **
 
 ## Measured (`tools/region_walk.py`, a human cleric)
 
-MEASURED
+| | Before | After |
+| --- | --- | --- |
+| Walks of 20 that break no principle | 12 | 17 |
+| Land one can walk on | 16% | 50% |
+| Longest time without an enemy in sight, by day off the road | 138 s | 86 s |
+| The same by night | 291 s | 114 s |
+| Somebody came for the walker, 8 walks by day | 15 times | 2 times |
+| The same, 8 walks by night | 20 times | 20 times |
+| Others there on the next day | 11 to 29% | 25 to 86% |
+| Trails | 0 | 6 |
+
+The walks do not go along the same lines, because the land is another. By night the road alone still has long quiet stretches (329 s): its keepers are few, and one hears them.
 
 Nobody has played it yet.
