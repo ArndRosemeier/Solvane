@@ -26,7 +26,8 @@ What a region gets by itself, what you can write into its files, and what each s
 - **What lies at a kill:** `found.of` in `data/ai.json` `prey`, the first whose creature the pack hunts.
 - **A skirmish:** a recipe `data/areas/camps/skirmish_<name>.json` with creatures of two factions that are enemies in `data/factions.json`, no `faction` of its
   own, its habitat file beside the others, and a line in the region's `life`. `skirmish_quay_road` near Cinderwick is the example. The test `a_skirmish_is_two_bands_that_feud` lets
-  every one of them come to blows.
+  every one of them come to blows. Seven older regions have them as 2 to 3 of every hundred groups: about one in ten minutes across the wild, seldom one on a road. That is
+  enough; aim for the same.
 
 ## Where it is
 
