@@ -133,6 +133,9 @@ pub struct WonderPlace {
     /// back to `kind.suppress_braziers`).
     #[serde(default)]
     pub suppress_braziers: Option<bool>,
+    /// What its vent lights here, instead of what the kind says.
+    #[serde(default)]
+    pub vent_light: Option<VentLight>,
 }
 
 /// What a breathing vent lights: with its breath held, and at the full.
@@ -994,7 +997,7 @@ pub fn prepare_with_props(
                     wall_murals(count, mid, floor, height_m, w, &room, size_m, color, emission, lamp_color, &err, &mut out, pl, &mut r)?;
                 }
                 Part::ThermalVent { color, radius_m, height_m, period_s, shimmer, heat, at, light } => {
-                    thermal_vent(&room, at, w, height_m, radius_m, color, &err, &mut out, period_s, shimmer, heat, light, seed, &mut r)?;
+                    thermal_vent(&room, at, w, height_m, radius_m, color, &err, &mut out, period_s, shimmer, heat, pl.vent_light.as_ref().unwrap_or(light), seed, &mut r)?;
                 }
                 Part::Sound { emitter, at, height_m } => {
                     let p = room.map(*at);
@@ -2488,8 +2491,8 @@ mod tests {
     }
 
     const AUTHORED: usize = 19;
-    const HOLLOWS: usize = 12;
-    const DELVES: usize = 5;
+    const HOLLOWS: usize = 13;
+    const DELVES: usize = 4;
 
     // Each source builds its own floors and flood grids. Keep these
     // separate as the number of caves grows. Together they must cover
@@ -2906,6 +2909,7 @@ mod tests {
         assert_eq!(
             suppressed,
             BTreeSet::from([
+                ("korrath_basalt_sump".to_string(), "room_4".to_string()),
                 ("silk_salt".to_string(), "room_2".to_string()),
                 ("boiler_sink".to_string(), "room_2".to_string()),
                 ("the_lost_assay".to_string(), "room_3".to_string()),

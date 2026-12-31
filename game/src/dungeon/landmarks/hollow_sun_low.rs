@@ -116,7 +116,7 @@ fn winding_wheel(k: &mut Works) -> EngineResult<()> {
         // Its bearings, and the crank that two of them turn.
         let pier = foot.at + out * (s * 1.1);
         block(&mut m.stone, pier + Y * 1.4, axes(flat::yaw_of(out)), Vec3::new(0.55, 1.6, 0.4), pale_stone()[0], SAWN, &mut k.rng)?;
-        block(&mut m.stone, pier + Y * 3.18, axes(flat::yaw_of(out)), Vec3::new(0.7, 0.22, 0.5), pale_stone()[1], SAWN, &mut k.rng)?;
+        block(&mut m.stone, pier + Y * 3.36, axes(flat::yaw_of(out)), Vec3::new(0.7, 0.3, 0.5), pale_stone()[1], SAWN, &mut k.rng)?;
         m.stops.push((pier + Y * 1.5, Vec3::splat(0.4) + Vec3::new(0.2, 1.3, 0.2)));
     }
     beam(&mut m.bronze, hub - out * 1.7, hub + out * 2.5, 0.2, dimmed(brass(), 0.5))?;

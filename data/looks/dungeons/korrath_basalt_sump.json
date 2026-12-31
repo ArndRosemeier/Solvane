@@ -1,0 +1,524 @@
+{
+ "note": "Cool and red above: black columns, dust, one hard shaft of day on the water. Below, the breath of the well on pale stone beasts.",
+ "entrance_style": "basalt_sump",
+ "views": {
+  "mouth": {
+   "eye": [
+    3570,
+    88.2,
+    44
+   ],
+   "look": [
+    3564,
+    87,
+    31
+   ]
+  },
+  "ramp": {
+   "eye": [
+    3563,
+    85.8,
+    30.5
+   ],
+   "look": [
+    3548,
+    77.5,
+    6
+   ]
+  },
+  "larder": {
+   "eye": [
+    3546.5,
+    77.4,
+    3
+   ],
+   "look": [
+    3535,
+    76,
+    -12
+   ]
+  },
+  "gallery": {
+   "eye": [
+    3543,
+    75.2,
+    -31
+   ],
+   "look": [
+    3531,
+    74,
+    -40
+   ]
+  },
+  "ledge": {
+   "eye": [
+    3527,
+    75.2,
+    -40.6
+   ],
+   "look": [
+    3500,
+    66.5,
+    -46
+   ]
+  },
+  "hall": {
+   "eye": [
+    3510,
+    68,
+    -27
+   ],
+   "look": [
+    3506,
+    66.5,
+    -58
+   ]
+  },
+  "hall_far": {
+   "eye": [
+    3495,
+    68,
+    -55
+   ],
+   "look": [
+    3516,
+    66.5,
+    -40
+   ]
+  },
+  "pool": {
+   "eye": [
+    3503,
+    67.6,
+    -52
+   ],
+   "look": [
+    3518,
+    65.8,
+    -41
+   ]
+  },
+  "vents": {
+   "eye": [
+    3538,
+    67.4,
+    -68
+   ],
+   "look": [
+    3547,
+    66,
+    -78
+   ]
+  },
+  "garden": {
+   "eye": [
+    3502,
+    64.8,
+    -83
+   ],
+   "look": [
+    3499,
+    63.2,
+    -104
+   ]
+  },
+  "garden_back": {
+   "eye": [
+    3508.5,
+    65.4,
+    -116
+   ],
+   "look": [
+    3496,
+    63.4,
+    -92
+   ]
+  },
+  "bed": {
+   "eye": [
+    3475.5,
+    67.8,
+    -41.5
+   ],
+   "look": [
+    3460,
+    66.4,
+    -39
+   ]
+  },
+  "hide": {
+   "eye": [
+    3489.5,
+    76.2,
+    -22
+   ],
+   "look": [
+    3482.5,
+    75,
+    -17
+   ]
+  },
+  "window": {
+   "eye": [
+    3491,
+    76.2,
+    -27
+   ],
+   "look": [
+    3503,
+    66,
+    -46
+   ]
+  },
+  "wall": {
+   "eye": [
+    3503.5,
+    65.8,
+    -113.5
+   ],
+   "look": [
+    3505.6,
+    65.4,
+    -121
+   ]
+  },
+  "giants": {
+   "eye": [
+    3505.4,
+    66.3,
+    -123.6
+   ],
+   "look": [
+    3507.5,
+    66,
+    -131
+   ]
+  },
+  "crawl": {
+   "eye": [
+    3414,
+    84,
+    6.5
+   ],
+   "look": [
+    3426,
+    83.2,
+    2.4
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    214,
+    170
+   ],
+   "strength": 1.5,
+   "reach_m": 10
+  },
+  "brazier": {
+   "color": [
+    255,
+    150,
+    82
+   ],
+   "strength": 2.6,
+   "reach_m": 12
+  },
+  "fire": {
+   "color": [
+    255,
+    140,
+    70
+   ],
+   "strength": 3.2,
+   "reach_m": 12
+  }
+ },
+ "eye_brighter_stops": 1.3,
+ "eye_compensation_stops": 0.0,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   196,
+   186,
+   190
+  ],
+  "strength": 0.08,
+  "mist": [
+   120,
+   96,
+   88
+  ],
+  "mist_strength": 0.01,
+  "mist_per_m": 0.008
+ },
+ "dressing": {
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 120,
+  "props": {
+   "torch": {
+    "file": "lights/prop_light_glowcap_cluster.glb",
+    "scale": 0.9,
+    "glow_m": 1.0,
+    "solid": [
+     0.35,
+     0.5,
+     0.35
+    ]
+   },
+   "brazier": {
+    "file": "lights/prop_light_glowcap_cluster.glb",
+    "scale": 1.1,
+    "glow_m": 1.2,
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb"
+   },
+   "skull": {
+    "file": "litter/sculpt_loose_beast_skull.glb"
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb"
+   },
+   "crate": {
+    "file": "pockets/prop_crate.glb",
+    "solid": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   },
+   "lantern": {
+    "file": "pockets/prop_waypost_lantern.glb"
+   },
+   "fire_ring": {
+    "file": "pockets/prop_cold_fire_ring.glb"
+   },
+   "jars": {
+    "file": "marches/prop_marches_jars.glb"
+   },
+   "sacks": {
+    "file": "pockets/prop_flour_sacks.glb",
+    "solid": [
+     0.5,
+     0.35,
+     0.5
+    ]
+   }
+  },
+  "places": [
+   {
+    "prop": "bones",
+    "in": "room_0",
+    "at": [
+     -0.35,
+     0.3
+    ],
+    "yaw_deg": 40,
+    "scale": 1.6
+   },
+   {
+    "prop": "bones",
+    "in": "room_0",
+    "at": [
+     0.4,
+     -0.35
+    ],
+    "yaw_deg": 150,
+    "scale": 1.4
+   },
+   {
+    "prop": "bones",
+    "in": "room_0",
+    "at": [
+     -0.1,
+     -0.55
+    ],
+    "yaw_deg": 80,
+    "scale": 1.2
+   },
+   {
+    "prop": "skull",
+    "in": "room_0",
+    "at": [
+     0.1,
+     0.35
+    ],
+    "yaw_deg": 200,
+    "scale": 1.5
+   },
+   {
+    "prop": "jars",
+    "in": "room_0",
+    "at": [
+     0.5,
+     0.35
+    ],
+    "yaw_deg": 20
+   },
+   {
+    "prop": "bones",
+    "in": "room_2",
+    "at": [
+     -0.3,
+     0.45
+    ],
+    "yaw_deg": 10,
+    "scale": 1.5
+   },
+   {
+    "prop": "bones",
+    "in": "room_2",
+    "at": [
+     0.2,
+     -0.6
+    ],
+    "yaw_deg": 100,
+    "scale": 1.4
+   },
+   {
+    "prop": "skull",
+    "in": "room_2",
+    "at": [
+     -0.55,
+     -0.2
+    ],
+    "yaw_deg": 60,
+    "scale": 1.6
+   },
+   {
+    "prop": "bones",
+    "in": "room_2",
+    "at": [
+     -0.62,
+     0.25
+    ],
+    "yaw_deg": 210,
+    "scale": 1.3
+   },
+   {
+    "prop": "bones",
+    "in": "room_3",
+    "at": [
+     0.45,
+     0.4
+    ],
+    "yaw_deg": 70,
+    "scale": 1.2
+   },
+   {
+    "prop": "bones",
+    "in": "room_5",
+    "at": [
+     -0.5,
+     0.3
+    ],
+    "yaw_deg": 10,
+    "scale": 1.8
+   },
+   {
+    "prop": "bones",
+    "in": "room_5",
+    "at": [
+     0.35,
+     -0.5
+    ],
+    "yaw_deg": 130,
+    "scale": 1.5
+   },
+   {
+    "prop": "skull",
+    "in": "room_5",
+    "at": [
+     -0.35,
+     -0.45
+    ],
+    "yaw_deg": 250,
+    "scale": 1.7
+   },
+   {
+    "prop": "bedroll",
+    "in": "hunters_hide",
+    "at": [
+     -0.45,
+     -0.3
+    ],
+    "yaw_deg": 70
+   },
+   {
+    "prop": "fire_ring",
+    "in": "hunters_hide",
+    "at": [
+     0.15,
+     0.3
+    ],
+    "yaw_deg": 0,
+    "scale": 0.7
+   },
+   {
+    "prop": "sacks",
+    "in": "hunters_hide",
+    "at": [
+     0.55,
+     0.1
+    ],
+    "yaw_deg": 70
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "bones",
+     "at": [
+      -0.4,
+      0.1
+     ],
+     "yaw_deg": 10,
+     "scale": 1.1
+    },
+    {
+     "prop": "skull",
+     "at": [
+      0.5,
+      0
+     ],
+     "yaw_deg": 70,
+     "scale": 1.4
+    }
+   ],
+   [
+    {
+     "prop": "bones",
+     "at": [
+      0,
+      0.1
+     ],
+     "yaw_deg": 120,
+     "scale": 1.3
+    }
+   ]
+  ],
+  "bare": [
+   "room_4",
+   "giants_cell",
+   "hunters_hide",
+   "ledge",
+   "window"
+  ],
+  "unlit": [
+   "giants_cell",
+   "room_4_to_giants_cell",
+   "hide_window",
+   "ledge",
+   "window"
+  ]
+ }
+}

@@ -2423,6 +2423,7 @@ impl Host {
         let now = self.time_s();
         let speeds = self.speeds;
         let current = self.coast_current(who);
+        let wind = self.wind_on(who);
         // A slip lets go of the wall (and keeps letting go should a hold
         // outlast the order).
         let let_go = self.grip_slips(who)
@@ -2541,7 +2542,7 @@ impl Host {
         // Slipped: no moving until down, so the hands find no new hold.
         let pace = if p.grip.slipping { 0.0 } else { pace };
         let order = MoveOrder {
-            velocity: [v[0] * pace + current, up, v[2] * pace],
+            velocity: [v[0] * pace + current + wind[0], up, v[2] * pace + wind[1]],
             yaw_deg: p.yaw_deg,
             jump: None,
             ride: None,

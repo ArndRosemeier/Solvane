@@ -312,42 +312,72 @@ fn old_crack(k: &mut Works, silk: &mut Mesh, hub: Vec3) -> EngineResult<()> {
 /// A tongue of comb hanging at `top`, `wide` to each side along `u`, its
 /// cells light and dark.
 fn comb(m: &mut Mesh, top: Vec3, u: Vec3, wide: f32, long: f32, rng: &mut Rng) -> EngineResult<()> {
-    const ROUND: usize = 34;
-    const RINGS: usize = 9;
     let n = u.cross(Y);
     let mid = top - Y * long * 0.42;
-    let thick = long * 0.13;
-    let tints = [rgb(255, 226, 150), rgb(204, 146, 66)];
+    let size = long / 17.;
     let (lobe, lean) = (rng.range([0., TAU]), rng.range([-0.12, 0.12]));
-    for face in BOTH {
-        let mut inner: Vec<PointId> = vec![];
-        for ring in 0..=RINGS {
-            let r = 0.02 + 0.98 * ring as f32 / RINGS as f32;
-            let mut next = Vec::with_capacity(ROUND);
-            for k in 0..ROUND {
-                let a = TAU * k as f32 / ROUND as f32;
-                let (s, c) = a.sin_cos();
-                let edge = r * (1. + 0.07 * (3. * a + lobe).sin() + 0.04 * (7. * a - lobe).sin());
-                // Broad under the roof, narrow at its tip.
-                let across = s * wide * (1. + 0.28 * c) * edge;
-                let cell = (k + ring) % 2;
-                let deep = thick * (1. - r * r).max(0.).sqrt() - 0.012 * cell as f32;
-                let p = mid + u * (across + lean * c * long) + Y * c * long * 0.58 * edge + n * face * deep;
-                let id = m.add_point(p)?;
-                let old = 0.45 * r + 0.4 * cell as f32 + rng.range([0., 0.15]);
-                m.set_point_color(id, tints[0].lerp(tints[1], old))?;
-                next.push(id);
+    // How far out in the comb a place is, 1 at its rim: broad under the roof, narrow at its tip.
+    let out = |x: f32, y: f32| {
+        let v = y / (long * 0.58);
+        let h = (x / wide - lean * v) / (1. + 0.28 * v);
+        let a = h.atan2(v);
+        h.hypot(v) / (1. + 0.07 * (3. * a + lobe).sin() + 0.04 * (7. * a - lobe).sin())
+    };
+    // The cells stand point up in rows, every second row half a cell aside.
+    let at = |i: i32, j: i32| {
+        let aside = if j.rem_euclid(2) == 1 { 0.5 } else { 0. };
+        ((i as f32 + aside) * size * 3f32.sqrt(), j as f32 * size * 1.5)
+    };
+    let there = |i: i32, j: i32| out(at(i, j).0, at(i, j).1) < 1.;
+    let (wax, honey, brood) = (rgb(236, 190, 104), rgb(196, 112, 24), rgb(96, 56, 24));
+    for (i, j) in (-20..=20).flat_map(|j| (-20..=20).map(move |i| (i, j))) {
+        if !there(i, j) {
+            continue;
+        }
+        let (x, y) = at(i, j);
+        let thick = long * (0.05 + 0.08 * (1. - out(x, y).powi(2)).max(0.).sqrt());
+        let filled = rng.range([0., 1.]) < 0.55;
+        let deep = thick - size * if filled { 0.12 } else { 0.7 };
+        let tint = if filled { honey } else { brood };
+        let corner = |k: usize, r: f32, z: f32| {
+            let (s, c) = (TAU * (k as f32 + 0.5) / 6.).sin_cos();
+            mid + u * (x + c * r * size) + Y * (y + s * r * size) + n * z
+        };
+        for face in BOTH {
+            let mut ring = |r: f32, z: f32, tint| -> EngineResult<Vec<PointId>> {
+                (0..6)
+                    .map(|k| {
+                        let id = m.add_point(corner(k, r, face * z))?;
+                        m.set_point_color(id, tint)?;
+                        Ok(id)
+                    })
+                    .collect()
+            };
+            let (rim, lip, bed) = (ring(1.02, thick, wax)?, ring(0.8, thick, wax)?, ring(0.74, deep, tint)?);
+            let mut quad = |q: [PointId; 4]| {
+                let [a, b, c, d] = q;
+                if face > 0. { m.add_quad(a, b, c, d) } else { m.add_quad(d, c, b, a) }
+            };
+            for k in 0..6 {
+                let l = (k + 1) % 6;
+                quad([rim[k], rim[l], lip[l], lip[k]])?;
+                quad([lip[k], lip[l], bed[l], bed[k]])?;
             }
-            for k in 0..if inner.is_empty() { 0 } else { ROUND } {
-                let l = (k + 1) % ROUND;
-                let [a, b, c, d] = [inner[k], inner[l], next[l], next[k]];
-                if face > 0. {
-                    m.add_quad(d, c, b, a)?;
-                } else {
-                    m.add_quad(a, b, c, d)?;
-                }
-            }
-            inner = next;
+            quad([bed[0], bed[1], bed[2], bed[3]])?;
+            quad([bed[0], bed[3], bed[4], bed[5]])?;
+        }
+        // The rim of the whole comb: a wall wherever no other cell stands beside this one.
+        let odd = j.rem_euclid(2);
+        let beside = [(i + odd, j + 1), (i + odd - 1, j + 1), (i - 1, j), (i + odd - 1, j - 1), (i + odd, j - 1), (i + 1, j)];
+        for (k, _) in beside.iter().enumerate().filter(|(_, b)| !there(b.0, b.1)) {
+            let l = (k + 1) % 6;
+            let mut p = |k: usize, z: f32| -> EngineResult<PointId> {
+                let id = m.add_point(corner(k, 1.02, z))?;
+                m.set_point_color(id, wax)?;
+                Ok(id)
+            };
+            let q = [p(k, thick)?, p(k, -thick)?, p(l, -thick)?, p(l, thick)?];
+            m.add_quad(q[0], q[1], q[2], q[3])?;
         }
     }
     Ok(())

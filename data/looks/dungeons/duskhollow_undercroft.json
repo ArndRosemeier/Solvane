@@ -1,22 +1,1199 @@
 {
-  "note": "The dry vigil hall above the Ossuary. Cold stone, warm pools of light, a violet altar at the end of the aisle.",
-  "views": {},
-  "eye_brighter_stops": 0.6,
-  "lights": {
-    "torch": {"color": [156, 207, 244], "strength": 1.35, "reach_m": 7.5},
-    "brazier": {"color": [255, 170, 90], "strength": 2.0, "reach_m": 8.0},
-    "fire": {"color": [255, 150, 73], "strength": 2.0, "reach_m": 8.0}
+ "note": "The dead household below stairs, the dry vigil above the Ossuary, and the lady’s hidden rest. Blue corpse-candles in the ways, warm fire only where somebody still works.",
+ "views": {
+  "stair": {
+   "eye": [
+    2165,
+    -1.6,
+    1846
+   ],
+   "look": [
+    2165,
+    -8.0,
+    1828
+   ]
   },
-  "gloom": {"fill": [170, 185, 205], "strength": 0.035, "mist": [95, 110, 135], "mist_strength": 0.018, "mist_per_m": 0.016},
-  "dressing": {
-    "torch": "torch", "brazier": "brazier", "frame": null, "seen_m": 100,
-    "props": {
-      "torch": {"file": "gnoll/torch.glb", "fire": {"at": [0, 2.3, 0.18]}, "scale": 1.1},
-      "brazier": {"file": "gnoll/brazier.glb", "fire": {"at": [0, 1.2, 0], "bowl_m": 0.3}, "solid": [0.4, 0.6, 0.4]},
-      "altar": {"file": "dungeon/prop_shrine_altar.glb", "solid": [0.96, 0.54, 0.5]}
-    },
-    "places": [
-      {"prop": "altar", "in": "vigil", "at": [0.0, -0.58], "yaw_deg": 0}
-    ]
+  "kitchen_door": {
+   "eye": [
+    2156,
+    -7.05,
+    1828.3
+   ],
+   "look": [
+    2138,
+    -7.85,
+    1827.5
+   ]
+  },
+  "kitchen": {
+   "eye": [
+    2130.5,
+    -7.05,
+    1831
+   ],
+   "look": [
+    2150,
+    -7.65,
+    1824
+   ]
+  },
+  "kitchen_panel": {
+   "eye": [
+    2135,
+    -7.05,
+    1831
+   ],
+   "look": [
+    2135,
+    -6.85,
+    1819
+   ]
+  },
+  "hall": {
+   "eye": [
+    2151.5,
+    -7.05,
+    1850
+   ],
+   "look": [
+    2134,
+    -7.65,
+    1854
+   ]
+  },
+  "hall_panel": {
+   "eye": [
+    2137,
+    -7.05,
+    1850
+   ],
+   "look": [
+    2135,
+    -6.85,
+    1860
+   ]
+  },
+  "scullery": {
+   "eye": [
+    2122.5,
+    -7.05,
+    1825.5
+   ],
+   "look": [
+    2115,
+    -7.65,
+    1830
+   ]
+  },
+  "cellar": {
+   "eye": [
+    2115.5,
+    -10.7,
+    1852
+   ],
+   "look": [
+    2104,
+    -11.1,
+    1847
+   ]
+  },
+  "cellar_long": {
+   "eye": [
+    2108,
+    -10.7,
+    1861.5
+   ],
+   "look": [
+    2108,
+    -11.3,
+    1841
+   ]
+  },
+  "behind": {
+   "eye": [
+    2135,
+    -7.05,
+    1816
+   ],
+   "look": [
+    2126,
+    -11.5,
+    1810.5
+   ]
+  },
+  "lady": {
+   "eye": [
+    2113,
+    -13.7,
+    1813
+   ],
+   "look": [
+    2105,
+    -14.3,
+    1806
+   ]
+  },
+  "vigil": {
+   "eye": [
+    2165,
+    -13.7,
+    1807
+   ],
+   "look": [
+    2165,
+    -13.1,
+    1790
+   ]
+  },
+  "wats_way": {
+   "eye": [
+    2098,
+    -3.0,
+    1823.4
+   ],
+   "look": [
+    2114,
+    -7.85,
+    1828
+   ]
   }
+ },
+ "eye_brighter_stops": 0.6,
+ "lights": {
+  "torch": {
+   "color": [
+    156,
+    207,
+    244
+   ],
+   "strength": 1.35,
+   "reach_m": 7.5
+  },
+  "brazier": {
+   "color": [
+    255,
+    170,
+    90
+   ],
+   "strength": 2.0,
+   "reach_m": 8.0
+  },
+  "fire": {
+   "color": [
+    255,
+    150,
+    73
+   ],
+   "strength": 2.0,
+   "reach_m": 8.0
+  }
+ },
+ "gloom": {
+  "fill": [
+   176,
+   186,
+   204
+  ],
+  "strength": 0.07,
+  "mist": [
+   95,
+   110,
+   135
+  ],
+  "mist_strength": 0.018,
+  "mist_per_m": 0.012
+ },
+ "dressing": {
+  "torch": "torch",
+  "brazier": "brazier",
+  "frame": null,
+  "seen_m": 100,
+  "props": {
+   "torch": {
+    "file": "gnoll/torch.glb",
+    "fire": {
+     "at": [
+      0,
+      2.3,
+      0.18
+     ]
+    },
+    "scale": 1.1
+   },
+   "brazier": {
+    "file": "gnoll/brazier.glb",
+    "fire": {
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "bowl_m": 0.3
+    },
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "altar": {
+    "file": "dungeon/prop_shrine_altar.glb",
+    "solid": [
+     0.96,
+     0.54,
+     0.5
+    ]
+   },
+   "range": {
+    "file": "palace/palace_range.glb",
+    "scale": 1.3,
+    "fire": {
+     "at": [
+      0,
+      0.95,
+      0.3
+     ]
+    },
+    "solid": [
+     1.3,
+     0.8,
+     0.48
+    ]
+   },
+   "table": {
+    "file": "spire/inn_trestle_table.glb",
+    "scale": 1.15,
+    "solid": [
+     1.0,
+     0.42,
+     0.92
+    ]
+   },
+   "chair": {
+    "file": "palace/palace_chair.glb",
+    "scale": 1.1,
+    "solid": [
+     0.3,
+     0.6,
+     0.32
+    ]
+   },
+   "armchair": {
+    "file": "palace/palace_armchair.glb",
+    "scale": 1.15,
+    "solid": [
+     0.45,
+     0.6,
+     0.48
+    ]
+   },
+   "cupboard": {
+    "file": "palace/palace_wardrobe.glb",
+    "scale": 1.25,
+    "solid": [
+     0.94,
+     1.65,
+     0.42
+    ]
+   },
+   "dresser": {
+    "file": "palace/palace_cabinet.glb",
+    "scale": 1.3,
+    "solid": [
+     0.86,
+     0.52,
+     0.38
+    ]
+   },
+   "console": {
+    "file": "palace/palace_console.glb",
+    "scale": 1.2,
+    "solid": [
+     0.92,
+     0.5,
+     0.3
+    ]
+   },
+   "bed": {
+    "file": "palace/palace_bed.glb",
+    "scale": 1.35,
+    "solid": [
+     1.39,
+     1.87,
+     1.54
+    ]
+   },
+   "dress_form": {
+    "file": "palace/palace_dress_form.glb",
+    "scale": 1.05,
+    "solid": [
+     0.25,
+     0.85,
+     0.22
+    ]
+   },
+   "hatboxes": {
+    "file": "palace/palace_hatboxes.glb",
+    "scale": 1.2,
+    "solid": [
+     0.22,
+     0.22,
+     0.22
+    ]
+   },
+   "trunk": {
+    "file": "palace/palace_trunk.glb",
+    "scale": 1.2,
+    "solid": [
+     0.58,
+     0.3,
+     0.34
+    ]
+   },
+   "stockpot": {
+    "file": "palace/palace_stockpot.glb",
+    "scale": 1.8,
+    "solid": [
+     0.42,
+     0.28,
+     0.32
+    ]
+   },
+   "onions": {
+    "file": "palace/palace_onions.glb",
+    "scale": 1.8,
+    "solid": [
+     0.3,
+     0.16,
+     0.3
+    ]
+   },
+   "basket": {
+    "file": "palace/palace_basket.glb",
+    "scale": 1.4,
+    "solid": [
+     0.4,
+     0.28,
+     0.35
+    ]
+   },
+   "linen": {
+    "file": "palace/palace_linen.glb",
+    "scale": 1.7,
+    "solid": [
+     0.32,
+     0.2,
+     0.24
+    ]
+   },
+   "lectern": {
+    "file": "palace/palace_lectern.glb",
+    "scale": 1.1,
+    "solid": [
+     0.36,
+     0.6,
+     0.28
+    ]
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "scale": 1.25,
+    "solid": [
+     0.45,
+     0.62,
+     0.45
+    ]
+   },
+   "sacks": {
+    "file": "pockets/prop_flour_sacks.glb",
+    "solid": [
+     0.6,
+     0.4,
+     0.5
+    ]
+   },
+   "crate": {
+    "file": "pockets/prop_crate.glb",
+    "scale": 1.1,
+    "solid": [
+     0.46,
+     0.46,
+     0.46
+    ]
+   },
+   "trough": {
+    "file": "pockets/prop_water_trough.glb",
+    "solid": [
+     1.0,
+     0.35,
+     0.4
+    ]
+   },
+   "vat": {
+    "file": "gnoll/vat.glb",
+    "solid": [
+     0.9,
+     0.8,
+     0.9
+    ]
+   },
+   "cordwood": {
+    "file": "pockets/prop_cordwood_rank.glb",
+    "solid": [
+     1.0,
+     0.5,
+     0.4
+    ]
+   },
+   "candles": {
+    "file": "lights/prop_light_barrow_candles.glb",
+    "scale": 1.0,
+    "glow_m": 0.9
+   }
+  },
+  "places": [
+   {
+    "prop": "altar",
+    "in": "vigil",
+    "at": [
+     0.0,
+     -0.88
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "range",
+    "in": "great_kitchen",
+    "at": [
+     0.9,
+     0.042
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "range",
+    "in": "great_kitchen",
+    "at": [
+     0.9,
+     0.417
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "stockpot",
+    "in": "great_kitchen",
+    "at": [
+     0.888,
+     0.233
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "cordwood",
+    "in": "great_kitchen",
+    "at": [
+     0.862,
+     -0.158
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     -0.475,
+     -0.25
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     -0.475,
+     -0.05
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     0.45,
+     0.083
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     0.45,
+     0.283
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "dresser",
+    "in": "great_kitchen",
+    "at": [
+     -0.9,
+     -0.75
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "cupboard",
+    "in": "great_kitchen",
+    "at": [
+     -0.887,
+     0.0
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "onions",
+    "in": "great_kitchen",
+    "at": [
+     0.7,
+     -0.9
+    ],
+    "yaw_deg": 290
+   },
+   {
+    "prop": "sacks",
+    "in": "great_kitchen",
+    "at": [
+     0.45,
+     -0.883
+    ],
+    "yaw_deg": 350
+   },
+   {
+    "prop": "basket",
+    "in": "great_kitchen",
+    "at": [
+     0.6,
+     -0.217
+    ],
+    "yaw_deg": 300
+   },
+   {
+    "prop": "barrel",
+    "in": "great_kitchen",
+    "at": [
+     -0.8,
+     -0.917
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "basket",
+    "in": "great_kitchen",
+    "at": [
+     -0.85,
+     0.192
+    ],
+    "yaw_deg": 330
+   },
+   {
+    "prop": "table",
+    "in": "servants_hall",
+    "at": [
+     -0.457,
+     -0.217
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "servants_hall",
+    "at": [
+     -0.457,
+     -0.017
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "servants_hall",
+    "at": [
+     -0.457,
+     0.183
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "servants_hall",
+    "at": [
+     -0.457,
+     0.383
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.7,
+     -0.167
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.7,
+     0.05
+    ],
+    "yaw_deg": 80
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.714,
+     0.283
+    ],
+    "yaw_deg": 100
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.214,
+     -0.1
+    ],
+    "yaw_deg": 275
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.2,
+     0.167
+    ],
+    "yaw_deg": 260
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.471,
+     0.492
+    ],
+    "yaw_deg": 180
+   },
+   {
+    "prop": "cupboard",
+    "in": "servants_hall",
+    "at": [
+     -0.514,
+     -0.933
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "dresser",
+    "in": "servants_hall",
+    "at": [
+     0.886,
+     -0.25
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "linen",
+    "in": "servants_hall",
+    "at": [
+     0.886,
+     -0.45
+    ],
+    "yaw_deg": 280
+   },
+   {
+    "prop": "trunk",
+    "in": "servants_hall",
+    "at": [
+     0.886,
+     0.067
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "basket",
+    "in": "servants_hall",
+    "at": [
+     0.886,
+     0.217
+    ],
+    "yaw_deg": 310
+   },
+   {
+    "prop": "lectern",
+    "in": "servants_hall",
+    "at": [
+     0.8,
+     0.908
+    ],
+    "yaw_deg": 225
+   },
+   {
+    "prop": "candles",
+    "in": "servants_hall",
+    "at": [
+     -0.914,
+     -0.1
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "trough",
+    "in": "scullery",
+    "at": [
+     -0.1,
+     -0.836
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "stockpot",
+    "in": "scullery",
+    "at": [
+     0.6,
+     -0.836
+    ],
+    "yaw_deg": 20
+   },
+   {
+    "prop": "barrel",
+    "in": "scullery",
+    "at": [
+     -0.82,
+     -0.8
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "stockpot",
+    "in": "scullery",
+    "at": [
+     0.4,
+     0.836
+    ],
+    "yaw_deg": -20
+   },
+   {
+    "prop": "basket",
+    "in": "scullery",
+    "at": [
+     -0.48,
+     0.836
+    ],
+    "yaw_deg": 10
+   },
+   {
+    "prop": "crate",
+    "in": "scullery",
+    "at": [
+     0.76,
+     0.8
+    ],
+    "yaw_deg": 8
+   },
+   {
+    "prop": "candles",
+    "in": "scullery",
+    "at": [
+     -0.78,
+     -0.436
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "barrel",
+    "in": "wine_cellar",
+    "at": [
+     -0.911,
+     -0.782
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "barrel",
+    "in": "wine_cellar",
+    "at": [
+     -0.922,
+     -0.664
+    ],
+    "yaw_deg": 30
+   },
+   {
+    "prop": "barrel",
+    "in": "wine_cellar",
+    "at": [
+     -0.911,
+     -0.218
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "barrel",
+    "in": "wine_cellar",
+    "at": [
+     -0.911,
+     -0.1
+    ],
+    "yaw_deg": 60
+   },
+   {
+    "prop": "barrel",
+    "in": "wine_cellar",
+    "at": [
+     -0.922,
+     0.327
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "barrel",
+    "in": "wine_cellar",
+    "at": [
+     0.911,
+     -0.8
+    ],
+    "yaw_deg": 10
+   },
+   {
+    "prop": "barrel",
+    "in": "wine_cellar",
+    "at": [
+     0.922,
+     -0.682
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "barrel",
+    "in": "wine_cellar",
+    "at": [
+     0.911,
+     0.491
+    ],
+    "yaw_deg": 40
+   },
+   {
+    "prop": "barrel",
+    "in": "wine_cellar",
+    "at": [
+     0.922,
+     0.609
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "vat",
+    "in": "wine_cellar",
+    "at": [
+     -0.889,
+     -0.455
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "vat",
+    "in": "wine_cellar",
+    "at": [
+     0.878,
+     0.8
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "wine_cellar",
+    "at": [
+     -0.867,
+     0.109
+    ],
+    "yaw_deg": 0,
+    "scale": 0.9
+   },
+   {
+    "prop": "candles",
+    "in": "wine_cellar",
+    "at": [
+     -0.856,
+     0.482
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "crate",
+    "in": "wine_cellar",
+    "at": [
+     0.889,
+     -0.927
+    ],
+    "yaw_deg": 10
+   },
+   {
+    "prop": "crate",
+    "in": "wine_cellar",
+    "at": [
+     -0.489,
+     -0.936
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "bed",
+    "in": "ladys_rest",
+    "at": [
+     -0.614,
+     0.0
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "dress_form",
+    "in": "ladys_rest",
+    "at": [
+     -0.4,
+     0.629
+    ],
+    "yaw_deg": 150
+   },
+   {
+    "prop": "hatboxes",
+    "in": "ladys_rest",
+    "at": [
+     -0.286,
+     0.686
+    ],
+    "yaw_deg": 20
+   },
+   {
+    "prop": "armchair",
+    "in": "ladys_rest",
+    "at": [
+     0.486,
+     -0.571
+    ],
+    "yaw_deg": -40
+   },
+   {
+    "prop": "console",
+    "in": "ladys_rest",
+    "at": [
+     0.0,
+     -0.771
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "candles",
+    "in": "ladys_rest",
+    "at": [
+     0.3,
+     -0.729
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "candles",
+    "in": "ladys_rest",
+    "at": [
+     -0.657,
+     0.371
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "trunk",
+    "in": "ladys_rest",
+    "at": [
+     0.543,
+     0.514
+    ],
+    "yaw_deg": 45
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     -0.475,
+     -0.45
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     0.45,
+     0.483
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "table",
+    "in": "great_kitchen",
+    "at": [
+     -0.55,
+     0.617
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "stockpot",
+    "in": "great_kitchen",
+    "at": [
+     0.888,
+     0.617
+    ],
+    "yaw_deg": 280
+   },
+   {
+    "prop": "sacks",
+    "in": "great_kitchen",
+    "at": [
+     0.35,
+     0.883
+    ],
+    "yaw_deg": 190
+   },
+   {
+    "prop": "barrel",
+    "in": "great_kitchen",
+    "at": [
+     -0.425,
+     0.908
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "crate",
+    "in": "great_kitchen",
+    "at": [
+     -0.875,
+     -0.367
+    ],
+    "yaw_deg": 278
+   },
+   {
+    "prop": "basket",
+    "in": "great_kitchen",
+    "at": [
+     -0.263,
+     -0.633
+    ],
+    "yaw_deg": 340
+   },
+   {
+    "prop": "onions",
+    "in": "great_kitchen",
+    "at": [
+     -0.875,
+     0.567
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "cupboard",
+    "in": "great_kitchen",
+    "at": [
+     -0.887,
+     -0.267
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "stockpot",
+    "in": "great_kitchen",
+    "at": [
+     -0.45,
+     -0.867
+    ],
+    "yaw_deg": 330
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.2,
+     -0.233
+    ],
+    "yaw_deg": 278
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.714,
+     0.375
+    ],
+    "yaw_deg": 95
+   },
+   {
+    "prop": "chair",
+    "in": "servants_hall",
+    "at": [
+     -0.471,
+     -0.35
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "cupboard",
+    "in": "servants_hall",
+    "at": [
+     0.514,
+     -0.933
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "trunk",
+    "in": "servants_hall",
+    "at": [
+     0.886,
+     0.483
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "linen",
+    "in": "servants_hall",
+    "at": [
+     0.886,
+     0.767
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "crate",
+    "in": "servants_hall",
+    "at": [
+     -0.857,
+     0.908
+    ],
+    "yaw_deg": 290
+   }
+  ],
+  "bare": [
+   "ladys_rest",
+   "servants_hall"
+  ],
+  "unlit": [
+   "wats_way",
+   "ladys_way",
+   "ladys_door",
+   "wall_way",
+   "board_way",
+   "vigil_niche"
+  ]
+ }
 }

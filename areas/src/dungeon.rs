@@ -118,6 +118,10 @@ pub struct WarrenFile {
     /// Named wall and floor finish from the ground palette. Omit for natural rock.
     #[serde(default)]
     pub lining: Option<String>,
+    /// The finish of a tall room's rock from [`lining::HIGH_M`] over its floor. The
+    /// lining's own sand or dust would lie on every shelf up there.
+    #[serde(default)]
+    pub high_lining: Option<String>,
     /// How its rooms and passages are built; left out, as natural caves.
     #[serde(default)]
     pub build: Build,

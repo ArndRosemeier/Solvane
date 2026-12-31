@@ -1,4 +1,4 @@
-# Nests, egg sacs, graves and loose walls
+# Nests, egg sacs, graves, loose walls and panels
 
 For creatures without a mind: something that enemies come out of, and that one can destroy. A place's file `data/encounters/<map>.json` names them; there is nothing to program.
 
@@ -13,7 +13,7 @@ For creatures without a mind: something that enemies come out of, and that one c
 }]
 ```
 
-- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen), `barrow_boat` (the lid of a log boat) `heather_mound` (an old bear asleep) or `loose_wall` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
+- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen), `barrow_boat` (the lid of a log boat), `heather_mound` (an old bear asleep), `clutch` (a crocodile's eggs), `loose_wall` or `wall_panel` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
 - **`from`** is the lowest monster density at which it is there: `low` (the default), `normal` or `high`. So density changes how many there are, never what comes out of one.
 - **`wakes_m`**, 1.5 to 20: somebody this near wakes it, if nothing is in between. Whoever sneaks gets nearer. A noise in earshot (`Host::raise_alarm`, for example blows on a door) wakes it too.
 - **`broods`**: who comes out, those of one list together, one to three. The next list follows after 12 s while somebody is about, but never more than three are out at once.
@@ -50,6 +50,10 @@ Something digs behind the rock, breaks through and attacks. `"source": "loose_wa
 - `wakes_m` of 6 to 8 lets it burst beside whoever walks past. Whoever hears it in time can bring it down, and then the passage has buried what was in it.
 
 Give more of them a `from` of `normal` and `high`, so that density changes how many there are. In the first room, let one burst where everybody sees it: after that a trickle of dust is enough.
+
+## A wall panel
+
+Servants come through the walls. `"source": "wall_panel"` is a pair of panelled oak leaves, 4.4 m wide and 4.5 m high, that rattle and then fly open into the passage behind them. It obeys the rules of the loose wall: in the mouth of a passage 4 m wide, `yaw_deg` along the passage, one brood of one or two inside, and the way is open afterwards. A passage that leads on is better than a blind one: whoever looks where they came from is rewarded. With `called_by` it opens for a cook or a steward who calls. Example: Duskhollow Keep. `tools/creatures/wall_panel.py` builds it.
 
 ## Another kind
 

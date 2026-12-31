@@ -420,9 +420,9 @@ The rangers mark the way down by the scraps of red cloth the gnolls tie at every
 
 Griffins are hatched knowing how to do almost everything except land. The Pineward griffins leave their first jumps on the crag above Split-Tooth, where the ravine is only deep enough to teach a lesson, and those that pass go on to the Shelf, where the sea cliff is four hundred metres high and there is time to think. It is a string of ledges and nest caves in pale limestone, orange with lichen, with old branches run out over the edge. The branches are worn smooth in the middle, where thirty centuries of claws have changed their minds.
 
-The Pineward Rangers have had a hide there since 540 AS, a bench, and a plank with every fledgling's name burned into it. They will tell you that they do not interfere. In 609 one chick fell off the lower shelf four times in a week, and was carried back up four times by the same ranger, who gave her the name that is on the plank. Not Again has grown to a full griffin. She has the highest nest, she has three eggs in it, and she has not forgiven anybody for the lifts.
+The Pineward Rangers have had a hide there since 540 AS, a bench, and a plank with every fledgling's name burned into it. They will tell you that they do not interfere. In 609 one chick fell off the lower shelf four times in a week, and was carried back up four times by the same ranger, who gave her the name that is on the plank. Not Again has grown to a full griffin. She has the highest nest, she has three eggs in it, and she has not forgiven anybody for the lifts. The sling they carried her in still hangs in a room inside the rock, behind a wall that the rangers would rather you did not lean on.
 
-A griffin's primary feather fetches four silver in Valenport, and an egg a good deal more. Since the summer a climber named Corin Halfrope has been working up the ledges with his friends. The wind on the Shelf is a poor friend to thieves. It is a schoolmaster, and it has begun to take an interest in their form.
+A griffin's primary feather fetches four silver in Valenport, and an egg a good deal more. Since the summer a climber named Corin Halfrope has been working up the ledges with his friends. They hold the feather cave, the griffins hold the old nest across the cliff from it, and the two parties meet on the flying school between them, several times a day and never politely. The wind on the Shelf is a poor friend to thieves. It is a schoolmaster, and it has begun to take an interest in their form.
 
 > I was told that the view would take my breath away. It was the last ten metres of the climb. The view merely looked on.
 
@@ -487,11 +487,11 @@ The toll-keeper will tell you the river takes its own toll from anyone who tries
 ### The Mist Ferry Cellars {#mist_ferry_cellars}
 *Under the bank of the Valen, north of Wayfarer's Rest · six ferries deep · closed since the winter of 418 AS*
 
-There was a rope ferry here for three hundred years, because the bridge downstream belonged to whichever gang had the most spears and the river belonged to nobody. The ferrymen were a careful family. When a boat wore out they did not break it up. They dug a cellar in the clay, turned the boat over and used it for the roof. The next boat went under the first. By the end there were six of them, hull under hull, down to a landing well below the bed of the river, where the family kept the fares, the ropes and anything they did not wish to discuss with a gang.
+There was a rope ferry here for three hundred years, because the bridge downstream belonged to whichever gang had the most spears and the river belonged to nobody. The ferrymen were a careful family. When a boat wore out they did not break it up. They dug a cellar in the clay, turned the boat over and used it for the roof. The next boat went under the first. By the end there were six of them, winding down round the well through which each had been lowered, to a landing below the bed of the river. The family kept the ropes there, the fares, and anything they did not wish to discuss with a gang. Visitors have always counted five boats, and then only if they count the one that is still afloat. The family said six, and smiled.
 
 In 418 AS the Guild bought the Three-Arches bridge and let walkers cross it free. The news came up the river at about noon. The last ferryman heard it, looked at his passengers, none of whom he could now charge, and made the two o'clock crossing with nobody aboard. There was mist. The landing broke up that winter and nobody rebuilt it.
 
-The bell has gone on ringing. Osk, who rang it, kept the time by the ferryman's return, so that for him it has been five minutes to three for something under two hundred years. The passengers wait on the landing below with their pennies ready. The rates are painted on the first hull, where everybody can see them, and they say quite clearly that the dead go free. It is my experience that nobody reads the small print, but this is in letters a foot high.
+The bell has gone on ringing. Osk, who rang it, kept the time by the ferryman's return, so that for him it has been five minutes to three for something under two hundred years. The bell hangs in the well, so that everybody hears it. The passengers wait at every turn of the way down with their pennies ready, and each of them has a lantern, because the notice said to bring one. When the bell goes, the next two come up to see whether it is their turn. The rates are painted on the first hull, where everybody can see them, and they say quite clearly that the dead go free. It is my experience that nobody reads the small print, but this is in letters a foot high.
 
 > I rang the bell. I had been told not to, and I was only going to touch the rope. A voice below said "Two minutes," in the tone of every ferryman who ever lived, and I found that I had joined the queue.
 
@@ -501,6 +501,8 @@ The bell has gone on ringing. Osk, who rang it, kept the time by the ferryman's 
 The Valen has been trying to straighten Crocodile Bend for as long as there have been maps of it, and since it could not get round the bank it went under. It washed out a run of caves in the pudding-stone, which is river gravel that has been sat on for so long that it has forgotten it was ever loose. In the autumn of 610 AS a piece of bank the size of a barn went down in the night, with two willows on it. The willows are still growing. They have simply let down longer roots.
 
 The caves are as warm as a kitchen, for reasons nobody has stayed to look into, and the crocodiles had been laying in them for centuries. The drovers' favourite, Gnarljaw, hatched here. So did his mother. Old Mother Bend is thought to have been full grown when the Guild signed for the Causeway, and she keeps to the lowest cave, on a mudbank, beside a pool the colour of a wine bottle. She does not hunt. Things are brought.
+
+The bank has fallen in before. In 409 AS, a year before the Guild began to buy them out, one of the toll-gangs of the Valen built its strongroom here, on what looked like the firmest ground on the river, and lost the strongroom, the tolls and the toll-keeper in one night. The Guild's books still carry the sum as "outstanding".
 
 An angler from Millwright's Crossing has fished the sinkhole every week since it opened, and he keeps his tally in a willow root. He has lost ten boots. He describes the fishing as excellent.
 
@@ -618,6 +620,10 @@ What the diggers found under the mesa they mostly kept to themselves. The spring
 
 In 633 AS the Blood-Fang cut the rope. Their water-seller, Urgha Seventh-Cup, sits at the pool with her lionesses and a price board, and takes a silver for what the oasis has given away for as long as anyone remembers. The camp has not decided yet whether going in to stop her would count as fighting at the water. The outriders say that if somebody from outside did it, nobody would have to decide.
 
+One person never left. Saffa Cupkeeper touches up the seven riders each spring, as her aunt did, and sells jars and skins beside them. The raiders buy from her too, since she knows which of the pools under the mesa one drinks from and which one one washes the beasts in. She will say, if asked, that the lionesses come to a horn, and that the man who blows it sleeps in a hollow of his own between the water and the den.
+
+The diggers of 594 AS closed their culvert behind them with square stones. They told the camp that it had fallen in. Three of them signed the wall inside before they left.
+
 Lions come down to the waterhole at dusk. The outriders keep watch from further back then. Travellers who have not been told this learn it in one evening.
 
 > I asked an outrider why the seventh cup is set aside. "For the one still riding," she said. "And if nobody comes?" "Then someone always is." It is the best answer to a historian's question I have ever had.
@@ -715,7 +721,7 @@ Baron Aldric Vane was not a wicked man until the night he was asked to choose. B
 
 What he did next comes to us from one witness, a kitchen-boy named Wat Hollin, who climbed out of a scullery window, swam to the Riverlands and lived to be eighty. Wat said the baron went down into the crypt with a candle and the old book from the locked shelf of his library, and came up an hour later with his face grey. The water stopped at the gate. In the morning every soul in the keep, the baron's wife, his children, his steward, his household and his six riders, was dead at the places where they had been standing, and by the next night they were walking again. Morvath, the Hollow King, had preserved the keep above the fen at the price of every life inside it.
 
-For six centuries the keep has kept its bargain. Rain pours on the slate roofs; the steward Malrik lays the feast every evening for guests who never eat; Lady Isolde, the baron's sister, tolls the bell in the weeping tower for the drowned; and the baron sits in the ossuary beneath, a lich in blackened plate with a violet soul-heart burning in his ribs, still keeping the roll of his dead in fresh ink. Every name he adds is a soul the Hollow King has been promised.
+For six centuries the keep has kept its bargain. Rain pours on the slate roofs; the steward Malrik lays the feast every evening for guests who never eat; footmen and maids carry the dishes up from the kitchen through ways behind the panels, as they were taught to, so that no guest need see a servant; the cook, who was Wat's mother, has the ranges lit and eels in the pot; Lady Isolde, the baron's sister, tolls the bell in the weeping tower for the drowned; and the baron sits in the ossuary beneath, a lich in blackened plate with a violet soul-heart burning in his ribs, still keeping the roll of his dead in fresh ink. His wife Maud is not on it. She had a room made for herself behind the wine cellar, without a door, and the baron has looked for her ever since. I have this from the fourth Dawnwarden expedition, and they would not say how they knew. Every name he adds is a soul the Hollow King has been promised.
 
 The Dawnwarden have tried to break the keep four times, in 214, 377, 466 and 590 AS. The gargoyles on the gatehouse are the reason the first three failed. The Dawnwarden do not discuss the fourth.
 
@@ -971,6 +977,19 @@ The market tells its own time since 588 AS. Before that every Cartel kept its ow
 Those doors are open now. The nine embassies on the Circle each keep a gate that takes anyone to their capital and back for nothing, which makes Cinderwick the one city in the world where a traveller can reach every other for free. The Cartels are still working out how to charge for it. Meanwhile the town goes on as it always has. The beach hands on Salvage Beach fight the Cartel over the old galley the Good Aunt, the night shift's great wheel at Last Shift Works still turns with nobody to clock it out, and under the market the city's drains go down further than anyone has measured. We call them the Underways, and they are where most young adventurers of Cinderwick learn their trade.
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
+
+### The Drowned Dynamo {#drowned_dynamo}
+*An engine house north of Cinderwick · under water since 598 AS*
+
+Last Shift Works made light. The great wheel on the hill turned a shaft, the shaft went down through a hundred feet of rock, and at the bottom stood an engine of copper and bronze that lit the quays of Cinderwick from one end to the other. Eighteen hands minded it by night. The nineteenth of them was a clock.
+
+The shift had built it themselves, out of a flywheel, a boiler and what the smithy threw away. It could haul a pump rod and it was never late. They called it Old Overtime. It punched their cards, and when the soup came down it stopped its own wheel so that everyone could eat, and stood there until the bowls were empty. The girl who carried the soup brought a bowl for it as well.
+
+In 598 AS the sea found a way into the lower gallery. The charge hand rang the owners at the second bell. The owners said to keep her turning, because the Cartels paid by the hour of light. There is a letter that says all hands are to remain at their posts until relieved, and under it, in pencil, that relief will not be sent. Eighteen tags still hang on the rack by the clock. The light on the quays went out at a quarter to five.
+
+The engine never stopped. Current runs through the black water every few breaths, and the eighteen stand in it and mind her, and do not seem to notice. Old Overtime keeps the time for them. Nobody has clocked out, so it is still the same night.
+
+> I asked my guide why the clock does not simply stop. She said that he does, now and then, for as long as it takes to eat a bowl of soup. That was when she ran.
 
 ### The Blind Mint {#the_blind_mint}
 *A coiners' cave in the Ember Terraces · in use since 572 AS*

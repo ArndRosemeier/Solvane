@@ -127,6 +127,11 @@ impl Embers {
         Self { path: vec![foot], near_m: FALL_NEAR_M, embers, haze: vec![haze], shown: None }
     }
 
+    /// Mist and nothing else, there for whoever is within `near_m` of its middle.
+    pub(super) fn mist(middle: Vec3, near_m: f32, bank: LocalFog) -> Self {
+        Self { path: vec![middle], near_m, embers: vec![], haze: vec![bank], shown: None }
+    }
+
     /// Once a frame.
     pub fn sync(&mut self, world: &mut World) -> EngineResult<()> {
         let eye = world.camera().eye();

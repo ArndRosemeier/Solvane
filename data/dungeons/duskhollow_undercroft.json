@@ -1,0 +1,60 @@
+{
+  "id": "duskhollow_undercroft",
+  "lining": "thornwall_cellars",
+  "name": "Duskhollow Keep",
+  "place": "duskhollow_keep",
+  "note": "What lies under the keep. The stair, the vigil and the two excavations round the Ossuary belong to the masonry of game/src/dungeon/keep, which stands in them: change both together. Kitchen, servants’ hall, wine cellar, the ways behind the panels, the lady’s rest and Wat Hollin’s way out are carved here alone.",
+  "seed": 24087,
+  "lookouts": [],
+  "build": {"room": {"plan": "box", "roof": "barrel", "spring": 0.5}, "way": {"section": "barrel"}, "rock": {"kind": "dressed", "bed_m": 0.7, "joint_m": 1.5, "wear": 0.1}},
+  "site": {"gorge": {"from": [2165, 5.996, 1865.8], "to": [2165, 5.996, 1864.8], "width_m": [2, 2], "wall_steep": 3}, "yard": {"at": [2150, 5.996, 1891.5], "radius_m": 34, "wall_steep": 3}},
+  "entrances": [
+  ],
+  "pieces": {
+    "rooms": [
+      {"id": "vigil", "at": [2165, -15.504, 1798.2], "size": [8.2, 7.2, 8.5], "form": {"plan": "box", "roof": "barrel", "spring": 0.55}},
+      {"id": "great_kitchen", "at": [2141, -8.854, 1828], "size": [8, 6.4, 12], "yaw_deg": 90, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
+      {"id": "servants_hall", "at": [2141, -8.854, 1852], "size": [7, 6.4, 12], "yaw_deg": 90, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
+      {"id": "scullery", "at": [2119, -8.854, 1828], "size": [5, 5.4, 5.5], "form": {"plan": "box", "roof": "flat"}},
+      {"id": "wine_cellar", "at": [2108, -12.504, 1852], "size": [9, 7, 11], "form": {"plan": "box", "roof": "barrel", "spring": 0.42, "aisles": {"width_m": 3.4, "height_m": 4.5, "every_m": 6.5, "pier_m": 2}}},
+      {"id": "ladys_rest", "at": [2108, -15.504, 1809], "size": [7, 6.6, 7], "form": {"plan": "octagon", "roof": "dome", "spring": 0.6, "ribs": 8}}
+    ],
+    "links": [
+    ],
+    "fixed": [
+      {"id": "east_flight", "kind": "cut", "points": [[2165, -4.204, 1843.8], [2165, 5.996, 1862]], "width_m": 5.45},
+      {"id": "descent", "kind": "tunnel", "points": [[2165, -4.084, 1843.8], [2165, -8.854, 1830.4], [2165, -8.854, 1825.7], [2165, -15.504, 1806.6], [2165, -15.504, 1797]], "width_m": 6, "height_m": 4.7, "daylight": true, "section": "vault"},
+      {"id": "ossuary", "kind": "tunnel", "points": [[2165, -15.664, 1790], [2165, -15.664, 1753]], "width_m": 25, "height_m": 10.4, "section": "vault"},
+      {"id": "sluice_chapel", "kind": "tunnel", "points": [[2179, -19.504, 1784], [2193, -19.504, 1784]], "width_m": 19, "height_m": 11.5, "section": "vault"},
+      {"id": "kitchen_way", "kind": "tunnel", "points": [[2165, -8.854, 1828.3], [2141, -8.854, 1828.3]], "width_m": 4.4, "height_m": 4.6},
+      {"id": "serving_way", "kind": "tunnel", "points": [[2147, -8.854, 1828], [2147, -8.854, 1852]], "width_m": 4.4, "height_m": 4.6},
+      {"id": "scullery_way", "kind": "tunnel", "points": [[2141, -8.854, 1828], [2119, -8.854, 1828]], "width_m": 4, "height_m": 4.5},
+      {"id": "cellar_way", "kind": "tunnel", "points": [[2141, -8.854, 1852], [2129, -8.854, 1852], [2117.5, -12.504, 1852], [2108, -12.504, 1852]], "width_m": 4.4, "height_m": 4.6},
+      {"id": "wall_way", "kind": "tunnel", "points": [[2135, -8.854, 1828], [2135, -8.854, 1815.5], [2131, -9.904, 1812.5], [2121, -13.304, 1809.5], [2114.5, -15.504, 1809], [2108, -15.504, 1809]], "width_m": 4, "height_m": 4.6},
+      {"id": "vigil_niche", "kind": "tunnel", "points": [[2165, -15.504, 1804], [2179, -15.504, 1804]], "width_m": 4, "height_m": 4.6},
+      {"id": "board_way", "kind": "tunnel", "points": [[2135, -8.854, 1852], [2135, -8.854, 1864], [2127, -10.404, 1868.5], [2116, -12.504, 1868], [2108, -12.504, 1863], [2108, -12.504, 1852]], "width_m": 4, "height_m": 4.6},
+      {"id": "ladys_way", "kind": "tunnel", "points": [[2108, -12.504, 1852], [2108, -12.504, 1837], [2108, -15.504, 1828], [2108, -15.504, 1809]], "width_m": 4, "height_m": 4.6},
+      {"id": "ladys_door", "kind": "tunnel", "points": [[2108, -15.504, 1809], [2119, -15.504, 1801], [2140, -15.504, 1801], [2150, -15.504, 1804], [2165, -15.504, 1804]], "width_m": 4, "height_m": 4.6},
+      {"id": "wats_ditch", "kind": "cut", "points": [[2100, -4.454, 1824], [2071, 5.996, 1814]], "width_m": 4.6},
+      {"id": "wats_way", "kind": "tunnel", "points": [[2100, -4.454, 1824], [2112.4, -8.854, 1827.6], [2119, -8.854, 1828]], "width_m": 4.2, "height_m": 4.6, "daylight": true}
+    ]
+  },
+  "pools": [
+  ],
+  "wings": [
+    {"name": "Below Stairs", "levels": [18, 22], "pieces": ["great_kitchen", "servants_hall", "scullery", "wine_cellar", "kitchen_way", "serving_way", "scullery_way", "cellar_way", "wall_way", "board_way", "ladys_way", "ladys_rest", "ladys_door", "wats_way", "wats_ditch"]},
+    {"name": "The Flooded Ossuary Crypts", "levels": [22, 26], "pieces": ["descent", "vigil", "vigil_niche", "ossuary", "sluice_chapel", "east_flight"]}
+  ],
+  "fittings": [
+    {"kind": "secret", "is": "wall", "id": "wats_shutter", "at": [2112.4, -8.854, 1827.7], "yaw": 90, "clues": ["draught", "scratches"], "distance_m": 7, "open": "Push the shutter up", "says": "The shutter goes up without a sound. Somebody small kept it greased, six hundred years ago."},
+    {"kind": "secret", "is": "wall", "id": "cellar_rack", "at": [2108, -12.504, 1839.2], "yaw": 0, "clues": ["footprints", "clean_joint"], "distance_m": 7, "open": "Pull at the empty rack", "says": "The rack rolls aside, bottles and all. The baron never let anybody else fetch from this one."},
+    {"kind": "secret", "is": "wall", "id": "ladys_panel", "at": [2155, -15.504, 1804], "yaw": 90, "clues": ["scratches", "light"], "distance_m": 6, "open": "Press the carved V", "says": "The stone turns on a pin. The V was for the lady’s visits to her husband, not for the house."},
+    {"kind": "secret", "is": "writing", "id": "wats_tally", "at": [2116.3, -8.854, 1832], "yaw": 90, "distance_m": 5, "open": "Read the scratches by the sink", "name": "Plates today 212. Guests who ate 0. I want to go home. Wat"},
+    {"kind": "secret", "is": "stone", "id": "butlers_stone", "at": [2151.1, -8.854, 1855.5], "yaw": -90, "distance_m": 5, "open": "Pull the warm stone out", "name": "What the Under-Butler Put By"},
+    {"kind": "cache", "look": "crock", "id": "kitchen_salt", "at": [2151.4, -8.854, 1822.4], "name": "The Salt Crock", "yaw": -45},
+    {"kind": "cache", "look": "cask", "id": "barons_red", "at": [2101.4, -12.504, 1859.5], "name": "The Baron’s Own Red", "yaw": 120},
+    {"kind": "cache", "look": "trunk", "id": "servants_trunk", "at": [2130.6, -8.854, 1856.8], "name": "The Servants’ Trunk", "yaw": 120},
+    {"kind": "cache", "look": "casket", "id": "ladys_casket", "at": [2103.4, -15.504, 1806.5], "name": "What the Lady Kept from Him", "yaw": 60},
+    {"kind": "mark", "id": "kitchen_orders", "at": [2150.6, -8.854, 1834], "yaw": -135, "name": "The cook’s orders · Eel soup, eel pie, eels. Serve through the walls. Nobody at table is to see a servant.", "label": "Read the cook’s orders", "on": "board"}
+  ]
+}

@@ -1,7 +1,9 @@
 //! One profile for the masonry flights, terrain excavation and save recovery.
 //! Coordinates in the Keep frame, looking north from the raised east landing.
+//! The rock round it is cut by data/dungeons/duskhollow_undercroft.json.
 use super::*;
-use solvane_areas::dungeon::{Gorge, PieceDef, PieceKind, Warren, WarrenFile, Yard};
+#[cfg(test)]
+use solvane_areas::dungeon::Warren;
 
 pub const ID: &str = "duskhollow_undercroft";
 pub const LANDING: f32 = 14.8;
@@ -72,109 +74,18 @@ impl Site {
         // Loading inside the solid backing of a stair must recover to its tread.
         (p.y <= y + 3.).then_some(self.0.y + y)
     }
-
-    pub(crate) fn crypt(self) -> EngineResult<Warren> {
-        let at = |z, y| (self.0 + Vec3::new(EAST.foot.x, y, z)).to_array();
-        let base = EAST.foot;
-        let entry = at(LANDING, 0.);
-        // Only excavate below the flight. Its solid backing must fit in the
-        // cut, while the first few treads at the foot meet the tunnel floor.
-        let mut pieces = vec![
-            PieceDef::new("east_flight", PieceKind::Cut {
-                    points: vec![at(base.z, base.y), at(12., 0.)],
-                    width_m: EAST.width + 1.25,
-                }),
-            PieceDef::new("descent", PieceKind::Tunnel {
-                    points: vec![at(base.z, base.y), at(-39., DEPTH), at(CELL, DEPTH)],
-                    width_m: 6.,
-                    height_m: 4.7,
-                    daylight: true,
-                    widths: vec![],
-                    heights: vec![],
-                }),
-            PieceDef::new("vigil", PieceKind::Chamber {
-                    at: at(CELL, DEPTH),
-                    size: [8.2, 7.2, 11.],
-                    yaw_deg: 0.,
-                    pillars: Some(vec![]),
-                    lobes: vec![],
-                }),
-        ];
-        // Broad excavations behind the masonry. Keep the low service cut
-        // inside the chapel so the entrance still meets the dry rock floor.
-        for (id, a, b, width_m, height_m) in [
-            ("ossuary", [0., -0.16, -7.], [0., -0.16, -44.], 25., 10.4),
-            (
-                "sluice_chapel",
-                [14., -4., -13.],
-                [28., -4., -13.],
-                19.,
-                11.5,
-            ),
-        ] {
-            pieces.push(PieceDef::new(id, PieceKind::Tunnel {
-                    points: [a, b]
-                        .map(|p| (self.0 + vault::AT + Vec3::from_array(p)).to_array())
-                        .to_vec(),
-                    width_m,
-                    height_m,
-                    daylight: false,
-                    widths: vec![],
-                    heights: vec![],
-                }));
-        }
-        Warren::new(WarrenFile {
-            lining: None,
-            build: Default::default(),
-            terraces: None,
-            hollow: None,
-            delve: None,
-            raises: vec![],
-            pit: None,
-            open_air: None,
-            realm: None,
-            dark_hour: None,
-            people: vec![],
-            crossings: vec![],
-            lookouts: None,
-            fittings: vec![],
-            id: ID.into(),
-            name: "Duskhollow Keep".into(),
-            place: SITE.into(),
-            seed: 0x5e17,
-            note: "The dry way down to the Ossuary.".into(),
-            site: solvane_areas::dungeon::Site {
-                gorge: Gorge {
-                    from: at(LANDING + 1., 0.),
-                    to: entry,
-                    width_m: [2., 2.],
-                    wall_steep: 3.,
-                },
-                yard: Yard {
-                    // Cut high terrain under the feast and library slabs. Lower terrain
-                    // is carried by its footings, without raising the fen.
-                    at: (self.0 + Vec3::Z * 41.5).to_array(),
-                    radius_m: 34.,
-                    wall_steep: 3.,
-                },
-            },
-            pieces,
-            pools: vec![],
-            lava: vec![],
-            gates: vec![],
-            wings: vec![],
-            entrances: vec![],
-            town_entries: vec![],
-            bridges: vec![],
-        })
-        .map_err(crate::dungeon::bad)
-    }
 }
 
 #[cfg(test)]
 pub(crate) fn test_crypt() -> Warren {
-    Site(Vec3::ZERO).crypt().unwrap()
+    Warren::load(&solvane_base::repo::data().join("dungeons"), ID).unwrap()
 }
+
+/// Where the Keep stands: the file of what lies under it speaks of the land,
+/// the masonry of its own frame. `the_carved_rooms_lie_under_the_masonry`
+/// holds the two together.
+#[cfg(test)]
+pub(crate) const PIN: Vec3 = Vec3::new(2150., 5.996, 1850.);
 
 #[cfg(test)]
 mod tests {
@@ -205,6 +116,7 @@ mod tests {
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let site = Site::find(&land).unwrap();
         let w = land.dungeons.iter().find(|w| w.id() == ID).unwrap();
+        assert!(site.0.distance(PIN) < 0.02, "the keep stands at {:?}, its cellars under {PIN:?}", site.0);
         let faults = w.problems(|x, z| land.height(x, z));
         let plan = Plan::prepare(&land).unwrap();
         let mut last = BALCONY;
