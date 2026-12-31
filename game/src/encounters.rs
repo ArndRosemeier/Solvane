@@ -232,6 +232,9 @@ pub struct Camp {
     /// It crosses the land once (host_great.rs): its dead do not come back.
     #[serde(skip)]
     pub crosses: bool,
+    /// How high its route lies at each of its points, when it flies over the land (host_overflight.rs).
+    #[serde(skip)]
+    pub flies: Vec<f32>,
     /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]
@@ -268,6 +271,11 @@ pub struct Camp {
 }
 
 impl Camp {
+    /// Whether a fire or a lantern burns there: every built camp but the drowned village has one.
+    pub fn has_a_fire(&self) -> bool {
+        self.site.as_ref().is_some_and(|s| !matches!(s, CampSite::SunkenVillage { .. }))
+    }
+
     /// Where mob `i` is put in the world, `[x, z]`, and the height its floor
     /// is near (`None`: on the land). A patrol's mobs stand at their places
     /// in its file at the first point of the route, facing the first leg, on
@@ -373,6 +381,7 @@ impl Camp {
             starter: false,
             window: None,
             crosses: false,
+            flies: vec![],
             poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),
@@ -949,13 +958,23 @@ pub struct ModelLook {
     /// blows of `looks/moves.json` (a training dummy that only shudders).
     #[serde(default)]
     pub own_blow: bool,
+    /// The moves of `looks/moves.json` it strikes with, by name, instead of all that suit its
+    /// build (a goat butts and never bites). A licensed animal that names some shares them.
+    #[serde(default)]
+    pub moves: Vec<String>,
+    /// A licensed animal without a filmed blow (a hart): it strikes and falls
+    /// with the shared blows of `looks/moves.json`, as all built like it do.
+    #[serde(default)]
+    pub shares_blow: bool,
 }
 
 impl ModelLook {
     /// Whether it strikes, and falls, as all creatures built like it do.
-    /// Licensed animals keep their filmed clips; a figure's file is never seen.
+    /// Licensed animals keep their filmed clips, unless `moves` names shared ones for them;
+    /// a figure's file is never seen.
     pub fn shares_blows(&self) -> bool {
-        !self.own_blow && self.file.is_none() && self.figure.is_none()
+        self.shares_blow
+            || !self.own_blow && self.figure.is_none() && (self.file.is_none() || !self.moves.is_empty())
     }
 
     /// Where model `id`'s file is: `creatures` is game/assets/creatures,
@@ -1367,6 +1386,29 @@ mod tests {
         }
         assert!(!looks.medium_of("spirit_wolf", "grey-wolf").volumes.is_empty());
         assert!(looks.medium_of("grey_timber_wolf", "grey-wolf").volumes.is_empty());
+    }
+
+    /// A lantern on a bone that is not there stops the game when night falls.
+    #[test]
+    fn whoever_carries_a_lantern_has_a_hip_to_hang_it_on() {
+        let (data, dir) = (solvane_base::repo::data(), solvane_base::repo::game().join("assets/creatures"));
+        let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let mut seen = 0;
+        for file in std::fs::read_dir(data.join("areas/camps")).unwrap() {
+            let camp: serde_json::Value = solvane_base::files::read_json(&file.unwrap().path()).unwrap();
+            if camp["lantern"] != true {
+                continue;
+            }
+            // (Those of the peoples have a person's bones and no model here.)
+            let bearer = camp["mobs"][0]["creature"].as_str().unwrap();
+            for model in looks.models_of(bearer).into_iter().flatten() {
+                let doc = glb_metadata(&looks.models[model].path(model, &dir, &dir)).unwrap();
+                let hip = |n: &serde_json::Value| crate::lantern::HIP_BONES.iter().any(|b| n["name"] == *b);
+                assert!(doc["nodes"].as_array().unwrap().iter().any(hip), "{bearer}: {model} has no hip");
+                seen += 1;
+            }
+        }
+        assert!(seen > 0, "a goblin carries one");
     }
 
     fn glb_metadata(path: &Path) -> Option<serde_json::Value> {

@@ -1,0 +1,15 @@
+{
+  "note": "Forest spiders of the Pineward, one or a pair, webs between the trees.",
+  "id": "pineward_spiders",
+  "name": "Forest spiders",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "forest_spider",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

@@ -13,14 +13,9 @@
   "avoids": {
     "camp": 60
   },
-  "slope": [
-    0,
-    0.45
-  ],
+  "slope": [0, 0.45],
   "territory_m": 45,
   "way": "herd",
-  "active": [
-    "always"
-  ],
+  "active": ["always"],
   "resident_chance": 0.82
 }

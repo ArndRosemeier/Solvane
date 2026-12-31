@@ -12,14 +12,9 @@
     "road": 25,
     "camp": 80
   },
-  "slope": [
-    0,
-    0.35
-  ],
+  "slope": [0, 0.35],
   "territory_m": 150,
   "way": "haunt",
-  "active": [
-    "fog"
-  ],
+  "active": ["fog"],
   "resident_chance": 0.9
 }

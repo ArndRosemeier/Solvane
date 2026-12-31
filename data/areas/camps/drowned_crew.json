@@ -4,27 +4,10 @@
   "name": "Drowned crew",
   "spread_m": 4.0,
   "patrol": {
-    "legs": [
-      2,
-      3
-    ],
-    "leg_m": [
-      25,
-      55
-    ],
-    "pause_s": [
-      8,
-      22
-    ],
+    "legs": [2, 3],
+    "leg_m": [25, 55],
+    "pause_s": [8, 22],
     "file_m": 3.0
   },
-  "mobs": [
-    {
-      "creature": "drowned_deckhand",
-      "count": [
-        1,
-        2
-      ]
-    }
-  ]
+  "mobs": [{"creature": "drowned_deckhand", "count": [1, 2]}]
 }

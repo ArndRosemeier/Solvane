@@ -237,7 +237,7 @@ fn camps_scoped(
             life.reserve_rare_home(&rare.region, &rare.recipe);
         }
     }
-    great_ones_live_there(&life, rules)?;
+    great_ones_live_there(&life, rules, looks)?;
     check_prey(&life, rules)?;
     check_trails(&life, &rares, rules)?;
     check_lanterns(&life, rules)?;
@@ -584,8 +584,9 @@ struct RaresFile {
     rares: Vec<Rare>,
 }
 
-/// Whoever may cross a region (`great` in its file) is of the bestiary, and of that region.
-fn great_ones_live_there(life: &LifeData, rules: &Rules) -> Result<(), String> {
+/// Whoever may cross a region (`great` in its file) is of the bestiary, of that region, and has a body
+/// that fights: wild game has none (`data/wildlife.json` draws it), and would only be missed when its day comes.
+fn great_ones_live_there(life: &LifeData, rules: &Rules, looks: &CreatureLooks) -> Result<(), String> {
     for (region, great) in life.regions.iter().filter_map(|(id, r)| Some((id, r.great.as_ref()?))) {
         for (sight, who) in great.may.iter().flat_map(|s| s.who.iter().map(move |w| (s, w))) {
             let there = match rules.boss(who) {
@@ -595,6 +596,7 @@ fn great_ones_live_there(life: &LifeData, rules: &Rules) -> Result<(), String> {
             if !there {
                 return Err(format!("region {region}: great {}: the bestiary does not put {who} there", sight.id));
             }
+            looks.models_of(who).map_err(|e| format!("region {region}: great {}: {e}", sight.id))?;
         }
     }
     Ok(())
@@ -658,7 +660,7 @@ pub fn add_rares(
 
 /// Convenience loader for calibration tools: loads `Rules` and `CreatureLooks`
 /// (including registered humanoid faction looks) from `data` and plans
-/// Veridia's habitat pockets and camps.
+/// Veridia's habitat pockets and camps, the fixed ones as the game has them.
 pub fn plan_for_continent(
     data: &Path,
     area: std::sync::Arc<solvane_areas::Area>,
@@ -670,7 +672,7 @@ pub fn plan_for_continent(
     let humanoids = crate::humanoids::HumanoidSpec::load(data)?;
     humanoids.register(&mut looks);
     let land = CritterLand { area, continent };
-    camps(data, &land, &rules, &looks)
+    Ok(fixed_camps(data, &land, &rules, &looks)?.0)
 }
 
 /// The one people a group belongs to, for keeping it away from that people's
@@ -759,6 +761,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         starter: p.starter,
         window: p.window,
         crosses: false,
+        flies: vec![],
         poses_as: None,
         perches: Vec::new(),
         roam: Vec::new(),
@@ -833,6 +836,17 @@ mod starter_ring_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What stops the game at loading, said before a merge: who made a trail lives there, and the
+    /// beast at its end stands nowhere else.
+    #[test]
+    fn whoever_left_a_trail_lives_there_and_only_once() {
+        let data = solvane_base::repo::data();
+        let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+        let life = LifeData::load(&data, &map).unwrap();
+        let rares = load_rares(&data, "veridia").unwrap();
+        assert_eq!(check_trails(&life, &rares, solvane_rules::test_rules()), Ok(()));
+    }
 
     #[test]
     fn only_a_humanoid_carries_a_lantern() {

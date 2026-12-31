@@ -11,15 +11,14 @@
     "gully": 3
   },
   "life": [
-    {"recipe": "shore_crabs", "per_km2": 5.0},
+    {"recipe": "quay_crabs", "per_km2": 5.0},
     {"recipe": "quay_rats", "per_km2": 3.0},
-    {"recipe": "bilge_ooze", "per_km2": 3.0},
+    {"recipe": "quay_ooze", "per_km2": 3.0},
     {"recipe": "bell_harpies", "per_km2": 2.5},
-    {"recipe": "bleached_skeletons", "per_km2": 2.5},
+    {"recipe": "quay_dead", "per_km2": 2.5},
     {"recipe": "brass_hatchlings", "per_km2": 2.5},
-    {"recipe": "cliff_bandit_lurkers", "per_km2": 2.5},
+    {"recipe": "quay_robbers", "per_km2": 2.5},
     {"recipe": "skirmish_quay_road", "per_km2": 2.0},
-    {"recipe": "mist_wraiths", "per_km2": 1.5, "active": ["night", "fog"]},
     {"recipe": "drowned_crew", "per_km2": 4.0}
   ],
   "levels": {
@@ -41,8 +40,8 @@
       "kind": "wall_stub",
       "most": 3,
       "who": [
-        {"recipe": "cliff_bandit_lurkers", "weight": 3, "active": ["day"], "sign": "robbers"},
-        {"recipe": "bleached_skeletons", "weight": 3, "sign": "the_dead"},
+        {"recipe": "quay_robbers", "weight": 3, "active": ["day"], "sign": "robbers"},
+        {"recipe": "quay_dead", "weight": 3, "sign": "the_dead"},
         {"recipe": "quay_rats", "weight": 1, "sign": "vermin"}
       ],
       "empty": 1
@@ -54,7 +53,7 @@
       "who": [
         {"recipe": "drowned_crew", "weight": 6, "active": ["fog"], "sign": "the_dead"},
         {"recipe": "bell_harpies", "weight": 3, "active": ["day"]},
-        {"recipe": "bleached_skeletons", "weight": 2, "active": ["night"], "sign": "the_dead"}
+        {"recipe": "quay_dead", "weight": 2, "active": ["night"], "sign": "the_dead"}
       ],
       "empty": 1
     },
@@ -63,8 +62,8 @@
       "place": "smugglers_store",
       "offset_m": [9, 8],
       "who": [
-        {"recipe": "cliff_bandit_lurkers", "weight": 4, "active": ["night"], "sign": "robbers"},
-        {"recipe": "bilge_ooze", "weight": 2, "active": ["day"], "sign": "vermin"},
+        {"recipe": "quay_robbers", "weight": 4, "active": ["night"], "sign": "robbers"},
+        {"recipe": "quay_ooze", "weight": 2, "active": ["day"], "sign": "vermin"},
         {"recipe": "brass_hatchlings", "weight": 1, "active": ["day"], "sign": "drakes"}
       ],
       "empty": 1
@@ -75,7 +74,7 @@
       "offset_m": [-13, 8],
       "who": [
         {"recipe": "brass_hatchlings", "weight": 4, "active": ["day"]},
-        {"recipe": "cliff_bandit_lurkers", "weight": 2, "active": ["night"], "sign": "robbers"}
+        {"recipe": "quay_robbers", "weight": 2, "active": ["night"], "sign": "robbers"}
       ],
       "empty": 2
     },
@@ -109,10 +108,21 @@
       "damage": 7,
       "foes": 13
     },
-    {"id": "penny_twin", "place": "penny_springs", "offset_m": [40, 32], "of": "steam", "radius": 2.0, "period": 12, "damage": 6, "foes": 11}
+    {"id": "penny_twin", "place": "penny_springs", "offset_m": [40, 32], "of": "steam", "radius": 2.0, "period": 12, "damage": 6, "foes": 11},
+    {
+      "id": "shift_breath",
+      "note": "What seeps out of the old workings, between the clinker of the Last Shift and the road.",
+      "place": "last_shift",
+      "offset_m": [-34, 26],
+      "of": "gas",
+      "radius": 2.8,
+      "period": 18,
+      "damage": 5,
+      "foes": 10
+    }
   ],
   "at_places": [
-    {"place": "contraband_cove", "recipe": "cliff_bandit_lurkers", "offset_m": [35, -20]},
+    {"place": "contraband_cove", "recipe": "quay_robbers", "offset_m": [35, -20]},
     {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [-42, -10]},
     {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [22, 43]},
     {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [75, -12]},
@@ -126,9 +136,9 @@
     {"place": "slag_tooth_roost", "recipe": "slag_wing_vent", "offset_m": [-35, 3]},
     {"place": "slag_tooth_roost", "recipe": "slag_wing_vent", "offset_m": [-70, 59]},
     {"place": "slag_tooth_roost", "recipe": "slag_crust_vent", "offset_m": [28, 75]},
-    {"place": "contraband_cove", "recipe": "cliff_bandit_lurkers", "offset_m": [62, 38]},
+    {"place": "contraband_cove", "recipe": "quay_robbers", "offset_m": [62, 38]},
     {"place": "contraband_cove", "recipe": "brass_hatchlings", "offset_m": [145, -50]},
-    {"place": "penny_springs", "recipe": "cliff_bandit_lurkers", "offset_m": [-155, 95]},
+    {"place": "penny_springs", "recipe": "quay_robbers", "offset_m": [-155, 95]},
     {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [-93, 22]},
     {"place": "penny_springs", "recipe": "penny_steam_vent", "offset_m": [154, -12]},
     {"place": "last_shift", "recipe": "shift_clinker_vent", "offset_m": [-230, 15]},
@@ -139,7 +149,7 @@
     {"place": "slag_tooth_roost", "recipe": "slag_wing_vent", "offset_m": [-121, 41]}
   ],
   "great": {
-    "note": "On some days something crosses the wild, once, and is gone: the great slag-wing on foot, the crabs' march from one shore to the other, or a drowned crew in file on its way through the fog. Most days have nothing.",
+    "note": "On some days something crosses the wild, once, and is gone: the great slag-wing on foot, the crabs' march from one shore to the other, or, round the Slag Tooth, a drake high up whose shadow comes first. A great borer breaks up out of the ground, or meets the slag-wing, and only one of them walks on. In the fog a drowned crew goes by in file. Most days have nothing.",
     "often": 0.25,
     "may": [
       {"id": "old_bellows", "what": "crosses", "who": ["old_bellows"], "weight": 2, "times": ["day", "dusk"]},
@@ -152,6 +162,16 @@
         "apart_m": 3.0
       },
       {
+        "id": "tooth_drake",
+        "what": "flies_over",
+        "who": ["great_drake"],
+        "weight": 2,
+        "times": ["day"],
+        "round": {"place": "slag_tooth_roost", "m": 900}
+      },
+      {"id": "from_below", "what": "comes_up", "who": ["great_borer"], "weight": 1, "times": ["dusk", "night"]},
+      {"id": "bellows_and_borer", "what": "fights", "who": ["old_bellows"], "foes": ["great_borer"], "weight": 1, "times": ["day", "dusk"]},
+      {
         "id": "drowned_muster",
         "what": "crosses",
         "who": ["drowned_deckhand", "drowned_deckhand", "drowned_deckhand", "drowned_deckhand", "drowned_deckhand"],
@@ -161,7 +181,7 @@
       }
     ]
   },
-  "traps": [{"kind": "pit", "owner": "cliff_bandit_lurkers", "per_km2": 0.4}],
+  "traps": [{"kind": "pit", "owner": "quay_robbers", "per_km2": 0.4}],
   "ambushes": [{"stage": "felled_tree", "recipe": "cliff_bandit_ambush", "per_km2": 0.3}],
   "trails": [
     {

@@ -9,19 +9,9 @@
     "road": 60,
     "camp": 150
   },
-  "slope": [
-    0,
-    0.8
-  ],
+  "slope": [0, 0.8],
   "territory_m": 180,
   "way": "perch",
-  "active": [
-    "day"
-  ],
-  "prey": [
-    "shore_crab",
-    "wharf_rat",
-    "wild_rabbit",
-    "pheasant"
-  ]
+  "active": ["day"],
+  "prey": ["shore_crab", "wharf_rat", "wild_rabbit", "pheasant"]
 }

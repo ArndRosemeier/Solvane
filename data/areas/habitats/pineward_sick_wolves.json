@@ -1,0 +1,23 @@
+{
+  "note": "Sick wolves alone in deep wood and dens.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "glade": 0.6,
+    "wood": 0.5
+  },
+  "avoids": {
+    "town": 150
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 180,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "wild_rabbit"
+  ]
+}

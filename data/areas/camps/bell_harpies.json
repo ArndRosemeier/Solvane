@@ -3,13 +3,5 @@
   "id": "bell_harpies",
   "name": "Bell-thief harpies",
   "spread_m": 8,
-  "mobs": [
-    {
-      "creature": "cliff_harpy",
-      "count": [
-        1,
-        2
-      ]
-    }
-  ]
+  "mobs": [{"creature": "cliff_harpy", "count": [1, 2]}]
 }

@@ -8,12 +8,12 @@ by night the smugglers, and whoever finds a place empty takes it.
 | When | What one meets |
 | --- | --- |
 | By day | Hatchlings on warm rock, harpies on the tors, crabs on the shore, robbers behind walls, rats |
-| By night | The bleached dead at the cairns, smugglers in their store, wraiths near water |
+| By night | The bleached dead at the cairns, smugglers in their store |
 | In the fog | Drowned deckhands (levels 3 to 12, one or two together), slow like all the dead. They come and go with the fog |
-| On some days | Old Bellows on foot, the crabs' march, or five of the drowned in file through the fog (`great`) |
+| On some days | Old Bellows on foot, the crabs' march, a drake high over the Slag Tooth, a great borer, or five of the drowned in file through the fog (`great`) |
 
-Everything here comes alone or in pairs. That is why the region has groups of its own (`quay_rats`, `brass_hatchlings`, `bell_harpies`,
-`drowned_crew`): the ones other regions use come in packs. In the ring round the town the groups stand 36 m apart instead of 28.
+Everything here comes alone or in pairs. That is why the region has groups of its own (`quay_rats`, `quay_crabs`,
+`quay_ooze`, `quay_robbers`, `quay_dead`, `brass_hatchlings`, `bell_harpies`, `drowned_crew`): the ones other regions use come in packs. In the ring round the town the groups stand 36 m apart instead of 28.
 
 ## Three sights off the road
 
@@ -45,3 +45,5 @@ belong to nobody, on purpose. The guards and the cliff bandits fight on sight, s
 
 Pits and one felled tree, all the cliff bandits', inland and off the roads. Nothing hides near the town. The steam vents by Penny Springs
 hiss before they blow.
+
+The mist wraiths of the first version are gone from here: only magic hurts them, and six classes could not win against one before level 15.

@@ -101,7 +101,9 @@ fn a_carcass_draws_one_eater_but_never_a_start_towns_dogs() {
     }
 }
 
-/// Prey that lives nowhere near its hunter would never be hunted, and nobody would notice.
+/// A hunter with nothing to hunt near it would never hunt, and nobody would notice. One of the
+/// kinds it eats is enough: a region's own version of a hunter keeps the list of the first.
+/// (Hunters that only a story places are not asked.)
 #[test]
 fn every_hunter_has_prey_in_a_region_of_its_own() {
     use serde_json::Value;
@@ -118,6 +120,9 @@ fn every_hunter_has_prey_in_a_region_of_its_own() {
     let rings = file("world/veridia/starter_rings.json");
     for (id, region) in folder("world/veridia/regions") {
         let mut here = names(&region, "life", "recipe");
+        // Who holds a place for a day hunts round it too (an `own` holder names no recipe).
+        let holders = region["holders"].as_array().into_iter().flatten().flat_map(|h| h["who"].as_array().into_iter().flatten());
+        here.extend(holders.filter_map(|w| Some(w["recipe"].as_str()?.to_string())));
         let ring = rings["towns"].as_object().unwrap().iter().find(|(town, _)| id.starts_with(*town));
         here.extend(ring.map(|(_, r)| names(r, "groups", "recipe")).unwrap_or_default());
         groups.insert(id, here);
@@ -127,16 +132,18 @@ fn every_hunter_has_prey_in_a_region_of_its_own() {
         let game = |k: &Value| k["regions"].as_array().unwrap().iter().any(|r| r == region) && names(k, "members", "creature").contains(creature);
         groups[region].iter().any(|g| creatures(g).contains(creature)) || wild["kinds"].as_object().unwrap().values().any(game)
     };
-    let mut hunters = vec![];
+    let (mut hunters, mut hungry) = (vec![], vec![]);
     for (recipe, h) in folder("areas/habitats") {
         let Some(prey) = h["prey"].as_array() else { continue };
-        for eaten in prey.iter().map(|p| p.as_str().unwrap().to_string()) {
-            let shared = groups.iter().filter(|(region, here)| here.contains(&recipe) && lives(region, &eaten));
-            let shared: Vec<_> = shared.map(|(region, _)| region.clone()).collect();
-            assert!(!shared.is_empty(), "{recipe} never meets a {eaten}");
-            hunters.extend(shared.into_iter().map(|r| (r, recipe.clone())));
+        let homes: Vec<_> = groups.iter().filter(|(_, here)| here.contains(&recipe)).map(|(region, _)| region).collect();
+        let eats = |region: &String| prey.iter().any(|p| lives(region, &p.as_str().unwrap().to_string()));
+        let fed: Vec<_> = homes.iter().filter(|r| eats(r)).map(|r| ((*r).clone(), recipe.clone())).collect();
+        if fed.is_empty() && !homes.is_empty() {
+            hungry.push(recipe.clone());
         }
+        hunters.extend(fed);
     }
+    assert!(hungry.is_empty(), "nothing of their `prey` lives near them: {}", hungry.join(", "));
     let quays = hunters.iter().filter(|(r, _)| r.starts_with("cinderwick")).map(|(_, h)| h).collect::<BTreeSet<_>>();
     assert_eq!(quays.len(), 3, "dogs, harpies and young drakes round Cinderwick: {quays:?}");
 }

@@ -1,0 +1,15 @@
+{
+  "note": "A giant black scorpion under the bare sand inside a ring of scrub. The riders go round such a ring.",
+  "id": "scrub_ring_scorpion",
+  "name": "Under the scrub ring",
+  "spread_m": 1,
+  "mobs": [
+    {
+      "creature": "giant_scorpion",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

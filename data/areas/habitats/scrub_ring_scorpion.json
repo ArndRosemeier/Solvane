@@ -1,0 +1,20 @@
+{
+  "note": "It lies in its ring by day and by night.",
+  "homes": {
+    "dry_wash": 1.0,
+    "gully": 1.0
+  },
+  "avoids": {
+    "town": 150,
+    "camp": 100
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 40,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "note": "Oakhaven & the Pineward March (bible 03: Lv 1-12; Redjaw raiding packs, grizzlies, timber wolves, giant forest spiders, young griffins, highland spirits). The Redjaw are strongest round the Gnollcrag Warrens. Grizzlies, spiders, griffins and spirits have no models yet. Brown bears and lynx keep to the woods.",
+  "note": "Oakhaven & the Pineward March (bible 03: Lv 1-12): every clearing in the pines belongs to somebody else each day. Militia, Redjaw and beasts hold them in turn (`holders`), the Redjaw are strongest round the Gnollcrag Warrens. Packs are one or two, so that one traveller alone can win; bigger ones only cross the wild on some days (`great`).",
   "levels": {
     "anchors": [
       {
@@ -26,75 +26,407 @@
   "life": [
     {
       "recipe": "redjaw_bivouac",
-      "per_km2": 3.45
+      "per_km2": 0.5
     },
     {
       "recipe": "redjaw_watch",
-      "per_km2": 1.725
+      "per_km2": 0.8
     },
     {
       "recipe": "redjaw_prowl",
-      "per_km2": 3.45
+      "per_km2": 1.0
     },
     {
-      "recipe": "wolf_pack",
-      "per_km2": 7.475
+      "recipe": "pineward_wolves",
+      "per_km2": 3.6
     },
     {
-      "recipe": "rabid_wolves",
-      "per_km2": 1.725
+      "recipe": "pineward_sick_wolves",
+      "per_km2": 0.9
     },
     {
       "recipe": "bear_roaming",
-      "per_km2": 4.15
+      "per_km2": 2.2
     },
     {
       "recipe": "lynx_hunting",
-      "per_km2": 5.525
+      "per_km2": 2.6
     },
     {
       "recipe": "cave_crickets",
-      "per_km2": 5.75
+      "per_km2": 2.6
     },
     {
       "recipe": "black_bear_foraging",
-      "per_km2": 3.45
+      "per_km2": 1.8
     },
     {
-      "recipe": "forest_spider_lair",
-      "per_km2": 8.625
+      "recipe": "pineward_spiders",
+      "per_km2": 3.6
     },
     {
       "recipe": "red_spider_lair",
-      "per_km2": 2.3
+      "per_km2": 1.4
     },
     {
       "recipe": "lumen_slimes",
-      "per_km2": 2.3
+      "per_km2": 1.6
     },
     {
       "recipe": "young_griffin_perch",
-      "per_km2": 2.875
+      "per_km2": 1.6
     },
     {
       "recipe": "highland_spirits",
-      "per_km2": 2.875
+      "per_km2": 1.8
     },
     {
       "recipe": "pineward_ranger_patrol",
-      "per_km2": 1.15
+      "per_km2": 0.6
     },
     {
       "recipe": "oakhaven_militia_watch",
-      "per_km2": 0.57
+      "per_km2": 0.3
     },
     {
       "recipe": "skirmish_pineward",
-      "per_km2": 3.2
+      "per_km2": 2.6
     },
     {
       "recipe": "skirmish_wood_road",
-      "per_km2": 2.4
+      "per_km2": 2.0
     }
-  ]
+  ],
+  "holders": [
+    {
+      "note": "High places with a view: a lookout for whoever got up there first, and the spirits' by night and in fog.",
+      "kind": "tor",
+      "most": 7,
+      "who": [
+        {
+          "recipe": "pineward_pickets",
+          "weight": 2,
+          "sign": "militia"
+        },
+        {
+          "recipe": "pineward_redjaw_band",
+          "weight": 3,
+          "sign": "redjaw"
+        },
+        {
+          "recipe": "highland_spirits",
+          "weight": 3,
+          "active": [
+            "night",
+            "fog"
+          ]
+        },
+        {
+          "recipe": "pineward_briar_pair",
+          "weight": 2,
+          "sign": "robbers"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Clearings of the pines: the militia hold one for a day, the Redjaw take it, and when both are gone the wolves and bears have it back.",
+      "kind": "glade",
+      "most": 10,
+      "who": [
+        {
+          "recipe": "pineward_pickets",
+          "weight": 2,
+          "sign": "militia"
+        },
+        {
+          "recipe": "pineward_redjaw_band",
+          "weight": 3,
+          "sign": "redjaw"
+        },
+        {
+          "recipe": "pineward_wolves",
+          "weight": 2,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "pineward_briar_pair",
+          "weight": 2,
+          "sign": "robbers"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Under fallen giants whoever is there today has a roof: spiders by night, a bear, Redjaw.",
+      "kind": "fallen_giant",
+      "most": 8,
+      "who": [
+        {
+          "recipe": "pineward_spiders",
+          "weight": 2,
+          "active": [
+            "night"
+          ],
+          "sign": "spiders"
+        },
+        {
+          "recipe": "bear_roaming",
+          "weight": 2,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "pineward_redjaw_band",
+          "weight": 2,
+          "sign": "redjaw"
+        },
+        {
+          "recipe": "pineward_sick_wolves",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "redjaw_watch",
+      "per_km2": 0.3
+    }
+  ],
+  "ambushes": [
+    {
+      "stage": "felled_tree",
+      "recipe": "pineward_redjaw_ambush",
+      "per_km2": 0.15
+    }
+  ],
+  "trails": [
+    {
+      "id": "militia_pay",
+      "note": "The Redjaw robbed the paymaster and dragged his chest up towards the Gnollcrag.",
+      "maker": "redjaw_scout",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "twig",
+        "hair"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          500,
+          -2700
+        ],
+        [
+          300,
+          -3146
+        ],
+        [
+          500,
+          -2600
+        ]
+      ],
+      "leads": {
+        "buried": "Militia pay chest"
+      }
+    },
+    {
+      "id": "dragged_deer",
+      "note": "Something brought down a deer and dragged it home.",
+      "maker": "grey_wolf",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "blood",
+        "hair"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          -1500,
+          -2500
+        ],
+        [
+          -800,
+          -2800
+        ],
+        [
+          -1000,
+          -2400
+        ]
+      ],
+      "leads": {
+        "lair": "pineward_sick_wolves"
+      }
+    },
+    {
+      "id": "briar_loot",
+      "note": "Red Briar cutpurses hid what they took from travellers on the Watch-Road.",
+      "maker": "people",
+      "who": "Red Briar cutpurses",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          -420,
+          -1720
+        ],
+        [
+          -900,
+          -1800
+        ],
+        [
+          250,
+          -1980
+        ]
+      ],
+      "leads": {
+        "buried": "Cutpurses' sack"
+      }
+    },
+    {
+      "id": "hollowfang_hunt",
+      "note": "One wolf, far too heavy, and always alone.",
+      "maker": "hollowfang",
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "blood",
+        "hair"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          1050,
+          -3146
+        ],
+        [
+          -100,
+          -3180
+        ],
+        [
+          -400,
+          -3100
+        ]
+      ],
+      "leads": {
+        "named": "hollowfang"
+      }
+    },
+    {
+      "id": "deserter",
+      "note": "A militiaman who walked away from the war in the pines, and took care that nobody should follow.",
+      "maker": "people",
+      "who": "a deserter",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          -400,
+          -3200
+        ],
+        [
+          1400,
+          -2400
+        ],
+        [
+          -1100,
+          -2800
+        ]
+      ],
+      "leads": {
+        "buried": "Deserter's roll"
+      }
+    }
+  ],
+  "great": {
+    "note": "On some days something big goes through the pines, once: Old Ironhide, a Redjaw war band on its way to a raid, or the wolves of the whole march together.",
+    "often": 0.3,
+    "may": [
+      {
+        "id": "old_ironhide",
+        "what": "crosses",
+        "who": [
+          "old_ironhide"
+        ],
+        "weight": 2,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "redjaw_war_band",
+        "what": "crosses",
+        "who": [
+          "redjaw_bone_cackler",
+          "redjaw_scout",
+          "redjaw_scout",
+          "redjaw_scout",
+          "redjaw_scout",
+          "redjaw_scout",
+          "redjaw_scout",
+          "redjaw_scout"
+        ],
+        "weight": 2,
+        "times": [
+          "dusk",
+          "night"
+        ],
+        "apart_m": 2.4
+      },
+      {
+        "id": "wolves_of_the_march",
+        "what": "crosses",
+        "who": [
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf",
+          "grey_timber_wolf"
+        ],
+        "weight": 1,
+        "times": [
+          "dawn",
+          "night"
+        ],
+        "apart_m": 2.6
+      }
+    ]
+  }
 }
