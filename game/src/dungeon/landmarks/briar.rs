@@ -83,6 +83,11 @@ pub(crate) fn moving() -> CustomMaterial {
     Look::Heart.material(Vec3::ZERO)
 }
 
+/// Sheets of light through dust, for any place: `uv.x` runs 0 to 1 across them, `uv.y` along.
+pub(super) fn beams(mesh: Mesh, at: Place) -> Live {
+    Live { mesh: mesh.prepare(), at, name: Look::Beam.name(), material: Look::Beam.material(Vec3::ZERO) }
+}
+
 /// One room being furnished.
 struct Room<'a> {
     w: &'a Warren,
