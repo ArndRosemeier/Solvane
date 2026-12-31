@@ -54,6 +54,8 @@ mod tests {
         let book = QuestBook::load(data.join("world/veridia/quests.json"), rules()).unwrap();
         let mut quests = book.file.clone();
         quests.people.retain(|p| p.dungeon().is_none());
+        let people: Vec<String> = quests.people.iter().map(|p| p.id.clone()).collect();
+        quests.quests.retain(|q| people.contains(&q.giver));
         let mut ann = book.all_people().find(|p| p.independent_merchant()).unwrap().clone();
         (ann.id, ann.name, ann.town, ann.post) = ("ann".into(), "Ann".into(), "underways".into(), post.into());
         quests.people.push(ann);

@@ -29,6 +29,7 @@ pub mod fissure;
 mod puff;
 pub mod gust;
 mod mire;
+mod orbit;
 pub mod steam;
 mod leaves;
 mod notes;
@@ -586,6 +587,7 @@ enum Vent {
     Current(current::Bath),
     Censer(censer::Censer),
     Mire(mire::Mud),
+    Orbit(orbit::Ring),
 }
 
 impl Vent {
@@ -601,6 +603,7 @@ impl Vent {
             HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
             HazardKind::Censer => Vent::Censer(censer::Censer::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Mire => Vent::Mire(mire::Mud::prepare(w, h)?),
+            HazardKind::Orbit { .. } => Vent::Orbit(orbit::Ring::prepare(h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -623,6 +626,7 @@ impl Vent {
             Vent::Current(b) => LiveVent::Current(b.place(world)?),
             Vent::Censer(c) => LiveVent::Censer(c.place(world)?),
             Vent::Mire(m) => LiveVent::Mire(m.place(world)?),
+            Vent::Orbit(r) => LiveVent::Orbit(r.place(world)?),
         })
     }
 }
@@ -635,6 +639,7 @@ enum LiveVent {
     Current(current::LiveBath),
     Censer(censer::LiveCenser),
     Mire(mire::LiveMud),
+    Orbit(orbit::LiveRing),
 }
 
 impl LiveVent {
@@ -647,6 +652,7 @@ impl LiveVent {
             LiveVent::Current(b) => &b.id,
             LiveVent::Censer(c) => &c.id,
             LiveVent::Mire(m) => &m.id,
+            LiveVent::Orbit(r) => &r.id,
         }
     }
 
@@ -659,6 +665,7 @@ impl LiveVent {
             LiveVent::Current(b) => b.sync(world, phase, time),
             LiveVent::Censer(c) => c.sync(world, phase, time),
             LiveVent::Mire(m) => m.sync(world, time),
+            LiveVent::Orbit(r) => r.sync(world, time),
         }
     }
 }
