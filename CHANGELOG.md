@@ -3,6 +3,20 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.162 (2026-12-31)
+
+- The Mill-Race near Brambleford (level 5 to 8) is made anew. Goblin flour thieves and giant rats fight over a mill full of flour, and both walk rounds through it. The rats have a cellar of their own with a hill of caked meal, and a boss, Mother Middlings, as long as a flour sack.
+- Snagg carries the crank of the tail-race gate. The rats' own run leads past it, so each of the two leaders has a way down to Old Grindstone.
+- New hidden places there: a spillway behind boards, the miller's snug behind the loft with the fifteenth sack, and a shelf behind the waterfall. The goblins have a pickpocket, a whistler and one who likes sparks.
+
+## 1.161 (2026-12-31)
+
+- **Silkroot Grotto is a new place** (level 3 to 4, 300 m north-east of Oakhaven). Great roots come through its roofs now, and
+  the spiders' brood lies between them: white egg sacs that burst when somebody comes close, and stay empty when they are
+  destroyed from a distance. Under the canopy of bells there is a brood pit, with a gallery over it and a second way into the
+  den. A pair of spinners walks between the rooms, a weaver waits under the roof (look up), a web closes the larder, and two
+  places are hidden: one that people from Oakhaven dug, and one that is much older.
+
 ## 1.160 (2026-12-31)
 
 - Nothing changes in the game. The tool that draws the pictures of dungeons builds again.

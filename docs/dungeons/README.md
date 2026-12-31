@@ -20,7 +20,7 @@ Start with the [Bel-Khaz implementation plan](bel-khaz-implementation.md) for th
 
 Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few patrols keep a place lively and make players watch where they go.
 
-- **Starter hollows.** A hollow's roaming pack walks out of its room along the tunnel it came in by, and back. A hollow whose plan has no roaming pack sends its first ward walking instead. 11 of the 12 hollows now have a walker. The odd one is Silkroot Grotto, whose tunnels give no room for one.
+- **Starter hollows.** A hollow's roaming pack walks out of its room along the tunnel it came in by, and back. A hollow whose plan has no roaming pack sends its first ward walking instead. 11 of the 12 hollows have a walker by this rule. [Silkroot Grotto](silkroot_grotto.md) is laid out by hand and has a pair of its own.
 - **Delves.** Up to two packs per delve (`DELVE_WALKS`) walk an open passage to the doorway of the next room and back. The entrance, the overlook, rest rooms and the exit stay clear, and a walk turns short of a hazard or a sump.
 - **The walk** (`encounters/hollows/corridor.rs`). The walkers go in single file, 2.2 m apart. A walk is made only where the carve gives floor, head room and room for the body at every step (tried every 0.8 m), both ways and for each walker. It turns before its pull could reach another group (`link_radius` + 3.2 m), so every pull is still one the player chooses. A shorter walk (under 8 m) stays a post.
 - **The Ziggurat and the Vault.** Each has two patrols in `data/encounters/<place>.json`. Each pair walks the middle of a passage between two boss rooms and turns before either chamber.
