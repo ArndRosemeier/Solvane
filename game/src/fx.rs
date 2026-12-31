@@ -396,8 +396,19 @@ pub struct FxTable {
     /// One-shot effects on a body, including level-up and enchanted contact.
     #[serde(default)]
     pub moments: BTreeMap<String, String>,
+    /// What enemies come out of, by `mobs.json` `sources`.
+    pub sources: BTreeMap<String, SourceFx>,
     /// How a look that stays settles to a hint.
     pub lasting: Lasting,
+}
+
+/// A nest, a grave or a loose wall: once a second before something comes out of it, and
+/// as it does.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SourceFx {
+    pub stirs: String,
+    pub opens: String,
 }
 
 impl FxTable {
@@ -427,6 +438,7 @@ impl FxTable {
             .chain(self.tags.iter().map(|(_, n)| n))
             .chain(self.ticks.values())
             .chain(self.moments.values())
+            .chain(self.sources.values().flat_map(|s| [&s.stirs, &s.opens]))
             .chain([&self.heal, &self.hex, &self.shield, &self.cleanse])
             .map(|s| s.as_str())
             .filter(|s| !s.is_empty())
@@ -897,8 +909,20 @@ impl SpellFx {
         let Some(name) = self.table.moments.get(key).cloned() else {
             return false;
         };
+        self.on_body(world, &name, body)
+    }
+
+    /// Something stirs in or comes out of a `source` (`data/fx.json` sources).
+    pub fn source(&mut self, world: &mut World, source: &str, opens: bool, body: Body) -> bool {
+        let Some(name) = self.table.sources.get(source).map(|s| if opens { &s.opens } else { &s.stirs }).cloned() else {
+            return false;
+        };
+        self.on_body(world, &name, body)
+    }
+
+    fn on_body(&mut self, world: &mut World, name: &str, body: Body) -> bool {
         let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
-        self.play(world, &name, play).is_some()
+        self.play(world, name, play).is_some()
     }
 
     /// The Way-Spire a Loom-Key is being forged in (`foot`, the middle of its

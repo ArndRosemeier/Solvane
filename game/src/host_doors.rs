@@ -156,6 +156,8 @@ mod tests {
             yaw_deg: 0.,
             role: "folk".into(),
             perch_y: None,
+            hangs: None,
+            from: None,
         };
         let mut c = Camp::evicted();
         c.id = id.into();

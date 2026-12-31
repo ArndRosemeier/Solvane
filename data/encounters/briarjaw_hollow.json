@@ -1,42 +1,348 @@
 {
  "camps": [
   {
+   "id": "briarjaw_hollow_room_0",
+   "name": "Briarjaw Hollow",
+   "at": [
+    182.5,
+    -1193.5
+   ],
+   "y": 25.6,
+   "mobs": [
+    {
+     "creature": "grey_timber_wolf",
+     "level": 2,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 100,
+     "role": "folk"
+    }
+   ]
+  },
+  {
    "id": "briarjaw_hollow_room_1",
    "name": "Briarjaw Hollow",
-   "at": [194.27048, -1152.2622],
-   "y": 24.177069,
-   "mobs": [{"creature": "pine_lynx", "level": 3, "at": [0.0, 0.0], "yaw_deg": -168.13792, "role": "folk"}]
+   "at": [
+    200.5,
+    -1148.5
+   ],
+   "y": 24.2,
+   "mobs": [
+    {
+     "creature": "deep_den",
+     "level": 3,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": -140,
+     "role": "folk"
+    }
+   ]
   },
   {
-   "id": "briarjaw_hollow_room_2",
+   "id": "briarjaw_hollow_whelping_den",
    "name": "Briarjaw Hollow",
-   "at": [196.50702, -1120.4169],
-   "y": 23.98195,
-   "patrol": {
-    "route": [
-     [0.0, 0.0],
-     [-0.33032227, -4.703369],
-     [0.24386597, -7.988159],
-     [0.49768066, -11.250366],
-     [0.43112183, -14.490112],
-     [0.044174194, -17.707397],
-     [-0.24487305, -19.01294]
-    ],
-    "pause_s": [2.0, 6.0],
-    "floors": [23.926943, 23.920855, 23.91764, 24.00519, 24.101442, 24.139957, 24.089338]
-   },
-   "mobs": [{"creature": "pine_lynx", "level": 3, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
-  },
+   "at": [
+    139.5,
+    -1176.5
+   ],
+   "y": 24.6,
+   "mobs": [
+    {
+     "creature": "grey_timber_wolf",
+     "level": 3,
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 70,
+     "role": "folk"
+    },
+    {
+     "creature": "timber_wolf_pup",
+     "level": 1,
+     "at": [
+      -1.8,
+      1.6
+     ],
+     "yaw_deg": 20,
+     "role": "folk"
+    },
+    {
+     "creature": "timber_wolf_pup",
+     "level": 1,
+     "at": [
+      -2.2,
+      -1.2
+     ],
+     "yaw_deg": 130,
+     "role": "folk"
+    }
+   ]
+  }
+ ],
+ "crews": [
   {
    "id": "briarjaw_hollow_guardian",
-   "name": "Briarjaw Hollow",
-   "at": [156.77313, -1121.9609],
-   "y": 21.475307,
-   "mobs": [
-    {"creature": "deep_den", "level": 3, "at": [0.0, 0.0], "yaw_deg": 87.774376, "role": "folk"},
-    {"creature": "grey_latch", "level": 4, "at": [0.0, 0.0], "yaw_deg": 87.774376, "role": "folk"}
+   "name": "Grey Latch's pack",
+   "calls": true,
+   "home": {
+    "at": [
+     151.5,
+     21.5,
+     -1117.5
+    ],
+    "mobs": [
+     {
+      "creature": "grey_latch",
+      "level": 4,
+      "at": [
+       -1.2,
+       1.2
+      ],
+      "yaw_deg": 100
+     }
+    ]
+   },
+   "pairs": [
+    {
+     "id": "fold",
+     "round": [
+      [
+       166,
+       21.5,
+       -1126
+      ],
+      [
+       175.5,
+       21.5,
+       -1132
+      ],
+      [
+       183.8,
+       22.8,
+       -1141
+      ],
+      [
+       189.5,
+       24.2,
+       -1147.1
+      ],
+      [
+       190.8,
+       24.2,
+       -1154
+      ],
+      [
+       193.9,
+       24.2,
+       -1161
+      ],
+      [
+       193.6,
+       24.4,
+       -1170
+      ],
+      [
+       189,
+       25.6,
+       -1183
+      ],
+      [
+       187.5,
+       25.6,
+       -1193
+      ],
+      [
+       198,
+       25.6,
+       -1198.2
+      ],
+      [
+       232,
+       38.1,
+       -1204.9
+      ],
+      [
+       251,
+       40.6,
+       -1208.5
+      ]
+     ],
+     "pause_s": [
+      3,
+      7
+     ],
+     "rest_s": 80,
+     "mobs": [
+      {
+       "creature": "grey_timber_wolf",
+       "level": 3
+      },
+      {
+       "creature": "grey_timber_wolf",
+       "level": 3,
+       "at": [
+        1.6,
+        1.8
+       ],
+       "from": "normal"
+      }
+     ]
+    },
+    {
+     "id": "hill",
+     "from": "normal",
+     "round": [
+      [
+       148,
+       21.5,
+       -1127.5
+      ],
+      [
+       138,
+       21.5,
+       -1127
+      ],
+      [
+       127,
+       25.4,
+       -1126
+      ],
+      [
+       118,
+       29.3,
+       -1118
+      ],
+      [
+       114,
+       32.8,
+       -1106
+      ],
+      [
+       112,
+       36.2,
+       -1094
+      ],
+      [
+       108,
+       39.6,
+       -1081
+      ],
+      [
+       100,
+       42,
+       -1071.4
+      ],
+      [
+       83,
+       44,
+       -1056
+      ]
+     ],
+     "pause_s": [
+      3,
+      7
+     ],
+     "rest_s": 110,
+     "mobs": [
+      {
+       "creature": "grey_timber_wolf",
+       "level": 3
+      },
+      {
+       "creature": "grey_timber_wolf",
+       "level": 3,
+       "at": [
+        1.6,
+        1.8
+       ]
+      }
+     ]
+    },
+    {
+     "id": "nursery",
+     "from": "high",
+     "round": [
+      [
+       158,
+       21.5,
+       -1129.5
+      ],
+      [
+       152,
+       21.5,
+       -1131.5
+      ],
+      [
+       149.9,
+       21.5,
+       -1136
+      ],
+      [
+       146,
+       22.8,
+       -1144
+      ],
+      [
+       138.5,
+       23.8,
+       -1157
+      ],
+      [
+       141.0,
+       24.6,
+       -1172.5
+      ],
+      [
+       156,
+       25,
+       -1181
+      ],
+      [
+       167,
+       25.3,
+       -1191.5
+      ],
+      [
+       180,
+       25.6,
+       -1196.5
+      ]
+     ],
+     "pause_s": [
+      4,
+      9
+     ],
+     "rest_s": 95,
+     "mobs": [
+      {
+       "creature": "grey_timber_wolf",
+       "level": 3
+      },
+      {
+       "creature": "grey_timber_wolf",
+       "level": 2,
+       "at": [
+        1.6,
+        1.8
+       ]
+      }
+     ]
+    }
    ],
-   "named": [[1, 0]]
+   "home_hours": [
+    [
+     11,
+     13.5
+    ]
+   ],
+   "at_loss": {
+    "do": "hold"
+   }
   }
  ]
 }

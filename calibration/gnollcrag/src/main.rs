@@ -166,7 +166,7 @@ fn main() -> EngineResult<()> {
     let mut spills = vec![];
     let mut reveal = None;
     let mut embers = vec![];
-    let dwellers = dwellers::Dwellers::load(&data, &warren)?;
+    let mut dwellers = dwellers::Dwellers::load(&data, &warren)?;
     let mut bout = fight::Bout::load(&data, &warren, &area, &c)?;
     let mut fittings = fittings::Fittings::load(&data, &root().join("../../game/assets/props"), &warren, &area, &c)?;
     let mut frame_no = 0u64;
@@ -209,7 +209,7 @@ fn main() -> EngineResult<()> {
                 if let Some(made) = wonder.take() {
                     wonders = Some(Wonders::spawn(world, made, vec![warren.clone()])?);
                 }
-                if let Some(d) = &dwellers {
+                if let Some(d) = &mut dwellers {
                     d.spawn(world)?;
                 }
                 // The mouth: a doorway that stands open (the game's host makes
@@ -269,6 +269,9 @@ fn main() -> EngineResult<()> {
             realms.follow(world, &c, eye, solvane)?;
             if let Some(w) = &mut wonders {
                 w.update(world, eye, &[eye - Vec3::Y * 2.], frame.dt)?;
+            }
+            if let Some(d) = &mut dwellers {
+                d.update(world, frame)?;
             }
             for r in &mut rotors {
                 r.sync(world, eye, frame.time, false)?;
