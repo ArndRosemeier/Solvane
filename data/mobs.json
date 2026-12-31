@@ -3072,6 +3072,7 @@
       "shrouded": { "name": "Sewn shroud", "hp": 0.4, "weakness": { "slash": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "sits up, and the stitches go one by one" },
       "dragon_egg": { "name": "Dragon’s egg", "hp": 0.3, "weakness": { "blunt": 1.5, "fire": 1.3 }, "warns_s": 3.5, "stirs": "rocks to and fro, and a crack runs down it" },
       "clutch": { "name": "Clutch of eggs", "hp": 0.25, "weakness": { "blunt": 1.4, "cold": 1.4 }, "warns_s": 3.5, "stirs": "squeaks: something is knocking on the inside" },
+      "eft_spawn": { "name": "Eft spawn", "hp": 0.25, "weakness": { "slash": 1.4, "lightning": 1.4 }, "warns_s": 3.5, "stirs": "trembles: what lies curled in the eggs has turned round" },
       "loose_earth": { "name": "Loose earth", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "heaves: a hand is digging its way out" },
       "loose_wall": { "name": "Loose wall", "hp": 0.25, "weakness": { "blunt": 1.5, "pierce": 1.2 }, "warns_s": 4, "stirs": "rattles, and dust trickles from it: something digs behind it", "breaks": true, "blocks": [4.4, 4.5, 1.2] },
       "loose_clay": { "name": "Loose clay", "hp": 0.25, "weakness": { "blunt": 1.5, "pierce": 1.2 }, "warns_s": 4, "stirs": "rattles, and dust trickles from it: something digs behind it", "breaks": true, "blocks": [4.4, 4.5, 1.2] },
