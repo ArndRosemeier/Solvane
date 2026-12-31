@@ -16,6 +16,7 @@
   "territory_m": 157,
   "way": "haunt",
   "active": [
+    "dusk",
     "night"
   ],
   "resident_chance": 0.8

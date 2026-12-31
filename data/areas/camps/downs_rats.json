@@ -1,0 +1,29 @@
+{
+  "note": "Two rats at a spring or in a broken wall of the downs. The big packs are in the towns' ditches.",
+  "id": "downs_rats",
+  "name": "Rats",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      6,
+      16
+    ],
+    "file_m": 1.6
+  },
+  "mobs": [
+    {
+      "creature": "wharf_rat",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

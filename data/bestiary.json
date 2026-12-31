@@ -3665,7 +3665,7 @@
       "id": "old_greymane",
       "name": "Old Greymane",
       "zone": "suncoast_downs",
-      "place": "Overland, in place of a grey timber wolf",
+      "place": "Overland, at the end of its own tracks",
       "level": 10,
       "rank": "veteran",
       "family": "beast",
@@ -3681,7 +3681,7 @@
           "ability": "rend"
         }
       ],
-      "note": "Named rare (data/world/veridia/rares.json): A grey wolf gone white at the muzzle, half again the size of his pack."
+      "note": "Named rare, found by its trail (the region file's `trails`): A grey wolf gone white at the muzzle, half again the size of his pack."
     },
     {
       "id": "sir_aldric_the_unburied",
@@ -4108,6 +4108,23 @@
         {"ability": "rend"}
       ],
       "note": "An old hyena driven out of the gulch, grey about the head. It drinks at every well when the others sleep, and only who can read its trail finds where it lies."
+    },
+    {
+      "id": "aldrics_horse",
+      "name": "Sir Aldric's Horse",
+      "zone": "suncoast_downs",
+      "place": "Overland, on some nights, across the downs between the barrows",
+      "level": 9,
+      "rank": "veteran",
+      "family": "skeleton",
+      "pace": "swift",
+      "hp": 1.1,
+      "damage": 1.0,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [],
+      "note": "A dead knight's horse that still carries his empty saddle from barrow to barrow (`great` in the region's file). It gallops, stands to listen, and gallops on. Whoever hurts it is ridden down."
     },
     {
       "id": "old_slough",

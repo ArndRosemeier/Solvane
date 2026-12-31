@@ -1,5 +1,5 @@
 {
-  "note": "Ivory watchman skeletons standing guard at the Suncoast barrows and old wall stubs after dusk.",
+  "note": "Ivory watchman skeletons standing guard at the Suncoast barrows and old wall stubs after dusk. One or two: whoever walks up to a barrow meets a fight, not a company.",
   "id": "barrow_skeletons",
   "name": "Barrow dead",
   "spread_m": 6,
@@ -7,8 +7,8 @@
     {
       "creature": "ivory_skeleton",
       "count": [
-        2,
-        4
+        1,
+        2
       ]
     }
   ]

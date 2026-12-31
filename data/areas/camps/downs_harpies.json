@@ -1,0 +1,15 @@
+{
+  "note": "One or two cliff harpies on a tor by day, far from home. At dusk they are back at the ledges (harpies_home).",
+  "id": "downs_harpies",
+  "name": "Hunting harpies",
+  "spread_m": 8,
+  "mobs": [
+    {
+      "creature": "cliff_harpy",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}
