@@ -202,21 +202,21 @@ fn blood_draws_beasts_one_after_the_other() {
 /// left to strike it, everybody stays at home.
 #[test]
 fn the_bell_calls_the_next_watch_and_nobody_comes_without_it() {
-    let crew = Crew { bell_s: Some(90.), ..made_up() };
+    let crew = Crew { bell_s: Some(60.), ..made_up() };
     let mut d = den(Population::High, &crew);
     let out = |d: &Den, task| (0..4).filter(|i| d.band().walks[*i].task == task).collect::<Vec<_>>();
     assert_eq!(out(&d, Task::Round), [0], "the first watch is out already");
-    d.until(100., |d| d.told == [CrewWord::Rings]);
+    d.until(70., |d| d.told == [CrewWord::Rings]);
     d.run(1.);
     assert_eq!(out(&d, Task::Round), [1]);
     let foe = d.h.player(d.who).unwrap().unit;
     d.h.crew_alarmed(d.h.camp_ids["den"], d.h.fight.unit(foe).pos());
-    d.run(40.);
+    d.run(15.);
     assert!(out(&d, Task::Hunt).is_empty() && d.told == [CrewWord::Rings], "nobody comes before the bell");
     d.until(60., |d| d.told == [CrewWord::Rings, CrewWord::Rings, CrewWord::Hunts]);
     assert_eq!(out(&d, Task::Hunt), [2]);
     d.slay(None);
-    d.run(200.);
+    d.run(130.);
     assert_eq!(d.told.iter().filter(|w| **w == CrewWord::Rings).count(), 2, "nobody is left to strike it");
     assert!(out(&d, Task::Hunt).is_empty() && out(&d, Task::Round).is_empty());
 }
