@@ -1,0 +1,30 @@
+{
+  "note": "They walk the wood's edges and the glades by day and shoot what is white.",
+  "homes": {
+    "glade": 1.0,
+    "wood_edge": 0.8,
+    "thicket": 0.6,
+    "copse": 0.5,
+    "fallen_giant": 0.4,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 180,
+    "road": 45,
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 320,
+  "way": "patrol",
+  "active": [
+    "day"
+  ],
+  "prey": [
+    "white_hind",
+    "pheasant",
+    "wild_rabbit"
+  ]
+}

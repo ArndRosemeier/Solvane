@@ -1,0 +1,23 @@
+{
+  "note": "Where the poachers sit by day and by night, with their snares on the way in (Sylvaris alone). They stay at home, as the owners of traps must.",
+  "id": "poacher_hide",
+  "name": "Poachers' hide",
+  "faction": "cliff_bandits",
+  "mobs": [
+    {
+      "creature": "whitewood_snarer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "ash_poacher",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ],
+  "spread_m": 5.0
+}
