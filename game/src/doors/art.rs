@@ -228,11 +228,12 @@ fn leaf_geometry(kind: Kind, left: bool) -> EngineResult<Mesh> {
         }
         match kind {
             Kind::Mine => {
-                let a = v(-0.408, 0.303, 0.025);
-                let b = v(0.288, grip + 0.061, 0.025);
-                strap(&mut hardware, a, b, 0.071, 0.013, rgb(117, 74, 46))?;
+                // Clear of the iron straps' faces (0.016 and 0.032) it crosses.
+                let a = v(-0.408, 0.303, 0.0245);
+                let b = v(0.288, grip + 0.061, 0.0245);
+                strap(&mut hardware, a, b, 0.071, 0.010, rgb(117, 74, 46))?;
                 for t in [0.12, 0.5, 0.88] {
-                    stud(&mut hardware, a.lerp(b, t) + v(0., 0., 0.007), nail, brass)?;
+                    stud(&mut hardware, a.lerp(b, t) + v(0., 0., 0.004), nail, brass)?;
                 }
             }
             Kind::Barrow => {
@@ -264,7 +265,8 @@ fn leaf_geometry(kind: Kind, left: bool) -> EngineResult<Mesh> {
             }
         }
         let x = 0.348;
-        hardware.add_box(v(x, grip + 0.035, 0.036), (0.057, 0.045, 0.041), brass)?;
+        // Its back ends inside the strap, not beside the strap's own back: they flickered.
+        hardware.add_box(v(x, grip + 0.035, 0.0395), (0.057, 0.045, 0.034), brass)?;
         stud(&mut hardware, v(x, grip + 0.035, 0.0565), nail, iron)?;
         pull(&mut hardware, v(x, grip, 0.048), brass)?;
     }
