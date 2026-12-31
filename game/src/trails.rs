@@ -4,6 +4,7 @@
 //! is pressed down along it, and whoever stands over it reads it. Everybody sees what was dug.
 mod check;
 mod left;
+mod lights;
 pub mod scene;
 
 use crate::host::trails::{reading, KnownTrail};
@@ -48,7 +49,9 @@ struct Shown {
     rain_in: f32,
     walking: Option<Job<Option<Vec<Vec2>>>>,
     way: Vec<Vec2>,
+    /// Its prints. A light that leads has none.
     pieces: Vec<Piece>,
+    light: lights::Lead,
 }
 
 #[derive(Default)]
@@ -109,6 +112,7 @@ impl TrailShow {
             self.tread(world, eye)?;
         }
         self.lay(world, host, eye, tall)?;
+        self.lead(world, host, dt)?;
         self.dig(world)?;
         self.stand_over(host, who, dt);
         Ok(())
@@ -137,7 +141,7 @@ impl TrailShow {
             let round = (near < long + TENDED_M && (shown_to_all == Some(i) || host.sees_trail(who, known))).then(|| host.trail_now(known)).flatten();
             let was = self.shown.get(&i).map(|s| (s.round.n, s.round.end));
             if was.is_some() && was != round.map(|r| (r.n, r.end)) {
-                self.forget(world, i);
+                self.forget(world, i)?;
             }
             if let Some(round) = round {
                 if let Some(s) = self.shown.get_mut(&i) {
@@ -159,7 +163,7 @@ impl TrailShow {
             let way = trail.way(&rules, &land, seed, round.n, round.end, &may)?;
             Some(way.into_iter().map(Vec2::from).collect())
         })?;
-        Ok(Shown { round, washed: false, rain_in: 0., walking: Some(walking), way: vec![], pieces: vec![] })
+        Ok(Shown { round, washed: false, rain_in: 0., walking: Some(walking), way: vec![], pieces: vec![], light: Default::default() })
     }
 
     /// Rain since it was made has washed the prints away. Hair, dung and broken twigs stay.
@@ -180,10 +184,23 @@ impl TrailShow {
         }
     }
 
-    fn forget(&mut self, world: &mut World, i: usize) {
-        for mut piece in self.shown.remove(&i).into_iter().flat_map(|s| s.pieces) {
-            take_up(world, &mut piece);
+    fn forget(&mut self, world: &mut World, i: usize) -> EngineResult<()> {
+        let Some(mut s) = self.shown.remove(&i) else { return Ok(()) };
+        s.pieces.iter_mut().for_each(|piece| take_up(world, piece));
+        s.light.put_out(world)
+    }
+
+    /// The lights go ahead of whoever is near them.
+    fn lead(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
+        let book = host.trails();
+        let mut feet: Option<Vec<Vec2>> = None;
+        for (&i, s) in &mut self.shown {
+            let Some(kind) = book.trails[i].trail.light.filter(|_| s.way.len() > 1) else { continue };
+            let feet = feet.get_or_insert_with(|| host.players().map(|(_, p)| Vec2::new(p.feet[0], p.feet[2])).collect());
+            s.light.follow(&s.way, kind, feet, dt);
+            s.light.show(world, &s.way, &|x, z| self.land.drawn_height(x, z).max(self.land.water_level(x, z).unwrap_or(f32::MIN)))?;
         }
+        Ok(())
     }
 
     /// One stretch at a time comes, on a thread beside the frame; far ones go.
@@ -212,7 +229,8 @@ impl TrailShow {
                     crate::gnote!("trails: {} finds no way", book.trails[i].trail.id);
                     vec![]
                 });
-                s.pieces = (0..s.way.len().saturating_sub(1).div_ceil(PIECE)).map(|_| Piece::default()).collect();
+                let prints = if book.trails[i].trail.light.is_some() { 0 } else { s.way.len().saturating_sub(1).div_ceil(PIECE) };
+                s.pieces = (0..prints).map(|_| Piece::default()).collect();
             }
             for (k, piece) in s.pieces.iter_mut().enumerate() {
                 let far = flat::dist(eye, s.way[(k * PIECE + PIECE / 2).min(s.way.len() - 1)]);
@@ -258,7 +276,7 @@ impl TrailShow {
     /// The grass lies down along the nearest trails, and round what was buried.
     fn tread(&mut self, world: &mut World, eye: Vec3) -> EngineResult<()> {
         let mut lines = vec![];
-        for s in self.shown.values().filter(|s| !s.washed) {
+        for s in self.shown.values().filter(|s| !s.washed && !s.pieces.is_empty()) {
             let all = s.way.len().max(2) - 1;
             for (k, part) in s.way.chunks(PIECE).enumerate() {
                 // (Each runs on to the first point of the next.)

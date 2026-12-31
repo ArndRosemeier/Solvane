@@ -14,21 +14,14 @@
       "creature": "dawnwarden_witch_hunter",
       "count": [
         1,
-        2
-      ]
-    },
-    {
-      "creature": "dawnwarden_sun_priest",
-      "count": [
-        1,
         1
       ]
     },
     {
       "creature": "vane_man_at_arms",
       "count": [
-        3,
-        3
+        2,
+        2
       ]
     }
   ],

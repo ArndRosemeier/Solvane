@@ -8,8 +8,16 @@
       "creature": "murk_slime",
       "count": [
         1,
-        2
+        1
       ]
+    },
+    {
+      "creature": "murk_slime",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
     }
   ]
 }
