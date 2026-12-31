@@ -1,0 +1,29 @@
+{
+  "note": "Gorge harpies of the cloven coast, one or two, so that one traveller alone can win.",
+  "id": "chasm_harpies",
+  "name": "Gorge harpies",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

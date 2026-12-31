@@ -6,7 +6,7 @@ Level 12 at the shelter of Sulfur Basin, 19 in the southern basins, 25 on the ea
 
 ## The ground
 
-Seven holes blow on the open land, besides the Kettle in the town ([WEATHER.md](WEATHER.md), `vents`). Each has a beat of its own, and hurts its neighbours more than
+Fifteen holes blow on the open land, besides the Kettle in the town ([WEATHER.md](WEATHER.md), `vents`). Each has a beat of its own, and hurts its neighbours more than
 the player: one can count, and lead somebody over it.
 
 | Vent | Every | Where |
@@ -16,6 +16,9 @@ the player: one can count, and lead somebody over it.
 | `long_breath` | 20 s | the largest, seen from the road |
 | `yellow_seam` (gas) | 18 s | the meadow by the Supper Road |
 | `north_whistle` | 15 s | the northern meadow |
+| `kettle_one` to `kettle_five` | 9 to 19 s | round the Small Kettles, no two alike |
+| `graveyard_breath` | 22 s | among the bones of the graveyard |
+| `still_one`, `still_two` (gas) | 20 s, 27 s | in the Still Hollow |
 
 ## Who lives there
 
@@ -31,9 +34,19 @@ the player: one can count, and lead somebody over it.
 
 **The roads** belong to the mammoth hunters (East Sledge Road, Rune-Road) ([roads.md](roads.md)).
 
-**Places that change hands** ([holders.md](holders.md)): warm springs, outcrops and boulder fields.
+**Places that change hands** ([holders.md](holders.md)): the three sights below, warm springs, outcrops and boulder fields.
 
 **Hidden:** the dredgers' pits, and carts that only look broken; four in ten are honest.
+
+## Three sights
+
+| Place | Where | Who is there |
+| --- | --- | --- |
+| **The Mammoth Graveyard** (`mammoth_graveyard`) | 3450, -4870, in the southern basins | a living mammoth or harpies by day, white wolves after dark |
+| **The Small Kettles** (`small_kettles`) | 3150, -5096, on the way there | dredgers after the brass on the cart, oozes, in fog the steam itself |
+| **The Still Hollow** (`still_hollow`) | 4090, -5250, off the East Sledge Road | mostly nobody; at the rim somebody who waits for somebody else to go in |
+
+Pictures, painted targets and prompts: `calibration/steam_vent_valleys/`.
 
 ## What comes by
 
@@ -49,9 +62,9 @@ the player: one can count, and lead somebody over it.
 | `dredgers_sledge` | easy | something buried |
 | `white_kill` | easy | the wolves' den |
 | `cutters_wages` | sharp | something buried |
-| `scaldbacks_way` | sharp | Scaldback |
+| `scaldbacks_way` | sharp | Scaldback, by the graveyard if there is a way |
 | `nobodys_way` | rare | Nobody's Cat, a snow leopard with a collar |
-| `tally_box` | rare | something buried in the week the outpost did not count |
+| `tally_box` | rare | the sledge in the Still Hollow, and what is buried there |
 
 ## How it is made
 

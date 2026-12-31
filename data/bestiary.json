@@ -319,7 +319,7 @@
     {"id": "spire_warden", "name": "Spire-Warden", "levels": [12, 16], "family": "construct", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "orchard_sentry", "name": "Orchard sentry", "levels": [17, 22], "family": "griffin", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "drath_diver", "name": "House Drath diver", "levels": [22, 27], "family": "humanoid", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
-    {"id": "hollow_cantor", "name": "Hollowed cantor", "levels": [22, 32], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires", "the_ashen_marches", "the_chasm_of_falling_roots"]},
+    {"id": "hollow_cantor", "name": "Hollowed cantor", "levels": [22, 36], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires", "the_ashen_marches", "the_chasm_of_falling_roots"]},
     {"id": "orrery_sentinel", "name": "Orrery sentinel", "levels": [31, 35], "family": "construct", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "mirror_copy", "name": "Errant reflection", "levels": [31, 36], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "last_royal", "name": "Last royal guard", "levels": [36, 39], "family": "humanoid", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
@@ -329,6 +329,10 @@
     {"id": "cracked_stag", "name": "Cracked stag", "family": "boar", "pace": "heavy", "levels": [20, 34], "rank": "standard", "where": ["the_ashen_marches"], "note": "Swollen by the Blight until the hide split; what shows underneath glows a little. Slow for a deer."},
     {"id": "ash_whelp", "name": "Ash-hound whelp", "family": "blighted", "pace": "swift", "levels": [18, 30], "rank": "minion", "where": ["the_ashen_marches"], "note": "Runs with an old hound and learns the wrong things."},
     {"id": "swollen_hind", "name": "Swollen hind", "family": "game", "levels": [18, 34], "rank": "minion", "where": ["the_ashen_marches"], "note": "The deer of the Ashen Marches are grey and too fat, and still run. Wild game (data/wildlife.json). The hounds live off them."},
+    {"id": "drath_listener", "name": "House Drath listener", "family": "humanoid", "levels": [20, 38], "rank": "standard", "where": ["the_chasm_of_falling_roots"], "faction": "house_drath", "note": "Kneels with an ear on a root and writes down what the surface says. House Drath pays by the word."},
+    {"id": "drath_runner", "name": "House Drath runner", "family": "humanoid", "levels": [20, 38], "rank": "standard", "where": ["the_chasm_of_falling_roots"], "faction": "house_drath", "note": "Carries what was heard from post to post, with a knife for whoever heard them do it."},
+    {"id": "rim_watch_warden", "name": "Rim-Watch warden", "family": "humanoid", "levels": [20, 38], "rank": "standard", "where": ["the_chasm_of_falling_roots"], "faction": "rim_watch", "note": "Elves and sylvans who keep the edge above the dark. They stuff the listening roots with moss, week after week."},
+    {"id": "rim_watch_bow", "name": "Rim-Watch bow", "family": "humanoid_archer", "levels": [20, 38], "rank": "standard", "where": ["the_chasm_of_falling_roots"], "faction": "rim_watch", "note": "The other half of a pair of the Rim-Watch."},
     {"id": "linen_thief", "name": "Linen thief", "family": "humanoid", "levels": [20, 34], "rank": "standard", "where": ["the_ashen_marches"], "faction": "red_briar_highwaymen", "note": "Takes the washing of the dead off the racks and sells it in the Riverlands as antique."},
     {"id": "linen_fence", "name": "Linen thief's lookout", "family": "humanoid_archer", "levels": [18, 34], "rank": "minion", "where": ["the_ashen_marches"], "faction": "red_briar_highwaymen", "note": "Counts the bundles, and watches for the owners."},
     {"id": "glade_poacher", "name": "Glade poacher", "family": "humanoid", "levels": [2, 4], "rank": "standard", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits"},
@@ -1076,6 +1080,7 @@
       ],
       "rank": "standard",
       "where": [
+        "the_chasm_of_falling_roots",
         "root_maw_abyss",
         "the_luminous_mycelium_sea"
       ]
@@ -4258,6 +4263,87 @@
         }
       ],
       "note": "A hill giant who pulls up orchards and puts the trees back with their roots in the air, because they look better to him. He crosses the river country on some days only (`great` in the region's file), a tree over his shoulder. Far above the land he walks on, and one hears him long before."
+    },
+    {
+      "id": "old_answer",
+      "name": "Old Answer",
+      "zone": "the_chasm_of_falling_roots",
+      "place": "Overland, on some days, wherever somebody has knocked",
+      "level": 36,
+      "rank": "veteran",
+      "family": "borer",
+      "hp": 2.8,
+      "damage": 1.3,
+      "region": "veridia",
+      "guarantee_gear": true,
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "borer_gnaw"
+        }
+      ],
+      "note": "A root worm as thick as a street. House Drath knocks on the roots to hear how far the sound goes, and this is what knocks back. It comes up on some days only (`great` in the region's file), never twice at the same spot; the ground tells one first."
+    },
+    {
+      "id": "ninth_voice",
+      "name": "The Ninth Voice",
+      "zone": "the_chasm_of_falling_roots",
+      "place": "Overland by night, in place of a hollow cantor",
+      "level": 31,
+      "rank": "veteran",
+      "family": "spectral",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": ["The Extra Part"],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "keening_wail"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): the choir of the Singing Stair had eight parts. Nobody knows who this is, and it is always a little early."
+    },
+    {
+      "id": "hush",
+      "name": "Hush",
+      "zone": "the_chasm_of_falling_roots",
+      "place": "Overland, at the end of a trail",
+      "level": 30,
+      "rank": "veteran",
+      "family": "feline",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": ["Hush's Torn Ear"],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "pounce"
+        }
+      ],
+      "note": "A black puma with a torn ear. It walks behind the singers, because nobody who listens to them turns round. A trail of the Chasm ends at it."
+    },
+    {
+      "id": "tenant",
+      "name": "The Tenant",
+      "zone": "the_chasm_of_falling_roots",
+      "place": "Overland, in place of a brown bear",
+      "level": 29,
+      "rank": "veteran",
+      "family": "ursine",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": ["The Tenant's Key"],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "maul"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): a bear that has lived in one hollow trunk so long that the trunk no longer comes off."
     },
     {
       "id": "noontide",
