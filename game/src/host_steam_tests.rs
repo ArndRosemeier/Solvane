@@ -28,7 +28,8 @@ fn sink(foes: Option<f32>, off: f32) -> (Host, PlayerId, solvane_rules::UnitId) 
     let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Sink", vec![]);
     let who = h.join("Ava", [0.0, 0.0, 6.0 - off], 0.0);
     h.install_hazard_site("sink", [0.0; 3], 40.0, vec![valve(foes)]).unwrap();
-    let rat = h.spawn_mob("shaft_rat", 3, [0.0, 0.0, 6.0], 180.0, 0, 0).unwrap();
+    let level = h.player(who).unwrap().kit.level;
+    let rat = h.spawn_mob("shaft_rat", level, [0.0, 0.0, 6.0], 180.0, 0, 0).unwrap();
     (h, who, rat)
 }
 

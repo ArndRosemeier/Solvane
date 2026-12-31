@@ -3,7 +3,7 @@
 //! its steam is sold by the spoonful.
 use super::forms::{dimmed, lathe};
 use super::hewn::{block, stone_of, SPLIT};
-use super::works::{arch, decking, drift, jar, roof_over, rope, Works};
+use super::works::{arch, decking, drift, drift_top, jar, roof_over, rope, Works, DRIFT_RINGS, DRIFT_ROUND};
 use super::*;
 use solvane_areas::noise::Rng;
 
@@ -149,7 +149,9 @@ fn boiler(k: &mut Works) -> EngineResult<()> {
     }
     let front = SHELL_HALF_M + 0.34;
     profile.extend([(SHELL_HALF_M + 0.02, SHELL_M + 0.13, 0.), (front, SHELL_M + 0.13, 0.), (front, SHELL_M - 0.12, 0.), (front - 0.12, SHELL_M - 0.16, 0.), (front - 0.12, 0.05, 0.)]);
-    lathe(&mut m.bronze, mid, [Z, X], &profile, 40, |s| dimmed(rust(), 0.74 + 0.07 * ((s * 5) % 4) as f32))?;
+    // Its skin is the plates' own picture: patches, rust and old red paint.
+    let mut skin = Mesh::new();
+    lathe(&mut skin, mid, [Z, X], &profile, 40, |s| dimmed(rgb(236, 226, 218), 0.72 + 0.07 * ((s * 5) % 4) as f32))?;
     for i in 0..=PLATES {
         let z = -SHELL_HALF_M + plate * i as f32;
         for off in [-0.13, 0.13] {
@@ -189,7 +191,9 @@ fn boiler(k: &mut Works) -> EngineResult<()> {
         let r = r + 0.03 * (i % 2) as f32;
         stack.extend([(a + 0.002, r, 0.), (b - 0.002, r, 0.)]);
     }
-    lathe(&mut m.bronze, foot, [Y, X], &stack, 24, |s| dimmed(soot(), 0.86 + 0.09 * ((s * 5) % 4) as f32))?;
+    lathe(&mut skin, foot, [Y, X], &stack, 24, |s| dimmed(rgb(176, 168, 164), 0.72 + 0.09 * ((s * 5) % 4) as f32))?;
+    stone_of("boiler_plate", 2.6, &mut skin)?;
+    k.show(skin, vec![room.place()]);
     for i in 0..n {
         let y = foot.y + 0.95 + (top - 0.95) * i as f32 / n as f32 + 0.1;
         hoop(&mut m.bronze, Vec3::new(0., y, STACK_Z), X, Z, r + 0.045, 0.06, dimmed(soot(), 0.7))?;
@@ -255,12 +259,13 @@ fn brickwork(k: &mut Works) -> EngineResult<()> {
         }
         m.stops.push((Vec3::new(x * 2.42, 0.5, SHELL_Z), Vec3::new(0.26, 0.55, SHELL_HALF_M + 0.2)));
     }
-    stone_of("red_brick", 1.7, &mut brick)?;
+    stone_of("thornwall_brick", 1.7, &mut brick)?;
     k.show(brick, vec![room.place()]);
     // Bricks that came out of it.
     for _ in 0..26 {
         let x = if k.rng.chance(0.5) { 1. } else { -1. } * k.rng.range([2.9, 3.6]);
-        let at = Vec3::new(x, 0.05, k.rng.range([-5.4, 4.6]));
+        let at = Vec3::new(x, 0., k.rng.range([-5.4, 4.6]));
+        let at = room.floor(at).unwrap_or(at) + Y * 0.035;
         let turn = k.rng.range([0., TAU]);
         let u = Vec3::new(turn.cos(), 0., turn.sin());
         block(&mut m.stone, at, [u, Y, u.cross(Y)], Vec3::new(0.13, 0.05, 0.065), rgb(196, 116, 92), SPLIT, &mut k.rng)?;
@@ -326,7 +331,7 @@ fn engine(k: &mut Works) -> EngineResult<()> {
     let at = |x: f32, y: f32, z: f32| Vec3::new(x, y, ENGINE_Z + z);
     brick.add_box(at(1.5, 0.3, -0.2), Vec3::new(1.7, 1., 6.2), rgb(244, 226, 214))?;
     brick.add_box(at(-1.55, 0.35, 1.9), Vec3::new(0.9, 1.1, 1.5), rgb(230, 212, 202))?;
-    stone_of("red_brick", 1.7, &mut brick)?;
+    stone_of("thornwall_brick", 1.7, &mut brick)?;
     k.show(brick, vec![room.place()]);
     m.stops.push((at(1.5, 0.9, -0.2), Vec3::new(0.85, 0.9, 3.1)));
     m.stops.push((at(-1.55, 0.6, 1.9), Vec3::new(0.45, 0.6, 0.75)));
@@ -391,12 +396,15 @@ fn risers(k: &mut Works, id: &str, n: usize) -> EngineResult<()> {
 
 /// A heap of coal with its lumps, `half` across and along.
 fn heap(m: &mut Casting, at: Vec3, half: [f32; 2], h: f32, rng: &mut Rng) -> EngineResult<()> {
-    drift(&mut m.stone, at, half, h, rng.next_u64(), [rgb(58, 56, 60), rgb(34, 33, 38)])?;
+    let seed = rng.next_u64();
+    drift(&mut m.stone, at, half, h, seed, [rgb(58, 56, 60), rgb(34, 33, 38)])?;
     let lumps = (half[0] * half[1] * 26.) as usize;
     for _ in 0..lumps {
-        let (a, r) = (rng.range([0., TAU]), rng.f32().sqrt() * 1.12);
-        let up = h * (1. - r).max(0.).powf(1.35);
-        let p = at + Vec3::new(a.cos() * half[0] * r, up + 0.02, a.sin() * half[1] * r);
+        // On the heap as it is drawn, between two of its points, none in the air.
+        let ring = 1 + (rng.f32().sqrt() * (DRIFT_RINGS - 1) as f32) as usize;
+        let k = (rng.f32() * DRIFT_ROUND as f32) as usize;
+        let [a, b] = [k, k + 1].map(|k| drift_top(at, half, h, seed, [ring, k]));
+        let p = a.lerp(b, rng.f32()) + Y * 0.02;
         let turn = rng.range([0., TAU]);
         let u = Vec3::new(turn.cos(), rng.range([-0.4, 0.4]), turn.sin()).normalize();
         let v = u.cross(Z).normalize();
