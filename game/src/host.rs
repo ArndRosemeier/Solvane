@@ -142,6 +142,8 @@ pub mod events;
 pub mod trails;
 #[path = "host_great.rs"]
 pub mod great;
+#[path = "host_overflight.rs"]
+pub mod overflight;
 #[path = "host_herd.rs"]
 mod herd_way;
 #[path = "host_ship_way.rs"]
@@ -536,6 +538,10 @@ pub enum Event {
     Left {
         who: PlayerId,
         site: String,
+    },
+    /// Something large knocks from below: it is on its way up (host_great/meets.rs).
+    GroundKnocks {
+        at: [f32; 3],
     },
     Jumped {
         who: PlayerId,
@@ -1179,6 +1185,8 @@ pub struct Mob {
     pub arms: Option<u64>,
     /// On the wing to another place (host_flight.rs).
     pub aloft: bool,
+    /// High over the land on its way across it (host_overflight.rs).
+    pub wing: Option<overflight::Wing>,
     /// Whether it swims, once somebody looked (host_depth.rs).
     pub(super) water: Option<bool>,
     /// A charge, a knockback or a pull moved it and its body is on the way there.
@@ -1255,6 +1263,8 @@ pub struct MobOrder {
 pub struct Host {
     hunt: apprentice::Hunt,
     flights: flight::Flights,
+    overs: overflight::Overs,
+    covered: std::collections::BTreeSet<PlayerId>,
     drops: hangs::Drops,
     dark_told: dark_hour::Told,
     water_told: high_water::Told,
@@ -1436,6 +1446,8 @@ impl Host {
             rules,
             hunt: Default::default(),
             flights: Default::default(),
+            overs: Default::default(),
+            covered: Default::default(),
             drops: Default::default(),
             dark_told: Default::default(),
             water_told: Default::default(),
@@ -1886,6 +1898,7 @@ impl Host {
             veteran: None,
             arms: None,
             aloft: false,
+            wing: None,
             water: None,
             flung: false,
             girth_m: host_room::PERSON_M,
@@ -1983,6 +1996,7 @@ impl Host {
             veteran: None,
             arms: None,
             aloft: false,
+            wing: None,
             water: None,
             flung: false,
             girth_m: host_room::PERSON_M,
@@ -2784,6 +2798,7 @@ impl Host {
                 // to the front and the walk home. Otherwise, when the leash
                 // releases, an idle guard walks back to its last fight position.
                 let own_way = m.returning
+                    || m.wing.is_some()
                     || (!u.engaged()
                         && !u.charmed()
                         && (m.life.is_some()
@@ -2854,7 +2869,7 @@ impl Host {
                 return Some(order);
             }
         }
-        if let Some(order) = self.flight_order(unit, dt) {
+        if let Some(order) = self.overflight_order(unit, dt).or_else(|| self.flight_order(unit, dt)) {
             return Some(order);
         }
         if let Some(order) = self.hang_order(unit).or_else(|| self.pit_order(unit)) {
@@ -2990,6 +3005,7 @@ impl Host {
         self.forget_warnings();
         self.hunt_tick();
         self.flight_tick();
+        self.overflight_tick();
         self.hang_tick(now);
         self.dark_hour_tick(now);
         self.high_water_tick(now);
@@ -3063,6 +3079,7 @@ impl Host {
                 || m.returning
                 || m.gone()
                 || m.wild.is_some()
+                || m.wing.is_some()
                 || u.charmed()
                 || m.lifeless()
             {
