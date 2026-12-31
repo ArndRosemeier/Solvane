@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Tracks no longer stay away at times in steep land; the drake's near Cinderwick was missing on the very first day.
+- For makers: `every_trail_finds_its_way` and `where_a_trail_may_end` now walk the game's own land (`cargo test -p solvane_game --test world_life`), and a quick test
+  names a beast that stands both at a trail's end and in `rares.json`, which stops the game at loading.
+
 ## 1.326 (2026-12-31)
 
 - The game starts again: Korr of the Lost Clutch now waits only at the end of its trail, and no longer in a pack of hatchlings too.
