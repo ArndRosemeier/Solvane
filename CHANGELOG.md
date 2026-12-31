@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The night round Solkara is a little calmer: crickets and scorpions keep closer to their holes there and by the other start towns, so that they come one or two
+  at a time and not five.
+- The loose scales round the wyrm's shed skin are dull horn and no longer shine orange.
+- For makers: a start town's ring that is short of ground looks four times as long for a place before the game refuses to start.
+
 ## 1.340 (2026-12-31)
 
 - The game starts again: two brooks near Solkara run where they always did, and the land round the town has room for its animals.

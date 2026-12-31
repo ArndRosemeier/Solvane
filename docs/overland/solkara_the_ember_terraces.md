@@ -32,14 +32,20 @@ Targets for both sights: `calibration/solkara_sights/`.
 
 | | Before (1.299) | After |
 | --- | --- | --- |
-| Walks that break no principle | 1 of 16 | 5 of 16 |
-| Hidden threats on a walk | 2 to 4, by day too | 0 to 1, by night only |
+| Walks that break no principle | 1 of 16 | 6 of 16 |
+| Hidden threats on a walk | 2 to 4, by day too | none |
 | Most enemies at once | 3 (boars) | 2 |
 | Crickets and scorpions by day | on every walk | none |
-| New groups a day later | 0 to 12% | 9 to 31% |
+| New groups a day later | 0 to 12% | 17 to 35% by day, 0 to 31% by night |
 
-What is left: two at once here and there in the ring, whose groups stand 28 m apart by a rule for all start towns, and crickets that come out of the dark
-from 11 to 15 m. That is what the night here is.
+The night is the rougher half: four or five come for whoever crosses the ring in the dark, one after the other, against one or two by day. Crickets and
+scorpions keep to rounds of 12 to 28 m (`starter_crickets`, `starter_scorpions`; Oakhaven and Grom-Vash use them too): on longer ones they walked into each
+other, and up to five came together.
+
+Fights of all 14 classes, alone (`combat-sim --region`): every single enemy is fair. Three or more at once are not, and no walk met them.
+
+What is left: two at once here and there in the ring, whose groups stand 28 m apart by a rule for all start towns, and the ring's own groups, which stand
+at the same spots every day: the change from day to day comes from the land outside it.
 
 ## Nobody has played yet
 

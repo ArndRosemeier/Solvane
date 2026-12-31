@@ -1,15 +1,15 @@
 {
-  "note": "Wanders a round of its home near a start town (starter_rings.json).",
+  "note": "Creeps about close to its home near a start town (starter_rings.json): a longer round takes it into its neighbours, and then three come at once.",
   "id": "starter_crickets",
   "name": "Cave crickets",
   "patrol": {
     "legs": [
-      4,
-      6
+      2,
+      3
     ],
     "leg_m": [
-      20,
-      45
+      12,
+      28
     ],
     "pause_s": [
       4,
