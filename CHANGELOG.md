@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.327 (2026-12-31)
+
+- The game no longer stops where a pack has killed a goat.
+- A pack at its kill looks right: the dead animal lies on the ground, and one of the pack you come to has its head in it.
+- Birds also burst out of the wood before a tester with the cheat Aggro Off. Only invisibility keeps them quiet.
+- For makers: `SOLVANE_DEMO=kill` looks at a pack at its kill and at the birds (docs/TESTING.md).
+
 ## 1.326 (2026-12-31)
 
 - The game starts again: Korr of the Lost Clutch now waits only at the end of its trail, and no longer in a pack of hatchlings too.
