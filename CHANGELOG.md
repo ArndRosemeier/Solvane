@@ -9,6 +9,49 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The three poachers by the Glade of Fallen Leaves stand alone again, so that a new elf can take them one at a time.
 - For makers: a very large prop can keep its colours and take a texture set for its cracks and grain (`game/src/close_bark.rs`), so it stays sharp from close by.
 
+## 1.355 (2026-12-31)
+
+- The night round Solkara is a little calmer: crickets and scorpions keep closer to their holes there and by the other start towns, so that they come one or two
+  at a time and not five.
+- The loose scales round the wyrm's shed skin are dull horn and no longer shine orange.
+- Round Solkara, Cinderwick and Grom-Vash more of the outer groups move on from day to day.
+- For makers: a start town's ring that is short of ground looks four times as long for a place before the game refuses to start.
+
+## 1.354 (2026-12-31)
+
+- One can look into the Great Tun of Brambleford Vale, and by night lanterns light the table of the Scarecrow Moot.
+
+## 1.353 (2026-12-31)
+
+- Enchantments are rarer on early Rare and Exquisite gear and become more likely as item level rises. Existing gear keeps its magic, as do Mythic items, named rewards and hidden treasure.
+- Hover over Enchantments in the inventory to see which pieces are active. Inspect an item for its trigger and cooldown. The buff bar keeps timed effects and leaves permanent equipment bonuses on the character sheet.
+
+## 1.352 (2026-12-31)
+
+- Three places to find round Valenport. The Tip lies south of King's Causeway: heaps of oyster shells, ash and broken jars, everything the city is done with. Give-Back Strand is
+  the beach south of the harbour where the sea returns what it could not use, a carved queen among it. And at the Drovers' Pound beside the Coastal Spur one sees where Breakgate went through the fence.
+- Rats, dogs, crabs and cutpurses take turns at all three, as they do at five broken walls and thickets. Some days nobody is there.
+
+## 1.351 (2026-12-31)
+
+- Near Cinderwick the drowned now walk up the beach when the sea fog comes in, one or two at a time, and go back with it. Now and then five of them cross the land in file.
+- Three new sights off the road there: the Fog Bell on the western cliff, the smugglers' Night Store above Contraband Cove, and the bed of Old Bellows, burnt into the shore of the bay east of the Slag Tooth. Who one finds there changes with the hour and the weather. In the fog the drowned hold Contraband Cove as well.
+- Three more trails: to the rat Spooltail, who is only there while its tracks are, up to the bell, and to a pay chest somebody could not carry far.
+- Everybody in the hills there comes alone or in pairs, robbers and crabs too, and right outside the town the beasts stand farther apart, so one fight stays one fight.
+- For makers: a start town may set its own `gap_m` in `starter_rings.json`.
+
+## 1.350 (2026-12-31)
+
+- Two new sights on the Suncoast Downs: the barrow that was pushed open from the inside, with a cold light in its door, and the dead tree on the cliff where the harpies
+  keep what they stole. A trail leads to each.
+- The dead who walk the downs at night carry the lamps they were buried with, so one sees them coming from hill to hill.
+- Bones, fires and litter on the downs show from outside who holds a place today.
+
+## 1.349 (2026-12-31)
+
+- Packs in the Red Crags live on steeper ground too, so the canyons between the wells are no longer empty. There are fewer hidden
+  threats: one pit, one ambush, a rare giant scorpion.
+
 ## 1.348 (2026-12-31)
 
 - Great beasts now cross rough land too. In the Red Crags none ever came, and in Solkara, the Suncoast Downs, Brambleford Vale and the Pineward March they came to few places.
@@ -46,6 +89,8 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
+
+
 
 ## 1.341 (2026-12-31)
 

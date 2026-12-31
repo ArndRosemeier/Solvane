@@ -238,7 +238,8 @@ pub struct RarityDef {
     /// Chance of one unnamed minor affix (Commons).
     pub minor_chance: f32,
     pub minor_share: f32,
-    pub aspect_chance: f32,
+    /// Mutate only via items.json. Read through RarityDef::aspect_chance.
+    aspect_chance: Curve,
     /// Has an open Loom-Socket.
     pub socket: bool,
     /// Ch. 05 §4.7.3 emissive ceiling.
@@ -247,6 +248,13 @@ pub struct RarityDef {
     pub value: f32,
     /// Loom-Tempering charges (reforges) the item starts with.
     pub tempering: u32,
+}
+
+impl RarityDef {
+    /// Ordinary equipment only. Named rewards and treasure supply their own enchantment.
+    pub fn aspect_chance(&self, ilvl: u32) -> f32 {
+        self.aspect_chance.at(ilvl as f32)
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -414,9 +422,28 @@ pub struct TackDef {
 pub struct Durability {
     pub max: f32,
     pub loss_per_death: f32,
-    pub broken_at: f32,
+    /// Mutate only via items.json. Check wear with Durability::intact.
+    broken_at: f32,
     pub repair_value_share: f32,
     pub note: String,
+}
+
+impl Durability {
+    pub fn intact(&self, durability: f32) -> bool {
+        durability > self.broken_at
+    }
+
+    pub(crate) fn after_death(&self, durability: f32) -> f32 {
+        (durability - self.loss_per_death).max(self.broken_at)
+    }
+}
+
+#[test]
+fn broken_gear_stops_at_the_same_boundary_for_combat_and_the_sheet() {
+    let d = &crate::test_rules().items.durability;
+    assert!(!d.intact(d.broken_at));
+    assert!(d.intact(d.broken_at + 1.));
+    assert_eq!(d.after_death(d.broken_at), d.broken_at);
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

@@ -22,8 +22,7 @@ impl super::Avatar {
     pub fn disguise<'a>(&'a self, rules: &'a solvane_rules::Rules) -> Option<&'a str> {
         self.inventory
             .worn_iter()
-            .filter(|w| w.durability > rules.items.durability.broken_at)
-            .find_map(|w| rules.item_aspect(w.item)?.disguise.as_deref())
+            .find_map(|w| rules.item_aspect(w.intact(rules)?)?.disguise.as_deref())
             .or(self.kit.illusion.as_deref())
     }
 }
