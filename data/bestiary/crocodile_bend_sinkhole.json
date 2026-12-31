@@ -1,7 +1,7 @@
 {
   "dungeon": {"id": "crocodile_bend_sinkhole", "name": "The Crocodile Bend Sinkhole", "zone": "the_amber_riverlands", "levels": [14, 18], "region": "veridia", "lineage": null, "wings": [{"name": "The Sinkhole", "levels": [14, 15]}, {"name": "The Hatchery", "levels": [15, 16]}, {"name": "The Old Bank", "levels": [16, 18]}]},
   "creatures": [
-    {"id": "sink_crocodile", "name": "Sinkhole crocodile", "family": "reptile", "levels": [14, 17], "rank": "standard", "where": ["crocodile_bend_sinkhole"], "note": "Pale from the dark. Knows the feel of a boot through mud."},
+    {"id": "sink_crocodile", "name": "Sinkhole crocodile", "family": "reptile", "levels": [14, 17], "rank": "standard", "where": ["crocodile_bend_sinkhole"], "note": "Pale from the dark. Lies among the driftwood like more of it. Driftwood has no legs."},
     {"id": "mud_hatchling", "name": "Mud hatchling", "family": "reptile", "levels": [14, 16], "rank": "minion", "where": ["crocodile_bend_sinkhole"], "note": "As long as an arm. Measures you against its own mouth, and likes the odds."},
     {"id": "willow_lurker", "name": "Willow lurker", "family": "crawler", "levels": [14, 16], "rank": "standard", "where": ["crocodile_bend_sinkhole"], "note": "Hangs in the roots until something brushes past. Then it does the brushing."}
   ],

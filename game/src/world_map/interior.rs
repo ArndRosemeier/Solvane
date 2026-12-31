@@ -120,19 +120,20 @@ mod tests {
     use super::*;
     #[test]
     fn carved_floor_excludes_the_land_above_it() {
+        let pin = crate::dungeon::keep::crypt::PIN;
         let floor = Floor {
             cave: Some(Arc::new(crate::dungeon::keep::crypt::test_crypt())),
             walls: None,
-            y: -21.5,
+            y: pin.y - 21.5,
         };
-        assert!(floor.shows([15., -21.5, -53.]));
-        assert!(!floor.shows([15., 0., -53.]));
-        assert_eq!(floor.cell(15., -53.), Cell::Path);
-        assert_eq!(floor.cell(120., -53.), Cell::Rock);
+        assert!(floor.shows([pin.x + 15., pin.y - 21.5, pin.z - 53.]));
+        assert!(!floor.shows([pin.x + 15., pin.y, pin.z - 53.]));
+        assert_eq!(floor.cell(pin.x + 15., pin.z - 53.), Cell::Path);
+        assert_eq!(floor.cell(pin.x + 120., pin.z - 53.), Cell::Rock);
         let mut upper = floor.clone();
-        upper.y = 0.;
+        upper.y = pin.y;
         assert!(!floor.same(&upper));
-        assert_eq!(upper.cell(15., -53.), Cell::Rock);
+        assert_eq!(upper.cell(pin.x + 15., pin.z - 53.), Cell::Rock);
     }
 
     #[test]

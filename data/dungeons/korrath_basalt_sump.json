@@ -1,6 +1,7 @@
 {
  "id": "korrath_basalt_sump",
  "lining": "korrath_sump",
+ "high_lining": "korrath_high",
  "name": "Shattered Sump of Korrath",
  "place": "nomad_caravan_oasis",
  "seed": 1417,
@@ -707,7 +708,7 @@
     -125.6
    ],
    "yaw": 167,
-   "on": "altar",
+   "on": "slab",
    "label": "Read the marks on the drum",
    "name": "Cut round the drum, each letter as long as an arm · WAVE, LIGHTNING, WAVE. The storm's eye has been begun and only half its spiral is there. Beside it a giant has written small, for a giant: THE GREY ONE CAME UP OUT OF THE FIRE. HARN LOOKED. WE STOP HERE."
   },

@@ -1826,6 +1826,28 @@
       }
     },
     {
+      "id": "saffa_cupkeeper",
+      "name": "Saffa Cupkeeper",
+      "title": "Water Seller",
+      "people": "orc",
+      "body": "f",
+      "town": "caravan_pool_grotto",
+      "post": "dungeon:caravan_pool_grotto",
+      "hail": "Mind the paint, it’s wet. Water’s free, {name}, it always was. Everything you carry it in costs money. The [raiders] buy from me too, and the [lions] have learned not to. You may look at the [riders].",
+      "trade": "provisioner",
+      "topics": {
+        "raiders": {
+          "say": "They came in and cut the rope, and I said good morning. They’ve been good customers since. They could throw me out, but then somebody would have to know which pool one drinks from and which one one washes the beasts in. They got it wrong once. It took them a week to walk upright."
+        },
+        "lions": {
+          "say": "There’s a keeper with a horn. When it’s blown, they all come running to it, two and two. So if you mean to quarrel with the keeper, stop that horn first. Otherwise you’ll meet the family."
+        },
+        "riders": {
+          "say": "Seven of them, and seven cups. The seventh has no face, because nobody has seen it yet. I touch up the paint every spring, my aunt did it before me, and hers before that. We leave the face alone. It isn’t ours to guess."
+        }
+      }
+    },
+    {
       "id": "vek_sixcups",
       "name": "Vek Six-Cups",
       "title": "Gate Runner",
@@ -1833,8 +1855,18 @@
       "body": "m",
       "town": "grom_vash",
       "post": "gate",
-      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]? If you run with the caravans, taste the [wind]. Ask me about today’s [bounty].",
+      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]? If you run with the caravans, taste the [wind]. Somebody at the oasis has put a [price] on it. Ask me about today’s [bounty].",
       "topics": {
+        "price": {
+          "say": "Water. They sell it, at the oasis, off a board. My mother would have eaten the board. If you’re strong enough for the deep steppe, go and read it for me, and then tell me about the one who [sells] it.",
+          "offer": "one_silver_a_cup",
+          "after": "Two for beasts. I’ve told my mule. She took it badly."
+        },
+        "sells": {
+          "say": "Urgha Seventh-Cup. I have six cups and I gave them all away. She has one, and it isn’t hers.",
+          "offer": "somebody_from_outside",
+          "after": "They’ve put the seventh cup back on the stone. It’s full. It stays full until somebody rides in."
+        },
         "bounty": {
           "say": "My runners are coming home with teeth marks in their boots. Take three war hyenas off the road and check the Red Scrub Flats, in either order. I’ll pay extra if you scout Hyena Gulch as well.",
           "offer": "a_runners_boots",
@@ -5965,8 +5997,8 @@
     {"id": "the_other_half_of_the_rope", "title": "The Other Half of the Rope", "level": 13, "size": "boss", "giver": "aldric_thorne", "requires": {"level": 12, "done": ["dropped_four_times"]}, "summary": "Stop Corin Halfrope in the feather cave.", "offer": "Halfrope means to go up to the crown for the eggs. If he hasn’t gone yet, it’s because he’s met the hen. Stop him in the feather cave below, {name}. You needn’t go up yourself. If you do, and she comes at you, don’t take it personally. She was dropped as a chick.", "steps": [{"kind": "kill", "targets": ["halfrope"], "count": 1, "text": "On the Griffin Shelf go along the cliff from the lower shelf to the flying school and through to the feather cave. Defeat Corin Halfrope."}, {"kind": "discover", "fixture": "shelf_line", "text": "Go up behind the feather cave and haul up the bar of the crown way, so the rangers can reach the crown."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "Half a rope. He kept it so short that nobody would steal it, and then he had to jump the last bit. I’ll put it in the log.", "emblem": "skull", "faction": "pineward_rangers", "equipment": true},
     {"id": "the_two_oclock_crossing", "title": "The Two O’Clock Crossing", "level": 15, "size": "normal", "giver": "hester_fenn", "requires": {"level": 13}, "summary": "Read the ferryman’s rates and move the waiting passengers along.", "offer": "They’re not wicked. They paid, and they’re waiting. But a person who waits two hundred years stops being careful about who they take hold of. Read them the rates, {name}. It says there that the dead go free, and I think nobody ever pointed it out.", "steps": [{"kind": "discover", "fixture": "ferrymans_rates", "text": "From Wayfarer’s Rest go 750 m north and a little west to the old slip at the Mist Ferry. Read the rates painted on the hull in the fare house."}, {"kind": "kill", "targets": ["ferry_passenger"], "count": 5, "text": "Defeat five waiting passengers in the Mist Ferry Cellars."}], "back": "Return to Hester Fenn at Wayfarer’s Rest.", "done": "“And only the one way.” Well. That’s honest. You don’t often see it on a price list.", "emblem": "letter", "faction": "order_of_the_dawnwarden"},
     {"id": "the_dead_go_free", "title": "The Dead Go Free", "level": 16, "size": "boss", "giver": "hester_fenn", "requires": {"level": 14, "done": ["the_two_oclock_crossing"]}, "summary": "Ring for the ferry and defeat the Last Ferryman.", "offer": "The gate to the landing opens for the bell and for nothing else. The rope hangs right beside it, at the bottom of the well. There’s a fellow who rings it, on the hour, and he won’t want you doing it at twenty past. Do it anyway. Then go down and tell the ferryman his shift is over.", "steps": [{"kind": "discover", "fixture": "bell_rope", "text": "In the cellars go from hull to hull, down through the rope walk and the hands’ quarters to the bottom of the well. Ring for the ferry at the rope beside the gate."}, {"kind": "kill", "targets": ["the_last_ferryman"], "count": 1, "text": "Go through the gate beside the bell rope and down to the landing. Defeat the Last Ferryman."}], "back": "Return to Hester Fenn at Wayfarer’s Rest.", "done": "He gave you his penny? Then that’s his fare paid. Thank you, {name}. I’ll go up there tonight and listen to nothing at all.", "emblem": "skull", "faction": "order_of_the_dawnwarden", "equipment": true},
-    {"id": "ten_boots", "title": "Ten Boots", "level": 16, "size": "normal", "giver": "jory_penhallow", "requires": {"level": 14}, "summary": "Read the angler’s notches and thin out the crocodiles under the bend.", "offer": "I don’t mind selling boots. But I like to sell them to a man who’ll wear them out. Go and see what he’s written down there, {name}, and make the place a bit less hungry. And lace yours up tight.", "steps": [{"kind": "discover", "fixture": "angler_tally", "text": "From Wayfarer’s Rest go 650 m north along the river to the slide at Crocodile Bend. Follow it down and read the notches in the willow root at the bottom of the sinkhole."}, {"kind": "kill", "targets": ["sink_crocodile"], "count": 4, "text": "Defeat four sinkhole crocodiles."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "“Twelve got away.” He told me that one was a trout.", "emblem": "paw", "faction": "valenport_yeomanry"},
-    {"id": "his_mother", "title": "His Mother", "level": 18, "size": "boss", "giver": "jory_penhallow", "requires": {"level": 16, "done": ["ten_boots"]}, "summary": "Open the root gate and defeat Old Mother Bend.", "offer": "She’s at the bottom, on a mudbank, behind a gate of roots that somebody sensible wedged shut. The wedge is in the nursery. I don’t say they planned it that way, {name}, but I’ve noticed that a crocodile never hurries, and it’s always early.", "steps": [{"kind": "discover", "fixture": "root_wedge", "text": "From the bottom of the sinkhole go through the willow roots and right into the hatchery. Pull the wedge on its far wall."}, {"kind": "kill", "targets": ["old_mother_bend"], "count": 1, "text": "Go back and through the green hall, past the root gate and down to the old bank. Defeat Old Mother Bend."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "Initials on it? Let me see. Oh, no. No, that’s only the maker’s mark. That’s one of my boots.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
+    {"id": "ten_boots", "title": "Ten Boots", "level": 16, "size": "normal", "giver": "jory_penhallow", "requires": {"level": 14}, "summary": "Read the angler’s notches and thin out the crocodiles under the bend.", "offer": "I don’t mind selling boots. But I like to sell them to a man who’ll wear them out. Go and see what he’s written down there, {name}, and make the place a bit less hungry. And lace yours up tight.", "steps": [{"kind": "discover", "fixture": "angler_tally", "text": "From Wayfarer’s Rest go 650 m north along the river to the slide at Crocodile Bend. Follow it down and read the notches in the willow root at the bottom of the sinkhole. Look twice at every log on the way."}, {"kind": "kill", "targets": ["sink_crocodile"], "count": 4, "text": "Defeat four sinkhole crocodiles."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "“Twelve got away.” He told me that one was a trout.", "emblem": "paw", "faction": "valenport_yeomanry"},
+    {"id": "his_mother", "title": "His Mother", "level": 18, "size": "boss", "giver": "jory_penhallow", "requires": {"level": 16, "done": ["ten_boots"]}, "summary": "Open the root gate and defeat Old Mother Bend.", "offer": "She’s at the bottom, on a mudbank, behind a gate of roots that somebody sensible wedged shut. You’ll have to stand beside it with your back to the water and knock the wedge out, {name}. I’ve noticed that a crocodile never hurries, and it’s always early.", "steps": [{"kind": "discover", "fixture": "root_wedge", "text": "From the bottom of the sinkhole go through the willow roots and the green hall to the root gate. Knock out the wedge beside it."}, {"kind": "kill", "targets": ["old_mother_bend"], "count": 1, "text": "Go through the root gate and down to the old bank. Defeat Old Mother Bend."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "Initials on it? Let me see. Oh, no. No, that’s only the maker’s mark. That’s one of my boots.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
     {"id": "good_teeth", "title": "Rats With Good Teeth", "level": 5, "size": "normal", "giver": "pell_harrow", "requires": {"level": 4}, "summary": "Clear the storm drains under the harbour.", "offer": "Something is chewing through my lamp stock from below. I put a crate over the hole. They ate the crate. Take the ladder in the harbour drain and thin them out, and I’ll stop charging people for the smell. If you meet people down there, they are not from the council.", "steps": [{"kind": "kill", "targets": ["cistern_rat"], "count": 6, "text": "Find the grate at the harbour drain, 180 m west of the market and a little north, and climb down. Defeat six cistern rats in the storm drains. They nest in the cellar south of the culvert."}], "back": "Return to Pell Harrow in Valenport.", "done": "Six? I counted nine on the stair this morning. Never mind. Three is a number I can live with.", "emblem": "skull", "faction": "valenport_merchant_senate"},
     {"id": "what_settled", "title": "What Settled", "level": 8, "size": "boss", "giver": "pell_harrow", "requires": {"level": 7, "done": ["good_teeth"]}, "summary": "Defeat Mother Silt and find what she sits on.", "offer": "My grandfather was the last man paid to keep the great cistern. He used to say the water was fine, it was what settled that worried him. There’s a wheel in the silt trap, he said, and behind the grate it lifts he had put something by. He never got back to it. Something was sitting on it.", "steps": [{"kind": "kill", "targets": ["mother_silt"], "count": 1, "text": "From the storm drains take the weir stair down to the great cistern. Follow the ledge to the grate in the east wall and defeat Mother Silt."}, {"kind": "discover", "fixture": "old_sluice", "text": "Turn the sluice wheel on the far side of the silt trap. It lifts the grate beside it."}], "back": "Return to Pell Harrow in Valenport.", "done": "So there was a wine cellar. He told my grandmother so. She married him for that, and called him a liar for forty years.", "emblem": "eye", "faction": "valenport_merchant_senate", "equipment": true},
     {"id": "a_light_on_no_chart", "title": "A Light on No Chart", "level": 4, "size": "boss", "giver": "ysolde_varre", "faction": "valenport_admiralty", "requires": {"level": 3}, "summary": "Put out the wreckers’ false light.", "offer": "Somebody is hanging a lamp on this coast to bring ships onto the rocks, and then goes through the pockets. I know where they sleep: Saltwick Cut, the old salt mine off the Causeway. If you see a lamp down there with nobody beside it, there is somebody beside it. Bring me the name of whoever trims that light.", "steps": [{"kind": "discover", "fixture": "saltwick_wreck_book", "text": "Leave Valenport by the land gate and follow the King’s Causeway east. About 400 m from the market a cut runs down into the hill, 70 m north of the road: Saltwick Cut. The wreckers live by the water at the bottom. Read their book beside the cook fire."}, {"kind": "kill", "targets": ["keziah_lanthorn"], "count": 1, "text": "Defeat Keziah Lanthorn at the false light, in the cave with the salt pool. From the wreckers’ quay a passage leads east to it, and so does the pillared hall with the lamp."}], "back": "Return to Ysolde Varre at the land gate in Valenport.", "done": "Keziah Lanthorn. Her father kept the lighthouse for thirty years, and he said she had steady hands. I shall have to write to him.", "emblem": "tower", "equipment": true},
@@ -9469,6 +9501,71 @@
       "done": "Then I’m coming too. Three years at this gate and all I’ve seen of the steppe is what sticks to a wheel.",
       "emblem": "eye",
       "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "one_silver_a_cup",
+      "title": "One Silver a Cup",
+      "level": 18,
+      "size": "normal",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 17
+      },
+      "summary": "Read the raiders’ price board in the oasis grotto and thin out the water sellers.",
+      "offer": "There’s a board with a price for water. A board, {name}! Go into the grotto below the oasis, read it, and knock down whoever stands beside it. The camp won’t. Nobody fights at the water, and nobody there can agree how far the water goes.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "grotto_prices",
+          "text": "From the Nomad Caravan Oasis go 110 m west and 135 m south, round to the cleft on the north side of the mesa. Past the gate keep left, and read the price board in the raiders’ camp."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_raider",
+            "blood_fang_bowman",
+            "blood_fang_bonecaller",
+            "water_toller",
+            "lion_keeper"
+          ],
+          "count": 5,
+          "text": "Defeat five of the Blood-Fang who sell the water in the Caravan Pool Grotto. They walk about in pairs, so choose your pair."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "One silver. Two for beasts. And free for lions, you say? Then she does know what’s right. She just won’t do it for anybody who can’t bite. Ask me about the one who [sells] it.",
+      "emblem": "letter",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "somebody_from_outside",
+      "title": "Somebody from Outside",
+      "level": 21,
+      "size": "boss",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 19,
+        "done": [
+          "one_silver_a_cup"
+        ]
+      },
+      "summary": "Defeat Urgha Seventh-Cup in the den below the oasis.",
+      "offer": "The seventh cup is for whoever’s still on the road. Urgha drank it, and then she sat down and charged for the rest. The camp is still talking about whether going in would count as fighting at the water. The outriders say that if somebody from outside did it, nobody would have to decide. I looked round the gate for somebody from outside, {name}, and there you were.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "urgha_seventh_cup"
+          ],
+          "count": 1,
+          "text": "In the Caravan Pool Grotto go past the blue spring and down the lions’ cleft to the Pride’s Den, or through the keeper’s hollow and the dry spring to its back door. Defeat Urgha Seventh-Cup. When the keeper lifts the horn, stop it, or the lionesses come."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "Good. The camp has decided, by the way. It took them until an hour after you’d done it. It would have been all right.",
+      "emblem": "skull",
+      "faction": "iron_tusk_clans",
+      "equipment": true
     },
     {
       "id": "the_courts_sightline",

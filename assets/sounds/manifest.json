@@ -798,6 +798,38 @@
    "take": "ambience/pick.t2",
    "mode": "split"
   },
+  "ambience/puff_burst_1.ogg": {
+   "seconds": 1.221,
+   "peak_db": -7.1,
+   "rms_db": -25.9,
+   "prompt": "The sound of a huge dry puffball mushroom bursting, one soft deep popping thud and then a long breathy puff of fine dust settling in a cave, no voices, no music",
+   "take": "ambience/puff_burst.t1",
+   "mode": "one"
+  },
+  "ambience/puff_burst_2.ogg": {
+   "seconds": 1.361,
+   "peak_db": -4.0,
+   "rms_db": -26.3,
+   "prompt": "The sound of a huge dry puffball mushroom bursting, one soft deep popping thud and then a long breathy puff of fine dust settling in a cave, no voices, no music",
+   "take": "ambience/puff_burst.t2",
+   "mode": "one"
+  },
+  "ambience/puff_swell_1.ogg": {
+   "seconds": 2.8,
+   "peak_db": -9.5,
+   "rms_db": -28.8,
+   "prompt": "The sound of a huge mushroom puffball slowly swelling tight, a soft leathery stretching creak that rises in pitch for two and a half seconds, in a quiet cave, no voices, no melody, no music",
+   "take": "ambience/puff_swell.t1",
+   "mode": "one"
+  },
+  "ambience/puff_swell_2.ogg": {
+   "seconds": 2.8,
+   "peak_db": -13.6,
+   "rms_db": -30.4,
+   "prompt": "The sound of a huge mushroom puffball slowly swelling tight, a soft leathery stretching creak that rises in pitch for two and a half seconds, in a quiet cave, no voices, no melody, no music",
+   "take": "ambience/puff_swell.t2",
+   "mode": "one"
+  },
   "ambience/saw_1.ogg": {
    "seconds": 2.4,
    "peak_db": -11.4,
@@ -4126,6 +4158,30 @@
    "take": "nest/opens_nest.t2",
    "mode": "one"
   },
+  "nest/opens_panel_1.ogg": {
+   "seconds": 2.4,
+   "peak_db": -6.8,
+   "rms_db": -23.1,
+   "prompt": "The sound of two hidden oak doors in a panelled wall flung open at once, one hard wooden bang, old hinges shrieking, the leaves thudding against stone, no voices, no music",
+   "take": "nest/opens_panel.t1",
+   "mode": "one"
+  },
+  "nest/opens_panel_2.ogg": {
+   "seconds": 2.4,
+   "peak_db": -4.7,
+   "rms_db": -22.9,
+   "prompt": "The sound of two hidden oak doors in a panelled wall flung open at once, one hard wooden bang, old hinges shrieking, the leaves thudding against stone, no voices, no music",
+   "take": "nest/opens_panel.t2",
+   "mode": "one"
+  },
+  "nest/opens_panel_3.ogg": {
+   "seconds": 2.4,
+   "peak_db": -7.7,
+   "rms_db": -23.1,
+   "prompt": "The sound of two hidden oak doors in a panelled wall flung open at once, one hard wooden bang, old hinges shrieking, the leaves thudding against stone, no voices, no music",
+   "take": "nest/opens_panel.t3",
+   "mode": "one"
+  },
   "nest/opens_sac_1.ogg": {
    "seconds": 1.6,
    "peak_db": -11.4,
@@ -4212,6 +4268,22 @@
    "rms_db": -33.1,
    "prompt": "The sound of dry twigs and bones rustling and crackling in a big animal nest as several creatures wake up and move about in it, close by, growing busier, no voices, no music",
    "take": "nest/stirs_nest.t2",
+   "mode": "one"
+  },
+  "nest/stirs_panel_1.ogg": {
+   "seconds": 3.316,
+   "peak_db": -13.0,
+   "rms_db": -30.2,
+   "prompt": "The sound of in an old manor house somebody scratches and knocks behind the oak panelling of a wall, soft hurried footsteps inside the wall, three muffled knocks, a wooden latch rattling, growing nearer, no voices, no music",
+   "take": "nest/stirs_panel.t1",
+   "mode": "one"
+  },
+  "nest/stirs_panel_2.ogg": {
+   "seconds": 3.6,
+   "peak_db": -3.4,
+   "rms_db": -32.3,
+   "prompt": "The sound of in an old manor house somebody scratches and knocks behind the oak panelling of a wall, soft hurried footsteps inside the wall, three muffled knocks, a wooden latch rattling, growing nearer, no voices, no music",
+   "take": "nest/stirs_panel.t2",
    "mode": "one"
   },
   "nest/stirs_sac_1.ogg": {
