@@ -1,5 +1,5 @@
 {
-  "note": "Pale veils drifting over barrows and old walls at night, a heart-light in each (bible 03: will-o'-the-wisps over barrows).",
+  "note": "Pale veils drifting over barrows and old walls at night, a heart-light in each (bible 03: will-o'-the-wisps over barrows). Always one: whoever has no magic weapon cannot hurt it and has to walk away.",
   "id": "grave_wisps",
   "name": "Grave-wisps",
   "patrol": {
@@ -22,7 +22,7 @@
       "creature": "grave_wisp",
       "count": [
         1,
-        2
+        1
       ]
     }
   ]

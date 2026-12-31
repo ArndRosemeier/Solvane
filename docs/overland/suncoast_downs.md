@@ -28,9 +28,9 @@ the end of his trail.
 | New groups a day later | 0 to 3% | 13 to 39% |
 | Groups on a wild walk | 32 to 48 | 13 to 29 |
 | The dead by night | almost never met | on every wild walk, seen from 44 m |
-| Most enemies at once | 7 | 4 |
+| Most enemies at once | 7 | 3 |
 
-What is left: three at once beside the robbers' front lines, and up to four where two pairs of harpies hunt side by side. With few
+What is left: three at once beside the robbers' front lines and where two small groups stand close. With few
 monsters the walk west is quiet for up to 209 s.
 
 ## Nobody has played yet
@@ -39,3 +39,9 @@ monsters the walk west is quiet for up to 209 s.
 - Dusk itself: harpies on their way home while the dead come out.
 - The company of eight crossing: something to hide from at these levels, not to fight.
 - Whether the signs tell early enough that robbers are in.
+
+## Fights
+
+`combat-sim --region suncoast_downs`: every ordinary fight, one enemy or a pair, is won by every class alone but one kind. A grave wisp is hurt only by magic, spells and pets,
+so a fighter without a magic weapon has to walk away from it. That is meant: it shines from afar, is always alone and stays near its barrow. Three robbers and more, the war
+on the causeway and the harpy matriarch are for company.

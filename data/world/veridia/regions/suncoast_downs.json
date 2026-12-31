@@ -97,7 +97,7 @@
       ],
       "who": [
         {
-          "recipe": "cliff_bandit_lurkers",
+          "recipe": "downs_robbers",
           "sign": "robbers",
           "weight": 3,
           "active": [
@@ -131,7 +131,7 @@
           "weight": 2
         },
         {
-          "recipe": "cliff_bandit_lurkers",
+          "recipe": "downs_robbers",
           "sign": "robbers",
           "weight": 1,
           "active": [
@@ -171,7 +171,7 @@
       "most": 4,
       "who": [
         {
-          "recipe": "cliff_bandit_lurkers",
+          "recipe": "downs_robbers",
           "sign": "robbers",
           "weight": 3,
           "active": [
@@ -259,7 +259,7 @@
           ]
         },
         {
-          "recipe": "cliff_bandit_lurkers",
+          "recipe": "downs_robbers",
           "sign": "robbers",
           "weight": 2
         },
