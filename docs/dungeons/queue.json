@@ -273,8 +273,8 @@
    "levels": [10, 14],
    "situation": "A gang of toll collectors rules a street under the city.",
    "danger": "A whistle calls the next collectors. A whistler can be stopped.",
-   "neutral": "Dilly Hoop from the first task, with a stall, after her deal.",
-   "first": "The gang and its dues stay. Dilly Hoop comes here only after her deal."
+   "neutral": "A stallholder of the street, who pays the dues like everybody and sells to whoever comes.",
+   "first": "The gang and its dues stay. Dilly Hoop does not come here: the ale thieves' den has no deal, she fights to the end."
   },
   {
    "id": "drowned_dynamo",
