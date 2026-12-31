@@ -1,0 +1,25 @@
+{
+  "note": "Wherever a clearing can be held by two.",
+  "homes": {
+    "glade": 1.0,
+    "fallen_giant": 0.9,
+    "tor": 0.9,
+    "outcrop": 0.8,
+    "thicket": 0.6,
+    "wood_edge": 0.4,
+    "watch_post": 0.8
+  },
+  "avoids": {
+    "town": 150,
+    "road": 30
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 180,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}
