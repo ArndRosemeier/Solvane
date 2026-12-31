@@ -1084,10 +1084,12 @@ impl DelveSetPlan {
 
         let hazards = Vent::place_all(self.hazards, world)?;
 
-        let clues = self.clues.into_iter().map(|c| c.spawn(world, host)).collect::<EngineResult<_>>()?;
+        let mut looks = clues::Looks::default();
+        let clues = self.clues.into_iter().map(|c| c.spawn(world, host, &mut looks)).collect::<EngineResult<_>>()?;
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(DelveSet {
             clues,
+            looks,
             seen: host.opened_fixtures().len(),
             turns: host.door_turns(),
             moving: Vec::new(),
@@ -1380,6 +1382,7 @@ pub struct DelveSet {
     turns: usize,
     moving: Vec<usize>,
     clues: Vec<clues::LiveClues>,
+    looks: clues::Looks,
     hazards: Vec<LiveVent>,
     /// What of it was heard since it was last asked, and where.
     heard: Vec<(&'static str, Vec3)>,
@@ -1451,7 +1454,7 @@ impl DelveSet {
         }
         self.clock_s = (self.clock_s + dt) % 3600.;
         for c in &mut self.clues {
-            c.sync(world, host, who, self.clock_s, dt)?;
+            c.sync(world, &mut self.looks, host, who, self.clock_s, dt)?;
         }
         for f in &mut self.hazards {
             let phase = host.hazard_phase(f.id()).unwrap_or(HazardPhase::Dormant);

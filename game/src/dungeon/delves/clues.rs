@@ -33,6 +33,55 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 }
 "#;
 
+/// The materials of all clues of the world. Engine holds 512 of them and there are more clues than
+/// that, so whoever stands out has one of its own only as long as it does.
+#[derive(Default)]
+pub(super) struct Looks {
+    /// Of all that nobody has noticed: the light of its own, and the material.
+    resting: Vec<(f32, CustomMaterialId)>,
+    /// Those that nobody wears at the moment.
+    spare: Vec<CustomMaterialId>,
+}
+
+fn look(more: f32, glow: f32) -> CustomMaterial {
+    CustomMaterial::new("clue", LOOK).param(0, [more, glow, 0., 0.])
+}
+
+impl Looks {
+    fn resting(&mut self, world: &mut World, glow: f32) -> EngineResult<CustomMaterialId> {
+        if let Some((_, id)) = self.resting.iter().find(|(g, _)| *g == glow) {
+            return Ok(*id);
+        }
+        let id = world.add_material(look(0., glow))?;
+        self.resting.push((glow, id));
+        Ok(id)
+    }
+
+    /// Shows `sign` brighter by `more`, 0 for as it is.
+    fn show(&mut self, world: &mut World, sign: &mut LiveSign, more: f32) -> EngineResult<()> {
+        if more <= 0. {
+            if let Some(own) = sign.own.take() {
+                self.spare.push(own);
+                let rest = self.resting(world, sign.glow)?;
+                world.set_custom_material(sign.entity, rest)?;
+            }
+            return Ok(());
+        }
+        if let Some(own) = sign.own {
+            return world.set_material_param(own, 0, [more, sign.glow, 0., 0.]);
+        }
+        let own = match self.spare.pop() {
+            Some(id) => {
+                world.set_material_param(id, 0, [more, sign.glow, 0., 0.])?;
+                id
+            }
+            None => world.add_material(look(more, sign.glow))?,
+        };
+        sign.own = Some(own);
+        world.set_custom_material(sign.entity, own)
+    }
+}
+
 /// The floor's height at (x, z) of the secret's own frame, over its foot.
 pub(super) type Floor<'a> = &'a dyn Fn(f32, f32) -> f32;
 
@@ -93,26 +142,24 @@ impl Clues {
         Ok(signs)
     }
 
-    pub fn spawn(self, world: &mut World, host: &Host) -> EngineResult<LiveClues> {
+    pub fn spawn(self, world: &mut World, host: &Host, looks: &mut Looks) -> EngineResult<LiveClues> {
         let mut signs = vec![];
-        let mut looks = vec![];
         let to_world = |p: Vec3| self.base.to_matrix().transform_point3(p);
         for s in self.signs {
             let glow = if s.kind == Some(Clue::Light) { 3.5 } else { 0. };
-            let look = world.add_material(CustomMaterial::new("clue", LOOK).param(0, [0., glow, 0., 0.]))?;
             let mut at = s.at;
             at.position = to_world(s.at.position);
             at.yaw_degrees += self.base.yaw_degrees;
             let entity = world.place_prepared(s.mesh, at)?;
             world.set_passable(entity, true)?;
-            world.set_custom_material(entity, look)?;
-            looks.push((look, glow));
+            let rest = looks.resting(world, glow)?;
+            world.set_custom_material(entity, rest)?;
             let lamp = (s.kind == Some(Clue::Light))
                 .then(|| world.add_lamp(Lamp::point(to_world(CRACK_LIGHT), rgb(FIRELIGHT[0], FIRELIGHT[1], FIRELIGHT[2]), 0.5, 2.6)))
                 .transpose()?;
-            signs.push(LiveSign { entity, at, sways: s.kind == Some(Clue::Draught), stays: s.stays, lamp });
+            signs.push(LiveSign { entity, at, sways: s.kind == Some(Clue::Draught), stays: s.stays, lamp, glow, own: None });
         }
-        let mut live = LiveClues { id: self.id, foot: self.base.position, signs, looks, out: 0., told: 0., shown: true };
+        let mut live = LiveClues { id: self.id, foot: self.base.position, signs, out: 0., told: 0., shown: true };
         if host.mechanism_open(&live.id) {
             live.show(world, false)?;
         }
@@ -129,14 +176,17 @@ struct LiveSign {
     sways: bool,
     stays: bool,
     lamp: Option<LampId>,
+    /// Light of its own.
+    glow: f32,
+    /// The material it wears while it stands out.
+    own: Option<CustomMaterialId>,
 }
 
 pub(super) struct LiveClues {
     id: String,
     foot: Vec3,
     signs: Vec<LiveSign>,
-    looks: Vec<(CustomMaterialId, f32)>,
-    /// How far they stand out, 0 to 1, and what the materials were told last.
+    /// How far they stand out, 0 to 1, and how far they were shown to last.
     out: f32,
     told: f32,
     /// Whether those that hang on the wall are there: they go when it turns.
@@ -144,10 +194,11 @@ pub(super) struct LiveClues {
 }
 
 impl LiveClues {
-    pub fn sync(&mut self, world: &mut World, host: &Host, who: PlayerId, clock_s: f32, dt: f32) -> EngineResult<()> {
+    pub fn sync(&mut self, world: &mut World, looks: &mut Looks, host: &Host, who: PlayerId, clock_s: f32, dt: f32) -> EngineResult<()> {
         let near = host.player(who).is_some_and(|p| Vec3::from_array(p.feet).distance(self.foot) < TENDED_M);
         if !near {
-            return Ok(());
+            self.out = 0.;
+            return self.stand_out(world, looks);
         }
         let open = host.mechanism_open(&self.id);
         if self.shown == open {
@@ -156,18 +207,24 @@ impl LiveClues {
         let to = if !open && host.noticed(who, &self.id) { 1. } else { 0. };
         let step = dt / COMES_OUT_S;
         self.out += (to - self.out).clamp(-step, step);
-        if self.out != self.told {
-            self.told = self.out;
-            let more = smoothstep(0., 1., self.out) * STANDS_OUT;
-            for &(look, glow) in &self.looks {
-                world.set_material_param(look, 0, [more, glow, 0., 0.])?;
-            }
-        }
+        self.stand_out(world, looks)?;
         for s in self.signs.iter().filter(|s| s.sways && self.shown) {
             // It breathes: a long swell with a flutter on it.
             let blows = 0.55 + 0.45 * (clock_s * 0.9).sin();
             let sway = 5. + 11. * blows + 3.5 * blows * (clock_s * 7.3).sin();
             world.set_place(s.entity, s.at.with_pitch_deg(-sway))?;
+        }
+        Ok(())
+    }
+
+    /// Shows them as far out as they are.
+    fn stand_out(&mut self, world: &mut World, looks: &mut Looks) -> EngineResult<()> {
+        if self.out != self.told {
+            self.told = self.out;
+            let more = smoothstep(0., 1., self.out) * STANDS_OUT;
+            for s in &mut self.signs {
+                looks.show(world, s, more)?;
+            }
         }
         Ok(())
     }
@@ -439,6 +496,41 @@ mod tests {
     use super::*;
     use crate::dungeon::delves::false_wall::{FalseWall, Paints};
     use solvane_areas::dungeon::DoorwayFrame;
+
+    /// Each clue once had a material of its own. The dungeons grew to 552 of them, Engine holds
+    /// 512, and no world loaded any more (1.263 to 1.265).
+    #[test]
+    fn clues_share_their_materials_and_give_them_back() {
+        let (mut world, mut looks) = (World::new(), Looks::default());
+        let bit = Shape::box_at((0., 0., 0.), (0.1, 0.1, 0.1), rgb(200, 200, 200)).unwrap();
+        let mut signs: Vec<LiveSign> = (0..600)
+            .map(|i| {
+                let glow = if i % 9 == 0 { 3.5 } else { 0. };
+                let entity = world.spawn(bit.clone());
+                let rest = looks.resting(&mut world, glow).unwrap();
+                world.set_custom_material(entity, rest).unwrap();
+                LiveSign { entity, at: Place::new(0., 0., 0.), sways: false, stays: true, lamp: None, glow, own: None }
+            })
+            .collect();
+        assert_eq!(world.custom_material_count(), 2);
+        // Two at a time stand out, each as far as it is itself, on a walk past all of them.
+        for two in signs.chunks_mut(2) {
+            looks.show(&mut world, &mut two[0], 0.2).unwrap();
+            looks.show(&mut world, &mut two[1], 0.4).unwrap();
+            looks.show(&mut world, &mut two[0], 0.3).unwrap();
+            for (s, more) in two.iter().zip([0.3, 0.4]) {
+                assert_eq!(world.custom_material(s.own.unwrap()).unwrap().params[0], [more, s.glow, 0., 0.]);
+            }
+            for s in two {
+                looks.show(&mut world, s, 0.).unwrap();
+                assert!(s.own.is_none());
+            }
+        }
+        assert_eq!(world.custom_material_count(), 4);
+        for (glow, id) in looks.resting {
+            assert_eq!(world.custom_material(id).unwrap().params[0], [0., glow, 0., 0.], "nobody turns up what all wear");
+        }
+    }
 
     /// A floor that is not level, so that whatever lies on it has to follow.
     fn hilly(x: f32, z: f32) -> f32 {
