@@ -608,7 +608,12 @@ fn great_ones_live_there(life: &LifeData, rules: &Rules, looks: &CreatureLooks) 
 pub fn load_rares(data: &Path, map_id: &str) -> Result<Vec<Rare>, String> {
     let path = data.join("world").join(map_id).join("rares.json");
     let file: RaresFile = solvane_base::files::read_json(&path)?;
-    Ok(file.rares)
+    let mut seen = std::collections::HashSet::new();
+    match file.rares.iter().find(|r| !seen.insert(r.named.as_str())) {
+        // Two agents' merges left one there twice more than once: the older line names a recipe that is gone.
+        Some(twice) => Err(format!("rares.json lists {} twice: keep the line whose recipe still lives there", twice.named)),
+        None => Ok(file.rares),
+    }
 }
 
 /// Puts each named rare in a planned camp of its recipe and region
