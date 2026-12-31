@@ -33,14 +33,16 @@ pub struct MobTradesFile {
 pub enum Answer {
     /// It is a cast long enough to be broken, or hidden from.
     Interrupt,
-    /// Go out of its reach, or out of sight, before it lands.
+    /// Go out of its reach or out of sight before it lands, or off the ground it works on.
     StepAside,
     /// Kill or hold whoever does it before the others: it helps their friends.
     KillFirst,
     /// Go close, or stay close: it needs room.
     CloseIn,
-    /// Do not let it get behind you.
+    /// Do not let it stay behind you: turn round before it lands.
     KeepFacing,
+    /// Turn your back before it lands.
+    LookAway,
     /// Wait until it is over, or fight somebody else meanwhile.
     WaitItOut,
 }
@@ -64,7 +66,7 @@ pub struct MobTrade {
     /// Where it fights from (its reach when absent).
     #[serde(default)]
     pub behaviour: Option<Behaviour>,
-    /// Abilities of `mobs.json` families it has too, by id. Loading puts
+    /// Abilities of `mobs.json` families and of other trades it has too, by id. Loading puts
     /// them into `abilities`.
     #[serde(default)]
     pub borrows: Vec<String>,
@@ -88,12 +90,13 @@ fn one() -> f32 {
 impl MobTradesFile {
     /// Puts the borrowed abilities into every trade.
     pub(crate) fn borrow(&mut self, families: &[FamilyDef]) -> Result<(), LoadError> {
+        let own: Vec<Ability> = self.trades.iter().flat_map(|t| t.abilities.iter().cloned()).collect();
         for t in &mut self.trades {
             let mut kit = Vec::with_capacity(t.borrows.len() + t.abilities.len());
             for id in &t.borrows {
-                let Some(a) = families.iter().flat_map(|f| &f.abilities).find(|a| &a.id == id) else {
+                let Some(a) = families.iter().flat_map(|f| &f.abilities).chain(&own).find(|a| &a.id == id) else {
                     return err(format!(
-                        "mob_trades.json `{}`: borrows `{id}`, which no family of mobs.json has",
+                        "mob_trades.json `{}`: borrows `{id}`, which no family of mobs.json and no trade has",
                         t.id
                     ));
                 };
@@ -247,12 +250,14 @@ impl Rules {
         };
         let fits = match answer {
             Answer::Interrupt => a.cast >= SLOWEST_ANSWER_S,
-            Answer::StepAside => a.cast >= SLOWEST_ANSWER_S && a.dodgeable,
+            Answer::StepAside => a.cast >= SLOWEST_ANSWER_S && a.dodgeable || a.effects.ground.is_some(),
+            Answer::LookAway => a.dodgeable && a.requires.contains(&Condition::TargetFaces),
+            Answer::KeepFacing => a.dodgeable && a.requires.contains(&Condition::TargetTurnsBack),
             _ => true,
         };
         if !fits {
             return err(format!(
-                "{what}: nobody can {answer:?} it: it needs a cast of {SLOWEST_ANSWER_S} s (and `dodgeable` to step aside)"
+                "{what}: nobody can {answer:?} it: it needs a cast of {SLOWEST_ANSWER_S} s, `dodgeable` as well to step aside, and `target_faces` or `target_turns_back` in `requires` to turn"
             ));
         }
         Ok(())

@@ -251,6 +251,9 @@ fn effects_present(a: &Ability) -> Vec<&'static str> {
     add(threat.is_some_and(|t| t.wipe), "wipe");
     add(threat.is_some_and(|t| t.drop_pct > 0.0), "threat_drop");
     add(e.resurrect.is_some(), "resurrect");
+    add(e.raise_fallen.is_some(), "raise_fallen");
+    add(e.ground.is_some(), "ground");
+    add(e.alarm, "alarm");
     add(e.summon_remains.is_some(), "summon_remains");
     add(e.pick_lock, "pick_lock");
     add(e.portal.is_some(), "portal");

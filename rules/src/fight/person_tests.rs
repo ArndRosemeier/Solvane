@@ -86,3 +86,30 @@ fn somebody_with_a_bow_walks_round_the_room_and_not_into_its_corner() {
     }
     assert!(walked > 30. && cornered < 200, "walked {walked} m, {cornered} of 600 steps in a corner");
 }
+
+/// How often a bard sings the crowd to sleep in the first 2 s, with enemies `m` metres off that cannot come.
+fn lullabies(m: f32) -> usize {
+    let mut f = world();
+    f.enable_events();
+    let me = f.add_unit(player("bard", 30), Side::Players, 0.);
+    f.play(me, Person::new(Hands::PERFECT, Focus::Weakest, None, None));
+    f.engage();
+    for _ in 0..2 {
+        let o = f.add_unit(mob("humanoid", 30), Side::Mobs, m);
+        f.aggro(o, me);
+        f.set_controlled(o, true);
+    }
+    let mut sung = 0;
+    for _ in 0..40 {
+        f.step();
+        let used = f.take_events().into_iter().filter(|e| matches!(e, FightEvent::Used { ability, .. } if ability.as_str() == "kelins_lullaby"));
+        sung += used.count();
+    }
+    sung
+}
+
+#[test]
+fn nobody_sings_a_room_to_sleep_that_is_out_of_reach_or_used_to_it() {
+    assert_eq!(lullabies(25.), 0);
+    assert!(lullabies(8.) <= 3);
+}

@@ -22,6 +22,8 @@
 mod lessons;
 mod flight;
 mod friends;
+mod ground;
+pub use ground::Patch;
 mod lunge;
 pub use flight::{Flight, TAKES_WING};
 pub use lunge::{Lunge, Posture};
@@ -217,6 +219,8 @@ pub enum CastStop {
     OutOfSight,
     /// The pool ran dry before the cast was done.
     OutOfPower,
+    /// The target turned round in time (`target_faces`, `target_turns_back`).
+    TurnedAway,
 }
 
 /// Something that happened in the fight: the one stream the game's
@@ -323,6 +327,27 @@ pub enum FightEvent {
     },
     Revived {
         unit: UnitId,
+    },
+    /// A fallen mob got up again where it lay (its `Revived` came just before).
+    Raised {
+        unit: UnitId,
+        by: UnitId,
+    },
+    /// Something lies on the ground: harmless for `delay` seconds, then it
+    /// works for `seconds` (`Effects::ground`).
+    GroundLaid {
+        id: u32,
+        by: UnitId,
+        /// `fx.json` `ground`.
+        kind: String,
+        at: Pos,
+        radius: f32,
+        delay: f32,
+        seconds: f32,
+    },
+    /// Patch `id` is over, or burns now as another.
+    GroundGone {
+        id: u32,
     },
 }
 
@@ -464,6 +489,10 @@ pub struct Unit {
     aggro_off: bool,
     /// The alarm of its den is up. Mutate only via `Fight::set_alarmed`.
     alarmed: bool,
+    /// Raised (`Effects::raise_fallen`) since it last came into the world.
+    raised: bool,
+    /// Which way it looks (degrees), for a player. Without it a unit looks at its target.
+    yaw_deg: Option<f32>,
     /// Host-authorised travel only. Independent of aggro and status effects.
     journey: Option<(Pos, f32)>,
     unhurt: bool,
@@ -642,6 +671,8 @@ impl Unit {
             swings: Swings::On,
             aggro_off: false,
             alarmed: false,
+            raised: false,
+            yaw_deg: None,
             journey: None,
             unhurt: false,
             close: false,
@@ -683,6 +714,8 @@ impl Unit {
             swings: Swings::Off,
             aggro_off: false,
             alarmed: false,
+            raised: false,
+            yaw_deg: None,
             journey: None,
             unhurt: false,
             close: false,
@@ -868,6 +901,9 @@ struct Ctx {
 /// How a tick of damage or healing over time lands.
 const TICK: Ctx = Ctx { spell: true, threat_mult: 1.0, depth: 0, periodic: true, auto: false };
 
+/// How ground lands on whoever stands in it.
+const GROUND: Ctx = Ctx { spell: true, threat_mult: 1.0, depth: 1, periodic: false, auto: false };
+
 #[cfg(test)]
 fn test_ctx() -> Ctx {
     Ctx { spell: false, threat_mult: 1., depth: 0, periodic: false, auto: false }
@@ -922,6 +958,12 @@ pub struct Fight<'r> {
     /// Mutate only via unit lifecycle seams (`add_unit_at`, `revive`,
     /// `recycle_unit`, `mark_dead`, `park_unit`, `apply_mirror`).
     alive_units: std::collections::BTreeSet<UnitId>,
+    /// Mobs that fell in this fight and still lie where they can be raised.
+    /// Mutate only where one dies, comes back or is buried (`fight/ground.rs`).
+    fallen: std::collections::BTreeSet<UnitId>,
+    /// What lies on the ground, and how many patches there have been (their ids).
+    ground: Vec<Patch>,
+    patches_laid: u32,
     /// Player-side unit slots (players and player pets), kept small for `calm`.
     player_units: Vec<UnitId>,
     /// Units somebody plays, with their hands ([`person`]): the simulator's
@@ -986,6 +1028,9 @@ impl<'r> Fight<'r> {
             passages: Default::default(),
             alive_units: Default::default(),
             lives: Vec::new(),
+            fallen: Default::default(),
+            ground: Vec::new(),
+            patches_laid: 0,
             player_units: Vec::new(),
             people: Default::default(),
         }
@@ -1312,8 +1357,10 @@ impl<'r> Fight<'r> {
     /// Back on its feet with this share of its health (a revival, a respawn).
     pub fn revive(&mut self, id: UnitId, hp_share: f32) {
         self.disengage(id);
+        self.fallen.remove(&id);
         let u = &mut self.units[id];
         u.alive = true;
+        u.raised = false;
         u.hp = 1.0;
         u.cast = None;
         u.statuses.clear();
@@ -1415,6 +1462,7 @@ impl<'r> Fight<'r> {
     fn mark_dead(&mut self, id: UnitId) {
         self.leave_quarrels(id);
         self.alive_units.remove(&id);
+        self.fallen.remove(&id);
         if let Some(pet) = self.units[id].pet.take() {
             self.dismiss_pet(pet);
         }
@@ -2361,6 +2409,9 @@ impl<'r> Fight<'r> {
             Condition::NotAlone => !self.alone(user),
             Condition::AlarmUp => u.alarmed,
             Condition::AlarmDown => !u.alarmed,
+            Condition::FriendFallen { m } => self.fallen_friend(user, *m).is_some(),
+            Condition::TargetFaces => target.is_some_and(|t| self.looks_toward(t, user)),
+            Condition::TargetTurnsBack => target.is_some_and(|t| self.turns_back(t, user)),
             Condition::Any { of } => of.iter().any(|c| self.check(user, target, c)),
             Condition::All { of } => of.iter().all(|c| self.check(user, target, c)),
         }
@@ -2682,6 +2733,9 @@ impl<'r> Fight<'r> {
         if ab.spell && !off {
             self.fire_procs(user, target, Trigger::OnCast, ctx);
         }
+        if let Some(d) = &ab.effects.damage {
+            self.kindle(user, self.units[target].pos, 0.0, d.dtype);
+        }
         if self.events.is_some() {
             self.cause = outer;
         }
@@ -2857,6 +2911,12 @@ impl<'r> Fight<'r> {
                     true
                 });
             }
+        }
+        if let Some(g) = &fx.ground {
+            self.lay_ground(user, target, g);
+        }
+        if let Some(r) = &fx.raise_fallen {
+            self.raise_fallen(user, r);
         }
         if let Some(p) = &fx.summon {
             self.summon(user, p).expect("summon validated at load");
@@ -3081,6 +3141,7 @@ impl<'r> Fight<'r> {
         if self.units[id].hp <= 0.0 {
             let owner = self.pet_owner(id);
             self.mark_dead(id);
+            self.mourn(id);
             let n = self.units[id].sheet.name.clone();
             self.say(|| format!("{n} dies ({cause:?})"));
             self.emit(|_| FightEvent::Died {
@@ -4297,9 +4358,20 @@ impl<'r> Fight<'r> {
         if self.bounds.is_some() {
             self.clamp_positions();
         }
+        self.tick_ground();
         self.cause = None;
         if let Some(before) = before {
             self.statuses_gone(before);
+        }
+    }
+
+    /// What lies on the ground works on whoever stands in it (`Effects::ground`).
+    fn tick_ground(&mut self) {
+        for d in self.ground_due() {
+            for id in d.inside {
+                self.cause = d.cause.clone();
+                self.apply_effects(d.by, id, &d.fx.inside, GROUND);
+            }
         }
     }
 
@@ -4366,6 +4438,8 @@ impl<'r> Fight<'r> {
             Some(CastStop::InvalidTarget)
         } else if self.transit_blocks(id, c.target) {
             Some(CastStop::InvalidTarget)
+        } else if dodgeable && self.turned_round(id, &c.ability, c.target) {
+            Some(CastStop::TurnedAway)
         } else if !self.can_pay(id, &c.ability) {
             // Songs or a foe drained the pool meanwhile.
             Some(CastStop::OutOfPower)
@@ -5016,6 +5090,7 @@ fn fx_is_empty(fx: &Effects) -> bool {
         && !fx.interrupt
         && fx.movement.is_none()
         && fx.cleanse.is_none()
+        && fx.ground.is_none()
 }
 
 fn ctx_with_threat(ctx: Ctx, fx: &Effects) -> Ctx {
