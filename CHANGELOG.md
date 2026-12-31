@@ -11,6 +11,26 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Everybody in the hills there comes alone or in pairs, robbers and crabs too, and right outside the town the beasts stand farther apart, so one fight stays one fight.
 - For makers: a start town may set its own `gap_m` in `starter_rings.json`.
 
+## 1.338 (2026-12-31)
+
+- The game starts again: the hills of Khaz-Dûrn had one word too many in the wild animals' file. The two billy goats have portraits, and the world map shows the new hills.
+- The lamps of the Lamp Tree hang from its branches instead of in the air under them, and the Cold Beacon stands in the open.
+
+## 1.337 (2026-12-31)
+
+- For makers: the walk through a region goes round the doors of the Circle of Nations; one near Cinderwick had stepped through and counted another land's enemies.
+
+## 1.336 (2026-12-31)
+
+- The game starts again: the glow of camp fires, one for every fire of the world, was more than Engine can hold. It comes back for the fires near you.
+
+## 1.335 (2026-12-31)
+
+- By night smugglers carry crates from Contraband Cove inland, two of them with a lantern, and bury them at one of three places. Follow them without being seen
+  and you know where to dig.
+- What you dug up there is buried again after three days, with something else in it.
+- For makers: `smugglers` in a region's file and `fills_h` on a trail ([docs/overland/traps.md](docs/overland/traps.md)).
+
 ## 1.334 (2026-12-31)
 
 - For makers: the queue of regions names the quick tests that read a region's data.

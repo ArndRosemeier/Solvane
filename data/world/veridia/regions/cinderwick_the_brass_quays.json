@@ -193,8 +193,9 @@
       "prints": ["boot", "drag"],
       "signs": ["twig"],
       "cunning": "easy",
-      "to": [[-2000, 3300], [-2100, 3420], [-2050, 3500]],
-      "leads": {"buried": "Smugglers' crate"}
+      "to": [[-2000, 3560], [-2100, 3420], [-2050, 3500]],
+      "leads": {"buried": "Smugglers' crate"},
+      "fills_h": 72
     },
     {
       "id": "sailcloth",
@@ -237,5 +238,6 @@
       "to": [[-1130, 3230], [-1620, 3110], [-900, 3330]],
       "leads": {"buried": "Last Shift pay chest"}
     }
-  ]
+  ],
+  "smugglers": [{"recipe": "cove_smugglers", "trail": "cove_crate", "from": [-2193, 3380], "load": "assets/props/pockets/prop_crate.glb", "idle": 1}]
 }

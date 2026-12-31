@@ -34,6 +34,7 @@ mod holders;
 pub use holders::{held_camps, newcomers, HeldBy, HeldPlace, Holder, Holding};
 pub mod roads;
 pub mod signs;
+pub mod smugglers;
 pub mod trails;
 pub mod traps;
 use trails::{Trail, TrailRules};
@@ -103,6 +104,9 @@ pub struct RegionLife {
     /// Trails that lead somewhere, for whoever has the eyes for them.
     #[serde(default)]
     pub trails: Vec<Trail>,
+    /// Who carries what by night to something buried at a trail's end.
+    #[serde(default)]
+    pub smugglers: Vec<smugglers::SmugglerLine>,
     /// What circles over its dead; else gulls near the sea and crows (ravens) inland.
     #[serde(default)]
     pub birds: Option<SkyBird>,
@@ -675,7 +679,7 @@ impl LifeData {
         let times = r.life.iter().filter_map(|l| l.active.as_ref()).chain(r.at_places.iter().filter_map(|a| a.active.as_ref()));
         why.extend(times.flat_map(|t| crate::places::time_faults(t)).map(|f| format!("region {id}: {f}")));
         why.extend(r.holders.iter().flat_map(|h| h.faults(id, self)));
-        why.extend(r.trap_faults(id, self, map));
+        why.extend(r.trap_faults(id, self, map).into_iter().chain(r.smuggler_faults(id, self, map)));
     }
 
     /// When the camps of `recipe` are out in `region`: the region's own word, else their habitat's.
@@ -1075,6 +1079,8 @@ pub struct PlannedCamp {
     pub beat: Option<roads::Beat>,
     /// Its first one has a lantern burning at night.
     pub lantern: bool,
+    /// What its first one carries from the start of the round to its last point (a .glb).
+    pub carries: Option<String>,
 }
 
 /// Everything the plan put on the land: the habitat pockets and the camps.
@@ -1376,7 +1382,8 @@ fn plan_camps_scoped(
     let (hidden, hidden_short) = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
     // Last, so that no constant home moves (or loses its save key) for them.
     // The packs keep clear of them, in the game as in a survey.
-    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
+    let mut held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
+    held.extend(smugglers::plan(continent, life, field, levels, seed, &mut out)?);
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);
@@ -1891,6 +1898,7 @@ impl StartRing<'_> {
                 window: Some([r.every_s, r.out_s, phase]),
                 beat: None,
                 lantern: false,
+                carries: None,
             });
         }
         Ok(())
@@ -2279,6 +2287,17 @@ pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
         && continent
             .road_at(p[0], p[1])
             .is_none_or(|r| r.distance > r.width_m)
+}
+
+/// The places of a patrol's people in the file: two abreast, staggered, `f` metres apart.
+fn in_file(mobs: &mut [PlannedMob], f: f32) {
+    for (i, m) in mobs.iter_mut().enumerate() {
+        m.at = [
+            if i % 2 == 1 { f * 0.65 } else { 0.0 },
+            (i / 2) as f32 * f + (i % 2) as f32 * f * 0.35,
+        ];
+        m.yaw_deg = 0.0;
+    }
 }
 
 /// Land a walker may cross, roads included: off the coast and authored
@@ -2703,14 +2722,7 @@ pub(crate) fn make(
     });
     let patrol = match &recipe.patrol {
         Some(p) => {
-            // Its places in the file: two abreast, staggered, `file_m` apart.
-            let f = p.file_m;
-            for (i, m) in mobs.iter_mut().enumerate() {
-                m.at = [
-                    if i % 2 == 1 { f * 0.65 } else { 0.0 },
-                    (i / 2) as f32 * f + (i % 2) as f32 * f * 0.35,
-                ];
-            }
+            in_file(&mut mobs, p.file_m);
             let own = |q: P2| field.takes(continent, lvl, q) && !continent.map.war_ground().near(q, 0.0);
             let walk = if p.road {
                 road_round(continent, at, p, &mut rng, &own)?
@@ -2764,6 +2776,7 @@ pub(crate) fn make(
         window: None,
         beat: None,
         lantern: recipe.lantern,
+        carries: None,
     })
 }
 
