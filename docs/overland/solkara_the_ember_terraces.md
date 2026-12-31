@@ -32,20 +32,21 @@ Targets for both sights: `calibration/solkara_sights/`.
 
 | | Before (1.299) | After |
 | --- | --- | --- |
-| Walks that break no principle | 1 of 16 | 6 of 16 |
-| Hidden threats on a walk | 2 to 4, by day too | none |
-| Most enemies at once | 3 (boars) | 2 |
+| Walks that break no principle | 1 of 16 | 7 of 16 |
+| Hidden threats on a walk | 2 to 4, by day too | none by day, one (a cricket at 11 m) on 2 of 8 night walks |
+| Most enemies at once | 3 (boars) | 2; once 4 (field rats of level 2 and 3) |
 | Crickets and scorpions by day | on every walk | none |
-| New groups a day later | 0 to 12% | 17 to 35% by day, 0 to 31% by night |
+| New groups a day later | 0 to 12% | 20 to 38% by day, 10 to 25% by night |
 
-The night is the rougher half: four or five come for whoever crosses the ring in the dark, one after the other, against one or two by day. Crickets and
+The night is the rougher half: three to five come for whoever crosses the ring in the dark, one after the other, against one or two by day. Crickets and
 scorpions keep to rounds of 12 to 28 m (`starter_crickets`, `starter_scorpions`; Oakhaven and Grom-Vash use them too): on longer ones they walked into each
 other, and up to five came together.
 
-Fights of all 14 classes, alone (`combat-sim --region`): every single enemy is fair. Three or more at once are not, and no walk met them.
+Fights of all 14 classes, alone (`combat-sim --region`): every class wins all 20 ordinary fights, one enemy or a pair. Three or more at once are not fair to
+most classes at these levels: a harpy roost or a swarm of crickets is for two.
 
-What is left: two at once here and there in the ring, whose groups stand 28 m apart by a rule for all start towns, and the ring's own groups, which stand
-at the same spots every day: the change from day to day comes from the land outside it.
+What is left: two at once here and there in the ring, whose groups stand 28 m apart by a rule for all start towns. The land round Solkara is nearly full, so
+only 28 of the ring's groups have a second home to move to from day to day (72 at Valenport).
 
 ## Nobody has played yet
 

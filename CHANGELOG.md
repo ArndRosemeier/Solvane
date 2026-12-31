@@ -8,6 +8,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The night round Solkara is a little calmer: crickets and scorpions keep closer to their holes there and by the other start towns, so that they come one or two
   at a time and not five.
 - The loose scales round the wyrm's shed skin are dull horn and no longer shine orange.
+- Round Solkara, Cinderwick and Grom-Vash more of the outer groups move on from day to day.
 - For makers: a start town's ring that is short of ground looks four times as long for a place before the game refuses to start.
 
 ## 1.347 (2026-12-31)
