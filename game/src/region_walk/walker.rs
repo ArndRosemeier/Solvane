@@ -269,7 +269,11 @@ impl<'a> Walker<'a> {
         let Some(me) = self.host.player(ME).map(|p| p.feet) else { return };
         self.walk.tracks.extend(self.lines.iter().filter(|l| l.crosses(me)).map(|l| (l.id.clone(), l.seen)));
         let traps = self.host.traps_near(ME, DANGER_M).into_iter().map(|(id, is, at, notices_m)| {
-            let what = if is == Hides::Pit { "pit" } else { "snare" };
+            let what = match is {
+                Hides::Pit => "pit",
+                Hides::Web => "web",
+                _ => "snare",
+            };
             (id.to_string(), what, at, 0.0, notices_m)
         });
         let vents = self.host.hazards_near(me, DANGER_M).map(|z| (z.id.clone(), "vent", z.center, z.radius_m, DANGER_M));

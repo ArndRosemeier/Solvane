@@ -760,7 +760,8 @@ fn start_town_gates_open_onto_their_rings() {
     for town in rings["towns"].as_object().unwrap().keys() {
         let place = c.map.places.iter().find(|p| &p.id == town).unwrap();
         let from = place.footprint_m.unwrap_or(0.0) + inner;
-        let reach = Reach::from_town(c, place, from + last + 140.0);
+        // The very cells the plan asked: 120 m past the last band, and two cells more.
+        let reach = Reach::from_town(c, place, from + last + 120.0 + Reach::CELL_M * 2.0);
         // The first band: dry land within it, and how much of it is reached.
         let (mut land_n, mut reached) = (0u32, 0u32);
         for k in 0..2000 {
@@ -1474,17 +1475,19 @@ fn the_outer_groups_of_a_start_town_move_on_from_day_to_day() {
         let ring = format!("{town}_start_");
         let moving: Vec<_> = life.held.iter().filter(|p| p.id.starts_with(&ring)).collect();
         for p in &moving {
-            let [a, b] = [0, 1].map(|i| camp(&p.who[i].camps[0]));
-            assert!(a.starter && b.starter && a.named.is_empty() && solvane_base::flat::dist(a.at, b.at) >= 28.0, "{}", p.id);
-            let who = |c: &solvane_game::encounters::Camp| c.mobs.iter().map(|m| (m.creature.clone(), m.level)).collect::<Vec<_>>();
-            assert_eq!(who(a), who(b), "{}", p.id);
+            for (first, other) in p.who[0].camps.iter().zip(&p.who[1].camps) {
+                let [a, b] = [first, other].map(camp);
+                assert!(a.starter && b.starter && a.named.is_empty() && solvane_base::flat::dist(a.at, b.at) >= 28.0, "{first}");
+                let who = |c: &solvane_game::encounters::Camp| c.mobs.iter().map(|m| (m.creature.clone(), m.level)).collect::<Vec<_>>();
+                assert_eq!(who(a), who(b), "{first}");
+            }
         }
         let at = |day| moving.iter().map(|p| p.holder(life_camps::SEED, day, 12.0, Default::default())).collect::<Vec<_>>();
         let gone: Vec<f32> = (0..6)
             .map(|day| at(day).iter().zip(at(day + 1)).filter(|(a, b)| **a != *b).count() as f32 / moving.len() as f32)
             .collect();
         let ring_size = life.camps.iter().filter(|c| c.id.starts_with(&ring) && !c.id.ends_with("_b")).count();
-        println!("{town}: {} of {ring_size} groups have two homes; moved from day to day: {gone:.2?}", moving.len());
+        println!("{town}: {} of {ring_size} groups have two homes ({} by changing places); moved from day to day: {gone:.2?}", moving.iter().map(|p| p.who[0].camps.len()).sum::<usize>(), 2 * moving.iter().filter(|p| p.who[0].camps.len() > 1).count());
         // Round Solkara and Cinderwick the land is nearly full.
         assert!(moving.len() >= 20, "{town}: {}", moving.len());
         assert!(gone.iter().all(|g| (0.15..0.55).contains(g)), "{town}: {gone:?}");

@@ -1,5 +1,5 @@
 {
-  "note": "Spiders of the white wood's deadfalls, one or two (Sylvaris alone).",
+  "note": "Spiders of the white wood's deadfalls, one or two, the second one younger: two grown ones are too much for a caster alone (Sylvaris alone).",
   "id": "deadfall_spiders",
   "name": "Deadfall spiders",
   "spread_m": 6,
@@ -8,8 +8,17 @@
       "creature": "forest_spider",
       "count": [
         1,
-        2
-      ]
+        1
+      ],
+      "level": -1
+    },
+    {
+      "creature": "forest_spider",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
     }
   ]
 }

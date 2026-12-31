@@ -32,11 +32,6 @@
       "stands_in_for": "forest_spider"
     },
     {
-      "region": "the_amber_riverlands",
-      "recipe": "crocodile_bank",
-      "stands_in_for": "river_crocodile"
-    },
-    {
       "named": "amber_eye",
       "region": "the_amber_riverlands",
       "recipe": "puma_prowling",

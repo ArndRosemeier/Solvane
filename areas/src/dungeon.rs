@@ -48,7 +48,7 @@ mod delves;
 mod doors;
 pub use doors::{blow_mark, bar_mark, fallen_key, fallen_mark, slain_mark, DoorLook, DoorOpens, DoorSide, DoorBar, DoorHandle, DoorSpec, KeyCarrier, DoorWords};
 mod secrets;
-pub use secrets::{Clue, Secret, FALSE_WALL_M, STONE_UP_M, WIRE_UP_M, WRITING_UP_M};
+pub use secrets::{Clue, Secret, FALSE_WALL_M, STONE_UP_M, WEB_HALF_M, WEB_UP_M, WIRE_UP_M, WRITING_UP_M};
 mod excavation;
 mod flood;
 pub mod melt;
