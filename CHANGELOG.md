@@ -11,6 +11,10 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Two sights on the plain: the Glass Company, seven goblins who had just sat down to supper, and the Burning Lens.
 - On some days the Soot Mother's Daughter flies round the mountain, or Slag-Foot goes down to the sea to cool its feet. Five trails, one of them to a basilisk named Mirrorback.
 
+## 1.376 (2026-12-31)
+
+- Foreman Halfcord leaves his axe behind when he falls, and a stag beetle's antler has its picture in the bag.
+
 ## 1.375 (2026-12-31)
 
 - The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
