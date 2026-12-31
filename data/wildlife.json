@@ -235,7 +235,6 @@
     "rest": {"lying": "sleep", "down": "laydown", "up": "wake up"},
     "run": "trot",
     "space_m": 1.5,
-    "coats": [{"file": "goat-white.glb", "share": 0.3}],
     "flocking": 0.8,
     "grazing": 0.65
    },
