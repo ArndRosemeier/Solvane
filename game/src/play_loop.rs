@@ -1548,6 +1548,9 @@ impl PlayLoop {
         }
         if let Some(ref mut delves) = delve_set {
             delves.sync(world, &host, self.who, frame.dt)?;
+            for (name, at) in delves.take_heard() {
+                self.sounds.landmark(world, name, at)?;
+            }
         }
         if let Some(player) = world.character(t.me) {
             let feet = player.feet;

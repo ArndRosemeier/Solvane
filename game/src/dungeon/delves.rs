@@ -11,7 +11,7 @@ use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use solvane_areas::dungeon::{
-    bar_mark, blow_mark, DelvePlan, DoorLook, DoorOpens, DoorSpec, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, LeverMount,
+    bar_mark, blow_mark, DelvePlan, DoorLook, DoorOpens, DoorSpec, DoorwayFrame, FixtureKind, HazardKind, HazardPhase, HazardZone, InfillBox, LeverMount,
     Pull, StairFlight, Warren,
 };
 use solvane_rules::inventory::{Goods, Thing};
@@ -24,6 +24,7 @@ mod crossbar;
 mod dynamo;
 mod false_wall;
 pub mod fissure;
+pub mod steam;
 mod leaves;
 mod notes;
 mod pulls;
@@ -539,7 +540,7 @@ pub struct DelveSetPlan {
     solids: Vec<(Place, Vec3)>,
     fixtures: Vec<PreparedFixture>,
     clues: Vec<clues::Clues>,
-    hazards: Vec<(fissure::Fissure, Color)>,
+    hazards: Vec<Vent>,
     portcullis: PreparedMesh,
     cell_door: PreparedMesh,
     /// The leaf of Sylvaris' shutters, where the plan has any.
@@ -555,6 +556,43 @@ pub struct DelveSetPlan {
     key_relic: PreparedMesh,
     pages: PreparedMesh,
     rules: DelveRules,
+}
+
+/// A vent's look, by what comes out of it.
+#[derive(engine_shelf::Keep)]
+enum Vent {
+    Melt(fissure::Fissure, Color),
+    Steam(steam::Valve),
+}
+
+impl Vent {
+    fn place(self, world: &mut World) -> EngineResult<LiveVent> {
+        Ok(match self {
+            Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
+            Vent::Steam(v) => LiveVent::Steam(v.place(world)?),
+        })
+    }
+}
+
+enum LiveVent {
+    Melt(fissure::LiveFissure),
+    Steam(steam::LiveValve),
+}
+
+impl LiveVent {
+    fn id(&self) -> &str {
+        match self {
+            LiveVent::Melt(f) => &f.id,
+            LiveVent::Steam(v) => &v.id,
+        }
+    }
+
+    fn sync(&mut self, world: &mut World, phase: HazardPhase, time: f32) -> EngineResult<Option<(&'static str, Vec3)>> {
+        match self {
+            LiveVent::Melt(f) => f.sync(world, phase, time).map(|()| None),
+            LiveVent::Steam(v) => v.sync(world, phase, time),
+        }
+    }
 }
 
 /// Something to take hold of, on its post.
@@ -753,7 +791,10 @@ impl DelveSetPlan {
             for h in zones {
                 let c = Vec3::from_array(h.center);
                 let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
-                hazards.push((fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, &stone)?, stone_tint));
+                hazards.push(match h.kind {
+                    HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
+                    _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, &stone)?, stone_tint),
+                });
             }
         }
 
@@ -949,7 +990,7 @@ impl DelveSetPlan {
             });
         }
 
-        let hazards = self.hazards.into_iter().map(|(f, tint)| f.place(world, tint)).collect::<EngineResult<_>>()?;
+        let hazards = self.hazards.into_iter().map(|v| v.place(world)).collect::<EngineResult<_>>()?;
 
         let clues = self.clues.into_iter().map(|c| c.spawn(world, host)).collect::<EngineResult<_>>()?;
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
@@ -960,6 +1001,7 @@ impl DelveSetPlan {
             moving: Vec::new(),
             synced,
             hazards,
+            heard: Vec::new(),
             clock_s: 0.,
         })
     }
@@ -1181,7 +1223,9 @@ pub struct DelveSet {
     turns: usize,
     moving: Vec<usize>,
     clues: Vec<clues::LiveClues>,
-    hazards: Vec<fissure::LiveFissure>,
+    hazards: Vec<LiveVent>,
+    /// What of it was heard since it was last asked, and where.
+    heard: Vec<(&'static str, Vec3)>,
     /// Only makes fires leap.
     clock_s: f32,
 }
@@ -1253,10 +1297,15 @@ impl DelveSet {
             c.sync(world, host, who, self.clock_s, dt)?;
         }
         for f in &mut self.hazards {
-            let phase = host.hazard_phase(&f.id).unwrap_or(HazardPhase::Dormant);
-            f.sync(world, phase, self.clock_s)?;
+            let phase = host.hazard_phase(f.id()).unwrap_or(HazardPhase::Dormant);
+            self.heard.extend(f.sync(world, phase, self.clock_s)?);
         }
         Ok(())
+    }
+
+    /// The sounds of its vents that begin now: names of `ambience.landmarks`.
+    pub fn take_heard(&mut self) -> Vec<(&'static str, Vec3)> {
+        std::mem::take(&mut self.heard)
     }
 }
 

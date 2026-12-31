@@ -663,6 +663,7 @@ impl Keepers {
     fn source(self, kind: HazardKind) -> Option<HazardSource> {
         let (owner, cause) = match kind {
             HazardKind::ThermalFissure => (None, "thermal_fissure"),
+            HazardKind::Steam => (None, "steam"),
             HazardKind::PyreAsh => (None, "choking_ash"),
             HazardKind::BlightMist => (Some(self.mist?), "glasshouse_mist"),
             HazardKind::FalseSanctuary { .. } => (Some(self.prayer?), "false_sanctuary"),
@@ -678,6 +679,30 @@ const HAZARD_DAMAGE_TICK_S: f32 = 0.5;
 /// Extra radius beyond a hazard within which nearby players receive
 /// the pre-flare warning cue.
 const HAZARD_WARN_MARGIN_M: f32 = 14.0;
+/// Steam is told only to whoever stands in it or nearly: everybody hears it hiss,
+/// and there are several of them in one place.
+const STEAM_WARN_MARGIN_M: f32 = 1.5;
+
+/// Who besides the players stands in a blast that knows no sides: their pets, and
+/// enemies in a fight, with the harm for each. One who does not fight knows the
+/// beat and keeps off, so that no place empties itself while nobody is there.
+fn caught_fighting(
+    fight: &solvane_rules::Fight,
+    live: &[(PlayerId, solvane_rules::UnitId, Pos)],
+    mobs: impl Iterator<Item = solvane_rules::UnitId>,
+    zone: &HazardZone,
+    [friend, foe]: [f32; 2],
+) -> Vec<(solvane_rules::UnitId, f32)> {
+    let pets: Vec<_> = live.iter().filter_map(|&(_, unit, _)| fight.pet_of(unit)).collect();
+    let inside = |id: &solvane_rules::UnitId| {
+        let u = fight.unit(*id);
+        u.alive() && u.engaged() && zone.contains(u.pos())
+    };
+    let foes = mobs.filter(|id| !pets.contains(id)).filter(inside).map(|id| (id, foe)).collect::<Vec<_>>();
+    let mut caught: Vec<_> = pets.iter().copied().filter(inside).map(|id| (id, friend)).collect();
+    caught.extend(foes);
+    caught
+}
 
 /// Mutate only via Host::register_hazards and Host::hazard_tick.
 struct InstalledHazard {
@@ -943,7 +968,7 @@ impl Host {
         radius_m: f32,
         zones: Vec<HazardZone>,
     ) -> Result<(), String> {
-        if zones.iter().any(|z| z.kind != HazardKind::ThermalFissure) {
+        if zones.iter().any(|z| !z.kind.is_vent()) {
             return Err("a controlled hazard needs its own installer".into());
         }
         self.register_hazards(site.into(), center, radius_m, zones, None)
@@ -1057,6 +1082,7 @@ impl Host {
                     warn_frac: p.warning_s / p.cycle_s,
                     active_frac: p.flare_s / p.cycle_s,
                     damage_per_tick: p.damage_per_tick,
+                    foes_per_tick: None,
                     escape_at,
                 }
             })
@@ -1096,6 +1122,7 @@ impl Host {
                 warn_frac,
                 active_frac: 0.5 - warn_frac,
                 damage_per_tick: p.damage_per_tick,
+                foes_per_tick: None,
                 escape_at: beds[1 - i],
             })
             .collect();
@@ -1133,6 +1160,7 @@ impl Host {
             warn_frac: p.warning_s / p.duration_s,
             active_frac: 0.0,
             damage_per_tick: p.damage_per_tick,
+            foes_per_tick: None,
             escape_at: taper,
         };
         self.register_hazards(
@@ -1268,6 +1296,12 @@ impl Host {
             })
     }
 
+    /// What kind of hazard `id` is, if one is installed under that name.
+    pub fn hazard_kind(&self, id: &str) -> Option<HazardKind> {
+        let zones = self.mechanisms.hazard_sites.iter().flat_map(|s| &s.zones);
+        zones.map(|z| &z.spec).find(|z| z.id == id).map(|z| z.kind)
+    }
+
     /// Total hazard zone evaluations performed across active sites (zero while
     /// all players remain outside every hazard site's bounding radius).
     pub fn hazard_ticks_processed(&self) -> u64 {
@@ -1316,7 +1350,7 @@ impl Host {
                 let (phase, cycle) =
                     zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines, source);
                 let reaches = |feet| {
-                    zone.spec.kind == HazardKind::ThermalFissure
+                    zone.spec.kind.is_vent()
                         || walls
                             .iter()
                             .all(|room| room.contains_spread(zone.spec.center, feet))
@@ -1334,6 +1368,7 @@ impl Host {
                                 HazardKind::BlightMist => {
                                     zone.spec.radius_m + MIST.warning_margin_m
                                 }
+                                HazardKind::Steam => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
                                 _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
                             };
                             for &(who, _, feet) in &live {
@@ -1357,6 +1392,11 @@ impl Host {
                                 if zone.spec.contains(feet) && reaches(feet) {
                                     hits.push((unit, zone.spec.damage_per_tick, source));
                                 }
+                            }
+                            if let Some(foes) = zone.spec.foes_per_tick {
+                                let harm = [zone.spec.damage_per_tick, foes];
+                                let caught = caught_fighting(&self.fight, &live, self.mobs.keys().copied(), &zone.spec, harm);
+                                hits.extend(caught.into_iter().map(|(unit, harm)| (unit, harm, source)));
                             }
                         }
                     }

@@ -105,14 +105,32 @@ pub enum Fitting {
         #[serde(default)]
         used_by: Vec<String>,
     },
+    /// The ground blows on a beat: it hisses first, then harms whoever stands on it.
     Vent {
         id: String,
         at: [f32; 3],
         radius: f32,
         period: f32,
+        /// To a player, a companion or a pet, every half second.
         damage: f32,
         refuge: [f32; 3],
+        /// What comes out of it: `melt` (the default) or `steam`.
+        #[serde(default)]
+        of: VentOf,
+        /// To an enemy who is in a fight, every half second. Left out: it spares them.
+        #[serde(default)]
+        foes: Option<f32>,
     },
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum VentOf {
+    /// Fire out of cracks with melt in them.
+    #[default]
+    Melt,
+    /// White steam out of an iron valve.
+    Steam,
 }
 
 /// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
@@ -226,15 +244,20 @@ impl Fittings {
                     period,
                     damage,
                     refuge,
+                    of,
+                    foes,
                     ..
                 } => {
-                    if *radius <= 0. || *period < 3. || *damage <= 0. {
+                    if *radius <= 0. || *period < 3. || *damage <= 0. || foes.is_some_and(|f| f <= 0.) {
                         return Err(invalid());
                     }
                     set.hazards.push(HazardZone {
                         id: id.clone(),
                         site: file.id.clone(),
-                        kind: HazardKind::ThermalFissure,
+                        kind: match of {
+                            VentOf::Melt => HazardKind::ThermalFissure,
+                            VentOf::Steam => HazardKind::Steam,
+                        },
                         room: 0,
                         center: at,
                         radius_m: *radius,
@@ -243,6 +266,7 @@ impl Fittings {
                         warn_frac: 0.25,
                         active_frac: 0.23,
                         damage_per_tick: *damage,
+                        foes_per_tick: *foes,
                         escape_at: *refuge,
                     });
                     continue;
