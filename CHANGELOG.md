@@ -3,6 +3,31 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.309 (2026-12-31)
+
+- For makers: the test of the birds that burst out of a wood takes a third less time, so the check passes again.
+
+## 1.308 (2026-12-31)
+
+- The wild groups of the open land no longer stand in the same spot for ever. Every morning about a third of the land has others, or
+  the same kind somewhere else. How many there are stays the same, nobody moves within 400 m of a player, and quest places, camps, road guards and the
+  land round the start towns stay as they are.
+- One sees from afar who holds a place that changes hands. Robbers have a fire with its smoke, bedrolls and a barrel; the dead a cold
+  light over bones and an old cross. The fire goes out when the last of them is dead, and where nobody is at home lies what the last ones left.
+- For makers: `sign` on a holder, one file for each kind of holder in `data/areas/signs/` ([docs/overland/holders.md](docs/overland/holders.md)).
+
+## 1.307 (2026-12-31)
+
+- Robbers who lie in wait beside a road now really hide. Two of them crouch behind bushes, and what they want you to stop for lies before them: a felled tree, a dead horse, a chest in the open or a cart that lost a wheel. See them first and the first blow is yours; come too near and they spring up. Where somebody lies in wait no bird sings.
+- The Red-Briar highwaymen of the Amber Riverlands do this now, two at a time; they used to stand by the road in plain sight.
+- Pits: some camps of robbers dig one on the way to their camp and cover it with branches and leaves. The cover is paler than the ground round it, and fresh earth lies beside it. Whoever falls in loses about a seventh of their health, needs some seconds to climb out, comes off their horse, and is heard in the camp: two come to look, never more. A pit that broke stays open while anybody is near. Enemies who chase you fall in as well; its owners walk round it.
+- Snares: a loop at a bent young tree that holds your foot for three seconds.
+- For makers: [docs/overland/traps.md](docs/overland/traps.md).
+
+## 1.306 (2026-12-31)
+
+- For makers: the walk through a region also leads through mountains, up to 45 degrees where there is no easier ground (Aurora Peaks), and its rides are really on a horse.
+
 ## 1.305 (2026-12-31)
 
 - Birds tell you things in the open land. Where they circle, something lies dead: a hunter's kill, or the losers of a fight. You see them from far off.

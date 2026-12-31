@@ -7,6 +7,7 @@
 //! ([`HeldPlace::holder`]), so every host and every tool finds the same one.
 //! The game changes them only out of sight (`game/src/host_holders.rs`).
 
+use super::signs::Sign;
 use super::*;
 use crate::places::ResolvedHabitatPocket;
 use crate::times::{out_at, time_faults, Sky};
@@ -58,6 +59,9 @@ pub struct Holder {
     /// When they can be there (as for a camp, `times.rs`); else as their habitat says.
     #[serde(default)]
     pub active: Option<Vec<String>>,
+    /// What shows from outside that they are here (`data/areas/signs/<id>.json`).
+    #[serde(default)]
+    pub sign: Option<String>,
 }
 
 impl Holding {
@@ -98,6 +102,9 @@ impl Holding {
                 _ if h.own && h.active.is_some() => wrong("its `own` people have their hours already".into()),
                 _ => {}
             }
+            if let Some(sign) = h.sign.as_ref().filter(|s| !life.signs.contains_key(*s)) {
+                wrong(format!("no sign {sign} in data/areas/signs"));
+            }
             time_faults(h.active.as_deref().unwrap_or_default()).into_iter().for_each(&mut wrong);
         }
         why
@@ -126,11 +133,15 @@ pub struct HeldBy {
     pub creatures: Vec<String>,
     pub weight: f32,
     pub active: Vec<String>,
+    /// Where each of them stands (x, z): their things lie clear of it.
+    pub stands: Vec<P2>,
+    /// What shows from outside that they are here, or were.
+    pub sign: Option<Sign>,
 }
 
 impl HeldBy {
     /// The holder that `camps` are, out whenever one of them is.
-    fn of(camps: &[&PlannedCamp], holder: &Holder) -> HeldBy {
+    fn of(camps: &[&PlannedCamp], holder: &Holder, signs: &BTreeMap<String, Sign>) -> HeldBy {
         let all = |of: fn(&PlannedCamp) -> Vec<String>| -> Vec<String> {
             camps.iter().flat_map(|c| of(c)).collect::<BTreeSet<_>>().into_iter().collect()
         };
@@ -140,6 +151,8 @@ impl HeldBy {
             creatures: all(|c| c.mobs.iter().map(|m| m.creature.clone()).collect()),
             weight: holder.weight,
             active: all(|c| c.active.clone()),
+            stands: camps.iter().flat_map(|c| c.mobs.iter().map(|m| [c.at[0] + m.at[0], c.at[1] + m.at[1]])).collect(),
+            sign: holder.sign.as_ref().and_then(|id| signs.get(id)).cloned(),
         }
     }
 }
@@ -162,6 +175,15 @@ impl HeldPlace {
             .chain(nobody)
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .and_then(|(who, _)| who)
+    }
+
+    /// Who was there last, when nobody is now: what they left still lies there.
+    pub fn last(&self, seed: u64, day: u64, hour: f32) -> Option<usize> {
+        let night = out_at(&["night".into()], hour, Sky::default());
+        let now = day * 2 + u64::from(night);
+        (now.saturating_sub(20)..now).rev().find_map(|half| {
+            self.holder(seed, half / 2, if half % 2 == 0 { 12.0 } else { 0.0 }, Sky::default())
+        })
     }
 }
 
@@ -282,13 +304,13 @@ impl Lots<'_> {
                 if own.is_empty() {
                     return Err(format!("holders: {id} has no people of its own (at_places, story_life.json)"));
                 }
-                HeldBy::of(&own, h)
+                HeldBy::of(&own, h, &self.life.signs)
             } else {
                 let mut camp = self
                     .camp(ri, h, n, id, at, if on_map.is_some() { Home::Map(id) } else { Home::Story })
                     .ok_or_else(|| format!("holders: {} does not fit at {id}", h.recipe.as_deref().unwrap_or_default()))?;
                 camp.pocket = story.map(|_| id.to_owned());
-                let by = HeldBy::of(&[&camp], h);
+                let by = HeldBy::of(&[&camp], h, &self.life.signs);
                 camps.push(camp);
                 by
             };
@@ -329,7 +351,7 @@ impl Lots<'_> {
                     continue;
                 }
                 camp.pocket = Some(pocket.id.clone());
-                who.push(HeldBy::of(&[&camp], h));
+                who.push(HeldBy::of(&[&camp], h, &self.life.signs));
                 camps.push(camp);
             }
             if who.len() >= 2 {
@@ -371,7 +393,7 @@ mod tests {
     const CLEAR: Sky = Sky { fog: false, rain: false, storm: false, snow: false };
 
     fn by(times: &[&str], weight: f32) -> HeldBy {
-        HeldBy { camps: vec![], own: false, creatures: vec![], weight, active: times.iter().map(|t| t.to_string()).collect() }
+        HeldBy { camps: vec![], own: false, creatures: vec![], weight, stands: vec![], sign: None, active: times.iter().map(|t| t.to_string()).collect() }
     }
 
     fn place(who: Vec<HeldBy>, empty: f32) -> HeldPlace {

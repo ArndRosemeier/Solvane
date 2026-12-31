@@ -41,7 +41,7 @@ impl MobBody {
         let at = place.position.to_array();
         let place = self.rungs.hangs(place, size[0], self.afloat.pitch_deg());
         let place = match hangs {
-            Some(h) if !h.statue => {
+            Some(h) if !h.on_the_floor() => {
                 let ai = &rules.ai.hangs;
                 let by = bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag));
                 self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?
@@ -198,6 +198,7 @@ pub(super) struct PlayLoop {
     pub(super) glade_fog: solvane_game::habitat_pockets::GladeFogFollow,
     pub(super) event_check: Option<solvane_game::events::check::EventCheck>,
     pub(super) events_show: solvane_game::events::EventShow,
+    pub(super) held_signs: solvane_game::camps::held::HeldSigns,
     pub(super) volcanoes: solvane_game::volcano::VolcanoShow,
     pub(super) gravestones: solvane_game::gravestone::Gravestones,
     pub(super) ground_waits: u32,
@@ -2620,6 +2621,7 @@ impl PlayLoop {
             let roofed = cam.indoors > 0.5;
             let place = solvane_game::sounds::Place {
                 hour,
+                hushed: host.somebody_lurks(feet.to_array()),
                 roofed,
                 town: town || self.map_towns.district_at(feet.to_array()).is_some(),
                 room: room.filter(|_| roofed),
@@ -5527,6 +5529,9 @@ impl PlayLoop {
         }
         self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
+        let eye = world.camera().eye();
+        self.held_signs.update(world, host, eye)?;
+        t.parts.mark(world, "held places");
         self.volcanoes.update(world, Some(&mut self.sounds), self.clock_s)?;
         t.parts.mark(world, "volcanoes");
         if let Some(i) = death_ui.draw(frame, &host, who) {

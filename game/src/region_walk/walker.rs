@@ -3,7 +3,7 @@
 //! round what they see, and runs when something comes for them. Only when it
 //! does not let go do they stop and stand a fight.
 
-use super::routes::{open, Route};
+use super::routes::{open, Route, STEEPEST};
 use super::{Numbers, Turn};
 use solvane_areas::continent::Continent;
 use solvane_base::{angle, flat};
@@ -192,7 +192,7 @@ impl<'a> Walker<'a> {
             for m in [6.0, 14.0, 24.0, 36.0] {
                 let to = flat::toward(yaw);
                 let p = [here[0] + to[0] * m, here[1] + to[1] * m];
-                if m < 20.0 && !open(self.land, p) {
+                if m < 20.0 && !open(self.land, p, STEEPEST[1]) {
                     cost += 4.0;
                 }
                 for (at, r) in self.known.values() {

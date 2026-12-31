@@ -8,6 +8,9 @@
 //! the same rules, on the floor: it wakes in place of the fall and is stone again in place of the
 //! climb (`bodies/awakening.rs` draws it).
 //!
+//! Whoever lies in wait beside a road (`lies`, docs/overland/traps.md) crouches behind its cover by the
+//! same rules, springs up in place of the fall, and goes back behind it.
+//!
 //! One that has further places (`hangs.then`) breaks off each time it has lost its share of blood,
 //! goes on to the next, and waits there with the wounds it has. At the last it fights to the end.
 //!
@@ -34,11 +37,22 @@ pub struct Hangs {
     pub up: bool,
     /// It stands on the floor like a statue.
     pub statue: bool,
+    /// It crouches behind cover in the open.
+    #[serde(default)]
+    pub lies: bool,
+}
+
+impl Hangs {
+    /// Its feet are on the ground while it waits.
+    pub fn on_the_floor(&self) -> bool {
+        self.statue || self.lies
+    }
 }
 
 impl Hangs {
     pub(super) fn of(m: &CampMob) -> Option<Self> {
-        Some(Self { lets_go_m: m.hangs.as_ref().map(Hanging::near).or(m.statue)?, up: true, statue: m.statue.is_some() })
+        let lets_go_m = m.hangs.as_ref().map(Hanging::near).or(m.statue).or(m.lies)?;
+        Some(Self { lets_go_m, up: true, statue: m.statue.is_some(), lies: m.lies.is_some() })
     }
 }
 
@@ -96,6 +110,12 @@ impl Host {
         }
     }
 
+    /// Somebody crouches in wait so near `feet` that no bird sings there.
+    pub fn somebody_lurks(&self, feet: [f32; 3]) -> bool {
+        let far = self.rules.ai.hangs.hushes_m;
+        self.mobs.values().any(|m| m.hangs.is_some_and(|h| h.up && h.lies) && flat::dist(m.feet, feet) < far)
+    }
+
     /// Where unit's further places are, if it has any: its camp's file says it.
     fn roosts(&self, m: &Mob) -> &[Roost] {
         let cm = self.camps.get(m.camp).and_then(|c| c.mobs.get(m.variant));
@@ -139,13 +159,17 @@ impl Host {
 
     fn let_go(&mut self, unit: UnitId, now: f32) {
         self.set_hangs_up(unit, false);
-        let statue = self.mobs[&unit].hangs.is_some_and(|h| h.statue);
         let ai = &self.rules.ai.hangs;
-        let ready = now + if statue { ai.wakes_s } else { ai.drops_s + ai.gathers_s };
+        let (word, takes_s) = match self.mobs[&unit].hangs {
+            Some(h) if h.statue => (CrewWord::Wakes, ai.wakes_s),
+            Some(h) if h.lies => (CrewWord::Springs, ai.springs_s),
+            _ => (CrewWord::Drops, ai.drops_s + ai.gathers_s),
+        };
+        let ready = now + takes_s;
         self.drops.insert(unit, Down { ready, busy: now });
         if self.fight.unit(unit).alive() {
             self.fight.hold_posture(unit, Some(Posture::Dropping));
-            self.crew_says(unit, if statue { CrewWord::Wakes } else { CrewWord::Drops });
+            self.crew_says(unit, word);
         }
     }
 
@@ -164,7 +188,8 @@ impl Host {
         let yaw_deg = foe.map_or(rests, |t| flat::yaw_to(m.feet, self.fight.unit(t).pos()));
         let m = self.mobs.get_mut(&unit)?;
         (m.speed_mps, m.yaw_deg) = (0., yaw_deg);
-        Some(MobOrder { velocity: [0.; 3], yaw_deg, teleport: None, act: LifeAct::Idle, slip: None })
+        let act = if m.hangs.is_some_and(|h| h.up && h.lies) { LifeAct::Lurk } else { LifeAct::Idle };
+        Some(MobOrder { velocity: [0.; 3], yaw_deg, teleport: None, act, slip: None })
     }
 
     /// From how near somebody makes it let go. `far` is how far it would notice them on the

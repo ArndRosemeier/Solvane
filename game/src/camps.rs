@@ -34,6 +34,8 @@ use solvane_rules::world_rules::SpotKind;
 
 #[path = "encampment.rs"]
 mod encampment;
+/// What shows from outside who holds a place that changes hands.
+pub mod held;
 #[cfg(test)]
 mod faults;
 mod fieldwork;
@@ -882,11 +884,12 @@ pub struct CampDress {
 /// Lookup relative `.glb` path for a camp stage prop key (fallback when
 /// `dress` is called without `LandLoader::take_camp_props()`).
 fn prop_rel_path(key: &str) -> Option<&'static str> {
-    HABITAT_PROP_FILES
-        .iter()
-        .chain(POCKET_PROP_FILES.iter())
-        .find(|&&(k, _)| k == key)
-        .map(|&(_, rel)| rel)
+    prop_file(key).map(|(_, rel)| rel)
+}
+
+/// A prop of the camps and the small places by its name: its key and its file.
+fn prop_file(key: &str) -> Option<(&'static str, &'static str)> {
+    HABITAT_PROP_FILES.iter().chain(POCKET_PROP_FILES.iter()).find(|&&(k, _)| k == key).copied()
 }
 
 /// A batch is either generated here or already decoded by the land loader.
