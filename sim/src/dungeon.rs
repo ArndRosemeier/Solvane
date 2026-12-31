@@ -151,7 +151,7 @@ struct Site {
 }
 
 /// Creatures and their levels.
-type Mobs = Vec<(String, u32)>;
+pub type Mobs = Vec<(String, u32)>;
 
 /// Enemies who fight together, and where they do.
 struct Group {
@@ -181,26 +181,32 @@ impl Group {
     }
 }
 
-fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
+pub fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
     solvane_base::files::read_json(path).map_err(|e| e.to_string())
 }
 
-/// Every group of the place by its id, equal ones once.
-fn groups(rules: &Rules, data: &Path, id: &str) -> Result<Vec<Group>, String> {
+/// Every group of the place under its id.
+pub fn fights(rules: &Rules, data: &Path, id: &str) -> Result<Vec<(String, Mobs)>, String> {
     let own = data.join("encounters").join(format!("{id}.json"));
-    let found: Vec<(String, Mobs)> = if own.is_file() {
-        read::<Place>(&own)?.fights()
-    } else {
-        small_cave(rules, data, id)?
-    };
+    if own.is_file() {
+        return Ok(read::<Place>(&own)?.fights());
+    }
+    small_cave(rules, data, id)
+}
+
+/// Equal groups once, the small and weak ones first.
+fn once(found: Vec<(String, Mobs)>) -> Vec<Group> {
     let mut out: BTreeMap<Mobs, Vec<String>> = BTreeMap::new();
     for (camp, mut mobs) in found {
         mobs.sort();
-        out.entry(mobs).or_default().push(camp);
+        let places = out.entry(mobs).or_default();
+        if !places.contains(&camp) {
+            places.push(camp);
+        }
     }
     let mut out: Vec<Group> = out.into_iter().filter(|(m, _)| !m.is_empty()).map(|(mobs, places)| Group { mobs, places }).collect();
     out.sort_by_key(|g| (g.mobs.len(), g.top()));
-    Ok(out)
+    out
 }
 
 /// All groups a small cave can get from its recipe, at the levels the game
@@ -252,10 +258,10 @@ fn small_cave(rules: &Rules, data: &Path, id: &str) -> Result<Vec<(String, Mobs)
     Ok(out)
 }
 
-/// Fights every group and says who fails. `Err` when an ordinary one does.
-pub fn check(rules: &Rules, args: &Args, id: &str, level: Option<u32>, started: Instant) -> Result<(), String> {
+/// Fights every group of `id` and says who fails. `Err` when an ordinary one does.
+pub fn check(rules: &Rules, args: &Args, id: &str, found: Vec<(String, Mobs)>, level: Option<u32>, started: Instant) -> Result<(), String> {
     let sim = Simulation::load(&args.data).map_err(|e| e.to_string())?;
-    let all = groups(rules, &args.data, id)?;
+    let all = once(found);
     // A boss is a fight of its own (`--boss`).
     let (bosses, groups): (Vec<_>, Vec<_>) = all.into_iter().partition(|g| g.mobs.iter().any(|m| rules.boss(&m.0).is_ok()));
     let classes: Vec<&String> = rules.classes.keys().collect();
@@ -317,7 +323,7 @@ mod tests {
     use super::*;
 
     fn of(id: &str) -> Vec<Group> {
-        groups(solvane_rules::test_rules(), solvane_base::repo::data(), id).unwrap()
+        once(fights(solvane_rules::test_rules(), solvane_base::repo::data(), id).unwrap())
     }
 
     #[test]
@@ -338,7 +344,7 @@ mod tests {
                 assert!(*level > 0 && (rules.creature(creature).is_ok() || rules.boss(creature).is_ok()), "{id}: {creature}");
             }
         }
-        assert!(groups(rules, data, "nowhere").is_err());
+        assert!(fights(rules, data, "nowhere").is_err());
     }
 
     #[test]

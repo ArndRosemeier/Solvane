@@ -218,6 +218,9 @@ pub struct Camp {
     /// host_roads.rs).
     #[serde(skip)]
     pub beat: Option<solvane_areas::life::roads::Beat>,
+    /// Its first one has a lantern burning at night (a camp recipe's `lantern`).
+    #[serde(default)]
+    pub lantern: bool,
     /// Newcomer patrols, generated or placed by hand, share the shorter
     /// `ai.json` respawn.starter time.
     #[serde(default)]
@@ -226,6 +229,9 @@ pub struct Camp {
     /// out_s, phase_s]` of the host's clock; `None`: whenever `active` says.
     #[serde(skip)]
     pub window: Option<[f32; 3]>,
+    /// It crosses the land once (host_great.rs): its dead do not come back.
+    #[serde(skip)]
+    pub crosses: bool,
     /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]
@@ -289,7 +295,12 @@ impl Camp {
     /// Whether these are guards at work, of a town or of a road: foes of
     /// every monster and outlaw, too.
     pub fn is_watch(&self) -> bool {
-        self.watch.is_some() || self.beat.is_some()
+        self.watch.is_some() || self.beat.as_ref().is_some_and(|b| !b.foes)
+    }
+
+    /// Whether mob `i` carries its group's lantern at night.
+    pub(crate) fn lights_the_way(&self, i: usize) -> bool {
+        self.lantern && i == 0
     }
 
     /// Whether what stands at `p` is on the ground these guards keep.
@@ -305,8 +316,13 @@ impl Camp {
         format!("camp {}: mob {i} ({}, place {:?}): {why}", self.id, m.creature, m.at)
     }
 
+    /// A camp that is only its place, with nobody in it: for pictures and tests.
+    pub fn stage(id: &str, name: &str, at: [f32; 2], site: CampSite) -> Self {
+        Self { id: id.into(), name: name.into(), at, site: Some(site), ..Self::empty() }
+    }
+
     /// A single fixed post. Formation and site details are optional.
-    pub fn post(
+    pub(crate) fn post(
         id: String,
         name: String,
         at: [f32; 2],
@@ -353,8 +369,10 @@ impl Camp {
             named: Vec::new(),
             watch: None,
             beat: None,
+            lantern: false,
             starter: false,
             window: None,
+            crosses: false,
             poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),

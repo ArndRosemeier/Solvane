@@ -809,7 +809,7 @@ fn add_showcase_camp_stages(
     pockets: &[solvane_areas::places::PlacedPocket],
     camps: &mut Vec<solvane_game::encounters::Camp>,
 ) {
-    use solvane_game::encounters::CampSite;
+    use solvane_game::encounters::{Camp, CampSite};
     let has_bandit = camps
         .iter()
         .any(|c| matches!(c.site, Some(CampSite::BanditHide { .. })));
@@ -818,7 +818,7 @@ fn add_showcase_camp_stages(
             .iter()
             .find(|p| p.kind == "copse" || p.kind == "thicket")
         {
-            camps.push(showcase("showcase_bandit_hide", "Bandit Hide", pk.at, CampSite::BanditHide {
+            camps.push(Camp::stage("showcase_bandit_hide", "Bandit Hide", pk.at, CampSite::BanditHide {
                     seed: 7001,
                     shelters: 2,
                     yaw_deg: 20.0,
@@ -837,7 +837,7 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 24.0, pk.at[1] + 12.0];
             if c.map.on_land(at) {
-                camps.push(showcase("showcase_waycamp", "Patrol Waycamp", at, CampSite::Waycamp {
+                camps.push(Camp::stage("showcase_waycamp", "Patrol Waycamp", at, CampSite::Waycamp {
                         seed: 7002,
                         shelters: 2,
                         yaw_deg: 35.0,
@@ -860,7 +860,7 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 42.0, pk.at[1] - 18.0];
             if c.map.on_land(at) {
-                camps.push(showcase("showcase_stone_watch", "Hill Watch Post", at, CampSite::WatchPost {
+                camps.push(Camp::stage("showcase_stone_watch", "Hill Watch Post", at, CampSite::WatchPost {
                         seed: 7003,
                         yaw_deg: 15.0,
                         faction: Some("valenport_yeomanry".into()),
@@ -869,11 +869,6 @@ fn add_showcase_camp_stages(
             }
         }
     }
-}
-
-/// A camp of nobody, for its looks.
-fn showcase(id: &str, name: &str, at: [f32; 2], site: solvane_game::encounters::CampSite) -> solvane_game::encounters::Camp {
-    solvane_game::encounters::Camp { site: Some(site), mobs: vec![], sleeps: false, ..solvane_game::encounters::Camp::post(id.into(), name.into(), at, String::new(), 1) }
 }
 
 /// Build camera stops `(label, target_xz, dist_m, cam_yaw_deg)` for

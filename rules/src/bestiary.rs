@@ -71,6 +71,9 @@ pub struct CreatureDef {
     pub name: String,
     /// `mobs.json` family.
     pub family: String,
+    /// How it runs, if not as its family does (`mobs.json` `paces`).
+    #[serde(default)]
+    pub pace: Option<String>,
     /// How it fights, if not as its family does (`mob_trades.json`).
     #[serde(default)]
     pub trade: Option<String>,
@@ -122,6 +125,9 @@ pub struct BossDef {
     pub level: u32,
     pub rank: Rank,
     pub family: String,
+    /// How it runs, if not as its family does (`mobs.json` `paces`).
+    #[serde(default)]
+    pub pace: Option<String>,
     /// Its trade's abilities come in place of the family's (`mob_trades.json`).
     #[serde(default)]
     pub trade: Option<String>,
@@ -229,6 +235,7 @@ impl Rules {
         s.spell_scale *= b.damage;
         s.tags.push("named".into());
         s.tags.push(format!("boss_{}", b.id));
+        self.own_pace(&mut s, b.pace.as_deref())?;
         s.abilities.extend(
             b.abilities
                 .iter()

@@ -95,6 +95,12 @@ macro_rules! tell {
     }};
 }
 
+/// Camps, vendors and the weather live by the world's clock.
+pub fn tell_time(host: &mut Host, clock_s: f64) {
+    host.set_hour(crate::sky_clock::SkyClock::sky_of(&host.rules().world, clock_s).0);
+    host.set_clock(clock_s);
+}
+
 impl ServerLoop {
     /// One rules tick: the overland packs streamed round the players, the
     /// server's tick (players in, the world on, their shares out), the mobs
@@ -103,9 +109,7 @@ impl ServerLoop {
         if let Some(ov) = self.overland.as_mut() {
             ov.sync(&mut self.host, MAX_CELLS_PER_TICK)?;
         }
-        // Camps, vendors and the weather live by the world's clock.
-        self.host.set_hour(crate::sky_clock::SkyClock::sky_of(&self.host.rules().world, self.clock_s).0);
-        self.host.set_clock(self.clock_s);
+        tell_time(&mut self.host, self.clock_s);
         let dt = 1.0 / TICK_HZ;
         let ground = &self.ground;
         let mut mover = |h: &mut Host, dt: f32| move_mobs(h, dt, &**ground);

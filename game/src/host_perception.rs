@@ -177,6 +177,11 @@ impl Host {
         })
     }
 
+    /// How near `who` may come now before the mob `unit` notices them, m.
+    pub fn noticed_from_m(&self, unit: UnitId, who: PlayerId) -> Option<f32> {
+        Some(self.notice_radius(self.mobs.get(&unit)?, &self.quarry(who)?))
+    }
+
     /// How near somebody may come before `m` notices, m.
     pub(super) fn notice_radius(&self, m: &Mob, of: &Quarry) -> f32 {
         let dark = self.dark_for(m);
@@ -200,7 +205,7 @@ impl Host {
         }
         let sight = if m.underground { 1.0 } else { of.sight };
         // What it is doing in its camp: a sleeper notices late.
-        far * sight * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m)
+        far * sight * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m) * self.bird_notice(m)
     }
 }
 

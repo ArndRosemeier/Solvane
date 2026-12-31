@@ -1586,7 +1586,6 @@ pub struct MobCurves {
     /// Resist rating per channel at level L.
     pub resist: Curve,
     pub delay: f32,
-    pub move_speed: f32,
     pub reach: f32,
 }
 
@@ -1595,6 +1594,8 @@ pub struct MobCurves {
 pub struct FamilyDef {
     pub id: String,
     pub name: String,
+    /// How it runs (`paces`).
+    pub pace: String,
     /// Innate tags conditions can test (`undead`, `beast`, `construct`...).
     #[serde(default)]
     pub tags: Vec<String>,
@@ -1667,6 +1668,7 @@ pub struct PetDef {
 #[serde(deny_unknown_fields)]
 pub struct MobsFile {
     pub curves: MobCurves,
+    pub paces: crate::pace::Paces,
     /// Mobs of the first levels are softer: their players wear plain gear.
     pub fledgling: Fledgling,
     pub ranks: BTreeMap<Rank, RankDef>,

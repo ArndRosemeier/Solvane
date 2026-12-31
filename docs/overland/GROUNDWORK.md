@@ -14,7 +14,7 @@ region.** Prove your piece in tests, and in Cinderwick's land, where all charact
 | C | Roads with owners | nothing | `data/world/veridia/roads.json` · `areas/src/life/roads.rs`, `host_roads.rs` |
 | D | Places that change hands | nothing | `holders` · `areas/src/life/holders.rs`, `host_holders.rs` |
 | E | Weather, night and vents | nothing | `data/ai.json` `weather`, `active` · `host_weather.rs`, `vents` |
-| F | Beasts, carcasses and birds | nothing | `prey` in the habitats · `host_prey.rs`, `ambient.rs` |
+| F | Beasts, carcasses and birds | nothing | `prey` in the habitats, `birds` · `host_prey.rs`, `host_birds.rs` |
 | G | Pace, getting away, and something big | nothing | pace in `mobs.json`, `great` · `host_great.rs` |
 | H | Measuring a walk, and files that don't collide | nothing | `sim/src/bin/region-walk.rs`, `data/areas/habitats/` |
 
@@ -74,19 +74,16 @@ and whether an hour with half a dozen of them in a region is too much, is open.
   this limit, not the agent of the region.
 - One player alone: at most two attack at once.
 
-## C. Roads with owners
+## C. Roads with owners: built
 
-- **Every road** in `map.json` (39) gets an owner by stretches, or nobody. A stretch ends at a mark one can see: a post, a banner, a bridge. Owners are factions
-  (`data/factions.json`). First proposal by you, for all roads, from who lives there; region agents change it.
-- **Guards** walk in pairs, about one pair for 1.5 km, a few levels above the land beside the road, with a lantern at night. They fight whatever
-  hostile creature comes within about 25 m of the road, and go back to it.
-- **They judge by standing** (`tiers` in `factions.json`), as town guards do: friends are left alone and can lead an enemy to them, enemies are attacked.
-  An enemy of the owner can go beside the road out of their sight.
-- **Starting characters** must not be hunted off the only road out of Cinderwick or their home town. Print a table of all ten peoples against
-  all owners, and find where a new character has no way at all.
-- Five patrols walk roads already (`patrol.road`): make them part of this.
-- What roams the wild keeps off a guarded road (`avoids.road`), so that the road is really the quiet way.
-- Sometimes a pair is dead, or in a fight when one comes by. Rare, and seen from afar.
+All of it is in `data/world/veridia/roads.json` (its notes explain each field). [How it plays and how to change it](roads.md).
+Every road of the map has its owners by stretches, or nobody; each owner has two guards of its own, who walk in pairs. Lanterns
+at night, signposts and banners where the owner changes, and now and then a pair in a fight or dead. For your region:
+
+1. Read `roads` for the roads through it and change owners or the points where they change (`to`).
+2. Run `cargo test -p solvane_game --test world_life -- --ignored road_guards --nocapture`: it prints every pair with its road,
+   length and level and every signpost, and says what does not fit.
+3. After changing an owner: `cargo test -p solvane_game --lib nobody_is_hunted -- --nocapture` prints who is hunted by whom.
 
 ## D. Places that change hands
 
@@ -99,6 +96,10 @@ First slice built: who is there, by day and by night ([holders](holders.md)). St
 - **Dressing** belongs to the holder: a small set for each kind of holder (people, the dead, beasts, spiders, drakes) that is laid
   out and taken away with it. Prepare it off the main thread.
 - **Quests and stories win:** a place that a quest needs keeps its people as long as somebody in the group has that quest, and named ones never move out.
+- **The wild itself moves on.** Measured near Cinderwick (order H): the same walk a day later meets 0 to 3% other groups, because only a few places have
+  holders. So ordinary wild groups change with the day as well, without a line in any region's file: a group's spot has two or three sites and some of
+  the kinds that its habitat allows there, and the world's clock draws. Aim at a third of the groups being other ones, or elsewhere, on the next day. As many
+  groups as before, the same levels. Quest targets, named ones, story groups, held places and the start towns' inner bands stay where they are.
 - **Nobody at home** is a result too, now and then, with what the last ones left behind.
 - Levels follow the land, as for every camp.
 - Print which places of all regions could use it (ruins, pockets, wells, camps that never change), as a start for the region agents.
@@ -121,36 +122,35 @@ afar, hot springs, gas and waves as vents, and nobody has played it yet.
   Penny Springs.
 - Tell order A when it rains hard enough to wash tracks away.
 
-## F. Beasts, carcasses and birds
+## F. Beasts, carcasses and birds: built
 
-- **Who eats whom:** `prey` in a habitat entry. Now and then, when a player is near enough to see it and nobody fights, a hunter goes for one of
-  its prey: other enemies, or wild animals (`game/src/wildlife.rs`). At most one hunt near a player at a time, one every few minutes. Those who die so give no experience and
-  no loot of their own.
-- **A carcass** lies there and draws the next eater: a wolf, a bear, crows. So does what the player kills, sometimes. The eater comes alone.
-- **Circling birds** mark a carcass, and a camp's fresh dead, from several hundred metres. The flocks are drawn by `game/src/ambient.rs` and Engine's `critters`:
-  add the circle there. In a cave land it may be bats, in snow ravens.
-- **Birds fly up** from a wood or a field when somebody runs through: the player, or enemies on their round. A camp near the player's
-  birds looks that way for a while (it notices from farther), so walking is quieter than running. Birds that rise elsewhere tell the player that
-  somebody walks there. Not every time.
-- **Two groups that fight:** eight `skirmish_*` recipes exist in the older regions. Make sure they are met now and then on an ordinary walk,
-  and make it easy to add one for a region that has none: Cinderwick first.
-- Everything only near players, few at a time, and nothing heavy on the main thread. The laptop NIGHTSTAR already spends 9 ms on wildlife in open
-  land: measure before and after.
+[How it plays and how to use it](beasts.md): hunts, carcasses that draw the next eater, packs found at their kill, circling birds, birds that rise before
+runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played it yet. What it needs from every region: wild animals to hunt.
 
 ## G. Pace, getting away, and something big
 
-- **Pace per kind.** Every enemy runs 5 m/s today, exactly like a player (`curves.move_speed` in `data/mobs.json`). Give families and single creatures a pace: slimes, skeletons and
-  giants about 3.5 to 4.2, people 4.8, wolves and hyenas 5.6, big cats a leap of 7 for three seconds and then 4. Dungeons use the same creatures: check with the
-  thread that nothing there becomes unfair, and let `combat-sim` run.
-- **Getting away:** today an enemy outside gives up at 80 m from its home if it took no damage for 6 s. Judge from where the fight began, too. The fast
-  ones give up after about 45 m, the slow ones later. A pack never fetches another pack on the way. While it goes home it does not turn round for a player who only stands there. Print a
-  table: how far one runs, with each kind behind one, from first notice until one is free, and how much health it costs a level 10 cleric.
-- **Riders:** a hit can throw one off a horse. Check that a rider at full pace passes a group at 15 m without being hit more than now and then.
-- **Something big, now and then** (changed 2026-12-31, 14:07: Arnd finds one big beast per region on its round too static). `great` in a region file is a list of **things that may
-  happen**, each with a weight and its times: a lone beast that crosses the land, a herd or a band on the move, something that flies over, two big ones that meet and fight, something that comes out of the ground
-  or the water. The world's seed and the clock draw one, or nothing: nothing on most days, at most one at a time in a region, never the same twice in a row. Its way is drawn too, from one side of the wild to another,
-  off roads, towns and quest places, and then it is gone. `often` says how much a region sees of it, down to hardly ever. The roamers of the start towns (`send_roamers` in `areas/src/life.rs`) stay as they are.
-- **Felt before seen:** the ground trembles from about 120 m (a small shake of the view and a sound), birds rise, small trees sway. Each kind has its own sign.
+**Built** (nobody has played it yet):
+
+- **Pace per kind.** `paces` in `data/mobs.json`: trudging, heavy, steady, swift, pouncing. Each family names one, `pace` on a creature or boss of the bestiary overrides it.
+- **Getting away.** Outdoors an enemy gives up by how far it ran from where the fight began (`gives_up_m` of its pace), if it was not hurt for 6 s. A pack fetches no other on the way and goes home past
+  whoever only stands there. How far one runs with each kind behind one: `cargo test -p solvane_game --lib who_runs_far -- --nocapture`.
+- **Riders.** A test sends one past wolves, a puma, lions, bandits and skeletons at 15 m.
+- **Something big, now and then.** `great` in a region's file, a list of things that may cross its wild; the example is Cinderwick's:
+
+  ```json
+  "great": { "often": 0.25, "may": [
+    { "id": "old_bellows", "what": "crosses", "who": ["old_bellows"], "weight": 2, "times": ["day", "dusk"] },
+    { "id": "crab_march", "what": "crosses", "who": ["shore_crab", "shore_crab"], "weight": 1, "times": ["dawn", "night"], "apart_m": 2.0 } ] }
+  ```
+
+  `often` is the share of days that have one (at most 0.45), `who` one alone or a band of up to 16 in its order. At least two things, so that none comes twice in a row. Everybody in `who` must live in the
+  region by the bestiary. It passes a player at 60 to 170 m, keeps to the region, off towns, farms and places, and off the ground right outside a start town. `great_things_find_their_way_from_most_places`
+  (slow) prints a map of your region's room for them and whether they find a way.
+  Near Cinderwick they do from 9 of 12 places.
+
+**Still to build:** what flies over, two that meet and fight, what comes out of the ground or the water, and:
+
+- **Felt before seen:** built for the ground and the birds: `treads` in `data/sounds.json` (a creature's own step, `shakes_m`), one line per great beast. Small trees do not sway yet: Engine has one wind for all of them.
 - **The drake's shadow:** in lands with drakes a big one flies over from time to time and hunts. Its shadow comes first. Whoever stands under a tree, a
   rock or a roof is left alone. `host_sweeps.rs` has a drake that sweeps over a bridge. Rare, and only where drakes live (near Cinderwick only round Slag Tooth).
 

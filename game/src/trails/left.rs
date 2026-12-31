@@ -110,7 +110,7 @@ impl Stretch {
         for &print in &self.prints {
             let Some([stride, apart, size]) = gait(print) else {
                 if walker == 0 {
-                    self.trail_of(m, ground, print, press)?;
+                    self.trail_of(m, ground, print, press, rng)?;
                 }
                 continue;
             };
@@ -140,21 +140,40 @@ impl Stretch {
         Ok(())
     }
 
-    /// The furrow of what was dragged, or of what has no legs.
-    fn trail_of(&self, m: &mut Mesh, ground: &Ground, print: Print, press: Color) -> EngineResult<()> {
+    /// The scrapes of what was dragged, or of what has no legs: many short ones side by side, with
+    /// the turf between them.
+    fn trail_of(&self, m: &mut Mesh, ground: &Ground, print: Print, press: Color, rng: &mut Rng) -> EngineResult<()> {
+        const STEP_M: f32 = 0.16;
         let long = self.long();
-        let steps = (long / 0.25).ceil() as usize;
         let creeps = print == Print::Slither;
-        let half = if creeps { 0.09 * self.size } else { 0.2 };
-        let way: Vec<Vec2> = (0..=steps)
-            .map(|i| {
-                let s = long * i as f32 / steps as f32;
-                let (p, along) = self.point(s);
-                let out = if creeps { 0.24 * self.size * (s * 3.2 / self.size).sin() } else { 0.05 * (s * 1.7).sin() };
-                p + Vec2::new(-along.y, along.x) * out
-            })
-            .collect();
-        ground.furrow(m, &way, half, press)
+        let (lanes, half) = if creeps { (4, 0.075 * self.size) } else { (8, 0.23) };
+        for lane in 0..lanes {
+            let off = (lane as f32 / (lanes - 1) as f32 * 2. - 1.) * half;
+            let mut s = rng.range([0., 0.8]);
+            while s < long {
+                let to = (s + if creeps { rng.range([0.7, 2.]) } else { rng.range([0.25, 1.3]) }).min(long);
+                let steps = ((to - s) / STEP_M).ceil().max(1.) as usize;
+                let own = off + rng.range([-0.03, 0.03]);
+                let way: Vec<Vec2> = (0..=steps)
+                    .map(|i| {
+                        let s = s + (to - s) * i as f32 / steps as f32;
+                        let (p, along) = self.point(s);
+                        let bend = if creeps { 0.24 * self.size * (s * 3.2 / self.size).sin() } else { 0.05 * (s * 1.7).sin() };
+                        p + Vec2::new(-along.y, along.x) * (own + bend + rng.range([-0.008, 0.008]))
+                    })
+                    .collect();
+                let wide = if creeps { rng.range([0.018, 0.034]) * self.size } else { rng.range([0.008, 0.032]) };
+                ground.furrow(m, &way, wide, dimmed(press, rng.range([0.8, 1.35])))?;
+                s = to + if creeps { rng.range([0.03, 0.25]) } else { rng.range([0.1, 0.9]) + 0.5 * self.age };
+            }
+        }
+        // Crumbs of earth thrown up beside it.
+        for _ in 0..(long * if creeps { 2. } else { 5. }) as usize {
+            let (p, along) = self.point(rng.range([0., long]));
+            let c = p + Vec2::new(-along.y, along.x) * rng.range([-1.5, 1.5]) * half;
+            ground.drop(m, c, rng.range([0.008, 0.022]), dimmed(press, rng.range([0.9, 1.5])))?;
+        }
+        Ok(())
     }
 }
 
@@ -181,11 +200,24 @@ fn leave(m: &mut Mesh, ground: &Ground, sign: Sign, p: Vec2, rng: &mut Rng) -> E
         }
         Sign::Twig => {
             // Bent over in the direction of whoever pushed by, white where it broke.
+            let bark = rgb(92, 74, 56);
             let lean = Vec3::new(rng.range([-1., 1.]), 0., rng.range([-1., 1.])).normalize_or(Vec3::X);
-            let knee = foot + Vec3::Y * 0.5;
-            stick(m, foot - Vec3::Y * 0.1, knee, 0.012, rgb(92, 74, 56))?;
-            stick(m, knee, knee + lean * 0.42 - Vec3::Y * 0.2, 0.009, rgb(92, 74, 56))?;
-            stick(m, knee - Vec3::Y * 0.02, knee + lean * 0.035 + Vec3::Y * 0.035, 0.013, rgb(222, 198, 150))
+            let knee = foot + Vec3::Y * 0.42 - lean * 0.05;
+            stick(m, foot - Vec3::Y * 0.1, knee, 0.008, bark)?;
+            let tip = knee + lean * 0.36 - Vec3::Y * 0.24;
+            stick(m, knee, tip, 0.006, bark)?;
+            stick(m, knee - Vec3::Y * 0.015, knee + lean * 0.03 + Vec3::Y * 0.03, 0.0085, rgb(222, 198, 150))?;
+            // Its side shoots, with a few leaves that have wilted.
+            for k in 0..7 {
+                let (a, b) = if k < 4 { (knee, tip) } else { (foot, knee) };
+                let from = a.lerp(b, rng.range([0.25, 0.95]));
+                let out = Vec2::from_angle(rng.range([0., TAU])) * rng.range([0.07, 0.16]);
+                let to = from + Vec3::new(out.x, if k < 4 { -0.05 } else { 0.09 }, out.y);
+                stick(m, from, to, 0.0035, bark)?;
+                let leaf = dimmed(rgb(126, 118, 58), rng.range([0.7, 1.1]));
+                m.append_translated(&Shape::cylinder(to, (to - from).normalize_or(Vec3::Y).any_orthonormal_vector(), 0.02, 0.002, 6, leaf)?, Vec3::ZERO)?;
+            }
+            Ok(())
         }
         Sign::Hair => {
             let brown = rgb(84, 68, 52);
