@@ -274,10 +274,9 @@ mod tests {
                 assert_eq!(said.insert(words.into(), d["id"].to_string()), None, "{} says what another door says: {words}", d["id"]);
             }
         }
-        // No one way, and no one look, may take over. The delves have their generator's.
-        // A wall that turns is a secret, and every place has some: it is found, not told apart by how it opens.
-        let told = |d: &DoorSpec| d.look != DoorLook::Wall;
-        let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none() && told(&d.2)).collect();
+        // No one way, and no one look, may take over. The delves have their generator's, and a
+        // hidden piece of wall is no door to whoever has not found it: any place may have several.
+        let placed: Vec<_> = doors.iter().filter(|d| warrens[d.0].delve().is_none() && d.2.look != DoorLook::Wall).collect();
         let share = |count: usize| count * 5 <= placed.len() * 2;
         let ways: [fn(&DoorOpens) -> bool; 4] = [
             |o| matches!(o, DoorOpens::Key { .. }),
