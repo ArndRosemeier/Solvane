@@ -1,0 +1,29 @@
+{
+  "note": "One or two razorback boars rooting over the downs by day; at night they lie up. The full sounders are Brambleford's.",
+  "id": "downs_boars",
+  "name": "Rooting boars",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

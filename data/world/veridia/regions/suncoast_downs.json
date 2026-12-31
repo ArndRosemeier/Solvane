@@ -1,5 +1,5 @@
 {
-  "note": "Suncoast Downs (bible 03: Lv 1-10; wild wolves, coastal harpies, Cliff-Bandit highwaymen, wisps along the aqueduct, barrow skeletons after sunset). The field is lowest at Millwright's Crossing; the Redjaw scouting party east of Valenport (encounters.json, the authored patch) stands at 9-10. Boar sounders and rat packs give the low levels near the town. Harpies, highwaymen, wisps and skeletons have no models yet.",
+  "note": "Suncoast Downs, levels 1 to 10. At sunset the downs change hands: the harpies fly home to the cliffs, the barrows open, and a horse without a rider gallops between them. By day wolves, boars, harpies on the tors and Cliff-Bandits beside the ways; by night the dead. Lowest at Millwright's Crossing; the Redjaw scouting party east of Valenport (encounters.json, the authored patch) stands at 9 to 10. The battlefront camps (Hurdle Muster, Cartwreck, Thornside, Toll camp, Broken Wheel, Halter) belong to the war and are not touched here. docs/overland/suncoast_downs.md says why each thing is here.",
   "levels": {
     "anchors": [
       {
@@ -14,57 +14,61 @@
     ]
   },
   "pockets": {
-    "copse": 5,
-    "thicket": 4,
-    "tor": 3,
-    "wall_stub": 3,
-    "barrow": 2,
+    "copse": 7,
+    "thicket": 5,
+    "tor": 5,
+    "wall_stub": 4,
+    "barrow": 5,
     "gully": 2,
-    "hedge_island": 2,
-    "spring": 2,
+    "hedge_island": 4,
+    "spring": 3,
     "pond": 1,
     "outcrop": 1
   },
   "life": [
     {
       "recipe": "redjaw_watch",
-      "per_km2": 1.725
+      "per_km2": 1.0
     },
     {
       "recipe": "redjaw_prowl",
-      "per_km2": 2.575
+      "per_km2": 0.9
     },
     {
-      "recipe": "boar_sounder",
-      "per_km2": 12.925
+      "recipe": "downs_boars",
+      "per_km2": 3.0
     },
     {
       "recipe": "rat_pack",
-      "per_km2": 3.225
+      "per_km2": 1.2
     },
     {
-      "recipe": "wolf_pack",
-      "per_km2": 6.725
+      "recipe": "downs_wolves",
+      "per_km2": 2.5
     },
     {
       "recipe": "barrow_skeletons",
-      "per_km2": 5.75
+      "per_km2": 2.5
+    },
+    {
+      "recipe": "barrow_walkers",
+      "per_km2": 4.0
     },
     {
       "recipe": "grave_wisps",
-      "per_km2": 2.875
+      "per_km2": 2.0
     },
     {
       "recipe": "shore_crabs",
       "per_km2": 2.875
     },
     {
-      "recipe": "harpy_roost",
-      "per_km2": 5.75
+      "recipe": "downs_harpies",
+      "per_km2": 3.5
     },
     {
       "recipe": "rabid_wolf",
-      "per_km2": 1.725
+      "per_km2": 0.6
     },
     {
       "recipe": "harpy_matriarch_roost",
@@ -72,15 +76,473 @@
     },
     {
       "recipe": "cliff_bandit_hideout",
-      "per_km2": 0.92
+      "per_km2": 0.6
     },
     {
       "recipe": "cliff_bandit_lurkers",
-      "per_km2": 0.92
+      "per_km2": 0.4
     },
     {
       "recipe": "skirmish_downs",
       "per_km2": 0.7
     }
-  ]
+  ],
+  "holders": [
+    {
+      "note": "The Broken Aqueduct: robbers take toll under its arches by day, the barrow dead have it by night, and on some days nobody.",
+      "place": "broken_aqueduct",
+      "offset_m": [
+        0,
+        0
+      ],
+      "who": [
+        {
+          "recipe": "cliff_bandit_lurkers",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "barrow_skeletons",
+          "weight": 3
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Broken walls on the downs.",
+      "kind": "wall_stub",
+      "most": 4,
+      "who": [
+        {
+          "recipe": "cliff_bandit_lurkers",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "barrow_skeletons",
+          "weight": 3
+        },
+        {
+          "recipe": "rat_pack",
+          "weight": 1
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The harpies' lookouts: harpies by day, a pair of wolves out of the wind by night.",
+      "kind": "tor",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "downs_harpies",
+          "weight": 3
+        },
+        {
+          "recipe": "downs_wolves",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Copses: wolves lie up here, boars root by day, a Redjaw scout looks out of them, and a mad wolf now and then.",
+      "kind": "copse",
+      "most": 6,
+      "who": [
+        {
+          "recipe": "downs_wolves",
+          "weight": 3
+        },
+        {
+          "recipe": "downs_boars",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "redjaw_prowl",
+          "weight": 2
+        },
+        {
+          "recipe": "rabid_wolf",
+          "weight": 1,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Thickets: boars or robbers.",
+      "kind": "thicket",
+      "most": 5,
+      "who": [
+        {
+          "recipe": "downs_boars",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "cliff_bandit_lurkers",
+          "weight": 2
+        },
+        {
+          "recipe": "downs_wolves",
+          "weight": 2
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Hedge islands in the grass: boars by day, the walking dead by night.",
+      "kind": "hedge_island",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "downs_boars",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "barrow_walkers",
+          "weight": 3
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Springs: whoever is thirsty.",
+      "kind": "spring",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "downs_boars",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "rat_pack",
+          "weight": 1
+        },
+        {
+          "recipe": "downs_wolves",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Barrows: the dead who stand at them, or the wisps over them, or on some nights nothing at all.",
+      "kind": "barrow",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "barrow_skeletons",
+          "weight": 3
+        },
+        {
+          "recipe": "grave_wisps",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "cliff_bandit_lurkers",
+      "per_km2": 0.25
+    }
+  ],
+  "ambushes": [
+    {
+      "stage": "felled_tree",
+      "recipe": "cliff_bandit_ambush",
+      "per_km2": 0.2
+    }
+  ],
+  "trails": [
+    {
+      "id": "greymane",
+      "note": "One wolf, half again as large as the others.",
+      "maker": "old_greymane",
+      "signs": [
+        "hair"
+      ],
+      "prints": [
+        "paw"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          -300,
+          900
+        ],
+        [
+          -900,
+          1000
+        ],
+        [
+          150,
+          650
+        ]
+      ],
+      "leads": {
+        "named": "old_greymane"
+      }
+    },
+    {
+      "id": "empty_saddle",
+      "note": "A shod horse that carries nobody: it always goes back to the barrow it came from.",
+      "maker": "aldrics_horse",
+      "prints": [
+        "hoof"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          430,
+          930
+        ],
+        [
+          640,
+          880
+        ]
+      ],
+      "leads": {
+        "place": "the barrow of the horse's knight"
+      }
+    },
+    {
+      "id": "toll_box",
+      "note": "What the highwaymen took is dragged off the lane and buried until the watch has gone.",
+      "maker": "people",
+      "who": "highwaymen",
+      "count": [
+        2,
+        3
+      ],
+      "signs": [
+        "twig"
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          -250,
+          -500
+        ],
+        [
+          -560,
+          -560
+        ],
+        [
+          -60,
+          -560
+        ]
+      ],
+      "leads": {
+        "buried": "Highwaymen's strongbox"
+      }
+    },
+    {
+      "id": "fox_cache",
+      "note": "A fox that carries off what shines.",
+      "maker": "red_fox",
+      "signs": [
+        "dung"
+      ],
+      "prints": [
+        "paw"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          -480,
+          560
+        ],
+        [
+          -250,
+          720
+        ],
+        [
+          -1250,
+          350
+        ]
+      ],
+      "leads": {
+        "buried": "Fox's hoard"
+      }
+    },
+    {
+      "id": "sounder_wallow",
+      "note": "A sounder on its way to the thicket where it sleeps.",
+      "maker": "razorback_boar",
+      "count": [
+        2,
+        4
+      ],
+      "signs": [
+        "hair",
+        "dung"
+      ],
+      "prints": [
+        "hoof"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          -760,
+          -480
+        ],
+        [
+          -1250,
+          60
+        ],
+        [
+          300,
+          -450
+        ]
+      ],
+      "leads": {
+        "lair": "downs_boars"
+      }
+    },
+    {
+      "id": "redjaw_eyes",
+      "note": "A Redjaw scout who has been counting the wagons on the causeway.",
+      "maker": "redjaw_scout",
+      "signs": [
+        "twig"
+      ],
+      "prints": [
+        "paw"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          330,
+          -250
+        ],
+        [
+          480,
+          260
+        ]
+      ],
+      "leads": {
+        "lair": "redjaw_watch"
+      }
+    },
+    {
+      "id": "grave_robber",
+      "note": "One man went to the barrows with a spade, and came away in a hurry.",
+      "maker": "people",
+      "who": "a grave-robber",
+      "signs": [
+        "blood"
+      ],
+      "prints": [
+        "boot"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          250,
+          820
+        ],
+        [
+          420,
+          700
+        ],
+        [
+          180,
+          1100
+        ]
+      ],
+      "leads": {
+        "buried": "Grave-robber's bundle"
+      }
+    }
+  ],
+  "great": {
+    "note": "On some days something crosses the downs, once: the dead knight's horse, looking for its rider, or his whole company, two by two.",
+    "often": 0.35,
+    "may": [
+      {
+        "id": "empty_saddle",
+        "what": "crosses",
+        "who": [
+          "aldrics_horse"
+        ],
+        "weight": 3,
+        "times": [
+          "dusk",
+          "night"
+        ]
+      },
+      {
+        "id": "last_muster",
+        "what": "crosses",
+        "who": [
+          "ivory_skeleton",
+          "ivory_skeleton",
+          "ivory_skeleton",
+          "ivory_skeleton",
+          "ivory_skeleton",
+          "ivory_skeleton",
+          "ivory_skeleton",
+          "ivory_skeleton"
+        ],
+        "weight": 1,
+        "times": [
+          "night"
+        ],
+        "apart_m": 2.4
+      },
+      {
+        "id": "dawn_herd",
+        "what": "crosses",
+        "who": [
+          "red_deer_stag",
+          "red_deer_hind",
+          "red_deer_hind",
+          "red_deer_hind",
+          "red_deer_hind",
+          "red_deer_hind",
+          "red_deer_hind",
+          "red_deer_hind",
+          "red_deer_hind",
+          "red_deer_hind"
+        ],
+        "weight": 1,
+        "times": [
+          "dawn"
+        ],
+        "apart_m": 3.0
+      }
+    ]
+  }
 }

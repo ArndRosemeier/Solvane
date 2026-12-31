@@ -31,7 +31,7 @@
     {
       "named": "old_greymane",
       "region": "suncoast_downs",
-      "recipe": "wolf_pack",
+      "recipe": "downs_wolves",
       "stands_in_for": "grey_timber_wolf"
     },
     {

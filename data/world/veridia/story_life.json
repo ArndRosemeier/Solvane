@@ -135,8 +135,12 @@
     ],
     "harpy_ledges": [
       {
-        "recipe": "harpy_roost",
+        "recipe": "harpies_home",
         "off_m": 8
+      },
+      {
+        "recipe": "harpies_home",
+        "off_m": 62
       }
     ],
     "briar_hollow_thicket": [

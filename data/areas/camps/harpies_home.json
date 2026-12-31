@@ -1,0 +1,15 @@
+{
+  "note": "From dusk to dawn the harpies of the downs sit on their ledges over the sea again: the cliff is quiet by day and full by night.",
+  "id": "harpies_home",
+  "name": "Harpies come home",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "cliff_harpy",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}
