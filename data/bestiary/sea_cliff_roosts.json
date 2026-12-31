@@ -1,7 +1,8 @@
 {
   "dungeon": {"id": "sea_cliff_roosts", "name": "The Sea-Cliff Roosts", "zone": "suncoast_downs", "levels": [7, 10], "region": "veridia", "lineage": null, "wings": [{"name": "The Egg-Gatherers’ Way", "levels": [7, 8]}, {"name": "The Great Roost", "levels": [8, 9]}, {"name": "The Matriarch’s Bowl", "levels": [9, 10]}]},
   "creatures": [
-    {"id": "chalk_harpy", "name": "Chalk harpy", "family": "harpy", "levels": [7, 10], "rank": "standard", "where": ["sea_cliff_roosts"], "note": "White with the dust of the ledges. Counts visitors aloud and always gets one too many."},
+    {"id": "chalk_harpy", "name": "Chalk harpy", "family": "cliff_harpy", "levels": [7, 10], "rank": "standard", "where": ["sea_cliff_roosts"], "note": "White with the dust of the ledges. Counts visitors aloud and always gets one too many."},
+    {"id": "chalk_crier", "name": "Chalk crier", "family": "harpy_crier", "levels": [7, 10], "rank": "standard", "where": ["sea_cliff_roosts"], "note": "Does the counting. When the count is wrong, everybody hears about it, and then everybody comes."},
     {"id": "tide_crab", "name": "Tide-cave crab", "family": "crawler", "levels": [7, 9], "rank": "standard", "where": ["sea_cliff_roosts"], "note": "Comes in with the tide and has stopped going out with it."},
     {"id": "roped_gatherer", "name": "Roped gatherer", "family": "skeleton", "levels": [8, 10], "rank": "standard", "where": ["sea_cliff_roosts"], "note": "Still has the rope round his waist. Took two from one nest."}
   ],

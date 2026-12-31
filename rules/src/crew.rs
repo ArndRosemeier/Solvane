@@ -121,10 +121,17 @@ pub struct HangAi {
     pub climbs_s: f32,
     /// None lets go over a visitor whom so many fight already.
     pub at_once: usize,
+    /// Whoever has one of these tags does not cling: a rope round the waist holds it.
+    pub on_a_rope: Vec<String>,
     pub note: String,
 }
 
 impl HangAi {
+    /// Whether a rope holds somebody with those tags, and no claws.
+    pub fn roped(&self, has: impl Fn(&str) -> bool) -> bool {
+        self.on_a_rope.iter().any(|tag| has(tag))
+    }
+
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
         let sizes = [self.drops_s, self.gathers_s, self.wakes_s, self.rests_s, self.clear_m, self.climbs_s];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.at_once > 0 {

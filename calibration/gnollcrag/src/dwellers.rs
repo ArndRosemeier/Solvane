@@ -6,11 +6,11 @@
 use super::{bad, root, setting};
 use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
-use solvane_game::bodies::hangs::{between, Hung, Threads};
+use solvane_game::bodies::hangs::{between, By, Hung, Threads};
 use solvane_game::bodies::{moves::Doing, CreatureModels};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::fx_bodies::FxBody;
-use solvane_rules::crew::HangAi;
+use solvane_rules::Rules;
 use std::path::Path;
 
 /// One creature: its model and where it stands.
@@ -29,7 +29,7 @@ pub struct Dwellers {
     doing: Doing,
     /// What each trails, glows or carries (`volumes` of its look).
     bodies: Vec<(EntityId, FxBody)>,
-    ai: HangAi,
+    rules: Rules,
     drop: Option<f32>,
 }
 
@@ -79,10 +79,10 @@ impl Dwellers {
             d.roof = Some(roof.ok_or_else(|| bad(format!("no roof over the {} at {}", d.model, d.at)))?[0]);
         }
         let drop = setting("GNOLL_DROP").map(|t| t.parse().map_err(|e| bad(format!("GNOLL_DROP: {e}")))).transpose()?;
-        let ai = solvane_rules::Rules::load(data).map_err(bad)?.ai.hangs.clone();
+        let rules = Rules::load(data).map_err(bad)?;
         let act = setting("GNOLL_ACT").unwrap_or_default();
         let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
-        Ok(Some(Self { models, all, doing, bodies: vec![], ai, drop }))
+        Ok(Some(Self { models, all, doing, bodies: vec![], rules, drop }))
     }
 
     pub fn spawn(&mut self, world: &mut World) -> EngineResult<()> {
@@ -92,8 +92,11 @@ impl Dwellers {
             let place = Place::new(d.at.x, d.at.y, d.at.z).with_yaw_deg(d.yaw_deg).with_scale(m.scale);
             let place = match d.roof {
                 Some(roof) => {
-                    let up = Hung::default().pose(world, &mut threads, &self.ai, (i, true), place, m.height_m, 0., || Some(roof))?;
-                    self.drop.map_or(up, |down| between(place, roof, m.height_m, down))
+                    let ai = &self.rules.ai.hangs;
+                    let kind = self.rules.creature(&d.creature).and_then(|c| self.rules.family(&c.family)).map_err(bad)?;
+                    let by = By::of(ai, |tag| kind.tags.iter().any(|t| t == tag));
+                    let up = Hung::default().pose(world, &mut threads, (ai, by), (i, true), place, m.height_m, 0., || Some(roof))?;
+                    self.drop.map_or(up, |down| between(by, place, roof, m.height_m, down))
                 }
                 None => place,
             };

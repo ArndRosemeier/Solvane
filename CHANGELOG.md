@@ -3,7 +3,7 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.176 (2026-12-31)
+## next
 
 - **Barrow-Hill near Brambleford is a new place** (level 6 to 9, 890 m west of the town). Two households of the dead lie in it now.
   Ulwen's people have their street of log boats, and the Seated Wife has a wagon road, a larger wagon house and a house for her
@@ -14,6 +14,14 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   on the way under the oak.
 - New hidden places there: the room where the list is kept, a room laid for the halflings, and the robber's own way in from the
   north side of the hill, with his camp.
+
+## 1.176 (2026-12-31)
+
+- **The Sea-Cliff Roosts** near Millwright's Crossing are made anew (level 7 to 10). The way to the matriarch now runs along a narrow
+  ledge over the harpies' nests, and their wings throw you off it. Criers fly with them: stop the scream, or the next pair comes.
+  Dead egg-gatherers still hang from their ropes, and come down when you pass. The net before the matriarch's bowl is let down
+  beside the net and no longer from a capstan at the bottom of the cliff. Two places are hidden, and one of them comes out behind her.
+- Skeletons can hang from a rope under a cave's roof, as spiders hang from their threads.
 
 ## 1.175 (2026-12-31)
 
