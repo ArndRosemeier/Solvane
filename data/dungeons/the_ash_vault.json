@@ -18,7 +18,7 @@
   {"kind": "secret", "id": "ash_bunk_words", "at": [4479.54, 167.0, -2676.58], "yaw": 51.0, "is": "writing", "open": "Read the scratches", "name": "Three bells and no morning. Who took the second moon?"},
   {"kind": "cache", "id": "ash_keepers_tin", "at": [4557.56, 165.0, -2704.12], "yaw": -84.0, "name": "What the Keeper Saved", "look": "tin"},
   {"kind": "cache", "id": "ash_moon_casket", "at": [4532.81, 171.0, -2679.12], "yaw": -129.0, "name": "The Second Moon", "look": "casket"},
-  {"kind": "mark", "id": "ash_roster", "at": [4477.86, 173.0, -2717.71], "yaw": 141.0, "name": "Duty roster · First watch, twelve men. Second watch, twelve men. Third watch: see first watch.", "label": "Read the duty roster", "on": "board"},
+  {"kind": "mark", "id": "ash_roster", "at": [4479.97, 173.0, -2716.51], "yaw": 162.8, "name": "Duty roster · First watch, twelve men. Second watch, twelve men. Third watch: see first watch.", "label": "Read the duty roster", "on": "board"},
   {"kind": "mark", "id": "ash_winders_note", "at": [4553.4, 165.0, -2699.77], "yaw": -174.0, "name": "Winder’s note · Senn winds it every morning and says it is only slow. I have told him what fell. He asked me to hold the lamp.", "label": "Read the winder’s note", "on": "crate"},
   {"kind": "mark", "id": "ash_moon_page", "at": [4528.98, 171.0, -2678.36], "yaw": 167.6, "name": "Star-reader’s page · We made two moons for the clock, because there were two. Take one off before morning, he said. Nobody would do it.", "label": "Read the star-reader’s page", "on": "altar"}
  ],

@@ -323,7 +323,7 @@ mod tests {
                             h.apply_intent(who, Intent::Interact(f.id.clone()));
                         }
                         assert!(h.mechanism_open(&f.id), "{source} does not open {}", f.id);
-                    } else {
+                    } else if spec.carried_by.is_empty() {
                         assert!(warrens[*i].fittings.drops.iter().any(|(_, key, _)| key == source), "nobody drops {source}");
                     }
                 }

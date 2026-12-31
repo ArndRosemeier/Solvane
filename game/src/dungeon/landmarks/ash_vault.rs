@@ -141,15 +141,12 @@ fn clock(k: &mut Works) -> EngineResult<()> {
     let room = k.room("room_3")?;
     let roof = roof_over(&room, 0., 0.);
     let heart = Y * HEART_M;
-    let tilt = |deg: f32, about: Vec3, v: Vec3| glam_turn(about, deg) * v;
+    // They turn about one axle, across the hall, and it still holds them together.
+    let tilt = |deg: f32| engine::glam::Quat::from_axis_angle(X, deg.to_radians()) * Y;
     let mut m = Casting::default();
     // The great meridian, two hands of bronze thick, and its two sisters inside.
-    for (r, w, lean, about, color) in [
-        (6.4, 0.42, 9., Z, brass()),
-        (6.4, 0.3, 90., X, verdigris()),
-        (5.5, 0.26, 24., X, brass()),
-    ] {
-        let (a, b) = (tilt(lean, about, X), tilt(lean, about, Y));
+    for (r, w, lean, color) in [(6.4, 0.42, 9., brass()), (6.4, 0.3, 90., verdigris()), (5.5, 0.26, 24., brass())] {
+        let (a, b) = (X, tilt(lean));
         hoop(&mut m.bronze, heart, a, b, r, w, color)?;
         for i in 0..24 {
             // The marks of the hours stand proud on its inner side.
@@ -158,12 +155,16 @@ fn clock(k: &mut Works) -> EngineResult<()> {
             beam(&mut m.bronze, heart + out * (r - w * 0.45), heart + out * (r - w * 0.5 - 0.22), 0.09, dimmed(color, 0.8))?;
         }
     }
+    for side in BOTH {
+        beam(&mut m.bronze, heart + X * side * 5.3, heart + X * side * 6.75, 0.24, iron())?;
+    }
     // The shaft it hangs on, and four chains, one of them slack and broken.
-    beam(&mut m.bronze, heart + Y * 1.1, Y * (roof + 0.4), 0.34, iron())?;
+    beam(&mut m.bronze, heart + Y * 0.8, Y * (roof + 0.4), 0.34, iron())?;
+    beam(&mut m.bronze, heart + Y * 6.3, heart + tilt(9.) * 6.4, 0.24, iron())?;
     for i in 0..4 {
         let a = TAU * (i as f32 + 0.5) / 4.;
         let out = Vec3::new(a.cos(), 0., a.sin());
-        let (low, high) = (heart + out * 4.5 + Y * 4.55, out * 6.6 + Y * (roof_over(&room, out.x * 6.6, out.z * 6.6) + 0.3));
+        let (low, high) = (heart + out * 6.4 + Y * 0.1, out * 6.6 + Y * (roof_over(&room, out.x * 6.6, out.z * 6.6) + 0.3));
         if i == 1 {
             chain(&mut m.bronze, high, high - Y * 4.2)?;
         } else {
@@ -172,6 +173,7 @@ fn clock(k: &mut Works) -> EngineResult<()> {
     }
     // The sun: a caged lamp that has burnt since the Concord lit it.
     ball(&mut m.light, heart, 0.62, warm())?;
+    beam(&mut m.bronze, heart - Y * 0.95, heart + Y * 0.95, 0.12, iron())?;
     for i in 0..3 {
         let a = PI * i as f32 / 3.;
         hoop(&mut m.bronze, heart, Vec3::new(a.cos(), 0., a.sin()), Y, 0.86, 0.09, brass())?;
@@ -179,7 +181,7 @@ fn clock(k: &mut Works) -> EngineResult<()> {
     m.lamps.push((heart - Y * 1.6, rgb(255, 176, 96), 26., 24.));
     // The other arm: a stump of torn bronze that points where the second moon was.
     let gone = Vec3::new(0.86, 0.12, -0.5).normalize();
-    beam(&mut m.bronze, heart + gone * 0.8, heart + gone * 2.7, 0.2, verdigris())?;
+    beam(&mut m.bronze, heart + gone * 0.5, heart + gone * 2.7, 0.2, verdigris())?;
     beam(&mut m.bronze, heart + gone * 2.7, heart + gone * 3.2 - Y * 0.4, 0.13, verdigris())?;
     k.lay(m, vec![room.place()])?;
 
@@ -197,10 +199,6 @@ fn clock(k: &mut Works) -> EngineResult<()> {
     super::finish::silver()?.apply_scaled(&mut moon, 1.2)?;
     k.art.rotors.push(Wheel::turning(moon.prepare(), stand, MOON_S));
     Ok(())
-}
-
-fn glam_turn(about: Vec3, deg: f32) -> engine::glam::Quat {
-    engine::glam::Quat::from_axis_angle(about, deg.to_radians())
 }
 
 /// A chain from `a` to `b`, link by link.
@@ -287,6 +285,10 @@ fn bunks(k: &mut Works) -> EngineResult<()> {
             let y = if down { 0.2 } else { 0.62 };
             let (a, b) = (foot.at - Z * 1.05 + Y * y, foot.at + Z * 1.05 + Y * if down { 0.62 } else { y });
             decking(&mut m.enamel, a, b, 1.15, 0.12, cot(), &mut k.rng)?;
+            for s in BOTH {
+                let rail = X * s * 0.42 - Y * 0.1;
+                beam(&mut m.enamel, a + rail, b + rail, 0.1, dimmed(cot(), 0.8))?;
+            }
             for (p, h) in [(a, a.y), (b, b.y)] {
                 for s in BOTH {
                     let leg = p + X * s * 0.52;

@@ -1,7 +1,7 @@
 {
  "camps": [
   {"id": "the_ash_vault_room_0", "name": "The Ash Vault", "at": [4453.61, -2735.84], "y": 176.45, "mobs": [{"creature": "ash_watchman", "level": 3, "at": [0, 0], "yaw_deg": -150.8, "role": "folk"}]},
-  {"id": "the_ash_vault_room_1", "name": "The Ash Vault", "at": [4517.93, -2708.41], "y": 171.0, "patrol": {"route": [[0.06, -0.08], [4.41, 3.44], [4.99, 9.0], [5.58, 14.56], [2.06, 18.91], [-1.46, 23.26], [-7.02, 23.84], [-12.58, 24.42], [-16.93, 20.91]], "pause_s": [2.0, 6.0], "floors": [171.0, 171.0, 171.0, 171.0, 171.0, 171.0, 171.0, 171.0, 171.0]}, "mobs": [{"creature": "ash_watchman", "level": 3, "at": [0, 0], "yaw_deg": 51.0, "role": "folk"}]},
+  {"id": "the_ash_vault_room_1", "name": "The Ash Vault", "at": [4517.93, -2708.41], "y": 171.0, "patrol": {"route": [[0.06, -0.08], [4.41, 3.44], [4.99, 9.0], [5.58, 14.56], [2.06, 18.91], [-1.46, 23.26], [-7.02, 23.84], [-12.58, 24.42], [-16.93, 20.91]], "pause_s": [2.0, 6.0], "floors": [171.0, 171.0, 171.0, 171.0, 171.0, 171.0, 171.0, 171.0, 171.0]}, "mobs": [{"creature": "ash_watchman", "level": 3, "at": [0, 0], "role": "folk"}]},
   {"id": "the_ash_vault_room_2", "name": "The Ash Vault", "at": [4497.63, -2658.71], "y": 167.0, "mobs": [{"creature": "ash_watch_captain", "level": 3, "at": [0, 0], "yaw_deg": -140.3, "role": "folk"}]},
   {"id": "the_ash_vault_reader", "name": "The Ash Vault", "at": [4516.49, -2692.34], "y": 163.0, "mobs": [{"creature": "ash_star_reader", "level": 3, "at": [0, 0], "yaw_deg": -129.0, "role": "folk"}]},
   {"id": "the_ash_vault_guardian", "name": "The Ash Vault", "at": [4549.13, -2665.9], "y": 163.0, "mobs": [{"creature": "senn_ash_clad", "level": 4, "at": [0, 0], "yaw_deg": -129.0, "role": "folk"}]}
