@@ -43,6 +43,137 @@
       }
     },
     {
+      "id": "long_ear",
+      "name": "The Long Ear",
+      "kind": "composed",
+      "at": [8664, 1108],
+      "radius_m": 16,
+      "audio": "long_ear",
+      "yaw_deg": 197,
+      "seed": 61531,
+      "terrain": {"kind": "none"},
+      "ground": {"paint": "moss_hollow", "paint_strength": 0.45, "clear_trees_m": 12, "suppress_grass": 0.15, "suppress_wild": 0.1, "suppress_cliffs": false},
+      "discoverable": true,
+      "anchor": [1.9, -6.0],
+      "lore": {
+        "anchor_label": "The Mouthpiece",
+        "title": "The Long Ear",
+        "body": "Put your ear to it. That is the bell of Morrow Post, and that is somebody's hammer in Vael-Root, and that is a drum you do not want to know about. House Drath pays its listeners by the word. The marks in the bark are not days. They are names.",
+        "discovery_xp": 40
+      },
+      "dress": [
+        {"what": "prop:ear_horn", "at": [0, -1.2], "yaw_deg": 0, "scale": [1.35, 1.35], "sink_m": 0.26},
+        {"what": "lod:pine_log", "at": [1.2, -0.8], "ring": [0.4, 2.6], "count": 9, "scale": [0.35, 0.6], "stretch": [1, 0.45, 0.45], "tilt_deg": 5, "sink_m": 0.08, "tint": [190, 180, 158]},
+        {"what": "lod:mossy_log", "at": [-5.4, -4.4], "yaw_deg": 65, "scale": [0.9, 0.9], "sink_m": 0.25},
+        {"what": "lod:mossy_log", "at": [5.6, -4.8], "yaw_deg": 112, "scale": [0.8, 0.8], "sink_m": 0.25},
+        {"what": "lod:dark_canopy_tree", "at": [-6.5, -10.5], "yaw_deg": 40, "scale": [1.0, 1.0]},
+        {"what": "lod:dark_canopy_tree", "at": [6.8, -11], "yaw_deg": 200, "scale": [1.1, 1.1]},
+        {"what": "lod:old_oak", "at": [4.4, -6.8], "yaw_deg": 200, "scale": [1.5, 1.5], "tint": [226, 222, 206]},
+        {"what": "lod:old_oak", "at": [-5.2, -7.6], "yaw_deg": 70, "scale": [1.35, 1.35], "tint": [226, 222, 206]},
+        {"what": "prop:half_log_bench", "at": [0.9, -6.4], "yaw_deg": 10, "scale": [0.55, 0.8]},
+        {"what": "prop:canvas_bundle", "at": [-1.6, -6.6], "yaw_deg": 35, "tint": [150, 104, 190]},
+        {"what": "prop:burning_lantern", "at": [-0.9, -7.4], "yaw_deg": 20, "lamp": {"color": [96, 226, 210], "intensity": 3, "range_m": 8, "height_m": 0.6}},
+        {"what": "prop:crate_prop", "at": [-2.9, -5.4], "yaw_deg": 18, "scale": [0.7, 0.7]},
+        {"what": "lod:mossy_boulder", "at": [0, -3], "ring": [3.2, 9], "count": 9, "scale": [0.12, 0.42], "sink_m": 0.1},
+        {"what": "lod:fern", "at": [-4.5, -3], "ring": [1.0, 4.5], "count": 12, "scale": [0.6, 1.1]},
+        {"what": "lod:fern", "at": [5, -3.4], "ring": [1.2, 4.5], "count": 12, "scale": [0.6, 1.1]},
+        {"what": "lod:fern", "at": [0, 0], "ring": [8, 15], "count": 26, "scale": [0.7, 1.3]},
+        {"what": "lod:pine_log", "at": [0, 0], "ring": [1.5, 12], "count": 12, "scale": [0.1, 0.3], "stretch": [1, 0.28, 0.28], "tilt_deg": 6, "sink_m": 0.02, "tint": [176, 166, 146]},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [1.5, 12], "count": 24, "scale": [0.04, 0.13], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 190, 172]}
+      ]
+    },
+    {
+      "id": "hollow_organ",
+      "name": "The Choir Stalls",
+      "kind": "composed",
+      "at": [8752, 1980],
+      "radius_m": 24,
+      "air": {"haze": 12.0, "haze_height_m": 420.0, "distance_scale": 12.0, "ground": [86, 120, 112], "reach_m": 55.0},
+      "audio": "hollow_organ",
+      "yaw_deg": 180,
+      "seed": 61532,
+      "terrain": {"kind": "none"},
+      "ground": {"paint": "moss_hollow", "paint_strength": 0.4, "clear_trees_m": 19, "suppress_grass": 0.12, "suppress_wild": 0.1, "suppress_cliffs": false},
+      "discoverable": true,
+      "anchor": [1.5, 1.5],
+      "lore": {
+        "anchor_label": "The Longest Pipe",
+        "title": "The Choir Stalls",
+        "body": "When the singers of the old stair lost their stair, the wood remembered the notes. Nine trunks died standing, each hollowed to its own length, and the wind plays them badly. At night somebody comes and shows it how.",
+        "discovery_xp": 40
+      },
+      "dress": [
+        {"what": "prop:organ_trunk", "at": [-13.0, -2.6], "yaw_deg": 29, "scale": [0.6, 0.6], "stretch": [1.55, 1, 1.55], "sink_m": 0.12, "lamp": {"color": [96, 226, 210], "intensity": 5, "range_m": 7, "height_m": 0.9}},
+        {"what": "prop:organ_trunk", "at": [-9.9, -4.2], "yaw_deg": 22, "scale": [0.68, 0.68], "stretch": [1.55, 1, 1.55], "sink_m": 0.12},
+        {"what": "prop:organ_trunk", "at": [-6.6, -5.4], "yaw_deg": 15, "scale": [0.76, 0.76], "stretch": [1.55, 1, 1.55], "sink_m": 0.12, "lamp": {"color": [96, 226, 210], "intensity": 5, "range_m": 7, "height_m": 0.9}},
+        {"what": "prop:organ_trunk", "at": [-3.2, -6.2], "yaw_deg": 7, "scale": [0.85, 0.85], "stretch": [1.55, 1, 1.55], "sink_m": 0.12},
+        {"what": "prop:organ_trunk", "at": [0.4, -6.6], "yaw_deg": -1, "scale": [0.95, 0.95], "stretch": [1.55, 1, 1.55], "sink_m": 0.12, "lamp": {"color": [96, 226, 210], "intensity": 5, "range_m": 7, "height_m": 0.9}},
+        {"what": "prop:organ_trunk", "at": [4.2, -6.5], "yaw_deg": -9, "scale": [1.06, 1.06], "stretch": [1.55, 1, 1.55], "sink_m": 0.12},
+        {"what": "prop:organ_trunk", "at": [8.2, -5.8], "yaw_deg": -18, "scale": [1.18, 1.18], "stretch": [1.55, 1, 1.55], "sink_m": 0.12, "lamp": {"color": [96, 226, 210], "intensity": 5, "range_m": 7, "height_m": 0.9}},
+        {"what": "prop:organ_trunk", "at": [12.4, -4.4], "yaw_deg": -27, "scale": [1.32, 1.32], "stretch": [1.55, 1, 1.55], "sink_m": 0.12},
+        {"what": "prop:organ_trunk", "at": [16.4, -2.2], "yaw_deg": -36, "scale": [1.48, 1.48], "stretch": [1.55, 1, 1.55], "sink_m": 0.12, "lamp": {"color": [96, 226, 210], "intensity": 5, "range_m": 7, "height_m": 0.9}},
+        {"what": "lod:fern", "at": [-13.0, -2.6], "ring": [1.02, 2.16], "count": 4, "scale": [0.4, 0.9]},
+        {"what": "lod:fern", "at": [-9.9, -4.2], "ring": [1.116, 2.3680000000000003], "count": 4, "scale": [0.4, 0.9]},
+        {"what": "lod:fern", "at": [-6.6, -5.4], "ring": [1.212, 2.576], "count": 4, "scale": [0.4, 0.9]},
+        {"what": "lod:fern", "at": [-3.2, -6.2], "ring": [1.32, 2.81], "count": 4, "scale": [0.4, 0.9]},
+        {"what": "lod:fern", "at": [0.4, -6.6], "ring": [1.44, 3.07], "count": 4, "scale": [0.4, 0.9]},
+        {"what": "lod:fern", "at": [4.2, -6.5], "ring": [1.572, 3.3560000000000003], "count": 4, "scale": [0.4, 0.9]},
+        {"what": "lod:fern", "at": [8.2, -5.8], "ring": [1.716, 3.668], "count": 4, "scale": [0.4, 0.9]},
+        {"what": "lod:fern", "at": [12.4, -4.4], "ring": [1.8840000000000001, 4.032], "count": 4, "scale": [0.4, 0.9]},
+        {"what": "lod:fern", "at": [16.4, -2.2], "ring": [2.076, 4.4479999999999995], "count": 4, "scale": [0.4, 0.9]},
+        {"what": "prop:half_log_bench", "at": [-5, 3.2], "yaw_deg": 14},
+        {"what": "prop:half_log_bench", "at": [0.6, 4.0], "yaw_deg": 0},
+        {"what": "prop:half_log_bench", "at": [6.2, 3.6], "yaw_deg": -13},
+        {"what": "lod:mossy_log", "at": [-13.5, 5.5], "yaw_deg": 70, "scale": [0.8, 0.8], "sink_m": 0.2},
+        {"what": "lod:mossy_stump", "at": [13.8, 6.2], "yaw_deg": 30, "scale": [0.8, 0.8]},
+        {"what": "lod:mossy_log", "at": [10.5, 1.6], "yaw_deg": 20, "scale": [0.55, 0.55], "sink_m": 0.2},
+        {"what": "lod:mossy_log", "at": [-8.8, 0.6], "yaw_deg": 150, "scale": [0.5, 0.5], "sink_m": 0.2},
+        {"what": "lod:dark_canopy_tree", "at": [0, -1], "ring": [19, 24], "count": 13, "scale": [0.9, 1.25]},
+        {"what": "lod:mossy_boulder", "at": [0, -8], "ring": [4, 15], "count": 14, "scale": [0.12, 0.42], "sink_m": 0.1},
+        {"what": "lod:fern", "at": [0, -2], "ring": [3, 10], "count": 12, "scale": [0.35, 0.8]},
+        {"what": "lod:fern", "at": [0, 0], "ring": [12, 21], "count": 40, "scale": [0.7, 1.3]},
+        {"what": "lod:pine_log", "at": [0, 0], "ring": [2, 18], "count": 20, "scale": [0.1, 0.3], "stretch": [1, 0.28, 0.28], "tilt_deg": 6, "sink_m": 0.02, "tint": [176, 166, 146]},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [2, 18], "count": 40, "scale": [0.04, 0.13], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 190, 172]}
+      ]
+    },
+    {
+      "id": "cut_lift",
+      "name": "The Lift That Was Cut",
+      "kind": "composed",
+      "at": [8416, 1536],
+      "radius_m": 17,
+      "yaw_deg": 0,
+      "seed": 61533,
+      "terrain": {"kind": "none"},
+      "ground": {"paint": "moss_hollow", "paint_strength": 0.4, "clear_trees_m": 15, "suppress_grass": 0.12, "suppress_wild": 0.1, "suppress_cliffs": false},
+      "discoverable": true,
+      "anchor": [-3.2, 3.0],
+      "lore": {
+        "anchor_label": "A Clean Cut",
+        "title": "The Lift That Was Cut",
+        "body": "The Rim-Watch ran a lift here, down to Morrow and up again, until the night it came up heavier than it went down. The warden at the crank felt the difference and cut the rope. Seven of the watch had gone down that day. The cage was not empty, and it was not them.",
+        "discovery_xp": 40
+      },
+      "dress": [
+        {"what": "prop:winch_crane", "at": [5.2, -1.8], "yaw_deg": 90, "scale": [1.15, 1.15]},
+        {"what": "prop:lift_cage", "at": [3.2, 5.6], "yaw_deg": 215, "scale": [1.2, 1.2], "tilt_deg": 14, "sink_m": 0.34},
+        {"what": "prop:rag_stake", "at": [9.2, 3.2], "yaw_deg": 40},
+        {"what": "prop:rag_stake", "at": [8.8, -7.2], "yaw_deg": 130},
+        {"what": "prop:rag_stake", "at": [-1.5, 9.5], "yaw_deg": 70},
+        {"what": "prop:barrel", "at": [-0.8, -5.4], "yaw_deg": 15},
+        {"what": "prop:barrel", "at": [-1.8, -4.8], "yaw_deg": 80, "scale": [0.85, 0.85]},
+        {"what": "prop:crate_prop", "at": [0.4, -6.6], "yaw_deg": 32},
+        {"what": "prop:bone_pile", "at": [2.4, 7.6], "ring": [0.5, 2.6], "count": 3, "scale": [0.4, 0.75]},
+        {"what": "lod:mossy_log", "at": [-8.5, -5.5], "yaw_deg": 28, "scale": [0.9, 0.9], "sink_m": 0.25},
+        {"what": "lod:dark_canopy_tree", "at": [-6, 0], "ring": [11, 15], "count": 4, "arc_deg": [120, 260], "scale": [0.9, 1.15]},
+        {"what": "lod:mossy_boulder", "at": [0, 0], "ring": [7, 15], "count": 10, "scale": [0.12, 0.42], "sink_m": 0.1},
+        {"what": "lod:fern", "at": [-5, 0], "ring": [4, 13], "count": 34, "scale": [0.6, 1.2]},
+        {"what": "lod:fern", "at": [4, 2], "ring": [2.5, 7], "count": 12, "scale": [0.4, 0.8]},
+        {"what": "lod:pine_log", "at": [2, 3], "ring": [0.8, 10], "count": 30, "scale": [0.1, 0.3], "stretch": [1, 0.28, 0.28], "tilt_deg": 6, "sink_m": 0.02, "tint": [176, 166, 146]},
+        {"what": "lod:granite_block", "at": [2, 3], "ring": [0.8, 10], "count": 60, "scale": [0.04, 0.13], "tilt_deg": 35, "sink_m": 0.02, "tint": [196, 190, 172]}
+      ]
+    },
+    {
       "id": "steaming_terraces",
       "name": "Ochre Springs",
       "kind": "steaming_terraces",
@@ -2922,7 +3053,7 @@
         {"what": "lod:granite_block", "at": [-7, 5.5], "ring": [0.84, 2.88], "count": 15, "scale": [0.04, 0.12], "tilt_deg": 35, "sink_m": 0.02, "tint": [186, 146, 106]},
         {"what": "lod:granite_boulder", "at": [0.5, 8.5], "ring": [1.4, 2.4], "count": 15, "scale": [0.1, 0.36], "sink_m": 0.12, "tint": [186, 146, 106]},
         {"what": "lod:granite_block", "at": [0.5, 8.5], "ring": [0.84, 2.88], "count": 15, "scale": [0.04, 0.12], "tilt_deg": 35, "sink_m": 0.02, "tint": [186, 146, 106]},
-        {"what": "prop:upturned_tree", "at": [5.2, 7.5], "yaw_deg": 70, "scale": [0.9, 0.9], "tilt_deg": 84, "sink_m": -0.5},
+        {"what": "prop:upturned_tree", "at": [5.2, 7.5], "yaw_deg": 70, "scale": [0.9, 0.9], "tilt_deg": 84, "sink_m": -0.05},
         {"what": "lod:old_oak", "at": [-15.5, 1.5], "yaw_deg": 10, "scale": [0.5, 0.5], "tint": [236, 226, 170]},
         {"what": "lod:old_oak", "at": [-12.5, -11], "yaw_deg": 80, "scale": [0.46, 0.46], "tint": [240, 216, 160]},
         {"what": "lod:old_oak", "at": [16, 3.5], "yaw_deg": 150, "scale": [0.52, 0.52], "tint": [236, 226, 170]},
@@ -4231,6 +4362,187 @@
         {"what": "prop:strewn_plank", "at": [0, 0], "ring": [1, 8], "count": 10, "scale": [0.7, 1.4], "tilt_deg": 8},
         {"what": "lod:granite_block", "at": [0, 0], "ring": [7.8, 9.6], "count": 44, "scale": [0.09, 0.22], "sink_m": 0.05, "tint": [228, 222, 212]},
         {"what": "lod:granite_block", "at": [0, 0], "ring": [1, 13], "count": 12, "scale": [0.05, 0.14], "sink_m": 0.02, "tint": [228, 222, 212]}
+      ]
+    },
+    {
+      "id": "mammoth_graveyard",
+      "name": "The Mammoth Graveyard",
+      "kind": "composed",
+      "at": [3450.0, -4870.0],
+      "radius_m": 27.0,
+      "aspect": 1.0,
+      "yaw_deg": 0.0,
+      "seed": 71401,
+      "terrain": {
+        "kind": "bowl",
+        "depth_m": 1.3,
+        "rim_m": 0.3
+      },
+      "ground": {
+        "paint": "sinter",
+        "paint_strength": 0.85,
+        "clear_trees_m": 26.0,
+        "suppress_grass": 0.55,
+        "suppress_wild": 0.6,
+        "suppress_cliffs": false
+      },
+      "air": {
+        "haze": 11.0,
+        "haze_height_m": 60.0,
+        "distance_scale": 11.0,
+        "ground": [
+          150,
+          156,
+          150
+        ],
+        "reach_m": 40.0
+      },
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "The Mammoth Graveyard",
+        "title": "The Mammoth Graveyard",
+        "body": "Old mammoths come here when their teeth are gone, because the ground is warm and the moss is soft. The hunters of the Sledge Road take tusks from the edge, never from the middle, and never two in one winter. Nobody has asked the mammoths what they think of the arrangement.",
+        "discovery_xp": 25.0
+      },
+      "dress": [
+        {"what": "prop:mammoth_bones", "at": [-9, 5], "yaw_deg": 35, "scale": [1.05, 1.05], "sink_m": 0.12},
+        {"what": "prop:mammoth_bones", "at": [9.5, 9], "yaw_deg": 250, "scale": [0.92, 0.92], "sink_m": 0.3},
+        {"what": "prop:mammoth_bones", "at": [6, -11], "yaw_deg": 140, "scale": [1.0, 1.0], "sink_m": 0.55},
+        {"what": "prop:mammoth_skull", "at": [-2.6, -5.4], "yaw_deg": 200, "scale": [1.0, 1.0], "sink_m": 0.22},
+        {"what": "prop:mammoth_skull", "at": [3.4, 3.2], "yaw_deg": 65, "scale": [0.86, 0.86], "sink_m": 0.34, "tilt_deg": 9},
+        {"what": "prop:mammoth_skull", "at": [-14, -6.5], "yaw_deg": 310, "scale": [0.94, 0.94], "sink_m": 0.5, "tilt_deg": 14},
+        {"what": "prop:mammoth_skull", "at": [14.5, -1.5], "yaw_deg": 120, "scale": [0.78, 0.78], "sink_m": 0.3, "tilt_deg": 10},
+        {"what": "prop:mammoth_skull", "at": [-4, 15.5], "yaw_deg": 20, "scale": [0.9, 0.9], "sink_m": 0.62, "tilt_deg": 16},
+        {"what": "prop:mammoth_tusk", "at": [-18.5, -9.5], "yaw_deg": 30, "scale": [1.0, 1.0], "tilt_deg": 9, "sink_m": 0.12},
+        {"what": "prop:mammoth_tusk", "at": [-15, -14.5], "yaw_deg": 200, "scale": [0.85, 0.85], "tilt_deg": 9, "sink_m": 0.12},
+        {"what": "prop:mammoth_tusk", "at": [19.5, 6.5], "yaw_deg": 120, "scale": [0.95, 0.95], "tilt_deg": 9, "sink_m": 0.12},
+        {"what": "prop:mammoth_bones", "at": [-6.5, -14.5], "yaw_deg": 285, "scale": [0.8, 0.8], "sink_m": 0.9},
+        {"what": "prop:mammoth_bones", "at": [-13.5, 13.5], "yaw_deg": 170, "scale": [0.98, 0.98], "sink_m": 0.4},
+        {"what": "prop:mammoth_skull", "at": [8.6, -3.6], "yaw_deg": 255, "scale": [1.08, 1.08], "sink_m": 0.3, "tilt_deg": 6},
+        {"what": "prop:mammoth_skull", "at": [13.5, 14.0], "yaw_deg": 175, "scale": [0.7, 0.7], "sink_m": 0.45, "tilt_deg": 14},
+        {"what": "prop:bone_pile", "at": [0, 0], "ring": [3, 22], "count": 14, "scale": [0.6, 1.25], "tilt_deg": 8, "sink_m": 0.05, "tint": [214, 206, 186]},
+        {"what": "lod:mossy_boulder", "at": [0, 0], "ring": [9, 25], "count": 14, "scale": [0.22, 0.55], "sink_m": 0.3},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [2, 25], "count": 60, "scale": [0.06, 0.2], "sink_m": 0.25, "tilt_deg": 30},
+        {"what": "lod:fern", "at": [0, 0], "ring": [12, 25], "count": 26, "scale": [0.5, 0.9]},
+        {"what": "lod:reed", "at": [0, 0], "ring": [4, 18], "count": 16, "scale": [0.4, 0.65], "sink_m": 0.05},
+        {"what": "prop:rag_stake", "at": [-19, -12], "yaw_deg": 40, "scale": [1.1, 1.1]},
+        {"what": "prop:rag_stake", "at": [-16.5, -15.5], "yaw_deg": 80, "scale": [1.0, 1.0]},
+        {"what": "prop:rope_coil", "at": [-17.2, -13.0], "yaw_deg": 10}
+      ]
+    },
+    {
+      "id": "small_kettles",
+      "name": "The Small Kettles",
+      "kind": "steaming_terraces",
+      "at": [3150.0, -5096.0],
+      "radius_m": 26.0,
+      "aspect": 1.25,
+      "yaw_deg": 195.0,
+      "seed": 71402,
+      "terrain": {
+        "kind": "terrace",
+        "steps": 6,
+        "drop_m": 4.2
+      },
+      "ground": {
+        "paint": "sinter",
+        "paint_strength": 0.95,
+        "clear_trees_m": 27.0,
+        "suppress_grass": 1.0,
+        "suppress_wild": 1.0,
+        "suppress_cliffs": true
+      },
+      "air": {
+        "haze": 9.5,
+        "haze_height_m": 120.0,
+        "distance_scale": 11.5,
+        "ground": [
+          140,
+          146,
+          146
+        ],
+        "reach_m": 50.0
+      },
+      "audio": "brook",
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "The Small Kettles",
+        "title": "The Small Kettles",
+        "body": "Five little Kettles stand round these pools, and no two of them breathe alike. The crust-cutters post one of their own here to count for the others. The brass on the cart belongs to a crew who counted together and got two different numbers.",
+        "discovery_xp": 25.0
+      },
+      "dress": [
+        {"what": "prop:cart", "at": [13.5, 14.5], "yaw_deg": 150, "scale": [1.7, 1.7], "tilt_deg": 9, "sink_m": 0.16},
+        {"what": "prop:works_scrap", "at": [13.5, 14.3], "yaw_deg": 150, "scale": [0.78, 0.78], "sink_m": -1.15, "tint": [236, 206, 140]},
+        {"what": "prop:works_scrap", "at": [10.6, 16.4], "yaw_deg": 40, "scale": [0.9, 0.9], "sink_m": 0.12, "tint": [236, 206, 140]},
+        {"what": "prop:strewn_gear", "at": [13.5, 14.5], "ring": [1.6, 5.0], "count": 22, "scale": [1.0, 2.4], "tilt_deg": 30, "sink_m": 0.03, "tint": [214, 176, 104]},
+        {"what": "prop:strewn_plank", "at": [13.5, 14.5], "ring": [1.5, 5], "count": 9, "scale": [0.9, 1.8], "tilt_deg": 14},
+        {"what": "prop:rag_stake", "at": [-13, 15], "yaw_deg": 20, "scale": [1.2, 1.2], "tilt_deg": 6},
+        {"what": "prop:rag_stake", "at": [-16, 9], "yaw_deg": 60, "scale": [1.1, 1.1], "tilt_deg": 6},
+        {"what": "prop:rag_stake", "at": [-18, 2], "yaw_deg": 90, "scale": [1.2, 1.2], "tilt_deg": 6},
+        {"what": "prop:rag_stake", "at": [-18.5, -6], "yaw_deg": 100, "scale": [1.0, 1.0], "tilt_deg": 6}
+      ]
+    },
+    {
+      "id": "still_hollow",
+      "name": "The Still Hollow",
+      "kind": "composed",
+      "at": [4090.0, -5250.0],
+      "radius_m": 22.0,
+      "aspect": 1.0,
+      "yaw_deg": 0.0,
+      "seed": 71403,
+      "terrain": {
+        "kind": "bowl",
+        "depth_m": 1.5,
+        "rim_m": 0.3
+      },
+      "ground": {
+        "paint": "sinter",
+        "paint_strength": 0.72,
+        "clear_trees_m": 21.0,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": {
+        "haze": 14.0,
+        "haze_height_m": 40.0,
+        "distance_scale": 10.0,
+        "ground": [
+          166,
+          166,
+          112
+        ],
+        "reach_m": 30.0
+      },
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "The Still Hollow",
+        "title": "The Still Hollow",
+        "body": "No bird sings here and no fly settles. What the ground breathes out in this hollow is heavier than air and smells of nothing until it is too late. Somebody's sledge stands in the middle, still packed, with the reins laid down as if for a short rest.",
+        "discovery_xp": 25.0
+      },
+      "dress": [
+        {"what": "prop:amber_sledge", "at": [0.6, -0.4], "yaw_deg": 35, "scale": [1.35, 1.35], "sink_m": 0.05},
+        {"what": "prop:canvas_bundle", "at": [2.6, 1.0], "yaw_deg": 70},
+        {"what": "prop:crate_prop", "at": [-1.5, -2.2], "yaw_deg": 20, "scale": [0.7, 0.7], "tilt_deg": 6},
+        {"what": "prop:bedroll", "at": [-2.4, 1.2], "yaw_deg": 110},
+        {"what": "prop:rope_coil", "at": [1.8, -2.4]},
+        {"what": "prop:fallen_hind", "at": [-6.2, 3.6], "yaw_deg": 60, "scale": [1.15, 1.15]},
+        {"what": "prop:fallen_hind", "at": [4.8, 7.4], "yaw_deg": 205, "scale": [1.08, 1.08]},
+        {"what": "prop:fallen_fox", "at": [-1.5, 7.2], "yaw_deg": 300, "scale": [1.2, 1.2]},
+        {"what": "prop:bone_pile", "at": [-5.6, -6.8], "scale": [0.6, 0.6]},
+        {"what": "prop:bone_pile", "at": [9, 2.6], "scale": [0.45, 0.45]},
+        {"what": "lod:rot_snag", "at": [0, 0], "ring": [14, 21], "count": 9, "scale": [0.55, 0.95], "tilt_deg": 6, "sink_m": 0.2},
+        {"what": "lod:pine_log", "at": [0, 0], "ring": [9, 18], "count": 6, "scale": [0.35, 0.6], "sink_m": 0.05},
+        {"what": "lod:mossy_boulder", "at": [0, 0], "ring": [12, 21], "count": 12, "scale": [0.4, 1.1], "sink_m": 0.3},
+        {"what": "lod:granite_slab", "at": [0, 0], "ring": [9, 18], "count": 8, "scale": [0.3, 0.7], "sink_m": 0.3, "tilt_deg": 8},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [2, 18], "count": 50, "scale": [0.05, 0.18], "sink_m": 0.25, "tilt_deg": 30},
+        {"what": "lod:sagebrush", "at": [0, 0], "ring": [11, 19], "count": 14, "scale": [0.35, 0.6], "tint": [196, 170, 110]},
+        {"what": "lod:spinifex", "at": [0, 0], "ring": [3, 18], "count": 60, "scale": [0.25, 0.5], "tint": [206, 178, 104]}
       ]
     },
     {
