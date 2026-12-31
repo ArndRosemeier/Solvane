@@ -138,6 +138,11 @@ fn tray(m: &mut Casting, at: Vec3, deg: f32, hot: f32, rng: &mut Rng) -> EngineR
 /// A strip of brass wound up like a ribbon, standing on its edge.
 fn coil(m: &mut Casting, at: Vec3, deg: f32, r: f32) -> EngineResult<()> {
     let [u, v] = turn(deg);
+    // On two chocks, so that it does not roll.
+    for s in BOTH {
+        let foot = at + u * s * r * 0.5;
+        beam(&mut m.enamel, foot - Y * 0.25, foot + Y * (r * 0.134 + 0.02), 0.13, oak())?;
+    }
     // Each turn lies on the one outside it.
     for k in [1., 0.78, 0.57, 0.4] {
         let turn = r * k;
