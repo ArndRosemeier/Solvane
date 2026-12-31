@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.392 (2026-12-31)
+
+- The game no longer stops when a smuggler near Cinderwick takes up his crate by night (since 1.335). He carries it on his back now.
+- Pits in the open are hidden better. In a meadow one lies under cut grass that has wilted, elsewhere under dead leaves and straw; the ground beside it stays meadow (it was a patch of grey rock), and the hole itself is earth. What gives it away: the grass lies flat and is a little too yellow, a few branch ends, a low bank of fresh earth.
+- The film demo prints which traps lie near its scene and who stands there, and the test `smugglers_carry` prints which smugglers are out in which night.
+
 ## 1.391 (2026-12-31)
 
 - Duskhollow Fen: the green light that goes ahead of you by night is really green now and can be seen from far off through the reeds. The cloth over the Long Table has torn holes, and bog plants grow between its chairs and round the ferry's landing.
