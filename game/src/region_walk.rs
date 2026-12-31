@@ -163,6 +163,12 @@ pub(super) fn run(rules: &'static Rules, args: &[String]) -> EngineResult<()> {
 /// All walks through the region `ri`: the same ones on two days, then the
 /// ways once more from the saddle, by day.
 fn through(world: &mut server_mode::Built, numbers: &Numbers, heights: &Heights, ri: usize, save: &CharacterSave, level: Option<u32>) -> EngineResult<Vec<Walk>> {
+    let walks = walk_all(world, numbers, heights, ri, save, level);
+    world.looped.host.leave(ME);
+    walks
+}
+
+fn walk_all(world: &mut server_mode::Built, numbers: &Numbers, heights: &Heights, ri: usize, save: &CharacterSave, level: Option<u32>) -> EngineResult<Vec<Walk>> {
     let land = world.continent.clone();
     let mut ways = routes::roads(&land, ri, numbers.ways, numbers.way_m);
     ways.extend(routes::wild(&land, ri, numbers.ways, numbers.way_m));
@@ -181,7 +187,6 @@ fn through(world: &mut server_mode::Built, numbers: &Numbers, heights: &Heights,
             }
         }
     }
-    world.looped.host.leave(ME);
     Ok(walks)
 }
 
@@ -202,11 +207,15 @@ fn one(world: &mut server_mode::Built, numbers: &Numbers, heights: &Heights, way
     *clock_s = host.rules().world.world_s_at(u64::from(turn.day) + 1, hour);
     tell_time(host, *clock_s);
     let towns = world.towns.clone();
-    let floor = move |x: f32, z: f32, y: Option<f32>| towns.camp_floor(x, z, y);
+    // A step off a ledge falls to the ground below, however far.
+    let floor = move |x: f32, z: f32, y: Option<f32>| match y {
+        Some(y) => Ok(towns.ground_under([x, y, z])),
+        None => towns.camp_floor(x, z, None),
+    };
     let tall = |creature: &str| heights.of(&world.looks, creature);
     let blank = Walk {
         route: way.name.clone(), road: way.road, line_from: way.line[0], turn, minutes: 0.0,
-        groups: Default::default(), troubles: vec![], alone_s: 0.0,
+        groups: Default::default(), troubles: vec![], alone_s: 0.0, fog: false,
     };
     let mut walker = Walker::new(host, &world.continent, &floor, &tall, numbers, way, blank)?;
     let dt = 1.0 / TICK_HZ;
