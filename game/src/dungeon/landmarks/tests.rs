@@ -294,7 +294,8 @@ fn walk_authored_wings() {
     for w in c
         .dungeons
         .iter()
-        .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
+        // (A small cave has no wings. Once somebody has reworked it, it names its ways in.)
+        .filter(|w| w.is_walk_in() && !(w.file().wings.is_empty() && w.file().entrances.is_empty()))
         .filter(|w| only.wants(w.id()))
     {
         println!("surveying {}", w.id());
@@ -457,7 +458,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 .zip(patrol.floors.as_ref().unwrap())
                 .map(|(q, y)| [camp.at[0] + q[0], *y, camp.at[1] + q[1]])
                 .collect();
-            walk_line(w, &camp.id, &path, &fixed, &mut solid_free);
+            walk_line((w, land), &camp.id, &path, &fixed, &mut solid_free);
         }
     }
     for entry in w.town_entries() {
@@ -487,7 +488,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         let PieceKind::Tunnel { points, .. } = &piece.kind else {
             continue;
         };
-        walk_line(w, &piece.id, points, &fixed, &mut solid_free);
+        walk_line((w, None), &piece.id, points, &fixed, &mut solid_free);
     }
     // A table or a pillar may stand on the line through a room if one can
     // walk round it: then every free point of the line is still reached.
@@ -696,8 +697,9 @@ impl<'a> Reach<'a> {
     }
 }
 
+/// `land`: for whoever may walk on outside, under the sky.
 fn walk_line(
-    w: &Warren,
+    (w, land): (&Warren, Option<&solvane_areas::continent::Continent>),
     id: &str,
     points: &[[f32; 3]],
     fixed: &[(engine::prelude::Place, Vec3)],
@@ -719,14 +721,16 @@ fn walk_line(
             let floor = rock
                 .into_iter()
                 .chain(decks)
-                .reduce(f32::max)
-                .unwrap_or_else(|| panic!("{id} has no support at {p:?}"));
+                .reduce(f32::max);
+            // Out of the mouth the land carries them, with the sky for a roof.
+            let outside = land.map(|c| c.drawn_height(p.x, p.z)).filter(|g| floor.is_none() && (g - p.y).abs() < 4.);
+            let floor = floor.or(outside).unwrap_or_else(|| panic!("{id} has no support at {p:?}"));
             if let Some(y) = last {
                 assert!((floor - y).abs() < 0.72, "{} {p:?} {floor} {y}", id);
             }
             last = Some(floor);
             let feet = Vec3::new(p.x, floor, p.z);
-            for h in [1., 2.55] {
+            for h in [1., 2.55].into_iter().filter(|_| outside.is_none()) {
                 assert!(w.open((feet + Y * h).to_array()) > 0.45, "{} {p:?}", id);
             }
             solid_free(id, feet + Y);
