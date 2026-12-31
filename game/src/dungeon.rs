@@ -38,6 +38,7 @@ mod weather;
 pub(crate) use hollow::in_route;
 pub(crate) mod fittings;
 pub mod gloom;
+pub mod dark_light;
 pub mod keep;
 mod linen;
 pub mod people;

@@ -5,15 +5,25 @@
   "place": "brambleford",
   "seed": 14871,
   "note": "Above the drowned clock the watch cut a dry inspection way. Nix's pickers have carried eleven hours of the small copy's twelve out of the arcade. The guards in the court were made to look like statues, and some still wake. Beyond the flood, the oldest meridian still points to the black sun.",
+  "dark_hour": {
+    "every_s": 180,
+    "lasts_s": 32,
+    "warns_s": 6,
+    "wings": ["The Water Clock", "The Burnt Ephemeris", "Engine of the Eclipse"],
+    "spared": ["dripstone", "index", "plumb", "night_lamp", "true_chart", "mirror_walk", "summer_room", "debtors_to_dripstone"],
+    "color": [255, 44, 24],
+    "says": "The light is turning red. Whatever serves the clock grows stronger.",
+    "over": "The light is as it was."
+  },
   "site": {"yard": {"at": [-160, 46, -1050], "radius_m": 5, "wall_steep": 2.5}, "gorge": {"from": [-136, 51, -1050], "to": [-160, 46, -1050], "width_m": [7, 9], "wall_steep": 2.5}},
   "entrances": [{"tunnel": "sunrise", "name": "The Hollow Sun · Pickers’ Gate"}, {"tunnel": "sun_watch_gate", "name": "The Hollow Sun · Watch Gate"}],
   "pools": [{"id": "cistern_water", "at": [-427, -1326], "level": 5.15, "radius_m": 16}],
   "wings": [
     {"name": "The Pickers’ Arcade", "build": {"room": {"plan": "box", "roof": "barrel", "spring": 0.4}, "way": {"section": "barrel"}, "rock": {"kind": "dressed", "bed_m": 1.4, "joint_m": 2.8, "wear": 0.05}}, "levels": [5, 9], "pieces": ["sunrise", "coin_steps", "false_dawn", "scrap_loft", "swarf", "lampblack", "tinker_court", "caged_dawn", "lamp_rest", "kiln", "sorting_floor", "kiln_to_tinker_court", "sorting_floor_to_tinker_court", "sorting_floor_to_caged_dawn", "coin_steps_to_false_dawn", "coin_steps_to_scrap_loft", "scrap_loft_to_false_dawn", "coin_steps_to_swarf", "swarf_to_lampblack", "false_dawn_to_lampblack", "lampblack_to_lamp_rest", "false_dawn_to_tinker_court", "lampblack_to_caged_dawn", "tinker_court_to_caged_dawn", "hoard", "apprentices", "apprentices_to_lamp_rest", "hoard_to_kiln", "hoard_to_scrap_loft"]},
     {"name": "Court of the Second Hour", "lining": "ember_sandstone", "build": {"room": {"plan": "octagon", "spring": 0.45, "ribs": 8}, "way": {"section": "lancet"}, "rock": {"kind": "dressed", "bed_m": 1.5, "joint_m": 3, "wear": 0.04}}, "levels": [10, 13], "pieces": ["sun_watch_gate", "vespers", "glass_watch", "broken_lens", "watch_captain", "bell_cell", "crossing", "wash", "sentry", "barracks", "sentry_to_glass_watch", "sentry_to_barracks", "watch_captain_to_barracks", "bell_cell_to_barracks", "vespers_to_glass_watch", "vespers_to_broken_lens", "broken_lens_to_barracks", "bell_cell_to_broken_lens", "glass_watch_to_watch_captain", "glass_watch_to_crossing", "vespers_to_wash", "wash_to_crossing", "crossing_to_lampblack", "relief_room", "mason_yard", "relief_room_to_sentry", "relief_room_to_watch_captain", "mason_yard_to_broken_lens"]},
-    {"name": "The Water Clock", "lining": "amber_ashlar", "build": {"room": {"plan": "oval", "spring": 0.4}, "way": {"section": "round"}, "rock": {"kind": "dressed", "bed_m": 1.2, "joint_m": 2.6, "wear": 0.05}}, "levels": [13, 17], "pieces": ["water_clock", "cistern", "high_walk", "brass_wheel", "sluice", "debtors", "toll", "dripstone", "glass_watch_to_high_walk", "high_walk_to_brass_wheel", "crossing_to_water_clock", "caged_dawn_to_water_clock", "water_clock_to_cistern", "cistern_to_brass_wheel", "water_clock_to_sluice", "brass_wheel_to_sluice", "sluice_to_debtors", "debtors_to_toll", "toll_to_dripstone"]},
-    {"name": "The Burnt Ephemeris", "lining": "ash_crypt", "build": {"room": {"plan": "apse", "roof": "lancet", "spring": 0.35}, "way": {"section": "lancet"}, "rock": {"kind": "dressed", "bed_m": 2, "joint_m": 2.4, "wear": 0.04}}, "levels": [18, 21], "pieces": ["chart_room", "shadows", "scriptorium", "ink_vault", "ash_stacks", "binder", "index", "flue", "index_to_binder", "index_to_last_light", "ink_vault_to_flue", "flue_to_nightfall", "last_light", "sluice_to_chart_room", "chart_room_to_shadows", "shadows_to_ash_stacks", "ash_stacks_to_ink_vault", "scriptorium_to_ink_vault", "scriptorium_to_binder", "chart_room_to_scriptorium", "toll_to_ash_stacks", "scriptorium_to_last_light"]},
-    {"name": "Engine of the Eclipse", "lining": "machine_iron", "build": {"room": {"plan": "octagon", "roof": "steps", "spring": 0.45, "steps": 4}, "way": {"section": "square"}, "rock": {"kind": "dressed", "bed_m": 3, "joint_m": 3.5, "wear": 0}}, "levels": [22, 25], "pieces": ["umbra", "nightfall", "equinox", "corona", "black_sun", "escapement", "gullet", "windlass", "plumb", "eaves", "last_light_to_umbra", "umbra_to_nightfall", "nightfall_to_gullet", "gullet_to_equinox", "equinox_to_eaves", "nightfall_to_equinox", "equinox_to_escapement", "escapement_to_corona", "nightfall_to_windlass", "windlass_to_plumb", "windlass_to_corona", "corona_to_black_sun"]}
+    {"name": "The Water Clock", "lining": "amber_ashlar", "build": {"room": {"plan": "oval", "spring": 0.4}, "way": {"section": "round"}, "rock": {"kind": "dressed", "bed_m": 1.2, "joint_m": 2.6, "wear": 0.05}}, "levels": [13, 17], "pieces": ["water_clock", "cistern", "high_walk", "brass_wheel", "sluice", "debtors", "toll", "dripstone", "glass_watch_to_high_walk", "high_walk_to_brass_wheel", "crossing_to_water_clock", "caged_dawn_to_water_clock", "water_clock_to_cistern", "cistern_to_brass_wheel", "water_clock_to_sluice", "brass_wheel_to_sluice", "sluice_to_debtors", "debtors_to_toll", "toll_to_dripstone", "night_lamp", "debtors_to_dripstone", "night_lamp_to_high_walk"]},
+    {"name": "The Burnt Ephemeris", "lining": "ash_crypt", "build": {"room": {"plan": "apse", "roof": "lancet", "spring": 0.35}, "way": {"section": "lancet"}, "rock": {"kind": "dressed", "bed_m": 2, "joint_m": 2.4, "wear": 0.04}}, "levels": [18, 21], "pieces": ["chart_room", "shadows", "scriptorium", "ink_vault", "ash_stacks", "binder", "index", "flue", "index_to_binder", "index_to_last_light", "ink_vault_to_flue", "flue_to_nightfall", "last_light", "sluice_to_chart_room", "chart_room_to_shadows", "shadows_to_ash_stacks", "ash_stacks_to_ink_vault", "scriptorium_to_ink_vault", "scriptorium_to_binder", "chart_room_to_scriptorium", "toll_to_ash_stacks", "scriptorium_to_last_light", "true_chart", "true_chart_to_binder"]},
+    {"name": "Engine of the Eclipse", "lining": "machine_iron", "build": {"room": {"plan": "octagon", "roof": "steps", "spring": 0.45, "steps": 4}, "way": {"section": "square"}, "rock": {"kind": "dressed", "bed_m": 3, "joint_m": 3.5, "wear": 0}}, "levels": [22, 25], "pieces": ["umbra", "nightfall", "equinox", "corona", "black_sun", "escapement", "gullet", "windlass", "plumb", "eaves", "last_light_to_umbra", "umbra_to_nightfall", "nightfall_to_gullet", "gullet_to_equinox", "equinox_to_eaves", "nightfall_to_equinox", "equinox_to_escapement", "escapement_to_corona", "nightfall_to_windlass", "windlass_to_plumb", "windlass_to_corona", "corona_to_black_sun", "mirror_walk", "summer_room", "mirror_walk_to_escapement", "mirror_walk_to_black_sun", "summer_room_to_black_sun"]}
   ],
   "pieces": {
     "fixed": [
@@ -70,7 +80,11 @@
       {"id": "hoard", "form": {"plan": "box", "roof": "barrel", "spring": 0.4}, "at": [-431, 22, -971], "size": [6, 6, 6]},
       {"id": "apprentices", "form": {"plan": "box", "roof": "barrel", "spring": 0.4}, "at": [-263, 25, -1084], "size": [6, 5, 5]},
       {"id": "relief_room", "form": {"plan": "octagon", "spring": 0.45, "ribs": 8}, "at": [-312, 34, -1337], "size": [5, 5, 5]},
-      {"id": "mason_yard", "form": {"plan": "octagon", "spring": 0.45, "ribs": 8}, "at": [-214, 41, -1364], "size": [10, 8, 8]}
+      {"id": "mason_yard", "form": {"plan": "octagon", "spring": 0.45, "ribs": 8}, "at": [-214, 41, -1364], "size": [10, 8, 8]},
+      {"id": "night_lamp", "form": {"plan": "oval", "spring": 0.4}, "at": [-441, 27, -1306], "size": [8, 7, 6]},
+      {"id": "true_chart", "form": {"plan": "apse", "roof": "lancet", "spring": 0.35}, "at": [-737, -5, -1213], "size": [6, 7, 6]},
+      {"id": "mirror_walk", "form": {"plan": "box", "roof": "barrel", "spring": 0.4}, "at": [-322, -33, -1136], "size": [13, 5.5, 7]},
+      {"id": "summer_room", "form": {"plan": "box", "roof": "barrel", "spring": 0.4}, "at": [-262, -32, -1052], "size": [9, 8, 6.5]}
     ],
     "links": [
       {"from": "kiln", "to": "tinker_court", "bore": [5, 5]},
@@ -140,7 +154,13 @@
       {"from": "relief_room", "to": "watch_captain", "bore": [4, 4.6], "via": [[-322, -1348]]},
       {"from": "mason_yard", "to": "broken_lens", "bore": [4.4, 4.8]},
       {"from": "hoard", "to": "kiln", "bore": [4, 4.6]},
-      {"from": "hoard", "to": "scrap_loft", "bore": [4, 4.6], "via": [[-404, -967], [-378, -977, 7, 6], [-344, -971], [-310, -982], [-288, -996]]}
+      {"from": "hoard", "to": "scrap_loft", "bore": [4, 4.6], "via": [[-404, -967], [-378, -977, 7, 6], [-344, -971], [-310, -982], [-288, -996]]},
+      {"from": "debtors", "to": "dripstone", "bore": [4, 4.6], "via": [[-478, -1149], [-466, -1132], [-464, -1108], [-468, -1080], [-476, -1064]]},
+      {"from": "night_lamp", "to": "high_walk", "bore": [4, 4.6]},
+      {"from": "true_chart", "to": "binder", "bore": [4, 4.6]},
+      {"from": "mirror_walk", "to": "escapement", "bore": [4, 4.6], "via": [[-352, -1150]]},
+      {"from": "mirror_walk", "to": "black_sun", "bore": [4, 4.6], "via": [[-296, -1128], [-288, -1112], [-290, -1092], [-300, -1078]]},
+      {"from": "summer_room", "to": "black_sun", "bore": [4, 4.6]}
     ]
   },
   "fittings": [
@@ -155,6 +175,18 @@
     {"kind": "cache", "look": "sea_chest", "id": "sun_relief_chest", "at": [-315, 34, -1335.4], "yaw": 118, "name": "Kit for the Relief"},
     {"kind": "cache", "look": "coffer", "id": "sun_mason_coffer", "at": [-208.5, 41, -1359.4], "yaw": 215, "name": "The Lens Grinder’s Coffer"},
     {"kind": "secret", "is": "writing", "id": "sun_relief_tally", "at": [-309.2, 34, -1337], "yaw": 270, "open": "Read the tally", "name": "Sunrise again. The relief is late. I sat down a moment"},
-    {"kind": "secret", "is": "writing", "id": "sun_which_one", "at": [-251.72, 41, -1293.28], "yaw": 135, "open": "Read the warden's scratches", "name": "A dead one has a dark eye. Look at the eye"}
+    {"kind": "secret", "is": "writing", "id": "sun_which_one", "at": [-251.72, 41, -1293.28], "yaw": 135, "open": "Read the warden's scratches", "name": "A dead one has a dark eye. Look at the eye"},
+    {"kind": "secret", "is": "wall", "id": "sun_debtor_hole", "at": [-491.43, 9, -1149.96], "yaw": -94.1, "clues": ["scratches", "footprints"], "distance_m": 7, "open": "Pull the loose slab away", "says": "They dug this with spoons, behind the bench where they were counted. It smells of dripping water."},
+    {"kind": "secret", "is": "wall", "id": "sun_night_lamp_wall", "at": [-445.69, 27, -1290.76], "yaw": -17.1, "clues": ["light", "clean_joint"], "distance_m": 7, "open": "Slide the panel along its groove", "says": "White light, and not a tremble in it. Somebody down here did not trust the sun."},
+    {"kind": "secret", "is": "wall", "id": "sun_true_chart_wall", "at": [-739.81, -5, -1194.71], "yaw": -8.7, "clues": ["draught", "clean_joint"], "distance_m": 7, "open": "Pull the book that is only a spine", "says": "The shelf swings out. Ved struck the date from every chart but one, and this is where it went."},
+    {"kind": "secret", "is": "wall", "id": "sun_mirror_door", "at": [-372.2, -33, -1150.72], "yaw": -92.0, "clues": ["scratches", "light"], "distance_m": 7, "open": "Turn the winder's key in the wall", "says": "The winder never went past the guard. The winder had a way of their own."},
+    {"kind": "secret", "is": "wall", "id": "sun_summer_door", "at": [-286.0, -32, -1051.23], "yaw": -88.2, "clues": ["light", "draught"], "distance_m": 9, "open": "Push the warm stones", "says": "They are warm, like a wall in the afternoon."},
+    {"kind": "cache", "look": "casket", "id": "sun_night_lamp_box", "at": [-436.4, 27, -1307.6], "yaw": 290, "name": "The Clockmaker’s Savings"},
+    {"kind": "cache", "look": "coffer", "id": "sun_true_chart_coffer", "at": [-740.2, -5, -1214.2], "yaw": 80, "name": "The Day Ved Kept"},
+    {"kind": "cache", "look": "strongbox", "id": "sun_winder_box", "at": [-322, -33, -1131.0], "yaw": 180, "name": "The Winder’s Wages"},
+    {"kind": "cache", "look": "sea_chest", "id": "sun_summer_chest", "at": [-260.4, -32, -1047.4], "yaw": 180, "name": "The Last Day of Summer"},
+    {"kind": "secret", "is": "writing", "id": "sun_night_lamp_note", "at": [-445.2, 27, -1303.6], "yaw": 110, "open": "Read the clockmaker's note", "name": "White light does not listen to the clock. Fight in white"},
+    {"kind": "secret", "is": "writing", "id": "sun_true_date", "at": [-737, -5, -1217.6], "yaw": 0, "open": "Read the date on the chart", "name": "Totality: four minutes. She had them stop the clock at three"},
+    {"kind": "secret", "is": "writing", "id": "sun_summer_note", "at": [-256.4, -32, -1055.4], "yaw": 270, "open": "Read what is written by the window", "name": "Stay until it sets, you said. It has not set"}
   ]
 }
