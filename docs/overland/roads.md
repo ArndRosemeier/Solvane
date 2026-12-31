@@ -21,7 +21,8 @@ Every road of the map belongs to somebody, by stretches, or to nobody (principle
 - **The wild keeps off.** No round of a camp or a pack comes within 35 m of a road with guards, unless it is the owner's own people. A road
   without guards is crossed like any other land. War parties (`patrol.road` in a camp's recipe) still use roads: they are raiders.
   Not held by it: the story's own groups (`story_life.json`, set down by hand) and what goes round a start town in a wide ring.
-- **At night** one of the pair has a lantern (`game/src/lantern.rs`).
+- **At night** one of the pair has a lantern (`game/src/lantern.rs`). Any camp gets one with `"lantern": true` in its recipe
+  (`data/areas/camps/<id>.json`): the first of the group carries it, so it must be a humanoid.
 - **Where the owner changes** stands a signpost: whose road, which way, for how far. At a `banner` their flags stand there too.
 - **Trouble.** The clock is cut into turns of 40 minutes. In 8 of 100 turns of a beat one finds the pair in a fight with raiders, and
   in a third of those dead on the road. The same for everybody, at another spot each time. Dead guards leave nothing and give nothing.

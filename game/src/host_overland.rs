@@ -445,6 +445,7 @@ mod tests {
                 }],
                 faction: None,
                 spread_m: 4.0,
+                lantern: false,
             },
         );
         life.habitats.insert(
