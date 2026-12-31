@@ -269,6 +269,17 @@ for (const anim of root.listAnimations()) {
     }
   }
 }
+// Clips the game wants quicker than they were filmed (cfg.faster: clip -> how many times).
+for (const [name, times] of Object.entries(cfg.faster || {})) {
+  const anim = root.listAnimations().find((a) => a.getName() === name);
+  if (!anim) throw new Error(`faster: no clip ${name}`);
+  const quicker = new Map();
+  for (const s of anim.listSamplers()) {
+    const t = s.getInput();
+    if (!quicker.has(t)) quicker.set(t, doc.createAccessor().setType(t.getType()).setBuffer(t.getBuffer()).setArray(t.getArray().map((v) => v / times)));
+    s.setInput(quicker.get(t));
+  }
+}
 if (want) {
   const have = root.listAnimations().map((a) => a.getName());
   const missing = Object.entries(want).map(([o, n]) => n || o).filter((n) => !have.includes(n));

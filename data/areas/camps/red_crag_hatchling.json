@@ -1,0 +1,15 @@
+{
+  "note": "A drake hatchling alone on a sunny ledge: where one is, somebody laid it.",
+  "id": "red_crag_hatchling",
+  "name": "Canyon-drake hatchling",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "canyon_drake_hatchling",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

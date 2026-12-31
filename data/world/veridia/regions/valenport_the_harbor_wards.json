@@ -1,33 +1,372 @@
 {
-  "note": "Valenport & the Harbor Wards (bible 03: Lv 1-5; wharf-rats, sewer oozes, cutpurses, skeletons in the old crypts). The first steps out of the city: rats and oozes on the wards' edges; cutpurses and skeletons have no models yet.",
+  "note": "Valenport & the Harbor Wards (bible 03: Lv 1-5). Whatever the big city throws away ends up out here, and everybody fights over it: rats by day, cutpurses and dogs after dark, what lived in the drains when it rains. How it is meant: docs/overland/valenport_the_harbor_wards.md.",
+  "birds": "gull",
   "pockets": {
     "outcrop": 4,
-    "thicket": 3,
-    "wall_stub": 3,
+    "thicket": 5,
+    "wall_stub": 5,
     "spring": 2,
     "pond": 2,
-    "copse": 1
+    "copse": 2
   },
   "life": [
     {
-      "recipe": "rat_pack",
-      "per_km2": 12.075
+      "recipe": "midden_rats",
+      "per_km2": 10.0
     },
     {
       "recipe": "bilge_ooze",
-      "per_km2": 7.475
+      "per_km2": 4.0
+    },
+    {
+      "recipe": "strand_crabs",
+      "per_km2": 3.0
+    },
+    {
+      "recipe": "overflow_oozes",
+      "per_km2": 5.0
+    },
+    {
+      "recipe": "alley_dogs",
+      "per_km2": 5.0
+    },
+    {
+      "recipe": "wall_cutpurses",
+      "per_km2": 3.5
+    },
+    {
+      "recipe": "drain_blacktails",
+      "per_km2": 4.0
     },
     {
       "recipe": "drain_skeletons",
-      "per_km2": 2.875
+      "per_km2": 3.0,
+      "active": [
+        "night",
+        "fog"
+      ]
     },
     {
-      "recipe": "feral_dog_pack",
-      "per_km2": 5.75
+      "recipe": "skirmish_rag_pickers",
+      "per_km2": 0.4
+    }
+  ],
+  "holders": [
+    {
+      "note": "Broken walls: rats live there until somebody stronger wants the place for the night.",
+      "kind": "wall_stub",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "wall_cutpurses",
+          "weight": 3,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "drain_skeletons",
+          "weight": 2,
+          "active": [
+            "night",
+            "fog"
+          ],
+          "sign": "the_dead"
+        },
+        {
+          "recipe": "alley_dogs",
+          "weight": 2,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "midden_rats",
+          "weight": 2,
+          "sign": "vermin"
+        }
+      ],
+      "empty": 1
     },
     {
-      "recipe": "black_tail_rats",
-      "per_km2": 5.75
+      "note": "A thicket is a dogs' lair, or a good place to count a purse.",
+      "kind": "thicket",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "alley_dogs",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "wall_cutpurses",
+          "weight": 2,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "midden_rats",
+          "weight": 2,
+          "sign": "vermin"
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "great": {
+    "note": "On some days something comes through that nobody here ordered: the bull that broke the drovers' gate, the rats moving house, or all the dogs at once.",
+    "often": 0.3,
+    "may": [
+      {
+        "id": "breakgate",
+        "what": "crosses",
+        "who": [
+          "breakgate"
+        ],
+        "weight": 3,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "rats_move",
+        "what": "crosses",
+        "who": [
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat",
+          "wharf_rat"
+        ],
+        "weight": 2,
+        "times": [
+          "dawn",
+          "night"
+        ],
+        "apart_m": 1.4
+      },
+      {
+        "id": "all_the_dogs",
+        "what": "crosses",
+        "who": [
+          "feral_dog",
+          "feral_dog",
+          "feral_dog",
+          "feral_dog",
+          "feral_dog",
+          "feral_dog"
+        ],
+        "weight": 1,
+        "times": [
+          "dusk",
+          "night"
+        ],
+        "apart_m": 2.6
+      }
+    ]
+  },
+  "ambushes": [
+    {
+      "stage": "chest",
+      "recipe": "thrown_away_chest",
+      "per_km2": 0.35
+    }
+  ],
+  "trails": [
+    {
+      "id": "rats_hoard",
+      "note": "Rats carry off what shines and forget where.",
+      "maker": "wharf_rat",
+      "count": [
+        2,
+        4
+      ],
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          -1700,
+          -420
+        ],
+        [
+          -1480,
+          -520
+        ],
+        [
+          -1650,
+          -60
+        ]
+      ],
+      "leads": {
+        "buried": "Rats' hoard"
+      }
+    },
+    {
+      "id": "dogs_kill",
+      "note": "They dragged it home.",
+      "maker": "feral_dog",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "blood",
+        "hair"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          -1350,
+          -180
+        ],
+        [
+          -1250,
+          -480
+        ],
+        [
+          -1560,
+          -560
+        ]
+      ],
+      "leads": {
+        "lair": "alley_dogs"
+      }
+    },
+    {
+      "id": "cutpurses_sack",
+      "maker": "people",
+      "who": "cutpurses",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          -1600,
+          -130
+        ],
+        [
+          -1230,
+          -470
+        ],
+        [
+          -2420,
+          450
+        ]
+      ],
+      "leads": {
+        "buried": "Cutpurses' sack"
+      }
+    },
+    {
+      "id": "breakgates_way",
+      "note": "The drovers' bull, a day after the gate.",
+      "maker": "breakgate",
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "dung",
+        "twig",
+        "hair"
+      ],
+      "cunning": "sharp",
+      "length_m": 450,
+      "to": [
+        [
+          -1420,
+          -420
+        ],
+        [
+          -1500,
+          -20
+        ],
+        [
+          -1250,
+          -560
+        ]
+      ],
+      "leads": {
+        "named": "breakgate"
+      }
+    },
+    {
+      "id": "old_wicks_way",
+      "note": "It does not go in straight lines.",
+      "maker": "old_wick",
+      "prints": [
+        "slither"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          -1560,
+          -330
+        ],
+        [
+          -1380,
+          -60
+        ],
+        [
+          -1150,
+          -560
+        ]
+      ],
+      "leads": {
+        "named": "old_wick"
+      }
+    },
+    {
+      "id": "senators_box",
+      "maker": "people",
+      "who": "two men with a handcart",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "rare",
+      "length_m": 400,
+      "to": [
+        [
+          -1750,
+          -560
+        ],
+        [
+          -1300,
+          -560
+        ],
+        [
+          -1550,
+          20
+        ]
+      ],
+      "leads": {
+        "buried": "A senator's strongbox"
+      }
     }
   ]
 }

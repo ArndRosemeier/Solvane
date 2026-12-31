@@ -1,5 +1,5 @@
 {
-  "note": "Go west past the spire to recover the pilot's frame. Follow the east causeway for the camp, then turn south between the two bowls. The three hunts are always present. Daytime perches empty at dusk as crickets and scorpions come out.",
+  "note": "Go west past the spire to recover the pilot's frame. Follow the east causeway for the camp, then turn south between the two bowls. The three hunts are always present. Daytime perches empty at dusk as crickets and scorpions come out. The island changes tenants at dusk: winged ones have the warm rocks by day, crawling ones the whole ground by night. Oozes come up in the rain.",
   "birds": "vulture",
   "pockets": {
     "outcrop": 7,
@@ -12,35 +12,527 @@
     "acacia_island": 2
   },
   "life": [
-    {"recipe": "shore_crabs", "per_km2": 5.0},
-    {"recipe": "cave_crickets", "per_km2": 6.0},
-    {"recipe": "boar_sounder", "per_km2": 6.0},
-    {"recipe": "drake_hatchlings", "per_km2": 5.0},
-    {"recipe": "harpy_roost", "per_km2": 3.0},
-    {"recipe": "giant_scorpion", "per_km2": 4.0}
+    {
+      "recipe": "shore_crabs",
+      "per_km2": 5.0
+    },
+    {
+      "recipe": "cave_crickets",
+      "per_km2": 6.0
+    },
+    {
+      "recipe": "terrace_boars",
+      "per_km2": 4.0
+    },
+    {
+      "recipe": "drake_hatchlings",
+      "per_km2": 6.0
+    },
+    {
+      "recipe": "harpy_roost",
+      "per_km2": 4.0
+    },
+    {
+      "recipe": "giant_scorpion",
+      "per_km2": 4.0
+    },
+    {
+      "recipe": "bilge_ooze",
+      "per_km2": 3.0,
+      "active": [
+        "rain"
+      ]
+    }
   ],
   "levels": {
     "anchors": [
-      {"at": [-1250, 4340], "level": 1, "radius_m": 180},
-      {"at": [-1600, 4520], "level": 4, "radius_m": 168},
-      {"at": [-1710, 4800], "level": 3, "radius_m": 160},
-      {"at": [-710, 4580], "level": 6, "radius_m": 188},
-      {"at": [-810, 4820], "level": 7, "radius_m": 208},
-      {"at": [-952, 4994], "level": 8, "radius_m": 152},
-      {"at": [-1090, 5110], "level": 9, "radius_m": 166},
-      {"at": [-1090, 5300], "level": 10, "radius_m": 135},
-      {"at": [-609, 5130], "level": 10, "radius_m": 220}
+      {
+        "at": [
+          -1250,
+          4340
+        ],
+        "level": 1,
+        "radius_m": 180
+      },
+      {
+        "at": [
+          -1600,
+          4520
+        ],
+        "level": 4,
+        "radius_m": 168
+      },
+      {
+        "at": [
+          -1710,
+          4800
+        ],
+        "level": 3,
+        "radius_m": 160
+      },
+      {
+        "at": [
+          -710,
+          4580
+        ],
+        "level": 6,
+        "radius_m": 188
+      },
+      {
+        "at": [
+          -810,
+          4820
+        ],
+        "level": 7,
+        "radius_m": 208
+      },
+      {
+        "at": [
+          -952,
+          4994
+        ],
+        "level": 8,
+        "radius_m": 152
+      },
+      {
+        "at": [
+          -1090,
+          5110
+        ],
+        "level": 9,
+        "radius_m": 166
+      },
+      {
+        "at": [
+          -1090,
+          5300
+        ],
+        "level": 10,
+        "radius_m": 135
+      },
+      {
+        "at": [
+          -609,
+          5130
+        ],
+        "level": 10,
+        "radius_m": 220
+      }
     ]
   },
   "at_places": [
-    {"place": "warm_spring_cliffs", "recipe": "glasswing_perch", "offset_m": [-10, -42]},
-    {"place": "warm_spring_cliffs", "recipe": "glasswing_perch", "offset_m": [-60, -8]},
-    {"place": "warm_spring_cliffs", "recipe": "glasswing_perch", "offset_m": [32, 34]},
-    {"place": "watch_camp_ember", "recipe": "kiln_thief", "offset_m": [50, -10]},
-    {"place": "watch_camp_ember", "recipe": "kiln_thief", "offset_m": [-30, -45]},
-    {"place": "watch_camp_ember", "recipe": "kiln_thief", "offset_m": [35, 52]},
-    {"place": "ash_gate", "recipe": "dawnscale_roost", "offset_m": [60, 0]},
-    {"place": "ash_gate", "recipe": "dawnscale_roost", "offset_m": [-60, 0]},
-    {"place": "ash_gate", "recipe": "dawnscale_roost", "offset_m": [-28, -58]}
+    {
+      "place": "warm_spring_cliffs",
+      "recipe": "glasswing_perch",
+      "offset_m": [
+        -10,
+        -42
+      ]
+    },
+    {
+      "place": "warm_spring_cliffs",
+      "recipe": "glasswing_perch",
+      "offset_m": [
+        -60,
+        -8
+      ]
+    },
+    {
+      "place": "warm_spring_cliffs",
+      "recipe": "glasswing_perch",
+      "offset_m": [
+        32,
+        34
+      ]
+    },
+    {
+      "place": "watch_camp_ember",
+      "recipe": "kiln_thief",
+      "offset_m": [
+        50,
+        -10
+      ]
+    },
+    {
+      "place": "watch_camp_ember",
+      "recipe": "kiln_thief",
+      "offset_m": [
+        -30,
+        -45
+      ]
+    },
+    {
+      "place": "watch_camp_ember",
+      "recipe": "kiln_thief",
+      "offset_m": [
+        35,
+        52
+      ]
+    },
+    {
+      "place": "ash_gate",
+      "recipe": "dawnscale_roost",
+      "offset_m": [
+        60,
+        0
+      ]
+    },
+    {
+      "place": "ash_gate",
+      "recipe": "dawnscale_roost",
+      "offset_m": [
+        -60,
+        0
+      ]
+    },
+    {
+      "place": "ash_gate",
+      "recipe": "dawnscale_roost",
+      "offset_m": [
+        -28,
+        -58
+      ]
+    }
+  ],
+  "holders": [
+    {
+      "note": "The plundered nest above the eastern shore: other hatchlings or harpies have it by day, and by night a black scorpion.",
+      "place": "lost_clutch",
+      "offset_m": [
+        -13,
+        7
+      ],
+      "who": [
+        {
+          "recipe": "drake_hatchlings",
+          "sign": "drakes",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "harpy_roost",
+          "sign": "beasts",
+          "weight": 1,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "giant_scorpion",
+          "sign": "crawlers",
+          "weight": 3,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The shed skin keeps the warmth of the day: a glasswing sleeps in the sun before it, crickets have it after dark.",
+      "place": "slough_of_the_wyrm",
+      "offset_m": [
+        4,
+        -13
+      ],
+      "who": [
+        {
+          "recipe": "glasswing_perch",
+          "sign": "beasts",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "starter_crickets",
+          "sign": "crawlers",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "vents": [
+    {
+      "id": "cliff_sigh",
+      "note": "Beside the way up to the cliffs, small and slow: the first one a traveller meets.",
+      "place": "warm_spring_cliffs",
+      "offset_m": [
+        24,
+        -16
+      ],
+      "of": "steam",
+      "radius": 1.8,
+      "period": 16,
+      "damage": 3,
+      "foes": 8
+    },
+    {
+      "id": "cliff_kettle",
+      "note": "Among the glasswings, who know it and keep off.",
+      "place": "warm_spring_cliffs",
+      "offset_m": [
+        -34,
+        -26
+      ],
+      "of": "steam",
+      "radius": 2.2,
+      "period": 14,
+      "damage": 4,
+      "foes": 11
+    },
+    {
+      "id": "cliff_twin",
+      "place": "warm_spring_cliffs",
+      "offset_m": [
+        6,
+        30
+      ],
+      "of": "steam",
+      "radius": 2.0,
+      "period": 12,
+      "damage": 4,
+      "foes": 10
+    }
+  ],
+  "great": {
+    "note": "By day the old wyrm drags itself round the bowls while it moults, by night a mother scorpion leads her brood to another gully, or the crickets move house. Most days and nights have nothing.",
+    "often": 0.3,
+    "may": [
+      {
+        "id": "old_slough",
+        "what": "crosses",
+        "who": [
+          "old_slough"
+        ],
+        "weight": 2,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "ashback",
+        "what": "crosses",
+        "who": [
+          "mother_ashback",
+          "canyon_scorpion",
+          "canyon_scorpion",
+          "canyon_scorpion",
+          "canyon_scorpion",
+          "canyon_scorpion"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 3.0
+      },
+      {
+        "id": "cricket_march",
+        "what": "crosses",
+        "who": [
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket",
+          "cave_cricket"
+        ],
+        "weight": 1,
+        "times": [
+          "night"
+        ],
+        "apart_m": 1.6
+      }
+    ]
+  },
+  "trails": [
+    {
+      "id": "slough_way",
+      "note": "The way the wyrm took out of its skin, read backwards: it ends at the torn flank.",
+      "maker": "old_slough",
+      "prints": [
+        "drag",
+        "claw"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          -1458,
+          4958
+        ]
+      ],
+      "leads": {
+        "place": "The shed skin of a wyrm"
+      }
+    },
+    {
+      "id": "robbers_brass",
+      "note": "Cliff-Bandits hide what they took on the terraces.",
+      "maker": "people",
+      "who": "robbers",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          -1800,
+          4654
+        ],
+        [
+          -1900,
+          5020
+        ],
+        [
+          -620,
+          4700
+        ]
+      ],
+      "leads": {
+        "buried": "Robbers’ brass"
+      }
+    },
+    {
+      "id": "black_gully",
+      "note": "A black scorpion walked home at dawn.",
+      "maker": "giant_scorpion",
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          -560,
+          4860
+        ],
+        [
+          -1960,
+          4880
+        ],
+        [
+          -480,
+          4560
+        ]
+      ],
+      "leads": {
+        "lair": "giant_scorpion"
+      }
+    },
+    {
+      "id": "lost_clutch",
+      "note": "Korr looks for the clutch that was taken.",
+      "maker": "korr_of_the_lost_clutch",
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          -1770,
+          5010
+        ],
+        [
+          -462,
+          4728
+        ]
+      ],
+      "leads": {
+        "named": "korr_of_the_lost_clutch"
+      }
+    },
+    {
+      "id": "goat_salt",
+      "note": "The goats know who dropped a salt sack on the way up.",
+      "maker": "terrace_goat",
+      "count": [
+        4,
+        7
+      ],
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "dung",
+        "hair"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          -600,
+          4504
+        ],
+        [
+          -1810,
+          4870
+        ]
+      ],
+      "leads": {
+        "buried": "Salt trader’s sack"
+      }
+    },
+    {
+      "id": "pilots_box",
+      "note": "A sky-pilot walked away from a wreck with something heavy.",
+      "maker": "people",
+      "who": "a sky-pilot",
+      "count": [
+        1,
+        1
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          -1880,
+          4960
+        ],
+        [
+          -450,
+          4504
+        ],
+        [
+          -1220,
+          5430
+        ]
+      ],
+      "leads": {
+        "buried": "Sky-pilot’s strongbox"
+      }
+    }
   ]
 }

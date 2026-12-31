@@ -670,6 +670,7 @@ impl Keepers {
         let (owner, cause) = match zone.kind {
             HazardKind::ThermalFissure => (None, "thermal_fissure"),
             HazardKind::Steam => (None, "steam"),
+            HazardKind::Gas => (None, "foul_gas"),
             HazardKind::Dust => (None, "dust_in_the_eyes"),
             HazardKind::Gust => (None, "gust"),
             HazardKind::Current => (None, "current"),
@@ -1437,7 +1438,7 @@ impl Host {
                                 HazardKind::BlightMist => {
                                     zone.spec.radius_m + MIST.warning_margin_m
                                 }
-                                HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Censer | HazardKind::Lurker => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
+                                HazardKind::Steam | HazardKind::Gas | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Censer | HazardKind::Lurker => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
                                 HazardKind::Swoop => zone.spec.radius_m + SWOOP_WARN_MARGIN_M,
                                 _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
                             };

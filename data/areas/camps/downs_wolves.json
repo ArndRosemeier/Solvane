@@ -1,0 +1,29 @@
+{
+  "note": "One or two timber wolves on the hunt over the open downs, so that a lone traveller meets a fight and not a pack.",
+  "id": "downs_wolves",
+  "name": "Hunting wolves",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      80,
+      150
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 3.6
+  },
+  "mobs": [
+    {
+      "creature": "grey_timber_wolf",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

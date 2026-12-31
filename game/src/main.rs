@@ -1312,6 +1312,7 @@ fn watch_camp(
         starter: false,
         window: None,
         crosses: false,
+        flies: vec![],
         poses_as: None,
         beat: None,
         lantern: false,
