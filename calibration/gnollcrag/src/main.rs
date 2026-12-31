@@ -219,11 +219,7 @@ fn main() -> EngineResult<()> {
                         id: id as u32,
                         look: DoorLook::Cave,
                         near,
-<<<<<<< HEAD
-                        near_up: Vec3::Y.to_array(),
-=======
                         near_up: [0.0, 1.0, 0.0],
->>>>>>> origin/main
                         far,
                         by: None,
                         to: None,
