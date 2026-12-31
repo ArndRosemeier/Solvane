@@ -7,7 +7,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - Emberweb Rift near Grom-Vash is a new place (level 5). A tall cleft of black basalt with a crack of melt down its middle,
   silk slung from wall to wall and a ledge high above the floor. Fire spiders of their own live there: they bite, and the bite
-  smoulders. Their eggs go on hatching until somebody breaks them, and an arrow will do. Red Whorl sits behind a veil of red
+  smoulders. Some hang under the roof and drop. Their eggs crack, then hatch, until somebody breaks them. Red Whorl sits behind a veil of red
   silk. When she swells and glows, step back. Two rooms are hidden behind false walls, and one of them opens a second way in.
 - For whoever builds dungeons: `warren_plan` prints the floor of a dungeon as it is carved, a crack of melt can run along any
   line without burning anybody, a door can be of red silk, and the picture scene for dungeons builds again.

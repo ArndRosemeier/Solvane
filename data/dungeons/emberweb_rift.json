@@ -14,7 +14,6 @@
   "gorge": {"from": [3460.6355, 165.8497, -2514.1675], "to": [3437.0, 160.8497, -2510.0], "width_m": [7.0, 9.0], "wall_steep": 2.5},
   "yard": {"at": [3437.0, 160.8497, -2510.0], "radius_m": 5.0, "wall_steep": 2.5}
  },
- "entrances": [{"tunnel": "mouth", "name": "Emberweb Rift"}],
  "pieces": [
   {"id": "porch", "kind": "chamber", "at": [3384.4, 148.35, -2500.7], "size": [8, 8, 12], "yaw_deg": 134, "pillars": []},
   {"id": "loom", "kind": "chamber", "at": [3370.4, 146.85, -2528.0], "size": [7, 10, 9], "yaw_deg": 23, "pillars": []},
