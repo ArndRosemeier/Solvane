@@ -109,6 +109,10 @@ pub struct AmbushLine {
     /// Ambushes with a place of their own, beside those.
     #[serde(default)]
     pub at: Vec<Spot>,
+    /// The share of its broken carts that are what they look like: a trader's, with nobody behind
+    /// the bush and the load still in it. The wheel tells which.
+    #[serde(default)]
+    pub honest: f32,
 }
 
 /// A spot by a place of the map: for a trap the hole or the loop, for an ambush what lies there.
@@ -125,6 +129,8 @@ pub struct Spot {
 pub enum HiddenIs {
     Trap(TrapKind),
     Ambush(Stage),
+    /// A trader's broken cart, and nobody there: the trader has gone for help.
+    Cart,
 }
 
 /// Something hidden, on the land.
@@ -133,8 +139,10 @@ pub struct Hidden {
     pub id: String,
     pub is: HiddenIs,
     pub region: String,
-    /// The camp of its owners, or of those who wait.
+    /// The camp of its owners, or of those who wait. Nobody's (empty) for an honest cart.
     pub camp: String,
+    /// The level of the land there, or of that camp.
+    pub level: u32,
     pub camp_at: P2,
     pub at: P2,
     /// The way somebody comes who walks into it, away from the road and towards the camp.
@@ -177,6 +185,9 @@ impl RegionLife {
             }
             if life.recipes.get(&a.recipe).is_some_and(|r| r.site.is_some()) {
                 why.push(format!("region {id}: {} has a camp, and nobody camps in an ambush", a.recipe));
+            }
+            if !(0. ..=1.).contains(&a.honest) || (a.honest > 0. && a.stage != Stage::BrokenCart) {
+                why.push(format!("region {id}: `honest` is a share from 0 to 1, and only of broken carts"));
             }
             why.extend(crate::places::time_faults(&a.active).into_iter().map(|f| format!("region {id}: an ambush: {f}")));
         }
@@ -425,6 +436,11 @@ impl Hider<'_> {
         let yaw = flat::yaw_to(self.whence(at), at);
         // They wait a little farther from the road than what lies there, one on each side of it.
         let camp_at = step_out(at, yaw, WAIT_BEHIND_M);
+        if Rng::new(seed ^ 0xCA_27).chance(line.honest) {
+            let level = band_level(self.field.at(c, at), &c.map.regions[self.ri]);
+            self.put(HiddenIs::Cart, at, yaw, (String::new(), camp_at, level), seed);
+            return Ok(());
+        }
         let mut camp = self.group(&line.recipe, camp_at, seed)?;
         for (i, m) in camp.mobs.iter_mut().enumerate() {
             let side = if i % 2 == 0 { 90. } else { -90. };
@@ -444,16 +460,22 @@ impl Hider<'_> {
     }
 
     fn lay(&mut self, is: HiddenIs, at: P2, yaw_deg: f32, camp: usize, seed: u64) {
-        let region = self.continent.map.regions[self.ri].id.clone();
         let camp = &self.camps[camp];
+        let level = camp.mobs.iter().map(|m| m.level).max().unwrap_or(1);
+        self.put(is, at, yaw_deg, (camp.id.clone(), camp.at, level), seed);
+    }
+
+    fn put(&mut self, is: HiddenIs, at: P2, yaw_deg: f32, (camp, camp_at, level): (String, P2, u32), seed: u64) {
+        let region = self.continent.map.regions[self.ri].id.clone();
         let what = match is {
             HiddenIs::Trap(TrapKind::Pit) => "pit",
             HiddenIs::Trap(TrapKind::Snare) => "snare",
             HiddenIs::Ambush(_) => "ambush",
+            HiddenIs::Cart => "cart",
         };
         // Named after its spot, so that a change elsewhere in the region renames nothing.
         let id = format!("{what}/{region}/{:.0}_{:.0}", at[0], at[1]);
-        self.hidden.push(Hidden { id, is, region, camp: camp.id.clone(), camp_at: camp.at, at, yaw_deg, seed: (seed >> 32) as u32 });
+        self.hidden.push(Hidden { id, is, region, camp, camp_at, level, at, yaw_deg, seed: (seed >> 32) as u32 });
     }
 
     /// Whether the land at `p` takes a trap.

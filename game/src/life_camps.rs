@@ -239,8 +239,8 @@ fn camps_scoped(
     }
     great_ones_live_there(&life, rules)?;
     check_prey(&life, rules)?;
+    check_trails(&life, &rares, rules)?;
     check_lanterns(&life, rules)?;
-    check_trails(&life, rules)?;
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
     let mut keep = story_keep_outs(data, &map_id)?;
@@ -385,7 +385,7 @@ fn check_lanterns(life: &LifeData, rules: &Rules) -> Result<(), String> {
 }
 
 /// Whoever made a trail lives where it lies, and so does the named beast at its end.
-fn check_trails(life: &LifeData, rules: &Rules) -> Result<(), String> {
+fn check_trails(life: &LifeData, rares: &[Rare], rules: &Rules) -> Result<(), String> {
     use solvane_areas::life::trails::Lead;
     for (region, t) in life.all_trails() {
         let lives = |id: &str| match (rules.creature(id), rules.boss(id)) {
@@ -397,6 +397,9 @@ fn check_trails(life: &LifeData, rules: &Rules) -> Result<(), String> {
             return Err(format!("region {region}: trail {}: its maker {} does not live there (data/bestiary.json)", t.id, t.maker));
         }
         if let Lead::Named(beast) = &t.leads {
+            if rares.iter().any(|r| r.named == *beast) {
+                return Err(format!("region {region}: trail {}: {beast} is one of rares.json too, and would be there twice: take it out there", t.id));
+            }
             if !rules.boss(beast).is_ok_and(|b| b.zone.as_deref() == Some(region)) {
                 return Err(format!("region {region}: trail {}: no named beast {beast} of this region (data/bestiary.json bosses)", t.id));
             }

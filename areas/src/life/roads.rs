@@ -407,7 +407,7 @@ fn passable(continent: &Continent, p: P2) -> bool {
         && !continent.lava_near(p, HEAT_M)
         && !continent.dungeons.iter().any(|d| d.hollow_exclusion(x, z))
         && !continent.holds.iter().any(|h| h.off_walls(x, z) < GATE_M)
-        && !continent.embassy_clearance(x, z, GATE_M)
+        && !continent.embassy_clearance(x, z, super::rules::EMBASSY_M)
         && !map.war_ground().near(p, 0.0)
         && continent.slope(x, z) < super::rules::WALK_SLOPE
         && continent.water_level(x, z).is_none_or(|l| l < continent.height(x, z) - 0.1)
