@@ -211,7 +211,10 @@ fn the_first_visit_has_two_dry_routes_at_both_splits() {
                 // A side way may leave a passage in its middle.
                 let on = |e: &Point, l: &[Point]| flat::to_line(*e, l[0], l[1]).0 < 1. && (l[0][1].min(l[1][1]) - 1.0..=l[0][1].max(l[1][1]) + 1.).contains(&e[1]);
                 let branches = |e: &Point| walked.iter().any(|t: &&[Point]| t.windows(2).any(|l| on(e, l)));
-                if ends.iter().any(|e| reached.contains(e) || branches(e)) {
+                // Or start at a room's wall, on its floor.
+                let in_room = |e: &Point| pieces.iter().any(|r| matches!(&r.kind, PieceKind::Chamber { at, size, .. }
+                    if reached.contains(at) && (e[0] - at[0]).abs() < size[0] && (e[2] - at[2]).abs() < size[2] && (e[1] - at[1]).abs() < 0.5));
+                if ends.iter().any(|e| reached.contains(e) || branches(e) || in_room(e)) {
                     if !walked.contains(&points.as_slice()) {
                         walked.push(points);
                     }
