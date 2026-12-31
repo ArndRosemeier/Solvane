@@ -1084,8 +1084,7 @@ impl DelveSetPlan {
 
         let hazards = Vent::place_all(self.hazards, world)?;
 
-        let mut looks = clues::Looks::default();
-        let clues = self.clues.into_iter().map(|c| c.spawn(world, host, &mut looks)).collect::<EngineResult<_>>()?;
+        let (clues, looks) = clues::Clues::spawn_all(self.clues, world, host)?;
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(DelveSet {
             clues,

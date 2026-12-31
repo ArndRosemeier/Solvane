@@ -142,7 +142,13 @@ impl Clues {
         Ok(signs)
     }
 
-    pub fn spawn(self, world: &mut World, host: &Host, looks: &mut Looks) -> EngineResult<LiveClues> {
+    pub fn spawn_all(all: Vec<Self>, world: &mut World, host: &Host) -> EngineResult<(Vec<LiveClues>, Looks)> {
+        let mut looks = Looks::default();
+        let live = all.into_iter().map(|c| c.spawn(world, host, &mut looks)).collect::<EngineResult<_>>()?;
+        Ok((live, looks))
+    }
+
+    fn spawn(self, world: &mut World, host: &Host, looks: &mut Looks) -> EngineResult<LiveClues> {
         let mut signs = vec![];
         let to_world = |p: Vec3| self.base.to_matrix().transform_point3(p);
         for s in self.signs {
