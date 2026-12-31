@@ -28,7 +28,7 @@ Kept as they were: the Third Fire, the ziggurat, the roads, the quests' places.
 
 | | Before (1.373) | After |
 | --- | --- | --- |
-| Walks that break no principle | 8 of 20 | 17 of 20 |
+| Walks that break no principle | 8 of 20 | 18 of 20 |
 | New groups a day later | 27 to 38% | 17 to 57%, one wild walk under 25% |
 | Groups on a wild walk | 15 to 40 | 12 to 23 |
 | Most enemies at once | 4 | 2 |
