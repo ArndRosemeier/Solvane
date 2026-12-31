@@ -490,6 +490,7 @@ mod tests {
             if ![
                 "ash_well_cisterns",
                 "barrow_hill",
+                "boiler_sink",
                 "briarjaw_hollow",
                 "crocodile_bend_sinkhole",
                 "griffin_shelf",
@@ -498,6 +499,7 @@ mod tests {
                 "quarry_of_ur_korrath",
                 "saltwick_cut",
                 "sea_cliff_roosts",
+                "silk_salt",
                 "split_tooth_ravine",
                 "the_ash_vault",
                 "the_mill_race",

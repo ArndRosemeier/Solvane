@@ -2,24 +2,24 @@
  "camps": [
   {
    "id": "boiler_sink_room_0",
-   "name": "Boiler Sink",
+   "name": "Rats round a warm grate",
    "at": [-2034.6974, 3819.6445],
    "y": 16.811092,
    "mobs": [
-    {"creature": "shaft_rat", "level": 3, "at": [0.1996869, 1.1325303], "yaw_deg": 99.99957, "role": "folk"},
-    {"creature": "shaft_rat", "level": 3, "at": [-0.1996869, -1.1325303], "yaw_deg": 99.99957, "role": "folk"}
+    {"creature": "shaft_rat", "level": 3, "at": [0.4, 1.3], "yaw_deg": 100.0, "role": "folk"},
+    {"creature": "shaft_rat", "level": 3, "at": [-0.2, -1.3], "yaw_deg": 100.0, "role": "folk"}
    ]
   },
   {
    "id": "boiler_sink_room_1",
-   "name": "Boiler Sink",
-   "at": [-2031.3501, 3781.7944],
-   "y": 14.697401,
-   "mobs": [{"creature": "kiln_spark", "level": 3, "at": [0.0, 0.0], "yaw_deg": -5.0539317, "role": "folk"}]
+   "name": "In the firebox light",
+   "at": [-2064.0, 3790.8],
+   "y": 14.0,
+   "mobs": [{"creature": "kiln_spark", "level": 3, "at": [0.0, 0.0], "yaw_deg": 180, "role": "folk"}]
   },
   {
    "id": "boiler_sink_room_2",
-   "name": "Boiler Sink",
+   "name": "Round the old engine",
    "at": [-2086.701, 3809.8364],
    "y": 15.376339,
    "patrol": {
@@ -43,15 +43,60 @@
    "mobs": [{"creature": "kiln_spark", "level": 3, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
   },
   {
+   "id": "boiler_sink_scald",
+   "name": "The warmest corner",
+   "at": [-2053.0, 3747.2],
+   "y": 14.33,
+   "mobs": [{"creature": "mother_scald", "level": 4, "at": [0, 0], "yaw_deg": 60, "role": "folk"}]
+  },
+  {
    "id": "boiler_sink_guardian",
-   "name": "Boiler Sink",
+   "name": "The counting house",
    "at": [-2058.066, 3865.7878],
    "y": 16.654968,
    "mobs": [
-    {"creature": "deep_mine", "level": 3, "at": [0.0, 0.0], "yaw_deg": -152.89786, "role": "folk"},
-    {"creature": "pennywick", "level": 4, "at": [0.0, 0.0], "yaw_deg": -152.89786, "role": "folk"}
+    {"creature": "deep_mine", "level": 3, "at": [0.0, 0.0], "yaw_deg": -152.9, "role": "folk"},
+    {"creature": "pennywick", "level": 4, "at": [0.0, 0.0], "yaw_deg": -152.9, "role": "folk"}
    ],
    "named": [[1, 0]]
+  }
+ ],
+ "nests": [
+  {
+   "id": "boiler_sink_nest_coal",
+   "name": "Rats in the coal",
+   "source": "nest",
+   "level": 3,
+   "at": [-2027.4, 14.7, 3780.2],
+   "yaw_deg": 250,
+   "from": "low",
+   "wakes_m": 5.5,
+   "broods": [[{"creature": "shaft_rat", "level": 3, "at": [1.1, 0.4]}, {"creature": "shaft_rat", "level": 3, "at": [-0.9, 0.8]}]]
+  },
+  {
+   "id": "boiler_sink_nest_brick",
+   "name": "Rats by the warm bricks",
+   "source": "nest",
+   "level": 3,
+   "at": [-2057.4, 14.0, 3771.6],
+   "yaw_deg": -30,
+   "from": "normal",
+   "wakes_m": 5.5,
+   "broods": [
+    [{"creature": "shaft_rat", "level": 3, "at": [1.1, 0.4]}, {"creature": "shaft_rat", "level": 3, "at": [-0.9, 0.8]}],
+    [{"creature": "shaft_rat", "level": 3, "at": [0.9, 0.5]}]
+   ]
+  },
+  {
+   "id": "boiler_sink_nest_pipe",
+   "name": "Rats behind the pipes",
+   "source": "nest",
+   "level": 3,
+   "at": [-2071.6, 14.0, 3772.0],
+   "yaw_deg": 40,
+   "from": "high",
+   "wakes_m": 5.5,
+   "broods": [[{"creature": "shaft_rat", "level": 3, "at": [1.1, 0.4]}, {"creature": "shaft_rat", "level": 3, "at": [-0.9, 0.8]}]]
   }
  ]
 }

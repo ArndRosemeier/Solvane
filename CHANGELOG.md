@@ -10,6 +10,32 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   captain, and two hidden parts are newly dug. Their lookout whistles, pairs walk the galleries, and one of them runs for help.
   Beware of a lamp with nobody beside it. Ysolde Varre at Valenport's land gate asks about the second light.
 
+## 1.154 (2026-12-31)
+
+- The Salt Loom near Solkara is a new cave. The pilots spun their sounding line there; now spiders sit under its roof on
+  glittering threads and drop on whoever stands below. It has a rope walk, a great loom of silk with ships' bells in it, a
+  hidden way round the rope walk, and two more hidden rooms.
+- Rath Three-Knots warns you to look up.
+
+## 1.153 (2026-12-31)
+
+- The Underways load again: the size table of the props lacked the things on the ale thieves' table. A fast test looks for that now.
+- The Underways' mechanism tests read the place once and not at every step.
+
+## 1.152 (2026-12-31)
+
+- Boiler Sink, west of Salvage Beach, is made anew. The rats, the sparks and the pit boss now live round a great boiler that
+  somebody has lit again, in a hall of its own with several ways round. The boiler blows off steam through brass valves in the
+  floor: it hisses first, and then it burns whoever stands there, them as well as you. There is a mother of rats in the
+  warmest corner, a counting house behind a door, and two rooms that nobody shows you. Boro's errand and the Second Stroke
+  are where they were.
+- Steam is there for every other dungeon too. An enemy who dies in it while he fights you is your kill, with its loot.
+
+## 1.151 (2026-12-31)
+
+- The test of a shut door in a cave is light enough for the server, and the check names a test that took too long last, where
+  its report still shows it.
+
 ## 1.150 (2026-12-31)
 
 - The ale thieves under the Cinderwick inn have made themselves at home: a laid table, beds, rugs by the stove, more casks and

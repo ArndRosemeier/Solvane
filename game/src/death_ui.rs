@@ -118,6 +118,10 @@ impl Recap {
                     "You drowned.".into(),
                     "Surface before your breath runs out.".into(),
                 ]),
+                Cause::Status(id) if id == "steam" => Some(vec![
+                    "You were scalded by steam.".into(),
+                    "It hisses before it blows. Step off when you hear it.".into(),
+                ]),
                 Cause::Status(id) if matches!(id.as_str(), "thermal_fissure" | "choking_ash") => {
                     Some(vec![
                         format!(

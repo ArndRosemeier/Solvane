@@ -359,6 +359,8 @@ impl StairFlight {
 #[serde(rename_all = "snake_case")]
 pub enum HazardKind {
     ThermalFissure,
+    /// A valve that blows off: the same clock as a fissure's.
+    Steam,
     /// The host staggers these beds and suppresses them when their keeper falls.
     BlightMist,
     /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
@@ -417,13 +419,24 @@ pub struct HazardZone {
     pub warn_frac: f32,
     pub active_frac: f32,
     pub damage_per_tick: f32,
+    /// What it does to an enemy who is in a fight. `None`: nothing.
+    #[serde(default)]
+    pub foes_per_tick: Option<f32>,
     pub escape_at: [f32; 3],
+}
+
+impl HazardKind {
+    /// It stands by itself and blows on its own beat, whoever lives there.
+    pub fn is_vent(self) -> bool {
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam)
+    }
 }
 
 impl HazardZone {
     pub fn phase_at(&self, host_time_s: f32) -> HazardPhase {
         match self.kind {
             HazardKind::ThermalFissure
+            | HazardKind::Steam
             | HazardKind::BlightMist
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
@@ -1624,7 +1637,7 @@ fn build_basalt_sump(
         period_s: 10.0,
         warn_frac: 0.25,
         active_frac: 0.30,
-        damage_per_tick: 18.0,
+        damage_per_tick: 18.0, foes_per_tick: None,
         escape_at,
     }];
 
@@ -2116,7 +2129,7 @@ fn build_gallery_vault(
             period_s: 12.0,
             warn_frac: 0.25,
             active_frac: 0.25,
-            damage_per_tick: 10.0,
+            damage_per_tick: 10.0, foes_per_tick: None,
             escape_at: world(col, LOWER_DROP_M, 107.5),
         });
     }
