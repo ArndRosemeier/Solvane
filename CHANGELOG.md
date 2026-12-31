@@ -3,15 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
-  cows throw what stands between their antlers, pale moth-weavers hang webs that only moth dust shows, trees walk at night, and Clan
-  Deep-Vein cuts what it may not.
-- Three places to find there: the Glass-Dew Clearing with its ferns of glass and glowing moss, the Bone-Loom, a laced stump with a light
-  inside, and the Charred Spur, the clan's saw pit. Three named foes, five trails, and on some days a beetle as large as a wagon.
-- For makers: `lod:glass_fern` and `lod:glow_moss` for any small place, `giants` of another kind (`deep_giant`).
-
 ## 1.374 (2026-12-31)
 
 - The game starts again: Tallow-Tooth, Kraghold's named wolf, stood in the list twice, once with a pack that no longer lives there. A named beast listed twice now fails a fast test.
