@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.184 (2026-12-31)
+
+- The Gnollcrag Warrens: more fires in the mustering hall, and the gnolls' timbers no longer stand in the stone passages that they never found. No dungeon sets timbers in passages of cut stone now.
+
 ## 1.183 (2026-12-31)
 
 - **Greybough Deep is a new place** (level 5 to 7, in the Pineward March near Oakhaven, under a dead grey tree). A family of
