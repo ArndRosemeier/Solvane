@@ -28,6 +28,9 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+pub mod trails;
+use trails::{Trail, TrailRules};
+
 /// The JSON files of a folder, in order; none when there is no such folder.
 fn listed(dir: &Path) -> Result<Vec<PathBuf>, AreaError> {
     let files = std::fs::read_dir(dir)
@@ -75,6 +78,9 @@ pub struct RegionLife {
     /// decides who lives there.
     #[serde(default)]
     pub pack_slope: Option<f32>,
+    /// Trails that lead somewhere, for whoever has the eyes for them.
+    #[serde(default)]
+    pub trails: Vec<Trail>,
 }
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
@@ -472,6 +478,8 @@ pub struct LifeData {
     pub habitats: BTreeMap<String, Habitat>,
     /// Who lives at the story pockets.
     pub story: StoryLife,
+    /// What all trails have in common (`data/world/trails.json`).
+    pub trails: TrailRules,
     /// The start towns' rings of low-level life.
     pub starters: StarterRings,
     /// Mutate only via LifeData::reserve_rare_home. One camp per named slot.
@@ -556,6 +564,7 @@ impl LifeData {
             kinds,
             habitats,
             story,
+            trails: read(&data.join("world").join("trails.json"))?,
             starters,
             rare_homes: BTreeMap::new(),
         };
@@ -632,7 +641,7 @@ impl LifeData {
         if !story_why.is_empty() {
             return Err(AreaError(story_why.join("; ")));
         }
-        let mut why = Vec::new();
+        let mut why = self.trail_faults(map);
         for (id, r) in &self.regions {
             for l in &r.life {
                 if !self.recipes.contains_key(&l.recipe) {
