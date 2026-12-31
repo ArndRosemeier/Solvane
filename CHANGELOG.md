@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Engine 0.654: no strip of sunlight on the walls of deep halls (the Drowned Dynamo had one of an afternoon). The light
+  came in 200 m off, under the edge of the detailed land.
+
 ## 1.219 (2026-12-31)
 
 **The Pyre-Field Catacombs made anew (level 26 to 30, 300 m west and 310 m south of Ashbury).** The dead of the burned chapel bury each other over and over, and Sexton Grieve keeps them at it. Whoever falls near a mourner in a blue hood gets up once more, so stop the prayer or kill the mourner first. The first room shows it. Grieve walks from his graves up to the nave and back, and does the same for everybody who fell near him.
