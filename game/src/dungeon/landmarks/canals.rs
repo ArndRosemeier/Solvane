@@ -322,18 +322,22 @@ fn court(k: &mut Works) -> EngineResult<()> {
     }
     block(&mut m.enamel, Vec3::new(bench - 0.08, 1.88, 0.), [X, Y, Z], Vec3::new(0.62, 0.07, half + 0.12), oak(), SAWN, &mut rng)?;
     m.stops.push((Vec3::new(bench, 0.95, 0.), Vec3::new(0.55, 1., half)));
-    // The scales over it, one pan lower than the other.
-    let top = Vec3::new(bench, 1.95, 0.);
-    beam(&mut m.bronze, top, top + Y * 1.5, 0.09, gold())?;
-    let tip = Vec3::new(0., 0.16, 1.1);
-    beam(&mut m.bronze, top + Y * 1.45 - tip, top + Y * 1.45 + tip, 0.07, gold())?;
+    // A lamp at either end, and the scales between them as tall as the judge, one pan lower than the other.
     for s in BOTH {
-        let end = top + Y * 1.45 + tip * s;
-        let pan = end - Y * 0.75;
-        for a in [0.3, -0.3] {
-            beam(&mut m.bronze, end, pan + Z * a, 0.02, gold())?;
+        m.lantern(Vec3::new(bench, 2.16, s * (half - 0.35)), cold())?;
+    }
+    let top = Vec3::new(bench, 1.95, 0.);
+    let up = Y * 2.5;
+    beam(&mut m.bronze, top, top + up, 0.15, gold())?;
+    let tip = Vec3::new(0., 0.24, 1.75);
+    beam(&mut m.bronze, top + up - tip - Y * 0.08, top + up + tip - Y * 0.08, 0.12, gold())?;
+    for s in BOTH {
+        let end = top + up + tip * s - Y * 0.08;
+        let pan = end - Y * 1.2;
+        for a in [0.48, -0.48] {
+            beam(&mut m.bronze, end, pan + Z * a, 0.035, gold())?;
         }
-        turned(&mut m.bronze, pan, [(-0.09, 0.08, 0.), (-0.05, 0.25, 0.), (0., 0.36, 0.), (0.015, 0.34, 0.), (-0.03, 0.1, 0.)], 14, gold())?;
+        turned(&mut m.bronze, pan, [(-0.14, 0.13, 0.), (-0.08, 0.4, 0.), (0., 0.58, 0.), (0.02, 0.55, 0.), (-0.05, 0.16, 0.)], 16, gold())?;
     }
     for (x, z) in [(-6.6, -5.4), (-6.6, 5.4), (-4.4, 5.6), (3.6, -6.4), (3.6, 6.4)] {
         if room.on_a_way(Vec3::new(x, 0., z), 2.4) {
