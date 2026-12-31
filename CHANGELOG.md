@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The checks of a new version run faster: which stone lies where in a dungeon is worked out in a fraction of the time.
-
 ## 1.236 (2026-12-31)
 
 Room for the stone of the dungeons still to come: the ground now holds twice as many places with walls and floors of their own (Engine 0.655).
