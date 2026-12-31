@@ -343,6 +343,9 @@ pub(super) fn doorway(
         hit.map(|p| p.dot(dir)).ok_or_else(|| bad("a doorway needs a wall on both sides"))
     };
     let depths = [deep(-1.)?, deep(1.)?];
+    // A way that bends right behind its mouth lets one of them look past the wall.
+    let near = depths[0].min(depths[1]);
+    let depths = depths.map(|d| if d > near + 1. { near } else { d });
     let axes = [side, Y, -dir];
     let rows = (high / 0.95).round() as usize;
     let tall = high / rows as f32;

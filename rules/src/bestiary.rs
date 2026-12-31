@@ -57,6 +57,10 @@ pub struct DungeonDef {
     /// of the Athenaeum or a road.
     #[serde(default)]
     pub realm: bool,
+    /// A small place, a starter's den or a gallery of a town: no picture of
+    /// it hangs in the Athenaeum, whose 32 bays are full.
+    #[serde(default)]
+    pub small: bool,
     pub wings: Vec<WingDef>,
 }
 
@@ -161,16 +165,11 @@ pub struct BestiaryFile {
 }
 
 /// `bestiary/<dungeon>.json`: a dungeon and who lives there and nowhere else.
-/// A small cave (a hollow) is no dungeon of the book: it leaves `dungeon` out,
-/// and its bosses name the `zone` its mouth is in.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DungeonFile {
-    #[serde(default)]
-    dungeon: Option<DungeonDef>,
-    #[serde(default)]
+    dungeon: DungeonDef,
     creatures: Vec<CreatureDef>,
-    #[serde(default)]
     bosses: Vec<BossDef>,
 }
 
@@ -181,17 +180,16 @@ impl BestiaryFile {
         let places = read_folder::<DungeonFile>(&data.join("bestiary")).map_err(LoadError)?;
         for (id, place) in places {
             let e = |m: String| Err(LoadError(format!("bestiary/{id}.json: {m}")));
-            if let Some(d) = place.dungeon.as_ref().filter(|d| d.id != id) {
-                return e(format!("holds the dungeon `{}`", d.id));
+            if place.dungeon.id != id {
+                return e(format!("holds the dungeon `{}`", place.dungeon.id));
             }
             if let Some(c) = place.creatures.iter().find(|c| !c.r#where.contains(&id)) {
                 return e(format!("`{}` does not live there", c.id));
             }
-            let home = place.dungeon.as_ref().map(|d| &d.id);
-            if let Some(b) = place.bosses.iter().find(|b| b.dungeon.as_ref() != home) {
+            if let Some(b) = place.bosses.iter().find(|b| b.dungeon.as_ref() != Some(&id)) {
                 return e(format!("`{}` does not live there", b.id));
             }
-            all.dungeons.extend(place.dungeon);
+            all.dungeons.push(place.dungeon);
             all.creatures.extend(place.creatures);
             all.bosses.extend(place.bosses);
         }

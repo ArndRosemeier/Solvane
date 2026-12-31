@@ -81,16 +81,6 @@
     "gloom": {"fill": [215, 210, 195], "strength": 0.05, "mist": [140, 138, 125], "mist_strength": 0.024, "mist_per_m": 0.016},
     "brazier": {"file": "lights/prop_light_barrow_candles.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.4, 0.3, 0.4]}
   },
-  "the_ash_vault": {
-    "lights": {
-      "torch": {"color": [255, 192, 135], "strength": 1.7, "reach_m": 10},
-      "brazier": {"color": [255, 175, 110], "strength": 2.3, "reach_m": 11},
-      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
-    },
-    "gloom": {"fill": [210, 180, 160], "strength": 0.05, "mist": [130, 100, 80], "mist_strength": 0.024, "mist_per_m": 0.016},
-    "torch": {"file": "lights/prop_light_sun_torch.glb", "scale": 1.0, "fire": {"at": [-0.05, 1.91, 0.03], "bowl_m": 0.21}},
-    "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.6, 0.6]}
-  },
   "briarjaw_hollow": {
     "lights": {
       "torch": {"color": [210, 235, 137], "strength": 2.1, "reach_m": 10},

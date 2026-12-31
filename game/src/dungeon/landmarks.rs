@@ -12,6 +12,7 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
+mod ash_vault;
 mod ash_well;
 mod barrow_hill;
 mod croc;
@@ -273,6 +274,8 @@ pub enum EntranceStyle {
     Spring,
     /// The first well of Grom-Vash ([`ash_well`]).
     AshWell,
+    /// The broken star clock ([`ash_vault`]).
+    AshVault,
     /// The hall of the Ironspine Gate is the entrance; rails lead in ([`low_shift`]).
     LowShift,
     /// The burned mill ([`mill_race`]).
@@ -351,6 +354,7 @@ pub(super) fn built(
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
+        EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
@@ -440,6 +444,7 @@ pub(super) fn prepare(
             | EntranceStyle::Roost
             | EntranceStyle::Spring
             | EntranceStyle::AshWell
+            | EntranceStyle::AshVault
             | EntranceStyle::LowShift
             | EntranceStyle::Mill
             | EntranceStyle::Boiler

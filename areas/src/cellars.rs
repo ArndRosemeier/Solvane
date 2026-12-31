@@ -144,9 +144,7 @@ impl Gallery {
         }
         #[derive(Deserialize)]
         struct Place {
-            /// None: a small cave, which is no dungeon of the book.
-            #[serde(default)]
-            dungeon: Option<Dungeon>,
+            dungeon: Dungeon,
         }
         let file: File =
             solvane_base::files::read_json(&data.join(format!("world/{world}/athenaeum_cellars.json")))?;
@@ -159,7 +157,7 @@ impl Gallery {
         for (floor, f) in file.floors.into_iter().enumerate() {
             gallery.floors.push(f.name);
             for (bay, w) in f.works.into_iter().enumerate() {
-                let d = known.get(&w.dungeon).and_then(|p| p.dungeon.as_ref());
+                let d = known.get(&w.dungeon).map(|p| &p.dungeon);
                 let d = d.ok_or_else(|| format!("athenaeum_cellars.json: no dungeon {:?}", w.dungeon))?;
                 if !hung.insert(w.dungeon.clone()) {
                     return Err(format!("athenaeum_cellars.json: {:?} hangs twice", w.dungeon));
@@ -421,8 +419,8 @@ mod tests {
         let g = Gallery::load(&solvane_base::repo::data(), "veridia").unwrap();
         let places =
             solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("bestiary")).unwrap();
-        // A realm beyond the Veil hangs nowhere: its door has a key.
-        for d in places.values().map(|p| &p["dungeon"]).filter(|d| !d.is_null() && d["realm"] != true) {
+        // A realm beyond the Veil hangs nowhere: its door has a key. Nor do the small places: the bays are full.
+        for d in places.values().map(|p| &p["dungeon"]).filter(|d| d["realm"] != true && d["small"] != true) {
             let id = d["id"].as_str().unwrap();
             assert!(g.pictures.iter().any(|p| p.dungeon == id), "{id} has no picture");
             let file = format!("props/athenaeum/cellars/{id}.jpg");

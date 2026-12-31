@@ -1223,7 +1223,7 @@ Today Vael-Root is the heart of the Verdant Compact, peaceful and stubborn. Its 
 
 > Our surveyor drew the bridges of Vael-Root in summer. When he came back the trees had grown, and the ropes needed letting out again. A map with a birthday! I have it framed.
 
-### Khaz-Dûrn {#khaz_durn places=iron_gate}
+### Khaz-Dûrn {#khaz_durn places=iron_gate,low_shift}
 *Dwarf capital in the Ironspine · its first vaults cut about 7,300 BS · a Concord founder in 3,200 BS*
 
 The dwarves were tempered by Vaelor from living ore and hearth-fire beneath the mountain spines, and they began cutting the vaults of Khaz-Dûrn into the flank of Mount Ironspine almost as soon as they woke, around 7,300 BS. The dwarves date the city's founding to the striking of the first forge, the Founders' Fire, which they say has burned in the deep halls ever since. The two stone kings who flank the Great Gate are the Founders, Durn and Khaz, a married pair; the dwarves are mildly annoyed that every other people assumes they were brothers.
@@ -1234,7 +1234,7 @@ When the Sundering came, Khaz-Dûrn did what dwarves do. It shut the door. The G
 
 The closed gates are also why there is a mine in the great hall. In the sixtieth year of the shutting the outer shafts lay beyond the doors and the forges were going hungry, so the smiths took their picks to the side wall of their own hall, behind the anvil, where the masons had always said there was only good plain rock. There was iron as thick as a man is tall, and gold beside it. They call it the Indoor Seam. The gates have been open for five hundred years, and nobody has suggested putting the wall back.
 
-The rails beside the ore bucket still lead down to the sorting floor of the Low Shift. Six hands work there. Lately, whenever the lamp keeper gives them six lamps, he gets seven back. The little seventh lamp is beautifully mended with bits of copper wire, and its wick smells of rat fat. The keeper has put a seventh pay packet on the books. He says a good repair is worth a wage. The watch would like a word with him. It is busy at the moment. Goblins have come up through the lower galleries, taken the lamps off their pegs and moved into the pay office, where one of them, a certain Dross, has opened books of his own. Nobody on them has been paid yet. The six hands sit in the hall and wait, and the chandler, who has seen three owners of this mine go bankrupt, sells rope to both sides.
+The rails beside the ore bucket still lead down to the sorting floor of the Low Shift. Six hands work there. Lately, whenever the lamp keeper gives them six lamps, he gets seven back. The little seventh lamp is beautifully mended with bits of copper wire, and its wick smells of rat fat. The keeper has put a seventh pay packet on the books. He says a good repair is worth a wage. The watch would like a word with him. It is busy at the moment. Goblins have come up through the lower galleries, taken the lamps off their pegs and moved into the pay office, where one of them, who signs as Paymaster Dross, has opened books of its own. Nobody on them has been paid yet. The six hands sit in the hall and wait, and the chandler, who has seen three owners of this mine go bankrupt, sells rope to both sides.
 
 Khaz-Dûrn today is the bastion of the east: staunch ally of Valenport and Sylvaris, bitter enemy of orcs, goblins and umbrals, and the uneasy partner of the Under-Roots Accord, which it signed in 489 AS with an expression the Accord's scribe described as "like a man swallowing a bolt".
 
