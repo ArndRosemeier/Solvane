@@ -1,0 +1,25 @@
+{
+  "note": "Where the vale's boars sleep off the night: thickets, copses, under a fallen oak.",
+  "homes": {
+    "thicket": 1.0,
+    "copse": 0.8,
+    "fallen_giant": 0.7,
+    "hedge_island": 0.4,
+    "wood_edge": 0.5,
+    "meadow": 0.3
+  },
+  "avoids": {
+    "town": 120,
+    "road": 40,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 100,
+  "way": "den",
+  "active": [
+    "day"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "note": "Old walls, field corners, scarecrows.",
+  "homes": {
+    "wall_stub": 1.0,
+    "hedge_island": 0.6,
+    "wood_edge": 0.4,
+    "meadow": 0.6
+  },
+  "avoids": {
+    "town": 150,
+    "road": 40,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.3
+  ],
+  "territory_m": 110,
+  "way": "pack",
+  "active": [
+    "day"
+  ]
+}

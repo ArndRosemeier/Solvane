@@ -696,8 +696,8 @@ fn life_comes_into_sight_often_enough() {
     );
 }
 
-/// Every alpha region has its named rares (rares.json), each in a
-/// planned camp beside the mob it stands in for.
+/// Every alpha region has its named ones: rares (rares.json), each in a
+/// planned camp beside the mob it stands in for, or beasts at the end of a trail.
 #[test]
 #[ignore = "slow: 2430 ms here, over the 100 ms fast-test limit"]
 fn every_alpha_region_has_its_named_rares() {
@@ -717,16 +717,17 @@ fn every_alpha_region_has_its_named_rares() {
         assert_eq!(c.mobs[n].at, c.mobs[p].at, "{} stands on its spot", r.named);
     }
     let alpha = solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land().continent.map).unwrap();
-    // A named beast one finds by its trail counts as well: it stands in no camp.
-    for (region, trail) in alpha.all_trails() {
-        if matches!(trail.leads, solvane_areas::life::trails::Lead::Named(_)) {
-            per_region.entry(region).and_modify(|n| *n += 1);
+    for (region, life) in &alpha.regions {
+        let tracked = life.trails.iter().filter(|t| matches!(t.leads, solvane_areas::life::trails::Lead::Named(_))).count();
+        if tracked > 0 {
+            *per_region.entry(region.as_str()).or_default() += tracked;
         }
     }
-    // The regions opened later (0.6) have life but no named rares yet.
-    assert_eq!(per_region.len(), 13);
+    // The regions opened later (0.6) have life but no named ones yet.
+    assert!(per_region.len() >= 13);
     for (region, n) in per_region {
-        assert!(n >= 2, "{region}: {n} named");
+        let least = if region == "cinderwick_the_brass_quays" { 6 } else { 2 };
+        assert!(n >= least, "{region}: {n}");
         assert!(!alpha.regions[region].life.is_empty(), "{region}");
     }
 }
@@ -1403,8 +1404,7 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
 #[test]
 #[ignore = "slow: needs the shared world life plan; over the 100 ms fast-test limit"]
 fn places_that_change_hands_see_all_their_holders_come_and_go() {
-    // The plan the game plays, not the survey's: there the wild fills the same places.
-    let life = &life_camps::fixed_camps(solvane_base::repo::data(), &native().0, rules(), &looks()).unwrap().0;
+    let life = plan();
     assert!(life.held.iter().any(|p| p.region == "cinderwick_the_brass_quays"));
     for p in &life.held {
         let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));

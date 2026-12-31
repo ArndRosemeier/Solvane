@@ -1,0 +1,15 @@
+{
+  "note": "Two Redjaw scouts lying in wait beside a tree they felled across the way (`ambushes`). Never more than two: a lone traveller can win.",
+  "id": "pineward_redjaw_ambush",
+  "name": "Redjaw ambush",
+  "spread_m": 5.0,
+  "mobs": [
+    {
+      "creature": "redjaw_scout",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}
