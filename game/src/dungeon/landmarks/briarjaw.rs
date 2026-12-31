@@ -245,10 +245,14 @@ pub(super) fn pillar(k: &mut Works, room: &Room, at: Vec3, thick: f32, [bark, ba
     k.lay(m, vec![room.place()])
 }
 
+/// Its rim of earth, and the leaves in it, dry and damp.
+fn bedding() -> [Color; 3] {
+    [rgb(214, 190, 164), rgb(128, 92, 54), rgb(84, 62, 42)]
+}
+
 /// A hollow trodden into the floor and lined with leaves and fleece.
-pub(super) fn bed(m: &mut Casting, at: Vec3, size: f32, seed: u64, k: &mut Works) -> EngineResult<()> {
-    let leaves = [rgb(128, 92, 54), rgb(84, 62, 42)];
-    drift(&mut m.cloth, at, [1.25 * size, 1.05 * size], 0.13, seed, leaves)?;
+pub(super) fn bed(m: &mut Casting, at: Vec3, size: f32, seed: u64, [rim_of, dry, damp]: [Color; 3], k: &mut Works) -> EngineResult<()> {
+    drift(&mut m.cloth, at, [1.25 * size, 1.05 * size], 0.13, seed, [dry, damp])?;
     let turn = k.rng.f32() * TAU;
     let rim: [(Vec3, f32); 12] = std::array::from_fn(|i| {
         let a = turn + TAU * 0.86 * i as f32 / 11.;
@@ -256,7 +260,7 @@ pub(super) fn bed(m: &mut Casting, at: Vec3, size: f32, seed: u64, k: &mut Works
         let thick = 0.05 + size.min(1.3) * 0.08 * if i == 0 || i == 11 { 0.35 } else { 1. + 0.2 * (a * 5.).sin() };
         (at + Vec3::new(a.sin() * r * 1.12, 0.01, a.cos() * r), thick)
     });
-    root(&mut m.stone, rim, 0.35, rgb(214, 190, 164))?;
+    root(&mut m.stone, rim, 0.35, rim_of)?;
     for _ in 0..3 {
         let a = k.rng.f32() * TAU;
         let p = at + Vec3::new(a.sin(), 0., a.cos()) * size * k.rng.range([0.2, 0.7]);
@@ -270,7 +274,7 @@ fn beds(k: &mut Works, id: &str, n: usize, size: f32) -> EngineResult<()> {
     let mut m = Casting::default();
     for (i, foot) in k.feet(&room, n, 1.9 * size, 3.4).into_iter().enumerate() {
         let s = size * k.rng.range([0.85, 1.1]);
-        bed(&mut m, foot.at, s, 0x6b1a ^ (i as u64) << 3 ^ n as u64, k)?;
+        bed(&mut m, foot.at, s, 0x6b1a ^ (i as u64) << 3 ^ n as u64, bedding(), k)?;
     }
     soft(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
@@ -282,7 +286,7 @@ fn high_bed(k: &mut Works) -> EngineResult<()> {
     let room = k.room("room_3")?;
     let mut m = Casting::default();
     let at = Vec3::new(-0.36 * room.size.x, 0., 0.36 * room.size.z);
-    bed(&mut m, at, 2.1, 0x91a7, k)?;
+    bed(&mut m, at, 2.1, 0x91a7, bedding(), k)?;
     for i in 0..9 {
         let a = i as f32 * 2.4;
         let p = at + Vec3::new(a.sin(), 0., a.cos()) * (0.5 + 0.17 * i as f32);

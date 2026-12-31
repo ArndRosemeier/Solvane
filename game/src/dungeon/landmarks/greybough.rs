@@ -265,7 +265,7 @@ fn beds(k: &mut Works, id: &str, n: usize, size: f32) -> EngineResult<()> {
     let mut m = Casting::default();
     for (i, foot) in k.feet(&room, n, 1.9 * size, 3.4).into_iter().enumerate() {
         let s = size * k.rng.range([0.85, 1.1]);
-        bed(&mut m, foot.at, s, 0x6eab ^ (i as u64) << 3 ^ n as u64, k)?;
+        bed(&mut m, foot.at, s, 0x6eab ^ (i as u64) << 3 ^ n as u64, [rgb(150, 166, 158), rgb(126, 114, 78), rgb(84, 78, 56)], k)?;
     }
     soft(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
@@ -380,7 +380,8 @@ fn combs(k: &mut Works) -> EngineResult<()> {
                 // A thread of honey that never quite lets go.
                 if k.rng.f32() < 0.35 {
                     let tip = top - Y * long;
-                    root(&mut spilt, [(tip + Y * 0.05, 0.03), (tip - Y * 0.25, 0.012), (tip - Y * k.rng.range([0.5, 1.1]), 0.022)], 0., rgb(236, 172, 70))?;
+                    let hangs = k.rng.range([0.5, 1.1]);
+                    root(&mut spilt, [(tip + Y * 0.05, 0.03), (tip - Y * 0.25, 0.011), (tip - Y * (hangs - 0.09), 0.013), (tip - Y * hangs, 0.028), (tip - Y * (hangs + 0.05), 0.003)], 0., rgb(236, 172, 70))?;
                 }
             }
         }
@@ -469,7 +470,7 @@ fn seat_feet(room: &Room) -> Vec<super::works::Foot> {
 
 /// Where the roof has fallen in, and the day that comes down on her.
 fn daylight(k: &mut Works) -> EngineResult<()> {
-    for (id, at, power, wide) in [("room_3", [-0.2, 0.06], 260., 34.), ("room_3", [0.42, -0.3], 120., 18.), ("room_1", [0.1, 0.2], 90., 26.)] {
+    for (id, at, power, wide) in [("room_3", [-0.2, 0.06], 260., 34.), ("room_3", [0.42, -0.3], 120., 18.), ("room_1", [0.1, 0.2], 130., 50.)] {
         let room = k.room(id)?;
         let p = Vec3::new(at[0] * room.size.x, 0., at[1] * room.size.z);
         let lit = room.place().to_matrix().transform_point3(p.with_y(roof_over(&room, p.x, p.z) - 0.5));
