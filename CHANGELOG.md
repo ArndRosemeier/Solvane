@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.387 (2026-12-31)
+
+- Fog lives: it stands in banks with torn tops that drift over the land and change their shape, and between them are clear lanes in which
+  you see far. It lies in the low ground, and hills stand out of it. The even grey veil over everything is gone.
+  Dust storms stand in banks as well, brown and faster. Steam and smoke behind a bank are hidden by it.
+
 ## 1.386 (2026-12-31)
 
 - In the Chasm of Falling Roots live quiet deer now, so that the pumas, harpies and bears there have something to hunt. The hollow singers really cast
