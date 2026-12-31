@@ -1,7 +1,7 @@
 {
-  "note": "A pair of crag warthogs among the boulders.",
+  "note": "A crag warthog on its own among the boulders. Never two: at level 8 a pair is too much for most who travel alone.",
   "id": "hill_warthogs",
-  "name": "Crag warthogs",
+  "name": "Crag warthog",
   "patrol": {
     "legs": [
       2,
@@ -22,7 +22,7 @@
       "creature": "crag_warthog",
       "count": [
         1,
-        2
+        1
       ]
     }
   ]

@@ -12,7 +12,7 @@ lit, because they are afraid of the dark. So a light on a road is a guard, and a
 | Crag billies | A billy goat on a rock of his own, by day. He lowers his horns for a second and a half and then sends one flying | `crag_billies`, family `goat` in `mobs.json` |
 | Crag goats | Wild goats, 3 to 6. They run from people, and the cart wolves run after them | `crag_goats` in `wildlife.json` |
 | Cart wolves | One or two, along the slopes over the road | `cart_wolves` |
-| Boars and warthogs | Ones and twos: warthogs by day, boars from dusk to dawn | `hill_boars`, `hill_warthogs` |
+| Boars and warthogs | Warthogs alone by day, boars in ones and twos from dusk to dawn | `hill_boars`, `hill_warthogs` |
 | The Lamp Tree | A dead tree hung with stolen lamps on a knoll 115 m north of the road, a goblin camp beside it | `lamp_tree` in `pockets.json` |
 | The Cold Beacon | The dwarves' signal beacon on the western crest. By day two guards may be up there, else goblins, wolves, a billy or nobody | `cold_beacon` in `pockets.json`, `holders` |
 | Six small places | The Lost Load, Billy's Stone, the Goatherd's Fold, the Windfall, the Toll Wall and the Rattle Rocks, between the town and the western meadows, where there was nothing before. Each is held by somebody else each day and night | the same |
