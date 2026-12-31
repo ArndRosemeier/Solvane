@@ -60,34 +60,11 @@ the ones it cannot reach. Slow is fine; a small one stays among the fast tests.
 
 **Yours:** `nav.rs`, `host_snag.rs`, and how a mob takes its next step.
 
-## B. Dens with a crew
+## B. Dens with a crew (built)
 
-**Today** a patrol is a whole camp on one fixed line (`host_patrol.rs`). Everybody else stands at a post. `data/ai.json` has
-rules for fleeing, calling for help and fetching friends that the game never reads. Dungeon enemies come back after 15 to
-24 minutes by the clock. The density setting (`Population`) only changes roaming enemies outdoors.
-
-**Build** a crew as data: a home, members, pairs with their rounds, a daily rhythm, and numbers for low, normal and high
-density.
-- **Rounds** cross the whole place and look in at home. Whoever is killed outside is missing inside.
-- **Overdue:** the next pair goes to look. They find bodies, call, and walk closer together.
-- **Runners:** somebody nearly beaten runs for home, slower than any player. If they arrive, the alarm is up.
-- **Alarm:** the den bars its doors and sends one pair at a time to hunt. It calms down after a while.
-  `Host::raise_alarm(at, by)` is the one way in, for a runner, a whistle, a tripwire or a noise.
-- **What they do at a loss** is a choice in the data: hold out, flee, or carry goods away.
-- **Density** changes the number of pairs, never how many fight at once. It takes effect for crews. It never changes bosses
-  and quest enemies.
-- **Nobody comes back while a player is inside.** This becomes true for every dungeon at once.
-- A crew's day goes on while nobody is near (`host_sleep.rs` puts camps away), without costing anything then.
-- Nests and graves are the same idea for creatures without a mind: a number that density changes, and a source one can
-  destroy. Make room for them in the data. Build them after the crew works.
-
-**First slice:** `Host::raise_alarm`, which at first only wakes the camp it belongs to.
-
-**Done when** a made-up den in a test loses a pair, looks for it, takes a runner in, raises the alarm, hunts and calms down,
-at each density, and also with a guest and across a save.
-
-**Yours:** `host_patrol.rs`, `host_population*`, respawning, `data/ai.json`, and in `Host::notice` the part where one enemy
-pulls others along (move it into a file of its own first).
+- **There is** a crew as data (home, pairs on rounds, supper, runners, alarm with hunting pairs, search for the missing, leaving with the goods), nests, egg sacs and graves that hatch until one destroys them, the monster density for both, and nobody returns to any dungeon while a player is inside.
+- **Use** `crews` ([how](crews.md)) and `nests` ([how](nests.md)) in `data/encounters/<map>.json`; whatever makes a noise calls `Host::raise_alarm(at, by)`.
+- **Nobody has played** any of it: whether a runner can be caught, whether ten minutes of alarm are too long, whether nests are worth destroying first.
 
 ## C. Perception and Cunning (built)
 

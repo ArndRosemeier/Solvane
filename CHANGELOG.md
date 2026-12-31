@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Groundwork for the new dungeons: nests, egg sacs and graves. Whoever comes near one, or makes a noise, wakes it, and what
+  lives in it comes out a few at a time until it is destroyed. One can destroy it from afar, and then it stays empty. Some of
+  the dead get up once more as long as the bones they came from are whole. The monster density you chose decides how many
+  there are. No dungeon has one yet.
+
 ## 1.123 (2026-12-31)
 
 - Nothing changes in the game. The guide for dungeons names the shared systems that are there now, and the list opens.
