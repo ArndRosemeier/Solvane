@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.121 (2026-12-31)
+
+- For whoever builds dungeons: the check of a whole dungeon lists its veterans apart from its ordinary fights, and says which
+  enemies only magic weapons, spells and pets can hurt.
+
 ## 1.120 (2026-12-31)
 
 - The trades of enemies are fairer: the healer no longer outlasts a class that keeps its distance, the brawler's hook reaches
