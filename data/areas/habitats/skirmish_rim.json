@@ -1,0 +1,24 @@
+{
+  "note": "Off the road, near the hides of the hunters.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.7,
+    "wood": 0.4,
+    "glade": 0.8,
+    "outcrop": 0.4
+  },
+  "avoids": {
+    "town": 260,
+    "road": 30,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 760,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

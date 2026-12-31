@@ -1,0 +1,30 @@
+{
+  "note": "Verdant Rim: boars with moss on their backs, one or two, rooting under the big leaves.",
+  "id": "rim_boars",
+  "name": "Moss-back boars",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      14,
+      32
+    ],
+    "file_m": 3.0
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "rim_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

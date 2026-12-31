@@ -1,0 +1,26 @@
+{
+  "note": "Rocks and clearings where the sun gets in.",
+  "homes": {
+    "boulder_field": 1.0,
+    "outcrop": 0.8,
+    "glade": 0.9,
+    "tor": 0.5
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 220,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "prey": [
+    "rim_boar"
+  ]
+}

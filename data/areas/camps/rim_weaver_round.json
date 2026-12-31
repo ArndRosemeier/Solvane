@@ -1,0 +1,29 @@
+{
+  "note": "Verdant Rim: by night a liana-weaver goes from web to web.",
+  "id": "rim_weaver_round",
+  "name": "Liana-weaver",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      10,
+      25
+    ]
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "liana_weaver",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

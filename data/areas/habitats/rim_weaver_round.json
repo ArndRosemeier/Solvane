@@ -1,0 +1,27 @@
+{
+  "note": "Through the woods, after dark.",
+  "homes": {
+    "wood": 0.8,
+    "wood_edge": 0.6,
+    "thicket": 0.8,
+    "gully": 0.8
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 140,
+  "way": "loner",
+  "active": [
+    "night"
+  ],
+  "prey": [
+    "rim_boar",
+    "wild_rabbit"
+  ]
+}
