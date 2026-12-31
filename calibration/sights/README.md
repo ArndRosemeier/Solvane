@@ -34,6 +34,7 @@ JSON (market, streets, houses, fixtures, posts), to find a free place for the ne
 | `pay_chest` | Contraband Cove, under the sail: shut on the left, open on the right | `towns/landmarks/cinderwick/trail/cove/chest.rs` |
 | `door_walls` | The walls round dungeon doors side by side, 8 m apart: those of the linings in `SIGHT_OF`, or all ([pictures](../dungeon_doors/README.md)) | `dungeon/delves/surround.rs` |
 | `dungeon_chests` | What dungeons keep treasure in, 1.4 m apart: shut, and open in the row before | `dungeon/delves/chests.rs` |
+| `secrets` | A false wall for each clue side by side, 7 m apart, and one that stands open, in the linings of `SIGHT_OF` ([pictures](../secrets/README.md)) | `dungeon/delves/clues.rs` |
 | `balloon` | Wayfarer's Rest, south of the temple | `towns/landmarks/balloon.rs` |
 | `war_gong` | Grom-Vash, north-east edge of the market | `towns/landmarks/grom_vash/gong.rs` |
 | `sylvaris_summit` | Sylvaris: the gallery, spiral and crown on the heights, and the inverted palace (views in the canopy's metres, [pictures](../sylvaris_summit/README.md)) | `towns/canopy/summit.rs`, `palace.rs` |

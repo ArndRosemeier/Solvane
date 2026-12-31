@@ -444,3 +444,55 @@ fn across(warren: &Warren, at: [f32; 3], yaw_deg: f32) -> Option<[f32; 2]> {
     let high = (4..).map(|i| i as f32 * STEP_M).find(|y| !air(0., *y) || *y > 30.)?;
     (half <= HALF_PASSAGE_M).then_some([half * 2., high])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A hall with a passage off it that leads to a small chamber, and a false wall in the passage.
+    fn place(secret: serde_json::Value) -> Result<Warren, WarrenError> {
+        let file: WarrenFile = serde_json::from_value(serde_json::json!({
+            "id": "p", "name": "P", "place": "p", "seed": 7,
+            "site": {
+                "gorge": { "from": [0, 0, -100], "to": [0, 0, -60], "width_m": [10, 20], "wall_steep": 2.5 },
+                "yard": { "at": [0, 0, -60], "radius_m": 15, "wall_steep": 2.5 }
+            },
+            "pieces": [
+                { "id": "hall", "kind": "chamber", "at": [0, 0, 0], "size": [12, 7, 12], "pillars": [] },
+                { "id": "way", "kind": "tunnel", "points": [[0, 0, 8], [0, 0, 26]], "width_m": 3.4, "height_m": 3.6 },
+                { "id": "store", "kind": "chamber", "at": [0, 0, 30], "size": [6, 5, 6], "pillars": [] }
+            ],
+            "fittings": [secret]
+        }))
+        .unwrap();
+        Warren::new(file)
+    }
+
+    fn wall(z: f32, yaw: f32) -> serde_json::Value {
+        serde_json::json!({
+            "kind": "secret", "is": "wall", "id": "false_wall", "at": [0, 0, z], "yaw": yaw,
+            "clues": ["footprints", "scratches"], "open": "Lean on the wall", "says": "It turns."
+        })
+    }
+
+    #[test]
+    fn a_false_wall_stands_where_its_passage_opens_into_the_room() {
+        let w = place(wall(14., 180.)).unwrap();
+        let secret = &w.fittings.secrets[0];
+        let [x, y, z] = secret.at;
+        assert!(x.abs() < 0.01 && y.abs() < 0.4 && (10. ..13.).contains(&z), "{:?}", secret.at);
+        // Rock on both sides of it, the room before it.
+        assert!(w.open([2.6, 1.4, z]) < 0., "beside it");
+        assert!(w.open([2.6, 1.4, z - 1.5]) > 0., "before it");
+        let door = w.fittings.fixtures.iter().find(|f| f.id == "false_wall").unwrap();
+        assert_eq!(door.at, secret.at);
+        assert!(door.frame.is_some());
+    }
+
+    /// Set deep in a passage, or across no passage at all, it would hide nothing.
+    #[test]
+    fn a_false_wall_far_from_any_room_is_refused() {
+        assert!(place(wall(19., 180.)).is_err());
+        assert!(place(wall(0., 180.)).is_err());
+    }
+}
