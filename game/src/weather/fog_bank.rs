@@ -35,7 +35,7 @@ const HAZE_M: f32 = 420.0;
 const SUN_SHARE: f32 = 0.2;
 /// What each of them does to the light in it (linear).
 const FOG: Vec3 = Vec3::new(0.73, 0.78, 0.84);
-const DUST: Vec3 = Vec3::new(0.62, 0.40, 0.21);
+const DUST: Vec3 = Vec3::new(0.40, 0.31, 0.22);
 /// So much faster than fog a storm drives its dust along, for each m/s of wind.
 const BLOWN: f32 = 2.5;
 
@@ -108,9 +108,10 @@ fn grey(sun: Vec3, sky: f32, foot: f32, thick: f32, dust: f32) -> Haze {
     Haze::new(color, HAZE_M / thick).thinning_above(foot, 30.0)
 }
 
-/// The colour of the bank: white fog, or the red earth of a steppe in the air.
+/// The colour of the bank: white fog, or earth in the air. The earth is dull and dark here, for the
+/// sun in it adds the glow (a redder one turned the whole view orange, a filter again).
 fn tint(dust: f32) -> Color {
-    let (fog, earth) = (rgb(222, 229, 236), rgb(205, 164, 116));
+    let (fog, earth) = (rgb(222, 229, 236), rgb(150, 138, 124));
     let mix = |a: f32, b: f32| a + (b - a) * dust;
     Color { r: mix(fog.r, earth.r), g: mix(fog.g, earth.g), b: mix(fog.b, earth.b), a: 1.0 }
 }
