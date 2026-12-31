@@ -44,8 +44,11 @@ const ROOM_M: f32 = crate::land::BODY_RADIUS_M + 0.02;
 const ROCK_M: f32 = 0.3;
 /// How far a swimmer's feet hang under the surface (m).
 const AFLOAT_M: f32 = 1.3;
-/// A swimmer gets out onto a bank this high over its feet, and in from there (m).
-const BANK_M: f32 = 1.25;
+/// A swimmer gets out onto a bank this high over its feet, and in from there (m): a quay that
+/// stands little more than half a metre out of the water.
+const BANK_M: f32 = 1.9;
+/// Who has this much water over its feet is as good as swimming (m).
+const WADE_M: f32 = 0.7;
 /// Deeper than this no pool is (m).
 const BOTTOM_M: f32 = 14.0;
 /// Jumps that lie closer together than this are one (m).
@@ -228,12 +231,13 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Rock<'_, F> {
     fn at_a_rim(&self, [x, y, z]: [f32; 3]) -> bool {
         const HALF_M: f32 = CELL_M * 0.48;
         const FROM_M: f32 = 0.9;
+        const SLIP_M: f32 = 1.25;
         // Open land steeper than one walks up is a wall, not a path along it.
         const STEEP_M: f32 = 0.6;
         [[1.0, 1.0], [1.0, -1.0], [-1.0, 1.0], [-1.0, -1.0]].iter().any(|[i, j]| {
             let [x, z] = [x + i * HALF_M, z + j * HALF_M];
             let from = [x, y + FROM_M, z];
-            let ground = || (self.below)(from, FROM_M + BANK_M).is_some() || self.yard(x, z).is_some_and(|l| l > y - STEEP_M && l < y + BANK_M);
+            let ground = || (self.below)(from, FROM_M + SLIP_M).is_some() || self.yard(x, z).is_some_and(|l| l > y - STEEP_M && l < y + SLIP_M);
             let water = || self.level(x, z).is_some_and(|l| l - AFLOAT_M > y - BANK_M);
             let air = || self.warren.open(from) > 0.0 || self.yard(x, z).is_some_and(|l| l < y);
             air() && !ground() && !water() && self.deck([x, y, z]).is_none()
@@ -275,11 +279,15 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
             if self.at_a_rim([x, y, z]) {
                 return None;
             }
-            Foothold { y, swims: false }
+            Foothold { y, swims: self.level(x, z).is_some_and(|l| l - y > WADE_M) }
         };
         let (feet, down) = (on.y, if on.swims { down.max(BANK_M) } else { down });
-        // (A swimmer lies against the bank it climbs: only the head needs room.)
-        let fits = [1.0, 1.7].iter().skip(usize::from(on.swims)).all(|h| self.room([x, feet + h, z]));
+        // (A swimmer lies against the bank it climbs: only the head needs room, and little.)
+        let fits = if on.swims {
+            self.warren.open([x, feet + 1.7, z]) > 0.0 || self.room([x, feet + 1.7, z])
+        } else {
+            [1.0, 1.7].iter().all(|h| self.room([x, feet + h, z]))
+        };
         let ok = feet < y + up && feet > y - down && fits;
         (ok && self.warren.lava_level([x, feet, z]).is_none() && !self.stops.stands_at([x, feet, z])).then_some(on)
     }
@@ -610,9 +618,9 @@ impl CaveMap {
     pub(crate) fn near(&self, p: [f32; 3], cells: i32) -> Option<Cell> {
         // (A jump, a crate or a stair of boxes underfoot; a floor that lies a little higher.)
         const OVER_M: f32 = 2.2;
-        const UNDER_M: f32 = 1.7;
-        // The floor under the feet; without one, the lowest a little over them.
-        const SOLE_M: f32 = 0.35;
+        const UNDER_M: f32 = BANK_M;
+        // The floor under the feet, or a step up; without one, the lowest a little over them.
+        const SOLE_M: f32 = STEP_M;
         let y = |f: &Cell| self.floors[*f as usize].on.y;
         let on = |c: [i32; 2]| {
             let under = self.floors_at(c).rfind(|f| (p[1] - OVER_M..=p[1] + SOLE_M).contains(&y(f)));

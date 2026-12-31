@@ -541,14 +541,10 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
     let Some(w) = continent.dungeon_near([x, y + 1.0, z]) else {
         return continent.drawn_height(x, z);
     };
-    if let Some(floor) = w.tread_below([x, y + 1.5, z], 5.0) {
-        return floor;
-    }
     // Out of the water a body pulls itself up a little higher than it steps.
-    if w.swims_beside([x, y, z]) {
-        if let Some(bank) = w.tread_below([x, y + 2.2, z], 2.2) {
-            return bank;
-        }
+    let bank = || w.swims_beside([x, y, z]).then(|| w.tread_below([x, y + 2.2, z], 2.2)).flatten();
+    if let Some(floor) = bank().or_else(|| w.tread_below([x, y + 1.5, z], 5.0)) {
+        return floor;
     }
     let land = continent.drawn_height(x, z);
     if (land - y).abs() < 5.0 {
