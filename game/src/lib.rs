@@ -20,6 +20,7 @@ pub mod ability_pose;
 pub mod ability_sweep;
 pub mod ability_dialog;
 pub mod ambient;
+pub mod carrion;
 pub mod arrival;
 pub mod close_button;
 pub mod atlas;

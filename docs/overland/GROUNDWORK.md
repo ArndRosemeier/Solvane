@@ -14,7 +14,7 @@ region.** Prove your piece in tests, and in Cinderwick's land, where all charact
 | C | Roads with owners | nothing | `data/world/veridia/roads.json` · `areas/src/life/roads.rs`, `host_roads.rs` |
 | D | Places that change hands | nothing | `holders` · `areas/src/life/holders.rs`, `host_holders.rs` |
 | E | Weather, night and vents | nothing | `data/ai.json` `weather`, `active` · `host_weather.rs`, `vents` |
-| F | Beasts, carcasses and birds | nothing | `prey` in the habitats · `host_prey.rs`, `ambient.rs` |
+| F | Beasts, carcasses and birds | nothing | `prey` in the habitats, `birds` · `host_prey.rs`, `host_birds.rs` |
 | G | Pace, getting away, and something big | nothing | pace in `mobs.json`, `great` · `host_great.rs` |
 | H | Measuring a walk, and files that don't collide | nothing | `sim/src/bin/region-walk.rs`, `data/areas/habitats/` |
 
@@ -128,21 +128,10 @@ afar, hot springs, gas and waves as vents, and nobody has played it yet.
   Penny Springs.
 - Tell order A when it rains hard enough to wash tracks away.
 
-## F. Beasts, carcasses and birds
+## F. Beasts, carcasses and birds: built
 
-- **Who eats whom:** `prey` in a habitat entry. Now and then, when a player is near enough to see it and nobody fights, a hunter goes for one of
-  its prey: other enemies, or wild animals (`game/src/wildlife.rs`). At most one hunt near a player at a time, one every few minutes. Those who die so give no experience and
-  no loot of their own.
-- **A carcass** lies there and draws the next eater: a wolf, a bear, crows. So does what the player kills, sometimes. The eater comes alone.
-- **Circling birds** mark a carcass, and a camp's fresh dead, from several hundred metres. The flocks are drawn by `game/src/ambient.rs` and Engine's `critters`:
-  add the circle there. In a cave land it may be bats, in snow ravens.
-- **Birds fly up** from a wood or a field when somebody runs through: the player, or enemies on their round. A camp near the player's
-  birds looks that way for a while (it notices from farther), so walking is quieter than running. Birds that rise elsewhere tell the player that
-  somebody walks there. Not every time.
-- **Two groups that fight:** eight `skirmish_*` recipes exist in the older regions. Make sure they are met now and then on an ordinary walk,
-  and make it easy to add one for a region that has none: Cinderwick first.
-- Everything only near players, few at a time, and nothing heavy on the main thread. The laptop NIGHTSTAR already spends 9 ms on wildlife in open
-  land: measure before and after.
+[How it plays and how to use it](beasts.md): hunts, carcasses that draw the next eater, packs found at their kill, circling birds, birds that rise before
+runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played it yet. What it needs from every region: wild animals to hunt.
 
 ## G. Pace, getting away, and something big
 
