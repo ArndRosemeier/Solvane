@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The game starts again: Tallow-Tooth of Kraghold was listed a second time among a pack that no longer lives there (since 1.368).
-
 ## 1.370 (2026-12-31)
 
 - The Spilled Sledge and the Long Supper near Kraghold show what lies on them: fish, casks, bowls and spoons. The giants' table is as big as giants need it, and the ground round the sledge is soaked with oil.
