@@ -1,61 +1,21 @@
 {
  "camps": [
-  {
-   "id": "the_copper_lode_room_1",
-   "name": "The Copper Lode",
-   "at": [942.3331, -1849.2067],
-   "y": 28.603817,
-   "mobs": [
-    {"creature": "goblin_scavenger", "level": 6, "at": [-0.110526085, -2.6139593], "yaw_deg": -61.50345, "role": "folk"},
-    {"creature": "shaft_rat", "level": 5, "at": [-2.1318715, -1.5166159], "yaw_deg": -61.50345, "role": "folk"}
-   ]
-  },
-  {
-   "id": "the_copper_lode_room_2",
-   "name": "The Copper Lode",
-   "at": [882.0561, -1758.5038],
-   "y": 29.015163,
-   "mobs": [{"creature": "oreheart", "level": 5, "at": [0.0, 0.0], "yaw_deg": 170.83514, "role": "folk"}]
-  },
-  {
-   "id": "the_copper_lode_room_3",
-   "name": "The Copper Lode",
-   "at": [945.4295, -1771.6486],
-   "y": 29.714104,
-   "patrol": {
-    "route": [
-     [0.0, 0.0],
-     [-0.7932129, -19.86914],
-     [-1.6456909, -23.214966],
-     [-2.3877563, -26.565063],
-     [-3.0193481, -29.9198],
-     [-3.5405273, -33.278687],
-     [-3.951294, -36.642212],
-     [-4.251587, -40.01013],
-     [-4.4415894, -43.382202],
-     [-4.521118, -46.75891],
-     [-4.4901733, -50.140015],
-     [-4.348816, -53.525513],
-     [-3.9962769, -57.860596]
-    ],
-    "pause_s": [2.0, 6.0],
-    "floors": [29.700289, 29.692871, 29.683826, 29.66113, 29.515518, 29.462751, 29.361681, 29.18341, 29.11568, 28.953932, 28.783175, 28.66326, 28.510874]
-   },
-   "mobs": [
-    {"creature": "goblin_scavenger", "level": 5, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
-    {"creature": "shaft_rat", "level": 5, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
-   ]
-  },
-  {
-   "id": "the_copper_lode_guardian",
-   "name": "The Copper Lode",
-   "at": [997.1743, -1833.4747],
-   "y": 28.603817,
-   "mobs": [
-    {"creature": "deep_mine", "level": 5, "at": [0.0, 0.0], "yaw_deg": -39.927177, "role": "folk"},
-    {"creature": "keel_nine_nails", "level": 6, "at": [0.0, 0.0], "yaw_deg": -39.927177, "role": "folk"}
-   ],
-   "named": [[1, 0]]
-  }
+  {"id": "the_copper_lode_entry", "name": "The Copper Lode", "at": [894.5, -1821], "y": 34.6, "mobs": [{"creature": "lode_borer_young", "level": 4, "at": [0, 0], "yaw_deg": 250, "role": "folk"}, {"creature": "lode_borer_young", "level": 4, "at": [-1.6, 2.0], "yaw_deg": 200, "role": "folk"}]},
+  {"id": "the_copper_lode_room_1", "name": "The Copper Lode", "at": [944.5, -1852], "y": 28.6, "mobs": [{"creature": "lode_borer", "level": 5, "at": [0, 0], "yaw_deg": -61, "role": "folk"}, {"creature": "lode_borer_young", "level": 5, "at": [2.4, 1.2], "yaw_deg": -20, "role": "folk"}]},
+  {"id": "the_copper_lode_room_2", "name": "The Copper Lode", "at": [882.0561, -1758.5038], "y": 29.015163, "mobs": [{"creature": "lode_borer", "level": 5, "at": [0, 0], "yaw_deg": 170, "role": "folk"}]},
+  {"id": "the_copper_lode_guardian", "name": "The Copper Lode", "at": [991, -1863], "y": 17.0, "mobs": [{"creature": "old_greenback", "level": 6, "at": [0, 0], "yaw_deg": -60, "role": "folk"}]},
+  {"id": "the_copper_lode_keel", "name": "The Copper Lode", "at": [1006.5, -1833], "y": 22.6, "mobs": [{"creature": "keel_nine_nails", "level": 6, "at": [0, 0], "yaw_deg": -60, "role": "folk"}]}
+ ],
+ "crews": [
+  {"id": "the_copper_lode_room_3", "name": "The Copper Lode", "home": {"at": [945.4, 29.7, -1771.6], "mobs": [{"creature": "lode_borer", "level": 5, "at": [1.5, 6.0], "yaw_deg": 190}, {"creature": "lode_borer_young", "level": 5, "at": [-2.0, 7.5], "yaw_deg": 150}]}, "pairs": [{"id": "stope", "round": [[944.9, 29.7, -1778], [944.6, 29.7, -1791.5], [942.4, 29.56, -1801.6], [940.9, 28.94, -1818.4], [941.7, 28.6, -1832]], "pause_s": [3, 8], "rest_s": 70, "mobs": [{"creature": "lode_borer", "level": 5, "at": [0, 0]}, {"creature": "lode_borer_young", "level": 4, "at": [1.2, 1.8]}]}, {"id": "seam", "from": "normal", "round": [[944.0, 29.7, -1772.5], [936.3, 29.7, -1770.5], [925.9, 29.7, -1769.6], [915.7, 29.53, -1767.7], [902.5, 29.0, -1763.5]], "pause_s": [3, 8], "rest_s": 80, "mobs": [{"creature": "lode_borer_young", "level": 5, "at": [0, 0]}, {"creature": "lode_borer_young", "level": 5, "at": [1.2, 1.6]}]}, {"id": "bore", "from": "high", "round": [[946.0, 29.7, -1774], [953, 29.7, -1783], [961, 28.6, -1795], [970, 26.2, -1806], [979, 23.2, -1817]], "pause_s": [3, 8], "rest_s": 90, "mobs": [{"creature": "lode_borer", "level": 5, "at": [0, 0]}, {"creature": "lode_borer_young", "level": 5, "at": [1.2, 1.8]}]}], "at_loss": {"do": "hold"}}
+ ],
+ "nests": [
+  {"id": "the_copper_lode_wall_entry", "name": "The Copper Lode", "source": "loose_wall", "level": 4, "at": [901.36, 34.6, -1815.94], "yaw_deg": 56.23, "wakes_m": 9, "broods": [[{"creature": "lode_borer_young", "level": 4, "at": [2.41, 1.61], "yaw_deg": 236.23}]]},
+  {"id": "the_copper_lode_wall_east", "name": "The Copper Lode", "source": "loose_wall", "level": 5, "at": [945.38, 29.19, -1808.28], "yaw_deg": 84.29, "wakes_m": 7, "broods": [[{"creature": "lode_borer", "level": 5, "at": [2.89, 0.29], "yaw_deg": 264.29}]]},
+  {"id": "the_copper_lode_wall_south", "name": "The Copper Lode", "source": "loose_wall", "level": 5, "at": [912.64, 30.96, -1841.3], "yaw_deg": -149.83, "from": "normal", "wakes_m": 6, "broods": [[{"creature": "lode_borer_young", "level": 5, "at": [-1.46, -2.51], "yaw_deg": 30.169999999999987}]]},
+  {"id": "the_copper_lode_wall_west", "name": "The Copper Lode", "source": "loose_wall", "level": 5, "at": [886.32, 29.67, -1783.64], "yaw_deg": -84.29, "from": "normal", "wakes_m": 6, "broods": [[{"creature": "lode_borer_young", "level": 5, "at": [-2.8, 1.21], "yaw_deg": 95.71}, {"creature": "lode_borer_young", "level": 4, "at": [-2.98, -0.63], "yaw_deg": 95.71}]]},
+  {"id": "the_copper_lode_wall_fork", "name": "The Copper Lode", "source": "loose_wall", "level": 5, "at": [975.4, 23.2, -1823.79], "yaw_deg": -141.52, "from": "high", "wakes_m": 7, "broods": [[{"creature": "lode_borer", "level": 5, "at": [-1.8, -2.27], "yaw_deg": 38.47999999999999}]]},
+  {"id": "the_copper_lode_wall_north", "name": "The Copper Lode", "source": "loose_wall", "level": 5, "at": [922.76, 29.71, -1763.91], "yaw_deg": 2.86, "from": "high", "wakes_m": 7, "broods": [[{"creature": "lode_borer", "level": 5, "at": [0.14, 2.9], "yaw_deg": 182.86}]]},
+  {"id": "the_copper_lode_nest", "name": "The Copper Lode", "source": "nest", "level": 5, "at": [965.2, 23.9, -1877.6], "yaw_deg": 40, "from": "normal", "wakes_m": 5, "broods": [[{"creature": "lode_borer_young", "level": 4, "at": [1.2, 0.6]}], [{"creature": "lode_borer_young", "level": 4, "at": [0.8, -0.8]}]]}
  ]
 }

@@ -14,6 +14,46 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - A breathing vent can light a room as strongly as its place wants, with shadows that come and go.
 - Boiler Sink's firebox glows a deeper red.
 
+## 1.164 (2026-12-31)
+
+- Nothing changes in the game. The plan for the Below Market has a trader of its own.
+
+## 1.163 (2026-12-31)
+
+- The ale thieves hang up two more lanterns: one at the hoist in the cooperage, one before their door. The light of their den shows
+  in the hoist shaft.
+
+## 1.162 (2026-12-31)
+
+- The Mill-Race near Brambleford (level 5 to 8) is made anew. Goblin flour thieves and giant rats fight over a mill full of flour, and both walk rounds through it. The rats have a cellar of their own with a hill of caked meal, and a boss, Mother Middlings, as long as a flour sack.
+- Snagg carries the crank of the tail-race gate. The rats' own run leads past it, so each of the two leaders has a way down to Old Grindstone.
+- New hidden places there: a spillway behind boards, the miller's snug behind the loft with the fifteenth sack, and a shelf behind the waterfall. The goblins have a pickpocket, a whistler and one who likes sparks.
+
+## 1.161 (2026-12-31)
+
+- **Silkroot Grotto is a new place** (level 3 to 4, 300 m north-east of Oakhaven). Great roots come through its roofs now, and
+  the spiders' brood lies between them: white egg sacs that burst when somebody comes close, and stay empty when they are
+  destroyed from a distance. Under the canopy of bells there is a brood pit, with a gallery over it and a second way into the
+  den. A pair of spinners walks between the rooms, a weaver waits under the roof (look up), a web closes the larder, and two
+  places are hidden: one that people from Oakhaven dug, and one that is much older.
+
+## 1.160 (2026-12-31)
+
+- Nothing changes in the game. The tool that draws the pictures of dungeons builds again.
+
+## 1.159 (2026-12-31)
+
+- Places with false walls load faster: finding where such a wall belongs took a quarter of a second in tests for a dozen caves,
+  and now a fifth of that.
+
+## 1.158 (2026-12-31)
+
+- **The Copper Lode** near Brambleford is made anew (level 4 to 6). Armoured beasts that eat metal have taken over the mine: they gnawed
+  the rails, bit into the carts and dug tunnels of their own through the rock. They come out of the walls, too, where the stones
+  begin to rattle. What they gnaw protects you less for a while. Below the old galleries lies the lair of Old Greenback, the
+  biggest of them, with two ways in. Somebody hid a strong room, and somebody else walled up a gallery. Keel Nine-Nails still
+  lives there; he has moved.
+
 ## 1.157 (2026-12-31)
 
 - Nothing changes in the game. When a version fails its check, the server's word names the failed tests and why.

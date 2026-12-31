@@ -46,7 +46,7 @@ Every member has a trade you can read from their gear, and four or five abilitie
 
 A pair always mixes a fighter with something else: a cask-hand with a lookout, a cutpurse with a mixer. You always have a reason to choose whom to hit first.
 
-Dilly’s deal: she offers you the strongbox if she may leave. If you accept, the den stays empty and she turns up later at the Below Market, where she buys and sells.
+(Not built, and not planned: a fight in a dungeon ends with a winner. The design thread, 2026-12-31.) Dilly’s deal: she offers you the strongbox if she may leave. If you accept, the den stays empty and she turns up later at the Below Market, where she buys and sells.
 
 ## How the den behaves
 

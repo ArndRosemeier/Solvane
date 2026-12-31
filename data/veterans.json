@@ -114,6 +114,7 @@
     "basilisk": {"style": "creature", "lists": {"b": ["gaze", "scale", "crest", "eye", "jaw", "tail"]}},
     "dragonkin": {"style": "creature", "lists": {"b": ["scale", "wing", "horn", "claw", "crest", "tail"]}},
     "scorpion": {"style": "creature", "lists": {"b": ["sting", "pincer", "tail", "shell", "claw"]}},
+    "borer": {"style": "creature", "lists": {"b": ["shell", "jaw", "tooth", "horn", "carapace"]}},
     "crawler": {"style": "creature", "lists": {"b": ["shell", "claw", "leg", "pincer", "carapace"]}},
     "ember_spider": {"style": "creature", "lists": {"b": ["cinder", "fang", "leg", "ember", "weave", "eyes"]}},
     "spider": {"style": "creature", "lists": {"b": ["spinner", "fang", "leg", "silk", "weave", "eyes"]}},

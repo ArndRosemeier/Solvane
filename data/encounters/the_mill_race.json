@@ -1,13 +1,73 @@
-{"camps": [
-    {"id": "mr_leat", "name": "Down the dry leat", "at": [296, -1438], "y": 50.3, "mobs": [{"creature": "mill_rat", "level": 5, "at": [0, 0.5], "yaw_deg": -90}, {"creature": "mill_rat", "level": 5, "at": [3, -1], "yaw_deg": -90}]},
-    {"id": "mr_rack", "name": "At the trash rack", "at": [318, -1440], "y": 47, "mobs": [{"creature": "flour_thief", "level": 5, "at": [-1, -3], "yaw_deg": -90}, {"creature": "flour_thief", "level": 5, "at": [2, 2], "yaw_deg": -100}]},
-    {"id": "mr_wheel", "name": "Watching the wheel", "at": [343, -1437.5], "y": 43, "mobs": [{"creature": "flour_thief", "level": 6, "at": [0, 0], "yaw_deg": -20}, {"creature": "mill_rat", "level": 5, "at": [0.5, 2.8], "yaw_deg": 0}]},
-    {"id": "mr_wheel_far", "name": "Fishing in the pit", "at": [346.5, -1426], "y": 43, "mobs": [{"creature": "flour_thief", "level": 6, "at": [0, 0], "yaw_deg": 180}]},
-    {"id": "mr_grinding", "name": "Bagging it wrong", "at": [350, -1478], "y": 46, "mobs": [{"creature": "flour_thief", "level": 6, "at": [-2.5, 1], "yaw_deg": 0}, {"creature": "flour_thief", "level": 6, "at": [2, 2.5], "yaw_deg": 10}, {"creature": "flour_thief", "level": 7, "at": [0.5, -3], "yaw_deg": 0}]},
-    {"id": "mr_snagg", "name": "Snagg Fourteen-Sacks", "at": [389, -1490], "y": 48.5, "mobs": [{"creature": "snagg_fourteen_sacks", "level": 7, "at": [0, 0], "yaw_deg": -90}, {"creature": "mill_rat", "level": 6, "at": [1, -3], "yaw_deg": -60}]},
+{
+  "camps": [
+    {"id": "mr_leat", "name": "Down the dry leat", "at": [306, -1438], "y": 47.6, "mobs": [{"creature": "mill_rat", "level": 5, "at": [0, 0.8], "yaw_deg": 90}, {"creature": "mill_rat", "level": 5, "at": [1.6, -0.9], "yaw_deg": 80}]},
+    {"id": "mr_rack", "name": "At the trash rack", "at": [320, -1438], "y": 47, "mobs": [{"creature": "flour_thief", "level": 5, "at": [0, 0], "yaw_deg": -90}]},
+    {"id": "mr_wheel_far", "name": "Fishing in the pit", "at": [346.5, -1426], "y": 43, "mobs": [{"creature": "mill_whistler", "level": 6, "at": [0, 0], "yaw_deg": 200}]},
+    {"id": "mr_grinding", "name": "Bagging it wrong", "at": [351, -1477], "y": 46, "mobs": [{"creature": "flour_thief", "level": 6, "at": [-1.5, 1], "yaw_deg": 0}, {"creature": "sack_dodger", "level": 6, "at": [1.6, -0.5], "yaw_deg": 10}]},
     {"id": "mr_tail", "name": "In the tail race", "at": [346, -1399], "y": 39, "mobs": [{"creature": "race_snapper", "level": 6, "at": [0, 0], "yaw_deg": 0}]},
     {"id": "mr_tail_low", "name": "Where the race bends", "at": [357, -1377], "y": 35, "mobs": [{"creature": "race_snapper", "level": 7, "at": [0, 0], "yaw_deg": -30}]},
-    {"id": "mr_eels", "name": "The eel-catcher’s customers", "at": [328, -1379], "y": 37, "mobs": [{"creature": "race_snapper", "level": 7, "at": [0, -1], "yaw_deg": 60}, {"creature": "mill_rat", "level": 6, "at": [1, 3], "yaw_deg": 120}, {"creature": "mill_rat", "level": 6, "at": [-1.6, 1.75], "yaw_deg": 90}]},
+    {"id": "mr_eels", "name": "The eel-catcher’s customer", "at": [328, -1379], "y": 37, "mobs": [{"creature": "race_snapper", "level": 7, "at": [0, -1], "yaw_deg": 60}]},
     {"id": "mr_pool_side", "name": "Waiting for scraps", "at": [377, -1347], "y": 33, "mobs": [{"creature": "race_snapper", "level": 7, "at": [0, 0], "yaw_deg": -120}]},
     {"id": "mr_grindstone", "name": "Old Grindstone", "at": [384, -1354], "y": 33, "mobs": [{"creature": "old_grindstone", "level": 8, "at": [0, 0], "yaw_deg": -110}]}
-]}
+  ],
+  "crews": [
+    {
+      "id": "mr_thieves", "name": "The Fourteen-Sack gang",
+      "home": {"at": [388, 48.5, -1490], "mobs": [
+        {"creature": "snagg_fourteen_sacks", "level": 7, "at": [1.5, 1], "yaw_deg": -90},
+        {"creature": "dust_lighter", "level": 6, "at": [-2, -3.4], "yaw_deg": -60, "from": "normal"}
+      ]},
+      "pairs": [
+        {"id": "haul", "round": [[384, 48.5, -1488.6], [379, 48.5, -1487.2], [362, 46, -1481.8], [355.2, 46, -1479.8], [354.4, 46, -1474], [351, 46, -1468], [351, 44.5, -1456], [351.6, 43, -1444], [345, 43, -1436.4], [338, 43.4, -1435], [325, 47, -1437.2]], "pause_s": [5, 10], "rest_s": 40, "mobs": [
+          {"creature": "flour_thief", "level": 5}, {"creature": "sack_dodger", "level": 5, "at": [1.2, 1.4]}
+        ]},
+        {"id": "sweep", "from": "normal", "round": [[384, 48.5, -1488.6], [379, 48.5, -1487.2], [362, 46, -1481.8], [355.2, 46, -1479.8], [354.4, 46, -1474], [351, 46, -1468], [351, 44.5, -1456], [351.6, 43, -1444], [345, 43, -1436.4]], "pause_s": [6, 14], "rest_s": 70, "mobs": [
+          {"creature": "flour_thief", "level": 6}, {"creature": "dust_lighter", "level": 6, "at": [1.2, 1.4]}
+        ]},
+        {"id": "sacks", "from": "high", "round": [[384, 48.5, -1488.6], [379, 48.5, -1487.2], [362, 46, -1481.8], [355.2, 46, -1479.8], [354.4, 46, -1474]], "pause_s": [10, 20], "rest_s": 60, "mobs": [
+          {"creature": "sack_dodger", "level": 6}, {"creature": "flour_thief", "level": 6, "at": [1.2, 1.4]}
+        ]}
+      ],
+      "at_loss": {"do": "hold"}
+    },
+    {
+      "id": "mr_rats", "name": "The meal cellar",
+      "home": {"at": [304, 39, -1484], "mobs": [
+        {"creature": "mother_middlings", "level": 7, "at": [-4.4, -0.8], "yaw_deg": 60},
+        {"creature": "bolter_rat", "level": 6, "at": [2.4, 3], "yaw_deg": 100, "from": "normal"}
+      ]},
+      "pairs": [
+        {"id": "chute", "round": [[309, 39, -1484], [315, 39, -1484], [327, 42.4, -1482], [340, 46, -1479], [345, 46, -1474.4], [351, 46, -1468], [351, 44.5, -1456], [351.6, 43, -1444], [345, 43, -1436.4]], "pause_s": [3, 8], "rest_s": 45, "mobs": [
+          {"creature": "bolter_rat", "level": 6}, {"creature": "mill_rat", "level": 5, "at": [1.2, 1.2]}
+        ]},
+        {"id": "run", "round": [[299.6, 39, -1478], [296, 39, -1473], [290, 37.6, -1460], [288, 36.6, -1440], [290, 36.6, -1420], [294, 37, -1401], [303, 38, -1389], [312, 38, -1390], [322, 37.2, -1382]], "pause_s": [4, 9], "rest_s": 60, "mobs": [
+          {"creature": "mill_rat", "level": 6}, {"creature": "mill_rat", "level": 6, "at": [1.2, 1.2]}
+        ]},
+        {"id": "spill", "from": "high", "round": [[304.6, 39, -1479], [306, 39.2, -1475.5], [313, 44, -1460], [317.6, 46.8, -1450]], "pause_s": [6, 12], "rest_s": 70, "mobs": [
+          {"creature": "bolter_rat", "level": 6}, {"creature": "mill_rat", "level": 5, "at": [1.2, 1.2]}
+        ]}
+      ],
+      "at_loss": {"do": "hold"}
+    }
+  ],
+  "nests": [
+    {"id": "mr_nest_cellar", "name": "In the warm meal", "source": "nest", "level": 6, "at": [311, 39, -1489.4], "yaw_deg": 300, "wakes_m": 5, "broods": [
+      [{"creature": "mill_rat", "level": 5, "at": [-1.4, 0.8]}, {"creature": "mill_rat", "level": 5, "at": [-0.6, 1.8]}],
+      [{"creature": "mill_rat", "level": 5, "at": [-1.4, 0]}]
+    ]},
+    {"id": "mr_nest_eels", "name": "Under the eel traps", "source": "nest", "level": 6, "at": [331.6, 37, -1383.6], "yaw_deg": 320, "from": "normal", "wakes_m": 5, "broods": [
+      [{"creature": "mill_rat", "level": 6, "at": [-1.4, 0.8]}, {"creature": "mill_rat", "level": 6, "at": [-0.6, 1.8]}]
+    ]},
+    {"id": "mr_nest_rack", "name": "Behind the rack", "source": "nest", "level": 5, "at": [322.4, 47, -1444], "yaw_deg": 230, "from": "high", "wakes_m": 5, "broods": [
+      [{"creature": "mill_rat", "level": 5, "at": [-1.4, 0.8]}, {"creature": "mill_rat", "level": 5, "at": [-0.6, 1.8]}]
+    ]}
+  ],
+  "sides": [
+    {"name": "the flour thieves", "camps": ["mr_rack", "mr_wheel_far", "mr_grinding", "mr_thieves"], "apart": ["mr_wheel_far"], "may_lose": 3},
+    {"name": "the mill rats", "camps": ["mr_leat", "mr_rats", "mr_nest_cellar", "mr_nest_eels", "mr_nest_rack"], "may_lose": 4}
+  ],
+  "clashes": [
+    {"at": [344, 43, -1441], "size": 2},
+    {"at": [351, 46, -1471], "size": 2}
+  ]
+}
