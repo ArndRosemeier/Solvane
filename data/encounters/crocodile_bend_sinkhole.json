@@ -1,14 +1,26 @@
-{"camps": [
-    {"id": "cb_slide", "name": "Where the mud stops", "at": [1849, -1380], "y": 2.7, "mobs": [{"creature": "mud_hatchling", "level": 14, "at": [0, 0], "yaw_deg": 0}, {"creature": "mud_hatchling", "level": 14, "at": [1.6, 1.8], "yaw_deg": 0}]},
-    {"id": "cb_hole", "name": "Sunning", "at": [1862, -1356], "y": -1.5, "mobs": [{"creature": "sink_crocodile", "level": 14, "at": [-2, 4], "yaw_deg": -40}, {"creature": "sink_crocodile", "level": 14, "at": [5, 2], "yaw_deg": -80}]},
-    {"id": "cb_willow", "name": "In the roots", "at": [1901, -1369], "y": -5.5, "mobs": [{"creature": "willow_lurker", "level": 14, "at": [-3, 2], "yaw_deg": -90}, {"creature": "willow_lurker", "level": 15, "at": [3, -3], "yaw_deg": -90}]},
-    {"id": "cb_way", "name": "Nearly a log", "at": [1921, -1358], "y": -7.5, "mobs": [{"creature": "sink_crocodile", "level": 15, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "cb_hatchery", "name": "Eleven of them", "at": [1892, -1401], "y": -9, "mobs": [{"creature": "mud_hatchling", "level": 15, "at": [0, 0], "yaw_deg": 90}, {"creature": "mud_hatchling", "level": 15, "at": [2.5, 2], "yaw_deg": 90}, {"creature": "mud_hatchling", "level": 15, "at": [-2, 3], "yaw_deg": 60}]},
-    {"id": "cb_twelve", "name": "Twelve Got Away", "at": [1888, -1406], "y": -9, "mobs": [{"creature": "twelve_got_away", "level": 16, "at": [0, 0], "yaw_deg": 70}]},
-    {"id": "cb_green", "name": "Under the green water", "at": [1936, -1343], "y": -9.5, "mobs": [{"creature": "sink_crocodile", "level": 16, "at": [0, 0], "yaw_deg": -90}, {"creature": "sink_crocodile", "level": 16, "at": [-3, -5], "yaw_deg": -60}]},
-    {"id": "cb_green_far", "name": "Drip", "at": [1938, -1337], "y": -9.5, "mobs": [{"creature": "willow_lurker", "level": 16, "at": [0, 0], "yaw_deg": 200}]},
-    {"id": "cb_bank_l", "name": "A daughter", "at": [1899, -1313], "y": -15, "mobs": [{"creature": "sink_crocodile", "level": 17, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "cb_bank_r", "name": "Another daughter", "at": [1916, -1316], "y": -15, "mobs": [{"creature": "sink_crocodile", "level": 17, "at": [0, 0], "yaw_deg": 20}]},
-    {"id": "cb_mother", "name": "Old Mother Bend", "at": [1902, -1306], "y": -15, "mobs": [{"creature": "old_mother_bend", "level": 18, "at": [0, 0], "yaw_deg": 60}]},
+{
+  "camps": [
+    {"id": "cb_slide", "name": "Where the mud stops", "at": [1853, -1374], "y": -0.4, "mobs": [{"creature": "mud_hatchling", "level": 14, "at": [0, 0], "yaw_deg": 0}, {"creature": "mud_hatchling", "level": 14, "at": [1.6, 1.8], "yaw_deg": 0}]},
+    {"id": "cb_hole", "name": "Not a log", "at": [1866, -1352], "y": -1.5, "mobs": [{"creature": "sink_crocodile", "level": 14, "at": [0, 0], "yaw_deg": -60, "statue": 6.5}]},
+    {"id": "cb_hole_far", "name": "Not a log either", "at": [1870, -1361], "y": -1.5, "mobs": [{"creature": "sink_crocodile", "level": 14, "at": [0, 0], "yaw_deg": 200, "statue": 5, "from": "normal"}]},
+    {"id": "cb_willow", "name": "In the roots", "at": [1899, -1366], "y": -5.5, "mobs": [{"creature": "willow_lurker", "level": 14, "at": [0, 0], "yaw_deg": -90, "hangs": 6.5}]},
+    {"id": "cb_willow_far", "name": "Deeper in the roots", "at": [1905, -1373], "y": -5.5, "mobs": [{"creature": "willow_lurker", "level": 15, "at": [0, 0], "yaw_deg": -60, "hangs": 5, "from": "normal"}]},
+    {"id": "cb_way", "name": "Nearly a log", "at": [1921, -1358], "y": -7.5, "mobs": [{"creature": "sink_crocodile", "level": 15, "at": [0, 0], "yaw_deg": -90, "statue": 5}]},
+    {"id": "cb_hatchery", "name": "Eleven of them, less nine", "at": [1893, -1400], "y": -9, "mobs": [{"creature": "mud_hatchling", "level": 15, "at": [0, 0], "yaw_deg": 90}, {"creature": "mud_hatchling", "level": 15, "at": [2.2, 1.6], "yaw_deg": 90}]},
+    {"id": "cb_twelve", "name": "Twelve Got Away", "at": [1887, -1407], "y": -9, "mobs": [{"creature": "twelve_got_away", "level": 16, "at": [0, 0], "yaw_deg": 70}]},
+    {"id": "cb_green", "name": "Floating", "at": [1935, -1342], "y": -9.5, "mobs": [{"creature": "sink_crocodile", "level": 16, "at": [0, 0], "yaw_deg": -90, "statue": 5.5}]},
+    {"id": "cb_green_shore", "name": "On the green shore", "at": [1944, -1336], "y": -9.5, "mobs": [{"creature": "sink_crocodile", "level": 16, "at": [0, 0], "yaw_deg": 20, "statue": 5, "from": "normal"}]},
+    {"id": "cb_green_far", "name": "Drip", "at": [1937, -1355], "y": -9.5, "mobs": [{"creature": "willow_lurker", "level": 16, "at": [0, 0], "yaw_deg": 200, "hangs": 6}]},
+    {"id": "cb_run", "name": "Off to see grandmother", "at": [1867, -1362], "y": -15, "mobs": [{"creature": "mud_hatchling", "level": 16, "at": [0, 0], "yaw_deg": 0}, {"creature": "mud_hatchling", "level": 16, "at": [1.2, -1.6], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [6, 22], [20, 40]], "floors": [-15, -15, -15], "pause_s": [3, 8]}},
+    {"id": "cb_bank_l", "name": "A daughter", "at": [1895, -1315], "y": -15, "mobs": [{"creature": "sink_crocodile", "level": 17, "at": [0, 0], "yaw_deg": 90, "statue": 5}]},
+    {"id": "cb_bank_r", "name": "Another daughter", "at": [1917, -1316], "y": -15, "mobs": [{"creature": "sink_crocodile", "level": 17, "at": [0, 0], "yaw_deg": 20, "statue": 5}]},
+    {"id": "cb_mother", "name": "Old Mother Bend", "at": [1902, -1305], "y": -15, "mobs": [{"creature": "old_mother_bend", "level": 18, "at": [0, 0], "yaw_deg": 60}]},
     {"id": "cb_chute", "name": "Going up for air", "at": [1880, -1299], "y": -14.2, "mobs": [{"creature": "sink_crocodile", "level": 16, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [-26, -7], [-34, -27]], "floors": [-14.2, -8.6, -4], "pause_s": [4, 10]}}
-]}
+  ],
+  "nests": [
+    {"id": "cb_clutch_warm", "name": "Crocodiles", "source": "clutch", "level": 15, "at": [1884, -9, -1402], "yaw_deg": 30, "from": "low", "wakes_m": 4.5, "broods": [[{"creature": "mud_hatchling", "level": 15, "at": [1.1, 0.5], "yaw_deg": 0}, {"creature": "mud_hatchling", "level": 15, "at": [-1, 0.9], "yaw_deg": 0}]]},
+    {"id": "cb_clutch_wall", "name": "Crocodiles", "source": "clutch", "level": 15, "at": [1895, -9, -1408], "yaw_deg": 200, "from": "normal", "wakes_m": 4.5, "broods": [[{"creature": "mud_hatchling", "level": 15, "at": [1.1, 0.5], "yaw_deg": 0}, {"creature": "mud_hatchling", "level": 15, "at": [-1, 0.9], "yaw_deg": 0}]]},
+    {"id": "cb_clutch_run", "name": "Crocodiles", "source": "clutch", "level": 16, "at": [1869.4, -13.4, -1376], "yaw_deg": 60, "from": "low", "wakes_m": 4.5, "broods": [[{"creature": "mud_hatchling", "level": 16, "at": [1.1, 0.5], "yaw_deg": 0}]]},
+    {"id": "cb_clutch_bank", "name": "Crocodiles", "source": "clutch", "level": 16, "at": [1916, -15, -1306], "yaw_deg": 120, "from": "high", "wakes_m": 4.5, "broods": [[{"creature": "mud_hatchling", "level": 16, "at": [1.1, 0.5], "yaw_deg": 0}, {"creature": "mud_hatchling", "level": 16, "at": [-1, 0.9], "yaw_deg": 0}]]}
+  ]
+}

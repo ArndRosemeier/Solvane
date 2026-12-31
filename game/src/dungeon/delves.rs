@@ -26,6 +26,7 @@ mod false_wall;
 mod finds;
 pub mod fissure;
 mod puff;
+pub mod gust;
 pub mod steam;
 mod leaves;
 mod notes;
@@ -579,6 +580,7 @@ enum Vent {
     Melt(fissure::Fissure, Color),
     Steam(steam::Valve),
     Dust(puff::Puffball),
+    Gust(gust::Windy),
     Current(current::Bath),
 }
 
@@ -589,6 +591,7 @@ impl Vent {
         Ok(match h.kind {
             HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Dust => Vent::Dust(puff::Puffball::prepare(&h.id, c, h.radius_m, &floor)?),
+            HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), &floor)?),
             HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
@@ -598,7 +601,7 @@ impl Vent {
     fn body(&self) -> Option<(Place, Vec3)> {
         match self {
             Vent::Dust(p) => Some(p.body()),
-            Vent::Melt(..) | Vent::Steam(_) | Vent::Current(_) => None,
+            _ => None,
         }
     }
 
@@ -607,6 +610,7 @@ impl Vent {
             Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
             Vent::Steam(v) => LiveVent::Steam(v.place(world)?),
             Vent::Dust(p) => LiveVent::Dust(p.place(world)?),
+            Vent::Gust(w) => LiveVent::Gust(w.place(world)?),
             Vent::Current(b) => LiveVent::Current(b.place(world)?),
         })
     }
@@ -616,6 +620,7 @@ enum LiveVent {
     Melt(fissure::LiveFissure),
     Steam(steam::LiveValve),
     Dust(puff::LivePuffball),
+    Gust(gust::LiveWind),
     Current(current::LiveBath),
 }
 
@@ -625,6 +630,7 @@ impl LiveVent {
             LiveVent::Melt(f) => &f.id,
             LiveVent::Steam(v) => &v.id,
             LiveVent::Dust(p) => &p.id,
+            LiveVent::Gust(w) => &w.id,
             LiveVent::Current(b) => &b.id,
         }
     }
@@ -634,6 +640,7 @@ impl LiveVent {
             LiveVent::Melt(f) => f.sync(world, phase, time).map(|()| None),
             LiveVent::Steam(v) => v.sync(world, phase, time),
             LiveVent::Dust(p) => p.sync(world, phase, time),
+            LiveVent::Gust(w) => w.sync(world, phase, time),
             LiveVent::Current(b) => b.sync(world, phase, time),
         }
     }
