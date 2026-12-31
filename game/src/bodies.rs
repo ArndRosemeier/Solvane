@@ -1636,7 +1636,7 @@ impl CreatureModels {
             let guard = stands.guard.as_ref().unwrap_or(&clips.idle);
             hit_s *= blows::weight(height_m);
             blows = book
-                .teach(&mut model, &lively.rig, guard, hit_s)
+                .teach(&mut model, &lively.rig, guard, hit_s, &ml.moves)
                 .map_err(of_its_own)?;
             // A slime has nothing to fall: it goes flat in its own clip.
             if lively.rig.plan() != BodyPlan::Blob {

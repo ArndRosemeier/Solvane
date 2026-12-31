@@ -1,72 +1,183 @@
 {
-  "note": "Follow the Silver Bark Road west through Goat-Crag Meadows. Rats nose through cart fodder and wolf pups hunt them. Goblins strip brass from stolen lamps in the hills beyond the beacon.",
+  "note": "The hills of the stolen lamps: goblins take the lamps off the Silver Bark Road and carry them up the hill, still lit, because they are afraid of the dark. By night one sees where they are. By day the crags belong to goats, and the cart wolves to both (docs/overland/khaz_durn_the_ironspine_gate.md).",
   "levels": {
     "anchors": [
-      {
-        "at": [
-          9360,
-          -1160
-        ],
-        "level": 1,
-        "radius_m": 320,
-        "note": "The iron gate"
-      },
-      {
-        "at": [9090, -1120],
-        "level": 1,
-        "radius_m": 112,
-        "note": "The carters' grass"
-      },
-      {
-        "at": [8980, -1170],
-        "level": 3,
-        "radius_m": 110,
-        "note": "Stolen lamps"
-      }
+      {"at": [9360, -1160], "level": 1, "radius_m": 320, "note": "The iron gate"},
+      {"at": [9090, -1120], "level": 1, "radius_m": 112, "note": "The carters' grass"},
+      {"at": [8980, -1170], "level": 3, "radius_m": 110, "note": "Stolen lamps"},
+      {"at": [9430, -930], "level": 2, "radius_m": 150, "note": "The root descent below the gate"},
+      {"at": [9120, -904], "level": 3, "radius_m": 110, "note": "The Goatherd's Fold"},
+      {"at": [9256, -824], "level": 3, "radius_m": 110, "note": "The Windfall"},
+      {"at": [9416, -784], "level": 4, "radius_m": 110, "note": "The Rattle Rocks"},
+      {"at": [8880, -1256], "level": 4, "radius_m": 110, "note": "Billy's Stone"},
+      {"at": [8784, -1072], "level": 4, "radius_m": 120, "note": "The Lamp Tree"},
+      {"at": [8944, -768], "level": 5, "radius_m": 120, "note": "The Lost Load"},
+      {"at": [8704, -632], "level": 6, "radius_m": 120, "note": "The Toll Wall"},
+      {"at": [8376, -1200], "level": 7, "radius_m": 150, "note": "The Cold Beacon"}
     ]
   },
-  "pockets": {
-    "thicket": 4,
-    "glade": 3,
-    "fallen_giant": 2,
-    "boulder_field": 3,
-    "outcrop": 2,
-    "wall_stub": 2,
-    "spring": 2
-  },
+  "pockets": {"thicket": 4, "glade": 3, "fallen_giant": 3, "boulder_field": 4, "outcrop": 3, "wall_stub": 4, "spring": 2},
   "pack_slope": 0.38,
   "life": [
+    {"recipe": "starter_wolf_pups", "per_km2": 12},
+    {"recipe": "starter_goblins", "per_km2": 6},
+    {"recipe": "lamp_runners", "per_km2": 14},
+    {"recipe": "lamp_hoarders", "per_km2": 3},
+    {"recipe": "crag_billies", "per_km2": 9},
+    {"recipe": "cart_wolves", "per_km2": 10},
+    {"recipe": "hill_warthogs", "per_km2": 8},
+    {"recipe": "hill_boars", "per_km2": 9},
+    {"recipe": "lynx_hunting", "per_km2": 5},
+    {"recipe": "bear_roaming", "per_km2": 5},
+    {"recipe": "rabid_wolf", "per_km2": 5}
+  ],
+  "holders": [
     {
-      "recipe": "warthog_sounder",
-      "per_km2": 13
+      "note": "The cold beacon. The dwarves send two men up by day to see who took its lamp; by night it is somebody else's.",
+      "place": "cold_beacon",
+      "offset_m": [9, 7],
+      "who": [
+        {"recipe": "thanes_beacon_watch", "weight": 2, "active": ["day"]},
+        {"recipe": "lamp_squatters", "weight": 3},
+        {"recipe": "cart_wolves", "weight": 1},
+        {"recipe": "crag_billies", "weight": 1, "active": ["day"]}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "boar_sounder",
-      "per_km2": 8
+      "note": "Goblins look for what the first goblins missed, and the wolves for what is left of the mule.",
+      "place": "lost_load",
+      "offset_m": [13, 6],
+      "who": [
+        {"recipe": "lamp_squatters", "weight": 3},
+        {"recipe": "cart_wolves", "weight": 2},
+        {"recipe": "hill_boars", "weight": 1}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "wolf_pack",
-      "per_km2": 9
+      "note": "A billy's by day. A lynx sleeps on it when he is not there.",
+      "place": "billys_stone",
+      "offset_m": [15, 5],
+      "who": [
+        {"recipe": "crag_billies", "weight": 4, "active": ["day"]},
+        {"recipe": "lynx_hunting", "weight": 2},
+        {"recipe": "cart_wolves", "weight": 1, "active": ["night"]}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "rabid_wolf",
-      "per_km2": 9
+      "note": "Three walls and a dry floor: everybody wants it.",
+      "place": "goatherds_fold",
+      "offset_m": [2, -13],
+      "who": [
+        {"recipe": "lamp_squatters", "weight": 2},
+        {"recipe": "starter_wolf_pups", "weight": 2},
+        {"recipe": "hill_warthogs", "weight": 1, "active": ["day"]}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "lynx_hunting",
-      "per_km2": 6
+      "note": "The hollow under the roots is somebody's den, and seldom the same one's twice.",
+      "place": "windfall",
+      "offset_m": [13, 8],
+      "who": [
+        {"recipe": "hill_boars", "weight": 2},
+        {"recipe": "cart_wolves", "weight": 2},
+        {"recipe": "starter_goblins", "weight": 2}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "bear_roaming",
-      "per_km2": 6
+      "note": "Goblins take the toll now, in lamps. When they are out, wolves wait for the carts.",
+      "place": "toll_wall",
+      "offset_m": [14, 7],
+      "who": [
+        {"recipe": "lamp_squatters", "weight": 3},
+        {"recipe": "cart_wolves", "weight": 2},
+        {"recipe": "crag_billies", "weight": 1, "active": ["day"]}
+      ],
+      "empty": 1
     },
     {
-      "recipe": "starter_wolf_pups",
-      "per_km2": 14
+      "note": "Rocks and holes: warthogs, a lynx or a billy.",
+      "place": "rattle_rocks",
+      "offset_m": [16, 4],
+      "who": [
+        {"recipe": "hill_warthogs", "weight": 2},
+        {"recipe": "crag_billies", "weight": 2, "active": ["day"]},
+        {"recipe": "lynx_hunting", "weight": 1}
+      ],
+      "empty": 1
+    }
+  ],
+  "great": {
+    "note": "Now and then a light crosses the hills that is no lamp runner. Most days have nothing.",
+    "often": 0.3,
+    "may": [
+      {"id": "lantern_horn", "what": "crosses", "who": ["lantern_horn"], "weight": 2, "times": ["dusk", "night"]},
+      {"id": "lamp_march", "what": "crosses", "who": ["lamp_runner", "lamp_runner", "lamp_runner", "lamp_runner", "lamp_runner", "lamp_runner", "lamp_runner", "lamp_runner", "lamp_runner"], "weight": 1, "times": ["night"], "apart_m": 3.2}
+    ]
+  },
+  "traps": [
+    {"kind": "snare", "owner": "lamp_hoarders", "per_km2": 0.4}
+  ],
+  "ambushes": [
+    {"stage": "broken_cart", "recipe": "lamp_ambush", "per_km2": 0.3}
+  ],
+  "trails": [
+    {
+      "id": "stolen_brass",
+      "note": "What was dragged off the road is buried until somebody can carry it.",
+      "maker": "people",
+      "who": "goblins",
+      "count": [2, 3],
+      "prints": ["boot", "drag"],
+      "signs": ["twig"],
+      "cunning": "easy",
+      "to": [[8624, -976], [8962, -742], [8552, -1240]],
+      "leads": {"buried": "Bundle of stolen brass"}
     },
     {
-      "recipe": "starter_goblins",
-      "per_km2": 7
+      "id": "billy_path",
+      "note": "A billy always goes home the same way.",
+      "maker": "crag_billy",
+      "prints": ["hoof"],
+      "signs": ["hair", "dung"],
+      "cunning": "easy",
+      "to": [[8376, -1000], [8544, -1056], [8528, -752]],
+      "leads": {"lair": "crag_billies"}
+    },
+    {
+      "id": "wolves_kill",
+      "note": "Something was carried off, and it bled.",
+      "maker": "grey_timber_wolf",
+      "count": [1, 2],
+      "prints": ["paw", "drag"],
+      "signs": ["blood"],
+      "cunning": "sharp",
+      "to": [[8504, -1144], [8592, -688], [8962, -742]],
+      "leads": {"lair": "cart_wolves"}
+    },
+    {
+      "id": "seven_lamps",
+      "note": "One pair of small feet, and drops of lamp oil.",
+      "maker": "seven_lamp_snib",
+      "prints": ["boot"],
+      "signs": ["twig"],
+      "cunning": "sharp",
+      "to": [[8552, -1240], [8624, -976]],
+      "leads": {"named": "seven_lamp_snib"}
+    },
+    {
+      "id": "lamplighter",
+      "note": "The dwarf who used to light the beacon hid his pay on the way down.",
+      "maker": "people",
+      "who": "a dwarf with a limp",
+      "prints": ["boot"],
+      "cunning": "rare",
+      "to": [[8376, -1160], [8472, -840]],
+      "leads": {"buried": "Lamplighter's strongbox"}
     }
   ]
 }

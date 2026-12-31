@@ -33,7 +33,7 @@
     "sylvaris_the_alabaster_spires": [["glade_poacher", 3], ["ash_poacher", 3], ["razorback_boar", 2]],
     "vael_root_the_golden_canopy": [["grey_timber_wolf", 3], ["crownlands_puma", 2]],
     "the_whispering_deepwood": [["forest_spider", 3], ["grey_wolf", 3], ["crownlands_puma", 2]],
-    "khaz_durn_the_ironspine_gate": [["goblin_scavenger", 3], ["grey_timber_wolf", 3]],
+    "khaz_durn_the_ironspine_gate": [["lamp_runner", 3], ["goblin_scavenger", 3], ["grey_timber_wolf", 3]],
     "the_ironspine_highlands": [["hill_giant", 1], ["manticore", 2], ["cyclops_brute", 1], ["gorge_harpy", 3]],
     "the_chasm_of_falling_roots": [["gorge_harpy", 3]],
     "the_verdant_rim_jungles": [["red_forest_spider", 3], ["crownlands_puma", 2]],

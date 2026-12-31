@@ -10,6 +10,9 @@
     "goat_crag_breakers": [
       {"recipe": "starter_goblins", "off_m": 28.28, "bearing_deg": 225}
     ],
+    "lamp_tree": [
+      {"recipe": "lamp_hoarders", "off_m": 26, "bearing_deg": 125}
+    ],
     "steaming_terraces": [
       {
         "recipe": "warthog_sounder",

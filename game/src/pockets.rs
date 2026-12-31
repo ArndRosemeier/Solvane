@@ -100,6 +100,8 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("goblin_scrap_pile", "pockets/prop_goblin_scrap_pile.glb"),
     ("highland_shrine_altar", "pockets/prop_highland_shrine_altar.glb"),
     ("contested_pillar", "pockets/prop_contested_pillar.glb"),
+    ("lamp_tree", "pockets/prop_lamp_tree.glb"),
+    ("dwarf_beacon", "pockets/prop_dwarf_beacon.glb"),
     ("campfire_ring", "pockets/prop_campfire_ring.glb"),
     ("camp_banner", "pockets/prop_camp_banner.glb"),
     ("tent_canvas", "pockets/prop_tent_canvas.glb"),
@@ -3588,7 +3590,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(composed, 42, "25 story pockets, 6 map landmarks, 8 roadside vignettes and 3 Goat-Crag finds");
+        assert_eq!(composed, 44, "25 story pockets, 6 map landmarks, 8 roadside vignettes, 3 Goat-Crag finds and 2 sights of the stolen lamps");
     }
 
     #[test]

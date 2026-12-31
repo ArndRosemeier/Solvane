@@ -111,6 +111,12 @@
       "region": "valenport_the_harbor_wards",
       "recipe": "feral_dog_pack",
       "stands_in_for": "feral_dog"
+    },
+    {
+      "named": "seven_lamp_snib",
+      "region": "khaz_durn_the_ironspine_gate",
+      "recipe": "lamp_hoarders",
+      "stands_in_for": "lamp_runner"
     }
   ]
 }
