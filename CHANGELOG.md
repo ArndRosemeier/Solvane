@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The great borer breaks out of the ground now: earth and dust fly each time the ground knocks, then it bursts up in a fountain of soil and climbs out. Before, it simply stood there and ducked for a moment.
+- Beasts in dungeons that dig themselves out of the ground or the ash begin under it. They stood on it first and then sank.
+
 ## 1.348 (2026-12-31)
 
 - Great beasts now cross rough land too. In the Red Crags none ever came, and in Solkara, the Suncoast Downs, Brambleford Vale and the Pineward March they came to few places.

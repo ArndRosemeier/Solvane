@@ -1,0 +1,172 @@
+{
+ "name": "The ground breaks open",
+ "power_size": 0,
+ "layers": [
+  {
+   "phase": "impact",
+   "at": "target_feet",
+   "delay": 0,
+   "kind": "particles",
+   "silhouette": "chunk",
+   "color": "#6b5a44",
+   "end_color": "#3f3528",
+   "lit": 0.85,
+   "spin": 6,
+   "acceleration": [
+    0,
+    -9.8,
+    0
+   ],
+   "size_variation": 0.7,
+   "offset": [
+    0,
+    0.3,
+    0
+   ],
+   "duration": 0.5,
+   "size": 0.34,
+   "lifetime": 1.7,
+   "rate": 60,
+   "burst": 40,
+   "velocity": [
+    0,
+    7.0,
+    0
+   ],
+   "jitter": [
+    3.4,
+    2.4,
+    3.4
+   ],
+   "spread": [
+    1.6,
+    0.2,
+    1.6
+   ]
+  },
+  {
+   "phase": "impact",
+   "at": "target_feet",
+   "delay": 0,
+   "kind": "particles",
+   "silhouette": "chunk",
+   "color": "#6b5a44",
+   "end_color": "#3f3528",
+   "lit": 0.85,
+   "spin": 6,
+   "acceleration": [
+    0,
+    -9.8,
+    0
+   ],
+   "size_variation": 0.7,
+   "offset": [
+    0,
+    0.3,
+    0
+   ],
+   "duration": 1.3,
+   "size": 0.14,
+   "lifetime": 1.4,
+   "rate": 70,
+   "burst": 50,
+   "velocity": [
+    0,
+    5.0,
+    0
+   ],
+   "jitter": [
+    3.0,
+    2.4,
+    3.0
+   ],
+   "spread": [
+    1.9,
+    0.2,
+    1.9
+   ]
+  },
+  {
+   "phase": "impact",
+   "at": "target_feet",
+   "delay": 0,
+   "kind": "particles",
+   "silhouette": "puff",
+   "color": "#9c8a70",
+   "end_color": "#85765f",
+   "lit": 0.85,
+   "turbulence": 0.5,
+   "size_over_life": "expand",
+   "offset": [
+    0,
+    0.7,
+    0
+   ],
+   "duration": 1.4,
+   "size": 1.3,
+   "lifetime": 3.2,
+   "rate": 34,
+   "burst": 26,
+   "alpha": [
+    0.6,
+    0
+   ],
+   "velocity": [
+    0,
+    1.3,
+    0
+   ],
+   "jitter": [
+    1.8,
+    0.8,
+    1.8
+   ],
+   "spread": [
+    2.0,
+    0.4,
+    2.0
+   ]
+  },
+  {
+   "phase": "impact",
+   "at": "target_feet",
+   "delay": 0,
+   "kind": "particles",
+   "silhouette": "puff",
+   "color": "#9c8a70",
+   "end_color": "#85765f",
+   "lit": 0.85,
+   "turbulence": 0.5,
+   "size_over_life": "expand",
+   "offset": [
+    0,
+    0.3,
+    0
+   ],
+   "duration": 0.4,
+   "size": 0.9,
+   "lifetime": 2.6,
+   "rate": 30,
+   "burst": 24,
+   "alpha": [
+    0.5,
+    0
+   ],
+   "velocity": [
+    0,
+    0.2,
+    0
+   ],
+   "jitter": [
+    4.2,
+    0.2,
+    4.2
+   ],
+   "spread": [
+    1.8,
+    0.15,
+    1.8
+   ]
+  }
+ ]
+}

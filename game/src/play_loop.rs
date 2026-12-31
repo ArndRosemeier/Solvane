@@ -3073,7 +3073,7 @@ impl PlayLoop {
                     .with_scale(cm.scale * m.body_scale(host.rules())),
             )?;
             let graph = creature_models.mob_graph(&model, bearer.bare, m, host.fight().unit(u));
-            world.set_anim_graph(e, graph)?;
+            bodies::first_seen(world, e, graph)?;
             let held = humanoids.outfit(world, e, &model, bearer.carries.as_ref())?;
             let element = WildElement::of(world, &creature_models.looks.models[&model], e)?;
             slot.insert(MobBody {
