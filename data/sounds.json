@@ -446,6 +446,7 @@
     "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
     "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
     "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
+    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
     "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90}
   },
   "families": {
