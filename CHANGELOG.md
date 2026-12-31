@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.154 (2026-12-31)
+
+- The Salt Loom near Solkara is a new cave. The pilots spun their sounding line there; now spiders sit under its roof on
+  glittering threads and drop on whoever stands below. It has a rope walk, a great loom of silk with ships' bells in it, a
+  hidden way round the rope walk, and two more hidden rooms.
+- Rath Three-Knots warns you to look up.
+
 ## 1.153 (2026-12-31)
 
 - The Underways load again: the size table of the props lacked the things on the ale thieves' table. A fast test looks for that now.
