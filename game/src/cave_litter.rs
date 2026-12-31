@@ -249,7 +249,10 @@ pub(super) fn prepare_litter(
                     // Each piece a little lighter or darker than the next. Things
                     // bring their own colour.
                     let grey = 0.8 + 0.35 * ((l.variant % 97) as f32 / 97.0);
-                    let c = if thing.is_none() { rock.at(l.at) } else { Color::WHITE };
+                    let c = thing.map_or_else(|| rock.at(l.at), |t| {
+                        let [r, g, b] = t.tint;
+                        Color { r, g, b, a: 1.0 }
+                    });
                     Place::new(l.at[0], l.at[1] - lie.sink * l.size_m + lift * s, l.at[2])
                         .with_yaw_deg(l.yaw_deg)
                         .with_pitch_deg(pitch + up)

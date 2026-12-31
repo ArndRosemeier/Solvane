@@ -47,6 +47,7 @@ def too_long() -> str | None:
 
 STEPS = [
     ("function length guard", ["python3", "-B", "tools/fn_length.py"]),
+    ("no key twice in the data", ["python3", "-B", "tools/json_twice.py"]),
     ("player manual data", ["python3", "-B", "tools/test_manual_data.py"]),
     ("player manual is current", ["python3", "-B", "tools/build_manual.py", "--check"]),
     ("Tivik's histories are current", ["python3", "-B", "tools/build_histories.py", "--check"]),

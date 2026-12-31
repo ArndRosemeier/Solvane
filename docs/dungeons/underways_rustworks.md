@@ -41,6 +41,14 @@ grille from below, long vat ramp). Lamp Street lies below its last room.
 
 Density adds a stall in the drive and a pair of gears, never a bigger fight.
 
+## Numbers
+
+Simulated alone at the level of the enemy (`combat-sim`, 1.215). Bodvar Rivetjaw at level 12: warrior,
+bard and cleric 100 %, ranger, monk and necromancer 98 %, wizard 96 %, rogue 76 %, druid 59 %,
+enchanter 54 %, paladin 12 %, shaman 0 % (a draw: it cannot out-damage him). The pairs on the way are
+won by most classes; druid, ranger and shaman are weak from level 9 up here as everywhere. That is a
+matter of the classes, not of this place, so nothing here was made weaker for them.
+
 ## Where it lives
 
 Enemies and bells `data/encounters/underways.json` (`uw_`), finds, steam and secrets `data/dungeons/underways.json`

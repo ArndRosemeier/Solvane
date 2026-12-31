@@ -112,8 +112,7 @@
    {"prop": "urn", "in": "dye_cellar", "at": [0.75, 0.3], "yaw_deg": 20},
    {"prop": "bench", "in": "own_grave", "at": [-0.62, -0.3], "yaw_deg": 80},
    {"prop": "candles", "in": "dug_floor", "at": [-0.9, 0.12], "yaw_deg": 0},
-   {"prop": "candles", "in": "dug_floor", "at": [0.9, -0.3], "yaw_deg": 0},
-   {"prop": "candles", "in": "den", "at": [0.7, 0.1], "yaw_deg": 0}
+   {"prop": "candles", "in": "dug_floor", "at": [0.9, -0.3], "yaw_deg": 0}
   ],
   "clusters": [[{"prop": "log", "at": [0, 0.2], "yaw_deg": 10}], [{"prop": "urn", "at": [0, 0.2], "yaw_deg": 0}]],
   "bare": [
@@ -126,9 +125,8 @@
    "dye_cellar",
    "den",
    "dug_floor",
-   "open_grave",
    "own_grave"
   ],
-  "unlit": ["linen_room", "still_shelf", "ward", "dye_cellar", "den", "open_grave", "own_grave"]
+  "unlit": ["linen_room", "still_shelf", "ward", "dye_cellar", "den", "own_grave"]
  }
 }

@@ -1,8 +1,8 @@
 # Censers: the dead live off the smoke
 
-A bronze censer on three legs burns day and night. Round smoke lies about it on the floor, seven metres out. The dead who stand in it hit a quarter harder and take a fifth less, and whoever of them falls in it gets up once more. Outside it they are what they are. Knock the censer over and the smoke is gone for good, and its coals burn for eight seconds for whoever did it.
+A bronze censer on three legs burns day and night. Round smoke lies about it on the floor, five and a half metres out. The dead who stand in it hit a quarter harder and take a fifth less, and whoever of them falls in it gets up once more. Outside it they are what they are. Knock the censer over and the smoke is gone for good, and its coals burn for eight seconds for whoever did it.
 
-A player who reads nothing learns it in the first fight: it got up again, and it had stood in the green stuff.
+A player who reads nothing learns it in the first fight: it got up again, and it had stood in the smoke.
 
 ## Put one down
 

@@ -900,7 +900,7 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
             let tone = match word {
-                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn | ComesOut | HearsThem => Tone::Taken,
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn | ComesOut | HearsThem | Rings => Tone::Taken,
                 Searches | CalmsDown | Leaves | Feeds | Slackens | Stirs | Strains | Listens | Pounds | BreaksLoose => Tone::Quiet,
             };
             let rules = host.rules();
@@ -1283,6 +1283,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         }
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Current) => {
             return Some(("The cables spit! Get out of the water.".into(), Tone::Notice));
+        }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Censer) => {
+            return Some(("The censer lifts its lid! Step back from it.".into(), Tone::Notice));
         }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((

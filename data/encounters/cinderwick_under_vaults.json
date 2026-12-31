@@ -1,27 +1,51 @@
 {
   "camps": [
-    {"id": "tide_sieve", "name": "The Grating", "at": [-1282, 3470], "y": -6, "mobs": [{"creature": "clockwork_arachnid", "level": 28, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "tide_oil_locks", "name": "Lamp-Smugglers", "at": [-1256, 3452], "y": -9, "mobs": [{"creature": "red_sail_cutthroat", "level": 29, "at": [0, 0], "yaw_deg": -90}, {"creature": "red_sail_cutthroat", "level": 28, "at": [2, -3], "yaw_deg": -70}]},
-    {"id": "tide_counting", "name": "Short Measure", "at": [-1303, 3436], "y": -14, "mobs": [{"creature": "red_sail_cutthroat", "level": 30, "at": [0, 0], "yaw_deg": -15}, {"creature": "clockwork_arachnid", "level": 29, "at": [3, 2], "yaw_deg": 5}]},
+    {"id": "tide_sieve", "name": "The Grating", "at": [-1277.5, 3465], "y": -6, "mobs": [{"creature": "red_sail_cutthroat", "level": 28, "at": [0, 0], "yaw_deg": -70}]},
+    {"id": "tide_oil_locks", "name": "Lamp-Smugglers", "at": [-1256, 3452], "y": -9, "mobs": [{"creature": "red_sail_cutthroat", "level": 29, "at": [0, 0], "yaw_deg": -90}, {"creature": "red_sail_powder_hand", "level": 28, "at": [2, -3], "yaw_deg": -70}]},
     {"id": "tide_gauges", "name": "The Pressure Dial", "at": [-1261, 3401], "y": -13, "mobs": [{"creature": "clockwork_arachnid", "level": 31, "at": [0, 0], "yaw_deg": 170}]},
     {"id": "tide_upper", "name": "The Gauge Runner", "at": [-1238, 3401], "y": -13, "mobs": [{"creature": "clockwork_arachnid", "level": 32, "at": [0, 0]}], "patrol": {"route": [[0, 0], [17, 0], [39, 0]], "floors": [-13, -13, -13], "pause_s": [3, 6]}},
-    {"id": "tide_pawl", "name": "The Ratchet Watch", "at": [-1178, 3401], "y": -13, "mobs": [{"creature": "red_sail_cutthroat", "level": 32, "at": [0, 0], "yaw_deg": -90}, {"creature": "clockwork_arachnid", "level": 31, "at": [3, -2], "yaw_deg": -70}]},
+    {"id": "tide_pawl", "name": "The Ratchet Watch", "at": [-1178, 3401], "y": -13, "mobs": [{"creature": "clockwork_arachnid", "level": 32, "at": [0, 0], "yaw_deg": -90}, {"creature": "clockwork_arachnid", "level": 31, "at": [3, -2], "yaw_deg": -70}]},
     {"id": "tide_sump", "name": "Steam Bleed", "at": [-1144, 3429], "y": -24, "mobs": [{"creature": "tidal_elemental", "level": 33, "at": [0, 0], "yaw_deg": -115}]},
     {"id": "tide_clutch", "name": "The Shift Change", "at": [-1178, 3429], "y": -28, "mobs": [{"creature": "clockwork_arachnid", "level": 34, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "tide_drum", "name": "The Pay Roll", "at": [-1261, 3429], "y": -28, "mobs": [{"creature": "red_sail_cutthroat", "level": 34, "at": [0, 0], "yaw_deg": 90}, {"creature": "red_sail_cutthroat", "level": 33, "at": [-3, 2], "yaw_deg": 110}]},
+    {"id": "tide_drum", "name": "The Pay Roll", "at": [-1261, 3429], "y": -28, "mobs": [{"creature": "red_sail_cutthroat", "level": 34, "at": [0, 0], "yaw_deg": 90}, {"creature": "red_sail_powder_hand", "level": 33, "at": [-1, 4.5], "yaw_deg": 110}]},
     {"id": "tide_ballast", "name": "Salt in the Bearings", "at": [-1226, 3365], "y": -40, "mobs": [{"creature": "tidal_elemental", "level": 35, "at": [0, 0], "yaw_deg": 100}]},
     {"id": "tide_axle", "name": "The Tide-Clock", "at": [-1213, 3421], "y": -44, "mobs": [{"creature": "tide_clock_automaton", "level": 37, "at": [0, 0], "yaw_deg": -90}]},
-    {"id": "tide_smokehouse", "name": "Ashore by Night", "at": [-1195, 3553], "y": -8, "mobs": [{"creature": "red_sail_cutthroat", "level": 33, "at": [0, 0], "yaw_deg": 160}]},
-    {"id": "tide_customs", "name": "No Questions Asked", "at": [-1147, 3500], "y": -19, "mobs": [{"creature": "red_sail_cutthroat", "level": 34, "at": [0, 0], "yaw_deg": -5}, {"creature": "clockwork_arachnid", "level": 34, "at": [-3, -2], "yaw_deg": 15}]},
-    {"id": "tide_winch", "name": "The Prize Crew", "at": [-1194, 3489], "y": -20, "mobs": [{"creature": "red_sail_cutthroat", "level": 34, "at": [0, 0], "yaw_deg": -70}]},
-    {"id": "tide_loft", "name": "Lookout on the Wire", "at": [-1277, 3489], "y": -20, "mobs": [{"creature": "red_sail_cutthroat", "level": 35, "at": [0, 0]}], "patrol": {"route": [[0, 0], [25, 0], [48, 0]], "floors": [-20, -20, -20], "pause_s": [3, 6]}},
-    {"id": "tide_stern", "name": "Last to Leave", "at": [-1306, 3508], "y": -31, "mobs": [{"creature": "drowned_pirate", "level": 35, "at": [0, 0], "yaw_deg": -90}]},
+    {"id": "tide_smokehouse", "name": "Ashore by Night", "warns": "red_sails", "at": [-1195, 3553], "y": -8, "mobs": [{"creature": "red_sail_lookout", "level": 33, "at": [2, -3], "yaw_deg": 160}, {"creature": "red_sail_cutthroat", "level": 33, "at": [0, 2], "yaw_deg": 170}]},
+    {"id": "tide_customs", "name": "No Questions Asked", "warns": "red_sails", "at": [-1147, 3500], "y": -19, "mobs": [{"creature": "red_sail_cutthroat", "level": 34, "at": [0, 0], "yaw_deg": -5}, {"creature": "red_sail_powder_hand", "level": 34, "at": [-3, -2], "yaw_deg": 15}]},
+    {"id": "tide_stern", "name": "The Captain’s Cabin", "at": [-1306, 3508], "y": -31, "mobs": [{"creature": "red_sail_cutthroat", "level": 35, "at": [0, 0], "yaw_deg": -90}]},
     {"id": "tide_brig", "name": "The Bilge-Baron", "at": [-1250, 3508], "y": -31, "mobs": [{"creature": "bilge_baron_skrixx", "level": 34, "at": [0, 0], "yaw_deg": 90}]},
-    {"id": "tide_bow", "name": "Bodies in the Net", "at": [-1194, 3508], "y": -31, "mobs": [{"creature": "drowned_pirate", "level": 36, "at": [0, 0], "yaw_deg": -90}, {"creature": "drowned_pirate", "level": 35, "at": [-2, 3], "yaw_deg": -70}]},
-    {"id": "tide_pump_house", "name": "Backwash", "at": [-1210, 3573], "y": -45, "mobs": [{"creature": "tidal_elemental", "level": 36, "at": [0, 0], "yaw_deg": 0}]},
-    {"id": "tide_keel", "name": "The Last Watch", "at": [-1256, 3522], "y": -54, "mobs": [{"creature": "drowned_pirate", "level": 37, "at": [0, 0], "yaw_deg": 120}, {"creature": "tidal_elemental", "level": 37, "at": [4, -3], "yaw_deg": 140}]},
+    {"id": "tide_pump_house", "name": "Backwash", "at": [-1210, 3576], "y": -45, "mobs": [{"creature": "drowned_pirate", "level": 36, "at": [0, 0], "yaw_deg": 0}]},
+    {"id": "tide_keel", "name": "The Last Watch", "at": [-1256, 3522], "y": -54, "mobs": [{"creature": "drowned_pirate", "level": 37, "at": [0, 0], "yaw_deg": 120}, {"creature": "drowned_topman", "level": 37, "at": [4, -3], "yaw_deg": 140}]},
     {"id": "tide_drain", "name": "The Lost Relief", "at": [-1340, 3458], "y": -53, "mobs": [{"creature": "drowned_pirate", "level": 37, "at": [0, 0], "yaw_deg": 80}]},
     {"id": "tide_coin_steps", "name": "The Drowned Toll", "at": [-1280, 3570], "y": -59, "mobs": [{"creature": "tidal_elemental", "level": 38, "at": [0, 0], "yaw_deg": -110}, {"creature": "drowned_pirate", "level": 37, "at": [2, 4], "yaw_deg": -90}]},
-    {"id": "tide_deed", "name": "A Captain’s Due", "at": [-1338, 3552], "y": -69, "mobs": [{"creature": "captain_marlowe", "level": 40, "at": [0, 0], "yaw_deg": 45}, {"creature": "drowned_pirate", "level": 38, "at": [3, 3], "yaw_deg": 65}]}
-  ]
+    {"id": "tide_deed", "name": "A Captain’s Due", "at": [-1338, 3552], "y": -69, "mobs": [{"creature": "captain_marlowe", "level": 40, "at": [0, 0], "yaw_deg": 45}]}
+  ],
+  "nests": [
+    {"id": "tide_first", "name": "Under the water", "source": "floater", "level": 28, "at": [-1279.3, -6, 3475.6], "yaw_deg": -140, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "drowned_pirate", "level": 28, "at": [-0.55, -0.65], "yaw_deg": -140}]]},
+    {"id": "tide_low", "name": "Under the water", "source": "floater", "level": 30, "at": [-1303, -15, 3403], "yaw_deg": 20, "from": "normal", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "drowned_pirate", "level": 30, "at": [0.29, 0.8], "yaw_deg": 20}]]},
+    {"id": "tide_clock_south", "name": "Under the water", "source": "floater", "level": 35, "at": [-1214, -44, 3441], "yaw_deg": 170, "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "drowned_pirate", "level": 35, "at": [0.15, -0.84], "yaw_deg": 170}]]},
+    {"id": "tide_clock_west", "name": "Under the water", "source": "floater", "level": 35, "at": [-1243, -44, 3412], "yaw_deg": 90, "from": "normal", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "drowned_topman", "level": 35, "at": [0.85, 0.0], "yaw_deg": 90}]]},
+    {"id": "tide_pump_sleeper", "name": "Under the water", "source": "floater", "level": 36, "at": [-1203, -45, 3569], "yaw_deg": 150, "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "drowned_pirate", "level": 36, "at": [0.42, -0.74], "yaw_deg": 150}]]},
+    {"id": "tide_keel_east", "name": "Under the water", "source": "floater", "level": 37, "at": [-1236, -54, 3531], "yaw_deg": -160, "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "drowned_pirate", "level": 37, "at": [-0.29, -0.8], "yaw_deg": -160}]]},
+    {"id": "tide_keel_north", "name": "Under the water", "source": "floater", "level": 37, "at": [-1262, -54, 3492], "yaw_deg": 30, "from": "normal", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "drowned_topman", "level": 37, "at": [0.42, 0.74], "yaw_deg": 30}]]},
+    {"id": "tide_keel_far", "name": "Under the water", "source": "floater", "level": 37, "at": [-1236, -54, 3488], "yaw_deg": -60, "from": "high", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "drowned_pirate", "level": 37, "at": [-0.74, 0.43], "yaw_deg": -60}]]},
+    {"id": "tide_toll_sleeper", "name": "Under the water", "source": "floater", "level": 37, "at": [-1286, -59, 3563], "yaw_deg": 60, "from": "high", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "drowned_pirate", "level": 37, "at": [0.74, 0.43], "yaw_deg": 60}]]},
+    {"id": "tide_drain_sleeper", "name": "Under the water", "source": "floater", "level": 37, "at": [-1337.5, -53, 3464], "yaw_deg": 170, "from": "normal", "wakes_m": 5, "gets_up": true, "broods": [[{"creature": "drowned_pirate", "level": 37, "at": [0.15, -0.84], "yaw_deg": 170}]]},
+    {"id": "tide_mate", "name": "Under the water", "source": "floater", "level": 38, "at": [-1331, -69, 3545], "yaw_deg": -40, "wakes_m": 18, "gets_up": true, "captain": "tide_deed", "broods": [[{"creature": "drowned_pirate", "level": 38, "at": [-0.55, 0.65], "yaw_deg": -40}]]},
+    {"id": "tide_gunner", "name": "Under the water", "source": "floater", "level": 38, "at": [-1346, -69, 3544], "yaw_deg": 50, "from": "normal", "wakes_m": 18, "gets_up": true, "captain": "tide_deed", "broods": [[{"creature": "drowned_topman", "level": 38, "at": [0.65, 0.55], "yaw_deg": 50}]]},
+    {"id": "tide_boy", "name": "Under the water", "source": "floater", "level": 38, "at": [-1330, -69, 3560], "yaw_deg": -120, "from": "high", "wakes_m": 18, "gets_up": true, "captain": "tide_deed", "broods": [[{"creature": "drowned_pirate", "level": 38, "at": [-0.74, -0.42], "yaw_deg": -120}]]}
+  ],
+  "crews": [
+    {"id": "red_sails", "name": "The Prize Crew", "home": {"at": [-1194, -20, 3489], "mobs": [{"creature": "red_sail_cutthroat", "level": 35, "at": [-1, -5], "yaw_deg": -60}, {"creature": "red_sail_powder_hand", "level": 34, "at": [3, -6], "yaw_deg": -90}]}, "at_loss": {"do": "hold"}, "pairs": [
+      {"id": "wire", "pause_s": [3, 6], "rest_s": 70, "round": [[-1197, -20, 3489], [-1212, -20, 3489], [-1250, -20, 3489], [-1288, -20, 3489], [-1299.5, -20, 3489]], "mobs": [{"creature": "red_sail_lookout", "level": 34, "at": [0, 0]}, {"creature": "red_sail_cutthroat", "level": 34, "at": [0, 0]}]},
+      {"id": "goods", "pause_s": [4, 8], "rest_s": 90, "round": [[-1192.5, -20, 3488.5], [-1177, -20, 3483], [-1158, -20, 3484]], "mobs": [{"creature": "red_sail_cutthroat", "level": 34, "at": [0, 0]}, {"creature": "red_sail_powder_hand", "level": 33, "at": [0, 0]}]},
+      {"id": "cable", "from": "normal", "pause_s": [3, 6], "rest_s": 110, "round": [[-1190, -20, 3491], [-1184, -20, 3494], [-1173, -23.5, 3499], [-1163, -27.5, 3508], [-1166, -31, 3519], [-1180, -31, 3515]], "mobs": [{"creature": "red_sail_cutthroat", "level": 35, "at": [0, 0]}, {"creature": "red_sail_cutthroat", "level": 34, "at": [0, 0]}]},
+      {"id": "hawser", "from": "high", "pause_s": [3, 6], "rest_s": 130, "round": [[-1197, -20, 3489], [-1212, -20, 3489], [-1250, -20, 3489], [-1288, -20, 3489], [-1299.5, -20, 3489], [-1306, -20, 3489], [-1299, -24, 3469], [-1289, -26, 3447]], "mobs": [{"creature": "red_sail_cutthroat", "level": 34, "at": [0, 0]}, {"creature": "red_sail_powder_hand", "level": 34, "at": [0, 0]}]}
+    ]}
+  ],
+  "sides": [
+    {"name": "the Red-Sail corsairs", "camps": ["tide_sieve", "tide_oil_locks", "tide_drum", "tide_smokehouse", "tide_customs", "tide_stern", "tide_brig", "red_sails"], "apart": ["tide_sieve"], "may_lose": 3},
+    {"name": "the drowned crew", "camps": ["tide_pump_house", "tide_keel", "tide_drain", "tide_coin_steps", "tide_deed", "tide_first", "tide_low", "tide_clock_south", "tide_clock_west", "tide_pump_sleeper", "tide_keel_east", "tide_keel_north", "tide_keel_far", "tide_toll_sleeper", "tide_drain_sleeper", "tide_mate", "tide_gunner", "tide_boy"], "apart": ["tide_first", "tide_mate", "tide_gunner", "tide_boy"], "may_lose": 3}
+  ],
+  "clashes": [{"at": [-1194, -31, 3508], "size": 2}]
 }

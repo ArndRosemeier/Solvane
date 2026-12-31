@@ -8,13 +8,13 @@ use super::bellkeeper::candles;
 use super::forms::{boss, dimmed};
 use super::hewn::{axes, block, SAWN, SPLIT};
 use super::room::Room;
-use super::works::{arch, decking, drift, jar, roof_over, Foot, Works};
+use super::works::{arch, decking, drift, jar, roof_over, Foot, Loose, Works};
 use super::*;
 use solvane_areas::dungeon::Fitting;
 use solvane_areas::noise::Rng;
 
 fn grey() -> [Color; 2] {
-    [rgb(188, 184, 182), rgb(156, 152, 154)]
+    [rgb(116, 120, 132), rgb(98, 101, 112)]
 }
 fn oak() -> Color {
     rgb(126, 100, 78)
@@ -57,6 +57,12 @@ const TABLE: ([f32; 2], f32) = ([3356.2, 2036.2], 3.3);
 
 pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     mouth(&mut k)?;
+    for (id, spring, every) in [("porch", 3.6, 4.4), ("coat_hall", 3.75, 4.9), ("warden_cells", 3.1, 4.2), ("refectory", 3.1, 4.4), ("room_6", 4.2, 5.4)] {
+        ribs(&mut k, id, spring, every)?;
+    }
+    for (id, half, deep) in [("porch", 0.45, 0.12), ("coat_hall", 0.42, 0.15), ("ash_kitchen", 0.55, 0.2), ("refectory", 0.5, 0.1)] {
+        ash(&mut k, id, half, deep)?;
+    }
     shelves(&mut k, "porch")?;
     shelves(&mut k, "coat_hall")?;
     coats(&mut k)?;
@@ -99,6 +105,99 @@ fn spots(k: &Works, room: &Room, looks: usize, [inset, berth, wide, apart]: [f32
     out
 }
 
+/// A stone with eight corners of its own: the four of one end, then the four of the other.
+fn wedge(m: &mut Mesh, c: [Vec3; 8], tint: Color) -> EngineResult<()> {
+    let mid = c.iter().sum::<Vec3>() / 8.;
+    for face in [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]] {
+        let mut q = face.map(|i| c[i]);
+        let out = (q[2] - q[0]).cross(q[3] - q[1]);
+        if out.dot((q[0] + q[2]) * 0.5 - mid) < 0. {
+            q.reverse();
+        }
+        let ids = q.map(|p| m.add_point(p));
+        let [a, b, c, d] = ids;
+        let ids = [a?, b?, c?, d?];
+        for id in ids {
+            m.set_point_color(id, tint)?;
+        }
+        m.add_quad(ids[0], ids[1], ids[2], ids[3])?;
+    }
+    Ok(())
+}
+
+/// Voussoirs between two lines of points, `inner` and `outer`, `half` to both sides of them:
+/// close joints, and every other stone a little proud.
+fn voussoirs(m: &mut Mesh, inner: &[Vec3], outer: &[Vec3], half: Vec3) -> EngineResult<()> {
+    for i in 0..inner.len() - 1 {
+        let gap = |a: Vec3, b: Vec3| [a.lerp(b, 0.012), b.lerp(a, 0.012)];
+        let ([a, b], [d, c]) = (gap(inner[i], inner[i + 1]), gap(outer[i], outer[i + 1]));
+        let w = half * if i % 2 == 0 { 1. } else { 0.93 };
+        wedge(m, [a - w, b - w, c - w, d - w, a + w, b + w, c + w, d + w], dimmed(grey()[i % 2], 1.05))?;
+    }
+    Ok(())
+}
+
+/// Ribs across a vault, every `every` metres, from corbels `spring` m up.
+fn ribs(k: &mut Works, id: &str, spring: f32, every: f32) -> EngineResult<()> {
+    const SPOKES: usize = 23;
+    let room = k.room(id)?;
+    let mut m = Casting::default();
+    let n = ((room.size.z * 2. - 2.4) / every).round().max(1.);
+    for i in 0..=n as usize {
+        let z = (i as f32 / n - 0.5) * (room.size.z * 2. - 2.4);
+        let mid = Vec3::new(0., spring, z);
+        // A rib is fair: it goes past the rock's bumps and never through them.
+        let far: Vec<Option<f32>> = (0..SPOKES)
+            .map(|j| {
+                let a = PI * j as f32 / (SPOKES - 1) as f32;
+                let d = X * a.cos() + Y * a.sin();
+                [-0.4, 0., 0.4].iter().map(|by| room.wall(mid + Z * *by, d, 26.).map(|p| p.distance(mid + Z * *by))).try_fold(f32::MAX, |l, r| r.map(|r| l.min(r)))
+            })
+            .collect();
+        if far.iter().any(Option::is_none) || BOTH.iter().any(|s| room.on_a_way(Vec3::new(s * (room.size.x + 1.), 0., z), 3.6)) {
+            continue;
+        }
+        let near = |j: usize| (j.saturating_sub(1)..(j + 2).min(SPOKES)).filter_map(|j| far[j]);
+        let least: Vec<f32> = (0..SPOKES).map(|j| near(j).fold(f32::MAX, f32::min)).collect();
+        let line = |by: f32| -> Vec<Vec3> {
+            (0..SPOKES)
+                .map(|j| {
+                    let a = PI * j as f32 / (SPOKES - 1) as f32;
+                    let round = j.saturating_sub(2)..(j + 3).min(SPOKES);
+                    let r = least[round.clone()].iter().sum::<f32>() / round.len() as f32;
+                    mid + (X * a.cos() + Y * a.sin()) * (r + by)
+                })
+                .collect()
+        };
+        let (inner, outer) = (line(-0.36), line(0.3));
+        voussoirs(&mut m.stone, &inner, &outer, Z * 0.24)?;
+        for (at, back) in [(inner[0], outer[0]), (inner[SPOKES - 1], outer[SPOKES - 1])] {
+            let run = (at - back).with_y(0.).normalize();
+            for (down, out, half) in [(0.1, 0.1, 0.12), (0.34, -0.02, 0.13), (0.58, -0.16, 0.12)] {
+                let [front, rear] = [at + run * out - Y * down, back - Y * down];
+                let (w, h) = (Z * (0.32 - down * 0.14), Y * half);
+                wedge(&mut m.stone, [front - w - h, rear - w - h, rear - w + h, front - w + h, front + w - h, rear + w - h, rear + w + h, front + w + h], grey()[0])?;
+            }
+        }
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// Ash against the walls of a room that somebody sweeps: the middle is bare, `half` of its width.
+fn ash(k: &mut Works, id: &str, half: f32, deep: f32) -> EngineResult<()> {
+    let room = k.room(id)?;
+    // Up and down the room, close enough together that nothing stays between two strokes of the broom.
+    let n = (2. * half * room.size.x / 1.2).ceil();
+    let line: Vec<[f32; 2]> = (0..=n as usize)
+        .flat_map(|i| {
+            let (x, end) = ((i as f32 / n * 2. - 1.) * half, if i % 2 == 0 { 1.3 } else { -1.3 });
+            [[x, -end], [x, end]]
+        })
+        .collect();
+    let loose = Loose { stone: ("concord_face", 2.6), tints: [rgb(166, 174, 194), rgb(112, 118, 134)], deep: [deep, -0.1, deep * 2.2], waves: deep * 1.4, line: &line };
+    loose.over(k, &room).map(|_| ())
+}
+
 /// A long bronze beak with two round eyes, looking along `out`, `size` m long.
 fn beak(m: &mut Mesh, at: Vec3, out: Vec3, size: f32) -> EngineResult<()> {
     let side = out.cross(Y).normalize();
@@ -131,8 +230,14 @@ fn mouth(k: &mut Works) -> EngineResult<()> {
         m.solid(&pier);
         m.stone.append_translated(&pier, Vec3::ZERO)?;
     }
-    arch(&mut m.stone, Vec3::new(0., 2.95, 3.2), X, [3.65, 2.9], [0.75, 1.05], grey(), &mut k.rng)?;
-    beak(&mut m.bronze, Vec3::new(0., 5.95, 3.75), Z, 1.1)?;
+    let line = |by: f32| -> Vec<Vec3> {
+        let spot = |i: usize| (PI * i as f32 / 15.).sin_cos();
+        (0..=15).map(spot).map(|(s, c)| Vec3::new(-c * (3.2 + by), 2.9 + s * (2.5 + by), 3.2)).collect()
+    };
+    voussoirs(&mut m.stone, &line(0.), &line(1.05), Z * 0.56)?;
+    // The sign of the house, for whoever comes: a beak over the door.
+    turned(&mut m.stone, Vec3::new(0., 5.3, 2.62), [(0., 0.5, 0.), (0.25, 0.62, 0.), (1.3, 0.62, 0.), (1.5, 0.4, 0.), (1.52, 0.01, 0.)], 16, grey()[0])?;
+    beak(&mut m.bronze, Vec3::new(0., 6.15, 2.1), -(Y * 0.55 + Z).normalize(), 1.4)?;
     k.lay(m, places)
 }
 
@@ -155,7 +260,17 @@ fn shelves(k: &mut Works, id: &str) -> EngineResult<()> {
             if pegs || way || !clear(k, &room, front, 1.1) {
                 continue;
             }
-            m.shelf_bay(foot, side, BAY, &mut k.rng)?;
+            m.shelf_bay(foot, side, BAY, grey(), &mut k.rng)?;
+            // An arch before every bed.
+            for y in [0.42, 1.42, 2.42] {
+                let spot = |i: usize| {
+                    let (s, c) = (PI * i as f32 / 9.).sin_cos();
+                    foot - X * side * 0.86 + Z * -c * 1.03 + Y * (y + 0.24 + 0.4 * s)
+                };
+                let inner: Vec<Vec3> = (0..=9).map(spot).collect();
+                let outer: Vec<Vec3> = inner.iter().map(|p| p.with_y(y + 0.865)).collect();
+                voussoirs(&mut m.stone, &inner, &outer, X * 0.1)?;
+            }
         }
     }
     weather::canvas().apply_triplanar(&mut m.cloth)?;
@@ -279,7 +394,7 @@ fn kitchen(k: &mut Works) -> EngineResult<()> {
         }
     }
     m.beds.push((at + Y * 1.25, 1.25));
-    turned(&mut m.stone, at, [(0.9, 1.4, 0.), (1.02, 1.3, 0.), (1.12, 0.7, 0.), (1.16, 0.01, 0.)], 18, rgb(120, 114, 110))?;
+    turned(&mut m.stone, at, [(-0.05, 1.42, 0.), (0.9, 1.42, 0.), (1.02, 1.3, 0.), (1.12, 0.7, 0.), (1.16, 0.01, 0.)], 18, rgb(120, 114, 110))?;
     m.stops.push((at + Y * 0.9, Vec3::new(1.95, 0.9, 1.4)));
     m.stops.push((at + Y * 0.9, Vec3::new(1.4, 0.9, 1.95)));
     // The hood on four posts, and its throat up to the roof.
@@ -292,10 +407,22 @@ fn kitchen(k: &mut Works) -> EngineResult<()> {
         }
         m.stops.push((p + Y * 1.75, Vec3::new(0.28, 1.75, 0.28)));
     }
-    let hood = [(3.55, 2.95, 0.), (3.6, 3.2, 0.), (3.9, 3.15, 0.), (4.6, 2.2, 0.), (5.6, 1.35, 0.), (6.4, 1.05, 0.), (top, 1., 0.)];
-    turned(&mut m.bronze, at, hood, 28, dimmed(bronze(), 0.62))?;
-    let throat = [(top, 0.9, 0.), (6.4, 0.95, 0.), (5.6, 1.25, 0.), (4.6, 2.08, 0.), (3.9, 3.0, 0.), (3.55, 2.95, 0.)];
-    turned(&mut m.bronze, at, throat, 28, rgb(40, 34, 30))?;
+    // One skin, up the outside and down the inside: it is open below.
+    let hood = [
+        (top, 0.9, 0.),
+        (6.4, 0.95, 0.),
+        (5.6, 1.25, 0.),
+        (4.6, 2.08, 0.),
+        (3.9, 3., 0.),
+        (3.55, 3.05, 0.),
+        (3.6, 3.2, 0.),
+        (3.9, 3.15, 0.),
+        (4.6, 2.2, 0.),
+        (5.6, 1.35, 0.),
+        (6.4, 1.05, 0.),
+        (top, 1., 0.),
+    ];
+    turned(&mut m.bronze, at, hood, 28, dimmed(bronze(), 0.55))?;
     m.lamps.push((at + Y * 2.4, rgb(255, 176, 96), 26., 15.));
     // What was raked out of it lies on both sides.
     for (i, x) in [-3.9, 3.7].into_iter().enumerate() {
@@ -579,7 +706,7 @@ fn founders(k: &mut Works) -> EngineResult<()> {
             candles(&mut m, at + side * 0.72 + Y * 0.0, 4, k)?;
         }
     }
-    m.lamps.push((Vec3::new(0., 3.2, 0.), rgb(255, 210, 146), 16., 12.));
+    m.lamps.push((Vec3::new(0., 3.2, 0.), rgb(255, 210, 146), 7., 11.));
     weather::canvas().apply_triplanar(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
 }

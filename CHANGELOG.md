@@ -12,6 +12,74 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three new hidden places: the gallery of the older skins with the priests' own stair to the terrace, a shrine with the stump of the black fang, and the house where Kaelor's metal was weighed.
 - For other places: a rite is a few lines in the place's file ([docs/dungeons/rites.md](docs/dungeons/rites.md)).
 
+## 1.230 (2026-12-31)
+
+- Saint Veyn's wards after their first pictures: the night staff sweeps its floors, the saint's own sickroom has a plain
+  stone floor, and the washhouse's green tiles no longer run on into the white ward.
+- The game starts again: the man who lives behind the shelves of the Pyre-Field Catacombs had two names.
+- For every place: a room that stands askew keeps its stone to itself (`areas/src/dungeon/lining.rs`).
+
+## 1.229 (2026-12-31)
+
+**The Pyre-Field Catacombs after their first pictures (level 26 to 30, 300 m west and 310 m south of Ashbury).** Grieve's hall is dug over now: earth beside the aisle, long mounds in their rows, pale headstones, and the open grave banked up all round. The soot-hounds lie in ash they carried in, round a bed that still smoulders. The dyers' cellar is no longer lit as blue as its cloth.
+
+## 1.228 (2026-12-31)
+
+- The Ash-Censer Reliquary after its first pictures: stone ribs carry the vaults, arches stand before the shelves of the dead, the flagstones are swept
+  and the ash lies along the walls. The smoke round a censer has an edge one can see (five and a half metres), and a bronze beak hangs over the door.
+
+## 1.227 (2026-12-31)
+
+- The Wreck of the Silver Sovereign made anew (levels 34 to 40). Her drowned crew still stands its watches: somebody on the gun deck strikes the ship's bell every three minutes, and only then does the next pair come on deck. Beat a pair and there is time until the next stroke; get to the bell and no watch comes any more. The sirens of the bath sing one across the water. Hands, gunners, marines, the quartermaster and the captain have bodies and clothes of their own.
+- Four hidden places aboard her, each of which leads somewhere: the berth of the boy who lived, a warm room of the old temple with a way over the sirens' heads, what the purser carried for himself, and the cabin where the captain locked up his pilot. A new quest at the Scholars' Cliff Camp asks what the pilot wrote there.
+- For builders of dungeons: `bell_s` makes a crew that keeps watches by a bell (docs/dungeons/crews.md), and the trade `siren`.
+
+## 1.226 (2026-12-31)
+
+- The glowing plugs in the flues of Bel-Khaz looked like earth elementals, and the servants of Duskhollow Keep wore
+  the colours of other people instead of their dark red livery: each name stood twice in a data file, and only the
+  last one counted. `tools/json_twice.py` finds that before a merge now.
+
+## 1.225 (2026-12-31)
+
+- Under Thornwall: the prisoners' hidden tunnel is a hole dug in bare earth, with roots and stones in its walls, no longer a neat brick vault. In the hidden still room roses hang to dry from poles between the shelves.
+
+## 1.224 (2026-12-31)
+
+- The Rustworks: old, sooty scrap in place of bright rust on the floors and less of it, riveted plates on the iron ledge at the upper gauge.
+  You can no longer walk into the foot of the furnace.
+- For makers: things strewn on a dungeon's floor can take a `tint` (`data/looks/dungeons/strewn.json`).
+
+## 1.223 (2026-12-31)
+
+The Root-Maw Abyss (level 25 to 38) made anew: House Drath against the creatures of the roots.
+
+- House Drath hunts in pairs that one sees only as a shimmer in the air, until they strike. The two sides fight each other, and whoever harms only one of them is left in peace by the other.
+- Myconids grow out of closed caps. Cut a cap down in time and nobody comes. Spiders hang under the roof of the sap gallery.
+- Five hidden places, among them the old stair of the singers, which leads from the great knot past everybody down to the weavers' store.
+- Isk Dimmet sells mushrooms beside the snares, and both sides leave the shop alone.
+- Three quests: the missing verses of a song (Nemi, Vael-Root), the loom of House Drath (Sireth, Morrow) and what drinks the root (Arel, Vael-Root).
+- The Mycelial Leviathan calls its young when it draws a deep breath. The breath can be broken.
+
+## 1.222 (2026-12-31)
+
+- The Cinderwick Under-Vaults made anew (levels 28 to 40). Red-Sail corsairs hold the harbour under the harbour, and its drowned crew wants it back.
+  The drowned lie in knee-deep water: it foams first, then they get up. The two sides hate each other, and whoever hurts only one of them is left alone by
+  the other. A crew keeps the winches, its lookouts call it, and a fence in the counting room buys from everybody.
+- Five hidden ways: one leads from the first rooms straight to the ship. The gate at the chain walk is wound up by a wheel beside it instead of a
+  lever far away.
+
+## 1.221 (2026-12-31)
+
+- The Blighted Abbey of Saint Veyn has a new wing, the Sleepless Wards (28 to 32): an arch between the two stairs of the
+  ossuary leads down to rows of sheeted beds. A sheet that moves is a patient, who sits up when you come near and cries
+  for the sister; then the night staff comes, a sister who heals and a lay brother who hits. Mother Aldith, who rings the
+  night bell, is a new boss.
+- Standing censers let out clouds of blight there. The lid rattles first; the cloud harms friend and foe.
+- Two secrets below the abbey: the saint's first sickroom, and the road by which the dead were carried out, which is a
+  second way in once you have found it.
+- Five more enemies in the yard, the garden, the herb store, the nave and the ossuary of the abbey.
+
 ## 1.220 (2026-12-31)
 
 - Engine 0.654: no strip of sunlight on the walls of deep halls (the Drowned Dynamo had one of an afternoon). The light
