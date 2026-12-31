@@ -9,7 +9,7 @@ const AT: Pos = [0., 0., 0.];
 const LOOP: Pos = [20., 0., 0.];
 
 fn trap(id: &str, is: Hides, at: Pos) -> Trap {
-    Trap { id: id.into(), is, at, camp: "robbers".into() }
+    Trap { id: id.into(), is, at, yaw_deg: 0., moths: None, camp: "robbers".into() }
 }
 
 /// A pit at the origin and a snare 20 m east; its owners, three of them, 60 m south, and a pack of
@@ -169,4 +169,75 @@ fn a_guest_and_a_save_know_which_are_open() {
     let mut again = place();
     again.restore_world(&serde_json::from_str(&serde_json::to_string(&save).unwrap()).unwrap());
     assert!(again.mechanism_open(PIT) && !again.mechanism_open(SNARE));
+}
+
+const WEB: &str = "test_web";
+const HANGS: Pos = [-40., 0., 0.];
+
+/// [`place`] with a web 40 m west, across the way south, and its moths 10 m north of it.
+fn with_a_web() -> Host {
+    let mut h = place();
+    let web = Trap { moths: Some([-40., 0., -10.]), ..trap(WEB, Hides::Web, HANGS) };
+    h.install_mechanism(Mechanism::hidden(WEB, HANGS, Hides::Web, "Cut it", "Web")).unwrap();
+    h.install_mechanism(Mechanism::hidden(&moths_of(WEB), web.moths.unwrap(), Hides::Web, "Scare them", "Moths")).unwrap();
+    h.install_secret(solvane_areas::dungeon::Secret {
+        id: WEB.into(), is: Hides::Web, within: None, at: HANGS, yaw_deg: 0., wide_m: 0., distance_m: 4., clues: vec![],
+    });
+    h.install_trap(web);
+    h
+}
+
+#[test]
+fn a_web_holds_whoever_walks_into_it_and_nobody_beside_it() {
+    let mut h = with_a_web();
+    let (who, unit) = join(&mut h, "Ada", [-38.5, 0., 4.]);
+    for beside in [[-38.5, 0., 0.], [-40., 0., 0.8]] {
+        h.put_player(who, beside, 0.);
+        h.traps_tick(1.);
+        assert!(!h.mechanism_open(WEB), "{beside:?}");
+    }
+    let full = h.fight.unit(unit).hp();
+    h.put_player(who, [-41., 0.3, 0.1], 0.);
+    h.traps_tick(1.);
+    assert!(h.mechanism_open(WEB) && h.fight.has_tag(unit, "webbed"));
+    assert_eq!(h.fight.unit(unit).hp(), full);
+    assert_eq!(of(&h, "robbers").iter().filter(|u| h.fight.unit(**u).engaged()).count(), h.rules.ai.traps.come);
+}
+
+#[test]
+fn moths_that_fly_up_show_the_web_to_everybody_until_they_come_back() {
+    let mut h = with_a_web();
+    let (who, _) = join(&mut h, "Ada", [-40., 0., -30.]);
+    stands(&mut h, who, [-40., 0., -20.], 1.);
+    assert!(h.hides(who, WEB) && !h.dusted(WEB));
+    // They fly up before one is at the web.
+    stands(&mut h, who, [-40., 0., -15.], 1.);
+    assert!(h.dusted(WEB) && !h.hides(who, WEB) && !h.noticed(who, WEB));
+    let dust = h.rules.ai.traps.dust_s;
+    stands(&mut h, who, [-40., 0., -15.], dust + 2.);
+    assert!(h.dusted(WEB), "not while somebody stands there");
+    stands(&mut h, who, [-40., 0., -20.], 2.);
+    assert!(!h.dusted(WEB) && h.hides(who, WEB));
+}
+
+#[test]
+fn a_hand_scares_the_moths_up_and_a_guest_and_a_save_know_it() {
+    let mut h = with_a_web();
+    let (who, _) = join(&mut h, "Ada", [-40., 0., -20.]);
+    let mut net = Publisher::new();
+    let snap = net.snapshot(&h, 0.);
+    let mut guest = Host::from_snapshot(solvane_rules::test_rules(), OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+    assert!(h.spring(&moths_of(WEB)));
+    h.tick();
+    let events = h.take_net_events();
+    guest.apply_tick(&net.tick(&h, &events, 0.), who).unwrap();
+    assert!(guest.dusted(WEB) && !guest.mechanism_open(WEB));
+    let save = h.world_save(solvane_rules::save::WorldSave::new("w", "test", 0), 0., 0, "test");
+    let mut again = with_a_web();
+    again.restore_world(&serde_json::from_str(&serde_json::to_string(&save).unwrap()).unwrap());
+    let (who, _) = join(&mut again, "Ada", [-40., 0., -20.]);
+    assert!(again.dusted(WEB));
+    let dust = again.rules.ai.traps.dust_s;
+    stands(&mut again, who, [-40., 0., -20.], dust + 3.);
+    assert!(!again.dusted(WEB), "whoever loads a save sees them come back too");
 }
