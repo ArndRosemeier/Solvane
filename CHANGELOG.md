@@ -3,17 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **The Inverted Towers under Cinderwick, made anew** (level 15 to 19). Three marble towers hang upside down
-  on chains over a lake, joined by walks without a rail. Stone watchmen guard them. They stand among dead
-  ones with a lantern in the chest, and when they wake they shove. Whoever goes over the edge lands in the
-  water and climbs back up by one of two stairs. The Warden of Chains waits on top of the first tower. The
-  masons left a way of their own, and one lodger never moved out. Ways in: the cooling chute from the east side
-  of the Underways, the bracket stair from the Cartographer's Turn, or up from the Buried City.
-- For builders: walks that hang on chains (`"kind": "hung"`), props on a room's ledge, and a tool that shows
-  whose land overlaps (`--example bounds`).
-
 ## 1.269 (2026-12-31)
 
 The check of the Underways' dry ways knows the three hidden rooms of the Heart of the Machine. Nothing changes in the game.
