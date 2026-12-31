@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.193 (2026-12-31)
+
+- **The Crocodile Bend Sinkhole** north of Wayfarer's Rest is made anew (level 14 to 18). Some of the logs on its banks are not logs: they
+  lie still until you come near, so count the legs. Clutches of eggs hatch when you pass, and lurkers drop out of the willow roots. The
+  root gate opens beside itself now, and a second way leads down to Old Mother Bend behind the hatchery. Three places are hidden: the
+  angler's nook, the hot spring that warms the caves, and the strongroom of a toll-gang that went down with the river bank.
+- Split-Tooth Ravine: the combs in the bears' honey hall have real cells.
+
 ## 1.192 (2026-12-31)
 
 - The Drowned Dynamo (level 10 to 15, on Shift Path north of Last Shift Works) made anew. Eighteen went down for one night shift and nobody clocked out: the dead still mind an engine that stands in black water. Current runs through that water every few breaths. The cables spit first, so get up on the stone, and leave the dead standing in it: it hits them harder than you.
