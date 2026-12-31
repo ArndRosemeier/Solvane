@@ -11,6 +11,17 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   biggest of them, with two ways in. Somebody hid a strong room, and somebody else walled up a gallery. Keel Nine-Nails still
   lives there; he has moved.
 
+## 1.157 (2026-12-31)
+
+- Nothing changes in the game. When a version fails its check, the server's word names the failed tests and why.
+
+## 1.156 (2026-12-31)
+
+- Saltwick Cut, east of Valenport, is a new place (level 3 to 4). Wreckers live in the flooded salt mine now, and Keziah Lanthorn
+  leads them with a lens she stole from a lighthouse. A quay with their beds and their boat, a side store, two ways to the
+  captain, and two hidden parts are newly dug. Their lookout whistles, pairs walk the galleries, and one of them runs for help.
+  Beware of a lamp with nobody beside it. Ysolde Varre at Valenport's land gate asks about the second light.
+
 ## 1.155 (2026-12-31)
 
 - Emberweb Rift near Grom-Vash is a new place (level 5). A tall cleft of black basalt with a crack of melt down its middle,

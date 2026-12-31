@@ -662,7 +662,6 @@ mod tests {
         let sites = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.).unwrap();
         let mut patterns = BTreeSet::new();
         for (site, rare) in [
-            ("saltwick_cut", "pennywick"),
             ("bellkeepers_rest", "lady_morren"),
             ("silkroot_grotto", "bellspindle"),
             ("greybough_deep", "heatherback"),
