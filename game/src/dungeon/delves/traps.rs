@@ -4,6 +4,9 @@
 //! beside. A snare is a pale loop held open by two forked twigs, its line on a bent sapling. A web
 //! hangs between two saplings, and its moths are in `moths.rs`.
 //!
+//! Where snow lies, a crust of snow covers the pit instead: it has sunk a little and shows blue in its
+//! cracks, and what came out of the hole is a bank of snow.
+//!
 //! Each is one of a few models, stood on the slope by its [`Place`]: many share a mesh. The rules
 //! are those of anything hidden ([`Hides`]), with the host's own part in `host_traps.rs`.
 use super::clues::Clues;
@@ -97,6 +100,71 @@ fn mat(rng: &mut Rng) -> EngineResult<Mesh> {
     Ok(m)
 }
 
+/// The colour of blown snow, and of what one sees in a crack of it.
+fn snow(rng: &mut Rng) -> Color {
+    dimmed(rgb(236, 242, 250), rng.range([0.88, 1.]))
+}
+fn blue(rng: &mut Rng) -> Color {
+    dimmed(rgb(96, 142, 186), rng.range([0.8, 1.15]))
+}
+
+/// How high the crust lies `r` metres from its middle: it sinks more than a mat does.
+fn crust_up(r: f32) -> f32 {
+    mat_up(r) - 0.1 * (1. - (r / RADIUS_M).min(1.).powi(2))
+}
+
+/// Snow blown over a hole: plates of it, a little apart, with the blue of the depth between them.
+fn crust(rng: &mut Rng) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    const SIDES: usize = 40;
+    const RINGS: usize = 9;
+    let far = RADIUS_M + LAPS_M;
+    let ragged: Vec<f32> = (0..SIDES).map(|_| rng.range([0.84, 1.1])).collect();
+    // Which rays and which rings are cracks: the points on them lie lower and are blue.
+    let rays: Vec<bool> = (0..SIDES).map(|_| rng.range([0., 1.]) < 0.17).collect();
+    let round = [4, 7];
+    let mid = m.add_point(Vec3::Y * crust_up(0.))?;
+    m.set_point_color(mid, blue(rng))?;
+    let mut under: Vec<engine::mesh::PointId> = vec![];
+    for ring in 1..=RINGS {
+        let points = (0..SIDES)
+            .map(|i| {
+                let r = far * ring as f32 / RINGS as f32 * if ring == RINGS { ragged[i] } else { rng.range([0.96, 1.04]) };
+                let split = ring < RINGS - 1 && (rays[i] || (round.contains(&ring) && rng.range([0., 1.]) < 0.7));
+                let y = crust_up(r) + if split { -0.05 } else { rng.range([-0.012, 0.02]) };
+                let p = m.add_point(polar(TAU * (i as f32 + rng.range([-0.2, 0.2])) / SIDES as f32, r, y))?;
+                m.set_point_color(p, if split { blue(rng) } else { snow(rng) })?;
+                Ok::<_, EngineError>(p)
+            })
+            .collect::<EngineResult<Vec<_>>>()?;
+        for i in 0..SIDES {
+            let j = (i + 1) % SIDES;
+            if ring == 1 {
+                m.add_triangle(mid, points[i], points[j])?;
+            } else {
+                m.add_quad(under[i], points[i], points[j], under[j])?;
+            }
+        }
+        under = points;
+    }
+    texture_layer(NaturalLayer::Snow).apply_scaled(&mut m, 0.9)?;
+    Ok(m)
+}
+
+/// Broken plates of the crust that stand up along its rim.
+fn plates(rng: &mut Rng) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let rough = Dress { chip_m: 0.03, worn: 1. };
+    for i in 0..17 {
+        let a = TAU * (i as f32 + rng.range([-0.35, 0.35])) / 17.;
+        let p = polar(a, RADIUS_M + LAPS_M * rng.range([0.2, 1.]), 0.03);
+        let half = Vec3::new(rng.range([0.09, 0.24]), 0.022, rng.range([0.07, 0.16]));
+        block(&mut m, p, tumbled(24., rng), half, snow(rng), rough, rng)?;
+    }
+    texture_layer(NaturalLayer::Snow).apply_triplanar(&mut m)?;
+    Ok(m)
+}
+
 /// The ends of the branches it lies on: they look out all round the rim.
 fn branch_ends(rng: &mut Rng) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
@@ -119,7 +187,8 @@ fn branch_ends(rng: &mut Rng) -> EngineResult<Mesh> {
 
 /// The earth that came out of the hole, thrown to one side: what was not carried off. A low bank
 /// of crumbs, with clods and a few stones on it and round it.
-fn spoil(rng: &mut Rng) -> EngineResult<Mesh> {
+fn spoil(white: bool, rng: &mut Rng) -> EngineResult<Mesh> {
+    let earth = |rng: &mut Rng| if white { snow(rng) } else { earth(rng) };
     const LONG: usize = 26;
     const WIDE: usize = 9;
     let mut m = Mesh::new();
@@ -149,10 +218,14 @@ fn spoil(rng: &mut Rng) -> EngineResult<Mesh> {
         let (side, out) = (rng.range([-1.1, 1.1]), rng.range([-0.1, 1.25]));
         let half = rng.range([0.12, 0.3]).powi(2) * 0.9;
         let p = spot(side, out, bank(side, out.clamp(0., 1.)) + half * 0.3);
-        let c = if rng.range([0., 1.]) < 0.15 { dimmed(rgb(150, 144, 134), rng.range([0.7, 1.])) } else { earth(rng) };
+        let c = if !white && rng.range([0., 1.]) < 0.15 { dimmed(rgb(150, 144, 134), rng.range([0.7, 1.])) } else { earth(rng) };
         block(&mut m, p, tumbled(35., rng), Vec3::new(half * 1.25, half * 0.8, half), c, rough, rng)?;
     }
-    texture_layer(GroundLayer::Dirt).apply_triplanar(&mut m)?;
+    if white {
+        texture_layer(NaturalLayer::Snow).apply_triplanar(&mut m)?;
+    } else {
+        texture_layer(GroundLayer::Dirt).apply_triplanar(&mut m)?;
+    }
     Ok(m)
 }
 
@@ -215,6 +288,18 @@ fn twigs(rng: &mut Rng) -> EngineResult<Mesh> {
     Ok(m)
 }
 
+/// A cover on the floor of its hole: a heap, narrower than it was.
+fn fallen() -> Place {
+    Place::new(0., 0.16 - DEEP_M, 0.).with_yaw_deg(24.).with_scale(0.66)
+}
+
+/// One look of a pit under snow.
+fn make_snowed(look: u32) -> EngineResult<Find> {
+    let mut rng = Rng::new(0x5A0B + u64::from(look));
+    let lies = [Place::new(0., 0., 0.), fallen()];
+    Ok(Find { stands: vec![spoil(true, &mut rng)?], moves: Some((crust(&mut rng)?, lies)), half: None, sign: plates(&mut rng)? })
+}
+
 /// One look of a pit, a snare or a web.
 pub(super) fn make(is: Hides, look: u32) -> EngineResult<Find> {
     let mut rng = Rng::new(0x9175 + u64::from(look));
@@ -223,9 +308,7 @@ pub(super) fn make(is: Hides, look: u32) -> EngineResult<Find> {
         return Ok(Find { stands: vec![moths::posts(&mut rng)?], moves: None, half: None, sign: moths::fine(look)? });
     }
     if is == Hides::Pit {
-        // On the floor of the hole it is a heap, narrower than it was.
-        let down = Place::new(0., 0.16 - DEEP_M, 0.).with_yaw_deg(24.).with_scale(0.66);
-        return Ok(Find { stands: vec![spoil(&mut rng)?], moves: Some((mat(&mut rng)?, [still, down])), half: None, sign: branch_ends(&mut rng)? });
+        return Ok(Find { stands: vec![spoil(false, &mut rng)?], moves: Some((mat(&mut rng)?, [still, fallen()])), half: None, sign: branch_ends(&mut rng)? });
     }
     // Up at the tip of the sapling, that sprang back.
     let up = Place::new(TIP.x, TIP.y - 0.45, TIP.z + 0.15).with_pitch_deg(-80.);
@@ -282,24 +365,27 @@ fn words(is: Hides) -> [&'static str; 2] {
 impl DelveSetPlan {
     /// The pits, snares and webs of the land, for the host and for the eye. Each is a site of its own.
     pub fn add_traps(&mut self, c: &Continent, hidden: &[Hidden]) -> EngineResult<()> {
-        let looks = |is| -> EngineResult<Vec<_>> {
+        let looks = |is: Option<Hides>| -> EngineResult<Vec<_>> {
             (0..LOOKS)
                 .map(|i| {
-                    let f = make(is, i)?;
+                    let f = is.map_or_else(|| make_snowed(i), |is| make(is, i))?;
                     let stands: Vec<_> = f.stands.into_iter().map(Mesh::prepare).collect();
                     Ok((stands, f.moves.map(|(m, lies)| (m.prepare(), lies)), f.sign.prepare()))
                 })
                 .collect()
         };
-        let (pits, snares) = (looks(Hides::Pit)?, looks(Hides::Snare)?);
+        let (pits, snares) = (looks(Some(Hides::Pit))?, looks(Some(Hides::Snare))?);
         // Few lands have webs.
         let webs = match hidden.iter().any(|h| h.moths.is_some()) {
-            true => Some((looks(Hides::Web)?, Moths::make()?)),
+            true => Some((looks(Some(Hides::Web))?, Moths::make()?)),
             false => None,
         };
+        let in_snow = |h: &Hidden| h.is == HiddenIs::Trap(TrapKind::Pit) && c.snow_lies(h.at[0], h.at[1]) > 0.5;
+        let snowed = if hidden.iter().any(in_snow) { looks(None)? } else { vec![] };
         for h in hidden {
             let HiddenIs::Trap(kind) = h.is else { continue };
             let (is, made) = match (kind, &webs) {
+                (TrapKind::Pit, _) if in_snow(h) => (Hides::Pit, &snowed),
                 (TrapKind::Pit, _) => (Hides::Pit, &pits),
                 (TrapKind::Snare, _) => (Hides::Snare, &snares),
                 (TrapKind::Web, Some((w, _))) => (Hides::Web, w),
@@ -323,7 +409,7 @@ impl DelveSetPlan {
                 kind: PreparedFixtureKind::Hidden { is, moves: made.1.as_ref().map(|(m, own)| (m.clone(), own.map(lies))) },
             });
             self.clues.push(Clues::lying(&secret, made.2.clone(), lies(Place::new(0., 0., 0.))));
-            let [label, name] = words(is).map(str::to_owned);
+            let [label, name] = if in_snow(h) { ["Break the snow in", "Pit"] } else { words(is) }.map(str::to_owned);
             let mut site = SiteRules::new(&h.id, 1, vec![], &[], &[]);
             site.fixtures.push(FixtureRule::Hidden { id: h.id.clone(), at, is, label, name });
             site.secrets.push(secret);
@@ -373,16 +459,20 @@ impl Moths {
     }
 }
 
-/// A pit and a snare as they lie, and behind them both sprung: `SIGHT=traps`.
+/// A pit, a snare and a pit under snow as they lie, and behind them all sprung: `SIGHT=traps`.
 pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineResult<()> {
-    for (i, is) in [Hides::Pit, Hides::Snare].into_iter().enumerate() {
+    for i in 0..3 {
         for open in [false, true] {
             let place = Place { position: at.position + Vec3::new(5. * i as f32, 0.01, if open { -6. } else { 0. }), ..at };
-            let find = make(is, i as u32)?;
+            let find = match i {
+                0 => make(Hides::Pit, 0)?,
+                1 => make(Hides::Snare, 1)?,
+                _ => make_snowed(0)?,
+            };
             for m in find.stands {
                 art.add(m, place);
             }
-            let (mesh, lies) = find.moves.expect("both kinds move");
+            let (mesh, lies) = find.moves.expect("all of them move");
             // There is no hole in the paved square: the heap lies on it.
             let lies = lies.map(|p| Place { position: p.position.max(Vec3::new(-9., 0., -9.)), ..p });
             art.add(mesh, super::leaves::hung(place, super::Motion::Slide(lies)).at(if open { 1. } else { 0. }));

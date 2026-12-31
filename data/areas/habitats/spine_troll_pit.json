@@ -1,0 +1,25 @@
+{
+  "note": "Off the road, near where people cut the corner.",
+  "homes": {
+    "boulder_field": 1.0,
+    "outcrop": 0.8,
+    "glade": 0.7,
+    "wood_edge": 0.6,
+    "meadow": 0.6,
+    "thicket": 0.6
+  },
+  "avoids": {
+    "town": 200,
+    "road": 60,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 320,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

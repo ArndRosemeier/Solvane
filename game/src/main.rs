@@ -2123,6 +2123,20 @@ fn enter_text(name: &str) -> String {
     format!("{name} enters {}...", front::WORLD)
 }
 
+/// Kinds of places that should change hands and found no room. Play goes on without them; the
+/// check of main and whoever measures a region hears of it as an error.
+fn without_room(short: &[String]) -> EngineResult<()> {
+    let checks = std::env::args().nth(1).is_some_and(|a| ["--starts", "--region-walk"].contains(&a.as_str()));
+    match short {
+        [] => Ok(()),
+        _ if checks => Err(bad(short.join("; "))),
+        _ => {
+            solvane_game::glog!("life: {}", short.join("; "));
+            Ok(())
+        }
+    }
+}
+
 /// The client and the dedicated server select the same arrival table.
 fn opening_starts(continent: &str) -> EngineResult<Starts> {
     Starts::load(&root().join("../data"), continent)
@@ -2926,6 +2940,7 @@ fn make_land(
         })
         .map_err(bad)?
     };
+    without_room(&world_life.held_short)?;
     startup_mark("world life");
     let planned_camp_count = world_life.camps.len();
     let planned_pocket_count = world_life.pockets.len();

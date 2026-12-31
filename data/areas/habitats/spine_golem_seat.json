@@ -1,0 +1,23 @@
+{
+  "note": "By rocks, out of the wind, with its back to something.",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 1.0,
+    "boulder_field": 0.8,
+    "glade": 0.6
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 200,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

@@ -55,6 +55,8 @@ pub struct WorldLife {
     pub hidden: Vec<Hidden>,
     /// What of it found no spot, and why (for whoever writes a region).
     pub hidden_short: Vec<String>,
+    /// Kinds of places that should change hands and found no room, and why.
+    pub held_short: Vec<String>,
 }
 
 /// What habitat pockets keep clear of: the story pockets
@@ -348,6 +350,7 @@ fn camps_scoped(
         clashes: plan.clashes,
         hidden: plan.hidden,
         hidden_short: plan.hidden_short,
+        held_short: plan.held_short,
         held: plan.held,
         kinds: life.kinds.clone(),
         field,

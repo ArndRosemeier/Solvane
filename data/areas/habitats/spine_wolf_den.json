@@ -1,0 +1,25 @@
+{
+  "note": "Thickets and gullies.",
+  "homes": {
+    "thicket": 1.0,
+    "gully": 0.9,
+    "boulder_field": 0.6
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 170,
+  "way": "camp",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "spine_goat"
+  ]
+}

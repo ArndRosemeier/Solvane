@@ -11,6 +11,8 @@
     {"named": "the_unlisted", "region": "the_ashen_marches", "recipe": "marches_sleepers", "stands_in_for": "linen_sleeper"},
     {"named": "tallow_tooth", "region": "kraghold_the_south_rim_fjord", "recipe": "rim_timber_wolves", "stands_in_for": "grey_timber_wolf"},
     {"named": "ninth_guest", "region": "kraghold_the_south_rim_fjord", "recipe": "black_bear_foraging", "stands_in_for": "black_bear"},
+    {"named": "ninth_broom", "region": "the_glacial_spine_rune_road", "recipe": "spine_golem_strayed", "stands_in_for": "star_ash_golem"},
+    {"named": "one_boot_hallgrim", "region": "the_glacial_spine_rune_road", "recipe": "spine_barefoot", "stands_in_for": "barefoot_traveller"},
     {"named": "green_pilot", "region": "the_verdant_rim_jungles", "recipe": "puma_prowling", "stands_in_for": "crownlands_puma"},
     {"named": "mud_abbot", "region": "the_verdant_rim_jungles", "recipe": "alligator_pond", "stands_in_for": "mire_alligator"},
     {"named": "sunspindle", "region": "solkara_the_ember_terraces", "recipe": "shore_crabs", "stands_in_for": "shore_crab"},
