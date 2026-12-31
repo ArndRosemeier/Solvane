@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.271 (2026-12-31)
+
+- The Veil of Flame after its first pictures: the basalt outside no longer sticks through the walls and the roof of the mould house, its street watch walks a round on which nobody trips, and a bronze gallery of the Spire holds together.
+
 ## 1.270 (2026-12-31)
 
 - For makers: the quick test of what creatures hold in their hands reads only the bones of each file and takes a fraction of its time. The
