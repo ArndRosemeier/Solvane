@@ -1,0 +1,29 @@
+{
+  "note": "White wolves come down off the snow when the light goes, alone or two together.",
+  "id": "white_wolves",
+  "name": "White wolves",
+  "mobs": [
+    {
+      "creature": "tundra_wolf",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ],
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 2.0
+  }
+}
