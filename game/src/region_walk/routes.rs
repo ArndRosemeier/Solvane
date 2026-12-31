@@ -16,8 +16,9 @@ const CELL_M: f32 = 16.0;
 /// How far a way through the wild keeps off a road, and what a cell nearer costs.
 const OFF_ROAD_M: f32 = 40.0;
 const ON_ROAD_COSTS: f32 = 4.0;
-/// The steepest ground somebody on foot walks over (rise per metre).
-const STEEPEST: f32 = 0.7;
+/// The steepest ground a way leads over (rise per metre): easy ground, or in a region of mountains
+/// all that a player can walk up (45 degrees, Engine's `Character`).
+pub const STEEPEST: [f32; 2] = [0.7, 1.0];
 
 #[derive(Clone, Debug)]
 pub struct Route {
@@ -37,10 +38,10 @@ fn length(line: &[P2]) -> f32 {
 }
 
 /// Whether somebody on foot can stand there: dry, not too steep, outside every town.
-pub fn open(c: &Continent, [x, z]: P2) -> bool {
+pub fn open(c: &Continent, [x, z]: P2, steepest: f32) -> bool {
     c.map.on_land([x, z])
         && !in_town(c, [x, z])
-        && c.slope(x, z) < STEEPEST
+        && c.slope(x, z) < steepest
         && c.water_level(x, z).is_none_or(|w| w < c.height(x, z) + 0.4)
 }
 
@@ -123,7 +124,7 @@ struct Grid {
 }
 
 impl Grid {
-    fn new(c: &Continent, ri: usize) -> Self {
+    fn new(c: &Continent, ri: usize, steepest: f32) -> Self {
         let points = c.map.regions[ri].outline.iter().flatten();
         let (lo, hi) = points.fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), p| {
             ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])])
@@ -132,7 +133,7 @@ impl Grid {
         let mut grid = Grid { at: lo, n, cost: vec![0.0; n[0] * n[1]], part: vec![usize::MAX; n[0] * n[1]] };
         for i in 0..grid.cost.len() {
             let p = grid.point(i);
-            if here(c, ri, p) && open(c, p) {
+            if here(c, ri, p) && open(c, p, steepest) {
                 let road = c.road_at(p[0], p[1]).is_some_and(|r| r.distance < OFF_ROAD_M);
                 grid.cost[i] = if road { ON_ROAD_COSTS } else { 1.0 };
             }
@@ -207,8 +208,11 @@ impl Grid {
 }
 
 /// Up to `most` ways straight across the wild of the region `ri`, far from each other.
-pub fn wild(c: &Continent, ri: usize, most: usize, [shortest, longest]: [f32; 2]) -> Vec<Route> {
-    let grid = Grid::new(c, ri);
+pub fn wild(c: &Continent, ri: usize, most: usize, long_m: [f32; 2]) -> Vec<Route> {
+    STEEPEST.iter().map(|&s| across(&Grid::new(c, ri, s), ri, most, long_m)).find(|w| !w.is_empty()).unwrap_or_default()
+}
+
+fn across(grid: &Grid, ri: usize, most: usize, [shortest, longest]: [f32; 2]) -> Vec<Route> {
     let cells: Vec<usize> = (0..grid.cost.len()).filter(|&i| grid.cost[i] == 1.0).collect();
     if cells.is_empty() {
         return vec![];
