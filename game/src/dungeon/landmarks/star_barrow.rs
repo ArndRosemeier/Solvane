@@ -29,7 +29,7 @@ fn grey() -> [Color; 2] {
     [rgb(246, 246, 238), rgb(204, 210, 192)]
 }
 fn linen() -> Color {
-    rgb(214, 202, 176)
+    rgb(244, 236, 216)
 }
 fn sap() -> Color {
     rgb(255, 164, 38)
@@ -191,7 +191,7 @@ fn bed(k: &mut Works, m: &mut Casting) -> EngineResult<()> {
 /// Nine beds, each with its linen thrown back by somebody who got up.
 fn nine_beds(k: &mut Works) -> EngineResult<()> {
     let room = k.room("beds")?;
-    let feet = k.feet_in(&room, 15, 1.75, 3.6);
+    let feet = k.feet_in(&room, 15, 2.6, 3.4);
     if feet.len() < NINE {
         return Err(bad(format!("there is room for {} of the nine beds", feet.len())));
     }
@@ -266,9 +266,9 @@ fn badgers_den(k: &mut Works) -> EngineResult<()> {
     let mut m = Casting::default();
     let straw = [rgb(214, 186, 126), rgb(168, 140, 90)];
     let seed = k.rng.next_u64();
-    drift(&mut m.enamel, Vec3::new(-2.2, 0., -1.2), [1.7, 1.4], 0.42, seed, straw)?;
+    drift(&mut m.cloth, Vec3::new(-2.2, 0., -1.2), [1.7, 1.4], 0.42, seed, straw)?;
     for (i, foot) in k.feet_in(&room, 9, 0.6, 3.).into_iter().enumerate() {
-        drift(&mut m.enamel, foot.at, [0.9, 0.6], 0.35, seed ^ i as u64, earth())?;
+        drift(&mut m.stone, foot.at, [0.9, 0.6], 0.35, seed ^ i as u64, earth())?;
     }
     for i in 0..11 {
         let a = i as f32 * 2.399;
