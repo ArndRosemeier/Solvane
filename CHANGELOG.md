@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Thornwall Estate (level 12 to 20, west of the Wayfarer's Rest) has two sides now. Captain Rook's bandits walk the grounds by day, in pairs, as far up as the fountain. At night they stay in the yard, and the dead servants of the house come down the terrace stair to lock the gate. The two fight each other over that stair.
+- Six new kinds of enemy there: a bruiser, a lamplighter who throws oil, a lookout who whistles for the others, a footman with a shield, a governess whose eye one must not meet, and a chaplain who raises the fallen.
+- Old Mariner's Barrow: the ship's name board over the way in hangs clear of the chalk.
+
 ## 1.181 (2026-12-31)
 
 - The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.
