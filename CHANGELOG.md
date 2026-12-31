@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.150 (2026-12-31)
+
+- The ale thieves under the Cinderwick inn have made themselves at home: a laid table, beds, rugs by the stove, more casks and
+  crates in the workshop and the back store.
+- The check that no kind of door takes over in the dungeons no longer counts hidden pieces of wall, so any place may have several.
+
 ## 1.149 (2026-12-31)
 
 - The historian Tivik counts the Low Shift among what is told of Khaz-Dûrn, and the check of the game passes again.
