@@ -139,12 +139,11 @@
     },
     "brine_furnace": {
       "name": "Brine furnace",
-      "about": "Daylight falls down the old cable shaft onto an engine that stands in the sea it was built to hold back. Verdigris on the brick shows how high the water once came.",
+      "about": "Daylight falls down the old cable shaft onto an engine that stands in the sea it was built to hold back. It has never stopped.",
       "xp": 235,
       "found_m": 14,
       "parts": [
         { "part": "daylight_shaft", "color": [255, 224, 169], "angle_deg": 17.0, "tilt_deg": 5.0, "intensity": 8.5, "crack_radius_m": 1.25, "haze_density": 0.035, "at": [0.42, -0.34] },
-        { "part": "veins", "colors": [[92, 150, 128], [140, 186, 160]], "count": 5, "length_m": 8.4, "width_m": 0.14, "glow": 0.05, "height_m": 1.55 },
         { "part": "motes", "color": [247, 215, 149], "rate": 4.5, "spread": [0.48, 0.35, 0.4], "height_m": 2.8, "velocity": [0.04, -0.09, 0.0], "size_m": 0.019 },
         { "part": "sound", "emitter": "wonder_seam", "height_m": 1.2 }
       ]
@@ -390,7 +389,7 @@
     },
     {
       "id": "dynamo_high_water",
-      "name": "The High-Water Mark",
+      "name": "The Engine in the Sea",
       "kind": "brine_furnace",
       "dungeon": "drowned_dynamo",
       "chamber": "room_2",
