@@ -137,6 +137,62 @@
         }
       ],
       "empty": 1
+    },
+    {
+      "note": "The hart's shed: the poachers' place while it is light. Whatever smells the hides comes at night.",
+      "place": "harts_shed",
+      "offset_m": [
+        9,
+        9
+      ],
+      "who": [
+        {
+          "recipe": "poacher_hide",
+          "weight": 4,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "white_wood_lynx",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "birch_boars",
+          "weight": 1
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The dead-letter tree: nobody by day more often than not, webs between the fish at night.",
+      "place": "dead_letter_tree",
+      "offset_m": [
+        9,
+        8
+      ],
+      "who": [
+        {
+          "recipe": "deadfall_spiders",
+          "weight": 3,
+          "sign": "spiders",
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "white_wood_lynx",
+          "weight": 1,
+          "active": [
+            "day"
+          ]
+        }
+      ],
+      "empty": 3
     }
   ],
   "great": {
@@ -231,15 +287,11 @@
       "to": [
         [
           7230,
-          1130
+          1000
         ],
         [
           7330,
           640
-        ],
-        [
-          7150,
-          1250
         ]
       ],
       "leads": {
@@ -315,8 +367,8 @@
       "length_m": 600,
       "to": [
         [
-          7330,
-          1250
+          7205,
+          1160
         ],
         [
           6400,
