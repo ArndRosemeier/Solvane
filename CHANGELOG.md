@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The conch-blowers of the Shattered Fang stand on the ground instead of sinking into it with one foot. Their pennon is a little shorter.
-
 ## 1.279 (2026-12-31)
 
 - Creatures made with a tool of their own keep it: the mourners' candle staffs, the bell hammers,
