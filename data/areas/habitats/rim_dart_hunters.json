@@ -1,0 +1,29 @@
+{
+  "note": "They go where the basilisks bask.",
+  "homes": {
+    "wood_edge": 0.8,
+    "wood": 0.6,
+    "boulder_field": 0.7,
+    "outcrop": 0.7,
+    "glade": 0.8,
+    "meadow": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 230,
+  "way": "pack",
+  "active": [
+    "day"
+  ],
+  "prey": [
+    "rim_boar",
+    "stone_basilisk"
+  ]
+}

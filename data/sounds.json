@@ -441,6 +441,7 @@
     "windfall": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
     "walking_hive": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 110},
     "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
+    "the_grey_mother": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 90},
     "great_borer": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 80},
     "great_drake": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 60},
     "shaggy_mammoth": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 45},
@@ -451,6 +452,7 @@
     "old_ploughshare": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 60},
     "broken_tusk": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 110},
     "old_slough": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
+    "the_barge": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 90},
     "last_white_stag": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 90},
     "old_ironhide": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 100}
   },
@@ -546,6 +548,7 @@
     "redjaw_hound_whip": {"pitch": 1.04},
     "redjaw_bone_cackler": {"pitch": 1.12, "far": "voice/gnoll_howl"},
     "razorback_boar": {"family": "boar"},
+    "peat_boar": {"family": "boar", "pitch": 0.86},
     "terrace_goat": {"far": "animal/goat"},
     "red_fox": {"family": "fox"},
     "crag_goat": {"family": "goat", "pitch": 1.08},
