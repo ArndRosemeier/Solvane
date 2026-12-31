@@ -17,3 +17,9 @@ What it teaches:
 
 Shots of ours: `WARREN_ID=the_blind_mint GNOLL_VIEW=tour:hall,furnace,press GNOLL_TIME=<s>` with the scene `gnollcrag`
 ([how](../README.md)); the clock sets the breath of the furnace, ten seconds long.
+
+`reference/hall.webp` repaints our own frame of 2026-12-31 (view `hall`, clock at 3 s) with Meta Muse, same camera, every
+shape kept. What it shows that ours lacked: trays and work set down in the light before the furnace (done since), and
+soot on the hood. The first shots were wrong in two ways that the next dark place can avoid: a furnace needs a lamp of
+some 80 with a reach past the far wall before its shadows run through a hall 28 m long, and coin in the rusted iron of the other castings
+looks like rubble; it has a picture of its own now (`aged_brass`, `gold_litter`).
