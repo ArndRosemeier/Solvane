@@ -16,6 +16,7 @@ mod ash_vault;
 mod ash_well;
 mod barrow_hill;
 mod bel_khaz;
+pub(crate) mod below_market;
 mod croc;
 mod ember;
 mod ferry;
