@@ -24,7 +24,7 @@
  "eye_compensation_stops": -0.35,
  "gloom": {
   "fill": [150, 165, 195],
-  "strength": 0.032,
+  "strength": 0.046,
   "mist": [92, 88, 96],
   "mist_strength": 0.02,
   "mist_per_m": 0.015

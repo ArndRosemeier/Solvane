@@ -224,9 +224,13 @@ fn heap(m: &mut Mesh, mid: Vec3, reach: f32, high: f32, rng: &mut Rng) -> Engine
                 let d = round(TAU * i as f32 / SIDES as f32);
                 let lobe = 1. + 0.2 * fbm2(seed, d.x * 1.6 + 3., d.z * 1.6, 3);
                 let r = reach * t * lobe;
-                // Slides of its own weight: straight sides, a soft foot.
-                let run = fbm2(seed ^ 5, d.x * r * 0.9, d.z * r * 0.9, 3) * 0.016 * high * (t * PI).sin();
-                let y = high * (1. - t).powf(1.18) + run - 0.12 * smoothstep(0.86, 1., t);
+                // Slides of its own weight: steep sides with the tracks of what
+                // ran down them, a blunt top where the grains land, a soft foot.
+                let tongues = fbm2(seed ^ 9, d.x * 3.4 + t, d.z * 3.4 - t, 3) * 0.075;
+                let steps = fbm2(seed ^ 5, d.x * r * 0.9, d.z * r * 0.9, 3) * 0.04;
+                let run = (tongues + steps) * high * (t * PI).sin();
+                let from_top = ((t * t + 0.012).sqrt() - 0.1095) / 0.8965;
+                let y = high * (1. - from_top.min(1.)).powf(1.18) + run - 0.12 * smoothstep(0.86, 1., t);
                 let c = rgb(255, 244, 230).lerp(rgb(255, 224, 200), t);
                 point(m, mid + d * r + Y * y, c)
             })
