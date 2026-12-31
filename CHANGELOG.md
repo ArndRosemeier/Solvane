@@ -3,7 +3,7 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.318 (2026-12-31)
+## next
 
 - The Suncoast Downs change hands at sunset. By day wolves, boars and robbers have the grass and harpies sit on the tors; at dusk the harpies fly home to
   their ledges over the sea, the barrows open, and the dead walk from one to the next until morning.
@@ -15,6 +15,23 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Broken Aqueduct, broken walls, tors, copses, thickets, springs and barrows of the downs have others in them on other days. A pit and a felled tree with
   robbers behind it are somewhere out there too.
 - For makers: whoever `great` in a region's file sends across the land must have a look that can fight, or the game says so at the start.
+
+## 1.319 (2026-12-31)
+
+- The Ember Terraces round Solkara change tenants at dusk. By day young glasswings, piglets and field rats have the warm ground outside the gate, by night cave crickets and a few scorpions
+  crawl out on the very same spots.
+- Canyon scorpions no longer lie in wait outside Solkara by day. Boars come alone or in pairs. When it rains, oozes creep up from the coast.
+- Wild goats graze on the terraces, and what hunts there hunts them.
+- Steam breaks out of the rock at three places by the Warm-Spring Cliffs. It hisses first, and it burns enemies too.
+- On some days Old Slough, a fire wyrm, drags itself across the island while it moults. On some nights Mother Ashback leads her brood to another gully, or the crickets move house.
+- Two places to find: the wyrm's shed skin in the black bowl south-west of Solkara, which one can walk through, and a plundered nest above the eastern shore. Both change
+  hands: a glasswing or hatchlings by day, crickets or a black scorpion by night, and now and then nobody.
+- Six trails: to the shed skin, to a scorpion's lair, to Korr of the Lost Clutch and to three things somebody buried.
+- For makers: `in_turn` in a line of `starter_rings.json` gives a spot of a start town's ring one kind by day and another by night. `crawlers` is a new sign for a place that changes hands.
+
+## 1.318 (2026-12-31)
+
+- For makers: the walk through a region (`tools/region_walk.py`) counts robbers in ambush, pits, snares and steam vents, and names the region's trails and who has the cunning for them.
 
 ## 1.317 (2026-12-31)
 

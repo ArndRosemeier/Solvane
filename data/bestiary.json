@@ -1530,6 +1530,15 @@
       "note": "Wild game: alone, at wood edges; slinks off, then runs."
     },
     {
+      "id": "terrace_goat",
+      "name": "Terrace goat",
+      "family": "game",
+      "levels": [1, 12],
+      "rank": "minion",
+      "where": ["solkara_the_ember_terraces"],
+      "note": "Goats that ran wild on the Ember Terraces (data/wildlife.json): they graze in small herds and are what everything there eats."
+    },
+    {
       "id": "wild_rabbit",
       "name": "Wild rabbit",
       "family": "small_game",
@@ -4073,6 +4082,40 @@
       "abilities": [],
       "rotation": [],
       "note": "A dead knight's horse that still carries his empty saddle from barrow to barrow (`great` in the region's file). It gallops, stands to listen, and gallops on. Whoever hurts it is ridden down."
+    },
+    {
+      "id": "old_slough",
+      "name": "Old Slough",
+      "zone": "solkara_the_ember_terraces",
+      "place": "Overland, on some days, round the black bowls",
+      "level": 15,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "pace": "heavy",
+      "hp": 2.6,
+      "damage": 1.3,
+      "region": "ashen_archipelago",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [{"ability": "fire_breath"}],
+      "note": "The fire wyrm of the bowls, blind and sore while it moults. It drags itself over the rock to be rid of its skin, on some days only (`great` in the region's file). Far above whoever starts here, and slow enough to be left behind."
+    },
+    {
+      "id": "mother_ashback",
+      "name": "Mother Ashback",
+      "zone": "solkara_the_ember_terraces",
+      "place": "Overland, on some nights, from one gully to another",
+      "level": 12,
+      "rank": "veteran",
+      "family": "scorpion",
+      "pace": "heavy",
+      "hp": 1.8,
+      "damage": 1.15,
+      "region": "ashen_archipelago",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [{"ability": "venom_sting"}],
+      "note": "The oldest black scorpion of the terraces moves house on some nights, with her brood in file behind her (`great` in the region's file)."
     },
     {
       "id": "old_bellows",
