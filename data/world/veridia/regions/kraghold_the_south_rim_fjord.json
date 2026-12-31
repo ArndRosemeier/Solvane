@@ -1,5 +1,5 @@
 {
-  "note": "The first sledge turns off the Supper Road here. Lone wolves trail the fish oil. Packs and foraging bears range farther inland.",
+  "note": "Kraghold & the South Rim Fjord (bible 03: Lv 1-12): everything here follows its nose. Fish oil drips from the sledges on the Supper Road, and the rime wolves come after it, then the ice bears, then the drip-lickers. Whoever holds the oil holds the place (`holders`). Groups are one or two, so that one traveller alone can win; only what crosses the wild on some days (`great`) is bigger.",
   "levels": {
     "anchors": [
       {
@@ -47,29 +47,37 @@
     ]
   },
   "pockets": {
-    "glade": 4,
     "thicket": 4,
-    "tor": 2,
-    "boulder_field": 2,
+    "tor": 3,
+    "boulder_field": 4,
     "spring": 2,
-    "fallen_giant": 3
+    "fallen_giant": 3,
+    "outcrop": 4
   },
   "life": [
     {
-      "recipe": "wolf_pack",
-      "per_km2": 10
+      "recipe": "rim_drip_wolves",
+      "per_km2": 4.5
     },
     {
-      "recipe": "rabid_wolf",
-      "per_km2": 6
+      "recipe": "rim_timber_wolves",
+      "per_km2": 3
     },
     {
       "recipe": "black_bear_foraging",
-      "per_km2": 6
+      "per_km2": 3.5
+    },
+    {
+      "recipe": "rim_ice_bear",
+      "per_km2": 4
     },
     {
       "recipe": "bear_roaming",
-      "per_km2": 5
+      "per_km2": 0.7
+    },
+    {
+      "recipe": "rim_drip_lickers",
+      "per_km2": 3.5
     }
   ],
   "at_places": [
@@ -97,5 +105,345 @@
         -55
       ]
     }
-  ]
+  ],
+  "pack_slope": 0.4,
+  "holders": [
+    {
+      "note": "The spilled sledge by the Supper Road: whoever has it has the oil. The clans guard what is left, drip-lickers sit on it, or the wolves lick it up.",
+      "place": "spilled_sledge",
+      "offset_m": [
+        7,
+        6
+      ],
+      "who": [
+        {
+          "recipe": "rim_drip_wolves",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "rim_drip_den",
+          "weight": 3,
+          "sign": "oil_goblins"
+        },
+        {
+          "recipe": "rim_hearth_watch",
+          "weight": 2,
+          "sign": "giantkin"
+        },
+        {
+          "recipe": "rim_ice_bear",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The hall under the boat: a dry night for the hunters, or for the goblins, or for a bear.",
+      "place": "boat_hall",
+      "offset_m": [
+        2,
+        12
+      ],
+      "who": [
+        {
+          "recipe": "rim_hunters",
+          "weight": 3,
+          "sign": "giantkin"
+        },
+        {
+          "recipe": "rim_drip_den",
+          "weight": 3,
+          "sign": "oil_goblins"
+        },
+        {
+          "recipe": "rim_ice_bear",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The long supper: somebody always sits down at it.",
+      "place": "long_supper",
+      "offset_m": [
+        9,
+        5
+      ],
+      "who": [
+        {
+          "recipe": "rim_hunters",
+          "weight": 2,
+          "sign": "giantkin"
+        },
+        {
+          "recipe": "rim_drip_den",
+          "weight": 3,
+          "sign": "oil_goblins"
+        },
+        {
+          "recipe": "rim_timber_wolves",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Thickets: goblins with a cask, the hunters, or the wolves.",
+      "kind": "thicket",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "rim_drip_den",
+          "weight": 3,
+          "sign": "oil_goblins"
+        },
+        {
+          "recipe": "rim_hunters",
+          "weight": 2,
+          "sign": "giantkin"
+        },
+        {
+          "recipe": "rim_timber_wolves",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Rocks to sit behind, out of the wind.",
+      "kind": "outcrop",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "rim_drip_den",
+          "weight": 2,
+          "sign": "oil_goblins"
+        },
+        {
+          "recipe": "rim_hearth_watch",
+          "weight": 2,
+          "sign": "giantkin"
+        },
+        {
+          "recipe": "rim_ice_bear",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Under a fallen giant it is dry whoever is there.",
+      "kind": "fallen_giant",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "rim_drip_den",
+          "weight": 2,
+          "sign": "oil_goblins"
+        },
+        {
+          "recipe": "rim_timber_wolves",
+          "weight": 2,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "rim_ice_bear",
+          "weight": 2,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "traps": [
+    {
+      "kind": "snare",
+      "owner": "rim_snare_den",
+      "per_km2": 1.0
+    }
+  ],
+  "ambushes": [
+    {
+      "stage": "broken_cart",
+      "recipe": "rim_cart_ambush",
+      "per_km2": 0.4,
+      "honest": 0.4
+    }
+  ],
+  "trails": [
+    {
+      "id": "dripping_cask",
+      "note": "A cask that leaked all the way: drops of oil in the snow, up to where the goblins buried it.",
+      "maker": "drip_licker",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          1870,
+          -5560
+        ],
+        [
+          1050,
+          -5450
+        ],
+        [
+          2260,
+          -5640
+        ]
+      ],
+      "leads": {
+        "buried": "Cask of lamp oil"
+      }
+    },
+    {
+      "id": "oil_on_the_paws",
+      "note": "Wolves that walked through a puddle of oil and went home.",
+      "maker": "rime_wolf",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "hair",
+        "blood"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          1250,
+          -5500
+        ],
+        [
+          2150,
+          -5480
+        ],
+        [
+          900,
+          -5380
+        ]
+      ],
+      "leads": {
+        "lair": "rim_drip_wolves"
+      }
+    },
+    {
+      "id": "short_measure_round",
+      "note": "One bear, very heavy, that goes from cask to cask.",
+      "maker": "short_measure",
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "hair",
+        "dung"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          2300,
+          -5700
+        ],
+        [
+          1500,
+          -5560
+        ],
+        [
+          850,
+          -5520
+        ]
+      ],
+      "leads": {
+        "named": "short_measure"
+      }
+    },
+    {
+      "id": "place_at_the_table",
+      "note": "Somebody the hearths put out in the snow, who still laid by a share for whoever comes next.",
+      "maker": "people",
+      "who": "a giantkin without a hearth",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          1130,
+          -5560
+        ],
+        [
+          1950,
+          -5640
+        ],
+        [
+          960,
+          -5540
+        ]
+      ],
+      "leads": {
+        "buried": "A share for the next guest"
+      }
+    }
+  ],
+  "great": {
+    "note": "On some days something big goes round the fjord, once: Broken-Tusk, or everything that smelled the oil at the same time.",
+    "often": 0.35,
+    "may": [
+      {
+        "id": "broken_tusk",
+        "what": "crosses",
+        "who": [
+          "broken_tusk"
+        ],
+        "weight": 3,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "wolves_of_the_rim",
+        "what": "crosses",
+        "who": [
+          "rime_wolf",
+          "rime_wolf",
+          "rime_wolf",
+          "rime_wolf",
+          "rime_wolf",
+          "rime_wolf",
+          "rime_wolf",
+          "rime_wolf",
+          "rime_wolf"
+        ],
+        "weight": 1,
+        "times": [
+          "dawn",
+          "night"
+        ],
+        "apart_m": 2.6
+      }
+    ]
+  }
 }
