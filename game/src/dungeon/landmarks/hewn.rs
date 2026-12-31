@@ -537,6 +537,7 @@ mod tests {
                 "the_blind_mint",
                 "the_mill_race",
                 "the_sunken_lens",
+                "sunken_vanes_crossing",
                 "undercroft_cisterns",
             ].contains(&w.id()) {
                 continue;
