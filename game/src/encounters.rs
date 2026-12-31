@@ -747,10 +747,11 @@ fn check_hangs(c: &Camp) -> Result<(), EncounterError> {
     if silk.iter().any(|high| !(4.0..=12.0).contains(high)) {
         why.push("hangs 4 to 12 m high in the open");
     }
-    let open = silk.len() == c.mobs.len() && c.y.is_none();
+    let all_wait = silk.len() == c.mobs.len() || c.mobs.iter().all(|m| m.statue.is_some());
+    let open = all_wait && c.y.is_none();
     let below = c.mobs.iter().all(|m| m.lies.is_none());
     if !hung.is_empty() && !open && ((below && c.y.is_none()) || !silk.is_empty()) {
-        why.push("stands in a dungeon (`y`), or all of them on silk or behind cover in the open");
+        why.push("stands in a dungeon (`y`), or all of them on silk, as statues or behind cover in the open");
     }
     if !hung.is_empty() && (c.patrol.is_some() || c.site.is_some() || c.nest.is_some()) {
         why.push("stands still, without a patrol, a site or a nest");
@@ -975,6 +976,9 @@ pub struct ModelLook {
     /// A spirit: its model is drawn as a ghost, never solid.
     #[serde(default)]
     pub ghost: Option<crate::fx_bodies::GhostLook>,
+    /// Trees and bushes that took root on it while it slept.
+    #[serde(default)]
+    pub grows: Option<crate::bodies::growth::Growth>,
     /// A body made of its element instead of the model: its key in
     /// `data/looks/summons.json` (`crate::element_body`). The file then
     /// only lends its clip timings and is never drawn.

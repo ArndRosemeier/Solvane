@@ -1,0 +1,23 @@
+{
+  "note": "Glacial Spine: where the wolves lie up between two snowfalls.",
+  "id": "spine_wolf_den",
+  "name": "Drift wolves at rest",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "drift_wolf",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "drift_wolf",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

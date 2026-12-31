@@ -1,0 +1,22 @@
+{
+  "note": "Two scale-kin who dry their rope (Sundered Coast, places that change hands).",
+  "id": "coast_climbers_rest",
+  "name": "Scale-kin with a wet rope",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "scale_kin_spear_guard",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "rope_scout",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

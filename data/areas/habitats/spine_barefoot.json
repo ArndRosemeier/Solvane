@@ -1,0 +1,25 @@
+{
+  "note": "Between the woods and the road.",
+  "homes": {
+    "meadow": 0.9,
+    "wood_edge": 1.0,
+    "wood": 0.6,
+    "glade": 0.7,
+    "gully": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 140,
+  "way": "pack",
+  "active": [
+    "night",
+    "fog"
+  ]
+}

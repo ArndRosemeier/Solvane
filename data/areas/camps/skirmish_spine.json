@@ -1,0 +1,36 @@
+{
+  "note": "Glacial Spine: two of the Thanes stand on the road and explain that it is theirs. The golems have heard this before.",
+  "id": "skirmish_spine",
+  "name": "Thanes and keepers",
+  "spread_m": 9.0,
+  "mobs": [
+    {
+      "creature": "thane_road_warden",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "thane_road_spear",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "road_sweeper",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "road_gleaner",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "note": "Two of the Shattered Fang who have come up a rockfall with a rope and are looking for the back door of the war (Sundered Coast alone).",
+  "id": "coast_climbers",
+  "name": "Scale-kin climbers",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      55
+    ],
+    "pause_s": [
+      12,
+      28
+    ],
+    "file_m": 2.6
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "scale_kin_spear_guard",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "rope_scout",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

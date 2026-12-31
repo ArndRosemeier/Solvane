@@ -119,6 +119,11 @@ impl Host {
         self.rules.events.ebb(self.events.now.as_ref(), self.clock_s())
     }
 
+    /// How low the sea is just now on the coast that has a tide every day.
+    pub fn daily_ebb(&self) -> Ebb {
+        self.rules.events.tide.daily.ebb(self.hour)
+    }
+
     /// Put back what a save or the host says about events.
     pub(super) fn restore_events(&mut self, events: &EventsState) {
         if let Some(old) = &self.events.now {
@@ -291,6 +296,7 @@ impl Planner {
     /// Once a frame.
     pub fn sync(&mut self, host: &mut Host, players: &[Pos]) -> Result<(), String> {
         self.leaving.retain(|&c| !host.evict_sleepy_camp(c));
+        self.worker.continent.tide().set_daily(host.daily_ebb());
         if let Some(found) = self.finished()? {
             self.begin(host, found)?;
         }

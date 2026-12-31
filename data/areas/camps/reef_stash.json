@@ -1,0 +1,23 @@
+{
+  "note": "Corsairs who sort what they fetched out of the caves.",
+  "id": "reef_stash",
+  "name": "Red-Sail stash",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "red_sail_wader",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "red_sail_spyglass",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

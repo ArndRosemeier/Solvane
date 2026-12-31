@@ -1,0 +1,38 @@
+{
+  "note": "Glacial Spine: white wolves that come down with the snowfall and are gone when it stops, one or two.",
+  "id": "spine_drift_wolves",
+  "name": "Drift wolves",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      3,
+      9
+    ],
+    "file_m": 2.8
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "drift_wolf",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "drift_wolf",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "note": "At old walls and old stones, from dusk to dawn.",
+  "homes": {
+    "wall_stub": 1,
+    "cairn": 1,
+    "outcrop": 0.5,
+    "tor": 0.4,
+    "copse": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 240,
+  "way": "haunt",
+  "active": [
+    "dusk",
+    "night",
+    "fog"
+  ]
+}

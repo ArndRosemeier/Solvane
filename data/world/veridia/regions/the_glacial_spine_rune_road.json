@@ -1,5 +1,5 @@
 {
-  "note": "Crag griffins and polar war bears range the spruce and slate; star-ash golems stand on the old rune ways.",
+  "note": "The golems still sweep the Rune-Road and keep it clean of everybody. What they find is sorted beside it: wheels by size, boots by size, travellers in a row. Off the road there are war bears, griffins by day, wolves with the snow, trolls with pits under it, and by night those who want their boots back. When it storms, the golems that stopped get up. How it plays and why: docs/overland/the_glacial_spine_rune_road.md.",
   "levels": {
     "anchors": [
       {
@@ -13,20 +13,420 @@
       }
     ]
   },
-  "pockets": {},
+  "pockets": {
+    "outcrop": 3,
+    "tor": 2,
+    "gully": 3,
+    "boulder_field": 3,
+    "thicket": 4,
+    "glade": 4
+  },
   "pack_slope": 0.42,
   "life": [
     {
-      "recipe": "rune_golems",
-      "per_km2": 12
+      "recipe": "spine_golem_strayed",
+      "per_km2": 1.6
     },
     {
-      "recipe": "polar_bears",
-      "per_km2": 14
+      "recipe": "spine_golem_storm",
+      "per_km2": 6
     },
     {
-      "recipe": "crag_griffins",
-      "per_km2": 14
+      "recipe": "spine_gleaners",
+      "per_km2": 3
+    },
+    {
+      "recipe": "spine_barefoot",
+      "per_km2": 3
+    },
+    {
+      "recipe": "spine_drift_wolves",
+      "per_km2": 5
+    },
+    {
+      "recipe": "spine_bears",
+      "per_km2": 2.2
+    },
+    {
+      "recipe": "spine_griffins",
+      "per_km2": 3.5
+    },
+    {
+      "recipe": "spine_troll_pit",
+      "per_km2": 1.0
+    },
+    {
+      "recipe": "skirmish_spine",
+      "per_km2": 1.0
+    }
+  ],
+  "holders": [
+    {
+      "note": "The Shift: five sat down, one got up again. On some days it is back in its place, on others something uses the wind shadow.",
+      "place": "the_shift",
+      "offset_m": [
+        8,
+        11
+      ],
+      "who": [
+        {
+          "recipe": "spine_golem_seat",
+          "weight": 3
+        },
+        {
+          "recipe": "spine_griffin_perch",
+          "sign": "beasts",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "spine_bear_den",
+          "sign": "beasts",
+          "weight": 1
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The Sweepings: whoever was put here gets up at night. By day a gleaner brings more, or the wolves see what is left.",
+      "place": "the_sweepings",
+      "offset_m": [
+        9,
+        8
+      ],
+      "who": [
+        {
+          "recipe": "spine_barefoot_row",
+          "weight": 3,
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "spine_golem_seat",
+          "sign": "swept",
+          "weight": 2
+        },
+        {
+          "recipe": "spine_wolf_den",
+          "sign": "beasts",
+          "weight": 1
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The last spruces. Out of the wind, and out of sight of the road.",
+      "kind": "thicket",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "spine_wolf_den",
+          "sign": "beasts",
+          "weight": 2
+        },
+        {
+          "recipe": "spine_bear_den",
+          "sign": "beasts",
+          "weight": 2
+        },
+        {
+          "recipe": "spine_barefoot_row",
+          "sign": "the_dead",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Bare rock with a view of the road: a perch, a seat, a den.",
+      "kind": "outcrop",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "spine_griffin_perch",
+          "sign": "beasts",
+          "weight": 2
+        },
+        {
+          "recipe": "spine_golem_seat",
+          "sign": "swept",
+          "weight": 2
+        },
+        {
+          "recipe": "spine_bear_den",
+          "sign": "beasts",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "spine_troll_pit",
+      "per_km2": 1.0
+    }
+  ],
+  "great": {
+    "note": "The Quartermaster is a war bear in what is left of a harness; her army has been gone for longer than anybody remembers, and she still goes round the posts. In a storm the Plough comes, a golem as high as a house, and clears the pass. On some nights everybody who was swept up walks home at once, and sometimes the Thanes and the keepers settle it.",
+    "often": 0.35,
+    "may": [
+      {
+        "id": "quartermaster",
+        "what": "crosses",
+        "who": [
+          "the_quartermaster"
+        ],
+        "weight": 3,
+        "times": [
+          "day",
+          "dusk",
+          "dawn"
+        ]
+      },
+      {
+        "id": "the_plough",
+        "what": "crosses",
+        "who": [
+          "the_plough"
+        ],
+        "weight": 3,
+        "times": [
+          "storm",
+          "snow",
+          "night"
+        ]
+      },
+      {
+        "id": "everybody_home",
+        "what": "crosses",
+        "who": [
+          "barefoot_traveller",
+          "barefoot_traveller",
+          "barefoot_traveller",
+          "barefoot_traveller",
+          "barefoot_traveller",
+          "barefoot_traveller",
+          "barefoot_traveller",
+          "barefoot_traveller",
+          "barefoot_traveller"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 2.0
+      },
+      {
+        "id": "right_of_way",
+        "what": "fights",
+        "who": [
+          "road_sweeper",
+          "star_ash_golem"
+        ],
+        "foes": [
+          "thane_road_warden",
+          "thane_road_spear",
+          "thane_road_spear",
+          "thane_road_warden"
+        ],
+        "weight": 1,
+        "times": [
+          "day"
+        ]
+      }
+    ]
+  },
+  "trails": [
+    {
+      "id": "one_got_up",
+      "note": "Steps an arm long, sunk deep, from nowhere to the empty place in the row, and not away from it.",
+      "maker": "star_ash_golem",
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          3516,
+          -6326
+        ]
+      ],
+      "leads": {
+        "place": "the empty place in the row"
+      }
+    },
+    {
+      "id": "bare_feet",
+      "note": "Feet wrapped in rags, two pairs, in no hurry. They dug here and buried it again: not their size.",
+      "maker": "barefoot_traveller",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2700,
+          -6500
+        ],
+        [
+          1050,
+          -6450
+        ],
+        [
+          2450,
+          -6480
+        ],
+        [
+          3650,
+          -6200
+        ]
+      ],
+      "leads": {
+        "buried": "Somebody else's boots"
+      }
+    },
+    {
+      "id": "shiny_things",
+      "note": "Here and there a buckle, polished by a beak.",
+      "maker": "the_buckle_thief",
+      "prints": [
+        "claw"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          3300,
+          -6560
+        ],
+        [
+          2550,
+          -6600
+        ],
+        [
+          900,
+          -6480
+        ],
+        [
+          2900,
+          -6560
+        ]
+      ],
+      "leads": {
+        "named": "the_buckle_thief"
+      }
+    },
+    {
+      "id": "cart_carried_off",
+      "note": "A cart was here, and then it was carried. The box under its seat was too small to sort.",
+      "maker": "people",
+      "who": "a golem with a cart under its arm",
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          3700,
+          -6150
+        ],
+        [
+          2350,
+          -6560
+        ],
+        [
+          1250,
+          -6440
+        ],
+        [
+          3850,
+          -6250
+        ]
+      ],
+      "leads": {
+        "buried": "Carter's strongbox"
+      }
+    },
+    {
+      "id": "troll_steps",
+      "note": "Wide, flat, and round one spot in a careful circle.",
+      "maker": "frost_troll",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2800,
+          -6550
+        ],
+        [
+          1500,
+          -6500
+        ],
+        [
+          3400,
+          -6420
+        ]
+      ],
+      "leads": {
+        "lair": "spine_troll_pit"
+      }
+    },
+    {
+      "id": "rounds_of_the_posts",
+      "note": "The bear stops where the posts of her army were. At the last one somebody buried what the army was owed.",
+      "maker": "polar_war_bear",
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "hair"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          760,
+          -6460
+        ],
+        [
+          2300,
+          -6530
+        ],
+        [
+          1150,
+          -6540
+        ]
+      ],
+      "leads": {
+        "buried": "Pay chest of a forgotten army"
+      }
     }
   ]
 }

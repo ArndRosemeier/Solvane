@@ -1,0 +1,22 @@
+{
+  "note": "A harpy with her young at home (Sundered Coast, places that change hands).",
+  "id": "coast_harpies_roost",
+  "name": "Harpies at home",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "harpy_fledgling",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

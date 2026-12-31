@@ -71,3 +71,4 @@ places_that_change -- --ignored --nocapture`.
 Holders stay outside it, but its spots can change hands too: a line of `starter_rings.json` with `"active": ["day"], "in_turn": "<recipe>"` gives each of
 its spots that recipe by night (or the other way round, with `["night"]`). Both have to fit the spot's level. So as many are out at any hour as before, and
 another kind. Solkara is the example.
+- A `kind` that finds no room at all is left out while the game plays (another region's land can take its places away), and the game log says so. `solvane --starts` and `--region-walk <id>` stop and name every place with the reason, so nobody merges it unseen.

@@ -1,0 +1,15 @@
+{
+  "note": "A griffin on a high stone, asleep over its dinner (Sundered Coast, places that change hands).",
+  "id": "coast_griffin_perch",
+  "name": "Griffin on its stone",
+  "mobs": [
+    {
+      "creature": "crag_griffin",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

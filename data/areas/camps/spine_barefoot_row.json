@@ -1,0 +1,23 @@
+{
+  "note": "Glacial Spine: they sit in a row and wait to be called.",
+  "id": "spine_barefoot_row",
+  "name": "Barefoot travellers, sitting",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "barefoot_traveller",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "barefoot_traveller",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

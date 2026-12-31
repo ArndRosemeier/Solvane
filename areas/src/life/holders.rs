@@ -257,15 +257,22 @@ pub(super) struct Lots<'a> {
 
 impl Lots<'_> {
     /// Plans every region's `holders`: their camps go to `out`, after all
-    /// others, into the places the land's constant life left free.
-    pub(super) fn plan(&self, out: &mut Vec<PlannedCamp>) -> Result<Vec<HeldPlace>, AreaError> {
+    /// others, into the places the land's constant life left free. The
+    /// second list names each kind without room, and why. Another region
+    /// can take that room, so it is no fault of the file: the game goes on
+    /// without that kind, and its check (`--starts`) fails.
+    pub(super) fn plan(&self, out: &mut Vec<PlannedCamp>) -> Result<(Vec<HeldPlace>, Vec<String>), AreaError> {
         let mut held = Vec::new();
+        let mut short = Vec::new();
         let mut why = Vec::new();
         for (ri, region) in self.continent.map.regions.iter().enumerate() {
             for lot in self.life.regions.get(&region.id).iter().flat_map(|r| &r.holders) {
                 let found = match (&lot.place, &lot.kind) {
                     (Some(place), _) => self.at_place(ri, lot, place, out).map(|p| vec![p]),
-                    (_, Some(kind)) => self.in_pockets(ri, lot, kind, out, &held),
+                    (_, Some(kind)) => Ok(self.in_pockets(ri, lot, kind, out, &held).unwrap_or_else(|e| {
+                        short.push(format!("region {}: {e}", region.id));
+                        vec![]
+                    })),
                     _ => unreachable!("checked at load"),
                 };
                 match found {
@@ -285,7 +292,7 @@ impl Lots<'_> {
         let newcomers = newcomers(&held);
         let theirs: Vec<_> = out.iter().filter(|c| newcomers.contains(c.id.as_str())).cloned().collect();
         out.retain(|c| !self.packs.contains(&c.id) || theirs.iter().all(|h| self.in_peace(c, h)));
-        Ok(held)
+        Ok((held, short))
     }
 
     /// Whether two groups are far enough apart for both to live there.

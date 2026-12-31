@@ -1,0 +1,27 @@
+{
+  "note": "On the highest stone it can find.",
+  "homes": {
+    "tor": 1,
+    "outcrop": 1,
+    "cairn": 0.6,
+    "boulder_field": 0.7,
+    "wall_stub": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 240,
+  "way": "perch",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "vine_goat"
+  ]
+}

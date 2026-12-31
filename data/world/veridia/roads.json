@@ -56,6 +56,7 @@
     "vanguard_of_solkara": {"sign": "Vanguard of Solkara", "guards": ["vanguard_road_shield", "vanguard_road_lancer"]},
     "hearth_clans_of_kraghold": {"sign": "Hearth-Clans", "guards": ["hearth_clan_road_warden", "hearth_clan_road_archer"]},
     "kraghold_mammoth_hunters": {"sign": "Mammoth-Hunters", "guards": ["mammoth_hunter_pathfinder", "mammoth_hunter_archer"]},
+    "keepers_of_the_rune_road": {"sign": "Keepers of the Rune-Road", "guards": ["road_sweeper", "road_gleaner"]},
     "stoneborn_thanes": {"sign": "Stoneborn Thanes", "guards": ["thane_road_warden", "thane_road_spear"]},
     "high_council_of_sylvaris": {"sign": "High Council", "guards": ["silver_bark_road_guard", "silver_bark_road_archer"]},
     "wardens_of_the_reach": {"sign": "Wardens of the Reach", "guards": ["reach_road_warden", "reach_road_archer"]},
@@ -234,7 +235,7 @@
     "rune_road": {
       "stretches": [
         {"owner": "kraghold_mammoth_hunters", "to": [2860, -6240], "ends_at": "post"},
-        {"owner": "nobody", "to": [3990, -6300], "ends_at": "banner"},
+        {"owner": "keepers_of_the_rune_road", "to": [3990, -6300], "ends_at": "banner"},
         {"owner": "stoneborn_thanes"}
       ]
     },

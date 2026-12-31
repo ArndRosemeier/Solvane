@@ -8,6 +8,62 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The wilted grass over a pit in a meadow is greener and frays out into the grass round it: seen on the real land it was still one round yellow spot.
 - The film demo can follow somebody: `whom` with a part of a camp's id (`smugglers_`).
 
+## 1.400 (2026-12-31)
+
+- **The Glacial Spine & Rune-Road is wild** (levels 38 to 48), and half of it can be walked now instead of a sixth. Its golems still sweep the old road, and whoever stands on it is dirt: here the road is not the quiet way,
+  and a stone at each end says so. Everything alive goes alone or in twos: strayed golems, small gleaners that carry off what lies about, war bears, griffins, wolves that come with the snow, and golems that get up when a storm lights their runes.
+  By night barefoot travellers with lanterns look for their boots.
+- **The Shift**, five golems that sat down beside the road and the empty place of the sixth, and **the Sweepings**, where everything that ever stood still on the road lies sorted by size: boots, wheels, travellers.
+- On some days **the Quartermaster** goes round her posts, a white war bear in the harness of an army nobody remembers; in snow and by night **the Plough** clears the pass, a golem as high as a house.
+- Six trails, one to the Buckle Thief, a griffin; Ninth Broom and One-Boot Hallgrim are two named ones more.
+- **Pits under snow**: where snow lies, a pit hides under a crust of snow, a little sunken and blue in its cracks. In every snowy region.
+- A kind of small place that finds no room for those who should change there no longer stops the game; `solvane --starts` and `--region-walk` still name it.
+
+## 1.399 (2026-12-31)
+
+- The road to the Gnollcrag Warrens goes up into the yard. It ended at a bank more than two metres high.
+
+## 1.398 (2026-12-31)
+
+- The Sundered Fjord is wild, and some of its stones are trolls. A dead one has snow on its back. The living one is warm, has none, and breathes; it gets up when you come within eight metres. At night and in falling snow they go about, and sit down wherever they stop.
+- Two ways lead down from the plateau to the sea now. From the road the Boat Way goes down to a beach where a longboat stands upright in a piece of ice, and behind the war's eastern camp another goes down to the Whale's Strand, where a bear, the trolls or a frost drake eats, whoever is strongest that day.
+- New there as well: the ten Sitting Stones (now and then somebody counts eleven), cold lights at the height of a lantern, carriers with half the village's stores, five trails, and three named beasts. On some nights eleven dead mammoths cross the Furrows.
+- For whoever builds the open land: `statue` in a camp's recipe lets a creature wait like a stone, `levels_m` lays a beach under a cliff and a way down to it, and `tools/creatures/still_figure.py` makes a prop of any creature in any pose.
+
+## 1.397 (2026-12-31)
+
+- A few shards behind the door of the Half House hung a hand's breadth over the floor. They lie on it now.
+
+## 1.396 (2026-12-31)
+
+- The Sundered Coast is wild, and everything there comes up over the edge. Scale-kin climb the rockfalls with ropes to get round the war, one or two at a time, griffins hunt white goats along the cliff, and Red-Sail wreckers hang a lamp where no harbour is.
+- By night, and in fog, gilded footmen go up and down with a lamp and look for guests. The houses they served lie in the sea. In rain and storm pieces of the storm walk about on land.
+- Two new places on the cliffs: **the Half House**, a villa whose back fell into the sea, with the table still laid, and **the Ox Larder**, where the griffins
+  built their nest of a ship.
+- Three rings of long grass lie along the edge. When the grass lies down, a gust is coming.
+- On some days the Ox-Thief flies round, a griffin as big as a barn, or a whole spear band comes up at once. Five trails, one of them to Grand Cru, the last bull of the wine terraces, who has found the cellar.
+- Both places, outcrops and a cairn belong to somebody else from day to day, and there is treasure to find now.
+
+## 1.395 (2026-12-31)
+
+- The Soot-Glass Caldera is black now: flows of real glass that shine, without the orange haze that hid them. By night whatever burns is mirrored in the ground. The Glass Company are black glass too, and no longer tin.
+- For makers: the picture tool `continent` stands on the game's own land in every view, so it shows the camps the game has.
+
+## 1.394 (2026-12-31)
+
+- Not from Here, the wave that Lost Property of the Veil-Scarred Basin sends out, can be seen coming: it is shadow now and has a look.
+
+## 1.393 (2026-12-31)
+
+- The Emerald Reef has a tide now. Twice a day the sea goes out by two metres and comes back, and with it changes who is there: Red-Sail corsairs and crabs as big as carts while it is out, Scale-Kin raiders
+  when it stands high, and at night the drowned scholars of the College with their teal lamps. Harpies and a salt puma hunt goats on the cliffs. All of them come alone or in pairs.
+- On some days an island gets up and walks: Nobody's Island, a sea turtle with a small wood on her back. On others a whole raid crosses the hook, or a lecture walks home.
+- Two sights: the Tide Organ under the cliffs west of Auntie's Acre, eleven marble pipes that sing while the sea comes in, so that one hears in the town when the raiders are due;
+  and the Last Lecture on the bar in the north-west, a drowned lecture hall that low water lays bare, with twelve listeners still in their seats.
+- Old walls and rocks belong to somebody else from tide to tide. Five trails, to a sea chest, a landing, a lost satchel and Plumstone, the orchard thief. Two more named ones: Old Low-Water and The Late Student.
+- The Red-Sail Corsairs attack on sight, as their history says. Only rogues are tolerated.
+- For makers: `low_water` and `high_water` in `active`, `sea_m` in a habitat, `tide.daily` in `events.json`, and `grows` for trees on a creature's back.
+
 ## 1.392 (2026-12-31)
 
 - The game no longer stops when a smuggler near Cinderwick takes up his crate by night (since 1.335). He carries it on his back now.

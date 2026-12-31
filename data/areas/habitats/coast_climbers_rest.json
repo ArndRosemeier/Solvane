@@ -1,0 +1,28 @@
+{
+  "note": "Between rocks, near the edge.",
+  "homes": {
+    "outcrop": 1,
+    "boulder_field": 1,
+    "gully": 0.9,
+    "tor": 0.8,
+    "meadow": 0.6,
+    "cairn": 0.5,
+    "wall_stub": 0.8,
+    "copse": 0.6,
+    "fallen_giant": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 45,
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 240,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

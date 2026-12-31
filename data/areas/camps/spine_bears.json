@@ -1,0 +1,29 @@
+{
+  "note": "Glacial Spine: a war bear on its round. Its grandmother had a rank.",
+  "id": "spine_bears",
+  "name": "Polar war bear",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "polar_war_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

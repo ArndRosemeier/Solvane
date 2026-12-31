@@ -1,0 +1,31 @@
+{
+  "note": "A dun puma that has learned to eat goat with salt on it.",
+  "id": "reef_puma",
+  "name": "Salt puma",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      70
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 2.8
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "salt_puma",
+      "level": -2,
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

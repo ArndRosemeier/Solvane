@@ -1020,8 +1020,8 @@
         "valenport_admiralty",
         "cinderwick_trade_cartels"
       ],
-      "start": "threateningly",
-      "note": "Pirates who tolerate rogues (06: Rogue starts one tier warmer)."
+      "start": "scowling",
+      "note": "Pirates, hostile to all but rogues, whom they tolerate (03 zone 24: a rogue starts one tier warmer)."
     },
     {
       "id": "hearth_clans_of_kraghold",
@@ -1072,6 +1072,7 @@
       "allies": [],
       "enemies": [
         "scalebound_broods",
+        "keepers_of_the_rune_road",
         "rime_vault_clans",
         "hearth_clans_of_kraghold"
       ],
@@ -1092,6 +1093,7 @@
       "start": "apprehensively",
       "note": "Frost-wyrms and drakes of Vaelryx. Triangle member."
     },
+    {"id": "keepers_of_the_rune_road", "name": "Keepers of the Rune-Road", "alliance": "monsters", "seat": "glacial_spine", "kind": "monsters", "allies": [], "enemies": ["stoneborn_thanes"], "start": "scowling", "note": "The star-ash golems that still sweep the Rune-Road (docs/overland/the_glacial_spine_rune_road.md). They serve nobody any more and like nobody."},
     {
       "id": "rime_vault_clans",
       "name": "Rime-Vault Clans",

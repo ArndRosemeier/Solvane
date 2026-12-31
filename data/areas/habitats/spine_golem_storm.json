@@ -1,0 +1,25 @@
+{
+  "note": "Everywhere, but only while it storms.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.8,
+    "outcrop": 0.5,
+    "boulder_field": 0.6,
+    "glade": 0.7,
+    "wood": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 150,
+  "way": "pack",
+  "active": [
+    "storm"
+  ]
+}

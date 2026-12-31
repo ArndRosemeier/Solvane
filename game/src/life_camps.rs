@@ -55,6 +55,8 @@ pub struct WorldLife {
     pub hidden: Vec<Hidden>,
     /// What of it found no spot, and why (for whoever writes a region).
     pub hidden_short: Vec<String>,
+    /// Kinds of places that should change hands and found no room, and why.
+    pub held_short: Vec<String>,
 }
 
 /// What habitat pockets keep clear of: the story pockets
@@ -315,8 +317,8 @@ fn camps_scoped(
                 .habitats
                 .get(&p.recipe)
                 .is_some_and(|h| h.way == "perch");
-            let on_silk = p.mobs.iter().any(|m| m.silk.is_some());
-            let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !on_silk);
+            let waits = p.mobs.iter().any(|m| m.silk.is_some() || m.statue.is_some());
+            let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !waits);
             let faction = p.faction.clone();
             let own = field.rounds(continent, p.level, p.at, faction.as_deref());
             let prey = eaten_by(&life, &p.recipe);
@@ -348,6 +350,7 @@ fn camps_scoped(
         clashes: plan.clashes,
         hidden: plan.hidden,
         hidden_short: plan.hidden_short,
+        held_short: plan.held_short,
         held: plan.held,
         kinds: life.kinds.clone(),
         field,
@@ -426,8 +429,8 @@ pub fn camp_from_planned(
         .is_some_and(|h| h.way == "perch");
     // A veteran ring sampled outdoors could take cave residents through rock.
     let sheltered = matches!(p.pocket.as_deref(), Some("cave" | "tunnel"));
-    let on_silk = p.mobs.iter().any(|m| m.silk.is_some());
-    let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered && !on_silk);
+    let waits = p.mobs.iter().any(|m| m.silk.is_some() || m.statue.is_some());
+    let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered && !waits);
     let faction = p.faction.clone();
     let own = field.rounds(continent, p.level, p.at, faction.as_deref());
     let prey = eaten_by(life, &p.recipe);
@@ -795,7 +798,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
                 role: m.role.unwrap_or_else(|| "folk".into()),
                 perch_y: None,
                 hangs: m.silk.map(|s| Hanging::Silk { near: s.near_m, high: s.high_m }),
-                statue: None, lies: None,
+                statue: m.statue, lies: None,
                 from: guards_from,
             })
             .collect(),

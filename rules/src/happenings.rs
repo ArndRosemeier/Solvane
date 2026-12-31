@@ -155,6 +155,29 @@ pub struct TideDef {
     /// What lies in the chest beside its one piece of gear.
     pub pearls: Riches,
     pub shores: Vec<Shore>,
+    /// The coast where the sea goes out twice a day, event or no event.
+    pub daily: DailyTide,
+}
+
+/// A coast with a tide of its own: its hours are [`solvane_base::tide::out`]'s.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DailyTide {
+    #[serde(rename = "note")]
+    _note: String,
+    /// Its middle, x and z.
+    at: [f32; 2],
+    /// How far the sea falls, metres.
+    drops_m: f32,
+    /// As low as that this near, and as ever beyond the second, metres.
+    reach_m: [f32; 2],
+}
+
+impl DailyTide {
+    /// How low the sea is at `hour`, and where.
+    pub fn ebb(&self, hour: f32) -> Ebb {
+        Ebb { at: self.at, by_m: self.drops_m * solvane_base::tide::out(hour), reach_m: self.reach_m }
+    }
 }
 
 /// `data/events.json`.

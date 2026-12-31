@@ -1,0 +1,37 @@
+{
+  "note": "Glacial Spine: when the snow comes down hard the runes light up, and the golems that sat still get up: that is the weather they were made for.",
+  "id": "spine_golem_storm",
+  "name": "Rune golems in a storm",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      3,
+      8
+    ],
+    "file_m": 3.4
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "star_ash_golem",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "road_gleaner",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}
