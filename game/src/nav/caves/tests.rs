@@ -107,24 +107,27 @@ fn one_walks_over_rooms_and_ramps_to_the_storey_that_was_meant() {
 
 #[test]
 fn a_shut_door_shuts_the_way_until_it_opens() {
-    let map = place();
+    // Two small rooms and the passage between them, with a door in it.
+    let drawn = Drawn(vec![([0., 0., 8., 8.], |_| 0.), ([8., 2., 14., 5.], |_| 0.), ([14., 0., 22., 8.], |_| 0.)]);
+    let map = Arc::new(CaveMap::grown(&drawn, [[4., 0., 4.]].into_iter(), [[1., 0., 1.]].into_iter()));
+    let (here, there) = ([4., 0., 3.5], [18., 0., 3.5]);
     let store = Arc::new(CaveStore::new(1));
     store.put(0, map.clone());
     let mut caves = Caves::default();
     caves.share(store);
-    let open = caves.between(None, LOW, HIGH);
-    let door = Solid::cuboid([32., 5., 9.5], [0.1, 1.5, 1.6], 0.);
-    caves.set_shut(vec![door]);
-    assert_eq!(caves.between(None, LOW, HIGH), WayBetween::Shut);
-    let (at, _) = walk(&mut caves, &map, LOW, HIGH);
-    assert_eq!(at, LOW, "it waits where it is");
-    assert!(caves.stranded(1, HIGH) && caves.shut_in(1));
+    let open = caves.between(None, here, there);
+    assert!(matches!(open, WayBetween::Metres(_)));
+    caves.set_shut(vec![Solid::cuboid([11., 1.5, 3.5], [0.1, 1.5, 1.6], 0.)]);
+    assert_eq!(caves.between(None, here, there), WayBetween::Shut);
+    let (at, _) = walk(&mut caves, &map, here, there);
+    assert_eq!(at, here, "it waits where it is");
+    assert!(caves.stranded(1, there) && caves.shut_in(1));
     // This side of the door nothing changed.
-    assert!(matches!(caves.between(None, LOW, [28., 2.7, 9.5]), WayBetween::Metres(_)));
+    assert!(matches!(caves.between(None, here, [9.5, 0., 3.5]), WayBetween::Metres(_)));
     caves.set_shut(vec![]);
     assert!(!caves.active(1), "it looks again");
-    assert_eq!(caves.between(None, LOW, HIGH), open);
-    assert!(Vec3::from(walk(&mut caves, &map, LOW, HIGH).0).distance(HIGH.into()) < 0.5);
+    assert_eq!(caves.between(None, here, there), open);
+    assert!(Vec3::from(walk(&mut caves, &map, here, there).0).distance(there.into()) < 0.5);
 }
 
 #[test]
