@@ -217,6 +217,11 @@ pub fn missing_files(game_root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// The lantern people and goblins carry, burning, as a prop to hang up (`prop:burning_lantern`).
+/// It hangs from its spot (0.26 m long at scale 1), so `sink_m` is minus the height of the hook.
+/// Built here, not read from a file. Its light is the dressing's own `lamp`.
+const BURNING_LANTERN: &str = "burning_lantern";
+
 /// The compass directions in which a glass tree's branches are looked for.
 const GRIP_WAYS: usize = 8;
 
@@ -388,6 +393,13 @@ pub(crate) fn load_scene_props(
     Ok(props.into_iter().collect())
 }
 
+/// The props of the small places: those read from files, and the lantern built here.
+fn pocket_props(props_root: &Path) -> EngineResult<BTreeMap<&'static str, Vec<PreparedMesh>>> {
+    let mut props = load_scene_props(POCKET_PROP_FILES, props_root)?;
+    props.insert(BURNING_LANTERN, vec![crate::lantern::lantern_mesh()?.prepare()]);
+    Ok(props)
+}
+
 /// A prop's parts as meshes, with the loader's material fixes below (the
 /// monuments place them with their masonry).
 pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> EngineResult<Vec<Mesh>> {
@@ -519,7 +531,7 @@ impl PocketAssets {
     ) -> EngineResult<Self> {
         // 1. Load & prepare all 26 QA-green AssetGenerator .glb props with full
         //    multi-material PBR & BLEND translucency (`Model::load_scene_with`).
-        let props = load_scene_props(POCKET_PROP_FILES, props_root)?;
+        let props = pocket_props(props_root)?;
 
         // 2. Load texture layers for jointed granite, travertine ledges, & Concord masonry.
         let granite_layer = crate::material_assets::layer(textures_dir.join("granite"), 2.2)?;
@@ -1940,6 +1952,9 @@ pub const LOD_FAMILIES: &[&str] = &[
 /// names the instance batch keys by. `None` for an unknown name.
 pub fn dress_target(what: &str) -> Option<(bool, &'static str)> {
     if let Some(k) = what.strip_prefix("prop:") {
+        if k == BURNING_LANTERN {
+            return Some((true, BURNING_LANTERN));
+        }
         POCKET_PROP_FILES
             .iter()
             .find(|(key, _)| *key == k)
