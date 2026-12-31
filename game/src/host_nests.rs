@@ -67,8 +67,15 @@ impl Host {
     /// whoever has come out of it.
     pub(super) fn nest_slot_out(&self, camp: usize, slot: usize) -> bool {
         let Some(part) = self.camps.get(camp).and_then(|c| c.nest.as_ref()) else { return true };
-        let there = part.from <= self.crew_density();
+        let there = part.from <= self.crew_density() && !(slot == 0 && self.nest_empty(camp));
         there && (slot == 0 || self.nests.open.get(&camp).is_some_and(|open| part.brood[slot - 1] < open.out))
+    }
+
+    /// Somebody lay there and got up, or was struck down since: nothing is left to see.
+    fn nest_empty(&self, camp: usize) -> bool {
+        let c = &self.camps[camp];
+        c.nest.as_ref().is_some_and(|n| n.gets_up)
+            && (self.nests.open.get(&camp).is_some_and(|o| o.out > 0) || self.dead_timers.contains_key(&(c.id.clone(), 1)))
     }
 
     /// The thing itself, while it stands.
@@ -213,13 +220,24 @@ impl Host {
         open.stirs = None;
         let Some((brood, slots)) = next else { return };
         (open.out, open.next) = (brood + 1, now + every_s);
-        self.crew_says(thing, CrewWord::Hatches);
+        // Whoever lay there was the thing itself.
+        let gets_up = self.camps[camp].nest.as_ref().is_some_and(|n| n.gets_up).then(|| self.rules.ai.nests.gets_up.clone());
+        let breaks = self.source(thing).is_some_and(|s| s.breaks);
+        if gets_up.is_some() {
+            self.dematerialize_unit(camp, thing, false);
+        } else {
+            self.crew_says(thing, CrewWord::Hatches);
+        }
         for slot in slots {
             if let Some(unit) = self.materialize_slot(camp, slot) {
                 self.fight.aggro(unit, foe);
+                if let Some(moment) = &gets_up {
+                    self.fight.give_status(unit, moment);
+                    self.crew_says(unit, CrewWord::GetsUp);
+                }
             }
         }
-        if self.source(thing).is_some_and(|s| s.breaks) {
+        if breaks {
             let all = self.fight.unit(thing).hp() + 1.0;
             self.fight.harm(thing, all, Cause::Status("breaks_open".into()));
             self.drain_fight();
@@ -237,6 +255,7 @@ impl Host {
         let next = self.nest_brood(camp).find(lies).map(|m| m.unit).filter(|_| up < ai.at_once);
         if let (Some(unit), Some(thing)) = (next, self.nest_stands(camp).map(|m| m.unit)) {
             self.fight.rise(unit, ai.rises_health, thing, Some(foe));
+            self.fight.give_status(unit, &self.rules.ai.nests.gets_up.clone());
         }
     }
 

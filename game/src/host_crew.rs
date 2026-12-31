@@ -45,6 +45,8 @@ pub enum CrewWord {
     CarriesOff,
     /// Not of a crew: this nest or grave opens (host_nests.rs).
     Hatches,
+    /// Somebody who lay there gets up.
+    GetsUp,
     /// Not of a crew: something is about to come out of it, for the first time and again
     /// and again until it does.
     Stirs,
@@ -67,6 +69,7 @@ impl CrewWord {
             Self::Leaves => "leaves",
             Self::CarriesOff => "carries_off",
             Self::Hatches => "hatches",
+            Self::GetsUp => "gets_up",
             Self::Stirs => "stirs",
             Self::Strains => "strains",
             Self::Drops => "drops",
