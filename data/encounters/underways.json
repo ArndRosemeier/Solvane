@@ -14,7 +14,7 @@
     {"id": "uw_quencher", "name": "Hiss, the Quencher", "at": [-1452.6, 3514], "y": -36, "mobs": [{"creature": "uw_quencher", "level": 9}], "patrol": {"route": [[0.0, 0], [0.0, 6], [0.0, 12]], "floors": [-36, -36, -36], "pause_s": [3, 6]}},
     {"id": "uw_quench_line", "name": "Hot and cold", "at": [-1432.7, 3495.7], "y": -38.95, "mobs": [{"creature": "uw_works_riveter", "level": 9, "yaw_deg": 144}]},
     {"id": "uw_pit_walk", "name": "Loose teeth", "at": [-1400.0, 3478.0], "y": -43.64, "mobs": [{"creature": "uw_belt_mite", "level": 9, "at": [1.2, 0.4], "yaw_deg": 0}, {"creature": "uw_belt_mite", "level": 9, "at": [-1.2, -0.4], "yaw_deg": 0}]},
-    {"id": "uw_split_pin", "name": "Split Pin", "at": [-1442.5, 3470.6], "y": -45, "mobs": [{"creature": "uw_split_pin", "level": 9, "yaw_deg": 90}, {"creature": "uw_belt_mite", "level": 9, "at": [1.6, 1.4], "yaw_deg": 90}]},
+    {"id": "uw_split_pin", "name": "Split Pin", "at": [-1442.5, 3470.6], "y": -45, "mobs": [{"creature": "uw_split_pin", "level": 9, "yaw_deg": 90}]},
     {"id": "uw_belt_mite", "name": "A pair of loose gears", "at": [-1450, 3510], "y": -51, "mobs": [{"creature": "uw_belt_mite", "level": 9, "yaw_deg": 90}, {"creature": "uw_belt_mite", "level": 8, "at": [1.8, 0.8], "yaw_deg": 90}]},
     {"id": "uw_belt_stall_1", "name": "A riveter in its stall", "at": [-1455.0, 3500.32], "y": -51, "mobs": [{"creature": "uw_works_riveter", "level": 10, "yaw_deg": 0, "statue": 4.5}]},
     {"id": "uw_belt_stall_2", "name": "A hand behind the belt", "at": [-1444.8, 3519.68], "y": -51, "mobs": [{"creature": "uw_works_hand", "level": 10, "yaw_deg": 180, "statue": 4.5}]},
