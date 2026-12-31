@@ -71,9 +71,15 @@ impl TrailScene {
         if view + 1 == self.views.len() && matches!(known.trail.leads, Lead::Buried(_)) && !self.host.dug_up(known, self.end) {
             self.host.apply_intent(self.who, Intent::Interact(known.buried_id(self.end)));
         }
-        for _ in 0..400 {
+        // Whoever follows it stands where the eye is, and a light has gone ahead of them.
+        let leads = known.trail.light.is_some();
+        if leads {
+            let eye = self.views[view].0;
+            self.host.put_player(self.who, [eye.x, eye.y - 2.0, eye.z], 0.0);
+        }
+        for step in 0..400 {
             self.show.update(world, &self.host, self.who, &|_| None, super::LOOKS_S)?;
-            if self.show.settled() {
+            if self.show.settled() && !(leads && step < 200) {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
