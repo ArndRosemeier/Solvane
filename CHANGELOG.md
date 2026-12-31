@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.141 (2026-12-31)
+
+- A burning hand torch lights the passage round whoever carries it, so one sees a firebrand coming in the dark.
+
 ## 1.140 (2026-12-31)
 
 - Groundwork for the new dungeons: whatever comes out of a nest, an egg sac or a grave warns first. The thing shakes and one
