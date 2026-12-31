@@ -51,6 +51,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     for (room, n) in [("room_0", 2), ("room_1", 1), ("room_3", 2), ("room_4", 3)] {
         risers(&mut k, room, n)?;
     }
+    warm_grate(&mut k)?;
     coal(&mut k)?;
     counter(&mut k)?;
     bunks(&mut k)?;
@@ -373,6 +374,26 @@ fn engine(k: &mut Works) -> EngineResult<()> {
     dial(&mut m, at(1.5, 2.36, -2.1), Vec3::new(-0.8, 0.2, -0.56).normalize(), 0.22, 3.9)?;
     beam(&mut m.bronze, at(1.5, 2., -2.1), at(1.53, 2.3, -2.06), 0.07, brass())?;
     k.lay(m, vec![room.place()])
+}
+
+/// The grate on the landing where the first two rats lie: the main runs under it, and its glow is
+/// the first warm thing one sees down here.
+fn warm_grate(k: &mut Works) -> EngineResult<()> {
+    let camp = Vec3::new(-2034.9, 16.81, 3819.64);
+    let floor = k.w.drawn_floor(camp.x, camp.y + 1., camp.z).ok_or_else(|| EngineError::InvalidValue(format!("no floor under the warm grate at {camp}")))?;
+    let (long, wide) = (0.95, 0.6);
+    let mut m = Casting::default();
+    m.light.add_box(Y * 0.02, Vec3::new(long * 2., 0.05, wide * 2.), rgb(196, 70, 14))?;
+    for side in BOTH {
+        beam(&mut m.bronze, Vec3::new(-long - 0.08, 0.05, side * wide), Vec3::new(long + 0.08, 0.05, side * wide), 0.13, dimmed(rust(), 0.55))?;
+        beam(&mut m.bronze, Vec3::new(side * long, 0.053, -wide), Vec3::new(side * long, 0.053, wide), 0.12, dimmed(rust(), 0.5))?;
+    }
+    for i in 1..10 {
+        let x = -long + long * 0.2 * i as f32;
+        beam(&mut m.bronze, Vec3::new(x, 0.07, -wide - 0.02), Vec3::new(x, 0.07, wide + 0.02), 0.05, dimmed(rust(), 0.45 + 0.05 * (i % 3) as f32))?;
+    }
+    m.lamps.push((Y * 0.55, rgb(255, 132, 58), 7., 8.));
+    k.lay(m, vec![Place::new(camp.x, floor, camp.z).with_yaw_deg(24.)])
 }
 
 /// Pipes that come out of a wall's foot and go back into it over head height,

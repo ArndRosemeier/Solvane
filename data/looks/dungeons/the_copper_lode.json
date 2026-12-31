@@ -47,6 +47,7 @@
    {"prop": "barrel", "in": "room_0", "at": [-0.7, 0.2], "yaw_deg": 0},
    {"prop": "crate_prop", "in": "room_0", "at": [-0.66, 0.05], "yaw_deg": 25},
    {"prop": "scaffold", "in": "room_0", "at": [0.55, -0.55], "yaw_deg": 140},
+   {"prop": "ore_light", "in": "room_0", "at": [-0.35, 0.45], "yaw_deg": 60, "scale": 0.9},
    {"prop": "rails", "in": "room_1", "at": [0.164, -0.55], "yaw_deg": 90.0},
    {"prop": "rails", "in": "room_1", "at": [0.164, -0.38], "yaw_deg": 90.0},
    {"prop": "rails", "in": "room_1", "at": [0.164, -0.2], "yaw_deg": 90.0},

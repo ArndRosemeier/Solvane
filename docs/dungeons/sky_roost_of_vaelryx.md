@@ -9,7 +9,7 @@ Reworked on 31 December 2026 by [the principles](PRINCIPLES.md). Shape, doors an
 | Room | What is there |
 | --- | --- |
 | The moult hall (`moult_hall`) | A shed skin one walks through. A frost drake with a fledgling. |
-| The honour guard's hall (`honor_hall`) | Drakeborn who keep the table laid: a shield and a cupbearer who throws fire at home, a shield and a horn on their round down to the gate, a bow and a shield (from normal density) up to the aerie. Aside, the guest cell with one of the guard, now and then their captain. |
+| The honour guard's hall (`honor_hall`) | Drakeborn who keep the table laid: a cupbearer who throws fire sits at home, a shield walks round the seats, a horn goes down to the gate and (from normal density) a bow up to the aerie, each with a hatchling at heel. Aside, the guest cell with one of the guard, now and then their captain. |
 | The aerie (`aerie`) | Over the sea, under the sky. The lesson: a drake on the outer perch sweeps along the west rim, and there is room to step aside. The first egg. |
 | The first bridge | A drake on the first crag sweeps over the middle of it. |
 | The egg cave (`egg_cave`) | Aside and warm. Eggs that hatch when one comes near, and the one who minds them. |
