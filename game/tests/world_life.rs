@@ -1454,6 +1454,9 @@ fn road_guards_keep_to_the_roads_of_their_owners() {
         let owner = rules().creature(&camp.mobs[0].creature).unwrap().faction.clone().unwrap();
         assert!(camp.is_watch() && camp.mobs.len() == 2 && beat.length() >= own.walk.shortest_m, "{}", camp.id);
         for (i, p) in beat.line.iter().enumerate() {
+            if c.embassy_clearance(p[0], p[1], solvane_areas::life::rules::EMBASSY_M - 1.0) {
+                astray.insert(format!("{} walks by the Circle of Nations at {p:?}", camp.id));
+            }
             // Where two roads meet, either may be the nearest.
             if i > 0 && i + 1 < beat.line.len() {
                 let near = c.road_at(p[0], p[1]).unwrap();
