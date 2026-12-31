@@ -718,7 +718,7 @@ fn every_alpha_region_has_its_named_rares() {
     }
     let alpha = solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land().continent.map).unwrap();
     for (region, life) in &alpha.regions {
-        let tracked = life.trails.iter().filter(|t| matches!(t.leads, solvane_areas::life::Lead::Named(_))).count();
+        let tracked = life.trails.iter().filter(|t| matches!(t.leads, solvane_areas::life::trails::Lead::Named(_))).count();
         if tracked > 0 {
             *per_region.entry(region.as_str()).or_default() += tracked;
         }
