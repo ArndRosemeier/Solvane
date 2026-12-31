@@ -14,6 +14,15 @@
   },
   "life_note": "No lying-down loop exists in either clip library: sleepers doze sitting.",
   "factions": {
+    "merchant_guild_of_veridia": {"peoples": {"human": 0.6, "halfling": 0.2, "dwarf": 0.1, "elf": 0.1}, "women": 0.4, "colours": {"tailored/cap": ["#6b4a22", "#50381c"], "tailored/gambeson": ["#7a5a1e", "#8a6a2a"], "tailored/tunic": ["#7a5a1e"], "tailored/mantle": ["#5a1f2a", "#6e2a34"], "tailored/hose": ["#3a342c", "#4a3f30"]}},
+    "hearth_clans_of_kraghold": {"peoples": {"giantkin": 1.0}, "women": 0.45, "colours": {"tailored/gambeson": ["#7a4a2c", "#6a3f28"], "tailored/tunic": ["#8a5a34", "#74482c"], "tailored/jerkin": ["#4a3422"], "tailored/mantle": ["#a8927a", "#8c755c"], "tailored/hose": ["#40382e"]}},
+    "kraghold_mammoth_hunters": {"peoples": {"giantkin": 1.0}, "women": 0.45, "colours": {"tailored/tunic": ["#6a5a48", "#5a4a3a"], "tailored/jerkin": ["#5a3a24", "#4a2e1c"], "tailored/cap": ["#6a5644"], "tailored/mantle": ["#c4b49a", "#a08c70"], "tailored/hose": ["#3a322a"]}},
+    "high_council_of_sylvaris": {"peoples": {"elf": 0.95, "human": 0.05}, "women": 0.5, "colours": {"tailored/tunic": ["#c8cfd8", "#aeb8c6"], "tailored/jerkin": ["#5a6678"], "tailored/mantle": ["#34507a", "#2c4468"], "tailored/hose": ["#8a92a0", "#6e7686"]}},
+    "wardens_of_the_reach": {"peoples": {"elf": 0.6, "sylvan": 0.4}, "women": 0.5, "colours": {"tailored/tunic": ["#4a5e3c", "#3c5040"], "tailored/jerkin": ["#4c3a24"], "tailored/mantle": ["#2e4a3c", "#3a5a34"], "tailored/hose": ["#3e3a2c"]}},
+    "high_thanes_of_khaz_durn": {"peoples": {"dwarf": 1.0}, "women": 0.35, "colours": {"tailored/gambeson": ["#3a4658", "#4a3a30"], "tailored/mantle": ["#8a6a24", "#a07c2e"], "tailored/hose": ["#2e2c2c", "#3a342e"]}},
+    "singers_of_the_deep_root": {"peoples": {"sylvan": 0.9, "elf": 0.1}, "women": 0.5, "colours": {"tailored/tunic": ["#6a6a34", "#7a5a2e", "#56683a"], "tailored/mantle": ["#b08430", "#8a7a34"], "tailored/hose": ["#4a3e28"]}},
+    "ironspine_delvers": {"peoples": {"dwarf": 1.0}, "women": 0.35, "colours": {"tailored/cap": ["#4a4038", "#5a4a34"], "tailored/gambeson": ["#6a4a34", "#5a4034"], "tailored/mantle": ["#3e4a4e", "#54483a"], "tailored/hose": ["#2e2a28"]}},
+    "drakeborn_rim_rangers": {"peoples": {"drakeborn": 1.0}, "women": 0.5, "colours": {"tailored/tunic": ["#5a6a3a", "#6a5a2e"], "tailored/jerkin": ["#4a3420"], "tailored/mantle": ["#a8622a", "#8a4a24"], "tailored/hose": ["#3a3226"]}},
     "red_sail_corsairs": {"peoples": {"goblin": 1.0}, "women": 0.42, "colours": {"tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"], "tailored/tunic": ["#a24038", "#832c27"], "tailored/mantle": ["#411d22", "#da953a"], "tailored/hose": ["#312634"], "tailored/belt": ["#90572a"]}},
     "order_of_the_weeping_censer": {"peoples": {"human": 1.0}, "women": 0.6, "colours": {"tailored/robe": ["#8d8896", "#7f7a8a", "#9a949c"], "tailored/mantle": ["#5d4a78", "#524269"], "tailored/cap": ["#cfcabd", "#c2bcae"], "tailored/tunic": ["#8a8690", "#7b7684"], "tailored/jerkin": ["#4a4252", "#54485e"], "tailored/hose": ["#5b5860"], "tailored/belt": ["#3a2f2c"], "tailored/boots": ["#2e2826"]}},
     "ossuary_court": {"peoples": {"human": 1.0}, "women": 0.5, "colours": {"tailored/cap": ["#b9b3a2", "#a8a292"], "tailored/tunic": ["#5e1f2c", "#511a27"], "tailored/jerkin": ["#1f1d22", "#27242a"], "tailored/hose": ["#77746d", "#69665f"], "tailored/robe": ["#24222a", "#2c2832", "#4a1c28"], "tailored/belt": ["#2a2320"], "tailored/mantle": ["#2f2a28", "#3a3431"]}},
@@ -779,6 +788,255 @@
       "off": "recurve",
       "wear": [
         ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "valenport_road_guard": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm"],
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
+      ]
+    },
+    "valenport_road_archer": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]
+      ]
+    },
+    "yeomanry_road_watch": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]
+      ]
+    },
+    "yeomanry_road_archer": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
+      ]
+    },
+    "shire_road_warden": {
+      "style": "one_hand",
+      "main": "club",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "shire_road_archer": {
+      "style": "ranged",
+      "off": "recurve",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "pineward_road_ranger": {
+      "style": "one_hand",
+      "main": "longsword_1h",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "pineward_road_archer": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]
+      ]
+    },
+    "guild_road_guard": {
+      "style": "one_hand_shield",
+      "main": "longsword_1h",
+      "off": "kite_shield",
+      "wear": [
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"],
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm"]
+      ]
+    },
+    "guild_road_archer": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
+      ]
+    },
+    "iron_tusk_road_guard": {
+      "style": "two_hand",
+      "main": "greataxe",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]
+      ]
+    },
+    "iron_tusk_road_archer": {
+      "style": "ranged",
+      "off": "recurve",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "vanguard_road_shield": {
+      "style": "one_hand_shield",
+      "main": "scimitar",
+      "off": "buckler",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
+      ]
+    },
+    "vanguard_road_lancer": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm"]
+      ]
+    },
+    "hearth_clan_road_warden": {
+      "style": "two_hand",
+      "main": "greataxe",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
+      ]
+    },
+    "hearth_clan_road_archer": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "mammoth_hunter_pathfinder": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "mammoth_hunter_archer": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]
+      ]
+    },
+    "thane_road_warden": {
+      "style": "two_hand",
+      "main": "maul",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "thane_road_spear": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "silver_bark_road_guard": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm"]
+      ]
+    },
+    "silver_bark_road_archer": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "reach_road_warden": {
+      "style": "one_hand",
+      "main": "longsword_1h",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "reach_road_archer": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "khaz_durn_road_guard": {
+      "style": "one_hand_shield",
+      "main": "mace_1h",
+      "off": "kite_shield",
+      "wear": [
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm"],
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
+      ]
+    },
+    "khaz_durn_road_hammer": {
+      "style": "two_hand",
+      "main": "maul",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm"]
+      ]
+    },
+    "deep_root_path_keeper": {
+      "style": "staff",
+      "main": "quarterstaff",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
+      ]
+    },
+    "deep_root_archer": {
+      "style": "ranged",
+      "off": "recurve",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
+      ]
+    },
+    "ironspine_road_guard": {
+      "style": "one_hand_shield",
+      "main": "axe_1h",
+      "off": "buckler",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]
+      ]
+    },
+    "ironspine_road_hammer": {
+      "style": "two_hand",
+      "main": "maul",
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
+      ]
+    },
+    "rim_road_ranger": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+      ]
+    },
+    "rim_road_archer": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
         ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
       ]
     },

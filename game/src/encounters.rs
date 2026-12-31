@@ -292,7 +292,12 @@ impl Camp {
     /// Whether these are guards at work, of a town or of a road: foes of
     /// every monster and outlaw, too.
     pub fn is_watch(&self) -> bool {
-        self.watch.is_some() || self.beat.is_some()
+        self.watch.is_some() || self.beat.as_ref().is_some_and(|b| !b.foes)
+    }
+
+    /// Whether mob `i` carries the lantern of a pair on the road at night.
+    pub(crate) fn lights_the_way(&self, i: usize) -> bool {
+        self.watch.is_none() && self.is_watch() && i == 0
     }
 
     /// Whether what stands at `p` is on the ground these guards keep.

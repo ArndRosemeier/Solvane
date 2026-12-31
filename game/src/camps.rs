@@ -140,7 +140,7 @@ pub struct CampPlan {
 }
 
 /// Faction-specific banner tint (sRGB) for `prop_camp_banner.glb`.
-fn faction_tint(faction: Option<&str>) -> Color {
+pub(crate) fn faction_tint(faction: Option<&str>) -> Color {
     match faction.unwrap_or("") {
         f if f.contains("redjaw") || f.contains("blood") => rgb(188, 56, 44),
         f if f.contains("bandit") || f.contains("briar") || f.contains("cliff") => rgb(142, 62, 46),

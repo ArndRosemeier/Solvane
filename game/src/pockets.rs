@@ -1023,6 +1023,11 @@ impl PocketWorld {
             spawn_milestone(world, ms, height, &mut batch)?;
             inspectables.push(milestone_inspectable(ms));
         }
+        for f in &plan.wayfinding.flags {
+            let [x, z] = f.at;
+            let place = Place::new(x, height(x, z) - 0.05, z).with_yaw_deg(f.yaw_deg);
+            batch.prop("camp_banner", place.with_tint(crate::camps::faction_tint(Some(&f.faction))));
+        }
 
         batch.flush(world, assets)?;
         for f in &floaters {
@@ -1311,8 +1316,9 @@ pub fn signpost_inspectable(sp: &Signpost, made: &str) -> Inspectable {
     let mut lines = Vec::with_capacity(sp.arms.len());
     for arm in &sp.arms {
         lines.push(format!(
-            "{} — {} ({})",
+            "{} — {}{} ({})",
             arm.label,
+            if sp.border { "for " } else { "" },
             format_distance(arm.distance_m),
             cardinal_name(arm.yaw_deg)
         ));
@@ -1321,7 +1327,7 @@ pub fn signpost_inspectable(sp: &Signpost, made: &str) -> Inspectable {
         id: sp.id.clone(),
         at: sp.at,
         prompt_label: "Road Signpost".into(),
-        title: "Crossroads Signpost".into(),
+        title: if sp.border { "Whose Road This Is" } else { "Crossroads Signpost" }.into(),
         subtitle: made.into(),
         body: lines.join("\n"),
     }

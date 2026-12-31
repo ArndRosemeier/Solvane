@@ -435,6 +435,9 @@
     "f": {"effort": "voice/human_f_effort", "hurt": "voice/human_f_hurt", "death": "voice/human_f_death", "shout": "voice/human_f_shout"}
   },
   "person_fall": "combat/body_fall",
+  "treads": {
+    "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120}
+  },
   "families": {
     "gnoll": {"swing": "combat/swing_blade", "surface": "leather", "fall": "combat/body_fall", "attack": "voice/gnoll_attack", "hurt": "voice/gnoll_hurt", "death": "voice/gnoll_death", "aggro": "voice/gnoll_aggro", "far": "voice/gnoll_howl"},
     "humanoid": {"swing": "combat/swing_blade", "surface": "leather", "fall": "combat/body_fall", "attack": "voice/human_m_effort", "hurt": "voice/human_m_hurt", "death": "voice/human_m_death", "aggro": "voice/human_m_shout"},
