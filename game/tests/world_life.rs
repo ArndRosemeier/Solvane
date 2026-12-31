@@ -720,7 +720,7 @@ fn every_alpha_region_has_its_named_rares() {
     // The regions opened later (0.6) have life but no named rares yet.
     assert_eq!(per_region.len(), 13);
     for (region, n) in per_region {
-        let expected = if region == "cinderwick_the_brass_quays" { 7 } else { 2 };
+        let expected = if region == "cinderwick_the_brass_quays" { 6 } else { 2 };
         assert_eq!(n, expected, "{region}");
         assert!(!alpha.regions[region].life.is_empty(), "{region}");
     }
@@ -1370,6 +1370,12 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
     let mut by_region = std::collections::BTreeMap::<&str, usize>::new();
     for (i, h) in life.hidden.iter().enumerate() {
         *by_region.entry(&h.region).or_default() += 1;
+        let road = c.road_at(h.at[0], h.at[1]).map_or(f32::MAX, |r| r.distance - r.width_m * 0.5);
+        assert!(road > 3., "{} lies on a road", h.id);
+        if h.is == HiddenIs::Cart {
+            assert!(h.camp.is_empty());
+            continue;
+        }
         let camp = life.camps.iter().find(|k| k.id == h.camp).unwrap_or_else(|| panic!("{} is nobody's", h.id));
         if std::env::var_os("HIDDEN").is_some() {
             let near = c.map.places.iter().min_by(|a, b| flat::dist(a.at, h.at).total_cmp(&flat::dist(b.at, h.at))).unwrap();
@@ -1377,8 +1383,6 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
         }
         assert!(life.hidden[..i].iter().all(|o| flat::dist(o.at, h.at) >= HIDDEN_GAP_M), "{} lies near another", h.id);
         assert!(!camp.starter);
-        let road = c.road_at(h.at[0], h.at[1]).map_or(f32::MAX, |r| r.distance - r.width_m * 0.5);
-        assert!(road > 3., "{} lies on a road", h.id);
         if matches!(h.is, HiddenIs::Ambush(_)) {
             assert!(camp.mobs.len() <= AMBUSH_MOST as usize, "{}", h.id);
         } else {
@@ -1405,6 +1409,8 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
             }
         }
         println!("{} ({}) at {:?}:", p.id, p.region, p.at);
+        let on = |day: u64| [12.0, 0.0].map(|h| p.holder(life_camps::SEED, day, h, Default::default()).map_or("-".into(), |i| i.to_string()));
+        println!("  day and night from day 0 on: {}", (0..12).map(|d| on(d).join("/")).collect::<Vec<_>>().join(" "));
         for (h, n) in p.who.iter().zip(&came) {
             let who: Vec<String> = h.camps.iter().map(camp)
                 .map(|c| format!("{} {:?}", c.name, c.mobs.iter().map(|m| m.level).collect::<Vec<_>>())).collect();
@@ -1452,6 +1458,9 @@ fn road_guards_keep_to_the_roads_of_their_owners() {
         let owner = rules().creature(&camp.mobs[0].creature).unwrap().faction.clone().unwrap();
         assert!(camp.is_watch() && camp.mobs.len() == 2 && beat.length() >= own.walk.shortest_m, "{}", camp.id);
         for (i, p) in beat.line.iter().enumerate() {
+            if c.embassy_clearance(p[0], p[1], solvane_areas::life::rules::EMBASSY_M - 1.0) {
+                astray.insert(format!("{} walks by the Circle of Nations at {p:?}", camp.id));
+            }
             // Where two roads meet, either may be the nearest.
             if i > 0 && i + 1 < beat.line.len() {
                 let near = c.road_at(p[0], p[1]).unwrap();

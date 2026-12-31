@@ -47,19 +47,13 @@ All can start at once.
 
 ## A. Tracks and buried things
 
-- **A trail** has a maker (one of the region's creatures, or people), a number of them, a start, an end and a `cunning`: the fixed value
-  from which one sees it at all. Whoever has less sees nothing, in no way. This differs on purpose from every other hidden thing.
-- **To be seen on the ground:** prints of a few sorts (paw, claw, hoof, boot, a dragged thing, a slither), laid along the
-  way as marks on the land, a few hundred metres long, clearer near the end. Only the player who may see them sees them, also in a
-  group. Some makers leave other signs beside it: hair on a branch, dung, a broken twig, a drop of blood.
-- **To be read:** near a print, one short line says who, how many, which way and how fresh. Close, not from afar.
-- **Fresh and old:** a trail is there for some hours of the game's clock, then another one is. Rain washes prints away (order E tells you),
-  snow keeps them.
-- **Ends:** a rare named beast, up only while its trail is there (`rares.json`, `host_named.rs`); a lair; something buried
-  (goods by `Rules::loot`, a new source if none fits), which one digs out at a clue everybody can see; a ledge, a hidden small place.
-- Cunning by level and class: print what a level 5, 20 and 50 character of the lowest and the highest cunning class has, and propose three steps
-  (easy, sharp, rare) from it. A thief should see at level 10 what a warrior sees at 30.
-- Tracking skills of the classes (`senses` in `data/perception.json`) should help here too.
+Built ([trails](trails.md)): `trails` in the region's file. A trail lies for 10 hours of the clock and is made anew 6 hours later, from another
+side and to its next end. Prints of six sorts, pressed grass and four signs show it to whoever has the cunning (`easy`, `sharp` and `rare`,
+measured on the level of the land), each for themselves. A line reads it. At its end waits a named beast, a lair, something buried or a place.
+Rain washes prints away. `where_a_trail_may_end` lists the places of a region that have room for one.
+
+Two examples lie near Cinderwick: `cove_crate` and `sailcloth`. Nobody has played either yet: whether one notices a trail in time while riding,
+and whether an hour with half a dozen of them in a region is too much, is open.
 
 ## B. Pits, snares and ambushes
 
@@ -93,22 +87,16 @@ at night, signposts and banners where the owner changes, and now and then a pair
 
 ## D. Places that change hands
 
-First slice built: who is there, by day and by night ([holders](holders.md)). Still to come: what one sees of them from outside, and camp sites.
+Built: [holders](holders.md) says how to write it. `holders` in a region's file gives a kind of pocket, a place of the map or a story
+pocket two to four groups by weight, hours and weather, and how often nobody is there. Each has a `sign` that one sees from outside, and what
+they leave behind lies in the empty place. A place's own people stay while a quest hunts them, and named ones never live in one.
 
-- **`holders`** on a place, a story pocket or a camp site: two to four groups by weight, each with the times it can be there (order E adds
-  weather) and what one sees from outside when it is at home: smoke, a banner, webs, bones, a light, birds over it.
-- **Who is there** follows from the world's seed and the day, by day and by night. It changes only while no player is near (the camp
-  sleeps), so nobody ever sees a swap. Killed holders stay dead as today; the next change brings others.
-- **Dressing** belongs to the holder: a small set for each kind of holder (people, the dead, beasts, spiders, drakes) that is laid
-  out and taken away with it. Prepare it off the main thread.
-- **Quests and stories win:** a place that a quest needs keeps its people as long as somebody in the group has that quest, and named ones never move out.
-- **The wild itself moves on.** Measured near Cinderwick (order H): the same walk a day later meets 0 to 3% other groups, because only a few places have
-  holders. So ordinary wild groups change with the day as well, without a line in any region's file: a group's spot has two or three sites and some of
-  the kinds that its habitat allows there, and the world's clock draws. Aim at a third of the groups being other ones, or elsewhere, on the next day. As many
-  groups as before, the same levels. Quest targets, named ones, story groups, held places and the start towns' inner bands stay where they are.
-- **Nobody at home** is a result too, now and then, with what the last ones left behind.
-- Levels follow the land, as for every camp.
-- Print which places of all regions could use it (ruins, pockets, wells, camps that never change), as a start for the region agents.
+- The ordinary groups of the wild move on by themselves, a third of the land each morning ([holders](holders.md#the-ordinary-groups-of-the-wild)). Nothing to write
+  into a region's file; `wild_stays_days` in `ai.json` says how long they stay.
+- Which places of a region could use it, and who could live there: `python3 tools/held_places.py <region id>`.
+- Only Cinderwick has one so far: a broken wall south of the town.
+- Not built: a camp with tents of its own that is not on the map (`own` works for one that is), a banner, birds over a place.
+- Pictures of every sign without the game: `game/examples/held_signs.rs`. Nobody has played it yet.
 
 ## E. Weather, night and vents: built
 

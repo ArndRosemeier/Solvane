@@ -308,7 +308,7 @@ impl Host {
         for d in &w.dead {
             let Some(&c) = self.camp_ids.get(&d.camp) else {
                 // Both generated and fixed camps can be cold at restore time.
-                if (self.cold_ids.contains(&d.camp) || d.camp.starts_with("watch_")
+                if (self.cold_ids.contains(&d.camp) || d.camp.starts_with("watch_") || d.camp.starts_with(super::trails::CAMP_PREFIX)
                     || d.camp.starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX))
                     && d.respawn_in_s > 0.0
                 {
@@ -469,7 +469,7 @@ mod tests {
                 role: "folk".into(),
                 perch_y: None,
                 hangs: None,
-                statue: None,
+                statue: None, lies: None,
                 from: None,
             }],
         }

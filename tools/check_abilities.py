@@ -37,7 +37,7 @@ def production(path):
     # The inline test modules can call Fight directly to set up scenarios.
     text = path.read_text(encoding="utf-8")
     text = re.sub(r"(?m)//[^\n]*", "", text)
-    return re.sub(r"(?ms)^#\[cfg\(test\)\]\s*mod \w+\s*\{.*?^\}", "", text)
+    return re.sub(r"(?ms)^#\[cfg\(test\)\]\s*(?:pub(?:\([^)]*\))? )?mod \w+\s*\{.*?^\}", "", text)
 
 
 def caller(text, match):
@@ -48,7 +48,7 @@ def caller(text, match):
 def check():
     fight = production(ROOT / "rules/src/fight.rs")
     # Fight's private helpers are also visible in its child modules.
-    test_modules = set(re.findall(r"#\[cfg\(test\)\]\s*mod (\w+);", fight))
+    test_modules = set(re.findall(r"#\[cfg\(test\)\]\s*(?:pub(?:\([^)]*\))? )?mod (\w+);", fight))
     children = [path for path in (ROOT / "rules/src/fight").rglob("*.rs")
                 if path.stem not in test_modules]
     private = set(CALLERS) - {"use_ability"}
@@ -90,6 +90,7 @@ def check():
     harm_sites = {
         ("game/src/host_swim.rs", "breath_tick", "harm"),
         ("game/src/host_fall.rs", "fall_hurts", "harm"),
+        ("game/src/host_traps.rs", "hurt_by", "harm"),  # a fall into a covered pit of the open land
         ("game/src/host_lava.rs", "lava_tick", "harm"),
         ("game/src/host_cheat.rs", "cheat_wound", "harm"),
         # The ability sweep's bench (SOLVANE_DEMO=abilities): wounds before a

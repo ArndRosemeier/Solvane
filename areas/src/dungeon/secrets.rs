@@ -72,7 +72,7 @@ impl Secret {
         let frame = Frame::new(self.at, self.yaw_deg);
         let (half, two_sided) = match self.is {
             Hides::Wall => (FALSE_WALL_M * 0.5, true),
-            Hides::Tripwire => (0., true),
+            Hides::Tripwire | Hides::Pit | Hides::Snare => (0., true),
             Hides::Bottom => (0.3, false),
             Hides::Stone | Hides::Writing => (0.15, false),
         };
@@ -90,6 +90,7 @@ impl Secret {
             Hides::Bottom => 0.2,
             Hides::Writing => WRITING_UP_M,
             Hides::Tripwire => WIRE_UP_M,
+            Hides::Pit | Hides::Snare => 0.1,
         };
         let [x, y, z] = self.before(from, if low { 0.5 } else { 0. });
         [x, y + up, z]

@@ -18,6 +18,8 @@
 //! - `window`: six views through a chalk arch on the Suncoast road.
 //! - `window_ride`: stream continuously through the same breach at CONT_SPEED.
 //! - `place`: from `CONT_FROM`'s road, looking at the place (`CONT_TO`).
+//! - `trail`: along a trail of the open land (`CONT_TRAIL=<region>/<id>`), CONT_HERO_FRAMES
+//!   frames a view: three places of its way from behind and from close by, and its end twice.
 //! - `CONT_EYE` / `CONT_LOOK` = "x,z,height above ground": any camera.
 //! - `CONT_FAR`: metres of view distance (6000; a look sweep of the game draws 1500).
 //!
@@ -171,6 +173,11 @@ fn list_fires(near: &str, camps: &[solvane_game::encounters::Camp]) -> EngineRes
     Ok(())
 }
 
+/// Which view of a trail a frame shows.
+fn trail_view(frame: u64, views: usize) -> usize {
+    ((frame.saturating_sub(1) / num("CONT_HERO_FRAMES", 40.0).max(1.0) as u64) as usize).min(views - 1)
+}
+
 fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
@@ -280,6 +287,12 @@ fn main() -> EngineResult<()> {
         Some("ultra") => Quality::Ultra,
         _ => Quality::High,
     };
+    let mut trail = (view == "trail")
+        .then(|| {
+            let of = setting("CONT_TRAIL").unwrap_or_else(|| "cinderwick_the_brass_quays/cove_crate".into());
+            solvane_game::trails::scene::TrailScene::new(&data, &c, &of).map_err(bad)
+        })
+        .transpose()?;
     let settings = Settings::default()
         .window(WIDTH, HEIGHT)
         .vsync(false)
@@ -426,6 +439,10 @@ fn main() -> EngineResult<()> {
             let ground = |p: [f32; 2]| c.height(p[0], p[1]);
             let (eye, look) = match view.as_str() {
                 "window" => window_camera(frame_no, ground),
+                "trail" => {
+                    let views = trail.as_ref().map_or(&[][..], |t| &t.views);
+                    views[trail_view(frame_no, views.len())]
+                }
                 "window_ride" => {
                     if !frame.first {
                         flown += speed.max(1.) * frame.dt;
@@ -657,6 +674,7 @@ fn main() -> EngineResult<()> {
             let jump = match view.as_str() {
                 "window" => 1.,
                 "dive" => 22.,
+                "trail" => 40.,
                 _ => 200.,
             };
             if last_eye.is_none_or(|l| (l - eye).length() > jump) {
@@ -675,6 +693,10 @@ fn main() -> EngineResult<()> {
                 }
             }
             last_eye = Some(eye);
+            if let Some(trail) = &mut trail {
+                let k = trail_view(frame_no, trail.views.len());
+                trail.update(world, k)?;
+            }
 
             let region = c.map.regions[c.region_index(eye.x, eye.z)].id.clone();
             writeln!(

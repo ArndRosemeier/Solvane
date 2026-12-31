@@ -12,6 +12,7 @@ use engine::glam::Vec3;
 use solvane_areas::{
     continent::Continent,
     dungeon::{ChestLook, DoorSpec},
+    life::traps::Hidden,
     life::walk_ok,
     noise::{hash3, Rng},
     overland_cells::{passage_homes, sheltered_floor, OverlandGuidelines},
@@ -359,18 +360,32 @@ pub(crate) fn fixed(c: &Continent, rules: &Rules) -> Result<Vec<Cache>, String> 
     Ok(caches)
 }
 
+/// The chests that lie in the open where somebody waits for whoever opens them, and the load of an
+/// honest trader's cart.
+fn lures(c: &Continent, hidden: &[Hidden], rules: &Rules) -> Result<Vec<Cache>, String> {
+    let chests = hidden.iter().filter_map(|h| Some((h, super::ambush::chest_of(h)?)));
+    chests
+        .map(|(h, own)| {
+            let [x, _, z] = engine::prelude::Place::new(h.at[0], 0., h.at[1]).with_yaw_deg(h.yaw_deg).to_matrix().transform_point3(own).to_array();
+            let look = CacheLook::Kept(ChestLook::SeaChest);
+            Fixed { id: &format!("{}/chest", h.id), at: [x, c.drawn_height(x, z), z], yaw_deg: h.yaw_deg + 180., level: h.level, look, salt: 0x4C_55_52_45 }.fill(c, rules)
+        })
+        .collect()
+}
+
 impl DelveSetPlan {
     pub fn add_treasure(
         &mut self,
         c: &Continent,
         guide: &OverlandGuidelines,
-        camps: &[Camp],
-        plans: &[CampPlan],
+        (camps, plans): (&[Camp], &[CampPlan]),
+        hidden: &[Hidden],
         rules: &Rules,
         path: &Path,
     ) -> Result<(), String> {
         let mut caches = survey(c, guide, camps, plans, rules, path)?;
         caches.extend(fixed(c, rules)?);
+        caches.extend(lures(c, hidden, rules)?);
         if caches.iter().any(|cache| cache.look == CacheLook::PayChest) {
             self.pay_chest = Some(crate::towns::pay_chest().map_err(|e| e.to_string())?);
         }
@@ -445,6 +460,7 @@ impl DelveSetPlan {
         self.rules.sites.push(SiteRules {
             drops: vec![],
             secrets: vec![],
+            traps: vec![],
             levels: Default::default(),
             id: "sylvaris".into(),
             treasure_level: 36,

@@ -7,7 +7,7 @@
 //! the land ([`Trail::round`]), which of its ends it leads to, and the way there
 //! ([`Trail::way`]). Every machine works out the same, so nothing is sent or saved.
 
-use super::{along, dist, walk_ok, LifeData, StarterRings};
+use super::{along, dist, land_level, make, walk_ok, LevelField, LevelsOf, LifeData, PlannedCamp, StarterRings};
 use crate::continent::Continent;
 use crate::noise::{fbm2, hash3, Rng};
 use crate::world::{Region, WorldMap, P2};
@@ -303,6 +303,14 @@ impl LifeData {
     /// All trails, with the region each belongs to.
     pub fn all_trails(&self) -> impl Iterator<Item = (&str, &Trail)> {
         self.regions.iter().flat_map(|(id, r)| r.trails.iter().map(move |t| (id.as_str(), t)))
+    }
+
+    /// Who lives at the end `at` of a trail that leads to a lair: a camp of
+    /// `recipe` at the level of its land. `None` where that kind does not fit.
+    pub fn lair(&self, c: &Continent, field: &LevelField, levels: LevelsOf, recipe: &str, at: P2, seed: u64) -> Option<PlannedCamp> {
+        let ri = c.region_index(at[0], at[1]);
+        let level = land_level(field, c, at);
+        make(c, field, self.recipes.get(recipe)?, &c.map.regions[ri], ri, 0, at, level, seed, levels, None, None)
     }
 
     /// Where a trail may lie: not in the innermost band of a start town's ring.
