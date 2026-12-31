@@ -7,7 +7,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The wood round Sylvaris has a life of its own: white hinds graze in its clearings, and everybody there hunts them. Lynx go alone, spiders sit under the fallen giants, poachers go
   from snare to snare by day and with a lamp at night. A light on the road is the council's guard, a light among the trees is a poacher.
-- Fallen giants and rocks there change hands: a lynx one day, spiders at night, poachers another day, now and then nobody.
+- Fallen giants there change hands: a lynx one day, spiders at night, poachers another day, now and then nobody.
 - Five trails to follow, from a dragged hide to a postrunner who never came to the harbour. Two lead to the Letter Opener and the Vellum Widow.
 - On some days something very large goes through the wood: a grey hart as high as a house in the half light, or the mother of the deadfall spiders at night.
 - The High Council of Sylvaris and the Cliff-Bandits are enemies now; one may come upon their guards and poachers in a fight.
