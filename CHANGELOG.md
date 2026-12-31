@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.327 (2026-12-31)
+
+- For makers: a region's own version of a hunter may keep the whole list of what it eats; the test asks that one kind of it lives there, so main passes its check again.
+- The Cliff-Bandits and Valenport's guards are enemies, so their skirmish on the road is really fought.
+
 ## 1.326 (2026-12-31)
 
 - The game starts again: Korr of the Lost Clutch now waits only at the end of its trail, and no longer in a pack of hatchlings too.
