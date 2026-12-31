@@ -3,15 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **Duskhollow Keep has a household again** (level 15 to 26, in Duskhollow Fen). Servants hurry along behind the oak panels in its walls; one
-  hears them, and then the panel flies open. The eastern stair has a new landing, and from it one gets below stairs: the great kitchen with its
-  cook, the servants' hall, the wine cellar. Whoever looks into the ways behind the panels finds more than servants, and the way by which the
-  only survivor got out is still there.
-- The Mist Ferry Cellars: two lanterns hang beside the bell, and the waiting dead look colder.
-- For makers: `wall_panel` puts a panel into the mouth of any passage (docs/dungeons/nests.md).
-
 ## 1.197 (2026-12-31)
 
 - The Shattered Sump of Korrath: the garden at the bottom lies in the dark until the well breathes out, and then every stone beast in it
