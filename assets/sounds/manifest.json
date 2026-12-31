@@ -4294,6 +4294,22 @@
    "take": "nest/opens_wall.t3",
    "mode": "one"
   },
+  "nest/opens_water_1.ogg": {
+   "seconds": 2.2,
+   "peak_db": -7.1,
+   "rms_db": -24.4,
+   "prompt": "The sound of somebody rising out of shallow water all at once, one big wet splash and water streaming off soaked clothes in a stone vault, no voices, no music",
+   "take": "nest/opens_water.t1",
+   "mode": "one"
+  },
+  "nest/opens_water_2.ogg": {
+   "seconds": 2.2,
+   "peak_db": -6.0,
+   "rms_db": -24.9,
+   "prompt": "The sound of somebody rising out of shallow water all at once, one big wet splash and water streaming off soaked clothes in a stone vault, no voices, no music",
+   "take": "nest/opens_water.t2",
+   "mode": "one"
+  },
   "nest/stirs_boat_1.ogg": {
    "seconds": 3.0,
    "peak_db": -15.3,
@@ -4396,6 +4412,22 @@
    "rms_db": -31.3,
    "prompt": "The sound of loose stones trembling and rattling in a mine wall while something digs behind it, muffled scraping, grit and pebbles trickling down, growing stronger, no voices, no music",
    "take": "nest/stirs_wall.t3",
+   "mode": "one"
+  },
+  "nest/stirs_water_1.ogg": {
+   "seconds": 3.4,
+   "peak_db": -12.9,
+   "rms_db": -29.9,
+   "prompt": "The sound of shallow water in a stone cellar beginning to bubble, froth and foam as something heavy turns over under the surface, wet gurgling growing stronger, no voices, no music",
+   "take": "nest/stirs_water.t1",
+   "mode": "one"
+  },
+  "nest/stirs_water_2.ogg": {
+   "seconds": 3.4,
+   "peak_db": -14.0,
+   "rms_db": -30.3,
+   "prompt": "The sound of shallow water in a stone cellar beginning to bubble, froth and foam as something heavy turns over under the surface, wet gurgling growing stronger, no voices, no music",
+   "take": "nest/stirs_water.t2",
    "mode": "one"
   },
   "portal/channel_1.ogg": {
