@@ -10,6 +10,7 @@ back) to game/assets/props/veyn/, and game/assets/creatures/creature_sickbed.glb
 import numpy as np
 from PIL import Image
 
+import shrouded
 import thing_body
 
 ROWS, COLS = 118, 64
