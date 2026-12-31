@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.363 (2026-12-31)
+
+- Dungeon minimaps fill in as you explore. Rock, walls and closed doors hide rooms and their markers until you can see inside. Your character remembers the routes you have found across visits.
+
 ## 1.362 (2026-12-31)
 
 - The drowned crew now covers the full range of the Brass Quays on its own. Mist-wraiths no longer put classes without magic at a disadvantage there.
