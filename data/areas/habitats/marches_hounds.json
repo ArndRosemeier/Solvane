@@ -1,0 +1,27 @@
+{
+  "note": "Where the hinds graze: clearings and the edges of the dying birch woods.",
+  "homes": {
+    "meadow": 1,
+    "wood_edge": 0.8,
+    "wood": 0.5,
+    "glade": 0.8,
+    "outcrop": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 80,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 200,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "swollen_hind"
+  ]
+}

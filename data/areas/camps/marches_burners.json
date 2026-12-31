@@ -1,0 +1,40 @@
+{
+  "note": "An inquisitor and a sun-priest walk the Blight Road from first light with a can of oil, and burn whoever did not get home in time (Ashen Marches alone).",
+  "id": "marches_burners",
+  "name": "Dawnwarden burners",
+  "faction": "dawnwarden_inquisitors",
+  "patrol": {
+    "legs": [
+      2,
+      2
+    ],
+    "leg_m": [
+      50,
+      80
+    ],
+    "pause_s": [
+      10,
+      24
+    ],
+    "road": true,
+    "file_m": 2.6
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "dawnwarden_inquisitor",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "dawnwarden_sun_priest",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}
