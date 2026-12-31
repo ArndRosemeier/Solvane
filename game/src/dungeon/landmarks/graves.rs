@@ -156,17 +156,17 @@ impl Casting {
                 if BOTH.iter().any(|e| room.on_a_way(foot + Z * *e * 1.2 - X * side, 4.)) || room.air(foot - X * side * 1.4 + Y * 3.2) < 0.3 {
                     continue;
                 }
-                self.shelf_bay(foot, side, BAY, rng)?;
+                self.shelf_bay(foot, side, BAY, [plaster(), rgb(196, 184, 170)], rng)?;
             }
         }
         Ok(())
     }
 
-    pub(super) fn shelf_bay(&mut self, foot: Vec3, side: f32, long: f32, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn shelf_bay(&mut self, foot: Vec3, side: f32, long: f32, [light, dark]: [Color; 2], rng: &mut Rng) -> EngineResult<()> {
         const DEEP: f32 = 0.62;
         let front = foot - X * side * (DEEP * 2. - 0.25);
         let mid = front + X * side * DEEP;
-        let lime = |rng: &mut Rng| plaster().lerp(rgb(196, 184, 170), rng.f32());
+        let lime = |rng: &mut Rng| light.lerp(dark, rng.f32());
         for e in BOTH {
             let c = lime(rng);
             block(&mut self.stone, mid + Z * e * (long * 0.5 - 0.17) + Y * 1.62, [X, Y, Z], Vec3::new(DEEP + 0.07, 1.62, 0.17), c, SAWN, rng)?;

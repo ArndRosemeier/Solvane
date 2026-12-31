@@ -3071,7 +3071,7 @@
       "clutch": { "name": "Clutch of eggs", "hp": 0.25, "weakness": { "blunt": 1.4, "cold": 1.4 }, "warns_s": 3.5, "stirs": "squeaks: something is knocking on the inside" },
       "loose_earth": { "name": "Loose earth", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "heaves: a hand is digging its way out" },
       "loose_wall": { "name": "Loose wall", "hp": 0.25, "weakness": { "blunt": 1.5, "pierce": 1.2 }, "warns_s": 4, "stirs": "rattles, and dust trickles from it: something digs behind it", "breaks": true, "blocks": [4.4, 4.5, 1.2] },
-      "slag_crust": { "name": "Hot slag", "hp": 0.3, "weakness": { "blunt": 1.4, "cold": 1.6 }, "warns_s": 4, "stirs": "crackles, and its cracks turn from red to yellow", "breaks": true, "blocks": [4.4, 4.5, 1.2] },
+      "hot_slag": { "name": "Hot slag", "hp": 0.3, "weakness": { "blunt": 1.4, "cold": 1.6 }, "warns_s": 4, "stirs": "crackles, and its cracks turn from red to yellow", "breaks": true, "blocks": [4.4, 4.5, 1.2] },
       "wall_panel": { "name": "Oak panel", "hp": 0.3, "weakness": { "slash": 1.3, "blunt": 1.3, "fire": 1.5 }, "warns_s": 4, "stirs": "rattles, and somebody hurries along behind it", "breaks": true, "blocks": [4.4, 4.5, 0.8] },
       "alarm_bell": { "name": "Alarm bell", "hp": 0.3, "weakness": { "blunt": 1.5 }, "warns_s": 6, "stirs": "winds itself up: it has heard the fight", "rings": "rings, and something in the next hall wakes" },
       "heather_mound": { "name": "Heathery hillock", "hp": 5, "warns_s": 2.4, "stirs": "breathes in, and does not breathe out", "wakes_struck": true },
@@ -3084,7 +3084,7 @@
         "warns_s": 3,
         "stirs": "glows up, and the smoke thickens",
         "smoke": {
-          "radius_m": 7,
+          "radius_m": 5.5,
           "stronger": {"id": "censer_smoke", "duration": 1.2, "tags": ["buff", "censer_smoke"], "mods": [{"stat": "damage_done_pct", "value": 0.25}, {"stat": "damage_taken_pct", "value": -0.2}]},
           "falls": "falls over, and its coals run across the floor",
           "spills": {"kind": "fire", "at": "user", "radius": 3, "delay": 0.6, "duration": 8, "inside": {"damage": {"amount": {"max_hp_pct": 0.03}, "type": "fire"}}}

@@ -1,6 +1,6 @@
 {
  "entrance_style": "censer_house",
- "note": "Grey cut stone gone black with sixteen hundred years of smoke. Candles, green breath lying on the floor, and everything folded, swept and put away.",
+ "note": "Grey cut stone gone black with sixteen hundred years of smoke. Candles, pale smoke lying on the floor, and everything folded, swept and put away.",
  "views": {
   "mouth": {"eye": [3224.5, 56.2, 1984.8], "look": [3234, 56, 1994]},
   "mouth_in": {"eye": [3233.6, 55.3, 1998], "look": [3236, 50.5, 2012]},
@@ -28,17 +28,18 @@
   "founders_side": {"eye": [3318.6, 35.4, 2121], "look": [3327, 34.2, 2129]}
  },
  "lights": {"torch": {"color": [255, 214, 154], "strength": 1.5, "reach_m": 8}, "brazier": {"color": [255, 210, 146], "strength": 2.1, "reach_m": 9.5}, "fire": {"color": [255, 176, 104], "strength": 3.6, "reach_m": 12}},
- "eye_brighter_stops": 1.4,
+ "eye_brighter_stops": 0.9,
  "eye_compensation_stops": 0.0,
- "gloom": {"fill": [198, 208, 190], "strength": 0.06, "mist": [126, 138, 112], "mist_strength": 0.026, "mist_per_m": 0.016},
+ "gloom": {"fill": [172, 188, 214], "strength": 0.075, "mist": [118, 128, 142], "mist_strength": 0.026, "mist_per_m": 0.016},
  "landmarks": [],
  "dressing": {
   "props": {"torch": {"file": "lights/prop_light_barrow_candles.glb", "scale": 0.95, "glow_m": 0.4}, "brazier": {"file": "lights/prop_light_barrow_candles.glb", "scale": 1.3, "glow_m": 0.95, "solid": [0.4, 0.3, 0.4]}, "coffin": {"file": "marches/prop_marches_coffin.glb", "scale": 1.0, "solid": [0.4, 0.35, 1.0]}, "open_coffin": {"file": "marches/prop_marches_coffin_open.glb", "scale": 1.0, "solid": [0.5, 0.3, 1.0]}, "jars": {"file": "marches/prop_marches_jars.glb", "scale": 1.0, "solid": [0.4, 0.4, 0.3]}, "linen": {"file": "marches/prop_marches_linen.glb", "scale": 1.0, "solid": [0.4, 0.3, 0.35]}, "bones": {"file": "pockets/prop_bone_pile.glb", "scale": 1.0}, "crate": {"file": "pockets/prop_crate.glb", "scale": 1.0, "solid": [0.45, 0.4, 0.45]}, "barrow": {"file": "pockets/prop_wheelbarrow.glb", "scale": 1.0, "solid": [0.35, 0.4, 0.75]}},
   "torch": "torch",
   "brazier": "brazier",
   "seen_m": 110,
-  "places": [{"prop": "coffin", "in": "porch", "at": [-0.62, 0.42], "yaw_deg": 80, "scale": 1.0}, {"prop": "linen", "in": "coat_hall", "at": [0.55, -0.86], "yaw_deg": 20, "scale": 1.0}, {"prop": "barrow", "in": "ash_kitchen", "at": [-0.62, 0.3], "yaw_deg": 140, "scale": 1.0}, {"prop": "bones", "in": "ash_kitchen", "at": [-0.66, -0.1], "yaw_deg": 20, "scale": 1.4}, {"prop": "bones", "in": "ash_kitchen", "at": [0.62, -0.42], "yaw_deg": 120, "scale": 1.3}, {"prop": "crate", "in": "warden_cells", "at": [0.7, 0.05], "yaw_deg": 12, "scale": 1.0}, {"prop": "open_coffin", "in": "quench", "at": [-0.1, -0.8], "yaw_deg": 75, "scale": 1.0}, {"prop": "coffin", "in": "quench", "at": [0.55, 0.62], "yaw_deg": 30, "scale": 1.0}, {"prop": "jars", "in": "linen_room", "at": [-0.62, 0.1], "yaw_deg": 90, "scale": 1.0}, {"prop": "coffin", "in": "room_6", "at": [-0.8, -0.75], "yaw_deg": 10, "scale": 1.0}, {"prop": "coffin", "in": "room_6", "at": [0.82, 0.1], "yaw_deg": -8, "scale": 1.0}],
+  "places": [{"prop": "coffin", "in": "porch", "at": [-0.62, 0.42], "yaw_deg": 80, "scale": 1.0}, {"prop": "linen", "in": "quench", "at": [-0.45, 0.62], "yaw_deg": 40, "scale": 1.0}, {"prop": "barrow", "in": "ash_kitchen", "at": [-0.62, 0.3], "yaw_deg": 140, "scale": 1.0}, {"prop": "bones", "in": "ash_kitchen", "at": [-0.66, -0.1], "yaw_deg": 20, "scale": 1.4}, {"prop": "bones", "in": "ash_kitchen", "at": [0.62, -0.42], "yaw_deg": 120, "scale": 1.3}, {"prop": "crate", "in": "warden_cells", "at": [0.7, 0.05], "yaw_deg": 12, "scale": 1.0}, {"prop": "open_coffin", "in": "quench", "at": [-0.1, -0.8], "yaw_deg": 75, "scale": 1.0}, {"prop": "coffin", "in": "quench", "at": [0.55, 0.62], "yaw_deg": 30, "scale": 1.0}, {"prop": "jars", "in": "linen_room", "at": [-0.62, 0.1], "yaw_deg": 90, "scale": 1.0}, {"prop": "coffin", "in": "room_6", "at": [-0.8, -0.75], "yaw_deg": 10, "scale": 1.0}, {"prop": "coffin", "in": "room_6", "at": [0.82, 0.1], "yaw_deg": -8, "scale": 1.0}],
   "clusters": [[{"prop": "linen", "at": [-0.5, 0], "yaw_deg": 20, "scale": 1.0}, {"prop": "jars", "at": [0.6, 0.1], "yaw_deg": -20, "scale": 1.0}], [{"prop": "coffin", "at": [0, 0], "yaw_deg": 6, "scale": 1.0}], [{"prop": "bones", "at": [-0.4, 0.1], "yaw_deg": 40, "scale": 1.1}, {"prop": "crate", "at": [0.8, 0], "yaw_deg": 14, "scale": 0.9}]],
+  "swept": ["porch", "coat_hall", "ash_kitchen", "warden_cells", "refectory", "quench", "linen_room", "room_6", "founders_room"],
   "bare": ["porch", "coat_hall", "ash_kitchen", "warden_cells", "refectory", "quench", "quench_basin", "linen_room", "room_6", "sweeps_hole", "founders_room"],
   "unlit": ["porch", "coat_hall", "ash_kitchen", "warden_cells", "refectory", "quench", "quench_basin", "linen_room", "room_6", "sweeps_hole", "founders_room"]
  }

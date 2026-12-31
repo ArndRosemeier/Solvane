@@ -16,7 +16,7 @@
   "factions": {
     "red_sail_corsairs": {"peoples": {"goblin": 1.0}, "women": 0.42, "colours": {"tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"], "tailored/tunic": ["#a24038", "#832c27"], "tailored/mantle": ["#411d22", "#da953a"], "tailored/hose": ["#312634"], "tailored/belt": ["#90572a"]}},
     "order_of_the_weeping_censer": {"peoples": {"human": 1.0}, "women": 0.6, "colours": {"tailored/robe": ["#8d8896", "#7f7a8a", "#9a949c"], "tailored/mantle": ["#5d4a78", "#524269"], "tailored/cap": ["#cfcabd", "#c2bcae"], "tailored/tunic": ["#8a8690", "#7b7684"], "tailored/jerkin": ["#4a4252", "#54485e"], "tailored/hose": ["#5b5860"], "tailored/belt": ["#3a2f2c"], "tailored/boots": ["#2e2826"]}},
-    "ossuary_court": {"peoples": {"human": 1.0}, "women": 0.5, "colours": {"tailored/cap": ["#b9b3a2", "#a8a292"], "tailored/tunic": ["#5e1f2c", "#511a27"], "tailored/jerkin": ["#1f1d22", "#27242a"], "tailored/hose": ["#77746d", "#69665f"], "tailored/robe": ["#24222a", "#2c2832", "#4a1c28"], "tailored/belt": ["#2a2320"]}},
+    "ossuary_court": {"peoples": {"human": 1.0}, "women": 0.5, "colours": {"tailored/cap": ["#b9b3a2", "#a8a292"], "tailored/tunic": ["#5e1f2c", "#511a27"], "tailored/jerkin": ["#1f1d22", "#27242a"], "tailored/hose": ["#77746d", "#69665f"], "tailored/robe": ["#24222a", "#2c2832", "#4a1c28"], "tailored/belt": ["#2a2320"], "tailored/mantle": ["#2f2a28", "#3a3431"]}},
     "house_drath": {"peoples": {"umbral": 1.0}, "women": 0.6, "colours": {"tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"], "tailored/tunic": ["#4d315f", "#312139"], "tailored/mantle": ["#855496", "#50305e"], "tailored/hose": ["#302638"], "tailored/robe": ["#432757", "#392b50"]}},
     "ember_blood_houses": {
       "peoples": {
@@ -288,15 +288,6 @@
         "tailored/mantle": [
           "#1d2f4c"
         ]
-      }
-    },
-    "ossuary_court": {
-      "peoples": {"human": 1.0},
-      "women": 0.3,
-      "colours": {
-        "tailored/robe": ["#4a5566", "#59606a", "#3d4654"],
-        "tailored/mantle": ["#2f2a28", "#3a3431"],
-        "tailored/belt": ["#4a3524"]
       }
     },
     "stoneborn_thanes": {

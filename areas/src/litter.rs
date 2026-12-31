@@ -47,6 +47,13 @@ pub struct Thing {
     /// A round skull: it comes to rest on its side, its teeth or its back.
     #[serde(default)]
     pub rolls: bool,
+    /// What its own colours are multiplied by, where the same model lies older or sootier.
+    #[serde(default = "as_made")]
+    pub tint: [f32; 3],
+}
+
+fn as_made() -> [f32; 3] {
+    [1.; 3]
 }
 
 /// What lies about by one kind of wall.

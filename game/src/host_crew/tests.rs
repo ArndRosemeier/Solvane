@@ -155,15 +155,16 @@ fn a_crew_has_words_for_everything_and_those_that_call_have_a_voice_for_it() {
     use CrewWord::*;
     let rules = solvane_rules::test_rules();
     let animal = ["animal".to_string()];
-    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Scents, Feeds, Drops, Wakes, Pipes, Slackens, Listens, ComesOut, Pounds, BreaksLoose, HearsThem] {
+    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Scents, Feeds, Drops, Wakes, Pipes, Slackens, Listens, ComesOut, Pounds, BreaksLoose, HearsThem, Rings] {
         let says = |tags| rules.ai.crew.says(tags, word.key()).unwrap();
-        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Scents | Feeds | Drops | Wakes | Pipes | Slackens | Listens | ComesOut | Pounds | BreaksLoose | HearsThem), "{word:?}");
+        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Scents | Feeds | Drops | Wakes | Pipes | Slackens | Listens | ComesOut | Pounds | BreaksLoose | HearsThem | Rings), "{word:?}");
     }
     let data = solvane_base::repo::data();
     let sounds = crate::sounds::SoundBook::load(solvane_base::repo::game()).unwrap();
     let all = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
-    for crew in all.maps.values().flat_map(|m| &m.crews).filter(|c| c.calls || c.scents) {
-        for m in crew.pairs.iter().flat_map(|p| &p.mobs) {
+    for crew in all.maps.values().flat_map(|m| &m.crews).filter(|c| c.calls || c.scents || c.bell_s.is_some()) {
+        let pairs = crew.pairs.iter().flat_map(|p| &p.mobs);
+        for m in if crew.bell_s.is_some() { crew.home.mobs.iter().collect::<Vec<_>>() } else { pairs.collect() } {
             let family = &rules.creature(&m.creature).unwrap().family;
             assert!(sounds.creature_voice(&m.creature, family).unwrap().far.is_some(), "{}: {} has no far call", crew.id, m.creature);
         }
@@ -195,6 +196,29 @@ fn blood_draws_beasts_one_after_the_other() {
     assert_eq!(d.h.crew_notice_mult(&beast), 1.0);
     d.until(60.0, |d| d.told.last() == Some(&CrewWord::Scents));
     assert!(d.band().alarm.is_none() && !d.told.contains(&CrewWord::Searches));
+}
+
+/// One pair at a time has the watch. The bell sends the next, also after a visitor, and once nobody is
+/// left to strike it, everybody stays at home.
+#[test]
+fn the_bell_calls_the_next_watch_and_nobody_comes_without_it() {
+    let crew = Crew { bell_s: Some(90.), ..made_up() };
+    let mut d = den(Population::High, &crew);
+    let out = |d: &Den, task| (0..4).filter(|i| d.band().walks[*i].task == task).collect::<Vec<_>>();
+    assert_eq!(out(&d, Task::Round), [0], "the first watch is out already");
+    d.until(100., |d| d.told == [CrewWord::Rings]);
+    d.run(1.);
+    assert_eq!(out(&d, Task::Round), [1]);
+    let foe = d.h.player(d.who).unwrap().unit;
+    d.h.crew_alarmed(d.h.camp_ids["den"], d.h.fight.unit(foe).pos());
+    d.run(40.);
+    assert!(out(&d, Task::Hunt).is_empty() && d.told == [CrewWord::Rings], "nobody comes before the bell");
+    d.until(60., |d| d.told == [CrewWord::Rings, CrewWord::Rings, CrewWord::Hunts]);
+    assert_eq!(out(&d, Task::Hunt), [2]);
+    d.slay(None);
+    d.run(200.);
+    assert_eq!(d.told.iter().filter(|w| **w == CrewWord::Rings).count(), 2, "nobody is left to strike it");
+    assert!(out(&d, Task::Hunt).is_empty() && out(&d, Task::Round).is_empty());
 }
 
 /// Three households along a street that runs west to east, each 8 m back from it.
@@ -521,4 +545,26 @@ fn a_guest_sees_the_runner_and_hears_what_the_den_does() {
     }
     assert_eq!(heard, ["runs", "alarm"]);
     assert!(flat::dist(guest.mob(runner).unwrap().feet, d.h.mobs[&runner].feet) < 1.0);
+}
+
+#[test]
+fn a_veiled_pair_shimmers_until_it_is_about_to_strike() {
+    let mut crew = made_up();
+    crew.pairs[EAST].veiled = true;
+    let mut den = den(Population::Low, &crew);
+    let camp = den.h.camp_ids["den_east"];
+    let units = den.h.camp_mobs[&camp].clone();
+    den.run(1.0);
+    assert!(units.iter().all(|u| den.h.goes_veiled(*u)), "both go veiled");
+    let home = den.h.camp_mobs[&den.h.camp_ids["den"]].clone();
+    assert!(home.iter().all(|u| !den.h.goes_veiled(*u)), "whoever is at home does not");
+    let me = den.h.player(den.who).unwrap().unit;
+    let first = units[0];
+    den.h.fight.aggro(first, me);
+    den.run(1.0);
+    assert!(den.h.goes_veiled(first), "it comes on under its veil");
+    let feet = den.h.mobs[&first].feet;
+    den.h.put_player(den.who, [feet[0] + 2.0, feet[1], feet[2]], 0.);
+    den.run(0.6);
+    assert!(!den.h.goes_veiled(first), "and shows itself as it strikes");
 }

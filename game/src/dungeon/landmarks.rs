@@ -60,8 +60,10 @@ mod relics;
 mod room;
 mod salt_loom;
 pub(super) mod roost;
+mod root_maw;
 mod roots;
 mod ship;
+mod ship_rooms;
 mod silkroot;
 mod spire;
 mod stand;
@@ -170,6 +172,10 @@ enum Form {
     ShipWindows,
     StarPool,
     BathRing,
+    /// Warm steps to sit on round a small room of the bath.
+    BathBenches,
+    /// Sea charts on every wall.
+    ShipCharts,
     Reef,
     // The same, in the Sheared Spire (`spire`).
     SpireHall,
@@ -444,9 +450,10 @@ pub(super) fn built(
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::BearDen => art = greybough::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids), land)?,
         EntranceStyle::BasaltSump => art = korrath::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids), land)?,
+        EntranceStyle::Root => art = root_maw::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::VaneStreet => art = vane::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
-        EntranceStyle::CenserHouse => art = censer_house::prepare(works::Works::new(w, "limestone", 3., batches, lamps, solids))?,
+        EntranceStyle::CenserHouse => art = censer_house::prepare(works::Works::new(w, "concord_face", 1.5, batches, lamps, solids))?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Household => art = household::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Wards => art = wards::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
@@ -470,7 +477,6 @@ pub(super) fn built(
             art = hollow_sun::prepare(works::Works::new(w, "sun_wall", 4., batches, lamps, solids))?
         }
         EntranceStyle::Processional
-        | EntranceStyle::Root
         | EntranceStyle::Sluice
         | EntranceStyle::Hull
         | EntranceStyle::Bare => {}
@@ -667,6 +673,8 @@ impl Casting {
             | Form::ShipWindows
             | Form::StarPool
             | Form::BathRing
+            | Form::BathBenches
+            | Form::ShipCharts
             | Form::Reef
             | Form::SpireHall
             | Form::SpireStorey
