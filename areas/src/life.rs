@@ -611,6 +611,7 @@ impl LifeData {
         let times = r.life.iter().filter_map(|l| l.active.as_ref()).chain(r.at_places.iter().filter_map(|a| a.active.as_ref()));
         why.extend(times.flat_map(|t| crate::places::time_faults(t)).map(|f| format!("region {id}: {f}")));
         why.extend(r.holders.iter().flat_map(|h| h.faults(id, self)));
+        why.extend(r.trap_faults(id, self, map));
     }
 
     /// When the camps of `recipe` are out in `region`: the region's own word, else their habitat's.
@@ -685,7 +686,6 @@ impl LifeData {
         }
         let mut why = self.trail_faults(map);
         for (id, r) in &self.regions {
-            why.extend(r.trap_faults(id, self, map));
             for l in &r.life {
                 if !self.recipes.contains_key(&l.recipe) {
                     why.push(format!("region {id}: no camp recipe {}", l.recipe));

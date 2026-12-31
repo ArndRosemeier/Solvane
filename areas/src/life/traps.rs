@@ -103,7 +103,7 @@ pub struct AmbushLine {
     /// Ambushes per km² of the region's land. They lie beside its roads.
     #[serde(default)]
     pub per_km2: f32,
-    /// When it is out (`places::TIMES`); always, where nothing is said.
+    /// When it is out (the words of a camp's `active`); always, where nothing is said.
     #[serde(default)]
     pub active: Vec<String>,
     /// Ambushes with a place of their own, beside those.
@@ -178,9 +178,7 @@ impl RegionLife {
             if life.recipes.get(&a.recipe).is_some_and(|r| r.site.is_some()) {
                 why.push(format!("region {id}: {} has a camp, and nobody camps in an ambush", a.recipe));
             }
-            if let Some(t) = a.active.iter().find(|t| !crate::places::TIMES.contains(&t.as_str())) {
-                why.push(format!("region {id}: an ambush is active {t}"));
-            }
+            why.extend(crate::places::time_faults(&a.active).into_iter().map(|f| format!("region {id}: an ambush: {f}")));
         }
         let all: f32 = self.traps.iter().map(|t| t.per_km2).chain(self.ambushes.iter().map(|a| a.per_km2)).sum();
         if all > HIDDEN_PER_KM2 {
