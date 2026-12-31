@@ -951,6 +951,17 @@ Those doors are open now. The nine embassies on the Circle each keep a gate that
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
 
+### The Blind Mint {#the_blind_mint}
+*A coiners' cave in the Ember Terraces · in use since 572 AS*
+
+Obol was a striker at the mint of Solkara, a goblin on a drakeborn payroll, and he watched white-hot metal for twenty years because that is how one learns when to strike it. By 571 AS he could no longer see the sun on the coin he was making. The mint gave him a purse and a handshake. He rang the purse on the counter, coin by coin, with his head on one side, and told the paymaster that two of them were bad. They were.
+
+He took what he knew into a cave where the rock breathes. There is a crack in the basalt that lets out its heat every ten seconds and draws it in again, and he had a furnace built round it that has never needed a sack of charcoal. He allows no lamps. Metal tells its heat by its colour, he says, and a lamp talks over it. His people think it is because of the Watch, and paint their faces with soot, and both are true. He has never seen any of them.
+
+He makes coin that rings right, and lately the marks that let a ship pass the ember coast. For those he needed a better hand than his own, so he borrowed an engraver, and when the die was done he had the wall made up behind it. The engraver had cut the sun of Solkara with eleven rays. The true one has twelve. Nobody at the Blind Mint could tell him, because nobody there had looked at it with a light.
+
+> I rang a false coin and a good one for my guide, and could not tell which was which. She could. The good one, she said, sounds sorry to go.
+
 ### Boiler Sink {#boiler_sink}
 *A Cartel pumping house west of Salvage Beach · sunk in 571 AS, out of fire since 604 AS*
 
