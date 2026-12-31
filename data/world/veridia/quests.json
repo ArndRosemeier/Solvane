@@ -3310,9 +3310,14 @@
       "body": "f",
       "town": "cinderwick",
       "post": "stall:2",
-      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you? The broken aqueduct west of town leads to the blue [caps] of Lanterncap Wood. Mind the hoppers. Any news of the [baskets]? Or my first underwater [tenant]?",
+      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you? And do not get me started on the [tax]. The broken aqueduct west of town leads to the blue [caps] of Lanterncap Wood. Mind the hoppers. Any news of the [baskets]? Or my first underwater [tenant]?",
       "trade": "provisioner",
       "topics": {
+        "tax": {
+          "say": "There is a king of the rats now. He taxes me. Take the market grate and go southwest at the fork, down to the sluices, and look for a gnawed hole. If one of them squeaks, it calls the next ones.",
+          "offer": "the_drainage_tax",
+          "after": "No wheel gone since Tuesday. I counted twice. Then I counted the spoons."
+        },
         "tenant": {
           "say": "She pays me in salt. Fenn says he can get a better price for it. Take him a pinch.",
           "offer": "salt_delivery",
@@ -10216,6 +10221,32 @@
       "back": "Return to Tiz Flux at the Cinderwick workshop.",
       "done": "The younger caps have room to breathe. Pax Bell at the inn has a freight problem in the Rustworks.",
       "leads": ["the_empty_hook"],
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
+      "id": "the_drainage_tax",
+      "title": "The Drainage Tax",
+      "level": 5,
+      "size": "big",
+      "giver": "cora_cork",
+      "requires": {
+        "level": 4
+      },
+      "summary": "End the reign of the rat king under Cinderwick market.",
+      "offer": "A slice a day I could live with. Now it is a wheel a day, and a spoon for the honour of paying it. There is a king down there, I am told, and he sits on everything this market ever dropped. Knock the crown off him. One thing, though. When a rat squeaks, more rats come. Shut it up first.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "majesty_of_spoons"
+          ],
+          "count": 1,
+          "text": "Climb down the market grate in Cinderwick and go southwest at the fork, down to the sluices. A gnawed hole on their near side leads to the rats. They go about in twos, and a squeak brings the next two. Defeat His Majesty of the Spoons."
+        }
+      ],
+      "back": "Return to Cora Cork at the Cinderwick market.",
+      "done": "A crown made of teaspoons. Eleven of those are mine. Take something decent from under the counter, you have earned it, and tell nobody how long it took me to notice the spoons.",
       "emblem": "skull",
       "equipment": true
     },
