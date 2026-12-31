@@ -112,7 +112,7 @@ fn fair_ribs(room: &Room, zs: &[f32]) -> Vec<(f32, Rib)> {
 /// Her ribs, the planks outside them, the keel, and what has come down.
 fn hull(k: &mut Works, room: &Room, g: &Grave) -> EngineResult<()> {
     let mut m = Casting::default();
-    let far = room.size.z - 1.6;
+    let far = room.size.z - 2.;
     let count = (far * 2. / EVERY_M).floor() as usize;
     let zs: Vec<f32> = (0..=count).map(|i| -far + 2. * far * i as f32 / count as f32).collect();
     let ribs = fair_ribs(room, &zs);
@@ -144,13 +144,18 @@ fn hull(k: &mut Works, room: &Room, g: &Grave) -> EngineResult<()> {
         beam(&mut m.enamel, pair[0], pair[1], 0.46, tarred())?;
     }
     // Two ribs lost their feet: a prop holds each, set at a slant.
-    for (i, side) in [(count / 3, 1usize), (count * 2 / 3, SPOTS - 2)] {
+    let mut props: Vec<Vec3> = vec![];
+    for (i, side) in (1..count).flat_map(|i| [(i, 3), (i, SPOTS - 4)]) {
         let (z, line) = &ribs[i];
-        let Some(head) = line[if side == 1 { 3 } else { SPOTS - 4 }] else { continue };
+        let Some(head) = line[side] else { continue };
         let foot = Vec3::new(head.x - head.x.signum() * 0.35, -0.2, *z);
-        if room.on_a_way(foot, 3.2) || room.floor(foot.with_y(0.)).is_none() || taken(k, room, foot, 1.5) {
+        let bench = g.benches.iter().any(|&([x, bz], half)| (foot.x - x).abs() < 2. && (foot.z - bz).abs() < half + 0.9);
+        let bier = foot.distance(Vec3::new(g.bier[0], foot.y, g.bier[1])) < 2.6;
+        let beside = props.iter().any(|p| p.distance(foot) < 6.);
+        if props.len() == 2 || bench || bier || beside || room.on_a_way(foot, 3.2) || room.floor(foot.with_y(0.)).is_none() || taken(k, room, foot, 1.5) {
             continue;
         }
+        props.push(foot);
         beam(&mut m.enamel, foot, head + X * head.x.signum() * 0.1, 0.24, tarred())?;
         m.stops.push((foot.with_y(1.1), Vec3::new(0.16, 1.1, 0.16)));
         for j in 0..3 {

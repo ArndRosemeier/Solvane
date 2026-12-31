@@ -3614,6 +3614,30 @@
    "take": "cook/tap.t1",
    "mode": "split"
   },
+  "crew/pipes_1.ogg": {
+   "seconds": 2.0,
+   "peak_db": -15.5,
+   "rms_db": -27.5,
+   "prompt": "The sound of a boatswain's pipe blown once in a stone chamber: a thin shrill silver whistle that starts low, leaps to a high piercing note, trills and falls away, eerie, with echo, no voices, no melody, no music",
+   "take": "crew/pipes.t1",
+   "mode": "one"
+  },
+  "crew/pipes_2.ogg": {
+   "seconds": 2.0,
+   "peak_db": -15.3,
+   "rms_db": -26.4,
+   "prompt": "The sound of a boatswain's pipe blown once in a stone chamber: a thin shrill silver whistle that starts low, leaps to a high piercing note, trills and falls away, eerie, with echo, no voices, no melody, no music",
+   "take": "crew/pipes.t2",
+   "mode": "one"
+  },
+  "crew/pipes_3.ogg": {
+   "seconds": 2.0,
+   "peak_db": -13.4,
+   "rms_db": -26.6,
+   "prompt": "The sound of a boatswain's pipe blown once in a stone chamber: a thin shrill silver whistle that starts low, leaps to a high piercing note, trills and falls away, eerie, with echo, no voices, no melody, no music",
+   "take": "crew/pipes.t3",
+   "mode": "one"
+  },
   "door/gives_iron_1.ogg": {
    "seconds": 2.8,
    "peak_db": -15.1,

@@ -500,6 +500,8 @@ pub struct SoundBook {
     pub doors: BTreeMap<DoorLook, DoorSounds>,
     /// What enemies come out of, by `mobs.json` `sources`.
     pub sources: BTreeMap<String, SourceSounds>,
+    /// A dead captain's pipe, that gets his crew out of their graves.
+    pub captain_pipes: String,
     /// World events, by the moment ([`crate::events`]).
     pub events: EventSounds,
     pub animals: AnimalSounds,
@@ -724,6 +726,7 @@ impl SoundBook {
                 None => problems.push(format!("sources: no line for {id}")),
             }
         }
+        sets.push(("captain_pipes".to_owned(), &self.captain_pipes));
         sets
     }
 
@@ -1163,6 +1166,7 @@ impl SoundBook {
                 let of = cast.source(*by).and_then(|id| self.sources.get(&id));
                 out.extend(of.map(|s| Cue::at(if *word == CrewWord::Stirs { &s.stirs } else { &s.opens }, *by)));
             }
+            Event::CrewSays { by, word: CrewWord::Pipes } => out.push(Cue::at(&self.captain_pipes, *by)),
             Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops | CrewWord::GetsUp } => {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));

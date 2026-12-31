@@ -70,7 +70,7 @@ Who has noticed what is kept with the character.
 A new player should walk past the first one with its clue in plain view and find
 it on the way back. Never put anything behind one that the way on needs. Make the reward fit whoever hid it.
 
-Look at all five clues, an open wall and, 14 m before them, the small finds shut and open, in two minutes:
+Look at all six clues, an open wall and, 14 m before them, the small finds shut and open, in two minutes:
 `SIGHT=secrets SIGHT_OF=<lining>,<lining>`
 ([how](../../calibration/sights/README.md)); the pictures they were drawn from are in
 [`calibration/secrets/concept`](../../calibration/secrets/README.md).
