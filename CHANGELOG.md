@@ -10,6 +10,10 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Two new sights: the Grey Herd, eleven boars that will never get away from the puma behind them, and the Honest Sculptor's stall beside the Glass Road. They and five other places belong to somebody else from day to day.
 - Six trails lead to buried things, to an alligator's bed and to Greyfoot, a puma with one paw of stone.
 
+## 1.376 (2026-12-31)
+
+- Foreman Halfcord leaves his axe behind when he falls, and a stag beetle's antler has its picture in the bag.
+
 ## 1.375 (2026-12-31)
 
 - The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
