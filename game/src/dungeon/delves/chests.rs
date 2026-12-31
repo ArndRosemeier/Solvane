@@ -584,17 +584,22 @@ const ALL: [ChestLook; 10] = [
 pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineResult<()> {
     for (i, look) in ALL.into_iter().enumerate() {
         for (row, z) in [0., 1.7].into_iter().enumerate() {
-            let mut j = Joiner { rng: Rng::new((i * 2 + row) as u64), body: Parts::default(), lid: Parts::default() };
-            let (lies, _) = j.make(look)?;
             let foot = Place { position: at.position + Vec3::new(1.4 * i as f32, 0., z), ..at };
-            for mesh in j.body.surfaced()? {
-                art.add(mesh, foot);
-            }
-            let Motion::Slide(lies) = hung(foot, Motion::Slide(lies)) else { continue };
-            for mesh in j.lid.surfaced()? {
-                art.add(mesh, lies[row]);
-            }
+            show_one(art, look, (i * 2 + row) as u64, foot, row == 1)?;
         }
+    }
+    Ok(())
+}
+
+pub(super) fn show_one(art: &mut crate::towns::landmarks::Art, look: ChestLook, seed: u64, foot: Place, open: bool) -> EngineResult<()> {
+    let mut j = Joiner { rng: Rng::new(seed), body: Parts::default(), lid: Parts::default() };
+    let (lies, _) = j.make(look)?;
+    for mesh in j.body.surfaced()? {
+        art.add(mesh, foot);
+    }
+    let lid = hung(foot, Motion::Slide(lies)).at(if open { 1. } else { 0. });
+    for mesh in j.lid.surfaced()? {
+        art.add(mesh, lid);
     }
     Ok(())
 }
