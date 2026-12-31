@@ -124,7 +124,7 @@ The haunted garden estate west of the Wayfarer's Rest (levels 12-20) has its gro
 
 ## Vault of the Pale Conclave
 
-The drowned academy off the Sundered Coast (levels 42-52) is built: a seawall and moon-lit air-lock, 17 passages between 12 rooms, and four wings that keep the sea behind glass.
+The drowned academy off the Sundered Coast (levels 42-52) is built: a seawall and moon-lit air-lock, 17 passages between 12 rooms, and four wings that keep the sea behind glass. It was [reworked on 2026-12-31](vault_of_the_pale_conclave.md): living mirrors, hidden rooms, a proctors' round.
 
 | Wing | Levels | Rooms | Principal |
 | --- | --- | --- | --- |
