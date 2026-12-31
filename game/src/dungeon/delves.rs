@@ -598,7 +598,7 @@ impl Vent {
     fn body(&self) -> Option<(Place, Vec3)> {
         match self {
             Vent::Dust(p) => Some(p.body()),
-            Vent::Melt(..) | Vent::Steam(_) => None,
+            Vent::Melt(..) | Vent::Steam(_) | Vent::Current(_) => None,
         }
     }
 

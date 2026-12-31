@@ -41,7 +41,7 @@ def giant(rng, high, wide, lean, dome, scraps=0):
     """A tree of a mushroom: `high` to the crown, `wide` across, with `scraps` of its veil on top."""
     f = Flesh()
     r, top = wide / 2, np.array([lean, high * (1 - 0.5 * dome), lean * 0.4])
-    f.stem((0, -0.35, 0), top + Y * r * 0.12, high * 0.085, high * 0.05, 0, 28, (-lean * 0.7, 0, lean * 0.5), high * 0.07, 22)
+    f.stem((0, -0.35, 0), top + Y * high * dome * 0.15, high * 0.085, high * 0.05, 0, 28, (-lean * 0.7, 0, lean * 0.5), high * 0.07, 22)
     tilt = np.array([lean * 0.08, 1, 0.06])
     f.cap(rng, top, r, high * 0.5 * dome, 0, up=tilt, around=112, sag=0.3)
     warts(f, rng, scraps, top, tilt, r, high * 0.5 * dome)
@@ -110,7 +110,7 @@ def log(rng, long, thick):
     f.stem(-half + Y * thick * 0.72, half + Y * thick * 0.6 + np.array([0, 0, long * 0.06]), thick, thick * 0.72, 0, 18, (0, 0, long * 0.04), rings=14)
     # Its broken ends, a little hollow.
     rings, sides = np.array(f.p).reshape(14, 19, 3), np.linspace(0, 1, 19)
-    for end, inward, flip in [(rings[0], 1, False), (rings[-1], -1, True)]:
+    for end, inward, flip in [(rings[0], 1, True), (rings[-1], -1, False)]:
         mid = end[:-1].mean(0)
         pts = [mid + (end - mid) * k + np.array([inward * 0.1 * (1 - k * k), 0, 0]) for k in (0.0, 0.45, 0.8, 1.0)]
         f.grid(np.stack(pts), np.stack([panel(2, sides * 0.8 - 0.4, np.full(19, -0.2 - 0.6 * k)) for k in (0.0, 0.45, 0.8, 1.0)]), 0, flip)

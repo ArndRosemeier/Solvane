@@ -127,7 +127,7 @@ class Flesh:
         foot, top, bend = (np.array(c, float) for c in (foot, top, bend))
         along = (top - foot) / np.linalg.norm(top - foot)
         # Round the upright for what stands, round its own length for what lies.
-        x, z = (np.array([1.0, 0, 0]), np.array([0, 0, 1.0])) if along[1] > 0.6 else (np.array([0, 1.0, 0]), np.cross(along, Y))
+        x, z = (np.array([1.0, 0, 0]), np.array([0, 0, 1.0])) if along[1] > 0.6 else (np.array([0, 1.0, 0]), np.cross(Y, along))
         ring = np.cos(a)[:, None] * x + np.sin(a)[:, None] * z
         r = r0 + (r1 - r0) * t ** 0.7 + bulb * np.exp(-((t / 0.13) ** 2))
         lobes = (1 + 0.05 * np.sin(a * 5))[:, None]

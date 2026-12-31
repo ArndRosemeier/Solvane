@@ -284,7 +284,7 @@ impl Fittings {
                         return Err(invalid());
                     }
                     let height_m = match of {
-                        VentOf::Melt | VentOf::Steam => 2.6,
+                        VentOf::Melt | VentOf::Steam | VentOf::Dust => 2.6,
                         VentOf::Current => in_the_water(file, at).ok_or_else(invalid)?,
                     };
                     set.hazards.push(HazardZone {
