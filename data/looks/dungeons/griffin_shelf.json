@@ -428,16 +428,6 @@
     "yaw_deg": 80,
     "scale": 1.5,
     "up_m": -0.12
-   },
-   {
-    "prop": "cairn",
-    "in": "lift_room",
-    "at": [
-     0.45,
-     0.45
-    ],
-    "yaw_deg": 20,
-    "scale": 0.8
    }
   ],
   "clusters": [

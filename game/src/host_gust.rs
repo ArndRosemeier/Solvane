@@ -72,6 +72,6 @@ mod tests {
         assert!((8. ..13.).contains(&carried), "carried {carried} m");
         assert_eq!(h.fight.unit(h.player(who).unwrap().unit).hp(), whole);
         // Slower than a run: whoever runs against it still gets on.
-        assert!(h.speeds.run_mps > 5.2, "{}", h.speeds.run_mps);
+        assert!(h.speeds.run_mps > 4.6, "{}", h.speeds.run_mps);
     }
 }

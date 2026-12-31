@@ -157,6 +157,7 @@
     {"id": "split_tooth_court", "name": "Split-Tooth Ravine, the widow’s court", "group": "dungeons", "where": {"at": [-1108, -2520], "y": 235, "yaw_deg": 150}},
     {"id": "griffin_crawl", "name": "The Griffin Shelf, the rangers’ crawl", "group": "dungeons", "where": {"at": [-1300, -2861], "y": 372.8, "yaw_deg": 180}},
     {"id": "griffin_school", "name": "The Griffin Shelf, the flying school", "group": "dungeons", "where": {"at": [-1280, -2994], "y": 406, "yaw_deg": 100}},
+    {"id": "griffin_old_nest", "name": "The Griffin Shelf, the old nest", "group": "dungeons", "where": {"at": [-1246, -3010.6], "y": 411, "yaw_deg": 90}},
     {"id": "griffin_crown", "name": "The Griffin Shelf, the crown", "group": "dungeons", "where": {"at": [-1282, -2962], "y": 425, "yaw_deg": 200}},
     {"id": "mist_ferry_ramp", "name": "Mist Ferry Cellars, the old slip", "group": "dungeons", "where": {"at": [1705, -1500], "y": 11.4, "yaw_deg": 90}},
     {"id": "mist_ferry_hulls", "name": "Mist Ferry Cellars, hull over hull", "group": "dungeons", "where": {"at": [1799, -1509], "y": -8, "yaw_deg": 90}},

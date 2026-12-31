@@ -34,7 +34,7 @@ pub(super) fn prepare(mut k: Works, land: &dyn Fn(f32, f32) -> f32) -> EngineRes
     k.bleached = true;
     post(&mut k)?;
     wind_hall(&mut k)?;
-    for (id, n, r) in [("lower_shelf", 7, 1.5), ("flying_school", 9, 1.8), ("feather_cave", 6, 1.3), ("old_nest", 8, 1.7)] {
+    for (id, n, r) in [("lower_shelf", 7, 1.5), ("flying_school", 9, 1.8), ("feather_cave", 6, 1.3), ("old_nest", 7, 1.5)] {
         nests(&mut k, id, n, r)?;
     }
     jumps(&mut k)?;
@@ -249,7 +249,7 @@ fn crate_of_eggs(m: &mut Casting, foot: Vec3, half: Vec3, eggs: usize, rng: &mut
     drift(&mut m.enamel, foot + Y * half.y * 0.9, [half.x * 0.62, half.z * 0.62], half.y * 0.5, rng.next_u64(), [rgb(214, 184, 116), rgb(176, 142, 84)])?;
     for i in 0..eggs {
         let a = TAU * i as f32 / eggs as f32 + 0.4;
-        let p = foot + Vec3::new(a.sin() * half.x, 0., a.cos() * half.z) * 0.42 + Y * half.y * 1.12;
+        let p = foot + Vec3::new(a.sin() * half.x, 0., a.cos() * half.z) * 0.42 + Y * half.y * 0.98;
         egg(&mut m.stone, p, 0.5, false, eggshell())?;
     }
     m.stops.push((foot + Y * half.y, half + Vec3::splat(0.04)));
@@ -288,7 +288,7 @@ fn landing(k: &mut Works) -> EngineResult<()> {
         let b = k.rng.range([0., TAU]);
         let half = Vec3::new(b.sin(), 0., b.cos()) * k.rng.range([0.5, 1.3]);
         let r = k.rng.range([0.04, 0.09]);
-        root(&mut m.enamel, [(p - half + Y * r, r), (p + Y * (r + 0.05), r), (p + half + Y * r, r * 0.5)], 0.8, silver_wood())?;
+        root(&mut m.enamel, [(p - half - Y * 0.24, r), (p + Y * r, r), (p + half - Y * 0.24, r * 0.6)], 0.8, silver_wood())?;
     }
     k.lay(m, vec![room.place()])
 }
@@ -327,7 +327,7 @@ fn lift(k: &mut Works) -> EngineResult<()> {
     // The poles and the coils along the other walls.
     let mut m = Casting::default();
     for x in [-0.2, 0.15] {
-        beam(&mut m.enamel, Vec3::new(x - 0.2, 0., 0.05), Vec3::new(x + 0.1, 2.7, -0.55), 0.07, hewn_pine())?;
+        beam(&mut m.enamel, Vec3::new(x - 0.2, -0.3, 0.07), Vec3::new(x + 0.1, 2.7, -0.55), 0.07, hewn_pine())?;
     }
     for i in 0..5 {
         hoop(&mut m.enamel, Vec3::new(0.75, 0.05 + 0.055 * i as f32, 0.1), X, Z, 0.34 - 0.012 * i as f32, 0.055, rgb(190, 160, 108))?;
@@ -360,7 +360,7 @@ fn bunks(k: &mut Works) -> EngineResult<()> {
     beam(&mut m.enamel, Vec3::new(-0.9, 1.5, -0.3), Vec3::new(0.9, 1.52, -0.3), 0.16, hewn_pine())?;
     for i in 0..9 {
         let long = 0.34 + 0.05 * i as f32;
-        feather(&mut m.cloth, Vec3::new(-0.78 + 0.195 * i as f32, 1.5, -0.2), [-Y, Z], long, plume())?;
+        feather(&mut m.cloth, Vec3::new(-0.78 + 0.195 * i as f32, 1.5, -0.216), [-Y, Z], long, plume())?;
     }
     for x in BOTH {
         beam(&mut m.enamel, Vec3::new(x * 0.8, -0.2, -0.3), Vec3::new(x * 0.8, 1.5, -0.3), 0.08, hewn_pine())?;

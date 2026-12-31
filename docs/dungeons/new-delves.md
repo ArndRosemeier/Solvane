@@ -9,7 +9,7 @@ Eight small dungeons from [the list of missing dungeons](missing-dungeons-ideas-
 | Barrow-Hill | 6 to 9 | Brambleford | two streets of black oak houses for the dead, lit by green flames, and lids that move ([more](barrow_hill.md)) | the Seated Wife, Ulwen Bog-Crowned |
 | [The Sea-Cliff Roosts](sea_cliff_roosts.md) | 7 to 10 | Beacon Hill | windows in a white cliff over the sea, driftwood nests on every ledge | Old Pincher, Mother Skerry |
 | Split-Tooth Ravine | 9 to 12 | Oakhaven | a cleft roofed with fallen pines and webs, the catch hanging over the way | Old Honeycomb, The Dowager Nettlecoil |
-| The Griffin Shelf | 11 to 14 | the Griffin Crags | ledges up the outside of a crag, a nest a man could sleep in on each | Corin Halfrope, Not Again |
+| The Griffin Shelf | 11 to 14 | the Griffin Crags | two ways up a sea cliff to one nest, gusts that lay the grass flat first ([reworked](griffin_shelf.md)) | Corin Halfrope, Not Again |
 | The Mist Ferry Cellars | 13 to 16 | Wayfarer's Rest | cellars roofed with whole ferries turned over, and a bell in the dark | Osk the Ringer, the Last Ferryman |
 | The Crocodile Bend Sinkhole | 14 to 18 | the lower Valen | willow roots hanging through a hole in the roof into green water | Twelve Got Away, Old Mother Bend |
 

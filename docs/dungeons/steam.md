@@ -1,4 +1,4 @@
-# Vents: melt and steam
+# Vents: melt, steam and gusts
 
 A `vent` in a dungeon's `fittings` blows on a beat of its own. It is announced for a quarter of its period, blows for a little less than another, and burns every half second whoever stands in it. Damage goes the one way every hazard goes: `Host::hazard_tick` → `Fight::harm_from`.
 
@@ -19,5 +19,21 @@ A `vent` in a dungeon's `fittings` blows on a beat of its own. It is announced f
 - Nobody walks round a vent, neither enemies nor companions. That is what makes it worth fighting beside.
 - Use a period of 8 seconds or more: a hiss of two seconds is long enough to step out of a circle of 2.2 m.
 - `ground` of an ability (`rules/src/fight/ground.rs`) is something else: a patch that somebody laid, on whose side it is, and that goes with them. A vent belongs to nobody.
+
+## Gusts of wind
+
+```json
+{"kind": "vent", "id": "shelf_gust_school", "of": "gust", "at": [-1278, 406, -3001], "radius": 6.5,
+ "period": 13, "to": [-4.3, -1.5], "refuge": [-1266, 406, -2994]}
+```
+
+A gust hurts nobody. It carries whoever stands in it along `to` (metres a second east and south, 1 to 5 together). Grass grows where it blows, and nowhere else on that floor. The grass lies down in a wave for a quarter of the period, then the gust blows for a little less than another.
+
+- One walks against it slowly, or steps off the grass. It carries players only: enemies know the place, and companions hold on. Who swims, climbs or is dead stays where they are.
+- `damage` and `foes` are refused. The danger is where one is carried to, so look at that place first: a fall hurts from 8 m, 3 % of the health a metre, and 40 m kill.
+- Give the first one of a place a harmless direction, so that the lesson is free. Never carry anybody over a drop that kills.
+- Leave a way past the grass. At the Griffin Shelf it runs along the back wall.
+
+Code: `HazardZone::carries` (`areas/src/dungeon/delves.rs`), `game/src/host_gust.rs`, `game/src/dungeon/delves/gust.rs`; sounds `gust_rises` and `gust_blows`. First used in [the Griffin Shelf](griffin_shelf.md).
 
 Code: `Fitting::Vent` (`areas/src/dungeon/fittings.rs`), `game/src/dungeon/delves/{fissure,steam}.rs`; sounds `steam_hiss` and `steam_blow`. First used in [Boiler Sink](boiler_sink.md).
