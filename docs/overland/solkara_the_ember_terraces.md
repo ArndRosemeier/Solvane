@@ -9,7 +9,7 @@ for another.
 | What | Where it is written | How it plays |
 | --- | --- | --- |
 | Day and night in the start ring | `starter_rings.json`, `solkara`, lines with `in_turn` | The same spot has a glasswing, a piglet or field rats by day and crickets or a scorpion by night. As many are out at any hour as before. Robbers, bones and dogs are always there; oozes come in the rain |
-| Warm rocks | `holders` in the region's file | Outcrops outside the ring: hatchlings or harpies by day, crickets or scorpions by night, or nobody |
+| Places that change hands | `holders` in the region's file | The plundered nest: hatchlings or harpies by day, a black scorpion by night. The shed skin: a glasswing by day, crickets by night. Now and then nobody. The outcrops have no room for two groups, which is why it is these two |
 | Goats | `terrace_goats` in `wildlife.json` | Prey for hatchlings, harpies and the black scorpions |
 | Steam | `vents` | Three at the Warm-Spring Cliffs, beside the glasswings' perches. They burn enemies more than players |
 | Something big | `great` | Old Slough (level 15, slow) by day and at dusk, Mother Ashback with her brood or the march of the crickets by night. Nothing at all on most days |
@@ -25,7 +25,16 @@ no ambushes: nearly the whole island is a start town's ring.
 
 `python3 tools/region_walk.py solkara_the_ember_terraces`, normal monster density:
 
-MEASURED
+| | Before (1.299) | After |
+| --- | --- | --- |
+| Walks that break no principle | 1 of 16 | 5 of 16 |
+| Hidden threats on a walk | 2 to 4, by day too | 0 to 1, by night only |
+| Most enemies at once | 3 (boars) | 2 |
+| Crickets and scorpions by day | on every walk | none |
+| New groups a day later | 0 to 12% | 9 to 31% |
+
+What is left: two at once here and there in the ring, whose groups stand 28 m apart by a rule for all start towns, and crickets that come out of the dark
+from 11 to 15 m. That is what the night here is.
 
 ## Nobody has played yet
 

@@ -196,41 +196,63 @@
   ],
   "holders": [
     {
-      "note": "Warm rocks: hatchlings or harpies bask there by day, crickets or scorpions crawl out of the cracks by night.",
-      "kind": "outcrop",
-      "most": 3,
+      "note": "The plundered nest above the eastern shore: other hatchlings or harpies have it by day, and by night a black scorpion.",
+      "place": "lost_clutch",
+      "offset_m": [
+        -13,
+        7
+      ],
       "who": [
         {
           "recipe": "drake_hatchlings",
+          "sign": "drakes",
           "weight": 3,
           "active": [
             "day"
-          ],
-          "sign": "drakes"
+          ]
         },
         {
           "recipe": "harpy_roost",
+          "sign": "beasts",
           "weight": 1,
           "active": [
             "day"
-          ],
-          "sign": "beasts"
+          ]
         },
         {
-          "recipe": "cave_crickets",
+          "recipe": "giant_scorpion",
+          "sign": "crawlers",
           "weight": 3,
           "active": [
             "night"
-          ],
-          "sign": "crawlers"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The shed skin keeps the warmth of the day: a glasswing sleeps in the sun before it, crickets have it after dark.",
+      "place": "slough_of_the_wyrm",
+      "offset_m": [
+        4,
+        -13
+      ],
+      "who": [
+        {
+          "recipe": "glasswing_perch",
+          "sign": "beasts",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
         },
         {
-          "recipe": "canyon_scorpions",
-          "weight": 1,
+          "recipe": "starter_crickets",
+          "sign": "crawlers",
+          "weight": 2,
           "active": [
             "night"
-          ],
-          "sign": "crawlers"
+          ]
         }
       ],
       "empty": 1
