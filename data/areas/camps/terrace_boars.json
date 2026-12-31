@@ -1,0 +1,29 @@
+{
+  "note": "Razorback boars of the Ember Terraces: one alone or a pair, so that a new character can take them on.",
+  "id": "terrace_boars",
+  "name": "Terrace boars",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

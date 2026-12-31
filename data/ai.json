@@ -151,7 +151,8 @@
       "hours": 8,
       "of": [
         {"prey": "red_deer_hind", "model": "wildmesh3d/red-deer-hind.glb", "clip": "Death_Stand_R01"},
-        {"prey": "razorback_boar", "model": "wildmesh3d/wild-boar.glb", "clip": "falls to its left"}
+        {"prey": "razorback_boar", "model": "wildmesh3d/wild-boar.glb", "clip": "falls to its left"},
+        {"prey": "terrace_goat", "model": "wildmesh3d/goat.glb", "clip": "falls to its left"}
       ],
       "else": {"model": "creature_farm_sheep.glb", "clip": "Death"}
     }

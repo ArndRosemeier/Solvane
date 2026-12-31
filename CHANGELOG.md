@@ -3,6 +3,18 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Ember Terraces round Solkara change tenants at dusk. By day young glasswings, piglets and field rats have the warm ground outside the gate, by night cave crickets and a few scorpions
+  crawl out on the very same spots. The large outcrops farther out change the same way: drake hatchlings or harpies by day, crickets or scorpions by night, and now and then nobody.
+- Canyon scorpions no longer lie in wait round Solkara by day. Boars come alone or in pairs. When it rains, oozes creep up from the coast.
+- Wild goats graze on the terraces, and what hunts there hunts them.
+- Steam breaks out of the rock at three places by the Warm-Spring Cliffs. It hisses first, and it burns enemies too.
+- On some days Old Slough, a fire wyrm, drags itself across the island while it moults. On some nights Mother Ashback leads her brood to another gully, or the crickets move house.
+- Two places to find: the wyrm's shed skin in the black bowl south-west of Solkara, which one can walk through, and a plundered nest above the eastern shore.
+- Six trails: to the shed skin, to a scorpion's lair, to Korr of the Lost Clutch and to three things somebody buried.
+- For makers: `in_turn` in a line of `starter_rings.json` gives a spot of a start town's ring one kind by day and another by night.
+
 ## 1.305 (2026-12-31)
 
 - Birds tell you things in the open land. Where they circle, something lies dead: a hunter's kill, or the losers of a fight. You see them from far off.

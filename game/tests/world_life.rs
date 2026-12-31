@@ -168,6 +168,10 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
             if in_turn(a).is_some_and(|p| in_turn(b) == Some(p)) {
                 continue;
             }
+            // Nor are two that share a spot of a ring by day and by night.
+            if !(0..24).any(|h| a.out(h as f32, 0.) && b.out(h as f32, 0.)) {
+                continue;
+            }
             // The camps of Sylvaris stand on its spires and spans, floor over
             // floor and some 50 m over the ground its start ring lies on. So do
             // the rooms of the palace in the air.

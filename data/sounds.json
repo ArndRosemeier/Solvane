@@ -437,7 +437,8 @@
   },
   "person_fall": "combat/body_fall",
   "treads": {
-    "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120}
+    "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
+    "old_slough": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110}
   },
   "families": {
     "gnoll": {"swing": "combat/swing_blade", "surface": "leather", "fall": "combat/body_fall", "attack": "voice/gnoll_attack", "hurt": "voice/gnoll_hurt", "death": "voice/gnoll_death", "aggro": "voice/gnoll_aggro", "far": "voice/gnoll_howl"},
@@ -524,6 +525,7 @@
     "redjaw_hound_whip": {"pitch": 1.04},
     "redjaw_bone_cackler": {"pitch": 1.12, "far": "voice/gnoll_howl"},
     "razorback_boar": {"family": "boar"},
+    "terrace_goat": {"far": "animal/goat"},
     "red_fox": {"family": "fox"},
     "wild_rabbit": {"family": "rabbit"},
     "pheasant": {"family": "pheasant"},

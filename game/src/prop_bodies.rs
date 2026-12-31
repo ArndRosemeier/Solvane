@@ -22,6 +22,7 @@ const SOFT: [&str; 24] = [
     "prop_spider_web_funnel",
     "prop_roost_nest",
     "prop_drake_nest",
+    "prop_wyrm_scales",
     "prop_bone_pile",
     "prop_bedroll",
     "prop_pelt",

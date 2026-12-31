@@ -34,3 +34,9 @@ place's `own` people. Nothing is saved, because the clock tells who is there. Gu
 Which places of a region could use it, and who could live there: `python3 tools/held_places.py <region id>` (without an id: every
 region in one line). What came of it, with the shares of each holder: `cargo test -p solvane_game --test world_life
 places_that_change -- --ignored --nocapture`.
+
+## The start town's ring
+
+Holders stay outside it, but its spots can change hands too: a line of `starter_rings.json` with `"active": ["day"], "in_turn": "<recipe>"` gives each of
+its spots that recipe by night (or the other way round, with `["night"]`). Both have to fit the spot's level. So as many are out at any hour as before, and
+another kind. Solkara is the example.
