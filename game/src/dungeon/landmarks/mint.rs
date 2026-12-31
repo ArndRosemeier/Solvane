@@ -75,7 +75,7 @@ fn coin(m: &mut Mesh, p: Vec3, r: f32, rng: &mut Rng) -> EngineResult<()> {
 /// Coins that rolled out over `half` metres of floor round `at`.
 fn strewn(m: &mut Casting, room: &Room, at: Vec3, half: [f32; 2], n: usize, rng: &mut Rng) -> EngineResult<()> {
     for _ in 0..n {
-        let p = at + Vec3::new(rng.range([-half[0], half[0]]), 0.6, rng.range([-half[1], half[1]]));
+        let p = at + Vec3::new(rng.range([-half[0], half[0]]), 0., rng.range([-half[1], half[1]]));
         if let Some(p) = room.floor(p) {
             coin(&mut m.lens, p + Y * 0.012, rng.range([0.035, 0.05]), rng)?;
         }
@@ -348,7 +348,7 @@ fn hall(k: &mut Works) -> EngineResult<()> {
     }
     // Set down wherever there was room for them, in the light of the mouth.
     for (x, z, deg, hot) in [(-1.7, 0.7, 20., 0.35), (0.7, -0.3, 74., 0.6), (-3.7, -2.6, 130., 0.), (2.4, 1.7, 8., 0.)] {
-        if let Some(p) = room.floor(Vec3::new(x, 0.6, z)) {
+        if let Some(p) = room.floor(Vec3::new(x, 0., z)) {
             tray(&mut m, p + Y * 0.01, deg, hot, &mut k.rng)?;
         }
     }
