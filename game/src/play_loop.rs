@@ -2280,6 +2280,7 @@ impl PlayLoop {
         }
         parts.mark(world, "dungeons furnished");
         dungeons.nest_walls.update(world, &host)?;
+        dungeons.smoke.update(world, &host)?;
         let hinges = &mut dungeons.hinges;
         hinges.update(world, &towns, &host, frame.dt)?;
         // These demos walk through a closed entrance. Use the same request as the talk key.

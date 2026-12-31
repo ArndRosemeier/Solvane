@@ -476,6 +476,7 @@ S("nest/opens_nest", "a big nest of dry twigs torn open from inside, one sharp c
 S("nest/opens_sac", "a big wet egg sac bursting open once, a thick sticky tearing splat", 2, cap=1.6, level=-20)
 S("nest/opens_bones", "a skeleton pulling itself up out of a heap of bones, bones clattering and snapping into place", 2, cap=2.0, level=-20)
 S("nest/opens_wall", "a wall of loose rock bursting open in a mine, one hard crash, heavy stones tumbling over a stone floor, then grit trickling down", 3, cap=3.2, level=-16, tail_db=-48.0)
+S("nest/opens_censer", "a heavy bronze censer on three legs knocked over on a stone floor, one deep metal clang, the lid rattling, hot coals scattering and hissing", 2, cap=2.6, level=-17, tail_db=-48.0)
 S("nest/opens_boat", "a heavy oak coffin lid sliding off and falling against the wooden side with a hollow thud, wood grinding on wood", 2, cap=2.4, level=-18)
 
 LOOP("ambience/lava", "molten lava creeping close by, thick slow glugging and the crackle and brittle tinkle of cooling crust", 1, level=-27.0)

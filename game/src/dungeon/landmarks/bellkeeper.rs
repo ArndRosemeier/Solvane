@@ -90,7 +90,7 @@ fn string_bell(m: &mut Casting, at: Vec3, out: Vec3, end: Vec3, k: &mut Works) -
 }
 
 /// Candles that have stood here a long time, in what ran off them.
-fn candles(m: &mut Casting, foot: Vec3, n: usize, k: &mut Works) -> EngineResult<()> {
+pub(super) fn candles(m: &mut Casting, foot: Vec3, n: usize, k: &mut Works) -> EngineResult<()> {
     let wide = 0.1 + 0.05 * n as f32;
     turned(&mut m.lens, foot, [(-0.03, wide * 1.2, 0.03), (0.015, wide, 0.03), (0.05, wide * 0.6, 0.), (0.055, 0.01, 0.)], 14, dimmed(wax(), 0.86))?;
     for i in 0..n {
