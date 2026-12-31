@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.189 (2026-12-31)
+
+- The game stopped with an error near the Sunken Lens, over the false bottom of the keeper's chest. It holds now.
+- The Sunken Lens: the guards in the wick room and at the stair wake one at a time, so that every class can win there alone.
+
 ## 1.188 (2026-12-31)
 
 - The Sunken Lens (level 9 to 12, south of Solkara's Ash Gate) is made anew. A drake hunts in a lighthouse that the desert swallowed, and he
