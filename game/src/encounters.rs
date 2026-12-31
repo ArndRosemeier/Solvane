@@ -313,6 +313,11 @@ impl Camp {
         format!("camp {}: mob {i} ({}, place {:?}): {why}", self.id, m.creature, m.at)
     }
 
+    /// A camp that is only its place, with nobody in it: for pictures and tests.
+    pub fn stage(id: &str, name: &str, at: [f32; 2], site: CampSite) -> Self {
+        Self { id: id.into(), name: name.into(), at, site: Some(site), ..Self::empty() }
+    }
+
     /// A single fixed post. Formation and site details are optional.
     pub(crate) fn post(
         id: String,

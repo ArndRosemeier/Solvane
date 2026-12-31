@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.301 (2026-12-31)
+
+- For makers: the walk through a region (`tools/region_walk.py`) steps off a ledge instead of stopping there, which had kept it out of most regions; whoever stands before one in thick fog is no fault, and who is about to leave is not counted.
+
+## 1.300 (2026-12-31)
+
+- For makers: the continent picture tool compiles again, and an empty camp for pictures has one constructor (`Camp::stage`), so that a new field cannot break it.
+
 ## 1.299 (2026-12-31)
 
 - For makers: the principles of the open land name the guide for each part, say how fog may surprise, and ask that ordinary wild groups change with the day.
