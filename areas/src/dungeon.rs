@@ -1923,10 +1923,17 @@ pub(crate) fn bounds(
             let sky = form.roof == Roof::Sky;
             // Up to well above any ground: the land caps it.
             let high = if sky { 800.0 } else { size[1] };
-            let r = form.plan.reach(size[0], size[2]) + PAD_M;
+            let r = form.plan.reach(size[0], size[2]);
+            // A long oval is boxed as narrow as it is, so that a neighbour beside it keeps its land.
+            let [wide, long] = if form.plan == Plan::Oval {
+                let ((ax, az), (bx, bz)) = (chamber_to_map(*yaw_deg, [size[0], 0.]), chamber_to_map(*yaw_deg, [0., size[2]]));
+                [ax.hypot(bx), az.hypot(bz)] // seam-ok: the box round a turned ellipse
+            } else {
+                [r, r]
+            };
             grow(
                 [at[0], at[1] + high * 0.5, at[2]],
-                [r, high * 0.5 + PAD_M, r],
+                [wide + PAD_M, high * 0.5 + PAD_M, long + PAD_M],
             );
             for l in lobes {
                 let (dx, dz) = chamber_to_map(*yaw_deg, l.at);

@@ -349,7 +349,8 @@ mod tests {
             flat::dist([mid[0] + x, mid[2] + z], at) < 0.4
         };
         let mut waiting = 0;
-        for camp in file["camps"].as_array().unwrap().iter().filter(|c| !c["mobs"][0]["statue"].is_null()) {
+        for camp in file["camps"].as_array().unwrap().iter().filter(|c| !c["mobs"][0]["statue"].is_null() && c["mobs"][0]["creature"] != "uw_roof_sentry") {
+            // (The stone watchmen are the Inverted Towers': they wait out in the open.)
             let at = [0, 1].map(|i| camp["at"][i].as_f64().unwrap() as f32);
             let mut stalls = ROOMS.iter().flat_map(|(id, s)| s.iter().map(move |s| (*id, s)));
             assert!(stalls.clone().any(|(id, s)| s.0 == STALL && near(id, s.1, at)), "{}", camp["id"]);

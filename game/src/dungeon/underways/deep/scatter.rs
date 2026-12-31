@@ -30,8 +30,7 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
                 "cartographers_turn" => ["crate_prop", "flour_sacks"],
                 "float_house" | "eel_pens" | "drowned_net" | "fisher_gate" | "last_ferry"
                 | "salt_hook" => ["cask", "canvas_bundle"],
-                "hinge" | "high_chain" | "gargoyle_roof" | "chain_court" | "loadstone"
-                | "belfry" => ["fallen_column_drum", "broken_capital"],
+                "hinge" | "high_chain" | "loadstone" | "belfry" => ["fallen_column_drum", "broken_capital"],
                 "ferry_toll" | "marble_street" | "law_court" | "east_toll" | "nine_fingers"
                 | "tax_vault" => ["concord_milestone", "concord_column_drum"],
                 "piston_hall" | "equaliser" | "bleed_valve" | "flood_works" | "hammer"
