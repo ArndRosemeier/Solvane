@@ -1,4 +1,4 @@
-# Pits, snares, ambushes and smugglers in the open
+# Pits, snares, webs, ambushes and smugglers in the open
 
 How a region gets them. Why there are few, and what they owe the player: [the principles](PRINCIPLES.md).
 
@@ -22,7 +22,7 @@ How a region gets them. Why there are few, and what they owe the player: [the pr
 ]
 ```
 
-- `kind`: `pit` or `snare`. `owner` is the camp recipe of its people, one that stays at home (no `patrol`). Camps of theirs that
+- `kind`: `pit`, `snare` or `web` (its owner is a camp of spiders). `owner` is the camp recipe of its people, one that stays at home (no `patrol`). Camps of theirs that
   stand in the region anyway get the traps first, one each. If there are too few, new camps come, each with its trap.
 - `stage`: what lies by the road: `felled_tree`, `dead_horse`, `chest`, `broken_cart`. `recipe`: who waits, one or two and never more.
 - `per_km2` is per km² of the region's land. All lines of a region together stay at 2 or below.
@@ -50,6 +50,11 @@ How a region gets them. Why there are few, and what they owe the player: [the pr
   6 m. A click pulls the cover off. Falling in costs 15% of full health and never kills somebody healthy; six seconds until one climbs out; a
   rider is thrown. Two of the camp come, nobody else.
 - **A snare** holds the foot for three seconds. Marked from up to 4 m; a click cuts it.
+- **A web** hangs between two saplings, 2.4 m wide, in threads so fine that one hardly sees them. Marked from up to 4 m; a click cuts it. It
+  holds for three seconds, and two of its spiders come. Its sign sits 8 to 14 m before it, on the side people come from: a pale dead
+  stump with white moths on it. When somebody comes within 6 m, or clicks on it, they fly up and swarm to the web, and their dust lies on it:
+  for 90 seconds everybody sees it, whatever their cunning. Then they come back, unless somebody still stands there. The planner gives every web
+  its moths and keeps trees and bushes away from both.
 - **Once sprung** it stays so while anybody is within 120 m, and is laid out again after that. An open pit hurts nobody.
 - **Enemies** who chase somebody fall in too. The owners know the way round.
 - **Those who wait** crouch behind bushes to both sides of what lies there. Whoever has the cunning sees them from up to 9 m, and they
@@ -61,8 +66,8 @@ How a region gets them. Why there are few, and what they owe the player: [the pr
   being seen learns where to dig; whoever attacks finds the crate on the ground beside them, as with any crew that hauls.
 
 The numbers: `traps` and `hangs` in `data/ai.json`, `bodies.hanging` in `data/perception.json`. The rules: `game/src/host_traps.rs`, and
-`lies` in `game/src/host_hangs.rs`. The looks: `game/src/dungeon/delves/traps.rs` and `ambush.rs`; see them with `SIGHT=traps` and
-`SIGHT=ambushes` ([pictures](../../calibration/traps/README.md)).
+`lies` in `game/src/host_hangs.rs`. The looks: `game/src/dungeon/delves/traps.rs`, `moths.rs` and `ambush.rs`; see them with `SIGHT=traps`,
+`SIGHT=webs` and `SIGHT=ambushes` ([pictures](../../calibration/traps/README.md)).
 
 With few enemies (density low) some of the camps are not there: then nobody comes to a pit, or what lies by the road is just that. With
 many there are no more than usual.

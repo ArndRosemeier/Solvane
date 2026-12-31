@@ -1,19 +1,27 @@
-//! Pits and snares in the open land (`areas/src/life/traps.rs` plans them, docs/overland/traps.md).
+//! Pits, snares and webs in the open land (`areas/src/life/traps.rs` plans them, docs/overland/traps.md).
 //!
 //! Each is a [`Secret`](solvane_areas::dungeon::Secret) that one can notice, and a fixture that
 //! opens: as with a door that can be shut again its [`DoorStand`] is saved and sent to guests. Here
 //! is who goes in. Whoever steps on a covered pit falls, is hurt a little and thrown out of the
 //! saddle, and the two of the owners who are nearest come. An enemy who runs across it in a fight
 //! falls just the same; its owners walk round it. Once nobody is near it is as it was before.
+//!
+//! Some steps before a web moths sit on a stump, a fixture of its own ([`moths_of`]) that everybody
+//! sees. When somebody comes near they fly up, and as long as they are up their dust lies on the web:
+//! then it hides from nobody ([`Host::dusted`]).
 use super::*;
-use solvane_areas::dungeon::Hides;
+use solvane_areas::dungeon::{Hides, WEB_HALF_M, WEB_UP_M};
 use solvane_areas::pits::{DEEP_M, RADIUS_M};
 use solvane_base::flat;
+use solvane_rules::data::StatusDef;
 use solvane_rules::fight::Cause;
 use solvane_rules::save::DoorStand;
+use solvane_rules::world_rules::TrapRules;
 
 /// Whoever is so near the middle of a snare has a foot in the loop (m).
 const LOOP_M: f32 = 0.45;
+/// Feet so near to the plane of a web: the body is in it (m).
+const STICKS_M: f32 = 0.4;
 /// Feet so high over the ground have jumped over it (m).
 const OVER_IT_M: f32 = 0.35;
 /// Only where a player is so near can anybody walk into one (m).
@@ -29,10 +37,14 @@ const PIT: &str = "pit";
 #[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct Trap {
     pub id: String,
-    /// [`Hides::Pit`] or [`Hides::Snare`].
+    /// [`Hides::Pit`], [`Hides::Snare`] or [`Hides::Web`].
     pub is: Hides,
     /// Its middle, on the ground.
     pub at: [f32; 3],
+    /// The way one walks into it: a web hangs across.
+    pub yaw_deg: f32,
+    /// Where the moths sit that show a web.
+    pub moths: Option<[f32; 3]>,
     /// The camp of its owners.
     pub camp: String,
 }
@@ -42,6 +54,13 @@ pub(super) struct Traps {
     all: Vec<Trap>,
     /// The mobs that are down in a pit, or have a foot in a loop. (Players climb out by themselves.)
     down: BTreeMap<UnitId, Down>,
+    /// By trap: until when its moths are up.
+    up: BTreeMap<usize, f32>,
+}
+
+/// The fixture that the moths before the web `id` are: open while they are in the air.
+pub(crate) fn moths_of(id: &str) -> String {
+    format!("{id}/moths")
 }
 
 struct Down {
@@ -57,9 +76,15 @@ impl Host {
         self.traps.all.push(trap);
     }
 
-    /// The hand of a player, or a foot, opens the trap `id`. `false`: it is none.
+    /// Whether the dust of its moths lies on the web `id`, so that everybody sees it.
+    pub fn dusted(&self, id: &str) -> bool {
+        self.mechanism_open(&moths_of(id))
+    }
+
+    /// The hand of a player, or a foot, opens the trap `id` or scares its moths up. `false`: it is
+    /// neither.
     pub(in crate::host) fn spring(&mut self, id: &str) -> bool {
-        let is_one = self.traps.all.iter().any(|t| t.id == id);
+        let is_one = self.traps.all.iter().any(|t| t.id == id || t.moths.is_some() && moths_of(&t.id) == id);
         if is_one && !self.mechanism_open(id) {
             self.set_stand(id, DoorStand::Open);
         }
@@ -74,10 +99,12 @@ impl Host {
         let near = |at: Pos, far: f32| feet.iter().any(|f| flat::dist(*f, at) < far);
         let watched: Vec<usize> = (0..self.traps.all.len()).filter(|&i| near(self.traps.all[i].at, WATCHED_M)).collect();
         for &i in &watched {
+            self.moths_fly(i, &feet);
             self.players_step_in(i);
             self.mobs_step_in(i, now);
         }
         self.climb_out(now);
+        self.moths_return(now, &feet);
         if self.tick.is_multiple_of(TICK_HZ as u64) {
             let far = self.rules.ai.traps.resets_m;
             let over: Vec<String> = (self.traps.all.iter().enumerate())
@@ -86,6 +113,38 @@ impl Host {
                 .collect();
             over.iter().for_each(|id| self.set_stand(id, DoorStand::Shut));
         }
+    }
+
+    /// Somebody comes too near to the moths of trap `i`.
+    fn moths_fly(&mut self, i: usize, feet: &[Pos]) {
+        let trap = &self.traps.all[i];
+        let Some(moths) = trap.moths else { return };
+        if feet.iter().any(|f| flat::dist(*f, moths) < self.rules.ai.traps.moths_m) {
+            let id = moths_of(&trap.id);
+            self.spring(&id);
+        }
+    }
+
+    /// Moths that have been up for long enough come back, unless somebody still stands there.
+    fn moths_return(&mut self, now: f32, feet: &[Pos]) {
+        if !self.tick.is_multiple_of(TICK_HZ as u64) {
+            return;
+        }
+        let rules = &self.rules.ai.traps;
+        let mut back = vec![];
+        for (i, t) in self.traps.all.iter().enumerate() {
+            let Some(moths) = t.moths else { continue };
+            if !self.dusted(&t.id) {
+                self.traps.up.remove(&i);
+                continue;
+            }
+            // Whoever loads a save begins to count anew.
+            let until = *self.traps.up.entry(i).or_insert(now + rules.dust_s);
+            if now >= until && feet.iter().all(|f| flat::dist(*f, moths) >= rules.moths_m) {
+                back.push(moths_of(&t.id));
+            }
+        }
+        back.iter().for_each(|id| self.set_stand(id, DoorStand::Shut));
     }
 
     fn players_step_in(&mut self, i: usize) {
@@ -104,7 +163,7 @@ impl Host {
             self.spring(&trap.id);
             self.players.get_mut(&who).expect("listed above").ride.interrupt();
             self.hurt_by(&trap, unit);
-            self.emit(Event::TrapSprung { unit, snare: trap.is == Hides::Snare, at: trap.at });
+            self.emit(Event::TrapSprung { unit, is: trap.is, at: trap.at });
             let rules = &self.rules.ai.traps;
             if self.some_come(&trap.camp, trap.at, unit, rules.come, rules.heard_m) {
                 self.emit(Event::AlarmRaised { by: unit, at: trap.at });
@@ -126,17 +185,17 @@ impl Host {
         let Some(unit) = caught.map(|m| m.unit) else { return };
         let trap = trap.clone();
         let rules = &self.rules.ai.traps;
-        let until = now + if trap.is == Hides::Pit { rules.pit.duration } else { rules.snare.duration };
+        let until = now + holds(rules, trap.is).duration;
         self.spring(&trap.id);
         self.traps.down.insert(unit, Down { trap: i, until, landed: false });
         self.hurt_by(&trap, unit);
-        self.emit(Event::TrapSprung { unit, snare: trap.is == Hides::Snare, at: trap.at });
+        self.emit(Event::TrapSprung { unit, is: trap.is, at: trap.at });
     }
 
     fn hurt_by(&mut self, trap: &Trap, unit: UnitId) {
         let rules = &self.rules.ai.traps;
-        if trap.is == Hides::Snare {
-            return self.fight.give_status(unit, &rules.snare);
+        if trap.is != Hides::Pit {
+            return self.fight.give_status(unit, holds(rules, trap.is));
         }
         // It never kills: whoever is nearly dead keeps their last point.
         let harm = (self.fight.max_hp(unit) * rules.harm).min(self.fight.unit(unit).hp() - 1.);
@@ -203,11 +262,25 @@ impl Host {
     }
 }
 
+/// What a trap does to whoever it holds.
+fn holds(rules: &TrapRules, is: Hides) -> &StatusDef {
+    match is {
+        Hides::Web => &rules.web,
+        Hides::Snare => &rules.snare,
+        _ => &rules.pit,
+    }
+}
+
 impl Trap {
     /// Whether a foot at `feet` sets it off.
     fn catches(&self, feet: Pos) -> bool {
+        let up = feet[1] - self.at[1];
+        if self.is == Hides::Web {
+            let [across, through] = flat::Frame::new(self.at, self.yaw_deg).to_own(feet);
+            return across.abs() < WEB_HALF_M && through.abs() < STICKS_M && (-0.6..WEB_UP_M).contains(&up);
+        }
         let far = if self.is == Hides::Pit { RADIUS_M - 0.2 } else { LOOP_M };
-        flat::dist(feet, self.at) < far && (-0.6..OVER_IT_M).contains(&(feet[1] - self.at[1]))
+        flat::dist(feet, self.at) < far && (-0.6..OVER_IT_M).contains(&up)
     }
 
     /// The next spot on the way from `feet` to `want` round its rim.

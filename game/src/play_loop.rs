@@ -7006,8 +7006,8 @@ impl ClickFixtures<'_> {
                     .map(|id| Intent::Interact(id.into()))
             })
         });
-        by_body.or_else(|| (self.delve_set.as_ref())
-            .and_then(|s| s.clicked_at(hit.point))
+        let web = || self.delve_set.as_ref()?.clicked_web(world.camera().eye(), hit.point, feet);
+        by_body.or_else(|| web().or_else(|| self.delve_set.as_ref()?.clicked_at(hit.point))
             .map(|id| Intent::Interact(id.into())))
     }
 }

@@ -600,10 +600,10 @@ pub enum Event {
         by: UnitId,
         at: [f32; 3],
     },
-    /// `unit` fell into a pit of the open land, or has a foot in a snare there (host_traps.rs).
+    /// `unit` fell into a pit of the open land, or hangs in a snare or a web there (host_traps.rs).
     TrapSprung {
         unit: UnitId,
-        snare: bool,
+        is: solvane_areas::dungeon::Hides,
         at: [f32; 3],
     },
     /// The crew of a den does something that whoever is near can tell (host_crew.rs).

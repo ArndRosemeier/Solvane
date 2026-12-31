@@ -3181,7 +3181,7 @@ impl Land {
         } else {
             1.0
         };
-        if self.excavated(x, z) || self.under_deck(x, z) {
+        if self.excavated(x, z) || self.under_deck(x, z) || c.pits.keeps_free(x, z) {
             return None;
         }
         // Nothing under hanging rock. On a way through the blocks only what
