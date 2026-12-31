@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.311 (2026-12-31)
+
+- Tracks in the open land: whoever has the cunning for them sees prints and pressed grass, and reads who went by, how many, which way and how
+  long ago. Two lie near Cinderwick. One leads to what smugglers buried, the other to the drake Sailcloth, who is only there while its tracks are.
+  Hard rain washes prints away.
+- Turned earth can be dug up by anybody who comes across it.
+- For makers: [docs/overland/trails.md](docs/overland/trails.md), and `SOLVANE_DEMO=trail` to look at one.
+
 ## 1.310 (2026-12-31)
 
 - Road guards turn round before the Circle of Nations: nobody stands or walks by its embassies.
