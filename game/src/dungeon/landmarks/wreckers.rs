@@ -32,7 +32,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
 }
 
 /// A ship's lantern: its flame at `c`, hung from `from`.
-fn lantern(m: &mut Casting, from: Vec3, c: Vec3, big: f32, [strength, reach]: [f32; 2]) -> EngineResult<()> {
+pub(super) fn lantern(m: &mut Casting, from: Vec3, c: Vec3, big: f32, [strength, reach]: [f32; 2]) -> EngineResult<()> {
     rope(&mut m.bronze, from, c + Y * 0.3 * big, 0., 0.016)?;
     let rings = [(0., 0.17 * big, 0.), (0.05, 0.17 * big, 0.), (0.16 * big, 0.06, 0.), (0.2 * big, 0., 0.)];
     turned(&mut m.bronze, c + Y * 0.14 * big, rings, 12, iron())?;
