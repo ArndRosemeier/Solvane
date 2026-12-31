@@ -1,0 +1,21 @@
+{
+  "note": "By the roads and paths of the high pines.",
+  "homes": {
+    "wood_edge": 1.0,
+    "wood": 0.8,
+    "thicket": 0.8,
+    "meadow": 0.4
+  },
+  "avoids": {
+    "town": 200
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 120,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}
