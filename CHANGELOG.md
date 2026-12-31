@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.226 (2026-12-31)
+
+- The glowing plugs in the flues of Bel-Khaz looked like earth elementals, and the servants of Duskhollow Keep wore
+  the colours of other people instead of their dark red livery: each name stood twice in a data file, and only the
+  last one counted. `tools/json_twice.py` finds that before a merge now.
+
 ## 1.225 (2026-12-31)
 
 - Under Thornwall: the prisoners' hidden tunnel is a hole dug in bare earth, with roots and stones in its walls, no longer a neat brick vault. In the hidden still room roses hang to dry from poles between the shelves.
