@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Drowning Sink after its first pictures: the reeds round the mud stand thick and pale, the mud is wet and shines, and mist lies on the floor of the shaft.
+
 ## 1.209 (2026-12-31)
 
 - **The Drowning Sink** in Duskhollow Fen (level 20 to 24) is made anew. The floor of the shaft is deep black mud, and lights hang over it that pull you
