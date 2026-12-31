@@ -3,15 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The hills round Khaz-Dûrn are wild now. Goblins steal the lamps off the Silver Bark Road and carry them up the hill, still lit, because they are afraid of the dark: by night one sees them climb. On some nights nine of them go in a line.
-- The hills there were steep rock nobody could walk on. Twice as much of the land can be crossed now, and a pass leads through the mountains to a high valley for levels 8 to 10.
-- Billy goats guard rocks of their own and butt whoever comes near off them. Wild goats graze below, and wolves hunt them.
-- Two new sights: the Lamp Tree on its knoll north of the road, and the Cold Beacon on the western crest, where one finds somebody else each time. Six smaller places lie between them and the town, and they change hands too.
-- Seven-Lamp Snib, a goblin who wears every lamp he ever took, and Old Lantern-Horn, a billy as tall as a horse with a lit lamp on his horns, who crosses the hills on some evenings.
-- For makers: `moves` in `looks/creatures.json` lets a model strike with certain shared moves only, and gives a licensed animal without blows of its own the shared ones.
-
 ## 1.331 (2026-12-31)
 
 - Hunters of the open land hunt what really lives beside them: twenty kinds of prey stood on lists of regions where there are none.
