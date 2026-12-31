@@ -11,6 +11,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   is behind the planks, and leads to the far bank.
 - The passengers have bodies now and can be hurt by every weapon. A fare-taker among them calls the fallen back into the queue, once.
 - For makers: `mists` lays mist in one room of a dungeon, `shines` hangs a light on a person (docs/dungeons/mist_ferry_cellars.md).
+
 ## 1.188 (2026-12-31)
 
 - The Sunken Lens (level 9 to 12, south of Solkara's Ash Gate) is made anew. A drake hunts in a lighthouse that the desert swallowed, and he
