@@ -10,29 +10,33 @@ use solvane_areas::noise::{fbm2, smoothstep, Rng};
 const CHART: [usize; 2] = [26, 18];
 
 impl Casting {
-    /// Sea charts pinned to every wall, edge over edge, each of the same two coasts.
+    /// Sea charts pinned to the four walls, edge by edge, each of the same two coasts.
     pub(super) fn charts(&mut self, room: &Room) -> EngineResult<()> {
-        const LOOKS: usize = 22;
+        const EVERY: f32 = 1.75;
         let mut rng = Rng::new(611);
-        for i in 0..LOOKS {
-            let a = TAU * (i as f32 + rng.range([0.2, 0.6])) / LOOKS as f32;
-            let half = Vec2::new(rng.range([0.42, 0.74]), rng.range([0.3, 0.5]));
-            let y = rng.range([1.35, 2.55]);
-            let look = Vec3::new(a.sin(), 0., a.cos());
-            let Some(foot) = foot_along(room, Y * y, look, 0.) else { continue };
-            // No chart hangs where a way opens.
-            if room.on_a_way(foot.at, 0.9) || foot.at.x.abs() > room.size.x + 0.6 || foot.at.z.abs() > room.size.z + 0.6 {
-                continue;
+        for (w, out) in [Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z].into_iter().enumerate() {
+            let side = out.cross(Y);
+            let [deep, wide] = if w < 2 { [room.size.x, room.size.z] } else { [room.size.z, room.size.x] };
+            let n = (wide * 2. / EVERY) as usize;
+            for i in 0..n {
+                let seed = (w * 16 + i) as u64;
+                let along = (i as f32 + 0.5 - n as f32 * 0.5) * EVERY + rng.range([-0.12, 0.12]);
+                let half = Vec2::new(rng.range([0.62, 0.84]), rng.range([0.44, 0.6]));
+                let mid = side * along + Y * rng.range([1.7, 2.1]);
+                let ends = [-1., 1.].map(|s| room.wall(mid + side * half.x * s, -out, deep + 0.8));
+                let [Some(l), Some(r)] = ends else { continue };
+                // No chart hangs where a way opens, nor across a corner.
+                if room.on_a_way(mid - out * deep, 2.6) || (l - r).dot(out).abs() > half.x * 0.5 {
+                    continue;
+                }
+                // A board let into the wall, for the wall itself is never flat enough.
+                let along = (r - l).normalize();
+                let out = Y.cross(along);
+                let board = Vec3::new(half.x + 0.07, half.y + 0.07, 0.3);
+                let tone = rgb(104, 80, 58).lerp(rgb(72, 57, 45), rng.f32());
+                block(&mut self.enamel, l.midpoint(r) - out * 0.25, [along, Y, out], board, tone, SAWN, &mut rng)?;
+                self.chart([l, r], out, half.y, seed)?;
             }
-            let side = foot.out.cross(Y);
-            let mid = foot.at + Y * y;
-            let ends = [-1., 1.].map(|s| room.wall(mid + foot.out * 1.2 + side * half.x * s, -foot.out, 1.9));
-            let [Some(l), Some(r)] = ends else { continue };
-            // A board let into the wall, for the wall itself is never flat enough.
-            let board = Vec3::new(half.x + 0.07, half.y + 0.07, 0.3);
-            let tone = rgb(128, 98, 70).lerp(rgb(92, 72, 56), rng.f32());
-            block(&mut self.enamel, l.midpoint(r) - foot.out * 0.25, [side, Y, foot.out], board, tone, SAWN, &mut rng)?;
-            self.chart([l, r], foot.out, half.y, i as u64)?;
         }
         Ok(())
     }
