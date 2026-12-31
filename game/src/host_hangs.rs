@@ -52,13 +52,21 @@ impl Host {
         self.drops.retain(|u, _| hung.contains(u));
         for unit in hung {
             let (m, u) = (&self.mobs[&unit], self.fight.unit(unit));
-            let busy = !u.alive() || u.engaged() || u.charmed() || m.returning || flat::dist(m.feet, m.home) > HOME_M;
+            let astray = flat::dist(m.feet, m.home) > HOME_M;
+            // Nobody left to fight: back to its place, where it can climb.
+            let strays = astray && u.alive() && !u.engaged() && !u.charmed() && !m.returning;
+            let busy = !u.alive() || u.engaged() || u.charmed() || m.returning || astray;
             if m.hangs_up() {
                 if busy {
                     self.let_go(unit, now);
                 }
                 continue;
             }
+            if strays {
+                self.routes.clear(unit);
+                self.mobs.get_mut(&unit).expect("read above").returning = true;
+            }
+            let at = self.mobs[&unit].home;
             let ai = &self.rules.ai.hangs;
             let drop = self.drops.entry(unit).or_insert(Down { ready: now, busy: now });
             if busy {
@@ -69,7 +77,6 @@ impl Host {
                 self.fight.hold_posture(unit, None);
             }
             let rested = now - drop.busy >= ai.rests_s;
-            let at = m.home;
             if rested && !self.players.values().any(|p| p.dead_since.is_none() && flat::dist(p.feet, at) <= ai.clear_m) {
                 self.drops.remove(&unit);
                 self.set_hangs_up(unit, true);

@@ -31,7 +31,7 @@ impl MobBody {
     fn put(
         &mut self,
         world: &mut World,
-        (threads, towns, ai): (&mut bodies::hangs::Threads, &MapTowns, &solvane_rules::crew::HangAi),
+        (threads, towns, ai): (&mut bodies::hangs::Threads, &solvane_game::towns::MapTowns, &solvane_rules::crew::HangAi),
         (unit, hangs): (UnitId, Option<solvane_game::host::hangs::Hangs>),
         place: Place,
         size: [f32; 2],
@@ -2864,8 +2864,7 @@ impl PlayLoop {
                 continue;
             };
             let Some(mob) = host.mob(u) else { continue };
-            let hangs = mob.hangs;
-            let mb = body;
+            let (mb, hangs) = (body, mob.hangs);
             // Round trunks, rocks, fences and walls (a guest's mobs go
             // where the host's already went).
             let step = Vec3::new(o.velocity[0], 0.0, o.velocity[2]) * frame.dt;

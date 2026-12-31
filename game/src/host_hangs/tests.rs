@@ -65,9 +65,11 @@ fn it_drops_for_whoever_comes_near_strikes_later_and_climbs_up_again() {
     h.put_player(who, [9., 0., 0.], 0.);
     run(&mut h, 3.);
     assert!(mob(&h, "loom").feet[0] > 2., "then it comes: {:?}", mob(&h, "loom").feet);
-    // Whoever gets away is safe, and it goes home and up.
-    h.put_player(who, [300., 0., 0.], 0.);
-    run(&mut h, 6.);
+    // With nobody left to fight it goes home, and up when nobody stands near.
+    let foe = h.player(who).unwrap().unit;
+    h.fight.set_aggro_off(foe, true);
+    run(&mut h, 12.);
+    assert!(!mob(&h, "loom").hangs_up(), "somebody stands there");
     h.put_player(who, [22., 0., 0.], 0.);
     run(&mut h, 20.);
     assert!(mob(&h, "loom").hangs_up(), "{:?}", mob(&h, "loom"));
