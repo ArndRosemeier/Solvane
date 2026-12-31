@@ -2926,11 +2926,10 @@ mod tests {
             ])
         );
 
-        let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
-        // Check a representative suppressed hollow + an unsuppressed hollow so
-        // this test stays well under 40 ms even at opt-level 0.
+        // One suppressed hollow and one that is not, read alone: all of them
+        // together take longer with every cave that is made anew.
         for id in ["saltwick_cut", "the_copper_lode"] {
-            let w = hollows.iter().find(|h| h.id() == id).unwrap();
+            let w = Warren::load(&data.join("dungeons"), id).unwrap();
             let skip = file.suppressed_chambers_for(w.id());
             let all_spots = w.light_spots();
             let kept_spots = w.light_spots_without_braziers(&skip);
