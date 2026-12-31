@@ -361,6 +361,8 @@ pub enum HazardKind {
     ThermalFissure,
     /// A valve that blows off: the same clock as a fissure's.
     Steam,
+    /// A puffball that bursts, on the same clock. Its dust blinds more than it hurts.
+    Dust,
     /// Wind that carries whoever stands in it (`HazardZone::push`) and hurts nobody.
     Gust,
     /// Water that somebody's cables hang in: the same clock, and it reaches as far up as the water.
@@ -435,7 +437,7 @@ pub struct HazardZone {
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Current | HazardKind::Gust)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust)
     }
 }
 
@@ -444,6 +446,7 @@ impl HazardZone {
         match self.kind {
             HazardKind::ThermalFissure
             | HazardKind::Steam
+            | HazardKind::Dust
             | HazardKind::Gust
             | HazardKind::Current
             | HazardKind::BlightMist

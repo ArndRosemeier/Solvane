@@ -42,6 +42,9 @@
     {"id": "uw_rustbloom", "name": "Rustbloom", "family": "elemental_fire", "levels": [24, 24], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_sump", "name": "The Sump King", "family": "ooze", "levels": [24, 24], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_spore_hopper", "name": "Lanterncap hopper", "family": "crawler", "levels": [6, 10], "rank": "minion", "where": ["underways"]},
+    {"id": "uw_cap_spitter", "name": "Lanterncap spitter", "family": "crawler", "trade": "spitter", "levels": [6, 10], "rank": "standard", "where": ["underways"], "note": "A hopper that has grazed too long. The mushrooms graze on it now, and it spits what it cannot swallow."},
+    {"id": "uw_cap_tender", "name": "Cap tender", "family": "fungal", "trade": "cap_tender", "levels": [7, 10], "rank": "standard", "where": ["underways"], "note": "Weeds, waters and turns the caps for the Gillmother, as the growers taught it. The growers are compost."},
+    {"id": "uw_glass_spiderling", "name": "Glass spiderling", "family": "spider", "levels": [6, 9], "rank": "minion", "where": ["underways"], "note": "The Glassweaver’s young. One hears them before one sees them, like small change."},
     {"id": "uw_belt_mite", "name": "Clockwork belt mite", "family": "construct", "levels": [8, 12], "rank": "minion", "where": ["underways"]},
     {"id": "uw_claim_hand", "name": "Claim jumper", "family": "humanoid", "levels": [10, 14], "rank": "standard", "where": ["underways"], "note": "Vetch’s crew. Each has a claim on the bit of passage you are standing in."},
     {"id": "uw_claim_jumper", "name": "Vetch, the Claim Jumper", "family": "humanoid", "levels": [10, 14], "rank": "standard", "where": ["underways"]},
@@ -134,9 +137,10 @@
       "region": "ashen_archipelago",
       "guarantee_gear": true,
       "abilities": [
-        {"id": "uw_spore_print", "name": "Spore Print", "level": 1, "cast": 2.8, "cooldown": 14, "dodgeable": true, "aoe": {"radius": 5, "caster_pulse": true}, "spell": true, "effects": {"damage": {"amount": {"spell": 1.35}, "type": "poison"}}}
+        {"id": "uw_spore_print", "name": "Spore Print", "level": 1, "cast": 2.8, "cooldown": 14, "dodgeable": true, "aoe": {"radius": 5, "caster_pulse": true}, "spell": true, "effects": {"damage": {"amount": {"spell": 1.35}, "type": "poison"}}},
+        {"id": "uw_call_the_young", "name": "Call the Young", "level": 1, "cast": 2.5, "cooldown": 36, "target": "self", "requires": [{"if": "in_combat"}, {"if": "self_hp_below", "pct": 0.85}], "effects": {"alarm": true}}
       ],
-      "rotation": [{"ability": "fungal_ring", "when": [{"if": "self_hp_below", "pct": 0.35}]}, {"ability": "uw_spore_print"}, {"ability": "confusion_spores"}]
+      "rotation": [{"ability": "uw_call_the_young"}, {"ability": "fungal_ring", "when": [{"if": "self_hp_below", "pct": 0.35}]}, {"ability": "uw_spore_print"}, {"ability": "confusion_spores"}]
     },
     {
       "id": "uw_rivetjaw",

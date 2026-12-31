@@ -24,6 +24,7 @@ pub(super) mod briar;
 mod clock;
 mod cooper_den;
 mod rat_king;
+pub(crate) mod lanterncap;
 pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
