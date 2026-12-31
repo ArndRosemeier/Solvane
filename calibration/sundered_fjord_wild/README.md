@@ -14,3 +14,6 @@ Drawn from the description alone before anything was built (model `meta/muse-ima
 The models were made from pictures of single objects by the same image model, turned into shapes with fal and reduced in AssetGenerator
 (`creature_stone_sitter`, `prop_stranded_whale`, `prop_iced_longboat`). The dead stones are the troll itself, held in its sitting clip
 (`tools/creatures/still_figure.py`).
+
+`shots/` holds the game's own frames of the same three places (picture tool `continent`, by day), for comparison with the concepts.
+What still differs: the boat's candle and the village's fire only show by night, and the snow on the dead trolls is thinner than painted.
