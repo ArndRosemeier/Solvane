@@ -1,0 +1,13 @@
+{
+  "note": "Oozes sit in wet hollows, springs and ponds.",
+  "homes": {
+    "pond": 1.0,
+    "spring": 1.0,
+    "wall_stub": 0.4,
+    "meadow": 0.05
+  },
+  "slope": [0, 0.3],
+  "territory_m": 67,
+  "way": "ambush",
+  "active": ["always"]
+}

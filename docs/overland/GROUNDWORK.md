@@ -125,9 +125,9 @@ runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played 
   ```
 
   `often` is the share of days that have one (at most 0.45), `who` one alone or a band of up to 16 in its order. At least two things, so that none comes twice in a row. Everybody in `who` must live in the
-  region by the bestiary. It passes a player at 60 to 170 m, keeps to the region, off towns, farms and places, and off the ground right outside a start town. `great_things_find_their_way_from_most_places`
-  (slow) prints a map of your region's room for them and whether they find a way.
-  Near Cinderwick they do from 9 of 12 places.
+  region by the bestiary. It passes a player at 60 to 170 m, keeps to the region, off towns, farms and places, and off the ground right outside a start town. Where the land is rough its way
+  is shorter (560 to 900 m) and begins nearer (265 m). **Run this for your region after you write its list** (a minute or two); it prints a map of the room for them and whether each finds a way from
+  most places where one can walk: `GREAT_REGION=<part of the id> cargo test -p solvane_game --bin solvane great_survey -- --ignored --nocapture`.
 
 - **Two that meet and fight:** `"what": "fights"` with `who` and their `foes` (the same kind of list). They come from the two ends of one way and meet beside a player. Both are the player's enemies too, but whoever
   strikes one of them down is let be by the other. Whoever is left walks on, wounded.
