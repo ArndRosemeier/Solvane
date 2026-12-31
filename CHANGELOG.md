@@ -3,16 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-A second look at the first dungeons (level 2 to 9), walked from the way in to the boss.
-
-- The Boiler Sink: a glowing grate lies in the first room, so one sees the warmth the rats came for.
-- The Copper Lode: light beside the first two borers, who stood in the dark. The bowls of glowing ore sit in the ground and no longer seem to float.
-- The rats' halls under Cinderwick's market: the filth on the floor no longer looks like cut paper.
-- Barrow-Hill: the pair that goes round with the lamp is fair for a shadow knight alone.
-- The Sky-Roost: the honour guard comes one or two at a time, so nobody meets the whole table at once.
-
 ## 1.264 (2026-12-31)
 
 - **Blackwater**, the lake under the Underways (level 12 to 16), is made anew. A jetty crosses it now, with the net menders' hut half way, and Netbreaker swims under the planks: where the water swells, step back. Go to its shore and it is there; kill it and the lake is quiet.
