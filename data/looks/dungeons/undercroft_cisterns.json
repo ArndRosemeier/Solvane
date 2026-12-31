@@ -1357,7 +1357,7 @@
     "prop": "torch",
     "in": "great_cistern",
     "at": [
-     -0.95,
+     -0.974,
      -0.33
     ],
     "yaw_deg": 90,
@@ -1368,7 +1368,7 @@
     "in": "great_cistern",
     "at": [
      -0.28,
-     -0.95
+     -0.974
     ],
     "yaw_deg": 0,
     "scale": 1.0
@@ -1378,7 +1378,7 @@
     "in": "great_cistern",
     "at": [
      0.4,
-     -0.95
+     -0.974
     ],
     "yaw_deg": 0,
     "scale": 1.0
@@ -1387,7 +1387,7 @@
     "prop": "torch",
     "in": "great_cistern",
     "at": [
-     0.95,
+     0.974,
      0.25
     ],
     "yaw_deg": -90,
@@ -1398,7 +1398,7 @@
     "in": "great_cistern",
     "at": [
      -0.47,
-     0.95
+     0.974
     ],
     "yaw_deg": 180,
     "scale": 1.0
@@ -1408,7 +1408,7 @@
     "in": "great_cistern",
     "at": [
      0.3,
-     0.95
+     0.974
     ],
     "yaw_deg": 180,
     "scale": 1.0

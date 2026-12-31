@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.285 (2026-12-31)
+
+- The Undercroft: the lamps round the great cistern stand by the wall, not in the middle of the walk.
+- Greybough Deep and Korrath: the tracks on the ground are flat and dark, without a bright edge round them.
+
 ## 1.284 (2026-12-31)
 
 - The Gate leads to the Inverted Towers under Cinderwick: the landing, the lake, the Warden of Chains and the masons' hidden room. Its line for Captain Rook at Thornwall works again.
