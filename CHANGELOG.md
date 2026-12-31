@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+Room for the stone of the dungeons still to come: the ground now holds twice as many places with walls and floors of their own (Engine 0.655).
+
 ## 1.235 (2026-12-31)
 
 The Sheared Spire (level 38 to 44) made anew: a tower cut in half, whose keepers have not noticed.
