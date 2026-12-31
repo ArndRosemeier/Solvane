@@ -78,5 +78,6 @@ What is sprung is kept in the save and reaches guests like the doors that stand 
 
 `cargo test -p solvane_game --test world_life -- --ignored --nocapture smugglers_carry` prints the way of all smugglers.
 
-`HIDDEN=1 cargo test -p solvane_game --test world_life -- --ignored --nocapture hidden_threats` prints every one with its place, its
+`HIDDEN=1 cargo test -p solvane_game --test world_life -- --ignored --nocapture hidden_threats` prints every one where the game has it, with its
 people and their level, and for each line that got fewer than it asked for, the reasons.
+Ask again after any change to a region's camps: the spots move with them. (Lists from before 2026-12-31, 19:00 are of another plan than the game's.)

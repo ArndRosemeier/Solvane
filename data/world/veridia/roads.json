@@ -26,7 +26,7 @@
     "cinderwick_the_brass_quays": [["cliff_bandit_cutthroat", 3], ["cliff_bandit_footpad", 3], ["slag_crust", 2]],
     "solkara_the_ember_terraces": [["terrace_robber", 3], ["canyon_scorpion", 3], ["cliff_harpy", 3], ["lens_ward", 2]],
     "kraghold_the_south_rim_fjord": [["grey_timber_wolf", 3], ["highland_brown_bear", 1]],
-    "the_steam_vent_valleys": [["dust_devil", 2], ["hill_giant", 1], ["goblin_scrap_crew", 3], ["gorge_harpy", 3]],
+    "the_steam_vent_valleys": [["tundra_wolf", 3], ["brass_dredger", 3], ["hill_giant", 1], ["gorge_harpy", 3]],
     "the_glacial_spine_rune_road": [["crag_griffin", 2], ["polar_war_bear", 2]],
     "the_sundered_fjord": [["crag_griffin", 2], ["frost_troll", 2], ["polar_war_bear", 2]],
     "the_aurora_peaks_crown_rim": [["frost_troll", 2], ["polar_war_bear", 2]],
@@ -116,7 +116,7 @@
     "blight_road": {
       "note": "The Dawnwardens turn back where the dead begin.",
       "stretches": [
-        {"owner": "dawnwarden_inquisitors", "to": [2530, 810], "ends_at": "banner"},
+        {"owner": "dawnwarden_inquisitors", "to": [2400, 795], "ends_at": "banner"},
         {"owner": "nobody"}
       ]
     },

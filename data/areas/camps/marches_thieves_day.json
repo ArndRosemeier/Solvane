@@ -1,0 +1,24 @@
+{
+  "note": "Linen thieves who sit in a dead family's house while it is light (Ashen Marches, places that change hands).",
+  "id": "marches_thieves_day",
+  "name": "Linen thieves at work",
+  "faction": "red_briar_highwaymen",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "linen_thief",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "linen_fence",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

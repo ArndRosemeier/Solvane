@@ -1,0 +1,16 @@
+{
+  "note": "One or two goblins at a heap of brass that they scraped out of the hot mud. They stay with it, because of the other crews, and dig pits round it, because of the other crews.",
+  "id": "mud_dredgers",
+  "name": "Mud-dredgers",
+  "mobs": [
+    {
+      "creature": "brass_dredger",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ],
+  "lantern": true,
+  "spread_m": 4.0
+}

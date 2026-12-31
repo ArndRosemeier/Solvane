@@ -1,0 +1,22 @@
+{
+  "note": "Two dredgers behind a bush beside a cart with a sawn wheel (`ambushes` of the Steam-Vent Valleys).",
+  "homes": {
+    "wood_edge": 1.0,
+    "boulder_field": 0.8,
+    "meadow": 0.4,
+    "outcrop": 0.6
+  },
+  "avoids": {
+    "town": 200,
+    "road": 15
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 200,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

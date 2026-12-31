@@ -10,6 +10,78 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Two new sights: the Grey Herd, eleven boars that will never get away from the puma behind them, and the Honest Sculptor's stall beside the Glass Road. They and five other places belong to somebody else from day to day.
 - Six trails lead to buried things, to an alligator's bed and to Greyfoot, a puma with one paw of stone.
 
+## 1.375 (2026-12-31)
+
+- The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
+  cows throw what stands between their antlers, pale moth-weavers hang webs that only moth dust shows, trees walk at night, and Clan
+  Deep-Vein cuts what it may not.
+- Three places to find there: the Glass-Dew Clearing with its ferns of glass and glowing moss, the Bone-Loom, a laced stump with a light
+  inside, and the Charred Spur, the clan's saw pit. Three named foes, five trails, and on some days a beetle as large as a wagon.
+- For makers: `lod:glass_fern` and `lod:glow_moss` for any small place, `giants` of another kind (`deep_giant`).
+
+## 1.374 (2026-12-31)
+
+- The game starts again: Tallow-Tooth, Kraghold's named wolf, stood in the list twice, once with a pack that no longer lives there. A named beast listed twice now fails a fast test.
+
+## 1.373 (2026-12-31)
+
+- The Eastern Bloodsteppe lives off its herds now. Wildebeest and antelopes cross the open grass, and lions, hyenas, exiles and Iron Tusk riders follow them, alone or in
+  pairs. Rhinoceroses go to the water by day. Packs of four and war parties of six no longer stand in the way.
+- Dust storms: twice in two days the steppe goes brown for some minutes, one sees hardly anything, and dust-devils spin in it until it is over.
+- Two new sights: the Last Water south of the oasis, a lake that is down to one pool among the bones, and the Thrown Wagon at the western end of the Steppe Highway. The cyclops put it up there.
+- Six trails, Old Ploughshare at the end of one of them. Waterholes, shade, high stones and cairns belong to somebody else from day to day. On some days something big crosses the steppe.
+- For makers: a dry region gets dust storms with `dust_storms` in `weather.json`; the cheat menu and `SOLVANE_WEATHER=dust` force one.
+
+## 1.372 (2026-12-31)
+
+- The Steam-Vent Valleys round Sulfur Basin are wild now. The ground itself is the first danger: outside the town, too, holes blow steam or gas, each to a beat of its own. Two small ones near the shelter teach one to count.
+- Woolly mammoths browse at the green edges and mind nobody who does not mind them. Goblin mud-dredgers scrape brass out of the hot mud, white wolves come off the snow when the light goes, and a snow leopard keeps
+  to the rocks. Turquoise oozes live in the pools, and in fog there is steam that does not go anywhere. They come alone or in pairs, and other ones stand there a few days later.
+- On some days something large comes through: Scaldback, an old mammoth bull scalded down one side, a whole herd, the wolves of the snowfield, or the drake that sleeps in the hills. It may even meet Scaldback.
+- Six tracks to follow: to buried brass, to a wage chest, to a wolves' den, to Scaldback, and two that only sharp eyes find. Two new named ones: Aunt Rivet and The Whistler.
+- Springs, warm rocks and boulders change hands from day to day. Goblins dig pits, and not every broken cart by the road is broken.
+
+## 1.371 (2026-12-31)
+
+- The game starts again: Tallow-Tooth of Kraghold was listed a second time among a pack that no longer lives there (since 1.368).
+
+## 1.370 (2026-12-31)
+
+- The Spilled Sledge and the Long Supper near Kraghold show what lies on them: fish, casks, bowls and spoons. The giants' table is as big as giants need it, and the ground round the sledge is soaked with oil.
+
+## 1.369 (2026-12-31)
+
+- The golden wood round Vael-Root shines at night: whatever feeds on the giants' amber carries its light, the goldleaf sprites, the bough-weavers and their young. You see them from
+  twice as far in the dark.
+- For makers: `glowing` in `data/perception.json` says from how far a creature that shines by itself is seen in the dark. `CONT_VIEW=folk` shows the lights and mists of a creature too.
+
+## 1.368 (2026-12-31)
+
+- The Ashen Marches are wild. By night the dead of the linen villages walk home with candles, in the blue they were buried in, across the meadows and on the Blight Road. In the morning the Dawnwarden come and burn whoever did not get there. By day thieves take the washing of the dead off the racks, and dig a pit before their hide.
+- Grey, swollen deer graze there and hounds hunt them, in ones and twos and no longer in threes. Stags the Blight has cracked open go alone. Mist-wraiths come in the amber fog only.
+- Ruined walls, old graves and fallen birches there change hands: thieves by day, the owners by night, or somebody with teeth.
+- Five trails to follow, and three named ones: Quarantine, the Unlisted and Gate-Shy, each with something of their own.
+- On some days something crosses the Marches: a whole village on its way home, two by two, or the Last White Stag, as high as a house.
+- No antler hangs in the air any more in the Hart's Shed near Sylvaris.
+- For makers: `SMALL_PLACE=<part of a name>` lets the slow test for things that hang in the air look at one small place alone, in under a minute.
+
+## 1.367 (2026-12-31)
+
+- The Amber Riverlands are wild. The Red-Briar take toll at broken walls and in small woods, and lose them again to the militia, to orc outriders and to bears. Crocodiles hold the ponds, and with the night the drowned come up.
+- Three places to find there: the Thursday Coach, sunk in the river west of Wayfarer's Rest; the Barefoot Line south of the town, where the Red-Briar hang up the boots of those they robbed; and the Orchard of Roots by the Steppe Highway.
+- On some days a giant called Windfall crosses the land. One feels the steps long before one sees who it is.
+- Six trails lead to these places, to buried money and to Gnarljaw, the oldest crocodile of the river.
+
+## 1.366 (2026-12-31)
+
+- `tools/merge.py` asks GitHub again when it answers with a page of HTML, a server error or nothing, where the wait for the server's check stopped with a Python error. A merge itself is never sent twice. Its tests run again (two still called `check` the old way).
+- The tests `hidden_threats` and `smugglers_carry` look at the land as the game plans it. Until now they looked at a plan with the packs of the open land in it, and printed several pits and snares where the game has none (the one near Cinderwick is at [-1924, 3991]). With `HIDDEN=1` they also print where a web's moths rest and from where one walks into it.
+
+## 1.365 (2026-12-31)
+
+- The great borer breaks out of the ground now: earth and dust fly each time the ground knocks, then it bursts up in a fountain of soil and climbs out. Before, it simply stood there and ducked for a moment.
+- Beasts in dungeons that dig themselves out of the ground or the ash begin under it. They stood on it first and then sank.
+
 ## 1.364 (2026-12-31)
 
 - Round Kraghold everything follows its nose now. Fish oil drips from the sledges, and white rime wolves come after it, ice bears by day and in snowfall, and by night goblins that live on spilled oil. They come alone or in twos.
@@ -142,8 +214,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
-
-
 
 ## 1.341 (2026-12-31)
 

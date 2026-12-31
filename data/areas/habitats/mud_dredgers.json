@@ -1,0 +1,25 @@
+{
+  "note": "One or two goblins at a heap of brass that they scraped out of the hot mud. They stay with it, because of the other crews, and dig pits round it, because of the other crews.",
+  "homes": {
+    "spring": 1.0,
+    "boulder_field": 0.8,
+    "meadow": 0.7,
+    "wood_edge": 0.5,
+    "outcrop": 0.6
+  },
+  "avoids": {
+    "town": 180,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 190,
+  "way": "camp",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

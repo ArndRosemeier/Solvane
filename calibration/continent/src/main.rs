@@ -184,7 +184,7 @@ fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
-    let base_c = if ["dive", "folk"].contains(&view.as_str()) {
+    let base_c = if ["dive", "folk", "shot_list"].contains(&view.as_str()) {
         solvane_game::land::game_continent(&data, area.clone(), 8.0)?
     } else {
         solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?
@@ -295,7 +295,7 @@ fn main() -> EngineResult<()> {
             solvane_game::trails::scene::TrailScene::new(&data, &c, &of).map_err(bad)
         })
         .transpose()?;
-    let folk = (view == "folk").then(|| folk::Folk::load(&data, &camps)).transpose()?;
+    let mut folk = (view == "folk").then(|| folk::Folk::load(&data, &camps)).transpose()?;
     let settings = Settings::default()
         .window(WIDTH, HEIGHT)
         .vsync(false)
@@ -445,10 +445,11 @@ fn main() -> EngineResult<()> {
             let (eye, look) = match view.as_str() {
                 "window" => window_camera(frame_no, ground),
                 "folk" => {
-                    let folk = folk.as_ref().ok_or_else(|| bad("CONT_FOLK"))?;
+                    let folk = folk.as_mut().ok_or_else(|| bad("CONT_FOLK"))?;
                     if frame.first {
                         folk.spawn(world, &ground)?;
                     }
+                    folk.shine(world, frame.time)?;
                     folk.view(&c, frame_no, &ground)
                 }
                 "trail" => {

@@ -1,0 +1,29 @@
+{
+  "note": "A young lava drake asleep on warm stone. By night it is somewhere warmer.",
+  "id": "basking_drake",
+  "name": "Young lava drake",
+  "mobs": [
+    {
+      "creature": "young_lava_drake",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      40
+    ],
+    "pause_s": [
+      25,
+      60
+    ],
+    "file_m": 2.0
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "note": "Steam that came out of the ground and stayed. In the fog and in the cold hours it goes about.",
+  "id": "loose_steam",
+  "name": "Loose steam",
+  "mobs": [
+    {
+      "creature": "loose_steam",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 2.0
+  }
+}

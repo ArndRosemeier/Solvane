@@ -1,7 +1,12 @@
 {
   "note": "Named rares (world population plan, wave 6): two per alpha region plus the Brass Coast hunts. Each named (a bestiary `bosses` entry with its own loot in loot.json seeded_items) shares a spot with one mob of a planned camp of `recipe` in `region`: the one of creature `stands_in_for` (its placeholder), in the camp whose placeholder level lies closest to two below the named's. Only one of the two is up at a time; each time the placeholder comes back, the named comes instead with ai.json respawn.named.placeholder_chance (game/src/host_named.rs).",
   "rares": [
+    {"named": "aunt_rivet", "region": "the_steam_vent_valleys", "recipe": "mud_dredgers", "stands_in_for": "brass_dredger"},
+    {"named": "whistler", "region": "the_steam_vent_valleys", "recipe": "loose_steam", "stands_in_for": "loose_steam"},
     {"named": "linchpin", "region": "khaz_durn_the_ironspine_gate", "recipe": "cart_wolves", "stands_in_for": "grey_timber_wolf"},
+    {"named": "foreman_halfcord", "region": "the_whispering_deepwood", "recipe": "deep_vein_camp", "stands_in_for": "deep_vein_feller"},
+    {"named": "quarantine", "region": "the_ashen_marches", "recipe": "marches_hounds", "stands_in_for": "ash_hound"},
+    {"named": "the_unlisted", "region": "the_ashen_marches", "recipe": "marches_sleepers", "stands_in_for": "linen_sleeper"},
     {"named": "tallow_tooth", "region": "kraghold_the_south_rim_fjord", "recipe": "rim_timber_wolves", "stands_in_for": "grey_timber_wolf"},
     {"named": "ninth_guest", "region": "kraghold_the_south_rim_fjord", "recipe": "black_bear_foraging", "stands_in_for": "black_bear"},
     {"named": "green_pilot", "region": "the_verdant_rim_jungles", "recipe": "puma_prowling", "stands_in_for": "crownlands_puma"},
@@ -30,12 +35,6 @@
       "region": "oakhaven_the_pineward_march",
       "recipe": "pineward_spiders",
       "stands_in_for": "forest_spider"
-    },
-    {
-      "named": "gnarljaw",
-      "region": "the_amber_riverlands",
-      "recipe": "crocodile_bank",
-      "stands_in_for": "river_crocodile"
     },
     {
       "named": "amber_eye",
