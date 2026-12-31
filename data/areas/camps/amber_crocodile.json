@@ -1,0 +1,15 @@
+{
+  "note": "A crocodile that lies in what the river keeps (`holders`).",
+  "id": "amber_crocodile",
+  "name": "River crocodile",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "river_crocodile",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

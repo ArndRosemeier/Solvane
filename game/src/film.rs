@@ -95,7 +95,8 @@ const BEAST_TICKS: usize = 20;
 /// Where the great beast is that crosses the land now.
 fn beast(host: &Host, overland: Option<&mut OverlandStreamer>) -> Option<Vec3> {
     let (camps, _) = overland?.great_under_way();
-    host.mobs().find(|m| camps.contains(&m.camp) && !m.gone()).map(|m| Vec3::from_array(m.feet))
+    // Not one of the scene before, which goes as soon as nobody is close.
+    host.mobs().find(|m| camps.contains(&m.camp) && host.camps()[m.camp].window.is_none() && !m.gone()).map(|m| Vec3::from_array(m.feet))
 }
 
 /// Two soldiers this near each other (m) are at it.

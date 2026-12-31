@@ -5,7 +5,9 @@
   "moments": {
     "level_up": "level_up",
     "enchanted_hit": "tick_enchanted",
-    "loom_key_forged": "spire_voice"
+    "loom_key_forged": "spire_voice",
+    "ground_knocks": "ground_trembles",
+    "ground_opens": "ground_bursts"
   },
   "sources": {
     "libation_bowl": {"stirs": "heap_stirs", "opens": "heap_opens"},
