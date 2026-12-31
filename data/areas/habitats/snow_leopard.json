@@ -1,0 +1,30 @@
+{
+  "note": "A snow leopard among the rocks, at the edges of the day.",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 1.0,
+    "boulder_field": 1.0,
+    "wood_edge": 0.4,
+    "meadow": 0.1
+  },
+  "avoids": {
+    "town": 180,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 260,
+  "way": "loner",
+  "active": [
+    "dusk",
+    "dawn",
+    "snow"
+  ],
+  "resident_chance": 0.8,
+  "prey": [
+    "red_deer_hind"
+  ]
+}

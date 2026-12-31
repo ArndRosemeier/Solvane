@@ -257,6 +257,22 @@
     }
    }
   },
+  "snow-leopard": {
+   "from": "leopard.glb",
+   "images": {
+    "0": {
+     "white": "#cfd0cc"
+    }
+   }
+  },
+  "grey-wolf-white": {
+   "from": "grey-wolf.glb",
+   "images": {
+    "0": {
+     "white": "#d6d6d2"
+    }
+   }
+  },
   "wild-boar-thorn": {
    "from": "wild-boar.glb",
    "images": {
@@ -323,6 +339,14 @@
    "images": {
     "0": {
      "white": "#f1ece0"
+    }
+   }
+  },
+  "ash-hind": {
+   "from": "red-deer-hind.glb",
+   "images": {
+    "0": {
+     "white": "#a9a294"
     }
    }
   },

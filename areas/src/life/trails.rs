@@ -32,7 +32,8 @@ pub struct Trail {
     /// How many went by, from..to.
     #[serde(default = "alone")]
     pub count: [u32; 2],
-    /// What they leave on the ground.
+    /// What they leave on the ground. A light leaves nothing.
+    #[serde(default)]
     pub prints: Vec<Print>,
     /// What they leave beside it here and there.
     #[serde(default)]
@@ -48,8 +49,22 @@ pub struct Trail {
     /// clock. Without it what was dug up stays dug up.
     #[serde(default)]
     pub fills_h: Option<f64>,
+    /// Not prints but a light over the land, out by night and for everybody to see: it goes ahead
+    /// of whoever comes near it, along the way to the end.
+    #[serde(default)]
+    pub light: Option<Light>,
     /// What waits at the end.
     pub leads: Lead,
+}
+
+/// How a light behaves that leads somebody. That is how one tells where it leads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "lowercase")]
+pub enum Light {
+    /// It waits for whoever stands still: something lies at its end.
+    Patient,
+    /// It comes back for them: something at its end is hungry.
+    Eager,
 }
 
 fn alone() -> [u32; 2] {
@@ -139,6 +154,10 @@ pub struct TrailRules {
     pub bend_deg: f32,
     pub bend_m: f32,
     pub bend_note: String,
+    /// The hour of the day at which the lights come out that lead somebody, and for how many.
+    pub light_from_h: f32,
+    pub light_lies_h: f32,
+    pub light_note: String,
 }
 
 /// One time a trail lies on the land.
@@ -170,11 +189,15 @@ impl Trail {
     /// clock and `day_s` how long one of its days takes.
     pub fn round(&self, rules: &TrailRules, seed: u64, clock_s: f64, day_s: f64) -> Option<Round> {
         let hour = clock_s / day_s * 24.0;
-        let every = rules.every_h as f64;
-        let mut own = Rng::new(self.seed(seed, 0));
-        let at = hour / every + own.f32() as f64;
+        let own = || Rng::new(self.seed(seed, 0)).f32() as f64;
+        let (every, lies, shift) = match self.light {
+            // Every night another end. (The day before the first has a night, too.)
+            Some(_) => (24.0, rules.light_lies_h, 1.0 - f64::from(rules.light_from_h) / 24.0),
+            None => (rules.every_h as f64, rules.lies_h, own()),
+        };
+        let at = hour / every + shift;
         let n = at.floor();
-        let age = ((at - n) * every / rules.lies_h as f64) as f32;
+        let age = ((at - n) * every / f64::from(lies)) as f32;
         let n = n as u64;
         (age < 1.0).then(|| Round {
             n,
@@ -232,7 +255,7 @@ impl Trail {
         };
         fault(self.id.is_empty(), "an id".into());
         fault(self.count[0] == 0 || self.count[0] > self.count[1] || self.count[1] > 12, "count 1 <= from <= to <= 12".into());
-        fault(self.prints.is_empty(), "at least one sort of prints".into());
+        fault(self.prints.is_empty() != self.light.is_some(), "at least one sort of prints, or a `light` that leaves none".into());
         fault(self.maker == "people" && self.who.is_none(), "`people` need a `who` (what the reader calls them)".into());
         fault(matches!(self.cunning, TrailCunning::Number(n) if !(n > 0.0 && n < 200.0)), "cunning easy, sharp, rare or a number up to 200".into());
         fault(self.length_m.is_some_and(|m| !(150.0..=800.0).contains(&m)), "length_m 150..800".into());
@@ -277,8 +300,11 @@ impl TrailRules {
             && self.least_m > 0.0
             && self.length_m >= self.least_m
             && (0.0..=80.0).contains(&self.bend_deg)
-            && self.bend_m >= 10.0;
-        (!ok).then(|| "trails.json: 0 < lies_h < every_h, 0 < least_m <= length_m, bend_deg 0..80, bend_m >= 10".into())
+            && self.bend_m >= 10.0
+            && (0.0..24.0).contains(&self.light_from_h)
+            && self.light_lies_h > 0.0
+            && self.light_lies_h < 24.0;
+        (!ok).then(|| "trails.json: 0 < lies_h < every_h, 0 < least_m <= length_m, bend_deg 0..80, bend_m >= 10, light hours within a day".into())
     }
 }
 
@@ -366,6 +392,18 @@ mod tests {
         }
         assert!(seen.iter().flatten().all(|x| (1..=3).contains(&x.count) && x.age < 1.0));
         assert_eq!(seen[7], t.round(&r, 9, 7.0 * step, day));
+    }
+
+    #[test]
+    fn a_light_is_out_by_night_and_leads_elsewhere_the_next() {
+        let (r, day) = (rules(), 4320.0);
+        let t = Trail { light: Some(Light::Eager), prints: vec![], ..trail() };
+        let at = |hours: f64| t.round(&r, 9, hours / 24.0 * day, day);
+        assert!(at(12.0).is_none() && at(36.0).is_none());
+        let (early, late, next) = (at(47.0).unwrap(), at(49.0).unwrap(), at(71.0).unwrap());
+        assert!(early.n == late.n && early.age < late.age, "one night, over midnight");
+        assert!(early.end != next.end);
+        assert!(at(1.0).is_some(), "the first night of the world, too");
     }
 
     #[test]

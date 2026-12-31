@@ -1,0 +1,22 @@
+{
+  "note": "Beside the ways rams and travellers take.",
+  "homes": {
+    "gully": 1.0,
+    "wood_edge": 0.8,
+    "meadow": 0.5
+  },
+  "avoids": {
+    "town": 300,
+    "road": 60,
+    "camp": 140
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 260,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

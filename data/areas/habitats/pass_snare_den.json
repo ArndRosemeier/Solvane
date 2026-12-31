@@ -1,0 +1,26 @@
+{
+  "note": "Behind rocks and under fallen trees, off the ways.",
+  "homes": {
+    "outcrop": 1.0,
+    "boulder_field": 1.0,
+    "fallen_giant": 0.9,
+    "wood": 0.5,
+    "wood_edge": 0.6,
+    "tor": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 45,
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 200,
+  "way": "camp",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88
+}

@@ -1,8 +1,27 @@
 {
-  "note": "Young lava drakes and badlands basilisks on the ash and glass; goblin scrap crews and ash hounds roam the breached ring.",
+  "note": "The Soot-Glass Caldera: whatever is dangerous here is hot, and whatever is hot glows after dark. So one sees it all at night, and by day it lies black on black glass. How it plays and why: docs/overland/the_soot_glass_caldera.md.",
   "birds": "vulture",
+  "pack_slope": 0.42,
   "levels": {
     "anchors": [
+      {
+        "at": [
+          960,
+          7400
+        ],
+        "level": 21,
+        "radius_m": 330,
+        "note": "The western shore"
+      },
+      {
+        "at": [
+          1300,
+          7180
+        ],
+        "level": 24,
+        "radius_m": 260,
+        "note": "Where the Glass Road comes in"
+      },
       {
         "at": [
           1870,
@@ -10,28 +29,473 @@
         ],
         "level": 27,
         "radius_m": 320,
-        "note": "The exposed glass rim"
+        "note": "The Way-Spire"
+      },
+      {
+        "at": [
+          2320,
+          7260
+        ],
+        "level": 30,
+        "radius_m": 280,
+        "note": "The eastern glass"
+      },
+      {
+        "at": [
+          1500,
+          7900
+        ],
+        "level": 33,
+        "radius_m": 330,
+        "note": "Under the Soot Mother, by the sea"
       }
     ]
   },
-  "pockets": {},
-  "pack_slope": 0.4,
+  "pockets": {
+    "boulder_field": 4,
+    "outcrop": 4,
+    "wall_stub": 3,
+    "tor": 2,
+    "dry_wash": 2,
+    "gully": 2
+  },
   "life": [
     {
-      "recipe": "scrap_crews",
-      "per_km2": 10
+      "recipe": "soot_drakes",
+      "per_km2": 7
     },
     {
-      "recipe": "lava_drakes",
-      "per_km2": 14
+      "recipe": "cold_clinkers",
+      "per_km2": 6
     },
     {
-      "recipe": "ash_hound_pack",
-      "per_km2": 10
+      "recipe": "lit_clinkers",
+      "per_km2": 4
     },
     {
-      "recipe": "badlands_basilisks",
-      "per_km2": 11
+      "recipe": "glass_pickers",
+      "per_km2": 5
+    },
+    {
+      "recipe": "mirror_basilisks",
+      "per_km2": 6
+    },
+    {
+      "recipe": "late_prospectors",
+      "per_km2": 3.5
+    }
+  ],
+  "holders": [
+    {
+      "note": "The lens: goblins who mind it, a drake that likes the warm spot, or whoever came to look.",
+      "place": "burning_lens",
+      "offset_m": [
+        9,
+        -9
+      ],
+      "who": [
+        {
+          "recipe": "glass_picker_camp",
+          "weight": 4
+        },
+        {
+          "recipe": "soot_drakes",
+          "weight": 2,
+          "active": [
+            "dusk",
+            "night"
+          ]
+        },
+        {
+          "recipe": "mirror_basilisks",
+          "weight": 2,
+          "active": [
+            "dawn",
+            "day"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The keepers' old huts. By night the late ones sit in them.",
+      "kind": "wall_stub",
+      "most": 1,
+      "who": [
+        {
+          "recipe": "late_prospectors_camp",
+          "weight": 3,
+          "sign": "the_dead",
+          "active": [
+            "dusk",
+            "night"
+          ]
+        },
+        {
+          "recipe": "glass_picker_camp",
+          "weight": 3,
+          "sign": "glass_goblins"
+        },
+        {
+          "recipe": "cold_clinkers",
+          "weight": 1,
+          "sign": "clinkers",
+          "active": [
+            "dawn",
+            "day"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Rocks with a warm side.",
+      "kind": "boulder_field",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "soot_drakes",
+          "weight": 3,
+          "sign": "drakes"
+        },
+        {
+          "recipe": "glass_picker_camp",
+          "weight": 3,
+          "sign": "glass_goblins"
+        },
+        {
+          "recipe": "mirror_basilisks",
+          "weight": 2,
+          "active": [
+            "dawn",
+            "day"
+          ]
+        },
+        {
+          "recipe": "lit_clinkers",
+          "weight": 2,
+          "sign": "clinkers",
+          "active": [
+            "dusk",
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "A shelf over the glass: a drake's bed, or a sorting place out of the wind.",
+      "kind": "outcrop",
+      "most": 1,
+      "who": [
+        {
+          "recipe": "soot_drakes",
+          "weight": 3,
+          "sign": "drakes"
+        },
+        {
+          "recipe": "glass_picker_camp",
+          "weight": 2,
+          "sign": "glass_goblins"
+        },
+        {
+          "recipe": "mirror_basilisks",
+          "weight": 2,
+          "active": [
+            "dawn",
+            "day"
+          ]
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "great": {
+    "note": "On some days the oldest drake flies round the mountain and the glass hums under her, or something as high as a house goes down to the sea to cool its feet. On some nights a whole expedition walks up, by a slow clock.",
+    "often": 0.34,
+    "may": [
+      {
+        "id": "soot_daughter",
+        "what": "flies_over",
+        "who": [
+          "soot_daughter"
+        ],
+        "weight": 3,
+        "times": [
+          "day",
+          "dusk",
+          "night"
+        ],
+        "round": {
+          "place": "soot_mother",
+          "m": 950
+        }
+      },
+      {
+        "id": "slag_foot",
+        "what": "crosses",
+        "who": [
+          "slag_foot"
+        ],
+        "weight": 3,
+        "times": [
+          "dawn",
+          "day",
+          "dusk",
+          "night"
+        ]
+      },
+      {
+        "id": "the_expedition",
+        "what": "crosses",
+        "who": [
+          "late_prospector",
+          "late_prospector",
+          "late_prospector",
+          "late_prospector",
+          "late_prospector",
+          "late_prospector",
+          "late_prospector"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 2.6
+      }
+    ]
+  },
+  "vents": [
+    {
+      "id": "first_spit",
+      "note": "At the edge of the flats, small and slow: where one learns it.",
+      "place": "soot_glass_spire",
+      "offset_m": [
+        -745,
+        -25
+      ],
+      "of": "melt",
+      "radius": 1.8,
+      "period": 18,
+      "damage": 22,
+      "foes": 60
+    },
+    {
+      "id": "flats_seam",
+      "note": "In the open plain.",
+      "place": "soot_glass_spire",
+      "offset_m": [
+        -925,
+        215
+      ],
+      "of": "melt",
+      "radius": 2.4,
+      "period": 15,
+      "damage": 28,
+      "foes": 80
+    },
+    {
+      "id": "old_bubble",
+      "note": "Beside the way to the road.",
+      "place": "soot_glass_spire",
+      "offset_m": [
+        -625,
+        -55
+      ],
+      "of": "melt",
+      "radius": 2.2,
+      "period": 14,
+      "damage": 28,
+      "foes": 80
+    },
+    {
+      "id": "spire_crack",
+      "note": "Below the Way-Spire. The keepers light their pipes at it.",
+      "place": "soot_glass_spire",
+      "offset_m": [
+        100,
+        -80
+      ],
+      "of": "melt",
+      "radius": 2.6,
+      "period": 16,
+      "damage": 32,
+      "foes": 95
+    },
+    {
+      "id": "east_kettle",
+      "note": "On the eastern glass, the largest.",
+      "place": "soot_glass_spire",
+      "offset_m": [
+        320,
+        -120
+      ],
+      "of": "melt",
+      "radius": 3.2,
+      "period": 20,
+      "damage": 40,
+      "foes": 120
+    }
+  ],
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "glass_pit_crew",
+      "per_km2": 0.5
+    }
+  ],
+  "trails": [
+    {
+      "id": "sack_of_glass",
+      "note": "Two goblins with a sack that had a hole in it.",
+      "maker": "glass_picker",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          1035,
+          7295
+        ],
+        [
+          2220,
+          7200
+        ],
+        [
+          945,
+          7535
+        ]
+      ],
+      "leads": {
+        "buried": "Crate of ground lenses"
+      }
+    },
+    {
+      "id": "warm_belly",
+      "note": "A drake went from one warm place to the next without getting up.",
+      "maker": "soot_drake",
+      "prints": [
+        "claw",
+        "slither"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2070,
+          7180
+        ],
+        [
+          990,
+          7400
+        ]
+      ],
+      "leads": {
+        "lair": "soot_drakes"
+      }
+    },
+    {
+      "id": "mirrorbacks_look",
+      "note": "Something heavy and slow that stops wherever there is a flat bit of glass, and turns round in front of it.",
+      "maker": "mirrorback",
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "signs": [
+        "hair"
+      ],
+      "cunning": "sharp",
+      "length_m": 420,
+      "to": [
+        [
+          2250,
+          6900
+        ],
+        [
+          2380,
+          7100
+        ],
+        [
+          1110,
+          7535
+        ]
+      ],
+      "leads": {
+        "named": "mirrorback"
+      }
+    },
+    {
+      "id": "down_in_a_hurry",
+      "note": "Up at a walk and down at a run. The pack was heavy, and then it was not there any more.",
+      "maker": "people",
+      "who": "a prospector in a great hurry",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          1365,
+          7175
+        ],
+        [
+          1790,
+          7240
+        ],
+        [
+          1170,
+          7085
+        ]
+      ],
+      "leads": {
+        "buried": "Prospector's pack"
+      }
+    },
+    {
+      "id": "keepers_walk",
+      "note": "One of the keepers walks out over the glass at night with the lamp covered, and stops where nobody would stop.",
+      "maker": "people",
+      "who": "somebody who knows where the ground is cold",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "rare",
+      "length_m": 520,
+      "to": [
+        [
+          2260,
+          7000
+        ],
+        [
+          1095,
+          7610
+        ],
+        [
+          2400,
+          7260
+        ]
+      ],
+      "leads": {
+        "buried": "What the keepers did not sell"
+      }
     }
   ]
 }

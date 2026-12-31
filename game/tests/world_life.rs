@@ -445,6 +445,11 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     let mut life = LifeData::load(solvane_base::repo::data(), &continent.map).unwrap();
     let base = life.recipes["redjaw_prowl"].clone();
     let habitat = life.habitats["redjaw_prowl"].clone();
+    // The two walk alone: what else lives by the roads would leave them no room to meet.
+    for region in life.regions.values_mut() {
+        region.life.clear();
+        region.holders.clear();
+    }
     for (id, faction) in [("test_wardens", "wardens"), ("test_raiders", "raiders")] {
         let mut r = base.clone();
         r.id = id.into();

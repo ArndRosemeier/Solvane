@@ -1,0 +1,30 @@
+{
+  "note": "A cyclops on the high pastures by day.",
+  "id": "pass_cyclops_walk",
+  "name": "Cyclops brute",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      35,
+      70
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 6.0
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "cyclops_brute",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "note": "Along rock and in gullies, when it is dark or the fog lies.",
+  "homes": {
+    "gully": 0.9,
+    "outcrop": 1.0,
+    "boulder_field": 0.9,
+    "tor": 0.6,
+    "wood_edge": 0.6,
+    "meadow": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 45,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 170,
+  "way": "camp",
+  "active": [
+    "dusk",
+    "night",
+    "fog"
+  ],
+  "resident_chance": 0.88
+}

@@ -1,0 +1,29 @@
+{
+  "note": "One alone in the light, slow. It shows whoever looks at it.",
+  "id": "mirror_basilisks",
+  "name": "Mirror basilisk",
+  "patrol": {
+    "legs": [
+      2,
+      2
+    ],
+    "leg_m": [
+      15,
+      40
+    ],
+    "pause_s": [
+      40,
+      90
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "mirror_basilisk",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

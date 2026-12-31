@@ -1,0 +1,72 @@
+{
+  "note": "The shepherd or his like is here: a wide low fire, horns that were shed and a hide on its frame. The horns stay.",
+  "things": [
+    {
+      "prop": "cold_fire_ring",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        0.5,
+        3
+      ],
+      "scale": [
+        1.4,
+        1.6
+      ],
+      "stays": true
+    },
+    {
+      "prop": "shed_antler",
+      "count": [
+        2,
+        4
+      ],
+      "ring": [
+        3,
+        7.5
+      ],
+      "scale": [
+        0.7,
+        1.0
+      ],
+      "stays": true
+    },
+    {
+      "prop": "white_hide_rack",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        5,
+        8
+      ],
+      "scale": [
+        1.2,
+        1.3
+      ]
+    },
+    {
+      "prop": "water_trough",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        5,
+        7.5
+      ]
+    }
+  ],
+  "fire": {
+    "burns": "warm",
+    "on": "cold_fire_ring",
+    "up_m": 0.12,
+    "flames": 0.7,
+    "smoke": 0.8,
+    "light": 2.8,
+    "range_m": 12
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "note": "The giant who pulls up the orchard, at work.",
+  "id": "amber_orchard_giant",
+  "name": "Hill giant",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "hill_giant",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

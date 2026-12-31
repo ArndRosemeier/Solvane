@@ -1,0 +1,15 @@
+{
+  "note": "A gargoyle off one of the Delvers' broken bridges. It sits in the gap like a stone and is none (`holders` of the Ironspine Highlands).",
+  "id": "pass_gargoyle",
+  "name": "Gargoyle in the pass",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "crag_gargoyle",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

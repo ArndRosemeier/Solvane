@@ -1,0 +1,22 @@
+{
+  "note": "A pair of ash-hounds that lies up somewhere for the day (Ashen Marches, places that change hands).",
+  "id": "marches_hounds_den",
+  "name": "Ash-hounds lying up",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "ash_hound",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "ash_whelp",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

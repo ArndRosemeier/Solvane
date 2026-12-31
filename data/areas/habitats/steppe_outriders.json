@@ -1,0 +1,19 @@
+{
+  "note": "The riders keep to the open grass, where they see the herds and the herds see them.",
+  "homes": {
+    "meadow": 1.0,
+    "cairn": 0.6,
+    "acacia_island": 0.5,
+    "outcrop": 0.4
+  },
+  "avoids": {
+    "town": 120,
+    "road": 30
+  },
+  "slope": [0, 0.35],
+  "territory_m": 300,
+  "way": "patrol",
+  "active": [
+    "always"
+  ]
+}

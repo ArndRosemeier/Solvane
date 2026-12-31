@@ -1,5 +1,5 @@
 {
-  "note": "Goblin scrap crews pick over the warm basins; harpies, a manticore and a hill giant roam the uplands, young lava drakes bask by the vents.",
+  "note": "The Steam-Vent Valleys (bible 03: Lv 12-28). The ground breathes here, and whoever lives long enough learns to count: goblin crews scrape brass out of the hot mud between two blows, mammoths browse at the green edges, wolves come off the snow at night. How it is meant: docs/overland/the_steam_vent_valleys.md.",
   "levels": {
     "anchors": [
       {
@@ -10,38 +10,800 @@
         "level": 12,
         "radius_m": 320,
         "note": "Shelter at Sulfur Basin"
+      },
+      {
+        "at": [
+          3350,
+          -4700
+        ],
+        "level": 19,
+        "radius_m": 420,
+        "note": "The southern basins, where the mammoths die"
+      },
+      {
+        "at": [
+          1000,
+          -6050
+        ],
+        "level": 27,
+        "radius_m": 700,
+        "note": "The snows in the west"
+      },
+      {
+        "at": [
+          4600,
+          -5450
+        ],
+        "level": 25,
+        "radius_m": 500,
+        "note": "The eastern shore"
       }
     ]
   },
-  "pockets": {},
+  "pack_slope": 0.4,
+  "pockets": {
+    "outcrop": 4,
+    "boulder_field": 4,
+    "spring": 4,
+    "pond": 3,
+    "tor": 2,
+    "glade": 2
+  },
   "life": [
     {
-      "recipe": "scrap_crews",
-      "per_km2": 8
+      "recipe": "mud_dredgers",
+      "per_km2": 3.2
     },
     {
-      "recipe": "dust_devils",
-      "per_km2": 5
+      "recipe": "dredger_runner",
+      "per_km2": 1.5
     },
     {
-      "recipe": "bear_roaming",
-      "per_km2": 5
+      "recipe": "white_wolves",
+      "per_km2": 4.5
     },
     {
-      "recipe": "lava_drakes",
-      "per_km2": 6
+      "recipe": "snow_leopard",
+      "per_km2": 2.0
     },
     {
-      "recipe": "gorge_harpies",
-      "per_km2": 8
+      "recipe": "scald_oozes",
+      "per_km2": 3.0
     },
     {
-      "recipe": "hill_giant",
-      "per_km2": 4
+      "recipe": "loose_steam",
+      "per_km2": 4.0
+    },
+    {
+      "recipe": "vent_harpies",
+      "per_km2": 3.0
+    },
+    {
+      "recipe": "basking_drake",
+      "per_km2": 4.0
+    },
+    {
+      "recipe": "basin_giant",
+      "per_km2": 2.5
+    },
+    {
+      "recipe": "browsing_mammoths",
+      "per_km2": 4.0
     },
     {
       "recipe": "manticore_prowl",
-      "per_km2": 5
+      "per_km2": 1.5
+    },
+    {
+      "recipe": "bear_roaming",
+      "per_km2": 3.0
+    }
+  ],
+  "holders": [
+    {
+      "note": "A living one stands among the bones on some days. The harpies think of it as a larder, the wolves as a bed.",
+      "place": "mammoth_graveyard",
+      "offset_m": [
+        -1,
+        1
+      ],
+      "who": [
+        {
+          "recipe": "browsing_mammoths",
+          "weight": 3,
+          "active": [
+            "day",
+            "dawn"
+          ]
+        },
+        {
+          "recipe": "vent_harpies",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "white_wolves",
+          "weight": 3,
+          "sign": "beasts",
+          "active": [
+            "dusk",
+            "night",
+            "dawn"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Brass on a cart that nobody could pull out: the dredgers come back for it every few days.",
+      "place": "small_kettles",
+      "offset_m": [
+        -27,
+        -20
+      ],
+      "who": [
+        {
+          "recipe": "mud_dredgers",
+          "weight": 4,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "scald_oozes",
+          "weight": 2,
+          "sign": "vermin"
+        },
+        {
+          "recipe": "loose_steam",
+          "weight": 2,
+          "active": [
+            "fog",
+            "night"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Nobody lives in the hollow. Now and then somebody waits at its rim for somebody else to fetch the sledge.",
+      "place": "still_hollow",
+      "offset_m": [
+        2,
+        31
+      ],
+      "who": [
+        {
+          "recipe": "mud_dredgers",
+          "weight": 2,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "snow_leopard",
+          "weight": 1,
+          "active": [
+            "dusk",
+            "night",
+            "dawn"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "A warm spring: whoever is coldest today.",
+      "kind": "spring",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "mud_dredgers",
+          "weight": 3,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "basking_drake",
+          "weight": 2,
+          "sign": "drakes",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "white_wolves",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "dusk",
+            "night",
+            "dawn"
+          ]
+        },
+        {
+          "recipe": "scald_oozes",
+          "weight": 2,
+          "sign": "vermin"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "A warm stone with a view: a drake's bed by day, a cat's by evening.",
+      "kind": "outcrop",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "vent_harpies",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "snow_leopard",
+          "weight": 3,
+          "sign": "beasts",
+          "active": [
+            "dusk",
+            "night",
+            "dawn"
+          ]
+        },
+        {
+          "recipe": "mud_dredgers",
+          "weight": 2,
+          "sign": "robbers"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Boulders are a good place to hide brass.",
+      "kind": "boulder_field",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "mud_dredgers",
+          "weight": 3,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "white_wolves",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "dusk",
+            "night",
+            "dawn"
+          ]
+        },
+        {
+          "recipe": "bear_roaming",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "great": {
+    "note": "On some days something comes through that the ground can feel: Scaldback, a herd on its way, the wolves of the whole snowfield, or the drake that sleeps in the hills and looks for who woke it.",
+    "often": 0.35,
+    "may": [
+      {
+        "id": "scaldback",
+        "what": "crosses",
+        "who": [
+          "scaldback"
+        ],
+        "weight": 3,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "the_herd",
+        "what": "crosses",
+        "who": [
+          "shaggy_mammoth",
+          "shaggy_mammoth",
+          "shaggy_mammoth",
+          "shaggy_mammoth",
+          "shaggy_mammoth",
+          "shaggy_mammoth"
+        ],
+        "weight": 3,
+        "times": [
+          "dawn",
+          "day"
+        ],
+        "apart_m": 7.0
+      },
+      {
+        "id": "snowfield_wolves",
+        "what": "crosses",
+        "who": [
+          "tundra_wolf",
+          "tundra_wolf",
+          "tundra_wolf",
+          "tundra_wolf",
+          "tundra_wolf",
+          "tundra_wolf",
+          "tundra_wolf"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 2.8
+      },
+      {
+        "id": "the_sleeper",
+        "what": "flies_over",
+        "who": [
+          "great_drake"
+        ],
+        "weight": 2,
+        "times": [
+          "day"
+        ],
+        "round": {
+          "place": "sulfur_basin",
+          "m": 900
+        }
+      },
+      {
+        "id": "bull_and_drake",
+        "what": "fights",
+        "who": [
+          "scaldback"
+        ],
+        "foes": [
+          "great_drake"
+        ],
+        "weight": 1,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "mud_dredgers",
+      "per_km2": 0.4
+    }
+  ],
+  "ambushes": [
+    {
+      "stage": "broken_cart",
+      "recipe": "dredgers_cart",
+      "per_km2": 0.3,
+      "honest": 0.4
+    }
+  ],
+  "vents": [
+    {
+      "id": "first_breath",
+      "note": "Beside the town, small and slow: where one learns to count.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        90,
+        290
+      ],
+      "of": "steam",
+      "radius": 1.8,
+      "period": 16,
+      "damage": 8,
+      "foes": 22
+    },
+    {
+      "id": "the_tutor",
+      "note": "A little stronger, on the way to the southern basins.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        165,
+        330
+      ],
+      "of": "steam",
+      "radius": 2.4,
+      "period": 14,
+      "damage": 10,
+      "foes": 28
+    },
+    {
+      "id": "old_wheeze",
+      "note": "By the East Sledge Road.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        230,
+        420
+      ],
+      "of": "steam",
+      "radius": 2.0,
+      "period": 12,
+      "damage": 10,
+      "foes": 28
+    },
+    {
+      "id": "long_breath",
+      "note": "The largest away from the Kettle: one sees it from the road.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        485,
+        480
+      ],
+      "of": "steam",
+      "radius": 3.2,
+      "period": 20,
+      "damage": 16,
+      "foes": 44
+    },
+    {
+      "id": "sledge_hiss",
+      "note": "Below the bend of the sledge road.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        690,
+        400
+      ],
+      "of": "steam",
+      "radius": 2.6,
+      "period": 13,
+      "damage": 13,
+      "foes": 36
+    },
+    {
+      "id": "yellow_seam",
+      "note": "Gas out of a crack in the meadow by the Supper Road.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        -410,
+        -420
+      ],
+      "of": "gas",
+      "radius": 2.8,
+      "period": 18,
+      "damage": 9,
+      "foes": 26
+    },
+    {
+      "id": "north_whistle",
+      "note": "Steam in the northern meadow.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        -40,
+        -450
+      ],
+      "of": "steam",
+      "radius": 2.4,
+      "period": 15,
+      "damage": 11,
+      "foes": 30
+    },
+    {
+      "id": "kettle_one",
+      "note": "The Small Kettles: five breaths, five beats.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        18,
+        364
+      ],
+      "of": "steam",
+      "radius": 1.8,
+      "period": 9,
+      "damage": 9,
+      "foes": 30
+    },
+    {
+      "id": "kettle_two",
+      "note": "The one that caught the cart.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        31,
+        352
+      ],
+      "of": "steam",
+      "radius": 2.2,
+      "period": 11,
+      "damage": 11,
+      "foes": 34
+    },
+    {
+      "id": "kettle_three",
+      "place": "sulfur_basin",
+      "offset_m": [
+        87,
+        372
+      ],
+      "of": "steam",
+      "radius": 2.0,
+      "period": 13,
+      "damage": 10,
+      "foes": 32
+    },
+    {
+      "id": "kettle_four",
+      "place": "sulfur_basin",
+      "offset_m": [
+        80,
+        414
+      ],
+      "of": "steam",
+      "radius": 2.4,
+      "period": 17,
+      "damage": 12,
+      "foes": 36
+    },
+    {
+      "id": "kettle_five",
+      "place": "sulfur_basin",
+      "offset_m": [
+        22,
+        416
+      ],
+      "of": "steam",
+      "radius": 1.8,
+      "period": 19,
+      "damage": 10,
+      "foes": 32
+    },
+    {
+      "id": "graveyard_breath",
+      "note": "It keeps the ground warm that the old ones lie on.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        350,
+        592
+      ],
+      "of": "steam",
+      "radius": 3.0,
+      "period": 22,
+      "damage": 14,
+      "foes": 42
+    },
+    {
+      "id": "still_one",
+      "note": "The hollow breathes out, and what it breathes lies low.",
+      "place": "sulfur_basin",
+      "offset_m": [
+        986,
+        221
+      ],
+      "of": "gas",
+      "radius": 3.6,
+      "period": 20,
+      "damage": 12,
+      "foes": 34
+    },
+    {
+      "id": "still_two",
+      "place": "sulfur_basin",
+      "offset_m": [
+        999,
+        231
+      ],
+      "of": "gas",
+      "radius": 3.2,
+      "period": 27,
+      "damage": 12,
+      "foes": 34
+    }
+  ],
+  "trails": [
+    {
+      "id": "dredgers_sledge",
+      "note": "Brass is heavy, and they are not tall.",
+      "maker": "people",
+      "who": "goblins",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          3128,
+          -5104
+        ],
+        [
+          3350,
+          -5030
+        ],
+        [
+          2450,
+          -5880
+        ],
+        [
+          4000,
+          -5480
+        ]
+      ],
+      "leads": {
+        "buried": "Dredgers' brass"
+      },
+      "fills_h": 72
+    },
+    {
+      "id": "white_kill",
+      "note": "Dragged home off the snow.",
+      "maker": "tundra_wolf",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "blood",
+        "hair"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          3450,
+          -4796
+        ],
+        [
+          3200,
+          -6000
+        ],
+        [
+          3800,
+          -5300
+        ]
+      ],
+      "leads": {
+        "lair": "white_wolves"
+      }
+    },
+    {
+      "id": "cutters_wages",
+      "note": "Two crust-cutters of Sulfur Basin, and a box that was meant for eleven.",
+      "maker": "people",
+      "who": "crust-cutters",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          3420,
+          -5180
+        ],
+        [
+          3000,
+          -6000
+        ],
+        [
+          4200,
+          -5530
+        ]
+      ],
+      "leads": {
+        "buried": "A crew's wages"
+      }
+    },
+    {
+      "id": "scaldbacks_way",
+      "note": "Every third print is crooked.",
+      "maker": "scaldback",
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "dung",
+        "twig",
+        "hair"
+      ],
+      "cunning": "sharp",
+      "length_m": 500,
+      "to": [
+        [
+          3450,
+          -4850
+        ],
+        [
+          3650,
+          -4930
+        ],
+        [
+          2350,
+          -5830
+        ],
+        [
+          4050,
+          -5380
+        ]
+      ],
+      "leads": {
+        "named": "scaldback"
+      }
+    },
+    {
+      "id": "nobodys_way",
+      "note": "It goes round every puddle.",
+      "maker": "nobodys_cat",
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "hair"
+      ],
+      "cunning": "rare",
+      "length_m": 400,
+      "to": [
+        [
+          3300,
+          -4880
+        ],
+        [
+          2700,
+          -5846
+        ],
+        [
+          3350,
+          -5930
+        ]
+      ],
+      "leads": {
+        "named": "nobodys_cat"
+      }
+    },
+    {
+      "id": "tally_box",
+      "note": "The outpost's tally stopped for one week in 598 AS. The sulphur did not, and one sledge took it to a hollow where nobody would look.",
+      "maker": "people",
+      "who": "somebody with a sledge",
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "rare",
+      "length_m": 400,
+      "to": [
+        [
+          4092,
+          -5240
+        ],
+        [
+          4080,
+          -5246
+        ],
+        [
+          3450,
+          -5246
+        ],
+        [
+          3100,
+          -5900
+        ],
+        [
+          4300,
+          -5450
+        ]
+      ],
+      "leads": {
+        "buried": "The loads that nobody counted"
+      }
     }
   ]
 }

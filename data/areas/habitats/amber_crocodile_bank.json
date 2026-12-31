@@ -1,0 +1,25 @@
+{
+  "note": "Crocodiles lie in wait by ponds and banks.",
+  "homes": {
+    "pond": 1.0,
+    "meadow": 0.3
+  },
+  "water_m": 12,
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.25
+  ],
+  "territory_m": 135,
+  "way": "ambush",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "red_deer_hind"
+  ]
+}

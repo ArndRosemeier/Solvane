@@ -4145,6 +4145,22 @@ fn lay_pocket(
             w[layers.scorched] += k * (scorch_share / norm);
             w[layers.litter.unwrap_or(layers.mud)] += k * (litter_share / norm);
         }
+        PocketPaint::Sinter => {
+            let n1 = (0.5 + 0.5 * noise::fbm2(71402, x * 0.13, z * 0.13, 3)).clamp(0.0, 1.0);
+            let n2 = (0.5 + 0.5 * noise::fbm2(71419, x * 0.24 + 2.6, z * 0.24 - 1.4, 3)).clamp(0.0, 1.0);
+            let edge = ((0.85 - k) / 0.6).clamp(0.0, 1.0);
+            let shares = [
+                (layers.ash, 0.26 + 0.22 * (1.0 - n1)),
+                (layers.mud, 0.16 + 0.40 * n2),
+                (layers.gravel, 0.05 + 0.12 * n1),
+                (layers.alkali, ((n1 - 0.56) * 2.0).clamp(0.0, 0.4)),
+                (layers.moss_hollow, (0.06 + 0.8 * edge) * (0.4 + 0.6 * (1.0 - n2))),
+            ];
+            let norm: f32 = shares.iter().map(|s| s.1).sum();
+            for (layer, share) in shares {
+                w[layer] += k * (share / norm);
+            }
+        }
         PocketPaint::MossHollow => {
             // Wet muddy peat margin & damp humus patches breaking up the pool edge.
             let n1 = (0.5 + 0.5 * noise::fbm2(61203, x * 0.14, z * 0.14, 3)).clamp(0.0, 1.0);

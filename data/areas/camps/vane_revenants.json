@@ -7,9 +7,10 @@
     {
       "creature": "vane_man_at_arms",
       "count": [
-        2,
-        3
+        1,
+        2
       ]
     }
-  ]
+  ],
+  "lantern": true
 }

@@ -1,0 +1,23 @@
+{
+  "note": "A lantern that walks through the fen by night.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.8,
+    "marsh_bank": 0.5,
+    "copse": 0.5
+  },
+  "avoids": {
+    "town": 200,
+    "road": 60,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 300,
+  "way": "patrol",
+  "active": [
+    "night"
+  ]
+}

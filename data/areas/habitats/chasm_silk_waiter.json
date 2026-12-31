@@ -1,0 +1,22 @@
+{
+  "note": "Under a crown of the pale wood, far from every way and from Morrow, and never two near each other.",
+  "homes": {
+    "wood": 1.0,
+    "glade": 0.5,
+    "wood_edge": 0.4
+  },
+  "avoids": {
+    "town": 320,
+    "road": 60,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 520,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

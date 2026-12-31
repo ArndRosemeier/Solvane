@@ -72,7 +72,16 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("sap_tub", "pockets/prop_sap_tub.glb"),
     ("amber_sledge", "sovereign/prop_ship_smuggler_sledge.glb"),
     ("tally_pine", "pockets/prop_tally_pine.glb"),
+    ("giants_scale", "pockets/prop_giants_scale.glb"),
+    ("toll_heap", "pockets/prop_toll_heap.glb"),
+    ("shepherds_seat", "pockets/prop_shepherds_seat.glb"),
+    ("ore_hoist", "pockets/prop_ore_hoist.glb"),
     ("oil_sledge", "pockets/prop_oil_sledge.glb"),
+    ("glass_goblin_toast", "pockets/prop_glass_goblin_toast.glb"),
+    ("glass_goblin_points", "pockets/prop_glass_goblin_points.glb"),
+    ("glass_goblin_runs", "pockets/prop_glass_goblin_runs.glb"),
+    ("burning_lens", "pockets/prop_burning_lens.glb"),
+    ("glass_barrow", "pockets/prop_glass_barrow.glb"),
     ("boat_hall", "pockets/prop_boat_hall.glb"),
     ("giants_supper", "pockets/prop_giants_supper.glb"),
     ("burnt_watch", "pockets/prop_burnt_watch.glb"),
@@ -96,6 +105,22 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("shelf_fungi", "pockets/prop_shelf_fungi.glb"),
     ("cart", "pockets/prop_forester_cart.glb"),
     ("star_glass_cluster", "pockets/prop_star_glass_cluster.glb"),
+    // The Veil-Scarred Basin: who met a basilisk, and what fell out of the sky.
+    ("stone_goblin", "stone/stone_goblin.glb"),
+    ("stone_goblin_shouting", "stone/stone_goblin_shouting.glb"),
+    ("stone_gnoll", "stone/stone_gnoll.glb"),
+    ("stone_harpy", "stone/stone_harpy.glb"),
+    ("stone_griffin", "stone/stone_griffin.glb"),
+    ("stone_giant", "stone/stone_giant.glb"),
+    ("stone_spear_guard", "stone/stone_spear_guard.glb"),
+    ("stone_aurochs", "stone/stone_aurochs.glb"),
+    ("stone_ram", "stone/stone_ram.glb"),
+    ("stone_shield_bearer", "stone/prop_stone_shield.glb"),
+    ("stone_scholar", "stone/prop_stone_mirror.glb"),
+    ("stone_pedlar", "stone/prop_stone_pedlar.glb"),
+    ("golem_head", "stone/golem_head.glb"),
+    ("fallen_street", "stone/prop_fallen_street.glb"),
+    ("serpent_bowl", "lights/prop_light_serpent_bowl.glb"),
     ("crown_shard_prop", "pockets/prop_crown_shard.glb"),
     ("barrel", "pockets/prop_barrel.glb"),
     ("crate_prop", "pockets/prop_crate.glb"),
@@ -122,9 +147,22 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("stone_cliff_stairs", "pockets/prop_stone_cliff_stairs.glb"),
     ("broken_ferry_punt", "pockets/prop_broken_ferry_punt.glb"),
     ("ferry_pier_ruin", "pockets/prop_ferry_pier_ruin.glb"),
+    // Duskhollow Fen: a sunken ferry in two parts made in one place, its landing and bell; and the long table of House Vane, in halves.
+    ("fen_ferry_hull", "pockets/prop_fen_ferry_hull.glb"),
+    ("fen_ferry_deck", "pockets/prop_fen_ferry_deck.glb"),
+    ("fen_jetty", "pockets/prop_fen_jetty.glb"),
+    ("fen_bell_post", "pockets/prop_fen_bell_post.glb"),
+    ("fen_table_head", "pockets/prop_fen_table_head.glb"),
+    ("fen_table_foot", "pockets/prop_fen_table_foot.glb"),
+    ("fen_chair", "pockets/prop_fen_chair.glb"),
+    ("fen_canopy", "pockets/prop_fen_canopy.glb"),
     ("goblin_scrap_pile", "pockets/prop_goblin_scrap_pile.glb"),
     ("highland_shrine_altar", "pockets/prop_highland_shrine_altar.glb"),
     ("contested_pillar", "pockets/prop_contested_pillar.glb"),
+    ("bone_loom", "pockets/prop_bone_loom.glb"),
+    ("moth_stump", "pockets/prop_moth_stump.glb"),
+    ("dwarf_saw_pit", "pockets/prop_dwarf_saw_pit.glb"),
+    ("silver_vein_stump", "pockets/prop_silver_vein_stump.glb"),
     ("lamp_tree", "pockets/prop_lamp_tree.glb"),
     ("dwarf_beacon", "pockets/prop_dwarf_beacon.glb"),
     ("campfire_ring", "pockets/prop_campfire_ring.glb"),
@@ -144,6 +182,17 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("letter_fish_hung", "pockets/prop_letter_fish_hung.glb"),
     ("letter_fish_strewn", "pockets/prop_letter_fish_strewn.glb"),
     ("antler_heap", "pockets/prop_antler_heap.glb"),
+    // The Ashen Marches: the carts before the Quarantine Wall, and the wall of the bees.
+    ("queue_wagon", "pockets/prop_queue_wagon.glb"),
+    ("queue_handcart", "pockets/prop_queue_handcart.glb"),
+    ("bee_wall_a", "pockets/prop_bee_wall_a.glb"),
+    ("bee_wall_b", "pockets/prop_bee_wall_b.glb"),
+    ("bee_wall_c", "pockets/prop_bee_wall_c.glb"),
+    ("bee_wall_end", "pockets/prop_bee_wall_end.glb"),
+    ("bee_table", "pockets/prop_bee_table.glb"),
+    ("bee_bench", "pockets/prop_bee_bench.glb"),
+    ("straw_skep", "pockets/prop_straw_skep.glb"),
+    ("straw_skep_open", "pockets/prop_straw_skep_open.glb"),
     ("shed_antler", "pockets/prop_shed_antler.glb"),
     ("white_hide_rack", "pockets/prop_white_hide_rack.glb"),
     ("log_stack_skids", "pockets/prop_log_stack_skids.glb"),
@@ -160,21 +209,45 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("fallen_column_drum", "pockets/prop_fallen_column_drum.glb"),
     ("broken_capital", "pockets/prop_broken_capital.glb"),
     ("moot_table", "pockets/prop_moot_table.glb"),
+    ("stone_boar", "pockets/prop_stone_boar.glb"),
+    ("stone_boar_fallen", "pockets/prop_stone_boar_fallen.glb"),
+    ("stone_puma", "pockets/prop_stone_puma.glb"),
+    ("stone_sculptor", "pockets/prop_stone_sculptor.glb"),
+    ("stone_hunter", "pockets/prop_stone_hunter.glb"),
     ("scarecrow_feather", "pockets/prop_scarecrow_feather.glb"),
     ("scarecrow_sleeper", "pockets/prop_scarecrow_sleeper.glb"),
     ("scarecrow_listener", "pockets/prop_scarecrow_listener.glb"),
     ("great_tun", "pockets/prop_great_tun.glb"),
     ("tun_lid", "pockets/prop_tun_lid.glb"),
+    ("boot_line", "pockets/prop_boot_line.glb"),
+    ("boot_heap", "pockets/prop_boot_heap.glb"),
+    ("drowned_coach", "pockets/prop_drowned_coach.glb"),
+    ("upturned_tree", "pockets/prop_upturned_tree.glb"),
+    ("ear_horn", "pockets/prop_ear_horn.glb"),
+    ("organ_trunk", "pockets/prop_organ_trunk.glb"),
+    ("winch_crane", "pockets/prop_winch_crane.glb"),
+    ("lift_cage", "pockets/prop_lift_cage.glb"),
     ("clan_well", "pockets/prop_clan_well.glb"),
     ("dew_net", "pockets/prop_dew_net.glb"),
     ("shaft_lid", "pockets/prop_shaft_lid.glb"),
     ("shaft_open", "pockets/prop_shaft_open.glb"),
+    ("horned_skull", "pockets/prop_horned_skull.glb"),
+    ("steppe_carcass", "pockets/prop_steppe_carcass.glb"),
+    ("torn_canvas", "pockets/prop_torn_canvas.glb"),
+    ("mud_plates", "pockets/prop_mud_plates.glb"),
+    ("loose_bone", "litter/sculpt_loose_bone.glb"),
+    ("caravan_cart", "camps/prop_caravan_cart.glb"),
     ("stake_palisade", "camps/prop_stake_palisade.glb"),
     ("firewood_heap", "camps/prop_firewood_heap.glb"),
     ("pelt", "camps/prop_pelt.glb"),
     ("supply_crates", "camps/prop_supply_crates.glb"),
     ("gnoll_palisade", "gnoll/palisade.glb"),
     ("gnoll_totem", "gnoll/totem.glb"),
+    ("mammoth_skull", "steam/prop_mammoth_skull.glb"),
+    ("mammoth_bones", "frost/prop_frost_bones.glb"),
+    ("mammoth_tusk", "frost/prop_frost_tusk.glb"),
+    ("fallen_hind", "steam/fallen_hind.glb"),
+    ("fallen_fox", "steam/fallen_fox.glb"),
     ("refuse_heap", "pockets/prop_refuse_heap.glb"),
     ("broken_fence", "camps/prop_broken_fence.glb"),
     ("floating_debris", "camps/prop_floating_debris.glb"),
@@ -197,9 +270,10 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("strewn_slag", "litter/prop_strewn_slag.glb"),
 ];
 
-/// Two of each small plant the pockets are dressed with: fern, reed, sagebrush and spinifex.
+/// Two of each small plant the pockets are dressed with: fern, reed, sagebrush and spinifex, then
+/// ferns turned to glass and moss that glows.
 /// The dry bushes are seen as far as a ring of them has to be.
-fn low_greens() -> EngineResult<[Vec<PreparedLod>; 4]> {
+fn low_greens() -> EngineResult<[Vec<PreparedLod>; 6]> {
     let lods = |models: Vec<TreeModel>, [near, far, end]: [f32; 3]| -> Vec<PreparedLod> {
         models.into_iter().map(|t| prepare_tree_lod(t, near, far, end)).collect()
     };
@@ -209,7 +283,50 @@ fn low_greens() -> EngineResult<[Vec<PreparedLod>; 4]> {
         lods(build_all(&[20u32, 21], |&k| reed_model(k))?, [28.0, 75.0, 160.0]),
         dry(WildPlant::Sagebrush)?,
         dry(WildPlant::Spinifex)?,
+        lods(glazed(build_all(&[20u32, 21], |&k| fern_model(k))?, &GLASS)?, [30.0, 80.0, 170.0]),
+        lods(glazed(build_all(&[0u32, 1], |&k| wild_plant_model(WildPlant::CushionMoss, k))?, &GLOW_MOSS)?, [24.0, 70.0, 150.0]),
     ])
+}
+
+/// What a plant's own picture turns into when something other than sap runs in it.
+struct Glaze {
+    /// Its light and dark are kept: between these two colours (sRGB).
+    dark: [f32; 3],
+    light: [f32; 3],
+    roughness: u8,
+    /// How strongly the picture shines by itself.
+    glow: f32,
+}
+
+/// The ferns of the Glass-Dew Clearing, clear as ice, with a little of the splinter's light in them.
+const GLASS: Glaze = Glaze { dark: [58., 92., 112.], light: [226., 244., 250.], roughness: 20, glow: 0.7 };
+/// The old path's moss, by which one finds the way at night.
+const GLOW_MOSS: Glaze = Glaze { dark: [26., 62., 34.], light: [150., 236., 150.], roughness: 200, glow: 1.6 };
+
+fn glazed(mut models: Vec<TreeModel>, look: &Glaze) -> EngineResult<Vec<TreeModel>> {
+    let orm = AlbedoMap { width: 2, height: 2, rgba: [255u8, look.roughness, 0, 255].repeat(4).into() };
+    for m in models.iter_mut().flat_map(|t| [&mut t.near, &mut t.mid, &mut t.far]) {
+        let Some(src) = m.albedo() else { continue };
+        let brightest = src.rgba.chunks_exact(4).filter(|px| px[3] > 128).map(|px| px[1]).max().unwrap_or(255).max(1);
+        let turn = |px: &[u8]| {
+            let t = (px[1] as f32 / brightest as f32).clamp(0., 1.);
+            let mix = |k: usize| (look.dark[k] + (look.light[k] - look.dark[k]) * t) as u8;
+            [mix(0), mix(1), mix(2), px[3]]
+        };
+        let rgba: Vec<u8> = src.rgba.chunks_exact(4).flat_map(turn).collect();
+        // Light gathers at the bright ribs and tips; the rest stays dark, or the leaf looks flat.
+        let deepened = |px: &[u8]| [0, 1, 2, 3].map(|k| if k == 3 { px[3] } else { (px[k] as u32 * px[1] as u32 * px[1] as u32 / 65025) as u8 });
+        let shine: Vec<u8> = rgba.chunks_exact(4).flat_map(deepened).collect();
+        let picture = |rgba: Vec<u8>| AlbedoMap { width: src.width, height: src.height, rgba: rgba.into() };
+        let (picture, shine) = (picture(rgba), picture(shine));
+        m.set_albedo_map(picture)?;
+        let mut maps = m.material_maps().cloned().unwrap_or_default();
+        maps.orm = Some(orm.clone());
+        maps.emissive = Some(shine);
+        maps.emissive_factor = [look.glow; 3];
+        m.set_material_maps(maps)?;
+    }
+    Ok(models)
 }
 
 /// The shards of the Star-Glass Thicket.
@@ -253,10 +370,15 @@ pub fn missing_files(game_root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The lantern people and goblins carry, burning, as a prop to hang up (`prop:burning_lantern`).
+/// The lantern people and goblins carry, burning, as a prop to hang up: `prop:burning_lantern`, and
+/// with the cold flame of the dead or the green light of the drowned `cold_lantern`, `green_lantern`.
 /// It hangs from its spot (0.26 m long at scale 1), so `sink_m` is minus the height of the hook.
 /// Built here, not read from a file. Its light is the dressing's own `lamp`.
-const BURNING_LANTERN: &str = "burning_lantern";
+const LANTERNS: [(&str, (u8, u8, u8)); 3] = [
+    ("burning_lantern", crate::lantern::WARM_GLASS),
+    ("cold_lantern", crate::lantern::COLD_GLASS),
+    ("green_lantern", crate::lantern::GREEN_GLASS),
+];
 
 /// The compass directions in which a glass tree's branches are looked for.
 const GRIP_WAYS: usize = 8;
@@ -432,7 +554,9 @@ pub(crate) fn load_scene_props(
 /// The props of the small places: those read from files, and the lantern built here.
 fn pocket_props(props_root: &Path) -> EngineResult<BTreeMap<&'static str, Vec<PreparedMesh>>> {
     let mut props = load_scene_props(POCKET_PROP_FILES, props_root)?;
-    props.insert(BURNING_LANTERN, vec![crate::lantern::lantern_mesh()?.prepare()]);
+    for (name, glass) in LANTERNS {
+        props.insert(name, vec![crate::lantern::lantern_mesh(glass)?.prepare()]);
+    }
     Ok(props)
 }
 
@@ -513,6 +637,7 @@ pub struct PocketAssets {
     rot_snag: Vec<PreparedLod>,
     dark_canopy_tree: Vec<PreparedLod>,
     old_oak: Vec<PreparedLod>,
+    ash_birch: Vec<PreparedLod>,
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
     giant_hall: Vec<PreparedLod>,
@@ -525,6 +650,8 @@ pub struct PocketAssets {
     /// Dry scrub of the red crags.
     sagebrush: Vec<PreparedLod>,
     spinifex: Vec<PreparedLod>,
+    glass_fern: Vec<PreparedLod>,
+    glow_moss: Vec<PreparedLod>,
     sheared_ring_terrace_ashlar: PreparedMesh,
     sheared_ring_terrace_blocks: PreparedMesh,
     sheared_ring_terrace_flags: PreparedMesh,
@@ -545,6 +672,14 @@ fn field_oaks() -> EngineResult<Vec<PreparedLod>> {
     let decay = Decay { moss: 0.5, lichen: 0.5, ..Decay::default() };
     let oaks = build_all(&[65u32, 52], |&v| tree_model_decayed(TreeSpecies::Oak, v, &decay))?;
     Ok(oaks.into_iter().map(|t| prepare_tree_lod(t, 80.0, 200.0, 600.0)).collect())
+}
+
+/// The thin yellow birches of the Ashen Marches, young ones that came up where nobody walks any more.
+fn ash_birches() -> EngineResult<Vec<PreparedLod>> {
+    let bloom = Some(Bloom::new(rgb(112, 98, 24), 0.55));
+    let decay = Decay { moss: 0.0, lichen: 0.35, sparse: 0.6, sickly: 0.1, bloom, char_m: 0.0 };
+    let birches = build_all(&[4u32, 5], |&v| tree_model_decayed(TreeSpecies::Birch, v, &decay))?;
+    Ok(birches.into_iter().map(|t| prepare_tree_lod(t, 60.0, 150.0, 450.0)).collect())
 }
 
 impl PocketAssets {
@@ -801,7 +936,7 @@ impl PocketAssets {
         // snags (`Decay::dead()`, sun-bleached smoky-silver bark — ZERO puffballs!).
         let (star_glass_snag, glass_grips) = glass_trees()?;
 
-        let [fern, reed, sagebrush, spinifex] = low_greens()?;
+        let [fern, reed, sagebrush, spinifex, glass_fern, glow_moss] = low_greens()?;
 
         // 5. Textured Age II Silver Concord masonry for The Sheared Ring terrace
         //    (stepped individual stone seat blocks + raised stone court rings + real
@@ -833,15 +968,15 @@ impl PocketAssets {
             charred_stump,
             rot_snag,
             dark_canopy_tree,
-            old_oak: field_oaks()?,
+            old_oak: field_oaks()?, ash_birch: ash_birches()?,
             mossy_log,
             mossy_stump,
             giant_hall: giant_hall::lods()?, giant_hall_moss: giant_hall::moss()?, star_glass_snag,
             glass_grips,
             fern,
             reed,
-            sagebrush,
-            spinifex,
+            sagebrush, glass_fern,
+            spinifex, glow_moss,
             sheared_ring_terrace_ashlar,
             sheared_ring_terrace_blocks,
             sheared_ring_terrace_flags,
@@ -876,6 +1011,7 @@ impl PocketAssets {
             "rot_snag" => &self.rot_snag,
             "dark_canopy_tree" => &self.dark_canopy_tree,
             "old_oak" => &self.old_oak,
+            "ash_birch" => &self.ash_birch,
             "mossy_log" => &self.mossy_log,
             "mossy_stump" => &self.mossy_stump,
             "giant_hall" => &self.giant_hall,
@@ -885,6 +1021,8 @@ impl PocketAssets {
             "reed" => &self.reed,
             "sagebrush" => &self.sagebrush,
             "spinifex" => &self.spinifex,
+            "glass_fern" => &self.glass_fern,
+            "glow_moss" => &self.glow_moss,
             _ => return None,
         })
     }
@@ -1957,8 +2095,10 @@ fn spawn_pocket(
         }
         PocketKind::GlassOrchard => spawn_glass_orchard(world, p, assets, height, batch),
         PocketKind::WildfireScar => spawn_wildfire_scar(world, p, assets, height, batch),
-        PocketKind::Composed => spawn_composed(world, p, height, batch),
-    }
+        PocketKind::Composed => Ok(()),
+    }?;
+    // The hero kinds may be dressed as well: the same springs with a cart beside them.
+    spawn_dress(world, p, height, batch)
 }
 
 /// The pocket LOD families a `composed` pocket's `dress` may name (`lod:<family>`).
@@ -1979,6 +2119,7 @@ pub const LOD_FAMILIES: &[&str] = &[
     "rot_snag",
     "dark_canopy_tree",
     "old_oak",
+    "ash_birch",
     "mossy_log",
     "mossy_stump",
     "giant_hall",
@@ -1988,14 +2129,16 @@ pub const LOD_FAMILIES: &[&str] = &[
     "reed",
     "sagebrush",
     "spinifex",
+    "glass_fern",
+    "glow_moss",
 ];
 
 /// What a `dress` rule places: a prop key or an LOD family, as the static
 /// names the instance batch keys by. `None` for an unknown name.
 pub fn dress_target(what: &str) -> Option<(bool, &'static str)> {
     if let Some(k) = what.strip_prefix("prop:") {
-        if k == BURNING_LANTERN {
-            return Some((true, BURNING_LANTERN));
+        if let Some((name, _)) = LANTERNS.iter().find(|(name, _)| *name == k) {
+            return Some((true, *name));
         }
         POCKET_PROP_FILES
             .iter()
@@ -2008,9 +2151,9 @@ pub fn dress_target(what: &str) -> Option<(bool, &'static str)> {
     }
 }
 
-/// A composed story pocket: its `dress` rules, read from `pockets.json`. Its
+/// A story pocket's `dress` rules, read from `pockets.json`. A composed one's
 /// habitat-pocket `parts` are drawn by the habitat pockets on the land.
-fn spawn_composed(
+fn spawn_dress(
     world: &mut World,
     p: &PlannedPocket,
     height: &dyn Fn(f32, f32) -> f32,
@@ -2362,7 +2505,7 @@ fn spawn_steaming_terraces(
     // prop's baked PBR texture on wet outer faces — never tint orange!).
     let trav_chalk = rgb(255, 254, 250);
     let trav_cream = rgb(246, 243, 236);
-    let red_crag = rgb(176, 114, 82);
+    let crag = if p.rock == "red_sandstone" { rgb(176, 114, 82) } else { rgb(196, 198, 194) };
 
     // 1. Overlapping scalloped `prop_travertine_rim.glb` crescent lips (4.61 m wide,
     //    0.91 m tall, convex scalloped cascade lip facing local +Z) around every basin.
@@ -2467,7 +2610,7 @@ fn spawn_steaming_terraces(
             Place::new(pt[0], y - 0.58 * s, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_stretch(Vec3::new(s * 1.2, s * 0.85, s))
-                .with_tint(red_crag),
+                .with_tint(crag),
         );
     }
 
@@ -3689,12 +3832,12 @@ mod tests {
         let file: solvane_areas::pockets::PocketsFile = serde_json::from_str(&text).unwrap();
         let mut composed = 0;
         for p in &file.pockets {
-            if p.kind != PocketKind::Composed {
-                assert!(p.dress.is_empty() && p.parts.is_empty(), "{}: dress/parts need kind composed", p.id);
-                continue;
+            if p.kind == PocketKind::Composed {
+                composed += 1;
+                assert!(!p.dress.is_empty(), "{}: a composed pocket needs dress", p.id);
+            } else {
+                assert!(p.parts.is_empty(), "{}: parts need kind composed", p.id);
             }
-            composed += 1;
-            assert!(!p.dress.is_empty(), "{}: a composed pocket needs dress", p.id);
             for (i, d) in p.dress.iter().enumerate() {
                 assert!(
                     d.what == SIGNPOST_DRESS || dress_target(&d.what).is_some(),

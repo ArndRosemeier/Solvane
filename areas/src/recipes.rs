@@ -605,7 +605,7 @@ pub struct ScatterRecipe {
 #[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct GiantsRecipe {
-    /// Their kind (gold_giant).
+    /// Their kind (gold_giant, deep_giant: `KINDS` in the game's `land/giants.rs`).
     pub tree: String,
     /// Metres from trunk to trunk.
     pub apart_m: f32,

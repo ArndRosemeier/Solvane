@@ -11,7 +11,6 @@
 //! frame without hitches.
 
 mod fog_bank;
-pub use fog_bank::shows_through;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -21,6 +20,7 @@ use engine::particles::{
     ParticleBlend, ParticleMode, ParticleShape, ParticleSilhouette, SizeOverLife,
 };
 use engine::prelude::*;
+use solvane_base::srgb::Srgb;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
 
@@ -286,6 +286,9 @@ pub struct WeatherStep {
     pub haze_mult: f32,
     pub distance_scale_mult: f32,
     pub haze_height_mult: f32,
+    /// This step is a dust storm where the region has `dust_storms`.
+    #[serde(default)]
+    pub dust: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -304,6 +307,13 @@ pub struct RegionClimate {
     /// shortens everybody's sight, from 0.8 on it is a bank that hides the land (`fog_bank`).
     #[serde(default)]
     pub fog_bank: f32,
+    /// How thick the `dust` steps of its climate stand here (0..1): a bank like the fog's, but
+    /// brown and with a wind in it. It shortens sight and calls out whoever comes with `fog`.
+    #[serde(default)]
+    pub dust_storms: f32,
+    /// What the storm blows about: red earth unless the region says otherwise.
+    #[serde(default = "red_earth")]
+    pub storm_color: Srgb,
     /// What falls here falls as snow.
     #[serde(default)]
     pub snow: bool,
@@ -311,6 +321,10 @@ pub struct RegionClimate {
 
 fn one() -> f32 {
     1.0
+}
+
+fn red_earth() -> Srgb {
+    fog_bank::EARTH
 }
 
 impl WeatherFile {
@@ -351,8 +365,9 @@ impl WeatherFile {
     }
 
     fn validate_banks(&self) -> Result<(), String> {
-        match self.regions.iter().find(|(_, rc)| !(0.0..=1.0).contains(&rc.fog_bank)) {
-            Some((region, rc)) => Err(format!("region {region:?}: fog_bank {} is not within 0..1", rc.fog_bank)),
+        let outside = |rc: &RegionClimate| [rc.fog_bank, rc.dust_storms].iter().any(|b| !(0.0..=1.0).contains(b));
+        match self.regions.iter().find(|(_, rc)| outside(rc)) {
+            Some((region, _)) => Err(format!("region {region:?}: fog_bank and dust_storms go from 0 to 1")),
             None => Ok(()),
         }
     }
@@ -567,6 +582,7 @@ pub enum WeatherOverride {
     Clear,
     Overcast,
     Fog,
+    Dust,
     Rain,
     Squall,
     Storm,
@@ -574,7 +590,7 @@ pub enum WeatherOverride {
 }
 
 impl WeatherOverride {
-    /// Parse `SOLVANE_WEATHER=clear|overcast|fog|rain|squall|storm|star_ash`.
+    /// Parse `SOLVANE_WEATHER=clear|overcast|fog|dust|rain|squall|storm|star_ash`.
     /// Empty or unset returns `Ok(None)`; any unknown token returns `Err`.
     pub fn from_setting(setting: Option<&str>) -> Result<Option<Self>, String> {
         let Some(raw) = setting.map(str::trim).filter(|s| !s.is_empty()) else {
@@ -584,12 +600,13 @@ impl WeatherOverride {
             "clear" => Ok(Some(Self::Clear)),
             "overcast" => Ok(Some(Self::Overcast)),
             "fog" => Ok(Some(Self::Fog)),
+            "dust" => Ok(Some(Self::Dust)),
             "rain" => Ok(Some(Self::Rain)),
             "squall" => Ok(Some(Self::Squall)),
             "storm" => Ok(Some(Self::Storm)),
             "star_ash" => Ok(Some(Self::StarAsh)),
             _ => Err(format!(
-                "SOLVANE_WEATHER={raw:?}: use clear, overcast, fog, rain, squall, storm, or star_ash"
+                "SOLVANE_WEATHER={raw:?}: use clear, overcast, fog, dust, rain, squall, storm, or star_ash"
             )),
         }
     }
@@ -604,6 +621,7 @@ impl WeatherOverride {
             Self::Clear => "clear",
             Self::Overcast => "overcast",
             Self::Fog => "fog",
+            Self::Dust => "dust",
             Self::Rain => "rain",
             Self::Squall => "squall",
             Self::Storm => "storm",
@@ -637,6 +655,8 @@ pub struct WeatherState {
     /// Solid rock also blocks the local lightning pulse. A building may
     /// admit flashes through its windows.
     pub under_rock: bool,
+    /// How much of the bank one stands in is dust and not fog (0..1).
+    pub dust: f32,
 }
 
 impl Default for WeatherState {
@@ -656,6 +676,7 @@ impl Default for WeatherState {
             star_ash_intensity: 0.0,
             sheltered: false,
             under_rock: false,
+            dust: 0.0,
         }
     }
 }
@@ -878,6 +899,7 @@ pub fn evaluate_weather_at<'a>(
         star_ash_intensity,
         sheltered,
         under_rock: false,
+        dust: (sample.dust / sample.fog.max(0.01)).clamp(0.0, 1.0),
     }
 }
 
@@ -894,6 +916,8 @@ struct Sample {
     haze_mult: f32,
     distance_scale_mult: f32,
     haze_height_mult: f32,
+    /// The part of `fog` that is dust.
+    dust: f32,
 }
 
 impl Sample {
@@ -909,6 +933,7 @@ impl Sample {
         haze_mult: 0.0,
         distance_scale_mult: 0.0,
         haze_height_mult: 0.0,
+        dust: 0.0,
     };
 
     fn from_step(s: WeatherStep) -> Self {
@@ -924,6 +949,7 @@ impl Sample {
             haze_mult: s.haze_mult,
             distance_scale_mult: s.distance_scale_mult,
             haze_height_mult: s.haze_height_mult,
+            dust: 0.0,
         }
     }
 
@@ -941,6 +967,7 @@ impl Sample {
             haze_mult: l(a.haze_mult, b.haze_mult),
             distance_scale_mult: l(a.distance_scale_mult, b.distance_scale_mult),
             haze_height_mult: l(a.haze_height_mult, b.haze_height_mult),
+            dust: l(a.dust, b.dust),
         }
     }
 
@@ -960,6 +987,12 @@ impl Sample {
         }
     }
 
+    /// The same with a dust storm over it: the bank of a fog, brown, and blown along.
+    fn in_a_dust_storm(self, thick: f32) -> Self {
+        let bank = self.in_a_bank(thick);
+        Self { wind: lerp(self.wind, self.wind.max(2.2), thick), rain: self.rain * (1.0 - thick), dust: thick, ..bank }
+    }
+
     fn add_scaled(&mut self, other: &Self, w: f32) {
         self.cover += other.cover * w;
         self.density += other.density * w;
@@ -971,6 +1004,7 @@ impl Sample {
         self.haze_mult += other.haze_mult * w;
         self.distance_scale_mult += other.distance_scale_mult * w;
         self.haze_height_mult += other.haze_height_mult * w;
+        self.dust += other.dust * w;
     }
 
     fn scale(&mut self, k: f32) {
@@ -984,6 +1018,7 @@ impl Sample {
         self.haze_mult *= k;
         self.distance_scale_mult *= k;
         self.haze_height_mult *= k;
+        self.dust *= k;
     }
 }
 
@@ -1061,6 +1096,7 @@ fn override_sample(ov: WeatherOverride) -> Sample {
             haze_mult: 1.0,
             distance_scale_mult: 1.0,
             haze_height_mult: 1.0,
+            dust: 0.0,
         },
         WeatherOverride::Overcast => Sample {
             kind: WeatherKind::Overcast,
@@ -1074,8 +1110,10 @@ fn override_sample(ov: WeatherOverride) -> Sample {
             haze_mult: 1.30,
             distance_scale_mult: 1.10,
             haze_height_mult: 0.90,
+            dust: 0.0,
         },
         WeatherOverride::Fog => override_sample(WeatherOverride::Overcast).in_a_bank(1.0),
+        WeatherOverride::Dust => override_sample(WeatherOverride::Clear).in_a_dust_storm(1.0),
         WeatherOverride::Rain => Sample {
             kind: WeatherKind::Rain,
             cover: 0.92,
@@ -1088,6 +1126,7 @@ fn override_sample(ov: WeatherOverride) -> Sample {
             haze_mult: 1.52,
             distance_scale_mult: 1.18,
             haze_height_mult: 0.82,
+            dust: 0.0,
         },
         WeatherOverride::Squall => Sample {
             kind: WeatherKind::Squall,
@@ -1101,6 +1140,7 @@ fn override_sample(ov: WeatherOverride) -> Sample {
             haze_mult: 1.68,
             distance_scale_mult: 1.24,
             haze_height_mult: 0.80,
+            dust: 0.0,
         },
         WeatherOverride::Storm => Sample {
             kind: WeatherKind::Squall,
@@ -1114,6 +1154,7 @@ fn override_sample(ov: WeatherOverride) -> Sample {
             haze_mult: 1.72,
             distance_scale_mult: 1.26,
             haze_height_mult: 0.78,
+            dust: 0.0,
         },
         WeatherOverride::StarAsh => Sample {
             kind: WeatherKind::Clear,
@@ -1127,6 +1168,7 @@ fn override_sample(ov: WeatherOverride) -> Sample {
             haze_mult: 0.96,
             distance_scale_mult: 0.98,
             haze_height_mult: 1.02,
+            dust: 0.0,
         },
     }
 }
@@ -1202,6 +1244,11 @@ fn evaluate_region_sample(file: &WeatherFile, biome: &str, t_hours: f32, hour: f
     let thick = bank * lerp(misty(&cur), misty(&next), blend);
     if thick > 0.0 {
         s = s.in_a_bank(thick);
+    }
+    let dusty = |slot: u64| if profile.sequence[(slot % profile.sequence.len() as u64) as usize].dust { 1.0 } else { 0.0 };
+    let blown = rc.map_or(0.0, |r| r.dust_storms) * lerp(dusty(slot), dusty(slot + 1), blend);
+    if blown > 0.0 {
+        s = s.in_a_dust_storm(blown);
     }
     s.kind = classify_kind(&s, s.kind);
     s
@@ -1947,6 +1994,12 @@ impl WeatherSystem {
         (strikes, due_thunder)
     }
 
+    /// The colour of what a storm blows about at `eye`.
+    fn storm_color(&self, continent: &Continent, eye: Vec3) -> Srgb {
+        let biome = &continent.map.regions[continent.region_index(eye.x, eye.z)].biome;
+        self.file.regions.get(biome).map_or_else(red_earth, |r| r.storm_color)
+    }
+
     /// Per-frame lightweight weather update: updates Engine's `SkyWeather`, wind,
     /// rain-particle shelter gating, indoor broken-window [`RainBreach`] rain strength,
     /// distant/local storm [`Lightning`], delayed [`Stock::Thunder`] audio, camera-centered
@@ -1984,7 +2037,8 @@ impl WeatherSystem {
         world.set_wind(state.wind)?;
 
         let fog = if state.under_rock { 0.0 } else { state.sky.fog };
-        self.fog_bank.follow(world, continent, eye, fog, state.wind, dt)?;
+        let storm = self.storm_color(continent, eye);
+        self.fog_bank.follow(world, continent, eye, [fog, state.dust], storm, state.wind, dt)?;
 
         // 2. Storm lightning (local + distant horizon spots) & speed-of-sound delayed thunder.
         let ov_for_spot = self.override_kind;
@@ -2372,6 +2426,25 @@ mod tests {
         assert!(wf.star_ash.glint_emissive <= MAX_HDR_GLOW);
         assert!(1.0 + wf.star_ash.anomaly_boost_max <= MAX_HDR_GLOW);
         assert!(wf.shooting_stars.glow <= MAX_HDR_GLOW);
+    }
+
+    /// A dry region has its dust storms, which come and go and bring no rain; the coast has none.
+    #[test]
+    fn dust_blows_over_the_steppe_and_nowhere_near_the_coast() {
+        let wf = load_weather();
+        let dust = |region: &str, step: u32| {
+            let now = evaluate_weather(&wf, step as f32 * 0.25, [(region, 1.0)], None, false);
+            (now.dust, now.sky.rain)
+        };
+        let steppe: Vec<_> = (0..400).map(|s| dust("the_eastern_bloodsteppe", s)).collect();
+        let blowing = steppe.iter().filter(|(d, _)| *d > 0.5).count();
+        assert!((4..200).contains(&blowing), "{blowing} of 400 quarter hours in a dust storm");
+        assert!(steppe.iter().all(|(d, rain)| *d < 0.85 || *rain < 0.2), "it rains in a dust storm");
+        assert!((0..400).all(|s| dust("suncoast_downs", s).0 == 0.0));
+        // Under the torn sky it is star-ash that blows, and that is green.
+        let [r, g, b] = wf.regions["the_veil_scarred_basin"].storm_color.0;
+        assert!(g > r && g > b);
+        assert_eq!(wf.regions["the_eastern_bloodsteppe"].storm_color, red_earth());
     }
 
     #[test]

@@ -1,0 +1,24 @@
+{
+  "note": "Two of the Red-Briar who hold a place for the day and call it a toll (`holders` of the Amber Riverlands).",
+  "id": "amber_toll",
+  "name": "Red-Briar toll keepers",
+  "faction": "red_briar_highwaymen",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "red_briar_highwayman",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "red_briar_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

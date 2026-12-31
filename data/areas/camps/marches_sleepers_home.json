@@ -1,0 +1,24 @@
+{
+  "note": "Two sleepers who have found what is left of their house, and stand in it with a candle (Ashen Marches, places that change hands).",
+  "id": "marches_sleepers_home",
+  "name": "Sleepers at home",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "linen_sleeper",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "linen_sleeper",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

@@ -26,7 +26,7 @@
     "cinderwick_the_brass_quays": [["cliff_bandit_cutthroat", 3], ["cliff_bandit_footpad", 3], ["slag_crust", 2]],
     "solkara_the_ember_terraces": [["terrace_robber", 3], ["canyon_scorpion", 3], ["cliff_harpy", 3], ["lens_ward", 2]],
     "kraghold_the_south_rim_fjord": [["grey_timber_wolf", 3], ["highland_brown_bear", 1]],
-    "the_steam_vent_valleys": [["dust_devil", 2], ["hill_giant", 1], ["goblin_scrap_crew", 3], ["gorge_harpy", 3]],
+    "the_steam_vent_valleys": [["tundra_wolf", 3], ["brass_dredger", 3], ["hill_giant", 1], ["gorge_harpy", 3]],
     "the_glacial_spine_rune_road": [["crag_griffin", 2], ["polar_war_bear", 2]],
     "the_sundered_fjord": [["crag_griffin", 2], ["frost_troll", 2], ["polar_war_bear", 2]],
     "the_aurora_peaks_crown_rim": [["frost_troll", 2], ["polar_war_bear", 2]],
@@ -36,8 +36,8 @@
     "khaz_durn_the_ironspine_gate": [["lamp_runner", 3], ["goblin_scavenger", 3], ["grey_timber_wolf", 3]],
     "the_ironspine_highlands": [["hill_giant", 1], ["manticore", 2], ["cyclops_brute", 1], ["gorge_harpy", 3]],
     "the_chasm_of_falling_roots": [["gorge_harpy", 3]],
-    "the_verdant_rim_jungles": [["red_forest_spider", 3], ["crownlands_puma", 2]],
-    "the_soot_glass_caldera": [["goblin_scrap_crew", 3], ["ash_hound", 3], ["badlands_basilisk", 2]],
+    "the_soot_glass_caldera": [["soot_drake", 2], ["glass_picker", 3], ["mirror_basilisk", 1]],
+    "the_verdant_rim_jungles": [["thorn_shambler", 2], ["rim_boar", 2], ["crownlands_puma", 1]],
     "the_emerald_reef_sea_cliffs": [["gorge_harpy", 3], ["scale_kin_spear_guard", 3]],
     "the_veil_scarred_basin": [["veil_spawn", 3]]
   },
@@ -116,7 +116,7 @@
     "blight_road": {
       "note": "The Dawnwardens turn back where the dead begin.",
       "stretches": [
-        {"owner": "dawnwarden_inquisitors", "to": [2530, 810], "ends_at": "banner"},
+        {"owner": "dawnwarden_inquisitors", "to": [2400, 795], "ends_at": "banner"},
         {"owner": "nobody"}
       ]
     },

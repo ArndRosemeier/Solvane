@@ -1,0 +1,25 @@
+{
+  "note": "By day on open ground, between the rocks and the high pastures.",
+  "homes": {
+    "tor": 1.0,
+    "meadow": 0.8,
+    "outcrop": 0.7,
+    "boulder_field": 0.6,
+    "wood_edge": 0.3
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 300,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.88
+}
