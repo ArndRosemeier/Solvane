@@ -80,6 +80,7 @@ fn hidden_threats_are_few_far_apart_off_the_road_and_somebodys() {
                 let [a, b] = [0, 1].map(|i| dist([camp.at[0] + camp.mobs[i].at[0], camp.at[1] + camp.mobs[i].at[1]], h.at));
                 assert!(a > 4. && b > 4. && a < 9. && b < 9., "one on each side: {a} {b}");
             }
+            HiddenIs::Cart => panic!("nobody asked for an honest cart: {h:?}"),
         }
     }
     assert_eq!(planned(BOTH).unwrap().1.hidden, plan.hidden, "the same for everybody");
@@ -95,6 +96,23 @@ fn a_trap_goes_where_its_file_says_or_the_file_is_refused() {
     let why = |x, z| planned(&at(x, z)).err().expect("refused").to_string();
     assert!(why(-1000., 5.).contains("road"), "{}", why(-1000., 5.));
     assert!(why(-120., 30.).contains("place"));
+}
+
+#[test]
+fn an_honest_cart_has_nobody_behind_it() {
+    let carts = |honest: f32| {
+        let line = format!(r#"{{ "ambushes": [{{ "stage": "broken_cart", "recipe": "robber_pair", "per_km2": 0.4, "honest": {honest} }}] }}"#);
+        planned(&line).unwrap().1
+    };
+    let (all, some) = (carts(1.), carts(0.5));
+    assert!(all.camps.is_empty() && all.hidden.len() > 2);
+    assert!(all.hidden.iter().all(|h| h.is == HiddenIs::Cart && h.camp.is_empty() && (5..=10).contains(&h.level)));
+    // The same roads have both, and only the robbers' have a camp.
+    let robbers = some.hidden.iter().filter(|h| h.is == HiddenIs::Ambush(Stage::BrokenCart)).count();
+    assert_eq!(robbers, some.camps.len());
+    assert!(robbers > 0 && robbers < some.hidden.len(), "{robbers} of {}", some.hidden.len());
+    let tree = r#"{ "ambushes": [{ "stage": "felled_tree", "recipe": "robber_pair", "per_km2": 0.4, "honest": 0.5 }] }"#;
+    assert!(planned(tree).err().expect("refused").to_string().contains("honest"));
 }
 
 #[test]

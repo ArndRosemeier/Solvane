@@ -34,6 +34,27 @@ You give only the ends. The way there is worked out: each time from another side
 whatever stands in the way, off the roads. A trail lies for 10 hours of the game's clock,
 is gone for 6 (18 real minutes), then is made anew (`data/world/trails.json`).
 
+## What a player sees
+
+- Only whoever has the cunning sees a trail, also in a group. Prints lie on the ground,
+  sparser at its start and clearer towards its end, and the grass is pressed down along it.
+  Beside it lie the `signs`, about one every 50 m.
+- Over a print a line says who went there, how many, which way and how long ago ("Tracks of
+  smugglers. Three of them, dragging something heavy, heading northeast. A few hours old.").
+  It goes after a few steps and comes back for whoever stands still.
+- Hard rain since the trail was made washes the prints away. The signs stay and can still be read.
+
+## What waits at the end
+
+- `buried`: a heap of turned earth at **every** end, for everybody to see and dig up, once in a
+  world: a piece of gear for the level of the land, two where the trail is `rare`. The trail
+  passes over what was dug up, and is gone when all was. So give it an end more than you
+  think you need, and none beside a road.
+- `named`: the beast comes when somebody is within 420 m of the end, and leaves with its trail
+  once nobody is near. It must not stand in `rares.json` as well: take it out there.
+- `lair`: a camp of that recipe, on the same terms.
+- `place`: something that is there anyway. Nothing is added.
+
 ## Cunning
 
 A trail is the one hidden thing with a fixed threshold: whoever has less sees nothing.
@@ -61,4 +82,12 @@ room for its way:
 cargo test -p solvane_areas --test continent every_trail -- --ignored --nocapture
 ```
 
-It reads the files as they are, so after the first build a changed end takes seconds.
+It reads the files as they are, so after the first build a changed end takes seconds. Where in a
+region a trail may end, with the level of the land there:
+
+```
+TRAIL_REGION=cinderwick_the_brass_quays cargo test -p solvane_areas --test continent where_a_trail -- --ignored --nocapture
+```
+
+`SOLVANE_DEMO=trail` with `SOLVANE_TRAIL=<region>/<id>` goes along one and digs at its end
+([how to run it](../TESTING.md)).

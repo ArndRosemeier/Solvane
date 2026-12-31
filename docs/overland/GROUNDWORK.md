@@ -47,19 +47,13 @@ All can start at once.
 
 ## A. Tracks and buried things
 
-- **A trail** has a maker (one of the region's creatures, or people), a number of them, a start, an end and a `cunning`: the fixed value
-  from which one sees it at all. Whoever has less sees nothing, in no way. This differs on purpose from every other hidden thing.
-- **To be seen on the ground:** prints of a few sorts (paw, claw, hoof, boot, a dragged thing, a slither), laid along the
-  way as marks on the land, a few hundred metres long, clearer near the end. Only the player who may see them sees them, also in a
-  group. Some makers leave other signs beside it: hair on a branch, dung, a broken twig, a drop of blood.
-- **To be read:** near a print, one short line says who, how many, which way and how fresh. Close, not from afar.
-- **Fresh and old:** a trail is there for some hours of the game's clock, then another one is. Rain washes prints away (order E tells you),
-  snow keeps them.
-- **Ends:** a rare named beast, up only while its trail is there (`rares.json`, `host_named.rs`); a lair; something buried
-  (goods by `Rules::loot`, a new source if none fits), which one digs out at a clue everybody can see; a ledge, a hidden small place.
-- Cunning by level and class: print what a level 5, 20 and 50 character of the lowest and the highest cunning class has, and propose three steps
-  (easy, sharp, rare) from it. A thief should see at level 10 what a warrior sees at 30.
-- Tracking skills of the classes (`senses` in `data/perception.json`) should help here too.
+Built ([trails](trails.md)): `trails` in the region's file. A trail lies for 10 hours of the clock and is made anew 6 hours later, from another
+side and to its next end. Prints of six sorts, pressed grass and four signs show it to whoever has the cunning (`easy`, `sharp` and `rare`,
+measured on the level of the land), each for themselves. A line reads it. At its end waits a named beast, a lair, something buried or a place.
+Rain washes prints away. `where_a_trail_may_end` lists the places of a region that have room for one.
+
+Two examples lie near Cinderwick: `cove_crate` and `sailcloth`. Nobody has played either yet: whether one notices a trail in time while riding,
+and whether an hour with half a dozen of them in a region is too much, is open.
 
 ## B. Pits, snares and ambushes
 
@@ -93,22 +87,16 @@ at night, signposts and banners where the owner changes, and now and then a pair
 
 ## D. Places that change hands
 
-First slice built: who is there, by day and by night ([holders](holders.md)). Still to come: what one sees of them from outside, and camp sites.
+Built: [holders](holders.md) says how to write it. `holders` in a region's file gives a kind of pocket, a place of the map or a story
+pocket two to four groups by weight, hours and weather, and how often nobody is there. Each has a `sign` that one sees from outside, and what
+they leave behind lies in the empty place. A place's own people stay while a quest hunts them, and named ones never live in one.
 
-- **`holders`** on a place, a story pocket or a camp site: two to four groups by weight, each with the times it can be there (order E adds
-  weather) and what one sees from outside when it is at home: smoke, a banner, webs, bones, a light, birds over it.
-- **Who is there** follows from the world's seed and the day, by day and by night. It changes only while no player is near (the camp
-  sleeps), so nobody ever sees a swap. Killed holders stay dead as today; the next change brings others.
-- **Dressing** belongs to the holder: a small set for each kind of holder (people, the dead, beasts, spiders, drakes) that is laid
-  out and taken away with it. Prepare it off the main thread.
-- **Quests and stories win:** a place that a quest needs keeps its people as long as somebody in the group has that quest, and named ones never move out.
-- **The wild itself moves on.** Measured near Cinderwick (order H): the same walk a day later meets 0 to 3% other groups, because only a few places have
-  holders. So ordinary wild groups change with the day as well, without a line in any region's file: a group's spot has two or three sites and some of
-  the kinds that its habitat allows there, and the world's clock draws. Aim at a third of the groups being other ones, or elsewhere, on the next day. As many
-  groups as before, the same levels. Quest targets, named ones, story groups, held places and the start towns' inner bands stay where they are.
-- **Nobody at home** is a result too, now and then, with what the last ones left behind.
-- Levels follow the land, as for every camp.
-- Print which places of all regions could use it (ruins, pockets, wells, camps that never change), as a start for the region agents.
+- The ordinary groups of the wild move on by themselves, a third of the land each morning ([holders](holders.md#the-ordinary-groups-of-the-wild)). Nothing to write
+  into a region's file; `wild_stays_days` in `ai.json` says how long they stay.
+- Which places of a region could use it, and who could live there: `python3 tools/held_places.py <region id>`.
+- Only Cinderwick has one so far: a broken wall south of the town.
+- Not built: a camp with tents of its own that is not on the map (`own` works for one that is), a banner, birds over a place.
+- Pictures of every sign without the game: `game/examples/held_signs.rs`. Nobody has played it yet.
 
 ## E. Weather, night and vents
 
@@ -160,15 +148,15 @@ runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played 
 - **The drake's shadow:** in lands with drakes a big one flies over from time to time and hunts. Its shadow comes first. Whoever stands under a tree, a
   rock or a roof is left alone. `host_sweeps.rs` has a drake that sweeps over a bridge. Rare, and only where drakes live (near Cinderwick only round Slag Tooth).
 
-## H. Measuring a walk, and files that don't collide
+## H. Measuring a walk
 
-- **First, today: one file per habitat.** `data/areas/habitats.json` holds all entries in one file, and ten agents will edit it at once. Split it into
-  `data/areas/habitats/<id>.json` with `solvane_base::files::read_folder`, as the enemies of the dungeons were. Tell the others when it is merged.
-- **`region-walk <id>`** (a program in `sim/`, or in `game/` if the planner needs the land from there): twelve walks of ten minutes through a region, on its roads and straight across, by day and by night, at a chosen
-  density, for a character of the region's level. Not a fight simulation: it says for each walk what one passes, at what distance one notices it, who notices one first, how many fights one
-  cannot avoid on foot and mounted, how many at once, hidden threats, tracks for low, middle and high cunning, holders of places, and how much differs from the day
-  before. A short page of text with the walks that break a principle at the top. Under two minutes. It uses the game's own planner, never a copy of its rules.
-- As the others merge their parts, add them to it.
-- **Every region at once:** `region-walk all` prints one line per region, so that dull and deadly ones stand out. Send that table to the thread
-  "Discuss our dungeons in general" once it is there: it checks the order of the queue.
-- **Fights:** `combat-sim --region <id>`, like `--dungeon`: every group of the region against every class alone.
+**Built** ([how to read it](WALKS.md)):
+
+- **One file per habitat**, `data/areas/habitats/<id>.json`, so that agents of different regions never meet in one.
+- **`python3 tools/region_walk.py <region>`**: up to twenty-four walks on the region's roads and across its wild, by day and by night, on two days and from the saddle, in the
+  server's own world. The page names on top what breaks a principle. A minute and a half, after a first build of seven. `all` prints one line per region.
+- **`cargo run --release -p solvane_sim -- --region <region>`**: every class alone against every group that lives there.
+- The limits (`data/region_walk.json`) are first proposals. Nobody has compared a page with what a player feels on the same way.
+
+- **Counted by themselves:** every camp, so guards, holders of places, robbers in ambush and the big things that cross the wild; pits, snares and vents within 25 m of the way; trails.
+  Something of a new sort needs one question to the host in `game/src/region_walk/walker.rs` (`dangers`): what lies within so many metres, and from how far does this player notice it.

@@ -1,0 +1,15 @@
+{
+  "note": "Rabid grey wolves of the Pineward, one or a pair, that keep to one spot in the woods.",
+  "id": "pineward_sick_wolves",
+  "name": "Sick wolves",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "grey_wolf",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

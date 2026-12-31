@@ -7,6 +7,7 @@
 //! ([`HeldPlace::holder`]), so every host and every tool finds the same one.
 //! The game changes them only out of sight (`game/src/host_holders.rs`).
 
+use super::signs::Sign;
 use super::*;
 use crate::places::ResolvedHabitatPocket;
 use crate::times::{out_at, time_faults, Sky};
@@ -15,6 +16,8 @@ use std::collections::BTreeSet;
 /// Two places of one region that change hands lie at least this far apart (m),
 /// so that no two of them are seen from one spot.
 const HELD_GAP_M: f32 = 300.0;
+/// So many spots of a pocket are tried.
+const HELD_TRIES: usize = 8;
 
 /// One entry of a region's `holders`: a place, or some of a kind of pocket.
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
@@ -58,6 +61,9 @@ pub struct Holder {
     /// When they can be there (as for a camp, `times.rs`); else as their habitat says.
     #[serde(default)]
     pub active: Option<Vec<String>>,
+    /// What shows from outside that they are here (`data/areas/signs/<id>.json`).
+    #[serde(default)]
+    pub sign: Option<String>,
 }
 
 impl Holding {
@@ -98,6 +104,9 @@ impl Holding {
                 _ if h.own && h.active.is_some() => wrong("its `own` people have their hours already".into()),
                 _ => {}
             }
+            if let Some(sign) = h.sign.as_ref().filter(|s| !life.signs.contains_key(*s)) {
+                wrong(format!("no sign {sign} in data/areas/signs"));
+            }
             time_faults(h.active.as_deref().unwrap_or_default()).into_iter().for_each(&mut wrong);
         }
         why
@@ -126,11 +135,15 @@ pub struct HeldBy {
     pub creatures: Vec<String>,
     pub weight: f32,
     pub active: Vec<String>,
+    /// Where each of them stands (x, z): their things lie clear of it.
+    pub stands: Vec<P2>,
+    /// What shows from outside that they are here, or were.
+    pub sign: Option<Sign>,
 }
 
 impl HeldBy {
     /// The holder that `camps` are, out whenever one of them is.
-    fn of(camps: &[&PlannedCamp], holder: &Holder) -> HeldBy {
+    fn of(camps: &[&PlannedCamp], holder: &Holder, signs: &BTreeMap<String, Sign>) -> HeldBy {
         let all = |of: fn(&PlannedCamp) -> Vec<String>| -> Vec<String> {
             camps.iter().flat_map(|c| of(c)).collect::<BTreeSet<_>>().into_iter().collect()
         };
@@ -140,6 +153,8 @@ impl HeldBy {
             creatures: all(|c| c.mobs.iter().map(|m| m.creature.clone()).collect()),
             weight: holder.weight,
             active: all(|c| c.active.clone()),
+            stands: camps.iter().flat_map(|c| c.mobs.iter().map(|m| [c.at[0] + m.at[0], c.at[1] + m.at[1]])).collect(),
+            sign: holder.sign.as_ref().and_then(|id| signs.get(id)).cloned(),
         }
     }
 }
@@ -162,6 +177,15 @@ impl HeldPlace {
             .chain(nobody)
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .and_then(|(who, _)| who)
+    }
+
+    /// Who was there last, when nobody is now: what they left still lies there.
+    pub fn last(&self, seed: u64, day: u64, hour: f32) -> Option<usize> {
+        let night = out_at(&["night".into()], hour, Sky::default());
+        let now = day * 2 + u64::from(night);
+        (now.saturating_sub(20)..now).rev().find_map(|half| {
+            self.holder(seed, half / 2, if half % 2 == 0 { 12.0 } else { 0.0 }, Sky::default())
+        })
     }
 }
 
@@ -199,6 +223,10 @@ pub(super) struct Lots<'a> {
     pub enemies: &'a dyn Fn(&str, &str) -> bool,
     pub keep: &'a [KeepOut],
     pub pockets: &'a [ResolvedHabitatPocket],
+    /// Ids of the packs that a survey plans at once and the game only near a
+    /// player, round the held places (`overland_cells`). They hold no place
+    /// against a holder, so both find the same places however full the land.
+    pub packs: BTreeSet<String>,
     pub seed: u64,
 }
 
@@ -229,7 +257,24 @@ impl Lots<'_> {
         if !why.is_empty() {
             return Err(AreaError(why.join("; ")));
         }
+        let newcomers = newcomers(&held);
+        let theirs: Vec<_> = out.iter().filter(|c| newcomers.contains(c.id.as_str())).cloned().collect();
+        out.retain(|c| !self.packs.contains(&c.id) || theirs.iter().all(|h| self.in_peace(c, h)));
         Ok(held)
+    }
+
+    /// Whether two groups are far enough apart for both to live there.
+    fn in_peace(&self, a: &PlannedCamp, b: &PlannedCamp) -> bool {
+        let apart = dist(a.at, b.at);
+        let war = |f: &str, g: &str| (self.enemies)(f, g) || (self.enemies)(g, f);
+        apart >= rules::GROUP_GAP_M
+            && (apart >= rules::FACTION_GAP_M
+                || !a.faction.as_deref().zip(b.faction.as_deref()).is_some_and(|(f, g)| war(f, g)))
+    }
+
+    /// Those who are there before any holder.
+    fn settled<'o>(&'o self, out: &'o [PlannedCamp]) -> impl Iterator<Item = &'o PlannedCamp> {
+        out.iter().filter(|c| !self.packs.contains(&c.id))
     }
 
     /// One holder's camp at `at`, or `None` when it does not fit there.
@@ -279,13 +324,13 @@ impl Lots<'_> {
                 if own.is_empty() {
                     return Err(format!("holders: {id} has no people of its own (at_places, story_life.json)"));
                 }
-                HeldBy::of(&own, h)
+                HeldBy::of(&own, h, &self.life.signs)
             } else {
                 let mut camp = self
                     .camp(ri, h, n, id, at, if on_map.is_some() { Home::Map(id) } else { Home::Story })
                     .ok_or_else(|| format!("holders: {} does not fit at {id}", h.recipe.as_deref().unwrap_or_default()))?;
                 camp.pocket = story.map(|_| id.to_owned());
-                let by = HeldBy::of(&[&camp], h);
+                let by = HeldBy::of(&[&camp], h, &self.life.signs);
                 camps.push(camp);
                 by
             };
@@ -307,13 +352,22 @@ impl Lots<'_> {
         let mut lots: Vec<_> = self.pockets.iter().filter(|p| &p.region == region && p.kind == kind).collect();
         lots.sort_by_key(|p| hash3(self.seed, p.seed as i64, 0x401D));
         let mut found: Vec<(HeldPlace, Vec<PlannedCamp>)> = Vec::new();
+        let mut why_not: Vec<String> = Vec::new();
         for pocket in lots {
             if found.len() == lot.most {
                 break;
             }
-            let at = pocket.home_at(&mut Rng::new(hash3(self.seed, pocket.seed as i64, 0x401E)));
+            // A few spots of it, since broken ground has room at one side and none at the other.
+            let mut rng = Rng::new(hash3(self.seed, pocket.seed as i64, 0x401E));
+            let spots: Vec<P2> = (0..HELD_TRIES).map(|_| pocket.home_at(&mut rng)).collect();
+            let at = spots.iter().copied().find(|p| self.free(ri, *p, out)).unwrap_or(spots[0]);
             let near = |other: &P2| dist(*other, at) < HELD_GAP_M;
-            if held.iter().any(|p| near(&p.at)) || found.iter().any(|(p, _)| near(&p.at)) || !self.free(ri, at, out) {
+            if held.iter().any(|p| near(&p.at)) || found.iter().any(|(p, _)| near(&p.at)) {
+                why_not.push(format!("{at:.0?} is within {HELD_GAP_M} m of another"));
+                continue;
+            }
+            if !self.free(ri, at, out) {
+                why_not.push(format!("{at:.0?} has no free spot (steep, by a road, a river or a town, in a start town's ring, or people are there)"));
                 continue;
             }
             let mut who = Vec::new();
@@ -326,16 +380,18 @@ impl Lots<'_> {
                     continue;
                 }
                 camp.pocket = Some(pocket.id.clone());
-                who.push(HeldBy::of(&[&camp], h));
+                who.push(HeldBy::of(&[&camp], h, &self.life.signs));
                 camps.push(camp);
             }
             if who.len() >= 2 {
                 let place = HeldPlace { id: pocket.id.clone(), region: region.clone(), at, who, empty: lot.empty };
                 found.push((place, camps));
+            } else {
+                why_not.push(format!("{at:.0?} suits {} of them", who.len()));
             }
         }
         if found.is_empty() {
-            return Err(format!("holders: no {kind} has room for two of them"));
+            return Err(format!("holders: no {kind} has room for two of them ({})", why_not.join(", ")));
         }
         Ok(found)
     }
@@ -345,19 +401,17 @@ impl Lots<'_> {
     fn free(&self, ri: usize, at: P2, out: &[PlannedCamp]) -> bool {
         self.continent.region_index(at[0], at[1]) == ri
             && !self.field.crosses_starter(at, at, 50.0, self.life.starters.width_m())
-            && ground_ok(self.continent, at, None, rules::PACK_SLOPE)
-            && out.iter().all(|c| dist(c.at, at) >= rules::GROUP_GAP_M)
+            // The ground of a pocket's packs (overland_cells/homes.rs): none of them has a site
+            // that needs level land, and each one's own habits say more (`at_ease`).
+            && pack_ground_ok(self.continent, at, rules::WALK_SLOPE)
+            && self.settled(out).all(|c| dist(c.at, at) >= rules::GROUP_GAP_M)
     }
 
     /// Whether it lives there by its own habits and far from its enemies.
     fn at_ease(&self, camp: &PlannedCamp, out: &[PlannedCamp]) -> bool {
         let habits = self.life.habitats.get(&camp.recipe);
         habits.is_none_or(|h| h.suits(self.continent, camp.at))
-            && camp.faction.as_deref().is_none_or(|f| {
-                (out.iter().filter(|c| dist(c.at, camp.at) < rules::FACTION_GAP_M))
-                    .filter_map(|c| c.faction.as_deref())
-                    .all(|g| !(self.enemies)(f, g) && !(self.enemies)(g, f))
-            })
+            && self.settled(out).all(|c| self.in_peace(camp, c))
     }
 }
 
@@ -368,7 +422,7 @@ mod tests {
     const CLEAR: Sky = Sky { fog: false, rain: false, storm: false, snow: false };
 
     fn by(times: &[&str], weight: f32) -> HeldBy {
-        HeldBy { camps: vec![], own: false, creatures: vec![], weight, active: times.iter().map(|t| t.to_string()).collect() }
+        HeldBy { camps: vec![], own: false, creatures: vec![], weight, stands: vec![], sign: None, active: times.iter().map(|t| t.to_string()).collect() }
     }
 
     fn place(who: Vec<HeldBy>, empty: f32) -> HeldPlace {

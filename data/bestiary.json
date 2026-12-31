@@ -273,6 +273,11 @@
     }
   ],
   "creatures": [
+    {"id": "silkling", "name": "Silkling", "family": "spider", "levels": [1, 4], "rank": "minion", "where": ["vael_root_the_golden_canopy"], "note": "The bough-weavers' young, pale gold, no higher than a knee."},
+    {"id": "goldleaf_sprite", "name": "Goldleaf sprite", "family": "treant", "levels": [1, 8], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "Thorn fey of the golden giants, mad for amber. Out from dusk to dawn."},
+    {"id": "bough_weaver", "name": "Bough-weaver", "family": "spider", "levels": [3, 12], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "The forest spider's long-legged golden kin. Walks its webs in the open; not a lurker."},
+    {"id": "sap_thief", "name": "Sap thief", "family": "humanoid", "levels": [2, 12], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "Goblins who tap the golden giants for amber and sell it far from the Singers' ears."},
+    {"id": "sap_boiler", "name": "Sap boiler", "family": "humanoid_caster", "levels": [2, 12], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "The goblin who boils the sap down, and throws what is in the ladle."},
     {"id": "greybough_yearling", "name": "Greybough yearling", "family": "ursine", "levels": [4, 7], "rank": "minion", "where": ["oakhaven_the_pineward_march"], "note": "Runs home when it is hurt, and home is where she sleeps."},
     {"id": "greybough_bear", "name": "Greybough bear", "family": "ursine", "levels": [5, 8], "rank": "standard", "where": ["oakhaven_the_pineward_march"], "note": "One of her grown sons. Large for a bear, and small for this family."},
     {"id": "greybough_sow", "name": "Greybough sow", "family": "ursine", "levels": [5, 8], "rank": "standard", "where": ["oakhaven_the_pineward_march"], "note": "Sleeps with one ear up and one paw over the youngest."},
@@ -3365,6 +3370,8 @@
     {"id": "deep_den", "guarantee_gear": true, "name": "Den alpha", "family": "beast", "levels": [3, 7], "rank": "veteran", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]}
   ],
   "bosses": [
+    {"id": "sweetjaw", "name": "Sweetjaw", "zone": "vael_root_the_golden_canopy", "place": "At the end of her trail under the golden giants", "level": 7, "rank": "veteran", "family": "ursine", "hp": 1.25, "damage": 1.05, "region": "emerald_reach", "relic_templates": ["Sweetjaw’s Drop"], "abilities": [{"id": "sweetjaw_paws", "name": "Sticky Paws", "level": 1, "cast": 2.0, "cooldown": 16, "dodgeable": true, "aoe": {"radius": 5, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 0.9}, "type": "blunt"}, "statuses": [{"id": "amber_stuck", "duration": 6, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.35}]}]}}], "rotation": [{"ability": "sweetjaw_paws"}, {"ability": "maul"}], "note": "A black bear that breaks the bark of the giants for their amber. Her muzzle and paws are glazed with it; what she strikes, sticks."},
+    {"id": "old_selvedge", "name": "Old Selvedge", "zone": "vael_root_the_golden_canopy", "place": "At the end of her trail in the far north of the golden wood", "level": 10, "rank": "veteran", "family": "spider", "hp": 1.3, "damage": 1.05, "region": "emerald_reach", "relic_templates": ["The Unfinished Hem"], "abilities": [{"id": "selvedge_hem", "name": "Let Down the Hem", "level": 1, "cast": 2.4, "cooldown": 18, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 0.8}, "type": "pierce"}, "statuses": [{"id": "hemmed_in", "duration": 7, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.4}]}]}}], "rotation": [{"ability": "selvedge_hem"}, {"ability": "web_snare"}, {"ability": "paralytic_bite"}], "note": "The eldest of the bough-weavers. She drags her last web behind her and has never found the tree it was meant for."},
     {
       "id": "th_hour_unbound",
       "name": "The Hour Unbound",
@@ -3503,7 +3510,8 @@
           "ability": "maul"
         }
       ],
-      "note": "3.5× grizzly, heard half a kilometre away (04 §4.5).",
+      "pace": "heavy",
+      "note": "3.5× grizzly, heard half a kilometre away (04 §4.5). Crosses the wild on some days (`great` in the region's file), far above whoever starts here and slow enough to be left behind.",
       "region": "veridia",
       "zone": "oakhaven_the_pineward_march"
     },
@@ -3703,6 +3711,26 @@
         }
       ],
       "note": "Named rare (data/world/veridia/rares.json): The brindled old sow that leads Brambleford's wildest sounder, tusks like sickles."
+    },
+    {
+      "id": "old_wallop",
+      "name": "Old Wallop",
+      "zone": "brambleford_vale",
+      "place": "Overland, on some days, across the vale",
+      "level": 12,
+      "rank": "veteran",
+      "family": "boar",
+      "hp": 2.2,
+      "damage": 1.25,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "tusk_gore"
+        }
+      ],
+      "note": "Tuskmother Brindle's mate, a boar one hears from the next field. He goes to see her on some days only (`great` in the region's file), straight through whatever is in the way."
     },
     {
       "id": "silent_moll",

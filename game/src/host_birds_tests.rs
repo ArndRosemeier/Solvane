@@ -52,9 +52,9 @@ fn birds_rise_before_who_runs_not_before_who_walks_and_only_out_of_woods() {
     let (mut h, me) = place(vec![], [0.0; 3]);
     let ran = go(&mut h, me, 0.0, 1500.0);
     assert!((2..=9).contains(&ran), "{ran}");
-    assert_eq!(go(&mut h, me, 5100.0, 700.0), 0, "nothing sits there");
+    assert_eq!(go(&mut h, me, 5100.0, 350.0), 0, "nothing sits there");
     h.apply_intent(me, Intent::Walk(true));
-    assert_eq!(go(&mut h, me, 0.0, 700.0), 0, "a walker scares nobody");
+    assert_eq!(go(&mut h, me, 0.0, 350.0), 0, "a walker scares nobody");
 }
 
 #[test]

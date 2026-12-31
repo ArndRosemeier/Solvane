@@ -1,0 +1,29 @@
+{
+  "note": "A boar or two rooting for what falls from the giants.",
+  "id": "vael_mast_boars",
+  "name": "Mast boars",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      30,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

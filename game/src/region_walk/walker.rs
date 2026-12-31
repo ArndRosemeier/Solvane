@@ -3,9 +3,11 @@
 //! round what they see, and runs when something comes for them. Only when it
 //! does not let go do they stop and stand a fight.
 
-use super::routes::{open, Route};
+use super::routes::{open, Route, STEEPEST};
+use super::tracks::Line;
 use super::{Numbers, Turn};
 use solvane_areas::continent::Continent;
+use solvane_areas::dungeon::Hides;
 use solvane_base::{angle, flat};
 use solvane_game::host::{Event, Host, Motion, Stance};
 use solvane_game::intent::{Cheat, Intent, PlayerId};
@@ -22,6 +24,12 @@ const AHEAD_M: f32 = 14.0;
 const PASSED_M: f32 = 60.0;
 /// The walker keeps this much more than an enemy's eyes away from it, m.
 const ROOM_M: f32 = 8.0;
+/// A pit, a snare or a vent this near the way counts, m.
+const DANGER_M: f32 = 25.0;
+/// The walker goes round one they know of by this much, m.
+const ROUND_IT_M: f32 = 3.0;
+/// Farther from their way than this the walker is lost, and the walk ends, m.
+const LOST_M: f32 = 300.0;
 /// Without getting on for this long the walker goes straight through, s.
 const STUCK_S: f32 = 12.0;
 
@@ -39,6 +47,16 @@ pub struct Group {
     pub hostile: bool,
     /// Of a start town's ring.
     pub starter: bool,
+}
+
+/// What lies on the way and hurts or holds: hidden (a pit, a snare) or in plain sight (a vent).
+#[derive(Clone, Debug, Default)]
+pub struct Danger {
+    pub what: &'static str,
+    pub hides: bool,
+    pub nearest_m: f32,
+    /// How far off the walker first noticed it.
+    pub seen_m: Option<f32>,
 }
 
 /// Something came for the walker.
@@ -71,8 +89,16 @@ pub struct Walk {
     pub minutes: f32,
     pub groups: BTreeMap<String, Group>,
     pub troubles: Vec<Trouble>,
+    /// By their names in the land.
+    pub dangers: BTreeMap<String, Danger>,
+    /// How often the walker stepped into a pit or a snare.
+    pub caught: usize,
+    /// The trails the way crossed, and whether the walker had the cunning for them.
+    pub tracks: BTreeMap<String, bool>,
     /// The longest time without an enemy in sight, s.
     pub alone_s: f32,
+    /// Where the walker still was on the way, and where they were when they had lost it.
+    pub lost: Option<[[f32; 2]; 2]>,
     /// It led through thick fog.
     pub fog: bool,
 }
@@ -89,6 +115,11 @@ pub struct Walker<'a> {
     unit: UnitId,
     /// Enemies the walker knows of: where, and how near they let one come.
     known: BTreeMap<UnitId, ([f32; 2], f32)>,
+    /// What lies there and the walker goes round: where, and how wide.
+    avoids: Vec<([f32; 2], f32)>,
+    /// The trails that lie near the way.
+    pub lines: Vec<Line>,
+    on_way: [f32; 2],
     next: usize,
     began_s: f32,
     /// When they last got on, and until when they go straight through.
@@ -123,7 +154,7 @@ impl<'a> Walker<'a> {
         let now = host.time_s();
         Ok(Walker {
             host, land, floor, tall, numbers, route, walk, unit,
-            known: BTreeMap::new(),
+            known: BTreeMap::new(), avoids: vec![], lines: vec![], on_way: route.line[0],
             next: 0, began_s: now, moved_s: now, straight_until_s: 0.0, leaving: true, seen_any_s: now,
             trouble: None, calm_since_s: now,
         })
@@ -134,6 +165,13 @@ impl<'a> Walker<'a> {
         let Some(p) = self.host.player(ME) else { return Err("the walker left the world".into()) };
         let (feet, saddled) = (p.feet, p.ride.in_saddle());
         let here = [feet[0], feet[2]];
+        if self.route.line.iter().all(|p| flat::dist(*p, here) > LOST_M) {
+            self.walk.lost = Some([self.on_way, here]);
+            return Ok(false);
+        }
+        if flat::dist(self.route.line[self.next], here) < LOST_M * 0.5 {
+            self.on_way = here;
+        }
         self.get_on(here);
         if self.next + 1 >= self.route.line.len() && self.trouble.is_none() {
             return Ok(false);
@@ -192,10 +230,10 @@ impl<'a> Walker<'a> {
             for m in [6.0, 14.0, 24.0, 36.0] {
                 let to = flat::toward(yaw);
                 let p = [here[0] + to[0] * m, here[1] + to[1] * m];
-                if m < 20.0 && !open(self.land, p) {
+                if m < 20.0 && !open(self.land, p, STEEPEST[1]) {
                     cost += 4.0;
                 }
-                for (at, r) in self.known.values() {
+                for (at, r) in self.known.values().chain(&self.avoids) {
                     let into = 1.0 - flat::dist(*at, p) / r;
                     // Who is already nearer than that only has to get away again.
                     if into > 0.0 && flat::dist(*at, p) < flat::dist(*at, here) {
@@ -215,11 +253,37 @@ impl<'a> Walker<'a> {
         let events = self.host.take_events();
         let blows = events.iter().filter(|e| matches!(&e.event,
             Event::Fight(FightEvent::Hit { target, .. } | FightEvent::Missed { target, .. }) if *target == self.unit)).count() as u32;
+        self.walk.caught += events.iter().filter(|e| matches!(&e.event, Event::TrapSprung { unit, .. } if *unit == self.unit)).count();
         if self.host.tick_count() % LOOK_EVERY == 0 {
+            self.dangers();
             self.round(now)?;
         }
         self.troubles(now, blows);
         Ok(())
+    }
+
+    /// What lies near the way that is nobody's body.
+    fn dangers(&mut self) {
+        let Some(me) = self.host.player(ME).map(|p| p.feet) else { return };
+        self.walk.tracks.extend(self.lines.iter().filter(|l| l.crosses(me)).map(|l| (l.id.clone(), l.seen)));
+        let traps = self.host.traps_near(ME, DANGER_M).into_iter().map(|(id, is, at, notices_m)| {
+            let what = if is == Hides::Pit { "pit" } else { "snare" };
+            (id.to_string(), what, at, 0.0, notices_m)
+        });
+        let vents = self.host.hazards_near(me, DANGER_M).map(|z| (z.id.clone(), "vent", z.center, z.radius_m, DANGER_M));
+        self.avoids.clear();
+        for (id, what, at, radius_m, notices_m) in traps.chain(vents).collect::<Vec<_>>() {
+            let d = flat::dist(at, me) - radius_m;
+            let new = || Danger { what, hides: what != "vent", nearest_m: f32::MAX, seen_m: None };
+            let danger = self.walk.dangers.entry(id).or_insert_with(new);
+            danger.nearest_m = danger.nearest_m.min(d);
+            if d <= notices_m {
+                danger.seen_m.get_or_insert(d);
+            }
+            if danger.seen_m.is_some() {
+                self.avoids.push(([at[0], at[2]], radius_m + ROUND_IT_M));
+            }
+        }
     }
 
     fn round(&mut self, now: f32) -> Result<(), String> {
@@ -250,7 +314,7 @@ impl<'a> Walker<'a> {
             });
             g.hostile |= hostile;
             g.nearest_m = g.nearest_m.min(d);
-            g.hides |= self.host.rules().perception.bodies.lurkers.contains_key(&m.creature);
+            g.hides |= m.hangs_up() || self.host.rules().perception.bodies.lurkers.contains_key(&m.creature);
             if notice.is_some() {
                 seen_any |= hostile;
                 g.seen_m.get_or_insert(d);

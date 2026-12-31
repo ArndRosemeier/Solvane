@@ -3,6 +3,90 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.318 (2026-12-31)
+
+- For makers: the walk through a region (`tools/region_walk.py`) counts robbers in ambush, pits, snares and steam vents, and names the region's trails and who has the cunning for them.
+
+## 1.317 (2026-12-31)
+
+- The world map shows the hills round Vael-Root as they are since 1.312: lower, and one can walk over them.
+- (Internal) Seven tests of the open land that failed since the trails came (1.311) pass again.
+
+## 1.316 (2026-12-31)
+
+- The Pineward March round Oakhaven is wilder. Its clearings, fallen trees and high rocks change hands: one day the militia hold one, another day the Redjaw, wolves, a bear or nobody.
+- Wolves and spiders there come alone or in pairs, no longer in threes. Fewer groups stand at the same spot every day.
+- Five trails to follow, from a stolen pay chest that a warrior can find to a deserter's hiding place that only a thief's eyes see.
+- On some days something big crosses the pines, once: Old Ironhide, a grizzly three metres high at the shoulder, whose steps shake the ground, a Redjaw war band, or all the wolves of the march.
+- Fog banks roll through the pines, and the highland spirits come with them.
+- For makers: places that change hands may lie on steep ground now, like the packs of any small place, and when none fits the message says why for each. [What the region has](docs/overland/oakhaven_the_pineward_march.md).
+
+## 1.315 (2026-12-31)
+
+- The game no longer stops with a crash when a wild animal is near (a deer, a rabbit, a boar). That was in it since 1.250.
+
+## 1.314 (2026-12-31)
+
+- Brambleford Vale (level 1 to 10) has a character of its own: by day the hedges are hedges, by night they walk. Boars sleep in the thickets by day and come out
+  for the windfalls at dusk, goblins go from orchard to orchard, and after dark a hedge beside you may get up and walk on. Everybody comes
+  alone or in twos; it used to be up to six at once.
+- Broken walls, copses and thickets in the vale change hands between boars, goblins, cutpurses, sprites, the dead and the briar folk. You see from outside who has them: the scrap of the goblins, or a ring of flowers with a small light over it where sprites
+  dance. Some days nobody is there.
+- Now and then something big passes through the vale: Old Wallop, a boar as big as a cart, a sow with all her piglets, or nine hedges in a row.
+- Five trails in the vale for those with sharp eyes. One of them leads to money somebody buried.
+- For makers: places that change hands find the same room in tests as in the game, however many wild groups a region has. What is in the vale: [docs/overland/brambleford_vale.md](docs/overland/brambleford_vale.md).
+
+## 1.313 (2026-12-31)
+
+- Some broken carts by the road are what they look like: a trader's, with nobody behind the bush and a chest still among the load. Look at the wheel that lies there. Splintered spokes were an accident; spokes sawn through, all at the same length, were not.
+
+## 1.312 (2026-12-31)
+
+- The golden wood round Vael-Root is wild now. The hills north of the town were steep rock nobody could walk on; they are a wood of giants one can cross, and their far end is
+  land for level 10.
+- Everything there comes for the amber the giants bleed: goldleaf sprites from dusk to dawn, bears by day, bough-weavers on their round between their webs, and goblin sap thieves, who tap the trees by day and
+  carry the amber out by night with a lantern. The wolves are gone from there.
+- Glades, thickets, ponds, rocks and fallen giants lie in it for the first time, with treasure in some. Fallen giants, rocks and ponds change hands between day and night.
+- Five trails for sharp eyes: to the thieves' buried tub, to where the boars lie, to the bear Sweetjaw, to Old Selvedge, the eldest weaver, and to something one of the Singers buried.
+- For makers: `cargo run -p solvane_areas --example walkable [<region>]` says how much of a region a walker can stand on, and draws a map of it in letters.
+
+## 1.311 (2026-12-31)
+
+- Tracks in the open land: whoever has the cunning for them sees prints and pressed grass, and reads who went by, how many, which way and how
+  long ago. Two lie near Cinderwick. One leads to what smugglers buried, the other to the drake Sailcloth, who is only there while its tracks are.
+  Hard rain washes prints away.
+- Turned earth can be dug up by anybody who comes across it.
+- For makers: [docs/overland/trails.md](docs/overland/trails.md), and `SOLVANE_DEMO=trail` to look at one.
+
+## 1.310 (2026-12-31)
+
+- Road guards turn round before the Circle of Nations: nobody stands or walks by its embassies.
+
+## 1.309 (2026-12-31)
+
+- For makers: the test of the birds that burst out of a wood takes a third less time, so the check passes again.
+
+## 1.308 (2026-12-31)
+
+- The wild groups of the open land no longer stand in the same spot for ever. Every morning about a third of the land has others, or
+  the same kind somewhere else. How many there are stays the same, nobody moves within 400 m of a player, and quest places, camps, road guards and the
+  land round the start towns stay as they are.
+- One sees from afar who holds a place that changes hands. Robbers have a fire with its smoke, bedrolls and a barrel; the dead a cold
+  light over bones and an old cross. The fire goes out when the last of them is dead, and where nobody is at home lies what the last ones left.
+- For makers: `sign` on a holder, one file for each kind of holder in `data/areas/signs/` ([docs/overland/holders.md](docs/overland/holders.md)).
+
+## 1.307 (2026-12-31)
+
+- Robbers who lie in wait beside a road now really hide. Two of them crouch behind bushes, and what they want you to stop for lies before them: a felled tree, a dead horse, a chest in the open or a cart that lost a wheel. See them first and the first blow is yours; come too near and they spring up. Where somebody lies in wait no bird sings.
+- The Red-Briar highwaymen of the Amber Riverlands do this now, two at a time; they used to stand by the road in plain sight.
+- Pits: some camps of robbers dig one on the way to their camp and cover it with branches and leaves. The cover is paler than the ground round it, and fresh earth lies beside it. Whoever falls in loses about a seventh of their health, needs some seconds to climb out, comes off their horse, and is heard in the camp: two come to look, never more. A pit that broke stays open while anybody is near. Enemies who chase you fall in as well; its owners walk round it.
+- Snares: a loop at a bent young tree that holds your foot for three seconds.
+- For makers: [docs/overland/traps.md](docs/overland/traps.md).
+
+## 1.306 (2026-12-31)
+
+- For makers: the walk through a region also leads through mountains, up to 45 degrees where there is no easier ground (Aurora Peaks), and its rides are really on a horse.
+
 ## 1.305 (2026-12-31)
 
 - Birds tell you things in the open land. Where they circle, something lies dead: a hunter's kill, or the losers of a fight. You see them from far off.
