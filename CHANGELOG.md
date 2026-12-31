@@ -3,14 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Cinderwick Under-Vaults made anew (levels 28 to 40). Red-Sail corsairs hold the harbour under the harbour, and its drowned crew wants it back.
-  The drowned lie in knee-deep water: it foams first, then they get up. The two sides hate each other, and whoever hurts only one of them is left alone by
-  the other. A crew keeps the winches, its lookouts call it, and a fence in the counting room buys from everybody.
-- Five hidden ways: one leads from the first rooms straight to the ship. The gate at the chain walk is wound up by a wheel beside it instead of a
-  lever far away.
-
 ## 1.219 (2026-12-31)
 
 **The Pyre-Field Catacombs made anew (level 26 to 30, 300 m west and 310 m south of Ashbury).** The dead of the burned chapel bury each other over and over, and Sexton Grieve keeps them at it. Whoever falls near a mourner in a blue hood gets up once more, so stop the prayer or kill the mourner first. The first room shows it. Grieve walks from his graves up to the nave and back, and does the same for everybody who fell near him.
