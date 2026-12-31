@@ -18,6 +18,7 @@ use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
 use std::sync::Arc;
 
+mod ambush;
 mod censer;
 mod chests;
 mod clues;
@@ -46,6 +47,7 @@ pub mod treasure;
 pub(super) use chests::half_of as chest_half;
 pub(crate) use chests::show as show_chests;
 pub(crate) use clues::show as show_secrets;
+pub(crate) use ambush::show as show_ambushes;
 pub(crate) use traps::show as show_traps;
 pub(crate) use surround::show as show_walls;
 

@@ -41,7 +41,7 @@ impl MobBody {
         let at = place.position.to_array();
         let place = self.rungs.hangs(place, size[0], self.afloat.pitch_deg());
         let place = match hangs {
-            Some(h) if !h.statue => {
+            Some(h) if !h.on_the_floor() => {
                 let ai = &rules.ai.hangs;
                 let by = bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag));
                 self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?
@@ -2616,6 +2616,7 @@ impl PlayLoop {
             let roofed = cam.indoors > 0.5;
             let place = solvane_game::sounds::Place {
                 hour,
+                hushed: host.somebody_lurks(feet.to_array()),
                 roofed,
                 town: town || self.map_towns.district_at(feet.to_array()).is_some(),
                 room: room.filter(|_| roofed),

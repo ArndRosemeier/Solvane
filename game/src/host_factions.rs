@@ -780,7 +780,7 @@ mod tests {
                 role: "guard".into(),
                 perch_y: None,
                 hangs: None,
-                statue: None,
+                statue: None, lies: None,
                 from: None,
             }],
         };

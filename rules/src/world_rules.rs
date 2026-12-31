@@ -492,10 +492,12 @@ pub enum LifeAct {
     Sleep,
     /// At the work somebody drives them to (host_captives.rs).
     Work,
+    /// Crouching behind cover, in wait for somebody (host_hangs.rs).
+    Lurk,
 }
 
 impl LifeAct {
-    pub const ALL: [LifeAct; 10] = [
+    pub const ALL: [LifeAct; 11] = [
         LifeAct::Idle,
         LifeAct::Walk,
         LifeAct::Sit,
@@ -506,6 +508,7 @@ impl LifeAct {
         LifeAct::Chant,
         LifeAct::Sleep,
         LifeAct::Work,
+        LifeAct::Lurk,
     ];
 
     /// Its name in the data files and as an animation state.
@@ -521,6 +524,7 @@ impl LifeAct {
             LifeAct::Chant => "chant",
             LifeAct::Sleep => "sleep",
             LifeAct::Work => "work",
+            LifeAct::Lurk => "lurk",
         }
     }
 
@@ -733,6 +737,8 @@ pub struct TrapRules {
     pub heard_m: f32,
     /// It is laid out again once no player is within this (m).
     pub resets_m: f32,
+    /// Whoever lies in wait beside a road springs up when somebody is this near (m).
+    pub springs_m: f32,
     pub note: String,
 }
 

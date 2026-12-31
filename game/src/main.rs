@@ -1324,7 +1324,7 @@ fn watch_camp(
                 yaw_deg: engine::townsfolk::plan_yaw_deg(*yaw),
                 role: "guard".into(),
                 perch_y: None,
-                hangs: None, statue: None,
+                hangs: None, statue: None, lies: None,
                 from: None,
             })
             .collect(),
@@ -2965,8 +2965,9 @@ fn make_land(
     delve_plan.add_open_vents(&continent, overland_guidelines.life())?;
     step.next("land: traps");
     delve_plan.add_traps(&continent, &world_life.hidden)?;
+    delve_plan.add_ambushes(&continent, &world_life.hidden, &camps)?;
     step.next("land: treasure");
-    delve_plan.add_treasure(&continent, &overland_guidelines, &camps, &camp_plans, rules,
+    delve_plan.add_treasure(&continent, &overland_guidelines, (&camps, &camp_plans), &world_life.hidden, rules,
         &root().join("../data/world/treasure.json")).map_err(bad)?;
     Ok(MadeLand {
         continent: continent.into(),

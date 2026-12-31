@@ -57,7 +57,7 @@ mod boiler;
 mod low_shift;
 mod mariner;
 mod sunken_lens;
-mod mill_race;
+pub(crate) mod mill_race;
 mod mint;
 mod night_shift;
 mod sinkhole;

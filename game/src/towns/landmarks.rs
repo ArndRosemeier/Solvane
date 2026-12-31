@@ -55,6 +55,7 @@ pub(super) fn sight(name: &str, at: Place, art: &mut Art) -> EngineResult<()> {
         "merry_go_round" => brambleford::carousel::raise(art, at, 0.2),
         "pay_chest" => pay_chest::show(art, at),
         "door_walls" => crate::dungeon::delves::show_walls(art, at),
+        "ambushes" => crate::dungeon::delves::show_ambushes(art, at),
         "traps" => crate::dungeon::delves::show_traps(art, at),
         "secrets" => crate::dungeon::delves::show_secrets(art, at),
         "dungeon_chests" => crate::dungeon::delves::show_chests(art, at),

@@ -12,6 +12,7 @@ use engine::glam::Vec3;
 use solvane_areas::{
     continent::Continent,
     dungeon::{ChestLook, DoorSpec},
+    life::traps::{Hidden, HiddenIs, Stage},
     life::walk_ok,
     noise::{hash3, Rng},
     overland_cells::{passage_homes, sheltered_floor, OverlandGuidelines},
@@ -359,18 +360,32 @@ pub(crate) fn fixed(c: &Continent, rules: &Rules) -> Result<Vec<Cache>, String> 
     Ok(caches)
 }
 
+/// The chests that lie in the open where somebody waits for whoever opens them.
+fn lures(c: &Continent, hidden: &[Hidden], camps: &[Camp], rules: &Rules) -> Result<Vec<Cache>, String> {
+    let chests = hidden.iter().filter(|h| h.is == HiddenIs::Ambush(Stage::Chest));
+    chests
+        .map(|h| {
+            let level = camps.iter().find(|k| k.id == h.camp).and_then(|k| k.mobs.iter().map(|m| m.level).max());
+            let at = [h.at[0], c.drawn_height(h.at[0], h.at[1]), h.at[1]];
+            let look = CacheLook::Kept(ChestLook::SeaChest);
+            Fixed { id: &format!("{}/chest", h.id), at, yaw_deg: h.yaw_deg + 180., level: level.unwrap_or(1), look, salt: 0x4C_55_52_45 }.fill(c, rules)
+        })
+        .collect()
+}
+
 impl DelveSetPlan {
     pub fn add_treasure(
         &mut self,
         c: &Continent,
         guide: &OverlandGuidelines,
-        camps: &[Camp],
-        plans: &[CampPlan],
+        (camps, plans): (&[Camp], &[CampPlan]),
+        hidden: &[Hidden],
         rules: &Rules,
         path: &Path,
     ) -> Result<(), String> {
         let mut caches = survey(c, guide, camps, plans, rules, path)?;
         caches.extend(fixed(c, rules)?);
+        caches.extend(lures(c, hidden, camps, rules)?);
         if caches.iter().any(|cache| cache.look == CacheLook::PayChest) {
             self.pay_chest = Some(crate::towns::pay_chest().map_err(|e| e.to_string())?);
         }

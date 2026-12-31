@@ -375,6 +375,36 @@ pub(super) fn posed(
     Ok(out)
 }
 
+/// A model `file` under the folder `root` in the middle of `clip`, with its own colours and maps.
+pub(crate) fn posed_as_it_is((file, root): (&Path, &Path), clip: &str, at_s: f32) -> EngineResult<Vec<Mesh>> {
+    let model = AnimatedModel::load_with(file, root, &EngineLimits::default())?;
+    let clip = (model.clip_names().position(|n| n == clip))
+        .ok_or_else(|| bad(format!("{} has no clip {clip:?}", file.display())))?;
+    let pose = sample_joint_matrices(&model, clip, at_s);
+    let mesh = |part: &engine::anim::SkinMesh| {
+        let mut out = Mesh::new();
+        let mut ids = Vec::with_capacity(part.positions.len());
+        for i in 0..part.positions.len() {
+            let (at, n) = bent(part, &pose, i);
+            let id = out.add_point(at)?;
+            out.set_point_normal(id, n)?;
+            if let Some(uv) = part.uvs.get(i) {
+                out.set_point_uv(id, *uv)?;
+            }
+            ids.push(id);
+        }
+        for t in part.indices.chunks_exact(3) {
+            out.add_triangle(ids[t[0] as usize], ids[t[1] as usize], ids[t[2] as usize])?;
+        }
+        if let Some(map) = &part.albedo {
+            out.set_albedo_map(map.clone())?;
+        }
+        out.set_material_maps(part.maps.clone())?;
+        Ok(out)
+    };
+    model.meshes.iter().map(mesh).collect()
+}
+
 /// Point `i` of a model's `part` in a `pose`, and its normal.
 fn bent(part: &engine::anim::SkinMesh, pose: &[Mat4], i: usize) -> (Vec3, Vec3) {
     let (mut at, mut n) = (Vec3::ZERO, Vec3::ZERO);

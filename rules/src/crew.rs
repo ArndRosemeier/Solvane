@@ -197,6 +197,10 @@ pub struct HangAi {
     pub gathers_s: f32,
     /// A statue needs this long (s) to wake, before it takes a step or strikes.
     pub wakes_s: f32,
+    /// Whoever crouches behind cover needs this long (s) to be up, before it takes a step or strikes.
+    pub springs_s: f32,
+    /// No bird sings so near (m) somebody who crouches in wait.
+    pub hushes_m: f32,
     /// Home again, it rests this long (s) and climbs back up when nobody is within `clear_m`.
     pub rests_s: f32,
     pub clear_m: f32,

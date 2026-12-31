@@ -25,9 +25,9 @@ use std::f32::consts::TAU;
 const LOOKS: u32 = 3;
 /// How far the mat reaches over the rim of the hole (m), and how far it sags in the middle.
 const LAPS_M: f32 = 0.4;
-const SAGS_M: f32 = 0.13;
-const LEAVES: usize = 420;
-const STRAWS: usize = 170;
+const SAGS_M: f32 = 0.08;
+const LEAVES: usize = 950;
+const STRAWS: usize = 260;
 /// The loop: half as wide as it is (m).
 const LOOP_M: f32 = 0.34;
 /// Where the tip of the bent sapling hangs over the peg, before the loop.
@@ -48,8 +48,8 @@ fn dead_leaf(rng: &mut Rng) -> Color {
     dimmed(of[rng.range([0., 4.99]) as usize], rng.range([0.6, 1.]))
 }
 
-fn earth(rng: &mut Rng) -> Color {
-    dimmed(rgb(104, 80, 58), rng.range([0.65, 1.]))
+pub(super) fn earth(rng: &mut Rng) -> Color {
+    dimmed(rgb(158, 152, 142), rng.range([0.7, 1.]))
 }
 
 /// What is strewn over the branches.
@@ -90,7 +90,7 @@ fn mat(rng: &mut Rng) -> EngineResult<Mesh> {
         }
         Ok(())
     };
-    strew(LEAVES, [[0.1, 0.19], [0.06, 0.12]], false, rng)?;
+    strew(LEAVES, [[0.12, 0.22], [0.08, 0.15]], false, rng)?;
     strew(STRAWS, [[0.22, 0.42], [0.008, 0.016]], true, rng)?;
     Ok(m)
 }
@@ -109,23 +109,46 @@ fn branch_ends(rng: &mut Rng) -> EngineResult<Mesh> {
             (polar(a + bend, mid, mat_up(mid) + 0.045), thick),
             (polar(a, to, rng.range([0.03, 0.1])), thick * 0.75),
         ];
-        root(&mut m, path, 0.35, dimmed(rgb(134, 110, 84), rng.range([0.7, 1.])))?;
+        root(&mut m, path, 0.35, dimmed(rgb(214, 186, 150), rng.range([0.75, 1.])))?;
     }
     weather::wood().apply_scaled(&mut m, 0.5)?;
     Ok(m)
 }
 
-/// The earth that came out of the hole, thrown to one side: what was not carried off.
+/// The earth that came out of the hole, thrown to one side: what was not carried off. A low bank
+/// of crumbs, with clods and a few stones on it and round it.
 fn spoil(rng: &mut Rng) -> EngineResult<Mesh> {
+    const LONG: usize = 26;
+    const WIDE: usize = 9;
     let mut m = Mesh::new();
-    let rough = Dress { chip_m: 0.05, worn: 1. };
-    for _ in 0..74 {
-        // Thickest in the middle of its arc, and lower outwards.
-        let (side, out) = (rng.range([-1., 1.]) * rng.range([0.3, 1.]), rng.range([0., 1.]));
-        let half = rng.range([0.035, 0.13]) * (1.15 - 0.5 * side.abs()) * (1.1 - 0.5 * out);
-        let up = 0.13 * (1. - side.abs()) * (1. - out) + half * 0.25;
-        let p = polar(side * 0.75, RADIUS_M + LAPS_M + 0.15 + out * 0.8, up);
-        block(&mut m, p, tumbled(35., rng), Vec3::new(half * 1.25, half * 0.8, half), earth(rng), rough, rng)?;
+    // `side` along the rim from -1 to 1, `out` from the hole outwards from 0 to 1.
+    let spot = |side: f32, out: f32, up: f32| polar(side * 0.85, RADIUS_M + LAPS_M * 0.7 + out * 1.05, up);
+    let bank = |side: f32, out: f32| 0.24 * (1. - side.abs().powf(1.6)).max(0.) * (out * std::f32::consts::PI).sin().max(0.).powf(0.8);
+    let mut rows: Vec<Vec<engine::mesh::PointId>> = vec![];
+    for i in 0..=LONG {
+        let row = (0..=WIDE).map(|k| {
+            let edge = i == 0 || i == LONG || k == 0 || k == WIDE;
+            let (side, out) = (i as f32 / LONG as f32 * 2. - 1., k as f32 / WIDE as f32);
+            let shift = |rng: &mut Rng, by: f32| rng.range([-by, by]);
+            let up = if edge { -0.03 } else { bank(side, out) * rng.range([0.72, 1.2]) + shift(rng, 0.012) };
+            let p = m.add_point(spot(side + shift(rng, 0.02), out + shift(rng, 0.03), up))?;
+            m.set_point_color(p, earth(rng))?;
+            Ok::<_, EngineError>(p)
+        });
+        rows.push(row.collect::<EngineResult<_>>()?);
+    }
+    for (a, b) in rows.iter().zip(&rows[1..]) {
+        for k in 0..WIDE {
+            m.add_quad(a[k], a[k + 1], b[k + 1], b[k])?;
+        }
+    }
+    let rough = Dress { chip_m: 0.03, worn: 1. };
+    for _ in 0..90 {
+        let (side, out) = (rng.range([-1.1, 1.1]), rng.range([-0.1, 1.25]));
+        let half = rng.range([0.12, 0.3]).powi(2) * 0.9;
+        let p = spot(side, out, bank(side, out.clamp(0., 1.)) + half * 0.3);
+        let c = if rng.range([0., 1.]) < 0.15 { dimmed(rgb(150, 144, 134), rng.range([0.7, 1.])) } else { earth(rng) };
+        block(&mut m, p, tumbled(35., rng), Vec3::new(half * 1.25, half * 0.8, half), c, rough, rng)?;
     }
     texture_layer(GroundLayer::Dirt).apply_triplanar(&mut m)?;
     Ok(m)
@@ -151,7 +174,7 @@ fn noose(rng: &mut Rng) -> EngineResult<Mesh> {
 /// The sapling somebody bent down, and the peg that holds it.
 fn sapling(rng: &mut Rng) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
-    let bark = rgb(112, 92, 70);
+    let bark = rgb(206, 178, 142);
     let foot = Vec3::new(TIP.x + rng.range([-0.2, 0.2]), -0.25, TIP.z - 1.25);
     let up = |t: f32, y: f32| Vec3::new(foot.x + (TIP.x - foot.x) * t, y, foot.z + (TIP.z - foot.z) * t);
     let stem = [(foot, 0.042), (up(0.02, 0.7), 0.036), (up(0.25, 1.55), 0.028), (up(0.65, 1.7), 0.02), (TIP, 0.011)];
@@ -204,18 +227,41 @@ pub(super) fn make(is: Hides, look: u32) -> EngineResult<Find> {
     Ok(Find { stands: vec![sapling(&mut rng)?], moves: Some((noose(&mut rng)?, [still, up])), half: None, sign: twigs(&mut rng)? })
 }
 
-/// `p` of the model as it lies on ground that rises by `slope` (metres a metre, east and south),
-/// for a thing turned by `yaw_deg`.
-fn on_slope(p: Place, slope: Vec2, yaw_deg: f32) -> Place {
-    let own = Place::new(0., 0., 0.).with_yaw_deg(-yaw_deg).to_matrix();
-    let up = own.transform_vector3(Vec3::new(-slope.x, 1., -slope.y).normalize());
-    let tilt = Quat::from_rotation_arc(Vec3::Y, up);
-    let mut out = p;
-    out.position = tilt * p.position;
-    if p.pitch_degrees == 0. {
-        out.pitch_degrees = up.z.atan2(up.y).to_degrees();
-        out.roll_degrees = (-up.x).asin().to_degrees();
+/// How the ground rises: metres a metre, to the east and to the south.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Slope(pub Vec2);
+
+impl Slope {
+    /// Round `p`, over `far` metres to every side.
+    pub fn at(c: &Continent, [x, z]: [f32; 2], far: f32) -> Self {
+        let rises = |dx: f32, dz: f32| (c.drawn_height(x + dx, z + dz) - c.drawn_height(x - dx, z - dz)) / (2. * far);
+        Self(Vec2::new(rises(far, 0.), rises(0., far)))
     }
+
+    /// How a thing turned by `yaw_deg` is tipped to lie on it, in its own frame.
+    fn tips(self, yaw_deg: f32) -> Quat {
+        let own = Quat::from_rotation_y(-yaw_deg.to_radians());
+        Quat::from_rotation_arc(Vec3::Y, own * Vec3::new(-self.0.x, 1., -self.0.y).normalize())
+    }
+}
+
+fn turn_of(p: Place) -> Quat {
+    Quat::from_euler(engine::glam::EulerRot::YXZ, p.yaw_degrees.to_radians(), p.pitch_degrees.to_radians(), p.roll_degrees.to_radians())
+}
+
+/// `p`, in the frame of a thing that stands at `base`, as it lies in the world.
+pub(super) fn on_ground(base: Place, p: Place, slope: Slope) -> Place {
+    let all = Quat::from_rotation_y(base.yaw_degrees.to_radians()) * slope.tips(base.yaw_degrees);
+    let mut out = p.with_rotation(all * turn_of(p));
+    out.position = base.position + all * p.position;
+    out
+}
+
+/// `p` tipped with the ground, still in the frame of a thing turned by `yaw_deg`.
+fn on_slope(p: Place, slope: Slope, yaw_deg: f32) -> Place {
+    let tips = slope.tips(yaw_deg);
+    let mut out = p.with_rotation(tips * turn_of(p));
+    out.position = tips * p.position;
     out
 }
 
@@ -248,14 +294,11 @@ impl DelveSetPlan {
             let at = [x, c.drawn_height(x, z), z];
             let made = &if is == Hides::Pit { &pits } else { &snares }[(h.seed % LOOKS) as usize];
             let secret = Secret { id: h.id.clone(), is, within: None, at, yaw_deg: h.yaw_deg, wide_m: 0., distance_m: is.notices_m(), clues: vec![] };
-            let slope = {
-                let rises = |dx: f32, dz: f32| (c.drawn_height(x + dx, z + dz) - c.drawn_height(x - dx, z - dz)) / (2. * RADIUS_M);
-                Vec2::new(rises(RADIUS_M, 0.), rises(0., RADIUS_M))
-            };
+            let slope = Slope::at(c, h.at, RADIUS_M);
             let base = Place::new(at[0], at[1], at[2]).with_yaw_deg(h.yaw_deg);
             let lies = |p: Place| on_slope(p, slope, h.yaw_deg);
             for mesh in &made.0 {
-                self.scenery.push((mesh.clone(), super::leaves::on(base, lies(Place::new(0., 0., 0.)))));
+                self.scenery.push((mesh.clone(), on_ground(base, Place::new(0., 0., 0.), slope)));
             }
             self.fixtures.push(PreparedFixture {
                 id: h.id.clone(),
@@ -303,10 +346,12 @@ mod tests {
     #[test]
     fn a_mat_lies_along_the_slope_whichever_way_it_is_turned() {
         for (slope, yaw) in [(Vec2::new(0.3, 0.), 0.), (Vec2::new(-0.2, 0.25), 70.), (Vec2::new(0.1, -0.3), 200.)] {
-            let lies = on_slope(Place::new(0., 0., 0.), slope, yaw);
+            let lies = on_slope(Place::new(0., 0., 0.), Slope(slope), yaw);
             let up = super::super::leaves::on(Place::new(0., 0., 0.).with_yaw_deg(yaw), lies).to_matrix().transform_vector3(Vec3::Y);
             let ground = Vec3::new(-slope.x, 1., -slope.y).normalize();
             assert!(up.distance(ground) < 0.02, "{slope} {yaw}: {up} on {ground}");
+            let whole = on_ground(Place::new(0., 0., 0.).with_yaw_deg(yaw), Place::new(0., 0., 0.), Slope(slope));
+            assert!(whole.to_matrix().transform_vector3(Vec3::Y).distance(ground) < 0.001);
         }
     }
 }
