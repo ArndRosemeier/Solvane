@@ -54,7 +54,7 @@ Who has noticed what is kept with the character.
 
 | `is` | Where | What it gives | What gives it away |
 | --- | --- | --- | --- |
-| `stone` | `at` on the floor, at most 4 m before a wall; `yaw` looks out of that wall. It is let into the wall at the height of the belt | a cache like any chest, named `name` | clean, pale joints round one stone |
+| `stone` | `at` on the floor, at most 4 m before a wall; `yaw` looks out of that wall. It is let into the wall at the height of the belt | a cache like any chest, named `name` | ragged pale mortar round one stone, crumbs of it on the floor below |
 | `bottom` | `of`: a `cache` of this file whose `look` is `sea_chest`, `crate` or `coffer` | a second cache, once the chest has been emptied | a finger hole with scratches round it |
 | `writing` | as `stone`, at the height of the eyes | the words in `name`, at most 60 letters, really cut there | the letters |
 | `tripwire` | `at` in the middle of a passage at most 8 m wide; `yaw` along the passage | an alarm: whoever walks through it is heard by the nearest camp | the wire and its tins |

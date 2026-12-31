@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.132 (2026-12-31)
+
+- A loose stone in a dungeon's wall gives itself away by ragged remains of pale mortar round it and crumbs of
+  it on the floor, no longer by a dashed line. The scratches in a false bottom are finer.
+
 ## 1.131 (2026-12-31)
 
 - Nobody lies in wait right at a dungeon's door any more. The skeletons of Barrow-Hill and of the Old Mariner's Barrow

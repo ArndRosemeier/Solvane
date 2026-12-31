@@ -1,6 +1,6 @@
 //! The small things a place hides ([`Hides`]): a stone in a wall that comes out, a board in a chest
 //! with something under it, words scratched into a wall, a wire across the way. Each is its own
-//! clue: pale joints, a worn edge and a finger's notch, the letters, the glint of the wire.
+//! clue: ragged pale mortar and its crumbs, a worn edge and a finger's notch, the letters, the glint of the wire.
 //!
 //! Everything is made in the secret's own frame: its foot, +Z out of the wall.
 use super::clues::Floor;
@@ -42,7 +42,7 @@ impl Find {
         let mut rng = Rng::new(name_hash(0xf1d5, &secret.id));
         match secret.is {
             Hides::Wall => Err(EngineError::InvalidValue(format!("{}: a false wall is no small find", secret.id))),
-            Hides::Stone => stone(paint, &mut rng),
+            Hides::Stone => stone(paint, floor, &mut rng),
             Hides::Bottom => {
                 let look = within.ok_or_else(|| EngineError::InvalidValue(format!("{}: a false bottom in no chest", secret.id)))?;
                 bottom(look, &mut rng)
@@ -80,7 +80,7 @@ fn strip(m: &mut Mesh, [x0, x1]: [f32; 2], [y0, y1]: [f32; 2], z: f32, color: Co
 }
 
 /// Three courses of stones let into the wall, the middle one of which is loose.
-fn stone(paint: &Paint, rng: &mut Rng) -> EngineResult<Find> {
+fn stone(paint: &Paint, floor: Floor, rng: &mut Rng) -> EngineResult<Find> {
     let rough = Dress { chip_m: 0.03, worn: 0.75 };
     let (mut wall, mut loose, mut sign) = (Mesh::new(), Mesh::new(), Mesh::new());
     let deep = (PATCH_OUT_M + INTO_WALL_M) * 0.5;
@@ -116,21 +116,47 @@ fn stone(paint: &Paint, rng: &mut Rng) -> EngineResult<Find> {
     let front = PATCH_OUT_M + 0.016;
     let shut = Place::new(0., STONE_UP_M, front - half.z);
     let out = Place::new(rng.range([0.24, 0.4]), half.y + 0.01, PATCH_OUT_M + 0.32).with_yaw_deg(rng.range([20., 60.]));
-    // Its joints are free of the dirt that fills the others, with crumbs of mortar still in them.
-    let (x, y) = (edge, tall);
-    let pale = |rng: &mut Rng| dimmed(rgb(PALE[0], PALE[1], PALE[2]), rng.range([0.5, 0.8]));
-    let w = 0.009;
-    for (xs, ys) in [([-x, x], [y - w, y + w]), ([-x, x], [-y - w, -y + w]), ([-x - w, -x + w], [-y, y]), ([x - w, x + w], [-y, y])] {
-        let along = xs[1] - xs[0] > ys[1] - ys[0];
-        for i in 0..4 {
-            let t = [i as f32 / 4., (i as f32 + rng.range([0.45, 1.])) / 4.];
-            let cut = |[a, b]: [f32; 2]| t.map(|t| a + (b - a) * t);
-            let (xs, ys) = if along { (cut(xs), ys) } else { (xs, cut(ys)) };
-            strip(&mut sign, xs, ys.map(|y| y + STONE_UP_M), PATCH_OUT_M + 0.014, pale(rng))?;
-        }
-    }
+    mortar(&mut sign, Vec2::new(edge, tall), floor, rng)?;
     let half = Vec3::new(0.5, STONE_UP_M * 0.5 + 0.2, PATCH_OUT_M);
     Ok(Find { stands: vec![wall, hole], moves: Some((loose, [shut, out])), half: Some(half), sign })
+}
+
+/// The joints round the loose stone, `half` its hole: free of the dirt that fills the others, with
+/// broken remains of pale mortar in them, and crumbs of it on the floor below.
+fn mortar(m: &mut Mesh, half: Vec2, floor: Floor, rng: &mut Rng) -> EngineResult<()> {
+    let pale = |rng: &mut Rng| dimmed(rgb(PALE[0], PALE[1], PALE[2]), rng.range([0.34, 0.68]));
+    let mid = Vec2::new(0., STONE_UP_M);
+    let corners = [Vec2::new(-half.x, -half.y), Vec2::new(half.x, -half.y), half, Vec2::new(-half.x, half.y)];
+    for (i, &a) in corners.iter().enumerate() {
+        let b = corners[(i + 1) % 4];
+        let (along, long) = ((b - a).normalize(), a.distance(b));
+        let out = Vec2::new(along.y, -along.x);
+        let mut from = rng.range([0., 0.02]);
+        while from < long {
+            let to = (from + rng.range([0.012, 0.055])).min(long);
+            let color = pale(rng);
+            // Ragged: every corner of a piece lies where it likes.
+            let mut corner = |d: f32, side: f32| {
+                let p = mid + a + along * d + out * side * rng.range([0.0015, 0.0075]);
+                m.add_point(Vec3::new(p.x, p.y, PATCH_OUT_M + 0.014))
+            };
+            let p = [corner(from, 1.)?, corner(to, 1.)?, corner(to, -1.)?, corner(from, -1.)?];
+            for id in p {
+                m.set_point_color(id, color)?;
+            }
+            m.add_quad(p[0], p[1], p[2], p[3])?;
+            from = to + rng.range([0., 0.03]);
+        }
+    }
+    for _ in 0..22 {
+        let (x, z) = (rng.range([-0.3, 0.3]) * rng.f32().sqrt(), PATCH_OUT_M + 0.03 + rng.range([0., 0.2]) * rng.f32());
+        let size = rng.range([0.005, 0.014]);
+        let turned = Quat::from_rotation_y(rng.range([0., 3.]));
+        let axes = AXES.map(|a| turned * a);
+        let half = Vec3::new(size, size * 0.6, size * 0.8);
+        block(m, Vec3::new(x, floor(x, z) + half.y * 0.6, z), axes, half, pale(rng), Dress { chip_m: 0.002, worn: 0.9 }, rng)?;
+    }
+    Ok(())
 }
 
 /// A board that lies a hand too high in the chest.
@@ -178,7 +204,7 @@ fn bottom(look: ChestLook, rng: &mut Rng) -> EngineResult<Find> {
     let pale = rgb(PALE[0], PALE[1], PALE[2]);
     for _ in 0..11 {
         let c = Vec2::new(rng.range([-0.11, 0.11]), rng.range([-0.1, 0.04]));
-        flat(&mut sign, c, Vec2::new(rng.range([0.002, 0.0045]), rng.range([0.03, 0.07])), on + 0.004, dimmed(pale, rng.range([0.45, 0.8])))?;
+        flat(&mut sign, c, Vec2::new(rng.range([0.0012, 0.0028]), rng.range([0.02, 0.06])), on + 0.004, dimmed(pale, rng.range([0.26, 0.5])))?;
     }
     flat(&mut sign, Vec2::new(0., -0.03), Vec2::new(0.034, 0.026), on + 0.006, rgb(14, 11, 8))?;
     // It lifts at the front and leans on the back.
