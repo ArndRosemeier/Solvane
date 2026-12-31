@@ -1,0 +1,7 @@
+{
+  "note": "What the pumps of Cinderwick spit out, one at a time.",
+  "id": "quay_ooze",
+  "name": "Bilge ooze",
+  "spread_m": 4,
+  "mobs": [{"creature": "bilge_ooze", "count": [1, 1]}]
+}

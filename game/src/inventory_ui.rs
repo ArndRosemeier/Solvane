@@ -70,6 +70,21 @@ fn ring_place(slot: Slot, second_ring: bool) -> Option<(bool, f32)> {
 /// The gold of what is a character's own for good.
 const KEPT: Color32 = Color32::from_rgb(214, 178, 104);
 
+fn sheet_header(ui: &SkinUi, v: &InventoryView, at: Pos2) {
+    ui.label(at + vec2(568.0, 0.0), Align2::RIGHT_TOP, &v.coin, "quiet");
+    if v.enchantments.is_empty() {
+        return;
+    }
+    let text = format!("Enchantments ({})", v.enchantments.len());
+    let rect = ui.label(at, Align2::LEFT_TOP, &text, "good");
+    if ui.hit_rect("worn-enchantments", rect).hovered {
+        let lines: Vec<_> = v.enchantments.iter().map(|s| (s.as_str(), "tip")).collect();
+        ui.tooltip("worn-enchantments-tip", rect.left_bottom(), &Tooltip {
+            title: "Equipped enchantments", title_color: None, lines: &lines, width: 360.0,
+        });
+    }
+}
+
 /// A slot of its own for a thing that never leaves it: no drag image, no
 /// name on it, its picture dimmed while it can do nothing.
 fn kept_cell(ui: &SkinUi, id: &str, key: u64, rect: Rect, icon: &str, idle: bool) -> ItemHit {
@@ -448,7 +463,7 @@ impl InventoryUi {
             &crate::top_bar::titled("Inventory", &self.key),
             "title",
         );
-        ui.label(pos2(px + 594.0, 170.0), Align2::RIGHT_TOP, &v.coin, "quiet");
+        sheet_header(&ui, v, pos2(x0, 170.0));
         // Everything about the calling, at the character's level.
         let more = Rect::from_min_size(pos2(px + 404.0, 124.0), vec2(190.0, 34.0));
         let hit = ui.button(

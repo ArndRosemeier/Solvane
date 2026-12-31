@@ -1,0 +1,7 @@
+{
+  "note": "Cliff harpies over the harbour, one or two on a perch by day. They steal what rings.",
+  "id": "bell_harpies",
+  "name": "Bell-thief harpies",
+  "spread_m": 8,
+  "mobs": [{"creature": "cliff_harpy", "count": [1, 2]}]
+}
