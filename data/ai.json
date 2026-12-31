@@ -59,7 +59,8 @@
           "hunts": "feels your steps in the ground",
           "calms_down": "no longer feels your steps",
           "leaves": "digs itself away",
-          "carries_off": "drags something into its hole"
+          "carries_off": "drags something into its hole",
+          "gets_up": "digs itself out of the ground"
         }
       },
       {

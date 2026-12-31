@@ -165,6 +165,32 @@ The wreckers moved in because it is dry above the water line, near the coast and
 
 > I saw a lamp burning over a sea chest with nobody near it, and I am glad to say that at my age one does not run towards things.
 
+### Bellkeeper's Rest {#bellkeepers_rest}
+*A burial house in the hills over Valenport · a string for every one of the dead · kept from 571 AS*
+
+In the winter of 570 AS a fever went through the harbour wards, and it was a fever that looked like death for two or three days before it made up its mind. After the third funeral that had to be stopped, the magistrates did a sensible thing. They cut a house into the hill, laid everybody in it on their own slab, and gave every one of them a string. The strings go up to a bell, and the bells go to a keeper. Whoever was not dead had only to pull.
+
+The keeper was Osric Knell. He wrote a line in his book for every night, and I have seen a copy of the first forty years of it, and it says "nothing" fourteen thousand six hundred times. Nobody had been buried too soon. The city was very pleased and stopped sending him his oil. Knell went on listening. He was a careful man, and it began to trouble him that a bell which has never rung and a bell which does not work sound the same.
+
+So in the sixtieth winter he rang the great one himself, to see. It works. They have been getting up ever since, one for each ring, and they lie down again when they are left alone. He and his under-ringer are still on duty. If a string lies across your way down there, step over it.
+
+> One grave was made in a hurry, by a family in a hurry, and it is not on the plan. I asked the family's great-grandson about it. He asked me who had told me about the string.
+
+### The Lost Assay {#the_lost_assay}
+*A silver mine on Assay Lane, east of Cinderwick · worked from 548 to 551 AS · never held any silver*
+
+In 548 AS the assayer Corl Hask cut open a grey stone from this hill and wrote *silver* beside it in his book. It was a Tuesday and he had not slept. The company of the lane sold shares by the end of the week.
+
+They dug for three years after a wall that shone. Every morning it was a little farther in, and brighter, and Hask weighed each basket and wrote the same word. When they broke through at last there was a hole in the roof, a pool under it, and the sun going up and down on the wet rock. Several of the men laughed. Hask weighed the next basket.
+
+On the fourteenth of Emberfall 551 the hill came down between the hall and the stope. Sixty men had hung up their tags that morning, and nobody ever took one down again. Nineteen of them lived behind the fall for nineteen days. They set their lamps out in a row and dug towards the sound of the weights, because where somebody was weighing there had to be a way out. They were one good push short.
+
+The shift goes on. The dead of the Assay carry baskets of grey stone to the scales, and those who lie under the rubble get up when they hear knocking. They do not seem angry. They seem behind. Weigh-Master Hask, as the company called him by then, is still in the weigh-house with his apron on, and the last line in his book was wet when I read it.
+
+Since about 609 AS the customs house at Cinderwick has been getting bills with the Assay's seal on them, properly pressed. There was a warm loaf behind one of the walls. I do not think that the dead bake.
+
+> I took one of the grey stones home. In the sun on the window sill it really does look like silver, for about an hour.
+
 ### The Lighthouse of Solarius {#lighthouse_of_solarius}
 *On the Grand Sea-Wall · Concord stone, re-lit about 212 AS · kept by the Dawn-Watch*
 
@@ -546,9 +572,9 @@ The well is still a place of oaths, though. The words are cut in the wall at the
 ### Redstinger's Hollows {#redstingers_hollows places=redstingers_hollows}
 *Burrows under Red-Scrub Flats, south-east of Grom-Vash · found the hard way in 623 AS*
 
-The flats look like good ground for a caravan, being level and dry. They are level because the sand has filled them, and what it has filled is a scorpion warren that may be older than Grom-Vash. The Iron-Tusk riders have a rule about it which they teach to children first: if the scrub grows in a ring, ride round the ring.
+The flats look like good ground for a caravan, being level and dry. They are level because the sand has filled them, and what it has filled is a scorpion warren that may be older than Grom-Vash. The Iron-Tusk riders have a rule about it which they teach to children first: if the scrub grows in a ring, ride round the ring. A scorpion lies under it, and it feels you coming before you see its claws.
 
-In the spring of 623 AS a drover out of Cinderwick, with nine carts and thirty-one people, did not know the rule. The lead carts went through the roof of the largest chamber. The rest were lowered after them on ropes, on purpose, because there was a sandstorm coming and it was out of the wind down there. That decision was sound for about a day. Two people came back up, and the tally they had kept is still where they left it.
+In the spring of 623 AS a drover out of Cinderwick, with nine carts and thirty-one people, did not know the rule. The lead carts went through the roof of the largest chamber. The rest were lowered after them on ropes, on purpose, because there was a sandstorm coming and it was out of the wind down there. That decision was sound for about a day. Two people came back up. They had dug their own way, by hand, and stood boards up behind them. The tally they had kept is still where they left it.
 
 The hole never closed. The desert has been running down through it for eleven years, a thread at a time, and because the sand of the flats is half mica the thread shines when the sun stands over it. The riders call it the Mica Well and will tell you it is the most beautiful thing in the Crags. They will also tell you how many people have seen it, which is not many.
 
@@ -935,6 +961,17 @@ The market tells its own time since 588 AS. Before that every Cartel kept its ow
 Those doors are open now. The nine embassies on the Circle each keep a gate that takes anyone to their capital and back for nothing, which makes Cinderwick the one city in the world where a traveller can reach every other for free. The Cartels are still working out how to charge for it. Meanwhile the town goes on as it always has. The beach hands on Salvage Beach fight the Cartel over the old galley the Good Aunt, the night shift's great wheel at Last Shift Works still turns with nobody to clock it out, and under the market the city's drains go down further than anyone has measured. We call them the Underways, and they are where most young adventurers of Cinderwick learn their trade.
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
+
+### The Blind Mint {#the_blind_mint}
+*A coiners' cave in the Ember Terraces · in use since 572 AS*
+
+Obol was a striker at the mint of Solkara, a goblin on a drakeborn payroll, and he watched white-hot metal for twenty years because that is how one learns when to strike it. By 571 AS he could no longer see the sun on the coin he was making. The mint gave him a purse and a handshake. He rang the purse on the counter, coin by coin, with his head on one side, and told the paymaster that two of them were bad. They were.
+
+He took what he knew into a cave where the rock breathes. There is a crack in the basalt that lets out its heat every ten seconds and draws it in again, and he had a furnace built round it that has never needed a sack of charcoal. He allows no lamps. Metal tells its heat by its colour, he says, and a lamp talks over it. His people think it is because of the Watch, and paint their faces with soot, and both are true. He has never seen any of them.
+
+He makes coin that rings right, and lately the marks that let a ship pass the ember coast. For those he needed a better hand than his own, so he borrowed an engraver, and when the die was done he had the wall made up behind it. The engraver had cut the sun of Solkara with eleven rays. The true one has twelve. Nobody at the Blind Mint could tell him, because nobody there had looked at it with a light.
+
+> I rang a false coin and a good one for my guide, and could not tell which was which. She could. The good one, she said, sounds sorry to go.
 
 ### Boiler Sink {#boiler_sink}
 *A Cartel pumping house west of Salvage Beach · sunk in 571 AS, out of fire since 604 AS*

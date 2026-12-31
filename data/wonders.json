@@ -127,6 +127,16 @@
         { "part": "sound", "emitter": "wonder_vent", "height_m": 1.2 }
       ]
     },
+    "mint_furnace": {
+      "name": "Furnace on a breath",
+      "about": "Somebody built a furnace of fire brick round a crack in the basalt that breathes in and out every ten seconds. It has never been fed.",
+      "xp": 160,
+      "found_m": 14,
+      "parts": [
+        { "part": "thermal_vent", "color": [255, 118, 44], "radius_m": 1.35, "height_m": 3.4, "period_s": 10.0, "shimmer": 1.15, "heat": 3.4, "at": [0.2143, -0.4], "light": {"strength": [2.6, 78.0], "reach_m": [12, 34], "shadows": true} },
+        { "part": "sound", "emitter": "wonder_vent", "at": [0.2143, -0.4], "height_m": 1.2 }
+      ]
+    },
     "brine_furnace": {
       "name": "Brine furnace",
       "about": "Brine runs through the copper seams in the pump room. The long streaks of blue light left by every flood climb halfway up the stair.",
@@ -192,7 +202,7 @@
       {"part": "sound", "emitter": "wonder_bell", "height_m": 2.0}
     ]},
     "mica_fall": {"name": "Mica well", "about": "Where the roof of a burrow has worn through, the desert runs down into it, a thread at a time. The sand is half mica, and in the daylight the falling thread burns like a fuse.", "xp": 170, "found_m": 15, "suppress_braziers": true, "parts": [
-      {"part": "daylight_shaft", "color": [255, 232, 196], "angle_deg": 34.0, "tilt_deg": 7.0, "intensity": 90.0, "crack_radius_m": 1.7, "haze_density": 0.05, "at": [-0.1, -0.45]},
+      {"part": "daylight_shaft", "color": [255, 232, 196], "angle_deg": 34.0, "tilt_deg": 7.0, "intensity": 90.0, "crack_radius_m": 1.7, "haze_density": 0.05, "at": [-0.3, -0.22]},
       {"part": "motes", "color": [255, 226, 168], "rate": 16.0, "spread": [0.3, 0.5, 0.3], "height_m": 5.0, "velocity": [0, -0.5, 0], "size_m": 0.022, "lifetime_s": 6.0, "glow": 3.4},
       {"part": "sound", "emitter": "wonder_seam", "height_m": 3.0}
     ]},
@@ -273,7 +283,7 @@
   ],
   "places": [
     {"id": "the_salt_mirror", "name": "The Salt Mirror", "kind": "daylight_grotto", "dungeon": "silk_salt", "chamber": "room_2", "seed": 1581, "suppress_braziers": true},
-    {"id": "the_last_stamp", "name": "The Last Stamp", "kind": "cinder_vent", "dungeon": "the_blind_mint", "chamber": "room_2", "seed": 1582},
+    {"id": "the_last_stamp", "name": "The Last Stamp", "kind": "mint_furnace", "dungeon": "the_blind_mint", "chamber": "room_2", "seed": 1582, "about": "The coiners of the Blind Mint found a crack in the basalt that breathes in and out every ten seconds, and built their furnace round it. It has never been fed. When it breathes out you see the press, the piers and everybody who works there. When it breathes in, they see you."},
     {"id": "the_pilots_eye", "name": "The Pilot's Eye", "kind": "korrath_fire_well", "dungeon": "the_sunken_lens", "chamber": "room_4", "seed": 1583},
     {
       "id": "boiler_sink_exhaust",

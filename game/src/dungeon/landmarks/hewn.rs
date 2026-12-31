@@ -510,6 +510,7 @@ mod tests {
             if ![
                 "ash_well_cisterns",
                 "barrow_hill",
+                "bellkeepers_rest",
                 "boiler_sink",
                 "briarjaw_hollow",
                 "crocodile_bend_sinkhole",
@@ -519,12 +520,14 @@ mod tests {
                 "mist_ferry_cellars",
                 "quarry_of_ur_korrath",
                 "saltwick_cut",
+                "the_lost_assay",
                 "sea_cliff_roosts",
                 "silk_salt",
                 "silkroot_grotto",
                 "split_tooth_ravine",
                 "the_copper_lode",
                 "the_ash_vault",
+                "the_blind_mint",
                 "the_mill_race",
                 "undercroft_cisterns",
             ].contains(&w.id()) {

@@ -1,12 +1,16 @@
 //! Getting up off the ground: whoever lay in a grave or in the ash (`gets_up` of a nest,
 //! host_nests.rs), and whoever is raised after it fell. The clip is the body's own fall,
 //! played backwards, so every body that shares its moves has one. The fight holds it still
-//! meanwhile (`gets_up` in data/ai.json `nests`).
+//! meanwhile (`gets_up` in data/ai.json `nests`). A body on more legs than two, or on none,
+//! does not lie in the ground but under it: it digs itself out ([`digs_out`]).
 use super::*;
 use engine::anim::{AnimationClip, QuatTrack, Vec3Track};
 use solvane_rules::fight::Unit;
 
 const CLIP: &str = "gets up";
+const DIGS: &str = "digs out";
+/// As long as the fight holds it (`gets_up` in data/ai.json).
+const DIGS_S: f32 = 1.6;
 /// It gets up slower than it falls.
 const PACE: f32 = 0.75;
 
@@ -28,15 +32,57 @@ fn backwards(clip: &AnimationClip) -> AnimationClip {
     AnimationClip { name: CLIP.into(), duration: clip.duration, channels: channels.into() }
 }
 
-/// Teaches a body on two legs to get up again from how it falls on its back.
-pub(super) fn teach(model: &mut AnimatedModel, rig: &LifeRig, deaths: &[(Vec3, String)]) {
+/// Up through the ground in three heaves, shaking the earth off: `idle` begun `deep` metres
+/// under its place (in the model's own metres).
+fn digs_out(model: &AnimatedModel, idle: &AnimationClip, deep: f32) -> AnimationClip {
+    // (share of the time, how much of it is still under, how far it leans)
+    const HEAVES: [(f32, f32, f32); 9] = [
+        (0.0, 1.0, 0.0), (0.14, 0.72, 5.0), (0.26, 0.78, -3.0), (0.42, 0.42, -7.0), (0.54, 0.47, 4.0),
+        (0.72, 0.06, 6.0), (0.82, -0.05, -4.0), (0.92, 0.02, 2.0), (1.0, 0.0, 0.0),
+    ];
+    let mut channels = idle.channels.to_vec();
+    let bones = &model.skeleton;
+    for j in (0..channels.len()).filter(|j| bones.parents[*j].is_none()) {
+        let (at, turn, _) = model.bind_local[j];
+        let first = |t: &Option<Vec3Track>| t.as_ref().and_then(|t| t.values.first().copied()).unwrap_or(at);
+        let stands = first(&channels[j].translation);
+        let faces = channels[j].rotation.as_ref().and_then(|t| t.values.first().copied()).unwrap_or(turn);
+        // Up and ahead as the bone's own parent has them.
+        let into = bones.root_transforms[j].inverse();
+        let (up, ahead) = (into.transform_vector3(Vec3::Y), into.transform_vector3(Vec3::Z).normalize_or_zero());
+        let times: Vec<f32> = HEAVES.iter().map(|h| h.0 * DIGS_S).collect();
+        channels[j].translation = Some(Vec3Track {
+            times: times.clone().into(),
+            values: HEAVES.iter().map(|h| stands - up * deep * h.1).collect::<Vec<_>>().into(),
+        });
+        channels[j].rotation = Some(QuatTrack {
+            times: times.into(),
+            values: HEAVES.iter().map(|h| Quat::from_axis_angle(ahead, h.2.to_radians()) * faces).collect::<Vec<_>>().into(),
+        });
+    }
+    AnimationClip { name: DIGS.into(), duration: DIGS_S, channels: channels.into() }
+}
+
+/// Teaches a body on two legs to get up again from how it falls on its back, and any other to
+/// come up out of the ground. `high`: how high it stands, in its own metres.
+pub(super) fn teach(model: &mut AnimatedModel, rig: &LifeRig, deaths: &[(Vec3, String)], idle: &str, high: f32) {
+    if !matches!(rig.plan(), BodyPlan::Biped | BodyPlan::Floating) {
+        if let Some(idle) = model.find_clip(idle) {
+            let up = digs_out(model, idle, high * 1.05);
+            model.clips.push(up);
+        }
+        return;
+    }
     let fall = deaths.first().and_then(|(_, c)| model.find_clip(c)).filter(|_| rig.plan() == BodyPlan::Biped);
     if let Some(up) = fall.map(backwards) {
         model.clips.push(up);
     }
 }
 
-pub(super) fn install(g: AnimGraph, model: &AnimatedModel) -> AnimGraph {
+pub(super) fn install(mut g: AnimGraph, model: &AnimatedModel) -> AnimGraph {
+    if model.find_clip(DIGS).is_some() {
+        g = g.state(AnimState::once("dig_out", DIGS).then("idle"));
+    }
     if model.find_clip(CLIP).is_none() {
         return g.transition("death", "idle", When::flag("dead", false)).blend(0.1);
     }
@@ -47,14 +93,45 @@ pub(super) fn install(g: AnimGraph, model: &AnimatedModel) -> AnimGraph {
 
 /// Where the graph of one that is seen for the first time begins.
 pub(super) fn begin(g: &mut AnimGraph, unit: &Unit) {
-    if g.states.iter().any(|s| s.name == "get_up") && unit.status_ids().iter().any(|s| s == "gets_up") {
-        g.start = "get_up".into();
+    if !unit.status_ids().iter().any(|s| s == "gets_up") {
+        return;
+    }
+    if let Some(up) = g.states.iter().find(|s| s.name == "get_up" || s.name == "dig_out") {
+        g.start = up.name.clone();
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use engine::anim::Skeleton;
+
+    #[test]
+    fn one_that_digs_itself_out_begins_under_the_ground_and_ends_on_it() {
+        // An armature that lies on its side, as Blender's do.
+        let lies = Mat4::from_rotation_x(-std::f32::consts::FRAC_PI_2);
+        let model = AnimatedModel {
+            meshes: vec![],
+            skeleton: Skeleton {
+                joint_names: vec!["root".into(), "leg".into()],
+                parents: vec![None, Some(0)],
+                inverse_bind: vec![Mat4::IDENTITY; 2],
+                joint_node_indices: vec![0, 1],
+                root_transforms: vec![lies; 2],
+            },
+            bind_local: vec![(Vec3::ZERO, Quat::IDENTITY, Vec3::ONE); 2],
+            clips: vec![],
+            morph_targets: vec![],
+            colliders: vec![],
+            cloth: None,
+        };
+        let idle = AnimationClip { name: "Idle".into(), duration: 3., channels: vec![Default::default(); 2].into() };
+        let up = digs_out(&model, &idle, 2.);
+        let t = up.channels[0].translation.as_ref().unwrap();
+        let height = |v: &Vec3| lies.transform_vector3(*v).y;
+        assert!((height(&t.values[0]) + 2.).abs() < 1e-5 && height(t.values.last().unwrap()).abs() < 1e-5);
+        assert!(up.channels[1].translation.is_none(), "only the root moves");
+    }
 
     #[test]
     fn a_fall_played_backwards_begins_where_it_ended() {

@@ -1034,36 +1034,6 @@
     "scale": 1.0
    },
    {
-    "prop": "barrel",
-    "in": "cask_store",
-    "at": [
-     0.55,
-     -0.5
-    ],
-    "yaw_deg": 27.500000000000004,
-    "scale": 1.05
-   },
-   {
-    "prop": "barrel",
-    "in": "cask_store",
-    "at": [
-     0.55,
-     -0.2
-    ],
-    "yaw_deg": 27.500000000000004,
-    "scale": 1.05
-   },
-   {
-    "prop": "barrel",
-    "in": "cask_store",
-    "at": [
-     0.2,
-     -0.6
-    ],
-    "yaw_deg": 10.0,
-    "scale": 1.05
-   },
-   {
     "prop": "crate",
     "in": "cask_store",
     "at": [
@@ -1162,6 +1132,226 @@
     ],
     "yaw_deg": 70,
     "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "cask_store",
+    "at": [
+     0.62,
+     -0.62
+    ],
+    "yaw_deg": 31,
+    "scale": 1.3
+   },
+   {
+    "prop": "barrel",
+    "in": "cask_store",
+    "at": [
+     0.62,
+     -0.3
+    ],
+    "yaw_deg": 31,
+    "scale": 1.3
+   },
+   {
+    "prop": "barrel",
+    "in": "cask_store",
+    "at": [
+     0.28,
+     -0.66
+    ],
+    "yaw_deg": 14,
+    "scale": 1.3
+   },
+   {
+    "prop": "barrel",
+    "in": "cask_store",
+    "at": [
+     0.36,
+     -0.38
+    ],
+    "yaw_deg": 18,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "cask_store",
+    "at": [
+     -0.62,
+     -0.62
+    ],
+    "yaw_deg": -31,
+    "scale": 1.3
+   },
+   {
+    "prop": "barrel",
+    "in": "cask_store",
+    "at": [
+     -0.3,
+     0.68
+    ],
+    "yaw_deg": -15,
+    "scale": 1.0
+   },
+   {
+    "prop": "sacks",
+    "in": "gangers_hide",
+    "at": [
+     -0.62,
+     0.3
+    ],
+    "yaw_deg": 40,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "gangers_hide",
+    "at": [
+     -0.66,
+     0.62
+    ],
+    "yaw_deg": 15,
+    "scale": 1.1
+   },
+   {
+    "prop": "crate",
+    "in": "gangers_hide",
+    "at": [
+     -0.4,
+     0.68
+    ],
+    "yaw_deg": -10,
+    "scale": 0.9
+   },
+   {
+    "prop": "bench",
+    "in": "gangers_hide",
+    "at": [
+     0.1,
+     0.66
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "masons_rest",
+    "at": [
+     0.62,
+     -0.3
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "sacks",
+    "in": "masons_rest",
+    "at": [
+     -0.62,
+     -0.62
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "masons_rest",
+    "at": [
+     0.62,
+     0.62
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "trough",
+    "in": "masons_rest",
+    "at": [
+     -0.62,
+     0.62
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "sluice_cellar",
+    "at": [
+     0.62,
+     0.62
+    ],
+    "yaw_deg": -20,
+    "scale": 1.1
+   },
+   {
+    "prop": "sacks",
+    "in": "sluice_cellar",
+    "at": [
+     -0.62,
+     0.62
+    ],
+    "yaw_deg": 60,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "sluice_cellar",
+    "at": [
+     -0.4,
+     0.66
+    ],
+    "yaw_deg": 0,
+    "scale": 1.1
+   },
+   {
+    "prop": "sacks",
+    "in": "weir_house",
+    "at": [
+     0.62,
+     0.62
+    ],
+    "yaw_deg": 0,
+    "scale": 1.1
+   },
+   {
+    "prop": "bench",
+    "in": "weir_house",
+    "at": [
+     0.0,
+     -0.68
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "weir_house",
+    "at": [
+     0.66,
+     -0.6
+    ],
+    "yaw_deg": 30,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "weir_house",
+    "at": [
+     -0.7,
+     0.05
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "trough",
+    "in": "stewards_room",
+    "at": [
+     0.62,
+     0.2
+    ],
+    "yaw_deg": 90,
+    "scale": 0.9
    }
   ],
   "clusters": [

@@ -3,6 +3,63 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.174 (2026-12-31)
+
+- Nothing changes in the game. A test of the wonders reads two caves instead of all of them.
+
+## 1.173 (2026-12-31)
+
+- **The rats under Cinderwick market have a king** (level 3 to 5). Take the market grate and go southwest at the fork, down to the
+  sluices: a gnawed hole leads to their larder, their nursery and the hall where His Majesty of the Spoons lies before
+  everything that ever fell through the grate. The rats go about in twos, and the squeaker of each pair calls the next one. Quiet it first.
+  Cora Cork at the market has a new errand for it, "The Drainage Tax". Two walls are not what they seem, and one of them is a way in
+  behind the king. The throne in the court stands empty now; the blue ring still buys the seal there, and the way to the inn is as quiet as before.
+- For other dungeons: the trade `squealer`, the first for animals. It calls the next pair of its crew.
+
+## 1.172 (2026-12-31)
+
+- Bellkeeper's Rest, in the hill south of Valenport (level 6 to 7), is made anew. Every one of the dead there has a string to a bell. They lie on their slabs in two long rows, and when a bell rings the nearest gets up. The Under-Ringer walks the rows with a hand bell, and the keeper, Osric Knell, stands at the great one. Break the ringing, or strike down those who lie before you go for the keeper.
+- Strings lie across the ways: step over them or cut them. There is a gallery over the bell house, and two rooms nobody has marked.
+- For places: the dead and other nests can answer to somebody's bell or whistle, one for each call (`called_by`).
+- Room shapes: the ribs of a domed room begin over its highest gallery. They used to lie across the gallery's floor as ridges of rock.
+
+## 1.171 (2026-12-31)
+
+- The Blind Mint, in the hills east of Solkara, is a new place (level 5 to 7). Goblins strike false coin there without a
+  lamp. Their furnace stands round a crack that breathes every ten seconds: when it breathes out you see who is in the
+  hall and the pillars throw long shadows, and when it breathes in the soot-blacked ones are gone. Pairs carry the trays
+  through the cave, and the ladles in their hands glow. Obol, who went blind at the mint of Solkara, counts by ear behind
+  his pit boss's door. There are two walls that give way, a loose stone, a wire in the store, and a letter from the
+  engraver he walled in. The quest *The Blind Stamp* asks for Obol now.
+- A breathing vent can light a room as strongly as its place wants, with shadows that come and go.
+- Boiler Sink's firebox glows a deeper red.
+
+## 1.170 (2026-12-31)
+
+- The Lost Assay: grey stones lie about there instead of the green ore of the copper mines, and its slate looks colder.
+
+## 1.169 (2026-12-31)
+
+- Loose earth and loose walls could not be drawn: their pictures were of a kind the game does not read, and it stopped with an
+  error where one stood (the Lost Assay, the Copper Lode, the Ash-Well Cisterns). A quick test now looks at every creature's model.
+
+## 1.168 (2026-12-31)
+
+- Redstinger's Hollows near Grom-Vash (level 7 to 10) are reworked. The scorpions lie under the sand now: a ring of dry scrub, two claws and a tail show where. It trembles, and then one digs itself out. Go round the rings, or strike first.
+- New there: a hall of deep sand, a shelf high above the Mica Well, and three hidden places, one of them the way by which two people of the caravan got out.
+- The drowned of the Undercroft Cisterns look drowned: cold, blue-grey skin. The hidden rooms there are better furnished.
+- For other places: beasts can dig themselves out of the ground (`gets_up` of a nest).
+
+## 1.167 (2026-12-31)
+
+- The Lost Assay (level 6 to 7, Assay Lane east of Cinderwick) is a new place: a silver mine that never held silver, whose buried
+  shift still carries its baskets to the scales. A great stope of three benches over the sunlit pool, three ways to the weigh-house,
+  and two hidden places: where nineteen miners waited, and where somebody living signs for the dead.
+- Loose earth with a hand in it: somebody lies there and gets up when you come near. Strike first and he stays down.
+- New enemies: buried hewers, basket-haulers, the knocker, who wakes the fallen, and Weigh-Master Hask with his hollow pound.
+- “The Cold Seal” and “The Missing Verse” lead to Hask. Lady Morren lives in Bellkeeper's Rest only.
+- Saltwick Cut: Keziah Lanthorn is always at her light. Before, she was there only now and then, though a quest asks for her.
+
 ## 1.166 (2026-12-31)
 
 - **The Ash-Well Cisterns** near Grom-Vash are made anew (level 5 to 9). Orcs who broke their oath hide in the old vaults, and
