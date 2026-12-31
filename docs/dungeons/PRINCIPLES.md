@@ -218,7 +218,7 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 - [ ] Every door, lever and machine has an owner and a purpose, and nothing opens out of sight.
 - [ ] The inhabitants react when somebody is missing, when they hear a fight and when one of them gets away.
 - [ ] Every deadly danger can be noticed beforehand, and running away works from every room.
-- [ ] Each of the 14 classes, alone and at the dungeon’s level, beats the ordinary fights of the place in at least 8 of 10 simulations, at every density. A group of three has a reason why it is fair. From level 8 up some classes lose even to two plain fighters. That is a question about the classes and Arnd decides it, so do not weaken enemies for it: there it is enough that no ordinary fight is harder than two plain fighters of that level.
+- [ ] Most of the 14 classes, alone and at the dungeon’s level, beat the ordinary fights of the place in at least 8 of 10 simulations, at every density. A group of three has a reason why it is fair. **Classes may have weak spots** (Arnd, 2026-12-31: “the goal is not for every class to feel the same against all enemies”), so a fight that one or two classes lose stays as it is. Look again when most classes lose a fight, or when one class loses nearly everywhere in the place. No ordinary fight is harder than two plain fighters of that level.
 - [ ] A character with the lowest cunning can finish it without finding a secret.
 - [ ] There is at least one newly carved secret area, and at least one that changes how the place can be played.
 - [ ] Quests, signs, map, Athenaeum picture and history match the new shape.
