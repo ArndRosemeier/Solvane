@@ -118,7 +118,8 @@
       "who": [
         {
           "recipe": "white_wood_lynx",
-          "weight": 3
+          "weight": 3,
+          "sign": "beasts"
         },
         {
           "recipe": "deadfall_spiders",
@@ -127,14 +128,16 @@
             "night",
             "dusk",
             "fog"
-          ]
+          ],
+          "sign": "spiders"
         },
         {
           "recipe": "poacher_hide",
           "weight": 2,
           "active": [
             "day"
-          ]
+          ],
+          "sign": "robbers"
         }
       ],
       "empty": 1
@@ -237,6 +240,10 @@
         [
           7330,
           640
+        ],
+        [
+          7150,
+          1250
         ]
       ],
       "leads": {
@@ -318,6 +325,10 @@
         [
           6400,
           520
+        ],
+        [
+          7480,
+          900
         ]
       ],
       "leads": {
