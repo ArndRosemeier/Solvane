@@ -416,6 +416,31 @@
     "idle_smell_air": ""
    }
   },
+  "mammoth": {
+   "clips": {
+    "A - Mammoth-Idle": "Idle",
+    "Mammoth-Move-Fwd": "Walk",
+    "Mammoth-Charge-Fwd": "Run",
+    "Mammoth-Attack-Tusk-Sweep": "Attack",
+    "Mammoth-Attack-Foot-Stomp": "Stomp",
+    "Mammoth-Hurt-Big-Rit": "Hurt",
+    "Mammoth-Graze": "Graze",
+    "Mammoth_new_Call": "Call",
+    "Mammoth-Torpid-In": "Death"
+   }
+  },
+  "leopard": {
+   "clips": {
+    "Idle": "",
+    "Idle_2": "",
+    "Walk-IP": "Walk",
+    "Run-IP": "Run",
+    "Attack_Legs_02-IP": "Attack",
+    "Attack_Head_02-IP": "Bite",
+    "Death_Stand_Left-IP1": "Death",
+    "Lying_02-IP": "Lying"
+   }
+  },
   "black-bear": {
    "clips": {
     "Idle": "",

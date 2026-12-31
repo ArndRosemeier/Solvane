@@ -10,7 +10,8 @@ game's sheep), `boar` (the game's swine), `chicken`, `rooster`, `goose`, `duck`,
 `labrador`) and the wild animals (`red-deer-stag`, `red-deer-hind`, `wild-boar`, `fox`,
 `rabbit`, `pheasant`, `crow`) and the beasts of the Gnollcrag Warrens (`hyena`,
 `grey-wolf` (WildMesh3D's Wolf 1)) and the wild animals of the open land (`brown-bear`,
-`lynx`, `warthog`, `lion`, `lioness` (WildMesh3D's Lioness 1), `puma`) and the dead knight's horse of the Suncoast Downs
+`lynx`, `warthog`, `lion`, `lioness` (WildMesh3D's Lioness 1), `puma`), the beasts of the Steam-Vent Valleys (`mammoth`, `leopard`, and in winter coats
+`snow-leopard` and `grey-wolf-white`) and the dead knight's horse of the Suncoast Downs
 (`barrow-horse`) come from the
 **WildMesh3D** animal pack, bought by Arnd Rosemeier.
 

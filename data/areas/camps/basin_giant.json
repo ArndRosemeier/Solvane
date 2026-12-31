@@ -1,0 +1,29 @@
+{
+  "note": "A hill giant who came down to look at the water, a torn-up spruce for a stick.",
+  "id": "basin_giant",
+  "name": "Hill giant",
+  "mobs": [
+    {
+      "creature": "hill_giant",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      35,
+      70
+    ],
+    "pause_s": [
+      20,
+      40
+    ],
+    "file_m": 2.0
+  }
+}
