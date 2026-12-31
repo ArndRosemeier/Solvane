@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-The game starts again: a strongbox under Cinderwick stood in a passage that the rebuilt Inverted Towers no longer have.
-
-- The strongbox stands in the bell chamber now, below the towers on the way to the Buried City.
-
 ## 1.274 (2026-12-31)
 
 A second look at the first dungeons (level 2 to 9), walked from the way in to the boss.
