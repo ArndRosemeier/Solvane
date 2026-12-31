@@ -132,7 +132,6 @@
       "about": "Somebody built a furnace of fire brick round a crack in the basalt that breathes in and out every ten seconds. It has never been fed.",
       "xp": 160,
       "found_m": 14,
-      "suppress_braziers": true,
       "parts": [
         { "part": "thermal_vent", "color": [255, 118, 44], "radius_m": 1.35, "height_m": 3.4, "period_s": 10.0, "shimmer": 1.15, "heat": 3.4, "at": [0.2143, -0.4], "light": {"strength": [2.2, 26.0], "reach_m": [11, 24], "shadows": true} },
         { "part": "sound", "emitter": "wonder_vent", "at": [0.2143, -0.4], "height_m": 1.2 }
