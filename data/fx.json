@@ -24,6 +24,7 @@
     "sickbed": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "dragon_egg": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "clutch": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "eft_spawn": {"stirs": "water_foams", "opens": "water_opens"},
     "loose_earth": {"stirs": "wall_trickles", "opens": "heap_opens"},
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"},
     "loose_clay": {"stirs": "wall_trickles", "opens": "wall_bursts"},

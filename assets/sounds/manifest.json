@@ -582,6 +582,38 @@
    "take": "ambience/lava.t1",
    "mode": "loop"
   },
+  "ambience/lurker_snatches_1.ogg": {
+   "seconds": 3.4,
+   "peak_db": -9.6,
+   "rms_db": -25.0,
+   "prompt": "The sound of an enormous beast bursting out of a dark cave lake, one huge heavy splash with a wet snap of great jaws, then water crashing back down and running off stone, no voices, no music",
+   "take": "ambience/lurker_snatches.t1",
+   "mode": "one"
+  },
+  "ambience/lurker_snatches_2.ogg": {
+   "seconds": 3.4,
+   "peak_db": -10.1,
+   "rms_db": -26.0,
+   "prompt": "The sound of an enormous beast bursting out of a dark cave lake, one huge heavy splash with a wet snap of great jaws, then water crashing back down and running off stone, no voices, no music",
+   "take": "ambience/lurker_snatches.t2",
+   "mode": "one"
+  },
+  "ambience/lurker_swells_1.ogg": {
+   "seconds": 2.9,
+   "peak_db": -16.8,
+   "rms_db": -28.6,
+   "prompt": "The sound of deep dark lake water in a huge cave slowly swelling and heaving up as something enormous rises from below, a low watery groan and streaming bubbles, growing for two and a half seconds, no voices, no melody, no music",
+   "take": "ambience/lurker_swells.t1",
+   "mode": "one"
+  },
+  "ambience/lurker_swells_2.ogg": {
+   "seconds": 2.9,
+   "peak_db": -16.0,
+   "rms_db": -28.8,
+   "prompt": "The sound of deep dark lake water in a huge cave slowly swelling and heaving up as something enormous rises from below, a low watery groan and streaming bubbles, growing for two and a half seconds, no voices, no melody, no music",
+   "take": "ambience/lurker_swells.t2",
+   "mode": "one"
+  },
   "ambience/merry_go_round_1.ogg": {
    "seconds": 18.0,
    "peak_db": -2.6,

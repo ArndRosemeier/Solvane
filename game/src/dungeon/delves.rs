@@ -29,6 +29,7 @@ pub mod fissure;
 mod puff;
 pub mod gust;
 mod mire;
+mod lurker;
 mod orbit;
 pub mod steam;
 mod leaves;
@@ -405,12 +406,8 @@ impl SiteRules {
             }
             let max_r = zones
                 .iter()
-                .map(|h| {
-                    let dx = h.center[0] - center[0];
-                    let dy = h.center[1] - center[1];
-                    let dz = h.center[2] - center[2];
-                    (dx * dx + dy * dy + dz * dz).sqrt() + h.radius_m
-                })
+                .flat_map(|h| h.swims.iter().chain([&h.center]).map(|p| (p, h.radius_m)))
+                .map(|(p, r)| Vec3::from_array(*p).distance(Vec3::from_array(center)) + r)
                 .fold(0.0f32, f32::max);
             Some((center, max_r + HAZARD_SITE_MARGIN_M, zones.to_vec()))
         };
@@ -590,6 +587,7 @@ enum Vent {
     Mire(mire::Mud),
     Swoop(swoop::Swept),
     Orbit(orbit::Ring),
+    Lurker(lurker::Lurker),
 }
 
 impl Vent {
@@ -607,6 +605,7 @@ impl Vent {
             HazardKind::Mire => Vent::Mire(mire::Mud::prepare(w, h)?),
             HazardKind::Swoop => Vent::Swoop(swoop::Swept::prepare(h, &floor)?),
             HazardKind::Orbit { .. } => Vent::Orbit(orbit::Ring::prepare(h)?),
+            HazardKind::Lurker => Vent::Lurker(lurker::Lurker::prepare(h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -637,6 +636,7 @@ impl Vent {
             Vent::Mire(m) => LiveVent::Mire(m.place(world)?),
             Vent::Swoop(s) => LiveVent::Swoop(s.place(world, shadow)?),
             Vent::Orbit(r) => LiveVent::Orbit(r.place(world)?),
+            Vent::Lurker(l) => LiveVent::Lurker(l.place(world)?),
         })
     }
 }
@@ -651,6 +651,7 @@ enum LiveVent {
     Mire(mire::LiveMud),
     Swoop(swoop::LiveSwoop),
     Orbit(orbit::LiveRing),
+    Lurker(lurker::LiveLurker),
 }
 
 impl LiveVent {
@@ -665,6 +666,7 @@ impl LiveVent {
             LiveVent::Mire(m) => &m.id,
             LiveVent::Swoop(s) => s.id(),
             LiveVent::Orbit(r) => &r.id,
+            LiveVent::Lurker(l) => &l.id,
         }
     }
 
@@ -679,6 +681,7 @@ impl LiveVent {
             LiveVent::Mire(m) => m.sync(world, time),
             LiveVent::Swoop(s) => s.sync(world, phase, time),
             LiveVent::Orbit(r) => r.sync(world, time),
+            LiveVent::Lurker(l) => l.sync(world, phase, time),
         }
     }
 }
@@ -1452,7 +1455,8 @@ impl DelveSet {
         }
         for f in &mut self.hazards {
             let phase = host.hazard_phase(f.id()).unwrap_or(HazardPhase::Dormant);
-            self.heard.extend(f.sync(world, phase, self.clock_s)?);
+            // The host's own time: a stone or a lurker is drawn where it strikes.
+            self.heard.extend(f.sync(world, phase, host.time_s())?);
         }
         Ok(())
     }

@@ -20,6 +20,7 @@ mod in_place;
 pub mod moves;
 pub mod riding;
 mod stands;
+pub mod dives;
 pub mod sweeps;
 pub mod swims;
 pub mod climbs;

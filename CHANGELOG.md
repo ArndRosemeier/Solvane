@@ -9,6 +9,18 @@ The Buried City, second step: its houses, kerbs and lamp feet are of pale stone 
 more of them along the grand canal with more lit windows, and the watermen's room and the boathouse are lived in. The ramps down to the
 quays no longer break off at the canal's edge, and nobody stumbles at the ends of the toll bridge.
 
+## 1.264 (2026-12-31)
+
+- **Blackwater**, the lake under the Underways (level 12 to 16), is made anew. A jetty crosses it now, with the net menders' hut half way, and Netbreaker swims under the planks: where the water swells, step back. Go to its shore and it is there; kill it and the lake is quiet.
+- Netbreaker and its young have bodies of their own: blind white efts that snap at ankles, and grown ones that spit the lake at you. Their spawn lies in lost nets and opens when somebody stays near.
+- New in Blackwater: a brood shore below the shore stair, a second dry way to the lair, and three secret rooms.
+- For places to come: `lurker` (a beast that snatches at the edge of a pool) and `jetty` (planks over water), docs/dungeons/lurkers.md.
+- The stones that circle in the Sheared Spire strike where one sees them. They were drawn by another clock than the one they hit by.
+
+## 1.263 (2026-12-31)
+
+- Mirelle's Flooded Dig: the house that fell on its side lies a little deeper in the clay, so no pale patch of its wall shows beside the temple front any more.
+
 ## 1.262 (2026-12-31)
 
 The Buried City under Cinderwick has its water back. Every two and a half minutes two strokes sound, three canals rise over their quays, and the drowned

@@ -9,6 +9,7 @@
   "saints_cell":        {"build": "rubble", "of": "bedded_limestone", "behind": "bedded_limestone", "tint": [0.95, 0.92, 0.86], "moss": 0.0},
   "lichen_limestone":   {"build": "rubble", "of": "bedded_limestone", "behind": "bedded_limestone", "tile_m": 2.6, "tint": [0.95, 0.92, 0.88], "course_m": [0.1, 0.17], "long_m": [0.45, 0.95]},
   "ferry_hull":         {"build": "planks", "behind": "ferry_hull", "tint": [0.55, 0.95, 1.0], "mixed": [0.35, [0.8, 0.8, 0.75]], "moss": 0.2},
+  "black_shingle":      {"build": "rubble", "of": "bedded_limestone", "behind": "bedded_limestone", "tile_m": 2.6, "tint": [0.36, 0.43, 0.48], "moss": 0.15, "course_m": [0.12, 0.22], "long_m": [0.3, 0.8]},
   "pudding_stone":      {"build": "timbered", "behind": "pudding_stone", "tint": [0.7, 0.66, 0.55], "moss": 0.3},
   "cinderwick_drains":  {"build": "brick", "of": "sandstone_boulder", "behind": "sewer_brick", "tint": [0.62, 0.72, 0.74], "mixed": [0.22, [0.4, 0.5, 0.55]], "moss": 0.3},
   "glacier":            {"build": "megalith", "of": "glacier_wall", "behind": "glacier_wall", "tile_m": 4.0},

@@ -238,9 +238,9 @@ fn floats(r: &mut Room, w: &Warren) -> EngineResult<()> {
     for i in 0..15 {
         let t = i as f32 / 14.;
         let q = v(
-            lake.at[0] + 8. - 4. * (TAU * t).sin(),
+            lake.at[0] + 26. - 20. * t,
             lake.level,
-            lake.at[1] - 12. + 24. * t,
+            lake.at[1] + 9. + 13. * t + 2. * (TAU * t).sin(),
         );
         if w.water_level(q.x, q.z) != Some(lake.level) {
             return Err(bad(format!("Blackwater marker on dry land at {q:?}")));
@@ -252,7 +252,7 @@ fn floats(r: &mut Room, w: &Warren) -> EngineResult<()> {
         previous = Some(p);
         if i == 0 || i == 14 {
             let bed = w
-                .floor_below(q.to_array(), 7.)
+                .floor_below(q.to_array(), 9.)
                 .ok_or_else(|| bad("Fishing line needs a bed"))?;
             let down = Y * (q.y - bed + 0.25);
             beam(&mut r.oak, p + Y * 1.47, p - down, 0.128, oak())?;
