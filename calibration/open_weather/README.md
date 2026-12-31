@@ -19,3 +19,11 @@ Near Penny Springs: the hiss at -1822,3101, the kettle at -1766,3098, the twin a
 What they taught: the cone is pale and the ground round it dark and wet, so one sees it before it blows; the column is
 nearly white by day and leans; bare ground tells where one may not stand; fog hides by distance, not by a grey veil over
 everything, and what is near keeps its colours; steam in fog is hardly seen.
+
+`concept/fog_banks.webp` and `reference/fog_banks.webp` (`meta/muse-image-2`, 2026-12-31, after Arnd met the first fog and
+found it "felt like a filter": "Real fog needs to live with different regional densities"). The first is drawn from the
+description alone; the second repaints our own frame of the old fog (from the heath near Cinderwick, same camera) with "two
+thick white banks, soft torn tops, a clear lane between them with full colours, wisps low over the grass".
+
+What they taught: thick and clear stand side by side in one view; a bank is a wall with a top, and a hill or a pine stands
+out of it; in a lane one sees 150 m and more; the near ground keeps its colours; the fog is cool white, not brown.

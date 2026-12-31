@@ -1,0 +1,30 @@
+{
+  "note": "A manticore out for deer.",
+  "id": "pass_manticore_hunt",
+  "name": "Manticore",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      35,
+      75
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 2.6
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "manticore",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

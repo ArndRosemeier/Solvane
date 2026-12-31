@@ -34,6 +34,18 @@
    "flee_m": 26,
    "run_m": 80
   },
+  "still_deer": {
+   "regions": ["the_chasm_of_falling_roots"],
+   "habitat": ["meadow", "wood_edge", "wood"],
+   "per_km2": 5.0,
+   "members": [
+    {"creature": "still_hind", "animal": "red-deer-hind", "count": [2, 4]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 60,
+   "flee_m": 34,
+   "run_m": 90
+  },
   "grey_deer": {
    "regions": ["the_ashen_marches"],
    "habitat": ["wood_edge", "meadow", "wood"],

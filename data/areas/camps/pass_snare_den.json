@@ -1,0 +1,23 @@
+{
+  "note": "Hoist goblins who stay at home, with a snare on the way in (`traps` of the Ironspine Highlands).",
+  "id": "pass_snare_den",
+  "name": "Hoist goblins with a snare",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "hoist_goblin",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "hoist_goblin",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

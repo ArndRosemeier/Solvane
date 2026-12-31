@@ -456,6 +456,7 @@
     "breakgate": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 60},
     "old_ploughshare": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 60},
     "broken_tusk": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 110},
+    "wool_gatherer": {"set": "step/giant", "stride_m": 3.2, "shakes_m": 120},
     "old_slough": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
     "the_barge": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 90},
     "last_white_stag": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 90},
