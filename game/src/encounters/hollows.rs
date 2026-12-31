@@ -315,6 +315,7 @@ impl EncountersFile {
                 front: None,
                 side: None,
                 crew: None,
+                haul: None,
                 nest: None,
                 captive: None,
                 prey: Vec::new(),
