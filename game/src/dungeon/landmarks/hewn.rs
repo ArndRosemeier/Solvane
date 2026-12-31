@@ -527,6 +527,7 @@ mod tests {
                 "mist_ferry_cellars",
                 "old_mariners_barrow_delve",
                 "quarry_of_ur_korrath",
+                "root_maw_abyss",
                 "saltwick_cut",
                 "the_lost_assay",
                 "sea_cliff_roosts",

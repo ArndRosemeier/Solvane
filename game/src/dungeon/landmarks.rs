@@ -57,6 +57,7 @@ mod relics;
 mod room;
 mod salt_loom;
 pub(super) mod roost;
+mod root_maw;
 mod roots;
 mod ship;
 mod silkroot;
@@ -433,6 +434,7 @@ pub(super) fn built(
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::BearDen => art = greybough::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids), land)?,
         EntranceStyle::BasaltSump => art = korrath::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids), land)?,
+        EntranceStyle::Root => art = root_maw::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::VaneStreet => art = vane::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
@@ -453,7 +455,6 @@ pub(super) fn built(
             art = hollow_sun::prepare(works::Works::new(w, "sun_wall", 4., batches, lamps, solids))?
         }
         EntranceStyle::Processional
-        | EntranceStyle::Root
         | EntranceStyle::Sluice
         | EntranceStyle::Hull
         | EntranceStyle::Bare => {}

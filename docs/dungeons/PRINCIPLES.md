@@ -13,6 +13,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | A load that somebody carries on its back along the round, and drops in a fight (`hauls`) | [crews.md](crews.md#what-they-carry-hauls) |
 | Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
 | Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through | [nests.md](nests.md) |
+| A pair that goes under a veil: only a shimmer shows until it strikes | [crews.md](crews.md#pairs-that-go-veiled-veiled) |
 | Something that waits under the roof and drops, given away by threads that glitter | [hangs.md](hangs.md) |
 | A beast that breaks off when it is hurt and waits further in, and lamps that burn low round it | [hangs.md](hangs.md#it-comes-back) |
 | A guard that stands among statues like one of them and wakes when somebody comes near | [statues.md](statues.md) |

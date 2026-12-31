@@ -1,0 +1,8 @@
+{
+  "name": "aura veil silk",
+  "layers": [
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 18, "silhouette": "glint", "additive": true, "color": "#d9b8ff", "end_color": "#7a4bd0", "alpha": [0.9, 0.0], "spread": [0.34, 0.85, 0.34], "velocity": [0, 0.3, 0], "jitter": [0.2, 0.2, 0.2], "turbulence": 0.3, "size": 0.05, "lifetime": 1.1, "glow": 2.4, "size_over_life": "fade_in_out", "spin": 0.8},
+    {"phase": "status", "at": "target", "fade_in": 0.9, "fade_out": 0.35, "kind": "body", "look": "veil", "color": "#b48cf0", "amount": [0.94, 0.94], "glow": 0.5},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 16, "silhouette": "glint", "additive": true, "color": "#e6ceff", "end_color": "#8a5be0", "alpha": [0.8, 0.0], "spread": [0.34, 0.85, 0.34], "velocity": [0, -0.12, 0], "jitter": [0.06, 0.06, 0.06], "turbulence": 0.15, "size": 0.034, "lifetime": 2.2, "glow": 2.6, "size_over_life": "fade_in_out", "spin": 0.5}
+  ]
+}

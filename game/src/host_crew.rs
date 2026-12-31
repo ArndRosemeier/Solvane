@@ -18,6 +18,8 @@ mod runner;
 mod scent;
 #[path = "host_crew/street.rs"]
 mod street;
+#[path = "host_crew/veil.rs"]
+mod veil;
 #[cfg(test)]
 #[path = "host_crew/tests.rs"]
 mod tests;
@@ -183,6 +185,7 @@ struct Band {
     leaving: Option<leaving::Leaving>,
     scent: scent::Scent,
     street: street::Street,
+    veil: veil::Veil,
 }
 
 impl Band {
@@ -202,6 +205,7 @@ impl Band {
             leaving: None,
             scent: scent::Scent::default(),
             street: street::Street::default(),
+            veil: veil::Veil::default(),
         }
     }
 
