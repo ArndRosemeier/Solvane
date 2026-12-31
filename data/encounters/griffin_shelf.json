@@ -1,7 +1,7 @@
 {
   "camps": [
     {"id": "gs_hall", "name": "Halfrope’s doormen", "at": [-1308, -2928], "y": 394.5, "mobs": [{"creature": "feather_thief", "level": 11, "at": [-3, 0], "yaw_deg": 30}, {"creature": "feather_bowman", "level": 11, "at": [3, -3], "yaw_deg": 20}]},
-    {"id": "gs_shelf", "name": "First jump", "at": [-1318, -2962], "y": 400, "mobs": [{"creature": "shelf_griffin", "level": 11, "at": [-2, 1], "yaw_deg": 60}, {"creature": "shelf_griffin", "level": 11, "at": [3, -2], "yaw_deg": 20}]},
+    {"id": "gs_shelf", "name": "First jump", "at": [-1318, -2962], "y": 400, "mobs": [{"creature": "shelf_griffin", "level": 11, "at": [-2, 1], "yaw_deg": 60}]},
     {"id": "gs_landing", "name": "Came down the quick way", "at": [-1294, -3007], "y": 396.5, "mobs": [{"creature": "rope_hand", "level": 12, "at": [-1, 1], "yaw_deg": 60}]},
     {"id": "gs_crown", "name": "Third jump", "at": [-1284, -2967], "y": 425, "mobs": [{"creature": "shelf_griffin", "level": 13, "at": [0, 0], "yaw_deg": 30}]},
     {"id": "gs_not_again", "name": "Not Again", "at": [-1291, -2974], "y": 425, "mobs": [{"creature": "not_again", "level": 14, "at": [0, 0], "yaw_deg": 30}]}
@@ -29,18 +29,17 @@
     {
       "id": "gs_brood", "name": "The old nest",
       "home": {"at": [-1238.5, 411, -3011], "mobs": [
-        {"creature": "shelf_aunt", "level": 13, "at": [2.4, -1.4], "yaw_deg": -70},
-        {"creature": "shelf_griffin", "level": 12, "at": [-1, 3.4], "yaw_deg": -110, "from": "normal"}
+        {"creature": "shelf_aunt", "level": 13, "at": [2.4, -1.4], "yaw_deg": -70}
       ]},
       "pairs": [
         {"id": "wind", "round": [[-1243, 411, -3011], [-1249, 410.6, -3010.4], [-1256, 408.8, -3010], [-1262, 406.4, -3004.6], [-1268, 406, -3000], [-1277, 406, -2996], [-1288, 405.4, -2992]], "pause_s": [4, 9], "rest_s": 45, "mobs": [
-          {"creature": "shelf_griffin", "level": 12}, {"creature": "shelf_griffin", "level": 11, "at": [1.2, 1.4]}
+          {"creature": "shelf_griffin", "level": 12}
         ]},
         {"id": "crest", "from": "normal", "round": [[-1236.6, 411, -3006], [-1235, 411.4, -3003], [-1230, 414.4, -2990], [-1238, 417, -2979], [-1258, 421.4, -2975], [-1270, 423.4, -2973.6]], "pause_s": [6, 12], "rest_s": 60, "mobs": [
-          {"creature": "shelf_aunt", "level": 13}, {"creature": "shelf_griffin", "level": 12, "at": [1.2, 1.4]}
+          {"creature": "shelf_aunt", "level": 13}
         ]},
         {"id": "draught", "from": "high", "round": [[-1243, 411, -3011], [-1249, 410.6, -3010.4], [-1256, 408.8, -3010], [-1262, 406.4, -3004.6], [-1268, 406, -3000]], "pause_s": [6, 12], "rest_s": 70, "mobs": [
-          {"creature": "shelf_griffin", "level": 12}, {"creature": "shelf_griffin", "level": 12, "at": [1.2, 1.4]}
+          {"creature": "shelf_griffin", "level": 12}
         ]}
       ],
       "at_loss": {"do": "hold"}

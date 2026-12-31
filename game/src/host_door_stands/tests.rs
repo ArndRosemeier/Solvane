@@ -15,7 +15,7 @@ fn spec(opens: DoorOpens, down: bool) -> DoorSpec {
         says: "The hinges have been oiled".into(),
         look: DoorLook::Planks,
         close: "Shut the door".into(),
-        bar: Some(DoorBar { side: DoorSide::Behind, outside: "Throw yourself against it".into(), down, blows: 3 }),
+        bar: Some(DoorBar { side: DoorSide::Behind, outside: "Throw yourself against it".into(), lay: String::new(), down, blows: 3 }),
         ..DoorSpec::keyed("unused".into(), "key".into())
     }
 }

@@ -1384,10 +1384,20 @@
       "faction": "order_of_the_dawnwarden",
       "hail": "I led six riders to Duskhollow, {name}. All six came home on foot. Ask me about the [horses] before you take the fen road. And if you hear a [dinner bell], keep walking. East is the [sluice]. West, the road the empty [coach] takes. North, by the river, there’s a [bell] nobody rings.",
       "topics": {"bell": {"say": "There’s an old slip at the Mist Ferry, going down under the bank. On still nights you hear a bell, once an hour. The ferry stopped in 418, {name}. The passengers were never told. Somebody ought to read them the [rates].", "offer": "the_two_oclock_crossing", "after": "It rang on the hour last night and then it didn’t. I sat up for it. Silly, to miss a thing like that."}, "rates": {"say": "A penny on foot, three for a horse, and the dead go free. The ferryman wrote that himself, and then he went and tested it. If his people have moved along, see to [him].", "offer": "the_dead_go_free"}, "him": {"say": "He rowed the river for thirty years, and he was good at it. Whatever is standing on that landing now still thinks it’s two o’clock."}, 
+        "sign": {
+          "say": "The Eel and Anchor. It came down the river from a village that drowned in Year 0, and it hangs over the bar here. Some nights it swings and there’s no wind. The peat-cutters found the street it hung in. The reeve down there still calls the roll, and one line is [blank].",
+          "offer": "the_blank_line",
+          "after": "It hasn’t swung since. The innkeeper goes and gives it a push now and then, when he thinks nobody sees."
+        },
+        "blank": {
+          "say": "Two hundred and six names, and he can’t close the book for want of one more. He asks everybody who comes down. Tell him yours and you stay. We buried what two silver-hunters could tell us about that. The third never came back up.",
+          "offer": "everybody_present",
+          "after": "No lanterns under the water last night. I rode out on the old dyke to look. I’d got used to them."
+        },
         "horses": {
           "say": "We tied them by the stables. When we came back the reins were cut clean through and there were claw marks in the cobbles. I saw a stone wing fold against the east wall. Will you go after the gargoyle?",
           "offer": "six_empty_saddles",
-          "after": "We found the horses grazing by the crossroads. Now if only I could find the lad who swore those things never moved."
+          "after": "We found the horses grazing by the crossroads. Now if only I could find the lad who swore those things never moved. And ask the innkeeper about his [sign], if you want to see a grown man change the subject."
         },
         "dinner bell": {
           "say": "My riders counted six empty seats at the steward's table. Six warm plates. Then the knives stood on their points and turned to face us. Will you go back for Malrik?",
@@ -15795,6 +15805,64 @@
       "back": "Return to Tiz Flux in Cinderwick to learn Bottled Stars.",
       "done": "Steady. Now! A fine little sky. Take the stopper out when you need to see your way.",
       "emblem": "eye"
+    },
+    {
+      "id": "the_blank_line",
+      "title": "The Blank Line",
+      "level": 19,
+      "size": "normal",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 18
+      },
+      "summary": "Find the name that is missing from the reeve’s roll at Sunken Vane’s Crossing.",
+      "offer": "Somebody in that village isn’t on the list, and I’ve been thinking about who. A reeve knows everybody. Unless they weren’t there yet the last time he wrote it out. Look for a house that’s different from the others, {name}. And bar their doors before you fight in the street. They come out to look.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "vane_cradle",
+          "text": "From Wayfarer’s Rest ride south to Vane’s Crossing and take the stair cut into the dyke. One door in the lower street has no lamp beside it. Search that house well."
+        },
+        {
+          "kind": "discover",
+          "fixture": "vane_roll",
+          "text": "Go past the chapel to the reeve’s court. Write the name on the blank line of his roll."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer’s Rest.",
+      "done": "Linnet. Born that night, and nobody had told the reeve. Six hundred years he’s been one short, and she was four doors down.",
+      "emblem": "letter",
+      "faction": "order_of_the_dawnwarden"
+    },
+    {
+      "id": "everybody_present",
+      "title": "Everybody Present",
+      "level": 21,
+      "size": "boss",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 20,
+        "done": [
+          "the_blank_line"
+        ]
+      },
+      "summary": "Let Reeve Hollis of Vane’s Crossing close his book.",
+      "offer": "The roll’s full and he’s still calling it. I think he’s forgotten how to stop. Go down and stop it for him. When he starts to read, somebody answers, and answering means coming to the door. So see to the doors in his court first.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "reeve_hollis"
+          ],
+          "count": 1,
+          "text": "Defeat Reeve Hollis in his court at Sunken Vane’s Crossing, behind the chapel yard. Drop the flood boards across the doors of his court, and nobody answers him."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer’s Rest.",
+      "done": "So that’s everybody. Good. I never thought I’d be sorry for a man with a list.",
+      "emblem": "eye",
+      "faction": "order_of_the_dawnwarden",
+      "equipment": true
     }
   ]
 }

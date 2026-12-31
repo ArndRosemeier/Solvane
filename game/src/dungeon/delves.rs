@@ -589,7 +589,9 @@ enum Vent {
 impl Vent {
     fn prepare(w: &Warren, h: &HazardZone, stone: &TextureLayer, tint: Color) -> EngineResult<Self> {
         let c = Vec3::from_array(h.center);
-        let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
+        // Under the sky the land is the floor, and there is none past its edge.
+        let ledge = w.open_floor(c.x, c.z).is_some_and(|y| (y - c.y).abs() < 2.);
+        let floor = |x: f32, z: f32| if ledge { w.open_floor(x, z) } else { w.drawn_floor(x, c.y, z) };
         Ok(match h.kind {
             HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Dust => Vent::Dust(puff::Puffball::prepare(&h.id, c, h.radius_m, &floor)?),

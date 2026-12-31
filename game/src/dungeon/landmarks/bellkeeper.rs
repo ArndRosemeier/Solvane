@@ -54,7 +54,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
 }
 
 /// A bell with its lip at `lip`, `r` wide there and `h` high.
-fn cast_bell(m: &mut Mesh, lip: Vec3, r: f32, h: f32, tint: Color) -> EngineResult<()> {
+pub(super) fn cast_bell(m: &mut Mesh, lip: Vec3, r: f32, h: f32, tint: Color) -> EngineResult<()> {
     let outer = [
         (0., 1., 0.),
         (0.03, 1.03, 0.),

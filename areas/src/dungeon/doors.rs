@@ -154,6 +154,11 @@ pub struct DoorBar {
     /// The prompt for whoever stands on the other side while it is barred: they can throw
     /// themselves against it.
     pub outside: String,
+    /// The prompt for laying it across the door that is shut already: the first hand on that side
+    /// lays it, the second lifts it and opens. Empty: the door is opened first, and barred as it
+    /// falls shut.
+    #[serde(default)]
+    pub lay: String,
     /// Whether it lies across the door when the world begins.
     #[serde(default)]
     pub down: bool,

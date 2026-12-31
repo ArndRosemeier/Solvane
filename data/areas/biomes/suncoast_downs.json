@@ -194,7 +194,7 @@
           "floors": { "set": "ravine_litter", "tile_m": 3.6 }
         },
         "lichen_limestone": {
-          "walls": { "set": "lichen_crag", "tile_m": 5.0 },
+          "walls": { "set": "bedded_limestone", "tile_m": 4.5, "strata": { "beds": ["#cfc3a6", "#b5a688", "#ddd2b8", "#a89a82"], "bed_m": 0.6, "strength": 0.3 } },
           "floors": { "set": "griffin_ledge", "tile_m": 4.0 }
         },
         "ferry_hull": {

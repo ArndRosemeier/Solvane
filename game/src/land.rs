@@ -3895,6 +3895,18 @@ impl Land {
         Trodden::of(roles, snow)
     }
 
+    /// The mountain's own rock on a dungeon's ledges, where feet and wind keep it bare.
+    fn show_ledge_rock(&self, w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], roles: Option<[usize; recipes::ROLES]>, x: f32, z: f32) {
+        let (Some(c), Some(roles)) = (&self.continent, roles) else { return };
+        let bare = c.dungeons.iter().map(|d| d.bare_rock(x, z)).fold(0., f32::max);
+        if bare > 0. {
+            for v in w.iter_mut() {
+                *v *= 1. - bare;
+            }
+            w[roles[recipes::CLIFF]] += bare;
+        }
+    }
+
     /// What a small place lays on the ground at (x, z), and how thickly. Grit
     /// and trodden earth lie on level ground: a steep wall keeps its rock.
     fn pocket_paint(&self, x: f32, z: f32) -> Option<(PocketPaint, f32)> {
@@ -4859,6 +4871,7 @@ impl WorldGenerator for Land {
         if site > 0.0 {
             let mud = (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
             self.trodden(region_roles, x, z).lay(&mut w, [x, z], site, mud);
+            self.show_ledge_rock(&mut w, region_roles, x, z);
         }
         for q in &self.quarries {
             q.lay(&mut w, x, z, self.slope(x, z));

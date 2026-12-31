@@ -35,6 +35,7 @@ pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};
 mod reef;
 pub(crate) mod hewn;
 mod hollow_sun;
+mod household;
 mod hollow_sun_low;
 mod drowned;
 mod graves;
@@ -59,6 +60,7 @@ mod silkroot;
 mod spire;
 mod stand;
 mod undercroft;
+mod vane;
 mod veil;
 pub(super) mod thane;
 mod water_clock;
@@ -322,10 +324,14 @@ pub enum EntranceStyle {
     BearDen,
     /// The beasts' pool under the basalt ([`korrath`]).
     BasaltSump,
+    /// The street whose people still keep house ([`vane`]).
+    VaneStreet,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
     /// The hulls under the Mist Ferry ([`ferry`]).
     FerrySlip,
+    /// Kitchen and cellars of a dead house; its stair is the keep's own ([`household`]).
+    Household,
     /// The fallen bank ([`croc`]).
     MudSlide,
     /// The fire spiders' cleft ([`ember`]).
@@ -416,8 +422,10 @@ pub(super) fn built(
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::BearDen => art = greybough::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids), land)?,
         EntranceStyle::BasaltSump => art = korrath::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids), land)?,
+        EntranceStyle::VaneStreet => art = vane::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
+        EntranceStyle::Household => art = household::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
         EntranceStyle::FalseSilver => art = false_silver::prepare(works::Works::new(w, "false_silver", 4., batches, lamps, solids))?,
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
@@ -521,8 +529,10 @@ pub(super) fn prepare(
             | EntranceStyle::WolfDen
             | EntranceStyle::BearDen
             | EntranceStyle::BasaltSump
+            | EntranceStyle::VaneStreet
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
+            | EntranceStyle::Household
             | EntranceStyle::MudSlide
             | EntranceStyle::Ember
             | EntranceStyle::Mariner
