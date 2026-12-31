@@ -3,6 +3,52 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.245 (2026-12-31)
+
+- The check of the ship's bell passes again.
+
+## 1.244 (2026-12-31)
+
+- The Underways load again: a line of washing in the Below Market was tied to a wall that is a passage now, and that stopped the whole place.
+
+## 1.243 (2026-12-31)
+
+Mirelle's Flooded Dig (level 42 to 46) made anew: the diggers come through the walls.
+
+- One hears the pick, the wall moves, and a digger of fired clay stands in the hole. Bring the wall down first and it cannot surprise you.
+- A new wing, the Face: a pit in three steps where Foreman Two Hundred and Eleven still digs before a temple that lies on its side. "Double Shift" brings a digger through the nearest wall. Break the call, or the walls before the fight.
+- Behind the temple front is its hall, with the mosaic floor for a wall and the lamp sticking out of the other. A hidden way leads there past everybody, from the place where the scholars used to sleep. A second hidden room belongs to a digger who liked pretty things.
+- A new boss at the sea gate: Linnet Sayle, the head of the dig, who still tells everybody to stop.
+- Two errands from Ilse Quill at the Scholars' Cliff Camp: "Told to Stop" and "The Youngest Volunteer".
+- New bodies for the diggers and their foreman, and the sound of picks in the clay.
+
+## 1.242 (2026-12-31)
+
+The Wreck of the Silver Sovereign after her first pictures.
+
+- Her planks are dark and wet, so that the lamps and the green light through her gun ports tell.
+- The pilot's cabin is hung with sea charts on all four walls. The purser's private venture is a real stack of smuggled goods, burst silver chests lie in the hold, and the star-ash lies in open giant clams.
+- Fairer pairs: at each fight one of the marines and gunners is an ordinary crewman now.
+
+## 1.241 (2026-12-31)
+
+- The checks of a new version run faster: which stone lies where in a dungeon is worked out in a fraction of the time.
+
+## 1.240 (2026-12-31)
+
+- The Below Market under Cinderwick made anew (level 10 to 14). Halfpenny Row is a street now, with houses one can go into, and the Dues
+  live in them: goblins who collect whatever you are sitting on. Their crier walks the street, and when his whistle ends, the next door opens.
+  Break the whistle, or drop the beams across the doors before you begin.
+- Vetch, Master of the Dues, waits at his false scales, and the Rent Collector has a gate, a book and new manners. Quill Threepenny
+  at the toll gate sells, warns you and has a quest. Four hidden ways, one of them out of a house that is to let.
+- The lantern bridge spans a pit with homes on its pillars. Whoever falls lands in water and finds a way out.
+- Four new enemies made from pictures: the collectors, the crier, Vetch and the Rent Collector.
+- For makers: houses with rooms and lit fronts (`landmarks/vane.rs`) can stand in any street, in any light.
+
+## 1.239 (2026-12-31)
+
+- The fast tests carve the places of the game twice as quickly: the whole run takes 23 s instead of 43 in the cloud, so the check of main has room again.
+
 ## 1.238 (2026-12-31)
 
 - Alone against two enemies of one's own level, many classes used to lose from level 9 on (wizard, monk and rogue worst). Every class except the Cleric, who never had the trouble, now learns a trait at level 9 that wakes when two or more enemies fight you and lasts 15 seconds after: depending on the class you take less damage, deal more, and your Mana, Ki or Endurance comes back faster. Druid and Wizard also mend. Its picture stands in the row of buffs while it works. A single enemy, and so most bosses, is no easier for it.

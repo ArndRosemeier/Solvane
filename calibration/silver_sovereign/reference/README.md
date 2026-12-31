@@ -21,3 +21,12 @@ shot with `calibration/gnollcrag`: `WARREN_ID=wreck_of_the_silver_sovereign GNOL
 2. From the shore nothing said "ship" but the arch: her foremast stands out of the crag. Done.
 3. The standing lanterns were black lumps: built from parts with panes that give light. Done.
 4. The stars in the rock over the last pool were brighter than the pool: dark from the edge in. Done.
+
+## The rework of 31 December 2026
+
+`rework_*.webp` repaint the views `ships_bell`, `pilots_cabin`, `boys_berth` and `pursers_venture` with the same prompt and model.
+
+1. The planks were pale and glowed orange under the lamps: a dark tint on the lining `galleon`. Done.
+2. Charts hung across corners and in doorways: laid wall by wall, each on a board that follows its wall. Done.
+3. Silver, smuggled goods and clams were noise up close: three models from pictures. Done.
+4. Open: seaweed and wet gleam on the ribs, and more small things in the boy's berth.
