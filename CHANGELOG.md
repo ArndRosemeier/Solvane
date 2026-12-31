@@ -6,6 +6,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 ## next
 
 - For makers: five hunters of the Pineward March and the deep woods no longer name prey that does not live there, so main passes its check again.
+- The Cliff-Bandits and Valenport's guards are enemies, so their skirmish on the road is really fought.
 
 ## 1.324 (2026-12-31)
 
