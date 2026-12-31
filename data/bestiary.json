@@ -667,7 +667,8 @@
         "the_verdant_rim_jungles",
         "the_chasm_of_falling_roots",
         "the_emerald_reef_sea_cliffs",
-        "the_whispering_deepwood"
+        "the_whispering_deepwood",
+        "vael_root_the_golden_canopy"
       ]
     },
     {
@@ -1759,6 +1760,558 @@
       ],
       "faction": "cinderwick_trade_cartels",
       "note": "The other one of the pair."
+    },
+    {
+      "id": "valenport_road_guard",
+      "name": "Valenport road guard",
+      "family": "humanoid",
+      "levels": [
+        2,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "valenport_the_harbor_wards",
+        "suncoast_downs"
+      ],
+      "faction": "valenport_guard",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "valenport_road_archer",
+      "name": "Valenport road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        2,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "valenport_the_harbor_wards",
+        "suncoast_downs"
+      ],
+      "faction": "valenport_guard",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "yeomanry_road_watch",
+      "name": "Yeomanry road watch",
+      "family": "humanoid",
+      "levels": [
+        2,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "valenport_the_harbor_wards",
+        "oakhaven_the_pineward_march"
+      ],
+      "faction": "valenport_yeomanry",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "yeomanry_road_archer",
+      "name": "Yeomanry road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        2,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "valenport_the_harbor_wards",
+        "oakhaven_the_pineward_march"
+      ],
+      "faction": "valenport_yeomanry",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "shire_road_warden",
+      "name": "Shire road warden",
+      "family": "humanoid",
+      "levels": [
+        2,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale",
+        "suncoast_downs",
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands"
+      ],
+      "faction": "brambleford_shire_wardens",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "shire_road_archer",
+      "name": "Shire road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        2,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale",
+        "suncoast_downs",
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands"
+      ],
+      "faction": "brambleford_shire_wardens",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "pineward_road_ranger",
+      "name": "Pineward road ranger",
+      "family": "humanoid",
+      "levels": [
+        2,
+        16
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march",
+        "brambleford_vale",
+        "valenport_the_harbor_wards",
+        "suncoast_downs"
+      ],
+      "faction": "pineward_rangers",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "pineward_road_archer",
+      "name": "Pineward road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        2,
+        16
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march",
+        "brambleford_vale",
+        "valenport_the_harbor_wards",
+        "suncoast_downs"
+      ],
+      "faction": "pineward_rangers",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "guild_road_guard",
+      "name": "Guild road guard",
+      "family": "humanoid",
+      "levels": [
+        8,
+        28
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands",
+        "duskhollow_fen",
+        "the_eastern_bloodsteppe",
+        "suncoast_downs",
+        "brambleford_vale"
+      ],
+      "faction": "merchant_guild_of_veridia",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "guild_road_archer",
+      "name": "Guild road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        8,
+        28
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands",
+        "duskhollow_fen",
+        "the_eastern_bloodsteppe",
+        "suncoast_downs",
+        "brambleford_vale"
+      ],
+      "faction": "merchant_guild_of_veridia",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "iron_tusk_road_guard",
+      "name": "Iron-Tusk road guard",
+      "family": "humanoid",
+      "levels": [
+        2,
+        28
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe",
+        "the_amber_riverlands"
+      ],
+      "faction": "iron_tusk_clans",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "iron_tusk_road_archer",
+      "name": "Iron-Tusk road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        2,
+        28
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe",
+        "the_amber_riverlands"
+      ],
+      "faction": "iron_tusk_clans",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "vanguard_road_shield",
+      "name": "Vanguard road shield",
+      "family": "humanoid",
+      "levels": [
+        2,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "solkara_the_ember_terraces",
+        "the_soot_glass_caldera",
+        "the_verdant_rim_jungles"
+      ],
+      "faction": "vanguard_of_solkara",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "vanguard_road_lancer",
+      "name": "Vanguard road lancer",
+      "family": "humanoid",
+      "levels": [
+        2,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "solkara_the_ember_terraces",
+        "the_soot_glass_caldera",
+        "the_verdant_rim_jungles"
+      ],
+      "faction": "vanguard_of_solkara",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "hearth_clan_road_warden",
+      "name": "Hearth-Clan road warden",
+      "family": "humanoid",
+      "levels": [
+        2,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "kraghold_the_south_rim_fjord",
+        "the_steam_vent_valleys"
+      ],
+      "faction": "hearth_clans_of_kraghold",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "hearth_clan_road_archer",
+      "name": "Hearth-Clan road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        2,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "kraghold_the_south_rim_fjord",
+        "the_steam_vent_valleys"
+      ],
+      "faction": "hearth_clans_of_kraghold",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "mammoth_hunter_pathfinder",
+      "name": "Mammoth-Hunter pathfinder",
+      "family": "humanoid",
+      "levels": [
+        8,
+        50
+      ],
+      "rank": "standard",
+      "where": [
+        "the_steam_vent_valleys",
+        "the_glacial_spine_rune_road",
+        "kraghold_the_south_rim_fjord"
+      ],
+      "faction": "kraghold_mammoth_hunters",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "mammoth_hunter_archer",
+      "name": "Mammoth-Hunter archer",
+      "family": "humanoid_archer",
+      "levels": [
+        8,
+        50
+      ],
+      "rank": "standard",
+      "where": [
+        "the_steam_vent_valleys",
+        "the_glacial_spine_rune_road",
+        "kraghold_the_south_rim_fjord"
+      ],
+      "faction": "kraghold_mammoth_hunters",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "thane_road_warden",
+      "name": "Thanes’ road warden",
+      "family": "humanoid",
+      "levels": [
+        40,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "stoneborn_thanes",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "thane_road_spear",
+      "name": "Thanes’ road spear",
+      "family": "humanoid",
+      "levels": [
+        40,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "stoneborn_thanes",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "silver_bark_road_guard",
+      "name": "Silver-Bark road guard",
+      "family": "humanoid",
+      "levels": [
+        2,
+        22
+      ],
+      "rank": "standard",
+      "where": [
+        "sylvaris_the_alabaster_spires",
+        "the_whispering_deepwood",
+        "the_chasm_of_falling_roots"
+      ],
+      "faction": "high_council_of_sylvaris",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "silver_bark_road_archer",
+      "name": "Silver-Bark road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        2,
+        22
+      ],
+      "rank": "standard",
+      "where": [
+        "sylvaris_the_alabaster_spires",
+        "the_whispering_deepwood",
+        "the_chasm_of_falling_roots"
+      ],
+      "faction": "high_council_of_sylvaris",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "reach_road_warden",
+      "name": "Reach road warden",
+      "family": "humanoid",
+      "levels": [
+        8,
+        24
+      ],
+      "rank": "standard",
+      "where": [
+        "the_whispering_deepwood",
+        "sylvaris_the_alabaster_spires",
+        "khaz_durn_the_ironspine_gate",
+        "vael_root_the_golden_canopy"
+      ],
+      "faction": "wardens_of_the_reach",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "reach_road_archer",
+      "name": "Reach road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        8,
+        24
+      ],
+      "rank": "standard",
+      "where": [
+        "the_whispering_deepwood",
+        "sylvaris_the_alabaster_spires",
+        "khaz_durn_the_ironspine_gate",
+        "vael_root_the_golden_canopy"
+      ],
+      "faction": "wardens_of_the_reach",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "khaz_durn_road_guard",
+      "name": "Khaz-Dûrn road guard",
+      "family": "humanoid",
+      "levels": [
+        2,
+        24
+      ],
+      "rank": "standard",
+      "where": [
+        "khaz_durn_the_ironspine_gate",
+        "the_whispering_deepwood",
+        "the_ironspine_highlands"
+      ],
+      "faction": "high_thanes_of_khaz_durn",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "khaz_durn_road_hammer",
+      "name": "Khaz-Dûrn road hammer",
+      "family": "humanoid",
+      "levels": [
+        2,
+        24
+      ],
+      "rank": "standard",
+      "where": [
+        "khaz_durn_the_ironspine_gate",
+        "the_whispering_deepwood",
+        "the_ironspine_highlands"
+      ],
+      "faction": "high_thanes_of_khaz_durn",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "deep_root_path_keeper",
+      "name": "Deep-Root path keeper",
+      "family": "humanoid",
+      "levels": [
+        2,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "the_whispering_deepwood",
+        "vael_root_the_golden_canopy",
+        "the_chasm_of_falling_roots"
+      ],
+      "faction": "singers_of_the_deep_root",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "deep_root_archer",
+      "name": "Deep-Root archer",
+      "family": "humanoid_archer",
+      "levels": [
+        2,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "the_whispering_deepwood",
+        "vael_root_the_golden_canopy",
+        "the_chasm_of_falling_roots"
+      ],
+      "faction": "singers_of_the_deep_root",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "ironspine_road_guard",
+      "name": "Ironspine road guard",
+      "family": "humanoid",
+      "levels": [
+        14,
+        42
+      ],
+      "rank": "standard",
+      "where": [
+        "the_ironspine_highlands",
+        "the_chasm_of_falling_roots",
+        "khaz_durn_the_ironspine_gate"
+      ],
+      "faction": "ironspine_delvers",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "ironspine_road_hammer",
+      "name": "Ironspine road hammer",
+      "family": "humanoid",
+      "levels": [
+        14,
+        42
+      ],
+      "rank": "standard",
+      "where": [
+        "the_ironspine_highlands",
+        "the_chasm_of_falling_roots",
+        "khaz_durn_the_ironspine_gate"
+      ],
+      "faction": "ironspine_delvers",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "rim_road_ranger",
+      "name": "Rim road ranger",
+      "family": "humanoid",
+      "levels": [
+        10,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "the_verdant_rim_jungles",
+        "the_soot_glass_caldera",
+        "the_emerald_reef_sea_cliffs"
+      ],
+      "faction": "drakeborn_rim_rangers",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
+    },
+    {
+      "id": "rim_road_archer",
+      "name": "Rim road archer",
+      "family": "humanoid_archer",
+      "levels": [
+        10,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "the_verdant_rim_jungles",
+        "the_soot_glass_caldera",
+        "the_emerald_reef_sea_cliffs"
+      ],
+      "faction": "drakeborn_rim_rangers",
+      "note": "Walks its people’s roads in a pair (data/world/veridia/roads.json)."
     },
     {
       "id": "valenport_town_guard",

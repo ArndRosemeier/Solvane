@@ -3,6 +3,28 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.303 (2026-12-31)
+
+- Most roads have guards now, all over the continent: the Valenport Guard, the Yeomanry, the Shire-Wardens, the Pineward Rangers, the Merchant Guild, the Iron-Tusk Clans, the Dawnwardens and eleven more walk their own roads in pairs, a few levels above the land beside it. The old patrols of five regions are part of this.
+- At night one of each pair has a lantern at the belt, so one sees them coming.
+- Where a road changes hands stands a signpost that says whose it is, each way, and at some places their banners.
+- What roams the wild goes on its rounds beside a guarded road, no longer across it.
+- Now and then one comes upon a pair in a fight with raiders, or dead on the road. Rare, and never at the same place.
+- For makers: `data/world/veridia/roads.json` has it all (`guards`, `sign`, `foes`, `trouble`).
+
+## 1.302 (2026-12-31)
+
+- The largest beasts are felt before they are seen: near Old Bellows the ground shakes with every step from about 120 m, his steps are heard, and birds close to him fly up.
+- For makers: `treads` in `data/sounds.json` gives one creature a step of its own, and `shakes_m` how far away its step still shakes the view.
+
+## 1.301 (2026-12-31)
+
+- For makers: the walk through a region (`tools/region_walk.py`) steps off a ledge instead of stopping there, which had kept it out of most regions; whoever stands before one in thick fog is no fault, and who is about to leave is not counted.
+
+## 1.300 (2026-12-31)
+
+- For makers: the continent picture tool compiles again, and an empty camp for pictures has one constructor (`Camp::stage`), so that a new field cannot break it.
+
 ## 1.299 (2026-12-31)
 
 - For makers: the principles of the open land name the guide for each part, say how fog may surprise, and ask that ordinary wild groups change with the day.
