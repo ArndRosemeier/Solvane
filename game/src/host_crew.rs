@@ -49,6 +49,8 @@ pub enum CrewWord {
     /// and again until it does.
     Stirs,
     Strains,
+    /// Not of a crew: it lets go of the roof (host_hangs.rs).
+    Drops,
     /// A pair turns for home and calls out, heard from afar (a crew that `calls`).
     Calls,
 }
@@ -67,6 +69,7 @@ impl CrewWord {
             Self::Hatches => "hatches",
             Self::Stirs => "stirs",
             Self::Strains => "strains",
+            Self::Drops => "drops",
             Self::Calls => "calls",
         }
     }

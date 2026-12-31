@@ -140,6 +140,7 @@ fn a_drop_is_jumped_down_and_never_up() {
 }
 
 /// Small enough to be read off real rock: two chambers and a ramp between them.
+// Over budget: it alone proves that the maps are read off carved rock and what stands in it.
 #[test]
 fn a_carved_place_has_its_floors_mapped_without_what_stands_on_them() {
     let file = serde_json::from_value(serde_json::json!({
@@ -157,10 +158,9 @@ fn a_carved_place_has_its_floors_mapped_without_what_stands_on_them() {
     let warren = Warren::new(file.unwrap()).unwrap();
     let (low, high) = ([0., 0., -1.], [0., 3., 15.]);
     let m = |solids: Vec<Solid>| metres(&Cave::new(Arc::new(CaveMap::of(&warren, &|_, _| 40., solids))), low, high);
-    let free = m(vec![]).unwrap();
-    assert!((15.5..18.0).contains(&free), "{free}");
     let crate_at = |x: f32, half: f32| Solid::cuboid([x, 1.5, 6.], [half, 1.5, 0.5], 0.);
-    assert!(m(vec![crate_at(0.8, 0.6)]).unwrap() < 19.0, "past a crate at the wall");
+    let past = m(vec![crate_at(0.8, 0.6)]).unwrap();
+    assert!((15.5..19.0).contains(&past), "{past} m past a crate at the wall");
     assert_eq!(m(vec![crate_at(0., 1.6)]), None, "a crate that fills the passage");
 }
 

@@ -461,6 +461,8 @@ mod tests {
                 yaw_deg: 0.0,
                 role: "folk".into(),
                 perch_y: None,
+                hangs: None,
+                from: None,
             }],
         }
     }

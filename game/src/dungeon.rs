@@ -553,6 +553,13 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
     }
 }
 
+/// How high the roof hangs over a body that reaches `round` (m) and has its feet at `at` in a
+/// dungeon ([`solvane_areas::dungeon::Warren::drawn_roof`]).
+pub fn drawn_roof(continent: &Continent, at: [f32; 3], round: f32) -> Option<f32> {
+    let w = continent.dungeon_near([at[0], at[1] + 1.0, at[2]])?;
+    w.drawn_roof(at, round).map(|[low, _]| low)
+}
+
 /// Where the feet of a body the game moves itself (a mob, an animal) of
 /// height `tall` belong at `(x, z)`, its feet last at `y`: on the ground
 /// under it ([`ground_under`]), or afloat where the water is deeper than
@@ -1471,6 +1478,14 @@ mod tests {
         assert!(under_water > 5, "no hall lies under open water: {under_water}");
     }
 
+    /// Whoever waits under the roof has one over it that is high enough to drop from, not so high
+    /// that nobody sees it, and level enough to cling to.
+    fn hangs_under_a_roof(w: &Warren, at: [f32; 3], camp: &str) {
+        let [low, spread] = w.drawn_roof(at, 0.7).unwrap_or_else(|| panic!("{camp}: no roof over {at:?}"));
+        assert!((4.2..=16.).contains(&(low - at[1])), "{camp}: the roof is {} m over {at:?}", low - at[1]);
+        assert!(spread <= 1., "{camp}: the roof over {at:?} falls {spread} m within a body's reach");
+    }
+
     /// Every mob of every dungeon camp finds a floor near its camp's height
     /// (the game refuses to start otherwise).
     #[test]
@@ -1514,6 +1529,9 @@ mod tests {
                         .unwrap_or_else(|e| panic!("{}", camp.floor_error(i, e)));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
                     clear_of_pillars(&w.pillars(), [x, f, z], &camp.id);
+                    if camp.mobs[i].hangs.is_some() {
+                        hangs_under_a_roof(w, [x, f, z], &camp.id);
+                    }
                 }
                 // A patrol's every point stands on its own floor.
                 if let Some(p) = &camp.patrol {
