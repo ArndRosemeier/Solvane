@@ -58,6 +58,16 @@
   ],
   "holders": [
     {
+      "note": "The Last Lecture lies bare at low water only: by night they come back to their seats, by day somebody looks for what the college was rich in.",
+      "place": "last_lecture",
+      "offset_m": [0, 5.5],
+      "who": [
+        {"recipe": "reef_reading", "weight": 3, "sign": "the_dead"},
+        {"recipe": "reef_stash", "weight": 2, "active": ["low_water"], "sign": "robbers"}
+      ],
+      "empty": 1
+    },
+    {
       "note": "What is left of the College's outer walls. The tide says who has them.",
       "kind": "wall_stub",
       "most": 2,
@@ -170,6 +180,17 @@
     ]
   },
   "trails": [
+    {
+      "id": "where_the_island_dug",
+      "note": "Nobody's Island comes ashore to lay, covers it well and leaves a furrow a cart could use.",
+      "maker": "nobodys_island",
+      "prints": ["drag", "slither"], "signs": ["twig"],
+      "cunning": "easy",
+      "length_m": 220,
+      "to": [[2870, 5290], [3060, 6010], [2560, 6440]],
+      "leads": {"buried": "Nest of the walking island"},
+      "fills_h": 96
+    },
     {
       "id": "dry_cave_crate",
       "note": "Out of the caves at low water, with something heavy.",

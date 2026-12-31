@@ -27,6 +27,7 @@ Goats climb the cliffs; harpies, pumas and griffins live off them. Everything co
 
 ## Places that change hands
 
+**The Last Lecture** (below): scholars in their seats by night, corsairs with a spade at low water by day, or only the twelve who are always there.
 What is left of the College's outer walls (2) and rocks one can sit behind (2). At low water corsairs stow things there, at high water a raid gathers there, a scholar reads there or a puma sleeps there, or nobody.
 
 ## What crosses the hook (`great`, on three days in ten)
@@ -42,9 +43,22 @@ What is left of the College's outer walls (2) and rocks one can sit behind (2). 
 | Trail | Cunning | Leads to |
 | --- | --- | --- |
 | Boots and something heavy, dragged | easy | A Red-Sail sea chest, buried |
+| A furrow a cart could use | easy | Where Nobody's Island came ashore to lay: her nest, dug under |
 | Wet claws | easy | Where a raid gathers |
 | One big cat, with blood | sharp | **Plumstone** (33), the orchard thief |
 | Boots in a hurry | rare | A satchel of the College, buried |
+
+## Two sights
+
+**The Tide Organ** (2970, 5738; pocket `tide_organ`), 270 m west of Auntie's Acre on the strand under the cliff. Eleven marble pipes in green bronze, ten metres
+high, two broken. While the sea comes in (about one to half past three, by day and by night) it pushes the air up through them and one hears it 400 m away, in the town too: the raiders come with
+that water. Whoever has learned that has a clock for the whole coast (`tide_organ` in the emitters of `data/sounds.json`; two generated chords).
+
+**The Last Lecture** (2780, 5160; pocket `last_lecture`), on the bar between the main land and the small island in the north-west. A half-round lecture hall of the
+College of the Tide: seven sections of marble benches round a desk, columns behind them. Twelve of the drowned still sit there with a book. High water covers the first three rows, low water lays
+the hall bare, and then one can also walk across to the island.
+
+The models are AssetGenerator's `tools/props/tide_hall.py` (benches, desk, columns) and the generated `prop_tide_organ` and `prop_drowned_listener`.
 
 ## The walks, before and after
 
@@ -60,4 +74,4 @@ Every class wins all 24 ordinary fights alone (`combat-sim --region`).
 ## Open
 
 - Nobody has played it.
-- Still to come: a drowned lecture hall that low water lays bare, and a ship upside down among the orchids.
+- Nobody has heard the organ in the game; its chords were judged by their pictures only.

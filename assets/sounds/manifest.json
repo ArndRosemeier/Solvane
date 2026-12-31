@@ -1110,6 +1110,22 @@
    "take": "ambience/swoop_cry.t2",
    "mode": "one"
   },
+  "ambience/tide_organ_1.ogg": {
+   "seconds": 28.0,
+   "peak_db": -14.4,
+   "rms_db": -26.7,
+   "prompt": "The sound of an enormous ancient sea organ on a cliff, the rising tide pushing air through long marble pipes: a slow deep moaning chord of several low hollow notes swells up, breathy wind in the pipes, holds, then sinks and fades away, no melody, no voice, no voices, no melody, no music",
+   "take": "ambience/tide_organ.t1",
+   "mode": "one"
+  },
+  "ambience/tide_organ_2.ogg": {
+   "seconds": 28.0,
+   "peak_db": -14.2,
+   "rms_db": -26.1,
+   "prompt": "The sound of an enormous ancient sea organ on a cliff, the rising tide pushing air through long marble pipes: a slow deep moaning chord of several low hollow notes swells up, breathy wind in the pipes, holds, then sinks and fades away, no melody, no voice, no voices, no melody, no music",
+   "take": "ambience/tide_organ.t2",
+   "mode": "one"
+  },
   "ambience/torch_1.ogg": {
    "seconds": 10.1,
    "peak_db": -12.1,
