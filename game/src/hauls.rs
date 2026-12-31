@@ -76,17 +76,7 @@ impl HaulsShown {
 
     /// Once a frame, after the mobs have moved. `body` gives the body of a unit that has one.
     pub fn update<'a>(&mut self, world: &mut World, host: &Host, body: impl Fn(UnitId) -> Option<Carrier<'a>>) -> EngineResult<()> {
-<<<<<<< HEAD
-        let mut firsts = BTreeMap::new();
-        for m in host.mobs() {
-            if let Some(haul) = host.camps()[m.camp].carried() {
-                firsts.entry(m.camp).or_insert((m, haul));
-            }
-        }
-        for (m, haul) in firsts.into_values() {
-=======
         for (m, haul) in firsts(host) {
->>>>>>> origin/main
             let unit = host.fight().unit(m.unit);
             let fights = unit.engaged() || m.dead_since.is_some();
             let load = self.loads.entry(m.unit).or_insert(Load { leg: Leg::Out, on: None });
@@ -139,7 +129,7 @@ fn firsts(host: &Host) -> impl Iterator<Item = (&Mob, &Haul)> {
     let mut firsts = BTreeMap::new();
     for m in host.mobs() {
         let camp = host.camps().get(m.camp);
-        if let Some(haul) = camp.and_then(|c| c.crew.as_ref()?.haul.as_ref()) {
+        if let Some(haul) = camp.and_then(|c| c.carried()) {
             firsts.entry(m.camp).or_insert((m, haul));
         }
     }

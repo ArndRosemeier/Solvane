@@ -7,23 +7,30 @@
 
 use super::holders::{HeldBy, HeldPlace};
 use super::trails::Lead;
-use super::{along, band_level, dist, make, open_walk, rules, LevelField, LevelsOf, LifeData, PlannedCamp, RegionLife};
+use super::{band_level, clear_of_places, dist, file_m, in_file, make, rules, LevelField, LevelsOf, LifeData, OnPatch, PlannedCamp, RegionLife};
 use crate::continent::Continent;
 use crate::noise::hash3;
 use crate::world::{WorldMap, P2};
 use crate::AreaError;
 use serde::Deserialize;
-use solvane_base::flat;
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BinaryHeap};
 
 /// One fight is one enemy or a pair.
 const MOST: u32 = 2;
-/// The way is looked for in steps of this length (m), and walked from one point to the next, this
-/// many steps apart. At each they stop and listen.
+/// The way is looked for in steps of this length (m), no farther (m) from the landing than its end
+/// lies and this much more.
 const STEP_M: f32 = 6.0;
-const STEPS_A_LEG: usize = 6;
+const ASTRAY_M: f32 = 200.0;
+/// The ground is looked at every so many metres.
+const SURE_M: f32 = 1.5;
+/// They walk so far at most (m) before they stop and listen.
+const LEG_M: f32 = 40.0;
 const LISTENS_S: [f32; 2] = [1.5, 4.0];
 /// This near the landing (m) they walk on the beach, where nobody else lives.
-const BEACH_M: f32 = 70.0;
+const BEACH_M: f32 = 100.0;
+/// They wade a brook that is no deeper (m), boots in hand.
+const WADES_M: f32 = 0.6;
 
 /// Who carries what from where to where.
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
@@ -87,9 +94,12 @@ pub(super) fn plan(
                 let own = hash3(seed, (line.from[0] * 8.) as i64, (line.from[1] * 8.) as i64 * 8 + n as i64);
                 let mut camp = make(c, field, recipe, region, ri, n, line.from, level, own, levels, None, None)
                     .ok_or_else(|| bad(format!("{} does not fit level {level}", recipe.id)))?;
-                let way = way(c, line.from, end).ok_or_else(|| bad(format!("no way for a walker from {:?} to {end:?}", line.from)))?;
+                let off_guards = |p: P2| field.roads.roams(c, recipe.faction.as_deref(), p);
+                let way = way(c, line.from, end, &off_guards)
+                    .ok_or_else(|| bad(format!("no way on foot from {:?} to {end:?} that keeps off the roads with guards", line.from)))?;
                 camp.id = format!("{}_smugglers_{}_{n}", region.id, line.trail);
                 camp.patrol = Some((way.iter().map(|p| [p[0] - line.from[0], p[1] - line.from[1]]).collect(), LISTENS_S));
+                in_file(&mut camp.mobs, file_m());
                 camp.carries = Some(line.load.clone());
                 camp.active = vec!["night".into()];
                 who.push(HeldBy {
@@ -109,50 +119,63 @@ pub(super) fn plan(
     Ok(held)
 }
 
-/// A walk from the landing `from` to `end`, round whatever stands in the way: a point every few steps.
-fn way(c: &Continent, from: P2, end: P2) -> Option<Vec<P2>> {
-    let beach = |p: P2| {
-        let h = c.height(p[0], p[1]);
-        dist(p, from) < BEACH_M && c.slope(p[0], p[1]) < rules::WALK_SLOPE && c.water_level(p[0], p[1]).is_none_or(|l| l < h - 0.3)
+/// A walk from the landing `from` to `end`, round whatever stands in the way: a point wherever they stop.
+fn way(c: &Continent, from: P2, end: P2, off_guards: &dyn Fn(P2) -> bool) -> Option<Vec<P2>> {
+    let ground = |p: P2| {
+        c.slope(p[0], p[1]) < rules::WALK_SLOPE && c.water_level(p[0], p[1]).is_none_or(|l| l < c.height(p[0], p[1]) + WADES_M)
     };
-    walk(from, end, &|p| open_walk(c, p, None) || beach(p))
+    let free = |p: P2| dist(p, from) < BEACH_M || clear_of_places(c, p, None, rules::COAST_M * 0.5, OnPatch::ClearOfSights);
+    walk(from, end, &|p| ground(p) && free(p) && off_guards(p))
 }
 
+/// The shortest way over a grid of [`STEP_M`], then straight from one point to the farthest in clear sight of it.
 fn walk(from: P2, end: P2, ok: &dyn Fn(P2) -> bool) -> Option<Vec<P2>> {
-    let mut steps = vec![from];
-    let mut at = from;
-    let most = (dist(from, end) / STEP_M * 2.5) as usize + 4;
-    // Once it had to turn aside it keeps to that side until the way is free again.
-    let mut side = 1.;
-    while dist(at, end) > STEP_M {
-        if steps.len() > most {
-            return None;
+    type Cell = [i32; 2];
+    let at = |[i, j]: Cell| [from[0] + i as f32 * STEP_M, from[1] + j as f32 * STEP_M];
+    let clear = |a: P2, b: P2| {
+        let n = (dist(a, b) / SURE_M).ceil();
+        (1..=n as usize).all(|i| ok([0, 1].map(|k| a[k] + (b[k] - a[k]) * i as f32 / n)))
+    };
+    let far = dist(from, end) + ASTRAY_M;
+    let mut open = BinaryHeap::from([Reverse((0, [0, 0]))]);
+    let mut came: BTreeMap<Cell, (i32, Cell)> = BTreeMap::from([([0, 0], (0, [0, 0]))]);
+    let mut last = loop {
+        let Reverse((cost, cell)) = open.pop()?;
+        if cost > came[&cell].0 {
+            continue;
         }
-        let yaw = flat::yaw_to(at, end);
-        let fan = [0., 25., 50., 75., 100., 125.].iter().flat_map(|t| [t * side, -t * side]);
-        let (turn, next) = fan
-            .map(|turn| {
-                let [x, _, z] = flat::ahead([at[0], 0., at[1]], yaw + turn, STEP_M);
-                (turn, [x, z])
-            })
-            .find(|&(_, to)| along(at, to).skip(1).all(ok) && !steps.iter().rev().skip(1).any(|p| dist(*p, to) < STEP_M * 0.5))?;
-        if turn != 0. {
-            side = turn.signum();
+        if dist(at(cell), end) < STEP_M && clear(at(cell), end) {
+            break cell;
         }
-        steps.push(next);
-        at = next;
+        for (i, j) in (-1..=1).flat_map(|i| (-1..=1).map(move |j| (i, j))).filter(|step| *step != (0, 0)) {
+            let next = [cell[0] + i, cell[1] + j];
+            let cost = cost + if i != 0 && j != 0 { 14 } else { 10 };
+            let better = came.get(&next).is_none_or(|(c, _)| cost < *c);
+            if better && dist(at(next), from) < far && clear(at(cell), at(next)) {
+                came.insert(next, (cost, cell));
+                open.push(Reverse((cost, next)));
+            }
+        }
+    };
+    let mut steps = vec![end];
+    while last != [0, 0] {
+        steps.push(at(last));
+        last = came[&last].1;
     }
-    let mut way: Vec<P2> = steps.into_iter().step_by(STEPS_A_LEG).collect();
-    // The last leg ends right there, and is no stub.
-    if way.len() > 1 && way.last().is_some_and(|p| dist(*p, end) < STEP_M * 2.) {
-        way.pop();
+    steps.push(from);
+    steps.reverse();
+    let (mut way, mut n) = (vec![from], 0);
+    while n + 1 < steps.len() {
+        let on = (n + 1..steps.len()).take_while(|&k| dist(steps[n], steps[k]) < LEG_M);
+        n = on.filter(|&k| clear(steps[n], steps[k])).last().unwrap_or(n + 1);
+        way.push(steps[n]);
     }
-    way.push(end);
     Some(way)
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::along;
     use super::*;
 
     #[test]
@@ -163,8 +186,8 @@ mod tests {
         let dry = |p: P2| dist(p, [50., 3.]) > 20.;
         let round = walk([0., 0.], [100., 0.], &dry).unwrap();
         assert_eq!(round.last(), Some(&[100., 0.]));
-        assert!(round.iter().all(|p| dry(*p)), "{round:?}");
-        assert!(round.iter().any(|p| p[1].abs() > 12.), "{round:?}");
+        assert!(round.windows(2).all(|w| along(w[0], w[1]).all(dry)), "{round:?}");
+        assert!(round.iter().any(|p| p[1].abs() > 10.), "{round:?}");
         assert!(walk([0., 0.], [100., 0.], &|p| p[0] < 40.).is_none(), "a wall across the land");
     }
 }

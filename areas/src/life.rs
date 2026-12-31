@@ -2264,6 +2264,17 @@ pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
             .is_none_or(|r| r.distance > r.width_m)
 }
 
+/// The places of a patrol's people in the file: two abreast, staggered, `f` metres apart.
+fn in_file(mobs: &mut [PlannedMob], f: f32) {
+    for (i, m) in mobs.iter_mut().enumerate() {
+        m.at = [
+            if i % 2 == 1 { f * 0.65 } else { 0.0 },
+            (i / 2) as f32 * f + (i % 2) as f32 * f * 0.35,
+        ];
+        m.yaw_deg = 0.0;
+    }
+}
+
 /// Land a walker may cross, roads included: off the coast and authored
 /// maps, clear of towns and places, not too steep, dry.
 pub fn open_walk(continent: &Continent, p: P2, home: Option<&str>) -> bool {
@@ -2686,14 +2697,7 @@ pub(crate) fn make(
     });
     let patrol = match &recipe.patrol {
         Some(p) => {
-            // Its places in the file: two abreast, staggered, `file_m` apart.
-            let f = p.file_m;
-            for (i, m) in mobs.iter_mut().enumerate() {
-                m.at = [
-                    if i % 2 == 1 { f * 0.65 } else { 0.0 },
-                    (i / 2) as f32 * f + (i % 2) as f32 * f * 0.35,
-                ];
-            }
+            in_file(&mut mobs, p.file_m);
             let own = |q: P2| field.takes(continent, lvl, q) && !continent.map.war_ground().near(q, 0.0);
             let walk = if p.road {
                 road_round(continent, at, p, &mut rng, &own)?

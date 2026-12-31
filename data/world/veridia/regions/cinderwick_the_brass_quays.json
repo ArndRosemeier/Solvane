@@ -430,7 +430,7 @@
       "prints": ["boot", "drag"],
       "signs": ["twig"],
       "cunning": "easy",
-      "to": [[-2000, 3300], [-2100, 3420], [-2050, 3500]],
+      "to": [[-2000, 3560], [-2100, 3420], [-2050, 3500]],
       "fills_h": 72,
       "leads": { "buried": "Smugglers' crate" }
     },

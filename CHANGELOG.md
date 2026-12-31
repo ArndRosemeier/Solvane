@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- By night smugglers carry crates from Contraband Cove inland, two of them with a lantern, and bury them at one of three places. Follow them without being seen
+  and you know where to dig.
+- What you dug up there is buried again after three days, with something else in it.
+- For makers: `smugglers` in a region's file and `fills_h` on a trail ([docs/overland/traps.md](docs/overland/traps.md)).
+
 ## 1.317 (2026-12-31)
 
 - The world map shows the hills round Vael-Root as they are since 1.312: lower, and one can walk over them.

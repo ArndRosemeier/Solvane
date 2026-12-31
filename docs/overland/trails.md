@@ -49,7 +49,8 @@ is gone for 6 (18 real minutes), then is made anew (`data/world/trails.json`).
 - `buried`: a heap of turned earth at **every** end, for everybody to see and dig up, once in a
   world: a piece of gear for the level of the land, two where the trail is `rare`. The trail
   passes over what was dug up, and is gone when all was. So give it an end more than you
-  think you need, and none beside a road.
+  think you need, and none beside a road. With `"fills_h": 72` something else is buried at every
+  dug-up end each 72 hours of the game's clock (12 or more), once nobody is within 150 m.
 - `named`: the beast comes when somebody is within 420 m of the end, and leaves with its trail
   once nobody is near. It must not stand in `rares.json` as well: take it out there.
 - `lair`: a camp of that recipe, on the same terms.
