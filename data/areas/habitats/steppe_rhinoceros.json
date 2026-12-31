@@ -1,0 +1,22 @@
+{
+  "note": "It grazes the open grass by day and wallows wherever mud is left.",
+  "homes": {
+    "waterhole": 1.0,
+    "meadow": 0.6,
+    "dry_wash": 0.4,
+    "acacia_island": 0.4
+  },
+  "water_m": 900,
+  "avoids": {
+    "town": 200,
+    "road": 50,
+    "camp": 120
+  },
+  "slope": [0, 0.22],
+  "territory_m": 240,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.85
+}

@@ -1,0 +1,22 @@
+{
+  "note": "A dredger on the way from one hole to the next, with a lamp after dark.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.6
+  },
+  "avoids": {
+    "town": 180,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 190,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.8
+}

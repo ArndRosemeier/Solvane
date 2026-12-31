@@ -1548,6 +1548,22 @@
       "note": "Long-snouted beasts under copper plates that eat ore, rails and armour. What they gnaw protects less for a while."
     },
     {
+      "id": "beetle",
+      "name": "Stag beetle",
+      "pace": "heavy",
+      "tags": ["beast", "insect", "beetle"],
+      "hp": 1.25,
+      "damage": 0.95,
+      "damage_type": "blunt",
+      "weakness": { "cold": 1.15 },
+      "abilities": [
+        { "id": "antler_toss", "name": "Antler Toss", "level": 1, "cast": 1.7, "cooldown": 15, "effects": { "damage": { "amount": { "weapon": 1.2 }, "type": "blunt" }, "movement": { "knockback": 7 } } },
+        { "id": "antler_clamp", "name": "Clamp", "level": 1, "cooldown": 18, "effects": { "damage": { "amount": { "weapon": 0.5 }, "type": "blunt" }, "statuses": [{ "id": "clamped", "duration": 6, "tags": ["snare"], "mods": [{ "stat": "move_speed_pct", "value": -0.35 }] }] } }
+      ],
+      "rotation": [{ "ability": "antler_toss" }, { "ability": "antler_clamp" }],
+      "note": "Stag beetles as large as cattle: slow, hard, and what stands between their antlers for 1.7 s flies. One can walk away from them."
+    },
+    {
       "id": "crawler",
       "name": "Crab or crawling bug",
       "pace": "heavy",

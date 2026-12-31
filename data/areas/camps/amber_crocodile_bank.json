@@ -1,0 +1,15 @@
+{
+  "note": "One river crocodile on the bank or just under the water. One at a time: whoever swims or wades here did not choose the fight.",
+  "id": "amber_crocodile_bank",
+  "name": "River crocodiles",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "river_crocodile",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

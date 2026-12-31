@@ -1,0 +1,37 @@
+{
+  "note": "Wolves with the silver in their blood, alone or two. They go for everything, other beasts too.",
+  "id": "deep_sick_wolves",
+  "name": "Sick wolves",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      60
+    ],
+    "pause_s": [
+      14,
+      36
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "grey_wolf",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "grey_wolf",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

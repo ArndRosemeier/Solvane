@@ -1,0 +1,24 @@
+{
+  "note": "Mist-wraiths rise by ponds and banks at night.",
+  "homes": {
+    "marsh_bank": 1.0,
+    "pond": 0.8,
+    "meadow": 0.4
+  },
+  "water_m": 40,
+  "avoids": {
+    "town": 250,
+    "road": 20,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.3
+  ],
+  "territory_m": 180,
+  "way": "haunt",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.8
+}

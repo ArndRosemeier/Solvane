@@ -1,0 +1,30 @@
+{
+  "note": "A mammoth at the green edge of a basin. It minds nobody who does not mind it, and the hunters mind who does.",
+  "id": "browsing_mammoths",
+  "name": "Mammoth",
+  "mobs": [
+    {
+      "creature": "shaggy_mammoth",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      45
+    ],
+    "pause_s": [
+      40,
+      90
+    ],
+    "file_m": 2.0
+  },
+  "spread_m": 9.0
+}

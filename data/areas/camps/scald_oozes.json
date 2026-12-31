@@ -1,0 +1,29 @@
+{
+  "note": "A scald ooze keeps to the warm wet ground, where one takes it for a pool.",
+  "id": "scald_oozes",
+  "name": "Scald ooze",
+  "mobs": [
+    {
+      "creature": "scald_ooze",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      12,
+      28
+    ],
+    "pause_s": [
+      15,
+      40
+    ],
+    "file_m": 2.0
+  }
+}

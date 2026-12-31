@@ -1,0 +1,26 @@
+{
+  "note": "Wherever there may still be linen, by day. At night its owners come.",
+  "homes": {
+    "wall_stub": 1,
+    "barrow": 0.8,
+    "cairn": 0.7,
+    "copse": 0.6,
+    "glade": 0.4,
+    "fallen_giant": 0.5,
+    "meadow": 0.3
+  },
+  "avoids": {
+    "town": 250,
+    "road": 30,
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 300,
+  "way": "camp",
+  "active": [
+    "day"
+  ]
+}

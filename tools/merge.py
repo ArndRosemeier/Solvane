@@ -55,17 +55,35 @@ def git_ok(*args: str) -> bool:
 
 
 def api(path: str, method: str = "GET", **fields: object) -> tuple[int, dict]:
-    """GitHub's answer: the HTTP status (0 when it never answered) and its JSON."""
+    """GitHub's answer: the HTTP status (0 when it never answered) and its JSON. A question it
+    stumbles over (no answer, a server error, a page of HTML) is asked again a few times."""
+    answer = (0, {})
+    for wait in (0, 2, 5, 15) if method == "GET" else (0,):
+        time.sleep(wait)
+        answer = ask(path, method, fields)
+        if 0 < answer[0] < 500:
+            break
+    return answer
+
+
+def ask(path: str, method: str, fields: dict) -> tuple[int, dict]:
     cmd = ["gh", "api", "-i", "-X", method, f"repos/{repo()}/{path}", "--input", "-"]
     body = json.dumps(fields) if fields else ""
     if method == "GET":
         cmd = cmd[:-2]
     out = subprocess.run(cmd, cwd=ROOT, input=body, capture_output=True, text=True, encoding="utf-8")
-    head, _, text = out.stdout.replace("\r\n", "\n").partition("\n\n")
+    return read(out.stdout, out.stderr)
+
+
+def read(said: str, errors: str) -> tuple[int, dict]:
+    head, _, text = said.replace("\r\n", "\n").partition("\n\n")
     status = re.match(r"HTTP/\S+ (\d+)", head)
     if not status:
-        return 0, {"message": out.stderr.strip()}
-    return int(status[1]), json.loads(text) if text.strip() else {}
+        return 0, {"message": errors.strip()}
+    try:
+        return int(status[1]), json.loads(text) if text.strip() else {}
+    except json.JSONDecodeError:
+        return 0, {"message": f"{status[1]} and no JSON: {text.strip()[:120]}"}
 
 
 def must(answer: tuple[int, dict], what: str) -> dict:

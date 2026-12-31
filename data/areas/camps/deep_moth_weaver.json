@@ -1,0 +1,15 @@
+{
+  "note": "A moth-weaver sits still by her thread. The webs round about are hers.",
+  "id": "deep_moth_weaver",
+  "name": "Moth-weaver",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "moth_weaver",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

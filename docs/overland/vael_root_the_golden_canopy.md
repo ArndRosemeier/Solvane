@@ -19,6 +19,9 @@ recipes `vael_*` in `data/areas/camps/` and `habitats/`.
 | Boiling places | always | A boiler and a thief who stay put. The snares nearby are theirs |
 | Bough-weavers on silk | always | One under a giant's crown, head down, its larder of cocoons beside it. The threads are its sign |
 
+**What feeds on amber shines by night**: the sprites, the weavers and their young carry an amber light, seen from up to 45 m (`glowing` in `data/perception.json`, the light in
+`data/looks/creatures.json`). So the wood is dark, and still nobody jumps out of it unseen.
+
 No wolves: the neighbours have them. Everything comes alone or in twos.
 
 ## The land
@@ -64,11 +67,16 @@ thieves by day, sprites by night, a weaver or a bear at any hour, or nobody. Its
 
 | | Before (1.299) | After |
 | --- | --- | --- |
-| Hidden threats on a walk | 4 to 6 | 0 |
-| Enemies at once | up to 6 | 2, on 3 of 12 walks 3 |
-| Kinds one meets | 3 | 9 |
-| Level of the land one crosses | 3 to 4 | 6 to 7 on the long ways |
-| New the next day | 0 to 9% | 0 to 6%: the wild itself has to move on first (order D) |
+| Hidden threats on a walk | 4 to 6 | 0 or 1 (a snare or a weaver on silk) |
+| Enemies at once | up to 6 | 2, on 1 of 12 walks 3 |
+| Kinds one meets | 3 | 10 |
+| Level of the land one crosses | 3 to 4 | 7 on the long ways |
+| New the next day | 0 to 9% | 29 to 47% |
+| Came out of the dark before one saw them, on 12 walks | | 4 times (12 before they shone) |
+
+At low density the walks meet about a third of the groups and the nights get lonely (up to 5 minutes with nobody in sight); at high density
+a fifth more, never more than 3 at once. Every class wins all 26 ordinary fights alone (`combat-sim --region`). By night one still goes up to
+230 s without an enemy in sight on one of the ways: that is the hill above the last groves, and quiet there is fine.
 
 ## Open
 

@@ -1,0 +1,28 @@
+{
+  "note": "A stag the Blight has swollen until it cracked. It is always alone, and in a bad temper (Ashen Marches alone).",
+  "id": "marches_stag",
+  "name": "Cracked stag",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      55
+    ],
+    "pause_s": [
+      12,
+      28
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "cracked_stag",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
