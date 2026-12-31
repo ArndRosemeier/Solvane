@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-Mirelle's Flooded Dig after its first pictures.
-
-- The pit is a place of work now: boards against the walls, plank ways for the spoil, heaps as high as a man, barrows and baskets.
-- In the hall that fell on its side the half columns of its walls lie along floor and roof, and the plaster has come off the stones. Coats still hang where the scholars slept.
-
 ## 1.250 (2026-12-31)
 
 - The Vault of the Pale Conclave after its first pictures: the dry garden grows lavender, foxgloves and poppies, and the shut door fills its ring.
