@@ -569,6 +569,10 @@ struct MobBody {
     rungs: bodies::climbs::OnRungs,
     /// Where it is between the roof it waits under and the floor.
     hung: bodies::hangs::Hung,
+    /// Where it is between its perch and a spot it sweeps over.
+    sweeps: bodies::sweeps::Sweeping,
+    /// Where it is between its shore and the water it lurks in.
+    dives: bodies::dives::Diving,
     /// What a humanoid holds (weapon meshes on its hands).
     held: Vec<EntityId>,
     /// A weapon still on its way into its hand.

@@ -252,7 +252,7 @@
       {"clip": "2h slash (3)", "part": [0.3, 1.6], "hit_s": 0.84},
       {"clip": "2h slash (4)", "part": [0.25, 1.45], "hit_s": 0.72}
     ]},
-    {"held": ["sword", "cleaver", "club", "thorn"], "carriage": {
+    {"held": ["sword", "cleaver", "club", "thorn", "spike", "lamp", "seal"], "carriage": {
       "stand": "1h unarmed idle", "carry": [-0.1, -0.5, 0.86], "looks": ["1h unarmed idle looking ver. 1", "1h unarmed idle looking ver. 2"],
       "guard": "1h idle", "taunts": ["1h taunt battlecry", "1h taunt chest thump"],
       "walk": "1h unarmed walk forward", "run": "mixamo running"

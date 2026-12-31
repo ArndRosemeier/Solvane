@@ -3,6 +3,75 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.259 (2026-12-31)
+
+- The Ziggurat of the Shattered Fang, fairer alone: priestesses of veteran strength no longer stand on the
+  main climb, only in the shale and on the north ascent, and both can be gone round. Young singers and guards have their places.
+
+## 1.258 (2026-12-31)
+
+**The Sky-Roost of Vaelryx made anew (level 52 to 60, at the Last Table Star-Circle in the Frozen Crown, 2.2 km north of Kraghold).** Drakes sit on the crags over the two open bridges and sweep down on whoever is on them. First comes the shadow, then the frost. Shoot one off its perch and its bridge is quiet.
+
+- The honour guard still keeps the host's table laid, and goes its rounds with a horn. Dragons are met one at a time now. At a higher monster density there are more of them.
+- Dragon eggs in the aerie and the egg cave hatch when one comes near, unless one is quicker.
+- The stones along both bridges can be seen now. They were always there, but nothing drew them.
+- Three hidden ways: the tunnel that giants dug under the mountain and never used, the hole of a guest who sat down to count the gold, and the brood's own crawl past the second bridge.
+- A new job from level 52: Arvi in Kraghold sends soup up the mountain every midwinter, and would like to know who eats it.
+
+## 1.257 (2026-12-31)
+
+The Vault of the Pale Conclave: the proctors on their round no longer brush the frame of their own door, and a copy that steps
+out of the third glass no longer stands in its shards.
+
+## 1.256 (2026-12-31)
+
+**The Veil of Flame made anew (level 60, behind the ring in the dragons' gallery).** Its smiths have great anvils that listen. A fight nearby makes one hum, and then it rings by itself, and the next smiths put down their work and come. Whoever stands at the anvil keeps it silent.
+
+- The first anvil is right beside the first two smiths, and calls only one more. The one in the square calls three groups, one after the other. The one in the hammer hall calls Kharn's strikers.
+- Fights are with one or two now, no longer with three. More come at a higher monster density.
+- Three hidden places: what eleven mages hung up behind the ring, a room for a king nobody ever had, and the way by which the founders carried their bells into the hall.
+- The mould house and the quench house were bare. Now bells are cast in one, and links for the chain cool in the other.
+- Seven caches and finds, where there were none.
+
+## 1.255 (2026-12-31)
+
+The Hall of the Frost-Thane (level 48 to 58) made anew: giants and berserkers fight over an empty throne.
+
+- **Two sides.** Skadi’s frost giants hold the south, Hrungnir’s berserkers the north. They fight at the gate and in front of the throne. Kill one of a side, and the other lets you be.
+- **The king is not on his throne.** A stair in the throne hall’s west arm goes down to the Long Stare, a hall of ice with a window over the fjord. Torvald stands there among the frozen thanes of old and stares at the dragons. Look closely at the others: at least one of them still breathes.
+- **Giants are heard before they are seen.** Their steps carry through two rooms, here and wherever else giants walk.
+- **A second way in:** a cleft on the shore of the fjord, below the window.
+- **Four hidden walls,** each with a sign that gives it away, and what was put behind them.
+
+## 1.254 (2026-12-31)
+
+- Vetch, Master of the Dues, can hold his seal: the game stopped where Vetch came into view.
+
+## 1.253 (2026-12-31)
+
+- The Ziggurat of the Shattered Fang after its first pictures: the shed skins hang in frayed strips
+  with long rips instead of square holes, none hangs over a lamp any more, and nothing blocks the
+  view of the table with the first skin, whose room the priests keep swept.
+
+## 1.252 (2026-12-31)
+
+Mirelle's Flooded Dig after its first pictures.
+
+- The pit is a place of work now: boards against the walls, plank ways for the spoil, heaps as high as a man, barrows and baskets.
+- In the hall that fell on its side the half columns of its walls lie along floor and roof, and the plaster has come off the stones. Coats still hang where the scholars slept.
+
+## 1.251 (2026-12-31)
+
+- The crier and the Rent Collector of the Below Market can hold their lamp and their spike now. The game stopped where they came into view.
+- In the Below Market a lamp of the counting house hangs from the roof, and the bills are pasted on the rock instead of before it.
+
+## 1.250 (2026-12-31)
+
+- The Vault of the Pale Conclave after its first pictures: the dry garden grows lavender, foxgloves and poppies, and the shut door fills its ring.
+- Its lectors now weaken and stare instead of flinging spells, its masters call lightning that one can break, and its sphinxes are no veterans any more: every class can
+  win nearly every ordinary fight there alone.
+- The door to the proctors' lodge stands free (a statue and its niche stood in the way), and the hounds of the Pyre-Fields no longer lie in the edge of their bed of ash.
+
 ## 1.249 (2026-12-31)
 
 The Sheared Spire: the Keepers' star charts lie on the floors they were set into instead of sinking into them, and the

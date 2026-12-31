@@ -313,6 +313,7 @@ pub(in crate::dungeon) fn prepare(
         done(room(w)?, batches)?;
     }
     done(mirrors::dead_glass(w)?, batches)?;
+    studies::herbs(w, batches)?;
     for room in ways::arches(w)? {
         done(room, batches)?;
     }

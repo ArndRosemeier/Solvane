@@ -6,6 +6,7 @@ use solvane_areas::noise::{fbm2, Rng};
 
 mod crown;
 mod rooms;
+mod siege;
 
 fn ice() -> Color {
     rgb(196, 220, 236)
@@ -62,7 +63,7 @@ pub(in crate::dungeon) fn prepare(
     let mut beds = vec![];
     let yard = Vec3::from_array(w.file().site.yard.at);
     type Build = fn(&mut Room, &Warren, Vec3) -> EngineResult<()>;
-    let rooms: [(&str, Build); 13] = [
+    let rooms: [(&str, Build); 16] = [
         ("", rooms::mouth),
         ("moult_hall", rooms::moult_hall),
         ("honor_hall", rooms::honor_hall),
@@ -76,12 +77,19 @@ pub(in crate::dungeon) fn prepare(
         ("winter_eye", crown::winter_eye),
         ("crown_rim", crown::crown_rim),
         ("bridges", rooms::bridges),
+        ("sappers_camp", siege::camp),
+        ("counting_nook", siege::nook),
+        ("climb", siege::climb),
     ];
     for (i, (id, make)) in rooms.into_iter().enumerate() {
-        // The gate and the bridges are laid out from the yard.
+        // The gate is laid out from the yard; the bridges and the giants' climb from the room they
+        // begin at, because nothing is drawn 200 m and more from its own origin.
+        let from = |room: &str| Ok::<_, EngineError>(Vec3::from_array(w.chamber_spot(room, [0., 0.]).map_err(bad)?.0));
         let p = match id {
-            "" | "bridges" => yard,
-            _ => Vec3::from_array(w.chamber_spot(id, [0., 0.]).map_err(bad)?.0),
+            "" => yard,
+            "bridges" => from("first_crag")?,
+            "climb" => from("sappers_camp")?,
+            _ => from(id)?,
         };
         let mut r = Room { w, at: p, m: Casting::default(), gold: Mesh::new(), husk: Mesh::new(), bones: Mesh::new(), snow: Mesh::new(), rng: Rng::new(w.file().seed ^ i as u64) };
         make(&mut r, w, p)?;

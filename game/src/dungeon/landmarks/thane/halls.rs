@@ -240,7 +240,8 @@ pub(super) fn throne(r: &mut Room) -> EngineResult<()> {
     for k in BOTH {
         r.fire_basket(v(12.4 * k, 0., 9.6), 4.6, 1.6)?;
         r.fire_basket(v(5.6 * k, 0., -24.), 3.4, 1.1)?;
-        r.m.banner(v(5.4 * k, 20., 25.2), 0., 3.2, rgb(42, 62, 104))?;
+        // Each company has hung its own colour beside the empty seat.
+        r.m.banner(v(5.4 * k, 20., 25.2), 0., 3.2, if k < 0. { rgb(58, 96, 158) } else { rgb(176, 74, 30) })?;
         // Its pole rests on two irons let into the wall behind.
         for side in BOTH {
             let x = 5.4 * k + 2. * side;
@@ -250,7 +251,7 @@ pub(super) fn throne(r: &mut Room) -> EngineResult<()> {
     r.m.lamps.push((seat + v(0., 9., -5.), rgb(150, 205, 255), 24., 26.));
     // Clear ice in tall slots behind the seat and down the arms of the cross:
     // the only windows in the hall.
-    for (x, z, low, high, wide) in [(0f32, 27.2f32, 9., 25., 1.5), (-5.2, 27.6, 7., 20., 1.1), (5.2, 27.6, 7., 20., 1.1), (-27., 4., 6., 18., 1.2), (-27., -4., 6., 18., 1.2), (27., 4., 6., 18., 1.2), (27., -4., 6., 18., 1.2)] {
+    for (x, z, low, high, wide) in [(0f32, 27.2f32, 9., 25., 1.5), (-5.2, 27.6, 7., 20., 1.1), (5.2, 27.6, 7., 20., 1.1), (-27., 9.4, 6., 18., 1.2), (-27., -8.6, 6., 18., 1.2), (27., 4., 6., 18., 1.2), (27., -4., 6., 18., 1.2)] {
         let across: Vec3 = if x.abs() > 20. { Z } else { X };
         for (off, cut) in [(0., 0.), (-0.62, 0.22), (0.62, 0.16)] {
             let foot = v(x, low + (high - low) * cut * 0.5, z) + across * (off * wide);

@@ -37,6 +37,7 @@ impl HazardZone {
             damage_per_tick: harm,
             foes_per_tick: Some(foes),
             push: None,
+            flies: None,
             escape_at: spots.first().copied().unwrap_or_default(),
             swims: spots.to_vec(),
             keeper: Some(keeper.into()),

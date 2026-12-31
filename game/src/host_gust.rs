@@ -16,7 +16,7 @@ impl Host {
         let now = self.time_s();
         let zones = self.mechanisms.hazard_sites.iter().flat_map(|s| &s.zones);
         let keepers = self.keepers();
-        let zones = zones.filter(|z| keepers.source(&z.spec).is_some());
+        let zones = zones.filter(|z| keepers.source(&z.spec, None).is_some());
         zones.map(|z| z.spec.carries(p.feet, now)).find(|v| *v != still).unwrap_or(still)
     }
 }
@@ -47,6 +47,7 @@ mod tests {
             damage_per_tick: 0.,
             foes_per_tick: None,
             push: Some([0., -4.]),
+            flies: None,
             escape_at: [8., 0., 0.],
             swims: vec![],
             keeper: None,

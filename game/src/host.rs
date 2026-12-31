@@ -35,6 +35,10 @@ mod flight;
 pub mod hangs;
 #[path = "host_censers.rs"]
 mod censers;
+#[path = "host_lurker.rs"]
+mod lurker;
+#[path = "host_sweeps.rs"]
+pub mod sweeps;
 #[path = "host_dark_hour.rs"]
 mod dark_hour;
 #[path = "host_arms.rs"]
