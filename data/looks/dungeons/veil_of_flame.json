@@ -1,6 +1,17 @@
 {
   "entrance_style": "veil",
   "views": {
+    "cloaks": {"eye": [-11995.4, 82.4, 1276.6], "look": [-11984.5, 81.2, 1284]},
+    "cloak_mouth": {"eye": [-11999, 82, 1246], "look": [-11991, 81.6, 1262]},
+    "king": {"eye": [-11995, 86, 926.5], "look": [-12005, 86, 921]},
+    "polish": {"eye": [-12007, 86, 918], "look": [-11995, 84.8, 927]},
+    "moulds": {"eye": [-11912, 99.4, 988], "look": [-11907, 98.6, 969]},
+    "bells": {"eye": [-11907, 99.4, 979], "look": [-11918, 98.6, 990]},
+    "quench": {"eye": [-11994, 101.4, 929], "look": [-12006, 100, 917]},
+    "casters": {"eye": [-11913.5, 106, 919], "look": [-11911, 105.4, 936]},
+    "hall_anvil": {"eye": [-11904, 106.6, 893], "look": [-11914, 105, 885]},
+    "square_anvil": {"eye": [-11948, 101, 967], "look": [-11955, 99, 960]},
+    "bucket_anvil": {"eye": [-12022, 82.4, 1134], "look": [-12030.5, 81, 1144]},
     "threshold": {"eye": [-11988, 86, 1229], "look": [-12004, 84, 1120]},
     "door": {"eye": [-12006, 82.8, 1227], "look": [-11999, 84, 1250]}, "toll": { "eye": [-12001, 83, 1068], "look": [-11993, 88, 1020] },
     "hammers": { "eye": [-11926, 108, 888], "look": [-11892, 111, 904] },
@@ -26,12 +37,48 @@
   "gloom": {"fill": [255, 200, 140], "strength": 0.1, "mist": [150, 110, 120], "mist_strength": 0.03, "mist_per_m": 0.014},
   "dressing": {
     "props": {
+      "tank": {"file": "works/quench_tank.glb"},
+      "crane": {"file": "works/ladle_crane.glb"},
+      "trough": {"file": "works/slag_trough.glb"},
+      "scrap": {"file": "works/scrap.glb"},
+      "bench": {"file": "works/bench.glb"},
+      "throne": {"file": "crown/prop_thane_throne.glb", "scale": 0.5},
+      "frost": {"file": "lights/prop_light_frost_rune_lantern.glb"},
+      "mat": {"file": "camps/prop_hide_rug.glb"},
+      "seat": {"file": "pockets/prop_half_log_bench.glb"},
+      "linen": {"file": "palace/palace_linen.glb"},
+      "basket": {"file": "palace/palace_basket.glb"},
+      "candles": {"file": "palace/palace_candelabrum.glb"},
+      "chair": {"file": "sovereign/furn_chair.glb"},
+      "table": {"file": "spire/inn_trestle_table.glb"},
+     
       "torch": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.5, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]},
       "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]}
     },
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 1200,
-    "places": []
+    "places": [
+      {"prop": "frost", "in": "cloakroom", "at": [-0.66, -0.63], "yaw_deg": 120, "scale": 1.0},
+      {"prop": "mat", "in": "cloakroom", "at": [0.0, -0.62], "yaw_deg": 0, "scale": 1.1},
+      {"prop": "seat", "in": "cloakroom", "at": [0.2, 0.1], "yaw_deg": 0, "scale": 1.0},
+      {"prop": "seat", "in": "cloakroom", "at": [0.2, -0.45], "yaw_deg": 0, "scale": 1.0},
+      {"prop": "table", "in": "cloakroom", "at": [-0.62, 0.12], "yaw_deg": 90, "scale": 1.0},
+      {"prop": "chair", "in": "cloakroom", "at": [-0.42, 0.0], "yaw_deg": -90, "scale": 1.0},
+      {"prop": "chair", "in": "cloakroom", "at": [-0.42, 0.25], "yaw_deg": -80, "scale": 1.0},
+      {"prop": "throne", "in": "kings_room", "at": [-0.42, -0.05], "yaw_deg": 90, "scale": 1.0},
+      {"prop": "basket", "in": "kings_room", "at": [-0.05, -0.42], "yaw_deg": 20, "scale": 1.0},
+      {"prop": "linen", "in": "kings_room", "at": [0.04, -0.5], "yaw_deg": 75, "scale": 1.0},
+      {"prop": "tank", "in": "quench_house", "at": [-0.36, -0.66], "yaw_deg": 25, "scale": 1.0},
+      {"prop": "tank", "in": "quench_house", "at": [0.36, -0.66], "yaw_deg": -25, "scale": 1.0},
+      {"prop": "tank", "in": "quench_house", "at": [0.02, 0.72], "yaw_deg": 180, "scale": 1.0},
+      {"prop": "scrap", "in": "quench_house", "at": [-0.6, -0.3], "yaw_deg": 40, "scale": 1.0},
+      {"prop": "crane", "in": "mould_house", "at": [0.42, 0.5], "yaw_deg": 0, "scale": 1.0},
+      {"prop": "trough", "in": "mould_house", "at": [0.06, 0.5], "yaw_deg": 90, "scale": 1.0},
+      {"prop": "scrap", "in": "mould_house", "at": [0.8, 0.1], "yaw_deg": 15, "scale": 1.0},
+      {"prop": "bench", "in": "mould_house", "at": [-0.84, -0.5], "yaw_deg": 90, "scale": 1.0}
+    ],
+    "unlit": ["cloakroom"],
+    "swept": ["cloakroom", "kings_room"]
   }
 }

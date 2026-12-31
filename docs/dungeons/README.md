@@ -24,7 +24,7 @@ Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few pa
 - **Delves.** Up to two packs per delve (`DELVE_WALKS`) walk an open passage to the doorway of the next room and back. The entrance, the overlook, rest rooms and the exit stay clear, and a walk turns short of a hazard or a sump.
 - **The walk** (`encounters/hollows/corridor.rs`). The walkers go in single file, 2.2 m apart. A walk is made only where the carve gives floor, head room and room for the body at every step (tried every 0.8 m), both ways and for each walker. It turns before its pull could reach another group (`link_radius` + 3.2 m), so every pull is still one the player chooses. A shorter walk (under 8 m) stays a post.
 - **The Ziggurat and the Vault.** Each has two patrols in `data/encounters/<place>.json`. Each pair walks the middle of a passage between two boss rooms and turns before either chamber.
-- **The Frost-Thane's hall and the Sky-Roost.** Three patrols and two, written with their floors in the same file: on the wall walk, on the ways from the mead hall and from the forge to the Oath Table, on the way from the honour guard's hall to the Aerie, and between the Gallery and the Winter Eye.
+- **The Frost-Thane's hall and the Sky-Roost.** Three patrols and one, written with their floors in the same file: on the wall walk, on the ways from the mead hall and from the forge to the Oath Table, and between the Gallery and the Winter Eye. The honour guard of the Roost goes its rounds as a [crew](crews.md).
 
 The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_life.rs`) sends every one of them out and back on the carved floor.
 

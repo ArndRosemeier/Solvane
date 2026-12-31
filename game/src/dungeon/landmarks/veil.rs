@@ -13,6 +13,7 @@ mod city;
 mod door;
 mod hall;
 mod heights;
+mod hidden;
 mod ironwork;
 mod stages;
 mod summit;
@@ -60,6 +61,8 @@ pub(super) fn prepare(w: &Warren, batches: &mut Batch, lamps: &mut Vec<Lamp>, so
     // It goes when it has been let go of.
     art.until.push((gold_chain(door::hand(realm, -1.), room("anchor")? + stages::shackle())?, FREED));
     door::raise(w, realm, batches, lamps, solids)?;
+    let indoors = hidden::furnish(works::Works::new(w, STONE, 2.1, batches, lamps, solids))?;
+    art.beds.extend(indoors.beds);
     Ok(art)
 }
 

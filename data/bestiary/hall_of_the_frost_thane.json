@@ -55,6 +55,8 @@
       ],
       "faction": "stoneborn_thanes"
     },
+    {"id": "obsidian_carl", "name": "Obsidian carl", "family": "giant", "levels": [50, 58], "rank": "standard", "where": ["hall_of_the_frost_thane"], "faction": "stoneborn_thanes", "note": "The rank and file of Hrungnir’s berserkers. A berserker is one who has already lost his temper."},
+    {"id": "frozen_thane", "name": "Frozen thane", "family": "giant", "levels": [55, 58], "rank": "standard", "where": ["hall_of_the_frost_thane"], "faction": "stoneborn_thanes", "note": "One of the old thanes who stand in the Long Stare. Its breath still smokes. The breath of the others stopped long ago."},
     {
       "id": "glacier_golem",
       "name": "Runic glacier-golem",

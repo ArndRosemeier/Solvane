@@ -350,7 +350,7 @@
    ],
    "mobs": [
     {
-     "creature": "veil_spawn",
+     "creature": "fang_shield_sworn",
      "level": 46,
      "at": [
       0,
@@ -370,7 +370,7 @@
    ],
    "mobs": [
     {
-     "creature": "naga_priestess",
+     "creature": "fang_shield_sworn",
      "level": 45,
      "at": [
       0,
@@ -389,7 +389,7 @@
    ],
    "mobs": [
     {
-     "creature": "veil_spawn",
+     "creature": "emerald_basilisk",
      "level": 46,
      "at": [
       0,
@@ -467,7 +467,7 @@
    "y": 72,
    "mobs": [
     {
-     "creature": "naga_priestess",
+     "creature": "fang_coil_singer",
      "level": 40,
      "at": [
       0,
@@ -565,7 +565,7 @@
      "yaw_deg": 20
     },
     {
-     "creature": "fang_shield_sworn",
+     "creature": "scale_kin_spear_guard",
      "level": 42,
      "at": [
       4,
@@ -585,7 +585,7 @@
    "y": 97,
    "mobs": [
     {
-     "creature": "naga_priestess",
+     "creature": "fang_coil_singer",
      "level": 46,
      "at": [
       0,
@@ -604,7 +604,7 @@
    ],
    "mobs": [
     {
-     "creature": "naga_priestess",
+     "creature": "fang_coil_singer",
      "level": 46,
      "at": [
       0,
