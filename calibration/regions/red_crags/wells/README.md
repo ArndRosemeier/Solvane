@@ -22,3 +22,12 @@ Every prompt began with:
 ## The models
 
 `prop_clan_well`, `prop_shaft_lid` and `prop_shaft_open`: AssetGenerator, `tools/props/clan_wells.py`.
+
+## Paint-overs (`reference/`)
+
+`eleventh_cup`, `drum_well` and `widows_bucket` repaint the game's own frames of 2026-12-31 (hour 15.5, `calibration/continent`,
+`CONT_VIEW=shot_list`), with `meta/muse-image-2` and the frame as `--ref`: "Repaint this same frame, same camera, keep every shape in its
+place", asking for chipped well stones with rope grooves, cracked mud, tracks to the well, gravel in many sizes, twigs, bones, and rubble at the
+foot of the buttes.
+
+What they still have that the game does not: rubble at the foot of the buttes, a lighter and more worn rim on the well, and tracks trodden to it.

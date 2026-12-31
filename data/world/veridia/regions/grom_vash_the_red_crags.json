@@ -372,11 +372,6 @@
       "kind": "pit",
       "owner": "blood_fang_outcamp",
       "per_km2": 0.5
-    },
-    {
-      "kind": "snare",
-      "owner": "duskfang_bivouac",
-      "per_km2": 0.3
     }
   ],
   "ambushes": [

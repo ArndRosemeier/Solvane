@@ -15,7 +15,7 @@ hyenas follow whoever wins. By the [principles](PRINCIPLES.md); the region's fil
 | **Noontide**, a scorpion 4.8 m high, on some clear days; or a warthog trek, or a clan that moves its camp | anywhere in the wild | `great`; its steps are felt from 90 m (`treads` in `data/sounds.json`) |
 | Steam vents | by the Ochre Springs | `vents` |
 | Six trails: three easy or sharp ones to buried water money, a well and Torn-Lip; a scorpion's to its lair; two that a thief alone reads at first | both halves of the region | `trails` |
-| Pits by the exiles' camps, snares by the Duskfang's, a dead horse by the way with two behind it | few, 300 m apart | `traps`, `ambushes` |
+| Pits by the exiles' camps, a dead horse by the way with two behind it | few, 300 m apart | `traps`, `ambushes` |
 
 Vultures circle here instead of crows.
 
