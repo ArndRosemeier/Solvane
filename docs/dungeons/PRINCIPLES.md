@@ -191,7 +191,7 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 
 **Old checks may defend old rules.** For example, a test in `game/src/encounters/hollows.rs` demands that groups stand far apart and that patrols turn round before they meet another group. Where a check contradicts a principle, change the check and say so. Never weaken one that guards floors, bodies, flicker or saved games.
 
-**Doors to replace first.** In the dungeon files, nine doors open from a lever, wheel or rope 22 to 108 m away: two in the Sunken Forge of Bel-Khaz and one each in the Cinderwick Under-Vaults, Crocodile Bend Sinkhole, Griffin Shelf, the Mist Ferry Cellars, the Quarry of Ur-Korrath, Split-Tooth Ravine and the Undercroft Cisterns.
+**Doors to replace first.** In the dungeon files, seven doors open from a lever, wheel or rope 22 to 108 m away: two in the Sunken Forge of Bel-Khaz and one each in the Cinderwick Under-Vaults, Griffin Shelf, the Mist Ferry Cellars, the Quarry of Ur-Korrath and the Undercroft Cisterns.
 
 ## When it is done
 

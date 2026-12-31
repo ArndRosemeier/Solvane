@@ -498,6 +498,8 @@ The Valen has been trying to straighten Crocodile Bend for as long as there have
 
 The caves are as warm as a kitchen, for reasons nobody has stayed to look into, and the crocodiles had been laying in them for centuries. The drovers' favourite, Gnarljaw, hatched here. So did his mother. Old Mother Bend is thought to have been full grown when the Guild signed for the Causeway, and she keeps to the lowest cave, on a mudbank, beside a pool the colour of a wine bottle. She does not hunt. Things are brought.
 
+The bank has fallen in before. In 409 AS, a year before the Guild began to buy them out, one of the toll-gangs of the Valen built its strongroom here, on what looked like the firmest ground on the river, and lost the strongroom, the tolls and the toll-keeper in one night. The Guild's books still carry the sum as "outstanding".
+
 An angler from Millwright's Crossing has fished the sinkhole every week since it opened, and he keeps his tally in a willow root. He has lost ten boots. He describes the fishing as excellent.
 
 > I measured the largest one from nose to tail, by eye, from the top of the bank, going backwards. I make it eleven paces. They were long paces, and towards the end they were not paces so much as a decision.
