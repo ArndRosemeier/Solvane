@@ -147,6 +147,10 @@ def weigher(p, hand, axis, crown):
         ring = [middle + [math.cos(t) * 0.033, math.sin(t) * 0.033, 0] for t in (math.tau * k / 10 for k in range(10))]
         for k in range(10):
             p.rod("brass", "head", ring[k], ring[(k + 1) % 10], 0.005, 0.005, 4)
+    apron(p)
+
+
+def apron(p, look="leather"):
     rows = [(1.36, 0.1, 0.155, "chest"), (1.2, 0.13, 0.18, "chest"), (1.04, 0.19, 0.16, "hips"), (0.88, 0.21, 0.17, "hips"), (0.7, 0.215, 0.175, None), (0.5, 0.2, 0.17, None)]
     across = [-1, -0.55, 0, 0.55, 1]
     for (y0, w0, z0, b0), (y1, w1, z1, b1) in zip(rows, rows[1:]):
@@ -156,14 +160,42 @@ def weigher(p, hand, axis, crown):
             q = [at(a, y0, w0, z0), at(a, y1, w1, z1), at(b, y1, w1, z1), at(b, y0, w0, z0)]
             for d in (0, 1):
                 r = [v - [0, 0, 0.012] for v in q[::-1]] if d else q
-                p.flat("leather", bone, r[0], r[1], r[2])
-                p.flat("leather", bone, r[0], r[2], r[3])
+                p.flat(look, bone, r[0], r[1], r[2])
+                p.flat(look, bone, r[0], r[2], r[3])
     for x in (-0.085, 0.085):
-        p.rod("leather", "chest", [x, 1.35, 0.14], [x * 0.8, 1.5, 0.02], 0.012, 0.012, 5)
+        p.rod(look, "chest", [x, 1.35, 0.14], [x * 0.8, 1.5, 0.02], 0.012, 0.012, 5)
 
 
-def make(name, wears):
-    gltf, data = thing_body.read(BASE)
+def added(gltf, data, kind, component, rows, **more):
+    """One more list of numbers in the file; its number."""
+    raw = np.asarray(rows, TYPES[component]).tobytes()
+    data.extend(b"\0" * (-len(data) % 4))
+    gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(raw)})
+    data.extend(raw)
+    gltf["accessors"].append({"bufferView": len(gltf["bufferViews"]) - 1, "componentType": component,
+                              "count": len(rows), "type": kind, **more})
+    return len(gltf["accessors"]) - 1
+
+
+def attach(gltf, data, p):
+    """Gives the body the parts of `p`, each on its bone."""
+    bones = [gltf["nodes"][j]["name"] for j in gltf["skins"][0]["joints"]]
+    add = lambda *a, **more: added(gltf, data, *a, **more)
+    for look, tris in p.of.items():
+        colour, metal, rough = LOOKS[look]
+        gltf["materials"].append({"name": look, "pbrMetallicRoughness": {"baseColorFactor": [*colour, 1], "metallicFactor": metal, "roughnessFactor": rough}})
+        n = 3 * len(tris)
+        points = np.array([v for _, q, _ in tris for v in q], np.float32)
+        normals = np.array([v for _, _, q in tris for v in q], np.float32)
+        tie = np.array([[bones.index(b), 0, 0, 0] for b, _, _ in tris for _ in range(3)])
+        new = {"POSITION": add("VEC3", 5126, points, min=points.min(0).tolist(), max=points.max(0).tolist()), "NORMAL": add("VEC3", 5126, normals),
+               "TEXCOORD_0": add("VEC2", 5126, np.zeros((n, 2))), "TANGENT": add("VEC4", 5126, np.tile([1, 0, 0, 1], (n, 1))),
+               "JOINTS_0": add("VEC4", 5121, tie), "WEIGHTS_0": add("VEC4", 5126, np.tile([1, 0, 0, 0], (n, 1)))}
+        gltf["meshes"][0]["primitives"].append({"attributes": new, "indices": add("SCALAR", 5125, np.arange(n).reshape(-1, 1)), "material": len(gltf["materials"]) - 1})
+
+
+def make(name, wears, base=BASE):
+    gltf, data = thing_body.read(base)
 
     def read(i):
         a = gltf["accessors"][i]
@@ -171,15 +203,7 @@ def make(name, wears):
         at = v.get("byteOffset", 0) + a.get("byteOffset", 0)
         return np.frombuffer(bytes(data), TYPES[a["componentType"]], a["count"] * WIDTH[a["type"]], at).reshape(a["count"], -1)
 
-    def add(kind, component, rows, **more):
-        raw = np.asarray(rows, TYPES[component]).tobytes()
-        data.extend(b"\0" * (-len(data) % 4))
-        gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(raw)})
-        data.extend(raw)
-        gltf["accessors"].append({"bufferView": len(gltf["bufferViews"]) - 1, "componentType": component,
-                                  "count": len(rows), "type": kind, **more})
-        return len(gltf["accessors"]) - 1
-
+    add = lambda *a, **more: added(gltf, data, *a, **more)
     bones = [gltf["nodes"][j]["name"] for j in gltf["skins"][0]["joints"]]
     part = gltf["meshes"][0]["primitives"][0]
     at = part["attributes"]
@@ -198,7 +222,9 @@ def make(name, wears):
     p, rng = Parts(), random.Random(1538)
     skull = where[owner == bones.index("head")]
     crown = np.array([0.0, skull[:, 1].max(), (skull[:, 2].max() + skull[:, 2].min()) / 2])
-    if wears == "apron":
+    if callable(wears):
+        wears(p, hand, axis, crown)
+    elif wears == "apron":
         weigher(p, hand, axis, crown)
     else:
         pick(p, hand, axis)
@@ -219,20 +245,10 @@ def make(name, wears):
         d = c + [-0.03, -0.022, 0.0]
         for i, j, r in ((a, b, 0.0095), (b, c, 0.0085), (c, d, 0.007)):
             p.rod("bone", "hand.L", i, j, r, r * 0.85, 6)
-    for look, tris in p.of.items():
-        colour, metal, rough = LOOKS[look]
-        gltf["materials"].append({"name": look, "pbrMetallicRoughness": {"baseColorFactor": [*colour, 1], "metallicFactor": metal, "roughnessFactor": rough}})
-        n = 3 * len(tris)
-        points = np.array([v for _, q, _ in tris for v in q], np.float32)
-        normals = np.array([v for _, _, q in tris for v in q], np.float32)
-        tie = np.array([[bones.index(b), 0, 0, 0] for b, _, _ in tris for _ in range(3)])
-        new = {"POSITION": add("VEC3", 5126, points, min=points.min(0).tolist(), max=points.max(0).tolist()), "NORMAL": add("VEC3", 5126, normals),
-               "TEXCOORD_0": add("VEC2", 5126, np.zeros((n, 2))), "TANGENT": add("VEC4", 5126, np.tile([1, 0, 0, 1], (n, 1))),
-               "JOINTS_0": add("VEC4", 5121, tie), "WEIGHTS_0": add("VEC4", 5126, np.tile([1, 0, 0, 0], (n, 1)))}
-        gltf["meshes"][0]["primitives"].append({"attributes": new, "indices": add("SCALAR", 5125, np.arange(n).reshape(-1, 1)), "material": len(gltf["materials"]) - 1})
+    attach(gltf, data, p)
     for node in gltf["nodes"]:
-        if node["name"].startswith("creature_risen_skeleton_bog"):
-            node["name"] = node["name"].replace("creature_risen_skeleton_bog", name)
+        if node["name"].startswith(base.stem):
+            node["name"] = node["name"].replace(base.stem, name)
     thing_body.write(thing_body.GAME / f"creatures/{name}.glb", gltf, data)
     print(name, sum(len(t) for t in p.of.values()), "new triangles,", len(kept), "kept of", len(three))
 

@@ -15,6 +15,7 @@ use std::f32::consts::{PI, TAU};
 mod ash_vault;
 mod ash_well;
 mod barrow_hill;
+mod bel_khaz;
 mod croc;
 mod ember;
 mod ferry;
@@ -272,6 +273,8 @@ pub(super) struct Live {
 pub enum EntranceStyle {
     #[default]
     Processional,
+    /// The same, and the smiths' hidden rooms.
+    BelKhaz,
     Root,
     Sluice,
     Serpent,
@@ -418,6 +421,7 @@ pub(super) fn built(
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
+        EntranceStyle::BelKhaz => art = bel_khaz::prepare(works::Works::new(w, "forge_basalt", 4., batches, lamps, solids))?,
         EntranceStyle::FalseSilver => art = false_silver::prepare(works::Works::new(w, "false_silver", 4., batches, lamps, solids))?,
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
@@ -534,8 +538,8 @@ pub(super) fn prepare(
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
-            EntranceStyle::Processional if i == 0 => Form::Sunrise,
-            EntranceStyle::Processional => Form::Watch,
+            EntranceStyle::Processional | EntranceStyle::BelKhaz if i == 0 => Form::Sunrise,
+            EntranceStyle::Processional | EntranceStyle::BelKhaz => Form::Watch,
         };
         groups.entry(form).or_default().push(
             Place::new(at.x, at.y, at.z)

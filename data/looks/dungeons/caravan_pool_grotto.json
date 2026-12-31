@@ -120,7 +120,8 @@
    {"prop": "bones", "in": "keepers_hollow", "at": [0.62, -0.45], "yaw_deg": 40},
    {"prop": "skull", "in": "keepers_hollow", "at": [0.5, 0.55], "yaw_deg": 210},
    {"prop": "sacks", "in": "diggers_rest", "at": [-0.62, 0.62], "yaw_deg": 70},
-   {"prop": "skull", "in": "silver_hole", "at": [0.55, 0.45], "yaw_deg": 160}
+   {"prop": "skull", "in": "silver_hole", "at": [0.55, 0.45], "yaw_deg": 160},
+   {"prop": "brazier", "in": "painted_shrine", "at": [-0.62, -0.27], "yaw_deg": 0}
   ],
   "clusters": [
    [{"prop": "barrel", "at": [0, 0.2], "yaw_deg": 10}, {"prop": "sacks", "at": [1.0, 0.3], "yaw_deg": 40}],
@@ -138,6 +139,6 @@
    "dry_basin",
    "silver_hole"
   ],
-  "unlit": ["dry_basin", "silver_hole"]
+  "unlit": ["dry_basin", "silver_hole", "diggers_rest", "culvert", "painted_shrine"]
  }
 }

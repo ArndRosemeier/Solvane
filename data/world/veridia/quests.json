@@ -1826,6 +1826,28 @@
       }
     },
     {
+      "id": "dagna_stonelist",
+      "name": "Dagna Stonelist",
+      "title": "Keeper of the List",
+      "people": "dwarf",
+      "body": "f",
+      "town": "sunken_forge_of_bel_khaz",
+      "post": "dungeon:sunken_forge_of_bel_khaz",
+      "hail": "Quietly, {name}. I’m counting. One hundred and six of Bel-Khaz stayed down here, and I write each of them down when they lie still. If you’ve put one of the [smiths] to rest, tell me what was stamped on the apron. The [goblins] leave me alone. I also sell bread.",
+      "trade": "provisioner",
+      "topics": {
+        "smiths": {
+          "say": "They aren’t wicked. They’re at work. They see somebody in their hall without an apron, and they remember what we do with thieves. They walk two and two, one to hold and one to strike. And if you see one with a coal in the hand, that’s an oath-keeper. They get the others up again. Go to that one first. Nobody sees who [winds] the hoist."
+        },
+        "goblins": {
+          "say": "A list has numbers on it, so they think I’m from the Cartel’s office. I’ve never said so. They fight the smiths for every hall and they lose, and next morning there are new goblins. One of them has a whistle. If that one gets to blow it, you’ll have the whole shift on you."
+        },
+        "winds": {
+          "say": "The goblins say nobody does. It was well made, they say. It was. But I’ve put my ear on the wall of the cable shed, under the big wheel, and there are feet behind it. Two pairs. They go round, and they never change over."
+        }
+      }
+    },
+    {
       "id": "saffa_cupkeeper",
       "name": "Saffa Cupkeeper",
       "title": "Water Seller",

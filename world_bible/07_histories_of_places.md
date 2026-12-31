@@ -1339,6 +1339,10 @@ The Sundering shook the peaks and cracked the foundry floor. Glacial meltwater c
 
 Today the forge is a three-way war between goblin scavengers stripping the brass, fire and steam elementals born from the vent, and the dead smiths who will not leave. Foreman Rust-Spanner, a goblin engineer, runs the scavengers from the Clockwork Sluice-Gates and keeps the only key to them; Pour-Master Halgrum still pours on the Great Crucible Floor; a slag colossus walks Furnace Four; and Runesmith Thorek Ash-Beard keeps his anvil at the bottom of the shaft, beside the Keeper of the Fourth Mold. The ledgers down there hold one puzzle nobody has solved: a docket for twelve nursery lamps, stamped with an open hand, and an order to divert the nursery copper to Furnace Four. Khaz-Dûrn pays well for any dwarf of Bel-Khaz laid to rest. The clan's descendants, who now live in Khaz-Dûrn, go down with the adventurers, to hear what the dead have to say.
 
+One of them has stayed. Dagna Stonelist sits in a side room behind the wheel house with a stack of slates, and writes down every smith who has been laid to rest, by the number on the apron. A hundred and six stayed behind when the clan went up, and she has about thirty so far. Neither side troubles her. The smiths take her for the shift clerk, and the goblins for somebody from the Cartel.
+
+The forge has more rooms than its plans show. The smiths had places of their own behind the walls: a pool where they washed, a workshop, a room for guests. The goblins have dug a few more, to get round the smiths, and the foreman has one his crew does not know about. The slag that broke in has closed the old flues with a crust, and what lives in the vent sits behind it and comes out when it hears steps.
+
 > The hoist still runs, on its own clockwork, six hundred years after the last smith wound it. The dwarves say it runs because the dead wind it. The goblins say it runs because it was very well made. I suspect both.
 
 ### The Ironspine Highlands {#ironspine}

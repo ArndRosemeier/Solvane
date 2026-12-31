@@ -365,7 +365,7 @@ mod tests {
     /// Arnd, 2026-12-30: a lever here that opens a door there is something nobody would build
     /// outside a game. These are left from before. Take one out when its dungeon is reworked and
     /// never add one.
-    const FAR_LEVERS: [&str; 4] = ["khaz_lock0", "khaz_lock1", "stair_gate", "tide_clutch"];
+    const FAR_LEVERS: [&str; 2] = ["stair_gate", "tide_clutch"];
 
     #[test]
     fn no_lever_is_out_of_sight_of_its_door() {
