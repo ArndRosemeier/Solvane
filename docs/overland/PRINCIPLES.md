@@ -101,7 +101,7 @@ for the player: resting is quick already (Arnd).
 ## How to write each part
 
 [Trails](trails.md), [traps and ambushes](traps.md), [places that change hands](holders.md), [weather, fog and steam](WEATHER.md),
-[measuring a walk](WALKS.md). Whose a road is: `data/world/veridia/roads.json`. Who eats whom: `prey` in a habitat's file. How fast somebody is and
+[measuring a walk](WALKS.md). Whose a road is: `data/world/veridia/roads.json`. Who eats whom: `prey` in a habitat's file, and what birds say ([beasts](beasts.md)). How fast somebody is and
 what big things come by (`great`): order G in [the groundwork](GROUNDWORK.md). For all of them: `docs/SPINE.md`, "Camps, wars, world events and wilderness".
 
 ## How to make a region wild
