@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Packs in the Red Crags live on steeper ground too, so the canyons between the wells are no longer empty. There are fewer hidden
-  threats: one pit, one ambush, a rare giant scorpion.
-
 ## 1.348 (2026-12-31)
 
 - Great beasts now cross rough land too. In the Red Crags none ever came, and in Solkara, the Suncoast Downs, Brambleford Vale and the Pineward March they came to few places.
