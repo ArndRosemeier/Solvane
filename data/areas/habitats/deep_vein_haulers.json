@@ -1,0 +1,23 @@
+{
+  "note": "At night a light between the trunks that is no warden's.",
+  "homes": {
+    "wood": 1.0,
+    "wood_edge": 0.7,
+    "glade": 0.6,
+    "fallen_giant": 0.5
+  },
+  "avoids": {
+    "town": 300,
+    "road": 50,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.34
+  ],
+  "territory_m": 160,
+  "way": "loner",
+  "active": [
+    "night"
+  ]
+}

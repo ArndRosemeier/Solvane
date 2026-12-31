@@ -48,6 +48,20 @@
     "G1_Trot": ""
    }
   },
+  "wildebeest": {
+   "texture": 512,
+   "clips": {"Idle": "", "Idle_SecondaryMovesCalm_1": "", "GrazingOnSpotA_1": "", "WalkMedium_F": "", "RunFast_F": "", "HitInRunHead_F": "", "WalkSlowWounded2Lying": "",
+    "Idle2Sitting": "", "Sitting_1": "", "Sitting2Idle": "", "Lying": ""}
+  },
+  "pronghorn": {
+   "texture": 512,
+   "stay": ["Sprint"],
+   "clips": {"Idle": "", "Idle_Breathing_01": "", "WalkSlow": "", "Sprint": "", "Hit_Idle_L01": "", "Death_Idle_R01": "", "Lying_Idle_02": "", "Idle_to_Lying": "", "Lying_to_Idle": ""}
+  },
+  "rhinoceros": {
+   "texture": 512,
+   "clips": {"Idle": "", "Idle_2": "", "Walk-IP": "", "Run-IP": "", "Attack_HornL-IP": "", "Hit_ChestL_Heavy-IP": "", "Death_01-IP": ""}
+  },
   "barrow-horse": {
    "from": "horse-stylized",
    "texture": 512,

@@ -28,6 +28,7 @@ in the region's file, under `trails`:
 | `cunning` | `easy`, `sharp` or `rare`, or a number. |
 | `to` | Where it may end (x, z). Each time it is made anew, the next one's turn: two or three ends keep it fresh. |
 | `length_m` | 150 to 800, when it should not be the usual 300. |
+| `light` | `patient` or `eager`: no prints but a green light that goes ahead by night (below). Leave `prints` out then. |
 | `leads` | One of `{"named": "<boss>"}`, `{"lair": "<camp recipe>"}`, `{"buried": "<what the finder calls it>"}`, `{"place": "<what is there>"}`. |
 
 You give only the ends. The way there is worked out: each time from another side, round
@@ -43,6 +44,18 @@ is gone for 6 (18 real minutes), then is made anew (`data/world/trails.json`).
   smugglers. Three of them, dragging something heavy, heading northeast. A few hours old.").
   It goes after a few steps and comes back for whoever stands still.
 - Hard rain since the trail was made washes the prints away. The signs stay and can still be read.
+
+## A light that goes ahead
+
+With `"light"` a trail is a green light over the ground, out from half past eight in the evening for nine hours
+(`light_from_h`, `light_lies_h` in `data/world/trails.json`), one night in one place and the next in another. Everybody sees it,
+whatever their cunning. It keeps some metres ahead of whoever follows and leaves nothing on the ground.
+
+- `patient`: stand still and it waits. Give it a good end: `buried`.
+- `eager`: stand still and it comes back for you. Give it a bad one: `lair` or `named`. It goes out where it wanted you.
+
+That is the whole difference, and nothing in the game says so. Keep to it everywhere, so that what a player learns in one
+region holds in the next. Duskhollow Fen has two of each (`game/src/trails/lights.rs`).
 
 ## What waits at the end
 

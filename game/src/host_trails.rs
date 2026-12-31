@@ -227,8 +227,11 @@ impl Host {
     }
 
     /// Whether `who` has the cunning for this trail. Each sees for themselves,
-    /// in a group too.
+    /// in a group too. A light is there for everybody.
     pub fn sees_trail(&self, who: PlayerId, known: &KnownTrail) -> bool {
+        if known.trail.light.is_some() {
+            return true;
+        }
         let (Some(p), Some(cunning)) = (self.players.get(&who), self.cunning(who)) else { return false };
         let brings = self.rules.tracker(&p.kit.class, &p.kit.race, p.kit.level, cunning, &known.tags);
         brings.expect("a player's class and people are in the rules") >= known.asks

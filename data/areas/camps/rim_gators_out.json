@@ -1,0 +1,29 @@
+{
+  "note": "Verdant Rim: after dark the alligators leave the ponds and go from one to the next.",
+  "id": "rim_gators_out",
+  "name": "Alligator on land",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      10,
+      30
+    ]
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "mire_alligator",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

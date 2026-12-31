@@ -23,8 +23,8 @@ const ROCKS: [&str; 7] = [
     "concord_block_rock",
 ];
 const LYING: [&str; 6] = ["pine_log", "pine_stump", "charred_log", "charred_stump", "mossy_log", "mossy_stump"];
-const STANDING: [&str; 6] =
-    ["charred_snag", "scorched_edge_tree", "rot_snag", "dark_canopy_tree", "old_oak", "star_glass_snag"];
+const STANDING: [&str; 7] =
+    ["charred_snag", "scorched_edge_tree", "rot_snag", "dark_canopy_tree", "old_oak", "ash_birch", "star_glass_snag"];
 /// How high a trunk stops who climbs or jumps at it (m, at the tree's own size).
 const TRUNK_M: f32 = 5.;
 

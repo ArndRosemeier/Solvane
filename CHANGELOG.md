@@ -9,6 +9,57 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   five holes blow, each to a beat of its own, and between them stands a cart full of brass that nobody could pull out. **The Still Hollow** is quiet: hinds and a fox lie in the yellow grass as if asleep, and in the middle stands a sledge, still packed.
 - For makers: the hero kinds of small places can be dressed as well (`dress` in pockets.json), and their rocks take the stone of their region.
 
+## 1.380 (2026-12-31)
+
+- When the graphics card hangs, the crash report names the drawing step it stood in on NVIDIA cards too, and what the driver says of it. Until now the report of such a crash was empty there.
+
+## 1.379 (2026-12-31)
+
+- Two new sights in the Ashen Marches. In the Queue ten carts still wait before the Quarantine Wall, with birches grown through them; the numbers on the tailboards are 14 to 23. The Bee Wall is a white bow of niches with a straw hive in each, black ribbons on some, and no bees since 568. Who is there changes from day to day and from day to night, and sometimes it is nobody.
+- The trail of the last beekeeper may lead to the Bee Wall now.
+- For makers: `lod:ash_birch`, the thin yellow birch of the Marches, can stand in any small place.
+
+## 1.378 (2026-12-31)
+
+- The Verdant Rim Jungles are full of statues, and nobody carved them. A basilisk as long as a cart and team, the Grey Mother, crosses the jungle on some days and looks for her young.
+- Thorn-shamblers stand among the plants and are one of them until it rains; then they walk. Liana-weavers hang webs across the ways, Scale-Kin hunters set snares and throw darts, moss-back boars are everybody's supper, and by night the alligators walk from pond to pond.
+- Two new sights: the Grey Herd, eleven boars that will never get away from the puma behind them, and the Honest Sculptor's stall beside the Glass Road. They and five other places belong to somebody else from day to day.
+- Six trails lead to buried things, to an alligator's bed and to Greyfoot, a puma with one paw of stone.
+
+## 1.377 (2026-12-31)
+
+- Duskhollow Fen is wild now, and every light in it means something. Green lights lead you off the road at night. Some wait when you stand still, and lead to what the barony buried. Others come back for you, and something hungry is at their end. A warm light is the Dawnwardens, a cold one the dead of House Vane.
+- By day the fen belongs to alligators and black peat boars, and Red Briar men dig in the old walls. When fog lies on the water, the drowned get up. On some days the biggest alligator of the fen changes ponds, and on some nights a whole village walks.
+- Two new sights: a ferry that sank at its own landing in the Black Mere, with a lantern still burning under the water, and the long table where House Vane sat down to its last supper.
+- The dead who carry a lantern carry a cold blue one everywhere, and ghosts and marsh-lights that shine are seen from afar at night.
+- For makers: `light` on a trail makes it a light that goes ahead (docs/overland/trails.md); `prop:cold_lantern` and `prop:green_lantern` for small places.
+
+## 1.376 (2026-12-31)
+
+- Foreman Halfcord leaves his axe behind when he falls, and a stag beetle's antler has its picture in the bag.
+
+## 1.375 (2026-12-31)
+
+- The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
+  cows throw what stands between their antlers, pale moth-weavers hang webs that only moth dust shows, trees walk at night, and Clan
+  Deep-Vein cuts what it may not.
+- Three places to find there: the Glass-Dew Clearing with its ferns of glass and glowing moss, the Bone-Loom, a laced stump with a light
+  inside, and the Charred Spur, the clan's saw pit. Three named foes, five trails, and on some days a beetle as large as a wagon.
+- For makers: `lod:glass_fern` and `lod:glow_moss` for any small place, `giants` of another kind (`deep_giant`).
+
+## 1.374 (2026-12-31)
+
+- The game starts again: Tallow-Tooth, Kraghold's named wolf, stood in the list twice, once with a pack that no longer lives there. A named beast listed twice now fails a fast test.
+
+## 1.373 (2026-12-31)
+
+- The Eastern Bloodsteppe lives off its herds now. Wildebeest and antelopes cross the open grass, and lions, hyenas, exiles and Iron Tusk riders follow them, alone or in
+  pairs. Rhinoceroses go to the water by day. Packs of four and war parties of six no longer stand in the way.
+- Dust storms: twice in two days the steppe goes brown for some minutes, one sees hardly anything, and dust-devils spin in it until it is over.
+- Two new sights: the Last Water south of the oasis, a lake that is down to one pool among the bones, and the Thrown Wagon at the western end of the Steppe Highway. The cyclops put it up there.
+- Six trails, Old Ploughshare at the end of one of them. Waterholes, shade, high stones and cairns belong to somebody else from day to day. On some days something big crosses the steppe.
+- For makers: a dry region gets dust storms with `dust_storms` in `weather.json`; the cheat menu and `SOLVANE_WEATHER=dust` force one.
+
 ## 1.372 (2026-12-31)
 
 - The Steam-Vent Valleys round Sulfur Basin are wild now. The ground itself is the first danger: outside the town, too, holes blow steam or gas, each to a beat of its own. Two small ones near the shelter teach one to count.
