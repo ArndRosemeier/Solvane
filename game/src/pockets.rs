@@ -67,7 +67,6 @@ pub fn props_dir() -> PathBuf {
 /// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     // Where sap thieves boil the giants' amber down.
-    ("sap_scaffold", "gnoll/scaffold.glb"),
     ("sap_ladder", "palace/palace_ladder.glb"),
     ("sap_kettle", "pockets/prop_sap_kettle.glb"),
     ("sap_tub", "pockets/prop_sap_tub.glb"),

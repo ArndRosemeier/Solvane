@@ -1596,7 +1596,7 @@
     ]},
     {"id": "bled_giant", "name": "The Bled Giant", "kind": "composed", "at": [7391.0, -1689.3], "radius_m": 11, "yaw_deg": 0, "seed": 61431, "terrain": {"kind": "pad", "blend": 1.0}, "ground": {"paint": "trodden", "paint_strength": 0.8, "clear_trees_m": 10, "suppress_grass": 0.8, "suppress_wild": 0.9, "suppress_cliffs": true}, "discoverable": true, "anchor": [-4.2, -1.2], "lore": {"anchor_label": "Tub of amber", "title": "The Bled Giant", "body": "Sixty pegs in one tree, and every one of them weeps. The tub under it is full to the hoops. Somebody has scratched strokes into the rim, five and five and five, and the last bundle is not finished. The Singers say a giant takes three hundred years to close a wound.", "discovery_xp": 35}, "dress": [
       {"what": "prop:sap_kettle", "at": [0, 0], "yaw_deg": 20, "lamp": {"color": [255, 150, 60], "intensity": 1.5, "range_m": 9, "height_m": 1.1}},
-      {"what": "prop:sap_scaffold", "at": [-13.3, -7.7], "yaw_deg": 60, "sink_m": 0.12},
+      {"what": "prop:sap_ladder", "at": [-13.4, -7.8], "yaw_deg": 52, "tilt_deg": 14, "sink_m": 0.1},
       {"what": "prop:sap_ladder", "at": [-12.1, -10.6], "yaw_deg": 60, "tilt_deg": 14, "sink_m": 0.1},
       {"what": "prop:campfire_ring", "at": [0, 0], "scale": [0.55, 0.55]},
       {"what": "prop:sap_tub", "at": [-10.0, -5.6], "yaw_deg": 60, "lamp": {"color": [255, 176, 70], "intensity": 0.7, "range_m": 4, "height_m": 1.9}},
