@@ -188,9 +188,16 @@ impl Fight<'_> {
         let Some(unit) = self.fallen_friend(by, fx.range) else {
             return;
         };
-        self.revive(unit, fx.health);
+        let foe = self.units[by].target;
+        self.rise(unit, fx.health, by, foe);
+    }
+
+    /// The fallen `unit` gets up with this share of its health, because of `by`, and goes for
+    /// `foe`. Its death was paid for already.
+    pub fn rise(&mut self, unit: UnitId, health: f32, by: UnitId, foe: Option<UnitId>) {
+        self.revive(unit, health);
         self.units[unit].raised = true;
-        if let Some(foe) = self.units[by].target.filter(|&t| self.units[t].alive && self.foes(t, unit)) {
+        if let Some(foe) = foe.filter(|&t| self.units[t].alive && self.foes(t, unit)) {
             self.aggro(unit, foe);
         }
         self.emit(|_| FightEvent::Raised { unit, by });

@@ -29,12 +29,13 @@ broken, tell the thread "Discuss our dungeons in general" as well.
 
 ## Rules of the queue
 
-- **The queue is closed until [the groundwork](GROUNDWORK.md) is there.** Then all of it opens, and ten agents work on it at
-  once (Arnd, 2026-12-31). Only the thread "Discuss our dungeons in general" opens it
-  (`python3 tools/dungeon_queue.py open all`).
+- **The queue is open since 2026-12-31**, and ten agents work on it at once (Arnd). [The groundwork](GROUNDWORK.md) is there.
 - **Learn from each other.** Before you plan a place, read what the finished ones say in their `docs/dungeons/` files. What
   you learn that others need goes into [the principles](PRINCIPLES.md), in one or two lines. Arnd plays finished places while
   the others are being built: when his word changes a rule, it stands in the principles, so fetch main before each step.
+- **Ten at once.** Keep to the files of your own place. In the shared ones (`quests.json`, `townsfolk.json`, `humanoids.json`,
+  `bestiary.json`) change only your own entries, and merge often, so that conflicts stay small. Write what you made and learnt
+  into `docs/dungeons/<id>.md`.
 - **One agent at a time in one place.** The Underways, the Hollow Sun and Thornwall are several tasks. While one of them is
   being worked on, the others are passed over.
 - **The twelve starter caves and six delves** came out of a generator and have ordinary files now, like every other dungeon.

@@ -1669,6 +1669,27 @@ pub struct MobsFile {
     pub pets: Vec<PetDef>,
     pub pet_rules: PetRules,
     pub training_dummy: TrainingDummyDef,
+    pub sources: Sources,
+}
+
+/// What enemies come out of and one can destroy: a nest, an egg sac, a heap of
+/// bones (`nests` in an encounters file). A thing to hit, not a creature.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Sources {
+    pub note: String,
+    pub kinds: BTreeMap<String, SourceDef>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SourceDef {
+    pub name: String,
+    /// Health as a share of an ordinary enemy's of its level.
+    pub hp: f32,
+    /// Damage taken multiplier per damage type.
+    #[serde(default)]
+    pub weakness: BTreeMap<DamageType, f32>,
 }
 
 /// The training dummy (`mobs.json` `training_dummy`): a straw target on a
