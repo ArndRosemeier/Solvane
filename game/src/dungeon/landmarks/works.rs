@@ -141,6 +141,13 @@ impl<'a> Works<'a> {
         self.lamps.push(lamp);
     }
 
+    /// [`Self::feet`] in the room itself: a look down a doorway meets the wall of the room behind it.
+    pub fn feet_in(&self, room: &Room, n: usize, inset: f32, berth: f32) -> Vec<Foot> {
+        let mut feet = self.feet(room, n, inset, berth);
+        feet.retain(|f| f.at.x.abs() < room.size.x + 1. && f.at.z.abs() < room.size.z + 1.);
+        feet
+    }
+
     /// Spots round a room at its walls' feet, `inset` out of them, where no
     /// way passes within `berth`: `n` looks round from the middle.
     pub fn feet(&self, room: &Room, n: usize, inset: f32, berth: f32) -> Vec<Foot> {

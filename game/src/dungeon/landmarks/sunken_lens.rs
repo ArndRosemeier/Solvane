@@ -27,7 +27,7 @@ fn soot() -> Color {
 }
 /// Old lamp glass: green where it is thick.
 fn glass() -> Color {
-    rgb(150, 208, 160)
+    rgb(132, 206, 138)
 }
 fn flame() -> Color {
     rgb(255, 184, 96)
@@ -228,11 +228,20 @@ fn hand_lamp(m: &mut Casting, globe: &mut Mesh, foot: Vec3, s: f32) -> EngineRes
     turned(globe, foot + Y * 0.21, [(0., 0.045 * s, 0.), (0.06, 0.07 * s, 0.), (0.14, 0.05 * s, 0.), (0.27, 0.032 * s, 0.)], 14, glass())
 }
 
+/// The spot on the wall over `foot`, so far out that nothing of the rock stands out before it
+/// over `half` a length to either side.
+fn clear_of_wall(room: &Room, foot: Foot, y: f32, half: f32) -> Option<Vec3> {
+    let side = foot.out.cross(Y);
+    let from = foot.at + foot.out * 1.6 + Y * y;
+    let deep = (-3..=3).filter_map(|i| room.wall(from + side * (half * i as f32 / 3.), -foot.out, 4.).map(|hit| (from - hit).dot(foot.out)));
+    let least = deep.reduce(f32::min)?;
+    Some(from - foot.out * least)
+}
+
 /// A plank on two brackets against the wall over `foot`, `half` long: its middle comes back.
 fn shelf(m: &mut Casting, room: &Room, foot: Foot, y: f32, half: f32) -> Option<EngineResult<Vec3>> {
     let side = foot.out.cross(Y);
-    let hit = room.wall(foot.at + Y * y, -foot.out, 3.)?;
-    let mid = hit + foot.out * 0.16;
+    let mid = clear_of_wall(room, foot, y, half)? + foot.out * 0.2;
     let made = beam_flat(&mut m.enamel, mid - side * half, mid + side * half, foot.out).and_then(|()| {
         for s in BOTH {
             let at = mid + side * s * half * 0.72;
@@ -279,7 +288,7 @@ fn oil_store(k: &mut Works) -> EngineResult<()> {
     let room = k.room("room_3")?;
     let chest = Vec3::new(-1121.6, 0., 5270.6);
     let mut m = Casting::default();
-    let feet = k.feet(&room, 26, 1., 3.3);
+    let feet = k.feet_in(&room, 26, 1., 3.3);
     let mut last: Option<Vec3> = None;
     for (i, foot) in feet.into_iter().enumerate() {
         let near = engine::flat::dist(world(&room, foot.at), chest) < 2.6;
@@ -319,7 +328,7 @@ fn oil_store(k: &mut Works) -> EngineResult<()> {
 fn wicks(k: &mut Works) -> EngineResult<()> {
     let room = k.room("wick_room")?;
     let mut m = Casting::default();
-    for foot in k.feet(&room, 14, 0.2, 3.2) {
+    for foot in k.feet_in(&room, 14, 0.2, 3.2) {
         let side = foot.out.cross(Y);
         for (i, y) in [1.75f32, 2.55].into_iter().enumerate() {
             let Some(hit) = room.wall(foot.at + foot.out + Y * y, -foot.out, 3.) else { continue };
@@ -377,7 +386,7 @@ fn great_lens(k: &mut Works) -> EngineResult<()> {
     turned(&mut m.bronze, foot + Y * 6.4, [(0., 0.3, 0.), (0.1, 0.34, 0.), (0.2, 0.2, 0.), (0.5, 0.12, 0.), (0.62, 0.2, 0.), (0.78, 0.17, 0.), (1.05, 0.02, 0.)], 20, brass())?;
     m.stops.push((foot + Y * 3., Vec3::new(R * 0.98, 3., R * 0.98)));
     k.lay(m, vec![room.place()])?;
-    show_glass(k, lit, 0.55, vec![room.place()]);
+    show_glass(k, lit, 0.3, vec![room.place()]);
     // What comes through it.
     let c = foot + Y * 2.9;
     for (d, power) in [(Vec3::new(-1., 0., -0.5), 11.), (Vec3::new(0.7, 0., -1.), 8.), (Vec3::new(0.2, 0., 1.), 8.)] {
@@ -389,8 +398,8 @@ fn great_lens(k: &mut Works) -> EngineResult<()> {
 /// Mirrors of polished bronze round the wall, as high as a door. Half of them came down.
 fn mirrors(k: &mut Works) -> EngineResult<()> {
     let room = k.room("room_4")?;
-    let mut m = Casting::default();
-    let feet = k.feet(&room, 13, 0.55, 3.6);
+    let (mut m, mut bright) = (Casting::default(), Mesh::new());
+    let feet = k.feet_in(&room, 13, 0.55, 3.6);
     for (i, foot) in feet.into_iter().enumerate() {
         // (The reliquary stands before the south wall.)
         if foot.at.z > 8.4 && foot.at.x.abs() < 3. {
@@ -404,7 +413,7 @@ fn mirrors(k: &mut Works) -> EngineResult<()> {
         let r = if fell { 1.0 } else { 1.12 };
         let c = foot.at + if fell { up * (r - 0.06) + foot.out * 0.25 } else { Y * 2.15 };
         let dish = [(-0.12, r * 0.96, 0.), (0.02, r, 0.), (0.03, r * 0.9, 0.), (-0.03, r * 0.6, 0.), (-0.06, r * 0.3, 0.), (-0.07, r * 0.01, 0.)];
-        lathe(&mut m.lens, c, [face, side], &dish, 36, |s| if fell && s % 9 < 2 { rgb(120, 112, 88) } else { rgb(228, 214, 160) })?;
+        lathe(&mut bright, c, [face, side], &dish, 36, |s| if fell && s % 9 < 2 { rgb(120, 92, 58) } else { rgb(236, 190, 112) })?;
         hoop(&mut m.bronze, c + face * 0.01, side, up, r * 1.01, 0.14, verdigris())?;
         if !fell {
             for s in BOTH {
@@ -413,6 +422,8 @@ fn mirrors(k: &mut Works) -> EngineResult<()> {
         }
         m.stops.push((foot.at + Y * 1.2, Vec3::new(0.7, 1.2, 0.35)));
     }
+    bright.set_surface_material(SurfaceMaterial { metallic: 1., roughness: 0.24, ..Default::default() });
+    k.show(bright, vec![room.place()]);
     k.lay(m, vec![room.place()])
 }
 
@@ -487,7 +498,11 @@ fn bunk(k: &mut Works) -> EngineResult<()> {
     let room = k.room("keepers_bunk")?;
     let (mut m, mut lit) = (Casting::default(), Mesh::new());
     // The bed, along the south wall.
-    if let Some(foot) = foot_along(&room, Vec3::new(1.4, 1.2, 0.), Z, 0.72) {
+    let bed = foot_along(&room, Vec3::new(-1.2, 1.2, 0.), Z, 0.72);
+    if let Some(at) = bed.and_then(|f| clear_of_wall(&room, f, 0.6, 1.15)) {
+        let out = bed.map_or(-Z, |f| f.out);
+        let at = at + out * 0.62;
+        let foot = Foot { at: at.with_y(room.floor(at.with_y(0.)).map_or(0., |p| p.y)), out };
         let side = foot.out.cross(Y);
         let (a, b) = (foot.at - side * 1.05 + Y * 0.5, foot.at + side * 1.05 + Y * 0.5);
         decking(&mut m.enamel, a, b, 1., 0., wood(), &mut k.rng)?;
@@ -515,7 +530,7 @@ fn bunk(k: &mut Works) -> EngineResult<()> {
             for i in 0..7 {
                 hand_lamp(&mut m, &mut lit, mid + side * (0.4 * (i as f32 - 3.)) + Y * 0.03, 1.)?;
             }
-            k.light(Lamp::point(world(&room, mid + foot.out * 0.9 + Y * 0.6), flame(), 6.5, 9.).flicker(BURNS));
+            k.light(Lamp::point(world(&room, mid + foot.out * 1.5 + Y * 0.7), flame(), 5., 9.).flicker(BURNS));
         }
         // Dark lamps, day by day.
         let side = foot.out.cross(Y);
@@ -550,7 +565,7 @@ fn bunk(k: &mut Works) -> EngineResult<()> {
 fn spares(k: &mut Works) -> EngineResult<()> {
     let room = k.room("spare_lenses")?;
     let (mut m, mut stock) = (Casting::default(), Mesh::new());
-    for (n, foot) in k.feet(&room, 10, 0.75, 3.).into_iter().enumerate() {
+    for (n, foot) in k.feet_in(&room, 10, 0.75, 3.).into_iter().enumerate() {
         // (The crate that somebody opened stands in the corner.)
         if engine::flat::dist(world(&room, foot.at), Vec3::new(-1153.6, 0., 5267.2)) < 2.2 {
             continue;
@@ -588,7 +603,7 @@ fn sand(k: &mut Works) -> EngineResult<()> {
     for (id, n, big) in [("room_0", 8, 0.9), ("room_1", 7, 0.7), ("room_2", 13, 1.25), ("room_5", 9, 1.05), ("room_4", 7, 0.8)] {
         let room = k.room(id)?;
         let mut m = Mesh::new();
-        for (i, foot) in k.feet(&room, n, 0.6 * big, 3.).into_iter().enumerate() {
+        for (i, foot) in k.feet_in(&room, n, 0.6 * big, 3.).into_iter().enumerate() {
             let half = [k.rng.range([1.5, 2.8]) * big, k.rng.range([1.2, 2.]) * big];
             let high = k.rng.range([0.4, 1.0]) * big;
             drift(&mut m, foot.at, half, high, 40 + i as u64, [rgb(255, 206, 150), rgb(222, 160, 108)])?;
