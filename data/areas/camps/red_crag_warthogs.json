@@ -1,5 +1,5 @@
 {
-  "note": "A warthog, at times with a piglet, on the way between shade and water.",
+  "note": "A warthog alone, on the way between shade and water.",
   "id": "red_crag_warthogs",
   "name": "Warthogs of the crags",
   "patrol": {
@@ -22,13 +22,6 @@
       "creature": "crag_warthog",
       "count": [
         1,
-        1
-      ]
-    },
-    {
-      "creature": "warthog_piglet",
-      "count": [
-        0,
         1
       ]
     }
