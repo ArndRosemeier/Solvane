@@ -290,6 +290,11 @@
           "floors": { "set": "salt_floor", "tile_m": 4.0 },
           "tint": { "walls": [0.5, 0.72, 0.9], "floors": [0.52, 0.66, 0.74] }
         },
+        "silver_rake": {
+          "walls": { "set": "false_silver", "tile_m": 5.0 },
+          "floors": { "set": "cave_floor", "tile_m": 3.0 },
+          "tint": { "walls": [1, 1, 1], "floors": [0.72, 0.78, 0.88] }
+        },
         "copper_ore": {
           "walls": { "set": "copper_wall", "tile_m": 5.0 },
           "floors": { "set": "cave_floor", "tile_m": 3.0 },

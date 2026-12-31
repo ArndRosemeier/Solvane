@@ -51,7 +51,10 @@ fn starter_hollows_are_accessible_on_the_live_land() {
                 let z = camp.at[1] + m.at[1];
                 let y = camp.y.unwrap();
                 let feet = solvane_game::dungeon::camp_floor(&map, x, z, y).unwrap();
-                assert!((feet - y).abs() < 0.5 && w.open([x, feet + 2., z]) > 0.0);
+                let stands = (feet - y).abs() < 0.5 && w.open([x, feet + 2., z]) > 0.0;
+                if !stands {
+                    bad.push(format!("{} {}: floor {feet}, says {y}, at {x} {z}", camp.id, m.creature));
+                }
             }
         }
         let opts = solvane_game::dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), w)
@@ -91,12 +94,9 @@ fn starter_hollows_are_accessible_on_the_live_land() {
                     let [a, b, c] = std::array::from_fn(|j| {
                         link[0][j] + (link[1][j] - link[0][j]) * i as f32 / 50.
                     });
-                    assert!(
-                        w.open([a, b + 1.5, c]) > 0. && w.open([a, b + 3., c]) > 0.,
-                        "{} {} blocked {i}",
-                        w.id(),
-                        d.id
-                    );
+                    if w.open([a, b + 1.5, c]) <= 0. || w.open([a, b + 3., c]) <= 0. {
+                        bad.push(format!("{} {} blocked {i}", w.id(), d.id));
+                    }
                     let floor = w
                         .floor_below([a, b + 1.5, c], 6.)
                         .expect("support under passage");
@@ -107,21 +107,11 @@ fn starter_hollows_are_accessible_on_the_live_land() {
                         last_floor = None;
                         continue;
                     }
-                    assert!(
-                        (floor - b).abs() < 0.45,
-                        "{} {} floor at {i} is {} instead of {}",
-                        w.id(),
-                        d.id,
-                        floor,
-                        b
-                    );
-                    if let Some(y) = last_floor {
-                        assert!(
-                            (floor - y).abs() < 0.52,
-                            "{} {} step at {i}: {y} to {floor}",
-                            w.id(),
-                            d.id
-                        );
+                    if (floor - b).abs() >= 0.45 {
+                        bad.push(format!("{} {} floor at {i} is {floor} instead of {b}", w.id(), d.id));
+                    }
+                    if let Some(y) = last_floor.filter(|y| (floor - y).abs() >= 0.52) {
+                        bad.push(format!("{} {} step at {i}: {y} to {floor}", w.id(), d.id));
                     }
                     last_floor = Some(floor);
                     // A passage cut under the level of a pool of the file is meant to be swum.
