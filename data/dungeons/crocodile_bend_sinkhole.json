@@ -19,7 +19,11 @@
       {"id": "green_hall", "at": [1942, -9.5, -1346], "size": [14, 12, 13]},
       {"id": "green_deep", "at": [1948, -12.5, -1350], "size": [7, 7, 6.5], "form": {"plan": "oval", "roof": "flat"}},
       {"id": "old_bank", "at": [1906, -15, -1308], "size": [19, 14, 16], "form": {"plan": "cave", "roof": "bell"}},
-      {"id": "bank_deep", "at": [1908, -18.5, -1298], "size": [9, 7, 6.5], "form": {"plan": "oval", "roof": "flat"}}
+      {"id": "bank_deep", "at": [1908, -18.5, -1298], "size": [9, 7, 6.5], "form": {"plan": "oval", "roof": "flat"}},
+      {"id": "anglers_nook", "at": [1838, -1.5, -1360], "size": [5, 4.6, 5], "form": {"plan": "cave", "roof": "dome"}},
+      {"id": "kettle", "at": [1866, -9, -1414], "size": [7.8, 6, 7.4], "form": {"plan": "oval", "roof": "dome"}},
+      {"id": "kettle_deep", "at": [1862.6, -12.4, -1416.6], "size": [4, 5, 4], "form": {"plan": "oval", "roof": "flat"}},
+      {"id": "toll_cellar", "at": [1936, -14.6, -1284], "size": [6.5, 5.4, 6], "form": {"plan": "oval", "roof": "dome"}}
     ],
     "links": [
       {"from": "sinkhole", "to": "willow_cellar", "via": [], "bore": [5.5, 5.2]},
@@ -29,25 +33,39 @@
     ],
     "fixed": [
       {"id": "slide_way", "kind": "tunnel", "points": [[1846, 9.4, -1409], [1846, 9.4, -1402], [1851, 1.2, -1379.5], [1856.5, -1.5, -1368], [1864, -1.5, -1354]], "width_m": 6.8, "height_m": 5, "daylight": true},
-      {"id": "mud_chute", "kind": "tunnel", "points": [[1906, -15, -1308], [1884, -15, -1298], [1854, -8.6, -1306], [1846, -4, -1326], [1850, -1.5, -1342], [1864, -1.5, -1354]], "width_m": 4.5, "height_m": 4.6}
+      {"id": "mud_chute", "kind": "tunnel", "points": [[1906, -15, -1308], [1884, -15, -1298], [1854, -8.6, -1306], [1846, -4, -1326], [1850, -1.5, -1342], [1864, -1.5, -1354]], "width_m": 4.5, "height_m": 4.6},
+      {"id": "small_run", "kind": "tunnel", "points": [[1890, -9, -1404], [1878, -10.5, -1394], [1870, -13, -1380], [1867, -15, -1360], [1873, -15, -1340], [1889, -15, -1321], [1906, -15, -1308]], "width_m": 4.4, "height_m": 4.6},
+      {"id": "nook_slip", "kind": "tunnel", "points": [[1864, -1.5, -1354], [1852, -1.5, -1358], [1845, -1.5, -1361], [1838, -1.5, -1360]], "width_m": 4, "height_m": 4.6},
+      {"id": "line_hole", "kind": "tunnel", "points": [[1838, -1.5, -1360], [1833, -4, -1370], [1840, -7.8, -1381], [1852, -11.4, -1381], [1862, -14, -1371], [1867, -15, -1360]], "width_m": 4, "height_m": 4.6},
+      {"id": "kettle_slip", "kind": "tunnel", "points": [[1890, -9, -1404], [1880, -9, -1409], [1866, -9, -1414]], "width_m": 4, "height_m": 4.6},
+      {"id": "toll_slip", "kind": "tunnel", "points": [[1906, -15, -1308], [1919, -15, -1304], [1927, -14.8, -1294], [1936, -14.6, -1284]], "width_m": 4, "height_m": 4.6}
     ]
   },
   "pools": [
     {"id": "green_water", "at": [1948, -1350], "radius_m": 9, "level": -9.9},
-    {"id": "bank_water", "at": [1908, -1298], "radius_m": 12, "level": -15.4}
+    {"id": "bank_water", "at": [1908, -1298], "radius_m": 12, "level": -15.4},
+    {"id": "kettle_water", "at": [1862.6, -1416.6], "radius_m": 4.8, "level": -9.4}
   ],
   "wings": [
-    {"name": "The Sinkhole", "levels": [14, 15], "pieces": ["slide_way", "sinkhole", "willow_cellar", "sinkhole_to_willow_cellar"]},
-    {"name": "The Hatchery", "levels": [15, 16], "pieces": ["hatchery", "green_hall", "green_deep", "willow_cellar_to_hatchery", "willow_cellar_to_green_hall"]},
-    {"name": "The Old Bank", "levels": [16, 18], "pieces": ["old_bank", "bank_deep", "green_hall_to_old_bank", "mud_chute"]}
+    {"name": "The Sinkhole", "levels": [14, 15], "pieces": ["slide_way", "sinkhole", "willow_cellar", "sinkhole_to_willow_cellar", "anglers_nook", "nook_slip"]},
+    {"name": "The Hatchery", "levels": [15, 16], "pieces": ["hatchery", "green_hall", "green_deep", "willow_cellar_to_hatchery", "willow_cellar_to_green_hall", "kettle", "kettle_deep", "kettle_slip"]},
+    {"name": "The Old Bank", "levels": [16, 18], "pieces": ["old_bank", "bank_deep", "green_hall_to_old_bank", "mud_chute", "small_run", "line_hole", "toll_cellar", "toll_slip"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "root_wedge", "at": [1890, -9, -1412], "name": "The root gate", "label": "Pull the wedge from the roots", "lever": 0},
-    {"kind": "door", "id": "root_gate", "at": [1950, -10.8, -1322], "yaw": 20, "name": "The root gate", "key": "root_wedge", "look": "roots", "shut": "Roots as thick as a leg, wedged tight from somewhere below", "says": "The wedge is out. The roots draw back into the bank."},
+    {"kind": "mark", "id": "root_wedge", "at": [1947.2, -10.6, -1326.5], "name": "The root gate", "label": "Knock the wedge out", "lever": 0},
+    {"kind": "door", "id": "root_gate", "at": [1950, -10.8, -1322], "yaw": 20, "name": "The root gate", "key": "root_wedge", "look": "roots", "shut": "Roots as thick as a leg, wedged tight from this side. Somebody was in a hurry", "says": "The wedge is out. The roots draw back into the bank."},
     {"kind": "door", "id": "chute_boards", "at": [1846.5, -3.7, -1328], "yaw": 10, "name": "The mud chute", "opens": "hand", "from": "front", "blows": 2, "look": "boards", "open": "Put a boot through it", "shut": "Nailed up from below, with long nails"},
-    {"kind": "mark", "id": "angler_tally", "at": [1857, -1.5, -1348], "yaw": 130, "name": "Notched in a willow root · Eleven caught. Twelve got away. Ten boots.", "label": "Read the notches", "on": "board"},
+    {"kind": "mark", "id": "angler_tally", "at": [1857, -1.5, -1348], "yaw": 130, "name": "Notched in a willow root · Eleven caught. Twelve got away. Ten boots. Count the legs before you sit on a log.", "label": "Read the notches", "on": "board"},
     {"kind": "cache", "look": "sack", "id": "croc_willow", "at": [1908, -5.5, -1361], "name": "Boot, Slightly Chewed", "yaw": 210},
     {"kind": "cache", "look": "log", "id": "croc_hatchery", "at": [1884, -9, -1399], "name": "Under the Warm Mud", "yaw": 140},
-    {"kind": "cache", "look": "crock", "id": "croc_bank", "at": [1895, -15, -1301], "name": "What Mother Couldn’t Swallow", "yaw": 120}
+    {"kind": "cache", "look": "crock", "id": "croc_bank", "at": [1895, -15, -1301], "name": "What Mother Couldn’t Swallow", "yaw": 120},
+    {"kind": "secret", "is": "wall", "id": "nook_wall", "at": [1850, -1.5, -1359], "yaw": 67, "clues": ["footprints", "draught"], "open": "Push where the wet boots go in", "says": "A slab of river gravel swings aside. Behind it somebody has swept."},
+    {"kind": "cache", "look": "tin", "id": "croc_nook", "at": [1835, -1.5, -1357], "name": "The Other Ten Boots", "yaw": 60},
+    {"kind": "secret", "is": "writing", "id": "nook_writing", "at": [1839.5, -1.5, -1355.9], "yaw": 200, "open": "Read the fishing log", "name": "Let a line down the hole. Something kept the rod."},
+    {"kind": "secret", "is": "wall", "id": "kettle_wall", "at": [1879, -9, -1409.4], "yaw": 70, "clues": ["draught", "clean_joint"], "open": "Lean on the warm stone", "says": "The stone is too warm to hold for long. It rolls, and steam comes out."},
+    {"kind": "cache", "look": "crock", "id": "croc_kettle", "at": [1869, -9, -1417.6], "name": "Eggs, Hard-Boiled by Accident", "yaw": 330},
+    {"kind": "secret", "is": "wall", "id": "toll_wall", "at": [1922.8, -14.9, -1299.3], "yaw": 219, "clues": ["clean_joint", "scratches"], "open": "Shift the cut stone among the round ones", "says": "It is a doorstep. The door behind it has been under the river for two hundred years."},
+    {"kind": "cache", "look": "coffer", "id": "croc_toll", "at": [1939, -14.6, -1281], "name": "Tolls, Bridge, 409 AS", "yaw": 215},
+    {"kind": "secret", "is": "stone", "id": "boot_stone", "at": [1891.2, -5.5, -1369.9], "yaw": 80, "open": "Roll the odd pebble over", "name": "A Boot with Something in It"}
   ]
 }

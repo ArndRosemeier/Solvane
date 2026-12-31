@@ -668,6 +668,8 @@ impl Keepers {
         let (owner, cause) = match kind {
             HazardKind::ThermalFissure => (None, "thermal_fissure"),
             HazardKind::Steam => (None, "steam"),
+            HazardKind::Gust => (None, "gust"),
+            HazardKind::Current => (None, "current"),
             HazardKind::PyreAsh => (None, "choking_ash"),
             HazardKind::BlightMist => (Some(self.mist?), "glasshouse_mist"),
             HazardKind::FalseSanctuary { .. } => (Some(self.prayer?), "false_sanctuary"),
@@ -1086,7 +1088,7 @@ impl Host {
                     warn_frac: p.warning_s / p.cycle_s,
                     active_frac: p.flare_s / p.cycle_s,
                     damage_per_tick: p.damage_per_tick,
-                    foes_per_tick: None,
+                    foes_per_tick: None, push: None,
                     escape_at,
                 }
             })
@@ -1126,7 +1128,7 @@ impl Host {
                 warn_frac,
                 active_frac: 0.5 - warn_frac,
                 damage_per_tick: p.damage_per_tick,
-                foes_per_tick: None,
+                foes_per_tick: None, push: None,
                 escape_at: beds[1 - i],
             })
             .collect();
@@ -1164,7 +1166,7 @@ impl Host {
             warn_frac: p.warning_s / p.duration_s,
             active_frac: 0.0,
             damage_per_tick: p.damage_per_tick,
-            foes_per_tick: None,
+            foes_per_tick: None, push: None,
             escape_at: taper,
         };
         self.register_hazards(
@@ -1372,7 +1374,7 @@ impl Host {
                                 HazardKind::BlightMist => {
                                     zone.spec.radius_m + MIST.warning_margin_m
                                 }
-                                HazardKind::Steam => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
+                                HazardKind::Steam | HazardKind::Current | HazardKind::Gust => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
                                 _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
                             };
                             for &(who, _, feet) in &live {
@@ -1387,6 +1389,8 @@ impl Host {
                             }
                         }
                     }
+                    // A gust carries people (`host_gust.rs`) and hurts nobody.
+                    solvane_areas::dungeon::HazardPhase::Active(_) if zone.spec.push.is_some() => {}
                     solvane_areas::dungeon::HazardPhase::Active(_) => {
                         zone.damage_accum_s += dt;
                         if zone.damage_accum_s >= HAZARD_DAMAGE_TICK_S {
@@ -2192,6 +2196,9 @@ impl Host {
         self.quest_items(who);
     }
 }
+
+#[path = "host_gust.rs"]
+mod gust;
 
 #[cfg(test)]
 #[path = "host_steam_tests.rs"]

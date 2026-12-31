@@ -2491,8 +2491,8 @@ mod tests {
     }
 
     const AUTHORED: usize = 19;
-    const HOLLOWS: usize = 12;
-    const DELVES: usize = 5;
+    const HOLLOWS: usize = 13;
+    const DELVES: usize = 4;
 
     // Each source builds its own floors and flood grids. Keep these
     // separate as the number of caves grows. Together they must cover

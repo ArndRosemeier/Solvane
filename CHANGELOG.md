@@ -9,6 +9,33 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   throws a shadow. More of them stand there. The lions lie in hollows of scraped dust, and no sand hangs on the high walls any more.
 - For makers: `high_lining` gives the upper rock of tall rooms a finish of its own, `vent_light` sets what one breathing well lights.
 
+## 1.195 (2026-12-31)
+
+- The Sunken Lens: the mirrors round the great lens are of polished bronze, its glass is greener, and the keeper's bed and shelf no longer
+  stick in the rock.
+
+## 1.194 (2026-12-31)
+
+- **The Crocodile Bend Sinkhole** north of Wayfarer's Rest is made anew (level 14 to 18). Some of the logs on its banks are not logs: they
+  lie still until you come near, so count the legs. Clutches of eggs hatch when you pass, and lurkers drop out of the willow roots. The
+  root gate opens beside itself now, and a second way leads down to Old Mother Bend behind the hatchery. Three places are hidden: the
+  angler's nook, the hot spring that warms the caves, and the strongroom of a toll-gang that went down with the river bank.
+- Split-Tooth Ravine: the combs in the bears' honey hall have real cells.
+
+## 1.193 (2026-12-31)
+
+- The Griffin Shelf (level 11 to 14, north-west of Oakhaven) is reworked. Halfrope's thieves hold the feather cave, the griffins hold an old nest across the cliff, and they fight over the flying school between them. Kill one of either side and the other lets you be.
+- Two ways lead up to the crown: through the thieves' cave, or outside along the grass. On open ledges the wind takes hold of you: when the grass lies down, a gust is coming. Below the school is a ledge that catches whoever it throws off.
+- Two hidden rooms of the rangers, and a way in behind Halfrope's back. The bar of the crown way is hauled up right beside the door.
+- For other dungeons: gusts of wind (`docs/dungeons/steam.md`).
+
+## 1.192 (2026-12-31)
+
+- The Drowned Dynamo (level 10 to 15, on Shift Path north of Last Shift Works) made anew. Eighteen went down for one night shift and nobody clocked out: the dead still mind an engine that stands in black water. Current runs through that water every few breaths. The cables spit first, so get up on the stone, and leave the dead standing in it: it hits them harder than you.
+- Three ways lead to Old Overtime: the charge hand's key, a barred relief door that everybody hears you break, and one that somebody walled up. Two more rooms nobody told the shift about. Old Overtime still stops when it is time for soup.
+- Tivik tells the story of the place, and *Clocking Off* has new directions.
+- For other dungeons: a `vent` of kind `current` for any pool, and the enemy trade `lineman`.
+
 ## 1.191 (2026-12-31)
 
 - **The Shattered Sump of Korrath is a new place** (level 14 to 17, on the Bloodsteppe). The beasts of the steppe lie round a pool

@@ -16,6 +16,7 @@
     "ash_sleeper": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "heather_mound": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "shrouded": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "clutch": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "loose_earth": {"stirs": "wall_trickles", "opens": "heap_opens"},
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"},
     "barrow_boat": {"stirs": "lid_jolts", "opens": "lid_slides"}
@@ -110,6 +111,7 @@
     ["root", "aura_root"],
     ["charm", "aura_mez"],
     ["silence", "aura_silence"],
+    ["static", "aura_static"],
     ["snare", "aura_chill"],
     ["slow", "aura_chill"],
     ["dot", "aura_rot"],

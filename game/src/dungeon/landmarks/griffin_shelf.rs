@@ -1,6 +1,7 @@
 //! The Griffin Shelf: nests on ledges over four hundred metres of air, the
 //! bent pines that hold on there, the jumping-off timbers of the flying
-//! school, and the rangers' hide with its list of names.
+//! school, the rangers' hide, and inside the rock the sling that carried
+//! every fallen chick back up.
 use super::forms::dimmed;
 use super::hewn::{axes, block, Dress, SPLIT};
 use super::sea_cliff::scatter;
@@ -8,6 +9,8 @@ use super::ship::rag;
 use super::wild::{egg, feather, nest};
 use super::works::{decking, drift, drift_top, foot_along, roof_over, rope, wooden, Works};
 use super::*;
+use solvane_areas::noise::Rng;
+use std::f32::consts::FRAC_PI_2;
 
 fn limestone() -> [Color; 2] {
     [rgb(250, 246, 236), rgb(222, 216, 204)]
@@ -31,15 +34,20 @@ pub(super) fn prepare(mut k: Works, land: &dyn Fn(f32, f32) -> f32) -> EngineRes
     k.bleached = true;
     post(&mut k)?;
     wind_hall(&mut k)?;
-    for (id, n, r) in [("lower_shelf", 7, 1.5), ("flying_school", 9, 1.8), ("feather_cave", 6, 1.3)] {
+    for (id, n, r) in [("lower_shelf", 7, 1.5), ("flying_school", 9, 1.8), ("feather_cave", 6, 1.3), ("old_nest", 7, 1.5)] {
         nests(&mut k, id, n, r)?;
     }
     jumps(&mut k)?;
     hide(&mut k)?;
     hoard(&mut k)?;
+    crates(&mut k)?;
     crown(&mut k)?;
+    landing(&mut k)?;
+    lift(&mut k)?;
+    bunks(&mut k)?;
+    lines(&mut k, land)?;
     pines(&mut k, land)?;
-    for (id, n) in [("wind_hall", 10), ("lower_shelf", 14), ("flying_school", 26), ("feather_cave", 60), ("crown_nest", 26)] {
+    for (id, n) in [("wind_hall", 10), ("lower_shelf", 14), ("flying_school", 26), ("feather_cave", 60), ("crown_nest", 26), ("old_nest", 30), ("landing", 16), ("lift_room", 6)] {
         let room = k.room(id)?;
         let mut m = Mesh::new();
         scatter(&mut k, &room, n, &mut m, [0.45, 1.05], plume())?;
@@ -144,7 +152,7 @@ fn nests(k: &mut Works, id: &str, n: usize, r: f32) -> EngineResult<()> {
 
 /// Timbers run out over the drop, worn by claws: from these they jump.
 fn jumps(k: &mut Works) -> EngineResult<()> {
-    for (id, n) in [("flying_school", 9), ("lower_shelf", 7), ("crown_nest", 7)] {
+    for (id, n) in [("flying_school", 9), ("lower_shelf", 7), ("crown_nest", 7), ("old_nest", 7)] {
         let room = k.room(id)?;
         let mut m = Casting::default();
         for i in 0..n {
@@ -225,6 +233,185 @@ fn hoard(k: &mut Works) -> EngineResult<()> {
     Ok(())
 }
 
+/// A crate `half` its size, open at the top, with straw and eggs in it.
+fn crate_of_eggs(m: &mut Casting, foot: Vec3, half: Vec3, eggs: usize, rng: &mut Rng) -> EngineResult<()> {
+    for side in 0..4 {
+        let turn = Quat::from_rotation_y(FRAC_PI_2 * side as f32);
+        let (deep, wide) = if side % 2 == 0 { (half.z, half.x) } else { (half.x, half.z) };
+        for i in 0..4 {
+            let y = half.y * (0.25 + 0.5 * i as f32);
+            let tint = dimmed(hewn_pine(), rng.range([0.72, 1.]));
+            let out = turn * Vec3::new(0., 0., deep);
+            let along = turn * Vec3::new(wide + 0.03, 0., 0.);
+            beam(&mut m.enamel, foot + out + Y * y - along, foot + out + Y * y + along, half.y * 0.43, tint)?;
+        }
+    }
+    drift(&mut m.enamel, foot + Y * half.y * 0.9, [half.x * 0.62, half.z * 0.62], half.y * 0.5, rng.next_u64(), [rgb(214, 184, 116), rgb(176, 142, 84)])?;
+    for i in 0..eggs {
+        let a = TAU * i as f32 / eggs as f32 + 0.4;
+        let p = foot + Vec3::new(a.sin() * half.x, 0., a.cos() * half.z) * 0.42 + Y * half.y * 0.98;
+        egg(&mut m.stone, p, 0.5, false, eggshell())?;
+    }
+    m.stops.push((foot + Y * half.y, half + Vec3::splat(0.04)));
+    Ok(())
+}
+
+/// What Halfrope came for, packed for Valenport.
+fn crates(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("feather_cave")?;
+    let feet = k.feet(&room, 13, 1.1, 3.4);
+    let mut places: Vec<Place> = feet.iter().map(|f| f.place(&room)).collect();
+    places.truncate(3);
+    let mut m = Casting::default();
+    crate_of_eggs(&mut m, Vec3::new(-0.62, 0., 0.), Vec3::new(0.52, 0.36, 0.44), 3, &mut k.rng)?;
+    crate_of_eggs(&mut m, Vec3::new(0.62, 0., 0.12), Vec3::new(0.46, 0.4, 0.42), 2, &mut k.rng)?;
+    k.lay(m, places)
+}
+
+/// What came down from the ledge above: a hen's last nest, the rock it stood
+/// on, and the thieves' line that somebody hoped would hold.
+fn landing(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("landing")?;
+    let mut m = Casting::default();
+    for foot in k.feet(&room, 11, 1.1, 2.6) {
+        let half = Vec3::new(k.rng.range([0.45, 0.95]), k.rng.range([0.3, 0.8]), k.rng.range([0.4, 0.7]));
+        let c = foot.at + Y * half.y * 0.5;
+        block(&mut m.stone, c, axes(k.rng.range([0., 180.])), half, limestone()[0], ROUGH, &mut k.rng)?;
+        m.stops.push((c, Vec3::new(half.z, half.y, half.z)));
+    }
+    for i in 0..15 {
+        let a = i as f32 * 2.4;
+        let p = Vec3::new(a.sin(), 0., a.cos()) * k.rng.range([2.2, 4.8]);
+        if room.on_a_way(p, 1.6) {
+            continue;
+        }
+        let b = k.rng.range([0., TAU]);
+        let half = Vec3::new(b.sin(), 0., b.cos()) * k.rng.range([0.5, 1.3]);
+        let r = k.rng.range([0.04, 0.09]);
+        root(&mut m.enamel, [(p - half - Y * 0.24, r), (p + Y * r, r), (p + half - Y * 0.24, r * 0.6)], 0.8, silver_wood())?;
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// The carrying-house: the sling that brought every fallen chick back up,
+/// on its frame, and the poles two rangers bore it on.
+fn lift(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("lift_room")?;
+    let feet = k.feet(&room, 12, 1.25, 2.4);
+    let Some((first, rest)) = feet.split_first() else {
+        return Err(bad("the rangers find no room for their sling"));
+    };
+    let mut m = Casting::default();
+    for x in BOTH {
+        beam(&mut m.enamel, Vec3::new(x * 1.2, -0.3, 0.), Vec3::new(x * 1.05, 2.9, 0.), 0.17, hewn_pine())?;
+        beam(&mut m.enamel, Vec3::new(x * 1.18, -0.2, -0.7), Vec3::new(x * 1.09, 1.7, -0.04), 0.11, hewn_pine())?;
+        m.stops.push((Vec3::new(x * 1.12, 1.4, -0.1), Vec3::new(0.12, 1.4, 0.2)));
+    }
+    beam(&mut m.enamel, Vec3::new(-1.4, 2.86, 0.), Vec3::new(1.4, 2.9, 0.), 0.2, dimmed(hewn_pine(), 1.1))?;
+    hoop(&mut m.bronze, Vec3::new(0., 2.62, 0.), X, Y, 0.15, 0.05, rgb(120, 112, 104))?;
+    let rim = Vec3::new(0., 1.05, 0.);
+    for (i, d) in [Vec3::new(0.62, 0., 0.4), Vec3::new(-0.62, 0., 0.4), Vec3::new(0.62, 0., -0.4), Vec3::new(-0.62, 0., -0.4)].into_iter().enumerate() {
+        rope(&mut m.enamel, rim + d, Vec3::new(0., 2.5, 0.), 0.03 * i as f32, 0.022)?;
+    }
+    for (i, r) in [0.74, 0.7, 0.6, 0.42].into_iter().enumerate() {
+        hoop(&mut m.enamel, rim - Y * 0.13 * i as f32, X, Z, r, 0.06, rgb(188, 156, 104))?;
+    }
+    for i in 0..14 {
+        let a = TAU * i as f32 / 14.;
+        let d = Vec3::new(a.sin(), 0., a.cos());
+        beam(&mut m.enamel, rim + d * 0.74, rim + d * 0.36 - Y * 0.42, 0.03, rgb(168, 134, 86))?;
+    }
+    m.stops.push((Vec3::new(0., 0.85, 0.), Vec3::new(0.5, 0.3, 0.5)));
+    let place = first.place(&room);
+    k.lay(m, vec![place])?;
+    // The poles and the coils along the other walls.
+    let mut m = Casting::default();
+    for x in [-0.2, 0.15] {
+        beam(&mut m.enamel, Vec3::new(x - 0.2, -0.3, 0.07), Vec3::new(x + 0.1, 2.7, -0.55), 0.07, hewn_pine())?;
+    }
+    // (The lowest turns lie under the floor, which is not level at a wall.)
+    for i in 0..9 {
+        hoop(&mut m.enamel, Vec3::new(0.75, 0.055 * i as f32 - 0.2, 0.1), X, Z, 0.34 - 0.012 * i as f32, 0.055, rgb(190, 160, 108))?;
+    }
+    let places = rest.iter().step_by(2).take(2).map(|f| f.place(&room)).collect();
+    k.lay(m, places)
+}
+
+/// The rangers' night room beside the school: two bunks, and a feather of
+/// every year in the order they fell.
+fn bunks(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("hide")?;
+    let feet = k.feet(&room, 14, 0.75, 1.9);
+    if feet.is_empty() {
+        return Err(bad("the rangers find no room for their bunks"));
+    }
+    let mut m = Casting::default();
+    for x in BOTH {
+        beam(&mut m.enamel, Vec3::new(x * 0.92, -0.2, 0.28), Vec3::new(x * 0.92, 1.9, 0.28), 0.1, hewn_pine())?;
+        beam(&mut m.enamel, Vec3::new(x * 0.92, -0.2, -0.38), Vec3::new(x * 0.92, 1.9, -0.38), 0.1, hewn_pine())?;
+    }
+    for y in [0.42, 1.36] {
+        decking(&mut m.enamel, Vec3::new(-0.95, y, -0.05), Vec3::new(0.95, y, -0.05), 0.74, 0., hewn_pine(), &mut k.rng)?;
+    }
+    rag(&mut m.cloth, Vec3::new(-0.8, 1.42, 0.36), Vec3::new(0.35, 1.42, 0.36), 0.55, 841)?;
+    m.stops.push((Vec3::new(0., 0.95, -0.05), Vec3::new(0.98, 0.95, 0.4)));
+    k.lay(m, vec![feet[0].place(&room)])?;
+    let Some(foot) = feet.last().filter(|_| feet.len() > 2) else { return Ok(()) };
+    let mut m = Casting::default();
+    beam(&mut m.enamel, Vec3::new(-0.9, 1.5, -0.3), Vec3::new(0.9, 1.52, -0.3), 0.16, hewn_pine())?;
+    for i in 0..9 {
+        let long = 0.34 + 0.05 * i as f32;
+        feather(&mut m.cloth, Vec3::new(-0.78 + 0.195 * i as f32, 1.5, -0.216), [-Y, Z], long, plume())?;
+    }
+    for x in BOTH {
+        beam(&mut m.enamel, Vec3::new(x * 0.8, -0.2, -0.3), Vec3::new(x * 0.8, 1.5, -0.3), 0.08, hewn_pine())?;
+    }
+    k.lay(m, vec![foot.place(&room)])
+}
+
+/// The seaward side of the way from the shelf to the school, from pin to pin.
+const LINE: [[f32; 2]; 9] = [
+    [-1312.8, -2973.2],
+    [-1310.3, -2976.4],
+    [-1307.9, -2979.6],
+    [-1305.5, -2982.8],
+    [-1302.6, -2986.8],
+    [-1299.4, -2988.6],
+    [-1296.2, -2990.2],
+    [-1293., -2991.8],
+    [-1289.8, -2993.4],
+];
+/// The span that somebody trusted.
+const PARTED: usize = 4;
+
+/// The thieves' hand-line along the drop, on iron pins, and the one span of it
+/// that parted.
+fn lines(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
+    let from = Vec3::new(LINE[0][0], land(LINE[0][0], LINE[0][1]), LINE[0][1]);
+    let mut m = Casting::default();
+    let mut tops = vec![];
+    for [x, z] in LINE {
+        let foot = Vec3::new(x, land(x, z), z) - from;
+        let lean = Vec3::new(k.rng.range([-0.09, 0.09]), 1.05, k.rng.range([-0.09, 0.09]));
+        beam(&mut m.bronze, foot - Y * 0.4, foot + lean, 0.06, rgb(134, 118, 104))?;
+        hoop(&mut m.bronze, foot + lean, X, Y, 0.07, 0.025, rgb(134, 118, 104))?;
+        m.stops.push((foot + Y * 0.5, Vec3::new(0.06, 0.55, 0.06)));
+        tops.push(foot + lean);
+    }
+    for (i, pair) in tops.windows(2).enumerate() {
+        if i == PARTED {
+            // Both ends hang where they fell.
+            for (top, back) in [(pair[0], pair[1]), (pair[1], pair[0])] {
+                let toward = (back - top).normalize() * 0.5;
+                rope(&mut m.enamel, top, top + toward - Y * 1.02, -0.06, 0.028)?;
+            }
+            continue;
+        }
+        rope(&mut m.enamel, pair[0], pair[1], k.rng.range([0.12, 0.3]), 0.028)?;
+    }
+    k.lay(m, vec![Place::new(from.x, from.y, from.z)])
+}
+
 /// The old hen's nest: forty years of branches on a table of rock, with the
 /// flags of three expeditions woven in.
 fn crown(k: &mut Works) -> EngineResult<()> {
@@ -266,7 +453,7 @@ fn crown(k: &mut Works) -> EngineResult<()> {
 fn pines(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
     let kinds = [0u32, 1].map(|i| tree_model(TreeSpecies::StonePine, i));
     let mut places: [Vec<Place>; 2] = Default::default();
-    for (id, n) in [("lower_shelf", 9), ("flying_school", 11), ("crown_nest", 11)] {
+    for (id, n) in [("lower_shelf", 9), ("flying_school", 11), ("crown_nest", 11), ("old_nest", 8)] {
         // The ledges lie open: their wall leans back, and ends at the crag's top.
         let room = k.room(id)?.under_sky(land);
         for (i, _) in k.feet(&room, n, 0.35, 3.3).into_iter().enumerate() {

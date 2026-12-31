@@ -361,6 +361,10 @@ pub enum HazardKind {
     ThermalFissure,
     /// A valve that blows off: the same clock as a fissure's.
     Steam,
+    /// Wind that carries whoever stands in it (`HazardZone::push`) and hurts nobody.
+    Gust,
+    /// Water that somebody's cables hang in: the same clock, and it reaches as far up as the water.
+    Current,
     /// The host staggers these beds and suppresses them when their keeper falls.
     BlightMist,
     /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
@@ -422,13 +426,16 @@ pub struct HazardZone {
     /// What it does to an enemy who is in a fight. `None`: nothing.
     #[serde(default)]
     pub foes_per_tick: Option<f32>,
+    /// Where a gust carries people, m/s at its strongest (x, z).
+    #[serde(default)]
+    pub push: Option<[f32; 2]>,
     pub escape_at: [f32; 3],
 }
 
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Current | HazardKind::Gust)
     }
 }
 
@@ -437,12 +444,28 @@ impl HazardZone {
         match self.kind {
             HazardKind::ThermalFissure
             | HazardKind::Steam
+            | HazardKind::Gust
+            | HazardKind::Current
             | HazardKind::BlightMist
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
             }
             HazardKind::PyreAsh => HazardPhase::Active(1.0),
         }
+    }
+
+    /// What a gust adds to the way of whoever stands at `feet` (x, z in m/s):
+    /// it swells, blows and dies down within its time, and is weaker at its rim.
+    pub fn carries(&self, feet: [f32; 3], host_time_s: f32) -> [f32; 2] {
+        let (Some(push), HazardPhase::Active(p)) = (self.push, self.phase_at(host_time_s)) else {
+            return [0.; 2];
+        };
+        if !self.contains(feet) {
+            return [0.; 2];
+        }
+        let rim = ((self.radius_m - flat::dist(feet, self.center)) / 1.2).min(1.);
+        let blows = (p / 0.15).min((1. - p) / 0.2).min(1.);
+        push.map(|v| v * rim * blows)
     }
 
     pub fn contains(&self, feet: [f32; 3]) -> bool {
@@ -1638,7 +1661,7 @@ fn build_basalt_sump(
         period_s: 10.0,
         warn_frac: 0.25,
         active_frac: 0.30,
-        damage_per_tick: 18.0, foes_per_tick: None,
+        damage_per_tick: 18.0, foes_per_tick: None, push: None,
         escape_at,
     }];
 
@@ -2130,7 +2153,7 @@ fn build_gallery_vault(
             period_s: 12.0,
             warn_frac: 0.25,
             active_frac: 0.25,
-            damage_per_tick: 10.0, foes_per_tick: None,
+            damage_per_tick: 10.0, foes_per_tick: None, push: None,
             escape_at: world(col, LOWER_DROP_M, 107.5),
         });
     }
@@ -2279,7 +2302,6 @@ mod tests {
             "amber_weir_cistern",
             "ash_censer_reliquary",
             "old_mariners_barrow_delve",
-            "drowned_dynamo",
             "the_sunken_lens",
         ];
         assert_eq!(a.len(), expected_ids.len());
@@ -2304,7 +2326,6 @@ mod tests {
             }
         }
 
-        let works = delve("drowned_dynamo").delve().unwrap();
         for w in &a {
             let [x, _, z] = w.file().site.yard.at;
             let [s, c] = flat::toward(w.delve().unwrap().yaw_deg);
@@ -2313,15 +2334,6 @@ mod tests {
             }
             assert!(!w.entrance_lane(x + c * 9., z - s * 9.));
         }
-        let switch = works.fixture("drowned_dynamo/key_source_0").unwrap();
-        assert!(matches!(switch.kind, FixtureKind::KeySource { lever: Some(_), .. }));
-        assert_eq!(works.sumps.len(), 1);
-        assert_eq!(works.hazards.len(), 1);
-        assert_eq!(works.hazards[0].room, works.sumps[0].room);
-        assert!(!works.hazards[0].contains(works.sumps[0].escape_at));
-        assert!(!works.hazards[0].contains(works.hazards[0].escape_at));
-        assert!(works.graph.patterns.contains(&Pattern::BarredReturn));
-
         // Verify stable fixture IDs.
         let p_cistern = delve("amber_weir_cistern").delve().unwrap();
         for id in [
