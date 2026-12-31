@@ -148,7 +148,7 @@ pub(super) fn pitted_iron() -> EngineResult<Arc<TextureLayer>> {
 }
 
 /// Split bark, for roots as thick as a man.
-pub(super) fn bark() -> EngineResult<Arc<TextureLayer>> {
+pub(crate) fn bark() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();
     kept(&KEPT, "bark", 1.5)
 }

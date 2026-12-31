@@ -11,12 +11,16 @@ use super::*;
 
 /// Dead wood, and the same where bears have sharpened their claws on it.
 const BARK: fn() -> Color = || rgb(196, 188, 174);
-const BARE: fn() -> Color = || rgb(238, 214, 176);
+const BARE: fn() -> Color = || rgb(214, 196, 166);
 fn heather() -> Color {
-    rgb(168, 104, 158)
+    rgb(146, 92, 142)
 }
+/// Trodden earth, and wood where a claw went in.
 fn mud() -> Color {
-    rgb(74, 56, 42)
+    rgb(82, 68, 55)
+}
+fn gouged() -> Color {
+    rgb(116, 80, 50)
 }
 
 /// Roots that carry the roof: the room and where in it, in shares of its half
@@ -27,7 +31,7 @@ const ROOTS: [(&str, [f32; 2], f32); 8] = [
     ("room_3", [-0.2, 0.72], 1.2),
     ("room_3", [0.46, 0.58], 1.3),
     ("room_3", [-0.2, -0.74], 1.15),
-    ("room_0", [0.2, -0.6], 0.8),
+    ("room_0", [-0.48, 0.28], 0.8),
     ("room_1", [-0.6, 0.5], 0.8),
     ("room_1", [0.1, -0.62], 0.75),
 ];
@@ -69,7 +73,9 @@ fn clawed(m: &mut Mesh, foot: Vec3, r: f32, out: Vec3, [top, broad]: [f32; 2], k
             foot + (out * turn.cos() + side * turn.sin()) * r + Y * y
         };
         let deep = 0.012 + broad * 0.05;
-        beam(m, on(across, top - k.rng.range([0., 0.12])), on(across + lean * long, top - long), deep, mud())?;
+        // It bites, digs and lets go.
+        let (from, to) = (on(across, top - k.rng.range([0., 0.12])), on(across + lean * long, top - long));
+        root(m, [(from, deep * 0.35), (from.lerp(to, 0.3), deep), (from.lerp(to, 0.7), deep * 0.8), (to, deep * 0.12)], 0., gouged())?;
     }
     Ok(())
 }
@@ -85,7 +91,7 @@ fn scratching_post(k: &mut Works, m: &mut Casting, foot: Vec3, r: f32, high: f32
             let turn = k.rng.range([-0.7, 0.7]);
             let face = out * turn.cos() + side * turn.sin();
             let top = reach * k.rng.range([0.82, 1.06]);
-            clawed(&mut m.stone, foot, r * 1.02, face, [top, broad], k)?;
+            clawed(&mut m.lens, foot, r * 1.02, face, [top, broad], k)?;
         }
     }
     m.stops.push((foot + Y * high * 0.5, Vec3::new(r * 0.8, high * 0.5, r * 0.8)));
@@ -95,16 +101,16 @@ fn scratching_post(k: &mut Works, m: &mut Casting, foot: Vec3, r: f32, high: f32
 /// A pad, five toes and five claws trodden into soft earth, `size` across.
 fn print(m: &mut Mesh, at: Vec3, ahead: Vec3, size: f32) -> EngineResult<()> {
     let side = Y.cross(ahead);
-    let mut pad = |p: Vec3, r: f32, up: f32| turned(m, p, [(-0.12, r * 0.9, 0.), (up, r, 0.), (up + 0.006, r * 0.7, 0.)], 12, mud());
+    let mut pad = |p: Vec3, r: f32, up: f32| turned(m, p, [(-0.03, r * 1.12, 0.), (up, r, 0.), (up + 0.003, r * 0.6, 0.)], 12, mud());
     for (i, off) in [-0.26f32, 0., 0.26].into_iter().enumerate() {
-        pad(at + side * off * size - ahead * off.abs() * 0.35 * size, size * 0.24, 0.016 + 0.004 * i as f32)?;
+        pad(at + side * off * size - ahead * off.abs() * 0.35 * size, size * 0.24, 0.008 + 0.003 * i as f32)?;
     }
     for i in 0..5 {
         let a = (i as f32 - 2.) * 0.42;
         let toe = at + (ahead * a.cos() + side * a.sin()) * size * 0.52;
-        pad(toe, size * 0.095, 0.02)?;
+        pad(toe, size * 0.095, 0.01)?;
         let claw = toe + ahead * size * 0.2;
-        pad(claw, size * 0.03, 0.02)?;
+        pad(claw, size * 0.03, 0.01)?;
     }
     Ok(())
 }
@@ -137,7 +143,7 @@ fn tree(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
         let p = to_world.transform_point3(Vec3::new(x, 0., z));
         land(p.x, p.z) - mouth.position.y
     };
-    const FAR: f32 = 12.5;
+    const FAR: f32 = 13.5;
     let foot = (0..8).map(|i| Vec2::from_angle(i as f32 * TAU / 8.) * 2.2).map(|d| ground(d.x, FAR + d.y)).fold(f32::INFINITY, f32::min);
     let base = Vec3::new(0., foot, FAR);
     let mut m = Casting::default();
@@ -153,38 +159,48 @@ fn tree(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
             let t = i as f32 / (N - 1) as f32;
             let out = 1.75 * (1. - 0.5 * t) + 1.7 * (1. - t).powi(5);
             let a = turn + wound * t;
-            (base + Vec3::new(a.sin() * out + 1.1 * t * t, -1.6 + (top + 1.6) * t, a.cos() * out), r * (1.05 - 0.72 * t))
+            let at = base + Vec3::new(a.sin() * out + 1.1 * t * t, (top + 0.4) * t, a.cos() * out);
+            // Its foot is in the ground, wherever that is under it.
+            let down = if i == 0 { (at.y - ground(at.x, at.z)).max(0.) + 1.8 } else { 0. };
+            (at - Y * down, r * (1.05 - 0.72 * t))
         });
         root(&mut m.enamel, path, 0.8, dimmed(BARK(), k.rng.range([0.7, 1.05])))?;
     }
     m.stops.push((base + Y * 5., Vec3::new(2., 7., 2.)));
     boughs(k, &mut m, base, high)?;
     // Down over the lip on both sides, thick as a bear, and into the yard.
-    for i in 0..10 {
+    for i in 0..12 {
         let side = if i % 2 == 0 { -1. } else { 1. };
-        let wide = half + 0.7 + 0.55 * (i / 2) as f32 + k.rng.range([-0.1, 0.25]);
+        let wide = half + 0.7 + 1.05 * (i / 2) as f32 + k.rng.range([-0.1, 0.25]);
         let r = k.rng.range([0.3, 0.62]) * if i < 4 { 1. } else { 0.7 };
         let lip = ground(side * wide * 0.7, 6.).max(6.);
-        let z = 1.2 + 0.5 * (i / 2) as f32;
-        let path = bent([
+        // The bank comes forward on both sides, and they with it.
+        let z = 1.2 - 0.75 * (i / 2) as f32;
+        let mut path = [
             (base + Vec3::new(side * 1.3, 0.6, -1.2), r * 1.5),
             (Vec3::new(side * wide * 0.62, (lip + foot) * 0.5 + 0.5, 8.6), r * 1.3),
             (Vec3::new(side * wide * 0.82, lip + 0.25, 5.4), r * 1.15),
             (Vec3::new(side * (wide + 0.2), 4.4, z + 1.2), r),
             (Vec3::new(side * (wide + 0.5), 1.6, z), r * 0.9),
             (Vec3::new(side * (wide + 1.1), -1.6, z - 1.3), r * 0.55),
-        ]);
-        root(&mut m.enamel, path, 0.8, dimmed(BARK(), k.rng.range([0.66, 1.05])))?;
-        m.stops.push((Vec3::new(side * (wide + 0.4), 1.6, z), Vec3::new(r, 1.8, r)));
+        ];
+        // The first four stand free beside the hole, the rest crawl down the bank.
+        for (p, r) in path[1..5].iter_mut().filter(|_| i >= 4) {
+            p.y = ground(p.x, p.z) + *r * 0.35;
+        }
+        root(&mut m.enamel, bent(path), 0.8, dimmed(BARK(), k.rng.range([0.66, 1.05])))?;
+        if i < 4 {
+            m.stops.push((Vec3::new(side * (wide + 0.4), 1.6, z), Vec3::new(r, 1.8, r)));
+        }
     }
     // Thin ones across the top, over any rider's head.
-    for _ in 0..14 {
-        let x = k.rng.range([-0.95, 0.95]) * half;
+    for _ in 0..26 {
+        let x = k.rng.range([-0.8, 0.8]) * half;
         let long = k.rng.range([0.7, 2.]);
-        // Out of the rock over the way, however high that is just there.
-        let z = k.rng.range([2.8, 6.]);
+        // Out of the rock over the way, where there is some under the turf.
+        let z = k.rng.range([3., 10.]);
         let rock = |y: &f32| k.w.open(to_world.transform_point3(Vec3::new(x, *y, z)).to_array()) <= 0.;
-        let Some(roof) = (16..48).map(|i| i as f32 * 0.25).find(rock) else { continue };
+        let Some(roof) = (16..48).map(|i| i as f32 * 0.25).find(rock).filter(|y| ground(x, z) > y + 0.6) else { continue };
         let top = Vec3::new(x, roof + 0.35, z);
         let sway = Vec3::new(k.rng.range([-0.4, 0.4]), 0., k.rng.range([-0.3, 0.3]));
         root(&mut m.enamel, [(top, 0.09), (top - Y * long * 0.6 + sway, 0.06), (top - Y * (0.5 + long) + sway * 0.4, 0.012)], 0.4, dimmed(BARK(), 0.75))?;
@@ -198,11 +214,10 @@ fn tree(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
         let v = to_world.transform_point3(p);
         w.drawn_floor(v.x, mouth.position.y + 0.3, v.z).map(|y| inverse.transform_point3(v.with_y(y)))
     };
-    tracks(&mut m.stone, [Vec3::new(1.4, 0., -3.6), Vec3::new(0.4, 0., 9.)], 0.62, floor)?;
-    tracks(&mut m.stone, [Vec3::new(-1.3, 0., -3.), Vec3::new(-0.9, 0., 9.)], 0.24, floor)?;
+    tracks(&mut m.lens, [Vec3::new(1.4, 0., -3.6), Vec3::new(0.4, 0., 9.)], 0.62, floor)?;
+    tracks(&mut m.lens, [Vec3::new(-1.3, 0., -3.), Vec3::new(-0.9, 0., 9.)], 0.24, floor)?;
     worn(&mut m.bronze)?;
-    let bare = std::mem::take(&mut m.bronze);
-    k.show(bare, vec![mouth]);
+    bare(k, &mut m, mouth);
     k.lay(m, vec![mouth])
 }
 
@@ -228,6 +243,13 @@ fn boughs(k: &mut Works, m: &mut Casting, base: Vec3, high: f32) -> EngineResult
         }
     }
     Ok(())
+}
+
+/// What keeps the colour it was made in: wood without its bark, and what claws and paws left.
+fn bare(k: &mut Works, m: &mut Casting, at: Place) {
+    for mesh in [&mut m.bronze, &mut m.lens] {
+        k.show(std::mem::take(mesh), vec![at]);
+    }
 }
 
 /// Wood without its bark.
@@ -265,10 +287,9 @@ fn scratching_floor(k: &mut Works) -> EngineResult<()> {
     }
     let local = room.place().to_matrix().inverse();
     let [from, to] = [[-524., -1784.], [-539., -1774.6]].map(|[x, z]| local.transform_point3(Vec3::new(x, room.mid.y, z)));
-    tracks(&mut m.stone, [from, to], 0.62, |p| room.floor(p))?;
+    tracks(&mut m.lens, [from, to], 0.62, |p| room.floor(p))?;
     worn(&mut m.bronze)?;
-    let bare = std::mem::take(&mut m.bronze);
-    k.show(bare, vec![room.place()]);
+    bare(k, &mut m, room.place());
     k.lay(m, vec![room.place()])
 }
 
@@ -284,7 +305,7 @@ fn her_bed(k: &mut Works) -> EngineResult<()> {
         let r = 4.3 + 0.35 * (a * 3.).sin();
         (at + Vec3::new(a.sin() * r, 0.02, a.cos() * r * 0.85), if i == 0 || i == 13 { 0.05 } else { 0.16 + 0.05 * (a * 5.).sin() })
     });
-    root(&mut m.stone, rim, 0.35, rgb(196, 172, 146))?;
+    root(&mut m.stone, rim, 0.35, rgb(168, 180, 178))?;
     let mut on = Mesh::new();
     for i in 0..90 {
         let a = i as f32 * 2.4;
@@ -298,15 +319,16 @@ fn her_bed(k: &mut Works) -> EngineResult<()> {
         let a = 1. + i as f32 * 1.1;
         let from = at + Vec3::new(a.sin(), 0., a.cos()) * 4.6;
         let round = Vec3::new(a.cos(), 0., -a.sin());
-        tracks(&mut m.stone, [from, from + round * 4.], 0.62, |p| room.floor(p))?;
+        tracks(&mut m.lens, [from, from + round * 4.], 0.62, |p| room.floor(p))?;
     }
+    bare(k, &mut m, place);
     soft(&mut m.cloth)?;
     k.lay(m, vec![place])
 }
 
 /// A sprig of heather, `h` tall: thin stalks with their bells along the upper half.
 fn sprig(m: &mut Mesh, foot: Vec3, h: f32, k: &mut Works) -> EngineResult<()> {
-    for _ in 0..7 {
+    for _ in 0..11 {
         let a = k.rng.f32() * TAU;
         let out = Vec3::new(a.sin(), 0., a.cos()) * h * k.rng.range([0.25, 0.7]);
         let tip = foot + out + Y * h * k.rng.range([0.7, 1.05]);
@@ -315,7 +337,7 @@ fn sprig(m: &mut Mesh, foot: Vec3, h: f32, k: &mut Works) -> EngineResult<()> {
         for j in 0..5 {
             let p = mid.lerp(tip, j as f32 / 4.);
             let bell = dimmed(heather(), k.rng.range([0.75, 1.2]));
-            root(m, [(p, 0.02), (p + Y * 0.035 + out * 0.05, 0.026), (p + Y * 0.06, 0.008)], 0., bell)?;
+            root(m, [(p, 0.012), (p + Y * 0.03 + out * 0.05, 0.018), (p + Y * 0.055, 0.006)], 0., bell)?;
         }
     }
     Ok(())
@@ -352,13 +374,13 @@ fn combs(k: &mut Works) -> EngineResult<()> {
             }
             for j in 0..(2. + k.rng.f32() * 3.) as usize {
                 let top = hit - look * (0.12 + 0.24 * j as f32) + look.cross(Y) * k.rng.range([-0.3, 0.3]) + Y * k.rng.range([0.1, 0.6]);
-                let long = k.rng.range([0.9, 2.1]) * (1. - 0.12 * j as f32);
-                let tint = rgb(236, 176, 84).lerp(rgb(150, 92, 40), k.rng.f32());
+                let long = k.rng.range([1.4, 3.1]) * (1. - 0.12 * j as f32);
+                let tint = rgb(255, 250, 232).lerp(rgb(214, 190, 150), k.rng.f32());
                 tongue(&mut wax, top, [long * k.rng.range([0.34, 0.5]), long, 0.1], look, tint)?;
                 // A thread of honey that never quite lets go.
                 if k.rng.f32() < 0.35 {
                     let tip = top - Y * long;
-                    root(&mut spilt, [(tip + Y * 0.05, 0.03), (tip - Y * 0.25, 0.012), (tip - Y * k.rng.range([0.5, 1.1]), 0.022)], 0., rgb(232, 150, 40))?;
+                    root(&mut spilt, [(tip + Y * 0.05, 0.03), (tip - Y * 0.25, 0.012), (tip - Y * k.rng.range([0.5, 1.1]), 0.022)], 0., rgb(236, 172, 70))?;
                 }
             }
         }
@@ -381,9 +403,10 @@ fn seats(k: &mut Works) -> EngineResult<()> {
     let props = crate::pockets::props_dir();
     let skull = crate::material_assets::mesh(props.join("litter/sculpt_loose_beast_skull.glb"), &props)?;
     let mut skulls = vec![];
+    let mut rock = Mesh::new();
     for (i, foot) in seat_feet(&room).into_iter().enumerate() {
         let at = foot.at;
-        turned(&mut m.stone, at, [(-0.2, 0.62, 0.), (0.16, 0.62, 0.), (0.2, 0.46, 0.02), (0.98, 0.4, 0.02), (1.02, 0.56, 0.), (1.16, 0.58, 0.), (1.17, 0.4, 0.)], 16, rgb(206, 202, 192))?;
+        turned(&mut rock, at, [(-0.2, 0.62, 0.), (0.16, 0.62, 0.), (0.2, 0.46, 0.02), (0.98, 0.4, 0.02), (1.02, 0.56, 0.), (1.16, 0.58, 0.), (1.17, 0.4, 0.)], 16, rgb(206, 202, 192))?;
         m.stops.push((at + Y * 0.58, Vec3::new(0.45, 0.6, 0.45)));
         if i == EMPTY {
             for _ in 0..9 {
@@ -407,6 +430,8 @@ fn seats(k: &mut Works) -> EngineResult<()> {
             boss(&mut m.lens, end, 0.066, gold)?;
         }
     }
+    super::finish::limestone()?.apply_scaled(&mut rock, 0.7)?;
+    k.show(rock, vec![room.place()]);
     super::finish::bronze()?.apply_scaled(&mut m.lens, 0.5)?;
     k.show(skull, skulls);
     let torcs = std::mem::take(&mut m.lens);
@@ -414,8 +439,17 @@ fn seats(k: &mut Works) -> EngineResult<()> {
     let sprigs = std::mem::take(&mut m.cloth);
     k.show(sprigs, vec![room.place()]);
     let top = room.place().to_matrix().transform_point3(Y * (roof_over(&room, 0., 0.) - 0.4));
-    k.light(Lamp::spot(top, -Y, 34., rgb(214, 226, 236), 90., 14.));
+    k.light(day(top, 48., 70., 14.));
     k.lay(m, vec![room.place()])
+}
+
+/// A shaft of daylight: it falls through leaves, so it has no edge as a lamp's has.
+fn day(from: Vec3, wide: f32, power: f32, reach: f32) -> Lamp {
+    let mut lamp = Lamp::spot(from, -Y, wide, rgb(226, 230, 214), power, reach);
+    if let LampShape::Spot { softness, .. } = &mut lamp.shape {
+        *softness = 1.;
+    }
+    lamp
 }
 
 /// Which seat still waits.
@@ -435,11 +469,11 @@ fn seat_feet(room: &Room) -> Vec<super::works::Foot> {
 
 /// Where the roof has fallen in, and the day that comes down on her.
 fn daylight(k: &mut Works) -> EngineResult<()> {
-    for (id, at, power, wide) in [("room_3", [-0.2, 0.06], 520., 24.), ("room_3", [0.42, -0.3], 120., 18.), ("room_1", [0.1, 0.2], 90., 26.)] {
+    for (id, at, power, wide) in [("room_3", [-0.2, 0.06], 260., 34.), ("room_3", [0.42, -0.3], 120., 18.), ("room_1", [0.1, 0.2], 90., 26.)] {
         let room = k.room(id)?;
         let p = Vec3::new(at[0] * room.size.x, 0., at[1] * room.size.z);
         let lit = room.place().to_matrix().transform_point3(p.with_y(roof_over(&room, p.x, p.z) - 0.5));
-        k.light(Lamp::spot(lit, -Y, wide, rgb(226, 230, 210), power, 34.));
+        k.light(day(lit, wide, power, 34.));
     }
     // Hair and heather where she squeezes past.
     let room = k.room("room_3")?;
