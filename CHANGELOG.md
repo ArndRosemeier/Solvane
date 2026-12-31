@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.344 (2026-12-31)
-
-- For makers: the queue of regions asks for a test start of the game when a region's life changes.
-
 ## 1.343 (2026-12-31)
 
 - Camp fires glow in the night air again, so that you see them from far over the land.
