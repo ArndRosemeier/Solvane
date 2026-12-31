@@ -25,7 +25,7 @@
       "per_km2": 4.0
     },
     {
-      "recipe": "drake_hatchlings",
+      "recipe": "terrace_hatchling",
       "per_km2": 6.0
     },
     {
@@ -204,7 +204,7 @@
       ],
       "who": [
         {
-          "recipe": "drake_hatchlings",
+          "recipe": "terrace_hatchling",
           "sign": "drakes",
           "weight": 3,
           "active": [

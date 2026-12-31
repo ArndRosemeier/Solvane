@@ -7,8 +7,15 @@
     {
       "creature": "forest_sprite",
       "count": [
-        2,
-        2
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "sprite_whisperer",
+      "count": [
+        1,
+        1
       ]
     }
   ]
