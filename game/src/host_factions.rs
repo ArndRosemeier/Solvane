@@ -762,6 +762,7 @@ mod tests {
             named: vec![],
             starter: false,
             window: None,
+            crosses: false,
             poses_as: None,
             watch: Some(TownWatch {
                 centre: [0.0, 0.0],

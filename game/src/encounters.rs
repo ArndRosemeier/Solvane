@@ -222,6 +222,9 @@ pub struct Camp {
     /// out_s, phase_s]` of the host's clock; `None`: whenever `active` says.
     #[serde(skip)]
     pub window: Option<[f32; 3]>,
+    /// It crosses the land once (host_great.rs): its dead do not come back.
+    #[serde(skip)]
+    pub crosses: bool,
     /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]
@@ -334,6 +337,7 @@ impl Camp {
             watch: None,
             starter: false,
             window: None,
+            crosses: false,
             poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),

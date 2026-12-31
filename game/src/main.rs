@@ -40,6 +40,8 @@ mod keep_check;
 #[cfg(test)]
 mod event_survey;
 #[cfg(test)]
+mod great_survey;
+#[cfg(test)]
 mod front_survey;
 mod hollow_check;
 mod play_loop;
@@ -1303,6 +1305,7 @@ fn watch_camp(
         named: Vec::new(),
         starter: false,
         window: None,
+        crosses: false,
         poses_as: None,
         watch: Some(TownWatch {
             centre: [w.centre[0] as f32, w.centre[1] as f32],

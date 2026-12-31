@@ -516,6 +516,8 @@ impl Host {
         let underground = camp.y.is_some();
         if let Some(p) = camp.front.as_ref().filter(|p| slot < p.lanes.len()) {
             super::CORPSE_S + p.wave_s
+        } else if camp.crosses {
+            super::great::DEAD_S
         } else if boss {
             r.boss
         } else if underground {
@@ -699,6 +701,7 @@ impl Host {
             gone: super::mobs::Gone::from_the_start(false),
             respawn_at: 0.0,
             hurt_at: -1e9,
+            fight_from: home,
             speed_mps: 0.0,
             wild: None,
             act: LifeAct::Idle,

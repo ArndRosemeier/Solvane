@@ -25,11 +25,13 @@ mod friends;
 mod ground;
 pub use ground::Patch;
 mod lunge;
+mod pace;
 pub use flight::{Flight, TAKES_WING};
 pub use lunge::{Lunge, Posture};
 
 use crate::data::*;
 use crate::load::Rules;
+use crate::pace::Breath;
 use crate::rng::Rng;
 use crate::sheet::Sheet;
 use std::collections::BTreeMap;
@@ -495,6 +497,8 @@ pub struct Unit {
     alarmed: bool,
     /// When two or more enemies last fought it, in this fight (`Fight::count_foes`).
     crowd_at: Option<f32>,
+    /// Mutate only via Fight::breathe.
+    breath: Breath,
     /// Raised (`Effects::raise_fallen`) since it last came into the world.
     raised: bool,
     /// Which way it looks (degrees), for a player. Without it a unit looks at its target.
@@ -683,6 +687,7 @@ impl Unit {
             aggro_off: false,
             alarmed: false,
             crowd_at: None,
+            breath: Breath::default(),
             raised: false,
             yaw_deg: None,
             journey: None,
@@ -727,6 +732,7 @@ impl Unit {
             aggro_off: false,
             alarmed: false,
             crowd_at: None,
+            breath: Breath::default(),
             raised: false,
             yaw_deg: None,
             journey: None,
@@ -2086,7 +2092,7 @@ impl<'r> Fight<'r> {
 
     /// How fast the unit runs now (m/s; slows and haste included).
     pub fn speed(&self, id: UnitId) -> f32 {
-        (self.units[id].sheet.move_speed * (1.0 + self.stat(id, Stat::MoveSpeedPct))).max(0.0)
+        (self.own_speed(id) * (1.0 + self.stat(id, Stat::MoveSpeedPct))).max(0.0)
     }
 
     /// Haste now: buffs, plus DEX buffs, plus (cast speed) the sheet's own. The sheet's
@@ -4376,6 +4382,7 @@ impl<'r> Fight<'r> {
                 continue;
             }
             self.decide(id);
+            self.breathe(id);
             self.move_unit(id);
             if let Some((lo, hi)) = self.bounds {
                 self.units[id].pos[0] = self.units[id].pos[0].clamp(lo, hi);

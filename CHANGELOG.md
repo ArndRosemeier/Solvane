@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Enemies no longer all run as fast as you. Slimes, treants, skeletons and giants are slow, people run a little slower than you, wolves and hyenas a little faster, and a big cat rushes for three seconds and is then out of breath.
+- You can get away. Outside, an enemy gives up once it has run a good way from where the fight began: a wolf after about 45 m, a slime after 70 m. A pack no longer fetches another pack on the way, and on its way home it leaves you alone.
+- On some days something big crosses the wild near Cinderwick, once, and is gone: Old Bellows, a slag-wing too heavy to fly, or the crabs' march. Most days have nothing.
+- For makers: `pace` per family or creature (`data/mobs.json` `paces`), and `great` in a region's file for what may cross its wild.
+
 ## 1.290 (2026-12-31)
 
 - For makers: in the open land something big comes by now and then, never the same and never on a fixed round, instead of one big beast per region.
