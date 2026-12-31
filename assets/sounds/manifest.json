@@ -3990,6 +3990,22 @@
    "take": "event/whales_pass.t2",
    "mode": "one"
   },
+  "nest/opens_boat_1.ogg": {
+   "seconds": 2.4,
+   "peak_db": -10.2,
+   "rms_db": -23.1,
+   "prompt": "The sound of a heavy oak coffin lid sliding off and falling against the wooden side with a hollow thud, wood grinding on wood, no voices, no music",
+   "take": "nest/opens_boat.t1",
+   "mode": "one"
+  },
+  "nest/opens_boat_2.ogg": {
+   "seconds": 2.4,
+   "peak_db": -11.1,
+   "rms_db": -22.9,
+   "prompt": "The sound of a heavy oak coffin lid sliding off and falling against the wooden side with a hollow thud, wood grinding on wood, no voices, no music",
+   "take": "nest/opens_boat.t2",
+   "mode": "one"
+  },
   "nest/opens_bones_1.ogg": {
    "seconds": 2.0,
    "peak_db": -6.7,
@@ -4060,6 +4076,22 @@
    "rms_db": -22.2,
    "prompt": "The sound of a wall of loose rock bursting open in a mine, one hard crash, heavy stones tumbling over a stone floor, then grit trickling down, no voices, no music",
    "take": "nest/opens_wall.t3",
+   "mode": "one"
+  },
+  "nest/stirs_boat_1.ogg": {
+   "seconds": 3.0,
+   "peak_db": -15.3,
+   "rms_db": -29.4,
+   "prompt": "The sound of somebody knocking and pushing from inside a heavy closed wooden coffin in a stone tomb, three dull hollow thumps, the thick oak lid jumping and scraping, no voices, no music",
+   "take": "nest/stirs_boat.t1",
+   "mode": "one"
+  },
+  "nest/stirs_boat_2.ogg": {
+   "seconds": 3.0,
+   "peak_db": -17.9,
+   "rms_db": -29.5,
+   "prompt": "The sound of somebody knocking and pushing from inside a heavy closed wooden coffin in a stone tomb, three dull hollow thumps, the thick oak lid jumping and scraping, no voices, no music",
+   "take": "nest/stirs_boat.t2",
    "mode": "one"
   },
   "nest/stirs_bones_1.ogg": {
