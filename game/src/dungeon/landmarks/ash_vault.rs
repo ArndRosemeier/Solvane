@@ -17,7 +17,8 @@ const HEART_M: f32 = 12.2;
 const MOON_S: f32 = 74.;
 
 fn red() -> [Color; 2] {
-    [rgb(255, 238, 228), rgb(224, 202, 194)]
+    // The stone is redder than the hall's own rock, so it is cooled down to it.
+    [rgb(178, 212, 214), rgb(154, 184, 188)]
 }
 fn brass() -> Color {
     rgb(196, 142, 74)
@@ -129,10 +130,10 @@ fn gallery(k: &mut Works) -> EngineResult<()> {
 /// A ball, `r` out from `c`.
 fn ball(m: &mut Mesh, c: Vec3, r: f32, color: Color) -> EngineResult<()> {
     let ring = |i: usize| {
-        let a = PI * i as f32 / 12.;
+        let a = PI * i as f32 / 24.;
         (-r * a.cos(), (r * a.sin()).max(r * 0.02), 0.)
     };
-    turned(m, c, std::array::from_fn::<_, 13, _>(ring), 28, color)
+    turned(m, c, std::array::from_fn::<_, 25, _>(ring), 44, color)
 }
 
 /// The clock: three rings that stand still, askew since that night, a lamp for the sun, and
