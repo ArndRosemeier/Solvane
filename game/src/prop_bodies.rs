@@ -52,7 +52,8 @@ const BY_HAND: [&str; 4] = ["prop_plank_footbridge", "prop_stone_cliff_stairs", 
 /// What is full, up to where (m), and how much of its length and breadth: the boxes along a model follow its skin
 /// and leave its middle open, so that one would sink into what fills it, or
 /// into the middle of a very broad table (nobody fits under that one anyway).
-const FULL: [(&str, f32, f32); 2] = [("prop_sap_tub", 1.43, 0.6), ("prop_giants_supper", 1.55, 0.86)];
+const FULL: [(&str, f32, f32); 3] =
+    [("prop_sap_tub", 1.43, 0.6), ("prop_giants_supper", 1.55, 0.86), ("prop_silver_vein_stump", 1.12, 0.6)];
 
 /// About how long the boxes along a model are (m); big ones get coarser ones.
 const CELL_M: f32 = 0.3;
