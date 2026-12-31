@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The check that starts the game registers the looks of the people it dresses, as the game does (it failed since 1.134).
+
 ## 1.135 (2026-12-31)
 
 - The maps of the caves by which enemies find their way are made faster while a dungeon loads.
