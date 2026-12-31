@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-The check of the Underways' dry ways knows the three hidden rooms of the Heart of the Machine. Nothing changes in the game.
-
 ## 1.267 (2026-12-31)
 
 The Buried City, second step: its houses, kerbs and lamp feet are of pale stone like the rest of the city instead of dark brick, there are
