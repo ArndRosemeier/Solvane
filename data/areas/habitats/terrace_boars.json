@@ -8,7 +8,9 @@
     "fallen_giant": 0.5,
     "meadow": 0.15,
     "spring": 0.6,
-    "pond": 0.5
+    "pond": 0.5,
+    "acacia_island": 0.8,
+    "gully": 0.4
   },
   "water_m": 300,
   "avoids": {

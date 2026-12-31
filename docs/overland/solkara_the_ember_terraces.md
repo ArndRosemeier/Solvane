@@ -32,14 +32,21 @@ Targets for both sights: `calibration/solkara_sights/`.
 
 | | Before (1.299) | After |
 | --- | --- | --- |
-| Walks that break no principle | 1 of 16 | 5 of 16 |
-| Hidden threats on a walk | 2 to 4, by day too | 0 to 1, by night only |
-| Most enemies at once | 3 (boars) | 2 |
+| Walks that break no principle | 1 of 16 | 7 of 16 |
+| Hidden threats on a walk | 2 to 4, by day too | none by day, one (a cricket at 11 m) on 2 of 8 night walks |
+| Most enemies at once | 3 (boars) | 2; once 4 (field rats of level 2 and 3) |
 | Crickets and scorpions by day | on every walk | none |
-| New groups a day later | 0 to 12% | 9 to 31% |
+| New groups a day later | 0 to 12% | 20 to 38% by day, 10 to 25% by night |
 
-What is left: two at once here and there in the ring, whose groups stand 28 m apart by a rule for all start towns, and crickets that come out of the dark
-from 11 to 15 m. That is what the night here is.
+The night is the rougher half: three to five come for whoever crosses the ring in the dark, one after the other, against one or two by day. Crickets and
+scorpions keep to rounds of 12 to 28 m (`starter_crickets`, `starter_scorpions`; Oakhaven and Grom-Vash use them too): on longer ones they walked into each
+other, and up to five came together.
+
+Fights of all 14 classes, alone (`combat-sim --region`): every class wins all 20 ordinary fights, one enemy or a pair. Three or more at once are not fair to
+most classes at these levels: a harpy roost or a swarm of crickets is for two.
+
+What is left: two at once here and there in the ring, whose groups stand 28 m apart by a rule for all start towns. The land round Solkara is nearly full, so
+only 28 of the ring's groups have a second home to move to from day to day (72 at Valenport).
 
 ## Nobody has played yet
 

@@ -760,7 +760,8 @@ fn start_town_gates_open_onto_their_rings() {
     for town in rings["towns"].as_object().unwrap().keys() {
         let place = c.map.places.iter().find(|p| &p.id == town).unwrap();
         let from = place.footprint_m.unwrap_or(0.0) + inner;
-        let reach = Reach::from_town(c, place, from + last + 140.0);
+        // The very cells the plan asked: 120 m past the last band, and two cells more.
+        let reach = Reach::from_town(c, place, from + last + 120.0 + Reach::CELL_M * 2.0);
         // The first band: dry land within it, and how much of it is reached.
         let (mut land_n, mut reached) = (0u32, 0u32);
         for k in 0..2000 {
@@ -1622,4 +1623,22 @@ fn where_a_trail_may_end() {
     for (level, [x, z]) in fits {
         println!("level {level}: [{x}, {z}]");
     }
+}
+
+/// A small place of the map is its own: no group of a start town's ring puts its shelters into one.
+/// (The planner does not know the small places' ground, so a change of the rings can bring one there.)
+#[test]
+#[ignore = "slow: plans the fixed camps of the game's continent"]
+fn no_strangers_shelters_stand_in_a_small_place() {
+    const CAMP_M: f32 = 13.5;
+    let data = solvane_base::repo::data();
+    let (life, _) = life_camps::fixed_camps(data, land(), rules(), &looks()).unwrap();
+    let places = life_camps::story_keep_outs(data, "veridia").unwrap();
+    let mut wrong = vec![];
+    for c in life.camps.iter().filter(|c| c.starter && c.site.is_some()) {
+        // A keep-out is the place and 30 m round it.
+        let inside = |p: &&solvane_areas::places::KeepOut| flat::dist(p.at, c.at) < p.radius_m - 30. + CAMP_M;
+        wrong.extend(places.iter().find(inside).map(|p| format!("{} at {:?} in {}", c.id, c.at, p.id)));
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }

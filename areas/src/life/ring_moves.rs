@@ -95,7 +95,7 @@ impl StartRing<'_> {
         first: usize,
         (band, [inner, outer]): (&RingBand, Between),
     ) -> Option<PlannedCamp> {
-        const TRIES: usize = 500;
+        const TRIES: usize = 2000; // most fail at the cheap first question, the level
         let old = &out[first];
         let town = self.town;
         let keep = Some((self.place.at, self.from()));

@@ -1747,8 +1747,10 @@ impl StartRing<'_> {
             let outer = from + band.to_m;
             // Spots of the band, even over its area, in a seeded order.
             let mut placed = 0u32;
-            for si in 0..band.count as usize * 40 {
-                if placed >= band.count {
+            // A ring short of ground looks four times as long, before the game refuses to start.
+            let tries = band.count as usize * 40;
+            for si in 0..tries * 4 {
+                if placed >= band.count || (si >= tries && placed * 2 >= band.count) {
                     break;
                 }
                 let a = rng.f32() * std::f32::consts::TAU;
