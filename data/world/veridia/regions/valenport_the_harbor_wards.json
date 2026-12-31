@@ -129,15 +129,6 @@
           "recipe": "wall_cutpurses",
           "weight": 2,
           "sign": "robbers"
-        },
-        {
-          "recipe": "overflow_oozes",
-          "weight": 1,
-          "sign": "vermin",
-          "active": [
-            "rain",
-            "storm"
-          ]
         }
       ],
       "empty": 1
