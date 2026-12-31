@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.181 (2026-12-31)
+
+- The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.
+- For other dungeons: `Loose` (`landmarks/works.rs`) lays ash, filth, meal or snow over a whole floor.
+
 ## 1.180 (2026-12-31)
 
 - Old Mariner's Barrow (level 6 to 9, east of Millwright's Crossing) is made anew. Every captain lies in a chamber of white chalk under his own ship, turned over, with his crew's bones on the rowing benches. When he pipes, one of them gets up. When he falls, they all fall with him.

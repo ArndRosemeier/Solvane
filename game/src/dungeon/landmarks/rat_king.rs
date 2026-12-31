@@ -4,7 +4,7 @@
 use super::cooper_den::{caged_flame, oak, old_iron, spot};
 use super::forms::{dimmed, hoop, lathe};
 use super::room::Room;
-use super::works::{decking, drift, drift_top, foot_along, jar, Works, DRIFT_RINGS, DRIFT_ROUND};
+use super::works::{decking, drift, drift_top, foot_along, jar, Loose, Works, DRIFT_RINGS, DRIFT_ROUND};
 use super::*;
 
 fn brass() -> Color {
@@ -43,16 +43,27 @@ fn down(room: &Room, p: Vec3) -> Option<Vec3> {
     [0., -0.3, -0.55].iter().find_map(|y| room.floor(p + Y * *y))
 }
 
-/// Loose straw round `c`, thinner outward.
-fn litter(k: &mut Works, room: &Room, m: &mut Mesh, c: Vec3, reach: f32, n: usize) -> EngineResult<()> {
+/// Forty years of trodden straw and worse. The brick shows where feet run.
+fn filth(k: &mut Works, room: &Room) -> EngineResult<impl Fn(Vec3) -> f32> {
+    Loose { stone: ("trodden_earth", 2.6), tints: [rgb(176, 156, 122), rgb(104, 92, 74)], deep: [0.035, -0.12, 0.15], waves: 0.36, line: &[] }.over(k, room)
+}
+
+/// Loose straw round `c`, thinner outward, on what lies `over` the floor.
+fn litter_on(k: &mut Works, room: &Room, m: &mut Mesh, over: &impl Fn(Vec3) -> f32, c: Vec3, reach: f32, n: usize) -> EngineResult<()> {
     for _ in 0..n {
         let p = c + heading(k.rng.f32() * TAU) * reach * k.rng.f32().powf(0.7);
         let d = heading(k.rng.f32() * TAU) * k.rng.range([0.1, 0.24]);
         let tint = straw()[0].lerp(straw()[1], k.rng.f32());
         let Some(p) = down(room, p) else { continue };
+        let p = p.with_y(p.y.max(over(p)));
         beam(m, p - d - Y * 0.05, p + d + Y * k.rng.range([0.02, 0.06]), 0.014, tint)?;
     }
     Ok(())
+}
+
+/// Straw on the bare floor.
+fn litter(k: &mut Works, room: &Room, m: &mut Mesh, c: Vec3, reach: f32, n: usize) -> EngineResult<()> {
+    litter_on(k, room, m, &|_| -1., c, reach, n)
 }
 
 /// Bricks that teeth have loosened, lying about the hole they came out of.
@@ -179,18 +190,19 @@ fn larder(k: &mut Works) -> EngineResult<()> {
     }
     m.stops.push((stack + Y * 0.35, Vec3::new(0.36, 0.35, 0.36)));
     let floor = spot(&room, -1525., 3511.4);
-    litter(k, &room, &mut m.cloth, floor, 4.8, 700)?;
-    bones(k, &room, &mut m, floor, 4.6, 60)?;
+    let over = filth(k, &room)?;
+    litter_on(k, &room, &mut m.cloth, &over, floor, 4.8, 700)?;
+    bones(k, &room, &mut m, &over, floor, 4.6, 60)?;
     let lamp = spot(&room, -1527.6, 3515.6);
     stolen_lamp(k, &mut m, &room, lamp)?;
     k.lay(m, vec![room.place()])
 }
 
 /// Small bones, gnawed at both ends.
-fn bones(k: &mut Works, room: &Room, m: &mut Casting, c: Vec3, reach: f32, n: usize) -> EngineResult<()> {
+fn bones(k: &mut Works, room: &Room, m: &mut Casting, over: &impl Fn(Vec3) -> f32, c: Vec3, reach: f32, n: usize) -> EngineResult<()> {
     for _ in 0..n {
         let p = c + heading(k.rng.f32() * TAU) * reach * k.rng.f32().sqrt();
-        let Some(p) = down(room, p).map(|p| p + Y * 0.004) else { continue };
+        let Some(p) = down(room, p).map(|p| p.with_y(p.y.max(over(p)) + 0.004)) else { continue };
         let d = heading(k.rng.f32() * TAU) * k.rng.range([0.05, 0.13]);
         let tint = dimmed(rgb(206, 194, 164), k.rng.range([0.7, 1.]));
         rib(&mut m.stone, [(p - d, 0.02), (p - d * 0.7, 0.012), (p + d * 0.7, 0.012), (p + d, 0.02)], tint)?;
@@ -209,8 +221,9 @@ fn nursery(k: &mut Works) -> EngineResult<()> {
     k.show(beds, vec![room.place()]);
     let mut m = Casting::default();
     let mid = spot(&room, -1520., 3491.);
-    litter(k, &room, &mut m.cloth, mid, 5.6, 900)?;
-    bones(k, &room, &mut m, mid, 4.6, 14)?;
+    let over = filth(k, &room)?;
+    litter_on(k, &room, &mut m.cloth, &over, mid, 5.6, 900)?;
+    bones(k, &room, &mut m, &over, mid, 4.6, 14)?;
     // Rags, each a different town's washing.
     for i in 0..9 {
         let p = mid + heading(k.rng.f32() * TAU) * k.rng.range([1.6, 4.8]);
@@ -275,8 +288,9 @@ fn hall(k: &mut Works) -> EngineResult<()> {
         rib(&mut m.bronze, [(top - Y * 0.01, 0.016), (top + Y * 0.07, 0.046), (top + Y * 0.14, 0.016)], if i % 3 == 0 { silver() } else { brass() })?;
     }
     let mid = spot(&room, -1500., 3507.);
-    litter(k, &room, &mut m.cloth, mid, 8.2, 1300)?;
-    bones(k, &room, &mut m, mid, 7., 60)?;
+    let over = filth(k, &room)?;
+    litter_on(k, &room, &mut m.cloth, &over, mid, 8.2, 1300)?;
+    bones(k, &room, &mut m, &over, mid, 7., 60)?;
     let lamp = spot(&room, -1507.4, 3505.4);
     stolen_lamp(k, &mut m, &room, lamp)?;
     k.lay(m, vec![room.place()])
@@ -307,7 +321,8 @@ fn sump(k: &mut Works) -> EngineResult<()> {
     }
     // A run of water keeps the walls dark, all but the patch in the east (`king_clean_wall`).
     let mid = spot(&room, -1497., 3478.6);
-    litter(k, &room, &mut m.cloth, mid, 4.4, 90)?;
+    let over = filth(k, &room)?;
+    litter_on(k, &room, &mut m.cloth, &over, mid, 4.4, 90)?;
     bricks(k, &room, &mut m, mid, 4.4, 18)?;
     k.lay(m, vec![room.place()])
 }
