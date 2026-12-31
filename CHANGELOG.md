@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.170 (2026-12-31)
+
+- The Lost Assay: grey stones lie about there instead of the green ore of the copper mines, and its slate looks colder.
+
 ## 1.169 (2026-12-31)
 
 - Loose earth and loose walls could not be drawn: their pictures were of a kind the game does not read, and it stopped with an
