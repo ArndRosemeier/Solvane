@@ -28,7 +28,7 @@
     {"id": "low_face", "kind": "chamber", "at": [9708, 88, -996], "size": [14, 13, 11], "form": {"plan": "box", "roof": "gable", "spring": 0.5}},
     {"id": "rag_cut", "kind": "tunnel", "points": [[9690, 101, -1032], [9684, 101, -1022], [9682, 100, -1015], [9668, 97, -1017], [9661, 95, -1005], [9661, 95, -996]], "width_m": 4.4, "widths": [4, 4, 4, 4.4, 4.4, 4.4], "height_m": 4.5, "way": {"section": "round"}},
     {"id": "lookout", "kind": "chamber", "at": [9661, 95, -996], "size": [7, 5.4, 8], "form": {"plan": "oval", "roof": "bell"}},
-    {"id": "spy_cut", "kind": "tunnel", "points": [[9661, 95, -996], [9670, 95, -997], [9682, 94, -998], [9697, 93.5, -998]], "width_m": 4.2, "height_m": 4.5, "way": {"section": "round"}},
+    {"id": "spy_cut", "kind": "tunnel", "points": [[9661, 95, -996], [9670, 95, -997], [9682, 94, -998], [9693.6, 93.5, -998]], "width_m": 4.2, "height_m": 4.5, "way": {"section": "round"}},
     {"id": "bootleg", "kind": "tunnel", "points": [[9661, 95, -996], [9661, 95, -987], [9675, 91, -973], [9686, 91, -973]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "round"}},
     {"id": "pay_office", "kind": "chamber", "at": [9686, 91, -973], "size": [10, 7, 9], "form": {"plan": "oval", "roof": "bell"}},
     {"id": "counting_way", "kind": "tunnel", "points": [[9686, 91, -973], [9700, 91, -972], [9708, 88, -980], [9708, 88, -986], [9708, 88, -996]], "width_m": 4.4, "height_m": 4.6},

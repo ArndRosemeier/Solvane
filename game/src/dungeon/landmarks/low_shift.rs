@@ -3,7 +3,7 @@
 //! the chandler's, the stolen ones and those of the seventh hand.
 use super::forms::dimmed;
 use super::hewn::{axes, block, broken, stone_of, tumbled, Face, Lode, SPLIT};
-use super::works::{decking, foot_along, roof_over, Works};
+use super::works::{decking, foot_along, roof_over, standing_wood, Works};
 use super::*;
 
 /// Between the rails, m.
@@ -219,13 +219,13 @@ fn heaps(k: &mut Works, room: &super::room::Room, ore: &mut Mesh) -> EngineResul
 }
 
 /// A pit prop from the floor to `top`, its foot on a sole of wood.
-fn prop(k: &mut Works, m: &mut Casting, x: f32, z: f32, top: f32) -> EngineResult<()> {
+fn prop(k: &mut Works, m: &mut Casting, posts: &mut Mesh, x: f32, z: f32, top: f32) -> EngineResult<()> {
     let tint = dimmed(pit_oak(), k.rng.range([0.72, 1.]));
     let mut post = Mesh::new();
     let lean = Vec3::new(k.rng.range([-0.06, 0.06]), 0., k.rng.range([-0.06, 0.06]));
     beam(&mut post, Vec3::new(x, -0.3, z), Vec3::new(x, top, z) + lean, 0.46, tint)?;
     m.solid(&post);
-    m.enamel.append_translated(&post, Vec3::ZERO)?;
+    posts.append_translated(&post, Vec3::ZERO)?;
     block(&mut m.enamel, Vec3::new(x, 0.06, z), axes(k.rng.range([-8., 8.])), Vec3::new(0.5, 0.12, 0.4), dimmed(tint, 0.7), SPLIT, &mut k.rng)?;
     for y in [0.7, top - 0.7] {
         for side in BOTH {
@@ -240,10 +240,11 @@ fn prop(k: &mut Works, m: &mut Casting, x: f32, z: f32, top: f32) -> EngineResul
 /// the cap up to the roof.
 fn timber(k: &mut Works) -> EngineResult<()> {
     let room = k.room("low_face")?;
-    let mut m = Casting::default();
-    for (z, posts, cap) in [(-5.1, [-10.2, -4.2, 4.2, 10.2].as_slice(), 6.4), (5.2, [-9.4, -3.4, 3.4, 9.4].as_slice(), 6.1)] {
+    let (mut m, mut upright) = (Casting::default(), Mesh::new());
+    for (z, posts, cap) in [(-5.1, [-10.2, -4.2, 4.2, 10.2].as_slice(), 6.4), (5.2, [-9.4, -3., 7.2].as_slice(), 6.1)] {
         for &x in posts {
-            prop(k, &mut m, x, z, cap)?;
+            // (The way from the office to the incline runs through the gap of the second bent.)
+            prop(k, &mut m, &mut upright, x, z, cap)?;
             for side in BOTH {
                 let (from, to) = (Vec3::new(x, cap - 1.5, z), Vec3::new(x + side * 1.4, cap + 0.02, z));
                 if to.x.abs() < 11.4 {
@@ -253,7 +254,7 @@ fn timber(k: &mut Works) -> EngineResult<()> {
             // Up from the cap to the rock it holds.
             let roof = roof_over(&room, x, z).min(room.size.y);
             if roof > cap + 1. {
-                beam(&mut m.enamel, Vec3::new(x, cap + 0.2, z), Vec3::new(x * 0.94, roof + 0.3, z), 0.36, dimmed(pit_oak(), 0.8))?;
+                beam(&mut upright, Vec3::new(x, cap + 0.2, z), Vec3::new(x * 0.94, roof + 0.3, z), 0.36, dimmed(pit_oak(), 0.8))?;
             }
         }
         let ends = 12.6;
@@ -267,9 +268,11 @@ fn timber(k: &mut Works) -> EngineResult<()> {
             hoop(&mut m.cloth, Vec3::new(x, cap + 0.21, z), Y, Z, 0.58, 0.07, hemp())?;
         }
     }
-    for (x, z, cap) in [(-6.9, -5.1, 6.4), (2.2, -5.1, 6.4), (7.4, -5.1, 6.4), (-6.2, 5.2, 6.1), (6.4, 5.2, 6.1)] {
+    for (x, z, cap) in [(-6.9, -5.1, 6.4), (2.2, -5.1, 6.4), (7.4, -5.1, 6.4), (-6.2, 5.2, 6.1), (5.4, 5.2, 6.1)] {
         hung(&mut m, Vec3::new(x, cap - 0.02, z), k.rng.range([1.1, 1.9]), (3.2, 10.))?;
     }
+    standing_wood(&mut upright)?;
+    k.show(upright, vec![room.place()]);
     k.lay(m, vec![room.place()])
 }
 

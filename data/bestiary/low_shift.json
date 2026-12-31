@@ -6,7 +6,7 @@
     {"id": "wick_dipper", "name": "Wick-dipper", "family": "humanoid", "levels": [3, 6], "rank": "standard", "trade": "firebrand", "where": ["low_shift"], "note": "Draws the oil out of the haul road’s lamps, and spills some where it wants you to stand."}
   ],
   "bosses": [
-    {"id": "paymaster_dross", "name": "Paymaster Dross", "dungeon": "low_shift", "place": "The Pay Office", "level": 5, "rank": "veteran", "family": "humanoid", "hp": 0.8, "damage": 0.76, "region": "veridia", "guarantee_gear": true, "abilities": [
+    {"id": "paymaster_dross", "name": "Paymaster Dross", "dungeon": "low_shift", "place": "The Pay Office", "level": 5, "rank": "veteran", "family": "humanoid", "hp": 1.0, "damage": 1.0, "region": "veridia", "guarantee_gear": true, "abilities": [
       {"id": "dross_short_pay", "name": "Short Pay", "level": 1, "cast": 1.7, "cooldown": 10, "dodgeable": true, "range": 12, "effects": {"damage": {"amount": {"weapon": 0.9}, "type": "blunt"}}},
       {"id": "dross_deduction", "name": "Deduction", "level": 1, "cast": 2.2, "cooldown": 16, "dodgeable": true, "range": 5, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "blunt"}, "statuses": [{"id": "docked", "duration": 5, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.35}], "group": "snare"}]}},
       {"id": "dross_shift_bell", "name": "Rings the Shift Bell", "level": 1, "cast": 3.0, "cooldown": 45, "target": "self", "requires": [{"if": "alarm_down"}, {"if": "in_combat"}], "effects": {"alarm": true}}
