@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The torch of a firebrand burns. The flame stands on its head whichever way the hand turns, and it lights the passage they come
+  down, so one sees them coming. Any of the world's people who carries a hand torch has the same flame. A player's own torch
+  stays unlit for now.
+
 ## 1.127 (2026-12-31)
 
 - Groundwork for the new dungeons: nests, egg sacs and graves. Whoever comes near one, or makes a noise, wakes it, and what
