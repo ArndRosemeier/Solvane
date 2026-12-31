@@ -21,7 +21,7 @@ recipes `spine_*` in `data/areas/camps/` and `habitats/`.
 | Strayed star-ash golems | always | Alone, far from the road, still sweeping |
 | Rune golems | storm | When it storms the runes light up, and the golems that sat still get up |
 | Gleaners | always | Small, one or two. They carry off what lies about, also what is still in use |
-| Barefoot travellers (34 to 50) | night, fog | Sat down for a moment, were swept up, want their boots back. One or two |
+| Barefoot travellers (34 to 50) | night, fog | Sat down for a moment, were swept up, want their boots back. Each alone, with the lantern they had |
 | Drift wolves (34 to 52) | snow | Come down with the snowfall, gone when it stops. One or two |
 | Polar war bears | always | Alone, on a round or asleep in a hollow |
 | Alpine griffins | dawn to dusk | After the slate goats. At night they sit on their perches |
@@ -40,7 +40,7 @@ That holds for every snowy region (`snow_lies` in `areas/src/continent.rs`).
 
 ## Places that change hands
 
-The Shift (a golem that is off, mostly; a griffin by day; a bear), the Sweepings (whoever was put there gets up at night; a golem; wolves), a clearing and a gully.
+The Shift (a golem that is off, mostly; a griffin by day; a bear), the Sweepings (whoever was put there gets up at night; a golem; wolves), up to two spruce thickets (wolves, a bear, a row of people at night) and up to two outcrops (a griffin, a golem, a bear).
 The keepers have a sign of their own (`swept`): a broom nobody else could lift, wheels and boots by size, and no fire, because a fire is litter.
 
 ## What crosses the pass (`great`, on a third of the days)

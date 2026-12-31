@@ -20,7 +20,7 @@
     "spine-barefoot_man": {"walk_mps": 0.9, "run_mps": 3.9, "life": {"watch": "Watch"}, "glb": "creature_risen_goodman", "scale": 1.04, "tint": [186, 214, 244]},
     "spine-barefoot_wife": {"walk_mps": 0.9, "run_mps": 3.9, "life": {"watch": "Watch"}, "glb": "creature_risen_goodwife", "scale": 0.98, "tint": [190, 216, 244]},
     "spine-drift_wolf": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.42, "file": "wildmesh3d/grey-wolf-white.glb", "height_m": 0.95, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}},
-    "spine-quartermaster": {"walk_mps": 1.8, "run_mps": 8.0, "file": "wildmesh3d/brown-bear.glb", "height_m": 1.2, "scale": 2.2, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_Run_01_AttackF", "death": "Death_Idle_R01"}, "tint": [248, 250, 255]},
+    "spine-quartermaster": {"glb": "creature_war_bear_harness", "scale": 1.15, "walk_mps": 1.0, "run_mps": 4.8, "hit_at": 0.45},
     "named-buckle_thief": {"walk_mps": 1.216, "run_mps": 6.212, "glb": "creature_adult_griffin", "scale": 1.16, "tint": [214, 206, 190]},
     "named-ninth_broom": {"glb": "creature_star_ash_titan", "scale": 0.74, "tint": [236, 214, 176], "walk_mps": 1.05, "run_mps": 4.4, "hit_at": 0.5, "casting": {"hold": "Raise", "release": "Slam"}},
     "named-one_boot_hallgrim": {"walk_mps": 0.9, "run_mps": 3.9, "life": {"watch": "Watch"}, "glb": "creature_risen_goodman", "scale": 1.24, "tint": [150, 196, 250]},

@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The Glacial Spine & Rune-Road is wild** (levels 38 to 48), and half of it can be walked now instead of a sixth. Its golems still sweep the old road, and whoever stands on it is dirt: here the road is not the quiet way,
+  and a stone at each end says so. Everything alive goes alone or in twos: strayed golems, small gleaners that carry off what lies about, war bears, griffins, wolves that come with the snow, and golems that get up when a storm lights their runes.
+  By night barefoot travellers with lanterns look for their boots.
+- **The Shift**, five golems that sat down beside the road and the empty place of the sixth, and **the Sweepings**, where everything that ever stood still on the road lies sorted by size: boots, wheels, travellers.
+- On some days **the Quartermaster** goes round her posts, a white war bear in the harness of an army nobody remembers; in snow and by night **the Plough** clears the pass, a golem as high as a house.
+- Six trails, one to the Buckle Thief, a griffin; Ninth Broom and One-Boot Hallgrim are two named ones more.
+- **Pits under snow**: where snow lies, a pit hides under a crust of snow, a little sunken and blue in its cracks. In every snowy region.
+- A kind of small place that finds no room for those who should change there no longer stops the game; `solvane --starts` and `--region-walk` still name it.
+
 ## 1.385 (2026-12-31)
 
 - **The Chasm of Falling Roots is wild** (levels 22 to 36): the roots carry every sound, and everybody listens at them. House Drath's listeners and
