@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.357 (2026-12-31)
+
+- Round the start towns where the land is full, Cinderwick first of all, groups of different kinds change places with each other every few days. So another animal
+  waits where you met the last one.
+- For makers: the walk through a region (`tools/region_walk.py`) spends the time between two walks far off, as a player does who comes back the next day.
+
 ## 1.356 (2026-12-31)
 
 - Two new sights in the white wood round Sylvaris. The Dead-Letter Tree is hollow and dead and hung with the elves' wooden letter fish, all of them addressed to somebody who never came for them. In the Hart's Shed lies a heap of antlers higher than you, and the poachers have put their rack beside it. Who is there changes from day to day and from day to night, and sometimes it is nobody.
