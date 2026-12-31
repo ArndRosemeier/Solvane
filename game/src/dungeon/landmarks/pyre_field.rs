@@ -346,7 +346,7 @@ fn dye_cellar(k: &mut Works) -> EngineResult<()> {
 fn den(k: &mut Works) -> EngineResult<()> {
     let room = k.room("den")?;
     let line = [[1.1, -0.1], [0.45, 0.05], [0.05, 0.3]];
-    let _ = Loose { stone: ("cinder_field", 2.6), tints: [rgb(150, 142, 134), rgb(84, 78, 74)], deep: [0.1, -0.06, 0.24], waves: 0.36, line: &line }.over(k, &room)?;
+    let _ = Loose { stone: ("cinder_field", 2.6), tints: [rgb(236, 226, 214), rgb(164, 154, 146)], deep: [0.1, -0.06, 0.24], waves: 0.36, line: &line }.over(k, &room)?;
     let mut soil = Mesh::new();
     let bed = floor(&room, -2.6, 0.4)?;
     // A ring with a hollow in it, as a dog turns itself one.
@@ -393,7 +393,7 @@ fn dug_floor(k: &mut Works) -> EngineResult<()> {
         for (row, z) in [-11.4, -6.4, 5.4, 10.4].into_iter().enumerate() {
             for i in 0..5 {
                 let p = Vec3::new(side * (4.6 + 2.6 * i as f32), 0., z);
-                if room.on_a_way(p, 1.2) || (p - pit).length() < 2.1 {
+                if room.on_a_way(p, 1.2) || (p - pit).length() < 2.7 {
                     continue;
                 }
                 let Some(foot) = room.floor(p) else { continue };
