@@ -3,19 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Suncoast Downs change hands at sunset. By day wolves, boars and robbers have the grass and harpies sit on the tors; at dusk the harpies fly home to
-  their ledges over the sea, the barrows open, and the dead walk from one to the next until morning.
-- On some nights a horse without a rider gallops across the downs. On others its knight's whole company goes by, two by two, and now and then a great wolf pack
-  at dawn. They pass; whoever hurts them has them all.
-- Groups there are smaller: mostly one enemy or a pair, where it was three to five.
-- Seven trails on the downs, among them the highwaymen's strongbox, a fox's hoard and what a grave-robber left behind. Old Greymane, the white-muzzled wolf, is found
-  by his tracks alone now.
-- The Broken Aqueduct, broken walls, tors, copses, thickets, springs and barrows of the downs have others in them on other days. A pit and a felled tree with
-  robbers behind it are somewhere out there too.
-- For makers: whoever `great` in a region's file sends across the land must have a look that can fight, or the game says so at the start.
-
 ## 1.317 (2026-12-31)
 
 - The world map shows the hills round Vael-Root as they are since 1.312: lower, and one can walk over them.
