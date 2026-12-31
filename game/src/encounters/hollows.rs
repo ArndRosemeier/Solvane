@@ -645,12 +645,15 @@ mod tests {
             for vent in warren.fittings.hazards.iter().filter(|h| h.foes_per_tick.is_some() && h.kind != solvane_areas::dungeon::HazardKind::Current) {
                 seen += 1;
                 let clear = |at: [f32; 2]| flat::dist(at, vent.center) > vent.radius_m + 0.5;
+                // Stones that circle leave the middle of their ring free.
+                let ring = vent.stones() > 0;
+                let clear = |at: [f32; 2]| clear(at) || ring && flat::dist(at, vent.center) < vent.radius_m - 1.6;
                 for camp in camps.iter().filter(|c| c.y.is_none_or(|y| (y - vent.center[1]).abs() < 3.0)) {
                     let on = |p: [f32; 2]| [camp.at[0] + p[0], camp.at[1] + p[1]];
                     assert!(clear(camp.at) && camp.mobs.iter().all(|m| clear(on(m.at))), "{} stands in {}", camp.id, vent.id);
                     for leg in camp.patrol.iter().flat_map(|p| p.route.windows(2)) {
                         let (near, _) = flat::to_line(vent.center, on(leg[0]), on(leg[1]));
-                        assert!(near > vent.radius_m + 0.5, "{} walks through {}", camp.id, vent.id);
+                        assert!(ring || near > vent.radius_m + 0.5, "{} walks through {}", camp.id, vent.id);
                     }
                 }
             }

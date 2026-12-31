@@ -205,6 +205,9 @@ pub struct HangAi {
     pub at_once: usize,
     /// Whoever has one of these tags does not cling: a rope round the waist holds it.
     pub on_a_rope: Vec<String>,
+    /// For whoever has one of these tags down is up: it stands on the roof as others do on the floor, and
+    /// needs neither thread nor rope.
+    pub upside_down: Vec<String>,
     pub fire_eaters: FireEaters,
     pub note: String,
 }
