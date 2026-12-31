@@ -739,7 +739,7 @@
         "mint": {
           "say": "Someone is stamping safe passage marks on blank plates. Find out who runs the Blind Mint.",
           "offer": "the_blind_stamp",
-          "after": "A neat stamp. It will fit the palm of a child. That’s who he had working the press. I have a job for you among the [embers]."
+          "after": "A neat stamp. Count the rays on the sun. Eleven. I have been waving these through for a month. I have a job for you among the [embers]."
         },
         "embers": {
           "say": "A living coal has learned to drink lamp oil. Catch one before we have to light the east road with candles.",
@@ -2673,7 +2673,7 @@
           "history": "mad_wizard"
         },
         "valenport": {
-          "say": "If you go to Valenport, ask what lies under the guild halls. The [Undercroft Cisterns] still hold the bones of an older city. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. The [Lighthouse of Solarius] has a story of its own, and [Saltwick Cut] has a piece of the lighthouse. [The Low Roads], [Heartland]",
+          "say": "If you go to Valenport, ask what lies under the guild halls. The [Undercroft Cisterns] still hold the bones of an older city. The dead of the old fever lie farther out, at [Bellkeeper's Rest], and they are better looked after than the living. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. The [Lighthouse of Solarius] has a story of its own, and [Saltwick Cut] has a piece of the lighthouse. [The Low Roads], [Heartland]",
           "history": "valenport"
         },
         "brambleford": {
@@ -2693,7 +2693,7 @@
           "history": "saint_veyn"
         },
         "solkara": {
-          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? The red fin on the Sun-Terrace knows. Stand on the mark its shadow touches. See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Fire and Ice], [Far Shores]",
+          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? The red fin on the Sun-Terrace knows. Stand on the mark its shadow touches. See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Blind Mint], [Fire and Ice], [Far Shores]",
           "history": "solkara"
         },
         "drowned temple": {
@@ -2953,6 +2953,10 @@
           "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink], [Lost Assay]",
           "history": "cinderwick_under_vaults"
         },
+        "blind mint": {
+          "say": "False coin and false passage marks, struck in a cave north of the road out of [Solkara]. Nobody there lights a lamp. Wait for the furnace to breathe out, count them, and go in when it breathes in.",
+          "history": "the_blind_mint"
+        },
         "boiler sink": {
           "say": "A Cartel pumping house in a hole west of Salvage Beach, cold for eight years. It is warm again, and nobody has the job of minding it. If the floor hisses at you, step off the grate. [Cinderwick]",
           "history": "boiler_sink"
@@ -2971,6 +2975,7 @@
         },
         "lost assay": {"say": "A silver mine east of [Cinderwick] that never held silver. The assayer called it silver, the company dug where he pointed, and the hill came down on the shift. They still carry baskets to the scales, and he still writes the same word. Mind the loose earth, especially where a hand sticks out. [Cinderwick]", "history": "the_lost_assay"},
         "saltwick cut": {"say": "A pink salt mine on the King’s Causeway, east of the city. The water came in one day and everybody walked out, except the tally man, who went back for the book. Wreckers have it now. They leave a lamp burning where nobody is, which is a strange economy in lamp oil until you think about it. [Valenport]", "history": "saltwick_cut"},
+        "bellkeeper's rest": {"say": "A house in the hill south of Valenport where every one of the dead has a string to a bell, in case somebody had been hasty. For sixty years nobody rang. Then the keeper did. Break the ringing, or be quick with the ones who are still lying down. [Valenport]", "history": "bellkeepers_rest"},
         "sea-cliff roosts": {"say": "Caves in the chalk, with windows. The gatherers had one rule, and the harpies are the only ones still keeping it. [Valenport]", "history": "sea_cliff_roosts"}, "griffin shelf": {"say": "Four hundred metres of cliff and a school at the top. The pupils are griffins. The caretakers are rangers. The rest are thieves. [Oakhaven]", "history": "griffin_shelf"}, "mist ferry cellars": {"say": "The ferrymen never threw a boat away. They dug under it. Six ferries deep, and there are still people in the queue. [Wayfarer's Rest]", "history": "mist_ferry_cellars"}, "crocodile bend sinkhole": {"say": "The bank fell in and there was a cave under it, warm, with eggs. The residents have asked for no visitors, and mean by it that they would like some. [Wayfarer's Rest]", "history": "crocodile_bend_sinkhole"}, "mill-race": {"say": "Brambleford’s old mill burned and the water didn’t notice. The wheel still turns under the hill. Goblins have the loft. Something heavier has the pool. [Brambleford]", "history": "the_mill_race"}, "barrow-hill": {"say": "A grave built like a row of houses, all of bog oak. The lamps in it burn green and nobody fills them. Somebody robbed it once and left a note. [Brambleford]", "history": "barrow_hill"},
         "undercroft cisterns": {"say": "The old city of Valenport stands under the new one, streets and all. Go by the harbour drain while you are finding your feet. The deeper wards belong to smugglers, and below those to a king who never went home. [Valenport]", "history": "undercroft_cisterns"}, "ur-korrath": {"say": "The giants’ quarry on the steppe, west of the Shattered Pillar. One stone was left lying on its rollers with the bronze still in its letters. Exiles hold the pit. What holds the bottom of it is older. [The Bloodsteppe]", "history": "ur_korrath"}, "underways": {
           "say": "Start at the market grate or the hatch in the inn floor. The upper drains make a fine first outing. Deeper down lie the Buried City and the flood engine. Tess Reed gives directions; she finds her way by ear. [Cinderwick]",
@@ -3305,9 +3310,14 @@
       "body": "f",
       "town": "cinderwick",
       "post": "stall:2",
-      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you? The broken aqueduct west of town leads to the blue [caps] of Lanterncap Wood. Mind the hoppers. Any news of the [baskets]? Or my first underwater [tenant]?",
+      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you? And do not get me started on the [tax]. The broken aqueduct west of town leads to the blue [caps] of Lanterncap Wood. Mind the hoppers. Any news of the [baskets]? Or my first underwater [tenant]?",
       "trade": "provisioner",
       "topics": {
+        "tax": {
+          "say": "There is a king of the rats now. He taxes me. Take the market grate and go southwest at the fork, down to the sluices, and look for a gnawed hole. If one of them squeaks, it calls the next ones.",
+          "offer": "the_drainage_tax",
+          "after": "No wheel gone since Tuesday. I counted twice. Then I counted the spoons."
+        },
         "tenant": {
           "say": "She pays me in salt. Fenn says he can get a better price for it. Take him a pinch.",
           "offer": "salt_delivery",
@@ -5940,7 +5950,7 @@
     {"id": "the_pot_is_a_list", "title": "The Pot Is a List", "level": 7, "size": "normal", "giver": "elder_bramwell_hollis", "requires": {"level": 6}, "summary": "Read what the barrow robber scratched on the wall.", "offer": "The fellow who dug into Barrow-Hill came to me afterwards. He wanted to give something back and he wouldn’t say what. He said he had written it down, inside, for the next one. Then he went to sea, which is a long way from here. I’d like to know what he wrote. Some of the sleepers are up, so do be careful.", "steps": [{"kind": "discover", "fixture": "barrow_robber", "text": "From Brambleford go 890 m west and a little south to the log road into Barrow-Hill. Read the scratches on the wall of the offering house."}, {"kind": "kill", "targets": ["barrow_sleeper"], "count": 5, "text": "Lay five barrow sleepers to rest in the houses of the dead."}], "back": "Return to Elder Bramwell Hollis in Brambleford.", "done": "The pot is a list. Oh, dear me. Everything she was sent off with, pressed into the clay, and somebody has taken one thing off the list.", "emblem": "letter", "faction": "brambleford_shire_wardens"},
     {"id": "the_serving_ring", "title": "The Serving Ring", "level": 9, "size": "boss", "giver": "elder_bramwell_hollis", "requires": {"level": 8, "done": ["the_pot_is_a_list"]}, "summary": "Settle the account of Ulwen Bog-Crowned.", "offer": "Her name was Ulwen. She has the last house, behind a door tied up with withies, and she has counted what’s left every night since the robbery. It never comes out right, so she wakes another servant and counts again. She won’t stop, {name}. Somebody has to close the book.", "steps": [{"kind": "discover", "fixture": "chiefs_door", "text": "Go through the long house to the hall under the oak, then west to the chief’s house. Cut the withies on the door, and mind Ulwen’s two sons behind it."}, {"kind": "kill", "targets": ["ulwen_bog_crowned"], "count": 1, "text": "Go on into the chief’s house. Defeat Ulwen Bog-Crowned."}], "back": "Return to Elder Bramwell Hollis in Brambleford.", "done": "A serving ring! He took a serving ring. Three thousand years of good order, and it was the spoons. Keep it. I’ll cross it off.", "emblem": "eye", "faction": "brambleford_shire_wardens", "equipment": true},
     {"id": "one_in_every_nest", "title": "One in Every Nest", "level": 8, "size": "normal", "giver": "tobin_marsh", "requires": {"level": 7}, "summary": "Read the gatherers’ rule and thin out the harpies.", "offer": "My brother went down that stair every spring till his knees went, and never had so much as a scratch from a harpy. He kept the rule, see. Go and read it, {name}. It’s only short. And if they come at you, well. You’re not him, and they don’t take messages.", "steps": [{"kind": "discover", "fixture": "gatherers_tally", "text": "Follow the coast to the white cliffs 2,000 m south and a little east of Millwright’s Crossing. Take the egg-gatherers’ stair down and read the rule cut in the chalk of the first cave."}, {"kind": "kill", "targets": ["chalk_harpy"], "count": 5, "text": "Defeat five chalk harpies in the Sea-Cliff Roosts."}], "back": "Return to Old Tobin Marsh at the well in Millwright’s Crossing.", "done": "“She counts.” He never told me that part. He just used to come home, sit down and say “Eleven.”", "emblem": "letter", "faction": "valenport_yeomanry"},
-    {"id": "she_counts", "title": "She Counts", "level": 10, "size": "boss", "giver": "tobin_marsh", "requires": {"level": 9, "done": ["one_in_every_nest"]}, "summary": "Let go the capstan and defeat Mother Skerry.", "offer": "There’s a net across the way to the top cave. The gatherers hauled it up between them and the matriarch, with the old boat capstan, down where the tide comes in. A sensible net. I’d not ask you to drop it if she stayed behind it, but she’s learned to use the window.", "steps": [{"kind": "discover", "fixture": "roost_capstan", "text": "Go down through the great roost and the surf stair to the tide cave. Let go the capstan on its north wall."}, {"kind": "kill", "targets": ["mother_skerry"], "count": 1, "text": "Climb back to the great roost and take the open way up to the matriarch’s bowl. Defeat Mother Skerry."}], "back": "Return to Old Tobin Marsh at the well in Millwright’s Crossing.", "done": "Buttons? Give them here. One, two, three. My brother’s coat had a button like that. He always said he’d lost it in the wash.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
+    {"id": "she_counts", "title": "She Counts", "level": 10, "size": "boss", "giver": "tobin_marsh", "requires": {"level": 9, "done": ["one_in_every_nest"]}, "summary": "Let the net down and defeat Mother Skerry.", "offer": "There’s a net across the way to the top cave. The gatherers hauled it tight between them and the matriarch, and cut the reason in the wall beside it. A sensible net. I’d not ask you to drop it if she stayed behind it, but she’s learned to use the window.", "steps": [{"kind": "discover", "fixture": "roost_capstan", "text": "Go along the windows and out on the ledge over the great roost, round to its far end. Read what is cut beside the net."}, {"kind": "kill", "targets": ["mother_skerry"], "count": 1, "text": "Let the net down and take the way up to the matriarch’s bowl. Defeat Mother Skerry."}], "back": "Return to Old Tobin Marsh at the well in Millwright’s Crossing.", "done": "Buttons? Give them here. One, two, three. My brother’s coat had a button like that. He always said he’d lost it in the wash.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
     {"id": "honey_season", "title": "Honey Season", "level": 10, "size": "boss", "giver": "bryn_pine", "requires": {"level": 9}, "summary": "Find out what happened to the scout who went for the honey.", "offer": "I sent a lad to Split-Tooth with a full crock, and the crock came back empty and the lad came back in a tree. He won’t say what he saw. He says he wrote it down. Would you look in the bears’ den, {name}? And if Old Honeycomb is past reasoning with, be quick about it. I was fond of him.", "steps": [{"kind": "discover", "fixture": "split_tooth_scout", "text": "Go 1,100 m west of Oakhaven and in under the wedged boulder. The bears’ den opens on the left of the first cleft. Read the scratches on its wall."}, {"kind": "kill", "targets": ["old_honeycomb"], "count": 1, "text": "Defeat Old Honeycomb in the den."}], "back": "Return to Bryn Pine at Oakhaven market.", "done": "“It is bear season.” That’s the finest report any of them has ever filed. I’m having it carved over the pantry.", "emblem": "paw", "faction": "pineward_rangers", "equipment": true},
     {"id": "family_recipe", "title": "Family Recipe", "level": 12, "size": "boss", "giver": "aldric_thorne", "requires": {"level": 11}, "summary": "Cut the strung way and defeat the Dowager Nettlecoil.", "offer": "Nettlecoil’s mother-in-law sits at the end of the ravine with a web you could net a barn in. Every strand in the place is tied to every other. Pull one in the cellar and she knows. So don’t pull it. Cut it.", "steps": [{"kind": "discover", "fixture": "silk_line", "text": "In Split-Tooth Ravine go through the first cleft to the larder, then down into the silk cellar. Cut the anchor line on its wall."}, {"kind": "kill", "targets": ["dowager_nettlecoil"], "count": 1, "text": "Go back to the larder and up the narrow cleft to the widow’s court. Defeat the Dowager Nettlecoil."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "Mittens. She was knitting. I’ve hunted that ravine for thirty years, and tonight I’ll lie awake wondering who for.", "emblem": "eye", "faction": "pineward_rangers", "equipment": true},
     {"id": "dropped_four_times", "title": "Dropped Four Times", "level": 12, "size": "normal", "giver": "aldric_thorne", "requires": {"level": 11}, "summary": "Read the rangers’ log on the Griffin Shelf and clear out the feather thieves.", "offer": "Every griffin that fledged on the Shelf since 540 has a name in our log. I want to know who’s missing. The way in is the rangers’ crawl. Ring the bell so the birds know it’s one of us. Then there are the thieves. They won’t have rung.", "steps": [{"kind": "discover", "fixture": "names_log", "text": "From Oakhaven go 1,150 m west and 500 m north to the rangers’ crawl above the sea cliff. Read the log in the wind hall."}, {"kind": "kill", "targets": ["feather_thief", "feather_bowman"], "count": 4, "text": "Defeat four of the feather thieves on the Griffin Shelf. Their bowmen count too."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "“Not Again Again.” That’ll be Bryn’s. We don’t let him name them any more.", "emblem": "letter", "faction": "pineward_rangers"},
@@ -6370,14 +6380,14 @@
         {
           "kind": "kill",
           "targets": [
-            "deep_mine"
+            "mint_master_obol"
           ],
           "count": 1,
-          "text": "Follow the east road and fork north toward the Blind Mint. Defeat the Goblin pit boss inside."
+          "text": "Follow the east road and fork north to the Blind Mint. No lamp burns in there. Go past the furnace and take the key off the pit boss, then defeat Obol on the counting floor behind his door."
         }
       ],
       "back": "Return to Rath Three-Knots by the smithy in Solkara.",
-      "done": "A neat stamp. It will fit the palm of a child. That’s who he had working the press. I have a job for you among the [embers].",
+      "done": "A neat stamp. Count the rays on the sun. Eleven. I have been waving these through for a month. I have a job for you among the [embers].",
       "emblem": "eye",
       "equipment": true,
       "faction": "ember_blood_houses"
@@ -10211,6 +10221,32 @@
       "back": "Return to Tiz Flux at the Cinderwick workshop.",
       "done": "The younger caps have room to breathe. Pax Bell at the inn has a freight problem in the Rustworks.",
       "leads": ["the_empty_hook"],
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
+      "id": "the_drainage_tax",
+      "title": "The Drainage Tax",
+      "level": 5,
+      "size": "big",
+      "giver": "cora_cork",
+      "requires": {
+        "level": 4
+      },
+      "summary": "End the reign of the rat king under Cinderwick market.",
+      "offer": "A slice a day I could live with. Now it is a wheel a day, and a spoon for the honour of paying it. There is a king down there, I am told, and he sits on everything this market ever dropped. Knock the crown off him. One thing, though. When a rat squeaks, more rats come. Shut it up first.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "majesty_of_spoons"
+          ],
+          "count": 1,
+          "text": "Climb down the market grate in Cinderwick and go southwest at the fork, down to the sluices. A gnawed hole on their near side leads to the rats. They go about in twos, and a squeak brings the next two. Defeat His Majesty of the Spoons."
+        }
+      ],
+      "back": "Return to Cora Cork at the Cinderwick market.",
+      "done": "A crown made of teaspoons. Eleven of those are mine. Take something decent from under the counter, you have earned it, and tell nobody how long it took me to notice the spoons.",
       "emblem": "skull",
       "equipment": true
     },

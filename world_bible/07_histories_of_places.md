@@ -165,6 +165,17 @@ The wreckers moved in because it is dry above the water line, near the coast and
 
 > I saw a lamp burning over a sea chest with nobody near it, and I am glad to say that at my age one does not run towards things.
 
+### Bellkeeper's Rest {#bellkeepers_rest}
+*A burial house in the hills over Valenport · a string for every one of the dead · kept from 571 AS*
+
+In the winter of 570 AS a fever went through the harbour wards, and it was a fever that looked like death for two or three days before it made up its mind. After the third funeral that had to be stopped, the magistrates did a sensible thing. They cut a house into the hill, laid everybody in it on their own slab, and gave every one of them a string. The strings go up to a bell, and the bells go to a keeper. Whoever was not dead had only to pull.
+
+The keeper was Osric Knell. He wrote a line in his book for every night, and I have seen a copy of the first forty years of it, and it says "nothing" fourteen thousand six hundred times. Nobody had been buried too soon. The city was very pleased and stopped sending him his oil. Knell went on listening. He was a careful man, and it began to trouble him that a bell which has never rung and a bell which does not work sound the same.
+
+So in the sixtieth winter he rang the great one himself, to see. It works. They have been getting up ever since, one for each ring, and they lie down again when they are left alone. He and his under-ringer are still on duty. If a string lies across your way down there, step over it.
+
+> One grave was made in a hurry, by a family in a hurry, and it is not on the plan. I asked the family's great-grandson about it. He asked me who had told me about the string.
+
 ### The Lost Assay {#the_lost_assay}
 *A silver mine on Assay Lane, east of Cinderwick · worked from 548 to 551 AS · never held any silver*
 
@@ -310,7 +321,7 @@ In about 880 BS a priestess of Solarius named Solenne persuaded the Moot of the 
 
 The clock's end is a halfling story, which means that it is told kindly and that the facts are in the footnotes. Solenne lived very long, as priests of Solarius sometimes do. In her last years she could not bear to let the summer go, and on the last day of one summer she stopped the clock. The vale says she would not bury the last day of summer, so she buried the sun instead. The Ephemeris showed an eclipse due the next morning. Archivist Ved, her clerk, struck its date from every chart but one, and the eclipse came anyway, and the mirror shaft brought the black sun down into the court. When the Sundering came, the water clock overflowed, and the lower halls have been flooded ever since.
 
-The Shire-Wardens kept a watch at the clock until the night watch ended at sunrise and nobody came to relieve the last warden, Meret, who has stood there since. Above the drowned water clock the watch cut a dry inspection way; the Watch Gate leads in by it. The Pickers' Gate leads into the arcade, where scavengers prise hours off the small copy of the dial. Their leader, Nix the Sunpicker, has taken eleven of them and wears the twelfth. Further in, the counterweight of the dry cistern has learned to walk, and beyond the flood the oldest meridian still points to the black sun, where Solenne the Unsetting waits.
+The Shire-Wardens kept a watch at the clock until the night watch ended at sunrise and nobody came to relieve the last warden, Meret, who has stood there since. Above the drowned water clock the watch cut a dry inspection way; the Watch Gate leads in by it. The watch did not guard the court alone. Solenne's masons cut guards of brass and pale stone, with a lens for an eye, that stood in rows along the walls and woke for whoever came at night. Most of them have gone dark. The Pickers' Gate leads into the arcade, where scavengers prise the hours off the small copy of the dial. Their leader, Nix the Sunpicker, has carried eleven of them off to a room that only he knows, and wears a tooth of the twelfth, which will not come loose. Further in, the counterweight of the dry cistern has learned to walk, and beyond the flood the oldest meridian still points to the black sun, where Solenne the Unsetting waits.
 
 > The Moot's record of the clock's last day is one line long: "The sun did not come up in the Hollow today. Market postponed." Halflings have a gift for proportion. I envy it.
 
@@ -950,6 +961,17 @@ The market tells its own time since 588 AS. Before that every Cartel kept its ow
 Those doors are open now. The nine embassies on the Circle each keep a gate that takes anyone to their capital and back for nothing, which makes Cinderwick the one city in the world where a traveller can reach every other for free. The Cartels are still working out how to charge for it. Meanwhile the town goes on as it always has. The beach hands on Salvage Beach fight the Cartel over the old galley the Good Aunt, the night shift's great wheel at Last Shift Works still turns with nobody to clock it out, and under the market the city's drains go down further than anyone has measured. We call them the Underways, and they are where most young adventurers of Cinderwick learn their trade.
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
+
+### The Blind Mint {#the_blind_mint}
+*A coiners' cave in the Ember Terraces · in use since 572 AS*
+
+Obol was a striker at the mint of Solkara, a goblin on a drakeborn payroll, and he watched white-hot metal for twenty years because that is how one learns when to strike it. By 571 AS he could no longer see the sun on the coin he was making. The mint gave him a purse and a handshake. He rang the purse on the counter, coin by coin, with his head on one side, and told the paymaster that two of them were bad. They were.
+
+He took what he knew into a cave where the rock breathes. There is a crack in the basalt that lets out its heat every ten seconds and draws it in again, and he had a furnace built round it that has never needed a sack of charcoal. He allows no lamps. Metal tells its heat by its colour, he says, and a lamp talks over it. His people think it is because of the Watch, and paint their faces with soot, and both are true. He has never seen any of them.
+
+He makes coin that rings right, and lately the marks that let a ship pass the ember coast. For those he needed a better hand than his own, so he borrowed an engraver, and when the die was done he had the wall made up behind it. The engraver had cut the sun of Solkara with eleven rays. The true one has twelve. Nobody at the Blind Mint could tell him, because nobody there had looked at it with a light.
+
+> I rang a false coin and a good one for my guide, and could not tell which was which. She could. The good one, she said, sounds sorry to go.
 
 ### Boiler Sink {#boiler_sink}
 *A Cartel pumping house west of Salvage Beach · sunk in 571 AS, out of fire since 604 AS*

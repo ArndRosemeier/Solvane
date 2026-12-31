@@ -1,57 +1,1045 @@
 {
-  "id": "sea_cliff_roosts",
-  "lining": "flint_chalk",
-  "name": "The Sea-Cliff Roosts",
-  "place": "sea_cliff_roosts",
-  "note": "Caves the sea and the egg-gatherers cut in the chalk below the downs, with windows over the surf. Down the gatherers’ stair, along the windows, into the great roost and up to the matriarch’s bowl, which is open to the sky and to the sea. The tide cave below has a door on the beach and holds the capstan that lifts the bowl’s gate.",
-  "seed": 4951293,
-  "lookouts": [],
-  "build": {"room": {"plan": "cave", "roof": "dome"}, "way": {"section": "vault"}, "rock": {"kind": "bedded", "bed_m": 1.8, "joint_m": 3.6, "jut": 0.6}},
-  "site": {"yard": {"at": [-560, 53, 1689], "radius_m": 5, "wall_steep": 2.0}, "gorge": {"from": [-574, 53.9, 1680], "to": [-560, 53, 1689], "width_m": [7, 8], "wall_steep": 2.0}},
-  "entrances": [
-    {"tunnel": "gatherers_stair", "pin": "sea_cliff_stair", "name": "Sea-Cliff Roosts · Egg-Gatherers’ Stair"}
-  ],
-  "pieces": {
-    "rooms": [
-      {"id": "egg_landing", "at": [-506, 32, 1748], "size": [9, 8, 10], "yaw_deg": -45},
-      {"id": "window_gallery", "at": [-527, 29, 1777], "size": [7.5, 9, 15], "yaw_deg": -45, "form": {"plan": "oval", "roof": "barrel", "spring": 0.45}},
-      {"id": "great_roost", "at": [-572, 19, 1788], "size": [16, 21, 16], "form": {"plan": "cave", "roof": "bell", "ledges": [{"y_m": 7, "width_m": 3.5}, {"y_m": 13, "width_m": 3}]}},
-      {"id": "tide_cave", "at": [-545, 2.4, 1806], "size": [12, 10, 11]},
-      {"id": "tide_pool", "at": [-552, 0.0, 1800.5], "size": [4.5, 8, 5.5], "form": {"plan": "oval", "roof": "flat"}},
-      {"id": "matriarchs_bowl", "at": [-612, 31, 1802], "size": [13, 27, 13], "form": {"plan": "oval", "roof": "sky"}}
-    ],
-    "links": [
-      {"from": "egg_landing", "to": "window_gallery", "via": [], "bore": [5, 6]},
-      {"from": "great_roost", "to": "matriarchs_bowl", "via": [[-600, 1764]], "bore": [5.5, 6]}
-    ],
-    "fixed": [
-      {"id": "gatherers_stair", "kind": "tunnel", "points": [[-557, 53, 1689], [-550, 53, 1689], [-528, 42.8, 1712], [-508, 34.6, 1728], [-506.6, 32, 1736.5], [-506, 32, 1748]], "width_m": 6.8, "height_m": 5, "daylight": true},
-      {"id": "roost_way", "kind": "tunnel", "points": [[-527, 29, 1777], [-539, 25.4, 1764], [-556, 19.4, 1768], [-572, 19, 1788]], "width_m": 6, "height_m": 6.5},
-      {"id": "surf_stair", "kind": "tunnel", "points": [[-572, 19, 1788], [-594, 13.5, 1804], [-584, 8, 1818], [-564, 3, 1814], [-545, 2.4, 1806]], "width_m": 5, "height_m": 5.5},
-      {"id": "gulls_walk", "kind": "tunnel", "points": [[-612, 31, 1802], [-624, 31, 1778], [-614, 31.5, 1750], [-590, 32, 1734], [-552, 32, 1732], [-524, 32, 1742], [-506, 32, 1748]], "width_m": 4.5, "height_m": 5},
-      {"id": "sea_door", "kind": "tunnel", "points": [[-545, 2.4, 1840], [-545, 2.4, 1828], [-545, 2.4, 1806]], "width_m": 5, "height_m": 5, "daylight": true},
-      {"id": "north_window", "kind": "tunnel", "points": [[-500.5, 29.5, 1790.5], [-520.6, 29, 1770.6]], "width_m": 5, "height_m": 6, "daylight": true},
-      {"id": "middle_window", "kind": "tunnel", "points": [[-507.5, 29.5, 1796.5], [-527, 29, 1777]], "width_m": 6, "height_m": 7, "daylight": true},
-      {"id": "south_window", "kind": "tunnel", "points": [[-514.5, 29.5, 1802.5], [-533.4, 29, 1783.4]], "width_m": 5, "height_m": 6, "daylight": true},
-      {"id": "roost_window", "kind": "tunnel", "points": [[-572, 21, 1831], [-572, 19, 1804], [-572, 19, 1788]], "width_m": 9, "height_m": 9, "daylight": true},
-      {"id": "bowl_window", "kind": "tunnel", "points": [[-612, 32, 1834], [-612, 31, 1815], [-612, 31, 1802]], "width_m": 9, "height_m": 9, "daylight": true}
-    ]
+ "id": "sea_cliff_roosts",
+ "lining": "flint_chalk",
+ "name": "The Sea-Cliff Roosts",
+ "place": "sea_cliff_roosts",
+ "note": "Caves the sea and the egg-gatherers cut in the chalk below the downs, with windows over the surf. Down the gatherers’ stair and along the windows to the great roost: its floor below, and a ledge half way up that is the way on, over the harpies’ heads, to the matriarch’s bowl, which is open to the sky and to the sea. A stair wet with surf leads from the floor to the tide cave and a door on the beach. Hidden: the gatherers’ counting room, and the stair of the eleventh man.",
+ "seed": 4951293,
+ "lookouts": [],
+ "build": {
+  "room": {
+   "plan": "cave",
+   "roof": "dome"
   },
-  "pools": [
-    {"id": "tide_water", "at": [-552, 1800.5], "radius_m": 9, "level": 1.95}
+  "way": {
+   "section": "vault"
+  },
+  "rock": {
+   "kind": "bedded",
+   "bed_m": 1.8,
+   "joint_m": 3.6,
+   "jut": 0.6
+  }
+ },
+ "site": {
+  "yard": {
+   "at": [
+    -560,
+    53,
+    1689
+   ],
+   "radius_m": 5,
+   "wall_steep": 2.0
+  },
+  "gorge": {
+   "from": [
+    -574,
+    53.9,
+    1680
+   ],
+   "to": [
+    -560,
+    53,
+    1689
+   ],
+   "width_m": [
+    7,
+    8
+   ],
+   "wall_steep": 2.0
+  }
+ },
+ "entrances": [
+  {
+   "tunnel": "gatherers_stair",
+   "pin": "sea_cliff_stair",
+   "name": "Sea-Cliff Roosts · Egg-Gatherers’ Stair"
+  }
+ ],
+ "pieces": {
+  "rooms": [
+   {
+    "id": "egg_landing",
+    "at": [
+     -506,
+     32,
+     1748
+    ],
+    "size": [
+     9,
+     8,
+     10
+    ],
+    "yaw_deg": -45
+   },
+   {
+    "id": "window_gallery",
+    "at": [
+     -527,
+     29,
+     1777
+    ],
+    "size": [
+     7.5,
+     9,
+     15
+    ],
+    "yaw_deg": -45,
+    "form": {
+     "plan": "oval",
+     "roof": "barrel",
+     "spring": 0.45
+    }
+   },
+   {
+    "id": "great_roost",
+    "at": [
+     -572,
+     19,
+     1788
+    ],
+    "size": [
+     19,
+     21,
+     19
+    ],
+    "form": {
+     "plan": "cave",
+     "roof": "bell",
+     "ledges": [
+      {
+       "y_m": 7,
+       "width_m": 4.5
+      },
+      {
+       "y_m": 13,
+       "width_m": 2.5
+      }
+     ]
+    }
+   },
+   {
+    "id": "tide_cave",
+    "at": [
+     -545,
+     2.4,
+     1806
+    ],
+    "size": [
+     12,
+     10,
+     11
+    ]
+   },
+   {
+    "id": "tide_pool",
+    "at": [
+     -552,
+     0.0,
+     1800.5
+    ],
+    "size": [
+     4.5,
+     8,
+     5.5
+    ],
+    "form": {
+     "plan": "oval",
+     "roof": "flat"
+    }
+   },
+   {
+    "id": "matriarchs_bowl",
+    "at": [
+     -612,
+     31,
+     1802
+    ],
+    "size": [
+     13,
+     27,
+     13
+    ],
+    "form": {
+     "plan": "oval",
+     "roof": "sky"
+    }
+   },
+   {
+    "id": "counting_room",
+    "at": [
+     -541,
+     33,
+     1748
+    ],
+    "size": [
+     6,
+     5,
+     5.2
+    ],
+    "yaw_deg": 20,
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 0.9,
+     "joint_m": 1.8,
+     "jut": 0.5
+    }
+   },
+   {
+    "id": "eleventh_hide",
+    "at": [
+     -636,
+     22.4,
+     1802
+    ],
+    "size": [
+     5.4,
+     5.4,
+     5.4
+    ],
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 0.9,
+     "joint_m": 1.8,
+     "jut": 0.5
+    }
+   }
   ],
-  "wings": [
-    {"name": "The Egg-Gatherers’ Way", "levels": [7, 8], "pieces": ["gatherers_stair", "egg_landing", "window_gallery", "egg_landing_to_window_gallery", "north_window", "middle_window", "south_window", "gulls_walk"]},
-    {"name": "The Great Roost", "levels": [8, 9], "pieces": ["great_roost", "roost_way", "surf_stair", "tide_cave", "tide_pool", "sea_door", "roost_window"]},
-    {"name": "The Matriarch’s Bowl", "levels": [9, 10], "pieces": ["matriarchs_bowl", "great_roost_to_matriarchs_bowl", "bowl_window"]}
+  "links": [
+   {
+    "from": "egg_landing",
+    "to": "window_gallery",
+    "via": [],
+    "bore": [
+     5,
+     6
+    ]
+   }
   ],
-  "fittings": [
-    {"kind": "mark", "id": "roost_capstan", "at": [-541, 2.4, 1797], "name": "Matriarch’s net", "label": "Let go the capstan", "lever": 0, "pull": "wheel"},
-    {"kind": "door", "id": "bowl_net", "at": [-592, 23.1, 1771], "yaw": 49, "name": "Matriarch’s net", "key": "roost_capstan", "look": "net", "shut": "A net across the way, hauled tight by a capstan", "says": "The capstan spins free, and the net goes up."},
-    {"kind": "door", "id": "gulls_hatch", "at": [-571, 32, 1733], "yaw": 90, "name": "Gulls’ walk", "opens": "hand", "from": "behind", "look": "planks", "open": "Pull the pin", "shut": "Pinned. The gulls behind it think that is very funny."},
-    {"kind": "mark", "id": "gatherers_tally", "at": [-500.4, 32, 1752.2], "yaw": -125, "name": "Cut in the chalk · Leave one in every nest. She counts.", "label": "Read the gatherers’ rule", "on": "slab"},
-    {"kind": "cache", "look": "tin", "id": "roost_landing", "at": [-511.5, 32, 1753], "name": "Gatherers’ Pay Tin", "yaw": 140},
-    {"kind": "cache", "look": "sea_chest", "id": "roost_tide", "at": [-536, 2.4, 1803], "name": "Lugger’s Locker", "yaw": 270},
-    {"kind": "cache", "look": "sack", "id": "roost_bowl", "at": [-603, 31, 1809], "name": "What Shines", "yaw": 230}
+  "fixed": [
+   {
+    "id": "gatherers_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      -557,
+      53,
+      1689
+     ],
+     [
+      -550,
+      53,
+      1689
+     ],
+     [
+      -528,
+      42.8,
+      1712
+     ],
+     [
+      -508,
+      34.6,
+      1728
+     ],
+     [
+      -506.6,
+      32,
+      1736.5
+     ],
+     [
+      -506,
+      32,
+      1748
+     ]
+    ],
+    "width_m": 6.8,
+    "height_m": 5,
+    "daylight": true
+   },
+   {
+    "id": "roost_way",
+    "kind": "tunnel",
+    "points": [
+     [
+      -527,
+      29,
+      1777
+     ],
+     [
+      -539,
+      25.4,
+      1764
+     ],
+     [
+      -556,
+      19.4,
+      1768
+     ],
+     [
+      -572,
+      19,
+      1788
+     ]
+    ],
+    "width_m": 6,
+    "height_m": 6.5
+   },
+   {
+    "id": "surf_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      -572,
+      19,
+      1788
+     ],
+     [
+      -594,
+      13.5,
+      1804
+     ],
+     [
+      -584,
+      8,
+      1818
+     ],
+     [
+      -564,
+      3,
+      1814
+     ],
+     [
+      -545,
+      2.4,
+      1806
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5.5
+   },
+   {
+    "id": "gulls_walk",
+    "kind": "tunnel",
+    "points": [
+     [
+      -612,
+      31,
+      1802
+     ],
+     [
+      -624,
+      31,
+      1778
+     ],
+     [
+      -614,
+      31.5,
+      1750
+     ],
+     [
+      -590,
+      32,
+      1734
+     ],
+     [
+      -552,
+      32,
+      1732
+     ],
+     [
+      -524,
+      32,
+      1742
+     ],
+     [
+      -506,
+      32,
+      1748
+     ]
+    ],
+    "width_m": 4.5,
+    "height_m": 5
+   },
+   {
+    "id": "sea_door",
+    "kind": "tunnel",
+    "points": [
+     [
+      -545,
+      2.4,
+      1840
+     ],
+     [
+      -545,
+      2.4,
+      1828
+     ],
+     [
+      -545,
+      2.4,
+      1806
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5,
+    "daylight": true
+   },
+   {
+    "id": "north_window",
+    "kind": "tunnel",
+    "points": [
+     [
+      -500.5,
+      29.5,
+      1790.5
+     ],
+     [
+      -520.6,
+      29,
+      1770.6
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 6,
+    "daylight": true
+   },
+   {
+    "id": "middle_window",
+    "kind": "tunnel",
+    "points": [
+     [
+      -507.5,
+      29.5,
+      1796.5
+     ],
+     [
+      -527,
+      29,
+      1777
+     ]
+    ],
+    "width_m": 6,
+    "height_m": 7,
+    "daylight": true
+   },
+   {
+    "id": "south_window",
+    "kind": "tunnel",
+    "points": [
+     [
+      -514.5,
+      29.5,
+      1802.5
+     ],
+     [
+      -533.4,
+      29,
+      1783.4
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 6,
+    "daylight": true
+   },
+   {
+    "id": "roost_window",
+    "kind": "tunnel",
+    "points": [
+     [
+      -572,
+      21,
+      1831
+     ],
+     [
+      -572,
+      19,
+      1804
+     ],
+     [
+      -572,
+      19,
+      1788
+     ]
+    ],
+    "width_m": 9,
+    "height_m": 9,
+    "daylight": true
+   },
+   {
+    "id": "bowl_window",
+    "kind": "tunnel",
+    "points": [
+     [
+      -612,
+      32,
+      1834
+     ],
+     [
+      -612,
+      31,
+      1815
+     ],
+     [
+      -612,
+      31,
+      1802
+     ]
+    ],
+    "width_m": 9,
+    "height_m": 9,
+    "daylight": true
+   },
+   {
+    "id": "ledge_way",
+    "kind": "tunnel",
+    "points": [
+     [
+      -527,
+      29,
+      1777
+     ],
+     [
+      -538,
+      28.6,
+      1789
+     ],
+     [
+      -548,
+      26.6,
+      1790.5
+     ],
+     [
+      -553,
+      26,
+      1790
+     ],
+     [
+      -557,
+      26,
+      1789.5
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5.5
+   },
+   {
+    "id": "net_way",
+    "kind": "tunnel",
+    "points": [
+     [
+      -584.5,
+      26,
+      1779
+     ],
+     [
+      -587.5,
+      26,
+      1776
+     ],
+     [
+      -598,
+      28.2,
+      1768.5
+     ],
+     [
+      -608,
+      30.6,
+      1773
+     ],
+     [
+      -611,
+      31,
+      1784
+     ],
+     [
+      -612,
+      31,
+      1802
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5.5
+   },
+   {
+    "id": "counters_walk",
+    "kind": "tunnel",
+    "points": [
+     [
+      -506,
+      32,
+      1748
+     ],
+     [
+      -519,
+      32.2,
+      1751
+     ],
+     [
+      -529,
+      32.6,
+      1751.5
+     ],
+     [
+      -541,
+      33,
+      1748
+     ]
+    ],
+    "width_m": 4,
+    "height_m": 4.6,
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 0.9,
+     "joint_m": 1.8,
+     "jut": 0.5
+    }
+   },
+   {
+    "id": "counters_sill",
+    "kind": "tunnel",
+    "points": [
+     [
+      -541,
+      33,
+      1748
+     ],
+     [
+      -549,
+      33,
+      1757
+     ],
+     [
+      -557,
+      32.4,
+      1770
+     ],
+     [
+      -562,
+      32,
+      1778
+     ]
+    ],
+    "width_m": 4,
+    "height_m": 4.6,
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 0.9,
+     "joint_m": 1.8,
+     "jut": 0.5
+    }
+   },
+   {
+    "id": "eleventh_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      -594,
+      13.5,
+      1804
+     ],
+     [
+      -601,
+      14,
+      1810
+     ],
+     [
+      -613,
+      16.6,
+      1815
+     ],
+     [
+      -626,
+      20.2,
+      1811
+     ],
+     [
+      -636,
+      22.4,
+      1802
+     ]
+    ],
+    "width_m": 4,
+    "height_m": 4.6,
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 0.9,
+     "joint_m": 1.8,
+     "jut": 0.5
+    }
+   },
+   {
+    "id": "eleventh_climb",
+    "kind": "tunnel",
+    "points": [
+     [
+      -636,
+      22.4,
+      1802
+     ],
+     [
+      -640.5,
+      22.5,
+      1807.5
+     ],
+     [
+      -644,
+      24.3,
+      1814
+     ],
+     [
+      -640,
+      27.5,
+      1823
+     ],
+     [
+      -631,
+      30,
+      1823
+     ],
+     [
+      -625,
+      31,
+      1811
+     ],
+     [
+      -612,
+      31,
+      1802
+     ]
+    ],
+    "width_m": 4,
+    "height_m": 4.6,
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 0.9,
+     "joint_m": 1.8,
+     "jut": 0.5
+    }
+   }
   ]
+ },
+ "pools": [
+  {
+   "id": "tide_water",
+   "at": [
+    -552,
+    1800.5
+   ],
+   "radius_m": 9,
+   "level": 1.95
+  }
+ ],
+ "wings": [
+  {
+   "name": "The Egg-Gatherers’ Way",
+   "levels": [
+    7,
+    8
+   ],
+   "pieces": [
+    "gatherers_stair",
+    "egg_landing",
+    "window_gallery",
+    "egg_landing_to_window_gallery",
+    "north_window",
+    "middle_window",
+    "south_window",
+    "gulls_walk",
+    "counting_room",
+    "counters_walk",
+    "counters_sill"
+   ]
+  },
+  {
+   "name": "The Great Roost",
+   "levels": [
+    8,
+    9
+   ],
+   "pieces": [
+    "great_roost",
+    "roost_way",
+    "ledge_way",
+    "surf_stair",
+    "tide_cave",
+    "tide_pool",
+    "sea_door",
+    "roost_window",
+    "eleventh_hide",
+    "eleventh_stair"
+   ]
+  },
+  {
+   "name": "The Matriarch’s Bowl",
+   "levels": [
+    9,
+    10
+   ],
+   "pieces": [
+    "matriarchs_bowl",
+    "net_way",
+    "bowl_window",
+    "eleventh_climb"
+   ]
+  }
+ ],
+ "fittings": [
+  {
+   "kind": "mark",
+   "id": "gatherers_tally",
+   "at": [
+    -500.4,
+    32,
+    1752.2
+   ],
+   "yaw": -125,
+   "name": "Cut in the chalk · Leave one in every nest. She counts.",
+   "label": "Read the gatherers’ rule",
+   "on": "slab"
+  },
+  {
+   "kind": "mark",
+   "id": "roost_capstan",
+   "at": [
+    -588.2,
+    26,
+    1777.6
+   ],
+   "yaw": 145,
+   "name": "Cut beside the net · Hauled up by nine men and a capstan. Keep it tight. It is not to keep anybody in the great roost safe. It is so that we hear her when she comes.",
+   "label": "Read what is cut beside the net",
+   "on": "slab"
+  },
+  {
+   "kind": "door",
+   "id": "bowl_net",
+   "at": [
+    -592,
+    26.95,
+    1772.8
+   ],
+   "yaw": 54,
+   "name": "Matriarch’s net",
+   "opens": "hand",
+   "look": "net",
+   "open": "Let the net down",
+   "close": "Haul the net tight",
+   "shut": "A net across the way, hauled tight. The line runs back to a cleat on the ledge side.",
+   "says": "The line comes off its cleat, and the net comes down with a year of feathers in it.",
+   "handle": {
+    "at": [
+     -588.7,
+     26.3,
+     1773.3
+    ],
+    "yaw": 325,
+    "pull": "rope"
+   }
+  },
+  {
+   "kind": "door",
+   "id": "gulls_hatch",
+   "at": [
+    -571,
+    32,
+    1733
+   ],
+   "yaw": 90,
+   "name": "Gulls’ walk",
+   "opens": "hand",
+   "from": "behind",
+   "look": "planks",
+   "open": "Pull the pin",
+   "shut": "Pinned. The gulls behind it think that is very funny."
+  },
+  {
+   "kind": "cache",
+   "look": "tin",
+   "id": "roost_landing",
+   "at": [
+    -511.5,
+    32,
+    1753
+   ],
+   "name": "Gatherers’ Pay Tin",
+   "yaw": 140
+  },
+  {
+   "kind": "cache",
+   "look": "sea_chest",
+   "id": "roost_tide",
+   "at": [
+    -536,
+    2.4,
+    1803
+   ],
+   "name": "Lugger’s Locker",
+   "yaw": 270
+  },
+  {
+   "kind": "cache",
+   "look": "sack",
+   "id": "roost_bowl",
+   "at": [
+    -603,
+    31,
+    1809
+   ],
+   "name": "What Shines",
+   "yaw": 230
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "roost_counting_wall",
+   "at": [
+    -518.6,
+    32.2,
+    1751.0
+   ],
+   "yaw": 93,
+   "clues": [
+    "footprints",
+    "draught"
+   ],
+   "distance_m": 7,
+   "open": "Push where the chalk is thumbed grey",
+   "says": "A slab of chalk turns on a pin. Somebody has greased it with egg.",
+   "close": "Turn the chalk slab to"
+  },
+  {
+   "kind": "mark",
+   "id": "roost_count_book",
+   "at": [
+    -538,
+    33,
+    1745
+   ],
+   "yaw": 330,
+   "name": "The gatherers’ count · Third ledge, eleven eggs. Third ledge, eleven. Third ledge, ten. Whoever took two, put one back before she looks.",
+   "label": "Read the last page of the count",
+   "on": "crate"
+  },
+  {
+   "kind": "cache",
+   "look": "coffer",
+   "id": "roost_counting_coffer",
+   "at": [
+    -544.5,
+    33,
+    1746
+   ],
+   "name": "The Gatherers’ Winter Fund",
+   "yaw": 60
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "roost_eleventh_wall",
+   "at": [
+    -598.2,
+    13.8,
+    1807.6
+   ],
+   "yaw": 131,
+   "clues": [
+    "scratches",
+    "draught"
+   ],
+   "distance_m": 7,
+   "open": "Lean on the hatch cover under the chalk",
+   "says": "It is a ship’s hatch, whitewashed. It swings on a bit of harness.",
+   "close": "Pull the hatch cover to"
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "roost_eleventh_door",
+   "at": [
+    -622.2,
+    31,
+    1809.1
+   ],
+   "yaw": 125,
+   "clues": [
+    "light",
+    "scratches"
+   ],
+   "distance_m": 7,
+   "open": "Pull at the loose chalk",
+   "says": "The chalk is a sail, painted, with somebody’s patience on it.",
+   "close": "Let the painted sail fall"
+  },
+  {
+   "kind": "mark",
+   "id": "roost_eleventh_note",
+   "at": [
+    -639,
+    22.4,
+    1799.6
+   ],
+   "yaw": 40,
+   "name": "Scratched on a hatch cover · Went back for my button. Eight days behind this wall. Today she looked straight at me, and moved over to make room. I am going home.",
+   "label": "Read the hatch cover",
+   "on": "crate"
+  },
+  {
+   "kind": "cache",
+   "look": "trunk",
+   "id": "roost_eleventh_trunk",
+   "at": [
+    -633,
+    22.4,
+    1799
+   ],
+   "name": "The Eleventh Man’s Share",
+   "yaw": 320
+  },
+  {
+   "kind": "secret",
+   "is": "stone",
+   "id": "roost_sill_stone",
+   "at": [
+    -535.9,
+    29.16,
+    1779.5
+   ],
+   "yaw": 45,
+   "open": "Work the chalk plug out",
+   "name": "Six Eggs, Blown and Painted. Never Sold"
+  },
+  {
+   "kind": "secret",
+   "is": "bottom",
+   "id": "roost_tide_bottom",
+   "of": "roost_tide",
+   "open": "Lift the lugger’s papers",
+   "name": "What the Fair Wind Did Not Declare"
+  },
+  {
+   "kind": "secret",
+   "is": "writing",
+   "id": "roost_pincher_tab",
+   "at": [
+    -540.5,
+    2.58,
+    1798.4
+   ],
+   "yaw": 20,
+   "open": "Read the scratches by the pool",
+   "name": "Fish owed to P. All of them"
+  },
+  {
+   "kind": "secret",
+   "is": "tripwire",
+   "id": "roost_shell_wire",
+   "at": [
+    -543,
+    27.6,
+    1789.75
+   ],
+   "yaw": 81,
+   "open": "Take down the string of egg shells"
+  }
+ ]
 }
