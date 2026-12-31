@@ -8,7 +8,8 @@
   "note": "Built for giants, with a second set of ways for those who serve them. The giants' road climbs the bear stair to the open ramparts and comes into the mead hall by its great door. The servants' crawl goes from the kennels under the hall's floor. The smiths go by the barracks and the slag road. All three meet at the oath table before the throne.",
   "site": {"yard": {"at": [4630, 92, -6410], "radius_m": 5, "wall_steep": 2.5}, "gorge": {"from": [4610, 96, -6410], "to": [4630, 92, -6410], "width_m": [8, 10], "wall_steep": 2.5}},
   "entrances": [
-    {"tunnel": "skull_gate", "name": "Hall of the Frost-Thane"}
+    {"tunnel": "skull_gate", "name": "Hall of the Frost-Thane"},
+    {"tunnel": "fjord_cleft", "name": "The Seal Hunters’ Cleft"}
   ],
   "open_air": {
     "ledges": [
@@ -22,9 +23,10 @@
   },
   "wings": [
     {"name": "The Brazier Ramparts & Gate of Skulls", "levels": [48, 52], "pieces": ["skull_gate", "gate_of_skulls", "gate_of_skulls_to_west_bastion", "west_bastion", "west_bastion_to_middle_bastion", "middle_bastion", "middle_bastion_to_east_bastion", "east_bastion", "kennels", "gate_of_skulls_to_kennels"]},
-    {"name": "The Great Mead-Hall of the Jotun", "levels": [50, 56], "pieces": ["mead_hall", "east_bastion_to_mead_hall", "undercroft", "kennels_to_undercroft", "undercroft_to_mead_hall", "oath_table_to_undercroft"]},
-    {"name": "The Rune-Anvil Barracks & Foundry", "levels": [52, 56], "pieces": ["barracks", "rune_anvil", "runesteel_vault", "gate_of_skulls_to_barracks", "barracks_to_rune_anvil", "rune_anvil_to_runesteel_vault"]},
-    {"name": "The Throne of the Frost-Thane", "levels": [55, 58], "pieces": ["oath_table", "throne", "mead_hall_to_oath_table", "rune_anvil_to_oath_table", "oath_table_to_throne"]}
+    {"name": "The Great Mead-Hall of the Jotun", "levels": [50, 56], "pieces": ["mead_hall", "east_bastion_to_mead_hall", "undercroft", "kennels_to_undercroft", "undercroft_to_mead_hall", "oath_table_to_undercroft", "thrall_dorm", "undercroft_to_thrall_dorm"]},
+    {"name": "The Rune-Anvil Barracks & Foundry", "levels": [52, 56], "pieces": ["barracks", "rune_anvil", "runesteel_vault", "gate_of_skulls_to_barracks", "barracks_to_rune_anvil", "rune_anvil_to_runesteel_vault", "struck_names", "barracks_to_struck_names"]},
+    {"name": "The Throne of the Frost-Thane", "levels": [55, 58], "pieces": ["oath_table", "throne", "mead_hall_to_oath_table", "rune_anvil_to_oath_table", "oath_table_to_throne", "listening_shelf", "oath_table_to_listening_shelf"]},
+    {"name": "The Long Stare", "levels": [56, 58], "pieces": ["long_stare", "throne_to_long_stare", "ice_window", "fjord_cleft", "seal_cave", "seal_cave_to_long_stare"]}
   ],
   "pools": [],
   "pieces": {
@@ -40,7 +42,12 @@
       {"id": "undercroft", "at": [4790, 96, -6381], "size": [12, 6, 8], "form": {"plan": "box", "roof": "flat"}, "pillars": [[-0.5, -0.4, 1.0], [0, -0.4, 1.0], [0.5, -0.4, 1.0], [-0.5, 0.45, 1.0], [0, 0.45, 1.0], [0.5, 0.45, 1.0]]},
       {"id": "mead_hall", "at": [4822, 102, -6338], "size": [18, 25, 34], "yaw_deg": 90, "form": {"plan": "box", "roof": "gable", "spring": 0.5, "aisles": {"width_m": 5, "height_m": 9, "every_m": 11, "pier_m": 3}}},
       {"id": "oath_table", "at": [4888, 96, -6382], "size": [15, 14, 15], "form": {"plan": "octagon", "roof": "dome", "ribs": 8}},
-      {"id": "throne", "at": [4898, 104, -6305], "size": [28, 28, 28], "form": {"plan": "cross", "roof": "lancet", "spring": 0.4}}
+      {"id": "throne", "at": [4898, 104, -6305], "size": [28, 28, 28], "form": {"plan": "cross", "roof": "lancet", "spring": 0.4}},
+      {"id": "long_stare", "lining": "roost_ice", "at": [4879, 64, -6240], "size": [17, 18.5, 20], "form": {"plan": "box", "roof": "lancet", "spring": 0.45}, "rock": {"kind": "ice", "bed_m": 3.2, "joint_m": 4.0, "jut": 1.2}, "pillars": []},
+      {"id": "seal_cave", "lining": "roost_ice", "at": [4872, 16, -6230], "size": [8, 7, 7], "form": {"plan": "cave", "roof": "dome"}, "rock": {"kind": "ice", "bed_m": 2.6, "joint_m": 3.5, "jut": 0.8}},
+      {"id": "thrall_dorm", "at": [4792, 96, -6402], "size": [6, 5, 5], "form": {"plan": "box", "roof": "flat"}, "pillars": []},
+      {"id": "struck_names", "at": [4752, 88, -6502], "size": [6.5, 7, 6], "form": {"plan": "octagon", "roof": "dome"}, "pillars": []},
+      {"id": "listening_shelf", "at": [4917, 113, -6319.4], "size": [3.4, 5, 3.4], "form": {"plan": "box", "roof": "flat"}, "pillars": []}
     ],
     "links": [
       {"from": "gate_of_skulls", "to": "west_bastion", "bore": [8, 10], "via": [[4722, -6406], [4731, -6396], [4722, -6386]], "way": {"section": "trapeze"}},
@@ -56,10 +63,17 @@
       {"from": "rune_anvil", "to": "oath_table", "bore": [9, 10], "via": [[4850, -6408]], "way": {"section": "trapeze"}},
       {"from": "mead_hall", "to": "oath_table", "bore": [10, 13], "via": [[4870, -6344], [4882, -6358]], "way": {"section": "trapeze"}},
       {"from": "oath_table", "to": "throne", "bore": [11, 15], "way": {"section": "lancet"}},
-      {"from": "oath_table", "to": "undercroft", "bore": [5, 6], "via": [[4850, -6386]]}
+      {"from": "oath_table", "to": "undercroft", "bore": [5, 6], "via": [[4850, -6386]]},
+      {"from": "throne", "to": "long_stare", "bore": [9, 11], "via": [[4850, -6304], [4828, -6297], [4819, -6272], [4830, -6248]], "way": {"section": "lancet"}},
+      {"from": "seal_cave", "to": "long_stare", "bore": [4.4, 5], "via": [[4848, -6234], [4828, -6248], [4826, -6272], [4842, -6289], [4872, -6288]]},
+      {"from": "undercroft", "to": "thrall_dorm", "bore": [4.2, 4.6]},
+      {"from": "barracks", "to": "struck_names", "bore": [4.6, 5]},
+      {"from": "oath_table", "to": "listening_shelf", "bore": [4.2, 5], "via": [[4909, -6374], [4917, -6354], [4918, -6334]]}
     ],
     "fixed": [
-      {"id": "skull_gate", "kind": "tunnel", "points": [[4633, 92, -6410], [4640, 92, -6410], [4668, 90, -6411], [4693, 90, -6412]], "width_m": 10, "height_m": 11, "daylight": true, "way": {"section": "trapeze"}}
+      {"id": "skull_gate", "kind": "tunnel", "points": [[4633, 92, -6410], [4640, 92, -6410], [4668, 90, -6411], [4693, 90, -6412]], "width_m": 10, "height_m": 11, "daylight": true, "way": {"section": "trapeze"}},
+      {"id": "ice_window", "kind": "tunnel", "lining": "roost_ice", "points": [[4892.5, 64.3, -6220], [4887, 64, -6225.5], [4881.5, 64, -6231]], "width_m": 13, "height_m": 13, "daylight": true, "way": {"section": "lancet"}},
+      {"id": "fjord_cleft", "kind": "tunnel", "lining": "roost_ice", "points": [[4907, 1.2, -6189], [4901, 1.2, -6196], [4887, 9.2, -6217], [4872, 16, -6230]], "width_m": 5, "height_m": 5, "daylight": true}
     ]
   },
   "fittings": [
@@ -77,6 +91,16 @@
     {"kind": "cache", "look": "trunk", "id": "hall_bench", "at": [4793.0, 102, -6325.4], "name": "Horn of the Lower Benches", "yaw": 113},
     {"kind": "cache", "look": "coffer", "id": "hall_tribute", "at": [4919.0, 104, -6301.5], "name": "Tribute Never Collected", "yaw": -99},
     {"kind": "vent", "id": "hall_floor_west", "at": [4796.0, 84, -6441.0], "radius": 5.5, "period": 9, "damage": 210, "refuge": [4789.5, 84, -6445.0]},
-    {"kind": "vent", "id": "hall_floor_east", "at": [4815.0, 84, -6430.0], "radius": 5.5, "period": 11, "damage": 210, "refuge": [4822.0, 84, -6426.0]}
+    {"kind": "vent", "id": "hall_floor_east", "at": [4815.0, 84, -6430.0], "radius": 5.5, "period": 11, "damage": 210, "refuge": [4822.0, 84, -6426.0]},
+    {"kind": "secret", "is": "wall", "id": "hall_thrall_wall", "at": [4790.9, 96, -6391], "yaw": 0, "clues": ["footprints", "draught"], "distance_m": 7, "open": "Put your shoulder to the giants’ masonry", "says": "One course of it was never mortared. Small hands have worn the edge round."},
+    {"kind": "cache", "look": "sack", "id": "hall_dorm_sack", "at": [4796, 96, -6405], "name": "What Forty Thralls Saved Up", "yaw": -40},
+    {"kind": "secret", "is": "wall", "id": "hall_names_wall", "at": [4752, 88, -6491], "yaw": 0, "clues": ["clean_joint", "scratches"], "distance_m": 7, "open": "Lean on the bare stretch of wall", "says": "It turns on a pin, as smoothly as a door that is used every night."},
+    {"kind": "cache", "look": "coffer", "id": "hall_names_coffer", "at": [4756.4, 88, -6500], "name": "The Oath Rings They Took Off", "yaw": -110},
+    {"kind": "secret", "is": "wall", "id": "hall_shelf_wall", "at": [4904.9, 96, -6375.5], "yaw": -90, "clues": ["footprints", "clean_joint"], "distance_m": 7, "open": "Press where the frost has melted", "says": "Behind it a stair goes up, cut for somebody who did not want to be seen listening."},
+    {"kind": "cache", "look": "tin", "id": "hall_shelf_tin", "at": [4919, 113, -6321.6], "name": "The Listener’s Supper and Wages", "yaw": -60},
+    {"kind": "secret", "is": "wall", "id": "hall_ice_wall", "at": [4875.8, 64, -6262.2], "yaw": 0, "clues": ["draught", "scratches"], "distance_m": 8, "open": "Lean on the clouded ice", "says": "The seal hunters cut this plug, and greased it. It slides."},
+    {"kind": "cache", "look": "crate", "id": "hall_seal_sledge", "at": [4867, 16, -6234], "name": "A Seal Hunter’s Sledge, Still Packed", "yaw": 35},
+    {"kind": "secret", "is": "writing", "id": "hall_breath_writing", "at": [4863.6, 64, -6251.5], "yaw": 90, "distance_m": 7, "open": "Read what is cut into the ice", "name": "Eight stand here. Look for breath before you turn your back."},
+    {"kind": "cache", "look": "casket", "id": "hall_king_chest", "at": [4893, 64, -6256], "name": "What the King Left Lying", "yaw": -20}
   ]
 }

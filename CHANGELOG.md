@@ -3,6 +3,33 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.255 (2026-12-31)
+
+The Hall of the Frost-Thane (level 48 to 58) made anew: giants and berserkers fight over an empty throne.
+
+- **Two sides.** Skadi’s frost giants hold the south, Hrungnir’s berserkers the north. They fight at the gate and in front of the throne. Kill one of a side, and the other lets you be.
+- **The king is not on his throne.** A stair in the throne hall’s west arm goes down to the Long Stare, a hall of ice with a window over the fjord. Torvald stands there among the frozen thanes of old and stares at the dragons. Look closely at the others: at least one of them still breathes.
+- **Giants are heard before they are seen.** Their steps carry through two rooms, here and wherever else giants walk.
+- **A second way in:** a cleft on the shore of the fjord, below the window.
+- **Four hidden walls,** each with a sign that gives it away, and what was put behind them.
+
+## 1.254 (2026-12-31)
+
+- Vetch, Master of the Dues, can hold his seal: the game stopped where Vetch came into view.
+
+## 1.253 (2026-12-31)
+
+- The Ziggurat of the Shattered Fang after its first pictures: the shed skins hang in frayed strips
+  with long rips instead of square holes, none hangs over a lamp any more, and nothing blocks the
+  view of the table with the first skin, whose room the priests keep swept.
+
+## 1.252 (2026-12-31)
+
+Mirelle's Flooded Dig after its first pictures.
+
+- The pit is a place of work now: boards against the walls, plank ways for the spoil, heaps as high as a man, barrows and baskets.
+- In the hall that fell on its side the half columns of its walls lie along floor and roof, and the plaster has come off the stones. Coats still hang where the scholars slept.
+
 ## 1.251 (2026-12-31)
 
 - The crier and the Rent Collector of the Below Market can hold their lamp and their spike now. The game stopped where they came into view.

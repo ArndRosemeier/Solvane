@@ -21,6 +21,9 @@
 //! music (soundtrack, the bard, town bands) is on the Music bus. The four
 //! bus volumes are `mix` in the data.
 
+mod treads;
+pub use treads::{Tread, Treads};
+
 use crate::fx::damage_key as dtype_key;
 use crate::host::crew::CrewWord;
 use crate::host::{Event, Host};
@@ -172,6 +175,9 @@ pub struct FamilySounds {
     #[serde(default)]
     pub aggro: Option<String>,
     pub fall: String,
+    /// The steps of one so heavy that they are heard from afar.
+    #[serde(default)]
+    pub tread: Option<Tread>,
     #[serde(default = "one")]
     pub pitch: f32,
 }
@@ -810,7 +816,7 @@ impl SoundBook {
         for (k, f) in &self.families {
             w!(format!("families.{k}.swing"), &f.swing);
             w!(format!("families.{k}.fall"), &f.fall);
-            for s in [&f.hit, &f.attack, &f.hurt, &f.death, &f.aggro, &f.far]
+            for s in [&f.hit, &f.attack, &f.hurt, &f.death, &f.aggro, &f.far, &f.tread.as_ref().map(|t| t.set.clone())]
                 .into_iter()
                 .flatten()
             {
@@ -1989,6 +1995,7 @@ pub struct Sounds {
     waiting: Vec<(f32, Cue, Option<Vec3>)>,
     once: HashMap<String, f32>,
     casts: BTreeMap<UnitId, SoundId>,
+    treads: Treads,
     doors: BTreeMap<u32, Vec<SoundId>>,
     portal_casts: BTreeMap<PlayerId, SoundId>,
     bed: Option<Bed>,
@@ -2031,6 +2038,7 @@ impl Sounds {
             waiting: Vec::new(),
             once: HashMap::new(),
             casts: BTreeMap::new(),
+            treads: Treads::default(),
             doors: BTreeMap::new(),
             portal_casts: BTreeMap::new(),
             bed: None,

@@ -74,6 +74,7 @@ matter for almost every change stand in [AGENTS.md](../AGENTS.md#canonical-spine
 | Let a winged creature fly (it fights standing on the ground and flies only to get somewhere, never on the spot) | `aloft` clip on its model → `bodies::wings` over a long way to its foe or home; a status tagged `takes_wing` → `host_flight.rs` for one flight over its foe to another open place of its lair (`ai.json` `flight`). Film a fight in its room: `GNOLL_FIGHT` in `calibration/gnollcrag` | `a_dragon_takes_wing_only_to_land_elsewhere_and_fights_on_the_ground`, `it_flies_a_long_way_and_never_on_the_spot`, `vaelryx_finds_a_landing_place_on_her_rim_wherever_her_foe_stands` (slow) |
 | Read or change who a unit is angry at | `fight::threat::Threat` (`set`, `add`, `clear`) | `threat_keeps_only_those_it_is_held_against` |
 | Find and order your living summon | `Fight::pet_of`, `Intent::Pet` → `Fight::command_pet` | `pet_orders_are_owned_and_checked_before_the_guest_sees_them` |
+| Let a heavy creature be heard walking, from afar | `tread` of its family in `data/sounds.json` (`set`, `stride_m`) → `Sounds::treads` (`game/src/sounds/treads.rs`), by the ground it covers, never by its clips | `a_foot_comes_down_once_a_stride_and_never_for_one_who_is_put_somewhere` |
 
 ## Fights and abilities
 

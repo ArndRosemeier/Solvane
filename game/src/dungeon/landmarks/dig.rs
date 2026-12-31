@@ -7,11 +7,18 @@ use super::forms::{dimmed, lathe};
 use super::hewn::{axes, block, SPLIT};
 use super::low_shift::{coil, hung, lamp};
 use super::room::Room;
-use super::works::{cord, drift, foot_along, jar, roof_over, rope, Works};
+use super::works::{cord, decking, drift, foot_along, jar, roof_over, rope, Works};
 use super::*;
 use solvane_areas::noise::Rng;
 
 pub(super) const ID: &str = "mirelles_flooded_dig";
+
+/// The planks the spoil goes out on, floor by floor.
+const RUNWAYS: [(&str, &[[f32; 2]]); 3] = [
+    ("face_head", &[[0., -7.2], [-1., -2.4], [-9.6, -4.6]]),
+    ("face_bench", &[[-13.6, -2.2], [-4., 1.5], [10.6, -4.4]]),
+    ("face_pit", &[[13.8, -6.4], [6., -1.5], [2.5, 6.4]]),
+];
 
 fn pine() -> Color {
     rgb(196, 160, 112)
@@ -30,9 +37,13 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     front(&mut k)?;
     house_floor(&mut k)?;
     house_ceiling(&mut k)?;
+    house_sides(&mut k)?;
     house_heaps(&mut k)?;
     for id in ["face_head", "face_bench", "face_pit"] {
         bench(&mut k, id)?;
+    }
+    for (id, way) in RUNWAYS {
+        runway(&mut k, id, way)?;
     }
     ledger(&mut k)?;
     volunteers(&mut k)?;
@@ -311,7 +322,7 @@ fn house_heaps(k: &mut Works) -> EngineResult<()> {
         m.stops.push((at + Y * 0.3, Vec3::new(w * 0.55, 0.3, d * 0.55)));
         for i in 0..5 {
             let turn = axes(k.rng.range([0., 360.]));
-            let p = at + Vec3::new(k.rng.range([-0.45, 0.45]) * w, 0.2 + 0.03 * i as f32, k.rng.range([-0.45, 0.45]) * d);
+            let p = at + Vec3::new(k.rng.range([-0.45, 0.45]) * w, 0.09 + 0.03 * i as f32, k.rng.range([-0.45, 0.45]) * d);
             let lean = (turn[0] + Y * k.rng.range([0.25, 0.7])).normalize();
             let long = k.rng.range([0.5, 1.1]);
             beam(&mut m.enamel, p - lean * long * 0.65, p + lean * long * 0.55, k.rng.range([0.06, 0.11]), dimmed(pine(), k.rng.range([0.4, 0.7])))?;
@@ -349,12 +360,15 @@ fn bench(k: &mut Works, id: &str) -> EngineResult<()> {
     let earth = [rgb(156, 116, 78), rgb(108, 82, 60)];
     let feet = k.feet_in(&room, 22, 1.3, 3.2);
     let mut heaps = 0;
-    for (i, f) in feet.iter().enumerate().step_by(3) {
+    for (i, f) in feet.iter().enumerate().step_by(2) {
         // The front stands in the south of the pit, the head's edge is a drop.
-        if (id == "face_pit" && f.at.z > 6.) || heaps == 5 {
+        if (id == "face_pit" && f.at.z > 6.) || heaps == 8 {
             continue;
         }
-        let (w, h) = (k.rng.range([1.2, 2.1]), k.rng.range([0.5, 1.05]));
+        let (w, h) = (k.rng.range([1.7, 2.9]), k.rng.range([0.9, 1.8]));
+        if room.on_a_way(f.at, 3.4 + w) {
+            continue;
+        }
         drift(&mut m.cloth, f.at - Y * 0.04, [w, w * 0.8], h, 300 + i as u64, earth)?;
         m.stops.push((f.at + Y * h * 0.3, Vec3::new(w * 0.45, h * 0.3, w * 0.4)));
         heaps += 1;
@@ -387,6 +401,50 @@ fn bench(k: &mut Works, id: &str) -> EngineResult<()> {
         }
     }
     k.lay(m, vec![room.place()])
+}
+
+/// Planks end to end over the mud, a stretch at a time, so that they lie on it.
+fn runway(k: &mut Works, id: &str, way: &[[f32; 2]]) -> EngineResult<()> {
+    let room = k.room(id)?;
+    let mut m = Casting::default();
+    for leg in way.windows(2) {
+        let [a, b] = [leg[0], leg[1]].map(|[x, z]| Vec3::new(x, 0., z));
+        let n = (a.distance(b) / 1.7).ceil();
+        for i in 0..n as usize {
+            let ends = [i as f32, i as f32 + 0.97].map(|t| room.floor(a.lerp(b, t / n)));
+            if let [Some(from), Some(to)] = ends {
+                decking(&mut m.enamel, from + Y * 0.03, to + Y * 0.03, 1.5, 0.08, dimmed(pine(), 0.72), &mut k.rng)?;
+            }
+        }
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// What were the side walls: roof and floor of the house now. Half columns
+/// lie along them, and where the plaster came off the courses stand on end.
+fn house_sides(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("fallen_house")?;
+    let mut s = Mesh::new();
+    let long = room.size.x * 2. - 1.1;
+    for (z, y) in [(1f32, 2.9), (1., 7.1), (-1., 7.1)] {
+        lying_column(&mut s, Vec3::new(room.size.x - 0.35, y, z * room.size.z), long, 0.5, &mut k.rng)?;
+    }
+    for z in BOTH {
+        let mut x = 0.9 - room.size.x;
+        while x < room.size.x - 0.9 {
+            for j in 0..6 {
+                let y = 0.55 + 1.5 * j as f32 + if (x * 2.) as i32 % 2 == 0 { 0. } else { 0.7 };
+                let bare = solvane_areas::noise::fbm2(77 + z as i64 as u64 % 5, x * 0.24, y * 0.24, 3) > 0.06;
+                let door = z < 0. && x.abs() < 4.9 && y < 5.6;
+                if bare && !door && y < room.size.y - 1. {
+                    let c = Vec3::new(x + 0.4, y + 0.7, z * (room.size.z + 0.08));
+                    block(&mut s, c, [X, Y, Z], Vec3::new(0.385, 0.72, 0.17), dimmed(white(), k.rng.range([0.7, 0.92])), SPLIT, &mut k.rng)?;
+                }
+            }
+            x += 0.8;
+        }
+    }
+    marble(k, s, &room)
 }
 
 /// Where Foreman 211 writes down what he was told: a board of days, all
@@ -443,6 +501,17 @@ fn volunteers(k: &mut Works) -> EngineResult<()> {
             }
         }
         m.stops.push((foot.at + Y * 0.9, Vec3::new(1.12, 0.9, 0.55)));
+    }
+    // Coats on their nails over the head of each bunk; nobody took them along.
+    for (i, z) in [-1.7f32, -0.9, 0.9, 1.7].into_iter().enumerate() {
+        let Some(foot) = foot_along(&room, Vec3::new(1., 1.4, z), X, 0.1) else { continue };
+        let (at, along) = (foot.at + Y * 1.95, foot.out.cross(Y));
+        beam(&mut m.bronze, at - foot.out * 0.15, at + foot.out * 0.1, 0.025, iron())?;
+        let tint = [rgb(92, 78, 60), rgb(70, 84, 96), rgb(116, 96, 66), rgb(88, 62, 54)][i];
+        for (up, wide, deep) in [(-0.12f32, 0.16, 0.07), (-0.42, 0.24, 0.09), (-0.78, 0.27, 0.075), (-1.1, 0.3, 0.06)] {
+            let lean = (Y + along * k.rng.range([-0.06, 0.06])).normalize();
+            add_turned_box(&mut m.cloth, at + Y * up + foot.out * 0.05, [foot.out.cross(lean).normalize(), lean, foot.out], Vec3::new(wide, 0.2, deep), dimmed(tint, k.rng.range([0.8, 1.])))?;
+        }
     }
     // A kettle on three stones, long cold, and the one lamp they left lit.
     let hearth = room.floor(Vec3::new(1.5, 0., 0.9)).ok_or_else(|| bad("the volunteers have no floor"))?;
