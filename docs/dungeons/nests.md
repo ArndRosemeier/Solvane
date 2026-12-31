@@ -55,6 +55,25 @@ Give more of them a `from` of `normal` and `high`, so that density changes how m
 
 Servants come through the walls. `"source": "wall_panel"` is a pair of panelled oak leaves, 4.4 m wide and 4.5 m high, that rattle and then fly open into the passage behind them. It obeys the rules of the loose wall: in the mouth of a passage 4 m wide, `yaw_deg` along the passage, one brood of one or two inside, and the way is open afterwards. A passage that leads on is better than a blind one: whoever looks where they came from is rewarded. With `called_by` it opens for a cook or a steward who calls. Example: Duskhollow Keep. `tools/creatures/wall_panel.py` builds it.
 
+## An alarm bell
+
+A bell is a nest out of which nobody comes. It hears a fight and calls somebody else's guards.
+
+```json
+{ "id": "uw_bell_drive", "name": "The bell over the drive", "source": "alarm_bell", "level": 9, "at": [-1408.6, -43, 3506.1],
+  "yaw_deg": 60, "wakes_m": 16, "broods": [], "rings": ["uw_belt_stall_2", "uw_belt_stall_1"] }
+```
+
+- **`wakes_m`** is how far it hears a fight (not blows on itself). It winds itself up for `warns_s` (6 s, `data/mobs.json`), which
+  one sees and hears, and stops when the fight is over by then.
+- **`rings`** are camps of the same file, called one at a time in this order: the first of them whose people have nothing to do. Statues
+  leave their places. It rings again after `rings_every_s` (`data/ai.json`, 25 s) while the fight lasts. Name single guards or a pair,
+  no boss, and nobody farther than 70 m away, else they turn back.
+- It breaks like any nest, with about a third of a foe's health, and is whole again when nobody has hurt it for a while.
+- Say what it does before the first one, and let it hang where one sees it from the door. First used in [the Rustworks](underways_rustworks.md).
+
+Code: `game/src/host_nests/bell.rs`.
+
 ## Another kind
 
 **Another thing** (a hive, a coffin): `python3 tools/creatures/thing_body.py <prop> creature_<name>` makes its body from a prop of the game. Then give it a line in `sources` of `data/mobs.json`, `data/fx.json` and `data/sounds.json`, and in `data/looks/creatures.json`. `tools/creatures/loose_wall.py` builds the wall. `tools/creatures/shrouded.py` builds a body in linen from nothing, `tools/creatures/barrow_lid.py` a lid that slides off the boat under it ([Barrow-Hill](barrow_hill.md#the-boats)). Its pictures must be PNG or JPEG: Engine refuses WebP in a `.glb`, and no fast test sees it. It needs a portrait too (`game/ui/img/portraits/creatures/<glb>.webp`).

@@ -25,6 +25,7 @@ mod clock;
 mod cooper_den;
 mod rat_king;
 pub(crate) mod lanterncap;
+pub(crate) mod rustworks;
 pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
