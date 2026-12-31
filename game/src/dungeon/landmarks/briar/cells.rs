@@ -5,7 +5,7 @@ use super::*;
 use solvane_areas::dungeon::Fitting;
 
 /// From the middle to a side under the gallery, and over it.
-const LOW_R: f32 = 11.;
+const LOW_R: f32 = 10.;
 const HIGH_R: f32 = 15.;
 const GALLERY_Y: f32 = 6.;
 

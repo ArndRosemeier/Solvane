@@ -649,6 +649,12 @@ impl Tone {
 /// when it fought someone else (m).
 const LOG_NEAR_M: f32 = 100.0;
 
+/// What one reads when an alarm bell rings.
+fn bell_text(host: &Host, bell: UnitId) -> Option<String> {
+    let rings = host.rules().mobs.sources.kinds.get(&host.mob(bell)?.creature)?.rings.as_ref()?;
+    Some(format!("{} {rings}", host.unit_name(bell)))
+}
+
 fn near_me(host: &Host, who: PlayerId, unit: UnitId) -> bool {
     match (host.player(who), host.mob(unit)) {
         (Some(p), Some(m)) => {
@@ -847,6 +853,11 @@ fn stopped_reason(reason: solvane_rules::fight::CastStop) -> Option<&'static str
     })
 }
 
+/// What this thing smokes with, if it is a censer.
+fn smokes(host: &Host, unit: UnitId) -> Option<&solvane_rules::data::Smoke> {
+    host.rules().mobs.sources.kinds.get(&host.mob(unit)?.creature)?.smoke.as_ref()
+}
+
 /// A line for the player's own progress: slips, leashed mobs, XP, levels, training, scrolls,
 /// scribing and cheats.
 fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
@@ -871,6 +882,12 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         Event::CrewSays { by, word: crate::host::crew::CrewWord::Stirs } => {
             let source = host.rules().mobs.sources.kinds.get(&host.mob(*by)?.creature)?;
             return Some((format!("{} {}", host.unit_name(*by), source.stirs), Tone::Taken));
+        }
+        Event::CrewSays { by, word: crate::host::crew::CrewWord::Hatches } if smokes(host, *by).is_some() => {
+            return Some((format!("{} {}", host.unit_name(*by), smokes(host, *by)?.falls), Tone::Quiet));
+        }
+        Event::CrewSays { by, word: crate::host::crew::CrewWord::Hatches } if bell_text(host, *by).is_some() => {
+            return bell_text(host, *by).map(|says| (says, Tone::Taken));
         }
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
