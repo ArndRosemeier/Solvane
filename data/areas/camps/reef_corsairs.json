@@ -1,0 +1,38 @@
+{
+  "note": "Red-Sail hands who come round by land while the caves are dry: one carries, one looks out (Emerald Reef alone).",
+  "id": "reef_corsairs",
+  "name": "Red-Sail shore party",
+  "patrol": {
+    "legs": [
+      2,
+      2
+    ],
+    "leg_m": [
+      30,
+      50
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 2.8
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "red_sail_wader",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "red_sail_spyglass",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

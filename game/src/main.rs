@@ -580,6 +580,8 @@ struct MobBody {
     held: Vec<EntityId>,
     /// A weapon still on its way into its hand.
     coming: Option<solvane_game::mob_arms::Coming>,
+    /// The trees on its back are still on their way.
+    growing: bool,
     /// Its medium, for a creature drawn as effect volumes (grave-wisp, dust devil).
     fx: solvane_game::fx_bodies::FxBody,
     /// Its body, for a creature made of water, fire or air.

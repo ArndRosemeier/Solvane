@@ -976,6 +976,9 @@ pub struct ModelLook {
     /// A spirit: its model is drawn as a ghost, never solid.
     #[serde(default)]
     pub ghost: Option<crate::fx_bodies::GhostLook>,
+    /// Trees and bushes that took root on it while it slept.
+    #[serde(default)]
+    pub grows: Option<crate::bodies::growth::Growth>,
     /// A body made of its element instead of the model: its key in
     /// `data/looks/summons.json` (`crate::element_body`). The file then
     /// only lends its clip timings and is never drawn.
@@ -1436,6 +1439,44 @@ mod tests {
             }
         }
         assert!(seen > 0, "a goblin carries one");
+    }
+
+    /// The same for a load on a back: the smugglers stopped the game when one of them took up his crate.
+    #[test]
+    fn whoever_hauls_has_a_back_to_carry_on() {
+        fn crews(v: &serde_json::Value, first: &mut Vec<String>) {
+            if v["hauls"].is_object() {
+                first.push(v["mobs"][0]["creature"].as_str().unwrap().into());
+            }
+            let below: Vec<_> = v.as_object().into_iter().flat_map(|o| o.values()).chain(v.as_array().into_iter().flatten()).collect();
+            below.into_iter().for_each(|v| crews(v, first));
+        }
+        let (data, dir) = (solvane_base::repo::data(), solvane_base::repo::game().join("assets/creatures"));
+        let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let read = |file: PathBuf| solvane_base::files::read_json::<serde_json::Value>(&file).unwrap();
+        let mut haulers = vec![];
+        for file in std::fs::read_dir(data.join("encounters")).unwrap() {
+            crews(&read(file.unwrap().path()), &mut haulers);
+        }
+        assert!(!haulers.is_empty());
+        for file in std::fs::read_dir(data.join("world/veridia/regions")).unwrap() {
+            for way in read(file.unwrap().path())["smugglers"].as_array().into_iter().flatten() {
+                let camp = read(data.join(format!("areas/camps/{}.json", way["recipe"].as_str().unwrap())));
+                haulers.push(camp["mobs"][0]["creature"].as_str().unwrap().into());
+            }
+        }
+        let person = solvane_base::repo::assets().join("metahuman/actors-player.glb");
+        for who in haulers {
+            let bodies: Vec<PathBuf> = match looks.models_of(&who) {
+                Ok(models) => models.iter().map(|m| looks.models[m].path(m, &dir, &dir)).collect(),
+                Err(_) => vec![person.clone()],
+            };
+            for body in bodies {
+                let doc = glb_metadata(&body).unwrap_or_else(|| panic!("{who}: {} cannot be read", body.display()));
+                let back = |n: &serde_json::Value| crate::hauls::BACK_BONES.iter().any(|b| n["name"] == *b);
+                assert!(doc["nodes"].as_array().unwrap().iter().any(back), "{who}: {} has no back", body.display());
+            }
+        }
     }
 
     fn glb_metadata(path: &Path) -> Option<serde_json::Value> {

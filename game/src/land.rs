@@ -621,6 +621,10 @@ impl LandLoader {
         let flowers = area.biome.ground.flowers;
         let pal = palette(area, self.continent.as_deref())?;
         let ground_layers = self.rock_layers(ground_layers, pal.as_ref())?;
+        let ground_layers = match (ground_layers, &self.continent, &pal) {
+            (Some(layers), Some(c), Some(pal)) => Some(cut::earth_in_pits(layers, c, pal)?),
+            (layers, ..) => layers,
+        };
         let pocket_layers = pal.as_ref().map(PocketLayers::from_palette).transpose()?;
         let habitat_layers = pal.as_ref().map(HabitatLayers::from_palette);
         let quarries = pal.as_ref().map_or_else(Vec::new, |p| quarries(p, area, self.continent.as_deref()));
@@ -701,6 +705,11 @@ impl LandLoader {
         Ok(true)
     }
 }
+
+/// So far round a pit's hole nothing grows (m), and so far the ground itself is bare earth: farther
+/// out the meadow goes on, or a patch of brown would show the pit from afar.
+const PIT_TROD_M: f32 = 0.9;
+const PIT_BARE_M: f32 = 0.2;
 
 /// The part the fields' dry-stone walls are laid of.
 const FIELD_WALLS: &str = "drystone_wall";
@@ -4505,7 +4514,7 @@ impl Land {
                 c.dungeons_at(x, z).any(|w| beside_a_cut(w, x, z, |x, z| self.height(x, z)))
                     || c.cellars().is_some_and(|c| c.holds([x, self.height(x, z) - 0.3, z]))
                     // Whoever dug it trod down what grew beside it.
-                    || c.pits.at(x, z, 0.9).is_some()
+                    || c.pits.at(x, z, PIT_TROD_M).is_some()
             })
     }
 
@@ -4935,7 +4944,12 @@ impl WorldGenerator for Land {
             w[TownSets::of(region_roles).street] += paved;
         }
         if self.cut_rock.strewn(&w) && self.excavated(x, z) {
-            self.cut_rock.lay(&mut w, [x, self.height(x, z), z], self.slope(x, z));
+            let pit = |margin: f32| self.continent.as_ref().is_some_and(|c| c.pits.at(x, z, margin).is_some());
+            if pit(PIT_BARE_M) {
+                self.cut_rock.lay_earth(&mut w);
+            } else if !pit(PIT_TROD_M) {
+                self.cut_rock.lay(&mut w, [x, self.height(x, z), z], self.slope(x, z));
+            }
         }
         w
     }

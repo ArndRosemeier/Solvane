@@ -1,0 +1,22 @@
+{
+  "note": "Walls, at night.",
+  "homes": {
+    "wall_stub": 1.0,
+    "cairn": 0.8,
+    "outcrop": 0.4
+  },
+  "avoids": {
+    "town": 220,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 200,
+  "way": "haunt",
+  "active": [
+    "night"
+  ]
+}

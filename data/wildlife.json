@@ -22,6 +22,16 @@
    "flee_m": 32,
    "run_m": 90
   },
+  "cliff_goats": {
+   "regions": ["the_emerald_reef_sea_cliffs"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 8.0,
+   "members": [{"creature": "reef_goat", "animal": "goat", "count": [3, 6]}],
+   "behaviour": "flee",
+   "alert_m": 35,
+   "flee_m": 20,
+   "run_m": 60
+  },
   "fen_deer": {
    "regions": ["duskhollow_fen"],
    "habitat": ["meadow", "wood_edge", "wood"],
@@ -33,6 +43,18 @@
    "alert_m": 45,
    "flee_m": 26,
    "run_m": 80
+  },
+  "vine_goats": {
+   "regions": ["the_sundered_coast_shattered_shoals"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 7.0,
+   "members": [
+    {"creature": "vine_goat", "animal": "goat-white", "count": [3, 5]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 38,
+   "flee_m": 22,
+   "run_m": 65
   },
   "still_deer": {
    "regions": ["the_chasm_of_falling_roots"],
@@ -385,6 +407,21 @@
    },
    "hit": "Hit_Stand_R01",
    "death": "Death_Stand_L01"
+  },
+  "goat-white": {
+   "herd": {
+    "file": "goat-white.glb",
+    "idle": "idle",
+    "walk": "walk",
+    "graze": ["idle2"],
+    "rest": {"lying": "sleep", "down": "laydown", "up": "wake up"},
+    "run": "trot",
+    "space_m": 1.5,
+    "flocking": 0.8,
+    "grazing": 0.65
+   },
+   "shared_moves": true,
+   "death": "falls back"
   },
   "goat-black": {
    "herd": {

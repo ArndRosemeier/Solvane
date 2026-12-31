@@ -13,7 +13,7 @@
     "the_ironspine_highlands": {"light": "#a9a380", "dark": "#615b51", "rock": "#717572", "trees": "#466048"},
     "the_chasm_of_falling_roots": {"light": "#889668", "dark": "#464e45", "rock": "#756759", "trees": "#465736"},
     "the_verdant_rim_jungles": {"light": "#75ac60", "dark": "#305b44", "rock": "#695748", "trees": "#285436"},
-    "the_soot_glass_caldera": {"light": "#b06b4d", "dark": "#694139", "rock": "#4f4245", "trees": "#5a522c"},
+    "the_soot_glass_caldera": {"light": "#6e6260", "dark": "#3a3438", "rock": "#4a4046", "trees": "#4c4632"},
     "the_emerald_reef_sea_cliffs": {"light": "#8eae72", "dark": "#416564", "rock": "#816d54", "trees": "#315d49"},
     "the_veil_scarred_basin": {"light": "#a37670", "dark": "#56404f", "rock": "#735163", "trees": "#62423f"},
     "solkara_the_ember_terraces": { "light": "#daa657", "dark": "#856442", "rock": "#583f43", "trees": "#77702e" },

@@ -1,0 +1,29 @@
+{
+  "note": "Among rocks and stone pines, near the goats.",
+  "homes": {
+    "outcrop": 1.0,
+    "boulder_field": 0.7,
+    "gully": 0.7,
+    "wood": 0.8,
+    "wood_edge": 0.6,
+    "meadow": 0.3
+  },
+  "avoids": {
+    "town": 220,
+    "road": 40,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 230,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "reef_goat",
+    "wild_rabbit"
+  ]
+}

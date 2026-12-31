@@ -1,0 +1,29 @@
+{
+  "note": "A griffin over the goats. It wants one, and takes what it can carry (Sundered Coast alone).",
+  "id": "coast_griffin",
+  "name": "Griffin after goats",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      35,
+      60
+    ],
+    "pause_s": [
+      12,
+      28
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "crag_griffin",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

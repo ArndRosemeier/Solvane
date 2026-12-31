@@ -30,9 +30,13 @@ a weather forced from the cheat menu is sent. Under rock and under a dome it is 
 ## Who comes when
 
 `active` (a habitat, a line of `life` or `at_places` in a region's file, a story pocket, a starter ring) takes
-`always`, `day`, `night`, `dawn`, `dusk` and `fog`, `rain`, `storm`, `clear`, `snow`. One entry is enough; an
+`always`, `day`, `night`, `dawn`, `dusk`, `low_water`, `high_water` and `fog`, `rain`, `storm`, `clear`, `snow`. One entry is enough; an
 entry of several words needs all of them: `["night", "fog"]` is by night and in any fog, `["night fog"]` only in
 the fog of a night. A line's own `active` replaces the habitat's in this region.
+
+`low_water` is 9 to 13 and 21 to 1 o'clock, `high_water` 3 to 7 and 15 to 19 (`solvane_base::tide`). They count everywhere; the sea itself
+moves only round the place of `tide.daily` in `data/events.json` (`at`, `drops_m`, and `reach_m`: whole within the first, nothing past the second).
+A habitat with `sea_m` holds only so near to the sea's edge, one with `giant_m` only so near to a giant tree.
 
 Nobody appears within 60 m of a player when their time begins, and nobody goes in front of a player's eyes:
 only 150 m off, or 45 m behind their back.
