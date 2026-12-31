@@ -64,6 +64,10 @@
         }
       },
       {
+        "tags": ["skeleton"],
+        "words": { "drops": "comes down off its rope" }
+      },
+      {
         "tags": [],
         "words": {
           "runs_home": "runs to warn the others",
@@ -95,7 +99,8 @@
     "gets_up": {"id": "gets_up", "duration": 1.6, "tags": ["stun"], "cc": "stun", "unresistable": true}
   },
   "hangs": {
-    "note": "Whoever waits under the roof (`hangs` in data/encounters/<map>.json, docs/dungeons/hangs.md). It lets go when a visitor comes as near as its own `hangs` says, or hurts it from afar, but not while `at_once` others fight that visitor. The fall takes `drops_s` seconds, and after it the body needs `gathers_s` before it strikes. Home again it rests `rests_s` seconds and climbs back up, over `climbs_s`, when no visitor is within `clear_m` metres. Whoever stands as a statue (`statue`, docs/dungeons/statues.md) waits by the same numbers, needs `wakes_s` to wake, and is stone again after the rest.",
+    "note": "Whoever waits under the roof (`hangs` in data/encounters/<map>.json, docs/dungeons/hangs.md). It lets go when a visitor comes as near as its own `hangs` says, or hurts it from afar, but not while `at_once` others fight that visitor. The fall takes `drops_s` seconds, and after it the body needs `gathers_s` before it strikes. Home again it rests `rests_s` seconds and climbs back up, over `climbs_s`, when no visitor is within `clear_m` metres. Whoever has a tag of `on_a_rope` does not cling with its claws but hangs from a rope, the right way up. Whoever stands as a statue (`statue`, docs/dungeons/statues.md) waits by the same numbers, needs `wakes_s` to wake, and is stone again after the rest.",
+    "on_a_rope": ["skeleton"],
     "drops_s": 0.8,
     "gathers_s": 0.7,
     "wakes_s": 1.5,
@@ -201,6 +206,8 @@
       "feline": 0.15,
       "reptile": 0.15,
       "harpy": 0.15,
+      "cliff_harpy": 0.15,
+      "harpy_crier": 0.2,
       "griffin": 0.15,
       "minotaur": 0.1,
       "ritualist": 0.2,
