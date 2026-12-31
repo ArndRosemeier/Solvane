@@ -1,0 +1,32 @@
+{
+  "note": "Lies up in rocks and gullies by day and hunts when it grows dark.",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 0.8,
+    "gully": 0.7,
+    "boulder_field": 0.7,
+    "wood_edge": 0.5,
+    "wood": 0.6,
+    "meadow": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 45,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.55
+  ],
+  "territory_m": 220,
+  "way": "loner",
+  "active": [
+    "dusk",
+    "night",
+    "dawn"
+  ],
+  "resident_chance": 0.88,
+  "prey": [
+    "red_deer_hind"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "note": "A puma on the warm stones where a bigger one sat yesterday (`holders` of the Ironspine Highlands).",
+  "id": "pass_puma",
+  "name": "Puma on the rocks",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "crownlands_puma",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -13,6 +13,8 @@
     {"named": "the_unlisted", "region": "the_ashen_marches", "recipe": "marches_sleepers", "stands_in_for": "linen_sleeper"},
     {"named": "tallow_tooth", "region": "kraghold_the_south_rim_fjord", "recipe": "rim_timber_wolves", "stands_in_for": "grey_timber_wolf"},
     {"named": "ninth_guest", "region": "kraghold_the_south_rim_fjord", "recipe": "black_bear_foraging", "stands_in_for": "black_bear"},
+    {"named": "updraft", "region": "the_ironspine_highlands", "recipe": "pass_harpy_flight", "stands_in_for": "gorge_harpy"},
+    {"named": "mind_the_drop", "region": "the_ironspine_highlands", "recipe": "pass_rams", "stands_in_for": "fold_ram"},
     {"named": "ninth_voice", "region": "the_chasm_of_falling_roots", "recipe": "chasm_singer", "stands_in_for": "hollow_cantor"},
     {"named": "tenant", "region": "the_chasm_of_falling_roots", "recipe": "chasm_bear_roams", "stands_in_for": "highland_brown_bear"},
     {"named": "green_pilot", "region": "the_verdant_rim_jungles", "recipe": "puma_prowling", "stands_in_for": "crownlands_puma"},
