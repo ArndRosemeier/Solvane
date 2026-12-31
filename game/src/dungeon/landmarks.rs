@@ -30,7 +30,7 @@ pub(crate) mod lanterncap;
 pub(crate) mod rustworks;
 pub(super) mod conclave;
 mod dock;
-pub(super) mod fang;
+pub(crate) mod fang;
 pub(crate) mod finish;
 pub(crate) mod forms;
 mod foundry;
@@ -46,6 +46,7 @@ mod graves;
 mod lairs;
 pub(super) mod melt;
 mod bellkeeper;
+mod star_barrow;
 mod censer_house;
 mod weir_cistern;
 mod boiler;
@@ -64,6 +65,7 @@ pub(super) mod roost;
 mod root_maw;
 mod roots;
 mod ship;
+mod ship_rooms;
 mod silkroot;
 mod spire;
 mod stand;
@@ -172,6 +174,10 @@ enum Form {
     ShipWindows,
     StarPool,
     BathRing,
+    /// Warm steps to sit on round a small room of the bath.
+    BathBenches,
+    /// Sea charts on every wall.
+    ShipCharts,
     Reef,
     // The same, in the Sheared Spire (`spire`).
     SpireHall,
@@ -318,6 +324,8 @@ pub enum EntranceStyle {
     Mill,
     /// The house of the dead who were given bells ([`bellkeeper`]).
     BellHouse,
+    /// The ring of stones under the druids' circle ([`star_barrow`]).
+    StarBarrow,
     /// The waterworks that gnolls take apart ([`weir_cistern`]).
     WeirCistern,
     /// The great boiler and its engine ([`boiler`]).
@@ -408,11 +416,7 @@ pub(super) fn built(
 ) -> EngineResult<Art> {
     let mut art = Art::default();
     match style {
-        EntranceStyle::Serpent => {
-            let (flow, beds) = fang::prepare(w, batches, lamps, solids)?;
-            art.live.push(flow);
-            art.beds = beds;
-        }
+        EntranceStyle::Serpent => art = fang::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Drowned => {
             let made = conclave::prepare(w, land, batches, lamps, solids)?;
             art.live = made.live;
@@ -437,6 +441,7 @@ pub(super) fn built(
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
+        EntranceStyle::StarBarrow => art = star_barrow::prepare(works::Works::new(w, "granite", 5., batches, lamps, solids))?,
         EntranceStyle::WeirCistern => art = weir_cistern::prepare(works::Works::new(w, "concord_face", 3., batches, lamps, solids))?,
         EntranceStyle::BellHouse => art = bellkeeper::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
@@ -449,7 +454,7 @@ pub(super) fn built(
         EntranceStyle::Root => art = root_maw::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::VaneStreet => art = vane::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
-        EntranceStyle::CenserHouse => art = censer_house::prepare(works::Works::new(w, "limestone", 3., batches, lamps, solids))?,
+        EntranceStyle::CenserHouse => art = censer_house::prepare(works::Works::new(w, "concord_face", 1.5, batches, lamps, solids))?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Household => art = household::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Wards => art = wards::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
@@ -550,6 +555,7 @@ pub(super) fn prepare(
             | EntranceStyle::LowShift
             | EntranceStyle::Mill
             | EntranceStyle::BellHouse
+            | EntranceStyle::StarBarrow
             | EntranceStyle::WeirCistern
             | EntranceStyle::Boiler
             | EntranceStyle::Mint
@@ -669,6 +675,8 @@ impl Casting {
             | Form::ShipWindows
             | Form::StarPool
             | Form::BathRing
+            | Form::BathBenches
+            | Form::ShipCharts
             | Form::Reef
             | Form::SpireHall
             | Form::SpireStorey

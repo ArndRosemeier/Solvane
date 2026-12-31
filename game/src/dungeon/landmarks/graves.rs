@@ -126,13 +126,19 @@ fn mural(m: &mut Mesh, room: &Room, size: [f32; 2], up: f32, end: f32) -> Engine
     Ok(())
 }
 
+/// Whether the sap is still winning where `foot` stands: east of the barrow's heart.
+fn living(room: &Room, foot: Vec3) -> EngineResult<bool> {
+    let heart = Room::of(room.warren(), "heart")?;
+    Ok(room.place().to_matrix().transform_point3(foot).x > heart.mid.x)
+}
+
 /// A stone standing on `foot`, `h` half its size, its face to `out`.
-struct Slab {
-    foot: Vec3,
-    side: Vec3,
-    up: Vec3,
-    out: Vec3,
-    h: Vec3,
+pub(super) struct Slab {
+    pub foot: Vec3,
+    pub side: Vec3,
+    pub up: Vec3,
+    pub out: Vec3,
+    pub h: Vec3,
 }
 
 impl Casting {
@@ -156,17 +162,17 @@ impl Casting {
                 if BOTH.iter().any(|e| room.on_a_way(foot + Z * *e * 1.2 - X * side, 4.)) || room.air(foot - X * side * 1.4 + Y * 3.2) < 0.3 {
                     continue;
                 }
-                self.shelf_bay(foot, side, BAY, rng)?;
+                self.shelf_bay(foot, side, BAY, [plaster(), rgb(196, 184, 170)], rng)?;
             }
         }
         Ok(())
     }
 
-    pub(super) fn shelf_bay(&mut self, foot: Vec3, side: f32, long: f32, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn shelf_bay(&mut self, foot: Vec3, side: f32, long: f32, [light, dark]: [Color; 2], rng: &mut Rng) -> EngineResult<()> {
         const DEEP: f32 = 0.62;
         let front = foot - X * side * (DEEP * 2. - 0.25);
         let mid = front + X * side * DEEP;
-        let lime = |rng: &mut Rng| plaster().lerp(rgb(196, 184, 170), rng.f32());
+        let lime = |rng: &mut Rng| light.lerp(dark, rng.f32());
         for e in BOTH {
             let c = lime(rng);
             block(&mut self.stone, mid + Z * e * (long * 0.5 - 0.17) + Y * 1.62, [X, Y, Z], Vec3::new(DEEP + 0.07, 1.62, 0.17), c, SAWN, rng)?;
@@ -381,20 +387,20 @@ impl Casting {
                 }
             }
             last = Some((i, head));
-            let living = foot.x < 0.;
             if rng.f32() < 0.75 {
-                self.climber(&slab, living, rng)?;
+                self.climber(&slab, living(room, foot)?, true, rng)?;
             }
         }
         Ok(())
     }
 
     /// One slab, broken along its edges, with its carving on the face.
-    fn orthostat(&mut self, s: &Slab, picture: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn orthostat(&mut self, s: &Slab, picture: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
         let mid = s.foot + s.up * (s.h.y - 0.3);
         let grey = rgb(255, 255, 250).lerp(rgb(206, 212, 192), rng.f32());
         block(&mut self.stone, mid, [s.side, s.up, s.out], s.h + Y * 0.3, grey, SPLIT, rng)?;
-        self.stops.push((mid, Vec3::new(s.h.x * 0.9, s.h.y, s.h.x * 0.9)));
+        let stands = Place::new(mid.x, mid.y, mid.z).with_yaw_deg(flat::yaw_of(s.out));
+        self.turned.push((stands, Vec3::new(s.h.x, s.h.y, s.h.z + 0.08)));
         if rng.f32() < 0.62 {
             const N: [usize; 2] = [6, 10];
             let (hx, hy) = (s.h.x * 0.74, (s.h.x * 0.74 * 16. / 9.).min(s.h.y * 0.8));
@@ -423,7 +429,7 @@ impl Casting {
         Ok(())
     }
 
-    fn capstone(&mut self, a: Vec3, b: Vec3, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn capstone(&mut self, a: Vec3, b: Vec3, rng: &mut Rng) -> EngineResult<()> {
         let run = b - a;
         let along = run.normalize();
         let face = along.cross(Y).normalize();
@@ -433,7 +439,7 @@ impl Casting {
     }
 
     /// A root up a slab's edge: veined with burning sap, or black and dead.
-    fn climber(&mut self, s: &Slab, living: bool, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn climber(&mut self, s: &Slab, living: bool, lit: bool, rng: &mut Rng) -> EngineResult<()> {
         let edge = if rng.f32() < 0.5 { 1. } else { -1. };
         let c = if living { rgb(140, 118, 84) } else { rgb(44, 40, 44) };
         for k in 0..4 {
@@ -452,7 +458,7 @@ impl Casting {
                 root(&mut self.light, lit, 0., rgb(255, 164, 38))?;
             }
         }
-        if living {
+        if living && lit {
             self.lamps.push((s.foot + s.up * s.h.y + s.out * (s.h.z + 0.9), rgb(255, 168, 64), 1.6, 7.));
         }
         Ok(())
@@ -478,7 +484,7 @@ impl Casting {
             let slab = Slab { foot, side: up.cross(inward).normalize(), up, out: inward, h };
             self.orthostat(&slab, picture, rng)?;
             for _ in 0..2 {
-                self.climber(&slab, foot.x < mid.x, rng)?;
+                self.climber(&slab, living(room, foot)?, true, rng)?;
             }
         }
         Ok(())
@@ -508,7 +514,7 @@ impl Casting {
         Ok(())
     }
 
-    fn antler(&mut self, p: Vec3, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn antler(&mut self, p: Vec3, rng: &mut Rng) -> EngineResult<()> {
         let way = round(rng.range([0., TAU]));
         let side = Y.cross(way);
         let bone = rgb(214, 190, 150);

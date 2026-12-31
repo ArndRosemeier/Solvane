@@ -93,6 +93,54 @@
       "where": [
         "ziggurat_of_the_shattered_fang"
       ]
+    },
+    {
+      "id": "fang_shield_sworn",
+      "name": "Scale-Kin shield-sworn",
+      "family": "humanoid",
+      "levels": [
+        35,
+        48
+      ],
+      "rank": "standard",
+      "trade": "shield_bearer",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ],
+      "faction": "shattered_fang_cult",
+      "note": "Stands between the priests and everybody else. Has been told what the bowls are for, and sleeps badly."
+    },
+    {
+      "id": "fang_spear_thrower",
+      "name": "Scale-Kin spear-thrower",
+      "family": "humanoid",
+      "levels": [
+        35,
+        48
+      ],
+      "rank": "standard",
+      "trade": "archer",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ],
+      "faction": "shattered_fang_cult",
+      "note": "Collects the spears again afterwards and counts them. He is strict about that."
+    },
+    {
+      "id": "fang_conch",
+      "name": "Scale-Kin conch-blower",
+      "family": "humanoid",
+      "levels": [
+        38,
+        48
+      ],
+      "rank": "standard",
+      "trade": "horn_blower",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ],
+      "faction": "shattered_fang_cult",
+      "note": "Blows a conch from the drowned coast. One breath, and the next hall knows."
     }
   ],
   "bosses": [

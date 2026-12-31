@@ -54,6 +54,21 @@ pub(super) fn channels(t: &Terraces, rng: &mut Rng) -> EngineResult<Mesh> {
     Ok(mesh)
 }
 
+/// The column over a bowl is drawn this high (m), from this far above the floor. Whoever
+/// shows it stretches it (rites_shown.rs).
+pub(crate) const DRAWN_M: f32 = 16.0;
+pub(crate) const FROM_M: f32 = 0.7;
+
+/// A column of the torn sky's light, about as wide as a bowl.
+pub(crate) fn column() -> EngineResult<Mesh> {
+    let mut mesh = Mesh::new();
+    for j in 0..3 {
+        let a = j as f32 * TAU / 6.;
+        strip(&mut mesh, Vec3::ZERO, Y * DRAWN_M, X * a.cos() + Z * a.sin(), 3.4, 0., 4.)?;
+    }
+    Ok(mesh)
+}
+
 pub(super) fn jet(
     mesh: &mut Mesh,
     origin: Vec3,

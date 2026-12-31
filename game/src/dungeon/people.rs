@@ -54,7 +54,8 @@ mod tests {
         let book = QuestBook::load(data.join("world/veridia/quests.json"), rules()).unwrap();
         let mut quests = book.file.clone();
         quests.people.retain(|p| p.dungeon().is_none());
-        quests.quests.retain(|q| quests.people.iter().any(|p| p.id == q.giver));
+        let people: Vec<String> = quests.people.iter().map(|p| p.id.clone()).collect();
+        quests.quests.retain(|q| people.contains(&q.giver));
         let mut ann = book.all_people().find(|p| p.independent_merchant()).unwrap().clone();
         (ann.id, ann.name, ann.town, ann.post) = ("ann".into(), "Ann".into(), "underways".into(), post.into());
         quests.people.push(ann);
@@ -80,6 +81,19 @@ mod tests {
         assert!(check(&[], &book).unwrap_err().contains("ann has no post"));
         let without = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), rules()).unwrap();
         assert!(check(&dungeons, &without).unwrap_err().contains("no ann"));
+        assert_eq!(check(&dungeons, &book), Ok(()));
+    }
+
+    /// The game stops at its start where one name is spelled two ways (1.219 did).
+    #[test]
+    fn everybody_with_a_post_is_in_the_quest_book() {
+        let data = solvane_base::repo::data();
+        let files = std::fs::read_dir(data.join("dungeons")).unwrap().flatten().map(|f| f.path());
+        let dungeons: Vec<_> = (files.filter(|p| p.extension().is_some_and(|e| e == "json")))
+            .filter_map(|p| Warren::load(&data.join("dungeons"), p.file_stem()?.to_str()?).ok().map(Arc::new))
+            .filter(|w| !w.people().is_empty())
+            .collect();
+        let book = QuestBook::load(data.join("world/veridia/quests.json"), rules()).unwrap();
         assert_eq!(check(&dungeons, &book), Ok(()));
     }
 }

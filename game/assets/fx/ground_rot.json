@@ -1,0 +1,12 @@
+{
+  "name": "Creeping rot",
+  "power_size": 1.0,
+  "layers": [
+    {"phase": "cast", "at": "target_feet", "offset": [0, 0.03, 0], "kind": "sigil", "shape": "ring", "radius": [0.97, 0.97], "width": 0.012, "color": "#8fae3a", "glow": [0.4, 1.5], "fade_in": 0.4, "fade_out": 0.2},
+    {"phase": "cast", "at": "target_feet", "offset": [0, 0.03, 0], "kind": "particles", "rate": 30, "silhouette": "chunk", "color": "#2c2a1c", "end_color": "#17160f", "spread": [0.9, 0.01, 0.9], "velocity": [0, 0.16, 0], "jitter": [0.05, 0.08, 0.05], "acceleration": [0, -1.4, 0], "lit": 0.7, "spin": 0.8, "size": 0.007, "lifetime": 0.5},
+    {"phase": "impact", "at": "target_feet", "kind": "decal", "decal": "splat", "size": 2.05, "tint": "#12130a", "lasts": 8.5},
+    {"phase": "status", "at": "target_feet", "fade_out": 0.8, "kind": "roots", "count": 15, "reach": 0.95, "rise": 0.05, "thickness": 0.014, "wrap": 0.2, "grow": 0.8, "color": "#2a2418"},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.035, 0], "fade_in": 1.0, "fade_out": 1.0, "kind": "volume", "look": "mist", "color": [112, 128, 54], "radius": [0.9, 0.92], "density": 0.12, "flow": [0, 0.02, 0], "detail": 5, "turbulence": 0.6, "erosion": 0.75},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.04, 0], "kind": "particles", "rate": 14, "silhouette": "orb", "additive": true, "color": "#a8c24a", "end_color": "#3a4416", "spread": [0.85, 0.01, 0.85], "velocity": [0, 0.07, 0], "jitter": [0.02, 0.03, 0.02], "size": 0.005, "lifetime": 2.2, "glow": 1.6, "size_over_life": "fade_in_out"}
+  ]
+}

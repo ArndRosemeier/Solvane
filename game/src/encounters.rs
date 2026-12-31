@@ -74,6 +74,9 @@ impl MapEncounters {
             if let Some(by) = n.called_by.as_ref().filter(|by| !stands(by)) {
                 return Err(format!("a nest answers to {by}, but no camp here is called that"));
             }
+            if let Some(r) = n.rite.as_ref().filter(|r| !stands(&r.by)) {
+                return Err(format!("nest {}: {} sings its rite, but no camp here is called that", n.id, r.by));
+            }
             if let Some(to) = n.rings.iter().find(|to| !stands(to)) {
                 return Err(format!("nest {}: it rings for {to}, but no camp here is called that", n.id));
             }

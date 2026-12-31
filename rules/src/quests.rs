@@ -818,10 +818,15 @@ pub mod fixtures {
     pub const MAW_VERSE_KNOT: &str = "maw_verse_knot";
     pub const MAW_VERSE_BOUGH: &str = "maw_verse_bough";
     pub const MAW_VERSE_HALL: &str = "maw_verse_hall";
+    /// How the Keepers of the Sheared Spire voted, and what they were asked for.
+    pub const SPIRE_ROLL: &str = "spire_roll";
+    pub const SPIRE_CHART: &str = "spire_chart";
     /// What the founders of the Weeping Censer ordered every year, and under whose seal.
     pub const CENSER_ORDER_BOOK: &str = "censer_order_book";
     /// The sill of the ring of ice, on the far side.
     pub const VEIL_SILL: &str = "veil_sill";
+    /// What the pilot of the Silver Sovereign wrote down in the cabin he was locked into.
+    pub const PILOTS_RECKONING: &str = "sovereign_pilots_reckoning";
     /// The Cinder-Masks' tally in the Pyre-Field Catacombs, and the last page of its register.
     pub const PYRE_TALLY: &str = "pyre_tally";
     pub const PYRE_REGISTER: &str = "pyre_register";
@@ -833,7 +838,8 @@ pub mod fixtures {
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
         HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, CHIEFS_DOOR, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, PRICE_BOARD, ROOT_WEDGE, WRECK_BOOK, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE, VANE_CRADLE, VANE_ROLL, CENSER_ORDER_BOOK, MAW_VERSE_KNOT, MAW_VERSE_BOUGH, MAW_VERSE_HALL,
-        PYRE_TALLY, PYRE_REGISTER,
+        PYRE_TALLY, PYRE_REGISTER, PILOTS_RECKONING,
+        SPIRE_ROLL, SPIRE_CHART,
     ];
 }
 

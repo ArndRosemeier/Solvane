@@ -14,6 +14,74 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Four new enemies made from pictures: the collectors, the crier, Vetch and the Rent Collector.
 - For makers: houses with rooms and lit fronts (`landmarks/vane.rs`) can stand in any street, in any light.
 
+## 1.235 (2026-12-31)
+
+The Sheared Spire (level 38 to 44) made anew: a tower cut in half, whose keepers have not noticed.
+
+- Marble porters carry the fallen half of the tower home, block by block. Walk behind one and it shows you the way.
+- Stones circle the light in the shaft on a steady beat. On the upper ledge one comes by every six seconds and throws off whoever stands in its way. Count first. On the top they hit the Core's helpers too.
+- Some of the stone watchers in the observatory are dead and some only sit still. In the refectory look up: whoever dines on the ceiling comes down.
+- Five hidden places, among them a back stair for the lamp-lighters, a tunnel under the whole fallen half and two people who were asked to think about it.
+- Perrin Vole, just inside the torn end, has two quests, and Ilse Quill at Scholars' Cliff Camp has the third.
+- The Root-Maw's crystal spiders have crystals of their own on their backs.
+
+## 1.234 (2026-12-31)
+
+- **The game starts again.** All dungeons together had come to 266 boxes of special stone, and Engine's ground holds 256. A box is now left out where the ones below it show the same stone anyway: 232 are left, and no wall changes its look. A fast test counts them from now on.
+
+## 1.233 (2026-12-31)
+
+**The Ziggurat of the Shattered Fang made anew (level 35 to 48, 100 m east of the Third Fire Star-Circle in the Ashen Archipelago).** Its priests call a god, one song at a time. A priest who is left alone sings a column of green light out of a bowl, and after 45 seconds something steps out of it. Hit the priest or knock the bowl over, and it stops. On the terraces one sees the lights from afar.
+
+- 38 foes instead of 23, and they work together: shield-sworn stand before the priests, spear-throwers behind them, and conch-blowers with a red pennon call the next room.
+- The skins of the thing on the summit hang in the Hall of Shed Scales, and water falls over one of them.
+- Three new hidden places: the gallery of the older skins with the priests' own stair to the terrace, a shrine with the stump of the black fang, and the house where Kaelor's metal was weighed.
+- For other places: a rite is a few lines in the place's file ([docs/dungeons/rites.md](docs/dungeons/rites.md)).
+
+## 1.232 (2026-12-31)
+
+- The Star-Circle Barrow, under the druids' ring at the edge of the Ashen Marches (level 28 to 32), is made anew. From the first room you look through a stone window down on Ansgar Hollow-Heart, 6 m below. The way to him leads round a ring of great stones: on the east side sap still runs in them like honey, on the west side everything is black. The barrow's old singers walk the ring two by two, and among the dead trees along the walls stand some that are not dead.
+- On the black side rot creeps over the floor out of knots, a step at a time. It hurts you and mends the wardens. Break the knot, best with fire or a blade, and the rot goes.
+- Three hidden places: the bed of the tenth singer, the druids' last clean sap, and a badger's den that leads in past everybody.
+- For places: `creeps` on a nest lets rot spread out of it.
+
+## 1.231 (2026-12-31)
+
+- The Cinderwick Under-Vaults after their first pictures: the corsairs' rooms have lanterns, racks of herrings and hand winches, the horn in the
+  listener's cell and the bow room are no longer dark, and the dry room has its eight beds and candles on the table.
+
+## 1.230 (2026-12-31)
+
+- Saint Veyn's wards after their first pictures: the night staff sweeps its floors, the saint's own sickroom has a plain
+  stone floor, and the washhouse's green tiles no longer run on into the white ward.
+- The game starts again: the man who lives behind the shelves of the Pyre-Field Catacombs had two names.
+- For every place: a room that stands askew keeps its stone to itself (`areas/src/dungeon/lining.rs`).
+
+## 1.229 (2026-12-31)
+
+**The Pyre-Field Catacombs after their first pictures (level 26 to 30, 300 m west and 310 m south of Ashbury).** Grieve's hall is dug over now: earth beside the aisle, long mounds in their rows, pale headstones, and the open grave banked up all round. The soot-hounds lie in ash they carried in, round a bed that still smoulders. The dyers' cellar is no longer lit as blue as its cloth.
+
+## 1.228 (2026-12-31)
+
+- The Ash-Censer Reliquary after its first pictures: stone ribs carry the vaults, arches stand before the shelves of the dead, the flagstones are swept
+  and the ash lies along the walls. The smoke round a censer has an edge one can see (five and a half metres), and a bronze beak hangs over the door.
+
+## 1.227 (2026-12-31)
+
+- The Wreck of the Silver Sovereign made anew (levels 34 to 40). Her drowned crew still stands its watches: somebody on the gun deck strikes the ship's bell every three minutes, and only then does the next pair come on deck. Beat a pair and there is time until the next stroke; get to the bell and no watch comes any more. The sirens of the bath sing one across the water. Hands, gunners, marines, the quartermaster and the captain have bodies and clothes of their own.
+- Four hidden places aboard her, each of which leads somewhere: the berth of the boy who lived, a warm room of the old temple with a way over the sirens' heads, what the purser carried for himself, and the cabin where the captain locked up his pilot. A new quest at the Scholars' Cliff Camp asks what the pilot wrote there.
+- For builders of dungeons: `bell_s` makes a crew that keeps watches by a bell (docs/dungeons/crews.md), and the trade `siren`.
+
+## 1.226 (2026-12-31)
+
+- The glowing plugs in the flues of Bel-Khaz looked like earth elementals, and the servants of Duskhollow Keep wore
+  the colours of other people instead of their dark red livery: each name stood twice in a data file, and only the
+  last one counted. `tools/json_twice.py` finds that before a merge now.
+
+## 1.225 (2026-12-31)
+
+- Under Thornwall: the prisoners' hidden tunnel is a hole dug in bare earth, with roots and stones in its walls, no longer a neat brick vault. In the hidden still room roses hang to dry from poles between the shelves.
+
 ## 1.224 (2026-12-31)
 
 - The Rustworks: old, sooty scrap in place of bright rust on the floors and less of it, riveted plates on the iron ledge at the upper gauge.

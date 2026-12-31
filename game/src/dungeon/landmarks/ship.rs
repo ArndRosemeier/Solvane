@@ -79,6 +79,8 @@ pub(super) fn build(
         Form::ShipWindows => m.stern_windows(&room)?,
         Form::StarPool => m.drowned_stars(&room, s.at)?,
         Form::BathRing => m.bath_ring(&room)?,
+        Form::BathBenches => m.bath_benches(&room)?,
+        Form::ShipCharts => m.charts(&room)?,
         other => return Err(bad(format!("{other:?} is no part of a ship"))),
     }
     let at = room.place();
@@ -93,7 +95,7 @@ pub(super) fn build(
     if m.enamel.face_count() > 0 {
         weather::wood().apply_scaled(&mut m.enamel, 2.1)?;
     }
-    if s.form == Form::BathRing {
+    if matches!(s.form, Form::BathRing | Form::BathBenches) {
         weather::ruin().apply_scaled(&mut m.stone, 2.6)?;
     }
     if m.bronze.face_count() > 0 {

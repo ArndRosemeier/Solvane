@@ -24,6 +24,10 @@ pub mod hoist;
 pub mod ladder;
 mod hollow;
 pub(crate) mod landmarks;
+/// The light over a bowl in which priests pour (rites_shown.rs).
+pub(crate) mod rite_light {
+    pub(crate) use super::landmarks::fang::{column, material, DRAWN_M, FROM_M};
+}
 pub(crate) use landmarks::pale_stone;
 pub(crate) use fires::material as burning;
 pub(crate) use landmarks::briar::moving as beating_briar;
@@ -1537,7 +1541,7 @@ mod tests {
                             assert!(lowest.is_none_or(|low| g >= low - 0.1));
                             // (A pit is the land itself, a temple is carved over it.)
                             let floor = w.floor_below([x, g + 1., z], 2.);
-                            assert!(pit.is_some() || (g - floor.unwrap()).abs() < 0.5, "{}", camp.id);
+                            assert!(pit.is_some() || floor.is_some_and(|f| (g - f).abs() < 0.5), "{} at {x} {z}: ground {g}, floor {floor:?}", camp.id);
                         }
                     }
                     continue;

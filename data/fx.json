@@ -8,11 +8,13 @@
     "loom_key_forged": "spire_voice"
   },
   "sources": {
+    "libation_bowl": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "nest": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "egg_sac": {"stirs": "sac_quivers", "opens": "sac_bursts"},
     "ember_sac": {"stirs": "sac_quivers", "opens": "sac_bursts"},
     "bone_heap": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "sand_ring": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "rot_knot": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "mud_blister": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "ash_sleeper": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "young_cap": {"stirs": "heap_stirs", "opens": "heap_opens"},
@@ -22,7 +24,7 @@
     "clutch": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "loose_earth": {"stirs": "wall_trickles", "opens": "heap_opens"},
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"},
-    "slag_crust": {"stirs": "slag_sputters", "opens": "wall_bursts"},
+    "hot_slag": {"stirs": "slag_sputters", "opens": "wall_bursts"},
     "wall_panel": {"stirs": "panel_dust", "opens": "panel_flies_open"},
     "floater": {"stirs": "water_foams", "opens": "water_opens"},
     "alarm_bell": {"stirs": "bell_winds", "opens": "bell_rings"},
@@ -171,7 +173,8 @@
     "oil": "ground_oil",
     "fire": "ground_fire",
     "smoke": "ground_smoke",
-    "grave_hands": "ground_hands"
+    "grave_hands": "ground_hands",
+    "rot": "ground_rot"
   },
   "mods": [
     {"stat": "healing_done_pct", "above": 0, "look": "aura_holy"},
