@@ -759,7 +759,8 @@ fn start_town_gates_open_onto_their_rings() {
     for town in rings["towns"].as_object().unwrap().keys() {
         let place = c.map.places.iter().find(|p| &p.id == town).unwrap();
         let from = place.footprint_m.unwrap_or(0.0) + inner;
-        let reach = Reach::from_town(c, place, from + last + 140.0);
+        // The very cells the plan asked: 120 m past the last band, and two cells more.
+        let reach = Reach::from_town(c, place, from + last + 120.0 + Reach::CELL_M * 2.0);
         // The first band: dry land within it, and how much of it is reached.
         let (mut land_n, mut reached) = (0u32, 0u32);
         for k in 0..2000 {

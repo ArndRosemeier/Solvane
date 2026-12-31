@@ -10,6 +10,13 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The loose scales round the wyrm's shed skin are dull horn and no longer shine orange.
 - For makers: a start town's ring that is short of ground looks four times as long for a place before the game refuses to start.
 
+## 1.347 (2026-12-31)
+
+- The brooks run where they ran before 1.333, so the Silver-Bark Road is dry again.
+- Linchpin, a grey wolf who has learned what a cart needs to stay on the road, hunts with the cart wolves in the hills of Khaz-Dûrn now and then.
+- The lamps in the Lamp Tree burn, and one sees them from the road at night.
+- For makers: `prop:burning_lantern` in the dressing of a small place is a lit lantern on a hook.
+
 ## 1.346 (2026-12-31)
 
 - In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
