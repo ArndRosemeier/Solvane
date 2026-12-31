@@ -106,6 +106,7 @@ pub mod loot_click;
 pub mod mob_arms;
 pub mod monuments;
 pub mod nav;
+pub mod nests_shown;
 pub mod noticing;
 pub mod numbers;
 pub mod manual;

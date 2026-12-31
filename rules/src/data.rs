@@ -1690,6 +1690,32 @@ pub struct SourceDef {
     /// Damage taken multiplier per damage type.
     #[serde(default)]
     pub weakness: BTreeMap<DamageType, f32>,
+    /// It stirs so long (s) before anything comes out of it.
+    pub warns_s: f32,
+    /// What whoever is near reads then, after its name.
+    pub stirs: String,
+    /// It does not outlast what comes out: there is one brood, and it comes through it.
+    #[serde(default)]
+    pub breaks: bool,
+    /// It fills its place, width, height and depth (m): nobody gets past while it stands.
+    #[serde(default)]
+    pub blocks: Option<[f32; 3]>,
+}
+
+impl SourceDef {
+    pub(crate) fn validate(&self) -> Result<(), &'static str> {
+        if self.hp <= 0.0 {
+            return Err("needs hp above 0");
+        }
+        // Long enough to step back or to strike it, short enough to wait for.
+        if !(2.0..=8.0).contains(&self.warns_s) || self.stirs.trim().is_empty() {
+            return Err("warns for 2 to 8 seconds, and says how it stirs");
+        }
+        match self.blocks {
+            Some(m) if m.iter().any(|m| !(0.2..=8.0).contains(m)) => Err("blocks a place of 0.2 to 8 m"),
+            _ => Ok(()),
+        }
+    }
 }
 
 /// The training dummy (`mobs.json` `training_dummy`): a straw target on a

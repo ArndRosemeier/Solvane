@@ -10,6 +10,26 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   captain, and two hidden parts are newly dug. Their lookout whistles, pairs walk the galleries, and one of them runs for help.
   Beware of a lamp with nobody beside it. Ysolde Varre at Valenport's land gate asks about the second light.
 
+## 1.142 (2026-12-31)
+
+- Thieves live behind the casks under the Cinderwick inn. The Forgotten Cellars have a new den of six rooms with a gang that goes
+  its rounds in pairs, comes home to eat in the evening, calls for help and saves its goods when things go wrong. Dilly Hoop, the
+  cooper who was never paid, leads it. Go down the market grate and follow the casks southeast; the west door of the cooperage is
+  theirs, and it is not the only way in. Pax Bell at the inn would like a word about the missing ale.
+- A lookout, a cutpurse, a mixer of bottles and a cask-hand with a barrel lid for a shield: each has gear and a few abilities that
+  belong together.
+
+## 1.141 (2026-12-31)
+
+- A burning hand torch lights the passage round whoever carries it, so one sees a firebrand coming in the dark.
+
+## 1.140 (2026-12-31)
+
+- Groundwork for the new dungeons: whatever comes out of a nest, an egg sac or a grave warns first. The thing shakes and one
+  hears it for three to four seconds: time to step back, or to destroy it before they are out. If everybody leaves it calms
+  down again. And there are loose walls now: stones rattle, dust trickles, and then something breaks through the rock and
+  attacks. Until then nobody gets past one. No dungeon has one yet ([how to add them](docs/dungeons/nests.md)).
+
 ## 1.139 (2026-12-31)
 
 - **Briarjaw Hollow** near Brambleford is the first of the small caves made anew. A wolf pack dens there now, under a giant
