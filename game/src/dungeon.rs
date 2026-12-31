@@ -1616,6 +1616,9 @@ mod tests {
         let props = solvane_base::repo::game().join("assets/props");
         let feet: BTreeMap<String, [f32; 3]> = solvane_base::files::read_json(&data.join("looks/dungeons/feet.json")).unwrap();
         each_warren(|w| {
+            for s in w.fittings.secrets.iter().filter(|s| s.is == solvane_areas::dungeon::Hides::Bottom) {
+                assert!(delves::chest_over(&w, s).is_some(), "{}: a false bottom in no chest", s.id);
+            }
             // A small cave that left the generator may still wear its theme.
             let themed = w.hollow().is_some() || w.delve().is_some();
             if themed && !data.join(format!("looks/dungeons/{}.json", w.id())).exists() {
