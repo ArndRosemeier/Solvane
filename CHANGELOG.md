@@ -3,7 +3,7 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.373 (2026-12-31)
+## next
 
 - The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
   cows throw what stands between their antlers, pale moth-weavers sit by their threads, trees walk at night, and Clan Deep-Vein cuts
