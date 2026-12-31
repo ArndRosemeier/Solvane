@@ -9,6 +9,23 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   down, so one sees them coming. Any of the world's people who carries a hand torch has the same flame. A player's own torch
   stays unlit for now.
 
+## 1.130 (2026-12-31)
+
+- Fight check for dungeons (`combat-sim --dungeon`): it now counts the gangs that send out patrols and the nests, not only the
+  fixed groups.
+
+## 1.129 (2026-12-31)
+
+- Groundwork for the new dungeons: a pack can call out on its way home. Wolves howl and gnolls whoop from where they really
+  are, so whoever is in their den hears them coming. What one reads of animals that act together fits animals: they pick up
+  a trail and lose it again. No dungeon has such a pack yet.
+
+## 1.128 (2026-12-31)
+
+- Dungeons can hide small things as well as rooms: a stone in the wall that comes out, a false bottom in a chest that has been
+  emptied, words scratched into a wall, and a tripwire. Who walks through a wire is heard by the nearest camp; jump over it or
+  cut it. No dungeon has one yet ([how to add them](docs/dungeons/secrets.md)).
+
 ## 1.127 (2026-12-31)
 
 - Groundwork for the new dungeons: nests, egg sacs and graves. Whoever comes near one, or makes a noise, wakes it, and what
