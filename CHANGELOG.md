@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.130 (2026-12-31)
+
+- Fight check for dungeons (`combat-sim --dungeon`): it now counts the gangs that send out patrols and the nests, not only the
+  fixed groups.
+
 ## 1.129 (2026-12-31)
 
 - Groundwork for the new dungeons: a pack can call out on its way home. Wolves howl and gnolls whoop from where they really
