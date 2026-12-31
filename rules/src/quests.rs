@@ -816,6 +816,8 @@ pub mod fixtures {
     pub const VANE_ROLL: &str = "vane_roll";
     /// The sill of the ring of ice, on the far side.
     pub const VEIL_SILL: &str = "veil_sill";
+    /// What the pilot of the Silver Sovereign wrote down in the cabin he was locked into.
+    pub const PILOTS_RECKONING: &str = "sovereign_pilots_reckoning";
     pub(super) const ALL: &[&str] = &[
         "thirteenth_hour/bill", "thirteenth_hour/ledger", "thirteenth_hour/volume",
         "thirteenth_hour/bowl", "thirteenth_hour/notice", "thirteenth_hour/invitation",
@@ -824,6 +826,7 @@ pub mod fixtures {
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
         HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, CHIEFS_DOOR, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, PRICE_BOARD, ROOT_WEDGE, WRECK_BOOK, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE, VANE_CRADLE, VANE_ROLL,
+        PILOTS_RECKONING,
     ];
 }
 

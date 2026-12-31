@@ -102,7 +102,7 @@
     { "id": "pale_conclave_astrolabe", "name": "Pale Conclave, the astrolabe (Malveron)", "group": "dungeons", "where": { "camp": "vault_astrolabe", "back_m": 18, "yaw_deg": 270 } },
     { "id": "scholars_cliff_camp", "name": "Scholars' Cliff Camp, above the Vault", "group": "dungeons", "where": { "place": "scholars_cliff_camp", "back_m": 12 } },
     { "id": "sovereign", "name": "Silver Sovereign, before the hull", "group": "dungeons", "where": { "entrance": "wreck_of_the_silver_sovereign" } },
-    { "id": "sovereign_gun_deck", "name": "Silver Sovereign, the gun deck", "group": "dungeons", "where": { "camp": "sovereign_gun_round", "back_m": 5 } },
+    { "id": "sovereign_gun_deck", "name": "Silver Sovereign, the gun deck", "group": "dungeons", "where": { "camp": "sovereign_watch", "back_m": 5 } },
     { "id": "sovereign_bath", "name": "Silver Sovereign, the sunken bath (Mother of the Arch)", "group": "dungeons", "where": { "camp": "sovereign_bath_mother", "back_m": 6 } },
     { "id": "sovereign_hold", "name": "Silver Sovereign, the silver hold (Bosun Hale)", "group": "dungeons", "where": { "camp": "sovereign_hold_bosun", "back_m": 6 } },
     { "id": "sovereign_cabin", "name": "Silver Sovereign, the upturned cabin", "group": "dungeons", "where": { "camp": "sovereign_great_cabin", "back_m": 5 } },

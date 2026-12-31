@@ -20,3 +20,17 @@ These views are inspiration for composition, not a specification.
 2. Light tells the wings apart: violet pools at the reef, turquoise in the bath, cold shafts in the holds, green glass in the cabin, stars under the keel.
 3. The floor stays clear through the middle; wreckage lies along the ribs.
 4. It must not look like Cinderwick's brig in its dock: this ship is broken, dark, overgrown, and one walks inside it.
+
+## The rework (31 December 2026)
+
+Meta Muse, text only, before the hidden rooms were carved: realistic game views of the galleon in her reef, tarred oak, weed, blue-green light and one warm lamp. In short:
+
+| View | Asked for | What it teaches |
+| --- | --- | --- |
+| [bell](rework_bell.jpg) | the gun deck with the ship's bell in a carved frame, slate and hourglass beside it | The bell stands clear of the guns, pale among black wood, with the only lantern over it. One sees from the door that somebody tends it. |
+| [berth](rework_berth.jpg) | a boy's hiding place between hull and rock | Low, one candle, sailcloth in a ring of rope. The marks on the wall tell the story. |
+| [hotroom](rework_hotroom.jpg) | a small steam room of the drowned temple | Steps to sit on all round, a basin in the middle, haze to the hips. |
+| [venture](rework_venture.jpg) | what a purser smuggles | Everything stands ready to leave: sledge, straps, crates, and a hole in the planks. |
+| [pilot](rework_pilot.jpg) | a cabin where a pilot was locked up | Charts on every wall. The black water with its stars shows through a broken window. |
+
+The belfry, the boy's nest, the pilot's desk, the sledge and the basin were painted alone from these views and modelled by fal.ai (AssetGenerator, `assets/sources/prop_ship_*` and `prop_siren_basin`).

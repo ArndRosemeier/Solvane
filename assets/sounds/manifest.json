@@ -3734,6 +3734,30 @@
    "take": "crew/pipes.t3",
    "mode": "one"
   },
+  "crew/ship_bell_1.ogg": {
+   "seconds": 4.5,
+   "peak_db": -9.1,
+   "rms_db": -26.6,
+   "prompt": "The sound of an old bronze ship's bell struck twice in a quick pair inside a flooded wooden hold, clear and bright strokes that ring on over water, eerie, with echo, no voices, no melody, no music",
+   "take": "crew/ship_bell.t1",
+   "mode": "one"
+  },
+  "crew/ship_bell_2.ogg": {
+   "seconds": 4.5,
+   "peak_db": -9.6,
+   "rms_db": -27.7,
+   "prompt": "The sound of an old bronze ship's bell struck twice in a quick pair inside a flooded wooden hold, clear and bright strokes that ring on over water, eerie, with echo, no voices, no melody, no music",
+   "take": "crew/ship_bell.t2",
+   "mode": "one"
+  },
+  "crew/ship_bell_3.ogg": {
+   "seconds": 4.5,
+   "peak_db": -9.9,
+   "rms_db": -27.6,
+   "prompt": "The sound of an old bronze ship's bell struck twice in a quick pair inside a flooded wooden hold, clear and bright strokes that ring on over water, eerie, with echo, no voices, no melody, no music",
+   "take": "crew/ship_bell.t3",
+   "mode": "one"
+  },
   "door/gives_iron_1.ogg": {
    "seconds": 2.8,
    "peak_db": -15.1,

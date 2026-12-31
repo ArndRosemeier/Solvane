@@ -34,6 +34,10 @@ pub struct Crew {
     /// outside.
     #[serde(default)]
     pub neighbours: Option<Neighbours>,
+    /// They keep watches: whoever is at home strikes a bell every so many seconds, and only then
+    /// does the next pair set out, on its round or after a visitor (host_crew/watch.rs).
+    #[serde(default)]
+    pub bell_s: Option<f32>,
     /// What they do when an alarm does not end, or few of them are left.
     pub at_loss: AtLoss,
 }
@@ -489,6 +493,9 @@ impl Crew {
             } else if self.pairs.iter().any(|p| p.round.len() < 2) || !self.street_is_one() {
                 why.push("of `neighbours` has rounds that all meet out of doors");
             }
+        }
+        if self.bell_s.is_some_and(|s| !(60.0..=600.0).contains(&s) || self.calls || self.each_for_itself()) {
+            why.push("with a bell strikes it every 60 to 600 seconds, and neither `calls`, `scents` nor lives as `neighbours`");
         }
         let ids: BTreeSet<_> = self.pairs.iter().map(|p| &p.id).collect();
         if ids.len() != self.pairs.len() {

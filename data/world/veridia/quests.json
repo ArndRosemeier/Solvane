@@ -9744,6 +9744,7 @@
       "emblem": "eye",
       "faction": "arcane_scholars_of_mirelle"
     },
+    {"id": "the_pilot_was_sober", "title": "The Pilot Was Sober", "level": 40, "size": "boss", "giver": "ilse_quill", "requires": {"level": 38, "done": ["under_a_second_sky"]}, "summary": "Find the pilot’s own reckoning aboard the Silver Sovereign and defeat Captain Severin.", "offer": "The inquiry said the pilot was drunk. I’ve read Tam Oake’s charts, {name}. Drunk men don’t put in the depths. His position for that night isn’t among the papers, and nobody thought that was odd. If he wrote it down, it’s still aboard. So is the captain, who ought to be asked about it, in whatever way he still understands.", "steps": [{"kind": "discover", "fixture": "sovereign_pilots_reckoning", "text": "Go down through the Silver Sovereign to the chart room at her stern. One panel in its south wall was bolted from the outside. Lean on it and read the pilot’s reckoning."}, {"kind": "kill", "targets": ["captain_aurel_severin"], "count": 1, "text": "Defeat Captain Aurel Severin under the keel, at the bottom of the wreck."}], "back": "Return to Ilse Quill at the Scholars’ Cliff Camp, on the cliffs east of the Vault shallows.", "done": "“Sober, and I will swear to it.” He signed it, he dated it and he gave the depth. I’ll have it copied tonight. The Guild will want the original, and his daughter will want it more.", "emblem": "letter", "faction": "arcane_scholars_of_mirelle", "equipment": true},
     {
       "id": "under_the_blotter",
       "title": "Under the Blotter",

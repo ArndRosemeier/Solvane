@@ -18,6 +18,8 @@ mod runner;
 mod scent;
 #[path = "host_crew/street.rs"]
 mod street;
+#[path = "host_crew/watch.rs"]
+mod watch;
 #[cfg(test)]
 #[path = "host_crew/tests.rs"]
 mod tests;
@@ -81,6 +83,8 @@ pub enum CrewWord {
     ComesOut,
     /// It would, but the door is barred from outside.
     Pounds,
+    /// The bell strikes and calls the next watch, heard from afar (a crew with `bell_s`).
+    Rings,
 }
 
 impl CrewWord {
@@ -111,6 +115,7 @@ impl CrewWord {
             Self::Listens => "listens",
             Self::ComesOut => "comes_out",
             Self::Pounds => "pounds",
+            Self::Rings => "rings",
         }
     }
 }
@@ -183,6 +188,7 @@ struct Band {
     leaving: Option<leaving::Leaving>,
     scent: scent::Scent,
     street: street::Street,
+    watch: watch::Watch,
 }
 
 impl Band {
@@ -202,6 +208,7 @@ impl Band {
             leaving: None,
             scent: scent::Scent::default(),
             street: street::Street::default(),
+            watch: watch::Watch::default(),
         }
     }
 
@@ -323,6 +330,7 @@ impl Host {
         let now = self.time_s();
         let hour = self.hour;
         let shut_in = self.crews.by_id.get(&part.crew).is_some_and(|b| self.shut_in(b, i));
+        let watch = self.crews.by_id.get(&part.crew).filter(|b| b.crew.bell_s.is_some()).map(|b| self.watch_since(b, i, now));
         let Some(band) = self.crews.by_id.get_mut(&part.crew) else { return };
         let Some(walk) = self.patrols.get_mut(&camp) else { return };
         let pair = &band.crew.pairs[i];
@@ -333,6 +341,10 @@ impl Host {
         // One after the other, so that some are always at home and some outside.
         let turn = long + pair.rest_s.max(1.0);
         let mut into = (now + turn * i as f32 / band.crew.pairs.len() as f32).rem_euclid(turn) - pair.rest_s;
+        if let Some(since) = watch {
+            // Whoever has no watch, or is back from it, waits for the bell.
+            into = since.filter(|s| *s < long).unwrap_or(0.0);
+        }
         if shut_in || band.alarm.is_some() || band.at_home_by_the_clock(hour) {
             into = -pair.rest_s;
         }
