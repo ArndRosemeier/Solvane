@@ -18,10 +18,11 @@ Every prompt began with:
 | `lids.webp` | A straight line of low round shaft covers with squat domed lids of pale masonry, marching toward the basalt fortress on its mesa, one lid pushed aside and broken | The line is the sight, not the single lid: even gaps, dead straight, across ground where nothing else is straight. Pale stone on red ground |
 | `scrub_ring.webp` | Thorn scrub in a near perfect ring twenty metres across, bare sunken sand inside, half-buried bones and a cart wheel | The ring must be closed and thicker than the scrub round it, the sand inside empty but for what was left of the last guests |
 | `noon.webp` | A gigantic black-red scorpion walking the scrub flats, its tail higher than the junipers, warthogs running | Its size shows only beside something one knows: junipers, warthogs |
+| `dew_nets.webp` | Three tall fog nets of dark cords on juniper poles, on a red shelf over the sea at early morning, a hollow log under each that drips into a jar | The net is large and sags; the wet ground and the green under it say what it is for; they stand in a row along the edge, against the sea |
 
 ## The models
 
-`prop_clan_well`, `prop_shaft_lid` and `prop_shaft_open`: AssetGenerator, `tools/props/clan_wells.py`.
+`prop_clan_well`, `prop_shaft_lid`, `prop_shaft_open` and `prop_dew_net`: AssetGenerator, `tools/props/clan_wells.py`.
 
 ## Paint-overs (`reference/`)
 
@@ -31,4 +32,4 @@ place", asking for chipped well stones with rope grooves, cracked mud, tracks to
 foot of the buttes; for the Lids blown sand and a missing block, for the ring dead branches and hair in the thorns.
 
 What they still have that the game does not: rubble at the foot of the buttes, a lighter and more worn rim on the well, tracks trodden to it, and sand banked
-against the Lids.
+against the Lids. `dew_nets` (hour 7.5) adds wet dark ground and moss under the nets, and thin fog over the edge.

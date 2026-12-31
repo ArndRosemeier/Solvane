@@ -36,6 +36,8 @@ use solvane_rules::world_rules::SpotKind;
 
 #[path = "encampment.rs"]
 mod encampment;
+/// Which fires are seen to burn.
+pub mod burning;
 /// What shows from outside who holds a place that changes hands.
 pub mod held;
 #[cfg(test)]
@@ -898,6 +900,8 @@ fn smoke_over(f: &CampFire) -> ParticleEmitter {
 pub struct CampDress {
     /// Where the fires burn (for positional crackle audio).
     pub fires: Vec<Vec3>,
+    /// Their flames, smoke and glow: call its `follow` every frame.
+    pub burning: burning::Burning,
     /// Where the war drums stand (their beat carries over the front).
     pub drums: Vec<Vec3>,
     pub solids: usize,
@@ -1090,10 +1094,7 @@ impl PreparedCamps {
         for f in self.fires {
             coming.put(0, move |world, _, out| {
                 if f.flames {
-                    world.particles_mut().start(f.flames())?;
-                    if f.smoke_scale > 0.01 {
-                        world.particles_mut().start(smoke_over(&f))?;
-                    }
+                    out.burning.add(f);
                     out.fires.push(f.pos);
                 }
                 world.add_lamp(f.lamp()).map(|_| ())
@@ -1202,19 +1203,6 @@ pub fn dress(
 
 /// A small square of land with one village and no roads, built in a few
 /// milliseconds.
-/// An emitter that Engine refuses stops the game where such a camp comes near.
-#[test]
-fn every_camp_fire_can_burn() {
-    for hue in [Hue::Warm, Hue::Cold, Hue::Venom, Hue::Rift] {
-        for (flame_scale, smoke_scale) in [(0.3, 0.2), (1.0, 1.0), (3.0, 2.5)] {
-            let f = CampFire { pos: Vec3::ZERO, flames: true, flame_scale, smoke_scale, intensity: 3.0, range: 9.0, hue };
-            for e in [f.flames(), smoke_over(&f)] {
-                e.validate().unwrap();
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 fn roadless_land() -> solvane_areas::continent::Continent {
     let map: solvane_areas::world::WorldMap = serde_json::from_str(
