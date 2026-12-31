@@ -110,6 +110,8 @@ mod quests;
 pub mod crew;
 #[path = "host_nests.rs"]
 mod nests;
+#[path = "host_captives.rs"]
+mod captives;
 #[path = "host_return.rs"]
 mod comeback;
 #[path = "host_room.rs"]
@@ -1213,6 +1215,8 @@ pub struct Host {
     dungeons: comeback::Dungeons,
     crews: crew::Crews,
     nests: nests::Nests,
+    /// Prisoners on the run, by camp (host_captives.rs).
+    freed: std::collections::BTreeSet<usize>,
     pub(crate) landings: std::collections::BTreeMap<PlayerId, [f32; 3]>,
     pub(crate) hoists: Vec<(engine::prelude::Vec3, crate::dungeon::hoist::Drive)>,
     pub(crate) hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
@@ -1386,6 +1390,7 @@ impl Host {
             dungeons: Default::default(),
             crews: Default::default(),
             nests: Default::default(),
+            freed: Default::default(),
             landings: Default::default(),
             hoists: vec![],
             hoist_runs: vec![],
@@ -2938,6 +2943,7 @@ impl Host {
         self.expire_drops(now);
         self.life_tick(now);
         self.patrol_tick(now);
+        self.captive_tick();
         self.alarm_tick(now);
         self.crew_tick(now);
         self.nest_tick(now);

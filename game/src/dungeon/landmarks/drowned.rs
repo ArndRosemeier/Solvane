@@ -164,21 +164,16 @@ impl Casting {
     fn house_fronts(&mut self, room: &Room, parts: &mut Parts, rng: &mut Rng) -> EngineResult<()> {
         for side in BOTH {
             let mut z = -room.size.z + 1.2;
-            while z < room.size.z - 4. {
-                let half = rng.range([2.7, 3.7]);
+            let mut half = rng.range([2.7, 3.7]);
+            while z + half * 2. < room.size.z - 0.5 {
                 let mid = Vec3::new(0., 1.8, z + half);
-                z += half * 2. + rng.range([0.35, 1.3]);
-                if z > room.size.z - 0.5 {
-                    break;
-                }
-                let Some(wall) = room.wall(mid, X * side, room.size.x * 1.6) else {
+                // No house stands in the mouth of a lane: the next spot along the wall is asked.
+                let foot = (room.wall(mid, X * side, room.size.x * 1.6)).map(|wall| Vec3::new(wall.x - side * 0.75, -0.4, mid.z));
+                let free = |f: &Vec3| !BOTH.iter().any(|e| room.on_a_way(*f + Y * 0.4 + Z * *e * half * 0.9, 4.1));
+                let Some(foot) = foot.filter(free) else {
+                    z += 0.5;
                     continue;
                 };
-                let foot = Vec3::new(wall.x - side * 0.75, -0.4, mid.z);
-                // No house stands in the mouth of a lane.
-                if BOTH.iter().any(|e| room.on_a_way(foot + Y * 0.4 + Z * *e * half * 0.9, 4.1)) {
-                    continue;
-                }
                 let lean = rng.range([0.02, 0.085]);
                 let out = Vec3::new(-side, -lean, rng.range([-0.05, 0.05])).normalize();
                 let along = Y.cross(out).normalize();
@@ -191,6 +186,8 @@ impl Casting {
                     storeys: [rng.range([2.9, 3.3]), rng.range([2.5, 3.])],
                 };
                 self.front(&front, parts, rng)?;
+                z += half * 2. + rng.range([0.75, 1.6]);
+                half = rng.range([2.7, 3.7]);
             }
         }
         Ok(())
@@ -272,8 +269,8 @@ impl Casting {
             let c = forms::dimmed(rgb(120, 116, 100), rng.range([0.5, 0.9]));
             block(&mut self.enamel, f.at(x, y + h, z + 0.09), turn, Vec3::new(0.78, 0.11, 0.035), c, SAWN, rng)?;
         }
-        for (px, h) in [(-0.4, 0.55), (0.02, 0.8), (0.42, 0.6)] {
-            block(&mut self.enamel, f.at(x + px, y + 1.25 + h * 0.1, z), f.axes(), Vec3::new(0.24, 1.1, 0.06), forms::dimmed(peat_root(), 0.5 + h * 0.2), SAWN, rng)?;
+        for (px, h, deep) in [(-0.4, 0.55, 0.), (0.02, 0.8, 0.016), (0.42, 0.6, 0.007)] {
+            block(&mut self.enamel, f.at(x + px, y + 1.25 + h * 0.1, z - deep), f.axes(), Vec3::new(0.24, 1.1, 0.06), forms::dimmed(peat_root(), 0.5 + h * 0.2), SAWN, rng)?;
         }
         Ok(())
     }

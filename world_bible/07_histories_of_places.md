@@ -495,6 +495,17 @@ The bell has gone on ringing. Osk, who rang it, kept the time by the ferryman's 
 
 > I rang the bell. I had been told not to, and I was only going to touch the rope. A voice below said "Two minutes," in the tone of every ferryman who ever lived, and I found that I had joined the queue.
 
+### The Weir-Sluice Cistern {#amber_weir_cistern}
+*Under the hill at Wayfarer's Rest · the weir of the Valen Kings · being carried away since the spring of 612 AS*
+
+The Valen floods every spring, and for as long as it has flooded there has been somebody under the hill at Wayfarer's Rest to let it. The weir is Valen work, older than the Causeway: a gate across a stone canal, a wheel to lift the gate, a vault where the water could lie down and drop its mud, and a hall for the people who saw to all this. They were called the keepers, and they were paid in eels.
+
+The keepers had one trouble. The ferrymen could not see the gate from the river and never knew how much water to expect. So a bronze rider was set on the river bed below the ferry and geared to the wheel. When he faces downstream the weir is open, and when he has turned to face upstream it is shut. It worked very well. In a dry summer one could read him from the ferry, and children were held over the side to wave. The last keeper left in the year the Guild stopped paying in eels, and the gate stayed as it was, open by about a hand.
+
+In the spring of this year the river stopped twice in one day. The Redjaws have found that there is a great deal of cut stone under that hill and nobody to say no. They have a master for it, Hradge the Undercutter, who has worked out which stones a roof can do without. They shut the gate to get at the canal's floor. What they break out they carry up the hill on their backs, and then they go down for more. Their tally stood at four hundred and some when I last heard, and there is still a hall there, which is a credit to the keepers.
+
+> I asked a ferryman if he had ever seen the rider turn. He said no, but he had once seen him take his hat off. I have written this down as I was told it.
+
 ### The Crocodile Bend Sinkhole {#crocodile_bend_sinkhole}
 *Under the bend of the Valen above Wayfarer's Rest · caves in pudding-stone · open since a night in 610 AS*
 
@@ -680,7 +691,11 @@ The Blood-Fang exiles took the quarry in the 590s, and put thralls into it to br
 
 Under the cyclopes there is a natural cave that the giants broke into and then walled off from their side. The exiles opened it. It is called the Grey Court now, for the people standing in it. A basilisk went down there from Bone-Cairn Ridge at some time in the Centuries of Ash, and it has not needed to come up. The hunters call it the Long Stare, and they do not hunt it.
 
-There is a second way out, west of the pit: a stair with treads a metre high, cut for its owners, with a ramp down one side that they must have made for their children, or their dogs, or us.
+There is a second way out, west of the pit: a stair with treads a metre high, cut for its owners, with a ramp down one side that they must have made for their children, or their dogs, or us. The gate over it hangs on a windlass, and the windlass stands inside, so whoever wants to go in that way has to have come out of it once.
+
+I now lean towards "us". Forty-one of the Iron-Tusk were taken down into Ur-Korrath on one rope, and nine of them walked home. They did not fight their way out. They took four nights over one stone with a spoon. The place they lay up in is still there, behind the wall of the first gallery and behind the brand pens, and they left their irons in it, in a row. One of the nine told me something else. In the hall where the stone was split there is a slab nobody has ever put a pick to, and at night there is a draught round it.
+
+The prisoners who are down there now know all this. They work, and they count the drivers. When the last driver of a gang falls, the hammers go down, and there is nobody on the haul road fast enough to catch them, though the drivers of the next gang will certainly come and look.
 
 > A quarryman in Kraghold told me the giants never wasted a stone. I described the one on the rollers. He was quiet for some time. "Then it isn't waste," he said.
 
@@ -775,9 +790,9 @@ The Dawnwarden Inquisitors have staked the causeway's edges with poles from Hang
 
 When the sea went back over the dykes it left a great weight of water behind, and the ground under the fen, which is mud over older mud, could not carry it. It gave way in many places. The largest is the one the fen-folk call the Drowning Sink, because of what it does to boats.
 
-Peat-cutters have worked its rim for generations, and they know what is in it. The mud lies in thin beds, blue and grey and black, and in the beds lie oaks: whole trees, black as iron and nearly as hard, from a forest that stood here before there was a Concord or a sea. Deeper than the oaks somebody once buried a man with a cord round his neck and a good last meal in him. He is still there, and he has kept very well. The cutters call him the Sleeper and touch their caps to him.
+Peat-cutters have worked its rim for generations, and they know what is in it. The mud lies in thin beds, blue and grey and black, and in the beds lie oaks: whole trees, black as iron and nearly as hard, from a forest that stood here before there was a Concord or a sea. Deeper than the oaks somebody once buried a man with a cord round his neck and a good last meal in him. He is still there, and he has kept very well. The cutters call him the Sleeper and touch their caps to him. Their grandfathers did more than that: they set out bowls of barley before the wall of his cell, and asked.
 
-At the bottom the water has hollowed out a dome, as wide as a market square, and jellies live in it that make their own light. No one has worked out what they eat. A fen-troll, Grendis Mudmother, came down through the mere some time after 600 AS and took the island in the middle for her own. She hauls down the boats that pass over and sets their ribs up round her in rows, the smallest first. The cutters say she sings to the jellies, and that it is not a bad voice.
+At the bottom the water has hollowed out a dome, as wide as a market square, and jellies live in it that make their own light. No one has worked out what they eat. A fen-troll, Grendis Mudmother, came down through the mere some time after 600 AS and took the island in the middle for her own. She hauls down the boats that pass over and sets their ribs up round her in rows, the smallest first. The cutters say she sings to the jellies, and that it is not a bad voice. They also say that she sends the small ones out to hang over the mud with a light, and that a man who follows one is slow to come home. Walk where the reeds are, they say. Reeds want firm ground.
 
 > A cutter gave me a piece of the black oak, the length of my hand. I have had it dated by three scholars, who disagree by two thousand years. It still smells of rain.
 
@@ -1344,6 +1359,10 @@ The clan were proud of their forge, and their pride was in the hoists. To move o
 The Sundering shook the peaks and cracked the foundry floor. Glacial meltwater came down the upper shafts and magma came up from below, and where they met, the lower tiers became a scalding hell of steam and slag. Most of the clan escaped up the hoist. Its runesmiths did not. Runesmith Thorek Ash-Beard had sworn an oath to his anvil, and his smiths with him, and they kept it. Ash-charred revenants with eyes like furnace coals, they are still hammering at the bottom of the shaft.
 
 Today the forge is a three-way war between goblin scavengers stripping the brass, fire and steam elementals born from the vent, and the dead smiths who will not leave. Foreman Rust-Spanner, a goblin engineer, runs the scavengers from the Clockwork Sluice-Gates and keeps the only key to them; Pour-Master Halgrum still pours on the Great Crucible Floor; a slag colossus walks Furnace Four; and Runesmith Thorek Ash-Beard keeps his anvil at the bottom of the shaft, beside the Keeper of the Fourth Mold. The ledgers down there hold one puzzle nobody has solved: a docket for twelve nursery lamps, stamped with an open hand, and an order to divert the nursery copper to Furnace Four. Khaz-Dûrn pays well for any dwarf of Bel-Khaz laid to rest. The clan's descendants, who now live in Khaz-Dûrn, go down with the adventurers, to hear what the dead have to say.
+
+One of them has stayed. Dagna Stonelist sits in a side room behind the wheel house with a stack of slates, and writes down every smith who has been laid to rest, by the number on the apron. A hundred and six stayed behind when the clan went up, and she has about thirty so far. Neither side troubles her. The smiths take her for the shift clerk, and the goblins for somebody from the Cartel.
+
+The forge has more rooms than its plans show. The smiths had places of their own behind the walls: a pool where they washed, a workshop, a room for guests. The goblins have dug a few more, to get round the smiths, and the foreman has one his crew does not know about. The slag that broke in has closed the old flues with a crust, and what lives in the vent sits behind it and comes out when it hears steps.
 
 > The hoist still runs, on its own clockwork, six hundred years after the last smith wound it. The dwarves say it runs because the dead wind it. The goblins say it runs because it was very well made. I suspect both.
 

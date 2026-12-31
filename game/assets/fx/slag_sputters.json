@@ -1,0 +1,9 @@
+{
+  "name": "Hot slag spits sparks",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 2.6, 0], "delay": 0, "duration": 1.1, "kind": "particles", "silhouette": "puff", "color": "#5a5048", "end_color": "#2e2925", "size": 0.22, "lifetime": 1.7, "rate": 26, "burst": 4, "alpha": [0.42, 0], "lit": 0.85, "velocity": [0, -0.7, 0], "jitter": [0.25, 0.3, 0.25], "turbulence": 0.5, "spread": [1.7, 1.2, 1.7], "size_over_life": "expand"},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 2.4, 0], "delay": 0, "duration": 1.0, "kind": "particles", "silhouette": "cinder", "color": "#ffc467", "end_color": "#df430c", "size": 0.05, "lifetime": 0.75, "rate": 20, "burst": 5, "spin": 6, "velocity": [0, -0.2, 0], "jitter": [0.5, 0.4, 0.5], "acceleration": [0, -9.8, 0], "spread": [1.7, 1.2, 1.7], "size_variation": 0.7, "additive": true, "glow": 2.4, "alpha": [0.95, 0]},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 1.6, 0], "delay": 0.15, "duration": 0.8, "kind": "particles", "silhouette": "cinder", "color": "#ffc467", "end_color": "#df430c", "size": 0.1, "lifetime": 0.6, "rate": 9, "burst": 1, "spin": 6, "velocity": [0, 0.1, 0], "jitter": [0.7, 0.4, 0.7], "acceleration": [0, -9.8, 0], "spread": [1.5, 0.9, 1.5], "size_variation": 0.7, "additive": true, "glow": 2.4, "alpha": [0.95, 0]}
+  ]
+}

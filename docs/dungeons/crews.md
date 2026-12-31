@@ -82,3 +82,11 @@ for help and nobody is missed. But a fight is heard through a door:
 The first point of a round is the fireside, the second the doorstep. The rounds have to meet out of doors, and firesides stay apart.
 `at_loss` is `hold`, and there are no `calls`. The numbers are in `ai.json` under `crew` (`hears_m`, `noise_s`, `comes_s`,
 `joins_s`, `heard_s`), the code is `game/src/host_crew/street.rs`. First used in [Sunken Vane's Crossing](sunken_vanes_crossing.md).
+
+## What they carry (`hauls`)
+
+A pair can carry something along a part of its round: `"hauls": {"load": "assets/props/weir/prop_hauled_block.glb", "from": 3, "to": 7}`.
+The first of the pair has the load on its back from the fourth point of `round` to the eighth (they count from 0), then goes home
+without it and takes a new one next time. In a fight, and when it dies, it lets go of it, and the load lies on the ground beside it.
+The model stands on y = 0 with the carrier's back at +z; the body needs a bone `chest`. Who carries what follows from where they are
+(`game/src/hauls.rs`), so guests see it too, and nothing is saved. First used in [the Weir-Sluice Cistern](amber_weir_cistern.md).

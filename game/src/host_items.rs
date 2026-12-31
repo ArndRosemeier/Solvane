@@ -1672,31 +1672,25 @@ mod forge_rewards {
     }
 
     #[test]
-    #[ignore = "operate both independent assay gates and persist the furnace clutch"]
+    #[ignore = "open the assay gate with its wheel, find the next one locked, and persist the furnace clutch"]
     fn forge_assay_and_return() {
         let root = crate::game_root().join("../data");
         let w = Warren::load(&root.join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
         let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Forge", vec![]);
         let rules = DelveRules::from_warrens(&[std::sync::Arc::new(w)]);
         rules.install(&mut h).unwrap();
-        let me = h.join("Ash", [9933., 81., 62.], 0.);
-        for (id, x, at) in [(0, 9933., [9908., 88., 8.]), (1, 9941., [9900., 81., 68.])] {
-            let lock = format!("khaz_lock{id}");
-            h.put_player(me, [x, 81., 62.], 0.);
-            h.interact(me, &lock);
-            assert!(!h.mechanism_open(&lock));
-            h.put_player(me, at, 0.);
-            h.interact(me, &format!("khaz_feed{id}"));
-            h.put_player(me, [x, 81., 62.], 0.);
-            h.interact(me, &lock);
-            assert!(h.mechanism_open(&lock));
-        }
+        let me = h.join("Ash", [9932., 81., 61.], 0.);
+        h.interact(me, "khaz_lock0");
+        assert!(h.mechanism_open("khaz_lock0"));
+        h.put_player(me, [9941., 81., 62.], 0.);
+        h.interact(me, "khaz_lock1");
+        assert!(!h.mechanism_open("khaz_lock1"), "the assayer's key is on somebody's belt");
         h.put_player(me, [9728., 97., -13.], 0.);
         h.interact(me, "khaz_furnace_clutch");
         let mut cold = Host::new(solvane_rules::test_rules(), OpenGround, "Forge", vec![]);
         rules.install(&mut cold).unwrap();
         cold.restore_fixtures(h.opened_fixtures());
-        for id in ["khaz_lock0", "khaz_lock1", "khaz_furnace_clutch"] {
+        for id in ["khaz_lock0", "khaz_furnace_clutch"] {
             assert!(cold.mechanism_open(id));
         }
     }

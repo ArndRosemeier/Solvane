@@ -15,6 +15,7 @@ use std::f32::consts::{PI, TAU};
 mod ash_vault;
 mod ash_well;
 mod barrow_hill;
+mod bel_khaz;
 mod croc;
 mod ember;
 mod ferry;
@@ -43,6 +44,7 @@ mod graves;
 mod lairs;
 pub(super) mod melt;
 mod bellkeeper;
+mod weir_cistern;
 mod boiler;
 mod low_shift;
 mod mariner;
@@ -50,6 +52,7 @@ mod sunken_lens;
 mod mill_race;
 mod mint;
 mod night_shift;
+mod sinkhole;
 mod quarry;
 mod relics;
 mod room;
@@ -276,6 +279,8 @@ pub(super) struct Live {
 pub enum EntranceStyle {
     #[default]
     Processional,
+    /// The same, and the smiths' hidden rooms.
+    BelKhaz,
     Root,
     Sluice,
     Serpent,
@@ -305,12 +310,16 @@ pub enum EntranceStyle {
     Mill,
     /// The house of the dead who were given bells ([`bellkeeper`]).
     BellHouse,
+    /// The waterworks that gnolls take apart ([`weir_cistern`]).
+    WeirCistern,
     /// The great boiler and its engine ([`boiler`]).
     Boiler,
     /// The furnace that breathes, and the coiners' press ([`mint`]).
     Mint,
     /// The engine that stands under water ([`night_shift`]).
     Dynamo,
+    /// The shaft where the fen gave way ([`sinkhole`]).
+    Sinkhole,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -410,11 +419,13 @@ pub(super) fn built(
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mint => art = mint::prepare(works::Works::new(w, "rubble", 3., batches, lamps, solids))?,
         EntranceStyle::Dynamo => art = night_shift::prepare(works::Works::new(w, "mossy_flags", 3., batches, lamps, solids))?,
+        EntranceStyle::Sinkhole => art = sinkhole::prepare(works::Works::new(w, "sink_mudstone", 3., batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
+        EntranceStyle::WeirCistern => art = weir_cistern::prepare(works::Works::new(w, "concord_face", 3., batches, lamps, solids))?,
         EntranceStyle::BellHouse => art = bellkeeper::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
         EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
@@ -428,6 +439,7 @@ pub(super) fn built(
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Household => art = household::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
+        EntranceStyle::BelKhaz => art = bel_khaz::prepare(works::Works::new(w, "forge_basalt", 4., batches, lamps, solids))?,
         EntranceStyle::FalseSilver => art = false_silver::prepare(works::Works::new(w, "false_silver", 4., batches, lamps, solids))?,
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
@@ -520,9 +532,11 @@ pub(super) fn prepare(
             | EntranceStyle::LowShift
             | EntranceStyle::Mill
             | EntranceStyle::BellHouse
+            | EntranceStyle::WeirCistern
             | EntranceStyle::Boiler
             | EntranceStyle::Mint
             | EntranceStyle::Dynamo
+            | EntranceStyle::Sinkhole
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
@@ -546,8 +560,8 @@ pub(super) fn prepare(
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
-            EntranceStyle::Processional if i == 0 => Form::Sunrise,
-            EntranceStyle::Processional => Form::Watch,
+            EntranceStyle::Processional | EntranceStyle::BelKhaz if i == 0 => Form::Sunrise,
+            EntranceStyle::Processional | EntranceStyle::BelKhaz => Form::Watch,
         };
         groups.entry(form).or_default().push(
             Place::new(at.x, at.y, at.z)

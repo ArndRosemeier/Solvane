@@ -5,6 +5,7 @@
 //! Engine-free: the host spawns from [`Encounters`], the Engine side loads
 //! the models [`CreatureLooks`] names.
 
+pub mod captives;
 pub mod crew;
 mod hollows;
 mod underways;
@@ -51,6 +52,9 @@ pub struct MapEncounters {
     /// Nests and graves. They become camps too.
     #[serde(default)]
     pub nests: Vec<crew::Nest>,
+    /// Prisoners who run for it once their guards are dead. They become camps too.
+    #[serde(default)]
+    pub captives: Vec<captives::Captives>,
 }
 
 impl MapEncounters {
@@ -70,6 +74,23 @@ impl MapEncounters {
             if let Some(by) = n.called_by.as_ref().filter(|by| !stands(by)) {
                 return Err(format!("a nest answers to {by}, but no camp here is called that"));
             }
+        }
+        for c in &self.camps {
+            if let Some(id) = c.warns.as_ref().filter(|id| !self.crews.iter().any(|c| c.id == **id)) {
+                return Err(format!("camp {} warns {id}, and no crew here is called that", c.id));
+            }
+        }
+        for gang in &self.captives {
+            let known = |id: &String| self.camps.iter().any(|c| c.id == *id);
+            if let Some(id) = gang.guards.iter().find(|id| !known(id)) {
+                return Err(format!("captives {}: no camp here is called {id}", gang.id));
+            }
+            if let Some(id) = gang.heard_by.as_ref().filter(|id| !self.crews.iter().any(|c| c.id == **id)) {
+                return Err(format!("captives {}: no crew here is called {id}", gang.id));
+            }
+        }
+        for gang in &self.captives {
+            self.camps.push(gang.camp()?);
         }
         Ok(())
     }
@@ -218,6 +239,12 @@ pub struct Camp {
     /// The nest or grave this camp is (host_nests.rs).
     #[serde(skip)]
     pub nest: Option<crew::NestPart>,
+    /// The crew that its alarm calls too: a post outside a den, or high over it.
+    #[serde(default)]
+    pub warns: Option<String>,
+    /// The prisoners this camp is (host_captives.rs).
+    #[serde(skip)]
+    pub captive: Option<captives::CaptivePart>,
 }
 
 impl Camp {
@@ -238,7 +265,9 @@ impl Camp {
         };
         let first = p.route[0];
         let head = [self.at[0] + first[0], self.at[1] + first[1]];
-        let yaw = p.route.get(1).map_or(0.0, |next| flat::yaw_to(first, next));
+        // Prisoners stand the way their work lies, not the way they will run.
+        let yaw = self.captive.as_ref().map(|c| c.yaw_deg);
+        let yaw = yaw.unwrap_or_else(|| p.route.get(1).map_or(0.0, |next| flat::yaw_to(first, next)));
         let near = p.floors.as_ref().and_then(|f| f.first().copied());
         (Patrol::file_place(head, yaw, m.at), near)
     }
@@ -306,6 +335,8 @@ impl Camp {
             side: None,
             crew: None,
             nest: None,
+            captive: None,
+            warns: None,
         }
     }
 
@@ -697,6 +728,11 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                 }
             }
             check_hangs(c)?;
+            for mob in &c.mobs {
+                if rules.creature(&mob.creature).is_ok_and(|d| d.captive) != c.captive.is_some() {
+                    return Err(EncounterError(format!("camp {}: {} is a `captive` of the bestiary or not, and its camp must be the same (`captives`)", c.id, mob.creature)));
+                }
+            }
             if let Some(p) = &c.patrol {
                 let mut why = Vec::new();
                 if c.site.is_some() {
