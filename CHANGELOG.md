@@ -3,17 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Blighted Abbey of Saint Veyn has a new wing, the Sleepless Wards (28 to 32): an arch between the two stairs of the
-  ossuary leads down to rows of sheeted beds. A sheet that moves is a patient, who sits up when you come near and cries
-  for the sister; then the night staff comes, a sister who heals and a lay brother who hits. Mother Aldith, who rings the
-  night bell, is a new boss.
-- Standing censers let out clouds of blight there. The lid rattles first; the cloud harms friend and foe.
-- Two secrets below the abbey: the saint's first sickroom, and the road by which the dead were carried out, which is a
-  second way in once you have found it.
-- Five more enemies in the yard, the garden, the herb store, the nave and the ossuary of the abbey.
-
 ## 1.217 (2026-12-31)
 
 - **The Ash-Censer Reliquary is a new place** (level 20 to 24, in the Ashen Marches south of Ashbury). Twelve wardens promised to keep
