@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.305 (2026-12-31)
+
+- Birds tell you things in the open land. Where they circle, something lies dead: a hunter's kill, or the losers of a fight. You see them from far off.
+- Now and then a pack is found at its kill, one of them with its head down in it.
+- Run through a wood or a meadow and birds burst out of it now and then. Groups nearby look that way and notice you from farther off, so walking is quieter. Birds that rise
+  where you are not tell you that somebody walks there.
+- Near Cinderwick the cartels' road guards sometimes fight robbers beside the road.
+- A wild boar that is killed falls over. It used to stay on its feet.
+- For makers: `birds` in a region's file, and [docs/overland/beasts.md](docs/overland/beasts.md).
+
 ## 1.304 (2026-12-31)
 
 - For makers: `"lantern": true` in a camp's recipe (`data/areas/camps/<id>.json`) gives its first one a lantern that burns at night, like the guards on the roads.
