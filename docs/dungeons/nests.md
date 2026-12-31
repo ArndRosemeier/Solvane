@@ -43,7 +43,7 @@ Give more graves a `from` of `normal` and `high`: density then changes how long 
 
 ## A loose wall
 
-Something digs behind the rock, breaks through and attacks. `"source": "loose_wall"` is a plug of broken stones 4.8 m wide and 4.7 m high.
+Something digs behind the rock, breaks through and attacks. `"source": "loose_wall"` is a plug of broken stones 4.8 m wide and 4.7 m high (`loose_clay`: the same in striped clay).
 
 - Carve a short blind passage beside the way, 4 m wide, 4.5 m high and at least 5 m deep, and put the wall in its mouth: `at` in the middle of the mouth, `yaw_deg` along the passage. It fills the mouth to a depth of 1.2 m, and nobody gets past it, no player, pet or enemy, until it breaks (`blocks` of the source).
 - Whoever comes stands inside: `at` of the brood is metres east and south of the wall as everywhere (`x`, `z`; `yaw_deg` does not turn it), so point it into the blind passage, about 2.5 m behind the wall.

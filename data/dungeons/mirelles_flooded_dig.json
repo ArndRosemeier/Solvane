@@ -12,7 +12,7 @@
  "wings": [
   {"name": "The Trenches", "levels": [42, 44], "pieces": ["plank_ramp", "long_trench", "finds_drift", "finds_shed", "column_drift", "column_hall", "breach_drift", "breach", "breach_basin", "volunteers_way", "volunteers_hole", "burst_trench", "burst_columns", "burst_breach"]},
   {"name": "The Sea Gate", "levels": [44, 46], "pieces": ["gate_drift", "sea_gate", "gate_basin", "pump_drift", "kept_way", "kept_things", "burst_gate"]},
-  {"name": "The Face", "levels": [44, 46], "pieces": ["spoil_run", "face_head", "west_ramp", "face_bench", "east_ramp", "face_pit", "lying_door", "lying_porch", "fallen_house", "listening_way", "burst_bench", "burst_pit"]}
+  {"name": "The Face", "levels": [44, 46], "pieces": ["spoil_run", "face_head", "west_ramp", "face_bench", "east_ramp", "face_pit", "lying_door", "fallen_house", "listening_way", "burst_bench", "burst_pit"]}
  ],
  "fittings": [
   {"kind": "door", "id": "dig_pump_gate", "at": [-1655, 51, 1642], "yaw": 90, "name": "Pump gate", "opens": "hand", "from": "front", "look": "portcullis", "open": "Kick the brake off", "shut": "The pump brake is on, at the pump’s end", "says": "The gate goes up, shrieking."},
@@ -51,8 +51,7 @@
   {"id": "spoil_run", "kind": "tunnel", "points": [[-1700, 44, 1690], [-1702, 44, 1705], [-1709, 40.2, 1719], [-1712, 40, 1724.5], [-1712, 40, 1732]], "width_m": 6.5, "height_m": 6.5, "way": {"section": "trapeze"}},
   {"id": "west_ramp", "kind": "tunnel", "points": [[-1712, 40, 1732], [-1722, 40, 1727], [-1728, 40, 1727.5], [-1728, 36, 1740.5], [-1726, 36, 1746], [-1712, 36, 1748]], "width_m": 5, "height_m": 6, "way": {"section": "trapeze"}},
   {"id": "east_ramp", "kind": "tunnel", "points": [[-1712, 36, 1748], [-1701, 36, 1743.5], [-1696, 36, 1743.5], [-1696, 32, 1756.5], [-1698, 32, 1762], [-1712, 32, 1768.5]], "width_m": 5, "height_m": 6, "way": {"section": "trapeze"}},
-  {"id": "lying_door", "kind": "tunnel", "points": [[-1712, 32, 1768.5], [-1712, 32, 1779], [-1712, 32, 1787]], "width_m": 8, "height_m": 4.6, "way": {"section": "square"}},
-  {"id": "lying_porch", "kind": "tunnel", "points": [[-1712, 32, 1787], [-1712, 32, 1797]], "width_m": 8, "height_m": 4.6, "way": {"section": "square"}, "lining": "fallen_house"},
+  {"id": "lying_door", "kind": "tunnel", "points": [[-1712, 32, 1768.5], [-1712, 32, 1782], [-1712, 32, 1797]], "width_m": 8, "height_m": 4.6, "way": {"section": "square"}},
   {"id": "volunteers_way", "kind": "tunnel", "points": [[-1700, 44, 1690], [-1711, 44, 1701.5], [-1717, 44, 1703], [-1728, 44, 1703]], "width_m": 4, "height_m": 4.6, "way": {"section": "vault"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
   {"id": "listening_way", "kind": "tunnel", "points": [[-1728, 44, 1703], [-1737, 44, 1706], [-1743, 42, 1715], [-1744, 38.5, 1730], [-1744, 35, 1746], [-1743, 32, 1762], [-1741, 32, 1782], [-1733, 32, 1794], [-1712, 32, 1797]], "width_m": 4, "height_m": 4.6, "way": {"section": "vault"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
   {"id": "kept_way", "kind": "tunnel", "points": [[-1641, 45, 1686], [-1633, 45, 1686], [-1624.5, 45, 1686]], "width_m": 4, "height_m": 4.6, "way": {"section": "vault"}, "rock": {"kind": "earth", "bed_m": 1.5, "joint_m": 2.5, "jut": 0.6}},
