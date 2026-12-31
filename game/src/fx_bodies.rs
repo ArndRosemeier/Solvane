@@ -58,8 +58,9 @@ pub struct VolumeLook {
     /// A standing capsule this long (the straight part), 0 a ball.
     #[serde(default)]
     pub length: f32,
-    /// The capsule's radius at its top as a share of `radius` (Engine
-    /// `taper`: 0.5 a hood, 2 a column spreading upward).
+    /// The capsule's radius at its foot as a share of `radius`, which is
+    /// the one at its top (Engine `taper`): 2 a flame that thins as it rises,
+    /// below 1 one that hangs down to a point and has cooled there.
     #[serde(default = "one")]
     pub taper: f32,
     /// sRGB colour.

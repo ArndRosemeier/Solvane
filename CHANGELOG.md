@@ -5,9 +5,8 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## next
 
-- The torch of a firebrand burns. The flame stands on its head whichever way the hand turns, and it lights the passage they come
-  down, so one sees them coming. Any of the world's people who carries a hand torch has the same flame. A player's own torch
-  stays unlit for now.
+- The torch of a firebrand burns, and the flame stands on its head whichever way the hand turns. Any of the world's people who
+  carries a hand torch has the same flame. A player's own torch stays unlit for now.
 
 ## 1.130 (2026-12-31)
 
