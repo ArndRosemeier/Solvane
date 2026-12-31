@@ -7,6 +7,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The dead horse in the Red Crags lies between the Red-Scrub Flats and Hyena Gulch, with two exiles behind it. Guards had taken over the road it lay at.
 - The Dew Nets: behind Grom-Vash, on a shelf high over the sea, somebody hangs nets into the fog and drinks what they catch. An easy trail of full jars leads there.
+- The first enemies round a start town keep clear of places that change hands: some stood among the thieves at the nets.
 - The crags are less crowded: warthogs, hyenas and scorpions come one at a time.
 
 ## 1.341 (2026-12-31)
