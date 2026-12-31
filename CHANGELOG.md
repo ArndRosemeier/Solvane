@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Sunken Lens: the mirrors round the great lens are of polished bronze, its glass is greener, and the keeper's bed and shelf no longer
-  stick in the rock.
-
 ## 1.194 (2026-12-31)
 
 - **The Crocodile Bend Sinkhole** north of Wayfarer's Rest is made anew (level 14 to 18). Some of the logs on its banks are not logs: they
