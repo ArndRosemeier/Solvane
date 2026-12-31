@@ -1394,7 +1394,8 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
 #[test]
 #[ignore = "slow: needs the shared world life plan; over the 100 ms fast-test limit"]
 fn places_that_change_hands_see_all_their_holders_come_and_go() {
-    let life = plan();
+    // The plan the game plays, not the survey's: there the wild fills the same places.
+    let life = &life_camps::fixed_camps(solvane_base::repo::data(), &native().0, rules(), &looks()).unwrap().0;
     assert!(life.held.iter().any(|p| p.region == "cinderwick_the_brass_quays"));
     for p in &life.held {
         let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));

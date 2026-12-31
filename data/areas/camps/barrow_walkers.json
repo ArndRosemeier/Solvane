@@ -1,5 +1,5 @@
 {
-  "note": "One of the barrow dead, now and then two, on a round over the open downs from sunset to sunrise: they walk from barrow to barrow and stand a while at each stop. Suncoast Downs only.",
+  "note": "One of the barrow dead on a round over the open downs from sunset to sunrise: from barrow to barrow, standing a while at each stop. Always alone, for the dead at the barrows are near. Suncoast Downs only.",
   "id": "barrow_walkers",
   "name": "Walking dead",
   "patrol": {
@@ -22,7 +22,7 @@
       "creature": "ivory_skeleton",
       "count": [
         1,
-        2
+        1
       ]
     }
   ]

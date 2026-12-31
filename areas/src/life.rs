@@ -1344,7 +1344,7 @@ fn plan_camps_scoped(
     );
     let (hidden, hidden_short) = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
     // Last, so that no constant home moves (or loses its save key) for them.
-    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed }.plan(&mut out)?;
+    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed, survey: include_overland }.plan(&mut out)?;
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);

@@ -200,6 +200,9 @@ pub(super) struct Lots<'a> {
     pub keep: &'a [KeepOut],
     pub pockets: &'a [ResolvedHabitatPocket],
     pub seed: u64,
+    /// The survey's plan, which sets down every wild group at once. The game never does,
+    /// so a kind of place that is full there is no fault of the region's file.
+    pub survey: bool,
 }
 
 impl Lots<'_> {
@@ -334,7 +337,7 @@ impl Lots<'_> {
                 found.push((place, camps));
             }
         }
-        if found.is_empty() {
+        if found.is_empty() && !self.survey {
             return Err(format!("holders: no {kind} has room for two of them"));
         }
         Ok(found)
