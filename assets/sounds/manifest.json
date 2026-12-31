@@ -550,6 +550,30 @@
    "take": "ambience/gust_rises.t2",
    "mode": "one"
   },
+  "ambience/keys_1.ogg": {
+   "seconds": 4.5,
+   "peak_db": -7.5,
+   "rms_db": -30.8,
+   "prompt": "The sound of a heavy iron ring of big old keys jangling at a jailer's belt as he walks through a long stone cellar, slow steps, five or six metallic clinks with a cold echo, no voices, no music",
+   "take": "ambience/keys.t1",
+   "mode": "one"
+  },
+  "ambience/keys_2.ogg": {
+   "seconds": 4.5,
+   "peak_db": -10.4,
+   "rms_db": -28.4,
+   "prompt": "The sound of a heavy iron ring of big old keys jangling at a jailer's belt as he walks through a long stone cellar, slow steps, five or six metallic clinks with a cold echo, no voices, no music",
+   "take": "ambience/keys.t2",
+   "mode": "one"
+  },
+  "ambience/keys_3.ogg": {
+   "seconds": 1.486,
+   "peak_db": -4.9,
+   "rms_db": -28.6,
+   "prompt": "The sound of a heavy iron ring of big old keys jangling at a jailer's belt as he walks through a long stone cellar, slow steps, five or six metallic clinks with a cold echo, no voices, no music",
+   "take": "ambience/keys.t3",
+   "mode": "one"
+  },
   "ambience/lava_1.ogg": {
    "seconds": 28.0,
    "peak_db": -1.0,
@@ -4110,6 +4134,38 @@
    "take": "event/whales_pass.t2",
    "mode": "one"
   },
+  "nest/bell_rings_1.ogg": {
+   "seconds": 4.5,
+   "peak_db": -4.6,
+   "rms_db": -17.7,
+   "prompt": "The sound of a heavy brass alarm bell on a factory wall struck hard and fast by a mechanical hammer, urgent clanging for three seconds in a big stone hall, then the echo, no voices, no music",
+   "take": "nest/bell_rings.t1",
+   "mode": "one"
+  },
+  "nest/bell_rings_2.ogg": {
+   "seconds": 4.5,
+   "peak_db": -3.6,
+   "rms_db": -18.7,
+   "prompt": "The sound of a heavy brass alarm bell on a factory wall struck hard and fast by a mechanical hammer, urgent clanging for three seconds in a big stone hall, then the echo, no voices, no music",
+   "take": "nest/bell_rings.t2",
+   "mode": "one"
+  },
+  "nest/bell_winds_1.ogg": {
+   "seconds": 4.0,
+   "peak_db": -7.6,
+   "rms_db": -27.3,
+   "prompt": "The sound of a big clockwork spring in an iron box being wound up on its own, a fast ratchet clicking faster and faster, brass gears whirring, tension rising, no voices, no music",
+   "take": "nest/bell_winds.t1",
+   "mode": "one"
+  },
+  "nest/bell_winds_2.ogg": {
+   "seconds": 4.0,
+   "peak_db": -9.7,
+   "rms_db": -26.8,
+   "prompt": "The sound of a big clockwork spring in an iron box being wound up on its own, a fast ratchet clicking faster and faster, brass gears whirring, tension rising, no voices, no music",
+   "take": "nest/bell_winds.t2",
+   "mode": "one"
+  },
   "nest/opens_boat_1.ogg": {
    "seconds": 2.4,
    "peak_db": -10.2,
@@ -4140,6 +4196,22 @@
    "rms_db": -26.6,
    "prompt": "The sound of a skeleton pulling itself up out of a heap of bones, bones clattering and snapping into place, no voices, no music",
    "take": "nest/opens_bones.t2",
+   "mode": "one"
+  },
+  "nest/opens_censer_1.ogg": {
+   "seconds": 2.6,
+   "peak_db": -6.8,
+   "rms_db": -22.9,
+   "prompt": "The sound of a heavy bronze censer on three legs knocked over on a stone floor, one deep metal clang, the lid rattling, hot coals scattering and hissing, no voices, no music",
+   "take": "nest/opens_censer.t1",
+   "mode": "one"
+  },
+  "nest/opens_censer_2.ogg": {
+   "seconds": 2.6,
+   "peak_db": -6.8,
+   "rms_db": -22.9,
+   "prompt": "The sound of a heavy bronze censer on three legs knocked over on a stone floor, one deep metal clang, the lid rattling, hot coals scattering and hissing, no voices, no music",
+   "take": "nest/opens_censer.t2",
    "mode": "one"
   },
   "nest/opens_nest_1.ogg": {
@@ -9548,6 +9620,62 @@
    "rms_db": -23.3,
    "prompt": "The sound of a wolf yelping in pain, a single sharp yelp, no words, no speech, no music",
    "take": "voice/wolf_hurt.t3",
+   "mode": "one"
+  },
+  "voice/works_aggro_1.ogg": {
+   "seconds": 2.0,
+   "peak_db": -5.3,
+   "rms_db": -23.4,
+   "prompt": "The sound of an old clockwork automaton waking to attack, a rising whirr of gears, a relay clunks, a sharp blast of a small steam whistle, no words, no speech, no music",
+   "take": "voice/works_aggro.t1",
+   "mode": "one"
+  },
+  "voice/works_aggro_2.ogg": {
+   "seconds": 2.0,
+   "peak_db": -10.9,
+   "rms_db": -23.8,
+   "prompt": "The sound of an old clockwork automaton waking to attack, a rising whirr of gears, a relay clunks, a sharp blast of a small steam whistle, no words, no speech, no music",
+   "take": "voice/works_aggro.t2",
+   "mode": "one"
+  },
+  "voice/works_attack_1.ogg": {
+   "seconds": 1.5,
+   "peak_db": -3.0,
+   "rms_db": -24.4,
+   "prompt": "The sound of an old steam automaton striking, a short hiss of steam, iron joints creaking and a heavy metal clank, no words, no speech, no music",
+   "take": "voice/works_attack.t1",
+   "mode": "one"
+  },
+  "voice/works_attack_2.ogg": {
+   "seconds": 1.5,
+   "peak_db": -7.7,
+   "rms_db": -23.3,
+   "prompt": "The sound of an old steam automaton striking, a short hiss of steam, iron joints creaking and a heavy metal clank, no words, no speech, no music",
+   "take": "voice/works_attack.t2",
+   "mode": "one"
+  },
+  "voice/works_attack_3.ogg": {
+   "seconds": 1.5,
+   "peak_db": -8.9,
+   "rms_db": -24.2,
+   "prompt": "The sound of an old steam automaton striking, a short hiss of steam, iron joints creaking and a heavy metal clank, no words, no speech, no music",
+   "take": "voice/works_attack.t3",
+   "mode": "one"
+  },
+  "voice/works_death_1.ogg": {
+   "seconds": 3.0,
+   "peak_db": -8.5,
+   "rms_db": -26.1,
+   "prompt": "The sound of an old steam automaton breaking down, a spring snaps, gears grind to a halt, iron parts clatter to a stone floor, steam sighs out, no words, no speech, no music",
+   "take": "voice/works_death.t1",
+   "mode": "one"
+  },
+  "voice/works_death_2.ogg": {
+   "seconds": 3.0,
+   "peak_db": -6.0,
+   "rms_db": -26.3,
+   "prompt": "The sound of an old steam automaton breaking down, a spring snaps, gears grind to a halt, iron parts clatter to a stone floor, steam sighs out, no words, no speech, no music",
+   "take": "voice/works_death.t2",
    "mode": "one"
   }
  }

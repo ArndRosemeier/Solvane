@@ -62,6 +62,7 @@
   "flooded_dig":        {"build": "planks", "behind": "dig_strata", "tint": [1.2, 1.05, 0.8], "course_m": [0.22, 0.34], "long_m": [1.8, 2.8]},
   "sink_beds":          {"build": "logs", "behind": "sink_mudstone", "tint": [0.45, 0.5, 0.55], "course_m": [0.42, 0.42]},
   "sick_ward":          {"build": "ashlar", "of": "concord_face", "behind": "ward_plaster", "tint": [0.8, 0.84, 0.82], "course_m": [0.3, 0.44], "long_m": [0.5, 0.95], "moss": 0.15},
+  "fen_peat":           {"build": "logs", "behind": "peat_bank", "tint": [0.55, 0.5, 0.46], "course_m": [0.42, 0.42]},
   "pyre_crypt":         {"build": "brick", "of": "limestone", "behind": "scorched_plaster", "tint": [0.62, 0.56, 0.5], "mixed": [0.4, [0.2, 0.18, 0.18]], "course_m": [0.15, 0.17], "long_m": [0.34, 0.42]},
   "star_barrow":        {"build": "megalith", "of": "spiral_stone", "behind": "megalith_wall", "tile_m": 2.4, "moss": 0.3},
   "keepers_spire":      {"build": "stepped", "of": "marble_face", "behind": "spire_wall", "tint": [0.88, 0.84, 0.88], "course_m": [0.7, 0.95], "long_m": [1.0, 1.7]},

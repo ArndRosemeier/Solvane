@@ -124,10 +124,10 @@ impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
         use landmarks::EntranceStyle::{
-            AshVault, AshWell, Barrow, BasaltSump, BearDen, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+            AshVault, AshWell, Barrow, BasaltSump, BearDen, CenserHouse, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
             WolfDen, Wreckers,
         };
-        let own = matches!(self.entrance_style, AshVault | AshWell | Barrow | FalseSilver | Mill | Quarry | Undercroft | Wreckers);
+        let own = matches!(self.entrance_style, AshVault | AshWell | Barrow | CenserHouse | FalseSilver | Mill | Quarry | Undercroft | Wreckers);
         let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | BearDen | BasaltSump | GriffinShelf | FerrySlip | MudSlide);
         own || wild || !self.landmarks.is_empty()
     }
@@ -159,6 +159,9 @@ pub struct Dressing {
     /// nothing does.
     #[serde(default)]
     pub unlit: BTreeSet<String>,
+    /// Chambers that somebody keeps swept: no stones, sticks or shards on their floors.
+    #[serde(default)]
+    pub swept: BTreeSet<String>,
 }
 
 /// One prop model: a glb under `game/assets/props/`, feet at its origin,
@@ -802,7 +805,7 @@ fn litter_clearance(
     solids: &[(Place, Vec3)],
     spots: &[LightSpot],
     anchors: &webs::Anchors,
-) -> Vec<(Vec3, f32)> {
+) -> EngineResult<Vec<(Vec3, f32)>> {
     // The floor's litter, clear of every prop, fire and light set on it.
     let mut keep_clear: Vec<(Vec3, f32)> = vec![];
     for (name, places) in stands {
@@ -814,6 +817,13 @@ fn litter_clearance(
     }
     for (place, half) in solids {
         keep_clear.extend(clear_of_box(place, *half));
+    }
+    for id in &dress.swept {
+        let room = warren.file().pieces.iter().find(|p| &p.id == id).map(|p| &p.kind);
+        let Some(solvane_areas::dungeon::PieceKind::Chamber { at, size, .. }) = room else {
+            return Err(bad(format!("{}: {id:?} is swept, which is no chamber", warren.id())));
+        };
+        keep_clear.push((Vec3::from_array(*at), size[0].hypot(size[2])));
     }
     for s in spots {
         let r = match s.kind {
@@ -835,7 +845,7 @@ fn litter_clearance(
     if let Some(plan) = warren.delve() {
         delves::reserve_deck(plan, &mut keep_clear);
     }
-    keep_clear
+    Ok(keep_clear)
 }
 
 /// What the open hearths of a cave add: their stones and coals, their light,
@@ -1092,7 +1102,7 @@ impl PreparedCave {
         if let Some(view) = &reveal {
             lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
         }
-        let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
+        let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors)?;
         let rock = looks.stone.as_ref().ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;

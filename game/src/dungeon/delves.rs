@@ -28,6 +28,7 @@ mod finds;
 pub mod fissure;
 mod puff;
 pub mod gust;
+mod mire;
 pub mod steam;
 mod leaves;
 mod notes;
@@ -584,6 +585,7 @@ enum Vent {
     Gust(gust::Windy),
     Current(current::Bath),
     Censer(censer::Censer),
+    Mire(mire::Mud),
 }
 
 impl Vent {
@@ -598,6 +600,7 @@ impl Vent {
             HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), &floor)?),
             HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
             HazardKind::Censer => Vent::Censer(censer::Censer::prepare(&h.id, c, h.radius_m, &floor)?),
+            HazardKind::Mire => Vent::Mire(mire::Mud::prepare(w, h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -619,6 +622,7 @@ impl Vent {
             Vent::Gust(w) => LiveVent::Gust(w.place(world)?),
             Vent::Current(b) => LiveVent::Current(b.place(world)?),
             Vent::Censer(c) => LiveVent::Censer(c.place(world)?),
+            Vent::Mire(m) => LiveVent::Mire(m.place(world)?),
         })
     }
 }
@@ -630,6 +634,7 @@ enum LiveVent {
     Gust(gust::LiveWind),
     Current(current::LiveBath),
     Censer(censer::LiveCenser),
+    Mire(mire::LiveMud),
 }
 
 impl LiveVent {
@@ -641,6 +646,7 @@ impl LiveVent {
             LiveVent::Gust(w) => &w.id,
             LiveVent::Current(b) => &b.id,
             LiveVent::Censer(c) => &c.id,
+            LiveVent::Mire(m) => &m.id,
         }
     }
 
@@ -652,6 +658,7 @@ impl LiveVent {
             LiveVent::Gust(w) => w.sync(world, phase, time),
             LiveVent::Current(b) => b.sync(world, phase, time),
             LiveVent::Censer(c) => c.sync(world, phase, time),
+            LiveVent::Mire(m) => m.sync(world, time),
         }
     }
 }
@@ -1535,10 +1542,11 @@ mod tests {
     }
 
     /// Real collision, sight and reach geometry proof on the actual seeded
-    /// `amber_weir_cistern` Warren + masonry jamb infill + Host mechanisms.
+    /// `amber_weir_cistern` Warren as it was until it got a shape of its own (`fixtures`) +
+    /// masonry jamb infill + Host mechanisms.
     #[test]
     fn weir_sluice_cistern_real_collision_sight_and_reach_geometry_proof() {
-        let cistern = single_delve("amber_weir_cistern");
+        let cistern = Arc::new(Warren::load(&solvane_base::repo::game().join("src/dungeon/fixtures"), "amber_weir_cistern").unwrap());
         let plan = cistern.delve().expect("cistern delve plan");
         let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&cistern));
 
@@ -1921,159 +1929,6 @@ mod tests {
         );
         assert!((back - Vec3::from_array(stair.bottom_at)).dot(up_dir) < -0.5);
         assert!(stair_world.character(climber).is_some_and(|s| s.grounded));
-    }
-
-    /// Real headless Engine double-flight `Architecture::stair` traversal proof
-    /// on **Ash-Censer Reliquary** (lower flight -> solid stone mid-landing ->
-    /// upper flight -> upper gallery landing).
-    #[test]
-    fn reliquary_double_flight_stair_traversal_proof() {
-        const DT: f32 = 1.0 / 60.0;
-        let reliquary = single_delve("ash_censer_reliquary");
-        let plan = reliquary.delve().expect("reliquary plan");
-        assert_eq!(plan.stairs.len(), 2);
-        let f0 = &plan.stairs[0];
-        let f1 = &plan.stairs[1];
-
-        let mut world = World::new();
-        let [ss, sc] = flat::toward(f0.yaw_deg);
-        let up_dir = Vec3::new(ss, 0.0, sc);
-        world
-            .add_collider_box(
-                Place::new(
-                    f0.bottom_at[0] - ss * 3.0,
-                    f0.bottom_at[1] - 0.5,
-                    f0.bottom_at[2] - sc * 3.0,
-                )
-                .with_yaw_deg(f0.yaw_deg),
-                Vec3::new(4.0, 0.5, 4.0),
-            )
-            .unwrap();
-        world
-            .add_collider_box(
-                Place::new(
-                    f1.top_at[0] + ss * 3.0,
-                    f1.top_at[1] - 0.5,
-                    f1.top_at[2] + sc * 3.0,
-                )
-                .with_yaw_deg(f1.yaw_deg),
-                Vec3::new(4.0, 0.5, 3.0),
-            )
-            .unwrap();
-        for slab in &plan.landing_slabs {
-            world
-                .add_collider_box(
-                    Place::new(slab.center[0], slab.center[1], slab.center[2])
-                        .with_yaw_deg(slab.yaw_deg),
-                    Vec3::from_array(slab.half),
-                )
-                .unwrap();
-        }
-        for (idx, st) in plan.stairs.iter().enumerate() {
-            let (_, _, step_solids) = stair_world_solids(st, 2201 + idx as u32).unwrap();
-            for (place, half) in step_solids {
-                world.add_collider_box(place, half).unwrap();
-            }
-        }
-        let me = world
-            .spawn(Shape::box_at((0.0, 0.9, 0.0), (0.6, 1.8, 0.6), rgb(200, 150, 100)).unwrap());
-        world
-            .set_place(
-                me,
-                Place::new(
-                    f0.bottom_at[0] - ss * 1.2,
-                    f0.bottom_at[1] + 0.05,
-                    f0.bottom_at[2] - sc * 1.2,
-                ),
-            )
-            .unwrap();
-        world
-            .add_character(me, Character::default().climbs())
-            .unwrap();
-        for _ in 0..200 {
-            world.walk(me, up_dir * 4.5).unwrap();
-            world.tick_physics(DT);
-        }
-        let top_feet = world.world_transform(me).unwrap().w_axis.truncate();
-        assert!(
-            (top_feet.y - f1.top_at[1]).abs() < 0.12,
-            "character must ascend double-flight stair to {:.2}, got {:.2}",
-            f1.top_at[1],
-            top_feet.y
-        );
-        assert!(world.character(me).is_some_and(|s| s.grounded));
-    }
-
-    /// `seen-key` grate sight/block, `lock-key` door, gallery rail sight/walk-off
-    /// block, and multi-storey `Routes::steer` separation proof on
-    /// **Ash-Censer Reliquary**.
-    #[test]
-    fn reliquary_seen_key_gallery_and_multistorey_routes_proof() {
-        let reliquary = single_delve("ash_censer_reliquary");
-        let plan = reliquary.delve().expect("reliquary plan");
-        let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&reliquary));
-        let mut host = Host::new(
-            rules(),
-            WarrenSpace {
-                warren: reliquary.clone(),
-            },
-            "Ash-Censer Reliquary",
-            vec![],
-        );
-        delve_rules.install(&mut host).unwrap();
-
-        let grate = plan.fixture("ash_censer_reliquary/grate_0").unwrap();
-        let gallery = plan.fixture("ash_censer_reliquary/gallery_rail_0").unwrap();
-        let key_src = plan.fixture("ash_censer_reliquary/key_source_0").unwrap();
-        let door = plan.fixture("ash_censer_reliquary/keyed_door_0").unwrap();
-
-        let ada = host.join("Ada", plan.rooms[0].center, grate.yaw_deg);
-        let bea = host.join("Bea", plan.rooms[3].center, 0.0);
-        let u_ada = host.player(ada).unwrap().unit;
-        let u_bea = host.player(bea).unwrap().unit;
-
-        // `seen-key` sight from r0 through grate_0 into r3 passes; crossing blocked.
-        assert!(
-            host.fight().sees(u_ada, u_bea),
-            "r0 must see key room r3 through grate_0"
-        );
-        let g_out = flat::ahead(grate.at, grate.yaw_deg, -1.4);
-        let g_in = flat::ahead(grate.at, grate.yaw_deg, 1.4);
-        assert_ne!(host.route_steer(u_ada, g_out, g_in), g_in);
-
-        // Upper gallery overlook r1 sees down into lower nave r2 while rail blocks walk-off.
-        host.put_player(ada, plan.rooms[1].center, plan.yaw_deg);
-        host.put_player(bea, plan.rooms[2].center, plan.yaw_deg);
-        assert!(
-            host.fight().sees(u_ada, u_bea),
-            "gallery r1 must see down into lower nave r2"
-        );
-        let [rs, rc] = flat::toward(gallery.yaw_deg);
-        let rail_back = flat::ahead(gallery.at, gallery.yaw_deg, -1.4);
-        let rail_over = flat::ahead(gallery.at, gallery.yaw_deg, 1.4);
-        assert_ne!(
-            host.route_steer(u_ada, rail_back, rail_over),
-            rail_over,
-            "gallery rail must block accidental walk-off on upper storey"
-        );
-        // Same XZ on lower nave storey (below rail) steers cleanly on lower BuiltCover!
-        let lower_y = plan.rooms[2].center[1];
-        let low_a = [gallery.at[0] - rs * 1.4, lower_y, gallery.at[2] - rc * 1.4];
-        let low_b = [gallery.at[0] + rs * 1.4, lower_y, gallery.at[2] + rc * 1.4];
-        assert_eq!(
-            host.route_steer(u_ada, low_a, low_b),
-            low_b,
-            "multi-storey BuiltCover must not block lower storey with upper gallery rail"
-        );
-
-        // Progress key unlocks keyed_door_0.
-        host.put_player(ada, key_src.at, 0.0);
-        host.apply_intent(ada, Intent::Interact(key_src.id.clone()));
-        assert!(host.mechanism_open(&key_src.id));
-        let d_out = flat::ahead(door.at, door.yaw_deg, -1.4);
-        host.put_player(ada, d_out, door.yaw_deg);
-        host.apply_intent(ada, Intent::Interact(door.id.clone()));
-        assert!(host.mechanism_open(&door.id));
     }
 
     /// Authoritative thermal fissure hazard proof:

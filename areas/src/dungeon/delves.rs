@@ -369,6 +369,8 @@ pub enum HazardKind {
     Current,
     /// A standing censer that lets out a cloud of blight, on the same clock.
     Censer,
+    /// Deep mud, always there. It slows whoever wades in it and hurts nobody.
+    Mire,
     /// The host staggers these beds and suppresses them when their keeper falls.
     BlightMist,
     /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
@@ -439,11 +441,31 @@ pub struct HazardZone {
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Censer)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Mire | HazardKind::Censer)
     }
 }
 
 impl HazardZone {
+    /// Deep mud at `at`, as far as `radius_m`.
+    pub fn mire(id: &str, site: &str, at: [f32; 3], radius_m: f32) -> Self {
+        Self {
+            id: id.into(),
+            site: site.into(),
+            kind: HazardKind::Mire,
+            room: 0,
+            center: at,
+            radius_m,
+            height_m: 0.9,
+            period_s: 60.,
+            warn_frac: 0.,
+            active_frac: 1.,
+            damage_per_tick: 0.,
+            foes_per_tick: None,
+            push: None,
+            escape_at: [at[0] + radius_m + 1., at[1], at[2]],
+        }
+    }
+
     pub fn phase_at(&self, host_time_s: f32) -> HazardPhase {
         match self.kind {
             HazardKind::ThermalFissure
@@ -456,7 +478,7 @@ impl HazardZone {
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
             }
-            HazardKind::PyreAsh => HazardPhase::Active(1.0),
+            HazardKind::PyreAsh | HazardKind::Mire => HazardPhase::Active(1.0),
         }
     }
 
@@ -2249,7 +2271,7 @@ mod tests {
     use super::*;
     use crate::dungeon::cyclic::Pattern;
     use crate::dungeon::validate::{
-        solo_can_escape, validate_geometry, CONSERVATIVE_SWIM_MPS, MAX_SUMP_SWIM_S,
+        solo_can_escape, validate_geometry,
     };
 
     #[test]
@@ -2296,18 +2318,15 @@ mod tests {
         // Only those that still have the plan of a delve: a place of its own shape has none.
         let mut a = Warren::delves_flat(&path, 55.0).unwrap();
         a.retain(|w| w.delve().is_some());
-        // Same seed, same delve: rebuilt for two builders only (the cistern's free rooms and
-        // the wreck), which keeps the test under its 100 ms.
+        // Same seed, same delve: rebuilt for one builder only, which keeps the test light.
         let book = DelveBook::read(&path).unwrap();
-        let b: Vec<_> = ["amber_weir_cistern", "the_sunken_lens"]
+        let b: Vec<_> = ["the_sunken_lens"]
             .iter()
             .filter_map(|id| book.sites.iter().find(|s| s.id == *id))
             .map(|spec| build_delve_checked(spec, 55.0, |_, _| 55.0).unwrap().0)
             .collect();
         let delve = |id: &str| a.iter().find(|w| w.id() == id).unwrap_or_else(|| panic!("no {id}"));
         let expected_ids = [
-            "amber_weir_cistern",
-            "ash_censer_reliquary",
             "old_mariners_barrow_delve",
             "the_sunken_lens",
         ];
@@ -2342,17 +2361,6 @@ mod tests {
             assert!(!w.entrance_lane(x + c * 9., z - s * 9.));
         }
         // Verify stable fixture IDs.
-        let p_cistern = delve("amber_weir_cistern").delve().unwrap();
-        for id in [
-            "amber_weir_cistern/grate_0",
-            "amber_weir_cistern/key_source_0",
-            "amber_weir_cistern/keyed_door_0",
-            "amber_weir_cistern/barred_return_0",
-            "amber_weir_cistern/climax_reliquary",
-        ] {
-            assert!(p_cistern.fixture(id).is_some(), "missing {id}");
-        }
-
         let p_lens = delve("the_sunken_lens").delve().unwrap();
         for id in [
             "the_sunken_lens/gallery_grate_0",
@@ -2372,43 +2380,14 @@ mod tests {
         assert_eq!(p_lens.drops.len(), 1);
         assert_eq!(p_lens.stairs.len(), 1);
 
-        let p_reliquary = delve("ash_censer_reliquary").delve().unwrap();
-        for id in [
-            "ash_censer_reliquary/grate_0",
-            "ash_censer_reliquary/key_source_0",
-            "ash_censer_reliquary/keyed_door_0",
-            "ash_censer_reliquary/sump_chest_0",
-            "ash_censer_reliquary/barred_return_0",
-            "ash_censer_reliquary/climax_reliquary",
-        ] {
-            assert!(p_reliquary.fixture(id).is_some(), "missing {id}");
-        }
-        assert_eq!(p_reliquary.stairs.len(), 2, "double-flight stair");
-        assert_eq!(p_reliquary.sumps.len(), 1, "optional flooded sump");
-
-        // Verify all 6 `#385` spatial beats across the 3 delves:
-        // seen-goal, seen-key, lock-key, barred-return, drop-in, gallery.
-        let has_tag = |p: &DelvePlan, tag: &str| {
-            p.graph
-                .links
-                .iter()
-                .any(|l| l.tags.iter().any(|t| t == tag))
-        };
-        assert!(has_tag(p_cistern, "seen-goal"));
-        assert!(has_tag(p_reliquary, "seen-key"));
-        assert!(p_cistern.graph.patterns.contains(&Pattern::LockKey));
-        assert!(p_reliquary.graph.patterns.contains(&Pattern::LockKey));
-        assert!(p_cistern.graph.patterns.contains(&Pattern::BarredReturn));
+        // The spatial beats of `#385` that are left: barred-return, drop-in, gallery.
         assert!(p_lens.graph.patterns.contains(&Pattern::BarredReturn));
-        assert!(p_reliquary.graph.patterns.contains(&Pattern::BarredReturn));
         assert!(p_lens.graph.patterns.contains(&Pattern::DropIn));
         assert!(p_lens.graph.patterns.contains(&Pattern::Gallery));
-        assert!(p_reliquary.graph.patterns.contains(&Pattern::Gallery));
     }
 
     /// Separated-player escape proof: from EVERY forward-reachable room in all
-    /// 3 delves (explicitly including the Sunken Lens's `Drop` landing and Reliquary's
-    /// `key_room` and flooded sump), a single solo player can reach `entrance`
+    /// delves (explicitly including the Sunken Lens's `Drop` landing), a single solo player can reach `entrance`
     /// without reversing any `Drop` and without another player present.
     #[test]
     fn solo_player_escapes_every_room_of_every_delve() {
@@ -2425,60 +2404,11 @@ mod tests {
                 );
             }
         }
-        // Explicitly assert the Lens's drop landing and Reliquary's key_room + sump.
+        // Explicitly assert the Lens's drop landing.
         let of = |id: &str| delves.iter().find(|w| w.id() == id).and_then(|w| w.delve()).unwrap();
         let lens = of("the_sunken_lens");
         let drop_landing = lens.drops[0].to_room;
         assert!(solo_can_escape(&lens.graph, drop_landing));
-
-        let reliquary = of("ash_censer_reliquary");
-        let key_room = reliquary
-            .graph
-            .links
-            .iter()
-            .find_map(|l| match l.kind {
-                LinkKind::Locked { key_room } => Some(key_room),
-                _ => None,
-            })
-            .expect("reliquary lock-key");
-        let sump_room = reliquary.sumps[0].room;
-        assert!(solo_can_escape(&reliquary.graph, key_room));
-        assert!(solo_can_escape(&reliquary.graph, sump_room));
-    }
-
-    /// Flooded sump optionality & swim-out proof for Ash-Censer Reliquary:
-    /// main path bypasses the pool completely, pool water depth floats a swimmer,
-    /// and the dry swim-out ramp exits well within `<= 12 s` (and `breath_s: 30`).
-    #[test]
-    fn reliquary_flooded_sump_is_optional_and_swims_out_within_breath() {
-        let path = solvane_base::repo::data().join("world/veridia/delves.json");
-        let delves = Warren::delves_flat(&path, 55.0).unwrap();
-        let w = delves.iter().find(|w| w.id() == "ash_censer_reliquary").unwrap();
-        let plan = w.delve().unwrap();
-        assert_eq!(w.file().pools.len(), 1);
-        let pool = &w.file().pools[0];
-        let sump = &plan.sumps[0];
-        let water_depth = pool.level - sump.center[1];
-        assert!(water_depth >= 1.4, "expected swimmable sump depth, got {water_depth:.2} m");
-        // Dry swim-out ramp exits onto dry carved floor well within 12 s (breath_s = 30 s).
-        assert!(w
-            .dry_floor_below(
-                [sump.escape_at[0], sump.escape_at[1] + 1.6, sump.escape_at[2]],
-                3.5
-            )
-            .is_some());
-        let dist = flat::dist(sump.escape_at, sump.center);
-        let max_swim_s = (sump.radius_m + dist) / CONSERVATIVE_SWIM_MPS;
-        assert!(
-            max_swim_s <= MAX_SUMP_SWIM_S && max_swim_s < 30.0,
-            "sump swim-out took {max_swim_s:.2} s"
-        );
-        // Optional sump chest sits on dry carved floor outside the water pool.
-        let chest = plan.fixture("ash_censer_reliquary/sump_chest_0").unwrap();
-        assert!(w.water_level(chest.at[0], chest.at[2]).is_none());
-        assert!(w
-            .dry_floor_below([chest.at[0], chest.at[1] + 1.6, chest.at[2]], 3.5)
-            .is_some());
     }
 
     #[test]

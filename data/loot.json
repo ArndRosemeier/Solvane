@@ -452,7 +452,9 @@
       "burial_guard": "bones",
       "captain_rook_thornwall": "longsword_1h",
       "cinderwick_town_guard": "club",
-      "cistern_warden": "gnoll_guards",
+      "cistern_warden": "hammer_1h",
+      "weir_breaker": "hammer_1h",
+      "stone_hauler": "quarterstaff",
       "cliff_bandit_bowman": "recurve",
       "cliff_bandit_chief": "scimitar",
       "cliff_bandit_cutthroat": "sword_1h",
@@ -4445,6 +4447,7 @@
     {"id": "bellspindle_amulet", "name": "Bellspindle's Dewdrop", "source": "bellspindle", "base": "amulet", "rarity": "rare", "ilvl": 5, "material": "Amber on silk", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
     {"id": "red_whorl_amulet", "name": "Red Whorl's Amber Tear", "source": "red_whorl", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "Amber on silk", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
     {"id": "grey_latch_torc", "name": "Grey Latch's Fang", "source": "grey_latch", "base": "torc", "rarity": "rare", "ilvl": 5, "material": "Twisted hide and bone", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "warden_nosegay", "name": "The First Warden’s Nosegay", "source": "reliquary_warden", "base": "amulet", "rarity": "rare", "ilvl": 25, "material": "Twelve herbs in a bronze beak, one of them still green", "locked": [{"stat": "max_hp", "share": 0.5}, {"stat": "res", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
     {"id": "matriarch_third_lid", "name": "The Matriarch's Third Lid", "source": "basalt_matriarch", "base": "amulet", "rarity": "rare", "ilvl": 19, "material": "A lens of grey horn, clear when held to the light", "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "res", "share": 0.4}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "sustain"]},
     {"id": "heatherback_torc", "name": "Heatherback's Winter Torc", "source": "heatherback", "base": "torc", "rarity": "rare", "ilvl": 8, "material": "Twisted hide and bone", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]}
   ]

@@ -112,6 +112,9 @@ impl Dwellers {
             world.set_anim_graph(body, self.models.graph(&d.model))?;
             world.report(format!("dweller_{}", d.model), format!("{:.2?}", d.at));
             self.models.show_doing(world, body, &d.model, self.doing.hung(d.roof.is_some()))?;
+            if let Some(smoke) = self.rules.mobs.sources.kinds.get(&d.creature).and_then(|s| s.smoke.as_ref()) {
+                world.local_fog_mut().spawn(solvane_game::nests_shown::smoke_pool(d.at, smoke.radius_m))?;
+            }
             self.bodies.push((body, FxBody::default()));
         }
         world.report("dwellers", self.all.len());

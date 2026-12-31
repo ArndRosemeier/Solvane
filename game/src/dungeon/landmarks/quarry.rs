@@ -624,18 +624,23 @@ fn halls(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         ("grey_court", [-0.05, 0.12]),
         ("grey_court", [0.45, -0.35]),
     ];
-    for (id, [u, v]) in shafts {
-        let room = Hall::of(w, id)?;
-        let mut at = Vec3::new(u * room.half.x, 3., v * room.half.z);
-        while w.drawn_open(room.world(at).to_array()) > 0. && at.y < room.half.y + 3. {
-            at.y += 0.1;
-        }
-        let lit = room.world(at - Y * 0.9);
-        out.1.push(Lamp::spot(lit, Vec3::new(0.16, -1., 0.1), 34., rgb(255, 246, 230), 2600., 34.));
-        out.1.push(Lamp::point(lit - Y * (at.y * 0.55), rgb(196, 212, 240), 11., 24.));
-        finish(shaft(rng)?, vec![room.place(at, 0.)], out)?;
+    for (id, at) in shafts {
+        daylight(w, id, at, rng, out)?;
     }
     Ok(())
+}
+
+/// A shaft the giants cut up to the day, over the spot `[u, v]` of a room.
+fn daylight(w: &Warren, id: &str, [u, v]: [f32; 2], rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
+    let room = Hall::of(w, id)?;
+    let mut at = Vec3::new(u * room.half.x, 3., v * room.half.z);
+    while w.drawn_open(room.world(at).to_array()) > 0. && at.y < room.half.y + 3. {
+        at.y += 0.1;
+    }
+    let lit = room.world(at - Y * 0.9);
+    out.1.push(Lamp::spot(lit, Vec3::new(0.16, -1., 0.1), 34., rgb(255, 246, 230), 2600., 34.));
+    out.1.push(Lamp::point(lit - Y * (at.y * 0.55), rgb(196, 212, 240), 11., 24.));
+    finish(shaft(rng)?, vec![room.place(at, 0.)], out)
 }
 
 /// Half a pillar's width once it was squared up.

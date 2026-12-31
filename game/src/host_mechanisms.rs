@@ -672,6 +672,7 @@ impl Keepers {
             HazardKind::Gust => (None, "gust"),
             HazardKind::Current => (None, "current"),
             HazardKind::Censer => (None, "blight_censer"),
+            HazardKind::Mire => (None, "deep_mud"),
             HazardKind::PyreAsh => (None, "choking_ash"),
             HazardKind::BlightMist => (Some(self.mist?), "glasshouse_mist"),
             HazardKind::FalseSanctuary { .. } => (Some(self.prayer?), "false_sanctuary"),
@@ -1337,6 +1338,7 @@ impl Host {
         self.tend_votives(&live);
         let mut warnings: Vec<(PlayerId, String, String)> = Vec::new();
         let mut hits = Vec::new();
+        let mut muddy = Vec::new();
         let mut evaluated = 0u64;
 
         let keepers = self.keepers();
@@ -1393,6 +1395,10 @@ impl Host {
                     }
                     // A gust carries people (`host_gust.rs`) and hurts nobody.
                     solvane_areas::dungeon::HazardPhase::Active(_) if zone.spec.push.is_some() => {}
+                    // Deep mud holds people back (`host_mire.rs`) and hurts nobody.
+                    solvane_areas::dungeon::HazardPhase::Active(_) if zone.spec.kind == HazardKind::Mire => {
+                        muddy.extend(wading(&self.fight, &live, &zone.spec));
+                    }
                     solvane_areas::dungeon::HazardPhase::Active(_) => {
                         zone.damage_accum_s += dt;
                         if zone.damage_accum_s >= HAZARD_DAMAGE_TICK_S {
@@ -1414,6 +1420,7 @@ impl Host {
             }
         }
         self.mechanisms.hazard_ticks += evaluated;
+        self.hold_in_mud(&muddy);
         for (who, hazard_id, site) in warnings {
             self.emit(Event::HazardWarning {
                 who,
@@ -2205,6 +2212,9 @@ impl Host {
 
 #[path = "host_gust.rs"]
 mod gust;
+#[path = "host_mire.rs"]
+mod mire;
+use mire::wading;
 
 #[cfg(test)]
 #[path = "host_steam_tests.rs"]

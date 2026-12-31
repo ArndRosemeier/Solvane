@@ -1,48 +1,21 @@
 {
  "camps": [
-  {
-   "id": "amber_weir_cistern_room_1",
-   "name": "Weir-Sluice Cistern",
-   "at": [2184.5579, -552.8812],
-   "y": -0.5005741,
-   "patrol": {
-    "route": [[0, 0], [7.838623, -2.4075317], [11.40918, -2.6605225], [14.821777, -3.4274902], [16.680908, -4.1591797]],
-    "pause_s": [2, 6],
-    "floors": [-0.5757425, -0.4801947, -0.4340731, -0.41246945, -0.43045688]
-   },
-   "mobs": [{"creature": "redjaw_scout", "level": 9, "at": [0, 0], "yaw_deg": 0}, {"creature": "lumen_slime", "level": 9, "at": [0, 2.2], "yaw_deg": 0}]
-  },
-  {
-   "id": "amber_weir_cistern_room_2",
-   "name": "Weir-Sluice Cistern",
-   "at": [2213.1782, -561.67163],
-   "y": -0.5005741,
-   "patrol": {
-    "route": [[0, 0], [-7.4467773, 2.2871704], [-10.543945, 4.0820312], [-13.798584, 5.362915], [-16.235596, 5.9105835]],
-    "pause_s": [2, 6],
-    "floors": [-0.5190841, -0.52228594, -0.47681135, -0.41246945, -0.42820823]
-   },
-   "mobs": [{"creature": "redjaw_scout", "level": 10, "at": [0, 0], "yaw_deg": 0}, {"creature": "redjaw_scryer", "level": 10, "at": [0, 2.2], "yaw_deg": 0}]
-  },
-  {
-   "id": "amber_weir_cistern_room_3",
-   "name": "Weir-Sluice Cistern",
-   "at": [2251.6846, -583.5937],
-   "y": -0.5005741,
-   "mobs": [
-    {"creature": "redjaw_scryer", "level": 11, "at": [-0.9314234, -0.75660455], "yaw_deg": -39.087303},
-    {"creature": "redjaw_scout", "level": 11, "at": [0.9314234, 0.75660455], "yaw_deg": -39.087303}
-   ]
-  },
-  {
-   "id": "amber_weir_cistern_guardian",
-   "name": "Weir-Sluice Cistern",
-   "at": [2231.5676, -538.03564],
-   "y": -0.5005741,
-   "mobs": [
-    {"creature": "cistern_warden", "level": 12, "at": [0, 0], "yaw_deg": -65.000015},
-    {"creature": "lumen_slime", "level": 11, "at": [0.6761889, 1.4500927], "yaw_deg": -65.000015}
-   ]
-  }
+  {"id": "amber_weir_cistern_room_0", "name": "Weir-Sluice Cistern", "at": [2208.74, -524.52], "y": -0.5, "mobs": [{"creature": "redjaw_scout", "level": 9, "at": [0, 0], "yaw_deg": 283.7}, {"creature": "redjaw_pup", "level": 8, "at": [-0.77, 2.13], "yaw_deg": 264.0}]},
+  {"id": "amber_weir_cistern_room_1", "name": "Weir-Sluice Cistern", "at": [2171.5, -571.26], "y": -3.0, "mobs": [{"creature": "weir_breaker", "level": 9, "at": [-0.42, -0.91], "yaw_deg": 311.7}, {"creature": "weir_breaker", "level": 9, "at": [0.42, 0.91], "yaw_deg": 278.3}]},
+  {"id": "amber_weir_cistern_room_3", "name": "Weir-Sluice Cistern", "at": [2257.2, -591.91], "y": -5.5, "mobs": [{"creature": "war_hyena", "level": 10, "at": [0, 0], "yaw_deg": 295.0}]},
+  {"id": "amber_weir_cistern_room_3_far", "name": "Weir-Sluice Cistern", "at": [2265.1, -599.57], "y": -5.5, "mobs": [{"creature": "war_hyena", "level": 10, "at": [0, 0], "yaw_deg": 311.7}]},
+  {"id": "amber_weir_cistern_guardian", "name": "Weir-Sluice Cistern", "at": [2241.54, -542.68], "y": -3.0, "mobs": [{"creature": "cistern_warden", "level": 12, "at": [0, 0], "yaw_deg": 295.0}]}
+ ],
+ "crews": [
+  {"id": "weir_gang",
+   "name": "The Undercutter’s gang",
+   "calls": false,
+   "home": {"at": [2208.62, -3.0, -582.5], "mobs": [{"creature": "weir_breaker", "level": 10, "at": [-2.8, -2.45], "yaw_deg": 193.7}, {"creature": "redjaw_scout", "level": 10, "at": [0.73, -3.65], "yaw_deg": 226.8}]},
+   "pairs": [
+    {"id": "haul", "round": [[2205.0, -3.0, -580.81], [2200.47, -3.0, -578.7], [2185.06, -3.0, -571.52], [2178.26, -3.0, -568.12], [2180.22, -3.0, -558.23], [2186.99, -3.0, -543.73], [2194.5, -0.5, -532.34], [2199.91, -0.5, -529.01]], "pause_s": [2, 4], "rest_s": 25, "hauls": {"load": "assets/props/weir/prop_hauled_block.glb", "from": 3, "to": 7}, "mobs": [{"creature": "stone_hauler", "level": 10, "at": [0, 0], "yaw_deg": 0}, {"creature": "redjaw_scout", "level": 9, "at": [1.2, 2.0], "yaw_deg": 0}]},
+    {"id": "watch", "round": [[2212.82, -3.0, -580.6], [2216.78, -3.0, -586.31], [2219.92, -3.0, -586.67], [2229.57, -5.5, -586.09], [2240.04, -5.5, -586.12], [2247.29, -5.5, -589.5]], "pause_s": [4, 9], "rest_s": 60, "mobs": [{"creature": "weir_breaker", "level": 10, "at": [0, 0], "yaw_deg": 0}, {"creature": "redjaw_scout", "level": 9, "at": [1.4, 1.8], "yaw_deg": 0}]},
+    {"id": "haul_two", "from": "normal", "round": [[2205.0, -3.0, -580.81], [2200.47, -3.0, -578.7], [2185.06, -3.0, -571.52], [2178.26, -3.0, -568.12], [2180.22, -3.0, -558.23], [2186.99, -3.0, -543.73], [2194.5, -0.5, -532.34], [2199.91, -0.5, -529.01]], "pause_s": [2, 4], "rest_s": 70, "hauls": {"load": "assets/props/weir/prop_hauled_block.glb", "from": 3, "to": 7}, "mobs": [{"creature": "stone_hauler", "level": 10, "at": [0, 0], "yaw_deg": 0}, {"creature": "weir_breaker", "level": 9, "at": [1.2, 2.0], "yaw_deg": 0}]}
+   ],
+   "at_loss": {"do": "carry", "way": [[2205.0, -3.0, -580.81], [2200.47, -3.0, -578.7], [2185.06, -3.0, -571.52], [2178.26, -3.0, -568.12], [2180.22, -3.0, -558.23], [2186.99, -3.0, -543.73], [2194.5, -0.5, -532.34], [2199.91, -0.5, -525.48], [2193.5, -0.5, -520.28], [2158.16, 13.0, -503.8]], "goods": ["weir_gang_trunk"]}}
  ]
 }

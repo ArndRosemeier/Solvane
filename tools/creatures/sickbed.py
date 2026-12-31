@@ -10,7 +10,6 @@ back) to game/assets/props/veyn/, and game/assets/creatures/creature_sickbed.glb
 import numpy as np
 from PIL import Image
 
-import shrouded
 import thing_body
 
 ROWS, COLS = 118, 64
@@ -116,10 +115,16 @@ def pictures(somebody):
     return albedo, Image.fromarray(((n * 0.5 + 0.5) * 255).astype("uint8"))
 
 
+def normals(p):
+    n = np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1))
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
+    return n if n[p.shape[0] // 2, p.shape[1] // 2, 1] > 0 else -n
+
+
 def main():
     for name, somebody in (("prop_sickbed", True), ("prop_pallet", False)):
         p, u, v = shape(somebody)
-        shrouded.write_grid(name, "veyn", p, shrouded.normals(p, False), u, v, pictures(somebody), "sheet", "sickbed.py")
+        thing_body.sheet(f"veyn/{name}", "sheet", p, normals(p), np.stack([v, u], -1), pictures(somebody), 0.94, __file__)
     thing_body.main("veyn/prop_sickbed", "creature_sickbed")
 
 

@@ -66,6 +66,8 @@ pub struct MobArms {
     root: PathBuf,
     looks: ItemLooks,
     shelf: Shelf<Kind, Ready>,
+    /// What they carry on their backs.
+    pub hauls: crate::hauls::HaulsShown,
 }
 
 impl MobArms {
@@ -74,6 +76,7 @@ impl MobArms {
             root: root.to_path_buf(),
             looks,
             shelf: Shelf::default(),
+            hauls: crate::hauls::HaulsShown::new(root),
         }
     }
 

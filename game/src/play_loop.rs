@@ -2280,6 +2280,7 @@ impl PlayLoop {
         }
         parts.mark(world, "dungeons furnished");
         dungeons.nest_walls.update(world, &host)?;
+        dungeons.smoke.update(world, &host)?;
         let hinges = &mut dungeons.hinges;
         hinges.update(world, &towns, &host, frame.dt)?;
         // These demos walk through a closed entrance. Use the same request as the talk key.
@@ -2948,11 +2949,20 @@ impl PlayLoop {
             Self::mob_animation(world, frame, creature_models, mb, m, f, &o, alive, u, unit, demo, camp_shot, keep_walk, camp_acts_seen, host, &mut patrol_walk_frames, &mut patrol_walk_stalls, speed, camp_fires, mob_states_seen)?;
             mb.rungs.show(world, mb.entity, &cm.climbs, scale)?;
         }
-
+        Self::hauls(world, host, mob_bodies, creature_models, mob_arms)?;
         parts.mark(world, "mobs");
         self.patrol_walk_frames = patrol_walk_frames;
         self.patrol_walk_stalls = patrol_walk_stalls;
         Ok(MobsOut { mobs_held, viewer_level })
+    }
+
+    /// What crews carry on their backs.
+    fn hauls(world: &mut World, host: &Host, bodies: &BTreeMap<UnitId, MobBody>, models: &CreatureModels, arms: &mut solvane_game::mob_arms::MobArms) -> EngineResult<()> {
+        arms.hauls.update(world, host, |u| {
+            let (b, grow) = (bodies.get(&u)?, host.mob(u)?.body_scale(host.rules()));
+            let cm = &models.models[&b.model];
+            Some(solvane_game::hauls::Carrier { entity: b.entity, model: &cm.model, feet: b.feet, yaw_deg: b.heading.deg(), height_m: cm.height_m * grow, scale: cm.scale * grow })
+        })
     }
 
     /// Where the living ones are that drink the light of the lamps, and whether they wait.

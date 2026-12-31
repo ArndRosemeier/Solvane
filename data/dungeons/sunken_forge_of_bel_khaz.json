@@ -4,14 +4,16 @@
   "name": "The Sunken Forge of Bel-Khaz",
   "place": "sunken_forge_of_bel_khaz",
   "seed": 411803,
-  "lookouts": [["great_shaft","brake_house"],["great_shaft","scrap_turn"]],
+  "lookouts": [["great_shaft", "brake_house"], ["great_shaft", "scrap_turn"]],
   "site": {"yard": {"at": [9680, 119, -140], "radius_m": 6, "wall_steep": 2.5}, "gorge": {"from": [9658, 123, -140], "to": [9680, 119, -140], "width_m": [10, 12], "wall_steep": 2.5}},
-  "entrances": [{"tunnel": "ore_trace", "name": "Bel-Khaz · Ore Gantry"}],
+  "entrances": [
+    {"tunnel": "ore_trace", "name": "Bel-Khaz · Ore Gantry"}
+  ],
   "wings": [
-    {"name": "Upper Ore-Hoist & Slag Tunnels", "lining": "cold_slag", "build": { "way": { "section": "trapeze" }, "rock": { "bed_m": 1.6, "joint_m": 3.2, "jut": 0.9 } }, "levels": [18, 22], "pieces": ["ore_trace", "slag_chute", "reclaim", "great_shaft", "scrap_turn", "cable_shed", "overhead_run", "brake_house", "cart_incline", "crusher_drift"]},
-    {"name": "The Clockwork Sluice-Gates", "lining": "machine_iron", "build": { "room": { "plan": "box", "roof": "barrel", "spring": 0.35 }, "way": { "section": "round" }, "rock": { "kind": "dressed", "bed_m": 3, "joint_m": 3.5, "wear": 0 } }, "levels": [21, 25], "pieces": ["wheelhouse", "line_shaft", "steam_bays", "cold_rail", "refuge", "refuge_nook", "valve_ledger", "pressure_main", "tool_crib", "locksmith", "bleed", "vent_return"]},
-    {"name": "The Great Crucible Floor", "build": { "room": { "plan": "box", "roof": "steps", "spring": 0.45, "steps": 3 }, "way": { "section": "trapeze" }, "rock": { "kind": "dressed", "bed_m": 1.6, "joint_m": 3.2, "wear": 0.04 } }, "levels": [24, 28], "pieces": ["furnace_rail", "bottom_drift", "long_gallery", "mold_walk", "service_gate", "mold_rail", "one", "hot_lip", "two", "ladle", "assay", "quench", "three", "south_bed", "four", "retreat_ramp", "north_bed"]},
-    {"name": "The Magma-Heart Foundry", "lining": "ember_rift", "build": { "room": { "plan": "octagon", "roof": "steps", "spring": 0.4, "steps": 4 }, "way": { "section": "steps" }, "rock": { "kind": "columns", "bed_m": 1.6, "joint_m": 2.6, "jut": 0.7 } }, "levels": [27, 30], "pieces": ["casting_shelves", "bucket_line", "anvil", "hammer_road", "return", "ember_stair", "bell_stair"]}
+    {"name": "Upper Ore-Hoist & Slag Tunnels", "lining": "cold_slag", "build": {"way": {"section": "trapeze"}, "rock": {"bed_m": 1.6, "joint_m": 3.2, "jut": 0.9}}, "levels": [18, 22], "pieces": ["ore_trace", "slag_chute", "reclaim", "great_shaft", "scrap_turn", "cable_shed", "overhead_run", "brake_house", "cart_incline", "crusher_drift", "winders_room", "winders_way", "winders_stair"]},
+    {"name": "The Clockwork Sluice-Gates", "lining": "machine_iron", "build": {"room": {"plan": "box", "roof": "barrel", "spring": 0.35}, "way": {"section": "round"}, "rock": {"kind": "dressed", "bed_m": 3, "joint_m": 3.5, "wear": 0}}, "levels": [21, 25], "pieces": ["wheelhouse", "line_shaft", "steam_bays", "cold_rail", "refuge", "refuge_nook", "valve_ledger", "pressure_main", "tool_crib", "locksmith", "bleed", "vent_return", "crawl", "skim", "crawl_down", "tailrace", "cooling_pool", "cooling_basin", "overflow", "flue_main"]},
+    {"name": "The Great Crucible Floor", "build": {"room": {"plan": "box", "roof": "steps", "spring": 0.45, "steps": 3}, "way": {"section": "trapeze"}, "rock": {"kind": "dressed", "bed_m": 1.6, "joint_m": 3.2, "wear": 0.04}}, "levels": [24, 28], "pieces": ["furnace_rail", "bottom_drift", "long_gallery", "mold_walk", "service_gate", "mold_rail", "one", "hot_lip", "two", "ladle", "assay", "quench", "three", "south_bed", "four", "retreat_ramp", "north_bed", "lamp_room", "prentice_door", "flue_gallery", "flue_rail", "flue_lip", "flue_ladle", "flue_ramp"]},
+    {"name": "The Magma-Heart Foundry", "lining": "ember_rift", "build": {"room": {"plan": "octagon", "roof": "steps", "spring": 0.4, "steps": 4}, "way": {"section": "steps"}, "rock": {"kind": "columns", "bed_m": 1.6, "joint_m": 2.6, "jut": 0.7}}, "levels": [27, 30], "pieces": ["casting_shelves", "bucket_line", "anvil", "hammer_road", "return", "ember_stair", "bell_stair", "customers_room", "customers_door", "flue_bucket", "flue_hammer"]}
   ],
   "fittings": [
     {"kind": "mark", "id": "khaz_docket", "at": [9778, 108.8, -201], "yaw": -20, "name": "Docket · Twelve nursery lamps, stamped with an open hand", "label": "Rub the freight docket", "on": "crate"},
@@ -19,10 +21,6 @@
     {"kind": "mark", "id": "khaz_pattern", "at": [9898, 39, 166], "label": "Take a cast of the lamp mold", "name": "Lamp mold · A smith’s hammer stamped over the open hand"},
     {"kind": "mark", "id": "khaz_furnace_clutch", "at": [9727, 97, -13], "label": "Engage the furnace stop", "name": "Furnace rail clutch", "lever": 90},
     {"kind": "door", "id": "khaz_service", "at": [9837, 100, -54], "yaw": 0, "name": "Rust-Spanner’s Sluice-Key", "key": "khaz_sluice_key", "boss": "foreman_rust_spanner", "open": "Turn the Sluice-Key", "shut": "Locked. Foreman Rust-Spanner never lends out the Sluice-Key."},
-    {"kind": "mark", "id": "khaz_feed0", "at": [9908, 88, 9], "name": "Cold feed", "label": "Open the cold feed", "lever": 180, "pull": "wheel"},
-    {"kind": "door", "id": "khaz_lock0", "at": [9934, 81, 62], "yaw": 90, "name": "Cold feed", "key": "khaz_feed0", "shut": "Frost on the iron. The cold feed has to run first.", "says": "Cold water hammers through the pipes, and the frosted gate opens."},
-    {"kind": "mark", "id": "khaz_feed1", "at": [9900, 81, 69], "name": "Hot feed", "label": "Open the hot feed", "lever": 180, "pull": "wheel"},
-    {"kind": "door", "id": "khaz_lock1", "at": [9942, 81, 62], "yaw": 90, "name": "Hot feed", "key": "khaz_feed1", "look": "portcullis", "shut": "Too hot to touch. The hot feed has to run first.", "says": "Steam lifts the second gate."},
     {"kind": "cache", "look": "strongbox", "id": "khaz_scrap_cache", "at": [9829, 116, -156], "name": "Broken Escapement", "yaw": -90},
     {"kind": "cache", "look": "tin", "id": "khaz_refuge_cache", "at": [9740, 104, -49], "name": "Silver Earplugs", "yaw": 180},
     {"kind": "cache", "look": "crate", "id": "khaz_safe_cache", "at": [9873, 100, -107], "name": "Brass Punch", "yaw": -90},
@@ -38,9 +36,28 @@
     {"kind": "vent", "id": "khaz_vent_4", "at": [9907, 81, 66], "radius": 3.8, "period": 9, "damage": 14, "refuge": [9899, 81, 63]},
     {"kind": "vent", "id": "khaz_vent_5", "at": [9816, 74, 45], "radius": 3.5, "period": 8, "damage": 15, "refuge": [9817, 74, 53]},
     {"kind": "vent", "id": "khaz_vent_6", "at": [9770, 64, 119], "radius": 4, "period": 9, "damage": 15, "refuge": [9778, 64, 110]},
-    {"kind": "vent", "id": "khaz_vent_7", "at": [9914, 39, 154], "radius": 4, "period": 8, "damage": 18, "refuge": [9906, 39, 154]}
+    {"kind": "vent", "id": "khaz_vent_7", "at": [9914, 39, 154], "radius": 4, "period": 8, "damage": 18, "refuge": [9906, 39, 154]},
+    {"kind": "door", "id": "khaz_lock0", "opens": "hand", "look": "portcullis", "handle": {"at": [9931.4, 81, 60.4], "yaw": 90, "pull": "wheel"}, "at": [9934, 81, 62], "yaw": 90, "name": "Assay gate", "open": "Run cold water down the gate", "shut": "The gate is red hot and has swollen fast. The wheel beside it is marked with three wavy lines, and so is every bucket in the hall.", "says": "Cold water runs down the bars and leaves as steam. The gate shrinks a thumb’s width, and that is all it needed."},
+    {"kind": "door", "id": "khaz_lock1", "at": [9942, 81, 62], "yaw": 90, "name": "assayer’s key", "key": "khaz_assay_key", "opens": "key", "carried_by": [{"camp": "khaz_pourers", "mob": 0}], "shut": "The assayer’s lock. One of the dead who pour the metal still has the key on their belt, and still pats it as they walk.", "says": "The key fits as if somebody had oiled the lock this morning."},
+    {"kind": "secret", "is": "wall", "id": "khaz_winders_wall", "at": [9831.08, 116.0, -140.47], "yaw": 189, "clues": ["clean_joint", "draught"], "open": "Push the plate with no rivets", "says": "The plate swings in on oil that is six hundred years old and still good. Behind it something very large goes round."},
+    {"kind": "secret", "is": "wall", "id": "khaz_winders_foot", "at": [9816.28, 101.14, -90.97], "yaw": 48, "clues": ["footprints", "draught"], "open": "Lean on the ash-black wall", "says": "The wall gives. The footprints in the ash go up a stair, and none of them come back."},
+    {"kind": "secret", "is": "wall", "id": "khaz_lamp_wall", "at": [9837.0, 97.0, 12.0], "yaw": 180, "clues": ["light", "scratches"], "open": "Push the low stones", "says": "The stones were set by somebody small, or somebody in a hurry. There is light behind them."},
+    {"kind": "secret", "is": "wall", "id": "khaz_crawl_wall", "at": [9881.25, 99.28, -97.35], "yaw": 235, "clues": ["draught", "scratches"], "open": "Pull the tin sheet aside", "says": "A sheet of tin, painted to look like rock by somebody who has never looked at rock."},
+    {"kind": "secret", "is": "wall", "id": "khaz_crawl_foot", "at": [9904.65, 88.0, -23.72], "yaw": 351, "clues": ["footprints", "clean_joint"], "open": "Lean on the painted tin", "says": "The tin falls over with a noise like a kitchen. Somebody has written THIS WAY UP on the back."},
+    {"kind": "secret", "is": "wall", "id": "khaz_tail_wall", "at": [9686.24, 102.75, -67.81], "yaw": 120, "clues": ["draught", "footprints"], "open": "Push where the wall sweats", "says": "The stone comes away wet and cold. It’s the first cold thing in this forge."},
+    {"kind": "secret", "is": "wall", "id": "khaz_overflow_wall", "at": [9721.01, 97.0, -114.76], "yaw": 93, "clues": ["clean_joint", "draught"], "open": "Push the damp stones", "says": "Water has been behind here for a long time, and people before the water."},
+    {"kind": "secret", "is": "wall", "id": "khaz_customer_wall", "at": [9944.46, 39.0, 152.0], "yaw": 270, "clues": ["light", "clean_joint"], "open": "Push the open hand", "says": "An open hand is cut into the stone, at the height where a tall guest would lay their own. The wall moves aside for it."},
+    {"kind": "cache", "look": "trunk", "id": "khaz_winders_cache", "at": [9840, 116, -126], "name": "What the Winders Are Owed", "yaw": 300},
+    {"kind": "cache", "look": "crate", "id": "khaz_lamp_cache", "at": [9831.5, 97, 30.5], "name": "The Twelfth Lamp", "yaw": 140},
+    {"kind": "cache", "look": "sack", "id": "khaz_skim_cache", "at": [9908, 94, -61.5], "name": "Rust-Spanner’s Rounding Errors", "yaw": 310},
+    {"kind": "cache", "look": "casket", "id": "khaz_cooling_cache", "at": [9662, 100, -62.5], "name": "Set Down to Wash Their Hands", "yaw": 50},
+    {"kind": "cache", "look": "coffer", "id": "khaz_customer_cache", "at": [9961.5, 39, 156], "name": "Paid in Advance", "yaw": 230},
+    {"kind": "secret", "is": "stone", "id": "khaz_brake_stone", "at": [9708, 113, -190], "yaw": 60, "open": "Pull the loose brick", "name": "A Brakeman’s Tobacco Money"},
+    {"kind": "secret", "is": "writing", "id": "khaz_winders_writing", "at": [9826.4, 116, -124], "yaw": 90, "open": "Read the scratches", "name": "Two hundred turns a shift. We stopped counting the shifts."}
   ],
-  "pools": [],
+  "pools": [
+    {"id": "cooling_water", "at": [9664, -53], "level": 99.72, "radius_m": 4.5}
+  ],
   "lava": [
     {"id": "slag_two", "points": [[9907.08, 81, 77.31], [9895.1, 81, 83.95], [9887.83, 81, 70.83], [9877.6, 81, 76.5]], "width_m": 3.8, "lip": [9909.01, 84.1, 76.24]},
     {"id": "slag_three", "points": [[9802.17, 74, 31.58], [9805.38, 74, 26.63], [9821.15, 74, 36.87], [9827.52, 74, 27.06]], "width_m": 3.8, "lip": [9801.02, 77.1, 33.34]},
@@ -95,6 +112,31 @@
     {"id": "hammer_road", "kind": "tunnel", "points": [[9848, 53, 113], [9862, 53, 109], [9908, 39, 117], [9907, 39, 139], [9907, 39, 158]], "width_m": 11, "height_m": 5},
     {"id": "return", "kind": "chamber", "at": [9800, 52, 180], "size": [14, 10, 15], "yaw_deg": 0, "pillars": []},
     {"id": "ember_stair", "kind": "tunnel", "points": [[9907, 39, 158], [9872, 39, 163], [9838, 48, 189], [9800, 52, 180]], "width_m": 6, "height_m": 5},
-    {"id": "bell_stair", "kind": "tunnel", "points": [[9800, 52, 180], [9789, 52, 168], [9772, 64, 136], [9778, 64, 114]], "width_m": 6, "height_m": 5}
+    {"id": "bell_stair", "kind": "tunnel", "points": [[9800, 52, 180], [9789, 52, 168], [9772, 64, 136], [9778, 64, 114]], "width_m": 6, "height_m": 5},
+    {"id": "winders_room", "kind": "chamber", "at": [9834, 116, -122], "size": [9, 7, 8], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
+    {"id": "winders_way", "kind": "tunnel", "points": [[9824, 116, -157], [9831, 116, -141], [9834, 116, -122]], "width_m": 4.2, "height_m": 4.8},
+    {"id": "winders_stair", "kind": "tunnel", "points": [[9834, 116, -122], [9819, 110.9, -118], [9812, 106.4, -106], [9813.5, 102.3, -93.5], [9819, 100, -88.5], [9826, 100, -84]], "width_m": 4.2, "height_m": 4.8},
+    {"id": "lamp_room", "kind": "chamber", "at": [9836, 97, 26], "size": [7, 5.5, 7], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
+    {"id": "prentice_door", "kind": "tunnel", "points": [[9837, 97, -10], [9837, 97, 12], [9836, 97, 26]], "width_m": 4, "height_m": 4.6},
+    {"id": "crawl", "kind": "tunnel", "points": [[9869, 100, -106], [9886, 99, -94], [9900, 96, -73], [9902, 94, -66], [9904, 94, -58]], "width_m": 4.2, "height_m": 4.6, "way": {"section": "round"}},
+    {"id": "skim", "kind": "chamber", "at": [9904, 94, -58], "size": [6.5, 5, 6.5], "pillars": [], "form": {"plan": "cave", "roof": "dome"}},
+    {"id": "crawl_down", "kind": "tunnel", "points": [[9904, 94, -58], [9908, 91, -42], [9905, 88, -26], [9901, 88, 0]], "width_m": 4.2, "height_m": 4.6, "way": {"section": "round"}},
+    {"id": "tailrace", "kind": "tunnel", "points": [[9704, 108, -77], [9690, 104, -70], [9678, 100, -63], [9668, 100, -58]], "width_m": 4.2, "height_m": 4.8},
+    {"id": "cooling_pool", "kind": "chamber", "at": [9668, 100, -58], "size": [10, 8, 9], "pillars": [], "form": {"plan": "octagon", "roof": "dome"}},
+    {"id": "cooling_basin", "kind": "chamber", "at": [9664, 98.9, -53], "size": [3.2, 5, 3.2], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+    {"id": "overflow", "kind": "tunnel", "points": [[9668, 100, -58], [9668, 100, -68], [9668, 97.5, -82], [9684, 97, -104], [9705, 97, -114], [9726, 97, -115]], "width_m": 4.2, "height_m": 4.8},
+    {"id": "customers_room", "kind": "chamber", "at": [9957, 39, 152], "size": [6.5, 5.5, 6.5], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
+    {"id": "customers_door", "kind": "tunnel", "points": [[9907, 39, 158], [9940, 39, 152], [9957, 39, 152]], "width_m": 4.2, "height_m": 4.8},
+    {"id": "flue_main", "kind": "tunnel", "points": [[9804, 102.6, -72], [9803, 102.6, -88]], "width_m": 4, "height_m": 4.6},
+    {"id": "flue_gallery", "kind": "tunnel", "points": [[9766, 99.6, -20], [9760, 99.6, -37]], "width_m": 4, "height_m": 4.6},
+    {"id": "flue_rail", "kind": "tunnel", "points": [[9771, 97, -0.5], [9767, 97, 17]], "width_m": 4, "height_m": 4.6},
+    {"id": "flue_lip", "kind": "tunnel", "points": [[9866, 92.2, -2.5], [9869, 92.2, -20]], "width_m": 4, "height_m": 4.6},
+    {"id": "flue_ladle", "kind": "tunnel", "points": [[9892, 84.5, 35], [9876, 84.5, 38]], "width_m": 4, "height_m": 4.6},
+    {"id": "flue_ramp", "kind": "tunnel", "points": [[9788.5, 69, 74.5], [9772, 69, 66]], "width_m": 4, "height_m": 4.6},
+    {"id": "flue_bucket", "kind": "tunnel", "points": [[9822, 58.5, 100.5], [9815, 58.5, 84]], "width_m": 4, "height_m": 4.6},
+    {"id": "flue_hammer", "kind": "tunnel", "points": [[9885, 46.1, 107], [9886, 46.1, 96]], "width_m": 4, "height_m": 4.6}
+  ],
+  "people": [
+    {"person": "dagna_stonelist", "at": [9739, 104, -51], "yaw_deg": 160, "levels": [18, 30]}
   ]
 }

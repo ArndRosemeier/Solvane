@@ -1,10 +1,26 @@
 {
-  "camps": [
-    {"id": "sink_clay", "name": "The Clay Shelf", "at": [1423, 2126], "y": -16, "mobs": [{"creature": "sink_light", "level": 20, "at": [0, 0], "yaw_deg": 40}, {"creature": "peat_ooze", "level": 20, "at": [-3, 3], "yaw_deg": 60}]},
-    {"id": "sink_eels", "name": "The Eel Pot", "at": [1428, 2176], "y": -21, "mobs": [{"creature": "peat_ooze", "level": 21, "at": [0, 0], "yaw_deg": 0}, {"creature": "peat_ooze", "level": 21, "at": [3, 3], "yaw_deg": -40}]},
-    {"id": "sink_floor", "name": "The Sump", "at": [1475, 2149], "y": -30, "mobs": [{"creature": "sink_light", "level": 21, "at": [0, 0], "yaw_deg": 60}, {"creature": "sink_light", "level": 22, "at": [2, -6], "yaw_deg": 30}]},
-    {"id": "sink_sleeper_camp", "name": "The Sleeper", "at": [1479, 2093], "y": -25, "mobs": [{"creature": "sink_light", "level": 22, "at": [0, 0], "yaw_deg": 0}, {"creature": "peat_ooze", "level": 21, "at": [-3, 3], "yaw_deg": 20}]},
-    {"id": "sink_jam", "name": "The Log Jam", "at": [1536, 2120], "y": -32, "mobs": [{"creature": "peat_ooze", "level": 23, "at": [0, 0], "yaw_deg": -120}, {"creature": "peat_ooze", "level": 22, "at": [-4, 2], "yaw_deg": -100}, {"creature": "sink_light", "level": 23, "at": [1, -5], "yaw_deg": -90}]},
-    {"id": "sink_mudmother", "name": "Grendis Mudmother", "at": [1609.5, 2158.1], "y": -39, "mobs": [{"creature": "grendis_mudmother", "level": 24, "at": [0, 0], "yaw_deg": -118}, {"creature": "sink_light", "level": 23, "at": [-0.3, 4.7], "yaw_deg": -118}]}
-  ]
+ "camps": [
+  {"id": "sink_root", "name": "The Root Way", "at": [1494, 2199], "y": -7.6, "mobs": [{"creature": "peat_ooze", "level": 20, "at": [0, 0], "yaw_deg": 60}]},
+  {"id": "sink_clay", "name": "The Clay Shelf", "at": [1421, 2122.8], "y": -16, "mobs": [{"creature": "false_light", "level": 20, "at": [0, 0], "yaw_deg": 50}]},
+  {"id": "sink_eels", "name": "The Eel Pot", "at": [1423.5, 2170], "y": -21, "mobs": [{"creature": "peat_ooze", "level": 21, "at": [0, 0], "yaw_deg": 60}]},
+  {"id": "sink_ledge", "name": "The Low Ledge", "at": [1470, 2140], "y": -21, "mobs": [{"creature": "peat_ooze", "level": 21, "at": [0, 0], "yaw_deg": -40}]},
+  {"id": "sink_sleeper_camp", "name": "The Sleeper", "at": [1480.5, 2091.5], "y": -25, "mobs": [{"creature": "false_light", "level": 22, "at": [0, 0], "yaw_deg": 10}]},
+  {"id": "sink_jam", "name": "The Log Jam", "at": [1533, 2115.4], "y": -32, "mobs": [{"creature": "old_swallow", "level": 23, "at": [0, 0], "yaw_deg": -90}]},
+  {"id": "sink_floor", "name": "The Sump", "at": [1473.5, 2143.6], "y": -30, "mobs": [{"creature": "false_light", "level": 21, "at": [0, 0], "yaw_deg": 80}]},
+  {"id": "sink_floor_south", "name": "The Sump", "at": [1473.2, 2156.6], "y": -30, "mobs": [{"creature": "false_light", "level": 22, "at": [0, 0], "yaw_deg": 100}]},
+  {"id": "sink_door_ooze", "name": "The Dome Door", "at": [1571, 2139], "y": -39, "mobs": [{"creature": "peat_ooze", "level": 22, "at": [0, 0], "yaw_deg": -60}]},
+  {"id": "sink_causeway", "name": "The Causeway", "at": [1587, 2137.6], "y": -39, "mobs": [{"creature": "false_light", "level": 23, "at": [0, 0], "yaw_deg": -90}]},
+  {"id": "sink_mudmother", "name": "Grendis Mudmother", "at": [1609.5, 2158.1], "y": -39, "mobs": [{"creature": "grendis_mudmother", "level": 24, "at": [0, 0], "yaw_deg": -118}, {"creature": "false_light", "level": 23, "at": [-5.9, 8.3], "yaw_deg": -118}]}
+ ],
+ "nests": [
+  {"id": "sink_blister_clay", "name": "Blister in the mud", "source": "mud_blister", "level": 20, "from": "normal", "at": [1419.6, -16, 2124.8], "yaw_deg": 70, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "peat_ooze", "level": 20, "at": [0, 0], "yaw_deg": 70}]]},
+  {"id": "sink_blister_eels", "name": "Blister in the mud", "source": "mud_blister", "level": 21, "from": "low", "at": [1427.4, -21, 2175.6], "yaw_deg": 180, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "peat_ooze", "level": 21, "at": [0, 0], "yaw_deg": 180}]]},
+  {"id": "sink_blister_eels_2", "name": "Blister in the mud", "source": "mud_blister", "level": 21, "from": "normal", "at": [1431.6, -21, 2178], "yaw_deg": 200, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "peat_ooze", "level": 21, "at": [0, 0], "yaw_deg": 200}]]},
+  {"id": "sink_blister_north", "name": "Blister in the mud", "source": "mud_blister", "level": 21, "from": "low", "at": [1476, -30, 2145.4], "yaw_deg": 90, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "peat_ooze", "level": 21, "at": [0, 0], "yaw_deg": 90}]]},
+  {"id": "sink_blister_south", "name": "Blister in the mud", "source": "mud_blister", "level": 22, "from": "normal", "at": [1475.4, -30, 2154.4], "yaw_deg": 90, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "peat_ooze", "level": 22, "at": [0, 0], "yaw_deg": 90}]]},
+  {"id": "sink_blister_south_2", "name": "Blister in the mud", "source": "mud_blister", "level": 22, "from": "high", "at": [1473.6, -30, 2159.2], "yaw_deg": 40, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "peat_ooze", "level": 22, "at": [0, 0], "yaw_deg": 40}]]},
+  {"id": "sink_blister_dome", "name": "Blister in the mud", "source": "mud_blister", "level": 22, "from": "low", "at": [1581.6, -39, 2148.6], "yaw_deg": -60, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "peat_ooze", "level": 22, "at": [0, 0], "yaw_deg": -60}]]},
+  {"id": "sink_blister_dome_2", "name": "Blister in the mud", "source": "mud_blister", "level": 22, "from": "high", "at": [1578, -39, 2152.4], "yaw_deg": -60, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "peat_ooze", "level": 22, "at": [0, 0], "yaw_deg": -60}]]},
+  {"id": "sink_blister_causeway", "name": "Blister in the mud", "source": "mud_blister", "level": 22, "from": "normal", "at": [1588.6, -39, 2140], "yaw_deg": -90, "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "peat_ooze", "level": 22, "at": [0, 0], "yaw_deg": -90}]]}
+ ]
 }

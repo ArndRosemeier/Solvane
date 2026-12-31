@@ -44,11 +44,15 @@ fn wax() -> Color {
     rgb(226, 220, 190)
 }
 fn silver() -> Color {
-    rgb(214, 220, 226)
+    rgb(182, 188, 196)
 }
 /// The lamps of the drowned, and the one lamp that is not.
 fn green() -> Color {
     rgb(140, 240, 150)
+}
+/// Their light on plaster, indoors.
+fn pale_green() -> Color {
+    rgb(184, 238, 178)
 }
 fn amber() -> Color {
     rgb(255, 186, 104)
@@ -60,6 +64,8 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
         front(&mut k, id, street, out)?;
         let room = k.room(&format!("house_{id}"))?;
         let mut h = House::new(room, out);
+        h.plaster(&mut k)?;
+        h.boards(&mut k)?;
         h.beams(&mut k)?;
         match id {
             "ferryman" => h.ferryman()?,
@@ -75,6 +81,8 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
         h.done(&mut k)?;
     }
     let mut h = House::new(k.room("cradle_room")?, -X);
+    h.plaster(&mut k)?;
+    h.boards(&mut k)?;
     h.beams(&mut k)?;
     h.cradle_room()?;
     h.done(&mut k)?;
@@ -283,10 +291,72 @@ impl<'a> House<'a> {
         Ok(())
     }
 
+    /// Daub between the posts, on every wall but where a way goes through it. What stands at a wall
+    /// stands off the daub afterwards.
+    fn plaster(&mut self, k: &mut Works) -> EngineResult<()> {
+        const DEEP_M: f32 = 0.2;
+        let [l, r, d] = self.walls;
+        let f = self.front();
+        let shade = rgb(255, 250, 236).lerp(rgb(214, 206, 180), k.rng.f32());
+        let high = BEAMS_M * 0.5 + 0.05;
+        let (long, wide) = (d + f, l + r);
+        for (from, to, out) in [
+            ([-l, -f], [-l, d], -self.on.along),
+            ([r, -f], [r, d], self.on.along),
+            ([-l, d], [r, d], self.on.back),
+            ([-l, -f], [r, -f], -self.on.back),
+        ] {
+            let run = if from[0] == to[0] { long } else { wide };
+            let n = (run / 0.72).round() as usize;
+            let (a, b) = (self.on.at(from[0], 0., from[1]), self.on.at(to[0], 0., to[1]));
+            let side = out.cross(Y);
+            for i in 0..n {
+                let c = a.lerp(b, (i as f32 + 0.5) / n as f32);
+                if self.room.on_a_way(c + Y * 1.2, 2.1 + run / n as f32 * 0.5) {
+                    continue;
+                }
+                // Each a little behind or before the next, and into it.
+                let half = Vec3::new(run / n as f32 * 0.5 + 0.01, high, 0.16);
+                let off = 0.16 - DEEP_M + 0.009 * (i % 2) as f32;
+                let tint = dimmed(shade, k.rng.range([0.9, 1.]));
+                block(&mut self.m.stone, c + out * off + Y * (high - 0.1), [side, Y, -out], half, tint, SAWN, &mut k.rng)?;
+            }
+        }
+        self.walls = self.walls.map(|w| w - DEEP_M);
+        Ok(())
+    }
+
+    /// Floorboards, from the door to the back wall.
+    fn boards(&mut self, k: &mut Works) -> EngineResult<()> {
+        const TOP_M: f32 = 0.045;
+        let [l, r, d] = self.walls;
+        let n = ((l + r) / 0.31) as usize;
+        let wide = (l + r) / n as f32;
+        for i in 0..n {
+            let a = -l + (i as f32 + 0.5) * wide;
+            // In the middle they go on through the porch to the door.
+            let from = if a.abs() < 1.7 { -self.front() - 2. } else { -self.front() };
+            let cut = from + (d - from) * k.rng.range([0.3, 0.7]);
+            for (b0, b1) in [(from, cut), (cut, d)] {
+                let half = Vec3::new(wide * 0.5 - 0.008, 0.05, (b1 - b0) * 0.5 - 0.006);
+                let y = TOP_M - 0.05 + k.rng.range([-0.006, 0.006]);
+                let tint = dimmed(pale(), k.rng.range([0.5, 0.78]));
+                let c = self.on.at(a, y, (b0 + b1) * 0.5);
+                block(&mut self.m.enamel, c, [self.on.along, Y, -self.on.back], half, tint, SAWN, &mut k.rng)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// How far the wall with the door is from the middle.
+    fn front(&self) -> f32 {
+        self.room.size.z.min(self.room.size.x) - 0.1
+    }
+
     /// Corner posts, a plate round the walls and the beams of the ceiling.
     fn beams(&mut self, k: &mut Works) -> EngineResult<()> {
         let [l, r, d] = self.walls;
-        let front = -self.room.size.z.min(self.room.size.x) + 0.25;
+        let front = 0.35 - self.front();
         for a in [-l + 0.14, r - 0.14] {
             for b in [front, 0.1, d - 0.14] {
                 let tint = dimmed(oak(), k.rng.range([0.6, 0.9]));
@@ -306,6 +376,7 @@ impl<'a> House<'a> {
     fn done(mut self, k: &mut Works) -> EngineResult<()> {
         if self.silver.face_count() > 0 {
             finish::silver()?.apply_scaled(&mut self.silver, 0.8)?;
+            self.silver.set_surface_material(SurfaceMaterial { metallic: 0.92, roughness: 0.3, ..Default::default() });
             k.show(std::mem::take(&mut self.silver), vec![self.room.place()]);
         }
         k.lay(self.m, vec![self.room.place()])
@@ -346,17 +417,21 @@ impl<'a> House<'a> {
         self.m.joist(peg - self.on.along * 0.6, peg + self.on.along * 0.12, 0.05, oak())?;
         // His oilskin, on its peg.
         self.hang(-self.walls[0] + 0.32, 1.7, 2.11, [0.42, 1.25], rgb(118, 122, 84))?;
-        self.lamp(-1.5, 1.7, green(), 2.4)
+        self.lamp(-1.5, 1.7, pale_green(), 2.2)
     }
 
     /// A cloth `[wide, long]` hanging down from `y` in soft folds beside the left or right wall.
     fn hang(&mut self, a: f32, b: f32, y: f32, [wide, long]: [f32; 2], tint: Color) -> EngineResult<()> {
-        const N: usize = 7;
+        const N: usize = 8;
+        let step = wide / N as f32;
         for i in 0..N {
-            let t = (i as f32 + 0.5) / N as f32 * 2. - 1.;
-            let fold = if i % 2 == 0 { 0.03 } else { -0.03 };
-            let (hi, lo) = (self.on.at(a + fold * 0.4, y, b + t * wide * 0.36), self.on.at(a + fold, y - long * (0.95 + 0.05 * (i as f32 * 2.1).sin()), b + t * wide * 0.5));
-            forms::beam(&mut self.m.cloth, hi, lo, wide / N as f32 * 1.35, dimmed(tint, 0.8 + 0.08 * (i % 3) as f32))?;
+            let turn = if i % 2 == 0 { 0.5f32 } else { -0.5 };
+            let (sin, cos) = turn.sin_cos();
+            let side = self.on.back * cos + self.on.along * sin;
+            let low = long * (0.96 + 0.04 * (i as f32 * 2.1).sin());
+            let c = self.on.at(a, y - low * 0.5, b + (i as f32 + 0.5 - N as f32 * 0.5) * step);
+            let half = Vec3::new(step * 0.5 / cos + 0.004, low * 0.5, 0.008);
+            block(&mut self.m.cloth, c, [side, Y, side.cross(Y)], half, dimmed(tint, 0.84 + 0.05 * (i % 3) as f32), SAWN, &mut Rng::new(i as u64))?;
         }
         Ok(())
     }
@@ -398,7 +473,7 @@ impl<'a> House<'a> {
             }
             self.stop([-self.walls[0] + 0.62, 0.2, -0.7 + i as f32 * 0.8], [0.28, 0.2, 0.28]);
         }
-        self.lamp(1.8, 1.0, green(), 2.4)
+        self.lamp(1.8, 1.0, pale_green(), 2.2)
     }
 
     /// Forty eels on their hooks, and the smoke hearth under them.
@@ -421,7 +496,7 @@ impl<'a> House<'a> {
         // The hearth: a ring of stones, cold ash, a pot.
         for i in 0..9 {
             let t = i as f32 * TAU / 9.;
-            let c = self.on.at(-1.7 + t.sin() * 0.55, 0.12, d - 1.0 + t.cos() * 0.55);
+            let c = self.on.at(-1.7 + t.sin() * 0.55, 0.14, d - 1.0 + t.cos() * 0.55);
             block(&mut self.m.stone, c, super::hewn::axes(t.to_degrees()), Vec3::new(0.2, 0.17, 0.13), rgb(170, 168, 158), SPLIT, &mut g)?;
         }
         drift(&mut self.m.stone, self.on.at(-1.7, 0., d - 1.0), [0.42, 0.42], 0.1, 9, [rgb(92, 90, 88), rgb(130, 128, 124)])?;
@@ -431,7 +506,7 @@ impl<'a> House<'a> {
             jar(&mut self.m.enamel, self.on.at(1.0 + i as f32 * 0.42, 0.86, d - 0.6), 0.36, i == 1, rgb(150, 140, 120))?;
         }
         let _ = k;
-        self.lamp(1.7, 0.6, green(), 2.4)
+        self.lamp(1.7, 0.6, pale_green(), 2.2)
     }
 
     /// A bed made up and nobody in it. No lamp.
@@ -521,7 +596,7 @@ impl<'a> House<'a> {
             self.piece([-l + 0.55 + g.range([-0.05, 0.05]), 0.05 + i as f32 * 0.075, 0.5 + g.range([-0.1, 0.1])], [0.3, 0.034, 1.4], dimmed(pale(), g.range([0.75, 1.05])), &mut g)?;
         }
         self.stop([-l + 0.55, 0.28, 0.5], [0.34, 0.28, 1.45]);
-        self.lamp(-0.6, 1.4, green(), 2.4)
+        self.lamp(-0.6, 1.4, pale_green(), 2.2)
     }
 
     /// Sacks, a quern and flour over everything.
@@ -553,14 +628,14 @@ impl<'a> House<'a> {
         let mut g = Rng::new(self.seed(7));
         let d = self.walls[2];
         let (rows, cols) = (9, 23);
-        self.piece([0., 1.95, d - 0.2], [2.65, 1.15, 0.05], dimmed(oak(), 0.75), &mut g)?;
+        self.piece([0., 1.95, d - 0.04], [2.65, 1.15, 0.05], dimmed(oak(), 0.75), &mut g)?;
         for row in 0..rows {
             for col in 0..cols {
                 let (a, y) = (-2.4 + col as f32 * 4.8 / (cols - 1) as f32, 2.95 - row as f32 * 0.245);
-                let from = self.on.at(a, y, d - 0.24);
+                let from = self.on.at(a, y, d - 0.08);
                 self.m.joist(from, from - self.on.back * 0.11 + Y * 0.02, 0.028, pale())?;
                 if row * cols + col + 1 < rows * cols {
-                    self.piece([a, y - 0.085, d - 0.262], [0.065, 0.03, 0.008], dimmed(pale(), g.range([0.6, 0.9])), &mut g)?;
+                    self.piece([a, y - 0.085, d - 0.102], [0.065, 0.03, 0.008], dimmed(linen(), g.range([0.85, 1.1])), &mut g)?;
                 }
             }
         }
@@ -575,7 +650,7 @@ impl<'a> House<'a> {
             block(&mut self.m.bronze, c, [self.on.back, up, face], Vec3::new(0.13, 0.19, 0.012), iron(), SAWN, &mut g)?;
         }
         self.table([self.walls[1] - 0.6, 0.6], [0.24, 0.9], 0.46, oak(), &mut g)?;
-        self.lamp(1.2, 1.2, green(), 2.4)
+        self.lamp(1.2, 1.2, pale_green(), 2.2)
     }
 
     /// Books in rows on a shelf: `y` the board they stand on.
@@ -618,7 +693,7 @@ impl<'a> House<'a> {
         self.stool(1.55, d - 1.75)?;
         self.candle(0.95, 0.95, d - 0.62, 0.16)?;
         let _ = k;
-        self.lamp(0.4, 1.2, green(), 2.4)
+        self.lamp(0.4, 1.2, pale_green(), 2.2)
     }
 
     /// The bell rope that comes down through her ceiling.
@@ -641,7 +716,7 @@ impl<'a> House<'a> {
         self.candle(a, 0.8, d - 1.5, 0.22)?;
         self.candle(a + 0.12, 0.8, d - 1.32, 0.13)?;
         self.bowl(a, 0.8, d - 0.85, 0.16, pale())?;
-        self.lamp(1.1, 0.9, green(), 2.4)
+        self.lamp(1.1, 0.9, pale_green(), 2.2)
     }
 
     /// A cradle on its rockers, and the lamp that was missing from the street.
@@ -670,13 +745,14 @@ impl<'a> House<'a> {
         // A rug, and a line of small things to dry.
         for i in 0..9 {
             let tint = if i % 3 == 1 { rgb(150, 72, 58) } else { rgb(196, 176, 130) };
-            self.piece([-1.05 + i as f32 * 0.26, 0.012, 0.1], [0.12, 0.012, 0.62], tint, &mut g)?;
+            let c = self.on.at(-1.05 + i as f32 * 0.26, 0.062, 0.1);
+            block(&mut self.m.cloth, c, [self.on.along, Y, -self.on.back], Vec3::new(0.13, 0.012, 0.62), tint, SAWN, &mut g)?;
         }
         let r = self.walls[1] - 0.3;
-        let line = [self.on.at(r, 2.35, -1.3), self.on.at(r, 2.35, 1.9)];
-        rope(&mut self.m.enamel, line[0] + self.on.along * 0.4, line[1] + self.on.along * 0.4, 0., 0.012)?;
+        let line = [self.on.at(r, 2.35, -self.front() - 0.1), self.on.at(r, 2.35, self.walls[2] + 0.1)];
+        rope(&mut self.m.enamel, line[0], line[1], 0., 0.012)?;
         for i in 0..4 {
-            self.hang(r + 0.1, -0.7 + i as f32 * 0.62, 2.36, [0.34, 0.42], dimmed(linen(), 1.05))?;
+            self.hang(r, -0.7 + i as f32 * 0.62, 2.36, [0.34, 0.42], dimmed(linen(), 1.05))?;
         }
         self.lamp(-0.7, 0.4, amber(), 3.2)
     }

@@ -495,6 +495,17 @@ The bell has gone on ringing. Osk, who rang it, kept the time by the ferryman's 
 
 > I rang the bell. I had been told not to, and I was only going to touch the rope. A voice below said "Two minutes," in the tone of every ferryman who ever lived, and I found that I had joined the queue.
 
+### The Weir-Sluice Cistern {#amber_weir_cistern}
+*Under the hill at Wayfarer's Rest · the weir of the Valen Kings · being carried away since the spring of 612 AS*
+
+The Valen floods every spring, and for as long as it has flooded there has been somebody under the hill at Wayfarer's Rest to let it. The weir is Valen work, older than the Causeway: a gate across a stone canal, a wheel to lift the gate, a vault where the water could lie down and drop its mud, and a hall for the people who saw to all this. They were called the keepers, and they were paid in eels.
+
+The keepers had one trouble. The ferrymen could not see the gate from the river and never knew how much water to expect. So a bronze rider was set on the river bed below the ferry and geared to the wheel. When he faces downstream the weir is open, and when he has turned to face upstream it is shut. It worked very well. In a dry summer one could read him from the ferry, and children were held over the side to wave. The last keeper left in the year the Guild stopped paying in eels, and the gate stayed as it was, open by about a hand.
+
+In the spring of this year the river stopped twice in one day. The Redjaws have found that there is a great deal of cut stone under that hill and nobody to say no. They have a master for it, Hradge the Undercutter, who has worked out which stones a roof can do without. They shut the gate to get at the canal's floor. What they break out they carry up the hill on their backs, and then they go down for more. Their tally stood at four hundred and some when I last heard, and there is still a hall there, which is a credit to the keepers.
+
+> I asked a ferryman if he had ever seen the rider turn. He said no, but he had once seen him take his hat off. I have written this down as I was told it.
+
 ### The Crocodile Bend Sinkhole {#crocodile_bend_sinkhole}
 *Under the bend of the Valen above Wayfarer's Rest · caves in pudding-stone · open since a night in 610 AS*
 
@@ -517,7 +528,7 @@ In 431 AS the house was bought by the Thornwalls, a family of river-carriers who
 
 The last Lady of the house, Maribel Thornwall, was a hedge-witch, and she loved her gardens more than anything in the house. In her later years she tried to make them grow for ever, and bound the estate to the briar with something of her own, which the servants said was her heart and which I think was only partly a figure of speech. On the family's last evening, in the autumn of 579 AS, the household sat down to dinner and did not get up. The servants who knew what the Lady had done were found later in the cellar cells, where they had been put the week before. Her son Rook, disowned for running with the Red-Briars, was not at the table, which may be why he is still alive.
 
-The ghosts replay that last evening still, from the servants' stair to the dining hall, and the household walks the upper court and the family plot. Captain Rook Thornwall has come home. He holds his family's coach house, with a hedge witch of his mother's school at his back, and the Red-Briars hold the lodge and the stable yard. By day his people go up the terrace stair in pairs, with oil and clubs, to look for the silver. When it gets dark they are back behind the low wall, because then the footmen come down to lock the gate, and nobody in the yard was invited. Under the house it is still the week before the dinner: the butler pours, the Turnkey walks round his post, and the names of those he kept are scratched in the plaster. Lady Maribel Thornwall had a tomb cut for herself in the family crypt and never lay in it. She is below it, under the orangery, where the briar was planted, and I am told that something beats there. The roses in the gardens bloom in every season. That is the one thing about Thornwall that everyone agrees on, and it should frighten you more than the ghosts.
+The ghosts replay that last evening still, from the servants' stair to the dining hall, and the household walks the upper court and the family plot. Captain Rook Thornwall has come home. He holds his family's coach house, with a hedge witch of his mother's school at his back, and the Red-Briars hold the lodge and the stable yard. By day his people go up the terrace stair in pairs, with oil and clubs, to look for the silver. When it gets dark they are back behind the low wall, because then the footmen come down to lock the gate, and nobody in the yard was invited. Under the house it is still the week before the dinner: the butler pours, the Turnkey walks his rounds through all the cellars with a lantern, and the names of those he kept are scratched in the plaster. Lady Maribel Thornwall had a tomb cut for herself in the family crypt and never lay in it. She is below it, under the orangery, where the briar was planted, and I am told that something beats there. The roses in the gardens bloom in every season. That is the one thing about Thornwall that everyone agrees on, and it should frighten you more than the ghosts.
 
 > Someone paid handsomely for a painting of the house with its roof whole. The artist gave the money back. How else, she asked, would you know where the rain comes in?
 
@@ -779,9 +790,9 @@ The Dawnwarden Inquisitors have staked the causeway's edges with poles from Hang
 
 When the sea went back over the dykes it left a great weight of water behind, and the ground under the fen, which is mud over older mud, could not carry it. It gave way in many places. The largest is the one the fen-folk call the Drowning Sink, because of what it does to boats.
 
-Peat-cutters have worked its rim for generations, and they know what is in it. The mud lies in thin beds, blue and grey and black, and in the beds lie oaks: whole trees, black as iron and nearly as hard, from a forest that stood here before there was a Concord or a sea. Deeper than the oaks somebody once buried a man with a cord round his neck and a good last meal in him. He is still there, and he has kept very well. The cutters call him the Sleeper and touch their caps to him.
+Peat-cutters have worked its rim for generations, and they know what is in it. The mud lies in thin beds, blue and grey and black, and in the beds lie oaks: whole trees, black as iron and nearly as hard, from a forest that stood here before there was a Concord or a sea. Deeper than the oaks somebody once buried a man with a cord round his neck and a good last meal in him. He is still there, and he has kept very well. The cutters call him the Sleeper and touch their caps to him. Their grandfathers did more than that: they set out bowls of barley before the wall of his cell, and asked.
 
-At the bottom the water has hollowed out a dome, as wide as a market square, and jellies live in it that make their own light. No one has worked out what they eat. A fen-troll, Grendis Mudmother, came down through the mere some time after 600 AS and took the island in the middle for her own. She hauls down the boats that pass over and sets their ribs up round her in rows, the smallest first. The cutters say she sings to the jellies, and that it is not a bad voice.
+At the bottom the water has hollowed out a dome, as wide as a market square, and jellies live in it that make their own light. No one has worked out what they eat. A fen-troll, Grendis Mudmother, came down through the mere some time after 600 AS and took the island in the middle for her own. She hauls down the boats that pass over and sets their ribs up round her in rows, the smallest first. The cutters say she sings to the jellies, and that it is not a bad voice. They also say that she sends the small ones out to hang over the mud with a light, and that a man who follows one is slow to come home. Walk where the reeds are, they say. Reeds want firm ground.
 
 > A cutter gave me a piece of the black oak, the length of my hand. I have had it dated by three scholars, who disagree by two thousand years. It still smells of rain.
 
@@ -812,6 +823,17 @@ They are downstairs. When the cloister was full the monks dug wards under it, wh
 Since 600 AS the Wardens and the Silver Beak have been finding out what that register hides, name by name. Every name they recover is a grave that can be marked. It is slow work, and the kindest work I know of being done anywhere in Veridia.
 
 > The painter of our Saint Veyn canvas said the Matron was already standing in the picture when she turned it to the light. She never painted her. Then she went home, and has not painted since. I have not hung the picture where it catches the evening sun.
+
+### The Ash-Censer Reliquary {#ash_censer_reliquary}
+*The crypt of the Order of the Weeping Censer, in the Ashen Marches · dug about 1,000 BS*
+
+The abbey of Saint Veyn nursed the sick, and some of the sick died, and a weaver's daughter who had made linen all her life could not bear to see it put into wet ground. So about 1,000 BS twelve of her people took a cellar in the hills west of the abbey, where the Silver Concord had once painted the stars on the walls and then gone away, and promised to keep the abbey's dead dry until somebody called for them. They did it with smoke: bone ash, frankincense and juniper, burnt day and night in standing censers of bronze. They wore waxed coats against the damp and long bronze beaks full of herbs against the smell. They called themselves the Order of the Weeping Censer, because the smoke made their eyes run. The doctors of the Marches wear the beak to this day, and have forgotten where they got it.
+
+The smoke worked rather better than intended. It keeps whatever stands in it, and the wardens stood in it every day. By the time one of them noticed that nobody had died for a hundred years, they had also stopped eating, and it seemed late to bring it up. They have kept the promise ever since. The coats hang on their pegs, the hall is swept, and at the long table twelve places are laid every evening for people who only take the minutes. Kept long enough in the smoke the dead get up too, and are given a broom.
+
+The abbey sealed its gates in 571 AS. It never sent word to the crypt that the promise might end. The Reliquary Warden, who was the first of the twelve, still waits for it in the nave under the painted stars, with a censer at each hand, and will not hear of leaving before the next man is on duty. Nobody has been able to say where he still gets the frankincense.
+
+> I asked one of them, through the grate, how long he had served. He counted on his fingers for a while and then began to cry, but that may have been the smoke.
 
 ### Ashbury and the Pyre-Fields {#ashbury places=pyre_fields,pyre_field_catacombs}
 *The last living village of the Ashen Marches · dyers and weavers since the Concord · the pyres since 570 AS*
@@ -1350,6 +1372,10 @@ The clan were proud of their forge, and their pride was in the hoists. To move o
 The Sundering shook the peaks and cracked the foundry floor. Glacial meltwater came down the upper shafts and magma came up from below, and where they met, the lower tiers became a scalding hell of steam and slag. Most of the clan escaped up the hoist. Its runesmiths did not. Runesmith Thorek Ash-Beard had sworn an oath to his anvil, and his smiths with him, and they kept it. Ash-charred revenants with eyes like furnace coals, they are still hammering at the bottom of the shaft.
 
 Today the forge is a three-way war between goblin scavengers stripping the brass, fire and steam elementals born from the vent, and the dead smiths who will not leave. Foreman Rust-Spanner, a goblin engineer, runs the scavengers from the Clockwork Sluice-Gates and keeps the only key to them; Pour-Master Halgrum still pours on the Great Crucible Floor; a slag colossus walks Furnace Four; and Runesmith Thorek Ash-Beard keeps his anvil at the bottom of the shaft, beside the Keeper of the Fourth Mold. The ledgers down there hold one puzzle nobody has solved: a docket for twelve nursery lamps, stamped with an open hand, and an order to divert the nursery copper to Furnace Four. Khaz-Dûrn pays well for any dwarf of Bel-Khaz laid to rest. The clan's descendants, who now live in Khaz-Dûrn, go down with the adventurers, to hear what the dead have to say.
+
+One of them has stayed. Dagna Stonelist sits in a side room behind the wheel house with a stack of slates, and writes down every smith who has been laid to rest, by the number on the apron. A hundred and six stayed behind when the clan went up, and she has about thirty so far. Neither side troubles her. The smiths take her for the shift clerk, and the goblins for somebody from the Cartel.
+
+The forge has more rooms than its plans show. The smiths had places of their own behind the walls: a pool where they washed, a workshop, a room for guests. The goblins have dug a few more, to get round the smiths, and the foreman has one his crew does not know about. The slag that broke in has closed the old flues with a crust, and what lives in the vent sits behind it and comes out when it hears steps.
 
 > The hoist still runs, on its own clockwork, six hundred years after the last smith wound it. The dwarves say it runs because the dead wind it. The goblins say it runs because it was very well made. I suspect both.
 

@@ -403,7 +403,7 @@
       "chamber": "room_4",
       "seed": 211,
       "suppress_braziers": true,
-      "about": "Seen first through the iron vestibule bars of Weir-Sluice Cistern, the inner settling vault opens beneath a narrow riverland skylight. Cold blue jellies drift above a glass-clear basin while the old weir-works hum quietly through the stone."
+      "about": "You see it first through a grille, and the winch is on the other side. Daylight comes down into a basin as clear as glass, and pale jellies drift over it as if nobody were taking the place apart. I counted the props under the gallery. Then I counted them again, from farther away."
     },
     {
       "id": "korrath_basalt_fire_well",
@@ -435,7 +435,7 @@
       "chamber": "room_6",
       "seed": 227,
       "suppress_braziers": true,
-      "about": "Behind the locked sanctum doors of Ash-Censer Reliquary, Silver Concord star-charts glow cold blue along the apse walls above a black mirror-basin of phantom stars while a low silver mist carries the chime of an unseen bell."
+      "about": "Somebody painted the night sky round the inside of a cellar, four thousand stars and the rings that move them, and went away. The wardens who came after have dusted it every week since, and never asked what it was for. In the black basin the stars turn. They are a little ahead of ours."
     }
   ]
 }
