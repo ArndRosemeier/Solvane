@@ -87,7 +87,7 @@ def belt_drive(m, _):
         frame(m, x, big[2], big[1], 1.1)
         frame(m, x, small[2], small[1], 0.8)
     for at in (big, small):
-        m.rod(at - X * 0.85, at + X * 0.85, 0.09, BRASS, 0, 12)
+        m.rod(at - X * 0.85, at + X * 1.08, 0.09, BRASS, 0, 12)
     # The belt leaves both rims at the same angle.
     d = small - big
     long = np.linalg.norm(d)
@@ -140,7 +140,7 @@ def stall(m, _):
 
 
 def blast_furnace(m, _):
-    m.turn((0, 0, 0), (0, 0.5, 0), [(0, 2.38), (1, 2.36)], BRICK, 0, 28)
+    m.turn((0, 0, 0), (0, 0.5, 0), [(0, 2.38), (1, 2.36)], BRICK, 0, 28, caps=False)
     n = 28
     steps = [(0.5, 2.35), (2.2, 2.45), (4.4, 2.0), (6.6, 1.35), (7.3, 1.3)]
     for (y0, r0), (y1, r1) in zip(steps, steps[1:]):
@@ -150,7 +150,7 @@ def blast_furnace(m, _):
             m.turn((0, y0 + (y1 - y0) * a, 0), (0, y0 + (y1 - y0) * b, 0), [(0, r0 + (r1 - r0) * a), (1, r0 + (r1 - r0) * b)], BRICK, 0, n, caps=False)
     m.turn((0, 7.2, 0), (0, 7.9, 0), [(0, 1.5), (0.3, 1.55), (0.5, 1.0), (1, 0.9)], IRON, 0, n)
     for y, r in ((0.55, 2.42), (2.2, 2.5), (3.3, 2.29), (4.4, 2.06), (5.5, 1.74), (6.6, 1.4)):
-        m.turn((0, y - 0.08, 0), (0, y + 0.08, 0), [(0, r), (1, r)], IRON, 0, n)
+        m.turn((0, y - 0.08, 0), (0, y + 0.08, 0), [(0, r - 0.09), (0.02, r), (0.98, r), (1, r - 0.09)], IRON, 0, n, caps=False)
     # The mouth, its iron door frame, and the runner in front of it.
     m.box((0, 1.35, 2.35), (1.9, 1.75, 0.5), IRON, 0, edge=0.05, front=GRATE)
     m.box((0, 2.32, 2.42), (2.2, 0.2, 0.6), BRASS, 0)
@@ -161,7 +161,7 @@ def blast_furnace(m, _):
         m.rod((3.1 * s, 0.1, 1.0), (3.1 * s, 5.6, 0.2), 0.2, RUST, 0, 14, BRASS)
         m.rod((3.1 * s, 5.6, 0.2), (1.4 * s, 5.9, 0.0), 0.2, RUST, 0, 14)
         m.box((3.1 * s, 0.1, 1.0), (0.6, 0.2, 0.6), IRON, 0)
-        m.box((1.35 * s, 0.9, 2.55), (0.12, 1.5, 0.12), BRASS, 0)
+        m.box((1.35 * s, 0.9, 2.12), (0.12, 1.5, 0.4), BRASS, 0)
 
 
 def ladle_crane(m, _):
