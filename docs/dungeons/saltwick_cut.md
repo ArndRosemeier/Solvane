@@ -40,6 +40,7 @@ The camps `saltwick_cut_room_0` and `saltwick_cut_guardian` kept their ids.
 pictures: `calibration/saltwick/`.
 
 **Fair:** all 14 classes win every ordinary fight in at least 8 of 10 (`combat-sim --dungeon saltwick_cut`, level 3).
+Against Keziah alone at level 4 every class wins but the enchanter: the simulated one never beats a lone fire thrower, here or elsewhere.
 
 The plan is written in the cave's own metres, across and along from the yard; the scripts that turned it into world coordinates
 are not in the repository. Move a room by hand in the file, and what stands in it with it.

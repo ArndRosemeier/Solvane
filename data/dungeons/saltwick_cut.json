@@ -43,5 +43,6 @@
   {"kind": "secret", "is": "bottom", "id": "saltwick_false_bottom", "of": "saltwick_prudence_crate", "open": "Lift the crate’s other floor", "name": "What Customs Missed"},
   {"kind": "secret", "is": "writing", "id": "saltwick_warning", "at": [-2003.81, 11.360489, -464.44], "yaw": 317, "open": "Read what a nail wrote", "name": "Not our lamp. Do not go to it"},
   {"kind": "secret", "is": "tripwire", "id": "saltwick_wire", "at": [-1997.36, 10.879, -441.74], "yaw": 47, "open": "Snip the wire with the tins"}
- ]
+ ],
+ "entrances": [{"tunnel": "mouth", "name": "Saltwick Cut"}]
 }
