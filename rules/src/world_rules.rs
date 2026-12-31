@@ -359,6 +359,8 @@ pub struct Aggro {
 #[serde(deny_unknown_fields)]
 pub struct AiLight {
     pub lit_mult: f32,
+    /// The same under the open sky at night, where a light is seen from afar.
+    pub lit_mult_open: f32,
     pub dark_unlit_mult: f32,
     /// Mobs with one of these tags see as well in the dark.
     pub darkvision_tags: Vec<String>,
@@ -673,6 +675,8 @@ pub struct Ai {
     pub prey: crate::prey::PreyAi,
     pub dark_hour: crate::crew::DarkHourAi,
     pub vents: VentRules,
+    /// What fog, rain and snow do to everybody's eyes and ears.
+    pub weather: crate::sky_sense::WeatherSense,
     pub note: String,
     pub aggro: Aggro,
     pub light: AiLight,
@@ -689,6 +693,9 @@ pub struct Ai {
 
 impl Ai {
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
+        if let Some(why) = self.weather.faults().into_iter().next() {
+            return Err(LoadError(why));
+        }
         self.camp_life.validate()?;
         self.flight.validate()?;
         self.crew.validate()?;
@@ -1027,6 +1034,8 @@ pub struct AggroInput {
     pub player_level: u32,
     pub mob_tags: Vec<String>,
     pub dark: bool,
+    /// Under the open sky, where a light is seen from farther off.
+    pub open: bool,
     pub player_lit: bool,
     /// The player's skill at sneaking while they do it, 0 while they don't.
     pub sneaking: f32,
@@ -1127,7 +1136,7 @@ impl Rules {
         let felt = |mult: f32| 1.0 + (mult - 1.0) * ai.aggro.senses_strength;
         let darkvision = a.mob_tags.iter().any(|t| ai.light.darkvision_tags.contains(t));
         if a.dark && a.player_lit {
-            r *= felt(ai.light.lit_mult);
+            r *= felt(if a.open { ai.light.lit_mult_open } else { ai.light.lit_mult });
         } else if a.dark && !darkvision {
             r *= felt(ai.light.dark_unlit_mult);
         }

@@ -67,6 +67,7 @@ pub fn world_snap<L: Link>(view: &View<Solvane, L>) -> Option<WorldSnap> {
         pyre_deadlines: shared.pyre_deadlines.clone(),
         door_signals: shared.door_signals.clone(),
         clock_s: shared.clock_s as f64,
+        forced_weather: shared.forced_weather,
         sold_off: shared.sold_off.clone(),
         events_state: shared.events.clone(),
     };
@@ -120,6 +121,7 @@ impl Host {
             fight_s,
             events,
             clock_s: Some(shared.clock_s as f64),
+            forced_weather: shared.forced_weather,
             ..Default::default()
         };
         if shared_changed {

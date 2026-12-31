@@ -378,6 +378,15 @@ fn a_camp_sleeps_until_a_player_comes_near_and_again_when_they_leave() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn every_open_vent_lies_beside_the_ways_and_the_camps() {
+    let c = &land().continent;
+    let life = solvane_areas::life::LifeData::load(&solvane_base::repo::data(), &c.map).unwrap();
+    let why: Vec<_> = life.regions.iter().flat_map(|(id, r)| solvane_areas::vents::ground_faults(id, r, c)).collect();
+    assert!(why.is_empty(), "{why:#?}");
+}
+
+#[test]
 fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
     let mut h = sleepy_camp_out(&["night"]);
     h.set_hour(12.0);
@@ -385,6 +394,9 @@ fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
     h.tick();
     assert!(h.camp_asleep(0), "at noon a night pack never comes out");
     h.set_hour(23.0);
+    h.tick();
+    assert!(h.camp_asleep(0), "nobody appears 50 m in front of a player");
+    h.put_player(me, [70.0, 0.0, 0.0], 0.0);
     h.tick();
     assert!(!h.camp_asleep(0), "at night it wakes for a player near");
     // Morning with the player close: it stays rather than vanish in view.
@@ -437,6 +449,7 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
             region.life.push(LifeLine {
                 recipe: id.into(),
                 per_km2: 1.0,
+                active: None,
             });
         }
     }

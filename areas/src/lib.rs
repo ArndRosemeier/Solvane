@@ -31,6 +31,8 @@ pub mod pockets;
 pub mod recipes;
 pub mod height_memo;
 pub mod spread;
+pub mod times;
+pub mod vents;
 pub mod world;
 
 use data::*;
