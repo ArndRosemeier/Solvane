@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Buried City under Cinderwick: the soldiers on the bridges and the drowned watch on the quays notice whoever walks up to them. Until now they let everybody pass and only fought back when struck.
+- The neighbour on the city's west boulevard has moved up the street and no longer sees into the procession hall, which is meant to be quiet.
+
 ## 1.274 (2026-12-31)
 
 A second look at the first dungeons (level 2 to 9), walked from the way in to the boss.

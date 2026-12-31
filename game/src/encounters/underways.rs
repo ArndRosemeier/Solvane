@@ -133,6 +133,25 @@ mod tests {
         }
     }
 
+    /// The dead of the canals are no fish: they turn on whoever walks up to them on dry stone.
+    #[test]
+    fn the_city_watch_notices_whoever_walks_onto_its_bridges() {
+        let (w, camps) = setup();
+        let floor_at = camp_floor(&w);
+        let ours = |c: &&Camp| c.nest.is_none() && c.mobs.iter().any(|m| m.creature.starts_with("uw_bridge") || m.creature == "uw_quay_watch");
+        let posts: Vec<_> = camps.iter().filter(ours).collect();
+        assert_eq!(posts.len(), 5);
+        for camp in posts {
+            let ([x, z], y) = camp.home(0);
+            let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
+            host.spawn_camps(vec![camp.clone()], &floor_at).unwrap();
+            let kit = Kit::new("warrior", "human", camp.mobs[0].level);
+            host.join_as("Ava", kit, [x, y.unwrap(), z + 1.5], 0.).unwrap();
+            host.tick();
+            assert!(host.mobs().all(|m| host.fight().unit(m.unit).engaged()), "{}", camp.id);
+        }
+    }
+
     /// The rat king's people keep to their own hole: whoever walks one of the quiet ways, or does the
     /// cheese errand, is out of reach and out of sight of every round and every nest of theirs.
     #[test]
