@@ -68,7 +68,7 @@ fn main() -> EngineResult<()> {
             camps: vec![name.clone()], own: false, creatures: vec![], weight: 1.0, active: vec![],
             stands: vec![[at[0] + 1.5, at[1] + 1.0]], sign: Some(sign),
         };
-        Ok(HeldPlace { id: name.clone(), region: "cinderwick".into(), at, who: vec![who], empty: 0.0 })
+        Ok(HeldPlace { id: name.clone(), region: "cinderwick".into(), at, who: vec![who], empty: 0.0, stays_days: None })
     });
     let places: Vec<HeldPlace> = places.collect::<EngineResult<_>>()?;
     let rules: &'static _ = Box::leak(Box::new(solvane_rules::Rules::load(&data).map_err(bad)?));

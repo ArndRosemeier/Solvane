@@ -22,7 +22,14 @@
       "creature": "briar_spriggan",
       "count": [
         1,
-        2
+        1
+      ]
+    },
+    {
+      "creature": "briar_sapling",
+      "count": [
+        0,
+        1
       ]
     }
   ]
