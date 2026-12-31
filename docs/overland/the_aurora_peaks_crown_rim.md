@@ -27,7 +27,7 @@ one sees the snow coming and can choose where to stand when it is there. It snow
 | A frost giant who looks for the rest of the Second Company | snow, fog, rain | `crown_giant_walk` |
 | Two giantkin of the Thanes with a lantern | bad weather, night | `crown_thane_pair` |
 | A white bear | by day and in snow; weather is all one to it | `crown_bear` |
-| Places that change hands: the three sights, outcrops, boulders, tors | with the sky | `holders`; the signs are `thanes`, `broods`, `giants`, `drakes` and `beasts` |
+| Places that change hands: the three sights, an outcrop, a boulder field | with the sky | `holders`; the signs are `thanes`, `broods`, `giants`, `drakes` and `beasts` |
 | The whole **Second Company** in single file, behind Captain Ymra Lastfile | in snow, on some days | `great`, `crosses` |
 | A wyrm or a great drake over the rim; a giant and a drake who met because the sky cleared too fast | on some days | `great`, `flies_over` and `fights` |
 
@@ -65,10 +65,10 @@ The Sky-Roost, the star-circle at the Last Table before its door, the war front 
 
 | | |
 | --- | --- |
-| Groups met on a walk of 5 to 6 minutes | 12 to 14 under a clear sky, 4 or 5 while it snows, 6 to 12 by night |
-| New ones on the same walk a day later | 50 to 100% |
+| Groups met on a walk of 5 to 6 minutes | 13 or 14 under a clear sky, 4 or 5 while it snows, 6 to 10 by night |
+| New ones on the same walk a day later | 62 to 80% |
 | At once, at most | 2 |
-| Walks that break no principle | 8 of 15; on the others one is alone for up to 272 s in the snow, or a bear came unseen |
+| Walks that break no principle | 8 of 15; on the others one is alone for up to 230 s in the snow, or a bear came unseen |
 
 In falling snow one sees somebody from 40 m, under a clear sky from 100 m. So a snowy walk feels empty with as many about.
 

@@ -225,41 +225,6 @@
       "empty": 2
     },
     {
-      "note": "High rock, from which one sees weather come.",
-      "kind": "tor",
-      "most": 1,
-      "who": [
-        {
-          "recipe": "crown_drake_rest",
-          "weight": 3,
-          "sign": "drakes",
-          "active": [
-            "clear"
-          ]
-        },
-        {
-          "recipe": "crown_brood",
-          "weight": 2,
-          "sign": "broods",
-          "active": [
-            "clear"
-          ]
-        },
-        {
-          "recipe": "crown_giant",
-          "weight": 2,
-          "sign": "giants",
-          "active": [
-            "snow",
-            "fog",
-            "rain",
-            "night"
-          ]
-        }
-      ],
-      "empty": 2
-    },
-    {
       "note": "Bare rock: warm in the sun, and the only thing to sit behind when it blows.",
       "kind": "outcrop",
       "most": 1,
