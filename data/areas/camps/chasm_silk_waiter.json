@@ -1,0 +1,18 @@
+{
+  "note": "A crystal-spider that hangs under a crown. The one hidden threat of the Chasm; the threads show it.",
+  "id": "chasm_silk_waiter",
+  "name": "Crystal-spider on its thread",
+  "mobs": [
+    {
+      "creature": "crystal_spider",
+      "count": [
+        1,
+        1
+      ],
+      "silk": {
+        "near_m": 5.5,
+        "high_m": 6.0
+      }
+    }
+  ]
+}

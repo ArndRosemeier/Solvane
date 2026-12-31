@@ -1,0 +1,39 @@
+{
+  "note": "Two of the Rim-Watch on their round, with moss in a bag.",
+  "id": "chasm_watch_round",
+  "name": "Rim-Watch on their round",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "faction": "rim_watch",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "rim_watch_warden",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "rim_watch_bow",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}
