@@ -1,0 +1,42 @@
+{
+  "note": "Something hot stood here and dripped: split black stones and a smoulder that does not go out while it is about.",
+  "things": [
+    {
+      "prop": "charred_log_split",
+      "count": [
+        2,
+        4
+      ],
+      "ring": [
+        2,
+        6
+      ],
+      "stays": true
+    },
+    {
+      "prop": "cold_fire_ring",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        0,
+        1
+      ],
+      "scale": [
+        1.2,
+        1.5
+      ],
+      "stays": true
+    }
+  ],
+  "fire": {
+    "burns": "warm",
+    "on": "cold_fire_ring",
+    "flames": 0.35,
+    "smoke": 1.0,
+    "up_m": 0.1,
+    "light": 3,
+    "range_m": 11
+  }
+}

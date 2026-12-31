@@ -73,6 +73,11 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("amber_sledge", "sovereign/prop_ship_smuggler_sledge.glb"),
     ("tally_pine", "pockets/prop_tally_pine.glb"),
     ("oil_sledge", "pockets/prop_oil_sledge.glb"),
+    ("glass_goblin_toast", "pockets/prop_glass_goblin_toast.glb"),
+    ("glass_goblin_points", "pockets/prop_glass_goblin_points.glb"),
+    ("glass_goblin_runs", "pockets/prop_glass_goblin_runs.glb"),
+    ("burning_lens", "pockets/prop_burning_lens.glb"),
+    ("glass_barrow", "pockets/prop_glass_barrow.glb"),
     ("boat_hall", "pockets/prop_boat_hall.glb"),
     ("giants_supper", "pockets/prop_giants_supper.glb"),
     ("burnt_watch", "pockets/prop_burnt_watch.glb"),
@@ -157,6 +162,17 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("letter_fish_hung", "pockets/prop_letter_fish_hung.glb"),
     ("letter_fish_strewn", "pockets/prop_letter_fish_strewn.glb"),
     ("antler_heap", "pockets/prop_antler_heap.glb"),
+    // The Ashen Marches: the carts before the Quarantine Wall, and the wall of the bees.
+    ("queue_wagon", "pockets/prop_queue_wagon.glb"),
+    ("queue_handcart", "pockets/prop_queue_handcart.glb"),
+    ("bee_wall_a", "pockets/prop_bee_wall_a.glb"),
+    ("bee_wall_b", "pockets/prop_bee_wall_b.glb"),
+    ("bee_wall_c", "pockets/prop_bee_wall_c.glb"),
+    ("bee_wall_end", "pockets/prop_bee_wall_end.glb"),
+    ("bee_table", "pockets/prop_bee_table.glb"),
+    ("bee_bench", "pockets/prop_bee_bench.glb"),
+    ("straw_skep", "pockets/prop_straw_skep.glb"),
+    ("straw_skep_open", "pockets/prop_straw_skep_open.glb"),
     ("shed_antler", "pockets/prop_shed_antler.glb"),
     ("white_hide_rack", "pockets/prop_white_hide_rack.glb"),
     ("log_stack_skids", "pockets/prop_log_stack_skids.glb"),
@@ -203,6 +219,11 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("supply_crates", "camps/prop_supply_crates.glb"),
     ("gnoll_palisade", "gnoll/palisade.glb"),
     ("gnoll_totem", "gnoll/totem.glb"),
+    ("mammoth_skull", "steam/prop_mammoth_skull.glb"),
+    ("mammoth_bones", "frost/prop_frost_bones.glb"),
+    ("mammoth_tusk", "frost/prop_frost_tusk.glb"),
+    ("fallen_hind", "steam/fallen_hind.glb"),
+    ("fallen_fox", "steam/fallen_fox.glb"),
     ("refuse_heap", "pockets/prop_refuse_heap.glb"),
     ("broken_fence", "camps/prop_broken_fence.glb"),
     ("floating_debris", "camps/prop_floating_debris.glb"),
@@ -592,6 +613,7 @@ pub struct PocketAssets {
     rot_snag: Vec<PreparedLod>,
     dark_canopy_tree: Vec<PreparedLod>,
     old_oak: Vec<PreparedLod>,
+    ash_birch: Vec<PreparedLod>,
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
     giant_hall: Vec<PreparedLod>,
@@ -626,6 +648,14 @@ fn field_oaks() -> EngineResult<Vec<PreparedLod>> {
     let decay = Decay { moss: 0.5, lichen: 0.5, ..Decay::default() };
     let oaks = build_all(&[65u32, 52], |&v| tree_model_decayed(TreeSpecies::Oak, v, &decay))?;
     Ok(oaks.into_iter().map(|t| prepare_tree_lod(t, 80.0, 200.0, 600.0)).collect())
+}
+
+/// The thin yellow birches of the Ashen Marches, young ones that came up where nobody walks any more.
+fn ash_birches() -> EngineResult<Vec<PreparedLod>> {
+    let bloom = Some(Bloom::new(rgb(112, 98, 24), 0.55));
+    let decay = Decay { moss: 0.0, lichen: 0.35, sparse: 0.6, sickly: 0.1, bloom, char_m: 0.0 };
+    let birches = build_all(&[4u32, 5], |&v| tree_model_decayed(TreeSpecies::Birch, v, &decay))?;
+    Ok(birches.into_iter().map(|t| prepare_tree_lod(t, 60.0, 150.0, 450.0)).collect())
 }
 
 impl PocketAssets {
@@ -914,7 +944,7 @@ impl PocketAssets {
             charred_stump,
             rot_snag,
             dark_canopy_tree,
-            old_oak: field_oaks()?,
+            old_oak: field_oaks()?, ash_birch: ash_birches()?,
             mossy_log,
             mossy_stump,
             giant_hall: giant_hall::lods()?, giant_hall_moss: giant_hall::moss()?, star_glass_snag,
@@ -957,6 +987,7 @@ impl PocketAssets {
             "rot_snag" => &self.rot_snag,
             "dark_canopy_tree" => &self.dark_canopy_tree,
             "old_oak" => &self.old_oak,
+            "ash_birch" => &self.ash_birch,
             "mossy_log" => &self.mossy_log,
             "mossy_stump" => &self.mossy_stump,
             "giant_hall" => &self.giant_hall,
@@ -2040,8 +2071,10 @@ fn spawn_pocket(
         }
         PocketKind::GlassOrchard => spawn_glass_orchard(world, p, assets, height, batch),
         PocketKind::WildfireScar => spawn_wildfire_scar(world, p, assets, height, batch),
-        PocketKind::Composed => spawn_composed(world, p, height, batch),
-    }
+        PocketKind::Composed => Ok(()),
+    }?;
+    // The hero kinds may be dressed as well: the same springs with a cart beside them.
+    spawn_dress(world, p, height, batch)
 }
 
 /// The pocket LOD families a `composed` pocket's `dress` may name (`lod:<family>`).
@@ -2062,6 +2095,7 @@ pub const LOD_FAMILIES: &[&str] = &[
     "rot_snag",
     "dark_canopy_tree",
     "old_oak",
+    "ash_birch",
     "mossy_log",
     "mossy_stump",
     "giant_hall",
@@ -2093,9 +2127,9 @@ pub fn dress_target(what: &str) -> Option<(bool, &'static str)> {
     }
 }
 
-/// A composed story pocket: its `dress` rules, read from `pockets.json`. Its
+/// A story pocket's `dress` rules, read from `pockets.json`. A composed one's
 /// habitat-pocket `parts` are drawn by the habitat pockets on the land.
-fn spawn_composed(
+fn spawn_dress(
     world: &mut World,
     p: &PlannedPocket,
     height: &dyn Fn(f32, f32) -> f32,
@@ -2447,7 +2481,7 @@ fn spawn_steaming_terraces(
     // prop's baked PBR texture on wet outer faces — never tint orange!).
     let trav_chalk = rgb(255, 254, 250);
     let trav_cream = rgb(246, 243, 236);
-    let red_crag = rgb(176, 114, 82);
+    let crag = if p.rock == "red_sandstone" { rgb(176, 114, 82) } else { rgb(196, 198, 194) };
 
     // 1. Overlapping scalloped `prop_travertine_rim.glb` crescent lips (4.61 m wide,
     //    0.91 m tall, convex scalloped cascade lip facing local +Z) around every basin.
@@ -2552,7 +2586,7 @@ fn spawn_steaming_terraces(
             Place::new(pt[0], y - 0.58 * s, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_stretch(Vec3::new(s * 1.2, s * 0.85, s))
-                .with_tint(red_crag),
+                .with_tint(crag),
         );
     }
 
@@ -3774,12 +3808,12 @@ mod tests {
         let file: solvane_areas::pockets::PocketsFile = serde_json::from_str(&text).unwrap();
         let mut composed = 0;
         for p in &file.pockets {
-            if p.kind != PocketKind::Composed {
-                assert!(p.dress.is_empty() && p.parts.is_empty(), "{}: dress/parts need kind composed", p.id);
-                continue;
+            if p.kind == PocketKind::Composed {
+                composed += 1;
+                assert!(!p.dress.is_empty(), "{}: a composed pocket needs dress", p.id);
+            } else {
+                assert!(p.parts.is_empty(), "{}: parts need kind composed", p.id);
             }
-            composed += 1;
-            assert!(!p.dress.is_empty(), "{}: a composed pocket needs dress", p.id);
             for (i, d) in p.dress.iter().enumerate() {
                 assert!(
                     d.what == SIGNPOST_DRESS || dress_target(&d.what).is_some(),

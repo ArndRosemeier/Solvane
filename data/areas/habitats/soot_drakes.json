@@ -1,0 +1,32 @@
+{
+  "note": "Drakes of the Soot Mother lie where the glass is warm and go after goats when they are hungry.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.7,
+    "boulder_field": 0.8,
+    "outcrop": 0.7,
+    "gully": 0.5,
+    "dry_wash": 0.6,
+    "copse": 0.5,
+    "thicket": 0.4,
+    "tor": 0.6
+  },
+  "avoids": {
+    "town": 200,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 240,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88,
+  "prey": [
+    "soot_goat"
+  ]
+}

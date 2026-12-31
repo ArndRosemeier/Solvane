@@ -3,6 +3,38 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.384 (2026-12-31)
+
+- Three new sights in the Steam-Vent Valleys. In **the Mammoth Graveyard** the old ones lie on warm ground, whole skeletons and skulls with their tusks; some days a living one stands among them. Round the pools of **the Small Kettles**
+  five holes blow, each to a beat of its own, and between them stands a cart full of brass that nobody could pull out. **The Still Hollow** is quiet: hinds and a fox lie in the yellow grass as if asleep, and in the middle stands a sledge, still packed.
+- For makers: the hero kinds of small places can be dressed as well (`dress` in pockets.json), and their rocks take the stone of their region.
+
+## 1.383 (2026-12-31)
+
+- The game starts again. Since the Soot-Glass Caldera got its places that change hands (1.381), two kinds in the Verdant Rim next door had no room left, and that stopped the start. They are taken out of the Rim's list.
+
+## 1.382 (2026-12-31)
+
+- In the Whispering Deepwood one of the dwarves' trails no longer ends on a rock nobody can climb, and the great silver-veined stump is solid in its middle.
+
+## 1.381 (2026-12-31)
+
+- The Soot-Glass Caldera is wild, and there the night is the better half: whatever is dangerous is hot, and whatever is hot glows after dark. By day the same drakes and the
+  same walking stone lie black on black glass. Goblins gather glass by lantern light, mirror basilisks look at whoever comes by, and the prospectors who came down too late still walk up every night.
+- West of the volcano lies a black glass plain now, where only steep rock was. Five cracks in the ground spit fire, and twice in two days an ash storm comes over and lights the embers.
+- Two sights on the plain: the Glass Company, seven goblins who had just sat down to supper, and the Burning Lens.
+- On some days the Soot Mother's Daughter flies round the mountain, or Slag-Foot goes down to the sea to cool its feet. Five trails, one of them to a basilisk named Mirrorback.
+
+## 1.380 (2026-12-31)
+
+- When the graphics card hangs, the crash report names the drawing step it stood in on NVIDIA cards too, and what the driver says of it. Until now the report of such a crash was empty there.
+
+## 1.379 (2026-12-31)
+
+- Two new sights in the Ashen Marches. In the Queue ten carts still wait before the Quarantine Wall, with birches grown through them; the numbers on the tailboards are 14 to 23. The Bee Wall is a white bow of niches with a straw hive in each, black ribbons on some, and no bees since 568. Who is there changes from day to day and from day to night, and sometimes it is nobody.
+- The trail of the last beekeeper may lead to the Bee Wall now.
+- For makers: `lod:ash_birch`, the thin yellow birch of the Marches, can stand in any small place.
+
 ## 1.378 (2026-12-31)
 
 - The Verdant Rim Jungles are full of statues, and nobody carved them. A basilisk as long as a cart and team, the Grey Mother, crosses the jungle on some days and looks for her young.
