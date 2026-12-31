@@ -9,7 +9,7 @@ and the camp recipes `pass_*`.
 
 ## The land
 
-Only 15% of it could be walked; now it is 54% (`cargo run -p solvane_areas --example walkable -- the_ironspine_highlands`). The ridges Anvil Stair and
+Only 15% of it could be walked; now it is 55% (`cargo run -p solvane_areas --example walkable -- the_ironspine_highlands`). The ridges Anvil Stair and
 Fell Root are open where the passes are (`map.json`), and the foot of the crags is wider (`crags_m`, `rugged` in its biome).
 The levels rise with the way over the passes: 15 to 18 along the road, 21 in the passes, 25 to 28 on the shelf (`levels.anchors`).
 
@@ -52,3 +52,15 @@ Story pockets in `pockets.json`, drawn first in `calibration/ironspine/concept`.
 | The Western Toll | 8820, 190 | The same, mostly pots |
 | The Shepherd's Fold | 9120, 335, in a ring of rock west of the road | Where the Wool-Gatherer counts his rams |
 | The Hoist at the Brink | 10176, -90, on the shelf over the sea | Where the Delvers let their ore down to the ships |
+
+## Measured
+
+Twenty walks of ten minutes, before and after: 18 to 34 groups by day and 7 to 24 at night (it was 1 to 11), 14 to 53% of them new
+the next day, 10 of 20 walks break no principle. At most three come at once, two rams and a giant by the hoist.
+Every class wins each of the 26 ordinary fights alone (`combat-sim --region the_ironspine_highlands`).
+
+## Not played yet
+
+Nobody has played any of it. Worth a look by hand: whether the ways through the Anvil Stair are easy to find from the road, whether the wind at
+the brink is fun or only a nuisance, whether a gargoyle that sits like a stone is noticed in time, and the Wool-Gatherer with his five rams, who has
+been tested but never seen in a picture.

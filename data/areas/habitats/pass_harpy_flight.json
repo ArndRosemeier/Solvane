@@ -23,5 +23,6 @@
     "day",
     "dusk"
   ],
-  "resident_chance": 0.88
+  "resident_chance": 0.88,
+  "prey": ["fold_ram", "red_deer_hind"]
 }
