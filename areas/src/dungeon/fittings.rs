@@ -126,7 +126,7 @@ pub enum Fitting {
         #[serde(default)]
         damage: f32,
         refuge: [f32; 3],
-        /// What comes out of it: `melt` (the default), `steam`, a `gust` of wind, or `current` (`at` is
+        /// What comes out of it: `melt` (the default), `steam`, `dust`, a `gust` of wind, or `current` (`at` is
         /// on the floor under a pool, and whoever stands in its water has it).
         #[serde(default)]
         of: VentOf,
@@ -147,6 +147,8 @@ pub enum VentOf {
     Melt,
     /// White steam out of an iron valve.
     Steam,
+    /// A puffball that swells, bursts and blinds whoever stands in its dust (`ai.json` `vents.dust`).
+    Dust,
     /// Wind over open ground: it carries people along and hurts nobody.
     Gust,
     /// What runs through the water of a pool from a cable that hangs in it.
@@ -295,7 +297,7 @@ impl Fittings {
                         return Err(invalid());
                     }
                     let height_m = match of {
-                        VentOf::Melt | VentOf::Steam => 2.6,
+                        VentOf::Melt | VentOf::Steam | VentOf::Dust => 2.6,
                         VentOf::Gust => 4.,
                         VentOf::Current => in_the_water(file, at).ok_or_else(invalid)?,
                     };
@@ -305,6 +307,7 @@ impl Fittings {
                         kind: match of {
                             VentOf::Melt => HazardKind::ThermalFissure,
                             VentOf::Steam => HazardKind::Steam,
+                            VentOf::Dust => HazardKind::Dust,
                             VentOf::Gust => HazardKind::Gust,
                             VentOf::Current => HazardKind::Current,
                         },

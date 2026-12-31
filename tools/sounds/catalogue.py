@@ -409,6 +409,8 @@ SPLIT("ambience/pick", "a miner's iron pick striking hard rock in a tunnel, sepa
 S("ambience/war_gong", "a huge bronze war gong struck once with a heavy padded beater, a deep swelling shimmering roar that slowly dies away", 2, cap=7.0, level=-19, end=TONE, tail_db=-50.0)
 S("ambience/steam_hiss", "a thin sharp hiss of steam starting to leak from an old iron valve, the valve rattling faster and faster, rising for two seconds", 2, cap=2.4, level=-24, end=TONE, tail_db=-46.0)
 S("ambience/steam_blow", "a heavy iron safety valve blowing off, one loud dense roaring blast of white steam for two seconds, then it shuts with a clank and the last steam sighs away", 2, cap=3.6, level=-20, tail_db=-48.0)
+S("ambience/puff_swell", "a huge mushroom puffball slowly swelling tight, a soft leathery stretching creak that rises in pitch for two and a half seconds, in a quiet cave", 2, cap=2.8, level=-23, end=TONE, tail_db=-46.0)
+S("ambience/puff_burst", "a huge dry puffball mushroom bursting, one soft deep popping thud and then a long breathy puff of fine dust settling in a cave", 2, cap=3.2, level=-20, tail_db=-48.0)
 S("ambience/gust_rises", "wind rising on a bare mountain ledge, dry grass beginning to hiss and rattle and a low whistle in the rocks climbing for three seconds", 2, cap=3.6, level=-24, end=TONE, tail_db=-46.0)
 S("ambience/gust_blows", "one hard gust of wind tearing over a high cliff ledge, a loud rushing roar with dry grass lashing for three seconds, then it drops away", 2, cap=4.2, level=-20, tail_db=-48.0)
 S("ambience/current_spit", "loose electric cable ends spitting and crackling, dry sharp sparks that come faster and faster, with a rising electric hum, for three seconds", 2, cap=3.2, level=-23, end=TONE, tail_db=-46.0)

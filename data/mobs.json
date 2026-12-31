@@ -3064,6 +3064,7 @@
       "bone_heap": { "name": "Restless bones", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 3.5, "stirs": "rattle: the dead are getting up" },
       "sand_ring": { "name": "Ring in the sand", "hp": 0.4, "weakness": { "blunt": 1.3, "cold": 1.3 }, "warns_s": 2.2, "stirs": "trembles, and the sand runs off something" },
       "ash_sleeper": { "name": "Shape in the ash", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "shifts, and the ash runs off it" },
+      "young_cap": { "name": "Closed cap", "hp": 0.4, "weakness": { "fire": 1.5, "slash": 1.2 }, "warns_s": 3, "stirs": "lifts, and something under it takes a breath" },
       "shrouded": { "name": "Sewn shroud", "hp": 0.4, "weakness": { "slash": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "sits up, and the stitches go one by one" },
       "clutch": { "name": "Clutch of eggs", "hp": 0.25, "weakness": { "blunt": 1.4, "cold": 1.4 }, "warns_s": 3.5, "stirs": "squeaks: something is knocking on the inside" },
       "loose_earth": { "name": "Loose earth", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "heaves: a hand is digging its way out" },
