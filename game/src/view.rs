@@ -925,13 +925,17 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
             return Some((format!("{} {does}", host.unit_name(*by)), tone));
         }
         Event::TrapSprung { unit, .. } if !near_me(host, who, *unit) => return None,
-        Event::TrapSprung { unit, snare, .. } => {
+        Event::TrapSprung { unit, is, .. } => {
+            use solvane_areas::dungeon::Hides;
             let mine = host.player(who).is_some_and(|p| p.unit == *unit);
-            let says = match (mine, snare) {
-                (true, false) => "The ground gives way: a pit".into(),
-                (true, true) => "A loop closes round your foot".into(),
-                (false, false) => format!("{} falls into a pit", host.unit_name(*unit)),
-                (false, true) => format!("{} has a foot in a snare", host.unit_name(*unit)),
+            let name = || host.unit_name(*unit);
+            let says = match (mine, is) {
+                (true, Hides::Snare) => "A loop closes round your foot".into(),
+                (true, Hides::Web) => "You hang in a web".into(),
+                (true, _) => "The ground gives way: a pit".into(),
+                (false, Hides::Snare) => format!("{} has a foot in a snare", name()),
+                (false, Hides::Web) => format!("{} hangs in a web", name()),
+                (false, _) => format!("{} falls into a pit", name()),
             };
             return Some((says, if mine { Tone::Taken } else { Tone::Notice }));
         }

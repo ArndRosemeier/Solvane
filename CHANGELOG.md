@@ -12,6 +12,42 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   inside, and the Charred Spur, the clan's saw pit. Three named foes, five trails, and on some days a beetle as large as a wagon.
 - For makers: `lod:glass_fern` and `lod:glow_moss` for any small place, `giants` of another kind (`deep_giant`).
 
+## 1.361 (2026-12-31)
+
+- The drowned of Cinderwick also walk round the Slag Tooth, where the land is most dangerous: up to level 15.
+
+## 1.360 (2026-12-31)
+
+- The golden wood round Vael-Root, second part. Some of its giants are tapped: rows of taps in the bark, amber running down from them in long shining threads. Under one of them lies a new
+  place, **The Bled Giant**, where the sap thieves boil what they took. They are nearly always there.
+- **The First to Fall**: the oldest giant lies hollow in the west of the wood, and one walks through it from its roots to its broken end. Who has it today shows from outside.
+- Bough-weavers wait on silk now, head down under the giants, with what they caught hanging beside them. The threads glint: whoever looks up sees them in time.
+- On some days something crosses the golden wood, once, and is gone: a hollow oak that walks on its roots, with Sennel's bees in it. A pair of bears that want its honey. A weaver with her whole
+  brood behind her. And by night the sprites in a long line, all to the same tree.
+- For makers: a mob of the open land can wait on silk (`silk`, [docs/dungeons/hangs.md](docs/dungeons/hangs.md#in-the-open)), a habitat can ask for a giant near it (`giant_m`), and
+  `CONT_VIEW=folk` of `calibration/continent` shows who lives in the open land from close by, without the game.
+
+## 1.359 (2026-12-31)
+
+- Spiders can hang webs across a way in the open now, in threads so fine that one hardly sees them. A web holds whoever walks into it for three seconds, and two spiders come. A pale stump with white moths stands before each: when somebody comes near, the moths fly up, and their dust shows the web to everybody for a minute and a half. No region has one yet; the Whispering Deepwood gets the first.
+- For makers: `"kind": "web"` in `traps` (docs/overland/traps.md).
+
+## 1.358 (2026-12-31)
+
+- Mist-wraiths haunt the upper reaches of the Brass Quays again at night and in fog, filling the gap at level 15.
+
+## 1.357 (2026-12-31)
+
+- Round the start towns where the land is full, Cinderwick first of all, groups of different kinds change places with each other every few days. So another animal
+  waits where you met the last one.
+- For makers: the walk through a region (`tools/region_walk.py`) spends the time between two walks far off, as a player does who comes back the next day.
+
+## 1.356 (2026-12-31)
+
+- Two new sights in the white wood round Sylvaris. The Dead-Letter Tree is hollow and dead and hung with the elves' wooden letter fish, all of them addressed to somebody who never came for them. In the Hart's Shed lies a heap of antlers higher than you, and the poachers have put their rack beside it. Who is there changes from day to day and from day to night, and sometimes it is nobody.
+- The three poachers by the Glade of Fallen Leaves stand alone again, so that a new elf can take them one at a time.
+- For makers: a very large prop can keep its colours and take a texture set for its cracks and grain (`game/src/close_bark.rs`), so it stays sharp from close by.
+
 ## 1.355 (2026-12-31)
 
 - The night round Solkara is a little calmer: crickets and scorpions keep closer to their holes there and by the other start towns, so that they come one or two

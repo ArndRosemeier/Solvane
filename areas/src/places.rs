@@ -160,6 +160,9 @@ pub struct Habitat {
     /// where a player can see it, and it comes to a carcass (`ai.json` `prey`).
     #[serde(default)]
     pub prey: Vec<String>,
+    /// Lives only this near (m) to one of the region's giant trees: under a crown.
+    #[serde(default)]
+    pub giant_m: Option<f32>,
 }
 
 impl Habitat {
@@ -168,10 +171,11 @@ impl Habitat {
         (self.slope[0]..=self.slope[1]).contains(&continent.slope(p[0], p[1])) && !self.shuns(continent, p)
     }
 
-    /// Whether a road or a town is too near for it at `p`.
+    /// Whether a road or a town is too near for it at `p`, or the giant it lives under too far.
     fn shuns(&self, continent: &Continent, p: P2) -> bool {
         let far = |what: &str| self.avoids.get(what).copied();
-        far("road").is_some_and(|m| continent.road_at(p[0], p[1]).is_some_and(|r| r.distance < m))
+        self.giant_m.is_some_and(|m| !continent.near_giant(p, m))
+            || far("road").is_some_and(|m| continent.road_at(p[0], p[1]).is_some_and(|r| r.distance < m))
             || far("town").is_some_and(|m| {
                 (continent.map.places.iter())
                     .any(|pl| pl.kind == "settlement" && dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + m)

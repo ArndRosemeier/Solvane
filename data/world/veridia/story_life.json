@@ -4,6 +4,7 @@
     "goat_crag_cart": [
       {"recipe": "cart_rat", "off_m": 22.36, "bearing_deg": 63.435}
     ],
+    "bled_giant": [{"recipe": "vael_sap_watch", "off_m": 14.5, "bearing_deg": 60}],
     "goat_crag_beacon": [
       {"recipe": "beacon_pup", "off_m": 20, "bearing_deg": 180}
     ],

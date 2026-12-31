@@ -57,6 +57,7 @@ pub(super) fn sight(name: &str, at: Place, art: &mut Art) -> EngineResult<()> {
         "door_walls" => crate::dungeon::delves::show_walls(art, at),
         "ambushes" => crate::dungeon::delves::show_ambushes(art, at),
         "traps" => crate::dungeon::delves::show_traps(art, at),
+        "webs" => crate::dungeon::delves::show_webs(art, at),
         "secrets" => crate::dungeon::delves::show_secrets(art, at),
         "dungeon_chests" => crate::dungeon::delves::show_chests(art, at),
         "balloon" => balloon::raise(art, at, 0.2),

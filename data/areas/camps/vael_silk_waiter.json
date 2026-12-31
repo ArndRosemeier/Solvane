@@ -1,0 +1,18 @@
+{
+  "note": "A bough-weaver that waits on its thread under a giant's crown, with its larder beside it. Whoever sees the threads goes round. The one hidden threat of the golden wood.",
+  "id": "vael_silk_waiter",
+  "name": "Bough-weaver on its thread",
+  "mobs": [
+    {
+      "creature": "bough_weaver",
+      "count": [
+        1,
+        1
+      ],
+      "silk": {
+        "near_m": 5.5,
+        "high_m": 6.0
+      }
+    }
+  ]
+}

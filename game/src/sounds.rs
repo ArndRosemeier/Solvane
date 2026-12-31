@@ -537,15 +537,18 @@ pub struct TrapSounds {
     pub breaks: String,
     pub lands: String,
     pub snaps: String,
+    pub tears: String,
 }
 
 impl TrapSounds {
-    /// A loop snaps shut; a cover breaks, and a moment later somebody lands.
-    fn sprung(&self, unit: UnitId, snare: bool) -> Vec<Cue> {
-        if snare {
-            return vec![Cue::at(&self.snaps, unit)];
+    /// A loop snaps shut, a web tears; a cover breaks, and a moment later somebody lands.
+    fn sprung(&self, unit: UnitId, is: solvane_areas::dungeon::Hides) -> Vec<Cue> {
+        use solvane_areas::dungeon::Hides;
+        match is {
+            Hides::Snare => vec![Cue::at(&self.snaps, unit)],
+            Hides::Web => vec![Cue::at(&self.tears, unit)],
+            _ => vec![Cue::at(&self.breaks, unit), Cue::at(&self.lands, unit).after(0.45)],
         }
-        vec![Cue::at(&self.breaks, unit), Cue::at(&self.lands, unit).after(0.45)]
     }
 }
 
@@ -770,7 +773,7 @@ impl SoundBook {
             sets.push((format!("treads.{id}"), &tread.set));
         }
         sets.push(("captain_pipes".to_owned(), &self.captain_pipes));
-        sets.extend([("traps breaks", &self.traps.breaks), ("traps lands", &self.traps.lands), ("traps snaps", &self.traps.snaps)].map(|(k, s)| (k.to_owned(), s)));
+        sets.extend([("traps breaks", &self.traps.breaks), ("traps lands", &self.traps.lands), ("traps snaps", &self.traps.snaps), ("traps tears", &self.traps.tears)].map(|(k, s)| (k.to_owned(), s)));
         sets
     }
 
@@ -1206,7 +1209,7 @@ impl SoundBook {
                 let of = cast.source(*by).and_then(|id| self.sources.get(&id));
                 out.extend(of.map(|s| Cue::at(if *word == CrewWord::Stirs { &s.stirs } else { &s.opens }, *by)));
             }
-            Event::TrapSprung { unit, snare, .. } => out.extend(self.traps.sprung(*unit, *snare)),
+            Event::TrapSprung { unit, is, .. } => out.extend(self.traps.sprung(*unit, *is)),
             Event::CrewSays { by, word: CrewWord::Pounds } => out.push(Cue::at(&self.doors[&DoorLook::Planks].struck, *by)),
             Event::CrewSays { by, word: CrewWord::Pipes } => out.push(Cue::at(&self.captain_pipes, *by)),
             Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops | CrewWord::GetsUp | CrewWord::Wakes | CrewWord::Springs | CrewWord::FliesOn | CrewWord::ComesOut } => {

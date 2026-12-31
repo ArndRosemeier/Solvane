@@ -7,6 +7,8 @@
 //! Far lighter on the card than the wood it stands for: one tree roofs the
 //! ground of a hundred and more.
 
+mod tapped;
+
 use super::*;
 use engine::vegetation::great_tree::{self, GreatTree};
 use solvane_areas::continent::giants::GiantSpot;
@@ -37,12 +39,21 @@ const ALONE_M: f32 = 13.;
 /// How far out the crown closes the view from above (m, at scale 1).
 const CROWN_M: f32 = 34.;
 
+/// One giant in so many bleeds: sap thieves have been at it. None does this
+/// near to a town (m), where the Singers would hear the hammer.
+const TAPPED: u64 = 7;
+const TOWN_M: f32 = 300.;
+const TAPS_SEEN_M: f32 = 130.;
+/// The kind of the taps is their tree's, with this after it.
+const TAPS: &str = "_taps";
+
 /// The common trees a region of giants keeps between them
 /// (`giants.small_trees`), or all of them.
 pub(super) fn small_trees(recipe: Option<&recipes::ScatterRecipe>) -> f32 {
     recipe.and_then(|r| r.giants.as_ref()).map_or(1., |g| g.small_trees)
 }
 
+<<<<<<< HEAD
 /// A kind of giant: its name in the recipes (`giants.tree`), the number its shapes grow from, and
 /// the colour of each shape's crown.
 struct Kind {
@@ -52,6 +63,11 @@ struct Kind {
 }
 
 const KINDS: &[Kind] = &[
+=======
+/// The models: each with its LOD levels and the boxes of its trunk and roots,
+/// and in the same order what sap thieves hang on them.
+pub(super) fn models(crowns: &mut foliage::CrownMap) -> EngineResult<[(String, bool, Vec<(Vec<LodLevel>, Footing)>); 2]> {
+>>>>>>> origin/main
     // Vael-Root's golds, as its maples wear them.
     Kind { name: "gold_giant", seed: 0x601D, crowns: &[[226, 164, 48], [212, 140, 40], [232, 186, 74], [220, 152, 44]] },
     // The Whispering Deepwood: old dark greens that never turn, so that it is always evening below.
@@ -71,14 +87,28 @@ fn models_of(kind: &Kind, crowns: &mut foliage::CrownMap) -> EngineResult<(Strin
         let [r, g, b] = kind.crowns[k];
         let model = great_tree::forest_model(&plan, Some(Bloom::new(rgb(r, g, b), 1.)))?;
         let body = body::made(&great_tree::foot(&plan, 14.)?, 1.3);
-        Ok((model, body))
+        Ok((model, body, tapped::dressing(&plan, k as u64)?))
     })?;
+<<<<<<< HEAD
     if let Some(crown) = made.iter().find_map(|(t, _)| t.far_foliage()) {
         crowns.insert(kind.name, crown);
     }
     let [near, mid, far] = GIANT_M;
     let set = made.into_iter().map(|(t, body)| (t.lod_levels_at(near, mid, far), body));
     Ok((kind.name.into(), true, set.collect()))
+=======
+    if let Some(crown) = made.iter().find_map(|(t, ..)| t.far_foliage()) {
+        crowns.insert("gold_giant", crown);
+    }
+    let [near, mid, far] = GIANT_M;
+    let (mut trees, mut taps) = (Vec::new(), Vec::new());
+    for (t, body, tapped) in made {
+        trees.push((t.lod_levels_at(near, mid, far), body));
+        // (Pegs over one's head and amber as thick as a finger: nothing to walk into.)
+        taps.push((vec![LodLevel::new(tapped, TAPS_SEEN_M)], Footing::None));
+    }
+    Ok([("gold_giant".into(), true, trees), (format!("gold_giant{TAPS}"), false, taps)])
+>>>>>>> origin/main
 }
 
 /// A giant that stands: where its foot is, and its size.
@@ -87,6 +117,7 @@ pub(super) struct Giant {
     pub place: Place,
     region: usize,
     roll: u64,
+    tapped: bool,
 }
 
 /// The giants near a tile.
@@ -129,6 +160,10 @@ impl Land {
             let model = kind.and_then(|k| self.models.by_kind(k, g.roll >> 40));
             if let Some(model) = model.filter(|_| tile.contains(p.x, p.z)) {
                 self.stand(tile, model, g.place);
+                let taps = kind.filter(|_| g.tapped).and_then(|k| self.models.by_kind(&format!("{k}{TAPS}"), g.roll >> 40));
+                if let Some(taps) = taps {
+                    self.stand(tile, taps, g.place);
+                }
             }
         }
     }
@@ -179,6 +214,7 @@ impl Land {
             place: Place::new(x, y, z).with_yaw_deg(360. * unit(2)).with_scale(scale),
             region: spot.region,
             roll: spot.roll,
+            tapped: (spot.roll >> 20) % TAPPED == 0 && c.map.places.iter().all(|t| flat::dist(t.at, spot.at) > TOWN_M),
         })
     }
 

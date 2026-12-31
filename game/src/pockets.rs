@@ -11,6 +11,7 @@
 
 #[cfg(test)]
 mod faults;
+mod giant_hall;
 mod bodies;
 mod placement;
 mod stones;
@@ -65,6 +66,11 @@ pub fn props_dir() -> PathBuf {
 /// `game/assets/props`; reuses `gnoll/palisade.glb`, `gnoll/totem.glb` and four
 /// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
+    // Where sap thieves boil the giants' amber down.
+    ("sap_ladder", "palace/palace_ladder.glb"),
+    ("sap_kettle", "pockets/prop_sap_kettle.glb"),
+    ("sap_tub", "pockets/prop_sap_tub.glb"),
+    ("amber_sledge", "sovereign/prop_ship_smuggler_sledge.glb"),
     ("tally_pine", "pockets/prop_tally_pine.glb"),
     ("burnt_watch", "pockets/prop_burnt_watch.glb"),
     ("rubbing_pine", "pockets/prop_rubbing_pine.glb"),
@@ -134,6 +140,13 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("burned_cart_wreck", "pockets/prop_burned_cart_wreck.glb"),
     ("flour_sacks", "pockets/prop_flour_sacks.glb"),
     ("antler_totem", "pockets/prop_antler_totem.glb"),
+    // The white wood round Sylvaris. The fish hang in the tree's own coordinates.
+    ("letter_tree", "pockets/prop_letter_tree.glb"),
+    ("letter_fish_hung", "pockets/prop_letter_fish_hung.glb"),
+    ("letter_fish_strewn", "pockets/prop_letter_fish_strewn.glb"),
+    ("antler_heap", "pockets/prop_antler_heap.glb"),
+    ("shed_antler", "pockets/prop_shed_antler.glb"),
+    ("white_hide_rack", "pockets/prop_white_hide_rack.glb"),
     ("log_stack_skids", "pockets/prop_log_stack_skids.glb"),
     ("sawhorse_log", "pockets/prop_sawhorse_log.glb"),
     ("wheelbarrow", "pockets/prop_wheelbarrow.glb"),
@@ -507,7 +520,7 @@ pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> En
         if has_cloth && !dyed(material) {
             mesh.set_surface_material(mesh.surface_material().in_own_color());
         }
-        out.push(mesh);
+        out.push(crate::close_bark::skin(mesh, key)?);
     }
     Ok(out)
 }
@@ -543,6 +556,8 @@ pub struct PocketAssets {
     old_oak: Vec<PreparedLod>,
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
+    giant_hall: Vec<PreparedLod>,
+    giant_hall_moss: Vec<PreparedLod>,
     star_glass_snag: Vec<PreparedLod>,
     /// Where crystals hold on to each of them.
     glass_grips: Vec<[[Vec3; GRIP_WAYS]; 2]>,
@@ -864,7 +879,7 @@ impl PocketAssets {
             old_oak: field_oaks()?,
             mossy_log,
             mossy_stump,
-            star_glass_snag,
+            giant_hall: giant_hall::lods()?, giant_hall_moss: giant_hall::moss()?, star_glass_snag,
             glass_grips,
             fern,
             reed,
@@ -906,6 +921,8 @@ impl PocketAssets {
             "old_oak" => &self.old_oak,
             "mossy_log" => &self.mossy_log,
             "mossy_stump" => &self.mossy_stump,
+            "giant_hall" => &self.giant_hall,
+            "giant_hall_moss" => &self.giant_hall_moss,
             "star_glass_snag" => &self.star_glass_snag,
             "fern" => &self.fern,
             "reed" => &self.reed,
@@ -2009,6 +2026,8 @@ pub const LOD_FAMILIES: &[&str] = &[
     "old_oak",
     "mossy_log",
     "mossy_stump",
+    "giant_hall",
+    "giant_hall_moss",
     "star_glass_snag",
     "fern",
     "reed",

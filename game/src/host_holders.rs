@@ -125,7 +125,7 @@ impl Host {
             let id = self.camps.get(*c).map(|c| c.id.as_str()).unwrap_or_default();
             self.held_places.camps.get(id).is_some_and(|(of, _)| *of == n)
         };
-        let homes = place.who.iter().filter_map(|h| h.stands.first()).chain([&place.at]);
+        let homes = place.who.iter().flat_map(|h| &h.stands).chain([&place.at]);
         homes.into_iter().all(|at| self.players().all(|(_, p)| flat::dist(p.feet, *at) > far)) && !self.awake_camps.iter().any(awake)
     }
 
