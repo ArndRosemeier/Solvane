@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.377 (2026-12-31)
+
+- The Verdant Rim Jungles are full of statues, and nobody carved them. A basilisk as long as a cart and team, the Grey Mother, crosses the jungle on some days and looks for her young.
+- Thorn-shamblers stand among the plants and are one of them until it rains; then they walk. Liana-weavers hang webs across the ways, Scale-Kin hunters set snares and throw darts, moss-back boars are everybody's supper, and by night the alligators walk from pond to pond.
+- Two new sights: the Grey Herd, eleven boars that will never get away from the puma behind them, and the Honest Sculptor's stall beside the Glass Road. They and five other places belong to somebody else from day to day.
+- Six trails lead to buried things, to an alligator's bed and to Greyfoot, a puma with one paw of stone.
+
 ## 1.376 (2026-12-31)
 
 - Foreman Halfcord leaves his axe behind when he falls, and a stag beetle's antler has its picture in the bag.
