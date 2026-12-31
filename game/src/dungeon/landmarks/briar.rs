@@ -15,6 +15,7 @@ mod heart;
 mod landing;
 mod parts;
 mod rootwork;
+mod still;
 
 const fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
@@ -81,6 +82,11 @@ impl Look {
 /// The moving shader, to be checked before play.
 pub(crate) fn moving() -> CustomMaterial {
     Look::Heart.material(Vec3::ZERO)
+}
+
+/// Sheets of light through dust, for any place: `uv.x` runs 0 to 1 across them, `uv.y` along.
+pub(super) fn beams(mesh: Mesh, at: Place) -> Live {
+    Live { mesh: mesh.prepare(), at, name: Look::Beam.name(), material: Look::Beam.material(Vec3::ZERO) }
 }
 
 /// One room being furnished.
@@ -227,9 +233,10 @@ pub(in crate::dungeon) fn prepare(
     let heart = heart::beating(w)?;
     let mut live = vec![];
     type Build = fn(&mut Room) -> EngineResult<()>;
-    let rooms: [(&str, Build); 9] = [
+    let rooms: [(&str, Build); 10] = [
         ("wine_cellar", cellars::wine_cellar),
         ("bottle_store", cellars::bottle_store),
+        ("still_room", still::still_room),
         ("boat_cellar", landing::boat_cellar),
         ("cells", cells::cells),
         ("root_cellar", rootwork::root_cellar),

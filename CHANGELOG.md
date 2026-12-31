@@ -11,6 +11,61 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Reliquary Warden breathes himself whole while he stands in the smoke. Tip his four censers, or draw him out.
 - Two places are hidden there, and what lies in the second leads to the abbey. Tessa Wynne in Ashbury has a new task about it.
 
+## 1.216 (2026-12-31)
+
+- Under Thornwall (level 15 to 20, down the grate in the estate's kitchen garden): the Turnkey no longer stands in his cells. He walks through all the cellars with a lantern, and one hears his keys from far off. When he sees somebody he shakes the ring, and his watch comes.
+- The way down to the family crypt is locked, and the key is on his belt. There is another way past that gate, which nobody was meant to find.
+- Four new kinds of enemy there: an under-gaoler, a postilion with his horn, and two drowned boatmen, one with a bow and one with a boat-hook.
+- Behind the butler's bottles lies the room in which the Lady mixed the last toast.
+
+## 1.215 (2026-12-31)
+
+- **The Rustworks** in the Underways (level 8 to 12) are at work again. Boiler hands walk their rounds, others wait in iron stalls among dead ones,
+  and in every big hall hangs a bell that hears a fight and calls the next machine. Break the bell first, or take the fight elsewhere.
+  Drop hammers, a furnace, steam that hurts machines more than you, and Rivetjaw with a crew of its own. Three hidden rooms, one with a way past two halls.
+  Ways in: the abandoned factory in Cinderwick, or down through the cellars of the inn.
+- For makers: alarm bells (`rings`, docs/dungeons/nests.md), machines and works props made without any image-to-3D service.
+
+## 1.214 (2026-12-31)
+
+- The lower Hollow Sun after its first pictures: the clock's stone weights hang on chains, pipes sweat on the walls, great wheels run half sunk in the
+  floor of the engine, and the archive has its books at last. Stone piers hold up the largest halls. The shade between the fires is cooler.
+- In the winder's hidden way the mirrors hand a beam of white light on from one to the next. The hidden rooms are smaller and fuller.
+
+## 1.213 (2026-12-31)
+
+- The Quarry of Ur-Korrath: daylight falls through the giants' own shafts into two of its hidden places, and nobody has lit fires where nobody goes.
+
+## 1.212 (2026-12-31)
+
+- The Weir-Sluice Cistern, in the hill south-east of Wayfarer's Rest (level 9 to 12), is made anew. Gnolls are taking the old waterworks apart for its stone. They come out of their home in pairs, take a block on their back in the hall, carry it up to the daylight and go back for more. Whoever carries one has to drop it before a fight.
+- Behind the first grille you see where you want to go, and Hradge the Undercutter. The way there leads through the hall that stands on props and past the gang's fire, or down into the dry canal and up from behind.
+- Three hidden places: what one of the haulers keeps for himself, a way the keepers had inside the walls, and the reason why the ferrymen see a rider under water.
+- For places: pairs of a crew can carry something on their backs along their round (`hauls`).
+
+## 1.211 (2026-12-31)
+
+**The Sunken Forge of Bel-Khaz made anew (level 18 to 30, south of Khaz-Dûrn).** Goblins loot the forge and the dead smiths fight them for every hall. Both walk in pairs now, they meet and fight on the long gallery, and if you kill only one side the other leaves you alone. A goblin with a whistle calls the shift; stop the whistle first. An oath-keeper with a glowing coal in the hand gets fallen smiths up again. Old flues are closed by slag that still glows, and what lives in the fire breaks out of them.
+
+- The two doors that opened by levers far away are gone: the assay gate has its wheel right beside it, and one of the pourers has the assayer's key on the belt.
+- Dagna Stonelist, a dwarf from Khaz-Dûrn, sits in the refuge off the cold rail, writes down the names of the dead and sells bread. Nobody fights her.
+- Five hidden places: who winds the hoist, the twelve nursery lamps, the goblins' crawl with the foreman's private share, the smiths' cooling pool, and a chair for a customer. Three of them are also ways round.
+- Caravan Pool Grotto: no torches burn in rooms that nobody has entered for sixty years, and the brazier no longer stands in front of the water seller.
+
+## 1.210 (2026-12-31)
+
+- Sunken Vane's Crossing after its first pictures: the houses have plaster, floorboards and swept floors, the street has more buried houses
+  along its walls, and the village silver shines.
+- For other dungeons: `swept` in a look file names rooms that somebody keeps clean of stones and sticks.
+
+## 1.209 (2026-12-31)
+
+- **The Drowning Sink** in Duskhollow Fen (level 20 to 24) is made anew. The floor of the shaft is deep black mud, and lights hang over it that pull you
+  in. Firm ground has reeds on it. Things lie in the mud under blisters of their own breath, and something old lies under the heap of black oaks.
+  Water runs down the shaft from ledge to ledge. Three hidden places: the peat-cutters' room, which is also a way round the eels, the bowls
+  that were set out for the Sleeper, and what Grendis Mudmother keeps behind her dome.
+- For other dungeons: deep mud (`mire`, docs/dungeons/mire.md), the trades `lurer` and `mud_dweller`, the nest `mud_blister`.
+
 ## 1.208 (2026-12-31)
 
 - The Quarry of Ur-Korrath made anew. Slavers have prisoners break the giants' last stone. Kill the drivers of a gang and its prisoners

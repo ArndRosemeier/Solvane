@@ -1,5 +1,7 @@
 # Sunken Vane's Crossing and the Drowning Sink
 
+**The Drowning Sink was made anew in the dungeon overhaul: [its page](the_drowning_sink.md).** What stands here about it is how it was before, except for the entrance and the stone.
+
 Two small places under Duskhollow Fen ([#923](https://github.com/ArndRosemeier/Solvane/issues/923); first sketched in the [proposals](missing-dungeons-ideas-claude-opus-5.5.md)). Each takes 10 to 20 minutes, has one key, one short way out and one thing worth going for.
 
 | | Sunken Vane's Crossing | The Drowning Sink |
