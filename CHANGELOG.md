@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The Sea-Cliff Roosts** near Millwright's Crossing are made anew (level 7 to 10). The way to the matriarch now runs along a narrow
+  ledge over the harpies' nests, and their wings throw you off it. Criers fly with them: stop the scream, or the next pair comes.
+  Dead egg-gatherers still hang from their ropes, and come down when you pass. The net before the matriarch's bowl is let down
+  beside the net and no longer from a capstan at the bottom of the cliff. Two places are hidden, and one of them comes out behind her.
+- Skeletons can hang from a rope under a cave's roof, as spiders hang from their threads.
+
 ## 1.174 (2026-12-31)
 
 - Nothing changes in the game. A test of the wonders reads two caves instead of all of them.
