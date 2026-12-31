@@ -1,0 +1,14 @@
+{
+  "note": "A drake that has claimed the whale and all smells of it.",
+  "id": "fjord_feast_drake",
+  "name": "A drake on the whale",
+  "mobs": [
+    {
+      "creature": "frost_drake",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

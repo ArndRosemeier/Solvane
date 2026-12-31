@@ -558,6 +558,10 @@ pub struct MobRecipe {
     /// It waits on a thread of silk that comes down from a crown.
     #[serde(default)]
     pub silk: Option<Silk>,
+    /// It sits or stands there like a stone, and wakes when a visitor comes this near
+    /// (m; docs/dungeons/statues.md, "In the open").
+    #[serde(default)]
+    pub statue: Option<f32>,
 }
 
 /// How one waits on its thread in the open land (docs/dungeons/hangs.md, "In the open").
@@ -572,11 +576,11 @@ pub struct Silk {
 
 impl MobRecipe {
     fn check(&self, camp: &CampRecipe, why: &mut Vec<String>) {
-        if self.silk.is_none() {
+        if self.silk.is_none() && self.statue.is_none() {
             return;
         }
         if camp.patrol.is_some() || camp.site.is_some() || camp.mobs.iter().map(|m| m.count[1]).sum::<u32>() > 2 {
-            why.push(format!("camp recipe {}: whoever waits on silk stands still, without a site, and no more than two of them", camp.id));
+            why.push(format!("camp recipe {}: whoever waits on silk or as a statue stands still, without a site, and no more than two of them", camp.id));
         }
     }
 }
@@ -1152,6 +1156,8 @@ pub struct PlannedMob {
     pub yaw_deg: f32,
     /// It waits on silk over its place.
     pub silk: Option<Silk>,
+    /// It waits like a statue, until somebody is this near (m).
+    pub statue: Option<f32>,
 }
 
 /// What the plan asks of the land beyond the continent's own answers.
@@ -1927,6 +1933,7 @@ impl StartRing<'_> {
                     at: [0.0, 0.0],
                     yaw_deg: 0.0,
                     silk: None,
+                    statue: None,
                 }],
                 pocket: None,
                 faction: None,
@@ -2742,6 +2749,7 @@ pub(crate) fn make(
                 at: [0.0, 0.0],
                 yaw_deg: 0.0,
                 silk: m.silk,
+                statue: m.statue,
             });
         }
     }

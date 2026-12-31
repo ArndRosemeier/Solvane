@@ -1,0 +1,37 @@
+{
+  "note": "At night they go about, one or two, and sit down wherever they stop.",
+  "id": "fjord_night_trolls",
+  "name": "Trolls going about",
+  "spread_m": 7,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      60
+    ],
+    "pause_s": [
+      30,
+      70
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "stone_sitter",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "stone_sitter",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

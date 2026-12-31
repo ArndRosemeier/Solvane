@@ -682,8 +682,8 @@ pub struct Continent {
     river_index: Buckets,
     brook_index: Buckets,
     road_index: Buckets,
-    /// The level of each of the map's `flats`.
-    flats: Vec<f32>,
+    /// How high each of the map's `flats` lies at the ends of its line.
+    flats: Vec<[f32; 2]>,
     /// The pads under settlements and camps ([`Pad`]), once the rivers are cut.
     pads: Vec<Pad>,
     /// Dungeons carved into the land (`data/dungeons`): their sites shape
@@ -1455,27 +1455,35 @@ impl Continent {
     }
 
     /// The map's level strips ([`crate::world::Flat`]), with a ragged edge
-    /// and a seventh of the land's own rise and fall left in them.
+    /// and a seventh of the land's own rise and fall left in them. One with
+    /// levels of its own cuts through whatever stood there, a sea cliff too:
+    /// it keeps none of that, only the small unevenness of trodden ground.
     fn flattened(&self, x: f32, z: f32, h: f32) -> f32 {
         // `flats` holds the levels, empty while they are worked out.
-        self.map.flats.iter().zip(&self.flats).fold(h, |h, (f, level)| {
+        self.map.flats.iter().zip(&self.flats).fold(h, |h, (f, &[from, to])| {
             let d = polyline_distance(&f.line, [x, z], false);
             if d > f.half_m + f.fade_m * 1.3 {
                 return h;
             }
             let edge = d + f.fade_m * 0.3 * fbm2(self.map.seed ^ 0xF1A7, x / 34.0, z / 34.0, 3);
-            h + (level - h) * 0.86 * (1.0 - smoothstep(f.half_m, f.half_m + f.fade_m, edge))
+            let share = 1.0 - smoothstep(f.half_m, f.half_m + f.fade_m, edge);
+            if f.levels_m.is_none() {
+                return h + (from - h) * 0.86 * share;
+            }
+            let along = flat::along_line([x, z], f.line[0], f.line[1]);
+            let uneven = 0.9 * fbm2(self.map.seed ^ 0x57A2, x / 21.0, z / 21.0, 3);
+            h + (from + (to - from) * along + uneven - h) * share
         })
     }
 
-    fn bake_flats(&self) -> Vec<f32> {
+    fn bake_flats(&self) -> Vec<[f32; 2]> {
         let mean = |f: &crate::world::Flat| {
             let [a, b] = f.line;
             let along = |k: i32| k as f32 / 12.0;
             let at = |t: f32| self.laked(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
             (0..=12).map(|k| at(along(k))).sum::<f32>() / 13.0
         };
-        self.map.flats.iter().map(mean).collect()
+        self.map.flats.iter().map(|f| f.levels_m.unwrap_or_else(|| [mean(f); 2])).collect()
     }
 
     /// Layer 5: pads under settlements and camps.

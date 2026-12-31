@@ -1,0 +1,24 @@
+{
+  "note": "Griffins hunt the open snow by day.",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 1.0,
+    "meadow": 0.9,
+    "boulder_field": 0.6
+  },
+  "avoids": {
+    "town": 160,
+    "road": 35,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 260,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.6
+}

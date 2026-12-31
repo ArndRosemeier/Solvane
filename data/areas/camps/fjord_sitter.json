@@ -1,0 +1,15 @@
+{
+  "note": "One of the stones up here is a troll. It gets up when somebody comes within eight metres of it.",
+  "id": "fjord_sitter",
+  "name": "Sitting troll",
+  "mobs": [
+    {
+      "creature": "stone_sitter",
+      "count": [
+        1,
+        1
+      ],
+      "statue": 8.0
+    }
+  ]
+}

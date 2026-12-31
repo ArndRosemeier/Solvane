@@ -1,0 +1,23 @@
+{
+  "note": "One troll who eats, and at times one who waits until there is room.",
+  "id": "fjord_feast_trolls",
+  "name": "Trolls at the whale",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "stone_sitter",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "stone_sitter",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

@@ -7,6 +7,8 @@
     {"named": "whistler", "region": "the_steam_vent_valleys", "recipe": "loose_steam", "stands_in_for": "loose_steam"},
     {"named": "linchpin", "region": "khaz_durn_the_ironspine_gate", "recipe": "cart_wolves", "stands_in_for": "grey_timber_wolf"},
     {"named": "foreman_halfcord", "region": "the_whispering_deepwood", "recipe": "deep_vein_camp", "stands_in_for": "deep_vein_feller"},
+    {"named": "second_helping", "region": "the_sundered_fjord", "recipe": "fjord_ice_bear", "stands_in_for": "polar_war_bear"},
+    {"named": "gull_taker", "region": "the_sundered_fjord", "recipe": "fjord_griffin", "stands_in_for": "crag_griffin"},
     {"named": "quarantine", "region": "the_ashen_marches", "recipe": "marches_hounds", "stands_in_for": "ash_hound"},
     {"named": "the_unlisted", "region": "the_ashen_marches", "recipe": "marches_sleepers", "stands_in_for": "linen_sleeper"},
     {"named": "tallow_tooth", "region": "kraghold_the_south_rim_fjord", "recipe": "rim_timber_wolves", "stands_in_for": "grey_timber_wolf"},

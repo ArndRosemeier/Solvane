@@ -1,0 +1,23 @@
+{
+  "note": "Drakes keep to the high rock and take their time.",
+  "homes": {
+    "tor": 1.0,
+    "outcrop": 1.0,
+    "meadow": 0.4
+  },
+  "avoids": {
+    "town": 160,
+    "road": 35,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 320,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.6
+}

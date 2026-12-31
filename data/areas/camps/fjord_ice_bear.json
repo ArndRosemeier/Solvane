@@ -1,0 +1,28 @@
+{
+  "note": "One war-bear on its way from smell to smell.",
+  "id": "fjord_ice_bear",
+  "name": "Dire polar war-bear",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      35,
+      70
+    ],
+    "pause_s": [
+      15,
+      40
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "polar_war_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
