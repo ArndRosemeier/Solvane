@@ -1626,25 +1626,6 @@
         ],
         "outnumbered": 15
       }
-    },
-    {
-      "level": 24,
-      "name": "Seasoned Knife",
-      "text": "Old scars and a practised wrist: 15% more health and 15% more damage.",
-      "status": {
-        "id": "seasoned_knife",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "max_hp_pct",
-            "value": 0.15
-          },
-          {
-            "stat": "damage_done_pct",
-            "value": 0.15
-          }
-        ]
-      }
     }
   ]
 }
