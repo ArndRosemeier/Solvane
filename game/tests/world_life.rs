@@ -1401,6 +1401,34 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
     assert!(by_region.contains_key("cinderwick_the_brass_quays"));
 }
 
+/// Smugglers walk by night from their landing to what is buried, over land one can walk on.
+/// With `--nocapture` it prints their ways.
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn smugglers_carry_to_where_one_can_dig() {
+    let (land, life) = native();
+    let c = &land.continent;
+    let mut seen = 0;
+    for camp in life.camps.iter().filter(|k| k.id.contains("_smugglers_")) {
+        seen += 1;
+        let (haul, patrol) = (camp.carried().unwrap(), camp.patrol.as_ref().unwrap());
+        let way: Vec<[f32; 2]> = patrol.route.iter().map(|q| [camp.at[0] + q[0], camp.at[1] + q[1]]).collect();
+        println!("{} (levels {:?}): {way:.0?}", camp.id, camp.mobs.iter().map(|m| m.level).collect::<Vec<_>>());
+        assert!(camp.lantern && camp.mobs.len() <= 2 && camp.active == ["night"]);
+        assert!(life.held.iter().any(|p| p.who.iter().any(|h| h.camps.contains(&camp.id))));
+        assert!(solvane_base::repo::game().join(&haul.load).is_file(), "{}", haul.load);
+        assert!(flat::dist(haul.to, *way.last().unwrap()) < 0.1 && flat::dist(haul.from, way[0]) < 0.1);
+        for w in way.windows(2) {
+            for i in 0..=20 {
+                let p = [0, 1].map(|k| w[0][k] + (w[1][k] - w[0][k]) * i as f32 / 20.);
+                assert!(c.slope(p[0], p[1]) < solvane_areas::life::rules::WALK_SLOPE + 0.05, "{} is steep at {p:?}", camp.id);
+                assert!(c.water_level(p[0], p[1]).is_none_or(|l| l < c.height(p[0], p[1]) + 0.7), "{} swims at {p:?}", camp.id);
+            }
+        }
+    }
+    assert!(seen >= 3, "Contraband Cove has a buried store with three places");
+}
+
 /// Prints where they are and who holds them on the first days
 /// (`--nocapture`), for whoever writes a region's `holders`.
 #[test]

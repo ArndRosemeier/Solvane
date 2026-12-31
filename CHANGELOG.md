@@ -10,6 +10,25 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - A sixth trail in the vale: somebody who weighs next to nothing was dragged along. Follow the straw.
 - Pairs of hedges and of sprites in the vale are fairer for somebody alone: a walking hedge has at most a sapling beside it, and a sprite whispers to a smaller one. Every ordinary fight there is now won by every class alone.
 
+## 1.337 (2026-12-31)
+
+- For makers: the walk through a region goes round the doors of the Circle of Nations; one near Cinderwick had stepped through and counted another land's enemies.
+
+## 1.336 (2026-12-31)
+
+- The game starts again: the glow of camp fires, one for every fire of the world, was more than Engine can hold. It comes back for the fires near you.
+
+## 1.335 (2026-12-31)
+
+- By night smugglers carry crates from Contraband Cove inland, two of them with a lantern, and bury them at one of three places. Follow them without being seen
+  and you know where to dig.
+- What you dug up there is buried again after three days, with something else in it.
+- For makers: `smugglers` in a region's file and `fills_h` on a trail ([docs/overland/traps.md](docs/overland/traps.md)).
+
+## 1.334 (2026-12-31)
+
+- For makers: the queue of regions names the quick tests that read a region's data.
+
 ## 1.333 (2026-12-31)
 
 - The hills round Khaz-Dûrn are wild now. Goblins steal the lamps off the Silver Bark Road and carry them up the hill, still lit, because they are afraid of the dark: by night one sees them climb. On some nights nine of them go in a line.
