@@ -28,12 +28,6 @@
       "stands_in_for": "cliff_harpy"
     },
     {
-      "named": "old_greymane",
-      "region": "suncoast_downs",
-      "recipe": "downs_wolves",
-      "stands_in_for": "grey_timber_wolf"
-    },
-    {
       "named": "sir_aldric_the_unburied",
       "region": "suncoast_downs",
       "recipe": "barrow_skeletons",

@@ -399,11 +399,11 @@
     },
     {
       "id": "sounder_wallow",
-      "note": "A sounder on its way to the thicket where it sleeps.",
+      "note": "Boars on their way to the thicket where they sleep.",
       "maker": "razorback_boar",
       "count": [
-        2,
-        4
+        1,
+        2
       ],
       "signs": [
         "hair",

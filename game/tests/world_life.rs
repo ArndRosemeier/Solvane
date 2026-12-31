@@ -717,6 +717,12 @@ fn every_alpha_region_has_its_named_rares() {
         assert_eq!(c.mobs[n].at, c.mobs[p].at, "{} stands on its spot", r.named);
     }
     let alpha = solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land().continent.map).unwrap();
+    // A named beast one finds by its trail counts as well: it stands in no camp.
+    for (region, trail) in alpha.all_trails() {
+        if matches!(trail.leads, solvane_areas::life::trails::Lead::Named(_)) {
+            per_region.entry(region).and_modify(|n| *n += 1);
+        }
+    }
     // The regions opened later (0.6) have life but no named rares yet.
     assert_eq!(per_region.len(), 13);
     for (region, n) in per_region {
