@@ -45,7 +45,7 @@ fn down(room: &Room, p: Vec3) -> Option<Vec3> {
 
 /// Forty years of trodden straw and worse. The brick shows where feet run.
 fn filth(k: &mut Works, room: &Room) -> EngineResult<impl Fn(Vec3) -> f32> {
-    Loose { stone: ("trodden_earth", 2.6), tints: [rgb(176, 156, 122), rgb(104, 92, 74)], deep: [0.035, -0.12, 0.15], waves: 0.36, line: &[] }.over(k, room)
+    Loose { stone: ("trodden_earth", 2.6), tints: [rgb(226, 206, 170), rgb(158, 142, 116)], deep: [0.035, -0.12, 0.15], waves: 0.36, line: &[] }.over(k, room)
 }
 
 /// Loose straw round `c`, thinner outward, on what lies `over` the floor.
