@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Nothing changes in the game. The guide for dungeons names the shared systems that are there now, and the list opens.
+
 ## 1.122 (2026-12-31)
 
 - A dungeon can hide a room behind a false wall. It looks like the wall round it, and something in the world gives it away:
