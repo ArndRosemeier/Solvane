@@ -624,6 +624,7 @@ impl Vent {
         match self {
             Vent::Dust(p) => Some(p.body()),
             Vent::Censer(c) => Some(c.body()),
+            Vent::Steam(v) => v.body(),
             _ => None,
         }
     }

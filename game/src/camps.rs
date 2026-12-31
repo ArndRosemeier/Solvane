@@ -27,6 +27,8 @@ use engine::settlement::camp::{
     plan_bivouac, BivouacSite, CampPlan as EngineCampPlan, CampSolid, CampSpot, CampSpotKind,
 };
 use engine::settlement::draw::{prepare_camp, spawn_camp_solids, PreparedCamp};
+use solvane_areas::dungeon::VentOf;
+use solvane_areas::life::LifeData;
 use solvane_areas::nearby::Nearby;
 use solvane_areas::noise;
 use solvane_areas::world::WorldMap;
@@ -745,6 +747,10 @@ const BED_TO_M: f32 = 20.0;
 /// How far past a trodden circle its ragged edge may reach (m).
 const WEAR_EDGE_M: f32 = 2.0;
 
+/// Round a vent the ground is bare this far past what it scalds (m), and so wet.
+const SCALDED_M: f32 = 1.4;
+const SCALDED_MUD: f32 = 0.45;
+
 /// The ground of the camps, for the land: worn bare where it is trodden,
 /// no trees or rocks on it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -773,6 +779,22 @@ impl CampGrounds {
             g.own
                 .push([p.centre[0] as f32, p.centre[1] as f32, p.own_radius as f32]);
         }
+        g.indexed()
+    }
+
+    /// With the ground round the steam vents of the open land: scalded bare, wet, and
+    /// nothing grows out of a cone.
+    pub fn with_vents(mut self, life: &LifeData, map: &WorldMap) -> Self {
+        for v in life.regions.values().flat_map(|r| &r.vents).filter(|v| matches!(v.of, VentOf::Steam | VentOf::Melt)) {
+            let [x, z] = v.at(map).expect("checked when the region's file was read");
+            self.trodden.push([x, z, v.radius + SCALDED_M, if v.of == VentOf::Steam { SCALDED_MUD } else { 0.0 }]);
+            self.own.push([x, z, v.radius]);
+        }
+        self.indexed()
+    }
+
+    fn indexed(self) -> Self {
+        let mut g = self;
         let reaching = |c: &[f32; 4], more: f32| [c[0], c[1], c[2] + more];
         g.near = [
             Nearby::new(g.trodden.iter().map(|c| reaching(c, WEAR_EDGE_M))),

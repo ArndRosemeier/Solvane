@@ -85,38 +85,63 @@ fn grating(id: &str, radius_m: f32) -> EngineResult<Mesh> {
     Ok(m)
 }
 
-/// The cone round the throat, from the middle of the ground there: plates of sinter, each a little
-/// out of true, stained where the water runs off. `ground` is the height at (x, z) from the middle.
+/// How high the lip of a cone stands: over the knee, whoever it scalds.
+const LIP_M: f32 = 0.58;
+
+/// The cone round the throat, from the middle of the ground there: the crusts that the water left,
+/// one step under the other, each plate a little out of true, and the sheet of sinter it runs off
+/// over. Iron and sulphur colour the few runs it takes. `ground` is the height at (x, z) from the middle.
 fn cone(id: &str, radius_m: f32, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<Mesh> {
-    const SIDES: usize = 15;
-    // How far out (of the radius), how high, how light: down the throat, the lip, the plates, under the ground.
-    const RINGS: [(f32, f32, f32); 6] = [(0.06, -0.35, 0.16), (0.13, 0.12, 0.42), (0.19, 0.24, 0.95), (0.33, 0.15, 0.86), (0.5, 0.06, 0.72), (0.66, -0.12, 0.6)];
+    const SIDES: usize = 26;
+    // How far out (m from the middle; from 1 on in shares of the radius), how high (of the lip), how light:
+    // down the throat, the lip, steep and flat by turns down the crusts, the sheet, under the ground.
+    const RINGS: [(f32, f32, f32); 12] = [
+        (0.10, -0.6, 0.10), (0.15, 0.55, 0.30), (0.21, 1.0, 0.92), (0.29, 0.93, 1.0), (0.36, 0.66, 0.84), (0.47, 0.60, 0.98),
+        (0.54, 0.34, 0.78), (0.68, 0.29, 0.94), (0.75, 0.13, 0.70), (1.02, 0.08, 0.80), (1.10, 0.03, 0.62), (1.45, -0.12, 0.5),
+    ];
     let mut rng = Rng::new(name_hash(0x51a7, id));
+    let wide = radius_m / 1.6;
+    // Where the water runs off, and how broad.
+    let runs: Vec<[f32; 2]> = (0..4).map(|i| [TAU * (i as f32 + rng.range([0.1, 0.8])) / 4., rng.range([0.16, 0.42])]).collect();
+    // A side that broke out, and one that grew higher.
+    let (low, grown) = (rng.range([0., TAU]), rng.range([0.12, 0.2]));
     let mut at = [[Vec3::ZERO; SIDES]; RINGS.len()];
-    for (ring, (out, high, _)) in at.iter_mut().zip(RINGS) {
+    for (k, (ring, (out, high, _))) in at.iter_mut().zip(RINGS).enumerate() {
         for (i, p) in ring.iter_mut().enumerate() {
-            let turn = TAU * (i as f32 + rng.range([-0.28, 0.28])) / SIDES as f32;
-            let r = radius_m * out * rng.range([0.86, 1.16]);
+            let turn = TAU * (i as f32 + rng.range([-0.3, 0.3])) / SIDES as f32;
+            let ragged = if k < 3 { 0.08 } else { 0.14 };
+            let r = wide * out * (1. + rng.range([-ragged, ragged]));
+            let lean = 1. + grown * (turn - low).cos();
             let (x, z) = (r * turn.sin(), r * turn.cos());
-            *p = Vec3::new(x, ground(x, z) + high * rng.range([0.72, 1.2]), z);
+            *p = Vec3::new(x, ground(x, z) + LIP_M * high * lean + rng.range([-0.02, 0.03]), z);
         }
     }
     let mut m = Mesh::new();
     for k in 0..RINGS.len() - 1 {
         for i in 0..SIDES {
             let j = (i + 1) % SIDES;
-            let light = (RINGS[k].2 + RINGS[k + 1].2) * 0.5 * rng.range([0.86, 1.06]);
-            // Iron and sulphur colour the plates that the water runs over.
-            let stained = rng.range([0., 1.]) < 0.3;
-            let pale = if stained { rgb(214, 176, 112) } else { rgb(226, 218, 200) };
+            let light = (RINGS[k].2 + RINGS[k + 1].2) * 0.5 * rng.range([0.84, 1.06]);
+            let turn = TAU * (i as f32 + 0.5) / SIDES as f32;
+            // The farther down a run, the more it left there: sulphur first, then iron.
+            let run = runs.iter().map(|[to, broad]| 1. - smoothstep(broad * 0.5, *broad * 1.3, engine::angle::wrap_rad(turn - to).abs())).fold(0., f32::max);
+            let down = k as f32 / (RINGS.len() - 2) as f32;
+            let stain = (run * (0.45 + 0.8 * down) + rng.range([-0.12, 0.12])).clamp(0., 1.);
+            let left = blend(rgb(226, 178, 84), rgb(166, 82, 38), down * rng.range([0.7, 1.2]));
+            let crust = blend(rgb(232, 224, 206), rgb(176, 164, 146), down * rng.range([0.5, 1.]));
+            let color = blend(crust, left, stain);
             // Every plate has points of its own: its edges stay sharp.
             for tri in [[at[k][i], at[k + 1][i], at[k + 1][j]], [at[k][i], at[k + 1][j], at[k][j]]] {
-                let [a, b, c] = tri.map(|p| point(&mut m, p, dimmed(pale, light)));
+                let [a, b, c] = tri.map(|p| point(&mut m, p, dimmed(color, light)));
                 m.add_triangle(a?, b?, c?)?;
             }
         }
     }
     Ok(m)
+}
+
+fn blend(a: Color, b: Color, t: f32) -> Color {
+    let t = t.clamp(0., 1.);
+    Color { r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t, ..a }
 }
 
 impl Valve {
@@ -138,10 +163,17 @@ impl Valve {
         Ok(Self { id: id.into(), center, radius_m, mouth, made: made.prepare() })
     }
 
+    /// What one cannot walk through: the crusts of a cone. A grating one steps over.
+    pub fn body(&self) -> Option<(Place, Vec3)> {
+        let half = Vec3::new(self.radius_m * 0.26, LIP_M * 0.4, self.radius_m * 0.26);
+        let c = self.center;
+        (self.mouth == Mouth::Sinter).then(|| (Place::new(c.x, c.y + half.y, c.z), half))
+    }
+
     pub fn place(self, world: &mut World) -> EngineResult<LiveValve> {
         let c = self.center;
         world.place_prepared(self.made, Place::new(c.x, c.y, c.z))?;
-        Ok(LiveValve { id: self.id, center: c, radius_m: self.radius_m, near_m: if self.mouth == Mouth::Sinter { NEAR_OPEN_M } else { NEAR_M }, steam: vec![], drops: None, stage: 0 })
+        Ok(LiveValve { id: self.id, center: c, radius_m: self.radius_m, near_m: if self.mouth == Mouth::Sinter { NEAR_OPEN_M } else { NEAR_M }, lip_m: if self.mouth == Mouth::Sinter { LIP_M * 0.75 } else { 0. }, steam: vec![], drops: None, stage: 0 })
     }
 }
 
@@ -160,6 +192,8 @@ pub struct LiveValve {
     center: Vec3,
     radius_m: f32,
     near_m: f32,
+    /// How high over the floor the steam comes out, m.
+    lip_m: f32,
     steam: Vec<FxVolumeId>,
     drops: Option<EmitterId>,
     /// 0 quiet, 1 hissing, 2 blowing.
@@ -187,7 +221,7 @@ impl LiveValve {
             world.particles_mut().stop_all(&[id]);
         }
         if stage == 2 {
-            let puffs = ParticleEmitter::smoke(self.center + Y * 0.3, 0.5)
+            let puffs = ParticleEmitter::smoke(self.center + Y * (0.3 + self.lip_m), 0.5)
                 .with_rate(46.)
                 .with_spread(Vec3::new(self.radius_m * 0.5, 0.1, self.radius_m * 0.5))
                 .with_velocity(Y * 3.4)
@@ -216,7 +250,7 @@ impl LiveValve {
         let sway = Vec3::new((time * 1.3).sin(), 0., (time * 1.7).cos()) * 0.06;
         let high = 0.5 + 0.9 * creep + (HIGH_M - 1.) * column;
         let wide = 0.16 + 0.12 * creep + (self.radius_m * 0.55) * column;
-        let up = FxVolume::smoke(self.center + sway + Y * (high * 0.5 + 0.1), wide, white)
+        let up = FxVolume::smoke(self.center + sway + Y * (high * 0.5 + 0.1 + self.lip_m), wide, white)
             .capsule(Vec3::NEG_Y, high)
             .taper(0.35)
             .flow(Y * (1.2 + 2. * creep + 4. * column))
@@ -252,6 +286,17 @@ mod tests {
             for p in grating("valve", radius_m).unwrap().build().positions {
                 assert!(p.x.hypot(p.z) < radius_m * 0.75 && p.y < 0.26, "{p}");
             }
+        }
+    }
+
+    #[test]
+    fn a_cone_stands_on_its_slope_and_stays_inside_what_it_scalds() {
+        let slope = |x: f32, _: f32| x * 0.3;
+        for (id, radius_m) in [("a", 1.8), ("b", 2.4)] {
+            let made = cone(id, radius_m, &slope).unwrap().build().positions;
+            let over = |p: &Vec3| p.y - slope(p.x, p.z);
+            assert!(made.iter().all(|p| p.x.hypot(p.z) < radius_m * 1.05 && over(p) < 0.8));
+            assert!(made.iter().map(over).fold(0., f32::max) > 0.5);
         }
     }
 

@@ -20,6 +20,8 @@
 //!
 //! Run: `cargo run --release -p continent`; a frame log on a real GPU:
 //! `cargo run --release -p continent` and read `target/continent/frames.csv`.
+mod vents;
+
 use engine::flat;
 use engine::glam::Vec2;
 use engine::prelude::*;
@@ -188,6 +190,7 @@ fn main() -> EngineResult<()> {
     ));
     let c = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
     let fronts = solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &c.map).map_err(bad)?;
+    let life = solvane_areas::life::LifeData::load(&data, &c.map).map_err(bad)?;
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &c));
     let habitat_stops: Vec<(String, [f32; 2], f32, f32)> = if view == "habitat_tour" {
         build_habitat_tour_stops(&habitat_plan, &camps)
@@ -299,6 +302,7 @@ fn main() -> EngineResult<()> {
         .filter(|_| std::env::var("CONT_AIR").map_or(true, |v| v != "off"));
     let mut air_follow: Option<solvane_game::look::AirFollow> = None;
     let mut mist = solvane_game::look::MistFollow::default();
+    let mut vents = vents::Vents::load(&data, &life, &area, &c)?;
     let mut snow = solvane_game::look::SnowFollow::new(light.snow.clone());
     let mut glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let night_w = solvane_game::weather::sky_day_night(hour).0;
@@ -356,7 +360,7 @@ fn main() -> EngineResult<()> {
                     false,
                     solvane_game::land::Wares::gather(true)?,
                 )
-                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
+                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans).with_vents(&life, &c.map)))
                 .with_pockets(pockets_plan.clone())
                 .with_habitat_pockets(habitat_plan.clone());
                 if matches!(view.as_str(), "window" | "window_ride") {
@@ -626,6 +630,9 @@ fn main() -> EngineResult<()> {
             world.report("towns_drawn", towns_drawn);
             clock_s += f64::from(frame.dt);
             volcanoes.update(world, None, clock_s)?;
+            if let Some(vents) = &mut vents {
+                vents.show(world, frame_no, frame.dt)?;
+            }
             if let Some(life) = &mut ambient {
                 life.update(world, eye - Vec3::Y * 1.35, hour, &[], frame.dt)?;
             }
@@ -692,6 +699,36 @@ fn atmosphere(a: &solvane_game::look::Air) -> Atmosphere {
         air = air.ground_albedo(rgb(r, g, b));
     }
     air
+}
+
+/// A camp that only its tents and fires are looked at of: nobody lives there.
+fn showcase(id: &str, name: &str, at: [f32; 2], site: solvane_game::encounters::CampSite) -> solvane_game::encounters::Camp {
+    solvane_game::encounters::Camp {
+        id: id.into(),
+        name: name.into(),
+        at,
+        site: Some(site),
+        y: None,
+        poses_as: None,
+        patrol: None,
+        mobs: vec![],
+        sleeps: false,
+        active: vec![],
+        named: vec![],
+        watch: None,
+        beat: None,
+        starter: false,
+        window: None,
+        perches: vec![],
+        roam: vec![],
+        front: None,
+        side: None,
+        crew: None,
+        nest: None,
+        warns: None,
+        captive: None,
+        prey: vec![],
+    }
 }
 
 /// Hero (stop 0) and two player-eye-height everyday views (stops 1 & 2, 2.5 m above ground)
@@ -787,7 +824,7 @@ fn add_showcase_camp_stages(
     pockets: &[solvane_areas::places::PlacedPocket],
     camps: &mut Vec<solvane_game::encounters::Camp>,
 ) {
-    use solvane_game::encounters::{Camp, CampSite};
+    use solvane_game::encounters::CampSite;
     let has_bandit = camps
         .iter()
         .any(|c| matches!(c.site, Some(CampSite::BanditHide { .. })));
@@ -796,30 +833,12 @@ fn add_showcase_camp_stages(
             .iter()
             .find(|p| p.kind == "copse" || p.kind == "thicket")
         {
-            camps.push(Camp {
-                front: None,
-                id: "showcase_bandit_hide".into(),
-                starter: false,
-                name: "Bandit Hide".into(),
-                at: pk.at,
-                site: Some(CampSite::BanditHide {
-                    seed: 7001,
-                    shelters: 2,
-                    yaw_deg: 20.0,
-                    faction: Some("red_briar_highwaymen".into()),
-                }),
-                y: None,
-                patrol: None,
-                mobs: vec![],
-                sleeps: false,
-                active: Vec::new(),
-                named: Vec::new(),
-                watch: None,
-                perches: Vec::new(),
-                roam: Vec::new(),
-                window: None,
-                poses_as: None,
-            });
+            camps.push(showcase("showcase_bandit_hide", "Bandit Hide", pk.at, CampSite::BanditHide {
+                seed: 7001,
+                shelters: 2,
+                yaw_deg: 20.0,
+                faction: Some("red_briar_highwaymen".into()),
+            }));
         }
     }
     let has_waycamp = camps
@@ -833,30 +852,12 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 24.0, pk.at[1] + 12.0];
             if c.map.on_land(at) {
-                camps.push(Camp {
-                    front: None,
-                    id: "showcase_waycamp".into(),
-                    starter: false,
-                    name: "Patrol Waycamp".into(),
-                    at,
-                    site: Some(CampSite::Waycamp {
-                        seed: 7002,
-                        shelters: 2,
-                        yaw_deg: 35.0,
-                        faction: Some("valenport_yeomanry".into()),
-                    }),
-                    y: None,
-                    patrol: None,
-                    mobs: vec![],
-                    sleeps: false,
-                    active: Vec::new(),
-                    named: Vec::new(),
-                    watch: None,
-                    perches: Vec::new(),
-                    roam: Vec::new(),
-                    window: None,
-                    poses_as: None,
-                });
+                camps.push(showcase("showcase_waycamp", "Patrol Waycamp", at, CampSite::Waycamp {
+                    seed: 7002,
+                    shelters: 2,
+                    yaw_deg: 35.0,
+                    faction: Some("valenport_yeomanry".into()),
+                }));
             }
         }
     }
@@ -874,30 +875,12 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 42.0, pk.at[1] - 18.0];
             if c.map.on_land(at) {
-                camps.push(Camp {
-                    front: None,
-                    id: "showcase_stone_watch".into(),
-                    starter: false,
-                    name: "Hill Watch Post".into(),
-                    at,
-                    site: Some(CampSite::WatchPost {
-                        seed: 7003,
-                        yaw_deg: 15.0,
-                        faction: Some("valenport_yeomanry".into()),
-                        region: Some("suncoast_downs".into()),
-                    }),
-                    y: None,
-                    patrol: None,
-                    mobs: vec![],
-                    sleeps: false,
-                    active: Vec::new(),
-                    named: Vec::new(),
-                    watch: None,
-                    perches: Vec::new(),
-                    roam: Vec::new(),
-                    window: None,
-                    poses_as: None,
-                });
+                camps.push(showcase("showcase_stone_watch", "Hill Watch Post", at, CampSite::WatchPost {
+                    seed: 7003,
+                    yaw_deg: 15.0,
+                    faction: Some("valenport_yeomanry".into()),
+                    region: Some("suncoast_downs".into()),
+                }));
             }
         }
     }
