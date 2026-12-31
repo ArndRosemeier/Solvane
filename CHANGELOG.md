@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- For makers: the quick test of what creatures hold in their hands reads only the bones of each file and takes a fraction of its time. The
-  slow swimming test leaves out what never walks (nests, bells, beds).
-
 ## 1.267 (2026-12-31)
 
 The Buried City, second step: its houses, kerbs and lamp feet are of pale stone like the rest of the city instead of dark brick, there are
