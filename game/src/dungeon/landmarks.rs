@@ -36,6 +36,7 @@ mod drowned;
 mod graves;
 mod lairs;
 pub(super) mod melt;
+mod bellkeeper;
 mod boiler;
 mod low_shift;
 mod mill_race;
@@ -284,6 +285,8 @@ pub enum EntranceStyle {
     LowShift,
     /// The burned mill ([`mill_race`]).
     Mill,
+    /// The house of the dead who were given bells ([`bellkeeper`]).
+    BellHouse,
     /// The great boiler and its engine ([`boiler`]).
     Boiler,
     /// The houses of bog oak ([`barrow_hill`]).
@@ -371,6 +374,7 @@ pub(super) fn built(
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
+        EntranceStyle::BellHouse => art = bellkeeper::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
         EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
@@ -463,6 +467,7 @@ pub(super) fn prepare(
             | EntranceStyle::AshVault
             | EntranceStyle::LowShift
             | EntranceStyle::Mill
+            | EntranceStyle::BellHouse
             | EntranceStyle::Boiler
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff

@@ -13,6 +13,7 @@
     "ember_sac": {"stirs": "sac_quivers", "opens": "sac_bursts"},
     "bone_heap": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "ash_sleeper": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "shrouded": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"}
   },
   "summons": {
