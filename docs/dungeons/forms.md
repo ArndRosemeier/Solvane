@@ -33,6 +33,7 @@ links are measured from the walls).
 | `ribs` | so many ribs under a dome |
 | `aisles` | low side aisles behind square piers, along both x walls |
 | `ledges` | walkable rings round the wall, `[{ "y_m": 6, "width_m": 3 }]`, lowest first. The room's size is the widest ring |
+| `even` | a floor somebody levelled for boards or tiles: `true` leaves out the dips and swells of the rock (12 cm) |
 | `section` | `vault`, `square`, `barrel`, `lancet`, `trapeze`, `steps`, `round`, `cleft` |
 | `rock.kind` | `bedded`, `columns`, `ice`, `earth`, `dressed` (`wear`: share of fallen blocks) |
 | `rock.bed_m`, `joint_m`, `jut` | how thick the beds, how far apart the joints, how strongly it breaks |
