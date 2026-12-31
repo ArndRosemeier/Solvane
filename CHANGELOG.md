@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Underways load again: a line of washing in the Below Market was tied to a wall that is a passage now, and that stopped the whole place.
-
 ## 1.240 (2026-12-31)
 
 - The Below Market under Cinderwick made anew (level 10 to 14). Halfpenny Row is a street now, with houses one can go into, and the Dues
