@@ -30,7 +30,14 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     bells(&mut k)?;
     supper(&mut k)?;
     casks(&mut k)?;
+    vigil_light(&mut k)?;
     Ok(k.art)
+}
+
+/// The floor under a spot, wherever the voxels drew it.
+fn ground(room: &super::room::Room, what: &str, p: Vec3) -> EngineResult<Vec3> {
+    let found = [0., 0.4, -0.4].into_iter().find_map(|y| room.floor(p.with_y(y)));
+    found.ok_or_else(|| bad(format!("{what} has no floor at {p}")))
 }
 
 /// The great hearth on the kitchen's south wall: two piers, an oak beam and a
@@ -163,8 +170,7 @@ fn supper(k: &mut Works) -> EngineResult<()> {
     const TOP: f32 = 0.875;
     const ACROSS: f32 = -3.2;
     for (i, z) in [-2.6f32, -0.2, 2.2, 4.6].into_iter().enumerate() {
-        let Some(floor) = room.floor(Vec3::new(ACROSS, 0.5, z)) else { continue };
-        let at = floor + Y * TOP;
+        let at = ground(&room, "the servants' table", Vec3::new(ACROSS, 0., z))? + Y * TOP;
         for (j, [dx, dz]) in [[-0.26, -0.45], [0.27, -0.4], [-0.25, 0.42], [0.26, 0.48]].into_iter().enumerate() {
             let p = at + Vec3::new(dx, 0., dz);
             let tint = dimmed(pewter(), k.rng.range([0.6, 1.]));
@@ -179,7 +185,7 @@ fn supper(k: &mut Works) -> EngineResult<()> {
             turned(&mut m.bronze, p, [(-0.01, 0.09, 0.), (0.015, 0.085, 0.), (0.03, 0.025, 0.), (0.17, 0.02, 0.), (0.18, 0.05, 0.), (0.19, 0.045, 0.), (0.19, 0.002, 0.)], 12, brass())?;
             turned(&mut m.lens, p + Y * 0.18, [(0., 0.024, 0.), (0.13, 0.02, 0.), (0.132, 0.002, 0.)], 8, rgb(226, 214, 184))?;
             turned(&mut m.light, p + Y * 0.32, [(0., 0.005, 0.), (0.025, 0.016, 0.), (0.085, 0.002, 0.)], 6, warm())?;
-            m.lamps.push((p + Y * 0.6, warm(), 5., 7.));
+            m.lamps.push((p + Y * 0.6, warm(), 9., 9.));
         }
     }
     k.lay(m, vec![room.place()])
@@ -190,10 +196,22 @@ fn casks(k: &mut Works) -> EngineResult<()> {
     let room = k.room("wine_cellar")?;
     let mut m = Casting::default();
     for (z, r) in [(-8.2f32, 1.3), (-3.2, 1.42), (3.2, 1.36)] {
-        let Some(wall) = room.wall(Vec3::new(-6., 1.2, z), -X, 6.) else { continue };
-        let p = Vec3::new(wall.x + 1.5, 0., z);
-        let Some(p) = room.floor(p + Y * 0.6) else { continue };
+        let Some(wall) = room.wall(Vec3::new(-7., 1.2, z), -X, 4.) else {
+            return Err(bad("the wine cellar has no wall behind its casks"));
+        };
+        let p = ground(&room, "a cask", Vec3::new(wall.x + 1.4, 0., z))?;
         tun(k, &mut m, p, X, [r, 2.3], false)?;
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// The lady had her candles lit for company; the props of the look file are
+/// the wax, this is their light.
+fn vigil_light(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("ladys_rest")?;
+    let mut m = Casting::default();
+    for [x, z] in [[2.1f32, -5.1], [-4.6, 2.6], [-2.6, -4.6]] {
+        m.lamps.push((Vec3::new(x, 1.15, z), warm(), 7., 8.));
     }
     k.lay(m, vec![room.place()])
 }
