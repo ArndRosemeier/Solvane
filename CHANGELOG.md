@@ -10,6 +10,56 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The cheat menu has "Great beast" beside the world events: the next great thing of the region you are in, now.
 - For makers: `flies_over`, `fights` and `comes_up` as kinds of `great`, `round` for one that comes only near a place, and `great` in a film's scene.
 
+## 1.319 (2026-12-31)
+
+- The Ember Terraces round Solkara change tenants at dusk. By day young glasswings, piglets and field rats have the warm ground outside the gate, by night cave crickets and a few scorpions
+  crawl out on the very same spots.
+- Canyon scorpions no longer lie in wait outside Solkara by day. Boars come alone or in pairs. When it rains, oozes creep up from the coast.
+- Wild goats graze on the terraces, and what hunts there hunts them.
+- Steam breaks out of the rock at three places by the Warm-Spring Cliffs. It hisses first, and it burns enemies too.
+- On some days Old Slough, a fire wyrm, drags itself across the island while it moults. On some nights Mother Ashback leads her brood to another gully, or the crickets move house.
+- Two places to find: the wyrm's shed skin in the black bowl south-west of Solkara, which one can walk through, and a plundered nest above the eastern shore. Both change
+  hands: a glasswing or hatchlings by day, crickets or a black scorpion by night, and now and then nobody.
+- Six trails: to the shed skin, to a scorpion's lair, to Korr of the Lost Clutch and to three things somebody buried.
+- For makers: `in_turn` in a line of `starter_rings.json` gives a spot of a start town's ring one kind by day and another by night. `crawlers` is a new sign for a place that changes hands.
+
+## 1.318 (2026-12-31)
+
+- For makers: the walk through a region (`tools/region_walk.py`) counts robbers in ambush, pits, snares and steam vents, and names the region's trails and who has the cunning for them.
+
+## 1.317 (2026-12-31)
+
+- The world map shows the hills round Vael-Root as they are since 1.312: lower, and one can walk over them.
+- (Internal) Seven tests of the open land that failed since the trails came (1.311) pass again.
+
+## 1.316 (2026-12-31)
+
+- The Pineward March round Oakhaven is wilder. Its clearings, fallen trees and high rocks change hands: one day the militia hold one, another day the Redjaw, wolves, a bear or nobody.
+- Wolves and spiders there come alone or in pairs, no longer in threes. Fewer groups stand at the same spot every day.
+- Five trails to follow, from a stolen pay chest that a warrior can find to a deserter's hiding place that only a thief's eyes see.
+- On some days something big crosses the pines, once: Old Ironhide, a grizzly three metres high at the shoulder, whose steps shake the ground, a Redjaw war band, or all the wolves of the march.
+- Fog banks roll through the pines, and the highland spirits come with them.
+- For makers: places that change hands may lie on steep ground now, like the packs of any small place, and when none fits the message says why for each. [What the region has](docs/overland/oakhaven_the_pineward_march.md).
+
+## 1.315 (2026-12-31)
+
+- The game no longer stops with a crash when a wild animal is near (a deer, a rabbit, a boar). That was in it since 1.250.
+
+## 1.314 (2026-12-31)
+
+- Brambleford Vale (level 1 to 10) has a character of its own: by day the hedges are hedges, by night they walk. Boars sleep in the thickets by day and come out
+  for the windfalls at dusk, goblins go from orchard to orchard, and after dark a hedge beside you may get up and walk on. Everybody comes
+  alone or in twos; it used to be up to six at once.
+- Broken walls, copses and thickets in the vale change hands between boars, goblins, cutpurses, sprites, the dead and the briar folk. You see from outside who has them: the scrap of the goblins, or a ring of flowers with a small light over it where sprites
+  dance. Some days nobody is there.
+- Now and then something big passes through the vale: Old Wallop, a boar as big as a cart, a sow with all her piglets, or nine hedges in a row.
+- Five trails in the vale for those with sharp eyes. One of them leads to money somebody buried.
+- For makers: places that change hands find the same room in tests as in the game, however many wild groups a region has. What is in the vale: [docs/overland/brambleford_vale.md](docs/overland/brambleford_vale.md).
+
+## 1.313 (2026-12-31)
+
+- Some broken carts by the road are what they look like: a trader's, with nobody behind the bush and a chest still among the load. Look at the wheel that lies there. Splintered spokes were an accident; spokes sawn through, all at the same length, were not.
+
 ## 1.312 (2026-12-31)
 
 - The golden wood round Vael-Root is wild now. The hills north of the town were steep rock nobody could walk on; they are a wood of giants one can cross, and their far end is

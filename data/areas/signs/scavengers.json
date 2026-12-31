@@ -1,0 +1,11 @@
+{
+  "note": "Goblins who pick over what others threw away: a heap of scrap, a crate and a barrel that are not theirs, a rag on a stake and a small fire. They leave the scrap.",
+  "things": [
+    {"prop": "campfire_ring", "count": [1, 1], "ring": [0.5, 3], "stays": true},
+    {"prop": "goblin_scrap_pile", "count": [1, 2], "ring": [3, 6], "scale": [0.8, 1.2], "stays": true},
+    {"prop": "crate_prop", "count": [1, 2], "ring": [3, 7], "scale": [0.7, 1]},
+    {"prop": "barrel", "count": [1, 1], "ring": [3, 7], "scale": [0.8, 1]},
+    {"prop": "rag_stake", "count": [1, 1], "ring": [5, 7.5], "upright": true, "stays": true}
+  ],
+  "fire": {"burns": "warm", "on": "campfire_ring", "up_m": 0.2, "flames": 0.7, "smoke": 1, "light": 1.4, "range_m": 9}
+}
