@@ -21,6 +21,7 @@ fn ruin() -> Arc<Vec<HeldPlace>> {
         creatures: vec![creature.into()],
         weight: 1.0,
         active: vec![time.into()],
+        stands: vec![],
         sign: None,
     };
     let who = vec![by("robbers", "cliff_bandit_cutthroat", "day", true), by("dead", "sun_bleached_skeleton", "night", false)];

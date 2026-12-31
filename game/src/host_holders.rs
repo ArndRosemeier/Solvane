@@ -72,12 +72,6 @@ impl Host {
         place.last(crate::life_camps::SEED, self.trade_day(), self.hour)
     }
 
-    /// Where the people of a camp stand (x, z).
-    pub fn camp_stands(&self, id: &str) -> Vec<[f32; 2]> {
-        let camp = self.camp_ids.get(id).and_then(|c| self.camps.get(*c));
-        camp.map_or(vec![], |c| c.mobs.iter().map(|m| [c.at[0] + m.at[0], c.at[1] + m.at[1]]).collect())
-    }
-
     /// Whether anybody of a holder's camps lives. A camp that is not in the
     /// world just now has lost nobody a player would see.
     fn holder_lives(&self, place: &HeldPlace, who: u8) -> bool {

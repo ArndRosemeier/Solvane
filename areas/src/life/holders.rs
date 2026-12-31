@@ -133,6 +133,8 @@ pub struct HeldBy {
     pub creatures: Vec<String>,
     pub weight: f32,
     pub active: Vec<String>,
+    /// Where each of them stands (x, z): their things lie clear of it.
+    pub stands: Vec<P2>,
     /// What shows from outside that they are here, or were.
     pub sign: Option<Sign>,
 }
@@ -149,6 +151,7 @@ impl HeldBy {
             creatures: all(|c| c.mobs.iter().map(|m| m.creature.clone()).collect()),
             weight: holder.weight,
             active: all(|c| c.active.clone()),
+            stands: camps.iter().flat_map(|c| c.mobs.iter().map(|m| [c.at[0] + m.at[0], c.at[1] + m.at[1]])).collect(),
             sign: holder.sign.as_ref().and_then(|id| signs.get(id)).cloned(),
         }
     }
@@ -387,7 +390,7 @@ mod tests {
     const CLEAR: Sky = Sky { fog: false, rain: false, storm: false, snow: false };
 
     fn by(times: &[&str], weight: f32) -> HeldBy {
-        HeldBy { camps: vec![], own: false, creatures: vec![], weight, sign: None, active: times.iter().map(|t| t.to_string()).collect() }
+        HeldBy { camps: vec![], own: false, creatures: vec![], weight, stands: vec![], sign: None, active: times.iter().map(|t| t.to_string()).collect() }
     }
 
     fn place(who: Vec<HeldBy>, empty: f32) -> HeldPlace {

@@ -101,9 +101,8 @@ impl HeldSigns {
 fn plan(host: &Host, place: &solvane_areas::life::HeldPlace, whose: Option<usize>, left: bool) -> Plan {
     let who = whose.and_then(|i| place.who.get(i));
     let sign = who.and_then(|h| h.sign.clone());
-    let stands: Vec<[f32; 2]> = who.iter().flat_map(|h| &h.camps).flat_map(|id| host.camp_stands(id)).collect();
-    let laid = sign.as_ref().map_or(vec![], |s| {
-        let mut all = s.laid(crate::life_camps::SEED, place.at, &stands);
+    let laid = who.zip(sign.as_ref()).map_or(vec![], |(h, s)| {
+        let mut all = s.laid(crate::life_camps::SEED, place.at, &h.stands);
         all.retain(|l| !left || s.things[l.thing].stays);
         all
     });
