@@ -135,7 +135,11 @@ pub enum Fitting {
         foes: Option<f32>,
         /// Where a gust carries players (x, z in m/s), and nothing else.
         #[serde(default)]
+        /// Of a `swoop`: from the middle to where the line of its flight ends (x, z in m).
         to: Option<[f32; 2]>,
+        /// The camp whose first one sweeps over a `swoop`.
+        #[serde(default)]
+        by: Option<String>,
     },
     /// Deep mud over the floor: it slows every player, companion and pet who stands in it
     /// (`ai.json` `vents.mud`). Who lives there knows it. Reeds grow round it, on firm ground.
@@ -174,6 +178,8 @@ pub enum VentOf {
     Current,
     /// A cloud of blight out of a standing censer: it rolls down and lies on the floor.
     Censer,
+    /// A winged beast that sweeps low over open ground and breathes frost on it. Its shadow comes first.
+    Swoop,
 }
 
 /// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
@@ -308,20 +314,23 @@ impl Fittings {
                     of,
                     foes,
                     to,
+                    by,
                     ..
                 } => {
+                    let sweeps = *of == VentOf::Swoop;
                     let sound = match (of, to) {
+                        (VentOf::Swoop, Some([x, z])) => *damage > 0. && *period >= SWOOP_PERIOD_S && foes.is_none() && (12.0..=40.0).contains(&x.hypot(*z)),
                         // Slower than a run, so that whoever leans into it holds out.
                         (VentOf::Gust, Some([x, z])) => *damage == 0. && foes.is_none() && (1.0..=5.0).contains(&x.hypot(*z)),
-                        (VentOf::Gust, None) | (_, Some(_)) => false,
+                        (VentOf::Gust | VentOf::Swoop, None) | (_, Some(_)) => false,
                         _ => *damage > 0. && foes.is_none_or(|f| f > 0.),
                     };
-                    if *radius <= 0. || *period < 3. || !sound {
+                    if *radius <= 0. || *period < 3. || !sound || by.is_some() != sweeps {
                         return Err(invalid());
                     }
                     let height_m = match of {
                         VentOf::Melt | VentOf::Steam | VentOf::Dust | VentOf::Censer => 2.6,
-                        VentOf::Gust => 4.,
+                        VentOf::Gust | VentOf::Swoop => 4.,
                         VentOf::Current => in_the_water(file, at).ok_or_else(invalid)?,
                     };
                     set.hazards.push(HazardZone {
@@ -334,17 +343,19 @@ impl Fittings {
                             VentOf::Gust => HazardKind::Gust,
                             VentOf::Current => HazardKind::Current,
                             VentOf::Censer => HazardKind::Censer,
+                            VentOf::Swoop => HazardKind::Swoop,
                         },
                         room: 0,
                         center: at,
                         radius_m: *radius,
                         height_m,
                         period_s: *period,
-                        warn_frac: 0.25,
-                        active_frac: 0.23,
+                        warn_frac: if sweeps { SWOOP_WARNS_S / period } else { 0.25 },
+                        active_frac: if sweeps { SWOOP_LASTS_S / period } else { 0.23 },
                         damage_per_tick: *damage,
                         foes_per_tick: *foes,
-                        push: *to,
+                        push: to.filter(|_| !sweeps),
+                        flies: by.clone().zip(*to).map(|(by, lane)| Flies { by, lane }),
                         escape_at: *refuge,
                     });
                     continue;
@@ -509,6 +520,11 @@ fn in_the_water(file: &WarrenFile, at: [f32; 3]) -> Option<f32> {
 
 /// The longest writing (letters): it stands on one stone.
 const WRITTEN_MOST: usize = 60;
+/// How long the shadow of a `swoop` is there before the frost, and how long the frost lies (s).
+pub const SWOOP_WARNS_S: f32 = 3.6;
+pub const SWOOP_LASTS_S: f32 = 3.;
+/// Its body is away about ten seconds, and sits for a while after that.
+const SWOOP_PERIOD_S: f32 = 14.;
 /// The widest passage a wire is drawn across (m).
 const WIRE_MOST_M: f32 = 8.;
 

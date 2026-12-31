@@ -1133,6 +1133,7 @@ mod tests {
                 "pyre_field_catacombs",
                 "star_circle_barrow",
                 "mirelles_flooded_dig",
+                "sky_roost_of_vaelryx",
             ]
             .map(String::from),
         );

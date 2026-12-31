@@ -499,7 +499,14 @@
       "body": "m",
       "town": "kraghold",
       "post": "venue:arvi",
-      "hail": "Every traveller brings a pinch of salt. By midwinter we can taste the sea in the stew.",
+      "hail": "Every traveller brings a pinch of salt. By midwinter we can taste the sea in the stew. One [pot] of it goes up the mountain every year. Nobody has ever brought the pot back.",
+      "topics": {
+        "pot": {
+          "say": "In the Elder War our sappers dug under the dragons’ mountain. They asked for soup. We send it up every midwinter to the hole they went in by, as we were told to, and nobody ever told us to stop. Find out how far they got, would you? It is good soup.",
+          "offer": "soup_for_the_sappers",
+          "after": "I have made it a bit smaller this year. Only a bit. You never know who has just finished digging."
+        }
+      },
       "trade": "provisioner"
     },
     {
@@ -10299,6 +10306,29 @@
       },
       "back": "Report to Varr Coal at the market in The Last Fire.",
       "done": "I laid a fourth place anyway. Sit down. You’ll have to carve.",
+      "emblem": "eye",
+      "equipment": true
+    },
+    {
+      "id": "soup_for_the_sappers",
+      "title": "Soup for the Sappers",
+      "level": 55,
+      "size": "normal",
+      "giver": "arvi",
+      "requires": {
+        "level": 52
+      },
+      "summary": "Find out how far the giants’ sappers got under the Sky-Roost.",
+      "offer": "In the Elder War our sappers dug under the dragons’ mountain. They asked for soup. We send it up every midwinter to the hole they went in by, as we were told to, and nobody ever told us to stop. Find out how far they got, would you? It is good soup.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "sky_siege_order",
+          "text": "From Kraghold travel 590 m east and 2.21 km north to the Last Table Star-Circle. The Sky-Roost opens 22 m north. Look along the east wall of the first hall, among the moulted skins, for a draught where there should be none. Read the orders in the sappers’ camp behind it."
+        }
+      ],
+      "back": "Tell Arvi in Kraghold how far the sappers got.",
+      "done": "They got through? All the way, and nobody drummed. So for three thousand years the best tunnel we ever dug has been one push from done. I will not tell the king, he would want to use it. And Hrolf asked for soup. By name. Good. Then we were right about the soup.",
       "emblem": "eye",
       "equipment": true
     },
