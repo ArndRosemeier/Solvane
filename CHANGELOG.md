@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- In the Chasm of Falling Roots live quiet deer now, so that the pumas, harpies and bears there have something to hunt. The hollow singers really cast
+  light, and the world map shows the land as it is.
+
 ## 1.385 (2026-12-31)
 
 - **The Chasm of Falling Roots is wild** (levels 22 to 36): the roots carry every sound, and everybody listens at them. House Drath's listeners and
