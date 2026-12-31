@@ -11,6 +11,32 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The dead who carry a lantern carry a cold blue one everywhere, and ghosts and marsh-lights that shine are seen from afar at night.
 - For makers: `light` on a trail makes it a light that goes ahead (docs/overland/trails.md); `prop:cold_lantern` and `prop:green_lantern` for small places.
 
+## 1.376 (2026-12-31)
+
+- Foreman Halfcord leaves his axe behind when he falls, and a stag beetle's antler has its picture in the bag.
+
+## 1.375 (2026-12-31)
+
+- The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
+  cows throw what stands between their antlers, pale moth-weavers hang webs that only moth dust shows, trees walk at night, and Clan
+  Deep-Vein cuts what it may not.
+- Three places to find there: the Glass-Dew Clearing with its ferns of glass and glowing moss, the Bone-Loom, a laced stump with a light
+  inside, and the Charred Spur, the clan's saw pit. Three named foes, five trails, and on some days a beetle as large as a wagon.
+- For makers: `lod:glass_fern` and `lod:glow_moss` for any small place, `giants` of another kind (`deep_giant`).
+
+## 1.374 (2026-12-31)
+
+- The game starts again: Tallow-Tooth, Kraghold's named wolf, stood in the list twice, once with a pack that no longer lives there. A named beast listed twice now fails a fast test.
+
+## 1.373 (2026-12-31)
+
+- The Eastern Bloodsteppe lives off its herds now. Wildebeest and antelopes cross the open grass, and lions, hyenas, exiles and Iron Tusk riders follow them, alone or in
+  pairs. Rhinoceroses go to the water by day. Packs of four and war parties of six no longer stand in the way.
+- Dust storms: twice in two days the steppe goes brown for some minutes, one sees hardly anything, and dust-devils spin in it until it is over.
+- Two new sights: the Last Water south of the oasis, a lake that is down to one pool among the bones, and the Thrown Wagon at the western end of the Steppe Highway. The cyclops put it up there.
+- Six trails, Old Ploughshare at the end of one of them. Waterholes, shade, high stones and cairns belong to somebody else from day to day. On some days something big crosses the steppe.
+- For makers: a dry region gets dust storms with `dust_storms` in `weather.json`; the cheat menu and `SOLVANE_WEATHER=dust` force one.
+
 ## 1.372 (2026-12-31)
 
 - The Steam-Vent Valleys round Sulfur Basin are wild now. The ground itself is the first danger: outside the town, too, holes blow steam or gas, each to a beat of its own. Two small ones near the shelter teach one to count.

@@ -1,0 +1,31 @@
+{
+  "note": "By night the clan carries its wood out, one or two with a lantern.",
+  "id": "deep_vein_haulers",
+  "name": "Deep-Vein haulers",
+  "faction": "clan_deep_vein",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 2.6
+  },
+  "mobs": [
+    {
+      "creature": "deep_vein_feller",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}
