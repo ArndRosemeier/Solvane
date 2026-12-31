@@ -528,6 +528,7 @@ mod tests {
                 "old_mariners_barrow_delve",
                 "quarry_of_ur_korrath",
                 "root_maw_abyss",
+                "saint_veyn_wards",
                 "saltwick_cut",
                 "the_lost_assay",
                 "sea_cliff_roosts",

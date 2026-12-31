@@ -156,6 +156,8 @@ pub enum VentOf {
     Gust,
     /// What runs through the water of a pool from a cable that hangs in it.
     Current,
+    /// A cloud of blight out of a standing censer: it rolls down and lies on the floor.
+    Censer,
 }
 
 /// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
@@ -301,7 +303,7 @@ impl Fittings {
                         return Err(invalid());
                     }
                     let height_m = match of {
-                        VentOf::Melt | VentOf::Steam | VentOf::Dust => 2.6,
+                        VentOf::Melt | VentOf::Steam | VentOf::Dust | VentOf::Censer => 2.6,
                         VentOf::Gust => 4.,
                         VentOf::Current => in_the_water(file, at).ok_or_else(invalid)?,
                     };
@@ -314,6 +316,7 @@ impl Fittings {
                             VentOf::Dust => HazardKind::Dust,
                             VentOf::Gust => HazardKind::Gust,
                             VentOf::Current => HazardKind::Current,
+                            VentOf::Censer => HazardKind::Censer,
                         },
                         room: 0,
                         center: at,

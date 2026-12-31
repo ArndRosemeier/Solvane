@@ -3066,6 +3066,7 @@
       "mud_blister": { "name": "Blister in the mud", "hp": 0.4, "weakness": { "pierce": 1.4, "slash": 1.3 }, "warns_s": 2.4, "stirs": "swells, and something turns over under it" },
       "ash_sleeper": { "name": "Shape in the ash", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "shifts, and the ash runs off it" },
       "young_cap": { "name": "Closed cap", "hp": 0.4, "weakness": { "fire": 1.5, "slash": 1.2 }, "warns_s": 3, "stirs": "lifts, and something under it takes a breath" },
+      "sickbed": {"name": "Sheeted bed", "hp": 0.4, "weakness": {"slash": 1.3, "radiant": 1.5}, "warns_s": 2, "stirs": "sits up slowly, and the sheet slides off"},
       "shrouded": { "name": "Sewn shroud", "hp": 0.4, "weakness": { "slash": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "sits up, and the stitches go one by one" },
       "clutch": { "name": "Clutch of eggs", "hp": 0.25, "weakness": { "blunt": 1.4, "cold": 1.4 }, "warns_s": 3.5, "stirs": "squeaks: something is knocking on the inside" },
       "loose_earth": { "name": "Loose earth", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 2, "stirs": "heaves: a hand is digging its way out" },
@@ -3074,6 +3075,7 @@
       "wall_panel": { "name": "Oak panel", "hp": 0.3, "weakness": { "slash": 1.3, "blunt": 1.3, "fire": 1.5 }, "warns_s": 4, "stirs": "rattles, and somebody hurries along behind it", "breaks": true, "blocks": [4.4, 4.5, 0.8] },
       "alarm_bell": { "name": "Alarm bell", "hp": 0.3, "weakness": { "blunt": 1.5 }, "warns_s": 6, "stirs": "winds itself up: it has heard the fight", "rings": "rings, and something in the next hall wakes" },
       "heather_mound": { "name": "Heathery hillock", "hp": 5, "warns_s": 2.4, "stirs": "breathes in, and does not breathe out", "wakes_struck": true },
+      "floater": { "name": "Body in the water", "hp": 0.4, "weakness": { "blunt": 1.3, "radiant": 1.5 }, "warns_s": 3.5, "stirs": "turns over, and the water round it begins to foam" },
       "barrow_boat": { "name": "Log boat", "hp": 0.3, "weakness": { "blunt": 1.5, "fire": 1.3 }, "warns_s": 3, "stirs": "knocks from inside, and its lid jumps", "breaks": true },
       "censer": {
         "name": "Smoking censer",

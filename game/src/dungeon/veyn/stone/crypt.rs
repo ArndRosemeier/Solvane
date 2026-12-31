@@ -244,8 +244,9 @@ impl Builder {
         let mut lamps = Mesh::new();
         // Keep both rows of niche tablets in deep shade beneath the spring.
         let spring = BED + 3.1;
-        self.wall([0., BED, 82.7], [20.7, 7.44, 0.6], 0.)?;
+        let wards = self.ward_mouth()?;
         for s in [-1., 1.] {
+            self.wall([s * 6.6, BED, 82.7], [7.5, 7.44, 0.6], 0.)?;
             self.wall([s * 15.83, BED, 86.], [6.68, 7.53, 0.66], 90.)?;
             self.wall([s * 9.41, BED, 89.3], [13.2, 7.56, 0.6], 0.)?;
             self.wall([s * 2.33, BED, 92.], [5.9, 3.2, 0.66], 90.)?;
@@ -287,6 +288,7 @@ impl Builder {
                 self.mouth(-AXIS, 83., BED, 3.6, 5.),
                 self.mouth(AXIS, 83., BED, 3.6, 5.),
                 entry,
+                wards,
             ],
             lamps,
         );
@@ -309,6 +311,30 @@ impl Builder {
             chain,
         );
         Ok(())
+    }
+
+    /// The arch between the two flights, and the first steps down to the
+    /// wards. The passage behind it is carved into the rock
+    /// (`data/dungeons/saint_veyn_wards.json`); this collar covers where it
+    /// comes out into the pit the crypt stands in.
+    fn ward_mouth(&mut self) -> EngineResult<[Vec3; 4]> {
+        let (from, to) = (Q::WARDS_COLLAR, 82.7);
+        let foot = self.site.0.floor_at([0., from]);
+        let middle = (from + to) * 0.5;
+        for s in [-1., 1.] {
+            self.wall([s * 2.4, foot, middle], [to - from, 3.9, 0.6], 90.)?;
+        }
+        self.mount(
+            Architecture::vault(4.3, 2.3, to - from, 0.5, &self.cut, self.seed)?,
+            self.site.place(0., foot + 3.7, middle, 0.),
+            None,
+        )?;
+        self.mount(
+            Architecture::stair(4.2, BED - foot, to - from, 6, &self.cut, self.seed)?,
+            self.site.place(0., foot, from, 0.),
+            None,
+        )?;
+        self.arch([0., BED, 82.7], [5.7, 7.44, 0.6], 0., [3.6, 2.6, 2.])
     }
 
     fn sanctum(&mut self) -> EngineResult<()> {

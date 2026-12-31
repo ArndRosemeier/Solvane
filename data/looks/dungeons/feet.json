@@ -219,6 +219,8 @@
   "thornwall/prop_thornwall_headstone_shoulder.glb": [0.28, 0.06, 1.08],
   "thornwall/prop_thornwall_urn.glb": [0.25, 0.25, 0.9],
   "thornwall/prop_thornwall_urn_lod1.glb": [0.25, 0.25, 0.9],
+  "veyn/prop_pallet.glb": [0.55, 1.07, 0.28],
+  "veyn/prop_sickbed.glb": [0.55, 1.07, 0.45],
   "works/belt_drive.glb": [0.73, 3.48, 5.07],
   "works/bench.glb": [1.11, 0.38, 1.25],
   "works/blast_furnace.glb": [3.4, 2.38, 7.9],

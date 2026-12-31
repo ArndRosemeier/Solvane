@@ -1,0 +1,8 @@
+{
+  "name": "The water foams",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.42, 0], "delay": 0, "duration": 0.8, "kind": "particles", "silhouette": "puff", "color": "#e6f4ee", "end_color": "#a9d2c8", "size": 0.13, "lifetime": 0.9, "rate": 46, "burst": 10, "alpha": [0.62, 0], "lit": 0.9, "velocity": [0, 0.12, 0], "jitter": [0.35, 0.08, 0.35], "turbulence": 0.4, "spread": [0.75, 0.03, 0.95], "size_over_life": "expand"},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.42, 0], "delay": 0, "duration": 0.7, "kind": "particles", "silhouette": "droplet", "color": "#d8f1ea", "end_color": "#8fc4ba", "size": 0.045, "lifetime": 0.55, "rate": 38, "burst": 9, "lit": 0.85, "velocity": [0, 1.6, 0], "jitter": [0.6, 0.7, 0.6], "acceleration": [0, -9.8, 0], "spread": [0.6, 0.03, 0.8], "size_variation": 0.7}
+  ]
+}
