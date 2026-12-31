@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- When two dens with crews meet on the ground between them, only their pairs go there: somebody always stays at home, and a
+  den that hunts you sends nobody. A clash is the same at every monster density.
+
 ## 1.120 (2026-12-31)
 
 - The trades of enemies are fairer: the healer no longer outlasts a class that keeps its distance, the brawler's hook reaches
