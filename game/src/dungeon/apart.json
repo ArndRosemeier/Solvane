@@ -9,6 +9,8 @@
     "ley_throat": "A shaft over the ley pool: nothing to stand on."
   },
   "underways": {
-    "abyss": "60 m under the bridges, with no way up."
+    "abyss": "60 m under the bridges, with no way up.",
+    "drop": "The air between the Inverted Towers. One stands on the walks and on the shore under it.",
+    "drop_vault": "The air over the Inverted Towers, full of chains."
   }
 }

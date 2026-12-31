@@ -94,7 +94,7 @@ const ROOMS: &[(&str, &[Stand])] = &[
         "lantern_pit",
         &[
             (SHACK, [-4.35, 0.], 7.3, 1., 90.),
-            (SHACK, [4.35, 0.6], 7.9, 1., 270.),
+            (SHACK, [4.35, 0.6], 7.75, 1., 270.),
             (SHACK, [-8.2, 3.6], 4.4, 1., 0.),
             (SHACK, [8., -3.6], 4.9, 1., 180.),
         ],
@@ -223,12 +223,21 @@ fn bill(m: &mut Casting, p: Vec3, out: Vec3, rng: &mut Rng) -> EngineResult<()> 
     Ok(())
 }
 
-/// `n` bills over a piece of wall: its middle, half its width and height.
-fn bills(m: &mut Casting, mid: Vec3, out: Vec3, [wide, high]: [f32; 2], n: usize, rng: &mut Rng) -> EngineResult<()> {
+/// `n` bills over a piece of wall: its middle, half its width and height. On bare rock
+/// each one is pasted where the rock is.
+fn bills(m: &mut Casting, rock: Option<&Room>, mid: Vec3, out: Vec3, [wide, high]: [f32; 2], n: usize, rng: &mut Rng) -> EngineResult<()> {
     let side = Y.cross(out).normalize();
     for i in 0..n {
         let x = ((i as f32 + rng.range([0.2, 0.8])) / n as f32 * 2. - 1.) * wide;
-        bill(m, mid + side * x + Y * rng.range([-high, high]), out, rng)?;
+        let p = mid + side * x + Y * rng.range([-high, high]);
+        let p = match rock {
+            Some(room) => match room.wall(p + out * 0.9, -out, 1.6) {
+                Some(p) => p,
+                None => continue,
+            },
+            None => p,
+        };
+        bill(m, p, out, rng)?;
     }
     Ok(())
 }
@@ -270,7 +279,7 @@ fn home(k: &mut Works, id: &str, out: Vec3) -> EngineResult<()> {
             let (along, back) = (h.on.along, h.on.back);
             let at = [h.on.at(-0.4, 2.1, d), h.on.at(-l, 2.0, 0.6), h.on.at(r, 2.6, 0.4)];
             for (mid, look, wide) in [(at[0], -back, 2.7), (at[1], along, 2.2), (at[2], -along, 2.2)] {
-                bills(&mut h.m, mid + look * 0.03, look, [wide, 0.75], 22, &mut g)?;
+                bills(&mut h.m, None, mid + look * 0.03, look, [wide, 0.75], 22, &mut g)?;
             }
         }
         "number_five" => {
@@ -292,7 +301,7 @@ fn home(k: &mut Works, id: &str, out: Vec3) -> EngineResult<()> {
                 h.stop([s * 2.32, 1.25, d - 0.12], [0.2, 1.25, 0.24]);
             }
             h.piece([0., 2.62, d - 0.12], [2.6, 0.14, 0.32], dimmed(oak(), 0.6), &mut g)?;
-            bills(&mut h.m, h.on.at(-l, 1.9, 0.) + h.on.along * 0.03, h.on.along, [0.8, 0.3], 3, &mut g)?;
+            bills(&mut h.m, None, h.on.at(-l, 1.9, 0.) + h.on.along * 0.03, h.on.along, [0.8, 0.3], 3, &mut g)?;
             h.m.lamps.push((h.on.at(0., 2.4, 0.4), rgb(150, 160, 176), 0.6, 8.));
         }
     }
@@ -319,7 +328,7 @@ fn counting_houses(k: &mut Works) -> EngineResult<()> {
             }
         } else {
             let look = -h.on.back;
-            bills(&mut h.m, h.on.at(0., 2.5, d - 0.05), look, [4.6, 0.8], 30, &mut g)?;
+            bills(&mut h.m, Some(&h.room), h.on.at(0., 2.5, d - 0.05), look, [4.6, 0.8], 30, &mut g)?;
         }
         h.lamp(0.4, 0.8, amber(), 2.8)?;
         h.done(k)?;
@@ -341,7 +350,7 @@ fn row(k: &mut Works) -> EngineResult<()> {
         let foot = from.with_y(-0.1) + out * (near + 0.45 - from.dot(out));
         let f = Front { foot, side: Y.cross(out), up: Y, out, half, storeys: [k.rng.range([3.0, 3.3]), k.rng.range([2.5, 2.8])] };
         m.blind_front(&f, &mut parts, &mut k.rng)?;
-        bills(&mut m, f.at(0., 1.5, 0.14), out, [half * 0.8, 0.5], 7, &mut k.rng)?;
+        bills(&mut m, None, f.at(0., 1.5, 0.14), out, [half * 0.8, 0.5], 7, &mut k.rng)?;
     }
     stone_of(k.stone.0, k.stone.1, &mut parts.daub)?;
     k.show(parts.daub, vec![room.place()]);
@@ -463,10 +472,10 @@ fn scales(k: &mut Works) -> EngineResult<()> {
         m.lamps.push((p - Y * 0.6, amber(), 16., 14.));
     }
     if let Some(p) = room.wall(Vec3::new(3.8, 2.2, 0.), -Z, 20.) {
-        bills(&mut m, p + Z * 0.05, Z, [1.3, 0.7], 9, &mut k.rng)?;
+        bills(&mut m, Some(&room), p + Z * 0.05, Z, [1.3, 0.7], 9, &mut k.rng)?;
     }
     if let Some(p) = room.wall(Vec3::new(-3.8, 2.2, 0.), -Z, 20.) {
-        bills(&mut m, p + Z * 0.05, Z, [1.3, 0.7], 9, &mut k.rng)?;
+        bills(&mut m, Some(&room), p + Z * 0.05, Z, [1.3, 0.7], 9, &mut k.rng)?;
     }
     k.lay(m, vec![room.place()])
 }
@@ -501,7 +510,7 @@ fn gate(k: &mut Works) -> EngineResult<()> {
         let foot = Vec3::new(wall - 0.35, 0., s * 3.1);
         lathe(&mut marble.stone, foot, [Y, X], &[(-0.3, 0.72, 0.), (0.22, 0.72, 0.), (0.34, 0.56, 0.), (0.42, 0.5, 0.03), (4.9, 0.43, 0.03), (5.0, 0.5, 0.), (5.16, 0.66, 0.), (5.4, 0.66, 0.), (5.4, 0., 0.)], 20, |_| pale)?;
         m.stops.push((foot + Y * 2.6, Vec3::new(0.6, 2.6, 0.6)));
-        bills(&mut m, Vec3::new(wall - 0.04, 2.1, s * 6.6), -X, [2.6, 1.1], 34, &mut k.rng)?;
+        bills(&mut m, Some(&room), Vec3::new(wall - 0.04, 2.1, s * 6.6), -X, [2.6, 1.1], 34, &mut k.rng)?;
         // A green lamp on a bracket: his office is open.
         let hook = foot + Y * 3.4 - X * 0.42;
         beam(&mut m.bronze, hook, hook - X * 0.62, 0.06, old_iron())?;

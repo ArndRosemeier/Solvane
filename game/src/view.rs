@@ -663,6 +663,12 @@ fn bell_text(host: &Host, bell: UnitId) -> Option<String> {
     Some(format!("{} {rings}", host.unit_name(bell)))
 }
 
+/// What one reads when somebody lays a hand on a great anvil that was about to ring.
+fn held_text(host: &Host, anvil: UnitId) -> Option<String> {
+    let held = host.rules().mobs.sources.kinds.get(&host.mob(anvil)?.creature)?.held.as_ref()?;
+    Some(format!("{} {}", host.unit_name(anvil), held.says))
+}
+
 fn rite_text(host: &Host, bowl: UnitId) -> Option<String> {
     let done = host.rules().mobs.sources.kinds.get(&host.mob(bowl)?.creature)?.rite.as_ref()?;
     Some(format!("{} {done}", host.unit_name(bowl)))
@@ -901,6 +907,9 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         }
         Event::CrewSays { by, word: crate::host::crew::CrewWord::Hatches } if bell_text(host, *by).is_some() => {
             return bell_text(host, *by).map(|says| (says, Tone::Taken));
+        }
+        Event::CrewSays { by, word: crate::host::crew::CrewWord::CalmsDown } if held_text(host, *by).is_some() => {
+            return held_text(host, *by).map(|says| (says, Tone::Notice));
         }
         Event::CrewSays { by, word: crate::host::crew::CrewWord::Hatches } if rite_text(host, *by).is_some() => {
             return rite_text(host, *by).map(|says| (says, Tone::Taken));
@@ -1295,6 +1304,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Censer) => {
             return Some(("The censer lifts its lid! Step back from it.".into(), Tone::Notice));
         }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Swoop) => {
+            return Some(("A shadow comes down on you! Get off the rime before the frost does.".into(), Tone::Notice));
+        }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((
                 "Heat surges from the thermal fissure — step onto the dry rim!".into(),
@@ -1330,6 +1342,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         }
         Event::LightTurns { who: w, says, dark } if *w == who => {
             return Some((says.clone(), if *dark { Tone::Notice } else { Tone::Quiet }));
+        }
+        Event::WaterTurns { who: w, says, rises } if *w == who => {
+            return Some((says.clone(), if *rises { Tone::Notice } else { Tone::Quiet }));
         }
         Event::Sides { who: w, news } if *w == who => {
             use crate::host::sides::SideNews;

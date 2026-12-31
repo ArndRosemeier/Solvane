@@ -58,8 +58,9 @@ mod tests {
     #[test]
     fn underways_has_somebody_along_every_long_passage() {
         use engine::prelude::Vec3;
-        // (Nobody has a home on the den's stairs: the thieves come through on their rounds.)
-        const QUIET: &[&str] = &["runoff", "maintenance", "overflow", "barrel_ramp", "den_steps"];
+        // (Nobody has a home on the den's stairs: the thieves come through on their rounds. The
+        // watermen's way is a secret with somebody in its middle.)
+        const QUIET: &[&str] = &["runoff", "maintenance", "overflow", "barrel_ramp", "den_steps", "watermens_walk", "watermens_way"];
         let (w, camps) = setup();
         let mobs: usize = camps.iter().map(|c| c.mobs.len()).sum();
         let mut empty = Vec::new();
@@ -110,6 +111,21 @@ mod tests {
             for &[x, y, z] in &p.round {
                 let floor = w.dry_floor_below([x, y + 1.5, z], 3.).unwrap_or_else(|| panic!("{} at {x}, {z}", p.id));
                 assert!((floor - y).abs() < 0.5, "{} at {x}, {z}: {floor} for {y}", p.id);
+            }
+        }
+    }
+
+    /// Whoever wakes with the water lies where it comes: on a quay that is dry at low water.
+    #[test]
+    fn the_drowned_watch_lies_where_high_water_comes() {
+        let (w, camps) = setup();
+        let quays: Vec<_> = camps.iter().filter(|c| c.nest.as_ref().is_some_and(|n| n.by_water)).map(|c| (&c.id, c.home(0))).collect();
+        assert_eq!(quays.len(), 7);
+        let h = w.high_water().unwrap();
+        for (when, wet) in [(h.every_s - h.lasts_s / 2., true), (1., false)] {
+            w.set_water_clock(when);
+            for (id, ([x, z], y)) in &quays {
+                assert_eq!(w.flooded_at([*x, y.unwrap(), *z]), wet, "{id}");
             }
         }
     }

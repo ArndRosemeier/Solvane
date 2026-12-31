@@ -33,6 +33,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     super::rustworks::furnish(&mut k)?;
     super::below_market::furnish(&mut k)?;
     super::towers::furnish(&mut k)?;
+    super::canals::furnish(&mut k)?;
     Ok(k.art)
 }
 

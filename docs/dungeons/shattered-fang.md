@@ -20,7 +20,7 @@ Kett Shard in Verdant Landing gives **The Empty Skin**. The three kills still co
 
 ## Who is here
 
-The Scale-Kin fight as a troop: guards with spear and shield, shield-sworn who stand before the priests behind a shield as tall as they are, spear-throwers, and conch-blowers with a red pennon who call the next room. Emerald basilisks and jade serpent-constructs keep the ways between. What the rites bring is a Veil-spawn. 38 enemies, and up to eight more if nobody stops the priests.
+The Scale-Kin fight as a troop: guards with spear and shield, shield-sworn who stand before the priests behind a shield as tall as they are, spear-throwers, and conch-blowers with a red pennon who call the next room. Emerald basilisks and jade serpent-constructs keep the ways between. What the rites bring is a Veil-spawn. 38 enemies, and up to eight more if nobody stops the priests. Two naga priestesses of veteran strength want company: one in the shale south of the locks, one on the north ascent. The short passage and the east wall go round them.
 
 ## How it works
 

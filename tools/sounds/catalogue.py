@@ -230,6 +230,8 @@ SPLIT("step/gear_plate", "steel plate armour shifting softly with each calm step
 SPLIT("step/gear_leather", "leather armour and straps creaking very softly with each calm step of a walking ranger, a faint creak every second, close and dry", 6, takes=3, level=-29, soft=True)
 S("step/jump", "a person jumping up, a single short push off the ground with a rustle of clothes", 2, cap=0.6, level=-24)
 S("step/land_soft", "a person landing on grass after a jump, a single soft double thud", 3, cap=0.7, level=-21)
+# A giant on a stone floor, heard through two rooms: the weight, a little of the stone's answer.
+SPLIT("step/giant", "a colossal stone giant walking slowly through a huge stone hall, six separate very heavy deep footsteps with a long pause after each, massive low thud, faint rattle of grit, no voice, no music", 6, takes=5, cap=3.6)
 S("step/land_hard", "a person landing hard on the ground after a long fall, a single heavy thud and a scuff", 3, cap=0.9, level=-19)
 
 # ---------------------------------------------------------------------- ui
@@ -413,6 +415,8 @@ LOOP("ambience/ore_mine", "a row of heavy wooden ore stamps pounding rock one af
 LOOP("ambience/merry_go_round", "an old wooden merry-go-round turning steadily, wooden cogs creaking in a slow rhythm and tiny brass bells jingling, continuous for twenty seconds", 1, level=-27, stereo=False)
 SPLIT("ambience/pick", "a miner's iron pick striking hard rock in a tunnel, separate blows, one blow every two seconds, small stones falling", 5, takes=3, per_take=3, cap=1.1, level=-22)
 S("ambience/war_gong", "a huge bronze war gong struck once with a heavy padded beater, a deep swelling shimmering roar that slowly dies away", 2, cap=7.0, level=-19, end=TONE, tail_db=-50.0)
+S("ui/water_rises", "a stone canal in a huge vaulted hall filling fast, deep water welling up and lapping over a long stone kerb, slow heavy surge, low rumble and echo, no voices, no music", 1, cap=6.5, level=-21, end=TONE, tail_db=-50.0)
+S("ui/water_falls", "a flooded stone quay in a huge vaulted hall draining, water running back over a kerb in thin streams into a deep canal, dripping and echo, no voices, no music", 1, cap=6.0, level=-23, end=TONE, tail_db=-50.0)
 S("ui/light_turns", "a huge old iron wheel far below the floor grinding slowly into place, then one very deep bronze stroke that swells and hums, dark and heavy, no music", 1, cap=5.5, level=-21, end=TONE, tail_db=-50.0)
 S("ui/light_returns", "a huge old iron wheel far below the floor rolling back with a long sigh and settling with one soft low clank, relief, quiet, no music", 1, cap=4.0, level=-26, end=TONE, tail_db=-50.0)
 S("ambience/steam_hiss", "a thin sharp hiss of steam starting to leak from an old iron valve, the valve rattling faster and faster, rising for two seconds", 2, cap=2.4, level=-24, end=TONE, tail_db=-46.0)
@@ -425,6 +429,8 @@ S("ambience/stone_passes", "one huge heavy block of stone flying slowly past clo
 S("ambience/current_spit", "loose electric cable ends spitting and crackling, dry sharp sparks that come faster and faster, with a rising electric hum, for three seconds", 2, cap=3.2, level=-23, end=TONE, tail_db=-46.0)
 S("ambience/current_run", "a powerful electric current running through water in a large stone hall, a deep loud buzzing hum with violent crackling arcs and hissing water for three seconds, then it cuts out with a thump", 2, cap=4.0, level=-20, tail_db=-48.0)
 S("ambience/geyser", "a geyser erupting, a deep rumble and then a great roaring rush of water and steam into the air, dying down to pattering drops", 2, cap=9.0, level=-22, tail_db=-50.0)
+S("ambience/swoop_cry", "a drake high overhead between mountain peaks, one long rasping reptilian screech that echoes off the cliffs, then four huge leathery wingbeats coming closer", 2, cap=3.6, level=-19, tail_db=-46.0)
+S("ambience/swoop_breath", "a dragon sweeping low overhead with a rush of air, breathing frost, one hard roaring hiss of freezing breath with ice crackling and tinkling over stone, dying away", 2, cap=3.8, level=-19, tail_db=-48.0)
 S("ambience/cold_breath", "a sudden gust of icy mountain wind blowing out of a deep cave with one huge slow breath behind it and fine snow hissing over stone, swelling and dying away", 2, cap=7.5, level=-22, tail_db=-50.0)
 LOOP("ambience/palace_works", "the works of a huge old tower clock heard from inside its quiet hall, large brass wheels ticking slowly and softly, one deep mellow tick each second, gentle and drowsy, no bell", 1, level=-29, stereo=False)
 S("ambience/palace_swing", "a very large heavy clock pendulum sweeping slowly past once, one long soft low rush of air rising and falling, a faint creak of brass at the end", 2, cap=3.5, level=-27, tail_db=-50.0)
@@ -474,6 +480,8 @@ S("nest/stirs_boat", "somebody knocking and pushing from inside a heavy closed w
 S("nest/stirs_panel", "in an old manor house somebody scratches and knocks behind the oak panelling of a wall, soft hurried footsteps inside the wall, three muffled knocks, a wooden latch rattling, growing nearer", 2, cap=3.6, level=-22, tail_db=-50.0)
 S("nest/bell_winds", "a big clockwork spring in an iron box being wound up on its own, a fast ratchet clicking faster and faster, brass gears whirring, tension rising", 2, cap=4.0, level=-20, tail_db=-50.0)
 S("nest/bell_rings", "a heavy brass alarm bell on a factory wall struck hard and fast by a mechanical hammer, urgent clanging for three seconds in a big stone hall, then the echo", 2, cap=4.5, level=-14, tail_db=-48.0)
+S("nest/anvil_hums", "a huge iron anvil starting to hum on its own in a stone forge hall, one deep metallic resonance swelling louder and louder, small bits of iron on it beginning to rattle, tension rising", 2, cap=4.0, level=-19, tail_db=-50.0)
+S("nest/anvil_rings", "one tremendous blow of a sledgehammer on a gigantic anvil, a deep bell-like clang that rings on for a long time through a vast stone hall and over open water", 2, cap=5.0, level=-13, tail_db=-48.0)
 S("nest/opens_panel", "two hidden oak doors in a panelled wall flung open at once, one hard wooden bang, old hinges shrieking, the leaves thudding against stone", 3, cap=2.4, level=-17, tail_db=-48.0)
 S("nest/stirs_glass", "a tall old mirror in a silent stone hall beginning to tremble in its metal frame, thin glass humming and ringing, fine cracks ticking across it, growing stronger", 2, cap=3.6, level=-22, tail_db=-50.0)
 S("nest/opens_glass", "a tall old mirror bursting outward all at once, one bright crash of thick glass, the splinters raining and skidding over a stone floor", 2, cap=2.6, level=-17, tail_db=-48.0)

@@ -213,6 +213,10 @@ pub struct Nest {
     /// Priests sing a rite over it (host_nests/rite.rs).
     #[serde(default)]
     pub rite: Option<Rite>,
+    /// Somebody who lies on a quay and gets up with high water alone, for a visitor within
+    /// `wakes_m` on whatever floor, and lies down again when it has gone (host_nests/water.rs).
+    #[serde(default)]
+    pub by_water: bool,
 }
 
 /// Who sings over a bowl, and how high its light stands when the rite is over.
@@ -241,6 +245,7 @@ pub struct NestPart {
     pub creeps: Option<[f32; 2]>,
     pub rings: Vec<String>,
     pub rite: Option<Rite>,
+    pub by_water: bool,
 }
 
 impl NestPart {
@@ -267,9 +272,9 @@ impl Nest {
     pub fn camp(&self) -> Result<Camp, EncounterError> {
         let mut why = vec![];
         // A rite is seen from afar, and begins when somebody can see it.
-        let far = if self.rite.is_some() { 60.0 } else { 20.0 };
+        let far = if self.rite.is_some() { 60.0 } else if self.by_water { 40.0 } else { 20.0 };
         if !(1.5..=far).contains(&self.wakes_m) {
-            why.push("wakes from 1.5 to 20 m (a rite to 60)");
+            why.push("wakes from 1.5 to 20 m (with the water to 40, a rite to 60)");
         }
         if self.rite.as_ref().is_some_and(|r| !(3.0..=80.0).contains(&r.light_m)) {
             why.push("with a `rite` has a light 3 to 80 m high");
@@ -289,6 +294,9 @@ impl Nest {
         if self.gets_up && (self.rises && self.captain.is_none() || self.broods.iter().map(Vec::len).sum::<usize>() != 1) {
             why.push("where somebody `gets_up` holds that one alone, and nothing is left for them to rise from");
         }
+        if self.by_water && (!self.gets_up || self.captain.is_some() || self.called_by.is_some()) {
+            why.push("`by_water` is somebody who `gets_up`, for nobody but the water");
+        }
         if !why.is_empty() {
             return Err(EncounterError(format!("nest {}: a nest {}", self.id, why.join("; "))));
         }
@@ -300,7 +308,7 @@ impl Nest {
             at: [self.at[0], self.at[2]],
             y: Some(self.at[1]),
             mobs: std::iter::once(&thing).chain(self.broods.iter().flatten()).map(Member::mob).collect(),
-            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone(), creeps: self.creeps, rings: self.rings.clone(), rite: self.rite.clone() }),
+            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone(), creeps: self.creeps, rings: self.rings.clone(), rite: self.rite.clone(), by_water: self.by_water }),
             ..Camp::empty()
         })
     }

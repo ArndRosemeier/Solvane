@@ -33,6 +33,7 @@ impl MobBody {
         world: &mut World,
         (threads, towns, rules, fight): (&mut bodies::hangs::Threads, &solvane_game::towns::MapTowns, &Rules, &solvane_rules::fight::Fight),
         (unit, hangs): (UnitId, Option<solvane_game::host::hangs::Hangs>),
+        sweep: Option<solvane_game::host::sweeps::Sweep>,
         place: Place,
         size: [f32; 2],
         dt: f32,
@@ -45,7 +46,7 @@ impl MobBody {
                 let by = bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag));
                 self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?
             }
-            _ => place,
+            _ => self.sweeps.pose(sweep, place, dt),
         };
         world.set_place(self.entity, place)
     }
@@ -260,6 +261,7 @@ pub(super) struct PlayLoop {
     pub(super) roof_threads: bodies::hangs::Threads,
     pub(super) lamps_low: bodies::lamps_low::LampsLow,
     pub(super) dark_light: solvane_game::dungeon::dark_light::DarkLight,
+    pub(super) canals: solvane_game::dungeon::high_water::Canals,
     pub(super) mob_gap_told: bool,
     pub(super) mob_states_seen: BTreeSet<String>,
     pub(super) noticing: solvane_game::noticing::Noticing,
@@ -2187,6 +2189,7 @@ impl PlayLoop {
         }
         let place = carved_at.map(|i| (&*self.continent.dungeons[i], feet));
         self.dark_light.update(world, place, self.host.time_s(), dt)?;
+        self.canals.update(world, carved_at.map(|i| &self.continent.dungeons[i]), self.host.time_s())?;
         // Its light and air away from the fires. Seen from outside, a mouth
         // keeps what it had; a cave that is no dungeon has none.
         let gloom = match carved_at {
@@ -2613,6 +2616,7 @@ impl PlayLoop {
                 land
             };
             sounds.update(world, feet, &place, frame.dt)?;
+            sounds.treads(world, host, feet, frame.dt)?;
             if sounds.calls_due(frame.dt) {
                 let callers = solvane_game::sounds::callers(
                     &host,
@@ -2890,7 +2894,7 @@ impl PlayLoop {
                 continue;
             };
             let Some(mob) = host.mob(u) else { continue };
-            let (mb, hangs) = (body, mob.hangs);
+            let (mb, hangs, sweep) = (body, mob.hangs, host.sweep_of(mob));
             // Round trunks, rocks, fences and walls (a guest's mobs go
             // where the host's already went).
             let step = Vec3::new(o.velocity[0], 0.0, o.velocity[2]) * frame.dt;
@@ -2926,7 +2930,7 @@ impl PlayLoop {
             }
             let yaw = mb.heading.turn(ladder_yaw.unwrap_or(o.yaw_deg), play_dt);
             let place = Place::new(f.x, f.y, f.z).with_yaw_deg(yaw).with_scale(scale);
-            mb.put(world, (roof_threads, map_towns, rules, host.fight()), (u, hangs), place, [cm.height_m * grow, cm.girth_m * grow], play_dt)?;
+            mb.put(world, (roof_threads, map_towns, rules, host.fight()), (u, hangs), sweep, place, [cm.height_m * grow, cm.girth_m * grow], play_dt)?;
             if !host.is_mirror() {
                 host.report_mob(u, f.to_array(), held);
                 // Pressed against a hedgerow, a wall, rocks: map the land's
@@ -3051,6 +3055,7 @@ impl PlayLoop {
                 afloat: Default::default(),
                 rungs: Default::default(),
                 hung: Default::default(),
+                sweeps: Default::default(),
                 held,
                 coming: bearer.coming,
                 fx: Default::default(),
@@ -3080,7 +3085,7 @@ impl PlayLoop {
         )?;
         // What it is doing in its camp (sitting, sleeping, on watch).
         creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
-        let aloft = mb.wings.carry(host, m, look, speed, creature_models.models[&mb.model].height_m);
+        let aloft = mb.wings.carry(host, m, look, speed, creature_models.models[&mb.model].height_m) || mb.sweeps.aloft();
         creature_models.show_doing(world, mb.entity, &mb.model, bodies::moves::Doing::of(host.fight(), u, aloft, m.afloat()).hung(mb.hung.off_the_floor()))?;
         if let Some(a) = &look.awakening {
             a.show(world, mb.entity, m, unit)?;

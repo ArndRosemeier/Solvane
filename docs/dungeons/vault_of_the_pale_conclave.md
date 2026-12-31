@@ -13,6 +13,9 @@ sea floor, and the brass line leads west to Malveron (52). A winch below opens t
 **The three principals call their glasses.** Seraphine has three beside her chair and Malveron three on his ring walk. At each call an image steps out of one. Interrupt the
 call, or break the glasses before the fight. The apprentice in the lens vault has a single one.
 
+**Who does what:** proctors are brawlers, lectors [hexers](../../systems/BESTIARY.md#trades), the masked masters linemen (break the long casts). Alone, every class wins 14 of the
+16 ordinary fights at least 8 times in 10; a rogue has trouble with a sphinx, a bard and a rogue with a master (simulated 2026-12-31).
+
 **The proctors' round:** a lantern-bearer and a lector walk from their lodge to the index and back; with more foes set, a second pair goes as far as the conservatory. If one of
 them gets away, the watch comes out of the lodge.
 

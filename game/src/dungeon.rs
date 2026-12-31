@@ -42,6 +42,7 @@ mod weather;
 pub(crate) use hollow::in_route;
 pub(crate) mod fittings;
 pub mod gloom;
+pub mod high_water;
 pub mod dark_light;
 pub mod keep;
 pub mod last_evening;
@@ -1366,8 +1367,13 @@ pub(crate) fn rope_bridge_parts(
 /// Still water in the pools (the land's water window would pour it down the
 /// tunnels): Engine's still water, drawn like the lakes and swum in.
 fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
-    (0..warren.file().pools.len()).map(|i| pool_water(warren, i)).collect()
+    // Canals that rise are drawn as they stand at the moment (high_water.rs).
+    let rises = |id: &String| warren.high_water().is_some_and(|h| h.pools.contains(id));
+    (0..warren.file().pools.len()).filter(|i| !rises(&warren.file().pools[*i].id)).map(|i| pool_water(warren, i)).collect()
 }
+
+/// So many cells a sheet runs on under its banks.
+const BANK: u32 = 3;
 
 /// A pool's water: the warren's flood of it (the carved hollow under its
 /// level joined to its middle, walls to walls; see `solvane_areas`'
@@ -1378,7 +1384,6 @@ fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
 fn pool_water(warren: &Warren, index: usize) -> EngineResult<StillWater> {
     let pool = &warren.file().pools[index];
     let flood = warren.flood(index);
-    const BANK: u32 = 3;
     if flood.spilled {
         return Err(EngineError::InvalidValue(format!(
             "pool {}: its hollow is open under the level",
@@ -1494,7 +1499,7 @@ mod tests {
                 let [x, z] = camp.at;
                 let Some(floor) = camp.y.and_then(|y| camp_floor(&c, x, z, y).ok()) else { continue };
                 let stands = body_y(&c, x, z, floor, 1.8);
-                let wet = w.water_level(x, z).is_some_and(|l| l > floor);
+                let wet = w.wet_floor([x, floor, z]);
                 assert!(wet || (stands - floor).abs() < 0.6, "{}: camp {} on {floor} is put to {stands}", w.id(), camp.id);
                 under_water += usize::from(c.water_now(x, z).is_some_and(|l| l > floor + 10.0));
             }

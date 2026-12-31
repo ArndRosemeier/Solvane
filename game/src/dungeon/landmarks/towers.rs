@@ -92,7 +92,7 @@ fn link(m: &mut Mesh, c: Vec3, way: Vec3, side: Vec3, half: f32, color: Color) -
         let (a, b) = (&rings[i], &rings[(i + 1) % ROUND]);
         for j in 0..4 {
             let l = (j + 1) % 4;
-            m.add_quad(a[j], a[l], b[l], b[j])?;
+            m.add_quad(a[j], b[j], b[l], a[l])?;
         }
     }
     Ok(())
@@ -102,7 +102,7 @@ fn link(m: &mut Mesh, c: Vec3, way: Vec3, side: Vec3, half: f32, color: Color) -
 fn chain(m: &mut Mesh, a: Vec3, b: Vec3, half: f32, rng: &mut Rng) -> EngineResult<()> {
     let way = (b - a).normalize();
     let side = way.any_orthonormal_vector();
-    let n = (a.distance(b) / (half * 1.62)).ceil().max(1.) as usize;
+    let n = (a.distance(b) / (half * 1.5)).ceil().max(1.) as usize;
     for i in 0..n {
         let c = a.lerp(b, (i as f32 + 0.5) / n as f32);
         let s = if i % 2 == 0 { side } else { way.cross(side) };
@@ -111,11 +111,14 @@ fn chain(m: &mut Mesh, a: Vec3, b: Vec3, half: f32, rng: &mut Rng) -> EngineResu
     Ok(())
 }
 
-/// The rock over a point of the drop, in the world's metres.
-fn rock_over(w: &Warren, p: Vec3) -> EngineResult<Vec3> {
+/// The rock over a point of the drop, in the world's metres. None where the point is in the rock itself.
+fn rock_over(w: &Warren, p: Vec3) -> EngineResult<Option<Vec3>> {
     let room = Room::of(w, DROP)?;
     let local = p - room.mid;
-    room.wall(local, Y, 60.).map(|top| top + room.mid).ok_or_else(|| bad(format!("no rock over the walk at {p}")))
+    if room.air(local) < 0.25 {
+        return Ok(None);
+    }
+    room.wall(local, Y, 60.).map(|top| Some(top + room.mid)).ok_or_else(|| bad(format!("no rock over the walk at {p}")))
 }
 
 /// A walk of slabs that hangs on chains, with a low kerb half of which has gone over the edge.
@@ -155,6 +158,7 @@ pub(super) fn walk(w: &Warren, span: &Crossing, batches: &mut Batch, lamps: &mut
     m.stops.push((-Y * 0.35, Vec3::new(half, 0.35, wide)));
     // Iron beams under the slabs, a chain at each of their ends.
     let bays = (span.length() / 5.2).ceil().max(2.) as i32;
+    let mut hung = vec![];
     for i in 0..bays {
         let x = -half + span.length() * (i as f32 + 0.5) / bays as f32;
         let out = wide + 0.3;
@@ -162,17 +166,23 @@ pub(super) fn walk(w: &Warren, span: &Crossing, batches: &mut Batch, lamps: &mut
         for s in BOTH {
             let foot = Vec3::new(x, -0.5, s * out);
             boss(&mut m.bronze, foot - Y * 0.05, 0.24, rusty())?;
-            let top = rock_over(w, at.transform_point3(foot + Y * 0.8))? + Y * 0.3;
+            // A beam near a walk's end may lie in the wall: that carries it, without a chain.
+            let Some(top) = rock_over(w, at.transform_point3(foot + Y * 0.8))? else {
+                continue;
+            };
+            let top = top + Y * 0.3;
+            if s > 0. {
+                hung.push(x);
+            }
             chain(&mut m.bronze, foot, at.inverse().transform_point3(top), 0.3, &mut rng)?;
             m.stops.push((foot + Y * 1.3, Vec3::new(0.12, 1.5, 0.12)));
         }
     }
     for s in BOTH {
-        beam(&mut m.bronze, Vec3::new(-half, -0.62, s * wide * 0.62), Vec3::new(half, -0.62, s * wide * 0.62), 0.22, dimmed(rusty(), 0.7))?;
+        beam(&mut m.bronze, Vec3::new(-half, -0.49, s * wide * 0.62), Vec3::new(half, -0.49, s * wide * 0.62), 0.24, dimmed(rusty(), 0.7))?;
     }
     // A lantern on every second chain of one side.
-    for i in (0..bays).step_by(2) {
-        let x = -half + span.length() * (i as f32 + 0.5) / bays as f32;
+    for x in hung.into_iter().step_by(2) {
         let p = Vec3::new(x, 2.35, wide + 0.3 - 0.02);
         lantern(&mut m, p)?;
         m.lamps.push((p - Z * 0.35, amber(), 15., 11.));
@@ -191,7 +201,7 @@ fn lantern(m: &mut Casting, p: Vec3) -> EngineResult<()> {
     }
     lathe(&mut m.bronze, p + Y * h, [Y, X], &[(-0.02, 0.01, 0.), (0., 0.3, 0.), (0.05, 0.28, 0.), (0.2, 0.06, 0.), (0.24, 0.01, 0.)], 8, |_| rusty())?;
     lathe(&mut m.bronze, p - Y * h, [-Y, X], &[(-0.02, 0.01, 0.), (0., 0.27, 0.), (0.06, 0.24, 0.), (0.08, 0.01, 0.)], 8, |_| rusty())?;
-    m.light.add_box(p, [w * 1.5, h * 1.7, w * 1.5], amber())?;
+    m.light.add_box(p, [w * 1.3, h * 1.66, w * 1.3], amber())?;
     Ok(())
 }
 
@@ -232,7 +242,7 @@ fn facing(k: &mut Works, t: &Tower) -> EngineResult<()> {
             let behind_window = sill(y).is_some() && (a - window_at(a)).abs() * r < 1.25 && !way_through(&room, t, dir(window_at(a)), sill(y).unwrap_or(y), 1.);
             let stands = if behind_window { -0.3 } else { k.rng.range([-0.05, 0.06]) };
             let c = Vec3::new(t.at.x, y, t.at.z) + out * (r + stands);
-            let h = Vec3::new(TAU * r / around as f32 * 0.5 - 0.012, high * 0.5 - 0.012, 0.42);
+            let h = Vec3::new(TAU * r / around as f32 * 0.5 - 0.012, high * 0.5 - uneven(j, around), 0.42);
             let grime = 0.72 + 0.28 * (i as f32 / rows as f32);
             block(&mut m.stone, c, axes(a.to_degrees()), h, dimmed(marble(), grime * k.rng.range([0.8, 1.02])), SAWN, &mut k.rng)?;
         }
@@ -244,7 +254,7 @@ fn facing(k: &mut Works, t: &Tower) -> EngineResult<()> {
                 continue;
             }
             let lit = k.rng.f32() < 0.55;
-            let c = Vec3::new(t.at.x, level, t.at.z) + dir(a) * (r + 0.42);
+            let c = Vec3::new(t.at.x, level, t.at.z) + dir(a) * (r + 0.34);
             window(&mut m, c, dir(a), lit, &mut k.rng)?;
             if lit && j % 2 == 0 {
                 m.lamps.push((c + dir(a) * 1.1, amber(), 26., 13.));
@@ -252,6 +262,12 @@ fn facing(k: &mut Works, t: &Tower) -> EngineResult<()> {
         }
     }
     k.lay(m, vec![Place::new(0., 0., 0.)])
+}
+
+/// Neighbours in a ring reach into each other behind their faces: so that no two of them end at
+/// one height there, each is a little lower than the one before it (m).
+fn uneven(j: i32, n: i32) -> f32 {
+    if j == n - 1 && n % 2 == 1 { 0.026 } else { 0.012 + 0.007 * (j % 2) as f32 }
 }
 
 fn dir(a: f32) -> Vec3 {
@@ -306,7 +322,7 @@ fn crown(k: &mut Works, t: &Tower) -> EngineResult<()> {
             // Upside down: the mouldings step out as they go down.
             for (step, h) in [(0.35, 0.42), (0.7, 0.05), (1., -0.32)] {
                 let c = Vec3::new(t.at.x, y + h, t.at.z) + dir(a) * (r + deep * step * 0.5);
-                let half = Vec3::new(TAU * (r + deep * step) / n as f32 * 0.5 - 0.01, 0.18, 0.3 + deep * step * 0.5);
+                let half = Vec3::new(TAU * (r + deep * step) / n as f32 * 0.5 - 0.01, 0.19 - uneven(j, n), 0.3 + deep * step * 0.5);
                 block(&mut m.stone, c, axes(a.to_degrees()), half, dimmed(marble(), k.rng.range([0.74, 1.])), SPLIT, &mut k.rng)?;
             }
         }
@@ -327,8 +343,8 @@ fn spire(k: &mut Works, t: &Tower) -> EngineResult<()> {
     let rows = 13;
     let mut slates = Mesh::new();
     // A dark body, and rows of slates that lap over each other the wrong way for rain.
-    let radius = |f: f32| wide * (1. - f).powf(1.35) + 0.12;
-    let mut body = vec![(0., 0.01, 0.)];
+    let radius = |f: f32| wide * (1. - f).max(0.).powf(1.35) + 0.12;
+    let mut body = vec![(-2., 0.01, 0.), (-2., t.r * 0.8, 0.), (0., t.r * 0.8, 0.)]; // let into the core over it
     body.extend((0..=10).map(|i| i as f32 / 10.).map(|f| (f * long, (radius(f) - 0.16).max(0.02), 0.)));
     lathe(&mut m.bronze, top, [-Y, X], &body, 32, |_| rgb(38, 40, 46))?;
     for i in 0..rows {
@@ -375,7 +391,7 @@ fn great_chains(k: &mut Works, t: &Tower) -> EngineResult<()> {
     for i in 0..t.chains {
         let a = TAU * (i as f32 + 0.5) / t.chains as f32;
         let foot = Vec3::new(t.at.x, HEAD_M + 0.2, t.at.z) + dir(a) * (t.r - 2.2);
-        let top = rock_over(k.w, foot + Y * 1.2)? + Y * 0.8;
+        let top = rock_over(k.w, foot + Y * 1.2)?.ok_or_else(|| bad("a great chain in the rock"))? + Y * 0.8;
         // They lean a little together, as the weight has drawn them.
         chain(&mut m.bronze, foot, top - dir(a) * 0.4, 1.05, &mut k.rng)?;
         lathe(&mut m.bronze, foot - Y * 0.3, [Y, X], &[(0., 1.1, 0.), (0.4, 1.0, 0.), (0.55, 0.7, 0.), (0.56, 0.01, 0.)], 14, |_| dimmed(rusty(), 0.8))?;
@@ -443,4 +459,26 @@ fn lodgings(k: &mut Works) -> EngineResult<()> {
     m.stops.push((table + Y * 0.45, Vec3::new(0.72, 0.5, 0.6)));
     jar(&mut m.stone, table + Vec3::new(0.25, 0.92, 0.1), 0.4, false, rgb(168, 122, 92))?;
     k.lay(m, vec![room.place()])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Whatever finds no rock to hang from stops the whole place from loading.
+    #[test]
+    #[ignore = "slow: cuts every stone of three towers and nine walks"]
+    fn the_towers_can_be_built() {
+        let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap();
+        let (mut batches, mut lamps, mut solids) = Default::default();
+        furnish(&mut Works::new(&w, "rubble", 3., &mut batches, &mut lamps, &mut solids)).unwrap();
+        let walks: Vec<_> = w.file().crossings.iter().filter(|c| c.kind == solvane_areas::dungeon::SpanKind::Hung).collect();
+        for span in &walks {
+            walk(&w, span, &mut batches, &mut lamps, &mut solids).unwrap();
+        }
+        assert_eq!(walks.len(), 9);
+        let triangles: usize = batches.iter().map(|b| b.0.triangle_count()).sum();
+        println!("{} lamps, {} solids, {triangles} triangles", lamps.len(), solids.len());
+        assert!(!lamps.is_empty() && triangles < 900_000);
+    }
 }

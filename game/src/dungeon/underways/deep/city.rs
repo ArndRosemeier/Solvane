@@ -1,5 +1,4 @@
-//! The stonework hangs from the cave roof in the towers. The same
-//! window bays stand upright on Procession Way under the old toll arch.
+//! The window bays of the Buried City stand upright on Procession Way under the old toll arch.
 use super::*;
 
 /// Keystone and voussoirs follow a single opening, including at the broken

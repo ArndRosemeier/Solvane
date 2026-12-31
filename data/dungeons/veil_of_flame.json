@@ -55,7 +55,7 @@
       {"at": [-11900, 988], "top_m": 122, "radius_m": 27, "steep": 5},
       {"at": [-12006, 918], "top_m": 122, "radius_m": 25, "steep": 5},
       {"at": [-11906, 902], "top_m": 105, "radius_m": 38, "steep": 6},
-      {"at": [-11864, 888], "top_m": 146, "radius_m": 16, "steep": 6},
+      {"at": [-11910, 947], "top_m": 120, "radius_m": 9, "steep": 6}, {"at": [-11864, 888], "top_m": 146, "radius_m": 16, "steep": 6},
       {"at": [-11936, 819], "top_m": 104, "radius_m": 13, "steep": 7},
       {"at": [-12002, 798], "top_m": 115, "radius_m": 18, "steep": 6},
       {"at": [-12040, 812], "top_m": 126, "radius_m": 13, "steep": 6},
@@ -93,7 +93,7 @@
       {"piece": "cold_candles_to_anchor_foot", "margin_m": 1.2, "wall": 4.0, "fall": 6.0}
     ],
     "spans": ["threshold_to_bucket_station", "bucket_station_to_toll_court", "hammer_hall_to_falls_landing", "anchor_foot_to_anchor"],
-    "exits": ["smith_square_to_mould_house", "smith_square_to_quench_house"]
+    "exits": ["smith_square_to_mould_house", "smith_square_to_quench_house", "cloak_way", "casters_way"]
   },
   "crossings": [
     {"kind": "arch", "from": [-12005.39, 80, 1217.7], "to": [-12022.67, 80, 1152.57], "width_m": 6.5},
@@ -113,7 +113,7 @@
         "cooling_stage",
         "bucket_station_to_toll_court",
         "toll_court"
-      ]
+      , "cloakroom", "cloak_way"]
     },
     {
       "name": "The Street of Hammers",
@@ -127,7 +127,7 @@
         "quench_house",
         "smith_square_to_hammer_hall",
         "hammer_hall"
-      ]
+      , "kings_room", "kings_stair", "casters_way"]
     },
     {
       "name": "The Rising Falls",
@@ -146,6 +146,13 @@
   ],
   "pools": [],
   "pieces": {
+    "fixed": [
+      {"id": "cloakroom", "kind": "chamber", "at": [-11990.5, 80, 1281.5], "size": [7, 7, 7], "yaw_deg": 0, "pillars": [], "form": {"plan": "box", "roof": "barrel"}, "rock": {"kind": "dressed", "bed_m": 1.4, "joint_m": 3.0, "wear": 0.12}},
+      {"id": "cloak_way", "kind": "tunnel", "points": [[-11998, 80, 1249], [-11992, 80, 1257], [-11990.5, 80, 1266], [-11990.5, 80, 1281.5]], "width_m": 4, "height_m": 4.6},
+      {"id": "kings_room", "kind": "chamber", "at": [-12001, 84, 922], "size": [8.5, 7, 7.5], "yaw_deg": 0, "pillars": [], "form": {"plan": "octagon", "roof": "dome"}, "rock": {"kind": "dressed", "bed_m": 1.4, "joint_m": 3.0, "wear": 0.12}},
+      {"id": "kings_stair", "kind": "tunnel", "points": [[-12002, 99, 924], [-12013.5, 99, 925], [-12019, 99, 927.5], [-12020.5, 96.4, 936.5], [-12012, 93.2, 941.8], [-12000, 89.4, 942], [-11990, 86.2, 939], [-11985, 84.2, 932.5], [-11987, 84, 925], [-12001, 84, 922]], "width_m": 4, "height_m": 4.6},
+      {"id": "casters_way", "kind": "tunnel", "points": [[-11909, 97, 980], [-11909, 97, 967.5], [-11909, 97.2, 962], [-11910, 99.2, 954], [-11911.5, 103.8, 937.5], [-11912, 104, 932], [-11912, 104, 921]], "width_m": 4, "height_m": 4.6}
+    ],
     "rooms": [
       {"id": "threshold", "at": [-12000, 80, 1238], "size": [20, 14, 20], "form": {"plan": "oval", "roof": "sky"}},
       {"id": "bucket_station", "at": [-12026, 80, 1140], "size": [12, 12, 12], "form": {"plan": "octagon", "roof": "sky"}},
@@ -187,6 +194,17 @@
     ]
   },
   "fittings": [
-    {"kind": "mark", "id": "veil_sill", "at": [-12004.2, 80, 1246.4], "yaw": 155, "name": "The sill of the ring · Twelve names, cut small and in a hurry. Below them, much later and by another hand: “Please wipe your feet.”", "label": "Read the sill", "on": "slab"}
+    {"kind": "mark", "id": "veil_sill", "at": [-12004.2, 80, 1246.4], "yaw": 155, "name": "The sill of the ring · Twelve names, cut small and in a hurry. Below them, much later and by another hand: “Please wipe your feet.”", "label": "Read the sill", "on": "slab"},
+    {"kind": "secret", "is": "wall", "id": "kings_wall", "at": [-12017, 99, 926.5], "yaw": 90, "clues": ["clean_joint", "draught"], "distance_m": 7, "open": "Push the stone that somebody has dusted", "says": "It turns without a sound. The pin has been oiled every day for longer than there have been days."},
+    {"kind": "secret", "is": "wall", "id": "casters_wall", "at": [-11909, 97, 966], "yaw": 0, "clues": ["footprints", "light"], "distance_m": 7, "open": "Lean on the warm stone between the moulds", "says": "Whoever poured the big bells carried them this way, so that nobody on the street had to step aside.", "close": "Lean the warm stone back"},
+    {"kind": "cache", "look": "trunk", "id": "veil_cloaks", "at": [-11995.6, 80, 1286.4], "yaw": 140, "name": "What Eleven Mages Left in Their Pockets"},
+    {"kind": "cache", "look": "strongbox", "id": "veil_king", "at": [-12006.5, 84, 926], "yaw": 130, "name": "The King’s Wages, Never Collected"},
+    {"kind": "cache", "look": "crate", "id": "veil_moulds", "at": [-11918, 97, 988], "yaw": 145, "name": "Bells That Rang False"},
+    {"kind": "cache", "look": "coffer", "id": "veil_supper", "at": [-11991, 115, 807], "yaw": 215, "name": "Supper for the Night Shift"},
+    {"kind": "cache", "look": "crock", "id": "veil_bucket", "at": [-12019, 80, 1147], "yaw": 220, "name": "The Bucket Line’s Tips"},
+    {"kind": "secret", "is": "bottom", "id": "veil_supper_bottom", "of": "veil_supper", "open": "Lift the plate the bread lay on", "name": "A Drawing of a King, with a Question Mark"},
+    {"kind": "secret", "is": "stone", "id": "casters_stone", "at": [-11897, 97, 986], "yaw": 270, "open": "Prise the bell-founder’s stone out", "name": "The Founder’s Share"},
+    {"kind": "secret", "is": "writing", "id": "cloak_writing", "at": [-11990.5, 80, 1286], "yaw": 180, "open": "Read what is cut over the empty peg", "name": "Back by supper. Eleven of us. Y. holds the door"},
+    {"kind": "secret", "is": "writing", "id": "throne_writing", "at": [-12001, 84, 927], "yaw": 180, "open": "Read the line under the dust sheet’s hook", "name": "Polished daily. Not yet sat in"}
   ]
 }

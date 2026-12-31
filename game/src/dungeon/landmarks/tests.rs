@@ -275,7 +275,9 @@ fn relic_fights_have_one_live_home_each() {
         }
         if !found.is_empty() {
             assert!(w.mouths().all(|m| m.id != w.file().place));
-            connected(&w, 1, 1);
+            // (A window over a cliff is open to the sky as well.)
+            let open = w.file().pieces.iter().filter(|p| matches!(p.kind, PieceKind::Tunnel { daylight: true, .. }));
+            connected(&w, 1, open.count());
         }
         found
     });
@@ -449,8 +451,9 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
     for camp in &book.maps[w.id()].camps {
         for (i, mob) in camp.mobs.iter().enumerate() {
-            let [x, z] = camp.home(i).0;
-            let y = match (land, camp.y) {
+            // (Whoever walks a round begins where it begins, which may be higher or lower.)
+            let ([x, z], near) = camp.home(i);
+            let y = match (land, near) {
                 (Some(c), Some(h)) => super::super::camp_floor(c, x, z, h).unwrap(),
                 (None, Some(h)) => w.floor_below([x, h + 2., z], 8.).unwrap_or_else(|| panic!("no floor under {} at {x} {h} {z}", camp.id)),
                 (_, None) => height(x, z),
@@ -972,24 +975,24 @@ fn fang_walks() {
 
 /// The two dungeons of the Frozen Crown, on the land they stand in: their
 /// plans hold, everything in them joins, and a walker passes every way.
-fn crown_walk(id: &str) {
+fn crown_walk(id: &str, rooms: usize, mouths: usize) {
     let data = solvane_base::repo::data();
     let w = Warren::load(&data.join("dungeons"), id).unwrap();
     let c = Continent::new(WorldMap::load(&data, "veridia").unwrap(), None, 8.);
     let issues = w.problems(|x, z| w.shape_height(x, z, c.height(x, z)));
     assert!(issues.is_empty(), "{issues:?}");
-    connected(&w, 12, 1);
+    connected(&w, rooms, mouths);
     check_routes(&w, None);
 }
 
 #[test]
 #[ignore = "slow: builds the continent and walks every way of the giants' hall"]
 fn frost_thane_walks() {
-    crown_walk("hall_of_the_frost_thane");
+    crown_walk("hall_of_the_frost_thane", 17, 3);
 }
 
 #[test]
 #[ignore = "slow: builds the continent and walks every way of the dragons' roost"]
 fn sky_roost_walks() {
-    crown_walk("sky_roost_of_vaelryx");
+    crown_walk("sky_roost_of_vaelryx", 12, 1);
 }
