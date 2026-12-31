@@ -4,8 +4,9 @@
 //! entry is one word or several that all have to hold: `["night", "fog"]` is
 //! by night and in any fog, `["night fog"]` only in the fog of a night.
 
-/// The hours an entry may name. Day 6 to 20, night 20 to 6, dawn 4 to 8, dusk 17 to 21.
-pub const TIMES: [&str; 5] = ["always", "day", "night", "dawn", "dusk"];
+/// The hours an entry may name. Day 6 to 20, night 20 to 6, dawn 4 to 8, dusk 17 to 21. Low water is about 9 to
+/// 13 and 21 to 1, high water 3 to 7 and 15 to 19 (`solvane_base::tide`): for a coast with a daily tide.
+pub const TIMES: [&str; 7] = ["always", "day", "night", "dawn", "dusk", "low_water", "high_water"];
 /// What it may ask of the sky. A storm is rain too; `clear` is neither fog nor rain nor snow.
 pub const SKIES: [&str; 5] = ["fog", "rain", "storm", "clear", "snow"];
 
@@ -39,6 +40,8 @@ pub fn out_at(active: &[String], hour: f32, sky: Sky) -> bool {
         "night" => !(6.0..20.0).contains(&h),
         "dawn" => (4.0..8.0).contains(&h),
         "dusk" => (17.0..21.0).contains(&h),
+        "low_water" => solvane_base::tide::low_water(h),
+        "high_water" => solvane_base::tide::high_water(h),
         w => sky.is(w),
     };
     active.is_empty() || active.iter().any(|entry| entry.split_whitespace().all(holds))

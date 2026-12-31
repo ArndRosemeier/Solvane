@@ -2898,7 +2898,7 @@ impl PlayLoop {
             Self::spawn_mob_body(world, mob_bodies, u, creature_models, m, map_towns, host, humanoids, mob_arms)?;
             // A visible mob can outlive a level change or a co-op rejoin.
             let body = mob_bodies.get_mut(&u).expect("spawned above");
-            mob_arms.hang(world, body.entity, &mut body.coming, &mut body.held)?;
+            Self::hang_on(world, creature_models, mob_arms, body)?;
             let (con, grow) = (Con::seen(host, who, viewer_level, u), m.body_scale(rules));
             let height_m = creature_models.models[&body.model].height_m * grow;
             noticing.measured(u, height_m);
@@ -2984,6 +2984,13 @@ impl PlayLoop {
         self.patrol_walk_frames = patrol_walk_frames;
         self.patrol_walk_stalls = patrol_walk_stalls;
         Ok(MobsOut { mobs_held, viewer_level })
+    }
+
+    /// The weapon in a mob's hand and the trees on its back, as soon as they are ready.
+    fn hang_on(world: &mut World, models: &CreatureModels, arms: &mut solvane_game::mob_arms::MobArms, b: &mut MobBody) -> EngineResult<()> {
+        arms.hang(world, b.entity, &mut b.coming, &mut b.held)?;
+        let Some(growth) = &models.looks.models[&b.model].grows else { return Ok(()) };
+        arms.growths.grow(world, b.entity, &models.models[&b.model].model, growth, &mut b.growing, &mut b.held)
     }
 
     /// What crews carry on their backs.
@@ -3077,6 +3084,7 @@ impl PlayLoop {
             bodies::first_seen(world, e, graph)?;
             let held = humanoids.outfit(world, e, &model, bearer.carries.as_ref())?;
             let element = WildElement::of(world, &creature_models.looks.models[&model], e)?;
+            let growing = creature_models.looks.models[&model].grows.is_some();
             slot.insert(MobBody {
                 con: None,
                 named: None,
@@ -3094,6 +3102,7 @@ impl PlayLoop {
                 dives: Default::default(),
                 held,
                 coming: bearer.coming,
+                growing,
                 fx: Default::default(),
                 element
             });

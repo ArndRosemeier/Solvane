@@ -4,6 +4,8 @@
     {"named": "aunt_rivet", "region": "the_steam_vent_valleys", "recipe": "mud_dredgers", "stands_in_for": "brass_dredger"},
     {"named": "whistler", "region": "the_steam_vent_valleys", "recipe": "loose_steam", "stands_in_for": "loose_steam"},
     {"named": "linchpin", "region": "khaz_durn_the_ironspine_gate", "recipe": "cart_wolves", "stands_in_for": "grey_timber_wolf"},
+    {"named": "old_low_water", "region": "the_emerald_reef_sea_cliffs", "recipe": "reef_crabs", "stands_in_for": "shelf_crab"},
+    {"named": "the_late_student", "region": "the_emerald_reef_sea_cliffs", "recipe": "reef_scholars", "stands_in_for": "tide_scholar"},
     {"named": "quarantine", "region": "the_ashen_marches", "recipe": "marches_hounds", "stands_in_for": "ash_hound"},
     {"named": "the_unlisted", "region": "the_ashen_marches", "recipe": "marches_sleepers", "stands_in_for": "linen_sleeper"},
     {"named": "tallow_tooth", "region": "kraghold_the_south_rim_fjord", "recipe": "rim_timber_wolves", "stands_in_for": "grey_timber_wolf"},

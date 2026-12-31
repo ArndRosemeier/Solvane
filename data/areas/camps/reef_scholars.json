@@ -1,0 +1,39 @@
+{
+  "note": "The College of the Tide went over the edge with a lecture under way. At night its people walk up the cliffs to be in time for it, one or two together, with a lamp (Emerald Reef alone).",
+  "id": "reef_scholars",
+  "name": "Drowned scholars",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      55
+    ],
+    "pause_s": [
+      14,
+      30
+    ],
+    "file_m": 2.8
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "tide_scholar",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "tide_scholar",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}
