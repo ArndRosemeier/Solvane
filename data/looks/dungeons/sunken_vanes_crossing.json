@@ -1,5 +1,5 @@
 {
- "entrance_style": "bare",
+ "entrance_style": "vane_street",
  "note": "Under the peat: a street of leaning house fronts, green lamps, wet lanes, and a chapel up to its gables in black water.",
  "views": {
   "approach": {"eye": [1238, 12, 1569], "look": [1236, 3, 1517]},
@@ -9,6 +9,20 @@
   "street_back": {"eye": [1235, -13.7, 1358], "look": [1238, -13.8, 1390]},
   "eel_and_anchor": {"eye": [1202, -13.7, 1374], "look": [1188, -14.4, 1366]},
   "mill_house": {"eye": [1271, -13.7, 1391], "look": [1283, -14.4, 1401]},
+  "home_ferryman": {"eye": [1222.0, -13.2, 1418.6], "look": [1217.6, -14.1, 1421]},
+  "home_weaver": {"eye": [1219.8, -13.7, 1359.4], "look": [1215.2, -14.5, 1361.8]},
+  "home_eels": {"eye": [1219.8, -13.7, 1390.4], "look": [1215.2, -13.6, 1392.8]},
+  "home_midwife": {"eye": [1252.2, -13.7, 1362.4], "look": [1256.8, -14.6, 1364.8]},
+  "cradle": {"eye": [1264.0, -13.7, 1363.0], "look": [1268.4, -14.7, 1364.6]},
+  "home_sawyer": {"eye": [1252.2, -13.7, 1376.2], "look": [1256.8, -14.4, 1373.6]},
+  "home_miller": {"eye": [1252.2, -13.7, 1399.2], "look": [1256.8, -14.5, 1396.6]},
+  "home_sexton": {"eye": [1248.4, -16.2, 1342.2], "look": [1250.6, -16.4, 1347.4]},
+  "home_scribe": {"eye": [1289.4, -15.2, 1335.2], "look": [1291.6, -15.8, 1340.4]},
+  "home_widow": {"eye": [1292.6, -15.2, 1300.8], "look": [1290.4, -15.9, 1295.6]},
+  "eel_cellar": {"eye": [1194, -16.1, 1344.6], "look": [1194, -17, 1338]},
+  "strong_room": {"eye": [1309.8, -15.2, 1306.4], "look": [1314.6, -15.9, 1308.4]},
+  "street_doors": {"eye": [1239.5, -13.6, 1385], "look": [1226, -13.4, 1393]},
+  "dark_door": {"eye": [1234.5, -13.6, 1371], "look": [1247, -13.2, 1364]},
   "chapel_yard": {"eye": [1229, -16.2, 1335], "look": [1238, -16.8, 1311]},
   "chapel_side": {"eye": [1215, -16, 1304], "look": [1240, -17, 1313]},
   "reeves_court": {"eye": [1281, -15.2, 1322], "look": [1297, -15.6, 1314]}
@@ -85,14 +99,7 @@
    {"prop": "debris", "in": "reeves_court", "at": [-0.7, 0.7], "yaw_deg": 0}
   ],
   "clusters": [[{"prop": "barrel", "at": [0, 0.2], "yaw_deg": 10}, {"prop": "debris", "at": [1.2, 0.4], "yaw_deg": 40}]],
-  "bare": [
-   "drowned_street",
-   "ditch_west_low",
-   "ditch_west_high",
-   "ditch_east_low",
-   "chapel_yard",
-   "chapel_mere",
-   "reeves_court"
-  ]
+  "bare": ["drowned_street", "ditch_west_low", "ditch_west_high", "ditch_east_low", "chapel_yard", "chapel_mere", "reeves_court", "ditch_east_high", "house_ferryman", "house_weaver", "house_eel_wife", "house_midwife", "house_sawyer", "house_miller", "house_sexton", "house_scribe", "house_widow", "cradle_room", "eel_cellar", "strong_room"],
+  "unlit": ["house_ferryman", "house_weaver", "house_eel_wife", "house_midwife", "house_sawyer", "house_miller", "house_sexton", "house_scribe", "house_widow", "cradle_room", "eel_cellar", "strong_room", "door_ferryman", "door_weaver", "door_eel_wife", "door_midwife", "door_sawyer", "door_miller", "door_sexton", "door_scribe", "door_widow", "cradle_way", "strong_way"]
  }
 }

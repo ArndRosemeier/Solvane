@@ -58,6 +58,7 @@ mod silkroot;
 mod spire;
 mod stand;
 mod undercroft;
+mod vane;
 mod veil;
 pub(super) mod thane;
 mod water_clock;
@@ -321,6 +322,8 @@ pub enum EntranceStyle {
     BearDen,
     /// The beasts' pool under the basalt ([`korrath`]).
     BasaltSump,
+    /// The street whose people still keep house ([`vane`]).
+    VaneStreet,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
     /// The hulls under the Mist Ferry ([`ferry`]).
@@ -415,6 +418,7 @@ pub(super) fn built(
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::BearDen => art = greybough::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids), land)?,
         EntranceStyle::BasaltSump => art = korrath::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids), land)?,
+        EntranceStyle::VaneStreet => art = vane::prepare(works::Works::new(w, "marsh_daub", 2.6, batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
@@ -520,6 +524,7 @@ pub(super) fn prepare(
             | EntranceStyle::WolfDen
             | EntranceStyle::BearDen
             | EntranceStyle::BasaltSump
+            | EntranceStyle::VaneStreet
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide

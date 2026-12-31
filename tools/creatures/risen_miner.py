@@ -147,6 +147,11 @@ def weigher(p, hand, axis, crown):
         ring = [middle + [math.cos(t) * 0.033, math.sin(t) * 0.033, 0] for t in (math.tau * k / 10 for k in range(10))]
         for k in range(10):
             p.rod("brass", "head", ring[k], ring[(k + 1) % 10], 0.005, 0.005, 4)
+    apron(p, "leather")
+
+
+def apron(p, look):
+    """From the breast to the knees, with two straps."""
     rows = [(1.36, 0.1, 0.155, "chest"), (1.2, 0.13, 0.18, "chest"), (1.04, 0.19, 0.16, "hips"), (0.88, 0.21, 0.17, "hips"), (0.7, 0.215, 0.175, None), (0.5, 0.2, 0.17, None)]
     across = [-1, -0.55, 0, 0.55, 1]
     for (y0, w0, z0, b0), (y1, w1, z1, b1) in zip(rows, rows[1:]):
@@ -156,10 +161,10 @@ def weigher(p, hand, axis, crown):
             q = [at(a, y0, w0, z0), at(a, y1, w1, z1), at(b, y1, w1, z1), at(b, y0, w0, z0)]
             for d in (0, 1):
                 r = [v - [0, 0, 0.012] for v in q[::-1]] if d else q
-                p.flat("leather", bone, r[0], r[1], r[2])
-                p.flat("leather", bone, r[0], r[2], r[3])
+                p.flat(look, bone, r[0], r[1], r[2])
+                p.flat(look, bone, r[0], r[2], r[3])
     for x in (-0.085, 0.085):
-        p.rod("leather", "chest", [x, 1.35, 0.14], [x * 0.8, 1.5, 0.02], 0.012, 0.012, 5)
+        p.rod(look, "chest", [x, 1.35, 0.14], [x * 0.8, 1.5, 0.02], 0.012, 0.012, 5)
 
 
 def make(name, wears):
@@ -198,7 +203,9 @@ def make(name, wears):
     p, rng = Parts(), random.Random(1538)
     skull = where[owner == bones.index("head")]
     crown = np.array([0.0, skull[:, 1].max(), (skull[:, 2].max() + skull[:, 2].min()) / 2])
-    if wears == "apron":
+    if callable(wears):  # other people's clothes: risen_neighbour.py
+        wears(p, hand, axis, crown, rng)
+    elif wears == "apron":
         weigher(p, hand, axis, crown)
     else:
         pick(p, hand, axis)
@@ -219,6 +226,8 @@ def make(name, wears):
         d = c + [-0.03, -0.022, 0.0]
         for i, j, r in ((a, b, 0.0095), (b, c, 0.0085), (c, d, 0.007)):
             p.rod("bone", "hand.L", i, j, r, r * 0.85, 6)
+    if callable(wears) and hasattr(wears, "holds"):
+        wears.holds(p, low - [0.0, 0.14, 0.0])
     for look, tris in p.of.items():
         colour, metal, rough = LOOKS[look]
         gltf["materials"].append({"name": look, "pbrMetallicRoughness": {"baseColorFactor": [*colour, 1], "metallicFactor": metal, "roughnessFactor": rough}})

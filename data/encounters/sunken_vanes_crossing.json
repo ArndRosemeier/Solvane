@@ -1,12 +1,23 @@
 {
   "camps": [
     {"id": "vane_mimic", "name": "The Eel-wives’ gate", "at": [1250.3, 1420.5], "y": -15, "mobs": [{"creature": "door_mimic", "level": 20, "at": [0, 0], "yaw_deg": 90}], "poses_as": "vane_back_gate"},
-    {"id": "vane_ferry", "name": "Ferry Row", "at": [1237, 1419], "y": -15, "mobs": [{"creature": "drowned_villager", "level": 18, "at": [0, 0], "yaw_deg": 0}, {"creature": "drowned_villager", "level": 18, "at": [3, -3], "yaw_deg": 30}]},
-    {"id": "vane_street", "name": "The Drowned Street", "at": [1235, 1384], "y": -15.5, "mobs": [{"creature": "lantern_neighbour", "level": 19, "at": [0, 0], "yaw_deg": 0}, {"creature": "drowned_villager", "level": 18, "at": [3, -3], "yaw_deg": 10}]},
-    {"id": "vane_street_low", "name": "The Lane’s End", "at": [1236, 1366], "y": -15.5, "mobs": [{"creature": "lantern_neighbour", "level": 19, "at": [0, 0], "yaw_deg": 0}, {"creature": "vane_bailiff", "level": 20, "at": [3, 2], "yaw_deg": 20}]},
-    {"id": "vane_tavern", "name": "The Eel and Anchor", "at": [1193, 1370], "y": -15.5, "mobs": [{"creature": "drowned_villager", "level": 19, "at": [0, 0], "yaw_deg": 90}, {"creature": "drowned_villager", "level": 19, "at": [-3, 3], "yaw_deg": 100}, {"creature": "lantern_neighbour", "level": 19, "at": [-3, -4], "yaw_deg": 80}]},
-    {"id": "vane_mill", "name": "The Mill", "at": [1279, 1396], "y": -15.5, "mobs": [{"creature": "drowned_villager", "level": 19, "at": [0, 0], "yaw_deg": -90}, {"creature": "vane_bailiff", "level": 20, "at": [3, 4], "yaw_deg": -110}]},
-    {"id": "vane_chapel", "name": "Chapel Yard", "at": [1217, 1322], "y": -18, "mobs": [{"creature": "lantern_neighbour", "level": 21, "at": [0, 0], "yaw_deg": 70}, {"creature": "vane_bailiff", "level": 21, "at": [2, -5], "yaw_deg": 60}]},
-    {"id": "vane_reeve", "name": "Reeve Hollis", "at": [1294, 1318], "y": -17, "mobs": [{"creature": "reeve_hollis", "level": 22, "at": [0, 0], "yaw_deg": -90}, {"creature": "vane_bailiff", "level": 21, "at": [-1, -5], "yaw_deg": -90}]}
+    {"id": "vane_ferry", "name": "Ferry Row", "at": [1238.5, 1413.5], "y": -15, "mobs": [{"creature": "vane_goodman", "level": 18, "at": [0, 0], "yaw_deg": 0}]},
+    {"id": "vane_watch", "name": "The Reeve’s Bailiff", "at": [1236, 1366], "y": -15.5, "mobs": [{"creature": "vane_bailiff", "level": 19, "at": [0, 0]}], "patrol": {"route": [[0, 0], [0, 17], [0, 31]], "pause_s": [4, 8]}},
+    {"id": "vane_mill", "name": "The Mill", "at": [1279, 1396], "y": -15.5, "mobs": [{"creature": "vane_goodman", "level": 19, "at": [0, 0], "yaw_deg": -90}, {"creature": "drowned_villager", "level": 19, "at": [3, 4], "yaw_deg": -110}]},
+    {"id": "vane_chapel", "name": "Chapel Yard", "at": [1226, 1328], "y": -18, "mobs": [{"creature": "lantern_neighbour", "level": 20, "at": [0, 0], "yaw_deg": 70}, {"creature": "vane_goodwife", "level": 20, "at": [-2.5, -3], "yaw_deg": 60}]},
+    {"id": "vane_court_door", "name": "The Reeve’s Door", "at": [1267, 1324], "y": -17.6, "mobs": [{"creature": "vane_bailiff", "level": 20, "at": [0, 0], "yaw_deg": -60}]},
+    {"id": "vane_reeve", "name": "Reeve Hollis", "at": [1294, 1318], "y": -17, "mobs": [{"creature": "reeve_hollis", "level": 22, "at": [0, 0], "yaw_deg": -90}]}
+  ],
+  "crews": [
+    {"id": "vane_street", "name": "The Neighbours", "neighbours": {"called_by": "vane_reeve"}, "home": {"at": [1192, -15.5, 1370], "mobs": [{"creature": "vane_goodwife", "level": 19, "at": [-3, -1.5], "yaw_deg": 90}, {"creature": "vane_goodman", "level": 19, "at": [1.5, 3], "yaw_deg": 120}]}, "at_loss": {"do": "hold"}, "pairs": [
+      {"id": "ferryman", "round": [[1219.5, -15, 1420], [1230, -15, 1420], [1236, -15, 1420], [1236, -15, 1408.5], [1236, -15.5, 1403.5]], "pause_s": [2, 5], "rest_s": 160, "mobs": [{"creature": "vane_goodwife", "level": 18}]},
+      {"id": "weaver", "round": [[1217.4, -15.5, 1361], [1228, -15.5, 1361], [1236, -15.5, 1361], [1236, -15.5, 1374.4], [1236, -15.5, 1383]], "pause_s": [2, 5], "rest_s": 170, "mobs": [{"creature": "vane_goodwife", "level": 19}]},
+      {"id": "eel_wife", "from": "normal", "round": [[1217.4, -15.5, 1392], [1228, -15.5, 1392], [1236, -15.5, 1392], [1236, -15.5, 1397.4], [1236, -15.5, 1403.5]], "pause_s": [2, 5], "rest_s": 200, "mobs": [{"creature": "vane_goodwife", "level": 19}]},
+      {"id": "sawyer", "from": "normal", "round": [[1254.6, -15.5, 1374.4], [1244, -15.5, 1374.4], [1236, -15.5, 1374.4], [1236, -15.5, 1383], [1236, -15.5, 1392]], "pause_s": [2, 5], "rest_s": 190, "mobs": [{"creature": "vane_goodman", "level": 19}]},
+      {"id": "miller", "round": [[1254.6, -15.5, 1397.4], [1244, -15.5, 1397.4], [1236, -15.5, 1397.4], [1236, -15.5, 1392], [1236, -15.5, 1383]], "pause_s": [2, 5], "rest_s": 180, "mobs": [{"creature": "vane_goodman", "level": 19}]},
+      {"id": "sexton", "from": "normal", "round": [[1250, -18, 1344.6], [1250, -18, 1334], [1250, -18, 1331.5], [1236, -18, 1333], [1236, -18, 1341], [1236, -15.5, 1352.5], [1236, -15.5, 1361]], "pause_s": [2, 5], "rest_s": 220, "mobs": [{"creature": "lantern_neighbour", "level": 20}]},
+      {"id": "scribe", "round": [[1291, -17, 1337.6], [1291, -17, 1327], [1284, -17.2, 1319.6], [1270, -17.5, 1322], [1257, -18, 1330], [1250, -18, 1331.5]], "pause_s": [2, 5], "rest_s": 900, "mobs": [{"creature": "drowned_villager", "level": 20}]},
+      {"id": "widow", "from": "high", "round": [[1291, -17, 1298.4], [1291, -17, 1309], [1284, -17.2, 1319.6], [1270, -17.5, 1322]], "pause_s": [2, 5], "rest_s": 900, "mobs": [{"creature": "drowned_villager", "level": 20}]}
+    ]}
   ]
 }

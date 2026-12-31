@@ -262,16 +262,19 @@ fn a_long_fight_brings_one_more_and_a_roll_call_fetches_at_once() {
     crew.neighbours = Some(crate::encounters::crew::Neighbours { called_by: Some("den".into()) });
     let mut d = den(Population::Low, &crew);
     let joins_s = d.h.rules.ai.crew.joins_s;
-    let foe = d.h.player(d.who).unwrap().unit;
+    // Within earshot: a fight that is dragged off is over for the street.
+    let who = d.who;
+    d.h.put_player(who, [0., 0., 5.], 0.);
+    let foe = d.h.player(who).unwrap().unit;
     let first = d.units(Some(0))[0];
     d.h.fight.aggro(first, foe);
     d.run(joins_s - 2.0);
     assert_eq!(d.told, [CrewWord::Listens]);
     d.until(5.0, |d| d.told.last() == Some(&CrewWord::ComesOut));
     d.slay(Some(0));
-    d.told.clear();
+    d.slay(Some(1));
     let home = d.h.camp_ids["den"];
-    d.until(120.0, |d| d.tasks() == [Task::Rest; 2]);
+    d.until(120.0, |d| d.tasks() == [Task::Rest]);
     d.told.clear();
     assert!(d.h.street_answers(home, foe));
     d.until(2.0, |d| d.told == [CrewWord::ComesOut]);
@@ -281,7 +284,7 @@ fn a_long_fight_brings_one_more_and_a_roll_call_fetches_at_once() {
 fn neighbours_live_apart_and_meet_outside() {
     assert!(street().camps().is_ok());
     let mut apart = street();
-    apart.pairs[2].round = vec![[28., 0., 8.], [28., 0., 0.]];
+    apart.pairs[2].round = vec![[28., 0., 8.], [28., 0., 40.]];
     assert!(apart.camps().unwrap_err().to_string().contains("meet out of doors"));
     let net = Net::of(&street());
     // The point nearest a fireside is the doorstep.
