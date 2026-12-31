@@ -3,17 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.239 (2026-12-31)
-
-- The Below Market under Cinderwick made anew (level 10 to 14). Halfpenny Row is a street now, with houses one can go into, and the Dues
-  live in them: goblins who collect whatever you are sitting on. Their crier walks the street, and when his whistle ends, the next door opens.
-  Break the whistle, or drop the beams across the doors before you begin.
-- Vetch, Master of the Dues, waits at his false scales, and the Rent Collector has a gate, a book and new manners. Quill Threepenny
-  at the toll gate sells, warns you and has a quest. Four hidden ways, one of them out of a house that is to let.
-- The lantern bridge spans a pit with homes on its pillars. Whoever falls lands in water and finds a way out.
-- Four new enemies made from pictures: the collectors, the crier, Vetch and the Rent Collector.
-- For makers: houses with rooms and lit fronts (`landmarks/vane.rs`) can stand in any street, in any light.
-
 ## 1.238 (2026-12-31)
 
 - Alone against two enemies of one's own level, many classes used to lose from level 9 on (wizard, monk and rogue worst). Every class except the Cleric, who never had the trouble, now learns a trait at level 9 that wakes when two or more enemies fight you and lasts 15 seconds after: depending on the class you take less damage, deal more, and your Mana, Ki or Endurance comes back faster. Druid and Wizard also mend. Its picture stands in the row of buffs while it works. A single enemy, and so most bosses, is no easier for it.
