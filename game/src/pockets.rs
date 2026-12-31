@@ -60,11 +60,14 @@ pub fn props_dir() -> PathBuf {
     crate::game_root().join("assets/props")
 }
 
-/// All 60 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
+/// The QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
 /// frontier spillover vignettes, and road wayfinding (paths relative to
 /// `game/assets/props`; reuses `gnoll/palisade.glb`, `gnoll/totem.glb` and four
 /// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
+    ("tally_pine", "pockets/prop_tally_pine.glb"),
+    ("burnt_watch", "pockets/prop_burnt_watch.glb"),
+    ("rubbing_pine", "pockets/prop_rubbing_pine.glb"),
     ("concord_milestone", "pockets/prop_concord_milestone.glb"),
     ("waypost_lantern", "pockets/prop_waypost_lantern.glb"),
     (
