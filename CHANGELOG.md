@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Two new sights in the white wood round Sylvaris. The Dead-Letter Tree is hollow and dead and hung with the elves' wooden letter fish, all of them addressed to somebody who never came for them. In the Hart's Shed lies a heap of antlers higher than you, and the poachers have put their rack beside it. Who is there changes from day to day and from day to night, and sometimes it is nobody.
+- The three poachers by the Glade of Fallen Leaves stand alone again, so that a new elf can take them one at a time.
+- For makers: a very large prop can keep its colours and take a texture set for its cracks and grain (`game/src/close_bark.rs`), so it stays sharp from close by.
+
 ## 1.340 (2026-12-31)
 
 - The game starts again: two brooks near Solkara run where they always did, and the land round the town has room for its animals.

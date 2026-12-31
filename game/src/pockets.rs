@@ -135,6 +135,7 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("letter_fish_hung", "pockets/prop_letter_fish_hung.glb"),
     ("letter_fish_strewn", "pockets/prop_letter_fish_strewn.glb"),
     ("antler_heap", "pockets/prop_antler_heap.glb"),
+    ("shed_antler", "pockets/prop_shed_antler.glb"),
     ("white_hide_rack", "pockets/prop_white_hide_rack.glb"),
     ("log_stack_skids", "pockets/prop_log_stack_skids.glb"),
     ("sawhorse_log", "pockets/prop_sawhorse_log.glb"),
@@ -430,7 +431,7 @@ pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> En
         if has_cloth && !dyed(material) {
             mesh.set_surface_material(mesh.surface_material().in_own_color());
         }
-        out.push(mesh);
+        out.push(crate::close_bark::skin(mesh, key)?);
     }
     Ok(out)
 }

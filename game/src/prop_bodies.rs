@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 /// Models one walks through on purpose, by file: greens, webs, bones and
 /// hides on the ground, what the fallen left between two armies, nests their
 /// owners sit in, what drifts on the water.
-const SOFT: [&str; 28] = [
+const SOFT: [&str; 29] = [
     "cap_ring_blue",
     "cap_ring_amber",
     "growers_pot",
@@ -26,6 +26,7 @@ const SOFT: [&str; 28] = [
     "prop_wyrm_nest_2",
     "prop_bone_pile",
     "prop_letter_fish_hung",
+    "prop_shed_antler",
     "prop_letter_fish_strewn",
     "prop_bedroll",
     "prop_pelt",
