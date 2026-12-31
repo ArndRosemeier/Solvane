@@ -272,7 +272,7 @@ fn main() -> EngineResult<()> {
                 w.update(world, eye, &[eye - Vec3::Y * 2.], frame.dt)?;
             }
             if let Some(d) = &mut dwellers {
-                d.update(world, frame)?;
+                d.update(world, frame, &|camp| fittings.sweep(camp))?;
             }
             for r in &mut rotors {
                 r.sync(world, eye, frame.time, false)?;
@@ -328,6 +328,7 @@ fn main() -> EngineResult<()> {
                 solvane_game::look::WaterTint::follow_with_override(world, &waters, [], Some((id, 1.)));
             }
             doorways.update(world, frame.time)?;
+            fittings.clock((frame_no / per) as usize);
             fittings.show(world, frame.dt)?;
             // A dark hour of the place, at the second GNOLL_TIME names (docs/dungeons/dark_hours.md).
             if warren.dark_hour().is_some() && c.height(eye.x, eye.z) - eye.y > 6. {
