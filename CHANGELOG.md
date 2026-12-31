@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.174 (2026-12-31)
+
+- Nothing changes in the game. A test of the wonders reads two caves instead of all of them.
+
 ## 1.173 (2026-12-31)
 
 - **The rats under Cinderwick market have a king** (level 3 to 5). Take the market grate and go southwest at the fork, down to the
