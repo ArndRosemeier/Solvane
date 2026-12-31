@@ -290,7 +290,7 @@ impl RoomForm {
             }
         }
         let steps: f32 = self.ledges.iter().map(|l| l.width_m).sum();
-        if steps > size[0].min(size[2]) - 3.0
+        if steps > 0.0 && steps > size[0].min(size[2]) - 3.0
             || self.ledges.windows(2).any(|l| l[0].y_m >= l[1].y_m)
             || self.ledges.iter().any(|l| l.y_m <= 0.0 || l.width_m < 1.0)
         {

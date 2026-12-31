@@ -84,6 +84,33 @@ mod tests {
         assert!(length / (mobs as f32) < 50., "{mobs} creatures on {length:.0} m");
     }
 
+    /// Whoever walks from the market grate to the inn passes the cooperage and the casks, where the
+    /// thieves come out. Everybody else of the den stays behind its door and its false wall.
+    #[test]
+    fn only_one_round_of_the_ale_thieves_crosses_the_way_to_the_inn() {
+        let (w, camps) = setup();
+        let crew: Vec<&Camp> = camps.iter().filter(|c| c.crew.as_ref().is_some_and(|p| p.crew == "ale_thieves")).collect();
+        assert_eq!(crew.len(), 5, "home and four rounds");
+        let data = solvane_base::repo::data();
+        let file = &EncountersFile::load(&data.join("encounters.json")).unwrap().maps[ID];
+        let out: Vec<&str> = (file.crews[0].pairs.iter())
+            .filter(|p| p.round.iter().any(|&[x, y, z]| {
+                let piece = w.file().pieces.iter().find(|p| p.id == "cooperage").unwrap();
+                let PieceKind::Chamber { at, size, .. } = &piece.kind else { panic!() };
+                (x - at[0]).abs() < size[0] && (z - at[2]).abs() < size[2] && (y - at[1]).abs() < 2.
+            }))
+            .map(|p| p.id.as_str())
+            .collect();
+        assert_eq!(out, ["casks"]);
+        // Every point of every round has a floor.
+        for p in &file.crews[0].pairs {
+            for &[x, y, z] in &p.round {
+                let floor = w.dry_floor_below([x, y + 1.5, z], 3.).unwrap_or_else(|| panic!("{} at {x}, {z}", p.id));
+                assert!((floor - y).abs() < 0.5, "{} at {x}, {z}: {floor} for {y}", p.id);
+            }
+        }
+    }
+
     struct Cave(Arc<Warren>);
 
     impl Space for Cave {
@@ -113,6 +140,11 @@ mod tests {
                     .wing_index(eye(feet).to_array())
                     .unwrap_or_else(|| panic!("{} has no wing", camp.id));
                 if idx < 2 {
+                    // Dilly Hoop is at home among her crew.
+                    if let Some(boss) = rules.boss(&mob.creature).ok().filter(|_| camp.crew.is_some()) {
+                        assert_eq!(boss.place, wings[idx].name);
+                        assert!(named.insert(boss.id.as_str()));
+                    }
                     continue;
                 }
                 let wing = &wings[idx];
@@ -251,7 +283,8 @@ mod tests {
         let ([x, _, z], _) = w.chamber_spot("salt_cellar", [0., 0.]).unwrap();
         assert_eq!(hunt.home(0).0, [x, z]);
         let mut homes = Vec::new();
-        for camp in &camps {
+        // (The ale thieves live together behind their door, off every route here.)
+        for camp in camps.iter().filter(|c| c.crew.is_none()) {
             for (i, mob) in camp.mobs.iter().enumerate() {
                 let ([x, z], y) = camp.home(i);
                 let y = y.expect("a dungeon camp needs a floor height");
@@ -279,7 +312,7 @@ mod tests {
                 .filter(|(_, p, _)| w.wing_index(eye(*p).to_array()).is_some_and(|i| i < 2))
                 .count(),
             12,
-            "five on the first errand and the hunt, seven off it: the intake, the drier ways round and the casks"
+            "five on the first errand and the hunt, seven off it: the intake, the drier ways round and the casks; the den of the ale thieves is not counted"
         );
         let social = &rules.ai.social;
         for &(id, at, radius) in &homes {
