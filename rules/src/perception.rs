@@ -344,7 +344,7 @@ mod tests {
             assert!(sneak < unlit && unlit < day && day <= lit, "{rank:?}");
             for daylight in [false, true] {
                 let notices_unlit_m = if daylight { day } else { unlit };
-                let body = Body { creature: "", family: "ooze", height_m: 0.3, still: true, daylight, notices_unlit_m };
+                let body = Body { creature: "", family: "ooze", height_m: 0.3, still: true, daylight, notices_unlit_m, hangs: false };
                 let [low, high] = [c.low, c.high].map(|s| r.body_apparent_m(&body, &eyes(s)));
                 assert!(low > notices_unlit_m && high >= low, "{rank:?}");
                 println!("{rank:<10?} {day:5.1}  | {day:4.1} | {unlit:10.1} | {lit:8.1} | {sneak:13.1} | {low:.1} / {high:.1} (daylight {daylight})");

@@ -17,7 +17,7 @@ In `data/encounters/<place>.json`, on the mob:
   the threads mean.
 - At most two of a camp hang. The camp needs `y` and has no patrol. Others of the same camp may
   stand on the floor.
-- `from` (any mob, hung or not) is the lowest monster density at which it is there: `"rich"`. So the
+- `from` (any mob, hung or not) is the lowest monster density at which it is there: `"high"`. So the
   lever adds spiders in new spots, not a bigger fight in the old ones.
 
 ## What happens
