@@ -1706,6 +1706,10 @@ pub struct SourceDef {
     /// It is an alarm bell, and this is what one reads when it rings.
     #[serde(default)]
     pub rings: Option<String>,
+    /// A rite is sung over it, and this is what one reads when that ends and something comes
+    /// through (docs/dungeons/rites.md).
+    #[serde(default)]
+    pub rite: Option<String>,
     /// It burns, and the dead live off its smoke. Nothing has to come out of it.
     #[serde(default)]
     pub smoke: Option<Smoke>,

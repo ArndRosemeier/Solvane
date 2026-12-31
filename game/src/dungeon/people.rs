@@ -83,4 +83,17 @@ mod tests {
         assert!(check(&dungeons, &without).unwrap_err().contains("no ann"));
         assert_eq!(check(&dungeons, &book), Ok(()));
     }
+
+    /// The game stops at its start where one name is spelled two ways (1.219 did).
+    #[test]
+    fn everybody_with_a_post_is_in_the_quest_book() {
+        let data = solvane_base::repo::data();
+        let files = std::fs::read_dir(data.join("dungeons")).unwrap().flatten().map(|f| f.path());
+        let dungeons: Vec<_> = (files.filter(|p| p.extension().is_some_and(|e| e == "json")))
+            .filter_map(|p| Warren::load(&data.join("dungeons"), p.file_stem()?.to_str()?).ok().map(Arc::new))
+            .filter(|w| !w.people().is_empty())
+            .collect();
+        let book = QuestBook::load(data.join("world/veridia/quests.json"), rules()).unwrap();
+        assert_eq!(check(&dungeons, &book), Ok(()));
+    }
 }

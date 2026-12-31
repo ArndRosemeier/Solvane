@@ -407,6 +407,7 @@ S("ambience/keys", "a heavy iron ring of big old keys jangling at a jailer's bel
 LOOP("ambience/steam_clock", "a tall old clock's heavy brass clockwork ticking slowly and evenly, with a soft low hiss of steam", 1, level=-27, stereo=False)
 S("ambience/steam_whistle", "a row of brass steam whistles blown together in one mellow chord over a harbour town, held for three seconds, then the steam hissing out", 2, cap=6.0, level=-21, end=TONE, tail_db=-50.0)
 S("crew/pipes", "a boatswain's pipe blown once in a stone chamber: a thin shrill silver whistle that starts low, leaps to a high piercing note, trills and falls away, eerie, with echo", 3, cap=2.0, level=-21, end=TONE, tail_db=-50.0)
+S("crew/ship_bell", "an old bronze ship's bell struck twice in a quick pair inside a flooded wooden hold, clear and bright strokes that ring on over water, eerie, with echo", 3, cap=4.5, level=-20, end=TONE, tail_db=-50.0)
 LOOP("ambience/ore_mine", "a row of heavy wooden ore stamps pounding rock one after another in a steady slow rhythm inside a great stone hall, timber creaking", 1, level=-25, stereo=False)
 LOOP("ambience/merry_go_round", "an old wooden merry-go-round turning steadily, wooden cogs creaking in a slow rhythm and tiny brass bells jingling, continuous for twenty seconds", 1, level=-27, stereo=False)
 SPLIT("ambience/pick", "a miner's iron pick striking hard rock in a tunnel, separate blows, one blow every two seconds, small stones falling", 5, takes=3, per_take=3, cap=1.1, level=-22)
@@ -479,6 +480,8 @@ S("nest/opens_nest", "a big nest of dry twigs torn open from inside, one sharp c
 S("nest/opens_sac", "a big wet egg sac bursting open once, a thick sticky tearing splat", 2, cap=1.6, level=-20)
 S("nest/opens_bones", "a skeleton pulling itself up out of a heap of bones, bones clattering and snapping into place", 2, cap=2.0, level=-20)
 S("nest/opens_wall", "a wall of loose rock bursting open in a mine, one hard crash, heavy stones tumbling over a stone floor, then grit trickling down", 3, cap=3.2, level=-16, tail_db=-48.0)
+S("nest/stirs_rite", "three low hissing voices begin to chant together in a big stone temple, one long droning vowel that swells, a bronze bowl starting to hum and ring along with it, no words", 2, cap=5.5, level=-19, tail_db=-50.0)
+S("nest/opens_rite", "the air tearing open with one long electric rip in a big stone temple, a deep bronze bowl struck once, then a cold breath rushing out", 2, cap=3.4, level=-16, tail_db=-48.0)
 S("nest/opens_censer", "a heavy bronze censer on three legs knocked over on a stone floor, one deep metal clang, the lid rattling, hot coals scattering and hissing", 2, cap=2.6, level=-17, tail_db=-48.0)
 S("nest/opens_boat", "a heavy oak coffin lid sliding off and falling against the wooden side with a hollow thud, wood grinding on wood", 2, cap=2.4, level=-18)
 

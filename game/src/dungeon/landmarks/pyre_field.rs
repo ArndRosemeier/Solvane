@@ -5,15 +5,18 @@
 use super::bel_khaz::bench;
 use super::bellkeeper::candles;
 use super::forms::{dimmed, lathe};
-use super::hewn::{axes, block, SAWN, SPLIT};
+use super::hewn::{axes, block, stone_of, SAWN, SPLIT};
 use super::room::Room;
-use super::works::{cord, decking, drift, Works};
+use super::works::{cord, decking, drift, Loose, Works};
 use super::*;
 use crate::dungeon::weather;
-use solvane_areas::noise::Rng;
+use solvane_areas::noise::{fbm2, Rng};
 
 /// How far the dye stands under the rim of a vat, and the rim over the floor.
 const RIM_M: f32 = 1.05;
+/// What the graves are dug in, and the stone at their heads.
+const SOIL: (&str, f32) = ("trodden_earth", 2.2);
+const HEADSTONES: (&str, f32) = ("limestone", 2.4);
 
 fn lime() -> Color {
     rgb(216, 204, 186)
@@ -33,7 +36,7 @@ fn blue() -> Color {
 }
 
 fn earth() -> [Color; 2] {
-    [rgb(122, 94, 70), rgb(74, 56, 42)]
+    [rgb(150, 122, 96), rgb(92, 74, 58)]
 }
 
 fn candle_light() -> Color {
@@ -45,6 +48,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     lodger(&mut k)?;
     ward(&mut k)?;
     dye_cellar(&mut k)?;
+    den(&mut k)?;
     dug_floor(&mut k)?;
     own_grave(&mut k)?;
     Ok(k.art)
@@ -60,6 +64,56 @@ fn lay(k: &mut Works, room: &Room, mut m: Casting) -> EngineResult<()> {
 /// The floor under a spot of the room.
 fn floor(room: &Room, x: f32, z: f32) -> EngineResult<Vec3> {
     room.floor(Vec3::new(x, 0., z)).ok_or_else(|| bad(format!("nothing to stand on at {x}, {z}")))
+}
+
+/// Earth heaped over `half` metres across and along, as high as `high` says at
+/// a spot from its middle; the rim lies under the floor.
+fn heap(m: &mut Mesh, at: Vec3, half: [f32; 2], seed: u64, high: impl Fn(Vec2) -> f32) -> EngineResult<()> {
+    let n = half.map(|h| (h * 2. / 0.16).ceil() as usize);
+    let mut ids = Vec::with_capacity((n[0] + 1) * (n[1] + 1));
+    for j in 0..=n[1] {
+        for i in 0..=n[0] {
+            let p = Vec2::new(i as f32 / n[0] as f32 * 2. - 1., j as f32 / n[1] as f32 * 2. - 1.) * Vec2::from(half);
+            let rim = i == 0 || j == 0 || i == n[0] || j == n[1];
+            let clods = fbm2(seed, p.x * 3.1, p.y * 3.1, 3) * 0.09;
+            let y = if rim { -0.1 } else { high(p) + clods };
+            let id = m.add_point(at + Vec3::new(p.x, y, p.y))?;
+            let t = (0.5 + fbm2(seed ^ 11, p.x * 1.4, p.y * 1.4, 3)).clamp(0., 1.);
+            m.set_point_color(id, earth()[0].lerp(earth()[1], t))?;
+            ids.push(id);
+        }
+    }
+    let row = n[0] + 1;
+    for j in 0..n[1] {
+        for i in 0..n[0] {
+            let a = j * row + i;
+            m.add_quad(ids[a], ids[a + row], ids[a + row + 1], ids[a + 1])?;
+        }
+    }
+    Ok(())
+}
+
+/// One grave filled in and patted round, its head to +z.
+fn mound(m: &mut Mesh, at: Vec3, high: f32, seed: u64) -> EngineResult<()> {
+    const HALF: [f32; 2] = [0.62, 1.2];
+    heap(m, at, HALF, seed, |p| {
+        let (u, v) = (p.x / HALF[0], p.y / HALF[1]);
+        high * ((1. - u * u).max(0.) * (1. - v.powi(6)).max(0.)).powf(0.6) - 0.05
+    })
+}
+
+/// Hands over what was heaped up and what stands at its head.
+fn show_earth(k: &mut Works, room: &Room, mut soil: Mesh) -> EngineResult<()> {
+    soil.smooth_normals(70.);
+    stone_of(SOIL.0, SOIL.1, &mut soil)?;
+    k.show(soil, vec![room.place()]);
+    Ok(())
+}
+
+fn show_stones(k: &mut Works, room: &Room, mut stones: Mesh) -> EngineResult<()> {
+    stone_of(HEADSTONES.0, HEADSTONES.1, &mut stones)?;
+    k.show(stones, vec![room.place()]);
+    Ok(())
 }
 
 /// Cloth that hangs from the line between `a` and `b` in folds.
@@ -248,7 +302,7 @@ fn dye_cellar(k: &mut Works) -> EngineResult<()> {
     for (i, (x, z)) in [(5.7, -5.8), (6., -1.9), (-6., -0.6), (5.9, 7.)].into_iter().enumerate() {
         let at = floor(&room, x, z)?;
         vat(&mut m, at, [1.35, 1.5, 1.6, 1.25][i], deep[i])?;
-        m.lamps.push((at + Y * 1.9 - X * x.signum() * 0.5, rgb(96, 138, 255), 6., 6.5));
+        m.lamps.push((at + Y * 1.9 - X * x.signum() * 0.5, rgb(150, 178, 240), 2.4, 6.));
         // What ran over the rim, and where they walked in it.
         for n in 0..5 {
             let a = n as f32 * 1.7 + i as f32;
@@ -287,12 +341,39 @@ fn dye_cellar(k: &mut Works) -> EngineResult<()> {
     lay(k, &room, m)
 }
 
+/// Where the soot-hounds came through the wall: ash trodden in from the
+/// fields, a bed scraped together in it, and what still smoulders under them.
+fn den(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("den")?;
+    let line = [[1.1, -0.1], [0.45, 0.05], [0.05, 0.3]];
+    let _ = Loose { stone: ("cinder_field", 2.6), tints: [rgb(236, 226, 214), rgb(164, 154, 146)], deep: [0.1, -0.06, 0.24], waves: 0.36, line: &line }.over(k, &room)?;
+    let mut soil = Mesh::new();
+    let bed = floor(&room, -2.6, 0.4)?;
+    // A ring with a hollow in it, as a dog turns itself one.
+    heap(&mut soil, bed, [2.1, 1.8], 21, |p| {
+        let r = (p / Vec2::new(1.9, 1.6)).length();
+        0.46 * (-((r - 0.62) / 0.2).powi(2)).exp() - 0.12 * engine::ease::smoothstep(0.8, 1., r)
+            + 0.1 * (1. - r).max(0.)
+    })?;
+    show_earth(k, &room, soil)?;
+    let mut m = Casting::default();
+    for i in 0..9 {
+        let a = i as f32 * 2.4;
+        let p = bed + Vec3::new(a.sin(), 0., a.cos()) * (0.13 * (i as f32).sqrt() + 0.05);
+        let r = k.rng.range([0.05, 0.1]);
+        let ember = [(0.12, r, 0.), (0.12 + r, r * 0.8, 0.), (0.14 + r * 1.3, 0.01, 0.)];
+        lathe(&mut m.lens, p, [Y, X], &ember, 6, |_| dimmed(rgb(255, 104, 34), 0.4 + 0.6 * ((i * 5) % 3) as f32 / 2.))?;
+    }
+    m.lamps.push((bed + Y * 1.1, rgb(255, 132, 62), 8., 8.));
+    lay(k, &room, m)
+}
+
 /// A stone for one grave, its face to -z when `side` is 1.
-fn headstone(m: &mut Casting, foot: Vec3, big: f32, rng: &mut Rng) -> EngineResult<()> {
+fn headstone(m: &mut Casting, stones: &mut Mesh, foot: Vec3, big: f32, rng: &mut Rng) -> EngineResult<()> {
     let lean = axes(rng.range([-4., 4.]));
     let c = dimmed(lime(), rng.range([0.62, 0.95]));
-    block(&mut m.stone, foot + Y * 0.36 * big, lean, Vec3::new(0.33, 0.42, 0.085) * big, c, SAWN, rng)?;
-    block(&mut m.stone, foot + Y * 0.84 * big, lean, Vec3::new(0.22, 0.09, 0.08) * big, dimmed(c, 1.04), SAWN, rng)?;
+    block(stones, foot + Y * 0.36 * big, lean, Vec3::new(0.33, 0.42, 0.085) * big, c, SAWN, rng)?;
+    block(stones, foot + Y * 0.84 * big, lean, Vec3::new(0.22, 0.09, 0.08) * big, dimmed(c, 1.04), SAWN, rng)?;
     m.stops.push((foot + Y * 0.45 * big, Vec3::new(0.32, 0.47, 0.09) * big));
     Ok(())
 }
@@ -302,15 +383,17 @@ fn headstone(m: &mut Casting, foot: Vec3, big: f32, rng: &mut Rng) -> EngineResu
 fn dug_floor(k: &mut Works) -> EngineResult<()> {
     let room = k.room("dug_floor")?;
     let mut m = Casting::default();
-    let home = room.place().to_matrix().inverse();
-    let pit = k.room("open_grave")?.place().position;
-    let pit = home.transform_point3(pit).with_y(0.);
+    let (mut soil, mut stones) = (Mesh::new(), Mesh::new());
+    // Bare flags where he walks: up the middle, and across to the dyers' way.
+    let aisle = [[0., -1.1], [0., 0.], [-1.1, 0.], [0., 0.], [0., 1.1]];
+    let _ = Loose { stone: SOIL, tints: earth(), deep: [0.05, -0.08, 0.12], waves: 0.3, line: &aisle }.over(k, &room)?;
+    let pit = Vec3::new(-5., 0., 5.5);
     let mut lit = 0;
     for side in BOTH {
         for (row, z) in [-11.4, -6.4, 5.4, 10.4].into_iter().enumerate() {
             for i in 0..5 {
                 let p = Vec3::new(side * (4.6 + 2.6 * i as f32), 0., z);
-                if room.on_a_way(p, 1.2) || (p - pit).length() < 2.1 {
+                if room.on_a_way(p, 1.2) || (p - pit).length() < 2.7 {
                     continue;
                 }
                 let Some(foot) = room.floor(p) else { continue };
@@ -318,8 +401,8 @@ fn dug_floor(k: &mut Works) -> EngineResult<()> {
                     continue;
                 }
                 let seed = (row * 10 + i) as u64 + if side > 0. { 100 } else { 0 };
-                drift(&mut m.cloth, foot - Y * 0.02, [0.62, 1.15], k.rng.range([0.24, 0.36]), seed, earth())?;
-                headstone(&mut m, foot + Z * 1.42, 1., &mut k.rng)?;
+                mound(&mut soil, foot, k.rng.range([0.34, 0.46]), seed)?;
+                headstone(&mut m, &mut stones, foot + Z * 1.42, 1., &mut k.rng)?;
                 if (row + i) % 3 == 0 {
                     candles(&mut m, foot + Z * 1.42 + Y * 0.93, 1, k)?;
                     if lit % 2 == 0 {
@@ -330,13 +413,19 @@ fn dug_floor(k: &mut Works) -> EngineResult<()> {
             }
         }
     }
-    // The open one: its earth beside it, squared off with the back of a spade.
-    let at = room.floor(pit + X * 1.75).ok_or_else(|| bad("the open grave has no edge"))?;
-    drift(&mut m.cloth, at - Y * 0.02, [0.6, 1.4], 0.72, 77, earth())?;
-    headstone(&mut m, room.floor(pit + Z * 2.05).ok_or_else(|| bad("the open grave has no head"))?, 1.15, &mut k.rng)?;
-    let edge = room.floor(pit - X * 1.35).ok_or_else(|| bad("the open grave has no side"))?;
+    // The open one: no deeper than the flags he lifted, its earth banked all round.
+    let at = room.floor(pit).ok_or_else(|| bad("the open grave has no floor"))?;
+    heap(&mut soil, at, [1.5, 2.], 77, |p| {
+        let out = Vec2::new((p.x.abs() - 0.5).max(0.), (p.y.abs() - 1.05).max(0.)).length();
+        let bank = (-((out - 0.42) / 0.24).powi(2)).exp();
+        0.1 + 0.42 * bank - 0.2 * engine::ease::smoothstep(0.7, 0.95, out)
+    })?;
+    headstone(&mut m, &mut stones, room.floor(pit + Z * 2.05).ok_or_else(|| bad("the open grave has no head"))?, 1.15, &mut k.rng)?;
+    let edge = room.floor(pit - X * 1.95).ok_or_else(|| bad("the open grave has no side"))?;
     decking(&mut m.enamel, edge - Z * 1.6 + Y * 0.03, edge + Z * 1.6 + Y * 0.03, 0.5, 0., pine(), &mut k.rng)?;
     m.lamps.push((edge + Y * 1.8, candle_light(), 7., 7.));
+    show_earth(k, &room, soil)?;
+    show_stones(k, &room, stones)?;
     lay(k, &room, m)
 }
 
@@ -346,8 +435,11 @@ fn own_grave(k: &mut Works) -> EngineResult<()> {
     let room = k.room("own_grave")?;
     let mut m = Casting::default();
     let at = floor(&room, 0., 2.6)?;
-    drift(&mut m.cloth, at - Y * 0.02, [0.7, 1.25], 0.42, 3, earth())?;
-    headstone(&mut m, at + Z * 1.75, 1.5, &mut k.rng)?;
+    let (mut soil, mut stones) = (Mesh::new(), Mesh::new());
+    mound(&mut soil, at, 0.5, 3)?;
+    headstone(&mut m, &mut stones, at + Z * 1.75, 1.5, &mut k.rng)?;
+    show_earth(k, &room, soil)?;
+    show_stones(k, &room, stones)?;
     for (x, z, n) in [(-0.95, 1.6, 3), (0.95, 1.7, 2), (-0.8, 0.2, 1)] {
         candles(&mut m, at + Vec3::new(x, 0., z), n, k)?;
     }

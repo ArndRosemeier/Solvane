@@ -452,7 +452,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
             let [x, z] = camp.home(i).0;
             let y = match (land, camp.y) {
                 (Some(c), Some(h)) => super::super::camp_floor(c, x, z, h).unwrap(),
-                (None, Some(h)) => w.floor_below([x, h + 2., z], 8.).unwrap(),
+                (None, Some(h)) => w.floor_below([x, h + 2., z], 8.).unwrap_or_else(|| panic!("no floor under {} at {x} {h} {z}", camp.id)),
                 (_, None) => height(x, z),
             };
             assert!(!w.by_lava(x, y, z, 0.5), "{} stands in lava", camp.id);

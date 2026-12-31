@@ -34,6 +34,10 @@ pub struct Crew {
     /// outside.
     #[serde(default)]
     pub neighbours: Option<Neighbours>,
+    /// They keep watches: whoever is at home strikes a bell every so many seconds, and only then
+    /// does the next pair set out, on its round or after a visitor (host_crew/watch.rs).
+    #[serde(default)]
+    pub bell_s: Option<f32>,
     /// What they do when an alarm does not end, or few of them are left.
     pub at_loss: AtLoss,
 }
@@ -177,8 +181,13 @@ pub struct Nest {
     pub from: Population,
     /// It wakes when a visitor comes this near (m) and nothing is in between.
     pub wakes_m: f32,
-    /// Who comes out, those of one list together.
+    /// Who comes out, those of one list together. None where rot `creeps` out of it alone.
+    #[serde(default)]
     pub broods: Vec<Vec<Member>>,
+    /// Rot creeps out of it over the floor while somebody is near: so far (m) at first, and so
+    /// far in the end.
+    #[serde(default)]
+    pub creeps: Option<[f32; 2]>,
     /// Whoever of them falls gets up once more, as long as this stands.
     #[serde(default)]
     pub rises: bool,
@@ -201,6 +210,21 @@ pub struct Nest {
     /// the next time those of the next one.
     #[serde(default)]
     pub rings: Vec<String>,
+    /// Priests sing a rite over it (host_nests/rite.rs).
+    #[serde(default)]
+    pub rite: Option<Rite>,
+}
+
+/// Who sings over a bowl, and how high its light stands when the rite is over.
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct Rite {
+    /// The camp of the priests, in the same file: its first mob and all others of that kind.
+    /// They sing while a visitor is within `wakes_m`
+    /// of the bowl and nobody fights them. Left alone they finish, and the next brood comes through.
+    pub by: String,
+    /// Up to the roof (m), or as high as it has to be seen from.
+    pub light_m: f32,
 }
 
 /// What a camp has to do with its nest. Its first mob is the thing itself.
@@ -214,14 +238,16 @@ pub struct NestPart {
     pub gets_up: bool,
     pub captain: Option<String>,
     pub called_by: Option<String>,
+    pub creeps: Option<[f32; 2]>,
     pub rings: Vec<String>,
+    pub rite: Option<Rite>,
 }
 
 impl NestPart {
     /// What a source that breaks asks of its nest.
     pub fn check(&self, id: &str, source: &solvane_rules::data::SourceDef) -> Result<(), EncounterError> {
         let once = self.brood.len() <= 2 && self.brood.last() == Some(&0) && !self.rises;
-        if self.brood.is_empty() && source.smoke.is_none() && source.rings.is_none() {
+        if self.brood.is_empty() && self.creeps.is_none() && source.smoke.is_none() && source.rings.is_none() {
             return Err(EncounterError(format!("nest {id}: nothing comes out of this {}", source.name)));
         }
         if source.breaks && !once {
@@ -230,6 +256,9 @@ impl NestPart {
         if source.rings.is_some() == self.rings.is_empty() {
             return Err(EncounterError(format!("nest {id}: an alarm bell, and nothing else, names the camps it `rings` for")));
         }
+        if source.rite.is_some() != self.rite.is_some() {
+            return Err(EncounterError(format!("nest {id}: a bowl for rites, and nothing else, has a `rite`")));
+        }
         Ok(())
     }
 }
@@ -237,8 +266,16 @@ impl NestPart {
 impl Nest {
     pub fn camp(&self) -> Result<Camp, EncounterError> {
         let mut why = vec![];
-        if !(1.5..=20.0).contains(&self.wakes_m) {
-            why.push("wakes from 1.5 to 20 m");
+        // A rite is seen from afar, and begins when somebody can see it.
+        let far = if self.rite.is_some() { 60.0 } else { 20.0 };
+        if !(1.5..=far).contains(&self.wakes_m) {
+            why.push("wakes from 1.5 to 20 m (a rite to 60)");
+        }
+        if self.rite.as_ref().is_some_and(|r| !(3.0..=80.0).contains(&r.light_m)) {
+            why.push("with a `rite` has a light 3 to 80 m high");
+        }
+        if self.creeps.is_some_and(|[from, to]| !(1.0..=to).contains(&from) || to > 9.0) {
+            why.push("lets rot creep from 1 m at least to 9 m at most");
         }
         if !self.rings.is_empty() && !self.broods.is_empty() {
             why.push("that `rings` has no `broods`");
@@ -263,7 +300,7 @@ impl Nest {
             at: [self.at[0], self.at[2]],
             y: Some(self.at[1]),
             mobs: std::iter::once(&thing).chain(self.broods.iter().flatten()).map(Member::mob).collect(),
-            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone(), rings: self.rings.clone() }),
+            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone(), creeps: self.creeps, rings: self.rings.clone(), rite: self.rite.clone() }),
             ..Camp::empty()
         })
     }
@@ -508,6 +545,9 @@ impl Crew {
             } else if self.pairs.iter().any(|p| p.round.len() < 2) || !self.street_is_one() {
                 why.push("of `neighbours` has rounds that all meet out of doors");
             }
+        }
+        if self.bell_s.is_some_and(|s| !(60.0..=600.0).contains(&s) || self.calls || self.each_for_itself()) {
+            why.push("with a bell strikes it every 60 to 600 seconds, and neither `calls`, `scents` nor lives as `neighbours`");
         }
         let ids: BTreeSet<_> = self.pairs.iter().map(|p| &p.id).collect();
         if ids.len() != self.pairs.len() {

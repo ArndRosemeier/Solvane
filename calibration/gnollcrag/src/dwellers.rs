@@ -2,7 +2,8 @@
 //! `data/encounters/<place>.json`, or the start of ids: `hall_`) stand in their rooms, so
 //! that a boss can be judged against its hall without the whole game.
 //! `GNOLL_ACT=cast` or `aloft` shows them casting or in the air. Those that wait under the roof
-//! hang there; `GNOLL_DROP=0.4` shows them so far down (0 to 1).
+//! hang there; `GNOLL_DROP=0.4` shows them so far down (0 to 1). Over a bowl stands the light of
+//! its rite, `GNOLL_RITE=0.4` so far (0 to 1).
 use super::{bad, root, setting};
 use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
@@ -10,7 +11,8 @@ use solvane_game::bodies::hangs::{between, By, Hung, Threads};
 use solvane_game::bodies::{lamps_low::LampsLow, moves::Doing, CreatureModels};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::fx_bodies::FxBody;
-use solvane_rules::Rules;
+use solvane_game::rites_shown::RiteLights;
+use solvane_rules::{Rules, UnitId};
 use std::path::Path;
 
 /// One creature: its model and where it stands.
@@ -21,6 +23,8 @@ struct Dweller {
     yaw_deg: f32,
     /// The roof it waits under.
     roof: Option<f32>,
+    /// A bowl over which a rite is sung: how high its light is at the end (m).
+    light_m: Option<f32>,
 }
 
 pub struct Dwellers {
@@ -34,6 +38,9 @@ pub struct Dwellers {
     /// Who drinks the light, and whether it waits.
     eaters: Vec<(Vec3, bool)>,
     lamps: LampsLow,
+    /// The rites, nearly sung (`GNOLL_RITE`, 0 to 1).
+    rites: RiteLights,
+    sung: f32,
 }
 
 impl Dwellers {
@@ -45,9 +52,12 @@ impl Dwellers {
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).map_err(bad)?;
         let (mut ids, mut all, mut hung) = (vec![], Vec::<Dweller>::new(), vec![]);
         for camp in file.maps.values().flat_map(|m| &m.camps) {
-            let Some(y) = camp.y.filter(|_| wanted.iter().any(|w| camp.id.starts_with(w))) else {
+            if !wanted.iter().any(|w| camp.id.starts_with(w)) {
                 continue;
-            };
+            }
+            // A camp under the sky has no height: it stands on its terrace.
+            let sky = || (warren.file().terraces.is_some()).then(|| warren.shape_height(camp.at[0], camp.at[1], f32::MIN));
+            let Some(y) = camp.y.or_else(sky) else { continue };
             // A camp's height is a rough one: the floor within two metres of it.
             let floor = |x, z| {
                 [0.0, -1.0, 1.0, -2.0, 2.0]
@@ -66,6 +76,7 @@ impl Dwellers {
                     at: Vec3::new(x, floor(x, z), z),
                     yaw_deg: mob.yaw_deg,
                     roof: None,
+                    light_m: camp.nest.as_ref().and_then(|n| n.rite.as_ref()).map(|r| r.light_m),
                 });
                 hung.push(mob.hangs.is_some());
                 ids.push(mob.creature.clone());
@@ -83,9 +94,10 @@ impl Dwellers {
         }
         let drop = setting("GNOLL_DROP").map(|t| t.parse().map_err(|e| bad(format!("GNOLL_DROP: {e}")))).transpose()?;
         let rules = Rules::load(data).map_err(bad)?;
+        let sung = setting("GNOLL_RITE").map_or(Ok(0.9), |t| t.parse().map_err(|e| bad(format!("GNOLL_RITE: {e}"))))?;
         let act = setting("GNOLL_ACT").unwrap_or_default();
         let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
-        Ok(Some(Self { models, all, doing, bodies: vec![], rules, drop, eaters: vec![], lamps: LampsLow::default() }))
+        Ok(Some(Self { models, all, doing, bodies: vec![], rules, drop, eaters: vec![], lamps: LampsLow::default(), rites: RiteLights::default(), sung }))
     }
 
     pub fn spawn(&mut self, world: &mut World) -> EngineResult<()> {
@@ -128,6 +140,8 @@ impl Dwellers {
             let scale = self.models.models[&d.model].scale;
             fx.update(world, *body, medium, d.at, d.yaw_deg, scale, true, frame.time, frame.dt, i as u32)?;
         }
+        let lights: Vec<_> = (0..).zip(&self.all).filter_map(|(i, d)| Some((UnitId(i), d.at, self.sung, d.light_m?))).collect();
+        self.rites.show(world, &lights, 1.0)?;
         self.lamps.update(world, &self.rules.ai.hangs.fire_eaters, &self.eaters, frame.dt)
     }
 }
