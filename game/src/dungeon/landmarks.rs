@@ -63,6 +63,7 @@ pub(super) mod roost;
 mod root_maw;
 mod roots;
 mod ship;
+mod ship_rooms;
 mod silkroot;
 mod spire;
 mod stand;
@@ -171,6 +172,10 @@ enum Form {
     ShipWindows,
     StarPool,
     BathRing,
+    /// Warm steps to sit on round a small room of the bath.
+    BathBenches,
+    /// Sea charts on every wall.
+    ShipCharts,
     Reef,
     // The same, in the Sheared Spire (`spire`).
     SpireHall,
@@ -668,6 +673,8 @@ impl Casting {
             | Form::ShipWindows
             | Form::StarPool
             | Form::BathRing
+            | Form::BathBenches
+            | Form::ShipCharts
             | Form::Reef
             | Form::SpireHall
             | Form::SpireStorey

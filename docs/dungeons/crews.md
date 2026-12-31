@@ -83,6 +83,20 @@ The first point of a round is the fireside, the second the doorstep. The rounds 
 `at_loss` is `hold`, and there are no `calls`. The numbers are in `ai.json` under `crew` (`hears_m`, `noise_s`, `comes_s`,
 `joins_s`, `heard_s`), the code is `game/src/host_crew/street.rs`. First used in [Sunken Vane's Crossing](sunken_vanes_crossing.md).
 
+## A bell that calls the next watch (`bell_s`)
+
+`"bell_s": 180` makes a crew that keeps watches: a warship, a fort, a temple with hours. Nobody walks because it has rested. Whoever
+stands at home strikes the bell every so many seconds (60 to 600, by the clock of the world), and only then does the next pair set out.
+
+- While the bell can be struck, a pair that you beat is followed by the next one at the next stroke, never earlier. So a visitor counts,
+  and goes on the first stroke.
+- Under an alarm the pair that the bell calls goes to where the visitor was last seen. Nobody runs into a fight of the others.
+- **When nobody at home is left, nobody comes any more.** The way to end the watches is to get to the bell.
+- Home needs one that has a `far` voice in `data/sounds.json` (the bell itself: `crew/ship_bell`), says `rings` (`ai.json`), and stays in
+  one place. It does not go together with `calls`, `scents` or `neighbours`; `at_loss` is `hold`.
+
+The code is `game/src/host_crew/watch.rs`. First used in [the *Silver Sovereign*](silver-sovereign.md).
+
 ## What they carry (`hauls`)
 
 A pair can carry something along a part of its round: `"hauls": {"load": "assets/props/weir/prop_hauled_block.glb", "from": 3, "to": 7}`.
