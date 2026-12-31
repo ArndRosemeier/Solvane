@@ -33,7 +33,7 @@ What is left of the College's outer walls (2) and rocks one can sit behind (2). 
 
 | What | When | |
 | --- | --- | --- |
-| **Nobody's Island** (36) | day, dusk | A sea turtle, 10 m long, that once slept so long that a small wood grew on her. Wherever she stops she sleeps, and then she looks like a rock with pines on it. She trudges, so one can always leave her behind |
+| **Nobody's Island** (36) | day, dusk | A sea turtle, 13 m long, that once slept so long that a small wood grew on her. Wherever she stops she sleeps, and then she looks like a rock with pines on it. She trudges, so one can always leave her behind |
 | A whole raid | high water | Six Scale-Kin come up on one side and go down on the other |
 | The end of the lecture | night | Seven scholars walk home, lamp behind lamp |
 

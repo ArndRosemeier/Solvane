@@ -1139,6 +1139,17 @@
       "start": "scowling"
     },
     {
+      "id": "clan_deep_vein",
+      "name": "Clan Deep-Vein",
+      "alliance": "monsters",
+      "seat": "whispering_deepwood",
+      "kind": "raiders",
+      "allies": [],
+      "enemies": ["high_thanes_of_khaz_durn", "wardens_of_the_reach", "singers_of_the_deep_root"],
+      "start": "scowling",
+      "note": "Dwarves who cut live wood in the Whispering Deepwood under a charter for fallen wood. Their own Thanes do not know, or say so."
+    },
+    {
       "id": "cliff_bandits",
       "name": "Cliff-Bandits",
       "alliance": "monsters",

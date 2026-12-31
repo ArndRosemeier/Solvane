@@ -1,0 +1,20 @@
+{
+  "note": "Only over the glass, and in no other place.",
+  "homes": {
+    "glade": 0.2
+  },
+  "avoids": {
+    "town": 200,
+    "road": 35,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 160,
+  "way": "loner",
+  "active": [
+    "night"
+  ]
+}

@@ -247,6 +247,12 @@
       "trophy_chance": 0.9,
       "carry": "keepsake"
     },
+    "beetle": {
+      "trophy": "Antler of Black Horn",
+      "coin": false,
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
+    },
     "crawler": {
       "trophy": "Chitin Shard",
       "coin": false,
@@ -512,6 +518,9 @@
       "reach_road_archer": "longbow",
       "khaz_durn_road_guard": "mace_1h",
       "khaz_durn_road_hammer": "maul",
+      "deep_vein_feller": "greataxe",
+      "deep_vein_bowman": "recurve",
+      "foreman_halfcord": "greataxe",
       "deep_root_path_keeper": "quarterstaff",
       "deep_root_archer": "recurve",
       "ironspine_road_guard": "axe_1h",
@@ -3851,6 +3860,9 @@
     {"id": "snibs_lamplighter_gloves", "name": "Lamplighter’s Gloves", "source": "seven_lamp_snib", "base": "leather_hands", "rarity": "rare", "ilvl": 8, "material": "Dwarven calfskin, singed at the fingertips, seven notches on the cuff", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
     {"id": "vellum_widow_keepsake", "name": "Copyist’s Cuffs", "source": "vellum_widow", "base": "leather_hands", "rarity": "rare", "ilvl": 7, "material": "Silk wound around two stained ivory nibs", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "nettlecoil_weave", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
     {"id": "tallow_tooth_keepsake", "name": "Lamp-Lighter’s Mantle", "source": "tallow_tooth", "base": "pelt_cloak", "rarity": "rare", "ilvl": 7, "material": "Wolf fur with a horn clasp darkened by smoke", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "move_speed_pct", "share": 0.4}], "signature": "greymane_frost_howl", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
+    {"id": "crosscut_keepsake", "name": "Crosscut’s Antler", "source": "crosscut", "base": "greataxe", "rarity": "rare", "ilvl": 15, "material": "One black antler, sharpened on dead trees", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
+    {"id": "mother_damask_keepsake", "name": "The Bride’s Side of the Cloth", "source": "mother_damask", "base": "leather_hands", "rarity": "rare", "ilvl": 17, "material": "White silk with a pattern of moths that only shows in dust", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "nettlecoil_weave", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
+    {"id": "halfcord_keepsake", "name": "Halfcord’s Measure", "source": "foreman_halfcord", "base": "band", "rarity": "rare", "ilvl": 14, "material": "A link of surveyor’s chain, a thumb’s breadth short", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "linchpin_keepsake", "name": "The Carter’s Linchpin", "source": "linchpin", "base": "band", "rarity": "rare", "ilvl": 8, "material": "An iron linchpin bent into a ring, with tooth marks all round", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "old_low_water_keepsake", "name": "The Tide-Gauge", "source": "old_low_water", "base": "torc", "rarity": "rare", "ilvl": 32, "material": "A piece of shell with eighty-four notches in it", "locked": [{"stat": "max_hp", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
     {"id": "nobodys_island_keepsake", "name": "The Chart With One Island Too Many", "source": "nobodys_island", "base": "torc", "rarity": "rare", "ilvl": 36, "material": "Oiled sailcloth, with an island crossed out three times", "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},

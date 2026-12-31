@@ -276,6 +276,13 @@
     {"id": "silkling", "name": "Silkling", "family": "spider", "levels": [1, 4], "rank": "minion", "where": ["vael_root_the_golden_canopy"], "note": "The bough-weavers' young, pale gold, no higher than a knee."},
     {"id": "goldleaf_sprite", "name": "Goldleaf sprite", "family": "treant", "levels": [1, 8], "rank": "minion", "where": ["vael_root_the_golden_canopy"], "note": "Thorn fey of the golden giants, mad for amber. Out from dusk to dawn."},
     {"id": "bough_weaver", "name": "Bough-weaver", "family": "spider", "levels": [3, 12], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "The forest spider's long-legged golden kin. Walks its webs in the open; not a lurker."},
+    {"id": "stag_beetle", "name": "Stag beetle", "family": "beetle", "levels": [8, 18], "rank": "standard", "where": ["the_whispering_deepwood"], "note": "As large as a cow and as patient. By day it digs dead wood out of the fallen giants with its antlers."},
+    {"id": "great_stag_beetle", "name": "Great stag beetle", "family": "beetle", "levels": [10, 24], "rank": "veteran", "where": ["the_whispering_deepwood"], "note": "As large as a wagon. It walks through the Deepwood on some days, and dead trees do not stop it (`great` in the region's file)."},
+    {"id": "moth_weaver", "name": "Moth-weaver", "family": "spider", "levels": [8, 18], "rank": "standard", "where": ["the_whispering_deepwood"], "note": "A white spider whose webs nobody sees. The moths' dust sticks to her thread, and then everybody does."},
+    {"id": "silver_husk", "name": "Silver husk", "family": "treant", "levels": [9, 18], "rank": "standard", "where": ["the_whispering_deepwood"], "night_only": true, "note": "A tree with the silver sickness in its wood. By day it stands among the others. At night it walks."},
+    {"id": "splinter_wisp", "name": "Splinter wisp", "family": "spectral", "levels": [9, 16], "rank": "standard", "where": ["the_whispering_deepwood"], "night_only": true, "note": "A light that came down with the splinter of Orelis and has not left the glass since."},
+    {"id": "deep_vein_feller", "name": "Deep-Vein feller", "family": "humanoid", "levels": [8, 18], "rank": "standard", "where": ["the_whispering_deepwood"], "faction": "clan_deep_vein", "note": "Clan Deep-Vein cuts live wood under a charter for fallen wood, and wants no witnesses."},
+    {"id": "deep_vein_bowman", "name": "Deep-Vein bowman", "family": "humanoid_archer", "levels": [5, 16], "rank": "standard", "where": ["the_whispering_deepwood"], "faction": "clan_deep_vein", "note": "Keeps watch while the others saw."},
     {"id": "sap_thief", "name": "Sap thief", "family": "humanoid", "levels": [2, 12], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "Goblins who tap the golden giants for amber and sell it far from the Singers' ears."},
     {"id": "sap_boiler", "name": "Sap boiler", "family": "humanoid_caster", "levels": [2, 9], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "The goblin who boils the sap down, and throws what is in the ladle."},
     {"id": "greybough_yearling", "name": "Greybough yearling", "family": "ursine", "levels": [4, 7], "rank": "minion", "where": ["oakhaven_the_pineward_march"], "note": "Runs home when it is hurt, and home is where she sleeps."},
@@ -643,6 +650,24 @@
       ]
     },
     {
+      "id": "peat_boar",
+      "name": "Peat boar",
+      "family": "boar",
+      "levels": [14, 26],
+      "rank": "standard",
+      "where": ["duskhollow_fen"],
+      "note": "Black and shaggy with peat to the eyes: the boars of Duskhollow Fen, bigger and worse tempered than those of the dry woods."
+    },
+    {
+      "id": "fen_deer",
+      "name": "Fen deer",
+      "family": "game",
+      "levels": [10, 26],
+      "rank": "minion",
+      "where": ["duskhollow_fen"],
+      "note": "Small dark deer that live between the pools of Duskhollow Fen (data/wildlife.json) and what the alligators wait for."
+    },
+    {
       "id": "razorback_boar",
       "name": "Razorback boar",
       "family": "boar",
@@ -783,7 +808,7 @@
       ],
       "rank": "standard",
       "where": [
-        "the_amber_riverlands"
+        "the_amber_riverlands", "duskhollow_fen"
       ],
       "faction": "red_briar_highwaymen"
     },
@@ -2490,7 +2515,7 @@
       ],
       "rank": "standard",
       "where": [
-        "the_amber_riverlands"
+        "the_amber_riverlands", "duskhollow_fen"
       ],
       "faction": "red_briar_highwaymen"
     },
@@ -3198,7 +3223,7 @@
       ],
       "note": "Peat-dark slime that lies in the fen's pools like a patch of mud."
     },
-    {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [14, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
+    {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
     {"id": "tun_rat", "name": "Cellar tun-rat", "family": "beast", "levels": [15, 17], "rank": "standard", "where": ["thornwall_estate", "underways"], "note": "Fat on forty years of spilled wine and what lay beside it."},
     {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen", "thornwall_estate", "underways"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
     {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
@@ -3590,6 +3615,9 @@
     {"id": "aunt_rivet", "name": "Aunt Rivet", "zone": "the_steam_vent_valleys", "place": "Among the mud-dredgers of the warm basins", "level": 18, "rank": "veteran", "family": "humanoid", "hp": 1.25, "damage": 1.05, "region": "frozen_crown", "relic_templates": ["Aunt Rivet's Good Glove"], "abilities": [], "rotation": [{"ability": "heavy_blow"}], "note": "Named rare (data/world/veridia/rares.json). She taught every crew in the valleys to count. She is short of two fingers, from before."},
     {"id": "whistler", "name": "The Whistler", "zone": "the_steam_vent_valleys", "place": "Where loose steam hangs about in the valleys", "level": 17, "rank": "veteran", "family": "elemental_fire", "hp": 1.15, "damage": 1.04, "region": "frozen_crown", "relic_templates": ["A Kettle's Lid"], "abilities": [], "rotation": [{"ability": "cinder_burst"}], "note": "Named rare (data/world/veridia/rares.json). One hears it before one sees it. The crust-cutters say that a tune means it is in a good mood, and that nobody has heard a tune."},
     {"id": "linchpin", "name": "Linchpin", "zone": "khaz_durn_the_ironspine_gate", "place": "Among the wolves that follow the carts in the hills west of Khaz-Dûrn", "level": 8, "rank": "veteran", "family": "beast", "hp": 1.3, "damage": 1.1, "region": "emerald_reach", "relic_templates": ["The Carter’s Linchpin"], "abilities": [], "rotation": [{"ability": "rend"}], "note": "Named rare (data/world/veridia/rares.json). He found out that a cart without its linchpin does not go far, and that the mule stays with the cart."},
+    {"id": "crosscut", "name": "Crosscut", "zone": "the_whispering_deepwood", "place": "At the end of his furrow in the Whispering Deepwood", "level": 15, "rank": "veteran", "family": "beetle", "hp": 1.3, "damage": 1.05, "region": "emerald_reach", "relic_templates": ["Crosscut’s Antler"], "abilities": [{"id": "crosscut_fell", "name": "Fell", "level": 1, "cast": 2.4, "cooldown": 18, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 0.9}, "type": "blunt"}, "movement": {"knockback": 5}}}], "rotation": [{"ability": "crosscut_fell"}, {"ability": "antler_toss"}], "note": "A stag beetle with one antler sharpened on dead trees. He clears a way as straight as a road and never uses it twice."},
+    {"id": "mother_damask", "name": "Mother Damask", "zone": "the_whispering_deepwood", "place": "Behind the lacing of the Bone-Loom Hollow", "level": 17, "rank": "veteran", "family": "spider", "hp": 1.3, "damage": 1.05, "region": "emerald_reach", "relic_templates": ["The Bride’s Side of the Cloth"], "abilities": [{"id": "damask_shuttle", "name": "Throw the Shuttle", "level": 1, "cast": 2.2, "cooldown": 18, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 0.8}, "type": "pierce"}, "statuses": [{"id": "woven_in", "duration": 7, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.4}]}]}}], "rotation": [{"ability": "damask_shuttle"}, {"ability": "web_snare"}, {"ability": "paralytic_bite"}], "note": "The oldest of the moth-weavers. She has laced a dead giant shut with silk and bones and is weaving something inside it."},
+    {"id": "foreman_halfcord", "name": "Foreman Halfcord", "zone": "the_whispering_deepwood", "place": "At the saw pit of the Charred Logging Spur", "level": 14, "rank": "veteran", "family": "humanoid", "hp": 1.3, "damage": 1.05, "region": "emerald_reach", "relic_templates": ["Halfcord’s Measure"], "abilities": [], "rotation": [], "faction": "clan_deep_vein", "note": "Named rare (data/world/veridia/rares.json). His measuring chain is a thumb short, and so is everybody he has ever paid."},
     {"id": "quarantine", "name": "Quarantine", "zone": "the_ashen_marches", "place": "Among the ash-hounds of the Marches", "level": 26, "rank": "veteran", "family": "blighted", "hp": 1.3, "damage": 1.1, "region": "veridia", "relic_templates": ["The Warden’s Collar"], "abilities": [], "rotation": [{"ability": "lurching_claw"}], "note": "Named rare (data/world/veridia/rares.json). The wardens of the Iron Wall have turned this hound back eleven times. It has never understood which side it was meant to be on."},
     {"id": "the_unlisted", "name": "The Unlisted", "zone": "the_ashen_marches", "place": "Among the sleepers in blue linen, at night", "level": 29, "rank": "veteran", "family": "skeleton", "hp": 1.3, "damage": 1.1, "region": "veridia", "relic_templates": ["The Missing Page"], "abilities": [{"id": "read_you_out", "name": "Ask Your Name", "level": 1, "cast": 2.0, "cooldown": 20, "effects": {"damage": {"amount": {"spell": 1.2}, "type": "shadow"}, "statuses": [{"id": "name_taken", "duration": 8, "tags": ["dot", "curse"], "periodic": {"kind": "damage", "total": {"spell": 1.4}, "type": "shadow"}}]}}], "rotation": [{"ability": "read_you_out"}], "note": "Named rare (data/world/veridia/rares.json). The Court has read every name in its book aloud. This one got up without being called, and will not say what it is called either."},
     {"id": "gate_shy", "name": "Gate-Shy", "zone": "the_ashen_marches", "place": "At the end of a trail that goes round the Iron Quarantine Wall", "level": 30, "rank": "veteran", "family": "boar", "pace": "heavy", "hp": 1.3, "damage": 1.1, "region": "veridia", "relic_templates": ["Gate-Shy’s Tines"], "abilities": [], "rotation": [{"ability": "tusk_gore"}], "note": "Blighted deer do not use the gates. He comes with his trail only (`trails` in the region's file)."},
@@ -4297,6 +4325,23 @@
       "abilities": [],
       "rotation": [],
       "note": "A dead knight's horse that still carries his empty saddle from barrow to barrow (`great` in the region's file). It gallops, stands to listen, and gallops on. Whoever hurts it is ridden down."
+    },
+    {
+      "id": "the_barge",
+      "name": "The Barge",
+      "zone": "duskhollow_fen",
+      "place": "Overland, on some days, from one pond to another",
+      "level": 25,
+      "rank": "veteran",
+      "family": "reptile",
+      "pace": "heavy",
+      "hp": 2.6,
+      "damage": 1.3,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [{"ability": "death_roll"}],
+      "note": "Old Tolljaw's mother, the fishers say: an alligator as long as a river barge that changes ponds on some days (`great` in the region's file)."
     },
     {
       "id": "old_slough",
