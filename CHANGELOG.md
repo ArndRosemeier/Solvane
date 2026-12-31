@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.242 (2026-12-31)
+
+The Wreck of the Silver Sovereign after her first pictures.
+
+- Her planks are dark and wet, so that the lamps and the green light through her gun ports tell.
+- The pilot's cabin is hung with sea charts on all four walls. The purser's private venture is a real stack of smuggled goods, burst silver chests lie in the hold, and the star-ash lies in open giant clams.
+- Fairer pairs: at each fight one of the marines and gunners is an ordinary crewman now.
+
 ## 1.241 (2026-12-31)
 
 - The checks of a new version run faster: which stone lies where in a dungeon is worked out in a fraction of the time.
