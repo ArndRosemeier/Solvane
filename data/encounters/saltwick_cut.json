@@ -1,0 +1,25 @@
+{
+ "camps": [
+  {
+   "id": "saltwick_cut_room_0",
+   "name": "Saltwick Cut",
+   "at": [-2005.5479, -456.21033],
+   "y": 11.360489,
+   "mobs": [
+    {"creature": "goblin_scavenger", "level": 3, "at": [0.78429425, -0.8410603], "yaw_deg": -132.99974, "role": "folk"},
+    {"creature": "shaft_rat", "level": 3, "at": [-0.78429425, 0.8410603], "yaw_deg": -132.99974, "role": "folk"}
+   ]
+  },
+  {
+   "id": "saltwick_cut_guardian",
+   "name": "Saltwick Cut",
+   "at": [-1936.5542, -444.33325],
+   "y": 10.477929,
+   "mobs": [
+    {"creature": "deep_mine", "level": 3, "at": [0.0, 0.0], "yaw_deg": -142.47464, "role": "folk"},
+    {"creature": "pennywick", "level": 4, "at": [0.0, 0.0], "yaw_deg": -142.47464, "role": "folk"}
+   ],
+   "named": [[1, 0]]
+  }
+ ]
+}

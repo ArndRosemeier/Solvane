@@ -63,7 +63,8 @@ pub enum Pattern {
 }
 
 /// One room node in the abstract cyclic graph.
-#[derive(Clone, Debug, PartialEq, Eq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct RoomNode {
     pub id: usize,
     pub piece_id: String,
@@ -71,16 +72,19 @@ pub struct RoomNode {
     pub size: RoomSize,
     pub storey: i32,
     pub height_storeys: u32,
+    #[serde(default)]
     pub tags: Vec<String>,
 }
 
 /// One directed/typed link between rooms `a` and `b`.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct LinkEdge {
     pub id: usize,
     pub a: usize,
     pub b: usize,
     pub kind: LinkKind,
+    #[serde(default)]
     pub tags: Vec<String>,
 }
 
@@ -99,12 +103,14 @@ impl LinkEdge {
 
 /// Abstract cyclic dungeon graph built before geometry and shared with
 /// validation, fixture installation, and encounter placement.
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct CyclicGraph {
     pub rooms: Vec<RoomNode>,
     pub links: Vec<LinkEdge>,
     pub entrance: usize,
     pub goal: usize,
+    #[serde(default)]
     pub patterns: Vec<Pattern>,
 }
 

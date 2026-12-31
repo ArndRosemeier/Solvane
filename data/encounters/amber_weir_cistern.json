@@ -1,0 +1,48 @@
+{
+ "camps": [
+  {
+   "id": "amber_weir_cistern_room_1",
+   "name": "Weir-Sluice Cistern",
+   "at": [2184.5579, -552.8812],
+   "y": -0.5005741,
+   "patrol": {
+    "route": [[0, 0], [7.838623, -2.4075317], [11.40918, -2.6605225], [14.821777, -3.4274902], [16.680908, -4.1591797]],
+    "pause_s": [2, 6],
+    "floors": [-0.5757425, -0.4801947, -0.4340731, -0.41246945, -0.43045688]
+   },
+   "mobs": [{"creature": "redjaw_scout", "level": 9, "at": [0, 0], "yaw_deg": 0}, {"creature": "lumen_slime", "level": 9, "at": [0, 2.2], "yaw_deg": 0}]
+  },
+  {
+   "id": "amber_weir_cistern_room_2",
+   "name": "Weir-Sluice Cistern",
+   "at": [2213.1782, -561.67163],
+   "y": -0.5005741,
+   "patrol": {
+    "route": [[0, 0], [-7.4467773, 2.2871704], [-10.543945, 4.0820312], [-13.798584, 5.362915], [-16.235596, 5.9105835]],
+    "pause_s": [2, 6],
+    "floors": [-0.5190841, -0.52228594, -0.47681135, -0.41246945, -0.42820823]
+   },
+   "mobs": [{"creature": "redjaw_scout", "level": 10, "at": [0, 0], "yaw_deg": 0}, {"creature": "redjaw_scryer", "level": 10, "at": [0, 2.2], "yaw_deg": 0}]
+  },
+  {
+   "id": "amber_weir_cistern_room_3",
+   "name": "Weir-Sluice Cistern",
+   "at": [2251.6846, -583.5937],
+   "y": -0.5005741,
+   "mobs": [
+    {"creature": "redjaw_scryer", "level": 11, "at": [-0.9314234, -0.75660455], "yaw_deg": -39.087303},
+    {"creature": "redjaw_scout", "level": 11, "at": [0.9314234, 0.75660455], "yaw_deg": -39.087303}
+   ]
+  },
+  {
+   "id": "amber_weir_cistern_guardian",
+   "name": "Weir-Sluice Cistern",
+   "at": [2231.5676, -538.03564],
+   "y": -0.5005741,
+   "mobs": [
+    {"creature": "cistern_warden", "level": 12, "at": [0, 0], "yaw_deg": -65.000015},
+    {"creature": "lumen_slime", "level": 11, "at": [0.6761889, 1.4500927], "yaw_deg": -65.000015}
+   ]
+  }
+ ]
+}

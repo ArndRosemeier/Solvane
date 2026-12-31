@@ -7,6 +7,7 @@
 //! dungeon from the start: only what one sees and bumps into comes later.
 
 use super::*;
+use crate::nav::{caves, CaveStore};
 use crate::pieces::Pieces;
 pub use crate::pieces::Share;
 use engine::parallel::Job;
@@ -62,9 +63,10 @@ pub struct Dungeons {
 impl Dungeons {
     /// `looks` and `unlit` (chambers whose braziers a wonder replaces) in the
     /// order of the continent's dungeons.
-    pub fn new(continent: Arc<Continent>, looks: Vec<DungeonLooks>, unlit: Vec<BTreeSet<String>>) -> EngineResult<Self> {
+    /// The ways through each go to `ways` once it is made.
+    pub fn new(continent: Arc<Continent>, looks: Vec<DungeonLooks>, unlit: Vec<BTreeSet<String>>, ways: Arc<CaveStore>) -> EngineResult<Self> {
         Ok(Self {
-            furnisher: Furnisher::new(continent, looks, unlit),
+            furnisher: Furnisher::new(continent, looks, unlit, ways),
             hinges: crate::doors::Doors::new()?,
             rotors: vec![],
             spills: vec![],
@@ -136,10 +138,11 @@ struct Furnisher {
     unlit: Arc<Vec<BTreeSet<String>>>,
     stages: Vec<Stage>,
     kept: Kept,
+    ways: Arc<CaveStore>,
 }
 
 impl Furnisher {
-    fn new(continent: Arc<Continent>, looks: Vec<DungeonLooks>, unlit: Vec<BTreeSet<String>>) -> Self {
+    fn new(continent: Arc<Continent>, looks: Vec<DungeonLooks>, unlit: Vec<BTreeSet<String>>, ways: Arc<CaveStore>) -> Self {
         let n = continent.dungeons.len();
         assert_eq!((looks.len(), unlit.len()), (n, n), "every dungeon has its looks");
         Self {
@@ -148,6 +151,7 @@ impl Furnisher {
             unlit: Arc::new(unlit),
             stages: (0..n).map(|_| Stage::Bare).collect(),
             kept: Kept::default(),
+            ways,
         }
     }
 
@@ -218,6 +222,7 @@ impl Furnisher {
 
     fn begin(&mut self, k: usize, alone: bool) -> EngineResult<()> {
         let (land, looks, unlit) = (self.continent.clone(), self.looks.clone(), self.unlit.clone());
+        let (ways, for_start) = (self.ways.clone(), crate::shelf::loading());
         let make = move || {
             let warren = &land.dungeons[k];
             let _timed = crate::loading::timeline::span(format!("dungeon {}", warren.id()));
@@ -232,12 +237,41 @@ impl Furnisher {
             let cave = crate::shelf::fetch(&format!("dungeon {}", warren.id()), print, || {
                 PreparedCave::prepare(warren, &looks[k], &height, &unlit[k])
             })?;
+            find_ways(&land, k, stops_of(warren, &cave, &props), print, for_start, ways)?;
             Ok(come(warren, cave, &props))
         };
         let job = Job::start("dungeon", move || if alone { one_thread().install(make) } else { engine::parallel::on_background_threads(make) });
         self.stages[k] = Stage::Making(job?);
         Ok(())
     }
+}
+
+/// All that stops a walker in a furnished dungeon.
+pub(super) fn stops_of(warren: &Warren, cave: &PreparedCave, props: &DungeonProps) -> Vec<Solid> {
+    let stood = cave.stands.iter().flat_map(|(name, places)| prop_bodies::solids(&props.bodies[name], places));
+    let boxes = caves::level(&cave.solids).chain(caves::level(cave.litter.blocks()));
+    boxes.chain(cave.bodies.iter().cloned()).chain(stood).chain(caves::built(warren)).collect()
+}
+
+/// Maps the ways through dungeon `k` with `stops` standing in it, on a thread of its own: nobody
+/// waits for them, and mobs go straight until they are there.
+fn find_ways(land: &Arc<Continent>, k: usize, stops: Vec<Solid>, print: engine_shelf::Print, for_start: bool, ways: Arc<CaveStore>) -> EngineResult<()> {
+    let land = land.clone();
+    let find = move || {
+        let warren = &land.dungeons[k];
+        let _timed = crate::loading::timeline::span(format!("ways of {}", warren.id()));
+        let made = crate::shelf::fetch_for(for_start, &format!("ways of {}", warren.id()), print, || {
+            Ok::<_, std::convert::Infallible>(caves::CaveMap::of(warren, &|x, z| land.drawn_height(x, z), stops))
+        });
+        let Ok(map) = made;
+        ways.put(k, Arc::new(map));
+    };
+    // (Verify runs repeat frame by frame.)
+    if engine::env::verify_run() {
+        find();
+        return Ok(());
+    }
+    engine::parallel::spawn_background("cave-ways", find).map(|_| ()).map_err(|e| bad(format!("cave ways thread: {e}")))
 }
 
 /// Where a dungeon's loops run while somebody plays: spread over all cores
@@ -406,7 +440,7 @@ mod tests {
         let land = Arc::new(crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap());
         let looks: Vec<_> = (land.dungeons.iter()).map(|w| DungeonLooks::for_warren(&data.join("looks/dungeons"), w).unwrap()).collect();
         let n = looks.len();
-        let mut all = Furnisher::new(land.clone(), looks, vec![BTreeSet::new(); n]);
+        let mut all = Furnisher::new(land.clone(), looks, vec![BTreeSet::new(); n], Arc::new(CaveStore::new(n)));
         let mut world = World::new();
         let sea = Vec3::new(-9000., 0., -9000.);
         assert_eq!(all.missing_near(sea), None);

@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 /// A side of a door: the one its yaw faces, or the one behind it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, serde::Serialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum DoorSide {
     Front,
@@ -22,7 +22,8 @@ impl DoorSide {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
 pub enum DoorOpens {
     /// Once the fixture `source` is found or pulled. A lever opens it by itself,
     /// a key still has to be turned.
@@ -77,25 +78,31 @@ impl DoorLook {
     ];
 }
 
-#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
 pub struct DoorSpec {
     pub opens: DoorOpens,
     /// The prompt for whoever can open it now.
     pub open: String,
     /// Its own words for whoever cannot. Empty: it names its key or lever.
+    #[serde(default)]
     pub shut: String,
     /// What the party reads when it opens. May be empty.
+    #[serde(default)]
     pub says: String,
     pub look: DoorLook,
     /// The camp that opening it lets loose on whoever did.
     pub rouses: Option<String>,
     /// The prompt for shutting it again. Empty: once open, it stays open.
+    #[serde(default)]
     pub close: String,
     /// The bar that can lie across it. Only where it can be shut again.
     pub bar: Option<DoorBar>,
     /// The camps whose people go through it and shut it behind them. Only where it can be shut.
+    #[serde(default)]
     pub used_by: Vec<String>,
     /// Who has its key on them, instead of a boss or a place where it lies.
+    #[serde(default)]
     pub carried_by: Vec<KeyCarrier>,
     /// What it is worked by, where that is not the door itself.
     pub handle: Option<DoorHandle>,
@@ -104,7 +111,7 @@ pub struct DoorSpec {
 /// One ordinary enemy with a key on the belt. It lies with the body, for each who had a hand in
 /// the fight, until somebody takes it. Whoever leaves it lying until the body is gone, or closes the
 /// game over it, has pocketed it.
-#[derive(Clone, Debug, PartialEq, Deserialize, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct KeyCarrier {
     pub camp: String,
@@ -114,7 +121,7 @@ pub struct KeyCarrier {
 }
 
 /// A winch, lever or rope on a post right beside the gate it works.
-#[derive(Clone, Debug, PartialEq, Deserialize, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct DoorHandle {
     /// On the floor. Whoever stands there reaches it, so its side of the gate is the one from
@@ -137,7 +144,7 @@ impl DoorHandle {
 
 /// A bar across a door. It is lifted and laid from one side only. From the other the door has
 /// to be broken in, which spoils the bar for good, so no bar ever shuts anybody out for ever.
-#[derive(Clone, Debug, PartialEq, Deserialize, engine_shelf::Keep)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct DoorBar {
     pub side: DoorSide,

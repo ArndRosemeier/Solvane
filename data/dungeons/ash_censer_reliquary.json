@@ -1,0 +1,487 @@
+{
+ "id": "ash_censer_reliquary",
+ "lining": "ash_crypt",
+ "name": "Ash-Censer Reliquary",
+ "place": "ashbury",
+ "seed": 2024,
+ "note": "Cyclic multi-storey delve",
+ "build": {
+  "room": {"plan": "apse", "roof": "lancet", "spring": 0.35, "steps": 3, "ribs": 0},
+  "way": {"section": "lancet"},
+  "rock": {"kind": "dressed", "bed_m": 2.0, "joint_m": 2.4, "jut": 1.0, "wear": 0.03}
+ },
+ "site": {
+  "gorge": {"from": [3213.0295, 58.64979, 1973.0294], "to": [3230.0, 53.64979, 1990.0], "width_m": [7.0, 9.0], "wall_steep": 2.5},
+  "yard": {"at": [3230.0, 53.64979, 1990.0], "radius_m": 5.0, "wall_steep": 2.5}
+ },
+ "pools": [{"id": "ash_censer_reliquary/sump_pool_0", "at": [3343.355, 2054.8357], "radius_m": 5.4, "level": 35.599792}],
+ "pieces": [
+  {"id": "room_0", "kind": "chamber", "at": [3272.4265, 40.14979, 2032.4264], "size": [8.577183, 6.384797, 8.380914], "yaw_deg": 45.0, "pillars": []},
+  {"id": "room_1", "kind": "chamber", "at": [3284.0938, 40.14979, 2044.0936], "size": [10.4, 5.8, 4.4], "yaw_deg": 45.0, "pillars": []},
+  {"id": "room_2", "kind": "chamber", "at": [3297.175, 35.94979, 2057.175], "size": [15.0, 11.67481, 14.2], "yaw_deg": 45.0, "pillars": []},
+  {"id": "room_3", "kind": "chamber", "at": [3291.0613, 40.14979, 2013.7917], "size": [6.6036763, 6.213342, 8.148355], "yaw_deg": 45.0, "pillars": []},
+  {
+   "id": "room_4",
+   "kind": "chamber",
+   "at": [3322.5178, 35.94979, 2033.6376],
+   "size": [8.636337, 6.710106, 9.096989],
+   "yaw_deg": 42.23677,
+   "pillars": []
+  },
+  {"id": "room_5", "kind": "chamber", "at": [3343.355, 33.849792, 2054.8357], "size": [8.8, 7.4, 8.8], "yaw_deg": 45.0, "pillars": []},
+  {"id": "room_6", "kind": "chamber", "at": [3317.6506, 35.94979, 2083.784], "size": [9.693653, 8.092319, 9.428454], "yaw_deg": 45.0, "pillars": []},
+  {
+   "id": "mouth",
+   "kind": "tunnel",
+   "points": [[3232.1213, 53.64979, 1992.1213], [3235.6567, 53.64979, 1995.6569], [3263.9412, 40.14979, 2023.9412], [3272.4265, 40.14979, 2032.4264]],
+   "width_m": 8.5,
+   "height_m": 5.2,
+   "daylight": true
+  },
+  {
+   "id": "link_0",
+   "kind": "tunnel",
+   "points": [[3272.4265, 40.14979, 2032.4264], [3281.744, 40.14979, 2023.109], [3291.0613, 40.14979, 2013.7917]],
+   "width_m": 4.4,
+   "height_m": 4.8
+  },
+  {"id": "link_1", "kind": "tunnel", "points": [[3272.4265, 40.14979, 2032.4264], [3284.0938, 40.14979, 2044.0936]], "width_m": 5.6, "height_m": 5.2},
+  {
+   "id": "link_2",
+   "kind": "tunnel",
+   "points": [[3284.0938, 40.14979, 2044.0936], [3285.8613, 40.14979, 2045.8615], [3290.8113, 38.560543, 2050.8113]],
+   "width_m": 4.6,
+   "height_m": 5.0
+  },
+  {
+   "id": "link_3",
+   "kind": "tunnel",
+   "points": [[3278.7197, 40.14979, 2049.4678], [3280.4873, 40.14979, 2051.2354], [3284.8716, 38.249794, 2055.6196]],
+   "width_m": 4.8,
+   "height_m": 5.0
+  },
+  {
+   "id": "link_4",
+   "kind": "tunnel",
+   "points": [
+    [3297.175, 35.94979, 2057.175],
+    [3306.1875, 35.94979, 2048.8044],
+    [3309.2153, 35.94979, 2047.6232],
+    [3311.8364, 35.94979, 2046.0042],
+    [3314.051, 35.94979, 2043.947],
+    [3315.859, 35.94979, 2041.4526],
+    [3317.2605, 35.94979, 2038.5204],
+    [3322.5178, 35.94979, 2033.6376]
+   ],
+   "width_m": 4.511972,
+   "height_m": 5.274269,
+   "widths": [4.511972, 4.511972, 4.0551157, 4.0, 4.4321465, 4.340647, 4.0, 4.0],
+   "heights": [5.274269, 5.274269, 4.740227, 4.5692005, 5.1809573, 5.073999, 4.5108447, 4.5108447]
+  },
+  {"id": "link_5", "kind": "tunnel", "points": [[3322.5178, 35.94979, 2033.6376], [3291.0613, 40.14979, 2013.7917]], "width_m": 5.2, "height_m": 5.4},
+  {
+   "id": "link_6",
+   "kind": "tunnel",
+   "points": [[3322.5178, 35.94979, 2033.6376], [3335.2231, 35.94979, 2046.7041], [3343.355, 33.849792, 2054.8357]],
+   "width_m": 5.2,
+   "height_m": 5.4
+  },
+  {
+   "id": "link_7",
+   "kind": "tunnel",
+   "points": [[3297.175, 35.94979, 2057.175], [3307.413, 35.94979, 2070.4795], [3317.6506, 35.94979, 2083.784]],
+   "width_m": 4.4,
+   "height_m": 4.8
+  },
+  {
+   "id": "link_8",
+   "kind": "tunnel",
+   "points": [
+    [3317.6506, 35.94979, 2083.784],
+    [3302.1248, 35.94979, 2093.2375],
+    [3273.8406, 40.14979, 2064.9534],
+    [3267.4766, 40.14979, 2058.5894],
+    [3261.1125, 40.14979, 2052.2253],
+    [3256.87, 40.14979, 2047.9828],
+    [3272.4265, 40.14979, 2032.4264]
+   ],
+   "width_m": 4.4,
+   "height_m": 4.8
+  },
+  {
+   "id": "sump_shelf",
+   "kind": "tunnel",
+   "points": [[3343.355, 33.849792, 2054.8357], [3351.8403, 35.94979, 2063.321]],
+   "width_m": 5.0,
+   "height_m": 5.2
+  },
+  {"id": "stair_bay", "kind": "tunnel", "points": [[3290.387, 35.94979, 2061.135], [3282.8916, 35.94979, 2053.6396]], "width_m": 5.6, "height_m": 9.0}
+ ],
+ "delve": {
+  "id": "ash_censer_reliquary",
+  "name": "Ash-Censer Reliquary",
+  "region": "the_ashen_marches",
+  "town": "ashbury",
+  "theme": "reliquary",
+  "archetype": "reliquary",
+  "levels": [20, 24],
+  "seed": 2024,
+  "attempt": 0,
+  "yaw_deg": 45.0,
+  "floor_y": 35.94979,
+  "graph": {
+   "rooms": [
+    {
+     "id": 0,
+     "piece_id": "room_0",
+     "beat": "entrance",
+     "size": "medium",
+     "storey": 1,
+     "height_storeys": 1,
+     "tags": ["entrance", "narthex", "seen-key-viewer"]
+    },
+    {
+     "id": 1,
+     "piece_id": "room_1",
+     "beat": "foreshadow",
+     "size": "small",
+     "storey": 1,
+     "height_storeys": 1,
+     "tags": ["gallery", "upper", "gallery-overlook"]
+    },
+    {"id": 2, "piece_id": "room_2", "beat": "build", "size": "large", "storey": 0, "height_storeys": 2, "tags": ["nave", "sentries", "gallery-hall"]},
+    {"id": 3, "piece_id": "room_3", "beat": "side", "size": "small", "storey": 1, "height_storeys": 1, "tags": ["chancel", "key", "seen-key-target"]},
+    {"id": 4, "piece_id": "room_4", "beat": "build", "size": "medium", "storey": 0, "height_storeys": 1, "tags": ["transept", "pack"]},
+    {"id": 5, "piece_id": "room_5", "beat": "side", "size": "medium", "storey": 0, "height_storeys": 1, "tags": ["hazard", "flooded-sump"]},
+    {"id": 6, "piece_id": "room_6", "beat": "climax", "size": "large", "storey": 0, "height_storeys": 1, "tags": ["goal", "astrolabe", "wonder"]}
+   ],
+   "links": [
+    {"id": 0, "a": 0, "b": 3, "kind": {"kind": "grate"}, "tags": ["seen-key"]},
+    {"id": 1, "a": 0, "b": 1, "kind": {"kind": "open"}, "tags": ["upper-approach"]},
+    {"id": 2, "a": 1, "b": 2, "kind": {"kind": "grate"}, "tags": ["gallery"]},
+    {"id": 3, "a": 1, "b": 2, "kind": {"kind": "open"}, "tags": ["double-flight-stair"]},
+    {"id": 4, "a": 2, "b": 4, "kind": {"kind": "open"}, "tags": ["long-route"]},
+    {"id": 5, "a": 4, "b": 3, "kind": {"kind": "open"}, "tags": ["key-ascent"]},
+    {"id": 6, "a": 4, "b": 5, "kind": {"kind": "open"}, "tags": ["sump-branch"]},
+    {"id": 7, "a": 2, "b": 6, "kind": {"kind": "locked", "key_room": 3}, "tags": ["lock-key"]},
+    {"id": 8, "a": 6, "b": 0, "kind": {"kind": "one_way"}, "tags": ["barred-return"]}
+   ],
+   "entrance": 0,
+   "goal": 6,
+   "patterns": ["seen-goal", "gallery", "lock-key", "barred-return"]
+  },
+  "rooms": [
+   {
+    "id": 0,
+    "piece_id": "room_0",
+    "beat": "entrance",
+    "size": "medium",
+    "center": [3272.4265, 40.14979, 2032.4264],
+    "half": [8.577183, 6.384797, 8.380914],
+    "yaw_deg": 45.0
+   },
+   {
+    "id": 1,
+    "piece_id": "room_1",
+    "beat": "foreshadow",
+    "size": "small",
+    "center": [3284.0938, 40.14979, 2044.0936],
+    "half": [10.4, 5.8, 4.4],
+    "yaw_deg": 45.0
+   },
+   {
+    "id": 2,
+    "piece_id": "room_2",
+    "beat": "build",
+    "size": "large",
+    "center": [3297.175, 35.94979, 2057.175],
+    "half": [15.0, 11.67481, 14.2],
+    "yaw_deg": 45.0
+   },
+   {
+    "id": 3,
+    "piece_id": "room_3",
+    "beat": "side",
+    "size": "small",
+    "center": [3291.0613, 40.14979, 2013.7917],
+    "half": [6.6036763, 6.213342, 8.148355],
+    "yaw_deg": 45.0
+   },
+   {
+    "id": 4,
+    "piece_id": "room_4",
+    "beat": "build",
+    "size": "medium",
+    "center": [3322.5178, 35.94979, 2033.6376],
+    "half": [8.636337, 6.710106, 9.096989],
+    "yaw_deg": 42.23677
+   },
+   {
+    "id": 5,
+    "piece_id": "room_5",
+    "beat": "side",
+    "size": "medium",
+    "center": [3343.355, 33.849792, 2054.8357],
+    "half": [8.8, 7.4, 8.8],
+    "yaw_deg": 45.0
+   },
+   {
+    "id": 6,
+    "piece_id": "room_6",
+    "beat": "climax",
+    "size": "large",
+    "center": [3317.6506, 35.94979, 2083.784],
+    "half": [9.693653, 8.092319, 9.428454],
+    "yaw_deg": 45.0
+   }
+  ],
+  "passages": [
+   {
+    "link_id": 0,
+    "a": 0,
+    "b": 3,
+    "kind": {"kind": "grate"},
+    "points": [[3272.4265, 40.14979, 2032.4264], [3281.744, 40.14979, 2023.109], [3291.0613, 40.14979, 2013.7917]],
+    "width_m": 4.4,
+    "height_m": 4.8
+   },
+   {
+    "link_id": 1,
+    "a": 0,
+    "b": 1,
+    "kind": {"kind": "open"},
+    "points": [[3272.4265, 40.14979, 2032.4264], [3284.0938, 40.14979, 2044.0936]],
+    "width_m": 5.6,
+    "height_m": 5.2
+   },
+   {
+    "link_id": 2,
+    "a": 1,
+    "b": 2,
+    "kind": {"kind": "grate"},
+    "points": [[3284.0938, 40.14979, 2044.0936], [3285.8613, 40.14979, 2045.8615], [3290.8113, 38.560543, 2050.8113]],
+    "width_m": 4.6,
+    "height_m": 5.0
+   },
+   {
+    "link_id": 3,
+    "a": 1,
+    "b": 2,
+    "kind": {"kind": "open"},
+    "points": [[3278.7197, 40.14979, 2049.4678], [3280.4873, 40.14979, 2051.2354], [3284.8716, 38.249794, 2055.6196]],
+    "width_m": 4.8,
+    "height_m": 5.0
+   },
+   {
+    "link_id": 4,
+    "a": 2,
+    "b": 4,
+    "kind": {"kind": "open"},
+    "points": [
+     [3297.175, 35.94979, 2057.175],
+     [3306.1875, 35.94979, 2048.8044],
+     [3309.2153, 35.94979, 2047.6232],
+     [3311.8364, 35.94979, 2046.0042],
+     [3314.051, 35.94979, 2043.947],
+     [3315.859, 35.94979, 2041.4526],
+     [3317.2605, 35.94979, 2038.5204],
+     [3322.5178, 35.94979, 2033.6376]
+    ],
+    "width_m": 4.511972,
+    "height_m": 5.274269
+   },
+   {
+    "link_id": 5,
+    "a": 4,
+    "b": 3,
+    "kind": {"kind": "open"},
+    "points": [[3322.5178, 35.94979, 2033.6376], [3291.0613, 40.14979, 2013.7917]],
+    "width_m": 5.2,
+    "height_m": 5.4
+   },
+   {
+    "link_id": 6,
+    "a": 4,
+    "b": 5,
+    "kind": {"kind": "open"},
+    "points": [[3322.5178, 35.94979, 2033.6376], [3335.2231, 35.94979, 2046.7041], [3343.355, 33.849792, 2054.8357]],
+    "width_m": 5.2,
+    "height_m": 5.4
+   },
+   {
+    "link_id": 7,
+    "a": 2,
+    "b": 6,
+    "kind": {"kind": "locked", "key_room": 3},
+    "points": [[3297.175, 35.94979, 2057.175], [3307.413, 35.94979, 2070.4795], [3317.6506, 35.94979, 2083.784]],
+    "width_m": 4.4,
+    "height_m": 4.8
+   },
+   {
+    "link_id": 8,
+    "a": 6,
+    "b": 0,
+    "kind": {"kind": "one_way"},
+    "points": [
+     [3317.6506, 35.94979, 2083.784],
+     [3302.1248, 35.94979, 2093.2375],
+     [3273.8406, 40.14979, 2064.9534],
+     [3267.4766, 40.14979, 2058.5894],
+     [3261.1125, 40.14979, 2052.2253],
+     [3256.87, 40.14979, 2047.9828],
+     [3272.4265, 40.14979, 2032.4264]
+    ],
+    "width_m": 4.4,
+    "height_m": 4.8
+   }
+  ],
+  "fixtures": [
+   {
+    "id": "ash_censer_reliquary/grate_0",
+    "room": 0,
+    "link_id": 0,
+    "at": [3281.744, 40.14979, 2023.109],
+    "yaw_deg": 134.99982,
+    "kind": {"grate": {"viewer_room": 0, "target_room": 3}},
+    "frame": {
+     "opening_width_m": 2.5,
+     "opening_height_m": 3.0,
+     "carved_width_m": 4.4,
+     "carved_height_m": 4.8,
+     "thickness_m": 1.2,
+     "infill": [
+      {"center": [3283.8652, 43.349792, 2025.2303], "half": [1.75, 3.8, 0.6], "yaw_deg": 134.99982},
+      {"center": [3279.6226, 43.349792, 2020.9877], "half": [1.75, 3.8, 0.6], "yaw_deg": 134.99982},
+      {"center": [3281.744, 45.134792, 2023.109], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 134.99982}
+     ]
+    }
+   },
+   {
+    "id": "ash_censer_reliquary/gallery_rail_0",
+    "room": 1,
+    "link_id": 2,
+    "at": [3285.8613, 40.14979, 2045.8615],
+    "yaw_deg": 45.0,
+    "kind": {"grate": {"viewer_room": 1, "target_room": 2, "rail_height_m": 1.1}},
+    "frame": {
+     "opening_width_m": 2.8,
+     "opening_height_m": 1.1,
+     "carved_width_m": 4.6,
+     "carved_height_m": 5.0,
+     "thickness_m": 1.2,
+     "infill": [
+      {"center": [3283.634, 43.349792, 2048.0889], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
+      {"center": [3288.0886, 43.349792, 2043.634], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
+      {"center": [3285.8613, 45.43479, 2045.8615], "half": [1.8499999, 1.685, 0.63], "yaw_deg": 45.0}
+     ]
+    }
+   },
+   {
+    "id": "ash_censer_reliquary/key_source_0",
+    "room": 3,
+    "at": [3289.2935, 40.14979, 2015.5594],
+    "yaw_deg": 314.99982,
+    "kind": {"key_source": {"label": "Take Censer Sanctum Key", "key_name": "Censer Sanctum Key"}}
+   },
+   {
+    "id": "ash_censer_reliquary/keyed_door_0",
+    "room": 2,
+    "link_id": 7,
+    "at": [3307.413, 35.94979, 2070.4795],
+    "yaw_deg": 45.0,
+    "kind": {
+     "progress_door": {
+      "opens": {"key": {"source": "ash_censer_reliquary/key_source_0", "name": "Censer Sanctum Key"}},
+      "open": "Unlock door",
+      "shut": "Soot has sealed the leaves. The keyhole has the shape of a censer",
+      "says": "The censer key turns in warm ash.",
+      "look": "iron"
+     }
+    },
+    "frame": {
+     "opening_width_m": 2.5,
+     "opening_height_m": 3.0,
+     "carved_width_m": 4.4,
+     "carved_height_m": 4.8,
+     "thickness_m": 1.2,
+     "infill": [
+      {"center": [3305.2917, 39.14979, 2072.6008], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
+      {"center": [3309.5344, 39.14979, 2068.3582], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
+      {"center": [3307.413, 40.93479, 2070.4795], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 45.0}
+     ]
+    }
+   },
+   {
+    "id": "ash_censer_reliquary/sump_chest_0",
+    "room": 5,
+    "at": [3350.7795, 35.62603, 2062.2605],
+    "yaw_deg": 225.0,
+    "kind": {"chest": {"look": "casket", "reward_id": "censer_sump_coffer", "reward_name": "Ashen Censer Coffer"}}
+   },
+   {
+    "id": "ash_censer_reliquary/barred_return_0",
+    "room": 6,
+    "link_id": 8,
+    "at": [3267.4766, 40.14979, 2058.5894],
+    "yaw_deg": 45.0,
+    "kind": {"barred_return": {"lever": [3267.9714, 40.24166, 2061.4885], "mount": {"yaw_deg": 135.0, "gap_m": 0.49999952, "pull": "lever"}}},
+    "frame": {
+     "opening_width_m": 2.5,
+     "opening_height_m": 3.0,
+     "carved_width_m": 4.4,
+     "carved_height_m": 4.8,
+     "thickness_m": 1.2,
+     "infill": [
+      {"center": [3265.3552, 43.349792, 2060.7107], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
+      {"center": [3269.598, 43.349792, 2056.468], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
+      {"center": [3267.4766, 45.134792, 2058.5894], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 45.0}
+     ]
+    }
+   },
+   {
+    "id": "ash_censer_reliquary/climax_reliquary",
+    "room": 6,
+    "at": [3320.8328, 35.914818, 2086.966],
+    "yaw_deg": 225.0,
+    "kind": {"reliquary": {"reward_id": "pale_astrolabe_seal", "reward_name": "Pale Astrolabe Seal"}}
+   }
+  ],
+  "stairs": [
+   {
+    "id": "ash_censer_reliquary/stair_lower",
+    "from_room": 2,
+    "to_room": 1,
+    "bottom_at": [3288.1948, 36.01386, 2058.9429],
+    "top_at": [3285.4724, 38.058605, 2056.2205],
+    "yaw_deg": 225.0,
+    "width_m": 3.2,
+    "rise_m": 2.0447464,
+    "run_m": 3.85,
+    "steps": 11
+   },
+   {
+    "id": "ash_censer_reliquary/stair_upper",
+    "from_room": 2,
+    "to_room": 1,
+    "bottom_at": [3283.2097, 38.058605, 2053.9578],
+    "top_at": [3280.4873, 40.10335, 2051.2354],
+    "yaw_deg": 225.0,
+    "width_m": 3.2,
+    "rise_m": 2.0447464,
+    "run_m": 3.85,
+    "steps": 11
+   }
+  ],
+  "landing_slabs": [{"center": [3284.341, 36.83623, 2055.089], "half": [1.8, 1.222374, 1.65], "yaw_deg": 225.0}],
+  "sumps": [
+   {
+    "id": "ash_censer_reliquary/sump_pool_0",
+    "room": 5,
+    "center": [3343.355, 33.849792, 2054.8357],
+    "radius_m": 5.4,
+    "water_level": 35.599792,
+    "escape_at": [3335.2231, 35.94979, 2046.7041]
+   }
+  ]
+ }
+}

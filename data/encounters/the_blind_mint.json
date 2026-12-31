@@ -1,0 +1,47 @@
+{
+ "camps": [
+  {
+   "id": "the_blind_mint_room_0",
+   "name": "The Blind Mint",
+   "at": [-655.53516, 4580.0],
+   "y": 12.504684,
+   "mobs": [
+    {"creature": "shaft_rat", "level": 6, "at": [5.0268095e-08, -1.15], "yaw_deg": -90.0, "role": "folk"},
+    {"creature": "shaft_rat", "level": 6, "at": [-5.0268095e-08, 1.15], "yaw_deg": -90.0, "role": "folk"}
+   ]
+  },
+  {
+   "id": "the_blind_mint_room_2",
+   "name": "The Blind Mint",
+   "at": [-612.96124, 4618.3906],
+   "y": 11.929463,
+   "patrol": {
+    "route": [
+     [0.0, 0.0],
+     [-5.6203003, 3.3833008],
+     [-8.611023, 5.0566406],
+     [-11.58313, 6.760742],
+     [-14.53656, 8.496582],
+     [-17.471191, 10.263184],
+     [-20.387268, 12.061035],
+     [-23.284546, 13.88916],
+     [-25.323242, 15.206543]
+    ],
+    "pause_s": [2.0, 6.0],
+    "floors": [11.917015, 11.963057, 11.912407, 11.852584, 11.434503, 11.0795555, 10.511442, 10.495864, 10.476435]
+   },
+   "mobs": [{"creature": "oreheart", "level": 6, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
+  },
+  {
+   "id": "the_blind_mint_guardian",
+   "name": "The Blind Mint",
+   "at": [-603.6799, 4665.283],
+   "y": 10.032499,
+   "mobs": [
+    {"creature": "deep_mine", "level": 6, "at": [0.0, 0.0], "yaw_deg": -168.8047, "role": "folk"},
+    {"creature": "keel_nine_nails", "level": 6, "at": [0.0, 0.0], "yaw_deg": -168.8047, "role": "folk"}
+   ],
+   "named": [[1, 0]]
+  }
+ ]
+}

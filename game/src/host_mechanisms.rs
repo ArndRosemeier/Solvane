@@ -1684,6 +1684,7 @@ impl Host {
             })
             .collect();
         self.routes.set_built(maps);
+        self.routes.caves.set_shut(shut.iter().map(crate::nav::caves::leaf).collect());
         self.mechanisms.closed = TownCover::new(shut);
         self.mechanisms.space.opaque = Arc::new(TownCover::new(opaque));
         self.fight.set_space(self.mechanisms.space());

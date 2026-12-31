@@ -1,6 +1,7 @@
 use super::super::{Host, Kit, Motion, OpenGround, PlayerId, TICK_HZ};
 use crate::encounters::MapEncounters;
 use crate::host::{Event, Publisher, Stance};
+use solvane_rules::quests::QuestBook;
 use solvane_rules::{save::WorldSave, test_rules as rules, UnitId};
 
 /// A made-up place: two groups at home 16 m apart, a second camp of the first
@@ -203,6 +204,40 @@ fn guests_and_saves_know_the_sides_and_what_they_think() {
 }
 
 #[test]
+fn a_side_that_lost_enough_is_let_be_until_the_place_forgets() {
+    let near = [8.0, 0.0, 38.0];
+    let (mut h, me) = host_at(near);
+    step(&mut h, me, near, 2);
+    let (thief, friend, yeoman) = (of(&h, "thieves"), of(&h, "more_thieves"), of(&h, "yeomen"));
+    assert!(h.fight.foes(thief, yeoman) && h.fight.unit(yeoman).engaged());
+    let most = rules().ai.factions.sides.may_lose;
+    for _ in 0..most {
+        assert!(h.fight.foes(friend, yeoman));
+        assert_eq!(h.side_fall(thief, yeoman), 0.0);
+    }
+    assert!(!h.fight.foes(friend, yeoman), "enough of them fell");
+    step(&mut h, me, near, 20);
+    for unit in [thief, friend, yeoman] {
+        assert!(!h.fight.unit(unit).engaged(), "whoever fights lets go");
+    }
+    step(&mut h, me, near, 100);
+    assert!(!h.fight.unit(yeoman).engaged(), "and nobody begins again");
+    assert_eq!(h.stance(yeoman, me), Stance::Hostile, "to the player nothing changes");
+
+    let save = WorldSave::from_json(&h.world_save(WorldSave::new("w", "test", 0), 0.0, 1, "test").to_json(), "test").unwrap();
+    let (mut again, me) = host_at(near);
+    again.restore_world(&save);
+    step(&mut again, me, near, 60);
+    assert!(!again.fight.unit(of(&again, "yeomen")).engaged(), "a saved world remembers");
+
+    h.put_player(me, [900.0, 0.0, 0.0], 0.0);
+    h.tick = h.tick.next_multiple_of(TICK_HZ as u64);
+    let later = h.time_s() + rules().ai.respawn.dungeon_absent + 1.0;
+    h.side_tick(later);
+    assert!(h.fight.foes(friend, yeoman));
+}
+
+#[test]
 fn a_file_with_muddled_sides_is_refused() {
     let read = |sides: &str| {
         let text = format!(r#"{{"sides": {sides}, "camps": [{{"id": "a", "name": "a", "at": [0, 0], "mobs": []}}]}}"#);
@@ -211,4 +246,20 @@ fn a_file_with_muddled_sides_is_refused() {
     assert!(read(r#"[{"name": "x", "camps": ["a"]}, {"name": "y", "camps": ["b"]}]"#).contains("no camp b"));
     assert!(read(r#"[{"name": "x", "camps": ["a"]}, {"name": "y", "camps": ["a"]}]"#).contains("twice"));
     assert!(read(r#"[{"name": "x", "camps": ["a"], "apart": ["c"]}, {"name": "y", "camps": ["a"]}]"#).contains("none of theirs"));
+}
+
+#[test]
+fn a_trader_between_two_sides_comes_through_and_still_sells() {
+    let at = [8.0, 0.0, 3.0];
+    let (mut h, me) = host_at([8.0, 0.0, 38.0]);
+    let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), rules()).unwrap();
+    let trader = book.all_people().find(|p| p.independent_merchant()).unwrap().id.clone();
+    h.set_quests(std::sync::Arc::new(book));
+    h.set_quest_person(&trader, at);
+    step(&mut h, me, [8.0, 0.0, 38.0], 200);
+    assert!(h.fight.unit(of(&h, "thieves")).threats().next().is_some(), "they fight around the trader");
+    assert_eq!(h.quest_person(&trader), Some(at));
+    // One goes there in the middle of it.
+    h.put_player(me, at, 0.0);
+    assert!(h.counter(me, &trader).is_ok());
 }

@@ -57,6 +57,20 @@ impl Books {
         self
     }
 
+    /// And whoever has a post in a dungeon: where they stand, what their wares
+    /// are for, and where the way to them begins.
+    pub fn with_dungeons(mut self, dungeons: &[Arc<Warren>]) -> Result<Books, String> {
+        crate::dungeon::people::check(dungeons, &self.quests)?;
+        let quests = self.quests.clone();
+        for (p, w, post) in crate::dungeon::people::keepers(dungeons, &quests) {
+            self.camps.push((p.id.clone(), post.at));
+            self.markets.insert(p.id.clone(), Market { levels: post.levels, capital: false });
+            let door = w.discovery_pins().next().map_or(post.at, |m| m.at);
+            self.homes.push(QuestHome { person: p.id.clone(), place: w.file().name.clone(), at: [door[0], door[2]], radius: 25. });
+        }
+        Ok(self)
+    }
+
     /// And how far those go who do not stay at their post.
     pub fn with_roams(self, folk: &crate::townsfolk::FolkSpec) -> Books {
         Books { roams: folk.roams(), ..self }

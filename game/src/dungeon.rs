@@ -40,10 +40,13 @@ pub(crate) mod fittings;
 pub mod gloom;
 pub mod keep;
 mod linen;
+pub mod people;
 pub(crate) mod sluice;
 mod stops;
 #[cfg(test)]
 mod survey;
+#[cfg(test)]
+mod ways_tests;
 pub mod thornwall;
 pub mod veyn;
 mod webs;
@@ -1581,6 +1584,11 @@ mod tests {
         let data = solvane_base::repo::data();
         let props = solvane_base::repo::game().join("assets/props");
         each_warren(|w| {
+            // A small cave that left the generator may still wear its theme.
+            let themed = w.hollow().is_some() || w.delve().is_some();
+            if themed && !data.join(format!("looks/dungeons/{}.json", w.id())).exists() {
+                return;
+            }
             let looks = DungeonLooks::load(&data.join("looks/dungeons"), w.id()).unwrap();
             let d = &looks.dressing;
             for (name, look) in &d.props {

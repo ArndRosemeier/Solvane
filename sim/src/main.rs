@@ -24,15 +24,20 @@
 //! combat-sim --class rogue --level 8 --foes 2           # one against two at once
 //! combat-sim --matrix --level 8 --foes 1..4             # every class against one to four
 //! combat-sim --class warrior --with cleric,wizard --foes 5 --every 6
+//! combat-sim --dungeon cinderwick_under_vaults          # every group of a place against every class alone
+//! combat-sim --matrix --level 8 --foes 2 --run 0.4      # does running away work?
 //! combat-sim --trades --level 8                         # every class against each trade beside a plain fighter
 //! ```
 //!
 //! --foes N or A..B, --every SECONDS (they come one after another), --with CLASS[,CLASS]
 //! (friends of the same level), --hands perfect|steady|clumsy, --focus weakest|nearest|helpers|strongest,
 //! --creature ID (repeatable: these creatures of bestiary.json instead of a family),
-//! --trade ID[,ID] (the first enemies have these trades of mob_trades.json, the others none), --run SHARE (they run below it).
+//! --trade ID[,ID] (the first enemies have these trades of mob_trades.json, the others none),
+//! --dungeon ID (a place of data/encounters or a small cave; a group's strongest enemy sets the player's level
+//! unless --level does), --run SHARE (they run below it).
 //! Groups meet in the room of `simulation.json`; `--room 0` is open ground.
 
+mod dungeon;
 mod groups;
 
 use solvane_rules::sheet::{parse_rank, parse_rarity};
@@ -46,6 +51,8 @@ struct Args {
     data: PathBuf,
     spec: DuelSpec,
     ilvl: Option<u32>,
+    /// `spec.level`, when the command line gives one.
+    level: Option<u32>,
     /// `spec.distance`, when the command line gives one.
     distance: Option<f32>,
     runs: u32,
@@ -84,6 +91,7 @@ fn parse() -> Result<Args, String> {
         (None, 200, false, (-2, 5), false, false);
     let mut group = groups::Options::default();
     let mut distance = None;
+    let mut level = None;
     let mut it = std::env::args().skip(1);
     while let Some(a) = it.next() {
         let mut val = || it.next().ok_or_else(|| format!("{a} needs a value"));
@@ -95,7 +103,10 @@ fn parse() -> Result<Args, String> {
             "--data" => data = PathBuf::from(val()?),
             "--class" => spec.class = val()?,
             "--race" => spec.race = val()?,
-            "--level" => spec.level = num(val()?)? as u32,
+            "--level" => {
+                spec.level = num(val()?)? as u32;
+                level = Some(spec.level);
+            }
             "--ilvl" => ilvl = Some(num(val()?)? as u32),
             "--gear" => spec.gear.rarity = parse_rarity(&val()?).map_err(|e| e.to_string())?,
             "--mob" => spec.family = val()?,
@@ -159,6 +170,7 @@ fn parse() -> Result<Args, String> {
         data,
         spec,
         ilvl,
+        level,
         distance,
         runs,
         matrix,
@@ -264,7 +276,7 @@ fn real_main() -> Result<(), String> {
         return print_sheets(&rules, &args.spec);
     }
     if args.group.asked() {
-        return groups::run(&rules, &args, started);
+        return groups::run(&rules, &args, args.level, started);
     }
     if args.matrix {
         return matrix(&rules, &args, started);

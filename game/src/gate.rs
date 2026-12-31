@@ -1114,8 +1114,10 @@ mod tests {
                 .map(|s| s["id"].as_str().unwrap().to_string())
                 .collect()
         };
-        let mut ways_in = ids("world/veridia/hollows.json", "sites");
-        ways_in.extend(ids("world/veridia/delves.json", "sites"));
+        let mut ways_in = vec![];
+        for book in ["world/veridia/hollows.json", "world/veridia/delves.json"] {
+            ways_in.extend(["sites", "own"].iter().flat_map(|list| ids(book, list)));
+        }
         ways_in.extend(
             [
                 "gnollcrag_warrens",

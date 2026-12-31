@@ -204,7 +204,7 @@ impl Stage {
         };
         let mut dungeons = {
             let unlit = continent.dungeons.iter().map(|w| wonders_file.suppressed_chambers_for(w.id()));
-            Dungeons::new(continent.clone(), land.built.dungeon_looks.clone(), unlit.collect())?
+            Dungeons::new(continent.clone(), land.built.dungeon_looks.clone(), unlit.collect(), land.built.cave_ways.clone())?
         };
         if let Some(feet) = rough {
             dungeons.prepare_start(feet)?;

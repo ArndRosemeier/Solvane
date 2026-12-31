@@ -1,0 +1,56 @@
+{
+ "camps": [
+  {
+   "id": "the_sunken_lens_room_2",
+   "name": "The Sunken Lens",
+   "at": [-1090.0, 5265.0],
+   "y": 11.268955,
+   "patrol": {
+    "route": [[0.0, 0.0], [2.616455, 11.808594], [4.2003174, 14.518066], [5.3154297, 17.330078], [5.96167, 20.246582], [6.055176, 21.83789]],
+    "pause_s": [2.0, 6.0],
+    "floors": [11.200478, 11.334354, 11.336256, 11.291021, 11.236267, 11.174981]
+   },
+   "mobs": [{"creature": "lens_ward", "level": 9, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
+  },
+  {
+   "id": "the_sunken_lens_room_3",
+   "name": "The Sunken Lens",
+   "at": [-1128.8047, 5277.8394],
+   "y": 11.268955,
+   "mobs": [
+    {"creature": "lens_ward", "level": 11, "at": [0.9319544, 0.7559505], "yaw_deg": 140.95293, "role": "folk"},
+    {"creature": "lens_ward", "level": 11, "at": [-0.9319544, -0.7559505], "yaw_deg": 140.95293, "role": "folk"}
+   ]
+  },
+  {
+   "id": "the_sunken_lens_guardian",
+   "name": "The Sunken Lens",
+   "at": [-1082.2897, 5299.798],
+   "y": 11.268955,
+   "mobs": [{"creature": "saar_the_lamplighter", "level": 12, "at": [0.0, 0.0], "yaw_deg": -173.69629, "role": "folk"}]
+  },
+  {
+   "id": "the_sunken_lens_room_5",
+   "name": "The Sunken Lens",
+   "at": [-1058.0, 5266.0],
+   "y": 11.268955,
+   "patrol": {
+    "route": [
+     [0.0, 0.0],
+     [-5.383667, 7.491211],
+     [-6.4265137, 10.962402],
+     [-7.78833, 14.203613],
+     [-9.469482, 17.216309],
+     [-11.469482, 19.999023],
+     [-14.357544, 23.054688]
+    ],
+    "pause_s": [2.0, 6.0],
+    "floors": [11.229361, 11.338107, 11.313151, 11.215064, 11.277525, 11.181427, 11.107237]
+   },
+   "mobs": [
+    {"creature": "lens_ward", "level": 10, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
+    {"creature": "furnace_echo", "level": 10, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
+   ]
+  }
+ ]
+}
