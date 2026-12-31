@@ -45,6 +45,7 @@ mod mariner;
 mod sunken_lens;
 mod mill_race;
 mod mint;
+mod night_shift;
 mod quarry;
 mod relics;
 mod room;
@@ -62,8 +63,10 @@ mod water_clock;
 mod sea_cliff;
 mod briarjaw;
 mod greybough;
+mod korrath;
 mod split_tooth;
 mod wild;
+mod timekeeper;
 mod works;
 mod false_silver;
 mod wreckers;
@@ -75,7 +78,7 @@ pub(in crate::dungeon) use forms::hoop;
 // What the doors are made of (`delves/leaves.rs`).
 pub(in crate::dungeon) use roots::bark;
 pub(in crate::dungeon) use wild::{red_silk, silk, web};
-pub(in crate::dungeon) use works::{rope, wooden};
+pub(in crate::dungeon) use works::{cord, rope, wooden};
 use forms::{beam, boss, root, shard, spike, toadstool, turned};
 
 #[derive(Clone, Debug, Deserialize)]
@@ -300,6 +303,8 @@ pub enum EntranceStyle {
     Boiler,
     /// The furnace that breathes, and the coiners' press ([`mint`]).
     Mint,
+    /// The engine that stands under water ([`night_shift`]).
+    Dynamo,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -312,6 +317,8 @@ pub enum EntranceStyle {
     WolfDen,
     /// The old bear under the dead tree ([`greybough`]).
     BearDen,
+    /// The beasts' pool under the basalt ([`korrath`]).
+    BasaltSump,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
     /// The hulls under the Mist Ferry ([`ferry`]).
@@ -389,6 +396,7 @@ pub(super) fn built(
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mint => art = mint::prepare(works::Works::new(w, "rubble", 3., batches, lamps, solids))?,
+        EntranceStyle::Dynamo => art = night_shift::prepare(works::Works::new(w, "mossy_flags", 3., batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
@@ -401,6 +409,7 @@ pub(super) fn built(
         EntranceStyle::Silkroot => art = silkroot::prepare(works::Works::new(w, "bedded_limestone", 4., batches, lamps, solids))?,
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::BearDen => art = greybough::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids), land)?,
+        EntranceStyle::BasaltSump => art = korrath::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids), land)?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
@@ -498,12 +507,14 @@ pub(super) fn prepare(
             | EntranceStyle::BellHouse
             | EntranceStyle::Boiler
             | EntranceStyle::Mint
+            | EntranceStyle::Dynamo
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
             | EntranceStyle::Silkroot
             | EntranceStyle::WolfDen
             | EntranceStyle::BearDen
+            | EntranceStyle::BasaltSump
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide

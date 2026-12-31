@@ -19,6 +19,7 @@ fn valve(foes: Option<f32>) -> HazardZone {
         active_frac: 0.23,
         damage_per_tick: 6.0,
         foes_per_tick: foes,
+        push: None,
         escape_at: [4.0, 0.0, 6.0],
     }
 }

@@ -416,9 +416,9 @@ The rangers mark the way down by the scraps of red cloth the gnolls tie at every
 
 Griffins are hatched knowing how to do almost everything except land. The Pineward griffins leave their first jumps on the crag above Split-Tooth, where the ravine is only deep enough to teach a lesson, and those that pass go on to the Shelf, where the sea cliff is four hundred metres high and there is time to think. It is a string of ledges and nest caves in pale limestone, orange with lichen, with old branches run out over the edge. The branches are worn smooth in the middle, where thirty centuries of claws have changed their minds.
 
-The Pineward Rangers have had a hide there since 540 AS, a bench, and a plank with every fledgling's name burned into it. They will tell you that they do not interfere. In 609 one chick fell off the lower shelf four times in a week, and was carried back up four times by the same ranger, who gave her the name that is on the plank. Not Again has grown to a full griffin. She has the highest nest, she has three eggs in it, and she has not forgiven anybody for the lifts.
+The Pineward Rangers have had a hide there since 540 AS, a bench, and a plank with every fledgling's name burned into it. They will tell you that they do not interfere. In 609 one chick fell off the lower shelf four times in a week, and was carried back up four times by the same ranger, who gave her the name that is on the plank. Not Again has grown to a full griffin. She has the highest nest, she has three eggs in it, and she has not forgiven anybody for the lifts. The sling they carried her in still hangs in a room inside the rock, behind a wall that the rangers would rather you did not lean on.
 
-A griffin's primary feather fetches four silver in Valenport, and an egg a good deal more. Since the summer a climber named Corin Halfrope has been working up the ledges with his friends. The wind on the Shelf is a poor friend to thieves. It is a schoolmaster, and it has begun to take an interest in their form.
+A griffin's primary feather fetches four silver in Valenport, and an egg a good deal more. Since the summer a climber named Corin Halfrope has been working up the ledges with his friends. They hold the feather cave, the griffins hold the old nest across the cliff from it, and the two parties meet on the flying school between them, several times a day and never politely. The wind on the Shelf is a poor friend to thieves. It is a schoolmaster, and it has begun to take an interest in their form.
 
 > I was told that the view would take my breath away. It was the last ten metres of the climb. The view merely looked on.
 
@@ -967,6 +967,19 @@ The market tells its own time since 588 AS. Before that every Cartel kept its ow
 Those doors are open now. The nine embassies on the Circle each keep a gate that takes anyone to their capital and back for nothing, which makes Cinderwick the one city in the world where a traveller can reach every other for free. The Cartels are still working out how to charge for it. Meanwhile the town goes on as it always has. The beach hands on Salvage Beach fight the Cartel over the old galley the Good Aunt, the night shift's great wheel at Last Shift Works still turns with nobody to clock it out, and under the market the city's drains go down further than anyone has measured. We call them the Underways, and they are where most young adventurers of Cinderwick learn their trade.
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
+
+### The Drowned Dynamo {#drowned_dynamo}
+*An engine house north of Cinderwick · under water since 598 AS*
+
+Last Shift Works made light. The great wheel on the hill turned a shaft, the shaft went down through a hundred feet of rock, and at the bottom stood an engine of copper and bronze that lit the quays of Cinderwick from one end to the other. Eighteen hands minded it by night. The nineteenth of them was a clock.
+
+The shift had built it themselves, out of a flywheel, a boiler and what the smithy threw away. It could haul a pump rod and it was never late. They called it Old Overtime. It punched their cards, and when the soup came down it stopped its own wheel so that everyone could eat, and stood there until the bowls were empty. The girl who carried the soup brought a bowl for it as well.
+
+In 598 AS the sea found a way into the lower gallery. The charge hand rang the owners at the second bell. The owners said to keep her turning, because the Cartels paid by the hour of light. There is a letter that says all hands are to remain at their posts until relieved, and under it, in pencil, that relief will not be sent. Eighteen tags still hang on the rack by the clock. The light on the quays went out at a quarter to five.
+
+The engine never stopped. Current runs through the black water every few breaths, and the eighteen stand in it and mind her, and do not seem to notice. Old Overtime keeps the time for them. Nobody has clocked out, so it is still the same night.
+
+> I asked my guide why the clock does not simply stop. She said that he does, now and then, for as long as it takes to eat a bowl of soup. That was when she ran.
 
 ### The Blind Mint {#the_blind_mint}
 *A coiners' cave in the Ember Terraces · in use since 572 AS*

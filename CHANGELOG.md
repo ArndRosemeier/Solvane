@@ -8,6 +8,30 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Sunken Lens: the mirrors round the great lens are of polished bronze, its glass is greener, and the keeper's bed and shelf no longer
   stick in the rock.
 
+## 1.193 (2026-12-31)
+
+- The Griffin Shelf (level 11 to 14, north-west of Oakhaven) is reworked. Halfrope's thieves hold the feather cave, the griffins hold an old nest across the cliff, and they fight over the flying school between them. Kill one of either side and the other lets you be.
+- Two ways lead up to the crown: through the thieves' cave, or outside along the grass. On open ledges the wind takes hold of you: when the grass lies down, a gust is coming. Below the school is a ledge that catches whoever it throws off.
+- Two hidden rooms of the rangers, and a way in behind Halfrope's back. The bar of the crown way is hauled up right beside the door.
+- For other dungeons: gusts of wind (`docs/dungeons/steam.md`).
+
+## 1.192 (2026-12-31)
+
+- The Drowned Dynamo (level 10 to 15, on Shift Path north of Last Shift Works) made anew. Eighteen went down for one night shift and nobody clocked out: the dead still mind an engine that stands in black water. Current runs through that water every few breaths. The cables spit first, so get up on the stone, and leave the dead standing in it: it hits them harder than you.
+- Three ways lead to Old Overtime: the charge hand's key, a barred relief door that everybody hears you break, and one that somebody walled up. Two more rooms nobody told the shift about. Old Overtime still stops when it is time for soup.
+- Tivik tells the story of the place, and *Clocking Off* has new directions.
+- For other dungeons: a `vent` of kind `current` for any pool, and the enemy trade `lineman`.
+
+## 1.191 (2026-12-31)
+
+- **The Shattered Sump of Korrath is a new place** (level 14 to 17, on the Bloodsteppe). The beasts of the steppe lie round a pool
+  in the cool under the basalt: lions, a hyena, a honey badger, each at the foot of its own broken columns and each for itself.
+  Blood draws them. Where one dies the next one comes, alone, and roars or laughs as it sets out; while it feeds it hardly notices
+  anybody. At the bottom, by the red light, stands everything that ever looked at the Basalt Matriarch. Her long stare finds only
+  eyes: turn your back on her.
+- Two places are hidden there, there is a second way in from the west, and from one ledge one can jump into the pool.
+- Lions roar and hyenas laugh from afar.
+
 ## 1.190 (2026-12-31)
 
 - **The Mist Ferry Cellars are made anew** (level 13 to 16, at the old slip north of Wayfarer's Rest). The rooms are the hulls of old ferries sunk

@@ -875,8 +875,8 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
             let tone = match word {
-                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Drops | Wakes | Pipes | FliesOn => Tone::Taken,
-                Searches | CalmsDown | Leaves | Slackens | Stirs | Strains => Tone::Quiet,
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn => Tone::Taken,
+                Searches | CalmsDown | Leaves | Feeds | Slackens | Stirs | Strains => Tone::Quiet,
             };
             let rules = host.rules();
             let family = host.mob(*by).and_then(|m| rules.family(m.family(rules)?).ok());
@@ -1249,6 +1249,12 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         }
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Steam) => {
             return Some(("It hisses! Step off the valve.".into(), Tone::Notice));
+        }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Gust) => {
+            return Some(("The grass lies down. A gust is coming: lean into it, or get off the grass.".into(), Tone::Notice));
+        }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Current) => {
+            return Some(("The cables spit! Get out of the water.".into(), Tone::Notice));
         }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((

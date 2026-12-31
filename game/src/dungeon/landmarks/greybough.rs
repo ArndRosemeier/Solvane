@@ -116,7 +116,7 @@ fn print(m: &mut Mesh, at: Vec3, ahead: Vec3, size: f32) -> EngineResult<()> {
 }
 
 /// The tracks of one walking from `from` to `to`, where the ground is level enough.
-fn tracks(m: &mut Mesh, [from, to]: [Vec3; 2], size: f32, ground: impl Fn(Vec3) -> Option<Vec3>) -> EngineResult<()> {
+pub(super) fn tracks(m: &mut Mesh, [from, to]: [Vec3; 2], size: f32, ground: impl Fn(Vec3) -> Option<Vec3>) -> EngineResult<()> {
     let run = (to - from).with_y(0.);
     let ahead = run.normalize();
     let side = Y.cross(ahead);

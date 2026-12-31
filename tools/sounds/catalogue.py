@@ -138,6 +138,8 @@ S("voice/boar_death", "a wild boar dying, a long squeal that fades into a wheeze
 
 S("voice/bear_growl", "a large bear growling, a single deep rumbling growl", 3, cap=1.8, level=-20, end=VOICE)
 S("voice/bear_roar", "a large bear roaring in anger, a single mighty roar", 3, cap=2.2, level=-18, end=VOICE)
+S("voice/lion_roar", "a male lion roaring deep in a large cave, one long rolling roar that ends in grunts", 3, cap=3.4, level=-18, end=VOICE)
+S("voice/hyena_laugh", "a single spotted hyena whooping and then giggling, in a cave, some way off", 3, cap=2.8, level=-18, end=VOICE)
 S("voice/bear_hurt", "a large bear bellowing in pain, a single short deep bellow", 3, cap=1.4, level=-19, end=VOICE)
 S("voice/bear_death", "a large bear dying, a deep groaning moan that fades", 2, cap=2.6, level=-20, end=VOICE)
 
@@ -407,6 +409,10 @@ SPLIT("ambience/pick", "a miner's iron pick striking hard rock in a tunnel, sepa
 S("ambience/war_gong", "a huge bronze war gong struck once with a heavy padded beater, a deep swelling shimmering roar that slowly dies away", 2, cap=7.0, level=-19, end=TONE, tail_db=-50.0)
 S("ambience/steam_hiss", "a thin sharp hiss of steam starting to leak from an old iron valve, the valve rattling faster and faster, rising for two seconds", 2, cap=2.4, level=-24, end=TONE, tail_db=-46.0)
 S("ambience/steam_blow", "a heavy iron safety valve blowing off, one loud dense roaring blast of white steam for two seconds, then it shuts with a clank and the last steam sighs away", 2, cap=3.6, level=-20, tail_db=-48.0)
+S("ambience/gust_rises", "wind rising on a bare mountain ledge, dry grass beginning to hiss and rattle and a low whistle in the rocks climbing for three seconds", 2, cap=3.6, level=-24, end=TONE, tail_db=-46.0)
+S("ambience/gust_blows", "one hard gust of wind tearing over a high cliff ledge, a loud rushing roar with dry grass lashing for three seconds, then it drops away", 2, cap=4.2, level=-20, tail_db=-48.0)
+S("ambience/current_spit", "loose electric cable ends spitting and crackling, dry sharp sparks that come faster and faster, with a rising electric hum, for three seconds", 2, cap=3.2, level=-23, end=TONE, tail_db=-46.0)
+S("ambience/current_run", "a powerful electric current running through water in a large stone hall, a deep loud buzzing hum with violent crackling arcs and hissing water for three seconds, then it cuts out with a thump", 2, cap=4.0, level=-20, tail_db=-48.0)
 S("ambience/geyser", "a geyser erupting, a deep rumble and then a great roaring rush of water and steam into the air, dying down to pattering drops", 2, cap=9.0, level=-22, tail_db=-50.0)
 S("ambience/cold_breath", "a sudden gust of icy mountain wind blowing out of a deep cave with one huge slow breath behind it and fine snow hissing over stone, swelling and dying away", 2, cap=7.5, level=-22, tail_db=-50.0)
 LOOP("ambience/palace_works", "the works of a huge old tower clock heard from inside its quiet hall, large brass wheels ticking slowly and softly, one deep mellow tick each second, gentle and drowsy, no bell", 1, level=-29, stereo=False)

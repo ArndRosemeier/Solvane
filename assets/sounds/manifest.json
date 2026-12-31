@@ -326,6 +326,38 @@
    "take": "ambience/cookpot.t1",
    "mode": "loop"
   },
+  "ambience/current_run_1.ogg": {
+   "seconds": 3.96,
+   "peak_db": -11.6,
+   "rms_db": -26.8,
+   "prompt": "The sound of a powerful electric current running through water in a large stone hall, a deep loud buzzing hum with violent crackling arcs and hissing water for three seconds, then it cuts out with a thump, no voices, no music",
+   "take": "ambience/current_run.t1",
+   "mode": "one"
+  },
+  "ambience/current_run_2.ogg": {
+   "seconds": 3.985,
+   "peak_db": -12.7,
+   "rms_db": -27.7,
+   "prompt": "The sound of a powerful electric current running through water in a large stone hall, a deep loud buzzing hum with violent crackling arcs and hissing water for three seconds, then it cuts out with a thump, no voices, no music",
+   "take": "ambience/current_run.t2",
+   "mode": "one"
+  },
+  "ambience/current_spit_1.ogg": {
+   "seconds": 3.2,
+   "peak_db": -7.4,
+   "rms_db": -29.2,
+   "prompt": "The sound of loose electric cable ends spitting and crackling, dry sharp sparks that come faster and faster, with a rising electric hum, for three seconds, no voices, no melody, no music",
+   "take": "ambience/current_spit.t1",
+   "mode": "one"
+  },
+  "ambience/current_spit_2.ogg": {
+   "seconds": 2.997,
+   "peak_db": -7.3,
+   "rms_db": -29.6,
+   "prompt": "The sound of loose electric cable ends spitting and crackling, dry sharp sparks that come faster and faster, with a rising electric hum, for three seconds, no voices, no melody, no music",
+   "take": "ambience/current_spit.t2",
+   "mode": "one"
+  },
   "ambience/drip_1.ogg": {
    "seconds": 0.508,
    "peak_db": -5.1,
@@ -484,6 +516,38 @@
    "rms_db": -35.1,
    "prompt": "The sound of one single long pure high note of a glass harmonica, a wet finger on a crystal rim, swelling very softly out of silence and slowly fading away, no other notes, no noise, no voices, no melody, no music",
    "take": "ambience/glass_rim.t3",
+   "mode": "one"
+  },
+  "ambience/gust_blows_1.ogg": {
+   "seconds": 3.301,
+   "peak_db": -9.4,
+   "rms_db": -25.3,
+   "prompt": "The sound of one hard gust of wind tearing over a high cliff ledge, a loud rushing roar with dry grass lashing for three seconds, then it drops away, no voices, no music",
+   "take": "ambience/gust_blows.t1",
+   "mode": "one"
+  },
+  "ambience/gust_blows_2.ogg": {
+   "seconds": 3.032,
+   "peak_db": -10.2,
+   "rms_db": -24.9,
+   "prompt": "The sound of one hard gust of wind tearing over a high cliff ledge, a loud rushing roar with dry grass lashing for three seconds, then it drops away, no voices, no music",
+   "take": "ambience/gust_blows.t2",
+   "mode": "one"
+  },
+  "ambience/gust_rises_1.ogg": {
+   "seconds": 3.356,
+   "peak_db": -13.7,
+   "rms_db": -30.7,
+   "prompt": "The sound of wind rising on a bare mountain ledge, dry grass beginning to hiss and rattle and a low whistle in the rocks climbing for three seconds, no voices, no melody, no music",
+   "take": "ambience/gust_rises.t1",
+   "mode": "one"
+  },
+  "ambience/gust_rises_2.ogg": {
+   "seconds": 3.416,
+   "peak_db": -15.7,
+   "rms_db": -31.0,
+   "prompt": "The sound of wind rising on a bare mountain ledge, dry grass beginning to hiss and rattle and a low whistle in the rocks climbing for three seconds, no voices, no melody, no music",
+   "take": "ambience/gust_rises.t2",
    "mode": "one"
   },
   "ambience/lava_1.ogg": {
@@ -8860,6 +8924,54 @@
    "rms_db": -21.7,
    "prompt": "The sound of a man shouting a fierce wordless war cry, a single short roar, no words, no speech, no music",
    "take": "voice/human_m_shout.t3",
+   "mode": "one"
+  },
+  "voice/hyena_laugh_1.ogg": {
+   "seconds": 2.8,
+   "peak_db": -9.8,
+   "rms_db": -24.0,
+   "prompt": "The sound of a single spotted hyena whooping and then giggling, in a cave, some way off, no words, no speech, no music",
+   "take": "voice/hyena_laugh.t1",
+   "mode": "one"
+  },
+  "voice/hyena_laugh_2.ogg": {
+   "seconds": 2.8,
+   "peak_db": -9.0,
+   "rms_db": -25.1,
+   "prompt": "The sound of a single spotted hyena whooping and then giggling, in a cave, some way off, no words, no speech, no music",
+   "take": "voice/hyena_laugh.t2",
+   "mode": "one"
+  },
+  "voice/hyena_laugh_3.ogg": {
+   "seconds": 2.249,
+   "peak_db": -12.9,
+   "rms_db": -24.0,
+   "prompt": "The sound of a single spotted hyena whooping and then giggling, in a cave, some way off, no words, no speech, no music",
+   "take": "voice/hyena_laugh.t3",
+   "mode": "one"
+  },
+  "voice/lion_roar_1.ogg": {
+   "seconds": 3.4,
+   "peak_db": -13.0,
+   "rms_db": -21.7,
+   "prompt": "The sound of a male lion roaring deep in a large cave, one long rolling roar that ends in grunts, no words, no speech, no music",
+   "take": "voice/lion_roar.t1",
+   "mode": "one"
+  },
+  "voice/lion_roar_2.ogg": {
+   "seconds": 3.4,
+   "peak_db": -10.4,
+   "rms_db": -22.2,
+   "prompt": "The sound of a male lion roaring deep in a large cave, one long rolling roar that ends in grunts, no words, no speech, no music",
+   "take": "voice/lion_roar.t2",
+   "mode": "one"
+  },
+  "voice/lion_roar_3.ogg": {
+   "seconds": 3.4,
+   "peak_db": -9.0,
+   "rms_db": -25.1,
+   "prompt": "The sound of a male lion roaring deep in a large cave, one long rolling roar that ends in grunts, no words, no speech, no music",
+   "take": "voice/lion_roar.t3",
    "mode": "one"
   },
   "voice/monster_death_1.ogg": {
