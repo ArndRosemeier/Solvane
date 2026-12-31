@@ -261,7 +261,7 @@ impl FarLife {
 pub fn spot_slot(host: &Host, camp: usize, variant: usize) -> ([f32; 3], f32, f32) {
     if let Some(p) = host.patrol(camp) {
         if let Some(offset) = p.slot_offset(variant) {
-            let speed = if host.camp_asleep(camp) || p.standing(host.time_s()) {
+            let speed = if (host.camp_asleep(camp) && !p.walks_unseen) || p.standing(host.time_s()) {
                 0.0
             } else {
                 p.walk_mps

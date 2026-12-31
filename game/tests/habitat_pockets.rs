@@ -47,6 +47,7 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
         beat: None,
         starter: false,
         window: None,
+        crosses: false,
         poses_as: None,
         perches: Vec::new(),
         roam: Vec::new(),
