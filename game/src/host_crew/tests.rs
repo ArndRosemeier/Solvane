@@ -224,7 +224,8 @@ fn the_bell_calls_the_next_watch_and_nobody_comes_without_it() {
         d.run(1.);
     }
     assert_eq!(d.told.iter().filter(|w| **w == CrewWord::Rings).count(), 2, "nobody is left to strike it");
-    assert!(out(&d, Task::Hunt).is_empty() && out(&d, Task::Round).is_empty());
+    // (Those who died out there are never told that it is over.)
+    assert!(d.tasks().iter().all(|t| !matches!(t, Task::Hunt | Task::Round)), "{:?}", d.tasks());
 }
 
 /// Three households along a street that runs west to east, each 8 m back from it.
