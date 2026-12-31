@@ -7,6 +7,7 @@ and Death (it caves in), then writes game/assets/creatures/<name>.glb. After tha
 line in `sources` of data/mobs.json and one in data/looks/creatures.json.
 """
 import json
+import math
 import struct
 import sys
 from pathlib import Path
@@ -46,6 +47,8 @@ def write(path, gltf, data):
 
 
 def body(gltf, data, name, clips):
+    """`clips`: keys of (seconds, wide, high), and after them where it is moved to (m) and how
+    far it is turned (degrees about its own z), where a clip does that."""
     nodes = [n for n in gltf["nodes"] if "mesh" in n]
     if len(nodes) != 1 or {"translation", "rotation", "scale", "matrix"} & nodes[0].keys():
         raise SystemExit("thing_body: the prop has to be one mesh that lies at its own origin")
@@ -71,9 +74,17 @@ def body(gltf, data, name, clips):
     for clip, keys in clips.items():
         at = add("SCALAR", 5126, len(keys), struct.pack(f"<{len(keys)}f", *[k[0] for k in keys]),
                  min=[0.0], max=[float(keys[-1][0])])
-        size = add("VEC3", 5126, len(keys), b"".join(struct.pack("<3f", wide, high, wide) for _, wide, high in keys))
-        gltf["animations"].append({"name": clip, "samplers": [{"input": at, "output": size, "interpolation": "LINEAR"}],
-                                   "channels": [{"sampler": 0, "target": {"node": 1, "path": "scale"}}]})
+        tracks = [("scale", "VEC3", [(k[1], k[2], k[1]) for k in keys])]
+        if len(keys[0]) > 3:
+            half = [math.radians(k[4]) / 2 for k in keys]
+            tracks.append(("translation", "VEC3", [k[3] for k in keys]))
+            tracks.append(("rotation", "VEC4", [(0, 0, math.sin(a), math.cos(a)) for a in half]))
+        made = {"name": clip, "samplers": [], "channels": []}
+        for i, (path, kind, values) in enumerate(tracks):
+            out = add(kind, 5126, len(keys), b"".join(struct.pack(f"<{len(v)}f", *v) for v in values))
+            made["samplers"].append({"input": at, "output": out, "interpolation": "LINEAR"})
+            made["channels"].append({"sampler": i, "target": {"node": 1, "path": path}})
+        gltf["animations"].append(made)
 
 
 def main(prop, name):

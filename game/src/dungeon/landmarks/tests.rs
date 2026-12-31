@@ -450,6 +450,10 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 (_, None) => height(x, z),
             };
             assert!(!w.by_lava(x, y, z, 0.5), "{} stands in lava", camp.id);
+            // The lid of a log boat lies on its boat.
+            if mob.creature == "barrow_boat" {
+                continue;
+            }
             solid_free(&camp.id, Vec3::new(x, y + 1., z));
         }
         if let Some(patrol) = &camp.patrol {

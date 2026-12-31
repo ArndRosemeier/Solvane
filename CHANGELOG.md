@@ -3,11 +3,23 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.177 (2026-12-31)
+## next
 
 - Old Mariner's Barrow (level 6 to 9, east of Millwright's Crossing) is made anew. Every captain lies in a chamber of white chalk under his own ship, turned over, with his crew's bones on the rowing benches. When he pipes, one of them gets up. When he falls, they all fall with him.
 - Two ways lead to Bosun Haldrick, each with a captain of its own. There are three hidden places, and a ship's cat that wants to be left alone.
 - Graves can have a captain now, in any dungeon. A false wall can be given away by a cat's paw prints.
+
+## 1.177 (2026-12-31)
+
+- **Barrow-Hill near Brambleford is a new place** (level 6 to 9, 890 m west of the town). Two households of the dead lie in it now.
+  Ulwen's people have their street of log boats, and the Seated Wife has a wagon road, a larger wagon house and a house for her
+  drovers. Both ways meet under the oak.
+- The log boats have lids. Hurry past one, or fight beside it, and somebody knocks from inside; three seconds later the lid
+  slides off. Sneak and they sleep on. Break the lid first and it stays shut for good.
+- The dead have drovers who swing hard, and a lamp-bearer who hexes. The two lights that few weapons could hurt no longer stand
+  on the way under the oak.
+- New hidden places there: the room where the list is kept, a room laid for the halflings, and the robber's own way in from the
+  north side of the hill, with his camp.
 
 ## 1.176 (2026-12-31)
 

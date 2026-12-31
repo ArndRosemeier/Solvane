@@ -13,7 +13,7 @@ For creatures without a mind: something that enemies come out of, and that one c
 }]
 ```
 
-- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen) or `loose_wall` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
+- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen), `barrow_boat` (the lid of a log boat) or `loose_wall` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
 - **`from`** is the lowest monster density at which it is there: `low` (the default), `normal` or `high`. So density changes how many there are, never what comes out of one.
 - **`wakes_m`**, 1.5 to 20: somebody this near wakes it, if nothing is in between. Whoever sneaks gets nearer. A noise in earshot (`Host::raise_alarm`, for example blows on a door) wakes it too.
 - **`broods`**: who comes out, those of one list together, one to three. The next list follows after 12 s while somebody is about, but never more than three are out at once.
@@ -52,6 +52,6 @@ Give more of them a `from` of `normal` and `high`, so that density changes how m
 
 ## Another kind
 
-**Another thing** (a hive, a coffin): `python3 tools/creatures/thing_body.py <prop> creature_<name>` makes its body from a prop of the game. Then give it a line in `sources` of `data/mobs.json`, `data/fx.json` and `data/sounds.json`, and in `data/looks/creatures.json`. `tools/creatures/loose_wall.py` builds the wall. `tools/creatures/shrouded.py` builds a body in linen from nothing. Its pictures must be PNG or JPEG: Engine refuses WebP in a `.glb`, and no fast test sees it. It needs a portrait too (`game/ui/img/portraits/creatures/<glb>.webp`).
+**Another thing** (a hive, a coffin): `python3 tools/creatures/thing_body.py <prop> creature_<name>` makes its body from a prop of the game. Then give it a line in `sources` of `data/mobs.json`, `data/fx.json` and `data/sounds.json`, and in `data/looks/creatures.json`. `tools/creatures/loose_wall.py` builds the wall. `tools/creatures/shrouded.py` builds a body in linen from nothing, `tools/creatures/barrow_lid.py` a lid that slides off the boat under it ([Barrow-Hill](barrow_hill.md#the-boats)). Its pictures must be PNG or JPEG: Engine refuses WebP in a `.glb`, and no fast test sees it. It needs a portrait too (`game/ui/img/portraits/creatures/<glb>.webp`).
 
 The numbers are in `data/ai.json` under `nests`.

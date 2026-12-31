@@ -1,11 +1,13 @@
 //! Barrow-Hill: houses of bog oak for the dead, their log boats, the wagon
 //! they were brought on, the oak that grew down through the roof, and the
-//! green lights that have burned since.
+//! green lights that have burned since. The lids of the boats that somebody
+//! gets out of are creatures (`barrow_boat`), so they move and break.
 use super::forms::dimmed;
 use super::hewn::{axes, block, posed, SPLIT};
 use super::room::Room;
-use super::works::{decking, foot_along, jar, roof_over, rope, Works};
+use super::works::{decking, foot_along, jar, roof_over, rope, Foot, Works};
 use super::*;
+use solvane_areas::dungeon::Fitting;
 use solvane_areas::noise::Rng;
 
 /// Oak a thousand years in the bog.
@@ -28,18 +30,45 @@ fn green_bronze() -> Color {
 /// What burns in the dead's bowls.
 const CORPSE_LIGHT: [u8; 3] = [92, 255, 176];
 
+/// A boat in the world: its room, x and z, and the way it lies. The lid goes to its +x side.
+type Berth = (&'static str, [f32; 2], f32);
+/// The boats that somebody gets out of (`nests` of `data/encounters/barrow_hill.json`).
+const BOATS: [Berth; 12] = [
+    ("offering_house", [-283.6, -1049.], -50.),
+    ("long_house", [-314., -1060.1], 60.),
+    ("long_house", [-329., -1049.6], -90.),
+    ("long_house", [-337.5, -1060.8], 100.),
+    ("long_house", [-320.5, -1050.4], -80.),
+    ("cart_house", [-312.5, -1101.5], 40.),
+    ("yoke_house", [-350., -1112.5], -180.),
+    ("yoke_house", [-344., -1115.5], 70.),
+    ("bog_eye", [-370.5, -1089.], -140.),
+    ("chiefs_house", [-416.5, -1056.2], -60.),
+    ("chiefs_house", [-414.5, -1071.6], 60.),
+    ("chiefs_house", [-428., -1056.5], -120.),
+];
+/// Those who sleep on, under no lid at all.
+const ASLEEP: [Berth; 2] = [("long_house", [-337., -1051.], -110.), ("chiefs_house", [-431.5, -1070.], 130.)];
+/// The wagon of the Seated Wife.
+const WAGON: Berth = ("cart_house", [-319., -1105.], -100.);
+/// How much room a boat, its lid and whoever gets out of it need all round, m.
+const BOAT_M: f32 = 3.1;
+
 pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     mouth(&mut k)?;
-    for (id, every) in [("offering_house", 4.2), ("long_house", 4.4), ("cart_house", 4.6), ("bog_eye", 4.6), ("chiefs_house", 4.8)] {
+    let houses = [("offering_house", 4.2), ("long_house", 4.4), ("cart_house", 4.6), ("yoke_house", 4.8), ("bog_eye", 4.6), ("chiefs_house", 4.8)];
+    for (id, every) in houses {
         bents(&mut k, id, every)?;
     }
-    for (id, most) in [("long_house", 6), ("chiefs_house", 4)] {
-        boats(&mut k, id, most)?;
-    }
-    for (id, n) in [("offering_house", 5), ("long_house", 9), ("root_hall", 7), ("bog_eye", 5), ("chiefs_house", 9)] {
+    boats(&mut k)?;
+    let lit = [("offering_house", 5), ("long_house", 9), ("cart_house", 6), ("yoke_house", 5), ("root_hall", 7), ("bog_eye", 5), ("chiefs_house", 9)];
+    for (id, n) in lit {
         bowls(&mut k, id, n)?;
     }
     offerings(&mut k)?;
+    yokes(&mut k)?;
+    tally(&mut k)?;
+    guests(&mut k)?;
     wagon(&mut k)?;
     oak(&mut k)?;
     idols(&mut k)?;
@@ -157,7 +186,11 @@ fn wattle(m: &mut Casting, a: Vec3, b: Vec3, high: f32, rng: &mut Rng) -> Engine
         });
         root(&mut m.enamel, path, 0.1, dimmed(withy(), rng.range([0.6, 1.1])))?;
     }
-    m.stops.push(((a + b) * 0.5 + Y * high * 0.5, Vec3::new(0.12 + run.x.abs() * 0.5, high * 0.5, 0.12 + run.z.abs() * 0.5)));
+    // In four pieces, or one that runs askew would fill the corner before it.
+    for i in 0..4 {
+        let mid = a + run * ((i as f32 + 0.5) / 4.);
+        m.stops.push((mid + Y * high * 0.5, Vec3::new(0.12 + run.x.abs() / 8., high * 0.5, 0.12 + run.z.abs() / 8.)));
+    }
     Ok(())
 }
 
@@ -224,31 +257,28 @@ fn dead(clip: &str, at_s: f32) -> EngineResult<Mesh> {
     Ok(m)
 }
 
-/// Log boats with their dead, head to the wall's far end.
-fn boats(k: &mut Works, id: &str, most: usize) -> EngineResult<()> {
-    let room = k.room(id)?;
-    let feet: Vec<_> = (k.feet(&room, 18, 1.5, 4.3).into_iter())
-        .filter(|f| f.out.x.abs() > 0.6)
-        .step_by(2)
-        .take(most)
-        .collect();
+/// The hulls, and the dead who sleep on in two of them, head to the far end.
+fn boats(k: &mut Works) -> EngineResult<()> {
     let mut hull = Casting::default();
     log_boat(&mut hull.enamel, 3.)?;
     for z in [-0.9, 0.9] {
         trunk(&mut hull.enamel, Vec3::new(-0.62, 0.02, z), Vec3::new(0.62, 0.02, z), 0.12, bog_oak())?;
     }
+    // What they lay on: a mat of withies, and a block under the head.
+    for i in 0..7 {
+        let x = -0.3 + 0.1 * i as f32;
+        let y = 0.17 + x * x * 0.6;
+        beam(&mut hull.enamel, Vec3::new(x, y, -1.15), Vec3::new(x * 0.9, y + 0.02, 1.2), 0.07, dimmed(withy(), 0.6 + 0.07 * (i % 3) as f32))?;
+    }
+    beam(&mut hull.enamel, Vec3::new(-0.28, 0.26, -1.1), Vec3::new(0.28, 0.26, -1.1), 0.15, dimmed(bog_oak(), 1.7))?;
     hull.stops.push((Y * 0.36, Vec3::new(0.62, 0.36, 1.5)));
-    // Beside the wall, not end on to it.
-    let places: Vec<Place> = (feet.iter())
-        .enumerate()
-        .map(|(i, f)| {
-            let p = f.place(&room);
-            p.with_yaw_deg(p.yaw_degrees + 90. + [6., -9., 4.][i % 3])
-        })
-        .collect();
+    let mut places = vec![];
+    for berth in BOATS.iter().chain(&ASLEEP) {
+        places.push(berth_place(k, berth)?);
+    }
     let rest = dead("Idle", 0.4)?;
     let tall = rest.bounds().map_or(1.8, |(lo, hi)| hi.y - lo.y);
-    let lying = (places.iter())
+    let lying = (places[BOATS.len()..].iter())
         .map(|p| {
             // Backwards off its feet: up becomes along the boat.
             let foot = Vec3::new(0., 0.36, tall * 0.5);
@@ -259,6 +289,30 @@ fn boats(k: &mut Works, id: &str, most: usize) -> EngineResult<()> {
         .collect();
     k.show(rest, lying);
     k.lay(hull, places)
+}
+
+fn berth_place(k: &Works, (id, [x, z], yaw): &Berth) -> EngineResult<Place> {
+    Ok(Place::new(*x, k.room(id)?.mid.y, *z).with_yaw_deg(*yaw))
+}
+
+/// Spots at the walls where nothing stands in the way of a boat, its lid or the wagon.
+fn free_feet(k: &Works, room: &Room, n: usize, inset: f32, berth: f32, wide: f32) -> Vec<Foot> {
+    let to_world = room.place().to_matrix();
+    let taken: Vec<([f32; 2], f32)> = (BOATS.iter().chain(&ASLEEP).map(|b| (b.1, BOAT_M)))
+        .chain([(WAGON.1, 3.4)])
+        .chain(k.w.file().fittings.iter().filter_map(|f| match f {
+            Fitting::Cache { at, .. } | Fitting::Mark { at, .. } => Some(([at[0], at[2]], 1.6)),
+            _ => None,
+        }))
+        .collect();
+    let mut feet = k.feet(room, n, inset, berth);
+    feet.retain(|f| {
+        let p = to_world.transform_point3(f.at);
+        // A look down a doorway meets the wall of the room behind it.
+        let at_home = f.at.x.abs() < room.size.x + 1. && f.at.z.abs() < room.size.z + 1.;
+        at_home && taken.iter().all(|(at, r)| flat::dist(p, *at) > r + wide)
+    });
+    feet
 }
 
 /// A bowl of light on a stack of field stones.
@@ -281,7 +335,7 @@ fn bowls(k: &mut Works, id: &str, n: usize) -> EngineResult<()> {
     )?;
     m.beds.push((Y * (y + 0.12), 0.17));
     m.stops.push((Y * 0.5, Vec3::new(0.42, 0.5, 0.38)));
-    let places = k.feet(&room, n, 1.15, 3.3).into_iter().map(|f| f.place(&room)).collect();
+    let places = free_feet(k, &room, n * 2, 1.15, 3.3, 0.3).into_iter().step_by(2).map(|f| f.place(&room)).collect();
     k.lay(m, places)
 }
 
@@ -326,7 +380,7 @@ fn cauldron(m: &mut Casting, at: Vec3, rng: &mut Rng) -> EngineResult<()> {
 /// The first house: whoever came left something.
 fn offerings(k: &mut Works) -> EngineResult<()> {
     let room = k.room("offering_house")?;
-    let feet = k.feet(&room, 11, 1., 3.4);
+    let feet = free_feet(k, &room, 17, 1., 3.4, 1.2);
     let mut m = Casting::default();
     decking(&mut m.enamel, Vec3::new(-1.7, 0.72, 0.), Vec3::new(1.7, 0.72, 0.), 0.95, 0.05, bog_oak(), &mut k.rng)?;
     for x in BOTH {
@@ -336,13 +390,12 @@ fn offerings(k: &mut Works) -> EngineResult<()> {
         jar(&mut m.stone, Vec3::new(x, 0.77, z), h, i % 2 == 0, rgb(168, 134, 116))?;
     }
     m.stops.push((Y * 0.4, Vec3::new(1.7, 0.4, 0.5)));
-    let places = feet.into_iter().step_by(3).map(|f| f.place(&room)).collect();
+    let places = feet.into_iter().step_by(3).take(3).map(|f| f.place(&room)).collect();
     k.lay(m, places)
 }
 
 /// The wagon that brought them, four solid-hubbed wheels under a long box.
 fn wagon(k: &mut Works) -> EngineResult<()> {
-    let room = k.room("cart_house")?;
     let mut m = Casting::default();
     let wood = dimmed(bog_oak(), 1.55);
     for z in [-1.45, 1.45] {
@@ -373,14 +426,205 @@ fn wagon(k: &mut Works) -> EngineResult<()> {
     beam(&mut m.enamel, Vec3::new(-0.75, 0.17, 4.75), Vec3::new(0.95, 0.17, 4.7), 0.11, bog_oak())?;
     m.stops.push((Y * 0.95, Vec3::new(1.3, 0.95, 2.35)));
     m.lamps.push((Vec3::new(0.6, 2.8, 0.), rgb(120, 236, 180), 5., 9.));
-    // Off the way through, against the side with most room.
-    let feet = k.feet(&room, 12, 2., 4.6);
-    let mid = |f: &super::works::Foot| f.at.length();
-    let Some(foot) = feet.iter().max_by(|a, b| mid(a).total_cmp(&mid(b))) else {
-        return Err(bad("the wagon finds no room in the cart house"));
-    };
-    let place = foot.place(&room);
-    k.lay(m, vec![place.with_yaw_deg(place.yaw_degrees + 90.)])
+    let place = berth_place(k, &WAGON)?;
+    k.lay(m, vec![place])
+}
+
+/// An ox yoke: a bowed beam with a neck bow under either half.
+fn yoke(m: &mut Mesh, at: Vec3, along: Vec3, down: Vec3) -> EngineResult<()> {
+    let wood = dimmed(bog_oak(), 1.6);
+    let path: [(Vec3, f32); 9] = std::array::from_fn(|i| {
+        let t = i as f32 / 4. - 1.;
+        (at + along * t * 1.05 + down * 0.13 * (t * PI * 1.5).cos(), 0.085 + 0.03 * (t * PI * 2.).cos().abs())
+    });
+    root(m, path, 0.25, wood)?;
+    for side in BOTH {
+        let mid = at + along * side * 0.56;
+        let bow: [(Vec3, f32); 9] = std::array::from_fn(|i| {
+            let a = PI * i as f32 / 8.;
+            (mid + along * 0.2 * a.cos() + down * (0.05 + 0.5 * a.sin().max(0.).powf(0.6)), 0.026)
+        });
+        root(m, bow, 0.15, dimmed(withy(), 0.9))?;
+    }
+    hoop(m, at + down * 0.12, along, down, 0.09, 0.04, dimmed(withy(), 0.6))
+}
+
+/// The drovers' house: a rack of yokes, a manger, and the horns of the four who pulled.
+fn yokes(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("yoke_house")?;
+    let feet = free_feet(k, &room, 21, 0.75, 3.2, 1.1);
+    let mut rack = Casting::default();
+    for x in [-1.35, 1.35] {
+        trunk(&mut rack.enamel, Vec3::new(x, -0.3, 0.), Vec3::new(x, 2.5, -0.1), 0.12, bog_oak())?;
+    }
+    for (i, y) in [0.75, 1.5, 2.25].into_iter().enumerate() {
+        beam(&mut rack.enamel, Vec3::new(-1.6, y, 0.), Vec3::new(1.6, y + 0.03, 0.), 0.11, dimmed(bog_oak(), 1.2))?;
+        yoke(&mut rack.enamel, Vec3::new(0.06 * i as f32, y + 0.08, 0.2), X, (-Y + Z * 0.25).normalize())?;
+    }
+    rack.stops.push((Vec3::new(0., 1.25, 0.05), Vec3::new(1.5, 1.25, 0.3)));
+    let mut manger = Casting::default();
+    let wood = dimmed(bog_oak(), 1.35);
+    decking(&mut manger.enamel, Vec3::new(-1.5, 0.5, 0.), Vec3::new(1.5, 0.5, 0.), 0.55, 0., wood, &mut k.rng)?;
+    for z in [-0.34, 0.34] {
+        beam(&mut manger.enamel, Vec3::new(-1.55, 0.72, z), Vec3::new(1.55, 0.74, z), 0.3 - 0.1 * z, wood)?;
+    }
+    for x in [-1.4, 0., 1.4] {
+        beam(&mut manger.enamel, Vec3::new(x, -0.1, -0.3), Vec3::new(x, 0.6, 0.3), 0.12, bog_oak())?;
+        beam(&mut manger.enamel, Vec3::new(x, -0.1, 0.3), Vec3::new(x, 0.6, -0.3), 0.12, bog_oak())?;
+    }
+    for i in 0..34 {
+        // Hay that nobody ate: reeds, brown as tea.
+        let a = Vec3::new(k.rng.range([-1.4, 1.2]), 0.62 + 0.012 * i as f32 % 0.22, k.rng.range([-0.24, 0.24]));
+        let b = a + Vec3::new(k.rng.range([0.2, 0.5]), k.rng.range([0.02, 0.16]), k.rng.range([-0.16, 0.16]));
+        beam(&mut manger.enamel, a, b, 0.018, dimmed(withy(), k.rng.range([0.5, 1.])))?;
+    }
+    manger.stops.push((Y * 0.42, Vec3::new(1.5, 0.42, 0.36)));
+    // Horns on a post, one pair for each beast.
+    let mut horns = Casting::default();
+    trunk(&mut horns.enamel, -Y * 0.3, Y * 2.7, 0.15, bog_oak())?;
+    for y in [1.35, 2.2] {
+        for side in BOTH {
+            let from = Vec3::new(side * 0.1, y, 0.12);
+            let path = [
+                (from, 0.075),
+                (from + Vec3::new(side * 0.3, 0.02, 0.1), 0.066),
+                (from + Vec3::new(side * 0.52, 0.2, 0.16), 0.045),
+                (from + Vec3::new(side * 0.56, 0.45, 0.1), 0.012),
+            ];
+            root(&mut horns.stone, path, 0.2, rgb(214, 196, 160))?;
+        }
+        boss(&mut horns.stone, Vec3::new(0., y, 0.13), 0.13, rgb(226, 210, 176))?;
+    }
+    horns.stops.push((Y * 1.3, Vec3::new(0.25, 1.3, 0.25)));
+    let mut sets = [rack, manger, horns].into_iter();
+    // Well apart, each to a wall of its own.
+    let mut used: Vec<Vec3> = vec![];
+    for foot in feet {
+        if used.iter().any(|p| p.distance(foot.at) < 3.2) {
+            continue;
+        }
+        let Some(m) = sets.next() else { break };
+        used.push(foot.at);
+        k.lay(m, vec![foot.place(&room)])?;
+    }
+    Ok(())
+}
+
+/// A clay tablet with lines pressed into it.
+fn tablet(m: &mut Mesh, at: Vec3, turn: [Vec3; 3], half: Vec3, rng: &mut Rng) -> EngineResult<()> {
+    let clay = dimmed(rgb(178, 128, 96), rng.range([0.75, 1.1]));
+    block(m, at, turn, half, clay, SPLIT, rng)?;
+    let [x, y, z] = turn;
+    for i in 0..4 {
+        let v = half.y * (0.55 - 0.36 * i as f32);
+        let long = half.x * rng.range([0.5, 0.8]);
+        let from = at + z * half.z * 1.02 + y * v - x * half.x * 0.78;
+        beam(m, from, from + x * long * 1.9, 0.014, dimmed(clay, 0.45))?;
+    }
+    Ok(())
+}
+
+/// The list-keeper's house: shelves of clay lists, one bench, one lamp.
+fn tally(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("tally_house")?;
+    let feet = free_feet(k, &room, 15, 0.42, 2.4, 0.4);
+    let mut used: Vec<Vec3> = vec![];
+    for foot in feet {
+        if used.iter().any(|p| p.distance(foot.at) < 2.1) || used.len() == 4 {
+            continue;
+        }
+        used.push(foot.at);
+        let mut m = Casting::default();
+        for x in BOTH {
+            beam(&mut m.enamel, Vec3::new(x * 0.85, -0.1, 0.), Vec3::new(x * 0.85, 2.35, 0.), 0.11, bog_oak())?;
+        }
+        for (row, y) in [0.32, 0.92, 1.52, 2.1].into_iter().enumerate() {
+            decking(&mut m.enamel, Vec3::new(-0.95, y, 0.02), Vec3::new(0.95, y, 0.02), 0.42, 0., dimmed(bog_oak(), 1.3), &mut k.rng)?;
+            let mut x = -0.74;
+            while x < 0.7 {
+                // Some lean, some lie, and there is one gap.
+                let half = Vec3::new(k.rng.range([0.08, 0.13]), k.rng.range([0.13, 0.2]), 0.03);
+                if k.rng.f32() > 0.13 {
+                    let lean = [X, (Y - Z * 0.24).normalize(), (Z + Y * 0.24).normalize()];
+                    tablet(&mut m.stone, Vec3::new(x, y + 0.05 + half.y, 0.04 + 0.02 * (row % 2) as f32), lean, half, &mut k.rng)?;
+                }
+                x += half.x * 2. + 0.03;
+            }
+        }
+        for i in 0..5 {
+            let half = Vec3::new(0.15, 0.11, 0.03);
+            let turn = k.rng.range([0., 360.]);
+            let [a, _, c] = axes(turn);
+            let at = Vec3::new(k.rng.range([-0.7, 0.7]), 0.03 + 0.055 * (i % 2) as f32, k.rng.range([0.4, 0.62]));
+            tablet(&mut m.stone, at, [a, c, Y], half, &mut k.rng)?;
+        }
+        m.stops.push((Vec3::new(0., 1.15, 0.05), Vec3::new(0.95, 1.15, 0.26)));
+        k.lay(m, vec![foot.place(&room)])?;
+    }
+    k.light(Lamp::point(room.place().to_matrix().transform_point3(Y * 2.6), rgb(150, 240, 176), 5., 7.));
+    Ok(())
+}
+
+/// A house for the neighbours, at the neighbours' size: a laid table, stools, two short beds.
+/// Nobody has ever come.
+fn guests(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("guest_house")?;
+    let wood = dimmed(bog_oak(), 1.7);
+    let mut m = Casting::default();
+    // Off the way in from the chief's house.
+    let table = Vec3::new(1.2, 0., -1.9);
+    decking(&mut m.enamel, table + Vec3::new(-0.95, 0.5, 0.), table + Vec3::new(0.95, 0.5, 0.), 0.95, 0., wood, &mut k.rng)?;
+    for (x, z) in [(-0.8, -0.35), (0.8, -0.35), (-0.8, 0.35), (0.8, 0.35)] {
+        beam(&mut m.enamel, table + Vec3::new(x, -0.05, z), table + Vec3::new(x, 0.48, z), 0.09, bog_oak())?;
+    }
+    m.stops.push((table + Y * 0.27, Vec3::new(0.95, 0.27, 0.48)));
+    for (i, (x, z)) in [(-0.55, -0.24), (0.5, -0.22), (-0.45, 0.24), (0.55, 0.25)].into_iter().enumerate() {
+        let bowl = table + Vec3::new(x, 0.53, z);
+        turned(
+            &mut m.stone,
+            bowl,
+            [(0., 0.05, 0.), (0.02, 0.09, 0.), (0.08, 0.13, 0.), (0.075, 0.11, 0.), (0.05, 0.02, 0.)],
+            14,
+            rgb(170, 132, 108),
+        )?;
+        // The spoon lies ready beside it.
+        let spoon = bowl + Vec3::new(0.2, 0.012, 0.02);
+        beam(&mut m.bronze, spoon - Z * 0.09, spoon + Z * 0.06, 0.014, green_bronze())?;
+        boss(&mut m.bronze, spoon + Z * 0.08, 0.024, green_bronze())?;
+        let stool = table + Vec3::new(x * 1.1, 0., z.signum() * (0.85 + 0.05 * i as f32));
+        m.enamel.append_translated(&Mesh::cylinder(stool + Y * 0.27, Y, 0.18, 0.07, 14, wood)?, Vec3::ZERO)?;
+        for j in 0..3 {
+            let a = TAU * j as f32 / 3. + i as f32;
+            let d = Vec3::new(a.cos(), 0., a.sin());
+            beam(&mut m.enamel, stool + d * 0.16, stool + d * 0.09 + Y * 0.25, 0.05, bog_oak())?;
+        }
+    }
+    k.lay(m, vec![room.place()])?;
+    let mut bed = Casting::default();
+    for x in BOTH {
+        beam(&mut bed.enamel, Vec3::new(x * 0.42, 0.26, -0.7), Vec3::new(x * 0.42, 0.26, 0.72), 0.14, wood)?;
+        for z in [-0.68, 0.7] {
+            beam(&mut bed.enamel, Vec3::new(x * 0.42, -0.05, z), Vec3::new(x * 0.42, if z < 0. { 0.72 } else { 0.45 }, z), 0.11, bog_oak())?;
+        }
+    }
+    beam(&mut bed.enamel, Vec3::new(-0.42, 0.6, -0.68), Vec3::new(0.42, 0.6, -0.68), 0.16, wood)?;
+    for i in 0..9 {
+        let z = -0.6 + 0.15 * i as f32;
+        beam(&mut bed.enamel, Vec3::new(-0.4, 0.29, z), Vec3::new(0.4, 0.3, z), 0.1, dimmed(withy(), 0.8 + 0.06 * (i % 3) as f32))?;
+    }
+    beam(&mut bed.enamel, Vec3::new(-0.24, 0.38, -0.5), Vec3::new(0.24, 0.38, -0.5), 0.13, dimmed(withy(), 1.1))?;
+    bed.stops.push((Y * 0.25, Vec3::new(0.46, 0.25, 0.75)));
+    let mut beds: Vec<Foot> = vec![];
+    for foot in free_feet(k, &room, 19, 1.1, 2.6, 0.7) {
+        if beds.len() < 2 && foot.at.distance(table) > 2.4 && beds.iter().all(|b| b.at.distance(foot.at) > 1.9) {
+            beds.push(foot);
+        }
+    }
+    let beds = beds.into_iter().map(|f| f.place(&room)).collect();
+    k.lay(bed, beds)?;
+    bowls(k, "guest_house", 3)?;
+    k.light(Lamp::point(room.place().to_matrix().transform_point3(table + Y * 2.2), rgb(255, 214, 150), 6., 7.));
+    Ok(())
 }
 
 /// One of the living oak's roots, from the roof at `from` to the floor at
@@ -424,7 +668,7 @@ fn great_root(m: &mut Mesh, from: Vec3, to: Vec3, r: f32, rng: &mut Rng) -> Engi
 fn oak(k: &mut Works) -> EngineResult<()> {
     for (id, n, r) in [("root_hall", 9, 0.52), ("chiefs_house", 8, 0.4), ("long_house", 4, 0.28)] {
         let room = k.room(id)?;
-        let feet = k.feet(&room, n, 1.9, 3.9);
+        let feet = free_feet(k, &room, n * 2, 1.9, 3.9, 0.5).into_iter().step_by(2);
         let mut m = Casting::default();
         for foot in feet {
             let top = foot.at * 0.3;
@@ -442,7 +686,7 @@ fn oak(k: &mut Works) -> EngineResult<()> {
     }
     let room = k.room("root_hall")?;
     let mut m = Casting::default();
-    if let Some(foot) = k.feet(&room, 13, 3.1, 4.4).into_iter().next_back() {
+    if let Some(foot) = free_feet(k, &room, 13, 3.1, 4.4, 1.2).into_iter().next_back() {
         cauldron(&mut m, foot.at, &mut k.rng)?;
     }
     k.lay(m, vec![room.place()])?;
@@ -470,7 +714,7 @@ fn idols(k: &mut Works) -> EngineResult<()> {
     beam(&mut m.enamel, Vec3::new(0., 1.98, 0.24), Vec3::new(0., 1.78, 0.29), 0.075, dimmed(bog_oak(), 1.9))?;
     beam(&mut m.enamel, Vec3::new(-0.1, 1.68, 0.24), Vec3::new(0.1, 1.68, 0.24), 0.035, dimmed(bog_oak(), 0.4))?;
     m.stops.push((Y * 1.1, Vec3::new(0.34, 1.1, 0.26)));
-    let feet = k.feet(&room, 11, 1.3, 3.2);
+    let feet = free_feet(k, &room, 17, 1.3, 3.2, 0.3);
     let places = feet.into_iter().step_by(2).take(4).map(|f| f.place(&room)).collect();
     k.lay(m, places)
 }
@@ -512,7 +756,7 @@ fn chief(k: &mut Works) -> EngineResult<()> {
     let place = end.place(&room);
     k.lay(m, vec![place])?;
     let mut pot = Casting::default();
-    if let Some(foot) = k.feet(&room, 15, 3.4, 4.4).into_iter().max_by(|a, b| a.at.distance(end.at).total_cmp(&b.at.distance(end.at))) {
+    if let Some(foot) = free_feet(k, &room, 21, 3.4, 4.4, 1.2).into_iter().max_by(|a, b| a.at.distance(end.at).total_cmp(&b.at.distance(end.at))) {
         cauldron(&mut pot, foot.at, &mut k.rng)?;
     }
     k.lay(pot, vec![room.place()])
@@ -540,4 +784,27 @@ fn antler(m: &mut Mesh, foot: Vec3, side: f32) -> EngineResult<()> {
         root(m, [(p, 0.045), (p + Vec3::new(side * 0.1, 0.25, 0.25) * t * 2., 0.03), (p + Vec3::new(side * 0.02, 0.75, 0.42) * t * 1.6, 0.01)], 0.2, bone)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A lid with no boat under it hangs in the air, and a boat laid elsewhere has no lid.
+    #[test]
+    fn every_lid_lies_on_its_boat() {
+        let file = solvane_base::repo::data().join("encounters/barrow_hill.json");
+        let people: serde_json::Value = solvane_base::files::read_json(&file).unwrap();
+        let mut lids: Vec<([f32; 2], f32)> = (people["nests"].as_array().unwrap().iter())
+            .map(|n| {
+                let v = |v: &serde_json::Value| v.as_f64().unwrap() as f32;
+                ([v(&n["at"][0]), v(&n["at"][2])], v(&n["yaw_deg"]))
+            })
+            .collect();
+        for (_, at, yaw) in &BOATS {
+            let i = lids.iter().position(|(lid, turn)| flat::dist(*lid, *at) < 0.01 && turn == yaw);
+            lids.remove(i.unwrap_or_else(|| panic!("the boat at {at:?} has no lid in {}", file.display())));
+        }
+        assert!(lids.is_empty(), "no boat lies under {lids:?}");
+    }
 }
