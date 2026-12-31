@@ -31,6 +31,10 @@
         ]
       },
       {
+        "name": "Below Stairs",
+        "levels": [18, 22]
+      },
+      {
         "name": "The Flooded Ossuary Crypts",
         "levels": [
           22,
@@ -41,6 +45,8 @@
     "zone": "duskhollow_fen"
   },
   "creatures": [
+    {"id": "vane_footman", "name": "House Vane footman", "family": "skeleton", "trade": "brawler", "levels": [17, 22], "rank": "standard", "where": ["duskhollow_keep"], "faction": "ossuary_court", "note": "Carries dishes to a table where nobody eats. Told in Year 0 never to be seen by a guest, so he goes through the walls."},
+    {"id": "vane_maid", "name": "House Vane maid", "family": "skeleton", "trade": "cutpurse", "levels": [17, 22], "rank": "standard", "where": ["duskhollow_keep"], "faction": "ossuary_court", "note": "Knows every panel in the house and which of them creak. The knife is for the roast."},
     {
       "id": "crypt_skeleton",
       "name": "Crypt skeleton",
@@ -54,7 +60,7 @@
       "id": "blood_wraith",
       "name": "Blood-wraith",
       "family": "spectral",
-      "levels": [23, 25],
+      "levels": [20, 25],
       "rank": "standard",
       "where": ["duskhollow_keep"],
       "faction": "ossuary_court"
@@ -87,6 +93,13 @@
     }
   ],
   "bosses": [
+    {"id": "marta_hollin", "name": "Marta Hollin, Cook to House Vane", "dungeon": "duskhollow_keep", "place": "The Great Kitchen", "level": 20, "rank": "veteran", "family": "skeleton", "faction": "ossuary_court", "hp": 0.8, "damage": 0.78, "region": "veridia", "lineage": "hollowed_dead", "guarantee_gear": true, "abilities": [
+      {"id": "marta_service", "name": "Service!", "level": 1, "cast": 3.0, "cooldown": 40, "target": "self", "requires": [{"if": "in_combat"}], "effects": {"alarm": true}},
+      {"id": "marta_hot_fat", "name": "A Pan of Hot Fat", "level": 1, "cast": 2.1, "cooldown": 13, "dodgeable": true, "range": 9, "effects": {"damage": {"amount": {"weapon": 1.3}, "type": "fire"}}}
+    ], "rotation": [{"ability": "marta_service"}, {"ability": "marta_hot_fat"}], "note": "Calls a servant out of the wall. Break the call, or break the panel before she sees you. Mother of Wat, the only one who got out."},
+    {"id": "lady_maud_vane", "name": "Maud, Baroness Vane", "dungeon": "duskhollow_keep", "place": "The Lady’s Rest", "level": 23, "rank": "veteran", "family": "spectral", "faction": "ossuary_court", "hp": 0.95, "damage": 0.9, "region": "veridia", "lineage": "hollowed_dead", "guarantee_gear": true, "abilities": [
+      {"id": "maud_not_at_home", "name": "Not at Home", "level": 1, "cast": 2.4, "cooldown": 15, "dodgeable": true, "range": 16, "spell": true, "effects": {"damage": {"amount": {"spell": 1.2}, "type": "cold"}, "statuses": [{"id": "dismissed", "duration": 5, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.4}], "group": "snare", "resist": "cold"}]}}
+    ], "rotation": [{"ability": "maud_not_at_home"}], "note": "The household takes her for one of the paintings. She chose a room without a door on the night her husband came up from the crypt, and has not received him since."},
     {
       "id": "steward_malrik",
       "name": "Steward Malrik the Unfed",
