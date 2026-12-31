@@ -9,6 +9,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   cider cask as big as a cottage that rolled away until an oak stopped it; you can walk in, and whoever sleeps there changes with the hour. Both have something to read.
 - A sixth trail in the vale: somebody who weighs next to nothing was dragged along. Follow the straw.
 - Pairs of hedges and of sprites in the vale are fairer for somebody alone: a walking hedge has at most a sapling beside it, and a sprite whispers to a smaller one. Every ordinary fight there is now won by every class alone.
+- There is room for the first enemies round Solkara again: a brook on the map had moved into their ground.
 
 ## 1.338 (2026-12-31)
 
