@@ -550,6 +550,30 @@
    "take": "ambience/gust_rises.t2",
    "mode": "one"
   },
+  "ambience/keys_1.ogg": {
+   "seconds": 4.5,
+   "peak_db": -7.5,
+   "rms_db": -30.8,
+   "prompt": "The sound of a heavy iron ring of big old keys jangling at a jailer's belt as he walks through a long stone cellar, slow steps, five or six metallic clinks with a cold echo, no voices, no music",
+   "take": "ambience/keys.t1",
+   "mode": "one"
+  },
+  "ambience/keys_2.ogg": {
+   "seconds": 4.5,
+   "peak_db": -10.4,
+   "rms_db": -28.4,
+   "prompt": "The sound of a heavy iron ring of big old keys jangling at a jailer's belt as he walks through a long stone cellar, slow steps, five or six metallic clinks with a cold echo, no voices, no music",
+   "take": "ambience/keys.t2",
+   "mode": "one"
+  },
+  "ambience/keys_3.ogg": {
+   "seconds": 1.486,
+   "peak_db": -4.9,
+   "rms_db": -28.6,
+   "prompt": "The sound of a heavy iron ring of big old keys jangling at a jailer's belt as he walks through a long stone cellar, slow steps, five or six metallic clinks with a cold echo, no voices, no music",
+   "take": "ambience/keys.t3",
+   "mode": "one"
+  },
   "ambience/lava_1.ogg": {
    "seconds": 28.0,
    "peak_db": -1.0,
@@ -4172,6 +4196,22 @@
    "rms_db": -26.6,
    "prompt": "The sound of a skeleton pulling itself up out of a heap of bones, bones clattering and snapping into place, no voices, no music",
    "take": "nest/opens_bones.t2",
+   "mode": "one"
+  },
+  "nest/opens_censer_1.ogg": {
+   "seconds": 2.6,
+   "peak_db": -6.8,
+   "rms_db": -22.9,
+   "prompt": "The sound of a heavy bronze censer on three legs knocked over on a stone floor, one deep metal clang, the lid rattling, hot coals scattering and hissing, no voices, no music",
+   "take": "nest/opens_censer.t1",
+   "mode": "one"
+  },
+  "nest/opens_censer_2.ogg": {
+   "seconds": 2.6,
+   "peak_db": -6.8,
+   "rms_db": -22.9,
+   "prompt": "The sound of a heavy bronze censer on three legs knocked over on a stone floor, one deep metal clang, the lid rattling, hot coals scattering and hissing, no voices, no music",
+   "take": "nest/opens_censer.t2",
    "mode": "one"
   },
   "nest/opens_nest_1.ogg": {

@@ -370,7 +370,7 @@ fn the_drowning_sink_interior() {
 #[ignore = "slow: walks every metre of the dressed crypt"]
 fn pyre_field_catacombs_interior() {
     let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "pyre_field_catacombs").unwrap();
-    connected(&w, 6, 1);
+    connected(&w, 14, 1);
     check_routes(&w, None);
 }
 

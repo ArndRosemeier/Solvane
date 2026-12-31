@@ -403,6 +403,7 @@ SPLIT("ambience/drip", "single drops of water falling into a pool in a cave, one
 S("ambience/war_drum", "a huge hide war drum beaten slowly and heavily with two mallets outdoors, four deep booming strokes in a grim marching rhythm", 5, cap=6.0, level=-20, end=TONE, tail_db=-50.0)
 S("ambience/war_horn", "a great bone war horn blown once, a long low rough blast rolling over open land", 3, cap=5.0, level=-20, end=TONE, tail_db=-50.0)
 S("ambience/bell", "a bronze temple bell tolling once over a town, a single deep toll ringing out", 3, cap=5.0, level=-22, end=TONE, tail_db=-50.0)
+S("ambience/keys", "a heavy iron ring of big old keys jangling at a jailer's belt as he walks through a long stone cellar, slow steps, five or six metallic clinks with a cold echo", 3, cap=4.5, level=-22, tail_db=-50.0)
 LOOP("ambience/steam_clock", "a tall old clock's heavy brass clockwork ticking slowly and evenly, with a soft low hiss of steam", 1, level=-27, stereo=False)
 S("ambience/steam_whistle", "a row of brass steam whistles blown together in one mellow chord over a harbour town, held for three seconds, then the steam hissing out", 2, cap=6.0, level=-21, end=TONE, tail_db=-50.0)
 S("crew/pipes", "a boatswain's pipe blown once in a stone chamber: a thin shrill silver whistle that starts low, leaps to a high piercing note, trills and falls away, eerie, with echo", 3, cap=2.0, level=-21, end=TONE, tail_db=-50.0)
@@ -475,6 +476,7 @@ S("nest/opens_nest", "a big nest of dry twigs torn open from inside, one sharp c
 S("nest/opens_sac", "a big wet egg sac bursting open once, a thick sticky tearing splat", 2, cap=1.6, level=-20)
 S("nest/opens_bones", "a skeleton pulling itself up out of a heap of bones, bones clattering and snapping into place", 2, cap=2.0, level=-20)
 S("nest/opens_wall", "a wall of loose rock bursting open in a mine, one hard crash, heavy stones tumbling over a stone floor, then grit trickling down", 3, cap=3.2, level=-16, tail_db=-48.0)
+S("nest/opens_censer", "a heavy bronze censer on three legs knocked over on a stone floor, one deep metal clang, the lid rattling, hot coals scattering and hissing", 2, cap=2.6, level=-17, tail_db=-48.0)
 S("nest/opens_boat", "a heavy oak coffin lid sliding off and falling against the wooden side with a hollow thud, wood grinding on wood", 2, cap=2.4, level=-18)
 
 LOOP("ambience/lava", "molten lava creeping close by, thick slow glugging and the crackle and brittle tinkle of cooling crust", 1, level=-27.0)

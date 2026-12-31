@@ -551,6 +551,12 @@
       "drowned_charge_hand": "mace_1h",
       "ferry_passenger": "quarterstaff",
       "marta_hollin": "club",
+      "mother_aldith": "mace_1h",
+      "crypt_cleric": "staff",
+      "plague_doctor_acolyte": "staff",
+      "veyn_night_sister": "quarterstaff",
+      "veyn_lay_brother": "club",
+      "veyn_patient": "quarterstaff",
       "aurel_the_drowned": "greatsword",
       "urgha_seventh_cup": "greataxe",
       "urzag_twice_sworn": "greataxe",
@@ -4446,6 +4452,7 @@
     {"id": "bellspindle_amulet", "name": "Bellspindle's Dewdrop", "source": "bellspindle", "base": "amulet", "rarity": "rare", "ilvl": 5, "material": "Amber on silk", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
     {"id": "red_whorl_amulet", "name": "Red Whorl's Amber Tear", "source": "red_whorl", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "Amber on silk", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
     {"id": "grey_latch_torc", "name": "Grey Latch's Fang", "source": "grey_latch", "base": "torc", "rarity": "rare", "ilvl": 5, "material": "Twisted hide and bone", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "warden_nosegay", "name": "The First Warden’s Nosegay", "source": "reliquary_warden", "base": "amulet", "rarity": "rare", "ilvl": 25, "material": "Twelve herbs in a bronze beak, one of them still green", "locked": [{"stat": "max_hp", "share": 0.5}, {"stat": "res", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
     {"id": "matriarch_third_lid", "name": "The Matriarch's Third Lid", "source": "basalt_matriarch", "base": "amulet", "rarity": "rare", "ilvl": 19, "material": "A lens of grey horn, clear when held to the light", "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "res", "share": 0.4}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "sustain"]},
     {"id": "heatherback_torc", "name": "Heatherback's Winter Torc", "source": "heatherback", "base": "torc", "rarity": "rare", "ilvl": 8, "material": "Twisted hide and bone", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]}
   ]

@@ -1,0 +1,131 @@
+{
+ "name": "A censer falls over",
+ "power_size": 0,
+ "layers": [
+  {
+   "phase": "impact",
+   "at": "target_feet",
+   "offset": [
+    0,
+    0.5,
+    0
+   ],
+   "delay": 0,
+   "duration": 0.2,
+   "kind": "particles",
+   "silhouette": "spark",
+   "additive": true,
+   "color": "#ffd08a",
+   "end_color": "#ff3a08",
+   "size": 0.014,
+   "lifetime": 0.9,
+   "rate": 60,
+   "burst": 50,
+   "glow": 6,
+   "velocity": [
+    0,
+    1.6,
+    0
+   ],
+   "jitter": [
+    2.2,
+    1.0,
+    2.2
+   ],
+   "acceleration": [
+    0,
+    -9.8,
+    0
+   ],
+   "spread": [
+    0.3,
+    0.2,
+    0.3
+   ],
+   "size_over_life": "shrink"
+  },
+  {
+   "phase": "impact",
+   "at": "target_feet",
+   "offset": [
+    0,
+    0.4,
+    0
+   ],
+   "delay": 0.1,
+   "duration": 0.2,
+   "kind": "particles",
+   "silhouette": "chunk",
+   "color": "#2a2320",
+   "end_color": "#1a1614",
+   "size": 0.05,
+   "lifetime": 0.9,
+   "rate": 30,
+   "burst": 26,
+   "lit": 0.8,
+   "spin": 6,
+   "velocity": [
+    0,
+    1.2,
+    0
+   ],
+   "jitter": [
+    1.8,
+    0.6,
+    1.8
+   ],
+   "acceleration": [
+    0,
+    -9.8,
+    0
+   ],
+   "spread": [
+    0.3,
+    0.2,
+    0.3
+   ],
+   "size_variation": 0.7
+  },
+  {
+   "phase": "impact",
+   "at": "target_feet",
+   "offset": [
+    0,
+    0.4,
+    0
+   ],
+   "delay": 0,
+   "duration": 0.7,
+   "kind": "particles",
+   "silhouette": "puff",
+   "color": "#a8a096",
+   "end_color": "#8a847a",
+   "size": 0.5,
+   "lifetime": 2.4,
+   "rate": 26,
+   "burst": 16,
+   "alpha": [
+    0.5,
+    0
+   ],
+   "lit": 0.85,
+   "velocity": [
+    0,
+    0.5,
+    0
+   ],
+   "jitter": [
+    1.1,
+    0.4,
+    1.1
+   ],
+   "turbulence": 0.5,
+   "spread": [
+    0.5,
+    0.3,
+    0.5
+   ],
+   "size_over_life": "expand"
+  }
+ ]
+}

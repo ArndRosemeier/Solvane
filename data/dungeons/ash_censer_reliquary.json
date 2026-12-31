@@ -4,484 +4,71 @@
  "name": "Ash-Censer Reliquary",
  "place": "ashbury",
  "seed": 2024,
- "note": "Cyclic multi-storey delve",
- "build": {
-  "room": {"plan": "apse", "roof": "lancet", "spring": 0.35, "steps": 3, "ribs": 0},
-  "way": {"section": "lancet"},
-  "rock": {"kind": "dressed", "bed_m": 2.0, "joint_m": 2.4, "jut": 1.0, "wear": 0.03}
- },
- "site": {
-  "gorge": {"from": [3213.0295, 58.64979, 1973.0294], "to": [3230.0, 53.64979, 1990.0], "width_m": [7.0, 9.0], "wall_steep": 2.5},
-  "yard": {"at": [3230.0, 53.64979, 1990.0], "radius_m": 5.0, "wall_steep": 2.5}
- },
- "pools": [{"id": "ash_censer_reliquary/sump_pool_0", "at": [3343.355, 2054.8357], "radius_m": 5.4, "level": 35.599792}],
- "pieces": [
-  {"id": "room_0", "kind": "chamber", "at": [3272.4265, 40.14979, 2032.4264], "size": [8.577183, 6.384797, 8.380914], "yaw_deg": 45.0, "pillars": []},
-  {"id": "room_1", "kind": "chamber", "at": [3284.0938, 40.14979, 2044.0936], "size": [10.4, 5.8, 4.4], "yaw_deg": 45.0, "pillars": []},
-  {"id": "room_2", "kind": "chamber", "at": [3297.175, 35.94979, 2057.175], "size": [15.0, 11.67481, 14.2], "yaw_deg": 45.0, "pillars": []},
-  {"id": "room_3", "kind": "chamber", "at": [3291.0613, 40.14979, 2013.7917], "size": [6.6036763, 6.213342, 8.148355], "yaw_deg": 45.0, "pillars": []},
-  {
-   "id": "room_4",
-   "kind": "chamber",
-   "at": [3322.5178, 35.94979, 2033.6376],
-   "size": [8.636337, 6.710106, 9.096989],
-   "yaw_deg": 42.23677,
-   "pillars": []
-  },
-  {"id": "room_5", "kind": "chamber", "at": [3343.355, 33.849792, 2054.8357], "size": [8.8, 7.4, 8.8], "yaw_deg": 45.0, "pillars": []},
-  {"id": "room_6", "kind": "chamber", "at": [3317.6506, 35.94979, 2083.784], "size": [9.693653, 8.092319, 9.428454], "yaw_deg": 45.0, "pillars": []},
-  {
-   "id": "mouth",
-   "kind": "tunnel",
-   "points": [[3232.1213, 53.64979, 1992.1213], [3235.6567, 53.64979, 1995.6569], [3263.9412, 40.14979, 2023.9412], [3272.4265, 40.14979, 2032.4264]],
-   "width_m": 8.5,
-   "height_m": 5.2,
-   "daylight": true
-  },
-  {
-   "id": "link_0",
-   "kind": "tunnel",
-   "points": [[3272.4265, 40.14979, 2032.4264], [3281.744, 40.14979, 2023.109], [3291.0613, 40.14979, 2013.7917]],
-   "width_m": 4.4,
-   "height_m": 4.8
-  },
-  {"id": "link_1", "kind": "tunnel", "points": [[3272.4265, 40.14979, 2032.4264], [3284.0938, 40.14979, 2044.0936]], "width_m": 5.6, "height_m": 5.2},
-  {
-   "id": "link_2",
-   "kind": "tunnel",
-   "points": [[3284.0938, 40.14979, 2044.0936], [3285.8613, 40.14979, 2045.8615], [3290.8113, 38.560543, 2050.8113]],
-   "width_m": 4.6,
-   "height_m": 5.0
-  },
-  {
-   "id": "link_3",
-   "kind": "tunnel",
-   "points": [[3278.7197, 40.14979, 2049.4678], [3280.4873, 40.14979, 2051.2354], [3284.8716, 38.249794, 2055.6196]],
-   "width_m": 4.8,
-   "height_m": 5.0
-  },
-  {
-   "id": "link_4",
-   "kind": "tunnel",
-   "points": [
-    [3297.175, 35.94979, 2057.175],
-    [3306.1875, 35.94979, 2048.8044],
-    [3309.2153, 35.94979, 2047.6232],
-    [3311.8364, 35.94979, 2046.0042],
-    [3314.051, 35.94979, 2043.947],
-    [3315.859, 35.94979, 2041.4526],
-    [3317.2605, 35.94979, 2038.5204],
-    [3322.5178, 35.94979, 2033.6376]
-   ],
-   "width_m": 4.511972,
-   "height_m": 5.274269,
-   "widths": [4.511972, 4.511972, 4.0551157, 4.0, 4.4321465, 4.340647, 4.0, 4.0],
-   "heights": [5.274269, 5.274269, 4.740227, 4.5692005, 5.1809573, 5.073999, 4.5108447, 4.5108447]
-  },
-  {"id": "link_5", "kind": "tunnel", "points": [[3322.5178, 35.94979, 2033.6376], [3291.0613, 40.14979, 2013.7917]], "width_m": 5.2, "height_m": 5.4},
-  {
-   "id": "link_6",
-   "kind": "tunnel",
-   "points": [[3322.5178, 35.94979, 2033.6376], [3335.2231, 35.94979, 2046.7041], [3343.355, 33.849792, 2054.8357]],
-   "width_m": 5.2,
-   "height_m": 5.4
-  },
-  {
-   "id": "link_7",
-   "kind": "tunnel",
-   "points": [[3297.175, 35.94979, 2057.175], [3307.413, 35.94979, 2070.4795], [3317.6506, 35.94979, 2083.784]],
-   "width_m": 4.4,
-   "height_m": 4.8
-  },
-  {
-   "id": "link_8",
-   "kind": "tunnel",
-   "points": [
-    [3317.6506, 35.94979, 2083.784],
-    [3302.1248, 35.94979, 2093.2375],
-    [3273.8406, 40.14979, 2064.9534],
-    [3267.4766, 40.14979, 2058.5894],
-    [3261.1125, 40.14979, 2052.2253],
-    [3256.87, 40.14979, 2047.9828],
-    [3272.4265, 40.14979, 2032.4264]
-   ],
-   "width_m": 4.4,
-   "height_m": 4.8
-  },
-  {
-   "id": "sump_shelf",
-   "kind": "tunnel",
-   "points": [[3343.355, 33.849792, 2054.8357], [3351.8403, 35.94979, 2063.321]],
-   "width_m": 5.0,
-   "height_m": 5.2
-  },
-  {"id": "stair_bay", "kind": "tunnel", "points": [[3290.387, 35.94979, 2061.135], [3282.8916, 35.94979, 2053.6396]], "width_m": 5.6, "height_m": 9.0}
+ "note": "The crypt of the Order of the Weeping Censer. Its wardens kept the abbey's dead in smoke and then themselves. Everything here lives off the smoke; a censer can be knocked over. A loop of coat hall, kitchen, cells and refectory; the nave behind a locked door; a sweep's crawl past the coat hall; the founders' room behind the apse.",
+ "build": {"room": {"plan": "box", "roof": "lancet", "spring": 0.45}, "way": {"section": "lancet"}, "rock": {"kind": "dressed", "bed_m": 1.0, "joint_m": 1.8, "jut": 1.0, "wear": 0.06}},
+ "site": {"gorge": {"from": [3213.0295, 58.64979, 1973.0294], "to": [3230.0, 53.64979, 1990.0], "width_m": [7.0, 9.0], "wall_steep": 2.5}, "yard": {"at": [3230.0, 53.64979, 1990.0], "radius_m": 5.0, "wall_steep": 2.5}},
+ "entrances": [
+  {"tunnel": "mouth", "name": "Ash-Censer Reliquary"}
  ],
- "delve": {
-  "id": "ash_censer_reliquary",
-  "name": "Ash-Censer Reliquary",
-  "region": "the_ashen_marches",
-  "town": "ashbury",
-  "theme": "reliquary",
-  "archetype": "reliquary",
-  "levels": [20, 24],
-  "seed": 2024,
-  "attempt": 0,
-  "yaw_deg": 45.0,
-  "floor_y": 35.94979,
-  "graph": {
-   "rooms": [
-    {
-     "id": 0,
-     "piece_id": "room_0",
-     "beat": "entrance",
-     "size": "medium",
-     "storey": 1,
-     "height_storeys": 1,
-     "tags": ["entrance", "narthex", "seen-key-viewer"]
-    },
-    {
-     "id": 1,
-     "piece_id": "room_1",
-     "beat": "foreshadow",
-     "size": "small",
-     "storey": 1,
-     "height_storeys": 1,
-     "tags": ["gallery", "upper", "gallery-overlook"]
-    },
-    {"id": 2, "piece_id": "room_2", "beat": "build", "size": "large", "storey": 0, "height_storeys": 2, "tags": ["nave", "sentries", "gallery-hall"]},
-    {"id": 3, "piece_id": "room_3", "beat": "side", "size": "small", "storey": 1, "height_storeys": 1, "tags": ["chancel", "key", "seen-key-target"]},
-    {"id": 4, "piece_id": "room_4", "beat": "build", "size": "medium", "storey": 0, "height_storeys": 1, "tags": ["transept", "pack"]},
-    {"id": 5, "piece_id": "room_5", "beat": "side", "size": "medium", "storey": 0, "height_storeys": 1, "tags": ["hazard", "flooded-sump"]},
-    {"id": 6, "piece_id": "room_6", "beat": "climax", "size": "large", "storey": 0, "height_storeys": 1, "tags": ["goal", "astrolabe", "wonder"]}
-   ],
-   "links": [
-    {"id": 0, "a": 0, "b": 3, "kind": {"kind": "grate"}, "tags": ["seen-key"]},
-    {"id": 1, "a": 0, "b": 1, "kind": {"kind": "open"}, "tags": ["upper-approach"]},
-    {"id": 2, "a": 1, "b": 2, "kind": {"kind": "grate"}, "tags": ["gallery"]},
-    {"id": 3, "a": 1, "b": 2, "kind": {"kind": "open"}, "tags": ["double-flight-stair"]},
-    {"id": 4, "a": 2, "b": 4, "kind": {"kind": "open"}, "tags": ["long-route"]},
-    {"id": 5, "a": 4, "b": 3, "kind": {"kind": "open"}, "tags": ["key-ascent"]},
-    {"id": 6, "a": 4, "b": 5, "kind": {"kind": "open"}, "tags": ["sump-branch"]},
-    {"id": 7, "a": 2, "b": 6, "kind": {"kind": "locked", "key_room": 3}, "tags": ["lock-key"]},
-    {"id": 8, "a": 6, "b": 0, "kind": {"kind": "one_way"}, "tags": ["barred-return"]}
-   ],
-   "entrance": 0,
-   "goal": 6,
-   "patterns": ["seen-goal", "gallery", "lock-key", "barred-return"]
-  },
+ "pieces": {
   "rooms": [
-   {
-    "id": 0,
-    "piece_id": "room_0",
-    "beat": "entrance",
-    "size": "medium",
-    "center": [3272.4265, 40.14979, 2032.4264],
-    "half": [8.577183, 6.384797, 8.380914],
-    "yaw_deg": 45.0
-   },
-   {
-    "id": 1,
-    "piece_id": "room_1",
-    "beat": "foreshadow",
-    "size": "small",
-    "center": [3284.0938, 40.14979, 2044.0936],
-    "half": [10.4, 5.8, 4.4],
-    "yaw_deg": 45.0
-   },
-   {
-    "id": 2,
-    "piece_id": "room_2",
-    "beat": "build",
-    "size": "large",
-    "center": [3297.175, 35.94979, 2057.175],
-    "half": [15.0, 11.67481, 14.2],
-    "yaw_deg": 45.0
-   },
-   {
-    "id": 3,
-    "piece_id": "room_3",
-    "beat": "side",
-    "size": "small",
-    "center": [3291.0613, 40.14979, 2013.7917],
-    "half": [6.6036763, 6.213342, 8.148355],
-    "yaw_deg": 45.0
-   },
-   {
-    "id": 4,
-    "piece_id": "room_4",
-    "beat": "build",
-    "size": "medium",
-    "center": [3322.5178, 35.94979, 2033.6376],
-    "half": [8.636337, 6.710106, 9.096989],
-    "yaw_deg": 42.23677
-   },
-   {
-    "id": 5,
-    "piece_id": "room_5",
-    "beat": "side",
-    "size": "medium",
-    "center": [3343.355, 33.849792, 2054.8357],
-    "half": [8.8, 7.4, 8.8],
-    "yaw_deg": 45.0
-   },
-   {
-    "id": 6,
-    "piece_id": "room_6",
-    "beat": "climax",
-    "size": "large",
-    "center": [3317.6506, 35.94979, 2083.784],
-    "half": [9.693653, 8.092319, 9.428454],
-    "yaw_deg": 45.0
-   }
+   {"id": "porch", "at": [3262, 42, 2024], "size": [7, 6.5, 9], "yaw_deg": 90, "form": {"plan": "box", "roof": "lancet", "spring": 0.4}},
+   {"id": "coat_hall", "at": [3310, 36.5, 2036], "size": [7.5, 9.6, 21], "yaw_deg": 90, "form": {"plan": "box", "roof": "lancet", "spring": 0.55}},
+   {"id": "ash_kitchen", "at": [3312, 34, 2003], "size": [11, 11, 11], "yaw_deg": 0, "form": {"plan": "octagon", "roof": "dome", "spring": 0.42}},
+   {"id": "warden_cells", "at": [3347, 34.5, 2010], "size": [7, 6.5, 10], "yaw_deg": 90, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
+   {"id": "refectory", "at": [3352, 34, 2042], "size": [7.5, 7.5, 10.5], "yaw_deg": 0, "form": {"plan": "box", "roof": "lancet", "spring": 0.45}},
+   {"id": "quench", "at": [3386, 32, 2045], "size": [9, 7.5, 9], "yaw_deg": 0, "form": {"plan": "oval", "roof": "dome", "spring": 0.4}},
+   {"id": "linen_room", "at": [3388, 32, 2066], "size": [5, 5, 5], "yaw_deg": 0, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
+   {"id": "room_6", "at": [3324, 33, 2089], "size": [13, 12, 15], "yaw_deg": 0, "form": {"plan": "apse", "roof": "lancet", "spring": 0.4}},
+   {"id": "sweeps_hole", "at": [3318, 35.4, 2055], "size": [5, 4.8, 4], "yaw_deg": 90, "form": {"plan": "box", "roof": "steps", "steps": 2, "spring": 0.6}},
+   {"id": "founders_room", "at": [3324, 33, 2126], "size": [8, 7, 8], "yaw_deg": 0, "form": {"plan": "octagon", "roof": "dome", "spring": 0.45}},
+   {"id": "quench_basin", "at": [3389.8, 30, 2041.2], "size": [3.8, 7, 3.8], "yaw_deg": 0, "form": {"plan": "oval", "roof": "flat"}}
   ],
-  "passages": [
-   {
-    "link_id": 0,
-    "a": 0,
-    "b": 3,
-    "kind": {"kind": "grate"},
-    "points": [[3272.4265, 40.14979, 2032.4264], [3281.744, 40.14979, 2023.109], [3291.0613, 40.14979, 2013.7917]],
-    "width_m": 4.4,
-    "height_m": 4.8
-   },
-   {
-    "link_id": 1,
-    "a": 0,
-    "b": 1,
-    "kind": {"kind": "open"},
-    "points": [[3272.4265, 40.14979, 2032.4264], [3284.0938, 40.14979, 2044.0936]],
-    "width_m": 5.6,
-    "height_m": 5.2
-   },
-   {
-    "link_id": 2,
-    "a": 1,
-    "b": 2,
-    "kind": {"kind": "grate"},
-    "points": [[3284.0938, 40.14979, 2044.0936], [3285.8613, 40.14979, 2045.8615], [3290.8113, 38.560543, 2050.8113]],
-    "width_m": 4.6,
-    "height_m": 5.0
-   },
-   {
-    "link_id": 3,
-    "a": 1,
-    "b": 2,
-    "kind": {"kind": "open"},
-    "points": [[3278.7197, 40.14979, 2049.4678], [3280.4873, 40.14979, 2051.2354], [3284.8716, 38.249794, 2055.6196]],
-    "width_m": 4.8,
-    "height_m": 5.0
-   },
-   {
-    "link_id": 4,
-    "a": 2,
-    "b": 4,
-    "kind": {"kind": "open"},
-    "points": [
-     [3297.175, 35.94979, 2057.175],
-     [3306.1875, 35.94979, 2048.8044],
-     [3309.2153, 35.94979, 2047.6232],
-     [3311.8364, 35.94979, 2046.0042],
-     [3314.051, 35.94979, 2043.947],
-     [3315.859, 35.94979, 2041.4526],
-     [3317.2605, 35.94979, 2038.5204],
-     [3322.5178, 35.94979, 2033.6376]
-    ],
-    "width_m": 4.511972,
-    "height_m": 5.274269
-   },
-   {
-    "link_id": 5,
-    "a": 4,
-    "b": 3,
-    "kind": {"kind": "open"},
-    "points": [[3322.5178, 35.94979, 2033.6376], [3291.0613, 40.14979, 2013.7917]],
-    "width_m": 5.2,
-    "height_m": 5.4
-   },
-   {
-    "link_id": 6,
-    "a": 4,
-    "b": 5,
-    "kind": {"kind": "open"},
-    "points": [[3322.5178, 35.94979, 2033.6376], [3335.2231, 35.94979, 2046.7041], [3343.355, 33.849792, 2054.8357]],
-    "width_m": 5.2,
-    "height_m": 5.4
-   },
-   {
-    "link_id": 7,
-    "a": 2,
-    "b": 6,
-    "kind": {"kind": "locked", "key_room": 3},
-    "points": [[3297.175, 35.94979, 2057.175], [3307.413, 35.94979, 2070.4795], [3317.6506, 35.94979, 2083.784]],
-    "width_m": 4.4,
-    "height_m": 4.8
-   },
-   {
-    "link_id": 8,
-    "a": 6,
-    "b": 0,
-    "kind": {"kind": "one_way"},
-    "points": [
-     [3317.6506, 35.94979, 2083.784],
-     [3302.1248, 35.94979, 2093.2375],
-     [3273.8406, 40.14979, 2064.9534],
-     [3267.4766, 40.14979, 2058.5894],
-     [3261.1125, 40.14979, 2052.2253],
-     [3256.87, 40.14979, 2047.9828],
-     [3272.4265, 40.14979, 2032.4264]
-    ],
-    "width_m": 4.4,
-    "height_m": 4.8
-   }
+  "links": [
+   {"from": "porch", "to": "coat_hall", "bore": [5.4, 5.6], "via": []},
+   {"from": "coat_hall", "to": "ash_kitchen", "bore": [5, 5.4], "via": []},
+   {"from": "ash_kitchen", "to": "warden_cells", "bore": [4.6, 5], "via": []},
+   {"from": "coat_hall", "to": "refectory", "bore": [5.4, 5.8], "via": []},
+   {"from": "warden_cells", "to": "refectory", "bore": [4.6, 5], "via": []},
+   {"from": "refectory", "to": "quench", "bore": [4.8, 5], "via": []},
+   {"from": "quench", "to": "linen_room", "bore": [4, 4.6], "via": []},
+   {"from": "refectory", "to": "room_6", "bore": [5.4, 6], "via": [[3350, 2063], [3332, 2066]]},
+   {"from": "room_6", "to": "porch", "bore": [4.8, 5.2], "via": [[3296, 2082], [3270, 2058], [3262, 2044]]},
+   {"from": "coat_hall", "to": "sweeps_hole", "bore": [4, 4.5], "via": [[3300, 2050]]},
+   {"from": "sweeps_hole", "to": "refectory", "bore": [4, 4.5], "via": [[3334, 2055]]},
+   {"from": "room_6", "to": "founders_room", "bore": [4, 4.6], "via": []}
   ],
-  "fixtures": [
-   {
-    "id": "ash_censer_reliquary/grate_0",
-    "room": 0,
-    "link_id": 0,
-    "at": [3281.744, 40.14979, 2023.109],
-    "yaw_deg": 134.99982,
-    "kind": {"grate": {"viewer_room": 0, "target_room": 3}},
-    "frame": {
-     "opening_width_m": 2.5,
-     "opening_height_m": 3.0,
-     "carved_width_m": 4.4,
-     "carved_height_m": 4.8,
-     "thickness_m": 1.2,
-     "infill": [
-      {"center": [3283.8652, 43.349792, 2025.2303], "half": [1.75, 3.8, 0.6], "yaw_deg": 134.99982},
-      {"center": [3279.6226, 43.349792, 2020.9877], "half": [1.75, 3.8, 0.6], "yaw_deg": 134.99982},
-      {"center": [3281.744, 45.134792, 2023.109], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 134.99982}
-     ]
-    }
-   },
-   {
-    "id": "ash_censer_reliquary/gallery_rail_0",
-    "room": 1,
-    "link_id": 2,
-    "at": [3285.8613, 40.14979, 2045.8615],
-    "yaw_deg": 45.0,
-    "kind": {"grate": {"viewer_room": 1, "target_room": 2, "rail_height_m": 1.1}},
-    "frame": {
-     "opening_width_m": 2.8,
-     "opening_height_m": 1.1,
-     "carved_width_m": 4.6,
-     "carved_height_m": 5.0,
-     "thickness_m": 1.2,
-     "infill": [
-      {"center": [3283.634, 43.349792, 2048.0889], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
-      {"center": [3288.0886, 43.349792, 2043.634], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
-      {"center": [3285.8613, 45.43479, 2045.8615], "half": [1.8499999, 1.685, 0.63], "yaw_deg": 45.0}
-     ]
-    }
-   },
-   {
-    "id": "ash_censer_reliquary/key_source_0",
-    "room": 3,
-    "at": [3289.2935, 40.14979, 2015.5594],
-    "yaw_deg": 314.99982,
-    "kind": {"key_source": {"label": "Take Censer Sanctum Key", "key_name": "Censer Sanctum Key"}}
-   },
-   {
-    "id": "ash_censer_reliquary/keyed_door_0",
-    "room": 2,
-    "link_id": 7,
-    "at": [3307.413, 35.94979, 2070.4795],
-    "yaw_deg": 45.0,
-    "kind": {
-     "progress_door": {
-      "opens": {"key": {"source": "ash_censer_reliquary/key_source_0", "name": "Censer Sanctum Key"}},
-      "open": "Unlock door",
-      "shut": "Soot has sealed the leaves. The keyhole has the shape of a censer",
-      "says": "The censer key turns in warm ash.",
-      "look": "iron"
-     }
-    },
-    "frame": {
-     "opening_width_m": 2.5,
-     "opening_height_m": 3.0,
-     "carved_width_m": 4.4,
-     "carved_height_m": 4.8,
-     "thickness_m": 1.2,
-     "infill": [
-      {"center": [3305.2917, 39.14979, 2072.6008], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
-      {"center": [3309.5344, 39.14979, 2068.3582], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
-      {"center": [3307.413, 40.93479, 2070.4795], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 45.0}
-     ]
-    }
-   },
-   {
-    "id": "ash_censer_reliquary/sump_chest_0",
-    "room": 5,
-    "at": [3350.7795, 35.62603, 2062.2605],
-    "yaw_deg": 225.0,
-    "kind": {"chest": {"look": "casket", "reward_id": "censer_sump_coffer", "reward_name": "Ashen Censer Coffer"}}
-   },
-   {
-    "id": "ash_censer_reliquary/barred_return_0",
-    "room": 6,
-    "link_id": 8,
-    "at": [3267.4766, 40.14979, 2058.5894],
-    "yaw_deg": 45.0,
-    "kind": {"barred_return": {"lever": [3267.9714, 40.24166, 2061.4885], "mount": {"yaw_deg": 135.0, "gap_m": 0.49999952, "pull": "lever"}}},
-    "frame": {
-     "opening_width_m": 2.5,
-     "opening_height_m": 3.0,
-     "carved_width_m": 4.4,
-     "carved_height_m": 4.8,
-     "thickness_m": 1.2,
-     "infill": [
-      {"center": [3265.3552, 43.349792, 2060.7107], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
-      {"center": [3269.598, 43.349792, 2056.468], "half": [1.75, 3.8, 0.6], "yaw_deg": 45.0},
-      {"center": [3267.4766, 45.134792, 2058.5894], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 45.0}
-     ]
-    }
-   },
-   {
-    "id": "ash_censer_reliquary/climax_reliquary",
-    "room": 6,
-    "at": [3320.8328, 35.914818, 2086.966],
-    "yaw_deg": 225.0,
-    "kind": {"reliquary": {"reward_id": "pale_astrolabe_seal", "reward_name": "Pale Astrolabe Seal"}}
-   }
-  ],
-  "stairs": [
-   {
-    "id": "ash_censer_reliquary/stair_lower",
-    "from_room": 2,
-    "to_room": 1,
-    "bottom_at": [3288.1948, 36.01386, 2058.9429],
-    "top_at": [3285.4724, 38.058605, 2056.2205],
-    "yaw_deg": 225.0,
-    "width_m": 3.2,
-    "rise_m": 2.0447464,
-    "run_m": 3.85,
-    "steps": 11
-   },
-   {
-    "id": "ash_censer_reliquary/stair_upper",
-    "from_room": 2,
-    "to_room": 1,
-    "bottom_at": [3283.2097, 38.058605, 2053.9578],
-    "top_at": [3280.4873, 40.10335, 2051.2354],
-    "yaw_deg": 225.0,
-    "width_m": 3.2,
-    "rise_m": 2.0447464,
-    "run_m": 3.85,
-    "steps": 11
-   }
-  ],
-  "landing_slabs": [{"center": [3284.341, 36.83623, 2055.089], "half": [1.8, 1.222374, 1.65], "yaw_deg": 225.0}],
-  "sumps": [
-   {
-    "id": "ash_censer_reliquary/sump_pool_0",
-    "room": 5,
-    "center": [3343.355, 33.849792, 2054.8357],
-    "radius_m": 5.4,
-    "water_level": 35.599792,
-    "escape_at": [3335.2231, 35.94979, 2046.7041]
-   }
+  "fixed": [
+   {"id": "mouth", "kind": "tunnel", "width_m": 6, "height_m": 5.6, "daylight": true, "points": [[3232.12132, 53.64979, 1992.12132], [3235.7, 53.64979, 1995.7], [3235, 49.6, 2009], [3243, 45.2, 2021], [3253, 42, 2024], [3262, 42, 2024]]}
   ]
- }
+ },
+ "pools": [
+  {"id": "quench_water", "at": [3389.8, 2041.2], "radius_m": 4.8, "level": 31.7}
+ ],
+ "fittings": [
+  {"kind": "door", "id": "censer_nave_door", "at": [3341, 33.4, 2064.5], "yaw": -80.5, "name": "Warden’s key", "opens": "key", "key": "censer_nave_key", "look": "iron", "carried_by": [{"camp": "ash_censer_reliquary_room_3", "mob": 0}], "shut": "Locked, and warm to the hand. The keyhole is shaped like a censer. Whoever feeds the fires will have the key.", "says": "The key turns in warm ash, and a sweet green breath comes through the gap."},
+  {"kind": "door", "id": "censer_way_out", "at": [3262, 41.2, 2038.5], "yaw": 180, "name": "The bearers’ door", "opens": "hand", "from": "behind", "look": "planks", "open": "Lift the bearers’ bar", "shut": "A bar lies across it on the far side. The dead were carried out this way, or in", "says": "The bar comes up black with soot. You can see the porch, and daylight past it."},
+  {"kind": "mark", "id": "censer_house_rules", "at": [3256.4, 42, 2019.6], "yaw": 60, "on": "board", "label": "Read the house rules", "name": "House rules · Keep them in the smoke and they keep. Never let a censer go out. Never knock one over, the coals do not care whose they are. Coats on the pegs."},
+  {"kind": "mark", "id": "censer_pegs", "at": [3315.6, 36.5, 2041.9], "yaw": 180, "on": "slab", "label": "Read the names over the pegs", "name": "Burnt over the pegs · Twelve names, twelve coats, twelve hats. Under them a slate: WHO IS GOING HOME TODAY? It has been wiped clean every day, and nobody has written on it."},
+  {"kind": "mark", "id": "censer_receipt", "at": [3305.4, 34, 1997.2], "yaw": 50, "on": "crate", "label": "Read the kindler’s receipt", "name": "The kindler’s receipt · Bone ash, white, three parts. Frankincense, one. Juniper until it smells like a church. The green comes by itself. We have asked the green what it is."},
+  {"kind": "mark", "id": "censer_minutes", "at": [3347, 34, 2033.6], "yaw": 60, "on": "altar", "label": "Read the minutes", "name": "Minutes of supper · Present: twelve. Eaten: nothing. The abbey has sent no word that we may stop. Moved, that we stop. Not seconded. Moved, that we sweep the hall. Carried."},
+  {"kind": "mark", "id": "censer_order_book", "at": [3324, 33, 2128.0], "yaw": 180, "on": "altar", "label": "Read the order book", "name": "The order book · Every spring for sixteen hundred years: linen, forty ells, frankincense, three stone, and the abbey’s seal. The abbey has been shut since 571. The last seal is this spring’s, and the wax is soft."},
+  {"kind": "cache", "id": "ash_censer_reliquary/sump_chest_0", "look": "casket", "at": [3389.5, 32, 2068.4], "yaw": 200, "name": "Ashen Censer Coffer"},
+  {"kind": "cache", "id": "ash_censer_reliquary/climax_reliquary", "look": "strongbox", "at": [3327.6, 33, 2099.4], "yaw": 200, "name": "Pale Astrolabe Seal"},
+  {"kind": "cache", "id": "censer_sweeps_tin", "look": "tin", "at": [3320.6, 35.4, 2057.6], "yaw": 200, "name": "The Sweep’s Wages"},
+  {"kind": "cache", "id": "censer_warden_sack", "look": "sack", "at": [3354.4, 34.5, 2005.4], "yaw": -60, "name": "Things to Take Home"},
+  {"kind": "cache", "id": "censer_founders_coffer", "look": "coffer", "at": [3321.0, 33, 2127.0], "yaw": 150, "name": "The Founders’ Deposit"},
+  {"kind": "secret", "is": "bottom", "id": "censer_founders_bottom", "of": "censer_founders_coffer", "open": "Lift the velvet", "name": "What They Did Not Tell the Abbey"},
+  {"kind": "secret", "is": "wall", "id": "censer_sweeps_in", "at": [3302.6, 36.2, 2046.4], "yaw": 144.5, "clues": ["footprints", "draught"], "distance_m": 7, "open": "Pull the coat aside and push", "says": "Behind the thirteenth peg there is no wall. Somebody small and sooty has come and gone here."},
+  {"kind": "secret", "is": "wall", "id": "censer_sweeps_out", "at": [3341.6, 34.4, 2049.5], "yaw": 125.8, "clues": ["scratches", "clean_joint"], "distance_m": 7, "open": "Push the sooty panel", "says": "It swings out beside the long table, behind everybody’s back."},
+  {"kind": "secret", "is": "wall", "id": "censer_founders_wall", "at": [3324, 33, 2107], "yaw": 180, "clues": ["clean_joint", "light"], "distance_m": 8, "open": "Press the star that does not shine", "says": "The painted sky opens down the middle. Twelve chairs stand behind it, and somebody has kept the candles lit."},
+  {"kind": "secret", "is": "stone", "id": "censer_cell_stone", "at": [3343, 35.03, 2005.2], "yaw": 0, "open": "Work the loose stone out", "name": "Letters He Was Not Allowed to Send"},
+  {"kind": "secret", "is": "writing", "id": "censer_sweep_wrote", "at": [3270, 38.8, 2061], "yaw": 54, "open": "Rub the soot off the letters", "name": "They only get up in the smoke. Tip the pot. The sweep"}
+ ],
+ "wings": [
+  {"name": "The Coat Hall", "levels": [20, 21], "pieces": ["mouth", "porch", "coat_hall", "porch_to_coat_hall", "sweeps_hole", "coat_hall_to_sweeps_hole", "sweeps_hole_to_refectory"]},
+  {"name": "The Ash Kitchen", "levels": [21, 22], "pieces": ["ash_kitchen", "warden_cells", "coat_hall_to_ash_kitchen", "ash_kitchen_to_warden_cells"]},
+  {"name": "The Long Table", "levels": [21, 23], "pieces": ["refectory", "quench", "quench_basin", "linen_room", "coat_hall_to_refectory", "warden_cells_to_refectory", "refectory_to_quench", "quench_to_linen_room"]},
+  {"name": "The Pale Astrolabe Nave", "levels": [22, 24], "pieces": ["room_6", "founders_room", "refectory_to_room_6", "room_6_to_porch", "room_6_to_founders_room"]}
+ ]
 }
