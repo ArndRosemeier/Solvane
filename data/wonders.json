@@ -413,6 +413,8 @@
       "dungeon": "korrath_basalt_sump",
       "chamber": "room_4",
       "seed": 223,
+      "suppress_braziers": true,
+      "vent_light": {"strength": [26, 150], "reach_m": [22, 34], "shadows": true},
       "about": "The well breathes out every ten seconds, and for as long as that lasts you see the whole garden: a lioness in full stride, an ox that has only just thought of lying down, a boar with its mouth open. I admired the carving for some time. Then I noticed that all of them were looking past me."
     },
     {"id": "sovereign_star_shallows", "name": "The Star-Ash Shallows", "kind": "star_tide", "dungeon": "wreck_of_the_silver_sovereign", "chamber": "tide_garden", "seed": 311, "about": "In a pool under the reef the clams have taken in star-ash instead of sand. They open together, slowly, like people waking, and the whole pool goes violet. Then something splashes and they all close at once."},

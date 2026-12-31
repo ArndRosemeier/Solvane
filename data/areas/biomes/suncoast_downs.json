@@ -313,7 +313,14 @@
         "korrath_sump": {
           "walls": { "set": "basalt_columns", "tile_m": 4.0 },
           "floors": { "set": "red_sand", "tile_m": 3.0 },
+          "damp": 0.0,
           "tint": { "walls": [0.92, 0.9, 0.98], "floors": [0.74, 0.66, 0.64] }
+        },
+        "korrath_high": {
+          "walls": { "set": "basalt_columns", "tile_m": 4.0 },
+          "floors": { "set": "basalt_columns", "tile_m": 4.0 },
+          "damp": 0.0,
+          "tint": { "walls": [0.92, 0.9, 0.98], "floors": [0.92, 0.9, 0.98] }
         },
         "ember_sandstone": {
           "walls": { "set": "ember_sandstone", "tile_m": 4.0 },

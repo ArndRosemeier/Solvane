@@ -1,21 +1,21 @@
 //! The Shattered Sump of Korrath: a cool hole under the steppe where giants cut
 //! columns and then stopped. Beasts lie round its pool, each at the foot of its own
 //! broken columns, and at the bottom stands everything that looked at the Matriarch.
-use super::briarjaw::{bed, soft};
+use super::briarjaw::{fleece, soft};
 use super::ember::broken_columns;
 use super::greybough::tracks;
 use super::hewn::{axes, column, petrified, posed, stone_of};
 use super::room::Room;
-use super::works::{roof_over, Works};
+use super::works::{drift, roof_over, Works};
 use super::*;
 
 /// Black basalt, and a face that broke later and shows brown.
 fn basalt() -> [Color; 2] {
-    [rgb(206, 200, 206), rgb(184, 160, 148)]
+    [rgb(150, 158, 178), rgb(168, 158, 160)]
 }
-/// The dust the wind carries in: the rim of a bed, dry and damp.
-fn dust() -> [Color; 3] {
-    [rgb(214, 150, 118), rgb(158, 88, 60), rgb(112, 62, 46)]
+/// The dust the wind carries in, as the floor wears it: heaped up dry, and lain on.
+fn dust() -> [Color; 2] {
+    [rgb(224, 212, 208), rgb(196, 180, 174)]
 }
 
 /// Where the beasts of the great hall lie: x and z in the world, and how large they are.
@@ -26,7 +26,7 @@ const BEDS: [([f32; 2], f32); 6] =
 /// A creature, the clip it was in, how far (s), its size, where it stands (x, z), and which way it looked, in degrees from the well.
 type Caught = (&'static str, &'static str, f32, f32, [f32; 2], f32);
 /// The garden. Most of them were running. Those without a mark on them never turned round.
-const GARDEN: [Caught; 9] = [
+const GARDEN: [Caught; 14] = [
     ("wildmesh3d/lioness.glb", "run_fwd_01", 0.2, 1., [3493.5, -87.5], 12.),
     ("wildmesh3d/lioness.glb", "attack_fwd_01", 0.3, 1.05, [3506.5, -91.], 172.),
     ("wildmesh3d/aurochs.glb", "IdleToLying", 1.2, 1., [3487., -105.5], 205.),
@@ -36,12 +36,17 @@ const GARDEN: [Caught; 9] = [
     ("wildmesh3d/hyena.glb", "RunFast_F", 0.25, 1., [3514.2, -106.], -15.),
     ("wildmesh3d/hyena.glb", "RunFast_F", 0.1, 1., [3496.5, -112.2], 14.),
     ("wildmesh3d/honey-badger.glb", "WalkMedium_F", 0.2, 1.1, [3484.5, -98.8], 180.),
+    ("wildmesh3d/lioness.glb", "run_fwd_01", 0.35, 0.95, [3498.2, -91.2], -10.),
+    ("wildmesh3d/lioness.glb", "attack_fwd_01", 0.2, 1., [3490.6, -102.6], 168.),
+    ("wildmesh3d/aurochs.glb", "WalkSlow_60", 0.9, 1., [3494., -108.], -25.),
+    ("wildmesh3d/warthog.glb", "RunFast_F", 0.1, 0.95, [3500.6, -109.4], 6.),
+    ("wildmesh3d/hyena.glb", "RunFast_F", 0.4, 1.05, [3506.6, -104.8], 22.),
 ];
 
 pub(super) fn prepare(mut k: Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<Art> {
     cut(&mut k, land)?;
     for (id, n) in [("room_0", 11), ("room_1", 7), ("room_2", 26), ("room_3", 15), ("room_4", 19), ("room_5", 12)] {
-        broken_columns(&mut k, id, n)?;
+        broken_columns(&mut k, id, n, basalt())?;
     }
     lying_places(&mut k)?;
     trails(&mut k)?;
@@ -63,9 +68,10 @@ fn cut(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
     let mut m = Casting::default();
     for side in [-1., 1.] {
         for (i, (x, z, r, h)) in [(5.9, 0.4, 1.3, 4.6), (7.4, 2.6, 1.7, 7.4), (6.2, 5.2, 1.4, 9.2), (9.9, 0.8, 1.5, 4.0)].into_iter().enumerate() {
-            let foot = Vec3::new(side * x, ground(side * x, z).min(1.5), z);
+            // (The yard was dug after the land was laid, so they stand on the yard.)
+            let foot = Vec3::new(side * x, 0., z);
             let lean = Vec3::new(side * 0.25, 0., k.rng.range([-0.3, 0.1]));
-            let tall = h * k.rng.range([0.85, 1.1]);
+            let tall = h * k.rng.range([0.85, 1.1]) + ground(side * x, z).clamp(0., 1.5);
             m.columns(foot, r, tall, lean, &mut k.rng, basalt()[i % 2])?;
         }
     }
@@ -78,15 +84,33 @@ fn cut(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
     k.lay(m, vec![mouth])
 }
 
+/// Dust scraped together into a low wall by one that turns round before it lies down, and its hair.
+fn lair([cloth, sand]: [&mut Mesh; 2], room: &Room, at: Vec3, size: f32, seed: u64, k: &mut Works) -> EngineResult<()> {
+    let turn = k.rng.f32() * TAU;
+    for i in 0..9 {
+        let a = turn + TAU * 0.8 * i as f32 / 8.;
+        let p = at + Vec3::new(a.sin() * 1.12, 0., a.cos()) * size * k.rng.range([1.12, 1.28]);
+        let half = size * k.rng.range([0.5, 0.68]);
+        // (The floor is not level: each heap lies on its own bit of it.)
+        let Some(p) = room.floor(p.with_y(0.)) else { continue };
+        drift(sand, p - Y * 0.02, [half, half * 0.9], 0.16 + 0.08 * size, seed ^ (i + 1), dust())?;
+    }
+    for _ in 0..3 {
+        let a = k.rng.f32() * TAU;
+        fleece(cloth, at + Vec3::new(a.sin(), 0., a.cos()) * size * k.rng.range([0.2, 0.6]), 0.3, k)?;
+    }
+    Ok(())
+}
+
 /// A hollow in the dust for each beast of the hall, with a broken rank of columns at its back.
 fn lying_places(k: &mut Works) -> EngineResult<()> {
     let room = k.room("room_2")?;
     let back = room.place().to_matrix().inverse();
     let pool = back.transform_point3(Vec3::new(3518.5, room.mid.y, -42.));
-    let mut m = Casting::default();
+    let (mut m, mut sand) = (Casting::default(), Mesh::new());
     for (i, (at, size)) in BEDS.into_iter().enumerate() {
         let Some(at) = room.floor(back.transform_point3(Vec3::new(at[0], room.mid.y, at[1])).with_y(0.)) else { continue };
-        bed(&mut m, at, size, 0x4b0a ^ (i as u64) << 4, dust(), k)?;
+        lair([&mut m.cloth, &mut sand], &room, at, size, 0x4b0a ^ (i as u64) << 4, k)?;
         // Away from the water, so that it is watched over the back of nobody.
         let away = (at - pool).with_y(0.).normalize();
         let side = away.cross(Y);
@@ -100,6 +124,8 @@ fn lying_places(k: &mut Works) -> EngineResult<()> {
             m.stops.push((p + Y * high * 0.45, Vec3::new(r * 0.95, high * 0.45, r * 0.95)));
         }
     }
+    stone_of("red_sand", 3., &mut sand)?;
+    k.show(sand, vec![room.place()]);
     soft(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
 }
@@ -129,7 +155,7 @@ fn garden(k: &mut Works) -> EngineResult<()> {
     let room = k.room("room_4")?;
     let root = crate::bodies::assets(&crate::game_root());
     let well = Vec3::new(3500., 0., -100.);
-    let grey = rgb(226, 220, 212);
+    let grey = rgb(255, 250, 240);
     for (file, clip, at_s, scale, [x, z], turn) in GARDEN {
         let cut = posed((&root.join(file), &root), clip, at_s, scale, grey)?;
         stand(k, &room, cut, Vec3::new(x, 0., z), flat::yaw_of(Vec3::new(x, 0., z) - well) + turn)?;

@@ -53,6 +53,7 @@
     "bell_stone": {"share": 0.1, "of": {"candle": 5, "plank": 2, "bone": 1, "potsherd": 2}},
     "concord_ashlar": {"share": 0.1, "of": {"plank": 3, "plate": 1, "potsherd": 3}},
     "korrath_sump": {"share": 0.16, "of": {"bone": 7, "beast_skull": 2, "root": 1}},
+    "korrath_high": {"share": 0.0, "of": {"bone": 1}},
     "basalt_columns": {"share": 0.12, "of": {"slag": 4, "bone": 2, "beast_skull": 1, "charcoal": 2}},
     "boiler_iron": {"share": 0.17, "of": {"plate": 5, "gear": 3, "slag": 2, "brick": 1}},
     "machine_iron": {"share": 0.16, "of": {"gear": 5, "plate": 4, "plank": 1}},

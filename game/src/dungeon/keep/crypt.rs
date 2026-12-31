@@ -125,6 +125,7 @@ impl Site {
         }
         Warren::new(WarrenFile {
             lining: None,
+            high_lining: None,
             build: Default::default(),
             terraces: None,
             hollow: None,
