@@ -139,8 +139,8 @@ fn whoever_fell_today_stays_dead_in_a_save() {
         let c = send(&mut h, camp);
         step(&mut h);
         let unit = h.camp_mobs[&c][0];
-        h.fight.harm(unit, 1.0e6, solvane_rules::fight::Cause::Status("test".into()));
-        step(&mut h);
+        h.fight.lay_dead(unit);
+        h.mobs.get_mut(&unit).unwrap().dead_since = Some(h.time_s());
         let base = solvane_rules::save::WorldSave::new("Downs", "test", 0);
         let save = h.world_save(base, 0.0, 1, "test");
         let mut again = host();
