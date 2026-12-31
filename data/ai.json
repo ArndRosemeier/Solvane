@@ -36,6 +36,15 @@
     "last_few": 1,
     "absent_s": 1200
   },
+  "nests": {
+    "note": "Nests, egg sacs and graves (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). A visitor who comes within the nest's own `wakes_m` wakes it, one who sneaks later. The next ones come out every `every_s` seconds while somebody is within `stays_awake` times as far, but never more than `at_once` are out together. Where they rise again (`rises`), one who fell gets up once after `rises_s` seconds with `rises_health` of its health, as long as the bones it came from are not destroyed. A nest that nobody has hurt for `mends_s` seconds is whole again.",
+    "every_s": 12,
+    "stays_awake": 3,
+    "at_once": 3,
+    "rises_s": 6,
+    "rises_health": 0.5,
+    "mends_s": 12
+  },
   "aggro": {
     "radius": {
       "minion": 9,

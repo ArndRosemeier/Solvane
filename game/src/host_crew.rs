@@ -43,6 +43,8 @@ pub enum CrewWord {
     /// Leaves the den for good, or with the goods.
     Leaves,
     CarriesOff,
+    /// Not of a crew: this nest or grave opens (host_nests.rs).
+    Hatches,
 }
 
 /// Every crew of the world, by id.
@@ -159,6 +161,10 @@ impl Host {
     /// The monster density decides how many pairs a crew has (never how many fight at once).
     pub fn set_crew_density(&mut self, density: Population) {
         self.crews.density = density;
+    }
+
+    pub(super) fn crew_density(&self) -> Population {
+        self.crews.density
     }
 
     fn band_of(&self, camp: usize) -> Option<&Band> {

@@ -47,6 +47,9 @@ pub struct MapEncounters {
     /// The crews of its dens. Their camps are among `camps` once the file is read.
     #[serde(default)]
     pub crews: Vec<crew::Crew>,
+    /// Nests and graves. They become camps too.
+    #[serde(default)]
+    pub nests: Vec<crew::Nest>,
 }
 
 impl MapEncounters {
@@ -54,6 +57,9 @@ impl MapEncounters {
     fn settle_crews(&mut self) -> Result<(), String> {
         for crew in &self.crews {
             self.camps.extend(crew.camps().map_err(|e| e.0)?);
+        }
+        for nest in &self.nests {
+            self.camps.push(nest.camp().map_err(|e| e.0)?);
         }
         Ok(())
     }
@@ -199,6 +205,9 @@ pub struct Camp {
     /// The crew this camp belongs to (`crew.rs`, host_crew.rs).
     #[serde(skip)]
     pub crew: Option<crew::CrewPart>,
+    /// The nest or grave this camp is (host_nests.rs).
+    #[serde(skip)]
+    pub nest: Option<crew::NestPart>,
 }
 
 impl Camp {
@@ -283,6 +292,7 @@ impl Camp {
             front: None,
             side: None,
             crew: None,
+            nest: None,
         }
     }
 
@@ -565,7 +575,7 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                             c.id, mob.creature, b.level, mob.level
                         )));
                     }
-                } else {
+                } else if c.nest.is_none() || !rules.mobs.sources.kinds.contains_key(&mob.creature) {
                     let def = rules
                         .creature(&mob.creature)
                         .map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;

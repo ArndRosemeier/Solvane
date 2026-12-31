@@ -638,6 +638,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         front: None,
         side: None,
         crew: None,
+        nest: None,
         active: p.active,
         named: Vec::new(),
         watch: None,

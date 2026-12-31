@@ -312,6 +312,7 @@ impl EncountersFile {
                 front: None,
                 side: None,
                 crew: None,
+                nest: None,
                 active: vec![],
                 named: if finale { vec![[1, 0]] } else { vec![] },
                 watch: None,

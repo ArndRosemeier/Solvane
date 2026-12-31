@@ -444,6 +444,8 @@ impl Host {
     ) -> Result<Option<String>, String> {
         let faction = if let Ok(b) = rules.boss(creature) {
             b.faction.clone()
+        } else if rules.mobs.sources.kinds.contains_key(creature) {
+            None
         } else {
             rules
                 .creature(creature)
@@ -631,7 +633,7 @@ impl Host {
     /// Materializes one slot `(c, variant)` of a lazy camp into a recycled
     /// (or newly allocated) `UnitId`.
     pub(super) fn materialize_slot(&mut self, c: usize, variant: usize) -> Option<UnitId> {
-        if !self.mimic_out(c) || !self.crew_slot_out(c, variant) {
+        if !self.mimic_out(c) || !self.crew_slot_out(c, variant) || !self.nest_slot_out(c, variant) {
             return None;
         }
         let cm = self.camps.get(c)?.mobs.get(variant)?.clone();
@@ -670,6 +672,7 @@ impl Host {
         };
         self.fight.set_team(unit, team);
         self.mobs.insert(Mob {
+            source: self.rules.mobs.sources.kinds.contains_key(&cm.creature),
             creature: cm.creature.clone(),
             name,
             level,
@@ -733,7 +736,10 @@ impl Host {
         }
 
         self.walk_paces.insert(unit, look.walk_mps);
-        if let Err(e) = self.roll_veteran(unit, 0) {
+        if self.mobs[&unit].source {
+            // The fight never moves it or picks anything for it to do.
+            self.fight.set_controlled(unit, true);
+        } else if let Err(e) = self.roll_veteran(unit, 0) {
             crate::glog!("solvane: veteran {unit}: {e}");
         }
         self.take_up_arms(unit);
