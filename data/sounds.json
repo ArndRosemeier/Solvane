@@ -438,15 +438,6 @@
   "person_fall": "combat/body_fall",
   "treads": {
     "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
-    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
-    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
-    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
-    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
-    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
-    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
-    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
-    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
-    "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
     "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90}
   },
   "families": {
