@@ -314,7 +314,7 @@
     {"id": "mirror_copy", "name": "Errant reflection", "levels": [31, 36], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "last_royal", "name": "Last royal guard", "levels": [36, 39], "family": "humanoid", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "white_hind", "name": "White hind", "family": "game", "levels": [1, 9], "rank": "minion", "where": ["sylvaris_the_alabaster_spires"], "note": "The deer of the white wood by Sylvaris are white, and everybody there is after them: lynxes, spiders, poachers. Wild game (data/wildlife.json): it runs at the first alarm."},
-    {"id": "whitewood_snarer", "name": "Whitewood snarer", "family": "humanoid", "levels": [2, 9], "rank": "standard", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits", "gear_chance": 0.2, "note": "Sets the poachers' snares in the birch wood and walks from one to the next."},
+    {"id": "whitewood_snarer", "name": "Whitewood snarer", "family": "humanoid", "levels": [2, 9], "rank": "minion", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits", "gear_chance": 0.2, "note": "Sets the poachers' snares in the birch wood and walks from one to the next."},
     {"id": "glade_poacher", "name": "Glade poacher", "family": "humanoid", "levels": [2, 4], "rank": "standard", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits"},
     {"id": "lamp_wolf", "name": "Lamp wolf", "family": "beast", "levels": [2, 4], "rank": "standard", "where": ["kraghold_the_south_rim_fjord"]},
     {"id": "moulting_basilisk", "name": "Moulting basilisk", "family": "basilisk", "levels": [11, 13], "rank": "standard", "where": ["the_verdant_rim_jungles"]},
