@@ -3,8 +3,8 @@
   "things": [
     {"prop": "cold_fire_ring", "count": [1, 1], "ring": [0.5, 3], "stays": true},
     {"prop": "war_banner", "count": [1, 1], "ring": [5, 8], "upright": true},
-    {"prop": "war_spears", "count": [1, 2], "ring": [4, 7], "upright": true},
-    {"prop": "war_shield", "count": [1, 2], "ring": [3.5, 6.5]},
+    {"prop": "spear_litter", "count": [1, 2], "ring": [4, 7], "upright": true},
+    {"prop": "shield_litter", "count": [1, 2], "ring": [3.5, 6.5]},
     {"prop": "war_drum", "count": [1, 1], "ring": [3, 5], "upright": true},
     {"prop": "bone_pile", "count": [1, 1], "ring": [4, 7], "scale": [0.5, 0.8], "stays": true}
   ],

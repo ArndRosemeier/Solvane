@@ -6,7 +6,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 ## next
 
 - The Red Crags round Grom-Vash are a land that fights over water. Four old wells stand out there with names of their own: the Eleventh Cup, the Drum Well, the Widow's Bucket and
-  Old Mudmouth. Each morning and each evening somebody else may hold them: the Iron Tusk, the Blood-Fang exiles, hyenas, warthogs, the thirsty dead, or nobody. Waterholes and the Canyon Cairns change hands too.
+  Old Mudmouth. Each morning and each evening somebody else may hold them: the Iron Tusk, the Blood-Fang exiles, hyenas, warthogs, the thirsty dead, or nobody. A banner and smoke say from afar that a clan is there. Waterholes and the Canyon Cairns change hands too.
 - The Lids: seven roofed shafts in a dead straight line across the flats, southeast of the Ash-Well Cisterns. One of them was lifted from below.
 - Where the scrub grows in a ring, ride round the ring. A giant scorpion lies in it.
 - On some clear days Noontide crosses the crags, a black scorpion with its tail higher than the junipers. One feels its steps. On others the warthogs trek to water, or a clan moves its camp.
