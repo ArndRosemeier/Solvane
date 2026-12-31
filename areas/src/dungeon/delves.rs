@@ -11,7 +11,7 @@ use super::fittings::Fittings;
 use super::own::{load_own, OwnSite};
 use super::validate::{validate_geometry, validate_graph, SeedFailure};
 use super::{
-    ChestLook, Gorge, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
+    ChestLook, Gorge, Hides, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
 };
 use crate::{continent::Continent, noise::Rng};
 use serde::{Deserialize, Serialize};
@@ -495,6 +495,14 @@ pub enum FixtureKind {
         look: ChestLook,
         reward_id: String,
         reward_name: String,
+    },
+    /// A small thing somebody hid: see [`Hides`]. (A false wall is a door.)
+    Hidden {
+        is: Hides,
+        /// The prompt.
+        label: String,
+        /// What is in it, or what is written.
+        name: String,
     },
     /// Climax reward reliquary in the goal chamber.
     Reliquary {

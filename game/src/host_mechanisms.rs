@@ -14,7 +14,7 @@ use solvane_areas::dungeon::{DoorOpens, DoorSide, DoorSpec, HazardKind, HazardPh
 use solvane_base::flat::{self, Frame};
 use solvane_rules::inventory::Thing;
 use solvane_rules::sluice::Cycle;
-use std::{collections::BTreeMap, sync::Arc};
+use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
 
 #[path = "host_door_stands.rs"]
 mod door_stands;
@@ -193,9 +193,11 @@ enum Action {
     Ring { keyed: bool },
     Cache {
         after_drain: bool,
-        label: &'static str,
+        label: Cow<'static, str>,
         rewards: Vec<Thing>,
     },
+    /// Whoever walks through it is heard; a hand on it cuts it (`host_secrets.rs`).
+    Tripwire { label: String },
 }
 
 const WAR_GONG: &str = "grom_vash/war_gong";
@@ -418,7 +420,7 @@ impl Mechanism {
             at,
             action: Action::Cache {
                 after_drain: false,
-                label: "Open chest",
+                label: "Open chest".into(),
                 rewards: vec![reward],
             },
         }
@@ -430,7 +432,7 @@ impl Mechanism {
             at,
             action: Action::Cache {
                 after_drain: false,
-                label: "Open reliquary",
+                label: "Open reliquary".into(),
                 rewards: vec![reward],
             },
         }
@@ -449,7 +451,7 @@ impl Mechanism {
             at,
             action: Action::Cache {
                 after_drain: false,
-                label,
+                label: label.into(),
                 rewards,
             },
         }
@@ -465,6 +467,7 @@ impl Mechanism {
             | Action::Evidence
             | Action::Find { .. }
             | Action::Cache { .. }
+            | Action::Tripwire { .. }
             | Action::Sluice { .. }
             | Action::Pyre
             | Action::Ring { .. }
@@ -515,6 +518,7 @@ impl Mechanism {
                     let free = matches!(spec.opens, DoorOpens::Hand { from: None, .. } | DoorOpens::Mimic { from: None });
                     source && !spec.open.trim().is_empty() && (free || !spec.shut.trim().is_empty())
                 }
+                Action::Tripwire { label } => !label.trim().is_empty(),
                 Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre | Action::Ring { .. } | Action::Gong | Action::Cupboard => true,
             }
     }
@@ -1403,7 +1407,7 @@ impl Host {
             at: reliquary.1,
             action: Action::Cache {
                 after_drain: true,
-                label: "Open reliquary",
+                label: "Open reliquary".into(),
                 rewards: vec![reward],
             },
         };
@@ -1830,6 +1834,7 @@ impl Host {
 
     fn inactive_handle(&self, m: &Mechanism) -> bool {
         matches!(m.action, Action::Grate(_) | Action::Evidence)
+            || self.lies_under(&m.id).is_some_and(|chest| !self.mechanism_open(chest))
             || cheese::retired(&m.id, |key| self.mechanism_open(key))
             || matches!(m.action, Action::KeySource { record: Some(id), .. } if self.mechanism_open(id))
     }
@@ -1981,7 +1986,8 @@ impl Host {
             Action::KeySource { .. } => self.key_action(m).unwrap_or_else(|hint| hint),
             Action::ProgressDoor { spec, .. } if self.progress_door_usable(who, m) => &spec.open,
             Action::ProgressDoor { spec, .. } => &spec.shut,
-            Action::Cache { label, .. } => *label,
+            Action::Cache { label, .. } => label,
+            Action::Tripwire { label } => label,
         })
     }
 
@@ -2037,7 +2043,8 @@ impl Host {
             });
         };
         if matches!(m.action, Action::Cache { .. }) {
-            return self.loot_cache(who, id, None);
+            let id = self.next_in(id);
+            return self.loot_cache(who, &id, None);
         }
         if let Err(why) = self.reach_fixture(who, m) {
             return self.emit(Event::Refused { who, why });
@@ -2108,7 +2115,7 @@ impl Host {
                 self.mechanisms.sluice.pull(*blocked);
                 return;
             }
-            Action::Raise(..) | Action::Hatch(_) => (),
+            Action::Raise(..) | Action::Hatch(_) | Action::Tripwire { .. } => (),
             Action::KeySource {
                 key_name, lever, ..
             } => {

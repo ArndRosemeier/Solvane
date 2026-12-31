@@ -64,8 +64,9 @@ impl Host {
     }
 
     /// The cache's name in a sentence ("chest", "reliquary").
-    pub fn cache_noun(&self, id: &str) -> Option<&'static str> {
+    pub fn cache_noun(&self, id: &str) -> Option<&str> {
         match &self.mechanisms.by_id.get(id)?.action {
+            Action::Cache { .. } if self.is_secret(id) => Some("hiding place"),
             Action::Cache { label, .. } => Some(label.strip_prefix("Open ").unwrap_or(label)),
             _ => None,
         }
