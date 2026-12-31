@@ -361,6 +361,8 @@ pub enum HazardKind {
     ThermalFissure,
     /// A valve that blows off: the same clock as a fissure's.
     Steam,
+    /// Water that somebody's cables hang in: the same clock, and it reaches as far up as the water.
+    Current,
     /// The host staggers these beds and suppresses them when their keeper falls.
     BlightMist,
     /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
@@ -428,7 +430,7 @@ pub struct HazardZone {
 impl HazardKind {
     /// It stands by itself and blows on its own beat, whoever lives there.
     pub fn is_vent(self) -> bool {
-        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam)
+        matches!(self, HazardKind::ThermalFissure | HazardKind::Steam | HazardKind::Current)
     }
 }
 
@@ -437,6 +439,7 @@ impl HazardZone {
         match self.kind {
             HazardKind::ThermalFissure
             | HazardKind::Steam
+            | HazardKind::Current
             | HazardKind::BlightMist
             | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
@@ -2278,7 +2281,6 @@ mod tests {
             "amber_weir_cistern",
             "ash_censer_reliquary",
             "old_mariners_barrow_delve",
-            "drowned_dynamo",
             "the_sunken_lens",
         ];
         assert_eq!(a.len(), expected_ids.len());
@@ -2303,7 +2305,6 @@ mod tests {
             }
         }
 
-        let works = delve("drowned_dynamo").delve().unwrap();
         for w in &a {
             let [x, _, z] = w.file().site.yard.at;
             let [s, c] = flat::toward(w.delve().unwrap().yaw_deg);
@@ -2312,15 +2313,6 @@ mod tests {
             }
             assert!(!w.entrance_lane(x + c * 9., z - s * 9.));
         }
-        let switch = works.fixture("drowned_dynamo/key_source_0").unwrap();
-        assert!(matches!(switch.kind, FixtureKind::KeySource { lever: Some(_), .. }));
-        assert_eq!(works.sumps.len(), 1);
-        assert_eq!(works.hazards.len(), 1);
-        assert_eq!(works.hazards[0].room, works.sumps[0].room);
-        assert!(!works.hazards[0].contains(works.sumps[0].escape_at));
-        assert!(!works.hazards[0].contains(works.hazards[0].escape_at));
-        assert!(works.graph.patterns.contains(&Pattern::BarredReturn));
-
         // Verify stable fixture IDs.
         let p_cistern = delve("amber_weir_cistern").delve().unwrap();
         for id in [

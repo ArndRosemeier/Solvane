@@ -326,6 +326,38 @@
    "take": "ambience/cookpot.t1",
    "mode": "loop"
   },
+  "ambience/current_run_1.ogg": {
+   "seconds": 3.96,
+   "peak_db": -11.6,
+   "rms_db": -26.8,
+   "prompt": "The sound of a powerful electric current running through water in a large stone hall, a deep loud buzzing hum with violent crackling arcs and hissing water for three seconds, then it cuts out with a thump, no voices, no music",
+   "take": "ambience/current_run.t1",
+   "mode": "one"
+  },
+  "ambience/current_run_2.ogg": {
+   "seconds": 3.985,
+   "peak_db": -12.7,
+   "rms_db": -27.7,
+   "prompt": "The sound of a powerful electric current running through water in a large stone hall, a deep loud buzzing hum with violent crackling arcs and hissing water for three seconds, then it cuts out with a thump, no voices, no music",
+   "take": "ambience/current_run.t2",
+   "mode": "one"
+  },
+  "ambience/current_spit_1.ogg": {
+   "seconds": 3.2,
+   "peak_db": -7.4,
+   "rms_db": -29.2,
+   "prompt": "The sound of loose electric cable ends spitting and crackling, dry sharp sparks that come faster and faster, with a rising electric hum, for three seconds, no voices, no melody, no music",
+   "take": "ambience/current_spit.t1",
+   "mode": "one"
+  },
+  "ambience/current_spit_2.ogg": {
+   "seconds": 2.997,
+   "peak_db": -7.3,
+   "rms_db": -29.6,
+   "prompt": "The sound of loose electric cable ends spitting and crackling, dry sharp sparks that come faster and faster, with a rising electric hum, for three seconds, no voices, no melody, no music",
+   "take": "ambience/current_spit.t2",
+   "mode": "one"
+  },
   "ambience/drip_1.ogg": {
    "seconds": 0.508,
    "peak_db": -5.1,

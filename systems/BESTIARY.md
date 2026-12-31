@@ -27,6 +27,7 @@ People and other clever enemies can have a trade, like a small character class (
 | `firebrand` | throws oil, then lights it; fire bottles, smoke | leave the oil; a fire spell of yours lights it under them |
 | `grave_caller` | raises each fallen friend once, at half health; hands out of the earth, drinks life | break the 3 s of the call, or kill it first |
 | `hexer` | makes every blow on you worse, wastes you away, stares you stiff | break the hexes, look away from the eye |
+| `lineman` | long casts of lightning, a live end round your legs, slows your hands, jolts a failing friend back into motion | close in, break the long casts; step out of the live end |
 | `squealer` | an animal: squeals for the next of its kind (2 s), nips the heel, bites harder when cornered | break the squeal or quiet it first |
 
 Every ability needs an entry in `answers`, and loading checks that the numbers allow it (a cast of 1.2 s to break; `dodgeable` as well to step aside; `target_faces` to look away, `target_turns_back` to keep facing). `arms` (left out for an animal) is the weapon in its loot, unless `loot.json` `arms` names the creature.

@@ -1,0 +1,92 @@
+{
+ "entrance_style": "dynamo",
+ "views": {
+  "yard": {"eye": [-1370, 32.6, 3012], "look": [-1370, 28, 2990]},
+  "clock": {"eye": [-1368.6, 18.96, 2948.4], "look": [-1375.2, 18.66, 2941.4]},
+  "clocking_in": {"eye": [-1374.6, 18.96, 2951.4], "look": [-1365.4, 18.66, 2943.2]},
+  "hall": {"eye": [-1380.6, 14.8, 2918.4], "look": [-1368.5, 15.7, 2903.5]},
+  "hall_gallery": {"eye": [-1371.6, 19.0, 2921.4], "look": [-1369.0, 14.7, 2903.0]},
+  "hall_quay": {"eye": [-1359.0, 14.8, 2893.4], "look": [-1372.0, 15.1, 2908.0]},
+  "engine": {"eye": [-1363.4, 14.4, 2915.8], "look": [-1370.0, 15.7, 2906.0]},
+  "mess": {"eye": [-1394.4, 18.96, 2949.4], "look": [-1402.0, 17.96, 2945.5]},
+  "winding": {"eye": [-1403.4, 14.76, 2913.6], "look": [-1411.6, 14.06, 2906.0]},
+  "pump": {"eye": [-1397.96, 13.9, 2886.7], "look": [-1408.16, 13.7, 2881.3]},
+  "overtime": {"eye": [-1369.4, 14.86, 2877.0], "look": [-1368.0, 17.06, 2867.0]},
+  "switchboard": {"eye": [-1366.5, 14.86, 2869.6], "look": [-1361.4, 14.66, 2863.0]},
+  "bunks": {"eye": [-1342.4, 14.76, 2916.4], "look": [-1339.6, 14.16, 2905.0]},
+  "pay_office": {"eye": [-1327.9, 14.76, 2909.3], "look": [-1325.5, 13.86, 2913.4]},
+  "larder": {"eye": [-1415.4, 18.96, 2947.2], "look": [-1418.6, 18.46, 2946.0]},
+  "cable_gallery": {"eye": [-1398.5, 14.4, 2897.6], "look": [-1384, 13.4, 2894.6]}
+ },
+ "lights": {
+  "torch": {"color": [255, 172, 92], "strength": 1.6, "reach_m": 8},
+  "brazier": {"color": [255, 160, 80], "strength": 2.0, "reach_m": 9},
+  "fire": {"color": [255, 140, 64], "strength": 1.6, "reach_m": 8}
+ },
+ "eye_brighter_stops": 1.4,
+ "eye_compensation_stops": -0.35,
+ "gloom": {
+  "fill": [140, 165, 190],
+  "strength": 0.055,
+  "mist": [88, 98, 104],
+  "mist_strength": 0.025,
+  "mist_per_m": 0.012
+ },
+ "dressing": {
+  "torch": "torch",
+  "brazier": "brazier",
+  "frame": "frame",
+  "seen_m": 110,
+  "props": {
+   "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
+   "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.5, 0.55, 0.5]},
+   "frame": {"file": "gnoll/tunnel_frame.glb"},
+   "barrel": {"file": "pockets/prop_barrel.glb", "scale": 1.0, "solid": [0.36, 0.45, 0.36]},
+   "crate": {"file": "pockets/prop_crate.glb", "scale": 1.0, "solid": [0.45, 0.4, 0.45]},
+   "sacks": {"file": "pockets/prop_flour_sacks.glb", "scale": 1.0, "solid": [0.5, 0.3, 0.4]},
+   "scrap": {"file": "pockets/prop_goblin_scrap_pile.glb", "scale": 1.0, "solid": [1.0, 0.5, 0.9]}
+  },
+  "places": [
+   {"prop": "barrel", "in": "room_0", "at": [-0.729, 0.541], "yaw_deg": 10, "scale": 1.0},
+   {"prop": "crate", "in": "room_0", "at": [0.612, 0.635], "yaw_deg": 20, "scale": 1.0},
+   {"prop": "crate", "in": "room_3", "at": [0.644, 0.453], "yaw_deg": 14, "scale": 1.0},
+   {"prop": "sacks", "in": "room_3", "at": [0.711, 0.267], "yaw_deg": 60, "scale": 1.0},
+   {"prop": "barrel", "in": "room_3", "at": [0.556, 0.667], "yaw_deg": 0, "scale": 1.0},
+   {"prop": "crate", "in": "room_4", "at": [-0.667, -0.674], "yaw_deg": 24, "scale": 1.0},
+   {"prop": "crate", "in": "room_4", "at": [-0.556, -0.737], "yaw_deg": -8, "scale": 0.8},
+   {"prop": "barrel", "in": "room_4", "at": [0.733, -0.589], "yaw_deg": 0, "scale": 1.0},
+   {"prop": "barrel", "in": "room_2", "at": [0.773, 0.703], "yaw_deg": 0, "scale": 1.0},
+   {"prop": "crate", "in": "room_2", "at": [0.72, -0.752], "yaw_deg": 10, "scale": 1.0},
+   {"prop": "barrel", "in": "room_2", "at": [-0.773, 0.715], "yaw_deg": 40, "scale": 1.0},
+   {"prop": "crate", "in": "room_2", "at": [-0.613, 0.776], "yaw_deg": -14, "scale": 1.0},
+   {"prop": "scrap", "in": "room_6", "at": [0.783, 0.244], "yaw_deg": 80, "scale": 0.8},
+   {"prop": "barrel", "in": "room_6", "at": [-0.717, 0.333], "yaw_deg": 0, "scale": 1.0},
+   {"prop": "crate", "in": "room_6", "at": [-0.767, 0.178], "yaw_deg": 12, "scale": 1.0},
+   {"prop": "sacks", "in": "larder", "at": [-0.444, -0.579], "yaw_deg": 30, "scale": 0.9},
+   {"prop": "crate", "in": "bunk_room", "at": [0.092, -0.8], "yaw_deg": 6, "scale": 0.8}
+  ],
+  "bare": ["room_0", "room_2", "room_3", "room_4", "room_5", "room_6", "shelf", "bunk_room", "pay_office", "larder"],
+  "unlit": [
+   "room_0",
+   "room_2",
+   "room_3",
+   "room_4",
+   "room_5",
+   "room_6",
+   "shelf",
+   "bunk_room",
+   "pay_office",
+   "larder",
+   "stair_head",
+   "mess_way",
+   "cable_gallery",
+   "pump_way",
+   "sump_shelf",
+   "tail_race",
+   "clock_way",
+   "bunk_way",
+   "pay_way",
+   "larder_way"
+  ]
+ }
+}
