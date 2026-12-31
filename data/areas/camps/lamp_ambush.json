@@ -1,0 +1,22 @@
+{
+  "note": "A cart with a broken wheel and two goblins behind it (a region's `ambushes`). Never more than two.",
+  "id": "lamp_ambush",
+  "name": "Broken cart",
+  "mobs": [
+    {
+      "creature": "lamp_runner",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "goblin_scavenger",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 5.0
+}

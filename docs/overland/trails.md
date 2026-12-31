@@ -79,14 +79,14 @@ that ends in the sea or in the innermost band of a start town's ring. Whether ev
 room for its way:
 
 ```
-cargo test -p solvane_areas --test continent every_trail -- --ignored --nocapture
+cargo test -p solvane_game --test world_life every_trail -- --ignored --nocapture
 ```
 
 It reads the files as they are, so after the first build a changed end takes seconds. Where in a
 region a trail may end, with the level of the land there:
 
 ```
-TRAIL_REGION=cinderwick_the_brass_quays cargo test -p solvane_areas --test continent where_a_trail -- --ignored --nocapture
+TRAIL_REGION=cinderwick_the_brass_quays cargo test -p solvane_game --test world_life where_a_trail -- --ignored --nocapture
 ```
 
 `SOLVANE_DEMO=trail` with `SOLVANE_TRAIL=<region>/<id>` goes along one and digs at its end
