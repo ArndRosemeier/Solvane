@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Mist-wraiths haunt the upper reaches of the Brass Quays again at night and in fog, filling the gap at level 15.
+
 ## 1.356 (2026-12-31)
 
 - Two new sights in the white wood round Sylvaris. The Dead-Letter Tree is hollow and dead and hung with the elves' wooden letter fish, all of them addressed to somebody who never came for them. In the Hart's Shed lies a heap of antlers higher than you, and the poachers have put their rack beside it. Who is there changes from day to day and from day to night, and sometimes it is nobody.
