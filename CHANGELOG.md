@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Lanterncap Wood: the side caves glow amber, the moss lies thicker, and there is water in the hidden spring.
+- For makers: the fast tests time a slow test once when its reason is written down, so the check of a version takes less long.
+
 ## 1.200 (2026-12-31)
 
 - For makers: the check measures a slightly slow test twice instead of five times, so the fast tests stay inside their 2 minutes.
