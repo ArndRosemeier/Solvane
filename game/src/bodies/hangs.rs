@@ -1,6 +1,7 @@
 //! The body of a mob that waits under the roof (`host_hangs.rs`): it clings there back down, falls
 //! the right way up and climbs back later. Threads that glitter hang below it, and give its place
-//! away to everybody who looks up. Every seat works all of this out for itself from one flag.
+//! away to everybody who looks up. Who has no claws (`ai.json` `hangs.on_a_rope`) hangs from a rope
+//! round its waist, the right way up. Every seat works all of this out for itself from one flag.
 use crate::fx::viewer_m;
 use engine::ease::smoothstep;
 use engine::prelude::*;
@@ -18,6 +19,24 @@ const SWAY_M: f32 = 30.;
 /// Half as thick as a thread is, and as a drop on it (m).
 const THIN_M: f32 = 0.004;
 const DROP_M: f32 = 0.013;
+
+/// How high over the floor (m) the feet of whoever hangs from a rope are, and how much of the rope
+/// is over its head at the least.
+const FEET_M: f32 = 2.9;
+const ROPE_M: f32 = 0.7;
+
+/// What holds it up there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum By {
+    Claws,
+    Rope,
+}
+
+impl By {
+    pub fn of(ai: &HangAi, has: impl Fn(&str) -> bool) -> Self {
+        if ai.roped(has) { Self::Rope } else { Self::Claws }
+    }
+}
 
 /// Sparks run along the silk, a few at a time.
 const LOOK: &str = r#"
@@ -57,7 +76,7 @@ impl Hung {
     /// The place of the body whose feet the host has at `place` on the floor. `(unit, up)`: who it
     /// is, and whether it waits under the roof now; `tall`: its height; `roof`: asked for once.
     #[allow(clippy::too_many_arguments)]
-    pub fn pose(&mut self, world: &mut World, threads: &mut Threads, ai: &HangAi, (unit, up): (UnitId, bool), place: Place, tall: f32, dt: f32, roof: impl FnOnce() -> Option<f32>) -> EngineResult<Place> {
+    pub fn pose(&mut self, world: &mut World, threads: &mut Threads, (ai, by): (&HangAi, By), (unit, up): (UnitId, bool), place: Place, tall: f32, dt: f32, roof: impl FnOnce() -> Option<f32>) -> EngineResult<Place> {
         let at = place.position;
         let roof = match self.roof {
             Some(y) => y,
@@ -72,21 +91,28 @@ impl Hung {
         self.down = Some(down);
         self.clock += dt;
         if self.silk.is_none() && down < 1. {
-            let mesh = silk(unit as u64, roof, at.y)?;
+            let mesh = match by {
+                By::Claws => silk(unit as u64, roof, at.y)?,
+                By::Rope => rope(roof - feet_on_a_rope(at.y, roof, tall) - tall * 0.56)?,
+            };
             let hangs_at = Place::new(at.x, roof, at.z);
             let silk = world.place(mesh, hangs_at)?;
             world.set_passable(silk, true)?;
-            let look = threads.look(world)?;
-            world.set_custom_material(silk, look)?;
+            if by == By::Claws {
+                let look = threads.look(world)?;
+                world.set_custom_material(silk, look)?;
+            }
             self.silk = Some((silk, hangs_at));
         }
         if let Some((silk, hangs_at)) = self.silk.filter(|_| viewer_m(world, at) < SWAY_M) {
             // The one that lets go sets them swinging.
             let swing = 1.2 + 9. * (down * (1. - down)) * 4.;
+            // (A rope hangs still under its load.)
+            let swing = if by == By::Rope { swing - 1.2 } else { swing };
             let (a, b) = ((self.clock * 0.9 + unit as f32).sin(), (self.clock * 1.3 + unit as f32 * 2.).sin());
             world.set_place(silk, hangs_at.with_pitch_deg(a * swing).with_roll_deg(b * swing * 0.7))?;
         }
-        Ok(between(place, roof, tall, down))
+        Ok(between(by, place, roof, tall, down))
     }
 
     /// It has no floor under its feet.
@@ -103,10 +129,16 @@ impl Hung {
 }
 
 /// A body `tall` metres high that stands at `floor`, when it is so far `down` from `roof`. It falls
-/// faster and faster, and turns over in the first half.
-pub fn between(floor: Place, roof: f32, tall: f32, down: f32) -> Place {
+/// faster and faster, and turns over in the first half if it clung there.
+pub fn between(by: By, floor: Place, roof: f32, tall: f32, down: f32) -> Place {
     if down >= 1. {
         return floor;
+    }
+    if by == By::Rope {
+        let (feet, low) = (feet_on_a_rope(floor.position.y, roof, tall), floor.position.y);
+        let mut p = floor;
+        p.position.y = feet + (low - feet) * down * down;
+        return p;
     }
     let turned = 180. * (1. - smoothstep(0.08, 0.6, down));
     let (up, half) = (floor.position.y, tall * 0.5);
@@ -116,6 +148,29 @@ pub fn between(floor: Place, roof: f32, tall: f32, down: f32) -> Place {
     p.position -= p.to_matrix().transform_vector3(Vec3::Y).normalize() * half;
     p.position.y += middle - up;
     p
+}
+
+/// How high the feet are of a body `tall` metres high on a rope between `floor` and `roof`.
+fn feet_on_a_rope(floor: f32, roof: f32, tall: f32) -> f32 {
+    (floor + FEET_M).min(roof - ROPE_M - tall)
+}
+
+/// A rope `long` metres down to a waist, with a loop round that. Its origin is where it hangs from.
+fn rope(long: f32) -> EngineResult<Mesh> {
+    let hemp = rgb(176, 146, 100);
+    let mut m = Mesh::new();
+    let knot = Vec3::new(0., 0.12 - long, -0.17);
+    rod(&mut m, Vec3::new(0., 0.35, -0.17), knot, 0.018, hemp)?;
+    bead(&mut m, knot, 0.055, hemp)?;
+    let at = |i: usize| {
+        let a = std::f32::consts::TAU * i as f32 / 9.;
+        Vec3::new(a.sin() * 0.19, -long, -a.cos() * 0.17)
+    };
+    for i in 0..9 {
+        rod(&mut m, at(i), at(i + 1), 0.018, hemp)?;
+    }
+    rod(&mut m, knot, at(0), 0.018, hemp)?;
+    Ok(m)
 }
 
 /// The threads below one of them, of different lengths, with drops on them that catch the light.
@@ -184,17 +239,28 @@ mod tests {
         let floor = Place::new(3., 10., 5.).with_yaw_deg(40.).with_scale(1.5);
         let feet = |p: Place| p.to_matrix().transform_point3(Vec3::ZERO);
         let back = |p: Place| p.to_matrix().transform_point3(Vec3::Y * (1. / 1.5));
-        let up = between(floor, 17., 1., 0.);
+        let up = between(By::Claws, floor, 17., 1., 0.);
         assert!((feet(up).y - 17. - GRIP_M).abs() < 0.01 && (back(up).y - 16. - GRIP_M).abs() < 0.01, "{up:?}");
         assert!((feet(up).x - 3.).abs() < 0.01 && (feet(up).z - 5.).abs() < 0.01);
-        assert_eq!(feet(between(floor, 17., 1., 1.)), feet(floor));
+        assert_eq!(feet(between(By::Claws, floor, 17., 1., 1.)), feet(floor));
         let mut last = f32::INFINITY;
         for k in 0..=50 {
-            let p = between(floor, 17., 1., k as f32 / 50.);
+            let p = between(By::Claws, floor, 17., 1., k as f32 / 50.);
             let middle = (feet(p) + back(p)) * 0.5;
             assert!(middle.y < last && feet(p).y.min(back(p).y) > 9.99, "{k}: {middle}");
             last = middle.y;
         }
+    }
+
+    #[test]
+    fn whoever_hangs_from_a_rope_hangs_upright_over_a_head_and_under_the_roof() {
+        let floor = Place::new(0., 10., 0.);
+        for roof in [14.6, 17., 26.] {
+            let up = between(By::Rope, floor, roof, 1.8, 0.);
+            assert_eq!((up.roll_degrees, up.pitch_degrees), (0., 0.));
+            assert!(up.position.y >= 12. && up.position.y + 1.8 + ROPE_M <= roof + 0.01, "{roof}: {up:?}");
+        }
+        assert_eq!(between(By::Rope, floor, 17., 1.8, 1.).position, floor.position);
     }
 
     #[test]

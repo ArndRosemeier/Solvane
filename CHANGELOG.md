@@ -12,6 +12,96 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Two places are hidden there, and there is a second way in from the west, which somebody used for eleven summers.
 - A sleeper in a dungeon can now be woken by a blow from afar, and keeps the wound.
 
+## 1.181 (2026-12-31)
+
+- The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.
+- For other dungeons: `Loose` (`landmarks/works.rs`) lays ash, filth, meal or snow over a whole floor.
+
+## 1.180 (2026-12-31)
+
+- Old Mariner's Barrow (level 6 to 9, east of Millwright's Crossing) is made anew. Every captain lies in a chamber of white chalk under his own ship, turned over, with his crew's bones on the rowing benches. When he pipes, one of them gets up. When he falls, they all fall with him.
+- Two ways lead to Bosun Haldrick, each with a captain of its own. There are three hidden places, and a ship's cat that wants to be left alone.
+- Graves can have a captain now, in any dungeon. A false wall can be given away by a cat's paw prints.
+
+## 1.179 (2026-12-31)
+
+- The Gnollcrag Warrens north of Oakhaven (level 8 to 16) are reworked. The Redjaws are arming for a great raid: a new mustering hall with a battering ram on wheels, and a road and a gate wide enough for it down to the war-chief's hall.
+- Horn blowers stand among them, a long horn on the back. When one has taken breath for two and a half seconds, the next hall knows that you are there. Break the horn's call, or be quick. Raiders carry a round shield, hound whips lead the war-hyenas.
+- Fewer gnolls stand about in the warrens and more of them walk their rounds, in pairs. The cistern is a Concord hall on stone piers again. The garrison that dug it had a way of its own, and nobody has walked it for six hundred years.
+- A new trade for enemies: the horn blower. Any people can have one.
+- The game could stop with an error near the Quarry of Ur-Korrath, because the stone of new dungeons had taken the place of the quarry's own.
+
+## 1.178 (2026-12-31)
+
+- The Lost Assay: heaps of false silver with lamps by them light the three benches of the great stope, and the day falls down to
+  the pool. The weigh-house has roof beams and three walls of sample drawers.
+
+## 1.177 (2026-12-31)
+
+- **Barrow-Hill near Brambleford is a new place** (level 6 to 9, 890 m west of the town). Two households of the dead lie in it now.
+  Ulwen's people have their street of log boats, and the Seated Wife has a wagon road, a larger wagon house and a house for her
+  drovers. Both ways meet under the oak.
+- The log boats have lids. Hurry past one, or fight beside it, and somebody knocks from inside; three seconds later the lid
+  slides off. Sneak and they sleep on. Break the lid first and it stays shut for good.
+- The dead have drovers who swing hard, and a lamp-bearer who hexes. The two lights that few weapons could hurt no longer stand
+  on the way under the oak.
+- New hidden places there: the room where the list is kept, a room laid for the halflings, and the robber's own way in from the
+  north side of the hill, with his camp.
+
+## 1.176 (2026-12-31)
+
+- **The Sea-Cliff Roosts** near Millwright's Crossing are made anew (level 7 to 10). The way to the matriarch now runs along a narrow
+  ledge over the harpies' nests, and their wings throw you off it. Criers fly with them: stop the scream, or the next pair comes.
+  Dead egg-gatherers still hang from their ropes, and come down when you pass. The net before the matriarch's bowl is let down
+  beside the net and no longer from a capstan at the bottom of the cliff. Two places are hidden, and one of them comes out behind her.
+- Skeletons can hang from a rope under a cave's roof, as spiders hang from their threads.
+
+## 1.175 (2026-12-31)
+
+- **The Hollow Sun, the upper two parts, are made anew** (level 5 to 13, west of Brambleford). In the court behind the Watch Gate, rows of old
+  guards of brass and pale stone stand along the walls. Most of them are dead. The one whose eye still glows steps out of the row when
+  you come close, and goes back to stone in its place when you leave.
+- In the arcade Nix's pickers are a gang now. They walk rounds in pairs between the sorting floor, the great dial and the loft, and call
+  each other. Eleven of the dial's twelve hours are gone, and somewhere there is a room where all eleven lean against the wall.
+- Four hidden places: that room, with a bolt-hole that leads round the great dial; the room where the clock's apprentices slept; the watch's
+  own way behind the captain; and the yard where the guards were cut.
+- Lens wards look like these guards in the other places too.
+
+## 1.174 (2026-12-31)
+
+- Nothing changes in the game. A test of the wonders reads two caves instead of all of them.
+
+## 1.173 (2026-12-31)
+
+- **The rats under Cinderwick market have a king** (level 3 to 5). Take the market grate and go southwest at the fork, down to the
+  sluices: a gnawed hole leads to their larder, their nursery and the hall where His Majesty of the Spoons lies before
+  everything that ever fell through the grate. The rats go about in twos, and the squeaker of each pair calls the next one. Quiet it first.
+  Cora Cork at the market has a new errand for it, "The Drainage Tax". Two walls are not what they seem, and one of them is a way in
+  behind the king. The throne in the court stands empty now; the blue ring still buys the seal there, and the way to the inn is as quiet as before.
+- For other dungeons: the trade `squealer`, the first for animals. It calls the next pair of its crew.
+
+## 1.172 (2026-12-31)
+
+- Bellkeeper's Rest, in the hill south of Valenport (level 6 to 7), is made anew. Every one of the dead there has a string to a bell. They lie on their slabs in two long rows, and when a bell rings the nearest gets up. The Under-Ringer walks the rows with a hand bell, and the keeper, Osric Knell, stands at the great one. Break the ringing, or strike down those who lie before you go for the keeper.
+- Strings lie across the ways: step over them or cut them. There is a gallery over the bell house, and two rooms nobody has marked.
+- For places: the dead and other nests can answer to somebody's bell or whistle, one for each call (`called_by`).
+- Room shapes: the ribs of a domed room begin over its highest gallery. They used to lie across the gallery's floor as ridges of rock.
+
+## 1.171 (2026-12-31)
+
+- The Blind Mint, in the hills east of Solkara, is a new place (level 5 to 7). Goblins strike false coin there without a
+  lamp. Their furnace stands round a crack that breathes every ten seconds: when it breathes out you see who is in the
+  hall and the pillars throw long shadows, and when it breathes in the soot-blacked ones are gone. Pairs carry the trays
+  through the cave, and the ladles in their hands glow. Obol, who went blind at the mint of Solkara, counts by ear behind
+  his pit boss's door. There are two walls that give way, a loose stone, a wire in the store, and a letter from the
+  engraver he walled in. The quest *The Blind Stamp* asks for Obol now.
+- A breathing vent can light a room as strongly as its place wants, with shadows that come and go.
+- Boiler Sink's firebox glows a deeper red.
+
+## 1.170 (2026-12-31)
+
+- The Lost Assay: grey stones lie about there instead of the green ore of the copper mines, and its slate looks colder.
+
 ## 1.169 (2026-12-31)
 
 - Loose earth and loose walls could not be drawn: their pictures were of a kind the game does not read, and it stopped with an

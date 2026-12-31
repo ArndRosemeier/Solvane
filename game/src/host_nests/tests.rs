@@ -278,3 +278,48 @@ fn a_source_that_breaks_has_one_small_brood() {
     assert!(part(wall()).check("sac", source).is_ok());
     assert!(part(nest(serde_json::json!({}))).check("sac", source).is_err());
 }
+
+#[test]
+fn a_bell_wakes_the_dead_of_its_keeper_one_at_a_time_the_nearest_first() {
+    let lies = |id: &str, x: f32| {
+        nest(serde_json::json!({"id": id, "source": "ash_sleeper", "gets_up": true, "wakes_m": 2, "called_by": "keeper", "at": [x, 0, 0], "broods": [[{"creature": "redjaw_scout", "level": 5}]]}))
+    };
+    let (mut h, who) = cave(Population::Low, &lies("sac", 0.));
+    install(&mut h, &lies("far", -9.));
+    let mut keeper = nest(serde_json::json!({"id": "keeper", "at": [4, 0, 6]})).camp().unwrap();
+    keeper.nest = None;
+    keeper.mobs.truncate(2);
+    keeper.mobs.remove(0);
+    let looks = vec![LifeLook { can: vec![], walk_mps: 1.5 }];
+    h.register_sleepy_camp(Camp { sleeps: true, ..keeper }, None, looks, |_, _, _| Ok(0.0)).unwrap();
+    h.put_player(who, [8., 0., 0.], 0.);
+    run(&mut h, 1.);
+    let bell = *h.camp_mobs[&h.camp_ids["keeper"]].iter().next().unwrap();
+    let me = h.player(who).unwrap().unit;
+    h.fight.set_unhurt(bell, true);
+    h.fight.aggro(bell, me);
+    let lying = |h: &Host, id: &str| h.nest_stands(h.camp_ids[id]).is_some();
+    assert!(lying(&h, "sac") && lying(&h, "far"), "nobody rang");
+    assert!(h.raise_alarm([4., 0., 6.], bell));
+    run(&mut h, 3.);
+    assert!(!lying(&h, "sac") && lying(&h, "far"), "one gets up for each ring");
+    assert!(h.raise_alarm([4., 0., 6.], bell));
+    run(&mut h, 3.);
+    assert!(!lying(&h, "far"));
+}
+
+#[test]
+fn a_noise_wakes_only_the_nearest_of_a_row_that_waits_for_a_bell() {
+    let lies = |id: &str, x: f32| {
+        nest(serde_json::json!({"id": id, "source": "ash_sleeper", "gets_up": true, "wakes_m": 2, "called_by": "keeper", "at": [x, 0, 0], "broods": [[{"creature": "redjaw_scout", "level": 5}]]}))
+    };
+    let (mut h, who) = cave(Population::Low, &lies("far", -9.));
+    install(&mut h, &lies("near", 0.));
+    h.put_player(who, [8., 0., 0.], 0.);
+    run(&mut h, 1.);
+    let me = h.player(who).unwrap().unit;
+    assert!(h.raise_alarm([8., 0., 0.], me));
+    run(&mut h, 3.);
+    let lying = |id: &str| h.nest_stands(h.camp_ids[id]).is_some();
+    assert!(!lying("near") && lying("far"));
+}

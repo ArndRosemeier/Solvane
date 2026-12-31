@@ -5,6 +5,7 @@
 //! hears, and they come out, a brood at a time, for as long as it stands and somebody is near.
 //! One that `breaks` (a loose wall) is gone when they have come through it, and until then
 //! it fills its place (`blocks`).
+//! Graves that lie with a `captain` open when he calls (captain.rs).
 //!
 //! Nothing of this is saved. When the camp sleeps or the game is loaded, whoever lives is
 //! inside again, and the dead stay dead like everybody else's.
@@ -67,7 +68,7 @@ impl Host {
     /// whoever has come out of it.
     pub(super) fn nest_slot_out(&self, camp: usize, slot: usize) -> bool {
         let Some(part) = self.camps.get(camp).and_then(|c| c.nest.as_ref()) else { return true };
-        let there = part.from <= self.crew_density() && !(slot == 0 && self.nest_empty(camp));
+        let there = part.from <= self.crew_density() && !(slot == 0 && (self.nest_empty(camp) || self.captain_fell_before(camp)));
         there && (slot == 0 || self.nests.open.get(&camp).is_some_and(|open| part.brood[slot - 1] < open.out))
     }
 
@@ -98,16 +99,17 @@ impl Host {
         self.nests.open.retain(|c, _| awake.contains(c));
         let nests: Vec<usize> = awake.iter().copied().filter(|c| self.camps[*c].nest.is_some()).collect();
         for camp in nests {
+            if self.camps[camp].nest.as_ref().is_some_and(|n| n.captain.is_some()) {
+                self.captain_calls(camp, now);
+                continue;
+            }
             let Some(thing) = self.nest_stands(camp) else { continue };
             let (unit, hurt_at) = (thing.unit, thing.hurt_at);
-            if self.fight.unit(unit).engaged() && now - hurt_at > self.rules.ai.nests.mends_s {
-                self.fight.disengage(unit);
-                self.fight.refill(unit);
-            }
+            self.nest_mends(unit, hurt_at, now);
             self.nest_struck(camp, unit, now);
             let near = self.near_nest(camp);
             if let Some(foe) = near {
-                self.nest_rises(camp, foe, now);
+                self.nest_rises(camp, foe, unit, now);
             }
             self.nest_opens(camp, near, now);
         }
@@ -122,6 +124,14 @@ impl Host {
         let worst = self.fight.unit(thing).threats().max_by(|a, b| a.1.total_cmp(&b.1));
         if let Some((foe, _)) = worst {
             self.nest_stirs(camp, thing, Some(foe), now);
+        }
+    }
+
+    /// Nobody has hurt it for a while: it is whole again.
+    fn nest_mends(&mut self, thing: UnitId, hurt_at: f32, now: f32) {
+        if self.fight.unit(thing).engaged() && now - hurt_at > self.rules.ai.nests.mends_s {
+            self.fight.disengage(thing);
+            self.fight.refill(thing);
         }
     }
 
@@ -262,8 +272,8 @@ impl Host {
         }
     }
 
-    /// Whoever fell gets up once more, as long as the bones it came from are whole.
-    fn nest_rises(&mut self, camp: usize, foe: UnitId, now: f32) {
+    /// Whoever fell gets up once more, as long as `by` stands: the bones it came from, or its captain.
+    fn nest_rises(&mut self, camp: usize, foe: UnitId, by: UnitId, now: f32) {
         let ai = &self.rules.ai.nests;
         if !self.camps[camp].nest.as_ref().is_some_and(|n| n.rises) {
             return;
@@ -271,19 +281,24 @@ impl Host {
         let up = self.nest_brood(camp).filter(|m| self.fight.unit(m.unit).alive()).count();
         let lies = |m: &&Mob| !self.fight.raised(m.unit) && m.dead_since.is_some_and(|t| now - t >= ai.rises_s);
         let next = self.nest_brood(camp).find(lies).map(|m| m.unit).filter(|_| up < ai.at_once);
-        if let (Some(unit), Some(thing)) = (next, self.nest_stands(camp).map(|m| m.unit)) {
-            self.fight.rise(unit, ai.rises_health, thing, Some(foe));
+        if let Some(unit) = next {
+            self.fight.rise(unit, ai.rises_health, by, Some(foe));
             self.fight.give_status(unit, &self.rules.ai.nests.gets_up.clone());
         }
     }
 
-    /// A noise at `at` wakes the nests in earshot.
+    /// A noise at `at` wakes the nests in earshot; of those that answer to one caller
+    /// (`called_by`) the nearest alone.
     pub(super) fn nests_hear(&mut self, at: Pos, foe: UnitId) -> bool {
         let earshot = self.rules.ai.social.earshot;
         let hears = |c: &usize| {
-            self.camps[*c].nest.is_some() && !self.nests.awake(*c) && self.nest_stands(*c).is_some_and(|m| super::sleep::camp_dist(at, m.feet, true) <= earshot)
+            self.camps[*c].nest.as_ref().is_some_and(|n| n.captain.is_none()) && !self.nests.awake(*c) && self.nest_stands(*c).is_some_and(|m| super::sleep::camp_dist(at, m.feet, true) <= earshot)
         };
-        let heard: Vec<usize> = self.awake_camps.iter().copied().filter(hears).collect();
+        let mut heard: Vec<usize> = self.awake_camps.iter().copied().filter(hears).collect();
+        let far = |c: usize| self.nest_stands(c).map_or(f32::INFINITY, |m| super::sleep::camp_dist(at, m.feet, true));
+        heard.sort_by(|a, b| far(*a).total_cmp(&far(*b)));
+        let mut called = std::collections::BTreeSet::new();
+        heard.retain(|c| self.camps[*c].nest.as_ref().and_then(|n| n.called_by.clone()).is_none_or(|by| called.insert(by)));
         let now = self.time_s();
         for &camp in &heard {
             if let (Some(thing), Some(_)) = (self.nest_stands(camp).map(|m| m.unit), self.nest_next(camp)) {
@@ -292,12 +307,33 @@ impl Host {
         }
         !heard.is_empty()
     }
+
+    /// Somebody of `camp` calls: of the nests that answer to it, the one nearest to `foe` wakes.
+    pub(super) fn nest_answers(&mut self, camp: usize, foe: UnitId) -> bool {
+        let Some(caller) = self.camps.get(camp).map(|c| c.id.clone()) else { return false };
+        let at = self.fight.unit(foe).pos();
+        let answers = |c: &usize| {
+            let part = self.camps[*c].nest.as_ref();
+            part.is_some_and(|n| n.called_by.as_ref() == Some(&caller)) && !self.nests.awake(*c) && self.nest_next(*c).is_some()
+        };
+        let next = (self.awake_camps.iter().copied().filter(answers))
+            .filter_map(|c| self.nest_stands(c).map(|m| (c, m.unit, super::sleep::camp_dist(at, m.feet, true))))
+            .min_by(|a, b| a.2.total_cmp(&b.2));
+        if let Some((camp, thing, _)) = next {
+            let now = self.time_s();
+            self.nest_stirs(camp, thing, Some(foe), now);
+        }
+        next.is_some()
+    }
 }
 
 /// Over the ground, unless they stand on different floors.
 fn interaction(a: Pos, b: Pos) -> f32 {
     if solvane_rules::fight::same_floor(a, b) { flat::dist(a, b) } else { f32::INFINITY }
 }
+
+#[path = "host_nests/captain.rs"]
+mod captain;
 
 #[cfg(test)]
 #[path = "host_nests/tests.rs"]

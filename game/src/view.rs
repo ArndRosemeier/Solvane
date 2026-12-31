@@ -875,8 +875,8 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
             let tone = match word {
-                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Drops => Tone::Taken,
-                Searches | CalmsDown | Leaves | Stirs | Strains => Tone::Quiet,
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Drops | Wakes | Pipes => Tone::Taken,
+                Searches | CalmsDown | Leaves | Slackens | Stirs | Strains => Tone::Quiet,
             };
             let rules = host.rules();
             let family = host.mob(*by).and_then(|m| rules.family(m.family(rules)?).ok());
@@ -1205,7 +1205,7 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 (false, false, solvane_rules::quests::fixtures::WATERPROOF_BOOK) => format!("{finder} copied the brass cover."),
                 (true, false, solvane_rules::quests::fixtures::WATERPROOF_BOOK) =>
                     "You copy the marks pressed into the brass. Rise for air, then ask Rissa Brass at Cinderwick market about the book.".into(),
-                (true, false, KING) => "His Majesty slips the ring onto his spoon. “My royal seal. Press firmly.”".into(),
+                (true, false, KING) => "The ring slides onto the spoon as if it had been made for it. You take the royal seal from the cushion.".into(),
                 (true, false, WHEEL) => "The wheel comes free. One last drop falls. A bell is stamped in the rind.".into(),
                 (true, false, _) => format!("You found the {key_name} (shared with your party)"),
                 (false, false, _) => format!("{finder} found the {key_name}"),

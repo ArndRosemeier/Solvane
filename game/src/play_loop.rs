@@ -31,7 +31,7 @@ impl MobBody {
     fn put(
         &mut self,
         world: &mut World,
-        (threads, towns, ai): (&mut bodies::hangs::Threads, &solvane_game::towns::MapTowns, &solvane_rules::crew::HangAi),
+        (threads, towns, rules, fight): (&mut bodies::hangs::Threads, &solvane_game::towns::MapTowns, &Rules, &solvane_rules::fight::Fight),
         (unit, hangs): (UnitId, Option<solvane_game::host::hangs::Hangs>),
         place: Place,
         size: [f32; 2],
@@ -40,8 +40,12 @@ impl MobBody {
         let at = place.position.to_array();
         let place = self.rungs.hangs(place, size[0], self.afloat.pitch_deg());
         let place = match hangs {
-            Some(h) => self.hung.pose(world, threads, ai, (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?,
-            None => place,
+            Some(h) if !h.statue => {
+                let ai = &rules.ai.hangs;
+                let by = bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag));
+                self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?
+            }
+            _ => place,
         };
         world.set_place(self.entity, place)
     }
@@ -2904,7 +2908,7 @@ impl PlayLoop {
             }
             let yaw = mb.heading.turn(ladder_yaw.unwrap_or(o.yaw_deg), play_dt);
             let place = Place::new(f.x, f.y, f.z).with_yaw_deg(yaw).with_scale(scale);
-            mb.put(world, (roof_threads, map_towns, &rules.ai.hangs), (u, hangs), place, [cm.height_m * grow, cm.girth_m * grow], play_dt)?;
+            mb.put(world, (roof_threads, map_towns, rules, host.fight()), (u, hangs), place, [cm.height_m * grow, cm.girth_m * grow], play_dt)?;
             if !host.is_mirror() {
                 host.report_mob(u, f.to_array(), held);
                 // Pressed against a hedgerow, a wall, rocks: map the land's

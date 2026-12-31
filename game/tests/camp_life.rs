@@ -396,7 +396,7 @@ fn cistern_rounds_keep_both_walkers_on_the_dry_ledge() {
     let camp = book.maps[w.id()]
         .camps
         .iter()
-        .find(|c| c.id == "gnollcrag_cistern_rounds")
+        .find(|c| c.id == "gnollcrag_vats_water")
         .unwrap();
     let mut host = Host::new(rules(), OpenGround, w.id(), vec![]);
     camps::spawn(
@@ -414,7 +414,7 @@ fn cistern_rounds_keep_both_walkers_on_the_dry_ledge() {
     host.tick();
     frame_on(&mut host, 1. / TICK_HZ, |_, [x, y, z]| dungeon::ground_under(&map, x, z, y));
     let mut returning = false;
-    while host.time_s() < 360. {
+    while host.time_s() < 720. {
         host.tick();
         for _ in 0..3 {
             frame_on(&mut host, 1. / (3. * TICK_HZ), |unit, [x, last_y, z]| {

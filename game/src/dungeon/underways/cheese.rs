@@ -1,5 +1,5 @@
 //! Follow the bright bowls on the market grate all the way to the fan of
-//! stolen spoons. The king's red setting and the blue spare ring are distinct.
+//! stolen spoons: the throne of the rat king, who is at home below (`landmarks/rat_king.rs`). The king's red setting and the blue spare ring are distinct.
 //! The cooper's turquoise pitch reappears on the repaired outlet.
 
 use super::{bad, place, Y, Z};
@@ -86,6 +86,9 @@ impl Plan {
             trinket(Vec3::new(-0.4, 1.42, 0.42))?,
             Show::After(KING),
         );
+        let mut seal = Mesh::cylinder(Vec3::new(-0.06, 0.625, 0.), Y, 0.1, 0.045, 12, rgb(196, 42, 48))?;
+        beam(&mut seal, Vec3::new(-0.06, 0.64, 0.), Vec3::new(-0.06, 0.78, 0.), 0.05, brass())?;
+        plan.add(king, seal, Show::Before(KING));
         Self::stop(solids, king, [0.46, 0.8, 0.53]);
         plan.add(pipe, culvert()?, Show::Always);
         plan.add(pipe, wheel()?, Show::Before(WHEEL));
@@ -305,80 +308,9 @@ fn throne() -> EngineResult<Mesh> {
             brass(),
         )?;
     }
-    king(&mut m)?;
+    // Nobody sits here by day. The spoon waits for tribute, and the seat is worn hollow.
+    spoon(&mut m, Vec3::new(-0.4, 0.5, 0.42), Vec3::new(-0.4, 1.74, 0.42))?;
     Ok(m)
-}
-
-fn king(m: &mut Mesh) -> EngineResult<()> {
-    let fur = rgb(117, 87, 77);
-    let rose = rgb(233, 139, 125);
-    let cream = rgb(236, 209, 161);
-    let dark = rgb(31, 20, 24);
-    oval(m, Y * 0.934, [0.31, 0.45, 0.36], fur)?;
-    oval(m, Vec3::new(-0.178, 0.91, 0.), [0.19, 0.29, 0.25], cream)?;
-    let head = Vec3::new(-0.12, 1.38, 0.);
-    oval(m, head, [0.318, 0.288, 0.324], fur)?;
-    oval(m, head - X * 0.29 - Y * 0.073, [0.22, 0.13, 0.19], cream)?;
-    oval(m, head - X * 0.49 - Y * 0.045, [0.073, 0.063, 0.069], rose)?;
-    for s in [-1., 1.] {
-        let ear = head + Vec3::new(0.04, 0.21, s * 0.282);
-        oval(m, ear, [0.074, 0.175, 0.145], fur)?;
-        oval(m, ear - X * 0.041, [0.045, 0.136, 0.108], rose)?;
-        let eye = head + Vec3::new(-0.26, 0.042, s * 0.155);
-        oval(m, eye, [0.053, 0.067, 0.051], dark)?;
-        oval(m, eye - X * 0.041 + Y * 0.031, [0.016; 3], cream)?;
-        m.add_box(
-            head + Vec3::new(-0.435, -0.19, s * 0.03),
-            [0.047, 0.094, 0.05],
-            cream,
-        )?;
-        for h in [-0.04, 0.03, 0.076] {
-            beam(
-                m,
-                head + Vec3::new(-0.39, -0.084, s * 0.13),
-                head + Vec3::new(-0.47, h - 0.12, s * 0.47),
-                0.009,
-                cream,
-            )?;
-        }
-        let paw = Vec3::new(-0.4, 1.02, s * 0.42);
-        beam(m, Vec3::new(0., 1.16, s * 0.23), paw, 0.109, fur)?;
-        oval(m, paw, [0.081, 0.067, 0.066], rose)?;
-        oval(
-            m,
-            Vec3::new(-0.29, 0.627, s * 0.246),
-            [0.17, 0.073, 0.077],
-            rose,
-        )?;
-    }
-    spoon(m, Vec3::new(-0.4, 0.76, 0.42), Vec3::new(-0.4, 1.74, 0.42))?;
-    // The oversized wedding band sits between the ears.
-    let crown = head + Y * 0.242;
-    band(m, crown, X, Z, 0.201)?;
-    oval(
-        m,
-        crown - X * 0.18 + Y * 0.067,
-        [0.086, 0.112, 0.095],
-        rgb(217, 28, 44),
-    )?;
-    let tail = [
-        [0.16, 0.65, -0.22],
-        [0.12, 0.53, -0.53],
-        [-0.14, 0.37, -0.69],
-        [-0.49, 0.18, -0.74],
-        [-0.66, 0.02, -0.56],
-        [-0.63, 0.03, -0.34],
-    ];
-    for (i, pair) in tail.windows(2).enumerate() {
-        beam(
-            m,
-            Vec3::from_array(pair[0]),
-            Vec3::from_array(pair[1]),
-            0.075 - 0.011 * i as f32,
-            rose,
-        )?;
-    }
-    Ok(())
 }
 
 // Pax and Cora use the same die. The large wheel leaves a wax imprint

@@ -33,6 +33,11 @@ In `data/encounters/<place>.json`, on the mob:
   camp under the roof is not called along.
 - With nobody within 14 m for 6 s it climbs up again. A camp that wakes starts under the roof.
 
+## On a rope
+
+A mob whose creature or family `ai.json` `hangs.on_a_rope` names (now `skeleton`) hangs upright and still from a rope round its middle, and has
+no threads: the rope and the body show where it is. It falls feet first. The rest is the same. In use: the Sea-Cliff Roosts.
+
 ## Where it may hang
 
 The roof there is 4.2 to 16 m over the floor and does not fall more than a metre within the body's reach.

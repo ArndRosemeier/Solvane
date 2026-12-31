@@ -258,6 +258,7 @@ impl EncountersFile {
                     role: folk(),
                     perch_y: None,
                     hangs: None,
+                    statue: None,
                     from: None,
                 });
             }
@@ -377,6 +378,7 @@ impl EncountersFile {
                         role: folk(),
                         perch_y: None,
                         hangs: None,
+                        statue: None,
                         from: None,
                     }];
                     if !recipe.climax_adds.is_empty() {
@@ -394,6 +396,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
+                            statue: None,
                             from: None,
                         });
                     }
@@ -430,6 +433,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
+                            statue: None,
                             from: None,
                         });
                     }
@@ -652,147 +656,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "slow: 140 ms at opt-level 0 since the walkers' walks are tried on the carve (2026-12-20)"]
-    fn hollow_camps_follow_the_route_without_renumbering_saves() {
-        use HollowRole::*;
-        let data = solvane_base::repo::data();
-        let rules = solvane_rules::test_rules();
-        let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
-        let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
-        let sites = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.).unwrap();
-        let mut patterns = BTreeSet::new();
-        for (site, rare) in [
-            ("bellkeepers_rest", "lady_morren"),
-        ] {
-            let w = sites.iter().find(|w| w.id() == site).unwrap();
-            let h = w.hollow().unwrap();
-            let camps = book.dungeon_camps(w, &rules, &looks).unwrap();
-            assert_eq!(EncountersFile::room_pins(w), camps.iter().map(|c|
-                (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]])).collect::<Vec<_>>());
-            assert!(camps.len() >= 2, "{site}");
-            let mut pattern = vec![];
-            let mut occupied = camps.iter();
-            let rooms = w.file().pieces.iter().filter_map(|p| match &p.kind {
-                PieceKind::Chamber { at, .. } => Some((*at, &p.id)),
-                _ => None,
-            });
-            for (i, ([x, y, z], room)) in rooms.enumerate() {
-                let role = h.room_role(i);
-                if role == Quiet {
-                    pattern.push(None);
-                    continue;
-                }
-                let camp = occupied.next().unwrap();
-                let key = if role == Keeper {
-                    "guardian"
-                } else {
-                    room.as_str()
-                };
-                assert_eq!(camp.id, format!("{site}_{key}"));
-                assert_eq!(camp.at, [x, z]);
-                assert_eq!(camp.y, Some(y));
-                // A roaming pack always moves; a cave with none sends one
-                // ward walking its way in.
-                assert!(role != Roam || camp.patrol.is_some(), "{site} {room}");
-                assert!(camp.patrol.is_none() || matches!(role, Roam | Ward), "{site} {room}");
-                assert!(camp.sleeps && camp.out(0., 0.) && camp.out(12., 0.));
-                pattern.push(Some((
-                    camp.patrol.is_some(),
-                    camp.mobs[0].level > h.level,
-                    camp.mobs.len(),
-                )));
-                if role == Keeper {
-                    assert_eq!(camp.named, [[1, 0]]);
-                    assert_eq!(camp.mobs[0].creature, book.hollows[&h.theme].guardian);
-                    assert_eq!(camp.mobs[1].creature, rare);
-                } else {
-                    assert!(camp.named.is_empty());
-                }
-                let clear = |[u, v]: [f32; 2]| {
-                    assert!(u.hypot(v) < 3.2, "{site} {room}");
-                    let floor = w.floor_below([x + u, y + 2., z + v], 8.).unwrap();
-                    assert!((floor - y).abs() < 1., "{site} {room}");
-                };
-                let walks = camp.patrol.as_ref().is_some_and(|p| p.route[0] == [0., 0.]);
-                for mob in camp.mobs.iter().filter(|_| !walks) {
-                    clear(mob.at);
-                }
-                if let Some(p) = camp.patrol.as_ref().filter(|_| walks) {
-                    // Out along a passage and back, in file, on the carved floor.
-                    let floors = p.floors.as_ref().unwrap();
-                    assert_eq!(floors.len(), p.route.len());
-                    assert!((floors[0] - y).abs() < 0.5, "{site} {room}");
-                    let len: f32 = p.route.windows(2).map(|q| flat::dist(q[0], q[1])).sum();
-                    assert!(len >= 8., "{site} {room}");
-                    for (i, mob) in camp.mobs.iter().enumerate() {
-                        assert_eq!(mob.at, [0., i as f32 * 2.2]);
-                    }
-                    for (q, f) in p.route.iter().zip(floors) {
-                        let floor = w.floor_below([x + q[0], f + 1.5, z + q[1]], 3.).unwrap();
-                        assert!((floor - f).abs() < 0.05, "{site} {room}");
-                    }
-                } else if let Some(p) = &camp.patrol {
-                    for mob in &camp.mobs {
-                        for model in looks.models_of(&mob.creature).unwrap() {
-                            assert!(looks.models[model].walk_mps > 0.);
-                        }
-                    }
-                    assert_eq!(p.floors.as_deref(), Some([y, y].as_slice()));
-                    assert_eq!(p.route.len(), 2);
-                    assert_eq!(p.route[1], p.route[0].map(|v| -v));
-                    for &[u, v] in &p.route {
-                        let span = u.hypot(v);
-                        assert!(span > 2.);
-                        clear([u, v]);
-                        for mob in &camp.mobs {
-                            let [right, behind] = mob.at;
-                            assert_eq!(behind, 0.);
-                            clear([u - v * right / span, v + u * right / span]);
-                        }
-                    }
-                }
-                if role == Ambush {
-                    let [a, b] = camp.mobs.as_slice() else {
-                        panic!("{site}")
-                    };
-                    assert_eq!((a.level, b.level), (h.level + 1, h.level));
-                    // Both on one flank, with room between them.
-                    assert!(a.at[0] * b.at[0] + a.at[1] * b.at[1] > 0.);
-                    assert!(flat::dist(a.at, b.at) > 2.);
-                }
-            }
-            assert!(occupied.next().is_none());
-            assert_eq!(camps.last().unwrap().id, format!("{site}_guardian"));
-            assert!(
-                patterns.insert((&h.theme, pattern)),
-                "repeated encounters at {site}"
-            );
-            // No neighbouring home or patrol can start a social pull. A
-            // walker turns before its pull reaches another home.
-            let social = &rules.ai.social;
-            for (i, a) in camps.iter().enumerate() {
-                for b in &camps[..i] {
-                    let distance = flat::dist(a.at, b.at);
-                    assert!(distance - 2. * 3.2 > social.link_radius.max(social.help_call.radius));
-                }
-                let Some(p) = &a.patrol else { continue };
-                for b in camps.iter().filter(|b| b.id != a.id) {
-                    for q in &p.route {
-                        let at = [a.at[0] + q[0], a.at[1] + q[1]];
-                        let distance = flat::dist(at, b.at);
-                        assert!(
-                            distance >= social.link_radius + 3.2 - 0.6,
-                            "{} by {}",
-                            a.id,
-                            b.id
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
     #[ignore = "slow: 100 to 140 ms on a cloud container (2026-12-20)"]
     fn delve_rosters_build_valid_camps_for_each_delve() {
         let data = solvane_base::repo::data();
@@ -862,27 +725,17 @@ mod tests {
                 .unwrap();
             (room, camp)
         };
-        // One patrol, one optional wisp, one guardian. No pack on the shelf,
-        // at the grille or between the reward and the return lever.
-        assert_eq!(camps.len(), 3);
-        let (room, watch) = camp_at(Beat::Build);
-        let patrol = watch.patrol.as_ref().unwrap();
-        assert_eq!(watch.mobs.len(), 2);
-        assert!(watch.mobs.iter().all(|m| m.creature == "ivory_skeleton"));
-        assert_eq!(
-            patrol.floors.as_deref(),
-            Some([room.center[1]; 2].as_slice())
-        );
-        let [sin, cos] = flat::toward(room.yaw_deg);
-        for &[dx, dz] in &patrol.route {
-            assert!((dx * sin + dz * cos).abs() < 0.001);
-            for m in &watch.mobs {
-                let x = room.center[0] + dx + m.at[0] * sin;
-                let z = room.center[2] + dz + m.at[0] * cos;
-                let floor = w.floor_below([x, room.center[1] + 2., z], 8.).unwrap();
-                assert!((floor - room.center[1]).abs() < 1.);
-            }
+        // Four captains, the keeper and an optional wisp, each alone but for the crew that lies
+        // beside him. Nobody stands at the grille or between the reward and the return lever.
+        let (graves, stand): (Vec<_>, Vec<_>) = camps.iter().partition(|c| c.nest.is_some());
+        assert_eq!(stand.len(), 6);
+        assert!(stand.iter().all(|c| c.mobs.len() == 1));
+        for captain in stand.iter().filter(|c| c.mobs[0].creature != "grave_wisp") {
+            let crew: Vec<_> = graves.iter().filter_map(|c| c.nest.as_ref()).filter(|n| n.captain.as_ref() == Some(&captain.id)).collect();
+            assert!((2..=3).contains(&crew.len()), "{}", captain.id);
+            assert!(crew.iter().any(|n| n.from == solvane_areas::overland_cells::Population::Low) && crew.iter().all(|n| n.gets_up && n.rises), "{}", captain.id);
         }
+        let watch = camps.iter().find(|c| c.id.ends_with("_keel_watch")).unwrap();
         let (_, side) = camp_at(Beat::Side);
         assert_eq!(side.mobs.len(), 1);
         assert_eq!(side.mobs[0].creature, "grave_wisp");

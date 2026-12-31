@@ -155,9 +155,9 @@ fn a_crew_has_words_for_everything_and_those_that_call_have_a_voice_for_it() {
     use CrewWord::*;
     let rules = solvane_rules::test_rules();
     let animal = ["animal".to_string()];
-    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Drops] {
+    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Drops, Wakes, Pipes, Slackens] {
         let says = |tags| rules.ai.crew.says(tags, word.key()).unwrap();
-        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Drops), "{word:?}");
+        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Drops | Wakes | Pipes | Slackens), "{word:?}");
     }
     let data = solvane_base::repo::data();
     let sounds = crate::sounds::SoundBook::load(solvane_base::repo::game()).unwrap();

@@ -4,13 +4,12 @@
     {"id": "sun_false_dawn", "name": "False Dawn", "at": [-324, -1050], "y": 28, "mobs": [{"creature": "kiln_spark", "level": 6, "at": [8, -2], "yaw_deg": 225}]},
     {"id": "sun_scrap_loft", "name": "Scrap Loft", "at": [-283, -1020], "y": 27, "mobs": [{"creature": "shaft_rat", "level": 5, "at": [1, 4], "yaw_deg": 126}, {"creature": "shaft_rat", "level": 6, "at": [-2, -3], "yaw_deg": 15}]},
     {"id": "sun_lampblack", "name": "Lampblack", "at": [-301, -1114], "y": 25, "mobs": [{"creature": "brass_picker", "level": 7, "at": [13, -5], "yaw_deg": 275}, {"creature": "kiln_spark", "level": 6, "at": [8, -1], "yaw_deg": 205}]},
-    {"id": "sun_tinker_court", "name": "Tinker Court", "at": [-398, -1027], "y": 24, "mobs": [{"creature": "nix_sunpicker", "level": 8, "at": [-5, 4], "yaw_deg": 105}]},
     {"id": "sun_caged_dawn", "name": "Caged Dawn", "at": [-388, -1123], "y": 22, "mobs": [{"creature": "lumen_slime", "level": 9, "at": [1, -2], "yaw_deg": 84}]},
-    {"id": "sun_vespers", "name": "Vespers", "at": [-245, -1300], "y": 41, "mobs": [{"creature": "lens_ward", "level": 10, "at": [0, -5], "yaw_deg": 176}]},
-    {"id": "sun_glass_watch", "name": "Glass Watch", "at": [-325, -1283], "y": 35, "mobs": [{"creature": "ivory_skeleton", "level": 11, "at": [10, -5], "yaw_deg": 80}, {"creature": "lens_ward", "level": 12, "at": [19, -4], "yaw_deg": 132}]},
-    {"id": "sun_broken_lens", "name": "Broken Lens", "at": [-252, -1362], "y": 41, "mobs": [{"creature": "lumen_slime", "level": 10, "at": [-3, -2], "yaw_deg": 58}, {"creature": "lens_ward", "level": 10, "at": [1, 3], "yaw_deg": 200}]},
+    {"id": "sun_vespers", "name": "Vespers", "at": [-258.54, -1299.44], "y": 41, "mobs": [{"creature": "lens_ward", "level": 10, "yaw_deg": 114, "statue": 6.5, "at": [0, 0]}]},
+    {"id": "sun_glass_watch", "name": "Glass Watch", "at": [-325, -1283], "y": 35, "mobs": [{"creature": "ivory_skeleton", "level": 11, "at": [10, -5], "yaw_deg": 80}]},
+    {"id": "sun_broken_lens", "name": "Broken Lens", "at": [-252, -1362], "y": 41, "mobs": [{"creature": "lumen_slime", "level": 10, "at": [-3, -2], "yaw_deg": 58}]},
     {"id": "sun_watch_captain", "name": "Watch Captain", "at": [-357, -1371], "y": 33, "mobs": [{"creature": "meret_last_watch", "level": 13, "at": [2, -10], "yaw_deg": 164}]},
-    {"id": "sun_wash", "name": "Wash", "at": [-289, -1245], "y": 30, "mobs": [{"creature": "vat_slime", "level": 11, "at": [-1, 4], "yaw_deg": 43}, {"creature": "vat_slime", "level": 11, "at": [3, 2], "yaw_deg": 133}]},
+    {"id": "sun_wash", "name": "Wash", "at": [-289, -1245], "y": 30, "mobs": [{"creature": "vat_slime", "level": 11, "at": [-1, 4], "yaw_deg": 43}]},
     {"id": "sun_water_clock", "name": "Water Clock", "at": [-449, -1229], "y": 9, "mobs": [{"creature": "mist_wraith", "level": 13, "at": [11, 9], "yaw_deg": 307}]},
     {"id": "sun_brass_wheel", "name": "Brass Wheel", "at": [-501, -1324], "y": 12, "mobs": [{"creature": "stone_gargoyle", "level": 15, "at": [4, 9], "yaw_deg": 195}, {"creature": "ivory_skeleton", "level": 14, "at": [-2, 6], "yaw_deg": 171}]},
     {"id": "sun_sluice", "name": "Sluice", "at": [-531, -1199], "y": 6, "mobs": [{"creature": "ivory_skeleton", "level": 14, "at": [3, 6], "yaw_deg": 112}, {"creature": "ivory_skeleton", "level": 15, "at": [4, 10], "yaw_deg": 140}]},
@@ -27,8 +26,7 @@
     {"id": "sun_corona", "name": "Corona", "at": [-433, -1050], "y": -32, "mobs": [{"creature": "crypt_skeleton", "level": 24, "at": [9, 3], "yaw_deg": 137}, {"creature": "blood_wraith", "level": 23, "at": [11, -1], "yaw_deg": 171}, {"creature": "crypt_skeleton", "level": 23, "at": [13, 5], "yaw_deg": 74}]},
     {"id": "sun_black_sun", "name": "Black Sun", "at": [-324, -1050], "y": -32, "mobs": [{"creature": "solenne_unsetting", "level": 25, "at": [-7, 0], "yaw_deg": 90}]},
     {"id": "sun_kiln", "name": "The Cold Kiln", "at": [-429, -1004], "y": 24, "mobs": [{"creature": "kiln_spark", "level": 7, "at": [0, 0], "yaw_deg": 54}]},
-    {"id": "sun_sorting", "name": "The Sorters", "at": [-412, -1061], "y": 23, "mobs": [{"creature": "brass_picker", "level": 6, "at": [0, 0], "yaw_deg": 223}]},
-    {"id": "sun_western_lens", "name": "West Lens", "at": [-342, -1279], "y": 35, "mobs": [{"creature": "lens_ward", "level": 12, "at": [0, 0], "yaw_deg": 98}]},
+    {"id": "sun_western_lens", "name": "West Lens", "at": [-339.45, -1289.44], "y": 35, "mobs": [{"creature": "lens_ward", "level": 12, "yaw_deg": 12, "statue": 5, "at": [0, 0]}]},
     {"id": "sun_ballast", "name": "Fallen Counterweight", "at": [-467, -1221], "y": 9, "mobs": [{"creature": "stone_gargoyle", "level": 15, "at": [0, 0], "yaw_deg": 63}]},
     {"id": "sun_east_stack", "name": "The Catalogue", "at": [-679, -1190], "y": -4, "mobs": [{"creature": "haunted_tome", "level": 19, "at": [0, 0], "yaw_deg": 252}]},
     {"id": "sun_flue", "name": "The Flue", "at": [-630, -1202], "y": -26, "mobs": [{"creature": "weeping_banshee", "level": 21, "at": [0, 0], "yaw_deg": 84}]},
@@ -37,6 +35,14 @@
     {"id": "sun_eaves", "name": "The Listener", "at": [-364, -1240], "y": -35, "mobs": [{"creature": "blood_wraith", "level": 23, "at": [0, 0], "yaw_deg": 44}]},
     {"id": "sun_rat_run", "name": "Scrap Run", "at": [-222, -1069], "y": 29.3, "mobs": [{"creature": "shaft_rat", "level": 5, "at": [0, 0]}], "patrol": {"route": [[0, 0], [3, -2], [7, -17], [2, -27]], "floors": [29.3, 29.1, 28.5, 28.1], "pause_s": [3, 8]}},
     {"id": "sun_relief", "name": "Changing of the Watch", "at": [-331, -1300], "y": 34.8, "mobs": [{"creature": "ivory_skeleton", "level": 11, "at": [0, 0]}], "patrol": {"route": [[0, 0], [-8, -22], [-15, -41]], "floors": [34.8, 34, 33], "pause_s": [3, 8]}},
-    {"id": "sun_ash_drift", "name": "The Long Flue", "at": [-569, -1019], "y": 3.93, "mobs": [{"creature": "haunted_tome", "level": 18, "at": [0, 0]}], "patrol": {"route": [[0, 0], [-29, -12], [-80, 7]], "floors": [3.93, 1.32, -3.2], "pause_s": [3, 8]}}
+    {"id": "sun_ash_drift", "name": "The Long Flue", "at": [-569, -1019], "y": 3.93, "mobs": [{"creature": "haunted_tome", "level": 18, "at": [0, 0]}], "patrol": {"route": [[0, 0], [-29, -12], [-80, 7]], "floors": [3.93, 1.32, -3.2], "pause_s": [3, 8]}},
+    {"id": "sun_third_lens", "name": "The One by the Door", "at": [-349.92, -1283.84], "y": 35, "mobs": [{"creature": "lens_ward", "level": 12, "yaw_deg": 102, "statue": 5, "from": "high", "at": [0, 0]}]},
+    {"id": "sun_barracks", "name": "The One That Sleeps Standing", "at": [-280.58, -1383.58], "y": 37, "mobs": [{"creature": "lens_ward", "level": 11, "yaw_deg": 225, "statue": 4.5, "from": "normal", "at": [0, 0]}]},
+    {"id": "sun_mason_yard", "name": "The Last One Made", "at": [-206.1, -1361.6], "y": 41, "mobs": [{"creature": "lens_ward", "level": 11, "yaw_deg": 270, "statue": 4, "at": [0, 0]}]},
+    {"id": "sun_eastern_lens", "name": "East Lens", "at": [-306.68, -1277.59], "y": 35, "mobs": [{"creature": "lens_ward", "level": 12, "yaw_deg": 192, "statue": 6, "at": [0, 0]}]},
+    {"id": "sun_last_whole", "name": "The Whole One", "at": [-251.6, -1356.7], "y": 41, "mobs": [{"creature": "lens_ward", "level": 10, "yaw_deg": 180, "statue": 5, "at": [0, 0]}]}
+  ],
+  "crews": [
+    {"id": "sun_tinker_court", "name": "The Sunpickers", "home": {"at": [-398, 24, -1027], "mobs": [{"creature": "nix_sunpicker", "level": 8, "at": [-5, 4], "yaw_deg": 105}]}, "pairs": [{"id": "hours", "round": [[-392, 24, -1032], [-381, 24.6, -1040], [-362, 26, -1053], [-348, 27.4, -1053], [-341, 28, -1054.5], [-338, 28, -1061], [-326, 28, -1064], [-317, 28, -1063]], "pause_s": [6, 14], "rest_s": 45, "mobs": [{"creature": "brass_picker", "level": 7}, {"creature": "goblin_scavenger", "level": 6, "at": [1.2, 1.5]}]}, {"id": "sorting", "from": "normal", "round": [[-404, 24, -1034], [-409, 23.4, -1048], [-412, 23, -1059], [-410, 23, -1066], [-406.2, 22.9, -1071.5], [-401, 22.8, -1075], [-386, 22.5, -1076]], "pause_s": [8, 18], "rest_s": 60, "mobs": [{"creature": "brass_picker", "level": 6}, {"creature": "goblin_scavenger", "level": 6, "at": [1.2, 1.5]}]}, {"id": "loft", "from": "high", "round": [[-392, 24, -1032], [-381, 24.6, -1040], [-362, 26, -1053], [-348, 27.4, -1053], [-340, 28, -1052], [-339, 28, -1041], [-337, 28, -1035], [-334.3, 28, -1030], [-333.6, 28, -1028], [-332.2, 27.9, -1024.5], [-332.3, 27.9, -1020], [-331, 27.8, -1016.5], [-327, 27.8, -1012], [-321, 27.6, -1007], [-311, 27.3, -1004.8], [-303, 27.2, -1005.2], [-299, 27.1, -1008.5], [-288, 27, -1015]], "pause_s": [6, 14], "rest_s": 70, "mobs": [{"creature": "brass_picker", "level": 6}, {"creature": "goblin_scavenger", "level": 5, "at": [1.2, 1.5]}]}], "at_loss": {"do": "hold"}}
   ]
 }
