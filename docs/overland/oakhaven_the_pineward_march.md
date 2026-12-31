@@ -13,7 +13,7 @@ How a region is made wild: [the principles](PRINCIPLES.md). All of it is data in
 | Clearings, fallen giants and tors that change hands (about 15) | `holders`: `pineward_pickets` (a militiaman and a ranger, with a lantern at night), `pineward_redjaw_band` (a scout and a bone-cackler), two Red Briar cutpurses in the lower pines (`pineward_briar_pair`), wolves, bears, spiders by night, spirits by night and in fog. The signs `militia` and `redjaw` say from afar who is there |
 | Redjaw prowlers, two at a time, in the steep pines | `pineward_redjaw_prowl`, a copy with habits for deep wood on slopes |
 | Fewer who are always there | The lines of `life` are about half of what they were, so that the change is what one meets |
-| Packs of one or two | `pineward_wolves`, `pineward_sick_wolves`, `pineward_spiders`: copies of the recipes other regions share, where they are up to three |
+| Packs of one or two | `pineward_wolves` in ones and twos, `pineward_sick_wolves` and `pineward_spiders` alone: copies of the recipes other regions share, where they are up to three |
 | Pits | `traps`, owned by the Redjaw lookouts (`redjaw_watch`) |
 | Two Redjaw behind a felled tree | `ambushes`, `pineward_redjaw_ambush` |
 | Something big on some days | `great`: Old Ironhide, a Redjaw war band, the wolves of the whole march |

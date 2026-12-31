@@ -86,6 +86,7 @@ they leave behind lies in the empty place. A place's own people stay while a que
 
 - The ordinary groups of the wild move on by themselves, a third of the land each morning ([holders](holders.md#the-ordinary-groups-of-the-wild)). Nothing to write
   into a region's file; `wild_stays_days` in `ai.json` says how long they stay.
+- So do the groups of a start town's outer bands, between two homes each (`stays_days` of a band in `starter_rings.json`). Those by the gate stay.
 - Which places of a region could use it, and who could live there: `python3 tools/held_places.py <region id>`.
 - Only Cinderwick has one so far: a broken wall south of the town.
 - Not built: a camp with tents of its own that is not on the map (`own` works for one that is), a banner, birds over a place.
@@ -124,9 +125,9 @@ runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played 
   ```
 
   `often` is the share of days that have one (at most 0.45), `who` one alone or a band of up to 16 in its order. At least two things, so that none comes twice in a row. Everybody in `who` must live in the
-  region by the bestiary. It passes a player at 60 to 170 m, keeps to the region, off towns, farms and places, and off the ground right outside a start town. `great_things_find_their_way_from_most_places`
-  (slow) prints a map of your region's room for them and whether they find a way.
-  Near Cinderwick they do from 9 of 12 places.
+  region by the bestiary. It passes a player at 60 to 170 m, keeps to the region, off towns, farms and places, and off the ground right outside a start town. Where the land is rough its way
+  is shorter (560 to 900 m) and begins nearer (265 m). **Run this for your region after you write its list** (a minute or two); it prints a map of the room for them and whether each finds a way from
+  most places where one can walk: `GREAT_REGION=<part of the id> cargo test -p solvane_game --bin solvane great_survey -- --ignored --nocapture`.
 
 - **Two that meet and fight:** `"what": "fights"` with `who` and their `foes` (the same kind of list). They come from the two ends of one way and meet beside a player. Both are the player's enemies too, but whoever
   strikes one of them down is let be by the other. Whoever is left walks on, wounded.

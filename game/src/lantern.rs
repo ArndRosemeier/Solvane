@@ -250,7 +250,7 @@ impl BeltLantern {
 
 /// The lantern, its hook at the origin and hanging down: a ring to hang it
 /// by, a dark iron cap and base, four posts round a glowing glass.
-fn lantern_mesh() -> EngineResult<Mesh> {
+pub(crate) fn lantern_mesh() -> EngineResult<Mesh> {
     let iron = rgb(46, 42, 38);
     let c = -HANG_M;
     let mut m = Mesh::new();

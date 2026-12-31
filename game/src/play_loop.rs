@@ -107,6 +107,7 @@ pub(super) struct PlayLoop {
     pub(super) camp_acts_seen: BTreeSet<&'static str>,
     pub(super) camp_eye_away: bool,
     pub(super) camp_fires: Vec<Vec3>,
+    pub(super) burning: solvane_game::camps::burning::Burning,
     /// The ground round the start came from the disk.
     pub(super) ground_kept: bool,
     pub(super) camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
@@ -1186,6 +1187,7 @@ impl PlayLoop {
         world.report("planned_pockets", self.planned_pocket_count);
         world.report("planned_clashes", self.planned_clash_count);
         self.camp_fires = shown.camp_fires;
+        self.burning = shown.burning;
         self.ground_kept = shown.ground_kept;
         self.pocket_world = shown.pocket_world;
         self.wonders = shown.wonders;
@@ -1660,7 +1662,7 @@ impl PlayLoop {
             t.parts.mark(world, "realm");
             return Ok(());
         }
-        let PlayLoop { ref mut air_follow, ref mut cam, clock_s, ref mut combat_hud,
+        let PlayLoop { ref mut air_follow, ref mut burning, ref mut cam, clock_s, ref mut combat_hud,
             ref mut continent, ref mut glade_fog, ref mut light, ref mut pocket_world,
             ref mut region_airs, ref mut region_grades, ref mut region_mist, ref mut region_mists, ref mut region_snow,
             ref mut region_waters, rules, ref mut weather_sys, .. } = *self;
@@ -1701,6 +1703,7 @@ impl PlayLoop {
             world.report("weather_wetness", world.wetness());
             world.report("weather_star_ash", wx.state.star_ash_intensity);
             world.report("weather_meteors", wx.active_meteors as u32);
+            burning.follow(world, solvane_game::lantern::night(hour), frame.dt)?;
             parts.mark(world, "weather");
             world.report("sky_hour", hour);
             let l = world.light().clone();

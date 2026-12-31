@@ -5,7 +5,45 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## next
 
-- One can look into the Great Tun of Brambleford Vale, and by night the lanterns of the Scarecrow Moot are seen from the road.
+- One can look into the Great Tun of Brambleford Vale, and by night lanterns light the table of the Scarecrow Moot.
+
+## 1.348 (2026-12-31)
+
+- Great beasts now cross rough land too. In the Red Crags none ever came, and in Solkara, the Suncoast Downs, Brambleford Vale and the Pineward March they came to few places.
+- The cheat menu's "Great beast" sends the next one at once. Before, it waited until the one already on its way was gone.
+- For makers: `GREAT_REGION=<part of the id>` tries the great beasts of one region (docs/overland/GROUNDWORK.md, G).
+
+## 1.347 (2026-12-31)
+
+- The brooks run where they ran before 1.333, so the Silver-Bark Road is dry again.
+- Linchpin, a grey wolf who has learned what a cart needs to stay on the road, hunts with the cart wolves in the hills of Khaz-Dûrn now and then.
+- The lamps in the Lamp Tree burn, and one sees them from the road at night.
+- For makers: `prop:burning_lantern` in the dressing of a small place is a lit lantern on a hook.
+
+## 1.346 (2026-12-31)
+
+- In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
+
+## 1.345 (2026-12-31)
+
+- For makers: the queue of regions asks for a test start of the game when a region's life changes.
+
+## 1.344 (2026-12-31)
+
+- The dead horse in the Red Crags lies between the Red-Scrub Flats and Hyena Gulch, with two exiles behind it. Guards had taken over the road it lay at.
+- The Dew Nets: behind Grom-Vash, on a shelf high over the sea, somebody hangs nets into the fog and drinks what they catch. An easy trail of full jars leads there.
+- The first enemies round a start town keep clear of places that change hands: some stood among the thieves at the nets.
+- The crags are less crowded: warthogs, hyenas and scorpions come one at a time.
+
+## 1.343 (2026-12-31)
+
+- Camp fires glow in the night air again, so that you see them from far over the land.
+- For makers: flames, smoke and glow of the camps' fires run only within reach of the eye (`camps/burning.rs`), so the world may have as many fires as it likes.
+
+## 1.342 (2026-12-31)
+
+- The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
+  morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
 
 ## 1.341 (2026-12-31)
 

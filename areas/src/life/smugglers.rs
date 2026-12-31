@@ -113,7 +113,7 @@ pub(super) fn plan(
                 });
                 out.push(camp);
             }
-            held.push(HeldPlace { id: format!("smugglers_{}", line.trail), region: region.id.clone(), at: line.from, who, empty: line.idle });
+            held.push(HeldPlace { id: format!("smugglers_{}", line.trail), region: region.id.clone(), at: line.from, who, stays_days: None, empty: line.idle });
         }
     }
     Ok(held)
