@@ -3,6 +3,57 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.226 (2026-12-31)
+
+- The glowing plugs in the flues of Bel-Khaz looked like earth elementals, and the servants of Duskhollow Keep wore
+  the colours of other people instead of their dark red livery: each name stood twice in a data file, and only the
+  last one counted. `tools/json_twice.py` finds that before a merge now.
+
+## 1.225 (2026-12-31)
+
+- Under Thornwall: the prisoners' hidden tunnel is a hole dug in bare earth, with roots and stones in its walls, no longer a neat brick vault. In the hidden still room roses hang to dry from poles between the shelves.
+
+## 1.224 (2026-12-31)
+
+- The Rustworks: old, sooty scrap in place of bright rust on the floors and less of it, riveted plates on the iron ledge at the upper gauge.
+  You can no longer walk into the foot of the furnace.
+- For makers: things strewn on a dungeon's floor can take a `tint` (`data/looks/dungeons/strewn.json`).
+
+## 1.223 (2026-12-31)
+
+The Root-Maw Abyss (level 25 to 38) made anew: House Drath against the creatures of the roots.
+
+- House Drath hunts in pairs that one sees only as a shimmer in the air, until they strike. The two sides fight each other, and whoever harms only one of them is left in peace by the other.
+- Myconids grow out of closed caps. Cut a cap down in time and nobody comes. Spiders hang under the roof of the sap gallery.
+- Five hidden places, among them the old stair of the singers, which leads from the great knot past everybody down to the weavers' store.
+- Isk Dimmet sells mushrooms beside the snares, and both sides leave the shop alone.
+- Three quests: the missing verses of a song (Nemi, Vael-Root), the loom of House Drath (Sireth, Morrow) and what drinks the root (Arel, Vael-Root).
+- The Mycelial Leviathan calls its young when it draws a deep breath. The breath can be broken.
+
+## 1.222 (2026-12-31)
+
+- The Cinderwick Under-Vaults made anew (levels 28 to 40). Red-Sail corsairs hold the harbour under the harbour, and its drowned crew wants it back.
+  The drowned lie in knee-deep water: it foams first, then they get up. The two sides hate each other, and whoever hurts only one of them is left alone by
+  the other. A crew keeps the winches, its lookouts call it, and a fence in the counting room buys from everybody.
+- Five hidden ways: one leads from the first rooms straight to the ship. The gate at the chain walk is wound up by a wheel beside it instead of a
+  lever far away.
+
+## 1.221 (2026-12-31)
+
+- The Blighted Abbey of Saint Veyn has a new wing, the Sleepless Wards (28 to 32): an arch between the two stairs of the
+  ossuary leads down to rows of sheeted beds. A sheet that moves is a patient, who sits up when you come near and cries
+  for the sister; then the night staff comes, a sister who heals and a lay brother who hits. Mother Aldith, who rings the
+  night bell, is a new boss.
+- Standing censers let out clouds of blight there. The lid rattles first; the cloud harms friend and foe.
+- Two secrets below the abbey: the saint's first sickroom, and the road by which the dead were carried out, which is a
+  second way in once you have found it.
+- Five more enemies in the yard, the garden, the herb store, the nave and the ossuary of the abbey.
+
+## 1.220 (2026-12-31)
+
+- Engine 0.654: no strip of sunlight on the walls of deep halls (the Drowned Dynamo had one of an afternoon). The light
+  came in 200 m off, under the edge of the detailed land.
+
 ## 1.219 (2026-12-31)
 
 **The Pyre-Field Catacombs made anew (level 26 to 30, 300 m west and 310 m south of Ashbury).** The dead of the burned chapel bury each other over and over, and Sexton Grieve keeps them at it. Whoever falls near a mourner in a blue hood gets up once more, so stop the prayer or kill the mourner first. The first room shows it. Grieve walks from his graves up to the nave and back, and does the same for everybody who fell near him.

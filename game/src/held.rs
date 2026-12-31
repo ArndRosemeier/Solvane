@@ -161,6 +161,17 @@ pub fn hand_local(model: &AnimatedModel, side: &str, marks: &Marks, hold: &Hold)
     Some(rest(model, &format!("hand_{side}"))?.inverse() * m)
 }
 
+/// What a body holds goes unseen with it while a veil hides it (invisibility, hiding: the
+/// `aura_veil*` effects), and shows again after.
+pub fn go_unseen<'a>(world: &mut World, parts: impl IntoIterator<Item = &'a EntityId>, unseen: bool) -> EngineResult<()> {
+    for p in parts {
+        if world.is_unseen(*p) != unseen {
+            world.set_unseen(*p, unseen)?;
+        }
+    }
+    Ok(())
+}
+
 /// A matrix as Engine's [`Place`] (uniform scale, yaw-pitch-roll).
 pub fn place_of(m: Mat4) -> Place {
     let (s, q, t) = m.to_scale_rotation_translation();
@@ -419,12 +430,7 @@ impl Held {
         // A body in a creature's form (forms.rs) is unseen, and so is what it holds.
         let veiled =
             player.ride.in_saddle() || world.body_fx().veils(body) || world.is_unseen(body);
-        for p in self.shown.iter().flat_map(|(_, _, _, parts)| parts) {
-            if world.is_unseen(*p) != veiled {
-                world.set_unseen(*p, veiled)?;
-            }
-        }
-        Ok(())
+        go_unseen(world, self.shown.iter().flat_map(|(_, _, _, parts)| parts), veiled)
     }
 
     fn sync_parts(

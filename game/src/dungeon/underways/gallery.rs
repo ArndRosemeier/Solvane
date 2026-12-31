@@ -88,7 +88,7 @@ pub(in crate::dungeon) fn shelf(
     let rust = rgb(130, 91, 61);
     let gold = rgb(249, 183, 62);
     let size = Vec3::new(length, 2.18, span.width_m);
-    m.add_box(-Y * size.y * 0.5, size, rgb(119, 134, 137))?;
+    m.add_box(-Y * size.y * 0.5, size, rgb(116, 112, 108))?;
     solids.push((
         Place {
             position: origin - Y * size.y * 0.5,
@@ -112,7 +112,16 @@ pub(in crate::dungeon) fn shelf(
     for side in [-1., 1.] {
         let end = Z * side * (span.width_m * 0.5);
         m.add_box(end - Y * 0.07, [length - 0.04, 0.16, 0.09], rust)?;
+        // Riveted plates down the long sides, a strap over every seam.
+        for i in 0..=(length / 1.5) as usize {
+            let foot = end + Vec3::X * (i as f32 * 1.5 - length * 0.5 + 0.1);
+            m.add_box(foot - Y * 1.12, [0.15, 1.96, 0.1], rust)?;
+            for j in 0..5 {
+                m.append_translated(&Mesh::ball(foot + Z * side * 0.05 - Y * (0.3 + 0.4 * j as f32), 0.05, gold)?, Vec3::ZERO)?;
+            }
+        }
     }
+    weather::metal().apply_scaled(&mut m, 1.4)?;
     batches.push((m.prepare(), vec![pose]));
     Ok(())
 }
