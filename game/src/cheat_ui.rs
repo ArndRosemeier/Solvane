@@ -164,7 +164,7 @@ impl CheatUi {
     }
 
     /// Asks the host's own world for the next of this region's great things.
-    pub fn call_great(&mut self, own: Option<&mut OverlandStreamer>, host: &crate::host::Host) {
+    pub fn call_great(&mut self, own: Option<&mut OverlandStreamer>, host: &mut crate::host::Host) {
         let called = own.and_then(|o| o.call_great(host, None));
         self.said = called.map_or("Nothing big lives in this region".into(), |id| {
             format!("{}: on its way", solvane_base::words::capital(&solvane_base::words::spaced(&id)))
