@@ -580,6 +580,15 @@ enum Vent {
 }
 
 impl Vent {
+    fn prepare(w: &Warren, h: &HazardZone, stone: &TextureLayer, tint: Color) -> EngineResult<Self> {
+        let c = Vec3::from_array(h.center);
+        let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
+        Ok(match h.kind {
+            HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
+            _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
+        })
+    }
+
     fn place(self, world: &mut World) -> EngineResult<LiveVent> {
         Ok(match self {
             Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
@@ -810,12 +819,7 @@ impl DelveSetPlan {
                 fixtures.push(PreparedFixture::make(fx, None, &mut scenery)?);
             }
             for h in zones {
-                let c = Vec3::from_array(h.center);
-                let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
-                hazards.push(match h.kind {
-                    HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
-                    _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, &stone)?, stone_tint),
-                });
+                hazards.push(Vent::prepare(w, h, &stone, stone_tint)?);
             }
         }
 
