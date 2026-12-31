@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.151 (2026-12-31)
+
+- The Underways load again: the size table of the props lacked the things on the ale thieves' table. A fast test looks for that now.
+- The Underways' mechanism tests read the place once and not at every step, and the report of the fast tests ends with the slowest.
+
 ## 1.150 (2026-12-31)
 
 - The ale thieves under the Cinderwick inn have made themselves at home: a laid table, beds, rugs by the stove, more casks and
