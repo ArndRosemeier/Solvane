@@ -214,7 +214,9 @@ fn grave_place(m: &mut Casting, room: &Room, side: f32, z: f32, empty: bool, k: 
     // The slab lies in the floor. Whoever gets up steps off it.
     for (dx, half) in [(-0.62f32, 0.6f32), (0.62, 0.6)] {
         let tint = dimmed(grey()[(dx > 0.) as usize], k.rng.range([0.86, 1.]));
-        block(&mut m.stone, c + Vec3::new(dx, -0.045, 0.), axes(0.), Vec3::new(half, 0.075, 0.6), tint, SAWN, &mut k.rng)?;
+        let over = [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.)].iter().filter_map(|(x, z)| room.floor(c + Vec3::new(dx + x * half, 0., z * 0.6)));
+        let top = over.map(|p| p.y).reduce(f32::max).ok_or_else(|| bad("a grave place has no floor"))? + 0.035;
+        block(&mut m.stone, c + Vec3::new(dx, top - 0.11, 0.), axes(0.), Vec3::new(half, 0.11, 0.6), tint, SAWN, &mut k.rng)?;
     }
     if !empty {
         let Some(wall) = room.wall(c + Y * 0.6, X * side, 6.) else { return Err(bad("a grave place needs a wall")) };
