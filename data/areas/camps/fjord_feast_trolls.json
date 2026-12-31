@@ -12,12 +12,11 @@
       ]
     },
     {
-      "creature": "stone_sitter",
+      "creature": "stone_sitter_young",
       "count": [
         0,
         1
-      ],
-      "level": -3
+      ]
     }
   ]
 }

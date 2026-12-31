@@ -5242,6 +5242,35 @@ mod tests {
     }
 
     #[test]
+    fn a_strip_with_levels_of_its_own_leads_down_through_a_cliff() {
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "test", "seed": 11, "bounds": [-300,-240,300,240],
+            "frame": {"x":"east","z":"south","sea_level_m":0},
+            "land": {"blend_m":100,"relief_scale_m":200,"relief_octaves":2,
+                     "shore_m":40,"cliff_shore_m":20},
+            "coast": [[-260,-200],[200,-200],[200,200],[-260,200]], "islands": [],
+            "regions": [{"id":"r","name":"R","levels":[1,5],"biome":"r",
+                "outline":[[[-300,-240],[300,-240],[300,240],[-300,240]]],
+                "base_m":70,"relief_m":0,"cliffs":true,"colour":"#888888","alpha":true}],
+            "flats": [{"id":"way","line":[[-60,0],[170,0]],"half_m":15,"fade_m":25,"levels_m":[60,2]}],
+            "ridges":[], "lakes":[], "roads":[], "maps":[], "rivers":[], "places":[]
+            }"##,
+        )
+        .unwrap();
+        let c = Continent::new(map, None, 10.);
+        assert!(c.height(60., 90.) > 50., "the plateau beside it stays: {}", c.height(60., 90.));
+        let mut last = c.height(-60., 0.);
+        assert!((55.0..65.0).contains(&last), "{last}");
+        for x in (-50..=170).step_by(10) {
+            let h = c.height(x as f32, 0.);
+            assert!((h - last).abs() < 4.5 && h > 0., "a step of {} m at {x}", h - last);
+            last = h;
+        }
+        assert!(last < 4., "{last}");
+    }
+
+    #[test]
     fn lake_and_island_banks_meet_at_water_level_without_a_step() {
         let lake = LakeShape {
             id: "pond".into(),

@@ -18,6 +18,19 @@ In `data/encounters/<place>.json`, on the mob:
 - The creature's look in `data/looks/creatures.json` needs `awakening`: `perch` (the pose it stands in) and `wake` (the clip in which
   it comes to life). `wings` are only for what flies.
 
+## In the open
+
+A group of the open land can wait like stone as well: a line in its recipe (`data/areas/camps/<id>.json`), with no patrol, no site
+and at most two mobs.
+
+```json
+"mobs": [{"creature": "stone_sitter", "count": [1, 1], "statue": 8.0}]
+```
+
+`fjord_sitter` in the Sundered Fjord is the example. The dead ones beside it are the same creature in the same pose, made a prop
+by `python3 tools/creatures/still_figure.py <creature> <clip> <prop>`. In a cold region snow lies on props and never on a body, so
+the living one is the one without snow, and nobody has to paint the difference.
+
 ## What makes it fair
 
 - **Dead ones beside it, of the same model.** `sun/guard_statue.glb` (whole, dark eye), `sun/guard_broken.glb` and

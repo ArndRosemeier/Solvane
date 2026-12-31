@@ -59,7 +59,7 @@
   "life": [
     {
       "recipe": "fjord_sitter",
-      "per_km2": 4.0
+      "per_km2": 1.7
     },
     {
       "recipe": "fjord_night_trolls",
@@ -67,7 +67,7 @@
     },
     {
       "recipe": "fjord_ice_bear",
-      "per_km2": 6.0
+      "per_km2": 7.0
     },
     {
       "recipe": "fjord_griffin",
@@ -79,7 +79,7 @@
     },
     {
       "recipe": "fjord_rimelight",
-      "per_km2": 5.0
+      "per_km2": 6.0
     },
     {
       "recipe": "fjord_tribute",
@@ -148,7 +148,7 @@
       "who": [
         {
           "recipe": "fjord_sitter",
-          "weight": 3,
+          "weight": 2,
           "active": [
             "day"
           ]

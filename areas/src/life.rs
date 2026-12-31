@@ -582,6 +582,9 @@ impl MobRecipe {
         if camp.patrol.is_some() || camp.site.is_some() || camp.mobs.iter().map(|m| m.count[1]).sum::<u32>() > 2 {
             why.push(format!("camp recipe {}: whoever waits on silk or as a statue stands still, without a site, and no more than two of them", camp.id));
         }
+        if self.statue.is_some_and(|near_m| !(2.0..=12.0).contains(&near_m)) {
+            why.push(format!("camp recipe {}: a statue wakes for a visitor within 2 to 12 m", camp.id));
+        }
     }
 }
 
@@ -2902,6 +2905,23 @@ mod tests {
             [(1, 2), (0, 1), (0, 0), (1, 0), (2, 0)]
         );
         assert_eq!(life.turns("fen", &lines), [(0, 0), (1, 0), (2, 0)]);
+    }
+
+    #[test]
+    fn whoever_sits_like_a_stone_stands_still_and_wakes_within_reach() {
+        let faults = |count: &str, near: &str, more: &str| {
+            let camp: CampRecipe =
+                serde_json::from_str(&format!(r#"{{"id":"w","name":"w","mobs":[{{"creature":"troll","count":{count},"statue":{near}}}]{more}}}"#)).unwrap();
+            let mut why = vec![];
+            for m in &camp.mobs {
+                m.check(&camp, &mut why);
+            }
+            why.len()
+        };
+        assert_eq!(faults("[1,1]", "8", ""), 0);
+        assert_eq!(faults("[1,3]", "8", ""), 1);
+        assert_eq!(faults("[1,1]", "20", ""), 1);
+        assert_eq!(faults("[1,1]", "8", r#","patrol":{"legs":[2,3],"leg_m":[20,40],"pause_s":[5,9]}"#), 1);
     }
 
     #[test]
