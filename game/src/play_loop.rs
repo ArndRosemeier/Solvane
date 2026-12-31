@@ -260,6 +260,7 @@ pub(super) struct PlayLoop {
     pub(super) mob_bodies: BTreeMap<UnitId, MobBody>,
     pub(super) roof_threads: bodies::hangs::Threads,
     pub(super) lamps_low: bodies::lamps_low::LampsLow,
+    pub(super) road_lanterns: solvane_game::lantern::RoadLanterns,
     pub(super) dark_light: solvane_game::dungeon::dark_light::DarkLight,
     pub(super) canals: solvane_game::dungeon::high_water::Canals,
     pub(super) mob_gap_told: bool,
@@ -661,6 +662,7 @@ impl PlayLoop {
         self.sounds_and_animals(world, frame, t, &mut move_player_out, &mut townsfolk_out)?;
         let mut mobs_out = self.mobs(world, frame, t, &mut intents_out)?;
         self.lamps_low.update(world, &self.rules.ai.hangs.fire_eaters, &Self::fire_eaters(&self.host, &self.mob_bodies, self.rules), frame.dt)?;
+        self.guards_lanterns(world, frame.dt)?;
         self.pets_and_far_life(
             world,
             frame,
@@ -2622,7 +2624,11 @@ impl PlayLoop {
                 land
             };
             sounds.update(world, feet, &place, frame.dt)?;
-            sounds.treads(world, host, feet, frame.dt)?;
+            // Birds fly up where such a foot comes down, and the view trembles.
+            for foot in sounds.treads(world, host, feet, frame.dt)? {
+                ambient.startle(foot.at, STARTLED_M);
+                cam.tremble.foot(foot.felt);
+            }
             if sounds.calls_due(frame.dt) {
                 let callers = solvane_game::sounds::callers(
                     &host,
@@ -2974,6 +2980,16 @@ impl PlayLoop {
             let cm = &models.models[&b.model];
             Some(solvane_game::hauls::Carrier { entity: b.entity, model: &cm.model, feet: b.feet, yaw_deg: b.heading.deg(), height_m: cm.height_m * grow, scale: cm.scale * grow })
         })
+    }
+
+    /// The guards on the roads have a lantern burning at night.
+    fn guards_lanterns(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
+        let (host, night) = (&self.host, solvane_game::lantern::night(self.host.hour()));
+        let burns = |u: UnitId| night && host.fight().unit(u).alive() && host.mob(u).is_some_and(|m| m.lantern);
+        let bearers: Vec<_> = self.mob_bodies.iter().filter(|(&u, _)| burns(u)).map(|(&u, b)| (u, b.entity)).collect();
+        self.road_lanterns.update(world, &bearers, dt)?;
+        world.report("road_lanterns", self.road_lanterns.burning());
+        Ok(())
     }
 
     /// Where the living ones are that drink the light of the lamps, and whether they wait.
@@ -6928,6 +6944,8 @@ fn out_of_the_floor(
 
 /// A pointer over a fixture this near the player's feet becomes a hand, metres.
 const HOVER_REACH_M: f32 = 3.5;
+/// Birds fly up this near to where the foot of somebody very large comes down (m).
+const STARTLED_M: f32 = 45.0;
 /// Bodies this near the player are on the card before the loading screen opens.
 const BODIES_READY_M: f32 = 40.0;
 

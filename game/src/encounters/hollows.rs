@@ -323,6 +323,7 @@ impl EncountersFile {
                 named: if finale { vec![[1, 0]] } else { vec![] },
                 watch: None,
                 beat: None,
+                lantern: false,
                 starter: false,
                 window: None,
                 crosses: false,
