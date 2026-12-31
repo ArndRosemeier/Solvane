@@ -21,7 +21,7 @@ Everything here comes alone or in pairs. That is why the region has groups of it
 | --- | --- | --- |
 | The Fog Bell, a wreck's bell on the western cliff | -2236, 3776 | the drowned in the fog, harpies by day, the bleached dead by night, or nobody |
 | The Night Store, above Contraband Cove | -2106, 3588 | smugglers by night, rats or ooze by day, or nobody |
-| The Bellows' Bed, a burnt hollow south-east of the Slag Tooth | -914, 3442 | hatchlings by day, robbers after the brass by night, or nobody |
+| The Bellows' Bed, a burnt hollow by the bay east of the Slag Tooth | -832, 3296 | hatchlings by day, robbers after the brass by night, or nobody |
 
 A broken wall by the coast road changes hands too, and in the fog the drowned hold Contraband Cove (`holders`). The land outside the ring is narrow
 and steep, so there is no room for more of them: only 41% of it can be walked.

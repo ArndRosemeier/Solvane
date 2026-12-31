@@ -2,7 +2,7 @@
 
 Concept views from the description alone (step 0 of "Never design a 3D scene without a reference"), made with Meta Muse through
 OpenRouter without an input picture. The sights are story pockets in `data/world/veridia/pockets.json`: `fog_bell`,
-`smugglers_store` and `bellows_bed`. What lives there: [the region's page](../../docs/overland/cinderwick_the_brass_quays.md).
+`night_store` and `bellows_bed`. What lives there: [the region's page](../../docs/overland/cinderwick_the_brass_quays.md).
 
 | Picture | Asked for | What it teaches |
 | --- | --- | --- |

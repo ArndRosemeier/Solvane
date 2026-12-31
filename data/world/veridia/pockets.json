@@ -4672,7 +4672,7 @@
       "by": "coast"
     },
     {
-      "id": "smugglers_store",
+      "id": "night_store",
       "name": "The Night Store",
       "kind": "composed",
       "at": [-2106, 3588],
@@ -4746,7 +4746,7 @@
       "id": "bellows_bed",
       "name": "The Bellows' Bed",
       "kind": "composed",
-      "at": [-914, 3442],
+      "at": [-832, 3296],
       "radius_m": 15,
       "aspect": 1.0,
       "yaw_deg": 250,

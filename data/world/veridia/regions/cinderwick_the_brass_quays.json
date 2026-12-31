@@ -59,7 +59,7 @@
     },
     {
       "note": "The smugglers' store above Contraband Cove: they are there by night, and by day only what likes the smell of tar or a warm crate.",
-      "place": "smugglers_store",
+      "place": "night_store",
       "offset_m": [9, 8],
       "who": [
         {"recipe": "quay_robbers", "weight": 4, "active": ["night"], "sign": "robbers"},
