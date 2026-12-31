@@ -241,7 +241,7 @@ impl Casting {
         self.joist(f.at(-f.half - 0.2, base + 0.18, 0.28), f.at(f.half + 0.2, base + 0.18, 0.28), 0.4, dark(rng))?;
         for i in 0..5 {
             let x = (i as f32 * 0.5 - 1.) * (f.half + 0.1);
-            self.joist(f.at(x, base + 0.02, 0.86), f.at(x, base + 0.96, -0.66), 0.15, dark(rng))?;
+            self.joist(f.at(x, base + 0.08, 0.86), f.at(x, base + 1.02, -0.66), 0.15, dark(rng))?;
         }
         let mut x = -f.half - 0.3;
         while x < f.half + 0.2 {

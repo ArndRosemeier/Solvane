@@ -13,8 +13,10 @@ use solvane_areas::noise::Rng;
 const FRONT_M: f32 = 3.95;
 const PORCH_M: f32 = 2.0;
 const STOREYS_M: [f32; 2] = [3.4, 2.7];
-/// Where the ceiling beams of a house lie over its floor (m).
+/// Where the ceiling beams of a house lie over its floor, and a height that is in the peat over
+/// every one of these rooms (m).
 const BEAMS_M: f32 = 4.35;
+const PEAT_M: f32 = 5.9;
 
 /// The house, the room it looks out into, and the way out of its door (x, z).
 const HOUSES: [(&str, &str, [f32; 2]); 9] = [
@@ -155,6 +157,10 @@ fn front(k: &mut Works, id: &str, street: &str, out: Vec3) -> EngineResult<()> {
 fn eaves(m: &mut Casting, f: &Front, k: &mut Works) -> EngineResult<()> {
     let base = f.storeys[0] + f.storeys[1];
     m.joist(f.at(-f.half - 0.2, base + 0.18, 0.28), f.at(f.half + 0.2, base + 0.18, 0.28), 0.4, dimmed(oak(), 0.8))?;
+    for i in 0..5 {
+        let x = (i as f32 * 0.5 - 1.) * (f.half + 0.1);
+        m.joist(f.at(x, base + 0.08, 0.86), f.at(x, base + 1.02, -0.66), 0.15, dimmed(oak(), 0.7))?;
+    }
     let mut x = -f.half - 0.3;
     while x < f.half + 0.2 {
         let long = k.rng.range([0.3, 0.55]);
@@ -255,7 +261,7 @@ impl<'a> House<'a> {
     /// A lantern that hangs from the ceiling on its cord, over `a`, `b`.
     fn lamp(&mut self, a: f32, b: f32, color: Color, power: f32) -> EngineResult<()> {
         let p = self.on.at(a, 2.75, b);
-        cord(&mut self.m.enamel, p + Y * 0.34, self.on.at(a, BEAMS_M, b), [0., 0.014], rgb(120, 104, 80))?;
+        cord(&mut self.m.enamel, p + Y * 0.34, self.on.at(a, PEAT_M, b), [0., 0.014], rgb(120, 104, 80))?;
         for (y, r, h) in [(-0.2, 0.12, 0.05), (0.17, 0.12, 0.05)] {
             turned(&mut self.m.bronze, p + Y * y, [(0., r, 0.), (h, r, 0.), (h + 0.1, 0.02, 0.)], 6, iron())?;
         }
@@ -337,9 +343,9 @@ impl<'a> House<'a> {
             self.m.joist(a + off, a.lerp(b0, 0.27) + off, 0.09, dimmed(pale(), 0.8))?;
         }
         let peg = self.on.at(-self.walls[0] + 0.25, 2.1, 1.7);
-        self.m.joist(peg - self.on.along * 0.2, peg + self.on.along * 0.12, 0.05, oak())?;
+        self.m.joist(peg - self.on.along * 0.6, peg + self.on.along * 0.12, 0.05, oak())?;
         // His oilskin, on its peg.
-        self.hang(-self.walls[0] + 0.32, 1.7, 2.05, [0.42, 1.25], rgb(118, 122, 84))?;
+        self.hang(-self.walls[0] + 0.32, 1.7, 2.11, [0.42, 1.25], rgb(118, 122, 84))?;
         self.lamp(-1.5, 1.7, green(), 2.4)
     }
 
@@ -401,7 +407,7 @@ impl<'a> House<'a> {
         let d = self.walls[2];
         for row in 0..4 {
             let b = d - 0.5 - row as f32 * 0.42;
-            self.m.joist(self.on.at(-self.walls[0], 3.35, b), self.on.at(self.walls[1], 3.35, b), 0.09, oak())?;
+            self.m.joist(self.on.at(-self.walls[0] - 0.6, 3.35, b), self.on.at(self.walls[1] + 0.6, 3.35, b), 0.09, oak())?;
             for i in 0..10 {
                 let a = -2.4 + i as f32 * 0.53 + g.range([-0.08, 0.08]);
                 let long = g.range([0.7, 1.05]);
@@ -444,7 +450,7 @@ impl<'a> House<'a> {
         }
         // The lamp's own cord hangs empty.
         let p = self.on.at(0.9, 2.9, 0.4);
-        cord(&mut self.m.enamel, p, self.on.at(0.9, BEAMS_M, 0.4), [0., 0.014], rgb(120, 104, 80))?;
+        cord(&mut self.m.enamel, p, self.on.at(0.9, PEAT_M, 0.4), [0., 0.014], rgb(120, 104, 80))?;
         self.m.joist(p, p - Y * 0.12 + self.on.along * 0.05, 0.02, iron())?;
         self.m.lamps.push((self.on.at(0., 2.4, 1.6), rgb(150, 170, 180), 0.5, 8.));
         Ok(())
@@ -562,7 +568,7 @@ impl<'a> House<'a> {
         // Spades, and a bench.
         let l = self.walls[0];
         for i in 0..3 {
-            let (lo, hi) = (self.on.at(-l + 0.75, 0.3, 0.2 + i as f32 * 0.5), self.on.at(-l + 0.3, 1.75, 0.25 + i as f32 * 0.5));
+            let (lo, hi) = (self.on.at(-l + 0.6, 0.26, 0.2 + i as f32 * 0.5), self.on.at(-l - 0.12, 1.75, 0.25 + i as f32 * 0.5));
             self.m.joist(lo, hi, 0.05, oak())?;
             let up = (hi - lo).normalize();
             let (c, face) = (lo - up * 0.12, up.cross(self.on.back));
@@ -620,7 +626,7 @@ impl<'a> House<'a> {
         let mut g = Rng::new(self.seed(9));
         let d = self.walls[2];
         let foot = self.on.at(0., 0.42, d - 1.1);
-        rope(&mut self.m.enamel, foot, self.on.at(0., 5.3, d - 1.1), 0., 0.035)?;
+        rope(&mut self.m.enamel, foot, self.on.at(0., PEAT_M, d - 1.1), 0., 0.035)?;
         // Its woollen grip, and the rest of it put away.
         turned(&mut self.m.cloth, foot + Y * 0.75, [(0., 0.04, 0.), (0.06, 0.075, 0.), (0.55, 0.075, 0.), (0.62, 0.04, 0.)], 10, rgb(150, 64, 56))?;
         for i in 0..5 {
@@ -724,7 +730,7 @@ impl<'a> House<'a> {
                 match (row + i) % 4 {
                     // A cup, a plate on its edge, a candlestick, a jug.
                     0 => turned(m, c, [(0., 0.08, 0.), (0.02, 0.07, 0.), (0.04, 0.02, 0.), (0.13, 0.02, 0.), (0.18, 0.08, 0.), (0.3, 0.095, 0.), (0.3, 0.085, 0.), (0.2, 0., 0.)], 14, silver())?,
-                    1 => forms::hoop(m, c + Y * 0.17, self.on.along, Y, 0.12, 0.05, silver())?,
+                    1 => forms::hoop(m, c + Y * 0.138, self.on.along, Y, 0.12, 0.05, silver())?,
                     2 => turned(m, c, [(0., 0.1, 0.), (0.03, 0.09, 0.), (0.05, 0.025, 0.), (0.12, 0.035, 0.), (0.16, 0.02, 0.), (0.3, 0.024, 0.), (0.32, 0.055, 0.), (0.34, 0.055, 0.), (0.34, 0., 0.)], 14, silver())?,
                     _ => jar(m, c, 0.32, false, silver())?,
                 }

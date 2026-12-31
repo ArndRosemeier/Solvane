@@ -2,7 +2,7 @@
   "camps": [
     {"id": "vane_mimic", "name": "The Eel-wives’ gate", "at": [1250.3, 1420.5], "y": -15, "mobs": [{"creature": "door_mimic", "level": 20, "at": [0, 0], "yaw_deg": 90}], "poses_as": "vane_back_gate"},
     {"id": "vane_ferry", "name": "Ferry Row", "at": [1238.5, 1413.5], "y": -15, "mobs": [{"creature": "vane_goodman", "level": 18, "at": [0, 0], "yaw_deg": 0}]},
-    {"id": "vane_watch", "name": "The Reeve’s Bailiff", "at": [1236, 1366], "y": -15.5, "mobs": [{"creature": "vane_bailiff", "level": 19, "at": [0, 0]}], "patrol": {"route": [[0, 0], [0, 17], [0, 31]], "pause_s": [4, 8]}},
+    {"id": "vane_watch", "name": "The Reeve’s Bailiff", "at": [1236, 1366], "y": -15.5, "mobs": [{"creature": "vane_bailiff", "level": 19, "at": [0, 0]}], "patrol": {"route": [[0, 0], [0, 17], [0, 31]], "floors": [-15.5, -15.5, -15.5], "pause_s": [4, 8]}},
     {"id": "vane_mill", "name": "The Mill", "at": [1279, 1396], "y": -15.5, "mobs": [{"creature": "vane_goodman", "level": 19, "at": [0, 0], "yaw_deg": -90}, {"creature": "vane_goodwife", "level": 19, "at": [3, 4], "yaw_deg": -110}]},
     {"id": "vane_chapel", "name": "Chapel Yard", "at": [1226, 1328], "y": -18, "mobs": [{"creature": "lantern_neighbour", "level": 20, "at": [0, 0], "yaw_deg": 70}]},
     {"id": "vane_graves", "name": "Among the graves", "at": [1256, 1318], "y": -18, "mobs": [{"creature": "vane_goodwife", "level": 20, "at": [0, 0], "yaw_deg": -120}]},
