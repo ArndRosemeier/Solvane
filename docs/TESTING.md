@@ -985,7 +985,7 @@ All optional; combine freely with a demo.
 | `SOLVANE_OPTIONS_SHOT=<page>` | The Settings screen open on that page. |
 | `SOLVANE_TITLE_CAM=ex,ey,ez,lx,ly,lz` | A still camera in the title room. |
 | `SOLVANE_HOUR=<0..24>` | The hour the world starts at. `SOLVANE_CLOCK=stop` holds the clock, `=<speed>` runs it that fast (1 = 72 minutes a day). |
-| `SOLVANE_WEATHER=clear\|overcast\|rain\|squall\|storm\|star_ash` | Forces the weather. |
+| `SOLVANE_WEATHER=clear\|overcast\|fog\|dust\|rain\|squall\|storm\|star_ash` | Forces the weather. |
 | `SOLVANE_AIR=off`, `SOLVANE_CLOUDS=flat` | Analytic sky / flat clouds, for before-and-after shots. |
 | `SOLVANE_LIGHT_AB=nolantern,neutralgrade,noairglow,dimfires,darkeye` | Lighting comparisons (any of them): the belt lantern stays out, Engine's plain grade instead of the region's, lamps light no air, dungeon fires at half strength and 0.6 reach, the eye a stop darker in a dungeon. Recipe and results: `calibration/dungeon_lighting/`. |
 | `SOLVANE_NUMBERS=on\|off` | Damage and heal numbers. |

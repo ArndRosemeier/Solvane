@@ -1,0 +1,19 @@
+{
+  "note": "It comes with the dust storm and only with it.",
+  "homes": {
+    "meadow": 1.0,
+    "dry_wash": 0.8,
+    "boulder_field": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "camp": 100,
+    "road": 30
+  },
+  "slope": [0, 0.25],
+  "territory_m": 240,
+  "way": "patrol",
+  "active": [
+    "fog"
+  ]
+}

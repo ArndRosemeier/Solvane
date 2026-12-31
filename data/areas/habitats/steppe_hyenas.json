@@ -1,0 +1,29 @@
+{
+  "note": "Hyenas den in gullies and washes and stay within a night's walk of the herds.",
+  "homes": {
+    "gully": 1.0,
+    "dry_wash": 0.9,
+    "boulder_field": 0.6,
+    "waterhole": 0.75,
+    "outcrop": 0.5,
+    "meadow": 0.4
+  },
+  "water_m": 600,
+  "avoids": {
+    "town": 120,
+    "camp": 80,
+    "road": 30
+  },
+  "slope": [0, 0.4],
+  "territory_m": 220,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85,
+  "prey": [
+    "steppe_wildebeest",
+    "steppe_antelope",
+    "honey_badger"
+  ]
+}

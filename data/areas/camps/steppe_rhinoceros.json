@@ -1,0 +1,17 @@
+{
+  "note": "A rhinoceros alone, on its way between the water and the grass.",
+  "id": "steppe_rhinoceros",
+  "name": "Steppe rhinoceros",
+  "patrol": {
+    "legs": [2, 3],
+    "leg_m": [25, 50],
+    "pause_s": [20, 50],
+    "file_m": 5.0
+  },
+  "mobs": [
+    {
+      "creature": "steppe_rhinoceros",
+      "count": [1, 1]
+    }
+  ]
+}

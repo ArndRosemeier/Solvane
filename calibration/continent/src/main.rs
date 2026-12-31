@@ -184,7 +184,7 @@ fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
-    let base_c = if ["dive", "folk"].contains(&view.as_str()) {
+    let base_c = if ["dive", "folk", "shot_list"].contains(&view.as_str()) {
         solvane_game::land::game_continent(&data, area.clone(), 8.0)?
     } else {
         solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?

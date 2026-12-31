@@ -1,0 +1,18 @@
+{
+  "note": "An outrider and a bowman who have a high place today and count the herds.",
+  "id": "riders_on_watch",
+  "name": "Iron Tusk on watch",
+  "spread_m": 5,
+  "faction": "iron_tusk_clans",
+  "mobs": [
+    {
+      "creature": "iron_tusk_outrider",
+      "count": [1, 1]
+    },
+    {
+      "creature": "iron_tusk_bowman",
+      "count": [1, 1],
+      "level": -3
+    }
+  ]
+}

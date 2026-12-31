@@ -151,6 +151,8 @@
       "chance": 0.22,
       "hours": 8,
       "of": [
+        {"prey": "steppe_wildebeest", "model": "wildmesh3d/wildebeest.glb", "clip": "WalkSlowWounded2Lying"},
+        {"prey": "steppe_antelope", "model": "wildmesh3d/pronghorn.glb", "clip": "Death_Idle_R01"},
         {"prey": "swollen_hind", "model": "wildmesh3d/ash-hind.glb", "clip": "Death_Stand_R01"},
         {"prey": "white_hind", "model": "wildmesh3d/white-hind.glb", "clip": "Death_Stand_R01"},
         {"prey": "red_deer_hind", "model": "wildmesh3d/red-deer-hind.glb", "clip": "Death_Stand_R01"},

@@ -1,55 +1,67 @@
 {
-  "note": "The Eastern Bloodsteppe (bible 03: Lv 10-22; lions, basilisks, manticores, dust-devils, hill giants, Blood-Fang exiles). Lion prides, pumas and hyena packs roam the grass; the rest have no models yet.",
+  "note": "The Eastern Bloodsteppe (bible 03: Lv 10-22). The herds lead to everything: lions, hyenas and both orc clans follow the wildebeest, and one sees far enough to choose whom to meet. Everybody goes alone or in a pair; what comes in numbers comes by now and then (`great`). When the dust storm blows, one sees nobody, and dust-devils spin in it. The camps of the Korrath Line belong to the war and are not touched here. docs/overland/the_eastern_bloodsteppe.md says why each thing is here.",
   "birds": "vulture",
   "pockets": {
-    "acacia_island": 5,
+    "acacia_island": 6,
     "dry_wash": 4,
-    "outcrop": 3,
-    "cairn": 2,
-    "boulder_field": 2,
-    "waterhole": 1,
-    "gully": 1
+    "outcrop": 4,
+    "cairn": 3,
+    "boulder_field": 3,
+    "waterhole": 3,
+    "gully": 2
   },
   "life": [
     {
-      "recipe": "hyena_pack",
-      "per_km2": 8.05
+      "recipe": "steppe_hyenas",
+      "per_km2": 2.4
     },
     {
-      "recipe": "lion_pride",
-      "per_km2": 4.475
+      "recipe": "steppe_hunters",
+      "per_km2": 2.2
+    },
+    {
+      "recipe": "steppe_exiles",
+      "per_km2": 1.8
+    },
+    {
+      "recipe": "steppe_outriders",
+      "per_km2": 1.2
+    },
+    {
+      "recipe": "steppe_rhinoceros",
+      "per_km2": 0.9
     },
     {
       "recipe": "puma_prowling",
-      "per_km2": 4.475
-    },
-    {
-      "recipe": "stone_basilisk",
-      "per_km2": 1.725
-    },
-    {
-      "recipe": "manticore_perch",
-      "per_km2": 1.15
-    },
-    {
-      "recipe": "cyclops_brute",
-      "per_km2": 0.85
-    },
-    {
-      "recipe": "dust_devils",
-      "per_km2": 2.875
+      "per_km2": 0.35
     },
     {
       "recipe": "honey_badger",
-      "per_km2": 2.875
+      "per_km2": 1.2
     },
     {
-      "recipe": "blood_fang_war_party",
-      "per_km2": 1.15
+      "recipe": "stone_basilisk",
+      "per_km2": 0.8
+    },
+    {
+      "recipe": "manticore_perch",
+      "per_km2": 0.8
+    },
+    {
+      "recipe": "cyclops_brute",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "storm_devil",
+      "per_km2": 2.0
+    },
+    {
+      "recipe": "lion_pride",
+      "per_km2": 0.4
     },
     {
       "recipe": "skirmish_steppe",
-      "per_km2": 0.7
+      "per_km2": 0.35
     }
   ],
   "at_places": [
@@ -57,5 +69,464 @@
       "place": "nomad_caravan_oasis",
       "recipe": "iron_tusk_caravan"
     }
-  ]
+  ],
+  "holders": [
+    {
+      "note": "The last water: whoever eats lies here and waits for whoever drinks. A rhinoceros is the only one that drinks in peace.",
+      "place": "last_water",
+      "offset_m": [-14, -12],
+      "who": [
+        {
+          "recipe": "lions_in_the_shade",
+          "weight": 3
+        },
+        {
+          "recipe": "rhinoceros_at_the_mud",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "hyenas_at_the_bones",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "exiles_at_the_carcass",
+          "weight": 1,
+          "sign": "robbers"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The thrown wagon: the cyclops comes home to it by day; when it is out on the highway, others go through what it left.",
+      "place": "thrown_wagon",
+      "offset_m": [13, 15],
+      "who": [
+        {
+          "recipe": "cyclops_at_its_larder",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "exiles_at_the_carcass",
+          "weight": 2,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "hyenas_at_the_bones",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Bone-Cairn Ridge: the basilisk has the sun, the dead nobody visits, and at night whatever eats bones.",
+      "place": "bone_cairn_ridge",
+      "offset_m": [12, 10],
+      "who": [
+        {
+          "own": true,
+          "weight": 3
+        },
+        {
+          "recipe": "hyenas_at_the_bones",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "exiles_at_the_carcass",
+          "weight": 1,
+          "sign": "robbers"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The pan: the dust-devils' own, and a rhinoceros that rolls in the dust.",
+      "place": "dust_devil_pan",
+      "offset_m": [12, 12],
+      "who": [
+        {
+          "own": true,
+          "weight": 3
+        },
+        {
+          "recipe": "rhinoceros_at_the_mud",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "hyenas_at_the_bones",
+          "weight": 1,
+          "sign": "beasts",
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Water on the steppe: whoever is strongest today. By night the lions come to it.",
+      "kind": "waterhole",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "rhinoceros_at_the_mud",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "lions_in_the_shade",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "hyenas_at_the_bones",
+          "weight": 2,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "exiles_at_the_carcass",
+          "weight": 1,
+          "sign": "robbers"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Shade is worth a fight here: lions by day, whoever sleeps in the open by night.",
+      "kind": "acacia_island",
+      "most": 5,
+      "who": [
+        {
+          "recipe": "lions_in_the_shade",
+          "weight": 3,
+          "sign": "beasts",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "riders_on_watch",
+          "weight": 2,
+          "sign": "war_clan"
+        },
+        {
+          "recipe": "exiles_at_the_carcass",
+          "weight": 2,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "hyenas_at_the_bones",
+          "weight": 1,
+          "sign": "beasts",
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "High stones: a basilisk in the sun, riders who count the herds, lions out of the wind.",
+      "kind": "outcrop",
+      "most": 4,
+      "who": [
+        {
+          "recipe": "basilisk_in_the_sun",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "riders_on_watch",
+          "weight": 2,
+          "sign": "war_clan"
+        },
+        {
+          "recipe": "lions_in_the_shade",
+          "weight": 2,
+          "sign": "beasts",
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Cairns: somebody left food for the dead, and somebody always comes for it.",
+      "kind": "cairn",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "hyenas_at_the_bones",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "exiles_at_the_carcass",
+          "weight": 1,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "basilisk_in_the_sun",
+          "weight": 1,
+          "active": [
+            "day"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Washes: cool sand and one's back covered.",
+      "kind": "dry_wash",
+      "most": 4,
+      "who": [
+        {
+          "recipe": "hyenas_at_the_bones",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "exiles_at_the_carcass",
+          "weight": 2,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "lions_in_the_shade",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 2
+    }
+  ],
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "blood_fang_outcamp",
+      "per_km2": 0.25
+    }
+  ],
+  "ambushes": [
+    {
+      "stage": "dead_horse",
+      "recipe": "blood_fang_ambush",
+      "per_km2": 0.2
+    }
+  ],
+  "trails": [
+    {
+      "id": "herd_road",
+      "note": "Thousands of hooves, always the same way: the herds know where the last water is.",
+      "maker": "steppe_wildebeest",
+      "count": [6, 9],
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "dung"
+      ],
+      "cunning": "easy",
+      "to": [
+        [3660, 100]
+      ],
+      "leads": {
+        "place": "water the herds know"
+      }
+    },
+    {
+      "id": "dragged_kill",
+      "note": "A lioness dragged something heavier than herself out of the sun.",
+      "maker": "steppe_lioness",
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [3500, 150],
+        [3300, -446],
+        [4350, 304]
+      ],
+      "leads": {
+        "lair": "lions_in_the_shade"
+      }
+    },
+    {
+      "id": "caravan_toll",
+      "note": "What the exiles take from the caravans they bury before they go back to their fire.",
+      "maker": "people",
+      "who": "exiles",
+      "count": [2, 3],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [3950, 120],
+        [4550, -500],
+        [3750, -1046],
+        [3450, -746]
+      ],
+      "leads": {
+        "buried": "Caravan strongbox"
+      },
+      "fills_h": 72
+    },
+    {
+      "id": "the_furrow",
+      "note": "Something ploughs the steppe that nobody has harnessed.",
+      "maker": "old_ploughshare",
+      "prints": [
+        "hoof",
+        "drag"
+      ],
+      "signs": [
+        "dung"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [4700, -100],
+        [4250, 450],
+        [3300, 250]
+      ],
+      "leads": {
+        "named": "old_ploughshare"
+      }
+    },
+    {
+      "id": "stone_belly",
+      "note": "A groove in the sand, and beside it a bird of stone.",
+      "maker": "stone_basilisk",
+      "prints": [
+        "slither",
+        "claw"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [3000, -1046],
+        [3000, -1196],
+        [3300, -1196]
+      ],
+      "leads": {
+        "lair": "basilisk_in_the_sun"
+      }
+    },
+    {
+      "id": "one_who_came_back",
+      "note": "One pair of boots that stands still at every rise and looks behind it: whoever robbed the exiles walks like that.",
+      "maker": "people",
+      "who": "somebody careful",
+      "prints": [
+        "boot"
+      ],
+      "cunning": "rare",
+      "to": [
+        [4400, -250],
+        [3120, 150],
+        [3600, -1346]
+      ],
+      "leads": {
+        "buried": "What the exiles are looking for"
+      },
+      "fills_h": 72
+    }
+  ],
+  "great": {
+    "note": "On some days something crosses the steppe, once: the cyclops behind the caravans, the hyenas all together, the Blood-Fang on their way to war, or the rhinoceroses going to the water. Most days have nothing.",
+    "often": 0.35,
+    "may": [
+      {
+        "id": "cyclops_walks",
+        "what": "crosses",
+        "who": [
+          "cyclops_brute"
+        ],
+        "weight": 3,
+        "times": [
+          "day"
+        ]
+      },
+      {
+        "id": "all_the_hyenas",
+        "what": "crosses",
+        "who": [
+          "steppe_hyena",
+          "steppe_hyena",
+          "steppe_hyena",
+          "steppe_hyena",
+          "steppe_hyena",
+          "steppe_hyena",
+          "steppe_hyena"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 2.6
+      },
+      {
+        "id": "blood_fang_go_to_war",
+        "what": "crosses",
+        "who": [
+          "blood_fang_warlord",
+          "blood_fang_jawbreaker",
+          "blood_fang_raider",
+          "blood_fang_bowman",
+          "blood_fang_raider",
+          "blood_fang_bowman",
+          "blood_fang_bonecaller",
+          "blood_fang_raider"
+        ],
+        "weight": 1,
+        "times": [
+          "dusk"
+        ],
+        "apart_m": 3.0
+      },
+      {
+        "id": "rhinoceros_trek",
+        "what": "crosses",
+        "who": [
+          "steppe_rhinoceros",
+          "steppe_rhinoceros",
+          "steppe_rhinoceros"
+        ],
+        "weight": 2,
+        "times": [
+          "dawn"
+        ],
+        "apart_m": 5.0
+      }
+    ]
+  }
 }
