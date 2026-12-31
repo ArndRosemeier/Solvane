@@ -153,10 +153,10 @@ def weigher(p, hand, axis, crown):
         ring = [middle + [math.cos(t) * 0.033, math.sin(t) * 0.033, 0] for t in (math.tau * k / 10 for k in range(10))]
         for k in range(10):
             p.rod("brass", "head", ring[k], ring[(k + 1) % 10], 0.005, 0.005, 4)
-    apron(p, "leather")
+    apron(p)
 
 
-def apron(p, look):
+def apron(p, look="leather"):
     """From the breast to the knees, with two straps."""
     rows = [(1.36, 0.1, 0.155, "chest"), (1.2, 0.13, 0.18, "chest"), (1.04, 0.19, 0.16, "hips"), (0.88, 0.21, 0.17, "hips"), (0.7, 0.215, 0.175, None), (0.5, 0.2, 0.17, None)]
     across = [-1, -0.55, 0, 0.55, 1]
@@ -171,6 +171,17 @@ def apron(p, look):
                 p.flat(look, bone, r[0], r[2], r[3])
     for x in (-0.085, 0.085):
         p.rod(look, "chest", [x, 1.35, 0.14], [x * 0.8, 1.5, 0.02], 0.012, 0.012, 5)
+
+
+def added(gltf, data, kind, component, rows, **more):
+    """One more list of numbers in the file; its number."""
+    raw = np.asarray(rows, TYPES[component]).tobytes()
+    data.extend(b"\0" * (-len(data) % 4))
+    gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(raw)})
+    data.extend(raw)
+    gltf["accessors"].append({"bufferView": len(gltf["bufferViews"]) - 1, "componentType": component,
+                              "count": len(rows), "type": kind, **more})
+    return len(gltf["accessors"]) - 1
 
 
 def ties(tris, bones):
@@ -210,6 +221,33 @@ def flat_uv(points, normals, metres=0.45):
     return out
 
 
+def attach(gltf, data, p, worn=None):
+    """Gives the body the parts of `p`, each on its bone. `worn`: see `make`."""
+    bones = [gltf["nodes"][j]["name"] for j in gltf["skins"][0]["joints"]]
+    add = lambda *a, **more: added(gltf, data, *a, **more)
+    for look, tris in p.of.items():
+        colour, metal, rough = LOOKS[look]
+        gltf["materials"].append({"name": look, "pbrMetallicRoughness": {"baseColorFactor": [*colour, 1], "metallicFactor": metal, "roughnessFactor": rough}})
+        if look in GLOWS:
+            gltf["materials"][-1]["emissiveFactor"] = GLOWS[look]
+        if look in (worn or {}):
+            picture = worn_picture(*worn[look], len(look) * 97 + ord(look[0]))
+            data.extend(b"\0" * (-len(data) % 4))
+            gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(picture)})
+            data.extend(picture)
+            gltf["images"].append({"mimeType": "image/png", "bufferView": len(gltf["bufferViews"]) - 1})
+            gltf["textures"].append({"source": len(gltf["images"]) - 1, "sampler": 0})
+            gltf["materials"][-1]["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(gltf["textures"]) - 1}
+        n = 3 * len(tris)
+        points = np.array([v for _, q, _ in tris for v in q], np.float32)
+        normals = np.array([v for _, _, q in tris for v in q], np.float32)
+        tie, share = ties(tris, bones)
+        new = {"POSITION": add("VEC3", 5126, points, min=points.min(0).tolist(), max=points.max(0).tolist()), "NORMAL": add("VEC3", 5126, normals),
+               "TEXCOORD_0": add("VEC2", 5126, flat_uv(points, normals) if look in (worn or {}) else np.zeros((n, 2))), "TANGENT": add("VEC4", 5126, np.tile([1, 0, 0, 1], (n, 1))),
+               "JOINTS_0": add("VEC4", 5121, tie), "WEIGHTS_0": add("VEC4", 5126, share)}
+        gltf["meshes"][0]["primitives"].append({"attributes": new, "indices": add("SCALAR", 5125, np.arange(n).reshape(-1, 1)), "material": len(gltf["materials"]) - 1})
+
+
 def make(name, wears, base=BASE, keeps=(), worn=None):
     """`wears`: "cap", "basket", "apron", or a function (parts, body) that dresses it: `body` has the
     right hand, the axis of what it holds, the crown and the points of every bone. `keeps`: which of
@@ -222,15 +260,7 @@ def make(name, wears, base=BASE, keeps=(), worn=None):
         at = v.get("byteOffset", 0) + a.get("byteOffset", 0)
         return np.frombuffer(bytes(data), TYPES[a["componentType"]], a["count"] * WIDTH[a["type"]], at).reshape(a["count"], -1)
 
-    def add(kind, component, rows, **more):
-        raw = np.asarray(rows, TYPES[component]).tobytes()
-        data.extend(b"\0" * (-len(data) % 4))
-        gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(raw)})
-        data.extend(raw)
-        gltf["accessors"].append({"bufferView": len(gltf["bufferViews"]) - 1, "componentType": component,
-                                  "count": len(rows), "type": kind, **more})
-        return len(gltf["accessors"]) - 1
-
+    add = lambda *a, **more: added(gltf, data, *a, **more)
     bones = [gltf["nodes"][j]["name"] for j in gltf["skins"][0]["joints"]]
     part = gltf["meshes"][0]["primitives"][0]
     at = part["attributes"]
@@ -274,27 +304,7 @@ def make(name, wears, base=BASE, keeps=(), worn=None):
             p.rod("bone", "hand.L", i, j, r, r * 0.85, 6)
     if callable(wears) and hasattr(wears, "holds"):
         wears.holds(p, low - [0.0, 0.14, 0.0])
-    for look, tris in p.of.items():
-        colour, metal, rough = LOOKS[look]
-        gltf["materials"].append({"name": look, "pbrMetallicRoughness": {"baseColorFactor": [*colour, 1], "metallicFactor": metal, "roughnessFactor": rough}})
-        if look in GLOWS:
-            gltf["materials"][-1]["emissiveFactor"] = GLOWS[look]
-        if look in (worn or {}):
-            picture = worn_picture(*worn[look], len(look) * 97 + ord(look[0]))
-            data.extend(b"\0" * (-len(data) % 4))
-            gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(picture)})
-            data.extend(picture)
-            gltf["images"].append({"mimeType": "image/png", "bufferView": len(gltf["bufferViews"]) - 1})
-            gltf["textures"].append({"source": len(gltf["images"]) - 1, "sampler": 0})
-            gltf["materials"][-1]["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(gltf["textures"]) - 1}
-        n = 3 * len(tris)
-        points = np.array([v for _, q, _ in tris for v in q], np.float32)
-        normals = np.array([v for _, _, q in tris for v in q], np.float32)
-        tie, share = ties(tris, bones)
-        new = {"POSITION": add("VEC3", 5126, points, min=points.min(0).tolist(), max=points.max(0).tolist()), "NORMAL": add("VEC3", 5126, normals),
-               "TEXCOORD_0": add("VEC2", 5126, flat_uv(points, normals) if look in (worn or {}) else np.zeros((n, 2))), "TANGENT": add("VEC4", 5126, np.tile([1, 0, 0, 1], (n, 1))),
-               "JOINTS_0": add("VEC4", 5121, tie), "WEIGHTS_0": add("VEC4", 5126, share)}
-        gltf["meshes"][0]["primitives"].append({"attributes": new, "indices": add("SCALAR", 5125, np.arange(n).reshape(-1, 1)), "material": len(gltf["materials"]) - 1})
+    attach(gltf, data, p, worn)
     for node in gltf["nodes"]:
         if node["name"].startswith(base.stem):
             node["name"] = node["name"].replace(base.stem, name)

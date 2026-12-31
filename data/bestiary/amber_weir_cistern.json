@@ -1,0 +1,10 @@
+{
+ "dungeon": {"id": "amber_weir_cistern", "name": "Weir-Sluice Cistern", "zone": "the_amber_riverlands", "levels": [9, 12], "region": "veridia", "small": true, "lineage": null, "wings": [{"name": "The Stripped Hall", "levels": [9, 10]}, {"name": "The Sluice-Glass Vault", "levels": [10, 12]}]},
+ "creatures": [
+  {"id": "weir_breaker", "name": "Weir-breaker", "family": "gnoll", "trade": "brawler", "levels": [8, 12], "rank": "standard", "where": ["amber_weir_cistern"], "faction": "redjaw_gnolls", "note": "Hits a pier until it stops being one. Applies the same method to visitors."},
+  {"id": "stone_hauler", "name": "Stone-hauler", "family": "gnoll", "levels": [8, 12], "rank": "standard", "where": ["amber_weir_cistern"], "faction": "redjaw_gnolls", "note": "Carries four hundredweight up to the daylight and comes back for more. Puts it down first, before a fight."}
+ ],
+ "bosses": [
+  {"id": "cistern_warden", "guarantee_gear": true, "name": "Hradge the Undercutter", "dungeon": "amber_weir_cistern", "place": "The Sluice-Glass Vault", "level": 12, "rank": "veteran", "family": "gnoll", "faction": "redjaw_gnolls", "hp": 1.0, "damage": 1.0, "region": "veridia", "relic_templates": [], "abilities": [{"id": "hradge_throws_block", "name": "Throws a Block", "level": 1, "cast": 2.0, "cooldown": 14, "dodgeable": true, "range": 20, "effects": {"damage": {"amount": {"weapon": 0.9}, "type": "blunt"}}}, {"id": "hradge_undercut", "name": "Undercut", "level": 1, "cast": 2.4, "cooldown": 18, "dodgeable": true, "range": 5, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "blunt"}, "statuses": [{"id": "hradge_undercut", "duration": 4, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.4}], "group": "snare"}]}}], "rotation": [{"ability": "hradge_undercut"}, {"ability": "hradge_throws_block"}, {"ability": "hamstring_bite"}], "note": "Has worked out which stones a roof can do without. Has one left to try."}
+ ]
+}

@@ -6,8 +6,6 @@ It lies along z with its feet at +z, as nests with `gets_up` want it (docs/dunge
 Writes the prop game/assets/props/bell/prop_shrouded.glb and, with a body (thing_body.py),
 game/assets/creatures/creature_shrouded.glb. Needs numpy and Pillow, no Blender.
 """
-import io
-
 import numpy as np
 from PIL import Image
 
@@ -110,55 +108,9 @@ def pictures():
 
 def main():
     p, u, v = body()
-    n = normals(p)
-    # Towards +v on the surface, for the relief.
-    t = np.gradient(p, axis=1)
-    t -= n * (t * n).sum(-1, keepdims=True)
-    t /= np.maximum(np.linalg.norm(t, axis=-1, keepdims=True), 1e-9)
-    b = np.gradient(p, axis=0)
-    hand = np.sign((np.cross(n, t) * b).sum(-1, keepdims=True))
-    hand[hand == 0] = 1
-    i, k = np.meshgrid(np.arange(LONG - 1), np.arange(ROUND), indexing="ij")
-    q = lambda di, dk: ((i + di) * (ROUND + 1) + k + dk).ravel()
-    faces = np.concatenate([np.stack([q(0, 0), q(1, 0), q(1, 1)], -1), np.stack([q(0, 0), q(1, 1), q(0, 1)], -1)])
-    flat, nn = p.reshape(-1, 3), n.reshape(-1, 3)
-    face = np.cross(flat[faces[:, 1]] - flat[faces[:, 0]], flat[faces[:, 2]] - flat[faces[:, 0]])
-    if (face * nn[faces[:, 0]]).sum() < 0:
-        faces = faces[:, ::-1]
-    data, views, accessors = bytearray(), [], []
-
-    def view(raw):
-        data.extend(b"\0" * (-len(data) % 4))
-        views.append({"buffer": 0, "byteOffset": len(data), "byteLength": len(raw)})
-        data.extend(raw)
-        return len(views) - 1
-
-    def add(kind, array, code="<f4", component=5126, **more):
-        accessors.append({"bufferView": view(array.astype(code).tobytes()), "componentType": component, "count": len(array.reshape(-1, {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[kind])), "type": kind, **more})
-        return len(accessors) - 1
-
-    part = {"attributes": {
-        "POSITION": add("VEC3", flat, min=[float(x) for x in flat.min(0).astype("f4")], max=[float(x) for x in flat.max(0).astype("f4")]),
-        "NORMAL": add("VEC3", nn), "TEXCOORD_0": add("VEC2", np.stack([v, u], -1).reshape(-1, 2)),
-        "TANGENT": add("VEC4", np.concatenate([t, hand], -1).reshape(-1, 4))},
-        "indices": add("SCALAR", faces.reshape(-1), "<u2", 5123), "material": 0}
-    images = []
-    for picture in pictures():
-        raw = io.BytesIO()
-        picture.save(raw, "JPEG", quality=90)
-        images.append({"bufferView": view(raw.getvalue()), "mimeType": "image/jpeg"})
-    gltf = {"asset": {"version": "2.0", "generator": "tools/creatures/shrouded.py"},
-            "scene": 0, "scenes": [{"nodes": [0]}],
-            "nodes": [{"name": "prop_shrouded", "mesh": 0}], "meshes": [{"name": "prop_shrouded", "primitives": [part]}],
-            "materials": [{"name": "linen", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 0.94},
-                           "normalTexture": {"index": 1}}],
-            "samplers": [{}], "images": images, "bufferViews": views, "accessors": accessors,
-            "textures": [{"sampler": 0, "source": j} for j in range(2)]}
-    prop = thing_body.GAME / "props/bell/prop_shrouded.glb"
-    prop.parent.mkdir(exist_ok=True)
-    thing_body.write(prop, gltf, data)
+    prop = thing_body.sheet("bell/prop_shrouded", "linen", p, normals(p), np.stack([v, u], -1), pictures(), 0.94, __file__)
     thing_body.main("bell/prop_shrouded", "creature_shrouded")
-    print(len(faces), "triangles,", prop.stat().st_size // 1024, "KB")
+    print(prop.stat().st_size // 1024, "KB")
 
 
 if __name__ == "__main__":
