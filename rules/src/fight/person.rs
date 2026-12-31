@@ -345,7 +345,7 @@ impl Fight<'_> {
             // A root holds nobody who strikes from there, unless they then walk off.
             let far = self.kites(id, f) || self.gap(f, foe.target.unwrap_or(id)) > foe.sheet.reach + 1.5;
             for a in &u.sheet.abilities {
-                let holds = a.parks().is_some_and(|s| !foe.sheet.immune_to(s) && (s.cc == Some(Cc::Mez) || far));
+                let holds = a.parks().is_some_and(|s| self.would_take(id, f, s) && (s.cc == Some(Cc::Mez) || far));
                 if holds {
                     wishes.push((a.id.clone(), Some(f)));
                 }
@@ -353,10 +353,21 @@ impl Fight<'_> {
         }
     }
 
+    /// Worth casting on `foe`: it is not on it yet, and does not run off it.
+    fn would_take(&self, id: UnitId, foe: UnitId, s: &StatusDef) -> bool {
+        let f = &self.units[foe];
+        let hardened = |cc: Cc| {
+            let rules = &self.rules.combat.cc;
+            self.diminishes(id, cc)
+                && f.dr.get(&cc).is_some_and(|(since, n)| self.t - since <= rules.dr_window && *n as usize >= rules.dr_steps.len())
+        };
+        !f.sheet.immune_to(s) && !f.statuses.iter().any(|on| on.def.id == s.id) && !s.cc.is_some_and(hardened)
+    }
+
     /// Whoever fights by keeping away needs every chaser slower than they are.
     fn ways_to_slow(&self, id: UnitId, wishes: &mut Vec<Wish>) {
         for f in self.chasers(id).into_iter().filter(|&f| self.kites(id, f) && !self.slower(id, f)) {
-            let slows = |a: &&std::sync::Arc<Ability>| a.target == TargetKind::Enemy && a.slows().is_some_and(|s| !self.units[f].sheet.immune_to(s));
+            let slows = |a: &&std::sync::Arc<Ability>| a.target == TargetKind::Enemy && a.slows().is_some_and(|s| self.would_take(id, f, s));
             wishes.extend(self.units[id].sheet.abilities.iter().filter(slows).map(|a| (a.id.clone(), Some(f))));
         }
     }

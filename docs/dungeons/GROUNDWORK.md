@@ -121,27 +121,11 @@ cunning, and what it opens or gives.
 
 **Yours:** `host_doors.rs`, `host_shut.rs`, `host_mechanisms.rs`, the fittings of a dungeon file, and a new file for secrets.
 
-## E. Trades for enemies
+## E. Trades for enemies (built)
 
-**Today** of 887 ordinary dungeon enemies 236 have no ability and 493 have one. Enemies, players and companions share one
-format for abilities and their order of use (`data/mobs.json`).
-
-**Build**
-- The missing conditions, such as: a friend is hurt, a friend has died, I am alone, the alarm is up. They work for players'
-  companions too.
-- **About ten trades**, each with four to six abilities that belong together, and gear that shows them. Some borrow from
-  player classes, some exist only for enemies. A first list to argue with: shield-bearer, brawler, cutpurse, archer, lookout
-  (a whistle that calls the den and can be interrupted), firebrand, field healer, pack master, grave-caller (raises the
-  fallen), hexer. The six helper families of 1.052 are a good start: extend them, don't double them.
-- A trade fits any people and any level, so a new gang needs only names and faces.
-- **Every ability has an answer** that each class can find: interrupt, step aside, look away, kill first.
-- An effect the rules cannot give yet is a new general effect. Ability ids never appear in code.
-- Existing enemies keep what they have. The agent of each dungeon hands out the trades.
-
-**Done when** each trade, in a pair with a plain fighter, is won alone by every class in 8 of 10 fights at equal level (use F
-once it is there), and none of them feels like a plain fighter with more health.
-
-**Yours:** `data/mobs.json`, abilities and looks of enemies, conditions in `rules`.
+- **There is:** ten trades in `data/mob_trades.json` (shield-bearer, brawler, archer, lookout, field healer, pack master, cutpurse, firebrand, grave-caller, hexer), each with an answer to every ability, and its weapon and clothes ([BESTIARY.md](../../systems/BESTIARY.md#trades)).
+- **Use it:** `"trade": "cutpurse"` on the creature or boss in the bestiary, and one line in `in_trade` of `data/looks/humanoids.json`. Then ask the simulator (`combat-sim --trades`, and F's check of the whole dungeon). Balance in pairs.
+- **Nobody has played yet:** any of them in the game itself. Fair in the simulator at levels 4 to 8, except for what BESTIARY.md names.
 
 ## F. A fight simulator for groups
 

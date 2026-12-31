@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The trades of enemies are fairer: the healer no longer outlasts a class that keeps its distance, the brawler's hook reaches
+  12 m, so whoever stays farther off is safe from it, and those who cast from afar hit less hard. Still nobody in the game
+  has a trade.
+
 ## 1.115 (2026-12-30)
 
 - Five more trades for enemies, ten in all: the cutpurse who wants your back, the lookout whose whistle calls the whole den

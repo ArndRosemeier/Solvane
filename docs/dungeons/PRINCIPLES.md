@@ -2,7 +2,7 @@
 
 Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude.ai/artifact/8LFAA4FgCW1DgVtFpnrTHg).
 
-Perception by cunning is there. The other shared systems it counts on (crews with rounds and alarm, density underground, enemy trades, secrets) do not exist yet in 1.089. [The groundwork](GROUNDWORK.md) says who builds them. Remove this line when they are there.
+Perception by cunning and enemy trades are there. The other shared systems it counts on (crews with rounds and alarm, density underground, secrets) do not exist yet in 1.089. [The groundwork](GROUNDWORK.md) says who builds them. Remove this line when they are there.
 
 A dungeon is a place where somebody lives, works or lies buried, and where a visitor is in danger. This guide is for an agent that changes an existing dungeon of Solvane until that is true. The worked example is [the smuggler den below Cinderwick](smuggler-den-example.md).
 
@@ -141,7 +141,7 @@ Smaller finds need no new room: a loose flagstone, a false bottom in a chest, an
 
 New or reshaped rooms need reference pictures before they are judged, as everywhere in Solvane.
 
-Perception (built), crews with rounds and alarm, density underground, enemy trades and secrets are shared systems. Use the shared one. If it does not exist yet, report that and stop with that part. Never build a private version for one dungeon.
+Perception (built), enemy trades (built), crews with rounds and alarm, density underground and secrets are shared systems. Use the shared one. If it does not exist yet, report that and stop with that part. Never build a private version for one dungeon.
 
 ## Where things live, and what hangs on the shape
 
