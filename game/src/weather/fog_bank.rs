@@ -45,9 +45,7 @@ impl FogBank {
             None => self.shown = Some(world.local_fog_mut().spawn(fog)?),
         }
         let l = world.light().clone();
-        let h = grey(l.color, l.ambient, self.ground, thick);
-        { eprintln!("DBG light {:?} ambient {} haze {:?}", l.color, l.ambient, h.color); }
-        world.set_haze(Some(h));
+        world.set_haze(Some(grey(l.color, l.ambient, self.ground, thick)));
         Ok(())
     }
 

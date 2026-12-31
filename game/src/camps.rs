@@ -66,6 +66,10 @@ pub struct CampFire {
     pub hue: Hue,
 }
 
+/// How bright one of the six orbs is that make a fire's glow, in linear light: a night's land has
+/// about 0.02, a day's about 1.
+const GLOW: f32 = 0.035;
+
 /// What colour a camp's fires burn in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
 pub enum Hue {
@@ -88,6 +92,31 @@ impl CampFire {
             Hue::Venom => fire.with_color(rgba(150, 255, 130, 165)).with_secondary_color(rgba(20, 130, 60, 90)),
             Hue::Rift => fire.with_color(rgba(196, 140, 255, 165)).with_secondary_color(rgba(84, 34, 190, 90)),
         }
+    }
+
+    /// The glow in the air round it. By day nobody sees it; at night it carries the fire over the
+    /// land, where the flames are a dot.
+    fn glow(&self) -> ParticleEmitter {
+        let color = match self.hue {
+            Hue::Warm => rgb(255, 140, 56),
+            Hue::Cold => rgb(112, 190, 255),
+            Hue::Venom => rgb(130, 255, 120),
+            Hue::Rift => rgb(178, 118, 255),
+        };
+        ParticleEmitter::new(self.pos + Vec3::Y * 0.9)
+            .with_silhouette(ParticleSilhouette::SoftOrb)
+            .with_blend(ParticleBlend::Additive)
+            .with_spread(Vec3::splat(0.15))
+            .with_velocity(Vec3::ZERO)
+            .with_velocity_jitter(Vec3::splat(0.05))
+            .with_acceleration(Vec3::ZERO)
+            .with_rate(1.5)
+            .with_lifetime(4.0)
+            .with_size(1.2 + 1.6 * self.flame_scale.min(1.5))
+            .with_size_over_life(SizeOverLife::FadeInOut)
+            .with_color(color)
+            .with_secondary_color(color)
+            .with_emissive_intensity(GLOW)
     }
 
     fn lamp(&self) -> Lamp {
@@ -1088,6 +1117,7 @@ impl PreparedCamps {
             coming.put(0, move |world, _, out| {
                 if f.flames {
                     world.particles_mut().start(f.flames())?;
+                    world.particles_mut().start(f.glow())?;
                     if f.smoke_scale > 0.01 {
                         world.particles_mut().start(smoke_over(&f))?;
                     }
