@@ -371,9 +371,13 @@
     }
   },
   "arms": {
-    "note": "The weapon a mob is seen to carry always lies in its loot (Arnd, 2026-12-24). Most are worn (items.json rarity `worn`, named by each tier's worn_metal and worn_wood); with `share` of its rank's item chance it is a proper find instead, and its other finds are that much rarer. `creatures` names a kin, or the one weapon of a humanoid (the same as in looks/humanoids.json). A creature's model takes only weapons its own moves are made for.",
+    "note": "The weapon a mob is seen to carry always lies in its loot (Arnd, 2026-12-24). Most are worn (items.json rarity `worn`, named by each tier's worn_metal and worn_wood); with `share` of its rank's item chance it is a proper find instead, and its other finds are that much rarer. `creatures` names a kin, or the one weapon of a humanoid (the same as in looks/humanoids.json). A creature's model takes only weapons its own moves are made for. Kin `own`: the tool belongs to its body (a candle staff, a bell hammer, a pick) and stays in its hand, whatever its trade would carry.",
     "share": 0.35,
     "kins": {
+      "own": {
+        "armed": 0,
+        "bases": {}
+      },
       "bones": {
         "armed": 0.7,
         "bases": {
@@ -437,6 +441,29 @@
       }
     },
     "creatures": {
+      "pyre_mourner": "own",
+      "pyre_bearer": "own",
+      "pyre_lamplighter": "own",
+      "censer_warden": "own",
+      "censer_kindler": "own",
+      "sun_drawer": "own",
+      "sun_clerk": "own",
+      "sun_lector": "own",
+      "sun_acolyte": "own",
+      "bel_khaz_striker": "own",
+      "bel_khaz_oath_keeper": "own",
+      "vane_goodman": "own",
+      "vane_goodwife": "own",
+      "assay_hauler": "own",
+      "assay_knocker": "own",
+      "conclave_proctor": "own",
+      "conclave_lector": "own",
+      "sovereign_gunner": "own",
+      "sovereign_quartermaster": "own",
+      "ash_star_reader": "wand",
+      "barrow_lamp_bearer": "wand",
+      "thornwall_governess": "wand",
+      "thornwall_chaplain": "scepter",
       "arch_weaver_vexis": "staff",
       "ash_well_oathbreaker": "axe_1h",
       "bilge_baron_skrixx": "scimitar",
@@ -492,7 +519,7 @@
       "mint_master_obol": "club",
       "lamp_thief": "dagger",
       "wick_dipper": "club",
-      "rat_minder": "spear",
+      "rat_minder": "club",
       "paymaster_dross": "club",
       "sack_dodger": "dagger",
       "mill_whistler": "recurve",
@@ -561,8 +588,12 @@
       "urgha_seventh_cup": "greataxe",
       "urzag_twice_sworn": "greataxe",
       "uw_duesman": "scavengers",
-      "uw_dues_crier": "scavengers",
-      "uw_claim_jumper": "scavengers",
+      "conclave_archmage": "own",
+      "fang_conch": "own",
+      "fang_shield_sworn": "own",
+      "fang_spear_thrower": "own",
+      "uw_dues_crier": "own",
+      "uw_claim_jumper": "own",
       "uw_last_fare": "bones",
       "uw_bridge_guard": "bones",
       "uw_bridge_bowman": "bones",

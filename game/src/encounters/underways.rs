@@ -273,7 +273,11 @@ mod tests {
     fn underways_ladders_refuges_and_deep_pulls_are_separate() {
         let (w, camps) = setup();
         let floor_at = camp_floor(&w);
-        let check = |feet, target: Option<&Camp>| {
+        // What lies in a nest, stands as a statue or hangs as a bell is meant to join in when
+        // somebody comes close. The rounds pass by others. All the rest are pulls of their own.
+        let plain = |c: &Camp| c.nest.is_none() && c.patrol.is_none() && c.mobs.iter().all(|m| m.statue.is_none());
+        let mut wrong = vec![];
+        let mut check = |feet, target: Option<&Camp>| {
             let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
             host.spawn_camps(camps.clone(), &floor_at).unwrap();
             let level = target.map_or(1, |camp| camp.mobs[0].level);
@@ -282,11 +286,13 @@ mod tests {
             host.tick();
             let pulled: Vec<_> = host
                 .mobs()
-                .filter(|m| host.fight().unit(m.unit).engaged())
+                .filter(|m| host.fight().unit(m.unit).engaged() && (target.is_none() || plain(&host.camps()[m.camp])))
                 .map(|m| host.camps()[m.camp].id.as_str())
                 .collect();
             let expected = target.map_or_else(Vec::new, |c| vec![c.id.as_str(); c.mobs.len()]);
-            assert_eq!(pulled, expected, "from {feet:?}");
+            if pulled != expected {
+                wrong.push(format!("from {feet:?}: {pulled:?}, not {expected:?}"));
+            }
         };
         let [x, z] = solvane_rules::quests::dives::find("coast/return").unwrap().at;
         let y = w.dry_floor_below([x, -96., z], 5.).unwrap();
@@ -294,9 +300,9 @@ mod tests {
         for entry in w.town_entries() {
             check(entry.landing(), None);
         }
+        // (Not the drive hall: a machine walks its round across it, one alone.)
         for id in [
             "lanterncap",
-            "drive",
             "night_market",
             "net_pier",
             "anchors",
@@ -308,13 +314,14 @@ mod tests {
         ] {
             check(w.chamber_spot(id, [0., 0.]).unwrap().0, None);
         }
-        for camp in &camps {
+        for camp in camps.iter().filter(|c| plain(c)) {
             let ([x, z], y) = camp.home(0);
             let at = [x, y.unwrap(), z];
             if w.wing_index(eye(at).to_array()).unwrap() >= 2 {
                 check(at, Some(camp));
             }
         }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     #[test]
