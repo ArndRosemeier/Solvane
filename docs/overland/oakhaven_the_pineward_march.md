@@ -49,3 +49,5 @@ Nobody has played any of it. A Redjaw band does not fit at the Burnt Watch: the 
 Redjaw begin at 8. Their prowlers (`pineward_redjaw_prowl`) keep to the steep pines round the Gnollcrag.
 Measured with `region_walk.py`: across the wild 20 to 60% of the groups are new a day later (before: hardly any).
 On the short Watch-Road hardly anybody changes, and by night one may walk five minutes alone in the high east.
+Who runs from the two Redjaw at the felled tree (671, -2823) toward the Gnollcrag may have a wolf on top: three or
+four at once, the hardest spot of the wild part.

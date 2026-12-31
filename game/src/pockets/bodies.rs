@@ -10,7 +10,7 @@ use engine::prelude::*;
 use std::collections::BTreeMap;
 
 /// Greens made here give way like those that come from files.
-const GREENS: [&str; 4] = ["fern", "reed", "sagebrush", "spinifex"];
+const GREENS: [&str; 5] = ["fern", "reed", "sagebrush", "spinifex", "giant_hall_moss"];
 
 /// The rock families; the others of `FAMILIES` are wood.
 const ROCKS: [&str; 7] = [
@@ -69,6 +69,7 @@ impl Bodies {
         };
         add(&ROCKS, &|lod| near(lod).map_or(Footing::None, |m| rock(m.built())));
         add(&LYING, &|lod| far(lod).map_or(Footing::None, |m| made_body(m.built(), 0.35)));
+        add(&["giant_hall"], &super::giant_hall::body);
         add(&STANDING, &|lod| Footing::Trunk { radius: lod.trunk_radius, height: TRUNK_M });
         Ok(out)
     }

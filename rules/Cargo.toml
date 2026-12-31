@@ -15,7 +15,7 @@ portable = ["solvane_base/portable"]
 [dependencies]
 solvane_base = { workspace = true }
 engine_shelf = { workspace = true }
-serde = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 
 [build-dependencies]

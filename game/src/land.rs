@@ -116,7 +116,7 @@ pub fn spawn_land(
     }
 }
 
-pub(crate) use body::reaching_down;
+pub(crate) use body::{reaching_down, with_way};
 
 /// What of a tree or rock model stops a walker, at the model's own size
 /// (Engine's cheap solids: a shape per placed model, no body).
@@ -1765,7 +1765,7 @@ fn generate_models(crowns: &mut foliage::CrownMap, low: &mut foliage::LowMap) ->
         foliage::add_low(low, name, &variants);
         add_plant_models(&mut out, name, &variants);
     }
-    out.push(giants::models(crowns)?);
+    out.extend(giants::models(crowns)?);
     wet_rock::prepare(&mut out)?;
     seabed::prepare(&mut out)?;
     strand::prepare(&mut out)?;

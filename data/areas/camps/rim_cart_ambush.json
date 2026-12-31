@@ -1,0 +1,15 @@
+{
+  "note": "A cart that never carried oil and two drip-lickers behind it (a region's `ambushes`). Never more than two.",
+  "id": "rim_cart_ambush",
+  "name": "Broken cart",
+  "spread_m": 5.0,
+  "mobs": [
+    {
+      "creature": "drip_licker",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

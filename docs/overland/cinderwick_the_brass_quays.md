@@ -9,7 +9,7 @@ by night the smugglers, and whoever finds a place empty takes it.
 | --- | --- |
 | By day | Hatchlings on warm rock, harpies on the tors, crabs on the shore, robbers behind walls, rats |
 | By night | The bleached dead at the cairns, smugglers in their store, and two more with a lantern who carry a crate from the cove to one of three places (`smugglers`) |
-| In the fog | Drowned deckhands (levels 3 to 12, one or two together), slow like all the dead. They come and go with the fog |
+| In the fog | Drowned deckhands (levels 3 to 15, one or two together), slow like all the dead. They come and go with the fog |
 | On some days | Old Bellows on foot, the crabs' march, a drake high over the Slag Tooth, a great borer, or five of the drowned in file through the fog (`great`) |
 
 Everything here comes alone or in pairs. That is why the region has groups of its own (`quay_rats`, `quay_crabs`,
@@ -47,3 +47,9 @@ Pits and one felled tree, all the cliff bandits', inland and off the roads. Noth
 hiss before they blow.
 
 The mist wraiths of the first version are gone from here: only magic hurts them, and six classes could not win against one before level 15.
+
+## What nobody has played yet
+
+All of it. Tests, walks by the tool and pictures say that it stands and works; nobody has met the drowned in real fog, followed the smugglers, or
+fought two slag wings at the Slag Tooth (hard for a druid, a shaman or an enchanter alone). Between two days about a third of the groups in the outer
+part of the ring move, but on the roads close to the town one still meets the same ones.
