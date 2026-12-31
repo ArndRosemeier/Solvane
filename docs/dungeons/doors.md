@@ -46,6 +46,13 @@ With `close` (the prompt for shutting it) a door of kind `hand` or `key` can be 
 
 In code, `Host::door_stand` says how such a door stands (`Open`, `Shut`, `Barred`), and `Host::swing_door(id, to, by)` moves it for an enemy. It answers `false` while somebody stands in the doorway: try again on a later tick. Code: `game/src/host_door_stands.rs`.
 
+### Boards that a visitor lays (`lay`)
+
+`"lay": "Drop the flood board across the miller's door"` in a `bar` is a prompt of its own: on the side of the bar a player who finds
+the door shut lays it with one touch, without having opened the door first. The next touch lifts it and opens the door. So a visitor
+can shut somebody in before a fight. Whoever lives there cannot get out, and the visitor's way in stays open at any time. Made for
+[neighbours](crews.md#households-that-come-out-one-after-the-other-neighbours).
+
 ### Doors that somebody uses
 
 `"used_by": ["den_watch", "den_pair_1"]` names the camps (or the [crew](crews.md), which stands for all its groups) whose people go through a door with `close`, in peace and in a fight. They stop at it for 0.7 s, open it, and shut it behind them once nobody of theirs is on the way there. They leave it open while they fight. Every other enemy is held by it as by any shut door.

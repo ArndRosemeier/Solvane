@@ -25,6 +25,8 @@ impl Host {
             self.crew_counts_bodies(&mut band, now);
             if band.crew.scents {
                 self.crew_scents(&mut band, now);
+            } else if band.crew.neighbours.is_some() {
+                self.crew_street(&mut band, now);
             } else {
                 self.crew_finds_bodies(&mut band, now);
             }
@@ -107,7 +109,7 @@ impl Host {
     pub(in crate::host) fn crew_alarmed(&mut self, camp: usize, seen: Pos) {
         let (now, calm_s) = (self.time_s(), self.rules.ai.crew.calm_s);
         let Some(id) = self.camps[camp].crew.as_ref().map(|p| p.crew.clone()) else { return };
-        let Some(band) = self.crews.by_id.get_mut(&id) else { return };
+        let Some(band) = self.crews.by_id.get_mut(&id).filter(|b| b.crew.neighbours.is_none()) else { return };
         let since = band.alarm.map_or(now, |a| a.since);
         band.alarm = Some(Alarm { since, until: now + calm_s, seen });
         band.runner = None;
@@ -131,6 +133,14 @@ impl Host {
         walk.close = if band.uneasy(now) { ai.uneasy_close } else { 1.0 };
         walk.set_out(way, hurry, pause_s);
         band.walks[i] = super::Walk { task, until: now, due: now + takes * ai.overdue };
+    }
+
+    /// Sends pair `i` to `at`, as near as the net leads and on from there if nothing is in between.
+    pub(super) fn send_to(&mut self, band: &mut Band, i: usize, task: Task, at: Pos) {
+        let to = band.net.nearest(at);
+        let from = band.net.points[to];
+        let then = if flat::dist(from, at) > 1.5 && self.fight.open_between(from, at) { vec![at] } else { vec![] };
+        self.send_pair(band, i, task, to, then);
     }
 
     /// Sends the pair whose camp is `camp` to where `to` is, as near as its crew's ways lead, for
@@ -196,7 +206,7 @@ impl Host {
             return;
         }
         match walk.task {
-            Task::Rest if now < walk.until || band.at_home_by_the_clock(self.hour) => {}
+            Task::Rest if now < walk.until || band.at_home_by_the_clock(self.hour) || self.shut_in(band, i) => {}
             Task::Rest => {
                 if let Some(lost) = self.overdue(band, now) {
                     let first = band.net.rounds[lost][0];
@@ -255,9 +265,9 @@ impl Host {
     }
 
     /// A pair that should be back, whose loss nobody knows of and nobody looks into.
-    /// Beasts that go each by itself miss nobody.
+    /// Beasts that go each by itself miss nobody, and neither do neighbours.
     fn overdue(&self, band: &Band, now: f32) -> Option<usize> {
-        if band.crew.scents {
+        if band.crew.each_for_itself() {
             return None;
         }
         (0..band.walks.len()).find(|&i| {

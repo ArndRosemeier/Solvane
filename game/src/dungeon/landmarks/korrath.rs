@@ -68,10 +68,10 @@ fn cut(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
     let mut m = Casting::default();
     for side in [-1., 1.] {
         for (i, (x, z, r, h)) in [(5.9, 0.4, 1.3, 4.6), (7.4, 2.6, 1.7, 7.4), (6.2, 5.2, 1.4, 9.2), (9.9, 0.8, 1.5, 4.0)].into_iter().enumerate() {
-            // (The yard was dug after the land was laid, so they stand on the yard.)
-            let foot = Vec3::new(side * x, 0., z);
+            // (The yard was dug after the land was laid, and falls away: they reach well under it.)
+            let foot = Vec3::new(side * x, -5., z);
             let lean = Vec3::new(side * 0.25, 0., k.rng.range([-0.3, 0.1]));
-            let tall = h * k.rng.range([0.85, 1.1]) + ground(side * x, z).clamp(0., 1.5);
+            let tall = 5. + h * k.rng.range([0.85, 1.1]) + ground(side * x, z).clamp(0., 1.5);
             m.columns(foot, r, tall, lean, &mut k.rng, basalt()[i % 2])?;
         }
     }

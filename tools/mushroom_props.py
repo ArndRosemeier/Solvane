@@ -154,9 +154,9 @@ def write(name, seed, colours, glows, grow, size=512):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    write("lantern_cap_tall", 3, TEAL, 1.6, lambda r: giant(r, 9.4, 7.0, 0.7, 0.42), 1024)
-    write("lantern_cap_broad", 8, DEEP, 1.6, lambda r: giant(r, 6.6, 7.6, -0.5, 0.36, 24), 1024)
-    write("lantern_cap_bell", 14, TEAL, 1.6, lambda r: giant(r, 4.6, 2.9, 0.3, 0.8), 1024)
+    write("lantern_cap_tall", 3, TEAL, 1.15, lambda r: giant(r, 9.4, 7.0, 0.7, 0.42), 1024)
+    write("lantern_cap_broad", 8, DEEP, 1.15, lambda r: giant(r, 6.6, 7.6, -0.5, 0.36, 24), 1024)
+    write("lantern_cap_bell", 14, TEAL, 1.15, lambda r: giant(r, 4.6, 2.9, 0.3, 0.8), 1024)
     write("cap_ring_blue", 21, DEEP, 1.4, lambda r: ring(r, 13, 0.75, 0.62))
     write("cap_ring_amber", 22, AMBER, 0.4, lambda r: ring(r, 15, 0.85, 0.5))
     write("cap_stump", 31, TEAL, 1.2, lambda r: stump(r, 7, 2.2, 2.9))

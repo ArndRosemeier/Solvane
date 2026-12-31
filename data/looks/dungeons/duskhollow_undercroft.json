@@ -465,8 +465,8 @@
     "prop": "range",
     "in": "great_kitchen",
     "at": [
-     0.9,
-     0.042
+     0.875,
+     0.033
     ],
     "yaw_deg": 270
    },
@@ -474,28 +474,10 @@
     "prop": "range",
     "in": "great_kitchen",
     "at": [
-     0.9,
-     0.417
+     0.875,
+     0.467
     ],
     "yaw_deg": 270
-   },
-   {
-    "prop": "stockpot",
-    "in": "great_kitchen",
-    "at": [
-     0.888,
-     0.233
-    ],
-    "yaw_deg": 270
-   },
-   {
-    "prop": "cordwood",
-    "in": "great_kitchen",
-    "at": [
-     0.862,
-     -0.158
-    ],
-    "yaw_deg": 0
    },
    {
     "prop": "table",
@@ -519,7 +501,7 @@
     "prop": "table",
     "in": "great_kitchen",
     "at": [
-     0.45,
+     0.325,
      0.083
     ],
     "yaw_deg": 0
@@ -528,7 +510,7 @@
     "prop": "table",
     "in": "great_kitchen",
     "at": [
-     0.45,
+     0.325,
      0.283
     ],
     "yaw_deg": 0
@@ -699,7 +681,7 @@
     "prop": "dresser",
     "in": "servants_hall",
     "at": [
-     0.886,
+     0.857,
      -0.25
     ],
     "yaw_deg": 270
@@ -817,25 +799,7 @@
     "in": "wine_cellar",
     "at": [
      -0.911,
-     -0.782
-    ],
-    "yaw_deg": 0
-   },
-   {
-    "prop": "barrel",
-    "in": "wine_cellar",
-    "at": [
-     -0.922,
-     -0.664
-    ],
-    "yaw_deg": 30
-   },
-   {
-    "prop": "barrel",
-    "in": "wine_cellar",
-    "at": [
-     -0.911,
-     -0.218
+     -0.236
     ],
     "yaw_deg": 0
    },
@@ -844,7 +808,7 @@
     "in": "wine_cellar",
     "at": [
      -0.911,
-     -0.1
+     -0.118
     ],
     "yaw_deg": 60
    },
@@ -853,7 +817,7 @@
     "in": "wine_cellar",
     "at": [
      -0.922,
-     0.327
+     0.455
     ],
     "yaw_deg": 0
    },
@@ -897,15 +861,6 @@
     "prop": "vat",
     "in": "wine_cellar",
     "at": [
-     -0.889,
-     -0.455
-    ],
-    "yaw_deg": 0
-   },
-   {
-    "prop": "vat",
-    "in": "wine_cellar",
-    "at": [
      0.878,
      0.8
     ],
@@ -915,8 +870,8 @@
     "prop": "table",
     "in": "wine_cellar",
     "at": [
-     -0.867,
-     0.109
+     -0.467,
+     0.382
     ],
     "yaw_deg": 0,
     "scale": 0.9
@@ -926,7 +881,7 @@
     "in": "wine_cellar",
     "at": [
      -0.856,
-     0.482
+     0.809
     ],
     "yaw_deg": 0
    },
@@ -1033,7 +988,7 @@
     "prop": "table",
     "in": "great_kitchen",
     "at": [
-     0.45,
+     0.325,
      0.483
     ],
     "yaw_deg": 0
@@ -1048,19 +1003,19 @@
     "yaw_deg": 270
    },
    {
-    "prop": "stockpot",
+    "prop": "cordwood",
     "in": "great_kitchen",
     "at": [
-     0.888,
-     0.617
+     0.825,
+     0.867
     ],
-    "yaw_deg": 280
+    "yaw_deg": 200
    },
    {
     "prop": "sacks",
     "in": "great_kitchen",
     "at": [
-     0.35,
+     0.4,
      0.883
     ],
     "yaw_deg": 190
@@ -1181,6 +1136,96 @@
      0.908
     ],
     "yaw_deg": 290
+   },
+   {
+    "prop": "torch",
+    "in": "great_kitchen",
+    "at": [
+     0.35,
+     -0.942
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "torch",
+    "in": "great_kitchen",
+    "at": [
+     -0.925,
+     -0.467
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "torch",
+    "in": "great_kitchen",
+    "at": [
+     -0.375,
+     0.933
+    ],
+    "yaw_deg": 180
+   },
+   {
+    "prop": "candles",
+    "in": "great_kitchen",
+    "at": [
+     -0.212,
+     0.192
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "torch",
+    "in": "servants_hall",
+    "at": [
+     -0.914,
+     0.2
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "torch",
+    "in": "servants_hall",
+    "at": [
+     0.543,
+     0.883
+    ],
+    "yaw_deg": 180
+   },
+   {
+    "prop": "torch",
+    "in": "servants_hall",
+    "at": [
+     0.9,
+     -0.733
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "candles",
+    "in": "ladys_rest",
+    "at": [
+     -0.371,
+     -0.657
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "candles",
+    "in": "wine_cellar",
+    "at": [
+     -0.8,
+     0.0
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "candles",
+    "in": "wine_cellar",
+    "at": [
+     -0.8,
+     -0.518
+    ],
+    "yaw_deg": 40
    }
   ],
   "bare": [
@@ -1188,6 +1233,9 @@
    "servants_hall"
   ],
   "unlit": [
+   "great_kitchen",
+   "ladys_rest",
+   "servants_hall",
    "wats_way",
    "ladys_way",
    "ladys_door",
@@ -1195,5 +1243,6 @@
    "board_way",
    "vigil_niche"
   ]
- }
+ },
+ "entrance_style": "household"
 }

@@ -7,6 +7,7 @@
   {"id": "tw_cells", "name": "The Cells", "at": [1249.46, -344.92], "y": -7.56, "mobs": [{"creature": "the_turnkey", "level": 18, "at": [0.0, 0.0], "yaw_deg": -149}, {"creature": "chained_servant", "level": 17, "at": [4.46, -0.35], "yaw_deg": -129}]},
   {"id": "tw_cells_far", "name": "The Week Below", "at": [1259.72, -336.38], "y": -7.56, "mobs": [{"creature": "chained_servant", "level": 17, "at": [0.0, 0.0], "yaw_deg": -149}]},
   {"id": "tw_gallery", "name": "The Upper Tier", "at": [1241.75, -333.3], "y": -1.56, "mobs": [{"creature": "chained_servant", "level": 16, "at": [0.0, 0.0], "yaw_deg": 121}]},
+  {"id": "tw_rooks_hole", "name": "The Captain's Own Cellar", "at": [1231.63, -352.3], "y": -1.56, "mobs": [{"creature": "briar_bruiser", "level": 16, "at": [0.0, 0.0], "yaw_deg": 31}]},
   {"id": "tw_root_door", "name": "Where the Wall Gave", "at": [1247.92, -364.99], "y": -6.56, "mobs": [{"creature": "heart_briar", "level": 17, "at": [0.0, 0.0], "yaw_deg": 1}]},
   {"id": "tw_root_cellar", "name": "The Larder in Flower", "at": [1270.04, -392.26], "y": -2.56, "mobs": [{"creature": "heart_briar", "level": 18, "at": [1.38, -0.82], "yaw_deg": 31}, {"creature": "heart_briar", "level": 18, "at": [-2.05, 0.07], "yaw_deg": 31}]},
   {"id": "tw_mourners", "name": "The Empty Coffin", "at": [1289.63, -437.36], "y": -4.56, "mobs": [{"creature": "thornwall_pallbearer", "level": 18, "at": [1.38, -0.82], "yaw_deg": 31}, {"creature": "thornwall_pallbearer", "level": 19, "at": [-1.37, 0.82], "yaw_deg": 31}]},

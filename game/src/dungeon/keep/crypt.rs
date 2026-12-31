@@ -82,7 +82,7 @@ pub(crate) fn test_crypt() -> Warren {
 }
 
 /// Where the Keep stands: the file of what lies under it speaks of the land,
-/// the masonry of its own frame. `the_carved_rooms_lie_under_the_masonry`
+/// the masonry of its own frame. `eastern_descent_meets_a_dry_carved_floor`
 /// holds the two together.
 #[cfg(test)]
 pub(crate) const PIN: Vec3 = Vec3::new(2150., 5.996, 1850.);

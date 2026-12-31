@@ -40,6 +40,7 @@ pub(crate) mod fittings;
 pub mod gloom;
 pub mod dark_light;
 pub mod keep;
+pub mod last_evening;
 mod linen;
 pub mod people;
 pub(crate) mod sluice;

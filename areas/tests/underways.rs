@@ -223,10 +223,10 @@ fn the_first_visit_has_two_dry_routes_at_both_splits() {
         let PieceKind::Chamber { at, .. } = p.kind else {
             continue;
         };
-        // The settling pool, lake and abyss are volumes under the walk, the hoist a hole between two rooms, the grate a shaft with bars across it.
+        // The settling pool, the basin of the spring, lake and abyss are volumes under the walk, the hoist a hole between two rooms, the grate a shaft with bars across it.
         if !matches!(
             p.id.as_str(),
-            "settling_pool" | "blackwater_lake" | "abyss" | "strongroom" | "tide_landing" | "den_hoist" | "king_grate"
+            "settling_pool" | "dew_basin" | "blackwater_lake" | "abyss" | "strongroom" | "tide_landing" | "den_hoist" | "king_grate"
         ) {
             assert!(first.contains(&at), "no dry return from {}", p.id);
         }
