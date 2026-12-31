@@ -1420,7 +1420,7 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
 }
 
 /// Smugglers walk by night from their landing to what is buried, over land one can walk on.
-/// With `--nocapture` it prints their ways.
+/// With `--nocapture` it prints their ways, and who is out on the first nights.
 #[test]
 #[ignore = "slow: needs the shared world life plan"]
 fn smugglers_carry_to_where_one_can_dig() {
@@ -1443,6 +1443,10 @@ fn smugglers_carry_to_where_one_can_dig() {
                 assert!(c.water_level(p[0], p[1]).is_none_or(|l| l < c.height(p[0], p[1]) + 0.7), "{} swims at {p:?}", camp.id);
             }
         }
+    }
+    for p in life.held.iter().filter(|p| p.id.starts_with("smugglers_")) {
+        let out = |day: u64| p.holder(life_camps::SEED, day, 22., Sky::default()).map_or("nobody", |i| p.who[i].camps[0].as_str());
+        println!("{}: night by night from day 0 on: {:?}", p.id, (0..8).map(out).collect::<Vec<_>>());
     }
     assert!(seen >= 3, "Contraband Cove has a buried store with three places");
 }
