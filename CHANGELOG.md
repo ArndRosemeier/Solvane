@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.238 (2026-12-31)
+
+- The checks of a new version run faster: which stone lies where in a dungeon is worked out in a fraction of the time.
+
 ## 1.237 (2026-12-31)
 
 - **The Vault of the Pale Conclave made anew** (level 42 to 52, under the Sundered Coast). The mirrors are the danger now: a whole mirror trembles when you come near and
