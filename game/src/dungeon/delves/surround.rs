@@ -330,6 +330,8 @@ impl Mason<'_> {
             let c = Vec3::new(x + back * x.signum(), y, self.rng.range([-uneven, uneven]) * 0.4);
             let deep = self.deep + self.rng.range([0., uneven]);
             let dye = self.dye();
+            // Chipped less than the rest: seen along the passage, broken beds turn into slats with black between them.
+            let dress = Dress { chip_m: dress.chip_m * 0.4, ..dress };
             return block(&mut self.own, c, AXES, Vec3::new(half[0], half[1], deep), dye, dress, &mut self.rng);
         }
         for side in [-1., 1.] {

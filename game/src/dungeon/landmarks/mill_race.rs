@@ -98,8 +98,16 @@ fn trash_rack(k: &mut Works) -> EngineResult<()> {
         root(&mut m.enamel, [(a, 0.07), (a.lerp(tip, 0.5) + Y * 0.12, 0.05), (tip, 0.02)], 0.6, dimmed(oak(), 0.6 + 0.05 * (i % 5) as f32))?;
     }
     m.stops.push((Vec3::new(0., 1.2, 0.2), Vec3::new(1.7, 1.2, 0.6)));
-    let places = feet.iter().take(3).map(|f| f.place(&room)).collect();
-    k.lay(m, places)
+    k.lay(m, feet.iter().take(3).map(|f| f.place(&room)).collect())?;
+    // The thieves' man at the rack works by a lamp: one sees him from the leat.
+    for f in feet.iter().take(2) {
+        let mut m = Casting::default();
+        let on = Vec3::new(1.15, 2.7, -0.2);
+        back_rooms::lantern(&mut m, on)?;
+        m.lamps.push((on + Vec3::new(0., 0.3, 0.7), rgb(255, 200, 132), 8., 11.));
+        k.lay(m, vec![f.place(&room)])?;
+    }
+    Ok(())
 }
 
 /// Where the wheel turns, and its room's own frame.
