@@ -72,6 +72,30 @@ pub struct Pair {
     pub pause_s: [f32; 2],
     /// How long they rest at home between two rounds (seconds).
     pub rest_s: f32,
+    /// The first of them carries something along a part of the round.
+    #[serde(default)]
+    pub hauls: Option<Hauls>,
+}
+
+/// A load on somebody's back (`hauls.rs` draws it).
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Hauls {
+    /// What it is: a .glb under the game's folder, its foot at y = 0, the carrier's back at +z.
+    pub load: String,
+    /// The points of the round (counted from 0) where it is taken up and put down.
+    pub from: usize,
+    pub to: usize,
+}
+
+/// [`Hauls`] with its places, `[x, y, z]`.
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+pub struct Haul {
+    pub load: String,
+    /// Where the round begins: whoever has been there takes a new load.
+    pub home: [f32; 3],
+    pub from: [f32; 3],
+    pub to: [f32; 3],
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -125,6 +149,8 @@ pub struct CrewPart {
     /// The points of the crew's [`Net`]: all its camps come, wake and sleep by these.
     /// Once the camp is in the world, on the floor.
     pub posts: Vec<[f32; 3]>,
+    /// What the first of the pair carries.
+    pub haul: Option<Haul>,
 }
 
 /// A nest, an egg sac or a grave: a thing one can destroy, and what comes out of it, a few
@@ -385,6 +411,10 @@ impl Crew {
             pair,
             from: mobs.iter().map(|m| m.from.max(least)).collect(),
             posts: posts.clone(),
+            haul: pair.and_then(|i| {
+                let (p, h) = (&self.pairs[i], self.pairs[i].hauls.as_ref()?);
+                Some(Haul { load: h.load.clone(), home: p.round[0], from: *p.round.get(h.from)?, to: *p.round.get(h.to)? })
+            }),
         };
         let mobs = |mobs: &[Member]| mobs.iter().map(Member::mob).collect::<Vec<_>>();
         let mut out = vec![Camp {
@@ -445,6 +475,10 @@ impl Crew {
         }
         if self.pairs.iter().any(|p| p.round.len() < 2 || !(p.rest_s >= 0.0)) {
             why.push("walks rounds of two or more points and rests between them");
+        }
+        let odd = |p: &Pair| p.hauls.as_ref().is_some_and(|h| h.from == 0 || h.from >= h.to || h.to >= p.round.len());
+        if self.pairs.iter().any(odd) {
+            why.push("hauls from a later point of the round than the first to one after that");
         }
         if self.scents && (self.calls || self.at_loss != AtLoss::Hold || self.pairs.iter().any(|p| p.mobs.len() > 1)) {
             why.push("goes one by one where it `scents`, and then neither `calls` nor leaves");

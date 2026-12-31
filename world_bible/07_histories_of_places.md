@@ -495,6 +495,17 @@ The bell has gone on ringing. Osk, who rang it, kept the time by the ferryman's 
 
 > I rang the bell. I had been told not to, and I was only going to touch the rope. A voice below said "Two minutes," in the tone of every ferryman who ever lived, and I found that I had joined the queue.
 
+### The Weir-Sluice Cistern {#amber_weir_cistern}
+*Under the hill at Wayfarer's Rest · the weir of the Valen Kings · being carried away since the spring of 612 AS*
+
+The Valen floods every spring, and for as long as it has flooded there has been somebody under the hill at Wayfarer's Rest to let it. The weir is Valen work, older than the Causeway: a gate across a stone canal, a wheel to lift the gate, a vault where the water could lie down and drop its mud, and a hall for the people who saw to all this. They were called the keepers, and they were paid in eels.
+
+The keepers had one trouble. The ferrymen could not see the gate from the river and never knew how much water to expect. So a bronze rider was set on the river bed below the ferry and geared to the wheel. When he faces downstream the weir is open, and when he has turned to face upstream it is shut. It worked very well. In a dry summer one could read him from the ferry, and children were held over the side to wave. The last keeper left in the year the Guild stopped paying in eels, and the gate stayed as it was, open by about a hand.
+
+In the spring of this year the river stopped twice in one day. The Redjaws have found that there is a great deal of cut stone under that hill and nobody to say no. They have a master for it, Hradge the Undercutter, who has worked out which stones a roof can do without. They shut the gate to get at the canal's floor. What they break out they carry up the hill on their backs, and then they go down for more. Their tally stood at four hundred and some when I last heard, and there is still a hall there, which is a credit to the keepers.
+
+> I asked a ferryman if he had ever seen the rider turn. He said no, but he had once seen him take his hat off. I have written this down as I was told it.
+
 ### The Crocodile Bend Sinkhole {#crocodile_bend_sinkhole}
 *Under the bend of the Valen above Wayfarer's Rest · caves in pudding-stone · open since a night in 610 AS*
 
