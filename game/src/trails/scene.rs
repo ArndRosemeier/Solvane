@@ -45,7 +45,7 @@ impl TrailScene {
         // Eyes that miss nothing.
         let who = host.join_as("Tracker", Kit::new("rogue", "human", 60), trail.ends[round.end], 0.0)?;
         let may = guide.life().trail_ground(&land.map);
-        let way = trail.trail.way(&book.rules, land, book.seed, round.n, round.end, &may).ok_or("it finds no way")?;
+        let way = trail.trail.way(&book.rules, land, book.seed, round.n, round.end, &may).ok_or_else(|| format!("it finds no way to {:?} the {}th time", trail.ends[round.end], round.n))?;
         let over = |p: [f32; 2], up: f32| Vec3::new(p[0], land.drawn_height(p[0], p[1]) + up, p[1]);
         let mut views = vec![];
         for share in [0.3, 0.7, 0.93] {

@@ -1776,7 +1776,8 @@ fn every_trail_finds_its_way() {
     let mut faults = vec![];
     for (region, t) in life.all_trails() {
         for (end, at) in t.to.iter().enumerate() {
-            let ways: Vec<_> = (0..4).map(|n| t.way(&life.trails, c, 7, n, end, &may)).collect();
+            // The land's own seed, so these are the ways of the game's first weeks.
+            let ways: Vec<_> = (0..40).map(|n| t.way(&life.trails, c, c.map.seed, n, end, &may)).collect();
             println!("{region} {} to {at:?}: points {:?}", t.id, ways.iter().map(|w| w.as_ref().map_or(0, Vec::len)).collect::<Vec<_>>());
             if ways.iter().any(Option::is_none) {
                 faults.push(format!("{region}: trail {} finds no way to {at:?}", t.id));
