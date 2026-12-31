@@ -122,6 +122,9 @@ pub struct HeldPlace {
     pub at: P2,
     pub who: Vec<HeldBy>,
     pub empty: f32,
+    /// It is one group with several homes: it stays this many days in one and
+    /// goes on to the next (ring_moves.rs). None: day and night draw who is here.
+    pub stays_days: Option<u64>,
 }
 
 /// One of a held place's holders, with the camps it comes in.
@@ -166,6 +169,9 @@ impl HeldPlace {
     /// comes at dawn, at dusk or with some weather (`sky`: over the place now).
     pub fn holder(&self, seed: u64, day: u64, hour: f32, sky: Sky) -> Option<usize> {
         let place = self.id.bytes().fold(seed, |h, b| hash3(h, b as i64, 0x401D));
+        if let Some(stays) = self.stays_days {
+            return Some(((day + place % stays) / stays) as usize % self.who.len());
+        }
         let turn = day as i64 * 2 + i64::from(out_at(&["night".into()], hour, Sky::default()));
         // Each draws for itself, so one who cannot be there now changes
         // nothing between the others.
@@ -285,7 +291,10 @@ impl Lots<'_> {
         let level = if home != Home::Pocket { self.field.regions_at(self.continent, at) } else { self.field.at(self.continent, at) };
         let lvl = band_level(level, region);
         let seed = hash3(self.seed, (at[0] * 8.0) as i64, (at[1] * 8.0) as i64 * 8 + n as i64);
-        let mut c = make(self.continent, self.field, recipe, region, ri, n, at, lvl, seed, self.levels, home.on_map(), None)?;
+        let made = |r: &CampRecipe| make(self.continent, self.field, r, region, ri, n, at, lvl, seed, self.levels, home.on_map(), None);
+        // On steep land there is often no room for a round: then they stay at a named place.
+        let stays = || made(&CampRecipe { patrol: None, ..recipe.clone() });
+        let mut c = made(recipe).or_else(|| (home != Home::Pocket).then(stays).flatten())?;
         c.id = format!("{}_held_{id}_{n}", region.id);
         c.active = match &h.active {
             Some(times) => times.clone(),
@@ -336,7 +345,7 @@ impl Lots<'_> {
             };
             who.push(of);
         }
-        Ok((HeldPlace { id: id.into(), region: region.clone(), at, who, empty: lot.empty }, camps))
+        Ok((HeldPlace { id: id.into(), region: region.clone(), at, who, empty: lot.empty, stays_days: None }, camps))
     }
 
     /// Up to `most` pockets of `kind` where at least two of the holders fit.
@@ -384,7 +393,7 @@ impl Lots<'_> {
                 camps.push(camp);
             }
             if who.len() >= 2 {
-                let place = HeldPlace { id: pocket.id.clone(), region: region.clone(), at, who, empty: lot.empty };
+                let place = HeldPlace { id: pocket.id.clone(), region: region.clone(), at, who, empty: lot.empty, stays_days: None };
                 found.push((place, camps));
             } else {
                 why_not.push(format!("{at:.0?} suits {} of them", who.len()));
@@ -426,7 +435,7 @@ mod tests {
     }
 
     fn place(who: Vec<HeldBy>, empty: f32) -> HeldPlace {
-        HeldPlace { id: "ruin".into(), region: "r".into(), at: [0.0; 2], who, empty }
+        HeldPlace { id: "ruin".into(), region: "r".into(), at: [0.0; 2], who, empty, stays_days: None }
     }
 
     #[test]

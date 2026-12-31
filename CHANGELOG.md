@@ -14,6 +14,105 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - For makers: a mob of the open land can wait on silk (`silk`, [docs/dungeons/hangs.md](docs/dungeons/hangs.md#in-the-open)), a habitat can ask for a giant near it (`giant_m`), and
   `CONT_VIEW=folk` of `calibration/continent` shows who lives in the open land from close by, without the game.
 
+## 1.343 (2026-12-31)
+
+- Camp fires glow in the night air again, so that you see them from far over the land.
+- For makers: flames, smoke and glow of the camps' fires run only within reach of the eye (`camps/burning.rs`), so the world may have as many fires as it likes.
+
+## 1.342 (2026-12-31)
+
+- The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
+  morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
+
+## 1.341 (2026-12-31)
+
+- Two new sights in Brambleford Vale. In a field corner north of the village seven scarecrows sit round a table with a lit lantern, and one seat is free. In the east lies a
+  cider cask as big as a cottage that rolled away until an oak stopped it; you can walk in, and whoever sleeps there changes with the hour. Both have something to read.
+- A sixth trail in the vale: somebody who weighs next to nothing was dragged along. Follow the straw.
+- Pairs of hedges and of sprites in the vale are fairer for somebody alone: a walking hedge has at most a sapling beside it, and a sprite whispers to a smaller one. Every ordinary fight there is now won by every class alone.
+- There is room for the first enemies round Solkara again: a brook on the map had moved into their ground.
+
+## 1.340 (2026-12-31)
+
+- The game starts again: two brooks near Solkara run where they always did, and the land round the town has room for its animals.
+- The Lost Clutch above Solkara's eastern shore lies on a level shelf now, with a nest of its own: black rock and burnt branches, three cold eggs, two empty
+  hollows, and the gap where a sledge went through the rim.
+- The Slough, the wyrm's shed skin, looks like dry scaled horn, no longer glows and rests on the ground.
+- Drake hatchlings on the Ember Terraces bask alone, one to a ledge. Two at once were too much for most casters.
+
+## 1.339 (2026-12-31)
+
+- Three sights off the road in the Pineward March: the Tally Pine, on which the militia and the Redjaw both hang their
+  trophies; the Burnt Watch by the Watch-Road, where somebody else sleeps every few nights; and Ironhide's Pine, clawed
+  higher than a man can reach.
+- Redjaw hunt the steep pines round the Gnollcrag two at a time, more bears and lynxes roam, fewer spiders, and the fog is thinner.
+
+## 1.338 (2026-12-31)
+
+- The game starts again: the hills of Khaz-Dûrn had one word too many in the wild animals' file. The two billy goats have portraits, and the world map shows the new hills.
+- The lamps of the Lamp Tree hang from its branches instead of in the air under them, and the Cold Beacon stands in the open.
+
+## 1.337 (2026-12-31)
+
+- For makers: the walk through a region goes round the doors of the Circle of Nations; one near Cinderwick had stepped through and counted another land's enemies.
+
+## 1.336 (2026-12-31)
+
+- The game starts again: the glow of camp fires, one for every fire of the world, was more than Engine can hold. It comes back for the fires near you.
+
+## 1.335 (2026-12-31)
+
+- By night smugglers carry crates from Contraband Cove inland, two of them with a lantern, and bury them at one of three places. Follow them without being seen
+  and you know where to dig.
+- What you dug up there is buried again after three days, with something else in it.
+- For makers: `smugglers` in a region's file and `fills_h` on a trail ([docs/overland/traps.md](docs/overland/traps.md)).
+
+## 1.334 (2026-12-31)
+
+- For makers: the queue of regions names the quick tests that read a region's data.
+
+## 1.333 (2026-12-31)
+
+- The hills round Khaz-Dûrn are wild now. Goblins steal the lamps off the Silver Bark Road and carry them up the hill, still lit, because they are afraid of the dark: by night one sees them climb. On some nights nine of them go in a line.
+- The hills there were steep rock nobody could walk on. Twice as much of the land can be crossed now, and a pass leads through the mountains to a high valley for levels 8 to 10.
+- Billy goats guard rocks of their own and butt whoever comes near off them. Wild goats graze below, and wolves hunt them.
+- Two new sights: the Lamp Tree on its knoll north of the road, and the Cold Beacon on the western crest, where one finds somebody else each time. Six smaller places lie between them and the town, and they change hands too.
+- Seven-Lamp Snib, a goblin who wears every lamp he ever took, and Old Lantern-Horn, a billy as tall as a horse with a lit lamp on his horns, who crosses the hills on some evenings.
+- For makers: `moves` in `looks/creatures.json` lets a model strike with certain shared moves only, and gives a licensed animal without blows of its own the shared ones.
+
+## 1.332 (2026-12-31)
+
+- Whatever great beast you killed today stays dead when the game is loaded again.
+- (Internal) The test of two great beasts that meet takes a third of its time.
+
+## 1.331 (2026-12-31)
+
+- Hunters of the open land hunt what really lives beside them: twenty kinds of prey stood on lists of regions where there are none.
+
+## 1.330 (2026-12-31)
+
+- Tracks no longer stay away at times in steep land; the drake's near Cinderwick was missing on the very first day.
+- For makers: `every_trail_finds_its_way` and `where_a_trail_may_end` now walk the game's own land (`cargo test -p solvane_game --test world_life`), and a quick test
+  names a beast that stands both at a trail's end and in `rares.json`, which stops the game at loading.
+
+## 1.329 (2026-12-31)
+
+- The game no longer stops where a pack has killed a goat.
+- A pack at its kill looks right: the dead animal lies on the ground, and one of the pack you come to has its head in it.
+- Birds also burst out of the wood before a tester with the cheat Aggro Off. Only invisibility keeps them quiet.
+- For makers: `SOLVANE_DEMO=kill` looks at a pack at its kill and at the birds (docs/TESTING.md).
+
+## 1.328 (2026-12-31)
+
+- The wood round Sylvaris has a life of its own: white hinds graze in its clearings, and everybody there hunts them. Lynx go alone, spiders sit under the fallen giants, poachers go
+  from snare to snare by day and with a lamp at night. A light on the road is the council's guard, a light among the trees is a poacher.
+- Fallen giants there change hands: a lynx one day, spiders at night, poachers another day, now and then nobody.
+- Five trails to follow, from a dragged hide to a postrunner who never came to the harbour. Two lead to the Letter Opener and the Vellum Widow.
+- On some days something very large goes through the wood: a grey hart as high as a house in the half light, or the mother of the deadfall spiders at night.
+- The High Council of Sylvaris and the Cliff-Bandits are enemies now; one may come upon their guards and poachers in a fight.
+- Korr of the Lost Clutch is at the end of a trail only, no longer twice in Solkara (the game stopped at its start over it).
+- For makers: `shares_blow` in `data/looks/creatures.json` lets a model without an attack clip strike with the shared blows of its body.
+
 ## 1.327 (2026-12-31)
 
 - For makers: a region's own version of a hunter may keep the whole list of what it eats; the test asks that one kind of it lives there, so main passes its check again.

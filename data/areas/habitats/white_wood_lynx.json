@@ -1,0 +1,31 @@
+{
+  "note": "It lies on fallen giants and rocks, and goes round the wood's edges where the hinds graze.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "outcrop": 0.9,
+    "tor": 0.9,
+    "wood_edge": 0.5,
+    "wood": 0.2
+  },
+  "avoids": {
+    "town": 150,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.6
+  ],
+  "territory_m": 190,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.6,
+  "prey": [
+    "white_hind",
+    "wild_rabbit",
+    "pheasant",
+    "red_fox"
+  ]
+}

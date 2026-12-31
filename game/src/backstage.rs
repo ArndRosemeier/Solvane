@@ -89,6 +89,7 @@ pub(super) struct Shown {
     /// The towns drawn on the way ([`super::town_arrived`] is still owed).
     pub(super) towns: Vec<String>,
     pub(super) camp_fires: Vec<Vec3>,
+    pub(super) burning: solvane_game::camps::burning::Burning,
     pub(super) pocket_world: Option<PocketWorld>,
     pub(super) wonders: Option<Wonders>,
     pub(super) piece_meshes: usize,
@@ -160,6 +161,7 @@ impl Backstage {
                 ground_kept: false,
                 towns: vec![],
                 camp_fires: vec![],
+                burning: Default::default(),
                 pocket_world: None,
                 wonders: None,
                 piece_meshes: 0,
@@ -422,6 +424,7 @@ impl Backstage {
             emitters.extend(dressed.fires.iter().map(|f| ("campfire".to_string(), *f)));
             emitters.extend(dressed.drums.iter().map(|d| ("war_drum".to_string(), *d)));
             self.shown.camp_fires = dressed.fires;
+            self.shown.burning = dressed.burning;
         }
         Ok(Step::Did)
     }

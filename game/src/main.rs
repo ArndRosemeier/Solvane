@@ -1303,6 +1303,7 @@ fn watch_camp(
         front: None,
         side: None,
         crew: None,
+        haul: None,
         nest: None,
         captive: None,
         prey: Vec::new(),
@@ -2568,7 +2569,7 @@ fn prepare_play(
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
         coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
-        dungeons, camp_fires: vec![], ground_kept: false, pocket_world: None, wonders: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw, dive_tilt: Default::default(),
+        dungeons, camp_fires: vec![], burning: Default::default(), ground_kept: false, pocket_world: None, wonders: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw, dive_tilt: Default::default(),
         dungeon_looks, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined, last_evening,
@@ -2598,7 +2599,7 @@ fn prepare_play(
         towns_left, trade_check, trade_demo, trade_ui, travel,
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
         was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, 
-        wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo, look_sweep: look_sweep()?, film: solvane_game::film::Film::from_settings().map_err(bad)?, newcomer: solvane_game::newcomer_check::NewcomerCheck::from_setting(),
+        wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo, look_sweep: look_sweep()?, film: solvane_game::film::Film::from_settings().map_err(bad)?, newcomer: solvane_game::newcomer_check::NewcomerCheck::from_setting(), kill_check: solvane_game::kill_check::KillCheck::from_setting(setting("SOLVANE_DEMO").as_deref()),
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     });

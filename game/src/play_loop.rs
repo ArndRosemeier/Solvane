@@ -108,6 +108,7 @@ pub(super) struct PlayLoop {
     pub(super) camp_acts_seen: BTreeSet<&'static str>,
     pub(super) camp_eye_away: bool,
     pub(super) camp_fires: Vec<Vec3>,
+    pub(super) burning: solvane_game::camps::burning::Burning,
     /// The ground round the start came from the disk.
     pub(super) ground_kept: bool,
     pub(super) camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
@@ -390,6 +391,8 @@ pub(super) struct PlayLoop {
     pub(super) travel: Option<TravelSong>,
     pub(super) ui_open: bool,
     pub(super) veil_check: Option<solvane_game::veil_check::VeilCheck>,
+    /// SOLVANE_DEMO=kill: a pack at its kill, and birds before a runner (kill_check.rs).
+    pub(super) kill_check: Option<solvane_game::kill_check::KillCheck>,
     /// SOLVANE_DEMO=abilities: every ability of every class on the bench.
     pub(super) sweep: Option<solvane_game::ability_sweep::Sweep>,
     pub(super) look_sweep: Option<solvane_game::look_sweep::LookSweep>,
@@ -1185,6 +1188,7 @@ impl PlayLoop {
         world.report("planned_pockets", self.planned_pocket_count);
         world.report("planned_clashes", self.planned_clash_count);
         self.camp_fires = shown.camp_fires;
+        self.burning = shown.burning;
         self.ground_kept = shown.ground_kept;
         self.pocket_world = shown.pocket_world;
         self.wonders = shown.wonders;
@@ -1505,6 +1509,7 @@ impl PlayLoop {
                 && self.dialog_demo.is_none()
                 && self.look_sweep.is_none()
                 && self.film.is_none()
+                && self.kill_check.is_none()
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -1658,7 +1663,7 @@ impl PlayLoop {
             t.parts.mark(world, "realm");
             return Ok(());
         }
-        let PlayLoop { ref mut air_follow, ref mut cam, clock_s, ref mut combat_hud,
+        let PlayLoop { ref mut air_follow, ref mut burning, ref mut cam, clock_s, ref mut combat_hud,
             ref mut continent, ref mut glade_fog, ref mut light, ref mut pocket_world,
             ref mut region_airs, ref mut region_grades, ref mut region_mist, ref mut region_mists, ref mut region_snow,
             ref mut region_waters, rules, ref mut weather_sys, .. } = *self;
@@ -1699,6 +1704,7 @@ impl PlayLoop {
             world.report("weather_wetness", world.wetness());
             world.report("weather_star_ash", wx.state.star_ash_intensity);
             world.report("weather_meteors", wx.active_meteors as u32);
+            burning.follow(world, solvane_game::lantern::night(hour), frame.dt)?;
             parts.mark(world, "weather");
             world.report("sky_hour", hour);
             let l = world.light().clone();
@@ -3686,7 +3692,7 @@ impl PlayLoop {
             }
         }
         let looking =
-            solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, headless, |unit| host.glance(unit).map(Vec3::from_array));
+            solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, headless, |unit| host.glance(unit).or_else(|| host.eats_at(unit)).map(Vec3::from_array));
         most_looking = most_looking.max(looking);
         // Where each unit's body is, for the sounds of this frame's events.
         let heard_at: BTreeMap<UnitId, Vec3> = (bodies.units.iter())
@@ -3743,6 +3749,7 @@ impl PlayLoop {
                 Event::BirdsRise { at, threat, bird, count } => {
                     sounds.landmark(world, "birds_burst", Vec3::from_array(*at) + Vec3::Y * 8.0)?;
                     ambient.birds_rise(Vec3::from_array(*at), Vec3::from_array(*threat), *bird, *count)?;
+                    self.kill_check.iter_mut().for_each(|c| c.birds_rose());
                 }
                 Event::Cheated { who: w, said } if *w == who => cheat_ui.said = said.clone(),
                 Event::LevelUp { who: w, level, hp_gain, .. } if *w == who => {
@@ -5008,6 +5015,12 @@ impl PlayLoop {
         if let Some(c) = death_check.as_mut() {
             for i in c.step(host, who, feet, now) {
                 host.apply_intent(who, i);
+            }
+            c.check(world);
+        }
+        if let Some(c) = self.kill_check.as_mut() {
+            for i in c.step(host, who, &|x: f32, z: f32| continent.height(x, z), now) {
+                session.act(host, who, i);
             }
             c.check(world);
         }

@@ -26,15 +26,15 @@
   "life": [
     {
       "recipe": "redjaw_bivouac",
-      "per_km2": 0.5
+      "per_km2": 0.7
     },
     {
       "recipe": "redjaw_watch",
-      "per_km2": 0.8
+      "per_km2": 1.2
     },
     {
-      "recipe": "redjaw_prowl",
-      "per_km2": 1.0
+      "recipe": "pineward_redjaw_prowl",
+      "per_km2": 2.2
     },
     {
       "recipe": "pineward_wolves",
@@ -46,23 +46,23 @@
     },
     {
       "recipe": "bear_roaming",
-      "per_km2": 2.2
+      "per_km2": 3.0
     },
     {
       "recipe": "lynx_hunting",
-      "per_km2": 2.6
+      "per_km2": 3.4
     },
     {
       "recipe": "cave_crickets",
-      "per_km2": 2.6
+      "per_km2": 3.4
     },
     {
       "recipe": "black_bear_foraging",
-      "per_km2": 1.8
+      "per_km2": 2.6
     },
     {
       "recipe": "pineward_spiders",
-      "per_km2": 3.6
+      "per_km2": 2.6
     },
     {
       "recipe": "red_spider_lair",
@@ -98,6 +98,16 @@
     }
   ],
   "holders": [
+    {
+      "note": "The burnt tower by the Watch-Road: whoever sleeps there tonight has the road to himself.",
+      "place": "burnt_watch", "offset_m": [9, 9],
+      "who": [
+        {"recipe": "pineward_pickets", "weight": 2, "sign": "militia"},
+        {"recipe": "pineward_briar_pair", "weight": 3, "sign": "robbers"},
+        {"recipe": "pineward_wolves", "weight": 2, "sign": "beasts"}
+      ],
+      "empty": 1
+    },
     {
       "note": "High places with a view: a lookout for whoever got up there first, and the spirits' by night and in fog.",
       "kind": "tor",
@@ -227,8 +237,8 @@
           -2700
         ],
         [
-          200,
-          -3100
+          300,
+          -3146
         ],
         [
           500,
@@ -323,8 +333,8 @@
       "cunning": "sharp",
       "to": [
         [
-          1000,
-          -3080
+          1050,
+          -3146
         ],
         [
           -100,

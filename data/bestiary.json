@@ -303,7 +303,7 @@
     {"id": "reef_crab", "name": "Reef crab", "family": "crawler", "levels": [3, 3], "rank": "standard", "where": ["cinderwick_the_brass_quays"], "seabed": true, "note": "The green shells east of the wreck are hard with generations of copper salts."},
     {"id": "brine_slime", "name": "Brine slime", "family": "ooze", "levels": [4, 4], "rank": "standard", "where": ["cinderwick_the_brass_quays"], "seabed": true, "note": "Feeding on shed fronds, these globs crawl the eastern margin of the kelp."},
     {"id": "drowned_tollkeeper", "name": "Drowned tollkeeper", "family": "skeleton", "levels": [6, 6], "rank": "standard", "where": ["cinderwick_the_brass_quays"], "seabed": true, "note": "The district sank. The keepers remained at the eastern toll line."},
-    {"id": "ash_poacher", "name": "Whitewood poacher", "levels": [5, 6], "family": "humanoid_archer", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
+    {"id": "ash_poacher", "name": "Whitewood poacher", "levels": [2, 9], "family": "humanoid_archer", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits"},
     {"id": "briar_keeper", "name": "Briar keeper", "levels": [6, 11], "family": "treant", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "spire_warden", "name": "Spire-Warden", "levels": [12, 16], "family": "construct", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "orchard_sentry", "name": "Orchard sentry", "levels": [17, 22], "family": "griffin", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
@@ -312,6 +312,8 @@
     {"id": "orrery_sentinel", "name": "Orrery sentinel", "levels": [31, 35], "family": "construct", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "mirror_copy", "name": "Errant reflection", "levels": [31, 36], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "last_royal", "name": "Last royal guard", "levels": [36, 39], "family": "humanoid", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
+    {"id": "white_hind", "name": "White hind", "family": "game", "levels": [1, 9], "rank": "minion", "where": ["sylvaris_the_alabaster_spires"], "note": "The deer of the white wood by Sylvaris are white, and everybody there is after them: lynxes, spiders, poachers. Wild game (data/wildlife.json): it runs at the first alarm."},
+    {"id": "whitewood_snarer", "name": "Whitewood snarer", "family": "humanoid", "levels": [2, 9], "rank": "standard", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits", "gear_chance": 0.2, "note": "Sets the poachers' snares in the birch wood and walks from one to the next."},
     {"id": "glade_poacher", "name": "Glade poacher", "family": "humanoid", "levels": [2, 4], "rank": "standard", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits"},
     {"id": "lamp_wolf", "name": "Lamp wolf", "family": "beast", "levels": [2, 4], "rank": "standard", "where": ["kraghold_the_south_rim_fjord"]},
     {"id": "moulting_basilisk", "name": "Moulting basilisk", "family": "basilisk", "levels": [11, 13], "rank": "standard", "where": ["the_verdant_rim_jungles"]},
@@ -2958,6 +2960,8 @@
       ],
       "note": "Thorn-wood sprite that waits still as a bush in thickets and the Briar-Hollow, then lashes out (bible c05)."
     },
+    {"id": "briar_sapling", "name": "Briar sapling", "family": "treant", "levels": [5, 10], "rank": "minion", "where": ["brambleford_vale"], "note": "A hedge in its first winter. Practises standing still beside a grown one, and is bad at it."},
+    {"id": "sprite_whisperer", "name": "Whispering sprite", "family": "treant", "levels": [5, 9], "rank": "minion", "where": ["brambleford_vale"], "note": "Always has something to say about you to the other one."},
     {
       "id": "forest_spider",
       "name": "Pineward forest spider",
@@ -3379,7 +3383,50 @@
     {"id": "deep_mine", "guarantee_gear": true, "name": "Goblin pit boss", "family": "humanoid", "levels": [3, 7], "rank": "veteran", "where": ["solkara_the_ember_terraces", "valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "deep_barrow", "guarantee_gear": true, "name": "Crypt seneschal", "family": "skeleton", "levels": [3, 7], "rank": "veteran", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},
     {"id": "deep_web", "guarantee_gear": true, "name": "Silk matron", "family": "spider", "levels": [3, 7], "rank": "veteran", "where": ["solkara_the_ember_terraces", "oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
-    {"id": "deep_den", "guarantee_gear": true, "name": "Den alpha", "family": "beast", "levels": [3, 7], "rank": "veteran", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]}
+    {"id": "deep_den", "guarantee_gear": true, "name": "Den alpha", "family": "beast", "levels": [3, 7], "rank": "veteran", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]},
+    {
+      "id": "lamp_runner",
+      "name": "Lamp runner",
+      "family": "humanoid",
+      "levels": [
+        2,
+        9
+      ],
+      "rank": "standard",
+      "trade": "cutpurse",
+      "where": [
+        "khaz_durn_the_ironspine_gate"
+      ],
+      "note": "A goblin with a dwarven road lamp on the belt, still burning. At night one sees it climb the hill (docs/overland/khaz_durn_the_ironspine_gate.md)."
+    },
+    {
+      "id": "crag_billy",
+      "name": "Crag billy",
+      "family": "goat",
+      "levels": [
+        2,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "khaz_durn_the_ironspine_gate"
+      ],
+      "note": "An old billy goat on a rock of its own. Butts whoever comes near."
+    },
+    {
+      "id": "crag_goat",
+      "name": "Crag goat",
+      "family": "game",
+      "levels": [
+        1,
+        10
+      ],
+      "rank": "minion",
+      "where": [
+        "khaz_durn_the_ironspine_gate"
+      ],
+      "note": "Wild goats of Goat-Crag (data/wildlife.json). They run, and the cart wolves run after them."
+    }
   ],
   "bosses": [
     {"id": "walking_hive", "name": "The Hive That Walks", "zone": "vael_root_the_golden_canopy", "place": "Overland, on some days, across the wild under the golden giants", "level": 14, "rank": "veteran", "family": "treant", "pace": "trudging", "hp": 2.4, "damage": 1.2, "region": "emerald_reach", "relic_templates": [], "abilities": [{"id": "hive_shake", "name": "Shake Out the Bees", "level": 1, "cast": 2.2, "cooldown": 18, "dodgeable": true, "aoe": {"radius": 7, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 0.5}, "type": "pierce"}, "statuses": [{"id": "hive_stung", "duration": 8, "tags": ["poison", "dot"], "periodic": {"kind": "damage", "total": {"weapon": 0.7}, "type": "poison"}}]}}], "rotation": [{"ability": "hive_shake"}, {"ability": "entangling_roots"}], "note": "A hollow oak that got up on its roots with Sennel's bees in it, and walks after the scent of wax. On some days only (`great` in the region's file), far above whoever starts here and slow enough to be left behind."},
@@ -4070,6 +4117,8 @@
       ],
       "note": "The oldest crab on the quay warms its shell over a steam vent. The small crabs follow in its tracks."
     },
+    {"id": "old_candelabra", "name": "Old Candelabra", "zone": "sylvaris_the_alabaster_spires", "place": "Overland, on some days, through the birch wood round Sylvaris", "level": 14, "rank": "veteran", "family": "boar", "pace": "heavy", "hp": 2.4, "damage": 1.2, "region": "emerald_reach", "relic_templates": [], "abilities": [], "rotation": [{"ability": "tusk_gore"}], "note": "The hart that no poacher ever got: as tall as a house, grey with age, moss on its antlers. It crosses the wood on some days (`great` in the region's file) and goes for whoever stands in its way. Far above whoever hunts here, and slow enough to be left behind."},
+    {"id": "grandmother_vellum", "name": "Grandmother Vellum", "zone": "sylvaris_the_alabaster_spires", "place": "Overland, on some nights, from deadfall to deadfall outside Sylvaris", "level": 13, "rank": "veteran", "family": "spider", "pace": "trudging", "hp": 2.2, "damage": 1.2, "region": "emerald_reach", "relic_templates": [], "abilities": [], "rotation": [{"ability": "web_snare"}, {"ability": "paralytic_bite"}], "note": "A spider as pale as paper and as large as a cart, on some nights only (`great` in the region's file). Every spider of the wood is a grandchild of hers."},
     {
       "id": "noontide",
       "name": "Noontide",
@@ -4303,6 +4352,46 @@
       "rotation": [{"ability": "keel_frost"}],
       "note": "The last man off the ship still counts every boot on the stair. His boat's crew gets up beside him, so he alone is weaker than he was (hp 1.18, damage 1.08)."
     },
-    {"id": "basalt_matriarch", "guarantee_gear": true, "name": "Basalt Matriarch", "zone": "the_eastern_bloodsteppe", "place": "Shattered Sump of Korrath, Korrath Fire-Well", "level": 17, "rank": "veteran", "family": "basilisk", "hp": 1.2, "damage": 1.05, "region": "veridia", "relic_templates": ["The Matriarch's Third Lid"], "abilities": [{"id": "matriarch_stare", "name": "Look at Me", "level": 1, "cast": 3.5, "cooldown": 20, "range": 25, "dodgeable": true, "spell": true, "requires": [{"if": "target_faces"}], "effects": {"damage": {"amount": {"weapon": 0.9}, "type": "arcane"}, "statuses": [{"id": "stared_to_stone", "duration": 5, "tags": ["stun"], "cc": "stun", "resist": "arcane"}]}}, {"id": "matriarch_tail", "name": "Sweep of the Tail", "level": 1, "cast": 2.4, "cooldown": 13, "dodgeable": true, "aoe": {"radius": 6.5, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "blunt"}}}], "rotation": [{"ability": "matriarch_stare"}, {"ability": "matriarch_tail"}], "note": "Everything in her garden looked at her. Her long stare takes 3.5 seconds and finds only eyes: turn your back on her, step out of her sight or interrupt it. The beasts that ran from her are the ones without a mark on them."}
+    {"id": "basalt_matriarch", "guarantee_gear": true, "name": "Basalt Matriarch", "zone": "the_eastern_bloodsteppe", "place": "Shattered Sump of Korrath, Korrath Fire-Well", "level": 17, "rank": "veteran", "family": "basilisk", "hp": 1.2, "damage": 1.05, "region": "veridia", "relic_templates": ["The Matriarch's Third Lid"], "abilities": [{"id": "matriarch_stare", "name": "Look at Me", "level": 1, "cast": 3.5, "cooldown": 20, "range": 25, "dodgeable": true, "spell": true, "requires": [{"if": "target_faces"}], "effects": {"damage": {"amount": {"weapon": 0.9}, "type": "arcane"}, "statuses": [{"id": "stared_to_stone", "duration": 5, "tags": ["stun"], "cc": "stun", "resist": "arcane"}]}}, {"id": "matriarch_tail", "name": "Sweep of the Tail", "level": 1, "cast": 2.4, "cooldown": 13, "dodgeable": true, "aoe": {"radius": 6.5, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "blunt"}}}], "rotation": [{"ability": "matriarch_stare"}, {"ability": "matriarch_tail"}], "note": "Everything in her garden looked at her. Her long stare takes 3.5 seconds and finds only eyes: turn your back on her, step out of her sight or interrupt it. The beasts that ran from her are the ones without a mark on them."},
+    {
+      "id": "seven_lamp_snib",
+      "name": "Seven-Lamp Snib",
+      "zone": "khaz_durn_the_ironspine_gate",
+      "place": "With the lamp hoarders in the hills west of Khaz-Dûrn",
+      "level": 8,
+      "rank": "veteran",
+      "family": "humanoid",
+      "trade": "cutpurse",
+      "hp": 1.3,
+      "damage": 1.1,
+      "region": "emerald_reach",
+      "relic_templates": [
+        "Lamplighter’s Gloves"
+      ],
+      "abilities": [],
+      "rotation": [],
+      "note": "Named rare (data/world/veridia/rares.json). Has taken seven lamps off the Silver Bark Road and wears every one of them. He cannot hide any more, and he does not want to."
+    },
+    {
+      "id": "lantern_horn",
+      "name": "Old Lantern-Horn",
+      "zone": "khaz_durn_the_ironspine_gate",
+      "place": "Overland, on some evenings, across the hills round Goat-Crag",
+      "level": 12,
+      "rank": "veteran",
+      "family": "goat",
+      "pace": "heavy",
+      "hp": 2.4,
+      "damage": 1.25,
+      "region": "emerald_reach",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "headlong_butt"
+        }
+      ],
+      "note": "A black billy as tall as a horse. A goblin once tried to hang a stolen lamp on him for a joke, and the lamp is still there and still lit (`great` in the region's file). Slow enough to be left behind."
+    }
   ]
 }

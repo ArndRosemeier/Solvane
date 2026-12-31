@@ -19,11 +19,8 @@
     "day"
   ],
   "prey": [
-    "terrace_goat",
     "wild_rabbit",
     "shore_crab",
-    "wharf_rat",
-    "canyon_scorpion",
-    "crag_warthog"
+    "wharf_rat"
   ]
 }

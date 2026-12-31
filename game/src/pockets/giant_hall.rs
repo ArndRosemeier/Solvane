@@ -21,8 +21,9 @@ const MIDDLE_M: f32 = 2.7;
 const RIBS: [usize; 2] = [30, 18];
 /// From how far each is seen (m).
 const SEEN_M: [f32; 2] = [130., 700.];
-/// Ribs this far to either side of the ridge may have rotted through (turns).
-const ROOF: f32 = 0.17;
+/// Where the roof has rotted through: turns from the ridge, z, and half the
+/// hole across and along (m). Light falls in there.
+const HOLES: [[f32; 4]; 4] = [[-0.07, -8., 0.7, 1.7], [0.05, -1.5, 0.9, 2.3], [-0.03, 6., 0.6, 1.5], [0.13, 11., 0.8, 1.4]];
 
 pub(super) fn lods() -> EngineResult<Vec<PreparedLod>> {
     let levels = RIBS.iter().zip(SEEN_M).map(|(n, seen)| {
@@ -82,11 +83,11 @@ fn ribs(n: usize) -> Vec<Limb> {
         // It broke off unevenly, and here and there a long splinter stands out.
         let splinter = rng.range(0., 1.) < 0.25;
         let end = HALF_M + if splinter { rng.range(1.2, 3.) } else { rng.range(-1.6, 0.4) };
-        let from_ridge = turn.min(1. - turn);
-        // Rotted through: a stretch without this rib lets the light in.
-        let gap = (from_ridge < ROOF && rng.range(0., 1.) < 0.55).then(|| {
-            let at = rng.range(-9., 9.);
-            [at, at + rng.range(2., 5.)]
+        let side = if turn > 0.5 { turn - 1. } else { turn };
+        let gap = HOLES.iter().find_map(|[at, z, across, along]| {
+            // The ribs beside a hole must not close it.
+            let off = ((side - at).abs() * TAU * WIDE_M[1] - thick * 0.75).max(0.) / across;
+            (off < 1.).then(|| along * (1. - off * off).sqrt() + 0.4).map(|half| [z - half, z + half])
         });
         let mut pieces = match gap {
             Some([a, b]) => vec![[start, a], [b, end]],

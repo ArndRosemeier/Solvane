@@ -36,6 +36,8 @@ use solvane_rules::world_rules::SpotKind;
 
 #[path = "encampment.rs"]
 mod encampment;
+/// Which fires are seen to burn.
+pub mod burning;
 /// What shows from outside who holds a place that changes hands.
 pub mod held;
 #[cfg(test)]
@@ -68,10 +70,6 @@ pub struct CampFire {
     pub hue: Hue,
 }
 
-/// How bright one of the six orbs is that make a fire's glow, in linear light: a night's land has
-/// about 0.02, a day's about 1.
-const GLOW: f32 = 0.09;
-
 /// What colour a camp's fires burn in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
 pub enum Hue {
@@ -94,32 +92,6 @@ impl CampFire {
             Hue::Venom => fire.with_color(rgba(150, 255, 130, 165)).with_secondary_color(rgba(20, 130, 60, 90)),
             Hue::Rift => fire.with_color(rgba(196, 140, 255, 165)).with_secondary_color(rgba(84, 34, 190, 90)),
         }
-    }
-
-    /// The glow in the air round it. By day nobody sees it; at night it carries the fire over the
-    /// land, where the flames are a dot.
-    fn glow(&self) -> ParticleEmitter {
-        let color = match self.hue {
-            Hue::Warm => rgb(255, 122, 34),
-            Hue::Cold => rgb(112, 190, 255),
-            Hue::Venom => rgb(130, 255, 120),
-            Hue::Rift => rgb(178, 118, 255),
-        };
-        ParticleEmitter::new(self.pos + Vec3::Y * 0.9)
-            .with_silhouette(ParticleSilhouette::SoftOrb)
-            .with_blend(ParticleBlend::Additive)
-            .with_spread(Vec3::splat(0.15))
-            .with_velocity(Vec3::ZERO)
-            .with_velocity_jitter(Vec3::ZERO)
-            .with_acceleration(Vec3::ZERO)
-            .with_turbulence(0.0)
-            .with_rate(1.5)
-            .with_lifetime(4.0)
-            .with_size(2.6 + 2.0 * self.flame_scale.min(1.5))
-            .with_size_over_life(SizeOverLife::FadeInOut)
-            .with_color(color)
-            .with_secondary_color(color)
-            .with_emissive_intensity(GLOW)
     }
 
     fn lamp(&self) -> Lamp {
@@ -928,6 +900,8 @@ fn smoke_over(f: &CampFire) -> ParticleEmitter {
 pub struct CampDress {
     /// Where the fires burn (for positional crackle audio).
     pub fires: Vec<Vec3>,
+    /// Their flames, smoke and glow: call its `follow` every frame.
+    pub burning: burning::Burning,
     /// Where the war drums stand (their beat carries over the front).
     pub drums: Vec<Vec3>,
     pub solids: usize,
@@ -1120,11 +1094,7 @@ impl PreparedCamps {
         for f in self.fires {
             coming.put(0, move |world, _, out| {
                 if f.flames {
-                    world.particles_mut().start(f.flames())?;
-                    world.particles_mut().start(f.glow())?;
-                    if f.smoke_scale > 0.01 {
-                        world.particles_mut().start(smoke_over(&f))?;
-                    }
+                    out.burning.add(f);
                     out.fires.push(f.pos);
                 }
                 world.add_lamp(f.lamp()).map(|_| ())
@@ -1233,19 +1203,6 @@ pub fn dress(
 
 /// A small square of land with one village and no roads, built in a few
 /// milliseconds.
-/// An emitter that Engine refuses stops the game where such a camp comes near.
-#[test]
-fn every_camp_fire_can_burn() {
-    for hue in [Hue::Warm, Hue::Cold, Hue::Venom, Hue::Rift] {
-        for (flame_scale, smoke_scale) in [(0.3, 0.2), (1.0, 1.0), (3.0, 2.5)] {
-            let f = CampFire { pos: Vec3::ZERO, flames: true, flame_scale, smoke_scale, intensity: 3.0, range: 9.0, hue };
-            for e in [f.flames(), f.glow(), smoke_over(&f)] {
-                e.validate().unwrap();
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 fn roadless_land() -> solvane_areas::continent::Continent {
     let map: solvane_areas::world::WorldMap = serde_json::from_str(

@@ -18,7 +18,7 @@ A ruin, a spring or a hollow that several groups hold in turn. Write it into the
 ```
 
 - **Where:** either `kind` (a pocket kind of this region) and how many of them at `most`, or `place` (a place of the map or a story
-  pocket) with an `offset_m`. Pockets are chosen by the world's seed, 300 m apart at least, outside the start towns' rings, clear of
+  pocket) with an `offset_m`. At a named place on land too steep for their round (`patrol`) a holder stays where it is. Pockets are chosen by the world's seed, 300 m apart at least, outside the start towns' rings, clear of
   other camps, and only where two of the holders fit the land's level, its slope and their own habits.
 - **Who:** two to four, each a camp recipe without a site and without a road. `active` says when it can be there (hours and weather, as for a camp:
   [WEATHER.md](WEATHER.md)), else its habitat does. `weight` is how often it is them, `empty` how often nobody is.
@@ -49,7 +49,10 @@ to write for it. The land is planned in cells of 128 m. Each keeps its groups fo
 gets somebody else. Each cell has its own morning, so a third of the land is new every day.
 
 - A cell changes only when no player is within 400 m and everybody in it sleeps. The dead stay dead for their own time while their group is there.
-- What stays: camps and places with a story, quest places, named ones, road guards, held places, the rings round the start towns.
+- What stays: camps and places with a story, quest places, named ones, road guards, held places, the groups right outside a start town's gate.
+- The outer bands of a start town's ring move too, in their own way: each group has a second home in its band and changes between the two
+  (`stays_days` of a band in `starter_rings.json`, `areas/src/life/ring_moves.rs`). So the beginners' hunting stays as rich as it was,
+  kind by kind, and while somebody has a quest to hunt them they are at their first home, where the arrow leads.
 - `areas/src/overland_cells/moves.rs` counts the days, `game/src/host_overland_moves.rs` changes a loaded cell.
 
 ## What it is in the game
