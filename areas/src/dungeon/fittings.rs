@@ -1,6 +1,7 @@
 //! Optional machinery in hand-routed excavations. Compile the same parts as a
 //! generated delve so server rules, click targets and solid jambs agree.
 use super::delves::at_height;
+use super::secrets::{MOUTH_WITHIN_M, SET_BACK_M};
 use super::*;
 use solvane_base::flat::{self, Frame};
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
@@ -79,6 +80,31 @@ pub enum Fitting {
         #[serde(default)]
         handle: Option<DoorHandle>,
     },
+    /// Something this place hides: see [`Secret`].
+    Secret {
+        id: String,
+        /// For a wall: in the hidden passage, not far behind its mouth.
+        at: [f32; 3],
+        /// The way it faces: out of the hidden passage, into the room.
+        yaw: f32,
+        is: Hides,
+        /// What gives it away. At least one thing.
+        clues: Vec<Clue>,
+        /// From how far ordinary cunning notices it (m).
+        #[serde(default = "Hides::notices_m")]
+        distance_m: f32,
+        /// The prompt for whoever has noticed it.
+        open: String,
+        /// The line for the party when it opens.
+        #[serde(default)]
+        says: String,
+        /// The prompt for shutting it again. Left out: once open, it stays open.
+        #[serde(default)]
+        close: String,
+        /// The camps whose people know of it and go through it. Only with `close`.
+        #[serde(default)]
+        used_by: Vec<String>,
+    },
     Vent {
         id: String,
         at: [f32; 3],
@@ -127,8 +153,23 @@ pub enum Way {
     Mimic,
 }
 
+/// What a secret is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum Hides {
+    /// A wall across a passage that gives way to whoever leans on it.
+    Wall,
+}
+
+impl Hides {
+    fn notices_m() -> f32 {
+        7.
+    }
+}
+
 #[derive(Clone, Debug, Default, engine_shelf::Keep)]
 pub struct Fittings {
+    pub secrets: Vec<Secret>,
     pub fixtures: Vec<DelveFixture>,
     pub hazards: Vec<HazardZone>,
     pub drops: Vec<(String, String, String)>,
@@ -143,6 +184,7 @@ impl Fittings {
                 Fitting::Cache { id, at, .. }
                 | Fitting::Mark { id, at, .. }
                 | Fitting::Door { id, at, .. }
+                | Fitting::Secret { id, at, .. }
                 | Fitting::Vent { id, at, .. } => (id, *at),
             };
             let invalid = || WarrenError(format!("{}: invalid fitting {id}", file.id));
@@ -174,6 +216,11 @@ impl Fittings {
                     *yaw,
                     Some(DoorwayFrame::fitted(at, *yaw, 2.7, 3.2, 5., 5.)),
                 ),
+                Fitting::Secret { yaw, .. } => {
+                    let (kind, secret) = hidden(f).ok_or_else(invalid)?;
+                    set.secrets.push(secret);
+                    (kind, *yaw, Some(DoorwayFrame::fitted(at, *yaw, 2.7, 3., 5., 5.).thin(FALSE_WALL_M)))
+                }
                 Fitting::Vent {
                     radius,
                     period,
@@ -310,14 +357,66 @@ impl Fittings {
                 })?;
             }
         }
-        for fx in self.fixtures.iter_mut().filter(|fx| matches!(fx.kind, FixtureKind::ProgressDoor(_))) {
+        for secret in &mut self.secrets {
+            secret.at = at_mouth(warren, secret.at, secret.yaw_deg).ok_or_else(|| {
+                WarrenError(format!("{}: the wall {} closes no passage that opens within {MOUTH_WITHIN_M} m before it (at {:?}, yaw {})", warren.id(), secret.id, secret.at, secret.yaw_deg))
+            })?;
+            let fx = self.fixtures.iter_mut().find(|fx| fx.id == secret.id).expect("made together");
+            fx.at = secret.at;
+        }
+        for fx in &mut self.fixtures {
+            let FixtureKind::ProgressDoor(door) = &fx.kind else { continue };
             let [wide, high] = across(warren, fx.at, fx.yaw_deg).ok_or_else(|| {
                 WarrenError(format!("{}: the door {} does not stand across its passage (at {:?}, yaw {})", warren.id(), fx.id, fx.at, fx.yaw_deg))
             })?;
-            fx.frame = Some(DoorwayFrame::fitted(fx.at, fx.yaw_deg, 2.7, 3.2, wide.max(5.), high.max(5.)));
+            fx.frame = Some(if door.look == DoorLook::Wall {
+                DoorwayFrame::fitted(fx.at, fx.yaw_deg, 2.7, 3., wide.max(3.4), high.max(3.6)).thin(FALSE_WALL_M)
+            } else {
+                DoorwayFrame::fitted(fx.at, fx.yaw_deg, 2.7, 3.2, wide.max(5.), high.max(5.))
+            });
         }
         Ok(self)
     }
+}
+
+/// The fixture and the clues of a fitting of kind `secret`. `None` where it says too little.
+fn hidden(f: &Fitting) -> Option<(FixtureKind, Secret)> {
+    let Fitting::Secret { id, at, yaw, is: Hides::Wall, clues, distance_m, open, says, close, used_by } = f else {
+        return None;
+    };
+    let mut kinds = clues.clone();
+    kinds.sort_unstable();
+    kinds.dedup();
+    let plain = !clues.is_empty() && kinds.len() == clues.len() && *distance_m > 0. && !open.trim().is_empty();
+    if !plain || close.is_empty() && !used_by.is_empty() {
+        return None;
+    }
+    let door = DoorSpec {
+        opens: DoorOpens::Hand { from: None, blows: 1 },
+        open: open.clone(),
+        says: says.clone(),
+        look: DoorLook::Wall,
+        close: close.clone(),
+        used_by: used_by.clone(),
+        ..DoorSpec::keyed(String::new(), String::new())
+    };
+    let secret = Secret { id: id.clone(), at: *at, yaw_deg: *yaw, distance_m: *distance_m, clues: clues.clone() };
+    Some((FixtureKind::ProgressDoor(door), secret))
+}
+
+/// Where the false wall of a passage stands so that its face ends with the walls of the room: from
+/// `at` in the passage the way `yaw_deg` looks, a little behind where the passage opens out.
+fn at_mouth(warren: &Warren, at: [f32; 3], yaw_deg: f32) -> Option<[f32; 3]> {
+    const STEP_M: f32 = 0.1;
+    /// So much wider (m, both sides together) is a room than the passage into it.
+    const WIDER_M: f32 = 1.2;
+    let frame = Frame::new(at, yaw_deg);
+    let there = |z: f32| at_height(frame, [0., z], at[1]);
+    let wide = |z: f32| across(warren, there(z), yaw_deg).map(|[w, _]| w);
+    let passage = wide(0.)?;
+    let mouth = (1..).map(|i| i as f32 * STEP_M).take_while(|z| *z <= MOUTH_WITHIN_M).find(|&z| wide(z).is_none_or(|w| w > passage + WIDER_M))?;
+    let [x, y, z] = there(mouth - SET_BACK_M - FALSE_WALL_M * 0.5);
+    Some([x, warren.dry_floor_below([x, y + 1.5, z], 4.)?, z])
 }
 
 /// How far the carved air reaches to either side of a door's middle, at most: one that
@@ -344,4 +443,56 @@ fn across(warren: &Warren, at: [f32; 3], yaw_deg: f32) -> Option<[f32; 2]> {
     }
     let high = (4..).map(|i| i as f32 * STEP_M).find(|y| !air(0., *y) || *y > 30.)?;
     (half <= HALF_PASSAGE_M).then_some([half * 2., high])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A hall with a passage off it that leads to a small chamber, and a false wall in the passage.
+    fn place(secret: serde_json::Value) -> Result<Warren, WarrenError> {
+        let file: WarrenFile = serde_json::from_value(serde_json::json!({
+            "id": "p", "name": "P", "place": "p", "seed": 7,
+            "site": {
+                "gorge": { "from": [0, 0, -100], "to": [0, 0, -60], "width_m": [10, 20], "wall_steep": 2.5 },
+                "yard": { "at": [0, 0, -60], "radius_m": 15, "wall_steep": 2.5 }
+            },
+            "pieces": [
+                { "id": "hall", "kind": "chamber", "at": [0, 0, 0], "size": [12, 7, 12], "pillars": [] },
+                { "id": "way", "kind": "tunnel", "points": [[0, 0, 8], [0, 0, 26]], "width_m": 3.4, "height_m": 3.6 },
+                { "id": "store", "kind": "chamber", "at": [0, 0, 30], "size": [6, 5, 6], "pillars": [] }
+            ],
+            "fittings": [secret]
+        }))
+        .unwrap();
+        Warren::new(file)
+    }
+
+    fn wall(z: f32, yaw: f32) -> serde_json::Value {
+        serde_json::json!({
+            "kind": "secret", "is": "wall", "id": "false_wall", "at": [0, 0, z], "yaw": yaw,
+            "clues": ["footprints", "scratches"], "open": "Lean on the wall", "says": "It turns."
+        })
+    }
+
+    #[test]
+    fn a_false_wall_stands_where_its_passage_opens_into_the_room() {
+        let w = place(wall(14., 180.)).unwrap();
+        let secret = &w.fittings.secrets[0];
+        let [x, y, z] = secret.at;
+        assert!(x.abs() < 0.01 && y.abs() < 0.4 && (10. ..13.).contains(&z), "{:?}", secret.at);
+        // Rock on both sides of it, the room before it.
+        assert!(w.open([2.6, 1.4, z]) < 0., "beside it");
+        assert!(w.open([2.6, 1.4, z - 1.5]) > 0., "before it");
+        let door = w.fittings.fixtures.iter().find(|f| f.id == "false_wall").unwrap();
+        assert_eq!(door.at, secret.at);
+        assert!(door.frame.is_some());
+    }
+
+    /// Set deep in a passage, or across no passage at all, it would hide nothing.
+    #[test]
+    fn a_false_wall_far_from_any_room_is_refused() {
+        assert!(place(wall(19., 180.)).is_err());
+        assert!(place(wall(0., 180.)).is_err());
+    }
 }
