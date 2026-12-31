@@ -10,7 +10,7 @@ A swoop is a [vent](steam.md) that has a rider. In the `fittings` of `data/dunge
 
 ```json
 {"kind": "vent", "id": "sky_sweep_first_bridge", "of": "swoop", "at": [2242.6, 207, -7407.8], "radius": 5.5, "period": 15,
- "damage": 170, "to": [-12.9, 12.5], "by": "sky_first_crag", "refuge": [2232, 206, -7397.5]}
+ "damage": 240, "to": [-12.9, 12.5], "by": "sky_first_crag", "refuge": [2232, 206, -7397.5]}
 ```
 
 - **`by`** is the camp whose first one flies. Put it within sight of the spot, 20 to 40 m away, on a camp of its own: a camp mate would be pulled into every fight.
