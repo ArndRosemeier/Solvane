@@ -1,0 +1,14 @@
+{
+  "note": "It lies in the sun where it always lies, and what looks at it is stone.",
+  "id": "basilisk_among_its_figures",
+  "name": "Basilisk among its figures",
+  "mobs": [
+    {
+      "creature": "badlands_basilisk",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "note": "They need something alive for the summit, and they do not carry it far.",
+  "id": "fang_snare_layers",
+  "name": "Fang snare-layers",
+  "faction": "shattered_fang_cult",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "scale_kin_spear_guard",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "fang_coil_singer",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

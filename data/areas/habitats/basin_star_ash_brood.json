@@ -1,0 +1,23 @@
+{
+  "note": "They come with the star-ash storm and only with it.",
+  "homes": {
+    "meadow": 1.0,
+    "boulder_field": 0.5,
+    "wood_edge": 0.4,
+    "gully": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "camp": 100,
+    "road": 30
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 240,
+  "way": "patrol",
+  "active": [
+    "fog"
+  ]
+}

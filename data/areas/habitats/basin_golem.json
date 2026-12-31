@@ -1,0 +1,22 @@
+{
+  "note": "Back and forth over open ground, day and night, as if there were paving under it.",
+  "homes": {
+    "meadow": 1.0,
+    "cairn": 0.6,
+    "wood_edge": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 50,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 330,
+  "way": "loner",
+  "active": [
+    "always"
+  ]
+}

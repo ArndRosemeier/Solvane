@@ -1,0 +1,30 @@
+{
+  "note": "What falls out of the sky with the ash, one by one. They go when the storm goes.",
+  "id": "basin_star_ash_brood",
+  "name": "Veil spawn in the star-ash",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      60
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 6.0
+  },
+  "mobs": [
+    {
+      "creature": "veil_spawn",
+      "count": [
+        1,
+        1
+      ],
+      "level": -1
+    }
+  ]
+}

@@ -1118,7 +1118,8 @@
       "where": [
         "ziggurat_of_the_shattered_fang",
         "the_emerald_reef_sea_cliffs",
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "shattered_fang_cult"
     },
@@ -1132,7 +1133,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "vanguard_of_solkara",
       "note": "The front rank of Solkara at a war front (fronts.json)."
@@ -1147,7 +1149,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "vanguard_of_solkara",
       "note": "Long spears behind the shields (fronts.json)."
@@ -1162,7 +1165,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "vanguard_of_solkara",
       "note": "Keeps the ranks on their feet (fronts.json)."
@@ -1207,7 +1211,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "shattered_fang_cult",
       "note": "A young naga who sings behind the spears of the Shattered Fang (fronts.json)."
@@ -1222,7 +1227,8 @@
       ],
       "rank": "veteran",
       "where": [
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "the_veil_scarred_basin"
       ],
       "faction": "shattered_fang_cult",
       "note": "A naga who has shed many times. Leads the Shattered Fang at a war front (fronts.json)."
@@ -1587,6 +1593,65 @@
         "the_eastern_bloodsteppe"
       ],
       "note": "Wild game (data/wildlife.json): the herds of the Bloodsteppe, which everybody there follows."
+    },
+    {
+      "id": "ash_ram",
+      "name": "Ash ram",
+      "family": "game",
+      "levels": [
+        34,
+        46
+      ],
+      "rank": "minion",
+      "where": [
+        "the_veil_scarred_basin"
+      ],
+      "note": "Wild game (data/wildlife.json): grey sheep with great horns that graze between the burnt pines. They run from everybody, and stop to look back, which is how the stone ones came about."
+    },
+    {
+      "id": "star_picker",
+      "name": "Star-picker",
+      "family": "humanoid",
+      "levels": [
+        34,
+        48
+      ],
+      "rank": "standard",
+      "where": [
+        "the_veil_scarred_basin"
+      ],
+      "faction": "cliff_bandits",
+      "note": "Lives off what falls out of the torn sky. Was there first, whoever asks."
+    },
+    {
+      "id": "star_picker_lookout",
+      "name": "Star-pickers’ lookout",
+      "family": "humanoid_archer",
+      "levels": [
+        31,
+        48
+      ],
+      "rank": "minion",
+      "where": [
+        "the_veil_scarred_basin"
+      ],
+      "faction": "cliff_bandits",
+      "note": "Looks up while the other looks down."
+    },
+    {
+      "id": "headless_golem",
+      "name": "Golem without a head",
+      "family": "construct",
+      "levels": [
+        40,
+        52
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_veil_scarred_basin"
+      ],
+      "gear_chance": 0.6,
+      "note": "Walks a road that is no longer there (`great` of the Veil-Scarred Basin). It does not look where it goes."
     },
     {
       "id": "steppe_antelope",
@@ -4391,6 +4456,179 @@
         {"ability": "rend"}
       ],
       "note": "An old hyena driven out of the gulch, grey about the head. It drinks at every well when the others sleep, and only who can read its trail finds where it lies."
+    },
+    {
+      "id": "standing_ovation",
+      "name": "Standing Ovation",
+      "zone": "the_veil_scarred_basin",
+      "place": "At the end of its groove in the ash, not far from the Audience",
+      "level": 43,
+      "rank": "veteran",
+      "family": "basilisk",
+      "hp": 1.5,
+      "damage": 1.05,
+      "region": "veridia",
+      "relic_templates": [
+        "The Empty Seat"
+      ],
+      "abilities": [
+        {
+          "id": "eyes_front",
+          "name": "Eyes Front",
+          "level": 1,
+          "cast": 2.4,
+          "cooldown": 18,
+          "dodgeable": true,
+          "aoe": {
+            "radius": 7,
+            "caster_pulse": true
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.1
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "stone_feet",
+                "duration": 5,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.5
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "eyes_front"
+        },
+        {
+          "ability": "petrifying_gaze"
+        }
+      ],
+      "note": "Named rare, found by its trail (`trails` in the region’s file): the basilisk the Audience is looking at. It goes away now and then, and they wait."
+    },
+    {
+      "id": "lost_property",
+      "name": "Lost Property",
+      "zone": "the_veil_scarred_basin",
+      "place": "Overland by night, in place of a veil spawn",
+      "level": 42,
+      "rank": "veteran",
+      "family": "outsider",
+      "hp": 1.35,
+      "damage": 1.0,
+      "region": "veridia",
+      "relic_templates": [
+        "Somebody Else’s Key"
+      ],
+      "abilities": [
+        {
+          "id": "not_from_here",
+          "name": "Not from Here",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 16,
+          "dodgeable": true,
+          "aoe": {
+            "radius": 6,
+            "caster_pulse": true
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.2
+              },
+              "type": "astral"
+            },
+            "statuses": [
+              {
+                "id": "out_of_place",
+                "duration": 5,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "not_from_here"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): it fell out of the sky with a street, and has been looking for its house ever since."
+    },
+    {
+      "id": "heavy_landing",
+      "name": "Heavy Landing",
+      "zone": "the_veil_scarred_basin",
+      "place": "Overland by day, in place of a crag griffin",
+      "level": 41,
+      "rank": "veteran",
+      "family": "griffin",
+      "hp": 1.45,
+      "damage": 1.05,
+      "region": "veridia",
+      "relic_templates": [
+        "A Feather of Slate"
+      ],
+      "abilities": [
+        {
+          "id": "heavy_landing_drop",
+          "name": "Heavy Landing",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 15,
+          "dodgeable": true,
+          "aoe": {
+            "radius": 6,
+            "caster_pulse": true
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.4
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "shaken",
+                "duration": 1.5,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "heavy_landing_drop"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): a griffin that looked at a basilisk with one eye. That side is slate. It still flies, and one hears it come down."
     },
     {
       "id": "old_ploughshare",

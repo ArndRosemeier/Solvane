@@ -1,0 +1,15 @@
+{
+  "note": "The singers got what they sang for. It is not their god.",
+  "id": "what_the_bowl_sang_out",
+  "name": "What came out of the light",
+  "mobs": [
+    {
+      "creature": "veil_spawn",
+      "count": [
+        1,
+        1
+      ],
+      "level": -1
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "note": "Badlands basilisks and veil spawn broods in the cold ash; griffins and star-ash golems round the blade of rock.",
+  "note": "The Veil-Scarred Basin (bible 03: Lv 34-48). Things fall out of a sky that does not heal. Few people and few roads. Where stone figures stand a basilisk has its place, and they look at it; when the green star-ash blows, what fell with it is about. Everybody goes alone or in a pair.",
   "levels": {
     "anchors": [
       {
@@ -10,26 +10,477 @@
         "level": 44,
         "radius_m": 320,
         "note": "The third fire"
+      },
+      {
+        "at": [
+          3920,
+          7730
+        ],
+        "level": 43,
+        "radius_m": 420,
+        "note": "The south, where most of it comes down"
       }
     ]
   },
-  "pockets": {},
+  "pockets": {
+    "outcrop": 4,
+    "boulder_field": 5,
+    "tor": 3,
+    "cairn": 3,
+    "gully": 3,
+    "spring": 2
+  },
   "life": [
     {
-      "recipe": "veil_spawn_brood",
-      "per_km2": 10
+      "recipe": "basin_basilisk",
+      "per_km2": 2.6
     },
     {
-      "recipe": "rune_golems",
-      "per_km2": 5
+      "recipe": "basin_star_ash_brood",
+      "per_km2": 3.5
     },
     {
-      "recipe": "badlands_basilisks",
-      "per_km2": 9
+      "recipe": "basin_lost_spawn",
+      "per_km2": 1.6
     },
     {
-      "recipe": "crag_griffins",
-      "per_km2": 6
+      "recipe": "basin_golem",
+      "per_km2": 0.6
+    },
+    {
+      "recipe": "basin_griffin",
+      "per_km2": 1.6
+    },
+    {
+      "recipe": "basin_fang_bearers",
+      "per_km2": 2.2
+    },
+    {
+      "recipe": "basin_star_pickers",
+      "per_km2": 1.3
+    },
+    {
+      "recipe": "basin_skirmish",
+      "per_km2": 0.35
     }
-  ]
+  ],
+  "birds": "vulture",
+  "pack_slope": 0.38,
+  "holders": [
+    {
+      "note": "The Audience: the rock in the middle is empty as long as Standing Ovation is away. By day a smaller one tries it out; by night people come who do not mind being looked at.",
+      "place": "the_audience",
+      "offset_m": [
+        0,
+        -13
+      ],
+      "who": [
+        {
+          "recipe": "basilisk_among_its_figures",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "star_pickers_at_their_heap",
+          "weight": 2,
+          "sign": "star_pickers",
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "what_the_bowl_sang_out",
+          "weight": 1,
+          "active": [
+            "fog"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The Fallen Street: star-pickers who cannot sell a street, and what came down with it.",
+      "place": "the_fallen_street",
+      "offset_m": [
+        13,
+        12
+      ],
+      "who": [
+        {
+          "recipe": "star_pickers_at_their_heap",
+          "weight": 3,
+          "sign": "star_pickers"
+        },
+        {
+          "recipe": "what_the_bowl_sang_out",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "fang_at_the_bowl",
+          "weight": 1,
+          "sign": "fang_singers",
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The Road That Is Gone: a good place to count who comes by, for whoever still thinks it is a road.",
+      "place": "the_road_that_is_gone",
+      "offset_m": [
+        -13,
+        10
+      ],
+      "who": [
+        {
+          "recipe": "vanguard_forward_watch",
+          "weight": 2,
+          "sign": "militia"
+        },
+        {
+          "recipe": "star_pickers_at_their_heap",
+          "weight": 2,
+          "sign": "star_pickers",
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "fang_at_the_bowl",
+          "weight": 2,
+          "sign": "fang_singers",
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Warm stones among small ones: the basilisks' own, with those they met. At night somebody else has them.",
+      "kind": "boulder_field",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "basilisk_among_its_figures",
+          "weight": 4,
+          "sign": "stone_figures",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "star_pickers_at_their_heap",
+          "weight": 2,
+          "sign": "star_pickers",
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "what_the_bowl_sang_out",
+          "weight": 1,
+          "active": [
+            "fog"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The Fang sings where nobody hears it from the road. Sometimes something answers.",
+      "kind": "gully",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "fang_at_the_bowl",
+          "weight": 3,
+          "sign": "fang_singers"
+        },
+        {
+          "recipe": "what_the_bowl_sang_out",
+          "weight": 2,
+          "sign": "fang_singers",
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "star_pickers_at_their_heap",
+          "weight": 1,
+          "sign": "star_pickers"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "High stones: a griffin over its meal, or people who count what comes down.",
+      "kind": "outcrop",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "griffin_on_the_high_stone",
+          "weight": 3,
+          "sign": "beasts",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "vanguard_forward_watch",
+          "weight": 1,
+          "sign": "militia"
+        },
+        {
+          "recipe": "star_pickers_at_their_heap",
+          "weight": 2,
+          "sign": "star_pickers",
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    }
+  ],
+  "traps": [
+    {
+      "kind": "snare",
+      "owner": "fang_snare_layers",
+      "per_km2": 0.3
+    }
+  ],
+  "trails": [
+    {
+      "id": "to_the_warm_rock",
+      "note": "A broad groove in the ash, always along the same way: who made it has a seat of its own.",
+      "maker": "badlands_basilisk",
+      "prints": [
+        "slither",
+        "claw"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          3380,
+          7010
+        ]
+      ],
+      "leads": {
+        "place": "a rock everybody looks at"
+      }
+    },
+    {
+      "id": "pickers_cache",
+      "note": "Two or three people with a sledge, bent low, and nothing on the ground behind them that glitters.",
+      "maker": "people",
+      "who": "star-pickers",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          3000,
+          7230
+        ],
+        [
+          3490,
+          7850
+        ],
+        [
+          4000,
+          7600
+        ],
+        [
+          3250,
+          7780
+        ]
+      ],
+      "leads": {
+        "buried": "Star-pickers’ sledge box"
+      },
+      "fills_h": 72
+    },
+    {
+      "id": "gone_for_a_stroll",
+      "note": "The same groove, but as wide as a cart, and it takes its time.",
+      "maker": "standing_ovation",
+      "prints": [
+        "slither",
+        "claw"
+      ],
+      "signs": [
+        "hair"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          3500,
+          6800
+        ],
+        [
+          3130,
+          7140
+        ],
+        [
+          3680,
+          6900
+        ]
+      ],
+      "leads": {
+        "named": "standing_ovation"
+      }
+    },
+    {
+      "id": "water_that_burns",
+      "note": "Bare feet and a tail, and beside them drops that have eaten holes into the ash.",
+      "maker": "fang_coil_singer",
+      "prints": [
+        "slither",
+        "boot"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          3610,
+          7830
+        ],
+        [
+          2860,
+          7240
+        ],
+        [
+          4080,
+          7700
+        ]
+      ],
+      "leads": {
+        "lair": "fang_at_the_bowl"
+      }
+    },
+    {
+      "id": "half_a_print",
+      "note": "A ram, running. Then a ram with one stone hoof.",
+      "maker": "ash_ram",
+      "prints": [
+        "hoof",
+        "drag"
+      ],
+      "signs": [
+        "hair"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          3480,
+          7760
+        ],
+        [
+          3250,
+          6970
+        ],
+        [
+          3710,
+          6770
+        ]
+      ],
+      "leads": {
+        "lair": "basilisk_among_its_figures"
+      }
+    },
+    {
+      "id": "nobody_from_here",
+      "note": "Town shoes with a heel, one pair. They begin in the middle of the ash, where nobody can have come from.",
+      "maker": "people",
+      "who": "somebody in town shoes",
+      "prints": [
+        "boot"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          3800,
+          7790
+        ],
+        [
+          4330,
+          7100
+        ],
+        [
+          2930,
+          7480
+        ]
+      ],
+      "leads": {
+        "buried": "What somebody brought from home"
+      },
+      "fills_h": 72
+    }
+  ],
+  "great": {
+    "note": "On some days something crosses the basin, once. The golem without a head on a road that is no longer there; the Fang all together on their way to the summit, with a light; the rams when they all run; or, in the ash, more of them than anybody wants to count. Most days have nothing.",
+    "often": 0.4,
+    "may": [
+      {
+        "id": "golem_on_its_round",
+        "what": "crosses",
+        "who": [
+          "headless_golem"
+        ],
+        "weight": 4,
+        "times": [
+          "always"
+        ]
+      },
+      {
+        "id": "the_fang_go_up",
+        "what": "crosses",
+        "who": [
+          "fang_matriarch",
+          "fang_coil_singer",
+          "scale_kin_spear_guard",
+          "scale_kin_spear_guard",
+          "fang_coil_singer",
+          "scale_kin_spear_guard"
+        ],
+        "weight": 2,
+        "times": [
+          "dusk",
+          "night"
+        ],
+        "apart_m": 3.0
+      },
+      {
+        "id": "spawn_in_the_ash",
+        "what": "crosses",
+        "who": [
+          "veil_spawn",
+          "veil_spawn",
+          "veil_spawn",
+          "veil_spawn"
+        ],
+        "weight": 2,
+        "times": [
+          "fog"
+        ],
+        "apart_m": 4.0
+      }
+    ]
+  }
 }

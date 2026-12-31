@@ -157,6 +157,19 @@
    "flee_m": 24,
    "run_m": 110
   },
+  "ash_rams": {
+   "regions": ["the_veil_scarred_basin"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 4.0,
+   "group": [3, 6],
+   "members": [
+    {"creature": "ash_ram", "animal": "ash-ram", "count": [3, 6]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 50,
+   "flee_m": 30,
+   "run_m": 80
+  },
   "steppe_antelopes": {
    "regions": ["the_eastern_bloodsteppe"],
    "habitat": ["meadow"],
@@ -266,6 +279,21 @@
     "grazing": 0.7
    },
    "hit": "HitInRunHead_F",
+   "death": "WalkSlowWounded2Lying"
+  },
+  "ash-ram": {
+   "herd": {
+    "file": "ash-ram.glb",
+    "idle": "Idle",
+    "walk": "WalkMedium_F",
+    "idles": ["Stomping_1"],
+    "graze": ["GrazingOnSpotA_1"],
+    "rest": {"lying": "Sitting_1", "down": "Idle2Sitting", "up": "Sitting2Idle"},
+    "run": "RunFast_F",
+    "space_m": 2.2,
+    "grazing": 0.6
+   },
+   "hit": "HitLegFL2RunFast_F",
    "death": "WalkSlowWounded2Lying"
   },
   "pronghorn": {

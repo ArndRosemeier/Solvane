@@ -20,6 +20,8 @@ a weather forced from the cheat menu is sent. Under rock and under a dome it is 
   real time, twice in 48 hours of the world's clock. To the rules it is fog: it shortens sight, and whoever has
   `fog` in `active` comes with it. It stands in banks and lanes as fog does,
   and goes by faster. `SOLVANE_WEATHER=dust`, or "Dust" in the cheat menu, forces one.
+  `"storm_color": "#86957f"` beside it gives what blows another colour than earth (the green star-ash of the
+  Veil-Scarred Basin). Keep it dull and dark: the sun in it adds the glow.
 - **Snow**: `"snow": true` on the region. What falls there is snow.
 - **What it does** (`data/ai.json` `weather`): thick fog leaves 0.6 of everybody's sight, a storm 0.75, heavy
   snowfall 0.8, the worse one counts. A storm leaves 0.6 of what one hears. Below ground nothing changes.
