@@ -118,7 +118,7 @@ impl Casting {
                     let tone = rgb(196, 204, 190).lerp(rgb(112, 146, 134), rng.range([0., 0.8]));
                     let deep = deep + rng.range([-0.03, 0.03]);
                     let c = at + foot.out * (deep * 0.5 - 0.1 - sunk - 0.02 * j as f32) + Y * (top + low) * 0.5;
-                    let h = Vec3::new(wide * 0.5 / SLABS as f32 - 0.008, (top - low) * 0.5, deep * 0.5 + 0.1);
+                    let h = Vec3::new(wide * 0.5 / SLABS as f32 - 0.008 - sunk * 0.4, (top - low) * 0.5, deep * 0.5 + 0.1);
                     block(&mut self.stone, c, [side, Y, foot.out], h, tone, SAWN, &mut rng)?;
                     let mut stop = Place::new(0., 0., 0.).with_yaw_deg(flat::yaw_of(foot.out));
                     stop.position = c;
