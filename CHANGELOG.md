@@ -9,6 +9,52 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The three poachers by the Glade of Fallen Leaves stand alone again, so that a new elf can take them one at a time.
 - For makers: a very large prop can keep its colours and take a texture set for its cracks and grain (`game/src/close_bark.rs`), so it stays sharp from close by.
 
+## 1.348 (2026-12-31)
+
+- Great beasts now cross rough land too. In the Red Crags none ever came, and in Solkara, the Suncoast Downs, Brambleford Vale and the Pineward March they came to few places.
+- The cheat menu's "Great beast" sends the next one at once. Before, it waited until the one already on its way was gone.
+- For makers: `GREAT_REGION=<part of the id>` tries the great beasts of one region (docs/overland/GROUNDWORK.md, G).
+
+## 1.347 (2026-12-31)
+
+- The brooks run where they ran before 1.333, so the Silver-Bark Road is dry again.
+- Linchpin, a grey wolf who has learned what a cart needs to stay on the road, hunts with the cart wolves in the hills of Khaz-Dûrn now and then.
+- The lamps in the Lamp Tree burn, and one sees them from the road at night.
+- For makers: `prop:burning_lantern` in the dressing of a small place is a lit lantern on a hook.
+
+## 1.346 (2026-12-31)
+
+- In the Pineward March a sick wolf goes alone, and a web has one spider: four enemies no longer come at once out in the pines.
+
+## 1.345 (2026-12-31)
+
+- For makers: the queue of regions asks for a test start of the game when a region's life changes.
+
+## 1.344 (2026-12-31)
+
+- The dead horse in the Red Crags lies between the Red-Scrub Flats and Hyena Gulch, with two exiles behind it. Guards had taken over the road it lay at.
+- The Dew Nets: behind Grom-Vash, on a shelf high over the sea, somebody hangs nets into the fog and drinks what they catch. An easy trail of full jars leads there.
+- The first enemies round a start town keep clear of places that change hands: some stood among the thieves at the nets.
+- The crags are less crowded: warthogs, hyenas and scorpions come one at a time.
+
+## 1.343 (2026-12-31)
+
+- Camp fires glow in the night air again, so that you see them from far over the land.
+- For makers: flames, smoke and glow of the camps' fires run only within reach of the eye (`camps/burning.rs`), so the world may have as many fires as it likes.
+
+## 1.342 (2026-12-31)
+
+- The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
+  morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
+
+## 1.341 (2026-12-31)
+
+- Two new sights in Brambleford Vale. In a field corner north of the village seven scarecrows sit round a table with a lit lantern, and one seat is free. In the east lies a
+  cider cask as big as a cottage that rolled away until an oak stopped it; you can walk in, and whoever sleeps there changes with the hour. Both have something to read.
+- A sixth trail in the vale: somebody who weighs next to nothing was dragged along. Follow the straw.
+- Pairs of hedges and of sprites in the vale are fairer for somebody alone: a walking hedge has at most a sapling beside it, and a sprite whispers to a smaller one. Every ordinary fight there is now won by every class alone.
+- There is room for the first enemies round Solkara again: a brook on the map had moved into their ground.
+
 ## 1.340 (2026-12-31)
 
 - The game starts again: two brooks near Solkara run where they always did, and the land round the town has room for its animals.

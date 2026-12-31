@@ -67,6 +67,11 @@ pub struct Holder {
 }
 
 impl Holding {
+    /// Its spot, from the middle of its place.
+    fn at(&self, middle: P2) -> P2 {
+        [middle[0] + self.offset_m[0], middle[1] + self.offset_m[1]]
+    }
+
     /// What does not fit together in region `id`'s entry.
     pub(super) fn faults(&self, id: &str, life: &LifeData) -> Vec<String> {
         let at = match (&self.place, &self.kind) {
@@ -122,6 +127,9 @@ pub struct HeldPlace {
     pub at: P2,
     pub who: Vec<HeldBy>,
     pub empty: f32,
+    /// It is one group with several homes: it stays this many days in one and
+    /// goes on to the next (ring_moves.rs). None: day and night draw who is here.
+    pub stays_days: Option<u64>,
 }
 
 /// One of a held place's holders, with the camps it comes in.
@@ -166,6 +174,9 @@ impl HeldPlace {
     /// comes at dawn, at dusk or with some weather (`sky`: over the place now).
     pub fn holder(&self, seed: u64, day: u64, hour: f32, sky: Sky) -> Option<usize> {
         let place = self.id.bytes().fold(seed, |h, b| hash3(h, b as i64, 0x401D));
+        if let Some(stays) = self.stays_days {
+            return Some(((day + place % stays) / stays) as usize % self.who.len());
+        }
         let turn = day as i64 * 2 + i64::from(out_at(&["night".into()], hour, Sky::default()));
         // Each draws for itself, so one who cannot be there now changes
         // nothing between the others.
@@ -212,6 +223,20 @@ impl<'a> Home<'a> {
     fn on_map(self) -> Option<&'a str> {
         if let Home::Map(id) = self { Some(id) } else { None }
     }
+}
+
+/// Where the places of the map and the story pockets that change hands have
+/// their middle. Their holders are planned last; what stands for good before
+/// them keeps clear by this.
+pub(super) fn spots(continent: &Continent, life: &LifeData, keep: &[KeepOut]) -> Vec<P2> {
+    let lots = life.regions.values().flat_map(|r| &r.holders);
+    lots.filter_map(|lot| Some(lot.at(middle(continent, keep, lot.place.as_deref()?)?))).collect()
+}
+
+/// Where a place of the map or a story pocket lies.
+fn middle(continent: &Continent, keep: &[KeepOut], id: &str) -> Option<P2> {
+    let on_map = continent.map.places.iter().find(|p| p.id == id).map(|p| p.at);
+    on_map.or_else(|| keep.iter().find(|k| k.id == id).map(|k| k.at))
 }
 
 /// What planning the held places reads.
@@ -309,10 +334,10 @@ impl Lots<'_> {
         let region = &map.regions[ri].id;
         let on_map = map.places.iter().find(|p| p.id == id).map(|p| p.at);
         let story = self.keep.iter().find(|k| k.id == id).map(|k| k.at);
-        let Some(middle) = on_map.or(story) else {
+        let Some(middle) = middle(self.continent, self.keep, id) else {
             return Err(format!("holders: neither the map nor pockets.json has a place {id}"));
         };
-        let at = [middle[0] + lot.offset_m[0], middle[1] + lot.offset_m[1]];
+        let at = lot.at(middle);
         if self.continent.region_index(at[0], at[1]) != ri {
             return Err(format!("holders: {id} lies in another region"));
         }
@@ -339,7 +364,7 @@ impl Lots<'_> {
             };
             who.push(of);
         }
-        Ok((HeldPlace { id: id.into(), region: region.clone(), at, who, empty: lot.empty }, camps))
+        Ok((HeldPlace { id: id.into(), region: region.clone(), at, who, empty: lot.empty, stays_days: None }, camps))
     }
 
     /// Up to `most` pockets of `kind` where at least two of the holders fit.
@@ -387,7 +412,7 @@ impl Lots<'_> {
                 camps.push(camp);
             }
             if who.len() >= 2 {
-                let place = HeldPlace { id: pocket.id.clone(), region: region.clone(), at, who, empty: lot.empty };
+                let place = HeldPlace { id: pocket.id.clone(), region: region.clone(), at, who, empty: lot.empty, stays_days: None };
                 found.push((place, camps));
             } else {
                 why_not.push(format!("{at:.0?} suits {} of them", who.len()));
@@ -429,7 +454,7 @@ mod tests {
     }
 
     fn place(who: Vec<HeldBy>, empty: f32) -> HeldPlace {
-        HeldPlace { id: "ruin".into(), region: "r".into(), at: [0.0; 2], who, empty }
+        HeldPlace { id: "ruin".into(), region: "r".into(), at: [0.0; 2], who, empty, stays_days: None }
     }
 
     #[test]
