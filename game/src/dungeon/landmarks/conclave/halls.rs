@@ -58,7 +58,11 @@ pub(super) fn vestibule(w: &Warren) -> EngineResult<Room> {
     coffers(&mut room)?;
     balcony(&mut room)?;
     for (k, z) in [(1., -12.5), (1., 2.5), (1., 12.5), (1., -2.5)] {
-        niche(&mut room, v(k * (a - 0.5), 0., z), -k)?;
+        let p = v(k * (a - 0.5), 0., z);
+        // One gave way to the proctors' door.
+        if room.free(p + Y, 1.7) {
+            niche(&mut room, p, -k)?;
+        }
     }
     for (z, x) in [(-7.5, 3.), (7.5, 0.)] {
         orb_lamp(
