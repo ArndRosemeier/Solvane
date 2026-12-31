@@ -25,6 +25,8 @@ const LIGHT: &str = "light";
 const SNEAK: &str = "sneak";
 /// A body slower than this stands still, m/s.
 const STILL_MPS: f32 = 0.1;
+/// So near its camp's middle somebody is in the light of the fire.
+const BY_THE_FIRE_M: f32 = 25.0;
 
 /// What a mob can notice of somebody.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -92,6 +94,7 @@ impl Host {
             still: self.keeps_still(m),
             hangs: m.hangs_up() || self.goes_veiled(m.unit),
             daylight: !self.dark_for(m),
+            lit: !m.underground && self.dark_for(m) && self.has_a_light(m),
             notices_unlit_m: 0.0,
         }
     }
@@ -144,6 +147,12 @@ impl Host {
     /// people at peace with the player do not.
     pub fn is_foe_of(&self, m: &Mob, who: PlayerId) -> bool {
         m.wild.is_some() || matches!(self.stance(m.unit, who), Stance::Hostile | Stance::Wary)
+    }
+
+    /// Whether `m` would have a light in the dark: it carries its group's lantern, or sits by its camp's fire.
+    fn has_a_light(&self, m: &Mob) -> bool {
+        let camp = &self.camps[m.camp];
+        m.lantern || (camp.has_a_fire() && flat::dist(camp.at, m.feet) < BY_THE_FIRE_M)
     }
 
     /// Whether it is dark where `m` is.
@@ -287,6 +296,21 @@ mod tests {
         let day = r(&h);
         h.apply_intent(who, Intent::Lantern(false));
         assert!(r(&h) == day && day <= lit && day > dark);
+    }
+
+    #[test]
+    fn a_light_in_the_dark_is_seen_from_far_away() {
+        let (mut h, who, orc) = field("paladin", OpenGround, "goblin_scavenger", 45.0);
+        h.mobs.get_mut(&orc).unwrap().underground = false;
+        h.hour = 23.0;
+        assert_eq!(notice(&h, who, orc), None);
+        h.camps[0].site = Some(crate::encounters::CampSite::Waycamp { seed: 1, shelters: 1, yaw_deg: 0.0, faction: None });
+        assert_eq!(notice(&h, who, orc), Some(Notice::Clear));
+        // Away from its fire it is as dark as anybody.
+        h.mobs.get_mut(&orc).unwrap().feet[2] += 30.0;
+        assert!(!h.has_a_light(&h.mobs[&orc]));
+        h.mobs.get_mut(&orc).unwrap().lantern = true;
+        assert!(h.has_a_light(&h.mobs[&orc]));
     }
 
     #[test]

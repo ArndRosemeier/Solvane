@@ -1,0 +1,15 @@
+{
+  "note": "Warthogs that hold a well or a waterhole today (a region's `holders`), wet to the shoulders.",
+  "id": "warthogs_at_the_water",
+  "name": "Warthogs at the water",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "crag_warthog",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

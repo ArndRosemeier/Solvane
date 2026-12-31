@@ -1,0 +1,29 @@
+{
+  "note": "One or two razorback boars that root through the crags.",
+  "id": "red_crag_boars",
+  "name": "Boars of the crags",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

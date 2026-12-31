@@ -232,6 +232,9 @@ pub struct Camp {
     /// It crosses the land once (host_great.rs): its dead do not come back.
     #[serde(skip)]
     pub crosses: bool,
+    /// How high its route lies at each of its points, when it flies over the land (host_overflight.rs).
+    #[serde(skip)]
+    pub flies: Vec<f32>,
     /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]
@@ -268,6 +271,11 @@ pub struct Camp {
 }
 
 impl Camp {
+    /// Whether a fire or a lantern burns there: every built camp but the drowned village has one.
+    pub fn has_a_fire(&self) -> bool {
+        self.site.as_ref().is_some_and(|s| !matches!(s, CampSite::SunkenVillage { .. }))
+    }
+
     /// Where mob `i` is put in the world, `[x, z]`, and the height its floor
     /// is near (`None`: on the land). A patrol's mobs stand at their places
     /// in its file at the first point of the route, facing the first leg, on
@@ -373,6 +381,7 @@ impl Camp {
             starter: false,
             window: None,
             crosses: false,
+            flies: vec![],
             poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),

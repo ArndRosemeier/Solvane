@@ -252,6 +252,7 @@ impl HostWorld<'_> {
             | Event::Joined { .. }
             | Event::PlayerLeft { .. }
             | Event::ProgressKeyFound { .. }
+            | Event::GroundKnocks { .. }
             | Event::DoorStruck { .. }
             | Event::DoorGave { .. }
             | Event::DoorSwung { .. }

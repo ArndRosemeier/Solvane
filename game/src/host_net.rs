@@ -127,6 +127,9 @@ pub struct MobNet {
     /// On the wing to another place (host_flight.rs).
     #[serde(default, skip_serializing_if = "is_false")]
     pub aloft: bool,
+    /// High over the land on its way across it (host_overflight.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wing: Option<super::overflight::Wing>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub underground: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -373,6 +376,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         arms: m.arms,
         girth_m: (m.girth_m != super::host_room::PERSON_M).then_some(m.girth_m),
         aloft: m.aloft,
+        wing: m.wing,
         underground: m.underground,
         perched: m.perched,
         lantern: m.lantern,
@@ -403,6 +407,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         arms: None,
         girth_m: None,
         aloft: false,
+        wing: None,
         underground: false,
         perched: false,
         lantern: false,
@@ -1202,6 +1207,7 @@ impl Host {
             veteran: None,
             arms: m.arms,
             aloft: m.aloft,
+            wing: m.wing,
             water: None,
             flung: false,
             girth_m: super::host_room::PERSON_M,
@@ -1500,6 +1506,7 @@ fn apply_mob(m: &mut Mob, n: &MobNet) {
     m.act = n.act;
     m.arms = n.arms;
     m.aloft = n.aloft;
+    m.wing = n.wing;
     m.hangs = n.hangs;
     m.dead_since = n.dead_since;
     m.returning = n.returning;

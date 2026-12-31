@@ -51,7 +51,7 @@ const ASKED_M: f32 = 9.0;
 /// How often a line that meets a shut spot is looked for again.
 const MENDS: usize = 12;
 /// Its way comes at least this near to the player it is for.
-const SEEN_M: f32 = 420.0;
+pub(super) const SEEN_M: f32 = 420.0;
 /// Animals climb no bank higher than this from one stride to the next, metres.
 pub(super) const STRIDE_M: f32 = 4.0;
 const BANK_M: f32 = 2.8;
@@ -76,6 +76,8 @@ pub(super) struct Passing<'a> {
     pub way_m: [f32; 2],
     /// How near it passes whom it comes by.
     pub passes_m: [f32; 2],
+    /// However the land bends its way, it comes at least this near to them.
+    pub seen_m: f32,
     /// How long a column it is, and how far from everybody all of that sets out.
     pub strung_m: f32,
     pub starts_m: f32,
@@ -95,6 +97,7 @@ impl Country<'_> {
         self.passing(players, players, rng, &Passing {
             way_m: def.way_m,
             passes_m: def.passes_m,
+            seen_m: SEEN_M,
             strung_m: def.strung_m,
             starts_m: def.starts_m,
             open_to: &|p| self.crosses(p),
@@ -127,7 +130,7 @@ impl Country<'_> {
             let abreast = Frame::new(p, heading);
             let near = |q: [f32; 2]| {
                 let [aside, along] = abreast.to_own(q);
-                if along.abs() <= STEP_M * 0.5 && aside.abs() > SEEN_M { f32::INFINITY } else { toll(q) }
+                if along.abs() <= STEP_M * 0.5 && aside.abs() > def.seen_m { f32::INFINITY } else { toll(q) }
             };
             // What was asked for a cell's middle is asked again for the line's own points.
             // Where one of them is shut its cell is shut too, and the line looks again.
@@ -146,11 +149,32 @@ impl Country<'_> {
             let far = |p: &Pos| (0..=4).all(|i| flat::dist(*p, start.at(i as f32 * 0.25 * def.strung_m)) >= def.starts_m);
             // It bends as the land has it, but never right over somebody.
             let past = |p: &Pos| (0..=(start.long() / LANE_M) as usize).all(|i| flat::dist(*p, start.at(i as f32 * LANE_M)) > ROOM_M);
-            let seen = (0..=(start.long() / STEP_M) as usize).any(|i| flat::dist(p, start.at(i as f32 * STEP_M)) < SEEN_M);
+            let seen = (0..=(start.long() / STEP_M) as usize).any(|i| flat::dist(p, start.at(i as f32 * STEP_M)) < def.seen_m);
             let good = seen && start.long() >= def.way_m[0] * 0.95 && players.iter().all(|p| far(p) && past(p))
                 && self.walks(&start)
                 && (def.clear)(&start);
             good.then_some(way)
+        })
+    }
+
+    /// A way that begins `from_m` from one of those it is `meant` for and no nearer to any of
+    /// `players`, and leads off across the land, never nearer to them again than its first point.
+    pub fn off_from(&self, meant: &[Pos], players: &[Pos], from_m: [f32; 2], rng: &mut Rng, def: &Passing) -> Option<Vec<[f32; 2]>> {
+        let toll = |p: [f32; 2]| if players.iter().any(|q| flat::dist(*q, p) < from_m[0]) { f32::INFINITY } else { (def.toll)(p) };
+        (0..HERD_TRIES).find_map(|_| {
+            let p = meant[(rng.next_u64() % meant.len() as u64) as usize];
+            let bearing = rng.range([0.0, 360.0]);
+            let from = Frame::new(p, bearing).to_world([0.0, rng.range(from_m)]);
+            if !(def.open_to)(from) || !toll(from).is_finite() {
+                return None;
+            }
+            let steps = (rng.range(def.way_m) / STEP_M).ceil() as usize + 1;
+            let way = round_off(&self.line(from, bearing + rng.range([-80.0, 80.0]), [steps, HERD_SIDE as usize], &toll, &|a, b| self.no_bank(a, b))?);
+            let line = Way::new(&way);
+            // It may begin on another lane beside the spot.
+            let near = flat::dist(p, way[0]) <= from_m[1];
+            let open = way.iter().all(|&p| toll(p).is_finite());
+            (near && open && self.walks(&line) && (def.clear)(&line)).then_some(way)
         })
     }
 

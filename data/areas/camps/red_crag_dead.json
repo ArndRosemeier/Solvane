@@ -1,0 +1,15 @@
+{
+  "note": "One of the sun-bleached dead of the cairns, seldom two.",
+  "id": "red_crag_dead",
+  "name": "A bleached one",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "sun_bleached_skeleton",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

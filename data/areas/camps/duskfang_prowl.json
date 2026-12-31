@@ -1,5 +1,5 @@
 {
-  "note": "Two or three Duskfang raiders on a round.",
+  "note": "One or two Duskfang raiders on a round.",
   "id": "duskfang_prowl",
   "name": "Duskfang prowlers",
   "patrol": {
@@ -20,8 +20,8 @@
     {
       "creature": "redjaw_duskfang",
       "count": [
-        2,
-        3
+        1,
+        2
       ]
     }
   ]

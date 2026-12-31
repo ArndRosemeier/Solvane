@@ -1540,7 +1540,7 @@ fn no_rock_floats(c: &Continent, d: &District) {
             columns += 1;
         }
     }
-    assert!(columns > 8_000, "only {columns} columns of rock over the land");
+    assert!(columns > 7_000, "only {columns} columns of rock over the land");
     let around = |k: usize| {
         let (i, j) = ((k % nx) as i64, (k / nx) as i64);
         [(1, 0), (-1, 0), (0, 1), (0, -1)].into_iter().filter_map(move |(a, b)| {

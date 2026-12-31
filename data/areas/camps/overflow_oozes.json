@@ -1,0 +1,29 @@
+{
+  "note": "When it rains the city's drains run over, and what lived in them lies about in the wet grass until it is dry again.",
+  "id": "overflow_oozes",
+  "name": "Oozes out of the drains",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      10,
+      25
+    ],
+    "pause_s": [
+      20,
+      40
+    ],
+    "file_m": 2.0
+  },
+  "mobs": [
+    {
+      "creature": "bilge_ooze",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
