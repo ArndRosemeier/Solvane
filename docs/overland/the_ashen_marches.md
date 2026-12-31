@@ -33,7 +33,7 @@ The war over the three fields (`fronts.json`), Ashbury and the dungeons are as t
 - Levels follow four anchors in the region's file: 21 in the north, 25 and 26 in the east and west, 32 in the south.
 - The Dawnwarden's own guards end at x 2400, a little before the region does, so that the dead on the road never walk into their beat.
 - A hound's companion is a whelp (`minion`). Two grown hounds are too much for a druid alone.
-- The hounds of the Soot-Glass Caldera and the singers of the Chasm keep the old recipes (`ash_hound_pack`, `ashen_banshee`, `hollow_cantors`).
+- The singers of the Chasm keep the old recipes (`ashen_banshee`, `hollow_cantors`).
 
 ## What nobody has played yet
 

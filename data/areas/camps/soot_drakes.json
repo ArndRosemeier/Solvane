@@ -1,0 +1,29 @@
+{
+  "note": "A young drake alone on warm glass. By day one sees it late, after dark it glows.",
+  "id": "soot_drakes",
+  "name": "Soot drake",
+  "patrol": {
+    "legs": [
+      2,
+      2
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      40,
+      90
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "soot_drake",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

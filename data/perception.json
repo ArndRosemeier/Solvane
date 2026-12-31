@@ -36,7 +36,7 @@
       "elemental_storm": 1.3,
       "construct": 1.2
     },
-    "glowing": { "goldleaf_sprite": 45, "bough_weaver": 45, "old_selvedge": 45, "silkling": 32 },
+    "glowing": { "lit_clinker": 95, "soot_drake": 80, "late_prospector": 60, "soot_daughter": 160, "slag_foot": 130, "nine_minutes": 65, "goldleaf_sprite": 45, "bough_weaver": 45, "old_selvedge": 45, "silkling": 32 },
     "lurkers": {
       "willow_lurker": 5,
       "canyon_scorpion": 6,

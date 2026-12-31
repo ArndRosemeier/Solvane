@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Soot-Glass Caldera is wild, and there the night is the better half: whatever is dangerous is hot, and whatever is hot glows after dark. By day the same drakes and the
+  same walking stone lie black on black glass. Goblins gather glass by lantern light, mirror basilisks look at whoever comes by, and the prospectors who came down too late still walk up every night.
+- West of the volcano lies a black glass plain now, where only steep rock was. Five cracks in the ground spit fire, and twice in two days an ash storm comes over and lights the embers.
+- Two sights on the plain: the Glass Company, seven goblins who had just sat down to supper, and the Burning Lens.
+- On some days the Soot Mother's Daughter flies round the mountain, or Slag-Foot goes down to the sea to cool its feet. Five trails, one of them to a basilisk named Mirrorback.
+
 ## 1.373 (2026-12-31)
 
 - The Eastern Bloodsteppe lives off its herds now. Wildebeest and antelopes cross the open grass, and lions, hyenas, exiles and Iron Tusk riders follow them, alone or in

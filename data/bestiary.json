@@ -852,7 +852,6 @@
       ],
       "rank": "standard",
       "where": [
-        "the_soot_glass_caldera",
         "the_veil_scarred_basin"
       ]
     },
@@ -973,7 +972,6 @@
       "rank": "standard",
       "where": [
         "sunken_forge_of_bel_khaz",
-        "the_soot_glass_caldera",
         "the_steam_vent_valleys"
       ]
     },
@@ -1002,7 +1000,6 @@
       "rank": "standard",
       "where": [
         "sunken_forge_of_bel_khaz",
-        "the_soot_glass_caldera",
         "the_steam_vent_valleys"
       ]
     },
@@ -1032,8 +1029,7 @@
       "rank": "standard",
       "where": [
         "blighted_abbey_of_saint_veyn",
-        "the_ashen_marches",
-        "the_soot_glass_caldera"
+        "the_ashen_marches"
       ]
     },
     {
@@ -2824,6 +2820,14 @@
       "note": "A 4 m loner of the cairns, out by day."
     },
     {"id": "brass_dredger", "name": "Goblin mud-dredger", "family": "humanoid", "levels": [12, 28], "rank": "standard", "where": ["the_steam_vent_valleys"], "note": "Scrapes brass out of the hot mud between two blows of the ground, and counts out loud."},
+    {"id": "soot_drake", "name": "Soot drake", "family": "dragonkin", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "Young drakes of the Soot Mother, black as her glass. By day they lie on it and one sees them late. After dark the fire inside shows through the hide."},
+    {"id": "clinker", "name": "Cold clinker", "family": "construct", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "What walked out of the lava and cooled. By day it is a heap of black stone that gets up slowly."},
+    {"id": "lit_clinker", "name": "Lit clinker", "family": "elemental_fire", "pace": "heavy", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "The same heap after dark, when the embers in it have caught again."},
+    {"id": "glass_picker", "name": "Glass picker", "family": "humanoid", "trade": "cutpurse", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "Goblins who gather glass for the lens-grinders of Cinderwick. They work at night, because by day one cannot tell the hot glass from the cold."},
+    {"id": "glass_sorter", "name": "Glass sorter", "family": "humanoid", "levels": [16, 34], "rank": "minion", "where": ["the_soot_glass_caldera"], "note": "A small old goblin who holds the sack and says which piece is worth it. No fighter."},
+    {"id": "mirror_basilisk", "name": "Mirror basilisk", "family": "basilisk", "levels": [20, 38], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "Its hide has taken on so much glass that it shows whoever looks at it. Whoever it looks at turns to the same."},
+    {"id": "late_prospector", "name": "Late prospector", "family": "skeleton", "levels": [18, 36], "rank": "standard", "where": ["the_soot_glass_caldera"], "note": "Went up the Soot Mother between two fires and did not come down before the third. Still walks up every night, by a clock that is slow."},
+    {"id": "soot_goat", "name": "Soot goat", "family": "game", "levels": [14, 36], "rank": "minion", "where": ["the_soot_glass_caldera"], "note": "Goats that lick salt off the warm glass (data/wildlife.json). Everything else here lives off them."},
     {"id": "tundra_wolf", "name": "White wolf", "family": "beast", "levels": [10, 30], "rank": "standard", "where": ["the_steam_vent_valleys"], "note": "Comes down off the snow when the light goes."},
     {"id": "snow_leopard", "name": "Snow leopard", "family": "feline", "levels": [10, 30], "rank": "standard", "where": ["the_steam_vent_valleys"], "note": "Alone among rocks, at the edges of the day."},
     {"id": "scald_ooze", "name": "Scald ooze", "family": "ooze", "levels": [10, 28], "rank": "standard", "where": ["the_steam_vent_valleys"], "note": "Turquoise, like the pools, and as hot."},
@@ -3577,6 +3581,11 @@
     {"id": "letter_opener", "name": "The Letter Opener", "zone": "sylvaris_the_alabaster_spires", "place": "Along the lynx trails outside Sylvaris", "level": 6, "rank": "veteran", "family": "feline", "hp": 1.3, "damage": 1.1, "region": "emerald_reach", "relic_templates": ["Postrunner’s Slippers"], "abilities": [], "rotation": [{"ability": "pounce"}]},
     {"id": "vellum_widow", "name": "The Vellum Widow", "zone": "sylvaris_the_alabaster_spires", "place": "In the deadfalls of the Alabaster Spires", "level": 7, "rank": "veteran", "family": "spider", "hp": 1.3, "damage": 1.1, "region": "emerald_reach", "relic_templates": ["Copyist’s Cuffs"], "abilities": [], "rotation": [{"ability": "web_snare"}, {"ability": "paralytic_bite"}]},
     {"id": "tallow_tooth", "name": "Tallow-Tooth", "zone": "kraghold_the_south_rim_fjord", "place": "Among the packs above the South Rim Fjord", "level": 7, "rank": "veteran", "family": "beast", "hp": 1.3, "damage": 1.1, "region": "frozen_crown", "relic_templates": ["Lamp-Lighter’s Mantle"], "abilities": [], "rotation": [{"ability": "rend"}]},
+    {"id": "soot_daughter", "name": "The Soot Mother’s Daughter", "zone": "the_soot_glass_caldera", "place": "Overland, on some days, round the Soot Mother", "level": 35, "rank": "veteran", "family": "dragonkin", "hp": 2.0, "damage": 1.15, "region": "ashen_archipelago", "relic_templates": ["Ear for the Glass"], "abilities": [], "rotation": [{"ability": "fire_breath"}], "note": "The oldest drake of the brood. On some days she flies round the volcano (`great` in the region's file), and comes down on whoever stays in the open under her."},
+    {"id": "slag_foot", "name": "Slag-Foot", "zone": "the_soot_glass_caldera", "place": "Overland, on some days, between the lava and the sea", "level": 32, "rank": "veteran", "family": "construct", "hp": 1.9, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Cooled Toe"], "abilities": [{"id": "slag_foot_stamp", "name": "Puts a Foot Down", "level": 1, "cast": 2.4, "cooldown": 15, "dodgeable": true, "spell": true, "aoe": {"radius": 7, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "fire"}}}], "rotation": [{"ability": "slag_foot_stamp"}], "note": "A clinker as high as a house. It walks from the lava to the sea when its feet are too hot, and back when they are too cold (`great` in the region's file)."},
+    {"id": "mirrorback", "name": "Mirrorback", "zone": "the_soot_glass_caldera", "place": "Overland, at the end of its own trail", "level": 31, "rank": "veteran", "family": "basilisk", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Scale That Shows You"], "abilities": [], "rotation": [{"ability": "petrifying_gaze"}], "note": "The basilisk that found the Glass Company at supper. It has not eaten any of them. It likes to look."},
+    {"id": "squint", "name": "Squint", "zone": "the_soot_glass_caldera", "place": "Among the glass pickers of the Caldera", "level": 26, "rank": "veteran", "family": "humanoid", "hp": 1.25, "damage": 1.05, "region": "ashen_archipelago", "relic_templates": ["Squint’s Good Eye"], "abilities": [], "rotation": [{"ability": "heavy_blow"}], "note": "Looked through her own lens at the sun, once, to see whether it worked. It worked."},
+    {"id": "nine_minutes", "name": "Old Nine-Minutes", "zone": "the_soot_glass_caldera", "place": "Among the late prospectors under the Soot Mother", "level": 29, "rank": "veteran", "family": "skeleton", "hp": 1.3, "damage": 1.05, "region": "ashen_archipelago", "relic_templates": ["Keeper’s Clock, Slow"], "abilities": [], "rotation": [], "note": "The keepers of the Way-Spire sold him the clock. It loses a minute an hour, and he will not hear a word against it."},
     {"id": "scaldback", "name": "Scaldback", "zone": "the_steam_vent_valleys", "place": "Overland, on some days, across the basins, and at the end of his own trail", "level": 22, "rank": "veteran", "family": "megafauna", "hp": 1.5, "damage": 1.05, "region": "frozen_crown", "relic_templates": ["Scaldback's Tusk Ring"], "abilities": [{"id": "scaldback_shakes", "name": "Shakes It Off", "level": 1, "cast": 2.4, "cooldown": 16, "dodgeable": true, "spell": true, "aoe": {"radius": 7, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.4}, "type": "fire"}}}], "rotation": [{"ability": "scaldback_shakes"}, {"ability": "trample"}], "note": "A mammoth bull who lay down in hot mud one winter because it was warm, and got up with half his coat gone and a grudge against everybody who was not there. No friend of the hunters' herds. On some days he crosses the wild (`great` in the region's file), and his trail leads to him. Slow enough to be left behind."},
     {"id": "nobodys_cat", "name": "Nobody's Cat", "zone": "the_steam_vent_valleys", "place": "Overland, at the end of its own trail", "level": 20, "rank": "veteran", "family": "feline", "hp": 1.25, "damage": 1.05, "region": "frozen_crown", "relic_templates": ["The Collar With No Name"], "abilities": [], "rotation": [{"ability": "pounce"}], "note": "A snow leopard with a collar. Three outposts say it belongs to one of the other two. Only sharp eyes find its trail (`trails` in the region's file)."},
     {"id": "aunt_rivet", "name": "Aunt Rivet", "zone": "the_steam_vent_valleys", "place": "Among the mud-dredgers of the warm basins", "level": 18, "rank": "veteran", "family": "humanoid", "hp": 1.25, "damage": 1.05, "region": "frozen_crown", "relic_templates": ["Aunt Rivet's Good Glove"], "abilities": [], "rotation": [{"ability": "heavy_blow"}], "note": "Named rare (data/world/veridia/rares.json). She taught every crew in the valleys to count. She is short of two fingers, from before."},
