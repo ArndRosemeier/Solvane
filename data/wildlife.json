@@ -22,6 +22,19 @@
    "flee_m": 32,
    "run_m": 90
   },
+  "grey_deer": {
+   "regions": ["the_ashen_marches"],
+   "habitat": ["wood_edge", "meadow", "wood"],
+   "per_km2": 7.0,
+   "group": [2, 4],
+   "members": [
+    {"creature": "swollen_hind", "animal": "ash-hind", "count": [2, 4]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 50,
+   "flee_m": 28,
+   "run_m": 80
+  },
   "white_deer": {
    "regions": ["sylvaris_the_alabaster_spires"],
    "habitat": ["wood_edge", "meadow", "wood"],
@@ -169,6 +182,21 @@
   "red-deer-hind": {
    "herd": {
     "file": "red-deer-hind.glb",
+    "idle": "Idle",
+    "walk": "WalkSlow",
+    "idles": ["Idle_Idle_02"],
+    "graze": ["Idle_Eating_01"],
+    "rest": {"lying": "Lying_Idle_01", "down": "Trans_Stand_to_Lying", "up": "Trans_Lying_to_Stand"},
+    "run": "Sprint",
+    "space_m": 3.0,
+    "grazing": 0.6
+   },
+   "hit": "Hit_Stand_L01",
+   "death": "Death_Stand_R01"
+  },
+  "ash-hind": {
+   "herd": {
+    "file": "ash-hind.glb",
     "idle": "Idle",
     "walk": "WalkSlow",
     "idles": ["Idle_Idle_02"],
