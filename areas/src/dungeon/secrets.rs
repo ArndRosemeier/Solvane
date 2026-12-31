@@ -12,6 +12,8 @@ use solvane_base::flat::Frame;
 pub enum Clue {
     /// Muddy prints that walk up to the wall and end there.
     Footprints,
+    /// A cat's prints in the dust, small and round, that end there too.
+    Paws,
     /// A cobweb in the corner that stirs, in air that comes from nowhere.
     Draught,
     /// Bows scraped into the floor where the stone turns.
@@ -80,7 +82,7 @@ impl Secret {
 
     /// Where whoever notices it looks: the floor before it, or the joint at the height of the eyes.
     pub fn catches_eye(&self, from: [f32; 3]) -> [f32; 3] {
-        let low = self.clues.first().is_some_and(|c| matches!(c, Clue::Footprints | Clue::Scratches));
+        let low = self.clues.first().is_some_and(|c| matches!(c, Clue::Footprints | Clue::Paws | Clue::Scratches));
         let up = match self.is {
             Hides::Wall if low => 0.05,
             Hides::Wall => 1.4,

@@ -298,8 +298,9 @@
     "door/gives_wood": {"n": 2, "volume": 0.8, "pitch": [0.94, 1.06]},
     "door/gives_iron": {"n": 2, "volume": 0.8, "pitch": [0.95, 1.05]},
     "voice/borer_attack": {"n": 3, "volume": 0.8}, "voice/borer_hurt": {"n": 2, "volume": 0.8}, "voice/borer_death": {"n": 2, "volume": 0.9}, "voice/borer_aggro": {"n": 2, "volume": 0.9},
-    "nest/stirs_nest": {"n": 2, "volume": 0.9}, "nest/stirs_sac": {"n": 2, "volume": 0.9}, "nest/stirs_bones": {"n": 2, "volume": 0.9}, "nest/stirs_wall": {"n": 3, "volume": 1.0, "range_m": 45},
-    "nest/opens_nest": {"n": 2, "volume": 0.9}, "nest/opens_sac": {"n": 2, "volume": 0.9}, "nest/opens_bones": {"n": 2, "volume": 0.9}, "nest/opens_wall": {"n": 3, "volume": 1.0, "range_m": 70},
+    "crew/pipes": {"n": 3, "volume": 1.0, "range_m": 60, "pitch": [0.94, 1.04]},
+    "nest/stirs_nest": {"n": 2, "volume": 0.9}, "nest/stirs_sac": {"n": 2, "volume": 0.9}, "nest/stirs_bones": {"n": 2, "volume": 0.9}, "nest/stirs_boat": {"n": 2, "volume": 1.0}, "nest/stirs_wall": {"n": 3, "volume": 1.0, "range_m": 45},
+    "nest/opens_nest": {"n": 2, "volume": 0.9}, "nest/opens_sac": {"n": 2, "volume": 0.9}, "nest/opens_bones": {"n": 2, "volume": 0.9}, "nest/opens_boat": {"n": 2, "volume": 1.0}, "nest/opens_wall": {"n": 3, "volume": 1.0, "range_m": 70},
     "door/gives_stone": {"n": 2, "volume": 0.8, "pitch": [0.94, 1.04]},
     "door/gives_soft": {"n": 2, "volume": 0.7, "pitch": [0.92, 1.08]},
     "ambience/lava": {"n": 1, "volume": 0.5, "near_m": 4, "range_m": 34, "looped": true, "pitch": [1.0, 1.0]},
@@ -472,7 +473,10 @@
     "spirit_wolf": {"family": "beast"},
     "lode_borer_young": {"pitch": 1.4},
     "redjaw_pup": {"pitch": 1.35},
-    "redjaw_bone_cackler": {"pitch": 1.12},
+    "redjaw_horn_blower": {"far": "ambience/war_horn"},
+    "redjaw_raider": {"pitch": 0.92},
+    "redjaw_hound_whip": {"pitch": 1.04},
+    "redjaw_bone_cackler": {"pitch": 1.12, "far": "voice/gnoll_howl"},
     "razorback_boar": {"family": "boar"},
     "red_fox": {"family": "fox"},
     "wild_rabbit": {"family": "rabbit"},
@@ -658,6 +662,7 @@
     "withies": {"gives": "door/gives_soft", "struck": "combat/hit_wood"},
     "wall": {"gives": "door/gives_stone", "struck": "combat/hit_stone"}
   },
+  "captain_pipes": "crew/pipes",
   "sources": {
     "nest": {"stirs": "nest/stirs_nest", "opens": "nest/opens_nest"},
     "egg_sac": {"stirs": "nest/stirs_sac", "opens": "nest/opens_sac"},
@@ -667,7 +672,8 @@
     "ash_sleeper": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "shrouded": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "loose_earth": {"stirs": "nest/stirs_wall", "opens": "nest/opens_bones"},
-    "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"}
+    "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"},
+    "barrow_boat": {"stirs": "nest/stirs_boat", "opens": "nest/opens_boat"}
   },
   "events": {"star_falls": "event/star_falls", "star_lands": "event/star_lands",
     "tide_leaves": "event/tide_leaves", "tide_returns": "event/tide_returns",

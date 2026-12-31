@@ -176,7 +176,7 @@ fn the_dug_rock_leaves_every_way_open() {
             for (id, at, size) in &chambers {
                 let (dx, dz) = (at[0] - end[0], at[2] - end[2]);
                 let len = dx.hypot(dz);
-                if len > size[0].max(size[2]) * 1.3 || (end[1] - at[1]).abs() > 1.0 {
+                if len < 0.1 || len > size[0].max(size[2]) * 1.3 || (end[1] - at[1]).abs() > 1.0 {
                     continue;
                 }
                 let n = (len / 0.5).ceil() as usize;

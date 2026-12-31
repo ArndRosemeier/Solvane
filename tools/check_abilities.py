@@ -99,6 +99,7 @@ def check():
         ("game/src/host_training.rs", "bench_fell", "harm"),
         ("game/src/host_mechanisms.rs", "hazard_tick", "harm_from"),
         ("game/src/host_nests.rs", "nest_hatches", "harm"),  # a loose wall falls as something breaks through it
+        ("game/src/host_nests/captain.rs", "graves_fall", "harm"),  # a dead crew falls with its captain
     }
     players = []
     dispatch = []

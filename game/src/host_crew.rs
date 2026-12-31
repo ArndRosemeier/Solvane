@@ -59,6 +59,10 @@ pub enum CrewWord {
     FliesOn,
     /// A pair turns for home and calls out, heard from afar (a crew that `calls`).
     Calls,
+    /// Not of a crew: a captain calls the next of the dead who lie with him (host_nests/captain.rs).
+    Pipes,
+    /// One of them falls, because the captain has.
+    Slackens,
 }
 
 impl CrewWord {
@@ -80,6 +84,8 @@ impl CrewWord {
             Self::Wakes => "wakes",
             Self::FliesOn => "flies_on",
             Self::Calls => "calls",
+            Self::Pipes => "pipes",
+            Self::Slackens => "slackens",
         }
     }
 }

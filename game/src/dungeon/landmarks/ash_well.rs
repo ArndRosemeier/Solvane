@@ -6,7 +6,7 @@ use super::hewn::{axes, block, petrified, posed, stone_of, tumbled, SPLIT};
 use super::ship::rag;
 use super::undercroft::oculus;
 use super::works::{
-    arch, decking, doorway, drift, foot_along, jar, roof_over, rope, wooden, Onto, Stream, Works,
+    arch, decking, doorway, drift, foot_along, jar, roof_over, rope, wooden, Onto, Stream, Works, Loose,
 };
 use super::*;
 
@@ -573,56 +573,13 @@ fn ash(k: &mut Works) -> EngineResult<()> {
 /// Ash as deep as a man's knee over a whole floor, in low waves. It thins out
 /// along `line` (in shares of the room) and in the ways, where people walk.
 fn deep_ash(k: &mut Works, id: &str, line: &[[f32; 2]]) -> EngineResult<()> {
-    const STEP: f32 = 0.75;
     let room = k.room(id)?;
-    let line: Vec<Vec3> = line.iter().map(|[x, z]| Vec3::new(x * room.size.x, 0., z * room.size.z)).collect();
-    let noise = Noise::new(k.rng.next_u64() as u32);
-    let fbm = |x: f32, z: f32, size: f32| noise.fbm2(x / size, z / size, 3, 2., 0.5);
-    let deep = |x: f32, z: f32| {
-        let p = Vec3::new(x, 0., z);
-        let off = (line.windows(2))
-            .map(|l| {
-                let run = l[1] - l[0];
-                p.distance(l[0] + run * ((p - l[0]).dot(run) / run.length_squared()).clamp(0., 1.))
-            })
-            .fold(9., f32::min);
-        let waves = fbm(x, z, 6.) * 0.3 + fbm(x + 90., z, 1.4) * 0.06;
-        let bank = engine::ease::smoothstep(0.7, 2.2, off);
-        (0.24 + waves).clamp(0.12, 0.46) * bank - 0.2 * (1. - bank)
+    let ash = Loose {
+        stone: (ASH, 3.4),
+        tints: [rgb(226, 230, 244), rgb(164, 166, 180)],
+        deep: [0.24, 0.12, 0.46],
+        waves: 0.3,
+        line,
     };
-    let mut m = Mesh::new();
-    let reach = [room.size.x + 2., room.size.z + 2.];
-    let n = reach.map(|r| (2. * r / STEP) as usize);
-    let at = |i: usize, j: usize| Vec3::new(i as f32 * STEP - reach[0], 0., j as f32 * STEP - reach[1]);
-    let mut ids = std::collections::HashMap::new();
-    for i in 0..n[0] {
-        for j in 0..n[1] {
-            let corners = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)];
-            // Only over the room's own floor, and into the foot of its walls.
-            if corners.iter().all(|(a, b)| room.air(at(*a, *b) + Y * 0.7) < 0.05)
-                || corners.iter().any(|(a, b)| room.air(at(*a, *b) - Y * 0.6) > 0.)
-            {
-                continue;
-            }
-            let mut quad = Vec::with_capacity(4);
-            for c in corners {
-                if let Some(id) = ids.get(&c) {
-                    quad.push(*id);
-                    continue;
-                }
-                let p = at(c.0, c.1);
-                let id = m.add_point(p.with_y(deep(p.x, p.z)))?;
-                let slope = |d: Vec3| (deep(p.x + d.x, p.z + d.z) - deep(p.x - d.x, p.z - d.z)) / 0.6;
-                m.set_point_normal(id, Vec3::new(-slope(X * 0.3), 1., -slope(Z * 0.3)).normalize())?;
-                let t = (0.5 + fbm(p.x, p.z + 90., 3.3)).clamp(0., 1.);
-                m.set_point_color(id, rgb(226, 230, 244).lerp(rgb(164, 166, 180), t))?;
-                ids.insert(c, id);
-                quad.push(id);
-            }
-            m.add_quad(quad[0], quad[1], quad[2], quad[3])?;
-        }
-    }
-    stone_of(ASH, 3.4, &mut m)?;
-    k.show(m, vec![room.place()]);
-    Ok(())
+    ash.over(k, &room).map(|_| ())
 }

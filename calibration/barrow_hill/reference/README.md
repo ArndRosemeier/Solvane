@@ -10,3 +10,10 @@ What each asked for:
 
 - [chief](chief.webp): Paler roots against the black timber, a wet floor.
 - [long_house](long_house.webp): Bigger green flames, paler roots, a wet floor.
+
+Second set (2026-12-31, `meta/muse-image-2`), after the rework: the lids on their boats, the wagon road's
+house and the drovers' house. The prompt asked for the same frame, "every shape, object and creature where it is".
+
+- [first_boat](first_boat.webp): grain on the lid, damp at the wall's foot.
+- [wagon](wagon.webp): a wet floor that carries the green light.
+- [yoke](yoke.webp): grain on the cut end of the log, a drover the colour of bog bone.

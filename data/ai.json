@@ -82,7 +82,9 @@
           "drops": "drops from the roof",
           "flies_on": "breaks off, and is gone into the dark",
           "wakes": "was no statue: it moves",
-          "calls": "calls from afar, and is on the way home"
+          "calls": "calls from afar, and is on the way home",
+          "pipes": "pipes the crew to their feet",
+          "slackens": "goes slack, and the bones are only bones"
         }
       }
     ]
