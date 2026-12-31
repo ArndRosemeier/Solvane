@@ -1,9 +1,9 @@
 //! The steps of the very large: a giant is heard long before he is seen, and one can tell by ear
-//! how many there are and whether they come nearer.
+//! how many there are and whether they come nearer. Under the largest the ground trembles too.
 use super::*;
 use std::collections::HashMap;
 
-/// `families.<family>.tread` in data/sounds.json.
+/// `families.<family>.tread` in data/sounds.json, or `treads.<id>` for one creature or named enemy.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Tread {
@@ -11,6 +11,17 @@ pub struct Tread {
     pub set: String,
     /// The way from one foot to the next at a walk, m. At a run the steps are half as long again.
     pub stride_m: f32,
+    /// The ground trembles under it as far off as this, m.
+    #[serde(default)]
+    pub shakes_m: f32,
+}
+
+/// A foot of somebody very large came down here.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Footfall {
+    pub at: Vec3,
+    /// How much of it one feels: 1 beside it, 0 as far off as it carries.
+    pub felt: f32,
 }
 
 /// Faster than this it runs, m/s.
@@ -57,31 +68,44 @@ impl Treads {
 }
 
 impl Sounds {
-    /// The heavy steps of all who walk within hearing of `ear`.
-    pub fn treads(&mut self, world: &mut World, host: &Host, ear: Vec3, dt: f32) -> EngineResult<()> {
+    /// The heavy steps of all who walk within hearing of `ear`, and which of them the ground there feels.
+    pub fn treads(&mut self, world: &mut World, host: &Host, ear: Vec3, dt: f32) -> EngineResult<Vec<Footfall>> {
         let mut down = vec![];
         for m in host.mobs() {
             if m.gone() || !host.fight().unit(m.unit).alive() {
                 continue;
             }
-            let Some(tread) = m.family(host.rules()).and_then(|f| self.book.families.get(f)?.tread.as_ref()) else { continue };
+            let own = self.book.treads.get(&m.creature);
+            let Some(tread) = own.or_else(|| self.book.families.get(m.family(host.rules())?)?.tread.as_ref()) else { continue };
             let carries = self.book.sets[&tread.set].range_m.unwrap_or(self.book.hearing.range_m);
             let at = Vec3::from_array(m.feet);
-            if at.distance(ear) < carries && self.treads.steps(m.unit, m.feet, tread.stride_m, dt) {
-                down.push((tread.set.clone(), at, self.book.families[m.family(host.rules()).unwrap_or_default()].pitch));
+            if at.distance(ear) < carries.max(tread.shakes_m) && self.treads.steps(m.unit, m.feet, tread.stride_m, dt) {
+                let pitch = self.book.families[m.family(host.rules()).unwrap_or_default()].pitch;
+                down.push((tread.set.clone(), Footfall { at, felt: felt(at.distance(ear), tread.shakes_m) }, pitch));
             }
         }
         self.treads.sweep();
-        for (set, at, pitch) in down {
-            self.play(world, &set, Some(at), 1.0, pitch)?;
+        let mut shakes = vec![];
+        for (set, foot, pitch) in down {
+            self.play(world, &set, Some(foot.at), 1.0, pitch)?;
+            shakes.extend((foot.felt > 0.0).then_some(foot));
         }
-        Ok(())
+        Ok(shakes)
     }
+}
+
+fn felt(off_m: f32, shakes_m: f32) -> f32 {
+    if off_m < shakes_m { 1.0 - off_m / shakes_m } else { 0.0 }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_ground_trembles_near_the_largest_only() {
+        assert_eq!((felt(0.0, 120.0), felt(60.0, 120.0), felt(130.0, 120.0), felt(5.0, 0.0)), (1.0, 0.5, 0.0, 0.0));
+    }
 
     #[test]
     fn a_foot_comes_down_once_a_stride_and_never_for_one_who_is_put_somewhere() {

@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The largest beasts are felt before they are seen: near Old Bellows the ground shakes with every step from about 120 m, his steps are heard, and birds close to him fly up.
+- For makers: `treads` in `data/sounds.json` gives one creature a step of its own, and `shakes_m` how far away its step still shakes the view.
+
 ## 1.298 (2026-12-31)
 
 - Enemies no longer all run as fast as you. Slimes, treants, skeletons and giants are slow, people run a little slower than you, wolves and hyenas a little faster, and a big cat rushes for three seconds and is then out of breath.

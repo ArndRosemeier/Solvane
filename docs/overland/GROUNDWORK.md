@@ -166,7 +166,7 @@ afar, hot springs, gas and waves as vents, and nobody has played it yet.
 
 **Still to build:** what flies over, two that meet and fight, what comes out of the ground or the water, and:
 
-- **Felt before seen:** the ground trembles from about 120 m (a small shake of the view and a sound), birds rise, small trees sway. Each kind has its own sign.
+- **Felt before seen:** built for the ground and the birds: `treads` in `data/sounds.json` (a creature's own step, `shakes_m`), one line per great beast. Small trees do not sway yet: Engine has one wind for all of them.
 - **The drake's shadow:** in lands with drakes a big one flies over from time to time and hunts. Its shadow comes first. Whoever stands under a tree, a
   rock or a roof is left alone. `host_sweeps.rs` has a drake that sweeps over a bridge. Rare, and only where drakes live (near Cinderwick only round Slag Tooth).
 
