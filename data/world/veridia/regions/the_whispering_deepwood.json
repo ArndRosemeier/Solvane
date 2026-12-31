@@ -207,6 +207,11 @@
  ],
  "traps": [
   {
+   "kind": "web",
+   "owner": "deep_moth_weaver",
+   "per_km2": 1.4
+  },
+  {
    "kind": "pit",
    "owner": "deep_vein_camp",
    "per_km2": 0.3

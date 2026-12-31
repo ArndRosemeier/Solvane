@@ -53,33 +53,35 @@ pub(super) fn small_trees(recipe: Option<&recipes::ScatterRecipe>) -> f32 {
     recipe.and_then(|r| r.giants.as_ref()).map_or(1., |g| g.small_trees)
 }
 
-<<<<<<< HEAD
 /// A kind of giant: its name in the recipes (`giants.tree`), the number its shapes grow from, and
-/// the colour of each shape's crown.
+/// the colour of each shape's crown, and whether sap thieves tap it.
 struct Kind {
     name: &'static str,
     seed: u64,
     crowns: &'static [[u8; 3]],
+    bleeds: bool,
 }
 
 const KINDS: &[Kind] = &[
-=======
-/// The models: each with its LOD levels and the boxes of its trunk and roots,
-/// and in the same order what sap thieves hang on them.
-pub(super) fn models(crowns: &mut foliage::CrownMap) -> EngineResult<[(String, bool, Vec<(Vec<LodLevel>, Footing)>); 2]> {
->>>>>>> origin/main
     // Vael-Root's golds, as its maples wear them.
-    Kind { name: "gold_giant", seed: 0x601D, crowns: &[[226, 164, 48], [212, 140, 40], [232, 186, 74], [220, 152, 44]] },
+    Kind { name: "gold_giant", seed: 0x601D, crowns: &[[226, 164, 48], [212, 140, 40], [232, 186, 74], [220, 152, 44]], bleeds: true },
     // The Whispering Deepwood: old dark greens that never turn, so that it is always evening below.
-    Kind { name: "deep_giant", seed: 0xDEE9, crowns: &[[58, 82, 42], [48, 72, 44], [70, 88, 40]] },
+    Kind { name: "deep_giant", seed: 0xDEE9, crowns: &[[58, 82, 42], [48, 72, 44], [70, 88, 40]], bleeds: false },
 ];
 
-/// The models of every kind: each with its LOD levels and the boxes of its trunk and roots.
-pub(super) fn models(crowns: &mut foliage::CrownMap) -> EngineResult<Vec<(String, bool, Vec<(Vec<LodLevel>, Footing)>)>> {
-    KINDS.iter().map(|kind| models_of(kind, crowns)).collect()
+type Sets = Vec<(String, bool, Vec<(Vec<LodLevel>, Footing)>)>;
+
+/// The models of every kind: each with its LOD levels and the boxes of its trunk and roots,
+/// and in the same order what sap thieves hang on them.
+pub(super) fn models(crowns: &mut foliage::CrownMap) -> EngineResult<Sets> {
+    let mut sets = Vec::new();
+    for kind in KINDS {
+        sets.extend(models_of(kind, crowns)?);
+    }
+    Ok(sets)
 }
 
-fn models_of(kind: &Kind, crowns: &mut foliage::CrownMap) -> EngineResult<(String, bool, Vec<(Vec<LodLevel>, Footing)>)> {
+fn models_of(kind: &Kind, crowns: &mut foliage::CrownMap) -> EngineResult<Sets> {
     let shapes: Vec<usize> = (0..kind.crowns.len()).collect();
     let made = build_all(&shapes, |&k| {
         let tree = GreatTree { seed: kind.seed + k as u64, height: TALL_M, heading_deg: k as f32 * 97. };
@@ -87,28 +89,24 @@ fn models_of(kind: &Kind, crowns: &mut foliage::CrownMap) -> EngineResult<(Strin
         let [r, g, b] = kind.crowns[k];
         let model = great_tree::forest_model(&plan, Some(Bloom::new(rgb(r, g, b), 1.)))?;
         let body = body::made(&great_tree::foot(&plan, 14.)?, 1.3);
-        Ok((model, body, tapped::dressing(&plan, k as u64)?))
+        let taps = kind.bleeds.then(|| tapped::dressing(&plan, k as u64)).transpose()?;
+        Ok((model, body, taps))
     })?;
-<<<<<<< HEAD
-    if let Some(crown) = made.iter().find_map(|(t, _)| t.far_foliage()) {
-        crowns.insert(kind.name, crown);
-    }
-    let [near, mid, far] = GIANT_M;
-    let set = made.into_iter().map(|(t, body)| (t.lod_levels_at(near, mid, far), body));
-    Ok((kind.name.into(), true, set.collect()))
-=======
     if let Some(crown) = made.iter().find_map(|(t, ..)| t.far_foliage()) {
-        crowns.insert("gold_giant", crown);
+        crowns.insert(kind.name, crown);
     }
     let [near, mid, far] = GIANT_M;
     let (mut trees, mut taps) = (Vec::new(), Vec::new());
     for (t, body, tapped) in made {
         trees.push((t.lod_levels_at(near, mid, far), body));
         // (Pegs over one's head and amber as thick as a finger: nothing to walk into.)
-        taps.push((vec![LodLevel::new(tapped, TAPS_SEEN_M)], Footing::None));
+        taps.extend(tapped.map(|t| (vec![LodLevel::new(t, TAPS_SEEN_M)], Footing::None)));
     }
-    Ok([("gold_giant".into(), true, trees), (format!("gold_giant{TAPS}"), false, taps)])
->>>>>>> origin/main
+    let mut sets = vec![(kind.name.into(), true, trees)];
+    if kind.bleeds {
+        sets.push((format!("{}{TAPS}", kind.name), false, taps));
+    }
+    Ok(sets)
 }
 
 /// A giant that stands: where its foot is, and its size.
