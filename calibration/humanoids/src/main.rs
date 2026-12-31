@@ -6,6 +6,7 @@
 //! `HUMANOIDS_ACT=attack` swings every second; `fight` stands on guard;
 //! `death` falls; a camp-life
 //! act (`sit`, `talk`, `watch`, ...) plays that act; default stands idle.
+//! `HUMANOIDS_HOUR=<0..24>` sets the time of day (what burns shows at night);
 //! `HUMANOIDS_SPEED=<m/s>` has them walk or run on the spot.
 //! `HUMANOIDS_VIEW=close` goes near the first three; `walk` goes along the
 //! row, three to a picture, first before them and then behind (a new
@@ -13,6 +14,8 @@
 use engine::prelude::*;
 use solvane_game::bodies::CreatureModels;
 use solvane_game::encounters::CreatureLooks;
+use solvane_game::fx_bodies::{FxBody, Medium, VolumeLook};
+use solvane_game::items_look::ItemLooks;
 use solvane_game::humanoids::{dress_faction, HumanoidSpec};
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::Rules;
@@ -51,8 +54,13 @@ fn main() -> EngineResult<()> {
         looks,
     };
     let mut extra = vec![];
+    let items = ItemLooks::load(root.join("../data/looks/items.json")).map_err(bad)?;
+    let mut looks_burning: Vec<(Vec<VolumeLook>, FxBody)> = vec![];
+    let hour = num("HUMANOIDS_HOUR", 15.5);
     for (id, l) in dressed {
+        let flames = l.flames(&items);
         extra.push((id.clone(), l.face, l.held));
+        looks_burning.push((flames, FxBody::default()));
         models.models.insert(id, l.model);
     }
     let mut bodies: Vec<(EntityId, String)> = vec![];
@@ -60,7 +68,7 @@ fn main() -> EngineResult<()> {
     let settings = Settings::default().vsync(false);
     Engine::run_with_settings("humanoids", settings, move |world, frame| {
         if frame.first {
-            world.set_physical_sky(Some(PhysicalSky::at_hour(15.5)));
+            world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
             let ground = world.spawn(Shape::box_at(
                 (0.0, 0.0, 0.0),
                 (80.0, 0.2, 80.0),
@@ -92,6 +100,11 @@ fn main() -> EngineResult<()> {
                 bodies.push((e, id.clone()));
             }
             world.report("looks", n);
+        }
+        for (i, ((e, _), (flames, fx))) in bodies.iter().zip(&mut looks_burning).enumerate() {
+            let feet = world.world_transform(*e)?.w_axis.truncate();
+            let medium = Medium { volumes: flames, ghost: None };
+            fx.update(world, *e, medium, feet, 0.0, 1.0, true, frame.time, frame.dt, i as u32)?;
         }
         for (e, id) in &bodies {
             world.set_anim_value(*e, "speed", pace)?;
