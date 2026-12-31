@@ -494,7 +494,7 @@ fn chart_room(room: &Room, most: f32) -> Option<f32> {
     let level = |r: f32| {
         (0..24).all(|i| {
             let a = TAU * i as f32 / 24.;
-            (room.floor(Vec3::new(a.sin() * r, 0., a.cos() * r))).is_some_and(|floor| floor.y.abs() < 0.16)
+            (room.floor(Vec3::new(a.sin() * r, 0., a.cos() * r))).is_some_and(|floor| floor.y.abs() < 0.28)
         })
     };
     let steps = (most / 0.25) as usize;
