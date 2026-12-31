@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.368 (2026-12-31)
+
+- The golden wood round Vael-Root shines at night: whatever feeds on the giants' amber carries its light, the goldleaf sprites, the bough-weavers and their young. You see them from
+  twice as far in the dark.
+- For makers: `glowing` in `data/perception.json` says from how far a creature that shines by itself is seen in the dark. `CONT_VIEW=folk` shows the lights and mists of a creature too.
+
 ## 1.367 (2026-12-31)
 
 - The Amber Riverlands are wild. The Red-Briar take toll at broken walls and in small woods, and lose them again to the militia, to orc outriders and to bears. Crocodiles hold the ponds, and with the night the drowned come up.
