@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Dungeons can hide small things as well as rooms: a stone in the wall that comes out, a false bottom in a chest that has been
-  emptied, words scratched into a wall, and a tripwire. Who walks through a wire is heard by the nearest camp; jump over it or
-  cut it. No dungeon has one yet ([how to add them](docs/dungeons/secrets.md)).
-
 ## 1.127 (2026-12-31)
 
 - Groundwork for the new dungeons: nests, egg sacs and graves. Whoever comes near one, or makes a noise, wakes it, and what
