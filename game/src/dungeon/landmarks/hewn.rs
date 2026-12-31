@@ -425,22 +425,29 @@ pub(in crate::dungeon) fn caught((file, root): (&Path, &Path), clip: &str, at_s:
     in_its_skin(part, &sample_joint_matrices(&model, n, at_s), scale, Vec3::ZERO)
 }
 
+/// The file of a dead animal's model, and the folder its pictures lie under.
+pub(crate) fn file_of(of: &solvane_rules::prey::Remains) -> (std::path::PathBuf, std::path::PathBuf) {
+    let root = crate::game_root();
+    if of.model.contains('/') {
+        let assets = root.join("../assets");
+        (assets.join(&of.model), assets)
+    } else {
+        (root.join("assets/creatures").join(&of.model), root)
+    }
+}
+
 /// A dead body presses this deep into the grass (m).
 const LIES_IN_M: f32 = 0.05;
 
 /// A dead animal as it lies at the end of its clip, in its own skin: all its parts, over the middle of its place.
 pub fn remains_of(of: &solvane_rules::prey::Remains) -> EngineResult<Vec<Mesh>> {
-    let root = crate::game_root();
-    let (file, root) = if of.model.contains('/') {
-        let assets = root.join("../assets");
-        (assets.join(&of.model), assets)
-    } else {
-        (root.join("assets/creatures").join(&of.model), root)
-    };
+    let (file, root) = file_of(of);
     let mut model = AnimatedModel::load_with(&file, &root, &EngineLimits::default())?;
     if of.clip.starts_with("falls ") {
         let rig = engine::LifeRig::of(&model);
-        crate::bodies::falls(&mut model, &rig, "Idle")?;
+        let stands = model.clip_names().find(|n| n.eq_ignore_ascii_case("idle")).map(str::to_owned);
+        let stands = stands.ok_or_else(|| bad(format!("{} has no idle clip to fall from", file.display())))?;
+        crate::bodies::falls(&mut model, &rig, &stands)?;
     }
     let n = (model.clip_names().position(|n| n == of.clip)).ok_or_else(|| bad(format!("{} has no clip {:?}", file.display(), of.clip)))?;
     let pose = sample_joint_matrices(&model, n, (model.clips[n].duration - 0.02).max(0.0));

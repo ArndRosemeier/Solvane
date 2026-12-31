@@ -130,11 +130,12 @@ fn every_hunter_has_prey_in_a_region_of_its_own() {
     let mut hunters = vec![];
     for (recipe, h) in folder("areas/habitats") {
         let Some(prey) = h["prey"].as_array() else { continue };
-        let eats: Vec<_> = prey.iter().map(|p| p.as_str().unwrap().to_string()).collect();
-        let shared = groups.iter().filter(|(region, here)| here.contains(&recipe) && eats.iter().any(|e| lives(region, e)));
-        let shared: Vec<_> = shared.map(|(region, _)| (region.clone(), recipe.clone())).collect();
-        assert!(!shared.is_empty(), "{recipe} never meets any of {eats:?}");
-        hunters.extend(shared);
+        for eaten in prey.iter().map(|p| p.as_str().unwrap().to_string()) {
+            let shared = groups.iter().filter(|(region, here)| here.contains(&recipe) && lives(region, &eaten));
+            let shared: Vec<_> = shared.map(|(region, _)| region.clone()).collect();
+            assert!(!shared.is_empty(), "{recipe} never meets a {eaten}");
+            hunters.extend(shared.into_iter().map(|r| (r, recipe.clone())));
+        }
     }
     let quays = hunters.iter().filter(|(r, _)| r.starts_with("cinderwick")).map(|(_, h)| h).collect::<BTreeSet<_>>();
     assert_eq!(quays.len(), 3, "dogs, harpies and young drakes round Cinderwick: {quays:?}");

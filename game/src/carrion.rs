@@ -82,14 +82,34 @@ fn laid(land: &MemoLand, c: &Carrion) -> Place {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Read;
 
-    /// Every animal a pack may be found at has its model, its clip, and lies down in it.
+    fn all() -> impl Iterator<Item = Remains> {
+        let found = &solvane_rules::test_rules().ai.prey.found;
+        found.of.iter().map(|k| Remains { model: k.model.clone(), clip: k.clip.clone() }).chain([found.other.clone()])
+    }
+
+    /// The game stops where one lies that has no such clip.
+    #[test]
+    fn every_kill_has_its_model_and_its_clip() {
+        for of in all() {
+            let mut file = std::fs::File::open(crate::dungeon::landmarks::hewn::file_of(&of).0).unwrap();
+            let mut head = [0u8; 20];
+            file.read_exact(&mut head).unwrap();
+            let mut text = vec![0u8; u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize];
+            file.read_exact(&mut text).unwrap();
+            let glb: serde_json::Value = serde_json::from_slice(&text).unwrap();
+            let clips: Vec<_> = glb["animations"].as_array().unwrap().iter().filter_map(|a| a["name"].as_str()).collect();
+            let there = if of.clip.starts_with("falls ") { clips.iter().any(|c| c.eq_ignore_ascii_case("idle")) } else { clips.contains(&of.clip.as_str()) };
+            assert!(there, "{of:?} has only {clips:?}");
+        }
+    }
+
+    /// Every animal a pack may be found at lies down on the ground.
     #[test]
     #[ignore = "slow: reads whole animal models"]
     fn every_kill_lies_on_its_side() {
-        let found = &solvane_rules::test_rules().ai.prey.found;
-        let all = found.of.iter().map(|k| Remains { model: k.model.clone(), clip: k.clip.clone() }).chain([found.other.clone()]);
-        for remains in all {
+        for remains in all() {
             let parts = remains_of(&remains).unwrap();
             let boxes = parts.iter().map(|p| p.bounds().unwrap());
             let (lo, hi) = boxes.fold((Vec3::INFINITY, Vec3::NEG_INFINITY), |(l, h), (a, b)| (l.min(a), h.max(b)));
