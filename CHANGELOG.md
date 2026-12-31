@@ -11,6 +11,19 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Two sights on the plain: the Glass Company, seven goblins who had just sat down to supper, and the Burning Lens.
 - On some days the Soot Mother's Daughter flies round the mountain, or Slag-Foot goes down to the sea to cool its feet. Five trails, one of them to a basilisk named Mirrorback.
 
+## 1.375 (2026-12-31)
+
+- The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
+  cows throw what stands between their antlers, pale moth-weavers hang webs that only moth dust shows, trees walk at night, and Clan
+  Deep-Vein cuts what it may not.
+- Three places to find there: the Glass-Dew Clearing with its ferns of glass and glowing moss, the Bone-Loom, a laced stump with a light
+  inside, and the Charred Spur, the clan's saw pit. Three named foes, five trails, and on some days a beetle as large as a wagon.
+- For makers: `lod:glass_fern` and `lod:glow_moss` for any small place, `giants` of another kind (`deep_giant`).
+
+## 1.374 (2026-12-31)
+
+- The game starts again: Tallow-Tooth, Kraghold's named wolf, stood in the list twice, once with a pack that no longer lives there. A named beast listed twice now fails a fast test.
+
 ## 1.373 (2026-12-31)
 
 - The Eastern Bloodsteppe lives off its herds now. Wildebeest and antelopes cross the open grass, and lions, hyenas, exiles and Iron Tusk riders follow them, alone or in

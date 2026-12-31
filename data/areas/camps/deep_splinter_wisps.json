@@ -1,0 +1,15 @@
+{
+  "note": "The lights of the Glass-Dew Clearing, by night, two at most.",
+  "id": "deep_splinter_wisps",
+  "name": "Splinter wisps",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "splinter_wisp",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}
