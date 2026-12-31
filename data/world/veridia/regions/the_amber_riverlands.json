@@ -13,11 +13,11 @@
   "life": [
     {
       "recipe": "puma_prowling",
-      "per_km2": 1.8
+      "per_km2": 1.4
     },
     {
       "recipe": "amber_wolves",
-      "per_km2": 3.6
+      "per_km2": 2.6
     },
     {
       "recipe": "bear_roaming",
@@ -33,7 +33,7 @@
     },
     {
       "recipe": "amber_crocodile_bank",
-      "per_km2": 2.6
+      "per_km2": 1.8
     },
     {
       "recipe": "murkwatcher_pond",
@@ -41,7 +41,7 @@
     },
     {
       "recipe": "amber_mist_wraith",
-      "per_km2": 2.6
+      "per_km2": 1.6
     },
     {
       "recipe": "red_briar_camp",
