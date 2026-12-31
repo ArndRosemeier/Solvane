@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Salt Loom near Solkara is a new cave. The pilots spun their sounding line there; now spiders sit under its roof on
+  glittering threads and drop on whoever stands below. It has a rope walk, a great loom of silk with ships' bells in it, a
+  hidden way round the rope walk, and two more hidden rooms.
+- Rath Three-Knots warns you to look up.
+
 ## 1.148 (2026-12-31)
 
 - Nothing changes in the game. A fast test that had grown slow with the Low Shift has a small cave of its own.

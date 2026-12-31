@@ -244,10 +244,13 @@ fn curtain(k: &mut Works, room: &Room, m: &mut Mesh, c: Vec3, size: f32, torn: f
     let u = side * size;
     let v = (Y - look * 0.2).normalize() * size * 0.9;
     web(m, c, [u, v], 1.2, torn, &mut k.rng)?;
-    for (s, up) in [(1., 0.7), (1., -0.1), (-1., 0.7), (-1., -0.1), (0.1, 1.)] {
-        let dir = (side * s + Y * up + look * 0.35).normalize();
-        if let Some(hit) = room.wall(c, dir, 9.) {
-            strand(m, c + dir * size, hit + dir * 0.2, 0.08, 0.014)?;
+    // Tied from its hub outward, so that every tie lies on the web.
+    for turn in [-0.06f32, 0.1, 0.25, 0.4, 0.56] {
+        let (sin, cos) = (turn * TAU).sin_cos();
+        let out = (u * cos + v * sin).normalize();
+        let dir = (out + look * 0.35).normalize();
+        if let Some(hit) = room.wall(c, dir, 12.) {
+            strand(m, c, hit + dir * 0.2, 0.05, 0.014)?;
         }
     }
     Ok(c)
@@ -368,6 +371,7 @@ fn great_loom(k: &mut Works) -> EngineResult<()> {
         }
     }
     // Her own web hangs at the pillar, over the place where she sits.
+    strand(&mut lines, pillar + Vec3::new(0., 6.4, 2.55), pillar + Vec3::new(0., 7., 1.2), 0., 0.03)?;
     web(&mut lines, pillar + Vec3::new(0., 6.4, 2.55), [X * 2.6, (Y + Z * 0.15).normalize() * 2.5], 1.25, 0.04, &mut k.rng)?;
     for (x, z) in [(-7.5, 5.2), (8.2, 3.4), (-9.6, -2.), (5.6, 7.6)] {
         let top = Vec3::new(x, roof_over(&room, x, z), z);
