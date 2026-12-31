@@ -837,6 +837,17 @@ mod starter_ring_tests {
 mod tests {
     use super::*;
 
+    /// What stops the game at loading, said before a merge: who made a trail lives there, and the
+    /// beast at its end stands nowhere else.
+    #[test]
+    fn whoever_left_a_trail_lives_there_and_only_once() {
+        let data = solvane_base::repo::data();
+        let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+        let life = LifeData::load(&data, &map).unwrap();
+        let rares = load_rares(&data, "veridia").unwrap();
+        assert_eq!(check_trails(&life, &rares, solvane_rules::test_rules()), Ok(()));
+    }
+
     #[test]
     fn only_a_humanoid_carries_a_lantern() {
         let with = |creature: &str| {

@@ -18,7 +18,6 @@
     "always"
   ],
   "prey": [
-    "razorback_boar",
-    "wild_rabbit"
+    "razorback_boar"
   ]
 }

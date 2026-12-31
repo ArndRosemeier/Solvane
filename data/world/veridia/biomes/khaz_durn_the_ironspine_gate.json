@@ -51,12 +51,8 @@
     ]
   },
   "relief": {
-    "rugged": {"slope": [0.188, 0.552], "share": 0.85, "patch_m": 260, "crag_m": [7, 30], "bed_m": 5, "hard": 0.35, "strike_deg": 20, "dip": 0.08, "ridges": 0.6, "slabs": 0.35},
-    "crags_m": [
-      65,
-      64,
-      78
-    ],
+    "rugged": {"slope": [0.188, 0.552], "share": 0.4, "patch_m": 260, "crag_m": [6, 18], "bed_m": 5, "hard": 0.35, "strike_deg": 20, "dip": 0.08, "ridges": 0.6, "slabs": 0.35},
+    "crags_m": [170, 45, 78],
     "swell_m": 3.7,
     "swell_scale_m": 147.0,
     "knoll_m": 2.1,

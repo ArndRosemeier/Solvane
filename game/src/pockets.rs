@@ -51,6 +51,9 @@ const INSPECT_WRAP_CHARS: usize = 44;
 const INSPECT_LINE_PX: f32 = 26.0;
 /// Draw distance (m) for `.glb` pocket props & wayfinding fixtures.
 const PROP_SEEN_M: f32 = 240.0;
+/// A prop this high is a landmark one walks towards, and is drawn from farther off (m).
+const TALL_PROP_M: f32 = 4.0;
+const TALL_PROP_SEEN_M: f32 = 800.0;
 
 /// Directory holding Solvane's static `.glb` props (`game/assets/props`).
 pub fn props_dir() -> PathBuf {
@@ -107,6 +110,8 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("goblin_scrap_pile", "pockets/prop_goblin_scrap_pile.glb"),
     ("highland_shrine_altar", "pockets/prop_highland_shrine_altar.glb"),
     ("contested_pillar", "pockets/prop_contested_pillar.glb"),
+    ("lamp_tree", "pockets/prop_lamp_tree.glb"),
+    ("dwarf_beacon", "pockets/prop_dwarf_beacon.glb"),
     ("campfire_ring", "pockets/prop_campfire_ring.glb"),
     ("camp_banner", "pockets/prop_camp_banner.glb"),
     ("tent_canvas", "pockets/prop_tent_canvas.glb"),
@@ -875,6 +880,12 @@ struct AnomalySite {
     last_boost: f32,
 }
 
+/// From how far one sees a prop of these pieces: a tall one stands out over the land.
+fn prop_seen_m(parts: &[PreparedMesh]) -> f32 {
+    let top = parts.iter().flat_map(|p| &p.built().positions).map(|p| p.y).fold(0.0, f32::max);
+    if top >= TALL_PROP_M { TALL_PROP_SEEN_M } else { PROP_SEEN_M }
+}
+
 /// Batches instanced LOD placements across all pockets and wayfinding fixtures
 /// so every shared `.glb` submesh, rock, and vegetation variant is spawned ONCE.
 #[derive(Default)]
@@ -933,8 +944,9 @@ impl InstanceBatch {
                     }
                 }
             } else {
+                let seen_m = prop_seen_m(parts);
                 for part in parts {
-                    let id = world.spawn_lod_prepared(vec![(part.clone(), PROP_SEEN_M)])?;
+                    let id = world.spawn_lod_prepared(vec![(part.clone(), seen_m)])?;
                     name_model(world, id, name)?;
                     world.set_lod_places(id, &places)?;
                 }
