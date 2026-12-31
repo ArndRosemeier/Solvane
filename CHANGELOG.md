@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.215 (2026-12-31)
+
+- **The Rustworks** in the Underways (level 8 to 12) are at work again. Boiler hands walk their rounds, others wait in iron stalls among dead ones,
+  and in every big hall hangs a bell that hears a fight and calls the next machine. Break the bell first, or take the fight elsewhere.
+  Drop hammers, a furnace, steam that hurts machines more than you, and Rivetjaw with a crew of its own. Three hidden rooms, one with a way past two halls.
+  Ways in: the abandoned factory in Cinderwick, or down through the cellars of the inn.
+- For makers: alarm bells (`rings`, docs/dungeons/nests.md), machines and works props made without any image-to-3D service.
+
 ## 1.214 (2026-12-31)
 
 - The lower Hollow Sun after its first pictures: the clock's stone weights hang on chains, pipes sweat on the walls, great wheels run half sunk in the
