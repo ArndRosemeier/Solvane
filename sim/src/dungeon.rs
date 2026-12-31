@@ -4,6 +4,7 @@
 use crate::groups::{each, party, tally};
 use crate::Args;
 use serde::Deserialize;
+use solvane_rules::data::Rank;
 use solvane_rules::{Foe, FoeKind, Rules, Simulation, Skirmish};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -12,6 +13,22 @@ use std::time::Instant;
 /// One or two enemies are an ordinary fight, more an exception
 /// (docs/dungeons/PRINCIPLES.md, 5).
 const ORDINARY: usize = 2;
+
+/// How a group is judged.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Kind {
+    /// One enemy or a pair, no veteran among them: everybody should win it.
+    Ordinary,
+    /// A veteran is a place's hard fight, met on purpose.
+    Veteran,
+    Many,
+}
+
+const KINDS: [(Kind, &str); 3] = [
+    (Kind::Ordinary, "Ordinary fights, one enemy or a pair"),
+    (Kind::Veteran, "Hard fights, a veteran alone or with one more"),
+    (Kind::Many, "Exceptions, three enemies or more"),
+];
 
 #[derive(Deserialize)]
 struct Place {
@@ -82,6 +99,18 @@ struct Group {
 impl Group {
     fn top(&self) -> u32 {
         self.mobs.iter().map(|m| m.1).max().unwrap_or(1)
+    }
+    fn kind(&self, rules: &Rules) -> Kind {
+        let veteran = |m: &(String, u32)| rules.creature(&m.0).is_ok_and(|c| c.rank >= Rank::Veteran);
+        match self.mobs.len() {
+            n if n > ORDINARY => Kind::Many,
+            _ if self.mobs.iter().any(veteran) => Kind::Veteran,
+            _ => Kind::Ordinary,
+        }
+    }
+    /// Whether steel alone passes through one of them.
+    fn needs_magic(&self, rules: &Rules) -> bool {
+        self.mobs.iter().any(|m| rules.creature(&m.0).is_ok_and(|c| rules.family(&c.family).is_ok_and(|f| f.needs_magic)))
     }
     fn says(&self) -> String {
         let mobs: Vec<String> = self.mobs.iter().map(|(id, l)| format!("{id} L{l}")).collect();
@@ -185,28 +214,34 @@ pub fn check(rules: &Rules, args: &Args, id: &str, level: Option<u32>, started: 
     let wins = wins.into_iter().collect::<Result<Vec<f64>, String>>()?;
 
     let mut lost = vec![0; classes.len()];
-    let mut failed = [0, 0];
-    let heads = ["Ordinary fights, one enemy or a pair", "Exceptions, three enemies or more"];
-    for (more, head) in heads.iter().enumerate() {
-        let of: Vec<usize> = (0..groups.len()).filter(|&g| (groups[g].mobs.len() > ORDINARY) == (more == 1)).collect();
+    let (mut failed, mut ordinary) = (0, 0);
+    for (kind, head) in KINDS {
+        let of: Vec<usize> = (0..groups.len()).filter(|&g| groups[g].kind(rules) == kind).collect();
         println!("{head}: {} different", of.len());
+        let mut hard = 0;
         for &g in &of {
             let row = &wins[g * classes.len()..][..classes.len()];
             let who: Vec<String> = (classes.iter().zip(row).enumerate())
                 .filter(|(_, (_, w))| **w < sim.check.wins)
                 .map(|(c, (class, w))| {
-                    lost[c] += usize::from(more == 0);
+                    lost[c] += usize::from(kind == Kind::Ordinary);
                     format!("{class} {:.0}%", w * 100.0)
                 })
                 .collect();
             if !who.is_empty() {
-                failed[more] += 1;
-                println!("  {}\n      at level {}: {}", groups[g].says(), level.unwrap_or(groups[g].top()), who.join(", "));
+                hard += 1;
+                let group = &groups[g];
+                println!("  {}\n      at level {}: {}", group.says(), level.unwrap_or(group.top()), who.join(", "));
+                if group.needs_magic(rules) {
+                    println!("      (only magic weapons, spells and pets hurt one of them)");
+                }
             }
         }
-        println!("  {} of {} are won by every class in {:.0}% of the fights or more\n", of.len() - failed[more], of.len(), sim.check.wins * 100.0);
+        println!("  {} of {} are won by every class in {:.0}% of the fights or more\n", of.len() - hard, of.len(), sim.check.wins * 100.0);
+        if kind == Kind::Ordinary {
+            (failed, ordinary) = (hard, of.len());
+        }
     }
-    let ordinary = groups.iter().filter(|g| g.mobs.len() <= ORDINARY).count();
     let by_class: Vec<String> = classes.iter().zip(&lost).map(|(c, n)| format!("{c} {n}")).collect();
     println!("Ordinary fights each class fails, of {ordinary}: {}", by_class.join(", "));
     if !bosses.is_empty() {
@@ -214,7 +249,7 @@ pub fn check(rules: &Rules, args: &Args, id: &str, level: Option<u32>, started: 
         bosses.iter().for_each(|g| println!("  {}", g.says()));
     }
     println!("({} hands, {} fights each, {:.1} s)", args.hands(&sim), sim.check.fights, started.elapsed().as_secs_f64());
-    match failed[0] {
+    match failed {
         0 => Ok(()),
         n => Err(format!("{id}: {n} of {ordinary} ordinary fights are too hard for somebody alone")),
     }
@@ -247,6 +282,20 @@ mod tests {
             }
         }
         assert!(groups(rules, data, "nowhere").is_err());
+    }
+
+    #[test]
+    fn a_veteran_is_no_ordinary_fight() {
+        let rules = solvane_rules::test_rules();
+        let kind = |mobs: &[&str]| {
+            let mobs = mobs.iter().map(|m| (m.to_string(), 20)).collect();
+            let group = Group { mobs, places: Vec::new() };
+            (group.kind(rules), group.needs_magic(rules))
+        };
+        assert_eq!(kind(&["frost_giant"]), (Kind::Ordinary, false));
+        assert_eq!(kind(&["mist_wraith", "frost_giant"]), (Kind::Ordinary, true));
+        assert_eq!(kind(&["door_mimic", "frost_giant"]), (Kind::Veteran, false));
+        assert_eq!(kind(&["door_mimic", "frost_giant", "frost_giant"]), (Kind::Many, false));
     }
 
     #[test]
