@@ -97,7 +97,7 @@ fn store(k: &mut Works) -> EngineResult<()> {
 }
 
 /// A lantern on a chain from the vault, its flame `y` over the floor.
-fn lantern(m: &mut Casting, room: &Room, foot: Vec3, y: f32) -> EngineResult<()> {
+pub(super) fn lantern(m: &mut Casting, room: &Room, foot: Vec3, y: f32) -> EngineResult<()> {
     let p = foot + Y * y;
     m.chain(foot + Y * (roof_over(room, foot.x, foot.z) + 0.1), p + Y * 0.4, 0.1, old_iron())?;
     for dy in [-0.24, 0.18] {

@@ -116,3 +116,29 @@ fn the_monster_density_decides_how_many_hang_there() {
     let count = |d| cave(d, vec![some()]).0.camp_mobs.values().flatten().count();
     assert_eq!((count(Population::Low), count(Population::Normal), count(Population::High)), (1, 1, 2));
 }
+
+#[test]
+fn a_statue_wakes_for_whoever_comes_near_and_is_stone_again_in_its_place() {
+    let guard = serde_json::json!([{"creature": "lens_ward", "level": 10, "statue": 4, "yaw_deg": 70}]);
+    let (mut h, who) = cave(Population::Low, vec![camp("hall", 0., guard)]);
+    let unit = mob(&h, "hall").unit;
+    assert!(h.waits_unnoticed(who, mob(&h, "hall")));
+    h.put_player(who, [6., 0., 0.], 0.);
+    run(&mut h, 2.);
+    assert!(mob(&h, "hall").hangs_up() && !h.fight.unit(unit).engaged());
+    h.put_player(who, [3., 0., 0.], 0.);
+    run(&mut h, 0.2);
+    assert!(!mob(&h, "hall").hangs_up() && h.fight.unit(unit).engaged());
+    assert!(h.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { by, word: CrewWord::Wakes } if by == unit)));
+    h.put_player(who, [9., 0., 0.], 0.);
+    run(&mut h, 1.);
+    assert!(flat::dist(mob(&h, "hall").feet, [0.; 3]) < 0.1, "it is not awake yet");
+    run(&mut h, 3.);
+    assert!(mob(&h, "hall").feet[0] > 1., "then it comes");
+    let foe = h.player(who).unwrap().unit;
+    h.fight.set_aggro_off(foe, true);
+    h.put_player(who, [30., 0., 0.], 0.);
+    run(&mut h, 25.);
+    let m = mob(&h, "hall");
+    assert!(m.hangs_up() && flat::dist(m.feet, m.home) < HOME_M && (m.yaw_deg - 70.).abs() < 1., "{m:?}");
+}

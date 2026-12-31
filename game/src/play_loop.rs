@@ -40,8 +40,8 @@ impl MobBody {
         let at = place.position.to_array();
         let place = self.rungs.hangs(place, size[0], self.afloat.pitch_deg());
         let place = match hangs {
-            Some(h) => self.hung.pose(world, threads, ai, (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?,
-            None => place,
+            Some(h) if !h.statue => self.hung.pose(world, threads, ai, (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?,
+            _ => place,
         };
         world.set_place(self.entity, place)
     }

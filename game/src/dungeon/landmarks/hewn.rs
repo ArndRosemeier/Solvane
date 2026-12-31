@@ -515,6 +515,7 @@ mod tests {
                 "crocodile_bend_sinkhole",
                 "emberweb_rift",
                 "griffin_shelf",
+                "hollow_sun",
                 "low_shift",
                 "mist_ferry_cellars",
                 "quarry_of_ur_korrath",

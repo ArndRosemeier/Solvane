@@ -44,7 +44,7 @@
     "behind_wall": 0.5,
     "fades_s": 8,
     "group_m": 60,
-    "note": "Enemies. `by_height`: [height in m, metres at which ordinary cunning notices it], the first guess; `families` multiplies it for quiet or loud kinds. Under the open sky by day everything carries `daylight` times as far. `lurkers` hide while they stand still and are noticed only from these metres, whatever their size; they alone may surprise. `hanging`: the same for whoever waits under a roof (`hangs` in an encounters file). Anybody else is noticed at `before_it_notices` times the distance from which it would notice an unlit player, at the least. `behind_wall`: heard but not seen, that share of the distance, and only a vague mark. What slips away leaves a mark that fades over `fades_s` seconds. The best eyes within `group_m` metres count for everyone."
+    "note": "Enemies. `by_height`: [height in m, metres at which ordinary cunning notices it], the first guess; `families` multiplies it for quiet or loud kinds. Under the open sky by day everything carries `daylight` times as far. `lurkers` hide while they stand still and are noticed only from these metres, whatever their size; they alone may surprise. `hanging`: the same for whoever waits under a roof or as a statue (`hangs`, `statue` in an encounters file). Anybody else is noticed at `before_it_notices` times the distance from which it would notice an unlit player, at the least. `behind_wall`: heard but not seen, that share of the distance, and only a vague mark. What slips away leaves a mark that fades over `fades_s` seconds. The best eyes within `group_m` metres count for everyone."
   },
   "senses": {
     "tracking": { "tags": ["animal"], "metres": 100, "skill": "tracking", "underground": false },

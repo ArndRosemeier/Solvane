@@ -82,6 +82,7 @@ with their mist and glowing eyes as `volumes` beside it.
 | `creature_veil_master_smith.glb` | veil_master_smith | AssetGenerator, `specs/creature_veil_master_smith.json`, built 2026-12-25 (PR 321) |
 | `creature_veil_chain_keeper.glb` | veil_chain_keeper, veil_link_whelp | AssetGenerator, `specs/creature_veil_chain_keeper.json`, built 2026-12-25 (PR 321) |
 | `creature_veil_forge_hand.glb` | veil_forge_hand | AssetGenerator, `specs/creature_veil_forge_hand.json`, built 2026-12-25 (PR 321) |
+| `creature_sun_guard.glb` | lens_ward | AssetGenerator spec written by `tools/props/sun_guard.py`, built 2026-12-31. Clips Perch (it stands like a statue) and Wake. The same figure without life: `props/sun/guard_statue.glb` |
 
 ## Casting clips
 

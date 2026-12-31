@@ -1594,7 +1594,7 @@ impl CreatureModels {
             }
         }
         if let Some(a) = &ml.awakening {
-            for wing in &a.wings {
+            for wing in a.wings.iter().flatten() {
                 if !model.skeleton.joint_names.contains(wing) {
                     return Err(bad(format!("creature model {id} has no joint {wing}")));
                 }
