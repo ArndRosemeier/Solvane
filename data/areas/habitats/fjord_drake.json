@@ -19,5 +19,8 @@
   "active": [
     "always"
   ],
-  "resident_chance": 0.6
+  "resident_chance": 0.6,
+  "prey": [
+    "rime_goat"
+  ]
 }
