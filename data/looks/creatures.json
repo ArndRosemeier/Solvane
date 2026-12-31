@@ -853,7 +853,7 @@
     "mud_blister": {"models": ["mud-blister"]},
     "loose_wall": {"models": ["loose-wall"]},
     "alarm_bell": {"models": ["alarm-bell"]},
-    "slag_crust": {"models": ["slag-crust"]},
+    "hot_slag": {"models": ["slag-crust"]},
     "wall_panel": {"models": ["wall-panel"]},
     "assay_weigh_master": {"models": ["assay-weigh-master"]},
     "assay_knocker": {"models": ["assay-knocker"]},

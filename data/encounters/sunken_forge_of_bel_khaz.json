@@ -60,14 +60,14 @@
       "at_loss": {"do": "hold"}}
   ],
   "nests": [
-    {"id": "khaz_crust_main", "name": "Hot slag", "source": "slag_crust", "level": 22, "at": [9803.69, 102.6, -76.99], "yaw_deg": 184, "wakes_m": 8, "broods": [[{"creature": "flame_elemental", "level": 22, "at": [-0.19, -2.99], "yaw_deg": 4}]]},
-    {"id": "khaz_crust_rail", "name": "Hot slag", "source": "slag_crust", "level": 23, "at": [9769.89, 97, 4.37], "yaw_deg": 347, "wakes_m": 8, "broods": [[{"creature": "flame_elemental", "level": 23, "at": [-0.67, 2.92], "yaw_deg": 167}]]},
-    {"id": "khaz_crust_ladle", "name": "Hot slag", "source": "slag_crust", "level": 25, "at": [9886.69, 84.5, 36.0], "yaw_deg": 281, "wakes_m": 8, "broods": [[{"creature": "slag_golem", "level": 25, "at": [-2.95, 0.55], "yaw_deg": 101}]]},
-    {"id": "khaz_crust_bucket", "name": "Hot slag", "source": "slag_crust", "level": 27, "at": [9820.05, 58.5, 95.9], "yaw_deg": 203, "wakes_m": 8, "broods": [[{"creature": "flame_elemental", "level": 27, "at": [-1.17, -2.76], "yaw_deg": 23}]]},
-    {"id": "khaz_crust_lip", "name": "Hot slag", "source": "slag_crust", "level": 24, "at": [9866.91, 92.2, -7.82], "yaw_deg": 170, "from": "normal", "wakes_m": 8, "broods": [[{"creature": "young_lava_drake", "level": 24, "at": [0.51, -2.96], "yaw_deg": 350}]]},
-    {"id": "khaz_crust_hammer", "name": "Hot slag", "source": "slag_crust", "level": 28, "at": [9885.05, 46.1, 106.4], "yaw_deg": 175, "from": "normal", "wakes_m": 8, "broods": [[{"creature": "slag_golem", "level": 28, "at": [0.27, -2.99], "yaw_deg": 355}]]},
-    {"id": "khaz_crust_gallery", "name": "Hot slag", "source": "slag_crust", "level": 23, "at": [9764.67, 99.6, -23.77], "yaw_deg": 199, "from": "high", "wakes_m": 8, "broods": [[{"creature": "slag_golem", "level": 23, "at": [-1.0, -2.83], "yaw_deg": 19}]]},
-    {"id": "khaz_crust_ramp", "name": "Hot slag", "source": "slag_crust", "level": 26, "at": [9782.81, 69, 71.57], "yaw_deg": 243, "from": "high", "wakes_m": 8, "broods": [[{"creature": "flame_elemental", "level": 26, "at": [-2.67, -1.37], "yaw_deg": 63}]]}
+    {"id": "khaz_crust_main", "name": "Hot slag", "source": "hot_slag", "level": 22, "at": [9803.69, 102.6, -76.99], "yaw_deg": 184, "wakes_m": 8, "broods": [[{"creature": "flame_elemental", "level": 22, "at": [-0.19, -2.99], "yaw_deg": 4}]]},
+    {"id": "khaz_crust_rail", "name": "Hot slag", "source": "hot_slag", "level": 23, "at": [9769.89, 97, 4.37], "yaw_deg": 347, "wakes_m": 8, "broods": [[{"creature": "flame_elemental", "level": 23, "at": [-0.67, 2.92], "yaw_deg": 167}]]},
+    {"id": "khaz_crust_ladle", "name": "Hot slag", "source": "hot_slag", "level": 25, "at": [9886.69, 84.5, 36.0], "yaw_deg": 281, "wakes_m": 8, "broods": [[{"creature": "slag_golem", "level": 25, "at": [-2.95, 0.55], "yaw_deg": 101}]]},
+    {"id": "khaz_crust_bucket", "name": "Hot slag", "source": "hot_slag", "level": 27, "at": [9820.05, 58.5, 95.9], "yaw_deg": 203, "wakes_m": 8, "broods": [[{"creature": "flame_elemental", "level": 27, "at": [-1.17, -2.76], "yaw_deg": 23}]]},
+    {"id": "khaz_crust_lip", "name": "Hot slag", "source": "hot_slag", "level": 24, "at": [9866.91, 92.2, -7.82], "yaw_deg": 170, "from": "normal", "wakes_m": 8, "broods": [[{"creature": "young_lava_drake", "level": 24, "at": [0.51, -2.96], "yaw_deg": 350}]]},
+    {"id": "khaz_crust_hammer", "name": "Hot slag", "source": "hot_slag", "level": 28, "at": [9885.05, 46.1, 106.4], "yaw_deg": 175, "from": "normal", "wakes_m": 8, "broods": [[{"creature": "slag_golem", "level": 28, "at": [0.27, -2.99], "yaw_deg": 355}]]},
+    {"id": "khaz_crust_gallery", "name": "Hot slag", "source": "hot_slag", "level": 23, "at": [9764.67, 99.6, -23.77], "yaw_deg": 199, "from": "high", "wakes_m": 8, "broods": [[{"creature": "slag_golem", "level": 23, "at": [-1.0, -2.83], "yaw_deg": 19}]]},
+    {"id": "khaz_crust_ramp", "name": "Hot slag", "source": "hot_slag", "level": 26, "at": [9782.81, 69, 71.57], "yaw_deg": 243, "from": "high", "wakes_m": 8, "broods": [[{"creature": "flame_elemental", "level": 26, "at": [-2.67, -1.37], "yaw_deg": 63}]]}
   ],
   "sides": [
     {"name": "the goblins", "camps": ["khaz_scrappers", "khaz_cable", "khaz_brake", "khaz_sluicers", "khaz_foreman", "khaz_crib", "khaz_skim"], "apart": ["khaz_cable", "khaz_brake", "khaz_foreman", "khaz_crib", "khaz_skim"], "may_lose": 3},
