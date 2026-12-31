@@ -417,6 +417,18 @@
     "idle_smell_air": ""
    }
   },
+  "leopard": {
+   "clips": {
+    "Idle": "",
+    "Idle_2": "",
+    "Walk-IP": "Walk",
+    "Run-IP": "Run",
+    "Attack_Legs_02-IP": "Attack",
+    "Attack_Head_02-IP": "Bite",
+    "Death_Stand_Left-IP1": "Death",
+    "Lying_02-IP": "Lying"
+   }
+  },
   "black-bear": {
    "clips": {
     "Idle": "",

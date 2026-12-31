@@ -1,0 +1,30 @@
+{
+  "note": "White wolves come down off the snow when the light goes, alone or two together.",
+  "homes": {
+    "wood_edge": 1.0,
+    "meadow": 0.7,
+    "wood": 0.5,
+    "glade": 0.6,
+    "boulder_field": 0.5
+  },
+  "avoids": {
+    "town": 180,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 200,
+  "way": "pack",
+  "active": [
+    "dusk",
+    "night",
+    "dawn"
+  ],
+  "resident_chance": 0.85,
+  "prey": [
+    "red_deer_hind"
+  ]
+}
