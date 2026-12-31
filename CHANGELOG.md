@@ -13,6 +13,11 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - On some days the Ox-Thief flies round, a griffin as big as a barn, or a whole spear band comes up at once. Five trails, one of them to Grand Cru, the last bull of the wine terraces, who has found the cellar.
 - Both places, outcrops and a cairn belong to somebody else from day to day, and there is treasure to find now.
 
+## 1.395 (2026-12-31)
+
+- The Soot-Glass Caldera is black now: flows of real glass that shine, without the orange haze that hid them. By night whatever burns is mirrored in the ground. The Glass Company are black glass too, and no longer tin.
+- For makers: the picture tool `continent` stands on the game's own land in every view, so it shows the camps the game has.
+
 ## 1.394 (2026-12-31)
 
 - Not from Here, the wave that Lost Property of the Veil-Scarred Basin sends out, can be seen coming: it is shadow now and has a look.
