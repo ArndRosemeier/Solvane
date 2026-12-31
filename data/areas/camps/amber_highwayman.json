@@ -1,0 +1,30 @@
+{
+  "note": "A highwayman on his way from one crossing to the next, alone.",
+  "id": "amber_highwayman",
+  "name": "Red-Briar highwayman",
+  "faction": "red_briar_highwaymen",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      55
+    ],
+    "pause_s": [
+      15,
+      35
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "red_briar_highwayman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

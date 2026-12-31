@@ -912,6 +912,16 @@ impl SpellFx {
         self.on_body(world, &name, body)
     }
 
+    /// Something big is on its way up through the open ground at `feet`, or breaks out of it.
+    pub fn from_below(&mut self, world: &mut World, opens: bool, feet: Vec3) -> bool {
+        let Some(name) = self.table.moments.get(if opens { "ground_opens" } else { "ground_knocks" }).cloned() else {
+            return false;
+        };
+        // A play's points are chests, 0.6 of its height over the feet.
+        let chest = feet + Vec3::Y * 0.6;
+        self.play(world, &name, FxPlay::points(chest, chest).height(1.)).is_some()
+    }
+
     /// Something stirs in or comes out of a `source` (`data/fx.json` sources).
     pub fn source(&mut self, world: &mut World, source: &str, opens: bool, body: Body) -> bool {
         let Some(name) = self.table.sources.get(source).map(|s| if opens { &s.opens } else { &s.stirs }).cloned() else {

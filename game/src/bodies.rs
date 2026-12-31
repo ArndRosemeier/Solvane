@@ -27,6 +27,7 @@ pub mod climbs;
 #[cfg(test)]
 mod footing;
 mod gets_up;
+pub use gets_up::first_seen;
 #[cfg(test)]
 mod unrest;
 pub mod tilt;

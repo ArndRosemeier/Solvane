@@ -438,11 +438,13 @@
   "person_fall": "combat/body_fall",
   "treads": {
     "noontide": {"set": "step/giant", "stride_m": 2.4, "shakes_m": 90},
+    "windfall": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
     "walking_hive": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 110},
     "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
     "great_borer": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 80},
     "great_drake": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 60},
     "breakgate": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 60},
+    "broken_tusk": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 110},
     "old_slough": {"set": "step/giant", "stride_m": 2.8, "shakes_m": 110},
     "old_ironhide": {"set": "step/giant", "stride_m": 2.6, "shakes_m": 100}
   },
