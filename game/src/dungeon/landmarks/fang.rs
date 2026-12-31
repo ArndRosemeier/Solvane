@@ -6,8 +6,9 @@ use solvane_areas::{dungeon::Terraces, noise::Rng};
 
 mod current;
 mod procession;
+mod skins;
 mod temple;
-pub(crate) use current::material;
+pub(crate) use current::{column, material, DRAWN_M, FROM_M};
 const fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
 }
@@ -26,7 +27,7 @@ pub(in crate::dungeon) fn prepare(
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
-) -> EngineResult<(Live, Vec<super::Bed>)> {
+) -> EngineResult<Art> {
     let t = w
         .file()
         .terraces
@@ -48,10 +49,13 @@ pub(in crate::dungeon) fn prepare(
     weather::ruin().apply_scaled(&mut m.stone, 5.3)?;
     weather::metal().apply_scaled(&mut m.bronze, 2.4)?;
     weather::canvas().apply_scaled(&mut m.enamel, 1.8)?;
-    let beds = m.beds.iter().map(|&(at, r)| (site.position + at, r)).collect();
+    let beds: Vec<_> = m.beds.iter().map(|&(at, r)| (site.position + at, r)).collect();
     m.publish(vec![site], batches, lamps, solids)?;
+    let mut art = skins::prepare(super::works::Works::new(w, "serpent_wall", 3., batches, lamps, solids))?;
     let flow = Live { mesh: flow.prepare(), at: site, name: "reverse current", material: material() };
-    Ok((flow, beds))
+    art.live.push(flow);
+    art.beds.extend(beds);
+    Ok(art)
 }
 
 // Recess every other course and break the joints. Leave the two climbs,

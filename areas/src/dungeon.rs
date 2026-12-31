@@ -563,6 +563,8 @@ pub struct Warren {
     /// each filled on the first question that needs it.
     floods: Vec<flood::Water>,
     lava: Vec<melt::Lava>,
+    /// The boxes of [`Warren::linings`], worked out on the first question.
+    linings: std::sync::OnceLock<Vec<(String, [f32; 3], [f32; 3])>>,
 }
 
 /// Wall roughness (metres) and how deep the floor noise goes.
@@ -754,6 +756,7 @@ impl Warren {
             max,
             floods,
             lava,
+            linings: Default::default(),
         };
         warren.check_landings()?;
         warren.check_people()?;
@@ -779,19 +782,27 @@ impl Warren {
     /// What it is lined with, by name, and where: the whole place first, then
     /// what has a stone of its own (the last box that holds a point wins).
     pub fn linings(&self) -> Vec<(&str, [f32; 3], [f32; 3])> {
+        self.lined().iter().map(|(n, lo, hi)| (n.as_str(), *lo, *hi)).collect()
+    }
+
+    fn lined(&self) -> &[(String, [f32; 3], [f32; 3])] {
+        self.linings.get_or_init(|| self.line())
+    }
+
+    fn line(&self) -> Vec<(String, [f32; 3], [f32; 3])> {
         let mut top = self.max;
         if let Some(p) = &self.file.pit {
             top[1] = top[1].max(p.top());
         }
         let whole = self.file.lining.as_deref().map(|name| (name, self.min, top));
         let own = lining::boxes(&self.file, self.pieces.iter().map(|pc| (pc.min, pc.max)));
-        whole.into_iter().chain(own).collect()
+        whole.into_iter().chain(own).map(|(n, lo, hi)| (n.to_owned(), lo, hi)).collect()
     }
 
     /// The lining of the place `p`, if it has one.
     pub fn lining_at(&self, p: [f32; 3]) -> Option<&str> {
-        let holds = |(_, min, max): &&(&str, [f32; 3], [f32; 3])| (0..3).all(|a| (min[a]..=max[a]).contains(&p[a]));
-        self.linings().iter().rev().find(holds).map(|l| l.0)
+        let holds = |(_, min, max): &&(String, [f32; 3], [f32; 3])| (0..3).all(|a| (min[a]..=max[a]).contains(&p[a]));
+        self.lined().iter().rev().find(holds).map(|l| l.0.as_str())
     }
 
     /// How far (x, z) is from the nearest carved piece, m on the map (0 over

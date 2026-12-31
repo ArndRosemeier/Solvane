@@ -4294,6 +4294,22 @@
    "take": "nest/opens_panel.t3",
    "mode": "one"
   },
+  "nest/opens_rite_1.ogg": {
+   "seconds": 3.321,
+   "peak_db": -10.0,
+   "rms_db": -22.1,
+   "prompt": "The sound of the air tearing open with one long electric rip in a big stone temple, a deep bronze bowl struck once, then a cold breath rushing out, no voices, no music",
+   "take": "nest/opens_rite.t1",
+   "mode": "one"
+  },
+  "nest/opens_rite_2.ogg": {
+   "seconds": 3.4,
+   "peak_db": -5.8,
+   "rms_db": -20.4,
+   "prompt": "The sound of the air tearing open with one long electric rip in a big stone temple, a deep bronze bowl struck once, then a cold breath rushing out, no voices, no music",
+   "take": "nest/opens_rite.t2",
+   "mode": "one"
+  },
   "nest/opens_sac_1.ogg": {
    "seconds": 1.6,
    "peak_db": -11.4,
@@ -4428,6 +4444,22 @@
    "rms_db": -32.3,
    "prompt": "The sound of in an old manor house somebody scratches and knocks behind the oak panelling of a wall, soft hurried footsteps inside the wall, three muffled knocks, a wooden latch rattling, growing nearer, no voices, no music",
    "take": "nest/stirs_panel.t2",
+   "mode": "one"
+  },
+  "nest/stirs_rite_1.ogg": {
+   "seconds": 5.5,
+   "peak_db": -9.9,
+   "rms_db": -24.2,
+   "prompt": "The sound of three low hissing voices begin to chant together in a big stone temple, one long droning vowel that swells, a bronze bowl starting to hum and ring along with it, no words, no voices, no music",
+   "take": "nest/stirs_rite.t1",
+   "mode": "one"
+  },
+  "nest/stirs_rite_2.ogg": {
+   "seconds": 5.5,
+   "peak_db": -9.8,
+   "rms_db": -23.8,
+   "prompt": "The sound of three low hissing voices begin to chant together in a big stone temple, one long droning vowel that swells, a bronze bowl starting to hum and ring along with it, no words, no voices, no music",
+   "take": "nest/stirs_rite.t2",
    "mode": "one"
   },
   "nest/stirs_sac_1.ogg": {
