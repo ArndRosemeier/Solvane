@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.361 (2026-12-31)
+
+- The drowned of Cinderwick also walk round the Slag Tooth, where the land is most dangerous: up to level 15.
+
 ## 1.360 (2026-12-31)
 
 - The golden wood round Vael-Root, second part. Some of its giants are tapped: rows of taps in the bark, amber running down from them in long shining threads. Under one of them lies a new
