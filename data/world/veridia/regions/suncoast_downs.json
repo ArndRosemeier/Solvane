@@ -98,6 +98,7 @@
       "who": [
         {
           "recipe": "cliff_bandit_lurkers",
+          "sign": "robbers",
           "weight": 3,
           "active": [
             "day"
@@ -105,6 +106,7 @@
         },
         {
           "recipe": "barrow_skeletons",
+          "sign": "the_dead",
           "weight": 3
         }
       ],
@@ -120,14 +122,17 @@
       "who": [
         {
           "recipe": "barrow_skeletons",
+          "sign": "the_dead",
           "weight": 3
         },
         {
           "recipe": "grave_wisps",
+          "sign": "the_dead",
           "weight": 2
         },
         {
           "recipe": "cliff_bandit_lurkers",
+          "sign": "robbers",
           "weight": 1,
           "active": [
             "day"
@@ -146,10 +151,12 @@
       "who": [
         {
           "recipe": "downs_harpies",
+          "sign": "beasts",
           "weight": 4
         },
         {
           "recipe": "downs_wolves",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "night"
@@ -165,6 +172,7 @@
       "who": [
         {
           "recipe": "cliff_bandit_lurkers",
+          "sign": "robbers",
           "weight": 3,
           "active": [
             "day"
@@ -172,10 +180,12 @@
         },
         {
           "recipe": "barrow_skeletons",
+          "sign": "the_dead",
           "weight": 3
         },
         {
           "recipe": "downs_rats",
+          "sign": "vermin",
           "weight": 1
         }
       ],
@@ -188,10 +198,12 @@
       "who": [
         {
           "recipe": "downs_harpies",
+          "sign": "beasts",
           "weight": 3
         },
         {
           "recipe": "downs_wolves",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "night"
@@ -207,10 +219,12 @@
       "who": [
         {
           "recipe": "downs_wolves",
+          "sign": "beasts",
           "weight": 3
         },
         {
           "recipe": "downs_boars",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "day"
@@ -218,6 +232,7 @@
         },
         {
           "recipe": "redjaw_prowl",
+          "sign": "redjaw",
           "weight": 2
         },
         {
@@ -237,6 +252,7 @@
       "who": [
         {
           "recipe": "downs_boars",
+          "sign": "beasts",
           "weight": 3,
           "active": [
             "day"
@@ -244,10 +260,12 @@
         },
         {
           "recipe": "cliff_bandit_lurkers",
+          "sign": "robbers",
           "weight": 2
         },
         {
           "recipe": "downs_wolves",
+          "sign": "beasts",
           "weight": 2
         }
       ],
@@ -260,6 +278,7 @@
       "who": [
         {
           "recipe": "downs_boars",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "day"
@@ -267,10 +286,12 @@
         },
         {
           "recipe": "downs_rats",
+          "sign": "vermin",
           "weight": 1
         },
         {
           "recipe": "downs_wolves",
+          "sign": "beasts",
           "weight": 2,
           "active": [
             "night"
@@ -286,10 +307,12 @@
       "who": [
         {
           "recipe": "barrow_skeletons",
+          "sign": "the_dead",
           "weight": 3
         },
         {
           "recipe": "grave_wisps",
+          "sign": "the_dead",
           "weight": 2
         }
       ],
