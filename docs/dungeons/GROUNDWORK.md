@@ -72,31 +72,11 @@ the ones it cannot reach. Slow is fine; a small one stays among the fast tests.
 - **Use** `data/perception.json` (`bodies.families` for quiet or loud kinds, `bodies.lurkers` for those that lie in wait) and `Host::notices_m(who, base_m, Apparent::Secret)` for a hidden thing; [the spine](../SPINE.md#fights-and-abilities) has the rows. A lit lantern costs nothing yet (`light.lit_mult` in `data/ai.json` is 1.0), because the old dungeons stand too close for more.
 - **Nobody has played** any of it: whether the distances feel right, whether names appear too late, and whether walking without a light is worth it.
 
-## D. Doors with owners, and secrets
+## D. Doors with owners, and secrets (built)
 
-**Today** a door that was opened stays on an append-only list (`opened_fixtures`), so nobody can shut it again. Only bosses
-carry keys. There is no secret door and no shared way to hide anything. [How doors work](doors.md).
-
-**Build for doors**
-- a key on the belt of an ordinary enemy, or of a member of a crew, which is found on the body
-- a bar that can only be moved from one side, and that inhabitants can put back
-- a winch or a bolt right beside its own gate
-- a door that inhabitants use, and shut behind them
-
-**Build for secrets** one kind of thing that any place can have, as data: where it is, its clue, the distance for ordinary
-cunning, and what it opens or gives.
-- The clue is really in the world, and everybody can see it without any interface. Start with footprints that end at a wall,
-  a draught in a cobweb, scratches on the floor, a stone without dirt in its joints, and light through a crack.
-- When the character comes near enough they turn their head to it and it stands out a little. No button for searching, no
-  dice, no message.
-- **A false wall:** looks like its wall, gives way to whoever leans on it, and enemies who know it may use it.
-- Small finds that need no room: a loose stone, a false bottom in a chest, an inscription, a tripwire that raises the alarm.
-- A secret works at once for whoever sees it on their own, whether or not their character noticed it.
-- Found or not is kept per player. An opened wall is open for everybody.
-
-**First slice:** a door that can be shut and barred again.
-
-**Yours:** `host_doors.rs`, `host_shut.rs`, `host_mechanisms.rs`, the fittings of a dungeon file, and a new file for secrets.
+- **There is:** doors that shut and are barred again, that inhabitants use and shut behind them, whose key hangs on an ordinary enemy's belt, or that open by a winch beside them ([doors.md](doors.md)); false walls with five kinds of clue, and small finds without a room: a loose stone, a false bottom, writing, a tripwire ([secrets.md](secrets.md)).
+- **Use it:** `close`, `bar`, `used_by`, `carried_by` and `handle` of a `door`, and a fitting of kind `secret`. A mistake in one stops the game from loading and says which.
+- **Nobody has played yet:** any of it. Tests cover saves, guests and alarms on made-up places. The looks were checked in daylight only, the bar and the winch not even that.
 
 ## E. Trades for enemies (built)
 
