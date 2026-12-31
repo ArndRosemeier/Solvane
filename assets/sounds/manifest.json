@@ -10061,6 +10061,62 @@
    "prompt": "The sound of an old steam automaton breaking down, a spring snaps, gears grind to a halt, iron parts clatter to a stone floor, steam sighs out, no words, no speech, no music",
    "take": "voice/works_death.t2",
    "mode": "one"
+  },
+  "ambience/organ_note_1.ogg": {
+   "seconds": 6.0,
+   "peak_db": -16.4,
+   "rms_db": -26.9,
+   "prompt": "The sound of one huge hollow tree trunk sounding a single long low note by itself in the wind like a giant wooden organ pipe, the breathy tone swells, wavers a little and dies away, outdoors in a still forest, no voices, no melody, no music",
+   "take": "ambience/organ_note.t1",
+   "mode": "one"
+  },
+  "ambience/organ_note_2.ogg": {
+   "seconds": 6.0,
+   "peak_db": -17.0,
+   "rms_db": -26.4,
+   "prompt": "The sound of one huge hollow tree trunk sounding a single long low note by itself in the wind like a giant wooden organ pipe, the breathy tone swells, wavers a little and dies away, outdoors in a still forest, no voices, no melody, no music",
+   "take": "ambience/organ_note.t2",
+   "mode": "one"
+  },
+  "ambience/organ_note_3.ogg": {
+   "seconds": 6.0,
+   "peak_db": -14.4,
+   "rms_db": -24.0,
+   "prompt": "The sound of one huge hollow tree trunk sounding a single long low note by itself in the wind like a giant wooden organ pipe, the breathy tone swells, wavers a little and dies away, outdoors in a still forest, no voices, no melody, no music",
+   "take": "ambience/organ_note.t3",
+   "mode": "one"
+  },
+  "ambience/organ_note_4.ogg": {
+   "seconds": 6.0,
+   "peak_db": -17.7,
+   "rms_db": -24.3,
+   "prompt": "The sound of one huge hollow tree trunk sounding a single long low note by itself in the wind like a giant wooden organ pipe, the breathy tone swells, wavers a little and dies away, outdoors in a still forest, no voices, no melody, no music",
+   "take": "ambience/organ_note.t4",
+   "mode": "one"
+  },
+  "ambience/organ_note_5.ogg": {
+   "seconds": 4.484,
+   "peak_db": -16.2,
+   "rms_db": -26.9,
+   "prompt": "The sound of one huge hollow tree trunk sounding a single long low note by itself in the wind like a giant wooden organ pipe, the breathy tone swells, wavers a little and dies away, outdoors in a still forest, no voices, no melody, no music",
+   "take": "ambience/organ_note.t5",
+   "mode": "one"
+  },
+  "ambience/organ_note_6.ogg": {
+   "seconds": 6.0,
+   "peak_db": -18.0,
+   "rms_db": -26.1,
+   "prompt": "The sound of one huge hollow tree trunk sounding a single long low note by itself in the wind like a giant wooden organ pipe, the breathy tone swells, wavers a little and dies away, outdoors in a still forest, no voices, no melody, no music",
+   "take": "ambience/organ_note.t6",
+   "mode": "one"
+  },
+  "ambience/organ_wood_1.ogg": {
+   "seconds": 24.6,
+   "peak_db": -12.4,
+   "rms_db": -27.0,
+   "prompt": "The sound of wind blowing slowly and steadily across the open tops of a row of huge hollow dead tree trunks, a soft breathy low wooden drone of two deep notes, eerie, outdoors in a still forest, a steady continuous ambience, no voices, no music",
+   "take": "ambience/organ_wood.t1",
+   "mode": "loop"
   }
  }
 }

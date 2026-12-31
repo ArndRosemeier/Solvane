@@ -9,6 +9,17 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   you see far. It lies in the low ground, and hills stand out of it. The even grey veil over everything is gone.
   Dust storms stand in banks as well, brown and faster. Steam and smoke behind a bank are hidden by it.
 
+## 1.385 (2026-12-31)
+
+- **The Chasm of Falling Roots is wild** (levels 22 to 36): the roots carry every sound, and everybody listens at them. House Drath's listeners and
+  the Rim-Watch take each other's posts, hollow singers go from trunk to trunk by night, and a crystal-spider hangs where its threads show. Almost
+  everybody goes alone or in a pair. The region has small places and treasure now; it had neither.
+- **The Long Ear**, a bronze ear trumpet as high as a house by the road east of Morrow: who stands at it hears far-off places. **The Choir Stalls**, nine
+  hollow trunks on the southern headland that hum in the wind and are heard long before they are seen. **The Lift That Was Cut**, a winch at the cliff.
+- **Old Answer**, a root worm, comes up on some days where somebody has knocked. On others a whole choir goes by, or the watch and the listeners meet.
+- Six trails, one of them to Hush, a black puma; the Ninth Voice and the Tenant are two named beasts more.
+- Hollow cantors shine a little, so that one sees them by night. The fallen tree in the Orchard of Roots (Amber Riverlands) lies on the ground.
+
 ## 1.384 (2026-12-31)
 
 - Three new sights in the Steam-Vent Valleys. In **the Mammoth Graveyard** the old ones lie on warm ground, whole skeletons and skulls with their tusks; some days a living one stands among them. Round the pools of **the Small Kettles**
