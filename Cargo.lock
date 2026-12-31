@@ -883,8 +883,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.659.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+version = "0.660.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "ab_glyph",
  "ash",
@@ -932,7 +932,7 @@ dependencies = [
 [[package]]
 name = "engine_canopy"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "engine",
  "engine_seams",
@@ -941,7 +941,7 @@ dependencies = [
 [[package]]
 name = "engine_procgen"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "engine_seams",
  "engine_shelf",
@@ -952,12 +952,12 @@ dependencies = [
 [[package]]
 name = "engine_seams"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 
 [[package]]
 name = "engine_shelf"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "bytemuck",
  "engine_shelf_derive",
@@ -970,7 +970,7 @@ dependencies = [
 [[package]]
 name = "engine_shelf_derive"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -980,7 +980,7 @@ dependencies = [
 [[package]]
 name = "engine_waterfalls"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "engine",
  "engine_seams",
@@ -1345,7 +1345,7 @@ dependencies = [
 [[package]]
 name = "gpu-alloc"
 version = "0.6.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "bitflags 2.13.2",
  "gpu-alloc-types",
@@ -1937,7 +1937,7 @@ dependencies = [
 [[package]]
 name = "meshopt-web"
 version = "0.7.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "bitflags 2.13.2",
  "cc",
@@ -4325,7 +4325,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4352,7 +4352,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -4409,7 +4409,7 @@ dependencies = [
 [[package]]
 name = "wgpu-hal"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d05d9a211f22019feb4fabe553fcb8b7c4eafadb#d05d9a211f22019feb4fabe553fcb8b7c4eafadb"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3a2d2ce6d229f23d4188bc362737e4f3ca19525b#3a2d2ce6d229f23d4188bc362737e4f3ca19525b"
 dependencies = [
  "android_system_properties",
  "arrayvec",

@@ -11,7 +11,6 @@
 //! frame without hitches.
 
 mod fog_bank;
-pub use fog_bank::shows_through;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
