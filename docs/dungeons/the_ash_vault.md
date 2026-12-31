@@ -24,7 +24,7 @@ One comes out on the gallery and sees all of the hall first: the shapes on the f
 
 ## Its enemies
 
-`ash_watchman` (plain), `ash_star_reader` (hexer), `ash_watch_captain` (brawler, veteran), `senn_ash_clad` (always there now, before a rare one). Creatures in `data/bestiary/the_ash_vault.json`.
+`ash_watchman` (plain), `ash_star_reader` (hexer), `ash_watch_captain` (brawler, veteran), `senn_ash_clad` (always there now, before a rare one). All of them stand in `data/bestiary.json`, as with the other starter caves.
 
 The shapes are nests of the kind `gets_up` ([nests](nests.md)): one shape, one watchman. Eight of them at a low monster density, twelve at a normal one, fourteen at a high one. They lie 7 m apart or more and wake at 3.5 to 5 m, so whoever looks where they walk meets one at a time, and whoever strikes a shape first has one enemy less.
 

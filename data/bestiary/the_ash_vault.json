@@ -1,7 +1,0 @@
-{
-  "creatures": [
-    {"id": "ash_watchman", "name": "Watchman in ash", "family": "skeleton", "levels": [3, 4], "rank": "standard", "where": ["grom_vash_the_red_crags"]},
-    {"id": "ash_star_reader", "name": "Reader of the star clock", "family": "skeleton", "trade": "hexer", "levels": [3, 4], "rank": "standard", "where": ["grom_vash_the_red_crags"]},
-    {"id": "ash_watch_captain", "name": "Captain of the last watch", "family": "skeleton", "trade": "brawler", "levels": [3, 4], "rank": "veteran", "guarantee_gear": true, "where": ["grom_vash_the_red_crags"]}
-  ]
-}
