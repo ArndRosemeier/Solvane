@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.292 (2026-12-31)
+
+- Two roads outside Cinderwick have guards: a pair from the Trade Cartels walks the Salvage Road down to the beach, another the
+  Brine Run past the Penny Springs. They cut down every monster and outlaw that comes near the road, let you be as long as the
+  cartels have nothing against you, and are really under way, so you meet them somewhere else each time.
+- For makers: every road of the world says who owns which part of it (`data/world/veridia/roads.json`). An owner gets guards on
+  all its roads by naming the two of a pair there.
+
 ## 1.291 (2026-12-31)
 
 - For makers: a region's file can hold trails (`trails`, docs/overland/trails.md): who went by, how many, what prints they leave,
