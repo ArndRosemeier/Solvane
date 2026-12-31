@@ -1,0 +1,73 @@
+{
+  "note": "A giant sits here today: a fire no smaller than a cart, whole trunks for firewood, and what is left of somebody's cart and of a deer. The ashes and the bones stay.",
+  "things": [
+    {
+      "prop": "cold_fire_ring",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        0.5,
+        3
+      ],
+      "scale": [
+        1.7,
+        2.0
+      ],
+      "stays": true
+    },
+    {
+      "prop": "firewood_heap",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        4,
+        6.5
+      ],
+      "scale": [
+        1.6,
+        1.9
+      ],
+      "stays": true
+    },
+    {
+      "prop": "bone_pile",
+      "count": [
+        2,
+        3
+      ],
+      "ring": [
+        4,
+        7.5
+      ],
+      "scale": [
+        0.9,
+        1.2
+      ],
+      "stays": true
+    },
+    {
+      "prop": "burned_cart_wreck",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        7,
+        9.5
+      ]
+    }
+  ],
+  "fire": {
+    "burns": "warm",
+    "on": "cold_fire_ring",
+    "up_m": 0.15,
+    "flames": 1.2,
+    "smoke": 1.0,
+    "light": 3.6,
+    "range_m": 15
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "note": "Harpies that wait where the way is narrow (`holders` of the Ironspine Highlands).",
+  "id": "pass_harpies",
+  "name": "Harpies on the rocks",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

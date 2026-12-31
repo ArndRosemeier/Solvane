@@ -1,0 +1,23 @@
+{
+  "note": "By day where grass grows.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.5,
+    "outcrop": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 300,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.88
+}

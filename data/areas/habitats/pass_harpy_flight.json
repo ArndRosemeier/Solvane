@@ -1,0 +1,27 @@
+{
+  "note": "Open slopes and the edges of things, as long as it is light.",
+  "homes": {
+    "meadow": 1.0,
+    "outcrop": 0.7,
+    "tor": 0.8,
+    "boulder_field": 0.6,
+    "wood_edge": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 45,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.55
+  ],
+  "territory_m": 200,
+  "way": "pack",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ],
+  "resident_chance": 0.88
+}
