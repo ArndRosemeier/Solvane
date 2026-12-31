@@ -425,6 +425,7 @@ impl PatrolWalk {
             file,
             watchers: vec![],
             once: true,
+            walks_unseen: false,
             hurry: 1.0,
             close: 1.0,
             rolls: 0,

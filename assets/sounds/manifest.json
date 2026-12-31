@@ -286,6 +286,30 @@
    "take": "ambience/bell.t3",
    "mode": "one"
   },
+  "ambience/birds_burst_1.ogg": {
+   "seconds": 3.8,
+   "peak_db": -7.9,
+   "rms_db": -26.4,
+   "prompt": "The sound of a dozen crows burst out of the treetops all at once: a sudden loud clatter of flapping wings and shaken leaves, two or three alarmed caws, the wingbeats fading away as they fly off, outdoors, no music, no voices, no music",
+   "take": "ambience/birds_burst.t1",
+   "mode": "one"
+  },
+  "ambience/birds_burst_2.ogg": {
+   "seconds": 3.8,
+   "peak_db": -7.6,
+   "rms_db": -27.2,
+   "prompt": "The sound of a dozen crows burst out of the treetops all at once: a sudden loud clatter of flapping wings and shaken leaves, two or three alarmed caws, the wingbeats fading away as they fly off, outdoors, no music, no voices, no music",
+   "take": "ambience/birds_burst.t2",
+   "mode": "one"
+  },
+  "ambience/birds_burst_3.ogg": {
+   "seconds": 3.8,
+   "peak_db": -10.4,
+   "rms_db": -26.6,
+   "prompt": "The sound of a dozen crows burst out of the treetops all at once: a sudden loud clatter of flapping wings and shaken leaves, two or three alarmed caws, the wingbeats fading away as they fly off, outdoors, no music, no voices, no music",
+   "take": "ambience/birds_burst.t3",
+   "mode": "one"
+  },
   "ambience/brook_1.ogg": {
    "seconds": 8.1,
    "peak_db": -6.6,
@@ -1030,6 +1054,30 @@
    "take": "ambience/steam_whistle.t2",
    "mode": "one"
   },
+  "ambience/stone_passes_1.ogg": {
+   "seconds": 1.69,
+   "peak_db": -14.0,
+   "rms_db": -26.6,
+   "prompt": "The sound of one huge heavy block of stone flying slowly past close by in a tall stone shaft, a deep whooshing rush of air that swells and falls away, with a faint grinding rumble and a low hum, two seconds, no voices, no music",
+   "take": "ambience/stone_passes.t1",
+   "mode": "one"
+  },
+  "ambience/stone_passes_2.ogg": {
+   "seconds": 1.7,
+   "peak_db": -14.7,
+   "rms_db": -26.9,
+   "prompt": "The sound of one huge heavy block of stone flying slowly past close by in a tall stone shaft, a deep whooshing rush of air that swells and falls away, with a faint grinding rumble and a low hum, two seconds, no voices, no music",
+   "take": "ambience/stone_passes.t2",
+   "mode": "one"
+  },
+  "ambience/stone_passes_3.ogg": {
+   "seconds": 1.735,
+   "peak_db": -16.5,
+   "rms_db": -26.6,
+   "prompt": "The sound of one huge heavy block of stone flying slowly past close by in a tall stone shaft, a deep whooshing rush of air that swells and falls away, with a faint grinding rumble and a low hum, two seconds, no voices, no music",
+   "take": "ambience/stone_passes.t3",
+   "mode": "one"
+  },
   "ambience/swoop_breath_1.ogg": {
    "seconds": 3.8,
    "peak_db": -8.7,
@@ -1060,30 +1108,6 @@
    "rms_db": -25.1,
    "prompt": "The sound of a drake high overhead between mountain peaks, one long rasping reptilian screech that echoes off the cliffs, then four huge leathery wingbeats coming closer, no voices, no music",
    "take": "ambience/swoop_cry.t2",
-   "mode": "one"
-  },
-  "ambience/stone_passes_1.ogg": {
-   "seconds": 1.69,
-   "peak_db": -14.0,
-   "rms_db": -26.6,
-   "prompt": "The sound of one huge heavy block of stone flying slowly past close by in a tall stone shaft, a deep whooshing rush of air that swells and falls away, with a faint grinding rumble and a low hum, two seconds, no voices, no music",
-   "take": "ambience/stone_passes.t1",
-   "mode": "one"
-  },
-  "ambience/stone_passes_2.ogg": {
-   "seconds": 1.7,
-   "peak_db": -14.7,
-   "rms_db": -26.9,
-   "prompt": "The sound of one huge heavy block of stone flying slowly past close by in a tall stone shaft, a deep whooshing rush of air that swells and falls away, with a faint grinding rumble and a low hum, two seconds, no voices, no music",
-   "take": "ambience/stone_passes.t2",
-   "mode": "one"
-  },
-  "ambience/stone_passes_3.ogg": {
-   "seconds": 1.735,
-   "peak_db": -16.5,
-   "rms_db": -26.6,
-   "prompt": "The sound of one huge heavy block of stone flying slowly past close by in a tall stone shaft, a deep whooshing rush of air that swells and falls away, with a faint grinding rumble and a low hum, two seconds, no voices, no music",
-   "take": "ambience/stone_passes.t3",
    "mode": "one"
   },
   "ambience/torch_1.ogg": {

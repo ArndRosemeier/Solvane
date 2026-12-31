@@ -40,6 +40,10 @@
       "per_km2": 4.0
     },
     {
+      "recipe": "skirmish_quay_road",
+      "per_km2": 3.0
+    },
+    {
       "recipe": "mist_wraiths",
       "per_km2": 2.0,
       "active": ["night", "fog"]
@@ -385,6 +389,14 @@
       ]
     }
   ],
+  "great": {
+    "note": "On some days something crosses the wild, once, and is gone: the great slag-wing on foot, or the crabs' march from one shore to the other. Most days have nothing.",
+    "often": 0.25,
+    "may": [
+      { "id": "old_bellows", "what": "crosses", "who": ["old_bellows"], "weight": 2, "times": ["day", "dusk"] },
+      { "id": "crab_march", "what": "crosses", "who": ["shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab", "shore_crab"], "weight": 1, "times": ["dawn", "night"], "apart_m": 2.0 }
+    ]
+  },
   "traps": [
     {
       "kind": "pit",

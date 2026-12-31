@@ -107,6 +107,8 @@ pub struct WorldNet {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) holders: Vec<super::holders::Home>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) carrion: Vec<super::birds::Carrion>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     pub sluice: Cycle,
     pub pyre_deadlines: BTreeMap<String, u64>,
@@ -254,6 +256,7 @@ impl HostWorld<'_> {
             | Event::DoorGave { .. }
             | Event::DoorSwung { .. }
             | Event::MobSpawned { .. }
+            | Event::BirdsRise { .. }
             | Event::MobGone { .. }
             | Event::LootEmpty { .. }
             | Event::DoorOpened(_)
@@ -484,6 +487,7 @@ impl Simulation for HostWorld<'_> {
             fronts: host.fronts_net(),
             sides: host.sides_net(),
             holders: host.holders_net(),
+            carrion: host.carrion().to_vec(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),

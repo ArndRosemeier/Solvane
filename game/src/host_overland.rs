@@ -55,8 +55,11 @@ pub struct OverlandStreamer {
     deferred: Vec<(Cell, Prepared)>,
     worker: Arc<Worker>,
     events: super::events::Planner,
+    great: super::great::Planner,
     fixed: Option<FixedPopulation>,
     land: Arc<dyn LifeLand + Send + Sync>,
+    /// The regions whose birds are of a kind of their own.
+    birds: BTreeMap<String, solvane_areas::life::SkyBird>,
     /// Loaded overland cell -> camp indices currently registered on `Host`.
     /// Mutate only via `OverlandStreamer::sync_with_players`.
     loaded: BTreeMap<(i32, i32), Loaded>,
@@ -79,6 +82,7 @@ impl OverlandStreamer {
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send + Sync + 'static,
     ) -> Self {
         let planner = CellPlanner::new(guidelines.clone(), &continent);
+        let birds = guidelines.birds();
         let worker = Arc::new(Worker {
             continent,
             looks: Arc::new(looks),
@@ -89,10 +93,12 @@ impl OverlandStreamer {
             planner: Some(planner),
             job: None,
             deferred: Vec::new(),
-            events: super::events::Planner::new(guidelines, land.clone(), worker.clone()),
+            events: super::events::Planner::new(guidelines.clone(), land.clone(), worker.clone()),
+            great: super::great::Planner::new(guidelines, land.clone(), worker.clone()),
             worker,
             fixed: None,
             land,
+            birds,
             loaded: BTreeMap::new(),
         }
     }
@@ -104,6 +110,11 @@ impl OverlandStreamer {
         camps: Vec<Camp>,
         book: &EncountersFile,
     ) -> Self {
+        host.install_birds(super::birds::BirdLand {
+            life: self.land.clone(),
+            continent: self.worker.continent.clone(),
+            kinds: std::mem::take(&mut self.birds),
+        });
         self.fixed = Some(FixedPopulation::new(host, self.worker.clone(), camps, book));
         self
     }
@@ -150,6 +161,7 @@ impl OverlandStreamer {
             .map(|(_, p)| p.feet)
             .collect();
         self.events.sync(host, &players)?;
+        self.great.sync(host, &players)?;
         self.sync_with_players(host, &players, max_new_cells)
     }
 
@@ -161,6 +173,29 @@ impl OverlandStreamer {
     /// The event that was called if no place for it lies near anybody.
     pub fn take_event_nowhere(&mut self) -> Option<solvane_rules::happenings::Kind> {
         self.events.take_nowhere()
+    }
+
+    /// Something big through the region somebody is in, whatever its day has.
+    /// `false`: there is none for it.
+    pub fn call_great(&mut self, host: &Host) -> bool {
+        let players: Vec<[f32; 3]> = host.population_players().map(|(_, p)| p.feet).collect();
+        self.great.call(&players)
+    }
+
+    /// Whether something big could walk at `at`, or what shuts the ground there.
+    pub fn great_ground(&self, host: &Host, at: [f32; 2]) -> Result<(), super::great::Shut> {
+        self.great.ground(host, at)
+    }
+
+    /// Whatever crosses the land now is over (it goes when nobody is close).
+    pub fn end_great(&mut self, host: &mut Host) {
+        self.great.under_way().for_each(|c| host.never_again(c));
+    }
+
+    /// The camps that are crossing the land now, and whether the last look for a
+    /// way found none (told once).
+    pub fn great_under_way(&mut self) -> (Vec<usize>, bool) {
+        (self.great.under_way().collect(), self.great.take_nowhere())
     }
 
     /// How high the open land lies there.
@@ -437,6 +472,7 @@ mod tests {
                 }],
                 faction: None,
                 spread_m: 4.0,
+                lantern: false,
             },
         );
         life.habitats.insert(

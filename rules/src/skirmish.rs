@@ -7,6 +7,7 @@ use crate::duel::{hero_sheet, new_fight, warm_up, Hero};
 use crate::fight::person::{within, Focus, Hands, Person};
 use crate::fight::{Fight, Floor, Metrics, Pos, Side, UnitId};
 use crate::load::{LoadError, Rules};
+use crate::pace::Chase;
 use crate::sheet::Sheet;
 use serde::Deserialize;
 use solvane_base::flat;
@@ -233,7 +234,7 @@ pub fn skirmish(rules: &Rules, spec: &Skirmish) -> Result<SkirmishResult, LoadEr
                 stay_in(&mut f, room);
             }
         }
-        give_up(rules, &mut f, &mut chasers);
+        give_up(rules, &mut f, &mut chasers, room.is_none());
     };
     let end = f.time();
     Ok(SkirmishResult {
@@ -283,8 +284,8 @@ fn follow_runners(f: &Fight, runners: &mut [Runner]) -> bool {
 }
 
 /// Enemies too far from home that nobody hurt for a while turn back, and so
-/// do those who have lost everybody.
-fn give_up(rules: &Rules, f: &mut Fight, chasers: &mut [Chaser]) {
+/// do those who have lost everybody. In a room it is the dungeon's leash.
+fn give_up(rules: &Rules, f: &mut Fight, chasers: &mut [Chaser], open: bool) {
     let leash = &rules.ai.leash;
     let now = f.time();
     for c in chasers.iter_mut().filter(|c| !c.gone) {
@@ -296,8 +297,10 @@ fn give_up(rules: &Rules, f: &mut Fight, chasers: &mut [Chaser]) {
             c.hurt_at = now;
         }
         c.hp = u.hp();
-        let far = flat::dist(u.pos(), c.home) > leash.outdoor && now - c.hurt_at > leash.no_damage_for;
-        if far || !f.has_opponent(c.unit) {
+        let ran = flat::dist(u.pos(), c.home);
+        let from_fight = open.then_some(ran);
+        let chase = Chase { from_home: ran, from_fight, unhurt_s: now - c.hurt_at };
+        if leash.lets_go(u.sheet().pace.as_ref(), chase) || !f.has_opponent(c.unit) {
             f.reset(c.unit);
             c.gone = true;
         }

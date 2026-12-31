@@ -15,6 +15,8 @@
 //! camps, so the host, every guest and the map tool agree without sending
 //! them anywhere.
 
+pub mod great;
+
 use crate::continent::Continent;
 use crate::noise::{hash3, Rng};
 use crate::places::{
@@ -86,6 +88,9 @@ pub struct RegionLife {
     /// decides who lives there.
     #[serde(default)]
     pub pack_slope: Option<f32>,
+    /// Something big, now and then: what may cross its wild.
+    #[serde(default)]
+    pub great: Option<great::Great>,
     /// Pits and snares on the way to its people's camps, and ambushes beside
     /// its roads (docs/overland/traps.md).
     #[serde(default)]
@@ -98,6 +103,20 @@ pub struct RegionLife {
     /// Trails that lead somewhere, for whoever has the eyes for them.
     #[serde(default)]
     pub trails: Vec<Trail>,
+    /// What circles over its dead; else gulls near the sea and crows (ravens) inland.
+    #[serde(default)]
+    pub birds: Option<SkyBird>,
+}
+
+/// Birds that say something from afar: over a carcass, or up out of a wood.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, serde::Serialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum SkyBird {
+    Crow,
+    Vulture,
+    Gull,
+    /// Cave land.
+    Bat,
 }
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
@@ -361,6 +380,10 @@ pub struct CampRecipe {
     /// Mobs of a camp without a site or patrol stand within this of its middle.
     #[serde(default = "default_spread")]
     pub spread_m: f32,
+    /// At night the first of them has a burning lantern at the belt (a
+    /// humanoid), seen from afar.
+    #[serde(default)]
+    pub lantern: bool,
 }
 
 impl CampRecipe {
@@ -598,6 +621,7 @@ impl LifeData {
             rare_homes: BTreeMap::new(),
         };
         life.check(map)?;
+        great::check(&life.regions)?;
         Ok(life)
     }
 
@@ -797,6 +821,8 @@ impl WorldMap {
 pub struct LevelField {
     regions: Vec<RegionField>,
     rings: Vec<RingField>,
+    /// Whose the roads are: what roams keeps off those with guards.
+    roads: roads::Roads,
 }
 
 /// A start town's ring on the level field.
@@ -886,7 +912,7 @@ impl LevelField {
                 curve: st.curve,
             })
             .collect();
-        LevelField { regions, rings }
+        LevelField { regions, rings, roads: life.roads.clone() }
     }
 
     /// The level of region `r`'s own field at a point.
@@ -925,11 +951,18 @@ impl LevelField {
     }
 
     /// The ground that whoever lives at `home` keeps to on a round: off every
-    /// war, and on land that [`takes`](Self::takes) them. (A den of the story
-    /// may stand far above its own land. Then only the wars bound it.)
-    pub fn rounds<'a>(&'a self, continent: &'a Continent, level: u32, home: P2) -> impl Fn(P2) -> bool + 'a {
+    /// war, off the roads whose guards are not of its `faction`
+    /// ([`roads::Roads::roams`]), and on land that [`takes`](Self::takes) them.
+    /// (A den of the story may stand far above its own land, or beside a road.
+    /// Then the land's level, or the road, does not bound it.)
+    pub fn rounds<'a>(&'a self, continent: &'a Continent, level: u32, home: P2, faction: Option<&'a str>) -> impl Fn(P2) -> bool + 'a {
         let bound = self.takes(continent, level, home);
-        move |p| !continent.map.war_ground().near(p, 0.0) && (!bound || self.takes(continent, level, p))
+        let off_roads = self.roads.roams(continent, faction, home);
+        move |p| {
+            !continent.map.war_ground().near(p, 0.0)
+                && (!bound || self.takes(continent, level, p))
+                && (!off_roads || self.roads.roams(continent, faction, p))
+        }
     }
 
     /// Whether a work of `front` belongs at `p`: on land about as strong as
@@ -1019,6 +1052,8 @@ pub struct PlannedCamp {
     pub window: Option<[f32; 3]>,
     /// The part of an owned road its guards keep.
     pub beat: Option<roads::Beat>,
+    /// Its first one has a lantern burning at night.
+    pub lantern: bool,
 }
 
 /// Everything the plan put on the land: the habitat pockets and the camps.
@@ -1130,6 +1165,9 @@ fn story_camps(
     seed: u64,
 ) -> Result<Vec<PlannedCamp>, AreaError> {
     let map = &continent.map;
+    // They were set down by hand: a guarded road past their door does not
+    // hold them (its guards fight them when they come near).
+    let field = &LevelField { roads: roads::Roads::default(), ..field.clone() };
     let mut out: Vec<PlannedCamp> = Vec::new();
     // The story pockets' own people first (they are what makes the place).
     // Every misfit at once, not the first only.
@@ -1820,6 +1858,7 @@ impl StartRing<'_> {
                 starter: true,
                 window: Some([r.every_s, r.out_s, phase]),
                 beat: None,
+                lantern: false,
             });
         }
         Ok(())
@@ -2644,7 +2683,10 @@ pub(crate) fn make(
             let walk = if p.road {
                 road_round(continent, at, p, &mut rng, &own)?
             } else {
-                round(continent, at, p, &mut rng, home, &|q| own(q) && keep.is_none_or(|(c, m)| dist(c, q) >= m))?
+                let off_road = |q: P2| field.roads.roams(continent, recipe.faction.as_deref(), q);
+                // A place of the story may lie beside a road.
+                let beside = !off_road(at);
+                round(continent, at, p, &mut rng, home, &|q| own(q) && (beside || off_road(q)) && keep.is_none_or(|(c, m)| dist(c, q) >= m))?
             };
             Some((walk, p.pause_s))
         }
@@ -2689,6 +2731,7 @@ pub(crate) fn make(
         starter: false,
         window: None,
         beat: None,
+        lantern: recipe.lantern,
     })
 }
 

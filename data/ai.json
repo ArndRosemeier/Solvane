@@ -144,7 +144,29 @@
     "flesh": ["beast", "humanoid", "beastman", "dragon", "giant", "naga"],
     "trot": 0.6,
     "feeds_s": 45,
-    "feeds_notice": 0.45
+    "feeds_notice": 0.45,
+    "found": {
+      "note": "Now and then a pack is found at its kill: a share `chance` of the groups with `prey`, drawn anew every `hours` hours of the world's clock, has a carcass at its home. Birds circle over it, so one reads from afar that hunters feed there. What lies there is the first of `of` whose creature they hunt, else `else` (animals of data/wildlife.json and stock of data/animals.json, with the clip that ends in a dead body; `falls to its left` is the engine's own fall). Never in a start town's ring, never on a round.",
+      "chance": 0.22,
+      "hours": 8,
+      "of": [
+        {"prey": "red_deer_hind", "model": "wildmesh3d/red-deer-hind.glb", "clip": "Death_Stand_R01"},
+        {"prey": "razorback_boar", "model": "wildmesh3d/wild-boar.glb", "clip": "falls to its left"}
+      ],
+      "else": {"model": "creature_farm_sheep.glb", "clip": "Death"}
+    }
+  },
+  "birds": {
+    "note": "Birds that say something (game/src/host_birds.rs). They circle over carcasses and over ground where at least `dead` lie at once, for `dead_s` seconds more, and are seen up to `seen_m` metres off. They rise out of a wood or a field after every `run_m` metres (from, to) that a player runs there (never for one who walks), and every `round_s` seconds (from, to) from under a patrol that is between `round_m` metres from a player. Whoever is within `camp_m` of a player's birds looks that way for `camp_s` seconds and notices `camp_notice` times as far.",
+    "seen_m": 460,
+    "dead": 3,
+    "dead_s": 150,
+    "run_m": [160, 480],
+    "round_s": [50, 160],
+    "round_m": [45, 260],
+    "camp_m": 70,
+    "camp_s": 14,
+    "camp_notice": 1.3
   },
   "nests": {
     "note": "Nests, egg sacs and graves (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). A visitor who comes within the nest's own `wakes_m` wakes it, one who sneaks later. The next ones come out every `every_s` seconds while somebody is within `stays_awake` times as far, but never more than `at_once` are out together. Where they rise again (`rises`), one who fell gets up once after `rises_s` seconds with `rises_health` of its health, as long as the bones it came from are not destroyed. A nest that nobody has hurt for `mends_s` seconds is whole again. An alarm bell rings every `rings_every_s` seconds while it hears a fight. A rite (docs/dungeons/rites.md) is over after `rite_s` seconds that nobody disturbs; its light grows by one `rite` at a time. Whoever gets up off the ground is held by `gets_up` while it does.",
@@ -275,7 +297,7 @@
     "no_damage_for": 6,
     "sanctuary_leash": 6,
     "reset": "walk home, immune, normal out-of-combat recovery",
-    "note": "A mob gives up when it is farther than this from its spawn anchor and has taken no damage for 6 s, or 6 s after the player crosses a Sanctuary Threshold (towns, waystations, dungeon entrances). A bottom dweller turns immediately at its seabed limit, even under fire. A retreating mob keeps its current HP and recovers at the normal out-of-combat rate on the walk home and after arrival."
+    "note": "A mob gives up when it is farther than this from its spawn anchor and has taken no damage for 6 s, or, outdoors, once it has run as far from where the fight began as its pace allows (mobs.json `paces`, `gives_up_m`) and was not hurt for as long, or 6 s after the player crosses a Sanctuary Threshold (towns, waystations, dungeon entrances). A bottom dweller turns immediately at its seabed limit, even under fire. A retreating mob keeps its current HP and recovers at the normal out-of-combat rate on the walk home and after arrival."
   },
   "flee": {
     "families": {

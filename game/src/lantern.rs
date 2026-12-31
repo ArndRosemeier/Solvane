@@ -3,10 +3,13 @@
 //! hook as the hips move, and lights itself in the dark (under the rock in
 //! a dungeon or a tunnel, or at night) and goes out again in daylight; its key turns it
 //! on or off by hand, which holds until the dark next comes or goes.
+//! The guards on the roads carry the same one ([`RoadLanterns`]).
 
 use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
 use engine::prelude::*;
+use solvane_rules::fight::UnitId;
+use std::collections::BTreeMap;
 
 /// From the hook to the middle of the glass, m.
 const HANG_M: f32 = 0.16;
@@ -21,6 +24,9 @@ const LIGHT: (u8, u8, u8) = (255, 168, 92);
 const LIGHT_INTENSITY: f32 = 2.2;
 const LIGHT_RANGE_M: f32 = 9.0;
 const LIGHT_FLICKER: f32 = 0.08;
+/// A road guard's lantern shines farther: it is there to be seen.
+const ROAD_INTENSITY: f32 = 4.0;
+const ROAD_RANGE_M: f32 = 16.0;
 /// It lights itself from this hour of the evening until this hour of the
 /// morning (the world's night, as `places` reckons it).
 const NIGHT_FROM_H: f32 = 20.0;
@@ -53,88 +59,38 @@ pub fn light(at: Vec3) -> Lamp {
         .flicker(LIGHT_FLICKER)
 }
 
-pub struct BeltLantern {
-    mesh: Mesh,
-    shown: Option<(EntityId, LampId)>,
-    /// The middle of the glass now and one step ago (the swing).
-    at: Option<(Vec3, Vec3)>,
-    /// Lit by the player's own hand: `Some(on)` until the dark next comes
-    /// or goes.
-    by_hand: Option<bool>,
-    dark: bool,
+/// Whether lanterns are lit at this hour of the sky (0..24).
+pub fn night(hour: f32) -> bool {
+    !(NIGHT_UNTIL_H..NIGHT_FROM_H).contains(&hour)
 }
 
-impl BeltLantern {
-    pub fn new() -> EngineResult<Self> {
-        Ok(Self {
-            mesh: lantern_mesh()?,
-            shown: None,
-            at: None,
-            by_hand: None,
-            dark: false,
-        })
+/// A burning lantern at somebody's hip: its shape, its light and its swing.
+struct Hung {
+    glass: EntityId,
+    lamp: LampId,
+    /// The middle of the glass now and one step ago (the swing).
+    at: Option<(Vec3, Vec3)>,
+}
+
+impl Hung {
+    fn on(world: &mut World, mesh: &Mesh, body: EntityId, lamp: Lamp) -> EngineResult<Self> {
+        let glass = world.spawn(mesh.clone());
+        // Its own frame and glass would hide its light from everything.
+        world.set_casts_shadow(glass, false)?;
+        // Its bearer's own body does not darken the far side, and the bearer
+        // is lit evenly all over: light only on the side facing the hip,
+        // swinging with every step, was distracting (Arnd, 2026-12-17).
+        let lamp = world.add_lamp(lamp.carried_by(body).even_on_carrier())?;
+        Ok(Hung { glass, lamp, at: None })
     }
 
-    /// Whether it is lit.
-    pub fn lit(&self) -> bool {
-        self.shown.is_some()
+    fn put_out(self, world: &mut World) {
+        world.despawn(self.glass);
+        world.remove_lamp(self.lamp);
     }
 
-    /// What the host must hear of it: in the dark enemies see whether it burns.
-    pub fn tells(&self, host: &Host, who: PlayerId) -> Option<Intent> {
-        let burns = self.lit();
-        let news = self.dark && host.player(who).is_some_and(|p| p.lantern != burns);
-        news.then_some(Intent::Lantern(burns))
-    }
-
-    /// Every frame: `toggle` when its key was pressed, `under_rock` when
-    /// the player is in a dungeon under the land or under a tunnel's roof,
-    /// `hour` the sky's (0..24).
-    pub fn update(
-        &mut self,
-        world: &mut World,
-        body: EntityId,
-        under_rock: bool,
-        hour: f32,
-        toggle: bool,
-        dt: f32,
-    ) -> EngineResult<()> {
-        let dark = under_rock || !(NIGHT_UNTIL_H..NIGHT_FROM_H).contains(&hour);
-        if dark != self.dark {
-            self.dark = dark;
-            self.by_hand = None;
-        }
-        if toggle {
-            self.by_hand = Some(!self.lit());
-        }
-        let want = self.by_hand.unwrap_or(self.dark);
-        match (want, self.shown) {
-            (true, None) => {
-                let e = world.spawn(self.mesh.clone());
-                // Its own frame and glass would hide its light from everything.
-                world.set_casts_shadow(e, false)?;
-                let lamp = world.add_lamp(
-                    light(Vec3::ZERO)
-                        // Its bearer's own body does not darken the far side,
-                        // and the bearer is lit evenly all over: light only on
-                        // the side facing the hip, swinging with every step,
-                        // was distracting (Arnd, 2026-12-17).
-                        .carried_by(body)
-                        .even_on_carrier(),
-                )?;
-                self.shown = Some((e, lamp));
-                self.at = None;
-            }
-            (false, Some((e, lamp))) => {
-                world.despawn(e);
-                world.remove_lamp(lamp);
-                self.shown = None;
-            }
-            _ => {}
-        }
-        let Some((e, lamp)) = self.shown else {
-            return Ok(());
-        };
+    /// It hangs and swings at the hip of `body`.
+    fn swing(&mut self, world: &mut World, body: EntityId, dt: f32) -> EngineResult<()> {
         // The hook: at the hip, turned with the body.
         let root = world.world_transform(body)?;
         let fwd = root
@@ -164,21 +120,130 @@ impl BeltLantern {
         let roll = d.x.clamp(-1.0, 1.0).asin();
         let pitch = (-d.z).atan2(-d.y);
         world.set_place(
-            e,
+            self.glass,
             Place::new(hook.x, hook.y, hook.z)
                 .with_yaw_deg(yaw.to_degrees())
                 .with_pitch_deg(pitch.to_degrees())
                 .with_roll_deg(roll.to_degrees()),
         )?;
-        world.set_lamp_position(lamp, next)?;
+        world.set_lamp_position(self.lamp, next)?;
         // An invisible or hidden bearer's lantern goes unseen with them, as
         // what they hold does (`held::Held::sync`); its light still shines,
         // so the bearer can see where they go.
         let veiled = world.body_fx().veils(body) || world.is_unseen(body);
-        if world.is_unseen(e) != veiled {
-            world.set_unseen(e, veiled)?;
+        if world.is_unseen(self.glass) != veiled {
+            world.set_unseen(self.glass, veiled)?;
         }
         Ok(())
+    }
+}
+
+/// The lanterns of the guards on the roads, lit at night (`Mob::lantern`):
+/// one sees a pair coming from afar.
+pub struct RoadLanterns {
+    mesh: Mesh,
+    /// By the bearer's unit, with the body it hangs on.
+    lit: BTreeMap<UnitId, (EntityId, Hung)>,
+}
+
+impl RoadLanterns {
+    pub fn new() -> EngineResult<Self> {
+        Ok(Self { mesh: lantern_mesh()?, lit: BTreeMap::new() })
+    }
+
+    /// How many burn.
+    pub fn burning(&self) -> usize {
+        self.lit.len()
+    }
+
+    /// Every frame: `bearers` are the bodies whose lantern should burn now.
+    pub fn update(&mut self, world: &mut World, bearers: &[(UnitId, EntityId)], dt: f32) -> EngineResult<()> {
+        let gone: Vec<UnitId> = (self.lit.iter())
+            .filter(|(u, (body, _))| !bearers.contains(&(**u, *body)))
+            .map(|(u, _)| *u)
+            .collect();
+        for u in gone {
+            if let Some((_, hung)) = self.lit.remove(&u) {
+                hung.put_out(world);
+            }
+        }
+        for &(unit, body) in bearers {
+            if !self.lit.contains_key(&unit) {
+                // No shadows: several pairs may be about, far from the player.
+                let lamp = light(Vec3::ZERO).shadows(false).intensity(ROAD_INTENSITY).range(ROAD_RANGE_M);
+                self.lit.insert(unit, (body, Hung::on(world, &self.mesh, body, lamp)?));
+            }
+            if let Some((_, hung)) = self.lit.get_mut(&unit) {
+                hung.swing(world, body, dt)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+pub struct BeltLantern {
+    mesh: Mesh,
+    shown: Option<Hung>,
+    /// Lit by the player's own hand: `Some(on)` until the dark next comes
+    /// or goes.
+    by_hand: Option<bool>,
+    dark: bool,
+}
+
+impl BeltLantern {
+    pub fn new() -> EngineResult<Self> {
+        Ok(Self {
+            mesh: lantern_mesh()?,
+            shown: None,
+            by_hand: None,
+            dark: false,
+        })
+    }
+
+    /// Whether it is lit.
+    pub fn lit(&self) -> bool {
+        self.shown.is_some()
+    }
+
+    /// What the host must hear of it: in the dark enemies see whether it burns.
+    pub fn tells(&self, host: &Host, who: PlayerId) -> Option<Intent> {
+        let burns = self.lit();
+        let news = self.dark && host.player(who).is_some_and(|p| p.lantern != burns);
+        news.then_some(Intent::Lantern(burns))
+    }
+
+    /// Every frame: `toggle` when its key was pressed, `under_rock` when
+    /// the player is in a dungeon under the land or under a tunnel's roof,
+    /// `hour` the sky's (0..24).
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        body: EntityId,
+        under_rock: bool,
+        hour: f32,
+        toggle: bool,
+        dt: f32,
+    ) -> EngineResult<()> {
+        let dark = under_rock || night(hour);
+        if dark != self.dark {
+            self.dark = dark;
+            self.by_hand = None;
+        }
+        if toggle {
+            self.by_hand = Some(!self.lit());
+        }
+        let want = self.by_hand.unwrap_or(self.dark);
+        if want && self.shown.is_none() {
+            self.shown = Some(Hung::on(world, &self.mesh, body, light(Vec3::ZERO))?);
+        } else if !want {
+            if let Some(hung) = self.shown.take() {
+                hung.put_out(world);
+            }
+        }
+        match &mut self.shown {
+            Some(hung) => hung.swing(world, body, dt),
+            None => Ok(()),
+        }
     }
 }
 
