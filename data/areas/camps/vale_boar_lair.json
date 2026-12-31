@@ -1,0 +1,15 @@
+{
+  "note": "Brambleford Vale: razorbacks that lie up in a thicket by day, after a night among the windfalls.",
+  "id": "vale_boar_lair",
+  "name": "Boars at rest",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

@@ -3510,7 +3510,8 @@
           "ability": "maul"
         }
       ],
-      "note": "3.5× grizzly, heard half a kilometre away (04 §4.5).",
+      "pace": "heavy",
+      "note": "3.5× grizzly, heard half a kilometre away (04 §4.5). Crosses the wild on some days (`great` in the region's file), far above whoever starts here and slow enough to be left behind.",
       "region": "veridia",
       "zone": "oakhaven_the_pineward_march"
     },
@@ -3710,6 +3711,26 @@
         }
       ],
       "note": "Named rare (data/world/veridia/rares.json): The brindled old sow that leads Brambleford's wildest sounder, tusks like sickles."
+    },
+    {
+      "id": "old_wallop",
+      "name": "Old Wallop",
+      "zone": "brambleford_vale",
+      "place": "Overland, on some days, across the vale",
+      "level": 12,
+      "rank": "veteran",
+      "family": "boar",
+      "hp": 2.2,
+      "damage": 1.25,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "tusk_gore"
+        }
+      ],
+      "note": "Tuskmother Brindle's mate, a boar one hears from the next field. He goes to see her on some days only (`great` in the region's file), straight through whatever is in the way."
     },
     {
       "id": "silent_moll",
