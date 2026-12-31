@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- One no longer sinks into the giant's bowl at the Last Board in the Aurora Peaks.
-- For makers: where two regions meet, the smaller of their two `faction_gap_m` says how near groups of enemy sides may live. Before, some stood nearer to each other than the count of all camps allows.
-
 ## 1.402 (2026-12-31)
 
 - The Aurora Peaks (levels 50 to 60) are wild now. Up there the wind decides: under a clear sky drakes hunt the open snow, and when snow drives nothing flies, and the giants and trolls walk. The weather turns every few hours, with a dark hour between, so that you see it coming.
