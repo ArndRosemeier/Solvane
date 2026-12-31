@@ -51,7 +51,8 @@ def shawl(p):
                 p.flat("wool", "chest", r[0], r[2], r[3])
 
 
-def goodwife(p, hand, axis, crown, rng):
+def goodwife(p, body_of):
+    hand, axis, crown = (body_of[k] for k in ("hand", "axis", "crown"))
     p.rod("iron", "sword", hand - axis * 0.14, hand + axis * 0.62, 0.012, 0.01, 6)
     hook = hand + axis * 0.62
     side = np.cross(axis, [1.0, 0.0, 0.0])
@@ -72,7 +73,8 @@ def goodwife(p, hand, axis, crown, rng):
     body.apron(p, "linen")
 
 
-def goodman(p, hand, axis, crown, rng):
+def goodman(p, body_of):
+    hand, axis, crown = (body_of[k] for k in ("hand", "axis", "crown"))
     top = hand + axis * 0.7
     p.rod("haft", "sword", hand - axis * 0.45, top, 0.016, 0.018)
     side = np.cross(axis, [1.0, 0.0, 0.0])

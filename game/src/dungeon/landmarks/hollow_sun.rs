@@ -11,19 +11,19 @@ use super::*;
 
 pub(super) const ID: &str = "hollow_sun";
 
-fn brass() -> Color {
+pub(super) fn brass() -> Color {
     rgb(214, 168, 88)
 }
-fn gold() -> Color {
+pub(super) fn gold() -> Color {
     rgb(226, 158, 62)
 }
-fn old_oak() -> Color {
+pub(super) fn old_oak() -> Color {
     rgb(128, 98, 70)
 }
-fn pale_stone() -> [Color; 3] {
+pub(super) fn pale_stone() -> [Color; 3] {
     [rgb(232, 214, 186), rgb(208, 190, 164), rgb(244, 230, 206)]
 }
-fn amber() -> Color {
+pub(super) fn amber() -> Color {
     rgb(255, 176, 84)
 }
 
@@ -40,11 +40,12 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     apprentices(&mut k)?;
     relief_room(&mut k)?;
     mason_yard(&mut k)?;
+    super::hollow_sun_low::prepare(&mut k)?;
     Ok(k.art)
 }
 
 /// What the pickers rub until it shines.
-fn polished(k: &mut Works, room: &Room, mut m: Mesh) -> EngineResult<()> {
+pub(super) fn polished(k: &mut Works, room: &Room, mut m: Mesh) -> EngineResult<()> {
     super::finish::gilding()?.apply_triplanar(&mut m)?;
     m.set_surface_material(engine::mesh::SurfaceMaterial { metallic: 0.72, roughness: 0.4, ..Default::default() });
     k.show(m, vec![room.place()]);
@@ -105,7 +106,7 @@ fn dial_floor(k: &mut Works) -> EngineResult<()> {
 }
 
 /// A table on trestles, its long side along `side`, its top at 0.82 m.
-fn table(k: &mut Works, m: &mut Casting, at: Vec3, side: Vec3, long: f32) -> EngineResult<()> {
+pub(super) fn table(k: &mut Works, m: &mut Casting, at: Vec3, side: Vec3, long: f32) -> EngineResult<()> {
     let out = side.cross(Y);
     let top = Y * 0.78;
     decking(&mut m.enamel, at - side * long * 0.5 + top, at + side * long * 0.5 + top, 0.8, 0., old_oak(), &mut k.rng)?;
@@ -121,7 +122,7 @@ fn table(k: &mut Works, m: &mut Casting, at: Vec3, side: Vec3, long: f32) -> Eng
 }
 
 /// A candle in its own wax, burning.
-fn candle(m: &mut Casting, p: Vec3, h: f32) -> EngineResult<()> {
+pub(super) fn candle(m: &mut Casting, p: Vec3, h: f32) -> EngineResult<()> {
     turned(&mut m.cloth, p, [(0., 0.07, 0.), (0.012, 0.06, 0.), (0.02, 0.032, 0.), (h, 0.028, 0.), (h, 0.004, 0.)], 9, rgb(232, 220, 186))?;
     rib(&mut m.light, [(p + Y * (h + 0.01), 0.006), (p + Y * (h + 0.045), 0.015), (p + Y * (h + 0.1), 0.002)], amber())
 }

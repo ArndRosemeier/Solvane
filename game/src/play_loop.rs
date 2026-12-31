@@ -258,6 +258,7 @@ pub(super) struct PlayLoop {
     pub(super) mob_bodies: BTreeMap<UnitId, MobBody>,
     pub(super) roof_threads: bodies::hangs::Threads,
     pub(super) lamps_low: bodies::lamps_low::LampsLow,
+    pub(super) dark_light: solvane_game::dungeon::dark_light::DarkLight,
     pub(super) mob_gap_told: bool,
     pub(super) mob_states_seen: BTreeSet<String>,
     pub(super) noticing: solvane_game::noticing::Noticing,
@@ -2151,7 +2152,7 @@ impl PlayLoop {
             sounds.portal_step(world, feet + Vec3::Y)?;
             solvane_game::gnote!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
         }
-        let carved_at = self.arrival_lighting(world, feet)?;
+        let carved_at = self.arrival_lighting(world, feet, frame.dt)?;
         parts.mark(world, "moving");
         self.crossed = crossed;
         self.crossed_at = crossed_at;
@@ -2163,7 +2164,7 @@ impl PlayLoop {
         Ok(MovePlayerOut { feet, carved_at, order, ladder })
     }
 
-    fn arrival_lighting(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<usize>> {
+    fn arrival_lighting(&mut self, world: &mut World, feet: Vec3, dt: f32) -> EngineResult<Option<usize>> {
         // Inside a dungeon the eye opens up less than outside (its looks
         // file), so the dark between two fires stays dark.
         let carved_at = (self.continent.dungeons.iter()).position(|w| w.open((feet + Vec3::Y).to_array()) > 0.);
@@ -2182,10 +2183,12 @@ impl PlayLoop {
         } else if let Some(budget) = self.outdoor_shadows.take() {
             world.set_lamp_shadow_budget(budget);
         }
+        let place = carved_at.map(|i| (&*self.continent.dungeons[i], feet));
+        self.dark_light.update(world, place, self.host.time_s(), dt)?;
         // Its light and air away from the fires. Seen from outside, a mouth
         // keeps what it had; a cave that is no dungeon has none.
         let gloom = match carved_at {
-            Some(i) => Some(Some(self.dungeon_looks[i].gloom.light())),
+            Some(i) => Some(Some(self.dark_light.air(self.dungeon_looks[i].gloom.light(), &self.continent.dungeons[i]))),
             None if self.continent.cellars().is_some_and(|c| c.holds((feet + Vec3::Y).to_array())) => {
                 Some(Some(solvane_game::towns::cellar_light()))
             }

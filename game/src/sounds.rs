@@ -586,6 +586,8 @@ pub const UI_SOUNDS: &[&str] = &[
     "attune",
     "discover",
     "combat_start",
+    "light_turns",
+    "light_returns",
     "death",
     "revive",
 ];
@@ -1245,6 +1247,9 @@ impl SoundBook {
             }
             Event::ProgressKeyFound { pulled: false, .. } => {
                 out.push(ui("item_pick"));
+            }
+            Event::LightTurns { who, dark, .. } if *who == own => {
+                out.push(ui(if *dark { "light_turns" } else { "light_returns" }));
             }
             Event::HazardWarning { who, .. } if *who == own => {
                 out.push(ui("deny"));

@@ -48,7 +48,7 @@
     "star_barrow": {"share": 0.12, "of": {"bone": 4, "root": 3, "potsherd": 2, "beast_skull": 1, "mushrooms": 1}},
     "flooded_dig": {"share": 0.13, "of": {"potsherd": 6, "plank": 4, "shells": 3}},
     "red_brick": {"share": 0.17, "of": {"brick": 8, "potsherd": 3, "plank": 2, "bone": 1}},
-    "works_brick": {"share": 0.15, "of": {"brick": 7, "gear": 3, "plate": 3, "plank": 2, "potsherd": 2, "bone": 1}},
+    "works_brick": {"share": 0.14, "of": {"brick": 8, "gear": 3, "plate": 1, "plank": 2, "potsherd": 2, "bone": 1}},
     "amber_ashlar": {"share": 0.12, "of": {"potsherd": 5, "shells": 2, "plank": 2, "candle": 1}},
     "bell_stone": {"share": 0.1, "of": {"candle": 5, "plank": 2, "bone": 1, "potsherd": 2}},
     "concord_ashlar": {"share": 0.1, "of": {"plank": 3, "plate": 1, "potsherd": 3}},

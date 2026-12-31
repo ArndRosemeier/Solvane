@@ -35,6 +35,7 @@ pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};
 mod reef;
 pub(crate) mod hewn;
 mod hollow_sun;
+mod hollow_sun_low;
 mod drowned;
 mod graves;
 mod lairs;
