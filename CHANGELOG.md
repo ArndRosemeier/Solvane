@@ -12,6 +12,39 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   inside, and the Charred Spur, the clan's saw pit. Three named foes, five trails, and on some days a beetle as large as a wagon.
 - For makers: `lod:glass_fern` and `lod:glow_moss` for any small place, `giants` of another kind (`deep_giant`).
 
+## 1.372 (2026-12-31)
+
+- The Steam-Vent Valleys round Sulfur Basin are wild now. The ground itself is the first danger: outside the town, too, holes blow steam or gas, each to a beat of its own. Two small ones near the shelter teach one to count.
+- Woolly mammoths browse at the green edges and mind nobody who does not mind them. Goblin mud-dredgers scrape brass out of the hot mud, white wolves come off the snow when the light goes, and a snow leopard keeps
+  to the rocks. Turquoise oozes live in the pools, and in fog there is steam that does not go anywhere. They come alone or in pairs, and other ones stand there a few days later.
+- On some days something large comes through: Scaldback, an old mammoth bull scalded down one side, a whole herd, the wolves of the snowfield, or the drake that sleeps in the hills. It may even meet Scaldback.
+- Six tracks to follow: to buried brass, to a wage chest, to a wolves' den, to Scaldback, and two that only sharp eyes find. Two new named ones: Aunt Rivet and The Whistler.
+- Springs, warm rocks and boulders change hands from day to day. Goblins dig pits, and not every broken cart by the road is broken.
+
+## 1.371 (2026-12-31)
+
+- The game starts again: Tallow-Tooth of Kraghold was listed a second time among a pack that no longer lives there (since 1.368).
+
+## 1.370 (2026-12-31)
+
+- The Spilled Sledge and the Long Supper near Kraghold show what lies on them: fish, casks, bowls and spoons. The giants' table is as big as giants need it, and the ground round the sledge is soaked with oil.
+
+## 1.369 (2026-12-31)
+
+- The golden wood round Vael-Root shines at night: whatever feeds on the giants' amber carries its light, the goldleaf sprites, the bough-weavers and their young. You see them from
+  twice as far in the dark.
+- For makers: `glowing` in `data/perception.json` says from how far a creature that shines by itself is seen in the dark. `CONT_VIEW=folk` shows the lights and mists of a creature too.
+
+## 1.368 (2026-12-31)
+
+- The Ashen Marches are wild. By night the dead of the linen villages walk home with candles, in the blue they were buried in, across the meadows and on the Blight Road. In the morning the Dawnwarden come and burn whoever did not get there. By day thieves take the washing of the dead off the racks, and dig a pit before their hide.
+- Grey, swollen deer graze there and hounds hunt them, in ones and twos and no longer in threes. Stags the Blight has cracked open go alone. Mist-wraiths come in the amber fog only.
+- Ruined walls, old graves and fallen birches there change hands: thieves by day, the owners by night, or somebody with teeth.
+- Five trails to follow, and three named ones: Quarantine, the Unlisted and Gate-Shy, each with something of their own.
+- On some days something crosses the Marches: a whole village on its way home, two by two, or the Last White Stag, as high as a house.
+- No antler hangs in the air any more in the Hart's Shed near Sylvaris.
+- For makers: `SMALL_PLACE=<part of a name>` lets the slow test for things that hang in the air look at one small place alone, in under a minute.
+
 ## 1.367 (2026-12-31)
 
 - The Amber Riverlands are wild. The Red-Briar take toll at broken walls and in small woods, and lose them again to the militia, to orc outriders and to bears. Crocodiles hold the ponds, and with the night the drowned come up.

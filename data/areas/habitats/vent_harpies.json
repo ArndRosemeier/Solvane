@@ -1,0 +1,27 @@
+{
+  "note": "A harpy or two ride the warm air over the basins by day.",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 1.0,
+    "meadow": 0.6,
+    "boulder_field": 0.6
+  },
+  "avoids": {
+    "town": 180,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 230,
+  "way": "pack",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.8,
+  "prey": [
+    "red_deer_hind"
+  ]
+}

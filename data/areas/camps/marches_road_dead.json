@@ -1,0 +1,40 @@
+{
+  "note": "The dead on the Blight Road by night, two of them behind one candle. They keep to the right (Ashen Marches alone).",
+  "id": "marches_road_dead",
+  "name": "The dead on the road",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      2
+    ],
+    "leg_m": [
+      50,
+      80
+    ],
+    "pause_s": [
+      8,
+      18
+    ],
+    "road": true,
+    "file_m": 2.6
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "linen_sleeper",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "linen_sleeper",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "note": "Two dredgers behind a bush beside a cart with a sawn wheel (`ambushes` of the Steam-Vent Valleys).",
+  "id": "dredgers_cart",
+  "name": "Dredgers in wait",
+  "mobs": [
+    {
+      "creature": "brass_dredger",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ],
+  "spread_m": 5.0
+}

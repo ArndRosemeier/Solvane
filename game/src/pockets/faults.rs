@@ -61,7 +61,7 @@ fn no_small_place_cuts_a_step_into_the_land() -> EngineResult<()> {
 }
 
 #[test]
-#[ignore = "slow: builds every small place of the continent"]
+#[ignore = "slow: builds every small place of the continent"] // SMALL_PLACE=harts_shed for one
 fn no_small_place_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResult<()> {
     let data = solvane_base::repo::data();
     let (base, plan) = bare_land()?;
@@ -87,7 +87,10 @@ fn no_small_place_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResu
     let signs = way.signposts.iter().map(|s| (s.id.as_str(), s.at, 6.));
     let stones = way.milestones.iter().map(|m| (m.id.as_str(), m.at, 4.));
     let (mut faults, mut through) = (0, 0);
-    for (name, at, reach) in small.chain(signs).chain(stones) {
+    // SMALL_PLACE=<part of a name> looks at those alone, in seconds.
+    let only = engine::env::text("SMALL_PLACE").unwrap_or_default();
+    let all = small.chain(signs).chain(stones);
+    for (name, at, reach) in all.filter(|(name, ..)| name.contains(&only)) {
         let scan = WorldScan {
             centre: Some(Vec3::new(at[0], land.height(at[0], at[1]), at[1])),
             radius: Some(reach),
