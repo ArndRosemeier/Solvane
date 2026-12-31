@@ -159,6 +159,13 @@ pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut 
     // No rock stands under a house in the way of a mountain's gold.
     let runs = heights::runs(realm, seed);
     houses.retain(|h| runs.iter().all(|(p, half)| p.distance(h.at) > h.radius() + half));
+    // Nor in a way under a roof, which does not show in the land's height, and none of its columns.
+    let hidden = |id: &str| ["casters_way", "cloak_way", "kings_stair"].contains(&id);
+    let ways: Vec<&Vec<[f32; 3]>> = (w.file().pieces.iter().filter(|p| hidden(&p.id)))
+        .filter_map(|p| if let PieceKind::Tunnel { points, .. } = &p.kind { Some(points) } else { None })
+        .collect();
+    let on_map = |h: &House| [h.at.x + realm.at[0], h.at.y + realm.at[1]];
+    houses.retain(|h| ways.iter().all(|w| w.windows(2).all(|l| flat::to_line(on_map(h), l[0], l[1]).0 > h.radius() * 1.5 + POST_M)));
     let mut rng = Rng::new(seed ^ 0xF0F0);
     let looks = || (0..KINDS.len()).flat_map(|k| (0..TAKES).map(move |t| (k, t)));
     let mut built = vec![];

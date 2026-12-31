@@ -1,0 +1,8 @@
+{
+  "name": "A great anvil hums",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 2.15, 0], "delay": 0, "duration": 0.8, "kind": "particles", "silhouette": "spark", "color": "#ffd27a", "end_color": "#ff7a1c", "size": 0.035, "lifetime": 0.5, "rate": 60, "burst": 8, "velocity": [0, 1.6, 0], "jitter": [0.7, 0.6, 0.5], "acceleration": [0, -6, 0], "spread": [0.9, 0.05, 0.35], "size_variation": 0.6},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 2.1, 0], "delay": 0, "duration": 0.8, "kind": "particles", "silhouette": "puff", "color": "#ffcf8a", "end_color": "#8a7a6a", "size": 0.25, "lifetime": 1.1, "rate": 14, "burst": 2, "alpha": [0.4, 0], "lit": 0.8, "velocity": [0, 0.8, 0], "jitter": [0.25, 0.2, 0.25], "spread": [0.9, 0.1, 0.35], "size_over_life": "expand"}
+  ]
+}

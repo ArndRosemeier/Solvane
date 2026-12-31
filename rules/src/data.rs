@@ -1706,6 +1706,9 @@ pub struct SourceDef {
     /// It is an alarm bell, and this is what one reads when it rings.
     #[serde(default)]
     pub rings: Option<String>,
+    /// A visitor who stands beside such a bell keeps it silent.
+    #[serde(default)]
+    pub held: Option<Held>,
     /// A rite is sung over it, and this is what one reads when that ends and something comes
     /// through (docs/dungeons/rites.md).
     #[serde(default)]
@@ -1713,6 +1716,16 @@ pub struct SourceDef {
     /// It burns, and the dead live off its smoke. Nothing has to come out of it.
     #[serde(default)]
     pub smoke: Option<Smoke>,
+}
+
+/// A bell that a hand keeps silent, like a great anvil.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Held {
+    /// How near the visitor stands (m, from its middle).
+    pub within_m: f32,
+    /// What whoever is near reads when it was about to ring, after its name.
+    pub says: String,
 }
 
 /// What a burning censer does (docs/dungeons/censers.md): the dead who stand in its smoke are
@@ -1740,6 +1753,9 @@ impl SourceDef {
         }
         if self.smoke.as_ref().is_some_and(|s| !(2.0..=12.0).contains(&s.radius_m) || s.stronger.duration < 1.0) {
             return Err("smokes 2 to 12 m far, and makes stronger for a second or more");
+        }
+        if self.held.as_ref().is_some_and(|h| self.rings.is_none() || !(2.0..=6.0).contains(&h.within_m)) {
+            return Err("is `held` from 2 to 6 m, and rings");
         }
         match self.blocks {
             Some(m) if m.iter().any(|m| !(0.2..=8.0).contains(m)) => Err("blocks a place of 0.2 to 8 m"),

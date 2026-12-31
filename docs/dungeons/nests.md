@@ -75,6 +75,10 @@ A bell is a nest out of which nobody comes. It hears a fight and calls somebody 
 
 Code: `game/src/host_nests/bell.rs`.
 
+### A great anvil
+
+`"source": "great_anvil"` is a bell that a hand keeps silent: while a living visitor stands within 4 m of it (`held` in `data/mobs.json`), it neither winds up nor rings, and one that was humming falls still. So the place of the fight matters: pull the fight to the anvil, or be quick. It takes more blows than a bell. Everything else is as above, `rings` too. Give it 5 m of clear floor to fight on. Any other source with `rings` can have `held` as well. Example: [the Veil of Flame](veil_of_flame.md).
+
 ## Another kind
 
 **Another thing** (a hive, a coffin): `python3 tools/creatures/thing_body.py <prop> creature_<name>` makes its body from a prop of the game. Then give it a line in `sources` of `data/mobs.json`, `data/fx.json` and `data/sounds.json`, and in `data/looks/creatures.json`. `tools/creatures/loose_wall.py` builds the wall. `tools/creatures/shrouded.py` builds a body in linen from nothing, `tools/creatures/barrow_lid.py` a lid that slides off the boat under it ([Barrow-Hill](barrow_hill.md#the-boats)). Its pictures must be PNG or JPEG: Engine refuses WebP in a `.glb`, and no fast test sees it. It needs a portrait too (`game/ui/img/portraits/creatures/<glb>.webp`).

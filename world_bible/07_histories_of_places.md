@@ -1450,6 +1450,8 @@ The people of the lens were smiths. The Conclave watched them pour bridges, gate
 
 In the year of the breaking a door was opened, and shut again from the far side. Whoever holds a door needs something to hold it by. Four chains were made that night, one in each of the four countries, and the smiths of the flame made theirs of the gold they had. They hung it from the anvil above the city, and set a drake of slag to lie on the last link, which the Conclave's last page calls **Aurkath**, *Keeper of the Chain*. Nobody ever told them that the night was over.
 
+There is a chair, all the same. It stands in a room under the quench house, where no lens would have found it, and a smith goes down every day to take the sheet off and rub the arms. Nobody knows who ordered it. It has been ready for so long that being ready has become the work.
+
 Those who have been there since tell it all alike. The sparks rise from the gold and do not come down. A bridge leads from the ring to the scales, a street of hammers leads up from the scales, and behind the last hall the gold itself climbs the rock to the anvil. It is hot, they say, but not unkind. The ring opens from that side for anybody.
 
 > I have drawn a map of a place I shall never see, from the word of people who were too busy to look. It is the best map of it there is. I find that I am very proud of it.
