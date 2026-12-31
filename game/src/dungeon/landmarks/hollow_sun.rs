@@ -45,10 +45,14 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
 }
 
 /// What the pickers rub until it shines.
-pub(super) fn polished(k: &mut Works, room: &Room, mut m: Mesh) -> EngineResult<()> {
+pub(super) fn polished(k: &mut Works, room: &Room, m: Mesh) -> EngineResult<()> {
+    polished_at(k, m, vec![room.place()])
+}
+
+pub(super) fn polished_at(k: &mut Works, mut m: Mesh, places: Vec<Place>) -> EngineResult<()> {
     super::finish::gilding()?.apply_triplanar(&mut m)?;
     m.set_surface_material(engine::mesh::SurfaceMaterial { metallic: 0.72, roughness: 0.4, ..Default::default() });
-    k.show(m, vec![room.place()]);
+    k.show(m, places);
     Ok(())
 }
 

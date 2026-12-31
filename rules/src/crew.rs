@@ -112,6 +112,8 @@ pub struct NestAi {
     pub rises_health: f32,
     /// One that nobody has hurt for this long (s) is whole again.
     pub mends_s: f32,
+    /// An alarm bell that hears a fight rings this often (s).
+    pub rings_every_s: f32,
     /// Holds whoever gets up off the ground while it does.
     pub gets_up: crate::data::StatusDef,
     pub note: String,
@@ -119,7 +121,7 @@ pub struct NestAi {
 
 impl NestAi {
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
-        let sizes = [self.every_s, self.stays_awake, self.rises_s, self.rises_health, self.mends_s];
+        let sizes = [self.every_s, self.stays_awake, self.rises_s, self.rises_health, self.mends_s, self.rings_every_s];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.rises_health <= 1. && self.at_once > 0 {
             Ok(())
         } else {

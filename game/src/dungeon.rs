@@ -124,10 +124,10 @@ impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
         use landmarks::EntranceStyle::{
-            AshVault, AshWell, Barrow, BasaltSump, BearDen, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+            AshVault, AshWell, Barrow, BasaltSump, BearDen, CenserHouse, FalseSilver, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
             WolfDen, Wreckers,
         };
-        let own = matches!(self.entrance_style, AshVault | AshWell | Barrow | FalseSilver | Mill | Quarry | Undercroft | Wreckers);
+        let own = matches!(self.entrance_style, AshVault | AshWell | Barrow | CenserHouse | FalseSilver | Mill | Quarry | Undercroft | Wreckers);
         let wild = matches!(self.entrance_style, RoostCliff | Ravine | WolfDen | BearDen | BasaltSump | GriffinShelf | FerrySlip | MudSlide);
         own || wild || !self.landmarks.is_empty()
     }
@@ -839,6 +839,9 @@ fn litter_clearance(
         }
     }
     anchors.reserve(&mut keep_clear);
+    // What fell into deep mud is gone.
+    let mires = warren.fittings.hazards.iter().filter(|h| h.kind == solvane_areas::dungeon::HazardKind::Mire);
+    keep_clear.extend(mires.map(|h| (Vec3::from_array(h.center), h.radius_m)));
     for e in warren.town_entries() {
         keep_clear.push((Vec3::from_array(e.landing()), e.width_m.max(e.depth_m)));
     }

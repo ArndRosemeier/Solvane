@@ -10,7 +10,7 @@ use super::works::{drift, foot_along, roof_over, rope, Foot, Works};
 use super::*;
 
 /// The one light that the clock does not rule.
-fn white() -> Color {
+pub(super) fn white() -> Color {
     rgb(226, 236, 255)
 }
 fn straw() -> Color {
@@ -30,7 +30,7 @@ fn floor(room: &Room, x: f32, z: f32) -> Vec3 {
 }
 
 pub(super) fn prepare(k: &mut Works) -> EngineResult<()> {
-    winding_wheel(k)?;
+    let wheel = winding_wheel(k)?;
     counting_bench(k)?;
     for (room, spots) in [("dripstone", [[-2.2, 1.8], [2., -2.4]]), ("index", [[-3.5, -1.], [3.6, 1.2]]), ("plumb", [[-2.4, 1.2], [2.4, -1.2]])] {
         let room = k.room(room)?;
@@ -43,9 +43,10 @@ pub(super) fn prepare(k: &mut Works) -> EngineResult<()> {
     night_lamp(k)?;
     copying_room(k)?;
     true_chart(k)?;
-    winch(k)?;
+    let winch = winch(k)?;
     mirror_walk(k)?;
-    summer_room(k)
+    summer_room(k)?;
+    super::hollow_sun_dress::prepare(k, &[("brass_wheel", wheel), ("windlass", winch)])
 }
 
 /// A globe of white glass in a brass cage, on a chain where the roof is low enough and on a stand
@@ -71,7 +72,7 @@ fn white_lamp(m: &mut Casting, room: &Room, foot: Vec3) -> EngineResult<()> {
 }
 
 /// A wheel with teeth in the plane of `u` and `v`.
-fn gear(m: &mut Mesh, c: Vec3, [u, v]: [Vec3; 2], r: f32, teeth: usize, tint: Color) -> EngineResult<()> {
+pub(super) fn gear(m: &mut Mesh, c: Vec3, [u, v]: [Vec3; 2], r: f32, teeth: usize, tint: Color) -> EngineResult<()> {
     let axle = u.cross(v).normalize();
     for s in BOTH {
         hoop(m, c + axle * (s * 0.09), u, v, r, r * 0.09, dimmed(tint, 0.9))?;
@@ -103,7 +104,7 @@ fn pail(m: &mut Mesh, p: Vec3) -> EngineResult<()> {
 
 /// The great wheel that lifts what the clock lets run down, two cranks on its axle, and an endless
 /// chain of pails that goes up into the roof.
-fn winding_wheel(k: &mut Works) -> EngineResult<()> {
+fn winding_wheel(k: &mut Works) -> EngineResult<Vec3> {
     let room = k.room("brass_wheel")?;
     let mut m = Casting::default();
     let mut shining = Mesh::new();
@@ -143,7 +144,8 @@ fn winding_wheel(k: &mut Works) -> EngineResult<()> {
     }
     m.lamps.push((hub + out * 3. + Y * 0.6, amber(), 4.5, 13.));
     polished(k, &room, shining)?;
-    k.lay(m, vec![room.place()])
+    k.lay(m, vec![room.place()])?;
+    Ok(foot.at)
 }
 
 /// Where the debtors of the temple were counted: a bench of stone with rings in it, the tallies on
@@ -260,15 +262,15 @@ fn copying_room(k: &mut Works) -> EngineResult<()> {
     let room = k.room("scriptorium")?;
     let mut m = Casting::default();
     let mut lit = 0;
-    for row in BOTH {
-        for i in 0..8 {
-            let at = Vec3::new(-29. + 7.6 * i as f32, 0., row * 5.2);
-            if room.on_a_way(at, 4.2) || room.air(at + Y * 1.2) < 1.6 {
+    for (row, far) in [(-1., 4.4), (1., 4.4), (-1., 7.8), (1., 7.8)] {
+        for i in 0..10 {
+            let at = Vec3::new(-29. + 6.4 * i as f32, 0., row * far);
+            if room.on_a_way(at, 2.) || room.air(at + Y * 1.2) < 1.6 {
                 continue;
             }
             let Some(at) = room.floor(at) else { continue };
             let away = k.rng.range([-0.5, 0.5]);
-            desk(k, &mut m, at + X * away, -row, lit % 2 == 0)?;
+            desk(k, &mut m, at + X * away, -row, lit % 3 == 0)?;
             lit += 1;
         }
     }
@@ -350,12 +352,12 @@ fn true_chart(k: &mut Works) -> EngineResult<()> {
 }
 
 /// The winch that hauls the engine's weight up, by hand, once a night.
-fn winch(k: &mut Works) -> EngineResult<()> {
+fn winch(k: &mut Works) -> EngineResult<Vec3> {
     let room = k.room("windlass")?;
     let mut m = Casting::default();
     let mut shining = Mesh::new();
     let feet = k.feet(&room, 12, 1.9, 4.2);
-    let Some(foot) = feet.first().copied() else { return Ok(()) };
+    let Some(foot) = feet.first().copied() else { return Err(bad("no wall in the winding house is free for the winch")) };
     let (out, side) = (foot.out, foot.out.cross(Y));
     let hub = foot.at + Y * 1.45;
     for s in BOTH {
@@ -381,7 +383,8 @@ fn winch(k: &mut Works) -> EngineResult<()> {
     m.turned.push((Place::new(foot.at.x, 0.95, foot.at.z).with_yaw_deg(flat::yaw_of(out)), Vec3::new(2.2, 0.95, 0.8)));
     m.lamps.push((hub + out * 1.8 + Y * 1.4, amber(), 3.6, 10.));
     polished(k, &room, shining)?;
-    k.lay(m, vec![room.place()])
+    k.lay(m, vec![room.place()])?;
+    Ok(foot.at)
 }
 
 /// The way the winder went, past the guard: mirrors that hand one white light on from each to each.
@@ -389,6 +392,7 @@ fn mirror_walk(k: &mut Works) -> EngineResult<()> {
     let room = k.room("mirror_walk")?;
     let mut m = Casting::default();
     let mut shining = Mesh::new();
+    let mut line = vec![];
     for (x, row) in [(-7.5, 1.), (-2.6, -1.), (2.6, 1.), (7.5, -1.)] {
         let Some(foot) = foot_along(&room, Vec3::new(x, 1.2, 0.), Z * row, 0.95) else { continue };
         if room.on_a_way(foot.at, 2.2) {
@@ -405,9 +409,13 @@ fn mirror_walk(k: &mut Works) -> EngineResult<()> {
         }
         beam(&mut m.bronze, foot.at - look.cross(Y) * 1.02 + Y * 0.12, foot.at + look.cross(Y) * 1.02 + Y * 0.12, 0.1, dimmed(brass(), 0.5))?;
         m.stops.push((foot.at + Y * 1.3, Vec3::new(1., 1.3, 0.4)));
+        line.push(c + look * 0.06);
         m.lamps.push((c + look * 0.8, white(), 3.2, 9.));
     }
-    white_lamp(&mut m, &room, floor(&room, -10., -1.6))?;
+    let lamp = floor(&room, -10.6, -1.6);
+    white_lamp(&mut m, &room, lamp)?;
+    line.insert(0, lamp + Y * 1.95);
+    super::hollow_sun_dress::beams_between(k, &room, &line)?;
     polished(k, &room, shining)?;
     k.lay(m, vec![room.place()])
 }
