@@ -41,6 +41,8 @@ use std::sync::Arc;
 /// but never turn on it, chase it or strike back (for testing attacks).
 /// Its pets count as unnoticed too.
 pub const UNNOTICED_TAG: &str = "unnoticed";
+/// A sheet tag: a prisoner of others (`captive` in the bestiary). It is nobody's foe.
+pub const CAPTIVE_TAG: &str = "captive";
 /// How far a sitting unit may drift (m) before it counts as moving: a body
 /// standing on a slope settles by a little every frame.
 const SIT_DRIFT_M: f32 = 0.12;
@@ -631,6 +633,11 @@ impl Recovery {
 }
 
 impl Unit {
+    /// A prisoner of others: nobody's foe.
+    fn captive(&self) -> bool {
+        self.sheet.is_mob && self.sheet.tags.iter().any(|t| t == CAPTIVE_TAG)
+    }
+
     fn fresh(sheet: Sheet, side: Side, pos: Pos, engaged: bool) -> Self {
         let mut pools = BTreeMap::new();
         for p in &sheet.pools {
@@ -1078,13 +1085,18 @@ impl<'r> Fight<'r> {
     pub fn foes(&self, a: UnitId, b: UnitId) -> bool {
         let (ua, ub) = (&self.units[a], &self.units[b]);
         if ua.side != ub.side {
-            return true;
+            return !(ua.captive() || ub.captive());
         }
         ua.side == Side::Mobs
             && ua.team != ub.team
             && self
                 .feuds
                 .contains(&(ua.team.min(ub.team), ua.team.max(ub.team)))
+    }
+
+    /// A prisoner of others (`captive` in the bestiary): nobody's foe.
+    pub fn captive(&self, id: UnitId) -> bool {
+        self.units[id].captive()
     }
 
     /// `a` and `b` stand together: the same side, and for mobs the same team.

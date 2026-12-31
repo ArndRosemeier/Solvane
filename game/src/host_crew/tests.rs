@@ -155,9 +155,9 @@ fn a_crew_has_words_for_everything_and_those_that_call_have_a_voice_for_it() {
     use CrewWord::*;
     let rules = solvane_rules::test_rules();
     let animal = ["animal".to_string()];
-    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Scents, Feeds, Drops, Wakes, Pipes, Slackens, Listens, ComesOut, Pounds] {
+    for word in [RunsHome, FindsBody, Searches, Hunts, CalmsDown, Leaves, CarriesOff, Hatches, GetsUp, Calls, Scents, Feeds, Drops, Wakes, Pipes, Slackens, Listens, ComesOut, Pounds, BreaksLoose, HearsThem] {
         let says = |tags| rules.ai.crew.says(tags, word.key()).unwrap();
-        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Scents | Feeds | Drops | Wakes | Pipes | Slackens | Listens | ComesOut | Pounds), "{word:?}");
+        assert!(says(&[]) != says(&animal) || matches!(word, Hatches | GetsUp | Calls | Scents | Feeds | Drops | Wakes | Pipes | Slackens | Listens | ComesOut | Pounds | BreaksLoose | HearsThem), "{word:?}");
     }
     let data = solvane_base::repo::data();
     let sounds = crate::sounds::SoundBook::load(solvane_base::repo::game()).unwrap();
@@ -365,6 +365,48 @@ fn story(density: Population) {
         assert!(d.band().alarm.is_none() && d.units(None).iter().all(|u| !d.h.fight.alarmed(*u)));
         d.until(120.0, |d| d.tasks().contains(&Task::Round));
     }
+}
+
+fn far_camp(d: &mut Den, camp: Camp) -> Vec<UnitId> {
+    let (id, looks) = (camp.id.clone(), vec![LifeLook { can: vec![], walk_mps: 4.0 }; camp.mobs.len()]);
+    d.h.register_sleepy_camp(Camp { sleeps: true, ..camp }, None, looks, |_, _, _| Ok(0.0)).unwrap();
+    d.run(1.0);
+    d.h.camp_mobs[&d.h.camp_ids[&id]].clone()
+}
+
+/// Nobody can hurt them or be hurt by them. With their guards dead they run out and are gone,
+/// and the crew hears it.
+#[test]
+fn prisoners_work_until_their_guards_are_dead_and_then_run() {
+    let mut d = den(Population::Low, &made_up());
+    let gang = serde_json::json!({"id": "gang", "name": "Gang", "guards": ["den"], "yaw_deg": 180.0, "heard_by": "den",
+        "mobs": [{"creature": "quarry_thrall", "level": 18}, {"creature": "quarry_thrall", "level": 18, "at": [2.0, 0.0]}],
+        "way": [[30.0, 0.0, 30.0], [60.0, 0.0, 30.0], [60.0, 0.0, 50.0]]});
+    let gang: crate::encounters::captives::Captives = serde_json::from_value(gang).unwrap();
+    let units = far_camp(&mut d, gang.camp().unwrap());
+    let foe = d.h.player(d.who).unwrap().unit;
+    let second = d.h.mobs[&units[1]].feet;
+    assert!(flat::dist(second, [32., 0., 30.]) < 0.1, "two metres to its right, as it faces north: {second:?}");
+    assert!(units.iter().all(|u| d.h.mobs[u].act == solvane_rules::world_rules::LifeAct::Work));
+    assert!(units.iter().all(|u| !d.h.fight.foes(foe, *u) && !d.h.fight.foes(*u, foe)));
+    d.run(3.0);
+    assert!(d.told.is_empty() && flat::dist(d.h.mobs[&units[0]].feet, [30., 0., 30.]) < 0.1);
+    d.slay(None);
+    d.until(3.0, |d| d.told.contains(&CrewWord::BreaksLoose) && d.told.contains(&CrewWord::HearsThem));
+    d.until(40.0, |d| units.iter().all(|u| !d.h.mobs.contains_key(u)));
+    d.run(2.0);
+    assert!(d.h.camp_mobs.get(&d.h.camp_ids["gang"]).is_none_or(|u| u.is_empty()), "they do not come back to it");
+}
+
+/// A post of its own, high over the den: its whistle is the den's alarm.
+#[test]
+fn a_post_warns_the_crew_it_belongs_to() {
+    let mut d = den(Population::Low, &made_up());
+    let post = Camp { warns: Some("den".into()), ..Camp::post("post".into(), "Post".into(), [50., 0.], "quarry_slinger".into(), 18) };
+    let watcher = far_camp(&mut d, post)[0];
+    let foe = d.h.player(d.who).unwrap().unit;
+    d.h.fight.aggro(watcher, foe);
+    d.until(8.0, |d| d.band().alarm.is_some());
 }
 
 #[test]

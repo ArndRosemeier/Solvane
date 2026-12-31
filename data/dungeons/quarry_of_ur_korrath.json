@@ -197,6 +197,9 @@
  },
  "pieces": {
   "rooms": [
+   {"id": "the_nines_hide", "at": [3942, 68, -1720], "size": [7.5, 5.5, 7], "form": {"plan": "cave", "roof": "dome"}, "rock": {"kind": "bedded", "bed_m": 1.2, "joint_m": 2.4}},
+   {"id": "masons_lodge", "at": [4105, 66, -1664], "size": [9, 9, 9], "form": {"plan": "box", "roof": "steps", "steps": 2, "spring": 0.6}},
+   {"id": "walled_drift", "at": [4114, 52, -1776], "size": [8.5, 6, 7], "form": {"plan": "box", "roof": "flat"}},
    {
     "id": "first_gallery",
     "at": [
@@ -611,6 +614,10 @@
    }
   ],
   "fixed": [
+   {"id": "nines_way_up", "kind": "tunnel", "points": [[3968, 70, -1661], [3968, 70, -1671], [3958, 75.2, -1693], [3948.5, 68, -1712.5], [3942, 68, -1720]], "width_m": 4.4, "height_m": 5, "way": {"section": "trapeze"}},
+   {"id": "nines_way_down", "kind": "tunnel", "points": [[3942, 68, -1720], [3942, 68, -1727], [3939, 61.5, -1745], [3925, 58, -1750], [3914.5, 58, -1750]], "width_m": 4.4, "height_m": 5, "way": {"section": "trapeze"}},
+   {"id": "masons_door", "kind": "tunnel", "points": [[4080, 66, -1664], [4105, 66, -1664]], "width_m": 5, "height_m": 7, "way": {"section": "square"}},
+   {"id": "drift_door", "kind": "tunnel", "points": [[4092, 52, -1776], [4114, 52, -1776]], "width_m": 4.6, "height_m": 5, "way": {"section": "square"}},
    {
     "id": "gallery_mouth",
     "kind": "tunnel",
@@ -773,7 +780,12 @@
     "first_gallery_to_saw_floor",
     "split_hall_to_tally_hall",
     "saw_floor_to_tally_hall",
-    "saw_floor_to_brand_pens"
+    "saw_floor_to_brand_pens",
+    "nines_way_up",
+    "the_nines_hide",
+    "nines_way_down",
+    "masons_door",
+    "masons_lodge"
    ]
   },
   {
@@ -799,13 +811,22 @@
     "grey_court",
     "tally_hall_to_deep_pillars",
     "deep_pillars_to_grey_court",
-    "grey_court_to_brand_pens"
+    "grey_court_to_brand_pens",
+    "drift_door",
+    "walled_drift"
    ]
   }
  ],
  "fittings": [
-  {"kind": "door", "id": "stair_gate", "at": [3834, 108, -1555.5], "yaw": 42, "name": "Stair gate", "key": "stair_windlass", "look": "portcullis", "shut": "Down, and heavier than ten of you. Giants would have a windlass.", "says": "Chain by chain, the giants’ gate goes up."},
-  {"kind": "mark", "id": "stair_windlass", "at": [3824.2, 97, -1598], "name": "Stair gate", "label": "Wind up the gate", "lever": 90, "pull": "wheel"},
+  {"kind": "door", "id": "stair_gate", "at": [3834, 108, -1555.5], "yaw": 42, "name": "Stair gate", "look": "portcullis", "opens": "hand", "close": "Let the giants’ gate down", "handle": {"at": [3835.6, 107.4, -1559.4], "yaw": 222, "pull": "wheel"}, "open": "Wind up the gate", "shut": "Down, and heavier than ten of you. The windlass stands behind it, where the giants wanted it.", "says": "Chain by chain, the giants’ gate goes up."},
+  {"kind": "secret", "is": "wall", "id": "nines_wall", "at": [3968, 70, -1667.5], "yaw": 0, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Push the slab with the barefoot prints", "says": "It stands on two sledge rollers. Nine people went out this way with their chains wrapped in sacking.", "close": "Roll the slab back"},
+  {"kind": "secret", "is": "wall", "id": "pens_wall", "at": [3921.4, 58, -1750], "yaw": 270, "clues": ["scratches", "draught"], "distance_m": 6, "open": "Shift the stone behind the cage", "says": "Four nights with a spoon, one night with a wedge. The spoon is still here.", "close": "Pull the spoon-cut stone to"},
+  {"kind": "secret", "is": "wall", "id": "masons_wall_korrath", "at": [4086.8, 66, -1664], "yaw": 270, "clues": ["clean_joint", "draught"], "distance_m": 8, "open": "Lean on the stone without a pick mark", "says": "Nobody has counted a day on this one. It swings as if it had been hung this morning."},
+  {"kind": "secret", "is": "wall", "id": "drift_wall", "at": [4098.8, 52, -1776], "yaw": 270, "clues": ["clean_joint", "scratches"], "distance_m": 7, "open": "Pull out the wedges", "says": "It was walled up in a hurry, and from this side. The scratches are on the other."},
+  {"kind": "secret", "is": "stone", "id": "gruuls_stone", "at": [4009, 62.28, -1724], "yaw": 270, "open": "Work the branded stone loose", "name": "What Gruul Never Entered in the Tally"},
+  {"kind": "secret", "is": "bottom", "id": "wedge_bottom", "of": "quarry_wedge", "open": "Lift the tray of bronze wedges", "name": "Bronze Prised Out of a Prayer"},
+  {"kind": "secret", "is": "writing", "id": "pens_writing", "at": [3901, 58.3, -1732], "yaw": 90, "open": "Read the marks beside the cage", "name": "Nine went by the slab. We hold the count for them"},
+  {"kind": "secret", "is": "tripwire", "id": "saw_wire", "at": [3940, 67.5, -1649], "yaw": 63, "open": "Cut the string of chisels"},
   {"kind": "mark", "id": "quarry_tally", "at": [4001, 62, -1734], "yaw": -35, "name": "Gruul’s tally · Forty-one thralls down. Nine up. The rest are still standing there, that is the trouble.", "label": "Read the tally", "on": "board"},
   {"kind": "mark", "id": "quarry_song", "at": [4076, 66, -1690], "yaw": -30, "name": "Giant-script · Cut one for the storm. Cut one for the sea. Cut the last for whoever comes after, and leave it lying.", "label": "Trace the runes", "on": "slab"},
   {"kind": "cache", "look": "strongbox", "id": "quarry_payroll", "at": [3981, 62, -1734], "name": "The Overseer’s Payroll", "yaw": 30},
@@ -813,6 +834,10 @@
   {"kind": "cache", "look": "crate", "id": "quarry_wedge", "at": [4055, 66, -1652], "name": "Bronze Wedge Box", "yaw": 160},
   {"kind": "cache", "look": "sack", "id": "quarry_pens", "at": [3902.6, 58, -1750.9], "name": "What the Thralls Hid", "yaw": 30},
   {"kind": "cache", "look": "cask", "id": "quarry_eye", "at": [4088, 52, -1786], "name": "One-Eye’s Larder", "yaw": 315},
-  {"kind": "cache", "look": "coffer", "id": "quarry_gaze", "at": [3950, 44, -1818], "name": "The Petrified Paymaster", "yaw": 35}
+  {"kind": "cache", "look": "coffer", "id": "quarry_gaze", "at": [3950, 44, -1818], "name": "The Petrified Paymaster", "yaw": 35},
+  {"kind": "cache", "look": "sack", "id": "nines_bundle", "at": [3938, 68, -1722], "name": "Bundle for the Tenth", "yaw": 60},
+  {"kind": "cache", "look": "coffer", "id": "masons_gift", "at": [4110, 66, -1669], "name": "For Whoever Comes After", "yaw": 300},
+  {"kind": "cache", "look": "strongbox", "id": "drift_box", "at": [4118.5, 52, -1780], "name": "The Relief Shift’s Wages", "yaw": 300},
+  {"kind": "mark", "id": "masons_letter", "at": [4110.5, 66, -1659], "yaw": -120, "name": "Giant-script, small · We cut this one to your size. We had to guess it. Tell us if it is wrong.", "label": "Read the low letters", "on": "slab"}
  ]
 }

@@ -680,7 +680,11 @@ The Blood-Fang exiles took the quarry in the 590s, and put thralls into it to br
 
 Under the cyclopes there is a natural cave that the giants broke into and then walled off from their side. The exiles opened it. It is called the Grey Court now, for the people standing in it. A basilisk went down there from Bone-Cairn Ridge at some time in the Centuries of Ash, and it has not needed to come up. The hunters call it the Long Stare, and they do not hunt it.
 
-There is a second way out, west of the pit: a stair with treads a metre high, cut for its owners, with a ramp down one side that they must have made for their children, or their dogs, or us.
+There is a second way out, west of the pit: a stair with treads a metre high, cut for its owners, with a ramp down one side that they must have made for their children, or their dogs, or us. The gate over it hangs on a windlass, and the windlass stands inside, so whoever wants to go in that way has to have come out of it once.
+
+I now lean towards "us". Forty-one of the Iron-Tusk were taken down into Ur-Korrath on one rope, and nine of them walked home. They did not fight their way out. They took four nights over one stone with a spoon. The place they lay up in is still there, behind the wall of the first gallery and behind the brand pens, and they left their irons in it, in a row. One of the nine told me something else. In the hall where the stone was split there is a slab nobody has ever put a pick to, and at night there is a draught round it.
+
+The prisoners who are down there now know all this. They work, and they count the drivers. When the last driver of a gang falls, the hammers go down, and there is nobody on the haul road fast enough to catch them, though the drivers of the next gang will certainly come and look.
 
 > A quarryman in Kraghold told me the giants never wasted a stone. I described the one on the rollers. He was quiet for some time. "Then it isn't waste," he said.
 
