@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.177 (2026-12-31)
-
-- The Lost Assay: heaps of false silver with lamps by them light the three benches of the great stope, and the day falls down to
-  the pool. The weigh-house has roof beams and three walls of sample drawers.
-
 ## 1.176 (2026-12-31)
 
 - **The Sea-Cliff Roosts** near Millwright's Crossing are made anew (level 7 to 10). The way to the matriarch now runs along a narrow
