@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.215 (2026-12-31)
-
-- Under Thornwall (level 15 to 20, down the grate in the estate's kitchen garden): the Turnkey no longer stands in his cells. He walks through all the cellars with a lantern, and one hears his keys from far off. When he sees somebody he shakes the ring, and his watch comes.
-- The way down to the family crypt is locked, and the key is on his belt. There is another way past that gate, which nobody was meant to find.
-- Four new kinds of enemy there: an under-gaoler, a postilion with his horn, and two drowned boatmen, one with a bow and one with a boat-hook.
-- Behind the butler's bottles lies the room in which the Lady mixed the last toast.
-
 ## 1.214 (2026-12-31)
 
 - The lower Hollow Sun after its first pictures: the clock's stone weights hang on chains, pipes sweat on the walls, great wheels run half sunk in the
