@@ -1,0 +1,20 @@
+{
+  "note": "One black giant scorpion in a gully, out at night.",
+  "homes": {
+    "gully": 1.0,
+    "dry_wash": 0.5
+  },
+  "avoids": {
+    "town": 150,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 135,
+  "way": "ambush",
+  "active": [
+    "night"
+  ]
+}

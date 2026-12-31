@@ -1,0 +1,26 @@
+{
+  "note": "Wharf rats in old walls, thickets and wet places near the city.",
+  "homes": {
+    "tunnel": 1.0,
+    "cave": 1.0,
+    "wall_stub": 1.0,
+    "thicket": 0.7,
+    "pond": 0.6,
+    "spring": 0.5,
+    "outcrop": 0.4,
+    "meadow": 0.15
+  },
+  "avoids": {
+    "camp": 60
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 45,
+  "way": "herd",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.82
+}

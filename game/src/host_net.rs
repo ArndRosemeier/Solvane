@@ -364,7 +364,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         underground: m.underground,
         perched: m.perched,
         hangs: m.hangs,
-        watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
+        watch: host.camps.get(m.camp).is_some_and(|c| c.is_watch()),
         side: host.side_of(m.unit),
     }
 }

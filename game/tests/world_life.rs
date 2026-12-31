@@ -61,6 +61,11 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         // The field blends across borders; a camp keeps to its region's band.
         let lvl = (field.at(&land.continent, c.at))
             .clamp(region.levels[0] as f32, region.levels[1] as f32);
+        // Road guards are stronger than the land they walk through
+        // (road_guards_keep_to_the_roads_of_their_owners).
+        if c.beat.is_some() {
+            continue;
+        }
         for m in &c.mobs {
             // A start town's roamer: a boss stronger than its ring, out now and then.
             if c.window.is_some() {
@@ -1345,4 +1350,45 @@ fn seabed_hunters_stand_below_the_water_clear_of_the_dive_lane() {
         }
     }
     assert_eq!(count, 3);
+}
+
+/// Every owned road whose owner pays guards has them, on the road from end to
+/// end, outside the towns, and stronger than the land beside it.
+#[test]
+#[ignore = "slow: needs the populated game continent; prints who walks where with --nocapture"]
+fn road_guards_keep_to_the_roads_of_their_owners() {
+    let (land, life) = native();
+    let c = &land.continent;
+    let own = solvane_areas::life::roads::Roads::load(solvane_base::repo::data(), &c.map).unwrap();
+    let mut walked = std::collections::BTreeSet::new();
+    for camp in &life.camps {
+        let Some(beat) = &camp.beat else { continue };
+        let owner = rules().creature(&camp.mobs[0].creature).unwrap().faction.clone().unwrap();
+        assert!(camp.is_watch() && camp.mobs.len() == 2 && beat.length() >= own.walk.shortest_m, "{}", camp.id);
+        for (i, p) in beat.line.iter().enumerate() {
+            // Where two roads meet, either may be the nearest.
+            if i > 0 && i + 1 < beat.line.len() {
+                let near = c.road_at(p[0], p[1]).unwrap();
+                assert!(near.distance < 1.0 && c.roads[near.road].id == beat.road, "{} leaves its road at {p:?}", camp.id);
+                assert_eq!(own.owner_at(c, *p), Some(owner.as_str()), "{} at {p:?}", camp.id);
+            }
+            let land_level = solvane_areas::life::land_level(&life.field, c, *p);
+            assert!(camp.mobs.iter().all(|m| m.level >= land_level + own.walk.over), "{} at {p:?}", camp.id);
+            for town in c.map.places.iter().filter(|t| t.kind == "settlement") {
+                assert!(flat::dist(town.at, *p) > town.footprint_m.unwrap_or(0.0), "{} walks into {}", camp.id, town.id);
+            }
+        }
+        for m in &camp.mobs {
+            let def = rules().creature(&m.creature).unwrap();
+            assert_eq!(def.faction.as_ref(), Some(&owner), "{}", camp.id);
+            for p in &beat.line {
+                let region = &c.map.regions[c.region_index(p[0], p[1])].id;
+                assert!(def.r#where.contains(region), "{} walks in {region}, where {} is not at home", camp.id, m.creature);
+            }
+        }
+        walked.insert(owner.clone());
+        println!("{:28} {:28} {:5.0} m, level {:2}, from {:?}, {:?} to {:?}", camp.id, owner, beat.length(), camp.mobs[0].level, beat.from, beat.line[0], beat.line[beat.line.len() - 1]);
+    }
+    let paid: std::collections::BTreeSet<String> = own.owners.iter().filter(|(_, o)| o.guards.is_some()).map(|(id, _)| id.clone()).collect();
+    assert_eq!(walked, paid, "owners with guards and nobody on the road");
 }

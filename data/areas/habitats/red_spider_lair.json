@@ -1,0 +1,22 @@
+{
+  "note": "Red spiders in the darkest hollows, out at night.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "gully": 0.6,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 225,
+  "way": "ambush",
+  "active": [
+    "night"
+  ]
+}

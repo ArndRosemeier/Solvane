@@ -130,6 +130,22 @@
       }
     ]
   },
+  "prey": {
+    "note": "Beasts of the open land live off each other (game/src/host_prey.rs); what each kind eats stands in its habitat (`prey` in data/areas/habitats/<recipe>.json). One hunt at a time: the next begins `every_s` seconds (from, to) after the last, where a player stands between `seen_m` metres from the hunter and nobody fights. It goes for prey within `reach_m`, bites it for `might` times its usual harm, and after `lasts_s` seconds the prey has got away. A carcass lies for `lies_s` seconds. After `scent_s` seconds it draws the next beast that eats meat from within `scent_m`, alone. What a player kills draws one with the chance `kill_draws`, if its family has a tag of `flesh`. An eater trots at `trot` times its speed, feeds for `feeds_s` seconds and notices `feeds_notice` times as far meanwhile. Beasts of a start town's ring never come for what players killed.",
+    "every_s": [150, 330],
+    "seen_m": [24, 110],
+    "reach_m": 90,
+    "lasts_s": 45,
+    "might": 4,
+    "lies_s": 300,
+    "scent_s": 30,
+    "scent_m": 90,
+    "kill_draws": 0.3,
+    "flesh": ["beast", "humanoid", "beastman", "dragon", "giant", "naga"],
+    "trot": 0.6,
+    "feeds_s": 45,
+    "feeds_notice": 0.45
+  },
   "nests": {
     "note": "Nests, egg sacs and graves (`nests` in data/encounters/<map>.json, docs/dungeons/nests.md). A visitor who comes within the nest's own `wakes_m` wakes it, one who sneaks later. The next ones come out every `every_s` seconds while somebody is within `stays_awake` times as far, but never more than `at_once` are out together. Where they rise again (`rises`), one who fell gets up once after `rises_s` seconds with `rises_health` of its health, as long as the bones it came from are not destroyed. A nest that nobody has hurt for `mends_s` seconds is whole again. An alarm bell rings every `rings_every_s` seconds while it hears a fight. A rite (docs/dungeons/rites.md) is over after `rite_s` seconds that nobody disturbs; its light grows by one `rite` at a time. Whoever gets up off the ground is held by `gets_up` while it does.",
     "every_s": 12,

@@ -1,0 +1,23 @@
+{
+  "note": "Frost trolls hunt the cold shoulders above the fjords in bands.",
+  "homes": {
+    "wood": 1.0,
+    "wood_edge": 1.0,
+    "meadow": 0.8
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 280,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

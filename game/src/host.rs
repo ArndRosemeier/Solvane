@@ -106,6 +106,8 @@ pub mod server;
 pub mod view;
 #[path = "host_patrol.rs"]
 mod patrol;
+#[path = "host_roads.rs"]
+mod roads;
 #[path = "host_pull.rs"]
 mod pull;
 #[path = "host_alarm.rs"]
@@ -116,6 +118,8 @@ mod portal;
 mod quests;
 #[path = "host_crew.rs"]
 pub mod crew;
+#[path = "host_prey.rs"]
+mod prey;
 #[path = "host_nests.rs"]
 mod nests;
 #[path = "host_captives.rs"]
@@ -1232,6 +1236,7 @@ pub struct Host {
     rooms: std::sync::Arc<population::rooms::Rooms>,
     dungeons: comeback::Dungeons,
     crews: crew::Crews,
+    prey: prey::Prey,
     nests: nests::Nests,
     /// Prisoners on the run, by camp (host_captives.rs).
     freed: std::collections::BTreeSet<usize>,
@@ -1410,6 +1415,7 @@ impl Host {
             rooms: Default::default(),
             dungeons: Default::default(),
             crews: Default::default(),
+            prey: Default::default(),
             nests: Default::default(),
             freed: Default::default(),
             landings: Default::default(),
@@ -1728,11 +1734,11 @@ impl Host {
                 };
                 let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
                 let faction = self.mobs[&unit].faction.clone();
-                if camp.watch.is_some() && faction.is_none() {
+                if camp.is_watch() && faction.is_none() {
                     return Err(format!("camp {}: the watch's {} has no faction", camp.id, m.creature));
                 }
                 let side = self.side_at(camp.side.as_ref());
-                let team = self.team_for(faction.as_deref(), camp.watch.is_some(), side);
+                let team = self.team_for(faction.as_deref(), camp.is_watch(), side);
                 self.fight.set_team(unit, team);
                 let mob = self.mobs.get_mut(&unit).expect("just spawned");
                 mob.underground = camp.y.is_some();
@@ -2741,7 +2747,8 @@ impl Host {
                         && (m.life.is_some()
                             || self.camps.get(m.camp).is_some_and(|c| c.front.is_some())
                             || self.patrols.contains_key(&m.camp)
-                            || self.roaming(unit)));
+                            || self.roaming(unit)
+                            || self.at_a_meal(unit)));
                 // Held back until the fight's place is well ahead (the far
                 // side of a fence): the body leads, so nothing fights
                 // through what it cannot walk through.
@@ -2835,7 +2842,8 @@ impl Host {
         let stroll = if u.engaged() || u.charmed() {
             None
         } else {
-            (self.clash_walk(m))
+            (self.meal_walk(m))
+                .or_else(|| self.clash_walk(m))
                 .or_else(|| self.life_walk(m))
                 .or_else(|| self.patrol_walk(m, speed))
                 .or_else(|| self.roam_walk(m))
@@ -2882,7 +2890,7 @@ impl Host {
             _ if (running || self.routes.active(unit)) && d > 0.1 => flat::yaw_to(m.feet, want),
             Some(t) if u.engaged() => flat::yaw_to(m.feet, self.fight.unit(t).pos()),
             _ if d > 0.2 => flat::yaw_to(m.feet, want),
-            _ if !u.engaged() && !m.returning && !u.charmed() => self.clash_yaw(m).unwrap_or(m.home_yaw),
+            _ if !u.engaged() && !m.returning && !u.charmed() => self.meal_yaw(m).or_else(|| self.clash_yaw(m)).unwrap_or(m.home_yaw),
             _ => m.yaw_deg,
         };
         let yaw = face(m);
@@ -2928,6 +2936,7 @@ impl Host {
         crate::dungeon::hoist::clock::update(self);
         self.sync_doors(&[]);
         let now = self.time_s();
+        self.beat_tick();
         self.sleep_tick();
         self.front_tick(now);
         self.side_tick(now);
@@ -2972,6 +2981,7 @@ impl Host {
         self.nest_tick(now);
         self.censer_tick(now);
         self.roam_tick(now);
+        self.prey_tick(now);
         self.portal_tick(now);
         self.augment_tick(now);
         self.hiding_tick();
@@ -3062,7 +3072,7 @@ impl Host {
                 }
             }
             // A training dummy stays in the encounter until practice ends.
-            if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.lifeless() || self.crews.runs_home(m.unit) {
+            if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.lifeless() || self.crews.runs_home(m.unit) || self.prey.hunts(m.unit) {
                 return;
             }
             let distance = flat::dist(m.feet, m.home);
@@ -3107,7 +3117,8 @@ impl Host {
         let mut gone_now = vec![];
         let mut pocketed = vec![];
         let bitten = self.slain_mimics();
-        let unfound = self.unfound_bodies(now);
+        let mut unfound = self.unfound_bodies(now);
+        unfound.extend(self.carcasses());
         for m in self.mobs.values_mut() {
             // A fallen training dummy lies until the bench sets it up again.
             if m.training() {
@@ -3249,6 +3260,7 @@ impl Host {
         }
         for (unit, killer) in died {
             self.reward_kill(unit, killer);
+            self.blood_spilt(unit, killer);
         }
         for (unit, killer) in broken {
             self.censer_falls(unit, killer);

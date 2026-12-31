@@ -1,0 +1,26 @@
+{
+  "note": "A manticore prowls the open uplands for prey.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 340,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85,
+  "prey": [
+    "red_deer_hind",
+    "stone_basilisk"
+  ]
+}

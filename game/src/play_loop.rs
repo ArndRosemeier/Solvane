@@ -3092,6 +3092,7 @@ impl PlayLoop {
         )?;
         // What it is doing in its camp (sitting, sleeping, on watch).
         creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
+        creature_models.show_bites(world, mb.entity, &mb.model, o.act, u, frame)?;
         let aloft = mb.wings.carry(host, m, look, speed, creature_models.models[&mb.model].height_m) || mb.sweeps.aloft();
         creature_models.show_doing(world, mb.entity, &mb.model, bodies::moves::Doing::of(host.fight(), u, aloft, m.afloat()).hung(mb.hung.off_the_floor()))?;
         if let Some(a) = &look.awakening {

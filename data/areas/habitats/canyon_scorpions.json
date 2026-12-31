@@ -1,0 +1,21 @@
+{
+  "note": "Red canyon scorpions waiting under outcrops and in boulder fields, out at night and dawn.",
+  "homes": {
+    "outcrop": 1.0,
+    "boulder_field": 1.0,
+    "dry_wash": 0.4
+  },
+  "avoids": {
+    "town": 100
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 54,
+  "way": "ambush",
+  "active": [
+    "night",
+    "dawn"
+  ]
+}

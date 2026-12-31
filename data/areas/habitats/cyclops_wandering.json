@@ -1,0 +1,22 @@
+{
+  "note": "A cyclops brute wanders the high pastures by day.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.4
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 420,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.85
+}

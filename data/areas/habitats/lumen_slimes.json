@@ -1,0 +1,22 @@
+{
+  "note": "Lumen slimes glow among roots and deadfalls at night.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "glade": 0.6,
+    "gully": 0.5
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 113,
+  "way": "loner",
+  "active": [
+    "night"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "note": "Highwaymen camp deep in thickets and copses, a short walk from the roads they rob.",
+  "homes": {
+    "bandit_hide": 1.0,
+    "thicket": 0.9,
+    "copse": 0.8,
+    "fallen_giant": 0.6,
+    "hedge_island": 0.5
+  },
+  "water_m": 400,
+  "avoids": {
+    "town": 250,
+    "road": 60
+  },
+  "slope": [
+    0,
+    0.2
+  ],
+  "territory_m": 450,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

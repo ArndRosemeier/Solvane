@@ -235,7 +235,7 @@ impl Host {
                 None => floor(x, z, near).map_err(|e| camp.floor_error(i, e))?,
             };
             let faction =
-                Self::validate_camp_mob(rules, &camp.id, &m.creature, camp.watch.is_some())?;
+                Self::validate_camp_mob(rules, &camp.id, &m.creature, camp.is_watch())?;
             if let Some(f) = faction {
                 factions.insert(f);
             }
@@ -354,6 +354,7 @@ impl Host {
         if let Some(patrol) = patrol {
             self.patrols.insert(c, patrol);
         }
+        self.beat_installed(c);
         let cells = if is_watch {
             spec.homes.iter().map(|h| camp_cell(h[0], h[2])).collect()
         } else if let Some(p) = self.patrols.get(&c) {
@@ -642,7 +643,7 @@ impl Host {
         if cm.from.is_some_and(|from| from > self.crew_density()) {
             return None;
         }
-        let is_watch = self.camps[c].watch.is_some();
+        let is_watch = self.camps[c].is_watch();
         let post = self.camps[c].side.clone();
         let side = self.side_at(post.as_ref());
         let underground = self.camps[c].y.is_some();

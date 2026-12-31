@@ -1,0 +1,23 @@
+{
+  "note": "A Redjaw watch on a tor or an old wall overlooking the land.",
+  "homes": {
+    "tor": 1.0,
+    "wall_stub": 0.8,
+    "outcrop": 0.7,
+    "cairn": 0.6,
+    "meadow": 0.2
+  },
+  "avoids": {
+    "town": 180,
+    "road": 50
+  },
+  "slope": [
+    0,
+    0.2
+  ],
+  "territory_m": 180,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

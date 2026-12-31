@@ -1,0 +1,22 @@
+{
+  "note": "A banshee keens over a drowned wall at night.",
+  "homes": {
+    "wall_stub": 1.0,
+    "barrow": 0.6,
+    "pond": 0.3
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 180,
+  "way": "haunt",
+  "active": [
+    "night"
+  ]
+}

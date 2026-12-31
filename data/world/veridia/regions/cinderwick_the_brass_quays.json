@@ -356,5 +356,19 @@
         41
       ]
     }
+  ],
+  "trails": [
+    {
+      "id": "cove_crate",
+      "note": "The first trail of the open land: what came ashore at Contraband Cove by night was dragged inland and buried.",
+      "maker": "people",
+      "who": "smugglers",
+      "count": [2, 3],
+      "prints": ["boot", "drag"],
+      "signs": ["twig"],
+      "cunning": "easy",
+      "to": [[-2000, 3300], [-2100, 3420], [-2050, 3500]],
+      "leads": { "buried": "Smugglers' crate" }
+    }
   ]
 }

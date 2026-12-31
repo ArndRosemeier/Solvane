@@ -268,7 +268,7 @@ fn gm_camp(c: &Camp, ranks: &HashMap<&str, Rank>) -> GmCamp {
     if more > 0 {
         creatures.push_str(&format!(" and {more} more"));
     }
-    let kind = if c.watch.is_some() {
+    let kind = if c.is_watch() {
         CampKind::Watch
     } else if c.window.is_some() {
         CampKind::Roamer

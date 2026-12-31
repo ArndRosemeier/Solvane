@@ -1,0 +1,23 @@
+{
+  "note": "Witch-hunters walk the fen causeways by day.",
+  "homes": {
+    "thicket": 0.6,
+    "copse": 0.6,
+    "wall_stub": 0.8,
+    "barrow": 0.6
+  },
+  "avoids": {
+    "town": 80
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 338,
+  "way": "patrol",
+  "active": [
+    "day",
+    "dawn",
+    "dusk"
+  ]
+}

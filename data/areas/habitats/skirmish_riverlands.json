@@ -1,0 +1,22 @@
+{
+  "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.7,
+    "hedge_island": 0.5,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 260,
+    "road": 30
+  },
+  "slope": [
+    0,
+    0.25
+  ],
+  "territory_m": 760,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}
