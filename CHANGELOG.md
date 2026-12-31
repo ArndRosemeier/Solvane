@@ -3,16 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-The Hall of the Frost-Thane (level 48 to 58) made anew: giants and berserkers fight over an empty throne.
-
-- **Two sides.** Skadi’s frost giants hold the south, Hrungnir’s berserkers the north. They fight at the gate and in front of the throne. Kill one of a side, and the other lets you be.
-- **The king is not on his throne.** A stair in the throne hall’s west arm goes down to the Long Stare, a hall of ice with a window over the fjord. Torvald stands there among the frozen thanes of old and stares at the dragons. Look closely at the others: at least one of them still breathes.
-- **Giants are heard before they are seen.** Their steps carry through two rooms, here and wherever else giants walk.
-- **A second way in:** a cleft on the shore of the fjord, below the window.
-- **Four hidden walls,** each with a sign that gives it away, and what was put behind them.
-
 ## 1.251 (2026-12-31)
 
 - The crier and the Rent Collector of the Below Market can hold their lamp and their spike now. The game stopped where they came into view.
