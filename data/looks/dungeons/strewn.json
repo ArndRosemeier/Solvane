@@ -50,6 +50,7 @@
     "red_brick": {"share": 0.17, "of": {"brick": 8, "potsherd": 3, "plank": 2, "bone": 1}},
     "amber_ashlar": {"share": 0.12, "of": {"potsherd": 5, "shells": 2, "plank": 2, "candle": 1}},
     "bell_stone": {"share": 0.12, "of": {"candle": 5, "plank": 2, "plate": 2, "potsherd": 1}},
+    "concord_ashlar": {"share": 0.1, "of": {"plank": 3, "plate": 1, "potsherd": 3}},
     "basalt_columns": {"share": 0.12, "of": {"slag": 4, "bone": 2, "beast_skull": 1, "charcoal": 2}},
     "boiler_iron": {"share": 0.17, "of": {"plate": 5, "gear": 3, "slag": 2, "brick": 1}},
     "machine_iron": {"share": 0.16, "of": {"gear": 5, "plate": 4, "plank": 1}},

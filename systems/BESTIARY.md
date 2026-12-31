@@ -23,6 +23,7 @@ People and other clever enemies can have a trade, like a small character class (
 | `pack_master` | marks a foe for the others and drives them on; bolas | break the call, step aside |
 | `cutpurse` | slips behind you and stabs, throws sand | turn round to the knife, turn away from the sand |
 | `lookout` | whistles for the whole den as soon as it sees somebody (2 s), then shoots from 18 m and throws its lamp | break the whistle or kill it first |
+| `horn_blower` | wakes the den like the lookout, but stands in the fight: drives its friends on, blows into the face of whoever is near | break the 2.5 s of the horn; step out of the blast |
 | `firebrand` | throws oil, then lights it; fire bottles, smoke | leave the oil; a fire spell of yours lights it under them |
 | `grave_caller` | raises each fallen friend once, at half health; hands out of the earth, drinks life | break the 3 s of the call, or kill it first |
 | `hexer` | makes every blow on you worse, wastes you away, stares you stiff | break the hexes, look away from the eye |

@@ -185,6 +185,9 @@ pub struct CreatureSounds {
     pub family: Option<String>,
     #[serde(default)]
     pub pitch: Option<f32>,
+    /// What it calls with over a distance, instead of its family's howl (a horn blower's horn).
+    #[serde(default)]
+    pub far: Option<String>,
 }
 
 /// A bow's shot: the string at release and the arrow striking.
@@ -813,11 +816,10 @@ impl SoundBook {
             }
         }
         for (k, c) in &self.creatures {
-            if let Some(f) = &c.family {
-                if !self.families.contains_key(f) {
-                    out.push(format!("creatures.{k}: unknown family `{f}`"));
-                }
+            if let Some(f) = c.family.as_ref().filter(|f| !self.families.contains_key(*f)) {
+                out.push(format!("creatures.{k}: unknown family `{f}`"));
             }
+            c.far.iter().for_each(|far| w!(format!("creatures.{k}.far"), far));
             if rules.creature(k).is_err() && rules.pet(k).is_err() {
                 out.push(format!("creatures.{k}: unknown creature or summon"));
             }
@@ -1049,11 +1051,8 @@ impl SoundBook {
     /// How a creature of the bestiary sounds.
     pub fn creature_voice(&self, creature: &str, family: &str) -> Option<Voice> {
         let f = self.families.get(self.family_of(creature, family))?;
-        let pitch = self
-            .creatures
-            .get(creature)
-            .and_then(|c| c.pitch)
-            .unwrap_or(f.pitch);
+        let own = self.creatures.get(creature);
+        let pitch = own.and_then(|c| c.pitch).unwrap_or(f.pitch);
         Some(Voice {
             swing: f.swing.clone(),
             hit: f.hit.clone(),
@@ -1065,7 +1064,7 @@ impl SoundBook {
             hurt: f.hurt.clone(),
             death: f.death.clone(),
             aggro: f.aggro.clone(),
-            far: f.far.clone(),
+            far: own.and_then(|c| c.far.clone()).or(f.far.clone()),
             shout: f.aggro.clone().or(f.attack.clone()),
             fall: f.fall.clone(),
             pitch,

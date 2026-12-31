@@ -1313,6 +1313,16 @@ impl Palette {
         paint: &crate::data::Paint,
         dungeons: &[Arc<crate::dungeon::Warren>],
     ) -> Result<Self, AreaError> {
+        // An open pit lies under the sky, so its stone is painted like the land's, and only the
+        // first sets can be painted: they come before the stone of all the rooms.
+        for w in dungeons.iter().filter(|w| w.file().pit.is_some()) {
+            let Some(finish) = w.file().lining.as_deref().and_then(|l| paint.linings.get(l)) else {
+                continue;
+            };
+            if self.cave_layers(&finish.walls, &finish.floors)?.into_iter().any(|i| i >= MAX_SETS) {
+                return Err(AreaError(format!("{}: no ground set is left to paint its open pit with (at most {MAX_SETS})", w.id())));
+            }
+        }
         let places = dungeons
             .iter()
             .flat_map(|w| w.linings().into_iter().map(move |l| (w.id(), l)));
@@ -1496,12 +1506,31 @@ mod tests {
             assert_eq!(whole.0, "cinderwick_drains");
             assert_eq!((whole.1, whole.2), site.bounds());
         }
-        assert!(sites[1].linings().is_empty());
+        // The warren is dug earth, but for the rooms the garrison built there.
+        let dug = sites[1].linings();
+        assert!(!dug.is_empty() && dug.iter().all(|(name, min, max)| *name == "concord_ashlar" && (*min, *max) != sites[1].bounds()));
         paint.linings.clear();
-        let natural = base.clone().with_linings(&paint, &sites[1..2]).unwrap();
-        assert!(natural.linings.is_empty());
         let error = base.with_linings(&paint, &sites).unwrap_err();
         assert!(error.0.contains("cinderwick_drains"));
+    }
+
+    /// The game stopped at the Quarry of Ur-Korrath once the rooms of other places had taken
+    /// the sets that the land can be painted with (1.172).
+    #[test]
+    fn the_stone_of_an_open_pit_comes_before_that_of_the_rooms() {
+        let data = solvane_base::repo::data();
+        let biome: crate::data::Biome = crate::read(&data.join("areas/biomes/suncoast_downs.json")).unwrap();
+        let paint = biome.ground.paint.unwrap();
+        let sites = ["underways", "quarry_of_ur_korrath"].map(|id| Arc::new(crate::dungeon::Warren::load(&data.join("dungeons"), id).unwrap()));
+        let with = |sets: usize| {
+            let mut pal = Palette::from_paint(&paint, &RegionRecipes::default()).unwrap();
+            pal.sets.extend((pal.sets.len()..sets).map(|i| set(&format!("surface_{i}"), 3.0)));
+            pal.with_linings(&paint, &sites)
+        };
+        let pal = with(MAX_SETS - 2).unwrap();
+        let stone = &paint.linings["ur_korrath"];
+        assert!([&stone.walls, &stone.floors].iter().all(|s| pal.index_of(&s.set).unwrap() < MAX_SETS));
+        assert!(with(MAX_SETS).is_err());
     }
 
     #[test]

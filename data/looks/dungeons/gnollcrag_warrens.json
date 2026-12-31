@@ -192,6 +192,126 @@
     353.8,
     -3139.6
    ]
+  },
+  "muster": {
+   "eye": [
+    731,
+    350.2,
+    -3143
+   ],
+   "look": [
+    750,
+    349,
+    -3143
+   ]
+  },
+  "muster_back": {
+   "eye": [
+    752,
+    350.4,
+    -3151
+   ],
+   "look": [
+    736,
+    349,
+    -3133
+   ]
+  },
+  "cistern_side": {
+   "eye": [
+    683.5,
+    356.2,
+    -3115.5
+   ],
+   "look": [
+    668,
+    355,
+    -3127
+   ]
+  },
+  "last_watch": {
+   "eye": [
+    605.6,
+    380.6,
+    -3087.2
+   ],
+   "look": [
+    599,
+    379.4,
+    -3094
+   ]
+  },
+  "watch_stair": {
+   "eye": [
+    603,
+    376,
+    -3112
+   ],
+   "look": [
+    620,
+    369,
+    -3130
+   ]
+  },
+  "sluice": {
+   "eye": [
+    653.5,
+    355.2,
+    -3158.4
+   ],
+   "look": [
+    646,
+    354.2,
+    -3165
+   ]
+  },
+  "gallery": {
+   "eye": [
+    745,
+    349,
+    -3219.5
+   ],
+   "look": [
+    757,
+    343,
+    -3200
+   ]
+  },
+  "raid_road": {
+   "eye": [
+    752.5,
+    349.2,
+    -3159
+   ],
+   "look": [
+    760.2,
+    343,
+    -3182
+   ]
+  },
+  "hall_up": {
+   "eye": [
+    761,
+    343,
+    -3192
+   ],
+   "look": [
+    748,
+    349,
+    -3214
+   ]
+  },
+  "yard_horn": {
+   "eye": [
+    546,
+    277.4,
+    -3013
+   ],
+   "look": [
+    555,
+    277,
+    -3022
+   ]
   }
  },
  "lights": {
@@ -224,15 +344,44 @@
   }
  },
  "eye_brighter_stops": 0.6,
- "gloom": {"fill": [215, 190, 160], "strength": 0.035, "mist": [140, 110, 80], "mist_strength": 0.018, "mist_per_m": 0.014},
-  "dressing": {
+ "gloom": {
+  "fill": [
+   215,
+   190,
+   160
+  ],
+  "strength": 0.035,
+  "mist": [
+   140,
+   110,
+   80
+  ],
+  "mist_strength": 0.018,
+  "mist_per_m": 0.014
+ },
+ "dressing": {
   "props": {
    "torch": {
-    "file": "gnoll/torch.glb", "fire": {"at": [0, 2.3, 0.18]},
+    "file": "gnoll/torch.glb",
+    "fire": {
+     "at": [
+      0,
+      2.3,
+      0.18
+     ]
+    },
     "scale": 1.15
    },
    "brazier": {
-    "file": "gnoll/brazier.glb", "fire": {"at": [0, 1.2, 0], "bowl_m": 0.3},
+    "file": "gnoll/brazier.glb",
+    "fire": {
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "bowl_m": 0.3
+    },
     "solid": [
      0.4,
      0.6,
@@ -287,6 +436,84 @@
      1.6,
      0.9
     ]
+   },
+   "horn": {
+    "file": "gnoll/war_horn.glb",
+    "solid": [
+     0.65,
+     1.2,
+     1.4
+    ]
+   },
+   "ram": {
+    "file": "gnoll/ram.glb",
+    "solid": [
+     1.2,
+     1.4,
+     3.3
+    ]
+   },
+   "spears": {
+    "file": "camps/prop_war_spears.glb",
+    "solid": [
+     0.7,
+     0.9,
+     0.9
+    ]
+   },
+   "shield": {
+    "file": "camps/prop_war_shield.glb"
+   },
+   "drum": {
+    "file": "camps/prop_war_drum.glb",
+    "solid": [
+     1.3,
+     1.3,
+     0.9
+    ]
+   },
+   "crates": {
+    "file": "camps/prop_supply_crates.glb",
+    "solid": [
+     0.7,
+     0.5,
+     0.6
+    ]
+   },
+   "wood": {
+    "file": "camps/prop_firewood_heap.glb",
+    "solid": [
+     1.0,
+     0.45,
+     0.65
+    ]
+   },
+   "sacks": {
+    "file": "pockets/prop_flour_sacks.glb",
+    "solid": [
+     0.65,
+     0.3,
+     0.5
+    ]
+   },
+   "bench": {
+    "file": "pockets/prop_half_log_bench.glb",
+    "solid": [
+     0.35,
+     0.25,
+     1.2
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.2
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb"
+   },
+   "lantern": {
+    "file": "pockets/prop_crypt_lantern.glb",
+    "scale": 1.2
    }
   },
   "torch": "torch",
@@ -657,7 +884,245 @@
     ],
     "yaw_deg": -90,
     "scale": 1.2
+   },
+   {
+    "prop": "horn",
+    "at": [
+     556.5,
+     -3021.5
+    ],
+    "yaw_deg": -50
+   },
+   {
+    "prop": "horn",
+    "in": "watch_shrine",
+    "at": [
+     0.62,
+     0.35
+    ],
+    "yaw_deg": -120,
+    "scale": 0.8
+   },
+   {
+    "prop": "horn",
+    "at": [
+     0.725,
+     -0.42
+    ],
+    "yaw_deg": -45,
+    "in": "muster"
+   },
+   {
+    "prop": "ram",
+    "at": [
+     -0.123,
+     0.695
+    ],
+    "yaw_deg": -77,
+    "in": "muster"
+   },
+   {
+    "prop": "spears",
+    "at": [
+     -0.268,
+     -0.636
+    ],
+    "yaw_deg": -85,
+    "in": "muster"
+   },
+   {
+    "prop": "spears",
+    "at": [
+     -0.725,
+     -0.192
+    ],
+    "yaw_deg": -35,
+    "in": "muster"
+   },
+   {
+    "prop": "drum",
+    "at": [
+     0.682,
+     0.058
+    ],
+    "yaw_deg": -95,
+    "in": "muster"
+   },
+   {
+    "prop": "shield",
+    "at": [
+     -0.807,
+     -0.062
+    ],
+    "yaw_deg": 85,
+    "in": "muster"
+   },
+   {
+    "prop": "shield",
+    "at": [
+     -0.636,
+     -0.578
+    ],
+    "yaw_deg": 65,
+    "in": "muster"
+   },
+   {
+    "prop": "crates",
+    "at": [
+     -0.644,
+     0.42
+    ],
+    "yaw_deg": -65,
+    "in": "muster"
+   },
+   {
+    "prop": "sacks",
+    "at": [
+     -0.758,
+     0.212
+    ],
+    "yaw_deg": -5,
+    "in": "muster"
+   },
+   {
+    "prop": "wood",
+    "at": [
+     0.556,
+     -0.62
+    ],
+    "yaw_deg": -25,
+    "in": "muster"
+   },
+   {
+    "prop": "bench",
+    "at": [
+     0.101,
+     -0.184
+    ],
+    "yaw_deg": -90,
+    "in": "muster"
+   },
+   {
+    "prop": "banner",
+    "at": [
+     -0.016,
+     -0.833
+    ],
+    "yaw_deg": -15,
+    "scale": 1.3,
+    "in": "muster"
+   },
+   {
+    "prop": "bench",
+    "in": "last_watch",
+    "at": [
+     0.05,
+     -0.7
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "bones",
+    "in": "last_watch",
+    "at": [
+     0.55,
+     0.45
+    ],
+    "yaw_deg": 30
+   },
+   {
+    "prop": "bedroll",
+    "in": "last_watch",
+    "at": [
+     0.55,
+     -0.4
+    ],
+    "yaw_deg": 10
+   },
+   {
+    "prop": "lantern",
+    "in": "last_watch",
+    "at": [
+     -0.55,
+     -0.45
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "bones",
+    "in": "sluice_room",
+    "at": [
+     0.5,
+     0.5
+    ],
+    "yaw_deg": 120
+   },
+   {
+    "prop": "crates",
+    "in": "sluice_room",
+    "at": [
+     0.6,
+     -0.45
+    ],
+    "yaw_deg": 20
+   },
+   {
+    "prop": "lantern",
+    "in": "sluice_room",
+    "at": [
+     -0.6,
+     0.35
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "bones",
+    "in": "overflow_gallery",
+    "at": [
+     -0.5,
+     -0.4
+    ],
+    "yaw_deg": 60
+   },
+   {
+    "prop": "lantern",
+    "in": "overflow_gallery",
+    "at": [
+     0.5,
+     -0.5
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "drum",
+    "in": "war_hall",
+    "at": [
+     -0.38,
+     0.6
+    ],
+    "yaw_deg": 150,
+    "scale": 1.3
+   },
+   {
+    "prop": "spears",
+    "in": "war_hall",
+    "at": [
+     0.42,
+     0.62
+    ],
+    "yaw_deg": 20
    }
+  ],
+  "unlit": [
+   "last_watch",
+   "watch_door",
+   "watch_stair",
+   "sluice_room",
+   "sluice_way",
+   "overflow",
+   "overflow_gallery",
+   "overflow_mouth",
+   "rat_run"
   ]
  }
 }
