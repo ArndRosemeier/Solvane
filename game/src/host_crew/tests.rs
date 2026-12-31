@@ -5,7 +5,6 @@ use crate::encounters::crew::{made_up, AtLoss};
 use crate::encounters::Camp;
 use crate::host::net::Publisher;
 use crate::host::{Event, LifeLook, OpenGround, PlayerId};
-use solvane_rules::fight::Cause;
 use solvane_rules::save::WorldSave;
 
 const EAST: usize = 0;
@@ -94,7 +93,7 @@ impl Den {
 
     fn slay(&mut self, pair: Option<usize>) {
         for u in self.units(pair) {
-            self.h.fight.harm(u, f32::MAX, Cause::Swing);
+            self.h.cheat_wound(u, 0.0);
         }
         self.run(0.1);
     }
@@ -173,7 +172,7 @@ fn story(density: Population) {
         if density == Population::Low {
             // One of the only pair falls. The other finds them, and goes on alone.
             let first = d.units(Some(EAST))[0];
-            d.h.fight.harm(first, f32::MAX, Cause::Swing);
+            d.h.cheat_wound(first, 0.0);
             d.until(5.0, |d| d.told == [CrewWord::FindsBody]);
         } else {
             d.slay(Some(EAST));
@@ -189,8 +188,7 @@ fn story(density: Population) {
         let runner = d.units(Some(pair))[0];
         let foe = d.h.player(d.who).unwrap().unit;
         d.h.fight.aggro(runner, foe);
-        let hp = d.h.fight.max_hp(runner);
-        d.h.fight.harm(runner, hp * 0.9, Cause::Swing);
+        d.h.cheat_wound(runner, 0.1);
         d.until(2.0, |d| d.told == [CrewWord::RunsHome]);
         let began = flat::dist(d.h.mobs[&runner].feet, [0.; 3]);
         let took = d.until(40.0, |d| d.band().alarm.is_some());
@@ -223,10 +221,9 @@ fn whoever_is_held_fast_does_not_get_home() {
     d.until(80.0, |d| flat::dist(d.head(EAST), [0.; 3]) > 35.0);
     let (runner, foe) = (d.units(Some(EAST))[0], d.h.player(d.who).unwrap().unit);
     d.h.fight.aggro(runner, foe);
-    let hp = d.h.fight.max_hp(runner);
-    d.h.fight.harm(runner, hp * 0.9, Cause::Swing);
+    d.h.cheat_wound(runner, 0.1);
     d.until(2.0, |d| d.h.crews.runs_home(runner));
-    d.h.fight.harm(runner, f32::MAX, Cause::Swing);
+    d.h.cheat_wound(runner, 0.0);
     d.run(1.0);
     assert!(!d.h.crews.runs_home(runner) && d.band().alarm.is_none(), "the dead warn nobody");
 }
@@ -313,7 +310,7 @@ fn a_guest_sees_the_runner_and_hears_what_the_den_does() {
     let mut guest = Host::from_snapshot(solvane_rules::test_rules(), OpenGround, "Den", vec![], None, &snap, d.who).unwrap();
     let (runner, foe) = (d.units(Some(EAST))[0], d.h.player(d.who).unwrap().unit);
     d.h.fight.aggro(runner, foe);
-    d.h.fight.harm(runner, d.h.fight.max_hp(runner) * 0.9, Cause::Swing);
+    d.h.cheat_wound(runner, 0.1);
     let mut heard = vec![];
     for _ in 0..40 {
         d.run(0.5);
