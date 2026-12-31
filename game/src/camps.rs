@@ -100,7 +100,7 @@ impl CampFire {
     /// land, where the flames are a dot.
     fn glow(&self) -> ParticleEmitter {
         let color = match self.hue {
-            Hue::Warm => rgb(255, 140, 56),
+            Hue::Warm => rgb(255, 122, 34),
             Hue::Cold => rgb(112, 190, 255),
             Hue::Venom => rgb(130, 255, 120),
             Hue::Rift => rgb(178, 118, 255),
