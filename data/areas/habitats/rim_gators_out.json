@@ -1,0 +1,29 @@
+{
+  "note": "Near the water, by night.",
+  "homes": {
+    "marsh_bank": 1.0,
+    "pond": 1.0,
+    "wood_edge": 0.4,
+    "meadow": 0.4,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.3
+  ],
+  "territory_m": 120,
+  "way": "loner",
+  "active": [
+    "night"
+  ],
+  "water_m": 140,
+  "prey": [
+    "rim_boar",
+    "wild_rabbit"
+  ]
+}

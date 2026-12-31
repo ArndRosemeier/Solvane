@@ -1,0 +1,27 @@
+{
+  "note": "Rocks and gullies.",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 1.0,
+    "gully": 0.8,
+    "boulder_field": 0.7
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.6
+  ],
+  "territory_m": 150,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "rim_boar",
+    "wild_rabbit"
+  ]
+}

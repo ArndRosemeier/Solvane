@@ -1,0 +1,26 @@
+{
+  "note": "Under a fallen giant, behind rocks, off the roads of the rangers.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "outcrop": 0.8,
+    "thicket": 0.7,
+    "glade": 0.7,
+    "gully": 0.6,
+    "tor": 0.6,
+    "boulder_field": 0.6
+  },
+  "avoids": {
+    "town": 200,
+    "road": 60,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 300,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

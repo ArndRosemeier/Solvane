@@ -1,0 +1,15 @@
+{
+  "note": "Verdant Rim: a puma lies up where it can look down.",
+  "id": "rim_puma_lair",
+  "name": "Puma at rest",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "crownlands_puma",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
