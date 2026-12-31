@@ -3,7 +3,13 @@
   "id": "duskfang_bivouac",
   "name": "Duskfang camp",
   "site": {
-    "mark": {"trophies": [142, 115, 176]},
+    "mark": {
+      "trophies": [
+        142,
+        115,
+        176
+      ]
+    },
     "shelters": [
       1,
       2
@@ -19,7 +25,7 @@
       "creature": "redjaw_duskfang",
       "count": [
         1,
-        3
+        1
       ],
       "role": "folk"
     },

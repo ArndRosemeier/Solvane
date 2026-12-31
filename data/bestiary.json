@@ -1543,7 +1543,8 @@
         "kraghold_the_south_rim_fjord",
         "sylvaris_the_alabaster_spires",
         "vael_root_the_golden_canopy",
-        "khaz_durn_the_ironspine_gate"
+        "khaz_durn_the_ironspine_gate",
+        "grom_vash_the_red_crags"
       ],
       "note": "Small game: one blow; bolts for cover."
     },
@@ -4028,6 +4029,46 @@
         }
       ],
       "note": "The oldest crab on the quay warms its shell over a steam vent. The small crabs follow in its tracks."
+    },
+    {
+      "id": "noontide",
+      "name": "Noontide",
+      "zone": "grom_vash_the_red_crags",
+      "place": "Overland, on some clear days, across the flats of the Red Crags",
+      "level": 15,
+      "rank": "veteran",
+      "family": "scorpion",
+      "pace": "trudging",
+      "hp": 2.8,
+      "damage": 1.3,
+      "region": "veridia",
+      "guarantee_gear": true,
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {"ability": "pincer_grip"},
+        {"ability": "venom_sting"}
+      ],
+      "note": "A black scorpion older than the walls of Grom-Vash. The riders tell the hour by the shadow of its tail. It crosses the flats on some clear days only (`great` in the region's file). Far above whoever starts here, and slow enough to be left behind."
+    },
+    {
+      "id": "torn_lip",
+      "name": "Torn-Lip",
+      "zone": "grom_vash_the_red_crags",
+      "place": "Overland, at the end of its own trail in the western crags",
+      "level": 9,
+      "rank": "veteran",
+      "family": "beast",
+      "hp": 1.2,
+      "damage": 1.1,
+      "region": "veridia",
+      "guarantee_gear": true,
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {"ability": "rend"}
+      ],
+      "note": "An old hyena driven out of the gulch, grey about the head. It drinks at every well when the others sleep, and only who can read its trail finds where it lies."
     },
     {
       "id": "old_bellows",

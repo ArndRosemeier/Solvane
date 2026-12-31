@@ -1,5 +1,5 @@
 {
-  "note": "Rare: the hyena matriarch at her den with part of her pack.",
+  "note": "Rare: the hyena matriarch at her den with one of her pack.",
   "id": "hyena_matriarch_den",
   "name": "Hyena Gulch den",
   "spread_m": 8,
@@ -14,8 +14,8 @@
     {
       "creature": "war_hyena",
       "count": [
-        2,
-        3
+        1,
+        1
       ]
     }
   ]

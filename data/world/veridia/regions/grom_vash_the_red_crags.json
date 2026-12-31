@@ -1,5 +1,5 @@
 {
-  "note": "Grom-Vash & the Red Crags (bible 03: Lv 1-10; Hyena Gulch and Red-Scrub Flats are the starter hunting grounds: canyon scorpions, pack hyenas, warthogs, drake hatchlings, Blood-Fang raiders, skeletons at the cairns). Pack hyenas live in the gulch and on the flats; the rest have no models yet.",
+  "note": "Grom-Vash & the Red Crags (bible 03: Lv 1-10; Hyena Gulch and Red-Scrub Flats are the starter hunting grounds). Everything here is about water: two clans and the beasts hold the wells in turn, hyenas follow whoever wins, and a rider goes round a ring in the scrub. The plan: docs/overland/grom_vash_the_red_crags.md.",
   "birds": "vulture",
   "levels": {
     "anchors": [
@@ -35,44 +35,44 @@
   },
   "life": [
     {
-      "recipe": "warthog_sounder",
-      "per_km2": 16.1
+      "recipe": "red_crag_warthogs",
+      "per_km2": 12.0
     },
     {
       "recipe": "boar_sounder",
-      "per_km2": 3.45
+      "per_km2": 2.5
     },
     {
-      "recipe": "hyena_pack",
-      "per_km2": 9.65
+      "recipe": "red_crag_hyenas",
+      "per_km2": 8.0
     },
     {
       "recipe": "redjaw_hyena_handlers",
-      "per_km2": 2.3
+      "per_km2": 2.0
     },
     {
       "recipe": "canyon_scorpions",
-      "per_km2": 11.5
+      "per_km2": 9.0
     },
     {
       "recipe": "giant_scorpion",
-      "per_km2": 2.875
+      "per_km2": 1.5
     },
     {
       "recipe": "drake_hatchlings",
       "per_km2": 2.875
     },
     {
-      "recipe": "bleached_skeletons",
-      "per_km2": 4.025
+      "recipe": "red_crag_dead",
+      "per_km2": 4.0
     },
     {
       "recipe": "duskfang_bivouac",
-      "per_km2": 2.3
+      "per_km2": 1.6
     },
     {
       "recipe": "duskfang_prowl",
-      "per_km2": 2.3
+      "per_km2": 2.0
     },
     {
       "recipe": "hyena_matriarch_den",
@@ -83,22 +83,479 @@
       "per_km2": 0.81
     },
     {
-      "recipe": "blood_fang_war_party",
-      "per_km2": 1.15
+      "recipe": "blood_fang_prowlers",
+      "per_km2": 1.8
+    },
+    {
+      "recipe": "iron_tusk_well_riders",
+      "per_km2": 1.6
     },
     {
       "recipe": "skirmish_steppe",
-      "per_km2": 1.1
+      "per_km2": 0.5
     }
   ],
   "at_places": [
     {
       "place": "hyena_gulch",
-      "recipe": "hyena_pack"
+      "recipe": "red_crag_hyenas"
     },
     {
       "place": "red_scrub_flats",
-      "recipe": "hyena_pack"
+      "recipe": "red_crag_hyenas"
+    }
+  ],
+  "holders": [
+    {
+      "note": "The well on the flats, nearest to the walls: mostly the Iron Tusk's.",
+      "place": "eleventh_cup",
+      "offset_m": [
+        9,
+        9
+      ],
+      "who": [
+        {
+          "recipe": "iron_tusk_well_watch",
+          "weight": 4
+        },
+        {
+          "recipe": "blood_fang_well_thieves",
+          "weight": 2
+        },
+        {
+          "recipe": "hyenas_at_the_water",
+          "weight": 1
+        },
+        {
+          "recipe": "warthogs_at_the_water",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "In the hills between the clans: whoever came last.",
+      "place": "drum_well",
+      "offset_m": [
+        10,
+        -8
+      ],
+      "who": [
+        {
+          "recipe": "iron_tusk_well_watch",
+          "weight": 2
+        },
+        {
+          "recipe": "blood_fang_well_thieves",
+          "weight": 3
+        },
+        {
+          "recipe": "hyenas_at_the_water",
+          "weight": 2
+        },
+        {
+          "recipe": "thirsty_dead",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The exiles like this one, for the caravans remember it.",
+      "place": "widows_bucket",
+      "offset_m": [
+        -9,
+        -9
+      ],
+      "who": [
+        {
+          "recipe": "iron_tusk_well_watch",
+          "weight": 2
+        },
+        {
+          "recipe": "blood_fang_well_thieves",
+          "weight": 3
+        },
+        {
+          "recipe": "hyenas_at_the_water",
+          "weight": 1
+        },
+        {
+          "recipe": "thirsty_dead",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Too far for either clan: the beasts have it on most days.",
+      "place": "old_mudmouth",
+      "offset_m": [
+        -10,
+        -9
+      ],
+      "who": [
+        {
+          "recipe": "hyenas_at_the_water",
+          "weight": 3
+        },
+        {
+          "recipe": "warthogs_at_the_water",
+          "weight": 3
+        },
+        {
+          "recipe": "blood_fang_well_thieves",
+          "weight": 2
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Open water without a name.",
+      "kind": "waterhole",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "warthogs_at_the_water",
+          "weight": 3
+        },
+        {
+          "recipe": "hyenas_at_the_water",
+          "weight": 2
+        },
+        {
+          "recipe": "blood_fang_well_thieves",
+          "weight": 1
+        },
+        {
+          "recipe": "iron_tusk_well_watch",
+          "weight": 1
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The cairns over the canyon: the dead by night, by day whoever wants to see far.",
+      "place": "canyon_cairns",
+      "offset_m": [
+        14,
+        12
+      ],
+      "who": [
+        {
+          "own": true,
+          "weight": 3
+        },
+        {
+          "recipe": "blood_fang_well_thieves",
+          "weight": 2
+        },
+        {
+          "recipe": "hyenas_at_the_water",
+          "weight": 1
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "vents": [
+    {
+      "id": "ochre_kettle",
+      "note": "The first one beside the springs, small and slow.",
+      "place": "griffin_crags",
+      "offset_m": [
+        -34,
+        -588
+      ],
+      "of": "steam",
+      "radius": 1.8,
+      "period": 16,
+      "damage": 5,
+      "foes": 9
+    },
+    {
+      "id": "ochre_drover",
+      "note": "Where the drovers used to rest their beasts.",
+      "place": "griffin_crags",
+      "offset_m": [
+        -12,
+        -654
+      ],
+      "of": "steam",
+      "radius": 2.2,
+      "period": 14,
+      "damage": 6,
+      "foes": 11
+    },
+    {
+      "id": "ochre_far",
+      "place": "griffin_crags",
+      "offset_m": [
+        -52,
+        -614
+      ],
+      "of": "steam",
+      "radius": 2.0,
+      "period": 12,
+      "damage": 6,
+      "foes": 11
+    }
+  ],
+  "great": {
+    "note": "On some days something crosses the crags, once, and is gone: Noontide with its tail over the junipers, the warthogs on their way to water, or an Iron Tusk clan that moves its camp. Most days have nothing.",
+    "often": 0.3,
+    "may": [
+      {
+        "id": "noontide",
+        "what": "crosses",
+        "who": [
+          "noontide"
+        ],
+        "weight": 3,
+        "times": [
+          "day clear"
+        ]
+      },
+      {
+        "id": "warthog_trek",
+        "what": "crosses",
+        "who": [
+          "crag_warthog",
+          "crag_warthog",
+          "crag_warthog",
+          "warthog_piglet",
+          "warthog_piglet",
+          "warthog_piglet",
+          "warthog_piglet",
+          "warthog_piglet",
+          "warthog_piglet"
+        ],
+        "weight": 2,
+        "times": [
+          "dawn",
+          "dusk"
+        ],
+        "apart_m": 2.6
+      },
+      {
+        "id": "clan_on_the_move",
+        "what": "crosses",
+        "who": [
+          "iron_tusk_warchief",
+          "iron_tusk_war_drummer",
+          "iron_tusk_outrider",
+          "iron_tusk_bowman",
+          "iron_tusk_outrider",
+          "iron_tusk_bowman",
+          "iron_tusk_outrider",
+          "iron_tusk_bowman"
+        ],
+        "weight": 1,
+        "times": [
+          "day"
+        ],
+        "apart_m": 3.0
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "blood_fang_outcamp",
+      "per_km2": 0.5
+    },
+    {
+      "kind": "snare",
+      "owner": "duskfang_bivouac",
+      "per_km2": 0.3
+    }
+  ],
+  "ambushes": [
+    {
+      "stage": "dead_horse",
+      "recipe": "blood_fang_ambush",
+      "per_km2": 0.4
+    }
+  ],
+  "trails": [
+    {
+      "id": "water_money",
+      "note": "What the exiles take at the wells they bury before they go home to their fire.",
+      "maker": "people",
+      "who": "exiles",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          4340,
+          -1880
+        ],
+        [
+          4130,
+          -1990
+        ],
+        [
+          4560,
+          -1880
+        ]
+      ],
+      "leads": {
+        "buried": "Water money"
+      }
+    },
+    {
+      "id": "to_the_water",
+      "note": "Warthogs know where water is before anybody else does.",
+      "maker": "crag_warthog",
+      "count": [
+        2,
+        4
+      ],
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "dung",
+        "hair"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2150,
+          -2965
+        ],
+        [
+          2780,
+          -2600
+        ]
+      ],
+      "leads": {
+        "place": "a well the warthogs know"
+      }
+    },
+    {
+      "id": "torn_lip",
+      "note": "An old hyena without a pack, which drinks at every well when the others sleep.",
+      "maker": "torn_lip",
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "blood",
+        "hair"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          2560,
+          -2480
+        ],
+        [
+          2900,
+          -2150
+        ],
+        [
+          2300,
+          -2620
+        ]
+      ],
+      "leads": {
+        "named": "torn_lip"
+      }
+    },
+    {
+      "id": "under_the_ring",
+      "note": "It walks out at night and is back under its sand by morning.",
+      "maker": "giant_scorpion",
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          2230,
+          -2380
+        ],
+        [
+          2420,
+          -2850
+        ],
+        [
+          3000,
+          -1950
+        ]
+      ],
+      "leads": {
+        "lair": "scrub_ring_scorpion"
+      }
+    },
+    {
+      "id": "from_the_open_lid",
+      "note": "Somebody climbed out of the seventh shaft with a heavy thing, and walked slowly.",
+      "maker": "sun_bleached_skeleton",
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          4230,
+          -1900
+        ],
+        [
+          4470,
+          -2080
+        ]
+      ],
+      "leads": {
+        "buried": "Engineer's chest"
+      }
+    },
+    {
+      "id": "mazra_laughs",
+      "note": "The gnolls' lost hyena takes the same way home and does not hide it. Few dare to read it to the end.",
+      "maker": "cackling_mazra",
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          4600,
+          -2230
+        ],
+        [
+          4560,
+          -2090
+        ]
+      ],
+      "leads": {
+        "place": "the bones of what Mazra ate"
+      }
     }
   ]
 }

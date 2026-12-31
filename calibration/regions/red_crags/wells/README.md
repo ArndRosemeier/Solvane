@@ -1,0 +1,24 @@
+# The wells of the Red Crags
+
+What stands off the road round Grom-Vash: the wells the clans fight over, the Lids, the ring in the scrub, and what
+walks the flats at noon. The region's sentence and all its parts: `docs/overland/grom_vash_the_red_crags.md`.
+
+## Concept views (`concept/`)
+
+Drawn before anything was built, from the description alone, with `meta/muse-image-2` through OpenRouter (2026-12-31).
+Every prompt began with:
+
+> Game environment concept art, third-person game camera at eye height, realistic but clearly game graphics, rich detail.
+> Arid rust-red sandstone canyon country: flat-topped banded mesas, pale orange dust, dry scrub, spinifex, juniper,
+> prickly pear. Low late sun.
+
+| Picture | Asked for | What it teaches |
+| --- | --- | --- |
+| `clan_well.webp` | An ancient clan well: a wide low ring of worn red blocks round a dark shaft, a tripod with rope and leather bucket, a stone trough, eleven notches in the rim, an orc banner, bones | The well stands on trodden, bare ground and the scrub begins ten metres out; one banner says from afar whose it is |
+| `lids.webp` | A straight line of low round shaft covers with squat domed lids of pale masonry, marching toward the basalt fortress on its mesa, one lid pushed aside and broken | The line is the sight, not the single lid: even gaps, dead straight, across ground where nothing else is straight. Pale stone on red ground |
+| `scrub_ring.webp` | Thorn scrub in a near perfect ring twenty metres across, bare sunken sand inside, half-buried bones and a cart wheel | The ring must be closed and thicker than the scrub round it, the sand inside empty but for what was left of the last guests |
+| `noon.webp` | A gigantic black-red scorpion walking the scrub flats, its tail higher than the junipers, warthogs running | Its size shows only beside something one knows: junipers, warthogs |
+
+## The models
+
+`prop_clan_well`, `prop_shaft_lid` and `prop_shaft_open`: AssetGenerator, `tools/props/clan_wells.py`.

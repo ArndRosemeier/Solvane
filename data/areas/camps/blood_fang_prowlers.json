@@ -1,0 +1,36 @@
+{
+  "note": "Two exiles between one well and the next. The big war parties belong to the steppe; here they go in pairs so that nobody counts them.",
+  "id": "blood_fang_prowlers",
+  "name": "Blood-Fang prowlers",
+  "faction": "blood_fang_exiles",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      80,
+      160
+    ],
+    "pause_s": [
+      6,
+      16
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "blood_fang_raider",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "blood_fang_bonecaller",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}
