@@ -85,27 +85,27 @@ pub(super) fn build(
 }
 
 /// A wall of a house on the ground at `foot`, looking along `out`.
-struct Front {
-    foot: Vec3,
+pub(super) struct Front {
+    pub foot: Vec3,
     /// Along the street, up (leaning over it), out of the house.
-    side: Vec3,
-    up: Vec3,
-    out: Vec3,
-    half: f32,
-    storeys: [f32; 2],
+    pub side: Vec3,
+    pub up: Vec3,
+    pub out: Vec3,
+    pub half: f32,
+    pub storeys: [f32; 2],
 }
 
 impl Front {
-    fn at(&self, x: f32, y: f32, z: f32) -> Vec3 {
+    pub fn at(&self, x: f32, y: f32, z: f32) -> Vec3 {
         self.foot + self.side * x + self.up * y + self.out * z
     }
-    fn axes(&self) -> [Vec3; 3] {
+    pub fn axes(&self) -> [Vec3; 3] {
         [self.side, self.up, self.out]
     }
 }
 
 impl Casting {
-    fn joist(&mut self, a: Vec3, b: Vec3, size: f32, color: Color) -> EngineResult<()> {
+    pub(super) fn joist(&mut self, a: Vec3, b: Vec3, size: f32, color: Color) -> EngineResult<()> {
         beam(&mut self.enamel, a, b, size, color)
     }
 
@@ -219,7 +219,7 @@ impl Casting {
                 if bay == opening && n == 0 {
                     self.door(f, x, base, z, rng)?;
                 } else if bay != opening && (n == 1 || rng.f32() < 0.6) {
-                    let lit = rng.f32() < 0.55;
+                    let lit = false;
                     self.window(f, Vec3::new(x, base + high * 0.56, z), [wide * 0.29, high * 0.22], lit, rng)?;
                 } else {
                     let s = if rng.f32() < 0.5 { 1. } else { -1. };
@@ -241,7 +241,7 @@ impl Casting {
         self.joist(f.at(-f.half - 0.2, base + 0.18, 0.28), f.at(f.half + 0.2, base + 0.18, 0.28), 0.4, dark(rng))?;
         for i in 0..5 {
             let x = (i as f32 * 0.5 - 1.) * (f.half + 0.1);
-            self.joist(f.at(x, base + 0.02, 0.86), f.at(x, base + 0.96, -0.66), 0.15, dark(rng))?;
+            self.joist(f.at(x, base + 0.08, 0.86), f.at(x, base + 1.02, -0.66), 0.15, dark(rng))?;
         }
         let mut x = -f.half - 0.3;
         while x < f.half + 0.2 {
@@ -263,25 +263,23 @@ impl Casting {
         Ok(())
     }
 
+    /// Where its door was: the peat has come in, and boards were nailed over it. (A house one can
+    /// go into has a door of its own and a lamp beside it: `vane`.)
     fn door(&mut self, f: &Front, x: f32, y: f32, z: f32, rng: &mut Rng) -> EngineResult<()> {
-        for i in 0..5 {
-            let px = x + (i as f32 - 2.) * 0.225;
-            let c = forms::dimmed(rgb(120, 132, 116), rng.range([0.5, 0.9]));
-            block(&mut self.enamel, f.at(px, y + 1.22, z + 0.05), f.axes(), Vec3::new(0.108, 1.08, 0.05), c, SAWN, rng)?;
+        for (h, tip) in [(0.5, 0.07), (1.05, -0.12), (1.62, 0.1), (2.15, -0.05)] {
+            let tip = tip * rng.range([0.6, 1.4]);
+            let turn = [f.side + f.up * tip, f.up - f.side * tip, f.out].map(Vec3::normalize);
+            let c = forms::dimmed(rgb(120, 116, 100), rng.range([0.5, 0.9]));
+            block(&mut self.enamel, f.at(x, y + h, z + 0.09), turn, Vec3::new(0.78, 0.11, 0.035), c, SAWN, rng)?;
         }
-        for h in [0.55, 1.85] {
-            self.joist(f.at(x - 0.52, y + h, z + 0.13), f.at(x + 0.52, y + h + 0.05, z + 0.13), 0.12, oak())?;
+        for (px, h) in [(-0.4, 0.55), (0.02, 0.8), (0.42, 0.6)] {
+            block(&mut self.enamel, f.at(x + px, y + 1.25 + h * 0.1, z), f.axes(), Vec3::new(0.24, 1.1, 0.06), forms::dimmed(peat_root(), 0.5 + h * 0.2), SAWN, rng)?;
         }
-        // A door step, and the lamp that somebody keeps lit.
-        block(&mut self.stone, f.at(x, y + 0.12, z + 0.5), f.axes(), Vec3::new(0.8, 0.14, 0.42), rgb(225, 225, 215), SAWN, rng)?;
-        let hook = f.at(x + 0.86, y + 2.15, z + 0.12);
-        let hangs = hook + f.out * 0.5;
-        self.joist(hook, hangs + f.out * 0.08, 0.06, iron())?;
-        self.lantern(hangs - Y * 0.31)
+        Ok(())
     }
 
     /// A small green lamp hanging with its middle at `p`.
-    fn lantern(&mut self, p: Vec3) -> EngineResult<()> {
+    pub(super) fn lantern(&mut self, p: Vec3) -> EngineResult<()> {
         turned(&mut self.bronze, p, [(0.16, 0.15, 0.), (0.2, 0.13, 0.), (0.3, 0.03, 0.), (0.36, 0.015, 0.)], 6, iron())?;
         turned(&mut self.bronze, p, [(-0.22, 0.1, 0.), (-0.17, 0.13, 0.), (-0.15, 0.13, 0.)], 6, iron())?;
         turned(&mut self.light, p, [(-0.15, 0.08, 0.), (0., 0.1, 0.), (0.16, 0.08, 0.)], 6, witch_green())?;
@@ -289,7 +287,7 @@ impl Casting {
         Ok(())
     }
 
-    fn window(&mut self, f: &Front, at: Vec3, [hx, hy]: [f32; 2], lit: bool, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn window(&mut self, f: &Front, at: Vec3, [hx, hy]: [f32; 2], lit: bool, rng: &mut Rng) -> EngineResult<()> {
         let p = |x: f32, y: f32, z: f32| f.at(at.x + x, at.y + y, at.z + z);
         let glass = if lit { rgb(74, 196, 92) } else { rgb(20, 26, 22) };
         for i in 0..2 {

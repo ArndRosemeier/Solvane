@@ -15,7 +15,7 @@ impl Host {
         let Some(foe) = caller.map_or(Some(by), |_| self.fight.unit(by).target()) else {
             return false;
         };
-        let hatched = hatched || caller.is_some_and(|c| self.nest_answers(c, foe));
+        let hatched = hatched || caller.is_some_and(|c| self.nest_answers(c, foe)) || caller.is_some_and(|c| self.street_answers(c, foe));
         let Some(camp) = caller.or_else(|| self.camp_in_earshot(at, foe)) else {
             return hatched;
         };

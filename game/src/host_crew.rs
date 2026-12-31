@@ -16,6 +16,8 @@ mod mind;
 mod runner;
 #[path = "host_crew/scent.rs"]
 mod scent;
+#[path = "host_crew/street.rs"]
+mod street;
 #[cfg(test)]
 #[path = "host_crew/tests.rs"]
 mod tests;
@@ -69,6 +71,12 @@ pub enum CrewWord {
     Pipes,
     /// One of them falls, because the captain has.
     Slackens,
+    /// It sits behind its door and has heard a fight (a crew of `neighbours`).
+    Listens,
+    /// It comes out to see.
+    ComesOut,
+    /// It would, but the door is barred from outside.
+    Pounds,
 }
 
 impl CrewWord {
@@ -94,6 +102,9 @@ impl CrewWord {
             Self::Feeds => "feeds",
             Self::Pipes => "pipes",
             Self::Slackens => "slackens",
+            Self::Listens => "listens",
+            Self::ComesOut => "comes_out",
+            Self::Pounds => "pounds",
         }
     }
 }
@@ -114,7 +125,7 @@ enum Task {
     /// After another pair, which is overdue.
     Search(usize),
     Hunt,
-    /// Sent somewhere by others ([`Host::send_crew_pair`]).
+    /// Sent somewhere by others ([`Host::send_crew_pair`]), or out to see what the noise is.
     Errand,
     /// Where blood was spilt.
     Blood,
@@ -165,6 +176,7 @@ struct Band {
     ahead: Vec<Option<usize>>,
     leaving: Option<leaving::Leaving>,
     scent: scent::Scent,
+    street: street::Street,
 }
 
 impl Band {
@@ -183,6 +195,7 @@ impl Band {
             ahead: vec![None; crew.pairs.len()],
             leaving: None,
             scent: scent::Scent::default(),
+            street: street::Street::default(),
         }
     }
 
@@ -303,6 +316,7 @@ impl Host {
         let Some(i) = part.pair else { return };
         let now = self.time_s();
         let hour = self.hour;
+        let shut_in = self.crews.by_id.get(&part.crew).is_some_and(|b| self.shut_in(b, i));
         let Some(band) = self.crews.by_id.get_mut(&part.crew) else { return };
         let Some(walk) = self.patrols.get_mut(&camp) else { return };
         let pair = &band.crew.pairs[i];
@@ -313,7 +327,7 @@ impl Host {
         // One after the other, so that some are always at home and some outside.
         let turn = long + pair.rest_s.max(1.0);
         let mut into = (now + turn * i as f32 / band.crew.pairs.len() as f32).rem_euclid(turn) - pair.rest_s;
-        if band.alarm.is_some() || band.at_home_by_the_clock(hour) {
+        if shut_in || band.alarm.is_some() || band.at_home_by_the_clock(hour) {
             into = -pair.rest_s;
         }
         if into <= 0.0 {

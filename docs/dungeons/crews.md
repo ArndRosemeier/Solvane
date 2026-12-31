@@ -64,3 +64,21 @@ Nobody runs for help, nobody is missed and nobody hunts in pairs. Instead:
 Each of the `pairs` holds one mob, there are no `calls`, and `at_loss` is `hold`. The one at home stays at home. The first points
 of the rounds are where they lie: 16 m or more apart, or one fight becomes two. The numbers are in `ai.json` under `crew`
 (`scent_m`, `scent_s`, `scent_lasts_s`, `feeds_s`, `feeds_notice`). First used in [the Shattered Sump](korrath_basalt_sump.md).
+
+## Households that come out one after the other (`neighbours`)
+
+`"neighbours": {"called_by": "vane_reeve"}` makes a crew of households: a village, a row of cells, a street of workshops. Each of
+the `pairs` lives behind a door of its own, walks its round, greets whom it meets and otherwise minds its own business. Nobody runs
+for help and nobody is missed. But a fight is heard through a door:
+
+- A fight of 3 s or more within 18 m of a fireside is heard there, and whoever hears it says so (`listens`).
+- 7 s after it is over the nearest household comes out to where it was (`comes_out`), and only when that one is dead or home again,
+  the next. After 90 s they have forgotten it.
+- A fight with a single enemy that lasts 30 s brings one more in. Two at once bring nobody.
+- **A bar across the door from outside keeps them in.** They pound on it (`pounds`) and stay. Give the door `close` and a `bar` with
+  `lay` ([doors.md](doors.md#boards-that-a-visitor-lays-lay)) and name the household in its `used_by` as `<crew>_<pair>`.
+- `called_by` names a camp. When somebody of it uses an ability with `alarm`, the nearest household that is not shut in comes at once.
+
+The first point of a round is the fireside, the second the doorstep. The rounds have to meet out of doors, and firesides stay apart.
+`at_loss` is `hold`, and there are no `calls`. The numbers are in `ai.json` under `crew` (`hears_m`, `noise_s`, `comes_s`,
+`joins_s`, `heard_s`), the code is `game/src/host_crew/street.rs`. First used in [Sunken Vane's Crossing](sunken_vanes_crossing.md).
