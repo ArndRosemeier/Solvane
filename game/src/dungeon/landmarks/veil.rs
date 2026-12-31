@@ -6,7 +6,7 @@ use super::forms::dimmed;
 use super::hewn::stone_of;
 use super::*;
 use crate::volcano::{put, quads, skin};
-use solvane_areas::dungeon::{Crossing, Realm};
+use solvane_areas::dungeon::{Crossing, PieceDef, Realm, Roof};
 use solvane_areas::noise::Rng;
 
 mod city;
@@ -271,6 +271,7 @@ fn clad(w: &Warren, realm: &Realm, sheaf: &Sheaf, batches: &mut Batch) -> Engine
             }
             let foot = h - fall * 1.5 - 4. * r;
             top = under_covered_ways(w, Vec2::new(x, z), r, [foot, top]);
+            let [foot, top] = clear_of_rooms(w, Vec2::new(x, z), r, h, [foot, top]);
             if top < foot + r {
                 continue;
             }
@@ -303,6 +304,36 @@ fn under_covered_ways(w: &Warren, at: Vec2, r: f32, [foot, top]: [f32; 2]) -> f3
         }
     }
     top
+}
+
+/// Whether a room has the sky for a roof.
+fn under_the_sky(room: &PieceDef) -> bool {
+    room.form.as_ref().is_some_and(|f| f.roof == Roof::Sky)
+}
+
+/// From where to where a column may stand that would run through a room with a
+/// roof: in the rock over it, or under its floor where the crag (`ground`
+/// high) is too low for that.
+fn clear_of_rooms(w: &Warren, column: Vec2, r: f32, ground: f32, [foot, top]: [f32; 2]) -> [f32; 2] {
+    const COVER_M: f32 = 1.;
+    let (mut foot, mut top) = (foot, top);
+    for p in &w.file().pieces {
+        let PieceKind::Chamber { at, size, yaw_deg, .. } = &p.kind else { continue };
+        if under_the_sky(p) {
+            continue;
+        }
+        let [x, z] = flat::Frame::new(*at, *yaw_deg).to_own(column);
+        let over = at[1] + size[1] + COVER_M;
+        if x.abs() > size[0] + r + 0.6 || z.abs() > size[2] + r + 0.6 || foot > over || top < at[1] - 0.35 {
+            continue;
+        }
+        if ground > over + r {
+            foot = over;
+        } else {
+            top = top.min(at[1] - 0.35);
+        }
+    }
+    [foot, top]
 }
 
 /// The floors: the heads of worn columns, side by side, wherever a way of the
