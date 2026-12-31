@@ -284,7 +284,8 @@ impl<F: Fn([f32; 3], f32) -> Option<f32>> Ground for Rock<'_, F> {
         // Where the water is too deep to stand in one swims at its top, however deep it is.
         let top = |f: f32| [x, f + AFLOAT_M - 0.1, z];
         let deep = self.level(x, z).map(|l| l - AFLOAT_M).filter(|f| self.warren.open(top(*f)) > 0.0 && (self.below)(top(*f), AFLOAT_M - 0.1).is_none());
-        let afloat = deep.filter(|f| *f < y + up && *f > y - down.max(BANK_M));
+        // (Under planks close over the water a body is lifted onto them: nobody swims there.)
+        let afloat = deep.filter(|f| *f < y + up && *f > y - down.max(BANK_M) && self.warren.bank_over([x, *f, z]).is_none());
         let on = if let Some(y) = afloat {
             Foothold { y, swims: true, over: false }
         } else {
@@ -672,7 +673,9 @@ impl CaveMap {
             let on = self.floors[*f as usize].on;
             on.swims && (p[1]..p[1] + DEEP_M).contains(&on.y)
         };
-        round(cell_of(p[0], p[2]), 3).find_map(|c| self.floors_at(c).find(above))
+        // (As far as from the middle of a wide pier to its edge.)
+        const BESIDE_M: f32 = 5.0;
+        round(cell_of(p[0], p[2]), (BESIDE_M / CELL_M) as i32).find_map(|c| self.floors_at(c).find(above))
     }
 
     /// How many places to stand it knows, and what it takes in memory (bytes).
