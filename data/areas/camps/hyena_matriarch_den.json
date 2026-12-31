@@ -1,18 +1,11 @@
 {
-  "note": "Rare: the hyena matriarch at her den with one of her pack.",
+  "note": "Rare: the hyena matriarch alone at her den.",
   "id": "hyena_matriarch_den",
   "name": "Hyena Gulch den",
   "spread_m": 8,
   "mobs": [
     {
       "creature": "hyena_matriarch",
-      "count": [
-        1,
-        1
-      ]
-    },
-    {
-      "creature": "war_hyena",
       "count": [
         1,
         1
