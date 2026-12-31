@@ -161,6 +161,11 @@ impl Host {
         })
     }
 
+    /// How near `who` may come now before the mob `unit` notices them, m.
+    pub fn noticed_from_m(&self, unit: UnitId, who: PlayerId) -> Option<f32> {
+        Some(self.notice_radius(self.mobs.get(&unit)?, &self.quarry(who)?))
+    }
+
     /// How near somebody may come before `m` notices, m.
     pub(super) fn notice_radius(&self, m: &Mob, of: &Quarry) -> f32 {
         let dark = self.dark_for(m);

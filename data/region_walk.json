@@ -1,0 +1,24 @@
+{
+  "note": "What a walk through the open land should bring (docs/overland/PRINCIPLES.md), as `tools/region_walk.py` measures it. First proposals, 2026-12-31: change them here when Arnd's word or play says so.",
+  "minutes": 10,
+  "minutes_note": "How long a walk is at most. The way ends earlier where a region or its roads end.",
+  "ways": 3,
+  "ways_note": "Ways along the roads, and as many straight across the wild. Each is walked by day and by night: twelve walks.",
+  "way_m": [500, 3000],
+  "way_note": "The shortest and the longest way, m. Ten minutes on foot are 3000 m.",
+  "hours": { "day": 9.0, "night": 21.0 },
+  "runs_s": 30,
+  "fight_s": 25,
+  "chase_note": "The walker goes round whom they notice. When somebody comes all the same, they run on for `runs_s` seconds. Whoever is still behind them then has forced a fight, which takes `fight_s` seconds; who joins it meanwhile counts too.",
+  "wants": {
+    "road_fights": 1,
+    "wild_fights": 3,
+    "at_once": 2,
+    "wild_groups": 6,
+    "alone_s": 180,
+    "hidden": 1,
+    "unseen": 0,
+    "new_next_day": 0.25
+  },
+  "wants_note": "A walk is named on top of the page when it has more than `road_fights` forced fights on a road or `wild_fights` in the wild (principles 4, 5, 12), more than `at_once` enemies at one time (12), more than `hidden` groups that hide (2) or `unseen` enemies in plain sight that came before the walker noticed them (6); in the wild also with fewer than `wild_groups` groups of enemies per ten minutes or more than `alone_s` seconds without one in sight (2), and when less than the share `new_next_day` of the groups is new on the same walk a day later (1, 7)."
+}
