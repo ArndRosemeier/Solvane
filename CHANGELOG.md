@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Ziggurat of the Shattered Fang after its first pictures: the shed skins hang in frayed strips
-  with long rips instead of square holes, none hangs over a lamp any more, and nothing blocks the
-  view of the table with the first skin, whose room the priests keep swept.
-
 ## 1.249 (2026-12-31)
 
 The Sheared Spire: the Keepers' star charts lie on the floors they were set into instead of sinking into them, and the
