@@ -12,6 +12,10 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - For makers: a strip in `flats` (`map.json`) can climb with `levels_m`, and `weather.json` has a climate `crown` of hard clear hours and driving snow. A region's file can say with `faction_gap_m` how near two sides at war may live, where 300 m leave no room.
 - An uprooted tree in the Pulled Orchard of the Amber Riverlands lies on the ground and no longer over it.
 
+## 1.397 (2026-12-31)
+
+- A few shards behind the door of the Half House hung a hand's breadth over the floor. They lie on it now.
+
 ## 1.396 (2026-12-31)
 
 - The Sundered Coast is wild, and everything there comes up over the edge. Scale-kin climb the rockfalls with ropes to get round the war, one or two at a time, griffins hunt white goats along the cliff, and Red-Sail wreckers hang a lamp where no harbour is.
