@@ -102,16 +102,18 @@ fn main() -> EngineResult<()> {
     let plans = solvane_game::camps::front_plans(&front, &land.map, &height);
     let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false);
     let mut n = 0;
+    let mut burning = solvane_game::camps::burning::Burning::default();
     Engine::run_with_settings("war front", settings, move |world, frame| {
         if frame.first {
             world.set_physical_sky(Some(PhysicalSky::at_hour(16.5)));
             world.set_view_distance(1200.)?;
             world.spawn(ground(front.centre(), &height, &set)?);
             let ground = |x: f64, z: f64| f64::from(height(x as f32, z as f32));
-            solvane_game::camps::dress(world, &plans, &ground, land)?;
+            burning = solvane_game::camps::dress(world, &plans, &ground, land)?.burning;
         }
         let (eye, at) = views[(n / hold.max(1)).min(views.len() - 1)];
         world.look_at_up(eye, at, Vec3::Y);
+        burning.follow(world, false, frame.dt)?;
         n += 1;
         Ok(())
     })
