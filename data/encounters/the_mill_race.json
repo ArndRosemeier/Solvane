@@ -33,7 +33,7 @@
     {
       "id": "mr_rats", "name": "The meal cellar",
       "home": {"at": [304, 39, -1484], "mobs": [
-        {"creature": "mother_middlings", "level": 7, "at": [-3, -2.6], "yaw_deg": 60},
+        {"creature": "mother_middlings", "level": 7, "at": [-4.4, -0.8], "yaw_deg": 60},
         {"creature": "bolter_rat", "level": 6, "at": [2.4, 3], "yaw_deg": 100, "from": "normal"}
       ]},
       "pairs": [

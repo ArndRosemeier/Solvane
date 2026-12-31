@@ -7,7 +7,7 @@ use super::*;
 
 /// Meal: where it is clean, and where it is not.
 fn meal() -> [Color; 2] {
-    [rgb(250, 236, 204), rgb(206, 178, 130)]
+    [rgb(255, 250, 234), rgb(222, 202, 164)]
 }
 
 pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
@@ -18,7 +18,7 @@ pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
 
 /// The heap in the cellar: its middle on the floor, how wide and deep it is
 /// half across, and how high.
-const HEAP: (Vec3, [f32; 2], f32) = (Vec3::new(1., 0., -6.9), [3.5, 2.3], 3.7);
+const HEAP: (Vec3, [f32; 2], f32) = (Vec3::new(0.6, 0., -5.7), [4.3, 2.9], 4.5);
 
 /// A hill of meal that caked when the damp got at it, and the rats' doors in
 /// it. What still sifts down the old chute keeps it warm.
@@ -27,12 +27,22 @@ fn cellar(k: &mut Works) -> EngineResult<()> {
     let (at, half, high) = HEAP;
     let mut heap = Mesh::new();
     drift(&mut heap, at, half, high, 380, meal())?;
-    for (i, (x, z, a, h)) in [(-3.4f32, -5.6f32, 1.3f32, 0.5f32), (4.4, -7.6, 1.6, 0.8), (3.1, -4.2, 1.2, 0.34), (-1.6, -4., 0.9, 0.26)].into_iter().enumerate() {
+    for (i, (x, z, a, h)) in [
+        (-3.8f32, -7.2f32, 1.7f32, 0.8f32),
+        (4.9, -7.4, 1.8, 1.),
+        // What was trodden out over the floor.
+        (3.4, -1.4, 2.6, 0.24),
+        (-2.2, -1.2, 2.2, 0.22),
+        (0.8, 1.9, 2.8, 0.2),
+        (6.4, 1.2, 2., 0.22),
+        (-5.6, 2.4, 2.1, 0.22),
+        (-1.8, 5.2, 2., 0.2),
+    ].into_iter().enumerate() {
         drift(&mut heap, Vec3::new(x, 0., z), [a, a * 0.8], h, 381 + i as u64, meal())?;
     }
     // Their doors, gnawed round and worn: a dark mouth in a lip of cake.
     let mut mouths = Mesh::new();
-    for (ring, spoke, r) in [(4, 5, 0.62f32), (5, 8, 0.4), (3, 3, 0.36), (5, 2, 0.46)] {
+    for (ring, spoke, r) in [(5, 5, 0.86f32), (5, 8, 0.56), (3, 4, 0.48), (4, 2, 0.6), (3, 7, 0.4)] {
         let [here, over, side] = [[ring, spoke], [ring - 1, spoke], [ring, spoke + 1]].map(|s| drift_top(at, half, high, 380, s));
         let across = (side - here).normalize();
         let out = across.cross(over - here).normalize();
@@ -50,8 +60,8 @@ fn cellar(k: &mut Works) -> EngineResult<()> {
     let mut m = Casting::default();
     chute(&mut m, &room, k)?;
     // The shovels that lost.
-    for (x, z, lean) in [(-1.2f32, -5.4f32, 0.35f32), (3.5, -5.8, -0.5)] {
-        let foot = Vec3::new(x, 0.5, z);
+    for (spoke, lean) in [(10, 0.35f32), (3, -0.5)] {
+        let foot = drift_top(at, half, high, 380, [5, spoke]) + Y * 0.16;
         let top = foot + Vec3::new(lean, 1.5, 0.3);
         let along = (top - foot).normalize();
         beam(&mut m.enamel, foot, top, 0.06, oak())?;
@@ -76,9 +86,9 @@ fn cellar(k: &mut Works) -> EngineResult<()> {
 /// that comes down with the meal.
 fn chute(m: &mut Casting, room: &super::super::room::Room, k: &mut Works) -> EngineResult<()> {
     let (at, _, high) = HEAP;
-    let top = roof_over(room, at.x, at.z + 0.6) + 0.6;
-    let low = high + 1.5;
-    let c = at + Z * 0.6;
+    let c = at + Z * 1.1;
+    let top = roof_over(room, c.x, c.z) + 0.8;
+    let low = high + 0.55;
     for side in BOTH {
         for i in 0..3 {
             let off = (i as f32 - 1.) * 0.34;
@@ -88,13 +98,13 @@ fn chute(m: &mut Casting, room: &super::super::room::Room, k: &mut Works) -> Eng
             beam(&mut m.enamel, c + Vec3::new(off, low + short * 0.7, side * 0.66), c + Vec3::new(off, top, side * 0.66), 0.28, dimmed(tint, 0.9))?;
         }
     }
-    for (y, d) in [(low + 0.55, 0.), (low + 1.5, 0.02)] {
+    for (y, d) in [(low + 0.5, 0.), (low + 1.3, 0.02)] {
         for side in BOTH {
             beam(&mut m.bronze, c + Vec3::new(-0.86, y + d, side * 0.85), c + Vec3::new(0.86, y + d, side * 0.85), 0.08, iron())?;
             beam(&mut m.bronze, c + Vec3::new(side * 0.82, y + 0.1, -0.88), c + Vec3::new(side * 0.82, y + 0.1, 0.88), 0.08, iron())?;
         }
     }
-    m.lamps.push((c + Vec3::new(0., low - 0.5, 1.5), rgb(255, 226, 172), 9., 13.));
+    m.lamps.push((c + Vec3::new(0.4, low - 0.9, 2.2), rgb(255, 240, 212), 9., 13.));
     Ok(())
 }
 
