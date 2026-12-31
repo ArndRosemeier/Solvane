@@ -1,7 +1,8 @@
 use super::super::tests::{of, step};
 use super::super::super::{Host, Kit, LifeLook, OpenGround, PlayerId};
 use crate::encounters::MapEncounters;
-use solvane_rules::{test_rules as rules, UnitId};
+use crate::host::Publisher;
+use solvane_rules::{save::WorldSave, test_rules as rules, UnitId};
 
 /// Two homes 80 m apart with three people each, and the ground between them.
 const PLACE: &str = r#"{
@@ -87,4 +88,38 @@ fn a_clash_needs_sides_and_takes_three_at_most() {
     let read = |text: &str| serde_json::from_str::<MapEncounters>(text).unwrap().take_sides("mill").map(|_| ()).unwrap_err();
     assert!(read(r#"{"clashes": [{"at": [0, 0, 0]}], "camps": []}"#).contains("need two"));
     assert!(read(&PLACE.replace(r#""at": [40, 0, 0]"#, r#""at": [40, 0, 0], "size": 4"#)).contains("one to three"));
+    let far = PLACE.replace("[40, 0, 0]", "[120, 0, 0]");
+    let far = serde_json::from_str::<MapEncounters>(&far).unwrap().take_sides("mill").unwrap();
+    assert!(far.check_clashes(&rules()).unwrap_err().contains("all homes of one side"));
+}
+
+#[test]
+fn a_guest_sees_the_clash_and_a_save_in_the_middle_of_it_keeps_the_losses() {
+    let (mut h, me) = place();
+    step(&mut h, me, LISTENS, 2);
+    let mut net = Publisher::new();
+    let snap = net.snapshot(&h, 0.0);
+    let mut guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+    let mut seen = false;
+    for _ in 0..90 {
+        step(&mut h, me, LISTENS, 20);
+        guest.apply_tick(&net.tick(&h, &[], 0.0), me).unwrap();
+        seen |= fighters(&guest) == [2, 2];
+        if h.quarrels[0].fallen != [0, 0] {
+            break;
+        }
+    }
+    assert!(seen, "the guest sees two of each fight");
+    let fallen = h.quarrels[0].fallen;
+    let lies = |h: &Host| ["thieves", "yeomen"].map(|id| camp(h, id).into_iter().filter(|u| !h.fight.unit(*u).alive()).count());
+    assert_eq!(lies(&guest), lies(&h));
+    assert!(h.quarrels[0].meeting.is_some(), "the save is made while they fight");
+
+    let save = WorldSave::from_json(&h.world_save(WorldSave::new("w", "test", 0), 0.0, 1, "test").to_json(), "test").unwrap();
+    let (mut again, me) = place();
+    again.restore_world(&save);
+    step(&mut again, me, LISTENS, 600);
+    let now = again.quarrels[0].fallen;
+    assert!(now[0] >= fallen[0] && now[1] >= fallen[1], "{fallen:?} are not forgotten: {now:?}");
+    assert!(again.players[&me].dead_since.is_none());
 }
