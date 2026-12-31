@@ -520,6 +520,7 @@ mod tests {
                 "drowned_dynamo",
                 "emberweb_rift",
                 "greybough_deep",
+                "hall_of_the_frost_thane",
                 "griffin_shelf",
                 "hollow_sun",
                 "korrath_basalt_sump",

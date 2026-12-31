@@ -10267,7 +10267,7 @@
             "king_torvald"
           ],
           "count": 1,
-          "text": "From The Last Fire head 100 m east and 120 m north to Skull Gate. Both wings meet at the oath table. Turn south-east from there to confront King Torvald."
+          "text": "From The Last Fire head 100 m east and 120 m north to Skull Gate. Both wings meet at the oath table. South of it lies the throne hall, and the throne is empty. In the hall’s west arm a stair goes down to the Long Stare. King Torvald stands there at the window."
         }
       ],
       "objectives": {
@@ -15568,7 +15568,7 @@
           "kind": "seal",
           "seal": "seal_of_the_crown",
           "place": "the_last_fire",
-          "text": "Defeat King Torvald in the throne hall of the Frost-Thane and take the last piece of the Loom-Key. Bring a full company. From The Last Fire head 100 m east and 120 m north to Skull Gate. Both wings meet at the oath table. The throne lies south of it."
+          "text": "Defeat King Torvald in the Long Stare, below his empty throne, and take the last piece of the Loom-Key. Bring a full company. From The Last Fire head 100 m east and 120 m north to Skull Gate. Both wings meet at the oath table. The throne hall lies south of it, and the stair down to the Long Stare begins in its west arm."
         }
       ],
       "back": "Take the last piece of the Loom-Key to Tivik in the Grand Athenaeum in Cinderwick.",
