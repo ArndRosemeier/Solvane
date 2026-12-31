@@ -2805,4 +2805,4 @@ mod tests {
 }
 
 mod fittings;
-pub use fittings::{ChestLook, Fitting, Fittings, Hides, Way};
+pub use fittings::{ChestLook, Fitting, Fittings, Hides, VentOf, Way};
