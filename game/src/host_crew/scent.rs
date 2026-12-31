@@ -46,10 +46,7 @@ impl Host {
         let free = |i: &usize| !pairs[*i].is_empty() && matches!(band.walks[*i].task, Task::Rest | Task::Round);
         let Some(next) = (0..pairs.len()).find(free) else { return };
         band.scent.fresh = None;
-        let to = band.net.nearest(at);
-        let from = band.net.points[to];
-        let then = if flat::dist(from, at) > 1.5 && self.fight.open_between(from, at) { vec![at] } else { vec![] };
-        self.send_pair(band, next, Task::Blood, to, then);
+        self.send_to(band, next, Task::Blood, at);
         self.crew_says(pairs[next][0], CrewWord::Scents);
     }
 
