@@ -7,6 +7,19 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - For makers: the test of two great beasts that meet walks half the way and is fast enough for the server.
 
+## 1.330 (2026-12-31)
+
+- Tracks no longer stay away at times in steep land; the drake's near Cinderwick was missing on the very first day.
+- For makers: `every_trail_finds_its_way` and `where_a_trail_may_end` now walk the game's own land (`cargo test -p solvane_game --test world_life`), and a quick test
+  names a beast that stands both at a trail's end and in `rares.json`, which stops the game at loading.
+
+## 1.329 (2026-12-31)
+
+- The game no longer stops where a pack has killed a goat.
+- A pack at its kill looks right: the dead animal lies on the ground, and one of the pack you come to has its head in it.
+- Birds also burst out of the wood before a tester with the cheat Aggro Off. Only invisibility keeps them quiet.
+- For makers: `SOLVANE_DEMO=kill` looks at a pack at its kill and at the birds (docs/TESTING.md).
+
 ## 1.328 (2026-12-31)
 
 - The wood round Sylvaris has a life of its own: white hinds graze in its clearings, and everybody there hunts them. Lynx go alone, spiders sit under the fallen giants, poachers go

@@ -123,6 +123,11 @@ impl Host {
         self.prey.found.values()
     }
 
+    #[cfg(test)]
+    pub(super) fn finds_by_camp(&self) -> impl Iterator<Item = (usize, Pos)> + '_ {
+        self.prey.found.iter().map(|(c, f)| (*c, f.at))
+    }
+
     /// Which packs have a kill now: the world's clock and their own names decide, so everybody
     /// finds the same and nothing is saved.
     fn packs_at_their_kills(&mut self, now: f32) {
@@ -283,13 +288,16 @@ impl Host {
         self.crew_says(eater, CrewWord::Scents);
     }
 
-    /// One of a pack that was found at its kill goes on with it.
+    /// One of the pack that was found at its kill goes on with it, where a player sees it.
     fn pack_feeds(&mut self, now: f32) {
-        let next = self.prey.found.iter().filter(|(_, f)| now >= f.draws_at).find_map(|(c, f)| {
+        let away = |at: Pos| self.players.values().map(|p| flat::dist(p.feet, at)).fold(f32::INFINITY, f32::min);
+        // One eats at a time in the whole world: the one who is seen.
+        let ready = self.prey.found.iter().map(|(c, f)| (away(f.at), c, f)).filter(|(m, _, f)| now >= f.draws_at && *m < self.rules.ai.prey.seen_m[1]);
+        let fed = ready.filter_map(|(m, c, f)| {
             let pack = self.camp_mobs.get(c)?.iter().filter_map(|u| self.mobs.get(u));
-            Some((pack.filter(|m| self.eats(m)).map(|m| m.unit).next()?, *c, f.at))
+            Some((m, pack.filter(|m| self.eats(m)).map(|m| m.unit).next()?, *c, f.at))
         });
-        if let Some((eater, c, at)) = next {
+        if let Some((_, eater, c, at)) = fed.min_by(|a, b| a.0.total_cmp(&b.0)) {
             self.sit_down_to(eater, Food::Found(c), at, now);
         }
     }
