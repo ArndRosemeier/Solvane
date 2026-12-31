@@ -1517,20 +1517,19 @@ fn road_guards_keep_to_the_roads_of_their_owners() {
 #[test]
 #[ignore = "slow: builds the game's continent, and walks every trail of the land"]
 fn every_trail_finds_its_way() {
+    use rayon::prelude::*;
     let c = &native().0.continent;
     let life = solvane_areas::life::LifeData::load(&solvane_base::repo::data(), &c.map).expect("the regions' life");
     let may = life.trail_ground(&c.map);
-    let mut faults = vec![];
-    for (region, t) in life.all_trails() {
-        for (end, at) in t.to.iter().enumerate() {
+    let ends: Vec<_> = life.all_trails().flat_map(|(region, t)| (0..t.to.len()).map(move |end| (region, t, end))).collect();
+    let faults: Vec<_> = (ends.par_iter())
+        .filter_map(|&(region, t, end)| {
             // The land's own seed, so these are the ways of the game's first weeks.
-            let ways: Vec<_> = (0..40).map(|n| t.way(&life.trails, c, c.map.seed, n, end, &may)).collect();
-            println!("{region} {} to {at:?}: points {:?}", t.id, ways.iter().map(|w| w.as_ref().map_or(0, Vec::len)).collect::<Vec<_>>());
-            if ways.iter().any(Option::is_none) {
-                faults.push(format!("{region}: trail {} finds no way to {at:?}", t.id));
-            }
-        }
-    }
+            let long: Vec<_> = (0..40).map(|n| t.way(&life.trails, c, c.map.seed, n, end, &may).map_or(0, |w| w.len())).collect();
+            println!("{region} {} to {:?}: points {long:?}", t.id, t.to[end]);
+            long.contains(&0).then(|| format!("{region}: trail {} finds no way to {:?}", t.id, t.to[end]))
+        })
+        .collect();
     assert!(faults.is_empty(), "{}", faults.join("\n"));
 }
 
