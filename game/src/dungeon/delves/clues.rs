@@ -64,7 +64,7 @@ struct Maker<'a> {
 impl Clues {
     pub fn make(secret: &Secret, skin: &Skin, floor: Floor) -> EngineResult<Self> {
         let [x, y, z] = secret.at;
-        let signs = Self::signs(secret, skin, floor)?.into_iter().map(|(mesh, at, kind)| Sign { mesh: mesh.prepare(), at, kind: Some(kind), stays: matches!(kind, Clue::Footprints | Clue::Scratches) }).collect();
+        let signs = Self::signs(secret, skin, floor)?.into_iter().map(|(mesh, at, kind)| Sign { mesh: mesh.prepare(), at, kind: Some(kind), stays: matches!(kind, Clue::Footprints | Clue::Paws | Clue::Scratches) }).collect();
         Ok(Self { id: secret.id.clone(), base: Place::new(x, y, z).with_yaw_deg(secret.yaw_deg), signs })
     }
 
@@ -82,6 +82,7 @@ impl Clues {
         for &kind in &secret.clues {
             let (mesh, at) = match kind {
                 Clue::Footprints => (maker.footprints()?, Place::new(0., 0., 0.)),
+                Clue::Paws => (maker.paws()?, Place::new(0., 0., 0.)),
                 Clue::Scratches => (maker.scratches()?, Place::new(0., 0., 0.)),
                 Clue::CleanJoint => (maker.joint()?, Place::new(0., 0., 0.)),
                 Clue::Light => (maker.crack()?, Place::new(0., 0., 0.)),
@@ -244,6 +245,51 @@ impl Maker<'_> {
         Ok(m)
     }
 
+    /// A cat went the same way, one paw before the other as cats walk, and sat down there once.
+    fn paws(&mut self) -> EngineResult<Mesh> {
+        const STEP_M: f32 = 0.19;
+        let mut m = Mesh::new();
+        let from_x = self.rng.range([-0.7, -0.3]);
+        let bend = self.rng.range([0.5, 0.9]);
+        for i in 0..26 {
+            let z = FALSE_WALL_M * 0.5 + 0.05 + STEP_M * i as f32;
+            let on = |z: f32| from_x + bend * (z * 0.5).sin() * 0.7;
+            let way = Vec2::new(on(z - 0.1) - on(z), -0.1).normalize();
+            let left = if i % 2 == 0 { 1. } else { -1. };
+            let c = Vec2::new(on(z) + left * 0.035, z);
+            let dust = dimmed(rgb(118, 100, 78), self.rng.range([0.7, 1.]));
+            self.paw(&mut m, c, way, 1.5, dust)?;
+        }
+        m.smooth_normals(60.);
+        Ok(m)
+    }
+
+    /// The pad and four toes before it.
+    fn paw(&self, m: &mut Mesh, c: Vec2, along: Vec2, size: f32, dust: Color) -> EngineResult<()> {
+        const SIDES: usize = 10;
+        let side = Vec2::new(-along.y, along.x);
+        let spots = [(0., -0.008, 0.019), (-0.024, 0.017, 0.0085), (-0.009, 0.027, 0.0095), (0.009, 0.027, 0.0095), (0.024, 0.017, 0.0085)];
+        for (x, z, r) in spots {
+            let at = c + (side * x + along * z) * size;
+            let ring = |m: &mut Mesh, k: f32, up: f32, c0: Color| -> EngineResult<Vec<PointId>> {
+                (0..SIDES)
+                    .map(|i| {
+                        let p = at + Vec2::from_angle(std::f32::consts::TAU * i as f32 / SIDES as f32) * Vec2::new(-1., 1.) * r * size * k;
+                        self.on_floor(m, p.x, p.y, up, c0)
+                    })
+                    .collect()
+            };
+            let mid = self.on_floor(m, at.x, at.y, OVER_M, dimmed(dust, 0.4))?;
+            let rings = [ring(m, 0.8, OVER_M, dimmed(dust, 0.5))?, ring(m, 1.15, -0.002, dust)?];
+            for i in 0..SIDES {
+                let j = (i + 1) % SIDES;
+                m.add_triangle(mid, rings[0][i], rings[0][j])?;
+                m.add_quad(rings[0][i], rings[1][i], rings[1][j], rings[0][j])?;
+            }
+        }
+        Ok(())
+    }
+
     /// Where the short end of the leaf swings out it has scraped the floor, over and over,
     /// and dragged grit along beyond its edge.
     fn scratches(&mut self) -> EngineResult<Mesh> {
@@ -369,7 +415,7 @@ pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineR
     let paints = Paints::load(&crate::game_root().join("../data"))?;
     let of = engine::env::text("SIGHT_OF").unwrap_or_else(|| "thornwall_cellars".into());
     let linings: Vec<&str> = of.split(',').collect();
-    let all = [Clue::Footprints, Clue::Scratches, Clue::CleanJoint, Clue::Light, Clue::Draught];
+    let all = [Clue::Footprints, Clue::Paws, Clue::Scratches, Clue::CleanJoint, Clue::Light, Clue::Draught];
     for i in 0..=all.len() {
         let foot = at.position + Vec3::X * 7. * i as f32;
         let id = format!("shown_{i}");
@@ -408,14 +454,14 @@ mod tests {
     #[test]
     fn every_clue_lies_on_the_floor_or_hangs_on_the_face() {
         let wall = wall("natural");
-        let clues = vec![Clue::Footprints, Clue::Scratches, Clue::CleanJoint, Clue::Light, Clue::Draught];
+        let clues = vec![Clue::Footprints, Clue::Paws, Clue::Scratches, Clue::CleanJoint, Clue::Light, Clue::Draught];
         let secret = a_wall("w", [3., 7.3, -2.], clues);
         for (mesh, at, kind) in Clues::signs(&secret, &wall.skin, &hilly).unwrap() {
             assert!(mesh.face_count() > 4, "{kind:?}");
             for p in &mesh.build().positions {
                 let p = *p + at.position;
                 match kind {
-                    Clue::Footprints | Clue::Scratches => {
+                    Clue::Footprints | Clue::Paws | Clue::Scratches => {
                         assert!((p.y - hilly(p.x, p.z)).abs() < 0.02, "{kind:?} at {p}");
                         assert!(p.z > 0.1 && p.z < 5.5, "{kind:?} at {p}");
                     }
@@ -429,10 +475,10 @@ mod tests {
     #[test]
     fn no_clue_is_turned_away() {
         let wall = wall("thornwall_cellars");
-        let clues = vec![Clue::Footprints, Clue::Scratches, Clue::CleanJoint, Clue::Light];
+        let clues = vec![Clue::Footprints, Clue::Paws, Clue::Scratches, Clue::CleanJoint, Clue::Light];
         let secret = a_wall("w", [3., 7.3, -2.], clues);
         for (mesh, _, kind) in Clues::signs(&secret, &wall.skin, &|_, _| 0.).unwrap() {
-            let out = if matches!(kind, Clue::Footprints | Clue::Scratches) { Vec3::Y } else { Vec3::Z };
+            let out = if matches!(kind, Clue::Footprints | Clue::Paws | Clue::Scratches) { Vec3::Y } else { Vec3::Z };
             let built = mesh.build();
             for t in built.indices.chunks(3) {
                 let [a, b, c] = [t[0], t[1], t[2]].map(|i| built.positions[i as usize]);

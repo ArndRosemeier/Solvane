@@ -3,6 +3,25 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.181 (2026-12-31)
+
+- The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.
+- For other dungeons: `Loose` (`landmarks/works.rs`) lays ash, filth, meal or snow over a whole floor.
+
+## 1.180 (2026-12-31)
+
+- Old Mariner's Barrow (level 6 to 9, east of Millwright's Crossing) is made anew. Every captain lies in a chamber of white chalk under his own ship, turned over, with his crew's bones on the rowing benches. When he pipes, one of them gets up. When he falls, they all fall with him.
+- Two ways lead to Bosun Haldrick, each with a captain of its own. There are three hidden places, and a ship's cat that wants to be left alone.
+- Graves can have a captain now, in any dungeon. A false wall can be given away by a cat's paw prints.
+
+## 1.179 (2026-12-31)
+
+- The Gnollcrag Warrens north of Oakhaven (level 8 to 16) are reworked. The Redjaws are arming for a great raid: a new mustering hall with a battering ram on wheels, and a road and a gate wide enough for it down to the war-chief's hall.
+- Horn blowers stand among them, a long horn on the back. When one has taken breath for two and a half seconds, the next hall knows that you are there. Break the horn's call, or be quick. Raiders carry a round shield, hound whips lead the war-hyenas.
+- Fewer gnolls stand about in the warrens and more of them walk their rounds, in pairs. The cistern is a Concord hall on stone piers again. The garrison that dug it had a way of its own, and nobody has walked it for six hundred years.
+- A new trade for enemies: the horn blower. Any people can have one.
+- The game could stop with an error near the Quarry of Ur-Korrath, because the stone of new dungeons had taken the place of the quarry's own.
+
 ## 1.178 (2026-12-31)
 
 - The Lost Assay: heaps of false silver with lamps by them light the three benches of the great stope, and the day falls down to

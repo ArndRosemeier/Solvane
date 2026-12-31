@@ -62,8 +62,12 @@ impl MapEncounters {
         for nest in &self.nests {
             self.camps.push(nest.camp().map_err(|e| e.0)?);
         }
-        for by in self.nests.iter().filter_map(|n| n.called_by.as_ref()) {
-            if !self.camps.iter().any(|c| c.id == *by && c.nest.is_none()) {
+        let stands = |id: &str| self.camps.iter().any(|c| c.id == id && c.nest.is_none());
+        for n in &self.nests {
+            if let Some(of) = n.captain.as_ref().filter(|of| !stands(of)) {
+                return Err(format!("nest {}: its captain's camp {of} is not in this file", n.id));
+            }
+            if let Some(by) = n.called_by.as_ref().filter(|by| !stands(by)) {
                 return Err(format!("a nest answers to {by}, but no camp here is called that"));
             }
         }

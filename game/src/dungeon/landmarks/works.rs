@@ -367,3 +367,91 @@ pub(super) fn doorway(
     let c = dir * (depths[0].min(depths[1]) + 0.1) + Y * (y + high + 0.36);
     block(&mut m.stone, c, axes, Vec3::new(jamb + 0.95, 0.44, 0.58), tints[0], SPLIT, rng)
 }
+
+/// Something loose over a whole floor in low waves, one sheet up to the foot of
+/// the walls: ash, filth, meal, snow.
+pub(super) struct Loose<'a> {
+    /// Its picture and how many metres one takes.
+    pub stone: (&'a str, f32),
+    pub tints: [Color; 2],
+    /// Over the floor: in the middle, at least, at most, m. Below 0 the floor shows.
+    pub deep: [f32; 3],
+    /// How much the waves add and take, m.
+    pub waves: f32,
+    /// Where people walk it bare, in shares of the room.
+    pub line: &'a [[f32; 2]],
+}
+
+impl Loose<'_> {
+    /// Lays it in `room`. What comes back says how high it lies at a point there (below 0: not at all).
+    pub fn over(self, k: &mut Works, room: &Room) -> EngineResult<impl Fn(Vec3) -> f32> {
+        const STEP: f32 = 0.75;
+        let line: Vec<Vec3> = self
+            .line
+            .iter()
+            .map(|[x, z]| Vec3::new(x * room.size.x, 0., z * room.size.z))
+            .collect();
+        let noise = Noise::new(k.rng.next_u64() as u32);
+        let fbm = move |x: f32, z: f32, size: f32| noise.fbm2(x / size, z / size, 3, 2., 0.5);
+        let ([mid, low, high], swell) = (self.deep, self.waves);
+        let wave = fbm.clone();
+        let deep = move |p: Vec3| {
+            let p = p.with_y(0.);
+            let off = (line.windows(2))
+                .map(|l| {
+                    let run = l[1] - l[0];
+                    p.distance(
+                        l[0] + run * ((p - l[0]).dot(run) / run.length_squared()).clamp(0., 1.),
+                    )
+                })
+                .fold(9., f32::min);
+            let waves = wave(p.x, p.z, 6.) * swell + wave(p.x + 90., p.z, 1.4) * swell * 0.2;
+            let bank = engine::ease::smoothstep(0.7, 2.2, off);
+            (mid + waves).clamp(low, high) * bank - 0.2 * (1. - bank)
+        };
+        let mut m = Mesh::new();
+        let reach = [room.size.x + 2., room.size.z + 2.];
+        let n = reach.map(|r| (2. * r / STEP) as usize);
+        let at = |i: usize, j: usize| {
+            Vec3::new(i as f32 * STEP - reach[0], 0., j as f32 * STEP - reach[1])
+        };
+        let mut ids = std::collections::HashMap::new();
+        for i in 0..n[0] {
+            for j in 0..n[1] {
+                let corners = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)];
+                // Only over the room's own floor, and into the foot of its walls.
+                if corners
+                    .iter()
+                    .all(|(a, b)| room.air(at(*a, *b) + Y * 0.7) < 0.05)
+                    || corners
+                        .iter()
+                        .any(|(a, b)| room.air(at(*a, *b) - Y * 0.6) > 0.)
+                {
+                    continue;
+                }
+                let mut quad = Vec::with_capacity(4);
+                for c in corners {
+                    if let Some(id) = ids.get(&c) {
+                        quad.push(*id);
+                        continue;
+                    }
+                    let p = at(c.0, c.1);
+                    let id = m.add_point(p.with_y(deep(p)))?;
+                    let slope = |d: Vec3| (deep(p + d) - deep(p - d)) / 0.6;
+                    m.set_point_normal(
+                        id,
+                        Vec3::new(-slope(X * 0.3), 1., -slope(Z * 0.3)).normalize(),
+                    )?;
+                    let t = (0.5 + fbm(p.x, p.z + 90., 3.3)).clamp(0., 1.);
+                    m.set_point_color(id, self.tints[0].lerp(self.tints[1], t))?;
+                    ids.insert(c, id);
+                    quad.push(id);
+                }
+                m.add_quad(quad[0], quad[1], quad[2], quad[3])?;
+            }
+        }
+        stone_of(self.stone.0, self.stone.1, &mut m)?;
+        k.show(m, vec![room.place()]);
+        Ok(deep)
+    }
+}

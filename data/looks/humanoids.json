@@ -374,6 +374,10 @@
       ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"],
       ["briefs", "tailored/tunic", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/gl_leather"]
     ]},
+    "horn_blower": {"style": "one_hand", "main": "club", "wear": [
+      ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"],
+      ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+    ]},
     "cutpurse": {"style": "one_hand", "main": "dagger", "wear": [
       ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle", "tailored/cap"],
       ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/gl_leather"]

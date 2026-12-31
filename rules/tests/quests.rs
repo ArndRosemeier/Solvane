@@ -1093,9 +1093,8 @@ fn the_scout_report_leads_through_the_three_real_bosses_and_back_to_supper() {
     b.accept(&mut log, last, 12).unwrap();
     assert!(b.on_kill(&mut log, "war_chief_ironmaw").is_empty());
     let encounters = world_data("encounters/gnollcrag_warrens.json");
-    let camps = encounters["camps"]
-        .as_array()
-        .unwrap();
+    // Each of the three has a crew, and sits in its home.
+    let crews = encounters["crews"].as_array().unwrap();
     for (index, (camp, level)) in [
         ("gnollcrag_watch_shrine", 13),
         ("gnollcrag_vats", 14),
@@ -1108,7 +1107,7 @@ fn the_scout_report_leads_through_the_three_real_bosses_and_back_to_supper() {
         assert_eq!(targets.len(), 1);
         let target = &targets[0];
         assert_eq!(r.boss(target).unwrap().level, level);
-        let mobs = camps.iter().find(|c| c["id"] == camp).unwrap()["mobs"]
+        let mobs = crews.iter().find(|c| c["id"] == camp).unwrap()["home"]["mobs"]
             .as_array()
             .unwrap();
         assert!(mobs
