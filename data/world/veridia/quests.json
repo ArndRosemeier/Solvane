@@ -1607,7 +1607,7 @@
           "say": "Tivik has written about [chairs]. He underlined it twice."
         }
       ],
-      "hail": "Mind the brass, {name}, it has just settled. I’m the youngest volunteer, so I’m in charge. That is the rule, and nobody will say who made it. We watch a [second sky] from here. We have found out who hung it there, with an [astrolabe]. And nobody goes up to the [spire].",
+      "hail": "Mind the brass, {name}, it has just settled. I’m the youngest volunteer, so I’m in charge. That is the rule, and nobody will say who made it. We watch a [second sky] from here. We have found out who hung it there, with an [astrolabe]. And nobody goes up to the [spire]. If you hear somebody digging, those are our [diggers]. We have told them to stop.",
       "topics": {
         "second sky": {
           "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
@@ -1633,6 +1633,16 @@
           "say": "Malveron is still casting it. The same sentence, over and over, and he always stops at the same word. I think I know now why he stops there.",
           "offer": "the_unfinished_sentence",
           "after": "The word was her name, {name}. He was about to say her name, and she had gone."
+        },
+        "diggers": {
+          "say": "They are made of clay and they never stop. We hired them to dig out a hall of the Concord under the cliff. When the sea came in we told them to stop, and they wrote it down.",
+          "offer": "told_to_stop",
+          "after": "It is so quiet at night now that the cook complains. I have been reading about who was [in charge] back then."
+        },
+        "in charge": {
+          "say": "The head of camp is always the youngest who volunteers. Linnet Sayle began it. She was in charge of the dig when the water came, and she never came up.",
+          "offer": "the_youngest_volunteer",
+          "after": "I have put her letter up by the door, where the new ones hang their coats."
         },
         "spire": {
           "say": "The one on the headland that was cut in half. The light in it came back in 611, and it points straight at the drowned vault. The rule is that nobody touches the cut. If you were going there anyway, and I haven’t said that you should, then Perrin Vole sits inside the broken end and writes down who goes in. At the top turns the heart of the tower, in pieces. I would like it to [stop]."
@@ -9942,6 +9952,72 @@
       "faction": "arcane_scholars_of_mirelle"
     },
     {"id": "the_pilot_was_sober", "title": "The Pilot Was Sober", "level": 40, "size": "boss", "giver": "ilse_quill", "requires": {"level": 38, "done": ["under_a_second_sky"]}, "summary": "Find the pilot’s own reckoning aboard the Silver Sovereign and defeat Captain Severin.", "offer": "The inquiry said the pilot was drunk. I’ve read Tam Oake’s charts, {name}. Drunk men don’t put in the depths. His position for that night isn’t among the papers, and nobody thought that was odd. If he wrote it down, it’s still aboard. So is the captain, who ought to be asked about it, in whatever way he still understands.", "steps": [{"kind": "discover", "fixture": "sovereign_pilots_reckoning", "text": "Go down through the Silver Sovereign to the chart room at her stern. One panel in its south wall was bolted from the outside. Lean on it and read the pilot’s reckoning."}, {"kind": "kill", "targets": ["captain_aurel_severin"], "count": 1, "text": "Defeat Captain Aurel Severin under the keel, at the bottom of the wreck."}], "back": "Return to Ilse Quill at the Scholars’ Cliff Camp, on the cliffs east of the Vault shallows.", "done": "“Sober, and I will swear to it.” He signed it, he dated it and he gave the depth. I’ll have it copied tonight. The Guild will want the original, and his daughter will want it more.", "emblem": "letter", "faction": "arcane_scholars_of_mirelle", "equipment": true},
+    {
+      "id": "told_to_stop",
+      "title": "Told to Stop",
+      "level": 45,
+      "size": "boss",
+      "giver": "ilse_quill",
+      "requires": {
+        "level": 42
+      },
+      "summary": "Stop the diggers under the cliff, and the foreman who keeps them at it.",
+      "offer": "We hired diggers, {name}. Clay ones, by the day. They never asked for anything, which we thought was splendid. Then the trench broke through to the sea and we told them to stop. They wrote it down. It has been years and I can hear them from my bed. They come through walls now. You hear the pick first, so do listen. Please read the day book, and then tell their foreman once more. I don’t think he will mind the words. You will have to use something else.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "dig_day_book",
+          "text": "From the camp go 100 m west along the cliff to the head of the trench. Follow the planks down. Read the day book on a crate in the finds shed, east of the long trench."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "foreman_211"
+          ],
+          "count": 1,
+          "text": "From the long trench go on down to the hall of fallen columns and take the way south, where the spoil is carried out. Foreman Two Hundred and Eleven stands at the bottom of the pit, in front of the temple that lies on its side."
+        }
+      ],
+      "back": "Return to Ilse Quill at the Scholars’ Cliff Camp.",
+      "done": "Listen. No, listen. Nothing! I had forgotten the sea made a noise. We owe them for a great many days, I’m afraid. I have worked it out twice, and I shall say no more about it.",
+      "emblem": "skull",
+      "faction": "arcane_scholars_of_mirelle",
+      "equipment": true
+    },
+    {
+      "id": "the_youngest_volunteer",
+      "title": "The Youngest Volunteer",
+      "level": 45,
+      "size": "normal",
+      "giver": "ilse_quill",
+      "requires": {
+        "level": 43,
+        "done": [
+          "told_to_stop"
+        ]
+      },
+      "summary": "Find out what became of Linnet Sayle, who was head of the dig.",
+      "offer": "The head of camp is always the youngest who volunteers. I looked up who began it. Her name was Linnet Sayle and she was in charge of the dig. When the water came she stayed to tell the foreman to stop, and there is nothing after that. I think she is still telling him. Would you let her go home, {name}? And if she left a word anywhere, I would like to read it.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "linnet_sayle"
+          ],
+          "count": 1,
+          "text": "From the hall of fallen columns go east down to the sea gate. Linnet Sayle stands in the water before the mosaic."
+        },
+        {
+          "kind": "discover",
+          "fixture": "dig_sayle_letter",
+          "text": "The scholars slept somewhere the diggers never came. Look at the floor on the west side of the hall of fallen columns: many boots went to a wall there. Read the letter behind it."
+        }
+      ],
+      "back": "Return to Ilse Quill at the Scholars’ Cliff Camp.",
+      "done": "“Listen at the wall before you go out.” I say that. I say it to every new one, on the first evening, and I never knew where I had it from.",
+      "emblem": "letter",
+      "faction": "arcane_scholars_of_mirelle"
+    },
     {
       "id": "under_the_blotter",
       "title": "Under the Blotter",
