@@ -1,0 +1,29 @@
+{
+  "note": "An old billy goat on his own rock. He runs at whoever comes near it and butts them off.",
+  "id": "crag_billies",
+  "name": "Crag billy",
+  "patrol": {
+    "legs": [
+      3,
+      4
+    ],
+    "leg_m": [
+      25,
+      60
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 2.6
+  },
+  "mobs": [
+    {
+      "creature": "crag_billy",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

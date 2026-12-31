@@ -1,0 +1,28 @@
+{
+  "note": "Crag warthogs root among boulders by day, never far from a spring.",
+  "homes": {
+    "boulder_field": 1.0,
+    "outcrop": 0.6,
+    "gully": 0.5,
+    "spring": 0.7,
+    "meadow": 0.3
+  },
+  "avoids": {
+    "town": 120,
+    "road": 30,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 90,
+  "way": "herd",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ],
+  "water_m": 400,
+  "resident_chance": 0.88
+}
