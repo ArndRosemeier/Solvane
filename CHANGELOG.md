@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- For makers: the dungeon principles say that a class may have enemies it is bad against, so nobody weakens a fight for one or two classes.
+
 ## 1.285 (2026-12-31)
 
 - The Undercroft: the lamps round the great cistern stand by the wall, not in the middle of the walk.

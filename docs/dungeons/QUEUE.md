@@ -46,8 +46,8 @@ broken, tell the thread "Discuss our dungeons in general" as well.
   and merge often. The room of a neighbour stays closed to you, also for a secret.
 - **Every fight again with the stronger classes.** Since 1.238 thirteen classes are stronger from level 9 on while two or more
   enemies fight them, and the simulated player plays better. Older numbers no longer hold: before you change a fight for its
-  fairness, measure it on the newest main (`cargo run --release -p solvane_sim --bin combat-sim -- --dungeon <id>`). A class
-  that still cannot pass is helped at the place: let the two come one after the other, or give one a weak side.
+  fairness, measure it on the newest main (`cargo run --release -p solvane_sim --bin combat-sim -- --dungeon <id>`). One or two
+  classes that lose a fight are no reason to change it: classes may have weak spots (Arnd, 2026-12-31).
 - **The twelve starter caves and six delves** came out of a generator and have ordinary files now, like every other dungeon.
   What hangs together in them: [Rework a small cave](../HOLLOWS.md#rework-a-small-cave).
 - A new dungeon gets a task at the place its level gives it. `python3 -B tools/test_dungeon_queue.py` tells when one is missing.
