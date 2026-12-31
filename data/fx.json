@@ -21,6 +21,7 @@
     "clutch": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "loose_earth": {"stirs": "wall_trickles", "opens": "heap_opens"},
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"},
+    "slag_crust": {"stirs": "slag_sputters", "opens": "wall_bursts"},
     "wall_panel": {"stirs": "panel_dust", "opens": "panel_flies_open"},
     "barrow_boat": {"stirs": "lid_jolts", "opens": "lid_slides"}
   },

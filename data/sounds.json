@@ -697,6 +697,7 @@
     "clutch": {"stirs": "nest/stirs_sac", "opens": "nest/opens_nest"},
     "loose_earth": {"stirs": "nest/stirs_wall", "opens": "nest/opens_bones"},
     "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"},
+    "slag_crust": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"},
     "wall_panel": {"stirs": "nest/stirs_panel", "opens": "nest/opens_panel"},
     "barrow_boat": {"stirs": "nest/stirs_boat", "opens": "nest/opens_boat"}
   },

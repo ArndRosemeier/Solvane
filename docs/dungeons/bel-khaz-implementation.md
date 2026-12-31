@@ -27,6 +27,8 @@ The two runs are 10.19 m apart across the shaft. Each full circle around a sproc
 
 ### What runs in the game
 
+**Enemies, doors and hidden rooms were made anew on 2026-12-31:** see [The Sunken Forge of Bel-Khaz](sunken_forge_of_bel_khaz.md). Where this list speaks of 26 camps and of feeds that open the assay doors, that page is right.
+
 - The [clock](../../game/src/dungeon/hoist/clock.rs) issues a checkpoint on arrival, brake, release, unlocking and retirement. It uses host ticks. The [client](../../game/src/dungeon/hoist/installation.rs) builds castings on a worker and moves the physical decks. The lower stop arms with its gates closed. A blocked crossing holds the brake for four seconds before a clear strip can return the traveller to a safe side. Another body in that strip keeps the brake on.
 - [Followers](../../game/src/dungeon/hoist/party.rs) take separate corners. A missed departure leaves a follower on the platform until the next passenger cage. The follower remembers the hero’s exit. Loading a ride or joining a host in transit starts on the last known dry approach, with the upper landing as fallback. A deck protects riders through the combat passage rules and supplies no lift magic.
 - [26 camps](../../data/encounters/sunken_forge_of_bel_khaz.json) include four patrols, six rares and three bosses. The [room filter](../../game/src/host_population/rooms.rs) takes the union of occupied rooms, approaches within two links and authored lookouts across living observers. The ordinary distance and combat rules still apply. The shaft counts as one visible volume, including its landings. The lookout pairs preload the two nearby crews even where the drum blocks the view.
