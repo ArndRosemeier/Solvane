@@ -51,6 +51,7 @@ mod excavation;
 mod flood;
 pub mod melt;
 /// Stones that circle a middle on their beat.
+mod lurker;
 pub mod orbit;
 mod form;
 mod hollows;

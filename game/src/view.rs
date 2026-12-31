@@ -1295,6 +1295,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Censer) => {
             return Some(("The censer lifts its lid! Step back from it.".into(), Tone::Notice));
         }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Lurker) => {
+            return Some(("The water swells! Step back from the edge.".into(), Tone::Notice));
+        }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((
                 "Heat surges from the thermal fissure — step onto the dry rim!".into(),

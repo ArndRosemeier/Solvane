@@ -29,6 +29,7 @@ pub mod fissure;
 mod puff;
 pub mod gust;
 mod mire;
+mod lurker;
 mod orbit;
 pub mod steam;
 mod leaves;
@@ -588,6 +589,7 @@ enum Vent {
     Censer(censer::Censer),
     Mire(mire::Mud),
     Orbit(orbit::Ring),
+    Lurker(lurker::Lurker),
 }
 
 impl Vent {
@@ -604,6 +606,7 @@ impl Vent {
             HazardKind::Censer => Vent::Censer(censer::Censer::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Mire => Vent::Mire(mire::Mud::prepare(w, h)?),
             HazardKind::Orbit { .. } => Vent::Orbit(orbit::Ring::prepare(h)?),
+            HazardKind::Lurker => Vent::Lurker(lurker::Lurker::prepare(h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -627,6 +630,7 @@ impl Vent {
             Vent::Censer(c) => LiveVent::Censer(c.place(world)?),
             Vent::Mire(m) => LiveVent::Mire(m.place(world)?),
             Vent::Orbit(r) => LiveVent::Orbit(r.place(world)?),
+            Vent::Lurker(l) => LiveVent::Lurker(l.place(world)?),
         })
     }
 }
@@ -640,6 +644,7 @@ enum LiveVent {
     Censer(censer::LiveCenser),
     Mire(mire::LiveMud),
     Orbit(orbit::LiveRing),
+    Lurker(lurker::LiveLurker),
 }
 
 impl LiveVent {
@@ -653,6 +658,7 @@ impl LiveVent {
             LiveVent::Censer(c) => &c.id,
             LiveVent::Mire(m) => &m.id,
             LiveVent::Orbit(r) => &r.id,
+            LiveVent::Lurker(l) => &l.id,
         }
     }
 
@@ -666,6 +672,7 @@ impl LiveVent {
             LiveVent::Censer(c) => c.sync(world, phase, time),
             LiveVent::Mire(m) => m.sync(world, time),
             LiveVent::Orbit(r) => r.sync(world, time),
+            LiveVent::Lurker(l) => l.sync(world, phase, time),
         }
     }
 }
@@ -1439,7 +1446,8 @@ impl DelveSet {
         }
         for f in &mut self.hazards {
             let phase = host.hazard_phase(f.id()).unwrap_or(HazardPhase::Dormant);
-            self.heard.extend(f.sync(world, phase, self.clock_s)?);
+            // The host's own time: a stone or a lurker is drawn where it strikes.
+            self.heard.extend(f.sync(world, phase, host.time_s())?);
         }
         Ok(())
     }

@@ -649,10 +649,11 @@ static PRAYER: std::sync::LazyLock<Prayer> = std::sync::LazyLock::new(|| {
     serde_json::from_str(include_str!("../../data/veyn_prayer.json")).expect("veyn_prayer.json")
 });
 
-#[derive(Clone, Copy)]
 struct Keepers {
     mist: Option<solvane_rules::UnitId>,
     prayer: Option<solvane_rules::UnitId>,
+    /// Whoever is the doing of a lurker (`Fitting::Lurker`), alive and not in a fight.
+    lurkers: Vec<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -664,8 +665,8 @@ struct HazardSource {
 impl Keepers {
     /// Resolve ownership and the log name together. An absent keeper
     /// silences its field instead of turning it into an unowned hazard.
-    fn source(self, kind: HazardKind) -> Option<HazardSource> {
-        let (owner, cause) = match kind {
+    fn source(&self, zone: &HazardZone) -> Option<HazardSource> {
+        let (owner, cause) = match zone.kind {
             HazardKind::ThermalFissure => (None, "thermal_fissure"),
             HazardKind::Steam => (None, "steam"),
             HazardKind::Dust => (None, "dust_in_the_eyes"),
@@ -674,6 +675,12 @@ impl Keepers {
             HazardKind::Censer => (None, "blight_censer"),
             HazardKind::Mire => (None, "deep_mud"),
             HazardKind::Orbit { .. } => (None, "circling_stone"),
+            // Its bite counts as the water's: whoever it caught is not in a fight with it yet.
+            HazardKind::Lurker => {
+                let keeper = zone.keeper.as_deref()?;
+                self.lurkers.iter().find(|creature| *creature == keeper)?;
+                (None, "lurker")
+            }
             HazardKind::PyreAsh => (None, "choking_ash"),
             HazardKind::BlightMist => (Some(self.mist?), "glasshouse_mist"),
             HazardKind::FalseSanctuary { .. } => (Some(self.prayer?), "false_sanctuary"),
@@ -816,6 +823,8 @@ pub(super) struct Mechanisms {
     /// Mutate only via Host::bind_fixture_actor and Host::unbind_fixture_actor.
     mist_keeper: Option<solvane_rules::UnitId>,
     /// Mutate only via Host::bind_fixture_actor and Host::unbind_fixture_actor.
+    lurkers: BTreeMap<String, solvane_rules::UnitId>,
+    /// Mutate only via Host::bind_fixture_actor and Host::unbind_fixture_actor.
     abbot: Option<solvane_rules::UnitId>,
 }
 
@@ -845,6 +854,7 @@ impl Mechanisms {
             hazard_sites: vec![],
             hazard_ticks: 0,
             mist_keeper: None,
+            lurkers: BTreeMap::new(),
             abbot: None,
             votives: None,
             votive_actors: [None; 3],
@@ -873,6 +883,10 @@ impl Host {
         } else if let Some(i) = VOTIVE.attendants.iter().position(|id| id == creature) {
             self.mechanisms.votive_actors[1 + i] = Some(unit);
         }
+        let zones = self.mechanisms.hazard_sites.iter().flat_map(|s| &s.zones);
+        if zones.into_iter().any(|z| z.spec.keeper.as_deref() == Some(creature)) {
+            self.mechanisms.lurkers.insert(creature.into(), unit);
+        }
     }
 
     /// Releases any fixture actor binding held by `unit` before its slot is
@@ -884,6 +898,7 @@ impl Host {
         if self.mechanisms.abbot == Some(unit) {
             self.mechanisms.abbot = None;
         }
+        self.mechanisms.lurkers.retain(|_, u| *u != unit);
         for slot in &mut self.mechanisms.votive_actors {
             if *slot == Some(unit) {
                 *slot = None;
@@ -1033,6 +1048,11 @@ impl Host {
                 })
                 .collect(),
         });
+        // Whoever stands there already as the doing of one of them.
+        let here: Vec<_> = self.mobs.iter().map(|(unit, m)| (*unit, m.creature.clone())).collect();
+        for (unit, creature) in here {
+            self.bind_fixture_actor(&creature, unit);
+        }
         Ok(())
     }
 
@@ -1048,6 +1068,10 @@ impl Host {
         Keepers {
             mist: self.mechanisms.mist_keeper.filter(alive),
             prayer: self.mechanisms.abbot.filter(alive),
+            lurkers: (self.mechanisms.lurkers.iter())
+                .filter(|(_, u)| alive(u) && !self.fight.unit(**u).engaged())
+                .map(|(creature, _)| creature.clone())
+                .collect(),
         }
     }
 
@@ -1097,6 +1121,8 @@ impl Host {
                     damage_per_tick: p.damage_per_tick,
                     foes_per_tick: None, push: None,
                     escape_at,
+                    swims: vec![],
+                    keeper: None,
                 }
             })
             .collect();
@@ -1137,6 +1163,8 @@ impl Host {
                 damage_per_tick: p.damage_per_tick,
                 foes_per_tick: None, push: None,
                 escape_at: beds[1 - i],
+                swims: vec![],
+                keeper: None,
             })
             .collect();
         let center = std::array::from_fn(|i| (beds[0][i] + beds[1][i]) * 0.5);
@@ -1175,6 +1203,8 @@ impl Host {
             damage_per_tick: p.damage_per_tick,
             foes_per_tick: None, push: None,
             escape_at: taper,
+            swims: vec![],
+            keeper: None,
         };
         self.register_hazards(
             id.into(),
@@ -1304,7 +1334,7 @@ impl Host {
             .flat_map(|s| s.zones.iter())
             .find(|z| z.spec.id == id)
             .map(|z| {
-                let source = self.keepers().source(z.spec.kind);
+                let source = self.keepers().source(&z.spec);
                 z.phase(now, self.tick, self.pyre_deadlines(), source).0
             })
     }
@@ -1360,7 +1390,7 @@ impl Host {
             }
             for zone in &mut site.zones {
                 evaluated += 1;
-                let source = keepers.source(zone.spec.kind);
+                let source = keepers.source(&zone.spec);
                 let (phase, cycle) =
                     zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines, source);
                 let reaches = |feet| {
@@ -1382,14 +1412,16 @@ impl Host {
                                 HazardKind::BlightMist => {
                                     zone.spec.radius_m + MIST.warning_margin_m
                                 }
-                                HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Censer => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
+                                HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Censer | HazardKind::Lurker => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
                                 _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
                             };
+                            // A lurker is told where the water swells, not in the middle of its lake.
+                            let at = if zone.spec.kind == HazardKind::Lurker { zone.spec.lurker_spot(now) } else { zone.spec.center };
                             for &(who, _, feet) in &live {
-                                let d = flat::dist(feet, zone.spec.center);
+                                let d = flat::dist(feet, at);
                                 if d <= warn_r
                                     && reaches(feet)
-                                    && (feet[1] - zone.spec.center[1]).abs()
+                                    && (feet[1] - at[1]).abs()
                                         <= zone.spec.height_m + 3.0
                                 {
                                     warnings.push((who, zone.spec.id.clone(), site.site.clone()));
@@ -1399,8 +1431,8 @@ impl Host {
                     }
                     // A gust carries people (`host_gust.rs`) and hurts nobody.
                     solvane_areas::dungeon::HazardPhase::Active(_) if zone.spec.push.is_some() => {}
-                    // A stone that circles strikes once as it comes by (`host_orbit.rs`).
-                    solvane_areas::dungeon::HazardPhase::Active(_) if zone.spec.stones() > 0 => {
+                    // A stone that circles strikes once as it comes by, a lurker as it comes up (`host_orbit.rs`).
+                    solvane_areas::dungeon::HazardPhase::Active(_) if zone.spec.stones() > 0 || zone.spec.kind == HazardKind::Lurker => {
                         let Some(source) = source.filter(|_| zone.spec.damage_per_tick > 0.) else { continue };
                         let mobs = self.mobs.keys().copied();
                         let struck = blows(&self.fight, &live, mobs, (&zone.spec, &mut zone.struck), now);

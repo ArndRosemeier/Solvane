@@ -138,6 +138,10 @@ impl Recap {
                     "A flying stone struck you.".into(),
                     "They come by on a steady beat. Keep to the wall, or run along between two of them.".into(),
                 ]),
+                Cause::Status(id) if id == "lurker" => Some(vec![
+                    "Something in the water took you.".into(),
+                    "The water swells before it comes up. Step back from the edge, or kill what swims there.".into(),
+                ]),
                 Cause::Status(id) if matches!(id.as_str(), "thermal_fissure" | "choking_ash") => {
                     Some(vec![
                         format!(

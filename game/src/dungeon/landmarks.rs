@@ -17,6 +17,7 @@ mod ash_well;
 mod barrow_hill;
 mod bel_khaz;
 pub(crate) mod below_market;
+pub(crate) mod blackwater;
 mod croc;
 mod ember;
 mod ferry;
@@ -26,6 +27,7 @@ pub(super) mod briar;
 mod clock;
 mod cooper_den;
 mod rat_king;
+mod jetty;
 pub(crate) mod lanterncap;
 pub(crate) mod rustworks;
 pub(super) mod conclave;
@@ -506,6 +508,7 @@ pub(super) fn prepare(
             SpanKind::Shelf => super::underways::gallery::shelf(span, batches, solids)?,
             SpanKind::Arch if w.realm().is_some() => veil::bridge(w, span, batches, solids)?,
             SpanKind::Arch => undercroft::bridge(w, span, batches, lamps, solids)?,
+            SpanKind::Jetty => jetty::crossing(w, span, batches, lamps, solids)?,
             SpanKind::Brig | SpanKind::Gantry => dock::crossing(w, span, batches, lamps, solids)?,
         }
     }
