@@ -14,9 +14,9 @@ that burns and one that is broken.
 | `room_1`, the gallery | Shelves of hand lamps and a furnace echo. Barred window on the hall below, and beside it the edge one jumps from (4.2 m) |
 | `room_2`, the hall | Eleven metres high under a ribbed dome, and Saar hangs in the middle of it. A ward stands still among dead ones |
 | `room_3`, the oil store | The long way round: jars in stone benches, a chest beside a hot crack in the floor. Saar's second roof |
-| `wick_room` | Two wards among dead statues, by the way from the store to the lamp room. The slate says that two of five still move |
+| `wick_room` | Two wards among dead statues, one at each end; who keeps to one wall wakes only one. By the way from the store to the lamp room. The slate says that two of five still move |
 | `room_4`, the lamp room | The great lens over its well of fire, and bronze mirrors. Saar's last roof, and he fights to the end there |
-| `room_5`, the stairwell | The weight that turned the light on its chain, a ward and an echo on their round, and the stair up to the barred door by the porch |
+| `room_5`, the stairwell | The weight that turned the light on its chain, a ward at its foot and an echo on its round, and the stair up to the barred door by the porch |
 
 Two ways lead from the hall to the lamp room: straight on, or through the oil store and the wick room. Whoever takes the straight one
 does not see Saar's second roof; he waits there until somebody comes, or flies on when he is hurt there.

@@ -7,6 +7,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | You want | Read |
 | --- | --- |
 | A crew with rounds, runners, alarm and density | [crews.md](crews.md) |
+| Loners that follow the smell of blood, one after the other (`scents`) | [crews.md](crews.md#beasts-that-follow-blood-scents) |
 | Enemies that find their way through all rooms, and whether a room can be reached | They do it by themselves; the test for a changed shape: [the groundwork](GROUNDWORK.md), order A |
 | Nests, egg sacs and graves that open, and that one can destroy; loose walls that something breaks through | [nests.md](nests.md) |
 | Something that waits under the roof and drops, given away by threads that glitter | [hangs.md](hangs.md) |
@@ -192,7 +193,7 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 
 **Old checks may defend old rules.** For example, a test in `game/src/encounters/hollows.rs` demands that groups stand far apart and that patrols turn round before they meet another group. Where a check contradicts a principle, change the check and say so. Never weaken one that guards floors, bodies, flicker or saved games.
 
-**Doors to replace first.** In the dungeon files, seven doors open from a lever, wheel or rope 22 to 108 m away: two in the Sunken Forge of Bel-Khaz and one each in the Cinderwick Under-Vaults, Griffin Shelf, the Mist Ferry Cellars, the Quarry of Ur-Korrath and the Undercroft Cisterns.
+**Doors to replace first.** In the dungeon files, six doors open from a lever, wheel or rope 22 to 108 m away: two in the Sunken Forge of Bel-Khaz and one each in the Cinderwick Under-Vaults, Griffin Shelf, the Quarry of Ur-Korrath and the Undercroft Cisterns.
 
 ## When it is done
 

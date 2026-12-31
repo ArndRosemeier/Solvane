@@ -138,6 +138,8 @@ S("voice/boar_death", "a wild boar dying, a long squeal that fades into a wheeze
 
 S("voice/bear_growl", "a large bear growling, a single deep rumbling growl", 3, cap=1.8, level=-20, end=VOICE)
 S("voice/bear_roar", "a large bear roaring in anger, a single mighty roar", 3, cap=2.2, level=-18, end=VOICE)
+S("voice/lion_roar", "a male lion roaring deep in a large cave, one long rolling roar that ends in grunts", 3, cap=3.4, level=-18, end=VOICE)
+S("voice/hyena_laugh", "a single spotted hyena whooping and then giggling, in a cave, some way off", 3, cap=2.8, level=-18, end=VOICE)
 S("voice/bear_hurt", "a large bear bellowing in pain, a single short deep bellow", 3, cap=1.4, level=-19, end=VOICE)
 S("voice/bear_death", "a large bear dying, a deep groaning moan that fades", 2, cap=2.6, level=-20, end=VOICE)
 

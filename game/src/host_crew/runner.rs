@@ -28,7 +28,7 @@ impl Crews {
 impl Host {
     /// Who starts to run, who gives it up, and who got home: that one has warned them.
     pub(super) fn crew_runs(&mut self, band: &mut Band) -> Option<(Pos, UnitId)> {
-        if band.alarm.is_some() || band.leaving.is_some() {
+        if band.alarm.is_some() || band.leaving.is_some() || band.crew.scents {
             return None;
         }
         if let Some(r) = &band.runner {
