@@ -32,12 +32,37 @@ const KINDS: [(Kind, &str); 3] = [
 
 #[derive(Deserialize)]
 struct Place {
+    #[serde(default)]
     camps: Vec<Camp>,
-    /// Dens (docs/dungeons/crews.md): the ones at home and every pair are groups too.
     #[serde(default)]
     crews: Vec<Crew>,
+    #[serde(default)]
+    nests: Vec<Nest>,
 }
 
+impl Place {
+    /// Who fights together, each group under the id of its camp, crew, pair or nest.
+    fn fights(&self) -> Vec<(String, Mobs)> {
+        let ids = |mobs: &[Mob]| mobs.iter().map(|m| (m.creature.clone(), m.level)).collect::<Mobs>();
+        let mut out: Vec<(String, Mobs)> = Vec::new();
+        for c in &self.camps {
+            let there = |i: usize| !c.named.iter().any(|n| n[0] == i);
+            let mobs = c.mobs.iter().enumerate().filter(|(i, _)| there(*i));
+            out.push((c.id.clone(), mobs.map(|(_, m)| (m.creature.clone(), m.level)).collect()));
+        }
+        for c in &self.crews {
+            out.push((c.id.clone(), ids(&c.home.mobs)));
+            out.extend(c.pairs.iter().map(|p| (format!("{}_{}", c.id, p.id), ids(&p.mobs))));
+        }
+        for n in &self.nests {
+            out.extend(n.broods.iter().map(|b| (n.id.clone(), ids(b))));
+        }
+        out
+    }
+}
+
+/// Those at home fight together, and so does each pair (docs/dungeons/crews.md).
+/// Everybody counts who is there at some monster density.
 #[derive(Deserialize)]
 struct Crew {
     id: String,
@@ -56,26 +81,12 @@ struct Pair {
     mobs: Vec<Mob>,
 }
 
-/// The monster densities from which on a member of a crew is there.
-const DENSITIES: [&str; 3] = ["low", "normal", "high"];
-
-impl Crew {
-    /// Who can meet a visitor together, at each density: those at home, and each pair.
-    fn groups(self) -> Vec<(String, Mobs)> {
-        let mut out = Vec::new();
-        let mut add = |id: String, mobs: &[Mob]| {
-            for upto in 0..DENSITIES.len() {
-                let there = |m: &&Mob| m.from.as_deref().is_none_or(|f| DENSITIES[..=upto].contains(&f));
-                let mobs: Mobs = mobs.iter().filter(there).map(|m| (m.creature.clone(), m.level)).collect();
-                if out.last().is_none_or(|(last, before): &(String, Mobs)| *last != id || before.len() < mobs.len()) {
-                    out.push((id.clone(), mobs));
-                }
-            }
-        };
-        add(self.id.clone(), &self.home.mobs);
-        self.pairs.iter().for_each(|p| add(format!("{}_{}", self.id, p.id), &p.mobs));
-        out
-    }
+/// Each brood is a fight. The next one comes a while later, or not at all once the nest is
+/// destroyed (docs/dungeons/nests.md).
+#[derive(Deserialize)]
+struct Nest {
+    id: String,
+    broods: Vec<Vec<Mob>>,
 }
 
 /// What this needs of a camp of `data/encounters/<place>.json`.
@@ -92,9 +103,6 @@ struct Camp {
 struct Mob {
     creature: String,
     level: u32,
-    /// The lowest density it is there at, in a crew.
-    #[serde(default)]
-    from: Option<String>,
 }
 
 /// The recipes of the small caves (`data/encounters.json`).
@@ -172,15 +180,7 @@ fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
 fn groups(rules: &Rules, data: &Path, id: &str) -> Result<Vec<Group>, String> {
     let own = data.join("encounters").join(format!("{id}.json"));
     let found: Vec<(String, Mobs)> = if own.is_file() {
-        let place: Place = read(&own)?;
-        let crews = place.crews.into_iter().flat_map(Crew::groups);
-        let camps = place.camps.into_iter().map(|c| {
-            let there = |i: &usize| !c.named.iter().any(|n| n[0] == *i);
-            let mobs = c.mobs.iter().enumerate().filter(|(i, _)| there(i));
-            let mobs = mobs.map(|(_, m)| (m.creature.clone(), m.level)).collect();
-            (c.id, mobs)
-        });
-        camps.chain(crews).collect()
+        read::<Place>(&own)?.fights()
     } else {
         small_cave(rules, data, id)?
     };
@@ -246,13 +246,7 @@ fn small_cave(rules: &Rules, data: &Path, id: &str) -> Result<Vec<(String, Mobs)
 /// Fights every group and says who fails. `Err` when an ordinary one does.
 pub fn check(rules: &Rules, args: &Args, id: &str, level: Option<u32>, started: Instant) -> Result<(), String> {
     let sim = Simulation::load(&args.data).map_err(|e| e.to_string())?;
-    let mut all = groups(rules, &args.data, id)?;
-    if let Some(only) = &args.group.only {
-        all.retain(|g| g.places.iter().any(|p| p.contains(only.as_str())));
-        if all.is_empty() {
-            return Err(format!("{id}: no group whose id has `{only}` in it"));
-        }
-    }
+    let all = groups(rules, &args.data, id)?;
     // A boss is a fight of its own (`--boss`).
     let (bosses, groups): (Vec<_>, Vec<_>) = all.into_iter().partition(|g| g.mobs.iter().any(|m| rules.boss(&m.0).is_ok()));
     let classes: Vec<&String> = rules.classes.keys().collect();
@@ -353,12 +347,16 @@ mod tests {
     }
 
     #[test]
-    fn a_crew_is_met_at_home_and_pair_by_pair() {
-        let crew: Crew = serde_json::from_str(r#"{"id": "den",
-            "home": {"at": [0, 0, 0], "mobs": [{"creature": "a", "level": 5}, {"creature": "b", "level": 5, "from": "high"}]},
-            "pairs": [{"id": "shore", "from": "normal", "mobs": [{"creature": "a", "level": 4}, {"creature": "c", "level": 4}]}]}"#).unwrap();
-        let met: Vec<(String, usize)> = crew.groups().into_iter().map(|(id, m)| (id, m.len())).collect();
-        assert_eq!(met, [("den".into(), 1), ("den".into(), 2), ("den_shore".into(), 2)]);
+    fn crews_and_nests_are_fights_too() {
+        let place: Place = serde_json::from_str(
+            r#"{"crews": [{"id": "gang", "home": {"at": [0, 0, 0], "mobs": [{"creature": "a", "level": 3}, {"creature": "b", "level": 4, "from": "high"}]},
+                "pairs": [{"id": "road", "mobs": [{"creature": "a", "level": 3}, {"creature": "a", "level": 2}]}]}],
+                "nests": [{"id": "burrow", "broods": [[{"creature": "r", "level": 3}], [{"creature": "r", "level": 4}]]}]}"#,
+        )
+        .unwrap();
+        let fights: Vec<(String, usize)> = place.fights().into_iter().map(|(id, mobs)| (id, mobs.len())).collect();
+        let want = [("gang", 2), ("gang_road", 2), ("burrow", 1), ("burrow", 1)];
+        assert_eq!(fights, want.map(|(id, n)| (id.to_string(), n)));
     }
 
     #[test]

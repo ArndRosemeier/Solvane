@@ -34,7 +34,7 @@
 //! --creature ID (repeatable: these creatures of bestiary.json instead of a family),
 //! --trade ID[,ID] (the first enemies have these trades of mob_trades.json, the others none),
 //! --dungeon ID (a place of data/encounters or a small cave; a group's strongest enemy sets the player's level
-//! unless --level does), --only TEXT (of its groups those whose id has TEXT in it), --run SHARE (they run below it).
+//! unless --level does), --run SHARE (they run below it).
 //! Groups meet in the room of `simulation.json`; `--room 0` is open ground.
 
 mod dungeon;

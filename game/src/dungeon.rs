@@ -541,7 +541,8 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
     let Some(w) = continent.dungeon_near([x, y + 1.0, z]) else {
         return continent.drawn_height(x, z);
     };
-    if let Some(floor) = w.floor_below([x, y + 1.5, z], 5.0) {
+    // Out of the water a body pulls itself up a little higher than it steps.
+    if let Some(floor) = w.bank_over([x, y, z]).or_else(|| w.tread_below([x, y + 1.5, z], 5.0)) {
         return floor;
     }
     let land = continent.drawn_height(x, z);
@@ -573,9 +574,9 @@ pub fn depths(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> Depth
 fn water_over(continent: &Continent, x: f32, z: f32, ground: f32, tall: f32) -> Option<f32> {
     let room = continent
         .dungeon_near([x, ground + 1.0, z])
-        .filter(|w| w.open([x, ground + 1.0, z]) > 0.0 && continent.height(x, z) > ground + tall.max(1.0));
+        .filter(|_| continent.height(x, z) > ground + tall.max(1.0));
     match room {
-        Some(w) => w.water_level(x, z),
+        Some(w) => w.water_on([x, ground, z]),
         None => continent.water_now(x, z),
     }
 }

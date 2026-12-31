@@ -10,6 +10,7 @@
 //!
 //! Engine-free: the game asks for file names and garment lists.
 
+use crate::fx_bodies::VolumeLook;
 use crate::held::stow::Stow;
 use engine::srgb::Srgb;
 use serde::Deserialize;
@@ -88,6 +89,11 @@ pub struct HeldBase {
     /// Additional silhouettes built for just this base.
     #[serde(default)]
     pub extra_tiers: Vec<u32>,
+    /// The flame at its `tip` mark, for a thing that burns in the hand of
+    /// one of the world's people ([`crate::humanoids`]). `at` is measured from
+    /// the tip.
+    #[serde(default)]
+    pub burns: Option<VolumeLook>,
 }
 
 impl HeldBase {
@@ -194,6 +200,11 @@ impl ItemLooks {
     /// to `game/`; None for a base that is not held.
     pub fn held_model(&self, base: &str, tier: u32) -> Option<String> {
         self.model_file(self.held.bases.get(base)?, tier)
+    }
+
+    /// The flame of an item base that burns in the hand.
+    pub fn flame(&self, base: &str) -> Option<&VolumeLook> {
+        self.held.bases.get(base)?.burns.as_ref()
     }
 
     /// Where an item base hangs while the hands are busy; None: on the hand.
@@ -430,6 +441,23 @@ mod tests {
             );
         }
         assert!(read(looks.prop_model("fiddle", 1).unwrap()).contains("\"bow\""));
+    }
+
+    /// What burns has a flame Engine takes, and every one of its models says
+    /// where the flame goes.
+    #[test]
+    fn what_burns_in_the_hand_has_a_tip_to_burn_at() {
+        let looks = looks();
+        let burning: Vec<_> = looks.held.bases.values().filter_map(|b| Some((b, b.burns.as_ref()?))).collect();
+        assert!(!burning.is_empty(), "no torch burns");
+        for (base, flame) in burning {
+            flame.volume(1.0, 1.0).validate().unwrap();
+            for tier in base.tiers(&looks.held) {
+                let file = looks.model_file(base, tier).unwrap();
+                let marks = crate::held::read_marks(&solvane_base::repo::game().join(&file)).unwrap();
+                assert!(marks.contains_key("tip"), "{file} has no tip");
+            }
+        }
     }
 
     /// Every weapon file carries a grip node, and one loads through Engine's own glTF loader

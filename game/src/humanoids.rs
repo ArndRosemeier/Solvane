@@ -25,6 +25,7 @@ use crate::character::{self, Base};
 use crate::clipbake::{lay_in_water, InWater};
 use crate::clips::{ClipBook, Hold};
 use crate::encounters::{CreatureClips, CreatureLook, CreatureLooks, ModelLook};
+use crate::fx_bodies::VolumeLook;
 use crate::held::{hand_local, place_of, read_model};
 use crate::items_look::ItemLooks;
 use crate::outfit::{Wardrobe, Wear};
@@ -266,6 +267,28 @@ pub struct HeldPart {
     pub bone: String,
     pub meshes: Vec<Mesh>,
     pub local: Place,
+    /// Its business end in the bone's space, where it burns if it does.
+    pub tip: Option<[f32; 3]>,
+}
+
+impl HeldPart {
+    /// The flame of a thing that burns, riding on the hand of a body whose
+    /// model is drawn at `scale`.
+    fn flame(&self, items: &ItemLooks, scale: f32) -> Option<VolumeLook> {
+        let mut flame = items.flame(&self.base)?.clone();
+        let tip = Vec3::from_array(self.tip?) * scale;
+        flame.at = (tip + Vec3::from_array(flame.at)).to_array();
+        flame.bone = Some(self.bone.clone());
+        (flame.in_bone, flame.stands) = (true, true);
+        Some(flame)
+    }
+}
+
+impl HumanoidLook {
+    /// What burns in this one's hands ([`crate::fx_bodies`] draws it).
+    pub fn flames(&self, items: &ItemLooks) -> Vec<VolumeLook> {
+        self.held.iter().filter_map(|h| h.flame(items, self.model.scale)).collect()
+    }
 }
 
 /// One dressed look and what goes with it beyond the model.
@@ -423,6 +446,9 @@ impl Humanoids {
         crate::gnote!("solvane: {} looks of {creature} dressed in {:.1} s", built.looks.len(), built.seconds);
         self.seconds += built.seconds;
         for (id, look) in built.looks {
+            let flames = look.flames(&self.items);
+            let drawn = models.looks.models.get_mut(&id);
+            drawn.ok_or_else(|| EngineError::InvalidValue(format!("{id} is no registered look")))?.volumes = flames;
             models.models.insert(id.clone(), look.model);
             self.extra.insert(
                 id,
@@ -738,6 +764,10 @@ fn build(
                 let local = hand_local(&m, side, &hm.marks, &hold).ok_or_else(|| {
                     format!("{file} has no grip mark, or the {people} base no {side} hand with finger bones")
                 })?;
+                let tip = hm.marks.get("tip").map(|t| local.transform_point3(Vec3::from_array(t.point.map(|x| x as f32))).to_array());
+                if tip.is_none() && items.flame(base_id).is_some() {
+                    return Err(format!("{file} burns, but has no tip mark"));
+                }
                 held.push(HeldPart {
                     base: base_id.clone(),
                     side,
@@ -745,6 +775,7 @@ fn build(
                     bone: format!("hand_{side}"),
                     meshes: hm.parts.clone(),
                     local: place_of(local),
+                    tip,
                 });
             }
             let height_m = look.height_m;

@@ -50,12 +50,17 @@ pub struct VolumeLook {
     /// body's: eyes stay in a head that looks round.
     #[serde(default)]
     pub in_bone: bool,
+    /// It stands on that place, upright whichever way the bone turns, and
+    /// streams in the body's frame: the flame on a torch in the hand.
+    #[serde(default)]
+    pub stands: bool,
     pub radius: f32,
     /// A standing capsule this long (the straight part), 0 a ball.
     #[serde(default)]
     pub length: f32,
-    /// The capsule's radius at its top as a share of `radius` (Engine
-    /// `taper`: 0.5 a hood, 2 a column spreading upward).
+    /// The capsule's radius at its foot as a share of `radius`, which is
+    /// the one at its top (Engine `taper`): 2 a flame that thins as it rises,
+    /// below 1 one that hangs down to a point and has cooled there.
     #[serde(default = "one")]
     pub taper: f32,
     /// sRGB colour.
@@ -223,7 +228,7 @@ impl FxBody {
             self.remove(world);
             return Ok(());
         }
-        let turn = Quat::from_rotation_y(yaw_deg.to_radians());
+        let upright = Quat::from_rotation_y(yaw_deg.to_radians());
         if self.ids.is_empty() {
             for (i, l) in looks.iter().enumerate() {
                 let v = l
@@ -237,19 +242,24 @@ impl FxBody {
                 Some(b) => {
                     let m = world.bone_transform(entity, b)?;
                     let own = m.to_scale_rotation_translation().1;
-                    (m.w_axis.truncate(), if l.in_bone { own } else { turn })
+                    (m.w_axis.truncate(), if l.in_bone { own } else { upright })
                 }
-                None => (feet, turn),
+                None => (feet, upright),
             };
             let k = i as f32 * 1.7 + seed as f32 * 0.37;
             let drift = Vec3::new((time * 0.7 + k).sin(), 0.0, (time * 0.53 + k).cos()) * l.sway;
-            let center = base + turn * ((Vec3::from_array(l.at) + drift) * scale);
             let v = l.volume(scale, self.fade);
+            let mut center = base + turn * ((Vec3::from_array(l.at) + drift) * scale);
+            let mut stream = turn;
+            if l.stands {
+                center += Vec3::Y * v.half_length;
+                stream = upright;
+            }
             if let Some(cur) = world.fx_volumes_mut().get_mut(*id) {
                 let seed = cur.seed;
                 *cur = FxVolume {
                     center,
-                    flow: turn * v.flow,
+                    flow: stream * v.flow,
                     seed,
                     ..v
                 };

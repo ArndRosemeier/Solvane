@@ -19,11 +19,9 @@ pub struct Options {
     each_trade: bool,
     run: Option<f32>,
     dungeon: Option<String>,
-    /// Of that place, only the groups whose id has this in it.
-    pub only: Option<String>,
 }
 
-const NAMES: [&str; 10] = ["--foes", "--every", "--with", "--hands", "--focus", "--creature", "--trade", "--run", "--dungeon", "--only"];
+const NAMES: [&str; 9] = ["--foes", "--every", "--with", "--hands", "--focus", "--creature", "--trade", "--run", "--dungeon"];
 
 impl Options {
     pub fn takes(&self, name: &str) -> bool {
@@ -62,7 +60,6 @@ impl Options {
             "--creature" => self.creatures.push(v.into()),
             "--trade" => self.trades = v.split(',').map(str::to_string).collect(),
             "--dungeon" => self.dungeon = Some(v.into()),
-            "--only" => self.only = Some(v.into()),
             "--run" => self.run = Some(v.parse().ok().filter(|s| (0.0..=1.0).contains(s)).ok_or_else(|| bad("a share from 0 to 1"))?),
             _ => unreachable!("`takes` knows the names"),
         }
