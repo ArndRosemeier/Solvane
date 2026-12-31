@@ -140,7 +140,7 @@ impl Dwellers {
             let scale = self.models.models[&d.model].scale;
             fx.update(world, *body, medium, d.at, d.yaw_deg, scale, true, frame.time, frame.dt, i as u32)?;
         }
-        let lights: Vec<_> = (0..).zip(&self.all).filter_map(|(i, d)| Some((UnitId(i), d.at, self.sung, d.light_m?))).collect();
+        let lights: Vec<_> = (0..).zip(&self.all).filter_map(|(i, d)| Some((i as UnitId, d.at, self.sung, d.light_m?))).collect();
         self.rites.show(world, &lights, 1.0)?;
         self.lamps.update(world, &self.rules.ai.hangs.fire_eaters, &self.eaters, frame.dt)
     }
