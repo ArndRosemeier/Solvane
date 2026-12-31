@@ -29,7 +29,7 @@
       {"from": "lower_shelf", "to": "flying_school", "via": [[-1300, -2986]], "bore": [4.5, 14]},
       {"from": "flying_school", "to": "feather_cave", "via": [], "bore": [5, 5.5]},
       {"from": "feather_cave", "to": "crown_nest", "via": [[-1244, -2934], [-1276, -2944]], "bore": [5, 5.5]},
-      {"from": "flying_school", "to": "old_nest", "via": [[-1256, -3010]], "bore": [4.5, 14]},
+      {"from": "flying_school", "to": "old_nest", "via": [[-1256, -3010]], "bore": [6, 14]},
       {"from": "old_nest", "to": "crown_nest", "via": [[-1230, -2990], [-1238, -2979], [-1258, -2975]], "bore": [4.5, 14]},
       {"from": "landing", "to": "lift_room", "via": [[-1289, -2990]], "bore": [4, 4.6]},
       {"from": "lift_room", "to": "wind_hall", "via": [[-1292, -2944]], "bore": [4, 4.6]},

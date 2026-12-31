@@ -329,8 +329,9 @@ fn lift(k: &mut Works) -> EngineResult<()> {
     for x in [-0.2, 0.15] {
         beam(&mut m.enamel, Vec3::new(x - 0.2, -0.3, 0.07), Vec3::new(x + 0.1, 2.7, -0.55), 0.07, hewn_pine())?;
     }
-    for i in 0..5 {
-        hoop(&mut m.enamel, Vec3::new(0.75, 0.05 + 0.055 * i as f32, 0.1), X, Z, 0.34 - 0.012 * i as f32, 0.055, rgb(190, 160, 108))?;
+    // (The lowest turns lie under the floor, which is not level at a wall.)
+    for i in 0..9 {
+        hoop(&mut m.enamel, Vec3::new(0.75, 0.055 * i as f32 - 0.2, 0.1), X, Z, 0.34 - 0.012 * i as f32, 0.055, rgb(190, 160, 108))?;
     }
     let places = rest.iter().step_by(2).take(2).map(|f| f.place(&room)).collect();
     k.lay(m, places)
