@@ -295,7 +295,7 @@ fn walk_authored_wings() {
     for w in c
         .dungeons
         .iter()
-        .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
+        .filter(|w| w.is_walk_in() && (only.is_set() || !w.file().wings.is_empty()))
         .filter(|w| only.wants(w.id()))
     {
         println!("surveying {}", w.id());

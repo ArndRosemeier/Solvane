@@ -1340,6 +1340,9 @@ impl Warren {
                     widths,
                     ..
                 } => {
+                    if skip_chambers.is_some_and(|s| s.contains(&d.id)) {
+                        continue;
+                    }
                     let mut walked = 0.0f32;
                     let mut side = 1.0f32;
                     let mut next = TORCH_EVERY_M * 0.5;

@@ -4,121 +4,507 @@
  "name": "The Salt Loom",
  "place": "solkara",
  "seed": 1584,
- "hollow": {"theme": "web", "level": 3, "yaw_deg": 270},
+ "note": "Pilots spun sounding line here, in a cave cut through pale rock salt. Spiders moved in, sat down under the roof and spun it shut. The pilots' own way behind the wall is still open.",
+ "hollow": {
+  "theme": "web",
+  "level": 3,
+  "yaw_deg": 270
+ },
  "build": {
-  "room": {"plan": "oval", "roof": "bell", "spring": 0.5, "steps": 3, "ribs": 0},
-  "way": {"section": "round"},
-  "rock": {"kind": "earth", "bed_m": 1.8, "joint_m": 4.2, "jut": 0.5, "wear": 0.04}
+  "room": {
+   "plan": "cave",
+   "roof": "cleft",
+   "spring": 0.55
+  },
+  "way": {
+   "section": "trapeze"
+  },
+  "rock": {
+   "kind": "bedded",
+   "bed_m": 1.3,
+   "joint_m": 2.1,
+   "jut": 0.8,
+   "wear": 0.12
+  }
  },
  "site": {
-  "gorge": {"from": [-1686, 30.472158, 4800], "to": [-1710, 25.472158, 4800], "width_m": [7, 9], "wall_steep": 2.5},
-  "yard": {"at": [-1710, 25.472158, 4800], "radius_m": 5, "wall_steep": 2.5}
+  "gorge": {
+   "from": [
+    -1686,
+    30.472158,
+    4800
+   ],
+   "to": [
+    -1710,
+    25.472158,
+    4800
+   ],
+   "width_m": [
+    7,
+    9
+   ],
+   "wall_steep": 2.5
+  },
+  "yard": {
+   "at": [
+    -1710,
+    25.472158,
+    4800
+   ],
+   "radius_m": 5,
+   "wall_steep": 2.5
+  }
  },
- "pieces": [
+ "pieces": {
+  "rooms": [
+   {
+    "id": "room_0",
+    "at": [
+     -1763.983,
+     12.972158,
+     4800
+    ],
+    "size": [
+     8.6,
+     7.4,
+     7.6
+    ],
+    "spurs": [
+     {
+      "end": [
+       -3,
+       11
+      ],
+      "bend_m": 1.5,
+      "radius_m": 3.4,
+      "height_m": 5.5
+     }
+    ]
+   },
+   {
+    "id": "room_1",
+    "at": [
+     -1775,
+     9.86,
+     4758
+    ],
+    "size": [
+     5.6,
+     8.6,
+     15
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "steps",
+     "steps": 3,
+     "spring": 0.5
+    }
+   },
+   {
+    "id": "room_2",
+    "at": [
+     -1755.015,
+     11.623755,
+     4834.941
+    ],
+    "size": [
+     7.4,
+     9.95,
+     8.03
+    ],
+    "yaw_deg": 281.01022,
+    "form": {
+     "plan": "oval",
+     "roof": "dome",
+     "spring": 0.5
+    }
+   },
+   {
+    "id": "room_3",
+    "at": [
+     -1764.4135,
+     6.9721584,
+     4712
+    ],
+    "size": [
+     15.2,
+     14.6,
+     13.2
+    ],
+    "pillars": [
+     [
+      0.0,
+      -0.36,
+      2.0
+     ]
+    ],
+    "spurs": [
+     {
+      "end": [
+       17,
+       -7
+      ],
+      "bend_m": 2,
+      "radius_m": 5,
+      "height_m": 8
+     }
+    ]
+   },
+   {
+    "id": "line_store",
+    "at": [
+     -1795,
+     12,
+     4785
+    ],
+    "size": [
+     5.6,
+     5.4,
+     4.8
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    }
+   },
+   {
+    "id": "salt_garden",
+    "at": [
+     -1750,
+     10.2,
+     4862
+    ],
+    "size": [
+     6.6,
+     7.4,
+     6.2
+    ],
+    "form": {
+     "plan": "cave",
+     "roof": "dome",
+     "spring": 0.4
+    }
+   },
+   {
+    "id": "watch_cell",
+    "at": [
+     -1760.5,
+     9.86,
+     4757
+    ],
+    "size": [
+     3.0,
+     4.8,
+     3.0
+    ],
+    "form": {
+     "plan": "cave",
+     "roof": "dome",
+     "spring": 0.5
+    }
+   }
+  ],
+  "links": [
+   {
+    "from": "room_0",
+    "to": "room_1",
+    "via": [
+     [
+      -1767,
+      4786
+     ],
+     [
+      -1773,
+      4779,
+      5,
+      6
+     ]
+    ],
+    "bore": [
+     4.6,
+     5.6
+    ]
+   },
+   {
+    "from": "room_1",
+    "to": "room_3",
+    "via": [
+     [
+      -1774,
+      4740
+     ],
+     [
+      -1769,
+      4732,
+      7,
+      7
+     ]
+    ],
+    "bore": [
+     5.0,
+     6.0
+    ]
+   },
+   {
+    "from": "room_0",
+    "to": "room_2",
+    "via": [
+     [
+      -1762,
+      4811
+     ],
+     [
+      -1761,
+      4819
+     ]
+    ],
+    "bore": [
+     4.4,
+     5.0
+    ]
+   },
+   {
+    "from": "room_0",
+    "to": "line_store",
+    "via": [
+     [
+      -1777,
+      4800
+     ],
+     [
+      -1787,
+      4796
+     ]
+    ],
+    "bore": [
+     4.0,
+     4.6
+    ]
+   },
+   {
+    "from": "line_store",
+    "to": "room_3",
+    "via": [
+     [
+      -1796,
+      4768
+     ],
+     [
+      -1794,
+      4744
+     ],
+     [
+      -1790,
+      4724
+     ],
+     [
+      -1784,
+      4712
+     ]
+    ],
+    "bore": [
+     4.0,
+     4.6
+    ]
+   },
+   {
+    "from": "room_2",
+    "to": "salt_garden",
+    "via": [
+     [
+      -1755,
+      4847
+     ]
+    ],
+    "bore": [
+     4.0,
+     4.6
+    ]
+   },
+   {
+    "from": "room_1",
+    "to": "watch_cell",
+    "via": [],
+    "bore": [
+     4.0,
+     4.6
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "id": "mouth",
+    "kind": "tunnel",
+    "points": [
+     [
+      -1713,
+      25.472158,
+      4800
+     ],
+     [
+      -1715.7797,
+      25.472158,
+      4800
+     ],
+     [
+      -1750.7797,
+      12.972158,
+      4800
+     ],
+     [
+      -1763.983,
+      12.972158,
+      4800
+     ]
+    ],
+    "width_m": 8.5,
+    "height_m": 6,
+    "daylight": true
+   }
+  ]
+ },
+ "fittings": [
   {
-   "id": "room_0",
-   "kind": "chamber",
-   "at": [-1763.983, 12.972158, 4800],
-   "size": [8.599593, 6.835464, 7.594689],
-   "yaw_deg": 323.7938,
-   "pillars": [],
-   "lobes": [{"at": [7.6258874, 2.220964], "size": [4.2606015, 5.4021034, 3.7357514]}]
-  },
-  {
-   "id": "room_1",
-   "kind": "chamber",
-   "at": [-1774.6309, 9.859845, 4764.389],
-   "size": [7.6902003, 11.712314, 7.8629894],
-   "yaw_deg": 228.07909,
-   "pillars": [],
-   "lobes": [{"at": [4.619648, 5.9059553], "size": [4.277502, 8.127376, 4.689936]}]
-  },
-  {
-   "id": "room_2",
-   "kind": "chamber",
-   "at": [-1755.015, 11.623755, 4834.941],
-   "size": [7.3951325, 9.948403, 8.026682],
-   "yaw_deg": 281.01022,
-   "pillars": [],
-   "lobes": [{"at": [-5.6438127, 2.5530398], "size": [4.844304, 8.515006, 4.8840823]}]
-  },
-  {
-   "id": "room_3",
-   "kind": "chamber",
-   "at": [-1764.4135, 6.9721584, 4713.7905],
-   "size": [15.211377, 14.6, 13.253038],
-   "yaw_deg": 203.17485,
-   "pillars": [[0.46, 0.42, 1.9942766]],
-   "lobes": [{"at": [11.067347, -5.027028], "size": [9.794399, 12.485713, 9.437332]}]
-  },
-  {
-   "id": "mouth",
-   "kind": "tunnel",
-   "points": [[-1713, 25.472158, 4800], [-1715.7797, 25.472158, 4800], [-1750.7797, 12.972158, 4800], [-1763.983, 12.972158, 4800]],
-   "width_m": 8.5,
-   "height_m": 6,
-   "daylight": true
-  },
-  {
-   "id": "link_0",
-   "kind": "tunnel",
-   "points": [
-    [-1763.983, 12.972158, 4800],
-    [-1765.921, 12.972158, 4793.5186],
-    [-1766.1022, 12.972158, 4790.018],
-    [-1766.5482, 12.864123, 4786.5957],
-    [-1767.2589, 11.880458, 4783.253],
-    [-1768.2349, 10.896793, 4779.9897],
-    [-1769.4755, 9.913129, 4776.805],
-    [-1770.9812, 9.859845, 4773.7],
-    [-1772.7516, 9.859845, 4770.6743],
-    [-1774.6309, 9.859845, 4764.389]
+   "kind": "secret",
+   "is": "wall",
+   "id": "loom_pilots_way",
+   "at": [
+    -1774.6,
+    12.97,
+    4800
    ],
-   "width_m": 4.4018507,
-   "height_m": 5.447871,
-   "widths": [4.378832, 4.378832, 4.352711, 4, 4, 4.055841, 4.4018507, 4.319108, 4, 4],
-   "heights": [5.4193816, 5.4193816, 5.387054, 4.9115143, 4.676364, 5.0196385, 5.447871, 5.3454657, 4.859633, 4.859633]
+   "yaw": 90,
+   "clues": [
+    "draught",
+    "scratches"
+   ],
+   "distance_m": 6,
+   "open": "Put your shoulder to the salt",
+   "says": "A slab of salt turns on a greased iron pin. Behind it hangs no web at all."
   },
   {
-   "id": "link_1",
-   "kind": "tunnel",
-   "points": [
-    [-1774.6309, 9.859845, 4764.389],
-    [-1773.3729, 9.859845, 4758.1597],
-    [-1771.8212, 9.859845, 4754.9688],
-    [-1770.487, 9.852912, 4751.734],
-    [-1769.3711, 9.21222, 4748.454],
-    [-1768.4734, 8.571528, 4745.132],
-    [-1767.7935, 7.9308367, 4741.7646],
-    [-1767.3314, 7.290145, 4738.3535],
-    [-1767.0875, 6.9721584, 4734.8984],
-    [-1767.0616, 6.9721584, 4731.3994],
-    [-1767.2538, 6.9721584, 4727.8564],
-    [-1764.4135, 6.9721584, 4713.7905]
+   "kind": "secret",
+   "is": "wall",
+   "id": "loom_back_way",
+   "at": [
+    -1781.6,
+    6.97,
+    4712
    ],
-   "width_m": 10.442083,
-   "height_m": 8.795226,
-   "widths": [5.30987, 5.30987, 5.329324, 5.019386, 4.6747837, 5.8843937, 10.442083, 5.978024, 5.366114, 5.127754, 4.7481523, 4.7481523],
-   "heights": [6.550651, 6.550651, 6.5746512, 6.192287, 5.761128, 6.4128733, 8.795226, 6.903515, 6.6182923, 6.325979, 5.857675, 5.857675]
+   "yaw": 90,
+   "clues": [
+    "clean_joint",
+    "scratches"
+   ],
+   "distance_m": 7,
+   "open": "Pull the slab by its groove",
+   "says": "The slab swings in and lets out air that smells of tar and hemp."
   },
   {
-   "id": "link_2",
-   "kind": "tunnel",
-   "points": [
-    [-1763.983, 12.972158, 4800],
-    [-1762.0464, 12.972158, 4807.5454],
-    [-1762.0597, 12.972158, 4810.969],
-    [-1761.738, 12.820618, 4814.307],
-    [-1761.0818, 12.406652, 4817.5596],
-    [-1760.0907, 11.992686, 4820.7256],
-    [-1758.765, 11.623755, 4823.8057],
-    [-1757.1045, 11.623755, 4826.8],
-    [-1755.015, 11.623755, 4834.941]
+   "kind": "secret",
+   "is": "wall",
+   "id": "loom_garden_wall",
+   "at": [
+    -1755,
+    11.6,
+    4845.2
    ],
-   "width_m": 4.318231,
-   "height_m": 5.0478954,
-   "widths": [4.318231, 4.318231, 4.1990647, 4, 4, 4.2655535, 4.26939, 4, 4],
-   "heights": [5.0478954, 5.0478954, 4.908593, 4.5, 4.5, 4.9863167, 4.9908013, 4.5, 4.5]
+   "yaw": 180,
+   "clues": [
+    "light",
+    "clean_joint"
+   ],
+   "distance_m": 7,
+   "open": "Lean on the shining block",
+   "says": "The block slides back into the dark, and the dark behind it shines."
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "loom_watch_wall",
+   "at": [
+    -1767.6,
+    9.86,
+    4757
+   ],
+   "yaw": 270,
+   "clues": [
+    "footprints",
+    "draught"
+   ],
+   "distance_m": 6,
+   "open": "Try the loose slab",
+   "says": "The slab scrapes open. Somebody has filled the cracks with candle wax, from the inside."
+  },
+  {
+   "kind": "secret",
+   "is": "writing",
+   "id": "loom_look_up",
+   "at": [
+    -1759.5,
+    12.97,
+    4795
+   ],
+   "yaw": 0,
+   "open": "Read the scratches",
+   "name": "Where the thread shines do not stand"
+  },
+  {
+   "kind": "mark",
+   "id": "loom_line_book",
+   "at": [
+    -1797.5,
+    12,
+    4783
+   ],
+   "yaw": 45,
+   "name": "Line book · Forty fathoms, sound. Forty fathoms, sound. Thirty-eight, and two that none of us spun.",
+   "label": "Read the line book",
+   "on": "crate"
+  },
+  {
+   "kind": "cache",
+   "look": "sea_chest",
+   "id": "loom_line_chest",
+   "at": [
+    -1798,
+    12,
+    4787.5
+   ],
+   "name": "Line Master’s Chest",
+   "yaw": 120
+  },
+  {
+   "kind": "secret",
+   "is": "bottom",
+   "id": "loom_line_bottom",
+   "of": "loom_line_chest",
+   "open": "Lift the tarred board",
+   "name": "What the Line Master Kept Back"
+  },
+  {
+   "kind": "cache",
+   "look": "casket",
+   "id": "loom_garden_casket",
+   "at": [
+    -1747.5,
+    10.2,
+    4865
+   ],
+   "name": "Casket Grown Over with Salt",
+   "yaw": 200
+  },
+  {
+   "kind": "cache",
+   "look": "sack",
+   "id": "loom_watch_sack",
+   "at": [
+    -1759,
+    9.86,
+    4758.6
+   ],
+   "name": "The Last Watchman’s Sack",
+   "yaw": 240
   }
  ]
 }
