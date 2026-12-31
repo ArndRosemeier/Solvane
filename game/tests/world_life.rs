@@ -1403,6 +1403,34 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
     assert!(by_region.contains_key("cinderwick_the_brass_quays"));
 }
 
+/// Smugglers walk by night from their landing to what is buried, over land one can walk on.
+/// With `--nocapture` it prints their ways.
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn smugglers_carry_to_where_one_can_dig() {
+    let (land, life) = native();
+    let c = &land.continent;
+    let mut seen = 0;
+    for camp in life.camps.iter().filter(|k| k.id.contains("_smugglers_")) {
+        seen += 1;
+        let (haul, patrol) = (camp.carried().unwrap(), camp.patrol.as_ref().unwrap());
+        let way: Vec<[f32; 2]> = patrol.route.iter().map(|q| [camp.at[0] + q[0], camp.at[1] + q[1]]).collect();
+        println!("{} (levels {:?}): {way:.0?}", camp.id, camp.mobs.iter().map(|m| m.level).collect::<Vec<_>>());
+        assert!(camp.lantern && camp.mobs.len() <= 2 && camp.active == ["night"]);
+        assert!(life.held.iter().any(|p| p.who.iter().any(|h| h.camps.contains(&camp.id))));
+        assert!(solvane_base::repo::game().join(&haul.load).is_file(), "{}", haul.load);
+        assert!(flat::dist(haul.to, *way.last().unwrap()) < 0.1 && flat::dist(haul.from, way[0]) < 0.1);
+        for w in way.windows(2) {
+            for i in 0..=20 {
+                let p = [0, 1].map(|k| w[0][k] + (w[1][k] - w[0][k]) * i as f32 / 20.);
+                assert!(c.slope(p[0], p[1]) < solvane_areas::life::rules::WALK_SLOPE + 0.05, "{} is steep at {p:?}", camp.id);
+                assert!(c.water_level(p[0], p[1]).is_none_or(|l| l < c.height(p[0], p[1]) + 0.7), "{} swims at {p:?}", camp.id);
+            }
+        }
+    }
+    assert!(seen >= 3, "Contraband Cove has a buried store with three places");
+}
+
 /// Prints where they are and who holds them on the first days
 /// (`--nocapture`), for whoever writes a region's `holders`.
 #[test]
@@ -1510,4 +1538,56 @@ fn road_guards_keep_to_the_roads_of_their_owners() {
     println!("{} flags", marks.flags.len());
     let paid: std::collections::BTreeSet<String> = own.owners.iter().filter(|(_, o)| o.guards.is_some()).map(|(id, _)| id.clone()).collect();
     assert_eq!(walked, paid, "owners with guards and nobody on the road");
+}
+
+/// Every trail of every region has room on its land: to each of its ends, from
+/// several sides (`--nocapture` prints how long they came out).
+#[test]
+#[ignore = "slow: builds the game's continent, and walks every trail of the land"]
+fn every_trail_finds_its_way() {
+    use rayon::prelude::*;
+    let c = &native().0.continent;
+    let life = solvane_areas::life::LifeData::load(&solvane_base::repo::data(), &c.map).expect("the regions' life");
+    let may = life.trail_ground(&c.map);
+    let ends: Vec<_> = life.all_trails().flat_map(|(region, t)| (0..t.to.len()).map(move |end| (region, t, end))).collect();
+    let faults: Vec<_> = (ends.par_iter())
+        .filter_map(|&(region, t, end)| {
+            // The land's own seed, so these are the ways of the game's first weeks.
+            let long: Vec<_> = (0..40).map(|n| t.way(&life.trails, c, c.map.seed, n, end, &may).map_or(0, |w| w.len())).collect();
+            println!("{region} {} to {:?}: points {long:?}", t.id, t.to[end]);
+            long.contains(&0).then(|| format!("{region}: trail {} finds no way to {:?}", t.id, t.to[end]))
+        })
+        .collect();
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
+/// A tool for whoever writes trails: `TRAIL_REGION=<region id>` lists the places of the region
+/// where a trail may end, with the level of the land there (docs/overland/trails.md).
+#[test]
+#[ignore = "slow: a tool, over a whole region"]
+fn where_a_trail_may_end() {
+    use rayon::prelude::*;
+    use solvane_areas::life::{land_level, LevelField, LifeData};
+    let Ok(region) = std::env::var("TRAIL_REGION") else { return };
+    let c = &native().0.continent;
+    let life = LifeData::load(&solvane_base::repo::data(), &c.map).expect("the regions' life");
+    let field = LevelField::new(&c.map, &life);
+    let may = life.trail_ground(&c.map);
+    let i = c.map.regions.iter().position(|r| r.id == region).expect("TRAIL_REGION: no such region");
+    let any = life.all_trails().next().expect("a trail to try with").1;
+    let [x0, z0, x1, z1] = c.map.bounds;
+    let every = |from: f32, to: f32| (0..((to - from) / 150.0) as i32).map(move |k| from + k as f32 * 150.0);
+    let spots: Vec<_> = every(z0, z1).flat_map(|z| every(x0, x1).map(move |x| [x, z])).collect();
+    let mut fits: Vec<_> = (spots.par_iter())
+        .filter(|p| c.region_index(p[0], p[1]) == i && may(**p))
+        .filter(|&&p| {
+            let t = solvane_areas::life::trails::Trail { to: vec![p], length_m: None, ..any.clone() };
+            (0..12).all(|n| t.way(&life.trails, c, c.map.seed, n, 0, &may).is_some())
+        })
+        .map(|&p| (land_level(&field, c, p), p))
+        .collect();
+    fits.sort_by_key(|(level, _)| *level);
+    for (level, [x, z]) in fits {
+        println!("level {level}: [{x}, {z}]");
+    }
 }

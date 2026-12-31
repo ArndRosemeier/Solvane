@@ -20,6 +20,7 @@ use solvane_areas::noise::hash3;
 use solvane_areas::overland_cells::OverlandGuidelines;
 use solvane_base::flat;
 use solvane_rules::inventory::Thing;
+use solvane_rules::save::DoorStand;
 use solvane_rules::{LootSource, Rules};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -32,6 +33,8 @@ const NEAR_M: f32 = 420.0;
 const FAR_M: f32 = 600.0;
 /// Nobody appears so near to a player (m).
 const TOO_NEAR_M: f32 = 60.0;
+/// Nobody this near (m) sees something buried again.
+const UNSEEN_M: f32 = 150.0;
 /// A camp whose window opens so seldom (s), and then for no time, is out no more.
 const ONCE_S: f32 = 1.0e7;
 
@@ -127,6 +130,14 @@ pub fn reading(known: &KnownTrail, round: &Round, yaw_deg: f32) -> String {
     format!("{}. {many}{dragged}, heading {}. {old}.", known.title, crate::pockets::cardinal_name(yaw_deg))
 }
 
+/// Which filling of a trail's buried things it is, by the trail's place in the book, and what
+/// waits to be filled until nobody is near.
+#[derive(Debug, Default)]
+pub(super) struct Stores {
+    nth: BTreeMap<usize, u64>,
+    due: BTreeMap<String, Pos>,
+}
+
 impl Host {
     /// Make the land's trails known, and lay what is buried at their ends. On
     /// every seat, before a save or the host's state is put on it.
@@ -135,7 +146,7 @@ impl Host {
             let Lead::Buried(what) = &known.trail.leads else { continue };
             for (end, at) in known.ends.iter().enumerate() {
                 let id = known.buried_id(end);
-                let goods = self.buried_goods(&id, known, *at, &book)?;
+                let goods = self.buried_goods(&id, known, *at, (&book, 0))?;
                 self.install_mechanism(Mechanism::find(&id, *at, format!("Dig up {what}"), goods))?;
             }
         }
@@ -144,18 +155,54 @@ impl Host {
     }
 
     /// The harder a trail is to see, the more lies at its end.
-    fn buried_goods(&self, id: &str, known: &KnownTrail, [x, _, z]: Pos, book: &TrailBook) -> Result<Vec<Thing>, String> {
+    fn buried_goods(&self, id: &str, known: &KnownTrail, [x, _, z]: Pos, (book, n): (&TrailBook, u64)) -> Result<Vec<Thing>, String> {
         let map = self.world_map.as_ref().ok_or("trails need the map of the world")?;
         let region = map.region_continent(map.region_at([x, z]));
         let rare = known.asks >= self.rules.trail_asks(self.rules.perception.tracks.rare, known.level);
         let source = LootSource::Treasure { level: known.level, region };
         (0..if rare { 2 } else { 1 })
             .map(|piece| {
-                let seed = hash3(book.seed ^ piece, x as i64, z as i64);
+                let seed = hash3(book.seed ^ piece ^ (n << 8), x as i64, z as i64);
                 let item = self.rules.loot(&source, seed).and_then(|d| d.one()).map_err(|e| format!("{id}: {e}"))?;
                 Ok(Thing::Gear(Box::new(item)))
             })
             .collect()
+    }
+
+    /// Something new is buried where a trail's `fills_h` says so. What it is follows from the
+    /// clock, on every seat alike; only the host fills what was dug up, once nobody is near.
+    pub(super) fn stores_fill(&mut self) {
+        let book = self.trails.clone();
+        let hour_s = f64::from(self.rules.world.clock.day_s) / 24.0;
+        for (i, known) in book.trails.iter().enumerate() {
+            let Some(every_h) = known.trail.fills_h else { continue };
+            let n = (self.clock_s / (every_h * hour_s)) as u64;
+            let was = self.stores.nth.insert(i, n);
+            if was == Some(n) {
+                continue;
+            }
+            for (end, &at) in known.ends.iter().enumerate() {
+                let id = known.buried_id(end);
+                let goods = self.buried_goods(&id, known, at, (&book, n)).expect("the first time it was the same kind of loot");
+                self.fill_cache(&id, goods);
+                // (Not at the start of a session: then its time is still to come.)
+                if was.is_some() && !self.mirror {
+                    self.stores.due.insert(id, at);
+                }
+            }
+        }
+        if self.stores.due.is_empty() {
+            return;
+        }
+        let feet: Vec<Pos> = self.players.values().map(|p| p.feet).collect();
+        let (due, wait): (BTreeMap<_, _>, BTreeMap<_, _>) = std::mem::take(&mut self.stores.due).into_iter()
+            .partition(|(_, at)| feet.iter().all(|f| flat::dist(*f, *at) > UNSEEN_M));
+        self.stores.due = wait;
+        for id in due.keys() {
+            for mark in self.cache_marks(id) {
+                self.set_stand(&mark, DoorStand::Shut);
+            }
+        }
     }
 
     pub fn trails(&self) -> &Arc<TrailBook> {

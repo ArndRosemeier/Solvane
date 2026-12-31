@@ -44,6 +44,10 @@ pub struct Trail {
     /// How long it is, m (`TrailRules::length_m`).
     #[serde(default)]
     pub length_m: Option<f32>,
+    /// Something is buried again at the ends that were dug up, every so many hours of the game's
+    /// clock. Without it what was dug up stays dug up.
+    #[serde(default)]
+    pub fills_h: Option<f64>,
     /// What waits at the end.
     pub leads: Lead,
 }
@@ -154,6 +158,8 @@ pub struct Round {
 const STEP_M: f32 = 5.0;
 /// Sides a trail may come from before the land counts as too narrow for it.
 const SIDES: u64 = 24;
+/// How often it goes round all of them where the land is steep.
+const TRIES: u64 = 12;
 
 impl Trail {
     fn seed(&self, seed: u64, round: u64) -> u64 {
@@ -193,9 +199,17 @@ impl Trail {
         let long = self.length_m.unwrap_or(rules.length_m);
         let first = Rng::new(own).f32() * 360.0;
         let mut best: Vec<P2> = vec![];
-        for side in 0..SIDES {
+        let lasts = |way: &[P2]| {
+            let far = way.last().map_or(0.0, |p| dist(*p, self.to[end]));
+            way.len() as f32 * STEP_M >= rules.least_m && far >= rules.least_m * 0.6
+        };
+        for side in 0..SIDES * TRIES {
+            // Once round is enough where it is open; in steep land it bends otherwise and tries again.
+            if side >= SIDES && lasts(&best) {
+                break;
+            }
             // Every other side in turn, so a blocked one is left behind at once.
-            let yaw = first + side as f32 * 360.0 * 7.0 / SIDES as f32;
+            let yaw = first + side as f32 * 360.0 * 7.0 / SIDES as f32 + (side / SIDES) as f32 * 4.0;
             let way = back_from(self.to[end], yaw, long, rules, own ^ side, ok);
             if way.len() > best.len() {
                 best = way;
@@ -204,9 +218,9 @@ impl Trail {
                 break;
             }
         }
-        let far = best.last().map_or(0.0, |p| dist(*p, self.to[end]));
+        let found = lasts(&best);
         best.reverse();
-        (best.len() as f32 * STEP_M >= rules.least_m && far >= rules.least_m * 0.6).then_some(best)
+        found.then_some(best)
     }
 
     fn faults(&self, region: &Region, map: &WorldMap, starters: &StarterRings) -> Vec<String> {
@@ -222,6 +236,7 @@ impl Trail {
         fault(self.maker == "people" && self.who.is_none(), "`people` need a `who` (what the reader calls them)".into());
         fault(matches!(self.cunning, TrailCunning::Number(n) if !(n > 0.0 && n < 200.0)), "cunning easy, sharp, rare or a number up to 200".into());
         fault(self.length_m.is_some_and(|m| !(150.0..=800.0).contains(&m)), "length_m 150..800".into());
+        fault(self.fills_h.is_some_and(|h| !(h >= 12.0) || !matches!(self.leads, Lead::Buried(_))), "fills_h of 12 or more, and only for something buried".into());
         fault(self.to.is_empty(), "at least one end (`to`)".into());
         for p in &self.to {
             fault(!map.on_land(*p), format!("its end {p:?} is not on land"));

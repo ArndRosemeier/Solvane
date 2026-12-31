@@ -460,6 +460,7 @@ fn pair(
         window: None,
         beat: Some(beat),
         lantern: true,
+        carries: None,
         id,
     })
 }
@@ -482,6 +483,7 @@ fn foes_of(roads: &Roads, levels: LevelsOf, guards: &PlannedCamp) -> Result<Plan
         name: "Raiders on the road".into(),
         recipe: FOES_RECIPE.into(),
         lantern: false,
+        carries: None,
         faction: None,
         mobs: (0..*count).map(|i| PlannedMob {
             creature: creature.clone(),

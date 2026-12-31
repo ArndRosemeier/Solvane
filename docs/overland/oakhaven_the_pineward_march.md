@@ -29,7 +29,7 @@ How a region is made wild: [the principles](PRINCIPLES.md). All of it is data in
 | `deserter`: one pair of boots | rare | the deserter's buried roll |
 
 A new end needs ground that is not too steep. North-east of the Gnollcrag and between x 600 and 1400 north of
-z -2500 most ends find no way: `cargo test -p solvane_areas --test continent every_trail -- --ignored --nocapture`.
+z -2500 most ends find no way: `cargo test -p solvane_game --test world_life every_trail -- --ignored --nocapture`.
 
 ## Not played yet
 

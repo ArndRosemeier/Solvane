@@ -739,6 +739,12 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
             faction: p.faction.clone(),
         },
     });
+    // From the start of the round to its end, and back with empty hands (only x and z are asked).
+    let haul = p.carries.zip(p.patrol.as_ref()).map(|(load, (route, _))| {
+        let there = |q: Option<&[f32; 2]>| q.map_or([p.at[0], 0.0, p.at[1]], |q| [p.at[0] + q[0], 0.0, p.at[1] + q[1]]);
+        let home = there(route.first());
+        crate::encounters::crew::Haul { load, home, from: home, to: there(route.last()) }
+    });
     Camp {
         id: p.id,
         name: p.name,
@@ -749,6 +755,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         front: None,
         side: None,
         crew: None,
+        haul,
         nest: None,
         captive: None,
         prey: Vec::new(),
@@ -836,6 +843,17 @@ mod starter_ring_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What stops the game at loading, said before a merge: who made a trail lives there, and the
+    /// beast at its end stands nowhere else.
+    #[test]
+    fn whoever_left_a_trail_lives_there_and_only_once() {
+        let data = solvane_base::repo::data();
+        let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+        let life = LifeData::load(&data, &map).unwrap();
+        let rares = load_rares(&data, "veridia").unwrap();
+        assert_eq!(check_trails(&life, &rares, solvane_rules::test_rules()), Ok(()));
+    }
 
     #[test]
     fn only_a_humanoid_carries_a_lantern() {

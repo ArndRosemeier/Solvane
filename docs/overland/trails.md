@@ -49,7 +49,8 @@ is gone for 6 (18 real minutes), then is made anew (`data/world/trails.json`).
 - `buried`: a heap of turned earth at **every** end, for everybody to see and dig up, once in a
   world: a piece of gear for the level of the land, two where the trail is `rare`. The trail
   passes over what was dug up, and is gone when all was. So give it an end more than you
-  think you need, and none beside a road.
+  think you need, and none beside a road. With `"fills_h": 72` something else is buried at every
+  dug-up end each 72 hours of the game's clock (12 or more), once nobody is within 150 m.
 - `named`: the beast comes when somebody is within 420 m of the end, and leaves with its trail
   once nobody is near. It must not stand in `rares.json` as well: take it out there.
 - `lair`: a camp of that recipe, on the same terms.
@@ -79,14 +80,14 @@ that ends in the sea or in the innermost band of a start town's ring. Whether ev
 room for its way:
 
 ```
-cargo test -p solvane_areas --test continent every_trail -- --ignored --nocapture
+cargo test -p solvane_game --test world_life every_trail -- --ignored --nocapture
 ```
 
 It reads the files as they are, so after the first build a changed end takes seconds. Where in a
 region a trail may end, with the level of the land there:
 
 ```
-TRAIL_REGION=cinderwick_the_brass_quays cargo test -p solvane_areas --test continent where_a_trail -- --ignored --nocapture
+TRAIL_REGION=cinderwick_the_brass_quays cargo test -p solvane_game --test world_life where_a_trail -- --ignored --nocapture
 ```
 
 `SOLVANE_DEMO=trail` with `SOLVANE_TRAIL=<region>/<id>` goes along one and digs at its end

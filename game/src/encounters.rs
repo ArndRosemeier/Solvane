@@ -218,6 +218,9 @@ pub struct Camp {
     /// host_roads.rs).
     #[serde(skip)]
     pub beat: Option<solvane_areas::life::roads::Beat>,
+    /// What its first one carries along its round (`hauls.rs`): smugglers by night.
+    #[serde(skip)]
+    pub haul: Option<crew::Haul>,
     /// Its first one has a lantern burning at night (a camp recipe's `lantern`).
     #[serde(default)]
     pub lantern: bool,
@@ -271,6 +274,11 @@ pub struct Camp {
 }
 
 impl Camp {
+    /// What its first one carries round: a crew's `hauls`, or a smuggler's load.
+    pub fn carried(&self) -> Option<&crew::Haul> {
+        self.haul.as_ref().or_else(|| self.crew.as_ref()?.haul.as_ref())
+    }
+
     /// Whether a fire or a lantern burns there: every built camp but the drowned village has one.
     pub fn has_a_fire(&self) -> bool {
         self.site.as_ref().is_some_and(|s| !matches!(s, CampSite::SunkenVillage { .. }))
@@ -388,6 +396,7 @@ impl Camp {
             front: None,
             side: None,
             crew: None,
+            haul: None,
             nest: None,
             captive: None,
             prey: Vec::new(),
@@ -958,13 +967,23 @@ pub struct ModelLook {
     /// blows of `looks/moves.json` (a training dummy that only shudders).
     #[serde(default)]
     pub own_blow: bool,
+    /// The moves of `looks/moves.json` it strikes with, by name, instead of all that suit its
+    /// build (a goat butts and never bites). A licensed animal that names some shares them.
+    #[serde(default)]
+    pub moves: Vec<String>,
+    /// A licensed animal without a filmed blow (a hart): it strikes and falls
+    /// with the shared blows of `looks/moves.json`, as all built like it do.
+    #[serde(default)]
+    pub shares_blow: bool,
 }
 
 impl ModelLook {
     /// Whether it strikes, and falls, as all creatures built like it do.
-    /// Licensed animals keep their filmed clips; a figure's file is never seen.
+    /// Licensed animals keep their filmed clips, unless `moves` names shared ones for them;
+    /// a figure's file is never seen.
     pub fn shares_blows(&self) -> bool {
-        !self.own_blow && self.file.is_none() && self.figure.is_none()
+        self.shares_blow
+            || !self.own_blow && self.figure.is_none() && (self.file.is_none() || !self.moves.is_empty())
     }
 
     /// Where model `id`'s file is: `creatures` is game/assets/creatures,

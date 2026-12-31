@@ -5,6 +5,7 @@ use super::{interaction_distance, Action, Event, Host, Mechanism, Mechanisms, Pl
 use crate::host::{items::take_loot, named::camp_seed, spawner::camp_cell};
 use engine::glam::Vec3;
 use solvane_rules::inventory::Thing;
+use solvane_rules::save::DoorStand;
 use std::collections::BTreeMap;
 
 /// Authored relics (including the drained vault) keep their original reward.
@@ -100,6 +101,23 @@ impl Host {
             .map(|m| m.id.as_str())
     }
 
+    /// Other things lie in the cache `id` from now on.
+    pub(in crate::host) fn fill_cache(&mut self, id: &str, goods: Vec<Thing>) {
+        if let Some(Action::Cache { rewards, .. }) = self.mechanisms.by_id.get_mut(id).map(|m| &mut m.action) {
+            *rewards = goods;
+        }
+    }
+
+    /// The marks that say what was taken out of the cache `id`, as far as any were made.
+    pub(in crate::host) fn cache_marks(&self, id: &str) -> Vec<String> {
+        let n = match self.mechanisms.by_id.get(id).map(|m| &m.action) {
+            Some(Action::Cache { rewards, .. }) => rewards.len(),
+            _ => 0,
+        };
+        let all = std::iter::once(id.to_owned()).chain((0..n).map(|i| taken_mark(id, i)));
+        all.filter(|mark| self.mechanism_open(mark)).collect()
+    }
+
     /// `who` takes from cache `id`: the thing at `index`, or everything that
     /// fits. A full pack leaves what did not fit in the cache, for anyone.
     pub(crate) fn loot_cache(&mut self, who: PlayerId, id: &str, index: Option<usize>) {
@@ -142,6 +160,10 @@ impl Host {
         }
         if !names.is_empty() {
             self.restore_fixtures(&marks);
+            // One that was filled again is empty again.
+            for id in marks.iter().filter(|id| !self.mechanism_open(id)).cloned().collect::<Vec<_>>() {
+                self.set_stand(&id, DoorStand::Open);
+            }
             self.emit(Event::CacheLooted {
                 who,
                 name: names.join(", "),

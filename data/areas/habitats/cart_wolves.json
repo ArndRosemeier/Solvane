@@ -1,0 +1,31 @@
+{
+  "note": "Cart wolves keep to the slopes above the roads and hunt goats when no cart comes.",
+  "homes": {
+    "fallen_giant": 1.0,
+    "glade": 0.8,
+    "thicket": 0.6,
+    "wood_edge": 0.6,
+    "meadow": 0.35,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 170,
+    "road": 45,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 180,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88,
+  "prey": [
+    "crag_goat",
+    "wild_rabbit",
+    "razorback_boar"
+  ]
+}
