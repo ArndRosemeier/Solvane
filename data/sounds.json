@@ -437,7 +437,8 @@
   },
   "person_fall": "combat/body_fall",
   "treads": {
-    "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120}
+    "old_bellows": {"set": "step/giant", "stride_m": 3.4, "shakes_m": 120},
+    "breakgate": {"set": "step/giant", "stride_m": 2.2, "shakes_m": 60}
   },
   "families": {
     "gnoll": {"swing": "combat/swing_blade", "surface": "leather", "fall": "combat/body_fall", "attack": "voice/gnoll_attack", "hurt": "voice/gnoll_hurt", "death": "voice/gnoll_death", "aggro": "voice/gnoll_aggro", "far": "voice/gnoll_howl"},
@@ -511,6 +512,7 @@
     "bone_vanguard": {"family": "skeleton"},
     "spirit_wolf": {"family": "beast"},
     "lode_borer_young": {"pitch": 1.4},
+    "breakgate": {"family": "boar", "pitch": 0.55, "far": "animal/cow"},
     "redjaw_pup": {"pitch": 1.35},
     "redjaw_horn_blower": {"far": "ambience/war_horn"},
     "veyn_night_sister": {"far": "ambience/bell"},
