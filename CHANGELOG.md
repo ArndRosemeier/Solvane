@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.163 (2026-12-31)
+
+- The ale thieves hang up two more lanterns: one at the hoist in the cooperage, one before their door. The light of their den shows
+  in the hoist shaft.
+
 ## 1.162 (2026-12-31)
 
 - The Mill-Race near Brambleford (level 5 to 8) is made anew. Goblin flour thieves and giant rats fight over a mill full of flour, and both walk rounds through it. The rats have a cellar of their own with a hill of caked meal, and a boss, Mother Middlings, as long as a flour sack.
