@@ -12,6 +12,17 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Foul yellow gas seeps out of a crack beside the Last Shift. It lies low over the ground and chokes whoever stands in it, enemies too.
 - For makers: vents of the open land can be `gas`, and the continent calibration shows vents (`CONT_VENTS`).
 
+## 1.314 (2026-12-31)
+
+- Brambleford Vale (level 1 to 10) has a character of its own: by day the hedges are hedges, by night they walk. Boars sleep in the thickets by day and come out
+  for the windfalls at dusk, goblins go from orchard to orchard, and after dark a hedge beside you may get up and walk on. Everybody comes
+  alone or in twos; it used to be up to six at once.
+- Broken walls, copses and thickets in the vale change hands between boars, goblins, cutpurses, sprites, the dead and the briar folk. You see from outside who has them: the scrap of the goblins, or a ring of flowers with a small light over it where sprites
+  dance. Some days nobody is there.
+- Now and then something big passes through the vale: Old Wallop, a boar as big as a cart, a sow with all her piglets, or nine hedges in a row.
+- Five trails in the vale for those with sharp eyes. One of them leads to money somebody buried.
+- For makers: places that change hands find the same room in tests as in the game, however many wild groups a region has. What is in the vale: [docs/overland/brambleford_vale.md](docs/overland/brambleford_vale.md).
+
 ## 1.313 (2026-12-31)
 
 - Some broken carts by the road are what they look like: a trader's, with nobody behind the bush and a chest still among the load. Look at the wheel that lies there. Splintered spokes were an accident; spokes sawn through, all at the same length, were not.
