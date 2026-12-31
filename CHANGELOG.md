@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.325 (2026-12-31)
+
+- The amber haulers near Vael-Root no longer stop the game when they light their lantern at night, and the goldleaf sprites there walk their rounds as they should.
+
 ## 1.324 (2026-12-31)
 
 - The Red Crags round Grom-Vash are a land that fights over water. Four old wells stand out there with names of their own: the Eleventh Cup, the Drum Well, the Widow's Bucket and
