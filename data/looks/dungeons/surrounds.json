@@ -34,6 +34,7 @@
   "bell_stone":         {"build": "ashlar", "of": "limestone", "behind": "ashlar", "tint": [0.95, 0.94, 0.84], "course_m": [0.28, 0.36], "long_m": [0.45, 0.7]},
   "concord_ashlar":     {"build": "ashlar", "of": "limestone", "behind": "ashlar", "tint": [0.84, 0.88, 0.84], "course_m": [0.28, 0.36], "long_m": [0.45, 0.7]},
   "korrath_sump":       {"build": "columns", "of": "basalt_face", "behind": "basalt_columns", "tint": [1.05, 1.02, 1.1]},
+  "korrath_high":       {"build": "columns", "of": "basalt_face", "behind": "basalt_columns", "tint": [0.95, 0.96, 1.05]},
   "basalt_columns":     {"build": "columns", "of": "basalt_face", "behind": "basalt_columns", "tint": [1.1, 1.08, 1.15]},
   "boiler_iron":        {"build": "plates", "behind": "boiler_plate", "tint": [1.25, 0.72, 0.62]},
   "machine_iron":       {"build": "plates", "behind": "boiler_plate", "tint": [0.7, 0.86, 0.9]},

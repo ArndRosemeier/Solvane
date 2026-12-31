@@ -13,9 +13,9 @@ use super::*;
 fn basalt() -> [Color; 2] {
     [rgb(150, 158, 178), rgb(168, 158, 160)]
 }
-/// The dust the wind carries in, heaped up dry and lain flat.
+/// The dust the wind carries in, as the floor wears it: heaped up dry, and lain on.
 fn dust() -> [Color; 2] {
-    [rgb(196, 112, 78), rgb(150, 80, 54)]
+    [rgb(224, 212, 208), rgb(196, 180, 174)]
 }
 
 /// Where the beasts of the great hall lie: x and z in the world, and how large they are.
@@ -68,9 +68,10 @@ fn cut(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
     let mut m = Casting::default();
     for side in [-1., 1.] {
         for (i, (x, z, r, h)) in [(5.9, 0.4, 1.3, 4.6), (7.4, 2.6, 1.7, 7.4), (6.2, 5.2, 1.4, 9.2), (9.9, 0.8, 1.5, 4.0)].into_iter().enumerate() {
-            let foot = Vec3::new(side * x, ground(side * x, z).min(1.5), z);
+            // (The yard was dug after the land was laid, so they stand on the yard.)
+            let foot = Vec3::new(side * x, 0., z);
             let lean = Vec3::new(side * 0.25, 0., k.rng.range([-0.3, 0.1]));
-            let tall = h * k.rng.range([0.85, 1.1]);
+            let tall = h * k.rng.range([0.85, 1.1]) + ground(side * x, z).clamp(0., 1.5);
             m.columns(foot, r, tall, lean, &mut k.rng, basalt()[i % 2])?;
         }
     }
@@ -84,17 +85,19 @@ fn cut(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
 }
 
 /// Dust scraped together into a low wall by one that turns round before it lies down, and its hair.
-fn lair(m: &mut Casting, at: Vec3, size: f32, seed: u64, k: &mut Works) -> EngineResult<()> {
+fn lair([cloth, sand]: [&mut Mesh; 2], room: &Room, at: Vec3, size: f32, seed: u64, k: &mut Works) -> EngineResult<()> {
     let turn = k.rng.f32() * TAU;
     for i in 0..9 {
         let a = turn + TAU * 0.8 * i as f32 / 8.;
         let p = at + Vec3::new(a.sin() * 1.12, 0., a.cos()) * size * k.rng.range([1.12, 1.28]);
-        let half = size * k.rng.range([0.42, 0.6]);
-        drift(&mut m.cloth, p, [half, half * 0.9], 0.1 + 0.07 * size, seed ^ (i + 1), dust())?;
+        let half = size * k.rng.range([0.5, 0.68]);
+        // (The floor is not level: each heap lies on its own bit of it.)
+        let Some(p) = room.floor(p.with_y(0.)) else { continue };
+        drift(sand, p - Y * 0.02, [half, half * 0.9], 0.16 + 0.08 * size, seed ^ (i + 1), dust())?;
     }
     for _ in 0..3 {
         let a = k.rng.f32() * TAU;
-        fleece(&mut m.cloth, at + Vec3::new(a.sin(), 0., a.cos()) * size * k.rng.range([0.2, 0.6]), 0.3, k)?;
+        fleece(cloth, at + Vec3::new(a.sin(), 0., a.cos()) * size * k.rng.range([0.2, 0.6]), 0.3, k)?;
     }
     Ok(())
 }
@@ -104,10 +107,10 @@ fn lying_places(k: &mut Works) -> EngineResult<()> {
     let room = k.room("room_2")?;
     let back = room.place().to_matrix().inverse();
     let pool = back.transform_point3(Vec3::new(3518.5, room.mid.y, -42.));
-    let mut m = Casting::default();
+    let (mut m, mut sand) = (Casting::default(), Mesh::new());
     for (i, (at, size)) in BEDS.into_iter().enumerate() {
         let Some(at) = room.floor(back.transform_point3(Vec3::new(at[0], room.mid.y, at[1])).with_y(0.)) else { continue };
-        lair(&mut m, at, size, 0x4b0a ^ (i as u64) << 4, k)?;
+        lair([&mut m.cloth, &mut sand], &room, at, size, 0x4b0a ^ (i as u64) << 4, k)?;
         // Away from the water, so that it is watched over the back of nobody.
         let away = (at - pool).with_y(0.).normalize();
         let side = away.cross(Y);
@@ -121,6 +124,8 @@ fn lying_places(k: &mut Works) -> EngineResult<()> {
             m.stops.push((p + Y * high * 0.45, Vec3::new(r * 0.95, high * 0.45, r * 0.95)));
         }
     }
+    stone_of("red_sand", 3., &mut sand)?;
+    k.show(sand, vec![room.place()]);
     soft(&mut m.cloth)?;
     k.lay(m, vec![room.place()])
 }

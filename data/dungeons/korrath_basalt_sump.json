@@ -1,7 +1,7 @@
 {
  "id": "korrath_basalt_sump",
  "lining": "korrath_sump",
- "high_lining": "basalt_columns",
+ "high_lining": "korrath_high",
  "name": "Shattered Sump of Korrath",
  "place": "nomad_caravan_oasis",
  "seed": 1417,
