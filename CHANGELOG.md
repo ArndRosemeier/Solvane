@@ -3,13 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.193 (2026-12-31)
+## next
 
 - **The Crocodile Bend Sinkhole** north of Wayfarer's Rest is made anew (level 14 to 18). Some of the logs on its banks are not logs: they
   lie still until you come near, so count the legs. Clutches of eggs hatch when you pass, and lurkers drop out of the willow roots. The
   root gate opens beside itself now, and a second way leads down to Old Mother Bend behind the hatchery. Three places are hidden: the
   angler's nook, the hot spring that warms the caves, and the strongroom of a toll-gang that went down with the river bank.
 - Split-Tooth Ravine: the combs in the bears' honey hall have real cells.
+
+## 1.193 (2026-12-31)
 
 - The Griffin Shelf (level 11 to 14, north-west of Oakhaven) is reworked. Halfrope's thieves hold the feather cave, the griffins hold an old nest across the cliff, and they fight over the flying school between them. Kill one of either side and the other lets you be.
 - Two ways lead up to the crown: through the thieves' cave, or outside along the grass. On open ledges the wind takes hold of you: when the grass lies down, a gust is coming. Below the school is a ledge that catches whoever it throws off.
