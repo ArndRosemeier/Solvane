@@ -925,6 +925,17 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
             let does = rules.ai.crew.says(family.map_or(&[], |f| &f.tags), word.key())?;
             return Some((format!("{} {does}", host.unit_name(*by)), tone));
         }
+        Event::TrapSprung { unit, .. } if !near_me(host, who, *unit) => return None,
+        Event::TrapSprung { unit, snare, .. } => {
+            let mine = host.player(who).is_some_and(|p| p.unit == *unit);
+            let says = match (mine, snare) {
+                (true, false) => "The ground gives way: a pit".into(),
+                (true, true) => "A loop closes round your foot".into(),
+                (false, false) => format!("{} falls into a pit", host.unit_name(*unit)),
+                (false, true) => format!("{} has a foot in a snare", host.unit_name(*unit)),
+            };
+            return Some((says, if mine { Tone::Taken } else { Tone::Notice }));
+        }
         Event::MobLeashed { unit } => {
             return Some((
                 format!("{} gives up the chase", host.unit_name(*unit)),

@@ -24,7 +24,7 @@ mod ember;
 mod ferry;
 mod griffin_shelf;
 mod blocks;
-pub(super) mod briar;
+pub(crate) mod briar;
 mod clock;
 mod cooper_den;
 mod rat_king;

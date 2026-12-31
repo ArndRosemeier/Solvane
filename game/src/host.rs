@@ -122,6 +122,8 @@ mod quests;
 pub mod crew;
 #[path = "host_prey.rs"]
 mod prey;
+#[path = "host_traps.rs"]
+pub mod traps;
 #[path = "host_nests.rs"]
 mod nests;
 #[path = "host_captives.rs"]
@@ -577,6 +579,12 @@ pub enum Event {
     /// `by`: who made it, a mob of the den or the visitor.
     AlarmRaised {
         by: UnitId,
+        at: [f32; 3],
+    },
+    /// `unit` fell into a pit of the open land, or has a foot in a snare there (host_traps.rs).
+    TrapSprung {
+        unit: UnitId,
+        snare: bool,
         at: [f32; 3],
     },
     /// The crew of a den does something that whoever is near can tell (host_crew.rs).
@@ -1239,6 +1247,7 @@ pub struct Host {
     dungeons: comeback::Dungeons,
     crews: crew::Crews,
     prey: prey::Prey,
+    traps: traps::Traps,
     nests: nests::Nests,
     /// Prisoners on the run, by camp (host_captives.rs).
     freed: std::collections::BTreeSet<usize>,
@@ -1420,6 +1429,7 @@ impl Host {
             dungeons: Default::default(),
             crews: Default::default(),
             prey: Default::default(),
+            traps: Default::default(),
             nests: Default::default(),
             freed: Default::default(),
             landings: Default::default(),
@@ -2820,7 +2830,7 @@ impl Host {
         if let Some(order) = self.flight_order(unit, dt) {
             return Some(order);
         }
-        if let Some(order) = self.hang_order(unit) {
+        if let Some(order) = self.hang_order(unit).or_else(|| self.pit_order(unit)) {
             return Some(order);
         }
         let m = self.mobs.get(&unit)?;
@@ -2890,6 +2900,7 @@ impl Host {
         };
         let (want, slip) = self.way(unit, want, goal);
         let (m, u) = (self.mobs.get(&unit)?, self.fight.unit(unit));
+        let want = self.round_pits(m, want);
         let d = flat::dist(m.feet, want);
         let face = |m: &Mob| match u.target() {
             _ if (running || self.routes.active(unit)) && d > 0.1 => flat::yaw_to(m.feet, want),
@@ -2961,6 +2972,7 @@ impl Host {
         self.keep_behind_gates();
         self.door_users_tick();
         self.secrets_tick();
+        self.traps_tick(now);
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();

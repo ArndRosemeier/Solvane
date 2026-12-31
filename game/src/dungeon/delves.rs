@@ -40,11 +40,13 @@ mod open_air;
 mod ship;
 mod surround;
 mod swoop;
+mod traps;
 pub mod treasure;
 #[cfg(test)]
 pub(super) use chests::half_of as chest_half;
 pub(crate) use chests::show as show_chests;
 pub(crate) use clues::show as show_secrets;
+pub(crate) use traps::show as show_traps;
 pub(crate) use surround::show as show_walls;
 
 /// Keep floor dressing out of constructed decks, including the tapered ends.
@@ -73,6 +75,8 @@ struct SiteRules {
     id: String,
     drops: Vec<(String, String, String)>,
     secrets: Vec<solvane_areas::dungeon::Secret>,
+    /// Those of the open land.
+    traps: Vec<crate::host::traps::Trap>,
     levels: std::collections::BTreeMap<String, u32>,
     treasure_level: u32,
     covers: Vec<BuiltCover>,
@@ -260,6 +264,9 @@ impl DelveRules {
             for secret in &site.secrets {
                 host.install_secret(secret.clone());
             }
+            for trap in &site.traps {
+                host.install_trap(trap.clone());
+            }
             for (boss, id, name) in &site.drops {
                 host.install_key_drop(boss, id, name)?;
             }
@@ -417,6 +424,7 @@ impl SiteRules {
             id: id.into(),
             drops: vec![],
             secrets: vec![],
+            traps: vec![],
             levels: Default::default(),
             treasure_level,
             covers,

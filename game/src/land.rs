@@ -4488,6 +4488,8 @@ impl Land {
             .is_some_and(|c| {
                 c.dungeons_at(x, z).any(|w| beside_a_cut(w, x, z, |x, z| self.height(x, z)))
                     || c.cellars().is_some_and(|c| c.holds([x, self.height(x, z) - 0.3, z]))
+                    // Whoever dug it trod down what grew beside it.
+                    || c.pits.at(x, z, 0.9).is_some()
             })
     }
 
@@ -4579,7 +4581,8 @@ impl WorldGenerator for Land {
         let dungeons = self.continent.iter().flat_map(|c| c.dungeons_at(p.x, p.z));
         let d = dungeons.fold(d, |d, w| w.carve([p.x, p.y, p.z], d));
         let cellars = self.continent.as_ref().and_then(|c| c.cellars());
-        cellars.map_or(d, |c| c.carve([p.x, p.y, p.z], d))
+        let d = cellars.map_or(d, |c| c.carve([p.x, p.y, p.z], d));
+        self.continent.as_ref().map_or(d, |c| c.pits.carve([p.x, p.y, p.z], d))
     }
 
     fn cliff_face(&self, x: f32, z: f32) -> Option<CliffFace> {
@@ -4688,6 +4691,7 @@ impl WorldGenerator for Land {
         let (min, max) = ([min.x, min.y], [max.x, max.y]);
         (c.dungeons.iter().filter_map(|w| w.carved_below(min, max)))
             .chain(c.cellars().and_then(|c| c.carved_below(min, max)))
+            .chain(c.pits.carved_below(min, max))
             .chain(c.holds.iter().filter_map(|h| h.floor_within(min, max)))
             .reduce(f32::min)
     }

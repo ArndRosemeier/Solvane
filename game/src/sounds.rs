@@ -511,6 +511,8 @@ pub struct SoundBook {
     pub sources: BTreeMap<String, SourceSounds>,
     /// A dead captain's pipe, that gets his crew out of their graves.
     pub captain_pipes: String,
+    /// Pits and snares of the open land.
+    pub traps: TrapSounds,
     /// World events, by the moment ([`crate::events`]).
     pub events: EventSounds,
     pub animals: AnimalSounds,
@@ -523,6 +525,15 @@ pub struct SoundBook {
 pub struct DoorSounds {
     pub gives: String,
     pub struck: String,
+}
+
+/// The branches over a pit break, somebody lands in it, a snare snaps shut.
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct TrapSounds {
+    pub breaks: String,
+    pub lands: String,
+    pub snaps: String,
 }
 
 /// A nest, a grave or a loose wall before something comes out of it, and as it does.
@@ -740,6 +751,7 @@ impl SoundBook {
             }
         }
         sets.push(("captain_pipes".to_owned(), &self.captain_pipes));
+        sets.extend([("traps breaks", &self.traps.breaks), ("traps lands", &self.traps.lands), ("traps snaps", &self.traps.snaps)].map(|(k, s)| (k.to_owned(), s)));
         sets
     }
 
@@ -1174,6 +1186,11 @@ impl SoundBook {
             Event::CrewSays { by, word: word @ (CrewWord::Stirs | CrewWord::Hatches) } => {
                 let of = cast.source(*by).and_then(|id| self.sources.get(&id));
                 out.extend(of.map(|s| Cue::at(if *word == CrewWord::Stirs { &s.stirs } else { &s.opens }, *by)));
+            }
+            Event::TrapSprung { unit, snare: true, .. } => out.push(Cue::at(&self.traps.snaps, *unit)),
+            Event::TrapSprung { unit, .. } => {
+                out.push(Cue::at(&self.traps.breaks, *unit));
+                out.push(Cue::at(&self.traps.lands, *unit).after(0.45));
             }
             Event::CrewSays { by, word: CrewWord::Pounds } => out.push(Cue::at(&self.doors[&DoorLook::Planks].struck, *by)),
             Event::CrewSays { by, word: CrewWord::Pipes } => out.push(Cue::at(&self.captain_pipes, *by)),

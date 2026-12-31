@@ -199,6 +199,15 @@
     "dust": {"id": "dust_in_the_eyes", "duration": 6, "tags": ["blinded"], "mods": [{"stat": "damage_done_pct", "value": -0.4}, {"stat": "melee_haste", "value": -0.2}, {"stat": "spell_haste", "value": -0.2}], "unresistable": true},
     "mud": {"id": "deep_mud", "duration": 1.2, "tags": ["snare", "deep_mud"], "mods": [{"stat": "move_speed_pct", "value": -0.55}], "unresistable": true}
   },
+  "traps": {
+    "note": "Pits and snares in the open land (docs/overland/traps.md). Falling into a pit costs `harm` of the most health one can have, never the last point; a rider is thrown. `pit` holds an enemy who ran into it in a fight for its `duration`, `snare` holds the foot of whoever steps into the loop, friend or foe. The nearest `come` of the owners within `heard_m` metres come for whoever was caught, nobody else. Once no player is within `resets_m` metres it lies as it did before.",
+    "harm": 0.15,
+    "pit": {"id": "in_a_pit", "duration": 6, "tags": ["root", "in_a_pit"], "cc": "root", "unresistable": true},
+    "snare": {"id": "snared_foot", "duration": 3, "tags": ["root", "snared_foot"], "cc": "root", "unresistable": true},
+    "come": 2,
+    "heard_m": 130,
+    "resets_m": 120
+  },
   "aggro": {
     "radius": {
       "minion": 9,
