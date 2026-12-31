@@ -125,6 +125,12 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("water_trough", "pockets/prop_water_trough.glb"),
     ("fallen_column_drum", "pockets/prop_fallen_column_drum.glb"),
     ("broken_capital", "pockets/prop_broken_capital.glb"),
+    ("moot_table", "pockets/prop_moot_table.glb"),
+    ("scarecrow_feather", "pockets/prop_scarecrow_feather.glb"),
+    ("scarecrow_sleeper", "pockets/prop_scarecrow_sleeper.glb"),
+    ("scarecrow_listener", "pockets/prop_scarecrow_listener.glb"),
+    ("great_tun", "pockets/prop_great_tun.glb"),
+    ("tun_lid", "pockets/prop_tun_lid.glb"),
     ("stake_palisade", "camps/prop_stake_palisade.glb"),
     ("firewood_heap", "camps/prop_firewood_heap.glb"),
     ("pelt", "camps/prop_pelt.glb"),
@@ -421,6 +427,7 @@ pub struct PocketAssets {
     charred_stump: Vec<PreparedLod>,
     rot_snag: Vec<PreparedLod>,
     dark_canopy_tree: Vec<PreparedLod>,
+    old_oak: Vec<PreparedLod>,
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
     star_glass_snag: Vec<PreparedLod>,
@@ -676,6 +683,15 @@ impl PocketAssets {
         .map(|t| prepare_tree_lod(t, 65.0, 160.0, 460.0))
         .collect();
 
+        // One broad oak alone in a field: mossy, in full leaf.
+        let old_oak = build_all(&[65u32, 52], |&v| {
+            let decay = Decay { moss: 0.5, lichen: 0.5, ..Decay::default() };
+            tree_model_decayed(TreeSpecies::Oak, v, &decay)
+        })?
+        .into_iter()
+        .map(|t| prepare_tree_lod(t, 80.0, 200.0, 600.0))
+        .collect();
+
         let mossy_log = build_all(
             &[(TreeSpecies::Oak, 0u32), (TreeSpecies::Pine, 1)],
             |&(sp, k)| deadwood_model_mossy(sp, k + 2, true, 1.0),
@@ -736,6 +752,7 @@ impl PocketAssets {
             charred_stump,
             rot_snag,
             dark_canopy_tree,
+            old_oak,
             mossy_log,
             mossy_stump,
             star_glass_snag,
@@ -775,6 +792,7 @@ impl PocketAssets {
             "charred_stump" => &self.charred_stump,
             "rot_snag" => &self.rot_snag,
             "dark_canopy_tree" => &self.dark_canopy_tree,
+            "old_oak" => &self.old_oak,
             "mossy_log" => &self.mossy_log,
             "mossy_stump" => &self.mossy_stump,
             "star_glass_snag" => &self.star_glass_snag,
@@ -1866,6 +1884,7 @@ pub const LOD_FAMILIES: &[&str] = &[
     "charred_stump",
     "rot_snag",
     "dark_canopy_tree",
+    "old_oak",
     "mossy_log",
     "mossy_stump",
     "star_glass_snag",

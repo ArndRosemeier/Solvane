@@ -10,6 +10,14 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 const DEFAULT_SIDE: u32 = 512;
+/// Models that keep larger maps. The Great Tun of Brambleford Vale is a cask of
+/// 4.6 m that one stands in: at 512 its staves blur into one another two steps
+/// away. 9 MB more, only while somebody is near it.
+const LARGER: &[(&str, u32)] = &[("prop_great_tun.glb", 1024)];
+
+fn side(path: &Path) -> u32 {
+    LARGER.iter().find(|(file, _)| path.ends_with(file)).map_or(DEFAULT_SIDE, |(_, side)| *side)
+}
 
 /// The texture set in `dir`. Its pictures are read once in a run: dozens of
 /// things are cut from the same stone, and reading one takes far longer than
@@ -42,7 +50,7 @@ pub(crate) fn mesh(path: impl AsRef<Path>, root: &Path) -> EngineResult<Mesh> {
 pub(crate) fn scene(path: &Path, root: &Path) -> EngineResult<ModelScene> {
     let mut scene = Model::load_scene_with(path, root, &EngineLimits::default())?;
     for part in &mut scene.parts {
-        part.limit_texture_size(DEFAULT_SIDE);
+        part.limit_texture_size(side(path));
     }
     Ok(scene)
 }

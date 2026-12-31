@@ -22,9 +22,19 @@ Everybody comes alone or in twos.
 - **Something big, now and then** (`great`): Old Wallop, a boar as big as a cart, by day; nine hedges walking in a row by night; a
   sow with eight piglets in the morning.
 
+## Two sights
+
+- **The Scarecrow Moot** (north of the village, x 540, z -1962): in the corner of a field, seven scarecrows sit round a long table with a lamp on
+  it. One sleeps, one listens. There is one seat left. No farm knows who put them there. At night somebody else may be sitting beside the hedge.
+- **The Great Tun** (east, x 1064, z -1945): a cider cask as big as a cottage that rolled away from its cart and stopped at an oak. The lid is out and
+  one can walk in; boars, cutpurses or a lynx may have had the same idea.
+
+Both are pockets with something to read and 40 XP, both change hands, and `straw_feet`, an easy trail of something light that was dragged, ends at the Moot.
+Pictures to aim for: `calibration/brambleford_wild/`.
+
 ## What sharp eyes find
 
-A pit by some Redjaw camps, and five trails: drag marks of roots to a sleeping briar thicket, trodden windfalls to a boar lair (both easy), Tuskmother
+A pit by some Redjaw camps, and six trails: straw feet to the Moot, drag marks of roots to a sleeping briar thicket, trodden windfalls to a boar lair (both easy), Tuskmother
 Brindle's way, the way of Silent Moll, and coins somebody lost on the way to where they buried the cider press's money.
 
 ## Measured (`tools/region_walk.py`, 20 walks)

@@ -2948,6 +2948,8 @@
       ],
       "note": "Thorn-wood sprite that waits still as a bush in thickets and the Briar-Hollow, then lashes out (bible c05)."
     },
+    {"id": "briar_sapling", "name": "Briar sapling", "family": "treant", "levels": [5, 10], "rank": "minion", "where": ["brambleford_vale"], "note": "A hedge in its first winter. Practises standing still beside a grown one, and is bad at it."},
+    {"id": "sprite_whisperer", "name": "Whispering sprite", "family": "treant", "levels": [5, 9], "rank": "minion", "where": ["brambleford_vale"], "note": "Always has something to say about you to the other one."},
     {
       "id": "forest_spider",
       "name": "Pineward forest spider",
