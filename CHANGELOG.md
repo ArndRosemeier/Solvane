@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The trades of enemies are fairer: the healer no longer outlasts a class that keeps its distance, the brawler's hook reaches
-  12 m, so whoever stays farther off is safe from it, and those who cast from afar hit less hard. Still nobody in the game
-  has a trade.
-
 ## 1.119 (2026-12-31)
 
 - Groundwork for the new dungeons: a den can have a crew that acts together. Pairs walk their rounds and come home to rest, and
