@@ -443,7 +443,8 @@ mod tests {
 
     #[test]
     fn a_shut_door_is_walked_round_where_there_is_another_way() {
-        let w = warren("low_shift");
+        // A small cave of the tests' own: the game's places grow.
+        let w = Warren::load(&solvane_base::repo::root().join("areas/tests/fixtures"), "small_cave").unwrap();
         let ways = Ways::of(&w);
         let far = |i: &usize| dist(ways.points[*i], ways.ways_in[0].0.at);
         let end = (0..ways.points.len()).max_by(|a, b| far(a).total_cmp(&far(b))).unwrap();

@@ -57,6 +57,10 @@ pub struct DungeonDef {
     /// of the Athenaeum or a road.
     #[serde(default)]
     pub realm: bool,
+    /// A small place, a starter's den or a gallery of a town: no picture of
+    /// it hangs in the Athenaeum, whose 32 bays are full.
+    #[serde(default)]
+    pub small: bool,
     pub wings: Vec<WingDef>,
 }
 

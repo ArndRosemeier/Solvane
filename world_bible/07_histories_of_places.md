@@ -921,6 +921,17 @@ Those doors are open now. The nine embassies on the Circle each keep a gate that
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
 
+### Boiler Sink {#boiler_sink}
+*A Cartel pumping house west of Salvage Beach · sunk in 571 AS, out of fire since 604 AS*
+
+The Cartels dug Boiler Sink to drain their beach. They lowered one great boiler down the hole in halves, riveted it together at the bottom and set an engine beside it, and for thirty-three years the two of them pumped the sea out of the salvage and the sea came back in. Nobody had asked where the water would go. The books call this a steady demand.
+
+She stopped on the ninth of Mistrise in 604 AS, at the ninth bell. The night shift let the fire die and lay down in the bunk room. At the tenth bell the boiler breathed in. The men on that shift were not fanciful, and one of them wrote it down in those words. They walled up the room, went up into the rain and told the owners that the grate had cracked. The owners stopped their wages for the grate.
+
+This year two sparks got out of a kiln in town and went looking for somewhere warm. They found a cold firebox and saw to it. So the boiler is hot again, with nobody to mind her, and she blows off through every valve that still opens. The rats came for the warmth and grew, and the largest, whom the salvagers call Mother Scald, has the stokers' room to herself. A pit boss came for the steam, which he sells in jars. I am told that it is cold by the time you get it home.
+
+> I asked the Boilerwrights' Guild whether a boiler can breathe in. They said certainly not. Then they asked me which one.
+
 ### Isaura Weld, Painter to the Athenaeum {#isaura_weld}
 *A dyer's daughter of Ashbury · fifty canvases for the Grand Athenaeum, 604 AS to 611 AS*
 
@@ -1212,7 +1223,7 @@ Today Vael-Root is the heart of the Verdant Compact, peaceful and stubborn. Its 
 
 > Our surveyor drew the bridges of Vael-Root in summer. When he came back the trees had grown, and the ropes needed letting out again. A map with a birthday! I have it framed.
 
-### Khaz-Dûrn {#khaz_durn places=iron_gate}
+### Khaz-Dûrn {#khaz_durn places=iron_gate,low_shift}
 *Dwarf capital in the Ironspine · its first vaults cut about 7,300 BS · a Concord founder in 3,200 BS*
 
 The dwarves were tempered by Vaelor from living ore and hearth-fire beneath the mountain spines, and they began cutting the vaults of Khaz-Dûrn into the flank of Mount Ironspine almost as soon as they woke, around 7,300 BS. The dwarves date the city's founding to the striking of the first forge, the Founders' Fire, which they say has burned in the deep halls ever since. The two stone kings who flank the Great Gate are the Founders, Durn and Khaz, a married pair; the dwarves are mildly annoyed that every other people assumes they were brothers.
@@ -1223,7 +1234,7 @@ When the Sundering came, Khaz-Dûrn did what dwarves do. It shut the door. The G
 
 The closed gates are also why there is a mine in the great hall. In the sixtieth year of the shutting the outer shafts lay beyond the doors and the forges were going hungry, so the smiths took their picks to the side wall of their own hall, behind the anvil, where the masons had always said there was only good plain rock. There was iron as thick as a man is tall, and gold beside it. They call it the Indoor Seam. The gates have been open for five hundred years, and nobody has suggested putting the wall back.
 
-The rails beside the ore bucket still lead down to the sorting floor of the Low Shift. Six hands work there. Lately, whenever the lamp keeper gives them six lamps, he gets seven back. The little seventh lamp is beautifully mended with bits of copper wire, and its wick smells of rat fat. The keeper has put a seventh pay packet on the books. He says a good repair is worth a wage. The watch would like a word with him. It is busy at the moment. Goblins have come up through the lower galleries, taken the lamps off their pegs and moved into the pay office, where one of them, a certain Dross, has opened books of his own. Nobody on them has been paid yet. The six hands sit in the hall and wait, and the chandler, who has seen three owners of this mine go bankrupt, sells rope to both sides.
+The rails beside the ore bucket still lead down to the sorting floor of the Low Shift. Six hands work there. Lately, whenever the lamp keeper gives them six lamps, he gets seven back. The little seventh lamp is beautifully mended with bits of copper wire, and its wick smells of rat fat. The keeper has put a seventh pay packet on the books. He says a good repair is worth a wage. The watch would like a word with him. It is busy at the moment. Goblins have come up through the lower galleries, taken the lamps off their pegs and moved into the pay office, where one of them, who signs as Paymaster Dross, has opened books of its own. Nobody on them has been paid yet. The six hands sit in the hall and wait, and the chandler, who has seen three owners of this mine go bankrupt, sells rope to both sides.
 
 Khaz-Dûrn today is the bastion of the east: staunch ally of Valenport and Sylvaris, bitter enemy of orcs, goblins and umbrals, and the uneasy partner of the Under-Roots Accord, which it signed in 489 AS with an expression the Accord's scribe described as "like a man swallowing a bolt".
 

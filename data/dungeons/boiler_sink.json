@@ -1,10 +1,14 @@
 {
  "id": "boiler_sink",
- "lining": "cold_slag",
+ "lining": "dwarf_forge",
  "name": "Boiler Sink",
  "place": "cinderwick",
  "seed": 1537,
- "hollow": {"theme": "mine", "level": 3, "yaw_deg": 280.0},
+ "hollow": {
+  "theme": "mine",
+  "level": 3,
+  "yaw_deg": 280.0
+ },
  "build": {
   "room": {"plan": "box", "roof": "gable", "spring": 0.4, "steps": 3, "ribs": 0},
   "way": {"section": "trapeze"},
@@ -102,10 +106,10 @@
     [-2048.1013, 14.328846, 3753.4128],
     [-2051.4358, 14.328846, 3747.7634]
    ],
-   "width_m": 8.892528,
-   "height_m": 8.12579,
-   "widths": [8.852219, 8.852219, 8.698075, 7.347136, 4.840515, 5.773034, 8.273194, 8.892528, 8.479563, 7.7895412, 7.7895412],
-   "heights": [8.08262, 8.08262, 7.971793, 7.353315, 6.9307957, 7.184913, 7.826571, 8.12579, 7.742163, 7.1121235, 7.1121235]
+   "width_m": 5.4,
+   "height_m": 6.0,
+   "widths": [5.2, 5.2, 5.0, 4.8, 4.6, 4.8, 5.2, 5.4, 5.2, 5.2, 5.2],
+   "heights": [6.0, 6.0, 5.8, 5.6, 5.4, 5.6, 5.8, 6.0, 5.8, 5.8, 5.8]
   },
   {
    "id": "link_2",
@@ -155,6 +159,207 @@
    "height_m": 7.2203026,
    "widths": [5.750292, 5.750292, 5.831044, 5.6814837, 5.381888, 5.094449, 5.011857, 5.5595293, 7.5394125, 9.449544, 8.279734, 6.347132, 5.554883, 5.1914506, 5.1914506],
    "heights": [5.6746664, 5.6746664, 5.7543573, 5.6067634, 5.3110976, 5.026723, 4.925165, 5.2437057, 6.273802, 7.2203026, 6.855204, 5.968171, 5.456308, 5.122325, 5.122325]
+  },
+  {"id": "boiler_hall", "kind": "chamber", "at": [-2064.0, 14.0, 3782.0], "size": [10.5, 11.5, 14.0], "yaw_deg": 0.0, "pillars": [], "lobes": []},
+  {"id": "strongroom", "kind": "chamber", "at": [-2034.0, 16.7, 3842.5], "size": [3.6, 4.6, 3.6], "yaw_deg": 20.0, "pillars": [], "lobes": []},
+  {"id": "stokers_bunk", "kind": "chamber", "at": [-2073.5, 14.4, 3741.5], "size": [4.4, 4.8, 4.0], "yaw_deg": 95.0, "pillars": [], "lobes": []},
+  {
+   "id": "link_4",
+   "kind": "tunnel",
+   "points": [[-2031.3501, 14.697401, 3781.7944], [-2039.5, 14.6, 3786.5], [-2046.5, 14.3, 3787.0], [-2053.0, 14.0, 3785.5], [-2064.0, 14.0, 3782.0]],
+   "width_m": 5.0,
+   "height_m": 5.6,
+   "widths": [4.4, 4.4, 4.6, 5.0, 5.0],
+   "heights": [4.8, 4.8, 5.0, 5.6, 5.6]
+  },
+  {
+   "id": "link_5",
+   "kind": "tunnel",
+   "points": [[-2064.0, 14.0, 3782.0], [-2074.5, 14.0, 3787.5], [-2081.0, 14.4, 3792.0], [-2086.5, 15.0, 3799.0], [-2086.701, 15.376339, 3809.8364]],
+   "width_m": 5.4,
+   "height_m": 6.0,
+   "widths": [5.4, 5.4, 4.8, 4.8, 5.0],
+   "heights": [6.0, 6.0, 5.2, 5.0, 5.0]
+  },
+  {
+   "id": "link_6",
+   "kind": "tunnel",
+   "points": [[-2064.0, 14.0, 3782.0], [-2061.5, 14.0, 3767.5], [-2059.5, 14.2, 3760.5], [-2055.0, 14.328846, 3753.5], [-2051.4358, 14.328846, 3747.7634]],
+   "width_m": 4.8,
+   "height_m": 5.4,
+   "widths": [4.8, 4.8, 4.4, 4.6, 4.6],
+   "heights": [5.4, 5.4, 5.0, 5.0, 5.0]
+  },
+  {
+   "id": "counters_way",
+   "kind": "tunnel",
+   "points": [[-2034.6974, 16.811092, 3819.6445], [-2032.5, 16.8, 3830.5], [-2034.0, 16.7, 3842.5]],
+   "width_m": 4.0,
+   "height_m": 4.5,
+   "widths": [4.0, 4.0, 4.0],
+   "heights": [4.5, 4.5, 4.5]
+  },
+  {
+   "id": "counters_way_back",
+   "kind": "tunnel",
+   "points": [[-2034.0, 16.7, 3842.5], [-2041.5, 16.7, 3846.5], [-2047.5, 16.654968, 3847.5], [-2058.066, 16.654968, 3865.7878]],
+   "width_m": 4.0,
+   "height_m": 4.5,
+   "widths": [4.0, 4.0, 4.0, 4.0],
+   "heights": [4.5, 4.5, 4.5, 4.5]
+  },
+  {
+   "id": "stokers_way",
+   "kind": "tunnel",
+   "points": [[-2051.4358, 14.328846, 3747.7634], [-2061.0, 14.35, 3745.5], [-2067.0, 14.4, 3743.0], [-2073.5, 14.4, 3741.5]],
+   "width_m": 4.0,
+   "height_m": 4.5,
+   "widths": [4.0, 4.0, 4.0, 4.0],
+   "heights": [4.5, 4.5, 4.5, 4.5]
   }
+ ],
+ "fittings": [
+  {
+   "kind": "mark",
+   "id": "sink_rule_board",
+   "at": [-2029.5, 16.81, 3824.04],
+   "yaw": 126,
+   "label": "Read the works board",
+   "name": "Works board · KEEP OFF THE GRATES. She blows on every stroke. She hisses first. That is all the warning you are paid for.",
+   "on": "board"
+  },
+  {
+   "kind": "vent",
+   "id": "sink_valve_landing",
+   "at": [-2037.3, 16.81, 3822.24],
+   "radius": 1.7,
+   "period": 9.0,
+   "damage": 4.0,
+   "foes": 11.0,
+   "of": "steam",
+   "refuge": [-2033.7, 16.81, 3819.64]
+  },
+  {
+   "kind": "vent",
+   "id": "sink_valve_east",
+   "at": [-2059.0, 14.0, 3782.8],
+   "radius": 2.2,
+   "period": 9.0,
+   "damage": 6.0,
+   "foes": 11.0,
+   "of": "steam",
+   "refuge": [-2055.2, 14.0, 3782.8]
+  },
+  {
+   "kind": "vent",
+   "id": "sink_valve_west",
+   "at": [-2069.0, 14.0, 3779.2],
+   "radius": 2.2,
+   "period": 9.0,
+   "damage": 6.0,
+   "foes": 11.0,
+   "of": "steam",
+   "refuge": [-2072.8, 14.0, 3779.2]
+  },
+  {
+   "kind": "vent",
+   "id": "sink_valve_south",
+   "at": [-2064.8, 14.0, 3772.4],
+   "radius": 2.1,
+   "period": 9.0,
+   "damage": 6.0,
+   "foes": 11.0,
+   "of": "steam",
+   "refuge": [-2061.0, 14.0, 3772.4]
+  },
+  {
+   "kind": "vent",
+   "id": "sink_valve_stokers",
+   "at": [-2047.24, 14.33, 3745.36],
+   "radius": 1.8,
+   "period": 9.0,
+   "damage": 6.0,
+   "foes": 11.0,
+   "of": "steam",
+   "refuge": [-2051.44, 14.33, 3747.76]
+  },
+  {
+   "kind": "vent",
+   "id": "sink_valve_counter",
+   "at": [-2061.87, 16.65, 3869.39],
+   "radius": 2.2,
+   "period": 9.0,
+   "damage": 6.0,
+   "foes": 11.0,
+   "of": "steam",
+   "refuge": [-2058.07, 16.65, 3865.79]
+  },
+  {
+   "kind": "mark",
+   "id": "sink_gauge_slate",
+   "at": [-2059.4, 14.0, 3789.4],
+   "yaw": 20,
+   "label": "Read the slate by the gauges",
+   "name": "Slate by the gauges · Fire out: 9 Mistrise 604. Pressure: none. Under it, in fresh chalk: Pressure: LOTS. Fire: two, and they bite.",
+   "on": "barrel"
+  },
+  {
+   "kind": "door",
+   "id": "sink_counter_door",
+   "at": [-2064.25, 16.655, 3856.3],
+   "yaw": -141.5,
+   "name": "Counting-house door",
+   "opens": "hand",
+   "look": "planks",
+   "open": "Try the door marked STAFF AND PAYING BREATHERS",
+   "says": "It opens without a sound. Somebody oils it, and it is not the rats.",
+   "close": "Shut the counting-house door",
+   "used_by": ["boiler_sink_guardian"]
+  },
+  {
+   "kind": "mark",
+   "id": "sink_price_list",
+   "at": [-2056.47, 16.65, 3861.59],
+   "yaw": -150,
+   "label": "Read the price list",
+   "name": "Price list · One breath: 1 copper. Warm hands: 2. Warm both: ask. Rats: not for sale. They are cheaper than a watchman and nobody has to thank them.",
+   "on": "crate"
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "sink_counters_wall",
+   "at": [-2032.6, 16.8, 3829.9],
+   "yaw": -168.6,
+   "clues": ["footprints", "scratches"],
+   "distance_m": 7,
+   "open": "Push where the boot prints end",
+   "says": "The slag swings on a greased pin. There is a draught behind it that smells of coins.",
+   "close": "Swing the slag back",
+   "used_by": ["boiler_sink_guardian"]
+  },
+  {"kind": "cache", "id": "sink_strongbox", "at": [-2032.8, 16.7, 3844.1], "yaw": 200, "name": "Pennywick’s Rainy Day", "look": "strongbox"},
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "sink_stokers_wall",
+   "at": [-2060.9, 14.35, 3745.53],
+   "yaw": 76.7,
+   "clues": ["draught", "clean_joint"],
+   "distance_m": 6,
+   "open": "Lean on the clean stones",
+   "says": "Dust falls, then the whole patch of wall. Nobody has slept in here for eight years."
+  },
+  {
+   "kind": "mark",
+   "id": "sink_stokers_log",
+   "at": [-2071.9, 14.4, 3740.9],
+   "yaw": 60,
+   "label": "Read the night shift’s log",
+   "name": "Night shift’s log · She stopped at the ninth bell. We let the fire die. At the tenth bell she breathed in. We have walled the door, and we are not telling the owners.",
+   "on": "crate"
+  },
+  {"kind": "cache", "id": "sink_stokers_kitty", "at": [-2075.7, 14.4, 3742.1], "yaw": 80, "name": "The Night Shift’s Kitty", "look": "tin"},
+  {"kind": "cache", "id": "sink_spare_parts", "at": [-2094.75, 15.4, 3795.2], "yaw": 41, "name": "Spare Parts, Mostly Shiny", "look": "crate"}
  ]
 }

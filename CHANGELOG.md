@@ -11,6 +11,56 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   biggest of them, with two ways in. Somebody hid a strong room, and somebody else walled up a gallery. Keel Nine-Nails still
   lives there; he has moved.
 
+## 1.155 (2026-12-31)
+
+- Emberweb Rift near Grom-Vash is a new place (level 5). A tall cleft of black basalt with a crack of melt down its middle,
+  silk slung from wall to wall and a ledge high above the floor. Fire spiders of their own live there: they bite, and the
+  bite smoulders. Some hang under the roof and drop. Their eggs crack, then hatch, until somebody breaks them. Red Whorl
+  sits behind a veil of red silk. When she swells and glows, step back. Two rooms are hidden behind false walls, and one of
+  them opens a second way in.
+- For whoever builds dungeons: `warren_plan` prints the floor of a dungeon as it is carved, a crack of melt can run along any
+  line without burning anybody, a door can be of red silk, and the picture scene for dungeons builds again.
+
+## 1.154 (2026-12-31)
+
+- The Salt Loom near Solkara is a new cave. The pilots spun their sounding line there; now spiders sit under its roof on
+  glittering threads and drop on whoever stands below. It has a rope walk, a great loom of silk with ships' bells in it, a
+  hidden way round the rope walk, and two more hidden rooms.
+- Rath Three-Knots warns you to look up.
+
+## 1.153 (2026-12-31)
+
+- The Underways load again: the size table of the props lacked the things on the ale thieves' table. A fast test looks for that now.
+- The Underways' mechanism tests read the place once and not at every step.
+
+## 1.152 (2026-12-31)
+
+- Boiler Sink, west of Salvage Beach, is made anew. The rats, the sparks and the pit boss now live round a great boiler that
+  somebody has lit again, in a hall of its own with several ways round. The boiler blows off steam through brass valves in the
+  floor: it hisses first, and then it burns whoever stands there, them as well as you. There is a mother of rats in the
+  warmest corner, a counting house behind a door, and two rooms that nobody shows you. Boro's errand and the Second Stroke
+  are where they were.
+- Steam is there for every other dungeon too. An enemy who dies in it while he fights you is your kill, with its loot.
+
+## 1.151 (2026-12-31)
+
+- The test of a shut door in a cave is light enough for the server, and the check names a test that took too long last, where
+  its report still shows it.
+
+## 1.150 (2026-12-31)
+
+- The ale thieves under the Cinderwick inn have made themselves at home: a laid table, beds, rugs by the stove, more casks and
+  crates in the workshop and the back store.
+- The check that no kind of door takes over in the dungeons no longer counts hidden pieces of wall, so any place may have several.
+
+## 1.149 (2026-12-31)
+
+- The historian Tivik counts the Low Shift among what is told of Khaz-Dûrn, and the check of the game passes again.
+
+## 1.148 (2026-12-31)
+
+- Nothing changes in the game. A fast test that had grown slow with the Low Shift has a small cave of its own.
+
 ## 1.147 (2026-12-31)
 
 - Nothing changes in the game. The check of quests knows the crews and nests of dungeons, so an errand may lead to one of them.
