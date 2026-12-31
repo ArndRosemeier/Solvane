@@ -16,7 +16,8 @@ they met. Run it before you change a region and after, and compare the two pages
   has forced a fight; it lasts as long as `data/region_walk.json` says and counts who joins it.
   In thick fog somebody may stand before them unseen (principle 10); such a walk is marked `fog`.
 - **The page** names first the walks that break one of the [principles](PRINCIPLES.md), then gives every walk a line,
-  then lists whom one meets and from how far. The limits are in `data/region_walk.json`.
+  then lists whom one meets and from how far, what lies on the way (pits, snares, vents) and the region's trails with the cunning
+  each asks for. `hidden` counts whoever lies in wait, pits and snares that the walk came within 25 m of. The limits are in `data/region_walk.json`.
 - **All regions:** `python3 tools/region_walk.py all` prints one line for each, about ten minutes on four cores.
 - **Switches:** `--density low|normal|high`, `--class` (a rogue sees farther), `--people` (who is an enemy on an orc
   road), `--level`.

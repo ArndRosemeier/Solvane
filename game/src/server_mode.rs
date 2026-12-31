@@ -96,7 +96,7 @@ pub(super) struct Built {
     pub towns: Arc<solvane_game::towns::MapTowns>,
     pub continent: Arc<Continent>,
     pub looks: CreatureLooks,
-    guidelines: Arc<solvane_areas::overland_cells::OverlandGuidelines>,
+    pub guidelines: Arc<solvane_areas::overland_cells::OverlandGuidelines>,
 }
 
 impl Built {
