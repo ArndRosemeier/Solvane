@@ -149,7 +149,8 @@ pub struct Dressing {
     /// Chambers that get no groups: a set piece or a fight fills them.
     #[serde(default)]
     pub bare: Vec<String>,
-    /// Rooms without fire bowls: something else lights them, or nothing does.
+    /// Rooms without fire bowls and passages without torches: something else lights them, or
+    /// nothing does.
     #[serde(default)]
     pub unlit: BTreeSet<String>,
 }
