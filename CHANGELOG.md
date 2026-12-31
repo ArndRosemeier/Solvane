@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.153 (2026-12-31)
+
+- The Underways load again: the size table of the props lacked the things on the ale thieves' table. A fast test looks for that now.
+- The Underways' mechanism tests read the place once and not at every step.
+
 ## 1.152 (2026-12-31)
 
 - Boiler Sink, west of Salvage Beach, is made anew. The rats, the sparks and the pit boss now live round a great boiler that
