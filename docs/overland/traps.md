@@ -33,7 +33,7 @@ now: they need no change later.
 - Nothing where newcomers hunt (the bands of a start town's ring with creatures up to level 2).
 - A trap lies 40 to 110 m from its camp, on the side people come from: off roads, away from water, walls, rock, caves and other camps, on
   gentle ground.
-- An ambush lies beside a road, 45 m from any other camp. Where the roads have no room it lies beside the straight way from one
+- An ambush lies beside a road that no guards walk, 45 m from any other camp. Where the roads have no room it lies beside the straight way from one
   place to the next.
 
 ## See what came of it

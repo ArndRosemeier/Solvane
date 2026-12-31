@@ -28,7 +28,10 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+pub mod roads;
+pub mod trails;
 pub mod traps;
+use trails::{Trail, TrailRules};
 
 /// The JSON files of a folder, in order; none when there is no such folder.
 fn listed(dir: &Path) -> Result<Vec<PathBuf>, AreaError> {
@@ -83,6 +86,9 @@ pub struct RegionLife {
     pub traps: Vec<traps::TrapLine>,
     #[serde(default)]
     pub ambushes: Vec<traps::AmbushLine>,
+    /// Trails that lead somewhere, for whoever has the eyes for them.
+    #[serde(default)]
+    pub trails: Vec<Trail>,
 }
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
@@ -480,8 +486,12 @@ pub struct LifeData {
     pub habitats: BTreeMap<String, Habitat>,
     /// Who lives at the story pockets.
     pub story: StoryLife,
+    /// What all trails have in common (`data/world/trails.json`).
+    pub trails: TrailRules,
     /// The start towns' rings of low-level life.
     pub starters: StarterRings,
+    /// Who owns the roads, and who walks them.
+    pub roads: roads::Roads,
     /// Mutate only via LifeData::reserve_rare_home. One camp per named slot.
     rare_homes: BTreeMap<String, BTreeMap<String, usize>>,
 }
@@ -564,7 +574,9 @@ impl LifeData {
             kinds,
             habitats,
             story,
+            trails: read(&data.join("world").join("trails.json"))?,
             starters,
+            roads: roads::Roads::load(data, map)?,
             rare_homes: BTreeMap::new(),
         };
         life.check(map)?;
@@ -640,7 +652,7 @@ impl LifeData {
         if !story_why.is_empty() {
             return Err(AreaError(story_why.join("; ")));
         }
-        let mut why = Vec::new();
+        let mut why = self.trail_faults(map);
         for (id, r) in &self.regions {
             why.extend(r.trap_faults(id, self, map));
             for l in &r.life {
@@ -977,6 +989,8 @@ pub struct PlannedCamp {
     /// Out only part of the time: `[every_s, out_s, phase_s]` (a start
     /// town's roamer); `None`: whenever its `active` hours say.
     pub window: Option<[f32; 3]>,
+    /// The part of an owned road its guards keep.
+    pub beat: Option<roads::Beat>,
 }
 
 /// Everything the plan put on the land: the habitat pockets and the camps.
@@ -1268,6 +1282,8 @@ fn plan_camps_scoped(
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies);
     even_out(&mut out, &clashes, levels);
+    // Last: whoever owns a road, the wild has its homes where it had them.
+    out.extend(roads::plan(continent, &life.roads, field, levels, seed)?);
     Ok(LifePlan {
         pockets,
         camps: out,
@@ -1770,6 +1786,7 @@ impl StartRing<'_> {
                 active: vec!["always".into()],
                 starter: true,
                 window: Some([r.every_s, r.out_s, phase]),
+                beat: None,
             });
         }
         Ok(())
@@ -2636,6 +2653,7 @@ pub(crate) fn make(
         active: vec!["always".into()],
         starter: false,
         window: None,
+        beat: None,
     })
 }
 

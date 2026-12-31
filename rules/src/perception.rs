@@ -32,6 +32,17 @@ pub struct CunningRule {
     pub note: String,
 }
 
+/// What it takes to see a trail at all, as shares of the ordinary cunning at
+/// the level of the land it lies on.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TrackRule {
+    pub easy: f32,
+    pub sharp: f32,
+    pub rare: f32,
+    pub note: String,
+}
+
 /// `perception.json`.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -41,6 +52,7 @@ pub struct Perception {
     /// Arm's reach, m: no distance is ever shorter.
     pub reach_m: f32,
     pub reach_note: String,
+    pub tracks: TrackRule,
     /// Metres Sense Traps adds for a trap.
     pub sense_traps_m: f32,
     pub sense_traps_note: String,
@@ -88,6 +100,10 @@ pub struct Sense {
     pub skill: Option<String>,
     /// Whether it works underground.
     pub underground: bool,
+    /// What it adds on the trails of such creatures, as a share of the
+    /// ordinary cunning (times `skill`).
+    #[serde(default)]
+    pub trails: f32,
 }
 
 /// An enemy as far as noticing it goes.
@@ -164,15 +180,34 @@ impl Bodies {
 }
 
 impl Rules {
+    /// How much of `cunning` counts for noticing: all that class, people and
+    /// level give, and a share of what gear and buffs add ([`CunningRule`]).
+    pub fn cunning_counts(&self, class: &str, race: &str, level: u32, cunning: f32) -> Result<f32, LoadError> {
+        let c = &self.perception.cunning;
+        let bare = self.natural_attrs(class, race, level)?[&Attr::Dex];
+        let worn = ((cunning - bare) * c.gear).min(c.gear_most * c.ordinary.at(level as f32));
+        Ok((bare + worn).max(0.0))
+    }
+
+    /// The cunning a trail asks for that is `share` ([`TrackRule`]) on land of `level`.
+    pub fn trail_asks(&self, share: f32, level: u32) -> f32 {
+        share * self.perception.cunning.ordinary.at(level as f32)
+    }
+
+    /// The cunning a tracker brings to a trail of creatures with `tags`: what
+    /// counts for noticing, and the gift of a class that feels such creatures.
+    pub fn tracker(&self, class: &str, race: &str, level: u32, cunning: f32, tags: &[String]) -> Result<f32, LoadError> {
+        let ordinary = self.perception.cunning.ordinary.at(level as f32);
+        let gift = self.best_sense(class, race, level, tags, false, |s| s.trails);
+        Ok(self.cunning_counts(class, race, level, cunning)? + gift * ordinary)
+    }
+
     /// The eyes of a `class` and `race` at `level` whose cunning is `cunning`
     /// in all (class, people, gear, buffs), with Sense Traps up or not.
     pub fn eyes(&self, class: &str, race: &str, level: u32, cunning: f32, senses_traps: bool) -> Result<Eyes, LoadError> {
         let p = &self.perception;
         let c = &p.cunning;
-        let bare = self.natural_attrs(class, race, level)?[&Attr::Dex];
-        let ordinary = c.ordinary.at(level as f32);
-        let worn = ((cunning - bare) * c.gear).min(c.gear_most * ordinary);
-        let share = (bare + worn).max(0.0) / ordinary;
+        let share = self.cunning_counts(class, race, level, cunning)? / c.ordinary.at(level as f32);
         let gift = |key: &str| -> Result<f32, LoadError> {
             Ok(self.race(race)?.perks.iter().filter_map(|p| p.values.get(key)).fold(0.0, |sum, v| sum + v))
         };
@@ -222,6 +257,11 @@ impl Rules {
     /// From how far a mob with `tags` is felt by the gifts of `class` at
     /// `level`, m; 0 when none of them feels it.
     pub fn felt_m(&self, class: &str, race: &str, level: u32, tags: &[String], underground: bool) -> f32 {
+        self.best_sense(class, race, level, tags, underground, |s| s.metres)
+    }
+
+    /// The most any gift of `class` at `level` gives for creatures with `tags`, by its skill.
+    fn best_sense(&self, class: &str, race: &str, level: u32, tags: &[String], underground: bool, gives: fn(&Sense) -> f32) -> f32 {
         let Ok(cl) = self.class(class) else { return 0.0 };
         let has = |id: &str| {
             cl.utilities.iter().any(|u| u.id == id && u.level <= level)
@@ -233,7 +273,7 @@ impl Rules {
             })
             .map(|(_, s)| {
                 let skill = s.skill.as_ref().map_or(Ok(1.0), |k| self.skill(class, race, k));
-                s.metres * skill.unwrap_or(0.0)
+                gives(s) * skill.unwrap_or(0.0)
             })
             .fold(0.0, f32::max)
     }
@@ -261,6 +301,10 @@ impl Rules {
             && c.gear >= 0.0
             && c.gear_most >= 0.0
             && p.reach_m > 0.0
+            && 0.0 < p.tracks.easy
+            && p.tracks.easy < p.tracks.sharp
+            && p.tracks.sharp < p.tracks.rare
+            && p.senses.values().all(|s| s.trails >= 0.0)
             && p.sense_traps_m >= 0.0;
         if !ok {
             return Err(LoadError("perception.json: a number is out of its range (low <= 1 <= high, the rest not negative)".into()));
@@ -298,6 +342,31 @@ mod tests {
             assert!(far > 2.0 * r.apparent_m(8.0, Apparent::Secret, &brute));
         }
         assert_eq!(r.apparent_m(8.0, Apparent::Secret, &Eyes::default()), 8.0);
+    }
+
+    /// The three steps of a trail against what each class brings (`--nocapture` prints it).
+    #[test]
+    fn a_thief_reads_at_ten_what_a_warrior_reads_at_thirty() {
+        let r = test_rules();
+        let t = &r.perception.tracks;
+        let bare = |class: &str, level| r.natural_attrs(class, "human", level).unwrap()[&Attr::Dex];
+        let sees = |class: &str, level, share: f32, land| r.tracker(class, "human", level, bare(class, level), &[]).unwrap() >= r.trail_asks(share, land);
+        for level in [5, 20, 50] {
+            let mut all: Vec<_> = r.classes.keys().map(|c| (bare(c, level), c.as_str())).collect();
+            all.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let asks = [t.easy, t.sharp, t.rare].map(|s| r.trail_asks(s, level).round());
+            println!("level {level}: {:?} to {:?}; trails ask {asks:?}", all[0], all[all.len() - 1]);
+        }
+        for land in [5, 10, 20, 40] {
+            assert!(sees("rogue", land + 1, t.rare, land) && !sees("monk", land, t.rare, land) && !sees("bard", land, t.sharp, land));
+            assert!(sees("monk", land, t.sharp, land) && sees("warrior", land, t.easy, land) && !sees("paladin", land, t.easy, land));
+        }
+        assert!(sees("rogue", 10, t.rare, 10) && sees("warrior", 30, t.rare, 10) && !sees("warrior", 25, t.rare, 10));
+        // A tracker's gift lifts it a step, for its own kind of quarry only.
+        let of = |class: &str, tag: &str| r.tracker(class, "human", 12, bare(class, 12), &[tag.to_string()]).unwrap();
+        let sharp = r.trail_asks(t.sharp, 12);
+        assert!(of("druid", "animal") >= sharp && of("druid", "undead") < sharp);
+        assert!(of("ranger", "humanoid") > of("ranger", "undead"));
     }
 
     #[test]

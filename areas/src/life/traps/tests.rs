@@ -39,7 +39,8 @@ fn downs(region: &str) -> (Continent, LifeData) {
 }
 
 fn planned(region: &str) -> Result<(Continent, crate::life::LifePlan), AreaError> {
-    let (c, life) = downs(region);
+    let (c, mut life) = downs(region);
+    life.roads.roads = serde_json::from_str(r#"{ "r": { "stretches": [{ "owner": "nobody" }] } }"#).unwrap();
     let why = life.regions["downs"].trap_faults("downs", &life, &c.map);
     if !why.is_empty() {
         return Err(AreaError(why.join("; ")));

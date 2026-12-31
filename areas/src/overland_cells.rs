@@ -513,6 +513,7 @@ mod tests {
                 pack_slope: None,
                 traps: vec![],
                 ambushes: vec![],
+                trails: vec![],
             },
         );
         let field = LevelField::new(&continent.map, &life);

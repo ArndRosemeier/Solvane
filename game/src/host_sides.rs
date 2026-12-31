@@ -330,4 +330,4 @@ impl Host {
 
 #[cfg(test)]
 #[path = "host_sides_tests.rs"]
-mod tests;
+pub(super) mod tests;

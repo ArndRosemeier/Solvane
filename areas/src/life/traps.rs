@@ -411,6 +411,10 @@ impl Hider<'_> {
         if c.road_at(at[0], at[1]).is_some_and(|r| r.distance < r.width_m * 0.5 + 3.) {
             return Err("on another road".into());
         }
+        let roads = &self.life.roads;
+        if roads.owner_at(c, at).is_some_and(|o| roads.owners.get(o).is_some_and(|o| o.guards.is_some())) {
+            return Err("guards walk that road".into());
+        }
         self.apart(at)?;
         if self.camps.iter().any(|o| dist(o.at, at) < AMBUSH_ALONE_M) {
             return Err(format!("somebody else lives within {AMBUSH_ALONE_M} m"));

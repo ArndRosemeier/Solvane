@@ -8,6 +8,24 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Two robbers now wait by the way from Cinderwick to the Contraband Cove. This is the first piece of a larger one: pits and ambushes in the open land. For now they still stand where everybody can see them.
 - For makers: a region's file can ask for `traps` (pits and snares with the camp that owns them) and `ambushes` (`docs/overland/traps.md`). The planner keeps them few, far apart, off the roads and away from newcomers.
 
+## 1.293 (2026-12-31)
+
+- Two roads outside Cinderwick have guards: a pair from the Trade Cartels walks the Salvage Road down to the beach, another the
+  Brine Run past the Penny Springs. They cut down every monster and outlaw that comes near the road, let you be as long as the
+  cartels have nothing against you, and are really under way, so you meet them somewhere else each time.
+- For makers: every road of the world says who owns which part of it (`data/world/veridia/roads.json`). An owner gets guards on
+  all its roads by naming the two of a pair there.
+
+## 1.292 (2026-12-31)
+
+- Beasts of the open land live off each other. Now and then, where you can see it, one goes for its prey: a stray dog for a wharf rat outside Cinderwick, a harpy for a crab, a wolf for a boar. It feeds on what it brought down, with its head low, and notices you late. A carcass draws the next beast that is about, and so does what you killed, sometimes. Whoever takes a beast's prey has the beast.
+
+## 1.291 (2026-12-31)
+
+- For makers: a region's file can hold trails (`trails`, docs/overland/trails.md): who went by, how many, what prints they leave,
+  how much cunning it takes to see them, and where they lead. The files are checked, the way over the land and the hours a trail
+  lies there are worked out, and the first one is written, near Contraband Cove. Nothing of it is seen in the game yet.
+
 ## 1.290 (2026-12-31)
 
 - For makers: in the open land something big comes by now and then, never the same and never on a fixed round, instead of one big beast per region.

@@ -18,5 +18,9 @@
   "way": "ambush",
   "active": [
     "day"
+  ],
+  "prey": [
+    "red_deer_hind",
+    "razorback_boar"
   ]
 }

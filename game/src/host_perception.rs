@@ -182,7 +182,7 @@ impl Host {
             return Self::hang_notice(m, far, self.rules.aggro_radius(&plain));
         }
         // What it is doing in its camp: a sleeper notices late.
-        far * self.life_aggro_mult(m) * self.crew_notice_mult(m)
+        far * self.life_aggro_mult(m) * self.crew_notice_mult(m) * self.meal_notice(m)
     }
 }
 
