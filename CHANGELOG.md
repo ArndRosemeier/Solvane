@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Groundwork for the new dungeons: a pack can call out on its way home. Wolves howl and gnolls whoop from where they really
-  are, so whoever is in their den hears them coming. What one reads of animals that act together fits animals: they pick up
-  a trail and lose it again. No dungeon has such a pack yet.
-
 ## 1.127 (2026-12-31)
 
 - Groundwork for the new dungeons: nests, egg sacs and graves. Whoever comes near one, or makes a noise, wakes it, and what
