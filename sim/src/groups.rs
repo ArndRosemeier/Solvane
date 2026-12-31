@@ -19,9 +19,10 @@ pub struct Options {
     each_trade: bool,
     run: Option<f32>,
     dungeon: Option<String>,
+    region: Option<String>,
 }
 
-const NAMES: [&str; 9] = ["--foes", "--every", "--with", "--hands", "--focus", "--creature", "--trade", "--run", "--dungeon"];
+const NAMES: [&str; 10] = ["--foes", "--every", "--with", "--hands", "--focus", "--creature", "--trade", "--run", "--dungeon", "--region"];
 
 impl Options {
     pub fn takes(&self, name: &str) -> bool {
@@ -30,7 +31,7 @@ impl Options {
 
     /// Whether the command line asked for a group.
     pub fn asked(&self) -> bool {
-        self.foes.is_some() || !self.creatures.is_empty() || !self.trades.is_empty() || self.each_trade || self.dungeon.is_some()
+        self.foes.is_some() || !self.creatures.is_empty() || !self.trades.is_empty() || self.each_trade || self.dungeon.is_some() || self.region.is_some()
     }
 
     pub fn ask_each_trade(&mut self) {
@@ -60,6 +61,7 @@ impl Options {
             "--creature" => self.creatures.push(v.into()),
             "--trade" => self.trades = v.split(',').map(str::to_string).collect(),
             "--dungeon" => self.dungeon = Some(v.into()),
+            "--region" => self.region = Some(v.into()),
             "--run" => self.run = Some(v.parse().ok().filter(|s| (0.0..=1.0).contains(s)).ok_or_else(|| bad("a share from 0 to 1"))?),
             _ => unreachable!("`takes` knows the names"),
         }
@@ -199,7 +201,10 @@ impl Args {
 /// `level`: of the player, when the command line gives one.
 pub fn run(rules: &Rules, args: &Args, level: Option<u32>, started: Instant) -> Result<(), String> {
     if let Some(id) = &args.group.dungeon {
-        return crate::dungeon::check(rules, args, id, level, started);
+        return crate::dungeon::check(rules, args, id, crate::dungeon::fights(rules, &args.data, id)?, level, started);
+    }
+    if let Some(id) = &args.group.region {
+        return crate::dungeon::check(rules, args, id, crate::region::fights(rules, &args.data, id)?, level, started);
     }
     let sim = Simulation::load(&args.data).map_err(|e| e.to_string())?;
     if args.group.each_trade {

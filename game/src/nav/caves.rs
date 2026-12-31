@@ -653,17 +653,21 @@ impl CaveMap {
         let c = cell_of(p[0], p[2]);
         // Who climbs out of the water is still at its height where the map is on the bank already.
         let bank = || {
+            self.floors_at(c).next()?;
             let water = round(c, 2).find_map(|c| self.floors_at(c).find(|f| self.floors[*f as usize].on.swims && (p[1] - 0.5..p[1] + BANK_M).contains(&y(f))))?;
             self.floors_at(c).find(|f| (0.0..BANK_M + STEP_M).contains(&(y(f) - y(&water))))
         };
         on(c).or_else(bank).or_else(|| {
-            let tiles = [-cells, cells].map(|r| [c[0] + r, c[1] + r].map(|v| v.div_euclid(TILE)));
-            let mut tiles = (tiles[0][0]..=tiles[1][0]).flat_map(|i| (tiles[0][1]..=tiles[1][1]).map(move |j| [i, j]));
-            let any = tiles.any(|at| {
-                self.tile_at(at).is_some_and(|t| self.tiles[t].low <= p[1] + UNDER_M && self.tiles[t].high >= p[1] - OVER_M)
-            });
-            any.then(|| round(c, cells).find_map(on)).flatten()
+            self.floors_between(c, cells, [p[1] - OVER_M, p[1] + UNDER_M]).then(|| round(c, cells).find_map(on)).flatten()
         })
+    }
+
+    /// Whether a floor may lie this high up to `cells` from the column `c`. Every walker of the
+    /// open land asks every map this every frame, so ask before looking at each column.
+    fn floors_between(&self, c: [i32; 2], cells: i32, [low, high]: [f32; 2]) -> bool {
+        let tiles = [-cells, cells].map(|r| [c[0] + r, c[1] + r].map(|v| v.div_euclid(TILE)));
+        let mut tiles = (tiles[0][0]..=tiles[1][0]).flat_map(|i| (tiles[0][1]..=tiles[1][1]).map(move |j| [i, j]));
+        tiles.any(|at| self.tile_at(at).is_some_and(|t| self.tiles[t].low <= high && self.tiles[t].high >= low))
     }
 
     /// Where one swims over a diver at `p`.
@@ -675,7 +679,8 @@ impl CaveMap {
         };
         // (As far as from the middle of a wide pier to its edge.)
         const BESIDE_M: f32 = 5.0;
-        round(cell_of(p[0], p[2]), (BESIDE_M / CELL_M) as i32).find_map(|c| self.floors_at(c).find(above))
+        let (c, cells) = (cell_of(p[0], p[2]), (BESIDE_M / CELL_M) as i32);
+        self.floors_between(c, cells, [p[1], p[1] + DEEP_M]).then(|| round(c, cells).find_map(|c| self.floors_at(c).find(above))).flatten()
     }
 
     /// How many places to stand it knows, and what it takes in memory (bytes).

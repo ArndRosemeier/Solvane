@@ -110,6 +110,7 @@ cargo run --release -p solvane_sim -- --trades --level 8                        
 
 ```text
 cargo run --release -p solvane_sim -- --dungeon cinderwick_under_vaults
+cargo run --release -p solvane_sim -- --region cinderwick   # the same for the groups of a region of the open land: each recipe of its `life` at the region's lowest and highest level, with as few and as many in it as it allows
 ```
 
 **Running away.** `--run 0.4` lets the player run once their health is below 40%, with whatever helps them on the way, back where they came from. An enemy gives up as in the game (`ai.json` `leash`). With `--matrix` each cell says how often they ran, how often that saved them, and after how many metres.
