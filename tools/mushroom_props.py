@@ -23,13 +23,28 @@ AMBER = ((178, 112, 46), (244, 216, 160), (244, 196, 120), (196, 170, 128))
 PALE = ((206, 200, 172), (250, 244, 220), (232, 226, 186), (190, 176, 140))
 
 
-def giant(rng, high, wide, lean, dome):
-    """A tree of a mushroom: `high` to the crown, `wide` across."""
+def warts(f, rng, n, top, up, r, high):
+    """Scraps of the veil on a flat crown. (Without them its middle is too low a box to stop anybody.)"""
+    up = up / np.linalg.norm(up)
+    x = np.cross(up, [0, 0, 1])
+    x /= np.linalg.norm(x)
+    z = np.cross(x, up)
+    for i in range(n):
+        a, t = i * 2.4 + rng.uniform(-0.2, 0.2), 0.62 * math.sqrt((i + 0.3) / n)
+        y = np.interp(t, [0, 0.12, 0.3, 0.5, 0.7], [1, 0.99, 0.93, 0.8, 0.57])
+        size = rng.uniform(0.13, 0.22)
+        at = top + (x * math.cos(a) + z * math.sin(a)) * t * r + up * (y * high - 0.03)
+        f.cap(rng, at, size, rng.uniform(0.17, 0.26), 0, up=up, around=7, sag=0.5)
+
+
+def giant(rng, high, wide, lean, dome, scraps=0):
+    """A tree of a mushroom: `high` to the crown, `wide` across, with `scraps` of its veil on top."""
     f = Flesh()
     r, top = wide / 2, np.array([lean, high * (1 - 0.5 * dome), lean * 0.4])
     f.stem((0, -0.35, 0), top + Y * r * 0.12, high * 0.085, high * 0.05, 0, 28, (-lean * 0.7, 0, lean * 0.5), high * 0.07, 22)
     tilt = np.array([lean * 0.08, 1, 0.06])
     f.cap(rng, top, r, high * 0.5 * dome, 0, up=tilt, around=112, sag=0.3)
+    warts(f, rng, scraps, top, tilt, r, high * 0.5 * dome)
     # The torn veil round the stalk, and young ones that share its foot.
     f.cap(rng, np.array([0, high * 0.52, 0]) + top * [0.45, 0, 0.45] + np.array([-lean * 0.6, 0, lean * 0.45]), high * 0.105, high * 0.035, 0, around=36, sag=1.3)
     for i in range(6):
@@ -130,7 +145,7 @@ def write(name, seed, colours, glows, grow, size=512):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     write("lantern_cap_tall", 3, TEAL, 1.6, lambda r: giant(r, 9.4, 7.0, 0.7, 0.42), 1024)
-    write("lantern_cap_broad", 8, DEEP, 1.6, lambda r: giant(r, 6.6, 7.6, -0.5, 0.3), 1024)
+    write("lantern_cap_broad", 8, DEEP, 1.6, lambda r: giant(r, 6.6, 7.6, -0.5, 0.36, 24), 1024)
     write("lantern_cap_bell", 14, TEAL, 1.6, lambda r: giant(r, 4.6, 2.9, 0.3, 0.8), 1024)
     write("cap_ring_blue", 21, DEEP, 1.4, lambda r: ring(r, 13, 0.75, 0.62))
     write("cap_ring_amber", 22, AMBER, 0.4, lambda r: ring(r, 15, 0.85, 0.5))
