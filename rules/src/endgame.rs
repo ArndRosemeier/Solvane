@@ -411,8 +411,8 @@ impl Rules {
     /// a chant that takes time (the ability sweep interrupts it).
     pub(crate) fn validate_training_dummy(&self) -> Result<(), LoadError> {
         let td = &self.mobs.training_dummy;
-        if let Some(id) = self.mobs.sources.kinds.iter().find(|(_, s)| s.hp <= 0.0).map(|(id, _)| id) {
-            return Err(LoadError(format!("mobs.json sources: {id} needs hp above 0")));
+        for (id, source) in &self.mobs.sources.kinds {
+            source.validate().map_err(|why| LoadError(format!("mobs.json sources: {id} {why}")))?;
         }
         if td.hp > 0.0 && (0.0..1.0).contains(&td.resist) && td.chant.cast > 0.0 {
             return Ok(());

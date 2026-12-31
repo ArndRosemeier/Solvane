@@ -20,6 +20,14 @@ CLIPS = {
 }
 
 
+# One that fills a passage only trembles, and falls down where it stands (loose_wall.py).
+WALL = {
+    "Idle": [(0, 1, 1), (3.2, 1, 1)],
+    "Hit": [(0, 1, 1), (0.05, 1.012, 0.99), (0.11, 0.995, 1.004), (0.18, 1.01, 0.992), (0.26, 0.997, 1.002), (0.34, 1, 1)],
+    "Death": [(0, 1, 1), (0.08, 1.03, 0.95), (0.35, 1.05, 0.3), (0.6, 1.08, 0.13)],
+}
+
+
 def read(path):
     raw = path.read_bytes()
     size = struct.unpack("<I", raw[12:16])[0]
@@ -37,7 +45,7 @@ def write(path, gltf, data):
                      + struct.pack("<I4s", len(data), b"BIN\0") + data)
 
 
-def body(gltf, data, name):
+def body(gltf, data, name, clips):
     nodes = [n for n in gltf["nodes"] if "mesh" in n]
     if len(nodes) != 1 or {"translation", "rotation", "scale", "matrix"} & nodes[0].keys():
         raise SystemExit("thing_body: the prop has to be one mesh that lies at its own origin")
@@ -60,7 +68,7 @@ def body(gltf, data, name):
                      {"name": f"{name}_armature", "children": [0, 1]}]
     gltf["scenes"], gltf["scene"] = [{"nodes": [2]}], 0
     gltf["animations"] = []
-    for clip, keys in CLIPS.items():
+    for clip, keys in clips.items():
         at = add("SCALAR", 5126, len(keys), struct.pack(f"<{len(keys)}f", *[k[0] for k in keys]),
                  min=[0.0], max=[float(keys[-1][0])])
         size = add("VEC3", 5126, len(keys), b"".join(struct.pack("<3f", wide, high, wide) for _, wide, high in keys))
@@ -70,7 +78,7 @@ def body(gltf, data, name):
 
 def main(prop, name):
     gltf, data = read(GAME / f"props/{prop}.glb")
-    body(gltf, data, name)
+    body(gltf, data, name, CLIPS)
     write(GAME / f"creatures/{name}.glb", gltf, data)
 
 
