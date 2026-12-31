@@ -50,6 +50,8 @@ pub use secrets::{Clue, Secret, FALSE_WALL_M, STONE_UP_M, WIRE_UP_M, WRITING_UP_
 mod excavation;
 mod flood;
 pub mod melt;
+/// Stones that circle a middle on their beat.
+pub mod orbit;
 mod form;
 mod hollows;
 mod own;

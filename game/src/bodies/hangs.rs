@@ -2,7 +2,8 @@
 //! the right way up and climbs back later. Threads that glitter hang below it, and give its place
 //! away to everybody who looks up. Who has no claws (`ai.json` `hangs.on_a_rope`) hangs from a rope
 //! round its waist, the right way up. A fire eater (`hangs.fire_eaters`) hangs by its feet like a
-//! bat, and cinders fall from its mouth; `lamps_low.rs` turns the lamps down round it. Every seat
+//! bat, and cinders fall from its mouth; `lamps_low.rs` turns the lamps down round it. For some the
+//! roof is the floor (`hangs.upside_down`): nothing holds them there. Every seat
 //! works all of this out for itself from one flag.
 use crate::fx::viewer_m;
 use engine::ease::smoothstep;
@@ -36,14 +37,17 @@ pub enum By {
     Claws,
     Rope,
     Feet,
+    Nothing,
 }
 
 impl By {
     pub fn of(ai: &HangAi, has: impl Fn(&str) -> bool) -> Self {
         if ai.fire_eaters.tags.iter().any(|tag| has(tag)) {
             Self::Feet
-        } else if ai.roped(has) {
+        } else if ai.roped(&has) {
             Self::Rope
+        } else if ai.upside_down.iter().any(|tag| has(tag)) {
+            Self::Nothing
         } else {
             Self::Claws
         }
@@ -86,7 +90,7 @@ impl Threads {
         let (slot, name, code) = match by {
             By::Claws => (&mut self.silk, "roof thread", LOOK),
             By::Feet => (&mut self.cinders, "falling cinders", CINDERS),
-            By::Rope => return Ok(None),
+            By::Rope | By::Nothing => return Ok(None),
         };
         if slot.is_none() {
             *slot = Some(world.add_material(CustomMaterial::new(name, code))?);
@@ -134,11 +138,12 @@ impl Hung {
         let down = from + (to - from).clamp(-step, step);
         self.down = Some(down);
         self.clock += dt;
-        if self.silk.is_none() && down < 1. {
+        if self.silk.is_none() && down < 1. && by != By::Nothing {
             let mesh = match by {
                 By::Claws => silk(unit as u64, roof, at.y)?,
                 By::Feet => cinders(unit as u64, roof - tall * 0.9 - at.y, tall * 0.9)?,
                 By::Rope => rope(roof - feet_on_a_rope(at.y, roof, tall) - tall * 0.56)?,
+                By::Nothing => return Err(EngineError::InvalidValue("nothing holds it".into())),
             };
             let hangs_at = Place::new(at.x, roof, at.z);
             let silk = world.place(mesh, hangs_at)?;
