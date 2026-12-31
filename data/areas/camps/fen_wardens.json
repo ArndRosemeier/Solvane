@@ -1,0 +1,24 @@
+{
+  "note": "Two Dawnwardens hold a dry place in the fen with a lantern and a fire: the only warm light out there (`holders` of Duskhollow Fen).",
+  "id": "fen_wardens",
+  "name": "Dawnwarden pickets",
+  "faction": "dawnwarden_inquisitors",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "dawnwarden_inquisitor",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "dawnwarden_witch_hunter",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.377 (2026-12-31)
+
+- Duskhollow Fen is wild now, and every light in it means something. Green lights lead you off the road at night. Some wait when you stand still, and lead to what the barony buried. Others come back for you, and something hungry is at their end. A warm light is the Dawnwardens, a cold one the dead of House Vane.
+- By day the fen belongs to alligators and black peat boars, and Red Briar men dig in the old walls. When fog lies on the water, the drowned get up. On some days the biggest alligator of the fen changes ponds, and on some nights a whole village walks.
+- Two new sights: a ferry that sank at its own landing in the Black Mere, with a lantern still burning under the water, and the long table where House Vane sat down to its last supper.
+- The dead who carry a lantern carry a cold blue one everywhere, and ghosts and marsh-lights that shine are seen from afar at night.
+- For makers: `light` on a trail makes it a light that goes ahead (docs/overland/trails.md); `prop:cold_lantern` and `prop:green_lantern` for small places.
+
 ## 1.376 (2026-12-31)
 
 - Foreman Halfcord leaves his axe behind when he falls, and a stag beetle's antler has its picture in the bag.
