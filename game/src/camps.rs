@@ -68,7 +68,7 @@ pub struct CampFire {
 
 /// How bright one of the six orbs is that make a fire's glow, in linear light: a night's land has
 /// about 0.02, a day's about 1.
-const GLOW: f32 = 0.035;
+const GLOW: f32 = 0.09;
 
 /// What colour a camp's fires burn in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
@@ -108,11 +108,12 @@ impl CampFire {
             .with_blend(ParticleBlend::Additive)
             .with_spread(Vec3::splat(0.15))
             .with_velocity(Vec3::ZERO)
-            .with_velocity_jitter(Vec3::splat(0.05))
+            .with_velocity_jitter(Vec3::ZERO)
             .with_acceleration(Vec3::ZERO)
+            .with_turbulence(0.0)
             .with_rate(1.5)
             .with_lifetime(4.0)
-            .with_size(1.2 + 1.6 * self.flame_scale.min(1.5))
+            .with_size(2.6 + 2.0 * self.flame_scale.min(1.5))
             .with_size_over_life(SizeOverLife::FadeInOut)
             .with_color(color)
             .with_secondary_color(color)
@@ -1229,6 +1230,19 @@ pub fn dress(
 
 /// A small square of land with one village and no roads, built in a few
 /// milliseconds.
+/// An emitter that Engine refuses stops the game where such a camp comes near.
+#[test]
+fn every_camp_fire_can_burn() {
+    for hue in [Hue::Warm, Hue::Cold, Hue::Venom, Hue::Rift] {
+        for (flame_scale, smoke_scale) in [(0.3, 0.2), (1.0, 1.0), (3.0, 2.5)] {
+            let f = CampFire { pos: Vec3::ZERO, flames: true, flame_scale, smoke_scale, intensity: 3.0, range: 9.0, hue };
+            for e in [f.flames(), f.glow(), smoke_over(&f)] {
+                e.validate().unwrap();
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 fn roadless_land() -> solvane_areas::continent::Continent {
     let map: solvane_areas::world::WorldMap = serde_json::from_str(
