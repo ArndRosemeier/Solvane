@@ -13,6 +13,10 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Five trails for sharp eyes: to the thieves' buried tub, to where the boars lie, to the bear Sweetjaw, to Old Selvedge, the eldest weaver, and to something one of the Singers buried.
 - For makers: `cargo run -p solvane_areas --example walkable [<region>]` says how much of a region a walker can stand on, and draws a map of it in letters.
 
+## 1.306 (2026-12-31)
+
+- For makers: the walk through a region also leads through mountains, up to 45 degrees where there is no easier ground (Aurora Peaks), and its rides are really on a horse.
+
 ## 1.305 (2026-12-31)
 
 - Birds tell you things in the open land. Where they circle, something lies dead: a hunter's kill, or the losers of a fight. You see them from far off.

@@ -121,7 +121,9 @@ pub(super) fn run(rules: &'static Rules, args: &[String]) -> EngineResult<()> {
     let saves = std::env::temp_dir().join(format!("solvane-region-walk-{}", std::process::id()));
     let mut world = server_mode::world_of_its_own(rules, saves.clone(), args.density)?;
     let built_s = began.elapsed().as_secs_f32();
-    let save = soak::somebody(rules, "Walker", &args.people, &args.class)?;
+    let mut save = soak::somebody(rules, "Walker", &args.people, &args.class)?;
+    // Bought long ago; it lets nobody up below its level.
+    save.mount = Some(solvane_game::host::riding::COB.into());
     let who = format!("{} {}, {} monsters", args.people, args.class, args.density.key());
     let heights = Heights::default();
     let land = world.continent.clone();
