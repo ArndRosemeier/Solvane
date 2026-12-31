@@ -9,6 +9,7 @@
 use crate::host::front::FrontNews;
 use crate::host::{hiding, Event, Hiding, Host, TICK_HZ};
 use crate::intent::PlayerId;
+use solvane_areas::dungeon::HazardKind;
 use solvane_areas::SiteKind;
 use solvane_base::flat;
 use solvane_base::words::{capital, spaced, title};
@@ -874,7 +875,7 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
             let tone = match word {
-                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | Calls | Drops => Tone::Taken,
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Drops => Tone::Taken,
                 Searches | CalmsDown | Leaves | Stirs | Strains => Tone::Quiet,
             };
             let rules = host.rules();
@@ -1245,6 +1246,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
                 "The aisle is breaking! Move inside the sun."
             };
             return Some((cue.into(), Tone::Notice));
+        }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Steam) => {
+            return Some(("It hisses! Step off the valve.".into(), Tone::Notice));
         }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((

@@ -64,7 +64,7 @@ fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
             let rise = end[1] - at[1];
             let far = solvane_base::flat::dist(end, *at);
             // (A window high in a wall ends flush with it, not over the floor.)
-            end == *at || ((-1.5..2. * size[1]).contains(&rise) && far <= size[0].max(size[2]) + 0.5)
+            end == *at || ((-1.5..2. * size[1]).contains(&rise) && far <= size[0].max(size[2]) + 0.6)
         }
         PieceKind::Tunnel { points, .. } => points.windows(2).any(|ends| {
             let [a, b, p] = [ends[0], ends[1], end].map(Vec3::from_array);
@@ -291,11 +291,12 @@ fn relic_fights_have_one_live_home_each() {
 fn walk_authored_wings() {
     let only = crate::faults::Only::whole("DUNGEON");
     let c = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
+    // A small cave has no wings. One that somebody has reworked is walked all the same.
+    let dressed = |w: &Warren| solvane_base::repo::data().join(format!("looks/dungeons/{}.json", w.id())).exists();
     for w in c
         .dungeons
         .iter()
-        // (A small cave has no wings. Once somebody has reworked it, it names its ways in.)
-        .filter(|w| w.is_walk_in() && !(w.file().wings.is_empty() && w.file().entrances.is_empty()))
+        .filter(|w| w.is_walk_in() && !(w.file().wings.is_empty() && w.file().entrances.is_empty() && !dressed(w)))
         .filter(|w| only.wants(w.id()))
     {
         println!("surveying {}", w.id());

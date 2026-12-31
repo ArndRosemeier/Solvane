@@ -3,6 +3,60 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.153 (2026-12-31)
+
+- The Underways load again: the size table of the props lacked the things on the ale thieves' table. A fast test looks for that now.
+- The Underways' mechanism tests read the place once and not at every step.
+
+## 1.152 (2026-12-31)
+
+- Boiler Sink, west of Salvage Beach, is made anew. The rats, the sparks and the pit boss now live round a great boiler that
+  somebody has lit again, in a hall of its own with several ways round. The boiler blows off steam through brass valves in the
+  floor: it hisses first, and then it burns whoever stands there, them as well as you. There is a mother of rats in the
+  warmest corner, a counting house behind a door, and two rooms that nobody shows you. Boro's errand and the Second Stroke
+  are where they were.
+- Steam is there for every other dungeon too. An enemy who dies in it while he fights you is your kill, with its loot.
+
+## 1.151 (2026-12-31)
+
+- The test of a shut door in a cave is light enough for the server, and the check names a test that took too long last, where
+  its report still shows it.
+
+## 1.150 (2026-12-31)
+
+- The ale thieves under the Cinderwick inn have made themselves at home: a laid table, beds, rugs by the stove, more casks and
+  crates in the workshop and the back store.
+- The check that no kind of door takes over in the dungeons no longer counts hidden pieces of wall, so any place may have several.
+
+## 1.149 (2026-12-31)
+
+- The historian Tivik counts the Low Shift among what is told of Khaz-Dûrn, and the check of the game passes again.
+
+## 1.148 (2026-12-31)
+
+- Nothing changes in the game. A fast test that had grown slow with the Low Shift has a small cave of its own.
+
+## 1.147 (2026-12-31)
+
+- Nothing changes in the game. The check of quests knows the crews and nests of dungeons, so an errand may lead to one of them.
+
+## 1.146 (2026-12-31)
+
+- The Ash Vault near Grom-Vash is a new dungeon in the old place. A tall red hall with a gallery round it holds the broken
+  star clock of the Silver Concord. Its watch still lies in the ash of the night when the second moon fell: you see their
+  shapes, and they get up when you come near. Strike one where it lies and you have one enemy less. Two ways lead down from
+  the gallery, the captain of the watch has the key to the winding room, and three walls are not what they seem. Senn the
+  Ash-Clad is always at home now and has learnt to strike the hour.
+- Whoever is raised from the dead gets up off the ground instead of standing there at once.
+
+## 1.145 (2026-12-31)
+
+- Nothing changes in the game. The guide for the dungeon agents says when a place counts as finished.
+
+## 1.144 (2026-12-31)
+
+- Mended: an egg sac that bursts, and the picture of a loose wall in the target frame.
+
 ## 1.143 (2026-12-31)
 
 - Briarjaw Hollow: every hair root in the roof hangs on its root, the bark the wolves rubbed bright

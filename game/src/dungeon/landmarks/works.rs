@@ -229,8 +229,8 @@ pub(super) fn jar(m: &mut Mesh, foot: Vec3, h: f32, broken: bool, color: Color) 
     )
 }
 
-const DRIFT_ROUND: usize = 22;
-const DRIFT_RINGS: usize = 7;
+pub(super) const DRIFT_ROUND: usize = 22;
+pub(super) const DRIFT_RINGS: usize = 7;
 
 /// A point of a drift's surface, from its middle (ring 0) out to its rim.
 pub(super) fn drift_top(at: Vec3, half: [f32; 2], h: f32, seed: u64, [ring, k]: [usize; 2]) -> Vec3 {
@@ -343,6 +343,9 @@ pub(super) fn doorway(
         hit.map(|p| p.dot(dir)).ok_or_else(|| bad("a doorway needs a wall on both sides"))
     };
     let depths = [deep(-1.)?, deep(1.)?];
+    // A way that bends right behind its mouth lets one of them look past the wall.
+    let near = depths[0].min(depths[1]);
+    let depths = depths.map(|d| if d > near + 1. { near } else { d });
     let axes = [side, Y, -dir];
     let rows = (high / 0.95).round() as usize;
     let tall = high / rows as f32;

@@ -89,6 +89,8 @@ pub struct NestAi {
     pub rises_health: f32,
     /// One that nobody has hurt for this long (s) is whole again.
     pub mends_s: f32,
+    /// Holds whoever gets up off the ground while it does.
+    pub gets_up: crate::data::StatusDef,
     pub note: String,
 }
 

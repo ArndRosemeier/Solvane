@@ -798,6 +798,22 @@
    "take": "ambience/smith_hammer.t3",
    "mode": "split"
   },
+  "ambience/steam_blow_1.ogg": {
+   "seconds": 3.6,
+   "peak_db": -12.9,
+   "rms_db": -23.9,
+   "prompt": "The sound of a heavy iron safety valve blowing off, one loud dense roaring blast of white steam for two seconds, then it shuts with a clank and the last steam sighs away, no voices, no music",
+   "take": "ambience/steam_blow.t1",
+   "mode": "one"
+  },
+  "ambience/steam_blow_2.ogg": {
+   "seconds": 3.6,
+   "peak_db": -13.8,
+   "rms_db": -27.8,
+   "prompt": "The sound of a heavy iron safety valve blowing off, one loud dense roaring blast of white steam for two seconds, then it shuts with a clank and the last steam sighs away, no voices, no music",
+   "take": "ambience/steam_blow.t2",
+   "mode": "one"
+  },
   "ambience/steam_clock_1.ogg": {
    "seconds": 22.1,
    "peak_db": -1.0,
@@ -805,6 +821,22 @@
    "prompt": "The sound of a tall old clock's heavy brass clockwork ticking slowly and evenly, with a soft low hiss of steam, a steady continuous ambience, no voices, no music",
    "take": "ambience/steam_clock.t1",
    "mode": "loop"
+  },
+  "ambience/steam_hiss_1.ogg": {
+   "seconds": 1.984,
+   "peak_db": -13.7,
+   "rms_db": -29.3,
+   "prompt": "The sound of a thin sharp hiss of steam starting to leak from an old iron valve, the valve rattling faster and faster, rising for two seconds, no voices, no melody, no music",
+   "take": "ambience/steam_hiss.t1",
+   "mode": "one"
+  },
+  "ambience/steam_hiss_2.ogg": {
+   "seconds": 1.98,
+   "peak_db": -13.0,
+   "rms_db": -29.8,
+   "prompt": "The sound of a thin sharp hiss of steam starting to leak from an old iron valve, the valve rattling faster and faster, rising for two seconds, no voices, no melody, no music",
+   "take": "ambience/steam_hiss.t2",
+   "mode": "one"
   },
   "ambience/steam_whistle_1.ogg": {
    "seconds": 5.432,

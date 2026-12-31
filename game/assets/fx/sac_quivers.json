@@ -2,6 +2,6 @@
   "name": "An egg sac quivers",
   "power_size": 0,
   "layers": [
-    {"phase": "impact", "at": "target_feet", "offset": [0, 0.7, 0], "duration": 0.8, "kind": "particles", "color": "#cfd3b0", "end_color": "#8d9468", "size": 0.03, "lifetime": 0.6, "rate": 16, "burst": 4, "lit": 0.7, "alpha": [0.8, 0.2], "velocity": [0, 0.4, 0], "jitter": [0.4, 0.3, 0.4], "acceleration": [0, -6, 0], "spread": [0.35, 0.3, 0.35]}
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.7, 0], "duration": 0.8, "kind": "particles", "silhouette": "droplet", "color": "#cfd3b0", "end_color": "#8d9468", "size": 0.03, "lifetime": 0.6, "rate": 16, "burst": 4, "lit": 0.7, "alpha": [0.8, 0.2], "velocity": [0, 0.4, 0], "jitter": [0.4, 0.3, 0.4], "acceleration": [0, -6, 0], "spread": [0.35, 0.3, 0.35]}
   ]
 }

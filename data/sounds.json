@@ -323,6 +323,8 @@
     "ambience/palace_sulk_thunder": {"n": 3, "volume": 0.6, "near_m": 6, "range_m": 38, "pitch": [0.94, 1.06]},
     "ambience/palace_linen_fold": {"n": 3, "volume": 0.45, "near_m": 2, "range_m": 15, "pitch": [0.94, 1.06]},
     "ambience/glass_rim": {"n": 3, "volume": 0.35, "near_m": 2.5, "range_m": 14, "pitch": [0.98, 1.02]},
+    "ambience/steam_hiss": {"n": 2, "volume": 0.55, "near_m": 3, "range_m": 30, "pitch": [0.92, 1.08]},
+    "ambience/steam_blow": {"n": 2, "volume": 0.7, "near_m": 4, "range_m": 48, "pitch": [0.92, 1.06]},
     "ambience/geyser": {"n": 2, "volume": 0.8, "near_m": 25, "range_m": 260, "pitch": [0.97, 1.03]},
     "ambience/ore_mine": {"n": 1, "volume": 0.6, "near_m": 5, "range_m": 45, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/merry_go_round": {"n": 1, "volume": 0.5, "near_m": 4, "range_m": 22, "looped": true, "pitch": [1.0, 1.0]},
@@ -651,6 +653,7 @@
     "nest": {"stirs": "nest/stirs_nest", "opens": "nest/opens_nest"},
     "egg_sac": {"stirs": "nest/stirs_sac", "opens": "nest/opens_sac"},
     "bone_heap": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
+    "ash_sleeper": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"}
   },
   "events": {"star_falls": "event/star_falls", "star_lands": "event/star_lands",
@@ -895,6 +898,8 @@
     "landmarks": {
       "steam_whistle": "ambience/steam_whistle",
       "geyser": "ambience/geyser",
+      "steam_hiss": "ambience/steam_hiss",
+      "steam_blow": "ambience/steam_blow",
       "war_gong": "ambience/war_gong",
       "cold_breath": "ambience/cold_breath",
       "palace_swing": "ambience/palace_swing",
