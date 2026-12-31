@@ -5,8 +5,8 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 ## next
 
-- Some places in the open land change hands. Near Cinderwick a few broken walls belong to robbers by day and to the bleached dead by night,
-  now and then to rats or to nobody. Nobody sees them change, and whom you killed stays dead for his usual time.
+- Some places in the open land change hands. South of Cinderwick a broken wall belongs to robbers by day and to the bleached dead by night,
+  and now and then to nobody. Nobody sees them change, and whom you killed stays dead for his usual time.
 - On a server that runs by itself the night has its own enemies again: for its camps it was always noon.
 - For makers: `holders` in a region's file ([docs/overland/holders.md](docs/overland/holders.md)).
 
