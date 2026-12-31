@@ -1017,6 +1017,13 @@ fn native() -> &'static (CritterLand, life_camps::WorldLife) {
     })
 }
 
+/// What the game itself plans when it starts, on the same land. [`native`] plans the packs of the
+/// open land too, and whatever belongs to a camp (a trap, a store) then lies elsewhere.
+fn in_the_game() -> &'static (life_camps::WorldLife, solvane_areas::life::LifeData) {
+    static N: OnceLock<(life_camps::WorldLife, solvane_areas::life::LifeData)> = OnceLock::new();
+    N.get_or_init(|| life_camps::fixed_camps(solvane_base::repo::data(), &native().0, rules(), &looks()).unwrap())
+}
+
 #[test]
 #[ignore = "slow: builds island roads and the populated game continent at playing resolution"]
 fn outer_isle_on_foot_from_the_first_ring_to_the_last_shift() {
@@ -1375,7 +1382,7 @@ fn seabed_hunters_stand_below_the_water_clear_of_the_dive_lane() {
 #[ignore = "slow: needs the shared world life plan"]
 fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
     use solvane_areas::life::traps::{HiddenIs, AMBUSH_MOST, HIDDEN_GAP_M};
-    let (land, life) = native();
+    let (land, life) = (&native().0, &in_the_game().0);
     let c = &land.continent;
     let level = |camp: &Camp| camp.mobs.iter().map(|m| m.level).max().unwrap_or(0);
     let mut by_region = std::collections::BTreeMap::<&str, usize>::new();
@@ -1412,7 +1419,7 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
 #[test]
 #[ignore = "slow: needs the shared world life plan"]
 fn smugglers_carry_to_where_one_can_dig() {
-    let (land, life) = native();
+    let (land, life) = (&native().0, &in_the_game().0);
     let c = &land.continent;
     let mut seen = 0;
     for camp in life.camps.iter().filter(|k| k.id.contains("_smugglers_")) {

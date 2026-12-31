@@ -6,7 +6,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 ## next
 
 - `tools/merge.py` asks GitHub again when it answers with a page of HTML, a server error or nothing, where the wait for the server's check stopped with a Python error. A merge itself is never sent twice. Its tests run again (two still called `check` the old way).
-- The test `hidden_threats` also prints where a web's moths rest and from where one walks into it (`HIDDEN=1`).
+- The tests `hidden_threats` and `smugglers_carry` look at the land as the game plans it. Until now they looked at a plan with the packs of the open land in it, and printed several pits and snares where the game has none (the one near Cinderwick is at [-1924, 3991]). With `HIDDEN=1` they also print where a web's moths rest and from where one walks into it.
 
 ## 1.359 (2026-12-31)
 
