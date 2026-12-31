@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.256 (2026-12-31)
+
+**The Sky-Roost of Vaelryx made anew (level 52 to 60, at the Last Table Star-Circle in the Frozen Crown, 2.2 km north of Kraghold).** Drakes sit on the crags over the two open bridges and sweep down on whoever is on them. First comes the shadow, then the frost. Shoot one off its perch and its bridge is quiet.
+
+- The honour guard still keeps the host's table laid, and goes its rounds with a horn. Dragons are met one at a time now. At a higher monster density there are more of them.
+- Dragon eggs in the aerie and the egg cave hatch when one comes near, unless one is quicker.
+- The stones along both bridges can be seen now. They were always there, but nothing drew them.
+- Three hidden ways: the tunnel that giants dug under the mountain and never used, the hole of a guest who sat down to count the gold, and the brood's own crawl past the second bridge.
+- A new job from level 52: Arvi in Kraghold sends soup up the mountain every midwinter, and would like to know who eats it.
+
 ## 1.255 (2026-12-31)
 
 The Hall of the Frost-Thane (level 48 to 58) made anew: giants and berserkers fight over an empty throne.
