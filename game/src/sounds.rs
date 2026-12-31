@@ -864,8 +864,8 @@ impl SoundBook {
                 out.push(format!("creatures.{k}: unknown family `{f}`"));
             }
             c.far.iter().for_each(|far| w!(format!("creatures.{k}.far"), far));
-            if rules.creature(k).is_err() && rules.boss(k).is_err() && rules.pet(k).is_err() {
-                out.push(format!("creatures.{k}: unknown creature, named enemy or summon"));
+            if rules.creature(k).is_err() && rules.pet(k).is_err() && rules.boss(k).is_err() {
+                out.push(format!("creatures.{k}: unknown creature, summon or boss"));
             }
         }
         for pet in &rules.mobs.pets {

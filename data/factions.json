@@ -490,8 +490,7 @@
         "iron_tusk_clans",
         "shadow_houses_of_nyx_vael",
         "ossuary_court",
-        "red_sail_corsairs",
-        "cliff_bandits"
+        "red_sail_corsairs"
       ],
       "note": "Capital guard of Valenport (02 §5 matrix column)."
     },
@@ -781,7 +780,8 @@
       ],
       "enemies": [
         "shadow_houses_of_nyx_vael",
-        "iron_tusk_clans"
+        "iron_tusk_clans",
+        "cliff_bandits"
       ],
       "note": "Capital guard of Sylvaris."
     },
@@ -1149,6 +1149,7 @@
       ],
       "enemies": [
         "valenport_yeomanry",
+        "high_council_of_sylvaris",
         "valenport_guard"
       ],
       "start": "scowling"
