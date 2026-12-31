@@ -36,7 +36,7 @@
     "khaz_durn_the_ironspine_gate": [["lamp_runner", 3], ["goblin_scavenger", 3], ["grey_timber_wolf", 3]],
     "the_ironspine_highlands": [["hill_giant", 1], ["manticore", 2], ["cyclops_brute", 1], ["gorge_harpy", 3]],
     "the_chasm_of_falling_roots": [["gorge_harpy", 3]],
-    "the_verdant_rim_jungles": [["red_forest_spider", 3], ["crownlands_puma", 2]],
+    "the_verdant_rim_jungles": [["thorn_shambler", 2], ["rim_boar", 2], ["crownlands_puma", 1]],
     "the_soot_glass_caldera": [["goblin_scrap_crew", 3], ["ash_hound", 3], ["badlands_basilisk", 2]],
     "the_emerald_reef_sea_cliffs": [["gorge_harpy", 3], ["scale_kin_spear_guard", 3]],
     "the_veil_scarred_basin": [["veil_spawn", 3]]

@@ -1,5 +1,5 @@
 {
-  "note": "Young basilisks moult southeast of the landing. Pumas watch the ridges and alligators surface in the ponds by day.",
+  "note": "The jungle is full of statues, and nobody carved them: basilisks live here, and what they look at stays. Boars run, pumas lie above them, alligators walk from pond to pond by night, thorn-shamblers stand among the leaves until it rains, and Scale-Kin hunters come for the basilisks' hides. How it plays and why: docs/overland/the_verdant_rim_jungles.md.",
   "levels": {
     "anchors": [
       {
@@ -43,6 +43,15 @@
         ],
         "level": 20,
         "radius_m": 245
+      },
+      {
+        "at": [
+          1480,
+          6180
+        ],
+        "level": 23,
+        "radius_m": 210,
+        "note": "The basalt shoulder, the hardest ground"
       }
     ]
   },
@@ -51,28 +60,63 @@
     "tor": 2,
     "gully": 3,
     "pond": 7,
-    "boulder_field": 3
+    "boulder_field": 3,
+    "thicket": 5,
+    "fallen_giant": 5,
+    "glade": 4
   },
   "life": [
     {
       "recipe": "puma_prowling",
-      "per_km2": 9
+      "per_km2": 3.5
     },
     {
       "recipe": "alligator_pond",
-      "per_km2": 7
-    },
-    {
-      "recipe": "red_spider_lair",
-      "per_km2": 5
+      "per_km2": 4
     },
     {
       "recipe": "stone_basilisk",
-      "per_km2": 3
+      "per_km2": 2.5
     },
     {
       "recipe": "basilisk_wandering",
+      "per_km2": 2.5
+    },
+    {
+      "recipe": "rim_shamblers_rooted",
+      "per_km2": 4.5
+    },
+    {
+      "recipe": "rim_shamblers_walking",
+      "per_km2": 5
+    },
+    {
+      "recipe": "rim_weaver_webs",
+      "per_km2": 2.5
+    },
+    {
+      "recipe": "rim_weaver_round",
+      "per_km2": 3
+    },
+    {
+      "recipe": "rim_dart_hunters",
+      "per_km2": 3.5
+    },
+    {
+      "recipe": "rim_dart_hide",
+      "per_km2": 1.2
+    },
+    {
+      "recipe": "rim_boars",
+      "per_km2": 5
+    },
+    {
+      "recipe": "rim_gators_out",
       "per_km2": 4
+    },
+    {
+      "recipe": "skirmish_rim",
+      "per_km2": 1.2
     }
   ],
   "at_places": [
@@ -99,6 +143,426 @@
         6,
         55
       ]
+    }
+  ],
+  "holders": [
+    {
+      "note": "The herd that stands still: the basilisk that did it suns itself beside them on some days, on others the hunters who are after its hide wait there.",
+      "place": "grey_herd",
+      "offset_m": [
+        17,
+        -6
+      ],
+      "who": [
+        {
+          "recipe": "rim_basilisk_bask",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "rim_dart_hide",
+          "sign": "scale_kin",
+          "weight": 2
+        },
+        {
+          "recipe": "rim_puma_lair",
+          "sign": "beasts",
+          "weight": 2,
+          "active": [
+            "night"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "The sculptor's stall: customers do not come any more.",
+      "place": "sculptors_stall",
+      "offset_m": [
+        -15,
+        10
+      ],
+      "who": [
+        {
+          "recipe": "rim_weaver_webs",
+          "sign": "spiders",
+          "weight": 3,
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "rim_shamblers_rooted",
+          "weight": 2
+        },
+        {
+          "recipe": "rim_dart_hide",
+          "sign": "scale_kin",
+          "weight": 1,
+          "active": [
+            "day"
+          ]
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "A pond belongs to whoever is in it: an alligator by day, boars in the wallow, something green that drinks for a long time.",
+      "kind": "pond",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "alligator_pond",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "rim_boar_bed",
+          "sign": "beasts",
+          "weight": 2
+        },
+        {
+          "recipe": "rim_shamblers_rooted",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Rocks one can look down from.",
+      "kind": "outcrop",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "rim_puma_lair",
+          "sign": "beasts",
+          "weight": 3
+        },
+        {
+          "recipe": "rim_basilisk_bask",
+          "weight": 2,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "rim_dart_hide",
+          "sign": "scale_kin",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Gullies, just wide enough for a web.",
+      "kind": "gully",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "rim_weaver_webs",
+          "sign": "spiders",
+          "weight": 3
+        },
+        {
+          "recipe": "rim_puma_lair",
+          "sign": "beasts",
+          "weight": 2
+        },
+        {
+          "recipe": "rim_dart_hide",
+          "sign": "scale_kin",
+          "weight": 1
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Under a fallen giant it is dry, and everybody knows it.",
+      "kind": "fallen_giant",
+      "most": 3,
+      "who": [
+        {
+          "recipe": "rim_weaver_webs",
+          "sign": "spiders",
+          "weight": 2
+        },
+        {
+          "recipe": "rim_dart_hide",
+          "sign": "scale_kin",
+          "weight": 2
+        },
+        {
+          "recipe": "rim_boar_bed",
+          "sign": "beasts",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "traps": [
+    {
+      "kind": "web",
+      "owner": "rim_weaver_webs",
+      "per_km2": 0.6
+    },
+    {
+      "kind": "snare",
+      "owner": "rim_dart_hide",
+      "per_km2": 0.4
+    }
+  ],
+  "great": {
+    "note": "The Grey Mother looks for her young, which moult by the Sloughing Ground, and does not find them. On other days the hunters have found her first, a whole herd runs from something, or a drake looks for whoever stands in the open: under the trees one is safe.",
+    "often": 0.35,
+    "may": [
+      {
+        "id": "grey_mother",
+        "what": "crosses",
+        "who": [
+          "the_grey_mother"
+        ],
+        "weight": 3,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      },
+      {
+        "id": "mother_and_hunters",
+        "what": "fights",
+        "who": [
+          "the_grey_mother"
+        ],
+        "foes": [
+          "fang_dart_hunter",
+          "fang_tracker",
+          "fang_tracker",
+          "fang_dart_hunter"
+        ],
+        "weight": 1,
+        "times": [
+          "day"
+        ]
+      },
+      {
+        "id": "the_herd_runs",
+        "what": "crosses",
+        "who": [
+          "rim_boar",
+          "rim_boar",
+          "rim_boar",
+          "rim_boar",
+          "rim_boar",
+          "rim_boar",
+          "rim_boar",
+          "rim_boar"
+        ],
+        "weight": 2,
+        "times": [
+          "dawn",
+          "dusk",
+          "night"
+        ],
+        "apart_m": 2.2
+      },
+      {
+        "id": "over_the_crowns",
+        "what": "flies_over",
+        "who": [
+          "great_drake"
+        ],
+        "weight": 1,
+        "times": [
+          "day",
+          "dusk"
+        ]
+      }
+    ]
+  },
+  "trails": [
+    {
+      "id": "last_run",
+      "note": "A whole herd at full gallop. The prints end under the hooves that made them.",
+      "maker": "rim_boar",
+      "count": [
+        6,
+        9
+      ],
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "twig",
+        "dung"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          1752,
+          6488
+        ]
+      ],
+      "leads": {
+        "place": "the herd, still running"
+      }
+    },
+    {
+      "id": "heavy_customers",
+      "note": "Whoever bought a statue had to carry it.",
+      "maker": "people",
+      "who": "people with something very heavy",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          700,
+          6250
+        ],
+        [
+          560,
+          6480
+        ],
+        [
+          850,
+          6620
+        ]
+      ],
+      "leads": {
+        "buried": "Sculptor's strongbox"
+      }
+    },
+    {
+      "id": "greyfoot",
+      "note": "Three paws and a stone: the puma that got away.",
+      "maker": "greyfoot",
+      "prints": [
+        "paw",
+        "drag"
+      ],
+      "signs": [
+        "hair"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          1650,
+          6300
+        ],
+        [
+          600,
+          6150
+        ],
+        [
+          1300,
+          6980
+        ]
+      ],
+      "leads": {
+        "named": "greyfoot"
+      }
+    },
+    {
+      "id": "wet_way",
+      "note": "From one pond to the next, belly on the ground.",
+      "maker": "mire_alligator",
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          500,
+          6350
+        ],
+        [
+          1650,
+          6600
+        ],
+        [
+          1230,
+          6980
+        ]
+      ],
+      "leads": {
+        "lair": "alligator_pond"
+      }
+    },
+    {
+      "id": "dart_poison",
+      "note": "The hunters bury their jars where nothing grows afterwards.",
+      "maker": "people",
+      "who": "Scale-Kin hunters, barefoot",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "claw"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          1850,
+          6560
+        ],
+        [
+          1500,
+          6620
+        ],
+        [
+          420,
+          6200
+        ]
+      ],
+      "leads": {
+        "buried": "Hunters' poison chest"
+      }
+    },
+    {
+      "id": "mothers_round",
+      "note": "She has walked this way so often that she has stopped leaving much of a trail.",
+      "maker": "stone_basilisk",
+      "prints": [
+        "claw",
+        "slither"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          1450,
+          6480
+        ],
+        [
+          1200,
+          6720
+        ],
+        [
+          1880,
+          6350
+        ]
+      ],
+      "leads": {
+        "buried": "Clutch of stone eggs"
+      }
     }
   ]
 }

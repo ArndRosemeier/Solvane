@@ -1776,6 +1776,128 @@
       {"what": "lod:granite_block", "at": [0, 0], "ring": [2.5, 9], "count": 14, "scale": [0.05, 0.14], "tilt_deg": 35, "sink_m": 0.02},
       {"what": "lod:pine_log", "at": [0, 0], "ring": [2, 8], "count": 12, "scale": [0.1, 0.2], "stretch": [1, 0.28, 0.28], "tilt_deg": 5, "sink_m": 0.02, "tint": [176, 168, 150]}
     ]},
+    {
+      "id": "grey_herd",
+      "name": "The Grey Herd",
+      "kind": "composed",
+      "at": [
+        1760,
+        6480
+      ],
+      "radius_m": 15,
+      "aspect": 1.0,
+      "yaw_deg": 200,
+      "seed": 61620,
+      "terrain": {
+        "kind": "pad",
+        "blend": 0.8
+      },
+      "ground": {
+        "paint": "moss_hollow",
+        "paint_strength": 0.7,
+        "clear_trees_m": 14,
+        "suppress_grass": 0.5,
+        "suppress_wild": 0.6,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "anchor": [
+        1.9,
+        -4.3
+      ],
+      "lore": {
+        "anchor_label": "The last boar",
+        "title": "The Grey Herd",
+        "body": "Eleven boars and the puma behind them, all of one grey stone, and the best work anybody has seen: every bristle is there. The rangers have looked for the sculptor for years. The boar at the back has turned its head, as if it had seen something that worried it more than the puma.",
+        "discovery_xp": 60
+      },
+      "dress": [
+        {"what": "prop:stone_boar", "at": [0, 4.6], "yaw_deg": 0, "scale": [1.12, 1.12], "sink_m": 0.06, "tint": [236, 236, 240]},
+        {"what": "prop:stone_boar", "at": [-1.9, 3.0], "yaw_deg": -9, "scale": [0.95, 0.95], "sink_m": 0.06, "tint": [206, 222, 190]},
+        {"what": "prop:stone_boar", "at": [1.8, 2.6], "yaw_deg": 11, "scale": [1.0, 1.0], "sink_m": 0.06},
+        {"what": "prop:stone_boar", "at": [0.2, 1.1], "yaw_deg": 4, "scale": [1.05, 1.05], "sink_m": 0.06, "tint": [206, 222, 190]},
+        {"what": "prop:stone_boar", "at": [-3.3, 0.6], "yaw_deg": -16, "scale": [0.9, 0.9], "sink_m": 0.06},
+        {"what": "prop:stone_boar", "at": [3.4, 0.2], "yaw_deg": 14, "scale": [0.92, 0.92], "sink_m": 0.06, "tint": [236, 236, 240]},
+        {"what": "prop:stone_boar", "at": [-1.2, -1.4], "yaw_deg": -3, "scale": [0.6, 0.6], "sink_m": 0.04},
+        {"what": "prop:stone_boar", "at": [1.3, -1.2], "yaw_deg": 8, "scale": [0.55, 0.55], "sink_m": 0.04, "tint": [206, 222, 190]},
+        {"what": "prop:stone_boar", "at": [-4.6, -2.2], "yaw_deg": -24, "scale": [1.0, 1.0], "sink_m": 0.3, "tint": [206, 222, 190]},
+        {"what": "prop:stone_boar_fallen", "at": [2.6, -3.0], "yaw_deg": 70, "scale": [1.0, 1.0], "sink_m": 0.12, "tint": [206, 222, 190]},
+        {"what": "prop:stone_boar_fallen", "at": [-2.6, -3.6], "yaw_deg": -120, "scale": [0.85, 0.85], "sink_m": 0.15},
+        {"what": "prop:stone_puma", "at": [0.6, -6.6], "yaw_deg": 0, "scale": [1.05, 1.05], "sink_m": 0.1, "tint": [236, 236, 240]},
+        {"what": "prop:stone_hunter", "at": [7.2, -3.2], "yaw_deg": -70, "scale": [1.05, 1.05], "sink_m": 0.05},
+        {"what": "lod:mossy_boulder", "at": [0.8, -8.6], "yaw_deg": 30, "scale": [1.1, 1.1], "stretch": [1.3, 0.8, 1], "sink_m": 0.35},
+        {"what": "lod:mossy_boulder", "at": [0, 0], "ring": [8, 13], "count": 7, "scale": [0.35, 0.9], "sink_m": 0.3},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [1, 9], "count": 26, "scale": [0.04, 0.13], "tilt_deg": 35, "sink_m": 0.02, "tint": [190, 192, 190]},
+        {"what": "lod:mossy_log", "at": [0, 0], "ring": [7, 13], "count": 3, "scale": [0.5, 0.8], "sink_m": 0.15},
+        {"what": "lod:fern", "at": [0, 0], "ring": [2.5, 14], "count": 60, "scale": [0.5, 1.2]},
+        {"what": "prop:shelf_fungi", "at": [0, 0], "ring": [7, 11], "count": 2, "scale": [0.7, 1.0]},
+        {"what": "lod:pine_log", "at": [0, 0], "ring": [1.5, 11], "count": 18, "scale": [0.1, 0.22], "stretch": [1, 0.28, 0.28], "tilt_deg": 5, "sink_m": 0.02, "tint": [150, 140, 118]}
+      ]
+    },
+    {
+      "id": "sculptors_stall",
+      "name": "The Honest Sculptor",
+      "kind": "composed",
+      "at": [
+        1212,
+        6782
+      ],
+      "radius_m": 13,
+      "aspect": 1.0,
+      "yaw_deg": 280,
+      "seed": 61621,
+      "terrain": {
+        "kind": "pad",
+        "blend": 0.8
+      },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.6,
+        "clear_trees_m": 13,
+        "suppress_grass": 0.6,
+        "suppress_wild": 0.7,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "anchor": [
+        -0.1,
+        1.3
+      ],
+      "lore": {
+        "anchor_label": "The order book",
+        "title": "The Honest Sculptor",
+        "body": "“Garden beasts, carved from life! Boar 4 gold, puma 9, hunter 12, no haggling.” Eleven sold in one spring, and nobody ever heard a hammer. Then, on the last page: “Found where she sleeps. A whole nest, tiny ones, perfect. Going back tomorrow for the big one.” He is standing right there. He would fetch 15.",
+        "discovery_xp": 60
+      },
+      "dress": [
+        {"what": "prop:tent_canvas", "at": [-2.6, -3.0], "yaw_deg": 20, "scale": [1.6, 1.6]},
+        {"what": "prop:cart", "at": [2.6, -2.6], "yaw_deg": -60, "scale": [1.15, 1.15], "solid": [0.54, 0.48, 0.8]},
+        {"what": "prop:stone_boar", "at": [2.6, -2.6], "yaw_deg": -60, "scale": [0.42, 0.42], "sink_m": -1.0, "tint": [236, 236, 240]},
+        {"what": "prop:chopping_block", "at": [-0.2, 0.2], "yaw_deg": 10, "scale": [0.8, 0.8]},
+        {"what": "lod:granite_block", "at": [-0.2, 0.2], "yaw_deg": 10, "scale": [0.16, 0.16], "sink_m": -4.8},
+        {"what": "prop:stone_sculptor", "at": [-1.0, -0.35], "yaw_deg": 20, "scale": [1.0, 1.0], "sink_m": 0.03, "tint": [236, 236, 240]},
+        {"what": "prop:stone_boar", "at": [3.4, 1.6], "yaw_deg": 190, "scale": [1.0, 1.0], "sink_m": 0.05},
+        {"what": "prop:stone_puma", "at": [4.9, 0.2], "yaw_deg": 215, "scale": [0.95, 0.95], "sink_m": 0.08, "tint": [236, 236, 240]},
+        {"what": "prop:stone_boar_fallen", "at": [4.6, 3.2], "yaw_deg": 60, "scale": [0.85, 0.85], "sink_m": 0.1, "tint": [206, 222, 190]},
+        {"what": "prop:stone_hunter", "at": [1.9, 3.6], "yaw_deg": 170, "scale": [0.95, 0.95], "sink_m": 0.04},
+        {"what": "prop:stone_boar", "at": [0.4, 4.4], "yaw_deg": 150, "scale": [0.55, 0.55], "sink_m": 0.03, "tint": [236, 236, 240]},
+        {"what": "prop:crate_prop", "at": [0.9, -3.6], "yaw_deg": 12},
+        {"what": "prop:crate_prop", "at": [0.95, -3.6], "yaw_deg": 40, "scale": [0.9, 0.9], "sink_m": -0.61},
+        {"what": "prop:crate_prop", "at": [-4.9, -1.2], "yaw_deg": 70},
+        {"what": "prop:barrel", "at": [-4.6, -2.2], "yaw_deg": 30, "scale": [0.9, 0.9]},
+        {"what": "prop:canvas_bundle", "at": [4.6, -4.0], "yaw_deg": 100},
+        {"what": "prop:roost_nest", "at": [0.8, -2.6], "yaw_deg": 30, "scale": [0.55, 0.55], "stretch": [1, 0.3, 1], "sink_m": 0.03, "tint": [236, 214, 150]},
+        {"what": "prop:waypost_lantern", "at": [5.8, 5.0], "yaw_deg": 200},
+        {"what": "lod:granite_block", "at": [-0.2, 0.2], "ring": [0.7, 3.2], "count": 46, "scale": [0.02, 0.08], "tilt_deg": 40, "sink_m": 0.02, "tint": [200, 200, 204]},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [3, 9], "count": 16, "scale": [0.06, 0.2], "tilt_deg": 35, "sink_m": 0.03},
+        {"what": "lod:fern", "at": [0, 0], "ring": [6, 13], "count": 46, "scale": [0.6, 1.2]},
+        {"what": "lod:mossy_boulder", "at": [0, 0], "ring": [8, 12], "count": 4, "scale": [0.4, 0.8], "sink_m": 0.3}
+      ]
+    },
     {"id": "great_tun", "name": "The Great Tun", "kind": "composed", "at": [1064, -1945], "radius_m": 14, "aspect": 1.0, "yaw_deg": 130, "seed": 61472, "terrain": {"kind": "none"}, "ground": {"paint": "trodden", "paint_strength": 0.6, "clear_trees_m": 15, "suppress_grass": 0.3, "suppress_wild": 0.3, "suppress_cliffs": false}, "air": null, "audio": null, "discoverable": true, "lore": {"anchor_label": "Stencilled stave", "title": "The Great Tun", "body": "The Cider-Press Commons built it to hold a whole harvest at once. It held one for nearly an hour, then it left, through two hedges and a henhouse, until this oak stopped it. The bill for the henhouse is still nailed to it. The straw inside is always warm, and never from the same sleeper.", "discovery_xp": 40.0}, "parts": [], "anchor": [2.6, 2.8], "dress": [
       {"what": "prop:great_tun", "at": [0, 0], "yaw_deg": 0, "scale": [1.0, 1.0], "sink_m": 0.35},
       {"what": "prop:roost_nest", "at": [0.2, 0.3], "yaw_deg": 30, "scale": [1.25, 1.25], "stretch": [1, 0.5, 1.1], "sink_m": -0.2, "tint": [236, 214, 150], "lamp": {"color": [255, 190, 120], "intensity": 0.8, "range_m": 5, "height_m": 2.4}},
