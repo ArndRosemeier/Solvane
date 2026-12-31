@@ -796,30 +796,12 @@ fn add_showcase_camp_stages(
             .iter()
             .find(|p| p.kind == "copse" || p.kind == "thicket")
         {
-            camps.push(Camp {
-                front: None,
-                id: "showcase_bandit_hide".into(),
-                starter: false,
-                name: "Bandit Hide".into(),
-                at: pk.at,
-                site: Some(CampSite::BanditHide {
+            camps.push(Camp::stage("showcase_bandit_hide", "Bandit Hide", pk.at, CampSite::BanditHide {
                     seed: 7001,
                     shelters: 2,
                     yaw_deg: 20.0,
                     faction: Some("red_briar_highwaymen".into()),
-                }),
-                y: None,
-                patrol: None,
-                mobs: vec![],
-                sleeps: false,
-                active: Vec::new(),
-                named: Vec::new(),
-                watch: None,
-                perches: Vec::new(),
-                roam: Vec::new(),
-                window: None,
-                poses_as: None,
-            });
+                }));
         }
     }
     let has_waycamp = camps
@@ -833,30 +815,12 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 24.0, pk.at[1] + 12.0];
             if c.map.on_land(at) {
-                camps.push(Camp {
-                    front: None,
-                    id: "showcase_waycamp".into(),
-                    starter: false,
-                    name: "Patrol Waycamp".into(),
-                    at,
-                    site: Some(CampSite::Waycamp {
+                camps.push(Camp::stage("showcase_waycamp", "Patrol Waycamp", at, CampSite::Waycamp {
                         seed: 7002,
                         shelters: 2,
                         yaw_deg: 35.0,
                         faction: Some("valenport_yeomanry".into()),
-                    }),
-                    y: None,
-                    patrol: None,
-                    mobs: vec![],
-                    sleeps: false,
-                    active: Vec::new(),
-                    named: Vec::new(),
-                    watch: None,
-                    perches: Vec::new(),
-                    roam: Vec::new(),
-                    window: None,
-                    poses_as: None,
-                });
+                    }));
             }
         }
     }
@@ -874,30 +838,12 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 42.0, pk.at[1] - 18.0];
             if c.map.on_land(at) {
-                camps.push(Camp {
-                    front: None,
-                    id: "showcase_stone_watch".into(),
-                    starter: false,
-                    name: "Hill Watch Post".into(),
-                    at,
-                    site: Some(CampSite::WatchPost {
+                camps.push(Camp::stage("showcase_stone_watch", "Hill Watch Post", at, CampSite::WatchPost {
                         seed: 7003,
                         yaw_deg: 15.0,
                         faction: Some("valenport_yeomanry".into()),
                         region: Some("suncoast_downs".into()),
-                    }),
-                    y: None,
-                    patrol: None,
-                    mobs: vec![],
-                    sleeps: false,
-                    active: Vec::new(),
-                    named: Vec::new(),
-                    watch: None,
-                    perches: Vec::new(),
-                    roam: Vec::new(),
-                    window: None,
-                    poses_as: None,
-                });
+                    }));
             }
         }
     }
