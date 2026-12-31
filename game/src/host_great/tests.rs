@@ -83,6 +83,9 @@ fn two_meet_halfway_and_one_of_them_walks_on() {
     let winner = unit(&h, 0).unwrap();
     for _ in 0..20 * 120 {
         step(&mut h);
+        if h.has_crossed(both[0]) {
+            break;
+        }
     }
     assert!(h.fight.unit(winner).alive() && h.has_crossed(both[0]), "it does not walk on");
 }

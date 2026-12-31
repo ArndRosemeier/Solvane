@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Guards of Valenport and Cliff-Bandits fight each other on sight, so the scuffle over the sack of silver spoons is one.
+- The check: a named enemy may have a voice of its own in `data/sounds.json` (Breakgate bellows like a bull), and a hunter
+  needs some of its prey in its region instead of every animal on its list, which regions share.
+
 ## 1.326 (2026-12-31)
 
 - The game starts again: Korr of the Lost Clutch now waits only at the end of its trail, and no longer in a pack of hatchlings too.

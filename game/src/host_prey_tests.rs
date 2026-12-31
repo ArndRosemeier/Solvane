@@ -101,7 +101,8 @@ fn a_carcass_draws_one_eater_but_never_a_start_towns_dogs() {
     }
 }
 
-/// Prey that lives nowhere near its hunter would never be hunted, and nobody would notice.
+/// A hunter that lives near none of its prey would never hunt, and nobody would notice. A list may name
+/// animals of other regions: the regions share these lists, and each has its own animals.
 #[test]
 fn every_hunter_has_prey_in_a_region_of_its_own() {
     use serde_json::Value;
@@ -130,12 +131,18 @@ fn every_hunter_has_prey_in_a_region_of_its_own() {
     let mut hunters = vec![];
     for (recipe, h) in folder("areas/habitats") {
         let Some(prey) = h["prey"].as_array() else { continue };
-        for eaten in prey.iter().map(|p| p.as_str().unwrap().to_string()) {
-            let shared = groups.iter().filter(|(region, here)| here.contains(&recipe) && lives(region, &eaten));
-            let shared: Vec<_> = shared.map(|(region, _)| region.clone()).collect();
-            assert!(!shared.is_empty(), "{recipe} never meets a {eaten}");
-            hunters.extend(shared.into_iter().map(|r| (r, recipe.clone())));
+        let prey: Vec<_> = prey.iter().map(|p| p.as_str().unwrap().to_string()).collect();
+        for eaten in &prey {
+            assert!(rules().creature(eaten).is_ok(), "{recipe} hunts an unknown {eaten}");
         }
+        // Who only lives at a story pocket is in no region's list.
+        if !groups.values().any(|here| here.contains(&recipe)) {
+            continue;
+        }
+        let shared = groups.iter().filter(|(region, here)| here.contains(&recipe) && prey.iter().any(|eaten| lives(region, eaten)));
+        let shared: Vec<_> = shared.map(|(region, _)| region.clone()).collect();
+        assert!(!shared.is_empty(), "{recipe} never meets any of its prey: {prey:?}");
+        hunters.extend(shared.into_iter().map(|r| (r, recipe.clone())));
     }
     let quays = hunters.iter().filter(|(r, _)| r.starts_with("cinderwick")).map(|(_, h)| h).collect::<BTreeSet<_>>();
     assert_eq!(quays.len(), 3, "dogs, harpies and young drakes round Cinderwick: {quays:?}");
