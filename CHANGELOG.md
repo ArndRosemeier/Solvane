@@ -10,6 +10,25 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   root gate opens beside itself now, and a second way leads down to Old Mother Bend behind the hatchery. Three places are hidden: the
   angler's nook, the hot spring that warms the caves, and the strongroom of a toll-gang that went down with the river bank.
 
+## 1.188 (2026-12-31)
+
+- The Sunken Lens (level 9 to 12, south of Solkara's Ash Gate) is made anew. A drake hunts in a lighthouse that the desert swallowed, and he
+  puts out the lamps: where they burn low, he hangs under the roof. Hurt him and he breaks off, twice, and waits further in. The last
+  keeper's room is hidden behind the gallery, and it is a way to the great lens without the jump.
+- Any creature that hangs under a roof can have further roofs to fly to, and it keeps its wounds. Lamps burn low round a fire eater.
+- The Ash-Well Cisterns: the stone slab in the first dig stands on the floor.
+
+## 1.187 (2026-12-31)
+
+- The Hollow Sun: twelve beds lie in the floor of the False Dawn where the hours of the great dial were set, and one still holds its
+  hour. The eleven others shine in the room where they were hidden. The hidden rooms have their own light and less rubble.
+
+## 1.186 (2026-12-31)
+
+- Thornwall Estate (level 12 to 20, west of the Wayfarer's Rest) has two sides now. Captain Rook's bandits walk the grounds by day, in pairs, as far up as the fountain. At night they stay in the yard, and the dead servants of the house come down the terrace stair to lock the gate. The two fight each other over that stair.
+- Six new kinds of enemy there: a bruiser, a lamplighter who throws oil, a lookout who whistles for the others, a footman with a shield, a governess whose eye one must not meet, and a chaplain who raises the fallen.
+- Old Mariner's Barrow: the ship's name board over the way in hangs clear of the chalk.
+
 ## 1.185 (2026-12-31)
 
 - **Split-Tooth Ravine** west of Oakhaven is made anew (level 9 to 12). Bears and spiders are at war there and fight where their halves
