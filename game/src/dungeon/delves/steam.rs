@@ -183,7 +183,8 @@ impl Valve {
             Mouth::Sinter | Mouth::Crack => {
                 let ground = |x: f32, z: f32| floor(center.x + x, center.z + z).map_or(0., |y| y - center.y);
                 let mut stone = cone(id, mouth, radius_m, &ground)?;
-                texture_layer(NaturalLayer::Limestone).apply_scaled(&mut stone, 1.1)?;
+                // Pale grain, so that the colours of the plates stay as they are.
+                texture_layer(NaturalLayer::Snow).apply_scaled(&mut stone, 0.9)?;
                 stone
             }
         };
@@ -236,7 +237,9 @@ impl LiveValve {
             HazardPhase::Warning(_) => 1,
             HazardPhase::Active(_) => 2,
         };
-        self.cloud(world, if near { head(phase) } else { [0.; 2] }, time)?;
+        // Steam is drawn over the fog of the land, so in a bank it fades by itself.
+        let shows = if near && self.mouth != Mouth::Valve { crate::weather::shows_through(world, self.center + Y) } else { 1. };
+        self.cloud(world, if near { head(phase) } else { [0.; 2] }, shows, time)?;
         if stage == self.stage {
             return Ok(None);
         }
@@ -268,18 +271,19 @@ impl LiveValve {
     }
 
     /// The column, and what creeps over the floor round it.
-    fn cloud(&mut self, world: &mut World, [column, creep]: [f32; 2], time: f32) -> EngineResult<()> {
-        if column.max(creep) <= 0.01 {
+    fn cloud(&mut self, world: &mut World, [column, creep]: [f32; 2], shows: f32, time: f32) -> EngineResult<()> {
+        if column.max(creep) * shows <= 0.01 {
             for id in self.steam.drain(..) {
                 world.fx_volumes_mut().remove(id);
             }
             return Ok(());
         }
         if self.mouth == Mouth::Crack {
-            return self.show(world, self.gas(column, creep, time));
+            return self.show(world, self.gas(column, creep, time), shows);
         }
-        // Never white: it is lit by the lamps, and a dark room would glow with it.
-        let white = rgb(186, 192, 196);
+        // Never white in a dungeon: it is lit by the lamps, and a dark room would glow with it.
+        // By daylight it stands against the land and has to be thick.
+        let (white, body) = if self.mouth == Mouth::Valve { (rgb(186, 192, 196), 1.) } else { (rgb(238, 242, 246), 2.6) };
         let sway = Vec3::new((time * 1.3).sin(), 0., (time * 1.7).cos()) * 0.06;
         let high = 0.5 + 0.9 * creep + (HIGH_M - 1.) * column;
         let wide = 0.16 + 0.12 * creep + (self.radius_m * 0.55) * column;
@@ -287,46 +291,48 @@ impl LiveValve {
             .capsule(Vec3::NEG_Y, high)
             .taper(0.35)
             .flow(Y * (1.2 + 2. * creep + 4. * column))
-            .density(0.3 + 0.25 * creep + 0.25 * column)
+            .density((0.3 + 0.25 * creep + 0.25 * column) * body)
             .detail(2.2)
             .erosion(0.6 - 0.08 * column)
-            .opacity((0.22 + 0.33 * creep + 0.4 * column).min(0.72))
+            .opacity((0.22 + 0.33 * creep + 0.4 * column * body).min(if body > 1. { 0.94 } else { 0.72 }))
             .seed(3);
         // It spreads over the ring that it scalds.
         let low = FxVolume::smoke(self.center + Y * 0.3, self.radius_m * (0.5 + 0.45 * creep.max(column)), white)
             .flow(Y * 0.8)
-            .density(0.1 + 0.14 * column)
+            .density((0.1 + 0.14 * column) * body)
             .erosion(0.6)
             .opacity((0.35 * (creep - 0.15).max(0.) + 0.3 * column).min(0.6))
             .seed(5);
-        self.show(world, [up, low])
+        self.show(world, [up, low], shows)
     }
 
     /// A wisp out of a crack, and the bank it grows to: low, heavy, yellow, as wide as it harms.
     fn gas(&self, column: f32, creep: f32, time: f32) -> [FxVolume; 2] {
-        let foul = rgb(158, 156, 84);
+        let foul = rgb(196, 190, 92);
         let sway = Vec3::new((time * 0.7).sin(), 0., (time * 0.9).cos()) * 0.12;
         let high = 0.4 + 0.7 * creep;
         let wisp = FxVolume::smoke(self.center + sway + Y * (high * 0.5 + 0.1), 0.2 + 0.16 * creep, foul)
             .capsule(Vec3::NEG_Y, high)
             .taper(0.3)
             .flow(Y * (0.4 + 0.5 * creep))
-            .density(0.25 + 0.3 * creep)
+            .density(0.7 + 0.9 * creep)
             .detail(2.)
-            .erosion(0.55)
-            .opacity((0.2 + 0.4 * creep).min(0.6))
+            .erosion(0.5)
+            .opacity((0.3 + 0.5 * creep).min(0.8))
             .seed(11);
         let bank = FxVolume::smoke(self.center + Y * 0.5, self.radius_m * (0.25 + 0.8 * column), foul)
             .flow(Vec3::new(sway.x, 0.1, sway.z) * 3.)
-            .density(0.32 * column)
-            .erosion(0.5)
-            .opacity(0.7 * column)
+            .density(1.1 * column)
+            .erosion(0.38)
+            .opacity(0.88 * column)
             .seed(13);
         [wisp, bank]
     }
 
-    fn show(&mut self, world: &mut World, volumes: [FxVolume; 2]) -> EngineResult<()> {
+    fn show(&mut self, world: &mut World, volumes: [FxVolume; 2], shows: f32) -> EngineResult<()> {
         for (i, v) in volumes.into_iter().enumerate() {
+            let thick = v.opacity * shows;
+            let v = v.opacity(thick);
             match self.steam.get(i) {
                 Some(id) => world.fx_volumes_mut().set(*id, v)?,
                 None => self.steam.push(world.fx_volumes_mut().spawn(v)?),

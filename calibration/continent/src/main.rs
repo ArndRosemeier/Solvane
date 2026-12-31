@@ -2,6 +2,9 @@
 //! (`data/world/veridia/map.json`) with the Suncoast patch set in (world plan
 //! W1). The same land code the game walks on (`solvane_game::land`).
 //!
+//! `CONT_FIRES="x,z"` lists the camps with a fire near there; `CONT_VENTS=9,11` draws the open land's vents
+//! at those seconds of their clock, one for each shot.
+//!
 //! Views (`CONT_VIEW`):
 //! - `fly` (default): along the roads from `CONT_FROM` (valenport) to
 //!   `CONT_TO` (grom_vash) at `CONT_SPEED` m/s (40), `CONT_HEIGHT` m over the
@@ -156,6 +159,18 @@ fn check_window(world: &mut World, centre: Vec3, grade: impl Fn([f32; 2]) -> f32
     );
 }
 
+/// `CONT_FIRES="x,z"`: the camps with a fire within 2 km of there, the nearest first, and no picture.
+fn list_fires(near: &str, camps: &[solvane_game::encounters::Camp]) -> EngineResult<()> {
+    let at: Vec<f32> = near.split(',').filter_map(|t| t.trim().parse().ok()).collect();
+    let [x, z] = at[..] else { return Err(bad("CONT_FIRES: x,z")) };
+    let mut fires: Vec<_> = camps.iter().filter(|c| c.has_a_fire()).map(|c| (flat::dist(c.at, [x, z]), c)).collect();
+    fires.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (far, c) in fires.iter().take_while(|f| f.0 < 2000.0) {
+        println!("{far:5.0} m  {:?}  {}", c.at, c.id);
+    }
+    Ok(())
+}
+
 fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
@@ -192,6 +207,9 @@ fn main() -> EngineResult<()> {
     let fronts = solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &c.map).map_err(bad)?;
     let life = solvane_areas::life::LifeData::load(&data, &c.map).map_err(bad)?;
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &c));
+    if let Some(p) = setting("CONT_FIRES") {
+        return list_fires(&p, &camps);
+    }
     let habitat_stops: Vec<(String, [f32; 2], f32, f32)> = if view == "habitat_tour" {
         build_habitat_tour_stops(&habitat_plan, &camps)
     } else {

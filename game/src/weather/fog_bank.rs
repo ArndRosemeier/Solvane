@@ -7,6 +7,8 @@ use solvane_rules::sky_sense::thickness;
 
 /// How far one sees in the thickest, m. Things there are all but gone.
 const SEEN_M: f32 = 95.0;
+/// Its patches leave this much of it on the way there.
+const PATCHES_LEAVE: f32 = 0.72;
 /// How wide the body of it is. In thick fog one never sees to its rim.
 const WIDE_M: f32 = 520.0;
 /// It reaches this far down under the ground at one's feet (land falls away), and up in all.
@@ -14,6 +16,8 @@ const DOWN_M: f32 = 30.0;
 const HIGH_M: f32 = 110.0;
 /// Every so many metres up it is a third as thick: hills stand out of it.
 const THINS_M: f32 = 26.0;
+/// How much of the sun's light the fog throws to the eye, whichever way one looks.
+const SUN_SHARE: f32 = 0.3;
 /// How fast it follows the ground under the eye up and down, a second.
 const SETTLES: f32 = 0.35;
 
@@ -40,6 +44,8 @@ impl FogBank {
             Some(id) => world.local_fog_mut().set(id, fog)?,
             None => self.shown = Some(world.local_fog_mut().spawn(fog)?),
         }
+        let l = world.light().clone();
+        world.set_haze(Some(grey(l.color, l.ambient, self.ground, thick)));
         Ok(())
     }
 
@@ -47,22 +53,40 @@ impl FogBank {
     pub fn lift(&mut self, world: &mut World) {
         if let Some(id) = self.shown.take() {
             world.local_fog_mut().remove(id);
+            world.set_haze(None);
         }
     }
+}
+
+/// What the fog does to smoke, sparks and glows: they are drawn over the bank, and only the haze of
+/// the air greys them. It is a little thinner than the bank, which hides the land by itself.
+fn grey(sun: Vec3, sky: f32, ground: f32, thick: f32) -> Haze {
+    let light = (sun * SUN_SHARE + Vec3::splat(sky)) * Vec3::new(0.70, 0.74, 0.79);
+    let color = Color { r: light.x, g: light.y, b: light.z, a: 1.0 };
+    Haze::new(color, SEEN_M * 1.25 / thick).thinning_above(ground, THINS_M)
+}
+
+/// How much of something at `at` shows through the bank round the eye (0..1). Effects that are drawn
+/// over the fog (a column of steam) take this much of their strength, or they would shine out of it.
+pub fn shows_through(world: &World, at: Vec3) -> f32 {
+    let far = world.camera().eye().distance(at);
+    let banks = world.local_fog().iter().map(|(_, f)| f).filter(|f| f.half_size.x * 2.0 == WIDE_M && f.contains(at));
+    let lost: f32 = banks.map(|f| f.density * PATCHES_LEAVE * (-(at.y - f.center.y + f.half_size.y) / f.falloff_m).exp() * far).sum();
+    (-lost).exp()
 }
 
 fn body(eye: Vec3, ground: f32, thick: f32, wind: f32) -> LocalFog {
     // As thick as said where one stands, not at the bottom far under one's feet.
     let at_feet = (-DOWN_M / THINS_M).exp();
     LocalFog::new((eye.x, ground - DOWN_M + HIGH_M * 0.5, eye.z), (WIDE_M, HIGH_M, WIDE_M))
-        .visibility(SEEN_M * at_feet / thick)
+        .visibility(SEEN_M * PATCHES_LEAVE * at_feet / thick)
         .falloff(THINS_M)
         .edge(60.0)
-        .patchiness(0.35)
+        .patchiness(0.3)
         .patch_size(46.0)
         .wind(Vec3::new(0.8, 0.0, 0.5) * (0.4 + 2.0 * wind))
         .forward(0.45)
-        .color(rgb(206, 214, 222))
+        .color(rgb(218, 226, 234))
         .seed(29)
 }
 
@@ -75,7 +99,7 @@ mod tests {
         let f = body(Vec3::new(10.0, 52.0, -4.0), 50.0, 1.0, 0.3);
         f.validate().unwrap();
         let here = f.density * (-(50.0 - (f.center.y - f.half_size.y)) / f.falloff_m).exp();
-        assert!((here * SEEN_M - 3.9).abs() < 0.1, "{here}");
+        assert!((here * PATCHES_LEAVE * SEEN_M - 3.9).abs() < 0.1, "{here}");
         assert!(f.half_size.x - f.edge_m > 1.5 * SEEN_M);
         assert!(body(Vec3::ZERO, 0.0, 0.2, 0.0).density < f.density * 0.21);
     }
