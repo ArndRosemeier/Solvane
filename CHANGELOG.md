@@ -10,6 +10,10 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - On some days the Wool-Gatherer, a cyclops as tall as a house, takes his rams across the heights, or a giant and a cyclops fight for a pass. Five trails lead to a lair, a manticore, buried things and Old Counterweight, who sat down in the scale and never got up. Grandmother Updraft and Mind-the-Drop are about, too.
 - Wind blows through the passes, and what falls from the sky there is snow.
 
+## 1.376 (2026-12-31)
+
+- Foreman Halfcord leaves his axe behind when he falls, and a stag beetle's antler has its picture in the bag.
+
 ## 1.375 (2026-12-31)
 
 - The Whispering Deepwood is wild. Its giants stand 75 m high and close their crowns, so it is evening below. Stag beetles as large as
