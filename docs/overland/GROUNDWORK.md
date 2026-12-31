@@ -98,23 +98,16 @@ they leave behind lies in the empty place. A place's own people stay while a que
 - Not built: a camp with tents of its own that is not on the map (`own` works for one that is), a banner, birds over a place.
 - Pictures of every sign without the game: `game/examples/held_signs.rs`. Nobody has played it yet.
 
-## E. Weather, night and vents
+## E. Weather, night and vents: built
 
-The first slice is there: [WEATHER.md](WEATHER.md) says what exists and how to use it. Still open: camp fires and guards' lights seen from
-afar, hot springs, gas and waves as vents, and nobody has played it yet.
+[How it plays and how to use it](WEATHER.md): the weather counts in the rules, thick fog can be seen and brings who comes with it, lights in the dark are noticed from afar, and steam,
+gas, melt, dust and gusts blow under the open sky and hurt enemies too. Nobody has played it yet, only pictures were looked at. For your region:
 
-- The weather is worked out from the clock and the place alone (`evaluate_at` in `game/src/weather.rs`), but only the picture uses it. Give
-  the host the same answer, `Host::weather_at(pos)`, the same for guests and with the cheat menu's override.
-- **Senses:** fog and heavy rain shorten the distance at which enemies notice somebody and at which players notice enemies (first proposal: thick fog
-  0.6, heavy rain 0.75, snowfall 0.8). In rain a noise carries less far. Under a roof and below ground nothing changes.
-- **Times:** `active` knows day, night, dawn and dusk. Add `fog`, `rain`, `storm`, `clear`, `snow`, alone and with an hour. Who comes with the
-  fog appears far enough away and leaves when it lifts, never in front of somebody's eyes. First example: the mist wraiths near Cinderwick.
-- **Light in the dark:** a lantern, a camp's fire and a guard's light are seen from far off by players. An enemy notices a lit player earlier
-  at night (`light.lit_mult` in `ai.json` is 1.0 because of the dungeons: give the open land its own value).
-- **Vents under the open sky:** steam, hot springs, gas, a gust on a cliff, waves over a causeway. The vents of the dungeons
-  ([steam](../dungeons/steam.md)) as a field of the region file: on their own beat, seen before they come, and they hit enemies too. First example:
-  Penny Springs.
-- Tell order A when it rains hard enough to wash tracks away.
+1. Say in `weather.json` how thick its fog gets (`fog_bank`) and whether it snows there. Fog stays a bank now and then, never the ordinary weather of a road.
+2. Give somebody `"active": ["fog"]`, `["storm"]` or `["night"]` who fits, two or three at most.
+3. Put `vents` where the ground explains them (hot springs, bogs, mines, cliffs), beside a way and never on it. The slow test named in WEATHER.md says what does not fit.
+
+Not built: a wave that washes over a causeway.
 
 ## F. Beasts, carcasses and birds: built
 
