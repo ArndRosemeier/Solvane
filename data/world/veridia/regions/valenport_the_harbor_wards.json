@@ -106,6 +106,93 @@
         }
       ],
       "empty": 1
+    },
+    {
+      "note": "The Tip: whoever is hungriest today.",
+      "place": "valenport_tip",
+      "offset_m": [
+        0,
+        -7
+      ],
+      "who": [
+        {
+          "recipe": "midden_rats",
+          "weight": 3,
+          "sign": "vermin"
+        },
+        {
+          "recipe": "alley_dogs",
+          "weight": 2,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "wall_cutpurses",
+          "weight": 2,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "overflow_oozes",
+          "weight": 1,
+          "sign": "vermin",
+          "active": [
+            "rain",
+            "storm"
+          ]
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Give-Back Strand: crabs by day, and by night people who look for what the sea brought.",
+      "place": "give_back_strand",
+      "offset_m": [
+        5,
+        -3
+      ],
+      "who": [
+        {
+          "recipe": "strand_crabs",
+          "weight": 3,
+          "sign": "vermin",
+          "active": [
+            "day",
+            "dawn"
+          ]
+        },
+        {
+          "recipe": "wall_cutpurses",
+          "weight": 2,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "alley_dogs",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The Drovers' Pound: a fence is a fence, even a broken one.",
+      "place": "drovers_pound",
+      "who": [
+        {
+          "recipe": "alley_dogs",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "wall_cutpurses",
+          "weight": 2,
+          "sign": "robbers"
+        },
+        {
+          "recipe": "midden_rats",
+          "weight": 1,
+          "sign": "vermin"
+        }
+      ],
+      "empty": 1
     }
   ],
   "great": {

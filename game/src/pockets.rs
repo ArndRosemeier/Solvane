@@ -146,6 +146,17 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("supply_crates", "camps/prop_supply_crates.glb"),
     ("gnoll_palisade", "gnoll/palisade.glb"),
     ("gnoll_totem", "gnoll/totem.glb"),
+    ("refuse_heap", "pockets/prop_refuse_heap.glb"),
+    ("broken_fence", "camps/prop_broken_fence.glb"),
+    ("floating_debris", "camps/prop_floating_debris.glb"),
+    ("figurehead_sovereign", "sovereign/prop_figurehead_sovereign.glb"),
+    ("anchor_bower", "sovereign/prop_anchor_bower.glb"),
+    ("ship_bell", "sovereign/prop_ship_bell.glb"),
+    ("strewn_shells", "litter/prop_strewn_shells.glb"),
+    ("strewn_potsherd", "litter/prop_strewn_potsherd.glb"),
+    ("strewn_plate", "litter/prop_strewn_plate.glb"),
+    ("strewn_plank", "litter/prop_strewn_plank.glb"),
+    ("strewn_charcoal", "litter/prop_strewn_charcoal.glb"),
 ];
 
 /// Two of each small plant the pockets are dressed with: fern, reed, sagebrush and spinifex.
