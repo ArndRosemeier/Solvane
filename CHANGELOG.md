@@ -4,10 +4,6 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
 <<<<<<< HEAD
-## next
-
-- The fast tests carve the places of the game twice as quickly: the whole run takes 23 s instead of 43 in the cloud, so the check of main has room again.
-=======
 ## 1.236 (2026-12-31)
 
 Room for the stone of the dungeons still to come: the ground now holds twice as many places with walls and floors of their own (Engine 0.655).
