@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Ash-Censer Reliquary after its first pictures: stone ribs carry the vaults, arches stand before the shelves of the dead, the flagstones are swept
+  and the ash lies along the walls. The smoke round a censer has an edge one can see (five and a half metres), and a bronze beak hangs over the door.
+
 ## 1.217 (2026-12-31)
 
 - **The Ash-Censer Reliquary is a new place** (level 20 to 24, in the Ashen Marches south of Ashbury). Twelve wardens promised to keep

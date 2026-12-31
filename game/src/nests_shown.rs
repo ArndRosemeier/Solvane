@@ -63,12 +63,12 @@ impl SmokePools {
 
 /// Smoke that lies on the floor to the knee, in a round pool with an edge one can see.
 pub fn smoke_pool(at: Vec3, radius_m: f32) -> LocalFog {
-    LocalFog::smoke(at + Vec3::Y * 0.1, Vec3::new(radius_m * 2.0, 2.2, radius_m * 2.0))
+    LocalFog::smoke(at + Vec3::Y * 0.1, Vec3::new(radius_m * 2.0, 1.5, radius_m * 2.0))
         .ellipsoid()
         .color(rgb(206, 212, 222))
-        .visibility(1.9)
-        .falloff(0.7)
-        .edge(0.4)
+        .visibility(1.5)
+        .falloff(0.5)
+        .edge(0.25)
         .patchiness(0.45)
         .patch_size(1.6)
         .wind(Vec3::new(0.12, 0.05, 0.08))

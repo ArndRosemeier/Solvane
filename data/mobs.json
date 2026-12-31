@@ -3082,7 +3082,7 @@
         "warns_s": 3,
         "stirs": "glows up, and the smoke thickens",
         "smoke": {
-          "radius_m": 7,
+          "radius_m": 5.5,
           "stronger": {"id": "censer_smoke", "duration": 1.2, "tags": ["buff", "censer_smoke"], "mods": [{"stat": "damage_done_pct", "value": 0.25}, {"stat": "damage_taken_pct", "value": -0.2}]},
           "falls": "falls over, and its coals run across the floor",
           "spills": {"kind": "fire", "at": "user", "radius": 3, "delay": 0.6, "duration": 8, "inside": {"damage": {"amount": {"max_hp_pct": 0.03}, "type": "fire"}}}

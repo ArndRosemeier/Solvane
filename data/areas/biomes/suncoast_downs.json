@@ -340,7 +340,7 @@
         "censer_crypt": {
           "walls": { "set": "ash_crypt", "tile_m": 4.0 },
           "floors": { "set": "conclave_floor", "tile_m": 3.5 },
-          "tint": { "walls": [1.2, 1.25, 1.42], "floors": [0.42, 0.41, 0.46] }
+          "tint": { "walls": [1.05, 1.1, 1.24], "floors": [0.26, 0.265, 0.3] }
         },
         "ash_crypt": {
           "walls": { "set": "ash_crypt", "tile_m": 4.0 },

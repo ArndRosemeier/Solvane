@@ -14,7 +14,7 @@ use solvane_areas::dungeon::Fitting;
 use solvane_areas::noise::Rng;
 
 fn grey() -> [Color; 2] {
-    [rgb(150, 152, 158), rgb(120, 121, 128)]
+    [rgb(116, 120, 132), rgb(98, 101, 112)]
 }
 fn oak() -> Color {
     rgb(126, 100, 78)
@@ -60,7 +60,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     for (id, spring, every) in [("porch", 3.6, 4.4), ("coat_hall", 3.75, 4.9), ("warden_cells", 3.1, 4.2), ("refectory", 3.1, 4.4), ("room_6", 4.2, 5.4)] {
         ribs(&mut k, id, spring, every)?;
     }
-    for (id, half, deep) in [("porch", 0.45, 0.12), ("coat_hall", 0.42, 0.15), ("ash_kitchen", 0.3, 0.2), ("refectory", 0.5, 0.1)] {
+    for (id, half, deep) in [("porch", 0.45, 0.12), ("coat_hall", 0.42, 0.15), ("ash_kitchen", 0.55, 0.2), ("refectory", 0.5, 0.1)] {
         ash(&mut k, id, half, deep)?;
     }
     shelves(&mut k, "porch")?;
@@ -186,8 +186,15 @@ fn ribs(k: &mut Works, id: &str, spring: f32, every: f32) -> EngineResult<()> {
 /// Ash against the walls of a room that somebody sweeps: the middle is bare, `half` of its width.
 fn ash(k: &mut Works, id: &str, half: f32, deep: f32) -> EngineResult<()> {
     let room = k.room(id)?;
-    let line = [[-half, -1.3], [-half, 1.3], [0., 1.3], [0., -1.3], [half, -1.3], [half, 1.3]];
-    let loose = Loose { stone: ("concord_face", 2.6), tints: [rgb(190, 192, 200), rgb(138, 138, 146)], deep: [deep, -0.1, deep * 2.2], waves: deep * 1.4, line: &line };
+    // Up and down the room, close enough together that nothing stays between two strokes of the broom.
+    let n = (2. * half * room.size.x / 1.2).ceil();
+    let line: Vec<[f32; 2]> = (0..=n as usize)
+        .flat_map(|i| {
+            let (x, end) = ((i as f32 / n * 2. - 1.) * half, if i % 2 == 0 { 1.3 } else { -1.3 });
+            [[x, -end], [x, end]]
+        })
+        .collect();
+    let loose = Loose { stone: ("concord_face", 2.6), tints: [rgb(166, 174, 194), rgb(112, 118, 134)], deep: [deep, -0.1, deep * 2.2], waves: deep * 1.4, line: &line };
     loose.over(k, &room).map(|_| ())
 }
 
@@ -230,7 +237,7 @@ fn mouth(k: &mut Works) -> EngineResult<()> {
     voussoirs(&mut m.stone, &line(0.), &line(1.05), Z * 0.56)?;
     // The sign of the house, for whoever comes: a beak over the door.
     turned(&mut m.stone, Vec3::new(0., 5.3, 2.62), [(0., 0.5, 0.), (0.25, 0.62, 0.), (1.3, 0.62, 0.), (1.5, 0.4, 0.), (1.52, 0.01, 0.)], 16, grey()[0])?;
-    beak(&mut m.bronze, Vec3::new(0., 6.1, 2.1), -Z, 1.35)?;
+    beak(&mut m.bronze, Vec3::new(0., 6.15, 2.1), -(Y * 0.55 + Z).normalize(), 1.4)?;
     k.lay(m, places)
 }
 
@@ -253,12 +260,12 @@ fn shelves(k: &mut Works, id: &str) -> EngineResult<()> {
             if pegs || way || !clear(k, &room, front, 1.1) {
                 continue;
             }
-            m.shelf_bay(foot, side, BAY, &mut k.rng)?;
+            m.shelf_bay(foot, side, BAY, grey(), &mut k.rng)?;
             // An arch before every bed.
             for y in [0.42, 1.42, 2.42] {
                 let spot = |i: usize| {
                     let (s, c) = (PI * i as f32 / 9.).sin_cos();
-                    foot - X * side * 0.86 + Z * -c * 1.03 + Y * (y + 0.36 + 0.4 * s)
+                    foot - X * side * 0.86 + Z * -c * 1.03 + Y * (y + 0.24 + 0.4 * s)
                 };
                 let inner: Vec<Vec3> = (0..=9).map(spot).collect();
                 let outer: Vec<Vec3> = inner.iter().map(|p| p.with_y(y + 0.865)).collect();
