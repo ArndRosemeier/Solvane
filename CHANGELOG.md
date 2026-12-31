@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.395 (2026-12-31)
+
+- The Soot-Glass Caldera is black now: flows of real glass that shine, without the orange haze that hid them. By night whatever burns is mirrored in the ground. The Glass Company are black glass too, and no longer tin.
+- For makers: the picture tool `continent` stands on the game's own land in every view, so it shows the camps the game has.
+
 ## 1.394 (2026-12-31)
 
 - Not from Here, the wave that Lost Property of the Veil-Scarred Basin sends out, can be seen coming: it is shadow now and has a look.
