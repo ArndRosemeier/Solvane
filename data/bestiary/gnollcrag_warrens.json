@@ -42,6 +42,54 @@
   },
   "creatures": [
     {
+      "id": "redjaw_horn_blower",
+      "name": "Redjaw horn blower",
+      "family": "gnoll",
+      "trade": "horn_blower",
+      "levels": [
+        9,
+        16
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens"
+      ],
+      "faction": "redjaw_gnolls",
+      "note": "Carries the horn that calls the next hall. A gnoll who loses his breath loses his supper."
+    },
+    {
+      "id": "redjaw_raider",
+      "name": "Redjaw raider",
+      "family": "gnoll",
+      "trade": "brawler",
+      "levels": [
+        11,
+        16
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens"
+      ],
+      "faction": "redjaw_gnolls",
+      "note": "Practises on the ram every morning. Has never seen a gate from the inside."
+    },
+    {
+      "id": "redjaw_hound_whip",
+      "name": "Redjaw hound whip",
+      "family": "gnoll",
+      "trade": "pack_master",
+      "levels": [
+        11,
+        16
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens"
+      ],
+      "faction": "redjaw_gnolls",
+      "note": "Feeds the hyenas and is the only one who still has all ten fingers."
+    },
+    {
       "id": "redjaw_guard",
       "name": "Redjaw elite guard",
       "family": "gnoll",
