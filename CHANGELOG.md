@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.256 (2026-12-31)
+
+**The Veil of Flame made anew (level 60, behind the ring in the dragons' gallery).** Its smiths have great anvils that listen. A fight nearby makes one hum, and then it rings by itself, and the next smiths put down their work and come. Whoever stands at the anvil keeps it silent.
+
+- The first anvil is right beside the first two smiths, and calls only one more. The one in the square calls three groups, one after the other. The one in the hammer hall calls Kharn's strikers.
+- Fights are with one or two now, no longer with three. More come at a higher monster density.
+- Three hidden places: what eleven mages hung up behind the ring, a room for a king nobody ever had, and the way by which the founders carried their bells into the hall.
+- The mould house and the quench house were bare. Now bells are cast in one, and links for the chain cool in the other.
+- Seven caches and finds, where there were none.
+
 ## 1.255 (2026-12-31)
 
 The Hall of the Frost-Thane (level 48 to 58) made anew: giants and berserkers fight over an empty throne.

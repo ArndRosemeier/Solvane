@@ -1,0 +1,8 @@
+{
+  "name": "A great anvil rings by itself",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 2.2, 0], "delay": 0, "duration": 1.2, "kind": "particles", "silhouette": "spark", "color": "#ffd27a", "end_color": "#ff7a2a", "size": 0.045, "lifetime": 0.6, "rate": 90, "burst": 90, "velocity": [0, 2.6, 0], "jitter": [4, 2, 4], "acceleration": [0, -7, 0], "spread": [0.6, 0.1, 0.3], "size_variation": 0.6},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.4, 0], "delay": 0, "duration": 0.5, "kind": "particles", "silhouette": "puff", "color": "#efe2c4", "end_color": "#b9ad97", "size": 0.6, "lifetime": 1.2, "rate": 10, "burst": 26, "alpha": [0.35, 0], "lit": 0.85, "velocity": [0, 0.2, 0], "jitter": [5, 0.3, 5], "spread": [1.4, 0.1, 1.2], "size_over_life": "expand"}
+  ]
+}

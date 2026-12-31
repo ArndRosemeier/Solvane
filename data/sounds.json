@@ -313,6 +313,7 @@
     "nest/stirs_glass": {"n": 2, "volume": 1.0}, "nest/opens_glass": {"n": 2, "volume": 1.0},
     "nest/stirs_rite": {"n": 2, "volume": 1.0, "range_m": 70}, "nest/opens_rite": {"n": 2, "volume": 1.0, "range_m": 70},
     "nest/opens_nest": {"n": 2, "volume": 0.9}, "nest/opens_sac": {"n": 2, "volume": 0.9}, "nest/opens_bones": {"n": 2, "volume": 0.9}, "nest/opens_boat": {"n": 2, "volume": 1.0}, "nest/opens_censer": {"n": 2, "volume": 1.0, "range_m": 45}, "nest/opens_wall": {"n": 3, "volume": 1.0, "range_m": 70}, "nest/opens_panel": {"n": 3, "volume": 1.0, "range_m": 60},
+    "nest/anvil_hums": {"n": 2, "volume": 1.0, "range_m": 45}, "nest/anvil_rings": {"n": 2, "volume": 1.0, "range_m": 130},
     "nest/bell_winds": {"n": 2, "volume": 1.0, "range_m": 45}, "nest/bell_rings": {"n": 2, "volume": 1.0, "range_m": 110},
     "door/gives_stone": {"n": 2, "volume": 0.8, "pitch": [0.94, 1.04]},
     "door/gives_soft": {"n": 2, "volume": 0.7, "pitch": [0.92, 1.08]},
@@ -719,6 +720,7 @@
     "wall_panel": {"stirs": "nest/stirs_panel", "opens": "nest/opens_panel"},
     "living_glass": {"stirs": "nest/stirs_glass", "opens": "nest/opens_glass"},
     "floater": {"stirs": "nest/stirs_water", "opens": "nest/opens_water"},
+    "great_anvil": {"stirs": "nest/anvil_hums", "opens": "nest/anvil_rings"},
     "alarm_bell": {"stirs": "nest/bell_winds", "opens": "nest/bell_rings"},
     "barrow_boat": {"stirs": "nest/stirs_boat", "opens": "nest/opens_boat"},
     "censer": {"stirs": "nest/opens_censer", "opens": "nest/opens_censer"}
