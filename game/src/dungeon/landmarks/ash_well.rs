@@ -16,6 +16,9 @@ fn ochre() -> [Color; 2] {
 fn clay() -> Color {
     rgb(222, 138, 104)
 }
+/// What the wind lays down in ripples; the tint makes it ash.
+const ASH: &str = "beach_sand";
+
 fn grey_wood() -> Color {
     rgb(150, 128, 104)
 }
@@ -411,7 +414,7 @@ fn broken_wall(k: &mut Works) -> EngineResult<()> {
     for i in 0..26 {
         let s = if i % 2 == 0 { 1. } else { -1. };
         let p = gap + side * s * k.rng.range([2.9, 6.]) - out * k.rng.range([-0.4, 3.8]);
-        let Some(p) = room.floor(p + Y * 2.) else { continue };
+        let Some(p) = room.floor(p) else { continue };
         let half = Vec3::new(k.rng.range([0.3, 0.75]), k.rng.range([0.22, 0.42]), k.rng.range([0.3, 0.55]));
         block(&mut m.stone, p + Y * half.y * 0.55, tumbled(24., &mut k.rng), half, ochre()[i % 2], SPLIT, &mut k.rng)?;
         if half.x > 0.6 {
@@ -514,7 +517,7 @@ fn masons_loft(k: &mut Works) -> EngineResult<()> {
 fn first_dig(k: &mut Works) -> EngineResult<()> {
     let room = k.room("first_dig")?;
     let mut m = Casting::default();
-    if let Some(foot) = foot_along(&room, Y * 0.8, -X, 0.35) {
+    if let Some(foot) = foot_along(&room, Y * 1.2, Vec3::new(-1., 0., 0.5).normalize(), 0.45) {
         let side = foot.out.cross(Y);
         for s in BOTH {
             let head = foot.at + side * s * 0.45 + Y * 1.12 - foot.out * 0.12;
@@ -551,42 +554,69 @@ fn ash(k: &mut Works) -> EngineResult<()> {
         for (i, foot) in k.feet(&room, n, 0.7 * big, 3.).into_iter().enumerate() {
             let half = [k.rng.range([1.5, 2.7]) * big, k.rng.range([1.2, 2.]) * big];
             let high = k.rng.range([0.5, 1.15]) * big;
-            let tints = [rgb(236, 238, 246), rgb(188, 190, 200)];
+            let tints = [rgb(226, 230, 244), rgb(164, 166, 180)];
             drift(&mut m, foot.at, half, high, 90 + i as u64, tints)?;
         }
-        stone_of("well_ash", 3.2, &mut m)?;
+        stone_of(ASH, 3.2, &mut m)?;
         k.show(m, vec![room.place()]);
     }
-    deep_ash(k, "dry_cistern", 46, &LINE)?;
-    deep_ash(k, "the_feature", 30, &[])
+    deep_ash(k, "dry_cistern", &LINE)?;
+    deep_ash(k, "the_feature", &[])
 }
 
-/// Ash as deep as a man's knee over a whole floor, in low waves that run into
-/// each other. It stays off `line`, in shares of the room.
-fn deep_ash(k: &mut Works, id: &str, n: usize, line: &[[f32; 2]]) -> EngineResult<()> {
+/// Ash as deep as a man's knee over a whole floor, in low waves. It thins out
+/// along `line` (in shares of the room) and in the ways, where people walk.
+fn deep_ash(k: &mut Works, id: &str, line: &[[f32; 2]]) -> EngineResult<()> {
+    const STEP: f32 = 0.75;
     let room = k.room(id)?;
-    let mut m = Mesh::new();
-    for i in 0..n {
-        let a = i as f32 * 2.4;
-        let r = ((i as f32 + 0.5) / n as f32).sqrt() * 0.92;
-        let p = Vec3::new(a.sin() * r * room.size.x, 0., a.cos() * r * room.size.z);
-        let half = [k.rng.range([2.6, 4.2]), k.rng.range([2., 3.2])];
+    let line: Vec<Vec3> = line.iter().map(|[x, z]| Vec3::new(x * room.size.x, 0., z * room.size.z)).collect();
+    let noise = Noise::new(k.rng.next_u64() as u32);
+    let fbm = |x: f32, z: f32, size: f32| noise.fbm2(x / size, z / size, 3, 2., 0.5);
+    let deep = |x: f32, z: f32| {
+        let p = Vec3::new(x, 0., z);
         let off = (line.windows(2))
             .map(|l| {
-                let [a, b] = [l[0], l[1]].map(|[x, z]| Vec3::new(x * room.size.x, 0., z * room.size.z));
-                let t = ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.);
-                p.distance(a.lerp(b, t))
+                let run = l[1] - l[0];
+                p.distance(l[0] + run * ((p - l[0]).dot(run) / run.length_squared()).clamp(0., 1.))
             })
-            .fold(f32::MAX, f32::min);
-        let edge = half[0].max(half[1]);
-        if off < edge + 0.5 || [X, -X, Z, -Z].iter().any(|d| room.air(p + *d * edge * 0.7 + Y) < 0.2) {
-            continue;
+            .fold(9., f32::min);
+        let waves = fbm(x, z, 6.) * 0.3 + fbm(x + 90., z, 1.4) * 0.06;
+        let bank = engine::ease::smoothstep(0.7, 2.2, off);
+        (0.24 + waves).clamp(0.12, 0.46) * bank - 0.2 * (1. - bank)
+    };
+    let mut m = Mesh::new();
+    let reach = [room.size.x + 2., room.size.z + 2.];
+    let n = reach.map(|r| (2. * r / STEP) as usize);
+    let at = |i: usize, j: usize| Vec3::new(i as f32 * STEP - reach[0], 0., j as f32 * STEP - reach[1]);
+    let mut ids = std::collections::HashMap::new();
+    for i in 0..n[0] {
+        for j in 0..n[1] {
+            let corners = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)];
+            // Only over the room's own floor, and into the foot of its walls.
+            if corners.iter().all(|(a, b)| room.air(at(*a, *b) + Y * 0.7) < 0.05)
+                || corners.iter().any(|(a, b)| room.air(at(*a, *b) - Y * 0.6) > 0.)
+            {
+                continue;
+            }
+            let mut quad = Vec::with_capacity(4);
+            for c in corners {
+                if let Some(id) = ids.get(&c) {
+                    quad.push(*id);
+                    continue;
+                }
+                let p = at(c.0, c.1);
+                let id = m.add_point(p.with_y(deep(p.x, p.z)))?;
+                let slope = |d: Vec3| (deep(p.x + d.x, p.z + d.z) - deep(p.x - d.x, p.z - d.z)) / 0.6;
+                m.set_point_normal(id, Vec3::new(-slope(X * 0.3), 1., -slope(Z * 0.3)).normalize())?;
+                let t = (0.5 + fbm(p.x, p.z + 90., 3.3)).clamp(0., 1.);
+                m.set_point_color(id, rgb(226, 230, 244).lerp(rgb(164, 166, 180), t))?;
+                ids.insert(c, id);
+                quad.push(id);
+            }
+            m.add_quad(quad[0], quad[1], quad[2], quad[3])?;
         }
-        let Some(p) = room.floor(p + Y * 1.5) else { continue };
-        let high = k.rng.range([0.24, 0.42]);
-        drift(&mut m, p - Y * 0.02, half, high, 700 + i as u64, [rgb(236, 238, 246), rgb(200, 202, 212)])?;
     }
-    stone_of("well_ash", 3.2, &mut m)?;
+    stone_of(ASH, 3.4, &mut m)?;
     k.show(m, vec![room.place()]);
     Ok(())
 }
