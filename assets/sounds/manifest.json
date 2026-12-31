@@ -8998,6 +8998,30 @@
    "take": "voice/wolf_growl.t4",
    "mode": "one"
   },
+  "voice/wolf_howl_1.ogg": {
+   "seconds": 4.5,
+   "peak_db": -15.4,
+   "rms_db": -28.1,
+   "prompt": "The sound of a grey wolf howling in a forest, a single long howl that rises, holds and falls, no words, no speech, no music",
+   "take": "voice/wolf_howl.t1",
+   "mode": "one"
+  },
+  "voice/wolf_howl_2.ogg": {
+   "seconds": 4.5,
+   "peak_db": -16.9,
+   "rms_db": -26.6,
+   "prompt": "The sound of a grey wolf howling in a forest, a single long howl that rises, holds and falls, no words, no speech, no music",
+   "take": "voice/wolf_howl.t2",
+   "mode": "one"
+  },
+  "voice/wolf_howl_3.ogg": {
+   "seconds": 4.5,
+   "peak_db": -16.2,
+   "rms_db": -27.0,
+   "prompt": "The sound of a grey wolf howling in a forest, a single long howl that rises, holds and falls, no words, no speech, no music",
+   "take": "voice/wolf_howl.t3",
+   "mode": "one"
+  },
   "voice/wolf_hurt_1.ogg": {
    "seconds": 0.8,
    "peak_db": -10.3,

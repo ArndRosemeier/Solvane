@@ -9,13 +9,13 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | A crew with rounds, runners, alarm and density | [crews.md](crews.md) |
 | Nests, egg sacs and graves that open, and that one can destroy | [nests.md](nests.md) |
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
-| False walls with a clue | [secrets.md](secrets.md) |
+| False walls with a clue, and small finds without a room: a loose stone, a false bottom, hidden writing, a tripwire | [secrets.md](secrets.md) |
 | Trades for enemies | [Trades](../../systems/BESTIARY.md#trades) |
 | What one notices from how far, lurkers, quiet and loud kinds | [the groundwork](GROUNDWORK.md), order C |
 | Two sides that fight, clashes, neutral people | [the spine](../SPINE.md#dungeons) |
 | Is it fair for one player? | `cargo run --release -p solvane_sim -- --dungeon <id>`, [Groups](../../systems/COMBAT.md) |
 
-They are new, and nobody has seen them at work in a real dungeon. Look closely at the first one you use. If something is broken or missing, say so in the thread "Discuss our dungeons in general" and go on with the rest. Nests, graves and small finds without a room of their own are being added.
+They are new, and nobody has seen them at work in a real dungeon. Look closely at the first one you use. If something is broken or missing, say so in the thread "Discuss our dungeons in general" and go on with the rest.
 
 A dungeon is a place where somebody lives, works or lies buried, and where a visitor is in danger. This guide is for an agent that changes an existing dungeon of Solvane until that is true. The worked example is [the smuggler den below Cinderwick](smuggler-den-example.md).
 
