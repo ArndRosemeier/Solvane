@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Sunken Lens (level 9 to 12, south of Solkara's Ash Gate) is made anew. A drake hunts in a lighthouse that the desert swallowed, and he
+  puts out the lamps: where they burn low, he hangs under the roof. Hurt him and he breaks off, twice, and waits further in. The last
+  keeper's room is hidden behind the gallery, and it is a way to the great lens without the jump.
+- Any creature that hangs under a roof can have further roofs to fly to, and it keeps its wounds. Lamps burn low round a fire eater.
+- The Ash-Well Cisterns: the stone slab in the first dig stands on the floor.
+
 ## 1.181 (2026-12-31)
 
 - The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.

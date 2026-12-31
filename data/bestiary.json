@@ -2872,48 +2872,6 @@
     {"id": "elsin_of_the_reeds", "name": "Elsin of the Reeds", "zone": "duskhollow_fen", "place": "Across the drowned fen at night", "level": 24, "rank": "veteran", "family": "spectral", "hp": 1.25, "damage": 1.12, "region": "veridia", "relic_templates": ["The Reedwife's Locket"], "abilities": [], "rotation": [{"ability": "keening_wail"}], "faction": "ossuary_court", "lineage": "hollowed_dead", "note": "Her green lantern went out the night the ferry sank. Now it burns below the water."},
     {"id": "sunspindle", "name": "Sunspindle", "zone": "solkara_the_ember_terraces", "place": "The Ember Terraces", "level": 6, "rank": "veteran", "family": "crawler", "hp": 1.33, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["The Tide Needle"], "abilities": [], "rotation": [{"ability": "snap"}]},
     {
-      "id": "saar_the_lamplighter",
-      "name": "Saar the Lamplighter",
-      "zone": "solkara_the_ember_terraces",
-      "place": "The Sunken Lens, mirror vault",
-      "level": 12,
-      "rank": "veteran",
-      "family": "dragonkin",
-      "hp": 1.23,
-      "damage": 1.06,
-      "region": "ashen_archipelago",
-      "guarantee_gear": true,
-      "relic_templates": [
-        "Saar's Sight Glass"
-      ],
-      "abilities": [
-        {
-          "id": "solar_flare",
-          "name": "Solar Flare",
-          "level": 1,
-          "cast": 2.7,
-          "cooldown": 12,
-          "range": 6,
-          "dodgeable": true,
-          "spell": true,
-          "effects": {
-            "damage": {
-              "amount": {
-                "weapon": 1.8
-              },
-              "type": "fire"
-            }
-          }
-        }
-      ],
-      "rotation": [
-        {
-          "ability": "solar_flare"
-        }
-      ],
-      "note": "The last keeper fed a drake whenever the lamps went out. Now it puts them out itself."
-    },
-    {
       "id": "old_ironhide",
       "name": "Old Ironhide",
       "place": "Northern timberland, Veridia",

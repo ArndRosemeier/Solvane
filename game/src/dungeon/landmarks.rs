@@ -42,6 +42,7 @@ mod bellkeeper;
 mod boiler;
 mod low_shift;
 mod mariner;
+mod sunken_lens;
 mod mill_race;
 mod mint;
 mod quarry;
@@ -318,6 +319,8 @@ pub enum EntranceStyle {
     Ember,
     /// Captains under their own ships, turned over (`mariner`).
     Mariner,
+    /// A lighthouse under the sand (`sunken_lens`).
+    Lighthouse,
     /// The estate's cellars are entered by its ladders.
     Briar,
     /// The Loom-Key opens it from afar ([`veil`]).
@@ -402,6 +405,7 @@ pub(super) fn built(
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
         EntranceStyle::Ember => art = ember::prepare(works::Works::new(w, ember::STONE, 3., batches, lamps, solids))?,
+        EntranceStyle::Lighthouse => art = sunken_lens::prepare(works::Works::new(w, "ember_sandstone", 4., batches, lamps, solids))?,
         EntranceStyle::Mariner => art = mariner::prepare(works::Works::new(w, "flint_chalk", 3., batches, lamps, solids))?,
         EntranceStyle::Sluice if w.id() == super::underways::ID => {
             art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
@@ -500,6 +504,7 @@ pub(super) fn prepare(
             | EntranceStyle::MudSlide
             | EntranceStyle::Ember
             | EntranceStyle::Mariner
+            | EntranceStyle::Lighthouse
             | EntranceStyle::Veil
             | EntranceStyle::Wreckers
             | EntranceStyle::FalseSilver

@@ -531,6 +531,7 @@ mod tests {
                 "the_ash_vault",
                 "the_blind_mint",
                 "the_mill_race",
+                "the_sunken_lens",
                 "undercroft_cisterns",
             ].contains(&w.id()) {
                 continue;

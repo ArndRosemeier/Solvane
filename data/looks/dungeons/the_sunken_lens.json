@@ -1,0 +1,126 @@
+{
+ "entrance_style": "lighthouse",
+ "note": "A lighthouse under the sand: red stone, brass gone green, lamp glass. Warm lamps, few of them, and the green light of the great lens at the end.",
+ "views": {
+  "porch": {
+   "eye": [-1090, 17.3, 5221.5],
+   "look": [-1090, 17.0, 5245]
+  },
+  "porch_back": {
+   "eye": [-1090, 17.2, 5243],
+   "look": [-1090, 18, 5225]
+  },
+  "gallery": {
+   "eye": [-1081.5, 17.2, 5247.6],
+   "look": [-1098, 16.6, 5245.2]
+  },
+  "overlook": {
+   "eye": [-1097.6, 17.2, 5254.4],
+   "look": [-1088, 14.4, 5268]
+  },
+  "hall": {
+   "eye": [-1082.5, 13.0, 5256.5],
+   "look": [-1094.5, 15.0, 5273]
+  },
+  "hall_back": {
+   "eye": [-1094.5, 13.0, 5274.5],
+   "look": [-1086, 15.2, 5256]
+  },
+  "dome": {
+   "eye": [-1099, 12.9, 5262],
+   "look": [-1089, 20.5, 5265.5]
+  },
+  "oil": {
+   "eye": [-1121.5, 13.0, 5273.8],
+   "look": [-1133, 12.8, 5280.5]
+  },
+  "oil_back": {
+   "eye": [-1134.5, 13, 5284.5],
+   "look": [-1124, 13.2, 5272]
+  },
+  "wicks": {
+   "eye": [-1101.8, 13, 5290.6],
+   "look": [-1110.5, 12.8, 5287.5]
+  },
+  "vault": {
+   "eye": [-1083.6, 13, 5291.6],
+   "look": [-1080.5, 14.6, 5304.5]
+  },
+  "vault_back": {
+   "eye": [-1090.6, 13, 5308],
+   "look": [-1080, 14.4, 5301]
+  },
+  "stair": {
+   "eye": [-1064.5, 13, 5268.5],
+   "look": [-1055.5, 15.6, 5265]
+  },
+  "stair_back": {
+   "eye": [-1058, 17.2, 5252],
+   "look": [-1057, 14, 5266]
+  },
+  "bunk": {
+   "eye": [-1074, 17.1, 5244],
+   "look": [-1066.8, 16.5, 5241]
+  },
+  "bunk_back": {
+   "eye": [-1066, 17.1, 5244.4],
+   "look": [-1073.5, 16.6, 5240.6]
+  },
+  "spares": {
+   "eye": [-1146, 12.9, 5271.2],
+   "look": [-1154, 12.3, 5268.6]
+  }
+ },
+ "lights": {"torch": {"color": [131, 224, 217], "strength": 1.7, "reach_m": 10.0}, "brazier": {"color": [255, 185, 71], "strength": 3.0, "reach_m": 11.5}, "fire": {"color": [255, 118, 48], "strength": 3.6, "reach_m": 11.0}},
+ "eye_brighter_stops": 0.7,
+ "eye_compensation_stops": 0.0,
+ "gloom": {"fill": [200, 190, 165], "strength": 0.042, "mist": [130, 120, 95], "mist_strength": 0.022, "mist_per_m": 0.015},
+ "landmarks": [],
+ "dressing": {
+  "torch": "crypt_lantern",
+  "brazier": "brazier",
+  "frame": null,
+  "seen_m": 150,
+  "props": {
+   "crypt_lantern": {"file": "lights/prop_light_drowned_orb_lamp.glb", "scale": 1.05, "glow_m": 2.1, "solid": [0.3, 1.2, 0.3]},
+   "brazier": {"file": "lights/prop_light_astrolabe_bowl.glb", "scale": 0.95, "fire": {"at": [0, 1.12, -0.04], "bowl_m": 0.33}, "solid": [0.45, 0.6, 0.45]},
+   "barrel": {"scale": 1.08, "solid": [0.31, 0.45, 0.31]},
+   "crate_prop": {"scale": 1.2, "solid": [0.3, 0.27, 0.28]},
+   "stone_cairn": {"scale": 1.0},
+   "bone_pile": {"scale": 1.2},
+   "guard_statue": {"file": "sun/guard_statue.glb", "solid": [0.45, 1.15, 0.35]},
+   "guard_broken": {"file": "sun/guard_broken.glb", "solid": [0.45, 1.15, 0.35]},
+   "guard_plinth": {"file": "sun/guard_plinth.glb"}
+  },
+  "places": [
+   {"prop": "barrel", "in": "room_0", "at": [-0.62, -0.3], "yaw_deg": 20, "scale": 1.0},
+   {"prop": "barrel", "in": "room_0", "at": [-0.7, -0.12], "yaw_deg": 70, "scale": 1.0},
+   {"prop": "stone_cairn", "in": "room_0", "at": [0.55, -0.5], "yaw_deg": 30, "scale": 1.3},
+   {"prop": "guard_statue", "in": "room_2", "at": [0.33, 0.76], "yaw_deg": 195, "scale": 1.2},
+   {"prop": "guard_broken", "in": "room_2", "at": [-0.82, -0.42], "yaw_deg": 60, "scale": 1.2},
+   {"prop": "guard_statue", "in": "room_2", "at": [0.66, -0.62], "yaw_deg": 320, "scale": 1.2},
+   {"prop": "guard_broken", "in": "wick_room", "at": [0.62, -0.45], "yaw_deg": 300, "scale": 1.2},
+   {"prop": "guard_statue", "in": "wick_room", "at": [-0.2, 0.8], "yaw_deg": 200, "scale": 1.2},
+   {"prop": "barrel", "in": "keepers_bunk", "at": [-0.6, -0.45], "yaw_deg": 40, "scale": 1.0},
+   {"prop": "bone_pile", "in": "room_3", "at": [-0.1, -0.35], "yaw_deg": 20, "scale": 0.9},
+   {"prop": "bone_pile", "in": "room_2", "at": [-0.3, -0.35], "yaw_deg": 70, "scale": 0.9},
+   {"prop": "bone_pile", "in": "keepers_bunk", "at": [-0.35, 0.45], "yaw_deg": 10, "scale": 0.6}
+  ],
+  "clusters": [
+   [{"prop": "stone_cairn", "at": [-0.5, -0.2], "yaw_deg": 14, "scale": 1.0}, {"prop": "crate_prop", "at": [0.6, 0.2], "yaw_deg": 25, "scale": 1.0}],
+   [{"prop": "barrel", "at": [0.2, -0.3], "yaw_deg": -16, "scale": 1.0}, {"prop": "crate_prop", "at": [-0.72, 0.1], "yaw_deg": 15, "scale": 1.0}]
+  ],
+  "bare": [
+   "keepers_bunk",
+   "spare_lenses",
+   "wick_room"
+  ],
+  "unlit": [
+   "room_2",
+   "room_4",
+   "keepers_bunk",
+   "spare_lenses",
+   "room_0"
+  ]
+ }
+}

@@ -655,6 +655,7 @@ impl PlayLoop {
         self.wildlife(world, frame, t, &mut move_player_out, &mut townsfolk_out)?;
         self.sounds_and_animals(world, frame, t, &mut move_player_out, &mut townsfolk_out)?;
         let mut mobs_out = self.mobs(world, frame, t, &mut intents_out)?;
+        self.lamps_low.update(world, &self.rules.ai.hangs.fire_eaters, &Self::fire_eaters(&self.host, &self.mob_bodies, self.rules), frame.dt)?;
         self.pets_and_far_life(
             world,
             frame,
@@ -2800,7 +2801,7 @@ impl PlayLoop {
             ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids, ref mut mob_arms,
             ref mut keep_walk, ref mut kit, ref mut map_towns, ref mut mob_bodies,
             ref mut mob_states_seen, ref mut mob_units, ref mut noticing, mut patrol_walk_frames,
-            mut patrol_walk_stalls, ref pets, ref mut roof_threads, ref mut lamps_low, rules, ref mut stage, who, .. } = *self;
+            mut patrol_walk_stalls, ref pets, ref mut roof_threads, rules, ref mut stage, who, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
         // ... and the mobs, on the land (they never fall through it).
@@ -2933,8 +2934,6 @@ impl PlayLoop {
             Self::mob_animation(world, frame, creature_models, mb, m, f, &o, alive, u, unit, demo, camp_shot, keep_walk, camp_acts_seen, host, &mut patrol_walk_frames, &mut patrol_walk_stalls, speed, camp_fires, mob_states_seen)?;
             mb.rungs.show(world, mb.entity, &cm.climbs, scale)?;
         }
-
-        lamps_low.update(world, &rules.ai.hangs.fire_eaters, &Self::fire_eaters(host, mob_bodies, rules), frame.dt)?;
 
         parts.mark(world, "mobs");
         self.patrol_walk_frames = patrol_walk_frames;
