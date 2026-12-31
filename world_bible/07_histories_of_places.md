@@ -165,6 +165,21 @@ The wreckers moved in because it is dry above the water line, near the coast and
 
 > I saw a lamp burning over a sea chest with nobody near it, and I am glad to say that at my age one does not run towards things.
 
+### The Lost Assay {#the_lost_assay}
+*A silver mine on Assay Lane, east of Cinderwick · worked from 548 to 551 AS · never held any silver*
+
+In 548 AS the assayer Corl Hask cut open a grey stone from this hill and wrote *silver* beside it in his book. It was a Tuesday and he had not slept. The company of the lane sold shares by the end of the week.
+
+They dug for three years after a wall that shone. Every morning it was a little farther in, and brighter, and Hask weighed each basket and wrote the same word. When they broke through at last there was a hole in the roof, a pool under it, and the sun going up and down on the wet rock. Several of the men laughed. Hask weighed the next basket.
+
+On the fourteenth of Emberfall 551 the hill came down between the hall and the stope. Sixty men had hung up their tags that morning, and nobody ever took one down again. Nineteen of them lived behind the fall for nineteen days. They set their lamps out in a row and dug towards the sound of the weights, because where somebody was weighing there had to be a way out. They were one good push short.
+
+The shift goes on. The dead of the Assay carry baskets of grey stone to the scales, and those who lie under the rubble get up when they hear knocking. They do not seem angry. They seem behind. Hask is still in the weigh-house with his apron on, and the last line in his book was wet when I read it.
+
+Since about 609 AS the customs house at Cinderwick has been getting bills with the Assay's seal on them, properly pressed. There was a warm loaf behind one of the walls. I do not think that the dead bake.
+
+> I took one of the grey stones home. In the sun on the window sill it really does look like silver, for about an hour.
+
 ### The Lighthouse of Solarius {#lighthouse_of_solarius}
 *On the Grand Sea-Wall · Concord stone, re-lit about 212 AS · kept by the Dawn-Watch*
 

@@ -519,6 +519,7 @@ mod tests {
                 "mist_ferry_cellars",
                 "quarry_of_ur_korrath",
                 "saltwick_cut",
+                "the_lost_assay",
                 "sea_cliff_roosts",
                 "silk_salt",
                 "split_tooth_ravine",

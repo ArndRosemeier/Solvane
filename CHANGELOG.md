@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Lost Assay (level 6 to 7, Assay Lane east of Cinderwick) is a new place: a silver mine that never held silver, whose buried
+  shift still carries its baskets to the scales. A great stope of three benches over the sunlit pool, three ways to the weigh-house,
+  and two hidden places: where nineteen miners waited, and where somebody living signs for the dead.
+- Loose earth with a hand in it: somebody lies there and gets up when you come near. Strike first and he stays down.
+- New enemies: buried hewers, basket-haulers, the knocker, who wakes the fallen, and Weigh-Master Hask with his hollow pound.
+- “The Cold Seal” and “The Missing Verse” lead to Hask. Lady Morren lives in Bellkeeper's Rest only.
+- Saltwick Cut: Keziah Lanthorn is always at her light. Before, she was there only now and then, though a quest asks for her.
+
 ## 1.160 (2026-12-31)
 
 - Nothing changes in the game. The tool that draws the pictures of dungeons builds again.

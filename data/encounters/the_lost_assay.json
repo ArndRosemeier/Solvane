@@ -1,57 +1,29 @@
 {
  "camps": [
-  {
-   "id": "the_lost_assay_room_1",
-   "name": "The Lost Assay",
-   "at": [-878.42426, 3520.8835],
-   "y": 16.649694,
-   "mobs": [{"creature": "vault_gale", "level": 6, "at": [0.0, 0.0], "yaw_deg": -125.96112, "role": "folk"}]
-  },
-  {
-   "id": "the_lost_assay_room_2",
-   "name": "The Lost Assay",
-   "at": [-896.10785, 3451.8],
-   "y": 17.293594,
-   "mobs": [{"creature": "meltwater_shade", "level": 6, "at": [0.0, 0.0], "yaw_deg": -23.26865, "role": "folk"}]
-  },
-  {
-   "id": "the_lost_assay_room_3",
-   "name": "The Lost Assay",
-   "at": [-833.1799, 3509.5715],
-   "y": 17.711372,
-   "patrol": {
-    "route": [
-     [0.0, 0.0],
-     [-6.3640747, 1.5910645],
-     [-9.555115, 2.7304688],
-     [-12.76416, 3.7990723],
-     [-15.991028, 4.795166],
-     [-19.235657, 5.720459],
-     [-22.49823, 6.5739746],
-     [-26.214722, 7.4506836]
-    ],
-    "pause_s": [2.0, 6.0],
-    "floors": [17.75477, 17.704159, 17.746927, 17.699877, 17.483807, 17.141624, 16.593784, 16.725967]
-   },
-   "mobs": [{"creature": "burial_guard", "level": 6, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
-  },
-  {
-   "id": "the_lost_assay_room_4",
-   "name": "The Lost Assay",
-   "at": [-857.15784, 3468.0725],
-   "y": 17.435692,
-   "mobs": [{"creature": "vault_gale", "level": 6, "at": [0.0, 0.0], "yaw_deg": 30.019106, "role": "folk"}]
-  },
-  {
-   "id": "the_lost_assay_guardian",
-   "name": "The Lost Assay",
-   "at": [-793.15576, 3470.5889],
-   "y": 17.679665,
-   "mobs": [
-    {"creature": "deep_barrow", "level": 6, "at": [0.0, 0.0], "yaw_deg": -92.25235, "role": "folk"},
-    {"creature": "lady_morren", "level": 7, "at": [0.0, 0.0], "yaw_deg": -92.25235, "role": "folk"}
-   ],
-   "named": [[1, 0]]
-  }
- ]
+  {"id": "the_lost_assay_room_0", "name": "Who looks for a tag", "at": [-908.94, 3490.75], "y": 18.5681, "mobs": [{"creature": "assay_hewer", "level": 6, "at": [0.0, 0.0], "yaw_deg": 175, "role": "folk"}]},
+  {"id": "the_lost_assay_room_1", "name": "The powder store", "at": [-913.41, 3522.38], "y": 18.5681, "mobs": [{"creature": "assay_hewer", "level": 6, "at": [0.0, 0.0], "yaw_deg": -60, "role": "folk"}]},
+  {"id": "the_lost_assay_room_2", "name": "Where the hill came down", "at": [-898.75, 3461.43], "y": 16.6, "mobs": [{"creature": "assay_knocker", "level": 6, "at": [1.59, 0.14], "yaw_deg": 200, "role": "folk"}, {"creature": "assay_hewer", "level": 6, "at": [-2.62, 2.38], "yaw_deg": 250, "role": "folk"}]},
+  {"id": "the_lost_assay_room_3", "name": "The Counterfeit Sky", "at": [-822.64, 3492.18], "y": 10.0, "mobs": [{"creature": "assay_hewer", "level": 6, "at": [0.0, 0.0], "yaw_deg": 235, "role": "folk"}]},
+  {"id": "the_lost_assay_guardian", "name": "The weigh-house", "at": [-849.9, 3436.59], "y": 14.4, "mobs": [{"creature": "assay_weigh_master", "level": 7, "at": [0.0, 0.0], "yaw_deg": -97, "role": "folk"}]}
+ ],
+ "nests": [
+  {"id": "the_lost_assay_earth_hall", "name": "The Lost Assay", "source": "loose_earth", "level": 6, "at": [-909.91, 18.5681, 3500.7], "yaw_deg": 40, "from": "low", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "assay_hewer", "level": 6, "at": [0.55, 0.65], "yaw_deg": 40}]]},
+  {"id": "the_lost_assay_earth_office_1", "name": "The Lost Assay", "source": "loose_earth", "level": 6, "at": [-858.61, 14.4, 3444.36], "yaw_deg": 100, "from": "low", "wakes_m": 4, "gets_up": true, "broods": [[{"creature": "assay_hewer", "level": 6, "at": [0.84, -0.15], "yaw_deg": 100}]]},
+  {"id": "the_lost_assay_earth_store", "name": "The Lost Assay", "source": "loose_earth", "level": 6, "at": [-907.62, 18.5681, 3520.38], "yaw_deg": -30, "from": "normal", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "assay_hewer", "level": 6, "at": [-0.42, 0.74], "yaw_deg": -30}]]},
+  {"id": "the_lost_assay_earth_office_2", "name": "The Lost Assay", "source": "loose_earth", "level": 6, "at": [-843.47, 14.4, 3432.03], "yaw_deg": -80, "from": "normal", "wakes_m": 4, "gets_up": true, "broods": [[{"creature": "assay_hewer", "level": 6, "at": [-0.84, 0.15], "yaw_deg": -80}]]},
+  {"id": "the_lost_assay_earth_pool", "name": "The Lost Assay", "source": "loose_earth", "level": 6, "at": [-822.47, 10.0, 3513.27], "yaw_deg": 130, "from": "normal", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "assay_hewer", "level": 6, "at": [0.65, -0.55], "yaw_deg": 130}]]},
+  {"id": "the_lost_assay_earth_bench", "name": "The Lost Assay", "source": "loose_earth", "level": 6, "at": [-868.75, 18.5681, 3491.46], "yaw_deg": 215, "from": "high", "wakes_m": 4.5, "gets_up": true, "broods": [[{"creature": "assay_hewer", "level": 6, "at": [-0.49, -0.7], "yaw_deg": 215}]]},
+  {"id": "the_lost_assay_earth_fall", "name": "The Lost Assay", "source": "loose_earth", "level": 6, "at": [-903.39, 16.6, 3458.31], "yaw_deg": -20, "from": "high", "wakes_m": 4, "gets_up": true, "broods": [[{"creature": "assay_hewer", "level": 6, "at": [-0.29, 0.8], "yaw_deg": -20}]]},
+  {"id": "the_lost_assay_wall", "name": "The Lost Assay", "source": "loose_wall", "level": 6, "at": [-880.78, 15.8, 3456.88], "yaw_deg": 175, "wakes_m": 6, "broods": [[{"creature": "assay_hewer", "level": 6, "at": [0.22, -2.49], "yaw_deg": -5}]]}
+ ],
+ "crews": [{
+  "id": "the_lost_assay_room_4", "name": "The shift that does not end",
+  "home": {"at": [-855.78, 14.4, 3463.68], "mobs": [{"creature": "assay_hauler", "level": 6, "at": [2.11, -3.43], "yaw_deg": 80}, {"creature": "assay_hewer", "level": 6, "at": [-4.12, 1.15], "yaw_deg": 60}]},
+  "pairs": [
+   {"id": "ore", "round": [[-856.36, 14.4, 3464.63], [-856.97, 14.4, 3471.61], [-856.68, 14.4, 3479.66], [-855.38, 14.4, 3487.81], [-854.93, 14.4, 3499.89], [-851.64, 14.4, 3508.21], [-850.35, 14.4, 3516.35], [-845.39, 12.8, 3522.81], [-837.51, 10.0, 3524.5], [-832.92, 10.0, 3517.88]], "pause_s": [4, 9], "rest_s": 80, "mobs": [{"creature": "assay_hauler", "level": 6}, {"creature": "assay_hewer", "level": 6, "at": [1.3, 1.4]}]},
+   {"id": "road", "from": "normal", "round": [[-856.36, 14.4, 3464.63], [-856.97, 14.4, 3471.61], [-856.68, 14.4, 3479.66], [-855.38, 14.4, 3487.81], [-854.93, 14.4, 3499.89], [-856.13, 14.4, 3507.82], [-858.82, 14.4, 3515.61], [-864.19, 14.4, 3519.66], [-872.16, 16.6, 3518.96], [-875.55, 16.6, 3518.67], [-875.24, 16.6, 3515.18], [-874.99, 17.6, 3511.19], [-875.05, 18.5681, 3506.16], [-874.36, 18.5681, 3498.19], [-886.31, 18.5681, 3497.15], [-893.11, 18.5681, 3494.54]], "pause_s": [4, 8], "rest_s": 110, "mobs": [{"creature": "assay_hauler", "level": 6}, {"creature": "assay_hewer", "level": 6, "at": [1.3, 1.4]}]},
+   {"id": "drift", "from": "high", "round": [[-856.36, 14.4, 3464.63], [-870.14, 14.4, 3461.42], [-878.02, 15.6, 3459.73], [-885.11, 16.6, 3460.51]], "pause_s": [4, 8], "rest_s": 90, "mobs": [{"creature": "assay_hauler", "level": 6}, {"creature": "assay_hewer", "level": 6, "at": [1.3, 1.4]}]}
+  ],
+  "at_loss": {"do": "hold"}
+ }]
 }

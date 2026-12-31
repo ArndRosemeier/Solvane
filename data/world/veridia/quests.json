@@ -2969,6 +2969,7 @@
           "say": "Where Vael-Root's taproots break into the deep. The sylvans sang on it until House Drath poisoned the sap. They don't sing there now. [Morrow Post] keeps the ferry across the chasm. [Vael-Root]",
           "history": "root_maw"
         },
+        "lost assay": {"say": "A silver mine east of [Cinderwick] that never held silver. The assayer called it silver, the company dug where he pointed, and the hill came down on the shift. They still carry baskets to the scales, and he still writes the same word. Mind the loose earth, especially where a hand sticks out. [Cinderwick]", "history": "the_lost_assay"},
         "saltwick cut": {"say": "A pink salt mine on the King’s Causeway, east of the city. The water came in one day and everybody walked out, except the tally man, who went back for the book. Wreckers have it now. They leave a lamp burning where nobody is, which is a strange economy in lamp oil until you think about it. [Valenport]", "history": "saltwick_cut"},
         "sea-cliff roosts": {"say": "Caves in the chalk, with windows. The gatherers had one rule, and the harpies are the only ones still keeping it. [Valenport]", "history": "sea_cliff_roosts"}, "griffin shelf": {"say": "Four hundred metres of cliff and a school at the top. The pupils are griffins. The caretakers are rangers. The rest are thieves. [Oakhaven]", "history": "griffin_shelf"}, "mist ferry cellars": {"say": "The ferrymen never threw a boat away. They dug under it. Six ferries deep, and there are still people in the queue. [Wayfarer's Rest]", "history": "mist_ferry_cellars"}, "crocodile bend sinkhole": {"say": "The bank fell in and there was a cave under it, warm, with eggs. The residents have asked for no visitors, and mean by it that they would like some. [Wayfarer's Rest]", "history": "crocodile_bend_sinkhole"}, "mill-race": {"say": "Brambleford’s old mill burned and the water didn’t notice. The wheel still turns under the hill. Goblins have the loft. Something heavier has the pool. [Brambleford]", "history": "the_mill_race"}, "barrow-hill": {"say": "A grave built like a row of houses, all of bog oak. The lamps in it burn green and nobody fills them. Somebody robbed it once and left a note. [Brambleford]", "history": "barrow_hill"},
         "undercroft cisterns": {"say": "The old city of Valenport stands under the new one, streets and all. Go by the harbour drain while you are finding your feet. The deeper wards belong to smugglers, and below those to a king who never went home. [Valenport]", "history": "undercroft_cisterns"}, "ur-korrath": {"say": "The giants’ quarry on the steppe, west of the Shattered Pillar. One stone was left lying on its rollers with the bronze still in its letters. Exiles hold the pit. What holds the bottom of it is older. [The Bloodsteppe]", "history": "ur_korrath"}, "underways": {
@@ -3108,7 +3109,7 @@
           "say": "Looking for company? Try Vekka by the arms trainer, Bol at the temple or Siv by the arcane trainer. Ask them yourself. I get no cut of anyone's wages. Anymore."
         },
         "assay": {
-          "say": "The dead charge duty on every crate we land. I'd like to see their warrant. Defeat the crypt seneschal in the Lost Assay east of here, or read the [wax] for me if you're an Enchanter.",
+          "say": "The dead charge duty on every crate we land. I'd like to see their warrant. Every bill comes from the Lost Assay east of here, and the assayer there has been dead for sixty-one years. Defeat Weigh-Master Hask, or read the [wax] for me if you're an Enchanter.",
           "offer": "the_cold_seal",
           "after": "Customs is still counting thumbs. See the [ledger] for other work."
         },
@@ -8622,16 +8623,15 @@
         "after_choice": "comb_claim"
       },
       "summary": "Challenge the customs claim of the dead.",
-      "offer": "The dead charge duty on every crate we land. I'd like to see their warrant. Defeat the crypt seneschal in the Lost Assay east of here, or read the [wax] for me if you're an Enchanter.",
+      "offer": "The dead charge duty on every crate we land. I'd like to see their warrant. Every bill comes from the Lost Assay east of here, and the assayer there has been dead for sixty-one years. Defeat Weigh-Master Hask, or read the [wax] for me if you're an Enchanter.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
-            "deep_barrow",
-            "lady_morren"
+            "assay_weigh_master"
           ],
           "count": 1,
-          "text": "Take Concord Rise east, then Assay Lane. Keep east when the lane bends south. Defeat the Crypt seneschal or Lady Morren deep in the Lost Assay. Enchanters can instead speak to Rissa at market and choose Continue to inspect the wax.",
+          "text": "Take Concord Rise east, then Assay Lane. Keep east when the lane bends south. Defeat Weigh-Master Hask in the weigh-house, deep in the Lost Assay. Enchanters can instead speak to Rissa at market and choose Continue to inspect the wax.",
           "witnesses": [
             {
               "to": "rissa_brass",
@@ -8643,7 +8643,7 @@
         }
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",
-      "done": "A thumbprint under the seal. When did you last see a skeleton with a thumbprint? I'll take this to customs. Ask about the [invoice] if you want another puzzle.",
+      "done": "A thumbprint under the seal. When did you last see a skeleton with a thumbprint? Somebody alive sits out there and signs for the dead. Look for boots that walk into a wall. I'll take this to customs. Ask about the [invoice] if you want another puzzle.",
       "emblem": "skull",
       "faction": "cinderwick_trade_cartels",
       "equipment": true
@@ -10991,11 +10991,10 @@
         {
           "kind": "kill",
           "targets": [
-            "deep_barrow",
-            "lady_morren"
+            "assay_weigh_master"
           ],
           "count": 1,
-          "text": "Defeat the Crypt seneschal or Lady Morren in the Lost Assay. Follow Assay Lane east. Keep east when the lane bends south. Bards and Necromancers can instead ask Old Fenn at the harbour about the verse again.",
+          "text": "Defeat Weigh-Master Hask in the Lost Assay, who keeps the shift down there. Follow Assay Lane east. Keep east when the lane bends south. Bards and Necromancers can instead ask Old Fenn at the harbour about the verse again.",
           "witnesses": [
             {
               "to": "old_fenn",
