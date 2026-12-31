@@ -672,6 +672,7 @@
     "bone_heap": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "sand_ring": {"stirs": "nest/stirs_wall", "opens": "nest/opens_nest"},
     "ash_sleeper": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
+    "young_cap": {"stirs": "nest/stirs_sac", "opens": "nest/opens_nest"},
     "shrouded": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "loose_earth": {"stirs": "nest/stirs_wall", "opens": "nest/opens_bones"},
     "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"},

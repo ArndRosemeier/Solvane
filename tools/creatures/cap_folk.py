@@ -24,37 +24,57 @@ SIZE = 512
 Y = np.array([0.0, 1.0, 0.0])
 
 
-def noise(rng, cells):
+def noise(rng, cells, SIZE=SIZE):
     """Soft noise that closes round the edge, -0.5 to 0.5."""
     small = np.pad(rng.random((cells, cells)), 1, mode="wrap")
     big = Image.fromarray((small * 255).astype("uint8")).resize((SIZE, SIZE), Image.BICUBIC)
     return np.asarray(big, float) / 255 - 0.5
 
 
-def paint(seed, top, spots, under):
-    """The atlas: a cap from above on the left, its gills from below on the right."""
+def jpeg(pixels):
+    out = io.BytesIO()
+    Image.fromarray(np.clip(pixels, 0, 255).astype("uint8")).save(out, "JPEG", quality=90)
+    return out.getvalue()
+
+
+def paint(seed, top, spots, under, stalk=(206, 190, 160), size=SIZE):
+    """The atlas and what of it glows: a cap from above, its gills from below, the skin of a stalk."""
     rng = np.random.default_rng(seed)
-    v, u = np.mgrid[0:SIZE, 0:SIZE] / (SIZE - 1) * 2 - 1
+    v, u = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1
     r, a = np.hypot(u, v), np.arctan2(v, u)
-    top, spots, under = (np.array(c, float) for c in (top, spots, under))
-    grain = noise(rng, 9) * 0.5 + noise(rng, 31) * 0.4 + noise(rng, 90) * 0.3
-    streak = np.sin(a * 46 + 5 * noise(rng, 7)) * np.clip(r - 0.45, 0, 1)
+    top, spots, under, stalk = (np.array(c, float) for c in (top, spots, under, stalk))
+
+    def soft(cells):
+        return noise(rng, cells, size)
+
+    grain = soft(9) * 0.5 + soft(31) * 0.4 + soft(90) * 0.3
+    streak = np.sin(a * 46 + 5 * soft(7)) * np.clip(r - 0.45, 0, 1)
     light = 1.02 - 0.42 * r ** 3 + grain * 0.45 + streak * 0.14
     cap = top * light[..., None]
     # The crown is darker, the rim paler, and warts of the old veil sit between them.
     cap = cap * (0.72 + 0.28 * np.clip(r / 0.5, 0, 1))[..., None]
-    for _ in range(90):
-        d, w = rng.random() ** 0.6 * 0.86, rng.uniform(0.012, 0.045)
+    for _ in range(90 * size // SIZE):
+        d, w = rng.random() ** 0.6 * 0.86, rng.uniform(0.012, 0.045) * (SIZE / size) ** 0.5
         t = rng.random() * 2 * math.pi
         wart = np.clip(1.4 - np.hypot(u - d * math.cos(t), v - d * math.sin(t)) / w, 0, 1)[..., None]
         cap = cap * (1 - wart) + spots * (0.75 + grain[..., None] * 0.6) * wart
     rim = np.clip((r - 0.93) / 0.05, 0, 1)[..., None]
     cap = cap * (1 - 0.6 * rim) + spots * 0.6 * rim
-    gill = 0.62 + 0.38 * np.abs(np.sin(a * 60 + 0.8 * noise(rng, 11))) ** 0.6
+    gill = 0.62 + 0.38 * np.abs(np.sin(a * 60 + 0.8 * soft(11))) ** 0.6
     low = under * (gill * (0.55 + 0.5 * np.clip(r, 0, 1)) + grain * 0.25)[..., None]
-    out = io.BytesIO()
-    Image.fromarray(np.clip(np.concatenate([cap, low], 1), 0, 255).astype("uint8")).save(out, "JPEG", quality=90)
-    return out.getvalue()
+    # Fibres run up the stalk; it is stained and mossy at the foot (the lower edge).
+    fibre = soft(60) * 0.5 + 0.3 * np.sin(u * 70 + 6 * soft(8)) * (0.6 + soft(12))
+    skin = stalk * (0.86 + fibre * 0.4 + soft(20) * 0.4)[..., None]
+    moss = np.clip((v - 0.35) * 1.6 + soft(14) * 1.6, 0, 1)[..., None]
+    skin = skin * (1 - moss) + np.array([84.0, 96, 44]) * (0.8 + fibre[..., None]) * moss
+    dark = np.zeros_like(cap)
+    glow = np.concatenate([cap * (0.05 + 0.35 * rim), low * (0.35 + 0.65 * np.clip(r, 0, 1))[..., None], dark + skin * 0.04 * np.clip(-v, 0, 1)[..., None]], 1)
+    return jpeg(np.concatenate([cap, low, skin], 1)), jpeg(glow)
+
+
+def panel(side, x, y):
+    """Where a point (-1..1) of one of the three pictures lies in the atlas."""
+    return np.stack(np.broadcast_arrays((side + 0.5 + 0.49 * np.asarray(x)) / 3, 0.5 + 0.49 * np.asarray(y)), -1)
 
 
 class Flesh:
@@ -91,7 +111,7 @@ class Flesh:
             return at + d * (t * r * (1 + (wave - 1) * w))[:, None] + up * (y * high + droop * w * high)[:, None]
 
         def flat(t, side):
-            return np.stack([0.25 + side * 0.5 + 0.245 * t * np.cos(a), 0.5 + 0.49 * t * np.sin(a)], 1)
+            return panel(side, t * np.cos(a), t * np.sin(a))
 
         one = np.ones_like(a)
         over = [(0.0, 1.0), (0.12, 0.99), (0.3, 0.93), (0.5, 0.8), (0.7, 0.57), (0.86, 0.28), (0.96, 0.0), (1.0, -sag)]
@@ -100,15 +120,23 @@ class Flesh:
         under = [(1.0, -sag, 0.0), (0.94, -sag * 0.75, 0.5), (0.7, 0.12, 1.0), (0.4, 0.26, 1.0), (0.14, 0.22, 0.3)]
         self.grid(np.stack([ring(t * one, y - fold * k, t) for t, y, k in under]), np.stack([flat(t, 1) for t, *_ in under]), bone)
 
-    def stem(self, foot, top, r0, r1, bone, sides=14):
+    def stem(self, foot, top, r0, r1, bone, sides=14, bend=(0, 0, 0), bulb=0.0, rings=6):
+        """A stalk, thick at the foot by `bulb`, leaning out by `bend` halfway up."""
         a = np.linspace(0, 2 * math.pi, sides + 1)
-        t = np.linspace(0, 1, 6)
-        ring = np.stack([np.cos(a), np.zeros_like(a), np.sin(a)], 1)
-        foot, top = np.array(foot, float), np.array(top, float)
-        r = r0 + (r1 - r0) * t ** 0.7
-        pts = np.stack([foot + (top - foot) * s + ring * w * (1 + 0.05 * np.sin(a * 5))[:, None] for s, w in zip(t, r)])
-        uv = np.stack([np.stack([0.75 + 0.07 * np.cos(a), 0.5 + 0.1 * np.sin(a) + 0.05 * s], 1) for s in t])
-        self.grid(pts, uv, bone, True)
+        t = np.linspace(0, 1, rings)
+        foot, top, bend = (np.array(c, float) for c in (foot, top, bend))
+        along = (top - foot) / np.linalg.norm(top - foot)
+        # Round the upright for what stands, round its own length for what lies.
+        x, z = (np.array([1.0, 0, 0]), np.array([0, 0, 1.0])) if along[1] > 0.6 else (np.array([0, 1.0, 0]), np.cross(along, Y))
+        ring = np.cos(a)[:, None] * x + np.sin(a)[:, None] * z
+        r = r0 + (r1 - r0) * t ** 0.7 + bulb * np.exp(-((t / 0.13) ** 2))
+        lobes = (1 + 0.05 * np.sin(a * 5))[:, None]
+        pts, uv = [], []
+        for s, w in zip(t, r):
+            flare = 1 + (0.16 * np.sin(a * 6 + 1) * math.exp(-s / 0.1))[:, None] * (bulb > 0)
+            pts.append(foot + (top - foot) * s + bend * math.sin(math.pi * s) + ring * w * lobes * flare)
+            uv.append(panel(2, np.abs(np.linspace(-1, 1, sides + 1)) * 1.9 - 0.95, np.full(sides + 1, 1 - 2 * s)))
+        self.grid(np.stack(pts), np.stack(uv), bone, True)
 
     def mantle(self, rng, high, low, r0, r1, bone, folds=17):
         """Gills that hang from a body like a robe, open in front."""
@@ -119,7 +147,7 @@ class Flesh:
         for s in t:
             r = (r0 + (r1 - r0) * s ** 0.8) * (1 + (0.02 + 0.1 * s) * np.sin(a * folds))
             pts.append(np.stack([np.cos(a) * r, high + (low - high) * s * hang, np.sin(a) * r * 0.85], 1))
-            uv.append(np.stack([0.75 + (0.1 + 0.14 * s) * np.cos(a), 0.5 + (0.2 + 0.28 * s) * np.sin(a)], 1))
+            uv.append(panel(1, (0.4 + 0.56 * s) * np.cos(a), (0.4 + 0.56 * s) * np.sin(a)))
         self.grid(np.stack(pts), np.stack(uv), bone, True)
 
     def arrays(self):
@@ -132,8 +160,9 @@ class Flesh:
         return p.astype(np.float32), n.astype(np.float32), np.array(self.uv, np.float32), f
 
 
-def attach(doc, blob, flesh, picture, joints):
+def attach(doc, blob, flesh, pictures, joints, glows=0.0):
     """`flesh` as one more primitive of the mesh; `joints` says whether a skeleton holds it."""
+    picture, light = pictures
     def add(data, kind, wide, bounds=False):
         blob.extend(b"\0" * (-len(blob) % 4))
         doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": data.nbytes})
@@ -143,16 +172,26 @@ def attach(doc, blob, flesh, picture, joints):
         return len(doc["accessors"]) - 1
 
     p, n, uv, f = flesh.arrays()
-    blob.extend(b"\0" * (-len(blob) % 4))
-    doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(picture)})
-    blob.extend(picture)
     for key in ("images", "textures", "samplers", "materials"):
         doc.setdefault(key, [])
-    doc["images"].append({"bufferView": len(doc["bufferViews"]) - 1, "mimeType": "image/jpeg"})
     doc["samplers"].append({"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071})
-    doc["textures"].append({"source": len(doc["images"]) - 1, "sampler": len(doc["samplers"]) - 1})
-    doc["materials"].append({"name": "cap", "doubleSided": True, "pbrMetallicRoughness": {
-        "baseColorTexture": {"index": len(doc["textures"]) - 1}, "metallicFactor": 0.0, "roughnessFactor": 0.62}})
+
+    def texture(data):
+        blob.extend(b"\0" * (-len(blob) % 4))
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)})
+        blob.extend(data)
+        doc["images"].append({"bufferView": len(doc["bufferViews"]) - 1, "mimeType": "image/jpeg"})
+        doc["textures"].append({"source": len(doc["images"]) - 1, "sampler": len(doc["samplers"]) - 1})
+        return {"index": len(doc["textures"]) - 1}
+
+    look = {"name": "cap", "doubleSided": True, "pbrMetallicRoughness": {
+        "baseColorTexture": texture(picture), "metallicFactor": 0.0, "roughnessFactor": 0.62}}
+    if glows:
+        look |= {"emissiveTexture": texture(light), "emissiveFactor": [min(glows, 1.0)] * 3}
+    if glows > 1:
+        look["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": glows}}
+        doc["extensionsUsed"] = sorted({*doc.get("extensionsUsed", []), "KHR_materials_emissive_strength"})
+    doc["materials"].append(look)
     at = {"POSITION": add(p, 5126, "VEC3", True), "NORMAL": add(n, 5126, "VEC3"), "TEXCOORD_0": add(uv, 5126, "VEC2")}
     if joints:
         on = np.zeros((len(p), 4), np.uint8)
@@ -165,12 +204,12 @@ def attach(doc, blob, flesh, picture, joints):
     return len(f)
 
 
-def folk(name, seed, colours, grow, on="creature_briar_spriggan"):
+def folk(name, seed, colours, grow, on="creature_briar_spriggan", glows=0.0):
     doc, blob = read(HERE / f"{on}.glb")
     bones = [doc["nodes"][j]["name"] for j in doc["skins"][0]["joints"]]
     flesh, rng = Flesh(), np.random.default_rng(seed)
     grow(flesh, rng, bones.index)
-    n = attach(doc, blob, flesh, paint(seed, *colours), True)
+    n = attach(doc, blob, flesh, paint(seed, *colours), True, glows)
     thing_body.write(HERE / f"{name}.glb", doc, blob)
     print(f"{name}: {n} triangles of mushroom")
 
@@ -234,7 +273,7 @@ def bud(flesh, rng):
 def main():
     folk("creature_cap_tender", 11, [(196, 116, 66), (240, 214, 168), (232, 206, 158)], tender)
     folk("creature_cap_walker", 23, [(142, 104, 78), (206, 190, 158), (214, 186, 140)], walker)
-    folk("creature_gillmother", 37, [(38, 134, 150), (214, 240, 226), (206, 246, 226)], mother)
+    folk("creature_gillmother", 37, [(38, 134, 150), (214, 240, 226), (150, 238, 226)], mother, glows=0.8)
     folk("creature_cap_spitter", 41, [(206, 176, 66), (250, 240, 190), (240, 226, 150)], spitter, "creature_cave_cricket")
     flesh = Flesh()
     bud(flesh, np.random.default_rng(5))

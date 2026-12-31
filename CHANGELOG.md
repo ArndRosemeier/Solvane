@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Lanterncap Wood in the Underways (level 6 to 10, down the broken aqueduct west of Cinderwick or by the market grate) is made anew. Mushrooms nine metres tall light the caves from below, and moss lies on the floors.
+- Its twist: puffballs swell and burst into golden dust that blinds whoever stands in it, you and your foes alike. Step back in time and let them walk into it. The first cave shows how.
+- New foes: spitters, crickets with mushrooms on their backs that stay away and spit, and cap tenders, who blind, root and mend. Spiders wait under the roof. The Gillmother has a hall and a face of her own now, and calls her young out of the closed caps around her: stop the call, or cut the caps first.
+- Four hidden places: a spring to rest at, the Glassweaver's larder, a hoppers' burrow, and the growers' loft with a way down behind the Gillmother's back.
+- For other dungeons: vents `of: dust` ([steam.md](docs/dungeons/steam.md)), the trades `spitter` and `cap_tender`, the thing `young_cap` that somebody gets up from, and mushroom props of every size (`tools/mushroom_props.py`).
+
 ## 1.181 (2026-12-31)
 
 - The rat king's den under Cinderwick market: trodden filth and straw lie on its floors, and the table of the ale thieves can no longer be walked through.

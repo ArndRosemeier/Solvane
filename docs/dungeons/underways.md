@@ -59,7 +59,7 @@ The Below Market is the inhabited crossroads. The quiet path through it and the 
 |---|---|---|---|
 | Crooked Drains | 3–5 | Read the water marks, pick a lone scavenger, discover who stole the cheese. | A shelf above the intake and the broken parapet. |
 | Forgotten Cellars | 4–7 | Listen for a patrol through the floorboards. Choose the cooper’s loft or the wine run. | Unbar the inn hatch from below. A familiar floor is suddenly a ceiling. |
-| Lanterncap Wood | 6–10 | Follow a river of spores beneath tree-sized luminous caps. Time crossings between clouds or climb the dry rim. | One rare bloom opens beside the vent when the works run. |
+| Lanterncap Wood | 6–10 | [Reworked](underways_lanterncap.md): puffballs that blind friend and foe under tree-sized luminous caps. The Gillmother calls her young. | One rare bloom opens beside the vent when the works run. |
 | Rustworks | 8–12 | Trace a belt to its drive. Stop a stamping press or use the maintenance walk beside it. | Restart a freight route back to the cellars. Leave the stairs open. |
 | Below Market | 10–14 | Lantern bridges link homes suspended between pillars. Decide whose water claim to support. | A safe inn, merchants, gossip, a bargain with the cartographer and a possible earned bind. |
 | Blackwater | 12–16 | Navigate an underground lake by fishing lights. Something large moves beneath the nets. | Find the second landing by looking back at the reflections. |
