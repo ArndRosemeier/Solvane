@@ -116,15 +116,18 @@
       "who": [
         {
           "recipe": "iron_tusk_well_watch",
-          "weight": 4
+          "weight": 4,
+          "sign": "war_clan"
         },
         {
           "recipe": "blood_fang_well_thieves",
-          "weight": 2
+          "weight": 2,
+          "sign": "robbers"
         },
         {
           "recipe": "hyenas_at_the_water",
-          "weight": 1
+          "weight": 1,
+          "sign": "beasts"
         },
         {
           "recipe": "warthogs_at_the_water",
@@ -146,19 +149,23 @@
       "who": [
         {
           "recipe": "iron_tusk_well_watch",
-          "weight": 2
+          "weight": 2,
+          "sign": "war_clan"
         },
         {
           "recipe": "blood_fang_well_thieves",
-          "weight": 3
+          "weight": 3,
+          "sign": "robbers"
         },
         {
           "recipe": "hyenas_at_the_water",
-          "weight": 2
+          "weight": 2,
+          "sign": "beasts"
         },
         {
           "recipe": "thirsty_dead",
           "weight": 2,
+          "sign": "the_dead",
           "active": [
             "night"
           ]
@@ -176,19 +183,23 @@
       "who": [
         {
           "recipe": "iron_tusk_well_watch",
-          "weight": 2
+          "weight": 2,
+          "sign": "war_clan"
         },
         {
           "recipe": "blood_fang_well_thieves",
-          "weight": 3
+          "weight": 3,
+          "sign": "robbers"
         },
         {
           "recipe": "hyenas_at_the_water",
-          "weight": 1
+          "weight": 1,
+          "sign": "beasts"
         },
         {
           "recipe": "thirsty_dead",
           "weight": 2,
+          "sign": "the_dead",
           "active": [
             "night"
           ]
@@ -206,7 +217,8 @@
       "who": [
         {
           "recipe": "hyenas_at_the_water",
-          "weight": 3
+          "weight": 3,
+          "sign": "beasts"
         },
         {
           "recipe": "warthogs_at_the_water",
@@ -214,7 +226,8 @@
         },
         {
           "recipe": "blood_fang_well_thieves",
-          "weight": 2
+          "weight": 2,
+          "sign": "robbers"
         }
       ],
       "empty": 2
@@ -230,15 +243,18 @@
         },
         {
           "recipe": "hyenas_at_the_water",
-          "weight": 2
+          "weight": 2,
+          "sign": "beasts"
         },
         {
           "recipe": "blood_fang_well_thieves",
-          "weight": 1
+          "weight": 1,
+          "sign": "robbers"
         },
         {
           "recipe": "iron_tusk_well_watch",
-          "weight": 1
+          "weight": 1,
+          "sign": "war_clan"
         }
       ],
       "empty": 1
@@ -257,11 +273,13 @@
         },
         {
           "recipe": "blood_fang_well_thieves",
-          "weight": 2
+          "weight": 2,
+          "sign": "robbers"
         },
         {
           "recipe": "hyenas_at_the_water",
-          "weight": 1
+          "weight": 1,
+          "sign": "beasts"
         }
       ],
       "empty": 1
