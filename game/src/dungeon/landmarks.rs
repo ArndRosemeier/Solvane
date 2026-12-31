@@ -63,6 +63,7 @@ mod undercroft;
 mod vane;
 mod veil;
 pub(super) mod thane;
+mod wards;
 mod water_clock;
 mod sea_cliff;
 mod briarjaw;
@@ -332,6 +333,8 @@ pub enum EntranceStyle {
     FerrySlip,
     /// Kitchen and cellars of a dead house; its stair is the keep's own ([`household`]).
     Household,
+    /// The wards under an abbey; one goes down to them from its crypt ([`wards`]).
+    Wards,
     /// The fallen bank ([`croc`]).
     MudSlide,
     /// The fire spiders' cleft ([`ember`]).
@@ -426,6 +429,7 @@ pub(super) fn built(
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Household => art = household::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
+        EntranceStyle::Wards => art = wards::prepare(works::Works::new(w, "ashlar", 3., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
         EntranceStyle::FalseSilver => art = false_silver::prepare(works::Works::new(w, "false_silver", 4., batches, lamps, solids))?,
         EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
@@ -533,6 +537,7 @@ pub(super) fn prepare(
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::Household
+            | EntranceStyle::Wards
             | EntranceStyle::MudSlide
             | EntranceStyle::Ember
             | EntranceStyle::Mariner

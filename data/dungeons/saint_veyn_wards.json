@@ -1,0 +1,55 @@
+{
+  "id": "saint_veyn_wards",
+  "lining": "sick_ward",
+  "name": "The Blighted Abbey of Saint Veyn",
+  "place": "blighted_abbey_of_saint_veyn",
+  "note": "The wards under the cloister and the nave, dug in 570 AS when the infirmary was full. Metres are the land’s; the masonry above and the crypt they start from are game/src/dungeon/veyn, which stands at the end of Blight Road. Change both together.",
+  "seed": 57071,
+  "lookouts": [],
+  "build": {"room": {"plan": "box", "roof": "barrel", "spring": 0.5}, "way": {"section": "barrel"}, "rock": {"kind": "dressed", "bed_m": 0.8, "joint_m": 1.7, "wear": 0.08}},
+  "site": {"gorge": {"from": [3990.164, 35.4, 1999.843], "to": [3992.144, 35.2, 2002.106], "width_m": [4.6, 6], "wall_steep": 1.2}, "yard": {"at": [3995.538, 34.2, 2005.783], "radius_m": 5, "wall_steep": 1.5}},
+  "entrances": [
+  ],
+  "pieces": {
+    "rooms": [
+      {"id": "linen_hall", "at": [3986.416, 34.8, 1936.416], "size": [6, 5.6, 5], "yaw_deg": 45, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
+      {"id": "long_ward", "at": [3970.86, 34.8, 1920.86], "size": [8.5, 7.4, 15], "yaw_deg": 135, "form": {"plan": "box", "roof": "barrel", "spring": 0.45}},
+      {"id": "washhouse", "at": [3947.879, 34.8, 1906.364], "size": [7, 6.2, 10], "yaw_deg": 135, "form": {"plan": "box", "roof": "barrel", "spring": 0.45}},
+      {"id": "night_office", "at": [3971.213, 34.8, 1887.272], "size": [8.5, 8.5, 8.5], "yaw_deg": 45, "form": {"plan": "octagon", "roof": "dome", "spring": 0.5, "ribs": 8}},
+      {"id": "first_sickroom", "at": [3930.908, 33.8, 1928.991], "size": [5, 5.4, 5], "yaw_deg": 45, "form": {"plan": "oval", "roof": "dome", "spring": 0.5}}
+    ],
+    "links": [
+    ],
+    "fixed": [
+      {"id": "ward_stair", "kind": "tunnel", "points": [[4008.407, 44.0, 1958.407], [3990.305, 34.8, 1940.305], [3986.416, 34.8, 1936.416]], "width_m": 4.2, "height_m": 4.5, "daylight": true},
+      {"id": "ward_door", "kind": "tunnel", "points": [[3986.416, 34.8, 1936.416], [3970.86, 34.8, 1920.86]], "width_m": 4.6, "height_m": 4.8},
+      {"id": "slop_way", "kind": "tunnel", "points": [[3963.789, 34.8, 1927.931], [3945.05, 34.8, 1909.192]], "width_m": 4.2, "height_m": 4.6},
+      {"id": "vigil_way", "kind": "tunnel", "points": [[3950.0, 34.8, 1908.485], [3971.213, 34.8, 1887.272]], "width_m": 4.4, "height_m": 4.6},
+      {"id": "bell_way", "kind": "tunnel", "points": [[3971.213, 34.8, 1887.272], [3987.83, 34.8, 1903.889], [3970.86, 34.8, 1920.86]], "width_m": 4.4, "height_m": 4.8},
+      {"id": "lavender_way", "kind": "tunnel", "points": [[3947.879, 34.8, 1906.364], [3937.979, 34.8, 1916.263], [3935.858, 33.8, 1924.042], [3930.908, 33.8, 1928.991]], "width_m": 4, "height_m": 4.5},
+      {"id": "corpse_ditch", "kind": "cut", "points": [[3976.163, 28.1, 1984.146], [3990.164, 35.4, 1999.843]], "width_m": 4.6},
+      {"id": "corpse_road", "kind": "tunnel", "points": [[3976.163, 28.1, 1984.146], [3967.678, 30.5, 1972.832], [3957.778, 34.1, 1954.447], [3953.182, 34.8, 1938.537], [3965.203, 34.8, 1926.517]], "width_m": 4.2, "height_m": 4.6, "daylight": true}
+    ]
+  },
+  "pools": [
+  ],
+  "wings": [
+    {"name": "The Sleepless Wards", "levels": [28, 32], "pieces": ["linen_hall", "long_ward", "ward_door", "ward_stair", "night_office", "bell_way", "vigil_way", "corpse_road", "corpse_ditch"]},
+    {"name": "The Washhouse", "levels": [28, 32], "pieces": ["washhouse", "slop_way"], "lining": "siren_bath"},
+    {"name": "The First Sickroom", "levels": [28, 32], "pieces": ["first_sickroom", "lavender_way"], "lining": "lichen_limestone"}
+  ],
+  "fittings": [
+    {"kind": "vent", "id": "sv_censer_west", "of": "censer", "at": [3966.263, 34.8, 1921.355], "radius": 2.5, "period": 11, "damage": 14, "foes": 34, "refuge": [3969.728, 34.8, 1924.819]},
+    {"kind": "vent", "id": "sv_censer_east", "of": "censer", "at": [3973.9, 34.8, 1914.001], "radius": 2.5, "period": 13, "damage": 14, "foes": 34, "refuge": [3977.436, 34.8, 1917.536]},
+    {"kind": "vent", "id": "sv_censer_office", "of": "censer", "at": [3965.415, 34.8, 1886.848], "radius": 2.3, "period": 12, "damage": 14, "foes": 34, "refuge": [3969.092, 34.8, 1885.151]},
+    {"kind": "secret", "is": "wall", "id": "sv_corpse_door", "at": [3957.283, 34.8, 1934.436], "yaw": 135, "clues": ["draught", "scratches"], "distance_m": 7, "open": "Push the low wall", "says": "The wall goes back on rollers. It was made to open without noise, so that the ward would not count how often it did."},
+    {"kind": "secret", "is": "wall", "id": "sv_first_door", "at": [3938.969, 34.8, 1915.274], "yaw": 135, "clues": ["light", "clean_joint"], "distance_m": 7, "open": "Press where the lavender grows", "says": "The stone gives like a door somebody still uses. It smells of lavender, and of nothing else."},
+    {"kind": "secret", "is": "writing", "id": "sv_bed_card", "at": [3958.344, 34.8, 1928.709], "yaw": 135, "distance_m": 5, "open": "Read what is scratched over the bed", "name": "Day 1 better. Day 2 better. Day 40 better. No more counting"},
+    {"kind": "secret", "is": "stone", "id": "sv_rinsing_stone", "at": [3942.788, 34.8, 1904.101], "yaw": 45, "distance_m": 5, "open": "Pull the wet stone out", "name": "What Came Out in the Wash"},
+    {"kind": "cache", "look": "trunk", "id": "sv_linen_trunk", "at": [3985.567, 34.8, 1942.073], "name": "The Trunk of the Discharged", "yaw": 195},
+    {"kind": "cache", "look": "casket", "id": "sv_night_casket", "at": [3977.931, 34.8, 1885.646], "name": "Keys to Every Bed", "yaw": 275},
+    {"kind": "cache", "look": "coffer", "id": "sv_saints_coffer", "at": [3927.302, 33.8, 1929.628], "name": "What Veyn Would Not Sell", "yaw": 95},
+    {"kind": "cache", "look": "crock", "id": "sv_carriers_crock", "at": [3970.577, 30.1, 1977.711], "name": "The Bearers’ Crock", "yaw": 145},
+    {"kind": "mark", "id": "sv_ward_rules", "at": [3992.144, 34.8, 1935.638], "yaw": 260, "name": "Rules of the ward · Quiet after compline. A sheet that moves is a patient, a sheet that does not is a bed we need. Whoever is out of bed is to be put back.", "label": "Read the rules of the ward", "on": "board"}
+  ]
+}

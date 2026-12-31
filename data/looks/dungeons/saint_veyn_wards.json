@@ -1,0 +1,805 @@
+{
+ "note": "The wards under Saint Veyn: whitewash gone grey, violet tincture lamps, candles only where somebody still sits up. Pallets that breathe are nests (data/encounters), those that do not are props.",
+ "entrance_style": "wards",
+ "views": {
+  "arch": {
+   "eye": [
+    4012.51,
+    45.8,
+    1962.51
+   ],
+   "look": [
+    4003.74,
+    43.6,
+    1953.74
+   ]
+  },
+  "stair": {
+   "eye": [
+    4007.28,
+    44.6,
+    1957.28
+   ],
+   "look": [
+    3991.01,
+    36.3,
+    1941.01
+   ]
+  },
+  "linen": {
+   "eye": [
+    3990.59,
+    36.6,
+    1940.59
+   ],
+   "look": [
+    3984.29,
+    36.0,
+    1933.59
+   ]
+  },
+  "ward_in": {
+   "eye": [
+    3977.93,
+    36.6,
+    1927.93
+   ],
+   "look": [
+    3969.09,
+    35.7,
+    1914.85
+   ]
+  },
+  "ward": {
+   "eye": [
+    3962.73,
+    36.7,
+    1931.96
+   ],
+   "look": [
+    3975.46,
+    35.7,
+    1914.14
+   ]
+  },
+  "ward_back": {
+   "eye": [
+    3981.96,
+    36.7,
+    1912.73
+   ],
+   "look": [
+    3963.44,
+    35.7,
+    1924.75
+   ]
+  },
+  "wash": {
+   "eye": [
+    3957.5,
+    36.6,
+    1903.25
+   ],
+   "look": [
+    3941.51,
+    35.8,
+    1908.49
+   ]
+  },
+  "wash_back": {
+   "eye": [
+    3943.64,
+    36.6,
+    1914.85
+   ],
+   "look": [
+    3950.71,
+    35.8,
+    1897.88
+   ]
+  },
+  "office": {
+   "eye": [
+    3965.98,
+    36.6,
+    1892.5
+   ],
+   "look": [
+    3972.63,
+    37.4,
+    1885.86
+   ]
+  },
+  "office_bell": {
+   "eye": [
+    3976.59,
+    36.6,
+    1892.65
+   ],
+   "look": [
+    3969.8,
+    38.8,
+    1885.86
+   ]
+  },
+  "first": {
+   "eye": [
+    3934.02,
+    35.6,
+    1925.88
+   ],
+   "look": [
+    3929.21,
+    35.0,
+    1931.54
+   ]
+  },
+  "corpse_door": {
+   "eye": [
+    3954.95,
+    36.6,
+    1938.89
+   ],
+   "look": [
+    3958.84,
+    36.2,
+    1932.88
+   ]
+  },
+  "road": {
+   "eye": [
+    3969.09,
+    32.2,
+    1974.25
+   ],
+   "look": [
+    3977.58,
+    30.5,
+    1985.56
+   ]
+  },
+  "mouth": {
+   "eye": [
+    3995.54,
+    37.4,
+    2005.78
+   ],
+   "look": [
+    3980.41,
+    31.5,
+    1988.39
+   ]
+  }
+ },
+ "eye_brighter_stops": 0.7,
+ "lights": {
+  "torch": {
+   "color": [
+    214,
+    190,
+    255
+   ],
+   "strength": 1.2,
+   "reach_m": 7.5
+  },
+  "brazier": {
+   "color": [
+    255,
+    188,
+    112
+   ],
+   "strength": 1.6,
+   "reach_m": 8.0
+  },
+  "fire": {
+   "color": [
+    255,
+    170,
+    96
+   ],
+   "strength": 2.0,
+   "reach_m": 8.0
+  }
+ },
+ "gloom": {
+  "fill": [
+   190,
+   184,
+   206
+  ],
+  "strength": 0.07,
+  "mist": [
+   128,
+   116,
+   146
+  ],
+  "mist_strength": 0.024,
+  "mist_per_m": 0.014
+ },
+ "mists": [
+  {
+   "in": "long_ward",
+   "high_m": 1.1,
+   "see_m": 22
+  }
+ ],
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "pockets/prop_waypost_lantern.glb",
+    "scale": 1.0,
+    "glow_m": 1.75,
+    "solid": [
+     0.2,
+     1.1,
+     0.2
+    ]
+   },
+   "brazier": {
+    "file": "gnoll/brazier.glb",
+    "fire": {
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "bowl_m": 0.3
+    },
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "sleeper": {
+    "file": "veyn/prop_sickbed.glb",
+    "solid": [
+     0.5,
+     0.25,
+     1.0
+    ]
+   },
+   "pallet": {
+    "file": "veyn/prop_pallet.glb"
+   },
+   "press": {
+    "file": "palace/palace_wardrobe.glb",
+    "scale": 1.25,
+    "solid": [
+     0.94,
+     1.65,
+     0.42
+    ]
+   },
+   "table": {
+    "file": "spire/inn_trestle_table.glb",
+    "scale": 1.15,
+    "solid": [
+     1.0,
+     0.42,
+     0.92
+    ]
+   },
+   "chair": {
+    "file": "palace/palace_chair.glb",
+    "scale": 1.1,
+    "solid": [
+     0.3,
+     0.6,
+     0.32
+    ]
+   },
+   "linen_pile": {
+    "file": "palace/palace_linen.glb",
+    "scale": 1.7,
+    "solid": [
+     0.32,
+     0.2,
+     0.24
+    ]
+   },
+   "basket": {
+    "file": "palace/palace_basket.glb",
+    "scale": 1.4,
+    "solid": [
+     0.4,
+     0.28,
+     0.35
+    ]
+   },
+   "lectern": {
+    "file": "palace/palace_lectern.glb",
+    "scale": 1.1,
+    "solid": [
+     0.36,
+     0.6,
+     0.28
+    ]
+   },
+   "pot": {
+    "file": "palace/palace_stockpot.glb",
+    "scale": 1.8,
+    "solid": [
+     0.42,
+     0.28,
+     0.32
+    ]
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "scale": 1.15,
+    "solid": [
+     0.42,
+     0.56,
+     0.42
+    ]
+   },
+   "trough": {
+    "file": "pockets/prop_water_trough.glb",
+    "solid": [
+     1.0,
+     0.35,
+     0.4
+    ]
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb"
+   },
+   "candles": {
+    "file": "lights/prop_light_barrow_candles.glb",
+    "glow_m": 0.9
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 100,
+  "places": [
+   {
+    "prop": "sleeper",
+    "in": "long_ward",
+    "at": [
+     -0.8,
+     -0.86
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "sleeper",
+    "in": "long_ward",
+    "at": [
+     -0.8,
+     0.32
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "sleeper",
+    "in": "long_ward",
+    "at": [
+     -0.8,
+     0.86
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "sleeper",
+    "in": "long_ward",
+    "at": [
+     0.8,
+     -0.373
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "sleeper",
+    "in": "long_ward",
+    "at": [
+     0.8,
+     0.347
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "sleeper",
+    "in": "long_ward",
+    "at": [
+     0.8,
+     0.707
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "pallet",
+    "in": "long_ward",
+    "at": [
+     -0.8,
+     -0.5
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "pallet",
+    "in": "long_ward",
+    "at": [
+     -0.8,
+     0.68
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "pallet",
+    "in": "long_ward",
+    "at": [
+     0.8,
+     -0.893
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "pallet",
+    "in": "long_ward",
+    "at": [
+     0.8,
+     -0.193
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "pallet",
+    "in": "long_ward",
+    "at": [
+     0.8,
+     0.167
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "chair",
+    "in": "long_ward",
+    "at": [
+     -0.718,
+     -0.767
+    ],
+    "yaw_deg": 85
+   },
+   {
+    "prop": "chair",
+    "in": "long_ward",
+    "at": [
+     0.694,
+     0.44
+    ],
+    "yaw_deg": 280
+   },
+   {
+    "prop": "candles",
+    "in": "long_ward",
+    "at": [
+     -0.871,
+     -0.587
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "candles",
+    "in": "long_ward",
+    "at": [
+     0.882,
+     0.073
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "candles",
+    "in": "long_ward",
+    "at": [
+     -0.871,
+     0.773
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "linen_pile",
+    "in": "long_ward",
+    "at": [
+     -0.871,
+     0.22
+    ],
+    "yaw_deg": 290
+   },
+   {
+    "prop": "basket",
+    "in": "long_ward",
+    "at": [
+     -0.435,
+     -0.933
+    ],
+    "yaw_deg": 330
+   },
+   {
+    "prop": "pot",
+    "in": "long_ward",
+    "at": [
+     -0.459,
+     0.94
+    ],
+    "yaw_deg": 300
+   },
+   {
+    "prop": "table",
+    "in": "long_ward",
+    "at": [
+     0.506,
+     0.933
+    ],
+    "yaw_deg": 270,
+    "scale": 0.9
+   },
+   {
+    "prop": "press",
+    "in": "linen_hall",
+    "at": [
+     -0.717,
+     -0.92
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "linen_pile",
+    "in": "linen_hall",
+    "at": [
+     0.833,
+     -0.12
+    ],
+    "yaw_deg": 80
+   },
+   {
+    "prop": "press",
+    "in": "linen_hall",
+    "at": [
+     -0.9,
+     0.06
+    ],
+    "yaw_deg": 90
+   },
+   {
+    "prop": "table",
+    "in": "linen_hall",
+    "at": [
+     -0.6,
+     -0.14
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "linen_pile",
+    "in": "linen_hall",
+    "at": [
+     -0.317,
+     0.84
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "basket",
+    "in": "linen_hall",
+    "at": [
+     0.433,
+     0.86
+    ],
+    "yaw_deg": 20
+   },
+   {
+    "prop": "basket",
+    "in": "linen_hall",
+    "at": [
+     0.85,
+     0.22
+    ],
+    "yaw_deg": 70
+   },
+   {
+    "prop": "candles",
+    "in": "linen_hall",
+    "at": [
+     0.883,
+     -0.86
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "canvas",
+    "in": "linen_hall",
+    "at": [
+     -0.867,
+     -0.78
+    ],
+    "yaw_deg": 30
+   },
+   {
+    "prop": "torch",
+    "in": "linen_hall",
+    "at": [
+     0.483,
+     -0.9
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "barrel",
+    "in": "washhouse",
+    "at": [
+     -0.886,
+     0.93
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "barrel",
+    "in": "washhouse",
+    "at": [
+     -0.9,
+     0.81
+    ],
+    "yaw_deg": 310
+   },
+   {
+    "prop": "trough",
+    "in": "washhouse",
+    "at": [
+     -0.871,
+     -0.76
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "basket",
+    "in": "washhouse",
+    "at": [
+     -0.829,
+     -0.06
+    ],
+    "yaw_deg": 300
+   },
+   {
+    "prop": "linen_pile",
+    "in": "washhouse",
+    "at": [
+     -0.886,
+     0.1
+    ],
+    "yaw_deg": 280
+   },
+   {
+    "prop": "pot",
+    "in": "washhouse",
+    "at": [
+     0.829,
+     -0.92
+    ],
+    "yaw_deg": 290
+   },
+   {
+    "prop": "barrel",
+    "in": "washhouse",
+    "at": [
+     0.871,
+     0.94
+    ],
+    "yaw_deg": 280
+   },
+   {
+    "prop": "torch",
+    "in": "washhouse",
+    "at": [
+     0.886,
+     -0.09
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "torch",
+    "in": "washhouse",
+    "at": [
+     -0.886,
+     -0.93
+    ],
+    "yaw_deg": 45
+   },
+   {
+    "prop": "candles",
+    "in": "washhouse",
+    "at": [
+     -0.714,
+     0.93
+    ],
+    "yaw_deg": 270
+   },
+   {
+    "prop": "lectern",
+    "in": "night_office",
+    "at": [
+     0.659,
+     -0.447
+    ],
+    "yaw_deg": 300
+   },
+   {
+    "prop": "table",
+    "in": "night_office",
+    "at": [
+     0.776,
+     -0.012
+    ],
+    "yaw_deg": 0,
+    "scale": 0.95
+   },
+   {
+    "prop": "chair",
+    "in": "night_office",
+    "at": [
+     0.635,
+     0.188
+    ],
+    "yaw_deg": 250
+   },
+   {
+    "prop": "press",
+    "in": "night_office",
+    "at": [
+     -0.424,
+     0.741
+    ],
+    "yaw_deg": 160
+   },
+   {
+    "prop": "candles",
+    "in": "night_office",
+    "at": [
+     0.741,
+     -0.282
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "chair",
+    "in": "first_sickroom",
+    "at": [
+     -0.68,
+     0.38
+    ],
+    "yaw_deg": 140
+   },
+   {
+    "prop": "candles",
+    "in": "first_sickroom",
+    "at": [
+     0.6,
+     0.64
+    ],
+    "yaw_deg": 0
+   },
+   {
+    "prop": "lectern",
+    "in": "first_sickroom",
+    "at": [
+     0.08,
+     -0.8
+    ],
+    "yaw_deg": 0
+   }
+  ],
+  "bare": [
+   "first_sickroom",
+   "long_ward"
+  ],
+  "unlit": [
+   "long_ward",
+   "night_office",
+   "first_sickroom",
+   "lavender_way",
+   "corpse_road",
+   "corpse_ditch"
+  ]
+ }
+}

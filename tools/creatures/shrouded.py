@@ -63,13 +63,14 @@ def body():
     return np.stack([x, y, (uu - 0.5) * HIGH_M], -1), uu, (aa - a[0]) / (2 * np.pi)
 
 
-def normals(p):
+def normals(p, round_it=True):
     du = np.gradient(p, axis=0)
     dv = np.gradient(p, axis=1)
-    dv[:, 0] = dv[:, -1] = (p[:, 1] - p[:, -2]) / 2
+    if round_it:
+        dv[:, 0] = dv[:, -1] = (p[:, 1] - p[:, -2]) / 2
     n = np.cross(du, dv)
     n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
-    return n if (n[LONG // 2, ROUND // 2, 1]) > 0 else -n
+    return n if n[p.shape[0] // 2, p.shape[1] // 2, 1] > 0 else -n
 
 
 def pictures():
@@ -108,9 +109,9 @@ def pictures():
     return albedo, Image.fromarray(((n * 0.5 + 0.5) * 255).astype("uint8"))
 
 
-def main():
-    p, u, v = body()
-    n = normals(p)
+def write_grid(name, folder, p, n, u, v, pair, material, tool):
+    """Writes a grid of points `p` with its two pictures (colour, relief) as the prop game/assets/props/<folder>/<name>.glb."""
+    rows, cols = p.shape[0], p.shape[1]
     # Towards +v on the surface, for the relief.
     t = np.gradient(p, axis=1)
     t -= n * (t * n).sum(-1, keepdims=True)
@@ -118,8 +119,8 @@ def main():
     b = np.gradient(p, axis=0)
     hand = np.sign((np.cross(n, t) * b).sum(-1, keepdims=True))
     hand[hand == 0] = 1
-    i, k = np.meshgrid(np.arange(LONG - 1), np.arange(ROUND), indexing="ij")
-    q = lambda di, dk: ((i + di) * (ROUND + 1) + k + dk).ravel()
+    i, k = np.meshgrid(np.arange(rows - 1), np.arange(cols - 1), indexing="ij")
+    q = lambda di, dk: ((i + di) * cols + k + dk).ravel()
     faces = np.concatenate([np.stack([q(0, 0), q(1, 0), q(1, 1)], -1), np.stack([q(0, 0), q(1, 1), q(0, 1)], -1)])
     flat, nn = p.reshape(-1, 3), n.reshape(-1, 3)
     face = np.cross(flat[faces[:, 1]] - flat[faces[:, 0]], flat[faces[:, 2]] - flat[faces[:, 0]])
@@ -143,22 +144,27 @@ def main():
         "TANGENT": add("VEC4", np.concatenate([t, hand], -1).reshape(-1, 4))},
         "indices": add("SCALAR", faces.reshape(-1), "<u2", 5123), "material": 0}
     images = []
-    for picture in pictures():
+    for picture in pair:
         raw = io.BytesIO()
         picture.save(raw, "JPEG", quality=90)
         images.append({"bufferView": view(raw.getvalue()), "mimeType": "image/jpeg"})
-    gltf = {"asset": {"version": "2.0", "generator": "tools/creatures/shrouded.py"},
+    gltf = {"asset": {"version": "2.0", "generator": f"tools/creatures/{tool}"},
             "scene": 0, "scenes": [{"nodes": [0]}],
-            "nodes": [{"name": "prop_shrouded", "mesh": 0}], "meshes": [{"name": "prop_shrouded", "primitives": [part]}],
-            "materials": [{"name": "linen", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 0.94},
+            "nodes": [{"name": name, "mesh": 0}], "meshes": [{"name": name, "primitives": [part]}],
+            "materials": [{"name": material, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 0.94},
                            "normalTexture": {"index": 1}}],
             "samplers": [{}], "images": images, "bufferViews": views, "accessors": accessors,
             "textures": [{"sampler": 0, "source": j} for j in range(2)]}
-    prop = thing_body.GAME / "props/bell/prop_shrouded.glb"
+    prop = thing_body.GAME / f"props/{folder}/{name}.glb"
     prop.parent.mkdir(exist_ok=True)
     thing_body.write(prop, gltf, data)
-    thing_body.main("bell/prop_shrouded", "creature_shrouded")
     print(len(faces), "triangles,", prop.stat().st_size // 1024, "KB")
+
+
+def main():
+    p, u, v = body()
+    write_grid("prop_shrouded", "bell", p, normals(p), u, v, pictures(), "linen", "shrouded.py")
+    thing_body.main("bell/prop_shrouded", "creature_shrouded")
 
 
 if __name__ == "__main__":

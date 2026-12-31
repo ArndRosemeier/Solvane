@@ -17,6 +17,13 @@
         ]
       },
       {
+        "name": "The Sleepless Wards",
+        "levels": [
+          28,
+          32
+        ]
+      },
+      {
         "name": "The Alchemical Greenhouses & Dispensary",
         "levels": [
           25,
@@ -41,6 +48,9 @@
     "zone": "the_ashen_marches"
   },
   "creatures": [
+    {"id": "veyn_night_sister", "name": "Night sister of Saint Veyn", "family": "blighted", "trade": "field_healer", "levels": [28, 32], "rank": "standard", "where": ["blighted_abbey_of_saint_veyn"], "faction": "order_of_the_weeping_censer", "note": "Has been on the same night duty since 571 AS. Binds up whoever is hurt in her ward, as long as they belong there."},
+    {"id": "veyn_lay_brother", "name": "Lay brother of Saint Veyn", "family": "blighted", "trade": "brawler", "levels": [27, 32], "rank": "standard", "where": ["blighted_abbey_of_saint_veyn"], "faction": "order_of_the_weeping_censer", "note": "Lifts the patients, holds them down and carries them out. Not unkind. Very strong."},
+    {"id": "veyn_patient", "name": "Patient of Saint Veyn", "family": "blighted", "trade": "bedridden", "levels": [27, 32], "rank": "standard", "where": ["blighted_abbey_of_saint_veyn"], "faction": "order_of_the_weeping_censer", "note": "Lies still until somebody comes near who smells of outside. Then he sits up and cries for the sister. The ones whose sheets do not move will not get up again."},
     {
       "id": "veyn_wick_keeper",
       "name": "Infirmary wick-keeper",
@@ -115,6 +125,10 @@
     }
   ],
   "bosses": [
+    {"id": "mother_aldith", "name": "Mother Aldith of the Night Bell", "dungeon": "blighted_abbey_of_saint_veyn", "place": "The Night Office", "level": 32, "rank": "veteran", "family": "blighted", "faction": "order_of_the_weeping_censer", "hp": 0.95, "damage": 0.86, "region": "veridia", "lineage": "ashen_blight", "guarantee_gear": true, "abilities": [
+      {"id": "aldith_night_bell", "name": "Rings the Night Bell", "level": 1, "cast": 3.0, "cooldown": 42, "target": "self", "requires": [{"if": "in_combat"}, {"if": "self_hp_below", "pct": 0.8}], "effects": {"alarm": true}},
+      {"id": "aldith_bed_rest", "name": "Bed Rest", "level": 1, "cast": 2.2, "cooldown": 17, "dodgeable": true, "range": 7, "effects": {"damage": {"amount": {"weapon": 1.2}, "type": "blunt"}, "statuses": [{"id": "tucked_in", "duration": 4, "tags": ["root"], "cc": "root", "break_chance_on_hit": 0.15}]}}
+    ], "rotation": [{"ability": "aldith_night_bell"}, {"ability": "aldith_bed_rest"}, {"ability": "lurching_claw"}], "note": "Mother of the night office. Her bell gets a patient out of the bed nearest to you and brings the sisters, if any are left. Break the ringing, see to the beds first, or fight her round the frame of the bell."},
     {
       "id": "apothecary_general_corvus",
       "name": "Apothecary-General Corvus",

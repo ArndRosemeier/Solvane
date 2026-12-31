@@ -18,6 +18,7 @@ use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
 use std::sync::Arc;
 
+mod censer;
 mod chests;
 mod clues;
 mod current;
@@ -582,6 +583,7 @@ enum Vent {
     Dust(puff::Puffball),
     Gust(gust::Windy),
     Current(current::Bath),
+    Censer(censer::Censer),
 }
 
 impl Vent {
@@ -595,6 +597,7 @@ impl Vent {
             HazardKind::Dust => Vent::Dust(puff::Puffball::prepare(&h.id, c, h.radius_m, &floor)?),
             HazardKind::Gust => Vent::Gust(gust::Windy::prepare(&h.id, c, h.radius_m, h.push.unwrap_or_default(), &floor)?),
             HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
+            HazardKind::Censer => Vent::Censer(censer::Censer::prepare(&h.id, c, h.radius_m, &floor)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -603,6 +606,7 @@ impl Vent {
     fn body(&self) -> Option<(Place, Vec3)> {
         match self {
             Vent::Dust(p) => Some(p.body()),
+            Vent::Censer(c) => Some(c.body()),
             _ => None,
         }
     }
@@ -614,6 +618,7 @@ impl Vent {
             Vent::Dust(p) => LiveVent::Dust(p.place(world)?),
             Vent::Gust(w) => LiveVent::Gust(w.place(world)?),
             Vent::Current(b) => LiveVent::Current(b.place(world)?),
+            Vent::Censer(c) => LiveVent::Censer(c.place(world)?),
         })
     }
 }
@@ -624,6 +629,7 @@ enum LiveVent {
     Dust(puff::LivePuffball),
     Gust(gust::LiveWind),
     Current(current::LiveBath),
+    Censer(censer::LiveCenser),
 }
 
 impl LiveVent {
@@ -634,6 +640,7 @@ impl LiveVent {
             LiveVent::Dust(p) => &p.id,
             LiveVent::Gust(w) => &w.id,
             LiveVent::Current(b) => &b.id,
+            LiveVent::Censer(c) => &c.id,
         }
     }
 
@@ -644,6 +651,7 @@ impl LiveVent {
             LiveVent::Dust(p) => p.sync(world, phase, time),
             LiveVent::Gust(w) => w.sync(world, phase, time),
             LiveVent::Current(b) => b.sync(world, phase, time),
+            LiveVent::Censer(c) => c.sync(world, phase, time),
         }
     }
 }

@@ -218,5 +218,7 @@
   "thornwall/prop_thornwall_headstone_round.glb": [0.3, 0.05, 1.02],
   "thornwall/prop_thornwall_headstone_shoulder.glb": [0.28, 0.06, 1.08],
   "thornwall/prop_thornwall_urn.glb": [0.25, 0.25, 0.9],
-  "thornwall/prop_thornwall_urn_lod1.glb": [0.25, 0.25, 0.9]
+  "thornwall/prop_thornwall_urn_lod1.glb": [0.25, 0.25, 0.9],
+  "veyn/prop_pallet.glb": [0.55, 1.07, 0.28],
+  "veyn/prop_sickbed.glb": [0.55, 1.07, 0.45]
 }

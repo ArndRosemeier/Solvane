@@ -671,6 +671,7 @@ impl Keepers {
             HazardKind::Dust => (None, "dust_in_the_eyes"),
             HazardKind::Gust => (None, "gust"),
             HazardKind::Current => (None, "current"),
+            HazardKind::Censer => (None, "blight_censer"),
             HazardKind::PyreAsh => (None, "choking_ash"),
             HazardKind::BlightMist => (Some(self.mist?), "glasshouse_mist"),
             HazardKind::FalseSanctuary { .. } => (Some(self.prayer?), "false_sanctuary"),
@@ -1375,7 +1376,7 @@ impl Host {
                                 HazardKind::BlightMist => {
                                     zone.spec.radius_m + MIST.warning_margin_m
                                 }
-                                HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
+                                HazardKind::Steam | HazardKind::Dust | HazardKind::Current | HazardKind::Gust | HazardKind::Censer => zone.spec.radius_m + STEAM_WARN_MARGIN_M,
                                 _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
                             };
                             for &(who, _, feet) in &live {
