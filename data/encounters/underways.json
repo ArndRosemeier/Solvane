@@ -180,6 +180,6 @@
     {"id": "uw_bud_1", "name": "A closed cap", "source": "young_cap", "level": 8, "at": [-1744.6, -56, 3549.4], "yaw_deg": 216, "wakes_m": 2, "gets_up": true, "called_by": "uw_gillmother", "broods": [[{"creature": "uw_cap_tender", "level": 8, "at": [-0.5, -0.69]}]]},
     {"id": "uw_bud_2", "name": "A closed cap", "source": "young_cap", "level": 8, "at": [-1744.6, -56, 3534.6], "yaw_deg": 324, "wakes_m": 2, "gets_up": true, "called_by": "uw_gillmother", "broods": [[{"creature": "uw_cap_tender", "level": 8, "at": [-0.5, 0.69]}]]},
     {"id": "uw_bud_3", "name": "A closed cap", "source": "young_cap", "level": 8, "at": [-1756.8, -56, 3551], "yaw_deg": 143, "from": "normal", "wakes_m": 2, "gets_up": true, "called_by": "uw_gillmother", "broods": [[{"creature": "uw_cap_tender", "level": 8, "at": [0.51, -0.68]}]]},
-    {"id": "uw_bud_4", "name": "A closed cap", "source": "young_cap", "level": 8, "at": [-1757.4, -56, 3534.2], "yaw_deg": 43, "from": "high", "wakes_m": 2, "gets_up": true, "called_by": "uw_gillmother", "broods": [[{"creature": "uw_cap_tender", "level": 8, "at": [0.58, 0.62]}]]}
+    {"id": "uw_bud_4", "name": "A closed cap", "source": "young_cap", "level": 8, "at": [-1756.4, -56, 3535.3], "yaw_deg": 43, "from": "high", "wakes_m": 2, "gets_up": true, "called_by": "uw_gillmother", "broods": [[{"creature": "uw_cap_tender", "level": 8, "at": [0.58, 0.62]}]]}
   ]
 }

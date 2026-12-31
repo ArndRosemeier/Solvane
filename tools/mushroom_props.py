@@ -108,10 +108,20 @@ def log(rng, long, thick):
     f = Flesh()
     half = np.array([long / 2, 0, 0])
     f.stem(-half + Y * thick * 0.72, half + Y * thick * 0.6 + np.array([0, 0, long * 0.06]), thick, thick * 0.72, 0, 18, (0, 0, long * 0.04), rings=14)
+    # Its broken ends, a little hollow.
+    rings, sides = np.array(f.p).reshape(14, 19, 3), np.linspace(0, 1, 19)
+    for end, inward, flip in [(rings[0], 1, False), (rings[-1], -1, True)]:
+        mid = end[:-1].mean(0)
+        pts = [mid + (end - mid) * k + np.array([inward * 0.1 * (1 - k * k), 0, 0]) for k in (0.0, 0.45, 0.8, 1.0)]
+        f.grid(np.stack(pts), np.stack([panel(2, sides * 0.8 - 0.4, np.full(19, -0.2 - 0.6 * k)) for k in (0.0, 0.45, 0.8, 1.0)]), 0, flip)
     for i in range(9):
         x = (i / 8 - 0.5) * long * 0.86
         h, side = rng.uniform(0.12, 0.34), rng.uniform(-0.5, 0.5)
-        at = np.array([x, thick * 1.45, side * thick])
+        # On the back of the stalk, which bends and grows thinner.
+        t = x / long + 0.5
+        wide = thick * (1 - 0.28 * t ** 0.7)
+        back = thick * (0.72 - 0.12 * t) + wide * math.sqrt(1 - side * side)
+        at = np.array([x, back - 0.03, long * (0.06 * t + 0.04 * math.sin(math.pi * t)) + side * wide])
         f.stem(at - Y * 0.12, at + Y * h, h * 0.13, h * 0.09, 0, 8)
         f.cap(rng, at + Y * h * 0.9, h * 0.5, h * 0.36, 0, up=(0, 1, side), around=20, sag=0.4)
     return f

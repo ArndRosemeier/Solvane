@@ -115,7 +115,7 @@ class Flesh:
 
         one = np.ones_like(a)
         over = [(0.0, 1.0), (0.12, 0.99), (0.3, 0.93), (0.5, 0.8), (0.7, 0.57), (0.86, 0.28), (0.96, 0.0), (1.0, -sag)]
-        self.grid(np.stack([ring(t * one, y * one, t) for t, y in over]), np.stack([flat(t, 0) for t, _ in over]), bone, True)
+        self.grid(np.stack([ring(t * one, y * one, t) for t, y in over]), np.stack([flat(t, 0) for t, _ in over]), bone)
         fold = np.where(np.arange(len(a)) % 2 == 0, 0.11, 0.0)
         under = [(1.0, -sag, 0.0), (0.94, -sag * 0.75, 0.5), (0.7, 0.12, 1.0), (0.4, 0.26, 1.0), (0.14, 0.22, 0.3)]
         self.grid(np.stack([ring(t * one, y - fold * k, t) for t, y, k in under]), np.stack([flat(t, 1) for t, *_ in under]), bone)
@@ -148,7 +148,7 @@ class Flesh:
             r = (r0 + (r1 - r0) * s ** 0.8) * (1 + (0.02 + 0.1 * s) * np.sin(a * folds))
             pts.append(np.stack([np.cos(a) * r, high + (low - high) * s * hang, np.sin(a) * r * 0.85], 1))
             uv.append(panel(1, (0.4 + 0.56 * s) * np.cos(a), (0.4 + 0.56 * s) * np.sin(a)))
-        self.grid(np.stack(pts), np.stack(uv), bone, True)
+        self.grid(np.stack(pts), np.stack(uv), bone)
 
     def arrays(self):
         p, f = np.array(self.p, float), np.array(self.f)
