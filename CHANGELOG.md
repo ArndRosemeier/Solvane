@@ -11,7 +11,48 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Five trails to follow, from a dragged hide to a postrunner who never came to the harbour. Two lead to the Letter Opener and the Vellum Widow.
 - On some days something very large goes through the wood: a grey hart as high as a house in the half light, or the mother of the deadfall spiders at night.
 - The High Council of Sylvaris and the Cliff-Bandits are enemies now; one may come upon their guards and poachers in a fight.
+- Korr of the Lost Clutch is at the end of a trail only, no longer twice in Solkara (the game stopped at its start over it).
 - For makers: `shares_blow` in `data/looks/creatures.json` lets a model without an attack clip strike with the shared blows of its body.
+
+## 1.324 (2026-12-31)
+
+- The Red Crags round Grom-Vash are a land that fights over water. Four old wells stand out there with names of their own: the Eleventh Cup, the Drum Well, the Widow's Bucket and
+  Old Mudmouth. Each morning and each evening somebody else may hold them: the Iron Tusk, the Blood-Fang exiles, hyenas, warthogs, the thirsty dead, or nobody. A banner and smoke say from afar that a clan is there. Waterholes and the Canyon Cairns change hands too.
+- The Lids: seven roofed shafts in a dead straight line across the flats, southeast of the Ash-Well Cisterns. One of them was lifted from below.
+- Where the scrub grows in a ring, ride round the ring. A giant scorpion lies in it.
+- On some clear days Noontide crosses the crags, a black scorpion with its tail higher than the junipers. One feels its steps. On others the warthogs trek to water, or a clan moves its camp.
+- Six trails to read, one to a named beast that nobody finds without it; steam vents by the Ochre Springs; a pit, and two exiles behind a dead horse.
+- Almost everybody in the crags goes alone or in a pair now. Before, three to five came at once. Vultures circle where something lies dead.
+- For makers: `lod:sagebrush` and `lod:spinifex` for the dressing of story pockets, and [docs/overland/grom_vash_the_red_crags.md](docs/overland/grom_vash_the_red_crags.md).
+
+- Round the Slag Tooth a great drake flies over on some days. Its shadow comes first. Whoever stays in the open under it for some seconds it comes down on; in a wood, under a rock or a roof it leaves you alone, and it comes down on nobody twice. After the fight it flies on.
+- On other days the ground near Cinderwick begins to knock, and a great borer breaks up through it. Or it meets Old Bellows and they fight. Both are your enemies, but if you strike one down the other leaves you alone, and whoever is left walks on with its wounds.
+- The cheat menu has "Great beast" beside the world events: the next great thing of the region you are in, now.
+- For makers: `flies_over`, `fights` and `comes_up` as kinds of `great`, `round` for one that comes only near a place, and `great` in a film's scene.
+
+## 1.323 (2026-12-31)
+
+- The Suncoast Downs change hands at sunset. By day wolves, boars and robbers have the grass and harpies sit on the tors; at dusk the harpies fly home to
+  their ledges over the sea, the barrows open, and the dead walk from one to the next until morning.
+- On some nights a horse without a rider gallops across the downs. On others its knight's whole company goes by, two by two, and now and then a great wolf pack
+  at dawn. They pass; whoever hurts them has them all.
+- Groups there are smaller: mostly one enemy or a pair, where it was three to five.
+- Seven trails on the downs, among them the highwaymen's strongbox, a fox's hoard and what a grave-robber left behind. Old Greymane, the white-muzzled wolf, is found
+  by his tracks alone now.
+- The Broken Aqueduct, broken walls, tors, copses, thickets, springs and barrows of the downs have others in them on other days. A pit and a felled tree with
+  robbers behind it are somewhere out there too.
+- For makers: whoever `great` in a region's file sends across the land must have a look that can fight, or the game says so at the start.
+
+## 1.321 (2026-12-31)
+
+- The land round Valenport is wild now, and its own. Rats, alley dogs, crabs and oozes go alone or in pairs, not five at a time. Cutpurses
+  sit in the broken walls after dark, the dead of the drains come up at night and in fog, and when it rains the drains run over and so do the oozes in them.
+- Bilge oozes always sit alone now, near Cinderwick too: a pair was more than a rogue or an enchanter could manage.
+- A broken wall and a thicket change hands between them.
+- Breakgate comes by: the drovers' old bull, who went straight through the fence. One feels every step. Sometimes all the rats of the city come at once, or all the dogs.
+- Six tracks to follow, two easy, two sharp and two that few people ever notice. One leads to Breakgate, one to Old Wick, the ooze that ate a lamplighter's lantern, and some to things that somebody buried.
+- A chest that somebody seems to have thrown away.
+- For makers: [docs/overland/valenport_the_harbor_wards.md](docs/overland/valenport_the_harbor_wards.md).
 
 ## 1.320 (2026-12-31)
 

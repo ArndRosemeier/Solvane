@@ -48,6 +48,21 @@
     "G1_Trot": ""
    }
   },
+  "barrow-horse": {
+   "from": "horse-stylized",
+   "texture": 512,
+   "clips": {
+    "Idle": "",
+    "Restless2": "",
+    "RunLoop": "",
+    "Rearing": "",
+    "Dying": ""
+   },
+   "faster": {
+    "Rearing": 2.1,
+    "Dying": 1.7
+   }
+  },
   "donkey": {
    "smooth": true,
    "clips": {

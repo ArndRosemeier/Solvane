@@ -1,0 +1,29 @@
+{
+  "note": "One of the barrow dead on a round over the open downs from sunset to sunrise: from barrow to barrow, standing a while at each stop. Always alone, for the dead at the barrows are near. Suncoast Downs only.",
+  "id": "barrow_walkers",
+  "name": "Walking dead",
+  "patrol": {
+    "legs": [
+      3,
+      4
+    ],
+    "leg_m": [
+      60,
+      110
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 2.6
+  },
+  "mobs": [
+    {
+      "creature": "ivory_skeleton",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

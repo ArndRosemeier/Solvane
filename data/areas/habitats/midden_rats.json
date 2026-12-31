@@ -1,0 +1,24 @@
+{
+  "note": "Rats in old walls, thickets and wet places, and in the open wherever something was dropped.",
+  "homes": {
+    "wall_stub": 1.0,
+    "thicket": 0.7,
+    "pond": 0.6,
+    "spring": 0.5,
+    "outcrop": 0.4,
+    "meadow": 0.25
+  },
+  "avoids": {
+    "camp": 50
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 45,
+  "way": "herd",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.8
+}
