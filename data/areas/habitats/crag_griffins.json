@@ -18,9 +18,5 @@
   "active": [
     "always"
   ],
-  "resident_chance": 0.85,
-  "prey": [
-    "red_deer_hind",
-    "razorback_boar"
-  ]
+  "resident_chance": 0.85
 }
