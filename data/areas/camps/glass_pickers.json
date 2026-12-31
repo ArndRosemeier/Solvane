@@ -1,0 +1,38 @@
+{
+  "note": "A goblin with a lantern, and mostly a sorter with the sack. They work at night, when hot glass shows.",
+  "id": "glass_pickers",
+  "name": "Glass pickers",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 3.4
+  },
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "glass_picker",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "glass_sorter",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

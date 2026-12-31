@@ -157,6 +157,62 @@
         }
       ],
       "empty": 1
+    },
+    {
+      "note": "The carts of the Queue: by day somebody looks through the luggage, at night its owners look for it.",
+      "place": "the_queue",
+      "offset_m": [
+        7,
+        0
+      ],
+      "who": [
+        {
+          "recipe": "marches_thieves_day",
+          "weight": 3,
+          "sign": "robbers",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "marches_sleepers_home",
+          "weight": 4,
+          "sign": "the_dead"
+        },
+        {
+          "recipe": "marches_hounds_den",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "The Bee Wall: a stag that licks old honey, somebody who sings to empty hives, or the villagers with their news.",
+      "place": "bee_wall",
+      "offset_m": [
+        0,
+        5
+      ],
+      "who": [
+        {
+          "recipe": "marches_stag",
+          "weight": 3,
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "marches_cantor",
+          "weight": 2
+        },
+        {
+          "recipe": "marches_sleepers_home",
+          "weight": 3,
+          "sign": "the_dead"
+        }
+      ],
+      "empty": 1
     }
   ],
   "great": {
@@ -337,7 +393,7 @@
     },
     {
       "id": "last_beekeeper",
-      "note": "The bees left in 568. Their keeper went after them with the last hive on the back, and walked very carefully.",
+      "note": "The bees left in 568. Their keeper went after them with the last hive on the back, walked very carefully, and came home without them.",
       "maker": "people",
       "who": "somebody with a heavy load, going very carefully",
       "prints": [
@@ -354,8 +410,8 @@
           700
         ],
         [
-          2900,
-          2350
+          4334,
+          1296
         ],
         [
           4300,

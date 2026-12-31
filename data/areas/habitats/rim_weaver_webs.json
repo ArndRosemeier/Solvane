@@ -1,0 +1,29 @@
+{
+  "note": "Gullies, fallen giants, thickets: wherever two things stand close enough for a thread.",
+  "homes": {
+    "gully": 1.0,
+    "fallen_giant": 1.0,
+    "thicket": 0.8,
+    "wood": 0.5,
+    "glade": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 130,
+  "way": "ambush",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "rim_boar",
+    "wild_rabbit",
+    "pheasant"
+  ]
+}

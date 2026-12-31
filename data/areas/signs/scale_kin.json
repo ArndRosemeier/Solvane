@@ -1,0 +1,70 @@
+{
+  "note": "Scale-kin hunters: hides on a frame, spears stuck in the ground, bones, and a small green fire of wet wood whose smoke hangs low. The bones and the ashes stay.",
+  "things": [
+    {
+      "prop": "cold_fire_ring",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        0.5,
+        3
+      ],
+      "stays": true
+    },
+    {
+      "prop": "pelt",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        3.5,
+        6
+      ],
+      "scale": [
+        0.8,
+        0.95
+      ],
+      "upright": true
+    },
+    {
+      "prop": "spear_litter",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        3,
+        6
+      ],
+      "upright": true
+    },
+    {
+      "prop": "bone_pile",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        3.5,
+        7
+      ],
+      "scale": [
+        0.5,
+        0.8
+      ],
+      "stays": true
+    }
+  ],
+  "fire": {
+    "burns": "warm",
+    "on": "cold_fire_ring",
+    "up_m": 0.1,
+    "flames": 1,
+    "smoke": 1,
+    "light": 2.5,
+    "range_m": 9
+  }
+}
