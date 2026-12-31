@@ -5,7 +5,7 @@
 
 use crate::encounters::crew::Haul;
 use crate::held::{place_of, rest, Shelf};
-use crate::host::Host;
+use crate::host::{Host, Mob};
 use engine::mesh::PreparedMesh;
 use engine::prelude::*;
 use solvane_base::flat;
@@ -76,6 +76,7 @@ impl HaulsShown {
 
     /// Once a frame, after the mobs have moved. `body` gives the body of a unit that has one.
     pub fn update<'a>(&mut self, world: &mut World, host: &Host, body: impl Fn(UnitId) -> Option<Carrier<'a>>) -> EngineResult<()> {
+<<<<<<< HEAD
         let mut firsts = BTreeMap::new();
         for m in host.mobs() {
             if let Some(haul) = host.camps()[m.camp].carried() {
@@ -83,6 +84,9 @@ impl HaulsShown {
             }
         }
         for (m, haul) in firsts.into_values() {
+=======
+        for (m, haul) in firsts(host) {
+>>>>>>> origin/main
             let unit = host.fight().unit(m.unit);
             let fights = unit.engaged() || m.dead_since.is_some();
             let load = self.loads.entry(m.unit).or_insert(Load { leg: Leg::Out, on: None });
@@ -130,6 +134,18 @@ impl HaulsShown {
     }
 }
 
+/// The first of every pair that hauls, with what it hauls. Wild animals have no camp.
+fn firsts(host: &Host) -> impl Iterator<Item = (&Mob, &Haul)> {
+    let mut firsts = BTreeMap::new();
+    for m in host.mobs() {
+        let camp = host.camps().get(m.camp);
+        if let Some(haul) = camp.and_then(|c| c.crew.as_ref()?.haul.as_ref()) {
+            firsts.entry(m.camp).or_insert((m, haul));
+        }
+    }
+    firsts.into_values()
+}
+
 /// Where a load hangs, in the bone's space: at its own size, whatever the size of the body.
 fn on_back(model: &AnimatedModel, height_m: f32, scale: f32) -> Option<Place> {
     let at = Vec3::new(0.0, UP * height_m, -BEHIND * height_m) / scale;
@@ -146,6 +162,13 @@ fn read(root: &Path, file: &str) -> Result<Vec<PreparedMesh>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wild_animal_hauls_nothing_and_stops_nothing() {
+        let mut h = Host::new(solvane_rules::test_rules(), crate::host::OpenGround, "Downs", vec![]);
+        h.spawn_wild("wild_rabbit", 3, [0.; 3], 0., crate::host::WildWay::Flee).unwrap();
+        assert_eq!(firsts(&h).count(), 0);
+    }
 
     #[test]
     fn a_load_is_carried_one_way_and_dropped_in_a_fight() {
