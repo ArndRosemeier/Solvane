@@ -407,7 +407,9 @@
       ["briefs", "tailored/robe", "tailored/shoe"]
     ]}
   },
-  "in_trade": {"undercroft_smuggler": "brawler", "undercroft_lookout": "lookout", "undercroft_sawbones": "field_healer", "undercroft_powder_hand": "firebrand", 
+  "in_trade": {
+    "well_rim_watch": "lookout", "well_water_seller": "field_healer", "well_arena_runaway": "brawler",
+    "undercroft_smuggler": "brawler", "undercroft_lookout": "lookout", "undercroft_sawbones": "field_healer", "undercroft_powder_hand": "firebrand",
     "saltwick_breaker": "brawler", "saltwick_cutpurse": "cutpurse", "saltwick_lamp_waiter": "cutpurse", "saltwick_lookout": "lookout",
     "uw_den_lookout": "lookout", "uw_ale_cutpurse": "cutpurse", "uw_cellar_mixer": "firebrand"
   },
@@ -420,9 +422,9 @@
     "halfrope": {"style": "dual_wield", "main": "axe_1h", "off": "axe_1h", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
     "uw_cask_hand": {"style": "one_hand_shield", "main": "club", "off": "buckler", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/gl_leather"], ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]]},
     "dilly_hoop": {"style": "one_hand", "main": "axe_1h", "variants": 1, "body": "f", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/gl_leather", "tailored/cap"]]},
-    "drowned_burgher": {"style": "one_hand", "main": "club", "variants": 5, "folk": "valenport_yeomanry", "skin": ["#8b9c90", "#7d9290", "#97a08c", "#84968a"], "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe"], ["briefs", "tailored/robe", "tailored/belt", "tailored/shoe"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt"], ["briefs", "tailored/robe", "tailored/mantle"]]},
-    "drowned_watchman": {"style": "one_hand_shield", "main": "mace_1h", "off": "kite_shield", "variants": 2, "folk": "valenport_yeomanry", "skin": ["#8b9c90", "#7d9290", "#97a08c", "#84968a"], "wear": [["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/helm"], ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"]]},
-    "aurel_the_drowned": {"style": "two_hand", "main": "greatsword", "variants": 1, "body": "m", "taller": 1.35, "folk": "valenport_yeomanry", "skin": ["#7f9aa0"], "wear": [["briefs", "tailored/robe", "tailored/belt", "tailored/mantle", "tailored/shoe"]]},
+    "drowned_burgher": {"style": "one_hand", "main": "club", "variants": 5, "folk": "valenport_yeomanry", "skin": ["#618090", "#5e7c8c", "#668494", "#5c7e8a"], "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe"], ["briefs", "tailored/robe", "tailored/belt", "tailored/shoe"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt"], ["briefs", "tailored/robe", "tailored/mantle"]]},
+    "drowned_watchman": {"style": "one_hand_shield", "main": "mace_1h", "off": "kite_shield", "variants": 2, "folk": "valenport_yeomanry", "skin": ["#618090", "#5e7c8c", "#668494", "#5c7e8a"], "wear": [["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/helm"], ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"]]},
+    "aurel_the_drowned": {"style": "two_hand", "main": "greatsword", "variants": 1, "body": "m", "taller": 1.35, "folk": "valenport_yeomanry", "skin": ["#5588a0"], "wear": [["briefs", "tailored/robe", "tailored/belt", "tailored/mantle", "tailored/shoe"]]},
     "quartermaster_mags": {"style": "two_hand", "main": "spear", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather", "tailored/cap"]]},
     "saltwick_wrecker": {"style": "one_hand", "main": "axe_1h", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/boots", "tailored/mantle"]]},
     "keziah_lanthorn": {"style": "one_hand", "main": "club", "off": "hand_torch", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather"]]},

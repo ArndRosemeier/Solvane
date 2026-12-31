@@ -13,3 +13,16 @@ The bottom of a round well shaft cut by hand through banded ochre sandstone, ope
 * Ochre and plum bands run level all the way round, so the height can be read.
 * Pale ash lies against the walls, never flat.
 * Everything that hangs (ropes, buckets, cloths) hangs in the light.
+
+## The rework of 2026-12-31: [dry](dry.jpg), [lair](lair.jpg), [loft](loft.jpg), [dig](dig.jpg)
+
+Four new rooms, again from the description alone (`meta/muse-image`): the Dry Cistern with its line of planks and red rags, the
+scorpion's lair under the crack, the masons' loft with its window, and the first dig.
+
+* The ash is one smooth grey sheet with ripples, against ochre walls. The line through it is bare and warm, so nobody has to be told.
+* Red is used for the rags and nothing else.
+* The lair is dark, lit from the crack; what fell in lies where it fell.
+* The loft is small and lived in: chalk, a bed, one window that is brighter than the room.
+
+Shoot ours: `WARREN_ID=ash_well_cisterns GNOLL_VIEW=tour:dry,rags,feature,feature_back,loft,window,camp,dig` with
+[`gnollcrag`](../../gnollcrag).

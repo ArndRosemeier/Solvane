@@ -739,7 +739,7 @@
         "mint": {
           "say": "Someone is stamping safe passage marks on blank plates. Find out who runs the Blind Mint.",
           "offer": "the_blind_stamp",
-          "after": "A neat stamp. It will fit the palm of a child. That’s who he had working the press. I have a job for you among the [embers]."
+          "after": "A neat stamp. Count the rays on the sun. Eleven. I have been waving these through for a month. I have a job for you among the [embers]."
         },
         "embers": {
           "say": "A living coal has learned to drink lamp oil. Catch one before we have to light the east road with candles.",
@@ -2673,7 +2673,7 @@
           "history": "mad_wizard"
         },
         "valenport": {
-          "say": "If you go to Valenport, ask what lies under the guild halls. The [Undercroft Cisterns] still hold the bones of an older city. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. The [Lighthouse of Solarius] has a story of its own, and [Saltwick Cut] has a piece of the lighthouse. [The Low Roads], [Heartland]",
+          "say": "If you go to Valenport, ask what lies under the guild halls. The [Undercroft Cisterns] still hold the bones of an older city. The dead of the old fever lie farther out, at [Bellkeeper's Rest], and they are better looked after than the living. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. The [Lighthouse of Solarius] has a story of its own, and [Saltwick Cut] has a piece of the lighthouse. [The Low Roads], [Heartland]",
           "history": "valenport"
         },
         "brambleford": {
@@ -2693,7 +2693,7 @@
           "history": "saint_veyn"
         },
         "solkara": {
-          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? The red fin on the Sun-Terrace knows. Stand on the mark its shadow touches. See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Fire and Ice], [Far Shores]",
+          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? The red fin on the Sun-Terrace knows. Stand on the mark its shadow touches. See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Blind Mint], [Fire and Ice], [Far Shores]",
           "history": "solkara"
         },
         "drowned temple": {
@@ -2950,8 +2950,12 @@
           "history": "concord_span"
         },
         "under-vaults": {
-          "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink]",
+          "say": "Concord tide-vaults under the caldera, then a smugglers' harbour, then in 597 AS something woke. The grates are sealed; the Cartels pay to go below. [Cinderwick], [Boiler Sink], [Lost Assay]",
           "history": "cinderwick_under_vaults"
+        },
+        "blind mint": {
+          "say": "False coin and false passage marks, struck in a cave north of the road out of [Solkara]. Nobody there lights a lamp. Wait for the furnace to breathe out, count them, and go in when it breathes in.",
+          "history": "the_blind_mint"
         },
         "boiler sink": {
           "say": "A Cartel pumping house in a hole west of Salvage Beach, cold for eight years. It is warm again, and nobody has the job of minding it. If the floor hisses at you, step off the grate. [Cinderwick]",
@@ -2969,7 +2973,9 @@
           "say": "Where Vael-Root's taproots break into the deep. The sylvans sang on it until House Drath poisoned the sap. They don't sing there now. [Morrow Post] keeps the ferry across the chasm. [Vael-Root]",
           "history": "root_maw"
         },
+        "lost assay": {"say": "A silver mine east of [Cinderwick] that never held silver. The assayer called it silver, the company dug where he pointed, and the hill came down on the shift. They still carry baskets to the scales, and he still writes the same word. Mind the loose earth, especially where a hand sticks out. [Cinderwick]", "history": "the_lost_assay"},
         "saltwick cut": {"say": "A pink salt mine on the King’s Causeway, east of the city. The water came in one day and everybody walked out, except the tally man, who went back for the book. Wreckers have it now. They leave a lamp burning where nobody is, which is a strange economy in lamp oil until you think about it. [Valenport]", "history": "saltwick_cut"},
+        "bellkeeper's rest": {"say": "A house in the hill south of Valenport where every one of the dead has a string to a bell, in case somebody had been hasty. For sixty years nobody rang. Then the keeper did. Break the ringing, or be quick with the ones who are still lying down. [Valenport]", "history": "bellkeepers_rest"},
         "sea-cliff roosts": {"say": "Caves in the chalk, with windows. The gatherers had one rule, and the harpies are the only ones still keeping it. [Valenport]", "history": "sea_cliff_roosts"}, "griffin shelf": {"say": "Four hundred metres of cliff and a school at the top. The pupils are griffins. The caretakers are rangers. The rest are thieves. [Oakhaven]", "history": "griffin_shelf"}, "mist ferry cellars": {"say": "The ferrymen never threw a boat away. They dug under it. Six ferries deep, and there are still people in the queue. [Wayfarer's Rest]", "history": "mist_ferry_cellars"}, "crocodile bend sinkhole": {"say": "The bank fell in and there was a cave under it, warm, with eggs. The residents have asked for no visitors, and mean by it that they would like some. [Wayfarer's Rest]", "history": "crocodile_bend_sinkhole"}, "mill-race": {"say": "Brambleford’s old mill burned and the water didn’t notice. The wheel still turns under the hill. Goblins have the loft. Something heavier has the pool. [Brambleford]", "history": "the_mill_race"}, "barrow-hill": {"say": "A grave built like a row of houses, all of bog oak. The lamps in it burn green and nobody fills them. Somebody robbed it once and left a note. [Brambleford]", "history": "barrow_hill"},
         "undercroft cisterns": {"say": "The old city of Valenport stands under the new one, streets and all. Go by the harbour drain while you are finding your feet. The deeper wards belong to smugglers, and below those to a king who never went home. [Valenport]", "history": "undercroft_cisterns"}, "ur-korrath": {"say": "The giants’ quarry on the steppe, west of the Shattered Pillar. One stone was left lying on its rollers with the bronze still in its letters. Exiles hold the pit. What holds the bottom of it is older. [The Bloodsteppe]", "history": "ur_korrath"}, "underways": {
           "say": "Start at the market grate or the hatch in the inn floor. The upper drains make a fine first outing. Deeper down lie the Buried City and the flood engine. Tess Reed gives directions; she finds her way by ear. [Cinderwick]",
@@ -3108,7 +3114,7 @@
           "say": "Looking for company? Try Vekka by the arms trainer, Bol at the temple or Siv by the arcane trainer. Ask them yourself. I get no cut of anyone's wages. Anymore."
         },
         "assay": {
-          "say": "The dead charge duty on every crate we land. I'd like to see their warrant. Defeat the crypt seneschal in the Lost Assay east of here, or read the [wax] for me if you're an Enchanter.",
+          "say": "The dead charge duty on every crate we land. I'd like to see their warrant. Every bill comes from the Lost Assay east of here, and the assayer there has been dead for sixty-one years. Defeat Weigh-Master Hask, or read the [wax] for me if you're an Enchanter.",
           "offer": "the_cold_seal",
           "after": "Customs is still counting thumbs. See the [ledger] for other work."
         },
@@ -3304,9 +3310,14 @@
       "body": "f",
       "town": "cinderwick",
       "post": "stall:2",
-      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you? The broken aqueduct west of town leads to the blue [caps] of Lanterncap Wood. Mind the hoppers. Any news of the [baskets]? Or my first underwater [tenant]?",
+      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you? And do not get me started on the [tax]. The broken aqueduct west of town leads to the blue [caps] of Lanterncap Wood. Mind the hoppers. Any news of the [baskets]? Or my first underwater [tenant]?",
       "trade": "provisioner",
       "topics": {
+        "tax": {
+          "say": "There is a king of the rats now. He taxes me. Take the market grate and go southwest at the fork, down to the sluices, and look for a gnawed hole. If one of them squeaks, it calls the next ones.",
+          "offer": "the_drainage_tax",
+          "after": "No wheel gone since Tuesday. I counted twice. Then I counted the spoons."
+        },
         "tenant": {
           "say": "She pays me in salt. Fenn says he can get a better price for it. Take him a pinch.",
           "offer": "salt_delivery",
@@ -5932,7 +5943,7 @@
       }
     },
     {"id": "grey_ale", "title": "Grey Ale", "level": 6, "size": "normal", "giver": "grukka_ashbelly", "requires": {"level": 5}, "summary": "Clear the scorpions out of the first well.", "offer": "My water-carriers went down the Ash-Well stair with twelve jars and came up with nine and no trousers. Scorpions, {name}. Ash-coloured, so you find them with your feet. Kill some and I can send the boys back down. In new trousers.", "steps": [{"kind": "kill", "targets": ["ash_scorpion"], "count": 5, "text": "From Grom-Vash go 490 m south and a little east to the cut in the red rock, and take the water-carriers’ stair down. Defeat five ash scorpions in the Ash-Well."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "Good. Drink. No, that one’s from the old barrel. Drink this one.", "emblem": "skull", "faction": "iron_tusk_clans"},
-    {"id": "old_dry_tail_goes", "title": "Old Dry-Tail", "level": 9, "size": "boss", "giver": "grukka_ashbelly", "requires": {"level": 8, "done": ["grey_ale"]}, "summary": "Defeat the pale scorpion in the dry cistern.", "offer": "There’s a cistern under the well that never holds water. The masons built it round, with four fat pillars, and it leaked from the first day. The old scorpion has it. Nobody has seen its front end and come back, so I can only tell you about the tail.", "steps": [{"kind": "discover", "fixture": "horse_sluice", "text": "From the well floor go west through the first cistern to the little well, then south to the horse vault. Turn the masons’ sluice on its wall."}, {"kind": "kill", "targets": ["old_dry_tail"], "count": 1, "text": "Go through the open gate to the dry cistern. Defeat Old Dry-Tail."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "White as a tooth, was it? My grandmother said it was red when she was a girl. It must have been down there longer than the recipe.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
+    {"id": "old_dry_tail_goes", "title": "Old Dry-Tail", "level": 9, "size": "boss", "giver": "grukka_ashbelly", "requires": {"level": 8, "done": ["grey_ale"]}, "summary": "Defeat the pale scorpion under the dry cistern.", "offer": "There’s a cistern under the well that never holds water. The masons built it round, with four fat pillars, and it leaked from the first day, through a crack they were too proud to mention. The old scorpion has the crack. Nobody has seen its front end and come back, so I can only tell you about the tail.", "steps": [{"kind": "discover", "fixture": "horse_sluice", "text": "From the well floor go west through the first cistern to the little well, then east to the horse vault. Read the masons’ plate beside the gate on its east side."}, {"kind": "kill", "targets": ["old_dry_tail"], "count": 1, "text": "Wind the gate up and cross the dry cistern between the red rags. The crack in its southeast wall leads down to where Old Dry-Tail lives. Defeat it."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "White as a tooth, was it? My grandmother said it was red when she was a girl. It must have been down there longer than the recipe.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
     {"id": "sworn_twice", "title": "Sworn Twice", "level": 8, "size": "boss", "giver": "bone_mother_shazra", "requires": {"level": 7}, "summary": "Find the oath cut in the well wall and the orc who broke it.", "offer": "Urzag swore by the Ash-Well that he would not raise a hand to his brother. Then he swore by it that he had not. The arena gave him to me, and he ran, and he has gone to hide in the one place his name is written down. Read what he swore. Then find him.", "steps": [{"kind": "discover", "fixture": "ash_well_oath", "text": "Go down the water-carriers’ stair south of Grom-Vash and round to the floor of the Ash-Well. Read the oath cut in the west wall."}, {"kind": "kill", "targets": ["urzag_twice_sworn"], "count": 1, "text": "Go west through the first cistern and the little well to the horse vault. Defeat Urzag Twice-Sworn."}], "back": "Return to Bone-Mother Shazra in Grom-Vash.", "done": "He sat under the masons’ horse? The cleaners told him nobody looks there. They look there every week. They were being kind.", "emblem": "skull", "faction": "iron_tusk_clans", "equipment": true},
     {"id": "fourteen_sacks", "title": "Fourteen Sacks", "level": 5, "size": "normal", "giver": "tilly_goodbarrel", "requires": {"level": 4}, "summary": "Find out who is taking the old mill’s flour.", "offer": "There were fourteen sacks in the old mill’s loft when it burned. I know because I was meant to fetch them that morning and had a second breakfast instead. It’s the only time it ever saved my life. Would you see how many are left, and be stern with whoever’s got the rest?", "steps": [{"kind": "discover", "fixture": "mill_tally", "text": "From Brambleford go 350 m west and a little north, and follow the dry leat down into the hill. Go through the wheel house to the grinding floor and read the tally on the wall."}, {"kind": "kill", "targets": ["flour_thief", "sack_dodger", "mill_whistler", "dust_lighter", "snagg_fourteen_sacks"], "count": 5, "text": "Defeat five of the goblins in the old mill. The rats want the flour too, but they never claimed to be a miller."}], "back": "Return to Tilly Goodbarrel at the Laughing Kettle in Brambleford.", "done": "“WHO.” Well, them! They’ve been robbing themselves, the poor daft things. One of them’s been counting and the rest have been eating.", "emblem": "letter", "faction": "brambleford_shire_wardens"},
     {"id": "the_other_millstone", "title": "The Other Millstone", "level": 8, "size": "boss", "giver": "tilly_goodbarrel", "requires": {"level": 7, "done": ["fourteen_sacks"]}, "summary": "Defeat Old Grindstone in the mill pool.", "offer": "The miller lost one of his stones down the tail race in his grandfather’s day. Every spring he’d say he had seen it, lower down, facing the other way. We thought it was the cider. Stones don’t turn round, {name}. Snapping turtles do.", "steps": [{"kind": "discover", "fixture": "flour_hoist", "text": "In the wheel house of the old mill look at the winch of the tail-race gate."}, {"kind": "kill", "targets": ["old_grindstone"], "count": 1, "text": "Get down to the mill pool and defeat Old Grindstone. Snagg in the flour loft wears the gate crank on his belt. The rats in the cellar under the stones have a way of their own."}], "back": "Return to Tilly Goodbarrel at the Laughing Kettle in Brambleford.", "done": "You could have ground corn on it? Oh, he’d have loved that. He always said a mill ought to be able to look after itself.", "emblem": "eye", "faction": "brambleford_shire_wardens", "equipment": true},
@@ -6369,14 +6380,14 @@
         {
           "kind": "kill",
           "targets": [
-            "deep_mine"
+            "mint_master_obol"
           ],
           "count": 1,
-          "text": "Follow the east road and fork north toward the Blind Mint. Defeat the Goblin pit boss inside."
+          "text": "Follow the east road and fork north to the Blind Mint. No lamp burns in there. Go past the furnace and take the key off the pit boss, then defeat Obol on the counting floor behind his door."
         }
       ],
       "back": "Return to Rath Three-Knots by the smithy in Solkara.",
-      "done": "A neat stamp. It will fit the palm of a child. That’s who he had working the press. I have a job for you among the [embers].",
+      "done": "A neat stamp. Count the rays on the sun. Eleven. I have been waving these through for a month. I have a job for you among the [embers].",
       "emblem": "eye",
       "equipment": true,
       "faction": "ember_blood_houses"
@@ -8622,16 +8633,15 @@
         "after_choice": "comb_claim"
       },
       "summary": "Challenge the customs claim of the dead.",
-      "offer": "The dead charge duty on every crate we land. I'd like to see their warrant. Defeat the crypt seneschal in the Lost Assay east of here, or read the [wax] for me if you're an Enchanter.",
+      "offer": "The dead charge duty on every crate we land. I'd like to see their warrant. Every bill comes from the Lost Assay east of here, and the assayer there has been dead for sixty-one years. Defeat Weigh-Master Hask, or read the [wax] for me if you're an Enchanter.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
-            "deep_barrow",
-            "lady_morren"
+            "assay_weigh_master"
           ],
           "count": 1,
-          "text": "Take Concord Rise east, then Assay Lane. Keep east when the lane bends south. Defeat the Crypt seneschal or Lady Morren deep in the Lost Assay. Enchanters can instead speak to Rissa at market and choose Continue to inspect the wax.",
+          "text": "Take Concord Rise east, then Assay Lane. Keep east when the lane bends south. Defeat Weigh-Master Hask in the weigh-house, deep in the Lost Assay. Enchanters can instead speak to Rissa at market and choose Continue to inspect the wax.",
           "witnesses": [
             {
               "to": "rissa_brass",
@@ -8643,7 +8653,7 @@
         }
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",
-      "done": "A thumbprint under the seal. When did you last see a skeleton with a thumbprint? I'll take this to customs. Ask about the [invoice] if you want another puzzle.",
+      "done": "A thumbprint under the seal. When did you last see a skeleton with a thumbprint? Somebody alive sits out there and signs for the dead. Look for boots that walk into a wall. I'll take this to customs. Ask about the [invoice] if you want another puzzle.",
       "emblem": "skull",
       "faction": "cinderwick_trade_cartels",
       "equipment": true
@@ -10215,6 +10225,32 @@
       "equipment": true
     },
     {
+      "id": "the_drainage_tax",
+      "title": "The Drainage Tax",
+      "level": 5,
+      "size": "big",
+      "giver": "cora_cork",
+      "requires": {
+        "level": 4
+      },
+      "summary": "End the reign of the rat king under Cinderwick market.",
+      "offer": "A slice a day I could live with. Now it is a wheel a day, and a spoon for the honour of paying it. There is a king down there, I am told, and he sits on everything this market ever dropped. Knock the crown off him. One thing, though. When a rat squeaks, more rats come. Shut it up first.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "majesty_of_spoons"
+          ],
+          "count": 1,
+          "text": "Climb down the market grate in Cinderwick and go southwest at the fork, down to the sluices. A gnawed hole on their near side leads to the rats. They go about in twos, and a squeak brings the next two. Defeat His Majesty of the Spoons."
+        }
+      ],
+      "back": "Return to Cora Cork at the Cinderwick market.",
+      "done": "A crown made of teaspoons. Eleven of those are mine. Take something decent from under the counter, you have earned it, and tell nobody how long it took me to notice the spoons.",
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
       "id": "a_coopers_wages",
       "title": "A Cooper’s Wages",
       "level": 5,
@@ -10991,11 +11027,10 @@
         {
           "kind": "kill",
           "targets": [
-            "deep_barrow",
-            "lady_morren"
+            "assay_weigh_master"
           ],
           "count": 1,
-          "text": "Defeat the Crypt seneschal or Lady Morren in the Lost Assay. Follow Assay Lane east. Keep east when the lane bends south. Bards and Necromancers can instead ask Old Fenn at the harbour about the verse again.",
+          "text": "Defeat Weigh-Master Hask in the Lost Assay, who keeps the shift down there. Follow Assay Lane east. Keep east when the lane bends south. Bards and Necromancers can instead ask Old Fenn at the harbour about the verse again.",
           "witnesses": [
             {
               "to": "old_fenn",

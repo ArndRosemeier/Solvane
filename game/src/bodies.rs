@@ -1594,7 +1594,7 @@ impl CreatureModels {
             }
         }
         if let Some(a) = &ml.awakening {
-            for wing in &a.wings {
+            for wing in a.wings.iter().flatten() {
                 if !model.skeleton.joint_names.contains(wing) {
                     return Err(bad(format!("creature model {id} has no joint {wing}")));
                 }
@@ -1636,7 +1636,7 @@ impl CreatureModels {
             // A slime has nothing to fall: it goes flat in its own clip.
             if lively.rig.plan() != BodyPlan::Blob {
                 deaths = falls(&mut model, &lively.rig, &clips.idle).map_err(of_its_own)?;
-                gets_up::teach(&mut model, &lively.rig, &deaths);
+                gets_up::teach(&mut model, &lively.rig, &deaths, &clips.idle, height_m / ml.scale);
             }
         }
         let swims = match &ml.swim {
