@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The lower Hollow Sun after its first pictures: the clock's stone weights hang on chains, pipes sweat on the walls, great wheels run half sunk in the
-  floor of the engine, and the archive has its books at last. Stone piers hold up the largest halls. The shade between the fires is cooler.
-- In the winder's hidden way the mirrors hand a beam of white light on from one to the next. The hidden rooms are smaller and fuller.
-
 ## 1.207 (2026-12-31)
 
 - Lanterncap Wood: the side caves glow amber, the moss lies thicker, and there is water in the hidden spring.
