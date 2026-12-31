@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.382 (2026-12-31)
+
+- In the Whispering Deepwood one of the dwarves' trails no longer ends on a rock nobody can climb, and the great silver-veined stump is solid in its middle.
+
 ## 1.381 (2026-12-31)
 
 - The Soot-Glass Caldera is wild, and there the night is the better half: whatever is dangerous is hot, and whatever is hot glows after dark. By day the same drakes and the
