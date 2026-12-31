@@ -91,7 +91,6 @@ mod tests {
         let every = (h.rules.ai.nests.creeps.every_s * crate::host::TICK_HZ) as usize;
         let (mut reach, mut lowest) = (vec![], 1f32);
         for _ in 0..4 {
-            // (Somebody this new does not last: they fall in it and get up again elsewhere.)
             for _ in 0..every {
                 h.tick();
                 lowest = lowest.min(h.fight.unit(me).hp() / h.fight.max_hp(me));
@@ -99,7 +98,7 @@ mod tests {
             reach.push(h.fight.ground().iter().map(|p| p.fx.radius).fold(0., f32::max));
         }
         assert_eq!((reach[0] <= 3., reach[3]), (true, 4.), "a step at a time, and no farther than it may: {reach:?}");
-        assert!(lowest < 0.95, "it gnaws at whoever stands in it");
+        assert!((0.1..0.9).contains(&lowest), "it gnaws at whoever stands in it, and leaves time to go: {lowest}");
         let knot = h.camp_mobs[&h.camp_ids["knot"]].iter().copied().next().unwrap();
         h.fight.harm(knot, 1.0e9, Cause::Status("test".into()));
         (0..30).for_each(|_| h.tick());

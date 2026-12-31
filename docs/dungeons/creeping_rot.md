@@ -17,7 +17,7 @@ In `data/encounters/<place>.json`, a [nest](nests.md) from which nobody comes:
 - `broods` can stay away. With them it is a nest whose floor rots as well.
 - Another source than `rot_knot` creeps too, with the same rot.
 
-How fast (`step_m` every `every_s`), how long the next ring is shown before it hurts (`warns_s`), how much it hurts (`inside`) and how much it mends and whom (`mends`, `mends_tags`: treants) stand in `data/ai.json` under `nests.creeps`, once for all places.
+How fast (`step_m` every `every_s`), how long the next ring is shown before it hurts (`warns_s`), how much it hurts (`inside`, a share of the visitor's health a second: a knot has no strength of its own, and a blow smaller than what one heals at rest would be none) and how much it mends and whom (`mends`, `mends_tags`: treants) stand in `data/ai.json` under `nests.creeps`, once for all places.
 
 ## What makes it fair
 
