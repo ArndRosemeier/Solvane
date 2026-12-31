@@ -23,7 +23,25 @@ Old Tolljaw and Elsin are no rares of `rares.json` any more, because a named bea
 
 Targets for both sights: `calibration/fen_sights/`.
 
-@@MEASURED@@
+## Measured
+
+`python3 tools/region_walk.py duskhollow_fen`, normal monster density:
+
+| | Before (1.359) | After |
+| --- | --- | --- |
+| Walks that break no principle | 2 of 20 | 10 of 20 |
+| Longest time without an enemy in sight | up to 511 s | 86 to 274 s, once 422 s |
+| Groups on ten minutes across the wild | 2 to 12 by day | 8 to 22 |
+| New groups a day later | 0% by day | 27 to 30% by day, 12 to 54% by night |
+| Most enemies at once | 4 | 2, outside the ruins of the keep |
+
+The two or three who come at once now stand at Duskhollow Keep, where a straight walk leads through the dungeon's own yard. The road is the same
+every day, because it ends there.
+
+Fights of all 14 classes, alone (`combat-sim --region`): most single enemies and pairs are won in 80% of the fights or more. The second of a pair is a
+little weaker than the first (`"level": -2`). Marsh-lights, wraiths and murkwatchers are hurt by magic only: whoever fights with plain iron at
+level 14 or 15 cannot win and should walk round them, so marsh-lights begin at 16. The drowned at Vane's Crossing and the watch at the Hanging Tree are
+for a group.
 
 ## Nobody has played yet
 
