@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The Vault of the Pale Conclave made anew** (level 42 to 52, under the Sundered Coast). The mirrors are the danger now: a whole mirror trembles when you come near and
+  what looked out of it steps through; break it from afar and nobody comes. Seraphine, Malveron and the apprentice call their images out of glasses that stand beside them.
+- Drowned proctors with hooks and lanterns and lectors with crescent rods walk a round from their lodge, and the masters of the Conclave have a body of their own: a white hood,
+  a silver mask and a collar of star points.
+- Five hidden places: the proctors' way to the reading room, the study of the twelfth mage and her own way down, a garden the sea never reached, and the door she pulled shut.
+- Two tests that held up the server's check are light again.
+
 ## 1.232 (2026-12-31)
 
 - The Star-Circle Barrow, under the druids' ring at the edge of the Ashen Marches (level 28 to 32), is made anew. From the first room you look through a stone window down on Ansgar Hollow-Heart, 6 m below. The way to him leads round a ring of great stones: on the east side sap still runs in them like honey, on the west side everything is black. The barrow's old singers walk the ring two by two, and among the dead trees along the walls stand some that are not dead.

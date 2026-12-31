@@ -2,7 +2,7 @@
   "dungeon": {"id": "vault_of_the_pale_conclave", "name": "Vault of the Pale Conclave", "levels": [42, 52], "region": "veridia", "lineage": null, "wings": [{"name": "The Drowned Seawall & Air-Lock Vestibule", "levels": [42, 45]}, {"name": "The Hall of Fractured Mirrors", "levels": [44, 48]}, {"name": "The Ley-Siphon Conservatory", "levels": [46, 50]}, {"name": "The Astrolabe Chamber of the Sundering", "levels": [49, 52]}], "zone": "the_sundered_coast_shattered_shoals"},
   "creatures": [
     {"id": "conclave_archmage", "name": "Lich-bound Conclave archmage", "family": "lich", "levels": [44, 52], "rank": "veteran", "where": ["vault_of_the_pale_conclave"], "faction": "shattered_conclave"},
-    {"id": "mirror_wraith", "name": "Mirror-wraith", "family": "spectral", "levels": [44, 48], "rank": "standard", "where": ["vault_of_the_pale_conclave"]},
+    {"id": "mirror_wraith", "name": "Mirror-wraith", "family": "spectral", "levels": [42, 48], "rank": "standard", "where": ["vault_of_the_pale_conclave"]},
     {"id": "astral_sphinx", "name": "Astral sphinx", "family": "outsider", "levels": [44, 50], "rank": "veteran", "where": ["vault_of_the_pale_conclave"]},
     {"id": "conclave_proctor", "name": "Drowned proctor", "family": "skeleton", "trade": "brawler", "levels": [42, 50], "rank": "standard", "where": ["vault_of_the_pale_conclave"], "faction": "shattered_conclave", "note": "Kept the academy’s hours with a lantern on a hook. The hook is what is left."},
     {"id": "seraphines_image", "name": "Seraphine’s Image", "family": "lich", "levels": [45, 48], "rank": "minion", "where": ["vault_of_the_pale_conclave"], "faction": "shattered_conclave", "note": "She has three. They finish her sentences."},
