@@ -3,15 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.319 (2026-12-31)
-
-- At night a light gives its owner away: camps with a fire and whoever carries a lantern are noticed from about 90 m, by sharp eyes from farther off.
-- Camp fires glow in the night air, so that you see them from far over the land.
-- Sea fog is now really thick: you see about 95 m into it, hills stand out of it and valleys fill.
-- The steam vents at Penny Springs stand on knee-high cones of crusted stone, stained yellow and rust, on bare wet ground.
-- Foul yellow gas seeps out of a crack beside the Last Shift. It lies low over the ground and chokes whoever stands in it, enemies too.
-- For makers: vents of the open land can be `gas`, and the continent calibration shows vents (`CONT_VENTS`).
-
 ## 1.318 (2026-12-31)
 
 - For makers: the walk through a region (`tools/region_walk.py`) counts robbers in ambush, pits, snares and steam vents, and names the region's trails and who has the cunning for them.
