@@ -2,7 +2,6 @@
 //! off wrecked ships. Three lights matter: the bait that hangs where nobody
 //! lives, the lamps of the quay, and the stolen lighthouse lens.
 use super::forms::dimmed;
-use super::room::Room;
 use super::works::{decking, foot_along, roof_over, rope, Works};
 use super::*;
 

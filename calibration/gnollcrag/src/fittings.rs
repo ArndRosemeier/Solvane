@@ -8,7 +8,7 @@ use solvane_areas::{continent::Continent, Area};
 use solvane_base::flat;
 use solvane_game::dungeon::delves::{DelveSet, DelveSetPlan};
 use solvane_game::host::Host;
-use solvane_game::intent::Intent;
+use solvane_game::intent::{Intent, PlayerId};
 use solvane_game::space::LandSpace;
 use std::path::Path;
 use std::sync::Arc;
@@ -37,7 +37,7 @@ impl Fittings {
         if let Some(plan) = self.plan.take() {
             self.set = Some(plan.spawn(world, &self.host)?);
         }
-        self.set.as_mut().map_or(Ok(()), |set| set.sync(world, &self.host, dt))
+        self.set.as_mut().map_or(Ok(()), |set| set.sync(world, &self.host, PlayerId(0), dt))
     }
 }
 
