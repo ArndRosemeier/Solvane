@@ -185,11 +185,8 @@ fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
-    let base_c = if ["dive", "folk", "shot_list", "trail", "pocket_tour"].contains(&view.as_str()) {
-        solvane_game::land::game_continent(&data, area.clone(), 8.0)?
-    } else {
-        solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?
-    };
+    // The game's own land, dungeons and all: on any other, other camps find room.
+    let base_c = solvane_game::land::game_continent(&data, area.clone(), 8.0)?;
     let pockets_plan =
         Arc::new(solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?);
     let unshaped = Arc::new(base_c.with_pockets(pockets_plan.clone()));
