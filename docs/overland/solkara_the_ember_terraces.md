@@ -9,17 +9,22 @@ for another.
 | What | Where it is written | How it plays |
 | --- | --- | --- |
 | Day and night in the start ring | `starter_rings.json`, `solkara`, lines with `in_turn` | The same spot has a glasswing, a piglet or field rats by day and crickets or a scorpion by night. As many are out at any hour as before. Robbers, bones and dogs are always there; oozes come in the rain |
-| Places that change hands | `holders` in the region's file | The plundered nest: hatchlings or harpies by day, a black scorpion by night. The shed skin: a glasswing by day, crickets by night. Now and then nobody. The outcrops have no room for two groups, which is why it is these two |
+| Places that change hands | `holders` in the region's file | The plundered nest: a hatchling or harpies by day, a black scorpion by night. The shed skin: a glasswing by day, crickets by night. Now and then nobody. The outcrops have no room for two groups, which is why it is these two |
 | Goats | `terrace_goats` in `wildlife.json` | Prey for hatchlings, harpies and the black scorpions |
 | Steam | `vents` | Three at the Warm-Spring Cliffs, beside the glasswings' perches. They burn enemies more than players |
 | Something big | `great` | Old Slough (level 15, slow) by day and at dusk, Mother Ashback with her brood or the march of the crickets by night. Nothing at all on most days |
 | Trails | `trails` | Easy: the way to the shed skin, robbers' brass, a black scorpion's lair. Sharp: Korr of the Lost Clutch, a salt trader's sack. Rare: a sky-pilot's strongbox |
 | The Slough | `slough_of_the_wyrm` in `pockets.json` | The wyrm's shed skin in the black bowl, 27 m long. One walks in at the torn flank and out at the mouth |
-| The Lost Clutch | `lost_clutch` in `pockets.json` | A plundered nest above the eastern shore. One of the two ends of Korr's trail is beside it |
+| The Lost Clutch | `lost_clutch` in `pockets.json` | A plundered nest on a shelf above the eastern shore, three cold eggs and two empty hollows, with the thief's cart beside it. One of the two ends of Korr's trail is near it |
 
 Kept as they were: the three hunts of the quests (glasswings at the cliffs, kiln thieves at the watch-camp, dawnscales at the Ash Gate), the dungeons and
 the roads. The Vanguard walks the two long roads. The three lanes at the walls have no pairs, because the town's own watch stands there. There are no pits and
 no ambushes: nearly the whole island is a start town's ring.
+
+A drake hatchling sits alone on its ledge here (`terrace_hatchling`): two at once beat a third of the classes at these levels. Korr is no rare of
+`rares.json` any more, because a named beast at the end of a trail may stand nowhere else.
+
+Targets for both sights: `calibration/solkara_sights/`.
 
 ## Measured
 
