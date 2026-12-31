@@ -1,7 +1,7 @@
 {
-  "note": "A pack of feral dogs running the wall stubs and thickets round Valenport.",
-  "id": "feral_dog_pack",
-  "name": "Feral dogs",
+  "note": "Dogs nobody feeds any more. By day they lie up; from dusk on one or two at a time look for something slower than they are.",
+  "id": "alley_dogs",
+  "name": "Alley dogs",
   "patrol": {
     "legs": [
       2,
@@ -21,8 +21,8 @@
     {
       "creature": "feral_dog",
       "count": [
-        2,
-        4
+        1,
+        2
       ]
     }
   ]
