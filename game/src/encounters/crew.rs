@@ -181,8 +181,13 @@ pub struct Nest {
     pub from: Population,
     /// It wakes when a visitor comes this near (m) and nothing is in between.
     pub wakes_m: f32,
-    /// Who comes out, those of one list together.
+    /// Who comes out, those of one list together. None where rot `creeps` out of it alone.
+    #[serde(default)]
     pub broods: Vec<Vec<Member>>,
+    /// Rot creeps out of it over the floor while somebody is near: so far (m) at first, and so
+    /// far in the end.
+    #[serde(default)]
+    pub creeps: Option<[f32; 2]>,
     /// Whoever of them falls gets up once more, as long as this stands.
     #[serde(default)]
     pub rises: bool,
@@ -233,6 +238,7 @@ pub struct NestPart {
     pub gets_up: bool,
     pub captain: Option<String>,
     pub called_by: Option<String>,
+    pub creeps: Option<[f32; 2]>,
     pub rings: Vec<String>,
     pub rite: Option<Rite>,
 }
@@ -241,7 +247,7 @@ impl NestPart {
     /// What a source that breaks asks of its nest.
     pub fn check(&self, id: &str, source: &solvane_rules::data::SourceDef) -> Result<(), EncounterError> {
         let once = self.brood.len() <= 2 && self.brood.last() == Some(&0) && !self.rises;
-        if self.brood.is_empty() && source.smoke.is_none() && source.rings.is_none() {
+        if self.brood.is_empty() && self.creeps.is_none() && source.smoke.is_none() && source.rings.is_none() {
             return Err(EncounterError(format!("nest {id}: nothing comes out of this {}", source.name)));
         }
         if source.breaks && !once {
@@ -268,6 +274,9 @@ impl Nest {
         if self.rite.as_ref().is_some_and(|r| !(3.0..=80.0).contains(&r.light_m)) {
             why.push("with a `rite` has a light 3 to 80 m high");
         }
+        if self.creeps.is_some_and(|[from, to]| !(1.0..=to).contains(&from) || to > 9.0) {
+            why.push("lets rot creep from 1 m at least to 9 m at most");
+        }
         if !self.rings.is_empty() && !self.broods.is_empty() {
             why.push("that `rings` has no `broods`");
         }
@@ -291,7 +300,7 @@ impl Nest {
             at: [self.at[0], self.at[2]],
             y: Some(self.at[1]),
             mobs: std::iter::once(&thing).chain(self.broods.iter().flatten()).map(Member::mob).collect(),
-            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone(), rings: self.rings.clone(), rite: self.rite.clone() }),
+            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone(), creeps: self.creeps, rings: self.rings.clone(), rite: self.rite.clone() }),
             ..Camp::empty()
         })
     }

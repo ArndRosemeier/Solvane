@@ -5,6 +5,7 @@
 //! hears, and they come out, a brood at a time, for as long as it stands and somebody is near.
 //! One that `breaks` (a loose wall) is gone when they have come through it, and until then
 //! it fills its place (`blocks`).
+//! Out of some rot creeps over the floor (`creeps`, creep.rs).
 //! Graves that lie with a `captain` open when he calls (captain.rs). Out of an alarm bell nobody
 //! comes: it calls another camp (bell.rs). Over a bowl priests sing a rite, and what they call
 //! comes through when nobody disturbs them (rite.rs).
@@ -36,6 +37,7 @@ struct Open {
     /// The next may come from then on.
     next: f32,
     stirs: Option<Stirs>,
+    rot: creep::Rot,
 }
 
 /// The next brood is about to come out.
@@ -57,7 +59,7 @@ pub(super) struct Nests {
 
 impl Nests {
     fn awake(&self, camp: usize) -> bool {
-        self.open.get(&camp).is_some_and(|o| o.out > 0 || o.stirs.is_some())
+        self.open.get(&camp).is_some_and(|o| o.out > 0 || o.stirs.is_some() || o.rot.is_out())
     }
 
     pub(super) fn walls(&self) -> &TownCover {
@@ -122,6 +124,7 @@ impl Host {
                 self.nest_rises(camp, foe, unit, now);
             }
             self.nest_opens(camp, near, now);
+            self.nest_creeps(camp, unit, near.is_some(), now);
         }
         self.nests_wall();
     }
@@ -348,6 +351,9 @@ mod bell;
 mod captain;
 #[path = "host_nests/rite.rs"]
 mod rite;
+#[path = "host_nests/creep.rs"]
+mod creep;
+pub use creep::CREEPING_ROT;
 
 #[cfg(test)]
 #[path = "host_nests/tests.rs"]

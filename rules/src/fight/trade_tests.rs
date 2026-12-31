@@ -196,3 +196,25 @@ fn the_fallen_get_up_once() {
     f.revive(mate, 1.);
     assert!(!f.raised(mate), "a new life");
 }
+
+#[test]
+fn what_a_source_spreads_hurts_whoever_stands_in_it() {
+    let rules = crate::test_rules();
+    let mut f = world();
+    f.enable_events();
+    let me = f.add_unit(player("warrior", 5), Side::Players, 0.);
+    f.set_controlled(me, true);
+    let knot = f.add_unit(rules.source_sheet(&rules.mobs.sources.kinds["rot_knot"], 5, "normal").unwrap(), Side::Mobs, 2.);
+    let fx = rules.ai.nests.creeps.patch(3.);
+    f.spread_ground(knot, &fx, Cause::Status("rot".into()));
+    for _ in 0..(20. * rules.ai.nests.creeps.warns_s) as usize - 2 {
+        f.step();
+    }
+    assert_eq!(f.unit(me).hp(), f.max_hp(me), "it warns first");
+    let mut lowest = 1f32;
+    for _ in 0..80 {
+        f.step();
+        lowest = lowest.min(f.unit(me).hp() / f.max_hp(me));
+    }
+    assert!((0.6..0.99).contains(&lowest), "it gnaws: {lowest} {:?}", f.take_events());
+}
