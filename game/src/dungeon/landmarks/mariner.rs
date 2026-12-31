@@ -24,7 +24,7 @@ fn bone() -> Color {
 }
 /// A flame that burns where nothing can: under water, or under a captain's keel.
 fn sea_light() -> Color {
-    rgb(96, 226, 214)
+    rgb(128, 214, 206)
 }
 
 /// A captain's grave: his room, where his bier stands and the way its foot looks (degrees in
@@ -40,11 +40,11 @@ struct Grave {
 }
 
 const GRAVES: [Grave; 5] = [
-    Grave { room: "fork", bier: [0., -7.], looks: 0., lantern: 0.5, benches: &[([-4.5, -3.2], 1.5), ([4.1, -3.4], 1.5)], gone: 0.16 },
-    Grave { room: "keel_watch", bier: [5.5, 2.6], looks: -90., lantern: -1.5, benches: &[([-5.2, 3.6], 1.9), ([-5.1, -3.8], 1.9), ([4.9, -4.8], 1.5)], gone: 0.12 },
-    Grave { room: "chalk_shelf", bier: [0., -7.9], looks: 0., lantern: 1.5, benches: &[([4.7, 3.9], 1.8), ([-4.4, -4.8], 1.3), ([-4.8, 4.1], 1.6)], gone: 0.2 },
-    Grave { room: "stern", bier: [0., 7.9], looks: 180., lantern: 0.5, benches: &[([-5.1, 3.2], 1.6), ([4.9, 4.4], 1.4), ([-4.9, -4.8], 1.6)], gone: 0.1 },
-    Grave { room: "boarding", bier: [-1.7, 5.6], looks: 180., lantern: -0.5, benches: &[([-5.4, 2.6], 1.7), ([-5.2, -3.4], 1.6)], gone: 0.06 },
+    Grave { room: "fork", bier: [0., -7.], looks: 0., lantern: 0.5, benches: &[([-3.9, -2.9], 2.1), ([3.9, -2.9], 2.1)], gone: 0.09 },
+    Grave { room: "keel_watch", bier: [5.5, 2.6], looks: -90., lantern: -1.5, benches: &[([-4.7, 3.4], 2.2), ([-4.7, -3.4], 2.2), ([4.6, -4.4], 1.9)], gone: 0.07 },
+    Grave { room: "chalk_shelf", bier: [0., -7.9], looks: 0., lantern: 1.5, benches: &[([4.4, 3.7], 2.1), ([-4.1, -4.3], 1.9), ([-4.5, 3.8], 2.1)], gone: 0.11 },
+    Grave { room: "stern", bier: [0., 7.9], looks: 180., lantern: 0.5, benches: &[([-4.6, 3.2], 2.1), ([4.5, 3.8], 1.9), ([-4.5, -4.3], 2.1)], gone: 0.06 },
+    Grave { room: "boarding", bier: [-1.7, 5.6], looks: 180., lantern: -0.5, benches: &[([-5., 2.5], 2.1), ([-4.9, -3.2], 2.1)], gone: 0.04 },
 ];
 
 pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
@@ -66,23 +66,47 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
 /// Metres between two ribs, points on one, and how far in from the rock she lies.
 const EVERY_M: f32 = 1.55;
 const SPOTS: usize = 23;
-const OFF_M: f32 = 0.16;
+const OFF_M: f32 = 0.24;
 /// Below this the wall is bare chalk.
 const GUNWALE_M: f32 = 2.5;
 
 type Rib = [Option<Vec3>; SPOTS];
 
-/// The line of a rib across the room at `z`, from one gunwale over the keel to the other.
-fn rib_line(room: &Room, z: f32) -> Rib {
+/// How far the rock stands from the ribs' middle at `z`, by the angle. Nothing where a way opens.
+fn reaches(room: &Room, z: f32) -> [Option<f32>; SPOTS] {
     let eye = Vec3::new(0., GUNWALE_M, z);
     std::array::from_fn(|i| {
-        let a = PI * i as f32 / (SPOTS - 1) as f32;
-        let look = X * a.cos() + Y * a.sin();
-        let hit = room.wall(eye, look, room.size.x + room.size.y)?;
-        // A way opens there: the wall lies far behind where it should be.
+        let hit = room.wall(eye, spoke(i), room.size.x + room.size.y)?;
         let near = hit.x.abs() < room.size.x + 0.9 && hit.y < room.size.y + 1.2;
-        near.then_some(hit - look * OFF_M)
+        near.then(|| hit.distance(eye))
     })
+}
+
+fn spoke(i: usize) -> Vec3 {
+    let a = PI * i as f32 / (SPOTS - 1) as f32;
+    X * a.cos() + Y * a.sin()
+}
+
+/// Her ribs, one curve each from gunwale to gunwale. A shipwright's line is fair: it goes past
+/// the rock's bumps and never through them, so each point takes the nearest rock round it.
+fn fair_ribs(room: &Room, zs: &[f32]) -> Vec<(f32, Rib)> {
+    // Rock between two ribs counts as well.
+    let far: Vec<_> = zs.iter().map(|&z| [-0.5, 0., 0.5].map(|by| reaches(room, z + by * EVERY_M))).collect();
+    let round = |i: usize, by: usize| i.saturating_sub(by)..(i + by + 1).min(SPOTS);
+    zs.iter()
+        .zip(&far)
+        .map(|(&z, rows)| {
+            let least: [Option<f32>; SPOTS] = std::array::from_fn(|i| rows.iter().flat_map(|row| round(i, 2).filter_map(|j| row[j])).reduce(f32::min));
+            let line = std::array::from_fn(|i| {
+                let near: Vec<f32> = round(i, 2).filter_map(|j| least[j]).collect();
+                let reach = near.iter().sum::<f32>() / near.len().max(1) as f32;
+                let at = Vec3::new(0., GUNWALE_M, z) + spoke(i) * (reach - OFF_M);
+                // Over a way she runs on, high enough to walk under.
+                (!near.is_empty() && (rows[1][i].is_some() || at.y > 4.9)).then_some(at)
+            });
+            (z, line)
+        })
+        .collect()
 }
 
 /// Her ribs, the planks outside them, the keel, and what has come down.
@@ -90,10 +114,8 @@ fn hull(k: &mut Works, room: &Room, g: &Grave) -> EngineResult<()> {
     let mut m = Casting::default();
     let far = room.size.z - 1.6;
     let count = (far * 2. / EVERY_M).floor() as usize;
-    let ribs: Vec<(f32, Rib)> = (0..=count)
-        .map(|i| -far + 2. * far * i as f32 / count as f32)
-        .map(|z| (z, rib_line(room, z)))
-        .collect();
+    let zs: Vec<f32> = (0..=count).map(|i| -far + 2. * far * i as f32 / count as f32).collect();
+    let ribs = fair_ribs(room, &zs);
     for (_, line) in &ribs {
         let tone = dimmed(oak(), k.rng.range([0.75, 1.05]));
         for (i, pair) in line.windows(2).enumerate() {
@@ -117,7 +139,7 @@ fn hull(k: &mut Works, room: &Room, g: &Grave) -> EngineResult<()> {
         }
     }
     // Her keel, on the ribs' heads, and the keelson under it.
-    let ridge: Vec<Vec3> = ribs.iter().map(|(z, _)| Vec3::new(0., roof_over(room, 0., *z) - 0.36, *z)).collect();
+    let ridge: Vec<Vec3> = ribs.iter().map(|(z, line)| line[SPOTS / 2].unwrap_or(Vec3::new(0., roof_over(room, 0., *z) - 0.36, *z)) - Y * 0.12).collect();
     for pair in ridge.windows(2) {
         beam(&mut m.enamel, pair[0], pair[1], 0.46, tarred())?;
     }
@@ -174,7 +196,7 @@ fn lantern(k: &mut Works, room: &Room, z: f32) -> EngineResult<()> {
         beam(&mut m.bronze, c + d - Y * 0.24, c + d + Y * 0.28, 0.024, dimmed(gold(), 0.7))?;
     }
     turned(&mut m.light, c - Y * 0.21, [(0., 0.03, 0.), (0.08, 0.1, 0.), (0.2, 0.12, 0.), (0.32, 0.07, 0.), (0.42, 0., 0.)], 12, sea_light())?;
-    m.lamps.push((c - Y * 0.3, sea_light(), 7.5, 13.));
+    m.lamps.push((c - Y * 0.3, sea_light(), 5.4, 13.));
     k.lay(m, vec![room.place()])
 }
 
@@ -217,7 +239,7 @@ fn bier(k: &mut Works, room: &Room, g: &Grave) -> EngineResult<()> {
         turned(&mut m.light, Vec3::new(x, h - 0.01, z), [(0., 0.012, 0.), (0.03, 0.02, 0.), (0.09, 0., 0.)], 7, warm())?;
     }
     for s in BOTH {
-        m.lamps.push((Vec3::new(s * 1.3, 0.75, 0.1), warm(), 1.9, 5.5));
+        m.lamps.push((Vec3::new(s * 1.3, 0.75, 0.1), warm(), 3.4, 8.));
     }
     let mut at = room.place();
     let floor = room.floor(Vec3::new(g.bier[0], 0., g.bier[1])).ok_or_else(|| bad(format!("{}: no floor under the bier", g.room)))?;
@@ -252,7 +274,13 @@ fn bench(k: &mut Works, room: &Room, [x, z]: [f32; 2], half: f32) -> EngineResul
     let inward = -x.signum();
     // The oar rests on the bench with its loom and on the floor with its blade.
     oar(&mut m.enamel, Vec3::new(-inward * 0.1, 0.54, -half * 0.75), Vec3::new(inward * 0.62, 0.05, half * 1.05), dimmed(oak(), 1.05))?;
-    rower(&mut m.cloth, k, half)?;
+    // On a long bench two of them, head to foot.
+    if half > 2. {
+        rower(&mut m.cloth, k, 0.24)?;
+        rower(&mut m.cloth, k, 0.2 - half)?;
+    } else {
+        rower(&mut m.cloth, k, -half * 0.2)?;
+    }
     let mut at = room.place();
     let floor = room.floor(Vec3::new(x, 0., z)).ok_or_else(|| bad(format!("no floor under a bench at {x} {z}")))?;
     at.position = at.to_matrix().transform_point3(floor);
@@ -260,9 +288,8 @@ fn bench(k: &mut Works, room: &Room, [x, z]: [f32; 2], half: f32) -> EngineResul
 }
 
 /// Long bones and a skull laid out on the bench as he lay down.
-fn rower(m: &mut Mesh, k: &mut Works, half: f32) -> EngineResult<()> {
+fn rower(m: &mut Mesh, k: &mut Works, from: f32) -> EngineResult<()> {
     let y = 0.52;
-    let from = -half * 0.2;
     turned(m, Vec3::new(0.02, y - 0.02, from + 0.72), [(0., 0.05, 0.), (0.04, 0.09, 0.), (0.12, 0.105, 0.), (0.18, 0.07, 0.), (0.205, 0., 0.)], 11, bone())?;
     for i in 0..6 {
         let z = from + 0.5 - 0.075 * i as f32;
@@ -271,7 +298,7 @@ fn rower(m: &mut Mesh, k: &mut Works, half: f32) -> EngineResult<()> {
     }
     for s in BOTH {
         let leg = |z: f32| Vec3::new(s * 0.08, y + 0.022, z);
-        for (a, b) in [(from - 0.02, from - 0.4), (from - 0.44, (from - 0.8).max(0.05 - half))] {
+        for (a, b) in [(from - 0.02, from - 0.4), (from - 0.44, from - 0.8)] {
             root(m, [(leg(a), 0.03), (leg(a + (b - a) * 0.15), 0.018), (leg(a + (b - a) * 0.85), 0.018), (leg(b), 0.028)], 0., dimmed(bone(), k.rng.range([0.85, 1.])))?;
         }
     }
@@ -284,7 +311,7 @@ fn cats_berth(k: &mut Works) -> EngineResult<()> {
     let lead = rgb(134, 138, 142);
     let mut m = Casting::default();
     let on_floor = |x: f32, z: f32| room.floor(Vec3::new(x, 0., z)).unwrap_or(Vec3::new(x, 0., z));
-    let c = on_floor(1.55, 0.);
+    let c = on_floor(1.1, 0.);
     let mut plinth = Mesh::new();
     block(&mut plinth, c + Y * 0.16, [X, Y, Z], Vec3::new(0.42, 0.24, 0.62), chalk(), SPLIT, &mut k.rng)?;
     m.solid(&plinth);
@@ -299,8 +326,8 @@ fn cats_berth(k: &mut Works) -> EngineResult<()> {
     turned(&mut m.cloth, c + Y * (y + 0.02), [(0., 0.2, 0.), (0.05, 0.22, 0.), (0.09, 0.16, 0.), (0.1, 0., 0.)], 14, rgb(74, 88, 112))?;
     curled_cat(&mut m.cloth, c + Y * (y + 0.12))?;
     // Fish bones, still brought to it, and the bowl.
-    turned(&mut m.stone, on_floor(0.83, 0.45) - Y * 0.02, [(0., 0.1, 0.), (0.03, 0.13, 0.), (0.08, 0.15, 0.), (0.085, 0.12, 0.), (0.04, 0., 0.)], 14, rgb(150, 116, 84))?;
-    for (i, [x, z]) in [[1.35, -1.], [1.9, -0.75], [1.35, 1.1], [1.95, 0.95]].into_iter().enumerate() {
+    turned(&mut m.stone, on_floor(0.35, 0.45) - Y * 0.02, [(0., 0.1, 0.), (0.03, 0.13, 0.), (0.08, 0.15, 0.), (0.085, 0.12, 0.), (0.04, 0., 0.)], 14, rgb(150, 116, 84))?;
+    for (i, [x, z]) in [[0.9, -1.], [1.5, -0.85], [0.9, 1.1], [1.6, 0.9]].into_iter().enumerate() {
         let h = 0.1 + 0.06 * (i % 3) as f32;
         let foot = on_floor(x, z);
         turned(&mut m.cloth, foot - Y * 0.03, [(0., 0.07, 0.), (0.03, 0.05, 0.), (h, 0.042, 0.), (h + 0.01, 0., 0.)], 9, rgb(236, 222, 184))?;
@@ -368,7 +395,7 @@ fn first_words(k: &mut Works) -> EngineResult<()> {
     let fork = k.room("fork")?;
     let to = room.place().to_matrix().inverse().transform_point3(fork.mid);
     let look = X * to.x.signum();
-    let Some(over) = room.wall(Vec3::new(0., 5.4, 0.2), look, 14.) else { return Err(bad("the barrow's law needs the wall over the way to the graves")) };
+    let Some(over) = room.wall(Vec3::new(0., 5.05, 0.2), look, 14.) else { return Err(bad("the barrow's law needs the wall over the way to the graves")) };
     let mut m = Casting::default();
     // Made facing +z, as lettering is, and turned to face the room: a ship's name board.
     let half = [2.7, 0.34];
@@ -385,5 +412,6 @@ fn first_words(k: &mut Works) -> EngineResult<()> {
     let mut at = room.place();
     at.position = at.to_matrix().transform_point3(over - look * 0.45);
     let yaw = at.yaw_degrees + flat::yaw_of(-look);
-    k.lay(m, vec![at.with_yaw_deg(yaw)])
+    // The wall leans in over it, and the board with it.
+    k.lay(m, vec![at.with_yaw_deg(yaw).with_pitch_deg(14.)])
 }
