@@ -1,0 +1,47 @@
+{
+  "note": "Harpies have the place: a nest on the ground with what they carried here, and bones they dropped. The bones stay.",
+  "things": [
+    {
+      "prop": "roost_nest",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        1,
+        4
+      ],
+      "scale": [
+        1.2,
+        1.5
+      ]
+    },
+    {
+      "prop": "bone_pile",
+      "count": [
+        2,
+        4
+      ],
+      "ring": [
+        2.5,
+        7.5
+      ],
+      "scale": [
+        0.4,
+        0.7
+      ],
+      "stays": true
+    },
+    {
+      "prop": "canvas_bundle",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        3,
+        7
+      ]
+    }
+  ]
+}

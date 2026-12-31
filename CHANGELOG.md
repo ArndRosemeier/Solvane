@@ -3,13 +3,23 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.389 (2026-12-31)
+## next
 
 - The Veil-Scarred Basin is wild now. Stone figures stand about in it, and all of them look at the place where the basilisk lay that they met. Find a ring of them and you know whose stone it is, today or tomorrow.
 - Now and then green star-ash blows over the land for some minutes, and what fell out of the sky with it is about until it settles. By night one of them may have stayed behind.
 - Three new sights: the Audience, thirty stone figures round one empty warm rock beside the Glass Road; the Fallen Street, a piece of a town with a burning lamp and a front door in a crater in the far south; and the Road That Is Gone, where a golem lost its head. It still walks the road without it, on some days.
 - New there: rams with great horns, people who live off what falls, singers of the Fang over bowls that burn green, six trails, and three named beasts: Standing Ovation, Lost Property and Heavy Landing.
 - For makers: `storm_color` gives a region's storm its colour (docs/overland/WEATHER.md), `lean_deg` leans a thing in a small place by so much and not at random, and `tools/stone_figures.py` turns any creature to stone.
+
+## 1.389 (2026-12-31)
+
+- The Ironspine Highlands are wild: the passes belong to whoever is biggest today. A pass giant, a cyclops, harpies, a manticore or hoist goblins sit at the Northern and the Western Toll, at the Giants' Scale, in the Shepherd's Fold and at the Hoist at the Brink, and one sees from outside who it is. At night and in falling snow stone gargoyles go round.
+- Three times as much of the land can be walked: two passes lead through the Anvil Stair to a high shelf over the sea, so there is always a second way round. The higher levels live over there.
+- On some days the Wool-Gatherer, a cyclops as tall as a house, takes his rams across the heights, or a giant and a cyclops fight for a pass. Five trails lead to a lair, a manticore, buried things and Old Counterweight, who sat down in the scale and never got up. Grandmother Updraft and Mind-the-Drop are about, too.
+- Wind blows through the passes, and what falls from the sky there is snow.
+
+- In the Chasm of Falling Roots live quiet deer now, so that the pumas, harpies and bears there have something to hunt. The hollow singers really cast
+  light, and the world map shows the land as it is.
 
 ## 1.388 (2026-12-31)
 

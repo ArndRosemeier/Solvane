@@ -1,0 +1,28 @@
+{
+  "note": "Open uplands, while there is light to hunt by.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.6,
+    "outcrop": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 45,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 300,
+  "way": "loner",
+  "active": [
+    "dawn",
+    "day",
+    "dusk"
+  ],
+  "resident_chance": 0.88,
+  "prey": [
+    "red_deer_hind"
+  ]
+}

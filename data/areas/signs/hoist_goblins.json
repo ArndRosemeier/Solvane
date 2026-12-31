@@ -1,0 +1,69 @@
+{
+  "note": "Hoist goblins at work: a heap of iron they pulled off, crates, a barrow and a small smoky fire. The heap stays.",
+  "things": [
+    {
+      "prop": "campfire_ring",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        0.5,
+        3
+      ],
+      "scale": [
+        0.8,
+        0.9
+      ],
+      "stays": true
+    },
+    {
+      "prop": "goblin_scrap_pile",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        3.5,
+        7
+      ],
+      "scale": [
+        0.8,
+        1.1
+      ],
+      "stays": true
+    },
+    {
+      "prop": "crate_prop",
+      "count": [
+        1,
+        2
+      ],
+      "ring": [
+        4,
+        7
+      ],
+      "upright": true
+    },
+    {
+      "prop": "wheelbarrow",
+      "count": [
+        1,
+        1
+      ],
+      "ring": [
+        4,
+        7
+      ]
+    }
+  ],
+  "fire": {
+    "burns": "warm",
+    "on": "campfire_ring",
+    "up_m": 0.15,
+    "flames": 0.5,
+    "smoke": 0.9,
+    "light": 2.4,
+    "range_m": 9
+  }
+}

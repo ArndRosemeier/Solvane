@@ -1,0 +1,39 @@
+{
+  "note": "Hoist goblins on their round with a lamp, from one old hoist to the next.",
+  "id": "pass_goblin_round",
+  "name": "Hoist goblins",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 2.6
+  },
+  "spread_m": 4,
+  "lantern": true,
+  "mobs": [
+    {
+      "creature": "hoist_goblin",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "hoist_goblin",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}
