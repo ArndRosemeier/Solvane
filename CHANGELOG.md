@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Groundwork for the new dungeons: whatever comes out of a nest, an egg sac or a grave warns first. The thing shakes and one
+  hears it for three to four seconds: time to step back, or to destroy it before they are out. If everybody leaves it calms
+  down again. And there are loose walls now: stones rattle, dust trickles, and then something breaks through the rock and
+  attacks. Until then nobody gets past one. No dungeon has one yet ([how to add them](docs/dungeons/nests.md)).
+
 ## 1.133 (2026-12-31)
 
 - Enemies, pets and companions find their way through every dungeon, from any room to any other. They keep off the rim of a

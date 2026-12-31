@@ -2239,6 +2239,7 @@ impl PlayLoop {
             world.report("dungeon_props", dungeons.props);
         }
         parts.mark(world, "dungeons furnished");
+        dungeons.nest_walls.update(world, &host)?;
         let hinges = &mut dungeons.hinges;
         hinges.update(world, &towns, &host, frame.dt)?;
         // These demos walk through a closed entrance. Use the same request as the talk key.
@@ -3628,6 +3629,7 @@ impl PlayLoop {
                 (heard_at.get(&u).copied())
                     .or_else(|| wildlife.body_feet(u).map(|f| f + Vec3::Y * 0.5))
             })?;
+            solvane_game::nests_shown::show(world, &e, &host, bodies, spell_fx)?;
             match &e {
                 Event::Arrived { .. } => arrived += 1,
                 Event::Cheated { who: w, said } if *w == who => cheat_ui.said = said.clone(),

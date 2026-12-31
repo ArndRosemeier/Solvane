@@ -1,4 +1,4 @@
-# Nests, egg sacs and graves
+# Nests, egg sacs, graves and loose walls
 
 For creatures without a mind: something that enemies come out of, and that one can destroy. A place's file `data/encounters/<map>.json` names them; there is nothing to program.
 
@@ -13,16 +13,31 @@ For creatures without a mind: something that enemies come out of, and that one c
 }]
 ```
 
-- **`source`** is the thing itself: `nest`, `egg_sac` or `bone_heap` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
+- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap` or `loose_wall` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
 - **`from`** is the lowest monster density at which it is there: `low` (the default), `normal` or `high`. So density changes how many there are, never what comes out of one.
 - **`wakes_m`**, 1.5 to 20: somebody this near wakes it, if nothing is in between. Whoever sneaks gets nearer. A noise in earshot (`Host::raise_alarm`, for example blows on a door) wakes it too.
 - **`broods`**: who comes out, those of one list together, one to three. The next list follows after 12 s while somebody is about, but never more than three are out at once.
 - **`rises`: true** for the dead: whoever of them falls gets up once more after 6 s with half its health, as long as the bones are whole. So one breaks the bones first, or fights twice.
 
-Destroyed before anybody came near, it stays empty: that is what a ranged attack or a quiet approach gains. Everybody who came out of it is an ordinary enemy with ordinary experience and loot.
+**It warns.** Before anything comes out, the thing stirs for three to four seconds (`warns_s` of its source): it shakes, dust or drops come off it, one hears it, and the log says so (`stirs`). That is time to step back, to turn round, or to destroy it, and then they stay inside. If everybody leaves while it stirs, it calms down and begins anew the next time. All of this comes by itself; a place has nothing to add.
+
+Destroyed before anything came out, it stays empty: that is what a ranged attack, a quiet approach or a quick hand gains. Everybody who came out of it is an ordinary enemy with ordinary experience and loot.
 
 The dead return with everybody else's: not while a player is inside, and not until five minutes after the last one left. Whoever came out and lives goes back inside when nobody is near.
 
-**Another thing** (a hive, a coffin): `python3 tools/creatures/thing_body.py <prop> creature_<name>` makes its body from a prop of the game. Then give it a line in `sources` of `data/mobs.json` and in `data/looks/creatures.json`.
+## A loose wall
+
+Something digs behind the rock, breaks through and attacks. `"source": "loose_wall"` is a plug of broken stones 4.8 m wide and 4.7 m high.
+
+- Carve a short blind passage beside the way, 4 m wide, 4.5 m high and at least 5 m deep, and put the wall in its mouth: `at` in the middle of the mouth, `yaw_deg` along the passage. It fills the mouth to a depth of 1.2 m, and nobody gets past it, no player, pet or enemy, until it breaks (`blocks` of the source).
+- Whoever comes stands inside: `at` of the brood is metres east and south of the wall as everywhere (`x`, `z`; `yaw_deg` does not turn it), so point it into the blind passage, about 2.5 m behind the wall.
+- It has exactly one brood, of one or two, and nobody of it `rises`: the wall breaks (`breaks`) as they come through, and the way behind it is open from then on.
+- `wakes_m` of 6 to 8 lets it burst beside whoever walks past. Whoever hears it in time can bring it down, and then the passage has buried what was in it.
+
+Give more of them a `from` of `normal` and `high`, so that density changes how many there are. In the first room, let one burst where everybody sees it: after that a trickle of dust is enough.
+
+## Another kind
+
+**Another thing** (a hive, a coffin): `python3 tools/creatures/thing_body.py <prop> creature_<name>` makes its body from a prop of the game. Then give it a line in `sources` of `data/mobs.json`, `data/fx.json` and `data/sounds.json`, and in `data/looks/creatures.json`. `tools/creatures/loose_wall.py` builds the wall.
 
 The numbers are in `data/ai.json` under `nests`.
