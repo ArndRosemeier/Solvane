@@ -1,0 +1,40 @@
+{
+  "note": "Kraghold exiles in the service of the hill, carrying up what the village will need in March.",
+  "id": "fjord_tribute",
+  "name": "Tribute carriers",
+  "spread_m": 4,
+  "faction": "stoneborn_thanes",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      35,
+      65
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 2.6
+  },
+  "mobs": [
+    {
+      "creature": "kraghold_exile",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "kraghold_exile",
+      "count": [
+        0,
+        1
+      ],
+      "level": -4
+    }
+  ]
+}

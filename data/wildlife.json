@@ -118,6 +118,18 @@
    "flee_m": 20,
    "run_m": 60
   },
+  "fjord_goats": {
+   "regions": ["the_sundered_fjord"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 7.0,
+   "members": [
+    {"creature": "rime_goat", "animal": "crag-goat", "count": [3, 6]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 45,
+   "flee_m": 26,
+   "run_m": 70
+  },
   "crag_goats": {
    "regions": ["khaz_durn_the_ironspine_gate"],
    "habitat": ["meadow", "wood_edge"],

@@ -1,0 +1,14 @@
+{
+  "note": "A frost drake lying on the snow it likes best.",
+  "id": "fjord_drake",
+  "name": "Frost drake",
+  "mobs": [
+    {
+      "creature": "frost_drake",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

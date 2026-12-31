@@ -1,0 +1,25 @@
+{
+  "note": "They come out in snow, in fog and in the dark.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 1.0,
+    "wood": 0.6
+  },
+  "avoids": {
+    "town": 160,
+    "road": 35,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.45
+  ],
+  "territory_m": 180,
+  "way": "loner",
+  "active": [
+    "night",
+    "snow",
+    "fog"
+  ],
+  "resident_chance": 0.6
+}
