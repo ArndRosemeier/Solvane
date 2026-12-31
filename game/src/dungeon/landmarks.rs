@@ -41,6 +41,7 @@ pub(super) mod melt;
 mod bellkeeper;
 mod boiler;
 mod low_shift;
+mod mariner;
 mod mill_race;
 mod mint;
 mod quarry;
@@ -59,6 +60,7 @@ pub(super) mod thane;
 mod water_clock;
 mod sea_cliff;
 mod briarjaw;
+mod greybough;
 mod split_tooth;
 mod wild;
 mod works;
@@ -307,6 +309,8 @@ pub enum EntranceStyle {
     Silkroot,
     /// The wolves’ den under the briar ([`briarjaw`]).
     WolfDen,
+    /// The old bear under the dead tree ([`greybough`]).
+    BearDen,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
     /// The hulls under the Mist Ferry ([`ferry`]).
@@ -315,6 +319,8 @@ pub enum EntranceStyle {
     MudSlide,
     /// The fire spiders' cleft ([`ember`]).
     Ember,
+    /// Captains under their own ships, turned over (`mariner`).
+    Mariner,
     /// The estate's cellars are entered by its ladders.
     Briar,
     /// The Loom-Key opens it from afar ([`veil`]).
@@ -391,6 +397,7 @@ pub(super) fn built(
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
         EntranceStyle::Silkroot => art = silkroot::prepare(works::Works::new(w, "bedded_limestone", 4., batches, lamps, solids))?,
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
+        EntranceStyle::BearDen => art = greybough::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids), land)?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Wreckers => art = wreckers::prepare(works::Works::new(w, "salt_wall", 4., batches, lamps, solids))?,
@@ -399,6 +406,7 @@ pub(super) fn built(
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
         EntranceStyle::Ember => art = ember::prepare(works::Works::new(w, ember::STONE, 3., batches, lamps, solids))?,
+        EntranceStyle::Mariner => art = mariner::prepare(works::Works::new(w, "flint_chalk", 3., batches, lamps, solids))?,
         EntranceStyle::Sluice if w.id() == super::underways::ID => {
             art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
         }
@@ -491,10 +499,12 @@ pub(super) fn prepare(
             | EntranceStyle::Ravine
             | EntranceStyle::Silkroot
             | EntranceStyle::WolfDen
+            | EntranceStyle::BearDen
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide
             | EntranceStyle::Ember
+            | EntranceStyle::Mariner
             | EntranceStyle::Veil
             | EntranceStyle::Wreckers
             | EntranceStyle::FalseSilver

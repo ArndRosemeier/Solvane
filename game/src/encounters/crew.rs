@@ -138,6 +138,12 @@ pub struct Nest {
     /// nothing is left of it.
     #[serde(default)]
     pub gets_up: bool,
+    /// The camp of the captain who lies here with his crew. They do not wake by themselves then:
+    /// while its first mob fights and is within `wakes_m` of this, it calls them, one grave
+    /// after the other. Whoever of them fell gets up once more (`rises`) for as long as it
+    /// stands, and when it falls, all of them fall.
+    #[serde(default)]
+    pub captain: Option<String>,
     /// The camp whose call wakes it (its `alarm`: a bell, a whistle), wherever the visitor
     /// stands: one more of them each time, the nearest to the visitor first.
     #[serde(default)]
@@ -153,6 +159,7 @@ pub struct NestPart {
     pub wakes_m: f32,
     pub rises: bool,
     pub gets_up: bool,
+    pub captain: Option<String>,
     pub called_by: Option<String>,
 }
 
@@ -179,7 +186,7 @@ impl Nest {
         if self.broods.iter().flatten().any(|m| m.from != Population::Low) {
             why.push("sends out the same at every density; give more nests a `from` instead");
         }
-        if self.gets_up && (self.rises || self.broods.iter().map(Vec::len).sum::<usize>() != 1) {
+        if self.gets_up && (self.rises && self.captain.is_none() || self.broods.iter().map(Vec::len).sum::<usize>() != 1) {
             why.push("where somebody `gets_up` holds that one alone, and nothing is left for them to rise from");
         }
         if !why.is_empty() {
@@ -193,7 +200,7 @@ impl Nest {
             at: [self.at[0], self.at[2]],
             y: Some(self.at[1]),
             mobs: std::iter::once(&thing).chain(self.broods.iter().flatten()).map(Member::mob).collect(),
-            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, called_by: self.called_by.clone() }),
+            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone() }),
             ..Camp::empty()
         })
     }

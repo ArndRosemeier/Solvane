@@ -282,7 +282,7 @@ From the top you can see the aqueduct, the barrow-fields, the sea and, on a clea
 
 > The sold fire-basket turned up in 590 AS in a Valenport bathhouse, where it heats the water. The bathhouse is very popular with old soldiers. I suspect they know.
 
-### Old Mariner's Barrow {#old_mariners_barrow}
+### Old Mariner's Barrow {#old_mariners_barrow places=old_mariners_barrow_delve}
 *Barrow field below the sea cliffs · Concord-era graves of Valenport's sea-captains*
 
 The three grass-backed barrows on the downs belong to the Old Mariners, the pilots' brotherhood of Concord Valenport, who held the right to bring every ship over the bar of Sapphire Bay. They were rich, they were proud and they liked to be buried where they could watch the water. Their captains went into the barrows facing the sea, in their best coats, with their sounding-leads and their lanterns, between about 1,800 and 200 BS.
@@ -293,7 +293,9 @@ The barrows were first robbed in about 150 AS, during the hungriest years of the
 
 The Yeomanry's advice, which I share, is to keep well clear after dusk. The Mariners' Guild's advice is the same, with an additional clause about salvage rights.
 
-> One captain was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats.
+A captain of the brotherhood lay under his own ship. She was drawn up from the bay, turned over and let into the chalk as his roof, and the hands who had no family were laid on the benches below. The brotherhood had a law for it, *down with the captain, down with the crew*, and it still holds: when one of them pipes, his crew gets up, and when he falls they lie down again. Bosun Haldrick, who never had a ship of his own, keeps the stair to the great one.
+
+> Captain Teague of the *Patience* was buried with his ship's cat, in a small lead coffin of its own. The robbers left the cat alone. That tells you something about robbers, or cats.
 
 ---
 
@@ -400,6 +402,10 @@ The limestone tooth north of Oakhaven was a Concord work long before it was a de
 After the Sundering the garrison went home and did not come back. For six hundred years the tower crumbled and the cistern filled with rain, and the only residents were bats and the ivory dead of the watchmen who had not gone home. Then, about three generations ago, in the 530s AS, the Redjaw gnolls came down from the north ridges, found the cistern and started digging.
 
 They dug well. The Redjaws have turned the Concord's vaults into a spiralling warren, a shaft and a flooded brewery, with kennels for their war-hyenas and a hall for their chief. From it they raid Oakhaven's logging camps and Brambleford's orchards, and every few years the rangers and militia go in and drive them deeper, which so far has only made the warren larger. Their present chief, whom the rangers call War-Chief Ironmaw, carries a Concord greatsword taken from the old garrison's armoury. The gnolls believe it makes him unkillable. So far the evidence is on their side.
+
+Lately they have not been raiding but preparing. The rangers hear war horns under the crag, a new one at every watch, and a scout who got as far as the lower halls saw a pine trunk on four wheels with an iron head. There is only one gate in the north that such a thing would fit.
+
+The tower's log ends in the middle of a page. Oakhaven has always taught that the garrison marched home in good order. The rolls count thirty-one who left and twenty-two who arrived, and a cistern of that size needs a sluice, a sluice needs a keeper, and a keeper needs a way to walk. No gnoll has mentioned one. Perhaps nobody has asked.
 
 The rangers mark the way down by the scraps of red cloth the gnolls tie at every turning. The red, I am told, is a warning to other packs. To us it is a map.
 

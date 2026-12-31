@@ -22,6 +22,7 @@ with their mist and glowing eyes as `volumes` beside it.
 | File | Bestiary creature | From |
 | --- | --- | --- |
 | `creature_lode_borer.glb`, `_young`, `_old` | lode_borer, lode_borer_young, old_greenback | AssetGenerator #333 (`creature_lode_borer*`), built 2026-12-31: one beast in three ages, copper to verdigris |
+| `creature_heather_mound.glb` | heather_mound (a source: `data/mobs.json`) | `tools/creatures/heatherback.py`, built 2026-12-31: Heatherback asleep. The same bear awake is `assets/wildmesh3d/heatherback.glb`, the brown bear with heather on its back, a bronze torc and a clip `gets up` |
 | `creature_loose_wall.glb` | loose_wall (a source: `data/mobs.json`) | `tools/creatures/loose_wall.py`, built 2026-12-31: 154 stones that fall as something breaks through |
 | `creature_loose_earth.glb` | loose_earth (a source: `data/mobs.json`) | `tools/creatures/loose_earth.py`, built 2026-12-31: a mound of earth and stones with a bone hand and a pick |
 | `creature_risen_miner.glb`, `creature_risen_hauler.glb`, `creature_risen_assayer.glb` | the buried shift of the Lost Assay | `tools/creatures/risen_miner.py`, built 2026-12-31 from `creature_risen_skeleton_bog.glb`: other tools, a cap, a basket, an apron |
@@ -60,6 +61,7 @@ with their mist and glowing eyes as `volumes` beside it.
 | `creature_wharf_rat.glb`, `creature_wharf_rat_blacktail.glb` | wharf_rat, black_tail_rat | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_slate_gargoyle.glb`, `creature_slate_gargoyle_v2.glb` | stone_gargoyle | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_redjaw_gnoll_duskfang.glb` | redjaw_duskfang | AssetGenerator variant of the Redjaw gnoll, 2026-12-10 |
+| `creature_redjaw_horn_blower.glb`, `creature_redjaw_raider.glb`, `creature_redjaw_hound_whip.glb` | the clan of the Gnollcrag Warrens | `tools/creatures/redjaw_trades.py`, built 2026-12-31 from the three Redjaw gnolls: a horn, a shield or a whip on the back |
 | `creature_redjaw_scryer.glb` | redjaw_scryer | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_canyon_scorpion.glb` | canyon_scorpion | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 | `creature_canyon_scorpion_giant.glb` | giant_scorpion | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |

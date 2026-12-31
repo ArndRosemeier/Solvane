@@ -104,7 +104,7 @@ Both proposals bring the player to a ship burial in the Suncoast Downs between t
 **The promise at the door.** You see a high wooden prow and three lamps through a grille. By the time you stand beside those lamps you should recognize the doorway from the other side. Claude's ship with lit ribs supplies a destination. Neon's grille and barred return let you measure the journey against it.
 
 1. From the cairn, head north toward the light at the cut into the third mound (`540, 970`). Keep the two other mounds intact. Leave the first landing quiet so you can look through the bars before anything pulls.
-2. At the fork, choose the dry chalk shelf or the shorter passage through the skeleton patrol. The shelf is slower but lets a solo player avoid that patrol. At night a grave-wisp can draw you off the shelf toward an optional find. Never put a required key on a night spawn.
+2. At the fork, choose the dry chalk shelf or the lower passage. Each has one captain with his crew. At night a grave-wisp can draw you off the shelf toward an optional find. Never put a required key on a night spawn. Who lies where, and what is hidden: [the barrow's own page](old_mariners_barrow.md).
 3. Rejoin at the boarding stair. Face a distinct tomb keeper here, Bosun Haldrick. Keep a clear retreat down the steps. On the deck, a lever within reach opens the grille from the far side. Put the reward beside the lamps, out of reach from the entrance. Leave the long route open too.
 
 ## Placement and checks

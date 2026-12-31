@@ -16,6 +16,6 @@
   {"id": "the_copper_lode_wall_west", "name": "The Copper Lode", "source": "loose_wall", "level": 5, "at": [886.32, 29.67, -1783.64], "yaw_deg": -84.29, "from": "normal", "wakes_m": 6, "broods": [[{"creature": "lode_borer_young", "level": 5, "at": [-2.8, 1.21], "yaw_deg": 95.71}, {"creature": "lode_borer_young", "level": 4, "at": [-2.98, -0.63], "yaw_deg": 95.71}]]},
   {"id": "the_copper_lode_wall_fork", "name": "The Copper Lode", "source": "loose_wall", "level": 5, "at": [975.4, 23.2, -1823.79], "yaw_deg": -141.52, "from": "high", "wakes_m": 7, "broods": [[{"creature": "lode_borer", "level": 5, "at": [-1.8, -2.27], "yaw_deg": 38.47999999999999}]]},
   {"id": "the_copper_lode_wall_north", "name": "The Copper Lode", "source": "loose_wall", "level": 5, "at": [922.76, 29.71, -1763.91], "yaw_deg": 2.86, "from": "high", "wakes_m": 7, "broods": [[{"creature": "lode_borer", "level": 5, "at": [0.14, 2.9], "yaw_deg": 182.86}]]},
-  {"id": "the_copper_lode_nest", "name": "The Copper Lode", "source": "nest", "level": 5, "at": [965.2, 23.9, -1877.6], "yaw_deg": 40, "from": "normal", "wakes_m": 5, "broods": [[{"creature": "lode_borer_young", "level": 4, "at": [1.2, 0.6]}], [{"creature": "lode_borer_young", "level": 4, "at": [0.8, -0.8]}]]}
+  {"id": "the_copper_lode_nest", "name": "The Copper Lode", "source": "nest", "level": 5, "at": [965.2, 23.5, -1877.6], "yaw_deg": 40, "from": "normal", "wakes_m": 5, "broods": [[{"creature": "lode_borer_young", "level": 4, "at": [1.2, 0.6]}], [{"creature": "lode_borer_young", "level": 4, "at": [0.8, -0.8]}]]}
  ]
 }

@@ -64,8 +64,12 @@ fn digs_out(model: &AnimatedModel, idle: &AnimationClip, deep: f32) -> Animation
 }
 
 /// Teaches a body on two legs to get up again from how it falls on its back, and any other to
-/// come up out of the ground. `high`: how high it stands, in its own metres.
+/// come up out of the ground. `high`: how high it stands, in its own metres. One whose file has
+/// a clip of its own for it (an old bear asleep) keeps that.
 pub(super) fn teach(model: &mut AnimatedModel, rig: &LifeRig, deaths: &[(Vec3, String)], idle: &str, high: f32) {
+    if model.find_clip(CLIP).is_some() {
+        return;
+    }
     if !matches!(rig.plan(), BodyPlan::Biped | BodyPlan::Floating) {
         if let Some(idle) = model.find_clip(idle) {
             let up = digs_out(model, idle, high * 1.05);

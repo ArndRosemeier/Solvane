@@ -24,6 +24,7 @@ Draw the hidden room and its passage as ordinary `pieces`, then put this in the 
   | Clue | What one sees |
   | --- | --- |
   | `footprints` | muddy prints that walk up to the wall and end there, the last half under it |
+  | `paws` | a cat's prints in the dust that end at the wall |
   | `scratches` | pale curved scrapes on the floor where the wall has swung |
   | `clean_joint` | an outline whose joints are free of dirt |
   | `light` | a hair of firelight through a slit. Only with a light or fire behind it |
@@ -69,7 +70,7 @@ Who has noticed what is kept with the character.
 A new player should walk past the first one with its clue in plain view and find
 it on the way back. Never put anything behind one that the way on needs. Make the reward fit whoever hid it.
 
-Look at all five clues, an open wall and, 14 m before them, the small finds shut and open, in two minutes:
+Look at all six clues, an open wall and, 14 m before them, the small finds shut and open, in two minutes:
 `SIGHT=secrets SIGHT_OF=<lining>,<lining>`
 ([how](../../calibration/sights/README.md)); the pictures they were drawn from are in
 [`calibration/secrets/concept`](../../calibration/secrets/README.md).

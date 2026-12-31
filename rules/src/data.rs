@@ -1700,6 +1700,9 @@ pub struct SourceDef {
     /// It fills its place, width, height and depth (m): nobody gets past while it stands.
     #[serde(default)]
     pub blocks: Option<[f32; 3]>,
+    /// Somebody sleeps here whom a blow wakes, from however far it came.
+    #[serde(default)]
+    pub wakes_struck: bool,
 }
 
 impl SourceDef {
