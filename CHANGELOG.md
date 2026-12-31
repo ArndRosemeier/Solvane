@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.288 (2026-12-31)
+
+- For makers: the open land gets its own principles, eight work orders for what all regions share, and a list of 27 regions that agents
+  work through (`docs/overland/`, `tools/dungeon_queue.py --regions`). Nothing in the game changes yet.
+
 ## 1.287 (2026-12-31)
 
 - Rogues lose the trait Seasoned Knife again (15% more health and damage from level 24, new in 1.261). It was there to even out the enemies a rogue is bad against, and a class may have such enemies: single casters, liches, outsiders and nagas are harder for a rogue again, though they still win most of those fights.
