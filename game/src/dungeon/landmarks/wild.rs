@@ -208,11 +208,17 @@ pub(super) fn cocoon(m: &mut Mesh, top: Vec3, foot: f32, long: f32, r: f32, rng:
         (long, r * 0.08, 0.),
     ];
     turned(m, at, profile, 22, rgb(186, 180, 164))?;
+    // How thick it is at a height, so that what is wound round it lies on it.
+    let thick = |h: f32| {
+        let next = profile.iter().position(|p| p.0 >= h).unwrap_or(profile.len() - 1).max(1);
+        let ((h0, r0, _), (h1, r1, _)) = (profile[next - 1], profile[next]);
+        r0 + (r1 - r0) * ((h - h0) / (h1 - h0)).clamp(0., 1.)
+    };
     for i in 0..9 {
         let t = 0.12 + 0.09 * i as f32;
         let tilt = Vec3::new(rng.range([-0.4, 0.4]), 0., rng.range([-0.4, 0.4]));
         let (a, b) = ((X + Y * tilt.x).normalize(), (Z + Y * tilt.z).normalize());
-        hoop(m, at + Y * long * t, a, b, r * (1.02 - (t - 0.45).abs() * 0.5), 0.022, silk())?;
+        hoop(m, at + Y * long * t, a, b, thick(long * t) * 1.01, 0.022, silk())?;
     }
     for i in 0..3 {
         let a = TAU * i as f32 / 3.;

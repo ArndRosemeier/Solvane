@@ -292,10 +292,13 @@ fn relic_fights_have_one_live_home_each() {
 fn walk_authored_wings() {
     let only = crate::faults::Only::whole("DUNGEON");
     let c = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
+    // The large places, and every small cave that has got a look of its own.
+    let looks = solvane_base::repo::data().join("looks/dungeons");
+    let own_look = |w: &Warren| looks.join(format!("{}.json", w.id())).exists();
     for w in c
         .dungeons
         .iter()
-        .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
+        .filter(|w| w.is_walk_in() && (!w.file().wings.is_empty() || own_look(w)))
         .filter(|w| only.wants(w.id()))
     {
         println!("surveying {}", w.id());

@@ -387,8 +387,8 @@
     "prop": "rootplate",
     "in": "brood_pit",
     "at": [
-     -0.75,
-     0.3
+     -0.72,
+     -0.2
     ],
     "yaw_deg": 80,
     "scale": 1.0

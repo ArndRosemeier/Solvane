@@ -47,8 +47,8 @@ const SACS: [(&str, [f32; 2]); 12] = [
     ("room_3", [-13.6, -2731.0]),
     ("room_3", [-37.0, -2743.0]),
 ];
-/// Roots along a wall leave so much room to a sac or a chest (m).
-const BERTH_M: f32 = 2.4;
+/// Roots along a wall leave so much room to a chest, and with their branches to a brood (m).
+const BERTH_M: [f32; 2] = [2.4, 3.6];
 /// A web to the roots is no wider than this, or its threads look like ropes.
 const WEB_M: [f32; 2] = [1.1, 2.3];
 
@@ -71,6 +71,9 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     bell_hangers(&mut k)?;
     Ok(k.art)
 }
+
+/// Where a brood stands when it hatches, from its sac (m): nothing lies there.
+const HATCH: [[f32; 2]; 3] = [[0., 0.], [1.1, 0.3], [-1., 0.6]];
 
 /// A place in the world, on the floor of the room and in its own metres.
 fn within(room: &Room, [x, z]: [f32; 2]) -> Vec3 {
@@ -136,7 +139,7 @@ fn rooted(k: &mut Works, room: &Room, id: &str, along: usize, threads: usize) ->
     let mut wood = Mesh::new();
     let mut m = Casting::default();
     let fixtures = k.w.fittings.fixtures.iter().map(|f| [f.at[0], f.at[2]]);
-    let taken: Vec<Vec3> = SACS.iter().map(|s| s.1).chain(fixtures).map(|at| within(room, at)).collect();
+    let taken: Vec<(Vec3, f32)> = fixtures.map(|at| (at, BERTH_M[0])).chain(SACS.iter().map(|s| (s.1, BERTH_M[1]))).map(|(at, far)| (within(room, at), far)).collect();
     for (_, at, r) in GREAT.into_iter().filter(|g| g.0 == id) {
         let at = within(room, at);
         let foot = room.floor(at).ok_or_else(|| bad(format!("{id}: no floor for its great root")))?;
@@ -149,7 +152,7 @@ fn rooted(k: &mut Works, room: &Room, id: &str, along: usize, threads: usize) ->
         drift(&mut m.cloth, foot + X * (r + 0.7), [1.5, 1.2], 0.24, k.rng.next_u64(), moss())?;
     }
     for (i, foot) in k.feet(room, along, 0.35, 2.7).into_iter().enumerate() {
-        if taken.iter().any(|t| flat::dist(*t, foot.at) < BERTH_M) {
+        if taken.iter().any(|(t, far)| flat::dist(*t, foot.at) < *far) {
             continue;
         }
         let r = k.rng.range([0.14, 0.3]) * if i % 3 == 0 { 1.7 } else { 1. };
@@ -180,8 +183,9 @@ fn rooted(k: &mut Works, room: &Room, id: &str, along: usize, threads: usize) ->
         }
         for _ in 0..3 {
             let r = k.rng.range([0.012, 0.045]);
-            let mut at = p + Vec3::new(k.rng.range([-0.4, 0.4]), roof + 0.3, k.rng.range([-0.4, 0.4]));
-            let step = (roof + 0.3 - low) * k.rng.range([0.5, 1.]) / 5.;
+            let by = p + Vec3::new(k.rng.range([-0.4, 0.4]), 0., k.rng.range([-0.4, 0.4]));
+            let mut at = by + Y * (roof_over(room, by.x, by.z) + 0.3);
+            let step = (at.y - low).max(0.5) * k.rng.range([0.5, 1.]) / 5.;
             let path: [(Vec3, f32); 6] = std::array::from_fn(|j| {
                 let here = at;
                 at += Vec3::new(k.rng.range([-0.5, 0.5]) * step, -step, k.rng.range([-0.5, 0.5]) * step);
@@ -202,7 +206,7 @@ fn corner_web(k: &mut Works, room: &Room, silk: &mut Mesh) -> EngineResult<()> {
     let up = k.rng.range([2.2, 3.4]);
     let Some(hit) = room.wall(Y * up, look, 40.) else { return Ok(()) };
     let c = hit - look * 1.1;
-    if room.on_a_way(c.with_y(0.), 3.4) {
+    if room.on_a_way(c.with_y(0.), 3.4) || SACS.iter().any(|s| flat::dist(within(room, s.1), c) < BERTH_M[1]) {
         return Ok(());
     }
     let size = k.rng.range(WEB_M);
@@ -222,18 +226,23 @@ fn tied(room: &Room, silk: &mut Mesh, c: Vec3, [u, v]: [Vec3; 2]) -> EngineResul
     Ok(())
 }
 
-/// Webs high up between two walls.
+/// Webs high up between two walls, each hung from a thread that spans the room.
 fn spanned(k: &mut Works, room: &Room, n: usize, silk: &mut Mesh) -> EngineResult<()> {
     for i in 0..n {
         let off = Vec3::new(k.rng.range([-0.4, 0.4]) * room.size.x, 0., k.rng.range([-0.4, 0.4]) * room.size.z);
         let Some([a, b]) = across(room, room.size.y * k.rng.range([0.55, 0.7]), off, 35. + 70. * i as f32) else { continue };
         let u = (b - a).normalize();
-        root(silk, [(a, 0.013), (a.lerp(b, 0.25) - Y * 0.6, 0.011), (a.lerp(b, 0.5) - Y * 0.8, 0.01), (a.lerp(b, 0.75) - Y * 0.6, 0.011), (b, 0.013)], 0., super::wild::silk())?;
-        for t in [0.32, 0.64] {
+        let on = |t: f32| a.lerp(b, t) - Y * 3.2 * t * (1. - t);
+        let line: [(Vec3, f32); 9] = std::array::from_fn(|j| (on(j as f32 / 8.), 0.012));
+        root(silk, line, 0., super::wild::silk())?;
+        for j in [2, 5] {
             let size = k.rng.range(WEB_M);
-            let c = a.lerp(b, t) - Y * (size * 0.8 + 0.8);
+            let c = line[j].0 - Y * (size * 0.8 + 0.5);
             if c.y - size > 3. {
                 web(silk, c, [u * size, (Y + u.cross(Y) * 0.2).normalize() * size * 0.9], 1.25, 0.2, &mut k.rng)?;
+                for to in [line[j].0, line[j - 1].0, line[j + 1].0] {
+                    root(silk, [(c, 0.01), (c.lerp(to, 0.5), 0.008), (to, 0.01)], 0., super::wild::silk())?;
+                }
             }
         }
     }
@@ -282,20 +291,23 @@ fn taproot(k: &mut Works) -> EngineResult<()> {
     if limbs.len() < 4 {
         return Err(bad("the den has no walls for its great root to hold on to"));
     }
-    let top = trunk + Y * (roof_over(&room, trunk.x, trunk.z) - 0.8).min(8.6);
+    // One knot round the trunk, tied to the roof; every line starts at it or ends on another line.
+    let roof = roof_over(&room, trunk.x, trunk.z);
+    let top = trunk + Y * (roof - 0.8).min(8.6);
+    let line = |silk: &mut Mesh, a: Vec3, b: Vec3, sag: f32, r: f32| root(silk, [(a, r), (a.lerp(b, 0.5) - Y * sag, r * 0.9), (b, r)], 0., super::wild::silk());
+    line(&mut silk, top, top.with_y(roof + 0.4), 0., 0.012)?;
     for i in 0..limbs.len() {
-        let (a, b) = (limbs[i], limbs[(i + 1) % limbs.len()]);
-        for j in 0..9 {
-            let t = (j as f32 + k.rng.f32() * 0.8) / 9.;
-            let edge = a[2].lerp(b[2], t);
-            let from = top + (edge - top).with_y(0.).normalize_or(X) * r * 0.8 - Y * k.rng.range([0., 1.4]);
-            if room.air(edge) > 0.2 {
-                root(&mut silk, [(from, 0.007), (from.lerp(edge, 0.5) - Y * 0.35, 0.006), (edge, 0.008)], 0., super::wild::silk())?;
-            }
+        let (a, b) = (limbs[i][2], limbs[(i + 1) % limbs.len()][2]);
+        line(&mut silk, top, a, 0., 0.009)?;
+        if a.distance(b) > 14. {
+            continue;
+        }
+        line(&mut silk, a, b, 0., 0.009)?;
+        for j in 1..9 {
+            line(&mut silk, top, a.lerp(b, j as f32 / 9.), k.rng.range([0.1, 0.4]), 0.007)?;
         }
         for (j, t) in [0.3, 0.5, 0.7, 0.88].into_iter().enumerate() {
-            let (p, q) = (top.lerp(a[2], t), top.lerp(b[2], t));
-            root(&mut silk, [(p, 0.006), (p.lerp(q, 0.5) - Y * (0.25 + 0.1 * j as f32), 0.005), (q, 0.006)], 0., super::wild::silk())?;
+            line(&mut silk, top.lerp(a, t), top.lerp(b, t), 0.25 + 0.1 * j as f32, 0.006)?;
         }
     }
     super::finish::bark()?.apply_scaled(&mut wood, 1.5)?;
@@ -311,12 +323,17 @@ fn broods(k: &mut Works) -> EngineResult<()> {
     for (id, [x, z]) in SACS {
         let room = k.room(id)?;
         let at = within(&room, [x, z]);
+        let hatch = HATCH.map(|[dx, dz]| within(&room, [x + dx, z + dz]));
+        let clear = |p: Vec3, r: f32| hatch.iter().all(|h| flat::dist(*h, p) > r + 0.5);
         let mut eggs = Mesh::new();
-        for i in 0..15 {
+        for i in 0..24 {
             let a = i as f32 * 2.4 + x;
-            let p = at + Vec3::new(a.sin(), 0., a.cos()) * k.rng.range([0.75, 1.7]);
+            let p = at + Vec3::new(a.sin(), 0., a.cos()) * k.rng.range([0.8, 2.3]);
             let Some(p) = room.floor(p) else { continue };
             let r = k.rng.range([0.09, 0.22]);
+            if !clear(p, if i % 4 == 3 { r * 2.6 } else { r }) {
+                continue;
+            }
             if i % 4 == 3 {
                 super::wild::egg(&mut eggs, p - Y * 0.03, r * 2.6, true, dimmed(shell(), 0.8))?;
             } else {
@@ -335,11 +352,14 @@ fn broods(k: &mut Works) -> EngineResult<()> {
                 let Some(hit) = room.wall(from, look, 9.) else { continue };
                 let r = k.rng.range([0.2, 0.46]) * (1.15 - 0.2 * up);
                 let c = if i % 5 < 2 { room.floor((hit - look * k.rng.range([0.3, 0.9])).with_y(0.)).map(|p| p + Y * r * 0.7) } else { Some(hit - look * r * 0.35) };
-                let Some(c) = c.filter(|c| c.with_y(0.).distance(at) > 1.1) else { continue };
+                let Some(c) = c.filter(|c| clear(*c, r)) else { continue };
                 boss(&mut eggs, c, r, dimmed(shell(), k.rng.range([0.72, 1.])))?;
                 for j in 0..3 {
                     let b = j as f32 * 2.1 + i as f32;
                     let to = c + (side * b.sin() + Y * b.cos()) * (r + 0.7) + look * 0.5;
+                    if !clear(to, 0.1) || !clear(c.lerp(to, 0.5), 0.1) {
+                        continue;
+                    }
                     root(&mut silk, [(c - look * r * 0.9, 0.007), (c + (to - c) * 0.6 - look * r * 0.5, 0.006), (to, 0.009)], 0., super::wild::silk())?;
                 }
             }
