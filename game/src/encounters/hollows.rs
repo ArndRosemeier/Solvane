@@ -258,6 +258,7 @@ impl EncountersFile {
                     role: folk(),
                     perch_y: None,
                     hangs: None,
+                    statue: None,
                     from: None,
                 });
             }
@@ -377,6 +378,7 @@ impl EncountersFile {
                         role: folk(),
                         perch_y: None,
                         hangs: None,
+                        statue: None,
                         from: None,
                     }];
                     if !recipe.climax_adds.is_empty() {
@@ -394,6 +396,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
+                            statue: None,
                             from: None,
                         });
                     }
@@ -430,6 +433,7 @@ impl EncountersFile {
                             role: folk(),
                             perch_y: None,
                             hangs: None,
+                            statue: None,
                             from: None,
                         });
                     }
