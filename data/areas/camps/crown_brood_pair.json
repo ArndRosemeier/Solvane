@@ -1,0 +1,39 @@
+{
+  "note": "Two drakeborn who read the wind for the ones who fly in it.",
+  "id": "crown_brood_pair",
+  "name": "Wardens of the Broods",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      42
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "faction": "scalebound_broods",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "brood_warden",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "brood_wind_caller",
+      "count": [
+        1,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

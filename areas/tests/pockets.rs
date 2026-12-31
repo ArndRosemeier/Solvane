@@ -237,8 +237,8 @@ fn pockets_are_deterministic_and_taper_cleanly() {
     for (a, b) in p1.pockets.iter().zip(p2.pockets.iter()) {
         assert_eq!(a.spec.id, b.spec.id);
         assert_eq!(a.center_y, b.center_y);
-        // Outside radius * aspect * 1.25, shaping is strictly zero.
-        let r = a.spec.radius_m * a.spec.aspect.max(1.0) * 1.25;
+        // The bank of a pad runs out two radii from its middle; past it, shaping is strictly zero.
+        let r = a.spec.radius_m * a.spec.aspect.max(1.0) * 2.05;
         let q = [a.spec.at[0] + r, a.spec.at[1]];
         assert_eq!(a.shape_height(q[0], q[1], 100.0), 100.0);
     }

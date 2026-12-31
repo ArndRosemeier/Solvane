@@ -1,0 +1,25 @@
+{
+  "note": "Two of the Broods who hold a place while the sky is clear.",
+  "id": "crown_brood",
+  "name": "Broods' post",
+  "faction": "scalebound_broods",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "brood_warden",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "brood_wind_caller",
+      "count": [
+        1,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

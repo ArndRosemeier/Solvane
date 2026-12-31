@@ -14,6 +14,7 @@ const CLOSE: &[(&str, &str, f32, f32)] = &[
     ("mammoth_bones", "old_bone", 1.1, 0.3),
     ("mammoth_skull", "old_bone", 1.1, 0.0),
     ("organ_trunk", "silver_snag", 1.4, 0.55),
+    ("stone_spoon", "limestone", 2.0, 0.0),
 ];
 
 /// The mean of the grey sets, linear: a set as bright as this leaves the prop's colour alone.

@@ -1,0 +1,25 @@
+{
+  "note": "A white bear does not ask what the sky does.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.8,
+    "wood": 0.6,
+    "boulder_field": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 220,
+  "way": "loner",
+  "active": [
+    "day",
+    "snow"
+  ],
+  "resident_chance": 0.88
+}

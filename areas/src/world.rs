@@ -197,7 +197,9 @@ struct BrooksFile {
 }
 
 /// A strip of ground ice and meltwater have worn level. The land comes down
-/// (or up) to it over `fade_m`; its height is the mean of the land it had.
+/// (or up) to it over `fade_m`; its height is the mean of the land it had,
+/// or runs evenly between the `levels_m` of its two ends. Strips that share an
+/// end and its level make a way through steep land.
 #[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Flat {
     pub id: String,

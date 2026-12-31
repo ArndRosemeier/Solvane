@@ -103,6 +103,25 @@
         { "kind": "overcast", "cover": 0.74, "density": 0.68, "dark": 0.18, "sun": 0.42, "fog": 0.04, "rain": 0.0,  "wind": 0.86, "haze_mult": 1.18, "distance_scale_mult": 1.05, "haze_height_mult": 0.95 }
       ]
     },
+    "crown": {
+      "note": "The Aurora Peaks: hard clear hours when everything with wings hunts, then driving snow in which nothing flies. A dark step always comes between, so that one can see it coming.",
+      "slot_hours": 3.0,
+      "morning_mist": 0.1,
+      "sequence": [
+        {"kind": "clear", "cover": 0.26, "density": 0.4, "dark": 0.0, "sun": 0.98, "fog": 0.0, "rain": 0.0, "wind": 0.62, "haze_mult": 1.0, "distance_scale_mult": 1.0, "haze_height_mult": 1.0},
+        {"kind": "clear", "cover": 0.26, "density": 0.4, "dark": 0.0, "sun": 0.98, "fog": 0.0, "rain": 0.0, "wind": 0.62, "haze_mult": 1.0, "distance_scale_mult": 1.0, "haze_height_mult": 1.0},
+        {"kind": "overcast", "cover": 0.88, "density": 0.78, "dark": 0.26, "sun": 0.3, "fog": 0.08, "rain": 0.0, "wind": 0.95, "haze_mult": 1.28, "distance_scale_mult": 1.09, "haze_height_mult": 0.88},
+        {"kind": "rain", "cover": 0.94, "density": 0.84, "dark": 0.36, "sun": 0.2, "fog": 0.2, "rain": 0.7, "wind": 1.25, "haze_mult": 1.6, "distance_scale_mult": 1.2, "haze_height_mult": 0.8},
+        {"kind": "rain", "cover": 0.94, "density": 0.84, "dark": 0.36, "sun": 0.2, "fog": 0.2, "rain": 0.7, "wind": 1.25, "haze_mult": 1.6, "distance_scale_mult": 1.2, "haze_height_mult": 0.8},
+        {"kind": "clear", "cover": 0.44, "density": 0.5, "dark": 0.04, "sun": 0.9, "fog": 0.02, "rain": 0.0, "wind": 0.7, "haze_mult": 1.05, "distance_scale_mult": 1.02, "haze_height_mult": 0.96},
+        {"kind": "clear", "cover": 0.26, "density": 0.4, "dark": 0.0, "sun": 0.98, "fog": 0.0, "rain": 0.0, "wind": 0.62, "haze_mult": 1.0, "distance_scale_mult": 1.0, "haze_height_mult": 1.0},
+        {"kind": "clear", "cover": 0.26, "density": 0.4, "dark": 0.0, "sun": 0.98, "fog": 0.0, "rain": 0.0, "wind": 0.62, "haze_mult": 1.0, "distance_scale_mult": 1.0, "haze_height_mult": 1.0},
+        {"kind": "overcast", "cover": 0.88, "density": 0.78, "dark": 0.26, "sun": 0.3, "fog": 0.08, "rain": 0.0, "wind": 0.95, "haze_mult": 1.28, "distance_scale_mult": 1.09, "haze_height_mult": 0.88},
+        {"kind": "rain", "cover": 0.86, "density": 0.8, "dark": 0.28, "sun": 0.28, "fog": 0.14, "rain": 0.4, "wind": 1.0, "haze_mult": 1.45, "distance_scale_mult": 1.15, "haze_height_mult": 0.84},
+        {"kind": "rain", "cover": 0.94, "density": 0.84, "dark": 0.36, "sun": 0.2, "fog": 0.2, "rain": 0.7, "wind": 1.25, "haze_mult": 1.6, "distance_scale_mult": 1.2, "haze_height_mult": 0.8},
+        {"kind": "clear", "cover": 0.44, "density": 0.5, "dark": 0.04, "sun": 0.9, "fog": 0.02, "rain": 0.0, "wind": 0.7, "haze_mult": 1.05, "distance_scale_mult": 1.02, "haze_height_mult": 0.96}
+      ]
+    },
     "highland": {
       "note": "Pineward March, Brambleford Vale and Amber Riverlands: highland sun -> valley morning mist / overcast -> gentle rain -> clearing.",
       "slot_hours": 3.0,
@@ -171,7 +190,7 @@
     "the_steam_vent_valleys": {"climate": "highland", "phase_offset_hours": 11.0, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 1.3, "fog_bank": 0.6, "snow": true},
     "the_glacial_spine_rune_road": {"climate": "high_pass", "phase_offset_hours": 11.7, "rain_bias": 1.0, "mist_bias": 0.92, "wind_bias": 1.3, "snow": true},
     "the_sundered_fjord": {"climate": "highland", "phase_offset_hours": 12.4, "rain_bias": 0.45, "mist_bias": 0.92, "wind_bias": 1.3, "snow": true},
-    "the_aurora_peaks_crown_rim": {"climate": "highland", "phase_offset_hours": 13.1, "rain_bias": 0.45, "mist_bias": 0.92, "wind_bias": 1.3, "snow": true},
+    "the_aurora_peaks_crown_rim": {"climate": "crown", "phase_offset_hours": 13.1, "rain_bias": 1.0, "mist_bias": 0.92, "wind_bias": 1.3, "snow": true},
     "sylvaris_the_alabaster_spires": {"climate": "coastal", "phase_offset_hours": 0.0, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 0.86, "fog_bank": 0.7},
     "vael_root_the_golden_canopy": {"climate": "highland", "phase_offset_hours": 0.7, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 0.86},
     "the_whispering_deepwood": {"climate": "fen", "phase_offset_hours": 1.4, "rain_bias": 0.91, "mist_bias": 1.17, "wind_bias": 0.86},

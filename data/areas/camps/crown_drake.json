@@ -1,0 +1,29 @@
+{
+  "note": "One frost drake on the wind-scoured snow, under a clear sky only.",
+  "id": "crown_drake",
+  "name": "Frost drake out hunting",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      22,
+      45
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 6.0
+  },
+  "mobs": [
+    {
+      "creature": "frost_drake",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

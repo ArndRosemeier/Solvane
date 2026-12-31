@@ -1,0 +1,30 @@
+{
+  "note": "One of the Second Company, looking for the rest of it.",
+  "id": "crown_giant_walk",
+  "name": "Stoneborn frost giant",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      22,
+      45
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 6.0
+  },
+  "mobs": [
+    {
+      "creature": "frost_giant",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

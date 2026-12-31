@@ -90,6 +90,12 @@ pub struct RegionLife {
     /// decides who lives there.
     #[serde(default)]
     pub pack_slope: Option<f32>,
+    /// How near to each other groups of two enemy sides may live in its wild (m),
+    /// instead of `rules::FACTION_GAP_M`: where something else keeps them apart
+    /// (at the Aurora Peaks the sky: one side is out while it is clear, the other
+    /// while it snows). Never under `rules::GROUP_GAP_M`.
+    #[serde(default)]
+    pub faction_gap_m: Option<f32>,
     /// Something big, now and then: what may cross its wild.
     #[serde(default)]
     pub great: Option<great::Great>,
@@ -347,6 +353,12 @@ impl RegionLife {
     pub fn pack_slope(&self) -> f32 {
         self.pack_slope
             .map_or(rules::PACK_SLOPE, |s| s.min(rules::WALK_SLOPE))
+    }
+
+    /// The least distance between the homes of enemy sides' groups in this region.
+    pub fn faction_gap(&self) -> f32 {
+        self.faction_gap_m
+            .map_or(rules::FACTION_GAP_M, |m| m.clamp(rules::GROUP_GAP_M, rules::FACTION_GAP_M))
     }
 }
 

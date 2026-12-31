@@ -1,0 +1,27 @@
+{
+  "note": "The Thanes' people change their posts in bad weather and by night, off the road.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.8,
+    "outcrop": 0.6,
+    "boulder_field": 0.6
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 110
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 170,
+  "way": "pack",
+  "active": [
+    "snow",
+    "fog",
+    "rain",
+    "night"
+  ],
+  "resident_chance": 0.88
+}

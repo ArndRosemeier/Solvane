@@ -1458,22 +1458,35 @@ impl Continent {
     /// and a seventh of the land's own rise and fall left in them. One with
     /// levels of its own cuts through whatever stood there, a sea cliff too:
     /// it keeps none of that, only the small unevenness of trodden ground.
+    /// Where several meet, the land goes from one into the other: the nearer
+    /// line has more say.
     fn flattened(&self, x: f32, z: f32, h: f32) -> f32 {
         // `flats` holds the levels, empty while they are worked out.
-        self.map.flats.iter().zip(&self.flats).fold(h, |h, (f, &[from, to])| {
+        let (mut most, mut sum, mut level) = (0.0f32, 0.0f32, 0.0f32);
+        for (f, &[from, to]) in self.map.flats.iter().zip(&self.flats) {
             let d = polyline_distance(&f.line, [x, z], false);
             if d > f.half_m + f.fade_m * 1.3 {
-                return h;
+                continue;
             }
             let edge = d + f.fade_m * 0.3 * fbm2(self.map.seed ^ 0xF1A7, x / 34.0, z / 34.0, 3);
             let share = 1.0 - smoothstep(f.half_m, f.half_m + f.fade_m, edge);
+            let say = share * share / (d + 8.0);
+            sum += say;
             if f.levels_m.is_none() {
-                return h + (from - h) * 0.86 * share;
+                most = most.max(0.86 * share);
+                level += say * from;
+                continue;
             }
             let along = flat::along_line([x, z], f.line[0], f.line[1]);
             let uneven = 0.9 * fbm2(self.map.seed ^ 0x57A2, x / 21.0, z / 21.0, 3);
-            h + (from + (to - from) * along + uneven - h) * share
-        })
+            most = most.max(share);
+            level += say * (from + (to - from) * along + uneven);
+        }
+        if sum > 0.0 {
+            h + (level / sum - h) * most
+        } else {
+            h
+        }
     }
 
     fn bake_flats(&self) -> Vec<[f32; 2]> {

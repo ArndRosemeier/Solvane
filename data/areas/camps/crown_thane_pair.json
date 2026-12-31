@@ -1,0 +1,39 @@
+{
+  "note": "Two giantkin of the Thanes with a lantern, roped to each other.",
+  "id": "crown_thane_pair",
+  "name": "Stoneborn on foot",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      42
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "faction": "stoneborn_thanes",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "kraghold_exile",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "kraghold_exile",
+      "count": [
+        1,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}
