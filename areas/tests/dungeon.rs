@@ -52,16 +52,19 @@ fn gnollcrag_warrens_fits_its_hill() {
         );
         assert!(drop > 5.0, "{}: only {drop} m under it", b.id);
     }
-    // The road comes in level with the yard.
-    let road = c
-        .road_at(w.file.site.gorge.to[0], w.file.site.gorge.to[2])
-        .expect("the road reaches the gorge's head");
-    assert!(
-        (road.height - yard[1]).abs() < 0.6,
-        "road {} vs yard {}",
-        road.height,
-        yard[1]
-    );
+    // The road goes up into the yard without a bank or a step.
+    let g = &w.file.site.gorge;
+    let (dx, dz) = (yard[0] - g.from[0], yard[2] - g.from[2]);
+    let len = dx.hypot(dz);
+    let at = |m: f32| {
+        let (x, z) = (g.from[0] + dx * m / len, g.from[2] + dz * m / len);
+        w.shape_height(x, z, c.height(x, z))
+    };
+    for m in -20..len as i32 {
+        let (here, next) = (at(m as f32), at(m as f32 + 1.0));
+        assert!((next - here).abs() < 0.3, "a step {m} m up the gorge: {here} to {next}");
+    }
+    assert!((at(len) - yard[1]).abs() < 0.1, "it ends at {}, the yard is at {}", at(len), yard[1]);
 }
 
 /// The rock at each end of the mouth's doorway is cut exactly to the
@@ -172,8 +175,13 @@ fn the_dug_rock_leaves_every_way_open() {
             }
         }
         // Into each chamber its ends open into, as far as its middle.
-        for end in [points[0], points[points.len() - 1]] {
+        let ends = [points[0], points[points.len() - 1]];
+        for (end, other) in [(ends[0], ends[1]), (ends[1], ends[0])] {
             for (id, at, size) in &chambers {
+                // The end that leads away from the room has its own room to open into.
+                if flat::dist(end, *at) > flat::dist(other, *at) + 4.0 {
+                    continue;
+                }
                 let (dx, dz) = (at[0] - end[0], at[2] - end[2]);
                 let len = dx.hypot(dz);
                 if len < 0.1 || len > size[0].max(size[2]) * 1.3 || (end[1] - at[1]).abs() > 1.0 {

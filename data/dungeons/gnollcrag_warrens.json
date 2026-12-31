@@ -4,7 +4,7 @@
  "place": "gnollcrag_warrens",
  "note": "The Redjaw warren under the Gnollcrag (bible ch03 §3.1). Map frame (x east, z south, y up). The yard and gorge are open air at the end of the Watch-Road; the mouth in the yard's north-east cliff is a see-through doorway (gate `mouth`) into the gate burrow at the top of the Spiral Watch-Shaft, whose well opens to the sky through the hilltop. The clan arms for a raid: horns stand at its posts, and whoever blows one brings the next pair. Beside the gnolls’ own ways run those of the Concord’s garrison, cut stone behind false walls, from the shrine down to the war hall.",
  "seed": 4117,
- "site": {"gorge": {"from": [470.0, 264.4, -2950.0], "to": [548.0, 275.6, -3010.0], "width_m": [20.0, 30.0], "wall_steep": 3.0}, "yard": {"at": [556.0, 275.6, -3016.0], "radius_m": 27.0, "wall_steep": 3.0}},
+ "site": {"gorge": {"from": [470.0, 262.0, -2950.0], "to": [548.0, 275.6, -3010.0], "width_m": [20.0, 30.0], "wall_steep": 3.0}, "yard": {"at": [556.0, 275.6, -3016.0], "radius_m": 27.0, "wall_steep": 3.0}},
  "pieces": [
   {"id": "mouth_alcove", "kind": "tunnel", "points": [[574.1, 275.6, -3031.7], [583.9, 275.6, -3040.3]], "width_m": 7.5, "height_m": 7.5, "daylight": true},
   {"id": "mouth_throat", "kind": "tunnel", "points": [[583.2, 275.6, -3039.6], [593.0, 275.6, -3048.1]], "width_m": 4.6, "height_m": 5.4},
