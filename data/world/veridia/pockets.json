@@ -1757,9 +1757,9 @@
       ],
       "anchor": [0, 14]
     },
-    {"id": "scarecrow_moot", "name": "The Scarecrow Moot", "kind": "composed", "at": [540, -1962], "radius_m": 14, "aspect": 1.0, "yaw_deg": 198, "seed": 61471, "terrain": {"kind": "pad", "blend": 0.8}, "ground": {"paint": "trodden", "paint_strength": 0.55, "clear_trees_m": 16, "suppress_grass": 0.5, "suppress_wild": 0.4, "suppress_cliffs": false}, "air": null, "audio": null, "discoverable": true, "lore": {"anchor_label": "The free stump", "title": "The Scarecrow Moot", "body": "Seven scarecrows from seven farms sit round a table nobody admits to building. The farmers carry them home every spring, and by the first windfalls they are back. The lantern is always lit. So far there has always been one seat free.", "discovery_xp": 40.0}, "parts": [{"kind": "thicket", "at": [-2, -10], "radius_m": 7.0}], "anchor": [0.1, 1.6], "dress": [
+    {"id": "scarecrow_moot", "name": "The Scarecrow Moot", "kind": "composed", "at": [540, -1962], "radius_m": 14, "aspect": 1.0, "yaw_deg": 198, "seed": 61471, "terrain": {"kind": "pad", "blend": 0.8}, "ground": {"paint": "trodden", "paint_strength": 0.35, "clear_trees_m": 16, "suppress_grass": 0.5, "suppress_wild": 0.4, "suppress_cliffs": false}, "air": null, "audio": null, "discoverable": true, "lore": {"anchor_label": "The free stump", "title": "The Scarecrow Moot", "body": "Seven scarecrows from seven farms sit round a table nobody admits to building. The farmers carry them home every spring, and by the first windfalls they are back. The lantern is always lit. So far there has always been one seat free.", "discovery_xp": 40.0}, "parts": [{"kind": "thicket", "at": [-2, -10], "radius_m": 7.0}], "anchor": [0.1, 1.6], "dress": [
       {"what": "prop:moot_table", "at": [0, 0], "yaw_deg": 0, "stretch": [1.4, 1, 1.1], "scale": [1, 1]},
-      {"what": "lod:granite_block", "at": [1.33, 0], "scale": [0.05, 0.05], "sink_m": 0.02, "lamp": {"color": [255, 176, 92], "intensity": 1.3, "range_m": 7, "height_m": 1.05}},
+      {"what": "lod:granite_block", "at": [1.33, 0], "scale": [0.05, 0.05], "sink_m": 0.02, "lamp": {"color": [255, 176, 92], "intensity": 3.5, "range_m": 12, "height_m": 1.25}},
       {"what": "prop:scarecrow_sleeper", "at": [-1.5, -1.15], "yaw_deg": 6, "scale": [1.0, 1.0]},
       {"what": "prop:scarecrow_listener", "at": [-0.15, -1.2], "yaw_deg": -12, "scale": [1.04, 1.04], "tint": [226, 214, 196]},
       {"what": "prop:scarecrow_feather", "at": [1.3, -1.15], "yaw_deg": 10, "scale": [0.98, 0.98]},
@@ -1772,14 +1772,13 @@
       {"what": "prop:flour_sacks", "at": [4.6, -3.1], "yaw_deg": 70, "scale": [0.7, 0.7]},
       {"what": "lod:old_oak", "at": [7.5, -6.5], "yaw_deg": 40, "scale": [1.15, 1.15]},
       {"what": "prop:meadow_wildflowers", "at": [0, 0], "ring": [4.5, 10], "count": 10, "scale": [0.6, 1.1]},
-      {"what": "prop:rag_stake", "at": [-6, 2.5]},
+      {"what": "prop:waypost_lantern", "at": [-5.2, 3.2], "yaw_deg": 150, "lamp": {"color": [255, 176, 92], "intensity": 3.0, "range_m": 14, "height_m": 1.95}},
       {"what": "lod:granite_block", "at": [0, 0], "ring": [2.5, 9], "count": 14, "scale": [0.05, 0.14], "tilt_deg": 35, "sink_m": 0.02},
-      {"what": "lod:pine_log", "at": [0, 0], "ring": [2, 8], "count": 12, "scale": [0.1, 0.2], "stretch": [1, 0.28, 0.28], "tilt_deg": 5, "sink_m": 0.02, "tint": [176, 168, 150]},
-      {"what": "prop:roost_nest", "at": [3.4, 2.6], "yaw_deg": 50, "scale": [0.7, 0.7], "stretch": [1, 0.35, 1], "sink_m": 0.05, "tint": [236, 214, 150]}
+      {"what": "lod:pine_log", "at": [0, 0], "ring": [2, 8], "count": 12, "scale": [0.1, 0.2], "stretch": [1, 0.28, 0.28], "tilt_deg": 5, "sink_m": 0.02, "tint": [176, 168, 150]}
     ]},
     {"id": "great_tun", "name": "The Great Tun", "kind": "composed", "at": [1064, -1945], "radius_m": 14, "aspect": 1.0, "yaw_deg": 130, "seed": 61472, "terrain": {"kind": "none"}, "ground": {"paint": "trodden", "paint_strength": 0.6, "clear_trees_m": 15, "suppress_grass": 0.3, "suppress_wild": 0.3, "suppress_cliffs": false}, "air": null, "audio": null, "discoverable": true, "lore": {"anchor_label": "Stencilled stave", "title": "The Great Tun", "body": "The Cider-Press Commons built it to hold a whole harvest at once. It held one for nearly an hour, then it left, through two hedges and a henhouse, until this oak stopped it. The bill for the henhouse is still nailed to it. The straw inside is always warm, and never from the same sleeper.", "discovery_xp": 40.0}, "parts": [], "anchor": [2.6, 2.8], "dress": [
       {"what": "prop:great_tun", "at": [0, 0], "yaw_deg": 0, "scale": [1.0, 1.0], "sink_m": 0.35},
-      {"what": "prop:roost_nest", "at": [0.2, 0.3], "yaw_deg": 30, "scale": [1.25, 1.25], "stretch": [1, 0.5, 1.1], "sink_m": -0.2, "tint": [236, 214, 150]},
+      {"what": "prop:roost_nest", "at": [0.2, 0.3], "yaw_deg": 30, "scale": [1.25, 1.25], "stretch": [1, 0.5, 1.1], "sink_m": -0.2, "tint": [236, 214, 150], "lamp": {"color": [255, 190, 120], "intensity": 0.8, "range_m": 5, "height_m": 2.4}},
       {"what": "prop:roost_nest", "at": [0.5, 3.0], "yaw_deg": 100, "scale": [0.8, 0.8], "stretch": [1, 0.3, 0.9], "sink_m": 0.04, "tint": [236, 214, 150]},
       {"what": "prop:tun_lid", "at": [3.4, 4.6], "yaw_deg": 40, "scale": [1, 1], "tilt_deg": 8, "sink_m": 0.05},
       {"what": "lod:old_oak", "at": [-4.6, -1.4], "yaw_deg": 70, "scale": [1.3, 1.3]},
