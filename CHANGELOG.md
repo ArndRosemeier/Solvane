@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.161 (2026-12-31)
-
-- The ale thieves hang up two more lanterns: one at the hoist in the cooperage, one before their door. The light of their den shows
-  in the hoist shaft.
-
 ## 1.160 (2026-12-31)
 
 - Nothing changes in the game. The tool that draws the pictures of dungeons builds again.
