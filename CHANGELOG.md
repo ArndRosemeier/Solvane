@@ -8,6 +8,16 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Buried City under Cinderwick: the soldiers on the bridges and the drowned watch on the quays notice whoever walks up to them. Until now they let everybody pass and only fought back when struck.
 - The neighbour on the city's west boulevard has moved up the street and no longer sees into the procession hall, which is meant to be quiet.
 
+## 1.276 (2026-12-31)
+
+- **Blackwater** after its first pictures: nets hang along the jetty, with barrels, crates and rope on the planks; needles of rock stand in the lake and hang over it; the three secret rooms hold more; the big net, the gate and the last ferry have lamps.
+
+## 1.275 (2026-12-31)
+
+The game starts again: a strongbox under Cinderwick stood in a passage that the rebuilt Inverted Towers no longer have.
+
+- The strongbox stands in the bell chamber now, below the towers on the way to the Buried City.
+
 ## 1.274 (2026-12-31)
 
 A second look at the first dungeons (level 2 to 9), walked from the way in to the boss.

@@ -21,6 +21,9 @@ const ANCHOR: &str = "fisher_anchor";
 const LOG: &str = "fisher_driftwood";
 const BONES: &str = "fisher_bones";
 const HAMMOCK: &str = "fisher_hammock";
+const CHAIR: &str = "fisher_chair";
+const CUPBOARD: &str = "fisher_cupboard";
+const GOODS: &str = "fisher_goods";
 
 const ROOMS: &[(&str, &[Stand])] = &[
     ("float_house", &[("den_table", [6.2, -4.6], 0., 1., 60., 0.), ("den_rope", [4.6, 5.6], 0., 1.3, 20., 0.), ("cask", [6.6, 4.2], 0., 1., 0., 0.)]),
@@ -56,11 +59,17 @@ const ROOMS: &[(&str, &[Stand])] = &[
             ("den_rope", [-2.2, 7.4], 0., 1.2, 140., 0.),
         ],
     ),
-    ("net_loft", &[(HAMMOCK, [0.0, -5.9], 0., 1.2, 90., 0.), ("den_chair", [2.6, 3.4], 0., 1., 50., 0.), ("den_rope", [-3.8, 2.6], 0., 1.2, 70., 0.)]),
-    ("divers_cave", &[("den_bedroll", [2.6, -2.7], 0., 1., 60., 0.), ("den_rope", [-3.9, 1.4], 0., 1., 30., 0.)]),
+    ("net_loft", &[(HAMMOCK, [0.0, -5.9], 0., 1.2, 90., 0.), (CHAIR, [2.6, 3.4], 0., 1., 50., 0.), ("den_rope", [-3.8, 2.6], 0., 1.2, 70., 0.), (GOODS, [-4.4, -3.6], 0., 0.9, 40., 0.), ("cask", [4.6, 2.0], 0., 1., 0., 0.), ("cask", [4.9, 0.9], 0., 0.8, 40., 0.)]),
+    ("divers_cave", &[
+            ("den_bedroll", [2.6, -2.7], 0., 1., 60., 0.),
+            ("den_rope", [-3.9, 1.4], 0., 1., 30., 0.),
+            ("cask", [-1.6, -3.9], 0., 0.9, 20., 0.),
+            (GOODS, [-0.4, 4.2], 0., 0.8, 190., 0.),
+            (BONES, [3.9, 0.6], 0., 0.8, 80., 0.),
+        ]),
     (
         "toll_room",
-        &[("market_desk", [-0.6, 2.9], 0., 0.8, 180., 0.), ("den_chair", [3.7, -2.9], 0., 1., 320., 0.), ("den_cupboard", [-4.4, 1.2], 0., 1., 90., 0.)],
+        &[("market_desk", [-0.6, 2.9], 0., 0.8, 180., 0.), (CHAIR, [3.7, -2.9], 0., 1., 320., 0.), (CUPBOARD, [-4.4, 1.2], 0., 1., 90., 0.), (CUPBOARD, [-4.4, 2.4], 0., 0.92, 84., 0.), ("cask", [-4.0, -3.4], 0., 1., 0., 0.), ("den_rope", [1.6, -4.1], 0., 1.1, 10., 0.)],
     ),
     ("last_ferry", &[(BOAT, [-7.2, -6.6], 0., 1.2, 40., 0.), ("den_bench", [7.6, -5.4], 0., 1., 50., 0.), ("den_bench", [8.2, 5.2], 0., 1., 130., 0.)]),
     ("drowned_net", &[(BONES, [-7.6, 6.8], 0., 1.2, 10., 0.), (LOG, [7.4, 7.6], 0., 1., 60., 0.)]),
@@ -69,6 +78,20 @@ const ROOMS: &[(&str, &[Stand])] = &[
 /// The boats that still lie on the lake: where on the map, and the way they look.
 const AFLOAT: [([f32; 2], f32); 2] = [([-1749.4, 3471.0], 80.), ([-1725.6, 3488.2], 12.)];
 const LAKE: &str = "blackwater_lake";
+/// What stands about on the jetty, at the edge of the planks: where on the map, scale and yaw.
+const ON_DECK: [(&str, [f32; 2], f32, f32); 9] = [
+    ("cask", [-1725.4, 3476.6], 0.95, 0.),
+    ("cask", [-1726.3, 3476.5], 0.8, 50.),
+    ("den_rope", [-1737.6, 3479.4], 0.9, 20.),
+    ("crate_prop", [-1746.0, 3481.6], 1., 15.),
+    ("crate_prop", [-1746.9, 3481.8], 0.85, 70.),
+    ("cask", [-1746.2, 3474.3], 1., 0.),
+    ("den_rope", [-1748.0, 3474.5], 1.1, 80.),
+    ("cask", [-1768.4, 3473.8], 0.95, 0.),
+    ("den_rope", [-1777.6, 3474.0], 0.9, 130.),
+];
+/// How far the planks stand over the water: what stands on them is laid down like a boat, that high.
+const OUT_OF_THE_WATER_M: f32 = 0.65;
 /// The top of the jetty's planks.
 const DECK_Y: f32 = -97.9;
 
@@ -112,13 +135,16 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
         for (at, yaw) in AFLOAT {
             stand(&room, LAKE, [at[0] - room.mid.x, at[1] - room.mid.z], (BOAT, at, 0., 1., yaw, 0.), Some(0.27));
         }
+        for (prop, at, scale, yaw) in ON_DECK {
+            stand(&room, LAKE, [at[0] - room.mid.x, at[1] - room.mid.z], (prop, at, 0., scale, yaw, 0.), Some(-OUT_OF_THE_WATER_M));
+        }
     }
 }
 
 /// How many props [`dress`] adds: their places are tested here.
 #[cfg(test)]
 pub(crate) fn stands() -> usize {
-    ROOMS.iter().map(|(_, s)| s.len()).sum::<usize>() + AFLOAT.len()
+    ROOMS.iter().map(|(_, s)| s.len()).sum::<usize>() + AFLOAT.len() + ON_DECK.len()
 }
 
 pub(super) fn furnish(k: &mut Works) -> EngineResult<()> {
@@ -285,6 +311,8 @@ fn fishery(k: &mut Works) -> EngineResult<()> {
         net(&mut m.enamel, [top.lerp(a, 0.16), top.lerp(b, 0.16), top.lerp(b, 0.8), top.lerp(a, 0.8)], -Y * 0.7, &mut k.rng)?;
         corks(&mut m.enamel, top.lerp(a, 0.5), top.lerp(a, 0.9), 5, &mut k.rng)?;
     }
+    // From below, so that the meshes stand out against the roof.
+    post_lamp(&mut m, foot(&room, 1.5, -7.6)?, Z, 20., 17.)?;
     k.lay(m, vec![room.place()])?;
 
     // Two masts and a yard over the way north, hung with everybody's floats.
@@ -303,6 +331,12 @@ fn fishery(k: &mut Works) -> EngineResult<()> {
         cord(&mut m.enamel, p, low, [0., 0.014], twine())?;
         boss(&mut m.enamel, low, k.rng.range([0.1, 0.17]), [rgb(196, 138, 84), rgb(168, 84, 56), rgb(112, 130, 138)][i % 3])?;
     }
+    for t in [0.27, 0.73] {
+        let p = bar[0].lerp(bar[1], t);
+        beam(&mut m.bronze, p, p - Y * 0.7, 0.02, old_iron())?;
+        m.lantern(p - Y * 1.04, lamplight())?;
+        m.lamps.push((p - Y * 1.3 + Z * 0.3, amber(), 11., 13.));
+    }
     k.lay(m, vec![room.place()])?;
 
     // The landing of the last ferry: a bell nobody rings and the rope it was hauled by.
@@ -316,6 +350,7 @@ fn fishery(k: &mut Works) -> EngineResult<()> {
     beam(&mut m.bronze, bell + Y * 0.4, p + Y * 3.2 - X * 0.9, 0.05, old_iron())?;
     turned(&mut m.bronze, bell, [(0., 0.34, 0.), (0.05, 0.3, 0.), (0.24, 0.2, 0.), (0.42, 0.15, 0.), (0.48, 0., 0.)], 18, rgb(168, 128, 74))?;
     cord(&mut m.enamel, bell + Y * 0.1, bell - Y * 0.85, [0., 0.02], twine())?;
+    post_lamp(&mut m, foot(&room, 8.4, -2.0)?, -X, 15., 15.)?;
     k.lay(m, vec![room.place()])
 }
 
@@ -359,9 +394,110 @@ fn lake(k: &mut Works) -> EngineResult<()> {
     // One lamp on each walk, so that both ends are seen from the pier.
     post_lamp(&mut m, on(-1733.0, 3476.3), Z, 9., 11.)?;
     post_lamp(&mut m, on(-1773.6, 3475.5), Vec3::new(0.27, 0., -0.96), 9., 11.)?;
+    along_the_jetty(&mut m, &on, &mut k.rng)?;
+    rocks(&mut m, &room, &mut k.rng)?;
     k.lay(m, vec![room.place()])?;
     for ([x, y, z], power, reach) in [([-1762., -90., 3492.], 46., 36.), ([-1742., -90., 3462.], 46., 34.)] {
         k.light(Lamp::point(Vec3::new(x, y, z), rgb(118, 158, 190), power, reach).shadows(false));
+    }
+    Ok(())
+}
+
+/// Nets hung out along both walks, on poles lashed to the outside of the planks, clear of
+/// where the water swells.
+fn along_the_jetty(m: &mut Casting, on: &impl Fn(f32, f32) -> Vec3, rng: &mut Rng) -> EngineResult<()> {
+    let way = Vec3::new(-28., 0., -8.).normalize();
+    let far = |t: f32, side: f32| on(-1759., 3478.) + way * t + Y.cross(way) * side;
+    let racks = [
+        (on(-1727.2, 3475.88), on(-1731.0, 3475.88), 2.5),
+        (on(-1743.6, 3480.12), on(-1739.8, 3480.12), 2.3),
+        (far(5.0, 2.12), far(1.6, 2.12), 2.4),
+        (far(19.6, -2.12), far(23.4, -2.12), 2.6),
+    ];
+    for (a, b, high) in racks {
+        rack(m, a, b, high, rng)?;
+        for p in [a, b] {
+            // Down into the water, with a turn of rope where it meets the planks.
+            beam(&mut m.enamel, p - Y * 2.2, p, 0.14, dimmed(oak(), 0.6))?;
+            for k in 0..3 {
+                hoop(&mut m.enamel, p - Y * (0.1 + 0.05 * k as f32), X, Z, 0.11, 0.024, twine())?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Needles of rock that stand in the lake, and those that hang over it: where from its middle,
+/// how high the tip is (over the water, or how far it hangs down) and how thick the root.
+fn rocks(m: &mut Casting, room: &Room, rng: &mut Rng) -> EngineResult<()> {
+    let water = -98.55 - room.mid.y;
+    for (x, z, high, r) in [(18., -19., 5.5, 2.6), (15., -22., 2.6, 1.9), (-4., -23., 7.5, 3.0), (-8.4, -21.6, 3.2, 1.8), (-18., 11., 6.2, 2.6), (-7., 20., 4.2, 2.2), (17., 20., 6.8, 2.9), (21., 17., 2.4, 1.7)] {
+        let tip = Vec3::new(x + rng.range([-0.6, 0.6]), water + high, z + rng.range([-0.6, 0.6]));
+        needle(&mut m.stone, Vec3::new(x, -1.5, z), tip, r, rng)?;
+        // Two boxes: the broad foot and what stands over the water.
+        for (y, half, by) in [(water * 0.5, water * 0.5 + 0.4, 0.72), (water + high * 0.35, high * 0.35, 0.42)] {
+            m.stops.push((Vec3::new(x, y, z), Vec3::new(r * by, half, r * by)));
+        }
+    }
+    for (x, z, down, r) in [
+        (6., 9., 6.5, 1.5), (9., 12., 3.4, 0.9), (-6., 11., 5., 1.2), (-12., -8., 6., 1.4), (-14.5, -5.5, 2.8, 0.8), (3., -12., 7., 1.6),
+        (6.4, -14.5, 3.6, 1.), (17., 4., 4.4, 1.1), (15., -8., 5.2, 1.2), (-19., 4., 3.8, 1.), (-2., 3., 3., 0.8), (0.5, 21., 4.6, 1.2),
+    ] {
+        let top = Vec3::new(x, roof_over(room, x, z), z);
+        needle(&mut m.stone, top + Y * 1.2, top - Y * down, r, rng)?;
+    }
+    Ok(())
+}
+
+/// Rock that weather broke to a point: flat faces, ledges where a bed came off, no two alike.
+fn needle(m: &mut Mesh, foot: Vec3, tip: Vec3, r: f32, rng: &mut Rng) -> EngineResult<()> {
+    const SIDES: usize = 7;
+    let along = (tip - foot).normalize();
+    let side = along.any_orthonormal_vector();
+    let other = along.cross(side);
+    let long = foot.distance(tip);
+    let reach: [f32; SIDES] = std::array::from_fn(|_| rng.range([0.72, 1.12]));
+    let ring = |t: f32, by: f32, off: Vec3| -> [Vec3; SIDES] {
+        std::array::from_fn(|k| {
+            let a = TAU * (k as f32 + 0.35 * (reach[k] - 0.9)) / SIDES as f32;
+            foot + along * long * t + off + (side * a.cos() + other * a.sin()) * r * by * reach[k]
+        })
+    };
+    let mut face = |a: Vec3, b: Vec3, c: Vec3, d: Option<Vec3>, shade: f32| -> EngineResult<()> {
+        let tint = dimmed(rgb(112, 120, 124), shade);
+        let ids = [a, b, c].map(|p| m.add_point(p));
+        let [a, b, c] = ids;
+        let (a, b, c) = (a?, b?, c?);
+        for id in [a, b, c] {
+            m.set_point_color(id, tint)?;
+        }
+        if let Some(d) = d {
+            let d = m.add_point(d)?;
+            m.set_point_color(d, tint)?;
+            m.add_quad(a, b, c, d)?;
+        } else {
+            m.add_triangle(a, b, c)?;
+        }
+        Ok(())
+    };
+    let steps = ((long / 1.1).round() as usize).clamp(4, 14);
+    let mut below = ring(0., 1.15, Vec3::ZERO);
+    for i in 1..=steps {
+        let t = i as f32 / (steps + 1) as f32;
+        let by = 1.15 * (1. - t).powf(0.85);
+        let off = (side * rng.range([-1., 1.]) + other * rng.range([-1., 1.])) * r * 0.07;
+        // The bed under it stands out a little: a ledge.
+        let out = ring(t, by * rng.range([1.04, 1.16]), off);
+        let up = ring(t + 0.012, by, off);
+        for k in 0..SIDES {
+            let n = (k + 1) % SIDES;
+            face(below[k], below[n], out[n], Some(out[k]), rng.range([0.78, 1.]))?;
+            face(out[k], out[n], up[n], Some(up[k]), 1.05)?;
+        }
+        below = up;
+    }
+    for k in 0..SIDES {
+        face(below[k], below[(k + 1) % SIDES], tip, None, rng.range([0.75, 1.05]))?;
     }
     Ok(())
 }
@@ -478,6 +614,13 @@ fn behind_the_walls(k: &mut Works) -> EngineResult<()> {
         post_lamp(&mut m, foot(&room, x, z)?, out, power, 11.)?;
         if id == "net_loft" {
             rack(&mut m, foot(&room, 4.7, -4.4)?, foot(&room, 4.7, -1.2)?, 2.3, &mut k.rng)?;
+            eel_pot(&mut m.enamel, foot(&room, 1.2, 4.9)?, 80., 1.6, &mut k.rng)?;
+            corks(&mut m.enamel, foot(&room, -1.6, 1.8)? + Y * 0.06, foot(&room, 0.6, 3.0)? + Y * 0.06, 7, &mut k.rng)?;
+        }
+        if id == "divers_cave" {
+            for (x, z, yaw) in [(1.2, -4.1, 100.), (4.2, 2.6, 20.)] {
+                eel_pot(&mut m.enamel, foot(&room, x, z)?, yaw, 1.5, &mut k.rng)?;
+            }
         }
         k.lay(m, vec![room.place()])?;
     }
