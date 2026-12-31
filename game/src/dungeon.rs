@@ -839,6 +839,9 @@ fn litter_clearance(
         }
     }
     anchors.reserve(&mut keep_clear);
+    // What fell into deep mud is gone.
+    let mires = warren.fittings.hazards.iter().filter(|h| h.kind == solvane_areas::dungeon::HazardKind::Mire);
+    keep_clear.extend(mires.map(|h| (Vec3::from_array(h.center), h.radius_m)));
     for e in warren.town_entries() {
         keep_clear.push((Vec3::from_array(e.landing()), e.width_m.max(e.depth_m)));
     }
