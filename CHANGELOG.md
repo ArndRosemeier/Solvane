@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.201 (2026-12-31)
+
+- The Drowned Dynamo after its first pictures: more lamps in the timekeeper's room, a shaft of daylight on the engine, and no more blue veins on the wall that looked like the current.
+
 ## 1.200 (2026-12-31)
 
 - For makers: the check measures a slightly slow test twice instead of five times, so the fast tests stay inside their 2 minutes.
