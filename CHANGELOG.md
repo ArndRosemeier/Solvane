@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The Ash-Censer Reliquary is a new place** (level 20 to 24, in the Ashen Marches south of Ashbury). Twelve wardens promised to keep
+  the abbey's dead dry until somebody came for them, and nobody came. Bronze censers smoke in their halls. The dead near one hit
+  harder and get up once more. Knock it over: the smoke is gone, and its coals burn for you.
+- The Reliquary Warden breathes himself whole while he stands in the smoke. Tip his four censers, or draw him out.
+- Two places are hidden there, and what lies in the second leads to the abbey. Tessa Wynne in Ashbury has a new task about it.
+
 ## 1.208 (2026-12-31)
 
 - The Quarry of Ur-Korrath made anew. Slavers have prisoners break the giants' last stone. Kill the drivers of a gang and its prisoners

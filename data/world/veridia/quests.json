@@ -1369,7 +1369,12 @@
         "incense": {
           "say": "That sweet smell is carrying fever right through my masks. I’ve tried vinegar, charcoal, even wool soaked in brandy. The brandy was a mistake. Help me put out the burner at the source.",
           "offer": "the_green_breath",
-          "after": "Take a breath. Wet earth, cabbage and horse dung. Beautiful."
+          "after": "Take a breath. Wet earth, cabbage and horse dung. Beautiful. But who sold them the incense? There was a [bill], surely."
+        },
+        "bill": {
+          "say": "Somebody pays for all that frankincense. It costs more than my horse. An order keeps books, and people hide books. Look behind the finest wall they have, and tell me whose seal is on it.",
+          "offer": "who_pays_for_the_smoke",
+          "after": "This spring’s wax. I hold it over the candle and it still runs. Somebody in there is putting the abbey’s seal to things, and going out to post them."
         }
       }
     },
@@ -2731,7 +2736,7 @@
           "history": "thornwall"
         },
         "saint veyn": {
-          "say": "The Blight took the abbey infirmary. The Matron still makes her rounds. I asked the artist how long the Matron stood for her. She said the red figure was there when she turned the canvas to the light. Then she went home. It stands in [The Ashen Marches]. [The Low Roads], [Heartland]",
+          "say": "The Blight took the abbey infirmary. The Matron still makes her rounds. I asked the artist how long the Matron stood for her. She said the red figure was there when she turned the canvas to the light. Then she went home. It stands in [The Ashen Marches]. Its dead were kept a little way off, in the [Ash-Censer Reliquary]. [The Low Roads], [Heartland]",
           "history": "saint_veyn"
         },
         "solkara": {
@@ -3026,7 +3031,7 @@
         "lost assay": {"say": "A silver mine east of [Cinderwick] that never held silver. The assayer called it silver, the company dug where he pointed, and the hill came down on the shift. They still carry baskets to the scales, and he still writes the same word. Mind the loose earth, especially where a hand sticks out. [Cinderwick]", "history": "the_lost_assay"},
         "saltwick cut": {"say": "A pink salt mine on the King’s Causeway, east of the city. The water came in one day and everybody walked out, except the tally man, who went back for the book. Wreckers have it now. They leave a lamp burning where nobody is, which is a strange economy in lamp oil until you think about it. [Valenport]", "history": "saltwick_cut"},
         "bellkeeper's rest": {"say": "A house in the hill south of Valenport where every one of the dead has a string to a bell, in case somebody had been hasty. For sixty years nobody rang. Then the keeper did. Break the ringing, or be quick with the ones who are still lying down. [Valenport]", "history": "bellkeepers_rest"},
-        "sea-cliff roosts": {"say": "Caves in the chalk, with windows. The gatherers had one rule, and the harpies are the only ones still keeping it. [Valenport]", "history": "sea_cliff_roosts"}, "griffin shelf": {"say": "Four hundred metres of cliff and a school at the top. The pupils are griffins. The caretakers are rangers. The rest are thieves. [Oakhaven]", "history": "griffin_shelf"}, "mist ferry cellars": {"say": "The ferrymen never threw a boat away. They dug under it. Six ferries deep, and there are still people in the queue. [Wayfarer's Rest]", "history": "mist_ferry_cellars"}, "crocodile bend sinkhole": {"say": "The bank fell in and there was a cave under it, warm, with eggs. The residents have asked for no visitors, and mean by it that they would like some. [Wayfarer's Rest]", "history": "crocodile_bend_sinkhole"}, "mill-race": {"say": "Brambleford’s old mill burned and the water didn’t notice. The wheel still turns under the hill. Goblins have the loft. Something heavier has the pool. [Brambleford]", "history": "the_mill_race"}, "barrow-hill": {"say": "A grave built like a row of houses, all of bog oak. The lamps in it burn green and nobody fills them. Somebody robbed it once and left a note. [Brambleford]", "history": "barrow_hill"},
+        "sea-cliff roosts": {"say": "Caves in the chalk, with windows. The gatherers had one rule, and the harpies are the only ones still keeping it. [Valenport]", "history": "sea_cliff_roosts"}, "ash-censer reliquary": {"say": "Twelve people promised to keep the abbey’s dead dry until somebody came for them. That was sixteen hundred years ago. Nobody came, and they are punctual people. Mind the smoke, it does them good. [Saint Veyn]", "history": "ash_censer_reliquary"}, "griffin shelf": {"say": "Four hundred metres of cliff and a school at the top. The pupils are griffins. The caretakers are rangers. The rest are thieves. [Oakhaven]", "history": "griffin_shelf"}, "mist ferry cellars": {"say": "The ferrymen never threw a boat away. They dug under it. Six ferries deep, and there are still people in the queue. [Wayfarer's Rest]", "history": "mist_ferry_cellars"}, "crocodile bend sinkhole": {"say": "The bank fell in and there was a cave under it, warm, with eggs. The residents have asked for no visitors, and mean by it that they would like some. [Wayfarer's Rest]", "history": "crocodile_bend_sinkhole"}, "mill-race": {"say": "Brambleford’s old mill burned and the water didn’t notice. The wheel still turns under the hill. Goblins have the loft. Something heavier has the pool. [Brambleford]", "history": "the_mill_race"}, "barrow-hill": {"say": "A grave built like a row of houses, all of bog oak. The lamps in it burn green and nobody fills them. Somebody robbed it once and left a note. [Brambleford]", "history": "barrow_hill"},
         "undercroft cisterns": {"say": "The old city of Valenport stands under the new one, streets and all. Go by the harbour drain while you are finding your feet. The deeper wards belong to smugglers, and below those to a king who never went home. [Valenport]", "history": "undercroft_cisterns"}, "ur-korrath": {"say": "The giants’ quarry on the steppe, west of the Shattered Pillar. One stone was left lying on its rollers with the bronze still in its letters. Exiles hold the pit. What holds the bottom of it is older. [The Bloodsteppe]", "history": "ur_korrath"}, "underways": {
           "say": "Start at the market grate or the hatch in the inn floor. The upper drains make a fine first outing. Deeper down lie the Buried City and the flood engine. Tess Reed gives directions; she finds her way by ear. [Cinderwick]",
           "history": "underways"
@@ -9382,6 +9387,7 @@
       "faction": "order_of_the_silver_beak",
       "equipment": true
     },
+    {"id": "who_pays_for_the_smoke", "title": "Who Pays for the Smoke", "level": 23, "size": "normal", "giver": "tessa_wynne", "requires": {"level": 23, "done": ["the_green_breath"]}, "summary": "Find the order book of the Weeping Censer.", "offer": "Somebody pays for all that frankincense. It costs more than my horse. An order keeps books, and people hide books. Look behind the finest wall they have, and tell me whose seal is on it.", "steps": [{"kind": "discover", "fixture": "censer_order_book", "text": "Go back to the Pale Astrolabe Nave in the Ash-Censer Reliquary, 740 m south and 70 m west from Ashbury. Look closely at the painted wall behind the altar, and read the order book of the founders."}], "back": "Return to Tessa Wynne in Ashbury market.", "done": "This spring’s wax. And the abbey has been shut for a generation. So somebody in there still sends out for incense, and somebody carries it. I shall stop sleeping on the cart road side of the house.", "emblem": "letter", "faction": "order_of_the_silver_beak"},
     {
       "id": "where_the_dust_turns",
       "title": "Where the Dust Turns",

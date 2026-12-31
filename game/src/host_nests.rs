@@ -328,7 +328,7 @@ impl Host {
 }
 
 /// Over the ground, unless they stand on different floors.
-fn interaction(a: Pos, b: Pos) -> f32 {
+pub(super) fn interaction(a: Pos, b: Pos) -> f32 {
     if solvane_rules::fight::same_floor(a, b) { flat::dist(a, b) } else { f32::INFINITY }
 }
 

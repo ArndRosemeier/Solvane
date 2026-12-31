@@ -5,6 +5,7 @@
 use crate::fx::{Bodies, SpellFx};
 use crate::host::crew::CrewWord;
 use crate::host::{Event, Host};
+use engine::local_fog::{LocalFog, LocalFogId};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use solvane_rules::UnitId;
@@ -34,6 +35,44 @@ impl NestWalls {
         }
         Ok(())
     }
+}
+
+/// The smoke of the censers that burn (host_censers.rs), as wide as it works.
+#[derive(Default)]
+pub struct SmokePools(BTreeMap<UnitId, LocalFogId>);
+
+impl SmokePools {
+    /// Once a frame.
+    pub fn update(&mut self, world: &mut World, host: &Host) -> EngineResult<()> {
+        let now: BTreeMap<UnitId, LocalFog> = host.censers().map(|(u, at, s)| (u, smoke_pool(Vec3::from_array(at), s.radius_m))).collect();
+        self.0.retain(|unit, fog| {
+            let burns = now.contains_key(unit);
+            if !burns {
+                world.local_fog_mut().remove(*fog);
+            }
+            burns
+        });
+        for (unit, fog) in now {
+            if !self.0.contains_key(&unit) {
+                self.0.insert(unit, world.local_fog_mut().spawn(fog)?);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Smoke that lies on the floor to the knee, in a round pool with an edge one can see.
+pub fn smoke_pool(at: Vec3, radius_m: f32) -> LocalFog {
+    LocalFog::smoke(at + Vec3::Y * 0.1, Vec3::new(radius_m * 2.0, 2.2, radius_m * 2.0))
+        .ellipsoid()
+        .color(rgb(176, 172, 164))
+        .visibility(5.5)
+        .falloff(0.7)
+        .edge(0.7)
+        .patchiness(0.5)
+        .patch_size(1.6)
+        .wind(Vec3::new(0.12, 0.05, 0.08))
+        .seed((at.x * 7.0 + at.z * 13.0).abs() as u32)
 }
 
 /// It shakes while it stirs, and dust comes off it.

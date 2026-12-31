@@ -811,6 +811,17 @@ Since 600 AS the Wardens and the Silver Beak have been finding out what that reg
 
 > The painter of our Saint Veyn canvas said the Matron was already standing in the picture when she turned it to the light. She never painted her. Then she went home, and has not painted since. I have not hung the picture where it catches the evening sun.
 
+### The Ash-Censer Reliquary {#ash_censer_reliquary}
+*The crypt of the Order of the Weeping Censer, in the Ashen Marches · dug about 1,000 BS*
+
+The abbey of Saint Veyn nursed the sick, and some of the sick died, and a weaver's daughter who had made linen all her life could not bear to see it put into wet ground. So about 1,000 BS twelve of her people took a cellar in the hills west of the abbey, where the Silver Concord had once painted the stars on the walls and then gone away, and promised to keep the abbey's dead dry until somebody called for them. They did it with smoke: bone ash, frankincense and juniper, burnt day and night in standing censers of bronze. They wore waxed coats against the damp and long bronze beaks full of herbs against the smell. They called themselves the Order of the Weeping Censer, because the smoke made their eyes run. The doctors of the Marches wear the beak to this day, and have forgotten where they got it.
+
+The smoke worked rather better than intended. It keeps whatever stands in it, and the wardens stood in it every day. By the time one of them noticed that nobody had died for a hundred years, they had also stopped eating, and it seemed late to bring it up. They have kept the promise ever since. The coats hang on their pegs, the hall is swept, and at the long table twelve places are laid every evening for people who only take the minutes. Kept long enough in the smoke the dead get up too, and are given a broom.
+
+The abbey sealed its gates in 571 AS. It never sent word to the crypt that the promise might end. The Reliquary Warden, who was the first of the twelve, still waits for it in the nave under the painted stars, with a censer at each hand, and will not hear of leaving before the next man is on duty. Nobody has been able to say where he still gets the frankincense.
+
+> I asked one of them, through the grate, how long he had served. He counted on his fingers for a while and then began to cry, but that may have been the smoke.
+
 ### Ashbury and the Pyre-Fields {#ashbury places=pyre_fields,pyre_field_catacombs}
 *The last living village of the Ashen Marches · dyers and weavers since the Concord · the pyres since 570 AS*
 

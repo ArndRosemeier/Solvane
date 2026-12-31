@@ -185,6 +185,9 @@ impl NestPart {
     /// What a source that breaks asks of its nest.
     pub fn check(&self, id: &str, source: &solvane_rules::data::SourceDef) -> Result<(), EncounterError> {
         let once = self.brood.len() <= 2 && self.brood.last() == Some(&0) && !self.rises;
+        if self.brood.is_empty() && source.smoke.is_none() {
+            return Err(EncounterError(format!("nest {id}: nothing comes out of this {}", source.name)));
+        }
         if source.breaks && !once {
             return Err(EncounterError(format!("nest {id}: a {} breaks open once, so it has one brood, of one or two, and nobody rises", source.name)));
         }
@@ -198,7 +201,7 @@ impl Nest {
         if !(1.5..=20.0).contains(&self.wakes_m) {
             why.push("wakes from 1.5 to 20 m");
         }
-        if self.broods.is_empty() || self.broods.iter().any(|b| !(1..=3).contains(&b.len())) {
+        if self.broods.iter().any(|b| !(1..=3).contains(&b.len())) {
             why.push("has broods of one to three (one alone has to beat them)");
         }
         if self.broods.iter().flatten().any(|m| m.from != Population::Low) {
