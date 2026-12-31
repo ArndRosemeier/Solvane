@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Mirelle's Flooded Dig: the walls that burst are striped clay like the rest of the trench and no longer grey stone. The drowned scholars stand alone, and the timbermen last less long, so that every class can win each ordinary fight there by itself.
+
 ## 1.259 (2026-12-31)
 
 - The Ziggurat of the Shattered Fang, fairer alone: priestesses of veteran strength no longer stand on the
