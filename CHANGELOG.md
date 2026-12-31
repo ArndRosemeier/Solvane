@@ -14,6 +14,10 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - **Pits under snow**: where snow lies, a pit hides under a crust of snow, a little sunken and blue in its cracks. In every snowy region.
 - A kind of small place that finds no room for those who should change there no longer stops the game; `solvane --starts` and `--region-walk` still name it.
 
+## 1.399 (2026-12-31)
+
+- The road to the Gnollcrag Warrens goes up into the yard. It ended at a bank more than two metres high.
+
 ## 1.398 (2026-12-31)
 
 - The Sundered Fjord is wild, and some of its stones are trolls. A dead one has snow on its back. The living one is warm, has none, and breathes; it gets up when you come within eight metres. At night and in falling snow they go about, and sit down wherever they stop.
