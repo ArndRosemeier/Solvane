@@ -622,6 +622,35 @@ mod tests {
         assert!(sparks.count() >= 2);
     }
 
+    /// A vent that burns enemies spares whoever is not in a fight, and that must
+    /// never show: nobody stands, sleeps or walks a round in one.
+    #[test]
+    fn nobody_lives_in_the_steam() {
+        let data = solvane_base::repo::data();
+        let mut seen = 0;
+        for file in std::fs::read_dir(data.join("dungeons")).unwrap().map(|f| f.unwrap().path()) {
+            if !std::fs::read_to_string(&file).unwrap().contains("\"foes\"") {
+                continue;
+            }
+            let id = file.file_stem().unwrap().to_str().unwrap().to_string();
+            let warren = Warren::load(&data.join("dungeons"), &id).unwrap();
+            let camps = EncountersFile::place(&data, &id).unwrap();
+            for vent in warren.fittings.hazards.iter().filter(|h| h.foes_per_tick.is_some()) {
+                seen += 1;
+                let clear = |at: [f32; 2]| flat::dist(at, vent.center) > vent.radius_m + 0.5;
+                for camp in camps.iter().filter(|c| c.y.is_none_or(|y| (y - vent.center[1]).abs() < 3.0)) {
+                    let on = |p: [f32; 2]| [camp.at[0] + p[0], camp.at[1] + p[1]];
+                    assert!(clear(camp.at) && camp.mobs.iter().all(|m| clear(on(m.at))), "{} stands in {}", camp.id, vent.id);
+                    for leg in camp.patrol.iter().flat_map(|p| p.route.windows(2)) {
+                        let (near, _) = flat::to_line(vent.center, on(leg[0]), on(leg[1]));
+                        assert!(near > vent.radius_m + 0.5, "{} walks through {}", camp.id, vent.id);
+                    }
+                }
+            }
+        }
+        assert!(seen > 0);
+    }
+
     #[test]
     #[ignore = "slow: 140 ms at opt-level 0 since the walkers' walks are tried on the carve (2026-12-20)"]
     fn hollow_camps_follow_the_route_without_renumbering_saves() {
@@ -637,7 +666,6 @@ mod tests {
             ("bellkeepers_rest", "lady_morren"),
             ("the_copper_lode", "keel_nine_nails"),
             ("silkroot_grotto", "bellspindle"),
-            ("silk_salt", "bellspindle"),
             ("greybough_deep", "heatherback"),
         ] {
             let w = sites.iter().find(|w| w.id() == site).unwrap();

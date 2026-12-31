@@ -36,11 +36,13 @@ mod drowned;
 mod graves;
 mod lairs;
 pub(super) mod melt;
+mod boiler;
 mod low_shift;
 mod mill_race;
 mod quarry;
 mod relics;
 mod room;
+mod salt_loom;
 pub(super) mod roost;
 mod roots;
 mod ship;
@@ -280,6 +282,8 @@ pub enum EntranceStyle {
     LowShift,
     /// The burned mill ([`mill_race`]).
     Mill,
+    /// The great boiler and its engine ([`boiler`]).
+    Boiler,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -300,6 +304,8 @@ pub enum EntranceStyle {
     Briar,
     /// The Loom-Key opens it from afar ([`veil`]).
     Veil,
+    /// The rope makers' salt cave ([`salt_loom`]).
+    SaltLoom,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -353,6 +359,7 @@ pub(super) fn built(
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
+        EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
@@ -364,6 +371,7 @@ pub(super) fn built(
         EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
+        EntranceStyle::SaltLoom => art = salt_loom::prepare(works::Works::new(w, "salt_wall", 5., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
         EntranceStyle::Ember => art = ember::prepare(works::Works::new(w, ember::STONE, 3., batches, lamps, solids))?,
@@ -447,6 +455,7 @@ pub(super) fn prepare(
             | EntranceStyle::AshVault
             | EntranceStyle::LowShift
             | EntranceStyle::Mill
+            | EntranceStyle::Boiler
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
@@ -456,6 +465,7 @@ pub(super) fn prepare(
             | EntranceStyle::MudSlide
             | EntranceStyle::Ember
             | EntranceStyle::Veil
+            | EntranceStyle::SaltLoom
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,

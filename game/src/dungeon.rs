@@ -1600,10 +1600,12 @@ mod tests {
 
     /// Every dungeon's dressing names props that exist, every piece placed
     /// in a chamber finds the chamber's floor.
+    // Over budget: it goes over the dressing of every dungeon. A fault there stops a place from loading.
     #[test]
     fn dungeon_dressing_finds_its_floors() {
         let data = solvane_base::repo::data();
         let props = solvane_base::repo::game().join("assets/props");
+        let feet: BTreeMap<String, [f32; 3]> = solvane_base::files::read_json(&data.join("looks/dungeons/feet.json")).unwrap();
         each_warren(|w| {
             // A small cave that left the generator may still wear its theme.
             let themed = w.hollow().is_some() || w.delve().is_some();
@@ -1614,6 +1616,8 @@ mod tests {
             let d = &looks.dressing;
             for (name, look) in &d.props {
                 assert!(props.join(&look.file).exists(), "{name}: no {}", look.file);
+                let file = if look.file.is_empty() { hollow::prop_path(name).unwrap() } else { &look.file };
+                assert!(feet.contains_key(file), "feet.json has no {file}: run python3 tools/prop_feet.py");
             }
             let pillars = w.pillars();
             for p in &d.places {
