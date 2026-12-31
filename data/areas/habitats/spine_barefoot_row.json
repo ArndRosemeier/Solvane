@@ -1,0 +1,23 @@
+{
+  "note": "Wherever they were put.",
+  "homes": {
+    "glade": 0.9,
+    "gully": 0.8,
+    "wood_edge": 0.6,
+    "thicket": 0.6
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 140,
+  "way": "ambush",
+  "active": [
+    "night"
+  ]
+}

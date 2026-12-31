@@ -3,6 +3,9 @@
 //! even than the ground round it, sagging a little, with some of the earth out of the hole beside. A snare is a pale loop held open by two forked twigs, its line on a bent sapling. A web
 //! hangs between two saplings, and its moths are in `moths.rs`.
 //!
+//! Where snow lies, a crust of snow covers the pit instead: it has sunk a little and shows blue in its
+//! cracks, and what came out of the hole is a bank of snow.
+//!
 //! Each is one of a few models, stood on the slope by its [`Place`]: many share a mesh. The rules
 //! are those of anything hidden ([`Hides`]), with the host's own part in `host_traps.rs`.
 use super::clues::Clues;
@@ -39,11 +42,13 @@ pub(super) enum Cover {
     Grass,
     /// Dead leaves and straw, on bare or dry ground and in a cave.
     Litter,
+    /// Snow blown over it. It has sunk, and is blue in its cracks.
+    Snow,
 }
 
 impl Cover {
     fn at(c: &Continent, [x, z]: [f32; 2]) -> Self {
-        if c.look_at(x, z).0 >= MEADOW { Self::Grass } else { Self::Litter }
+        if c.snow_lies(x, z) > 0.5 { Self::Snow } else if c.look_at(x, z).0 >= MEADOW { Self::Grass } else { Self::Litter }
     }
 
     /// How many leaves, and how many stalks.
@@ -51,13 +56,14 @@ impl Cover {
         match self {
             Self::Grass => [40, 3800],
             Self::Litter => [950, 260],
+            Self::Snow => [0, 0],
         }
     }
 
     fn stalk(self, rng: &mut Rng) -> Color {
         let of = match self {
             Self::Grass => [rgb(150, 156, 66), rgb(132, 146, 58), rgb(166, 164, 84), rgb(178, 168, 100)],
-            Self::Litter => [rgb(176, 156, 96); 4],
+            Self::Litter | Self::Snow => [rgb(176, 156, 96); 4],
         };
         dimmed(of[rng.range([0., 3.99]) as usize], rng.range([0.6, 1.]))
     }
@@ -66,7 +72,13 @@ impl Cover {
         match self {
             Self::Grass => dimmed(rgb(108, 116, 50), rng.range([0.7, 1.])),
             Self::Litter => dimmed(rgb(92, 68, 46), rng.range([0.6, 1.])),
+            Self::Snow => snow(rng),
         }
+    }
+
+    /// What came out of the hole.
+    fn dug(self, rng: &mut Rng) -> Color {
+        if self == Self::Snow { snow(rng) } else { earth(rng) }
     }
 }
 /// The loop: half as wide as it is (m).
@@ -140,6 +152,109 @@ fn mat(cover: Cover, rng: &mut Rng) -> EngineResult<Mesh> {
     Ok(m)
 }
 
+/// The colour of blown snow, and of what one sees in a crack of it.
+fn snow(rng: &mut Rng) -> Color {
+    dimmed(rgb(236, 242, 250), rng.range([0.88, 1.]))
+}
+fn blue(rng: &mut Rng) -> Color {
+    dimmed(rgb(122, 160, 196), rng.range([0.8, 1.1]))
+}
+
+/// How high the crust lies `r` metres from its middle: it sinks more than a mat does.
+fn crust_up(r: f32) -> f32 {
+    mat_up(r) - 0.07 * (1. - (r / RADIUS_M).min(1.).powi(2)) - 0.05
+}
+
+/// Snow blown over a hole: a sheet that has cracked into plates, with the blue of the depth between them.
+fn crust(rng: &mut Rng) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let far = RADIUS_M + LAPS_M;
+    // The middles of the plates, no two close together.
+    let mut middles: Vec<Vec2> = vec![];
+    for _ in 0..600 {
+        let p = polar(rng.range([0., TAU]), far * rng.range([0., 1.]).sqrt(), 0.);
+        let p = Vec2::new(p.x, p.z);
+        if middles.iter().all(|q| q.distance(p) > 0.46) {
+            middles.push(p);
+        }
+    }
+    const SIDES: usize = 26;
+    let edge: Vec<Vec2> = (0..SIDES)
+        .map(|i| {
+            let p = polar(TAU * i as f32 / SIDES as f32, far * rng.range([0.93, 1.07]), 0.);
+            Vec2::new(p.x, p.z)
+        })
+        .collect();
+    let mut plate = |around: &[Vec2], low: f32, tilt: Vec2, colour: Color| -> EngineResult<()> {
+        let mid = around.iter().sum::<Vec2>() / around.len() as f32;
+        let mut point = |p: Vec2| {
+            let id = m.add_point(Vec3::new(p.x, crust_up(p.length()) - low + tilt.dot(p - mid), p.y))?;
+            m.set_point_color(id, colour)?;
+            Ok::<_, EngineError>(id)
+        };
+        let hub = point(mid)?;
+        let ids = around.iter().map(|p| point(*p)).collect::<EngineResult<Vec<_>>>()?;
+        for (i, id) in ids.iter().enumerate() {
+            m.add_triangle(hub, *id, ids[(i + 1) % ids.len()])?;
+        }
+        Ok(())
+    };
+    for own in &middles {
+        // Its share of the round: what lies nearer to it than to any other.
+        let mut around = edge.clone();
+        for other in middles.iter().filter(|q| *q != own) {
+            around = nearer(&around, *own, *other, 0.);
+        }
+        if around.len() < 3 {
+            continue;
+        }
+        plate(&around, 0.045, Vec2::ZERO, blue(rng))?;
+        for other in middles.iter().filter(|q| *q != own) {
+            // Some cracks have blown shut again.
+            let gap = if rng.range([0., 1.]) < 0.4 { 0.001 } else { rng.range([0.006, 0.03]) };
+            around = nearer(&around, *own, *other, gap);
+        }
+        if around.len() >= 3 {
+            plate(&around, 0., Vec2::new(rng.range([-0.05, 0.05]), rng.range([-0.05, 0.05])), snow(rng))?;
+        }
+    }
+    texture_layer(NaturalLayer::Snow).apply_triplanar(&mut m)?;
+    Ok(m)
+}
+
+/// The part of `around` that lies nearer to `own` than to `other`, by `gap` metres off the line between.
+fn nearer(around: &[Vec2], own: Vec2, other: Vec2, gap: f32) -> Vec<Vec2> {
+    let way = (other - own).normalize_or_zero();
+    let line = (own + other) * 0.5;
+    let past = |p: Vec2| (p - line).dot(way) + gap;
+    let mut kept = vec![];
+    for (i, p) in around.iter().enumerate() {
+        let q = around[(i + 1) % around.len()];
+        let (a, b) = (past(*p), past(q));
+        if a <= 0. {
+            kept.push(*p);
+        }
+        if (a < 0.) != (b < 0.) && a != b {
+            kept.push(p.lerp(q, a / (a - b)));
+        }
+    }
+    kept
+}
+
+/// Broken plates of the crust that stand up along its rim.
+fn plates(rng: &mut Rng) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let rough = Dress { chip_m: 0.03, worn: 1. };
+    for i in 0..17 {
+        let a = TAU * (i as f32 + rng.range([-0.35, 0.35])) / 17.;
+        let p = polar(a, RADIUS_M + LAPS_M * rng.range([0.2, 1.]), 0.03);
+        let half = Vec3::new(rng.range([0.09, 0.24]), 0.022, rng.range([0.07, 0.16]));
+        block(&mut m, p, tumbled(24., rng), half, snow(rng), rough, rng)?;
+    }
+    texture_layer(NaturalLayer::Snow).apply_triplanar(&mut m)?;
+    Ok(m)
+}
+
 /// The ends of the branches it lies on: some look out at the rim, fewer from under grass.
 fn branch_ends(cover: Cover, rng: &mut Rng) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
@@ -178,7 +293,7 @@ fn spoil(cover: Cover, rng: &mut Rng) -> EngineResult<Vec<Mesh>> {
             let shift = |rng: &mut Rng, by: f32| rng.range([-by, by]);
             let up = if edge { -0.03 } else { bank(side, out) * rng.range([0.72, 1.2]) + shift(rng, 0.012) };
             let p = m.add_point(spot(side + shift(rng, 0.02), out + shift(rng, 0.03), up))?;
-            m.set_point_color(p, earth(rng))?;
+            m.set_point_color(p, cover.dug(rng))?;
             Ok::<_, EngineError>(p)
         });
         rows.push(row.collect::<EngineResult<_>>()?);
@@ -193,8 +308,12 @@ fn spoil(cover: Cover, rng: &mut Rng) -> EngineResult<Vec<Mesh>> {
         let (side, out) = (rng.range([-1.1, 1.1]), rng.range([-0.1, 1.25]));
         let half = rng.range([0.12, 0.3]).powi(2) * 0.9;
         let p = spot(side, out, bank(side, out.clamp(0., 1.)) + half * 0.3);
-        let c = if rng.range([0., 1.]) < 0.15 { dimmed(rgb(150, 144, 134), rng.range([0.7, 1.])) } else { earth(rng) };
+        let c = if cover != Cover::Snow && rng.range([0., 1.]) < 0.15 { dimmed(rgb(150, 144, 134), rng.range([0.7, 1.])) } else { cover.dug(rng) };
         block(&mut m, p, tumbled(35., rng), Vec3::new(half * 1.25, half * 0.8, half), c, rough, rng)?;
+    }
+    if cover == Cover::Snow {
+        texture_layer(NaturalLayer::Snow).apply_triplanar(&mut m)?;
+        return Ok(vec![m]);
     }
     texture_layer(GroundLayer::Dirt).apply_triplanar(&mut m)?;
     // Its own mesh: on the earth's it would wear the earth's picture.
@@ -282,6 +401,9 @@ fn make_of(is: Hides, cover: Cover, look: u32) -> EngineResult<Find> {
     if is == Hides::Pit {
         // On the floor of the hole it is a heap, narrower than it was.
         let down = Place::new(0., 0.16 - DEEP_M, 0.).with_yaw_deg(24.).with_scale(0.54);
+        if cover == Cover::Snow {
+            return Ok(Find { stands: spoil(cover, &mut rng)?, moves: Some((crust(&mut rng)?, [still, down])), half: None, sign: plates(&mut rng)? });
+        }
         return Ok(Find { stands: spoil(cover, &mut rng)?, moves: Some((mat(cover, &mut rng)?, [still, down])), half: None, sign: branch_ends(cover, &mut rng)? });
     }
     // Up at the tip of the sapling, that sprang back.
@@ -328,8 +450,9 @@ fn on_slope(p: Place, slope: Slope, yaw_deg: f32) -> Place {
 }
 
 /// What the prompt says, and what opens.
-fn words(is: Hides) -> [&'static str; 2] {
+fn words(is: Hides, cover: Cover) -> [&'static str; 2] {
     match is {
+        Hides::Pit if cover == Cover::Snow => ["Break the snow in", "Pit"],
         Hides::Pit => ["Pull the branches away", "Pit"],
         Hides::Web => ["Cut the web", "Web"],
         _ => ["Spring the snare", "Snare"],
@@ -349,6 +472,9 @@ impl DelveSetPlan {
                 .collect()
         };
         let (meadow, bare) = (looks(Hides::Pit, Cover::Grass)?, looks(Hides::Pit, Cover::Litter)?);
+        // Snow lies in few lands.
+        let in_snow = |h: &Hidden| h.is == HiddenIs::Trap(TrapKind::Pit) && Cover::at(c, h.at) == Cover::Snow;
+        let snowed = if hidden.iter().any(in_snow) { looks(Hides::Pit, Cover::Snow)? } else { vec![] };
         let snares = looks(Hides::Snare, Cover::Litter)?;
         // Few lands have webs.
         let webs = match hidden.iter().any(|h| h.moths.is_some()) {
@@ -357,8 +483,10 @@ impl DelveSetPlan {
         };
         for h in hidden {
             let HiddenIs::Trap(kind) = h.is else { continue };
+            let cover = Cover::at(c, h.at);
             let (is, made) = match (kind, &webs) {
-                (TrapKind::Pit, _) if Cover::at(c, h.at) == Cover::Grass => (Hides::Pit, &meadow),
+                (TrapKind::Pit, _) if cover == Cover::Snow => (Hides::Pit, &snowed),
+                (TrapKind::Pit, _) if cover == Cover::Grass => (Hides::Pit, &meadow),
                 (TrapKind::Pit, _) => (Hides::Pit, &bare),
                 (TrapKind::Snare, _) => (Hides::Snare, &snares),
                 (TrapKind::Web, Some((w, _))) => (Hides::Web, w),
@@ -382,7 +510,7 @@ impl DelveSetPlan {
                 kind: PreparedFixtureKind::Hidden { is, moves: made.1.as_ref().map(|(m, own)| (m.clone(), own.map(lies))) },
             });
             self.clues.push(Clues::lying(&secret, made.2.clone(), lies(Place::new(0., 0., 0.))));
-            let [label, name] = words(is).map(str::to_owned);
+            let [label, name] = words(is, cover).map(str::to_owned);
             let mut site = SiteRules::new(&h.id, 1, vec![], &[], &[]);
             site.fixtures.push(FixtureRule::Hidden { id: h.id.clone(), at, is, label, name });
             site.secrets.push(secret);
@@ -432,11 +560,12 @@ impl Moths {
     }
 }
 
-/// A pit on bare ground, a snare and a pit in a meadow as they lie, and behind them both sprung: `SIGHT=traps`.
+/// A pit on bare ground, a snare, a pit in a meadow and one under snow as they lie, and behind them both sprung: `SIGHT=traps`.
 pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineResult<()> {
-    for (i, (is, cover)) in [(Hides::Pit, Cover::Litter), (Hides::Snare, Cover::Litter), (Hides::Pit, Cover::Grass)].into_iter().enumerate() {
+    // The crust sinks, and there is no hole in the paved square: it lies higher there.
+    for (i, (is, cover)) in [(Hides::Pit, Cover::Litter), (Hides::Snare, Cover::Litter), (Hides::Pit, Cover::Grass), (Hides::Pit, Cover::Snow)].into_iter().enumerate() {
         for open in [false, true] {
-            let place = Place { position: at.position + Vec3::new(5. * i as f32, 0.01, if open { -6. } else { 0. }), ..at };
+            let place = Place { position: at.position + Vec3::new(5. * i as f32, if cover == Cover::Snow { 0.16 } else { 0.01 }, if open { -6. } else { 0. }), ..at };
             let find = make_of(is, cover, i as u32)?;
             for m in find.stands {
                 art.add(m, place);

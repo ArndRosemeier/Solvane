@@ -1,0 +1,26 @@
+{
+  "note": "Gullies, thickets, under rocks.",
+  "homes": {
+    "gully": 1.0,
+    "outcrop": 0.7,
+    "boulder_field": 0.7,
+    "thicket": 0.7
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 130
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 260,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "prey": [
+    "spine_goat"
+  ]
+}

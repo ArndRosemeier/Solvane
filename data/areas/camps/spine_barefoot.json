@@ -1,0 +1,31 @@
+{
+  "note": "Glacial Spine: travellers who sat down for a moment and were swept up. By night and in fog they walk, each alone, and look for their boots. They still have the lantern they sat down with.",
+  "id": "spine_barefoot",
+  "name": "Barefoot travellers",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      6,
+      18
+    ],
+    "file_m": 2.4
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "barefoot_traveller",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "lantern": true
+}

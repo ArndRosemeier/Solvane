@@ -1,0 +1,29 @@
+{
+  "note": "Glacial Spine: a griffin that looks for goats, and takes what it gets.",
+  "id": "spine_griffins",
+  "name": "Alpine griffin",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      10,
+      25
+    ]
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "crag_griffin",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1150,6 +1150,8 @@ pub struct LifePlan {
     pub hidden_short: Vec<String>,
     /// The places that change hands, with whose camps are whose.
     pub held: Vec<HeldPlace>,
+    /// Kinds of places a region wants to change hands that found no room, with the reasons.
+    pub held_short: Vec<String>,
 }
 
 /// Two patrols of enemy factions whose walks come close.
@@ -1441,7 +1443,7 @@ fn plan_camps_scoped(
     let (hidden, hidden_short) = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
     // Last, so that no constant home moves (or loses its save key) for them.
     // The packs keep clear of them, in the game as in a survey.
-    let mut held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
+    let (mut held, held_short) = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
     held.extend(smugglers::plan(continent, life, field, levels, seed, &mut out)?);
     held.extend(moving);
     send_to_meet(continent, field, &mut out, enemies, life);
@@ -1456,6 +1458,7 @@ fn plan_camps_scoped(
         hidden,
         hidden_short,
         held,
+        held_short,
     })
 }
 

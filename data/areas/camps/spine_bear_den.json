@@ -1,0 +1,15 @@
+{
+  "note": "Glacial Spine: a war bear in its hole.",
+  "id": "spine_bear_den",
+  "name": "Polar war bear, asleep",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "polar_war_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

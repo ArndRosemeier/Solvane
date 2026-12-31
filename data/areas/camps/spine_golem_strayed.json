@@ -1,0 +1,29 @@
+{
+  "note": "Glacial Spine: a golem far from the road, still sweeping. Where it has been, the snow lies in straight rows.",
+  "id": "spine_golem_strayed",
+  "name": "Star-ash golem",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "star_ash_golem",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

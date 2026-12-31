@@ -50,6 +50,7 @@ How a region gets them. Why there are few, and what they owe the player: [the pr
   rim, and a low bank of fresh earth lies on one side: everybody can see that, but one has to look twice. Whoever has the cunning sees it marked from up to
   6 m. A click pulls the cover off. Falling in costs 15% of full health and never kills somebody healthy; six seconds until one climbs out; a
   rider is thrown. Two of the camp come, nobody else.
+- **A pit under snow**: where snow lies (`snow_lies` in `areas/src/continent.rs`) the same pit has a crust of snow for a lid. It has sunk a little, shows blue in its cracks, and what came out of the hole lies beside it as a white bank.
 - **A snare** holds the foot for three seconds. Marked from up to 4 m; a click cuts it.
 - **A web** hangs between two saplings, 2.4 m wide, in threads so fine that one hardly sees them. Marked from up to 4 m; a click cuts it. It
   holds for three seconds, and two of its spiders come. Its sign sits 8 to 14 m before it, on the side people come from: a pale dead

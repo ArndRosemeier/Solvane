@@ -1,0 +1,23 @@
+{
+  "note": "Glacial Spine: a frost troll who has understood one thing: snow holds snow, but not people. The pits under the snow are his (traps).",
+  "id": "spine_troll_pit",
+  "name": "Frost trolls by their pit",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "frost_troll",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "frost_troll",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}
