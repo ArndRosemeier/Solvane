@@ -6,7 +6,7 @@
   "ways_note": "Ways along the roads, and as many straight across the wild. Each is walked by day and by night: twelve walks.",
   "way_m": [500, 3000],
   "way_note": "The shortest and the longest way, m. Ten minutes on foot are 3000 m.",
-  "hours": { "day": 9.0, "night": 21.0 },
+  "hours": { "day": 9.0, "night": 22.0 },
   "runs_s": 30,
   "fight_s": 25,
   "chase_note": "The walker goes round whom they notice. When somebody comes all the same, they run on for `runs_s` seconds. Whoever is still behind them then has forced a fight, which takes `fight_s` seconds; who joins it meanwhile counts too.",
