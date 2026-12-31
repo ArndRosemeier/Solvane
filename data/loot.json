@@ -223,6 +223,12 @@
       "trophy_chance": 0.9,
       "carry": "keepsake"
     },
+    "goat": {
+      "trophy": "Curled Horn",
+      "coin": false,
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
+    },
     "boar": {
       "trophy": "Boar Tusk",
       "coin": false,
@@ -556,6 +562,7 @@
       "ladle_hand": "club",
       "mint_master_obol": "club",
       "lamp_thief": "dagger",
+      "lamp_runner": "dagger",
       "wick_dipper": "club",
       "rat_minder": "club",
       "paymaster_dross": "club",
@@ -3832,6 +3839,7 @@
     {"id": "last_ephemeris", "name": "The Last Ephemeris", "source": "archivist_ved", "base": "amulet", "rarity": "rare", "ilvl": 22, "material": "Etched black crystal", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
     {"id": "black_meridian", "name": "The Black Meridian", "source": "solenne_unsetting", "base": "signet", "rarity": "rare", "ilvl": 26, "material": "Eclipse glass and gold", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
     {"id": "letter_opener_keepsake", "name": "Postrunner’s Slippers", "source": "letter_opener", "base": "leather_feet", "rarity": "rare", "ilvl": 6, "material": "Soft suede with a leaf folded into each sole", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
+    {"id": "snibs_lamplighter_gloves", "name": "Lamplighter’s Gloves", "source": "seven_lamp_snib", "base": "leather_hands", "rarity": "rare", "ilvl": 8, "material": "Dwarven calfskin, singed at the fingertips, seven notches on the cuff", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
     {"id": "vellum_widow_keepsake", "name": "Copyist’s Cuffs", "source": "vellum_widow", "base": "leather_hands", "rarity": "rare", "ilvl": 7, "material": "Silk wound around two stained ivory nibs", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "nettlecoil_weave", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
     {"id": "tallow_tooth_keepsake", "name": "Lamp-Lighter’s Mantle", "source": "tallow_tooth", "base": "pelt_cloak", "rarity": "rare", "ilvl": 7, "material": "Wolf fur with a horn clasp darkened by smoke", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "move_speed_pct", "share": 0.4}], "signature": "greymane_frost_howl", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
     {"id": "ninth_guest_keepsake", "name": "Supper Bell Ring", "source": "ninth_guest", "base": "band", "rarity": "rare", "ilvl": 10, "material": "Hammered brass from a split sledge bell", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},

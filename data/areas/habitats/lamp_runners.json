@@ -1,0 +1,25 @@
+{
+  "note": "Lamp runners cross the open slopes by night, from the road up into the hills.",
+  "homes": {
+    "meadow": 0.8,
+    "wood_edge": 0.8,
+    "wall_stub": 0.7,
+    "outcrop": 0.6,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 200,
+    "road": 60,
+    "camp": 70
+  },
+  "slope": [
+    0,
+    0.36
+  ],
+  "territory_m": 130,
+  "way": "loner",
+  "active": [
+    "dusk",
+    "night"
+  ]
+}
