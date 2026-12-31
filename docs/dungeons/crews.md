@@ -25,6 +25,7 @@ People and other thinking enemies of a dungeon act together when its file `data/
 
 - **Places** are `[x, y, z]` in the world, y roughly the floor. They walk in a straight line from each point to the next, so put one at every corner and doorway. The first point of a round is where that pair rests, in sight of the home's `at`; so is the first point of `way`. Rounds that share a point are joined there, and the crew uses these ways for everything.
 - **`from`** is the lowest monster density at which a pair or a member is there: `low` (the default), `normal` or `high`. Somebody is at home and a pair outside at every density. Density adds pairs; a pair is one to three, best two that need each other. A boss, a key's owner or whoever a quest needs is always `low`.
+- **A light on their rounds**: give a creature's `volumes` entry in `data/looks/creatures.json` a `light` (`"light": {"strength": 1.4, "reach_m": 5.5}`, in the volume's own colour). It shines on the rock round whoever carries it, so in an `unlit` passage one sees them coming and can count them. The Low Shift's thieves do (`lamp_thief`).
 - **`closed`**: from the last point straight to the first. Otherwise they come back the way they went.
 - **`home_hours`**: everybody is at home then. An hour of the day is three real minutes.
 - **Its doors** name the crew in their own `used_by` ([doors](doors.md)). The crew opens and shuts them, and under an alarm it lays the bar across those that have one.

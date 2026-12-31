@@ -33,6 +33,7 @@ mod drowned;
 mod graves;
 mod lairs;
 pub(super) mod melt;
+mod low_shift;
 mod mill_race;
 mod quarry;
 mod relics;
@@ -269,6 +270,8 @@ pub enum EntranceStyle {
     Spring,
     /// The first well of Grom-Vash ([`ash_well`]).
     AshWell,
+    /// The hall of the Ironspine Gate is the entrance; rails lead in ([`low_shift`]).
+    LowShift,
     /// The burned mill ([`mill_race`]).
     Mill,
     /// The houses of bog oak ([`barrow_hill`]).
@@ -340,6 +343,7 @@ pub(super) fn built(
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
+        EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
@@ -424,6 +428,7 @@ pub(super) fn prepare(
             | EntranceStyle::Roost
             | EntranceStyle::Spring
             | EntranceStyle::AshWell
+            | EntranceStyle::LowShift
             | EntranceStyle::Mill
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff

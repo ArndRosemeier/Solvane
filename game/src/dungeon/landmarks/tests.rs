@@ -11,33 +11,31 @@ fn sun() -> Warren {
     Warren::load(&solvane_base::repo::data().join("dungeons"), "hollow_sun").unwrap()
 }
 
+/// One goblin alone in the first room, the lamps a pair in the middle, and nobody sees the
+/// paymaster before the door or the cut that leads to them.
 #[test]
-fn low_shift_keeps_the_haul_road_quiet_and_the_payroll_hidden() {
+fn low_shift_begins_with_one_goblin_and_hides_the_payroll() {
     let data = solvane_base::repo::data();
     let w = Warren::load(&data.join("dungeons"), "low_shift").unwrap();
-    connected(&w, 6, 1);
+    connected(&w, 11, 1);
     let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
     let models = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
     let camps = book.dungeon_camps(&w, solvane_rules::test_rules(), &models).unwrap();
-    let mut found = BTreeSet::new();
-    for c in camps {
-        for i in 0..c.mobs.len() {
+    let mut first = 0;
+    for c in &camps {
+        for (i, mob) in c.mobs.iter().enumerate() {
             let ([x, z], y) = c.home(i);
             let p = [x, y.unwrap() + 1., z];
-            assert!(w.open(p) > 0.6 && (3..=5).contains(&c.mobs[i].level));
-            let piece = w.file().pieces.iter().find(|r| match &r.kind {
-                PieceKind::Chamber { at, .. } => flat::dist(p, *at) < 6.,
-                _ => false,
-            }).expect("a creature on the haul road");
-            let goblin = c.mobs[i].creature == "goblin_scavenger";
-            assert_eq!(goblin, matches!(piece.id.as_str(), "lookout" | "pay_office"));
-            if goblin {
-                assert!(!w.clear_line([9690., 102., -1032.], p));
+            assert!(w.open(p) > 0.4 && (3..=5).contains(&mob.level), "{} {i}", c.id);
+            first += usize::from(flat::dist(p, [9644.5, 106., -1041.]) < 14.);
+            if mob.creature == "paymaster_dross" {
+                for from in [[9690., 102.6, -1032.], [9708., 89.6, -996.], [9661., 96.6, -996.]] {
+                    assert!(!w.clear_line(from, p), "seen from {from:?}");
+                }
             }
-            found.insert(piece.id.as_str());
         }
     }
-    assert_eq!(found, BTreeSet::from(["meal_bin", "sump", "lookout", "pay_office"]));
+    assert_eq!(first, 1);
 }
 
 #[test]

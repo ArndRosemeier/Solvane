@@ -2,35 +2,63 @@
   "id": "low_shift",
   "name": "The Low Shift",
   "place": "khaz_durn",
-  "note": "The ground-level adit of the Indoor Seam, opposite the Weighing Floor. Keep the lamp road from the hall through both workrooms quiet. The ragged cut doubles back behind the last lamp.",
+  "note": "The ground-level adit of the Indoor Seam, opposite the Weighing Floor. A gang of goblins strips the lower galleries by the light of stolen lamps. The haul road runs from the hall over the lamp room and the incline to the low face; the ragged cut runs round behind it, and the two meet in the pay office.",
   "seed": 731765,
   "lining": "cold_slag",
   "lookouts": [],
   "build": {"room": {"plan": "box", "roof": "gable", "spring": 0.55}, "way": {"section": "square"}, "rock": {"kind": "dressed", "bed_m": 1.1, "joint_m": 2.8, "wear": 0.12}},
   "site": {"yard": {"at": [9644.5, 114.3, -1089], "radius_m": 4, "wall_steep": 2}, "gorge": {"from": [9644.5, 114.3, -1100], "to": [9644.5, 114.3, -1089], "width_m": [4, 4], "wall_steep": 2}},
-  "entrances": [{"tunnel": "ore_road", "name": "The Low Shift · Indoor Seam"}],
+  "entrances": [
+    {"tunnel": "ore_road", "name": "The Low Shift · Indoor Seam"}
+  ],
   "pieces": [
     {"id": "ore_road", "kind": "tunnel", "points": [[9644.5, 114.3, -1086], [9644.5, 114.3, -1080], [9644.5, 106, -1052], [9644.5, 106, -1041]], "width_m": 5.2, "height_m": 4.8, "daylight": true},
     {"id": "sorting_floor", "kind": "chamber", "at": [9644.5, 106, -1041], "size": [11, 7.5, 9]},
     {"id": "meal_chute", "kind": "tunnel", "points": [[9644.5, 106, -1041], [9633, 106, -1049], [9626, 104, -1054], [9615, 102, -1047], [9606, 102, -1047]], "width_m": 4.2, "height_m": 4.6},
     {"id": "meal_bin", "kind": "chamber", "at": [9606, 102, -1047], "size": [8, 5, 7], "form": {"plan": "oval", "roof": "bell"}},
     {"id": "lamp_road", "kind": "tunnel", "points": [[9644.5, 106, -1041], [9656, 106, -1041], [9679, 101, -1032], [9690, 101, -1032]], "width_m": 5.6, "height_m": 5},
+    {"id": "chandlers_way", "kind": "tunnel", "points": [[9667.5, 103.5, -1036.5], [9668, 103.5, -1047], [9668, 103.5, -1057]], "width_m": 4.4, "height_m": 4.6},
+    {"id": "chandlery", "kind": "chamber", "at": [9668, 103.5, -1057], "size": [6.5, 5, 6]},
     {"id": "lamp_room", "kind": "chamber", "at": [9690, 101, -1032], "size": [10, 8, 11], "form": {"plan": "octagon", "roof": "flat"}},
+    {"id": "store_way", "kind": "tunnel", "points": [[9690, 101, -1032], [9690, 101, -1053]], "width_m": 4.2, "height_m": 4.6},
+    {"id": "lamp_store", "kind": "chamber", "at": [9690, 101, -1053], "size": [5.5, 4.8, 5]},
     {"id": "sump_way", "kind": "tunnel", "points": [[9690, 101, -1032], [9701, 101, -1032], [9720, 97, -1038], [9730, 97, -1038]], "width_m": 4.6, "height_m": 4.6},
-    {"id": "sump", "kind": "chamber", "at": [9730, 97, -1038], "size": [9, 6, 8], "form": {"plan": "lens", "roof": "barrel"}},
+    {"id": "sump", "kind": "chamber", "at": [9730, 97, -1038], "size": [9, 6, 8], "form": {"plan": "octagon", "roof": "barrel"}},
+    {"id": "incline", "kind": "tunnel", "points": [[9690, 101, -1032], [9700, 101, -1022], [9714, 98, -1017], [9730, 93, -1008], [9731, 90, -997], [9722, 88, -995], [9708, 88, -996]], "width_m": 5.2, "height_m": 5},
+    {"id": "low_face", "kind": "chamber", "at": [9708, 88, -996], "size": [14, 13, 11], "form": {"plan": "box", "roof": "gable", "spring": 0.5}},
     {"id": "rag_cut", "kind": "tunnel", "points": [[9690, 101, -1032], [9684, 101, -1022], [9682, 100, -1015], [9668, 97, -1017], [9661, 95, -1005], [9661, 95, -996]], "width_m": 4.4, "widths": [4, 4, 4, 4.4, 4.4, 4.4], "height_m": 4.5, "way": {"section": "round"}},
     {"id": "lookout", "kind": "chamber", "at": [9661, 95, -996], "size": [7, 5.4, 8], "form": {"plan": "oval", "roof": "bell"}},
+    {"id": "spy_cut", "kind": "tunnel", "points": [[9661, 95, -996], [9670, 95, -997], [9682, 94, -998], [9697, 93.5, -998]], "width_m": 4.2, "height_m": 4.5, "way": {"section": "round"}},
     {"id": "bootleg", "kind": "tunnel", "points": [[9661, 95, -996], [9661, 95, -987], [9675, 91, -973], [9686, 91, -973]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "round"}},
-    {"id": "pay_office", "kind": "chamber", "at": [9686, 91, -973], "size": [10, 7, 9], "form": {"plan": "oval", "roof": "bell"}}
+    {"id": "pay_office", "kind": "chamber", "at": [9686, 91, -973], "size": [10, 7, 9], "form": {"plan": "oval", "roof": "bell"}},
+    {"id": "counting_way", "kind": "tunnel", "points": [[9686, 91, -973], [9700, 91, -972], [9708, 88, -980], [9708, 88, -986], [9708, 88, -996]], "width_m": 4.4, "height_m": 4.6},
+    {"id": "cooks_way", "kind": "tunnel", "points": [[9606, 102, -1047], [9592, 102, -1047], [9586, 102, -1035]], "width_m": 4, "height_m": 4.5},
+    {"id": "cooks_cellar", "kind": "chamber", "at": [9586, 102, -1035], "size": [5, 4.6, 5]},
+    {"id": "sealed_drift", "kind": "tunnel", "points": [[9730, 97, -1038], [9745, 97, -1038], [9753, 95.5, -1027], [9754, 94, -1010]], "width_m": 4, "height_m": 4.5, "way": {"section": "round"}},
+    {"id": "seventh_hand", "kind": "chamber", "at": [9754, 94, -1010], "size": [5.5, 4.8, 5.5], "form": {"plan": "oval", "roof": "bell"}},
+    {"id": "seventh_way", "kind": "tunnel", "points": [[9754, 94, -1010], [9751, 92, -993], [9742, 90, -977], [9724, 90, -961], [9712, 91, -957], [9702, 91, -957], [9686, 91, -973]], "width_m": 4, "height_m": 4.5, "way": {"section": "round"}}
   ],
   "wings": [
-    {"name": "The Indoor Seam", "levels": [3, 4], "pieces": ["ore_road", "sorting_floor", "meal_chute", "meal_bin", "lamp_road", "lamp_room", "sump_way", "sump"]},
-    {"name": "The Other Payroll", "levels": [4, 5], "pieces": ["rag_cut", "lookout", "bootleg", "pay_office"]}
+    {"name": "The Indoor Seam", "levels": [3, 4], "pieces": ["ore_road", "sorting_floor", "meal_chute", "meal_bin", "lamp_road", "chandlers_way", "chandlery", "lamp_room", "store_way", "lamp_store", "sump_way", "sump", "cooks_way", "cooks_cellar"]},
+    {"name": "The Other Payroll", "levels": [4, 5], "pieces": ["incline", "low_face", "rag_cut", "lookout", "spy_cut", "bootleg", "pay_office", "counting_way", "sealed_drift", "seventh_hand", "seventh_way"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "low_shift_slate", "at": [9650, 106, -1047], "name": "Shift tally · Six lamps out. Seven back. Whoever keeps leaving the little one, come and draw your pay.", "label": "Read the chalk tally"},
-    {"kind": "mark", "id": "low_shift_rag", "at": [9686, 101, -1025], "name": "A strip of red apron · The knot is on the far side. Someone has been tying it from inside the crack.", "label": "Look behind the cloth"},
+    {"kind": "mark", "id": "low_shift_slate", "at": [9651.6, 106, -1047.4], "name": "Shift tally · Six lamps out. Seven back. Whoever keeps leaving the little one, come and draw your pay.", "label": "Read the chalk tally", "on": "board", "yaw": 235},
+    {"kind": "mark", "id": "low_shift_rag", "at": [9686, 101, -1025], "name": "A strip of red apron · Where the haul road is wide and lit, nobody hides. The knot has been tied from inside the crack.", "label": "Look behind the cloth"},
     {"kind": "cache", "look": "tin", "id": "low_shift_tin", "at": [9601, 102, -1046.6], "name": "Dented Lunch Tin", "yaw": 90},
-    {"kind": "cache", "look": "strongbox", "id": "low_shift_pay", "at": [9692, 91, -970], "name": "The Seventh Pay Packet", "yaw": 245}
+    {"kind": "cache", "look": "strongbox", "id": "low_shift_pay", "at": [9692, 91, -970], "name": "The Week’s Payroll", "yaw": 245},
+    {"kind": "door", "id": "low_shift_store_door", "at": [9690, 101, -1045.6], "yaw": 0, "name": "Lamp-keeper’s key", "opens": "key", "key": "low_shift_store_key", "look": "iron", "carried_by": [{"camp": "low_shift_lamps", "mob": 0}], "shut": "The lamp store is locked. Whoever took the lamps took the key as well", "says": "The lamp-keeper’s lock turns as if it had been oiled this morning."},
+    {"kind": "door", "id": "low_shift_office_door", "at": [9708, 88, -982], "yaw": 180, "name": "Pay office door", "look": "planks", "opens": "hand", "open": "Push the pay office door", "says": "Behind the door somebody stops counting.", "close": "Pull the pay office door to", "bar": {"side": "behind", "outside": "Kick the barred pay office door", "blows": 6}, "used_by": ["low_shift_gang"]},
+    {"kind": "secret", "is": "wall", "id": "low_shift_dry_wall", "at": [9742, 97, -1038], "yaw": 270, "clues": ["footprints", "clean_joint"], "distance_m": 8, "open": "Lean on the dry stones", "says": "The stones swing on a peg no longer than a finger.", "close": "Swing the dry stones back"},
+    {"kind": "secret", "is": "wall", "id": "low_shift_office_wall", "at": [9695, 91, -964], "yaw": 225, "clues": ["light", "scratches"], "distance_m": 7, "open": "Lean on the office wall", "says": "A patch of the office wall turns, and the draught puts out nobody’s lamp.", "close": "Swing the office wall to"},
+    {"kind": "secret", "is": "wall", "id": "low_shift_cook_wall", "at": [9595.4, 102, -1047], "yaw": 90, "clues": ["draught", "scratches"], "distance_m": 6, "open": "Lean on the back of the meal bin", "says": "The back of the meal bin was never part of the hill.", "close": "Push the meal bin’s back into place"},
+    {"kind": "mark", "id": "low_shift_seventh_bench", "at": [9756.4, 94, -1012.6], "on": "crate", "yaw": 310, "label": "Look at the little workbench", "name": "Eleven pay packets, unopened, in order of date · Each has a small lamp drawn on it in soot. Beside them lie copper wire, a wick, and somebody’s supper for tomorrow."},
+    {"kind": "mark", "id": "low_shift_ledger", "at": [9680.4, 91, -977.4], "on": "crate", "yaw": 60, "label": "Read the other payroll", "name": "The other payroll · Dross, foreman: everything. Thieves, oil-men, rat-minders: owed. Paid so far: nobody. Fines for asking: see overleaf."},
+    {"kind": "cache", "look": "crate", "id": "low_shift_lamp_crate", "at": [9693.2, 101, -1055], "name": "A Crate of Good Lamps", "yaw": 300},
+    {"kind": "cache", "look": "cask", "id": "low_shift_cooks_cask", "at": [9583.4, 102, -1032.4], "name": "The Cook’s Own Barrel", "yaw": 140},
+    {"kind": "cache", "look": "trunk", "id": "low_shift_savings", "at": [9757, 94, -1008], "name": "The Seventh Pay Packet", "yaw": 245}
+  ],
+  "people": [
+    {"person": "dorrin_tallow", "at": [9668, 103.5, -1059.6], "yaw_deg": 0, "levels": [3, 6]}
   ]
 }
