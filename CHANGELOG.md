@@ -11,6 +11,24 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Seven-Lamp Snib, a goblin who wears every lamp he ever took, and Old Lantern-Horn, a billy as tall as a horse with a lit lamp on his horns, who crosses the hills on some evenings.
 - For makers: `moves` in `looks/creatures.json` lets a model strike with certain shared moves only, and gives a licensed animal without blows of its own the shared ones.
 
+## 1.306 (2026-12-31)
+
+- For makers: the walk through a region also leads through mountains, up to 45 degrees where there is no easier ground (Aurora Peaks), and its rides are really on a horse.
+
+## 1.305 (2026-12-31)
+
+- Birds tell you things in the open land. Where they circle, something lies dead: a hunter's kill, or the losers of a fight. You see them from far off.
+- Now and then a pack is found at its kill, one of them with its head down in it.
+- Run through a wood or a meadow and birds burst out of it now and then. Groups nearby look that way and notice you from farther off, so walking is quieter. Birds that rise
+  where you are not tell you that somebody walks there.
+- Near Cinderwick the cartels' road guards sometimes fight robbers beside the road.
+- A wild boar that is killed falls over. It used to stay on its feet.
+- For makers: `birds` in a region's file, and [docs/overland/beasts.md](docs/overland/beasts.md).
+
+## 1.304 (2026-12-31)
+
+- For makers: `"lantern": true` in a camp's recipe (`data/areas/camps/<id>.json`) gives its first one a lantern that burns at night, like the guards on the roads.
+
 ## 1.303 (2026-12-31)
 
 - Most roads have guards now, all over the continent: the Valenport Guard, the Yeomanry, the Shire-Wardens, the Pineward Rangers, the Merchant Guild, the Iron-Tusk Clans, the Dawnwardens and eleven more walk their own roads in pairs, a few levels above the land beside it. The old patrols of five regions are part of this.

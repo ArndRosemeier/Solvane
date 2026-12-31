@@ -4,9 +4,11 @@
 //! moves them; this file tells it what the land is like (wood, meadow,
 //! water, town) and what time of day it is, and startles it when blows land.
 
+use crate::host::birds::Carrion;
 use crate::land::tree_cover;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
+use solvane_areas::life::SkyBird;
 use solvane_areas::Area;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -220,6 +222,19 @@ pub struct Ambient {
     land: MemoLand,
     critters: Critters,
     shallows: crate::shallows::Shallows,
+    carcasses: crate::carrion::Carcasses,
+}
+
+/// By night no bird circles but the bats of cave land.
+const BIRDS_FLY: f32 = 0.3;
+
+fn wheeler(bird: SkyBird) -> Wheeler {
+    match bird {
+        SkyBird::Crow => Wheeler::Crow,
+        SkyBird::Vulture => Wheeler::Vulture,
+        SkyBird::Gull => Wheeler::Gull,
+        SkyBird::Bat => Wheeler::Bat,
+    }
 }
 
 impl Ambient {
@@ -228,6 +243,7 @@ impl Ambient {
             shallows: crate::shallows::Shallows::new(&continent),
             land: MemoLand::new(CritterLand { area, continent }),
             critters: Critters::new(CritterSettings::default(), seed)?,
+            carcasses: Default::default(),
         })
     }
 
@@ -240,6 +256,27 @@ impl Ambient {
     /// butterflies near it take off.
     pub fn startle(&mut self, at: Vec3, radius_m: f32) {
         self.critters.startle(at, radius_m);
+    }
+
+    /// What there is to circle over, or to find lying there (`Host::carrion`). Before [`Self::update`].
+    pub fn carrion(&mut self, world: &mut World, focus: Vec3, hour: f32, carrion: &[Carrion]) -> EngineResult<()> {
+        let day = daylight(hour) > BIRDS_FLY;
+        let circles: Vec<BirdCircle> = (carrion.iter())
+            .filter(|c| day || c.bird == SkyBird::Bat)
+            .map(|c| BirdCircle {
+                at: Vec3::from_array(c.at),
+                kind: wheeler(c.bird),
+                count: c.count.into(),
+                since_s: if c.fresh { 0.0 } else { 90.0 },
+            })
+            .collect();
+        self.critters.set_circles(&circles)?;
+        self.carcasses.update(world, &self.land, carrion, focus)
+    }
+
+    /// Birds burst out of the trees or the grass at `at`, away from `threat` (`Event::BirdsRise`).
+    pub fn birds_rise(&mut self, at: Vec3, threat: Vec3, bird: SkyBird, count: u8) -> EngineResult<()> {
+        self.critters.flush(&self.land, at, threat, wheeler(bird), count.into())
     }
 
     /// Every frame: `focus` is the player's feet, `movers` everyone walking
