@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.147 (2026-12-31)
+
+- Nothing changes in the game. The check of quests knows the crews and nests of dungeons, so an errand may lead to one of them.
+
 ## 1.146 (2026-12-31)
 
 - The Ash Vault near Grom-Vash is a new dungeon in the old place. A tall red hall with a gallery round it holds the broken
