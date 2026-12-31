@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.358 (2026-12-31)
-
-- The drowned of Cinderwick also walk round the Slag Tooth, where the land is most dangerous: up to level 15.
-
 ## 1.357 (2026-12-31)
 
 - Round the start towns where the land is full, Cinderwick first of all, groups of different kinds change places with each other every few days. So another animal
