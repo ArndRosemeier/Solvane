@@ -195,7 +195,6 @@ fn whoever_lies_in_wait_springs_up_late_and_can_be_struck_first() {
     assert_eq!(up(&h), 0, "they wait");
     assert!(h.notices(who, &eyes, units[0], 1.8).0.is_some(), "their boots are seen");
     // The first blow is the visitor's.
-    h.fight.harm_from(Some(me), units[0], 1., solvane_rules::Cause::Status("test".into()));
     h.fight.aggro(units[0], me);
     run(&mut h, 0.4);
     let m = &h.mobs[&units[0]];
