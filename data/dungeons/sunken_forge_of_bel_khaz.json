@@ -40,7 +40,7 @@
     {"kind": "door", "id": "khaz_lock0", "opens": "hand", "look": "portcullis", "handle": {"at": [9931.4, 81, 60.4], "yaw": 90, "pull": "wheel"}, "at": [9934, 81, 62], "yaw": 90, "name": "Assay gate", "open": "Run cold water down the gate", "shut": "The gate is red hot and has swollen fast. The wheel beside it is marked with three wavy lines, and so is every bucket in the hall.", "says": "Cold water runs down the bars and leaves as steam. The gate shrinks a thumb’s width, and that is all it needed."},
     {"kind": "door", "id": "khaz_lock1", "at": [9942, 81, 62], "yaw": 90, "name": "assayer’s key", "key": "khaz_assay_key", "opens": "key", "carried_by": [{"camp": "khaz_pourers", "mob": 0}], "shut": "The assayer’s lock. One of the dead who pour the metal still has the key on their belt, and still pats it as they walk.", "says": "The key fits as if somebody had oiled the lock this morning."},
     {"kind": "secret", "is": "wall", "id": "khaz_winders_wall", "at": [9831.08, 116.0, -140.47], "yaw": 189, "clues": ["clean_joint", "draught"], "open": "Push the plate with no rivets", "says": "The plate swings in on oil that is six hundred years old and still good. Behind it something very large goes round."},
-    {"kind": "secret", "is": "wall", "id": "khaz_winders_foot", "at": [9817.14, 100.93, -91.98], "yaw": 37, "clues": ["footprints", "draught"], "open": "Lean on the ash-black wall", "says": "The wall gives. The footprints in the ash go up a stair, and none of them come back."},
+    {"kind": "secret", "is": "wall", "id": "khaz_winders_foot", "at": [9816.28, 101.14, -90.97], "yaw": 48, "clues": ["footprints", "draught"], "open": "Lean on the ash-black wall", "says": "The wall gives. The footprints in the ash go up a stair, and none of them come back."},
     {"kind": "secret", "is": "wall", "id": "khaz_lamp_wall", "at": [9837.0, 97.0, 12.0], "yaw": 180, "clues": ["light", "scratches"], "open": "Push the low stones", "says": "The stones were set by somebody small, or somebody in a hurry. There is light behind them."},
     {"kind": "secret", "is": "wall", "id": "khaz_crawl_wall", "at": [9881.25, 99.28, -97.35], "yaw": 235, "clues": ["draught", "scratches"], "open": "Pull the tin sheet aside", "says": "A sheet of tin, painted to look like rock by somebody who has never looked at rock."},
     {"kind": "secret", "is": "wall", "id": "khaz_crawl_foot", "at": [9904.65, 88.0, -23.72], "yaw": 351, "clues": ["footprints", "clean_joint"], "open": "Lean on the painted tin", "says": "The tin falls over with a noise like a kitchen. Somebody has written THIS WAY UP on the back."},
@@ -115,7 +115,7 @@
     {"id": "bell_stair", "kind": "tunnel", "points": [[9800, 52, 180], [9789, 52, 168], [9772, 64, 136], [9778, 64, 114]], "width_m": 6, "height_m": 5},
     {"id": "winders_room", "kind": "chamber", "at": [9834, 116, -122], "size": [9, 7, 8], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
     {"id": "winders_way", "kind": "tunnel", "points": [[9824, 116, -157], [9831, 116, -141], [9834, 116, -122]], "width_m": 4.2, "height_m": 4.8},
-    {"id": "winders_stair", "kind": "tunnel", "points": [[9834, 116, -122], [9820, 110.5, -117], [9816, 105.5, -104], [9816, 101.5, -93.5], [9819, 100, -89.5], [9826, 100, -84]], "width_m": 4.2, "height_m": 4.8},
+    {"id": "winders_stair", "kind": "tunnel", "points": [[9834, 116, -122], [9819, 110.9, -118], [9812, 106.4, -106], [9813.5, 102.3, -93.5], [9819, 100, -88.5], [9826, 100, -84]], "width_m": 4.2, "height_m": 4.8},
     {"id": "lamp_room", "kind": "chamber", "at": [9836, 97, 26], "size": [7, 5.5, 7], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
     {"id": "prentice_door", "kind": "tunnel", "points": [[9837, 97, -10], [9837, 97, 12], [9836, 97, 26]], "width_m": 4, "height_m": 4.6},
     {"id": "crawl", "kind": "tunnel", "points": [[9869, 100, -106], [9886, 99, -94], [9900, 96, -73], [9902, 94, -66], [9904, 94, -58]], "width_m": 4.2, "height_m": 4.6, "way": {"section": "round"}},
@@ -123,7 +123,7 @@
     {"id": "crawl_down", "kind": "tunnel", "points": [[9904, 94, -58], [9908, 91, -42], [9905, 88, -26], [9901, 88, 0]], "width_m": 4.2, "height_m": 4.6, "way": {"section": "round"}},
     {"id": "tailrace", "kind": "tunnel", "points": [[9704, 108, -77], [9690, 104, -70], [9678, 100, -63], [9668, 100, -58]], "width_m": 4.2, "height_m": 4.8},
     {"id": "cooling_pool", "kind": "chamber", "at": [9668, 100, -58], "size": [10, 8, 9], "pillars": [], "form": {"plan": "octagon", "roof": "dome"}},
-    {"id": "cooling_basin", "kind": "chamber", "at": [9664, 98.9, -53], "size": [3.2, 4, 3.2], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+    {"id": "cooling_basin", "kind": "chamber", "at": [9664, 98.9, -53], "size": [3.2, 5, 3.2], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
     {"id": "overflow", "kind": "tunnel", "points": [[9668, 100, -58], [9668, 100, -68], [9668, 97.5, -82], [9684, 97, -104], [9705, 97, -114], [9726, 97, -115]], "width_m": 4.2, "height_m": 4.8},
     {"id": "customers_room", "kind": "chamber", "at": [9957, 39, 152], "size": [6.5, 5.5, 6.5], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
     {"id": "customers_door", "kind": "tunnel", "points": [[9907, 39, 158], [9940, 39, 152], [9957, 39, 152]], "width_m": 4.2, "height_m": 4.8},
@@ -134,7 +134,7 @@
     {"id": "flue_ladle", "kind": "tunnel", "points": [[9892, 84.5, 35], [9876, 84.5, 38]], "width_m": 4, "height_m": 4.6},
     {"id": "flue_ramp", "kind": "tunnel", "points": [[9788.5, 69, 74.5], [9772, 69, 66]], "width_m": 4, "height_m": 4.6},
     {"id": "flue_bucket", "kind": "tunnel", "points": [[9822, 58.5, 100.5], [9815, 58.5, 84]], "width_m": 4, "height_m": 4.6},
-    {"id": "flue_hammer", "kind": "tunnel", "points": [[9885, 46, 113], [9886, 46, 96]], "width_m": 4, "height_m": 4.6}
+    {"id": "flue_hammer", "kind": "tunnel", "points": [[9885, 46.1, 107], [9886, 46.1, 96]], "width_m": 4, "height_m": 4.6}
   ],
   "people": [
     {"person": "dagna_stonelist", "at": [9739, 104, -51], "yaw_deg": 160, "levels": [18, 30]}

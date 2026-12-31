@@ -99,13 +99,17 @@ fn winders(k: &mut Works) -> EngineResult<()> {
         hoop(&mut m.bronze, top, Y, Z, 0.15, 0.08, brass())?;
         m.stops.push((top - Y * AXLE_M * 0.5, Vec3::new(0.15, AXLE_M * 0.5, 0.7)));
     }
+    beam(&mut m.enamel, hub - X * 2.1 + Y * 1.5, hub + X * 2.1 + Y * 1.5, 0.2, dimmed(oak(), 0.9))?;
+    for s in BOTH {
+        beam(&mut m.enamel, hub + X * s * 1.92 + Y * 0.12, hub + X * s * 1.92 + Y * 1.42, 0.17, oak())?;
+    }
     // The wire goes up through the roof, to where the hoist hangs.
     let roof = roof_over(&room, hub.x, hub.z + 0.84);
     cord(&mut m.cloth, hub + Z * 0.86, Vec3::new(hub.x + 0.3, roof + 0.4, hub.z + 0.86), [0., 0.055], rgb(92, 88, 88))?;
     // Ash trodden into two rings, one for each of them.
     for s in BOTH {
         let mid = hub + X * s * 2.75 - Z * 0.9 - Y * AXLE_M;
-        drift(&mut m.cloth, mid - Y * 0.03, [0.7, 0.85], 0.07, 71, [rgb(70, 64, 62), rgb(48, 44, 44)])?;
+        drift(&mut m.cloth, mid - Y * 0.03, [0.7, 0.85], 0.07, 71, [rgb(158, 148, 140), rgb(104, 96, 92)])?;
     }
     if let Some(foot) = room.floor(Vec3::new(-5.6, 0., 4.8)) {
         coil(&mut m, foot, 0.7, 5)?;
@@ -235,7 +239,11 @@ fn customer(k: &mut Works) -> EngineResult<()> {
     }
     m.stops.push((at + Y * 0.6, Vec3::new(0.7, 0.6, 0.85)));
     m.stops.push((at + X * 0.68 + Y * 1.75, Vec3::new(0.18, 1.5, 0.66)));
-    open_hand(&mut m.lens, at + Vec3::new(0.5, 2.45, 0.))?;
+    open_hand(&mut m.lens, at + Vec3::new(0.68, 3.2, 0.))?;
+    // A carpet, for the feet of somebody who has never stood on it.
+    for (half, up, tint) in [([1.75, 1.35], 0.012, rgb(96, 34, 34)), ([1.55, 1.15], 0.02, rgb(150, 112, 74)), ([1.45, 1.05], 0.028, rgb(112, 40, 38))] {
+        add_turned_box(&mut m.cloth, at + Vec3::new(-1.35, up, -0.55), axes(0.), Vec3::new(half[0], up, half[1]), tint)?;
+    }
     // Two cups on a low table. One is a dwarf's, and empty.
     let side = room.floor(Vec3::new(2.7, 0., -2.4)).ok_or_else(|| bad("the cups have no floor"))?;
     bench(&mut m, side, X, [0.62, 0.36], &mut k.rng)?;
@@ -249,7 +257,7 @@ fn customer(k: &mut Works) -> EngineResult<()> {
     k.lay(m, vec![room.place()])
 }
 
-/// An open hand of brass on the back of the chair, its palm to -x.
+/// An open hand of brass on top of the chair's back, its palm to -x.
 fn open_hand(m: &mut Mesh, wrist: Vec3) -> EngineResult<()> {
     let mut lay = |a: [f32; 2], b: [f32; 2], wide: f32| {
         let at = |p: [f32; 2]| wrist + Vec3::new(0., p[1], p[0]);

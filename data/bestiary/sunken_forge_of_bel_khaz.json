@@ -9,7 +9,7 @@
     "zone": "the_ironspine_highlands"
   },
   "creatures": [
-    {"id": "steam_sapper", "name": "Goblin steam-sapper", "family": "humanoid_caster", "levels": [20, 27], "rank": "standard", "where": ["sunken_forge_of_bel_khaz"]},
+    {"id": "steam_sapper", "name": "Goblin steam-sapper", "family": "humanoid", "levels": [20, 27], "rank": "standard", "where": ["sunken_forge_of_bel_khaz"], "trade": "firebrand", "note": "Lamp oil first, then a spark. It has blown up better doors than you."},
     {"id": "bel_khaz_dead", "name": "Ash-charred dwarven dead", "family": "skeleton", "levels": [24, 30], "rank": "veteran", "where": ["sunken_forge_of_bel_khaz"]},
     {"id": "khaz_whistler", "name": "Goblin steam-whistler", "family": "humanoid", "trade": "lookout", "levels": [18, 25], "rank": "standard", "where": ["sunken_forge_of_bel_khaz"]},
     {"id": "khaz_plate_bearer", "name": "Goblin plate-bearer", "family": "humanoid", "trade": "shield_bearer", "levels": [18, 25], "rank": "standard", "where": ["sunken_forge_of_bel_khaz"], "note": "Carries a furnace door, and hides behind it."},
