@@ -143,6 +143,12 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("water_trough", "pockets/prop_water_trough.glb"),
     ("fallen_column_drum", "pockets/prop_fallen_column_drum.glb"),
     ("broken_capital", "pockets/prop_broken_capital.glb"),
+    ("moot_table", "pockets/prop_moot_table.glb"),
+    ("scarecrow_feather", "pockets/prop_scarecrow_feather.glb"),
+    ("scarecrow_sleeper", "pockets/prop_scarecrow_sleeper.glb"),
+    ("scarecrow_listener", "pockets/prop_scarecrow_listener.glb"),
+    ("great_tun", "pockets/prop_great_tun.glb"),
+    ("tun_lid", "pockets/prop_tun_lid.glb"),
     ("clan_well", "pockets/prop_clan_well.glb"),
     ("shaft_lid", "pockets/prop_shaft_lid.glb"),
     ("shaft_open", "pockets/prop_shaft_open.glb"),
@@ -457,6 +463,7 @@ pub struct PocketAssets {
     charred_stump: Vec<PreparedLod>,
     rot_snag: Vec<PreparedLod>,
     dark_canopy_tree: Vec<PreparedLod>,
+    old_oak: Vec<PreparedLod>,
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
     star_glass_snag: Vec<PreparedLod>,
@@ -471,6 +478,22 @@ pub struct PocketAssets {
     sheared_ring_terrace_blocks: PreparedMesh,
     sheared_ring_terrace_flags: PreparedMesh,
     sheared_ring_terrace_ledge: Vec<(PreparedMesh, f32)>,
+}
+
+fn pine_deadwood() -> EngineResult<(Vec<PreparedLod>, Vec<PreparedLod>)> {
+    let logs = build_all(&[20u32, 21], |&k| log_model(TreeSpecies::Pine, k))?;
+    let stumps = build_all(&[20u32, 21], |&k| stump_model(TreeSpecies::Pine, k))?;
+    Ok((
+        logs.into_iter().map(|t| prepare_tree_lod(t, 45.0, 120.0, 320.0)).collect(),
+        stumps.into_iter().map(|t| prepare_tree_lod(t, 40.0, 100.0, 260.0)).collect(),
+    ))
+}
+
+/// One broad oak alone in a field: mossy, in full leaf.
+fn field_oaks() -> EngineResult<Vec<PreparedLod>> {
+    let decay = Decay { moss: 0.5, lichen: 0.5, ..Decay::default() };
+    let oaks = build_all(&[65u32, 52], |&v| tree_model_decayed(TreeSpecies::Oak, v, &decay))?;
+    Ok(oaks.into_iter().map(|t| prepare_tree_lod(t, 80.0, 200.0, 600.0)).collect())
 }
 
 impl PocketAssets {
@@ -598,15 +621,7 @@ impl PocketAssets {
         }
 
         // 4. Engine procedural vegetation & decayed/charred deadwood families.
-        let pine_log = build_all(&[20u32, 21], |&k| log_model(TreeSpecies::Pine, k))?
-            .into_iter()
-            .map(|t| prepare_tree_lod(t, 45.0, 120.0, 320.0))
-            .collect();
-
-        let pine_stump = build_all(&[20u32, 21], |&k| stump_model(TreeSpecies::Pine, k))?
-            .into_iter()
-            .map(|t| prepare_tree_lod(t, 40.0, 100.0, 260.0))
-            .collect();
+        let (pine_log, pine_stump) = pine_deadwood()?;
 
         // Cinder Swath: Engine 0.294 full-black alligator-charred standing snags
         // (`char_m >= 2.5` selects `CHAR_BARK_STRIP = 14`), plus scorched-crown
@@ -767,6 +782,7 @@ impl PocketAssets {
             charred_stump,
             rot_snag,
             dark_canopy_tree,
+            old_oak: field_oaks()?,
             mossy_log,
             mossy_stump,
             star_glass_snag,
@@ -808,6 +824,7 @@ impl PocketAssets {
             "charred_stump" => &self.charred_stump,
             "rot_snag" => &self.rot_snag,
             "dark_canopy_tree" => &self.dark_canopy_tree,
+            "old_oak" => &self.old_oak,
             "mossy_log" => &self.mossy_log,
             "mossy_stump" => &self.mossy_stump,
             "star_glass_snag" => &self.star_glass_snag,
@@ -1908,6 +1925,7 @@ pub const LOD_FAMILIES: &[&str] = &[
     "charred_stump",
     "rot_snag",
     "dark_canopy_tree",
+    "old_oak",
     "mossy_log",
     "mossy_stump",
     "star_glass_snag",
