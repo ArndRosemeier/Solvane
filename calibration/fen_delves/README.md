@@ -13,12 +13,18 @@ Drawn from the words alone before anything was built (`meta/muse-image-2`, 2026-
 - `concept/sink_shaft.webp`: "looking down from a ledge in a vast round sinkhole in a fen: black slick mudstone walls with bands of grey clay and bog oak trunks sticking out, a narrow ledge path spiralling down along the wall, thin waterfalls pouring over the rim, mist at the bottom, pale marsh lights, overcast light from above"
 - `concept/sink_dome.webp`: "flooded dome cave under a black lake: ribs of dark wet mudstone, dozens of drifting glowing blue-green jellyfish lighting still black water, a causeway of sunken bog oak trunks, a troll's heap of drowned boats and bones on an island"
 
+For the Sink's second making (2026-12-31, the same model and the same opening, asked for in these words in short):
+
+- `concept/sink_mud_floor.webp`: the shaft's floor, black glossy mud on both sides of a winding firm path, pale tall reeds along its edge, small blue lights hanging over the mud
+- `concept/sink_mud_dome.webp`: the dome with blue jellies, boat ribs in rows, mud before the causeway, a troll woman with a boat hook
+
 What they taught:
 
 - The street is a slot: fronts lean in from both sides, water runs along their feet, the lid is close overhead, and the only colour is the green in the windows.
 - The chapel is seen from its roof up. The bell lies where one can walk to it.
 - The sinkhole is read from a ledge: bands of mud going round, black trunks sticking out across them, the floor lost in mist.
 - The dome is lit by what lives in it. A causeway of trunks leads the eye to the heap of boats.
+- The way is read from the reeds: light straw against black, in a line that bends. The mud mirrors the lights over it.
 
 ## References and frames
 
@@ -30,3 +36,4 @@ What they asked for, and what was done:
 - `vane_drowned_street`: wetter cobbles with the candles in them; the shapes and colours were right. The floor set is damp already, so nothing more was done.
 - `vane_chapel_side`: a round window with more whole panes. The window keeps its holes: the hall has been under water.
 - `sink_rim`: the shaft read as bands going round it. The first frames were lost in dust: a deep shaft now holds no more of it than a room does, the hole lights the walls as well as the floor, and the air of the place is thinner.
+- `sink_clay_mud` (2026-12-31): the frame was nearly there. It asked for wetter trodden earth before the mud. An earlier frame had taught more: the reeds were thin and green and the mud a flat black hole. They stand thick and pale now, and the mud mirrors what hangs over it.

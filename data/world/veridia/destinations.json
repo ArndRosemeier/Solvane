@@ -120,7 +120,7 @@
     { "id": "flooded_dig_gate", "name": "Mirelle’s Flooded Dig, the sea gate (Foreman Two Hundred and Eleven)", "group": "dungeons", "where": {"camp": "dig_foreman", "back_m": 9} },
     { "id": "pyre_catacombs", "name": "Pyre-Field Catacombs, before the smoke stair", "group": "dungeons", "where": {"entrance": "pyre_field_catacombs"} },
     { "id": "pyre_catacombs_shelves", "name": "Pyre-Field Catacombs, the shelves", "group": "dungeons", "where": {"camp": "pyre_shelves", "back_m": 4} },
-    { "id": "pyre_catacombs_grieve", "name": "Pyre-Field Catacombs, the burned nave (Sexton Grieve)", "group": "dungeons", "where": {"camp": "pyre_grieve", "back_m": 9} },
+    { "id": "pyre_catacombs_grieve", "name": "Pyre-Field Catacombs, the graves (Sexton Grieve)", "group": "dungeons", "where": {"camp": "pyre_grieve", "back_m": 9} },
     {"id": "saltwick_cut", "name": "Saltwick Cut, above the cut", "group": "dungeons", "where": {"at": [-2064, -511], "y": 29, "yaw_deg": 47}},
     {"id": "amber_weir_cistern", "name": "Weir-Sluice Cistern, before the arch", "group": "dungeons", "where": {"entrance": "amber_weir_cistern"}},
     {"id": "bellkeepers_rest", "name": "Bellkeeper’s Rest, before the arch", "group": "dungeons", "where": {"at": [-2293, 45], "y": 22.2, "yaw_deg": 45}},

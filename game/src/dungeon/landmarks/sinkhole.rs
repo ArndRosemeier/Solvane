@@ -337,7 +337,8 @@ fn reed_boat(m: &mut Casting, at: Vec3, yaw: f32, long: f32, rng: &mut Rng) -> E
         });
         root(&mut m.enamel, band, 0., rgb(104, 84, 60))?;
     }
-    let bed = at + Y * (r * 2.);
+    // High enough to be seen over its side.
+    let bed = at + Y * (r * 2. + deep * 0.5);
     let g = long * 0.075;
     turned(&mut m.light, bed, [(0., g * 0.6, 0.), (g * 0.5, g * 1.2, 0.), (g * 1.1, g, 0.), (g * 1.5, g * 0.4, 0.), (g * 1.6, 0.002, 0.)], 12, dimmed(jelly(), 0.55))?;
     m.lamps.push((bed + Y * (0.25 + long * 0.2), jelly(), 0.35 + 0.4 * long, 2.2 + long));

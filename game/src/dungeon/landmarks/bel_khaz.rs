@@ -45,7 +45,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
 }
 
 /// A dwarf's bench: two slabs of stone and three planks, its top 0.8 m over `at`.
-fn bench(m: &mut Casting, at: Vec3, along: Vec3, half: [f32; 2], rng: &mut Rng) -> EngineResult<()> {
+pub(super) fn bench(m: &mut Casting, at: Vec3, along: Vec3, half: [f32; 2], rng: &mut Rng) -> EngineResult<()> {
     let deep = along.cross(Y);
     for s in BOTH {
         block(&mut m.stone, at + along * s * half[0] * 0.72 + Y * 0.34, [along, Y, along.cross(Y)], Vec3::new(0.13, 0.42, half[1] * 0.86), basalt(), SPLIT, rng)?;
