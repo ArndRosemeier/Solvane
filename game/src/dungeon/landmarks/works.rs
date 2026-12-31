@@ -101,6 +101,11 @@ impl<'a> Works<'a> {
         m.publish(places, self.batches, self.lamps, self.solids)
     }
 
+    /// [`Self::lay`] for a casting made in the world's metres: it gets its place at `at`.
+    pub fn lay_round(&mut self, m: Casting, at: Vec3) -> EngineResult<()> {
+        self.lay(m.made_round(at)?, vec![Place::new(at.x, at.y, at.z)])
+    }
+
     /// A mesh with a surface of its own that nobody walks into.
     pub fn show(&mut self, mesh: Mesh, places: Vec<Place>) {
         if mesh.face_count() > 0 && !places.is_empty() {

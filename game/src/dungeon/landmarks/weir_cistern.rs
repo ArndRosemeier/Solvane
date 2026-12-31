@@ -106,7 +106,8 @@ fn haul_way(k: &mut Works) -> EngineResult<()> {
             }
         }
     }
-    k.lay(m, vec![Place::new(0., 0., 0.)])
+    let middle = k.room("room_0")?.mid;
+    k.lay_round(m, middle)
 }
 
 /// Cut stones laid up `n` long, `high` high and two deep, the top row not full.
