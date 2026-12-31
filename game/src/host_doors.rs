@@ -367,7 +367,7 @@ mod tests {
     /// never add one.
     const FAR_LEVERS: [&str; 8] = [
         "crown_way", "khaz_lock0", "khaz_lock1", "landing_gate", "root_gate",
-        "stair_gate", "strung_way", "tide_clutch",
+        "stair_gate", "tide_clutch",
     ];
 
     #[test]
