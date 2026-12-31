@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.259 (2026-12-31)
+
+- The Ziggurat of the Shattered Fang, fairer alone: priestesses of veteran strength no longer stand on the
+  main climb, only in the shale and on the north ascent, and both can be gone round. Young singers and guards have their places.
+
 ## 1.258 (2026-12-31)
 
 **The Sky-Roost of Vaelryx made anew (level 52 to 60, at the Last Table Star-Circle in the Frozen Crown, 2.2 km north of Kraghold).** Drakes sit on the crags over the two open bridges and sweep down on whoever is on them. First comes the shadow, then the frost. Shoot one off its perch and its bridge is quiet.
