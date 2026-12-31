@@ -3,15 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Boiler Sink, west of Salvage Beach, is made anew. The rats, the sparks and the pit boss now live round a great boiler that
-  somebody has lit again, in a hall of its own with several ways round. The boiler blows off steam through brass valves in the
-  floor: it hisses first, and then it burns whoever stands there, them as well as you. There is a mother of rats in the
-  warmest corner, a counting house behind a door, and two rooms that nobody shows you. Boro's errand and the Second Stroke
-  are where they were.
-- Steam is there for every other dungeon too. An enemy who dies in it while he fights you is your kill, with its loot.
-
 ## 1.150 (2026-12-31)
 
 - The ale thieves under the Cinderwick inn have made themselves at home: a laid table, beds, rugs by the stove, more casks and
