@@ -452,10 +452,12 @@ S("nest/stirs_nest", "dry twigs and bones rustling and crackling in a big animal
 S("nest/stirs_sac", "something alive squirming inside a big wet leathery egg sac, soft sticky stretching and faint clicking, growing stronger", 2, cap=3.4, level=-24, tail_db=-50.0)
 S("nest/stirs_bones", "a heap of dry old bones starting to tremble and rattle on a stone floor, slowly at first, then faster", 2, cap=3.4, level=-24, tail_db=-50.0)
 S("nest/stirs_wall", "loose stones trembling and rattling in a mine wall while something digs behind it, muffled scraping, grit and pebbles trickling down, growing stronger", 3, cap=4.0, level=-22, tail_db=-50.0)
+S("nest/stirs_boat", "somebody knocking and pushing from inside a heavy closed wooden coffin in a stone tomb, three dull hollow thumps, the thick oak lid jumping and scraping", 2, cap=3.0, level=-22, tail_db=-50.0)
 S("nest/opens_nest", "a big nest of dry twigs torn open from inside, one sharp crackling burst", 2, cap=1.6, level=-20)
 S("nest/opens_sac", "a big wet egg sac bursting open once, a thick sticky tearing splat", 2, cap=1.6, level=-20)
 S("nest/opens_bones", "a skeleton pulling itself up out of a heap of bones, bones clattering and snapping into place", 2, cap=2.0, level=-20)
 S("nest/opens_wall", "a wall of loose rock bursting open in a mine, one hard crash, heavy stones tumbling over a stone floor, then grit trickling down", 3, cap=3.2, level=-16, tail_db=-48.0)
+S("nest/opens_boat", "a heavy oak coffin lid sliding off and falling against the wooden side with a hollow thud, wood grinding on wood", 2, cap=2.4, level=-18)
 
 LOOP("ambience/lava", "molten lava creeping close by, thick slow glugging and the crackle and brittle tinkle of cooling crust", 1, level=-27.0)
 LOOP("ambience/volcano", "the deep steady rumble and roaring breath of an open volcano crater", 2, level=-27.0)
