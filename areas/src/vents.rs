@@ -25,6 +25,8 @@ pub enum VentOf {
     Melt,
     /// White steam: out of an iron valve in a dungeon, out of a cone of sinter in the open.
     Steam,
+    /// Foul gas out of a crack in the ground, in the open: it creeps out low and lies there.
+    Gas,
     /// A puffball that swells, bursts and blinds whoever stands in its dust (`ai.json` `vents.dust`).
     Dust,
     /// Wind over open ground: it carries people along and hurts nobody.
@@ -84,6 +86,7 @@ impl Blow {
         let (kind, high) = match self.of {
             VentOf::Melt => (HazardKind::ThermalFissure, 2.6),
             VentOf::Steam => (HazardKind::Steam, 2.6),
+            VentOf::Gas => (HazardKind::Gas, 2.),
             VentOf::Dust => (HazardKind::Dust, 2.6),
             VentOf::Censer => (HazardKind::Censer, 2.6),
             VentOf::Gust => (HazardKind::Gust, 4.),
@@ -124,7 +127,7 @@ pub struct OpenVent {
     pub place: String,
     #[serde(default)]
     pub offset_m: P2,
-    /// `steam`, `melt`, `dust` or `gust`.
+    /// `steam`, `melt`, `gas`, `dust` or `gust`.
     pub of: VentOf,
     pub radius: f32,
     /// From one blow to the next, s. It hisses for a quarter of it first.
@@ -162,13 +165,13 @@ impl OpenVent {
 
     /// What is wrong with it as it is written.
     fn fault(&self, map: &WorldMap) -> Option<&'static str> {
-        let open = matches!(self.of, VentOf::Steam | VentOf::Melt | VentOf::Dust | VentOf::Gust);
+        let open = matches!(self.of, VentOf::Steam | VentOf::Melt | VentOf::Gas | VentOf::Dust | VentOf::Gust);
         if self.id.trim().is_empty() {
             Some("a vent needs an id")
         } else if self.at(map).is_none() {
             Some("the map has no such place")
         } else if !open {
-            Some("under the open sky blow steam, melt, dust and gust")
+            Some("under the open sky blow steam, melt, gas, dust and gust")
         } else if self.period < OPEN_PERIOD_S {
             Some("period 8 s or more")
         } else if self.blow().zone("", "", [0.; 3], [0.; 3]).is_none() {

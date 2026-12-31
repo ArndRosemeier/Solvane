@@ -1,0 +1,22 @@
+{
+  "note": "Between the post road and the poachers' hides.",
+  "homes": {
+    "wood_edge": 1.0,
+    "meadow": 0.8,
+    "glade": 0.6,
+    "wood": 0.3
+  },
+  "avoids": {
+    "town": 260,
+    "road": 30
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 760,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

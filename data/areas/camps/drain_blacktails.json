@@ -1,0 +1,29 @@
+{
+  "note": "Bigger rats that come up out of the drains when it is dark.",
+  "id": "drain_blacktails",
+  "name": "Black-tail rats",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 1.6
+  },
+  "mobs": [
+    {
+      "creature": "black_tail_rat",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

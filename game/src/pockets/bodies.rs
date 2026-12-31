@@ -10,7 +10,7 @@ use engine::prelude::*;
 use std::collections::BTreeMap;
 
 /// Greens made here give way like those that come from files.
-const GREENS: [&str; 2] = ["fern", "reed"];
+const GREENS: [&str; 4] = ["fern", "reed", "sagebrush", "spinifex"];
 
 /// The rock families; the others of `FAMILIES` are wood.
 const ROCKS: [&str; 7] = [

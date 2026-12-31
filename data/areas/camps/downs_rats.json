@@ -1,7 +1,7 @@
 {
-  "note": "Black-tail rats up from the drains at night.",
-  "id": "black_tail_rats",
-  "name": "Black-tail rats",
+  "note": "Two rats at a spring or in a broken wall of the downs. The big packs are in the towns' ditches.",
+  "id": "downs_rats",
+  "name": "Rats",
   "patrol": {
     "legs": [
       2,
@@ -12,17 +12,17 @@
       45
     ],
     "pause_s": [
-      8,
-      20
+      6,
+      16
     ],
     "file_m": 1.6
   },
   "mobs": [
     {
-      "creature": "black_tail_rat",
+      "creature": "wharf_rat",
       "count": [
         2,
-        4
+        2
       ]
     }
   ]

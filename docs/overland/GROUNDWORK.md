@@ -98,23 +98,16 @@ they leave behind lies in the empty place. A place's own people stay while a que
 - Not built: a camp with tents of its own that is not on the map (`own` works for one that is), a banner, birds over a place.
 - Pictures of every sign without the game: `game/examples/held_signs.rs`. Nobody has played it yet.
 
-## E. Weather, night and vents
+## E. Weather, night and vents: built
 
-The first slice is there: [WEATHER.md](WEATHER.md) says what exists and how to use it. Still open: camp fires and guards' lights seen from
-afar, hot springs, gas and waves as vents, and nobody has played it yet.
+[How it plays and how to use it](WEATHER.md): the weather counts in the rules, thick fog can be seen and brings who comes with it, lights in the dark are noticed from afar, and steam,
+gas, melt, dust and gusts blow under the open sky and hurt enemies too. Nobody has played it yet, only pictures were looked at. For your region:
 
-- The weather is worked out from the clock and the place alone (`evaluate_at` in `game/src/weather.rs`), but only the picture uses it. Give
-  the host the same answer, `Host::weather_at(pos)`, the same for guests and with the cheat menu's override.
-- **Senses:** fog and heavy rain shorten the distance at which enemies notice somebody and at which players notice enemies (first proposal: thick fog
-  0.6, heavy rain 0.75, snowfall 0.8). In rain a noise carries less far. Under a roof and below ground nothing changes.
-- **Times:** `active` knows day, night, dawn and dusk. Add `fog`, `rain`, `storm`, `clear`, `snow`, alone and with an hour. Who comes with the
-  fog appears far enough away and leaves when it lifts, never in front of somebody's eyes. First example: the mist wraiths near Cinderwick.
-- **Light in the dark:** a lantern, a camp's fire and a guard's light are seen from far off by players. An enemy notices a lit player earlier
-  at night (`light.lit_mult` in `ai.json` is 1.0 because of the dungeons: give the open land its own value).
-- **Vents under the open sky:** steam, hot springs, gas, a gust on a cliff, waves over a causeway. The vents of the dungeons
-  ([steam](../dungeons/steam.md)) as a field of the region file: on their own beat, seen before they come, and they hit enemies too. First example:
-  Penny Springs.
-- Tell order A when it rains hard enough to wash tracks away.
+1. Say in `weather.json` how thick its fog gets (`fog_bank`) and whether it snows there. Fog stays a bank now and then, never the ordinary weather of a road.
+2. Give somebody `"active": ["fog"]`, `["storm"]` or `["night"]` who fits, two or three at most.
+3. Put `vents` where the ground explains them (hot springs, bogs, mines, cliffs), beside a way and never on it. The slow test named in WEATHER.md says what does not fit.
+
+Not built: a wave that washes over a causeway.
 
 ## F. Beasts, carcasses and birds: built
 
@@ -142,11 +135,14 @@ runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played 
   (slow) prints a map of your region's room for them and whether they find a way.
   Near Cinderwick they do from 9 of 12 places.
 
-**Still to build:** what flies over, two that meet and fight, what comes out of the ground or the water, and:
-
-- **Felt before seen:** built for the ground and the birds: `treads` in `data/sounds.json` (a creature's own step, `shakes_m`), one line per great beast. Small trees do not sway yet: Engine has one wind for all of them.
-- **The drake's shadow:** in lands with drakes a big one flies over from time to time and hunts. Its shadow comes first. Whoever stands under a tree, a
-  rock or a roof is left alone. `host_sweeps.rs` has a drake that sweeps over a bridge. Rare, and only where drakes live (near Cinderwick only round Slag Tooth).
+- **Two that meet and fight:** `"what": "fights"` with `who` and their `foes` (the same kind of list). They come from the two ends of one way and meet beside a player. Both are the player's enemies too, but whoever
+  strikes one of them down is let be by the other. Whoever is left walks on, wounded.
+- **What comes up:** `"what": "comes_up"`. The ground knocks for seven seconds, faster and faster, then it breaks through 70 to 140 m from a player and walks off across the land. For creatures that
+  live in the ground (`great_borer`, level 10 to 24). Out of the water nothing comes yet.
+- **Felt before seen:** `treads` in `data/sounds.json` (a creature's own step, `shakes_m`), one line per great beast. Small trees do not sway: Engine has one wind for all of them.
+- **What flies over:** built: `"what": "flies_over"`, one alone, whose look has an `aloft` clip (`great_drake` for any land of level 14 and up). Its shadow passes over
+  somebody first; it comes down, once, on whoever stays in the open for four seconds, and leaves alone whoever is in a wood, under a rock or a roof, or hidden. A single tree does not hide
+  anybody yet. `"round": {"place": "slag_tooth_roost", "m": 900}` keeps it to people near a place. Call it from the cheat menu ("Great beast").
 
 ## H. Measuring a walk
 
@@ -158,6 +154,5 @@ runners and patrols, and skirmishes (Cinderwick has one now). Nobody has played 
 - **`cargo run --release -p solvane_sim -- --region <region>`**: every class alone against every group that lives there.
 - The limits (`data/region_walk.json`) are first proposals. Nobody has compared a page with what a player feels on the same way.
 
-**Still to build:** pits, snares, steam vents and trails are not counted. Each needs one question to the host that `game/src/region_walk/walker.rs` can ask
-while somebody walks: what lies within so many metres, and can this player notice it (for a trail: from which cunning on). New enemies need nothing: whoever is
-a camp's is counted, big things that cross the wild and holders of places included.
+- **Counted by themselves:** every camp, so guards, holders of places, robbers in ambush and the big things that cross the wild; pits, snares and vents within 25 m of the way; trails.
+  Something of a new sort needs one question to the host in `game/src/region_walk/walker.rs` (`dangers`): what lies within so many metres, and from how far does this player notice it.

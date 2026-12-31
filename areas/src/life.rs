@@ -295,6 +295,39 @@ pub struct RingLine {
     /// When it is out (`places::TIMES`); default always.
     #[serde(default)]
     pub active: Option<Vec<String>>,
+    /// The recipe that has the same spot the other half of the day. The line
+    /// itself is then out by `day` or by `night` alone.
+    #[serde(default)]
+    pub in_turn: Option<String>,
+}
+
+impl RingLine {
+    /// Who may stand on its spot: the recipe and its hours, one or two in turn.
+    fn shifts(&self) -> Vec<(&String, Vec<String>)> {
+        let own = self.active.clone().unwrap_or_else(|| vec!["always".into()]);
+        let other = if own == ["day"] { "night" } else { "day" };
+        let next = self.in_turn.iter().map(|r| (r, vec![other.to_owned()]));
+        std::iter::once((&self.recipe, own)).chain(next).collect()
+    }
+
+    /// What is wrong with it: a recipe nobody wrote, odd numbers or hours.
+    fn faults(&self, town: &str, recipes: &BTreeMap<String, CampRecipe>) -> Vec<String> {
+        let mut why = vec![];
+        for (recipe, _) in self.shifts() {
+            if !recipes.contains_key(recipe) {
+                why.push(format!("no camp recipe {recipe}"));
+            }
+        }
+        if !(self.weight > 0.0) {
+            why.push(format!("{} weight > 0", self.recipe));
+        }
+        let half = self.active.as_ref().is_some_and(|a| *a == ["day"] || *a == ["night"]);
+        if self.in_turn.is_some() && !half {
+            why.push(format!("{} has its spots in turn, so its active is [\"day\"] or [\"night\"]", self.recipe));
+        }
+        why.extend(crate::places::time_faults(self.active.as_deref().unwrap_or_default()));
+        why.into_iter().map(|w| format!("starter_rings.json {town}: {w}")).collect()
+    }
 }
 
 impl RegionLife {
@@ -621,7 +654,7 @@ impl LifeData {
             rare_homes: BTreeMap::new(),
         };
         life.check(map)?;
-        great::check(&life.regions)?;
+        great::check(&life.regions, map)?;
         Ok(life)
     }
 
@@ -684,22 +717,7 @@ impl LifeData {
                 }
                 _ => story_why.push(format!("starter_rings.json: no settlement {town}")),
             }
-            for l in &ring.groups {
-                if !self.recipes.contains_key(&l.recipe) {
-                    story_why.push(format!(
-                        "starter_rings.json {town}: no camp recipe {}",
-                        l.recipe
-                    ));
-                }
-                if !(l.weight > 0.0) {
-                    story_why.push(format!(
-                        "starter_rings.json {town}: {} weight > 0",
-                        l.recipe
-                    ));
-                }
-                let times = crate::places::time_faults(l.active.as_deref().unwrap_or_default());
-                story_why.extend(times.into_iter().map(|f| format!("starter_rings.json {town}: {f}")));
-            }
+            story_why.extend(ring.groups.iter().flat_map(|l| l.faults(town, &self.recipes)));
             for r in &ring.roamers {
                 if !(r.out_s > 0.0 && r.every_s >= r.out_s) {
                     story_why.push(format!(
@@ -1740,7 +1758,7 @@ impl StartRing<'_> {
                     .groups
                     .iter()
                     .filter(|l| {
-                        life.recipes[&l.recipe].mobs.iter().all(|m| {
+                        l.shifts().iter().flat_map(|(r, _)| &life.recipes[*r].mobs).all(|m| {
                             levels(&m.creature).is_some_and(|[lo, hi]| lo <= lvl && lvl <= hi)
                         })
                     })
@@ -1757,32 +1775,36 @@ impl StartRing<'_> {
                         pick < 0.0
                     })
                     .unwrap_or(fit.last().expect("not empty"));
-                let recipe = &life.recipes[&line.recipe];
                 let h = hash3(tseed, bi as i64, si as i64);
-                let Some(mut c) = make(
-                    continent,
-                    field,
-                    recipe,
-                    region,
-                    ri,
-                    n,
-                    p,
-                    lvl,
-                    h,
-                    levels,
-                    Some(town),
-                    keep,
-                ) else {
-                    continue;
-                };
-                // Its walk stays near the ring (no wandering far past the
-                // rim) and on ground the gate reaches.
-                if c.patrol.as_ref().is_some_and(|(walk, _)| {
-                    walk.iter().any(|q| {
-                        let w = [c.at[0] + q[0], c.at[1] + q[1]];
-                        dist(w, place.at) > rim || !reach.reached(w)
+                // Everybody who has the spot in turn finds room on it, or nobody does:
+                // so those two get a few rounds to choose from.
+                let shifts = line.shifts();
+                let rounds = if shifts.len() > 1 { 8 } else { 1 };
+                let find = |k: usize, recipe: &String, active: &[String]| {
+                    (0..rounds).find_map(|round| {
+                        let nth = (k * rounds + round) as i64;
+                        let h = if nth == 0 { h } else { hash3(h, nth, 0x7A2) };
+                        let mut c = make(
+                            continent, field, &life.recipes[recipe], region, ri, n + k, p, lvl, h, levels,
+                            Some(town), keep,
+                        )?;
+                        // Its walk stays near the ring (no wandering far past the
+                        // rim) and on ground the gate reaches.
+                        let strays = c.patrol.as_ref().is_some_and(|(walk, _)| {
+                            walk.iter().any(|q| {
+                                let w = [c.at[0] + q[0], c.at[1] + q[1]];
+                                dist(w, place.at) > rim || !reach.reached(w)
+                            })
+                        });
+                        c.id = format!("{town}_start_{}", n + k);
+                        c.starter = true;
+                        c.active = active.to_vec();
+                        (!strays).then_some(c)
                     })
-                }) {
+                };
+                let camps: Vec<PlannedCamp> =
+                    shifts.iter().enumerate().filter_map(|(k, (recipe, active))| find(k, recipe, active)).collect();
+                if camps.len() <= usize::from(line.in_turn.is_some()) {
                     continue;
                 }
                 let size = if band.most <= 1 || rng.f32() < band.singles {
@@ -1790,15 +1812,14 @@ impl StartRing<'_> {
                 } else {
                     2 + (rng.f32() * (band.most - 1) as f32) as usize
                 };
-                c.mobs.truncate(size.min(band.most as usize).max(1));
-                for m in &mut c.mobs {
-                    m.level = lvl;
+                for mut c in camps {
+                    c.mobs.truncate(size.min(band.most as usize).max(1));
+                    for m in &mut c.mobs {
+                        m.level = lvl;
+                    }
+                    out.push(c);
+                    n += 1;
                 }
-                c.id = format!("{town}_start_{n}");
-                c.starter = true;
-                c.active = line.active.clone().unwrap_or_else(|| vec!["always".into()]);
-                out.push(c);
-                n += 1;
                 placed += 1;
             }
             if placed * 2 < band.count {

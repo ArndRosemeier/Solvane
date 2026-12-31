@@ -1,0 +1,28 @@
+{
+  "note": "A boar or a pair along the thickets of the Ember Terraces.",
+  "homes": {
+    "thicket": 1.0,
+    "copse": 0.8,
+    "hedge_island": 0.7,
+    "wood_edge": 0.6,
+    "fallen_giant": 0.5,
+    "meadow": 0.15,
+    "spring": 0.6,
+    "pond": 0.5
+  },
+  "water_m": 300,
+  "avoids": {
+    "town": 80,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 72,
+  "way": "herd",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88
+}

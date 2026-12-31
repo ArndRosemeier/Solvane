@@ -14,12 +14,19 @@ pub struct Weather {
     pub snow: bool,
 }
 
+/// Where the fog of `weather.json` begins to count, and where it is a bank. What the player sees of
+/// it is drawn by the same two numbers, so that nobody is hidden by a fog that is not there.
+const FOG: [f32; 2] = [0.3, 0.8];
+
+/// How thick the fog is (0..1) at this `fog` of `weather.json`.
+pub fn thickness(fog: f32) -> f32 {
+    ((fog - FOG[0]) / (FOG[1] - FOG[0])).clamp(0.0, 1.0)
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct WeatherSense {
-    /// Of the fog of `weather.json`: where it begins to count, and where it is a bank.
-    pub fog: [f32; 2],
-    /// Of its rain: from here on it rains, from here on it storms.
+    /// Of the rain of `weather.json`: from here on it rains, from here on it storms.
     pub rain_from: f32,
     pub storm_from: f32,
     /// How far everybody sees in thick fog, in a downpour and in heavy snowfall, of what they see else.
@@ -34,10 +41,6 @@ pub struct WeatherSense {
 }
 
 impl WeatherSense {
-    /// How thick the fog is (0..1) at this `fog` of `weather.json`.
-    pub fn thickness(&self, fog: f32) -> f32 {
-        ((fog - self.fog[0]) / (self.fog[1] - self.fog[0])).clamp(0.0, 1.0)
-    }
     /// How far one sees in it, of what one sees on a fair day. The worse of fog and rain counts.
     pub fn sight(&self, w: Weather) -> f32 {
         let falls = if w.snow { self.snow_sight } else { self.rain_sight };
@@ -74,8 +77,8 @@ impl WeatherSense {
         if shares.iter().any(|s| !(*s > 0.0 && *s <= 1.0)) {
             why.push("ai.json weather: sight and noise are shares above 0, at most 1".into());
         }
-        if !(self.fog[0] < self.fog[1] && 0.0 < self.rain_from && self.rain_from < self.storm_from) {
-            why.push("ai.json weather: fog from..to, rain_from below storm_from".into());
+        if !(0.0 < self.rain_from && self.rain_from < self.storm_from) {
+            why.push("ai.json weather: rain_from below storm_from".into());
         }
         why
     }
