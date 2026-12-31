@@ -1446,9 +1446,8 @@ impl SoundBook {
                     out.extend(self.ui.get("revive").map(|s| Cue::ui(s)));
                 }
             }
-            FightEvent::Disengaged { .. }
-            | FightEvent::CastStopped { .. }
-            | FightEvent::StatusOff { .. } => {}
+            // The rest makes no sound, or another one: ground through its timeline, a raised one by `Revived`.
+            _ => {}
         }
     }
 }

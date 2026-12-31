@@ -143,7 +143,7 @@ impl Host {
 
     fn pair_decides(&mut self, band: &mut Band, i: usize, now: f32) {
         let units = self.crew_units(band, Some(i));
-        let busy = |u: &UnitId| self.fight.unit(*u).engaged() || self.fight.unit(*u).charmed() || self.mobs[u].returning;
+        let busy = |u: &UnitId| self.fight.unit(*u).engaged() || self.fight.unit(*u).charmed() || self.mobs[u].returning || self.clash_walk(&self.mobs[u]).is_some();
         if units.is_empty() || units.iter().any(busy) || band.leaving.is_some() {
             return;
         }

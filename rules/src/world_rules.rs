@@ -721,6 +721,26 @@ pub struct SidesAi {
     /// A player this near one of their camps (m) is in the place, where it is
     /// no dungeon.
     pub place_m: f32,
+    pub clash: ClashAi,
+}
+
+/// How a few of each side meet on the ground between them.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ClashAi {
+    /// How many of each side come, where the place says nothing else.
+    pub size: usize,
+    /// So long after one (s, from and to) comes the next.
+    pub every_s: [f32; 2],
+    /// Nobody comes from farther off (m).
+    pub reach_m: f32,
+    /// Whoever has not fought by then (s) goes home.
+    pub lasts_s: f32,
+    /// How fast they come (m/s).
+    pub march_mps: f32,
+    /// How far apart the two parties stand, and the people of one (m).
+    pub apart_m: f32,
+    pub beside_m: f32,
 }
 
 // ---------------------------------------------------------------------------

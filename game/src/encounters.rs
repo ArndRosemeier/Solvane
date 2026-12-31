@@ -11,6 +11,7 @@ mod underways;
 
 pub use underways::UNDERWAYS_GUARD;
 
+use crate::host::sides::{Clash, SidePost};
 use serde::Deserialize;
 use solvane_base::flat::{self, Frame, Turn};
 use solvane_rules::world_rules::LifeAct;
@@ -38,6 +39,10 @@ pub struct MapEncounters {
     /// Two groups who live here and fight each other (host_sides.rs).
     #[serde(default)]
     pub sides: Option<[PlaceSide; 2]>,
+    /// The ground between their homes where a few of each meet and fight now
+    /// and then (host_clash.rs).
+    #[serde(default)]
+    pub clashes: Vec<Clash>,
     pub camps: Vec<Camp>,
     /// The crews of its dens. Their camps are among `camps` once the file is read.
     #[serde(default)]
@@ -77,8 +82,11 @@ impl MapEncounters {
     pub(crate) fn take_sides(mut self, place: &str) -> Result<Self, String> {
         self.settle_crews()?;
         let Some(sides) = &self.sides else {
-            return Ok(self);
+            return if self.clashes.is_empty() { Ok(self) } else { Err("`clashes` need two `sides`".into()) };
         };
+        if self.clashes.iter().any(|c| c.size.is_some_and(|n| !(1..=3).contains(&n))) {
+            return Err("one to three of each side come to a clash".into());
+        }
         let names = sides.each_ref().map(|s| s.name.clone());
         let may_lose = sides.each_ref().map(|s| s.may_lose);
         for (side, of) in sides.iter().enumerate() {
@@ -89,7 +97,7 @@ impl MapEncounters {
                 return Err(format!("{id} keeps apart from the fights of {}, but is none of theirs", of.name));
             }
             for id in &of.camps {
-                let post = crate::host::sides::SidePost { place: place.into(), names: names.clone(), may_lose, side, apart: of.apart.contains(id) };
+                let post = SidePost { place: place.into(), names: names.clone(), may_lose, clashes: self.clashes.clone(), side, apart: of.apart.contains(id) };
                 let mut found = false;
                 for camp in self.camps.iter_mut().filter(|c| c.id == *id || c.crew.as_ref().is_some_and(|p| p.crew == *id)) {
                     found = true;

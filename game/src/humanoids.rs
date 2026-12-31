@@ -84,11 +84,42 @@ pub struct HumanoidSpec {
     #[serde(default)]
     pub life_note: String,
     pub factions: BTreeMap<String, FactionLook>,
+    #[serde(default)]
+    pub trades_note: String,
+    /// What each trade of `mob_trades.json` looks like.
+    pub trades: BTreeMap<String, KindLook>,
+    /// Bestiary creature id -> the trade whose look it has ([`load`] puts them
+    /// into `creatures`).
+    ///
+    /// [`load`]: HumanoidSpec::load
+    in_trade: BTreeMap<String, String>,
     /// Bestiary creature id -> how it looks.
     pub creatures: BTreeMap<String, KindLook>,
 }
 
-/// The model id of a creature's `v`-th look.
+impl KindLook {
+    /// `id`'s garments go together and its weapons can be held.
+    fn check(&self, id: &str, items: &ItemLooks) -> Result<(), String> {
+        let e = |m: String| Err(format!("{FILE}: {m}"));
+        if self.wear.is_empty() || self.wear.iter().any(|w| w.is_empty()) {
+            return e(format!("{id}: every outfit needs garments"));
+        }
+        // They come through each other (docs/GARMENTS.md).
+        for (a, b) in [("mantle", "sh_plate"), ("robe", "br_leather")] {
+            let has = |w: &Vec<String>, g: &str| w.iter().any(|x| *x == format!("tailored/{g}"));
+            if self.wear.iter().any(|w| has(w, a) && has(w, b)) {
+                return e(format!("{id}: {a} or {b}, not both in one outfit"));
+            }
+        }
+        for w in [&self.main, &self.off].into_iter().flatten() {
+            if items.carried_model(w, 1).is_none() {
+                return e(format!("{id}: {w} is no held base or prop in looks/items.json"));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// A creature's or a named boss's faction: humanoid bosses (Captain Rook)
 /// are dressed by their faction like its rank and file.
 fn mob_faction(rules: &Rules, id: &str) -> Option<String> {
@@ -98,6 +129,7 @@ fn mob_faction(rules: &Rules, id: &str) -> Option<String> {
     }
 }
 
+/// The model id of a creature's `v`-th look.
 pub fn model_id(creature: &str, v: usize) -> String {
     format!("{creature}#{v}")
 }
@@ -105,7 +137,14 @@ pub fn model_id(creature: &str, v: usize) -> String {
 impl HumanoidSpec {
     pub fn load(data: &Path) -> Result<HumanoidSpec, String> {
         let path = data.join(FILE);
-        solvane_base::files::read_json(&path)
+        let mut spec: HumanoidSpec = solvane_base::files::read_json(&path)?;
+        for (id, trade) in &spec.in_trade {
+            let look = spec.trades.get(trade).ok_or_else(|| format!("{FILE}: {id}: no look for the trade `{trade}`"))?;
+            if spec.creatures.insert(id.clone(), look.clone()).is_some() {
+                return Err(format!("{FILE}: {id} has a look of its own and one of its trade"));
+            }
+        }
+        Ok(spec)
     }
 
     /// Every creature, faction, people and weapon named exists, and every
@@ -126,6 +165,7 @@ impl HumanoidSpec {
                 return e(format!("faction {id}: women is a share 0..1"));
             }
         }
+        self.check_trades(rules, items)?;
         for (id, k) in &self.creatures {
             if rules.creature(id).is_err() && rules.boss(id).is_err() {
                 return e(format!("{FILE}: unknown creature or boss `{id}`"));
@@ -136,26 +176,33 @@ impl HumanoidSpec {
             if !self.factions.contains_key(&f) {
                 return e(format!("{id}: faction {f} has no look here"));
             }
-            if k.wear.is_empty() || k.wear.iter().any(|w| w.is_empty()) {
-                return e(format!("{id}: every outfit needs garments"));
-            }
-            // They come through each other (docs/GARMENTS.md).
-            for (a, b) in [("mantle", "sh_plate"), ("robe", "br_leather")] {
-                let has = |w: &Vec<String>, g: &str| w.iter().any(|x| *x == format!("tailored/{g}"));
-                if k.wear.iter().any(|w| has(w, a) && has(w, b)) {
-                    return e(format!("{id}: {a} or {b}, not both in one outfit"));
-                }
-            }
+            k.check(id, items)?;
             // The weapon in its hand is the one in its loot.
             let arms = rules.arms_of(id);
             let shown = |b: &&str| [&k.main, &k.off].into_iter().flatten().any(|w| w == *b);
             if arms.len() != 1 || !arms.iter().all(|b| shown(&b)) {
                 return e(format!("{id}: loot.json arms gives it {arms:?}, which is not what it holds here"));
             }
-            for w in [&k.main, &k.off].into_iter().flatten() {
-                if items.carried_model(w, 1).is_none() {
-                    return e(format!("{id}: {w} is no held base or prop in looks/items.json"));
-                }
+        }
+        Ok(())
+    }
+
+    /// Every trade has a look, with the weapon in hand that it fights with,
+    /// and whoever wears it is of that trade.
+    fn check_trades(&self, rules: &Rules, items: &ItemLooks) -> Result<(), String> {
+        let e = |m: String| Err(format!("{FILE}: {m}"));
+        for t in &rules.mob_trades.trades {
+            let Some(k) = self.trades.get(&t.id) else {
+                return e(format!("no look for the trade {}", t.id));
+            };
+            k.check(&t.id, items)?;
+            if ![&k.main, &k.off].into_iter().flatten().any(|w| *w == t.arms) {
+                return e(format!("{}: mob_trades.json arms it with {}", t.id, t.arms));
+            }
+        }
+        for (id, trade) in &self.in_trade {
+            if rules.trade_of(id).is_none_or(|t| t.id != *trade) {
+                return e(format!("{id} is no {trade} in the bestiary"));
             }
         }
         Ok(())

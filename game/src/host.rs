@@ -53,6 +53,8 @@ mod factions;
 #[path = "host_jump.rs"]
 mod jump;
 pub use jump::Jump;
+#[path = "host_trades.rs"]
+mod host_trades;
 #[path = "host_fall.rs"]
 mod fall;
 #[path = "host_abilities.rs"]
@@ -2771,7 +2773,8 @@ impl Host {
         let stroll = if u.engaged() || u.charmed() {
             None
         } else {
-            (self.life_walk(m))
+            (self.clash_walk(m))
+                .or_else(|| self.life_walk(m))
                 .or_else(|| self.patrol_walk(m, speed))
                 .or_else(|| self.roam_walk(m))
                 .or_else(|| self.front_walk(m))
@@ -2817,7 +2820,7 @@ impl Host {
             _ if (running || self.routes.active(unit)) && d > 0.1 => flat::yaw_to(m.feet, want),
             Some(t) if u.engaged() => flat::yaw_to(m.feet, self.fight.unit(t).pos()),
             _ if d > 0.2 => flat::yaw_to(m.feet, want),
-            _ if !u.engaged() && !m.returning && !u.charmed() => m.home_yaw,
+            _ if !u.engaged() && !m.returning && !u.charmed() => self.clash_yaw(m).unwrap_or(m.home_yaw),
             _ => m.yaw_deg,
         };
         let yaw = face(m);
@@ -2873,6 +2876,7 @@ impl Host {
         self.hunt_tick();
         self.flight_tick();
         let pets = self.pet_feet();
+        self.look_ways();
         self.fight.step();
         self.keep_behind_gates();
         self.door_users_tick();
@@ -3072,6 +3076,7 @@ impl Host {
         for unit in gone_now {
             // The guests hear of a unit that is gone once more, not again.
             self.fight.clear_target(unit);
+            self.fight.bury(unit);
             self.mobs.set_gone(unit, true);
             self.emit(Event::MobGone { unit });
         }
@@ -3161,6 +3166,7 @@ impl Host {
                 }
                 _ => {}
             }
+            self.trade_event(&e);
             self.break_hiding(&e);
             self.emit(Event::Fight(e.clone()));
             self.portal_fight_event(&e);
