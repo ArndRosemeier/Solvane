@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.378 (2026-12-31)
-
-- When the graphics card hangs, the crash report names the drawing step it stood in on NVIDIA cards too, and what the driver says of it. Until now the report of such a crash was empty there.
-
 ## 1.377 (2026-12-31)
 
 - Duskhollow Fen is wild now, and every light in it means something. Green lights lead you off the road at night. Some wait when you stand still, and lead to what the barony buried. Others come back for you, and something hungry is at their end. A warm light is the Dawnwardens, a cold one the dead of House Vane.
