@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- For makers: the queue of regions names the quick tests that read a region's data.
-
 ## 1.332 (2026-12-31)
 
 - Whatever great beast you killed today stays dead when the game is loaded again.
