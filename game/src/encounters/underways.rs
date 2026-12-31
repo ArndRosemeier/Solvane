@@ -59,7 +59,9 @@ mod tests {
     fn underways_has_somebody_along_every_long_passage() {
         use engine::prelude::Vec3;
         // (Nobody has a home on the den's stairs: the thieves come through on their rounds.)
-        const QUIET: &[&str] = &["runoff", "maintenance", "overflow", "barrel_ramp", "den_steps"];
+        // The fitters' crawl is a secret way behind a false wall, and its reward is the quiet.
+        const QUIET: &[&str] =
+            &["runoff", "maintenance", "overflow", "barrel_ramp", "den_steps", "fitters_crawl"];
         let (w, camps) = setup();
         let mobs: usize = camps.iter().map(|c| c.mobs.len()).sum();
         let mut empty = Vec::new();

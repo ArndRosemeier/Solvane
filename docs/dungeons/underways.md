@@ -65,7 +65,7 @@ The Below Market is the inhabited crossroads. The quiet path through it and the 
 | Blackwater | 12–16 | Navigate an underground lake by fishing lights. Something large moves beneath the nets. | Find the second landing by looking back at the reflections. |
 | Inverted Towers | 15–19 | Enter a roof bolted into the cavern ceiling and descend through occupied floors. Read chains, anchors and load-bearing stone. | Lower a stair to the market’s far side. See the warning shutter from above. |
 | Buried City | 18–23 | Follow a drowned procession route past the courts, temples and tollhouses. Find the keeper. | Restore the warning, open a municipal passage and revisit the first balcony from below. |
-| Heart of the Machine | 22–26 | Follow the beating of an ancient flood engine. Decide where to divert the pressure while defending its operators. | A changed surface landmark and an explanation of what lies farther east. |
+| Heart of the Machine | 22–26 | The flood engine defends itself: hatches hear a fight and send menders out. [How it plays](underways_heart.md) | A changed surface landmark and an explanation of what lies farther east. |
 
 These are fixed population bands. An experienced adventurer passing the cheese stall should feel how far they have come. Stronger enemies stay behind recognisable boundaries. A long sightline never joins two fights through several floors of rock.
 

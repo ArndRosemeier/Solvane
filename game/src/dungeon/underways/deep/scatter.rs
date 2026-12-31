@@ -10,6 +10,7 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
     let own = d.places.len();
     crate::dungeon::landmarks::lanterncap::dress(w, d);
     crate::dungeon::landmarks::rustworks::dress(w, d);
+    crate::dungeon::landmarks::heart_works::dress(w, d);
     crate::dungeon::landmarks::below_market::dress(w, d);
     for stand in &d.places[own..] {
         if let Some((at, _)) = stand.chamber.as_deref().and_then(|id| w.chamber_spot(id, stand.at).ok()) {
@@ -34,8 +35,6 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
                 | "belfry" => ["fallen_column_drum", "broken_capital"],
                 "ferry_toll" | "marble_street" | "law_court" | "east_toll" | "nine_fingers"
                 | "tax_vault" => ["concord_milestone", "concord_column_drum"],
-                "piston_hall" | "equaliser" | "bleed_valve" | "flood_works" | "hammer"
-                | "waste_weir" => ["goblin_scrap_pile", "crate_prop"],
                 _ => continue,
             };
         let seed = id.bytes().fold(w.file().seed, |s, b| {
