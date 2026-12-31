@@ -20,7 +20,7 @@ Level 1 to 5 outside the walls; the ring round the start town (600 m) is as mild
 **The roads** belong to the Valenport guard: King's Causeway east to the ditch of the Yeomanry, the Coastal Spur south to where the
 beat ends ([roads.md](roads.md)). Past that nobody keeps it.
 
-**Places that change hands:** three broken walls and two thickets ([holders.md](holders.md)).
+**Places that change hands:** a broken wall and a thicket so far ([holders.md](holders.md)).
 
 **Hidden:** a chest somebody threw away, with those who threw it, on about one place in three square kilometres.
 

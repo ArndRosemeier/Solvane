@@ -7,7 +7,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - The land round Valenport is wild now, and its own. Rats, alley dogs, crabs and oozes go alone or in pairs, not five at a time. Cutpurses
   sit in the broken walls after dark, the dead of the drains come up at night and in fog, and when it rains the drains run over and so do the oozes in them.
-- Three broken walls and two thickets change hands between them.
+- A broken wall and a thicket change hands between them.
 - Breakgate comes by: the drovers' old bull, who went straight through the fence. One feels every step. Sometimes all the rats of the city come at once, or all the dogs.
 - Six tracks to follow, two easy, two sharp and two that few people ever notice. One leads to Breakgate, one to Old Wick, the ooze that ate a lamplighter's lantern, and some to things that somebody buried.
 - A chest that somebody seems to have thrown away.
