@@ -874,6 +874,11 @@ impl MapTowns {
         standing_y(mob, feet, self.body_y(feet, tall))
     }
 
+    /// The roof of the dungeon over a body with its feet at `at` that reaches `round` (m).
+    pub fn drawn_roof(&self, at: [f32; 3], round: f32) -> Option<f32> {
+        crate::dungeon::drawn_roof(&self.land, at, round)
+    }
+
     pub fn ground_under(&self, [x, y, z]: [f32; 3]) -> f32 {
         let _kept = self.ground.scope();
         self.raised_floor([x, y, z], None)
