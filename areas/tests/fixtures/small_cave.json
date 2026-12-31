@@ -1,0 +1,36 @@
+{
+  "id": "small_cave",
+  "name": "The Low Shift",
+  "place": "khaz_durn",
+  "note": "A cave for the tests alone: the Low Shift as it was before 1.138. It is not in the game.",
+  "seed": 731765,
+  "lining": "cold_slag",
+  "lookouts": [],
+  "build": {"room": {"plan": "box", "roof": "gable", "spring": 0.55}, "way": {"section": "square"}, "rock": {"kind": "dressed", "bed_m": 1.1, "joint_m": 2.8, "wear": 0.12}},
+  "site": {"yard": {"at": [9644.5, 114.3, -1089], "radius_m": 4, "wall_steep": 2}, "gorge": {"from": [9644.5, 114.3, -1100], "to": [9644.5, 114.3, -1089], "width_m": [4, 4], "wall_steep": 2}},
+  "entrances": [{"tunnel": "ore_road", "name": "The Low Shift · Indoor Seam"}],
+  "pieces": [
+    {"id": "ore_road", "kind": "tunnel", "points": [[9644.5, 114.3, -1086], [9644.5, 114.3, -1080], [9644.5, 106, -1052], [9644.5, 106, -1041]], "width_m": 5.2, "height_m": 4.8, "daylight": true},
+    {"id": "sorting_floor", "kind": "chamber", "at": [9644.5, 106, -1041], "size": [11, 7.5, 9]},
+    {"id": "meal_chute", "kind": "tunnel", "points": [[9644.5, 106, -1041], [9633, 106, -1049], [9626, 104, -1054], [9615, 102, -1047], [9606, 102, -1047]], "width_m": 4.2, "height_m": 4.6},
+    {"id": "meal_bin", "kind": "chamber", "at": [9606, 102, -1047], "size": [8, 5, 7], "form": {"plan": "oval", "roof": "bell"}},
+    {"id": "lamp_road", "kind": "tunnel", "points": [[9644.5, 106, -1041], [9656, 106, -1041], [9679, 101, -1032], [9690, 101, -1032]], "width_m": 5.6, "height_m": 5},
+    {"id": "lamp_room", "kind": "chamber", "at": [9690, 101, -1032], "size": [10, 8, 11], "form": {"plan": "octagon", "roof": "flat"}},
+    {"id": "sump_way", "kind": "tunnel", "points": [[9690, 101, -1032], [9701, 101, -1032], [9720, 97, -1038], [9730, 97, -1038]], "width_m": 4.6, "height_m": 4.6},
+    {"id": "sump", "kind": "chamber", "at": [9730, 97, -1038], "size": [9, 6, 8], "form": {"plan": "lens", "roof": "barrel"}},
+    {"id": "rag_cut", "kind": "tunnel", "points": [[9690, 101, -1032], [9684, 101, -1022], [9682, 100, -1015], [9668, 97, -1017], [9661, 95, -1005], [9661, 95, -996]], "width_m": 4.4, "widths": [4, 4, 4, 4.4, 4.4, 4.4], "height_m": 4.5, "way": {"section": "round"}},
+    {"id": "lookout", "kind": "chamber", "at": [9661, 95, -996], "size": [7, 5.4, 8], "form": {"plan": "oval", "roof": "bell"}},
+    {"id": "bootleg", "kind": "tunnel", "points": [[9661, 95, -996], [9661, 95, -987], [9675, 91, -973], [9686, 91, -973]], "width_m": 4.4, "height_m": 4.6, "way": {"section": "round"}},
+    {"id": "pay_office", "kind": "chamber", "at": [9686, 91, -973], "size": [10, 7, 9], "form": {"plan": "oval", "roof": "bell"}}
+  ],
+  "wings": [
+    {"name": "The Indoor Seam", "levels": [3, 4], "pieces": ["ore_road", "sorting_floor", "meal_chute", "meal_bin", "lamp_road", "lamp_room", "sump_way", "sump"]},
+    {"name": "The Other Payroll", "levels": [4, 5], "pieces": ["rag_cut", "lookout", "bootleg", "pay_office"]}
+  ],
+  "fittings": [
+    {"kind": "mark", "id": "low_shift_slate", "at": [9650, 106, -1047], "name": "Shift tally · Six lamps out. Seven back. Whoever keeps leaving the little one, come and draw your pay.", "label": "Read the chalk tally"},
+    {"kind": "mark", "id": "low_shift_rag", "at": [9686, 101, -1025], "name": "A strip of red apron · The knot is on the far side. Someone has been tying it from inside the crack.", "label": "Look behind the cloth"},
+    {"kind": "cache", "look": "tin", "id": "low_shift_tin", "at": [9601, 102, -1046.6], "name": "Dented Lunch Tin", "yaw": 90},
+    {"kind": "cache", "look": "strongbox", "id": "low_shift_pay", "at": [9692, 91, -970], "name": "The Seventh Pay Packet", "yaw": 245}
+  ]
+}
