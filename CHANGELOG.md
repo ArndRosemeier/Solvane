@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.326 (2026-12-31)
+
+- The game starts again: Korr of the Lost Clutch now waits only at the end of its trail, and no longer in a pack of hatchlings too.
+
 ## 1.325 (2026-12-31)
 
 - The amber haulers near Vael-Root no longer stop the game when they light their lantern at night, and the goldleaf sprites there walk their rounds as they should.
