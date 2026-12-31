@@ -83,15 +83,60 @@
   ],
   "holders": [
     {
-      "note": "Walls of houses the edge has not reached yet: wreckers with a lamp, footmen by night, or climbers with a wet rope.",
-      "kind": "wall_stub",
-      "most": 2,
+      "note": "The table is laid by night, and somebody wants the silver by day.",
+      "place": "half_house",
+      "offset_m": [
+        7.8,
+        -4.5
+      ],
       "who": [
         {
+          "recipe": "coast_footmen_door",
+          "weight": 4,
+          "active": [
+            "night",
+            "fog"
+          ]
+        },
+        {
           "recipe": "coast_wreckers_lamp",
-          "weight": 3,
+          "weight": 2,
           "sign": "robbers"
         },
+        {
+          "recipe": "coast_climbers_rest",
+          "weight": 2,
+          "sign": "scale_kin"
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Somebody is always at home with nine oxen in the larder, or somebody has come for the bells.",
+      "place": "ox_larder",
+      "offset_m": [
+        9.5,
+        -5.5
+      ],
+      "who": [
+        {
+          "recipe": "coast_griffin_perch",
+          "weight": 5,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "coast_climbers_rest",
+          "weight": 2,
+          "sign": "scale_kin"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Stones somebody piled up for those who went over.",
+      "kind": "cairn",
+      "most": 1,
+      "who": [
         {
           "recipe": "coast_footmen_door",
           "weight": 4,
@@ -102,8 +147,13 @@
         },
         {
           "recipe": "coast_climbers_rest",
-          "weight": 2,
+          "weight": 3,
           "sign": "scale_kin"
+        },
+        {
+          "recipe": "coast_griffin_perch",
+          "weight": 1,
+          "sign": "beasts"
         }
       ],
       "empty": 1
@@ -132,32 +182,6 @@
           "recipe": "coast_wreckers_lamp",
           "weight": 2,
           "sign": "robbers"
-        }
-      ],
-      "empty": 1
-    },
-    {
-      "note": "Stones somebody piled up for those who went over.",
-      "kind": "cairn",
-      "most": 1,
-      "who": [
-        {
-          "recipe": "coast_footmen_door",
-          "weight": 4,
-          "active": [
-            "night",
-            "fog"
-          ]
-        },
-        {
-          "recipe": "coast_climbers_rest",
-          "weight": 3,
-          "sign": "scale_kin"
-        },
-        {
-          "recipe": "coast_griffin_perch",
-          "weight": 1,
-          "sign": "beasts"
         }
       ],
       "empty": 1
