@@ -1,6 +1,7 @@
 //! The dungeon's doors, levers, notes and chests, as the game makes them.
 //! `GNOLL_OPEN=<id>,...` works these first: a door from the side it opens from (as many
-//! blows as it takes), a lever and its door with it.
+//! blows as it takes), a lever and its door with it. `GNOLL_TIME=<s>`: the clock its vents go by stands
+//! there (0; a vent hisses first, then blows).
 use super::{bad, setting};
 use engine::prelude::*;
 use solvane_areas::dungeon::{DoorOpens, DoorSide, FixtureKind, Warren};
@@ -29,6 +30,10 @@ impl Fittings {
         plan.rules().install(&mut host).map_err(bad)?;
         for id in setting("GNOLL_OPEN").iter().flat_map(|ids| ids.split(',')) {
             open(&mut host, warren, id.trim())?;
+        }
+        if let Some(at) = setting("GNOLL_TIME") {
+            let s: f32 = at.trim().parse().map_err(|_| bad(format!("GNOLL_TIME={at} is not a number of seconds")))?;
+            (0..(s * solvane_game::host::TICK_HZ) as u32).for_each(|_| host.tick());
         }
         Ok(Self { host, plan: Some(plan), set: None })
     }

@@ -158,6 +158,11 @@ pub(in crate::dungeon) fn silk() -> Color {
     rgb(226, 232, 238)
 }
 
+/// Silk of the fire spiders' queen.
+pub(in crate::dungeon) fn red_silk() -> Color {
+    rgb(206, 62, 40)
+}
+
 fn strand(m: &mut Mesh, a: Vec3, b: Vec3, slack: f32, r: f32) -> EngineResult<()> {
     let mid = a.lerp(b, 0.5) - Y * slack;
     root(m, [(a, r), (mid, r * 0.8), (b, r)], 0., silk())

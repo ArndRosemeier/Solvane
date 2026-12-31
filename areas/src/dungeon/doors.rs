@@ -53,6 +53,8 @@ pub enum DoorLook {
     Roots,
     /// Spider silk that sags to the floor.
     Web,
+    /// The same in the red silk of a fire spiders' queen.
+    RedWeb,
     /// A rope net let down from above.
     Net,
     /// An iron gate that goes up.
@@ -64,13 +66,14 @@ pub enum DoorLook {
 }
 
 impl DoorLook {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Iron,
         Self::Planks,
         Self::Boards,
         Self::Stone,
         Self::Roots,
         Self::Web,
+        Self::RedWeb,
         Self::Net,
         Self::Portcullis,
         Self::Withies,

@@ -229,8 +229,8 @@ pub(super) fn jar(m: &mut Mesh, foot: Vec3, h: f32, broken: bool, color: Color) 
     )
 }
 
-const DRIFT_ROUND: usize = 22;
-const DRIFT_RINGS: usize = 7;
+pub(super) const DRIFT_ROUND: usize = 22;
+pub(super) const DRIFT_RINGS: usize = 7;
 
 /// A point of a drift's surface, from its middle (ring 0) out to its rim.
 pub(super) fn drift_top(at: Vec3, half: [f32; 2], h: f32, seed: u64, [ring, k]: [usize; 2]) -> Vec3 {
