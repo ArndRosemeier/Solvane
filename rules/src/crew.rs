@@ -52,6 +52,11 @@ pub struct CrewAi {
     pub comes_s: f32,
     pub joins_s: f32,
     pub heard_s: f32,
+    /// What a pair that goes `veiled` wears. It ends within `veil_drops_m` of whoever they fight, or as
+    /// soon as they are hurt or begin a cast, and is back `veil_back_s` after the fight.
+    pub veil: crate::data::StatusDef,
+    pub veil_drops_m: f32,
+    pub veil_back_s: f32,
     /// What whoever is near reads of them, by kind: the first list that names a tag of the
     /// speaker's family and has the word. The last names no tag and has every word.
     pub says: Vec<CrewLines>,
@@ -81,6 +86,7 @@ impl CrewAi {
             self.calm_s, self.hurry, self.hunt_look_s, self.at_loss_s, self.absent_s,
             self.call_every_s, self.scent_m, self.scent_s, self.scent_lasts_s, self.feeds_s, self.feeds_notice,
             self.hears_m, self.noise_s, self.comes_s, self.joins_s, self.heard_s,
+            self.veil_drops_m, self.veil_back_s,
         ];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.overdue >= 1. && self.fight_at_once > 0 {
             Ok(())
@@ -108,19 +114,67 @@ pub struct NestAi {
     pub mends_s: f32,
     /// An alarm bell that hears a fight rings this often (s).
     pub rings_every_s: f32,
+    /// A rite that nobody disturbs is over after this long (s).
+    pub rite_s: f32,
+    /// What one sees of it on the bowl: one more of it with every part of the rite that is sung.
+    /// It outlasts one part a little, so that the light sinks when they stop.
+    pub rite: crate::data::StatusDef,
     /// Holds whoever gets up off the ground while it does.
     pub gets_up: crate::data::StatusDef,
+    pub creeps: CreepAi,
     pub note: String,
+}
+
+/// How rot creeps over the floor out of a knot (`creeps` of a nest).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CreepAi {
+    /// It reaches so much farther (m) each time.
+    pub step_m: f32,
+    /// Seconds from one step to the next. The next edge shows for `warns_s` before it counts.
+    pub every_s: f32,
+    pub warns_s: f32,
+    /// What it does each second to a visitor who stands in it.
+    pub inside: crate::data::Effects,
+    /// Whoever of its kind stands in it has this.
+    pub mends: crate::data::StatusDef,
+    /// Its kind: one of these tags of a family.
+    pub mends_tags: Vec<String>,
+}
+
+impl CreepAi {
+    /// The patch as far as `radius`, until the next one takes its place.
+    pub fn patch(&self, radius: f32) -> crate::data::GroundFx {
+        crate::data::GroundFx {
+            kind: "rot".into(),
+            at: crate::data::ObjectAt::User,
+            radius,
+            delay: self.warns_s,
+            duration: self.every_s,
+            inside: self.inside.clone(),
+            lit_by: None,
+            lit: None,
+        }
+    }
 }
 
 impl NestAi {
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
-        let sizes = [self.every_s, self.stays_awake, self.rises_s, self.rises_health, self.mends_s, self.rings_every_s];
-        if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.rises_health <= 1. && self.at_once > 0 {
+        let c = &self.creeps;
+        if !(c.step_m > 0. && c.warns_s >= 1. && c.every_s > c.warns_s) {
+            return Err(LoadError("ai.nests.creeps needs a step and at least a second of warning, less than `every_s`".into()));
+        }
+        let sizes = [self.every_s, self.stays_awake, self.rises_s, self.rises_health, self.mends_s, self.rings_every_s, self.rite_s];
+        if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.rises_health <= 1. && self.at_once > 0 && self.rite.max_stacks > 1 && self.rite.duration > self.rite_part_s() {
             Ok(())
         } else {
-            Err(LoadError("ai.nests needs positive values and rises_health up to 1".into()))
+            Err(LoadError("ai.nests needs positive values, rises_health up to 1, and a rite in parts that last longer than one is sung".into()))
         }
+    }
+
+    /// So long (s) one part of a rite is sung.
+    pub fn rite_part_s(&self) -> f32 {
+        self.rite_s / self.rite.max_stacks as f32
     }
 }
 

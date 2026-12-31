@@ -5,8 +5,10 @@
 //! hears, and they come out, a brood at a time, for as long as it stands and somebody is near.
 //! One that `breaks` (a loose wall) is gone when they have come through it, and until then
 //! it fills its place (`blocks`).
+//! Out of some rot creeps over the floor (`creeps`, creep.rs).
 //! Graves that lie with a `captain` open when he calls (captain.rs). Out of an alarm bell nobody
-//! comes: it calls another camp (bell.rs).
+//! comes: it calls another camp (bell.rs). Over a bowl priests sing a rite, and what they call
+//! comes through when nobody disturbs them (rite.rs).
 //!
 //! Nothing of this is saved. When the camp sleeps or the game is loaded, whoever lives is
 //! inside again, and the dead stay dead like everybody else's.
@@ -35,6 +37,7 @@ struct Open {
     /// The next may come from then on.
     next: f32,
     stirs: Option<Stirs>,
+    rot: creep::Rot,
 }
 
 /// The next brood is about to come out.
@@ -56,7 +59,7 @@ pub(super) struct Nests {
 
 impl Nests {
     fn awake(&self, camp: usize) -> bool {
-        self.open.get(&camp).is_some_and(|o| o.out > 0 || o.stirs.is_some())
+        self.open.get(&camp).is_some_and(|o| o.out > 0 || o.stirs.is_some() || o.rot.is_out())
     }
 
     pub(super) fn walls(&self) -> &TownCover {
@@ -111,12 +114,17 @@ impl Host {
                 self.bell_hears(camp, unit, now);
                 continue;
             }
+            if self.camps[camp].nest.as_ref().is_some_and(|n| n.rite.is_some()) {
+                self.rite_goes_on(camp, unit, now);
+                continue;
+            }
             self.nest_struck(camp, unit, now);
             let near = self.near_nest(camp);
             if let Some(foe) = near {
                 self.nest_rises(camp, foe, unit, now);
             }
             self.nest_opens(camp, near, now);
+            self.nest_creeps(camp, unit, near.is_some(), now);
         }
         self.nests_wall();
     }
@@ -297,7 +305,7 @@ impl Host {
     pub(super) fn nests_hear(&mut self, at: Pos, foe: UnitId) -> bool {
         let earshot = self.rules.ai.social.earshot;
         let hears = |c: &usize| {
-            self.camps[*c].nest.as_ref().is_some_and(|n| n.captain.is_none() && n.rings.is_empty()) && !self.nests.awake(*c) && self.nest_stands(*c).is_some_and(|m| super::sleep::camp_dist(at, m.feet, true) <= earshot)
+            self.camps[*c].nest.as_ref().is_some_and(|n| n.captain.is_none() && n.rings.is_empty() && n.rite.is_none()) && !self.nests.awake(*c) && self.nest_stands(*c).is_some_and(|m| super::sleep::camp_dist(at, m.feet, true) <= earshot)
         };
         let mut heard: Vec<usize> = self.awake_camps.iter().copied().filter(hears).collect();
         let far = |c: usize| self.nest_stands(c).map_or(f32::INFINITY, |m| super::sleep::camp_dist(at, m.feet, true));
@@ -333,7 +341,7 @@ impl Host {
 }
 
 /// Over the ground, unless they stand on different floors.
-fn interaction(a: Pos, b: Pos) -> f32 {
+pub(super) fn interaction(a: Pos, b: Pos) -> f32 {
     if solvane_rules::fight::same_floor(a, b) { flat::dist(a, b) } else { f32::INFINITY }
 }
 
@@ -341,6 +349,11 @@ fn interaction(a: Pos, b: Pos) -> f32 {
 mod bell;
 #[path = "host_nests/captain.rs"]
 mod captain;
+#[path = "host_nests/rite.rs"]
+mod rite;
+#[path = "host_nests/creep.rs"]
+mod creep;
+pub use creep::CREEPING_ROT;
 
 #[cfg(test)]
 #[path = "host_nests/tests.rs"]

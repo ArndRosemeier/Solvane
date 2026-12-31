@@ -130,6 +130,10 @@ impl Recap {
                     "The current in the water killed you.".into(),
                     "The cables spit sparks before it runs. Get up out of the water when they do.".into(),
                 ]),
+                Cause::Status(id) if id == "blight_censer" => Some(vec![
+                    "You breathed the blight out of a censer.".into(),
+                    "Its lid rattles before the cloud comes. Step back, and let your foe stand in it.".into(),
+                ]),
                 Cause::Status(id) if matches!(id.as_str(), "thermal_fissure" | "choking_ash") => {
                     Some(vec![
                         format!(
@@ -141,6 +145,12 @@ impl Recap {
                 }
                 _ => None,
             };
+        }
+        if matches!(cause, Cause::Status(id) if id == crate::host::CREEPING_ROT) {
+            return Some(vec![
+                "The rot on the floor killed you.".into(),
+                "It grows while you are near. Step off it, or break the knot it comes out of.".into(),
+            ]);
         }
         let (foe, level) = host.unit_identity(killer)?;
         let attack = match cause {

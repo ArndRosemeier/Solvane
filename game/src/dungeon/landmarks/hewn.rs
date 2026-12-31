@@ -505,6 +505,7 @@ mod tests {
     fn nobody_stands_inside_a_set_piece() -> EngineResult<()> {
         let data = solvane_base::repo::data();
         let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let only = crate::faults::Only::whole("DUNGEON");
         let mut stuck = vec![];
         for w in Warren::load_all(&data.join("dungeons")).unwrap() {
             if ![
@@ -527,6 +528,8 @@ mod tests {
                 "mist_ferry_cellars",
                 "old_mariners_barrow_delve",
                 "quarry_of_ur_korrath",
+                "root_maw_abyss",
+                "saint_veyn_wards",
                 "saltwick_cut",
                 "the_lost_assay",
                 "sea_cliff_roosts",
@@ -534,14 +537,19 @@ mod tests {
                 "silkroot_grotto",
                 "split_tooth_ravine",
                 "sunken_forge_of_bel_khaz",
+                "pyre_field_catacombs",
                 "the_copper_lode",
                 "the_ash_vault",
                 "the_blind_mint",
                 "the_mill_race",
                 "the_sunken_lens",
                 "sunken_vanes_crossing",
+                "the_drowning_sink",
+                "ziggurat_of_the_shattered_fang",
                 "undercroft_cisterns",
-            ].contains(&w.id()) {
+            ].contains(&w.id())
+                || !only.wants(w.id())
+            {
                 continue;
             }
             let looks = crate::dungeon::DungeonLooks::load(&data.join("looks/dungeons"), w.id())?;

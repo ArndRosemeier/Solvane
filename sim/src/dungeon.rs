@@ -91,6 +91,8 @@ struct Pair {
 #[derive(Deserialize)]
 struct Nest {
     id: String,
+    /// None where only rot creeps out of it.
+    #[serde(default)]
     broods: Vec<Vec<Mob>>,
     #[serde(default)]
     captain: Option<String>,

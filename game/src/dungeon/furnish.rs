@@ -49,6 +49,8 @@ pub struct Dungeons {
     pub hinges: crate::doors::Doors,
     /// The bodies of loose walls that nothing has broken through yet.
     pub nest_walls: crate::nests_shown::NestWalls,
+    pub smoke: crate::nests_shown::SmokePools,
+    pub rites: crate::rites_shown::RiteLights,
     pub rotors: Vec<tide::Rotor>,
     pub spills: Vec<spill::Spill>,
     /// What a quest takes away for whoever has done it (the chains of the realms).
@@ -71,6 +73,8 @@ impl Dungeons {
             furnisher: Furnisher::new(continent, looks, unlit, ways),
             hinges: crate::doors::Doors::new()?,
             nest_walls: Default::default(),
+            smoke: Default::default(),
+            rites: Default::default(),
             rotors: vec![],
             spills: vec![],
             until_done: vec![],

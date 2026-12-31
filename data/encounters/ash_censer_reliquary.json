@@ -1,61 +1,32 @@
 {
- "camps": [
-  {
-   "id": "ash_censer_reliquary_room_2",
-   "name": "Ash-Censer Reliquary",
-   "at": [3297.175, 2057.175],
-   "y": 35.94979,
-   "patrol": {
-    "route": [[0.0, 0.0], [9.012451, -8.370605], [12.040283, -9.55188], [14.661377, -11.170898], [17.063965, -13.487305]],
-    "pause_s": [2.0, 6.0],
-    "floors": [35.915802, 35.903084, 35.912273, 35.977005, 36.00626]
-   },
-   "mobs": [
-    {"creature": "stone_gargoyle", "level": 20, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
-    {"creature": "mist_wraith", "level": 20, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
-   ]
-  },
-  {
-   "id": "ash_censer_reliquary_room_3",
-   "name": "Ash-Censer Reliquary",
-   "at": [3291.0613, 2013.7917],
-   "y": 40.14979,
-   "mobs": [
-    {"creature": "vane_man_at_arms", "level": 23, "at": [-0.84852535, -0.84853095], "yaw_deg": -45.00019, "role": "folk"},
-    {"creature": "weeping_banshee", "level": 23, "at": [0.84852535, 0.84853095], "yaw_deg": -45.00019, "role": "folk"}
-   ]
-  },
-  {
-   "id": "ash_censer_reliquary_room_4",
-   "name": "Ash-Censer Reliquary",
-   "at": [3322.5178, 2033.6376],
-   "y": 35.94979,
-   "patrol": {
-    "route": [[0.0, 0.0], [-5.257324, 4.8828125], [-6.6589355, 7.8150635], [-8.466797, 10.309448], [-10.6813965, 12.366577], [-12.84668, 13.704102]],
-    "pause_s": [2.0, 6.0],
-    "floors": [35.954414, 35.89197, 35.88047, 36.020008, 35.977005, 35.907223]
-   },
-   "mobs": [{"creature": "weeping_banshee", "level": 22, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
-  },
-  {
-   "id": "ash_censer_reliquary_room_5",
-   "name": "Ash-Censer Reliquary",
-   "at": [3343.355, 2054.8357],
-   "y": 33.849792,
-   "mobs": [
-    {"creature": "stone_gargoyle", "level": 20, "at": [0.36151662, -1.144249], "yaw_deg": -107.53353, "role": "folk"},
-    {"creature": "murkwatcher", "level": 23, "at": [-0.36151662, 1.144249], "yaw_deg": -107.53353, "role": "folk"}
-   ]
-  },
-  {
-   "id": "ash_censer_reliquary_guardian",
-   "name": "Ash-Censer Reliquary",
-   "at": [3317.6506, 2083.784],
-   "y": 35.94979,
-   "mobs": [
-    {"creature": "reliquary_warden", "level": 23, "at": [0.0, 0.0], "yaw_deg": -138.6337, "role": "folk"},
-    {"creature": "mist_wraith", "level": 23, "at": [-1.2007997, 1.0573932], "yaw_deg": -138.6337, "role": "folk"}
-   ]
-  }
- ]
+  "camps": [
+    {"id": "ash_censer_porch", "name": "Keep them in the smoke", "at": [3266, 2024.5], "y": 42, "mobs": [{"creature": "kept_dead", "level": 20, "at": [0, 0], "yaw_deg": -90}]},
+    {"id": "ash_censer_reliquary_room_2", "name": "Sweeping the coat hall", "at": [3298, 2036], "y": 36.5, "mobs": [{"creature": "censer_warden", "level": 20, "at": [0, 0]}, {"creature": "kept_dead", "level": 20, "at": [1.2, 1.8]}], "patrol": {"route": [[0, 0], [8, -1], [2, 2]], "pause_s": [4, 9], "floors": [36.5, 36.5, 36.5]}},
+    {"id": "ash_censer_hall_far", "name": "By the second censer", "at": [3322, 2036], "y": 36.5, "mobs": [{"creature": "kept_dead", "level": 21, "at": [0, -1.6], "yaw_deg": -90}, {"creature": "kept_dead", "level": 20, "at": [0.6, 1.6], "yaw_deg": -90}]},
+    {"id": "ash_censer_reliquary_room_3", "name": "Feeding the fires", "at": [3313.6, 2005], "y": 34, "mobs": [{"creature": "censer_kindler", "level": 22, "at": [0, -1], "yaw_deg": 0}, {"creature": "kept_dead", "level": 21, "at": [1.8, 1.6], "yaw_deg": 0}]},
+    {"id": "ash_censer_reliquary_room_4", "name": "Off duty since the founding", "at": [3346, 2010], "y": 34.5, "mobs": [{"creature": "censer_warden", "level": 21, "at": [0, -1.6], "yaw_deg": -90}, {"creature": "censer_warden", "level": 21, "at": [3.2, 1.2], "yaw_deg": -90}]},
+    {"id": "ash_censer_table", "name": "At the long table", "at": [3352, 2040], "y": 34, "mobs": [{"creature": "censer_warden", "level": 22, "at": [2.6, -1.5], "yaw_deg": -90}, {"creature": "censer_kindler", "level": 22, "at": [2.4, 2.6], "yaw_deg": -120}]},
+    {"id": "ash_censer_reliquary_room_5", "name": "Put to cool", "at": [3380.5, 2044], "y": 32, "mobs": [{"creature": "kept_dead", "level": 22, "at": [0, 2.4], "yaw_deg": -90}, {"creature": "kept_dead", "level": 21, "at": [0.2, -2.6], "yaw_deg": -90}]},
+    {"id": "ash_censer_choir", "name": "The last two bearers", "at": [3324, 2079], "y": 33, "mobs": [{"creature": "kept_dead", "level": 22, "at": [-2, 0], "yaw_deg": 180}, {"creature": "kept_dead", "level": 22, "at": [2, 0], "yaw_deg": 180}]},
+    {"id": "ash_censer_reliquary_guardian", "name": "The Reliquary Warden", "at": [3324, 2093], "y": 33, "mobs": [{"creature": "reliquary_warden", "level": 23, "at": [0, 0], "yaw_deg": 180}]}
+  ],
+  "nests": [
+    {"id": "censer_porch", "name": "Smoking censer", "source": "censer", "level": 20, "at": [3266.5, 42, 2020.4], "yaw_deg": 0, "wakes_m": 5, "broods": []},
+    {"id": "censer_hall_1", "name": "Smoking censer", "source": "censer", "level": 20, "at": [3300, 36.5, 2031.5], "yaw_deg": 0, "wakes_m": 5, "broods": []},
+    {"id": "censer_hall_2", "name": "Smoking censer", "source": "censer", "level": 21, "at": [3322.5, 36.5, 2040.6], "yaw_deg": 0, "wakes_m": 5, "broods": []},
+    {"id": "censer_kitchen", "name": "Smoking censer", "source": "censer", "level": 21, "at": [3316.5, 34, 2009], "yaw_deg": 0, "wakes_m": 5, "broods": []},
+    {"id": "censer_table", "name": "Smoking censer", "source": "censer", "level": 22, "at": [3355.5, 34, 2047], "yaw_deg": 0, "wakes_m": 5, "broods": []},
+    {"id": "censer_nave_1", "name": "Smoking censer", "source": "censer", "level": 23, "at": [3317.5, 33, 2085.5], "yaw_deg": 0, "wakes_m": 5, "broods": []},
+    {"id": "censer_nave_2", "name": "Smoking censer", "source": "censer", "level": 23, "at": [3330.5, 33, 2085.5], "yaw_deg": 0, "wakes_m": 5, "broods": []},
+    {"id": "censer_nave_3", "name": "Smoking censer", "source": "censer", "level": 23, "at": [3317.5, 33, 2096], "yaw_deg": 0, "wakes_m": 5, "broods": []},
+    {"id": "censer_nave_4", "name": "Smoking censer", "source": "censer", "level": 23, "at": [3330.5, 33, 2096], "yaw_deg": 0, "wakes_m": 5, "broods": []},
+    {"id": "kept_porch", "name": "Kept dead", "source": "shrouded", "level": 20, "at": [3259.6, 42, 2027.6], "yaw_deg": 180, "from": "normal", "wakes_m": 3.5, "gets_up": true, "broods": [[{"creature": "kept_dead", "level": 20, "at": [0.0, -0.85], "yaw_deg": 180}]]},
+    {"id": "kept_hall_1", "name": "Kept dead", "source": "shrouded", "level": 20, "at": [3295, 36.5, 2040.8], "yaw_deg": 180, "from": "low", "wakes_m": 3.5, "gets_up": true, "broods": [[{"creature": "kept_dead", "level": 20, "at": [0.0, -0.85], "yaw_deg": 180}]]},
+    {"id": "kept_hall_2", "name": "Kept dead", "source": "shrouded", "level": 20, "at": [3315.5, 36.5, 2031.4], "yaw_deg": 0, "from": "normal", "wakes_m": 3.5, "gets_up": true, "broods": [[{"creature": "kept_dead", "level": 20, "at": [0.0, 0.85], "yaw_deg": 0}]]},
+    {"id": "kept_hall_3", "name": "Kept dead", "source": "shrouded", "level": 21, "at": [3327, 36.5, 2032], "yaw_deg": 0, "from": "high", "wakes_m": 3.5, "gets_up": true, "broods": [[{"creature": "kept_dead", "level": 21, "at": [0.0, 0.85], "yaw_deg": 0}]]},
+    {"id": "kept_kitchen", "name": "Kept dead", "source": "shrouded", "level": 21, "at": [3306.4, 34, 2006.6], "yaw_deg": 90, "from": "normal", "wakes_m": 3.5, "gets_up": true, "broods": [[{"creature": "kept_dead", "level": 21, "at": [0.85, 0.0], "yaw_deg": 90}]]},
+    {"id": "kept_table", "name": "Kept dead", "source": "shrouded", "level": 22, "at": [3349, 34, 2050], "yaw_deg": 180, "from": "high", "wakes_m": 3.5, "gets_up": true, "broods": [[{"creature": "kept_dead", "level": 22, "at": [0.0, -0.85], "yaw_deg": 180}]]},
+    {"id": "kept_nave_1", "name": "Kept dead", "source": "shrouded", "level": 22, "at": [3314.6, 33, 2082], "yaw_deg": 90, "from": "normal", "wakes_m": 3.5, "gets_up": true, "broods": [[{"creature": "kept_dead", "level": 22, "at": [0.85, 0.0], "yaw_deg": 90}]]},
+    {"id": "kept_nave_2", "name": "Kept dead", "source": "shrouded", "level": 22, "at": [3333.4, 33, 2082], "yaw_deg": -90, "from": "high", "wakes_m": 3.5, "gets_up": true, "broods": [[{"creature": "kept_dead", "level": 22, "at": [-0.85, 0.0], "yaw_deg": -90}]]}
+  ]
 }

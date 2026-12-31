@@ -64,6 +64,17 @@ impl Fight<'_> {
         self.put_ground(by, at, fx, self.cause.clone());
     }
 
+    /// Something that stands there lays `fx` round itself, without an ability.
+    pub fn spread_ground(&mut self, by: UnitId, fx: &GroundFx, cause: Cause) {
+        let at = self.units[by].pos;
+        self.put_ground(by, at, fx, Some(cause));
+    }
+
+    /// Something of the world spills this, and it works for whoever did it.
+    pub fn spill(&mut self, by: UnitId, at: Pos, fx: &GroundFx) {
+        self.put_ground(by, at, fx, None);
+    }
+
     fn put_ground(&mut self, by: UnitId, at: Pos, fx: &GroundFx, cause: Option<Cause>) {
         self.patches_laid = self.patches_laid.wrapping_add(1);
         let from = self.t + fx.delay;

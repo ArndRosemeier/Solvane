@@ -23,6 +23,10 @@ impl Cloister {
     pub const FLIGHT_STEPS: u32 = 48;
     pub const FLIGHT_WIDTH: f32 = 4.;
     pub const FLIGHT_AXIS: f32 = 13.;
+    /// The steps to the wards start in the ossuary's south wall and are
+    /// masonry down to here; the carved passage goes on at the same grade.
+    pub const WARDS_COLLAR: f32 = 79.4;
+    const WARDS_GRADE: f32 = 0.36;
     pub const DRAIN_LANE: [[f32; 4]; 2] = [[-17., -12., 34., 54.], [-17., -9., 54., 64.]];
 
     pub(super) fn survey(land: &Continent) -> Option<Self> {
@@ -80,6 +84,9 @@ impl Cloister {
             let steps = Self::FLIGHT_STEPS as f32;
             return Some(Self::CRYPT_FLOOR * (t.clamp(0., 1.) * steps).floor() / steps);
         }
+        if x <= 2.1 && (Self::WARDS_COLLAR..82.95).contains(&v) {
+            return Some(Self::CRYPT_FLOOR + (v - 82.6).min(0.) * Self::WARDS_GRADE);
+        }
         let low = (x <= 15.6 && (82.95..=89.05).contains(&v))
             || (x <= 2.1 && (89. ..=95.).contains(&v))
             || (x <= 10.1 && (94.95..=117.05).contains(&v));
@@ -117,7 +124,10 @@ impl Cloister {
             // Sink bedrock faster than the stairs. The outer return to grade
             // remains inside the solid plinth so no exterior moat can form.
             let [u, v] = self.local(x, z);
+            // The rock between the two flights stays: the way down to the
+            // wards (data/dungeons/saint_veyn_wards.json) runs through it.
             let cut = ((v - 64.001) * 0.13)
+                .min(((u.abs() - 9.3) * 0.8).max((v - 80.) * 0.6))
                 .min((19. - u.abs()) * 0.52)
                 .min((121. - v) * 0.52)
                 .clamp(0., 1.);

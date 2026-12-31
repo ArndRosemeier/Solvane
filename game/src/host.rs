@@ -33,6 +33,8 @@ mod apprentice;
 mod flight;
 #[path = "host_hangs.rs"]
 pub mod hangs;
+#[path = "host_censers.rs"]
+mod censers;
 #[path = "host_dark_hour.rs"]
 mod dark_hour;
 #[path = "host_arms.rs"]
@@ -175,6 +177,7 @@ pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, ItemAction, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
 pub use life::{Life, LifeLook, Spot};
+pub use nests::CREEPING_ROT;
 pub use net::{follow, FOLLOW_JUMP_M, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use patrol::PatrolWalk;
 pub use veterans::Roam;
@@ -2947,6 +2950,7 @@ impl Host {
         self.alarm_tick(now);
         self.crew_tick(now);
         self.nest_tick(now);
+        self.censer_tick(now);
         self.roam_tick(now);
         self.portal_tick(now);
         self.augment_tick(now);
@@ -3171,7 +3175,7 @@ impl Host {
     /// The fight's events into the host's stream, and what they change here.
     fn drain_fight(&mut self) {
         let now = self.time_s();
-        let (mut died, mut fell) = (vec![], vec![]);
+        let (mut died, mut fell, mut broken) = (vec![], vec![], vec![]);
         for e in self.fight.take_events() {
             self.riding_event(&e);
             match &e {
@@ -3189,6 +3193,8 @@ impl Host {
                         // A training dummy's fall pays nothing, nor does a nest's.
                         if !m.lifeless() {
                             died.push((*unit, *killer));
+                        } else if m.source {
+                            broken.push((*unit, *killer));
                         }
                     }
                     if let Some((who, p)) = self.players.iter_mut().find(|(_, p)| p.unit == *unit) {
@@ -3223,6 +3229,10 @@ impl Host {
         }
         for (unit, killer) in died {
             self.reward_kill(unit, killer);
+        }
+        for (unit, killer) in broken {
+            self.censer_falls(unit, killer);
+            self.rite_spilt(unit, killer);
         }
         for who in fell {
             // Remove them before death_tick can release an entire wiped party.

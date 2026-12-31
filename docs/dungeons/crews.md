@@ -83,6 +83,20 @@ The first point of a round is the fireside, the second the doorstep. The rounds 
 `at_loss` is `hold`, and there are no `calls`. The numbers are in `ai.json` under `crew` (`hears_m`, `noise_s`, `comes_s`,
 `joins_s`, `heard_s`), the code is `game/src/host_crew/street.rs`. First used in [Sunken Vane's Crossing](sunken_vanes_crossing.md).
 
+## A bell that calls the next watch (`bell_s`)
+
+`"bell_s": 180` makes a crew that keeps watches: a warship, a fort, a temple with hours. Nobody walks because it has rested. Whoever
+stands at home strikes the bell every so many seconds (60 to 600, by the clock of the world), and only then does the next pair set out.
+
+- While the bell can be struck, a pair that you beat is followed by the next one at the next stroke, never earlier. So a visitor counts,
+  and goes on the first stroke.
+- Under an alarm the pair that the bell calls goes to where the visitor was last seen. Nobody runs into a fight of the others.
+- **When nobody at home is left, nobody comes any more.** The way to end the watches is to get to the bell.
+- Home needs one that has a `far` voice in `data/sounds.json` (the bell itself: `crew/ship_bell`), says `rings` (`ai.json`), and stays in
+  one place. It does not go together with `calls`, `scents` or `neighbours`; `at_loss` is `hold`.
+
+The code is `game/src/host_crew/watch.rs`. First used in [the *Silver Sovereign*](silver-sovereign.md).
+
 ## What they carry (`hauls`)
 
 A pair can carry something along a part of its round: `"hauls": {"load": "assets/props/weir/prop_hauled_block.glb", "from": 3, "to": 7}`.
@@ -90,3 +104,19 @@ The first of the pair has the load on its back from the fourth point of `round` 
 without it and takes a new one next time. In a fight, and when it dies, it lets go of it, and the load lies on the ground beside it.
 The model stands on y = 0 with the carrier's back at +z; the body needs a bone `chest`. Who carries what follows from where they are
 (`game/src/hauls.rs`), so guests see it too, and nothing is saved. First used in [the Weir-Sluice Cistern](amber_weir_cistern.md).
+
+## Pairs that go veiled (`veiled`)
+
+`"veiled": true` on one of the `pairs` hides it on its rounds: nothing shows of them but a shimmer in the air, a little brighter at
+the edges. What they hold goes unseen too. The veil drops when they are about to strike (6 m from whoever they are after), when they
+cast, and when they are hurt; 5 s after a fight it is back. Whoever is charmed does not wear one.
+
+- **The shimmer is the warning.** Everybody notices a veiled pair later than others, by the rule for those that hang under a roof
+  (`data/perception.json`), and cunning helps as always. So put the first veiled round where it crosses a lit, open place, and let
+  one see it there before it matters.
+- An area spell or an arrow into the shimmer tears the veil, and they fight as everybody else does.
+- They never wait in a corner: they walk a round like any pair, so there is a time when they are elsewhere.
+- Two veiled pairs in a place are enough, and at most two in a pair.
+
+The numbers are in `ai.json` under `crew` (`veil`, `veil_drops_m`, `veil_back_s`), the look is `game/assets/fx/aura_veil_silk.json`,
+the code is `game/src/host_crew/veil.rs`. First used in [the Root-Maw Abyss](root-maw.md).

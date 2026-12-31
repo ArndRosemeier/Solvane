@@ -315,6 +315,12 @@ impl Rules {
             sources.push((what, v));
         }
         let mut v = Vec::new();
+        for smoke in self.mobs.sources.kinds.values().filter_map(|s| s.smoke.as_ref()) {
+            walk_status(&smoke.stronger, &mut v);
+            walk_statuses(&smoke.spills.inside, &mut v);
+        }
+        sources.push(("mobs.json sources".into(), v));
+        let mut v = Vec::new();
         for r in self.races.values() {
             for p in &r.perks {
                 if let Some(a) = &p.ability {

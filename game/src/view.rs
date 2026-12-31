@@ -663,6 +663,11 @@ fn bell_text(host: &Host, bell: UnitId) -> Option<String> {
     Some(format!("{} {rings}", host.unit_name(bell)))
 }
 
+fn rite_text(host: &Host, bowl: UnitId) -> Option<String> {
+    let done = host.rules().mobs.sources.kinds.get(&host.mob(bowl)?.creature)?.rite.as_ref()?;
+    Some(format!("{} {done}", host.unit_name(bowl)))
+}
+
 fn near_me(host: &Host, who: PlayerId, unit: UnitId) -> bool {
     match (host.player(who), host.mob(unit)) {
         (Some(p), Some(m)) => {
@@ -861,6 +866,11 @@ fn stopped_reason(reason: solvane_rules::fight::CastStop) -> Option<&'static str
     })
 }
 
+/// What this thing smokes with, if it is a censer.
+fn smokes(host: &Host, unit: UnitId) -> Option<&solvane_rules::data::Smoke> {
+    host.rules().mobs.sources.kinds.get(&host.mob(unit)?.creature)?.smoke.as_ref()
+}
+
 /// A line for the player's own progress: slips, leashed mobs, XP, levels, training, scrolls,
 /// scribing and cheats.
 fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
@@ -886,13 +896,19 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
             let source = host.rules().mobs.sources.kinds.get(&host.mob(*by)?.creature)?;
             return Some((format!("{} {}", host.unit_name(*by), source.stirs), Tone::Taken));
         }
+        Event::CrewSays { by, word: crate::host::crew::CrewWord::Hatches } if smokes(host, *by).is_some() => {
+            return Some((format!("{} {}", host.unit_name(*by), smokes(host, *by)?.falls), Tone::Quiet));
+        }
         Event::CrewSays { by, word: crate::host::crew::CrewWord::Hatches } if bell_text(host, *by).is_some() => {
             return bell_text(host, *by).map(|says| (says, Tone::Taken));
+        }
+        Event::CrewSays { by, word: crate::host::crew::CrewWord::Hatches } if rite_text(host, *by).is_some() => {
+            return rite_text(host, *by).map(|says| (says, Tone::Taken));
         }
         Event::CrewSays { by, word } => {
             use crate::host::crew::CrewWord::*;
             let tone = match word {
-                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn | ComesOut | HearsThem => Tone::Taken,
+                RunsHome | FindsBody | Hunts | CarriesOff | Hatches | GetsUp | Calls | Scents | Drops | Wakes | Pipes | FliesOn | ComesOut | HearsThem | Rings => Tone::Taken,
                 Searches | CalmsDown | Leaves | Feeds | Slackens | Stirs | Strains | Listens | Pounds | BreaksLoose => Tone::Quiet,
             };
             let rules = host.rules();
@@ -1275,6 +1291,9 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         }
         Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Current) => {
             return Some(("The cables spit! Get out of the water.".into(), Tone::Notice));
+        }
+        Event::HazardWarning { who: w, hazard_id, .. } if *w == who && host.hazard_kind(hazard_id) == Some(HazardKind::Censer) => {
+            return Some(("The censer lifts its lid! Step back from it.".into(), Tone::Notice));
         }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((
