@@ -1623,3 +1623,21 @@ fn where_a_trail_may_end() {
         println!("level {level}: [{x}, {z}]");
     }
 }
+
+/// A small place of the map is its own: no group of a start town's ring puts its shelters into one.
+/// (The planner does not know the small places' ground, so a change of the rings can bring one there.)
+#[test]
+#[ignore = "slow: plans the fixed camps of the game's continent"]
+fn no_strangers_shelters_stand_in_a_small_place() {
+    const CAMP_M: f32 = 13.5;
+    let data = solvane_base::repo::data();
+    let (life, _) = life_camps::fixed_camps(data, land(), rules(), &looks()).unwrap();
+    let places = life_camps::story_keep_outs(data, "veridia").unwrap();
+    let mut wrong = vec![];
+    for c in life.camps.iter().filter(|c| c.starter && c.site.is_some()) {
+        // A keep-out is the place and 30 m round it.
+        let inside = |p: &&solvane_areas::places::KeepOut| flat::dist(p.at, c.at) < p.radius_m - 30. + CAMP_M;
+        wrong.extend(places.iter().find(inside).map(|p| format!("{} at {:?} in {}", c.id, c.at, p.id)));
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
