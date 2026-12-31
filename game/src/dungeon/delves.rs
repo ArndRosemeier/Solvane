@@ -20,8 +20,8 @@ use std::sync::Arc;
 
 mod chests;
 mod clues;
+mod current;
 mod crossbar;
-mod dynamo;
 mod false_wall;
 mod finds;
 pub mod fissure;
@@ -154,7 +154,7 @@ fn infill_solid_box(b: &InfillBox) -> SolidBox {
     }
 }
 
-fn delve_masonry_cut() -> Masonry {
+pub(super) fn delve_masonry_cut() -> Masonry {
     Masonry {
         course: [0.36, 0.52],
         block: [0.62, 1.15],
@@ -577,6 +577,7 @@ pub struct DelveSetPlan {
 enum Vent {
     Melt(fissure::Fissure, Color),
     Steam(steam::Valve),
+    Current(current::Bath),
 }
 
 impl Vent {
@@ -585,6 +586,7 @@ impl Vent {
         let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
         Ok(match h.kind {
             HazardKind::Steam => Vent::Steam(steam::Valve::prepare(&h.id, c, h.radius_m, &floor)?),
+            HazardKind::Current => Vent::Current(current::Bath::prepare(w, h)?),
             _ => Vent::Melt(fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, stone)?, tint),
         })
     }
@@ -593,6 +595,7 @@ impl Vent {
         Ok(match self {
             Vent::Melt(f, tint) => LiveVent::Melt(f.place(world, tint)?),
             Vent::Steam(v) => LiveVent::Steam(v.place(world)?),
+            Vent::Current(b) => LiveVent::Current(b.place(world)?),
         })
     }
 }
@@ -600,6 +603,7 @@ impl Vent {
 enum LiveVent {
     Melt(fissure::LiveFissure),
     Steam(steam::LiveValve),
+    Current(current::LiveBath),
 }
 
 impl LiveVent {
@@ -607,6 +611,7 @@ impl LiveVent {
         match self {
             LiveVent::Melt(f) => &f.id,
             LiveVent::Steam(v) => &v.id,
+            LiveVent::Current(b) => &b.id,
         }
     }
 
@@ -614,6 +619,7 @@ impl LiveVent {
         match self {
             LiveVent::Melt(f) => f.sync(world, phase, time).map(|()| None),
             LiveVent::Steam(v) => v.sync(world, phase, time),
+            LiveVent::Current(b) => b.sync(world, phase, time),
         }
     }
 }
@@ -754,10 +760,8 @@ impl DelveSetPlan {
         for w in dungeons {
             let (parts, zones, stone_tint) = if let Some(plan) = w.delve() {
                 ship::prepare(plan, &mut scenery, &mut solids, &mut scenery_lamps)?;
-                dynamo::prepare(plan, &mut scenery, &mut scenery_lamps)?;
                 let stone_tint = match plan.theme.as_str() {
                     "basalt_sump" => rgb(126, 118, 114),
-                    "dynamo" => rgb(114, 132, 133),
                     "reliquary" => rgb(154, 162, 174),
                     _ => rgb(168, 178, 184),
                 };
@@ -2235,45 +2239,6 @@ mod tests {
         ] {
             assert!(props_dir.join(rel).is_file(), "missing delve prop {rel}");
         }
-    }
-
-    #[test]
-    fn dynamo_trip_works_across_storeys_and_leaves_the_paybox_optional() {
-        let w = single_delve("drowned_dynamo");
-        let plan = w.delve().unwrap();
-        let mut host = Host::new(
-            rules(),
-            WarrenSpace { warren: w.clone() },
-            "The Drowned Dynamo",
-            vec![],
-        );
-        DelveRules::from_warrens(std::slice::from_ref(&w)).install(&mut host).unwrap();
-        let switch = plan.fixture("drowned_dynamo/key_source_0").unwrap();
-        let gate = plan.fixture("drowned_dynamo/keyed_door_0").unwrap();
-        let outside = flat::ahead(gate.at, gate.yaw_deg, -1.4);
-        let ada = host.join("Ada", outside, gate.yaw_deg);
-        let bea = host.join("Bea", switch.at, switch.yaw_deg);
-        host.apply_intent(ada, Intent::Interact(gate.id.clone()));
-        assert!(!host.mechanism_open(&gate.id));
-        assert_eq!(host.mechanism_hint(bea), Some("Pull the trip lever"));
-        host.apply_intent(bea, Intent::Interact(switch.id.clone()));
-        assert!(host.mechanism_open(&switch.id));
-        assert!(host.mechanism_open(&gate.id), "the lever works its gate by itself, two storeys away");
-        assert!(!host.mechanism_open("drowned_dynamo/sump_chest_0"));
-    }
-
-    #[test]
-    fn dynamo_clock_clears_the_player_and_has_a_back_wall() {
-        let w = single_delve("drowned_dynamo");
-        let plan = w.delve().unwrap();
-        let pose = dynamo::anchor(plan).to_matrix();
-        assert!(dynamo::HEIGHT - dynamo::RADIUS > 2.7);
-        for i in 0..12 {
-            let (s, c) = (std::f32::consts::TAU * i as f32 / 12.).sin_cos();
-            let p = pose.transform_point3(Vec3::new(s, c, 0.) * dynamo::RADIUS);
-            assert!(w.open(p.to_array()) > 0.1);
-        }
-        assert!(w.open(pose.transform_point3(Vec3::Z * dynamo::SHAFT).to_array()) < 0.);
     }
 
     #[test]

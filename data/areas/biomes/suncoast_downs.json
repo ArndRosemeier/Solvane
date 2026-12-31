@@ -245,6 +245,11 @@
           "floors": { "set": "limestone_setts", "tile_m": 2.4 },
           "tint": { "walls": [1, 1, 1], "floors": [0.85, 0.75, 0.68] }
         },
+        "works_brick": {
+          "walls": { "set": "sewer_brick", "tile_m": 3.0 },
+          "floors": { "set": "forge_flags", "tile_m": 4.0 },
+          "tint": { "walls": [0.92, 0.94, 1.0], "floors": [1.15, 1.08, 1.0] }
+        },
         "amber_ashlar": {
           "walls": { "set": "ashlar", "tile_m": 3.0 },
           "floors": { "set": "limestone_setts", "tile_m": 2.4 },

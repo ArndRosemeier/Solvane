@@ -627,7 +627,8 @@ mod tests {
     }
 
     /// A vent that burns enemies spares whoever is not in a fight, and that must
-    /// never show: nobody stands, sleeps or walks a round in one.
+    /// never show: nobody stands, sleeps or walks a round in one. (Current in
+    /// water is another matter: the dead may stand in it and not mind.)
     #[test]
     fn nobody_lives_in_the_steam() {
         let data = solvane_base::repo::data();
@@ -639,7 +640,7 @@ mod tests {
             let id = file.file_stem().unwrap().to_str().unwrap().to_string();
             let warren = Warren::load(&data.join("dungeons"), &id).unwrap();
             let camps = EncountersFile::place(&data, &id).unwrap();
-            for vent in warren.fittings.hazards.iter().filter(|h| h.foes_per_tick.is_some()) {
+            for vent in warren.fittings.hazards.iter().filter(|h| h.foes_per_tick.is_some() && h.kind != solvane_areas::dungeon::HazardKind::Current) {
                 seen += 1;
                 let clear = |at: [f32; 2]| flat::dist(at, vent.center) > vent.radius_m + 0.5;
                 for camp in camps.iter().filter(|c| c.y.is_none_or(|y| (y - vent.center[1]).abs() < 3.0)) {
@@ -668,7 +669,6 @@ mod tests {
             ("amber_weir_cistern", "cistern_warden", 12),
             ("ash_censer_reliquary", "reliquary_warden", 23),
             ("old_mariners_barrow_delve", "bosun_haldrick", 9),
-            ("drowned_dynamo", "old_overtime", 15),
             ("the_sunken_lens", "saar_the_lamplighter", 12),
         ];
         assert_eq!(delves.len(), guardians.len());
@@ -692,12 +692,6 @@ mod tests {
             }
             if site == "old_mariners_barrow_delve" {
                 check_ship_burial(delve, &camps, &rules);
-            } else if site == "drowned_dynamo" {
-                assert_eq!(camps.len(), 5);
-                for (id, tier) in [(2, 10), (4, 12), (3, 14), (5, 14)] {
-                    let camp = camps.iter().find(|c| c.id == format!("{site}_room_{id}")).unwrap();
-                    assert!(camp.mobs.iter().all(|m| m.level == tier), "room {id}");
-                }
             } else {
                 assert!(camps.len() >= 4, "{}: expected >= 4 camps", delve.id());
             }

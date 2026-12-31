@@ -970,6 +970,19 @@ Those doors are open now. The nine embassies on the Circle each keep a gate that
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
 
+### The Drowned Dynamo {#drowned_dynamo}
+*An engine house north of Cinderwick · under water since 598 AS*
+
+Last Shift Works made light. The great wheel on the hill turned a shaft, the shaft went down through a hundred feet of rock, and at the bottom stood an engine of copper and bronze that lit the quays of Cinderwick from one end to the other. Eighteen hands minded it by night. The nineteenth of them was a clock.
+
+The shift had built it themselves, out of a flywheel, a boiler and what the smithy threw away. It could haul a pump rod and it was never late. They called it Old Overtime. It punched their cards, and when the soup came down it stopped its own wheel so that everyone could eat, and stood there until the bowls were empty. The girl who carried the soup brought a bowl for it as well.
+
+In 598 AS the sea found a way into the lower gallery. The charge hand rang the owners at the second bell. The owners said to keep her turning, because the Cartels paid by the hour of light. There is a letter that says all hands are to remain at their posts until relieved, and under it, in pencil, that relief will not be sent. Eighteen tags still hang on the rack by the clock. The light on the quays went out at a quarter to five.
+
+The engine never stopped. Current runs through the black water every few breaths, and the eighteen stand in it and mind her, and do not seem to notice. Old Overtime keeps the time for them. Nobody has clocked out, so it is still the same night.
+
+> I asked my guide why the clock does not simply stop. She said that he does, now and then, for as long as it takes to eat a bowl of soup. That was when she ran.
+
 ### The Blind Mint {#the_blind_mint}
 *A coiners' cave in the Ember Terraces · in use since 572 AS*
 
