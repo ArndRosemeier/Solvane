@@ -93,7 +93,8 @@ pub struct RegionLife {
     /// How near to each other groups of two enemy sides may live in its wild (m),
     /// instead of `rules::FACTION_GAP_M`: where something else keeps them apart
     /// (at the Aurora Peaks the sky: one side is out while it is clear, the other
-    /// while it snows). Never under `rules::GROUP_GAP_M`.
+    /// while it snows). Never under `rules::GROUP_GAP_M`. Across a border the
+    /// smaller of the two regions' gaps counts.
     #[serde(default)]
     pub faction_gap_m: Option<f32>,
     /// Something big, now and then: what may cross its wild.

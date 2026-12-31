@@ -136,7 +136,7 @@ fn wilderness_census() {
             if recipe.id == neighbour.id {
                 assert!(d >= territory, "{} territory at {at:?}", recipe.id);
             }
-            if d < gap(at).max(gap(other)) {
+            if d < gap(at).min(gap(other)) {
                 if let (Some(a), Some(b)) = (&recipe.faction, &neighbour.faction) {
                     assert!(!enemies(a, b) && !enemies(b, a), "{a} and {b} near {at:?}");
                 }
