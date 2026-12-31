@@ -1,5 +1,5 @@
 {
-  "note": "Gorge harpies hunt the open slopes and cliff tops in shrieking flocks.",
+  "note": "Gorge harpies hunt the open slopes and cliff tops in shrieking flocks. Give them `prey` where something they eat lives (pass_harpy_flight has rams).",
   "homes": {
     "meadow": 1.0,
     "wood_edge": 0.5
@@ -18,8 +18,5 @@
   "active": [
     "always"
   ],
-  "resident_chance": 0.85,
-  "prey": [
-    "red_deer_hind"
-  ]
+  "resident_chance": 0.85
 }

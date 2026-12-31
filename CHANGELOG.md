@@ -13,6 +13,66 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - On some days the Ox-Thief flies round, a griffin as big as a barn, or a whole spear band comes up at once. Five trails, one of them to Grand Cru, the last bull of the wine terraces, who has found the cellar.
 - Both places, outcrops and a cairn belong to somebody else from day to day, and there is treasure to find now.
 
+## 1.394 (2026-12-31)
+
+- Not from Here, the wave that Lost Property of the Veil-Scarred Basin sends out, can be seen coming: it is shadow now and has a look.
+
+## 1.393 (2026-12-31)
+
+- The Emerald Reef has a tide now. Twice a day the sea goes out by two metres and comes back, and with it changes who is there: Red-Sail corsairs and crabs as big as carts while it is out, Scale-Kin raiders
+  when it stands high, and at night the drowned scholars of the College with their teal lamps. Harpies and a salt puma hunt goats on the cliffs. All of them come alone or in pairs.
+- On some days an island gets up and walks: Nobody's Island, a sea turtle with a small wood on her back. On others a whole raid crosses the hook, or a lecture walks home.
+- Two sights: the Tide Organ under the cliffs west of Auntie's Acre, eleven marble pipes that sing while the sea comes in, so that one hears in the town when the raiders are due;
+  and the Last Lecture on the bar in the north-west, a drowned lecture hall that low water lays bare, with twelve listeners still in their seats.
+- Old walls and rocks belong to somebody else from tide to tide. Five trails, to a sea chest, a landing, a lost satchel and Plumstone, the orchard thief. Two more named ones: Old Low-Water and The Late Student.
+- The Red-Sail Corsairs attack on sight, as their history says. Only rogues are tolerated.
+- For makers: `low_water` and `high_water` in `active`, `sea_m` in a habitat, `tide.daily` in `events.json`, and `grows` for trees on a creature's back.
+
+## 1.392 (2026-12-31)
+
+- The game no longer stops when a smuggler near Cinderwick takes up his crate by night (since 1.335). He carries it on his back now.
+- Pits in the open are hidden better. In a meadow one lies under cut grass that has wilted, elsewhere under dead leaves and straw; the ground beside it stays meadow (it was a patch of grey rock), and the hole itself is earth. What gives it away: the grass lies flat and is a little too yellow, a few branch ends, a low bank of fresh earth.
+- The film demo prints which traps lie near its scene and who stands there, and the test `smugglers_carry` prints which smugglers are out in which night.
+
+## 1.391 (2026-12-31)
+
+- Duskhollow Fen: the green light that goes ahead of you by night is really green now and can be seen from far off through the reeds. The cloth over the Long Table has torn holes, and bog plants grow between its chairs and round the ferry's landing.
+- At Vane's Crossing the drowned villagers stand at their doors all night. They used to look for a bed there and found none.
+- For makers: the trail pictures (`CONT_VIEW=trail`) walk behind a light, and the painted targets of both fen sights are in `calibration/fen_sights/reference/`.
+
+## 1.390 (2026-12-31)
+
+- The Veil-Scarred Basin is wild now. Stone figures stand about in it, and all of them look at the place where the basilisk lay that they met. Find a ring of them and you know whose stone it is, today or tomorrow.
+- Now and then green star-ash blows over the land for some minutes, and what fell out of the sky with it is about until it settles. By night one of them may have stayed behind.
+- Three new sights: the Audience, thirty stone figures round one empty warm rock beside the Glass Road; the Fallen Street, a piece of a town with a burning lamp and a front door in a crater in the far south; and the Road That Is Gone, where a golem lost its head. It still walks the road without it, on some days.
+- New there: rams with great horns, people who live off what falls, singers of the Fang over bowls that burn green, six trails, and three named beasts: Standing Ovation, Lost Property and Heavy Landing.
+- For makers: `storm_color` gives a region's storm its colour (docs/overland/WEATHER.md), `lean_deg` leans a thing in a small place by so much and not at random, and `tools/stone_figures.py` turns any creature to stone.
+
+## 1.389 (2026-12-31)
+
+- The Ironspine Highlands are wild: the passes belong to whoever is biggest today. A pass giant, a cyclops, harpies, a manticore or hoist goblins sit at the Northern and the Western Toll, at the Giants' Scale, in the Shepherd's Fold and at the Hoist at the Brink, and one sees from outside who it is. At night and in falling snow stone gargoyles go round.
+- Three times as much of the land can be walked: two passes lead through the Anvil Stair to a high shelf over the sea, so there is always a second way round. The higher levels live over there.
+- On some days the Wool-Gatherer, a cyclops as tall as a house, takes his rams across the heights, or a giant and a cyclops fight for a pass. Five trails lead to a lair, a manticore, buried things and Old Counterweight, who sat down in the scale and never got up. Grandmother Updraft and Mind-the-Drop are about, too.
+- Wind blows through the passes, and what falls from the sky there is snow.
+
+- In the Chasm of Falling Roots live quiet deer now, so that the pumas, harpies and bears there have something to hunt. The hollow singers really cast
+  light, and the world map shows the land as it is.
+
+## 1.388 (2026-12-31)
+
+- Fog lives: it stands in banks with torn tops that drift over the land and change their shape, and between them are clear lanes in which
+  you see far. It lies in the low ground, and hills stand out of it. The even grey veil over everything is gone.
+  Dust storms stand in banks as well, brown and faster. Steam and smoke behind a bank are hidden by it.
+
+## 1.387 (2026-12-31)
+
+- The Ninth Voice, the named singer of the Chasm of Falling Roots, casts light too.
+
+## 1.386 (2026-12-31)
+
+- In the Chasm of Falling Roots live quiet deer now, so that the pumas, harpies and bears there have something to hunt. The hollow singers really cast
+  light, and the world map shows the land as it is.
+
 ## 1.385 (2026-12-31)
 
 - **The Chasm of Falling Roots is wild** (levels 22 to 36): the roots carry every sound, and everybody listens at them. House Drath's listeners and

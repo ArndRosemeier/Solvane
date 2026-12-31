@@ -1420,7 +1420,7 @@ fn hidden_threats_belong_to_somebody_and_keep_their_distance() {
 }
 
 /// Smugglers walk by night from their landing to what is buried, over land one can walk on.
-/// With `--nocapture` it prints their ways.
+/// With `--nocapture` it prints their ways, and who is out on the first nights.
 #[test]
 #[ignore = "slow: needs the shared world life plan"]
 fn smugglers_carry_to_where_one_can_dig() {
@@ -1444,6 +1444,10 @@ fn smugglers_carry_to_where_one_can_dig() {
             }
         }
     }
+    for p in life.held.iter().filter(|p| p.id.starts_with("smugglers_")) {
+        let out = |day: u64| p.holder(life_camps::SEED, day, 22., Sky::default()).map_or("nobody", |i| p.who[i].camps[0].as_str());
+        println!("{}: night by night from day 0 on: {:?}", p.id, (0..8).map(out).collect::<Vec<_>>());
+    }
     assert!(seen >= 3, "Contraband Cove has a buried store with three places");
 }
 
@@ -1458,9 +1462,10 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
         let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));
         let mut came = vec![0; p.who.len()];
         for half in 0..400 {
+            // Noon and midnight are low water; high water comes five hours later.
             let hour = if half % 2 == 0 { 12.0 } else { 0.0 };
             // A clear day and a foggy one: some only come with the fog.
-            for fog in [false, true] {
+            for (hour, fog) in [(hour, false), (hour, true), (hour + 5.0, false), (hour + 5.0, true)] {
                 if let Some(i) = p.holder(life_camps::SEED, half / 2, hour, Sky { fog, ..Default::default() }) {
                     came[i] += 1;
                 }
@@ -1472,7 +1477,7 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
         for (h, n) in p.who.iter().zip(&came) {
             let who: Vec<String> = h.camps.iter().map(camp)
                 .map(|c| format!("{} {:?}", c.name, c.mobs.iter().map(|m| m.level).collect::<Vec<_>>())).collect();
-            println!("  {n} of 800 half days, clear and foggy, {:?}: {}", h.active, who.join(", "));
+            println!("  {n} of 1600 looks, clear and foggy, {:?}: {}", h.active, who.join(", "));
             assert!(h.camps.iter().all(|id| camp(id).named.is_empty()), "a named one never moves out");
         }
         assert!(came.iter().all(|n| *n > 10), "{}: {came:?}", p.id);

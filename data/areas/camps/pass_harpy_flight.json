@@ -1,0 +1,38 @@
+{
+  "note": "One harpy or two, over the slopes and along the brinks.",
+  "id": "pass_harpy_flight",
+  "name": "Gorge harpies",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      60
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 2.6
+  },
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

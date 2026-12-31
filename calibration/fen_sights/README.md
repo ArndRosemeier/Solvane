@@ -20,3 +20,18 @@ What they teach:
 - The table needs its chairs: high backs in a crooked row are what one sees first, before the table.
 - The canopy frames the head of the table. Strips hang from its edges, and one looks through its holes.
 - Little stands round either: water, reeds and mist do the rest.
+
+## reference/
+
+Paint-overs of Engine's own frames at 17:00 (Meta Muse 2 with `--ref`, 2026-12-31): "Repaint this same frame as the finished look of a
+high-end fantasy game: same camera, same composition, keep every shape and object where it is. A drowned fen under low cloud, late
+afternoon, cold thin mist. Dark wet peat, moss, sedge tussocks, puddles that mirror the sky …".
+
+| Picture | Frame (`CONT_SHOTS` of scene `continent`) |
+| --- | --- |
+| `ferry` | `1313,1205,2.0,1329,1217,0.4` |
+| `table_side` | `1907,1187,1.9,1912,1198,1.1` |
+| `table` | `1917,1207,1.9,1911,1195,1.0` |
+
+They asked for ragged holes in the canopy instead of square ones, more growing between the table and the trees, and thinner mist: done.
+Still missing: wet peat that shines and puddles between the chairs.

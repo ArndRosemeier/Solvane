@@ -1,0 +1,15 @@
+{
+  "note": "A giant who sits in a pass because nobody heavier has come yet (`holders` of the Ironspine Highlands).",
+  "id": "pass_giant",
+  "name": "Pass giant",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "pass_giant",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -22,6 +22,7 @@
 //!   frames a view: three places of its way from behind and from close by, and its end twice.
 //! - `folk`: camps with who lives there (`CONT_FOLK=<start of a camp's id>,...`), see `folk.rs`.
 //! - `CONT_EYE` / `CONT_LOOK` = "x,z,height above ground": any camera.
+//! - `CONT_EBB`: how far the sea has gone out (m), 2.2 at low water by the Emerald Reef.
 //! - `CONT_FAR`: metres of view distance (6000; a look sweep of the game draws 1500).
 //!
 //! Run: `cargo run --release -p continent`; a frame log on a real GPU:
@@ -184,7 +185,7 @@ fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
-    let base_c = if ["dive", "folk", "shot_list"].contains(&view.as_str()) {
+    let base_c = if ["dive", "folk", "shot_list", "trail"].contains(&view.as_str()) {
         solvane_game::land::game_continent(&data, area.clone(), 8.0)?
     } else {
         solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?
@@ -441,6 +442,8 @@ fn main() -> EngineResult<()> {
             let ms = last.elapsed().as_secs_f32() * 1000.0;
             frame_no += 1;
             last = Instant::now();
+            // How far the sea has gone out (m).
+            world.set_tide(-num("CONT_EBB", 0.));
             let ground = |p: [f32; 2]| c.height(p[0], p[1]);
             let (eye, look) = match view.as_str() {
                 "window" => window_camera(frame_no, ground),

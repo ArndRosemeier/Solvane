@@ -1,0 +1,22 @@
+{
+  "note": "At night, wherever the ash lies deep.",
+  "homes": {
+    "meadow": 1.0,
+    "wood_edge": 0.6,
+    "gully": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "camp": 120,
+    "road": 35
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 260,
+  "way": "loner",
+  "active": [
+    "night"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "note": "A puma that hunts from dusk to dawn.",
+  "id": "pass_puma_hunt",
+  "name": "Puma",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      34
+    ],
+    "file_m": 2.6
+  },
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "crownlands_puma",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "note": "Two of the Shattered Fang who came up with the water: one with the long spear, one who learns. At low water they are gone again (Emerald Reef alone).",
+  "id": "reef_raiders",
+  "name": "Scale-Kin off the reef",
+  "patrol": {
+    "legs": [
+      2,
+      2
+    ],
+    "leg_m": [
+      30,
+      50
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 2.8
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "scale_kin_spear_guard",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "reef_net_caster",
+      "count": [
+        1,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}

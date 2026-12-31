@@ -1,0 +1,24 @@
+{
+  "note": "A coil-singer over a bronze bowl of green water, and a spear to see that nobody throws a stone.",
+  "id": "fang_at_the_bowl",
+  "name": "Fang singers at the bowl",
+  "faction": "shattered_fang_cult",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "fang_coil_singer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "scale_kin_spear_guard",
+      "count": [
+        1,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

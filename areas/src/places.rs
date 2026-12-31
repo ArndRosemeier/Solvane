@@ -163,6 +163,9 @@ pub struct Habitat {
     /// Lives only this near (m) to one of the region's giant trees: under a crown.
     #[serde(default)]
     pub giant_m: Option<f32>,
+    /// Only this near to the sea's edge (m): who comes out of it, and who goes down to it.
+    #[serde(default)]
+    pub sea_m: Option<f32>,
 }
 
 impl Habitat {
@@ -171,10 +174,16 @@ impl Habitat {
         (self.slope[0]..=self.slope[1]).contains(&continent.slope(p[0], p[1])) && !self.shuns(continent, p)
     }
 
-    /// Whether a road or a town is too near for it at `p`, or the giant it lives under too far.
+    /// Whether what it lives by is too far from `p`: its giant tree, or the sea.
+    pub(crate) fn lacks(&self, continent: &Continent, p: P2) -> bool {
+        self.giant_m.is_some_and(|m| !continent.near_giant(p, m))
+            || self.sea_m.is_some_and(|m| continent.coast_distance(p[0], p[1]) > m)
+    }
+
+    /// Whether a road or a town is too near for it at `p`, or what it lives by too far.
     fn shuns(&self, continent: &Continent, p: P2) -> bool {
         let far = |what: &str| self.avoids.get(what).copied();
-        self.giant_m.is_some_and(|m| !continent.near_giant(p, m))
+        self.lacks(continent, p)
             || far("road").is_some_and(|m| continent.road_at(p[0], p[1]).is_some_and(|r| r.distance < m))
             || far("town").is_some_and(|m| {
                 (continent.map.places.iter())

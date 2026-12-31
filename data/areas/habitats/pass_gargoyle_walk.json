@@ -1,0 +1,27 @@
+{
+  "note": "Among rocks, at night and in falling snow.",
+  "homes": {
+    "boulder_field": 1.0,
+    "outcrop": 1.0,
+    "tor": 0.9,
+    "wood": 0.5,
+    "meadow": 0.4,
+    "wood_edge": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 80
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 240,
+  "way": "loner",
+  "active": [
+    "night",
+    "snow"
+  ],
+  "resident_chance": 0.88
+}

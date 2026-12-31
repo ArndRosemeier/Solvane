@@ -240,9 +240,7 @@ impl LiveValve {
             HazardPhase::Warning(_) => 1,
             HazardPhase::Active(_) => 2,
         };
-        // Steam is drawn over the fog of the land, so in a bank it fades by itself.
-        let shows = if near && self.mouth != Mouth::Valve { crate::weather::shows_through(world, self.center + Y) } else { 1. };
-        self.cloud(world, if near { head(phase) } else { [0.; 2] }, shows, time)?;
+        self.cloud(world, if near { head(phase) } else { [0.; 2] }, time)?;
         if stage == self.stage {
             return Ok(None);
         }
@@ -258,7 +256,7 @@ impl LiveValve {
                 .with_spread(Vec3::new(self.radius_m * 0.5, 0.1, self.radius_m * 0.5))
                 .with_velocity(Y * 3.4)
                 .with_velocity_jitter(Vec3::new(1.1, 1.0, 1.1))
-                .with_color(rgba(214, 218, 220, (80. * shows) as u8))
+                .with_color(rgba(214, 218, 220, 80))
                 .with_secondary_color(rgba(222, 226, 232, 10))
                 .with_lifetime(1.5)
                 .with_lighting(0.6)
@@ -274,15 +272,15 @@ impl LiveValve {
     }
 
     /// The column, and what creeps over the floor round it.
-    fn cloud(&mut self, world: &mut World, [column, creep]: [f32; 2], shows: f32, time: f32) -> EngineResult<()> {
-        if column.max(creep) * shows <= 0.01 {
+    fn cloud(&mut self, world: &mut World, [column, creep]: [f32; 2], time: f32) -> EngineResult<()> {
+        if column.max(creep) <= 0.01 {
             for id in self.steam.drain(..) {
                 world.fx_volumes_mut().remove(id);
             }
             return Ok(());
         }
         if self.mouth == Mouth::Crack {
-            return self.show(world, self.gas(column, creep, time), shows);
+            return self.show(world, self.gas(column, creep, time));
         }
         // Never white in a dungeon: it is lit by the lamps, and a dark room would glow with it.
         // By daylight it stands against the land and has to be thick.
@@ -306,7 +304,7 @@ impl LiveValve {
             .erosion(0.6)
             .opacity((0.35 * (creep - 0.15).max(0.) + 0.3 * column).min(0.6))
             .seed(5);
-        self.show(world, [up, low], shows)
+        self.show(world, [up, low])
     }
 
     /// A wisp out of a crack, and the bank it grows to: low, heavy, yellow, as wide as it harms.
@@ -332,10 +330,8 @@ impl LiveValve {
         [wisp, bank]
     }
 
-    fn show(&mut self, world: &mut World, volumes: [FxVolume; 2], shows: f32) -> EngineResult<()> {
+    fn show(&mut self, world: &mut World, volumes: [FxVolume; 2]) -> EngineResult<()> {
         for (i, v) in volumes.into_iter().enumerate() {
-            let thick = v.opacity * shows;
-            let v = v.opacity(thick);
             match self.steam.get(i) {
                 Some(id) => world.fx_volumes_mut().set(*id, v)?,
                 None => self.steam.push(world.fx_volumes_mut().spawn(v)?),
