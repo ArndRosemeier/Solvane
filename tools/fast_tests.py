@@ -121,6 +121,18 @@ def reason_over_budget(test: str, crate: str) -> str | None:
     return None
 
 
+def what_failed(out: str) -> list[str]:
+    """Each failed test of a binary with the first lines of its panic. Printed last, because the
+    server's comment under a commit shows only the end of the log."""
+    said = []
+    for block in out.split("\n---- ")[1:]:
+        test, _, rest = block.partition(" stdout ----")
+        lines = [line.strip() for line in rest.splitlines() if line.strip()]
+        at = next((i for i, line in enumerate(lines) if "panicked at" in line), 0)
+        said.append(f"  {test}: " + " | ".join(lines[at:at + 4])[:600])
+    return said
+
+
 def main() -> int:
     subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "check_abilities.py")], check=True)
     if "--compiles" in sys.argv[1:]:
@@ -174,7 +186,7 @@ def main() -> int:
         print(f"built {len(bins)} test binaries")
         return 0
     start = time.monotonic()
-    failed, over, count, times = [], [], 0, []
+    failed, broken, over, count, times = [], [], [], 0, []
     with ThreadPoolExecutor(1) as pool:
         for (name, exe, cwd), (_, code, out, secs) in zip(bins, pool.map(lambda b: run(*b), bins)):
             for line in out.splitlines():
@@ -188,6 +200,7 @@ def main() -> int:
                     over.append((float(m.group(3)), m.group(1), name, exe, cwd))
             if code != 0:
                 failed.append(name)
+                broken += what_failed(out)
                 print(f"--- {name} failed:\n{out}")
     # Over the limit in the full run: judged by a run on its own (as Engine's tools/test.py does).
     alone_s = [(alone(exe, cwd, test), test, name, cwd) for _, test, name, exe, cwd in over]
@@ -212,6 +225,7 @@ def main() -> int:
               "a really important one may write `// Over budget: <reason>` above its #[test])")
     if failed:
         print("failed:", ", ".join(failed))
+        print("\n".join(broken[:20]))
     if total > BUDGET_S:
         print(f"the fast tests took {total:.0f} s, over the {BUDGET_S:.0f} s budget")
     return 1 if failed or any(secs > FAIL_S for secs, _, _ in over) or total > BUDGET_S else 0

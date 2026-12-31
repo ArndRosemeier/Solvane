@@ -535,9 +535,8 @@ fn at_mouth(warren: &Warren, at: [f32; 3], yaw_deg: f32) -> Option<[f32; 3]> {
     const WIDER_M: f32 = 1.2;
     let frame = Frame::new(at, yaw_deg);
     let there = |z: f32| at_height(frame, [0., z], at[1]);
-    let wide = |z: f32| across(warren, there(z), yaw_deg).map(|[w, _]| w);
-    let passage = wide(0.)?;
-    let mouth = (1..).map(|i| i as f32 * STEP_M).take_while(|z| *z <= MOUTH_WITHIN_M).find(|&z| wide(z).is_none_or(|w| w > passage + WIDER_M))?;
+    let [passage, _] = across(warren, at, yaw_deg)?;
+    let mouth = (1..).map(|i| i as f32 * STEP_M).take_while(|z| *z <= MOUTH_WITHIN_M).find(|&z| wider(warren, there(z), yaw_deg, passage + WIDER_M))?;
     let [x, y, z] = there(mouth - SET_BACK_M - FALSE_WALL_M * 0.5);
     Some([x, warren.dry_floor_below([x, y + 1.5, z], 4.)?, z])
 }
@@ -545,16 +544,37 @@ fn at_mouth(warren: &Warren, at: [f32; 3], yaw_deg: f32) -> Option<[f32; 3]> {
 /// How far the carved air reaches to either side of a door's middle, at most: one that
 /// finds more stands along its passage, not across it, and closes nothing.
 const HALF_PASSAGE_M: f32 = 8.;
+/// How far apart (m) the air is felt for across a passage, and how high over its floor.
+const ACROSS_STEP_M: f32 = 0.25;
+const ACROSS_UP_M: [f32; 4] = [0.6, 1.4, 2.4, 3.6];
+
+/// Whether `across` finds more than `wide` metres here, or no passage at all. It feels at the far
+/// end first, where a passage has its rock: a false wall asks this up to ninety times, and every
+/// start of the game and most tests of the dungeons pay for that.
+fn wider(warren: &Warren, at: [f32; 3], yaw_deg: f32, wide: f32) -> bool {
+    let frame = Frame::new(at, yaw_deg);
+    let air = |x: f32, y: f32| warren.open(at_height(frame, [x, 0.], at[1] + y)) > 0.;
+    let steps = ((wide * 0.5).min(HALF_PASSAGE_M) / ACROSS_STEP_M) as i32;
+    for y in ACROSS_UP_M {
+        if !air(0., y) {
+            return y < 2.;
+        }
+        if [-1., 1.].iter().any(|side| (1..=steps).rev().all(|i| air(i as f32 * ACROSS_STEP_M * side, y))) {
+            return true;
+        }
+    }
+    false
+}
 
 /// How wide and high the passage is that the door at `at` stands in, both measured from its
 /// middle, in the plane of its leaves. `None` where that is no passage.
 fn across(warren: &Warren, at: [f32; 3], yaw_deg: f32) -> Option<[f32; 2]> {
-    const STEP_M: f32 = 0.25;
+    const STEP_M: f32 = ACROSS_STEP_M;
     let frame = Frame::new(at, yaw_deg);
     let air = |x: f32, y: f32| warren.open(at_height(frame, [x, 0.], at[1] + y)) > 0.;
     let far = |y: f32, side: f32| (1..).map(|i| i as f32 * STEP_M).find(|x| *x > HALF_PASSAGE_M || !air(x * side, y));
     let mut half = 0_f32;
-    for y in [0.6, 1.4, 2.4, 3.6] {
+    for y in ACROSS_UP_M {
         if !air(0., y) {
             // Under a low roof only the lower ones count.
             if y < 2. {
@@ -593,6 +613,21 @@ mod tests {
         }))
         .unwrap();
         Warren::new(file)
+    }
+
+    #[test]
+    fn the_quick_look_for_a_mouth_sees_what_the_full_one_sees() {
+        let w = with(vec![]).unwrap();
+        let mut seen = [0; 2];
+        for i in 0..24 {
+            let at = [0.3, 0., 2. + i as f32];
+            for more in [3., 4.7, 9.2, 17.2] {
+                let full = across(&w, at, 180.).is_none_or(|[wide, _]| wide > more);
+                assert_eq!(wider(&w, at, 180., more), full, "{at:?} {more}");
+                seen[full as usize] += 1;
+            }
+        }
+        assert!(seen.iter().all(|n| *n > 8), "{seen:?}");
     }
 
     fn wall(z: f32, yaw: f32) -> serde_json::Value {

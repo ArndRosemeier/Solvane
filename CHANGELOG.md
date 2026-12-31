@@ -3,6 +3,34 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.160 (2026-12-31)
+
+- Nothing changes in the game. The tool that draws the pictures of dungeons builds again.
+
+## 1.159 (2026-12-31)
+
+- Places with false walls load faster: finding where such a wall belongs took a quarter of a second in tests for a dozen caves,
+  and now a fifth of that.
+
+## 1.158 (2026-12-31)
+
+- **The Copper Lode** near Brambleford is made anew (level 4 to 6). Armoured beasts that eat metal have taken over the mine: they gnawed
+  the rails, bit into the carts and dug tunnels of their own through the rock. They come out of the walls, too, where the stones
+  begin to rattle. What they gnaw protects you less for a while. Below the old galleries lies the lair of Old Greenback, the
+  biggest of them, with two ways in. Somebody hid a strong room, and somebody else walled up a gallery. Keel Nine-Nails still
+  lives there; he has moved.
+
+## 1.157 (2026-12-31)
+
+- Nothing changes in the game. When a version fails its check, the server's word names the failed tests and why.
+
+## 1.156 (2026-12-31)
+
+- Saltwick Cut, east of Valenport, is a new place (level 3 to 4). Wreckers live in the flooded salt mine now, and Keziah Lanthorn
+  leads them with a lens she stole from a lighthouse. A quay with their beds and their boat, a side store, two ways to the
+  captain, and two hidden parts are newly dug. Their lookout whistles, pairs walk the galleries, and one of them runs for help.
+  Beware of a lamp with nobody beside it. Ysolde Varre at Valenport's land gate asks about the second light.
+
 ## 1.155 (2026-12-31)
 
 - Emberweb Rift near Grom-Vash is a new place (level 5). A tall cleft of black basalt with a crack of melt down its middle,
