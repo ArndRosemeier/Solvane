@@ -87,6 +87,9 @@ fn grating(id: &str, radius_m: f32) -> EngineResult<Mesh> {
     Ok(m)
 }
 
+/// Steam under the open sky: light is thrown about in it many times over, which one step of the
+/// lighting does not know, so it takes more than white to look white.
+const OPEN_STEAM: Color = Color { r: 1.7, g: 1.76, b: 1.82, a: 1.0 };
 /// How high the lip of a cone stands (over the knee), and that of a crack.
 const LIP_M: f32 = 0.58;
 const CRACK_LIP_M: f32 = 0.17;
@@ -122,7 +125,7 @@ fn cone(id: &str, mouth: Mouth, radius_m: f32, ground: &dyn Fn(f32, f32) -> f32)
     let (rings, lip): (&[Ring], f32) = if sinter { (&SINTER, LIP_M) } else { (&CRACK, CRACK_LIP_M) };
     // Fresh and old crust, and what the runs leave: close to the mouth, and farther down.
     let [fresh, old, near, far] = if sinter {
-        [rgb(232, 224, 206), rgb(176, 164, 146), rgb(226, 178, 84), rgb(166, 82, 38)]
+        [rgb(232, 224, 206), rgb(176, 164, 146), rgb(212, 178, 118), rgb(150, 102, 70)]
     } else {
         [rgb(128, 116, 100), rgb(96, 88, 78), rgb(226, 206, 74), rgb(168, 150, 70)]
     };
@@ -255,7 +258,7 @@ impl LiveValve {
                 .with_spread(Vec3::new(self.radius_m * 0.5, 0.1, self.radius_m * 0.5))
                 .with_velocity(Y * 3.4)
                 .with_velocity_jitter(Vec3::new(1.1, 1.0, 1.1))
-                .with_color(rgba(214, 218, 220, 80))
+                .with_color(rgba(214, 218, 220, (80. * shows) as u8))
                 .with_secondary_color(rgba(222, 226, 232, 10))
                 .with_lifetime(1.5)
                 .with_lighting(0.6)
@@ -283,7 +286,7 @@ impl LiveValve {
         }
         // Never white in a dungeon: it is lit by the lamps, and a dark room would glow with it.
         // By daylight it stands against the land and has to be thick.
-        let (white, body) = if self.mouth == Mouth::Valve { (rgb(186, 192, 196), 1.) } else { (rgb(238, 242, 246), 2.6) };
+        let (white, body) = if self.mouth == Mouth::Valve { (rgb(186, 192, 196), 1.) } else { (OPEN_STEAM, 2.6) };
         let sway = Vec3::new((time * 1.3).sin(), 0., (time * 1.7).cos()) * 0.06;
         let high = 0.5 + 0.9 * creep + (HIGH_M - 1.) * column;
         let wide = 0.16 + 0.12 * creep + (self.radius_m * 0.55) * column;
@@ -308,7 +311,7 @@ impl LiveValve {
 
     /// A wisp out of a crack, and the bank it grows to: low, heavy, yellow, as wide as it harms.
     fn gas(&self, column: f32, creep: f32, time: f32) -> [FxVolume; 2] {
-        let foul = rgb(196, 190, 92);
+        let foul = rgb(178, 188, 96);
         let sway = Vec3::new((time * 0.7).sin(), 0., (time * 0.9).cos()) * 0.12;
         let high = 0.4 + 0.7 * creep;
         let wisp = FxVolume::smoke(self.center + sway + Y * (high * 0.5 + 0.1), 0.2 + 0.16 * creep, foul)

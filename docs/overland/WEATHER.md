@@ -52,4 +52,8 @@ only 150 m off, or 45 m behind their back.
 - A player's lit lantern is noticed at 1.35 times the distance under the open sky (`ai.json` `light.lit_mult_open`).
 - Players notice whoever has a light in the dark from 90 m at the least (`perception.json` `bodies.lit_m`, sharper or
   duller by their Cunning, less in fog): everybody within 25 m of the middle of a camp with a fire (any `site` but the
-  drowned village), and road guards. A camp needs nothing for it.
+  drowned village), and whoever carries a group's lantern (road guards, and any camp whose recipe says `"lantern": true`).
+
+## Pictures
+
+[How to take them](../../calibration/open_weather/README.md), and the reference pictures.

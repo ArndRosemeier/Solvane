@@ -17,7 +17,7 @@ const HIGH_M: f32 = 110.0;
 /// Every so many metres up it is a third as thick: hills stand out of it.
 const THINS_M: f32 = 26.0;
 /// How much of the sun's light the fog throws to the eye, whichever way one looks.
-const SUN_SHARE: f32 = 0.3;
+const SUN_SHARE: f32 = 0.2;
 /// How fast it follows the ground under the eye up and down, a second.
 const SETTLES: f32 = 0.35;
 
@@ -45,7 +45,9 @@ impl FogBank {
             None => self.shown = Some(world.local_fog_mut().spawn(fog)?),
         }
         let l = world.light().clone();
-        world.set_haze(Some(grey(l.color, l.ambient, self.ground, thick)));
+        let h = grey(l.color, l.ambient, self.ground, thick);
+        { eprintln!("DBG light {:?} ambient {} haze {:?}", l.color, l.ambient, h.color); }
+        world.set_haze(Some(h));
         Ok(())
     }
 
@@ -59,11 +61,11 @@ impl FogBank {
 }
 
 /// What the fog does to smoke, sparks and glows: they are drawn over the bank, and only the haze of
-/// the air greys them. It is a little thinner than the bank, which hides the land by itself.
+/// the air greys them, so it has the light of the bank.
 fn grey(sun: Vec3, sky: f32, ground: f32, thick: f32) -> Haze {
-    let light = (sun * SUN_SHARE + Vec3::splat(sky)) * Vec3::new(0.70, 0.74, 0.79);
+    let light = (sun * (1.0 - sky) * SUN_SHARE + Vec3::splat(sky * 0.85)) * Vec3::new(0.70, 0.74, 0.79);
     let color = Color { r: light.x, g: light.y, b: light.z, a: 1.0 };
-    Haze::new(color, SEEN_M * 1.25 / thick).thinning_above(ground, THINS_M)
+    Haze::new(color, SEEN_M * 0.85 / thick).thinning_above(ground, THINS_M)
 }
 
 /// How much of something at `at` shows through the bank round the eye (0..1). Effects that are drawn
