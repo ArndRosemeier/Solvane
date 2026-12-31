@@ -43,7 +43,7 @@
     {"id": "uw_pallbearer", "name": "The Pallbearer", "family": "skeleton", "levels": [20, 20], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_tenth_finger", "name": "The Tenth Finger", "family": "skeleton", "levels": [21, 21], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_breath", "name": "The Borrowed Breath", "family": "elemental_storm", "levels": [23, 23], "rank": "veteran", "where": ["underways"]},
-    {"id": "uw_rustbloom", "name": "Rustbloom", "family": "elemental_fire", "levels": [24, 24], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_rustbloom", "name": "Rustbloom", "family": "construct", "trade": "stamper", "levels": [24, 24], "rank": "veteran", "where": ["underways"], "note": "Rust grows on it in petals. The menders gave it up long ago, except for one who still tries."},
     {"id": "uw_sump", "name": "The Sump King", "family": "ooze", "levels": [24, 24], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_spore_hopper", "name": "Lanterncap hopper", "family": "crawler", "levels": [6, 10], "rank": "minion", "where": ["underways"]},
     {"id": "uw_cap_spitter", "name": "Lanterncap spitter", "family": "crawler", "trade": "spitter", "levels": [6, 10], "rank": "standard", "where": ["underways"], "note": "A hopper that has grazed too long. The mushrooms graze on it now, and it spits what it cannot swallow."},
@@ -60,7 +60,8 @@
     {"id": "uw_quay_watch", "name": "Drowned watchman", "family": "skeleton", "levels": [18, 21], "rank": "standard", "where": ["underways"], "seabed": true, "note": "The flood watch of the quays. It was told to stand at high water, so at low water it lies down."},
     {"id": "uw_toll_clerk", "name": "Bone toll clerk", "family": "skeleton", "trade": "dunner", "levels": [18, 23], "rank": "standard", "where": ["underways"], "note": "Still collecting for a city that has been under water for centuries."},
     {"id": "uw_toll_runner", "name": "Knuckles, the Bone Toll Runner", "family": "skeleton", "levels": [18, 23], "rank": "standard", "where": ["underways"]},
-    {"id": "uw_relief_valve", "name": "Walking relief valve", "family": "construct", "levels": [22, 26], "rank": "standard", "where": ["underways"]},
+    {"id": "uw_relief_valve", "name": "Walking relief valve", "family": "construct", "trade": "stamper", "levels": [22, 26], "rank": "standard", "where": ["underways"], "note": "A guard of the great machine, bronze, with a piston for a fist. When the pressure is too high it lets some out, and it does not look who stands there."},
+    {"id": "uw_heart_mender", "name": "Mender", "family": "construct", "trade": "mender", "levels": [22, 26], "rank": "standard", "where": ["underways"], "note": "Eight legs, a torch and a spool of wire. It comes out of a hatch when it hears a fight, and solders shut whatever you have opened."},
     {
       "id": "escaped_apprentice",
       "name": "The escaped apprentice",
