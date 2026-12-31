@@ -64,3 +64,11 @@ Nobody runs for help, nobody is missed and nobody hunts in pairs. Instead:
 Each of the `pairs` holds one mob, there are no `calls`, and `at_loss` is `hold`. The one at home stays at home. The first points
 of the rounds are where they lie: 16 m or more apart, or one fight becomes two. The numbers are in `ai.json` under `crew`
 (`scent_m`, `scent_s`, `scent_lasts_s`, `feeds_s`, `feeds_notice`). First used in [the Shattered Sump](korrath_basalt_sump.md).
+
+## What they carry (`hauls`)
+
+A pair can carry something along a part of its round: `"hauls": {"load": "assets/props/weir/prop_hauled_block.glb", "from": 3, "to": 7}`.
+The first of the pair has the load on its back from the fourth point of `round` to the eighth (they count from 0), then goes home
+without it and takes a new one next time. In a fight, and when it dies, it lets go of it, and the load lies on the ground beside it.
+The model stands on y = 0 with the carrier's back at +z; the body needs a bone `chest`. Who carries what follows from where they are
+(`game/src/hauls.rs`), so guests see it too, and nothing is saved. First used in [the Weir-Sluice Cistern](amber_weir_cistern.md).

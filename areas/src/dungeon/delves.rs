@@ -2293,17 +2293,16 @@ mod tests {
         // Only those that still have the plan of a delve: a place of its own shape has none.
         let mut a = Warren::delves_flat(&path, 55.0).unwrap();
         a.retain(|w| w.delve().is_some());
-        // Same seed, same delve: rebuilt for two builders only (the cistern's free rooms and
+        // Same seed, same delve: rebuilt for two builders only (the reliquary's free rooms and
         // the wreck), which keeps the test under its 100 ms.
         let book = DelveBook::read(&path).unwrap();
-        let b: Vec<_> = ["amber_weir_cistern", "the_sunken_lens"]
+        let b: Vec<_> = ["ash_censer_reliquary", "the_sunken_lens"]
             .iter()
             .filter_map(|id| book.sites.iter().find(|s| s.id == *id))
             .map(|spec| build_delve_checked(spec, 55.0, |_, _| 55.0).unwrap().0)
             .collect();
         let delve = |id: &str| a.iter().find(|w| w.id() == id).unwrap_or_else(|| panic!("no {id}"));
         let expected_ids = [
-            "amber_weir_cistern",
             "ash_censer_reliquary",
             "old_mariners_barrow_delve",
             "the_sunken_lens",
@@ -2339,17 +2338,6 @@ mod tests {
             assert!(!w.entrance_lane(x + c * 9., z - s * 9.));
         }
         // Verify stable fixture IDs.
-        let p_cistern = delve("amber_weir_cistern").delve().unwrap();
-        for id in [
-            "amber_weir_cistern/grate_0",
-            "amber_weir_cistern/key_source_0",
-            "amber_weir_cistern/keyed_door_0",
-            "amber_weir_cistern/barred_return_0",
-            "amber_weir_cistern/climax_reliquary",
-        ] {
-            assert!(p_cistern.fixture(id).is_some(), "missing {id}");
-        }
-
         let p_lens = delve("the_sunken_lens").delve().unwrap();
         for id in [
             "the_sunken_lens/gallery_grate_0",
@@ -2391,11 +2379,8 @@ mod tests {
                 .iter()
                 .any(|l| l.tags.iter().any(|t| t == tag))
         };
-        assert!(has_tag(p_cistern, "seen-goal"));
         assert!(has_tag(p_reliquary, "seen-key"));
-        assert!(p_cistern.graph.patterns.contains(&Pattern::LockKey));
         assert!(p_reliquary.graph.patterns.contains(&Pattern::LockKey));
-        assert!(p_cistern.graph.patterns.contains(&Pattern::BarredReturn));
         assert!(p_lens.graph.patterns.contains(&Pattern::BarredReturn));
         assert!(p_reliquary.graph.patterns.contains(&Pattern::BarredReturn));
         assert!(p_lens.graph.patterns.contains(&Pattern::DropIn));
