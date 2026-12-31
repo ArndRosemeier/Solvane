@@ -22,6 +22,7 @@ pub mod ability_dialog;
 pub mod ambient;
 pub mod carrion;
 pub mod arrival;
+mod close_bark;
 pub mod close_button;
 pub mod atlas;
 pub mod embassies;
