@@ -42,6 +42,8 @@ FAST_BUILD = [
     "profile.dev.package.wgpu-core.opt-level=0",
     # Every test with a fight reads all the rules' data first, most of a light test's time at 0.
     "profile.dev.package.solvane_rules.opt-level=1",
+    # And many a test of the game carves a place first.
+    "profile.dev.package.solvane_areas.opt-level=1",
     # A panic still names its line; the full debug information made each of the 51 test
     # binaries 1 GB, slow to link and enough to fill a cloud container's disk.
     "profile.dev.debug=\"line-tables-only\"",

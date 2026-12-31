@@ -499,14 +499,17 @@ pub(super) fn stacks(w: &Warren) -> EngineResult<Room> {
     Ok(room)
 }
 
-/// What the water never reached: three cases round the apse, a reading table
+/// What the water never reached: two cases round the apse, a reading table
 /// each side of the chest and what was being read that night.
 fn reading_apse(room: &mut Room, rng: &mut Rng) -> EngineResult<()> {
     const FLOOR: f32 = 1.5;
     bookcase(&mut room.m, v(0., FLOOR, -24.3), Z, 4.4, 3.7, rng)?;
     for k in BOTH {
         let out = v(-k, 0., 0.35).normalize();
-        bookcase(&mut room.m, v(k * 4.9, FLOOR, -21.), out, 3.4, 3.7, rng)?;
+        // West of the table a wall without a case: the proctors come that way.
+        if k > 0. {
+            bookcase(&mut room.m, v(k * 4.9, FLOOR, -21.), out, 3.4, 3.7, rng)?;
+        }
         let p = v(k * 2.7, FLOOR, -21.6);
         room.m
             .enamel
