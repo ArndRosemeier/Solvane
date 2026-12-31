@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.296 (2026-12-31)
+
+- Two robbers now wait by the way from Cinderwick to the Contraband Cove. This is the first piece of a larger one: pits and ambushes in the open land. For now they still stand where everybody can see them.
+- For makers: a region's file can ask for `traps` (pits and snares with the camp that owns them) and `ambushes` (`docs/overland/traps.md`). The planner keeps them few, far apart, off the roads and away from newcomers.
+
 ## 1.295 (2026-12-31)
 
 - Some places in the open land change hands. South of Cinderwick a broken wall belongs to robbers by day and to the bleached dead by night,
