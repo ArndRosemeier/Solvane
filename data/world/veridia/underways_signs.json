@@ -96,11 +96,13 @@
   },
   {
     "piece": "piston_hall",
+    "toward": [-1, 0.3],
     "title": "Pressure Line",
     "body": "West along the red pipe, south at the equaliser, east from the bleed valve to the flood works. Southeast returns to the city."
   },
   {
     "piece": "flood_works",
+    "toward": [0.2, 1],
     "title": "Final Diversion",
     "body": "Beyond the Regent, take the northeast passage to the Heart. One pull sets the flow for everyone. Read both levers before choosing."
   }
