@@ -1,0 +1,27 @@
+{
+  "note": "Clinkers stand cold among the rocks by day.",
+  "homes": {
+    "boulder_field": 1.0,
+    "outcrop": 0.9,
+    "meadow": 0.7,
+    "wood_edge": 0.5,
+    "gully": 0.6,
+    "tor": 0.8
+  },
+  "avoids": {
+    "town": 200,
+    "road": 35,
+    "camp": 90
+  },
+  "slope": [
+    0,
+    0.42
+  ],
+  "territory_m": 220,
+  "way": "loner",
+  "active": [
+    "dawn",
+    "day"
+  ],
+  "resident_chance": 0.88
+}

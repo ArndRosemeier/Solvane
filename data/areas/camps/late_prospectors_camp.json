@@ -1,0 +1,22 @@
+{
+  "note": "The dead sit where they had their last supper, and wait for the clock.",
+  "id": "late_prospectors_camp",
+  "name": "Late prospectors at their fire",
+  "mobs": [
+    {
+      "creature": "late_prospector",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "late_prospector",
+      "count": [
+        0,
+        1
+      ],
+      "level": -3
+    }
+  ]
+}

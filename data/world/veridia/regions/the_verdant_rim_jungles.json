@@ -255,54 +255,6 @@
         }
       ],
       "empty": 1
-    },
-    {
-      "note": "Rocks one can look down from.",
-      "kind": "tor",
-      "most": 1,
-      "who": [
-        {
-          "recipe": "rim_puma_lair",
-          "sign": "beasts",
-          "weight": 3
-        },
-        {
-          "recipe": "rim_basilisk_bask",
-          "weight": 2,
-          "active": [
-            "day"
-          ]
-        },
-        {
-          "recipe": "rim_dart_hide",
-          "sign": "scale_kin",
-          "weight": 2
-        }
-      ],
-      "empty": 1
-    },
-    {
-      "note": "Under a fallen giant it is dry, and everybody knows it.",
-      "kind": "fallen_giant",
-      "most": 1,
-      "who": [
-        {
-          "recipe": "rim_weaver_webs",
-          "sign": "spiders",
-          "weight": 2
-        },
-        {
-          "recipe": "rim_dart_hide",
-          "sign": "scale_kin",
-          "weight": 2
-        },
-        {
-          "recipe": "rim_boar_bed",
-          "sign": "beasts",
-          "weight": 2
-        }
-      ],
-      "empty": 1
     }
   ],
   "traps": [
