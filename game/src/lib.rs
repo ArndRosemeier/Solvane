@@ -169,6 +169,7 @@ pub mod townsfolk;
 pub mod trade_check;
 pub mod trade_ui;
 pub mod transit;
+pub mod tremble;
 pub mod view;
 pub mod voice_chat;
 pub mod voice_ui;

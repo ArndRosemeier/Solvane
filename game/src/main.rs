@@ -682,6 +682,8 @@ impl Controls {
 /// The follow camera: behind the player and a little above, the player in
 /// the lower middle of the frame (game concept g1), pulled in at walls.
 struct Cam {
+    /// Something very large walks near by.
+    tremble: solvane_game::tremble::Tremble,
     /// Extra turn around the player (left-mouse drag); eases back as you run.
     orbit: f32,
     /// Degrees, negative looks down.
@@ -772,6 +774,7 @@ impl Cam {
             levelling: false,
             upright: Default::default(),
             walls: false,
+            tremble: Default::default(),
             rises: 0.0,
         }
     }
@@ -920,6 +923,7 @@ impl Cam {
             }
             eye.y = y;
         }
+        eye += up * self.tremble.after(dt);
         if self.walls {
             let eye = thirteenth_hour::clear_of_the_ground(world, eye, RISING_CLEAR_M * self.rises);
             world.look_first_person_up(eye, forward, up);
