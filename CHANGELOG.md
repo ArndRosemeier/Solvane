@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The Cinderwick Under-Vaults after their first pictures: the corsairs' rooms have lanterns, racks of herrings and hand winches, the horn in the
-  listener's cell and the bow room are no longer dark, and the dry room has its eight beds and candles on the table.
-
 ## 1.230 (2026-12-31)
 
 - Saint Veyn's wards after their first pictures: the night staff sweeps its floors, the saint's own sickroom has a plain
