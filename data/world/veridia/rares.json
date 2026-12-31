@@ -40,18 +40,6 @@
       "stands_in_for": "ivory_skeleton"
     },
     {
-      "named": "tuskmother_brindle",
-      "region": "brambleford_vale",
-      "recipe": "boar_sounder",
-      "stands_in_for": "razorback_boar"
-    },
-    {
-      "named": "silent_moll",
-      "region": "brambleford_vale",
-      "recipe": "lynx_hunting",
-      "stands_in_for": "pine_lynx"
-    },
-    {
       "named": "widow_nettlecoil",
       "region": "oakhaven_the_pineward_march",
       "recipe": "pineward_spiders",
