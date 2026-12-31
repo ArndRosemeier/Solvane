@@ -782,6 +782,7 @@
     "reef_crab": {"models": ["coast-reef_crab"]},
     "brine_slime": {"models": ["coast-brine_slime"]},
     "drowned_tollkeeper": {"models": ["coast-drowned_tollkeeper"]},
+    "drowned_deckhand": {"models": ["coast-drowned_tollkeeper"]},
     "old_clamps": {"models": ["coast-old_clamps"]},
     "green_account": {"models": ["coast-green_account"]},
     "mister_exact": {"models": ["coast-mister_exact"]},

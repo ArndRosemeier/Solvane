@@ -1,0 +1,17 @@
+{
+  "note": "Harpies perch on tors and outcrops and swoop by day.",
+  "homes": {
+    "tor": 1.0,
+    "outcrop": 0.7
+  },
+  "avoids": {
+    "town": 300,
+    "road": 60,
+    "camp": 150
+  },
+  "slope": [0, 0.8],
+  "territory_m": 180,
+  "way": "perch",
+  "active": ["day"],
+  "prey": ["shore_crab", "wharf_rat", "wild_rabbit", "pheasant"]
+}
