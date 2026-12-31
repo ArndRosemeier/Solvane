@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Quarry of Ur-Korrath: daylight falls through the giants' own shafts into two of its hidden places, and nobody has lit fires where nobody goes.
+
 ## 1.208 (2026-12-31)
 
 - The Quarry of Ur-Korrath made anew. Slavers have prisoners break the giants' last stone. Kill the drivers of a gang and its prisoners
