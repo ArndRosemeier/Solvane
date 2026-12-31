@@ -6,6 +6,8 @@ use super::room::Room;
 use super::*;
 use solvane_areas::noise::{fbm2, smoothstep, Rng};
 
+mod carried;
+
 fn marble() -> Color {
     rgb(214, 207, 196)
 }
@@ -41,8 +43,18 @@ pub(super) fn build(
     let room = Room::of(w, &s.chamber)?;
     let mut m = Casting::default();
     match s.form {
-        Form::SpireHall => m.keepers_hall(&room, !s.windowless)?,
-        Form::SpireStorey => m.fallen_storey(&room)?,
+        Form::SpireHall => {
+            m.keepers_hall(&room, !s.windowless)?;
+            if s.chamber == "foundation_hall" {
+                carried::stack(&mut m, &room, Vec3::new(7.6, 0., 4.7), 32.)?;
+            }
+        }
+        Form::SpireStorey => {
+            m.fallen_storey(&room)?;
+            if s.chamber == "sideways_observatory" {
+                carried::dead_watchers(&room, batches, solids)?;
+            }
+        }
         Form::SpireHanging => m.hanging_stones(&room)?,
         Form::SpireShaft => m.light_shaft(&room)?,
         Form::SpireRound => {
@@ -812,17 +824,17 @@ impl Casting {
             for i in 0..4 {
                 let t = TAU * (i as f32 + 0.5) / 4.;
                 let out = a * t.cos() + b * t.sin();
-                if let Some(wall) = room.wall(Y * y + out * 2.8, out, 14.) {
+                // The rings that hang level with a ledge are held from higher up: stones fly there.
+                let up = Y * if k == 1 || k == 3 { 5. } else { 0. };
+                if let Some(wall) = room.wall(Y * y + up + out * 2.8, out, 14.) {
                     chain(&mut self.bronze, Y * y + out * 2.6, wall + out * 1.1)?;
                 }
             }
             self.lamps.push((Y * (y + 2.) + X * 3.4, ley(), 34., 21.));
         }
         self.lamps.push((Y * 7. - X * 2.5, ley(), 30., 18.));
-        for y in [20., 36.] {
-            self.ledge_rail(room, y)?;
-        }
-        Ok(())
+        self.ledge_rail(room, 20., false)?;
+        self.ledge_rail(room, 36., true)
     }
 
     /// The light itself, from the pool to far over the cut: four strands wound
@@ -855,8 +867,9 @@ impl Casting {
         Ok(())
     }
 
-    /// Posts and two rails along the edge of the ledge at `y`.
-    fn ledge_rail(&mut self, room: &Room, y: f32) -> EngineResult<()> {
+    /// Posts and two rails along the edge of the ledge at `y`. Where the stones of the light fly over
+    /// the edge it is `torn`: stumps, bent the way they go round.
+    fn ledge_rail(&mut self, room: &Room, y: f32, torn: bool) -> EngineResult<()> {
         const POSTS: usize = 24;
         // The edge: where the floor of the ledge begins, going outwards.
         let edge = |i: usize| {
@@ -871,6 +884,13 @@ impl Casting {
             let (Some(a), Some(b)) = (edge(i), edge(i + 1)) else {
                 continue;
             };
+            if torn {
+                let along = (b - a).normalize();
+                let tall = 0.07 + 0.02 * (i * 5 % 4) as f32;
+                beam(&mut self.bronze, a - Y * 0.2, a + Y * tall, 0.13, bronze())?;
+                beam(&mut self.bronze, a + Y * (tall - 0.04), a + Y * (tall - 0.01) + along * 0.34, 0.07, bronze())?;
+                continue;
+            }
             turned(
                 &mut self.bronze,
                 a - Y * 0.2,
