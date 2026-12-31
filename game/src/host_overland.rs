@@ -55,6 +55,7 @@ pub struct OverlandStreamer {
     deferred: Vec<(Cell, Prepared)>,
     worker: Arc<Worker>,
     events: super::events::Planner,
+    trail_ends: super::trails::Ends,
     great: super::great::Planner,
     fixed: Option<FixedPopulation>,
     land: Arc<dyn LifeLand + Send + Sync>,
@@ -93,6 +94,7 @@ impl OverlandStreamer {
             planner: Some(planner),
             job: None,
             deferred: Vec::new(),
+            trail_ends: super::trails::Ends::new(guidelines.clone(), worker.clone()),
             events: super::events::Planner::new(guidelines.clone(), land.clone(), worker.clone()),
             great: super::great::Planner::new(guidelines, land.clone(), worker.clone()),
             worker,
@@ -161,6 +163,7 @@ impl OverlandStreamer {
             .map(|(_, p)| p.feet)
             .collect();
         self.events.sync(host, &players)?;
+        self.trail_ends.sync(host, &players)?;
         self.great.sync(host, &players)?;
         self.sync_with_players(host, &players, max_new_cells)
     }
@@ -393,7 +396,7 @@ fn min_dist_sq(at: [f32; 2], players: &[[f32; 3]]) -> f32 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     mod population {
         include!("host_population_tests.rs");
     }
@@ -438,7 +441,7 @@ mod tests {
         })
     }
 
-    fn test_streamer(per_km2: f32) -> (OverlandStreamer, Arc<Continent>) {
+    pub(in crate::host) fn test_streamer(per_km2: f32) -> (OverlandStreamer, Arc<Continent>) {
         let map: WorldMap = serde_json::from_str(
             r##"{
             "id": "test", "seed": 7, "bounds": [-4000,-4000,4000,4000],
