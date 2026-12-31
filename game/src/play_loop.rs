@@ -198,6 +198,7 @@ pub(super) struct PlayLoop {
     pub(super) glade_fog: solvane_game::habitat_pockets::GladeFogFollow,
     pub(super) event_check: Option<solvane_game::events::check::EventCheck>,
     pub(super) events_show: solvane_game::events::EventShow,
+    pub(super) trail_show: solvane_game::trails::TrailShow,
     pub(super) held_signs: solvane_game::camps::held::HeldSigns,
     pub(super) volcanoes: solvane_game::volcano::VolcanoShow,
     pub(super) gravestones: solvane_game::gravestone::Gravestones,
@@ -1426,7 +1427,7 @@ impl PlayLoop {
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
         let PlayLoop { aug_demo, bars_demo, ref mut bot, ref mut camp_shot, climb_demo, clock_s,
-            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, ref event_check, faction_demo, ref mut game_server,
+            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, ref event_check, ref trail_show, faction_demo, ref mut game_server,
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
             items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
             recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
@@ -1494,7 +1495,7 @@ impl PlayLoop {
                 && !inn_demo
                 && camp_shot.is_none()
                 && !solids_demo
-                && !swim_demo && picture_check.is_none() && event_check.is_none()
+                && !swim_demo && picture_check.is_none() && event_check.is_none() && trail_show.check.is_none()
                 && !climb_demo
                 && !death_demo
                 && !recovery_demo
@@ -5529,6 +5530,10 @@ impl PlayLoop {
         }
         self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
+        let bodies = &self.creature_models;
+        self.trail_show.demo(world, host, who, &mut self.clock_s, frame.dt);
+        self.trail_show.update(world, host, who, &|maker| bodies.height_of(maker), frame.dt)?;
+        t.parts.mark(world, "trails");
         let eye = world.camera().eye();
         self.held_signs.update(world, host, eye)?;
         t.parts.mark(world, "held places");
@@ -5566,6 +5571,9 @@ impl PlayLoop {
                     if let Some(text) = host.embassy_hint(who, self.folk.spec()) {
                         trade_ui.action_hint(frame, "Walk through to", &text);
                     }
+                }
+                if let Some(tracks) = self.trail_show.reads(host).filter(|_| !npc_near && inspect_near.is_none()) {
+                    trade_ui.told(frame, &tracks);
                 }
                 pocket_inspect.draw(frame, inspect_near, npc_near, keys.get(Action::Talk));
             }

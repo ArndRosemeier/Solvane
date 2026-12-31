@@ -16,6 +16,39 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Six trails: to the shed skin, to a scorpion's lair, to Korr of the Lost Clutch and to three things somebody buried.
 - For makers: `in_turn` in a line of `starter_rings.json` gives a spot of a start town's ring one kind by day and another by night. `crawlers` is a new sign for a place that changes hands.
 
+## 1.314 (2026-12-31)
+
+- Brambleford Vale (level 1 to 10) has a character of its own: by day the hedges are hedges, by night they walk. Boars sleep in the thickets by day and come out
+  for the windfalls at dusk, goblins go from orchard to orchard, and after dark a hedge beside you may get up and walk on. Everybody comes
+  alone or in twos; it used to be up to six at once.
+- Broken walls, copses and thickets in the vale change hands between boars, goblins, cutpurses, sprites, the dead and the briar folk. You see from outside who has them: the scrap of the goblins, or a ring of flowers with a small light over it where sprites
+  dance. Some days nobody is there.
+- Now and then something big passes through the vale: Old Wallop, a boar as big as a cart, a sow with all her piglets, or nine hedges in a row.
+- Five trails in the vale for those with sharp eyes. One of them leads to money somebody buried.
+- For makers: places that change hands find the same room in tests as in the game, however many wild groups a region has. What is in the vale: [docs/overland/brambleford_vale.md](docs/overland/brambleford_vale.md).
+
+## 1.313 (2026-12-31)
+
+- Some broken carts by the road are what they look like: a trader's, with nobody behind the bush and a chest still among the load. Look at the wheel that lies there. Splintered spokes were an accident; spokes sawn through, all at the same length, were not.
+
+## 1.312 (2026-12-31)
+
+- The golden wood round Vael-Root is wild now. The hills north of the town were steep rock nobody could walk on; they are a wood of giants one can cross, and their far end is
+  land for level 10.
+- Everything there comes for the amber the giants bleed: goldleaf sprites from dusk to dawn, bears by day, bough-weavers on their round between their webs, and goblin sap thieves, who tap the trees by day and
+  carry the amber out by night with a lantern. The wolves are gone from there.
+- Glades, thickets, ponds, rocks and fallen giants lie in it for the first time, with treasure in some. Fallen giants, rocks and ponds change hands between day and night.
+- Five trails for sharp eyes: to the thieves' buried tub, to where the boars lie, to the bear Sweetjaw, to Old Selvedge, the eldest weaver, and to something one of the Singers buried.
+- For makers: `cargo run -p solvane_areas --example walkable [<region>]` says how much of a region a walker can stand on, and draws a map of it in letters.
+
+## 1.311 (2026-12-31)
+
+- Tracks in the open land: whoever has the cunning for them sees prints and pressed grass, and reads who went by, how many, which way and how
+  long ago. Two lie near Cinderwick. One leads to what smugglers buried, the other to the drake Sailcloth, who is only there while its tracks are.
+  Hard rain washes prints away.
+- Turned earth can be dug up by anybody who comes across it.
+- For makers: [docs/overland/trails.md](docs/overland/trails.md), and `SOLVANE_DEMO=trail` to look at one.
+
 ## 1.310 (2026-12-31)
 
 - Road guards turn round before the Circle of Nations: nobody stands or walks by its embassies.

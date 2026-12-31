@@ -1,0 +1,28 @@
+{
+  "note": "Boars root under the giants by day and drink at the ponds.",
+  "homes": {
+    "thicket": 1.0,
+    "copse": 0.8,
+    "pond": 0.7,
+    "wood_edge": 0.6,
+    "wood": 0.5,
+    "spring": 0.5,
+    "meadow": 0.2
+  },
+  "avoids": {
+    "town": 150,
+    "road": 25,
+    "camp": 140
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 110,
+  "way": "herd",
+  "active": [
+    "day",
+    "dawn"
+  ],
+  "resident_chance": 0.75
+}
