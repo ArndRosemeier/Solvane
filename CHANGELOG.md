@@ -3,15 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-**The Ziggurat of the Shattered Fang made anew (level 35 to 48, 100 m east of the Third Fire Star-Circle in the Ashen Archipelago).** Its priests call a god, one song at a time. A priest who is left alone sings a column of green light out of a bowl, and after 45 seconds something steps out of it. Hit the priest or knock the bowl over, and it stops. On the terraces one sees the lights from afar.
-
-- 38 foes instead of 23, and they work together: shield-sworn stand before the priests, spear-throwers behind them, and conch-blowers with a red pennon call the next room.
-- The skins of the thing on the summit hang in the Hall of Shed Scales, and water falls over one of them.
-- Three new hidden places: the gallery of the older skins with the priests' own stair to the terrace, a shrine with the stump of the black fang, and the house where Kaelor's metal was weighed.
-- For other places: a rite is a few lines in the place's file ([docs/dungeons/rites.md](docs/dungeons/rites.md)).
-
 ## 1.232 (2026-12-31)
 
 - The Star-Circle Barrow, under the druids' ring at the edge of the Ashen Marches (level 28 to 32), is made anew. From the first room you look through a stone window down on Ansgar Hollow-Heart, 6 m below. The way to him leads round a ring of great stones: on the east side sap still runs in them like honey, on the west side everything is black. The barrow's old singers walk the ring two by two, and among the dead trees along the walls stand some that are not dead.
