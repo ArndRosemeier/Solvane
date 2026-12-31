@@ -193,6 +193,6 @@
     "duskhollow_fen": { "climate": "fen", "phase_offset_hours": 2.2, "rain_bias": 1.15, "mist_bias": 1.32, "wind_bias": 0.85 },
     "grom_vash_the_red_crags": { "climate": "arid", "phase_offset_hours": 0.7, "rain_bias": 0.90, "mist_bias": 0.82, "wind_bias": 1.10 },
     "the_eastern_bloodsteppe": { "climate": "arid", "phase_offset_hours": 1.4, "rain_bias": 0.85, "mist_bias": 0.76, "wind_bias": 1.15, "dust_storms": 0.9 },
-    "the_ashen_marches": { "climate": "arid", "phase_offset_hours": 2.0, "rain_bias": 0.95, "mist_bias": 1.05, "wind_bias": 1.05 }
+    "the_ashen_marches": { "climate": "arid", "phase_offset_hours": 2.0, "rain_bias": 0.95, "mist_bias": 1.05, "wind_bias": 1.05, "fog_bank": 0.6}
   }
 }

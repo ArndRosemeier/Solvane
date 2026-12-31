@@ -12,6 +12,7 @@ use solvane_areas::life::walk_ok;
 use solvane_game::bodies::hangs::{By, Hung, Threads};
 use solvane_game::bodies::CreatureModels;
 use solvane_game::encounters::{Camp, CreatureLooks};
+use solvane_game::fx_bodies::{FxBody, Medium};
 use solvane_rules::Rules;
 use std::path::Path;
 
@@ -21,6 +22,8 @@ pub struct Folk {
     from: Vec<Option<[f32; 2]>>,
     models: CreatureModels,
     rules: Rules,
+    /// Whoever stands there, by model: what glows or drifts round them.
+    bodies: Vec<(EntityId, String, Place, FxBody)>,
 }
 
 /// One creature, or nobody, at `x/z`.
@@ -63,10 +66,10 @@ impl Folk {
         let ids: Vec<String> = chosen.iter().flat_map(|c| c.mobs.iter().map(|m| m.creature.clone())).collect();
         let game = root().join("../../game");
         let models = CreatureModels::load(&game.join("assets/creatures"), &game.join("../assets"), looks, &ids)?;
-        Ok(Self { camps: chosen, from, models, rules: Rules::load(data).map_err(bad)? })
+        Ok(Self { camps: chosen, from, models, rules: Rules::load(data).map_err(bad)?, bodies: vec![] })
     }
 
-    pub fn spawn(&self, world: &mut World, ground: &dyn Fn([f32; 2]) -> f32) -> EngineResult<()> {
+    pub fn spawn(&mut self, world: &mut World, ground: &dyn Fn([f32; 2]) -> f32) -> EngineResult<()> {
         let mut threads = Threads::default();
         for (i, (camp, mob)) in (1..).zip(self.camps.iter().flat_map(|c| c.mobs.iter().map(move |m| (c, m)))) {
             let at = [camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]];
@@ -84,6 +87,18 @@ impl Folk {
             };
             let body = world.spawn_animated_shared(m.model.clone(), place)?;
             world.set_anim_graph(body, self.models.graph(&name))?;
+            self.bodies.push((body, name, place, FxBody::default()));
+        }
+        Ok(())
+    }
+
+    /// Every frame: the lights and mists they carry, at their full strength at once.
+    pub fn shine(&mut self, world: &mut World, time: f32) -> EngineResult<()> {
+        for (i, (body, name, place, fx)) in self.bodies.iter_mut().enumerate() {
+            let look = &self.models.looks.models[name];
+            let medium = Medium { volumes: &look.volumes, ghost: look.ghost.as_ref() };
+            let scale = self.models.models[name].scale;
+            fx.update(world, *body, medium, place.position, place.yaw_degrees, scale, true, time, 10., i as u32)?;
         }
         Ok(())
     }

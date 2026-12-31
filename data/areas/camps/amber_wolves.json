@@ -1,0 +1,29 @@
+{
+  "note": "Timber wolves of the river country, one or a pair, so that one traveller alone can win.",
+  "id": "amber_wolves",
+  "name": "Timber wolves",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      55
+    ],
+    "pause_s": [
+      12,
+      30
+    ],
+    "file_m": 3.6
+  },
+  "mobs": [
+    {
+      "creature": "grey_timber_wolf",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

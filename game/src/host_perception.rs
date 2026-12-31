@@ -266,6 +266,17 @@ mod tests {
         assert_eq!(notice(&h, sharp, orc), None);
     }
 
+    /// Who is seen from afar because it shines (`glowing`) has a light in its look.
+    #[test]
+    fn whoever_shines_in_the_rules_shines_in_the_picture() {
+        let looks = crate::encounters::CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        for id in solvane_rules::test_rules().perception.bodies.glowing.keys() {
+            for model in looks.models_of(id).unwrap() {
+                assert!(looks.models[model].volumes.iter().any(|v| v.light.is_some()), "{model} has no light");
+            }
+        }
+    }
+
     #[test]
     fn a_lurker_is_no_target_until_it_is_noticed_and_an_ordinary_enemy_always_is() {
         let (h, who, lurker) = field("paladin", OpenGround, "willow_lurker", 9.0);

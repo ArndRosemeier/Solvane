@@ -1,27 +1,370 @@
 {
-  "note": "Ash hounds course the dying birch woods; the roadside dead walk after dark, and banshees and hollow cantors keen among the white snags.",
+  "note": "The Ashen Marches: by night the dead walk home from the ponds in the blue linen they were buried in, with candles, also on the road. In the morning the Dawnwarden come and burn whoever did not get there. A candle is a sleeper, a bundle by day is a thief. How it plays and why: docs/overland/the_ashen_marches.md.",
   "birds": "vulture",
-  "pockets": {},
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          3600,
+          900
+        ],
+        "level": 21,
+        "radius_m": 420,
+        "note": "The north, along the Blight Road"
+      },
+      {
+        "at": [
+          2760,
+          1500
+        ],
+        "level": 26,
+        "radius_m": 330,
+        "note": "West of the Pyre Rows"
+      },
+      {
+        "at": [
+          4300,
+          1400
+        ],
+        "level": 25,
+        "radius_m": 330,
+        "note": "East of the Linen Ponds"
+      },
+      {
+        "at": [
+          3150,
+          2430
+        ],
+        "level": 32,
+        "radius_m": 420,
+        "note": "The south, below the Tolling Field"
+      }
+    ]
+  },
+  "pockets": {
+    "copse": 3,
+    "wall_stub": 3,
+    "fallen_giant": 3,
+    "barrow": 2,
+    "cairn": 2,
+    "glade": 2,
+    "thicket": 1
+  },
   "life": [
     {
-      "recipe": "ash_hound_pack",
-      "per_km2": 12
-    },
-    {
-      "recipe": "ashen_dead",
-      "per_km2": 10
-    },
-    {
-      "recipe": "ashen_banshee",
+      "recipe": "marches_sleepers",
       "per_km2": 5
     },
     {
-      "recipe": "hollow_cantors",
-      "per_km2": 5
+      "recipe": "marches_road_dead",
+      "per_km2": 1.5
     },
     {
-      "recipe": "mist_wraiths",
+      "recipe": "marches_burners",
+      "per_km2": 1.5
+    },
+    {
+      "recipe": "marches_hounds",
       "per_km2": 4
+    },
+    {
+      "recipe": "marches_stag",
+      "per_km2": 6
+    },
+    {
+      "recipe": "marches_banshee",
+      "per_km2": 2.5
+    },
+    {
+      "recipe": "marches_cantor",
+      "per_km2": 4
+    },
+    {
+      "recipe": "marches_fog_wraith",
+      "per_km2": 2
+    },
+    {
+      "recipe": "skirmish_marches",
+      "per_km2": 0.7
+    }
+  ],
+  "holders": [
+    {
+      "note": "Walls without a roof: thieves look for linen by day, at night the people who lived there come home. Or hounds.",
+      "kind": "wall_stub",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "marches_thieves_day",
+          "weight": 3,
+          "sign": "robbers",
+          "active": [
+            "day"
+          ]
+        },
+        {
+          "recipe": "marches_sleepers_home",
+          "weight": 4,
+          "sign": "the_dead"
+        },
+        {
+          "recipe": "marches_hounds_den",
+          "weight": 1,
+          "sign": "beasts"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Old graves of the White Marches.",
+      "kind": "barrow",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "marches_sleepers_home",
+          "weight": 3,
+          "sign": "the_dead"
+        },
+        {
+          "recipe": "marches_cantor",
+          "weight": 2
+        },
+        {
+          "recipe": "marches_thieves_day",
+          "weight": 2,
+          "sign": "robbers"
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Fallen birches: hounds lie up under them, and some nights somebody sits there and cries.",
+      "kind": "fallen_giant",
+      "most": 2,
+      "who": [
+        {
+          "recipe": "marches_hounds_den",
+          "weight": 3,
+          "sign": "beasts"
+        },
+        {
+          "recipe": "marches_stag",
+          "weight": 2
+        },
+        {
+          "recipe": "marches_banshee",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    }
+  ],
+  "great": {
+    "note": "On some nights a whole linen village goes home at once, two by two with candles. At dawn or in the fog the oldest stag of the White Marches comes through, as high as a house. Most days have nothing.",
+    "often": 0.3,
+    "may": [
+      {
+        "id": "whole_village",
+        "what": "crosses",
+        "who": [
+          "linen_sleeper",
+          "linen_sleeper",
+          "linen_sleeper",
+          "linen_sleeper",
+          "linen_sleeper",
+          "linen_sleeper",
+          "linen_sleeper",
+          "linen_sleeper"
+        ],
+        "weight": 2,
+        "times": [
+          "night"
+        ],
+        "apart_m": 2.6
+      },
+      {
+        "id": "last_white_stag",
+        "what": "crosses",
+        "who": [
+          "last_white_stag"
+        ],
+        "weight": 2,
+        "times": [
+          "dawn",
+          "dusk",
+          "fog"
+        ]
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "pit",
+      "owner": "marches_linen_thieves",
+      "per_km2": 0.6
+    }
+  ],
+  "trails": [
+    {
+      "id": "wet_feet",
+      "note": "Out of a pond, over the green and home. The feet are bare, the sheet drags behind.",
+      "maker": "people",
+      "who": "people without shoes",
+      "count": [
+        2,
+        4
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2760,
+          1150
+        ],
+        [
+          4350,
+          1354
+        ],
+        [
+          3750,
+          800
+        ]
+      ],
+      "leads": {
+        "buried": "Chest of good linen"
+      }
+    },
+    {
+      "id": "hound_run",
+      "note": "Hounds on their way back from a hind.",
+      "maker": "ash_hound",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "hair",
+        "blood"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          2750,
+          1650
+        ],
+        [
+          4350,
+          1700
+        ]
+      ],
+      "leads": {
+        "lair": "marches_hounds_den"
+      }
+    },
+    {
+      "id": "round_the_gate",
+      "note": "Blighted deer do not use the gates. This one has found out why nobody guards the rest of the wall.",
+      "maker": "gate_shy",
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "hair",
+        "dung"
+      ],
+      "cunning": "sharp",
+      "length_m": 450,
+      "to": [
+        [
+          2700,
+          2100
+        ],
+        [
+          2850,
+          2404
+        ],
+        [
+          4200,
+          1000
+        ]
+      ],
+      "leads": {
+        "named": "gate_shy"
+      }
+    },
+    {
+      "id": "heavy_washing",
+      "note": "Two people with a bundle between them that weighs more than washing.",
+      "maker": "people",
+      "who": "linen thieves",
+      "count": [
+        2,
+        2
+      ],
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          2800,
+          1900
+        ],
+        [
+          3400,
+          650
+        ],
+        [
+          4400,
+          1250
+        ]
+      ],
+      "leads": {
+        "buried": "Thieves' bundle"
+      }
+    },
+    {
+      "id": "last_beekeeper",
+      "note": "The bees left in 568. Their keeper went after them with the last hive on the back, and walked very carefully.",
+      "maker": "people",
+      "who": "somebody with a heavy load, going very carefully",
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "rare",
+      "length_m": 600,
+      "to": [
+        [
+          4150,
+          700
+        ],
+        [
+          2900,
+          2350
+        ],
+        [
+          4300,
+          1900
+        ]
+      ],
+      "leads": {
+        "buried": "The last honey of the White Marches"
+      }
     }
   ]
 }

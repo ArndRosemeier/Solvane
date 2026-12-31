@@ -1,0 +1,35 @@
+{
+  "note": "One or two timber wolves run along copses and hedge islands and drink at the river.",
+  "homes": {
+    "cave": 1.0,
+    "fallen_giant": 1.0,
+    "glade": 0.8,
+    "thicket": 0.7,
+    "tor": 0.6,
+    "copse": 0.6,
+    "wood_edge": 0.5,
+    "wood": 0.3,
+    "pond": 0.45,
+    "meadow": 0.3
+  },
+  "water_m": 500,
+  "avoids": {
+    "town": 150,
+    "road": 30,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 203,
+  "way": "pack",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88,
+  "prey": [
+    "red_deer_hind",
+    "wild_rabbit"
+  ]
+}

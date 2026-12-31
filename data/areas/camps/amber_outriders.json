@@ -1,0 +1,17 @@
+{
+  "note": "Two Iron Tusk riders from the steppe who look what the river country is worth (`holders` of the Amber Riverlands, bible 03).",
+  "id": "amber_outriders",
+  "name": "Orcish outriders",
+  "faction": "iron_tusk_clans",
+  "lantern": true,
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "iron_tusk_outrider",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "note": "The dead of the linen villages on their way home from the ponds, in the blue they were buried in, each with a candle (Ashen Marches alone). One sees the light from hill to hill.",
+  "id": "marches_sleepers",
+  "name": "Sleepers in blue linen",
+  "lantern": true,
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      35,
+      55
+    ],
+    "pause_s": [
+      12,
+      28
+    ],
+    "file_m": 2.8
+  },
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "linen_sleeper",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "linen_sleeper",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
+    }
+  ]
+}
