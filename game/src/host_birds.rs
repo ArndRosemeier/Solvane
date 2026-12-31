@@ -30,6 +30,8 @@ const LEAP_M: f32 = 40.0;
 const AHEAD_M: f32 = 11.0;
 /// Where nothing grows they look again after so many metres.
 const AGAIN_M: f32 = 25.0;
+/// Whoever eats this near a carcass eats of it (m).
+const EATS_M: f32 = 4.0;
 
 /// What birds circle over.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -108,6 +110,13 @@ impl Host {
     /// What birds circle over now.
     pub fn carrion(&self) -> &[Carrion] {
         &self.birds.circles
+    }
+
+    /// What `unit` has its head down in: the dead animal it eats of.
+    pub fn eats_at(&self, unit: super::UnitId) -> Option<Pos> {
+        let circles = &self.birds.circles;
+        let m = self.mobs.get(&unit).filter(|m| !circles.is_empty() && m.act == super::LifeAct::Eat)?;
+        circles.iter().map(|c| c.at).find(|at| flat::dist(*at, m.feet) < EATS_M)
     }
 
     /// A guest's copy takes the host's word.
@@ -214,7 +223,7 @@ impl Host {
 
     /// Birds see through no spell, but somebody who is hidden goes softly.
     fn hidden_from_birds(&self, unit: super::UnitId) -> bool {
-        self.fight.unnoticed(unit)
+        self.hidden(unit)
     }
 
     /// Birds rise from under a patrol that nobody may have seen yet.

@@ -1,0 +1,36 @@
+{
+  "note": "The council's road guards have followed a hide with a hole in it into the wood, and caught the two who shot it. They were at it before you came (Sylvaris alone).",
+  "id": "skirmish_white_wood",
+  "name": "Guards and poachers",
+  "mobs": [
+    {
+      "creature": "silver_bark_road_guard",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "silver_bark_road_archer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "whitewood_snarer",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "ash_poacher",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}

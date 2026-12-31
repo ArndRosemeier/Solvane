@@ -1,0 +1,29 @@
+{
+  "note": "A boar, or two, that root up the birch wood (Sylvaris alone).",
+  "id": "birch_boars",
+  "name": "Birch-wood boars",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

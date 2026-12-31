@@ -959,10 +959,13 @@ pub struct ModelLook {
     #[serde(default)]
     pub own_blow: bool,
     /// The moves of `looks/moves.json` it strikes with, by name, instead of all that suit its
-    /// build (a goat butts and never bites). It also gives a licensed animal whose file has
-    /// neither a blow nor a death the shared ones.
+    /// build (a goat butts and never bites). A licensed animal that names some shares them.
     #[serde(default)]
     pub moves: Vec<String>,
+    /// A licensed animal without a filmed blow (a hart): it strikes and falls
+    /// with the shared blows of `looks/moves.json`, as all built like it do.
+    #[serde(default)]
+    pub shares_blow: bool,
 }
 
 impl ModelLook {
@@ -970,7 +973,8 @@ impl ModelLook {
     /// Licensed animals keep their filmed clips, unless `moves` names shared ones for them;
     /// a figure's file is never seen.
     pub fn shares_blows(&self) -> bool {
-        !self.own_blow && self.figure.is_none() && (self.file.is_none() || !self.moves.is_empty())
+        self.shares_blow
+            || !self.own_blow && self.figure.is_none() && (self.file.is_none() || !self.moves.is_empty())
     }
 
     /// Where model `id`'s file is: `creatures` is game/assets/creatures,
