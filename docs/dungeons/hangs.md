@@ -63,6 +63,18 @@ ceiling. The rest is the same. In use: the refectory of [the Sheared Spire](shea
 
 In use: Saar in [the Sunken Lens](the_sunken_lens.md).
 
+## In the open
+
+A group of the open land can wait on silk as well: a line in its recipe (`data/areas/camps/<id>.json`), with no patrol, no site and at most two mobs.
+
+```json
+"mobs": [{"creature": "bough_weaver", "count": [1, 1], "silk": {"near_m": 5.5, "high_m": 6.0}}]
+```
+
+It hangs head down `high_m` (4 to 12) over the ground on a thread from a crown, and beside it hangs what it has caught, wrapped up. The threads are its sign: they glint,
+and one sees them from far off. Everything else is as under a roof. So that there is a crown over it, its habitat says `"giant_m": 25`: only that near to one of the
+region's giant trees. A hidden threat like any other: far apart, off the roads ([principles of the open land](../overland/PRINCIPLES.md)). `vael_silk_waiter` near Vael-Root is the example.
+
 ## Where lamps burn low
 
 A creature with a tag that `ai.json` `hangs.fire_eaters` names (now `dragonkin`) hangs by its feet like a bat, cinders fall from it, and

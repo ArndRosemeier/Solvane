@@ -274,10 +274,10 @@
   ],
   "creatures": [
     {"id": "silkling", "name": "Silkling", "family": "spider", "levels": [1, 4], "rank": "minion", "where": ["vael_root_the_golden_canopy"], "note": "The bough-weavers' young, pale gold, no higher than a knee."},
-    {"id": "goldleaf_sprite", "name": "Goldleaf sprite", "family": "treant", "levels": [1, 8], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "Thorn fey of the golden giants, mad for amber. Out from dusk to dawn."},
+    {"id": "goldleaf_sprite", "name": "Goldleaf sprite", "family": "treant", "levels": [1, 8], "rank": "minion", "where": ["vael_root_the_golden_canopy"], "note": "Thorn fey of the golden giants, mad for amber. Out from dusk to dawn."},
     {"id": "bough_weaver", "name": "Bough-weaver", "family": "spider", "levels": [3, 12], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "The forest spider's long-legged golden kin. Walks its webs in the open; not a lurker."},
     {"id": "sap_thief", "name": "Sap thief", "family": "humanoid", "levels": [2, 12], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "Goblins who tap the golden giants for amber and sell it far from the Singers' ears."},
-    {"id": "sap_boiler", "name": "Sap boiler", "family": "humanoid_caster", "levels": [2, 12], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "The goblin who boils the sap down, and throws what is in the ladle."},
+    {"id": "sap_boiler", "name": "Sap boiler", "family": "humanoid_caster", "levels": [2, 9], "rank": "standard", "where": ["vael_root_the_golden_canopy"], "note": "The goblin who boils the sap down, and throws what is in the ladle."},
     {"id": "greybough_yearling", "name": "Greybough yearling", "family": "ursine", "levels": [4, 7], "rank": "minion", "where": ["oakhaven_the_pineward_march"], "note": "Runs home when it is hurt, and home is where she sleeps."},
     {"id": "greybough_bear", "name": "Greybough bear", "family": "ursine", "levels": [5, 8], "rank": "standard", "where": ["oakhaven_the_pineward_march"], "note": "One of her grown sons. Large for a bear, and small for this family."},
     {"id": "greybough_sow", "name": "Greybough sow", "family": "ursine", "levels": [5, 8], "rank": "standard", "where": ["oakhaven_the_pineward_march"], "note": "Sleeps with one ear up and one paw over the youngest."},

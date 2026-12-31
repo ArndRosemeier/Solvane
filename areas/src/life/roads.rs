@@ -441,6 +441,7 @@ fn pair(
         role: None,
         at: [[0.0; 2], BESIDE][i],
         yaw_deg: 0.0,
+        silk: None,
     };
     Ok(PlannedCamp {
         name: "Road guards".into(),
@@ -489,6 +490,7 @@ fn foes_of(roads: &Roads, levels: LevelsOf, guards: &PlannedCamp) -> Result<Plan
             role: None,
             at: [i as f32 * 1.6 - 1.6, i as f32 * 0.7],
             yaw_deg: 0.0,
+            silk: None,
         }).collect(),
         ..guards.clone()
     };

@@ -20,11 +20,13 @@
 //! - `place`: from `CONT_FROM`'s road, looking at the place (`CONT_TO`).
 //! - `trail`: along a trail of the open land (`CONT_TRAIL=<region>/<id>`), CONT_HERO_FRAMES
 //!   frames a view: three places of its way from behind and from close by, and its end twice.
+//! - `folk`: camps with who lives there (`CONT_FOLK=<start of a camp's id>,...`), see `folk.rs`.
 //! - `CONT_EYE` / `CONT_LOOK` = "x,z,height above ground": any camera.
 //! - `CONT_FAR`: metres of view distance (6000; a look sweep of the game draws 1500).
 //!
 //! Run: `cargo run --release -p continent`; a frame log on a real GPU:
 //! `cargo run --release -p continent` and read `target/continent/frames.csv`.
+mod folk;
 mod vents;
 
 use engine::flat;
@@ -182,7 +184,7 @@ fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
-    let base_c = if view == "dive" {
+    let base_c = if ["dive", "folk"].contains(&view.as_str()) {
         solvane_game::land::game_continent(&data, area.clone(), 8.0)?
     } else {
         solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?
@@ -293,6 +295,7 @@ fn main() -> EngineResult<()> {
             solvane_game::trails::scene::TrailScene::new(&data, &c, &of).map_err(bad)
         })
         .transpose()?;
+    let folk = (view == "folk").then(|| folk::Folk::load(&data, &camps)).transpose()?;
     let settings = Settings::default()
         .window(WIDTH, HEIGHT)
         .vsync(false)
@@ -439,6 +442,13 @@ fn main() -> EngineResult<()> {
             let ground = |p: [f32; 2]| c.height(p[0], p[1]);
             let (eye, look) = match view.as_str() {
                 "window" => window_camera(frame_no, ground),
+                "folk" => {
+                    let folk = folk.as_ref().ok_or_else(|| bad("CONT_FOLK"))?;
+                    if frame.first {
+                        folk.spawn(world, &ground)?;
+                    }
+                    folk.view(&c, frame_no, &ground)
+                }
                 "trail" => {
                     let views = trail.as_ref().map_or(&[][..], |t| &t.views);
                     views[trail_view(frame_no, views.len())]
@@ -675,6 +685,7 @@ fn main() -> EngineResult<()> {
                 "window" => 1.,
                 "dive" => 22.,
                 "trail" => 40.,
+                "folk" => 10.,
                 _ => 200.,
             };
             if last_eye.is_none_or(|l| (l - eye).length() > jump) {
