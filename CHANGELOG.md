@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.193 (2026-12-31)
+
+- The Griffin Shelf (level 11 to 14, north-west of Oakhaven) is reworked. Halfrope's thieves hold the feather cave, the griffins hold an old nest across the cliff, and they fight over the flying school between them. Kill one of either side and the other lets you be.
+- Two ways lead up to the crown: through the thieves' cave, or outside along the grass. On open ledges the wind takes hold of you: when the grass lies down, a gust is coming. Below the school is a ledge that catches whoever it throws off.
+- Two hidden rooms of the rangers, and a way in behind Halfrope's back. The bar of the crown way is hauled up right beside the door.
+- For other dungeons: gusts of wind (`docs/dungeons/steam.md`).
+
 ## 1.192 (2026-12-31)
 
 - The Drowned Dynamo (level 10 to 15, on Shift Path north of Last Shift Works) made anew. Eighteen went down for one night shift and nobody clocked out: the dead still mind an engine that stands in black water. Current runs through that water every few breaths. The cables spit first, so get up on the stone, and leave the dead standing in it: it hits them harder than you.
