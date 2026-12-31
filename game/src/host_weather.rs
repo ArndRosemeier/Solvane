@@ -15,7 +15,7 @@ use engine::glam::Vec3;
 use solvane_areas::continent::Continent;
 use solvane_areas::times::{asks_the_sky, Sky};
 use solvane_base::flat;
-use solvane_rules::sky_sense::Weather;
+use solvane_rules::sky_sense::{thickness, Weather};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -87,7 +87,6 @@ impl Host {
 
     /// The same `hours_ago` hours of the world's clock.
     fn weather_then(&self, pos: [f32; 3], hours_ago: f32) -> Weather {
-        let thickness = |fog: f32| self.rules.ai.weather.thickness(fog);
         let Some((file, land)) = &self.skies.land else {
             let [fog, rain] = self.skies.forced.map_or([0.0; 2], forced_fog_and_rain);
             return Weather { fog: thickness(fog), rain, snow: false };

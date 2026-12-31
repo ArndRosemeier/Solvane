@@ -658,7 +658,7 @@ pub fn add_rares(
 
 /// Convenience loader for calibration tools: loads `Rules` and `CreatureLooks`
 /// (including registered humanoid faction looks) from `data` and plans
-/// Veridia's habitat pockets and camps.
+/// Veridia's habitat pockets and camps, the fixed ones as the game has them.
 pub fn plan_for_continent(
     data: &Path,
     area: std::sync::Arc<solvane_areas::Area>,
@@ -670,7 +670,7 @@ pub fn plan_for_continent(
     let humanoids = crate::humanoids::HumanoidSpec::load(data)?;
     humanoids.register(&mut looks);
     let land = CritterLand { area, continent };
-    camps(data, &land, &rules, &looks)
+    Ok(fixed_camps(data, &land, &rules, &looks)?.0)
 }
 
 /// The one people a group belongs to, for keeping it away from that people's

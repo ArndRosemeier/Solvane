@@ -185,6 +185,17 @@
       "period": 12,
       "damage": 6,
       "foes": 11
+    },
+    {
+      "id": "shift_breath",
+      "note": "What seeps out of the old workings, between the clinker of the Last Shift and the road.",
+      "place": "last_shift",
+      "offset_m": [-34, 26],
+      "of": "gas",
+      "radius": 2.8,
+      "period": 18,
+      "damage": 5,
+      "foes": 10
     }
   ],
   "at_places": [

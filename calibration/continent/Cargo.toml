@@ -12,3 +12,4 @@ workspace = true
 engine = { workspace = true }
 solvane_areas = { path = "../../areas" }
 solvane_game = { path = "../../game" }
+solvane_rules = { path = "../../rules" }

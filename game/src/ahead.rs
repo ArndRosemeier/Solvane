@@ -171,7 +171,7 @@ impl Stage {
             true,
             wares,
         )
-        .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&land.built.camp_plans)));
+        .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&land.built.camp_plans).with_vents(land.overland_guidelines.life(), &continent.map)));
         // While a spell is cast, a rift at the caster shows its plane.
         let mut rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
         rifts.make_pieces()?;
