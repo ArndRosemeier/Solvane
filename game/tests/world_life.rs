@@ -1405,6 +1405,8 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
             }
         }
         println!("{} ({}) at {:?}:", p.id, p.region, p.at);
+        let on = |day: u64| [12.0, 0.0].map(|h| p.holder(life_camps::SEED, day, h, Default::default()).map_or("-".into(), |i| i.to_string()));
+        println!("  day and night from day 0 on: {}", (0..12).map(|d| on(d).join("/")).collect::<Vec<_>>().join(" "));
         for (h, n) in p.who.iter().zip(&came) {
             let who: Vec<String> = h.camps.iter().map(camp)
                 .map(|c| format!("{} {:?}", c.name, c.mobs.iter().map(|m| m.level).collect::<Vec<_>>())).collect();

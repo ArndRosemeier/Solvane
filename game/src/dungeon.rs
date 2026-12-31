@@ -554,7 +554,7 @@ pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, 
 /// is drawn: over a bank's rim the exact height hangs in the air.
 pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
     let Some(w) = continent.dungeon_near([x, y + 1.0, z]) else {
-        return continent.drawn_height(x, z);
+        return continent.pits.floor_under([x, y, z]).unwrap_or_else(|| continent.drawn_height(x, z));
     };
     // Out of the water a body pulls itself up a little higher than it steps.
     if let Some(floor) = w.bank_over([x, y, z]).or_else(|| w.tread_below([x, y + 1.5, z], 5.0)) {

@@ -105,7 +105,7 @@ pub struct WorldNet {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) sides: Vec<[bool; 2]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) holders: Vec<Option<u8>>,
+    pub(super) holders: Vec<super::holders::Home>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) carrion: Vec<super::birds::Carrion>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -271,7 +271,7 @@ impl HostWorld<'_> {
             | Event::RemainsSummoned { .. }
             | Event::Conjured { .. }
             | Event::SentHome { .. } => Reach::Everyone,
-            Event::MobLeashed { unit } | Event::AlarmRaised { by: unit, .. } | Event::CrewSays { by: unit, .. } => Reach::Unit(wired(*unit)),
+            Event::MobLeashed { unit } | Event::TrapSprung { unit, .. } | Event::AlarmRaised { by: unit, .. } | Event::CrewSays { by: unit, .. } => Reach::Unit(wired(*unit)),
             // Seen and heard by those who see the player.
             Event::Jumped { who }
             | Event::Landed { who, .. }

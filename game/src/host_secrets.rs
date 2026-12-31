@@ -43,7 +43,7 @@ impl Mechanism {
             Hides::Writing => {
                 return Self::key_source(id, at, label, name).displayed_at(Vec3::from_array(at) + Vec3::Y * WRITING_UP_M);
             }
-            Hides::Tripwire | Hides::Wall => Action::Tripwire { label: label.into() },
+            Hides::Tripwire | Hides::Pit | Hides::Snare | Hides::Wall => Action::Tripwire { label: label.into() },
             Hides::Stone | Hides::Bottom => {
                 let relic = Goods { id: format!("{id}_relic"), name: name.into(), kind: "relic".into(), value: 35, weight: 0.35 };
                 Action::Cache { after_drain: false, label: label.to_owned().into(), rewards: vec![Thing::Goods(relic)] }
@@ -120,7 +120,7 @@ impl Host {
         for (&who, p) in self.players.iter().filter(|(who, p)| p.dead_since.is_none() && !self.is_companion(**who)) {
             for s in self.secrets_near(p.feet, FARTHEST_M) {
                 let d = interaction_distance(p.feet, s.before(p.feet, 0.));
-                let what = if s.is == Hides::Tripwire { Apparent::Trap } else { Apparent::Secret };
+                let what = if matches!(s.is, Hides::Tripwire | Hides::Pit | Hides::Snare) { Apparent::Trap } else { Apparent::Secret };
                 let sees = || self.in_view(s) && self.notices_m(who, s.distance_m, what).is_some_and(|far| d <= far) && self.faces(p.feet, s);
                 if self.hides(who, &s.id) && sees() {
                     seen.push((who, Secret::mark(&s.id)));
