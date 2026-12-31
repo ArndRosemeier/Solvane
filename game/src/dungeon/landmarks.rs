@@ -35,6 +35,7 @@ mod drowned;
 mod graves;
 mod lairs;
 pub(super) mod melt;
+mod boiler;
 mod low_shift;
 mod mill_race;
 mod quarry;
@@ -279,6 +280,8 @@ pub enum EntranceStyle {
     LowShift,
     /// The burned mill ([`mill_race`]).
     Mill,
+    /// The great boiler and its engine ([`boiler`]).
+    Boiler,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
     /// The harpies’ chalk ([`sea_cliff`]).
@@ -350,6 +353,7 @@ pub(super) fn built(
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
+        EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
         EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
@@ -443,6 +447,7 @@ pub(super) fn prepare(
             | EntranceStyle::AshVault
             | EntranceStyle::LowShift
             | EntranceStyle::Mill
+            | EntranceStyle::Boiler
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine

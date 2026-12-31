@@ -1,0 +1,23 @@
+# Vents: melt and steam
+
+A `vent` in a dungeon's `fittings` blows on a beat of its own. It is announced for a quarter of its period, blows for a little less than another, and burns every half second whoever stands in it. Damage goes the one way every hazard goes: `Host::hazard_tick` → `Fight::harm_from`.
+
+```json
+{"kind": "vent", "id": "sink_valve_east", "of": "steam", "at": [-2059, 14, 3782.8], "radius": 2.2,
+ "period": 9, "damage": 6, "foes": 11, "refuge": [-2055.2, 14, 3782.8]}
+```
+
+| Field | What it does |
+| --- | --- |
+| `of` | `melt` (the crack in the floor, and what a vent is without the word) or `steam` (a brass valve in a grating: it hisses and lets out a wisp, then a column) |
+| `damage` | to a player, a companion or a pet, every half second. About five blows land on whoever stays |
+| `foes` | to an enemy who is **in a fight**. Left out: enemies are spared, as at every older vent |
+| `refuge` | a dry place beside it, for the check that there is one |
+
+- An enemy who is not in a fight is never hurt, so no camp cooks itself. Even so, lay no camp, nest or round across a vent: standing in steam and not minding looks wrong. The test `nobody_lives_in_the_steam` says so.
+- Whoever noticed a player and dies in the steam is that player's kill, with experience and loot.
+- Nobody walks round a vent, neither enemies nor companions. That is what makes it worth fighting beside.
+- Use a period of 8 seconds or more: a hiss of two seconds is long enough to step out of a circle of 2.2 m.
+- `ground` of an ability (`rules/src/fight/ground.rs`) is something else: a patch that somebody laid, on whose side it is, and that goes with them. A vent belongs to nobody.
+
+Code: `Fitting::Vent` (`areas/src/dungeon/fittings.rs`), `game/src/dungeon/delves/{fissure,steam}.rs`; sounds `steam_hiss` and `steam_blow`. First used in [Boiler Sink](boiler_sink.md).
