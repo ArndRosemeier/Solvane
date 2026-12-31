@@ -1,0 +1,9 @@
+{
+  "name": "An old mirror bursts",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "kind": "particles", "offset": [0, 2.0, 0.3], "delay": 0, "duration": 0.14, "silhouette": "chunk", "color": "#cfdcf6", "end_color": "#7f8fc0", "size": 0.07, "lifetime": 1.0, "rate": 40, "burst": 60, "velocity": [0, 1.2, 2.6], "jitter": [2.2, 1.8, 1.6], "acceleration": [0, -9.8, 0], "spread": [1.2, 2.4, 0.3], "lit": 0.9, "spin": 7, "size_variation": 0.75},
+    {"phase": "impact", "at": "target_feet", "kind": "particles", "offset": [0, 2.0, 0.3], "delay": 0, "duration": 0.12, "silhouette": "chunk", "color": "#aebfe6", "end_color": "#5d6b9c", "size": 0.16, "lifetime": 0.95, "rate": 20, "burst": 22, "velocity": [0, 0.8, 1.9], "jitter": [1.6, 1.2, 1.2], "acceleration": [0, -9.8, 0], "spread": [1.1, 2.0, 0.3], "lit": 0.9, "spin": 7, "size_variation": 0.75},
+    {"phase": "impact", "at": "target_feet", "kind": "particles", "offset": [0, 1.8, 0.4], "delay": 0, "duration": 0.5, "silhouette": "puff", "color": "#98a6e6", "end_color": "#343a70", "size": 0.6, "lifetime": 1.7, "rate": 30, "burst": 14, "alpha": [0.4, 0], "lit": 0.4, "glow": 1.4, "additive": true, "velocity": [0, 0.2, 0.9], "jitter": [0.7, 0.5, 0.5], "turbulence": 0.6, "spread": [1.2, 2.2, 0.4], "size_over_life": "expand"}
+  ]
+}

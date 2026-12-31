@@ -1,0 +1,8 @@
+{
+  "name": "An old mirror trembles",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "kind": "particles", "offset": [0, 2.0, 0.25], "delay": 0, "duration": 1.1, "silhouette": "chunk", "color": "#b9c9ea", "end_color": "#6f7fae", "size": 0.05, "lifetime": 0.8, "rate": 16, "burst": 5, "velocity": [0, -0.2, 0.5], "jitter": [0.4, 0.4, 0.4], "acceleration": [0, -9.8, 0], "spread": [1.1, 2.2, 0.2], "lit": 0.9, "spin": 7, "size_variation": 0.75},
+    {"phase": "impact", "at": "target_feet", "kind": "particles", "offset": [0, 2.0, 0.3], "delay": 0, "duration": 1.1, "silhouette": "puff", "color": "#8f9fdc", "end_color": "#3a3f78", "size": 0.35, "lifetime": 1.5, "rate": 14, "burst": 3, "alpha": [0.3, 0], "lit": 0.4, "glow": 1.2, "additive": true, "velocity": [0, 0.1, 0.45], "jitter": [0.2, 0.2, 0.2], "turbulence": 0.5, "spread": [1.0, 2.2, 0.2], "size_over_life": "expand"}
+  ]
+}
