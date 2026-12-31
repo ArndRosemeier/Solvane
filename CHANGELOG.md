@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.141 (2026-12-31)
+
+- Thieves live behind the casks under the Cinderwick inn. The Forgotten Cellars have a new den of six rooms with a gang that goes
+  its rounds in pairs, comes home to eat in the evening, calls for help and saves its goods when things go wrong. Dilly Hoop, the
+  cooper who was never paid, leads it. Go down the market grate and follow the casks southeast; the west door of the cooperage is
+  theirs, and it is not the only way in. Pax Bell at the inn would like a word about the missing ale.
+- A lookout, a cutpurse, a mixer of bottles and a cask-hand with a barrel lid for a shield: each has gear and a few abilities that
+  belong together.
+
 ## 1.140 (2026-12-31)
 
 - Groundwork for the new dungeons: whatever comes out of a nest, an egg sac or a grave warns first. The thing shakes and one
