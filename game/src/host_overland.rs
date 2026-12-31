@@ -339,7 +339,7 @@ fn min_dist_sq(at: [f32; 2], players: &[[f32; 3]]) -> f32 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     mod population {
         include!("host_population_tests.rs");
     }
@@ -379,7 +379,7 @@ mod tests {
         })
     }
 
-    fn test_streamer(per_km2: f32) -> (OverlandStreamer, Arc<Continent>) {
+    pub(in crate::host) fn test_streamer(per_km2: f32) -> (OverlandStreamer, Arc<Continent>) {
         let map: WorldMap = serde_json::from_str(
             r##"{
             "id": "test", "seed": 7, "bounds": [-4000,-4000,4000,4000],

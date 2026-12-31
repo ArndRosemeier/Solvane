@@ -131,6 +131,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<Built> {
         let towns = map_towns.clone();
         move |x: f32, z: f32, y: Option<f32>| towns.camp_floor(x, z, y)
     };
+    host.know_trails(solvane_game::host::trails::TrailBook::new(&overland_guidelines, &continent, rules).map_err(bad)?).map_err(bad)?;
     let mut overland = solvane_game::host::overland::OverlandStreamer::new(
         overland_guidelines.clone(),
         continent.clone(),

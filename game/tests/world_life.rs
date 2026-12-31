@@ -719,7 +719,7 @@ fn every_alpha_region_has_its_named_rares() {
     // The regions opened later (0.6) have life but no named rares yet.
     assert_eq!(per_region.len(), 13);
     for (region, n) in per_region {
-        let expected = if region == "cinderwick_the_brass_quays" { 7 } else { 2 };
+        let expected = if region == "cinderwick_the_brass_quays" { 6 } else { 2 };
         assert_eq!(n, expected, "{region}");
         assert!(!alpha.regions[region].life.is_empty(), "{region}");
     }

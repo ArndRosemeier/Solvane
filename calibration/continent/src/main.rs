@@ -15,6 +15,8 @@
 //! - `window`: six views through a chalk arch on the Suncoast road.
 //! - `window_ride`: stream continuously through the same breach at CONT_SPEED.
 //! - `place`: from `CONT_FROM`'s road, looking at the place (`CONT_TO`).
+//! - `trail`: along a trail of the open land (`CONT_TRAIL=<region>/<id>`), CONT_HERO_FRAMES
+//!   frames a view: three places of its way from behind and from close by, and its end twice.
 //! - `CONT_EYE` / `CONT_LOOK` = "x,z,height above ground": any camera.
 //! - `CONT_FAR`: metres of view distance (6000; a look sweep of the game draws 1500).
 //!
@@ -154,6 +156,11 @@ fn check_window(world: &mut World, centre: Vec3, grade: impl Fn([f32; 2]) -> f32
     );
 }
 
+/// Which view of a trail a frame shows.
+fn trail_view(frame: u64, views: usize) -> usize {
+    ((frame.saturating_sub(1) / num("CONT_HERO_FRAMES", 40.0).max(1.0) as u64) as usize).min(views - 1)
+}
+
 fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
@@ -259,6 +266,12 @@ fn main() -> EngineResult<()> {
         Some("ultra") => Quality::Ultra,
         _ => Quality::High,
     };
+    let mut trail = (view == "trail")
+        .then(|| {
+            let of = setting("CONT_TRAIL").unwrap_or_else(|| "cinderwick_the_brass_quays/cove_crate".into());
+            solvane_game::trails::scene::TrailScene::new(&data, &c, &of).map_err(bad)
+        })
+        .transpose()?;
     let settings = Settings::default()
         .window(WIDTH, HEIGHT)
         .vsync(false)
@@ -404,6 +417,10 @@ fn main() -> EngineResult<()> {
             let ground = |p: [f32; 2]| c.height(p[0], p[1]);
             let (eye, look) = match view.as_str() {
                 "window" => window_camera(frame_no, ground),
+                "trail" => {
+                    let views = trail.as_ref().map_or(&[][..], |t| &t.views);
+                    views[trail_view(frame_no, views.len())]
+                }
                 "window_ride" => {
                     if !frame.first {
                         flown += speed.max(1.) * frame.dt;
@@ -632,6 +649,7 @@ fn main() -> EngineResult<()> {
             let jump = match view.as_str() {
                 "window" => 1.,
                 "dive" => 22.,
+                "trail" => 40.,
                 _ => 200.,
             };
             if last_eye.is_none_or(|l| (l - eye).length() > jump) {
@@ -650,6 +668,10 @@ fn main() -> EngineResult<()> {
                 }
             }
             last_eye = Some(eye);
+            if let Some(trail) = &mut trail {
+                let k = trail_view(frame_no, trail.views.len());
+                trail.update(world, k)?;
+            }
 
             let region = c.map.regions[c.region_index(eye.x, eye.z)].id.clone();
             writeln!(
@@ -787,7 +809,7 @@ fn add_showcase_camp_stages(
     pockets: &[solvane_areas::places::PlacedPocket],
     camps: &mut Vec<solvane_game::encounters::Camp>,
 ) {
-    use solvane_game::encounters::{Camp, CampSite};
+    use solvane_game::encounters::CampSite;
     let has_bandit = camps
         .iter()
         .any(|c| matches!(c.site, Some(CampSite::BanditHide { .. })));
@@ -796,30 +818,12 @@ fn add_showcase_camp_stages(
             .iter()
             .find(|p| p.kind == "copse" || p.kind == "thicket")
         {
-            camps.push(Camp {
-                front: None,
-                id: "showcase_bandit_hide".into(),
-                starter: false,
-                name: "Bandit Hide".into(),
-                at: pk.at,
-                site: Some(CampSite::BanditHide {
+            camps.push(showcase("showcase_bandit_hide", "Bandit Hide", pk.at, CampSite::BanditHide {
                     seed: 7001,
                     shelters: 2,
                     yaw_deg: 20.0,
                     faction: Some("red_briar_highwaymen".into()),
-                }),
-                y: None,
-                patrol: None,
-                mobs: vec![],
-                sleeps: false,
-                active: Vec::new(),
-                named: Vec::new(),
-                watch: None,
-                perches: Vec::new(),
-                roam: Vec::new(),
-                window: None,
-                poses_as: None,
-            });
+                }));
         }
     }
     let has_waycamp = camps
@@ -833,30 +837,12 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 24.0, pk.at[1] + 12.0];
             if c.map.on_land(at) {
-                camps.push(Camp {
-                    front: None,
-                    id: "showcase_waycamp".into(),
-                    starter: false,
-                    name: "Patrol Waycamp".into(),
-                    at,
-                    site: Some(CampSite::Waycamp {
+                camps.push(showcase("showcase_waycamp", "Patrol Waycamp", at, CampSite::Waycamp {
                         seed: 7002,
                         shelters: 2,
                         yaw_deg: 35.0,
                         faction: Some("valenport_yeomanry".into()),
-                    }),
-                    y: None,
-                    patrol: None,
-                    mobs: vec![],
-                    sleeps: false,
-                    active: Vec::new(),
-                    named: Vec::new(),
-                    watch: None,
-                    perches: Vec::new(),
-                    roam: Vec::new(),
-                    window: None,
-                    poses_as: None,
-                });
+                    }));
             }
         }
     }
@@ -874,33 +860,20 @@ fn add_showcase_camp_stages(
         {
             let at = [pk.at[0] + pk.radius_m + 42.0, pk.at[1] - 18.0];
             if c.map.on_land(at) {
-                camps.push(Camp {
-                    front: None,
-                    id: "showcase_stone_watch".into(),
-                    starter: false,
-                    name: "Hill Watch Post".into(),
-                    at,
-                    site: Some(CampSite::WatchPost {
+                camps.push(showcase("showcase_stone_watch", "Hill Watch Post", at, CampSite::WatchPost {
                         seed: 7003,
                         yaw_deg: 15.0,
                         faction: Some("valenport_yeomanry".into()),
                         region: Some("suncoast_downs".into()),
-                    }),
-                    y: None,
-                    patrol: None,
-                    mobs: vec![],
-                    sleeps: false,
-                    active: Vec::new(),
-                    named: Vec::new(),
-                    watch: None,
-                    perches: Vec::new(),
-                    roam: Vec::new(),
-                    window: None,
-                    poses_as: None,
-                });
+                    }));
             }
         }
     }
+}
+
+/// A camp of nobody, for its looks.
+fn showcase(id: &str, name: &str, at: [f32; 2], site: solvane_game::encounters::CampSite) -> solvane_game::encounters::Camp {
+    solvane_game::encounters::Camp { site: Some(site), mobs: vec![], sleeps: false, ..solvane_game::encounters::Camp::post(id.into(), name.into(), at, String::new(), 1) }
 }
 
 /// Build camera stops `(label, target_xz, dist_m, cam_yaw_deg)` for

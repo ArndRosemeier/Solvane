@@ -306,7 +306,7 @@ impl Camp {
     }
 
     /// A single fixed post. Formation and site details are optional.
-    pub(crate) fn post(
+    pub fn post(
         id: String,
         name: String,
         at: [f32; 2],

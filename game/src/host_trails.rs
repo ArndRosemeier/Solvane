@@ -32,7 +32,7 @@ const NEAR_M: f32 = 420.0;
 const FAR_M: f32 = 600.0;
 /// Nobody appears so near to a player (m).
 const TOO_NEAR_M: f32 = 60.0;
-/// A camp with this window (s) is out once, not again and again.
+/// A camp whose window opens so seldom (s), and then for no time, is out no more.
 const ONCE_S: f32 = 1.0e7;
 
 /// A trail and what the game knows of it.
@@ -145,7 +145,8 @@ impl Host {
 
     /// The harder a trail is to see, the more lies at its end.
     fn buried_goods(&self, id: &str, known: &KnownTrail, [x, _, z]: Pos, book: &TrailBook) -> Result<Vec<Thing>, String> {
-        let region = self.world_map.as_ref().map_or("", |map| map.region_continent(map.region_at([x, z])));
+        let map = self.world_map.as_ref().ok_or("trails need the map of the world")?;
+        let region = map.region_continent(map.region_at([x, z]));
         let rare = known.asks >= self.rules.trail_asks(self.rules.perception.tracks.rare, known.level);
         let source = LootSource::Treasure { level: known.level, region };
         (0..if rare { 2 } else { 1 })
@@ -235,8 +236,10 @@ impl Ends {
         let leaving = &mut self.leaving;
         self.there.retain(|id, camp| {
             let stays = wanted.contains(id) || making == Some(id);
-            if !stays {
-                leaving.extend(*camp);
+            if let (false, Some(c)) = (stays, *camp) {
+                // Its hours are over: it goes when nobody is about to see it.
+                host.camps[c].window = Some([ONCE_S, 0.0, 0.0]);
+                leaving.push(c);
             }
             stays
         });
@@ -247,9 +250,6 @@ impl Ends {
         let (guide, worker) = (self.guide.clone(), self.worker.clone());
         let [x, _, z] = known.ends[round.end];
         let (leads, seed) = (known.trail.leads.clone(), hash3(host.trails.seed, x as i64 ^ round.n as i64, z as i64));
-        // It goes with its trail, unless somebody is about.
-        let left_s = (1.0 - round.age) * host.trails.rules.lies_h / 24.0 * host.rules.world.clock.day_s as f32;
-        let window = Some([ONCE_S, left_s, -host.time_s()]);
         let work = move || -> Result<Prepared, String> {
             let mut camp = match &leads {
                 Lead::Named(beast) => {
@@ -265,7 +265,6 @@ impl Ends {
                 Lead::Buried(_) | Lead::Place(_) => return Err("nobody waits there".into()),
             };
             camp.id = id.clone();
-            camp.window = window;
             worker.prepare(camp)
         };
         Job::start("a trail's end", move || {
@@ -274,3 +273,7 @@ impl Ends {
         .map_err(|e| e.to_string())
     }
 }
+
+#[cfg(test)]
+#[path = "host_trails_tests.rs"]
+mod tests;

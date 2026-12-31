@@ -175,7 +175,7 @@ fn leave(m: &mut Mesh, ground: &Ground, sign: Sign, p: Vec2, rng: &mut Rng) -> E
                 let up = if i == 0 { 0.05 } else { 0.022 };
                 let c = foot + Vec3::new(out.x, up, out.y);
                 let shade = dimmed(rgb(72, 54, 34), rng.range([0.75, 1.1]));
-                m.append(&Shape::ball(c, rng.range([0.03, 0.042]), shade)?)?;
+                m.append_translated(&Shape::ball(c, rng.range([0.03, 0.042]), shade)?, Vec3::ZERO)?;
             }
             Ok(())
         }
@@ -208,7 +208,7 @@ fn leave(m: &mut Mesh, ground: &Ground, sign: Sign, p: Vec2, rng: &mut Rng) -> E
 }
 
 fn stick(m: &mut Mesh, a: Vec3, b: Vec3, r: f32, color: Color) -> EngineResult<()> {
-    m.append(&Shape::cylinder((a + b) * 0.5, (b - a).normalize(), r, a.distance(b), 5, color)?)
+    m.append_translated(&Shape::cylinder((a + b) * 0.5, (b - a).normalize(), r, a.distance(b), 5, color)?, Vec3::ZERO)
 }
 
 /// Earth that was turned over not long ago, for everybody to see; or, `open`, the hole somebody

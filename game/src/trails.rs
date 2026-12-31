@@ -2,7 +2,9 @@
 //! trail lies there now and who has the cunning for it the host's side says ([`Host::trail_now`],
 //! [`Host::sees_trail`]), alike on every seat; here its prints are laid on the ground, the grass
 //! is pressed down along it, and whoever stands over it reads it. Everybody sees what was dug.
+mod check;
 mod left;
+pub mod scene;
 
 use crate::host::trails::{reading, KnownTrail};
 use crate::host::Host;
@@ -77,6 +79,8 @@ pub struct TrailShow {
     /// The trail underfoot, how long it has been, and how long one has stood still on it.
     underfoot: Option<(usize, f32, f32)>,
     feet: Vec3,
+    /// `SOLVANE_DEMO=trail`.
+    pub check: Option<check::TrailCheck>,
 }
 
 impl TrailShow {
@@ -91,6 +95,7 @@ impl TrailShow {
             trodden: vec![],
             underfoot: None,
             feet: Vec3::ZERO,
+            check: check::TrailCheck::from_settings(),
         }
     }
 
@@ -109,13 +114,27 @@ impl TrailShow {
         Ok(())
     }
 
+    /// The demo's part of a frame; it may set the world's clock.
+    pub fn demo(&mut self, world: &mut World, host: &mut Host, who: PlayerId, clock_s: &mut f64, dt: f32) {
+        if let Some(mut check) = self.check.take() {
+            check.step(self, world, host, who, clock_s, dt);
+            self.check = Some(check);
+        }
+    }
+
+    /// Nothing is being made at the moment.
+    fn settled(&self) -> bool {
+        self.laying.is_none() && self.shown.values().all(|s| s.walking.is_none()) && self.earths.values().all(|e| e.making.is_none())
+    }
+
     /// Which trails there are now, and which earth is near.
     fn look_round(&mut self, world: &mut World, host: &Host, who: PlayerId, eye: Vec3) -> EngineResult<()> {
         let book = host.trails().clone();
+        let shown_to_all = self.check.as_ref().and_then(|c| c.of);
         for (i, known) in book.trails.iter().enumerate() {
             let near = known.ends.iter().map(|e| flat::dist(eye, *e)).fold(f32::INFINITY, f32::min);
             let long = known.trail.length_m.unwrap_or(book.rules.length_m);
-            let round = (near < long + TENDED_M && host.sees_trail(who, known)).then(|| host.trail_now(known)).flatten();
+            let round = (near < long + TENDED_M && (shown_to_all == Some(i) || host.sees_trail(who, known))).then(|| host.trail_now(known)).flatten();
             let was = self.shown.get(&i).map(|s| (s.round.n, s.round.end));
             if was.is_some() && was != round.map(|r| (r.n, r.end)) {
                 self.forget(world, i);
@@ -255,7 +274,7 @@ impl TrailShow {
             }
         }
         for e in self.earths.values().filter(|e| e.entity.is_some()) {
-            let at = e.at.xz();
+            let at = Vec2::new(e.at.x, e.at.z);
             let line = vec![at - Vec2::X * 0.3, at + Vec2::X * 0.3];
             lines.push((flat::dist(eye, at), Trodden { line, half_width: 1.5, flat: 1. }));
         }
@@ -322,7 +341,7 @@ impl TrailShow {
         let here = |s: &Shown| if s.washed {
             s.pieces.iter().any(|p| p.sign.is_some_and(|at| flat::dist(at, feet) < READS_M))
         } else {
-            s.pieces.iter().any(|p| p.laid) && s.way.windows(2).any(|w| flat::to_line(feet, w[0], w[1]) < READS_M)
+            s.pieces.iter().any(|p| p.laid) && s.way.windows(2).any(|w| flat::to_line(feet, w[0], w[1]).0 < READS_M)
         };
         let now = self.shown.iter().find(|(_, s)| here(s)).map(|(&i, _)| i);
         self.underfoot = now.map(|i| match self.underfoot {
