@@ -1,0 +1,23 @@
+{
+  "note": "Knee-high thorn sprites dancing in a ring in a glade or at a thicket's edge, out at dusk.",
+  "homes": {
+    "glade": 1.0,
+    "thicket": 0.8,
+    "copse": 0.5,
+    "wood_edge": 0.3
+  },
+  "avoids": {
+    "town": 120,
+    "road": 20,
+    "camp": 120
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 113,
+  "way": "perch",
+  "active": [
+    "dusk"
+  ]
+}

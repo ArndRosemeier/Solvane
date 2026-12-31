@@ -1,0 +1,22 @@
+{
+  "note": "Honey badgers dig along dry washes and cairns.",
+  "homes": {
+    "dry_wash": 1.0,
+    "cairn": 0.7
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 225,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.8
+}

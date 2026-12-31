@@ -1,0 +1,21 @@
+{
+  "note": "Two or three drake hatchlings basking on sunny ledges by day (Drake Nest).",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 0.8,
+    "boulder_field": 0.4
+  },
+  "avoids": {
+    "town": 150,
+    "camp": 150
+  },
+  "slope": [
+    0.05,
+    0.6
+  ],
+  "territory_m": 157,
+  "way": "perch",
+  "active": [
+    "day"
+  ]
+}

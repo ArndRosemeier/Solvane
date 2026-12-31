@@ -1,0 +1,9 @@
+{
+  "note": "Pups chase mice in the open grass below the Ironspine and shelter in brush.",
+  "homes": {"meadow": 1.0, "wood_edge": 0.8, "wood": 0.35, "thicket": 1.0, "glade": 0.8, "fallen_giant": 0.9},
+  "avoids": {"town": 90, "camp": 45},
+  "slope": [0, 0.38],
+  "territory_m": 64,
+  "way": "pack",
+  "active": ["always"]
+}

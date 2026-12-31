@@ -1,0 +1,24 @@
+{
+  "note": "Feral dogs run the thickets and wall stubs near town at dusk and night.",
+  "homes": {
+    "thicket": 1.0,
+    "wall_stub": 0.8,
+    "copse": 0.5
+  },
+  "avoids": {
+    "town": 80,
+    "road": 20,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 157,
+  "way": "pack",
+  "active": [
+    "dusk",
+    "night"
+  ],
+  "resident_chance": 0.75
+}

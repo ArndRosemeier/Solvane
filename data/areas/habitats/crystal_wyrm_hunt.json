@@ -1,0 +1,21 @@
+{
+  "note": "A crystal wyrm prowls the high snow of the Crown Rim.",
+  "homes": {
+    "meadow": 1.0
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.6
+  ],
+  "territory_m": 520,
+  "way": "loner",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.85
+}

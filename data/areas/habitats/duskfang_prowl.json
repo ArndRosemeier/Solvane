@@ -1,0 +1,21 @@
+{
+  "note": "Duskfang raiders range over gullies and washes.",
+  "homes": {
+    "gully": 0.8,
+    "tor": 0.6,
+    "dry_wash": 0.5
+  },
+  "avoids": {
+    "town": 300,
+    "road": 40
+  },
+  "slope": [
+    0,
+    0.5
+  ],
+  "territory_m": 180,
+  "way": "pack",
+  "active": [
+    "always"
+  ]
+}

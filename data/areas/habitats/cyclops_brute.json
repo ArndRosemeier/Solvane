@@ -1,0 +1,23 @@
+{
+  "note": "A 4 m cyclops wandering between the cairns by day.",
+  "homes": {
+    "cairn": 1.0,
+    "boulder_field": 0.6,
+    "tor": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 60,
+    "camp": 250
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 405,
+  "way": "loner",
+  "active": [
+    "day"
+  ],
+  "resident_chance": 0.7
+}

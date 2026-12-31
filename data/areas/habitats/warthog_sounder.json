@@ -1,0 +1,27 @@
+{
+  "note": "Crag warthogs graze among boulders and washes, never far from a waterhole.",
+  "homes": {
+    "boulder_field": 1.0,
+    "dry_wash": 0.9,
+    "outcrop": 0.6,
+    "gully": 0.5,
+    "meadow": 0.2,
+    "waterhole": 0.9,
+    "spring": 0.6
+  },
+  "water_m": 400,
+  "avoids": {
+    "town": 80,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 72,
+  "way": "herd",
+  "active": [
+    "always"
+  ],
+  "resident_chance": 0.88
+}

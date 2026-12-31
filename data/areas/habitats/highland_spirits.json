@@ -1,0 +1,25 @@
+{
+  "note": "Spirits drift round barrows, cairns, tors and misty glades at night.",
+  "homes": {
+    "barrow": 1.0,
+    "cairn": 0.8,
+    "tor": 0.6,
+    "glade": 0.5,
+    "spring": 0.5
+  },
+  "avoids": {
+    "town": 250,
+    "road": 20,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.6
+  ],
+  "territory_m": 180,
+  "way": "haunt",
+  "active": [
+    "night"
+  ],
+  "resident_chance": 0.8
+}

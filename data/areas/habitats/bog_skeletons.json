@@ -1,0 +1,20 @@
+{
+  "note": "Bog-stained skeletons risen from the Brambleford barrows at night.",
+  "homes": {
+    "barrow": 1.0,
+    "wall_stub": 0.5
+  },
+  "avoids": {
+    "town": 150,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.4
+  ],
+  "territory_m": 135,
+  "way": "haunt",
+  "active": [
+    "night"
+  ]
+}

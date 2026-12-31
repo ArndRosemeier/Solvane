@@ -1,0 +1,23 @@
+{
+  "note": "Duskfang camps on gullies and tors with a view.",
+  "homes": {
+    "tor": 1.0,
+    "gully": 0.7,
+    "outcrop": 0.6,
+    "meadow": 0.2
+  },
+  "avoids": {
+    "town": 300,
+    "road": 60,
+    "camp": 300
+  },
+  "slope": [
+    0,
+    0.3
+  ],
+  "territory_m": 225,
+  "way": "camp",
+  "active": [
+    "always"
+  ]
+}

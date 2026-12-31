@@ -1,0 +1,21 @@
+{
+  "note": "A manticore on a mesa ledge or rock tor, dropping on prey at dusk.",
+  "homes": {
+    "outcrop": 1.0,
+    "tor": 0.8
+  },
+  "avoids": {
+    "town": 250,
+    "road": 40,
+    "camp": 250
+  },
+  "slope": [
+    0.05,
+    0.6
+  ],
+  "territory_m": 360,
+  "way": "perch",
+  "active": [
+    "dusk"
+  ]
+}

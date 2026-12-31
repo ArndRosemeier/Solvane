@@ -1,0 +1,22 @@
+{
+  "note": "Spriggans stand still as bushes in thickets.",
+  "homes": {
+    "thicket": 1.0,
+    "hedge_island": 0.6,
+    "copse": 0.4
+  },
+  "avoids": {
+    "town": 200,
+    "road": 40,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 113,
+  "way": "ambush",
+  "active": [
+    "always"
+  ]
+}

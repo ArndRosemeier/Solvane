@@ -1,0 +1,23 @@
+{
+  "note": "A murkwatcher hangs over a still pond at dusk and night.",
+  "homes": {
+    "marsh_bank": 1.0,
+    "pond": 1.0
+  },
+  "water_m": 15,
+  "avoids": {
+    "town": 300,
+    "road": 60,
+    "camp": 150
+  },
+  "slope": [
+    0,
+    0.3
+  ],
+  "territory_m": 225,
+  "way": "ambush",
+  "active": [
+    "dusk",
+    "night"
+  ]
+}
