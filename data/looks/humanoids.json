@@ -10,7 +10,8 @@
     "laugh": "stand drink",
     "watch": "adventure idle (2)",
     "chant": "warm hands",
-    "sleep": "bench sit"
+    "sleep": "bench sit",
+    "lurk": "1h crouch idle"
   },
   "life_note": "No lying-down loop exists in either clip library: sleepers doze sitting.",
   "factions": {

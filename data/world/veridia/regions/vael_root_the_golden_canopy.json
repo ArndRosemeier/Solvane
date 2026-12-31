@@ -1,44 +1,352 @@
 {
-  "note": "Wolves, lynxes, sprites and forest spiders in the golden groves; bears and boars by the bluffs.",
+  "note": "The golden giants bleed amber, and everything in the wood comes for it: goldleaf sprites lick it at dusk, bears break the bark for it, bough-weavers wait for whoever comes, and goblin sap thieves tap the trees by day and carry it out by night. No wolves: those are the neighbours' (docs/overland/vael_root_the_golden_canopy.md).",
   "levels": {
     "anchors": [
+      {
+        "at": [
+          7250,
+          -1850
+        ],
+        "level": 6,
+        "radius_m": 700,
+        "note": "The western groves under the hill"
+      },
+      {
+        "at": [
+          7750,
+          -1800
+        ],
+        "level": 7,
+        "radius_m": 600,
+        "note": "The hill of the Gold Bough"
+      },
+      {
+        "at": [
+          8000,
+          -2230
+        ],
+        "level": 10,
+        "radius_m": 700,
+        "note": "The north point, where Old Selvedge walks. The far corners of the region lie in the sea, so distance from the town alone would never reach level 6."
+      },
       {
         "at": [
           7540,
           -1240
         ],
         "level": 1,
-        "radius_m": 320,
+        "radius_m": 420,
         "note": "The spiral groves"
       }
     ]
   },
-  "pockets": {},
+  "birds": "crow",
+  "pockets": {
+    "glade": 5,
+    "fallen_giant": 7,
+    "thicket": 4,
+    "outcrop": 5,
+    "copse": 1,
+    "spring": 2,
+    "pond": 4,
+    "tor": 1
+  },
   "pack_slope": 0.4,
   "life": [
     {
-      "recipe": "boar_sounder",
-      "per_km2": 10
+      "recipe": "vael_silklings",
+      "per_km2": 5
     },
     {
-      "recipe": "sprite_ring",
-      "per_km2": 10
-    },
-    {
-      "recipe": "forest_spider_lair",
+      "recipe": "vael_goldleaf_sprites",
       "per_km2": 7
     },
     {
-      "recipe": "wolf_pack",
-      "per_km2": 10
+      "recipe": "vael_bough_weaver",
+      "per_km2": 4
     },
     {
-      "recipe": "lynx_hunting",
-      "per_km2": 7
+      "recipe": "vael_mast_boars",
+      "per_km2": 5
+    },
+    {
+      "recipe": "vael_sap_tappers",
+      "per_km2": 4
+    },
+    {
+      "recipe": "vael_sap_haulers",
+      "per_km2": 4
+    },
+    {
+      "recipe": "vael_sap_watch",
+      "per_km2": 1
     },
     {
       "recipe": "black_bear_foraging",
-      "per_km2": 6
+      "per_km2": 3
+    },
+    {
+      "recipe": "lynx_hunting",
+      "per_km2": 3
+    },
+    {
+      "recipe": "puma_prowling",
+      "per_km2": 2
+    }
+  ],
+  "holders": [
+    {
+      "note": "A fallen giant is a dry hall to whoever comes first: thieves by day, sprites by night, a weaver or a bear when neither is in.",
+      "kind": "fallen_giant",
+      "most": 6,
+      "who": [
+        {
+          "recipe": "vael_sap_watch",
+          "weight": 3,
+          "active": [
+            "day",
+            "dusk"
+          ]
+        },
+        {
+          "recipe": "vael_goldleaf_sprites",
+          "weight": 3,
+          "active": [
+            "dusk",
+            "night",
+            "dawn"
+          ]
+        },
+        {
+          "recipe": "vael_bough_weaver",
+          "weight": 2
+        },
+        {
+          "recipe": "black_bear_foraging",
+          "weight": 2
+        }
+      ],
+      "empty": 2
+    },
+    {
+      "note": "Rocks with a dry gap under them: the thieves boil there, a lynx or a puma sleeps there.",
+      "kind": "outcrop",
+      "most": 4,
+      "who": [
+        {
+          "recipe": "vael_sap_watch",
+          "weight": 2
+        },
+        {
+          "recipe": "lynx_hunting",
+          "weight": 3
+        },
+        {
+          "recipe": "puma_prowling",
+          "weight": 2
+        }
+      ],
+      "empty": 1
+    },
+    {
+      "note": "Whoever is thirsty comes to the ponds, each at an hour of their own.",
+      "kind": "pond",
+      "most": 4,
+      "who": [
+        {
+          "recipe": "vael_mast_boars",
+          "weight": 3,
+          "active": [
+            "day",
+            "dawn"
+          ]
+        },
+        {
+          "recipe": "vael_goldleaf_sprites",
+          "weight": 3,
+          "active": [
+            "dusk",
+            "night"
+          ]
+        },
+        {
+          "recipe": "black_bear_foraging",
+          "weight": 2
+        },
+        {
+          "recipe": "vael_silklings",
+          "weight": 1
+        }
+      ],
+      "empty": 2
+    }
+  ],
+  "traps": [
+    {
+      "kind": "snare",
+      "owner": "vael_sap_watch",
+      "per_km2": 0.6
+    }
+  ],
+  "trails": [
+    {
+      "id": "amber_sledge",
+      "note": "The sap thieves drag a full tub to a hole in the ground and come back for it when the Singers have gone by.",
+      "maker": "people",
+      "who": "sap thieves",
+      "count": [
+        2,
+        3
+      ],
+      "prints": [
+        "boot",
+        "drag"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          7000,
+          -1500
+        ],
+        [
+          7300,
+          -1790
+        ],
+        [
+          7950,
+          -1700
+        ]
+      ],
+      "leads": {
+        "buried": "Tub of raw amber"
+      }
+    },
+    {
+      "id": "mast_boars",
+      "note": "Where the boars lie when they have eaten.",
+      "maker": "razorback_boar",
+      "count": [
+        1,
+        2
+      ],
+      "prints": [
+        "hoof"
+      ],
+      "signs": [
+        "dung",
+        "hair"
+      ],
+      "cunning": "easy",
+      "to": [
+        [
+          6900,
+          -1050
+        ],
+        [
+          7500,
+          -1800
+        ]
+      ],
+      "leads": {
+        "lair": "vael_mast_boars"
+      }
+    },
+    {
+      "id": "sweetjaw",
+      "note": "The bear that lives on amber. Her prints stick.",
+      "maker": "black_bear",
+      "count": [
+        1,
+        1
+      ],
+      "prints": [
+        "paw"
+      ],
+      "signs": [
+        "hair",
+        "twig"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          7250,
+          -1880
+        ],
+        [
+          7800,
+          -1890
+        ]
+      ],
+      "leads": {
+        "named": "sweetjaw"
+      }
+    },
+    {
+      "id": "old_selvedge",
+      "note": "The eldest weaver walks from web to web, dragging a hem of silk.",
+      "maker": "bough_weaver",
+      "count": [
+        1,
+        1
+      ],
+      "prints": [
+        "claw",
+        "drag"
+      ],
+      "signs": [
+        "blood"
+      ],
+      "cunning": "sharp",
+      "to": [
+        [
+          7950,
+          -2100
+        ],
+        [
+          8050,
+          -2250
+        ]
+      ],
+      "leads": {
+        "named": "old_selvedge"
+      }
+    },
+    {
+      "id": "last_singer",
+      "note": "One of the Singers went out alone, long ago as the trees count, and still walks the same way to what was put in the ground there.",
+      "maker": "people",
+      "who": "someone barefoot and light",
+      "count": [
+        1,
+        1
+      ],
+      "prints": [
+        "boot"
+      ],
+      "signs": [
+        "twig"
+      ],
+      "cunning": "rare",
+      "to": [
+        [
+          8000,
+          -2200
+        ],
+        [
+          6960,
+          -1480
+        ],
+        [
+          7250,
+          -1950
+        ]
+      ],
+      "leads": {
+        "buried": "Singer's seed chest"
+      }
     }
   ]
 }

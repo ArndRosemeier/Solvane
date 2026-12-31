@@ -122,6 +122,8 @@ mod quests;
 pub mod crew;
 #[path = "host_prey.rs"]
 mod prey;
+#[path = "host_traps.rs"]
+pub mod traps;
 #[path = "host_birds.rs"]
 pub mod birds;
 #[path = "host_nests.rs"]
@@ -136,6 +138,8 @@ pub mod host_room;
 mod save;
 #[path = "host_events.rs"]
 pub mod events;
+#[path = "host_trails.rs"]
+pub mod trails;
 #[path = "host_great.rs"]
 pub mod great;
 #[path = "host_herd.rs"]
@@ -588,6 +592,12 @@ pub enum Event {
     /// `by`: who made it, a mob of the den or the visitor.
     AlarmRaised {
         by: UnitId,
+        at: [f32; 3],
+    },
+    /// `unit` fell into a pit of the open land, or has a foot in a snare there (host_traps.rs).
+    TrapSprung {
+        unit: UnitId,
+        snare: bool,
         at: [f32; 3],
     },
     /// The crew of a den does something that whoever is near can tell (host_crew.rs).
@@ -1254,6 +1264,7 @@ pub struct Host {
     dungeons: comeback::Dungeons,
     crews: crew::Crews,
     prey: prey::Prey,
+    traps: traps::Traps,
     birds: birds::Birds,
     nests: nests::Nests,
     /// Prisoners on the run, by camp (host_captives.rs).
@@ -1346,6 +1357,8 @@ pub struct Host {
     camp_ids: BTreeMap<String, usize>,
     // Mutated by host_population.rs. Save keys only. Unvisited encounters have no slot, unit or simulation.
     cold_ids: BTreeSet<String>,
+    /// The trails of the open land (host_trails.rs).
+    trails: std::sync::Arc<trails::TrailBook>,
     /// Generation per slot in `camps`, bumped on eviction/reuse so FarLife drops stale slots.
     /// Mutate only via host_spawner.rs and spawn_camps.
     camp_gens: Vec<u64>,
@@ -1436,6 +1449,7 @@ impl Host {
             dungeons: Default::default(),
             crews: Default::default(),
             prey: Default::default(),
+            traps: Default::default(),
             birds: Default::default(),
             nests: Default::default(),
             freed: Default::default(),
@@ -1484,6 +1498,7 @@ impl Host {
             camp_specs: BTreeMap::new(),
             camp_ids: BTreeMap::new(),
             cold_ids: BTreeSet::new(),
+            trails: Default::default(),
             camp_gens: Vec::new(),
             free_camps: Vec::new(),
             evicted_camps: Default::default(),
@@ -2842,7 +2857,7 @@ impl Host {
         if let Some(order) = self.flight_order(unit, dt) {
             return Some(order);
         }
-        if let Some(order) = self.hang_order(unit) {
+        if let Some(order) = self.hang_order(unit).or_else(|| self.pit_order(unit)) {
             return Some(order);
         }
         let m = self.mobs.get(&unit)?;
@@ -2912,6 +2927,7 @@ impl Host {
         };
         let (want, slip) = self.way(unit, want, goal);
         let (m, u) = (self.mobs.get(&unit)?, self.fight.unit(unit));
+        let want = self.round_pits(m, want);
         let d = flat::dist(m.feet, want);
         let face = |m: &Mob| match u.target() {
             _ if (running || self.routes.active(unit)) && d > 0.1 => flat::yaw_to(m.feet, want),
@@ -2983,6 +2999,7 @@ impl Host {
         self.keep_behind_gates();
         self.door_users_tick();
         self.secrets_tick();
+        self.traps_tick(now);
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();

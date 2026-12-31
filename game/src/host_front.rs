@@ -141,7 +141,7 @@ fn work_camps<'a>(n: usize, front: &'a Front, i: usize, work: &'a Work) -> impl 
                 role: "folk".into(),
                 perch_y: None,
                 hangs: None,
-                statue: None,
+                statue: None, lies: None,
                 from: None,
             }
         };
@@ -176,7 +176,7 @@ fn main_camps(n: usize, front: &Front) -> [Camp; 2] {
             role: "folk".into(),
             perch_y: None,
             hangs: None,
-            statue: None,
+            statue: None, lies: None,
             from: None,
         };
         let mut mobs: Vec<_> = (s.first.iter().chain(&s.second))

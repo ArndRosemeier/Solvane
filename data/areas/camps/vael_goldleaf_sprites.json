@@ -1,0 +1,29 @@
+{
+  "note": "Goldleaf sprites come out with the dusk to lick amber from the bark. One or two at a time, never a ring of them.",
+  "id": "vael_goldleaf_sprites",
+  "name": "Goldleaf sprites",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      25,
+      60
+    ],
+    "pause_s": [
+      8,
+      22
+    ],
+    "file_m": 1.8
+  },
+  "mobs": [
+    {
+      "creature": "goldleaf_sprite",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

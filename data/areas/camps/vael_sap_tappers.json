@@ -1,0 +1,29 @@
+{
+  "note": "Two goblins with an auger and a bucket, going from giant to giant by day to see which one bleeds.",
+  "id": "vael_sap_tappers",
+  "name": "Sap thieves",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      30,
+      80
+    ],
+    "pause_s": [
+      14,
+      30
+    ],
+    "file_m": 2.0
+  },
+  "mobs": [
+    {
+      "creature": "sap_thief",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}
