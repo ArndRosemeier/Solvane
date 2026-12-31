@@ -24,6 +24,10 @@ pub struct Crew {
     /// Its pairs call out as they turn for home, so that whoever is inside hears them coming.
     #[serde(default)]
     pub calls: bool,
+    /// Beasts that live here each by itself. Nobody runs for help and nobody is missed, but blood
+    /// draws them, one after the other in the order of `pairs`, and each is heard as it sets out.
+    #[serde(default)]
+    pub scents: bool,
     /// What they do when an alarm does not end, or few of them are left.
     pub at_loss: AtLoss,
 }
@@ -407,6 +411,9 @@ impl Crew {
         }
         if self.pairs.iter().any(|p| p.round.len() < 2 || !(p.rest_s >= 0.0)) {
             why.push("walks rounds of two or more points and rests between them");
+        }
+        if self.scents && (self.calls || self.at_loss != AtLoss::Hold || self.pairs.iter().any(|p| p.mobs.len() > 1)) {
+            why.push("goes one by one where it `scents`, and then neither `calls` nor leaves");
         }
         let ids: BTreeSet<_> = self.pairs.iter().map(|p| &p.id).collect();
         if ids.len() != self.pairs.len() {

@@ -1709,19 +1709,19 @@ mod tests {
         );
     }
 
-    /// Real headless Engine physics proof for **Shattered Sump of Korrath**:
+    /// Real headless Engine physics proof for **The Sunken Lens**:
     /// - `Character::default().climbs()` steps off the `4.2 m` cantilevered
     ///   `DropLip` -> lands safely on the dry lower pad (`< 6.0 m` fall).
     /// - Walking/jumping/climbing back into the `2.5 m` cantilevered overhang
     ///   and retaining wall is physically blocked (`Character::climbs` never
     ///   reaches `y_upper`), with zero invisible walls.
-    /// - Climbing Korrath's full-width `Architecture::stair` flight from the
+    /// - Climbing The Lens's full-width `Architecture::stair` flight from the
     ///   sunken hall reaches the upper landing smoothly without snagging.
     #[test]
-    fn korrath_drop_lip_climb_block_and_stair_traversal_proof() {
+    fn lens_drop_lip_climb_block_and_stair_traversal_proof() {
         const DT: f32 = 1.0 / 60.0;
-        let korrath = single_delve("korrath_basalt_sump");
-        let plan = korrath.delve().expect("korrath delve plan");
+        let lens = single_delve("the_sunken_lens");
+        let plan = lens.delve().expect("lens delve plan");
         let drop = &plan.drops[0];
         let stair = &plan.stairs[0];
         let y_upper = drop.lip_at[1];
@@ -2045,23 +2045,23 @@ mod tests {
     /// - Clear `HazardWarning` event fires before any damage.
     /// - Player inside active fissure takes damage; player on dry `escape_at`
     ///   rim takes 0 damage.
-    /// - Decorative Wonder `ThermalVent` in `room_4` (The Korrath Fire-Well)
+    /// - Decorative Wonder `ThermalVent` in `room_4` (The Pilot's Eye)
     ///   deals 0 damage across an entire cycle.
     #[test]
     fn thermal_fissure_authoritative_phase_late_join_and_harmless_wonder_proof() {
         use crate::host::{Event, OpenGround, Publisher};
 
-        let korrath = single_delve("korrath_basalt_sump");
-        let plan = korrath.delve().expect("korrath plan");
+        let lens = single_delve("the_sunken_lens");
+        let plan = lens.delve().expect("lens plan");
         let hz = &plan.hazards[0];
-        let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&korrath));
+        let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&lens));
 
         let mut host = Host::new(
             rules(),
             WarrenSpace {
-                warren: korrath.clone(),
+                warren: lens.clone(),
             },
-            "Shattered Sump of Korrath",
+            "The Sunken Lens",
             vec![],
         );
         delve_rules.install(&mut host).unwrap();
@@ -2130,7 +2130,7 @@ mod tests {
         let mut late = Host::from_snapshot(
             rules(),
             OpenGround,
-            "Shattered Sump of Korrath",
+            "The Sunken Lens",
             vec![],
             None,
             &snap,
@@ -2175,7 +2175,7 @@ mod tests {
             "player on dry escape rim must take zero damage"
         );
 
-        // 4. Decorative Wonder ThermalVent in room_4 (Korrath Fire-Well) deals
+        // 4. Decorative Wonder ThermalVent in room_4 (The Pilot's Eye) deals
         // zero damage across a full 10-second breathing cycle!
         let wonder_room = plan.rooms[plan.graph.goal].center;
         host.put_player(bea, wonder_room, 0.0);

@@ -8862,6 +8862,54 @@
    "take": "voice/human_m_shout.t3",
    "mode": "one"
   },
+  "voice/hyena_laugh_1.ogg": {
+   "seconds": 2.8,
+   "peak_db": -9.8,
+   "rms_db": -24.0,
+   "prompt": "The sound of a single spotted hyena whooping and then giggling, in a cave, some way off, no words, no speech, no music",
+   "take": "voice/hyena_laugh.t1",
+   "mode": "one"
+  },
+  "voice/hyena_laugh_2.ogg": {
+   "seconds": 2.8,
+   "peak_db": -9.0,
+   "rms_db": -25.1,
+   "prompt": "The sound of a single spotted hyena whooping and then giggling, in a cave, some way off, no words, no speech, no music",
+   "take": "voice/hyena_laugh.t2",
+   "mode": "one"
+  },
+  "voice/hyena_laugh_3.ogg": {
+   "seconds": 2.249,
+   "peak_db": -12.9,
+   "rms_db": -24.0,
+   "prompt": "The sound of a single spotted hyena whooping and then giggling, in a cave, some way off, no words, no speech, no music",
+   "take": "voice/hyena_laugh.t3",
+   "mode": "one"
+  },
+  "voice/lion_roar_1.ogg": {
+   "seconds": 3.4,
+   "peak_db": -13.0,
+   "rms_db": -21.7,
+   "prompt": "The sound of a male lion roaring deep in a large cave, one long rolling roar that ends in grunts, no words, no speech, no music",
+   "take": "voice/lion_roar.t1",
+   "mode": "one"
+  },
+  "voice/lion_roar_2.ogg": {
+   "seconds": 3.4,
+   "peak_db": -10.4,
+   "rms_db": -22.2,
+   "prompt": "The sound of a male lion roaring deep in a large cave, one long rolling roar that ends in grunts, no words, no speech, no music",
+   "take": "voice/lion_roar.t2",
+   "mode": "one"
+  },
+  "voice/lion_roar_3.ogg": {
+   "seconds": 3.4,
+   "peak_db": -9.0,
+   "rms_db": -25.1,
+   "prompt": "The sound of a male lion roaring deep in a large cave, one long rolling roar that ends in grunts, no words, no speech, no music",
+   "take": "voice/lion_roar.t3",
+   "mode": "one"
+  },
   "voice/monster_death_1.ogg": {
    "seconds": 2.4,
    "peak_db": -8.8,
