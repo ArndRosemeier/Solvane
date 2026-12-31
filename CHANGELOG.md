@@ -11,6 +11,12 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   Dry-Tail has a lair of its own now, under a crack the masons were embarrassed about. The gate's winch stands beside the gate. Two
   places are hidden: one from which one looks down into the camp, and one that the histories of Grom-Vash leave out.
 
+## 1.165 (2026-12-31)
+
+- The Undercroft Cisterns under Valenport (level 5 to 13) are reworked. Quay Street has its canal back, with a stone bridge and a plank gantry over it. Two sides hold the old city, Mags's smugglers and the drowned townsfolk, and they fight where they meet. Kill only one side and the other lets you be, until you turn on it too.
+- The drowned are bodies now and no ghosts, so every weapon hurts them. The smugglers work as cutthroats, lookouts, powder hands and sawbones, and their two gangs send out pairs.
+- The ossuary opens with a key that one of the pilgrims before its door carries. Seven false walls hide four new places and two ways round.
+
 ## 1.164 (2026-12-31)
 
 - Nothing changes in the game. The plan for the Below Market has a trader of its own.
