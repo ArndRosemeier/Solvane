@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The Soot-Glass Caldera is black now: flows of real glass that shine, without the orange haze that hid them. By night whatever burns is mirrored in the ground. The Glass Company are black glass too, and no longer tin.
+- For makers: the picture tool `continent` stands on the game's own land in every view, so it shows the camps the game has.
+
 ## 1.384 (2026-12-31)
 
 - Three new sights in the Steam-Vent Valleys. In **the Mammoth Graveyard** the old ones lie on warm ground, whole skeletons and skulls with their tusks; some days a living one stands among them. Round the pools of **the Small Kettles**

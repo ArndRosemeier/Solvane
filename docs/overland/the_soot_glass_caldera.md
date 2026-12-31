@@ -58,3 +58,7 @@ At low density one walks up to four minutes alone across the flats.
 - Whether the night really feels safer than the day, which is the whole idea.
 - Whether a drake by day is a surprise or only a black drake.
 - The Daughter, Slag-Foot and the expedition, near and far.
+
+## Ground and air
+
+The ground is `obsidian_flow` (black glass, roughness 0.24 on the plates) in wide patches over `cinder_field`, with next to no grass: `tufts` 0.02, since 0 means "the map's `look.wild` everywhere". The haze is 11 (it was 30, and drowned the black in orange). Both carry the idea of the region: whoever glows is mirrored in the ground at night, and whoever does not glow is hard to see by day. Keep pockets here at a `paint_strength` of 0.3 or less, else they lie on the glass as patches of light sand.
