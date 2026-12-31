@@ -1,11 +1,7 @@
 //! What a dungeon's plan gets wrong, before anything is drawn:
 //! `warren_check <id>` lists its problems on the real land, every two pieces
 //! that nearly touch without being joined, and the length and slope of its ways.
-use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{PieceKind, Warren};
-use solvane_areas::world::WorldMap;
-use solvane_areas::Area;
-use std::sync::Arc;
 
 /// Rock that has to stand between two pieces that are not joined (metres,
 /// both sides together).
@@ -23,9 +19,7 @@ fn main() {
     let id = std::env::args().nth(1).expect("a dungeon's id");
     let data = solvane_base::repo::data();
     let w = Warren::load(&data.join("dungeons"), &id).expect("warren");
-    let map = WorldMap::load(&data, "veridia").expect("map");
-    let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
-    let c = Continent::new(map, Some(patch), 8.0);
+    let c = solvane_areas::recipes::land_without_mesas(&data, "veridia");
     for p in w.problems(|x, z| w.realm_height(x, z).unwrap_or_else(|| w.shape_height(x, z, c.height(x, z)))) {
         println!("problem: {p}");
     }

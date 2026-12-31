@@ -1,6 +1,7 @@
 //! The rooms nobody was shown: the proctors' lodging, the study of the
 //! twelfth, the bed that stayed dry, and the door she pulled shut.
 use super::*;
+use engine::vegetation::{wild_plant_model, WildPlant};
 
 fn oak(k: f32) -> Color {
     dimmed(rgb(104, 86, 76), k)
@@ -213,16 +214,10 @@ fn her_moon(room: &mut Room) -> EngineResult<()> {
 pub(super) fn garden(w: &Warren) -> EngineResult<Room> {
     let mut room = Room::new(w, "dry_garden")?;
     room.floor_rough = 0.62;
-    let mut rng = Rng::new(313);
     let colors = [rgb(150, 152, 150), rgb(112, 120, 116), rgb(96, 128, 104)];
     room.pave(w, [7., 7.], 1.2, colors, |x, z| x.hypot(z) < 6.1)?;
-    for i in 0..6 {
-        let a = TAU * (i as f32 + 0.5) / 6.;
-        let p = round(a) * 4.9;
-        if !room.free(p + Y, 1.5) {
-            continue;
-        }
-        bed(&mut room, p, a, &mut rng)?;
+    for a in beds(&room) {
+        bed(&mut room, round(a) * BEDS_M, a)?;
     }
     // A stone seat in the middle, and the can beside it.
     room.m
@@ -253,8 +248,49 @@ pub(super) fn garden(w: &Warren) -> EngineResult<Room> {
     Ok(room)
 }
 
-/// Earth in a marble trough with herbs, and one of them in flower.
-fn bed(room: &mut Room, p: Vec3, a: f32, rng: &mut Rng) -> EngineResult<()> {
+/// How far the beds stand from the middle.
+const BEDS_M: f32 = 4.9;
+
+/// Where the six beds stand (radians), but for the one in the way.
+fn beds(room: &Room) -> Vec<f32> {
+    (0..6)
+        .map(|i| TAU * (i as f32 + 0.5) / 6.)
+        .filter(|a| room.free(round(*a) * BEDS_M + Y, 1.5))
+        .collect()
+}
+
+/// The gardener's herbs, a kind to a bed. They have had one long summer.
+pub(super) fn herbs(w: &Warren, batches: &mut Batch) -> EngineResult<()> {
+    let room = Room::new(w, "dry_garden")?;
+    let to_world = room.at.to_matrix();
+    let mut rng = Rng::new(313);
+    let kinds = [
+        (WildPlant::Lavender, 1.0, 9),
+        (WildPlant::Foxglove, 0.85, 7),
+        (WildPlant::Heather, 1.1, 10),
+        (WildPlant::Bluebell, 1.2, 12),
+        (WildPlant::Rockrose, 0.9, 7),
+        (WildPlant::Poppy, 1.0, 10),
+    ];
+    for (a, (kind, scale, n)) in beds(&room).into_iter().zip(kinds) {
+        let out = round(a);
+        let places = (0..n)
+            .map(|i| {
+                let along = (i as f32 + rng.range([0.2, 0.8])) / n as f32 * 2.2 - 1.1;
+                let q = out * (BEDS_M + rng.range([-0.4, 0.4])) + Y.cross(out) * along;
+                let q = to_world.transform_point3(q + Y * 0.66);
+                Place::new(q.x, q.y, q.z)
+                    .with_yaw_deg(rng.range([0., 360.]))
+                    .with_scale(scale * rng.range([0.8, 1.15]))
+            })
+            .collect();
+        batches.push((wild_plant_model(kind, 0)?.near.prepare(), places));
+    }
+    Ok(())
+}
+
+/// Earth in a marble trough. What grows in it: [`herbs`].
+fn bed(room: &mut Room, p: Vec3, a: f32) -> EngineResult<()> {
     let out = round(a);
     let axes = [Y.cross(out), Y, out];
     let part = |mesh: &mut Mesh, c: Vec3, half: Vec3, tint| {
@@ -273,25 +309,6 @@ fn bed(room: &mut Room, p: Vec3, a: f32, rng: &mut Rng) -> EngineResult<()> {
         v(1.24, 0.05, 0.62),
         rgb(66, 48, 34),
     )?;
-    for i in 0..26 {
-        let q = p + axes[0] * rng.range([-1.15, 1.15]) + Y * 0.66 + out * rng.range([-0.5, 0.5]);
-        let h = rng.range([0.35, 1.1]);
-        let lean = round(rng.range([0., TAU])) * rng.range([0.1, 0.35]);
-        let green = dimmed(rgb(98, 156, 72), rng.range([0.55, 1.]));
-        rib(
-            &mut room.m.cloth,
-            [
-                (q - Y * 0.04, 0.03),
-                (q + Y * h * 0.6 + lean * 0.4, 0.055),
-                (q + Y * h + lean, 0.006),
-            ],
-            green,
-        )?;
-        if i % 4 == 0 {
-            let c = [rgb(236, 226, 240), rgb(170, 130, 230), rgb(240, 200, 96)][i / 4 % 3];
-            boss(&mut room.m.cloth, q + Y * h + lean, 0.07, c)?;
-        }
-    }
     room.m.turned.push((
         Place::new(p.x, p.y + 0.34, p.z).with_yaw_deg(a.to_degrees()),
         v(1.38, 0.36, 0.76),
@@ -313,7 +330,7 @@ pub(super) fn shut_door(w: &Warren) -> EngineResult<Room> {
         // Each leaf is a half round of long slabs.
         for i in 0..6 {
             let x = 0.24 + 0.42 * i as f32;
-            let half = (2.75f32.powi(2) - (x + 0.1).powi(2)).max(0.2).sqrt();
+            let half = (2.98f32.powi(2) - x.powi(2)).max(0.2).sqrt();
             room.m.stone.add_box(
                 mid + v(k * (x + 0.02), 0., 0.14 - 0.02 * (i % 2) as f32),
                 v(0.4, half * 2., 0.36),

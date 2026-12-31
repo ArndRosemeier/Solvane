@@ -1,6 +1,15 @@
 {
   "entrance_style": "thane",
   "views": {
+    "king_stair": {"eye": [4872, 107.5, -6305], "look": [4846, 102, -6303]},
+    "long_stare": {"eye": [4866, 67.5, -6246], "look": [4890, 68, -6219]},
+    "stare_window": {"eye": [4884, 67, -6236], "look": [4899, 66, -6190]},
+    "stare_back": {"eye": [4891, 68, -6224], "look": [4866, 66, -6252]},
+    "seal_cave": {"eye": [4877, 18.5, -6225], "look": [4865, 17.5, -6234]},
+    "cleft": {"eye": [4935, 5, -6165], "look": [4905, 4, -6192]},
+    "thrall_dorm": {"eye": [4791, 98, -6398], "look": [4794, 97, -6406]},
+    "struck_names": {"eye": [4751, 91, -6497], "look": [4752, 90, -6505]},
+    "shelf": {"eye": [4918, 115.2, -6321.5], "look": [4900, 107, -6302]},
     "gate": {"eye": [4613, 98, -6410], "look": [4640, 98, -6410]},
     "skulls": {"eye": [4682, 94, -6418], "look": [4702, 95.5, -6402]},
     "ramparts": {"eye": [4696, 109, -6381], "look": [4735, 107, -6365]},
@@ -57,6 +66,19 @@
       ]
     ],
     "places": [
+      {"prop": "canvas_bundle", "in": "thrall_dorm", "at": [-0.72, -0.6], "yaw_deg": 80, "scale": 1.3},
+      {"prop": "canvas_bundle", "in": "thrall_dorm", "at": [-0.7, -0.1], "yaw_deg": 95, "scale": 1.25},
+      {"prop": "canvas_bundle", "in": "thrall_dorm", "at": [-0.74, 0.42], "yaw_deg": 85, "scale": 1.3},
+      {"prop": "canvas_bundle", "in": "thrall_dorm", "at": [0.1, -0.76], "yaw_deg": 10, "scale": 1.25},
+      {"prop": "canvas_bundle", "in": "thrall_dorm", "at": [0.74, -0.05], "yaw_deg": -90, "scale": 1.3},
+      {"prop": "crate_prop", "in": "thrall_dorm", "at": [0.72, 0.45], "yaw_deg": 20, "scale": 1.5},
+      {"prop": "barrel", "in": "thrall_dorm", "at": [0.4, -0.72], "yaw_deg": 0, "scale": 1.1},
+      {"prop": "crate_prop", "in": "listening_shelf", "at": [-0.55, -0.6], "yaw_deg": 15, "scale": 1.2},
+      {"prop": "canvas_bundle", "in": "listening_shelf", "at": [0.5, 0.45], "yaw_deg": 40, "scale": 1.1},
+      {"prop": "bone_pile", "in": "seal_cave", "at": [-0.35, 0.45], "yaw_deg": 30, "scale": 1.5},
+      {"prop": "firewood_heap", "in": "seal_cave", "at": [0.5, -0.5], "yaw_deg": 60, "scale": 0.9},
+      {"prop": "canvas_bundle", "in": "seal_cave", "at": [-0.62, -0.35], "yaw_deg": 20, "scale": 1.5},
+      {"prop": "stone_cairn", "in": "struck_names", "at": [-0.6, 0.3], "yaw_deg": 0, "scale": 1.3},
       {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, -0.647], "yaw_deg": 180, "scale": 1.25, "up_m": 7.5, "pitch_deg": 10},
       {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, 0.0], "yaw_deg": 180, "scale": 1.25, "up_m": 7.0, "pitch_deg": 10},
       {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, 0.647], "yaw_deg": 180, "scale": 1.25, "up_m": 7.5, "pitch_deg": 10},
@@ -74,6 +96,7 @@
       {"prop": "ballista", "in": "middle_bastion", "at": [-0.356, 0.4], "yaw_deg": -45},
       {"prop": "ballista", "in": "west_bastion", "at": [-0.15, 0.52], "yaw_deg": -9}
     ],
-    "bare": ["east_bastion"]
+    "bare": ["east_bastion"],
+    "unlit": ["ice_window"]
   }
 }
