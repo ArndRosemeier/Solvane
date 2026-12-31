@@ -3,14 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **Silkroot Grotto is a new place** (level 3 to 4, 300 m north-east of Oakhaven). Great roots come through its roofs now, and
-  the spiders' brood lies between them: white egg sacs that burst when somebody comes close, and stay empty when they are
-  destroyed from a distance. Under the canopy of bells there is a brood pit, with a gallery over it and a second way into the
-  den. A pair of spinners walks between the rooms, a weaver waits under the roof (look up), a web closes the larder, and two
-  places are hidden: one that people from Oakhaven dug, and one that is much older.
-
 ## 1.158 (2026-12-31)
 
 - **The Copper Lode** near Brambleford is made anew (level 4 to 6). Armoured beasts that eat metal have taken over the mine: they gnawed
