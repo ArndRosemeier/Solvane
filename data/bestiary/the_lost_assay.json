@@ -1,0 +1,11 @@
+{
+ "dungeon": {"id": "the_lost_assay", "name": "The Lost Assay", "zone": "valenport_the_harbor_wards", "levels": [6, 7], "region": "veridia", "small": true, "lineage": null, "wings": []},
+ "creatures": [
+  {"id": "assay_hewer", "name": "Buried hewer", "family": "skeleton", "levels": [5, 7], "rank": "standard", "where": ["the_lost_assay"], "note": "Dug for sixty-one years to get out. Now it digs because that is what the shift does."},
+  {"id": "assay_hauler", "name": "Basket-hauler", "family": "skeleton", "levels": [5, 7], "rank": "standard", "where": ["the_lost_assay"], "trade": "brawler", "note": "Carries grey stone to the scales and is told that it is silver."},
+  {"id": "assay_knocker", "name": "Knocker", "family": "skeleton", "levels": [5, 7], "rank": "standard", "where": ["the_lost_assay"], "trade": "grave_caller", "note": "Knocks on the rock, and those who lie under it knock back."}
+ ],
+ "bosses": [
+  {"id": "assay_weigh_master", "name": "Weigh-Master Hask", "dungeon": "the_lost_assay", "place": "The Weigh-House", "level": 7, "rank": "veteran", "family": "skeleton", "hp": 1.1, "damage": 1.04, "region": "veridia", "guarantee_gear": true, "relic_templates": ["Hask’s Short Pound"], "abilities": [{"id": "hask_short_weight", "name": "Short Weight", "level": 1, "cast": 2.2, "cooldown": 13, "range": 5, "dodgeable": true, "effects": {"damage": {"amount": {"weapon": 1.5}, "type": "blunt"}}}, {"id": "hask_found_wanting", "name": "Found Wanting", "level": 1, "cast": 1.8, "cooldown": 22, "range": 20, "spell": true, "effects": {"school": "shadow", "statuses": [{"id": "found_wanting", "duration": 10, "tags": ["curse", "dot"], "resist": "shadow", "periodic": {"kind": "damage", "tick": 2, "total": {"spell": 1.2}, "type": "shadow"}}]}}], "rotation": [{"ability": "hask_found_wanting", "when": [{"if": "target_lacks", "tag": "found_wanting"}]}, {"ability": "hask_short_weight"}], "note": "Found silver in one stone, sixty-four years ago, and has written the same word ever since. Step aside when he lifts the weight, and break the verdict before he has spoken it."}
+ ]
+}

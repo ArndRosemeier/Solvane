@@ -402,13 +402,74 @@ enum Fill {
 }
 
 const FRONT_M: f32 = 8.4;
+/// How high the quays of Quay Street lie over the bed of its canal.
+const QUAY_M: f32 = 1.8;
+
+/// A stone bridge in one low arch over the water of a hall: a paved deck between two parapets
+/// that the carts have knocked about.
+pub(super) fn bridge(
+    w: &Warren,
+    span: &solvane_areas::dungeon::Crossing,
+    batches: &mut Batch,
+    lamps: &mut Vec<Lamp>,
+    solids: &mut Stops,
+) -> EngineResult<()> {
+    let (a, b) = (Vec3::from_array(span.from), Vec3::from_array(span.to));
+    let mid = (a + b) * 0.5;
+    let place = Place::new(mid.x, mid.y, mid.z).with_yaw_deg(solvane_base::flat::yaw_along_x(b - a));
+    let mut rng = Rng::new(w.file().seed ^ span.length().to_bits() as u64);
+    let mut m = Casting::default();
+    let (half, wide) = (span.length() * 0.5, span.width_m * 0.5);
+    // How thick it is over the arch, at `x` along it.
+    let deep = |x: f32| 0.5 + 0.95 * (x / half).powi(2);
+    let n = (span.length() / 0.72) as i32;
+    let step = span.length() / n as f32;
+    // The paving ends at the stones of the two faces, which stand up beside it.
+    let paved = wide - 0.28;
+    for i in 0..n {
+        let x = -half + step * (i as f32 + 0.5);
+        for k in 0..3 {
+            let z = (k as f32 - 1.) * paved * 0.667;
+            let top = -0.012 * ((i + k) % 3) as f32;
+            let h = Vec3::new(step * 0.5 - 0.012, 0.16, paved * 0.333 - 0.012);
+            block(&mut m.stone, Vec3::new(x, top - 0.16, z), axes(0.), h, washed(5., &mut rng), SAWN, &mut rng)?;
+        }
+        for s in BOTH {
+            let d = deep(x) * 0.5;
+            let h = Vec3::new(step * 0.5 - 0.03, d - 0.02, 0.32 + 0.03 * (i % 2) as f32);
+            block(&mut m.stone, Vec3::new(x, -d - 0.05, s * (wide + 0.02)), axes(0.), h, washed(1.2, &mut rng), SAWN, &mut rng)?;
+        }
+        // The dark body between the two faces.
+        let d = deep(x) * 0.5;
+        add_turned_box(&mut m.stone, Vec3::new(x, -d - 0.13, 0.), axes(0.), Vec3::new(step * 0.5, d - 0.05, wide - 0.28), washed(0.6, &mut rng))?;
+    }
+    let rails = (span.length() / 1.3) as i32;
+    let long = span.length() / rails as f32;
+    for s in BOTH {
+        for i in 0..rails {
+            let tall = if rng.f32() < 0.18 { 0.2 } else { rng.range([0.42, 0.47]) };
+            let c = Vec3::new(-half + long * (i as f32 + 0.5), tall - 0.06, s * (wide + 0.02));
+            block(&mut m.stone, c, axes(0.), Vec3::new(long * 0.5 - 0.015, tall, 0.2), washed(4., &mut rng), SPLIT, &mut rng)?;
+        }
+        for e in BOTH {
+            let c = Vec3::new(e * (half - 0.3), 0.62, s * (wide + 0.03));
+            block(&mut m.stone, c, axes(2. * e), Vec3::new(0.34, 0.66, 0.34), washed(6., &mut rng), SPLIT, &mut rng)?;
+            turned(&mut m.stone, c + Y * 0.6, [(0., 0.24, 0.), (0.14, 0.3, 0.), (0.4, 0.27, 0.), (0.56, 0.08, 0.)], 14, washed(7., &mut rng))?;
+        }
+        m.stops.push((Vec3::new(0., 0.35, s * (wide + 0.02)), Vec3::new(half, 0.45, 0.24)));
+    }
+    m.stops.push((-Y * 0.4, Vec3::new(half, 0.4, wide + 0.3)));
+    finish(m, WALL, vec![place], &mut (batches, lamps, solids, &mut vec![]))
+}
 
 /// The houses of Quay Street, two storeys under the new city's vaults.
 fn street(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let room = Hall::of(w, "quay_street")?;
     let spots = room.wall_spots(w, FRONT_M + 0.35, FRONT_M * 0.8, 0.55);
     let mut kinds: [Vec<Place>; 4] = Default::default();
-    for (i, p) in spots.into_iter().enumerate() {
+    for (i, mut p) in spots.into_iter().enumerate() {
+        // The houses stand on the quays, over the canal's bed.
+        p.position.y += QUAY_M;
         kinds[(i * 3 + i / 4) % 4].push(p);
     }
     for (kind, places) in kinds.into_iter().enumerate() {

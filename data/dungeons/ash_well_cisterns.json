@@ -1,55 +1,1049 @@
 {
-  "id": "ash_well_cisterns",
-  "lining": "ash_well",
-  "name": "The Ash-Well Cisterns",
-  "place": "ash_well_cisterns",
-  "note": "The first well of Grom-Vash: a round shaft open to the desert sky, sunk through banded sandstone, with a ring of a walk half way down. Concord masons cut the vaults that lead away from it. Down the ring, through the strainers, round by the first cistern to the floor of the well; the horse vault holds the sluice that opens the dry cistern.",
-  "seed": 4126218,
-  "lookouts": [],
-  "build": {"room": {"plan": "cross", "roof": "flat", "spring": 0.5}, "way": {"section": "trapeze"}, "rock": {"kind": "dressed", "bed_m": 1.6, "joint_m": 3.2, "wear": 0.04}},
-  "site": {"yard": {"at": [4170, 152, -2160], "radius_m": 5, "wall_steep": 2.2}, "gorge": {"from": [4190, 156.0, -2161], "to": [4170, 152, -2160], "width_m": [8, 9], "wall_steep": 2.2}},
-  "entrances": [
-    {"tunnel": "carriers_stair", "pin": "ash_well_stair", "name": "Ash-Well Cisterns · Water-carriers’ Stair"}
-  ],
-  "pieces": {
-    "rooms": [
-      {"id": "ash_well", "at": [4126, 133, -2181], "size": [12, 24, 12], "form": {"plan": "oval", "roof": "sky", "ledges": [{"y_m": 13, "width_m": 3.5}]}},
-      {"id": "strainers", "at": [4126, 141, -2226], "size": [8, 7, 11], "form": {"plan": "box", "roof": "flat"}},
-      {"id": "first_cistern", "at": [4080, 132, -2186], "size": [16, 10, 16]},
-      {"id": "little_well", "at": [4058, 133, -2146], "size": [5.5, 20, 5.5], "form": {"plan": "oval", "roof": "sky"}},
-      {"id": "horse_vault", "at": [4092, 130, -2134], "size": [11, 8, 11], "form": {"plan": "octagon", "roof": "flat"}},
-      {"id": "horse_basin", "at": [4092, 127.2, -2142], "size": [5, 6.5, 3.2], "form": {"plan": "box", "roof": "flat"}},
-      {"id": "dry_cistern", "at": [4140, 126, -2122], "size": [19, 13, 19], "form": {"plan": "octagon", "roof": "flat"}, "pillars": [[-0.42, -0.42, 1.6], [0.42, -0.42, 1.6], [-0.42, 0.42, 1.6], [0.42, 0.42, 1.6]]}
-    ],
-    "links": [
-      {"from": "strainers", "to": "first_cistern", "via": [[4100, -2226], [4084, -2214]], "bore": [5, 5.5]},
-      {"from": "first_cistern", "to": "ash_well", "via": [], "bore": [5, 5.5]},
-      {"from": "first_cistern", "to": "little_well", "via": [[4060, -2166]], "bore": [4.5, 5.5]},
-      {"from": "little_well", "to": "horse_vault", "via": [], "bore": [4.5, 5]},
-      {"from": "horse_vault", "to": "dry_cistern", "via": [], "bore": [5.5, 6]}
-    ],
-    "fixed": [
-      {"id": "carriers_stair", "kind": "tunnel", "points": [[4167, 152, -2160], [4161, 152, -2160], [4142, 148.6, -2151], [4126, 146, -2156], [4126, 146, -2171]], "width_m": 6.8, "height_m": 5.5, "daylight": true},
-      {"id": "ring_door", "kind": "tunnel", "points": [[4126, 146, -2191], [4126, 146, -2196], [4126, 141, -2210], [4126, 141, -2226]], "width_m": 5, "height_m": 5},
-      {"id": "cleaners_climb", "kind": "tunnel", "points": [[4140, 126, -2122], [4160, 126, -2132], [4166, 129, -2152], [4158, 133, -2172], [4142, 133, -2181], [4126, 133, -2181]], "width_m": 4.5, "height_m": 4.5}
-    ]
+ "id": "ash_well_cisterns",
+ "lining": "ash_well",
+ "name": "The Ash-Well Cisterns",
+ "place": "ash_well_cisterns",
+ "note": "The first well of Grom-Vash: a round shaft open to the desert sky, sunk through banded sandstone, with a ring of a walk half way down. Concord masons cut the vaults that lead away from it. Orc deserters live in the horse vault. The dry cistern and the crack under it belong to the scorpions, and the deserters cross it on a line they marked with red rags. Two ways lead to the floor of the dry cistern (the gate from the horse vault, the cleaners' climb from the well), and two into the crack below.",
+ "seed": 4126218,
+ "lookouts": [],
+ "build": {
+  "room": {
+   "plan": "cross",
+   "roof": "flat",
+   "spring": 0.5
   },
-  "pools": [
-    {"id": "first_water", "at": [4080, -2186], "radius_m": 18, "level": 132.45},
-    {"id": "horse_water", "at": [4092, -2142], "radius_m": 7, "level": 129.75}
+  "way": {
+   "section": "trapeze"
+  },
+  "rock": {
+   "kind": "dressed",
+   "bed_m": 1.6,
+   "joint_m": 3.2,
+   "wear": 0.04
+  }
+ },
+ "site": {
+  "yard": {
+   "at": [
+    4170,
+    152,
+    -2160
+   ],
+   "radius_m": 5,
+   "wall_steep": 2.2
+  },
+  "gorge": {
+   "from": [
+    4190,
+    156.0,
+    -2161
+   ],
+   "to": [
+    4170,
+    152,
+    -2160
+   ],
+   "width_m": [
+    8,
+    9
+   ],
+   "wall_steep": 2.2
+  }
+ },
+ "entrances": [
+  {
+   "tunnel": "carriers_stair",
+   "pin": "ash_well_stair",
+   "name": "Ash-Well Cisterns · Water-carriers’ Stair"
+  }
+ ],
+ "pieces": {
+  "rooms": [
+   {
+    "id": "ash_well",
+    "at": [
+     4126,
+     133,
+     -2181
+    ],
+    "size": [
+     12,
+     24,
+     12
+    ],
+    "form": {
+     "plan": "oval",
+     "roof": "sky",
+     "ledges": [
+      {
+       "y_m": 13,
+       "width_m": 3.5
+      }
+     ]
+    }
+   },
+   {
+    "id": "strainers",
+    "at": [
+     4126,
+     141,
+     -2226
+    ],
+    "size": [
+     8,
+     7,
+     11
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    }
+   },
+   {
+    "id": "first_cistern",
+    "at": [
+     4080,
+     132,
+     -2186
+    ],
+    "size": [
+     16,
+     10,
+     16
+    ]
+   },
+   {
+    "id": "little_well",
+    "at": [
+     4058,
+     133,
+     -2146
+    ],
+    "size": [
+     5.5,
+     20,
+     5.5
+    ],
+    "form": {
+     "plan": "oval",
+     "roof": "sky"
+    }
+   },
+   {
+    "id": "horse_vault",
+    "at": [
+     4092,
+     130,
+     -2134
+    ],
+    "size": [
+     11,
+     10,
+     11
+    ],
+    "form": {
+     "plan": "octagon",
+     "roof": "flat"
+    }
+   },
+   {
+    "id": "horse_basin",
+    "at": [
+     4092,
+     127.2,
+     -2142
+    ],
+    "size": [
+     5,
+     6.5,
+     3.2
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    }
+   },
+   {
+    "id": "dry_cistern",
+    "at": [
+     4140,
+     126,
+     -2122
+    ],
+    "size": [
+     19,
+     13,
+     19
+    ],
+    "form": {
+     "plan": "octagon",
+     "roof": "flat"
+    },
+    "pillars": [
+     [
+      -0.42,
+      -0.42,
+      1.6
+     ],
+     [
+      0.42,
+      -0.42,
+      1.6
+     ],
+     [
+      -0.42,
+      0.42,
+      1.6
+     ],
+     [
+      0.42,
+      0.42,
+      1.6
+     ]
+    ]
+   },
+   {
+    "id": "masons_loft",
+    "at": [
+     4092,
+     135.4,
+     -2151
+    ],
+    "size": [
+     6.4,
+     4.6,
+     4.8
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    }
+   },
+   {
+    "id": "masons_window",
+    "at": [
+     4092,
+     135.4,
+     -2145
+    ],
+    "size": [
+     4.2,
+     4.6,
+     2.4
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    }
+   },
+   {
+    "id": "first_dig",
+    "at": [
+     4127,
+     132.2,
+     -2206.5
+    ],
+    "size": [
+     5.4,
+     5.2,
+     5.4
+    ],
+    "form": {
+     "plan": "cave",
+     "roof": "dome"
+    },
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 0.8,
+     "joint_m": 1.4,
+     "jut": 0.8
+    }
+   },
+   {
+    "id": "the_feature",
+    "at": [
+     4192,
+     116,
+     -2118
+    ],
+    "size": [
+     14,
+     15,
+     13
+    ],
+    "yaw_deg": 25,
+    "form": {
+     "plan": "cave",
+     "roof": "cleft"
+    },
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 1.8,
+     "joint_m": 3.0,
+     "jut": 1.0
+    },
+    "spurs": [
+     {
+      "end": [
+       15,
+       9
+      ],
+      "bend_m": 2,
+      "radius_m": 4.5,
+      "height_m": 7
+     }
+    ]
+   }
   ],
-  "wings": [
-    {"name": "The Ash-Well", "levels": [5, 7], "pieces": ["ash_well", "strainers", "carriers_stair", "ring_door", "strainers_to_first_cistern"]},
-    {"name": "The Old Vaults", "levels": [6, 8], "pieces": ["first_cistern", "little_well", "horse_vault", "horse_basin", "first_cistern_to_ash_well", "first_cistern_to_little_well", "little_well_to_horse_vault"]},
-    {"name": "The Dry Cistern", "levels": [8, 9], "pieces": ["dry_cistern", "horse_vault_to_dry_cistern", "cleaners_climb"]}
+  "links": [
+   {
+    "from": "strainers",
+    "to": "first_cistern",
+    "via": [
+     [
+      4100,
+      -2226
+     ],
+     [
+      4084,
+      -2214
+     ]
+    ],
+    "bore": [
+     5,
+     5.5
+    ]
+   },
+   {
+    "from": "first_cistern",
+    "to": "ash_well",
+    "via": [],
+    "bore": [
+     5,
+     5.5
+    ]
+   },
+   {
+    "from": "first_cistern",
+    "to": "little_well",
+    "via": [
+     [
+      4078.5,
+      -2163
+     ],
+     [
+      4064,
+      -2157
+     ]
+    ],
+    "bore": [
+     4.5,
+     5.5
+    ]
+   },
+   {
+    "from": "little_well",
+    "to": "horse_vault",
+    "via": [],
+    "bore": [
+     4.5,
+     5
+    ]
+   },
+   {
+    "from": "horse_vault",
+    "to": "dry_cistern",
+    "via": [],
+    "bore": [
+     5.5,
+     6
+    ]
+   }
   ],
-  "fittings": [
-    {"kind": "mark", "id": "horse_sluice", "at": [4092, 130, -2124.2], "name": "Dry Cistern gate", "label": "Turn the masons’ sluice", "lever": 180, "pull": "wheel"},
-    {"kind": "door", "id": "dry_gate", "at": [4113, 127.8, -2128.7], "yaw": 74, "name": "Dry Cistern gate", "key": "horse_sluice", "look": "portcullis", "shut": "The gate is down. The masons worked it with water, from a wheel of their own.", "says": "Water runs behind the wall, and the gate goes up."},
-    {"kind": "door", "id": "cleaners_door", "at": [4162.5, 131, -2162], "yaw": 22, "name": "Cleaners’ door", "opens": "hand", "from": "front", "look": "planks", "open": "Draw the bolt", "shut": "Bolted. The cleaners liked to be left alone."},
-    {"kind": "mark", "id": "ash_well_oath", "at": [4120.5, 133, -2186], "yaw": 50, "name": "Cut into the wall · I took water here. I will not foul it. I will not sell it. If I do, let it know my name.", "label": "Read the oath", "on": "slab"},
-    {"kind": "cache", "look": "sea_chest", "id": "ash_strainers", "at": [4120.5, 141, -2234], "name": "Strainers’ Chest", "yaw": 30},
-    {"kind": "cache", "look": "crock", "id": "ash_little_well", "at": [4055, 133, -2149.5], "name": "What Fell Down the Little Well", "yaw": 40},
-    {"kind": "cache", "look": "sack", "id": "ash_dry", "at": [4150, 126, -2108], "name": "Oathbreakers’ Purse", "yaw": 215}
+  "fixed": [
+   {
+    "id": "carriers_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      4167,
+      152,
+      -2160
+     ],
+     [
+      4161,
+      152,
+      -2160
+     ],
+     [
+      4142,
+      148.6,
+      -2151
+     ],
+     [
+      4126,
+      146,
+      -2156
+     ],
+     [
+      4126,
+      146,
+      -2171
+     ]
+    ],
+    "width_m": 6.8,
+    "height_m": 5.5,
+    "daylight": true
+   },
+   {
+    "id": "ring_door",
+    "kind": "tunnel",
+    "points": [
+     [
+      4126,
+      146,
+      -2191
+     ],
+     [
+      4126,
+      146,
+      -2196
+     ],
+     [
+      4126,
+      141,
+      -2210
+     ],
+     [
+      4126,
+      141,
+      -2226
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5
+   },
+   {
+    "id": "cleaners_climb",
+    "kind": "tunnel",
+    "points": [
+     [
+      4140,
+      126,
+      -2122
+     ],
+     [
+      4160,
+      126,
+      -2132
+     ],
+     [
+      4166,
+      129,
+      -2152
+     ],
+     [
+      4158,
+      133,
+      -2172
+     ],
+     [
+      4142,
+      133,
+      -2181
+     ],
+     [
+      4126,
+      133,
+      -2181
+     ]
+    ],
+    "width_m": 4.5,
+    "height_m": 4.5
+   },
+   {
+    "id": "masons_walk",
+    "kind": "tunnel",
+    "points": [
+     [
+      4121,
+      141,
+      -2219
+     ],
+     [
+      4112,
+      141,
+      -2217
+     ],
+     [
+      4104.5,
+      141.6,
+      -2206
+     ],
+     [
+      4104.5,
+      141.6,
+      -2178
+     ],
+     [
+      4104,
+      139,
+      -2163
+     ],
+     [
+      4099,
+      136.2,
+      -2155
+     ],
+     [
+      4092,
+      135.4,
+      -2151
+     ]
+    ],
+    "width_m": 4.0,
+    "height_m": 4.5
+   },
+   {
+    "id": "dig_way",
+    "kind": "tunnel",
+    "points": [
+     [
+      4126,
+      133,
+      -2184
+     ],
+     [
+      4126,
+      133,
+      -2196
+     ],
+     [
+      4127,
+      132.2,
+      -2206.5
+     ]
+    ],
+    "width_m": 4.0,
+    "height_m": 4.5
+   },
+   {
+    "id": "crack_down",
+    "kind": "tunnel",
+    "points": [
+     [
+      4152.6,
+      126,
+      -2110.8
+     ],
+     [
+      4163,
+      124.2,
+      -2104
+     ],
+     [
+      4176,
+      119.6,
+      -2100
+     ],
+     [
+      4186,
+      116.2,
+      -2107
+     ],
+     [
+      4192,
+      116,
+      -2118
+     ]
+    ],
+    "width_m": 5.0,
+    "height_m": 8.5,
+    "way": {
+     "section": "cleft"
+    },
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 1.4,
+     "joint_m": 2.4,
+     "jut": 0.9
+    }
+   },
+   {
+    "id": "scorpion_run",
+    "kind": "tunnel",
+    "points": [
+     [
+      4192,
+      116,
+      -2118
+     ],
+     [
+      4190.5,
+      117,
+      -2133
+     ],
+     [
+      4188,
+      120.6,
+      -2145
+     ],
+     [
+      4179,
+      124.6,
+      -2155
+     ],
+     [
+      4166,
+      129,
+      -2152
+     ]
+    ],
+    "width_m": 4.8,
+    "height_m": 6,
+    "way": {
+     "section": "cleft"
+    },
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 1.4,
+     "joint_m": 2.4,
+     "jut": 0.9
+    }
+   },
+   {
+    "id": "burrow_climb",
+    "kind": "tunnel",
+    "points": [
+     [
+      4163,
+      127.5,
+      -2142
+     ],
+     [
+      4168,
+      127.5,
+      -2142
+     ],
+     [
+      4174,
+      127.7,
+      -2142
+     ]
+    ],
+    "width_m": 4.0,
+    "height_m": 4.5,
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 1.4,
+     "joint_m": 2.4,
+     "jut": 0.9
+    }
+   },
+   {
+    "id": "burrow_drop",
+    "kind": "tunnel",
+    "points": [
+     [
+      4092,
+      136.5,
+      -2220
+     ],
+     [
+      4092,
+      136.5,
+      -2225
+     ],
+     [
+      4092,
+      136.7,
+      -2231
+     ]
+    ],
+    "width_m": 4.0,
+    "height_m": 4.5,
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 1.4,
+     "joint_m": 2.4,
+     "jut": 0.9
+    }
+   },
+   {
+    "id": "burrow_little",
+    "kind": "tunnel",
+    "points": [
+     [
+      4070,
+      131.6,
+      -2141.8
+     ],
+     [
+      4068.3,
+      131.6,
+      -2137.1
+     ],
+     [
+      4066.3,
+      131.8,
+      -2131.4
+     ]
+    ],
+    "width_m": 4.0,
+    "height_m": 4.5,
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 1.4,
+     "joint_m": 2.4,
+     "jut": 0.9
+    }
+   }
   ]
+ },
+ "pools": [
+  {
+   "id": "first_water",
+   "at": [
+    4080,
+    -2186
+   ],
+   "radius_m": 18,
+   "level": 132.45
+  },
+  {
+   "id": "horse_water",
+   "at": [
+    4092,
+    -2142
+   ],
+   "radius_m": 7,
+   "level": 129.75
+  }
+ ],
+ "wings": [
+  {
+   "name": "The Ash-Well",
+   "levels": [
+    5,
+    7
+   ],
+   "pieces": [
+    "ash_well",
+    "strainers",
+    "carriers_stair",
+    "ring_door",
+    "strainers_to_first_cistern",
+    "first_dig",
+    "dig_way",
+    "burrow_drop"
+   ]
+  },
+  {
+   "name": "The Old Vaults",
+   "levels": [
+    6,
+    8
+   ],
+   "pieces": [
+    "first_cistern",
+    "little_well",
+    "horse_vault",
+    "horse_basin",
+    "first_cistern_to_ash_well",
+    "first_cistern_to_little_well",
+    "little_well_to_horse_vault",
+    "masons_loft",
+    "masons_window",
+    "masons_walk",
+    "burrow_little"
+   ]
+  },
+  {
+   "name": "The Dry Cistern",
+   "levels": [
+    8,
+    9
+   ],
+   "pieces": [
+    "dry_cistern",
+    "horse_vault_to_dry_cistern",
+    "cleaners_climb",
+    "the_feature",
+    "crack_down",
+    "scorpion_run",
+    "burrow_climb"
+   ]
+  }
+ ],
+ "fittings": [
+  {
+   "kind": "mark",
+   "id": "horse_sluice",
+   "at": [
+    4098.8,
+    130,
+    -2126.4
+   ],
+   "yaw": 215,
+   "name": "The masons’ plate · DRY CISTERN. Built over a crack. We have written home that it is a feature. Below, in orc: STAY BETWEEN THE RAGS.",
+   "label": "Read the masons’ plate",
+   "on": "slab"
+  },
+  {
+   "kind": "door",
+   "id": "dry_gate",
+   "at": [
+    4113,
+    127.8,
+    -2128.7
+   ],
+   "yaw": 74,
+   "name": "Dry Cistern gate",
+   "opens": "hand",
+   "look": "portcullis",
+   "open": "Wind the masons’ gate up",
+   "close": "Let the masons’ gate down",
+   "shut": "The winch is on the horses’ side. From here it only rattles.",
+   "says": "The chain has been greased with something that was once dinner.",
+   "handle": {
+    "at": [
+     4109.7,
+     128.4,
+     -2131.4
+    ],
+    "yaw": 74,
+    "pull": "wheel"
+   },
+   "used_by": [
+    "aw_oathbreakers"
+   ]
+  },
+  {
+   "kind": "door",
+   "id": "cleaners_door",
+   "at": [
+    4162.5,
+    131,
+    -2162
+   ],
+   "yaw": 22,
+   "name": "Cleaners’ door",
+   "opens": "hand",
+   "from": "front",
+   "look": "planks",
+   "open": "Draw the bolt",
+   "close": "Push the bolt home",
+   "shut": "Bolted. The cleaners liked to be left alone.",
+   "used_by": [
+    "aw_oathbreakers"
+   ]
+  },
+  {
+   "kind": "mark",
+   "id": "ash_well_oath",
+   "at": [
+    4120.5,
+    133,
+    -2186
+   ],
+   "yaw": 50,
+   "name": "Cut into the wall · I took water here. I will not foul it. I will not sell it. If I do, let it know my name.",
+   "label": "Read the oath",
+   "on": "slab"
+  },
+  {
+   "kind": "cache",
+   "look": "sea_chest",
+   "id": "ash_strainers",
+   "at": [
+    4120.5,
+    141,
+    -2234
+   ],
+   "name": "Strainers’ Chest",
+   "yaw": 30
+  },
+  {
+   "kind": "cache",
+   "look": "crock",
+   "id": "ash_little_well",
+   "at": [
+    4055,
+    133,
+    -2149.5
+   ],
+   "name": "What Fell Down the Little Well",
+   "yaw": 40
+  },
+  {
+   "kind": "cache",
+   "look": "sack",
+   "id": "ash_dry",
+   "at": [
+    4150,
+    126,
+    -2108
+   ],
+   "name": "Oathbreakers’ Purse",
+   "yaw": 215
+  },
+  {
+   "kind": "cache",
+   "look": "strongbox",
+   "id": "ash_water_money",
+   "at": [
+    4086.2,
+    130,
+    -2126.6
+   ],
+   "name": "The Water Money",
+   "yaw": 150
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "ash_masons_wall",
+   "at": [
+    4116.4,
+    141,
+    -2218
+   ],
+   "yaw": 101,
+   "clues": [
+    "clean_joint",
+    "draught"
+   ],
+   "distance_m": 7,
+   "open": "Push the course that was never washed",
+   "says": "A whole panel of brick swings in on a stone hinge. The air behind it smells of chalk.",
+   "close": "Swing the brick panel shut"
+  },
+  {
+   "kind": "mark",
+   "id": "ash_masons_book",
+   "at": [
+    4088.2,
+    135.4,
+    -2153.4
+   ],
+   "yaw": 20,
+   "name": "The foreman’s book · Eleventh year. The orcs will not say thank you, so they have brought us a horse to draw. We have cut two, below, where the water will cover them. Nobody at home need know we were happy here.",
+   "label": "Read the foreman’s book",
+   "on": "crate"
+  },
+  {
+   "kind": "cache",
+   "look": "trunk",
+   "id": "ash_masons_trunk",
+   "at": [
+    4096.6,
+    135.4,
+    -2154
+   ],
+   "name": "The Foreman’s Trunk",
+   "yaw": 320
+  },
+  {
+   "kind": "secret",
+   "is": "wall",
+   "id": "ash_dig_wall",
+   "at": [
+    4126,
+    133,
+    -2191.5
+   ],
+   "yaw": 0,
+   "clues": [
+    "scratches",
+    "light"
+   ],
+   "distance_m": 7,
+   "open": "Lean where the bands do not meet",
+   "says": "The brick grinds back over old scrapes. Behind it nobody ever used a chisel.",
+   "close": "Grind the brick back"
+  },
+  {
+   "kind": "mark",
+   "id": "ash_dig_tusk",
+   "at": [
+    4128.6,
+    132.2,
+    -2208.6
+   ],
+   "yaw": 340,
+   "name": "Scratched under a broken tusk · Two picks. Good iron. They broke on the fourth day. The water was on the fifth.",
+   "label": "Look at what lies on the slab",
+   "on": "slab"
+  },
+  {
+   "kind": "cache",
+   "look": "coffer",
+   "id": "ash_dig_coffer",
+   "at": [
+    4123.8,
+    132.2,
+    -2208.4
+   ],
+   "name": "What the First Warlord Kept Quiet",
+   "yaw": 40
+  },
+  {
+   "kind": "secret",
+   "is": "stone",
+   "id": "ash_carriers_stone",
+   "at": [
+    4132.8,
+    141,
+    -2222
+   ],
+   "yaw": 270,
+   "open": "Work the brick loose",
+   "name": "The Water-Carriers’ Tips"
+  },
+  {
+   "kind": "secret",
+   "is": "bottom",
+   "id": "ash_strainers_bottom",
+   "of": "ash_strainers",
+   "open": "Prise up the strainers’ board",
+   "name": "Nine Cups Nobody Declared"
+  },
+  {
+   "kind": "secret",
+   "is": "writing",
+   "id": "ash_loft_writing",
+   "at": [
+    4086.8,
+    135.4,
+    -2150.5
+   ],
+   "yaw": 90,
+   "open": "Read the chalk",
+   "name": "Bess, who pulled all of this stone. She liked figs"
+  },
+  {
+   "kind": "secret",
+   "is": "tripwire",
+   "id": "ash_cup_wire",
+   "at": [
+    4075.2,
+    130.9,
+    -2140
+   ],
+   "yaw": 70,
+   "open": "Unhook the drinking cups"
+  },
+  {
+   "kind": "cache",
+   "look": "crate",
+   "id": "ash_feature_hoard",
+   "at": [
+    4197,
+    116,
+    -2112.8
+   ],
+   "name": "Everything It Could Not Eat",
+   "yaw": 250
+  }
+ ]
 }

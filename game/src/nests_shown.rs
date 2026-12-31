@@ -39,6 +39,14 @@ impl NestWalls {
 /// It shakes while it stirs, and dust comes off it.
 pub fn show(world: &mut World, e: &Event, host: &Host, bodies: &Bodies, fx: &mut SpellFx) -> EngineResult<()> {
     let Event::CrewSays { by, word } = e else { return Ok(()) };
+    if *word == CrewWord::GetsUp {
+        // Whoever comes up throws off what lay on it: the thing itself is gone by now.
+        let lay = host.mob(*by).and_then(|m| host.camps()[m.camp].mobs.first());
+        if let Some((thing, body)) = lay.zip(bodies.get(*by)) {
+            fx.source(world, &thing.creature, true, body);
+        }
+        return Ok(());
+    }
     let opens = match word {
         CrewWord::Stirs | CrewWord::Strains => false,
         CrewWord::Hatches => true,
