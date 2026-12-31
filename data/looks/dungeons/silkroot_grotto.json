@@ -1,0 +1,509 @@
+{
+ "entrance_style": "silkroot",
+ "views": {
+  "mouth": {
+   "eye": [
+    7.4,
+    229.6,
+    -2597
+   ],
+   "look": [
+    3,
+    222,
+    -2620
+   ]
+  },
+  "door": {
+   "eye": [
+    -3.2,
+    216.4,
+    -2643
+   ],
+   "look": [
+    -8,
+    216,
+    -2660
+   ]
+  },
+  "ambush": {
+   "eye": [
+    -7.4,
+    216.4,
+    -2676
+   ],
+   "look": [
+    -12,
+    216,
+    -2690
+   ]
+  },
+  "larder": {
+   "eye": [
+    -26.5,
+    216.3,
+    -2686.4
+   ],
+   "look": [
+    -34,
+    215.6,
+    -2685
+   ]
+  },
+  "hide": {
+   "eye": [
+    4.4,
+    214.7,
+    -2672.5
+   ],
+   "look": [
+    10,
+    214,
+    -2678.5
+   ]
+  },
+  "canopy": {
+   "eye": [
+    15,
+    214,
+    -2690.6
+   ],
+   "look": [
+    36,
+    216,
+    -2697
+   ]
+  },
+  "canopy_back": {
+   "eye": [
+    45,
+    214,
+    -2690
+   ],
+   "look": [
+    22,
+    216,
+    -2696
+   ]
+  },
+  "overlook": {
+   "eye": [
+    21.6,
+    214,
+    -2726
+   ],
+   "look": [
+    22,
+    204,
+    -2742
+   ]
+  },
+  "pit": {
+   "eye": [
+    40,
+    205.0,
+    -2741.8
+   ],
+   "look": [
+    14,
+    206,
+    -2743
+   ]
+  },
+  "den": {
+   "eye": [
+    -19.5,
+    214.2,
+    -2710
+   ],
+   "look": [
+    -31,
+    216,
+    -2732
+   ]
+  },
+  "den_back": {
+   "eye": [
+    -27.4,
+    214.4,
+    -2744
+   ],
+   "look": [
+    -26,
+    215,
+    -2718
+   ]
+  },
+  "bells": {
+   "eye": [
+    -60.4,
+    215.7,
+    -2731.3
+   ],
+   "look": [
+    -70,
+    216,
+    -2731
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    168,
+    244,
+    176
+   ],
+   "strength": 2.0,
+   "reach_m": 10.0
+  },
+  "brazier": {
+   "color": [
+    255,
+    190,
+    112
+   ],
+   "strength": 2.8,
+   "reach_m": 11.0
+  },
+  "fire": {
+   "color": [
+    255,
+    178,
+    114
+   ],
+   "strength": 3.4,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 1.35,
+ "eye_compensation_stops": 0.0,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   176,
+   198,
+   170
+  ],
+  "strength": 0.055,
+  "mist": [
+   112,
+   136,
+   104
+  ],
+  "mist_strength": 0.024,
+  "mist_per_m": 0.014
+ },
+ "dressing": {
+  "props": {
+   "glowcaps": {
+    "file": "lights/prop_light_glowcap_cluster.glb",
+    "scale": 1.1,
+    "glow_m": 1.2,
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "root_lamp": {
+    "file": "lights/prop_light_amber_root_lamp.glb",
+    "scale": 1.0,
+    "glow_m": 0.95,
+    "solid": [
+     0.45,
+     0.55,
+     0.45
+    ]
+   },
+   "cocoon": {
+    "file": "pockets/prop_spider_cocoon.glb",
+    "scale": 1.0
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "rootplate": {
+    "file": "pockets/prop_root_plate.glb",
+    "scale": 1.0,
+    "solid": [
+     1.4,
+     1.4,
+     0.8
+    ]
+   },
+   "fungi": {
+    "file": "pockets/prop_shelf_fungi.glb",
+    "scale": 1.0
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb",
+    "scale": 1.0
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "cold_fire": {
+    "file": "pockets/prop_cold_fire_ring.glb",
+    "scale": 1.0
+   },
+   "lantern": {
+    "file": "pockets/prop_waypost_lantern.glb",
+    "scale": 1.0,
+    "glow_m": 1.75,
+    "solid": [
+     0.2,
+     1.1,
+     0.2
+    ]
+   }
+  },
+  "torch": "glowcaps",
+  "brazier": "root_lamp",
+  "seen_m": 110,
+  "places": [
+   {
+    "prop": "rootplate",
+    "in": "room_0",
+    "at": [
+     0.72,
+     0.35
+    ],
+    "yaw_deg": -110,
+    "scale": 0.8
+   },
+   {
+    "prop": "bones",
+    "in": "room_0",
+    "at": [
+     -0.45,
+     -0.6
+    ],
+    "yaw_deg": 40,
+    "scale": 1.1
+   },
+   {
+    "prop": "bones",
+    "in": "room_1",
+    "at": [
+     0.5,
+     -0.4
+    ],
+    "yaw_deg": 70,
+    "scale": 1.4
+   },
+   {
+    "prop": "bones",
+    "in": "larder",
+    "at": [
+     0.35,
+     0.45
+    ],
+    "yaw_deg": 20,
+    "scale": 1.5
+   },
+   {
+    "prop": "cocoon",
+    "in": "larder",
+    "at": [
+     -0.1,
+     -0.6
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "cocoon",
+    "in": "larder",
+    "at": [
+     0.45,
+     -0.45
+    ],
+    "yaw_deg": 130,
+    "scale": 0.8
+   },
+   {
+    "prop": "bedroll",
+    "in": "hide",
+    "at": [
+     -0.45,
+     -0.35
+    ],
+    "yaw_deg": 35,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "hide",
+    "at": [
+     -0.5,
+     0.35
+    ],
+    "yaw_deg": 140,
+    "scale": 1.0
+   },
+   {
+    "prop": "cold_fire",
+    "in": "hide",
+    "at": [
+     0.05,
+     0.0
+    ],
+    "yaw_deg": 0,
+    "scale": 0.8
+   },
+   {
+    "prop": "canvas",
+    "in": "hide",
+    "at": [
+     0.35,
+     -0.5
+    ],
+    "yaw_deg": 80,
+    "scale": 1.0
+   },
+   {
+    "prop": "lantern",
+    "in": "hide",
+    "at": [
+     -0.1,
+     0.6
+    ],
+    "yaw_deg": 180,
+    "scale": 0.9
+   },
+   {
+    "prop": "bones",
+    "in": "brood_pit",
+    "at": [
+     -0.35,
+     -0.45
+    ],
+    "yaw_deg": 60,
+    "scale": 1.8
+   },
+   {
+    "prop": "rootplate",
+    "in": "brood_pit",
+    "at": [
+     -0.75,
+     0.3
+    ],
+    "yaw_deg": 80,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "room_3",
+    "at": [
+     0.1,
+     0.62
+    ],
+    "yaw_deg": 10,
+    "scale": 1.8
+   },
+   {
+    "prop": "bones",
+    "in": "room_3",
+    "at": [
+     -0.4,
+     -0.55
+    ],
+    "yaw_deg": 100,
+    "scale": 1.4
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "cocoon",
+     "at": [
+      -0.5,
+      0.1
+     ],
+     "yaw_deg": 10,
+     "scale": 1.0
+    },
+    {
+     "prop": "bones",
+     "at": [
+      0.6,
+      0.2
+     ],
+     "yaw_deg": 60,
+     "scale": 1.2
+    }
+   ],
+   [
+    {
+     "prop": "fungi",
+     "at": [
+      -0.5,
+      -0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.8
+    },
+    {
+     "prop": "bones",
+     "at": [
+      0.4,
+      0.3
+     ],
+     "yaw_deg": 40,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "rootplate",
+     "at": [
+      -0.2,
+      -0.2
+     ],
+     "yaw_deg": 10,
+     "scale": 0.55
+    },
+    {
+     "prop": "fungi",
+     "at": [
+      1.1,
+      0.2
+     ],
+     "yaw_deg": -20,
+     "scale": 1.2
+    }
+   ],
+   [
+    {
+     "prop": "cocoon",
+     "at": [
+      0,
+      0.1
+     ],
+     "yaw_deg": 80,
+     "scale": 0.8
+    },
+    {
+     "prop": "cocoon",
+     "at": [
+      0.9,
+      0.2
+     ],
+     "yaw_deg": -20,
+     "scale": 1.1
+    }
+   ]
+  ],
+  "bare": [
+   "hide",
+   "old_vault"
+  ],
+  "unlit": [
+   "hide",
+   "old_vault",
+   "brood_pit"
+  ]
+ }
+}

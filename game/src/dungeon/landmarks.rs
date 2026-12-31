@@ -40,6 +40,7 @@ mod room;
 pub(super) mod roost;
 mod roots;
 mod ship;
+mod silkroot;
 mod spire;
 mod stand;
 mod undercroft;
@@ -277,6 +278,8 @@ pub enum EntranceStyle {
     RoostCliff,
     /// The widow’s ravine ([`split_tooth`]).
     Ravine,
+    /// The spiders’ caves under the forest ([`silkroot`]).
+    Silkroot,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
     /// The hulls under the Mist Ferry ([`ferry`]).
@@ -346,6 +349,7 @@ pub(super) fn built(
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
         EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
+        EntranceStyle::Silkroot => art = silkroot::prepare(works::Works::new(w, "bedded_limestone", 4., batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
@@ -428,6 +432,7 @@ pub(super) fn prepare(
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
+            | EntranceStyle::Silkroot
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide

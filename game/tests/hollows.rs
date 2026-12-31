@@ -42,7 +42,8 @@ fn starter_hollows_are_accessible_on_the_live_land() {
         let Some(h) = w.hollow() else { continue };
         themes.insert(&h.theme);
         let camps = book.dungeon_camps(w, &rules, &looks).unwrap();
-        assert!((2..=6).contains(&camps.len()));
+        // (Nests are camps too: they stand still until somebody wakes them.)
+        assert!((2..=6).contains(&camps.iter().filter(|c| c.nest.is_none()).count()));
         assert_eq!(camps.iter().filter(|c| !c.named.is_empty()).count(), 1);
         for camp in &camps {
             for m in &camp.mobs {
