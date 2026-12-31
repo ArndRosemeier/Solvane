@@ -8,7 +8,7 @@
 //! The host lets them sleep while no player is near (`host_sleep.rs`).
 
 use crate::ambient::CritterLand;
-use crate::encounters::{check_camp, Camp, CampMob, CampSite, CreatureLooks, Patrol};
+use crate::encounters::{check_camp, Camp, CampMob, CampSite, CreatureLooks, Hanging, Patrol};
 use engine::prelude::{CritterGround, Habitat};
 use solvane_areas::continent::Continent;
 use solvane_areas::life::{
@@ -315,7 +315,8 @@ fn camps_scoped(
                 .habitats
                 .get(&p.recipe)
                 .is_some_and(|h| h.way == "perch");
-            let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch);
+            let on_silk = p.mobs.iter().any(|m| m.silk.is_some());
+            let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !on_silk);
             let faction = p.faction.clone();
             let own = field.rounds(continent, p.level, p.at, faction.as_deref());
             let prey = eaten_by(&life, &p.recipe);
@@ -372,12 +373,12 @@ fn check_prey(life: &LifeData, rules: &Rules) -> Result<(), String> {
     Ok(())
 }
 
-/// Whoever carries its group's lantern has a belt to hang it on.
+/// Whoever carries its group's lantern has hips to hang it on: people, and the dead they become.
 fn check_lanterns(life: &LifeData, rules: &Rules) -> Result<(), String> {
     for r in life.recipes.values().filter(|r| r.lantern) {
         let first = r.mobs.first().ok_or_else(|| format!("camp {}: a lantern and nobody to carry it", r.id))?;
         let def = rules.creature(&first.creature).map_err(|e| format!("camp {}: {e}", r.id))?;
-        if !def.family.starts_with("humanoid") {
+        if !def.family.starts_with("humanoid") && def.family != "skeleton" {
             return Err(format!("camp {}: {} is no humanoid and has no belt for a lantern", r.id, first.creature));
         }
     }
@@ -425,7 +426,8 @@ pub fn camp_from_planned(
         .is_some_and(|h| h.way == "perch");
     // A veteran ring sampled outdoors could take cave residents through rock.
     let sheltered = matches!(p.pocket.as_deref(), Some("cave" | "tunnel"));
-    let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered);
+    let on_silk = p.mobs.iter().any(|m| m.silk.is_some());
+    let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered && !on_silk);
     let faction = p.faction.clone();
     let own = field.rounds(continent, p.level, p.at, faction.as_deref());
     let prey = eaten_by(life, &p.recipe);
@@ -787,7 +789,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
                 yaw_deg: m.yaw_deg,
                 role: m.role.unwrap_or_else(|| "folk".into()),
                 perch_y: None,
-                hangs: None,
+                hangs: m.silk.map(|s| Hanging::Silk { near: s.near_m, high: s.high_m }),
                 statue: None, lies: None,
                 from: guards_from,
             })

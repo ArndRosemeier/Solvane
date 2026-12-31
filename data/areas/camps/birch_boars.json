@@ -1,5 +1,5 @@
 {
-  "note": "A boar, or two, that root up the birch wood (Sylvaris alone).",
+  "note": "A boar, or two, that root up the birch wood, the second one younger: two grown ones are too much for a caster alone (Sylvaris alone).",
   "id": "birch_boars",
   "name": "Birch-wood boars",
   "patrol": {
@@ -22,8 +22,16 @@
       "creature": "razorback_boar",
       "count": [
         1,
-        2
+        1
       ]
+    },
+    {
+      "creature": "razorback_boar",
+      "count": [
+        0,
+        1
+      ],
+      "level": -2
     }
   ]
 }

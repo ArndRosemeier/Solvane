@@ -43,7 +43,7 @@ impl Mechanism {
             Hides::Writing => {
                 return Self::key_source(id, at, label, name).displayed_at(Vec3::from_array(at) + Vec3::Y * WRITING_UP_M);
             }
-            Hides::Tripwire | Hides::Pit | Hides::Snare | Hides::Wall => Action::Tripwire { label: label.into() },
+            Hides::Tripwire | Hides::Pit | Hides::Snare | Hides::Web | Hides::Wall => Action::Tripwire { label: label.into() },
             Hides::Stone | Hides::Bottom => {
                 let relic = Goods { id: format!("{id}_relic"), name: name.into(), kind: "relic".into(), value: 35, weight: 0.35 };
                 Action::Cache { after_drain: false, label: label.to_owned().into(), rewards: vec![Thing::Goods(relic)] }
@@ -66,7 +66,8 @@ impl Host {
     /// Whether the fixture `id` is a secret that is still shut and that `who` has not noticed: no
     /// prompt and no pointer may tell of it.
     pub fn hides(&self, who: PlayerId, id: &str) -> bool {
-        self.mechanisms.hidden.by_id.contains_key(id) && !self.mechanism_open(id) && !self.noticed(who, id)
+        let Some(secret) = self.mechanisms.hidden.by_id.get(id) else { return false };
+        !self.mechanism_open(id) && !self.noticed(who, id) && !(secret.is == Hides::Web && self.dusted(id))
     }
 
     pub(in crate::host) fn is_secret(&self, id: &str) -> bool {
@@ -94,11 +95,11 @@ impl Host {
         self.mechanisms.hidden.by_id.values().filter(move |s| interaction_distance(feet, s.at) <= far)
     }
 
-    /// The covered pits and snares within `far` m of `who`: id, what it is, where, and from how far `who` notices it.
+    /// The covered pits, the snares and the webs within `far` m of `who`: id, what it is, where, and from how far `who` notices it.
     pub fn traps_near(&self, who: PlayerId, far: f32) -> Vec<(&str, Hides, Pos, f32)> {
         let Some(p) = self.players.get(&who) else { return vec![] };
         self.secrets_near(p.feet, far)
-            .filter(|s| matches!(s.is, Hides::Pit | Hides::Snare) && !self.mechanism_open(&s.id))
+            .filter(|s| s.is.in_the_open() && !self.mechanism_open(&s.id))
             .filter_map(|s| Some((s.id.as_str(), s.is, s.at, self.notices_m(who, s.distance_m, Apparent::Trap)?)))
             .collect()
     }
@@ -129,7 +130,7 @@ impl Host {
         for (&who, p) in self.players.iter().filter(|(who, p)| p.dead_since.is_none() && !self.is_companion(**who)) {
             for s in self.secrets_near(p.feet, FARTHEST_M) {
                 let d = interaction_distance(p.feet, s.before(p.feet, 0.));
-                let what = if matches!(s.is, Hides::Tripwire | Hides::Pit | Hides::Snare) { Apparent::Trap } else { Apparent::Secret };
+                let what = if s.is == Hides::Tripwire || s.is.in_the_open() { Apparent::Trap } else { Apparent::Secret };
                 let sees = || self.in_view(s) && self.notices_m(who, s.distance_m, what).is_some_and(|far| d <= far) && self.faces(p.feet, s);
                 if self.hides(who, &s.id) && sees() {
                     seen.push((who, Secret::mark(&s.id)));

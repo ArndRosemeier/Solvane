@@ -97,6 +97,20 @@ fn names(rules: &Rules) -> BTreeMap<String, String> {
     m
 }
 
+/// Describe the same effects as the buff card, including a trigger's chance and cooldown.
+/// Item cards use base amounts and readable tag names, without building a spell index per item.
+pub(crate) fn enchantment_lines(rules: &Rules, aspect: &solvane_rules::items::AspectDef, level: u32) -> Vec<String> {
+    let cx = Ctx { rules, caster: None, names: BTreeMap::new(), cost_level: level, brief: false };
+    let mut lines = vec![];
+    if !aspect.description.is_empty() {
+        lines.push(aspect.description.clone());
+    }
+    if lines.is_empty() || !aspect.status.procs.is_empty() {
+        cx.status(&aspect.status, &mut lines);
+    }
+    lines
+}
+
 /// "1.5", "12", "0.25" (no trailing zeros).
 pub fn num(v: f32) -> String {
     let s = format!("{v:.2}");

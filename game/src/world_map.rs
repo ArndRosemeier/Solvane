@@ -5,7 +5,7 @@
 //!   roads and rivers, the coast); walking charts the land around the
 //!   party (`sight_m`) and the places it comes to. Kept in the character's
 //!   save (`CharacterSave::chart`). In co-op every client charts round every
-//!   player it sees, so a party shares its chart.
+//!   player it sees outdoors. Dungeon plans record only this character's sight.
 //! - [`MapArt`]: a background thread that reads the baked tiles
 //!   (`assets/map/<world>/`, [`crate::atlas`]) and blends ink and painted
 //!   land by the chart, for the map's tiles and the minimap's window. The
@@ -349,7 +349,7 @@ impl MapArt {
                         img: survey.paint(viewer),
                         viewer,
                     },
-                    Job::Interior { floor, centre } => Done::Interior {
+                    Job::Interior { mut floor, centre } => Done::Interior {
                         img: floor.paint(centre),
                         floor,
                         centre,
@@ -1248,14 +1248,14 @@ impl MapUi {
 
     /// Build the legend and the dial's procedural materials under cover.
     pub fn warm_minimap(&mut self, frame: &Frame, viewer: u32, enabled: bool) {
-        self.upload(frame.ui.ctx(), viewer, enabled);
+        self.upload(frame.ui.ctx(), viewer, enabled, None);
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         ui.dial("warm_minimap", pos2(-3000.0, -3000.0), MINI_RADIUS, 0.0);
     }
 
     /// Takes the art thread's finished pictures and uploads a few (call
     /// once a frame, before drawing).
-    pub fn upload(&mut self, ctx: &egui::Context, viewer: u32, enabled: bool) {
+    pub fn upload(&mut self, ctx: &egui::Context, viewer: u32, enabled: bool, mut chart: Option<&mut Chart>) {
         self.viewer = viewer;
         self.peril_enabled = enabled;
         if self.ramp.is_none() {
@@ -1302,6 +1302,9 @@ impl MapUi {
                 }
                 Done::Interior { floor, centre, img } => {
                     self.indoor_pending = false;
+                    if let Some(chart) = chart.as_deref_mut() {
+                        floor.remember(chart);
+                    }
                     let tex = match self.indoor.take() {
                         Some((mut tex, ..)) => {
                             tex.set(img, egui::TextureOptions::LINEAR);
@@ -1427,6 +1430,11 @@ impl MapUi {
         }
     }
 
+    /// Keep exploring when the player hides the HUD or opens a page.
+    pub fn explore(&mut self, floor: &Floor, at: [f32; 2]) {
+        self.local_picture(floor, at);
+    }
+
     /// The indoor and outdoor pictures have separate caches and zoom settings.
     /// Never show a delayed worker reply for the wrong storey or gate state.
     fn local_picture(
@@ -1438,7 +1446,8 @@ impl MapUi {
         let offset = current.map_or(f32::INFINITY, |(_, _, c)| {
             (c[0] - at[0]).abs().max((c[1] - at[1]).abs())
         });
-        if !self.indoor_pending && offset > 10. {
+        let moved = current.is_some_and(|(_, prev, _)| floor.moved_from(prev));
+        if !self.indoor_pending && (offset > 10. || moved) {
             let centre = at.map(|v| (v / 8.).round() * 8.);
             self.indoor_pending = self
                 .art
@@ -1499,10 +1508,7 @@ impl MapUi {
         floor: Option<&Floor>,
     ) {
         let (picture, rm) = if let Some(f) = floor {
-            (
-                self.local_picture(f, v.me),
-                interior::RADII[self.indoor_zoom],
-            )
+            (self.local_picture(f, v.me), interior::RADII[self.indoor_zoom])
         } else {
             self.request_surface(frame, charting, v);
             let span = WINDOW_PX as f32 * self.art.meta.levels[0].m_per_px;
@@ -1540,7 +1546,7 @@ impl MapUi {
         }
         let to = |p: [f32; 2]| -> Option<Pos2> {
             let d = vec2(p[0] - v.me[0], p[1] - v.me[1]) / rm * r;
-            (d.length() < r - 6.0).then(|| c + d)
+            (d.length() < r - 6.0 && floor.is_none_or(|f| f.known(p))).then(|| c + d)
         };
         // What one can use in the towns, then quest givers, then foes.
         if let Some(uses) = self.uses.as_mut() {
@@ -1655,7 +1661,7 @@ impl MapUi {
                 }
             }
         }
-        destination::dial(&ui, v, c, rm, plaque, &mut tip);
+        destination::dial(&ui, v, floor, c, rm, plaque, &mut tip);
         if floor.is_none() {
             crate::front_ui::gauge(&ui, v.fronts, v.me, plaque.center_bottom() + vec2(0.0, 6.0));
         }

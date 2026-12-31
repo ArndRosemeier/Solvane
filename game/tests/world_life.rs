@@ -2,6 +2,7 @@
 //! regions fit their region's creatures and the level field, keep away from
 //! towns and from each other, and sleep while no player is near.
 
+use solvane_areas::times::Sky;
 use solvane_base::flat;
 use solvane_game::ambient::CritterLand;
 use solvane_game::camps;
@@ -759,7 +760,8 @@ fn start_town_gates_open_onto_their_rings() {
     for town in rings["towns"].as_object().unwrap().keys() {
         let place = c.map.places.iter().find(|p| &p.id == town).unwrap();
         let from = place.footprint_m.unwrap_or(0.0) + inner;
-        let reach = Reach::from_town(c, place, from + last + 140.0);
+        // The very cells the plan asked: 120 m past the last band, and two cells more.
+        let reach = Reach::from_town(c, place, from + last + 120.0 + Reach::CELL_M * 2.0);
         // The first band: dry land within it, and how much of it is reached.
         let (mut land_n, mut reached) = (0u32, 0u32);
         for k in 0..2000 {
@@ -1441,8 +1443,12 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
         let camp = |id: &String| life.camps.iter().find(|c| &c.id == id).unwrap_or_else(|| panic!("no camp {id}"));
         let mut came = vec![0; p.who.len()];
         for half in 0..400 {
-            if let Some(i) = p.holder(life_camps::SEED, half / 2, if half % 2 == 0 { 12.0 } else { 0.0 }, Default::default()) {
-                came[i] += 1;
+            let hour = if half % 2 == 0 { 12.0 } else { 0.0 };
+            // A clear day and a foggy one: some only come with the fog.
+            for fog in [false, true] {
+                if let Some(i) = p.holder(life_camps::SEED, half / 2, hour, Sky { fog, ..Default::default() }) {
+                    came[i] += 1;
+                }
             }
         }
         println!("{} ({}) at {:?}:", p.id, p.region, p.at);
@@ -1451,7 +1457,7 @@ fn places_that_change_hands_see_all_their_holders_come_and_go() {
         for (h, n) in p.who.iter().zip(&came) {
             let who: Vec<String> = h.camps.iter().map(camp)
                 .map(|c| format!("{} {:?}", c.name, c.mobs.iter().map(|m| m.level).collect::<Vec<_>>())).collect();
-            println!("  {n} of 400 half days, {:?}: {}", h.active, who.join(", "));
+            println!("  {n} of 800 half days, clear and foggy, {:?}: {}", h.active, who.join(", "));
             assert!(h.camps.iter().all(|id| camp(id).named.is_empty()), "a named one never moves out");
         }
         assert!(came.iter().all(|n| *n > 10), "{}: {came:?}", p.id);
@@ -1469,17 +1475,19 @@ fn the_outer_groups_of_a_start_town_move_on_from_day_to_day() {
         let ring = format!("{town}_start_");
         let moving: Vec<_> = life.held.iter().filter(|p| p.id.starts_with(&ring)).collect();
         for p in &moving {
-            let [a, b] = [0, 1].map(|i| camp(&p.who[i].camps[0]));
-            assert!(a.starter && b.starter && a.named.is_empty() && solvane_base::flat::dist(a.at, b.at) >= 28.0, "{}", p.id);
-            let who = |c: &solvane_game::encounters::Camp| c.mobs.iter().map(|m| (m.creature.clone(), m.level)).collect::<Vec<_>>();
-            assert_eq!(who(a), who(b), "{}", p.id);
+            for (first, other) in p.who[0].camps.iter().zip(&p.who[1].camps) {
+                let [a, b] = [first, other].map(camp);
+                assert!(a.starter && b.starter && a.named.is_empty() && solvane_base::flat::dist(a.at, b.at) >= 28.0, "{first}");
+                let who = |c: &solvane_game::encounters::Camp| c.mobs.iter().map(|m| (m.creature.clone(), m.level)).collect::<Vec<_>>();
+                assert_eq!(who(a), who(b), "{first}");
+            }
         }
         let at = |day| moving.iter().map(|p| p.holder(life_camps::SEED, day, 12.0, Default::default())).collect::<Vec<_>>();
         let gone: Vec<f32> = (0..6)
             .map(|day| at(day).iter().zip(at(day + 1)).filter(|(a, b)| **a != *b).count() as f32 / moving.len() as f32)
             .collect();
         let ring_size = life.camps.iter().filter(|c| c.id.starts_with(&ring) && !c.id.ends_with("_b")).count();
-        println!("{town}: {} of {ring_size} groups have two homes; moved from day to day: {gone:.2?}", moving.len());
+        println!("{town}: {} of {ring_size} groups have two homes ({} by changing places); moved from day to day: {gone:.2?}", moving.iter().map(|p| p.who[0].camps.len()).sum::<usize>(), 2 * moving.iter().filter(|p| p.who[0].camps.len() > 1).count());
         // Round Solkara and Cinderwick the land is nearly full.
         assert!(moving.len() >= 20, "{town}: {}", moving.len());
         assert!(gone.iter().all(|g| (0.15..0.55).contains(g)), "{town}: {gone:?}");
@@ -1617,4 +1625,22 @@ fn where_a_trail_may_end() {
     for (level, [x, z]) in fits {
         println!("level {level}: [{x}, {z}]");
     }
+}
+
+/// A small place of the map is its own: no group of a start town's ring puts its shelters into one.
+/// (The planner does not know the small places' ground, so a change of the rings can bring one there.)
+#[test]
+#[ignore = "slow: plans the fixed camps of the game's continent"]
+fn no_strangers_shelters_stand_in_a_small_place() {
+    const CAMP_M: f32 = 13.5;
+    let data = solvane_base::repo::data();
+    let (life, _) = life_camps::fixed_camps(data, land(), rules(), &looks()).unwrap();
+    let places = life_camps::story_keep_outs(data, "veridia").unwrap();
+    let mut wrong = vec![];
+    for c in life.camps.iter().filter(|c| c.starter && c.site.is_some()) {
+        // A keep-out is the place and 30 m round it.
+        let inside = |p: &&solvane_areas::places::KeepOut| flat::dist(p.at, c.at) < p.radius_m - 30. + CAMP_M;
+        wrong.extend(places.iter().find(inside).map(|p| format!("{} at {:?} in {}", c.id, c.at, p.id)));
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }

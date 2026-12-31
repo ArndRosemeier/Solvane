@@ -43,8 +43,9 @@ impl MobBody {
         let place = match hangs {
             Some(h) if !h.on_the_floor() => {
                 let ai = &rules.ai.hangs;
-                let by = bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag));
-                self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, || towns.drawn_roof(at, size[1] * 0.7))?
+                let by = h.silk.map_or_else(|| bodies::hangs::By::of(ai, |tag| fight.has_tag(unit, tag)), |_| bodies::hangs::By::Silk);
+                let roof = || h.silk.map(|high| at[1] + high + size[0]).or_else(|| towns.drawn_roof(at, size[1] * 0.7));
+                self.hung.pose(world, threads, (ai, by), (unit, h.up), place, size[0], dt, roof)?
             }
             _ => self.dives.pose(under, self.sweeps.pose(sweep, place, dt), dt),
         };
@@ -4405,7 +4406,7 @@ impl PlayLoop {
             }
         }
         let peril_enabled = prefs.borrow().opts.interface.map_peril;
-        map_ui.upload(frame.ui.ctx(), viewer_level, peril_enabled);
+        map_ui.upload(frame.ui.ctx(), viewer_level, peril_enabled, Some(&mut charting.chart));
         if let Some(z) = map_shot.as_deref().filter(|_| !map_ui.open) {
             map_ui.set_open(true, now, [feet.x, feet.z]);
             map_ui.zoom_to(z.parse().unwrap_or(1.0));
@@ -4713,17 +4714,19 @@ impl PlayLoop {
         parts.mark(world, "hud: chat");
         // The minimap over the HUD, or the map screen instead of it.
         let mut gm_go = None;
-        let mut floor = None;
+        let room = veyn_rules.inside(feet)
+            || continent.cellars().is_some_and(|c| c.holds(feet.to_array()))
+            || world.room_at(feet + Vec3::Y).is_some()
+            || (cam.indoors > 0.5 && sounds.town_at(feet).1.is_some());
+        let mut floor = solvane_game::world_map::Floor::at(
+            host, feet.to_array(), carved.map(|(w, _)| w), room, &charting.chart,
+        );
+        if inv_ui.open || hide_hud || map_ui.open {
+            if let Some(f) = floor.take() {
+                map_ui.explore(&f, [feet.x, feet.z]);
+            }
+        }
         if !inv_ui.open && !hide_hud {
-            floor = if map_ui.open {
-                None
-            } else {
-                let room = veyn_rules.inside(feet)
-                    || continent.cellars().is_some_and(|c| c.holds(feet.to_array()))
-                    || world.room_at(feet + Vec3::Y).is_some()
-                    || (cam.indoors > 0.5 && sounds.town_at(feet).1.is_some());
-                solvane_game::world_map::Floor::at(&host, feet.to_array(), carved.map(|(w, _)| w), room)
-            };
             let party: Vec<[f32; 2]> = host
                 .players()
                 .filter(|(p, a)| *p != who && floor.as_ref().is_none_or(|f| f.shows(a.feet)))
@@ -7005,8 +7008,8 @@ impl ClickFixtures<'_> {
                     .map(|id| Intent::Interact(id.into()))
             })
         });
-        by_body.or_else(|| (self.delve_set.as_ref())
-            .and_then(|s| s.clicked_at(hit.point))
+        let web = || self.delve_set.as_ref()?.clicked_web(world.camera().eye(), hit.point, feet);
+        by_body.or_else(|| web().or_else(|| self.delve_set.as_ref()?.clicked_at(hit.point))
             .map(|id| Intent::Interact(id.into())))
     }
 }

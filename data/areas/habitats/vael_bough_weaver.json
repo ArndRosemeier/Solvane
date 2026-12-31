@@ -1,7 +1,6 @@
 {
   "note": "Bough-weavers hang their webs at fallen giants, in thickets and between the giants, and walk from one to the next.",
   "homes": {
-    "fallen_giant": 1.0,
     "thicket": 0.8,
     "copse": 0.7,
     "wood": 0.5,

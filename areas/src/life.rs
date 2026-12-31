@@ -280,6 +280,9 @@ pub struct StarterRing {
     /// Stronger beasts that walk the whole ring now and then.
     #[serde(default)]
     pub roamers: Vec<RingRoamer>,
+    /// How far apart its groups are, where a town has the room for more than `gap_m`.
+    #[serde(default)]
+    pub gap_m: Option<f32>,
 }
 
 /// A boss (bestiary `bosses`) that walks a circuit of a start town's ring:
@@ -552,6 +555,30 @@ pub struct MobRecipe {
     /// Levels above (or below) the camp's.
     #[serde(default)]
     pub level: i32,
+    /// It waits on a thread of silk that comes down from a crown.
+    #[serde(default)]
+    pub silk: Option<Silk>,
+}
+
+/// How one waits on its thread in the open land (docs/dungeons/hangs.md, "In the open").
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct Silk {
+    /// A visitor this near (m) makes it let go.
+    pub near_m: f32,
+    /// How high over the ground it hangs (m).
+    pub high_m: f32,
+}
+
+impl MobRecipe {
+    fn check(&self, camp: &CampRecipe, why: &mut Vec<String>) {
+        if self.silk.is_none() {
+            return;
+        }
+        if camp.patrol.is_some() || camp.site.is_some() || camp.mobs.iter().map(|m| m.count[1]).sum::<u32>() > 2 {
+            why.push(format!("camp recipe {}: whoever waits on silk stands still, without a site, and no more than two of them", camp.id));
+        }
+    }
 }
 
 /// Everything life on a continent is planned from.
@@ -802,6 +829,12 @@ impl LifeData {
             }
             if r.site.is_some() && r.patrol.is_some() {
                 why.push(format!("camp recipe {id}: a site or a patrol, not both"));
+            }
+            for m in &r.mobs {
+                m.check(r, &mut why);
+            }
+            if r.patrol.is_some() && self.habitats.get(id).is_some_and(|h| h.way == "perch") {
+                why.push(format!("camp recipe {id}: walks its rounds or sits on a perch (its habitat's `way`), not both"));
             }
             if let Some(s) = &r.site {
                 s.check(id, &mut why);
@@ -1117,6 +1150,8 @@ pub struct PlannedMob {
     /// Relative to the camp (its place in the file for a patrol); zero at a site.
     pub at: P2,
     pub yaw_deg: f32,
+    /// It waits on silk over its place.
+    pub silk: Option<Silk>,
 }
 
 /// What the plan asks of the land beyond the continent's own answers.
@@ -1361,7 +1396,7 @@ fn plan_camps_scoped(
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
     let held_spots = holders::spots(continent, life, keep);
-    let mut moving = plant_starter_rings(continent, life, field, levels, seed, &held_spots, &mut out, &mut taken)?;
+    let moving = plant_starter_rings(continent, life, field, levels, seed, &held_spots, &mut out, &mut taken)?;
     let before = out.len();
     place_region_life(
         continent,
@@ -1387,7 +1422,6 @@ fn plan_camps_scoped(
     // The packs keep clear of them, in the game as in a survey.
     let mut held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
     held.extend(smugglers::plan(continent, life, field, levels, seed, &mut out)?);
-    ring_moves::make_way(&mut moving, &held, life.starters.gap_m, &mut out);
     held.extend(moving);
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
@@ -1647,7 +1681,7 @@ fn plant_starter_rings(
     // meet a ring before it waits for that one's groups.
     let planted = spread::map(&rings, |r| {
         let alone = rings[..r.ti].iter().all(|o| {
-            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + st.gap_m
+            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + r.gap_m()
         });
         alone.then(|| r.plant(continent, life, levels, seed, &others))
     });
@@ -1744,15 +1778,17 @@ impl StartRing<'_> {
             let outer = from + band.to_m;
             // Spots of the band, even over its area, in a seeded order.
             let mut placed = 0u32;
-            for si in 0..band.count as usize * 40 {
-                if placed >= band.count {
+            // A ring short of ground looks four times as long, before the game refuses to start.
+            let tries = band.count as usize * 40;
+            for si in 0..tries * 4 {
+                if placed >= band.count || (si >= tries && placed * 2 >= band.count) {
                     break;
                 }
                 let a = rng.f32() * std::f32::consts::TAU;
                 let r2 = inner * inner + (outer * outer - inner * inner) * rng.f32();
                 let r = r2.sqrt();
                 let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
-                if !self.open(continent, &reach, p, others, out.iter().map(|c| c.at)) {
+                if !self.open(continent, &reach, p, self.gap_m(), others, out.iter().map(|c| c.at)) {
                     continue;
                 }
                 let lvl = Self::level_at(band, [inner, outer], r);
@@ -1890,6 +1926,7 @@ impl StartRing<'_> {
                     role: None,
                     at: [0.0, 0.0],
                     yaw_deg: 0.0,
+                    silk: None,
                 }],
                 pocket: None,
                 faction: None,
@@ -2704,6 +2741,7 @@ pub(crate) fn make(
                 role: m.role.clone(),
                 at: [0.0, 0.0],
                 yaw_deg: 0.0,
+                silk: m.silk,
             });
         }
     }
@@ -2856,6 +2894,21 @@ mod tests {
             [(1, 2), (0, 1), (0, 0), (1, 0), (2, 0)]
         );
         assert_eq!(life.turns("fen", &lines), [(0, 0), (1, 0), (2, 0)]);
+    }
+
+    #[test]
+    fn whoever_waits_on_silk_stands_still_and_in_no_crowd() {
+        let faults = |count: &str, more: &str| {
+            let silk = r#""silk":{"near_m":5,"high_m":6}"#;
+            let recipe: CampRecipe =
+                serde_json::from_str(&format!(r#"{{"id":"w","name":"w","mobs":[{{"creature":"spider","count":{count},{silk}}}]{more}}}"#)).unwrap();
+            let mut why = vec![];
+            recipe.mobs[0].check(&recipe, &mut why);
+            why.len()
+        };
+        assert_eq!(faults("[1,2]", ""), 0);
+        assert_eq!(faults("[1,3]", ""), 1);
+        assert_eq!(faults("[1,1]", r#","patrol":{"legs":[2,3],"leg_m":[30,70],"pause_s":[10,20]}"#), 1);
     }
 
     #[test]

@@ -87,6 +87,20 @@ fn hidden_threats_are_few_far_apart_off_the_road_and_somebodys() {
 }
 
 #[test]
+fn a_web_has_its_moths_before_it_on_the_side_people_come_from() {
+    let (_, plan) = planned(r#"{ "traps": [{ "kind": "web", "owner": "robbers", "per_km2": 0.8 }] }"#).unwrap();
+    assert!(plan.hidden.len() > 8, "{}", plan.hidden.len());
+    for h in &plan.hidden {
+        let moths = h.moths.expect("every web has its sign");
+        let d = dist(moths, h.at);
+        assert!(d > MOTHS_M[0] - 0.1 && d < MOTHS_M[1] + 0.1, "{d}");
+        // One passes them on the way in: the camp is farther from them than from the web.
+        assert!(dist(moths, h.camp_at) > dist(h.at, h.camp_at) + 6., "{h:?}");
+    }
+    assert!(planned(BOTH).unwrap().1.hidden.iter().all(|h| h.moths.is_none()), "the others are their own sign");
+}
+
+#[test]
 fn a_trap_goes_where_its_file_says_or_the_file_is_refused() {
     let at = |x: f32, z: f32| format!(r#"{{ "traps": [{{ "kind": "pit", "owner": "robbers", "at": [{{ "place": "oak", "offset_m": [{x}, {z}] }}] }}] }}"#);
     let (_, plan) = planned(&at(-1000., 300.)).unwrap();
