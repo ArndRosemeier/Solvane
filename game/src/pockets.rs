@@ -96,6 +96,12 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("spider_cocoon", "pockets/prop_spider_cocoon.glb"),
     ("roost_nest", "pockets/prop_roost_nest.glb"),
     ("drake_nest", "pockets/prop_drake_nest.glb"),
+    // The shed skin of the Ember Terraces, from tail to head: four parts made in one place.
+    ("wyrm_husk_1", "pockets/prop_wyrm_husk_1.glb"),
+    ("wyrm_husk_2", "pockets/prop_wyrm_husk_2.glb"),
+    ("wyrm_husk_3", "pockets/prop_wyrm_husk_3.glb"),
+    ("wyrm_husk_4", "pockets/prop_wyrm_husk_4.glb"),
+    ("wyrm_scales", "pockets/prop_wyrm_scales.glb"),
     ("aqueduct_drain_mouth", "pockets/prop_aqueduct_drain_mouth.glb"),
     ("stone_cliff_stairs", "pockets/prop_stone_cliff_stairs.glb"),
     ("broken_ferry_punt", "pockets/prop_broken_ferry_punt.glb"),
@@ -3570,7 +3576,7 @@ mod tests {
             missing.is_empty(),
             "missing pocket prop .glb files: {missing:?}"
         );
-        assert_eq!(POCKET_PROP_FILES.len(), 61);
+        assert_eq!(POCKET_PROP_FILES.len(), 66);
     }
 
     /// Every dressing rule of a composed story pocket names a known prop or
@@ -3600,7 +3606,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(composed, 50, "25 story pockets, 6 map landmarks, 8 roadside vignettes, 3 Goat-Crag finds, 2 sights of the stolen lamps and 6 places round them");
+        assert_eq!(composed, 52, "25 story pockets, 6 map landmarks, 8 roadside vignettes, 3 Goat-Crag finds, 8 round Khaz-Dûrn and 2 on the terraces of Solkara");
     }
 
     #[test]

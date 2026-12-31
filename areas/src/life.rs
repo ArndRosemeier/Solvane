@@ -295,6 +295,39 @@ pub struct RingLine {
     /// When it is out (`places::TIMES`); default always.
     #[serde(default)]
     pub active: Option<Vec<String>>,
+    /// The recipe that has the same spot the other half of the day. The line
+    /// itself is then out by `day` or by `night` alone.
+    #[serde(default)]
+    pub in_turn: Option<String>,
+}
+
+impl RingLine {
+    /// Who may stand on its spot: the recipe and its hours, one or two in turn.
+    fn shifts(&self) -> Vec<(&String, Vec<String>)> {
+        let own = self.active.clone().unwrap_or_else(|| vec!["always".into()]);
+        let other = if own == ["day"] { "night" } else { "day" };
+        let next = self.in_turn.iter().map(|r| (r, vec![other.to_owned()]));
+        std::iter::once((&self.recipe, own)).chain(next).collect()
+    }
+
+    /// What is wrong with it: a recipe nobody wrote, odd numbers or hours.
+    fn faults(&self, town: &str, recipes: &BTreeMap<String, CampRecipe>) -> Vec<String> {
+        let mut why = vec![];
+        for (recipe, _) in self.shifts() {
+            if !recipes.contains_key(recipe) {
+                why.push(format!("no camp recipe {recipe}"));
+            }
+        }
+        if !(self.weight > 0.0) {
+            why.push(format!("{} weight > 0", self.recipe));
+        }
+        let half = self.active.as_ref().is_some_and(|a| *a == ["day"] || *a == ["night"]);
+        if self.in_turn.is_some() && !half {
+            why.push(format!("{} has its spots in turn, so its active is [\"day\"] or [\"night\"]", self.recipe));
+        }
+        why.extend(crate::places::time_faults(self.active.as_deref().unwrap_or_default()));
+        why.into_iter().map(|w| format!("starter_rings.json {town}: {w}")).collect()
+    }
 }
 
 impl RegionLife {
@@ -684,22 +717,7 @@ impl LifeData {
                 }
                 _ => story_why.push(format!("starter_rings.json: no settlement {town}")),
             }
-            for l in &ring.groups {
-                if !self.recipes.contains_key(&l.recipe) {
-                    story_why.push(format!(
-                        "starter_rings.json {town}: no camp recipe {}",
-                        l.recipe
-                    ));
-                }
-                if !(l.weight > 0.0) {
-                    story_why.push(format!(
-                        "starter_rings.json {town}: {} weight > 0",
-                        l.recipe
-                    ));
-                }
-                let times = crate::places::time_faults(l.active.as_deref().unwrap_or_default());
-                story_why.extend(times.into_iter().map(|f| format!("starter_rings.json {town}: {f}")));
-            }
+            story_why.extend(ring.groups.iter().flat_map(|l| l.faults(town, &self.recipes)));
             for r in &ring.roamers {
                 if !(r.out_s > 0.0 && r.every_s >= r.out_s) {
                     story_why.push(format!(
@@ -1332,17 +1350,30 @@ fn plan_camps_scoped(
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
     plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
-    let mut settle = |part, out: &mut Vec<PlannedCamp>| {
-        place_region_life(continent, life, field, land, &pockets, &shapes, levels, enemies, seed, part, out, &mut taken);
-    };
-    settle(LifePart::Fixed, &mut out);
+    let before = out.len();
+    place_region_life(
+        continent,
+        life,
+        field,
+        land,
+        &pockets,
+        &shapes,
+        levels,
+        enemies,
+        seed,
+        include_overland,
+        &mut out,
+        &mut taken,
+    );
+    // The packs the game brings in near a player, after everything here.
+    let packs = (out[before..].iter())
+        .filter(|c| include_overland && life.recipes[&c.recipe].is_overland())
+        .map(|c| c.id.clone())
+        .collect();
     let (hidden, hidden_short) = traps::plan(continent, life, field, levels, enemies, seed, &mut out)?;
     // Last, so that no constant home moves (or loses its save key) for them.
-    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, seed }.plan(&mut out)?;
-    // As in the game, where the packs of the open land come after everything fixed and keep off it.
-    if include_overland {
-        settle(LifePart::Packs, &mut out);
-    }
+    // The packs keep clear of them, in the game as in a survey.
+    let held = holders::Lots { continent, life, field, levels, enemies, keep, pockets: &shapes, packs, seed }.plan(&mut out)?;
     send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies, &held_camps(&held));
     even_out(&mut out, &clashes, levels);
@@ -1416,15 +1447,6 @@ fn place_at_places(
     Ok(())
 }
 
-/// Whom [`place_region_life`] settles.
-#[derive(Clone, Copy, PartialEq)]
-enum LifePart {
-    /// Camps with a site, clashing patrols and the hosts of named ones.
-    Fixed,
-    /// The rest of the packs of the open land, for surveys: the game plans them by cells.
-    Packs,
-}
-
 #[allow(clippy::too_many_arguments)]
 fn place_region_life(
     continent: &Continent,
@@ -1436,7 +1458,7 @@ fn place_region_life(
     levels: LevelsOf,
     enemies: &dyn Fn(&str, &str) -> bool,
     seed: u64,
-    part: LifePart,
+    include_overland: bool,
     out: &mut Vec<PlannedCamp>,
     taken: &mut BTreeMap<String, Vec<P2>>,
 ) {
@@ -1445,8 +1467,7 @@ fn place_region_life(
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
         };
-        // The packs' numbers start after every number a fixed camp can have.
-        let mut n = rl.at_places.len() + if part == LifePart::Packs { 10_000 } else { 0 };
+        let mut n = rl.at_places.len();
         let rseed = hash3(seed, ri as i64, 0x90C);
         let (_, km2) = region_samples(continent, ri, 400, rseed);
         let mut reserved = vec![0; rl.life.len()];
@@ -1454,8 +1475,7 @@ fn place_region_life(
         for (li, priority) in life.turns(&region.id, &rl.life) {
             let line = &rl.life[li];
             let recipe = &life.recipes[&line.recipe];
-            let pack = priority == 0 && recipe.is_overland();
-            if pack != (part == LifePart::Packs) {
+            if !include_overland && priority == 0 && recipe.is_overland() {
                 continue;
             }
             let habitat = &life.habitats[&line.recipe];
@@ -1738,7 +1758,7 @@ impl StartRing<'_> {
                     .groups
                     .iter()
                     .filter(|l| {
-                        life.recipes[&l.recipe].mobs.iter().all(|m| {
+                        l.shifts().iter().flat_map(|(r, _)| &life.recipes[*r].mobs).all(|m| {
                             levels(&m.creature).is_some_and(|[lo, hi]| lo <= lvl && lvl <= hi)
                         })
                     })
@@ -1755,32 +1775,36 @@ impl StartRing<'_> {
                         pick < 0.0
                     })
                     .unwrap_or(fit.last().expect("not empty"));
-                let recipe = &life.recipes[&line.recipe];
                 let h = hash3(tseed, bi as i64, si as i64);
-                let Some(mut c) = make(
-                    continent,
-                    field,
-                    recipe,
-                    region,
-                    ri,
-                    n,
-                    p,
-                    lvl,
-                    h,
-                    levels,
-                    Some(town),
-                    keep,
-                ) else {
-                    continue;
-                };
-                // Its walk stays near the ring (no wandering far past the
-                // rim) and on ground the gate reaches.
-                if c.patrol.as_ref().is_some_and(|(walk, _)| {
-                    walk.iter().any(|q| {
-                        let w = [c.at[0] + q[0], c.at[1] + q[1]];
-                        dist(w, place.at) > rim || !reach.reached(w)
+                // Everybody who has the spot in turn finds room on it, or nobody does:
+                // so those two get a few rounds to choose from.
+                let shifts = line.shifts();
+                let rounds = if shifts.len() > 1 { 8 } else { 1 };
+                let find = |k: usize, recipe: &String, active: &[String]| {
+                    (0..rounds).find_map(|round| {
+                        let nth = (k * rounds + round) as i64;
+                        let h = if nth == 0 { h } else { hash3(h, nth, 0x7A2) };
+                        let mut c = make(
+                            continent, field, &life.recipes[recipe], region, ri, n + k, p, lvl, h, levels,
+                            Some(town), keep,
+                        )?;
+                        // Its walk stays near the ring (no wandering far past the
+                        // rim) and on ground the gate reaches.
+                        let strays = c.patrol.as_ref().is_some_and(|(walk, _)| {
+                            walk.iter().any(|q| {
+                                let w = [c.at[0] + q[0], c.at[1] + q[1]];
+                                dist(w, place.at) > rim || !reach.reached(w)
+                            })
+                        });
+                        c.id = format!("{town}_start_{}", n + k);
+                        c.starter = true;
+                        c.active = active.to_vec();
+                        (!strays).then_some(c)
                     })
-                }) {
+                };
+                let camps: Vec<PlannedCamp> =
+                    shifts.iter().enumerate().filter_map(|(k, (recipe, active))| find(k, recipe, active)).collect();
+                if camps.len() <= usize::from(line.in_turn.is_some()) {
                     continue;
                 }
                 let size = if band.most <= 1 || rng.f32() < band.singles {
@@ -1788,15 +1812,14 @@ impl StartRing<'_> {
                 } else {
                     2 + (rng.f32() * (band.most - 1) as f32) as usize
                 };
-                c.mobs.truncate(size.min(band.most as usize).max(1));
-                for m in &mut c.mobs {
-                    m.level = lvl;
+                for mut c in camps {
+                    c.mobs.truncate(size.min(band.most as usize).max(1));
+                    for m in &mut c.mobs {
+                        m.level = lvl;
+                    }
+                    out.push(c);
+                    n += 1;
                 }
-                c.id = format!("{town}_start_{n}");
-                c.starter = true;
-                c.active = line.active.clone().unwrap_or_else(|| vec!["always".into()]);
-                out.push(c);
-                n += 1;
                 placed += 1;
             }
             if placed * 2 < band.count {

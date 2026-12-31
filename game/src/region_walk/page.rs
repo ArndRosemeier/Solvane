@@ -8,7 +8,7 @@ use solvane_base::words;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-/// A group that hides and that the walker came this near to is a hidden threat, m.
+/// A group or a trap that hides and that the walker came this near to is a hidden threat, m.
 const HIDDEN_M: f32 = 25.0;
 
 impl Walk {
@@ -33,7 +33,8 @@ impl Walk {
     }
 
     fn hidden(&self) -> usize {
-        self.foes().filter(|(_, g)| g.hides && g.nearest_m < HIDDEN_M).count()
+        let traps = self.dangers.values().filter(|d| d.hides && d.nearest_m < HIDDEN_M).count();
+        self.foes().filter(|(_, g)| g.hides && g.nearest_m < HIDDEN_M).count() + traps
     }
 
     /// Times enemies in plain sight came before the walker had noticed one of them.
@@ -85,6 +86,9 @@ fn faults(w: &Walk, before: Option<&Walk>, wants: &Wants) -> Vec<(&'static str, 
     for t in w.troubles.iter().filter(|t| t.most > 1 && t.most <= wants.at_once && t.groups.iter().any(|id| w.groups.get(id).is_some_and(|g| g.starter))) {
         out.push(("more than one at once in the starters' ring", format!("{} at {:.0} {:.0}", t.most, t.at[0], t.at[1])));
     }
+    if let Some([from, to]) = w.lost {
+        out.push(("the walker lost the way, a fault of the game or of the walk", format!("from {:.0} {:.0} to {:.0} {:.0}", from[0], from[1], to[0], to[1])));
+    }
     if w.hidden() > wants.hidden {
         out.push(("hidden threats", format!("{} (at most {})", w.hidden(), wants.hidden)));
     }
@@ -125,6 +129,47 @@ pub fn page(region: &str, walker: &str, numbers: &Numbers, walks: &[Walk]) -> St
     for line in whom(walks) {
         write(line);
     }
+    let on_the_way = lies(walks);
+    if !on_the_way.is_empty() {
+        write("\nWHAT LIES ON THE WAY (walks it was on, within 25 m; from how far one noticed it)".into());
+        on_the_way.into_iter().for_each(&mut write);
+    }
+    out
+}
+
+/// Pits, snares and vents, each by its name, and how often the walker stepped into one.
+fn lies(walks: &[Walk]) -> Vec<String> {
+    let mut all: BTreeMap<(&str, &str), (usize, Vec<f32>)> = BTreeMap::new();
+    for (id, d) in walks.iter().flat_map(|w| &w.dangers) {
+        let (n, seen_m) = all.entry((d.what, id)).or_default();
+        *n += 1;
+        seen_m.extend(d.seen_m);
+    }
+    let line = |((what, id), (n, mut seen_m)): ((&str, &str), (usize, Vec<f32>))| {
+        seen_m.sort_by(f32::total_cmp);
+        let seen = seen_m.get(seen_m.len() / 2).map_or("never seen".into(), |m| format!("{m:.0} m"));
+        format!("{n:5}  {seen:>10}  {what} {id}")
+    };
+    let mut out: Vec<String> = all.into_iter().map(line).collect();
+    let caught: usize = walks.iter().map(|w| w.caught).sum();
+    if caught > 0 {
+        out.push(format!("  The walker stepped into {caught} of them unawares."));
+    }
+    out
+}
+
+/// The region's trails, each by its name and what is said of it, and how many walks crossed them.
+pub fn tracks(walks: &[Walk], trails: &[(String, String)]) -> Vec<String> {
+    let mut out = vec![format!("TRACKS OF THE REGION: {} (principle 8 asks for five, for low, middle and high cunning)", trails.len())];
+    out.extend(trails.iter().map(|(id, what)| {
+        let on: Vec<bool> = walks.iter().filter_map(|w| w.tracks.get(id).copied()).collect();
+        let seen = on.iter().filter(|s| **s).count();
+        format!("{:5}  {what}{}", on.len(), if on.is_empty() { String::new() } else { format!("; seen on {seen} of these walks") })
+    }));
+    if !trails.is_empty() {
+        out.push("  (the number in front: walks that crossed it while it lay there)".into());
+    }
+    out.push(String::new());
     out
 }
 
@@ -218,7 +263,7 @@ fn whom(walks: &[Walk]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::walker::Trouble;
+    use super::super::walker::{Danger, Trouble};
     use super::super::Turn;
     use super::*;
 
@@ -233,7 +278,7 @@ mod tests {
         };
         Walk {
             route: "Ash Road".into(), road, line_from: [0.0; 2], turn: Turn { day, night: false, mounted: false, level: 4 }, minutes: 10.0,
-            groups: groups.iter().map(one).collect(), troubles: vec![], alone_s: 0.0, fog: false,
+            groups: groups.iter().map(one).collect(), troubles: vec![], dangers: Default::default(), caught: 0, tracks: Default::default(), alone_s: 0.0, lost: None, fog: false,
         }
     }
 
@@ -270,5 +315,14 @@ mod tests {
         w.groups.get_mut("a").unwrap().hides = true;
         assert_eq!(named(&w, None), ["too many at once", "dull, few enemies"]);
         assert_eq!(w.hidden(), 1);
+        // A pit beside the way hides too; a vent is in plain sight.
+        let danger = |what, hides| Danger { what, hides, nearest_m: 5.0, seen_m: Some(4.0) };
+        w.dangers = [("shaft".into(), danger("pit", true)), ("hiss".into(), danger("vent", false))].into();
+        w.caught = 1;
+        w.tracks = [("shore/crate".into(), true)].into();
+        assert_eq!(named(&w, None), ["too many at once", "hidden threats", "dull, few enemies"]);
+        let trails = [("shore/crate".to_string(), "easy".to_string()), ("shore/den".to_string(), "rare".to_string())];
+        assert_eq!(tracks(&[w.clone()], &trails)[1..3], ["    1  easy; seen on 1 of these walks", "    0  rare"]);
+        assert_eq!(lies(&[w]), ["    1         4 m  pit shaft", "    1         4 m  vent hiss", "  The walker stepped into 1 of them unawares."]);
     }
 }

@@ -16,5 +16,10 @@
   "way": "ambush",
   "active": [
     "night"
+  ],
+  "prey": [
+    "terrace_goat",
+    "razorback_boar",
+    "shore_crab"
   ]
 }
