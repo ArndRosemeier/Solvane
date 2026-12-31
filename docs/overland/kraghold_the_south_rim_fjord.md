@@ -47,6 +47,8 @@ Broken-Tusk is the library's mammoth with one tusk broken off by `tools/creature
 
 ## Not played yet
 
-Nobody has played any of it. Clearings (`glade`) find no room in this land, and places that change hands need 300 m
+Nobody has played any of it. Measured with `region_walk.py`: at most three enemies at once (before: six), no stretch of three
+minutes with nobody, all 22 ordinary fights won alone by all 14 classes. From one day to the next 5 to 50% of the groups are
+new: the ordinary ones move on every third day only. Clearings (`glade`) find no room in this land, and places that change hands need 300 m
 between them, so tors and boulder fields got none. Wishes: a sledge that really drives along the Supper Road with a
 lantern and wolves behind it, and cracks in the ice that breathe frost (a kind of vent that is not there yet).
