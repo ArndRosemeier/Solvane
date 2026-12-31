@@ -90,3 +90,19 @@ The first of the pair has the load on its back from the fourth point of `round` 
 without it and takes a new one next time. In a fight, and when it dies, it lets go of it, and the load lies on the ground beside it.
 The model stands on y = 0 with the carrier's back at +z; the body needs a bone `chest`. Who carries what follows from where they are
 (`game/src/hauls.rs`), so guests see it too, and nothing is saved. First used in [the Weir-Sluice Cistern](amber_weir_cistern.md).
+
+## Pairs that go veiled (`veiled`)
+
+`"veiled": true` on one of the `pairs` hides it on its rounds: nothing shows of them but a shimmer in the air, a little brighter at
+the edges. What they hold goes unseen too. The veil drops when they are about to strike (6 m from whoever they are after), when they
+cast, and when they are hurt; 5 s after a fight it is back. Whoever is charmed does not wear one.
+
+- **The shimmer is the warning.** Everybody notices a veiled pair later than others, by the rule for those that hang under a roof
+  (`data/perception.json`), and cunning helps as always. So put the first veiled round where it crosses a lit, open place, and let
+  one see it there before it matters.
+- An area spell or an arrow into the shimmer tears the veil, and they fight as everybody else does.
+- They never wait in a corner: they walk a round like any pair, so there is a time when they are elsewhere.
+- Two veiled pairs in a place are enough, and at most two in a pair.
+
+The numbers are in `ai.json` under `crew` (`veil`, `veil_drops_m`, `veil_back_s`), the look is `game/assets/fx/aura_veil_silk.json`,
+the code is `game/src/host_crew/veil.rs`. First used in [the Root-Maw Abyss](root-maw.md).

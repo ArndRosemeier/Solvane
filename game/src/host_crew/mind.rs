@@ -38,6 +38,7 @@ impl Host {
                 self.pair_calls(&mut band, i, now);
             }
             self.crew_leaves(&mut band, now);
+            self.crew_veils(&mut band, now);
             self.crews.by_id.insert(id, band);
             if let Some((at, by)) = warned {
                 self.raise_alarm(at, by);

@@ -510,9 +510,19 @@
       "body": "f",
       "town": "morrow",
       "post": "venue:sireth",
-      "hail": "Count the echoes of your heel on the slate. When the last one is gone, take another step.",
+      "hail": "Count the echoes of your heel on the slate. When the last one is gone, take another step. If you hear one that isn’t yours, that is a [Drath] knife.",
       "serves": "trainer",
-      "hall": "roads"
+      "hall": "roads",
+      "topics": {
+        "drath": {
+          "say": "They hunt in twos under a [veil]. The house weaves it in the Root-Maw, on the lower stair, a few hundred paces from where you stand. Morrow is neutral. I am a teacher, and I have opinions.",
+          "offer": "cut_the_loom",
+          "after": "I heard four sets of heels on the slate last night, and I could name every one. That has not happened in years."
+        },
+        "veil": {
+          "say": "Silk and shadow. You see the air glitter, about as high as a person, and then you see nothing at all because you have been stabbed. So look for the glitter. When you find it, strike first: the veil goes as soon as they are touched. And don’t follow one runner. There is always a second knife."
+        }
+      }
     },
     {
       "id": "vath",
@@ -637,8 +647,40 @@
       "body": "f",
       "town": "vael_root",
       "post": "venue:rings",
-      "hail": "I trace their names in the bark. The tree keeps them beneath the next ring.",
-      "serves": "grave_keeper"
+      "hail": "I trace their names in the bark. The tree keeps them beneath the next ring. One [singer]’s name I have not been allowed to trace.",
+      "serves": "grave_keeper",
+      "topics": {
+        "singer": {
+          "say": "Briarsong. She led the singing on the great root, before House Drath put its shadow into the sap. She is still down there, so she gets no ring. Our children skip rope to her song and it stops in the middle of a line. Nobody up here has the [rest].",
+          "offer": "the_rest_of_the_song",
+          "after": "I sang it to her empty place in the bark. All three verses. Then I went home and slept."
+        },
+        "rest": {
+          "say": "The singers cut their verses into the root where they stood to sing them. If the first is still there, the others may be too. The Root-Maw is a bad road, {name}. The wardens down there were our friends. Ask Arel about the sap before you go."
+        }
+      }
+    },
+    {
+      "id": "isk_dimmet",
+      "name": "Isk Dimmet",
+      "title": "Dealer in Caps",
+      "people": "umbral",
+      "body": "f",
+      "town": "root_maw_abyss",
+      "post": "dungeon:root_maw_abyss",
+      "hail": "Mind the third step, it’s alive. Dried, fresh or powdered? I sell to the [house] and I sell to the [roots], and today I sell to you.",
+      "trade": "provisioner",
+      "topics": {
+        "house": {
+          "say": "Drath buys the violet ones, for the veil. If the air glitters, they’re about. They don’t rob me. Nobody else down here can tell a dream cap from a dead one."
+        },
+        "roots": {
+          "say": "The tenders bring me what they thin out, and I bring them warm water from the drain. They don’t mind me. I smell right. You don’t, so go round the [closed caps]."
+        },
+        "closed caps": {
+          "say": "Somebody is asleep under each of those. Come within a few steps and it gets up. Cut it down while it’s shut and it never does. I’d do it from a distance. I’d do most things from a distance."
+        }
+      }
     },
     {
       "id": "arel_sap",
@@ -648,9 +690,19 @@
       "body": "m",
       "town": "vael_root",
       "post": "venue:sap",
-      "hail": "Lay your hand here. You can feel the water rise all the way from the roots.",
+      "hail": "Lay your hand here. You can feel the water rise all the way from the roots. Some mornings it rises [violet].",
       "serves": "trainer",
-      "hall": "faith"
+      "hall": "faith",
+      "topics": {
+        "violet": {
+          "say": "House Drath ties cords into the living root, far below, and shadow climbs up them. I can turn it back from the crowns. I can’t turn it back from whoever [drinks] it at the bottom."
+        },
+        "drinks": {
+          "say": "Something as old as the root. It lay asleep around the last of the taproot, and the cords fed it until it woke. As long as it drinks, the tree is bleeding downwards.",
+          "offer": "what_drinks_the_root",
+          "after": "The water rose clear this morning. I let the children wash their faces in it."
+        }
+      }
     },
     {
       "id": "kiva_pod",
@@ -15953,6 +16005,100 @@
       "done": "So that’s everybody. Good. I never thought I’d be sorry for a man with a list.",
       "emblem": "eye",
       "faction": "order_of_the_dawnwarden",
+      "equipment": true
+    },
+    {
+      "id": "the_rest_of_the_song",
+      "title": "The Rest of the Song",
+      "level": 31,
+      "size": "normal",
+      "giver": "nemi_bark",
+      "requires": {
+        "level": 28
+      },
+      "summary": "Find the three verses of Briarsong’s song in the Root-Maw Abyss.",
+      "offer": "There were three verses. We have the first, and children never sing it the same way twice. Find where the singers cut them, {name}, and bring me the words as they stand. The second will be where Briarsong walks. Be gentle, if she lets you. The third I have only heard spoken of: the singers had a stair of their own, inside the root, and a hall at the bottom of it.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "maw_verse_knot",
+          "text": "From Vael-Root go down to the Chasm of Falling Roots and take the Crown into the Root-Maw. Read the first verse at the great knot, at the west end of the crown."
+        },
+        {
+          "kind": "discover",
+          "fixture": "maw_verse_bough",
+          "text": "Follow the sap down to the Weeping Bough and read the second verse. Thorn-Warden Briarsong walks there."
+        },
+        {
+          "kind": "discover",
+          "fixture": "maw_verse_hall",
+          "text": "The singers’ stair began at the great knot, “where the wall breathes”. Look for a draught on the short way south of it, and follow the stair to the hall."
+        }
+      ],
+      "back": "Return to Nemi at the Grove of Names in Vael-Root.",
+      "done": "“Then you who hear it, sing along.” So that’s how it ends. She was asking us, all this time.",
+      "emblem": "letter",
+      "faction": "singers_of_the_deep_root"
+    },
+    {
+      "id": "cut_the_loom",
+      "title": "Cut the Loom",
+      "level": 34,
+      "size": "normal",
+      "giver": "sireth",
+      "requires": {
+        "level": 32
+      },
+      "summary": "End the weaving of House Drath in the Root-Maw Abyss.",
+      "offer": "The one who weaves the veils is Arch-Weaver Vexis. The loom stands on the Obsidian Balcony, above the deep. Vexis can close a hand around your thoughts, but it takes three breaths to do, and a blow or a shout breaks it. Go in by the Spore Drain, it’s nearer. And if you meet a woman selling mushrooms, be polite. Everybody is.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "drath_assassin"
+          ],
+          "count": 4,
+          "text": "Defeat four assassins of House Drath in the Root-Maw Abyss. Watch for the glitter in the air."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "arch_weaver_vexis"
+          ],
+          "count": 1,
+          "text": "Defeat Arch-Weaver Vexis on the Obsidian Balcony. From the Spore Drain go up through the snares and the weavers’ store."
+        }
+      ],
+      "back": "Return to Sireth in the Listening Gallery at Morrow.",
+      "done": "Good. The house will write to complain, and Morrow will file the letter very carefully and never read it aloud.",
+      "emblem": "eye",
+      "faction": "ferrymen_of_the_dark_sea"
+    },
+    {
+      "id": "what_drinks_the_root",
+      "title": "What Drinks the Root",
+      "level": 38,
+      "size": "boss",
+      "giver": "arel_sap",
+      "requires": {
+        "level": 35
+      },
+      "summary": "Defeat the Mycelial Leviathan at the bottom of the Root-Maw Abyss.",
+      "offer": "Go all the way down, {name}, to where the taproot ends in black water. It lies around the root there. The closed caps on the shore are its young: when it draws a deep breath, one of them opens. Cut them down before you wake it, or break the breath. It fears fire, like everything that lives on wet wood.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "mycelial_leviathan"
+          ],
+          "count": 1,
+          "text": "Defeat the Mycelial Leviathan at the black pool, on the floor of the Root-Maw Abyss. From the Spore Drain the glowing way leads down past the drowned lamps."
+        }
+      ],
+      "back": "Return to Arel at the Sap Chapel in Vael-Root.",
+      "done": "Put your hand here again. Do you feel that? It’s rising, and there is nothing in it but water.",
+      "emblem": "eye",
+      "faction": "singers_of_the_deep_root",
       "equipment": true
     }
   ]
