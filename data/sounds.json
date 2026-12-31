@@ -708,7 +708,7 @@
     "clutch": {"stirs": "nest/stirs_sac", "opens": "nest/opens_nest"},
     "loose_earth": {"stirs": "nest/stirs_wall", "opens": "nest/opens_bones"},
     "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"},
-    "slag_crust": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"},
+    "hot_slag": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"},
     "wall_panel": {"stirs": "nest/stirs_panel", "opens": "nest/opens_panel"},
     "floater": {"stirs": "nest/stirs_water", "opens": "nest/opens_water"},
     "alarm_bell": {"stirs": "nest/bell_winds", "opens": "nest/bell_rings"},
