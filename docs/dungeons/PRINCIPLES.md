@@ -25,6 +25,7 @@ Agreed with Arnd on 2026-12-30. Copied from [the shared document](https://claude
 | Doors with owners, bars, keys on belts, winches | [doors.md](doors.md) |
 | A drake that sweeps over a bridge, its shadow first, until somebody attacks it on its perch | [swoops.md](swoops.md) |
 | Steam, melt and current in water that come on their own beat, and hit enemies too; gusts of wind that carry one along | [steam.md](steam.md) |
+| Stones that circle a middle on a steady beat and strike whoever is in their way | [steam.md](steam.md#circling-stones) |
 | Deep mud that holds people back but not who lives in it, with reeds where the ground is firm | [mire.md](mire.md) |
 | False walls with a clue, and small finds without a room: a loose stone, a false bottom, hidden writing, a tripwire | [secrets.md](secrets.md) |
 | Trades for enemies | [Trades](../../systems/BESTIARY.md#trades) |

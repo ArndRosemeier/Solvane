@@ -12,6 +12,21 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three hidden ways: the tunnel that giants dug under the mountain and never used, the hole of a guest who sat down to count the gold, and the brood's own crawl past the second bridge.
 - A new job from level 52: Arvi in Kraghold sends soup up the mountain every midwinter, and would like to know who eats it.
 
+## 1.236 (2026-12-31)
+
+Room for the stone of the dungeons still to come: the ground now holds twice as many places with walls and floors of their own (Engine 0.655).
+
+## 1.235 (2026-12-31)
+
+The Sheared Spire (level 38 to 44) made anew: a tower cut in half, whose keepers have not noticed.
+
+- Marble porters carry the fallen half of the tower home, block by block. Walk behind one and it shows you the way.
+- Stones circle the light in the shaft on a steady beat. On the upper ledge one comes by every six seconds and throws off whoever stands in its way. Count first. On the top they hit the Core's helpers too.
+- Some of the stone watchers in the observatory are dead and some only sit still. In the refectory look up: whoever dines on the ceiling comes down.
+- Five hidden places, among them a back stair for the lamp-lighters, a tunnel under the whole fallen half and two people who were asked to think about it.
+- Perrin Vole, just inside the torn end, has two quests, and Ilse Quill at Scholars' Cliff Camp has the third.
+- The Root-Maw's crystal spiders have crystals of their own on their backs.
+
 ## 1.234 (2026-12-31)
 
 - **The game starts again.** All dungeons together had come to 266 boxes of special stone, and Engine's ground holds 256. A box is now left out where the ones below it show the same stone anyway: 232 are left, and no wall changes its look. A fast test counts them from now on.

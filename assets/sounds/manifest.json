@@ -1006,6 +1006,30 @@
    "take": "ambience/swoop_cry.t2",
    "mode": "one"
   },
+  "ambience/stone_passes_1.ogg": {
+   "seconds": 1.69,
+   "peak_db": -14.0,
+   "rms_db": -26.6,
+   "prompt": "The sound of one huge heavy block of stone flying slowly past close by in a tall stone shaft, a deep whooshing rush of air that swells and falls away, with a faint grinding rumble and a low hum, two seconds, no voices, no music",
+   "take": "ambience/stone_passes.t1",
+   "mode": "one"
+  },
+  "ambience/stone_passes_2.ogg": {
+   "seconds": 1.7,
+   "peak_db": -14.7,
+   "rms_db": -26.9,
+   "prompt": "The sound of one huge heavy block of stone flying slowly past close by in a tall stone shaft, a deep whooshing rush of air that swells and falls away, with a faint grinding rumble and a low hum, two seconds, no voices, no music",
+   "take": "ambience/stone_passes.t2",
+   "mode": "one"
+  },
+  "ambience/stone_passes_3.ogg": {
+   "seconds": 1.735,
+   "peak_db": -16.5,
+   "rms_db": -26.6,
+   "prompt": "The sound of one huge heavy block of stone flying slowly past close by in a tall stone shaft, a deep whooshing rush of air that swells and falls away, with a faint grinding rumble and a low hum, two seconds, no voices, no music",
+   "take": "ambience/stone_passes.t3",
+   "mode": "one"
+  },
   "ambience/torch_1.ogg": {
    "seconds": 10.1,
    "peak_db": -12.1,

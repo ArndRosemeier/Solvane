@@ -298,7 +298,7 @@ mod tests {
     // Over budget: without it the game stops at its start, after a merge that looked harmless.
     #[test]
     fn all_places_together_fit_into_the_ground() {
-        const MAX_UNDER_AREAS: usize = 256;
+        const MAX_UNDER_AREAS: usize = 512;
         let all = Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap();
         let n: usize = all.iter().map(|w| w.linings().len()).sum();
         println!("{n} of {MAX_UNDER_AREAS} boxes of special stone");

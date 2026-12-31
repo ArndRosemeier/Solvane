@@ -1,4 +1,4 @@
-# Vents: melt, steam, dust, censers, current and gusts
+# Vents: melt, steam, dust, censers, current, gusts and circling stones
 
 A `vent` in a dungeon's `fittings` blows on a beat of its own. It is announced for a quarter of its period, blows for a little less than another, and burns every half second whoever stands in it. Damage goes the one way every hazard goes: `Host::hazard_tick` → `Fight::harm_from`.
 
@@ -36,6 +36,23 @@ A gust hurts nobody. It carries whoever stands in it along `to` (metres a second
 - Leave a way past the grass. At the Griffin Shelf it runs along the back wall.
 
 Code: `HazardZone::carries` (`areas/src/dungeon/delves.rs`), `game/src/host_gust.rs`, `game/src/dungeon/delves/gust.rs`; sounds `gust_rises` and `gust_blows`. First used in [the Griffin Shelf](griffin_shelf.md).
+
+## Circling stones
+
+```json
+{"kind": "orbit", "id": "spire_stones_high", "at": [-1150, 48, 1900], "radius": 8.9, "period": 12,
+ "stones": 2, "damage": 70, "foes": 110}
+```
+
+Lumps of masonry, 1.6 m thick, fly round `at` one behind the other, a metre over that floor, each with a wake of light. One comes by every `period / stones` seconds, always at the same place at the same moment, for all players.
+
+- Whoever is in the way is struck once and shoved along and off the course: outwards if they stand outside it. A guest sees the same stones in the same places.
+- `damage` left out: the stones only fly. Use that for the first ring of a place, where one can look at them in peace. `foes` as at a vent: only an enemy who is in a fight is struck.
+- Loading asks for a speed of 1 to 7.5 m/s and at least 4 s between two stones, so that there is time to walk behind one.
+- Leave a strip that they do not reach: a stone and a body need 1.2 m on either side of the course. On a ledge that is the wall side.
+- Lay no camp and no round within that ring. `nobody_lives_in_the_steam` checks it and spares the middle.
+
+Code: `areas/src/dungeon/orbit.rs` (where a stone is, whom it strikes), `game/src/host_orbit.rs`, `game/src/dungeon/delves/orbit.rs`; sound `stone_passes`. First used in [the Sheared Spire](sheared-spire.md).
 
 ## Current in water
 
