@@ -89,17 +89,29 @@ mod tests {
         found.of.iter().map(|k| Remains { model: k.model.clone(), clip: k.clip.clone() }).chain([found.other.clone()])
     }
 
+    /// What the test below reads of a model's file. The rest is passed over: read whole, a dozen models took 300 ms.
+    #[derive(serde::Deserialize)]
+    struct Clips {
+        animations: Vec<Named>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Named {
+        name: Option<String>,
+    }
+
     /// The game stops where one lies that has no such clip.
     #[test]
     fn every_kill_has_its_model_and_its_clip() {
-        for of in all() {
+        let mut seen = std::collections::BTreeSet::new();
+        // Two kinds of deer lie there as the same model.
+        for of in all().filter(|of| seen.insert((of.model.clone(), of.clip.clone()))) {
             let mut file = std::fs::File::open(crate::dungeon::landmarks::hewn::file_of(&of).0).unwrap();
             let mut head = [0u8; 20];
             file.read_exact(&mut head).unwrap();
             let mut text = vec![0u8; u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize];
             file.read_exact(&mut text).unwrap();
-            let glb: serde_json::Value = serde_json::from_slice(&text).unwrap();
-            let clips: Vec<_> = glb["animations"].as_array().unwrap().iter().filter_map(|a| a["name"].as_str()).collect();
+            let glb: Clips = serde_json::from_slice(&text).unwrap();
+            let clips: Vec<_> = glb.animations.iter().filter_map(|a| a.name.as_deref()).collect();
             let there = if of.clip.starts_with("falls ") { clips.iter().any(|c| c.eq_ignore_ascii_case("idle")) } else { clips.contains(&of.clip.as_str()) };
             assert!(there, "{of:?} has only {clips:?}");
         }

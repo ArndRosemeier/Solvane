@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.387 (2026-12-31)
+
+- The Ninth Voice, the named singer of the Chasm of Falling Roots, casts light too.
+
 ## 1.386 (2026-12-31)
 
 - In the Chasm of Falling Roots live quiet deer now, so that the pumas, harpies and bears there have something to hunt. The hollow singers really cast
