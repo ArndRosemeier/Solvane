@@ -14,6 +14,7 @@ pub use underways::UNDERWAYS_GUARD;
 use crate::host::sides::{Clash, SidePost};
 use serde::Deserialize;
 use solvane_base::flat::{self, Frame, Turn};
+use solvane_areas::overland_cells::Population;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::Rules;
 use std::collections::BTreeMap;
@@ -260,6 +261,8 @@ impl Camp {
                 yaw_deg: 0.,
                 role: folk(),
                 perch_y: None,
+                hangs: None,
+                from: None,
             }],
             ..Self::empty()
         }
@@ -474,6 +477,13 @@ pub struct CampMob {
     /// Elevated world perch elevation (m) when perched on a rock crown or monolith.
     #[serde(skip)]
     pub perch_y: Option<f32>,
+    /// It waits under the roof over its place and drops when a visitor comes this near (m)
+    /// (host_hangs.rs, docs/dungeons/hangs.md).
+    #[serde(default)]
+    pub hangs: Option<f32>,
+    /// The lowest monster density at which it is there; left out: at every one.
+    #[serde(default)]
+    pub from: Option<Population>,
 }
 
 fn folk() -> String {
@@ -561,6 +571,25 @@ impl EncountersFile {
     }
 }
 
+/// Who waits under a roof: where, and how many of them fall on one visitor.
+fn check_hangs(c: &Camp) -> Result<(), EncounterError> {
+    let hung: Vec<f32> = c.mobs.iter().filter_map(|m| m.hangs).collect();
+    let mut why = vec![];
+    if hung.iter().any(|m| !(2.0..=12.0).contains(m)) {
+        why.push("lets go at 2 to 12 m");
+    }
+    if hung.len() > 2 {
+        why.push("holds no more than two of them: they come down together");
+    }
+    if !hung.is_empty() && (c.y.is_none() || c.patrol.is_some() || c.site.is_some() || c.nest.is_some()) {
+        why.push("stands still in a dungeon (`y`, without a patrol, a site or a nest)");
+    }
+    match why.is_empty() {
+        true => Ok(()),
+        false => Err(EncounterError(format!("camp {}: a camp whose people hang from the roof {}", c.id, why.join("; ")))),
+    }
+}
+
 /// Checks camp `c` against the bestiary (creature known, level in its
 /// range), the looks (every creature has a model) and its own rules (roles
 /// only at a site, a patrol's route, a bivouac's size).
@@ -575,7 +604,9 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                             c.id, mob.creature, b.level, mob.level
                         )));
                     }
-                } else if c.nest.is_none() || !rules.mobs.sources.kinds.contains_key(&mob.creature) {
+                } else if let (Some(nest), Some(source)) = (&c.nest, rules.mobs.sources.kinds.get(&mob.creature)) {
+                    nest.check(&c.id, source)?;
+                } else {
                     let def = rules
                         .creature(&mob.creature)
                         .map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;
@@ -607,6 +638,7 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                     )));
                 }
             }
+            check_hangs(c)?;
             if let Some(p) = &c.patrol {
                 let mut why = Vec::new();
                 if c.site.is_some() {

@@ -74,7 +74,9 @@ pub(super) fn survey(file: &WarrenFile) -> Result<Vec<Approach>, WarrenError> {
         }
         let axis = [(a - x) / d, (c - z) / d];
         let at = [x - 3. * axis[0], y, z - 3. * axis[1]];
-        if mouths.is_empty() && at != file.site.yard.at
+        // (To the centimetre: a mouth that looks askew is a rounded number.)
+        let yard = file.site.yard.at;
+        if mouths.is_empty() && (flat::dist(at, yard) > 0.01 || y != yard[1])
             || mouths
                 .iter()
                 .any(|m: &Approach| flat::dist(m.at, at) < 128.)

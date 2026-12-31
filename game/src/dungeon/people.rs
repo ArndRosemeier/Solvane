@@ -45,13 +45,15 @@ mod tests {
 
     const AT: [f32; 3] = [-1607., -74., 3524.];
 
-    /// The Underways with a trader of their own, and a book that knows her.
+    /// The Underways with a trader of their own, and a book that knows her and nobody else who
+    /// lives in a dungeon.
     fn place(post: &str) -> (Vec<Arc<Warren>>, Arc<QuestBook>) {
         let data = solvane_base::repo::data();
         let mut file: WarrenFile = solvane_base::files::read_json(&data.join("dungeons/underways.json")).unwrap();
         file.people = vec![DungeonPost { person: "ann".into(), at: AT, yaw_deg: 135., levels: [10, 14] }];
         let book = QuestBook::load(data.join("world/veridia/quests.json"), rules()).unwrap();
         let mut quests = book.file.clone();
+        quests.people.retain(|p| p.dungeon().is_none());
         let mut ann = book.all_people().find(|p| p.independent_merchant()).unwrap().clone();
         (ann.id, ann.name, ann.town, ann.post) = ("ann".into(), "Ann".into(), "underways".into(), post.into());
         quests.people.push(ann);

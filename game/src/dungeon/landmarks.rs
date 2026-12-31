@@ -34,6 +34,7 @@ mod graves;
 mod lairs;
 pub(super) mod melt;
 mod boiler;
+mod low_shift;
 mod mill_race;
 mod quarry;
 mod relics;
@@ -48,6 +49,7 @@ mod veil;
 pub(super) mod thane;
 mod water_clock;
 mod sea_cliff;
+mod briarjaw;
 mod split_tooth;
 mod wild;
 mod works;
@@ -270,6 +272,8 @@ pub enum EntranceStyle {
     Spring,
     /// The first well of Grom-Vash ([`ash_well`]).
     AshWell,
+    /// The hall of the Ironspine Gate is the entrance; rails lead in ([`low_shift`]).
+    LowShift,
     /// The burned mill ([`mill_race`]).
     Mill,
     /// The great boiler and its engine ([`boiler`]).
@@ -280,6 +284,8 @@ pub enum EntranceStyle {
     RoostCliff,
     /// The widow’s ravine ([`split_tooth`]).
     Ravine,
+    /// The wolves’ den under the briar ([`briarjaw`]).
+    WolfDen,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
     /// The hulls under the Mist Ferry ([`ferry`]).
@@ -344,12 +350,14 @@ pub(super) fn built(
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
         EntranceStyle::Boiler => art = boiler::prepare(works::Works::new(w, "clinker_wall", 3., batches, lamps, solids))?,
+        EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
         EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
+        EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
@@ -428,11 +436,13 @@ pub(super) fn prepare(
             | EntranceStyle::Roost
             | EntranceStyle::Spring
             | EntranceStyle::AshWell
+            | EntranceStyle::LowShift
             | EntranceStyle::Mill
             | EntranceStyle::Boiler
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
+            | EntranceStyle::WolfDen
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide

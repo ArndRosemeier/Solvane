@@ -1,0 +1,208 @@
+//! The body of a mob that waits under the roof (`host_hangs.rs`): it clings there back down, falls
+//! the right way up and climbs back later. Threads that glitter hang below it, and give its place
+//! away to everybody who looks up. Every seat works all of this out for itself from one flag.
+use crate::fx::viewer_m;
+use engine::ease::smoothstep;
+use engine::prelude::*;
+use engine::rng::SplitMix64;
+use solvane_rules::crew::HangAi;
+use solvane_rules::UnitId;
+
+/// Its feet reach so far into the roof's rough face (m).
+const GRIP_M: f32 = 0.06;
+/// The longest thread ends so high over the floor (m): over everybody's head, and in view.
+const ENDS_M: f32 = 2.1;
+const THREADS: usize = 4;
+/// Threads this near the viewer sway.
+const SWAY_M: f32 = 30.;
+/// Half as thick as a thread is, and as a drop on it (m).
+const THIN_M: f32 = 0.004;
+const DROP_M: f32 = 0.013;
+
+/// Sparks run along the silk, a few at a time.
+const LOOK: &str = r#"
+fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
+    var o = base;
+    let along = m.world_pos.y * 5.0 + m.world_pos.x * 3.0 + m.world_pos.z * 4.0;
+    let spark = pow(max(sin(along - m.time * 1.1) * sin(along * 0.37 + m.time * 0.7), 0.0), 9.0);
+    o.emission = base.color.rgb * (0.16 + 3.2 * spark);
+    return o;
+}
+"#;
+
+/// The look all threads of the world share.
+#[derive(Default)]
+pub struct Threads(Option<CustomMaterialId>);
+
+impl Threads {
+    fn look(&mut self, world: &mut World) -> EngineResult<CustomMaterialId> {
+        if self.0.is_none() {
+            self.0 = Some(world.add_material(CustomMaterial::new("roof thread", LOOK))?);
+        }
+        Ok(self.0.expect("made above"))
+    }
+}
+
+/// Where one body is between its roof and the floor.
+#[derive(Default)]
+pub struct Hung {
+    roof: Option<f32>,
+    /// 0 under the roof, 1 on the floor.
+    down: Option<f32>,
+    silk: Option<(EntityId, Place)>,
+    clock: f32,
+}
+
+impl Hung {
+    /// The place of the body whose feet the host has at `place` on the floor. `(unit, up)`: who it
+    /// is, and whether it waits under the roof now; `tall`: its height; `roof`: asked for once.
+    #[allow(clippy::too_many_arguments)]
+    pub fn pose(&mut self, world: &mut World, threads: &mut Threads, ai: &HangAi, (unit, up): (UnitId, bool), place: Place, tall: f32, dt: f32, roof: impl FnOnce() -> Option<f32>) -> EngineResult<Place> {
+        let at = place.position;
+        let roof = match self.roof {
+            Some(y) => y,
+            None => roof().ok_or_else(|| EngineError::InvalidValue(format!("whoever hangs at {at} has no roof over it")))?,
+        };
+        self.roof = Some(roof);
+        // Whoever joins later finds it where it is.
+        let to = if up { 0. } else { 1. };
+        let from = self.down.unwrap_or(to);
+        let step = dt / if up { ai.climbs_s } else { ai.drops_s };
+        let down = from + (to - from).clamp(-step, step);
+        self.down = Some(down);
+        self.clock += dt;
+        if self.silk.is_none() && down < 1. {
+            let mesh = silk(unit as u64, roof, at.y)?;
+            let hangs_at = Place::new(at.x, roof, at.z);
+            let silk = world.place(mesh, hangs_at)?;
+            world.set_passable(silk, true)?;
+            let look = threads.look(world)?;
+            world.set_custom_material(silk, look)?;
+            self.silk = Some((silk, hangs_at));
+        }
+        if let Some((silk, hangs_at)) = self.silk.filter(|_| viewer_m(world, at) < SWAY_M) {
+            // The one that lets go sets them swinging.
+            let swing = 1.2 + 9. * (down * (1. - down)) * 4.;
+            let (a, b) = ((self.clock * 0.9 + unit as f32).sin(), (self.clock * 1.3 + unit as f32 * 2.).sin());
+            world.set_place(silk, hangs_at.with_pitch_deg(a * swing).with_roll_deg(b * swing * 0.7))?;
+        }
+        Ok(between(place, roof, tall, down))
+    }
+
+    /// It has no floor under its feet.
+    pub fn off_the_floor(&self) -> bool {
+        self.down.is_some_and(|d| d < 1.)
+    }
+
+    /// The threads go with the body.
+    pub fn remove(&mut self, world: &mut World) {
+        if let Some((silk, _)) = self.silk.take() {
+            world.despawn(silk);
+        }
+    }
+}
+
+/// A body `tall` metres high that stands at `floor`, when it is so far `down` from `roof`. It falls
+/// faster and faster, and turns over in the first half.
+pub fn between(floor: Place, roof: f32, tall: f32, down: f32) -> Place {
+    if down >= 1. {
+        return floor;
+    }
+    let turned = 180. * (1. - smoothstep(0.08, 0.6, down));
+    let (up, half) = (floor.position.y, tall * 0.5);
+    let middle = (roof + GRIP_M - half) + (up + half - (roof + GRIP_M - half)) * down * down;
+    let mut p = floor.with_roll_deg(turned);
+    // (It turns about its middle, not about its feet.)
+    p.position -= p.to_matrix().transform_vector3(Vec3::Y).normalize() * half;
+    p.position.y += middle - up;
+    p
+}
+
+/// The threads below one of them, of different lengths, with drops on them that catch the light.
+/// Its origin is where they hang from.
+fn silk(seed: u64, roof: f32, floor: f32) -> EngineResult<Mesh> {
+    let mut rng = SplitMix64::new(0x5117 ^ seed);
+    let mut within = |lo: f32, hi: f32| rng.range(lo, hi);
+    let longest = (roof - floor - ENDS_M).max(1.);
+    let mut m = Mesh::new();
+    let pale = rgb(214, 230, 244);
+    for i in 0..THREADS {
+        let round = i as f32 / THREADS as f32 * std::f32::consts::TAU + within(-0.4, 0.4);
+        let out = within(0.12, 0.42);
+        let (x, z) = (round.sin() * out, round.cos() * out);
+        let long = if i == 0 { longest } else { longest * within(0.4, 0.85) };
+        let foot = Vec3::new(x + within(-0.06, 0.06), -long, z + within(-0.06, 0.06));
+        // (Its upper end is in the rock.)
+        let head = Vec3::new(x, 0.35, z);
+        rod(&mut m, head, foot, THIN_M, pale)?;
+        let mut at = within(0.3, 0.6);
+        while at < long {
+            bead(&mut m, head.lerp(foot, (at + 0.35) / (long + 0.35)), DROP_M * within(0.6, 1.2), pale)?;
+            at += within(0.18, 0.55);
+        }
+        bead(&mut m, foot, DROP_M * 1.5, pale)?;
+    }
+    Ok(m)
+}
+
+fn rod(m: &mut Mesh, a: Vec3, b: Vec3, half: f32, c: Color) -> EngineResult<()> {
+    let corners = [Vec3::X, Vec3::Z, Vec3::NEG_X, Vec3::NEG_Z].map(|d| d * half);
+    let mut ring = |at: Vec3| -> EngineResult<Vec<PointId>> {
+        corners.iter().map(|d| dot(m, at + *d, c)).collect()
+    };
+    let (top, foot) = (ring(a)?, ring(b)?);
+    for i in 0..4 {
+        let j = (i + 1) % 4;
+        m.add_quad(top[i], top[j], foot[j], foot[i])?;
+    }
+    Ok(())
+}
+
+fn bead(m: &mut Mesh, at: Vec3, half: f32, c: Color) -> EngineResult<()> {
+    let ring: Vec<PointId> = [Vec3::X, Vec3::Z, Vec3::NEG_X, Vec3::NEG_Z].iter().map(|d| dot(m, at + *d * half, c)).collect::<EngineResult<_>>()?;
+    let (top, foot) = (dot(m, at + Vec3::Y * half * 1.4, c)?, dot(m, at - Vec3::Y * half * 1.4, c)?);
+    for i in 0..4 {
+        let j = (i + 1) % 4;
+        m.add_triangle(top, ring[j], ring[i])?;
+        m.add_triangle(foot, ring[i], ring[j])?;
+    }
+    Ok(())
+}
+
+fn dot(m: &mut Mesh, at: Vec3, c: Color) -> EngineResult<PointId> {
+    let p = m.add_point(at)?;
+    m.set_point_color(p, c)?;
+    Ok(p)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_clings_to_the_roof_and_lands_on_its_feet() {
+        let floor = Place::new(3., 10., 5.).with_yaw_deg(40.).with_scale(1.5);
+        let feet = |p: Place| p.to_matrix().transform_point3(Vec3::ZERO);
+        let back = |p: Place| p.to_matrix().transform_point3(Vec3::Y * (1. / 1.5));
+        let up = between(floor, 17., 1., 0.);
+        assert!((feet(up).y - 17. - GRIP_M).abs() < 0.01 && (back(up).y - 16. - GRIP_M).abs() < 0.01, "{up:?}");
+        assert!((feet(up).x - 3.).abs() < 0.01 && (feet(up).z - 5.).abs() < 0.01);
+        assert_eq!(feet(between(floor, 17., 1., 1.)), feet(floor));
+        let mut last = f32::INFINITY;
+        for k in 0..=50 {
+            let p = between(floor, 17., 1., k as f32 / 50.);
+            let middle = (feet(p) + back(p)) * 0.5;
+            assert!(middle.y < last && feet(p).y.min(back(p).y) > 9.99, "{k}: {middle}");
+            last = middle.y;
+        }
+    }
+
+    #[test]
+    fn the_threads_end_over_a_head_and_begin_in_the_rock() {
+        for roof in [4.5, 7., 20.] {
+            let built = silk(3, roof, 0.).unwrap().build();
+            let (low, high) = built.positions.iter().fold((f32::MAX, f32::MIN), |(l, h), p| (l.min(p[1]), h.max(p[1])));
+            assert!((roof + low - ENDS_M).abs() < 0.1 && high > 0.3, "{roof}: {low} {high}");
+        }
+    }
+}

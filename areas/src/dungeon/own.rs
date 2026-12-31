@@ -142,7 +142,8 @@ mod tests {
         let [hollows, delves] = books();
         let mut caves = Warren::hollows_flat(&hollows, 55.).unwrap();
         caves.extend(Warren::delves_flat(&delves, 55.).unwrap());
-        for w in &caves {
+        // (One that names its ways in was made by hand since, and is no longer the generator's.)
+        for w in caves.iter().filter(|w| w.file().entrances.is_empty()) {
             let text = w.written().unwrap();
             let own = Warren::new(serde_json::from_str(&text).unwrap()).unwrap();
             assert!(!own.rolled(), "{}", w.id());

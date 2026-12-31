@@ -662,6 +662,8 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
                 yaw_deg: m.yaw_deg,
                 role: m.role.unwrap_or_else(|| "folk".into()),
                 perch_y: None,
+                hangs: None,
+                from: None,
             })
             .collect(),
     }

@@ -887,6 +887,37 @@ impl Warren {
         self.drawn().floor(x, y, z)
     }
 
+    /// The roof over the floor `[x, y, z]` as it is drawn, for a body that reaches `round` to
+    /// every side: the lowest it finds there, and how much higher the highest is. `None` where
+    /// there is no roof within 60 m.
+    pub fn drawn_roof(&self, [x, y, z]: [f32; 3], round: f32) -> Option<[f32; 2]> {
+        const STEP_M: f32 = 0.25;
+        const MOST_M: f32 = 60.0;
+        let drawn = self.drawn();
+        let over = |x: f32, z: f32| {
+            let mut up = y + 1.0;
+            while drawn.open([x, up, z]) > 0.0 {
+                up += STEP_M;
+                if up > y + MOST_M {
+                    return None;
+                }
+            }
+            let (mut lo, mut hi) = (up - STEP_M, up);
+            for _ in 0..6 {
+                let mid = (lo + hi) * 0.5;
+                if drawn.open([x, mid, z]) > 0.0 { lo = mid } else { hi = mid }
+            }
+            Some(lo)
+        };
+        let d = round * std::f32::consts::FRAC_1_SQRT_2;
+        let (mut low, mut high) = (f32::INFINITY, f32::NEG_INFINITY);
+        for [dx, dz] in [[0.0, 0.0], [d, d], [d, -d], [-d, d], [-d, -d]] {
+            let roof = over(x + dx, z + dz)?;
+            (low, high) = (low.min(roof), high.max(roof));
+        }
+        Some([low, high - low])
+    }
+
     /// The floor under `q` (as [`Self::floor_below`]) where no pool's water
     /// stands on it and no lava runs: a brazier or a fire is never set in
     /// the water, nor on the kerb of a canal.
@@ -1185,13 +1216,13 @@ impl Warren {
         self.light_spots_filtered(None)
     }
 
-    /// Like [`Self::light_spots`], but omits default chamber braziers in any
-    /// chamber whose piece id is in `skip_chambers` (for dark/cool Wonder rooms).
+    /// Like [`Self::light_spots`], but without the braziers of the chambers and the torches of
+    /// the passages named in `skip` (a dark way, a room that a wonder lights).
     pub fn light_spots_without_braziers(
         &self,
-        skip_chambers: &std::collections::BTreeSet<String>,
+        skip: &std::collections::BTreeSet<String>,
     ) -> Vec<LightSpot> {
-        self.light_spots_filtered(Some(skip_chambers))
+        self.light_spots_filtered(Some(skip))
     }
 
     /// A spot on the rock wall for a fitting a player works by hand (a lever,
@@ -1297,11 +1328,14 @@ impl Warren {
 
     fn light_spots_filtered(
         &self,
-        skip_chambers: Option<&std::collections::BTreeSet<String>>,
+        skip: Option<&std::collections::BTreeSet<String>>,
     ) -> Vec<LightSpot> {
         let mut out = vec![];
         let seed = self.file.seed;
         for d in self.interior_pieces() {
+            if skip.is_some_and(|s| s.contains(&d.id)) {
+                continue;
+            }
             match &d.kind {
                 PieceKind::Tunnel {
                     points,
@@ -1340,9 +1374,6 @@ impl Warren {
                 PieceKind::Chamber {
                     at, size, yaw_deg, ..
                 } => {
-                    if skip_chambers.is_some_and(|s| s.contains(&d.id)) {
-                        continue;
-                    }
                     let n = if size[0].max(size[2]) > 12.0 { 4 } else { 2 };
                     for k in 0..n {
                         let a = (k as f32 + 0.5) / n as f32 * TAU

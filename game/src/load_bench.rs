@@ -89,7 +89,8 @@ fn people(rules: &'static Rules, creatures: &[&str]) -> EngineResult<()> {
     let spec = HumanoidSpec::load(&data).map_err(bad)?;
     let book = solvane_game::clips::ClipBook::load(data.join("looks/clips.json")).map_err(|e| bad(e.to_string()))?;
     let items = solvane_game::items_look::ItemLooks::load(data.join("looks/items.json")).map_err(bad)?;
-    let looks = solvane_game::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).map_err(bad)?;
+    let mut looks = solvane_game::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).map_err(bad)?;
+    spec.register(&mut looks);
     let mut models = CreatureModels { models: Default::default(), looks };
     let mut people = Humanoids::new(&root(), spec, book, items, rules);
     for creature in creatures {

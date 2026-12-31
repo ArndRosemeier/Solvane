@@ -146,6 +146,17 @@ pub struct NestPart {
     pub rises: bool,
 }
 
+impl NestPart {
+    /// What a source that breaks asks of its nest.
+    pub fn check(&self, id: &str, source: &solvane_rules::data::SourceDef) -> Result<(), EncounterError> {
+        let once = self.brood.len() <= 2 && self.brood.last() == Some(&0) && !self.rises;
+        if source.breaks && !once {
+            return Err(EncounterError(format!("nest {id}: a {} breaks open once, so it has one brood, of one or two, and nobody rises", source.name)));
+        }
+        Ok(())
+    }
+}
+
 impl Nest {
     pub fn camp(&self) -> Result<Camp, EncounterError> {
         let mut why = vec![];
@@ -184,6 +195,8 @@ impl Member {
             yaw_deg: self.yaw_deg,
             role: super::folk(),
             perch_y: None,
+            hangs: None,
+            from: None,
         }
     }
 }
