@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.301 (2026-12-31)
+
+- The largest beasts are felt before they are seen: near Old Bellows the ground shakes with every step from about 120 m, his steps are heard, and birds close to him fly up.
+- For makers: `treads` in `data/sounds.json` gives one creature a step of its own, and `shakes_m` how far away its step still shakes the view.
+
 ## 1.300 (2026-12-31)
 
 - For makers: the continent picture tool compiles again, and an empty camp for pictures has one constructor (`Camp::stage`), so that a new field cannot break it.
