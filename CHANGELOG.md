@@ -12,6 +12,36 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   Ash-Clad is always at home now and has learnt to strike the hour.
 - Whoever is raised from the dead gets up off the ground instead of standing there at once.
 
+## 1.140 (2026-12-31)
+
+- Groundwork for the new dungeons: whatever comes out of a nest, an egg sac or a grave warns first. The thing shakes and one
+  hears it for three to four seconds: time to step back, or to destroy it before they are out. If everybody leaves it calms
+  down again. And there are loose walls now: stones rattle, dust trickles, and then something breaks through the rock and
+  attacks. Until then nobody gets past one. No dungeon has one yet ([how to add them](docs/dungeons/nests.md)).
+
+## 1.139 (2026-12-31)
+
+- **Briarjaw Hollow** near Brambleford is the first of the small caves made anew. A wolf pack dens there now, under a giant
+  briar: its pairs go out hunting and come home while you are inside, and you hear them howl before they come. Grey Latch is
+  always at home, and calls the others when he is losing. There are two ways round to him, a back door on the hill, and two
+  places that somebody hid well.
+
+## 1.138 (2026-12-31)
+
+- **The Low Shift is a new place** (level 3 to 5, under the great hall of the Ironspine Gate, follow the rails beside the ore
+  bucket). Goblins strip a mine that is still being worked, each with a stolen lamp on the belt. The side ways are dark, so a
+  lamp that moves is a goblin, and two lamps are a pair. Two gangs walk rounds; one who gets away brings the others.
+- New in it: the low face, where the seam of iron and gold stands three benches high, a chandler who sells lamps and rope, the
+  thieves' paymaster in the pay office, a locked lamp store, and three hidden things behind walls.
+- For builders: a creature can carry a light that shines on the rock around it, and passages of a dungeon can be left without
+  torches (`unlit`).
+
+## 1.137 (2026-12-31)
+
+- Groundwork for the new dungeons: spiders can wait under the roof of a cave and drop on whoever comes near. Threads that
+  glitter hang below each of them, so look up. They need a moment on the floor before they strike, no more than two come at
+  once, and they climb up again when nobody is there. No dungeon has one yet ([how](docs/dungeons/hangs.md)).
+
 ## 1.136 (2026-12-31)
 
 - The check that starts the game registers the looks of the people it dresses, as the game does (it failed since 1.134).

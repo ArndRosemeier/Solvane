@@ -187,6 +187,15 @@ pub(in crate::dungeon) fn wooden(m: &mut Mesh) -> EngineResult<()> {
     Ok(())
 }
 
+/// Old wood for posts and whatever else stands upright: `wooden` runs its
+/// grain level round them.
+pub(in crate::dungeon) fn standing_wood(m: &mut Mesh) -> EngineResult<()> {
+    if m.face_count() > 0 {
+        weather::standing_wood().apply_scaled(m, 2.2)?;
+    }
+    Ok(())
+}
+
 /// A rope of `r` metres from `a` to `b` that hangs `slack` low in its middle.
 pub(in crate::dungeon) fn rope(m: &mut Mesh, a: Vec3, b: Vec3, slack: f32, r: f32) -> EngineResult<()> {
     let path: [(Vec3, f32); 7] = std::array::from_fn(|i| {

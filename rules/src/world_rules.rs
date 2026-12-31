@@ -665,6 +665,7 @@ pub struct Ai {
     pub flight: crate::fight::Flight,
     pub crew: crate::crew::CrewAi,
     pub nests: crate::crew::NestAi,
+    pub hangs: crate::crew::HangAi,
     pub note: String,
     pub aggro: Aggro,
     pub light: AiLight,
@@ -685,6 +686,7 @@ impl Ai {
         self.flight.validate()?;
         self.crew.validate()?;
         self.nests.validate()?;
+        self.hangs.validate()?;
         self.lunge.validate()
     }
 }

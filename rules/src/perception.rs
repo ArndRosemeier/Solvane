@@ -62,6 +62,8 @@ pub struct Bodies {
     pub families: BTreeMap<String, f32>,
     /// Creatures that hide while they stand still, and from how far they are noticed, m.
     pub lurkers: BTreeMap<String, f32>,
+    /// Whoever waits under a roof hides there, and is noticed from this far, m.
+    pub hanging: f32,
     /// An ordinary enemy is noticed at this many times the distance from
     /// which it would notice an unlit player, at the least.
     pub before_it_notices: f32,
@@ -96,6 +98,8 @@ pub struct Body<'a> {
     pub height_m: f32,
     /// Standing still and in no fight: the only time a lurker hides.
     pub still: bool,
+    /// It waits under a roof.
+    pub hangs: bool,
     /// Under the open sky by day.
     pub daylight: bool,
     /// From how far it would notice an unlit player ([`Rules::aggro_radius`]).
@@ -194,14 +198,20 @@ impl Rules {
 
     /// Whether `b` is in hiding now.
     pub fn lurks(&self, b: &Body) -> bool {
-        b.still && self.perception.bodies.lurkers.contains_key(b.creature)
+        self.lurks_from(b).is_some()
+    }
+
+    /// From how far ordinary eyes notice `b` where it hides now, m.
+    fn lurks_from(&self, b: &Body) -> Option<f32> {
+        let k = &self.perception.bodies;
+        if b.hangs { Some(k.hanging) } else { k.lurkers.get(b.creature).copied().filter(|_| b.still) }
     }
 
     /// From how far `eyes` notice an enemy in plain sight, m.
     pub fn body_apparent_m(&self, b: &Body, eyes: &Eyes) -> f32 {
         let k = &self.perception.bodies;
-        if let Some(m) = k.lurkers.get(b.creature).filter(|_| b.still) {
-            return self.apparent_m(*m, Apparent::Hiding, eyes);
+        if let Some(m) = self.lurks_from(b) {
+            return self.apparent_m(m, Apparent::Hiding, eyes);
         }
         let kind = k.families.get(b.family).copied().unwrap_or(1.0);
         let light = if b.daylight { k.daylight } else { 1.0 };
@@ -334,14 +344,14 @@ mod tests {
             assert!(sneak < unlit && unlit < day && day <= lit, "{rank:?}");
             for daylight in [false, true] {
                 let notices_unlit_m = if daylight { day } else { unlit };
-                let body = Body { creature: "", family: "ooze", height_m: 0.3, still: true, daylight, notices_unlit_m };
+                let body = Body { creature: "", family: "ooze", height_m: 0.3, still: true, daylight, notices_unlit_m, hangs: false };
                 let [low, high] = [c.low, c.high].map(|s| r.body_apparent_m(&body, &eyes(s)));
                 assert!(low > notices_unlit_m && high >= low, "{rank:?}");
                 println!("{rank:<10?} {day:5.1}  | {day:4.1} | {unlit:10.1} | {lit:8.1} | {sneak:13.1} | {low:.1} / {high:.1} (daylight {daylight})");
             }
         }
         // One that lies in wait may surprise, until it moves.
-        let lurker = |still| Body { creature: "willow_lurker", family: "crawler", height_m: 1.0, still, daylight: false, notices_unlit_m: 7.2 };
+        let lurker = |still| Body { creature: "willow_lurker", family: "crawler", height_m: 1.0, still, hangs: false, daylight: false, notices_unlit_m: 7.2 };
         assert!(r.body_apparent_m(&lurker(true), &eyes(c.low)) < 7.2);
         assert!(r.body_apparent_m(&lurker(false), &eyes(c.low)) > 7.2);
     }

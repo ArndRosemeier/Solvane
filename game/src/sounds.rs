@@ -498,6 +498,8 @@ pub struct SoundBook {
     pub portals: PortalSounds,
     /// Doors of dungeons, by what they are made of. Every look has a line.
     pub doors: BTreeMap<DoorLook, DoorSounds>,
+    /// What enemies come out of, by `mobs.json` `sources`.
+    pub sources: BTreeMap<String, SourceSounds>,
     /// World events, by the moment ([`crate::events`]).
     pub events: EventSounds,
     pub animals: AnimalSounds,
@@ -510,6 +512,14 @@ pub struct SoundBook {
 pub struct DoorSounds {
     pub gives: String,
     pub struck: String,
+}
+
+/// A nest, a grave or a loose wall before something comes out of it, and as it does.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceSounds {
+    pub stirs: String,
+    pub opens: String,
 }
 
 /// What a world event sounds like, and when.
@@ -697,15 +707,21 @@ impl SoundBook {
         v
     }
 
-    /// The sets of world events, portals and every door look, with their place in the file.
-    /// A look without a line is a problem.
-    fn placed_sets(&self, problems: &mut Vec<String>) -> Vec<(String, &String)> {
+    /// The sets of world events, portals, every door look and every source, with their place
+    /// in the file. A look or a source without a line is a problem.
+    fn placed_sets(&self, rules: &Rules, problems: &mut Vec<String>) -> Vec<(String, &String)> {
         let events = self.events.sets().into_iter().chain(self.portals.sets());
         let mut sets: Vec<(String, &String)> = events.map(|(place, set)| (place.to_owned(), set)).collect();
         for look in DoorLook::ALL {
             match self.doors.get(&look) {
                 Some(d) => sets.extend([(format!("doors.{look:?}.gives"), &d.gives), (format!("doors.{look:?}.struck"), &d.struck)]),
                 None => problems.push(format!("doors: no line for {look:?}")),
+            }
+        }
+        for id in rules.mobs.sources.kinds.keys() {
+            match self.sources.get(id) {
+                Some(s) => sets.extend([(format!("sources.{id}.stirs"), &s.stirs), (format!("sources.{id}.opens"), &s.opens)]),
+                None => problems.push(format!("sources: no line for {id}")),
             }
         }
         sets
@@ -920,7 +936,7 @@ impl SoundBook {
                 out.push(format!("ui.{k}: the game never asks for it"));
             }
         }
-        for (place, set) in self.placed_sets(&mut out) {
+        for (place, set) in self.placed_sets(rules, &mut out) {
             w!(place, set);
         }
         for look in ["ley", "grove"] {
@@ -1143,7 +1159,11 @@ impl SoundBook {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.far.as_ref().or(v.aggro.as_ref())?, *by).tuned(v.pitch))));
             }
-            Event::CrewSays { by, word: CrewWord::RunsHome } => {
+            Event::CrewSays { by, word: word @ (CrewWord::Stirs | CrewWord::Hatches) } => {
+                let of = cast.source(*by).and_then(|id| self.sources.get(&id));
+                out.extend(of.map(|s| Cue::at(if *word == CrewWord::Stirs { &s.stirs } else { &s.opens }, *by)));
+            }
+            Event::CrewSays { by, word: CrewWord::RunsHome | CrewWord::Drops | CrewWord::GetsUp } => {
                 let voice = cast.voice(*by).filter(|v| !v.player);
                 out.extend(voice.and_then(|v| Some(Cue::at(v.aggro.as_deref()?, *by).tuned(v.pitch))));
             }
@@ -1624,6 +1644,8 @@ pub trait Cast {
     fn max_hp(&self, unit: UnitId) -> f32;
     /// Are the two on different sides?
     fn foes(&self, a: UnitId, b: UnitId) -> bool;
+    /// Which of `mobs.json` `sources` it is, if it is one.
+    fn source(&self, unit: UnitId) -> Option<String>;
 }
 
 /// Where a cue sounds.
@@ -1751,6 +1773,10 @@ impl Cast for HostCast<'_> {
         let f = self.host.fight();
         let side = |u: UnitId| f.units().get(u).map(|u| u.side() == Side::Players);
         side(a) != side(b)
+    }
+
+    fn source(&self, unit: UnitId) -> Option<String> {
+        self.host.mob(unit).filter(|m| m.source).map(|m| m.creature.clone())
     }
 }
 
@@ -2986,6 +3012,10 @@ mod tests {
         }
         fn foes(&self, a: UnitId, b: UnitId) -> bool {
             (a <= KNIGHT) != (b <= KNIGHT)
+        }
+
+        fn source(&self, _: UnitId) -> Option<String> {
+            None
         }
     }
 

@@ -8,7 +8,7 @@ use super::super::super::machines::{brass, dyed_metal, facing, iron, Bench};
 use super::super::super::{Art, Exposure, Moment, Motion};
 use super::v;
 use crate::dungeon::landmarks::forms::{beam, boss, hoop, lathe, turned};
-use crate::dungeon::landmarks::hewn;
+use crate::dungeon::landmarks::hewn::{self, Face, Lode};
 use engine::ease::ease;
 use engine::prelude::*;
 use solvane_areas::noise::Rng;
@@ -143,96 +143,20 @@ struct Mine<'a> {
     at: Place,
 }
 
-/// A face of broken rock: it starts at `foot`, runs along `u` and up `w`
-/// and looks along `out`.
-struct Face {
-    foot: Vec3,
-    u: Vec3,
-    w: Vec3,
-    long: f32,
-    high: f32,
+/// The seams cross every face of the mine at one slant, so the eye follows
+/// them from the floor to the roof.
+fn lode_at(p: Vec3) -> Lode {
+    let bent = 0.9 * (p.y * 0.33 + p.x * 0.4).sin() + 0.5 * (p.z * 0.71).sin();
+    let across = ((p.z * 0.62 + p.y * 0.8 + p.x * 0.35 + bent) / 11.5).rem_euclid(1.);
+    match across {
+        a if a < 0.19 => Lode::Iron,
+        a if (0.52..0.63).contains(&a) => Lode::Gold,
+        _ => Lode::None,
+    }
 }
 
-/// Blocks jointed along one strike and tilted by one dip: some have fallen
-/// out, so the next ones stand proud.
 fn broken(b: &mut Bench, [rock, ore]: &mut [Mesh; 2], f: &Face, cell: f32, free: impl Fn(Vec3) -> bool) -> EngineResult<()> {
-    let rng = &mut b.rng;
-    let out = f.u.cross(f.w);
-    let rows = (f.high / (cell * 0.72)).ceil() as i32;
-    let cols = (f.long / cell).ceil() as i32;
-    for row in 0..=rows {
-        for col in 0..=cols {
-            let shift = if row % 2 == 0 { 0. } else { 0.5 };
-            let along = (col as f32 + shift + rng.range([-0.16, 0.16])) * cell;
-            let up = (row as f32 + rng.range([-0.12, 0.12])) * cell * 0.72;
-            let proud = rng.f32().powi(2) * cell * 0.62 - cell * 0.42;
-            let c = f.foot + f.u * along.min(f.long) + f.w * up.min(f.high) + out * proud;
-            let half = v(rng.range([0.52, 0.74]), rng.range([0.38, 0.56]), rng.range([0.5, 0.7])) * cell;
-            if !free(c) {
-                continue;
-            }
-            let dip = Quat::from_axis_angle(out, 0.24 + rng.range([-0.09, 0.09]))
-                * Quat::from_axis_angle(f.w, 0.3 + rng.range([-0.2, 0.2]))
-                * Quat::from_axis_angle(f.u, rng.range([-0.16, 0.1]));
-            let shade = rng.range([0.62, 1.]);
-            let axes = [dip * f.u, dip * f.w, dip * out];
-            let dress = hewn::Dress { chip_m: cell * 0.12, worn: 0.75 };
-            let lode = Lode::at(c);
-            let m = if matches!(lode, Lode::None) { &mut *rock } else { &mut *ore };
-            hewn::block(m, c, axes, half, lode.dye(shade), dress, rng)?;
-            if !matches!(lode, Lode::None) {
-                // Ore breaks small: lumps stand out of the seam at every slant.
-                for _ in 0..7 {
-                    let (s, t) = (rng.range([-0.85, 0.85]), rng.range([-0.85, 0.85]));
-                    let p = c + axes[2] * half.z * 0.96 + axes[0] * s * half.x + axes[1] * t * half.y;
-                    let turn = Quat::from_axis_angle(axes[2], rng.range([0., 3.])) * Quat::from_axis_angle(axes[0], rng.range([-0.7, 0.7]));
-                    let size = v(rng.range([0.1, 0.3]), rng.range([0.08, 0.22]), rng.range([0.08, 0.2])) * (cell / 1.5).min(1.);
-                    let dress = hewn::Dress { chip_m: size.min_element() * 0.5, worn: 1. };
-                    hewn::block(&mut *ore, p, axes.map(|a| turn * a), size, lode.dye(rng.range([0.75, 1.])), dress, rng)?;
-                }
-            }
-            if matches!(lode, Lode::Gold) {
-                // Crystals grow out of the seam, square as pyrite is.
-                for _ in 0..8 {
-                    let p = c + axes[2] * (half.z + 0.06) + axes[0] * rng.range([-0.8, 0.8]) * half.x + axes[1] * rng.range([-0.8, 0.8]) * half.y;
-                    let turn = Quat::from_rotation_y(rng.range([0., 3.])) * Quat::from_rotation_x(rng.range([0., 3.]));
-                    let size = Vec3::splat(rng.range([0.035, 0.12]));
-                    crate::dungeon::add_turned_box(&mut b.alloy, p, [Vec3::X, Vec3::Y, Vec3::Z].map(|a| turn * a), size, rgb(255, 200, 84))?;
-                }
-            }
-        }
-    }
-    Ok(())
-}
-
-/// What runs through the rock at a place. The seams cross every face of the
-/// mine at one slant, so the eye follows them from the floor to the roof.
-enum Lode {
-    None,
-    Iron,
-    Gold,
-}
-
-impl Lode {
-    fn at(p: Vec3) -> Self {
-        let bent = 0.9 * (p.y * 0.33 + p.x * 0.4).sin() + 0.5 * (p.z * 0.71).sin();
-        let across = ((p.z * 0.62 + p.y * 0.8 + p.x * 0.35 + bent) / 11.5).rem_euclid(1.);
-        match across {
-            a if a < 0.19 => Self::Iron,
-            a if (0.52..0.63).contains(&a) => Self::Gold,
-            _ => Self::None,
-        }
-    }
-
-    fn dye(&self, shade: f32) -> Color {
-        let [r, g, b] = match self {
-            Self::None => [255., 250., 246.],
-            Self::Iron => [255., 176., 150.],
-            Self::Gold => [255., 214., 120.],
-        }
-        .map(|c| (c * shade) as u8);
-        rgb(r, g, b)
-    }
+    hewn::broken(&mut b.rng, [rock, ore, &mut b.alloy], f, cell, free, lode_at)
 }
 
 /// Whether rock at `p` keeps a tunnel open.

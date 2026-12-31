@@ -105,6 +105,34 @@ impl NestAi {
     }
 }
 
+/// Whoever waits under a roof and drops (`ai.json` `hangs`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct HangAi {
+    /// The fall takes this long (s).
+    pub drops_s: f32,
+    /// Down on the floor it gathers itself for so long (s) before it strikes.
+    pub gathers_s: f32,
+    /// Home again, it rests this long (s) and climbs back up when nobody is within `clear_m`.
+    pub rests_s: f32,
+    pub clear_m: f32,
+    pub climbs_s: f32,
+    /// None lets go over a visitor whom so many fight already.
+    pub at_once: usize,
+    pub note: String,
+}
+
+impl HangAi {
+    pub(crate) fn validate(&self) -> Result<(), LoadError> {
+        let sizes = [self.drops_s, self.gathers_s, self.rests_s, self.clear_m, self.climbs_s];
+        if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.at_once > 0 {
+            Ok(())
+        } else {
+            Err(LoadError("ai.hangs needs positive values".into()))
+        }
+    }
+}
+
 /// What a crew remembers over a save. Its dead are with everybody else's, and where
 /// its pairs are follows from the clock.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]

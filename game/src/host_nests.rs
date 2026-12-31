@@ -1,8 +1,10 @@
 //! Nests, egg sacs and graves (`nests` in an encounters file, `encounters/crew.rs`; `ai.json`
 //! `nests` has the numbers). Each is a camp whose first mob is the thing itself: it stands
 //! there, does nothing and can be destroyed from near or far. The others are inside until a
-//! visitor comes close or makes a noise. Then they come out, a brood at a time, for as long
-//! as it stands and somebody is near.
+//! visitor comes close or makes a noise. Then it stirs for a few seconds, which one sees and
+//! hears, and they come out, a brood at a time, for as long as it stands and somebody is near.
+//! One that `breaks` (a loose wall) is gone when they have come through it, and until then
+//! it fills its place (`blocks`).
 //!
 //! Nothing of this is saved. When the camp sleeps or the game is loaded, whoever lives is
 //! inside again, and the dead stay dead like everybody else's.
@@ -10,11 +12,18 @@
 use super::perception::Quarry;
 use super::crew::CrewWord;
 use super::{Host, Mob, Pos, UnitId, TICK_HZ};
+use crate::space::TownCover;
+use engine::settlement::solids::SolidBox;
 use solvane_base::flat;
+use solvane_rules::data::SourceDef;
+use solvane_rules::fight::Cause;
 use std::collections::BTreeMap;
 
 /// How often a nest is looked at (ticks): twice a second.
 const LOOKS: u64 = TICK_HZ as u64 / 2;
+
+/// It is seen and heard to stir this often (s).
+const STRAINS_S: f32 = 1.0;
 
 /// One that is awake.
 #[derive(Default)]
@@ -23,10 +32,35 @@ struct Open {
     out: usize,
     /// The next may come from then on.
     next: f32,
+    stirs: Option<Stirs>,
+}
+
+/// The next brood is about to come out.
+#[derive(Clone, Copy)]
+struct Stirs {
+    since: f32,
+    strained: f32,
+    /// Whose noise woke it: they come out even if nobody is near.
+    woken_by: Option<UnitId>,
 }
 
 #[derive(Default)]
-pub(super) struct Nests(BTreeMap<usize, Open>);
+pub(super) struct Nests {
+    open: BTreeMap<usize, Open>,
+    /// Those that stand in the way, and where.
+    walls: TownCover,
+    walling: Vec<UnitId>,
+}
+
+impl Nests {
+    fn awake(&self, camp: usize) -> bool {
+        self.open.get(&camp).is_some_and(|o| o.out > 0 || o.stirs.is_some())
+    }
+
+    pub(super) fn walls(&self) -> &TownCover {
+        &self.walls
+    }
+}
 
 impl Host {
     /// Whether this slot of a nest is out: the thing itself at the density it is made for, and
@@ -34,14 +68,14 @@ impl Host {
     pub(super) fn nest_slot_out(&self, camp: usize, slot: usize) -> bool {
         let Some(part) = self.camps.get(camp).and_then(|c| c.nest.as_ref()) else { return true };
         let there = part.from <= self.crew_density() && !(slot == 0 && self.nest_empty(camp));
-        there && (slot == 0 || self.nests.0.get(&camp).is_some_and(|open| part.brood[slot - 1] < open.out))
+        there && (slot == 0 || self.nests.open.get(&camp).is_some_and(|open| part.brood[slot - 1] < open.out))
     }
 
     /// Somebody lay there and got up, or was struck down since: nothing is left to see.
     fn nest_empty(&self, camp: usize) -> bool {
         let c = &self.camps[camp];
         c.nest.as_ref().is_some_and(|n| n.gets_up)
-            && (self.nests.0.get(&camp).is_some_and(|o| o.out > 0) || self.dead_timers.contains_key(&(c.id.clone(), 1)))
+            && (self.nests.open.get(&camp).is_some_and(|o| o.out > 0) || self.dead_timers.contains_key(&(c.id.clone(), 1)))
     }
 
     /// The thing itself, while it stands.
@@ -61,7 +95,7 @@ impl Host {
             return;
         }
         let awake = &self.awake_camps;
-        self.nests.0.retain(|c, _| awake.contains(c));
+        self.nests.open.retain(|c, _| awake.contains(c));
         let nests: Vec<usize> = awake.iter().copied().filter(|c| self.camps[*c].nest.is_some()).collect();
         for camp in nests {
             let Some(thing) = self.nest_stands(camp) else { continue };
@@ -70,10 +104,77 @@ impl Host {
                 self.fight.disengage(unit);
                 self.fight.refill(unit);
             }
-            if let Some(foe) = self.near_nest(camp) {
+            let near = self.near_nest(camp);
+            if let Some(foe) = near {
                 self.nest_rises(camp, foe, now);
-                self.nest_hatches(camp, foe, now);
             }
+            self.nest_opens(camp, near, now);
+        }
+        self.nests_wall();
+    }
+
+    fn source(&self, thing: UnitId) -> Option<&SourceDef> {
+        self.rules.mobs.sources.kinds.get(&self.mobs.get(&thing)?.creature)
+    }
+
+    /// The next brood stirs, and comes out when that has lasted long enough. When everybody
+    /// has gone before, it calms down again.
+    fn nest_opens(&mut self, camp: usize, near: Option<UnitId>, now: f32) {
+        let Some(thing) = self.nest_stands(camp).map(|m| m.unit) else { return };
+        let Some(warns_s) = self.source(thing).map(|s| s.warns_s) else { return };
+        let stirs = self.nests.open.get(&camp).and_then(|o| o.stirs);
+        let woken_by = stirs.and_then(|s| s.woken_by).filter(|u| self.fight.unit(*u).alive());
+        let Some(foe) = near.or(woken_by) else {
+            if let Some(open) = self.nests.open.get_mut(&camp) {
+                open.stirs = None;
+            }
+            return;
+        };
+        match stirs {
+            Some(s) if now - s.since >= warns_s => self.nest_hatches(camp, thing, foe, now),
+            Some(s) if now - s.strained >= STRAINS_S => {
+                let open = self.nests.open.get_mut(&camp).expect("it stirs");
+                open.stirs = Some(Stirs { strained: now, ..s });
+                self.crew_says(thing, CrewWord::Strains);
+            }
+            Some(_) => {}
+            None => {
+                let due = self.nests.open.get(&camp).map_or(0., |o| o.next) - warns_s;
+                if now >= due && self.nest_next(camp).is_some() {
+                    self.nest_stirs(camp, thing, None, now);
+                }
+            }
+        }
+    }
+
+    fn nest_stirs(&mut self, camp: usize, thing: UnitId, woken_by: Option<UnitId>, now: f32) {
+        self.nests.open.entry(camp).or_default().stirs = Some(Stirs { since: now, strained: now, woken_by });
+        self.crew_says(thing, CrewWord::Stirs);
+    }
+
+    /// Where a thing that blocks its place stands, while it does.
+    fn nest_wall(&self, m: &Mob) -> Option<SolidBox> {
+        let [wide, high, deep] = self.rules.mobs.sources.kinds.get(&m.creature)?.blocks.filter(|_| m.source)?;
+        let stands = !m.gone() && self.fight.unit(m.unit).alive();
+        let [x, y, z] = m.home;
+        stands.then(|| SolidBox {
+            center: [x, y + high * 0.5, z].map(f64::from),
+            half: [wide, high, deep].map(|m| f64::from(m) * 0.5),
+            yaw_deg: f64::from(m.home_yaw),
+            pitch_deg: 0.0,
+        })
+    }
+
+    /// Everything of this kind that is awake: the game puts a body there (`nests_shown.rs`).
+    pub fn nest_walls(&self) -> impl Iterator<Item = (UnitId, SolidBox)> + '_ {
+        self.mobs.awake().iter().filter_map(|u| Some((*u, self.nest_wall(&self.mobs[u])?)))
+    }
+
+    /// Nobody walks through one either (`Host::into_gate`).
+    fn nests_wall(&mut self) {
+        let (now, boxes): (Vec<_>, Vec<_>) = self.nest_walls().unzip();
+        if now != self.nests.walling {
+            (self.nests.walling, self.nests.walls) = (now, TownCover::new(boxes));
         }
     }
 
@@ -81,7 +182,7 @@ impl Host {
     fn near_nest(&self, camp: usize) -> Option<UnitId> {
         let part = self.camps[camp].nest.as_ref()?;
         let thing = self.nest_stands(camp)?;
-        let awake = self.nests.0.get(&camp).is_some_and(|o| o.out > 0);
+        let awake = self.nests.awake(camp);
         // Whoever sneaks or is hidden comes nearer, just as with any enemy.
         let plain = |q: &Quarry| Quarry { sneaking: 0., stealth: 0., lit: false, ..*q };
         let quiet = |q: &Quarry| self.notice_radius(thing, &Quarry { lit: false, ..*q }) / self.notice_radius(thing, &plain(q)).max(0.1);
@@ -97,48 +198,49 @@ impl Host {
             .map(|(_, unit)| unit)
     }
 
-    /// The next brood comes out and goes for `foe`, if there is one and not too many are out.
-    fn nest_hatches(&mut self, camp: usize, foe: UnitId, now: f32) {
-        let ai = &self.rules.ai.nests;
-        let (every_s, at_once) = (ai.every_s, ai.at_once);
-        let Some(part) = self.camps[camp].nest.clone() else { return };
-        let broods = part.brood.last().map_or(0, |b| b + 1);
+    /// The next brood and the slots of those who are left of it, if there is one and not too
+    /// many are out.
+    fn nest_next(&self, camp: usize) -> Option<(usize, Vec<usize>)> {
+        let (camp_id, part) = (&self.camps[camp].id, self.camps[camp].nest.as_ref()?);
+        let from = self.nests.open.get(&camp).map_or(0, |o| o.out);
+        // The dead of an earlier visit stay dead.
+        let lives = |slot: usize| !self.dead_timers.contains_key(&(camp_id.clone(), slot)) && !self.slot_is_materialized(camp, slot);
+        let (next, slots) = (from..part.brood.last().map_or(0, |b| b + 1))
+            .map(|next| (next, (1..=part.brood.len()).filter(|s| part.brood[s - 1] == next && lives(*s)).collect::<Vec<_>>()))
+            .find(|(_, slots)| !slots.is_empty())?;
         let out = self.nest_brood(camp).filter(|m| self.fight.unit(m.unit).alive()).count();
-        let open = self.nests.0.entry(camp).or_default();
-        if now < open.next {
-            return;
+        (out == 0 || out + slots.len() <= self.rules.ai.nests.at_once).then_some((next, slots))
+    }
+
+    /// They come out and go for `foe`. A thing that breaks does so now.
+    fn nest_hatches(&mut self, camp: usize, thing: UnitId, foe: UnitId, now: f32) {
+        let every_s = self.rules.ai.nests.every_s;
+        let next = self.nest_next(camp);
+        let open = self.nests.open.entry(camp).or_default();
+        open.stirs = None;
+        let Some((brood, slots)) = next else { return };
+        (open.out, open.next) = (brood + 1, now + every_s);
+        // Whoever lay there was the thing itself.
+        let gets_up = self.camps[camp].nest.as_ref().is_some_and(|n| n.gets_up).then(|| self.rules.ai.nests.gets_up.clone());
+        let breaks = self.source(thing).is_some_and(|s| s.breaks);
+        if gets_up.is_some() {
+            self.dematerialize_unit(camp, thing, false);
+        } else {
+            self.crew_says(thing, CrewWord::Hatches);
         }
-        while self.nests.0[&camp].out < broods {
-            let next = self.nests.0[&camp].out;
-            let id = self.camps[camp].id.clone();
-            // The dead of an earlier visit stay dead.
-            let lives = |h: &Self, slot: usize| !h.dead_timers.contains_key(&(id.clone(), slot)) && !h.slot_is_materialized(camp, slot);
-            let slots: Vec<usize> = (1..=part.brood.len()).filter(|s| part.brood[s - 1] == next && lives(self, *s)).collect();
-            if !slots.is_empty() && out + slots.len() > at_once {
-                return;
-            }
-            let open = self.nests.0.get_mut(&camp).expect("opened above");
-            (open.out, open.next) = (next + 1, now + every_s);
-            if slots.is_empty() {
-                continue;
-            }
-            let thing = self.nest_stands(camp).map(|m| m.unit);
-            if let Some(thing) = thing.filter(|_| part.gets_up) {
-                self.dematerialize_unit(camp, thing, false);
-            }
-            for slot in slots {
-                if let Some(unit) = self.materialize_slot(camp, slot) {
-                    self.fight.aggro(unit, foe);
-                    if part.gets_up {
-                        self.fight.give_status(unit, &self.rules.ai.nests.gets_up.clone());
-                        self.crew_says(unit, CrewWord::GetsUp);
-                    }
+        for slot in slots {
+            if let Some(unit) = self.materialize_slot(camp, slot) {
+                self.fight.aggro(unit, foe);
+                if let Some(moment) = &gets_up {
+                    self.fight.give_status(unit, moment);
+                    self.crew_says(unit, CrewWord::GetsUp);
                 }
             }
-            if let Some(thing) = thing.filter(|_| !part.gets_up) {
-                self.crew_says(thing, CrewWord::Hatches);
-            }
-            return;
+        }
+        if breaks {
+            let all = self.fight.unit(thing).hp() + 1.0;
+            self.fight.harm(thing, all, Cause::Status("breaks_open".into()));
+            self.drain_fight();
         }
     }
 
@@ -161,13 +263,14 @@ impl Host {
     pub(super) fn nests_hear(&mut self, at: Pos, foe: UnitId) -> bool {
         let earshot = self.rules.ai.social.earshot;
         let hears = |c: &usize| {
-            let sleeps = self.nests.0.get(c).is_none_or(|o| o.out == 0);
-            self.camps[*c].nest.is_some() && sleeps && self.nest_stands(*c).is_some_and(|m| super::sleep::camp_dist(at, m.feet, true) <= earshot)
+            self.camps[*c].nest.is_some() && !self.nests.awake(*c) && self.nest_stands(*c).is_some_and(|m| super::sleep::camp_dist(at, m.feet, true) <= earshot)
         };
         let heard: Vec<usize> = self.awake_camps.iter().copied().filter(hears).collect();
         let now = self.time_s();
-        for camp in &heard {
-            self.nest_hatches(*camp, foe, now);
+        for &camp in &heard {
+            if let (Some(thing), Some(_)) = (self.nest_stands(camp).map(|m| m.unit), self.nest_next(camp)) {
+                self.nest_stirs(camp, thing, Some(foe), now);
+            }
         }
         !heard.is_empty()
     }

@@ -42,11 +42,9 @@ fn starter_hollows_are_accessible_on_the_live_land() {
         let Some(h) = w.hollow() else { continue };
         themes.insert(&h.theme);
         let camps = book.dungeon_camps(w, &rules, &looks).unwrap();
-        // A cave that was reworked has its own number of groups, and its lord is always there.
-        if camps.iter().all(|c| c.nest.is_none()) {
-            assert!((2..=6).contains(&camps.len()));
-            assert_eq!(camps.iter().filter(|c| !c.named.is_empty()).count(), 1);
-        }
+        assert!((2..=24).contains(&camps.len()), "{}: {} camps", w.id(), camps.len());
+        // One rare guest at most: a reworked cave has its master at home for good.
+        assert!(camps.iter().filter(|c| !c.named.is_empty()).count() <= 1, "{}", w.id());
         for camp in &camps {
             for m in &camp.mobs {
                 let x = camp.at[0] + m.at[0];
@@ -59,7 +57,6 @@ fn starter_hollows_are_accessible_on_the_live_land() {
         let opts = solvane_game::dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), w)
             .unwrap();
         let [x, y, z] = w.file().site.yard.at;
-        let [s, c] = flat::toward(h.yaw_deg);
         println!(
             "{} {x},{y},{z} {} props {}",
             w.id(),
@@ -70,16 +67,19 @@ fn starter_hollows_are_accessible_on_the_live_land() {
         if !faults.is_empty() {
             bad.push(format!("{} {faults:?}", w.id()));
         }
-        let mut last = None;
-        for i in -28..=4 {
-            let (a, b) = (x + i as f32 * s, z + i as f32 * c);
-            let floor = map.height(a, b);
-            assert!(map.water_level(a, b).is_none());
-            if let Some(prev) = last {
-                let diff: f32 = floor - prev;
-                assert!(diff.abs() < 0.58, "{} at {i} approach step {diff}", w.id());
+        for mouth in w.mouths() {
+            let ([x, _, z], [s, c]) = (mouth.at, mouth.axis);
+            let mut last = None;
+            for i in -28..=4 {
+                let (a, b) = (x + i as f32 * s, z + i as f32 * c);
+                let floor = map.height(a, b);
+                assert!(map.water_level(a, b).is_none());
+                if let Some(prev) = last {
+                    let diff: f32 = floor - prev;
+                    assert!(diff.abs() < 0.58, "{} at {i} approach step {diff}", mouth.id);
+                }
+                last = Some(floor);
             }
-            last = Some(floor);
         }
         for d in &w.file().pieces {
             let PieceKind::Tunnel { points, .. } = &d.kind else {

@@ -18,7 +18,7 @@ const MOON_S: f32 = 74.;
 
 fn red() -> [Color; 2] {
     // The stone is redder than the hall's own rock, so it is cooled down to it.
-    [rgb(178, 212, 214), rgb(154, 184, 188)]
+    [rgb(208, 226, 224), rgb(182, 196, 196)]
 }
 fn brass() -> Color {
     rgb(196, 142, 74)
