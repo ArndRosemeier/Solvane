@@ -307,14 +307,26 @@ mod tests {
             };
             match &spec.opens {
                 DoorOpens::Hand { from, .. } | DoorOpens::Mimic { from } => {
-                    let good = if *from == Some(DoorSide::Behind) { -1.4 } else { 1.4 };
-                    assert!(from.is_none() || !knock(-good), "{} opens from the wrong side", f.id);
+                    // Barred, it opens at once from where the bar lies.
+                    let barred = spec.bar.as_ref().filter(|b| b.down).map(|b| b.side);
+                    let side = from.or(barred);
+                    let good = if side == Some(DoorSide::Behind) { -1.4 } else { 1.4 };
+                    assert!(side.is_none() || !knock(-good), "{} opens from the wrong side", f.id);
                     for n in 1..=spec.blows() {
                         assert_eq!(knock(good), n == spec.blows(), "{} at blow {n}", f.id);
                     }
                 }
                 DoorOpens::Key { source, .. } => {
-                    assert!(!knock(1.4) && !knock(-1.4), "{} was never locked", f.id);
+                    // From where the bar is laid a lock turns without a key.
+                    let within = spec.bar.as_ref().map(|b| if b.side == DoorSide::Behind { -1.4 } else { 1.4 });
+                    for out in [1.4, -1.4].into_iter().filter(|o| Some(*o) != within) {
+                        assert!(!knock(out), "{} was never locked", f.id);
+                    }
+                    if let Some(out) = within {
+                        assert!(knock(out), "{} shuts somebody in", f.id);
+                        assert!(!spec.carried_by.is_empty() || warrens[*i].fittings.drops.iter().any(|(_, key, _)| key == source), "nobody has {source}");
+                        continue;
+                    }
                     let lever = warrens[*i].fixtures().find(|x| &x.id == source);
                     if let Some(lever) = lever {
                         h.put_player(who, [lever.at[0], lever.at[1], lever.at[2] + 1.], 0.);
@@ -326,7 +338,8 @@ mod tests {
                         }
                         assert!(h.mechanism_open(&f.id), "{source} does not open {}", f.id);
                     } else {
-                        assert!(warrens[*i].fittings.drops.iter().any(|(_, key, _)| key == source), "nobody drops {source}");
+                        let dropped = warrens[*i].fittings.drops.iter().any(|(_, key, _)| key == source);
+                        assert!(dropped || !spec.carried_by.is_empty(), "nobody drops {source}");
                     }
                 }
                 DoorOpens::Boss => {
@@ -383,7 +396,15 @@ mod tests {
                 }
                 for by in door["carried_by"].as_array().into_iter().flatten() {
                     let slot = by["mob"].as_u64().unwrap_or(0) as usize;
-                    let there = camps().any(|c| c["id"] == by["camp"] && c["mobs"].as_array().is_some_and(|m| slot < m.len()));
+                    let has = |mobs: &serde_json::Value| mobs.as_array().is_some_and(|m| slot < m.len());
+                    // A crew's people are the camps `<crew>` (at home) and `<crew>_<pair>`.
+                    let of_crew = |c: &serde_json::Value| {
+                        let (id, camp) = (c["id"].as_str().unwrap(), by["camp"].as_str().unwrap());
+                        let pairs = c["pairs"].as_array().into_iter().flatten();
+                        camp == id && has(&c["home"]["mobs"])
+                            || pairs.into_iter().any(|p| camp == format!("{id}_{}", p["id"].as_str().unwrap()) && has(&p["mobs"]))
+                    };
+                    let there = camps().any(|c| c["id"] == by["camp"] && has(&c["mobs"])) || crews().any(of_crew);
                     assert!(there, "{site}: nobody is there to carry the key of {}: {by}", door["id"]);
                 }
                 let posing = camps().filter(|c| c["poses_as"] == door["id"]).count();

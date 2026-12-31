@@ -12,6 +12,7 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
+mod ash_vault;
 mod ash_well;
 mod barrow_hill;
 mod croc;
@@ -20,6 +21,7 @@ mod griffin_shelf;
 mod blocks;
 pub(super) mod briar;
 mod clock;
+mod cooper_den;
 pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
@@ -33,6 +35,7 @@ mod drowned;
 mod graves;
 mod lairs;
 pub(super) mod melt;
+mod low_shift;
 mod mill_race;
 mod quarry;
 mod relics;
@@ -48,6 +51,7 @@ mod veil;
 pub(super) mod thane;
 mod water_clock;
 mod sea_cliff;
+mod briarjaw;
 mod split_tooth;
 mod wild;
 mod works;
@@ -270,6 +274,10 @@ pub enum EntranceStyle {
     Spring,
     /// The first well of Grom-Vash ([`ash_well`]).
     AshWell,
+    /// The broken star clock ([`ash_vault`]).
+    AshVault,
+    /// The hall of the Ironspine Gate is the entrance; rails lead in ([`low_shift`]).
+    LowShift,
     /// The burned mill ([`mill_race`]).
     Mill,
     /// The houses of bog oak ([`barrow_hill`]).
@@ -280,6 +288,8 @@ pub enum EntranceStyle {
     Ravine,
     /// The spiders’ caves under the forest ([`silkroot`]).
     Silkroot,
+    /// The wolves’ den under the briar ([`briarjaw`]).
+    WolfDen,
     /// The griffins’ ledges ([`griffin_shelf`]).
     GriffinShelf,
     /// The hulls under the Mist Ferry ([`ferry`]).
@@ -343,6 +353,8 @@ pub(super) fn built(
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
+        EntranceStyle::AshVault => art = ash_vault::prepare(works::Works::new(w, "red_sandstone", 3., batches, lamps, solids))?,
+        EntranceStyle::LowShift => art = low_shift::prepare(works::Works::new(w, "basalt_face", 3.6, batches, lamps, solids))?,
         EntranceStyle::Mill => {
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
@@ -350,10 +362,14 @@ pub(super) fn built(
         EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
         EntranceStyle::Silkroot => art = silkroot::prepare(works::Works::new(w, "bedded_limestone", 4., batches, lamps, solids))?,
+        EntranceStyle::WolfDen => art = briarjaw::prepare(works::Works::new(w, "earth_wall", 4., batches, lamps, solids))?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
         EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
+        EntranceStyle::Sluice if w.id() == super::underways::ID => {
+            art = cooper_den::prepare(works::Works::new(w, "sewer_brick", 3., batches, lamps, solids))?
+        }
         EntranceStyle::Processional
         | EntranceStyle::Root
         | EntranceStyle::Sluice
@@ -428,11 +444,14 @@ pub(super) fn prepare(
             | EntranceStyle::Roost
             | EntranceStyle::Spring
             | EntranceStyle::AshWell
+            | EntranceStyle::AshVault
+            | EntranceStyle::LowShift
             | EntranceStyle::Mill
             | EntranceStyle::Barrow
             | EntranceStyle::RoostCliff
             | EntranceStyle::Ravine
             | EntranceStyle::Silkroot
+            | EntranceStyle::WolfDen
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide

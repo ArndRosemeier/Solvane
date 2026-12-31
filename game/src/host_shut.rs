@@ -48,7 +48,7 @@ impl Host {
     }
 
     pub(super) fn into_gate(&self, a: Pos, b: Pos) -> bool {
-        self.mechanisms.into_gate(a, b)
+        self.mechanisms.into_gate(a, b) || steps_into(self.nests.walls(), a, b)
     }
 
     /// `order` of the mob `unit`, but for a step or a slip through a shut door.

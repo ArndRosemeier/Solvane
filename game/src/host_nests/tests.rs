@@ -41,6 +41,11 @@ fn wait(h: &mut Host, s: f32) {
     run(h, 0.6);
 }
 
+/// It has stirred long enough.
+fn warned(h: &mut Host) {
+    run(h, 4.2);
+}
+
 /// The slots of the nest that stand, the thing itself first.
 fn up(h: &Host) -> Vec<usize> {
     let c = h.camp_ids["sac"];
@@ -66,7 +71,7 @@ fn it_opens_for_whoever_comes_near_and_never_sends_more_than_three() {
     wait(&mut h, 60.);
     assert_eq!(up(&h), [0], "nobody is near");
     h.put_player(who, [5., 0., 0.], 0.);
-    run(&mut h, 0.6);
+    warned(&mut h);
     assert_eq!(up(&h), [0, 1, 2]);
     let foe = h.player(who).unwrap().unit;
     assert!([1, 2].iter().all(|s| h.fight.unit(unit(&h, *s)).target() == Some(foe)));
@@ -75,6 +80,7 @@ fn it_opens_for_whoever_comes_near_and_never_sends_more_than_three() {
     assert_eq!(up(&h), [0, 1, 2], "two more would be four");
     slay(&mut h, &[1, 2]);
     wait(&mut h, 30.);
+    warned(&mut h);
     assert_eq!(up(&h), [0, 3, 4]);
     slay(&mut h, &[3, 4]);
     wait(&mut h, 60.);
@@ -111,7 +117,9 @@ fn density_decides_whether_it_is_there_and_a_noise_wakes_it() {
     assert_eq!(up(&h), [0]);
     let foe = h.player(who).unwrap().unit;
     assert!(h.raise_alarm([15., 0., 0.], foe));
-    run(&mut h, 0.1);
+    run(&mut h, 0.6);
+    assert_eq!(up(&h), [0], "it warns first");
+    warned(&mut h);
     assert_eq!(up(&h), [0, 1, 2]);
     assert!(!h.raise_alarm([300., 0., 0.], foe));
 }
@@ -121,13 +129,20 @@ fn the_dead_rise_once_as_long_as_their_bones_are_whole() {
     let bones = nest(serde_json::json!({"source": "bone_heap", "rises": true}));
     let (mut h, who) = cave(Population::Low, &bones);
     h.put_player(who, [5., 0., 0.], 0.);
-    run(&mut h, 0.6);
+    warned(&mut h);
     slay(&mut h, &[1]);
     let first = unit(&h, 1);
-    wait(&mut h, solvane_rules::test_rules().ai.nests.rises_s);
-    assert!(h.fight.unit(first).alive() && h.mobs[&first].dead_since.is_none());
+    h.tick += (solvane_rules::test_rules().ai.nests.rises_s * TICK_HZ) as u64;
+    // Looked at in the tick in which it gets up: it mends a little with every second.
+    let up_at = (0..TICK_HZ as usize).find(|_| {
+        h.tick();
+        h.fight.unit(first).alive()
+    });
+    assert!(up_at.is_some(), "it never got up");
     let half = h.fight.max_hp(first) * h.rules.ai.nests.rises_health;
     assert!((h.fight.unit(first).hp() - half).abs() < 1.0 + half * 0.1);
+    run(&mut h, 0.1);
+    assert!(h.mobs[&first].dead_since.is_none());
     slay(&mut h, &[1]);
     wait(&mut h, solvane_rules::test_rules().ai.nests.rises_s);
     assert!(!h.fight.unit(first).alive(), "only once");
@@ -142,7 +157,7 @@ fn a_save_keeps_the_dead_and_the_others_are_inside_again() {
     let n = nest(serde_json::json!({}));
     let (mut h, who) = cave(Population::Low, &n);
     h.put_player(who, [5., 0., 0.], 0.);
-    run(&mut h, 0.6);
+    warned(&mut h);
     slay(&mut h, &[1]);
     let save = h.world_save(solvane_rules::save::WorldSave::new("w", "w", 0), 0., 0, "t");
     let mut again = Host::new(solvane_rules::test_rules(), OpenGround, "Cave", vec![]);
@@ -152,7 +167,7 @@ fn a_save_keeps_the_dead_and_the_others_are_inside_again() {
     run(&mut again, 1.0);
     assert_eq!(up(&again), [0]);
     again.put_player(who, [5., 0., 0.], 0.);
-    run(&mut again, 0.6);
+    warned(&mut again);
     assert_eq!(up(&again), [0, 2], "one of the first two is dead");
 }
 
@@ -166,10 +181,84 @@ fn a_guest_sees_what_comes_out() {
     let sac = unit(&h, 0);
     assert!(guest.mobs[&sac].source && guest.mobs[&sac].name == "Egg sac");
     h.put_player(who, [5., 0., 0.], 0.);
-    run(&mut h, 0.6);
+    warned(&mut h);
     let events = h.take_net_events();
     guest.apply_tick(&net.tick(&h, &events, 0.), who).unwrap();
     let out = [1, 2].map(|s| unit(&h, s));
     assert!(out.iter().all(|u| guest.mobs.get(u).is_some_and(|m| !m.gone())));
     assert!(guest.take_events().iter().any(|e| matches!(e.event, Event::CrewSays { by, word: CrewWord::Hatches } if by == sac)));
+}
+
+#[test]
+fn who_lies_there_gets_up_in_its_place_and_lies_down_again_when_nobody_is_left() {
+    let lies = serde_json::json!({"source": "ash_sleeper", "gets_up": true, "broods": [[{"creature": "redjaw_scout", "level": 5}]]});
+    let (mut h, who) = cave(Population::Low, &nest(lies.clone()));
+    assert_eq!(up(&h), [0]);
+    h.put_player(who, [5., 0., 0.], 0.);
+    run(&mut h, 1.0);
+    assert_eq!(up(&h), [0], "it stirs first");
+    run(&mut h, 1.8);
+    assert_eq!(up(&h), [1], "nothing is left of what lay there");
+    assert!(h.fight.has_tag(unit(&h, 1), "stun"), "it needs a moment to get up");
+    run(&mut h, 2.);
+    assert!(!h.fight.has_tag(unit(&h, 1), "stun"));
+    // Struck down where it lies, it never gets up.
+    let (mut h, who) = cave(Population::Low, &nest(lies));
+    slay(&mut h, &[0]);
+    h.put_player(who, [5., 0., 0.], 0.);
+    warned(&mut h);
+    assert_eq!(up(&h), [] as [usize; 0]);
+}
+
+fn words(h: &mut Host) -> Vec<CrewWord> {
+    h.take_events().iter().filter_map(|e| match e.event { Event::CrewSays { word, .. } => Some(word), _ => None }).collect()
+}
+
+#[test]
+fn it_warns_and_calms_down_when_everybody_leaves() {
+    let (mut h, who) = cave(Population::Low, &nest(serde_json::json!({})));
+    h.take_events();
+    h.put_player(who, [5., 0., 0.], 0.);
+    run(&mut h, 2.0);
+    let said = words(&mut h);
+    assert!(up(&h) == [0] && said[0] == CrewWord::Stirs && said[1..] == [CrewWord::Strains], "{said:?}");
+    // Three times as far as what woke it is still near.
+    h.put_player(who, [15., 0., 0.], 0.);
+    run(&mut h, 0.6);
+    h.put_player(who, [25., 0., 0.], 0.);
+    warned(&mut h);
+    assert_eq!(up(&h), [0]);
+    h.take_events();
+    h.put_player(who, [5., 0., 0.], 0.);
+    run(&mut h, 1.0);
+    assert_eq!(words(&mut h)[0], CrewWord::Stirs, "it begins anew");
+    slay(&mut h, &[0]);
+    warned(&mut h);
+    assert_eq!(up(&h), [0; 0], "destroyed in time, nobody comes out");
+}
+
+fn wall() -> Nest {
+    nest(serde_json::json!({"source": "loose_wall", "broods": [[{"creature": "redjaw_scout", "level": 5, "at": [0, -2]}]]}))
+}
+
+#[test]
+fn a_loose_wall_shuts_the_way_until_something_breaks_through() {
+    let (mut h, who) = cave(Population::Low, &wall());
+    let (before, behind, beside) = ([0., 0., 1.5], [0., 0., -1.5], [4., 0., 1.5]);
+    assert!(h.into_gate(before, behind) && !h.into_gate(beside, [4., 0., -1.5]));
+    assert_eq!(h.nest_walls().count(), 1);
+    h.put_player(who, [0., 0., 5.], 0.);
+    warned(&mut h);
+    run(&mut h, 0.6);
+    assert_eq!(up(&h), [1], "it is broken, and what broke it is out");
+    assert!(!h.into_gate(before, behind) && h.nest_walls().count() == 0);
+}
+
+#[test]
+fn a_source_that_breaks_has_one_small_brood() {
+    let rules = solvane_rules::test_rules();
+    let source = &rules.mobs.sources.kinds["loose_wall"];
+    let part = |n: Nest| n.camp().unwrap().nest.unwrap();
+    assert!(part(wall()).check("sac", source).is_ok());
+    assert!(part(nest(serde_json::json!({}))).check("sac", source).is_err());
 }

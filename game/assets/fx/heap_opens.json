@@ -1,0 +1,8 @@
+{
+  "name": "A heap opens",
+  "power_size": 0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.4, 0], "delay": 0, "duration": 0.3, "kind": "particles", "silhouette": "puff", "color": "#a89a86", "end_color": "#8e8272", "size": 0.3, "lifetime": 1.5, "rate": 30, "burst": 14, "alpha": [0.42, 0], "lit": 0.85, "velocity": [0, 0.6, 0], "jitter": [0.9, 0.4, 0.9], "turbulence": 0.5, "spread": [0.5, 0.2, 0.5], "size_over_life": "expand"},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.4, 0], "delay": 0, "duration": 0.12, "kind": "particles", "silhouette": "chunk", "color": "#b0a28a", "end_color": "#6d614d", "size": 0.06, "lifetime": 0.8, "rate": 20, "burst": 16, "lit": 0.85, "spin": 6, "velocity": [0, 2.6, 0], "jitter": [1.4, 0.9, 1.4], "acceleration": [0, -9.8, 0], "spread": [0.45, 0.15, 0.45], "size_variation": 0.7}
+  ]
+}

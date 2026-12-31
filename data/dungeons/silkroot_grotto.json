@@ -951,6 +951,13 @@
    "lining": "bell_stone"
   }
  ],
+ "note": "A brood of spiders nests among the roots of the forest. One mouth; a hidden way that silk cutters from Oakhaven dug goes round the ambush.",
+ "entrances": [
+  {
+   "tunnel": "mouth",
+   "name": "Silkroot Grotto"
+  }
+ ],
  "fittings": [
   {
    "kind": "secret",
