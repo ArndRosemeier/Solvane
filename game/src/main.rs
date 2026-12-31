@@ -1305,6 +1305,7 @@ fn watch_camp(
         starter: false,
         window: None,
         poses_as: None,
+        beat: None,
         watch: Some(TownWatch {
             centre: [w.centre[0] as f32, w.centre[1] as f32],
             radius: w.radius as f32,

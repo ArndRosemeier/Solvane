@@ -8,7 +8,6 @@
 //! a faction are team 0 and attack players as they always did.
 
 use super::{Event, Host, Mob, PlayerId};
-use crate::encounters::TownWatch;
 use solvane_base::flat;
 use solvane_rules::society::Guards;
 use solvane_rules::world_rules::LifeAct;
@@ -272,8 +271,8 @@ impl Host {
         t
     }
 
-    /// A town's watch (camps with a [`TownWatch`]) turns on every foe that
-    /// comes into its town and that a guard sees within `watch_sight`: a
+    /// A town's watch (camps with a `TownWatch`) turns on every foe that
+    /// comes into its town, road guards on every one near their road, and that a guard sees within `watch_sight`: a
     /// monster, a mob of an enemy faction. Wild animals (the game moves
     /// them) are let be.
     pub(super) fn watch_notice(&mut self) {
@@ -304,20 +303,20 @@ impl Host {
                 LifeAct::Idle
             };
         }
-        let guards: Vec<(UnitId, [f32; 3], TownWatch)> = self
+        let guards: Vec<(UnitId, [f32; 3], usize)> = self
             .mobs.awake()
             .iter()
             .filter_map(|u| {
                 let m = self.mobs.get(u)?;
-                let w = self.camps.get(m.camp)?.watch?;
+                self.camps.get(m.camp).filter(|c| c.is_watch())?;
                 let fu = self.fight.unit(m.unit);
                 (fu.alive() && !fu.engaged() && !fu.charmed() && !m.returning && !m.gone())
-                    .then_some((m.unit, m.feet, w))
+                    .then_some((m.unit, m.feet, m.camp))
             })
             .collect();
         let mut pulls = vec![];
-        for (g, at, w) in guards {
-            let inside = |p: [f32; 3]| flat::dist(p, w.centre) <= w.radius;
+        for (g, at, camp) in guards {
+            let inside = |p: [f32; 3]| self.camps[camp].keeps(p);
             let foe = self
                 .mobs.awake()
                 .iter()
@@ -493,6 +492,7 @@ impl Host {
 #[cfg(test)]
 mod tests {
     use super::super::{Intent, Motion, OpenGround, TICK_HZ};
+    use crate::encounters::TownWatch;
     use super::*;
     use solvane_rules::society::FactionEvent;
     
@@ -764,6 +764,7 @@ mod tests {
             starter: false,
             window: None,
             poses_as: None,
+            beat: None,
             watch: Some(TownWatch {
                 centre: [0.0, 0.0],
                 radius: 60.0,
