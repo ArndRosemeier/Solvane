@@ -54,7 +54,11 @@
     {"id": "uw_works_hand", "name": "Boiler hand", "family": "construct", "trade": "stamper", "levels": [8, 12], "rank": "standard", "where": ["underways"], "note": "Works hand of the Rustworks: a boiler on two legs with a hammer. Its orders are to keep out whoever has no tag, and nobody has had one for sixty years."},
     {"id": "uw_lamp_crab", "name": "Lamp crab", "family": "crawler", "levels": [12, 16], "rank": "minion", "where": ["underways"]},
     {"id": "uw_roof_sentry", "name": "Inverted sentry", "family": "construct", "levels": [15, 19], "rank": "standard", "where": ["underways"]},
-    {"id": "uw_toll_clerk", "name": "Bone toll clerk", "family": "skeleton", "levels": [18, 23], "rank": "standard", "where": ["underways"], "note": "Still collecting for a city that has been under water for centuries."},
+    {"id": "uw_bridge_guard", "name": "Drowned bridge guard", "family": "skeleton", "trade": "shield_bearer", "levels": [19, 23], "rank": "standard", "where": ["underways"], "seabed": true, "note": "Holds one of the city’s bridges for a toll that nobody has paid for eight centuries. Keeps the others of its post alive."},
+    {"id": "uw_bridge_bowman", "name": "Drowned bridge bowman", "family": "skeleton", "trade": "archer", "levels": [19, 23], "rank": "standard", "where": ["underways"], "seabed": true, "note": "Shoots across the canal at whoever will not pay. Out of its sight, down on the quay, it can do nothing."},
+    {"id": "uw_bridge_chaplain", "name": "Drowned bridge chaplain", "family": "skeleton", "trade": "grave_caller", "levels": [20, 23], "rank": "standard", "where": ["underways"], "seabed": true, "note": "Blessed the ships from the toll bridge. Now it blesses whoever falls beside it, and they get up."},
+    {"id": "uw_quay_watch", "name": "Drowned watchman", "family": "skeleton", "levels": [18, 21], "rank": "standard", "where": ["underways"], "seabed": true, "note": "The flood watch of the quays. It was told to stand at high water, so at low water it lies down."},
+    {"id": "uw_toll_clerk", "name": "Bone toll clerk", "family": "skeleton", "trade": "dunner", "levels": [18, 23], "rank": "standard", "where": ["underways"], "note": "Still collecting for a city that has been under water for centuries."},
     {"id": "uw_toll_runner", "name": "Knuckles, the Bone Toll Runner", "family": "skeleton", "levels": [18, 23], "rank": "standard", "where": ["underways"]},
     {"id": "uw_relief_valve", "name": "Walking relief valve", "family": "construct", "levels": [22, 26], "rank": "standard", "where": ["underways"]},
     {

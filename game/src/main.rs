@@ -2560,7 +2560,7 @@ fn prepare_play(
         items_check, items_demo, keep_plan, keep_walk, kills, kit, known, land_gap_told,
         backstage: Some(backstage), site_work: true, landscape, last_feet, last_fight, lens_on, levels_gained, library, light,
         lights_ab, local_friend, loot_click, make, map_id, map_shot, map_towns, map_ui,
-        memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, noticing: Default::default(), roof_threads: Default::default(), lamps_low: Default::default(), dark_light: Default::default(), moons,
+        memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, noticing: Default::default(), roof_threads: Default::default(), lamps_low: Default::default(), dark_light: Default::default(), canals: Default::default(), moons,
         most_looking, moved_m, my_hall, my_name, my_unit, numbers, numbers_seen, on_from_door_m,
         options, other_drawn, others, outdoor_shadows, outfit_looks, over, overland, party_ui, passage_demo,
         patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, paused, peer,

@@ -261,6 +261,7 @@ pub(super) struct PlayLoop {
     pub(super) roof_threads: bodies::hangs::Threads,
     pub(super) lamps_low: bodies::lamps_low::LampsLow,
     pub(super) dark_light: solvane_game::dungeon::dark_light::DarkLight,
+    pub(super) canals: solvane_game::dungeon::high_water::Canals,
     pub(super) mob_gap_told: bool,
     pub(super) mob_states_seen: BTreeSet<String>,
     pub(super) noticing: solvane_game::noticing::Noticing,
@@ -2188,6 +2189,7 @@ impl PlayLoop {
         }
         let place = carved_at.map(|i| (&*self.continent.dungeons[i], feet));
         self.dark_light.update(world, place, self.host.time_s(), dt)?;
+        self.canals.update(world, carved_at.map(|i| &self.continent.dungeons[i]), self.host.time_s())?;
         // Its light and air away from the fires. Seen from outside, a mouth
         // keeps what it had; a cave that is no dungeon has none.
         let gloom = match carved_at {

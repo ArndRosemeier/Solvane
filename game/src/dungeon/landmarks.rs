@@ -18,6 +18,7 @@ mod barrow_hill;
 mod bel_khaz;
 pub(crate) mod below_market;
 pub(crate) mod blackwater;
+pub(crate) mod canals;
 mod croc;
 mod ember;
 mod ferry;
