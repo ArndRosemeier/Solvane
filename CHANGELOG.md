@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing changes in the game. A test of the wonders reads two caves instead of all of them.
-
 ## 1.172 (2026-12-31)
 
 - Bellkeeper's Rest, in the hill south of Valenport (level 6 to 7), is made anew. Every one of the dead there has a string to a bell. They lie on their slabs in two long rows, and when a bell rings the nearest gets up. The Under-Ringer walks the rows with a hand bell, and the keeper, Osric Knell, stands at the great one. Break the ringing, or strike down those who lie before you go for the keeper.
