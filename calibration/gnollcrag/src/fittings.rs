@@ -6,6 +6,7 @@ use engine::prelude::*;
 use solvane_areas::dungeon::{DoorOpens, DoorSide, FixtureKind, Warren};
 use solvane_areas::{continent::Continent, Area};
 use solvane_base::flat;
+use solvane_game::intent::PlayerId;
 use solvane_game::dungeon::delves::{DelveSet, DelveSetPlan};
 use solvane_game::host::Host;
 use solvane_game::intent::Intent;
@@ -37,7 +38,7 @@ impl Fittings {
         if let Some(plan) = self.plan.take() {
             self.set = Some(plan.spawn(world, &self.host)?);
         }
-        self.set.as_mut().map_or(Ok(()), |set| set.sync(world, &self.host, dt))
+        self.set.as_mut().map_or(Ok(()), |set| set.sync(world, &self.host, PlayerId(0), dt))
     }
 }
 

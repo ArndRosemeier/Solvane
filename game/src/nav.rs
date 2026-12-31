@@ -691,8 +691,10 @@ impl Routes {
             self.detours.remove(&unit);
             return next;
         }
-        let mut want = want;
-        let mut goal = goal;
+        let (mut want, mut goal) = match self.caves.way_in(unit, feet, goal) {
+            Some(mouth) => (mouth, mouth),
+            None => (want, goal),
+        };
         if let Some(towns) = self.towns.as_ref().filter(|_| !underground) {
             let (streets, destination) = towns.street_route(feet, goal);
             if let Some(net) = streets {
@@ -718,7 +720,7 @@ impl Routes {
         // following corners between ticks until the whole way is clear.
         let test = if self.active(unit) { goal } else { step };
         let Some(map) = map.filter(|m| !m.clear(at, test)).cloned() else {
-            self.clear(unit);
+            self.detours.remove(&unit);
             return want;
         };
         let d = |a: [f32; 2], b: [f32; 2]| flat::dist(a, b);
