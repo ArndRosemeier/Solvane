@@ -38,7 +38,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
 
 /// A miner's hand lamp, 40 cm tall. A lit one glows; what it lights is up to
 /// the one who sets it down.
-fn lamp(m: &mut Casting, foot: Vec3, lit: bool) -> EngineResult<()> {
+pub(super) fn lamp(m: &mut Casting, foot: Vec3, lit: bool) -> EngineResult<()> {
     turned(&mut m.lens, foot, [(0., 0.085, 0.), (0.07, 0.1, 0.), (0.1, 0.06, 0.), (0.12, 0.075, 0.)], 12, brass())?;
     let glass = [(0.12, 0.05, 0.), (0.18, 0.068, 0.), (0.24, 0.05, 0.)];
     if lit {
@@ -51,7 +51,7 @@ fn lamp(m: &mut Casting, foot: Vec3, lit: bool) -> EngineResult<()> {
 }
 
 /// A lit lamp on a hook, its top at `hook`.
-fn hung(m: &mut Casting, hook: Vec3, drop: f32, (power, reach): (f32, f32)) -> EngineResult<()> {
+pub(super) fn hung(m: &mut Casting, hook: Vec3, drop: f32, (power, reach): (f32, f32)) -> EngineResult<()> {
     let foot = hook - Y * (drop + 0.4);
     beam(&mut m.bronze, hook, foot + Y * 0.39, 0.025, iron())?;
     lamp(m, foot, true)?;

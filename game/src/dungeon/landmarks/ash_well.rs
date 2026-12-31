@@ -2,7 +2,7 @@
 //! Grom-Vash, the water-carriers' strainers, the Concord's vaults and the
 //! horses they cut under the waterline.
 use super::forms::dimmed;
-use super::hewn::{axes, block, posed, stone_of, SPLIT};
+use super::hewn::{axes, block, petrified, posed, stone_of, tumbled, SPLIT};
 use super::ship::rag;
 use super::undercroft::oculus;
 use super::works::{
@@ -16,6 +16,9 @@ fn ochre() -> [Color; 2] {
 fn clay() -> Color {
     rgb(222, 138, 104)
 }
+/// What the wind lays down in ripples; the tint makes it ash.
+const ASH: &str = "beach_sand";
+
 fn grey_wood() -> Color {
     rgb(150, 128, 104)
 }
@@ -24,6 +27,8 @@ fn hide() -> Color {
 }
 
 pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
+    // Wood that dried under a desert sky.
+    k.bleached = true;
     mouth(&mut k)?;
     well(&mut k)?;
     strainers(&mut k)?;
@@ -31,6 +36,11 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     little_well(&mut k)?;
     horses(&mut k)?;
     dry_cistern(&mut k)?;
+    rag_line(&mut k)?;
+    broken_wall(&mut k)?;
+    feature(&mut k)?;
+    masons_loft(&mut k)?;
+    first_dig(&mut k)?;
     ash(&mut k)?;
     Ok(k.art)
 }
@@ -178,7 +188,7 @@ fn jars(k: &mut Works, id: &str, n: usize, inset: f32) -> EngineResult<()> {
         ];
         for (i, (p, h, broken)) in family.into_iter().enumerate().skip(kind) {
             let shade = k.rng.range([0.78, 1.05]);
-            jar(&mut m.stone, p, h, broken, dimmed(clay(), shade))?;
+            jar(&mut m.stone, p - Y * 0.06, h, broken, dimmed(clay(), shade))?;
             if i < 2 {
                 m.stops.push((p + Y * h * 0.45, Vec3::new(h * 0.3, h * 0.45, h * 0.3)));
             }
@@ -296,7 +306,9 @@ fn horses(k: &mut Works) -> EngineResult<()> {
         block(&mut m.stone, c, axes(0.), Vec3::new(0.59, 0.2, 0.34), ochre()[i % 2], SPLIT, &mut k.rng)?;
     }
     m.lamps.push((Vec3::new(0., 3.2, -5.6), rgb(255, 214, 160), 20., 13.));
-    k.lay(m, vec![room.place()])
+    k.lay(m, vec![room.place()])?;
+    // The oathbreakers' stock: water by the jar.
+    jars(k, "horse_vault", 4, 1.2)
 }
 
 /// Pillars with heads and feet, an eye in the roof, marks of old water.
@@ -330,19 +342,281 @@ fn dry_cistern(k: &mut Works) -> EngineResult<()> {
     jars(k, "dry_cistern", 11, 1.3)
 }
 
+/// Where the deserters go over the ash, in shares of the dry cistern's half
+/// width: from the gate to the cleaners' climb. Nothing that lies in the ash
+/// notices whoever stays on it (`data/encounters/ash_well_cisterns.json`).
+const LINE: [[f32; 2]; 7] =
+    [[-0.95, -0.235], [-0.74, -0.16], [-0.5, -0.08], [0., 0.032], [0.45, -0.13], [0.8, -0.36], [0.97, -0.49]];
+
+/// Boards and flat stones trodden into the ash, a stake with a red rag every
+/// few steps.
+fn rag_line(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("dry_cistern")?;
+    let mut m = Casting::default();
+    let mut rags = Mesh::new();
+    let line = LINE.map(|[x, z]| Vec3::new(x * room.size.x, 0., z * room.size.z));
+    let (mut walked, mut stake) = (0., 1);
+    for ends in line.windows(2) {
+        let run = ends[1] - ends[0];
+        let dir = run.normalize();
+        let side = dir.cross(Y);
+        let steps = (run.length() / 0.62) as usize;
+        for i in 0..steps {
+            let p = ends[0] + run * ((i as f32 + 0.5) / steps as f32) + side * k.rng.range([-0.14, 0.14]);
+            let skew = (side + dir * k.rng.range([-0.3, 0.3])).normalize();
+            let half = k.rng.range([0.6, 0.85]);
+            if k.rng.f32() < 0.24 {
+                let flat = [skew, Y, skew.cross(Y)];
+                block(&mut m.stone, p + Y * 0.02, flat, Vec3::new(half * 0.8, 0.07, 0.25), ochre()[i % 2], SPLIT, &mut k.rng)?;
+            } else {
+                let tint = dimmed(grey_wood(), k.rng.range([0.75, 1.1]));
+                beam(&mut m.enamel, p - skew * half + Y * 0.03, p + skew * half + Y * k.rng.range([0.03, 0.07]), 0.2, tint)?;
+            }
+            walked += run.length() / steps as f32;
+            if walked > stake as f32 * 2.7 {
+                let out = side * if stake % 2 == 0 { 1.25 } else { -1.25 };
+                flagged(&mut m.enamel, &mut rags, p + out, 1.35, k)?;
+                stake += 1;
+            }
+        }
+    }
+    super::finish::cloth()?.apply_triplanar(&mut rags)?;
+    k.show(rags, vec![room.place()]);
+    k.lay(m, vec![room.place()])
+}
+
+/// A stake driven in askew, `high` metres, with a strip of red cloth knotted to it.
+fn flagged(wood: &mut Mesh, cloth: &mut Mesh, foot: Vec3, high: f32, k: &mut Works) -> EngineResult<()> {
+    let lean = Vec3::new(k.rng.range([-0.16, 0.16]), 0., k.rng.range([-0.16, 0.16]));
+    let top = foot + Y * high + lean;
+    beam(wood, foot - Y * 0.4 - lean * 0.3, top, 0.075, dimmed(grey_wood(), k.rng.range([0.6, 0.9])))?;
+    let knot = foot.lerp(top, 0.9);
+    hoop(cloth, knot, X, Z, 0.07, 0.035, rgb(168, 34, 26))?;
+    for i in 0..3 {
+        let a = k.rng.f32() * TAU;
+        let out = Vec3::new(a.sin(), 0., a.cos());
+        let long = k.rng.range([0.35, 0.62]);
+        let red = dimmed(rgb(178, 38, 28), k.rng.range([0.6, 1.1]));
+        let path = [(knot, 0.03), (knot + out * 0.09 - Y * long * 0.35, 0.05), (knot + out * 0.1 - Y * long, 0.018)];
+        root(cloth, path, 0.1 * i as f32, red)?;
+    }
+    Ok(())
+}
+
+/// Where the wall of the dry cistern split: its blocks lie where they fell.
+fn broken_wall(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("dry_cistern")?;
+    let mut m = Casting::default();
+    // The way down, out of the middle of the hall's southeast side.
+    let out = Vec3::new(15., 0., 9.).normalize();
+    let side = out.cross(Y);
+    let gap = Vec3::new(14.6, 0., 13.);
+    for i in 0..26 {
+        let s = if i % 2 == 0 { 1. } else { -1. };
+        let p = gap + side * s * k.rng.range([2.9, 6.]) - out * k.rng.range([-0.4, 3.8]);
+        let Some(p) = room.floor(p) else { continue };
+        let half = Vec3::new(k.rng.range([0.3, 0.75]), k.rng.range([0.22, 0.42]), k.rng.range([0.3, 0.55]));
+        block(&mut m.stone, p + Y * half.y * 0.55, tumbled(24., &mut k.rng), half, ochre()[i % 2], SPLIT, &mut k.rng)?;
+        if half.x > 0.6 {
+            m.stops.push((p + Y * half.y * 0.5, half * 0.8));
+        }
+    }
+    k.lay(m, vec![room.place()])
+}
+
+/// The crack the masons built over: slabs that slid, the skins of a scorpion
+/// that has outgrown every one of them, and what it could not eat.
+fn feature(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("the_feature")?;
+    let mut m = Casting::default();
+    for (i, foot) in k.feet(&room, 11, 1.2, 4.2).into_iter().enumerate() {
+        let side = foot.out.cross(Y);
+        let lean = (Y * 0.86 - foot.out * k.rng.range([0.35, 0.6]) + side * k.rng.range([-0.3, 0.3])).normalize();
+        let flat = side.cross(lean).normalize();
+        let half = Vec3::new(k.rng.range([0.9, 2.]), k.rng.range([1.6, 3.8]), k.rng.range([0.3, 0.6]));
+        let across = lean.cross(flat);
+        let at = foot.at + Y * half.y * 0.62;
+        block(&mut m.stone, at, [across, lean, flat], half, dimmed(ochre()[i % 2], 0.9), SPLIT, &mut k.rng)?;
+        m.stops.push((at, Vec3::new(half.x * 0.7, half.y * 0.8, half.x * 0.7)));
+    }
+    // Its old skins, the newest the largest.
+    for (i, foot) in k.feet(&room, 6, 3.3, 4.).into_iter().enumerate() {
+        let size = [1.1, 1.5, 0.9, 1.9, 1.3, 1.][i % 6];
+        let husk = petrified("creature_canyon_scorpion_giant", "Death", 30., size, rgb(255, 240, 214))?;
+        let Some((lo, _)) = husk.bounds() else { continue };
+        let mut at = foot.place(&room);
+        at.position.y -= lo.y + 0.03;
+        at.yaw_degrees += k.rng.range([-70., 70.]);
+        k.show(husk, vec![at]);
+    }
+    // The hoard: buckets, jars, a shield. It drags everything home once.
+    let heap = Vec3::new(room.size.x * 0.44, 0., room.size.z * 0.5);
+    drift(&mut m.stone, heap, [2.4, 1.9], 0.5, 0x4a, [rgb(236, 238, 246), rgb(188, 190, 200)])?;
+    for i in 0..9 {
+        let a = i as f32 * 2.4;
+        let p = heap + Vec3::new(a.sin(), 0., a.cos()) * (0.5 + 0.17 * i as f32);
+        if i % 3 == 0 {
+            bucket(&mut m, p + Y * 1.42, 0.36)?;
+        } else {
+            jar(&mut m.stone, p - Y * 0.04, k.rng.range([0.5, 0.95]), i % 2 == 0, dimmed(clay(), k.rng.range([0.7, 1.])))?;
+        }
+    }
+    // Star-ash keeps a little of the light it fell with.
+    for (x, z) in [(-0.35, -0.3), (0.3, 0.2), (-0.1, 0.55)] {
+        m.lamps.push((Vec3::new(x * room.size.x, 3.4, z * room.size.z), rgb(158, 168, 255), 4.5, 13.));
+    }
+    m.lamps.push((heap + Y * 1.3 - X * 1.4, rgb(255, 186, 110), 5., 7.));
+    k.lay(m, vec![room.place()])
+}
+
+/// The gallery the masons kept for themselves: a bench at the wall, horses in
+/// chalk, and a window over the vault where they cut the real ones.
+fn masons_loft(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("masons_loft")?;
+    let mut m = Casting::default();
+    let (w, d) = (room.size.x, room.size.z);
+    let bench = Vec3::new(-w * 0.12, 0., -d + 0.75);
+    for off in [-0.3, 0., 0.3] {
+        let y = 0.92;
+        beam(&mut m.enamel, bench + Vec3::new(-2.2, y, off), bench + Vec3::new(2.2, y, off), 0.27, dimmed(grey_wood(), k.rng.range([0.8, 1.1])))?;
+    }
+    for x in [-1.9, 1.9] {
+        for z in [-0.3, 0.3] {
+            beam(&mut m.enamel, bench + Vec3::new(x, -0.05, z), bench + Vec3::new(x, 0.9, z), 0.14, dimmed(grey_wood(), 0.7))?;
+        }
+    }
+    m.stops.push((bench + Y * 0.5, Vec3::new(2.25, 0.5, 0.45)));
+    // A stone half squared, chisels beside it.
+    block(&mut m.stone, bench + Vec3::new(-1.1, 1.2, 0.), axes(8.), Vec3::new(0.42, 0.17, 0.26), ochre()[0], SPLIT, &mut k.rng)?;
+    for i in 0..6 {
+        let p = bench + Vec3::new(-0.2 + 0.24 * i as f32, 1.075, k.rng.range([-0.15, 0.1]));
+        let to = p + Vec3::new(k.rng.range([-0.06, 0.06]), 0., 0.26);
+        beam(&mut m.bronze, p, to, 0.028, iron())?;
+        beam(&mut m.enamel, to, to + Z * 0.12, 0.045, grey_wood())?;
+    }
+    // Horses drawn on the wall, until one of them was right.
+    let root = crate::bodies::assets(&crate::game_root());
+    let file = root.join("wildmesh3d/horse.glb");
+    if let Some(back) = room.wall(Y * 1.9 + X * w * 0.45, -Z, 12.) {
+        for (i, (x, clip, at_s, tall)) in [(w * 0.62, "G0_Walk", 0.35, 1.2), (w * 0.28, "Idle_02", 0.6, 0.95)].into_iter().enumerate() {
+            let chalk = posed((&file, &root), clip, at_s, 1., rgb(244, 240, 228))?;
+            let Some((lo, hi)) = chalk.bounds() else { continue };
+            let size = tall / (hi.y - lo.y);
+            let mut at = room.place();
+            at.position = at.to_matrix().transform_point3(Vec3::new(x, 1.7 - lo.y * size, back.z + 0.02));
+            at.yaw_degrees += if i == 1 { -90. } else { 90. };
+            k.show(chalk, vec![at.with_stretch(Vec3::new(0.05, 1., 1.) * size)]);
+        }
+    }
+    m.lamps.push((bench + Vec3::new(1.4, 1.9, 0.9), rgb(255, 214, 160), 4., 7.));
+    k.lay(m, vec![room.place()])
+}
+
+/// Behind the masons' wall: the hole as Vash Iron-Tusk dug it, the picks that
+/// broke, and what she went on with.
+fn first_dig(k: &mut Works) -> EngineResult<()> {
+    let room = k.room("first_dig")?;
+    let mut m = Casting::default();
+    if let Some(foot) = foot_along(&room, Y * 1.2, Vec3::new(-1., 0., 0.5).normalize(), 0.45) {
+        let side = foot.out.cross(Y);
+        for s in BOTH {
+            let head = foot.at + side * s * 0.45 + Y * 1.12 - foot.out * 0.12;
+            beam(&mut m.enamel, foot.at + side * s * 0.38 + foot.out * 0.3 - Y * 0.03, head, 0.06, grey_wood())?;
+            // One arm of the head is gone.
+            let tip = head + side * s * 0.4 - Y * 0.1;
+            root(&mut m.bronze, [(head - side * s * 0.1, 0.05), (head.lerp(tip, 0.5) + Y * 0.02, 0.04), (tip, 0.012)], 0., iron())?;
+        }
+    }
+    // The tusk, broken off short.
+    let stone = Vec3::new(room.size.x * 0.42, 0., 0.7);
+    block(&mut m.stone, stone + Y * 0.2, axes(24.), Vec3::new(0.75, 0.24, 0.42), ochre()[0], SPLIT, &mut k.rng)?;
+    m.stops.push((stone + Y * 0.2, Vec3::new(0.6, 0.22, 0.4)));
+    let mut ivory = Mesh::new();
+    let on = stone + Y * 0.44;
+    let curve: [(Vec3, f32); 9] = std::array::from_fn(|i| {
+        let t = i as f32 / 8.;
+        let a = 0.5 + 1.75 * t;
+        (on + Vec3::new(-0.62 * a.cos(), 0.12 - 0.04 * t, 0.62 * a.sin() - 0.42), 0.13 * (1. - 0.86 * t * t))
+    });
+    root(&mut ivory, curve, 0., rgb(244, 232, 200))?;
+    super::finish::old_bone()?.apply_scaled(&mut ivory, 0.7)?;
+    k.show(ivory, vec![room.place()]);
+    turned(&mut m.bronze, stone + Vec3::new(-1.15, 0.0, 0.25), [(0., 0.12, 0.), (0.05, 0.22, 0.), (0.16, 0.34, 0.), (0.18, 0.33, 0.), (0.08, 0.2, 0.), (0.06, 0., 0.)], 18, gold())?;
+    m.lamps.push((stone + Vec3::new(-0.6, 1.1, 0.5), rgb(255, 170, 96), 6., 7.));
+    k.lay(m, vec![room.place()])
+}
+
 /// Ash off the desert, blown down every shaft and into every corner.
 fn ash(k: &mut Works) -> EngineResult<()> {
-    for (id, n, big) in [("ash_well", 9, 1.), ("strainers", 6, 0.7), ("little_well", 5, 0.8), ("horse_vault", 6, 0.7), ("dry_cistern", 13, 1.25)] {
+    for (id, n, big) in [("ash_well", 9, 1.), ("strainers", 6, 0.7), ("little_well", 5, 0.8), ("horse_vault", 6, 0.7), ("dry_cistern", 13, 1.25), ("the_feature", 9, 1.1)] {
         let room = k.room(id)?;
         let mut m = Mesh::new();
         for (i, foot) in k.feet(&room, n, 0.7 * big, 3.).into_iter().enumerate() {
             let half = [k.rng.range([1.5, 2.7]) * big, k.rng.range([1.2, 2.]) * big];
             let high = k.rng.range([0.5, 1.15]) * big;
-            let tints = [rgb(236, 238, 246), rgb(188, 190, 200)];
+            let tints = [rgb(226, 230, 244), rgb(164, 166, 180)];
             drift(&mut m, foot.at, half, high, 90 + i as u64, tints)?;
         }
-        stone_of("well_ash", 3.2, &mut m)?;
+        stone_of(ASH, 3.2, &mut m)?;
         k.show(m, vec![room.place()]);
     }
+    deep_ash(k, "dry_cistern", &LINE)?;
+    deep_ash(k, "the_feature", &[])
+}
+
+/// Ash as deep as a man's knee over a whole floor, in low waves. It thins out
+/// along `line` (in shares of the room) and in the ways, where people walk.
+fn deep_ash(k: &mut Works, id: &str, line: &[[f32; 2]]) -> EngineResult<()> {
+    const STEP: f32 = 0.75;
+    let room = k.room(id)?;
+    let line: Vec<Vec3> = line.iter().map(|[x, z]| Vec3::new(x * room.size.x, 0., z * room.size.z)).collect();
+    let noise = Noise::new(k.rng.next_u64() as u32);
+    let fbm = |x: f32, z: f32, size: f32| noise.fbm2(x / size, z / size, 3, 2., 0.5);
+    let deep = |x: f32, z: f32| {
+        let p = Vec3::new(x, 0., z);
+        let off = (line.windows(2))
+            .map(|l| {
+                let run = l[1] - l[0];
+                p.distance(l[0] + run * ((p - l[0]).dot(run) / run.length_squared()).clamp(0., 1.))
+            })
+            .fold(9., f32::min);
+        let waves = fbm(x, z, 6.) * 0.3 + fbm(x + 90., z, 1.4) * 0.06;
+        let bank = engine::ease::smoothstep(0.7, 2.2, off);
+        (0.24 + waves).clamp(0.12, 0.46) * bank - 0.2 * (1. - bank)
+    };
+    let mut m = Mesh::new();
+    let reach = [room.size.x + 2., room.size.z + 2.];
+    let n = reach.map(|r| (2. * r / STEP) as usize);
+    let at = |i: usize, j: usize| Vec3::new(i as f32 * STEP - reach[0], 0., j as f32 * STEP - reach[1]);
+    let mut ids = std::collections::HashMap::new();
+    for i in 0..n[0] {
+        for j in 0..n[1] {
+            let corners = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)];
+            // Only over the room's own floor, and into the foot of its walls.
+            if corners.iter().all(|(a, b)| room.air(at(*a, *b) + Y * 0.7) < 0.05)
+                || corners.iter().any(|(a, b)| room.air(at(*a, *b) - Y * 0.6) > 0.)
+            {
+                continue;
+            }
+            let mut quad = Vec::with_capacity(4);
+            for c in corners {
+                if let Some(id) = ids.get(&c) {
+                    quad.push(*id);
+                    continue;
+                }
+                let p = at(c.0, c.1);
+                let id = m.add_point(p.with_y(deep(p.x, p.z)))?;
+                let slope = |d: Vec3| (deep(p.x + d.x, p.z + d.z) - deep(p.x - d.x, p.z - d.z)) / 0.6;
+                m.set_point_normal(id, Vec3::new(-slope(X * 0.3), 1., -slope(Z * 0.3)).normalize())?;
+                let t = (0.5 + fbm(p.x, p.z + 90., 3.3)).clamp(0., 1.);
+                m.set_point_color(id, rgb(226, 230, 244).lerp(rgb(164, 166, 180), t))?;
+                ids.insert(c, id);
+                quad.push(id);
+            }
+            m.add_quad(quad[0], quad[1], quad[2], quad[3])?;
+        }
+    }
+    stone_of(ASH, 3.4, &mut m)?;
+    k.show(m, vec![room.place()]);
     Ok(())
 }

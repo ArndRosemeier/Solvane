@@ -7,8 +7,26 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - Redstinger's Hollows near Grom-Vash (level 7 to 10) are reworked. The scorpions lie under the sand now: a ring of dry scrub, two claws and a tail show where. It trembles, and then one digs itself out. Go round the rings, or strike first.
 - New there: a hall of deep sand, a shelf high above the Mica Well, and three hidden places, one of them the way by which two people of the caravan got out.
-- The drowned of the Undercroft Cisterns look drowned: grey-green skin. The hidden rooms there are better furnished.
+- The drowned of the Undercroft Cisterns look drowned: cold, blue-grey skin. The hidden rooms there are better furnished.
 - For other places: beasts can dig themselves out of the ground (`gets_up` of a nest).
+
+## 1.167 (2026-12-31)
+
+- The Lost Assay (level 6 to 7, Assay Lane east of Cinderwick) is a new place: a silver mine that never held silver, whose buried
+  shift still carries its baskets to the scales. A great stope of three benches over the sunlit pool, three ways to the weigh-house,
+  and two hidden places: where nineteen miners waited, and where somebody living signs for the dead.
+- Loose earth with a hand in it: somebody lies there and gets up when you come near. Strike first and he stays down.
+- New enemies: buried hewers, basket-haulers, the knocker, who wakes the fallen, and Weigh-Master Hask with his hollow pound.
+- “The Cold Seal” and “The Missing Verse” lead to Hask. Lady Morren lives in Bellkeeper's Rest only.
+- Saltwick Cut: Keziah Lanthorn is always at her light. Before, she was there only now and then, though a quest asks for her.
+
+## 1.166 (2026-12-31)
+
+- **The Ash-Well Cisterns** near Grom-Vash are made anew (level 5 to 9). Orcs who broke their oath hide in the old vaults, and
+  scorpions lie in the ash below. Red rags mark the one safe line across the Dry Cistern: stay between them. The deserters walk
+  their rounds in pairs and open their own doors, and when Urzag Twice-Sworn falls, one of them runs off with the water money. Old
+  Dry-Tail has a lair of its own now, under a crack the masons were embarrassed about. The gate's winch stands beside the gate. Two
+  places are hidden: one from which one looks down into the camp, and one that the histories of Grom-Vash leave out.
 
 ## 1.165 (2026-12-31)
 

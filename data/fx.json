@@ -14,6 +14,7 @@
     "bone_heap": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "sand_ring": {"stirs": "heap_stirs", "opens": "heap_opens"},
     "ash_sleeper": {"stirs": "heap_stirs", "opens": "heap_opens"},
+    "loose_earth": {"stirs": "wall_trickles", "opens": "heap_opens"},
     "loose_wall": {"stirs": "wall_trickles", "opens": "wall_bursts"}
   },
   "summons": {
