@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.354 (2026-12-31)
+
+- One can look into the Great Tun of Brambleford Vale, and by night lanterns light the table of the Scarecrow Moot.
+
 ## 1.353 (2026-12-31)
 
 - Enchantments are rarer on early Rare and Exquisite gear and become more likely as item level rises. Existing gear keeps its magic, as do Mythic items, named rewards and hidden treasure.
