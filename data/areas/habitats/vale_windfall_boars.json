@@ -1,0 +1,26 @@
+{
+  "note": "Orchards and meadows by night, wherever something has dropped.",
+  "homes": {
+    "meadow": 0.8,
+    "wood_edge": 0.8,
+    "hedge_island": 0.7,
+    "copse": 0.4,
+    "pond": 0.4
+  },
+  "avoids": {
+    "town": 100,
+    "road": 30,
+    "camp": 140
+  },
+  "slope": [
+    0,
+    0.35
+  ],
+  "territory_m": 85,
+  "way": "herd",
+  "active": [
+    "dusk",
+    "night",
+    "dawn"
+  ]
+}
