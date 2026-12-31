@@ -342,6 +342,11 @@
           "floors": { "set": "silt_bank", "tile_m": 4.0 },
           "tint": { "walls": [1, 1, 1], "floors": [0.55, 0.55, 0.55] }
         },
+        "censer_crypt": {
+          "walls": { "set": "ash_crypt", "tile_m": 4.0 },
+          "floors": { "set": "conclave_floor", "tile_m": 3.5 },
+          "tint": { "walls": [1.05, 1.1, 1.24], "floors": [0.26, 0.265, 0.3] }
+        },
         "ash_crypt": {
           "walls": { "set": "ash_crypt", "tile_m": 4.0 },
           "floors": { "set": "pocket_ash_soft", "tile_m": 4.2 },
