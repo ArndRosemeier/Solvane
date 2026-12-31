@@ -2490,7 +2490,6 @@ mod tests {
 
     }
 
-    const AUTHORED: usize = 19;
     const HOLLOWS: usize = 13;
     const DELVES: usize = 4;
 
@@ -2500,7 +2499,9 @@ mod tests {
     #[test]
     #[ignore = "slow: 100 to 180 ms on a cloud container (2026-12-20)"]
     fn authored_wonders_sit_in_open_air() {
-        check_open_air(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap(), AUTHORED);
+        // Every cave is a file of its own by now: all wonders of the book are among them.
+        let all = WondersFile::load(solvane_base::repo::data()).unwrap().places.len();
+        check_open_air(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap(), all);
     }
 
     #[test]
