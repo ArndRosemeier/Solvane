@@ -34,7 +34,7 @@ So the good plan is to meet the pairs on the way in, one by one, and Grey Latch 
 ## What is hidden
 
 - **The warden's hide** (`briarjaw_hide_wall`, in the lantern-cap hall: small boot prints and scrapes on the floor). O. Fernsby
-  counted the pack for nineteen years from a ledge six metres above the great den. From there one sees who is at home, and can drop
+  counted the pack for nineteen years from a ledge five metres above the great den. From there one sees who is at home, and can drop
   in beside Grey Latch. The last page of the book says why nobody sits there now.
 - **The root cellar** (`briarjaw_cellar_wall`, east of the rub: a clean joint and a draught). A halfling hid apples and honey from
   the tithe-man behind a plastered wall. Its stair has fallen in.

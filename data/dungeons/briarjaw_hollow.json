@@ -153,16 +153,16 @@
    {
     "id": "watchers_hide",
     "at": [
-     176.6,
-     27.6,
-     -1106.2
+     171.9,
+     26.6,
+     -1109.9
     ],
     "size": [
-     5.2,
-     4.8,
-     3.9
+     4.9,
+     4.6,
+     4.4
     ],
-    "yaw_deg": 25
+    "yaw_deg": 40
    },
    {
     "id": "root_cellar",
@@ -238,7 +238,11 @@
     "via": [
      [
       185,
-      -1118.6
+      -1120.6
+     ],
+     [
+      176.5,
+      -1121.4
      ]
     ]
    },
@@ -326,7 +330,11 @@
      ],
      [
       188,
-      -1102.8
+      -1102.6
+     ],
+     [
+      180.5,
+      -1104.6
      ]
     ]
    }
@@ -489,9 +497,9 @@
    "kind": "mark",
    "id": "briarjaw_notebook",
    "at": [
-    179.6,
-    27.6,
-    -1103.8
+    174.9,
+    26.6,
+    -1107.4
    ],
    "yaw": 200,
    "name": "The warden's book · Nineteenth winter. They sing before they come in, every time, so I set my supper by it. The grey one lifted the latch at Harrow's fold again: nose under, then he holds the gate for the others. Nineteen years, and he never once looked up. Tonight he looked up.",
@@ -503,9 +511,9 @@
    "look": "tin",
    "id": "briarjaw_warden_tin",
    "at": [
-    174.6,
-    27.6,
-    -1108.6
+    170.4,
+    26.6,
+    -1106.6
    ],
    "name": "The Warden's Tobacco Tin",
    "yaw": 30
