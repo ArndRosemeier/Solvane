@@ -21,7 +21,7 @@
           "effects": {
             "statuses": [
               {"id": "shield_wall", "on": "self", "duration": 8, "absorb": {"max_hp_pct": 0.04}},
-              {"id": "shield_wall_band", "on": "allies", "duration": 8, "absorb": {"max_hp_pct": 0.1}}
+              {"id": "shield_wall_band", "on": "allies", "duration": 8, "absorb": {"max_hp_pct": 0.08}}
             ]
           }
         },
@@ -140,7 +140,7 @@
           "level": 6,
           "cast": 1.4,
           "cooldown": 18,
-          "range": 18,
+          "range": 12,
           "dodgeable": true,
           "effects": {"damage": {"amount": {"weapon": 0.3}, "type": "pierce"}, "movement": {"pull_target": true}}
         },
@@ -183,7 +183,7 @@
       "id": "archer",
       "name": "Archer",
       "hp": 0.85,
-      "damage": 0.7,
+      "damage": 0.65,
       "damage_type": "pierce",
       "ranged": true,
       "arms": "recurve",
@@ -246,7 +246,7 @@
       "id": "lookout",
       "name": "Lookout",
       "hp": 0.8,
-      "damage": 0.7,
+      "damage": 0.65,
       "damage_type": "pierce",
       "ranged": true,
       "arms": "recurve",
@@ -318,7 +318,7 @@
       "rotation": [
         {"ability": "mend_self", "when": [{"if": "self_hp_below", "pct": 0.4}]},
         {"ability": "bind_wounds", "aim": "hurt_friend", "when": [{"if": "friend_hurt", "pct": 0.75}]},
-        {"ability": "wash_the_wounds_band"},
+        {"ability": "wash_the_wounds_band", "when": [{"if": "friend_hurt", "pct": 0.5}]},
         {"ability": "wash_the_wounds"},
         {"ability": "staff_sweep", "when": [{"if": "distance_below", "m": 3.5}]}
       ],
@@ -335,7 +335,7 @@
       "id": "pack_master",
       "name": "Pack master",
       "hp": 0.95,
-      "damage": 0.85,
+      "damage": 0.75,
       "arms": "spear",
       "abilities": [
         {
@@ -508,7 +508,7 @@
       "id": "firebrand",
       "name": "Firebrand",
       "hp": 0.85,
-      "damage": 0.65,
+      "damage": 0.6,
       "damage_type": "blunt",
       "arms": "club",
       "behaviour": {"preferred_range": 10},
@@ -609,7 +609,7 @@
       "id": "grave_caller",
       "name": "Grave-caller",
       "hp": 0.8,
-      "damage": 0.6,
+      "damage": 0.5,
       "damage_type": "shadow",
       "arms": "staff",
       "behaviour": {"preferred_range": 14},
@@ -687,7 +687,7 @@
       "id": "hexer",
       "name": "Hexer",
       "hp": 0.8,
-      "damage": 0.65,
+      "damage": 0.55,
       "damage_type": "shadow",
       "arms": "staff",
       "behaviour": {"preferred_range": 16},
