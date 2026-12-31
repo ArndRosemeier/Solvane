@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.224 (2026-12-31)
+
+- Under Thornwall: the prisoners' hidden tunnel is a hole dug in bare earth, with roots and stones in its walls, no longer a neat brick vault. In the hidden still room roses hang to dry from poles between the shelves.
+
 ## 1.223 (2026-12-31)
 
 The Root-Maw Abyss (level 25 to 38) made anew: House Drath against the creatures of the roots.
