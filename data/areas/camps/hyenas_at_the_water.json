@@ -1,0 +1,15 @@
+{
+  "note": "War hyenas that hold a well or a waterhole today (a region's `holders`): they lie about it and let nobody drink.",
+  "id": "hyenas_at_the_water",
+  "name": "Hyenas at the water",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "war_hyena",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

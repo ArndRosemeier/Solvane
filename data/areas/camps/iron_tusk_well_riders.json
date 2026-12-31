@@ -1,0 +1,36 @@
+{
+  "note": "An outrider and a bowman on the round of the wells.",
+  "id": "iron_tusk_well_riders",
+  "name": "Iron Tusk well riders",
+  "faction": "iron_tusk_clans",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      80,
+      160
+    ],
+    "pause_s": [
+      6,
+      16
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "iron_tusk_outrider",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "iron_tusk_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}
