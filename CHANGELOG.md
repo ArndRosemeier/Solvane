@@ -3,17 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **The Hollow Sun, the upper two parts, are made anew** (level 5 to 13, west of Brambleford). In the court behind the Watch Gate, rows of old
-  guards of brass and pale stone stand along the walls. Most of them are dead. The one whose eye still glows steps out of the row when
-  you come close, and goes back to stone in its place when you leave.
-- In the arcade Nix's pickers are a gang now. They walk rounds in pairs between the sorting floor, the great dial and the loft, and call
-  each other. Eleven of the dial's twelve hours are gone, and somewhere there is a room where all eleven lean against the wall.
-- Four hidden places: that room, with a bolt-hole that leads round the great dial; the room where the clock's apprentices slept; the watch's
-  own way behind the captain; and the yard where the guards were cut.
-- Lens wards look like these guards in the other places too.
-
 ## 1.171 (2026-12-31)
 
 - The Blind Mint, in the hills east of Solkara, is a new place (level 5 to 7). Goblins strike false coin there without a
