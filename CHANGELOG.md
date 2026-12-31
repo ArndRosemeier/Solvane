@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.192 (2026-12-31)
+
+- The Drowned Dynamo (level 10 to 15, on Shift Path north of Last Shift Works) made anew. Eighteen went down for one night shift and nobody clocked out: the dead still mind an engine that stands in black water. Current runs through that water every few breaths. The cables spit first, so get up on the stone, and leave the dead standing in it: it hits them harder than you.
+- Three ways lead to Old Overtime: the charge hand's key, a barred relief door that everybody hears you break, and one that somebody walled up. Two more rooms nobody told the shift about. Old Overtime still stops when it is time for soup.
+- Tivik tells the story of the place, and *Clocking Off* has new directions.
+- For other dungeons: a `vent` of kind `current` for any pool, and the enemy trade `lineman`.
+
 ## 1.191 (2026-12-31)
 
 - **The Shattered Sump of Korrath is a new place** (level 14 to 17, on the Bloodsteppe). The beasts of the steppe lie round a pool
