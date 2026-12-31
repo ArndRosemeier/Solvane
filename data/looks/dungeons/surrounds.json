@@ -39,6 +39,7 @@
   "ember_rift":         {"build": "rubble", "of": "clinker_wall", "behind": "clinker_wall", "tint": [1.1, 0.95, 0.9]},
   "rose_salt":          {"build": "ashlar", "of": "salt_wall", "behind": "salt_wall", "tint": [0.85, 0.75, 0.72]},
   "pale_salt":          {"build": "ashlar", "of": "salt_wall", "behind": "salt_wall", "tint": [0.6, 0.78, 0.95], "course_m": [0.6, 0.85], "long_m": [0.7, 1.2]},
+  "silver_rake":        {"build": "timbered", "behind": "false_silver", "tint": [0.8, 0.8, 0.82]},
   "copper_ore":         {"build": "timbered", "behind": "copper_wall"},
   "ember_sandstone":    {"build": "ashlar", "of": "concord_face", "behind": "ember_sandstone", "tint": [0.95, 0.6, 0.38]},
   "spore_loam":         {"build": "roots", "of": "bark", "behind": "spore_wall", "tint": [0.75, 0.6, 0.85]},
