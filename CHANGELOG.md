@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Cinderwick's Under-Vaults: the old arches are of weathered brick now instead of bright red stone.
+- The Veil of Flame: a patch of basalt beside the paving no longer flickers, and nobody walks through the mages' table or the king's chair.
+
 ## 1.272 (2026-12-31)
 
 - The Veil of Flame after its first pictures: the basalt outside no longer sticks through the walls and the roof of the mould house, its street watch walks a round on which nobody trips, and a bronze gallery of the Spire holds together.
