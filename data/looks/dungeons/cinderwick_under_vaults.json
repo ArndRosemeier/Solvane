@@ -1,6 +1,14 @@
 {
   "entrance_style": "sluice",
   "views": {
+    "lamps": {"eye": [-1236, -6.2, 3462], "look": [-1226, -7, 3462]},
+    "reef": {"eye": [-1220.5, -5.2, 3555.5], "look": [-1230, -5, 3556]},
+    "horn": {"eye": [-1198, -38.2, 3360.5], "look": [-1189, -38.6, 3363]},
+    "supper": {"eye": [-1301.6, -57.4, 3594.5], "look": [-1301.6, -58.8, 3603]},
+    "sieve": {"eye": [-1276, -4, 3476], "look": [-1286, -6, 3466]},
+    "bow": {"eye": [-1204, -29, 3513], "look": [-1192, -30.5, 3505]},
+    "counting": {"eye": [-1292, -12.2, 3440], "look": [-1300, -13, 3433]},
+    "ledgers": {"eye": [-1299, -58, 3582.5], "look": [-1325, -65, 3578]},
     "shaft": {
       "eye": [
         -1228.3,
@@ -168,10 +176,32 @@
   "dressing": {
     "props": {
       "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
-      "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]}, "crate_prop": {"solid": [0.3, 0.27, 0.28]}, "barrel": {"solid": [0.31, 0.45, 0.31]}, "flour_sacks": {"solid": [0.62, 0.28, 0.5]}, "broken_ferry_punt": {"solid": [0.8, 0.35, 2.3]}, "canvas_bundle": {"solid": [0.45, 0.32, 0.28]}, "wheelbarrow": {}},
+      "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]}, "crate_prop": {"solid": [0.3, 0.27, 0.28]}, "barrel": {"solid": [0.31, 0.45, 0.31]}, "flour_sacks": {"solid": [0.62, 0.28, 0.5]}, "broken_ferry_punt": {"solid": [0.8, 0.35, 2.3]}, "canvas_bundle": {"solid": [0.45, 0.32, 0.28]}, "wheelbarrow": {},
+      "crate": {"file": "pockets/prop_crate.glb", "scale": 1.1, "solid": [0.45, 0.4, 0.45]}, "cask": {"file": "pockets/prop_barrel.glb", "scale": 1.0, "solid": [0.36, 0.45, 0.36]}, "coil": {"file": "sovereign/prop_rope_coil.glb", "scale": 1.0}, "chair": {"file": "sovereign/furn_chair.glb", "scale": 1.0}, "bed": {"file": "sovereign/furn_bed.glb", "scale": 1.0}},
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 155,
+    "places": [
+      {"prop": "crate", "in": "lamp_room", "at": [0.62, -0.45], "yaw_deg": 12, "scale": 1.0},
+      {"prop": "coil", "in": "lamp_room", "at": [-0.45, 0.62], "yaw_deg": 30, "scale": 1.3},
+      {"prop": "cask", "in": "false_light", "at": [0.1, 0.66], "yaw_deg": 0, "scale": 1.0},
+      {"prop": "cask", "in": "false_light", "at": [0.24, 0.7], "yaw_deg": 50, "scale": 0.9},
+      {"prop": "coil", "in": "false_light", "at": [0.42, 0.6], "yaw_deg": 80, "scale": 1.4},
+      {"prop": "chair", "in": "listening", "at": [0.2, 0.04], "yaw_deg": 90, "scale": 1.0},
+      {"prop": "crate", "in": "listening", "at": [0.12, -0.3], "yaw_deg": 8, "scale": 1.0},
+      {"prop": "bed", "in": "dry_room", "at": [-0.68, -0.2], "yaw_deg": 90, "scale": 1.0},
+      {"prop": "bed", "in": "dry_room", "at": [-0.68, 0.2], "yaw_deg": 90, "scale": 1.0},
+      {"prop": "bed", "in": "dry_room", "at": [0.68, -0.32], "yaw_deg": -90, "scale": 1.0},
+      {"prop": "bed", "in": "dry_room", "at": [0.68, 0.06], "yaw_deg": -90, "scale": 1.0},
+      {"prop": "chair", "in": "dry_room", "at": [-0.15, -0.05], "yaw_deg": 90, "scale": 1.0},
+      {"prop": "chair", "in": "dry_room", "at": [0.15, -0.05], "yaw_deg": -90, "scale": 1.0},
+      {"prop": "chair", "in": "dry_room", "at": [-0.15, 0.17], "yaw_deg": 90, "scale": 1.0},
+      {"prop": "chair", "in": "dry_room", "at": [0.15, 0.17], "yaw_deg": -90, "scale": 1.0},
+      {"prop": "chair", "in": "dry_room", "at": [-0.15, 0.4], "yaw_deg": 90, "scale": 1.0},
+      {"prop": "chair", "in": "dry_room", "at": [0.15, 0.4], "yaw_deg": -90, "scale": 1.0}
+    ],
+    "bare": ["lamp_room", "false_light", "listening", "dry_room"],
+    "unlit": ["lamp_room", "false_light", "listening", "dry_room"],
     "clusters": [
       [{"prop": "crate_prop", "at": [-0.5, 0], "yaw_deg": 5, "scale": 1.3}, {"prop": "crate_prop", "at": [0.45, 0.05], "yaw_deg": -12, "scale": 1.15}, {"prop": "barrel", "at": [0, 0.8], "scale": 1.1}],
       [{"prop": "flour_sacks", "at": [0, 0.2], "scale": 1.05}, {"prop": "crate_prop", "at": [1.2, 0.1], "yaw_deg": 25, "scale": 1.2}],
@@ -179,7 +209,6 @@
       [{"prop": "broken_ferry_punt", "at": [0, 0.5], "yaw_deg": 90, "scale": 0.85}],
       [{"prop": "canvas_bundle", "at": [-0.4, 0.1], "yaw_deg": 10, "scale": 1.1}, {"prop": "wheelbarrow", "at": [1.0, 0.5], "yaw_deg": 150, "scale": 1.1}]
     ],
-    "places": [],
     "frame": null
   },
   "tide_mill": {

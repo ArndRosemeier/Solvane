@@ -130,6 +130,10 @@ impl Recap {
                     "The current in the water killed you.".into(),
                     "The cables spit sparks before it runs. Get up out of the water when they do.".into(),
                 ]),
+                Cause::Status(id) if id == "blight_censer" => Some(vec![
+                    "You breathed the blight out of a censer.".into(),
+                    "Its lid rattles before the cloud comes. Step back, and let your foe stand in it.".into(),
+                ]),
                 Cause::Status(id) if matches!(id.as_str(), "thermal_fissure" | "choking_ash") => {
                     Some(vec![
                         format!(

@@ -75,6 +75,10 @@ pub struct Pair {
     /// The first of them carries something along a part of the round.
     #[serde(default)]
     pub hauls: Option<Hauls>,
+    /// Out of a fight they walk under a veil: nothing shows of them but a shimmer in the air, until
+    /// they are about to strike (host_crew/veil.rs).
+    #[serde(default)]
+    pub veiled: bool,
 }
 
 /// A load on somebody's back (`hauls.rs` draws it).
@@ -197,6 +201,11 @@ pub struct Nest {
     /// stands: one more of them each time, the nearest to the visitor first.
     #[serde(default)]
     pub called_by: Option<String>,
+    /// An alarm bell: nobody comes out of it. It hears a fight within `wakes_m`, winds itself up
+    /// and rings, and then those of the first of these camps who are free come for the visitor;
+    /// the next time those of the next one.
+    #[serde(default)]
+    pub rings: Vec<String>,
 }
 
 /// What a camp has to do with its nest. Its first mob is the thing itself.
@@ -211,14 +220,21 @@ pub struct NestPart {
     pub captain: Option<String>,
     pub called_by: Option<String>,
     pub creeps: Option<[f32; 2]>,
+    pub rings: Vec<String>,
 }
 
 impl NestPart {
     /// What a source that breaks asks of its nest.
     pub fn check(&self, id: &str, source: &solvane_rules::data::SourceDef) -> Result<(), EncounterError> {
         let once = self.brood.len() <= 2 && self.brood.last() == Some(&0) && !self.rises;
+        if self.brood.is_empty() && self.creeps.is_none() && source.smoke.is_none() && source.rings.is_none() {
+            return Err(EncounterError(format!("nest {id}: nothing comes out of this {}", source.name)));
+        }
         if source.breaks && !once {
             return Err(EncounterError(format!("nest {id}: a {} breaks open once, so it has one brood, of one or two, and nobody rises", source.name)));
+        }
+        if source.rings.is_some() == self.rings.is_empty() {
+            return Err(EncounterError(format!("nest {id}: an alarm bell, and nothing else, names the camps it `rings` for")));
         }
         Ok(())
     }
@@ -233,7 +249,10 @@ impl Nest {
         if self.creeps.is_some_and(|[from, to]| !(1.0..=to).contains(&from) || to > 9.0) {
             why.push("lets rot creep from 1 m at least to 9 m at most");
         }
-        if self.broods.is_empty() && self.creeps.is_none() || self.broods.iter().any(|b| !(1..=3).contains(&b.len())) {
+        if !self.rings.is_empty() && !self.broods.is_empty() {
+            why.push("that `rings` has no `broods`");
+        }
+        if self.broods.iter().any(|b| !(1..=3).contains(&b.len())) {
             why.push("has broods of one to three (one alone has to beat them)");
         }
         if self.broods.iter().flatten().any(|m| m.from != Population::Low) {
@@ -253,7 +272,7 @@ impl Nest {
             at: [self.at[0], self.at[2]],
             y: Some(self.at[1]),
             mobs: std::iter::once(&thing).chain(self.broods.iter().flatten()).map(Member::mob).collect(),
-            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone(), creeps: self.creeps }),
+            nest: Some(NestPart { from: self.from, brood, wakes_m: self.wakes_m, rises: self.rises, gets_up: self.gets_up, captain: self.captain.clone(), called_by: self.called_by.clone(), creeps: self.creeps, rings: self.rings.clone() }),
             ..Camp::empty()
         })
     }

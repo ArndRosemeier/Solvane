@@ -13,7 +13,7 @@ For creatures without a mind: something that enemies come out of, and that one c
 }]
 ```
 
-- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen), `barrow_boat` (the lid of a log boat), `heather_mound` (an old bear asleep), `clutch` (a crocodile's eggs), `mud_blister` (a blister of gas in [deep mud](mire.md)), `loose_wall`, `slag_crust` (a flue closed by slag that still glows in its cracks) or `wall_panel` (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
+- **`source`** is the thing itself: `nest`, `egg_sac`, `bone_heap`, `ash_sleeper` (somebody under ash), `loose_earth` (somebody under rubble, one hand and a pick sticking out), `sand_ring` (a scorpion under the sand), `shrouded` (somebody sewn into linen), `sickbed` (somebody under a sheet on a pallet; the same without a body are the props `veyn/prop_sickbed` and `veyn/prop_pallet`), `barrow_boat` (the lid of a log boat), `heather_mound` (an old bear asleep), `clutch` (a crocodile's eggs), `mud_blister` (a blister of gas in [deep mud](mire.md)), `floater` (a drowned sailor in knee-deep water, one arm with a cutlass above it: lay it in a pool; the water foams), `loose_wall`, `slag_crust` (a flue closed by slag that still glows in its cracks), `wall_panel` or `censer` ([nothing comes out of that one](censers.md)) (`data/mobs.json`, `sources`). It is a target like any enemy, does nothing, and pays no experience and no loot.
 - **`from`** is the lowest monster density at which it is there: `low` (the default), `normal` or `high`. So density changes how many there are, never what comes out of one.
 - **`wakes_m`**, 1.5 to 20: somebody this near wakes it, if nothing is in between. Whoever sneaks gets nearer. A noise in earshot (`Host::raise_alarm`, for example blows on a door) wakes it too.
 - **`broods`**: who comes out, those of one list together, one to three. The next list follows after 12 s while somebody is about, but never more than three are out at once.
@@ -55,6 +55,25 @@ Give more of them a `from` of `normal` and `high`, so that density changes how m
 ## A wall panel
 
 Servants come through the walls. `"source": "wall_panel"` is a pair of panelled oak leaves, 4.4 m wide and 4.5 m high, that rattle and then fly open into the passage behind them. It obeys the rules of the loose wall: in the mouth of a passage 4 m wide, `yaw_deg` along the passage, one brood of one or two inside, and the way is open afterwards. A passage that leads on is better than a blind one: whoever looks where they came from is rewarded. With `called_by` it opens for a cook or a steward who calls. Example: Duskhollow Keep. `tools/creatures/wall_panel.py` builds it.
+
+## An alarm bell
+
+A bell is a nest out of which nobody comes. It hears a fight and calls somebody else's guards.
+
+```json
+{ "id": "uw_bell_drive", "name": "The bell over the drive", "source": "alarm_bell", "level": 9, "at": [-1408.6, -43, 3506.1],
+  "yaw_deg": 60, "wakes_m": 16, "broods": [], "rings": ["uw_belt_stall_2", "uw_belt_stall_1"] }
+```
+
+- **`wakes_m`** is how far it hears a fight (not blows on itself). It winds itself up for `warns_s` (6 s, `data/mobs.json`), which
+  one sees and hears, and stops when the fight is over by then.
+- **`rings`** are camps of the same file, called one at a time in this order: the first of them whose people have nothing to do. Statues
+  leave their places. It rings again after `rings_every_s` (`data/ai.json`, 25 s) while the fight lasts. Name single guards or a pair,
+  no boss, and nobody farther than 70 m away, else they turn back.
+- It breaks like any nest, with about a third of a foe's health, and is whole again when nobody has hurt it for a while.
+- Say what it does before the first one, and let it hang where one sees it from the door. First used in [the Rustworks](underways_rustworks.md).
+
+Code: `game/src/host_nests/bell.rs`.
 
 ## Another kind
 

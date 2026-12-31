@@ -168,7 +168,7 @@ impl Casting {
         Ok(())
     }
 
-    fn shelf_bay(&mut self, foot: Vec3, side: f32, long: f32, rng: &mut Rng) -> EngineResult<()> {
+    pub(super) fn shelf_bay(&mut self, foot: Vec3, side: f32, long: f32, rng: &mut Rng) -> EngineResult<()> {
         const DEEP: f32 = 0.62;
         let front = foot - X * side * (DEEP * 2. - 0.25);
         let mid = front + X * side * DEEP;

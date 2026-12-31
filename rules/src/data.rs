@@ -1703,6 +1703,26 @@ pub struct SourceDef {
     /// Somebody sleeps here whom a blow wakes, from however far it came.
     #[serde(default)]
     pub wakes_struck: bool,
+    /// It is an alarm bell, and this is what one reads when it rings.
+    #[serde(default)]
+    pub rings: Option<String>,
+    /// It burns, and the dead live off its smoke. Nothing has to come out of it.
+    #[serde(default)]
+    pub smoke: Option<Smoke>,
+}
+
+/// What a burning censer does (docs/dungeons/censers.md): the dead who stand in its smoke are
+/// `stronger`, and whoever of them falls in it gets up once more, until it is knocked over.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Smoke {
+    /// How far its smoke lies on the floor (m).
+    pub radius_m: f32,
+    pub stronger: StatusDef,
+    /// What whoever is near reads when it is knocked over, after its name.
+    pub falls: String,
+    /// The coals that lie there afterwards. They burn for whoever knocked it over.
+    pub spills: GroundFx,
 }
 
 impl SourceDef {
@@ -1713,6 +1733,9 @@ impl SourceDef {
         // Long enough to step back or to strike it, short enough to wait for.
         if !(2.0..=8.0).contains(&self.warns_s) || self.stirs.trim().is_empty() {
             return Err("warns for 2 to 8 seconds, and says how it stirs");
+        }
+        if self.smoke.as_ref().is_some_and(|s| !(2.0..=12.0).contains(&s.radius_m) || s.stronger.duration < 1.0) {
+            return Err("smokes 2 to 12 m far, and makes stronger for a second or more");
         }
         match self.blocks {
             Some(m) if m.iter().any(|m| !(0.2..=8.0).contains(m)) => Err("blocks a place of 0.2 to 8 m"),

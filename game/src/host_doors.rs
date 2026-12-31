@@ -370,9 +370,8 @@ mod tests {
     }
 
     /// Arnd, 2026-12-30: a lever here that opens a door there is something nobody would build
-    /// outside a game. These are left from before. Take one out when its dungeon is reworked and
-    /// never add one.
-    const FAR_LEVERS: [&str; 1] = ["tide_clutch"];
+    /// outside a game. The last one from before went on 2026-12-31. Never add one.
+    const FAR_LEVERS: [&str; 0] = [];
 
     #[test]
     fn no_lever_is_out_of_sight_of_its_door() {

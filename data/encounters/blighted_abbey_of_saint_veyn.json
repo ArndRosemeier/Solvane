@@ -5,7 +5,7 @@
     "at": [14, 24],
     "patrol": { "route": [[0, 0], [0, -4.25], [-4.5, -4.25]], "pause_s": [3, 6] },
     "mobs": [{ "creature": "ash_hound", "level": 22 }]
-  }, {
+  }, {"id": "veyn_yard_acolyte", "name": "Reading the last names", "at": [-3, 25], "mobs": [{"creature": "plague_doctor_acolyte", "level": 23, "yaw_deg": 160}]}, {"id": "veyn_garden_acolyte", "name": "The garden round", "at": [-7, 18], "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [4, 8]}, "mobs": [{"creature": "plague_doctor_acolyte", "level": 24, "yaw_deg": 0}]}, {"id": "veyn_spilt_tincture", "name": "What the still boiled over", "at": [-8, 43], "mobs": [{"creature": "alchemical_ooze", "level": 26}]}, {"id": "veyn_nave_cleric", "name": "The last to leave his pew", "at": [8, 40.5], "mobs": [{"creature": "crypt_cleric", "level": 28, "yaw_deg": 0}]}, {"id": "veyn_ossuary_cleric", "name": "The keeper of the plates", "at": [-9, 86.5], "mobs": [{"creature": "crypt_cleric", "level": 31, "yaw_deg": 90}]}, {
     "id": "veyn_apothecary",
     "name": "The last distillation",
     "at": [2.4, 49.5],

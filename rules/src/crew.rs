@@ -52,6 +52,11 @@ pub struct CrewAi {
     pub comes_s: f32,
     pub joins_s: f32,
     pub heard_s: f32,
+    /// What a pair that goes `veiled` wears. It ends within `veil_drops_m` of whoever they fight, or as
+    /// soon as they are hurt or begin a cast, and is back `veil_back_s` after the fight.
+    pub veil: crate::data::StatusDef,
+    pub veil_drops_m: f32,
+    pub veil_back_s: f32,
     /// What whoever is near reads of them, by kind: the first list that names a tag of the
     /// speaker's family and has the word. The last names no tag and has every word.
     pub says: Vec<CrewLines>,
@@ -81,6 +86,7 @@ impl CrewAi {
             self.calm_s, self.hurry, self.hunt_look_s, self.at_loss_s, self.absent_s,
             self.call_every_s, self.scent_m, self.scent_s, self.scent_lasts_s, self.feeds_s, self.feeds_notice,
             self.hears_m, self.noise_s, self.comes_s, self.joins_s, self.heard_s,
+            self.veil_drops_m, self.veil_back_s,
         ];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.overdue >= 1. && self.fight_at_once > 0 {
             Ok(())
@@ -106,6 +112,8 @@ pub struct NestAi {
     pub rises_health: f32,
     /// One that nobody has hurt for this long (s) is whole again.
     pub mends_s: f32,
+    /// An alarm bell that hears a fight rings this often (s).
+    pub rings_every_s: f32,
     /// Holds whoever gets up off the ground while it does.
     pub gets_up: crate::data::StatusDef,
     pub creeps: CreepAi,
@@ -151,7 +159,7 @@ impl NestAi {
         if !(c.step_m > 0. && c.warns_s >= 1. && c.every_s > c.warns_s) {
             return Err(LoadError("ai.nests.creeps needs a step and at least a second of warning, less than `every_s`".into()));
         }
-        let sizes = [self.every_s, self.stays_awake, self.rises_s, self.rises_health, self.mends_s];
+        let sizes = [self.every_s, self.stays_awake, self.rises_s, self.rises_health, self.mends_s, self.rings_every_s];
         if sizes.into_iter().all(|n| n.is_finite() && n > 0.) && self.rises_health <= 1. && self.at_once > 0 {
             Ok(())
         } else {

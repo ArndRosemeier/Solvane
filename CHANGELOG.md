@@ -10,6 +10,94 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Three hidden places: the bed of the tenth singer, the druids' last clean sap, and a badger's den that leads in past everybody.
 - For places: `creeps` on a nest lets rot spread out of it.
 
+## 1.224 (2026-12-31)
+
+- The Rustworks: old, sooty scrap in place of bright rust on the floors and less of it, riveted plates on the iron ledge at the upper gauge.
+  You can no longer walk into the foot of the furnace.
+- For makers: things strewn on a dungeon's floor can take a `tint` (`data/looks/dungeons/strewn.json`).
+
+## 1.223 (2026-12-31)
+
+The Root-Maw Abyss (level 25 to 38) made anew: House Drath against the creatures of the roots.
+
+- House Drath hunts in pairs that one sees only as a shimmer in the air, until they strike. The two sides fight each other, and whoever harms only one of them is left in peace by the other.
+- Myconids grow out of closed caps. Cut a cap down in time and nobody comes. Spiders hang under the roof of the sap gallery.
+- Five hidden places, among them the old stair of the singers, which leads from the great knot past everybody down to the weavers' store.
+- Isk Dimmet sells mushrooms beside the snares, and both sides leave the shop alone.
+- Three quests: the missing verses of a song (Nemi, Vael-Root), the loom of House Drath (Sireth, Morrow) and what drinks the root (Arel, Vael-Root).
+- The Mycelial Leviathan calls its young when it draws a deep breath. The breath can be broken.
+
+## 1.222 (2026-12-31)
+
+- The Cinderwick Under-Vaults made anew (levels 28 to 40). Red-Sail corsairs hold the harbour under the harbour, and its drowned crew wants it back.
+  The drowned lie in knee-deep water: it foams first, then they get up. The two sides hate each other, and whoever hurts only one of them is left alone by
+  the other. A crew keeps the winches, its lookouts call it, and a fence in the counting room buys from everybody.
+- Five hidden ways: one leads from the first rooms straight to the ship. The gate at the chain walk is wound up by a wheel beside it instead of a
+  lever far away.
+
+## 1.221 (2026-12-31)
+
+- The Blighted Abbey of Saint Veyn has a new wing, the Sleepless Wards (28 to 32): an arch between the two stairs of the
+  ossuary leads down to rows of sheeted beds. A sheet that moves is a patient, who sits up when you come near and cries
+  for the sister; then the night staff comes, a sister who heals and a lay brother who hits. Mother Aldith, who rings the
+  night bell, is a new boss.
+- Standing censers let out clouds of blight there. The lid rattles first; the cloud harms friend and foe.
+- Two secrets below the abbey: the saint's first sickroom, and the road by which the dead were carried out, which is a
+  second way in once you have found it.
+- Five more enemies in the yard, the garden, the herb store, the nave and the ossuary of the abbey.
+
+## 1.220 (2026-12-31)
+
+- Engine 0.654: no strip of sunlight on the walls of deep halls (the Drowned Dynamo had one of an afternoon). The light
+  came in 200 m off, under the edge of the detailed land.
+
+## 1.219 (2026-12-31)
+
+**The Pyre-Field Catacombs made anew (level 26 to 30, 300 m west and 310 m south of Ashbury).** The dead of the burned chapel bury each other over and over, and Sexton Grieve keeps them at it. Whoever falls near a mourner in a blue hood gets up once more, so stop the prayer or kill the mourner first. The first room shows it. Grieve walks from his graves up to the nave and back, and does the same for everybody who fell near him.
+
+- New dead with bodies of their own: mourners with a candle staff, pall-bearers behind a coffin lid, lamplighters with a can of oil. Others lie sewn in linen, under ash or under the earth, and get up when you come close.
+- Soot-hounds have dug in from the fields and fight the dead over the bones. If you kill only one side, the other leaves you alone.
+- Six new places: the linen room, the ward of the Not Yet, the dyers' cellar, the hounds' den, the hall where Grieve digs his forty graves, and one more grave behind the last headstone. Four hidden ways lead past his people.
+- Wim Latch, a linen thief who has been buried twice, lives behind the shelves. He is alive, neutral, and buys and sells.
+- Two errands from Oren Vale at Ashbury market: "The Second Column" and "Buried Once".
+
+## 1.218 (2026-12-31)
+
+- The Drowning Sink after its first pictures: the reeds round the mud stand thick and pale, the mud is wet and shines, and mist lies on the floor of the shaft.
+
+## 1.217 (2026-12-31)
+
+- **The Ash-Censer Reliquary is a new place** (level 20 to 24, in the Ashen Marches south of Ashbury). Twelve wardens promised to keep
+  the abbey's dead dry until somebody came for them, and nobody came. Bronze censers smoke in their halls. The dead near one hit
+  harder and get up once more. Knock it over: the smoke is gone, and its coals burn for you.
+- The Reliquary Warden breathes himself whole while he stands in the smoke. Tip his four censers, or draw him out.
+- Two places are hidden there, and what lies in the second leads to the abbey. Tessa Wynne in Ashbury has a new task about it.
+
+## 1.216 (2026-12-31)
+
+- Under Thornwall (level 15 to 20, down the grate in the estate's kitchen garden): the Turnkey no longer stands in his cells. He walks through all the cellars with a lantern, and one hears his keys from far off. When he sees somebody he shakes the ring, and his watch comes.
+- The way down to the family crypt is locked, and the key is on his belt. There is another way past that gate, which nobody was meant to find.
+- Four new kinds of enemy there: an under-gaoler, a postilion with his horn, and two drowned boatmen, one with a bow and one with a boat-hook.
+- Behind the butler's bottles lies the room in which the Lady mixed the last toast.
+
+## 1.215 (2026-12-31)
+
+- **The Rustworks** in the Underways (level 8 to 12) are at work again. Boiler hands walk their rounds, others wait in iron stalls among dead ones,
+  and in every big hall hangs a bell that hears a fight and calls the next machine. Break the bell first, or take the fight elsewhere.
+  Drop hammers, a furnace, steam that hurts machines more than you, and Rivetjaw with a crew of its own. Three hidden rooms, one with a way past two halls.
+  Ways in: the abandoned factory in Cinderwick, or down through the cellars of the inn.
+- For makers: alarm bells (`rings`, docs/dungeons/nests.md), machines and works props made without any image-to-3D service.
+
+## 1.214 (2026-12-31)
+
+- The lower Hollow Sun after its first pictures: the clock's stone weights hang on chains, pipes sweat on the walls, great wheels run half sunk in the
+  floor of the engine, and the archive has its books at last. Stone piers hold up the largest halls. The shade between the fires is cooler.
+- In the winder's hidden way the mirrors hand a beam of white light on from one to the next. The hidden rooms are smaller and fuller.
+
+## 1.213 (2026-12-31)
+
+- The Quarry of Ur-Korrath: daylight falls through the giants' own shafts into two of its hidden places, and nobody has lit fires where nobody goes.
+
 ## 1.212 (2026-12-31)
 
 - The Weir-Sluice Cistern, in the hill south-east of Wayfarer's Rest (level 9 to 12), is made anew. Gnolls are taking the old waterworks apart for its stone. They come out of their home in pairs, take a block on their back in the hall, carry it up to the daylight and go back for more. Whoever carries one has to drop it before a fight.
