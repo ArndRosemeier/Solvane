@@ -396,7 +396,16 @@
     {
       "stage": "dead_horse",
       "recipe": "blood_fang_ambush",
-      "per_km2": 0.4
+      "per_km2": 0.0,
+      "at": [
+        {
+          "place": "red_scrub_flats",
+          "offset_m": [
+            120,
+            -420
+          ]
+        }
+      ]
     }
   ],
   "trails": [
@@ -558,8 +567,8 @@
       "cunning": "rare",
       "to": [
         [
-          4800,
-          -2096
+          4600,
+          -2230
         ],
         [
           4390,
