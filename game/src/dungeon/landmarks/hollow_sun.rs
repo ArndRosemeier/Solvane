@@ -99,7 +99,7 @@ fn table(k: &mut Works, m: &mut Casting, at: Vec3, side: Vec3, long: f32) -> Eng
         for o in BOTH {
             beam(&mut m.enamel, foot + out * (o * 0.34) - Y * 0.05, foot + out * (o * 0.1) + Y * 0.76, 0.085, dimmed(old_oak(), 0.75))?;
         }
-        beam(&mut m.enamel, foot - out * 0.36 + Y * 0.72, foot + out * 0.36 + Y * 0.72, 0.08, dimmed(old_oak(), 0.7))?;
+        beam(&mut m.enamel, foot - out * 0.36 + Y * 0.735, foot + out * 0.36 + Y * 0.735, 0.09, dimmed(old_oak(), 0.7))?;
     }
     m.turned.push((Place::new(at.x, at.y + 0.42, at.z).with_yaw_deg(flat::yaw_of(out)), Vec3::new(long * 0.5, 0.42, 0.4)));
     Ok(())
@@ -145,7 +145,7 @@ fn hoard(k: &mut Works) -> EngineResult<()> {
         for i in 0..14 {
             let a = k.rng.range([0., TAU]);
             let d = r * k.rng.range([0.1, 0.95]);
-            let up = h * (1. - d / r) + 0.05;
+            let up = h * (1. - d / r).powi(2) * 0.7 + 0.01;
             let [u, v, _] = super::hewn::tumbled(40., &mut k.rng);
             let c = at + Vec3::new(a.sin() * d, up, a.cos() * d);
             hoop(&mut m.bronze, c, u, v.cross(u).normalize(), k.rng.range([0.06, 0.17]), 0.04, dimmed(brass(), 0.75 + 0.03 * (i % 9) as f32))?;
@@ -202,7 +202,9 @@ fn apprentices(k: &mut Works) -> EngineResult<()> {
     beam(&mut m.bronze, at + Y * 0.7, at + Y * 1.5, 0.05, brass())?;
     let c = at + Y * 1.5;
     for (r, tilt) in [(0.62f32, 0.42f32), (0.47, -0.3), (0.33, 0.9)] {
-        hoop(&mut m.bronze, c, (X + Y * tilt).normalize(), Z, r, 0.035, brass())?;
+        let u = (X + Y * tilt).normalize();
+        hoop(&mut m.bronze, c, u, Z, r, 0.035, brass())?;
+        beam(&mut m.bronze, c - u * r, c + u * r, 0.022, dimmed(brass(), 0.8))?;
     }
     for (r, turn) in [(0.62, 0.4f32), (0.47, 2.3), (0.33, 4.4)] {
         let p = c + (X * turn.cos() + Z * turn.sin()) * r + Y * (turn.cos() * r * if r > 0.6 { 0.42 } else if r > 0.4 { -0.3 } else { 0.9 });
@@ -335,7 +337,7 @@ fn scaffold(k: &mut Works, m: &mut Casting, foot: Foot) -> EngineResult<()> {
         beam(&mut m.enamel, a - foot.out * 0.9, a + foot.out * 1., 0.085, wood(0.7))?;
         beam(&mut m.enamel, a - foot.out * 0.8 + Y * 1.45, a + foot.out * 0.8 + Y * 1.4, 0.085, wood(0.7))?;
     }
-    let edge = foot.at + foot.out * 0.95 + Y * 1.2;
+    let edge = foot.at + foot.out * 0.95 + Y * 1.165;
     decking(&mut m.enamel, edge - side * 1.2, edge + side * 1.2, 0.5, 0.15, old_oak(), &mut k.rng)?;
     m.stops.push((foot.at + Y * 1.25, Vec3::new(1.1, 1.25, 0.9)));
     Ok(())
