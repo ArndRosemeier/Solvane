@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The game loads again. Every clue to a secret took a material of its own; with the new dungeons there are 552 clues and Engine holds 512 materials, so entering any world stopped with an error. All clues share two now, and one that you notice borrows its own only while it stands out. The check of a new version now sets up all dungeons and counts, so this is found before you get it.
-
 ## 1.265 (2026-12-31)
 
 - The Below Market after its first pictures: strings of lanterns hang across Halfpenny Row, unpaid bills lie about where scrap metal
