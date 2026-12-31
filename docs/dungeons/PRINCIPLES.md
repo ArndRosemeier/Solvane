@@ -224,5 +224,6 @@ Keep the ids of entrances, doors, chests and bosses that stay, because saved gam
 - [ ] Quests, signs, map, Athenaeum picture and history match the new shape.
 - [ ] An old saved game inside this dungeon loads at a safe spot.
 - [ ] The set piece test `nobody_stands_inside_a_set_piece` names this place in its list, and passes.
+- [ ] The place was built once **before** its merge: no quick test makes its dressing or loads its creatures, and one set piece without a wall, or one hand that holds a thing `data/looks/moves.json` does not know, stops the game. A test like `the_below_market_can_be_built` takes a second; one picture with `GNOLL_MOBS` loads the creatures.
 - [ ] The slow dungeon tests ran for this place with `DUNGEON=<id>`: `a_mob_gets_from_every_room_to_every_other` (a quay a swimmer can climb stands no more than 0.9 m out of the water), `walk_authored_wings`, `dungeon_camps_stand_on_floors`, `no_face_of_a_dungeon_flickers`, `nothing_of_a_dungeon_hangs_in_the_air`, `nothing_solid_in_a_dungeon_is_walked_through`.
 - [ ] The report says what was changed in the shape and why, what was tested, and what nobody has played yet.
