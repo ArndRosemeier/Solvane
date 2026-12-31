@@ -732,7 +732,7 @@
           "after": "Two flames come together and a third dances underneath. See the plate? ‘Refuge to any ship that makes the lights.’ Ask Irrai if the court or the pilots should hold my testimony."
         },
         "loom": {
-          "say": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning. Cut the Silk matron or Bellspindle out of the deep chamber before we pull another nest aboard.",
+          "say": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning, and it sits under the roof now. Where a thread shines, look up before you walk. Cut the Silk matron or Bellspindle out of the deep chamber before we pull another nest aboard.",
           "offer": "salt_on_the_shuttle",
           "after": "See how it tightens in water? We can still make a decent line of this. Try the [mint] next."
         },
@@ -6333,7 +6333,7 @@
         "level": 2
       },
       "summary": "The pilots used to spin sounding line in the Salt Loom.",
-      "offer": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning. Cut the Silk matron or Bellspindle out of the deep chamber before we pull another nest aboard.",
+      "offer": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning, and it sits under the roof now. Where a thread shines, look up before you walk. Cut the Silk matron or Bellspindle out of the deep chamber before we pull another nest aboard.",
       "steps": [
         {
           "kind": "kill",

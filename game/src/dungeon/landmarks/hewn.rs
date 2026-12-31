@@ -498,6 +498,7 @@ mod tests {
                 "mist_ferry_cellars",
                 "quarry_of_ur_korrath",
                 "sea_cliff_roosts",
+                "silk_salt",
                 "split_tooth_ravine",
                 "the_ash_vault",
                 "the_mill_race",
