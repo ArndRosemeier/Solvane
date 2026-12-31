@@ -492,10 +492,12 @@ pub enum LifeAct {
     Sleep,
     /// At the work somebody drives them to (host_captives.rs).
     Work,
+    /// Crouching behind cover, in wait for somebody (host_hangs.rs).
+    Lurk,
 }
 
 impl LifeAct {
-    pub const ALL: [LifeAct; 10] = [
+    pub const ALL: [LifeAct; 11] = [
         LifeAct::Idle,
         LifeAct::Walk,
         LifeAct::Sit,
@@ -506,6 +508,7 @@ impl LifeAct {
         LifeAct::Chant,
         LifeAct::Sleep,
         LifeAct::Work,
+        LifeAct::Lurk,
     ];
 
     /// Its name in the data files and as an animation state.
@@ -521,6 +524,7 @@ impl LifeAct {
             LifeAct::Chant => "chant",
             LifeAct::Sleep => "sleep",
             LifeAct::Work => "work",
+            LifeAct::Lurk => "lurk",
         }
     }
 
@@ -676,6 +680,7 @@ pub struct Ai {
     pub birds: crate::prey::BirdsAi,
     pub dark_hour: crate::crew::DarkHourAi,
     pub vents: VentRules,
+    pub traps: TrapRules,
     /// What fog, rain and snow do to everybody's eyes and ears.
     pub weather: crate::sky_sense::WeatherSense,
     pub note: String,
@@ -718,6 +723,27 @@ impl Ai {
         self.birds.validate()?;
         self.lunge.validate()
     }
+}
+
+/// What a pit and a snare of the open land do (`ai.json` `traps`, docs/overland/traps.md).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TrapRules {
+    /// What falling into a pit costs, as a share of the most health one can have. Never the last point.
+    pub harm: f32,
+    /// Holds an enemy who fell in until it has climbed out. Players climb by themselves.
+    pub pit: crate::data::StatusDef,
+    /// Holds whoever has a foot in the loop.
+    pub snare: crate::data::StatusDef,
+    /// So many of the owners come when they hear it, the nearest first.
+    pub come: usize,
+    /// They hear it from so far (m).
+    pub heard_m: f32,
+    /// It is laid out again once no player is within this (m).
+    pub resets_m: f32,
+    /// Whoever lies in wait beside a road springs up when somebody is this near (m).
+    pub springs_m: f32,
+    pub note: String,
 }
 
 /// What a vent does besides its harm (`ai.json` `vents`, docs/dungeons/steam.md).

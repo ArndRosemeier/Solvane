@@ -693,6 +693,8 @@ pub struct Continent {
     pub pockets: Option<Arc<PocketPlan>>,
     /// Compiled open-land habitat pockets and camp pads (`pocket_kinds.json`).
     pub habitat_pockets: Option<Arc<HabitatPocketPlan>>,
+    /// The holes people dug to catch somebody (`life::traps`).
+    pub pits: crate::pits::Pits,
     /// The regions' recipes (W2) and their landforms.
     pub recipes: RegionRecipes,
     /// The regions with a landform: where it may rise.
@@ -1104,6 +1106,7 @@ impl Continent {
             dungeons: vec![],
             pockets: None,
             habitat_pockets: None,
+            pits: Default::default(),
             volcanoes: vec![],
             reefs: vec![],
             forests: vec![],
@@ -1814,6 +1817,12 @@ impl Continent {
     /// Set the compiled open-land habitat pockets and camp pads (after [`Self::new`]).
     pub fn with_habitat_pockets(mut self, habitat_pockets: Arc<HabitatPocketPlan>) -> Self {
         self.habitat_pockets = Some(habitat_pockets);
+        self
+    }
+
+    /// Digs the pits among what is hidden in the land (after [`Self::new`]).
+    pub fn with_pits(mut self, hidden: &[crate::life::traps::Hidden]) -> Self {
+        self.pits = crate::pits::Pits::dig(hidden, |x, z| self.drawn_height(x, z));
         self
     }
 

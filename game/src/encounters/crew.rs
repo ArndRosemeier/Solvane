@@ -324,7 +324,7 @@ impl Member {
             role: super::folk(),
             perch_y: None,
             hangs: None,
-            statue: None,
+            statue: None, lies: None,
             from: None,
         }
     }
