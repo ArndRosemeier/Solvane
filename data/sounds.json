@@ -686,6 +686,7 @@
     "ash_sleeper": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
     "heather_mound": {"stirs": "voice/bear_growl", "opens": "voice/bear_roar"},
     "shrouded": {"stirs": "nest/stirs_bones", "opens": "nest/opens_bones"},
+    "clutch": {"stirs": "nest/stirs_sac", "opens": "nest/opens_nest"},
     "loose_earth": {"stirs": "nest/stirs_wall", "opens": "nest/opens_bones"},
     "loose_wall": {"stirs": "nest/stirs_wall", "opens": "nest/opens_wall"},
     "barrow_boat": {"stirs": "nest/stirs_boat", "opens": "nest/opens_boat"}

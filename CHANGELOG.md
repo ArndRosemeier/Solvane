@@ -8,6 +8,14 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The Sunken Lens: the mirrors round the great lens are of polished bronze, its glass is greener, and the keeper's bed and shelf no longer
   stick in the rock.
 
+## 1.194 (2026-12-31)
+
+- **The Crocodile Bend Sinkhole** north of Wayfarer's Rest is made anew (level 14 to 18). Some of the logs on its banks are not logs: they
+  lie still until you come near, so count the legs. Clutches of eggs hatch when you pass, and lurkers drop out of the willow roots. The
+  root gate opens beside itself now, and a second way leads down to Old Mother Bend behind the hatchery. Three places are hidden: the
+  angler's nook, the hot spring that warms the caves, and the strongroom of a toll-gang that went down with the river bank.
+- Split-Tooth Ravine: the combs in the bears' honey hall have real cells.
+
 ## 1.193 (2026-12-31)
 
 - The Griffin Shelf (level 11 to 14, north-west of Oakhaven) is reworked. Halfrope's thieves hold the feather cave, the griffins hold an old nest across the cliff, and they fight over the flying school between them. Kill one of either side and the other lets you be.
