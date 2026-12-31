@@ -8,6 +8,22 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The beginners' groups farther out from the start towns, Cinderwick's too, no longer stand in the same spot for ever: a third of them moves to another place each
   morning. Those right outside the gate stay, and so does whatever a quest of yours hunts.
 =======
+=======
+
+## 1.340 (2026-12-31)
+
+- The game starts again: two brooks near Solkara run where they always did, and the land round the town has room for its animals.
+- The Lost Clutch above Solkara's eastern shore lies on a level shelf now, with a nest of its own: black rock and burnt branches, three cold eggs, two empty
+  hollows, and the gap where a sledge went through the rim.
+- The Slough, the wyrm's shed skin, looks like dry scaled horn, no longer glows and rests on the ground.
+- Drake hatchlings on the Ember Terraces bask alone, one to a ledge. Two at once were too much for most casters.
+
+## 1.339 (2026-12-31)
+
+- Three sights off the road in the Pineward March: the Tally Pine, on which the militia and the Redjaw both hang their
+  trophies; the Burnt Watch by the Watch-Road, where somebody else sleeps every few nights; and Ironhide's Pine, clawed
+  higher than a man can reach.
+- Redjaw hunt the steep pines round the Gnollcrag two at a time, more bears and lynxes roam, fewer spiders, and the fog is thinner.
 
 ## 1.338 (2026-12-31)
 
