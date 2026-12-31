@@ -1417,6 +1417,7 @@ fn root_vault(arches: &u32, room: &Room, w: &Arc<Warren>, mid: Vec3, pl: &Wonder
     );
     let mut plate_places: Vec<Place> = Vec::new();
     let mut arch_mesh = Mesh::new();
+    let rind = crate::dungeon::landmarks::finish::bark().map_err(err)?;
 
     for (idx, &(foot, inward, ceil_y)) in bases.iter().enumerate() {
         let arch_start_y = (ceil_y - 0.55).max(floor + 4.65);
@@ -1432,7 +1433,8 @@ fn root_vault(arches: &u32, room: &Room, w: &Arc<Warren>, mid: Vec3, pl: &Wonder
             color: col(*bark),
             seed: seed as u32 + idx as u32 * 17,
         };
-        let pillar = root_mesh(&root_spec).map_err(err)?;
+        let mut pillar = root_mesh(&root_spec).map_err(err)?;
+        rind.apply_scaled(&mut pillar, 1.1).map_err(err)?;
         out.meshes.push((
             pillar,
             vec![Place::new(foot.x, foot.y, foot.z)],
@@ -1461,10 +1463,7 @@ fn root_vault(arches: &u32, room: &Room, w: &Arc<Warren>, mid: Vec3, pl: &Wonder
             );
         }
     }
-    arch_mesh.set_surface_material(SurfaceMaterial {
-        roughness: 0.9,
-        ..SurfaceMaterial::DEFAULT
-    });
+    rind.apply_scaled(&mut arch_mesh, 1.1).map_err(err)?;
     out.meshes.push((
         arch_mesh,
         vec![Place::new(0.0, 0.0, 0.0)],
