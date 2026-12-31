@@ -699,6 +699,8 @@ impl Ai {
 pub struct VentRules {
     /// On everybody whom the dust of a puffball catches, friend and foe.
     pub dust: crate::data::StatusDef,
+    /// On every player, companion and pet who stands in deep mud.
+    pub mud: crate::data::StatusDef,
     pub note: String,
 }
 
