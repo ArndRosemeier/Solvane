@@ -171,7 +171,7 @@
     "the_glacial_spine_rune_road": {"climate": "highland", "phase_offset_hours": 11.7, "rain_bias": 0.45, "mist_bias": 0.92, "wind_bias": 1.3, "snow": true},
     "the_sundered_fjord": {"climate": "highland", "phase_offset_hours": 12.4, "rain_bias": 0.45, "mist_bias": 0.92, "wind_bias": 1.3, "snow": true},
     "the_aurora_peaks_crown_rim": {"climate": "highland", "phase_offset_hours": 13.1, "rain_bias": 0.45, "mist_bias": 0.92, "wind_bias": 1.3, "snow": true},
-    "sylvaris_the_alabaster_spires": {"climate": "coastal", "phase_offset_hours": 0.0, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 0.86},
+    "sylvaris_the_alabaster_spires": {"climate": "coastal", "phase_offset_hours": 0.0, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 0.86, "fog_bank": 0.7},
     "vael_root_the_golden_canopy": {"climate": "highland", "phase_offset_hours": 0.7, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 0.86},
     "the_whispering_deepwood": {"climate": "fen", "phase_offset_hours": 1.4, "rain_bias": 0.91, "mist_bias": 1.17, "wind_bias": 0.86},
     "khaz_durn_the_ironspine_gate": {"climate": "highland", "phase_offset_hours": 2.1, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 0.86},
