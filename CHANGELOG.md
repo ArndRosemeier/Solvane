@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Clerics learn Shackles of Dawn at level 7. It roots a foe to the ground for 15 seconds, so that you can deal with another first. Direct hits can break the chains.
-
 ## 1.421 (2027-01-01)
 
 - Processions (Pied Piper, Spirit Pup, Drake's Apprentice and the others) are now strong helpers for a tight spot. You can call one in the middle of a fight. It fights beside you for 45 seconds, costs no power to keep and then rests for 15 minutes together with your other processions. Its bonus, such as a better recovery while sitting, lasts as long as it does.
