@@ -331,8 +331,8 @@ fn pin_rarity_outweighs_three_item_levels_from_35() {
 #[ignore = "slow: 93 ms here, too close to the 100 ms fast-test limit"]
 fn pin_gear_model_matches_rolled_items() {
     let r = rules();
+    // (A plain piece has no bonus at all: tests/worn_effects.rs.)
     for rarity in [
-        Rarity::Common,
         Rarity::Uncommon,
         Rarity::Rare,
         Rarity::Exquisite,

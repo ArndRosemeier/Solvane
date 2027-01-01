@@ -628,6 +628,9 @@ impl Rules {
                 it.ilvl_max
             ));
         }
+        if !(0.0..=1.0).contains(&it.lean_share) {
+            return err("items.json: lean_share is a share, 0 to 1".to_string());
+        }
         let mut base_ids = BTreeSet::new();
         let mut kinds = BTreeSet::new();
         for b in &it.bases {
@@ -636,17 +639,20 @@ impl Rules {
                 return err(format!("{what}: duplicate id"));
             }
             kinds.insert(b.kind.as_str());
-            if !b.property.is_empty() {
-                let share: f32 = b.property.iter().map(|s| s.share).sum();
-                if !(share > 0.0 && share < 1.001) {
-                    return err(format!("{what}: property shares add up to {share}, not to 1 or less"));
+            for stat in &b.leans {
+                let group = it.slots[&b.slot].group;
+                let raises = |a: &crate::items::AffixDef| {
+                    let family = self.loot.affix_families.iter().find(|f| f.id == a.family);
+                    a.stat == *stat
+                        && a.slots.as_ref().or(family.map(|f| &f.slots)).is_some_and(|s| s.contains(&group))
+                        && a.only.as_ref().is_none_or(|o| o.contains(&b.slot))
+                };
+                if !self.loot.affixes.iter().any(raises) {
+                    return err(format!("{what}: leans to {stat:?}, which no affix of its slot raises"));
                 }
-                self.validate_stats(&what, b.property.iter().map(|s| s.stat))?;
-                if b.property.iter().any(|s| s.stat.is_attribute()) {
-                    return err(format!(
-                        "{what}: a property is what the thing does, never a plain attribute"
-                    ));
-                }
+            }
+            if !(b.armor >= 0.0 && (b.armor == 0.0 || b.armor_weight.is_none() && b.shield.is_none())) {
+                return err(format!("{what}: `armor` is for a thing without armour weight or shield"));
             }
             if let Some(w) = &b.weapon {
                 if !it.hand.contains_key(&w.hand) {
@@ -657,6 +663,9 @@ impl Rules {
                 }
                 if w.delay <= 0.0 {
                     return err(format!("{what}: weapon delay must be positive"));
+                }
+                if !(0.0..=1.0).contains(&w.spell_power) {
+                    return err(format!("{what}: spell_power is a share of its budget, 0 to 1"));
                 }
             }
             let group = it.slots[&b.slot].group;

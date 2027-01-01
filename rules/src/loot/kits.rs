@@ -304,6 +304,10 @@ impl Rules {
             let magic = rng.chance(self.items.kits.magic[&rarity]);
             let craft = super::pick_craft(&mut rng, &self.items.kits.craft);
             let kind = if magic || rarity < Rarity::Common { rarity } else { Rarity::Common };
+            // No magic ring here, and there are no plain ones: the finger stays bare.
+            if self.plain_on(self.base(base)?, kind) != kind {
+                continue;
+            }
             kit.push(self.kit_piece(base, ilvl, (kind, craft), rng.next_u64())?);
         }
         Ok(kit)

@@ -461,6 +461,8 @@ impl Rules {
                 };
                 ((rl.item_chance * mult).min(1.0), rl.items)
             }
+            // A lost ring is always magic, and the first levels drop nothing magic.
+            Carry::Keepsake if level <= self.items.mundane.max_mob_level => (0.0, [0, 0]),
             Carry::Keepsake => (self.loot.keepsake_chance, [1, 1]),
             Carry::None => (0.0, [0, 0]),
         };
@@ -642,7 +644,9 @@ impl Rules {
         };
         let mut bases = vec![];
         for b in &self.items.bases {
-            if find == Find::Masterwork && !self.craft_counts(b) {
+            // A plain find is a kind of thing that can be plain; a keepsake or a good find on a
+            // ring is magic instead (`plain_on`).
+            if find != Find::Good && carry == Carry::Gear && self.plain_on(b, rarity) != rarity {
                 continue;
             }
             if !b.drops || (carry != Carry::Gear && !matches!(b.slot, Slot::Ring | Slot::Trinket)) {
@@ -686,7 +690,7 @@ impl Rules {
         };
         let spec = ItemSpec {
             base: base.to_string(),
-            rarity: if find == Find::Good { self.good_on(self.base(base)?, rarity) } else { rarity },
+            rarity: self.plain_on(self.base(base)?, rarity),
             ilvl,
             region: ctx.region.clone(),
             lineage: ctx.lineage.clone(),
@@ -786,6 +790,11 @@ impl Rules {
         let plain: BTreeMap<Rarity, f32> = [(Rarity::Common, 1.0)].into();
         // The first levels drop Common only, more often (items.json `mundane`).
         let any = if level <= self.items.mundane.max_mob_level { &plain } else { &rl.rarity };
+        // A keepsake that would be plain is Uncommon (`plain_on`).
+        let mut keepsake = any.clone();
+        let common = keepsake.remove(&Rarity::Common).unwrap_or(0.0);
+        *keepsake.entry(Rarity::Uncommon).or_insert(0.0) += common;
+        let any = if roll.carry == Carry::Keepsake { &keepsake } else { any };
         let masterwork = self.items.crafts.of(Craft::Masterwork).value;
         let mut finds = n_items * find_value(any, self.craft_mean(&rl.craft, |c| c.value));
         if roll.carry == Carry::Gear {
@@ -795,7 +804,7 @@ impl Rules {
             // One more, a good one, when nothing it rolled was (`kill_drop`).
             let odds = &rl.craft;
             let made = odds.get(&Craft::Masterwork).copied().unwrap_or(0.0) / odds.values().sum::<f32>();
-            let common = any[&Rarity::Common] * (1.0 - made);
+            let common = any.get(&Rarity::Common).copied().unwrap_or(0.0) * (1.0 - made);
             finds += (1.0 - n_items.min(1.0) * f64::from(1.0 - common)) * find_value(&self.loot.good_finds.rarity, masterwork);
         }
         coin + (trophy + finds) * self.economy.sell_ratio as f64
@@ -908,7 +917,7 @@ fn only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain() {
         {
             continue;
         }
-        let mut ctx = DropContext::new(2, Rank::Standard, &f.id);
+        let mut ctx = DropContext::new(12, Rank::Standard, &f.id);
         ctx.gear_chance = 1.0;
         ctx.dungeon = true;
         let drop = r.kill_drop(&ctx, 17).unwrap();
@@ -918,6 +927,7 @@ fn only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain() {
         for item in drop.items {
             let slot = r.base(&item.base).unwrap().slot;
             assert!(matches!(slot, Slot::Ring | Slot::Trinket), "{}", f.id);
+            assert!(item.rarity > Rarity::Common, "a plain ring would do nothing");
         }
     }
     let mut ctx = r.drop_context("terrace_robber", 1, false).unwrap();
@@ -949,7 +959,13 @@ fn a_magic_item_raises_one_thing_a_bonus_and_only_the_best_are_enchanted() {
                 base: base.id.clone(), rarity, ilvl, region: None, lineage: None,
                 quality: None, crafted: false, craft: None, class: None,
             };
-            let item = rules.build_item(&spec, i as u64 * 31 + u64::from(ilvl)).unwrap();
+            let made = rules.build_item(&spec, i as u64 * 31 + u64::from(ilvl));
+            // A plain ring would do nothing: there is none.
+            if rules.plain_on(base, rarity) != rarity {
+                assert!(made.is_err(), "{}", base.id);
+                continue;
+            }
+            let item = made.unwrap();
             assert_eq!(item.stats.len(), bonuses(rarity), "{item:?}");
             assert!(item.lines.iter().all(|l| l.stats.len() == 1));
             assert_eq!(rules.item_aspect(&item).is_some(), rarity >= Rarity::Exquisite, "{item:?}");
@@ -981,8 +997,8 @@ fn a_plain_masterwork_outdoes_a_magic_piece_in_damage_and_armour() {
     assert!(master.value > plain.value && rules.item_worth(&master) > rules.item_worth(&plain));
     let dps = |r, c| made("longsword_1h", r, c).weapon.unwrap().dps;
     assert!(dps(Rarity::Common, Some(Craft::Masterwork)) > 1.15 * dps(Rarity::Rare, None));
-    // What a thing does by itself grows with it too.
-    let power = |i: &Item| rules.item_property(i)[&ItemStat::SpellPower];
+    // A staff's spell power is made well or badly too.
+    let power = |i: &Item| rules.spell_power(i);
     assert!(power(&made("staff", Rarity::Common, Some(Craft::Masterwork))) > power(&made("staff", Rarity::Common, None)));
 }
 

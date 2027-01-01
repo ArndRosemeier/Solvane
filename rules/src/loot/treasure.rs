@@ -110,7 +110,7 @@ impl Rules {
         let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
         let spec = ItemSpec {
             base: base.id.clone(),
-            rarity: self.good_on(base, rarity),
+            rarity: self.plain_on(base, rarity),
             ilvl: level.clamp(1, self.items.ilvl_max),
             region: region.map(|r| r.id.clone()),
             lineage: None,

@@ -45,6 +45,9 @@ impl Rules {
     fn assemble(&self, spec: &ItemSpec, seed: u64, named: Option<&SeededDef>) -> Result<Item, LoadError> {
         let rng = &mut Rng::new(seed);
         let b = self.base(&spec.base)?;
+        if named.is_none() && self.plain_on(b, spec.rarity) != spec.rarity {
+            return err(format!("a plain {} would do nothing: it is always magic (Rules::plain_on)", b.id));
+        }
         let r = &self.items.rarities[&spec.rarity];
         let tier = self.tier_for(spec.ilvl);
         let region = self.region(&spec.region)?;
@@ -123,6 +126,7 @@ impl Rules {
         match (&b.shield, b.armor_weight) {
             (Some(sh), _) => (of("plate", sh.armor), sh.block),
             (None, Some(w)) => (of(w.key(), self.items.slots[&b.slot].armor), 0.0),
+            (None, None) if b.armor > 0.0 => (of("plate", b.armor), 0.0),
             (None, None) => (0.0, 0.0),
         }
     }
@@ -213,6 +217,7 @@ impl Rules {
 
     /// The affixes of an item of `spec`'s rarity: as many prefixes and suffixes as it has, each of
     /// its own stat, none that its share of `budget` would make too small to feel or waste over a cap.
+    /// `lean_share` of them begin with one its base `leans` to.
     fn roll_affixes(
         &self,
         spec: &ItemSpec,
@@ -224,27 +229,37 @@ impl Rules {
         let options = &self.items.rarities[&spec.rarity].affixes;
         let [pre, suf] = options[(rng.next_u64() % options.len() as u64) as usize];
         let points = budget / (pre + suf).max(1) as f32;
+        let weight = |a: &AffixDef| {
+            let by = |bias: &&RegionDef| {
+                [&a.family, &a.id].into_iter().filter_map(|k| bias.affix_mult.get(k)).product::<f32>()
+            };
+            a.weight * self.class_lean(spec.class.as_deref(), a) * biases.iter().map(by).product::<f32>()
+        };
+        let offered = |wanted: &dyn Fn(&AffixDef) -> bool| -> Vec<(&AffixDef, f32)> {
+            let fits = |a: &&AffixDef| {
+                wanted(a) && self.affix_allowed(a, base.slot, spec.ilvl) && self.line_fits(a.stat, points)
+            };
+            self.loot.affixes.iter().filter(fits).map(|a| (a, weight(a))).collect()
+        };
+        let mut kinds: Vec<AffixKind> = vec![AffixKind::Prefix; pre as usize];
+        kinds.extend(vec![AffixKind::Suffix; suf as usize]);
         let mut out: Vec<Bonus> = vec![];
-        for (kind, n) in [(AffixKind::Prefix, pre), (AffixKind::Suffix, suf)] {
-            for _ in 0..n {
-                let fits = |a: &&AffixDef| {
-                    self.affix_family(a).kind == kind
-                        && self.affix_allowed(a, base.slot, spec.ilvl)
-                        && out.iter().all(|(_, s)| *s != a.stat)
-                        && self.line_fits(a.stat, points)
-                };
-                let weight = |a: &AffixDef| {
-                    let by = |bias: &&RegionDef| {
-                        [&a.family, &a.id].into_iter().filter_map(|k| bias.affix_mult.get(k)).product::<f32>()
-                    };
-                    a.weight * self.class_lean(spec.class.as_deref(), a) * biases.iter().map(by).product::<f32>()
-                };
-                let opts: Vec<(&AffixDef, f32)> = self.loot.affixes.iter().filter(fits).map(|a| (a, weight(a))).collect();
-                let Some(i) = pick(rng, &opts) else {
-                    return err(format!("loot.json: no {kind:?} fits a {:?} {} of item level {}", spec.rarity, base.id, spec.ilvl));
-                };
-                out.push((opts[i].0.id.clone(), opts[i].0.stat));
+        if !kinds.is_empty() && !base.leans.is_empty() && rng.chance(self.items.lean_share) {
+            let opts = offered(&|a| base.leans.contains(&a.stat));
+            if let Some(i) = pick(rng, &opts) {
+                let first = opts[i].0;
+                // It takes the place of its own kind, or the only one there is.
+                let kind = self.affix_family(first).kind;
+                kinds.remove(kinds.iter().position(|k| *k == kind).unwrap_or(0));
+                out.push((first.id.clone(), first.stat));
             }
+        }
+        for kind in kinds {
+            let opts = offered(&|a| self.affix_family(a).kind == kind && out.iter().all(|(_, s)| *s != a.stat));
+            let Some(i) = pick(rng, &opts) else {
+                return err(format!("loot.json: no {kind:?} fits a {:?} {} of item level {}", spec.rarity, base.id, spec.ilvl));
+            };
+            out.push((opts[i].0.id.clone(), opts[i].0.stat));
         }
         Ok(out)
     }

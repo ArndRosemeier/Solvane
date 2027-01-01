@@ -3,7 +3,7 @@
 
 use super::{pick, Item};
 use crate::data::Rarity;
-use crate::items::BaseDef;
+use crate::items::{BaseDef, Slot};
 use crate::load::{LoadError, Rules};
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
@@ -37,7 +37,7 @@ impl Craft {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CraftDef {
-    /// Multiplies damage, armour, block, a lamp's light and the base's property.
+    /// Multiplies damage, armour, block, a lamp's light and a staff's spell power.
     pub mult: f32,
     /// The first word of a plain piece's name; empty for none.
     pub name: String,
@@ -92,13 +92,15 @@ impl Item {
 impl Rules {
     /// Does it matter how well `b` is made? A ring has neither edge nor plate to make well.
     pub(super) fn craft_counts(&self, b: &BaseDef) -> bool {
-        b.weapon.is_some() || b.armor_weight.is_some() || b.shield.is_some() || b.light.is_some()
+        b.weapon.is_some() || b.armor_weight.is_some() || b.shield.is_some() || b.light.is_some() || b.armor > 0.0
     }
 
-    /// The grade of a good find ([`pick_good`]) on `b`: where craft does not count, a plain
-    /// one would be no find at all, so it is an uncommon one.
-    pub(super) fn good_on(&self, b: &BaseDef, rarity: Rarity) -> Rarity {
-        if rarity == Rarity::Common && !self.craft_counts(b) { Rarity::Uncommon } else { rarity }
+    /// `rarity` on `b`: a plain piece has no bonus (Arnd, 2027-01-01), so a plain ring would do
+    /// nothing at all, and where craft does not count a find is magic (Uncommon) instead.
+    /// Tack counts by its rarity alone (`items.json` → `tack`).
+    pub(super) fn plain_on(&self, b: &BaseDef, rarity: Rarity) -> Rarity {
+        let empty = rarity <= Rarity::Common && !self.craft_counts(b) && b.slot != Slot::MountTack;
+        if empty { Rarity::Uncommon } else { rarity }
     }
 
     pub fn craft_mult(&self, craft: Craft) -> f32 {
