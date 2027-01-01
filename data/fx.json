@@ -2,6 +2,96 @@
   "note": "Shared spell timelines in game/assets/fx. Looks come from the effects an ability combines, never from an ability's or a status's own id (Arnd 2026-12-20: an ability is a combination of effects; one use-ability path, so presentation follows the effects too). The delivery supplies the cast and flight: summons by pet kind, damage by its type (weapon shots at range by `shots`), caster pulses by kind, a hostile spell without damage by its `school` else hex, a cleanse by `cleanse`. Each status shows on its recipient by its control, tags, damage or healing over time, a timed pulse round its holder (`fields`), its stat changes (`mods`, first rule that a change meets), its procs (`procs`) and an absorb (`shield`). What an ability leaves on the ground shows by its kind (`ground`): a timeline drawn for a patch of 1 m, whose cast phase is the time in which one steps out. A rule whose look is empty keeps that effect quiet on purpose. A look that stays (a toggle, a status longer than `lasting.from_s`, or one renewed for that long) shows in full for `moment_s` and settles to `hint`, which all settled looks of a body share; `kept` tags warn and stay in full. See game/assets/fx/README.md.",
   "levels": [1, 60],
   "power": [1.0, 1.65],
+  "breath": {
+    "fire": [
+      {
+        "look": "fire",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "radius": 1.03,
+        "taper": 0.13,
+        "color": [
+          255,
+          106,
+          26
+        ],
+        "density": 2.9,
+        "heat": 3.0,
+        "flow_scale_m": 0.46,
+        "detail": 5,
+        "turbulence": 1.24,
+        "erosion": 0.42
+      },
+      {
+        "look": "glow",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "radius": 0.46,
+        "taper": 0.18,
+        "color": [
+          255,
+          222,
+          102
+        ],
+        "density": 2.15,
+        "heat": 4.0,
+        "flow_scale_m": 0.28,
+        "detail": 4,
+        "turbulence": 0.71,
+        "erosion": 0.29
+      }
+    ],
+    "cold": [
+      {
+        "look": "frost",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "radius": 1.03,
+        "taper": 0.13,
+        "color": [
+          60,
+          168,
+          255
+        ],
+        "density": 2.9,
+        "heat": 3.0,
+        "flow_scale_m": 0.46,
+        "detail": 5,
+        "turbulence": 1.24,
+        "erosion": 0.42
+      },
+      {
+        "look": "glow",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "radius": 0.46,
+        "taper": 0.18,
+        "color": [
+          174,
+          244,
+          255
+        ],
+        "density": 2.15,
+        "heat": 4.0,
+        "flow_scale_m": 0.28,
+        "detail": 4,
+        "turbulence": 0.71,
+        "erosion": 0.29
+      }
+    ]
+  },
   "moments": {
     "level_up": "level_up",
     "enchanted_hit": "tick_enchanted",

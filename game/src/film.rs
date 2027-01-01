@@ -98,7 +98,7 @@ const BEAST_TICKS: usize = 20;
 fn beast(host: &Host, overland: Option<&mut OverlandStreamer>) -> Option<Vec3> {
     let (camps, _) = overland?.great_under_way();
     // Not one of the scene before, which goes as soon as nobody is close.
-    host.mobs().find(|m| camps.contains(&m.camp) && host.camps()[m.camp].window.is_none() && !m.gone()).map(|m| Vec3::from_array(m.feet))
+    host.mobs().find(|m| camps.contains(&m.camp) && host.camps().get(m.camp).is_some_and(|c| c.window.is_none()) && !m.gone()).map(|m| Vec3::from_array(m.feet))
 }
 
 /// Two soldiers this near each other (m) are at it.
@@ -142,7 +142,7 @@ fn thick_of_it(host: &Host, at: Vec3, from: Option<Vec3>) -> Option<[f32; 2]> {
 
 /// The feet of the living mob nearest to `at` whose camp's id holds `word`.
 fn nearest_of(host: &Host, word: &str, at: Vec3) -> Option<Vec3> {
-    (host.mobs().filter(|m| m.dead_since.is_none() && host.camps()[m.camp].id.contains(word)))
+    (host.mobs().filter(|m| m.dead_since.is_none() && host.camps().get(m.camp).is_some_and(|c| c.id.contains(word))))
         .map(|m| Vec3::from_array(m.feet))
         .min_by(|a, b| engine::flat::dist(*a, at).total_cmp(&engine::flat::dist(*b, at)))
 }
@@ -346,7 +346,8 @@ enum Step {
     Load(usize, u32),
     /// All there: seconds until the film begins.
     Settle(f32),
-    Film(u32),
+    /// The optional wall clock replaces capture for a real-time timing pass.
+    Film(u32, Option<std::time::Instant>),
     /// The still of this key, lit for so many frames.
     Still(usize, u32),
 }
@@ -423,6 +424,9 @@ impl Film {
         let path = engine::env::path("SOLVANE_FILM")
             .ok_or("SOLVANE_DEMO=film needs SOLVANE_FILM=<script.json>")?;
         let script = solvane_base::files::read_json(&path)?;
+        if engine::env::flag("SOLVANE_FILM_BENCH", false) && engine::env::text("ENGINE_FIXED_DT").is_some() {
+            return Err("SOLVANE_FILM_BENCH needs real time. Unset ENGINE_FIXED_DT.".into());
+        }
         Ok(Some(Film {
             script,
             out: engine::env::path("SOLVANE_FILM_OUT").unwrap_or_else(|| "film".into()),
@@ -557,17 +561,27 @@ impl Film {
                     true if waits => Step::Settle(scene.settle.unwrap_or(SETTLE_S)),
                     true => Step::Settle(left - frame.dt),
                     false if scene.still => Step::Still(0, 0),
-                    false => Step::Film(0),
+                    false => Step::Film(0, engine::env::flag("SOLVANE_FILM_BENCH", false).then(std::time::Instant::now)),
                 };
             }
-            Step::Film(n) => {
-                let t = n as f32 * frame.dt;
+            Step::Film(n, clock) => {
+                // In a timing pass, count complete presentation intervals.
+                // Start with the first camera sample after settling.
+                let start = clock.map(|at| if n == 0 { std::time::Instant::now() } else { at });
+                let t = start.map_or(n as f32 * frame.dt, |at| at.elapsed().as_secs_f32());
+                if start.is_some() && t >= scene.seconds {
+                    println!("film bench {}: {n} frames in {t:.4} s, {:.2} fps", scene.name, n as f32 / t);
+                    self.end(host, &scene);
+                    return Ok(());
+                }
                 self.act(host, who, &scene, t);
                 self.look(world, here, &scene, scene.view(t));
-                self.picture(world, &scene, &format!("{}/{n:05}.png", scene.name));
-                self.step = Step::Film(n + 1);
-                if t + frame.dt >= scene.seconds {
-                    self.end(host, &scene);
+                self.step = Step::Film(n + 1, start);
+                if start.is_none() {
+                    self.picture(world, &scene, &format!("{}/{n:05}.png", scene.name));
+                    if t + frame.dt >= scene.seconds {
+                        self.end(host, &scene);
+                    }
                 }
             }
             Step::Still(k, lit) => {
@@ -650,7 +664,8 @@ impl Film {
         // last one is written only once this frame is over.
         self.wait_for_disk(1);
         for m in host.mobs().filter(|m| m.dead_since.is_none() && Vec3::from(m.feet).distance(self.at) < 80.) {
-            println!("film: {} of level {} at {:.0?}, lantern {}, {}", m.name, m.level, m.feet, m.lantern, host.camps()[m.camp].id);
+            println!("film: {} of level {} at {:.0?}, lantern {}, {}", m.name, m.level, m.feet, m.lantern,
+                host.camps().get(m.camp).map_or("no camp", |c| c.id.as_str()));
         }
         println!("film: {} is done", scene.name);
         self.next += 1;

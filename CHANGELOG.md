@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.417 (2027-01-01)
+
+- Dragons draw breath at the snout and exhale a moving plume of frost or fire. The wings, scales and crest now carry separate colours.
+- The Sun Vault film example records the seal breaking from either camera, checks its 46 rigid bodies and supports a z-fighting scan. All eight braziers keep their shadows.
+- Film runs can time a camera route without writing pictures. A spawned creature without a camp no longer stops the recorder between takes.
+
 ## 1.416 (2027-01-01)
 
 - Magicians can call Earth, Fire, Air and Water together from level 1. Each costs 25 mana at the start. Give orders to the group, or use the pet panel to cycle through followers and dismiss one. A freed charm attacks its former master.

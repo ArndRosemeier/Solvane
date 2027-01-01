@@ -129,6 +129,7 @@ matter for almost every change stand in [AGENTS.md](../AGENTS.md#canonical-spine
 | Launch a spell from a tear | Rifts::open binds the cast to its source | rift_origin_is_shared_by_the_lens_and_spell |
 | Change how strongly a look that lasts shows (a rune's effect, worn gear, a toggle, a long buff), or keep one in full | `lasting` in `data/fx.json` → `fx::Lasting` → `SpellFx::settle`: by how long a look stays, never by its id. Look: `EFFECTS_LASTING=1 EFFECTS_LIGHT=night` in [`spell_effects`](../calibration/README.md) | `what_lasts_settles_to_one_hint_and_what_is_short_shows_in_full` |
 | Time combat visuals and share auras | `Stage::push` → `Stage::due` → `SpellFx::on_event` | `breaking_aura_waits_for_the_visually_staged_hit_on_its_owner`, `aura_lifetime_uses_the_recipient_even_for_simultaneous_effects` |
+| Give a creature breath and a patterned coat | `rig_details` in `data/looks/creatures.json` supplies the bone socket and colours. Register via `fx::Bodies::creature`. `Bodies::breath` selects the damage layers for both hit timing and the live plume. | `mouth_cast_uses_the_staged_hit_clock_and_retires` |
 
 ## Quests, talk and the first hours
 
