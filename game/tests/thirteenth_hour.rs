@@ -15,8 +15,10 @@ fn palace_consumers_share_one_survey_and_never_switch_gravity_themselves() {
         include_str!("../src/towns/palace/glass.rs"),
         include_str!("../src/life_camps.rs"),
         include_str!("../src/main.rs"),
+        include_str!("../src/film.rs"),
         include_str!("../src/play_loop.rs"),
     ] {
+        assert!(!source.contains("tour::build("), "use the streamed palace");
         assert!(
             !source.contains("thirteenth_hour.json"),
             "load through WorldMap::palace"
@@ -214,21 +216,17 @@ fn thirteenth_hour_quay_and_storeys() -> EngineResult<()> {
     // Up the arch, out of its window, round all six sides of Ada's room
     // between her furniture, and home the way one came.
     let mut me = Walker::enter(&mut world, site)?;
-    let mut home = Tour::way_in(site);
-    let way = [home.clone(), Tour::all_sides(site)].concat();
-    home.reverse();
-    home.push(site.threshold() + Vec3::X * 1.5);
-    let mut tour = Tour::new([way, home].concat());
+    let mut tour = Tour::round_trip(site);
     for frame in 0.. {
         let now = world.character(me.id).unwrap();
         let Some(hands) = tour.hands(me.stands(), now.feet) else { break };
-        assert!(frame < 9000, "stuck on the way to stop {}: {now:?}", tour.next);
+        assert!(frame < 9000, "stuck on the way to stop {}: {now:?}", tour.next_stop());
         me.step(&mut world, hands, 1. / 60.)?;
         world.tick_physics(1. / 60.);
         // Friends see the same: their picture goes by the place alone.
         let now = world.character(me.id).unwrap();
         if let Some(Underfoot { up, high }) = site.underfoot(now.feet) {
-            assert!(high.abs() < 0.1 && up.dot(now.up) > 0.98, "stop {}: a friend sees {up}: {now:?}", tour.next);
+            assert!(high.abs() < 0.1 && up.dot(now.up) > 0.98, "stop {}: a friend sees {up}: {now:?}", tour.next_stop());
             // Whoever comes back in there starts at the foot of the arch.
             assert_eq!(towns.safe_arrival(now.feet.to_array()), site.threshold().to_array());
         }

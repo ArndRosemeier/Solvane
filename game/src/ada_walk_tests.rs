@@ -78,15 +78,11 @@ impl Guest {
 fn round(mut each: impl FnMut(&Guest)) -> EngineResult<Guest> {
     let mut guest = Guest::new()?;
     let site = guest.site;
-    let mut home = Tour::way_in(site);
-    let way = [home.clone(), Tour::all_sides(site)].concat();
-    home.reverse();
-    home.push(site.threshold() + Vec3::X * 1.5);
-    let mut tour = Tour::new([way, home].concat());
+    let mut tour = Tour::round_trip(site);
     for frame in 0.. {
         let feet = guest.world.character(guest.me).unwrap().feet;
         let Some(hands) = tour.hands(guest.stands(), feet) else { break };
-        assert!(frame < 9000, "stuck on the way to stop {} at {feet}", tour.next);
+        assert!(frame < 9000, "stuck on the way to stop {} at {feet}", tour.next_stop());
         guest.step(hands)?;
         each(&guest);
     }
@@ -215,14 +211,14 @@ fn stuck_gets_out_of_adas_room_from_the_air() -> EngineResult<()> {
     let market = guest.site.threshold() + Vec3::new(300.0, 0.0, 0.0);
     guest.world.add_collider_box(Place::new(market.x, market.y - 1.0, market.z), Vec3::new(20.0, 1.0, 20.0))?;
     guest.host.set_haven(market.to_array(), 90.0);
-    let mut tour = Tour::new([Tour::way_in(guest.site), Tour::all_sides(guest.site)].concat());
+    let mut tour = Tour::visit(guest.site);
     // Until a side that is not the ground's holds the walker.
     for frame in 0.. {
         assert!(frame < 9000, "never came to another side");
         let feet = guest.world.character(guest.me).unwrap().feet;
         let hands = tour.hands(guest.stands(), feet).expect("the tour goes over all sides");
         guest.step(hands)?;
-        if guest.site.contains(feet) && guest.cam.upright.up().y < 0.1 && tour.next > 10 {
+        if guest.site.contains(feet) && guest.cam.upright.up().y < 0.1 && tour.next_stop() > 10 {
             break;
         }
     }

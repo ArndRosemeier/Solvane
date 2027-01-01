@@ -1,0 +1,18 @@
+{
+  "hero": {
+    "class": "paladin",
+    "people": "human",
+    "level": 60
+  },
+  "scenes": [
+    {
+      "name": "ada",
+      "at": "ada_walk",
+      "hour": 15.8,
+      "weather": "clear",
+      "seconds": 58,
+      "clock": 1,
+      "settle": 3
+    }
+  ]
+}
