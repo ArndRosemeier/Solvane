@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.412 (2027-01-01)
+
+- In dungeons you can try ordinary things: turn a torch or a lantern, push a barrel or a shelf, turn a statue. Point at one within reach and click. Nearly all of them only give a little. A few, 44 in 32 dungeons, open a secret door in the same room, for anybody and whatever their Cunning. Nothing tells them apart. Leaning on the wall still works.
+- For makers: reading a dungeon's file is as fast as before 1.406 again.
+
 ## 1.411 (2027-01-01)
 
 - Enchantments are new, and made so that you miss one as soon as you take the item off. 23 of them can turn up in any chest or on any boss. Foes you kill burst into flame, a critical hit freezes your foe to the spot, a wall of stone closes around you when you are badly hurt, every kill makes you faster. Others change how you get around: jump again in mid-air, drift down from any height, walk on still water, breathe under water, see traps.
