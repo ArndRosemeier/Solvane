@@ -48,9 +48,8 @@ fn taken_mark(id: &str, index: usize) -> String {
 }
 
 impl Host {
-    /// Worlds from before save format 11 remember a cache of which only the gear was taken: it was the second
-    /// thing in there, beside a keepsake. Such a cache is empty now. (One that holds a single
-    /// thing never leaves a mark for a part of it.)
+    /// Worlds from before save format 11 remember what was taken out of a cache that held a
+    /// keepsake (0) and gear (1). Without the gear such a cache is empty now.
     pub(in crate::host) fn settle_half_taken(&mut self, ids: &[String]) {
         let single = |id: &str| matches!(self.mechanisms.by_id.get(id).map(|m| &m.action), Some(Action::Cache { rewards, .. }) if rewards.len() == 1);
         let empty: Vec<String> = ids.iter().filter(|id| single(id) && self.mechanism_open(&taken_mark(id, 1))).cloned().collect();
@@ -67,8 +66,10 @@ impl Host {
         if self.mechanism_open(id) {
             return None;
         }
+        // (A cache with a single thing leaves no mark for a part of it: see `settle_half_taken`.)
+        let whole = rewards.len() == 1;
         let left: Vec<(usize, &Thing)> = (rewards.iter().enumerate())
-            .filter(|(i, _)| !self.mechanism_open(&taken_mark(id, *i)))
+            .filter(|(i, _)| whole || !self.mechanism_open(&taken_mark(id, *i)))
             .collect();
         (!left.is_empty()).then_some(left)
     }

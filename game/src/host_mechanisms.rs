@@ -2565,7 +2565,7 @@ mod tests {
         assert!(!h.mechanism_open(&gate.id) && !h.mechanism_open(&cache.id));
 
         // Use the real deck handles. A second player can cross but cannot
-        // take a second sounding lead, even after the world is reloaded.
+        // take a second reward, even after the world is reloaded.
         h.put_player(sailor, offset(lever, 0.8), gate.yaw_deg);
         assert_eq!(h.near_mechanism(sailor), Some(gate.id.as_str()));
         h.apply_intent(sailor, pull);
@@ -2575,12 +2575,13 @@ mod tests {
         let by_cache = offset(cache.at, 0.8);
         h.put_player(sailor, by_cache, gate.yaw_deg);
         assert_eq!(h.near_mechanism(sailor), Some(cache.id.as_str()));
+        let things = |h: &Host, who: PlayerId| h.players[&who].inventory.cells().into_iter().filter(|(_, s)| s.is_some()).count();
+        let had = [things(&h, sailor), things(&h, visitor)];
         h.apply_intent(sailor, claim.clone());
-        let reward = "mariners_sounding_lead";
-        assert!(carried_key(&h.players[&sailor].inventory, reward).is_some());
+        assert_eq!(things(&h, sailor), had[0] + 1);
         h.put_player(visitor, by_cache, 0.);
         h.apply_intent(visitor, claim.clone());
-        assert!(carried_key(&h.players[&visitor].inventory, reward).is_none());
+        assert_eq!(things(&h, visitor), had[1]);
 
         // Wipe on deck. Releasing both players must preserve world progress.
         for who in [visitor, sailor] {
@@ -2603,8 +2604,9 @@ mod tests {
             assert!(late.mechanism_open(id) && restored.mechanism_open(id));
         }
         let newcomer = restored.join("Cai", by_cache, 0.);
+        let had = things(&restored, newcomer);
         restored.apply_intent(newcomer, claim);
-        assert!(carried_key(&restored.players[&newcomer].inventory, reward).is_none());
+        assert_eq!(things(&restored, newcomer), had);
     }
 
     #[test]
