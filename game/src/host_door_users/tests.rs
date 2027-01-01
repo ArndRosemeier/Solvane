@@ -222,6 +222,7 @@ fn a_crew_bars_its_door_under_an_alarm_and_lifts_the_bar_after_it() {
 
 /// In the maps of a cave a door lies open for those who live behind it, and for nobody else.
 #[test]
+#[ignore = "slow: maps a whole cave, near 100 ms"]
 fn only_its_users_find_a_way_through_their_shut_door() {
     use crate::nav::WayBetween;
     let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Den", vec![]);

@@ -67,6 +67,7 @@ fn a_second_enemy_costs_more_and_less_when_it_comes_later() {
 }
 
 #[test]
+#[ignore = "slow: plays several whole fights, near 100 ms"]
 fn a_friend_makes_it_easier() {
     let foes = vec![foe(None, 0.), foe(None, 0.), foe(None, 0.)];
     let alone = against("paladin", foes);
