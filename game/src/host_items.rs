@@ -948,7 +948,7 @@ mod tests {
         {
             let item = r.loot(&LootSource::Seeded { id }, 17).and_then(|d| d.one()).unwrap();
             assert!(item.name.starts_with(name.as_str()));
-            assert!(item.aspect.is_some());
+            assert!(!item.stats.is_empty());
         }
         let mut h = Host::new(r, OpenGround, "Dungeon", vec![]);
         let owner = h.join("Ash", [0.; 3], 0.);

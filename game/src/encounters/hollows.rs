@@ -615,7 +615,7 @@ mod tests {
                 ctx.share = DropShare::SeededOnly;
                 let loot = rules.loot(&solvane_rules::LootSource::Kill(&ctx), 79).unwrap();
                 assert_eq!(loot.items.len(), 1, "{id}");
-                assert!(loot.items[0].aspect.is_some());
+                assert!(!loot.items[0].stats.is_empty());
             }
         }
         assert_eq!(elements.len(), 4);

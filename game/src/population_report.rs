@@ -193,7 +193,7 @@ fn wilderness_treasure() {
         assert_eq!(a.reward, b.reward);
         let gear = a.reward.gear().unwrap();
         let aspect = rules.item_aspect(gear);
-        assert!(aspect.is_some_and(|a| a.treasure_weight.is_some()) || gear.good());
+        assert!(aspect.is_some_and(|a| !a.signature) || gear.good());
         let kind = a.id.split('/').nth(2).unwrap();
         let [x, y, z] = a.at;
         if let Some(out) = &mut report {

@@ -534,6 +534,9 @@ pub enum Trigger {
     OnCast,
     /// The holder interrupts its target's cast.
     OnInterrupt,
+    /// A foe falls to the holder or to its pet. The event's other unit is the fallen one:
+    /// what would land on it lands on nobody, unless the proc reaches `around`.
+    OnKill,
 }
 
 /// An effect a status fires on an event: weapon coatings, damage shields,
@@ -552,6 +555,13 @@ pub struct Proc {
     /// Fires only while this holds (holder = user, the event's other unit = target).
     #[serde(default)]
     pub when: Option<Condition>,
+    /// Only a hit of this kind of damage fires it (`on_hit` and `on_crit`).
+    #[serde(default)]
+    pub school: Option<DamageType>,
+    /// Above 0: what lands on a foe also lands on every other foe already in the fight
+    /// within this many metres of the event's other unit.
+    #[serde(default)]
+    pub around: f32,
     /// Applied by the holder; `target` is whoever the event involved.
     #[serde(deserialize_with = "effect_sequence")]
     pub effects: Vec<Effects>,

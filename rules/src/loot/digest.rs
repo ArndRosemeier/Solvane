@@ -527,7 +527,7 @@ impl Rules {
                         .collect();
                     json!({
                         "name": a.name, "tradition": a.tradition, "fits": fits,
-                        "treasure_weight": a.treasure_weight, "signature": a.signature,
+                        "weight": a.weight, "signature": a.signature,
                         "text": a.description, "note": a.note, "tags": a.tags,
                     })
                 })

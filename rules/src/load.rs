@@ -680,7 +680,7 @@ impl Rules {
                 return err(format!("items.json: class_use has no `{c}`"));
             }
         }
-        self.validate_treasure()?;
+        self.validate_enchantments()?;
         self.validate_arms()?;
         self.validate_drop_tables()?;
         self.validate_affixes(&base_ids)
@@ -872,17 +872,18 @@ impl Rules {
             if !base_ids.contains(sd.base.as_str()) {
                 return err(format!("{what}: unknown base `{}`", sd.base));
             }
-            let Some(a) = lt.aspects.iter().find(|a| a.id == sd.signature) else {
-                return err(format!(
-                    "{what}: unknown signature aspect `{}`",
-                    sd.signature
-                ));
-            };
-            if !a.signature {
-                return err(format!("{what}: aspect `{}` is not marked signature", a.id));
-            }
-            if !self.aspect_allowed(a, self.base(&sd.base)?) {
-                return err(format!("{what}: aspect `{}` does not fit its base", a.id));
+            if let Some(id) = &sd.signature {
+                let Some(a) = lt.aspects.iter().find(|a| a.id == *id) else {
+                    return err(format!("{what}: unknown signature aspect `{id}`"));
+                };
+                if !a.signature {
+                    return err(format!("{what}: aspect `{id}` is not marked signature"));
+                }
+                if !self.aspect_allowed(a, self.base(&sd.base)?) {
+                    return err(format!("{what}: aspect `{id}` does not fit its base"));
+                }
+            } else if it.rarities[&sd.rarity].enchanted {
+                return err(format!("{what}: a {:?} item needs an enchantment of its own", sd.rarity));
             }
             self.validate_stats(&what, sd.raises.iter().copied())?;
             let [pre, suf] = it.rarities[&sd.rarity].affixes[0];
@@ -1603,6 +1604,11 @@ pub(crate) fn check_effects(
                 "{what}: ability `{id}` status `{}` needs a duration or `toggle`",
                 s.id
             ));
+        }
+        for p in &s.procs {
+            if p.around < 0.0 || (p.school.is_some() && !matches!(p.trigger, Trigger::OnHit | Trigger::OnCrit)) {
+                return err(format!("{what}: `{id}` status `{}`: a proc's `school` needs on_hit or on_crit, its `around` metres", s.id));
+            }
         }
         if s.max_stacks == 0 {
             return err(format!(

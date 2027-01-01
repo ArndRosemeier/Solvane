@@ -3,6 +3,14 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Enchantments are new, and made so that you miss one as soon as you take the item off. 23 of them can turn up in any chest or on any boss. Foes you kill burst into flame, a critical hit freezes your foe to the spot, a wall of stone closes around you when you are badly hurt, every kill makes you faster. Others change how you get around: jump again in mid-air, drift down from any height, walk on still water, breathe under water, see traps.
+- The strongest named items each have an enchantment that no other item has: 69 in all. The Collar of the Bear Pits turns you into a white bear when you are badly hurt. Grieve's Long Shovel makes hands reach out of the ground where a foe falls. The bosses' best-known rare finds have their own too, from Old Mange's collar at level 5 on.
+- The other named items have no enchantment any more. They raise their one thing, and by a lot. The small heal that 37 of them shared is gone.
+- An enchanted item's card says in plain words what it does, with the numbers under it.
+- For makers: procs know `on_kill`, `school` and `around`; every enchantment has a `description` and a `weight`; `signature` is optional on a named item and unique.
+
 ## 1.409 (2027-01-01)
 
 - For makers: a fast test's time has three stages. Up to 10 ms is fine, up to 100 ms is flagged, and over 100 ms the test has to leave the fast tests. Its time alone no longer keeps a version from start.bat; `tools/merge.py check` names the ones that have to go.

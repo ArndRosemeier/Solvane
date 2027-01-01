@@ -47,20 +47,17 @@ impl Rules {
         {
             return err(format!("{what}: no matching base for a slot or kind"));
         }
-        if let Some(weight) = a.treasure_weight {
-            if a.signature || !weight.is_finite() || weight <= 0. {
-                return err(format!(
-                    "{what}: treasure needs positive weight and no signature"
-                ));
-            }
-            if a.motion.is_none()
-                && a.disguise.is_none()
-                && a.status.procs.is_empty()
-                && a.status.periodic.is_none()
-                && a.status.mods.is_empty()
-            {
-                return err(format!("{what}: treasure must grant a magical benefit"));
-            }
+        if !a.weight.is_finite() || a.weight <= 0. || a.description.trim().is_empty() {
+            return err(format!("{what}: needs a positive weight and a description for the player"));
+        }
+        if a.motion.is_none()
+            && a.disguise.is_none()
+            && a.status.procs.is_empty()
+            && a.status.periodic.is_none()
+            && a.status.mods.is_empty()
+            && a.status.tags.len() < 2
+        {
+            return err(format!("{what}: must grant a magical benefit"));
         }
         if let Some(m) = a.motion {
             if bases.iter().any(|b| b.slot != Slot::Feet)
@@ -79,14 +76,19 @@ impl Rules {
         Ok(())
     }
 
-    pub(crate) fn validate_treasure(&self) -> Result<(), LoadError> {
-        if !self
-            .loot
-            .aspects
-            .iter()
-            .any(|a| a.treasure_weight.is_some())
-        {
-            return err("loot.json needs at least one treasure aspect");
+    /// Whatever drops can be enchanted, and a named item's own enchantment is on that item
+    /// alone (Arnd, 2027-01-01).
+    pub(crate) fn validate_enchantments(&self) -> Result<(), LoadError> {
+        for b in self.items.bases.iter().filter(|b| b.drops) {
+            if !self.loot.aspects.iter().any(|a| !a.signature && self.aspect_allowed(a, b)) {
+                return err(format!("loot.json: no enchantment fits base `{}`", b.id));
+            }
+        }
+        for a in self.loot.aspects.iter().filter(|a| a.signature) {
+            let on = self.loot.seeded_items.iter().filter(|s| s.signature.as_ref() == Some(&a.id)).count();
+            if on != 1 {
+                return err(format!("loot.json aspect `{}`: a signature is on one named item, this one on {on}", a.id));
+            }
         }
         Ok(())
     }
@@ -127,7 +129,8 @@ impl Rules {
 
     fn treasure_aspect(&self, region: Option<&RegionDef>, rng: &mut Rng) -> Result<&AspectDef, LoadError> {
         let aspects: Vec<_> = (self.loot.aspects.iter())
-            .filter_map(|a| Some((a, a.treasure_weight? * a.regional_weight(region.as_slice()))))
+            .filter(|a| !a.signature)
+            .map(|a| (a, a.weight * a.regional_weight(region.as_slice())))
             .collect();
         let i = pick(rng, &aspects).ok_or_else(|| LoadError("no treasure aspect can drop".into()))?;
         Ok(aspects[i].0)
@@ -149,7 +152,7 @@ mod tests {
             assert!(item.rarity >= Rarity::Exquisite);
             assert_eq!(item.required_level, 1);
             let a = r.item_aspect(&item).unwrap();
-            assert!(a.treasure_weight.is_some());
+            assert!(!a.signature);
             found.insert(a.id.as_str());
             match a.id.as_str() {
                 "springheel" | "emberstride" => assert_eq!(item.slot, Slot::Feet),

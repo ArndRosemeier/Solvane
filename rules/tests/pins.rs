@@ -430,7 +430,7 @@ fn pin_every_aspect_fires_in_a_fight() {
 }
 
 /// Seeded archetypes keep their identity on every roll. Watched red:
-/// dropping `Some(s) => Some(s.signature.clone())` from the aspect choice.
+/// dropping `Some(s) => s.signature.clone()` from the aspect choice.
 #[test]
 fn pin_seeded_items_keep_their_identity() {
     let r = rules();
@@ -444,7 +444,7 @@ fn pin_seeded_items_keep_their_identity() {
             assert_eq!(it.base, sd.base);
             assert_eq!(it.rarity, sd.rarity);
             assert_eq!(it.ilvl, sd.ilvl);
-            assert_eq!(it.aspect.as_deref(), Some(sd.signature.as_str()));
+            assert_eq!(it.aspect, sd.signature);
             assert_eq!(it.socket, sd.rarity == Rarity::Mythic);
         }
     }

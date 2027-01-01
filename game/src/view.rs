@@ -1624,7 +1624,7 @@ mod tests {
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let me = h.join_as("Ava", crate::host::Kit::new("enchanter", "elf", 12), [0.; 3], 0.).unwrap();
         let unit = h.player(me).unwrap().unit;
-        h.apply_intent(me, Intent::Cheat(Cheat::Give("sailcloth_keepsake".into())));
+        h.apply_intent(me, Intent::Cheat(Cheat::Give("hollowfang_torc".into())));
         h.apply_intent(me, Intent::Item(ItemOp::Equip { from: Loc::Pack(0) }));
         let inv = crate::item_view::inventory(&h, me).unwrap();
         assert_eq!(inv.enchantments.len(), 1);
