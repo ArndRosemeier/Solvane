@@ -468,14 +468,14 @@ impl OptionsUi {
         let y0 = top + 66.0;
         // Rows close enough that every action and the two lines of fixed
         // keys stand above the page's buttons.
-        const ROW: f32 = 22.6;
+        let row = 406.8 / per as f32;
         for (i, a) in all.iter().enumerate() {
             let (x, y) = if i < per {
-                (left, y0 + i as f32 * ROW)
+                (left, y0 + i as f32 * row)
             } else {
-                (right, y0 + (i - per) as f32 * ROW)
+                (right, y0 + (i - per) as f32 * row)
             };
-            let r = Rect::from_min_size(pos2(x, y), vec2(col_w, ROW - 2.0));
+            let r = Rect::from_min_size(pos2(x, y), vec2(col_w, row - 2.0));
             let waiting = self.listening == Some(*a);
             let kind = if waiting {
                 ButtonKind::Primary
@@ -503,7 +503,7 @@ impl OptionsUi {
                 "value",
             );
         }
-        let fixed_y = y0 + per as f32 * ROW + 4.0;
+        let fixed_y = y0 + per as f32 * row + 4.0;
         ui.label(
             pos2(left, fixed_y),
             Align2::LEFT_TOP,

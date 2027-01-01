@@ -1,13 +1,14 @@
-//! Action bars: two bars of eight abilities each, one shown at a time
-//! (Arnd, 2026-12-10). The player arranges them out of a fight; a newly
+//! Action bars: two bars of ten abilities each, one shown at a time
+//! (Arnd, 2026-12-10; ten instead of eight since 2027-01-01). The player arranges them out of a fight; a newly
 //! learned ability takes the first free slot by itself, and one the player
 //! took off never comes back on its own.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
-/// Abilities on one bar.
-pub const SLOTS: usize = 8;
+/// Abilities on one bar. A change moves the save format with it
+/// (`save::migrate_character`) and needs its key in `data/ui.json`.
+pub const SLOTS: usize = 10;
 /// Bars a character has.
 pub const BARS: usize = 2;
 
@@ -126,14 +127,14 @@ mod tests {
 
     #[test]
     fn settle_fills_bar_one_then_two_and_keeps_the_rest_off() {
-        let all = ids(18);
+        let all = ids(2 * SLOTS + 2);
         let mut b = ActionBars::default();
         let left = b.settle(all.iter().map(|s| s.as_str()));
         assert_eq!(b.get(0, 0), Some("a0"));
-        assert_eq!(b.get(0, 7), Some("a7"));
-        assert_eq!(b.get(1, 0), Some("a8"));
-        assert_eq!(b.get(1, 7), Some("a15"));
-        assert_eq!(left, vec!["a16".to_string(), "a17".to_string()]);
+        assert_eq!(b.get(0, 9), Some("a9"));
+        assert_eq!(b.get(1, 0), Some("a10"));
+        assert_eq!(b.get(1, 9), Some("a19"));
+        assert_eq!(left, vec!["a20".to_string(), "a21".to_string()]);
     }
 
     #[test]

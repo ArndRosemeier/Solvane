@@ -66,7 +66,7 @@ player overrides. `Controls::keys()` gives the
 `Keys` in force. Fixed: Escape (menu, clear target), Ctrl+Enter, F10 and Shift+F10 (a screenshot, with and without the HUD: `game/src/screenshots.rs`, saved in `Pictures/Solvane` or `SOLVANE_SCREENSHOTS`; a shutter sound, `ui.shutter`, and a notice over the UI confirm each), Ctrl+Shift+F12 (the cheat menu, CHEATS.md), the mouse. The
 arrow keys walk too unless an action is bound to Up or Down. A new action needs a line in
 `Action`, a row in `controls.keyboard_mouse` and the call site reading `keys.get(Action::...)`. Ability keys
-are eight, one per slot of the action bar shown (`systems/ACTION_BARS.md`).
+are ten, one per slot of the action bar shown (`systems/ACTION_BARS.md`).
 
 Every window names its key in its title ("Augments (K)", `top_bar::titled`) and has a button in
 the top bar (`game/src/top_bar.rs`) with the key under it, both from the keys in force. Settings

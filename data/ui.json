@@ -36,7 +36,9 @@
       "ability_5": ["Ability 5", "5"],
       "ability_6": ["Ability 6", "6"],
       "ability_7": ["Ability 7", "7"],
-      "ability_8": ["Ability 8", "8"]
+      "ability_8": ["Ability 8", "8"],
+      "ability_9": ["Ability 9", "9"],
+      "ability_10": ["Ability 10", "0"]
     },
     "controller": {
       "supported": true,
@@ -51,7 +53,7 @@
     },
     "hotbars": {
       "bars": 2,
-      "slots": 8,
+      "slots": 10,
       "note": "The keys operate the visible bar. Counts must match rules/src/bars.rs."
     },
     "rebinding": true,

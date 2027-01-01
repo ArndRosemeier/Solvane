@@ -4275,6 +4275,7 @@ mod tests {
 
     #[test]
     fn a_level_60_character_fills_both_bars_and_arranges_them_out_of_a_fight() {
+        use solvane_rules::bars::SLOTS;
         let mut h = host();
         let me = h
             .join_as(
@@ -4288,16 +4289,16 @@ mod tests {
         let have: Vec<String> = (h.fight().unit(unit).sheet().abilities.iter())
             .map(|a| a.id.clone())
             .collect();
-        assert!(have.len() > 8, "a level 60 paladin has more than one bar");
+        assert!(have.len() > SLOTS, "a level 60 paladin has more than one bar");
         let bars = h.player(me).unwrap().kit.bars.clone();
-        // Learning order: the first eight on bar I, the next on bar II.
+        // Learning order: the first ten on bar I, the next on bar II.
         assert_eq!(bars.get(0, 0), Some(have[0].as_str()));
-        assert_eq!(bars.get(1, 0), Some(have[8].as_str()));
+        assert_eq!(bars.get(1, 0), Some(have[SLOTS].as_str()));
         let placed = (0..2)
-            .flat_map(|b| (0..8).map(move |s| (b, s)))
+            .flat_map(|b| (0..SLOTS).map(move |s| (b, s)))
             .filter(|&(b, s)| bars.get(b, s).is_some())
             .count();
-        assert_eq!(placed, have.len().min(16));
+        assert_eq!(placed, have.len().min(2 * SLOTS));
 
         // Arranging: the last ability onto bar I's first slot (a swap).
         let mut want = bars.clone();

@@ -1261,7 +1261,7 @@ weather, teleport to map x,z, reveal the map, and the logs. In code every one is
 
 Keys for a person at the keyboard (defaults, rebindable in Settings): W/S forward and back, A/D
 turn, Q/E step sideways, Shift walk, R auto-run, Space jump (rise in water), C dive (or look down with the mouse and swim on), Tab next
-target, the key left of 1 auto-attack, 1..8 abilities, F talk, I inventory, M map, G Gate, Esc
+target, the key left of 1 auto-attack, 1..9 and 0 abilities, F talk, I inventory, M map, G Gate, Esc
 menu, F8 one hour on.
 
 ## Runs on Arnd's PCs
