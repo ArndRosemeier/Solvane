@@ -195,7 +195,7 @@ impl Host {
         if now.kind != Kind::MoonNight {
             let region = self.world_map.as_ref().map_or("", |map| map.region_continent(map.region_at([x, z])));
             let gear = (self.rules)
-                .loot(&LootSource::Treasure { level: now.level, region }, now.seed())
+                .loot(&LootSource::Treasure { level: now.level, region, great: false }, now.seed())
                 .and_then(|d| d.one())
                 .map_err(|e| format!("{id}: {e}"))?;
             rewards.push(Thing::Gear(Box::new(gear)));

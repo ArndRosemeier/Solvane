@@ -92,6 +92,7 @@ impl Fixed<'_> {
         let source = solvane_rules::LootSource::Treasure {
             level: self.level,
             region: c.map.region_continent(region),
+            great: false,
         };
         let seed = hash3(c.map.seed ^ self.salt, x as i64, z as i64);
         let item = rules.loot(&source, seed).and_then(|d| d.one()).map_err(|e| format!("{}: {e}", self.id))?;
@@ -324,6 +325,7 @@ pub fn survey(
                 &solvane_rules::LootSource::Treasure {
                     level,
                     region: tradition,
+                    great: false,
                 },
                 site.seed,
             )

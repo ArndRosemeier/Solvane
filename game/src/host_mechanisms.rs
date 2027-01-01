@@ -194,6 +194,8 @@ enum Action {
     Ring { keyed: bool },
     Cache {
         after_drain: bool,
+        /// A dungeon's own great chest: what it holds is always enchanted.
+        great: bool,
         label: Cow<'static, str>,
         rewards: Vec<Thing>,
     },
@@ -425,6 +427,7 @@ impl Mechanism {
             at,
             action: Action::Cache {
                 after_drain: false,
+                great: false,
                 label: "Open chest".into(),
                 rewards: vec![reward],
             },
@@ -435,6 +438,15 @@ impl Mechanism {
     /// installed (`cache::prepare_rewards`), the same on every seat.
     pub fn treasure(id: &str, at: Pos, label: impl Into<std::borrow::Cow<'static, str>>) -> Self {
         Self::find(id, at, label, vec![])
+    }
+
+    /// The great chest of a dungeon: like [`Mechanism::treasure`], and always enchanted.
+    pub fn great_treasure(id: &str, at: Pos, label: impl Into<std::borrow::Cow<'static, str>>) -> Self {
+        let mut m = Self::treasure(id, at, label);
+        if let Action::Cache { great, .. } = &mut m.action {
+            *great = true;
+        }
+        m
     }
 
     /// What a world event leaves (a fallen star's shell, a chest on the
@@ -450,6 +462,7 @@ impl Mechanism {
             at,
             action: Action::Cache {
                 after_drain: false,
+                great: false,
                 label: label.into(),
                 rewards,
             },
@@ -1532,6 +1545,7 @@ impl Host {
             at: reliquary.1,
             action: Action::Cache {
                 after_drain: true,
+                great: true,
                 label: "Open reliquary".into(),
                 rewards: vec![], // filled there
             },
@@ -2650,7 +2664,7 @@ mod tests {
     #[test]
     fn a_cache_opens_a_loot_window_and_is_shared_thing_by_thing() {
         use crate::loot_click::{Clicked, Fixture, LootClick, LootFrom};
-        let source = solvane_rules::LootSource::Treasure { level: 1, region: "" };
+        let source = solvane_rules::LootSource::Treasure { level: 1, region: "", great: false };
         let gear = solvane_rules::test_rules().loot(&source, 1).and_then(|d| d.one()).unwrap();
         let chest = || Mechanism::find("box", [-0.5, 0., 0.], "Open chest", vec![goods("prism"), Thing::Gear(Box::new(gear.clone()))]);
         let mut h = host();

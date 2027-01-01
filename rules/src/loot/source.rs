@@ -28,9 +28,9 @@ pub enum LootSource<'a> {
         level: u32,
         rank: Rank,
     },
-    /// A discovery chest: one enchanted item at the site's level, with the
-    /// region's bias.
-    Treasure { level: u32, region: &'a str },
+    /// A discovery chest: one good item at the site's level, with the region's bias;
+    /// a `great` one, at a dungeon's end, is always enchanted.
+    Treasure { level: u32, region: &'a str, great: bool },
     /// One piece on a vendor's table: a base of the trade's wares, Common, or
     /// a Loom-Forged piece in a capital.
     Ware {
@@ -100,7 +100,7 @@ impl Rules {
             } => self
                 .carried_weapon(creature, level, rank, seed)
                 .map(|i| Drop::of(i.into_iter().collect())),
-            LootSource::Treasure { level, region } => one(self.treasure_gear(level, seed, region)),
+            LootSource::Treasure { level, region, great } => one(self.treasure_gear(level, seed, region, great)),
             LootSource::Ware {
                 trade,
                 ilvl,
@@ -169,6 +169,7 @@ mod tests {
             LootSource::Treasure {
                 level: 12,
                 region: "veridia",
+                great: false,
             },
             LootSource::Ware {
                 trade: "smith",
@@ -210,7 +211,8 @@ mod tests {
             .loot(
                 &LootSource::Treasure {
                     level: 3,
-                    region: "veridia"
+                    region: "veridia",
+                    great: false,
                 },
                 1
             )

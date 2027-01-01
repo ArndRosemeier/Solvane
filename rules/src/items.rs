@@ -213,6 +213,8 @@ pub struct StatDef {
     pub cost: f32,
     /// Most one item may carry (0 = no cap).
     pub cap: f32,
+    /// Least a bonus gives of it: an item too small for that much never rolls it.
+    pub least: f32,
     /// Decimals the rolled value keeps.
     pub decimals: u32,
     pub name: String,
@@ -223,23 +225,18 @@ pub struct StatDef {
 pub struct RarityDef {
     /// Power budget multiplier (06 §3.3).
     pub budget: f32,
-    /// Weapon DPS multiplier.
-    pub weapon: f32,
+    /// How its pieces are made; a Common may be made better or worse ([`crate::loot::Craft`]).
+    pub craft: crate::loot::Craft,
     /// Added to the mob level to get the item level (LOT-02).
     pub ilvl_offset: i32,
     /// Share of this rarity's budget that rolled items put into primary
     /// attributes; the simulator's gear model uses it. A pin keeps it equal to
     /// what the roller makes.
     pub attribute_share: f32,
-    /// Share of the budget that goes to the base's own (implicit) stats.
-    pub implicit_share: f32,
-    /// Possible [prefixes, suffixes] counts; one is picked at random.
+    /// Possible [prefixes, suffixes] counts; one is picked at random. Each raises one stat.
     pub affixes: Vec<[u32; 2]>,
-    /// Chance of one unnamed minor affix (Commons).
-    pub minor_chance: f32,
-    pub minor_share: f32,
-    /// Mutate only via items.json. Read through RarityDef::aspect_chance.
-    aspect_chance: Curve,
+    /// Its random items always have an enchantment; those of the others never do.
+    pub enchanted: bool,
     /// Has an open Loom-Socket.
     pub socket: bool,
     /// Ch. 05 §4.7.3 emissive ceiling.
@@ -248,13 +245,6 @@ pub struct RarityDef {
     pub value: f32,
     /// Loom-Tempering charges (reforges) the item starts with.
     pub tempering: u32,
-}
-
-impl RarityDef {
-    /// Ordinary equipment only. Named rewards and treasure supply their own enchantment.
-    pub fn aspect_chance(&self, ilvl: u32) -> f32 {
-        self.aspect_chance.at(ilvl as f32)
-    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -382,12 +372,11 @@ pub struct BaseDef {
     pub classes: Vec<String>,
     /// Stone.
     pub weight: f32,
-    /// Options for the base's own stats; one is picked per item.
-    pub implicit: Vec<Vec<StatShare>>,
     /// What the kind of thing does by itself (a reliquary hurts the undead, a
     /// quiver's arrows pierce armour): on every item of the base, plain ones
-    /// too, worth `property_share` of a Common item's budget in its slot and
-    /// not taken from the rolled budget, the way armour is for armour pieces.
+    /// too, each worth its share of a Common item's budget in its slot, more on
+    /// a better made one, and not taken from the rolled budget, the way armour
+    /// is for armour pieces. All shares together: 1 at most.
     /// Never an attribute.
     #[serde(default)]
     pub property: Vec<StatShare>,
@@ -455,12 +444,14 @@ pub struct ItemsFile {
     pub ilvl_max: u32,
     pub required_level: RequiredLevel,
     pub rarities: BTreeMap<Rarity, RarityDef>,
+    pub crafts: crate::loot::Crafts,
+    pub kits: Kits,
     /// Random item-level spread added to mob level + rarity offset.
     pub ilvl_roll: [i32; 2],
     pub quality: Quality,
     /// Last encounter level where random weapons target the primary class style.
     pub starter_weapon_through: u32,
-    /// Weapon DPS at iLvl = (a + b·iLvl) · rarity weapon · hand.
+    /// Weapon DPS at iLvl = (a + b·iLvl) · hand · how well it is made.
     pub weapon_dps: Curve,
     pub hand: BTreeMap<String, f32>,
     /// A one-hand weapon in the off hand adds this share of its DPS.
@@ -478,19 +469,26 @@ pub struct ItemsFile {
     pub class_use: BTreeMap<String, ClassUse>,
     /// The plain gear of the first levels: no bonuses, only damage, armour or the base's property.
     pub mundane: Mundane,
-    /// A base's `property` is worth this share of a Common item's budget in its slot.
-    pub property_share: f32,
     pub bases: Vec<BaseDef>,
 }
 
-/// Very low level gear is plain (Arnd, 2026-12-12): a weapon has its damage and
-/// a piece of armour its armour, nothing more.
+/// What a character of a level usually wears: the simulator's gear model
+/// ([`crate::Rules::model_gear`]) and the kits of test characters.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Kits {
+    pub note: String,
+    /// How its plain pieces are made.
+    pub craft: crate::loot::CraftOdds,
+    /// Share of the pieces that are of the kit's rarity; the rest are plain.
+    pub magic: BTreeMap<Rarity, f32>,
+}
+
+/// What very low level mobs drop is plain (Arnd, 2026-12-12).
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Mundane {
     pub note: String,
-    /// Common items up to this item level carry no stat lines.
-    pub max_ilvl: u32,
     /// Random drops from mobs up to this level are always Common (bosses'
     /// seeded items are not random drops).
     pub max_mob_level: u32,
@@ -514,6 +512,29 @@ pub struct RankLoot {
     /// Multiplies the level curve for both purses and trophies.
     pub coin: f32,
     pub rarity: BTreeMap<Rarity, f32>,
+    /// How its plain finds are made.
+    pub craft: crate::loot::CraftOdds,
+    /// Plain masterwork pieces it leaves beside them, every time (a gear carrier).
+    pub masterworks: u32,
+}
+
+/// What is always good, whoever finds it (`loot.json` → `good_finds`): a plain
+/// one is a masterwork.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GoodFinds {
+    pub note: String,
+    pub rarity: BTreeMap<Rarity, f32>,
+}
+
+/// What lies in chests (`loot.json` → `treasure`); a plain piece is a masterwork.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TreasureOdds {
+    pub note: String,
+    pub chest: BTreeMap<Rarity, f32>,
+    /// The chest at a dungeon's end.
+    pub great: BTreeMap<Rarity, f32>,
 }
 
 /// Bags on bodies (`loot.json` → `bags`).
@@ -523,6 +544,7 @@ pub struct BagLoot {
     pub note: String,
     /// Chance a kill of the rank leaves a bag.
     pub drop_chance: BTreeMap<Rank, f32>,
+    pub rarity: BTreeMap<Rank, BTreeMap<Rarity, f32>>,
     /// What a bag of each rarity is called.
     pub names: BTreeMap<Rarity, String>,
     /// Its value as a multiple of the vendor bag's price.
@@ -583,7 +605,6 @@ pub struct AffixFamily {
     pub kind: AffixKind,
     pub name: String,
     pub slots: Vec<SlotGroup>,
-    pub tags: Vec<String>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -594,7 +615,8 @@ pub struct AffixDef {
     pub name: String,
     pub min_ilvl: u32,
     pub weight: f32,
-    pub stats: Vec<StatShare>,
+    /// The one stat it raises.
+    pub stat: ItemStat,
     #[serde(default)]
     pub tags: Vec<String>,
     /// Overrides the family's slot groups.
@@ -673,14 +695,9 @@ pub struct SeededDef {
     pub rarity: Rarity,
     pub ilvl: u32,
     pub material: String,
-    /// Fixed lines; together they take the budget the rarity's affix slots
-    /// would, minus what the procedural affixes take.
-    pub locked: Vec<StatShare>,
+    /// The stats its bonuses raise, one each; they share its whole budget.
+    pub raises: Vec<ItemStat>,
     pub signature: String,
-    pub prefixes: u32,
-    pub suffixes: u32,
-    /// Procedural affixes come from families with one of these tags.
-    pub pool_tags: Vec<String>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -688,6 +705,8 @@ pub struct SeededDef {
 pub struct LootFile {
     pub note: String,
     pub ranks: BTreeMap<Rank, RankLoot>,
+    pub good_finds: GoodFinds,
+    pub treasure: TreasureOdds,
     /// Base copper at level L, before the rank multiplier and purse share.
     pub coin: Curve,
     pub coin_spread: [f32; 2],
@@ -715,7 +734,6 @@ pub struct LootFile {
     pub affix_families: Vec<AffixFamily>,
     pub affixes: Vec<AffixDef>,
     pub aspects: Vec<AspectDef>,
-    pub treasure_rarity: BTreeMap<Rarity, f32>,
     pub regions: Vec<RegionDef>,
     pub seeded_items: Vec<SeededDef>,
 }

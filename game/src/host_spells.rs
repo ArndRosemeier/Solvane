@@ -671,6 +671,7 @@ mod tests {
         let mut ring = rules()
             .loot(&solvane_rules::LootSource::Exact(&solvane_rules::ItemSpec {
                     base: "band".into(),
+                    craft: None,
                     rarity: Rarity::Uncommon,
                     ilvl: 5,
                     region: None,

@@ -1286,7 +1286,13 @@ fn quest_gear_matches_the_class_and_quest_even_for_late_returns() {
             assert_eq!(items.len(), 3);
             for item in items {
                 assert_eq!(item.ilvl, q.level);
-                assert_eq!(format!("{:?}", item.rarity), if q.level == 1 { "Uncommon" } else { "Rare" });
+                let tier = format!("{:?} {:?}", item.rarity, item.craft);
+                let asked = match q.size.as_str() {
+                    "normal" => "Common Fine",
+                    "big" => "Uncommon Ordinary",
+                    _ => "Rare Ordinary",
+                };
+                assert_eq!(tier, asked, "{id}");
                 assert!(r.can_use(class, r.base(&item.base).unwrap()).unwrap());
             }
         }

@@ -192,15 +192,15 @@ fn wilderness_treasure() {
         assert_eq!(a.at, b.at);
         assert_eq!(a.reward, b.reward);
         let gear = a.reward.gear().unwrap();
-        let aspect = rules.item_aspect(gear).unwrap();
-        assert!(aspect.treasure_weight.is_some());
+        let aspect = rules.item_aspect(gear);
+        assert!(aspect.is_some_and(|a| a.treasure_weight.is_some()) || gear.good());
         let kind = a.id.split('/').nth(2).unwrap();
         let [x, y, z] = a.at;
         if let Some(out) = &mut report {
             let region = &c.map.regions[c.region_index(x, z)];
             writeln!(
                 out, "{x:.2},{z:.2},{y:.2},{kind},{},{},{},{:?},{}",
-                region.id, gear.required_level, gear.base, gear.rarity, aspect.id,
+                region.id, gear.required_level, gear.base, gear.rarity, aspect.map_or("", |a| a.id.as_str()),
             ).unwrap();
         }
         assert_eq!(y, c.height(x, z));
