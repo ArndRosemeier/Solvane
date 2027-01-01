@@ -943,6 +943,42 @@
           }
         }
       }
+    },
+    {
+      "id": "sworn_duel",
+      "name": "Sworn Duel",
+      "description": "Call out one enemy. Until the duel is over the others cannot hurt you.",
+      "level": 12,
+      "keeps_augment_point": true,
+      "cooldown": 900,
+      "target": "enemy",
+      "range": 20,
+      "effects": {
+        "persistent_cooldown": true,
+        "school": "radiant",
+        "statuses": [
+          {
+            "id": "sworn_duel_foe",
+            "duration": 20,
+            "tags": [
+              "duel_foe",
+              "certain"
+            ]
+          },
+          {
+            "id": "sworn_duel",
+            "duration": 20,
+            "tags": [
+              "buff",
+              "duel"
+            ],
+            "on": "self"
+          }
+        ],
+        "threat": {
+          "taunt": true
+        }
+      }
     }
   ],
   "opening_trial": {
@@ -1539,30 +1575,6 @@
       "description": "Surround yourself with a little fire spirit circling in the air. Light the way."
     },
     {
-      "id": "dawn_watch",
-      "name": "Dawn Watch",
-      "level": 12,
-      "kind": "buff",
-      "status": {
-        "id": "dawn_watch",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.43,
-          "creature": "young_griffin",
-          "count": 1
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead a little griffin in your footsteps."
-    },
-    {
       "id": "pilgrims_rest",
       "name": "Pilgrim’s Rest",
       "level": 23,
@@ -1612,36 +1624,6 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a puma. You keep your own skills."
-    },
-    {
-      "id": "parade_ground",
-      "name": "Parade Ground",
-      "level": 45,
-      "kind": "buff",
-      "status": {
-        "id": "parade_ground",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.81,
-          "creature": "lamp_wolf",
-          "count": 2
-        },
-        "mods": [
-          {
-            "stat": "detection",
-            "value": 8
-          }
-        ]
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead two pale wolves in your footsteps. Chart a wider stretch of land."
     },
     {
       "id": "colossus_of_dawn",

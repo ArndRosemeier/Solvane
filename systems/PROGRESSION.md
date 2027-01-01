@@ -35,25 +35,25 @@ Learn actions at the hall or from scrolls. A quest that `teaches` an ability own
 
 Class Overview and the manual show every power in level order. Open Action Bars (default **N**) to use a learned power directly or drag it to a slot. Newly learned powers take free slots. Removing one leaves it in the list. Augments uses the learned class powers and the usual rules for which augments fit.
 
-Costumes and processions replace each other through their shared status group. A parade has no fighting body or pet slot. Costumes change the drawn body and leave reach, ground collision and swimming unchanged. A fighting form takes visual priority.
+Costumes and orbits replace each other through their shared status group. An orbit has no fighting body or pet slot. Costumes change the drawn body and leave reach, ground collision and swimming unchanged. A fighting form takes visual priority.
 
 The table lists the level 12 field lesson and the later core training levels. Find the individual perks, targets and equipment costs in the [class files](../data/classes). `utility_spells::castable` filters out utility designs with missing world support before they reach the player.
 
 | Calling | Field lesson | Further core training after 30 |
 | --- | --- | --- |
-| Bard | Pied Piper | 31, 34, 38, 42, 46, 50, 54, 57, 60 |
+| Bard | Showstopper | 31, 34, 38, 42, 46, 50, 54, 57, 60 |
 | Cleric | Votive Lights | 33, 36, 39, 42, 45, 48, 52, 56, 60 |
 | Druid | Scuttle | 31, 34, 38, 43, 48, 52, 56, 60 |
 | Enchanter | Carnival Glass | 31, 34, 39, 44, 48, 52, 56, 60 |
 | Magician | Pocket Elemental | 33, 36, 40, 44, 48, 52, 56, 60 |
 | Monk | Still Water | 33, 36, 40, 44, 48, 52, 56, 60 |
-| Necromancer | Funeral Procession | 32, 36, 39, 42, 46, 50, 54, 57, 60 |
-| Paladin | Dawn Watch | 33, 36, 39, 42, 45, 48, 51, 54, 57, 60 |
-| Ranger | First Tracks | 33, 36, 40, 44, 48, 52, 56, 60 |
+| Necromancer | Carrion Brood | 32, 36, 39, 42, 46, 50, 54, 57, 60 |
+| Paladin | Sworn Duel | 33, 36, 39, 42, 45, 48, 51, 54, 57, 60 |
+| Ranger | Bear Trap | 33, 36, 40, 44, 48, 52, 56, 60 |
 | Rogue | Wharf Rat Disguise | 34, 38, 42, 46, 50, 54, 57, 60 |
-| Shadowknight | Black Retinue | 32, 36, 40, 43, 46, 49, 52, 56, 60 |
-| Shaman | Small Council | 32, 35, 38, 42, 47, 52, 56, 60 |
-| Warrior | Regimental Mascot | 32, 36, 40, 44, 48, 51, 54, 57, 60 |
+| Shadowknight | Dread Gaze | 32, 36, 40, 43, 46, 49, 52, 56, 60 |
+| Shaman | Bear of the Long Winter | 32, 35, 38, 42, 47, 52, 56, 60 |
+| Warrior | Last Stand | 32, 36, 40, 44, 48, 51, 54, 57, 60 |
 | Wizard | Bottled Stars | 31, 34, 38, 42, 46, 50, 54, 57, 60 |
 
 With **Cloud Step** active, a level 25 Monk can press Jump again while airborne after a jump from dry ground outside combat. Walking off a cliff never grants an air jump. The spring keeps the fall risk.

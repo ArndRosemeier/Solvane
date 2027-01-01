@@ -39,6 +39,8 @@ const LEFT_TO_THE_PLAYER: [(&str, &[&str]); 6] = [
         "second_verse", "sacred_spring", "deep_roots", "golden_thread", "elemental_font",
         "river_of_stone", "grave_tide", "oath_of_iron", "hunters_resolve", "knifes_edge",
         "midnight_mantle", "ancestral_breath", "iron_resolve", "starfire",
+        "last_stand", "sand_in_the_eyes", "pressure_point", "bear_trap", "sworn_duel", "dread_gaze",
+        "pillar_of_judgement", "showstopper", "turncoat", "time_stop",
     ]),
     // `coop_tactics` picks these for an add; a duel has none.
     ("holds a foe still", &["bramble_patch", "threads_of_forgetting", "mirror_shackles", "shackles_of_dawn", "ashen_shackles", "poachers_knot", "kelins_lullaby"]),

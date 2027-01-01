@@ -25,7 +25,7 @@ fn every_class_chooses_when_to_use_its_level_nine_reserve() {
     let r = rules();
     assert_eq!(r.classes.len(), bonuses.len());
     for (class, armor, healing, damage) in bonuses {
-        let mut reserves = r.class_spells(class).filter(|a| a.effects.persistent_cooldown && !a.effects.calls_train());
+        let mut reserves = r.class_spells(class).filter(|a| a.effects.persistent_cooldown && a.level == 9);
         let a = reserves.next().unwrap();
         assert!(reserves.next().is_none());
         assert!(r.unlocked_at(class, 9).contains(&a.id), "{class}");

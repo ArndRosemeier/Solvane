@@ -1,5 +1,5 @@
 {
-  "note": "How each thing an ability plants looks (Effects.object, game/src/objects.rs): its model under game/assets/props, its scale, and where it stands from the feet of whoever plants it (metres to their right and ahead). An ability names only the kind; this table never names an ability.",
+  "note": "How each thing an ability plants looks (Effects.object, game/src/objects.rs): its model under game/assets/props, its scale, and where it stands from the feet of whoever plants it (metres to their right and ahead). An ability names only the kind; this table never names an ability. `ground`: what an ability lays on the ground (Effects.ground), by kind, and what lies there once it is over and for how many seconds; kinds not named here are an effect alone (fx.json `ground`).",
   "objects": {
     "war_banner": {
       "file": "camps/prop_sun_banner.glb",
@@ -15,6 +15,21 @@
       "offset": [
         0.0,
         1.4
+      ]
+    }
+  },
+  "ground": {
+    "bear_trap": {
+      "lies": {
+        "file": "traps/prop_bear_trap.glb",
+        "scale": 1.25
+      },
+      "after": [
+        {
+          "file": "traps/prop_bear_trap_shut.glb",
+          "scale": 1.25
+        },
+        6.0
       ]
     }
   }

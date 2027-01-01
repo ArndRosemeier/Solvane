@@ -154,6 +154,7 @@ impl CreepAi {
             inside: self.inside.clone(),
             lit_by: None,
             lit: None,
+            springs: false,
         }
     }
 }

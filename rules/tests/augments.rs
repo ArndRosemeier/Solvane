@@ -56,7 +56,8 @@ fn reserves_preserve_the_existing_augment_schedule() {
             let learns = if l == 9 {
                 matches!(id.as_str(), "cleric" | "enchanter" | "magician" | "rogue")
             } else {
-                cl.abilities.iter().any(|a| a.level == l)
+                // Nor do the long-rest powers of level 12 take one.
+                cl.abilities.iter().any(|a| a.level == l && !(l == 12 && a.effects.persistent_cooldown))
             };
             assert_eq!(gain, u32::from(!learns), "{id} at level {l}");
         }

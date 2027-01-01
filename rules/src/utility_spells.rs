@@ -5,7 +5,7 @@
 //! combat only (but for trains, whose members fight) and the 1v1 simulator never casts them (it puts their buffs
 //! up before every pull instead, `duel.rs`).
 
-use crate::data::{Ability, ClassDef, Condition, CooldownFx, Effects, Pastime, Resource, TargetKind, UtilityDef, Who};
+use crate::data::{Ability, ClassDef, Condition, Effects, Pastime, Resource, TargetKind, UtilityDef, Who};
 use crate::load::{LoadError, Rules};
 use crate::sheet::Sheet;
 use std::sync::Arc;
@@ -103,26 +103,10 @@ pub fn castable(ut: &UtilityDef) -> bool {
 /// `class`'s castable utilities as abilities. A utility sharing an id with
 /// one of the class's abilities (the Rogue's Hide) is that ability.
 pub fn castable_spells(class: &ClassDef) -> Vec<Ability> {
-    let mut spells: Vec<_> = (class.utilities.iter())
+    (class.utilities.iter())
         .filter(|u| castable(u) && !class.abilities.iter().any(|a| a.id == u.id))
         .filter_map(|u| utility_ability(class, u))
-        .collect();
-    share_the_rest(&mut spells);
-    spells
-}
-
-/// Calling one train of a class puts its other trains to rest as well, or a
-/// class with several would have one after another.
-fn share_the_rest(spells: &mut [Ability]) {
-    let resting: Vec<_> = (spells.iter())
-        .filter(|a| a.cooldown > 0. && a.effects.calls_train())
-        .map(|a| (a.id.clone(), a.cooldown))
-        .collect();
-    for a in spells.iter_mut().filter(|a| resting.iter().any(|(id, _)| *id == a.id)) {
-        a.effects.cooldowns = (resting.iter().filter(|(id, _)| *id != a.id))
-            .map(|(id, _)| CooldownFx { ability: id.clone(), reduce: -a.cooldown })
-            .collect();
-    }
+        .collect()
 }
 
 impl Rules {

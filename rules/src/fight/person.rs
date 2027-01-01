@@ -127,7 +127,11 @@ impl Ability {
     /// The hold it puts on an enemy so that somebody can leave it standing:
     /// a sleep or a root, never a charm.
     pub fn parks(&self) -> Option<&StatusDef> {
-        let holds = |s: &&StatusDef| s.on == Who::Target && matches!(s.cc, Some(Cc::Root | Cc::Mez));
+        // (A fear that may fail is too dear to try on somebody they do not fight.)
+        let holds = |s: &&StatusDef| {
+            s.on == Who::Target
+                && (matches!(s.cc, Some(Cc::Root | Cc::Mez)) || s.cc == Some(Cc::Fear) && s.certain())
+        };
         self.effects.statuses.iter().find(holds)
     }
 
@@ -369,7 +373,7 @@ impl Fight<'_> {
                 // Sung over a whole room it reaches those who are near enough.
                 let reaches = a.target == TargetKind::Enemy
                     || a.aoe.as_ref().is_some_and(|o| self.gap(id, f) <= o.radius);
-                let holds = a.parks().is_some_and(|s| self.takes_hold(f, s) && (s.cc == Some(Cc::Mez) || far));
+                let holds = a.parks().is_some_and(|s| self.takes_hold(f, s) && (s.cc != Some(Cc::Root) || far));
                 // Who is too slow already is held for the harm it does, or not at all.
                 let pays = !(self.kites(id, f) && self.slower(id, f)) || a.harms();
                 if holds && reaches && pays {

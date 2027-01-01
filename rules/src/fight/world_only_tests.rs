@@ -83,14 +83,14 @@ fn pastimes_replace_each_other_without_taking_the_major_pet_slot() {
     rules().add_utilities(&mut sheet, "necromancer", 60).unwrap();
     let me = f.add_unit(sheet, Side::Players, 0.);
     let pet = f.restore_pet(me, "bone_servant").unwrap();
-    for (a, count) in [("funeral_procession", 4), ("borrowed_bones", 1)] {
+    for (a, count) in [("carrion_brood", 13), ("borrowed_bones", 1)] {
         assert!(f.unit(me).ability(a).unwrap().effects.appearance().is_some());
         cast_until(&mut f, me, a, None, |f| f.has_tag(me, a));
         assert_eq!(f.pet_of(me), Some(pet));
         assert_eq!(f.pets_of(me).count(), count);
         assert_eq!(f.alive_units.len(), count + 1);
     }
-    assert!(!f.has_tag(me, "funeral_procession"));
+    assert!(!f.has_tag(me, "carrion_brood"));
     assert!(f.has_tag(me, "invisible_undead"));
     cast_until(&mut f, me, "borrowed_bones", None, |f| !f.has_tag(me, "borrowed_bones"));
     assert!(!f.has_tag(me, "invisible_undead"));

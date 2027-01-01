@@ -190,6 +190,9 @@ pub enum Cc {
     Silence,
     /// Fights for the caster. Needs a second enemy; the 1v1 simulator refuses it.
     Charm,
+    /// Goes for the nearest of its own friends in the fight, who fights back
+    /// (`fight/quarry.rs`). Whoever no charm can hold (a rank's immunity) is safe from it.
+    Turn,
 }
 
 // ---------------------------------------------------------------------------
@@ -396,6 +399,10 @@ pub enum Condition {
     /// spoils it.
     TargetFaces,
     TargetTurnsBack,
+    /// A living friend of the target fights within `m` metres of it.
+    TargetHasFriend {
+        m: f32,
+    },
     Any {
         of: Vec<Condition>,
     },
@@ -590,7 +597,8 @@ fn effect_sequence<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Effects
 
 /// A train summons mortal defenders. Orbits and costumes are illusions.
 /// Scale affects only appearance. Combat numbers live in PetRules: what a whole
-/// train has there is shared out among its members, times `strength`.
+/// train has there is shared out among its members, times `strength`; its
+/// health once more times `health`, its threat times `threat`.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Pastime {
@@ -601,6 +609,10 @@ pub enum Pastime {
         count: u8,
         #[serde(default = "one")]
         strength: f32,
+        #[serde(default = "one")]
+        health: f32,
+        #[serde(default = "one")]
+        threat: f32,
     },
     Orbit { creature: String, scale: f32, count: u8 },
 }
@@ -609,8 +621,15 @@ impl Pastime {
     pub fn valid(&self) -> bool {
         let scale = match self {
             Self::Costume { scale } => scale,
-            Self::Train { strength, .. } if *strength <= 0. || !strength.is_finite() => return false,
-            Self::Train { creature, scale, count, .. } | Self::Orbit { creature, scale, count } => {
+            Self::Train { strength, health, threat, .. }
+                if [strength, health, threat].iter().any(|v| **v <= 0. || !v.is_finite()) => return false,
+            Self::Train { creature, scale, count, .. } => {
+                if creature.is_empty() || !(1..=12).contains(count) {
+                    return false;
+                }
+                scale
+            }
+            Self::Orbit { creature, scale, count } => {
                 if creature.is_empty() || !(1..=4).contains(count) {
                     return false;
                 }
@@ -679,6 +698,14 @@ pub struct StatusDef {
     pub form: Option<String>,
     #[serde(default)]
     pub pastime: Option<Box<Pastime>>,
+}
+
+impl StatusDef {
+    /// Takes hold of every foe who is not immune to it, whatever its level and
+    /// resistances (the tag `certain`): for powers with a long rest, which must not come to nothing.
+    pub fn certain(&self) -> bool {
+        self.tags.iter().any(|t| t == "certain")
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -841,6 +868,9 @@ pub struct GroundFx {
     /// What it does each second to a foe inside.
     #[serde(default)]
     pub inside: Effects,
+    /// It works once, at once, on the first foe who steps in, and is gone (a trap).
+    #[serde(default)]
+    pub springs: bool,
     /// An ability of this kind of damage that lands on somebody inside, or
     /// ground that does this kind of damage beside it, turns it into `lit`.
     /// It then works for whoever lit it, so the players can do it too.

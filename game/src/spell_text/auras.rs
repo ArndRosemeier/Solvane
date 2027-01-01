@@ -26,7 +26,7 @@ pub fn aura_lines(rules: &Rules, fight: &Fight<'_>, holder: UnitId, id: &str, mi
     out
 }
 
-fn is(s: &StatusDef, tag: &str) -> bool {
+pub(super) fn is(s: &StatusDef, tag: &str) -> bool {
     s.id == tag || s.tags.iter().any(|t| t == tag)
 }
 
@@ -65,6 +65,7 @@ fn held_by(c: Cc) -> &'static str {
         Cc::Fear => "Afraid: runs away and does not act",
         Cc::Silence => "Silenced: cannot cast spells",
         Cc::Charm => "Charmed: fights for its charmer",
+        Cc::Turn => "Turned: fights the nearest of its friends",
     }
 }
 
@@ -111,6 +112,15 @@ impl Ctx<'_> {
         }
         if is(s, "pacified") {
             out.push("Calm: rarely calls its kin into a fight, or answers their call".into());
+        }
+        if is(s, "deathless") {
+            out.push("No blow can take the last point of health".into());
+        }
+        if is(s, "duel") {
+            out.push("Only the enemy of the duel can do harm".into());
+        }
+        if is(s, "duel_foe") {
+            out.push("Bound to a duel".into());
         }
         if is(s, "unmovable") {
             out.push("Cannot be knocked back".into());

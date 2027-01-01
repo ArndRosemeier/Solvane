@@ -867,6 +867,33 @@
         ],
         "school": "radiant"
       }
+    },
+    {
+      "id": "pillar_of_judgement",
+      "name": "Pillar of Judgement",
+      "description": "Call down a pillar of light where you stand. It burns every enemy near it. Keep them inside.",
+      "level": 12,
+      "keeps_augment_point": true,
+      "cooldown": 900,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "persistent_cooldown": true,
+        "ground": {
+          "kind": "judgement",
+          "at": "user",
+          "radius": 8,
+          "duration": 15,
+          "inside": {
+            "damage": {
+              "amount": {
+                "spell": 0.45
+              },
+              "type": "radiant"
+            }
+          }
+        }
+      }
     }
   ],
   "opening_trial": {
@@ -879,8 +906,26 @@
     "wounded": true
   },
   "first_lessons": [
-    {"ability": "sacred_mend", "description": "Use the faster cast to heal", "outcome": "heal", "when": [{"if": "target_hp_below", "pct": 0.75}, {"if": "self_has", "tag": "graceful_echo"}]},
-    {"ability": "solar_bolt", "description": "Speed up your next cast", "outcome": "hit"}
+    {
+      "ability": "sacred_mend",
+      "description": "Use the faster cast to heal",
+      "outcome": "heal",
+      "when": [
+        {
+          "if": "target_hp_below",
+          "pct": 0.75
+        },
+        {
+          "if": "self_has",
+          "tag": "graceful_echo"
+        }
+      ]
+    },
+    {
+      "ability": "solar_bolt",
+      "description": "Speed up your next cast",
+      "outcome": "hit"
+    }
   ],
   "rotation": [
     {
@@ -1372,36 +1417,6 @@
       "description": "Surround yourself with three little grave wisps circling in the air. Light the way."
     },
     {
-      "id": "pilgrims_friend",
-      "name": "Pilgrim’s Friend",
-      "level": 23,
-      "kind": "buff",
-      "status": {
-        "id": "pilgrims_friend",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.62,
-          "creature": "feral_dog",
-          "count": 1
-        },
-        "mods": [
-          {
-            "stat": "sit_hp_pct",
-            "value": 0.25
-          }
-        ]
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead a hound in your footsteps. Recover health faster while sitting."
-    },
-    {
       "id": "choir_invisible",
       "name": "Choir Invisible",
       "level": 33,
@@ -1445,31 +1460,6 @@
       },
       "cast": 0.8,
       "description": "Tower over your companions. Your reach and footing stay the same. Light the way."
-    },
-    {
-      "id": "last_pilgrimage",
-      "name": "Last Pilgrimage",
-      "level": 57,
-      "kind": "buff",
-      "status": {
-        "id": "last_pilgrimage",
-        "on": "self",
-        "tags": [
-          "buff",
-          "invisible_undead"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.65,
-          "creature": "highland_spirit",
-          "count": 3
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead three highland spirits in your footsteps. Pass unnoticed by most undead."
     }
   ]
 }

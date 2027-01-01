@@ -493,6 +493,7 @@ impl FxTable {
             Cc::Silence => "silence",
             Cc::Fear => "fear",
             Cc::Charm => "charm",
+            Cc::Turn => "turn",
         });
         let periodic = match s.periodic {
             Some(Periodic::Damage { dtype, .. }) => self.afflictions.get(&dtype),

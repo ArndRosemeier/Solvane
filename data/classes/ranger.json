@@ -840,6 +840,52 @@
           ]
         }
       }
+    },
+    {
+      "id": "bear_trap",
+      "name": "Bear Trap",
+      "description": "Set it before you draw them in. The first enemy to step into it stays there while you shoot.",
+      "level": 12,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "ground": {
+          "kind": "bear_trap",
+          "at": "user",
+          "radius": 2.5,
+          "delay": 1,
+          "duration": 120,
+          "springs": true,
+          "inside": {
+            "damage": {
+              "amount": {
+                "weapon": 5.0
+              },
+              "type": "pierce"
+            },
+            "statuses": [
+              {
+                "id": "bear_trap",
+                "duration": 30,
+                "tags": [
+                  "root",
+                  "unbreakable",
+                  "certain"
+                ],
+                "cc": "root",
+                "mods": [
+                  {
+                    "stat": "damage_taken_pct",
+                    "value": 0.5
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
   ],
   "opening_trial": {
@@ -1408,36 +1454,6 @@
       "description": "Wear the shape of a miniature wharf rat. You keep your own skills."
     },
     {
-      "id": "first_tracks",
-      "name": "First Tracks",
-      "level": 12,
-      "kind": "buff",
-      "status": {
-        "id": "first_tracks",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.87,
-          "creature": "timber_wolf_pup",
-          "count": 1
-        },
-        "mods": [
-          {
-            "stat": "detection",
-            "value": 8
-          }
-        ]
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead a wolf pup in your footsteps. Chart a wider stretch of land."
-    },
-    {
       "id": "pack_run",
       "name": "Pack Run",
       "level": 23,
@@ -1464,85 +1480,6 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a wolf. You keep your own skills. Slip closer before enemies notice you."
-    },
-    {
-      "id": "camp_followers",
-      "name": "Camp Followers",
-      "level": 33,
-      "kind": "buff",
-      "status": {
-        "id": "camp_followers",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.64,
-          "creature": "razorback_piglet",
-          "count": 3
-        },
-        "mods": [
-          {
-            "stat": "sit_hp_pct",
-            "value": 0.25
-          }
-        ]
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead three wild piglets in your footsteps. Recover health faster while sitting."
-    },
-    {
-      "id": "griffin_scout",
-      "name": "Griffin Scout",
-      "level": 45,
-      "kind": "buff",
-      "status": {
-        "id": "griffin_scout",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.58,
-          "creature": "young_griffin",
-          "count": 1
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead a little griffin in your footsteps."
-    },
-    {
-      "id": "moonlit_pack",
-      "name": "Moonlit Pack",
-      "level": 57,
-      "kind": "buff",
-      "status": {
-        "id": "moonlit_pack",
-        "on": "self",
-        "tags": [
-          "buff",
-          "light"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.66,
-          "creature": "lamp_wolf",
-          "count": 3
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead three pale wolves in your footsteps. Light the way."
     }
   ],
   "passives": [

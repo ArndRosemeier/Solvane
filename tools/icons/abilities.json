@@ -100,10 +100,6 @@
           "one little ghostly wisp hovering over a busker's upturned felt hat with a few silver coins",
           "pale green candlelight"
         ],
-        "pied_piper": [
-          "a carved wooden flute held by a gloved hand, three rats marching in a row beneath it",
-          "warm copper"
-        ],
         "three_part_harmony": [
           "three small translucent singing spirits circling one another in a ring around a harp string",
           "pale aqua silver"
@@ -112,10 +108,6 @@
           "a tiny minstrel with a feathered cap sitting on the rim of a huge silver goblet, playing a tiny lute",
           "rose-gold"
         ],
-        "court_of_the_mountain_king": [
-          "a skeleton wearing a crooked golden crown and beating time with a bone baton",
-          "cold gold"
-        ],
         "fiddler_on_the_reef": [
           "a shore crab raising a fiddle and bow in its claws on a wet reef rock",
           "sea teal and coral"
@@ -123,6 +115,10 @@
         "second_verse": [
           "a silver tuning fork ringing above rose-gold ripples",
           "rose-gold"
+        ],
+        "showstopper": [
+          "a lute player in a single bright spotlight, blades and clubs fallen from the hands of a spellbound crowd in silhouette",
+          "rose-gold spotlight"
         ]
       }
     },
@@ -233,10 +229,6 @@
           "three votive candles whose flames have floated free and circle above them",
           "pale gold-green"
         ],
-        "pilgrims_friend": [
-          "a scruffy loyal hound sitting beside a pilgrim's staff, looking up",
-          "warm evening gold"
-        ],
         "choir_invisible": [
           "four faint translucent singing faces in a ring around an open psalm book",
           "pale sky blue"
@@ -245,13 +237,13 @@
           "a towering radiant figure as a stained glass window in ruby, sapphire and gold",
           "jewel-coloured sunlight"
         ],
-        "last_pilgrimage": [
-          "three shrouded spirits walking in single file behind a lantern along a hill crest",
-          "pale blue-white"
-        ],
         "sacred_spring": [
           "a golden chalice overflowing with threads of holy light",
           "white gold"
+        ],
+        "pillar_of_judgement": [
+          "a huge pillar of white-gold light crashing down from the clouds onto burning ground",
+          "blinding white gold"
         ]
       }
     },
@@ -354,17 +346,9 @@
           "a green shore crab scuttling through a breaking wave with claws raised",
           "sea green"
         ],
-        "foster_litter": [
-          "three fluffy wolf pups huddled together under a fern",
-          "warm amber"
-        ],
         "mountain_cat": [
           "a puma crouching on a high crag, golden eyes staring forward",
           "sunset amber"
-        ],
-        "mother_of_bears": [
-          "two small white bear cubs playing under a large sheltering paw",
-          "soft snow light with amber"
         ],
         "king_of_the_wood": [
           "a majestic griffin's head crowned with oak leaves and antler twigs",
@@ -373,6 +357,10 @@
         "deep_roots": [
           "an ancient tree whose white roots wrap a luminous seed",
           "leaf green"
+        ],
+        "pack_hunt": [
+          "four grey wolves racing out of moonlit trees with bared fangs, leaping straight ahead",
+          "moonlit green"
         ]
       }
     },
@@ -483,10 +471,6 @@
           "a violet spider whose shadow on the wall is a human figure",
           "dark violet"
         ],
-        "two_tall_tales": [
-          "two small stubby stone golems peeping out of an open storybook",
-          "amethyst and warm stone"
-        ],
         "grand_entrance": [
           "a giant robed enchanter silhouette parting two theatre curtains, light pouring out",
           "blazing magenta"
@@ -498,6 +482,10 @@
         "golden_thread": [
           "a luminous gold needle threading violet stars",
           "amethyst and gold"
+        ],
+        "turncoat": [
+          "two snarling silhouettes lunging at each other's throats, puppet strings of violet light leading up to one slender hand",
+          "violet and magenta"
         ]
       }
     },
@@ -749,10 +737,6 @@
           "a crab shell with a calm meditating spirit glowing inside it on the sea floor",
           "deep sea jade"
         ],
-        "silent_school": [
-          "four rats in little cloth belts tiptoeing in a line past a sleeping temple guard's foot",
-          "muted jade"
-        ],
         "ten_foot_sage": [
           "an immense bearded sage looming over tiny temple roofs, hands folded",
           "golden jade"
@@ -764,6 +748,10 @@
         "river_of_stone": [
           "a stack of three jade stones in a swirling current",
           "turquoise jade"
+        ],
+        "pressure_point": [
+          "two stiff fingertips striking a glowing point on a figure's neck, its nerves lit like frozen branches",
+          "pale jade"
         ]
       }
     },
@@ -865,10 +853,6 @@
         "grave_lantern": [
           "a rusted iron lantern hanging on a bent shepherd's hook over a grave, a wisp inside",
           "eerie green"
-        ],
-        "funeral_procession": [
-          "three skeletons in black top hats walking in line carrying a small coffin",
-          "bone white moonlight"
         ],
         "borrowed_bones": [
           "a living hand pulling on a skeletal hand like a glove",
@@ -991,29 +975,17 @@
           "a tiny field mouse climbing a golden ear of wheat",
           "harvest gold"
         ],
-        "first_tracks": [
-          "one wolf pup sniffing a line of paw prints in fresh snow",
-          "cool blue and copper"
-        ],
         "pack_run": [
           "a running grey wolf at full stretch between dark pines",
           "forest green moonlight"
         ],
-        "camp_followers": [
-          "three striped wild piglets trotting after a dropped apple",
-          "warm campfire copper"
-        ],
-        "griffin_scout": [
-          "a young griffin perched on a branch peering through a brass spyglass",
-          "sky green and brass"
-        ],
-        "moonlit_pack": [
-          "three pale wolves howling on a ridge before a huge full moon",
-          "silver moonlight"
-        ],
         "hunters_resolve": [
           "a green hood with a silver arrowhead pin",
           "forest emerald"
+        ],
+        "bear_trap": [
+          "an open iron bear trap with jagged teeth half hidden in autumn leaves, chain staked to the ground",
+          "cold steel and rust"
         ]
       }
     },
@@ -1120,14 +1092,6 @@
           "a rat wearing a rogue's hood and holding a stolen gold ring",
           "smoke silver"
         ],
-        "eight_little_eyes": [
-          "a small dark spider with eight shining red eyes on a silver thread",
-          "crimson"
-        ],
-        "walking_alibi": [
-          "three rats standing on each other's shoulders inside a long trench cloak",
-          "dusky silver"
-        ],
         "the_drowned_thief": [
           "a skeleton in a rogue's hood clutching a treasure purse under water",
           "murky teal and crimson"
@@ -1139,6 +1103,10 @@
         "knifes_edge": [
           "crossed curved silver daggers wrapped in purple smoke",
           "poison violet"
+        ],
+        "sand_in_the_eyes": [
+          "a gloved hand flinging a burst of glittering sand straight into a pair of screwed-shut eyes",
+          "dusty amber"
         ]
       }
     },
@@ -1237,29 +1205,21 @@
           "a black candle burning with an upside-down cold blue flame",
           "cold violet-blue"
         ],
-        "black_retinue": [
-          "two skeletal guards in black plate standing at attention with halberds",
-          "violet-black"
-        ],
         "empty_armour": [
           "a standing suit of black armour with nothing inside but a red glow in the visor",
           "blood red glow"
-        ],
-        "night_hounds": [
-          "two black wolves with burning red eyes straining on iron chains",
-          "red and violet"
         ],
         "black_giant": [
           "a gigantic dark horned knight rising behind a tiny burning village",
           "violet-black and ember"
         ],
-        "drowned_guard": [
-          "three skeletons in seaweed-hung helmets wading out of black water",
-          "deep violet teal"
-        ],
         "midnight_mantle": [
           "a closed horned black helm with a burning red visor",
           "crimson"
+        ],
+        "dread_gaze": [
+          "a black horned helm with two burning eyes in its slit, a tiny figure fleeing from the stare",
+          "sickly green and black"
         ]
       }
     },
@@ -1354,17 +1314,9 @@
           "two shamans' hands clasped in an oath over a tribal drum, red war paint on both wrists, a glowing red thread binding them",
           "crimson and amber"
         ],
-        "spirit_pup": [
-          "one tiny pale glowing wolf pup sitting with its head tilted",
-          "soft icy blue"
-        ],
         "shrink": [
           "a tiny shaman in a big feathered mask standing under a red toadstool",
           "teal and amber"
-        ],
-        "small_council": [
-          "three little spirit wolves sitting in a circle around a tiny fire",
-          "icy blue and amber"
         ],
         "giants_stature": [
           "a giant painted shaman with an antler headdress stepping over a pine forest",
@@ -1378,13 +1330,13 @@
           "three paper-thin hide lanterns with small spirits glowing inside, floating in the dark",
           "teal and amber"
         ],
-        "winter_lodge": [
-          "two white bears resting before a snow-covered hide lodge with a warm door",
-          "snow blue and amber"
-        ],
         "ancestral_breath": [
           "a carved wooden spirit mask exhaling curls of mist",
           "amber and teal"
+        ],
+        "winter_bear": [
+          "one gigantic white bear rearing up in a snowstorm, frost streaming from its roar",
+          "glacial white-blue"
         ]
       }
     },
@@ -1487,18 +1439,6 @@
           "a tall warrior in polished parade armour with a huge red plume",
           "bright steel"
         ],
-        "regimental_mascot": [
-          "a wild piglet wearing a small dented steel helmet",
-          "warm ember"
-        ],
-        "camp_guard": [
-          "a scarred hound lying awake beside a campfire with a spear stuck in the ground",
-          "campfire orange"
-        ],
-        "pocket_battalion": [
-          "four tiny skeleton guards marching in formation across a shield face",
-          "steel and bone"
-        ],
         "marching_lantern": [
           "a soldier's lantern swinging from a pike, a little fire spirit inside",
           "ember gold"
@@ -1510,6 +1450,10 @@
         "iron_resolve": [
           "a clenched steel gauntlet wreathed in sparks",
           "molten orange"
+        ],
+        "last_stand": [
+          "a lone battered warrior on one knee behind a splintered shield, sword still raised, a blazing red heart refusing to go out in the chest",
+          "blood red and gold"
         ]
       }
     },
@@ -1632,10 +1576,6 @@
           "a giant wizard bursting through the roof of his own tower, hat askew",
           "crackling blue"
         ],
-        "drakes_apprentice": [
-          "a small young drake reading an open spellbook, smoke from its nostrils",
-          "copper red and blue"
-        ],
         "walking_orrery": [
           "a brass orrery with four little wind spirits as its planets",
           "brass and pale blue"
@@ -1643,6 +1583,10 @@
         "starfire": [
           "a blazing many-pointed white star erupting from a blue crystal",
           "electric blue"
+        ],
+        "time_stop": [
+          "a shattered clock face hanging frozen in the air, its shards and a falling arrow standing still",
+          "icy blue and brass"
         ]
       }
     },
@@ -1701,10 +1645,6 @@
           "a little fire spirit dancing on the tip of an upright sword",
           "candle gold"
         ],
-        "dawn_watch": [
-          "a fluffy young griffin wearing a small knight's helmet",
-          "morning gold"
-        ],
         "pilgrims_rest": [
           "a rolled blanket and boots beside a wayside shrine, two soft lights hovering over it",
           "quiet gold on blue"
@@ -1713,10 +1653,6 @@
           "a proud golden lion's head on a blue heraldic shield",
           "royal gold"
         ],
-        "parade_ground": [
-          "two white wolves in blue heraldic cloth marching side by side",
-          "silver and gold"
-        ],
         "colossus_of_dawn": [
           "a gigantic golden armoured knight standing astride a harbour at sunrise",
           "sunrise gold"
@@ -1724,6 +1660,10 @@
         "oath_of_iron": [
           "a polished kite shield lit by a rising sun",
           "gold and silver"
+        ],
+        "sworn_duel": [
+          "two crossed swords inside a ring of golden light burning on the ground, everything outside the ring in darkness",
+          "radiant gold"
         ]
       }
     },

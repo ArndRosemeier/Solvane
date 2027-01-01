@@ -933,6 +933,57 @@
         ],
         "school": "spirit"
       }
+    },
+    {
+      "id": "showstopper",
+      "name": "Showstopper",
+      "description": "Every enemy nearby stops to listen. You can strike them as they listen, but each blow may spoil the song.",
+      "level": 12,
+      "keeps_augment_point": true,
+      "cooldown": 900,
+      "target": "self",
+      "spell": true,
+      "sung": true,
+      "aoe": {
+        "radius": 12,
+        "targets": 0
+      },
+      "effects": {
+        "persistent_cooldown": true,
+        "school": "psychic",
+        "statuses": [
+          {
+            "id": "showstopper",
+            "duration": 20,
+            "tags": [
+              "stun",
+              "certain"
+            ],
+            "cc": "stun",
+            "break_chance_on_hit": 0.2
+          },
+          {
+            "id": "entranced",
+            "duration": 20,
+            "tags": [
+              "certain"
+            ],
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": 0.5
+              }
+            ]
+          }
+        ],
+        "resources": [
+          {
+            "resource": "mana",
+            "on": "self",
+            "pct_of_max": 0.5
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -1582,30 +1633,6 @@
       "description": "Surround yourself with a little grave wisp circling in the air. Light the way."
     },
     {
-      "id": "pied_piper",
-      "name": "Pied Piper",
-      "level": 12,
-      "kind": "buff",
-      "status": {
-        "id": "pied_piper",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.84,
-          "creature": "wharf_rat",
-          "count": 3
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead three wharf rats in your footsteps."
-    },
-    {
       "id": "three_part_harmony",
       "name": "Three Part Harmony",
       "level": 23,
@@ -1654,30 +1681,6 @@
       },
       "cast": 0.8,
       "description": "Shrink to pocket size. Your reach and footing stay the same."
-    },
-    {
-      "id": "court_of_the_mountain_king",
-      "name": "Court of the Mountain King",
-      "level": 45,
-      "kind": "buff",
-      "status": {
-        "id": "court_of_the_mountain_king",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.72,
-          "creature": "ivory_skeleton",
-          "count": 4
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead four skeletons in your footsteps."
     },
     {
       "id": "fiddler_on_the_reef",

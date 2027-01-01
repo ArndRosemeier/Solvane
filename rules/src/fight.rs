@@ -105,6 +105,8 @@ mod pet_tests;
 #[cfg(test)]
 mod roster_tests;
 #[cfg(test)]
+mod tight_spot_tests;
+#[cfg(test)]
 mod world_only_tests;
 #[cfg(test)]
 mod close_arms_tests;
@@ -936,6 +938,11 @@ fn test_ctx() -> Ctx {
 
 const EV_PARRY: u8 = 0;
 const EV_BLOCK: u8 = 1;
+/// Tags of a status that the fight itself acts on. No blow takes the holder's last point of health.
+const DEATHLESS: &str = "deathless";
+/// Only a foe under a status of the holder's tagged [`DUEL_FOE`] can hurt the holder.
+const DUEL: &str = "duel";
+const DUEL_FOE: &str = "duel_foe";
 const EV_DODGE: u8 = 2;
 const EV_CRIT: u8 = 3;
 const EV_KILL: u8 = 4;
@@ -2431,6 +2438,7 @@ impl<'r> Fight<'r> {
             Condition::FriendFallen { m } => self.fallen_friend(user, *m).is_some(),
             Condition::TargetFaces => target.is_some_and(|t| self.looks_toward(t, user)),
             Condition::TargetTurnsBack => target.is_some_and(|t| self.turns_back(t, user)),
+            Condition::TargetHasFriend { m } => target.is_some_and(|t| self.friend_in_fight(t, *m).is_some()),
             Condition::Any { of } => of.iter().any(|c| self.check(user, target, c)),
             Condition::All { of } => of.iter().all(|c| self.check(user, target, c)),
         }
@@ -3144,6 +3152,7 @@ impl<'r> Fight<'r> {
         if !self.units[id].alive || amount.is_nan() || amount <= 0.0 || self.units[id].unhurt {
             return;
         }
+        let amount = self.spare_last(id, amount);
         let dealt = amount.min(self.units[id].hp.max(0.0));
         self.units[id].meditating = false;
         self.units[id].hp -= amount;
@@ -3429,7 +3438,7 @@ impl<'r> Fight<'r> {
             } else if matches!(def.periodic, Some(Periodic::Damage { .. })) {
                 land = self.surer_land(user, land, self.rules.combat.dot_miss_share);
             }
-            if !self.rng.chance(land) {
+            if !def.certain() && !self.rng.chance(land) {
                 self.units[user].metrics.resisted += 1;
                 let id = def.id.clone();
                 self.say(|| format!("{id} is resisted"));
@@ -3611,6 +3620,9 @@ impl<'r> Fight<'r> {
         self.start_train(holder, &def);
         if def.cc == Some(Cc::Charm) && self.foes(holder, user) {
             self.charm(user, holder);
+        }
+        if def.cc == Some(Cc::Turn) {
+            self.turn_on_friend(holder);
         }
     }
 
@@ -3857,7 +3869,7 @@ impl<'r> Fight<'r> {
     fn deal(&mut self, user: UnitId, target: UnitId, base: f32, d: &Damage, ctx: Ctx) {
         // Periodic damage and reactive hits can outlive the original target
         // selection. Recheck at impact without requiring the source to live.
-        if user != target && !self.can_target_foe(user, target) {
+        if user != target && !self.can_target_foe(user, target) || self.duel_keeps_out(target, user) {
             return;
         }
         let c = &self.rules.combat;
@@ -4109,10 +4121,7 @@ impl<'r> Fight<'r> {
             }
             i += 1;
         }
-        // God mode (cheat): the blow lands and does nothing.
-        if self.units[target].unhurt {
-            dmg = 0.0;
-        }
+        dmg = self.spare_last(target, dmg);
         // Any damage ends a Mez or meditation.
         if dmg > 0.0 {
             self.units[target].meditating = false;
@@ -4180,6 +4189,34 @@ impl<'r> Fight<'r> {
                 self.fire_procs(credited, target, Trigger::OnKill, ctx);
             }
         }
+    }
+
+    /// What of `harm` reaches `id`: in a last stand nothing takes the last point of health.
+    fn spare_last(&self, id: UnitId, harm: f32) -> f32 {
+        // God mode (cheat): the blow lands and does nothing.
+        if self.units[id].unhurt {
+            return 0.0;
+        }
+        if self.has_tag(id, DEATHLESS) { harm.min((self.units[id].hp - 1.0).max(0.0)) } else { harm }
+    }
+
+    /// `holder` has sworn a duel (a status tagged [`DUEL`]) with somebody else than `by`:
+    /// its blows do nothing. The oath ends with the last foe who is bound by it.
+    fn duel_keeps_out(&mut self, holder: UnitId, by: UnitId) -> bool {
+        if holder == by || !self.has_tag(holder, DUEL) {
+            return false;
+        }
+        let bound = |s: &Status| s.source == holder && s.def.tags.iter().any(|t| t == DUEL_FOE);
+        if self.units[by].statuses.iter().any(bound) {
+            return false;
+        }
+        let stands = self.alive_units.iter().any(|&u| self.units[u].statuses.iter().any(bound));
+        if !stands {
+            self.end_tagged(holder, &[DUEL]);
+            return false;
+        }
+        self.emit_immune(by, holder, DUEL);
+        true
     }
 
     fn damage_threat(&self, user: UnitId, damage: f32, factor: f32) -> f32 {
@@ -4784,6 +4821,10 @@ impl<'r> Fight<'r> {
             return;
         }
         if self.t < u.idle_until {
+            return;
+        }
+        if let Some(other) = self.turned_foe(id) {
+            self.units[id].target = Some(other);
             return;
         }
         let c = &self.rules.combat;

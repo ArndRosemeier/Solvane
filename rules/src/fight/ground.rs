@@ -102,12 +102,12 @@ impl Fight<'_> {
             if self.ground[i].next > now {
                 continue;
             }
-            self.ground[i].next += BEAT_S;
+            self.ground[i].next = if self.ground[i].fx.springs { now } else { self.ground[i].next + BEAT_S };
             let p = self.ground[i].clone();
             if let Some(d) = &p.fx.inside.damage {
                 burning.push((p.by, p.at, p.fx.radius, d.dtype));
             }
-            let inside: Vec<UnitId> = (self.alive_units.iter().copied())
+            let mut inside: Vec<UnitId> = (self.alive_units.iter().copied())
                 .filter(|&u| {
                     // It never wakes a camp nobody meant to fight.
                     (self.units[u].side == Side::Players || self.units[u].engaged)
@@ -115,6 +115,12 @@ impl Fight<'_> {
                         && self.stands_in(u, p.at, p.fx.radius)
                 })
                 .collect();
+            if p.fx.springs && !inside.is_empty() {
+                let far = |u: &UnitId| self.space_distance(self.units[*u].pos, p.at);
+                inside.sort_by(|a, b| far(a).total_cmp(&far(b)));
+                inside.truncate(1);
+                self.ground[i].until = now;
+            }
             if !inside.is_empty() {
                 due.push(Due { by: p.by, fx: p.fx, inside, cause: p.cause });
             }
