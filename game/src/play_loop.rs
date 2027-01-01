@@ -1965,7 +1965,7 @@ impl PlayLoop {
             *slot_ids = sheet.abilities.iter().map(|a| a.id.clone()).collect();
         }
         let mut held = vec![];
-        // The bar shown: its eight abilities (the player arranges them, N).
+        // The bar shown: its abilities (the player arranges them, N).
         let bar_ids: Vec<Option<String>> = host.player(who).map_or(vec![None; bars::SLOTS], |p| {
             p.kit.bars.slots[bar_shown].to_vec()
         });

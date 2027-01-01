@@ -1,5 +1,5 @@
 //! The action bars window (N by default): the character's abilities in a
-//! spellbook column on the left, the bar being arranged as an arc of eight
+//! spellbook column on the left, the bar being arranged as an arc of ten
 //! sockets at the bottom (Bar I and Bar II on plaques above it), and a card
 //! on the right for the ability under the pointer. Drag an ability onto a
 //! socket (or click it, then a socket); drag a socket onto another to swap,
@@ -30,7 +30,7 @@ pub struct BarView<'a> {
     pub fighting: bool,
     /// The key that opens the window, for its title ("N").
     pub key: &'a str,
-    /// The ability keys of the eight sockets ("1".."8"), as bound.
+    /// The ability keys of the ten sockets ("1".."9", "0"), as bound.
     pub slot_keys: &'a [&'a str],
 }
 
@@ -83,13 +83,17 @@ struct Layout {
     arc_c: Pos2,
     arc_r: f32,
     step: f32,
+    /// The middle of what stands over the arc, between the list and the card.
+    mid: f32,
 }
 
 impl Layout {
     fn new(size: engine::egui::Vec2) -> Layout {
         let w = size.x;
         let card = Rect::from_min_max(pos2(w - 420.0, 150.0), pos2(w - 50.0, 600.0));
-        let mid = 420.0 + (card.min.x - 30.0 - 420.0) * 0.5;
+        // The arc keeps off the list; on a narrow screen it runs on under the card.
+        let half = 1500.0 * ((SLOTS as f32 - 1.0) * 1.4).to_radians().sin() + SOCKET_R;
+        let arc_x = (420.0 + (card.min.x - 30.0 - 420.0) * 0.5).max(420.0 + half);
         Layout {
             w,
             list_x: 110.0,
@@ -98,9 +102,10 @@ impl Layout {
             row_h: 86.0,
             card,
             // As in the HUD (combat_hud.rs): radius 1500, 1.4° a socket each side.
-            arc_c: pos2(mid, 700.0 + 1500.0),
+            arc_c: pos2(arc_x, 700.0 + 1500.0),
             arc_r: 1500.0,
             step: 2.8,
+            mid: arc_x.min(card.min.x - 195.0),
         }
     }
 
@@ -112,7 +117,7 @@ impl Layout {
 
     fn plaque(&self, bar: usize) -> Rect {
         let top = self.socket(SLOTS / 2).y - 120.0;
-        let x = self.arc_c.x + if bar == 0 { -95.0 } else { 95.0 };
+        let x = self.mid + if bar == 0 { -95.0 } else { 95.0 };
         Rect::from_center_size(pos2(x, top), vec2(170.0, 46.0))
     }
 }
@@ -447,7 +452,7 @@ impl BarUi {
             }
         }
 
-        // The arc of eight sockets of the bar being arranged.
+        // The arc of sockets of the bar being arranged.
         let bar = self.edit_bar;
         let drop_at = |p: Option<Pos2>| -> Option<usize> {
             let p = p?;
@@ -646,7 +651,7 @@ impl BarUi {
     fn perform(&self, ui: &SkinUi, lay: &Layout, v: &BarView) -> Option<Intent> {
         let id = self.picked.as_ref()?;
         let a = v.abilities.iter().find(|a| &a.id == id)?;
-        let at = lay.arc_c.x;
+        let at = lay.mid;
         ui.label(pos2(at, 290.0), Align2::CENTER_CENTER, &a.name, "heading");
         let label = if a.effects.switch { "Use / stop" } else { "Use power" };
         let rect = Rect::from_center_size(pos2(at, 405.0), vec2(240.0, 50.0));

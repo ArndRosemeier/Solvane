@@ -18,7 +18,7 @@ use solvane_rules::bars::SLOTS;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// The fight keys (as bound in Settings): Tab targets the next foe, 1..8 (the bar shown)
+/// The fight keys (as bound in Settings): Tab targets the next foe, 1..9 and 0 (the bar shown)
 /// use the abilities on the arc, the auto-attack key (` by default) toggles auto-attack,
 /// Escape (when no window took it) clears the target.
 pub fn combat_intents(
@@ -32,7 +32,7 @@ pub fn combat_intents(
     if input.pressed(keys.get(Action::NextTarget)) {
         out.push(Intent::TabTarget);
     }
-    // 1..8 by default (Settings, Controls): the slots of the bar shown.
+    // 1..9 and 0 by default (Settings, Controls): the slots of the bar shown.
     let abilities = keys.abilities();
     let mut held = vec![false; bar.len()];
     for (i, k) in abilities.iter().enumerate().take(bar.len()) {
@@ -451,7 +451,7 @@ impl Keys {
         self.map.get(&a).copied().unwrap_or_else(|| a.default_key())
     }
 
-    /// The eight ability keys, one per slot of the bar shown.
+    /// The ability keys, one per slot of the bar shown.
     pub fn abilities(&self) -> [Key; SLOTS] {
         std::array::from_fn(|i| self.get(Action::Ability(i as u8 + 1)))
     }
@@ -494,8 +494,9 @@ impl Controls {
         if self.keys.contains_key(&new.id()) || !taken(new.default_key()) {
             return;
         }
-        // (All of them taken too: `check` then says which key does two things.)
-        let free = [Key::Y, Key::T, Key::P, Key::Digit9, Key::Digit0].into_iter().find(|k| !taken(*k));
+        // (All three taken too: whatever sits on `new`'s key left a default key free.)
+        let defaults = Action::all().into_iter().map(Action::default_key);
+        let free = [Key::Y, Key::T, Key::P].into_iter().chain(defaults).find(|k| !taken(*k));
         if let Some(key) = free {
             self.set(new, key);
         }
@@ -578,11 +579,10 @@ impl Options {
         let mut o: Options = solvane_base::files::read_json(path).map_err(|e| {
             format!("{e} (fix it, or delete the file to start from the default settings)")
         })?;
-        // Before 0.198 there were ten ability keys; the bars have eight slots.
-        for gone in ["ability_9", "ability_10"] {
-            o.controls.keys.remove(gone);
+        // The bars had eight slots until 1.408: 9 and 0 may do something else.
+        for new in [Action::Voice, Action::Ability(9), Action::Ability(10)] {
+            o.controls.make_room(new);
         }
-        o.controls.make_room(Action::Voice);
         o.check().map_err(|e| {
             format!(
                 "{}: {e} (fix it, or delete the file to start from the default settings)",
@@ -850,6 +850,24 @@ mod tests {
         assert_eq!(Options::load(&p).unwrap(), o);
         assert!(serde_json::from_str::<Options>(r#"{"voice":{"microphone":"loud"}}"#).is_err());
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn keys_chosen_before_ten_slots_came_stay_and_the_new_slots_take_others() {
+        let mut c = Controls::default();
+        for (action, key) in [("jump", "9"), ("ride", "0"), ("map", "Y"), ("sit", "T"), ("gate", "P")] {
+            c.keys.insert(action.into(), key.into());
+        }
+        let before = c.keys();
+        for new in [Action::Ability(9), Action::Ability(10)] {
+            c.make_room(new);
+        }
+        let keys = c.keys();
+        for a in Action::all().into_iter().filter(|a| !matches!(a, Action::Ability(9 | 10))) {
+            assert_eq!(keys.get(a), before.get(a), "{a:?}");
+        }
+        Options { controls: c, ..Options::default() }.check().unwrap();
+        assert_eq!(Action::Ability(10).default_key(), Key::Digit0);
     }
 
     #[test]
