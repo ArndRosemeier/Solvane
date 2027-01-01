@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## 1.436 (2027-01-01)
-
-- The machine that checks main (`tools/builder`) also checks Terrania, which is private, and puts its finished game for Windows on GitHub. Nothing changes in Solvane.
-
 ## 1.435 (2027-01-01)
 
 - The test that every dungeon's dressing finds its floor is in the quick check again, with its reason.
