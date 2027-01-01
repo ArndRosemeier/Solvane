@@ -4550,7 +4550,7 @@ impl PlayLoop {
             guide.tracker = out.left_column.filter(|_| guiding && !chatting && !self.quest_ui.open()
                 && self.quest_ui.has_list(&self.quest_book, host, who));
             parts.mark(world, "hud: frames and bars");
-            Self::hud_actions(world, frame, keys, &out, paused, chatting, session, host, who, &v, menu_skin, pet_ui, pets, companion_ui, hud_demo, hud_check, now, &party, peer, roster, rules, hud_pick, parts)?;
+            Self::hud_actions(world, frame, keys, &out, paused, chatting, session, host, who, &v, menu_skin, pet_ui, companion_ui, hud_demo, hud_check, now, &party, peer, roster, rules, hud_pick, parts)?;
             // The HUD's own CPU time (building the egui shapes; a running
             // average, so first-use picture loads fade out), for the perf floor.
             hud_ms += (hud_t0.elapsed().as_secs_f32() * 1000.0 - hud_ms) * 0.05;
@@ -4593,7 +4593,7 @@ impl PlayLoop {
     }
 
     /// What the HUD's clicks start: sitting, the pet's orders, a companion's orders panel and the HUD demo's shots.
-    fn hud_actions(world: &mut World, frame: &Frame, keys: &mut Keys, out: &solvane_game::combat_hud::HudOut, paused: bool, chatting: bool, session: &mut Session, host: &mut Host, who: PlayerId, v: &solvane_game::view::CombatView, menu_skin: &UiSkin, pet_ui: &mut solvane_game::pet_ui::PetUi, pets: &mut pets::Pets, companion_ui: &mut solvane_game::companion_ui::CompanionUi, hud_demo: bool, hud_check: &mut solvane_game::hud_check::HudCheck, now: f32, party: &Vec<solvane_game::view::PartyView>, peer: &Option<Peer>, roster: &companions::Roster, rules: &'static Rules, hud_pick: &mut Option<MenuPick>, parts: &mut Parts) -> EngineResult<()> {
+    fn hud_actions(world: &mut World, frame: &Frame, keys: &mut Keys, out: &solvane_game::combat_hud::HudOut, paused: bool, chatting: bool, session: &mut Session, host: &mut Host, who: PlayerId, v: &solvane_game::view::CombatView, menu_skin: &UiSkin, pet_ui: &mut solvane_game::pet_ui::PetUi, companion_ui: &mut solvane_game::companion_ui::CompanionUi, hud_demo: bool, hud_check: &mut solvane_game::hud_check::HudCheck, now: f32, party: &Vec<solvane_game::view::PartyView>, peer: &Option<Peer>, roster: &companions::Roster, rules: &'static Rules, hud_pick: &mut Option<MenuPick>, parts: &mut Parts) -> EngineResult<()> {
         if !paused && !chatting && !frame.ui.ctx().wants_keyboard_input()
             && frame.input.pressed(keys.get(Action::Ride)) {
             session.act(host, who, Intent::Ride);
