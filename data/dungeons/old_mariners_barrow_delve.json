@@ -101,9 +101,9 @@
   ]
  },
  "fittings": [
-  {"kind": "secret", "is": "wall", "id": "mariners_cat_wall", "at": [453.0201, 44.859844, 909.038], "yaw": 107.47, "clues": ["paws", "draught"], "open": "Push where the paw prints end", "says": "The chalk turns on a ship's hinge, without a sound. Somebody has oiled it.", "distance_m": 8},
+  {"kind": "secret", "is": "wall", "id": "mariners_cat_wall", "at": [453.0201, 44.859844, 909.038], "yaw": 107.47, "clues": ["paws", "draught"], "opened_by": {"thing": "barrel", "at": [458.11, 44.77, 910.81]}, "open": "Push where the paw prints end", "says": "The chalk turns on a ship's hinge, without a sound. Somebody has oiled it.", "distance_m": 8},
   {"kind": "secret", "is": "wall", "id": "mariners_crawl_wall", "at": [475.3024, 43.059845, 853.5912], "yaw": 17.47, "clues": ["scratches", "footprints"], "open": "Put your shoulder to the chalk", "says": "It scrapes round. Whoever dug here did not want to meet the bosun."},
-  {"kind": "secret", "is": "wall", "id": "mariners_hoard_wall", "at": [442.4828, 44.859844, 875.557], "yaw": 107.47, "clues": ["light", "clean_joint"], "open": "Press the clean stones", "says": "The chapel's end wall swings in, and warm light falls out."},
+  {"kind": "secret", "is": "wall", "id": "mariners_hoard_wall", "at": [442.4828, 44.859844, 875.557], "yaw": 107.47, "clues": ["light", "clean_joint"], "opened_by": {"thing": "barrel", "at": [453.06, 44.75, 873.17]}, "open": "Press the clean stones", "says": "The chapel's end wall swings in, and warm light falls out."},
   {"kind": "cache", "id": "mariners_robbers_sack", "at": [433.5164, 44.859844, 878.379], "yaw": 107.47, "look": "coffer"},
   {"kind": "secret", "is": "stone", "id": "mariners_pilots_stone", "at": [525.2356, 44.859844, 904.6563], "yaw": 287.47, "open": "Work the flint loose"},
   {"kind": "secret", "is": "writing", "id": "mariners_cat_writing", "at": [445.1983, 44.859844, 911.4997], "yaw": 107.47, "open": "Read the line under the coffin", "name": "Pilchard. Eleven years, no rats. Let him be."}

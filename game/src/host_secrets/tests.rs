@@ -8,7 +8,7 @@ use solvane_rules::inventory::{Goods, Thing};
 const WALL: &str = "den/wall";
 
 fn small(id: &str, is: Hides) -> Secret {
-    Secret { id: id.into(), is, within: None, at: [0.; 3], yaw_deg: 0., wide_m: 4., distance_m: 6., clues: vec![], rock_m: [0.; 3] }
+    Secret { id: id.into(), is, within: None, at: [0.; 3], yaw_deg: 0., wide_m: 4., distance_m: 6., clues: vec![], rock_m: [0.; 3], opened_by: None }
 }
 
 /// A false wall at z = 0 that looks along +z, and that can be shut again if `closes`.
@@ -38,6 +38,38 @@ fn stands(h: &mut Host, who: PlayerId, at: Pos, s: f32) {
         h.tick += 1;
         h.secrets_tick();
     }
+}
+
+/// An ordinary thing opens the wall for anybody who tries it, whatever they have noticed; every other
+/// thing gives a little just the same and opens nothing.
+#[test]
+fn the_right_torch_opens_the_wall_and_any_other_only_turns() {
+    use solvane_areas::dungeon::{Opener, Thing as Ordinary};
+    let (torch, other) = ([4., 0., 3.], [-4., 0., 3.]);
+    let mut h = with(false);
+    let opened_by = Some(Opener { thing: Ordinary::Light, at: torch });
+    h.install_secret(Secret { opened_by, ..small(WALL, Hides::Wall) });
+    let ada = join(&mut h, "Ada", [0., 0., 12.]);
+    let tries = |h: &mut Host, thing, at: Pos| {
+        h.tick += u64::from(TICK_HZ as u32);
+        h.take_events();
+        h.apply_intent(ada, Intent::Try { thing, at });
+        let events = h.take_events();
+        let tried = events.iter().filter(|e| matches!(e.event, Event::Tried { who, .. } if who == ada)).count();
+        (tried, h.mechanism_open(WALL))
+    };
+    assert_eq!(tries(&mut h, Ordinary::Light, torch), (0, false), "too far");
+    h.put_player(ada, [0., 0., 3.], 0.);
+    assert!(h.hides(ada, WALL));
+    assert_eq!(tries(&mut h, Ordinary::Light, other), (1, false));
+    assert_eq!(tries(&mut h, Ordinary::Barrel, torch), (1, false));
+    assert_eq!(tries(&mut h, Ordinary::Light, [f32::NAN; 3]), (0, false));
+    assert_eq!(tries(&mut h, Ordinary::Light, torch), (1, true));
+    assert!(h.noticed(ada, WALL), "who opened it knows it");
+    // It opens the wall and never shuts it: trying on is no way to lock a friend in.
+    assert_eq!(tries(&mut h, Ordinary::Light, torch), (1, true));
+    h.apply_intent(ada, Intent::Try { thing: Ordinary::Light, at: torch });
+    assert!(!h.take_events().iter().any(|e| matches!(e.event, Event::Tried { .. })), "not twice at once");
 }
 
 #[test]

@@ -487,7 +487,7 @@ impl Maker<'_> {
 }
 
 fn a_wall(id: &str, at: [f32; 3], clues: Vec<Clue>) -> Secret {
-    Secret { id: id.into(), is: Hides::Wall, within: None, at, yaw_deg: 0., wide_m: 0., distance_m: 6., clues, rock_m: [0.; 3] }
+    Secret { id: id.into(), is: Hides::Wall, within: None, at, yaw_deg: 0., wide_m: 0., distance_m: 6., clues, rock_m: [0.; 3], opened_by: None }
 }
 
 /// A false wall for each clue side by side, 7 m apart, on a level floor, and one that stands open:

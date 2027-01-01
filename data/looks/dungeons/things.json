@@ -1,0 +1,11 @@
+{
+  "note": "Ordinary things that anybody can try, wherever they stand in a dungeon. Each gives a little and comes back; here and there one opens a false wall (`opened_by` in the dungeon's file). Every thing of a model is listed or none is: what only moved where something is hidden would give it away. `label`: what the pointer says over it. `turn_deg`, `tip_deg`: how far it turns on its foot and leans (to its front; less than 0: back, to the wall), `seconds`: there and back.",
+  "kinds": [
+    {"thing": "light", "label": "Turn the torch", "turn_deg": 30, "tip_deg": 2.5, "seconds": 1, "models": ["gnoll/torch.glb", "lights/prop_light_serpent_torch.glb", "lights/prop_light_sun_torch.glb"]},
+    {"thing": "light", "label": "Turn the lantern", "turn_deg": 30, "tip_deg": 2.5, "seconds": 1, "models": ["lights/prop_light_drowned_orb_lamp.glb", "lights/prop_light_dwarf_gas_lamp.glb", "lights/prop_light_frost_rune_lantern.glb", "sovereign/prop_light_ship_lantern.glb", "pockets/prop_crypt_lantern.glb", "pockets/prop_waypost_lantern.glb", "works/work_lamp.glb", "heart/lamp.glb"]},
+    {"thing": "barrel", "label": "Push the barrel", "turn_deg": 9, "tip_deg": 5, "seconds": 1.1, "models": ["pockets/prop_barrel.glb"]},
+    {"thing": "shelf", "label": "Push the shelf", "turn_deg": 0, "tip_deg": -1.6, "seconds": 0.9, "models": ["spire/prop_hall_bookshelf.glb"]},
+    {"thing": "shelf", "label": "Push the cupboard", "turn_deg": 0, "tip_deg": -1.6, "seconds": 0.9, "models": ["spire/prop_hall_cabinet.glb", "palace/palace_cabinet.glb", "palace/palace_wardrobe.glb", "sovereign/furn_cupboard.glb"]},
+    {"thing": "statue", "label": "Turn the statue", "turn_deg": 7, "tip_deg": 0, "seconds": 1.6, "models": ["sun/guard_statue.glb", "sun/guard_broken.glb", "towers/watchman_statue.glb", "statues/imperial_consul.glb", "statues/imperial_legate.glb", "statues/imperial_legate_broken.glb", "statues/imperial_matron.glb"]}
+  ]
+}

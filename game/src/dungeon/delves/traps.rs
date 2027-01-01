@@ -504,7 +504,7 @@ impl DelveSetPlan {
             let at = [x, c.drawn_height(x, z), z];
             let look = (h.seed % LOOKS) as usize;
             let made = &made[look];
-            let secret = Secret { id: h.id.clone(), is, within: None, at, yaw_deg: h.yaw_deg, wide_m: 0., distance_m: is.notices_m(), clues: vec![], rock_m: [0.; 3] };
+            let secret = Secret { id: h.id.clone(), is, within: None, at, yaw_deg: h.yaw_deg, wide_m: 0., distance_m: is.notices_m(), clues: vec![], rock_m: [0.; 3], opened_by: None };
             let slope = Slope::at(c, h.at, RADIUS_M);
             let base = Place::new(at[0], at[1], at[2]).with_yaw_deg(h.yaw_deg);
             let lies = |p: Place| on_slope(p, slope, h.yaw_deg);

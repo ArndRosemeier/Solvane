@@ -60,6 +60,8 @@ pub struct Dungeons {
     pub grille: Option<underways::sluice::Grille>,
     pub slime: Option<underways::slime::Warning>,
     pub ladders: Vec<ladder::Ladder>,
+    /// What one can try: lamps, barrels, shelves, statues.
+    pub things: things::Things,
     pub lamps: usize,
     pub props: usize,
 }
@@ -83,6 +85,7 @@ impl Dungeons {
             grille: None,
             slime: None,
             ladders: vec![],
+            things: Default::default(),
             lamps: 0,
             props: 0,
         })
@@ -100,6 +103,7 @@ impl Dungeons {
         self.until_done.extend(shown.until);
         self.embers.extend(shown.embers);
         self.ladders.extend(shown.ladders);
+        self.things.add(shown.things);
         if shown.grille.is_some() {
             self.grille = shown.grille;
         }
@@ -411,10 +415,18 @@ pub(super) fn come(warren: &Warren, cave: PreparedCave, props: &DungeonProps) ->
     for (name, places) in stands {
         coming.made.props += places.len();
         let soft = props.bodies[&name].is_empty();
+        // (Before what draws them, which adds itself.)
+        let row = props.gives.get(&name).map(|(gives, foot)| {
+            coming.made.things.push(things::Row { gives: gives.clone(), foot: *foot, places: places.clone(), drawn: vec![] });
+            coming.made.things.len() - 1
+        });
         for mesh in &props.meshes[&name] {
             let (mesh, places, name) = (mesh.clone(), places.clone(), name.clone());
-            coming.put(mesh.vertex_count(), move |world, _, _| {
+            coming.put(mesh.vertex_count(), move |world, _, shown| {
                 let id = world.spawn_lod_prepared(vec![(mesh, seen)])?;
+                if let Some(row) = row {
+                    shown.things[row].drawn.push(id);
+                }
                 for level in world.lod_levels(id)? {
                     world.set_name(level, name.as_str());
                     world.set_passable(level, soft)?;

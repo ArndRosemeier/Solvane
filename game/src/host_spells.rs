@@ -57,6 +57,7 @@ pub(super) fn interacts(intent: &Intent) -> bool {
     use super::ExchangeOp;
     match intent {
         Intent::Interact(_)
+        | Intent::Try { .. }
         | Intent::LootCache { .. }
         | Intent::PickUp { .. }
         | Intent::OpenDoor(_)

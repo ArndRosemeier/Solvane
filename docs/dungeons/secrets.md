@@ -49,10 +49,31 @@ Draw the hidden room and its passage as ordinary `pieces`, then put this in the 
   sentence twice in the game.
 - **`close`** and **`used_by`** as with [doors](doors.md#doors-that-somebody-uses): enemies who know the wall
   go through it. A crew's id counts for all its pairs. Without `close` it stays open.
+- **`opened_by`** (may be left out): an ordinary thing in the room that opens it, too. See below.
 
 It opens to whoever leans on it (half a second against it), or who has noticed it and clicks it. Once open it is open for
 everybody in the party. Nothing gets through a shut one: no enemy, no pet, and nobody notices anyone through it.
 Who has noticed what is kept with the character.
+
+## An ordinary thing that opens it
+
+Arnd, 2027-01-01: "any mechanism that is only there when there is a secret door is a dead giveaway." So nothing is
+built for it. In every dungeon anybody can try **every** torch, lantern and lamp, every barrel, shelf and statue
+whose model is in `data/looks/dungeons/things.json`. It turns or gives a little, makes its sound and goes back. Here
+and there one also opens a false wall, whoever tries it and whatever they have noticed:
+
+```json
+"opened_by": { "thing": "light", "at": [9.4, 3, -44] }
+```
+
+- **`thing`** is `light`, `barrel`, `shelf` or `statue`, and **`at`** is its foot, to within 0.9 m. Use one that
+  stands there anyway, generated torches included, never one put there for the door.
+- It stands in sight of the wall and at most 16 m from it, so that whoever tries it sees the wall go.
+- About one wall in five has one. Never give every wall of a place one: then the torches are worth a round.
+- To see what stands near each wall: `DUNGEON=<id> cargo test -p solvane_game --lib what_opens_a_wall -- --ignored
+  --nocapture`. Without `DUNGEON` the same test holds every opener of the game against what really stands there. Run it
+  after you moved a torch or a barrel, or dug in a room with an opener.
+- A new model of lamp, barrel, shelf or statue gets its name into `things.json`. Every one of a model gives, or none.
 
 ## Small finds, which need no room
 

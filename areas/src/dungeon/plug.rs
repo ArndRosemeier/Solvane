@@ -4,6 +4,8 @@
 //! sight and the map know the passage ([`Warren::open`]) and are stopped by its door.
 use super::{between_voxels, Hides, Secret, Warren};
 use solvane_base::flat::Frame;
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 /// Before the wall that turns the rock reaches at least so far out from its foot, where the room's
@@ -152,9 +154,14 @@ impl Warren {
     /// How far the rock before the false wall `s` reaches out from its foot, `across` from its middle
     /// and `up` from the floor (m), as it is drawn.
     pub fn rock_before(&self, s: &Secret, across: f32, up: f32) -> f32 {
+        Self::rock_by(s, across, up, |corner| self.shut_up(corner, true))
+    }
+
+    /// [`Self::rock_before`], with what a `voxel`'s corner says.
+    fn rock_by(s: &Secret, across: f32, up: f32, voxel: impl Fn([f32; 3]) -> f32) -> f32 {
         const STEP_M: f32 = 0.25;
         let frame = Frame::new(s.at, s.yaw_deg);
-        let open = |out: f32| self.drawn_shut(super::delves::at_height(frame, [across, out], s.at[1] + up)) > 0.;
+        let open = |out: f32| between_voxels(super::delves::at_height(frame, [across, out], s.at[1] + up), &voxel) > 0.;
         // From out in the room towards the wall. (A step of its floor may be before that.)
         let outs = (0..).map(|i| MOST_M + 0.5 - i as f32 * STEP_M).take_while(|out| *out > -0.6);
         let Some(rock) = outs.skip_while(|out| !open(*out)).find(|out| !open(*out)) else { return super::FALSE_WALL_M * 0.5 };
@@ -167,7 +174,12 @@ impl Warren {
     }
 
     pub(super) fn measure_rock(&mut self) {
-        let rock = |s: &Secret| super::secrets::ROCK_AT_M.map(|x| self.rock_before(s, x, 0.8).max(self.rock_before(s, x, 1.4)));
+        let rock = |s: &Secret| {
+            // (The steps along these lines share nearly all their corners, and a corner is dear to ask for.)
+            let known = RefCell::new(HashMap::new());
+            let voxel = |p: [f32; 3]| *known.borrow_mut().entry(p.map(f32::to_bits)).or_insert_with(|| self.shut_up(p, true));
+            super::secrets::ROCK_AT_M.map(|x| Self::rock_by(s, x, 0.8, voxel).max(Self::rock_by(s, x, 1.4, voxel)))
+        };
         let all: Vec<_> = self.fittings.secrets.iter().map(|s| if s.is == Hides::Wall { rock(s) } else { [0.; 3] }).collect();
         for (s, rock) in self.fittings.secrets.iter_mut().zip(all) {
             s.rock_m = rock;

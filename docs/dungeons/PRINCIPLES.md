@@ -152,7 +152,7 @@ A secret has four parts. If one is missing, leave the secret out.
 
 Smaller finds need no new room: a loose flagstone, a false bottom in a chest, an inscription under soot, a tripwire, a chest that breathes, a forged letter, talk behind a door.
 
-**Rules for finding:** no button to search with, no random roll, no message that pops up. The character turns their head and the clue appears. Whoever leans on a false wall goes through it, noticed or not.
+**Rules for finding:** no button to search with, no random roll, no message that pops up. The character turns their head and the clue appears. Whoever leans on a false wall goes through it, noticed or not. Anybody can also try every torch, barrel, shelf and statue, and a few of them [open a false wall](secrets.md#an-ordinary-thing-that-opens-it).
 
 **How many:** a small dungeon has two or three secret areas and several small finds. A large one has at least one secret area in every district. At least one in each dungeon changes how the place can be played, for example a way in behind everybody.
 
